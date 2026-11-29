@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Tears of Altana Offline" width="640">
+</p>
+
+<p align="center">
+  <a href="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/rust-1.87%2B-orange?logo=rust" alt="Rust 1.87+">
+  <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
+</p>
+
 # Tears of Altana Offline
 
 **Tears of Altana Offline** is an offline, single-player reimplementation of the FINAL FANTASY XI client and

@@ -1,0 +1,30 @@
+name: windows
+
+# Windows has never been built or tested by the project and does not build
+# yet (the save folder lock is Unix-only), so this runs weekly and on
+# request instead of on every push, and its result does not affect ci.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  windows:
+    name: Build and test (Windows, unverified)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build viewer
+        run: cargo build -p viewer
+      - name: Test
+        run: cargo test --workspace --lib --bins --tests

@@ -18,6 +18,11 @@ The repository holds material under three licences:
   Licensed under the SIL Open Font License, Version 1.1:
   crates/ui/fonts/OFL.txt.
 
+- The project logo (docs/logo.png) is set in Cinzel, copyright 2020 The
+  Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel), licensed
+  under the SIL Open Font License, Version 1.1. The font itself is not
+  included; scripts/make-logo.py renders the logo from it.
+
 - World data tables derived from LandSandBoat
   (https://github.com/LandSandBoat/server), the open-source FFXI server
   emulator, thanks to the LandSandBoat contributors past and present and

@@ -16,7 +16,8 @@ and exits 1 listing each finding:
 - private keys and access tokens;
 - e-mail addresses other than no-reply and localhost ones (licence texts
   excepted);
-- binary files other than the bundled fonts in crates/ui/fonts/.
+- binary files other than the bundled fonts in crates/ui/fonts/ and the
+  project logo, docs/logo.png.
 
 Generic shapes only, standard library only. The exporter that makes the
 tree keeps its own, stricter list.
@@ -28,7 +29,7 @@ from pathlib import Path
 SKIP_DIRS = {'.git', 'target'}
 PRIVATE_DIRS = {'saves', 'saves-backups', 'profiles'}
 PRIVATE_FILES = {'settings.toml', 'interface.toml', '.DS_Store'}
-BINARY_OK = re.compile(r'^crates/ui/fonts/[A-Za-z0-9-]+\.otf$')
+BINARY_OK = re.compile(r'^(crates/ui/fonts/[A-Za-z0-9-]+\.otf|docs/logo\.png)$')
 LICENCE_TEXT = re.compile(r'^(LICENSE[^/]*|LICENSES/.*|.*/OFL\.txt)$')
 
 EVERYWHERE = [

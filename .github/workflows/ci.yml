@@ -1,9 +1,15 @@
 name: ci
 
+# Every push and pull request: lint and the whole test suite, spread over
+# parallel jobs. world-core holds half of the tests and most of the test
+# time, so its unit tests run in three shards (scripts/ci-test-shard.py);
+# everything else runs in one more job. The Windows build is in windows.yml.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -14,55 +20,68 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # A fresh runner gains nothing from incremental compilation.
+  CARGO_INCREMENTAL: 0
 
 jobs:
-  leak-check:
-    name: Leak check
+  lint:
+    name: Lint and tooling
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Nothing private in the tree
         run: python3 scripts/check-public-tree.py
-
-  check:
-    name: Checks (Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+      - name: Development tooling tests
+        run: |
+          python3 scripts/test-dev-tools.py
+          python3 scripts/test-build-game.py
       # gilrs (gamepad) links libudev at build time through pkg-config.
       # Vulkan/GL, X11/Wayland and ALSA are loaded at run time, so their
       # development packages are not needed to build or test.
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
-      # rust-toolchain.toml asks for stable with rustfmt and clippy.
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Development tooling tests
-        run: python3 scripts/test-dev-tools.py
+        with:
+          key: lint
       - name: Format
         run: cargo fmt --all --check
+      # Type-checks every target, examples included, so the test jobs need
+      # not build the examples.
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
-      # Tests that read the game data skip without FFXI_DATA_DIR; GPU tests
-      # skip without an adapter.
-      - name: Test
-        run: cargo test --workspace
-      - name: Build viewer
-        run: cargo build -p viewer
 
-  windows:
-    name: Build and test (Windows, unverified)
-    runs-on: windows-latest
-    # Windows has never been built or tested by the project; a failure here
-    # is reported but does not fail the run.
-    continue-on-error: true
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "world-core 1/3", shard: "1/3" }
+          - { name: "world-core 2/3", shard: "2/3" }
+          - { name: "world-core 3/3", shard: "3/3" }
+          - { name: "other crates", shard: "" }
     steps:
       - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build viewer
-        run: cargo build -p viewer
-      - name: Test
-        run: cargo test --workspace
+        with:
+          key: ${{ matrix.shard == '' && 'other' || 'world-core' }}
+          # The three world-core shards build the same thing; one saves the cache.
+          save-if: ${{ matrix.shard == '' || matrix.shard == '1/3' }}
+      # Tests that read the game data skip without FFXI_DATA_DIR; GPU tests
+      # skip without an adapter.
+      - name: world-core unit tests, one shard
+        if: matrix.shard != ''
+        run: python3 scripts/ci-test-shard.py --crate world-core --shard ${{ matrix.shard }}
+      - name: Every other test
+        if: matrix.shard == ''
+        run: |
+          cargo test --workspace --exclude world-core --lib --bins --tests
+          cargo test --workspace --examples
+          cargo test --workspace --doc
