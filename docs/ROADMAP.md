@@ -30,9 +30,9 @@ state and gaps: [STATUS.md](STATUS.md).
    remaining frontier areas. The newest dungeons and Rabao: a play
    test, their doors and inner gates, chests, notorious monsters, Rabao's
    shops, and the two Windurst missions inside the Horutoto Ruins.
-3. **Town quests.** More of the original quests as data: quests with
-   several steps, key items handed between residents, items found at a
-   spot in the field, and a trade window. Then the original advanced job and
+3. **Town quests.** More of the original quests as data, now that quests
+   of several steps and examinable spots exist: key items handed between
+   residents, monsters called at a spot, and a trade window. Then the original advanced job and
    artifact armor quests in place of the engine's own routes, the
    weapon-skill quests' weapons of trials, and maps that matter on the map screen.
 4. **Fishing and crafting.** Chests on the line, contests and the original

@@ -28,6 +28,17 @@
 //! - A repeatable quest gives its fame and gil each time, as LandSandBoat's
 //!   does; its title and items once.
 //!
+//! **Quests of several steps.** `content/lsb/quest-chains.tsv` holds quests
+//! as an ordered list of steps: each step is talking to (or examining) one
+//! resident or one point of `content/lsb/quest-points.tsv`, perhaps with
+//! items handed over or only at night, and plays the step's event. The
+//! first step begins the quest, the last completes it. The points are
+//! undrawn objects at LandSandBoat's spots (a door, flowers), examined like
+//! a resident is talked to. ENGINE-AUTHORED: an event is played and the
+//! step counts whatever is answered in it; a job a quest unlocks in
+//! LandSandBoat is already open in the engine, so the quest gives only its
+//! other rewards.
+//!
 //! **Weapon-skill quests.** `content/lsb/weapon-skill-quests.tsv` holds
 //! LandSandBoat's quests that teach a weapon skill. They share one shape:
 //! the quest's resident hands out the Weapon Training Guide, later the Map
@@ -55,8 +66,12 @@ pub const POUCH_STACK: u16 = 99;
 pub const MAX_FAME: u16 = 30_000;
 const STATUS_BYTES: usize = LOGS * QUESTS / 4;
 const KEY_BYTES: usize = (MAX_KEY_ITEM as usize + 1) / 8;
-pub const RECORD_SIZE: usize = 2 + STATUS_BYTES + POOLS * 2 + KEY_BYTES + POUCH * 4;
-const VERSION: u8 = 1;
+/// The quests of several steps that can be under way at once.
+pub const CHAINS: usize = 16;
+/// The record older builds wrote (version 1: no step progress).
+pub const RECORD_SIZE_V1: usize = 2 + STATUS_BYTES + POOLS * 2 + KEY_BYTES + POUCH * 4;
+pub const RECORD_SIZE: usize = RECORD_SIZE_V1 + CHAINS * 3;
+const VERSION: u8 = 2;
 
 /// The points at which fame levels 2 to 9 begin.
 pub const FAME_LEVELS: [u16; 8] = [50, 125, 225, 325, 425, 488, 550, 613];
@@ -202,6 +217,250 @@ pub fn weapon_skill_quest(log: u8, id: u16) -> Option<&'static WeaponSkillQuest>
         .find(|q| (q.log, q.id) == (log, id))
 }
 
+/// The data of the quests of several steps and of their points (data only).
+pub const CHAIN_SOURCE: &str = include_str!("../content/lsb/quest-chains.tsv");
+pub const POINT_SOURCE: &str = include_str!("../content/lsb/quest-points.tsv");
+
+/// One step of a quest: its target (zone, LandSandBoat name), the event it
+/// plays, the items handed over and whether it happens only at night.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub zone: u16,
+    pub target: String,
+    /// The event the step plays (`None`: none is played).
+    pub event: Option<u16>,
+    pub trade: Vec<(u16, u16)>,
+    pub night: bool,
+}
+
+/// One quest of several steps.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Chain {
+    pub log: u8,
+    pub id: u16,
+    pub name: String,
+    pub level: u8,
+    pub fame: Option<(u8, u8)>,
+    pub after: Vec<(u8, u16)>,
+    pub gil: u32,
+    pub fame_gain: Option<(u8, u16)>,
+    pub title: Option<u16>,
+    pub item: Option<u16>,
+    pub key_item: Option<u16>,
+    pub steps: Vec<Step>,
+}
+
+impl Chain {
+    pub fn code(&self) -> u32 {
+        CODE | u32::from(self.log) << 16 | u32::from(self.id)
+    }
+    fn key(&self) -> u16 {
+        u16::from(self.log) << 8 | self.id
+    }
+}
+
+/// An object a step is examined at.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Point {
+    pub zone: u16,
+    /// The owned entity row.
+    pub id: u32,
+    /// LandSandBoat's NPC name (a step's target) and the name shown.
+    pub name: String,
+    pub shown: String,
+    /// LandSandBoat's spot (server frame: y is down).
+    pub at: [f32; 3],
+}
+
+pub fn parse_points(source: &str) -> Result<Vec<Point>, String> {
+    let mut out = Vec::new();
+    for (n, line) in source.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let bad = || format!("quest-points.tsv line {}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() != 8 || f[2].is_empty() || f[3].is_empty() {
+            return Err(bad());
+        }
+        let zone: u16 = f[0].parse().map_err(|_| bad())?;
+        let id = u32::from_str_radix(f[1], 16).map_err(|_| bad())?;
+        if (id >> 12) & 0xfff != u32::from(zone) || id >> 24 != 1 {
+            return Err(bad());
+        }
+        let mut at = [0f32; 3];
+        for (v, s) in at.iter_mut().zip(&f[4..7]) {
+            *v = s.parse().map_err(|_| bad())?;
+        }
+        out.push(Point {
+            zone,
+            id,
+            // As a step's target: underscores read as spaces.
+            name: f[2].replace('_', " "),
+            shown: f[3].to_string(),
+            at,
+        });
+    }
+    Ok(out)
+}
+
+/// The points of the quests of several steps.
+pub fn points() -> &'static [Point] {
+    static TABLE: OnceLock<Vec<Point>> = OnceLock::new();
+    TABLE.get_or_init(|| parse_points(POINT_SOURCE).expect("content/lsb/quest-points.tsv"))
+}
+
+pub fn point(zone: u16, id: u32) -> Option<&'static Point> {
+    points().iter().find(|p| p.zone == zone && p.id == id)
+}
+
+pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
+    let mut out: Vec<Chain> = Vec::new();
+    for (n, line) in source.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let at = |what: &str| format!("quest-chains.tsv line {}: {what}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        let num = |s: &str, max: u32| match s.parse::<u32>() {
+            Ok(v) if v <= max => Ok(v),
+            _ => Err(at("number")),
+        };
+        let opt = |s: &str, max: u32| -> Result<Option<u32>, String> {
+            if s == "-" {
+                Ok(None)
+            } else {
+                num(s, max).map(Some)
+            }
+        };
+        let pairs = |s: &str, sep: char| -> Result<Vec<(u32, u32)>, String> {
+            if s == "-" {
+                return Ok(Vec::new());
+            }
+            s.split(' ')
+                .map(|p| {
+                    let (a, b) = p.split_once(sep).ok_or_else(|| at("pair"))?;
+                    Ok((num(a, 65535)?, num(b, 65535)?))
+                })
+                .collect()
+        };
+        match (f[0], f.len()) {
+            ("quest", 13) => {
+                let fame = pairs(f[5], ':')?;
+                let fame_gain = match opt(f[8], AREAS as u32 - 1)? {
+                    Some(a) => Some((a as u8, num(f[9], 1000)? as u16)),
+                    None => None,
+                };
+                let chain = Chain {
+                    log: num(f[1], LOGS as u32 - 1)? as u8,
+                    id: num(f[2], QUESTS as u32 - 1)? as u16,
+                    name: f[3].to_string(),
+                    level: num(f[4], 99)? as u8,
+                    fame: fame.first().map(|(a, l)| (*a as u8, *l as u8)),
+                    after: pairs(f[6], ':')?
+                        .into_iter()
+                        .map(|(l, q)| (l as u8, q as u16))
+                        .collect(),
+                    gil: num(f[7], crate::currency::MAX_GIL)?,
+                    fame_gain,
+                    title: opt(f[10], 65535)?.map(|v| v as u16),
+                    item: opt(f[11], 65535)?.map(|v| v as u16),
+                    key_item: opt(f[12], u32::from(MAX_KEY_ITEM))?.map(|v| v as u16),
+                    steps: Vec::new(),
+                };
+                if chain.name.is_empty()
+                    || fame.len() > 1
+                    || chain
+                        .fame
+                        .is_some_and(|(a, l)| usize::from(a) >= AREAS || l > 9)
+                    || out.iter().any(|c| (c.log, c.id) == (chain.log, chain.id))
+                    || out.last().is_some_and(|c| c.steps.is_empty())
+                {
+                    return Err(at("quest row"));
+                }
+                out.push(chain);
+            }
+            ("step", 6) => {
+                let step = Step {
+                    zone: num(f[1], 65535)? as u16,
+                    target: f[2].replace('_', " "),
+                    event: opt(f[3], 65535)?.map(|v| v as u16),
+                    trade: pairs(f[4], 'x')?
+                        .into_iter()
+                        .map(|(i, c)| (i as u16, c.max(1) as u16))
+                        .collect(),
+                    night: match f[5] {
+                        "any" => false,
+                        "night" => true,
+                        _ => return Err(at("when")),
+                    },
+                };
+                let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
+                if f[2].is_empty() || chain.steps.len() >= 200 {
+                    return Err(at("step row"));
+                }
+                chain.steps.push(step);
+            }
+            _ => return Err(at("a quest row of 13 columns or a step row of 6")),
+        }
+    }
+    if out.last().is_some_and(|c| c.steps.is_empty()) {
+        return Err("quest-chains.tsv: a quest without steps".into());
+    }
+    for c in &out {
+        if c.after
+            .iter()
+            .any(|a| !out.iter().any(|p| (p.log, p.id) == *a) && quest(a.0, a.1).is_none())
+        {
+            return Err(format!(
+                "quest-chains.tsv: {} needs a quest not carried",
+                c.name
+            ));
+        }
+        if c.item.is_some_and(|i| crate::crafting::item(i).is_none()) {
+            return Err(format!(
+                "quest-chains.tsv: {} rewards an unknown item",
+                c.name
+            ));
+        }
+        if c.steps
+            .iter()
+            .flat_map(|s| &s.trade)
+            .any(|(i, _)| crate::crafting::item(*i).is_none())
+        {
+            return Err(format!(
+                "quest-chains.tsv: {} takes an unknown item",
+                c.name
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// The quests of several steps.
+pub fn chains() -> &'static [Chain] {
+    static TABLE: OnceLock<Vec<Chain>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let t = parse_chains(CHAIN_SOURCE).expect("content/lsb/quest-chains.tsv");
+        assert!(
+            t.iter()
+                .all(|c| quest(c.log, c.id).is_none() && weapon_skill_quest(c.log, c.id).is_none()),
+            "a quest in two quest tables"
+        );
+        t
+    })
+}
+
+pub fn chain(log: u8, id: u16) -> Option<&'static Chain> {
+    chains().iter().find(|c| (c.log, c.id) == (log, id))
+}
+
+/// Whether Vana'diel minute-of-day `minute` is night for a step (21:30 to
+/// 5:40, LandSandBoat's Save My Son).
+pub fn night(minute: u32) -> bool {
+    !(5 * 60 + 40 + 1..=21 * 60 + 30).contains(&(minute % 1440))
+}
+
 /// The name of the carried quest of a battle log id.
 pub fn name_by_code(code: u32) -> Option<&'static str> {
     if code & 0xff00_0000 != CODE {
@@ -211,6 +470,7 @@ pub fn name_by_code(code: u32) -> Option<&'static str> {
     quest(log, id)
         .map(|q| q.name.as_str())
         .or_else(|| weapon_skill_quest(log, id).map(|q| q.name.as_str()))
+        .or_else(|| chain(log, id).map(|q| q.name.as_str()))
 }
 
 /// The carried trade quest of a battle log id.
@@ -498,6 +758,40 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
         }
         out.push((q.name.clone(), body));
     }
+    for c in chains()
+        .iter()
+        .filter(|c| ledger.status(c.log, c.id) != Status::Available)
+    {
+        let body = match ledger.status(c.log, c.id) {
+            Status::Accepted => match c.steps.get(ledger.steps_done(c)) {
+                Some(step) => {
+                    let shown = points()
+                        .iter()
+                        .find(|p| p.zone == step.zone && p.name == step.target)
+                        .map_or(step.target.as_str(), |p| p.shown.as_str());
+                    let mut body = format!(
+                        "Active\n\nNext: {shown} in {}",
+                        crate::warp_network::area_name(step.zone).unwrap_or("its area"),
+                    );
+                    if step.night {
+                        body.push_str(", at night");
+                    }
+                    for (item, count) in &step.trade {
+                        body.push_str(&format!(
+                            ", with {} {} / {count}",
+                            item_name(*item),
+                            held(*item).min(*count)
+                        ));
+                    }
+                    body.push('.');
+                    body
+                }
+                None => "Active".to_string(),
+            },
+            _ => "Completed".to_string(),
+        };
+        out.push((c.name.clone(), body));
+    }
     for q in hunts {
         let giver = format!(
             "{} in {}",
@@ -528,6 +822,9 @@ pub struct Ledger {
     fame: [u16; POOLS],
     keys: [u8; KEY_BYTES],
     pouch: [(u16, u16); POUCH],
+    /// The step each quest of several steps under way has reached
+    /// (log << 8 | id, steps done; 0 steps: a free slot).
+    chains: [(u16, u8); CHAINS],
 }
 
 impl Default for Ledger {
@@ -537,6 +834,7 @@ impl Default for Ledger {
             fame: [0; POOLS],
             keys: [0; KEY_BYTES],
             pouch: [(0, 0); POUCH],
+            chains: [(0, 0); CHAINS],
         }
     }
 }
@@ -615,6 +913,64 @@ impl Ledger {
         if key <= MAX_KEY_ITEM {
             self.keys[usize::from(key / 8)] |= 1 << (key % 8);
         }
+    }
+    /// How many steps of `chain` are done (0: not begun, or completed).
+    pub fn steps_done(&self, chain: &Chain) -> usize {
+        self.chains
+            .iter()
+            .find(|(k, s)| *s > 0 && *k == chain.key())
+            .map_or(0, |(_, s)| usize::from(*s))
+    }
+    /// The step of `chain` that is next, if the quest can go on: its first
+    /// step while it can begin (`level`: the main job's), a later one while
+    /// it is under way.
+    pub fn next_step(&self, chain: &'static Chain, level: u8) -> Option<&'static Step> {
+        match self.status(chain.log, chain.id) {
+            Status::Completed => None,
+            Status::Accepted => chain.steps.get(self.steps_done(chain)),
+            Status::Available => {
+                let open = level >= chain.level
+                    && chain
+                        .fame
+                        .is_none_or(|(area, needed)| self.fame_level(area) >= needed)
+                    && chain
+                        .after
+                        .iter()
+                        .all(|(l, q)| self.status(*l, *q) == Status::Completed)
+                    && (chain.steps.len() == 1 || self.chains.iter().any(|(_, s)| *s == 0));
+                open.then(|| &chain.steps[0])
+            }
+        }
+    }
+    /// The next step of `chain` is done. Returns whether that completed
+    /// the quest (its status, fame and key item are then set; the caller
+    /// gives the gil, title and item).
+    pub fn advance(&mut self, chain: &Chain) -> bool {
+        let done = self.steps_done(chain) + 1;
+        let slot = self
+            .chains
+            .iter()
+            .position(|(k, s)| *s > 0 && *k == chain.key());
+        if done >= chain.steps.len() {
+            if let Some(i) = slot {
+                self.chains[i] = (0, 0);
+            }
+            self.set_status(chain.log, chain.id, Status::Completed);
+            if let Some((area, points)) = chain.fame_gain {
+                self.add_fame(area, points);
+            }
+            if let Some(key) = chain.key_item {
+                self.grant_key(key);
+            }
+            return true;
+        }
+        self.set_status(chain.log, chain.id, Status::Accepted);
+        match slot.or_else(|| self.chains.iter().position(|(_, s)| *s == 0)) {
+            Some(i) => self.chains[i] = (chain.key(), done as u8),
+            // `next_step` offers a first step only with a free slot.
+            None => unreachable!("no free chain slot"),
+        }
+        false
     }
     fn take_key(&mut self, key: u16) {
         if key <= MAX_KEY_ITEM {
@@ -784,7 +1140,14 @@ impl Ledger {
                 || *c > POUCH_STACK
                 || (*c > 0 && self.pouch[..n].iter().any(|(p, _)| p == i))
         });
-        if bad_status || bad_pouch || self.fame.iter().any(|f| *f > MAX_FAME) {
+        let bad_chain = self.chains.iter().enumerate().any(|(n, (k, s))| {
+            (*s == 0) != (*k == 0 && *s == 0)
+                || (*s > 0
+                    && (self.chains[..n].iter().any(|(p, ps)| *ps > 0 && p == k)
+                        || chain((*k >> 8) as u8, *k & 0xff)
+                            .is_none_or(|c| usize::from(*s) >= c.steps.len())))
+        });
+        if bad_status || bad_pouch || bad_chain || self.fame.iter().any(|f| *f > MAX_FAME) {
             Err("Invalid quest ledger".into())
         } else {
             Ok(())
@@ -807,10 +1170,18 @@ impl Ledger {
             b[at + 2..at + 4].copy_from_slice(&c.to_le_bytes());
             at += 4;
         }
+        for (k, s) in self.chains {
+            b[at..at + 2].copy_from_slice(&k.to_le_bytes());
+            b[at + 2] = s;
+            at += 3;
+        }
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
-        if b.len() != RECORD_SIZE || b[0] != VERSION || b[1] != 0 {
+        // Version 1 (an older build's record) has no step progress.
+        let known =
+            (b.len() == RECORD_SIZE && b[0] == VERSION) || (b.len() == RECORD_SIZE_V1 && b[0] == 1);
+        if !known || b[1] != 0 {
             return Err("Unknown quest ledger record".into());
         }
         let mut out = Self::default();
@@ -829,6 +1200,12 @@ impl Ledger {
                 u16::from_le_bytes([b[at + 2], b[at + 3]]),
             );
             at += 4;
+        }
+        if b.len() == RECORD_SIZE {
+            for slot in &mut out.chains {
+                *slot = (u16::from_le_bytes([b[at], b[at + 1]]), b[at + 2]);
+                at += 3;
+            }
         }
         out.validate()?;
         Ok(out)

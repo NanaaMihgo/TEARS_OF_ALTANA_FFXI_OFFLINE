@@ -102,7 +102,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the monster stands at its spot while the map is held instead of being
   called at a ???, and the quest asks for the level cap and the weapon's
   skill, as the engine's paid step at the job station does. That paid step
-  remains as another way. Every
+  remains as another way. Quests of several steps can be carried too
+  (talking to residents in order, examining a door or a spot, handing
+  items over, a step only at night): so far the three that lead to
+  Beastmaster in the original (Chocobo's Wounds, Save My Son, Path of the
+  Beastmaster), without the waits between feedings, without Save My Son's
+  Beast Whistle, and with one event left unplayed because it does not end
+  in the engine's event player. Every quest event was run to its end
+  without a window; none was watched. Every
   other town quest is still missing, the advanced jobs need no quest (all
   are open from the start), and the engine's own routes stand in for the
   artifact armor and avatar quests.

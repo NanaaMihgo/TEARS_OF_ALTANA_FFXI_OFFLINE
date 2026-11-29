@@ -10992,6 +10992,7 @@ impl Authority {
             .chain(wotg_actions::markers(&collision, zone))
             .chain(trust_actions::markers(&collision, zone))
             .chain(soa_actions::markers(&collision, zone))
+            .chain(quest_log_actions::markers(&collision, zone))
         {
             if npcs.len() + 8 >= crate::lsb_npcs::MAX_AREA_NPCS {
                 break;

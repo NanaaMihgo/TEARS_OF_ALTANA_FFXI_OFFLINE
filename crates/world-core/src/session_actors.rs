@@ -282,6 +282,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 .any(|s| s.id == id)
                 .then_some(SessionKind::Object)
         })
+        // The points of the quests of several steps (`crate::quest_log`).
+        .or_else(|| crate::quest_log::point(b.area_ordinal, id).map(|_| SessionKind::Object))
 }
 
 #[cfg(test)]

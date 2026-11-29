@@ -5,7 +5,8 @@
 //! No save or journal field holds it, so it rides in its own sidecar
 //! `<file>.questlog`, which no older build opens:
 //!
-//! - magic `FFXIQLG1`, version u32 (1), the main file's length (u64) and
+//! - magic `FFXIQLG1`, version u32 (2; 1 had shorter records without the
+//!   progress of quests of several steps, and still reads), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
 //!   and its `Ledger::encode` bytes (`quest_log::RECORD_SIZE`);
@@ -24,12 +25,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use world_core::quest_log::{Ledger, RECORD_SIZE};
+use world_core::quest_log::{Ledger, RECORD_SIZE, RECORD_SIZE_V1};
 
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXIQLG1";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 24;
 
@@ -78,9 +79,13 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Ledger)>),
     if fingerprint(data).to_le_bytes() != check {
         return Err("damaged quest ledger sidecar".into());
     }
-    if u32::from_le_bytes(data[8..12].try_into().unwrap()) != VERSION {
-        return Err("unknown quest ledger sidecar version".into());
-    }
+    // Version 1 (an older build's) holds the shorter records without step
+    // progress; they read as ledgers with no quest of several steps begun.
+    let size = match u32::from_le_bytes(data[8..12].try_into().unwrap()) {
+        1 => RECORD_SIZE_V1,
+        VERSION => RECORD_SIZE,
+        _ => return Err("unknown quest ledger sidecar version".into()),
+    };
     let u64_at = |o: usize| u64::from_le_bytes(data[o..o + 8].try_into().unwrap());
     let exact = u64_at(12) == main.len() as u64 && u64_at(20) == fingerprint(main);
     let count = usize::from(u16::from_le_bytes([data[28], data[29]]));
@@ -88,7 +93,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Ledger)>),
     let mut out: Vec<(usize, Ledger)> = Vec::with_capacity(count);
     for _ in 0..count {
         let entry = data
-            .get(at..at + 2 + RECORD_SIZE)
+            .get(at..at + 2 + size)
             .ok_or("quest ledger sidecar extent")?;
         let index = usize::from(u16::from_le_bytes([entry[0], entry[1]]));
         if out.last().is_some_and(|(i, _)| *i >= index) {
@@ -98,7 +103,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Ledger)>),
         if record.is_default() {
             return Err("invalid quest ledger sidecar record".into());
         }
-        at += 2 + RECORD_SIZE;
+        at += 2 + size;
         out.push((index, record));
     }
     if at != data.len() {
@@ -203,6 +208,28 @@ mod tests {
         bad[HEADER + 5] ^= 1;
         assert!(decode(&bad, b"main").is_err());
         assert!(decode(&bytes[..bytes.len() - 1], b"main").is_err());
+    }
+
+    /// A version 1 sidecar (shorter records) still reads.
+    #[test]
+    fn an_older_builds_sidecar_reads() {
+        let a = famed(false);
+        let record = a.quest_log.encode();
+        let mut old = Vec::new();
+        old.extend_from_slice(MAGIC);
+        old.extend_from_slice(&1u32.to_le_bytes());
+        old.extend_from_slice(&4u64.to_le_bytes());
+        old.extend_from_slice(&fingerprint(b"main").to_le_bytes());
+        old.extend_from_slice(&1u16.to_le_bytes());
+        old.extend_from_slice(&0u16.to_le_bytes());
+        let mut v1 = record[..RECORD_SIZE_V1].to_vec();
+        v1[0] = 1;
+        old.extend_from_slice(&v1);
+        let check = fingerprint(&old);
+        old.extend_from_slice(&check.to_le_bytes());
+        let (exact, kept) = decode(&old, b"main").unwrap();
+        assert!(exact);
+        assert_eq!(kept, vec![(0, a.quest_log)]);
     }
 
     #[test]

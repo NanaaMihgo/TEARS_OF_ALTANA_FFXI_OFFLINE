@@ -69,12 +69,16 @@ fn complete(state: &mut State, quest: &Quest) -> bool {
 
 /// Talk to `actor`: `true` when a carried quest began or completed.
 pub(super) fn talk(state: &mut State, actor: u32) -> bool {
-    let Some(row) = crate::lsb_npcs::row(actor) else {
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return false;
     };
-    if state.area.as_ref().map(|a| a.binding().area_ordinal) != Some(row.zone) {
-        return false;
+    // A point of a quest of several steps (a door, flowers).
+    if let Some(point) = ql::point(zone, actor) {
+        return chain_talk(state, zone, &point.name, actor);
     }
+    let Some(row) = crate::lsb_npcs::row(actor).filter(|r| r.zone == zone) else {
+        return false;
+    };
     let here = |at: &(u16, String, u16)| at.0 == row.zone && at.1 == row.name;
     // Hand in first: an open quest whose items are held.
     for quest in ql::table().iter().filter(|q| here(&q.end)) {
@@ -85,7 +89,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             return true;
         }
     }
-    if weapon_skill_talk(state, row.zone, row.name, actor) {
+    if weapon_skill_talk(state, row.zone, row.name, actor)
+        || chain_talk(state, row.zone, row.name, actor)
+    {
         return true;
     }
     let level = crate::melee_skills::career_level(state.career);
@@ -231,6 +237,88 @@ fn weapon_skill_talk(state: &mut State, zone: u16, npc: &str, actor: u32) -> boo
         }
     }
     false
+}
+
+/// The target `name` of `zone`: the next step of a quest of several steps
+/// that happens here is done, its items handed over, its event played.
+fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
+    let now = state.clock.ticks();
+    let level = crate::melee_skills::career_level(state.career);
+    let minute = (now / crate::clock::TICKS_PER_MINUTE % 1440) as u32;
+    for chain in ql::chains() {
+        let Some(step) = state.quest_log.next_step(chain, level) else {
+            continue;
+        };
+        if step.zone != zone
+            || step.target != name
+            || (step.night && !ql::night(minute))
+            || step.trade.iter().any(|(i, c)| state.craft_held(*i) < *c)
+        {
+            continue;
+        }
+        let begins = state.quest_log.status(chain.log, chain.id) == ql::Status::Available;
+        let last = state.quest_log.steps_done(chain) + 1 >= chain.steps.len();
+        // The rewarded item must fit before anything is taken.
+        if let Some(item) = chain.item.filter(|_| last) {
+            if !state.craft_give(item, 1) {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent("Make room for the quest's reward first."),
+                );
+                return true;
+            }
+        }
+        for (item, count) in &step.trade {
+            state.craft_take(*item, *count);
+        }
+        let completed = state.quest_log.advance(chain);
+        if begins {
+            state.battle.push(now, Kind::QuestAccepted(chain.code()));
+        }
+        if completed {
+            let gil = if state.wallet.credit(chain.gil) {
+                chain.gil
+            } else {
+                0
+            };
+            if let Some(title) = chain.title {
+                state.titles.earn(title);
+            }
+            state.battle.push(
+                now,
+                Kind::QuestCompleted {
+                    id: chain.code(),
+                    gil,
+                },
+            );
+        }
+        if let Some(event) = step.event {
+            play(state, zone, actor, event);
+        }
+        return true;
+    }
+    false
+}
+
+/// The points of `zone` (`ql::points`) where their spot stands on this
+/// collision: undrawn talk targets.
+pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -> Vec<super::Npc> {
+    ql::points()
+        .iter()
+        .filter(|p| p.zone == zone)
+        .filter_map(|p| {
+            let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+            collision
+                .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                .filter(|g| (g.height - at.y).abs() <= 2.)
+                .map(|g| super::Npc {
+                    id: p.id,
+                    name: p.shown.clone(),
+                    position: glam::Vec3::new(at.x, g.height, at.z),
+                    pages: vec!["Nothing out of the ordinary.".into()],
+                })
+        })
+        .collect()
 }
 
 /// A defeated monster: a weapon-skill quest's monster yields the Annals of
@@ -406,6 +494,99 @@ mod tests {
             assert_eq!(ql::name_by_code(q.code()), Some(q.name.as_str()));
         }
         assert_eq!(ql::weapon_skill_quests().len(), 14);
+    }
+
+    /// Chocobo's Wounds, Save My Son and Path of the Beastmaster (Jeuno 4,
+    /// 5 and 19): steps at residents, at a door and at flowers by night.
+    #[test]
+    fn a_quest_of_several_steps_runs_through_its_residents_and_points() {
+        let wounds = ql::chain(3, 4).unwrap();
+        let son = ql::chain(3, 5).unwrap();
+        let path = ql::chain(3, 19).unwrap();
+        assert_eq!(
+            (wounds.steps.len(), son.steps.len(), path.steps.len()),
+            (7, 3, 1)
+        );
+        // Every step names a resident or a point of its zone.
+        for c in ql::chains() {
+            for s in &c.steps {
+                assert!(
+                    crate::lsb_npcs::rows()
+                        .iter()
+                        .any(|r| r.zone == s.zone && r.name == s.target)
+                        || ql::points()
+                            .iter()
+                            .any(|p| p.zone == s.zone && p.name == s.target),
+                    "{} {}",
+                    c.name,
+                    s.target
+                );
+            }
+        }
+        let mut h = host(244);
+        let brutus = resident(244, "Brutus");
+        let chocobo = resident(244, "Chocobo");
+        // Level 1: Brutus has nothing to begin.
+        assert!(!talk(&mut h.state, brutus));
+        // The ledger's own steps (the level is the caller's).
+        let l = &mut h.state.quest_log;
+        assert!(l.next_step(son, 75).is_none(), "needs Chocobo's Wounds");
+        assert_eq!(l.next_step(wounds, 20).unwrap().target, "Brutus");
+        assert!(l.next_step(wounds, 19).is_none());
+        assert!(!l.advance(wounds));
+        assert_eq!(
+            (l.status(3, 4), l.steps_done(wounds)),
+            (ql::Status::Accepted, 1)
+        );
+        // The chocobo takes one grass per feeding.
+        assert!(!talk(&mut h.state, chocobo), "no grass");
+        for fed in 0..6 {
+            assert!(h.state.craft_give(534, 1));
+            assert!(talk(&mut h.state, chocobo), "feeding {fed}");
+            assert_eq!(h.state.craft_held(534), 0);
+        }
+        assert_eq!(h.state.quest_log.status(3, 4), ql::Status::Completed);
+        assert!(h.state.quest_log.has_key(138) && h.state.titles.has(145));
+        assert_eq!(h.state.quest_log.fame_points(3), 30);
+        // The last feeding plays no event (its own does not end in the
+        // engine's event player): the cue is still the fifth feeding's.
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Event { event: 60, .. }
+        ));
+        h.state.quest_log.validate().unwrap();
+        let bytes = h.state.quest_log.encode();
+        assert_eq!(ql::Ledger::decode(&bytes).unwrap(), h.state.quest_log);
+        // Save My Son: the door, the flowers by night, the door.
+        let l = &mut h.state.quest_log;
+        assert_eq!(l.next_step(son, 30).unwrap().target, " 6t2");
+        assert!(!l.advance(son));
+        let flowers = l.next_step(son, 30).unwrap();
+        assert!(flowers.night && flowers.zone == 126);
+        assert!(ql::night(22 * 60) && ql::night(60) && !ql::night(12 * 60));
+        let mid = l.encode();
+        assert_eq!(ql::Ledger::decode(&mid).unwrap().steps_done(son), 1);
+        assert!(!l.advance(son));
+        assert!(l.advance(son));
+        assert_eq!(l.status(3, 5), ql::Status::Completed);
+        // Path of the Beastmaster: one talk.
+        assert!(l.next_step(path, 29).is_none());
+        assert!(l.advance(path));
+        assert!(l.has_key(1746));
+        l.validate().unwrap();
+        // The points are examined in their own zones.
+        assert_eq!(
+            ql::point(245, 0x010f_5068).unwrap().shown,
+            "Door:Merchant's House"
+        );
+        assert_eq!(ql::point(126, 0x0107_e185).unwrap().name, "Nightflowers");
+        // An older build's record (no step progress) still reads.
+        let mut v1 = l.encode()[..ql::RECORD_SIZE_V1].to_vec();
+        v1[0] = 1;
+        assert_eq!(
+            ql::Ledger::decode(&v1).unwrap().status(3, 19),
+            ql::Status::Completed
+        );
     }
 
     /// Minesweeper (Bastok 39): its soot is a quest drop kept in the pouch,

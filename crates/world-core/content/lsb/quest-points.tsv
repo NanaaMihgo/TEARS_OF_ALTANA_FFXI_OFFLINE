@@ -1,0 +1,12 @@
+# Tears of Altana Offline: the objects quest-chains.tsv's steps are examined at (world_core::quest_log).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/npc_list.sql (each object's
+# name, shown name and position; server frame, y is down).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: the id column is ENGINE-AUTHORED from the owned client: the entity
+# row of this client that bears the shown name (LandSandBoat's id in the note
+# where it differs).
+# Columns: zone  id(hex)  name  shown_name  x  y  z  note
+245	010f5068	_6t2	Door:Merchant's House	-82.220	-7.650	-168.839	LandSandBoat 010f5068
+126	0107e185	Nightflowers	Nightflowers	-264.775	-3.718	28.767	LandSandBoat 0107e18c

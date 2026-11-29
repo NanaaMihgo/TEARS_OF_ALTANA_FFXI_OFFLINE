@@ -498,6 +498,36 @@ mod town_vendor_owned_tests {
     /// row of its id in its zone's entity-name table, under the same name;
     /// every Cavernous Maw `shadowreign` stands is too. Zones without an
     /// owned name table are skipped. Returns early without FFXI_DATA_DIR.
+    /// Every point of the quests of several steps
+    /// (`world_core::quest_log::points`) and every weapon-skill quest's
+    /// monster is the unique owned row of its id, under its name.
+    #[test]
+    fn quest_points_and_monsters_are_owned_entity_rows() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let named = |zone: u16, id: u32| -> Vec<String> {
+            let found = tables
+                .resolve(formats::entity_names::zone_slot(u32::from(zone)) as usize)
+                .unwrap();
+            let bytes = std::fs::read(formats::ftable::FileTables::path_for(root, &found)).unwrap();
+            EntityNames::decode(&bytes)
+                .unwrap()
+                .candidates(id)
+                .map(|r| String::from_utf8_lossy(r.name_bytes).into_owned())
+                .collect()
+        };
+        for p in world_core::quest_log::points() {
+            assert_eq!(named(p.zone, p.id), vec![p.shown.clone()], "{:#010x}", p.id);
+        }
+        for q in world_core::quest_log::weapon_skill_quests() {
+            let s = world_core::quest_spawns::spawn(q.monster).unwrap();
+            assert_eq!(named(s.zone, s.id), vec![s.name.clone()], "{}", q.name);
+        }
+    }
+
     #[test]
     fn lsb_rows_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
