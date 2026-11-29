@@ -89,10 +89,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but only nine of the original town quests can be played: the ones
+  them, but only twelve of the original town quests can be played: the ones
   where talking to a resident begins the quest and bringing that resident
-  a fixed set of items completes it (seven in Bastok, one in Jeuno, one in
-  Aht Urhgan; two of them hand out a map). There is no trade
+  a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
+  three of them hand out a map). There is no trade
   window: talking while holding the items hands them over. A quest's
   experience reward is not given, a map obtained this way changes nothing
   on the map screen yet, and none of this has been played by a person. Every

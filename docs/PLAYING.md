@@ -113,7 +113,7 @@ Settings > Controls has the stick deadzone and invert Y.
   to hand the items over and take the reward. Finishing quests raises your
   fame with that town, which other quests need. The journal (F4) has a
   Fame page and a page for each quest you have begun, with what it still
-  needs. Only nine quests work this way so far (see STATUS).
+  needs. Only twelve quests work this way so far (see STATUS).
 - **Party.** From level 5 a nation's Trust quest gives the first Trust
   spell; more alter egos come from the original Trust quests and ciphers.
   Once you hold a Trust permit, your other characters can join as

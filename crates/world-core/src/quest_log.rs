@@ -652,7 +652,7 @@ mod tests {
     #[test]
     fn the_table_parses_and_names_residents_of_the_npc_list() {
         let t = table();
-        assert_eq!(t.len(), 9);
+        assert_eq!(t.len(), 12);
         for q in t {
             for (zone, npc, _) in [&q.begin, &q.end] {
                 assert!(
