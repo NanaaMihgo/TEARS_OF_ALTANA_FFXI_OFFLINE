@@ -145,6 +145,10 @@ enum Row {
     InvertX,
     InvertY,
     Mouse,
+    /// Which Tab order applies (Classic uses Auto-target below it).
+    TargetSystem,
+    /// How far Tab and <st> reach.
+    TargetRange,
     AutoTarget,
     AutoRecentre,
     Smoothing,
@@ -263,6 +267,8 @@ fn page_rows(page: Page) -> Vec<Row> {
                 Row::InvertX,
                 Row::InvertY,
                 Row::Mouse,
+                Row::TargetSystem,
+                Row::TargetRange,
                 Row::AutoTarget,
                 Row::AutoRecentre,
                 Row::Smoothing,
@@ -708,9 +714,18 @@ impl Menu {
                 s.controls.stick_deadzone = step(s.controls.stick_deadzone, DEADZONE_RANGE, forward)
             }
             Row::StickInvertY => s.controls.stick_invert_y = !s.controls.stick_invert_y,
-            Row::AutoTarget => {
+            Row::TargetSystem => {
+                s.controls.target_system =
+                    cycle(&TargetSystem::ALL, s.controls.target_system, forward)
+            }
+            Row::TargetRange => {
+                s.controls.target_range = cycle(&TargetRange::ALL, s.controls.target_range, forward)
+            }
+            // Greyed (and left as it is) under Modern, which does not read it.
+            Row::AutoTarget if s.controls.target_system == TargetSystem::Classic => {
                 s.controls.auto_target = cycle(&AutoTarget::ALL, s.controls.auto_target, forward)
             }
+            Row::AutoTarget => {}
             Row::DamageNumbers => {
                 s.gameplay.damage_numbers = cycle(
                     &[
@@ -954,6 +969,8 @@ impl Menu {
             Row::InvertX => "Invert camera X".into(),
             Row::InvertY => "Invert camera Y".into(),
             Row::Mouse => "Mouse sensitivity".into(),
+            Row::TargetSystem => "Target system".into(),
+            Row::TargetRange => "Target range".into(),
             Row::AutoTarget => "Auto-target".into(),
             Row::AutoRecentre => "Auto-recentre camera".into(),
             Row::Smoothing => "Camera smoothing".into(),
@@ -1053,6 +1070,8 @@ impl Menu {
             Row::InvertX => on(s.controls.invert_x),
             Row::InvertY => on(s.controls.invert_y),
             Row::Mouse => format!("{}%", s.controls.mouse_sensitivity),
+            Row::TargetSystem => s.controls.target_system.label().into(),
+            Row::TargetRange => s.controls.target_range.label().into(),
             Row::AutoTarget => s.controls.auto_target.label().into(),
             Row::AutoRecentre => on(s.controls.auto_recentre),
             Row::Smoothing if s.controls.camera_smoothing == 0 => "Off".into(),
@@ -1211,8 +1230,16 @@ impl Menu {
                 "Applies now to the arrow-key camera (invert also to mouse drag).".into()
             }
             Row::Mouse => "Applies now to right-drag camera orbit.".into(),
+            Row::TargetSystem => {
+                "Applies now to Tab and <st>. Modern takes the closest actor in front of you; one off to the side or behind the camera has to be nearer to be taken first. Classic uses the Auto-target order below."
+                    .into()
+            }
+            Row::TargetRange => {
+                "Applies now to Tab and <st>, in either target system. Close 12 units, Standard 25, Original the 50 the game's own actions use. Anything beyond it is not offered at all."
+                    .into()
+            }
             Row::AutoTarget => {
-                "Applies now to Tab and <st>. Any direction: nearest first, then outward. In view only: the original's front and left-to-right order."
+                "Classic only. Any direction: nearest first, then outward. In view only: the original's front and left-to-right order."
                     .into()
             }
             Row::AutoRecentre => {
@@ -1366,9 +1393,13 @@ impl Menu {
                     id: i as u8,
                     label: self.label(row),
                     value: self.value(row),
-                    // re912: Figure style is greyed with the Classic fonts.
+                    // re912: Figure style is greyed with the Classic fonts;
+                    // Auto-target with the Modern target system, which does
+                    // not read it.
                     enabled: !(row == Row::FigureStyle
-                        && self.settings.gameplay.text_font != TextFont::Engine),
+                        && self.settings.gameplay.text_font != TextFont::Engine)
+                        && !(row == Row::AutoTarget
+                            && self.settings.controls.target_system != TargetSystem::Classic),
                     adjustable: !matches!(
                         row,
                         Row::Binding(_)
@@ -1520,7 +1551,7 @@ mod tests {
         assert_eq!(m.row(), 0);
         m.input(Input::Up);
         let (_, selected, rows, above, below) = shown(&m);
-        assert_eq!(selected, 26);
+        assert_eq!(usize::from(selected), controls_row(Row::Defaults));
         assert!(above && !below);
         assert_eq!(rows.last().unwrap(), "Restore Controls defaults=");
         // Pointer: a tab click changes page, a hover moves the cursor.
@@ -1937,32 +1968,70 @@ mod tests {
         m.input(Input::NextPage);
         m.input(Input::NextPage);
         assert_eq!(m.page(), Page::Controls);
-        let row = Action::ALL.len() + 4;
-        m.select(row);
-        let shown_row = |m: &Menu| match m.modal() {
+        let (system_row, row) = (
+            controls_row(Row::TargetSystem),
+            controls_row(Row::AutoTarget),
+        );
+        let shown_row = |m: &Menu, row: usize| match m.modal() {
             Modal::Settings { rows, note, .. } => (
                 rows.iter()
                     .find(|r| usize::from(r.id) == row)
                     .map(|r| format!("{}={}", r.label, r.value)),
                 note,
+                rows.iter()
+                    .find(|r| usize::from(r.id) == row)
+                    .is_some_and(|r| r.enabled),
             ),
             other => panic!("{other:?}"),
         };
-        let (text, note) = shown_row(&m);
+        // The target system comes first, and modern is the default.
+        m.select(system_row);
+        let (text, note, enabled) = shown_row(&m, system_row);
+        assert_eq!(text.as_deref(), Some("Target system=Modern (weighed)"));
+        assert!(note.contains("Tab") && note.contains("behind the camera"));
+        assert!(enabled);
+        // Auto-target is greyed under Modern, which does not read it.
+        m.select(row);
+        assert!(!shown_row(&m, row).2, "Auto-target is greyed under Modern");
+        m.select(system_row);
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert_eq!(m.settings().controls.target_system, TargetSystem::Classic);
+        assert_eq!(
+            shown_row(&m, system_row).0.as_deref(),
+            Some("Target system=Classic (front first)")
+        );
+        // Classic hands Tab back to the re719 order below it.
+        m.select(row);
+        assert!(
+            shown_row(&m, row).2,
+            "Auto-target is adjustable under Classic"
+        );
+        let (text, note, _) = shown_row(&m, row);
         assert_eq!(text.as_deref(), Some("Auto-target=Any direction"));
-        assert!(note.contains("Tab"));
+        assert!(note.contains("Classic only"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::InView);
-        assert_eq!(shown_row(&m).0.as_deref(), Some("Auto-target=In view only"));
+        assert_eq!(
+            shown_row(&m, row).0.as_deref(),
+            Some("Auto-target=In view only")
+        );
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::AnyDirection);
         m.input(Input::Left);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::InView);
         // re728: three camera rows and re743: two gamepad rows sit between
         // Auto-target and the defaults.
-        m.select(row + 6);
+        m.select(controls_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::AnyDirection);
+        // Restoring the page's defaults is the new default: Modern, with the
+        // Classic choice kept for when it is switched back.
+        assert_eq!(m.settings().controls.target_system, TargetSystem::Modern);
+        assert_eq!(m.settings().controls.auto_target, AutoTarget::AnyDirection);
+        assert_eq!(
+            shown_row(&m, system_row).0.as_deref(),
+            Some("Target system=Modern (weighed)")
+        );
     }
 
     #[test]
@@ -2010,9 +2079,18 @@ mod tests {
             KeyCode::Digit9
         );
         // Restore defaults on the page.
-        m.select(26);
+        m.select(controls_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().controls.bindings.is_default());
+    }
+
+    /// The Controls page's row number for `row`. The page gains rows, so the
+    /// tests that move the cursor find them by name instead of by count.
+    fn controls_row(row: Row) -> usize {
+        rows(Page::Controls, &Settings::default())
+            .iter()
+            .position(|r| *r == row)
+            .unwrap_or_else(|| panic!("{row:?} is not on the Controls page"))
     }
 
     #[test]
@@ -2022,7 +2100,7 @@ mod tests {
         m.input(Input::NextPage);
         m.input(Input::NextPage);
         assert_eq!(m.page(), Page::Controls);
-        m.select(24);
+        m.select(controls_row(Row::StickDeadzone));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().controls.stick_deadzone, 25);
         for _ in 0..20 {
@@ -2030,11 +2108,11 @@ mod tests {
         }
         assert_eq!(m.settings().controls.stick_deadzone, DEADZONE_RANGE.0);
         assert_eq!(m.input(Input::Confirm), Outcome::Refused, "Left/Right only");
-        m.select(25);
+        m.select(controls_row(Row::StickInvertY));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().controls.stick_invert_y);
         assert!(!m.settings().controls.invert_y, "keyboard/mouse unchanged");
-        m.select(26);
+        m.select(controls_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().controls, ControlSettings::default());
     }

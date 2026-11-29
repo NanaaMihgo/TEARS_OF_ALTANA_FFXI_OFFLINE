@@ -44,7 +44,7 @@ choose, Enter plays, Esc goes back. Config on the title opens Settings.
 | Arrows, right-drag | Turn the camera; wheel zooms |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
-| Tab / Shift+Tab | Next / previous target; Backspace clears it |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest); Backspace clears it |
 | C | Engage / disengage |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |

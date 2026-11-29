@@ -223,6 +223,11 @@ pub struct PlayState {
     camera_lock: Option<u32>,
     /// re719 Settings: the Tab / sub-target selection order.
     pub auto_target: targeting::AutoTarget,
+    /// Settings: which of the two orders applies (`Classic` uses
+    /// `auto_target`, `Modern` weighs distance against the view).
+    pub target_system: targeting::TargetSystem,
+    /// Settings: how far Tab and `<st>` reach for a target, in units.
+    pub target_range: f32,
     /// Stage G1 presentation camera (look-at lag, focal value, recentre).
     camera_rig: follow_camera::Rig,
     /// re895: the target-lock view drawn from the drawn positions.
@@ -713,6 +718,8 @@ impl PlayState {
             pause_menu: None,
             camera_lock: None,
             auto_target: targeting::AutoTarget::AnyDirection,
+            target_system: targeting::TargetSystem::Modern,
+            target_range: viewer::settings::TargetRange::default().units(),
             camera_rig: follow_camera::Rig::default(),
             lock_view: target_view::LockView::default(),
             view_clock: 0.,
@@ -6429,11 +6436,16 @@ impl PlayState {
         self.refresh_camera_lock();
         true
     }
-    /// Original client targeting range: 50 units (squared distance 2500).
-    fn lock_visible(&self, npc: &Npc) -> bool {
-        npc.position.distance_squared(self.player.position)
-            <= world_core::authority::TARGET_RANGE * world_core::authority::TARGET_RANGE
+    /// Whether `npc` stands within `range` units of the player and in sight.
+    fn within(&self, npc: &Npc, range: f32) -> bool {
+        npc.position.distance_squared(self.player.position) <= range * range
             && world_core::interaction::in_sight(&self.collision, self.player.position, npc)
+    }
+    /// A target the lock keeps: the authority's range, 50 units, whatever the
+    /// Tab reach is set to (a target taken close stays taken while it backs
+    /// off, and a name plate stays clickable at the range it is drawn).
+    fn lock_visible(&self, npc: &Npc) -> bool {
+        self.within(npc, world_core::authority::TARGET_RANGE)
     }
     pub fn cycle_target(&mut self, reverse: bool, repeat: bool) -> KeyAction {
         if repeat {
@@ -6442,16 +6454,18 @@ impl PlayState {
         if self.editing() || self.conversation.is_open() || !self.online() {
             return KeyAction::Handled;
         }
-        // Candidates (stage G2): within the original 50 units, in sight,
-        // visible. re719: their order follows the Auto-target setting;
-        // any direction (the default) takes the nearest all round the
-        // player, the original rule keeps to the front and the view. The
-        // engine keeps an engaged opponent first either way.
+        // Candidates (stage G2): within the Target range setting (50 units at
+        // its widest), in sight, visible. re719: their order follows the
+        // Target system setting;
+        // Classic uses the Auto-target setting (any direction takes the
+        // nearest all round the player, the original rule keeps to the front
+        // and the view), Modern weighs distance against the view. The engine
+        // keeps an engaged opponent first either way.
         let player = self.player.position;
         let candidates: Vec<_> = self
             .npcs
             .iter()
-            .filter(|npc| self.npc_visible(npc.id) && self.lock_visible(npc))
+            .filter(|npc| self.npc_visible(npc.id) && self.within(npc, self.target_range))
             .map(|npc| targeting::Candidate {
                 id: npc.id,
                 offset: Vec2::new(npc.position.x - player.x, npc.position.z - player.z),
@@ -6463,7 +6477,7 @@ impl PlayState {
                     .doors()
                     .iter()
                     .filter(|d| !self.npcs.iter().any(|n| n.id == d.id))
-                    .filter(|d| d.centre.distance(player) <= 50.)
+                    .filter(|d| d.centre.distance(player) <= self.target_range)
                     .filter(|d| {
                         self.collision
                             .segment_hit(player + Vec3::Y, d.centre)
@@ -6476,7 +6490,7 @@ impl PlayState {
             )
             .collect();
         let target = targeting::next(
-            self.auto_target,
+            self.target_mode(),
             self.targeting_frame(),
             &candidates,
             self.selected_target,
@@ -6487,7 +6501,7 @@ impl PlayState {
             let facing = Vec2::new(self.player.heading.sin(), self.player.heading.cos());
             log::info!(
                 "target cycle ({:?}): {:#010x} at {:.1} units, {:.0} degrees from facing, of {}",
-                self.auto_target,
+                self.target_mode(),
                 c.id,
                 c.offset.length(),
                 c.offset.angle_to(facing).abs().to_degrees(),
@@ -6506,6 +6520,11 @@ impl PlayState {
             heading: self.player.heading,
             yaw: self.yaw,
         }
+    }
+    /// The order Tab and the sub-target cursor follow: the Target system
+    /// setting, with the Auto-target setting as its Classic choice.
+    fn target_mode(&self) -> targeting::Mode {
+        targeting::Mode::of(self.target_system, self.auto_target)
     }
     fn clear_target(&mut self) {
         if !self.editing()
@@ -13291,6 +13310,8 @@ mod tests {
     #[test]
     fn target_cycle_visits_clear_npcs_wraps_reverses_and_clears_without_combat() {
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        // re719's order, which this test pins.
+        play.target_system = targeting::TargetSystem::Classic;
         let expected: std::collections::HashSet<_> = play
             .npcs
             .iter()
@@ -13391,6 +13412,7 @@ mod tests {
     #[test]
     fn target_cycle_and_clear_preserve_active_fight_and_obey_panel_gates() {
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        play.target_system = targeting::TargetSystem::Classic;
         let scout = play
             .npcs
             .iter()
@@ -13421,6 +13443,7 @@ mod tests {
     #[test]
     fn re719_tab_takes_a_monster_behind_the_player_and_engaging_turns_to_it() {
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        play.target_system = targeting::TargetSystem::Classic;
         let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
         // Stand three units past the Scout facing away from it, the camera
         // behind the player looking the same way: the Scout is behind both.
@@ -13497,6 +13520,82 @@ mod tests {
         let to = (scout - play.player.position).with_y(0.).normalize();
         let facing = Vec3::new(play.player.heading.sin(), 0., play.player.heading.cos());
         assert!(facing.dot(to) > 0.999, "player faces the engaged Scout");
+    }
+    /// The complaint the modern target system answers: one actor three units
+    /// behind the camera, another nine in front of it. Tab takes the one the
+    /// view shows, and the one behind stays reachable for a further press.
+    #[test]
+    fn modern_tab_takes_the_actor_in_view_and_still_reaches_the_one_behind() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        assert_eq!(play.target_system, targeting::TargetSystem::Modern);
+        let at =
+            |play: &PlayState, id: u32| play.npcs.iter().find(|n| n.id == id).unwrap().position;
+        let scout_position = at(&play, SCOUT);
+        let guide = at(&play, GUIDE);
+        // Stand between them, three units in front of the Scout, facing the
+        // Guide: the Scout is behind the player and the camera both.
+        let toward_guide = (guide - scout_position).normalize();
+        let mut saved = play.snapshot(1);
+        saved.position = (scout_position + toward_guide * 3.).to_array();
+        saved.heading = toward_guide.x.atan2(toward_guide.z);
+        play.restore(saved, 1).unwrap();
+        play.yaw = (-toward_guide.x).atan2(-toward_guide.z);
+        let offset = |play: &PlayState, id: u32| {
+            let d = at(play, id) - play.player.position;
+            Vec2::new(d.x, d.z)
+        };
+        let frame = play.targeting_frame();
+        assert!(
+            !frame.in_view(offset(&play, SCOUT)),
+            "fixture: the Scout is behind the camera"
+        );
+        assert!(
+            frame.in_view(offset(&play, GUIDE)),
+            "fixture: the Guide is in view"
+        );
+        assert!(offset(&play, GUIDE).length() < 50.);
+        // The old order takes the nearest, behind the camera.
+        play.target_system = targeting::TargetSystem::Classic;
+        play.key(KeyCode::Tab, false);
+        assert_eq!(
+            play.selected_target,
+            Some(SCOUT),
+            "fixture: the old order grabs what is behind"
+        );
+        // (The lock turned the camera onto the Scout, which is why the modern
+        // order takes it too from here — the view is now what shows it.)
+        play.target_system = targeting::TargetSystem::Modern;
+        play.key(KeyCode::Backspace, false);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, Some(SCOUT));
+        // Looking away again: the modern order takes what the view shows.
+        play.key(KeyCode::Backspace, false);
+        play.yaw = (-toward_guide.x).atan2(-toward_guide.z);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, Some(GUIDE));
+        // Any direction still works: a further press reaches the Scout, which
+        // is last because it stands behind the camera.
+        let mut presses = 1;
+        while play.selected_target != Some(SCOUT) {
+            play.key(KeyCode::Tab, false);
+            presses += 1;
+            assert!(presses < 8, "the Scout stays reachable");
+        }
+        assert_eq!(presses, 2, "the actor behind the camera comes last");
+        // The fixture's third actor stands 33 units out: past the Standard
+        // reach, so Tab never offers it. Widening the reach does.
+        assert!(at(&play, 3).distance(play.player.position) > play.target_range);
+        play.key(KeyCode::Backspace, false);
+        play.target_range = viewer::settings::TargetRange::Original.units();
+        let mut seen = vec![];
+        for _ in 0..3 {
+            play.key(KeyCode::Tab, false);
+            seen.push(play.selected_target);
+        }
+        assert!(
+            seen.contains(&Some(3)),
+            "the far actor is offered at the original reach: {seen:?}"
+        );
     }
     #[test]
     fn camera_wall_push_in_is_immediate_and_eases_back_out() {
@@ -13723,6 +13822,8 @@ mod tests {
         let mut settled = Vec::new();
         for hz in [30., 60., 144., 240.] {
             let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+            // The lock itself, not the order that picked it.
+            play.target_system = targeting::TargetSystem::Classic;
             let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
             walk_to(&mut play, scout, 3.);
             let dt = 1. / hz;

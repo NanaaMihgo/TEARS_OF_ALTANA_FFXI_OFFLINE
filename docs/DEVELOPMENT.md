@@ -64,6 +64,54 @@ python3 scripts/check-public-tree.py
 `world-host`'s tests are built with `opt-level = 2`; the dev profile keeps
 no debug info and builds incrementally.
 
+## Trying a change without building the whole game
+
+A full build is about 35 minutes and 45 GB, so do not run one to try a
+change in play. The builder resumes, and its `engine` step only copies the
+viewer binary, so a built game you already have can be given a new engine
+in a couple of minutes:
+
+```sh
+# 1. Make the trial its own build folder, so the build you play stays as it
+#    is. Hard links share the baked data, so this costs no disk.
+cd /path/to/builds
+cp -al build-you-play trial-name
+rm trial-name/engine                    # the step writes a new one
+rm -rf trial-name/.build && cp -a build-you-play/.build trial-name/.build
+
+# 2. Compile the change and drop it in. Run this from the tree you are
+#    changing: the builder compiles the viewer of the source tree it lives in.
+cd /path/to/source
+python3 scripts/build-game.py --data "/path/to/FINAL FANTASY XI" \
+    --out /path/to/builds/trial-name --only engine
+```
+
+`trial-name` then appears in the launcher beside the other builds, with the
+engine you just built and the baked data of the build it was copied from.
+Delete the folder when you are done; the original keeps its own files.
+
+The copied `.build/build.json` still names the old source commit, so correct
+it before you trust what the launcher shows, and before you report results:
+it should hold the commit you built from and whether that tree was clean.
+
+Notes:
+
+- `--only STEP` runs one step and nothing else; `python3
+  scripts/build-game.py --out DIR --list` names them. Rebuilding the
+  engine is the only step a Rust-only change needs.
+- A copy made with hard links shares every baked file with the original, so
+  a step that rewrites one of them changes both. Remove the files a step
+  will write before running it (as with `engine` above), or copy those
+  files instead of linking them.
+- `--only` over a finished build keeps that build's record, so the trial
+  still counts as a complete build for the launcher.
+- A setting added by the change is not on for a player whose settings file
+  predates it. Say so when you hand a trial over, or the trial looks
+  unchanged.
+- Saves are shared with the build you normally play. Back them up (the
+  launcher does it) or play a throwaway character when the change touches
+  something a save records.
+
 ## Helper scripts
 
 | Script | Use |

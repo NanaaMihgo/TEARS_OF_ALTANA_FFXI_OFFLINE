@@ -246,7 +246,7 @@ impl PlayState {
                     for m in self.career.party().members() {
                         let a = self.party_battle.actor(m);
                         let within = a.position.distance_squared(self.player.position)
-                            <= world_core::authority::TARGET_RANGE.powi(2);
+                            <= self.target_range.powi(2);
                         let sight = self
                             .collision
                             .segment_hit(self.player.position + Vec3::Y, a.position + Vec3::Y)
@@ -261,7 +261,7 @@ impl PlayState {
             Some(Side::Hostile) => {
                 for npc in &self.npcs {
                     if self.npc_visible(npc.id)
-                        && self.lock_visible(npc)
+                        && self.within(npc, self.target_range)
                         && self.encounter_target_blocker(npc.id).is_none()
                     {
                         list.push((Candidate::Npc(npc.id), npc.position));
@@ -269,9 +269,10 @@ impl PlayState {
                 }
             }
         }
-        // The same order as Tab targeting (re719: the Auto-target setting):
-        // by distance all round the player, or left to right of the view
-        // for the original rule. Equal keys keep yourself, then members,
+        // The same order as Tab targeting (re719: the Target system
+        // setting, and the Auto-target setting its Classic choice): weighed
+        // by distance and view angle, by distance all round the player, or
+        // left to right of the view. Equal keys keep yourself, then members,
         // then enemies.
         let rank = |c: Candidate| match c {
             Candidate::Own => 0u64,
@@ -280,7 +281,7 @@ impl PlayState {
         };
         list.sort_by_key(|(c, _)| rank(*c));
         let keyed = self.sub_keyed(&list);
-        super::targeting::order(self.auto_target, self.targeting_frame(), &keyed)
+        super::targeting::order(self.target_mode(), self.targeting_frame(), &keyed)
             .into_iter()
             .map(|k| list[k.id as usize].0)
             .collect()
@@ -308,8 +309,13 @@ impl PlayState {
             let preferred = preferred
                 .and_then(|p| placed.iter().position(|(c, _)| *c == p))
                 .map(|i| i as u32);
-            super::targeting::first(self.auto_target, self.targeting_frame(), &keyed, preferred)
-                .map(|i| placed[i as usize].0)
+            super::targeting::first(
+                self.target_mode(),
+                self.targeting_frame(),
+                &keyed,
+                preferred,
+            )
+            .map(|i| placed[i as usize].0)
         };
         match self.sub_side(action)? {
             // Yourself first when offered, otherwise the nearest member.

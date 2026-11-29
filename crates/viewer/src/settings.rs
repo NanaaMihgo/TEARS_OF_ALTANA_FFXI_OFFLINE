@@ -343,6 +343,16 @@ impl DynamicLighting {
 /// [`DynamicLighting`] (`#! dynamic_lighting = true`, ...). They start with
 /// `#`, so builds before re887 read them as comments.
 pub const DYNAMIC_DIRECTIVE: &str = "#! dynamic_";
+/// The `[controls]` line that carries [`TargetSystem`]
+/// (`#! target_system = "modern"`). It is written even when the value is the
+/// default, because a settings file that names it is the only one that takes
+/// `Modern`: a file without it (every file written before the setting exists)
+/// keeps `Classic`. It starts with `#`, so builds before it read it as a
+/// comment and read the rest of the file as they always did.
+pub const TARGET_SYSTEM_DIRECTIVE: &str = "#! target_system";
+/// The `[controls]` line that carries [`TargetRange`], written like
+/// [`TARGET_SYSTEM_DIRECTIVE`]: always, and as a comment for older builds.
+pub const TARGET_RANGE_DIRECTIVE: &str = "#! target_range";
 
 /// The renderer's optional enhancements, field for field
 /// `renderer::GraphicsOptions { rim_lighting, anti_aliasing, shadows,
@@ -1003,6 +1013,91 @@ impl AutoTarget {
     }
 }
 
+/// How Tab and the sub-target cursor weigh the actors they may take.
+///
+/// `Classic` is re719's two orders above, picked by [`AutoTarget`]. `Modern`
+/// (the engine's, and the default for a new settings file) takes the closest
+/// actor in front of the player: a candidate costs its distance plus a
+/// penalty for how far off the middle of the view it stands, so what is in
+/// front wins unless something beside or behind the camera is nearer by more
+/// than that penalty. An actor behind the camera is still reachable — it is
+/// last in the order instead of being dropped.
+///
+/// Stored as `target_system` under `[controls]`. A settings file written
+/// before it exists has no such line and reads `Classic`, so a player's Tab
+/// keeps behaving as it did; only a new file (or an explicit choice) takes
+/// `Modern`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TargetSystem {
+    /// re719's orders, chosen by [`AutoTarget`].
+    Classic,
+    /// Weighed by distance and view angle, any direction still reachable.
+    #[default]
+    Modern,
+}
+impl TargetSystem {
+    pub const ALL: [TargetSystem; 2] = [Self::Modern, Self::Classic];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Classic => "Classic (front first)",
+            Self::Modern => "Modern (weighed)",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::Classic => "classic",
+            Self::Modern => "modern",
+        }
+    }
+}
+
+/// ENGINE-AUTHORED: how far Tab and the `<st>` cursor reach for a target.
+///
+/// The install keeps no figure of its own for the field's selection reach, and
+/// the authority's 50 units (`world_core::authority::TARGET_RANGE`, which this
+/// setting never widens) is far enough that Tab took actors the player could
+/// barely see. The three steps are the engine's choice; `Original` is the
+/// authority's 50 units, so the widest step is exactly what the engine did
+/// before the setting existed.
+///
+/// Stored as `target_range` under `[controls]`. A settings file written before
+/// it exists has no such line and reads `Standard`, the default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TargetRange {
+    /// Close enough to be read at a glance.
+    Close,
+    /// The default: about a dozen body lengths.
+    #[default]
+    Standard,
+    /// The authority's targeting range, 50 units.
+    Original,
+}
+impl TargetRange {
+    pub const ALL: [TargetRange; 3] = [Self::Close, Self::Standard, Self::Original];
+    /// The reach in world units.
+    pub fn units(self) -> f32 {
+        match self {
+            Self::Close => 12.,
+            Self::Standard => 25.,
+            Self::Original => world_core::authority::TARGET_RANGE,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Close => "Close (12)",
+            Self::Standard => "Standard (25)",
+            Self::Original => "Original (50)",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::Close => "close",
+            Self::Standard => "standard",
+            Self::Original => "original",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ControlSettings {
     pub bindings: Bindings,
@@ -1012,8 +1107,12 @@ pub struct ControlSettings {
     pub invert_y: bool,
     /// Mouse-drag orbit sensitivity, percent of the original rate.
     pub mouse_sensitivity: u16,
-    /// re719: Tab / sub-target selection order.
+    /// re719: Tab / sub-target selection order (`TargetSystem::Classic`).
     pub auto_target: AutoTarget,
+    /// Which of the two orders Tab / the sub-target cursor follow.
+    pub target_system: TargetSystem,
+    /// How far Tab and the sub-target cursor reach for a target.
+    pub target_range: TargetRange,
     /// re728: swing the camera behind the moving player (the original's
     /// auto-recentre, on by default).
     pub auto_recentre: bool,
@@ -1038,6 +1137,8 @@ impl Default for ControlSettings {
             invert_y: false,
             mouse_sensitivity: 100,
             auto_target: AutoTarget::AnyDirection,
+            target_system: TargetSystem::Modern,
+            target_range: TargetRange::Standard,
             auto_recentre: true,
             camera_smoothing: 100,
             field_of_view: FOV_DEFAULT,
@@ -1852,6 +1953,13 @@ pub fn serialize(s: &Settings) -> String {
         c.mouse_sensitivity,
         c.auto_target.id()
     ));
+    // The target system rides a directive line so a build without it still
+    // reads the file: see [`TARGET_SYSTEM_DIRECTIVE`].
+    out.push_str(&format!(
+        "{TARGET_SYSTEM_DIRECTIVE} = \"{}\"\n{TARGET_RANGE_DIRECTIVE} = \"{}\"\n",
+        c.target_system.id(),
+        c.target_range.id()
+    ));
     // re728: camera behaviour.
     out.push_str(&format!(
         "auto_recentre = {}\ncamera_smoothing = {}\nfield_of_view = {}\n",
@@ -1961,6 +2069,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
     let mut section = String::new();
     let mut version = None;
     let (mut enemy_hp_seen, mut nm_hp_seen) = (false, false);
+    let mut target_system_seen = false;
     for (n, raw) in text.lines().enumerate() {
         let line_no = n + 1;
         // re887: a dynamic lighting line (a comment to builds before re887).
@@ -2006,6 +2115,56 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 ) => return Err(bad()),
                 _ => {}
             }
+            continue;
+        }
+        // The target system (Settings > Controls), written as a comment so
+        // builds before it read the file as they always did.
+        if let Some(rest) = raw.trim().strip_prefix(TARGET_SYSTEM_DIRECTIVE) {
+            let bad = || {
+                format!("line {line_no}: {TARGET_SYSTEM_DIRECTIVE} = {rest} is not a valid value")
+            };
+            if section != "controls" {
+                return Err(format!("line {line_no}: target_system outside [controls]"));
+            }
+            let Some((key, raw_value)) = rest.split_once('=') else {
+                return Err(format!("line {line_no}: expected key = value"));
+            };
+            if !key.trim().is_empty() {
+                return Err(format!(
+                    "line {line_no}: unknown key {} in [controls]",
+                    key.trim()
+                ));
+            }
+            s.controls.target_system = match value(raw_value.trim()) {
+                Some(Value::Text(t)) => TargetSystem::ALL.into_iter().find(|a| a.id() == t),
+                _ => None,
+            }
+            .ok_or_else(bad)?;
+            target_system_seen = true;
+            continue;
+        }
+        // The targeting reach (Settings > Controls), the same way.
+        if let Some(rest) = raw.trim().strip_prefix(TARGET_RANGE_DIRECTIVE) {
+            let bad = || {
+                format!("line {line_no}: {TARGET_RANGE_DIRECTIVE} = {rest} is not a valid value")
+            };
+            if section != "controls" {
+                return Err(format!("line {line_no}: target_range outside [controls]"));
+            }
+            let Some((key, raw_value)) = rest.split_once('=') else {
+                return Err(format!("line {line_no}: expected key = value"));
+            };
+            if !key.trim().is_empty() {
+                return Err(format!(
+                    "line {line_no}: unknown key {} in [controls]",
+                    key.trim()
+                ));
+            }
+            s.controls.target_range = match value(raw_value.trim()) {
+                Some(Value::Text(t)) => TargetRange::ALL.into_iter().find(|a| a.id() == t),
+                _ => None,
+            }
+            .ok_or_else(bad)?;
             continue;
         }
         // re916: the fishing daily limit's directive line (a comment to
@@ -2187,6 +2346,17 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     .and_then(|t| AutoTarget::ALL.into_iter().find(|a| a.id() == t))
                     .ok_or_else(bad)?
             }
+            ("controls", "target_system") => {
+                s.controls.target_system = text(&v)
+                    .and_then(|t| TargetSystem::ALL.into_iter().find(|a| a.id() == t))
+                    .ok_or_else(bad)?;
+                target_system_seen = true;
+            }
+            ("controls", "target_range") => {
+                s.controls.target_range = text(&v)
+                    .and_then(|t| TargetRange::ALL.into_iter().find(|a| a.id() == t))
+                    .ok_or_else(bad)?
+            }
             ("bindings", id) => {
                 let Some(action) = Action::from_id(id) else {
                     return Err(format!("line {line_no}: unknown binding {id}"));
@@ -2299,6 +2469,11 @@ pub fn parse(text: &str) -> Result<Settings, String> {
     }
     if !nm_hp_seen {
         s.rules.nm_hp = s.rules.enemy_damage;
+    }
+    // Only a file that names the target system takes Modern. Every file
+    // written before it exists keeps the Tab behaviour its player knows.
+    if !target_system_seen {
+        s.controls.target_system = TargetSystem::Classic;
     }
     for (i, a) in Action::ALL.iter().enumerate() {
         for b in &Action::ALL[i + 1..] {
@@ -2842,6 +3017,128 @@ mod tests {
             .unwrap_err()
             .contains("auto_target"));
         assert!(parse("version = 1\n[controls]\nauto_target = true\n").is_err());
+    }
+
+    /// The modern target system is what a new file gets; every file written
+    /// before it exists keeps the Tab behaviour its player knows.
+    #[test]
+    fn target_system_defaults_to_modern_and_older_files_keep_classic() {
+        assert_eq!(
+            ControlSettings::default().target_system,
+            TargetSystem::Modern
+        );
+        // Written as a directive line, which a build without the setting
+        // reads as a comment, and always, so a new file is not taken for an
+        // old one.
+        let text = serialize(&Settings::default());
+        assert!(text.contains("#! target_system = \"modern\"\n"), "{text}");
+        assert!(!text.contains("\ntarget_system ="));
+        // A file without the key (every file before it) reads Classic, while
+        // every other control it does hold is kept.
+        let old = parse("version = 1\n[controls]\ncamera_speed = 150\nauto_target = \"in_view\"\n")
+            .unwrap();
+        assert_eq!(old.controls.target_system, TargetSystem::Classic);
+        assert_eq!(old.controls.camera_speed, 150);
+        assert_eq!(old.controls.auto_target, AutoTarget::InView);
+        // Naming it is honoured either way, and round-trips.
+        let classic = parse("version = 1\n[controls]\n#! target_system = \"classic\"\n").unwrap();
+        assert_eq!(classic.controls.target_system, TargetSystem::Classic);
+        assert!(serialize(&classic).contains("#! target_system = \"classic\"\n"));
+        // A hand-written plain key is read too, in either form.
+        let plain = parse("version = 1\n[controls]\ntarget_system = \"classic\"\n").unwrap();
+        assert_eq!(plain.controls.target_system, TargetSystem::Classic);
+        let modern = parse("version = 1\n[controls]\ntarget_system = \"modern\"\n").unwrap();
+        assert_eq!(modern.controls.target_system, TargetSystem::Modern);
+        assert_eq!(parse(&serialize(&modern)).unwrap(), modern);
+        // Anything else is refused, the directive form included.
+        assert!(
+            parse("version = 1\n[controls]\ntarget_system = \"weighed\"\n")
+                .unwrap_err()
+                .contains("target_system")
+        );
+        assert!(parse("version = 1\n[controls]\ntarget_system = true\n").is_err());
+        assert!(
+            parse("version = 1\n[controls]\n#! target_system = \"weighed\"\n")
+                .unwrap_err()
+                .contains("target_system")
+        );
+        assert!(parse("version = 1\n[controls]\n#! target_system = true\n").is_err());
+        assert!(parse("version = 1\n[controls]\n#! target_system\n").is_err());
+        assert!(parse("version = 1\n#! target_system = \"modern\"\n").is_err());
+        assert!(parse("version = 1\n[audio]\n#! target_system = \"modern\"\n").is_err());
+        // The two settings are independent: a Classic file keeps its choice
+        // when it saves, and a Modern one leaves it alone.
+        let modern_with_classic = parse(
+            "version = 1\n[controls]\ntarget_system = \"modern\"\nauto_target = \"in_view\"\n",
+        )
+        .unwrap();
+        assert_eq!(modern_with_classic.controls.auto_target, AutoTarget::InView);
+        assert!(serialize(&modern_with_classic).contains("auto_target = \"in_view\"\n"));
+    }
+
+    /// The targeting reach is a new default for every file: a settings file
+    /// written before it exists reads Standard, not the old 50 units.
+    #[test]
+    fn target_range_defaults_to_standard_round_trips_and_steps() {
+        assert_eq!(
+            ControlSettings::default().target_range,
+            TargetRange::Standard
+        );
+        assert_eq!(
+            TargetRange::ALL,
+            [
+                TargetRange::Close,
+                TargetRange::Standard,
+                TargetRange::Original
+            ]
+        );
+        assert_eq!(TargetRange::Close.units(), 12.);
+        assert_eq!(TargetRange::Standard.units(), 25.);
+        assert_eq!(
+            TargetRange::Original.units(),
+            world_core::authority::TARGET_RANGE,
+            "the widest step is exactly the engine's old reach"
+        );
+        // Written always, as a directive line an older build reads as a
+        // comment, beside the target system.
+        let text = serialize(&Settings::default());
+        assert!(text.contains("#! target_range = \"standard\"\n"), "{text}");
+        assert!(!text.contains("\ntarget_range ="));
+        // A file without the key reads Standard, and the other control it
+        // holds is kept.
+        let old =
+            parse("version = 1\n[controls]\ncamera_speed = 150\ntarget_system = \"classic\"\n")
+                .unwrap();
+        assert_eq!(old.controls.target_range, TargetRange::Standard);
+        assert_eq!(old.controls.camera_speed, 150);
+        // Named either way, and round-tripped.
+        for (id, range) in [
+            ("close", TargetRange::Close),
+            ("standard", TargetRange::Standard),
+            ("original", TargetRange::Original),
+        ] {
+            let directive = parse(&format!(
+                "version = 1\n[controls]\n#! target_range = \"{id}\"\n"
+            ))
+            .unwrap();
+            assert_eq!(directive.controls.target_range, range);
+            let plain = parse(&format!(
+                "version = 1\n[controls]\ntarget_range = \"{id}\"\n"
+            ))
+            .unwrap();
+            assert_eq!(plain.controls.target_range, range);
+            assert_eq!(parse(&serialize(&plain)).unwrap(), plain);
+        }
+        // Anything else is refused, in either form and section.
+        for bad in [
+            "version = 1\n[controls]\ntarget_range = \"far\"\n",
+            "version = 1\n[controls]\ntarget_range = 25\n",
+            "version = 1\n[controls]\n#! target_range = \"far\"\n",
+            "version = 1\n[controls]\n#! target_range = true\n",
+            "version = 1\n[audio]\n#! target_range = \"close\"\n",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
