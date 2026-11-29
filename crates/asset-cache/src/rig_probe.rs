@@ -10,9 +10,8 @@ use engine::mesh::{Bounds, MeshData};
 use std::{
     collections::BTreeSet,
     fs,
-    io::{Read, Seek, SeekFrom, Write},
+    io::{Read, Seek, SeekFrom},
     path::{Component, Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -632,11 +631,13 @@ fn no_symlinks(path: &Path) -> Result<PathBuf, String> {
     };
     let mut current = PathBuf::new();
     for component in absolute.components() {
-        if matches!(
-            component,
-            Component::ParentDir | Component::CurDir | Component::Prefix(_)
-        ) {
-            return Err("Unsafe rig source path".into());
+        match crate::local_path::part(&component) {
+            crate::local_path::Part::Refuse => return Err("Unsafe rig source path".into()),
+            crate::local_path::Part::Drive => {
+                current.push(component);
+                continue;
+            }
+            crate::local_path::Part::Inspect => {}
         }
         current.push(component);
         if fs::symlink_metadata(&current)
@@ -664,20 +665,17 @@ fn same_object(a: &fs::Metadata, b: &fs::Metadata) -> bool {
     }
 }
 fn unchanged_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
-    if !same_object(a, b)
-        || a.len() != b.len()
-        || !matches!((a.modified(),b.modified()),(Ok(a),Ok(b)) if a==b)
-    {
-        return false;
-    }
+    let same = same_object(a, b)
+        && a.len() == b.len()
+        && matches!((a.modified(),b.modified()),(Ok(a),Ok(b)) if a==b);
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        a.ctime() == b.ctime() && a.ctime_nsec() == b.ctime_nsec()
+        same && a.ctime() == b.ctime() && a.ctime_nsec() == b.ctime_nsec()
     }
     #[cfg(not(unix))]
     {
-        true
+        same
     }
 }
 fn verify_handle(file: &fs::File, path: &Path, identity: &fs::Metadata) -> Result<(), String> {
@@ -866,48 +864,12 @@ pub(crate) fn observe_source(root: &Path, relative: &str) -> Result<(Vec<u8>, St
     verify()?;
     Ok((bytes, hash))
 }
+/// Lowercase hex SHA-256, computed in process (the crate's FIPS-checked
+/// implementation) so no platform hashing utility is needed.
 fn sha256(bytes: &[u8]) -> Result<String, String> {
-    // Fixed absolute utility path; macOS carries shasum instead of sha256sum.
-    // Both print the same 68-byte `<hash>  -\n` stdin format.
-    #[cfg(target_os = "macos")]
-    let mut utility = {
-        let mut command = Command::new("/usr/bin/shasum");
-        command.arg("-a").arg("256");
-        command
-    };
-    #[cfg(not(target_os = "macos"))]
-    let mut utility = Command::new("/usr/bin/sha256sum");
-    let mut child = utility
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let written = child
-        .stdin
-        .take()
-        .ok_or("Missing bounded SHA256 stdin")
-        .and_then(|mut input| {
-            input
-                .write_all(bytes)
-                .map_err(|_| "Failed bounded SHA256 stdin")
-        });
-    // Reap the fixed utility even when a broken pipe prevents writing.
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    written?;
-    if !output.status.success() || !output.stderr.is_empty() || output.stdout.len() != 68 {
-        return Err("SHA256 utility failed".into());
-    }
-    let text = std::str::from_utf8(&output.stdout).map_err(|e| e.to_string())?;
-    let hash = text.strip_suffix("  -\n").ok_or("Unknown SHA256 result")?;
-    if hash.len() != 64
-        || !hash
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    {
-        return Err("Invalid SHA256 result".into());
-    }
-    Ok(hash.to_owned())
+    Ok(crate::external_decode::hex(
+        &crate::external_decode::sha256(bytes),
+    ))
 }
 /// Verify all original paths, pinned source objects and exact SHA256 extents
 /// before AND after the ordinary bounded rig loader. No recipes or hash-tool

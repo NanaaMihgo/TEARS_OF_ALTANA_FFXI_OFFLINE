@@ -483,11 +483,13 @@ fn ordinary_path(path: &Path) -> Result<PathBuf> {
     };
     let mut walked = PathBuf::new();
     for part in absolute.components() {
-        if matches!(
-            part,
-            Component::ParentDir | Component::CurDir | Component::Prefix(_)
-        ) {
-            return Err("Unsafe avatar path".into());
+        match crate::local_path::part(&part) {
+            crate::local_path::Part::Refuse => return Err("Unsafe avatar path".into()),
+            crate::local_path::Part::Drive => {
+                walked.push(part);
+                continue;
+            }
+            crate::local_path::Part::Inspect => {}
         }
         walked.push(part);
         if fs::symlink_metadata(&walked)
