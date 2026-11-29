@@ -327,36 +327,37 @@ fn rounded_gradient(
     top: Color32,
     bottom: Color32,
 ) {
-    // A rounded rectangle filled with the bottom colour, the top half
-    // brightened by a gradient that stays inside the rounding.
-    p.rect_filled(rect, radius, bottom);
-    let r = f32::from(radius.nw);
-    let inner = Rect::from_min_max(
-        Pos2::new(rect.left() + r * 0.3, rect.top() + 1.0),
-        Pos2::new(
-            rect.right() - r * 0.3,
-            rect.center().y + rect.height() * 0.25,
-        ),
-    );
-    p.rect_filled(
-        Rect::from_min_max(rect.left_top(), Pos2::new(rect.right(), rect.top() + r)),
-        CornerRadius {
-            nw: radius.nw,
-            ne: radius.ne,
-            sw: 0,
-            se: 0,
-        },
-        top,
-    );
-    gradient_v(
-        p,
-        Rect::from_min_max(
-            Pos2::new(rect.left(), rect.top() + r - 0.5),
-            Pos2::new(rect.right(), inner.bottom()),
-        ),
-        top,
-        bottom,
-    );
+    // The rounded outline as a triangle fan, each vertex coloured by height.
+    let r = f32::from(radius.nw)
+        .min(rect.height() / 2.0)
+        .min(rect.width() / 2.0);
+    let corners = [
+        (Pos2::new(rect.right() - r, rect.top() + r), -90.0f32),
+        (Pos2::new(rect.right() - r, rect.bottom() - r), 0.0),
+        (Pos2::new(rect.left() + r, rect.bottom() - r), 90.0),
+        (Pos2::new(rect.left() + r, rect.top() + r), 180.0),
+    ];
+    let colour = |y: f32| {
+        lerp(
+            top,
+            bottom,
+            ((y - rect.top()) / rect.height()).clamp(0.0, 1.0),
+        )
+    };
+    let mut mesh = epaint::Mesh::default();
+    mesh.colored_vertex(rect.center(), colour(rect.center().y));
+    for (c, start) in corners {
+        for i in 0..=8 {
+            let a = (start + 90.0 * i as f32 / 8.0).to_radians();
+            let v = c + r * vec2(a.cos(), a.sin());
+            mesh.colored_vertex(v, colour(v.y));
+        }
+    }
+    let n = mesh.vertices.len() as u32 - 1;
+    for i in 1..=n {
+        mesh.add_triangle(0, i, if i == n { 1 } else { i + 1 });
+    }
+    p.add(Shape::mesh(mesh));
 }
 
 pub fn lerp(a: Color32, b: Color32, t: f32) -> Color32 {

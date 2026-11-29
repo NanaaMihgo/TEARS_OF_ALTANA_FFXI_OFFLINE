@@ -918,11 +918,12 @@ impl App {
                         ui.label(RichText::new(e).color(theme::BAD));
                     }
                     ui.horizontal(|ui| {
-                        theme::muted(ui, format!("Reports: {}", reports.display()));
+                        theme::muted(ui, "Reports:");
                         if theme::button(ui, "Open reports").clicked() {
                             let _ = tasks::open_folder(reports);
                         }
                     });
+                    path_label(ui, reports);
                 }
             }
             for row in &rows {
@@ -1134,11 +1135,12 @@ impl App {
                         ui.label(RichText::new(e).color(theme::BAD));
                     }
                     ui.horizontal(|ui| {
-                        theme::muted(ui, format!("Log: {}", log.display()));
+                        theme::muted(ui, "Log:");
                         if theme::button(ui, "Open logs").clicked() {
                             let _ = tasks::open_folder(log.parent().unwrap_or(Path::new(".")));
                         }
                     });
+                    path_label(ui, log);
                 }
             }
             if let Some(lines) = lines {
