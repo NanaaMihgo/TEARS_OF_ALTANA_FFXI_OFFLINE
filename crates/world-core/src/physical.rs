@@ -312,6 +312,21 @@ pub fn player(s: &State) -> Fighter {
     f.accuracy = crate::kept_gear::apply(f.accuracy, kept.accuracy);
     f.attack = crate::kept_gear::apply(f.attack, kept.attack);
     f.evasion = crate::kept_gear::apply(f.evasion, kept.evasion);
+    // The meal (`crate::meals`): attack, defense and accuracy by percent up
+    // to a cap, then the flat amounts.
+    if let Some(meal) = s.meal.effects() {
+        use crate::meals::Effects;
+        f.attack = Effects::flat(Effects::percent(f.attack, meal.attack_percent), meal.attack);
+        f.defense = Effects::flat(
+            Effects::percent(f.defense, meal.defense_percent),
+            meal.defense,
+        );
+        f.accuracy = Effects::flat(
+            Effects::percent(f.accuracy, meal.accuracy_percent),
+            meal.accuracy,
+        );
+        f.evasion = Effects::flat(f.evasion, meal.evasion);
+    }
     // re810: infused atma (Abyssea only, `abyssea_atma`).
     let atma = s.atma_effects();
     if atma != crate::abyssea_atma::Effects::default() {

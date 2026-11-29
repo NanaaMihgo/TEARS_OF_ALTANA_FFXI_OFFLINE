@@ -43,7 +43,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Crafts and fishing.** Synthesis in every craft to skill 110, with
   desynthesis and key-item recipes; fishing with rods, bait, the bite and
   fight window, monsters on the line, fishing attire, an optional daily
-  limit and the rods' own sounds, Fishing to 110.
+  limit and the rods' own sounds, Fishing to 110. The foods you cook are
+  eaten for their attribute, HP, MP, attack, defense, accuracy and evasion
+  bonuses, and potions, ethers, the Remedy and the Panacea are used, from
+  the crafting satchel.
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
@@ -96,7 +99,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   abilities and traits learned from level 76 to 99 are missing (Geomancer
   and Rune Fencer have theirs), as are relic, mythic and empyrean weapons
   and their weapon skills, and many job point gifts have no effect yet.
-- **Items.** No food; of the medicines, no potions or ethers.
+- **Items.** Food and potions exist only as crafted items in the
+  crafting satchel: no shop sells them yet, and a meal shows no status
+  icon. Of a food's effects, ranged attack and accuracy, HP and MP
+  recovered while resting, resistances and killer effects are not applied,
+  and every race can eat raw fish and meat.
 - **Monsters.** Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine

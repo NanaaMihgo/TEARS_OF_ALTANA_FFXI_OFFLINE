@@ -11,7 +11,8 @@
 //! - Crafts and guild ranks: each craft's skill and rank; Enter hands in
 //!   the rank test item; the renounceable crafts' rows below (re877:
 //!   only with the Settings craft skill limit at Retail);
-//! - Satchel: the crafting items outside the catalog; Enter sells one.
+//! - Satchel: the crafting items outside the catalog; Enter sells one, U
+//!   eats a food or uses a medicine (`world_core::meals`).
 //! - re919: Desynthesis: by craft, the desynthesis recipes near the
 //!   craft's level; Enter places the crystal and the item to take apart
 //!   (then Synthesize). The Recipes pages list the key-item recipes too
@@ -461,9 +462,16 @@ impl PlayState {
                     row(
                         i,
                         format!(
-                            "{} x{n}{}",
+                            "{} x{n}{}{}",
                             name(id),
-                            price.map_or_else(String::new, |p| format!("  (sells {p} gil)"))
+                            price.map_or_else(String::new, |p| format!("  (sells {p} gil)")),
+                            if world_core::meals::food(id).is_some() {
+                                "  [food]"
+                            } else if world_core::meals::medicine(id).is_some() {
+                                "  [medicine]"
+                            } else {
+                                ""
+                            }
                         ),
                         price.is_none().then(|| "Cannot be sold".to_string()),
                     )
@@ -516,7 +524,10 @@ impl PlayState {
                     "Enter: hand in the rank test item".into()
                 },
             ),
-            SynthPage::Satchel => ("Crafting satchel".into(), "Enter: sell one".into()),
+            SynthPage::Satchel => (
+                "Crafting satchel".into(),
+                "Enter: sell one | U: eat or use (food and medicines)".into(),
+            ),
             SynthPage::DesynthCrafts => (
                 "Desynthesis".into(),
                 "Enter: the craft's desynthesis recipes".into(),
@@ -812,6 +823,21 @@ impl PlayState {
                 let rows = self.synthesis_rows(&menu);
                 if let Some(r) = rows.get(usize::from(menu.selected.min(last))) {
                     self.synthesis_action(usize::from(r.id));
+                }
+            }
+            // The satchel's food and medicines (`world_core::meals`).
+            KeyCode::KeyU if menu.page == SynthPage::Satchel => {
+                let rows = self.synthesis_rows(&menu);
+                let held = rows
+                    .get(usize::from(menu.selected.min(last)))
+                    .and_then(|r| self.crafts.satchel_held().get(usize::from(r.id)).copied());
+                if let Some((item, _)) = held {
+                    match self.satchel_use_blocker(item) {
+                        Some(why) => self.set_notice(Some(why.into())),
+                        None => {
+                            self.synth_command(CraftIntent::Use(item));
+                        }
+                    }
                 }
             }
             _ => {}

@@ -593,6 +593,9 @@ pub struct State {
     /// re916: the fishing attire and the day's catches and fatigue (kept
     /// beside the save, `world_host::angling`).
     pub angling: crate::fishing::Angling,
+    /// The meal the character is under (`crate::meals`; kept beside the
+    /// save, `world_host::meals`).
+    pub meal: crate::meals::Meal,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -6011,6 +6014,12 @@ impl State {
         for (value, bonus) in values.0.iter_mut().zip(self.expansion_attributes(0)) {
             *value = value.saturating_add(bonus).min(999);
         }
+        // The meal's attributes (`crate::meals`).
+        if let Some(meal) = self.meal.effects() {
+            for (value, bonus) in values.0.iter_mut().zip(meal.attributes) {
+                *value = (i32::from(*value) + i32::from(bonus)).clamp(1, 999) as u16;
+            }
+        }
         values.0[crate::attributes::Attribute::Strength as usize] = values.0
             [crate::attributes::Attribute::Strength as usize]
             .saturating_add(self.general_merits.strength_bonus())
@@ -6295,6 +6304,16 @@ impl State {
                 let (hp, mp) = crate::kept_gear::resources(self.career, self.inventory);
                 caps.hp = caps.hp.saturating_add(hp).min(9999);
                 caps.mp = caps.mp.saturating_add(mp).min(9999);
+                // The meal's HP and MP (`crate::meals`): a percent of the
+                // maximum up to its cap, then the flat amount. A job
+                // without MP gains none.
+                if let Some(meal) = self.meal.effects() {
+                    use crate::meals::Effects;
+                    caps.hp = Effects::resource(caps.hp, meal.hp_percent, meal.hp);
+                    if caps.mp > 0 {
+                        caps.mp = Effects::resource(caps.mp, meal.mp_percent, meal.mp);
+                    }
+                }
                 caps
             },
             self.real_magic.revival_weakness() > 0,
@@ -9898,6 +9917,8 @@ pub struct CheckpointData {
     pub fishing: crate::fishing::Record,
     /// re916: fishing attire and the day's counts (kept beside the save).
     pub angling: crate::fishing::Angling,
+    /// The meal the character is under (kept beside the save).
+    pub meal: crate::meals::Meal,
     /// re823: Trust progress and called alter egos (TRU1).
     pub trust: crate::trust::Record,
     /// re775: the Mog Safe and an open Mog House visit (MOG1).
@@ -11234,6 +11255,7 @@ impl Authority {
                 fishing: Default::default(),
                 fishing_session: Default::default(),
                 angling: Default::default(),
+                meal: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -14892,6 +14914,14 @@ impl Authority {
             coalition_actions::tick(state);
             // re842: an instance battle's clock and the character's fall.
             instance_actions::tick(state);
+            // The meal's time (`crate::meals`).
+            if state.meal.tick() {
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::LimitBreakEvent("The effects of your meal wear off."),
+                );
+                crafting_actions::settle_meal(state);
+            }
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
             // re757: encounters begun since the last tick adopt the
@@ -22982,6 +23012,7 @@ impl Authority {
             crafts: self.state.crafts,
             fishing: self.state.fishing,
             angling: self.state.angling,
+            meal: self.state.meal,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
             fire_witness: {
@@ -24436,6 +24467,7 @@ impl Authority {
         checkpoint.fishing.validate()?;
         // re916: known fishing attire.
         checkpoint.angling.validate()?;
+        checkpoint.meal.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
             checkpoint.career,
@@ -24819,6 +24851,7 @@ impl Authority {
         self.state.fishing = checkpoint.fishing;
         self.state.fishing_session = Default::default();
         self.state.angling = checkpoint.angling;
+        self.state.meal = checkpoint.meal;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry

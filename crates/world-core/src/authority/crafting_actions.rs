@@ -41,6 +41,8 @@ pub enum Intent {
     },
     /// re919: buy a guild key item (ENGINE: for gil, from the menu).
     KeyItem(u16),
+    /// Eat a food or use a medicine of the satchel (`crate::meals`).
+    Use(u16),
 }
 
 impl Intent {
@@ -61,6 +63,7 @@ impl Intent {
             Self::Buy { item, count } => pair(4, item, count),
             Self::Sell { item, count } => pair(5, item, count),
             Self::KeyItem(id) => pair(6, id, 0),
+            Self::Use(item) => pair(7, item, 0),
         }
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
@@ -77,6 +80,7 @@ impl Intent {
             4 => Self::Buy { item: a, count: c },
             5 => Self::Sell { item: a, count: c },
             6 => Self::KeyItem(a),
+            7 => Self::Use(a),
             _ => return Err("Unknown crafting intent".into()),
         };
         if intent.encode() != b {
@@ -205,9 +209,115 @@ impl State {
     }
 }
 
+/// A meal began or ended: HP and MP above the new maximum come down to it.
+pub(super) fn settle_meal(s: &mut State) {
+    let caps = s.resource_caps();
+    s.health.hp = s.health.hp.min(caps.hp);
+    s.magic.mana = s.magic.mana.min(caps.mp);
+    if let Some(round) = &mut s.practice {
+        round.player_hp = s.health.hp;
+    }
+}
+
+impl State {
+    /// The effects a medicine would remove now.
+    fn medicine_cures(&self, medicine: &crate::meals::Medicine) -> Vec<crate::meals::Cure> {
+        let now = self.clock.ticks();
+        medicine
+            .cures
+            .iter()
+            .copied()
+            .filter(|c| match *c {
+                crate::meals::Cure::Affliction(a) => self.afflictions.remaining(0, a) > 0,
+                crate::meals::Cure::Status(st) => self.monster_statuses.has(0, st, now),
+            })
+            .collect()
+    }
+    /// Why satchel item `item` cannot be eaten or used now.
+    pub fn satchel_use_blocker(&self, item: u16) -> Option<&'static str> {
+        if self.crafts.satchel_for(item).count(item) == 0 {
+            return Some("You have none");
+        }
+        if self.health.hp == 0 {
+            return Some("You are down");
+        }
+        if self.player_action_blocked() {
+            return Some("You cannot act");
+        }
+        if let Some(food) = crate::meals::food(item) {
+            let _ = food;
+            return self
+                .meal
+                .active()
+                .then_some("You are full: your last meal has not worn off");
+        }
+        let Some(medicine) = crate::meals::medicine(item) else {
+            return Some("It cannot be used");
+        };
+        let caps = self.resource_caps();
+        let heals = (medicine.hp > 0 && self.health.hp < caps.hp)
+            || (medicine.mp > 0 && self.magic.mana < caps.mp);
+        (!heals && self.medicine_cures(medicine).is_empty()).then_some("It would have no effect")
+    }
+}
+
 pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
     let tick = s.clock.ticks();
     match intent {
+        Intent::Use(item) => {
+            if s.satchel_use_blocker(item).is_some()
+                || !s.crafts.satchel_for_mut(item).remove(item, 1)
+            {
+                return Ok(false);
+            }
+            if let Some(food) = crate::meals::food(item) {
+                s.meal = crate::meals::Meal::eat(food);
+                settle_meal(s);
+                s.battle.push(
+                    tick,
+                    crate::battle::Kind::SatchelUsed {
+                        item,
+                        ate: true,
+                        hp: 0,
+                        mp: 0,
+                        removed: 0,
+                    },
+                );
+                return Ok(true);
+            }
+            let medicine = crate::meals::medicine(item).ok_or("satchel medicine")?;
+            let caps = s.resource_caps();
+            let before = (s.health.hp, s.magic.mana);
+            if medicine.hp > 0 {
+                s.health.heal_for_cap(medicine.hp, caps.hp);
+            }
+            s.magic.mana = s.magic.mana.saturating_add(medicine.mp).min(caps.mp);
+            if let Some(round) = &mut s.practice {
+                round.player_hp = s.health.hp;
+            }
+            let cures = s.medicine_cures(medicine);
+            for c in &cures {
+                match *c {
+                    crate::meals::Cure::Affliction(a) => {
+                        s.afflictions.remove(0, a);
+                    }
+                    crate::meals::Cure::Status(st) => s
+                        .monster_statuses
+                        .end(crate::monster_skills::Holder::Friendly(0), st),
+                }
+            }
+            s.battle.push(
+                tick,
+                crate::battle::Kind::SatchelUsed {
+                    item,
+                    ate: false,
+                    hp: s.health.hp.saturating_sub(before.0),
+                    mp: s.magic.mana.saturating_sub(before.1),
+                    removed: cures.len() as u8,
+                },
+            );
+            Ok(true)
+        }
         Intent::Synthesize { recipe, crystal } => {
             let Some(recipe) = craft::recipe(recipe) else {
                 s.battle.push(
@@ -404,12 +514,14 @@ mod tests {
                 count: 3,
             },
             Intent::KeyItem(1986),
+            Intent::Use(4376),
         ] {
             assert_eq!(Intent::decode(&i.encode()), Ok(i));
         }
         assert!(Intent::decode(&[2, 9, 0, 0, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[2, 1, 1, 0, 0, 0, 0, 0]).is_err());
-        assert!(Intent::decode(&[7, 0, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[8, 0, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[7, 1, 0, 1, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[6, 1, 0, 1, 0, 0, 0, 0]).is_err());
     }
 }

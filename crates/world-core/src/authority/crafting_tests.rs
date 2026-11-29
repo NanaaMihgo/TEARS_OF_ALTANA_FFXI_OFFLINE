@@ -336,3 +336,110 @@ fn recipe_ids_past_65535_stay_distinct() {
     assert_eq!(CraftIntent::decode(&i.encode()), Ok(i));
     assert_eq!(i.encode()[5], 1);
 }
+
+/// Food and medicines of the satchel (`crate::meals`): a Strip of Meat
+/// Jerky is eaten (one consumed, STR +3, INT -1, attack +23 % up to 30,
+/// thirty minutes), a second meal is refused while it lasts, and the meal
+/// ends on its last tick; a Potion restores 50 HP and is refused at full
+/// HP; a Remedy removes silence and is refused when nothing ails.
+#[test]
+fn food_is_eaten_and_medicines_are_used_from_the_satchel() {
+    use crate::attributes::Attribute as A;
+    const JERKY: u16 = 4376;
+    const PIE: u16 = 4413;
+    const POTION: u16 = 4112;
+    const REMEDY: u16 = 4155;
+    let mut h = fresh();
+    let give = |h: &mut Authority, id: u16, n: u16| {
+        assert!(h.state.as_mut().crafts.satchel_for_mut(id).add(id, n));
+    };
+    // Nothing held: refused.
+    assert_eq!(h.state.satchel_use_blocker(JERKY), Some("You have none"));
+    assert!(!send(&mut h, CraftIntent::Use(JERKY)));
+    give(&mut h, JERKY, 2);
+    give(&mut h, PIE, 1);
+    let before = (
+        h.state.player_attributes(),
+        crate::physical::player(&h.state),
+    );
+    assert!(send(&mut h, CraftIntent::Use(JERKY)));
+    assert_eq!(h.state.crafts.satchel_for(JERKY).count(JERKY), 1);
+    assert_eq!(h.state.meal.item(), Some(JERKY));
+    assert_eq!(h.state.meal.remaining(), 1800 * 60);
+    let after = (
+        h.state.player_attributes(),
+        crate::physical::player(&h.state),
+    );
+    let at = |v: &crate::attributes::Values, a: A| v.0[a as usize];
+    assert_eq!(at(&after.0, A::Strength), at(&before.0, A::Strength) + 3);
+    assert_eq!(
+        at(&after.0, A::Intelligence) + 1,
+        at(&before.0, A::Intelligence)
+    );
+    assert_eq!(at(&after.0, A::Vitality), at(&before.0, A::Vitality));
+    assert!(after.1.attack > before.1.attack);
+    assert!(
+        lines(&h).iter().any(|l| l == "You eat the Meat Jerky."),
+        "{:?}",
+        lines(&h)
+    );
+    // One meal at a time.
+    assert_eq!(
+        h.state.satchel_use_blocker(PIE),
+        Some("You are full: your last meal has not worn off")
+    );
+    assert!(!send(&mut h, CraftIntent::Use(PIE)));
+    assert_eq!(h.state.crafts.satchel_for(PIE).count(PIE), 1);
+    // The meal survives a checkpoint and ends on its last tick.
+    let cp = h.checkpoint();
+    assert_eq!(cp.meal, h.state.meal);
+    h.restore(cp).unwrap();
+    assert_eq!(h.state.meal.item(), Some(JERKY));
+    for _ in 0..1800 * 60 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(!h.state.meal.active());
+    assert_eq!(h.state.player_attributes(), before.0);
+    assert!(lines(&h)
+        .iter()
+        .any(|l| l == "The effects of your meal wear off."));
+    // Apple Pie now: MP +25 for a job with MP only (a Warrior has none).
+    assert!(send(&mut h, CraftIntent::Use(PIE)));
+    assert_eq!(h.state.resource_caps().mp, 0);
+    // A Potion at full HP is refused and kept; hurt, it restores 50.
+    give(&mut h, POTION, 2);
+    let cap = h.state.resource_caps().hp;
+    h.state.as_mut().health.hp = cap;
+    assert_eq!(
+        h.state.satchel_use_blocker(POTION),
+        Some("It would have no effect")
+    );
+    assert!(!send(&mut h, CraftIntent::Use(POTION)));
+    assert_eq!(h.state.crafts.satchel_for(POTION).count(POTION), 2);
+    h.state.as_mut().health.hp = cap.saturating_sub(20).max(1);
+    let hurt = h.state.health.hp;
+    assert!(send(&mut h, CraftIntent::Use(POTION)));
+    assert_eq!(h.state.health.hp, (hurt + 50).min(cap));
+    assert_eq!(h.state.crafts.satchel_for(POTION).count(POTION), 1);
+    // A Remedy removes silence; with nothing to remove it is refused.
+    give(&mut h, REMEDY, 2);
+    assert!(!send(&mut h, CraftIntent::Use(REMEDY)));
+    let silence = crate::friendly_afflictions::Effect::Silence;
+    {
+        let s = h.state.as_mut();
+        let career = s.career;
+        s.afflictions.adopt(career, true).unwrap();
+        assert!(s.afflictions.apply(0, silence, 600));
+    }
+    assert!(h.state.afflictions.remaining(0, silence) > 0);
+    assert!(send(&mut h, CraftIntent::Use(REMEDY)));
+    assert_eq!(h.state.afflictions.remaining(0, silence), 0);
+    assert_eq!(h.state.crafts.satchel_for(REMEDY).count(REMEDY), 1);
+    assert!(lines(&h)
+        .iter()
+        .any(|l| l == "You use the Remedy: 1 effect(s) removed."));
+    // An ordinary material cannot be used.
+    give(&mut h, 688, 1);
+    assert_eq!(h.state.satchel_use_blocker(688), Some("It cannot be used"));
+    assert!(!send(&mut h, CraftIntent::Use(688)));
+}

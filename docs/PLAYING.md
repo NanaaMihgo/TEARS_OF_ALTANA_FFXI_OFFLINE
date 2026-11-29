@@ -124,6 +124,10 @@ Settings > Controls has the stick deadzone and invert Y.
   per craft, guild rank tests; every craft reaches 110. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the
   original one.
+- **Food and medicines.** In Synthesis > Crafting satchel, U eats the
+  selected food or uses the selected potion, ether, Remedy or Panacea
+  (rows marked [food] or [medicine]). A meal lasts its original time, one
+  at a time, across areas and saves; the log says when it wears off.
 - **Fishing** (field menu Fish, or `/fish`): equip a rod and bait, cast in a
   fishing area, then follow the lit arrow with Left/Right until the fish
   tires.

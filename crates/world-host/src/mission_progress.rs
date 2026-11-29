@@ -166,6 +166,8 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::fishing::write(main, bytes, records.iter().copied());
     // re916: fishing attire and the day's catches.
     crate::angling::write(main, bytes, records.iter().copied());
+    // The meal.
+    crate::meals::write(main, bytes, records.iter().copied());
     // re846: the kept items and titles.
     crate::extras::write(main, bytes, records.into_iter());
 }
@@ -209,6 +211,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::fishing::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // re916: fishing attire and the day's catches.
     crate::angling::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // The meal.
+    crate::meals::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // re846: the kept items and titles.
     crate::extras::apply(main, bytes, records.into_iter());
 }

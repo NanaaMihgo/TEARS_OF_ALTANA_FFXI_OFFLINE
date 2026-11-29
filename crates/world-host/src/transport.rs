@@ -4219,6 +4219,7 @@ mod tests {
                 crafts: Default::default(),
                 fishing: Default::default(),
                 angling: Default::default(),
+                meal: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),
                 fire_witness: game.state().unwrap().fire_witness.clone(),

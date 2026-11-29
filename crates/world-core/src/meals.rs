@@ -1,0 +1,430 @@
+//! Food and the simple medicines of the crafting satchel.
+//!
+//! **Food.** A food item is eaten from the satchel (`authority::
+//! crafting_actions::Intent::Use`): one is consumed and its effect lasts
+//! LandSandBoat's duration, one meal at a time (a second is refused while
+//! one lasts, as LandSandBoat's `foodOnItemCheck`). The effects are
+//! LandSandBoat's data (`content/lsb/food-effects.tsv`: each script's
+//! `effect:addMod` list). The engine applies the ones it has rules for:
+//!
+//! - the seven attributes (`State::player_attributes`);
+//! - flat HP and MP, and HP and MP by percent up to a cap
+//!   (`State::resource_caps`; LandSandBoat's `FOOD_HPP`/`FOOD_HP_CAP`);
+//! - attack, defense and accuracy by percent up to a cap, and flat attack,
+//!   defense, accuracy and evasion (`physical::player`; LandSandBoat adds
+//!   `min(stat * percent / 100, cap)`).
+//!
+//! Every other modifier of the table (ranged attack and accuracy, HP and MP
+//! recovered while resting, resistances, killer effects, magic accuracy and
+//! the rest) is kept as data and not applied yet. **ENGINE**: LandSandBoat
+//! refuses raw fish to all but Mithra and raw meat to all but Galka; the
+//! engine lets every race eat them.
+//!
+//! **Medicines** (`content/lsb/medicines.tsv`): potions and ethers restore
+//! LandSandBoat's HP or MP at once; the Remedy and the Panacea remove the
+//! afflictions and status effects of their scripts that the engine has
+//! (**ENGINE**: the Remedy always removes disease; LandSandBoat rolls even
+//! odds). A medicine that would do nothing is refused and not spent.
+//!
+//! The meal rides beside the save (`world_host::meals`, `.meal`): the item
+//! and the ticks left.
+use std::sync::OnceLock;
+
+pub const FOODS: &str = include_str!("../content/lsb/food-effects.tsv");
+pub const MEDICINES: &str = include_str!("../content/lsb/medicines.tsv");
+
+/// What a meal changes while it lasts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Effects {
+    /// STR, DEX, VIT, AGI, INT, MND, CHR (`attributes::Attribute` order).
+    pub attributes: [i16; 7],
+    pub hp: i16,
+    pub mp: i16,
+    /// Percent of the base value, and the most it adds.
+    pub hp_percent: (u16, u16),
+    pub mp_percent: (u16, u16),
+    pub attack_percent: (u16, u16),
+    pub defense_percent: (u16, u16),
+    pub accuracy_percent: (u16, u16),
+    pub attack: i16,
+    pub defense: i16,
+    pub accuracy: i16,
+    pub evasion: i16,
+}
+
+impl Effects {
+    /// `base` with a percent bonus up to its cap (LandSandBoat's
+    /// `min(base * percent / 100, cap)`).
+    pub fn percent(base: u16, (percent, cap): (u16, u16)) -> u16 {
+        let bonus = (u32::from(base) * u32::from(percent) / 100).min(u32::from(cap));
+        (u32::from(base) + bonus).min(u32::from(u16::MAX)) as u16
+    }
+    /// `base` with a flat bonus or penalty.
+    pub fn flat(base: u16, delta: i16) -> u16 {
+        (i32::from(base) + i32::from(delta)).clamp(0, i32::from(u16::MAX)) as u16
+    }
+    /// A maximum HP or MP with the meal: the percent bonus of the base,
+    /// then the flat one, at least 1 and at most 9999.
+    pub fn resource(base: u16, percent: (u16, u16), flat: i16) -> u16 {
+        Self::flat(Self::percent(base, percent), flat).clamp(1, 9999)
+    }
+}
+
+/// One food of the table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Food {
+    pub item: u16,
+    pub name: &'static str,
+    pub seconds: u32,
+    pub effects: Effects,
+    /// How many of its modifiers the engine applies, and how many it has.
+    pub applied: u8,
+    pub mods: u8,
+}
+
+/// What a medicine removes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cure {
+    Affliction(crate::friendly_afflictions::Effect),
+    Status(crate::monster_skills::Status),
+}
+
+/// One medicine of the table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Medicine {
+    pub item: u16,
+    pub name: &'static str,
+    pub hp: u16,
+    pub mp: u16,
+    pub cures: Vec<Cure>,
+}
+
+fn body(text: &'static str, header: &str) -> Result<Vec<Vec<&'static str>>, String> {
+    let mut lines = text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'));
+    if lines.next() != Some(header) {
+        return Err(format!("meal table header {header:?}"));
+    }
+    let n = header.split('\t').count();
+    lines
+        .map(|l| {
+            let f: Vec<&'static str> = l.split('\t').collect();
+            if f.len() == n {
+                Ok(f)
+            } else {
+                Err(format!("meal table row: {l}"))
+            }
+        })
+        .collect()
+}
+
+fn parse_foods() -> Result<Vec<Food>, String> {
+    let mut out: Vec<Food> = Vec::new();
+    for f in body(FOODS, "item\tname\tseconds\tkind\tmods")? {
+        let bad = || format!("food row: {}", f.join("\t"));
+        let item: u16 = f[0].parse().map_err(|_| bad())?;
+        let seconds: u32 = f[2].parse().map_err(|_| bad())?;
+        if !matches!(f[3], "basic" | "raw_fish" | "raw_meat")
+            || seconds == 0
+            || seconds > 24 * 3600
+            || out.last().is_some_and(|p| p.item >= item)
+            || crate::crafting::item(item).is_none()
+        {
+            return Err(bad());
+        }
+        let mut e = Effects::default();
+        let (mut applied, mut mods) = (0u8, 0u8);
+        for m in f[4].split(',') {
+            let (name, value) = m.split_once(':').ok_or_else(bad)?;
+            let v: i16 = value.parse().map_err(|_| bad())?;
+            let u = v.max(0) as u16;
+            mods += 1;
+            applied += 1;
+            match name {
+                "STR" => e.attributes[0] = v,
+                "DEX" => e.attributes[1] = v,
+                "VIT" => e.attributes[2] = v,
+                "AGI" => e.attributes[3] = v,
+                "INT" => e.attributes[4] = v,
+                "MND" => e.attributes[5] = v,
+                "CHR" => e.attributes[6] = v,
+                "FOOD_HP" => e.hp = v,
+                "FOOD_MP" => e.mp = v,
+                "FOOD_HPP" => e.hp_percent.0 = u,
+                "FOOD_HP_CAP" => e.hp_percent.1 = u,
+                "FOOD_MPP" => e.mp_percent.0 = u,
+                "FOOD_MP_CAP" => e.mp_percent.1 = u,
+                "FOOD_ATTP" => e.attack_percent.0 = u,
+                "FOOD_ATT_CAP" => e.attack_percent.1 = u,
+                "FOOD_DEFP" => e.defense_percent.0 = u,
+                "FOOD_DEF_CAP" => e.defense_percent.1 = u,
+                "FOOD_ACCP" => e.accuracy_percent.0 = u,
+                "FOOD_ACC_CAP" => e.accuracy_percent.1 = u,
+                "ATT" => e.attack = v,
+                "DEF" => e.defense = v,
+                "ACC" => e.accuracy = v,
+                "EVA" => e.evasion = v,
+                n if !n.is_empty() && n.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') => {
+                    applied -= 1
+                }
+                _ => return Err(bad()),
+            }
+        }
+        out.push(Food {
+            item,
+            name: f[1],
+            seconds,
+            effects: e,
+            applied,
+            mods,
+        });
+    }
+    Ok(out)
+}
+
+fn cure(name: &str) -> Option<Cure> {
+    use crate::friendly_afflictions::Effect as A;
+    Some(match name {
+        "poison" => Cure::Affliction(A::Poison),
+        "paralysis" => Cure::Affliction(A::Paralyze),
+        "blindness" => Cure::Affliction(A::Blind),
+        "silence" => Cure::Affliction(A::Silence),
+        n => Cure::Status(
+            *crate::monster_skills::Status::ALL
+                .iter()
+                .find(|s| s.lsb_name() == n)?,
+        ),
+    })
+}
+
+fn parse_medicines() -> Result<Vec<Medicine>, String> {
+    let mut out: Vec<Medicine> = Vec::new();
+    for f in body(MEDICINES, "item\tname\thp\tmp\tcures")? {
+        let bad = || format!("medicine row: {}", f.join("\t"));
+        let item: u16 = f[0].parse().map_err(|_| bad())?;
+        let cures = if f[4] == "-" {
+            Vec::new()
+        } else {
+            f[4].split(',')
+                .map(|c| cure(c).ok_or_else(bad))
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let m = Medicine {
+            item,
+            name: f[1],
+            hp: f[2].parse().map_err(|_| bad())?,
+            mp: f[3].parse().map_err(|_| bad())?,
+            cures,
+        };
+        if (m.hp == 0 && m.mp == 0 && m.cures.is_empty())
+            || out.iter().any(|o| o.item == item)
+            || !crate::crafting::satchel_item(item)
+        {
+            return Err(bad());
+        }
+        out.push(m);
+    }
+    Ok(out)
+}
+
+struct Tables {
+    foods: Vec<Food>,
+    medicines: Vec<Medicine>,
+}
+fn tables() -> &'static Tables {
+    static T: OnceLock<Tables> = OnceLock::new();
+    T.get_or_init(|| Tables {
+        foods: parse_foods().expect("valid food table"),
+        medicines: parse_medicines().expect("valid medicine table"),
+    })
+}
+pub fn validate_definition() -> Result<(), String> {
+    parse_foods()?;
+    parse_medicines().map(|_| ())
+}
+pub fn foods() -> &'static [Food] {
+    &tables().foods
+}
+pub fn medicines() -> &'static [Medicine] {
+    &tables().medicines
+}
+/// The food of a satchel item (the table is sorted by item).
+pub fn food(item: u16) -> Option<&'static Food> {
+    let foods = foods();
+    foods
+        .binary_search_by_key(&item, |f| f.item)
+        .ok()
+        .map(|i| &foods[i])
+        .filter(|f| crate::crafting::satchel_item(f.item))
+}
+pub fn medicine(item: u16) -> Option<&'static Medicine> {
+    medicines().iter().find(|m| m.item == item)
+}
+/// Whether a satchel item can be used (eaten or drunk).
+pub fn usable(item: u16) -> bool {
+    food(item).is_some() || medicine(item).is_some()
+}
+
+pub const RECORD_SIZE: usize = 8;
+const VERSION: u8 = 1;
+
+/// The meal a character is under: its food and the 60 Hz ticks left.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Meal {
+    item: u16,
+    remaining: u32,
+}
+
+impl Meal {
+    pub fn is_default(self) -> bool {
+        self == Self::default()
+    }
+    pub fn active(self) -> bool {
+        self.remaining > 0
+    }
+    pub fn item(self) -> Option<u16> {
+        self.active().then_some(self.item)
+    }
+    pub fn remaining(self) -> u32 {
+        self.remaining
+    }
+    /// Begin the meal of `food` (replacing nothing: callers check
+    /// [`Meal::active`]).
+    pub fn eat(food: &Food) -> Self {
+        Self {
+            item: food.item,
+            remaining: food.seconds.saturating_mul(60),
+        }
+    }
+    /// One 60 Hz tick; `true` when the meal ends on it.
+    pub fn tick(&mut self) -> bool {
+        if self.remaining == 0 {
+            return false;
+        }
+        self.remaining -= 1;
+        if self.remaining == 0 {
+            self.item = 0;
+            return true;
+        }
+        false
+    }
+    /// The effects while it lasts.
+    pub fn effects(self) -> Option<&'static Effects> {
+        food(self.item()?).map(|f| &f.effects)
+    }
+    pub fn validate(self) -> Result<(), String> {
+        let ok = if self.remaining == 0 {
+            self.item == 0
+        } else {
+            food(self.item).is_some_and(|f| self.remaining <= f.seconds.saturating_mul(60))
+        };
+        if ok {
+            Ok(())
+        } else {
+            Err("Invalid meal".into())
+        }
+    }
+    pub fn encode(self) -> [u8; RECORD_SIZE] {
+        let mut b = [0; RECORD_SIZE];
+        b[0] = VERSION;
+        b[2..4].copy_from_slice(&self.item.to_le_bytes());
+        b[4..8].copy_from_slice(&self.remaining.to_le_bytes());
+        b
+    }
+    pub fn decode(b: &[u8]) -> Result<Self, String> {
+        let b: [u8; RECORD_SIZE] = b.try_into().map_err(|_| "Wrong meal record extent")?;
+        if b[0] != VERSION || b[1] != 0 {
+            return Err("Unknown meal record".into());
+        }
+        let meal = Self {
+            item: u16::from_le_bytes([b[2], b[3]]),
+            remaining: u32::from_le_bytes([b[4], b[5], b[6], b[7]]),
+        };
+        meal.validate()?;
+        Ok(meal)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tables_parse_and_join_the_crafting_items() {
+        validate_definition().unwrap();
+        assert_eq!(foods().len(), 659);
+        assert_eq!(medicines().len(), 22);
+        // Meat Jerky: STR +3, INT -1, attack +23 % up to 30, 30 minutes.
+        let jerky = food(4376).unwrap();
+        assert_eq!((jerky.name, jerky.seconds), ("strip_of_meat_jerky", 1800));
+        assert_eq!(jerky.effects.attributes, [3, 0, 0, 0, -1, 0, 0]);
+        assert_eq!(jerky.effects.attack_percent, (23, 30));
+        assert_eq!((jerky.applied, jerky.mods), (4, 4));
+        // Apple Pie: MP +25, AGI -1, INT +3.
+        let pie = food(4413).unwrap();
+        assert_eq!(pie.effects.mp, 25);
+        assert_eq!(pie.effects.attributes, [0, 0, 0, -1, 3, 0, 0]);
+        // Rice Ball keeps HP while healing as data only.
+        let rice = food(4405).unwrap();
+        assert_eq!((rice.effects.hp, rice.applied + 1), (10, rice.mods));
+        // Every food is a crafting item; most take effect in full.
+        assert!(foods().iter().all(|f| f.mods > 0 && f.applied <= f.mods));
+        let full = foods().iter().filter(|f| f.applied == f.mods).count();
+        assert!(full > 200, "{full}");
+        assert!(foods().iter().filter(|f| f.applied > 0).count() > 600);
+        assert_eq!(food(4112), None);
+        // Potions, ethers, the Remedy and the Panacea.
+        let potion = medicine(4112).unwrap();
+        assert_eq!((potion.hp, potion.mp, potion.cures.len()), (50, 0, 0));
+        assert_eq!(medicine(4132).unwrap().mp, 50);
+        assert_eq!(medicine(4155).unwrap().cures.len(), 5);
+        assert_eq!(medicine(4149).unwrap().cures.len(), 11);
+        assert!(usable(4376) && usable(4112) && !usable(4096));
+    }
+
+    #[test]
+    fn percent_bonuses_stop_at_their_caps() {
+        assert_eq!(Effects::percent(100, (23, 30)), 123);
+        assert_eq!(Effects::percent(400, (23, 30)), 430);
+        assert_eq!(Effects::percent(400, (0, 0)), 400);
+        assert_eq!(Effects::flat(10, -20), 0);
+        assert_eq!(Effects::flat(10, 5), 15);
+        assert_eq!(Effects::resource(1000, (10, 50), 20), 1070);
+        assert_eq!(Effects::resource(5, (0, 0), -20), 1);
+        assert_eq!(Effects::resource(9990, (0, 0), 30), 9999);
+    }
+
+    #[test]
+    fn a_meal_lasts_its_time_and_round_trips() {
+        let jerky = food(4376).unwrap();
+        let mut meal = Meal::eat(jerky);
+        assert!(meal.active() && meal.item() == Some(4376));
+        assert_eq!(meal.remaining(), 1800 * 60);
+        assert_eq!(meal.effects(), Some(&jerky.effects));
+        assert_eq!(Meal::decode(&meal.encode()).unwrap(), meal);
+        assert!(Meal::default().is_default() && !Meal::default().active());
+        assert_eq!(
+            Meal::decode(&Meal::default().encode()).unwrap(),
+            Meal::default()
+        );
+        for _ in 0..1800 * 60 - 1 {
+            assert!(!meal.tick());
+        }
+        assert!(meal.tick());
+        assert!(meal.is_default() && meal.effects().is_none() && !meal.tick());
+        // Refused: an unknown food, too long a time, a leftover item.
+        let mut b = Meal::eat(jerky).encode();
+        b[2..4].copy_from_slice(&4112u16.to_le_bytes());
+        assert!(Meal::decode(&b).is_err());
+        let mut b = Meal::eat(jerky).encode();
+        b[4..8].copy_from_slice(&(1800u32 * 60 + 1).to_le_bytes());
+        assert!(Meal::decode(&b).is_err());
+        let mut b = Meal::default().encode();
+        b[2] = 1;
+        assert!(Meal::decode(&b).is_err());
+        b = Meal::default().encode();
+        b[0] = 2;
+        assert!(Meal::decode(&b).is_err());
+    }
+}

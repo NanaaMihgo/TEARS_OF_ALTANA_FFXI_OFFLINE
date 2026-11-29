@@ -1,0 +1,36 @@
+# Tears of Altana Offline: LandSandBoat medicines (world_core::meals).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Modified: copied by hand from scripts/items/<name>.lua: the HP of target:addHP and the
+#   MP of target:addMP (times ITEM_POWER, 1.0 by default), and the effects the script
+#   deletes (Remedy: silence, blindness, poison and paralysis always, disease half the
+#   time; the engine removes each one it has). Only potions, ethers, the Remedy and
+#   the Panacea: the items of the crafting satchel (content/lsb/craft-items.tsv) that
+#   the engine's medicine channel (world_core::medicine) does not already hold.
+#   item  name  hp  mp  cures (xi.effect names, lower case; `-` none)
+item	name	hp	mp	cures
+4112	potion	50	0	-
+4113	potion_+1	60	0	-
+4114	potion_+2	75	0	-
+4115	potion_+3	100	0	-
+4116	hi-potion	100	0	-
+4117	hi-potion_+1	110	0	-
+4118	hi-potion_+2	120	0	-
+4119	hi-potion_+3	130	0	-
+4128	ether	0	20	-
+4129	ether_+1	0	25	-
+4130	ether_+2	0	30	-
+4131	ether_+3	0	40	-
+4132	hi-ether	0	50	-
+4133	hi-ether_+1	0	55	-
+4134	hi-ether_+2	0	60	-
+4135	hi-ether_+3	0	70	-
+4136	super_ether	0	100	-
+4137	super_ether_+1	0	105	-
+4138	super_ether_+2	0	110	-
+4139	super_ether_+3	0	120	-
+4155	remedy	0	0	silence,blindness,poison,paralysis,disease
+4149	flask_of_panacea	0	0	bind,str_down,dex_down,vit_down,agi_down,int_down,mnd_down,chr_down,attack_down,evasion_down,defense_down
