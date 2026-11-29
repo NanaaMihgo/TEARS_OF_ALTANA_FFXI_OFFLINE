@@ -689,7 +689,8 @@ mod tests {
             .collect();
         fished.sort_unstable();
         fished.dedup();
-        assert_eq!(quest.len(), 8 + fished.len());
+        // The quest log's hunts: the old tiger at 20 and the leech at 32.
+        assert_eq!(quest.len(), 10 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

@@ -231,6 +231,9 @@ pub struct Step {
     pub event: Option<u16>,
     pub trade: Vec<(u16, u16)>,
     pub night: bool,
+    /// A step that is a monster's defeat (`crate::quest_spawns`): the
+    /// monster stands at its spot while this step is next.
+    pub monster: Option<u32>,
 }
 
 /// One quest of several steps.
@@ -394,6 +397,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         "night" => true,
                         _ => return Err(at("when")),
                     },
+                    monster: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -401,7 +405,27 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 chain.steps.push(step);
             }
-            _ => return Err(at("a quest row of 13 columns or a step row of 6")),
+            ("hunt", 4) => {
+                let step = Step {
+                    zone: num(f[1], 65535)? as u16,
+                    target: f[2].replace('_', " "),
+                    event: None,
+                    trade: Vec::new(),
+                    night: false,
+                    monster: Some(num(f[3], u32::MAX)?),
+                };
+                let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
+                // The first step begins the quest at a resident or point.
+                if f[2].is_empty() || chain.steps.is_empty() {
+                    return Err(at("hunt row"));
+                }
+                chain.steps.push(step);
+            }
+            _ => {
+                return Err(at(
+                    "a quest row of 13 columns, a step row of 6 or a hunt row of 4",
+                ))
+            }
         }
     }
     if out.last().is_some_and(|c| c.steps.is_empty()) {
@@ -788,6 +812,12 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                         "Active\n\nNext: {shown} in {}",
                         crate::warp_network::area_name(step.zone).unwrap_or("its area"),
                     );
+                    if step.monster.is_some() {
+                        body = format!(
+                            "Active\n\nNext: defeat {shown} in {}",
+                            crate::warp_network::area_name(step.zone).unwrap_or("its area"),
+                        );
+                    }
                     if step.night {
                         body.push_str(", at night");
                     }
@@ -1011,6 +1041,16 @@ impl Ledger {
         self.status(log, id) == Status::Accepted
             && self.has_key(MAP_TO_THE_ANNALS)
             && !self.has_key(ANNALS_OF_TRUTH)
+    }
+    /// Whether quest monster `monster` is the next step of a quest of
+    /// several steps under way.
+    pub fn chain_hunts(&self, monster: u32) -> Option<&'static Chain> {
+        chains().iter().find(|c| {
+            self.status(c.log, c.id) == Status::Accepted
+                && c.steps
+                    .get(self.steps_done(c))
+                    .is_some_and(|s| s.monster == Some(monster))
+        })
     }
     /// The monster `monster` fell: its quest's Annals of Truth.
     pub fn take_annals(&mut self, monster: u32) -> Option<&'static WeaponSkillQuest> {

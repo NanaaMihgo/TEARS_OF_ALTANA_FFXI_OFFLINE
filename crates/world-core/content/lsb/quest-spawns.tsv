@@ -172,3 +172,6 @@
 213	17649861	Megapod Megalops	115.000	14.680	164.100	80	80	356	quest:5:147
 160	17433006	Mokumokuren	118.000	36.000	-283.000	80	82	384	quest:0:99
 174	17490235	Kettenkaefer	204.052	10.250	96.414	80	80	408	quest:5:146
+# The monsters of the quests of several steps (quest-chains.tsv `hunt` rows; the same sources).
+120	17268808	Old Sabertooth	661.354	-9.812	-332.498	20	20	308	quest:2:31
+173	17486187	Korroloka Leech	-212.000	-9.000	179.000	32	32	276	quest:1:60

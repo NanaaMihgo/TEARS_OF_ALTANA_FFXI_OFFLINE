@@ -93,7 +93,9 @@ impl Caller {
         if let Some(q) = s.strip_prefix("quest:") {
             let (log, id) = q.split_once(':')?;
             let (log, id): (u8, u16) = (log.parse().ok()?, id.parse().ok()?);
-            return crate::quest_log::weapon_skill_quest(log, id).map(|_| Self::Quest(log, id));
+            return (crate::quest_log::weapon_skill_quest(log, id).is_some()
+                || crate::quest_log::chain(log, id).is_some())
+            .then_some(Self::Quest(log, id));
         }
         let q: u8 = s.parse().ok()?;
         (q <= crate::crystal_war::MAX_ID).then_some(Self::CrystalWar(q))

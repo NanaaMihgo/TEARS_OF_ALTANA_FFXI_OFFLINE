@@ -2,8 +2,10 @@
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/jeuno/Chocobos_Wounds.lua,
 # Save_My_Son.lua, Path_of_the_Beastmaster.lua, Lakeside_Minuet.lua,
-# The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua and
-# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua (each quest's log and id, its
+# The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua,
+# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
+# scripts/quests/windurst/The_Fanged_One.lua and
+# scripts/quests/bastok/Ayame_and_Kaede.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
 # of each step that moves it on), scripts/globals/quests.lua and scripts/enum
 # (ids), settings/default/main.lua (ADVANCED_JOB_LEVEL 30).
@@ -33,6 +35,13 @@
 #   step   zone  target  event|-  trade(item x count|-)  when(any|night)
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
+#   hunt   zone  monster_name  monster_id: a step that is the defeat of a
+#          monster of quest-spawns.tsv (its `quest:<log>:<id>` row).
+#          ENGINE-AUTHORED: the monster stands at its spot while the step is
+#          next, instead of being called at a spot; The Fanged One's old
+#          tiger is fought (LandSandBoat's dies of age); Ayame and Kaede has
+#          one leech, not three; the Ranger's Necklace (item 13117) is not
+#          an item the engine has; the key items passed along are not kept.
 quest	3	4	Chocobos Wounds	20	-	-	0	3	30	145	-	138
 step	244	Brutus	71	-	any
 step	244	Chocobo	57	534x1	any
@@ -75,3 +84,15 @@ step	54	qm10	214	-	any
 step	50	Ghatsad	264	-	any
 step	50	Ghatsad	265	-	any
 step	50	Iruki-Waraki	266	-	any
+quest	2	31	The Fanged One	30	-	-	0	2	20	211	-	1748
+step	241	Perih_Vashai	351	-	any
+hunt	120	Old_Sabertooth	17268808
+step	241	Perih_Vashai	357	-	any
+quest	1	60	Ayame and Kaede	30	-	-	0	1	30	191	-	1750
+step	236	Kaede	240	-	any
+step	236	Kagetora	241	-	any
+step	236	Ensetsu	242	-	any
+hunt	173	Korroloka_Leech	17486187
+step	236	Ensetsu	245	-	any
+step	252	Ryoma	95	-	any
+step	236	Ensetsu	246	-	any

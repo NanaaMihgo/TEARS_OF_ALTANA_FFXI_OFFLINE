@@ -499,7 +499,7 @@ mod town_vendor_owned_tests {
     /// every Cavernous Maw `shadowreign` stands is too. Zones without an
     /// owned name table are skipped. Returns early without FFXI_DATA_DIR.
     /// Every point of the quests of several steps
-    /// (`world_core::quest_log::points`) and every weapon-skill quest's
+    /// (`world_core::quest_log::points`) and every quest-log quest's
     /// monster is the unique owned row of its id, under its name.
     #[test]
     fn quest_points_and_monsters_are_owned_entity_rows() {
@@ -522,9 +522,10 @@ mod town_vendor_owned_tests {
         for p in world_core::quest_log::points() {
             assert_eq!(named(p.zone, p.id), vec![p.shown.clone()], "{:#010x}", p.id);
         }
-        for q in world_core::quest_log::weapon_skill_quests() {
-            let s = world_core::quest_spawns::spawn(q.monster).unwrap();
-            assert_eq!(named(s.zone, s.id), vec![s.name.clone()], "{}", q.name);
+        for s in world_core::quest_spawns::table().unwrap() {
+            if matches!(s.caller, world_core::quest_spawns::Caller::Quest(..)) {
+                assert_eq!(named(s.zone, s.id), vec![s.name.clone()], "{:#010x}", s.id);
+            }
         }
     }
 

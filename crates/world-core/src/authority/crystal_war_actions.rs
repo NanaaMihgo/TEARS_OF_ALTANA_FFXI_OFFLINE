@@ -37,7 +37,10 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             // re916: a monster fished up, until its defeat.
             Caller::Fished => state.fished.iter().any(|f| f.id == id),
             // A weapon-skill quest's monster, while its map is held.
-            Caller::Quest(log, quest) => state.quest_log.hunts(log, quest),
+            // A quest of several steps: while its defeat is the next step.
+            Caller::Quest(log, quest) => {
+                state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
+            }
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }

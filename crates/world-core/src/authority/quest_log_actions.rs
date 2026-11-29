@@ -249,7 +249,8 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         let Some(step) = state.quest_log.next_step(chain, level) else {
             continue;
         };
-        if step.zone != zone
+        if step.monster.is_some()
+            || step.zone != zone
             || step.target != name
             || (step.night && !ql::night(minute))
             || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
@@ -333,6 +334,33 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
 /// A defeated monster: a weapon-skill quest's monster yields the Annals of
 /// Truth.
 pub(super) fn defeated(state: &mut State, id: u32) {
+    if let Some(chain) = state.quest_log.chain_hunts(id) {
+        let now = state.clock.ticks();
+        let completed = state.quest_log.advance(chain);
+        state.battle.push(
+            now,
+            Kind::LimitBreakEvent("A quest moves on with this victory (F4)."),
+        );
+        if completed {
+            // A quest that ends on a defeat gives its gil and title here
+            // (its item needs a resident's step; none of the table's does).
+            let gil = if state.wallet.credit(chain.gil) {
+                chain.gil
+            } else {
+                0
+            };
+            if let Some(title) = chain.title {
+                state.titles.earn(title);
+            }
+            state.battle.push(
+                now,
+                Kind::QuestCompleted {
+                    id: chain.code(),
+                    gil,
+                },
+            );
+        }
+    }
     if state.quest_log.take_annals(id).is_some() {
         state.battle.push(
             state.clock.ticks(),
@@ -518,7 +546,7 @@ mod tests {
         );
         // Every step names a resident or a point of its zone.
         for c in ql::chains() {
-            for s in &c.steps {
+            for s in c.steps.iter().filter(|s| s.monster.is_none()) {
                 assert!(
                     crate::lsb_npcs::rows()
                         .iter()
@@ -598,6 +626,43 @@ mod tests {
         );
     }
 
+    /// The Fanged One (Windurst 31): Perih Vashai, the old tiger of
+    /// Sauromugue Champaign, Perih Vashai.
+    #[test]
+    fn a_defeat_is_a_step_of_a_quest() {
+        use crate::quest_spawns::Caller;
+        let fanged = ql::chain(2, 31).unwrap();
+        let tiger = fanged.steps[1].monster.unwrap();
+        let spawn = crate::quest_spawns::spawn(tiger).unwrap();
+        assert_eq!((spawn.zone, spawn.name.as_str()), (120, "Old Sabertooth"));
+        assert_eq!(spawn.caller, Caller::Quest(2, 31));
+        // Every hunt names a monster of its own quest and zone.
+        for c in ql::chains() {
+            for s in c.steps.iter().filter(|s| s.monster.is_some()) {
+                let m = crate::quest_spawns::spawn(s.monster.unwrap()).unwrap();
+                assert_eq!((m.zone, m.caller), (s.zone, Caller::Quest(c.log, c.id)));
+                assert_eq!(m.name, s.target);
+            }
+        }
+        let mut h = host(241);
+        let perih = resident(241, "Perih Vashai");
+        let l = &mut h.state.quest_log;
+        assert!(l.chain_hunts(tiger).is_none(), "not begun");
+        assert!(!l.advance(fanged));
+        assert_eq!(l.chain_hunts(tiger), Some(fanged));
+        // Perih Vashai has nothing to say to the step while the tiger lives.
+        assert!(!talk(&mut h.state, perih));
+        defeated(&mut h.state, 7);
+        assert_eq!(h.state.quest_log.steps_done(fanged), 1);
+        defeated(&mut h.state, tiger);
+        assert_eq!(h.state.quest_log.steps_done(fanged), 2);
+        assert!(h.state.quest_log.chain_hunts(tiger).is_none());
+        assert!(talk(&mut h.state, perih));
+        assert_eq!(h.state.quest_log.status(2, 31), ql::Status::Completed);
+        assert!(h.state.quest_log.has_key(1748) && h.state.titles.has(211));
+        assert_eq!(h.state.quest_log.fame_points(2), 20);
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -631,7 +696,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 9);
+        assert_eq!(ql::chains().len(), 11);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is
