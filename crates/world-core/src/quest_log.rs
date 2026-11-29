@@ -28,6 +28,17 @@
 //! - A repeatable quest gives its fame and gil each time, as LandSandBoat's
 //!   does; its title and items once.
 //!
+//! **Weapon-skill quests.** `content/lsb/weapon-skill-quests.tsv` holds
+//! LandSandBoat's quests that teach a weapon skill. They share one shape:
+//! the quest's resident hands out the Weapon Training Guide, later the Map
+//! to the Annals of Truth; a monster in a dungeon holds the Annals of
+//! Truth; bringing them back teaches the skill. ENGINE-AUTHORED: there is
+//! no weapon of trials and no weapon-skill points, so the guide and the map
+//! are handed out together; the monster is not called at a ???, it stands
+//! at its spot while the map is held (`crate::quest_spawns`); and the
+//! quest needs what the engine's own station step needs (the level cap and
+//! the weapon's skill), not LandSandBoat's skill number.
+//!
 //! Kept beside the save (`world_host::quest_log`), like the meal.
 use std::sync::OnceLock;
 
@@ -94,7 +105,115 @@ impl Quest {
 
 const CODE: u32 = 0x5100_0000;
 
-/// The carried quest of a battle log id.
+/// The data of the weapon-skill quests (data only).
+pub const WEAPON_SKILL_SOURCE: &str = include_str!("../content/lsb/weapon-skill-quests.tsv");
+
+/// The key items of a weapon-skill quest (LandSandBoat's numbers).
+pub const WEAPON_TRAINING_GUIDE: u16 = 343;
+pub const MAP_TO_THE_ANNALS: u16 = 344;
+pub const ANNALS_OF_TRUTH: u16 = 345;
+
+/// One weapon-skill quest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WeaponSkillQuest {
+    pub log: u8,
+    pub id: u16,
+    pub name: String,
+    /// The zone and resident, and the events that begin and complete it.
+    pub zone: u16,
+    pub npc: String,
+    pub begin: u16,
+    pub end: u16,
+    pub fame_gain: Option<(u8, u16)>,
+    /// The retail weapon skill number.
+    pub weapon_skill: u16,
+    /// Its monster (`crate::quest_spawns`).
+    pub monster: u32,
+}
+
+impl WeaponSkillQuest {
+    pub fn code(&self) -> u32 {
+        CODE | u32::from(self.log) << 16 | u32::from(self.id)
+    }
+}
+
+pub fn parse_weapon_skill_quests(source: &str) -> Result<Vec<WeaponSkillQuest>, String> {
+    let mut out: Vec<WeaponSkillQuest> = Vec::new();
+    for (n, line) in source.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let at = |what: &str| format!("weapon-skill-quests.tsv line {}: {what}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() != 11 {
+            return Err(at("11 columns"));
+        }
+        let num = |s: &str, max: u32| match s.parse::<u32>() {
+            Ok(v) if v <= max => Ok(v),
+            _ => Err(at("number")),
+        };
+        let fame_gain = if f[7] == "-" {
+            None
+        } else {
+            Some((num(f[7], AREAS as u32 - 1)? as u8, num(f[8], 1000)? as u16))
+        };
+        let quest = WeaponSkillQuest {
+            log: num(f[0], LOGS as u32 - 1)? as u8,
+            id: num(f[1], QUESTS as u32 - 1)? as u16,
+            name: f[2].to_string(),
+            zone: num(f[3], 65535)? as u16,
+            npc: f[4].replace('_', " "),
+            begin: num(f[5], 65535)? as u16,
+            end: num(f[6], 65535)? as u16,
+            fame_gain,
+            weapon_skill: num(f[9], 65535)? as u16,
+            monster: num(f[10], u32::MAX)?,
+        };
+        if quest.name.is_empty()
+            || quest.npc.is_empty()
+            || out
+                .last()
+                .is_some_and(|p| (p.log, p.id) >= (quest.log, quest.id))
+        {
+            return Err(at("a name, an NPC and rows in log and id order"));
+        }
+        out.push(quest);
+    }
+    Ok(out)
+}
+
+/// The weapon-skill quests, in log and id order.
+pub fn weapon_skill_quests() -> &'static [WeaponSkillQuest] {
+    static TABLE: OnceLock<Vec<WeaponSkillQuest>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let t = parse_weapon_skill_quests(WEAPON_SKILL_SOURCE)
+            .expect("content/lsb/weapon-skill-quests.tsv");
+        assert!(
+            t.iter().all(|w| quest(w.log, w.id).is_none()),
+            "a quest in both quest tables"
+        );
+        t
+    })
+}
+
+pub fn weapon_skill_quest(log: u8, id: u16) -> Option<&'static WeaponSkillQuest> {
+    weapon_skill_quests()
+        .iter()
+        .find(|q| (q.log, q.id) == (log, id))
+}
+
+/// The name of the carried quest of a battle log id.
+pub fn name_by_code(code: u32) -> Option<&'static str> {
+    if code & 0xff00_0000 != CODE {
+        return None;
+    }
+    let (log, id) = (((code >> 16) & 0xff) as u8, (code & 0xffff) as u16);
+    quest(log, id)
+        .map(|q| q.name.as_str())
+        .or_else(|| weapon_skill_quest(log, id).map(|q| q.name.as_str()))
+}
+
+/// The carried trade quest of a battle log id.
 pub fn by_code(code: u32) -> Option<&'static Quest> {
     if code & 0xff00_0000 != CODE {
         return None;
@@ -312,6 +431,10 @@ pub const FAME_AREAS: [(u8, &str); 6] = [
 /// counts a craft item in the bag or satchel.
 pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)> {
     let mut out = Vec::new();
+    let hunts: Vec<&WeaponSkillQuest> = weapon_skill_quests()
+        .iter()
+        .filter(|q| ledger.status(q.log, q.id) != Status::Available)
+        .collect();
     let begun: Vec<&Quest> = table()
         .iter()
         .filter(|q| ledger.status(q.log, q.id) != Status::Available)
@@ -373,6 +496,26 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                 body.push_str(&format!(" Reward: {}.", rewards.join(", ")));
             }
         }
+        out.push((q.name.clone(), body));
+    }
+    for q in hunts {
+        let giver = format!(
+            "{} in {}",
+            q.npc,
+            crate::warp_network::area_name(q.zone).unwrap_or("its area")
+        );
+        let body = if ledger.status(q.log, q.id) == Status::Completed {
+            "Completed".to_string()
+        } else if ledger.has_key(ANNALS_OF_TRUTH) {
+            format!("Active\n\nYou hold the Annals of Truth. Return to {giver}.")
+        } else {
+            let (name, zone) = crate::quest_spawns::spawn(q.monster)
+                .map_or(("its keeper", 0), |s| (s.name.as_str(), s.zone));
+            format!(
+                "Active\n\nThe Map to the Annals of Truth leads to {}: defeat {name} there for the Annals, then return to {giver}.",
+                crate::warp_network::area_name(zone).unwrap_or("a dungeon"),
+            )
+        };
         out.push((q.name.clone(), body));
     }
     out
@@ -471,6 +614,53 @@ impl Ledger {
     fn grant_key(&mut self, key: u16) {
         if key <= MAX_KEY_ITEM {
             self.keys[usize::from(key / 8)] |= 1 << (key % 8);
+        }
+    }
+    fn take_key(&mut self, key: u16) {
+        if key <= MAX_KEY_ITEM {
+            self.keys[usize::from(key / 8)] &= !(1 << (key % 8));
+        }
+    }
+    /// Begin a weapon-skill quest: the guide and the map (see the module's
+    /// notes). `false` when it is begun or done, or another's guide is held.
+    pub fn begin_weapon_skill(&mut self, quest: &WeaponSkillQuest) -> bool {
+        if self.status(quest.log, quest.id) != Status::Available
+            || self.has_key(WEAPON_TRAINING_GUIDE)
+        {
+            return false;
+        }
+        self.set_status(quest.log, quest.id, Status::Accepted);
+        self.grant_key(WEAPON_TRAINING_GUIDE);
+        self.grant_key(MAP_TO_THE_ANNALS);
+        true
+    }
+    /// Whether the monster of weapon-skill quest (`log`, `id`) is up: the
+    /// quest is accepted, the map held and the Annals not yet.
+    pub fn hunts(&self, log: u8, id: u16) -> bool {
+        self.status(log, id) == Status::Accepted
+            && self.has_key(MAP_TO_THE_ANNALS)
+            && !self.has_key(ANNALS_OF_TRUTH)
+    }
+    /// The monster `monster` fell: its quest's Annals of Truth.
+    pub fn take_annals(&mut self, monster: u32) -> Option<&'static WeaponSkillQuest> {
+        let quest = weapon_skill_quests()
+            .iter()
+            .find(|q| q.monster == monster && self.hunts(q.log, q.id))?;
+        self.grant_key(ANNALS_OF_TRUTH);
+        Some(quest)
+    }
+    /// Whether weapon-skill quest `quest` can be completed (the Annals held).
+    pub fn weapon_skill_ready(&self, quest: &WeaponSkillQuest) -> bool {
+        self.status(quest.log, quest.id) == Status::Accepted && self.has_key(ANNALS_OF_TRUTH)
+    }
+    /// Complete it: the three key items go, its fame comes.
+    pub fn complete_weapon_skill(&mut self, quest: &WeaponSkillQuest) {
+        self.set_status(quest.log, quest.id, Status::Completed);
+        for key in [WEAPON_TRAINING_GUIDE, MAP_TO_THE_ANNALS, ANNALS_OF_TRUTH] {
+            self.take_key(key);
+        }
+        if let Some((area, points)) = quest.fame_gain {
+            self.add_fame(area, points);
         }
     }
     /// The key items held (LandSandBoat numbers).

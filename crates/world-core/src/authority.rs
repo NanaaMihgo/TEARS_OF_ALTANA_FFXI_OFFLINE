@@ -28490,6 +28490,8 @@ fn award_owned_round(
         }
         // re817: a field monster's LandSandBoat drops and its crystal.
         field_drop_actions::defeat(state, round.reward() > 0, id);
+        // A weapon-skill quest's monster holds the Annals of Truth.
+        quest_log_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
         coalition_actions::defeat(state, id);
     }

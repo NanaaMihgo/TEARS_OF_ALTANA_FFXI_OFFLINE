@@ -36,6 +36,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
         return match s.caller {
             // re916: a monster fished up, until its defeat.
             Caller::Fished => state.fished.iter().any(|f| f.id == id),
+            // A weapon-skill quest's monster, while its map is held.
+            Caller::Quest(log, quest) => state.quest_log.hunts(log, quest),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }

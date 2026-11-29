@@ -942,8 +942,8 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::FieldMagic(e)=>e.line(),
             Self::Reinforcement=>"An Ancient Warrior entered the battlefield.".into(),
             Self::BattlefieldExpired=>"The battlefield time limit expired. Return to the entrance to retry.".into(),
-            Self::QuestAccepted(id) if crate::quest_log::by_code(id).is_some() => format!("Quest accepted: {}.", crate::quest_log::by_code(id).unwrap().name),
-            Self::QuestCompleted { id, gil } if crate::quest_log::by_code(id).is_some() => { let q = crate::quest_log::by_code(id).unwrap(); if gil > 0 { format!("{} complete. You receive {gil} gil.", q.name) } else { format!("{} complete.", q.name) } }
+            Self::QuestAccepted(id) if crate::quest_log::name_by_code(id).is_some() => format!("Quest accepted: {}.", crate::quest_log::name_by_code(id).unwrap()),
+            Self::QuestCompleted { id, gil } if crate::quest_log::name_by_code(id).is_some() => { let name = crate::quest_log::name_by_code(id).unwrap(); if gil > 0 { format!("{name} complete. You receive {gil} gil.") } else { format!("{name} complete.") } }
             Self::QuestAccepted(id) if id==crate::support_job::QUEST_ID => "Quest accepted: Elder Memories.".into(),
             Self::QuestCompleted {id,gil:_} if id==crate::support_job::QUEST_ID => "Elder Memories complete. Support jobs unlocked; leave Selbina before selecting one.".into(),
             Self::CloudStone(g)=>format!("Traded one Kindred's Seal. Key item obtained: {}.",crate::limit_break::clouds::STONES.get(usize::from(g)).unwrap_or(&"Strange stone")),

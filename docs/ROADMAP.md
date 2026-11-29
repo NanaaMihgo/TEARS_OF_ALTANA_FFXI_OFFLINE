@@ -32,9 +32,9 @@ state and gaps: [STATUS.md](STATUS.md).
    shops, and the two Windurst missions inside the Horutoto Ruins.
 3. **Town quests.** More of the original quests as data: quests with
    several steps, key items handed between residents, items found at a
-   spot in the field, and a trade window. Then the original advanced job,
-   artifact armor and weapon-skill quests in place of the engine's own
-   routes, and maps that matter on the map screen.
+   spot in the field, and a trade window. Then the original advanced job and
+   artifact armor quests in place of the engine's own routes, the two
+   weapon-skill quests still missing and their weapons of trials, and maps that matter on the map screen.
 4. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the
    synthesis animation and crystal effect.

@@ -85,6 +85,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             return true;
         }
     }
+    if weapon_skill_talk(state, row.zone, row.name, actor) {
+        return true;
+    }
     let level = crate::melee_skills::career_level(state.career);
     if let Some(quest) = ql::table()
         .iter()
@@ -108,6 +111,114 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         );
     }
     false
+}
+
+/// Why the character cannot begin the quest of weapon skill `id` (or learn
+/// it): what the engine's station step needs, without its fee.
+fn weapon_skill_blocker(state: &State, id: crate::weapon_skills::Id) -> Option<&'static str> {
+    use crate::retail_weapon_skills::{self as retail, Quest as Step};
+    let row = retail::row(id)?;
+    let (learned, family, threshold) = match retail::quest(id) {
+        Some(Step::Placeholder(p)) => {
+            let r = crate::weapon_skill_unlocks::row(p);
+            (state.weapon_skill_unlocks.learned(p), r.family, r.threshold)
+        }
+        Some(Step::Own(bit)) => (
+            state.weapon_skill_unlocks.learned_bit(bit),
+            row.family,
+            row.level,
+        ),
+        _ => return Some("This weapon skill has no quest here"),
+    };
+    if learned {
+        return Some("Weapon skill already awakened");
+    }
+    let Some(main) = state.career.main() else {
+        return Some("Earned campaign job required");
+    };
+    if !row.permits(main) {
+        return Some("Job does not permit this weapon skill");
+    }
+    if crate::melee_skills::career_level(state.career) < crate::weapon_skill_unlocks::LEVEL {
+        return Some("Main job must reach the earned level cap");
+    }
+    if state.tactical.skills.effective(state.career, family) < threshold {
+        return Some("Earn the required combat skill");
+    }
+    None
+}
+
+fn learn_weapon_skill(state: &mut State, id: crate::weapon_skills::Id) -> bool {
+    use crate::retail_weapon_skills::{self as retail, Quest as Step};
+    match retail::quest(id) {
+        Some(Step::Placeholder(p)) => state.weapon_skill_unlocks.learn(p),
+        Some(Step::Own(bit)) => state.weapon_skill_unlocks.learn_bit(bit),
+        _ => false,
+    }
+}
+
+/// A weapon-skill quest's resident: begin it, or with the Annals of Truth
+/// held complete it and learn the weapon skill.
+fn weapon_skill_talk(state: &mut State, zone: u16, npc: &str, actor: u32) -> bool {
+    let now = state.clock.ticks();
+    for quest in ql::weapon_skill_quests()
+        .iter()
+        .filter(|q| q.zone == zone && q.npc == npc)
+    {
+        let Some(id) = crate::retail_weapon_skills::from_id(quest.weapon_skill) else {
+            continue;
+        };
+        if state.quest_log.weapon_skill_ready(quest) {
+            // Awakened at the station meanwhile: the quest still ends.
+            let learned = learn_weapon_skill(state, id);
+            state.quest_log.complete_weapon_skill(quest);
+            state.battle.push(
+                now,
+                Kind::QuestCompleted {
+                    id: quest.code(),
+                    gil: 0,
+                },
+            );
+            if learned {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent(
+                        "You learn the weapon skill the Annals of Truth describe.",
+                    ),
+                );
+            }
+            play(state, zone, actor, quest.end);
+            return true;
+        }
+        if state.quest_log.status(quest.log, quest.id) == ql::Status::Available
+            && weapon_skill_blocker(state, id).is_none()
+            && state.quest_log.begin_weapon_skill(quest)
+        {
+            state.battle.push(now, Kind::QuestAccepted(quest.code()));
+            state.battle.push(
+                now,
+                Kind::LimitBreakEvent(
+                    "Key items obtained: Weapon Training Guide, Map to the Annals of Truth (F4).",
+                ),
+            );
+            play(state, zone, actor, quest.begin);
+            return true;
+        }
+    }
+    false
+}
+
+/// A defeated monster: a weapon-skill quest's monster yields the Annals of
+/// Truth.
+pub(super) fn defeated(state: &mut State, id: u32) {
+    if state.quest_log.take_annals(id).is_some() {
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::LimitBreakEvent(
+                "Key item obtained: Annals of Truth. Return to the quest's giver.",
+            ),
+        );
+    }
 }
 
 /// A defeated monster's rolls: an accepted quest's own item goes to the
@@ -206,6 +317,74 @@ mod tests {
         // A resident of another zone, or no resident, is not a quest's.
         assert!(!talk(&mut h.state, resident(234, "Detzo")));
         assert!(!talk(&mut h.state, 7));
+    }
+
+    /// Old Wounds (San d'Oria 102): Curilla hands out the guide and the
+    /// map, Girtablulu of the Quicksand Caves holds the Annals of Truth, and
+    /// bringing them back teaches Savage Blade.
+    #[test]
+    fn a_weapon_skill_quest_runs_from_its_resident_to_its_monster_and_back() {
+        use crate::weapon_skills::Id;
+        let q = ql::weapon_skill_quest(0, 102).unwrap();
+        assert_eq!((q.name.as_str(), q.weapon_skill), ("Old Wounds", 42));
+        let girtablulu = crate::quest_spawns::spawn(q.monster).unwrap();
+        assert_eq!(
+            (girtablulu.zone, girtablulu.name.as_str()),
+            (208, "Girtablulu")
+        );
+        assert_eq!(
+            girtablulu.caller,
+            crate::quest_spawns::Caller::Quest(0, 102)
+        );
+        let mut h = host(233);
+        let curilla = resident(233, "Curilla");
+        // A new character lacks the level and the skill.
+        assert!(weapon_skill_blocker(&h.state, Id::SavageBlade).is_some());
+        assert!(!talk(&mut h.state, curilla));
+        // The ledger's own steps.
+        let l = &mut h.state.quest_log;
+        assert!(!l.hunts(0, 102));
+        assert!(l.begin_weapon_skill(q));
+        assert!(l.hunts(0, 102) && l.has_key(ql::WEAPON_TRAINING_GUIDE));
+        // Another weapon-skill quest waits while the guide is held.
+        assert!(!l.begin_weapon_skill(ql::weapon_skill_quest(1, 68).unwrap()));
+        assert!(l.take_annals(7).is_none());
+        defeated(&mut h.state, q.monster);
+        let l = &mut h.state.quest_log;
+        assert!(l.has_key(ql::ANNALS_OF_TRUTH) && !l.hunts(0, 102));
+        assert!(l.weapon_skill_ready(q));
+        // Curilla completes it: Savage Blade's station row is learned.
+        assert!(talk(&mut h.state, curilla));
+        assert_eq!(h.state.quest_log.status(0, 102), ql::Status::Completed);
+        assert_eq!(h.state.quest_log.keys().count(), 0);
+        assert_eq!(h.state.quest_log.fame_points(0), 30);
+        assert!(h.state.weapon_skill_unlocks.learned(Id::QuestedSword));
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Event { event: 48, .. }
+        ));
+        assert!(!talk(&mut h.state, curilla), "done");
+        // Every weapon-skill quest names a resident, a weapon skill with a
+        // station step and a monster of the quest-spawn table.
+        for q in ql::weapon_skill_quests() {
+            assert!(
+                crate::lsb_npcs::rows()
+                    .iter()
+                    .any(|r| r.zone == q.zone && r.name == q.npc),
+                "{}",
+                q.name
+            );
+            let id = crate::retail_weapon_skills::from_id(q.weapon_skill).unwrap();
+            assert!(matches!(
+                crate::retail_weapon_skills::quest(id),
+                Some(crate::retail_weapon_skills::Quest::Placeholder(_))
+                    | Some(crate::retail_weapon_skills::Quest::Own(_))
+            ));
+            let s = crate::quest_spawns::spawn(q.monster).unwrap();
+            assert_eq!(s.caller, crate::quest_spawns::Caller::Quest(q.log, q.id));
+            assert_eq!(ql::name_by_code(q.code()), Some(q.name.as_str()));
+        }
+        assert_eq!(ql::weapon_skill_quests().len(), 12);
     }
 
     /// Minesweeper (Bastok 39): its soot is a quest drop kept in the pouch,

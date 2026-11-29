@@ -4,7 +4,8 @@
 # sort name) and scripts/enum/key_item.lua (a key item's enum name).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: only the traded items the engine has no item for and the key
+# Modified: only the traded items the engine has no item for, the key items of
+# the weapon-skill quests (343-345) and the key
 # items quests.tsv rewards; names in title case.
 # Columns: kind(item|key)  id  name
 item	560	Zeruhn Soot
@@ -14,3 +15,6 @@ item	16631	Kaiser Sword
 key	390	Map of the Northlands Area
 key	392	Map of the Dangruf Wadi
 key	410	Map of Delkfutts Tower
+key	343	Weapon Training Guide
+key	344	Map to the Annals of Truth
+key	345	Annals of Truth

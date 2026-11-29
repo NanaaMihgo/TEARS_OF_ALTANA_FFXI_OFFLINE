@@ -154,3 +154,19 @@
 271	17887476	Gargouille Drudge	-96.889	29.455	216.929	75	75	2225	soa:67	troop
 271	17887479	Gargouille Drudge	-100.176	29.500	220.059	75	75	2225	soa:67	troop
 271	17887480	Gargouille Drudge	-89.257	29.190	221.275	75	75	2225	soa:67	troop
+# The weapon-skill quests' monsters (weapon-skill-quests.tsv; LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/mob_spawn_points.sql, mob_groups.sql and
+# mob_pools.sql: the spawn id, position, levels and pool look model). The quest column is
+# `quest:<log>:<id>` (LandSandBoat's quest log and id; world_core::quest_log).
+113	17240424	Stolas	-151.650	-8.500	191.370	80	80	444	quest:2:85
+121	17273295	Greenman	-325.406	-0.198	471.459	80	81	388	quest:1:66
+122	17277126	Eldhrimnir	200.300	-11.000	-24.800	80	80	412	quest:2:86
+125	17289656	Maharaja	-652.300	0.200	-341.500	80	80	308	quest:1:68
+153	17404338	Beet Leafhopper	-18.000	-19.200	-176.400	75	75	448	quest:1:67
+159	17428817	Yallery Brown	220.000	-8.110	205.380	80	80	392	quest:3:59
+167	17461479	Bodach	19.728	16.841	-139.080	80	80	572	quest:1:69
+176	17498565	Water Leaper	112.500	0.800	-126.200	80	80	348	quest:0:98
+205	17617165	Cailleach Bheur	117.074	19.403	144.834	82	82	564	quest:2:87
+208	17629645	Girtablulu	-141.600	-2.000	450.480	80	80	284	quest:0:102
+212	17645809	Baronial Bat	56.000	-1.000	16.000	82	82	256	quest:5:13
+213	17649861	Megapod Megalops	115.000	14.680	164.100	80	80	356	quest:5:147

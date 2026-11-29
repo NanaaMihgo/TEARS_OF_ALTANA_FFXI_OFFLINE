@@ -95,9 +95,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   three of them hand out a map). There is no trade
   window: talking while holding the items hands them over. A quest's
   experience reward is not given, a map obtained this way changes nothing
-  on the map screen yet, and none of this has been played by a person. Every
-  other town quest is still missing, and the engine's own routes stand in
-  for the advanced job, artifact armor, avatar and weapon-skill quests.
+  on the map screen yet, and none of this has been played by a person.
+  Twelve of the fourteen weapon-skill quests run from their original
+  resident to their original monster and back (Old Wounds for Savage
+  Blade, and so on), simplified: there is no weapon of trials to wear in,
+  the monster stands at its spot while the map is held instead of being
+  called at a ???, and the quest asks for the level cap and the weapon's
+  skill, as the engine's paid step at the job station does. That paid step
+  remains, and is the only way to Spiral Hell and Tachi: Kasha. Every
+  other town quest is still missing, the advanced jobs need no quest (all
+  are open from the start), and the engine's own routes stand in for the
+  artifact armor and avatar quests.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

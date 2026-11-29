@@ -71,6 +71,9 @@ pub enum Caller {
     Wings(u8),
     /// re861: a Seekers of Adoulin mission's battle (`xi.mission.id.soa`).
     Adoulin(u8),
+    /// A weapon-skill quest of the quest log (LandSandBoat's quest log and
+    /// id, `crate::quest_log`): its monster stands while the map is held.
+    Quest(u8, u16),
     /// re916: a monster fished up (`crate::fishing::FishMob`): it comes up
     /// before the angler (its `at` is the cast's, set when it is landed).
     Fished,
@@ -86,6 +89,11 @@ impl Caller {
             return crate::soa::MISSIONS
                 .contains(&m)
                 .then_some(Self::Adoulin(m));
+        }
+        if let Some(q) = s.strip_prefix("quest:") {
+            let (log, id) = q.split_once(':')?;
+            let (log, id): (u8, u16) = (log.parse().ok()?, id.parse().ok()?);
+            return crate::quest_log::weapon_skill_quest(log, id).map(|_| Self::Quest(log, id));
         }
         let q: u8 = s.parse().ok()?;
         (q <= crate::crystal_war::MAX_ID).then_some(Self::CrystalWar(q))

@@ -1,0 +1,25 @@
+# Tears of Altana Offline: LandSandBoat's weapon-skill quests carried as data (world_core::quest_log).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/**/*.lua (the
+# quests that end in `addLearnedWeaponskill`: log and id, the NPC and events
+# that begin and complete them, their fame, their monster), scripts/globals/quests.lua
+# and scripts/enum (ids), sql/mob_spawn_points.sql (the monster's spawn row).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# data only (no Lua code); see NOTICE and docs/research/provenance.md.
+# Modified: the quests whose NPC is a resident of npc-list.tsv; Tachi: Kasha's
+# is left out (the Samurai station keeps its own record). weapon_skill is the
+# retail weapon skill number; monster is its LandSandBoat spawn id
+# (content/lsb/quest-spawns.tsv holds its row).
+# Columns: log  id  name  zone  npc  begin_event  end_event  fame_area|-  fame_points  weapon_skill  monster
+0	98	Methods Create Madness	230	Balasiel	8	13	0	30	120	17498565
+0	102	Old Wounds	233	Curilla	43	48	0	30	42	17629645
+1	66	The Weight of Your Limits	237	Iron_Eater	790	794	1	30	88	17273295
+1	67	Shoot First Ask Questions Later	237	Cid	795	799	1	30	215	17404338
+1	68	Inheritance	234	Gumbah	190	194	1	30	56	17289656
+1	69	The Walls of Your Mind	236	Oggbi	286	290	1	30	9	17461479
+2	85	From Saplings Grow	241	Perih_Vashai	661	666	2	30	199	17240424
+2	86	Orastery Woes	240	Kuroido-Moido	578	583	2	30	169	17277126
+2	87	Blood and Glory	239	Shantotto	445	450	2	30	184	17617165
+3	59	Axe the Competition	244	Brutus	12	17	3	30	72	17428817
+5	13	Cloak and Dagger	250	Jakoh_Wahcondalo	279	284	5	30	25	17645809
+5	147	Bugi Soden	252	Ryoma	184	189	5	30	136	17649861
