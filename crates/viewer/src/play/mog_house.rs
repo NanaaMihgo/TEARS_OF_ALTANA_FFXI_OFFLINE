@@ -153,6 +153,9 @@ impl PlayState {
     /// Movement inside: the room walk (presentation only). Walking out of
     /// the doorway leaves.
     pub(super) fn room_step(&mut self, input: Vec2, dt: f32) {
+        if self.paused {
+            return;
+        }
         let yaw = self.yaw;
         let open =
             self.room_menu.is_some() || self.storage_menu.is_some() || self.career_choice.is_some();

@@ -8582,6 +8582,18 @@ impl Store {
                 "Character journal changed after fresh entry; restart or continue again.".into(),
             );
         }
+        // The journey being replaced is kept, byte for byte. It may be one
+        // this build cannot read (saved by a newer build that shares the
+        // saves folder), and then a fresh entry is the only way in.
+        if let Some(original) = &ticket.original {
+            Self::write_backup(
+                &self.path.with_extension(format!(
+                    "journeys.before-restart-{:016x}.bak",
+                    fingerprint(original)
+                )),
+                original,
+            )?;
+        }
         crate::trust_recasts::write(&self.path, &bytes, next.snapshots());
         crate::quest_answers::write(&self.path, &bytes, next.snapshots());
         crate::mission_progress::write(&self.path, &bytes, next.snapshots());

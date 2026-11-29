@@ -70,3 +70,9 @@ that they bake back byte for byte.
 `FFXI_BGM_FILE` selects an owned BGW music file for `--play` and `--bake`;
 the cached front end and areas pick their own tracks. M mutes, F6/F7 change
 the volume.
+
+`zone_music bake` writes the tracks the areas play (`ui/zone.music`,
+`FFXI_ZONE_MUSIC`). `zone_music bake-rest` writes every other owned track
+(`ui/event.music`, `FFXI_EVENT_MUSIC`), which cutscenes ask for by number;
+without it those cutscenes are silent. A track file over 32 MB is left out
+with a warning.

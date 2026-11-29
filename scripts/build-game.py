@@ -242,7 +242,7 @@ SAFE_NAME = re.compile(r'^[A-Z][A-Z0-9_]*$')
 
 def launch_description(windows=None):
     """The recipe's launch.json for a build on this platform (or `windows`)."""
-    launch = json.loads((RECIPE / 'launch.json').read_text())
+    launch = json.loads((RECIPE / 'launch.json').read_text(encoding='utf-8'))
     if launch.get('format') != LAUNCH_FORMAT:
         raise StepFailed(f'launch.json: format {launch.get("format")!r}, expected {LAUNCH_FORMAT}')
     if windows if windows is not None else os.name == 'nt':
@@ -290,8 +290,8 @@ def play_sh(launch):
 
 def write_launcher(ctx, stage):
     launch = launch_description()
-    (stage / 'launch.json').write_text(json.dumps(launch, indent=1) + '\n')
-    (stage / 'play.sh').write_text(play_sh(launch))
+    (stage / 'launch.json').write_text(json.dumps(launch, indent=1) + '\n', **TEXT)
+    (stage / 'play.sh').write_text(play_sh(launch), **TEXT)
     (stage / 'play.sh').chmod(0o755)
 
 
@@ -387,8 +387,11 @@ def up_to_date(ctx, s, key):
     record = ctx.state / f'{slug(s.name)}.json'
     if not record.exists():
         return False
-    done = json.loads(record.read_text(encoding='utf-8'))
-    if done['key'] != key:
+    try:
+        done = json.loads(record.read_text(encoding='utf-8'))
+    except ValueError:
+        return False  # cut short by a kill or a full disk: the step runs again
+    if done.get('key') != key or 'files' not in done:
         return False
     return all((ctx.out / p).exists() and (ctx.out / p).stat().st_size == f['bytes']
                for p, f in done['files'].items()) and all(
@@ -434,9 +437,12 @@ def run_step(ctx, s):
         dest.parent.mkdir(parents=True, exist_ok=True)
         os.replace(stage / rel, dest)
     shutil.rmtree(stage)
-    (ctx.state / f'{slug(s.name)}.json').write_text(json.dumps(
+    record = ctx.state / f'{slug(s.name)}.json'
+    partial = record.with_name(record.name + '.new')
+    partial.write_text(json.dumps(
         {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': files},
         indent=1, sort_keys=True) + '\n', **TEXT)
+    os.replace(partial, record)
     return f'{time.monotonic() - started:.0f} s'
 
 
@@ -621,11 +627,16 @@ def preflight(ctx, steps):
     for exe in ('cargo', 'ffmpeg'):
         if not shutil.which(exe):
             problems.append(f'{exe} is required and was not found on PATH')
+    if ' ' in str(ctx.out):
+        # Known now, not after the bake: the last step refuses such a path.
+        problems.append(f'--out must not contain a space ({ctx.out}): scene certification, '
+                        'the last step, cannot use such a path yet')
     if ctx.out.exists() and any(ctx.out.iterdir()) and not (ctx.out / '.build').is_dir():
         problems.append(f'{ctx.out} is not empty and is not an earlier build; choose a new folder')
     if problems:
         raise SystemExit('cannot build:\n  ' + '\n  '.join(problems))
-    free = shutil.disk_usage(ctx.out if ctx.out.exists() else ctx.out.parent).free / 1e9
+    there = next(p for p in (ctx.out, *ctx.out.parents) if p.exists())
+    free = shutil.disk_usage(there).free / 1e9
     if free < 45 and not (ctx.state / f'{slug("engine")}.json').exists():
         print(f'warning: only {free:.0f} GB free for {ctx.out}; a full build needs about 45 GB', flush=True)
 
@@ -664,6 +675,8 @@ def main():
         return
     ctx = Context(args)
     if args.check_only:
+        if not (ctx.out / 'play.sh').is_file() and not WINDOWS:
+            raise SystemExit(f'cannot check: {ctx.out} is not a finished build (no play.sh)')
         ok = run_checks(ctx, args.reference, args.reference_checks)
         progress('finished', ok=bool(ok), checks=ok)
         sys.exit(2 if ok is None else 0 if ok else 1)
@@ -675,6 +688,10 @@ def main():
     check_install(ctx)
     print(f'baking {len(steps)} steps into {ctx.out} ({args.jobs} at a time)...', flush=True)
     progress('plan', steps=list(steps), out=str(ctx.out))
+    # A full run that stops part-way must not leave the earlier run's
+    # "finished" record behind (the launcher reads it).
+    if not args.only:
+        (ctx.state / 'build.json').unlink(missing_ok=True)
     failed = run_all(ctx, steps, max(1, args.jobs), [n for n in args.force.split(',') if n])
     if failed:
         progress('finished', ok=False, failed=sorted(failed))
@@ -683,14 +700,15 @@ def main():
             print(f'  {name}: {why}')
         print('Fix the cause and run the same command again; finished steps are kept.')
         sys.exit(1)
-    (ctx.state / 'build.json').write_text(json.dumps({
-        'format': FORMAT,
-        'source_commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
-                                        capture_output=True, text=True).stdout.strip() or None,
-        'source_clean': subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT,
-                                       capture_output=True, text=True).stdout == '',
-        'steps': sorted(steps),
-    }, indent=1) + '\n', **TEXT)
+    # An --only run over a finished build keeps that build's record.
+    if not (args.only and (ctx.state / 'build.json').exists()):
+        git = lambda *words: subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True).stdout
+        (ctx.state / 'build.json').write_text(json.dumps({
+            'format': FORMAT,
+            'source_commit': git('rev-parse', 'HEAD').strip() or None,
+            'source_clean': git('status', '--porcelain') == '',
+            'steps': sorted(steps),
+        }, indent=1) + '\n', **TEXT)
     if args.only:
         print('done (partial build: --only); run without --only to finish and check the game')
         progress('finished', ok=True, partial=True)

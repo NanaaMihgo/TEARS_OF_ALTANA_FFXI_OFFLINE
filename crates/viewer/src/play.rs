@@ -2475,7 +2475,44 @@ impl PlayState {
     pub fn gameplay_presentation(&self) -> bool {
         !self.development_controls()
     }
+    /// The game menu (or its retreat confirmation), when it is open.
+    fn pause_modal(&self) -> Option<ui::game::Modal> {
+        let menu = self.pause_menu.as_ref()?;
+        if let Some(epoch) = menu.confirm_retreat {
+            return Some(ui::game::Modal::HollaRetreat {
+                offer: ui::game::HollaRetreatChoice {
+                    epoch,
+                    blocker: self
+                        .holla_retreat_offer()
+                        .filter(|o| o.epoch == epoch)
+                        .map_or_else(
+                            || Some("Holla attempt changed; cancel this confirmation".into()),
+                            |o| o.blocker,
+                        ),
+                },
+                busy: self.storage_pending() || self.pending_service().is_some(),
+                yes: menu.retreat_yes,
+            });
+        }
+        Some(ui::game::Modal::Pause {
+            selected: menu.selected as u8,
+            confirm_exit: menu.confirm_exit,
+            busy: self.storage_pending(),
+            online: self.online(),
+            message: menu.message.clone(),
+            error_detail: menu.error_detail.clone(),
+            retreat: self.holla_retreat_offer(),
+        })
+    }
     fn game_modal(&self) -> Option<ui::game::Modal> {
+        // The game menu takes every key while it is open, so it is drawn
+        // above any other window: a hidden menu would act on keys meant
+        // for the window on screen.
+        if self.gameplay_presentation() && self.preferences_modal().is_none() {
+            if let Some(modal) = self.pause_modal() {
+                return Some(modal);
+            }
+        }
         if let Some(selected) = self.hud_nav.emote_choice {
             return Some(ui::game::Modal::Emotes {
                 selected,
@@ -2753,32 +2790,8 @@ impl PlayState {
         if let Some(panel) = self.preferences_modal() {
             return Some(panel);
         }
-        if let Some(menu) = &self.pause_menu {
-            if let Some(epoch) = menu.confirm_retreat {
-                return Some(ui::game::Modal::HollaRetreat {
-                    offer: ui::game::HollaRetreatChoice {
-                        epoch,
-                        blocker: self
-                            .holla_retreat_offer()
-                            .filter(|o| o.epoch == epoch)
-                            .map_or_else(
-                                || Some("Holla attempt changed; cancel this confirmation".into()),
-                                |o| o.blocker,
-                            ),
-                    },
-                    busy: self.storage_pending() || self.pending_service().is_some(),
-                    yes: menu.retreat_yes,
-                });
-            }
-            return Some(ui::game::Modal::Pause {
-                selected: menu.selected as u8,
-                confirm_exit: menu.confirm_exit,
-                busy: self.storage_pending(),
-                online: self.online(),
-                message: menu.message.clone(),
-                error_detail: menu.error_detail.clone(),
-                retreat: self.holla_retreat_offer(),
-            });
+        if let Some(modal) = self.pause_modal() {
+            return Some(modal);
         }
         if self.storage_pending() || self.help_open || self.chat.open() {
             return None;

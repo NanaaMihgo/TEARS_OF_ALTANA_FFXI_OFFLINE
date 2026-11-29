@@ -4768,12 +4768,16 @@ impl App {
         play::KeyAction::Ignored
     }
 
-    fn request_close(&mut self) -> play::KeyAction {
-        if self.arrival.is_some()
+    /// An area change, an entry or a save is under way: a close waits.
+    fn close_blocked(&self) -> bool {
+        self.arrival.is_some()
             || self.saved_world.is_some()
             || self.entry_pending()
             || matches!(&self.mode, Some(Mode::Play { state, .. }) if state.storage_pending())
-        {
+    }
+
+    fn request_close(&mut self) -> play::KeyAction {
+        if self.close_blocked() {
             return play::KeyAction::Handled;
         }
         if matches!(&self.mode, Some(Mode::Play { session, .. }) if session.playing) {
@@ -5575,6 +5579,10 @@ impl App {
             || session.pending()
             || state.loading()
             || state.storage_pending()
+            // A paused game would hold the event on its first tick while the
+            // event took every key; it starts when play resumes.
+            || state.paused
+            || state.pause_menu_open()
         {
             return;
         }
@@ -6328,7 +6336,8 @@ impl App {
                     .as_ref()
                     .map_or(state.drawn_position(), |v| v.position);
                 if let Some(v) = &event_view {
-                    animation.set_dialogue(v.talking);
+                    // A body the event walks is not frozen in the talk pose.
+                    animation.set_dialogue(v.talking && !v.moving);
                 }
                 // re880: the walk/run split follows the Gameplay movement rate.
                 animation
@@ -6493,6 +6502,13 @@ impl App {
             for npc in npcs.iter_mut() {
                 // re750: a far town resident is neither drawn nor animated.
                 if play::resident_far(state, npc.id) {
+                    continue;
+                }
+                // A running event poses and places its own cast. Animating
+                // them here too flips each body between its field post
+                // (standing) and its event spot (walking) every frame, which
+                // restarts the walk clip: the actor slides.
+                if self.cutscene.as_ref().is_some_and(|c| c.drives(npc.id)) {
                     continue;
                 }
                 let active = state.online()
@@ -7960,7 +7976,7 @@ impl ApplicationHandler for App {
             event_loop.exit();
             return;
         }
-        if self.close_after_event && self.cutscene.is_none() {
+        if self.close_after_event && self.cutscene.is_none() && !self.close_blocked() {
             self.close_after_event = false;
             if self.request_close() == play::KeyAction::Exit {
                 event_loop.exit();

@@ -563,6 +563,10 @@ impl PlayState {
     }
     /// One frame of the line and the fight.
     pub(super) fn fishing_tick(&mut self, dt: f32) {
+        // A paused game holds the line: the fight must not run on unseen.
+        if self.paused {
+            return;
+        }
         self.fishing_show_tick(dt);
         let Some(mut view) = self.fishing_view.clone() else {
             return;

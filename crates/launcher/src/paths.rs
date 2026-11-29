@@ -59,6 +59,22 @@ pub fn engine_default_saves(env: Env) -> PathBuf {
     PathBuf::from("user-data").join("saves")
 }
 
+/// `path` as an absolute path: a leading `~` is the home folder (`HOME`,
+/// or `USERPROFILE` on Windows) and a relative path starts at the current
+/// folder. Nothing is read from disk, so the folder need not exist yet.
+pub fn absolute(path: &Path, env: Env) -> PathBuf {
+    let home = || {
+        env("HOME")
+            .or_else(|| env("USERPROFILE"))
+            .map(PathBuf::from)
+    };
+    let expanded = match path.strip_prefix("~") {
+        Ok(rest) => home().map_or_else(|| path.to_path_buf(), |h| h.join(rest)),
+        Err(_) => path.to_path_buf(),
+    };
+    std::path::absolute(&expanded).unwrap_or(expanded)
+}
+
 /// The folder a path names, without symlinks (the engine refuses some files
 /// reached through a symlinked folder). On Windows the `\\?\` prefix that
 /// `canonicalize` adds to drive paths is removed again.

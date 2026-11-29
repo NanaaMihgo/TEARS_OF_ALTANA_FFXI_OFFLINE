@@ -263,7 +263,24 @@ pub(crate) fn situation(state: &world_core::authority::State) -> Situation {
 #[derive(Clone)]
 pub struct ZoneTracks {
     cache: Arc<ZoneMusic>,
+    /// The owned tracks no area plays, which events ask for by number
+    /// (`FFXI_EVENT_MUSIC`); absent in a build made before it existed.
+    events: Option<Arc<ZoneMusic>>,
     rows: Arc<Vec<Row>>,
+}
+/// The event music cache of `FFXI_EVENT_MUSIC`, if it is set and opens.
+fn event_tracks() -> Option<Arc<ZoneMusic>> {
+    let path = std::env::var_os("FFXI_EVENT_MUSIC")?;
+    match ZoneMusic::open(std::path::Path::new(&path)) {
+        Ok(cache) => {
+            log::info!("event music: {} more cached tracks", cache.tracks().count());
+            Some(Arc::new(cache))
+        }
+        Err(error) => {
+            log::warn!("event music cache unavailable ({error}); event-only tracks stay silent");
+            None
+        }
+    }
 }
 impl ZoneTracks {
     /// `FFXI_ZONE_MUSIC` (the cache) and the compiled table, or the table
@@ -287,6 +304,7 @@ impl ZoneTracks {
             }
             Ok(Self {
                 cache: Arc::new(cache),
+                events: event_tracks(),
                 rows: Arc::new(rows),
             })
         });
@@ -354,7 +372,10 @@ impl Streaming {
             return; // the next poll requests the wanted track again
         }
         let (send, receive) = mpsc::sync_channel(1);
-        let cache = self.zone.cache.clone();
+        let cache = match &self.zone.events {
+            Some(events) if !self.zone.cache.contains(track) => events.clone(),
+            _ => self.zone.cache.clone(),
+        };
         let spawned = std::thread::Builder::new()
             .name("zone-music-decode".into())
             .spawn(move || {
@@ -1318,6 +1339,7 @@ mod tests {
         std::fs::write(&path, asset_cache::zone_music::encode(&streams).unwrap()).unwrap();
         let zone = ZoneTracks {
             cache: Arc::new(ZoneMusic::open(&path).unwrap()),
+            events: None,
             rows: Arc::new(Vec::new()),
         };
         let mut bgm = Bgm::zone_on(zone, [109, 109, 101, 101, 0, 0, 0, 0], "null".into()).unwrap();

@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+// Unknown keys are ignored: a file written by a newer launcher must still load.
+#[serde(default)]
 pub struct Config {
     /// The folder holding the built games, one folder each.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,6 +78,26 @@ impl Config {
         std::fs::rename(&tmp, path).map_err(fail)
     }
 
+    /// Makes every folder absolute and expands a leading `~`. The game runs
+    /// from its build folder and the builder from the source tree, so a
+    /// relative folder would name a different place for each of them.
+    pub fn resolve_paths(&mut self, env: crate::paths::Env) {
+        for path in [
+            &mut self.builds_dir,
+            &mut self.current_link,
+            &mut self.source_dir,
+            &mut self.data_dir,
+            &mut self.saves_dir,
+            &mut self.log_dir,
+            &mut self.temp_dir,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *path = crate::paths::absolute(path, env);
+        }
+    }
+
     pub fn jobs(&self) -> u32 {
         self.jobs.unwrap_or(2).clamp(1, 64)
     }
@@ -122,7 +143,7 @@ mod tests {
         assert!(!text.contains("saves_dir"));
         assert_eq!(Config::parse(&text).unwrap(), config);
         assert_eq!(Config::parse("").unwrap(), Config::default());
-        assert!(Config::parse("bogus = 1").is_err());
+        assert_eq!(Config::parse("bogus = 1").unwrap(), Config::default());
         assert_eq!(config.jobs(), 3);
         assert_eq!(Config::default().jobs(), 2);
         assert_eq!(Config::default().build_name(), DEFAULT_BUILD_NAME);
@@ -141,6 +162,25 @@ mod tests {
         assert_eq!(Config::load(&path).unwrap(), Some(config));
         std::fs::write(&path, "jobs = \"x\"").unwrap();
         assert!(Config::load(&path).is_err());
+    }
+
+    #[test]
+    fn folders_become_absolute_and_a_tilde_is_the_home_folder() {
+        let home = std::env::current_dir().unwrap().join("home");
+        let env = |name: &str| (name == "HOME").then(|| home.clone().into_os_string());
+        let mut config = Config {
+            saves_dir: Some("~/saves".into()),
+            builds_dir: Some("builds".into()),
+            data_dir: Some(home.join("data")),
+            ..Config::default()
+        };
+        config.resolve_paths(&env);
+        assert_eq!(config.saves_dir, Some(home.join("saves")));
+        assert_eq!(
+            config.builds_dir,
+            Some(std::env::current_dir().unwrap().join("builds"))
+        );
+        assert_eq!(config.data_dir, Some(home.join("data")));
     }
 
     #[test]

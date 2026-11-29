@@ -14,6 +14,7 @@ def tool_run(name, tool, *args, data_env=True, cwd=None):
 
 # zone_music holds about 3.3 GB while it decodes.
 STEPS['frontend:ui/zone.music'].memory_gb = 4
+STEPS['frontend:ui/event.music'].memory_gb = 4
 
 
 def combat(ctx, stage):

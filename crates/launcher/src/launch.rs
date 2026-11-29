@@ -77,6 +77,10 @@ impl LaunchFile {
         if !name_ok(&file.saves_env) {
             return Err(format!("{FILE}: bad saves_env {:?}", file.saves_env));
         }
+        // The saves folder is the player's choice; a build may not set it.
+        if file.env.contains_key(&file.saves_env) {
+            return Err(format!("{FILE}: env may not set {}", file.saves_env));
+        }
         if let Some(name) = file.env.keys().find(|k| !name_ok(k)) {
             return Err(format!("{FILE}: bad variable name {name:?}"));
         }

@@ -994,7 +994,8 @@ impl App {
 
     fn screen_build(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         self.notice(ui);
-        let idle = self.running.is_none();
+        // Not while the game runs: an update replaces the files it reads.
+        let idle = self.running.is_none() && !matches!(self.game, Some(GameState::Running(..)));
         // While building (and after), the progress comes first.
         let progress_first = matches!(self.running, Some(Running::Build { .. }))
             || matches!(self.outcome, Some(Outcome::Built { .. }));
@@ -1402,9 +1403,11 @@ impl App {
         if edit.changed() {
             *self.draft_field(field) =
                 (!text.trim().is_empty()).then(|| PathBuf::from(text.trim()));
-            if self.screen != Screen::Settings && !self.first_run {
-                self.commit_draft();
-            }
+        }
+        // Outside Settings a folder takes effect when its field is left, not
+        // on each keystroke: a half-typed path is never saved or listed.
+        if edit.lost_focus() && self.screen != Screen::Settings && !self.first_run {
+            self.commit_field(field);
         }
         if theme::button_enabled(ui, "Browse…", enabled).clicked() {
             self.picker = Some(Picker::new(
@@ -1427,7 +1430,31 @@ impl App {
         }
     }
 
+    /// Saves one folder field, leaving unsaved edits to the others alone.
+    fn commit_field(&mut self, field: Field) {
+        let mut one = Config::default();
+        std::mem::swap(&mut one, &mut self.draft);
+        one.resolve_paths(&paths::os_env);
+        self.draft = one;
+        let value = self.draft_field(field).clone();
+        let slot = match field {
+            Field::Builds => &mut self.config.builds_dir,
+            Field::Data => &mut self.config.data_dir,
+            Field::Source => &mut self.config.source_dir,
+            Field::Saves => &mut self.config.saves_dir,
+            Field::Logs => &mut self.config.log_dir,
+            Field::Temp => &mut self.config.temp_dir,
+        };
+        if *slot == value {
+            return;
+        }
+        *slot = value;
+        self.save_config();
+        self.refresh();
+    }
+
     fn commit_draft(&mut self) {
+        self.draft.resolve_paths(&paths::os_env);
         self.config = self.draft.clone();
         self.save_config();
         self.refresh();
@@ -1705,7 +1732,7 @@ impl eframe::App for App {
                     self.picker = None;
                     *self.draft_field(field) = Some(path);
                     if self.screen != Screen::Settings && !self.first_run {
-                        self.commit_draft();
+                        self.commit_field(field);
                     }
                 }
             }

@@ -3,6 +3,8 @@
 //! (`FFXI_BAKE_FFMPEG`, default /usr/bin/ffmpeg). A missing decoder is an
 //! error; only `FFXI_BAKE_FFMPEG` set to an empty value bakes without it
 //! (and leaves those tracks out).
+//! `bake-rest` writes a second cache in the same format: every other owned
+//! track, which events ask for by number.
 use asset_cache::zone_music;
 use std::path::Path;
 fn main() -> Result<(), String> {
@@ -53,6 +55,27 @@ fn main() -> Result<(), String> {
                 println!("WARN no external ATRAC3 decoder: BGW v3 tracks {left_out:?} left out");
             }
         }
+        Some("bake-rest") if a.len() == 3 => {
+            let root = Path::new(&a[1])
+                .canonicalize()
+                .map_err(|e| format!("owned root: {e}"))?;
+            if !root.join("FTABLE.DAT").is_file() {
+                return Err("The owned root must be the FINAL FANTASY XI install.".into());
+            }
+            let tool = asset_cache::external_decode::require_ffmpeg()?;
+            let (streams, skipped) =
+                zone_music::collect_rest(&root, &zone_music::tracks(&rows), tool.as_deref());
+            for (track, why) in &skipped {
+                println!("WARN music{track:03} left out: {why}");
+            }
+            zone_music::write(Path::new(&a[2]), &streams)?;
+            println!(
+                "PASS event music baked: {} owned tracks outside the area table {:?}, {} left out",
+                streams.len(),
+                streams.iter().map(|s| s.0).collect::<Vec<_>>(),
+                skipped.len()
+            );
+        }
         Some("check") if a.len() == 2 => {
             let cache = zone_music::ZoneMusic::open(Path::new(&a[1]))?;
             let mut missing = Vec::new();
@@ -87,7 +110,7 @@ fn main() -> Result<(), String> {
         }
         _ => {
             return Err(
-                "zone_music bake <owned-root> <exclusive-private-output> | check <zone.music>"
+                "zone_music bake|bake-rest <owned-root> <exclusive-private-output> | check <zone.music>"
                     .into(),
             )
         }

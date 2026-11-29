@@ -3,7 +3,8 @@
 # install only (see bakes.py for the columns).
 # ui/f_ch.bundle is the character-creation backdrop, the engine's own zone bake of
 # ROM/1/5.DAT. ui/zone.music decodes the ATRAC3 tracks with ffmpeg (the tool fails
-# without it). The steps with more than one output, or that read another step's
+# without it); ui/event.music is the same for the tracks no area plays, which
+# cutscenes ask for by number. The steps with more than one output, or that read another step's
 # output or the area catalog, are in frontend.py.
 window.skin	-	ui_skin	bake {install}/ROM/0/14.DAT {out}
 menu.art	-	ui_art	bake {install}/ROM/0/1.DAT {out}
@@ -19,3 +20,4 @@ ui/merits.ui	-	ui_merits	bake {install} {out}
 ui/job_points.ui	-	ui_job_points	bake {install} {out}
 ui/f_ch.bundle	FFXI_DATA_DIR	viewer	--bake-zone {install}/ROM/1/5.DAT {out}
 ui/zone.music	-	zone_music	bake {install} {out}
+ui/event.music	-	zone_music	bake-rest {install} {out}

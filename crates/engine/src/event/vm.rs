@@ -1157,8 +1157,11 @@ impl Player {
                 let budget = self.actors[r].threads[slot].timer.unwrap_or(0.);
                 let arrived = budget >= 1. && self.walk_step(owner, true);
                 self.actors[owner].moving = true;
-                let next = ((budget - elapsed).trunc() as i32 as u16) as i16;
-                self.actors[r].threads[slot].timer = Some(next as f32);
+                // The budget keeps its fraction: a display faster than the
+                // event clock passes less than a tick per frame, and
+                // truncating took a whole tick each time, ending the walk
+                // well short of its target.
+                self.actors[r].threads[slot].timer = Some(budget - elapsed);
                 if arrived || budget < 1. {
                     self.actors[owner].walk = None;
                     self.actors[r].threads[slot].timer = None;

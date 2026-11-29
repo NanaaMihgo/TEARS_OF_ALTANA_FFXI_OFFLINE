@@ -1155,7 +1155,9 @@ impl Playback {
         // client flags. A moving body must supply its actual retained meter.
         if !self.character.is_original()
             || !locomotion(self.state)
-            || self.body.is_some()
+            // Play sets `Ready` every frame; only a resting or downed body
+            // is out of the ordinary state.
+            || self.body.is_some_and(|body| body != Body::Ready)
             || self.cast != CastPhase::Idle
             || self.act.is_some()
             || self.armed.as_ref().is_some_and(|armed| armed.engaged)

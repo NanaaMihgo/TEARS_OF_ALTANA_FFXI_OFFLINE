@@ -610,6 +610,11 @@ impl Cutscene {
     }
     /// Ask "Skip this cutscene?" as Escape does, when the settings offer a
     /// skip and nothing is asked or skipped already.
+    /// Whether this event poses and places the drawn actor `id` itself.
+    pub fn drives(&self, id: u32) -> bool {
+        !self.inert.contains(&id) && self.player.actor(id).is_some()
+    }
+
     pub fn ask_skip(&mut self) {
         if self.skip_offered
             && self.skip == skip::Skip::Off
@@ -1257,7 +1262,8 @@ impl Cutscene {
                 let playing = routine.is_some() || strict && p.has_event_bodies();
                 // A playing routine is the talk; the frozen dialogue pose
                 // is only for speakers without one.
-                p.set_dialogue(view.talking && !playing && emote.is_none());
+                // Nor for a speaker the event walks while its window waits.
+                p.set_dialogue(view.talking && !view.moving && !playing && emote.is_none());
                 // re688: blinks and lip flap on the event clock.
                 p.set_event_face(Some(if faces {
                     view.face.at(clock)

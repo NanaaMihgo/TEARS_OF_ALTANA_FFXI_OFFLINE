@@ -48,6 +48,7 @@
   "FFXI_UI_MERITS": "{build}/ui/merits.ui",
   "FFXI_UI_JOB_POINTS": "{build}/ui/job_points.ui",
   "FFXI_ZONE_MUSIC": "{build}/ui/zone.music",
+  "FFXI_EVENT_MUSIC": "{build}/ui/event.music",
   "FFXI_EVENTS": "{build}/events/events.cache",
   "FFXI_EVENT_MOTIONS": "{build}/events/scenes.providers",
   "FFXI_EVENT_STRICT_SCENES": "{build}/events/strict-scenes.txt",

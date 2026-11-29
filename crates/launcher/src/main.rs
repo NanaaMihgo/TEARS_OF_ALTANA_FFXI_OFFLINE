@@ -102,10 +102,23 @@ fn main() {
     let config_path =
         config_path.unwrap_or_else(|| paths::config_file(&paths::os_env, cfg!(windows)));
     let (config, error) = match config::Config::load(&config_path) {
-        Ok(c) => (c, None),
-        // A broken file: start with defaults and say so; the next change
-        // made in the launcher writes a new file.
-        Err(e) => (Some(config::Config::default()), Some(e)),
+        Ok(c) => (
+            c.map(|mut c| {
+                c.resolve_paths(&paths::os_env);
+                c
+            }),
+            None,
+        ),
+        // A broken file: start with defaults and say so. The next change
+        // made in the launcher writes a new file, so keep the old one.
+        Err(e) => {
+            let kept = config_path.with_extension("toml.bad");
+            let note = match std::fs::copy(&config_path, &kept) {
+                Ok(_) => format!("{e} (kept as {})", kept.display()),
+                Err(_) => e,
+            };
+            (Some(config::Config::default()), Some(note))
+        }
     };
 
     let viewport = eframe::egui::ViewportBuilder::default()

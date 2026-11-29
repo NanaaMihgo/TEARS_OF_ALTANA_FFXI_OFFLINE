@@ -300,6 +300,40 @@ pub fn collect_with(
     Ok((streams, left_out))
 }
 
+/// The highest `musicNNN.bgw` number the client's three-digit name holds.
+pub const LAST_TRACK: u16 = 999;
+
+/// The cache entries of every owned track that is not in `listed`, and the
+/// tracks left out with the reason: a file that does not decode, a v3 track
+/// with no `tool`, or one that would take the cache past its bounds. Events
+/// name any track by number, so one bad file must not lose the others.
+pub fn collect_rest(
+    root: &Path,
+    listed: &BTreeSet<u16>,
+    tool: Option<&Path>,
+) -> (Vec<Stream>, Vec<(u16, String)>) {
+    let (mut streams, mut skipped, mut bytes) = (Vec::new(), Vec::new(), 0u64);
+    for track in (1..=LAST_TRACK).filter(|t| !listed.contains(t)) {
+        if find_source(root, track).is_none() {
+            continue;
+        }
+        match collect_with(root, &BTreeSet::from([track]), tool) {
+            Ok((mut one, _)) if one.len() == 1 => {
+                let size = one[0].1.len() as u64;
+                if streams.len() == MAX_TRACKS || bytes + size > MAX_BYTES - (1 << 20) {
+                    skipped.push((track, "the cache is full".to_string()));
+                } else {
+                    bytes += size;
+                    streams.append(&mut one);
+                }
+            }
+            Ok(_) => skipped.push((track, "no external ATRAC3 decoder".to_string())),
+            Err(error) => skipped.push((track, error)),
+        }
+    }
+    (streams, skipped)
+}
+
 fn entry_ok(track: u16, s: &[u8]) -> bool {
     if s.starts_with(PCM_MAGIC) {
         s.len() >= DECODED_HEADER
