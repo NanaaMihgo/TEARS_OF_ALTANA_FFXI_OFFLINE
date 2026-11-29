@@ -250,6 +250,8 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             continue;
         };
         if step.monster.is_some()
+            || step.arrive
+            || step.kills > 0
             || step.zone != zone
             || step.target != name
             || (step.night && !ql::night(minute))
@@ -337,35 +339,63 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
         .collect()
 }
 
+/// A step of `chain` done away from a resident (a defeat, an arrival): the
+/// quest moves on, and a quest that ends there gives its gil and title (a
+/// rewarded item needs a resident's step; `parse_chains` sees to it).
+fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> bool {
+    let now = state.clock.ticks();
+    let completed = state.quest_log.advance(chain);
+    state.battle.push(now, Kind::LimitBreakEvent(line));
+    if completed {
+        let gil = if state.wallet.credit(chain.gil) {
+            chain.gil
+        } else {
+            0
+        };
+        if let Some(title) = chain.title {
+            state.titles.earn(title);
+        }
+        state.battle.push(
+            now,
+            Kind::QuestCompleted {
+                id: chain.code(),
+                gil,
+            },
+        );
+    }
+    completed
+}
+
+/// Arriving in an area: a quest whose next step is arriving here moves on
+/// and plays the step's event.
+pub(super) fn arrive(state: &mut State) {
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return;
+    };
+    let Some(chain) = state.quest_log.chain_arrival(zone) else {
+        return;
+    };
+    let event = chain.steps[state.quest_log.steps_done(chain)].event;
+    move_on(state, chain, "Your quest moves on as you arrive (F4).");
+    if let Some(event) = event {
+        let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+        state.maw_event = Some((zone, event, serial, None));
+    }
+}
+
 /// A defeated monster: a weapon-skill quest's monster yields the Annals of
 /// Truth.
 pub(super) fn defeated(state: &mut State, id: u32) {
     if let Some(chain) = state.quest_log.chain_hunts(id) {
-        let now = state.clock.ticks();
-        let completed = state.quest_log.advance(chain);
-        state.battle.push(
-            now,
-            Kind::LimitBreakEvent("A quest moves on with this victory (F4)."),
+        move_on(state, chain, "A quest moves on with this victory (F4).");
+    }
+    // A step that is a count of defeats.
+    for chain in state.quest_log.count_defeat() {
+        move_on(
+            state,
+            chain,
+            "You have defeated enough for your quest (F4).",
         );
-        if completed {
-            // A quest that ends on a defeat gives its gil and title here
-            // (its item needs a resident's step; none of the table's does).
-            let gil = if state.wallet.credit(chain.gil) {
-                chain.gil
-            } else {
-                0
-            };
-            if let Some(title) = chain.title {
-                state.titles.earn(title);
-            }
-            state.battle.push(
-                now,
-                Kind::QuestCompleted {
-                    id: chain.code(),
-                    gil,
-                },
-            );
-        }
     }
     if state.quest_log.take_annals(id).is_some() {
         state.battle.push(
@@ -552,7 +582,11 @@ mod tests {
         );
         // Every step names a resident or a point of its zone.
         for c in ql::chains() {
-            for s in c.steps.iter().filter(|s| s.monster.is_none()) {
+            for s in c
+                .steps
+                .iter()
+                .filter(|s| s.monster.is_none() && !s.arrive && s.kills == 0)
+            {
                 assert!(
                     crate::lsb_npcs::rows()
                         .iter()
@@ -669,6 +703,59 @@ mod tests {
         assert_eq!(h.state.quest_log.fame_points(2), 20);
     }
 
+    /// Blade of Darkness (Bastok 28): Gumbah, the Zeruhn Mines, a hundred
+    /// defeats, Beadeaux.
+    #[test]
+    fn arrivals_and_counted_defeats_are_steps_of_a_quest() {
+        let blade = ql::chain(1, 28).unwrap();
+        assert_eq!(blade.steps.len(), 4);
+        assert!(blade.steps[1].arrive && blade.steps[2].kills == 100);
+        // Arriving in Beadeaux before the quest asks for it does nothing.
+        let mut early = host(147);
+        early.state.quest_log.advance(blade);
+        arrive(&mut early.state);
+        assert_eq!(early.state.quest_log.steps_done(blade), 1);
+        let mut h = host(172);
+        h.state.quest_log.advance(blade);
+        arrive(&mut h.state);
+        assert_eq!(h.state.quest_log.steps_done(blade), 2);
+        assert_eq!(h.state.maw_event.map(|e| (e.0, e.1)), Some((172, 130)));
+        arrive(&mut h.state);
+        assert_eq!(h.state.quest_log.steps_done(blade), 2, "once");
+        for n in 1..100 {
+            defeated(&mut h.state, 7);
+            assert_eq!(h.state.quest_log.count(blade), n);
+        }
+        // The count rides in the record.
+        let bytes = h.state.quest_log.encode();
+        assert_eq!(ql::Ledger::decode(&bytes).unwrap().count(blade), 99);
+        let mut v2 = bytes[..ql::RECORD_SIZE_V2].to_vec();
+        v2[0] = 2;
+        let old = ql::Ledger::decode(&v2).unwrap();
+        assert_eq!((old.steps_done(blade), old.count(blade)), (2, 0));
+        defeated(&mut h.state, 7);
+        assert_eq!(
+            (
+                h.state.quest_log.steps_done(blade),
+                h.state.quest_log.count(blade)
+            ),
+            (3, 0)
+        );
+        // Beadeaux completes it.
+        let mut beadeaux = host(147);
+        beadeaux.state.quest_log = h.state.quest_log;
+        arrive(&mut beadeaux.state);
+        assert_eq!(
+            beadeaux.state.quest_log.status(1, 28),
+            ql::Status::Completed
+        );
+        assert!(beadeaux.state.quest_log.has_key(1745) && beadeaux.state.titles.has(210));
+        assert_eq!(
+            beadeaux.state.maw_event.map(|e| (e.0, e.1)),
+            Some((147, 121))
+        );
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -702,7 +789,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 14);
+        assert_eq!(ql::chains().len(), 15);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

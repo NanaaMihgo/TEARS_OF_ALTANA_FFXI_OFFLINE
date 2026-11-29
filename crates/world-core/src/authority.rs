@@ -24937,6 +24937,8 @@ impl Authority {
         self.state.selected_hostile_pet = None;
         // Gate N1: an owned-event rank's arrival objective.
         nation_event_actions::arrive(self.state.as_mut());
+        // A quest-log quest's arrival step.
+        quest_log_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.

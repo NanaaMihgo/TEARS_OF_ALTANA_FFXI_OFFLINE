@@ -70,8 +70,10 @@ const KEY_BYTES: usize = (MAX_KEY_ITEM as usize + 1) / 8;
 pub const CHAINS: usize = 16;
 /// The record older builds wrote (version 1: no step progress).
 pub const RECORD_SIZE_V1: usize = 2 + STATUS_BYTES + POOLS * 2 + KEY_BYTES + POUCH * 4;
-pub const RECORD_SIZE: usize = RECORD_SIZE_V1 + CHAINS * 3;
-const VERSION: u8 = 2;
+/// Version 2: with step progress, without the steps' counts.
+pub const RECORD_SIZE_V2: usize = RECORD_SIZE_V1 + CHAINS * 3;
+pub const RECORD_SIZE: usize = RECORD_SIZE_V2 + CHAINS * 2;
+const VERSION: u8 = 3;
 
 /// The points at which fame levels 2 to 9 begin.
 pub const FAME_LEVELS: [u16; 8] = [50, 125, 225, 325, 425, 488, 550, 613];
@@ -234,6 +236,10 @@ pub struct Step {
     /// A step that is a monster's defeat (`crate::quest_spawns`): the
     /// monster stands at its spot while this step is next.
     pub monster: Option<u32>,
+    /// A step that is arriving in the step's zone.
+    pub arrive: bool,
+    /// A step that is this many defeats of any monster (0: not one).
+    pub kills: u16,
 }
 
 /// One quest of several steps.
@@ -398,6 +404,8 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         _ => return Err(at("when")),
                     },
                     monster: None,
+                    arrive: false,
+                    kills: 0,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -413,6 +421,8 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     trade: Vec::new(),
                     night: false,
                     monster: Some(num(f[3], u32::MAX)?),
+                    arrive: false,
+                    kills: 0,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -421,15 +431,47 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 chain.steps.push(step);
             }
-            _ => {
-                return Err(at(
-                    "a quest row of 13 columns, a step row of 6 or a hunt row of 4",
-                ))
+            ("arrive", 3) | ("kills", 2) => {
+                let arrive = f[0] == "arrive";
+                let step = Step {
+                    zone: if arrive { num(f[1], 65535)? as u16 } else { 0 },
+                    target: String::new(),
+                    event: if arrive {
+                        opt(f[2], 65535)?.map(|v| v as u16)
+                    } else {
+                        None
+                    },
+                    trade: Vec::new(),
+                    night: false,
+                    monster: None,
+                    arrive,
+                    kills: if arrive {
+                        0
+                    } else {
+                        num(f[1], 60000)?.max(1) as u16
+                    },
+                };
+                let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
+                // The first step begins the quest at a resident or point.
+                if chain.steps.is_empty() {
+                    return Err(at("first step"));
+                }
+                chain.steps.push(step);
             }
+            _ => return Err(at("a quest, step, hunt, arrive or kills row")),
         }
     }
     if out.last().is_some_and(|c| c.steps.is_empty()) {
         return Err("quest-chains.tsv: a quest without steps".into());
+    }
+    // A rewarded item is handed over at a resident or point.
+    if out.iter().any(|c| {
+        c.item.is_some()
+            && c.steps
+                .last()
+                .is_some_and(|s| s.monster.is_some() || s.arrive || s.kills > 0)
+    }) {
+        return Err("quest-chains.tsv: a rewarded item needs a last step at a resident".into());
     }
     for c in &out {
         if c.after
@@ -812,6 +854,19 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                         "Active\n\nNext: {shown} in {}",
                         crate::warp_network::area_name(step.zone).unwrap_or("its area"),
                     );
+                    if step.arrive {
+                        body = format!(
+                            "Active\n\nNext: go to {}",
+                            crate::warp_network::area_name(step.zone).unwrap_or("its area"),
+                        );
+                    }
+                    if step.kills > 0 {
+                        body = format!(
+                            "Active\n\nNext: defeat monsters: {} / {}",
+                            ledger.count(c).min(step.kills),
+                            step.kills
+                        );
+                    }
                     if step.monster.is_some() {
                         body = format!(
                             "Active\n\nNext: defeat {shown} in {}",
@@ -870,6 +925,8 @@ pub struct Ledger {
     /// The step each quest of several steps under way has reached
     /// (log << 8 | id, steps done; 0 steps: a free slot).
     chains: [(u16, u8); CHAINS],
+    /// The count of the step each such quest is on (a step of defeats).
+    counts: [u16; CHAINS],
 }
 
 impl Default for Ledger {
@@ -880,6 +937,7 @@ impl Default for Ledger {
             keys: [0; KEY_BYTES],
             pouch: [(0, 0); POUCH],
             chains: [(0, 0); CHAINS],
+            counts: [0; CHAINS],
         }
     }
 }
@@ -996,6 +1054,9 @@ impl Ledger {
             .chains
             .iter()
             .position(|(k, s)| *s > 0 && *k == chain.key());
+        if let Some(i) = slot {
+            self.counts[i] = 0;
+        }
         if done >= chain.steps.len() {
             if let Some(i) = slot {
                 self.chains[i] = (0, 0);
@@ -1016,6 +1077,52 @@ impl Ledger {
             None => unreachable!("no free chain slot"),
         }
         false
+    }
+    /// The quest of several steps whose next step is arriving in `zone`.
+    pub fn chain_arrival(&self, zone: u16) -> Option<&'static Chain> {
+        chains().iter().find(|c| {
+            self.status(c.log, c.id) == Status::Accepted
+                && c.steps
+                    .get(self.steps_done(c))
+                    .is_some_and(|s| s.arrive && s.zone == zone)
+        })
+    }
+    /// A monster fell: each quest whose next step is a count of defeats
+    /// counts it. Returns the quests whose count is now full (the caller
+    /// moves them on).
+    pub fn count_defeat(&mut self) -> Vec<&'static Chain> {
+        let mut full = Vec::new();
+        for c in chains() {
+            if self.status(c.log, c.id) != Status::Accepted {
+                continue;
+            }
+            let Some(needed) = c
+                .steps
+                .get(self.steps_done(c))
+                .map(|s| s.kills)
+                .filter(|k| *k > 0)
+            else {
+                continue;
+            };
+            if let Some(i) = self
+                .chains
+                .iter()
+                .position(|(k, s)| *s > 0 && *k == c.key())
+            {
+                self.counts[i] = self.counts[i].saturating_add(1);
+                if self.counts[i] >= needed {
+                    full.push(c);
+                }
+            }
+        }
+        full
+    }
+    /// The count of the step `chain` is on.
+    pub fn count(&self, chain: &Chain) -> u16 {
+        self.chains
+            .iter()
+            .position(|(k, s)| *s > 0 && *k == chain.key())
+            .map_or(0, |i| self.counts[i])
     }
     fn take_key(&mut self, key: u16) {
         if key <= MAX_KEY_ITEM {
@@ -1234,12 +1341,18 @@ impl Ledger {
             b[at + 2] = s;
             at += 3;
         }
+        for c in self.counts {
+            b[at..at + 2].copy_from_slice(&c.to_le_bytes());
+            at += 2;
+        }
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
-        // Version 1 (an older build's record) has no step progress.
-        let known =
-            (b.len() == RECORD_SIZE && b[0] == VERSION) || (b.len() == RECORD_SIZE_V1 && b[0] == 1);
+        // Older builds' records: version 1 has no step progress, version 2
+        // no counts.
+        let known = (b.len() == RECORD_SIZE && b[0] == VERSION)
+            || (b.len() == RECORD_SIZE_V2 && b[0] == 2)
+            || (b.len() == RECORD_SIZE_V1 && b[0] == 1);
         if !known || b[1] != 0 {
             return Err("Unknown quest ledger record".into());
         }
@@ -1260,10 +1373,16 @@ impl Ledger {
             );
             at += 4;
         }
-        if b.len() == RECORD_SIZE {
+        if b.len() >= RECORD_SIZE_V2 {
             for slot in &mut out.chains {
                 *slot = (u16::from_le_bytes([b[at], b[at + 1]]), b[at + 2]);
                 at += 3;
+            }
+        }
+        if b.len() == RECORD_SIZE {
+            for count in &mut out.counts {
+                *count = u16::from_le_bytes([b[at], b[at + 1]]);
+                at += 2;
             }
         }
         out.validate()?;

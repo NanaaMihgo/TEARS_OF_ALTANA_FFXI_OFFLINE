@@ -5,7 +5,7 @@
 # The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua,
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
 # scripts/quests/windurst/The_Fanged_One.lua,
-# scripts/quests/bastok/Ayame_and_Kaede.lua and
+# scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua and
 # scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
 # A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
@@ -44,6 +44,12 @@
 #          tiger is fought (LandSandBoat's dies of age); Ayame and Kaede has
 #          one leech, not three; the Ranger's Necklace (item 13117) is not
 #          an item the engine has; the key items passed along are not kept.
+#   arrive zone  event|-: a step that is arriving in the zone (its event plays).
+#   kills  count: a step that is this many defeats of any monster.
+#          ENGINE-AUTHORED for Blade of Darkness: LandSandBoat counts the
+#          defeats made with the Chaosbringer its first event hands over (not
+#          an item the engine has) and asks for arrival from one neighbouring
+#          area; the engine counts every defeat and any arrival.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -116,3 +122,8 @@ step	230	Cahaurme	633	-	any
 step	230	Baunise	634	-	any
 step	149	Disused_Well	-	-	any
 step	230	Balasiel	628	-	any
+quest	1	28	Blade of Darkness	30	-	-	0	1	30	210	-	1745
+step	234	Gumbah	99	-	any
+arrive	172	130
+kills	100
+arrive	147	121

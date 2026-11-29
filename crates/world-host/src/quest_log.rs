@@ -5,8 +5,8 @@
 //! No save or journal field holds it, so it rides in its own sidecar
 //! `<file>.questlog`, which no older build opens:
 //!
-//! - magic `FFXIQLG1`, version u32 (2; 1 had shorter records without the
-//!   progress of quests of several steps, and still reads), the main file's length (u64) and
+//! - magic `FFXIQLG1`, version u32 (3; 1 and 2 had shorter records, without the
+//!   progress of quests of several steps and without their counts, and still read), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
 //!   and its `Ledger::encode` bytes (`quest_log::RECORD_SIZE`);
@@ -25,12 +25,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use world_core::quest_log::{Ledger, RECORD_SIZE, RECORD_SIZE_V1};
+use world_core::quest_log::{Ledger, RECORD_SIZE, RECORD_SIZE_V1, RECORD_SIZE_V2};
 
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXIQLG1";
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 24;
 
@@ -83,6 +83,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Ledger)>),
     // progress; they read as ledgers with no quest of several steps begun.
     let size = match u32::from_le_bytes(data[8..12].try_into().unwrap()) {
         1 => RECORD_SIZE_V1,
+        2 => RECORD_SIZE_V2,
         VERSION => RECORD_SIZE,
         _ => return Err("unknown quest ledger sidecar version".into()),
     };
