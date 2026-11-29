@@ -71,7 +71,7 @@ def files(root):
                     continue
                 yield entry, True
                 stack.append(entry)
-            else:
+            elif not (entry.name == '.git' and here == root):   # a worktree's .git file
                 yield entry, False
 
 
