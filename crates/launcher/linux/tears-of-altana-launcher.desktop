@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Tears of Altana Offline
+GenericName=Game launcher
+Comment=Play, check, build and update Tears of Altana Offline
+# `tears-of-altana-launcher --install-desktop` writes this file with the
+# launcher's full path in Exec and installs the icon; for a manual install,
+# put the launcher on PATH (for example ~/.local/bin) and copy this file to
+# ~/.local/share/applications/.
+Exec=tears-of-altana-launcher
+Icon=tears-of-altana-launcher
+Terminal=false
+Categories=Game;RolePlaying;
+StartupWMClass=tears-of-altana-launcher
+StartupNotify=true

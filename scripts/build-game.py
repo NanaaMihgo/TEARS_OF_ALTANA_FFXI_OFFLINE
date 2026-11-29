@@ -6,8 +6,9 @@
 Everything the game runs from is baked from the install by the engine's own
 tools, in one pass: the area catalog and its zone bundles, the interface,
 music, events, creature and character models, effects and the rules files.
-The result is a self-contained folder with a launcher (DIR/play.sh); the
-install is not read again at run time.
+The result is a self-contained folder with a launch description
+(DIR/launch.json, read by the launcher app) and a script made from it
+(DIR/play.sh); the install is not read again at run time.
 
 The build is resumable. Each step records what it was made from in
 DIR/.build/; running the same command again skips steps whose inputs are
@@ -26,6 +27,10 @@ Options:
                     the reference's check outputs (catalog.out, content.out,
                     event-inputs.out; default: the reference's .build/checks/)
   --force STEP,...  redo these steps even if they look up to date
+  --progress-json   also print one machine-readable line per event, for the
+                    launcher app: "@progress " and a JSON object with "event"
+                    (plan, start, done, failed, check, checked, finished) and
+                    its fields; the text lines are unchanged
 
 Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
 45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
@@ -58,6 +63,13 @@ EXE = '.exe' if WINDOWS else ''   # the suffix of the engine's executables
 TEXT = {'encoding': 'utf-8', 'newline': '\n'}
 RECIPE = ROOT / 'scripts' / 'game-recipe'
 FORMAT = 'tears-of-altana-offline-build-v1'
+PROGRESS = False   # --progress-json
+
+
+def progress(event, **fields):
+    """One --progress-json event line (nothing without the option)."""
+    if PROGRESS:
+        print('@progress ' + json.dumps({'event': event, **fields}, sort_keys=True), flush=True)
 
 
 # --------------------------------------------------------------------------
@@ -203,12 +215,88 @@ def copy_engine(ctx, stage):
 step('engine', 'core', [ENGINE], copy_engine, tools=['viewer'])
 
 
+# The launch description: scripts/game-recipe/launch.json is the one source
+# of truth for how the game starts (engine, environment, arguments, checks).
+# The build gets it as launch.json, read by the launcher app, and as play.sh,
+# a shell script generated from it.
+LAUNCH_FORMAT = 1
+BUILD_PATH = '{build}/'
+PLAY_SH_HEAD = """#!/usr/bin/env bash
+# Start Tears of Altana Offline from this folder (written by scripts/build-game.py).
+#
+#   ./play.sh                    play
+#   ./play.sh --check-catalog    quick check of the area catalog (seconds)
+#   ./play.sh --check-content    read every area and its caches (a few minutes)
+#   ./play.sh --check-event-inputs  check the interface, event and model caches
+#
+# Saves and settings go to FFXI_SAVE_DIR, by default
+# ${XDG_DATA_HOME:-~/.local/share}/ffxi-new-engine/saves.
+# Generated from scripts/game-recipe/launch.json, as is launch.json beside it.
+set -euo pipefail
+# -P: the engine refuses some files reached through a symlinked folder.
+here=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+"""
+SAFE_PATH = re.compile(r'^[A-Za-z0-9._/-]+$')
+SAFE_NAME = re.compile(r'^[A-Z][A-Z0-9_]*$')
+
+
+def launch_description(windows=None):
+    """The recipe's launch.json for a build on this platform (or `windows`)."""
+    launch = json.loads((RECIPE / 'launch.json').read_text())
+    if launch.get('format') != LAUNCH_FORMAT:
+        raise StepFailed(f'launch.json: format {launch.get("format")!r}, expected {LAUNCH_FORMAT}')
+    if windows if windows is not None else os.name == 'nt':
+        launch['engine'] += '.exe'
+    return launch
+
+
+def _sh_value(value):
+    """One shell word for a launch.json value: a build path, path list or literal."""
+    if isinstance(value, list):
+        return '"' + ':'.join(_sh_value(v)[1:-1] for v in value) + '"'
+    if value.startswith(BUILD_PATH):
+        rel = value[len(BUILD_PATH):]
+        if not SAFE_PATH.match(rel) or '..' in rel.split('/'):
+            raise StepFailed(f'launch.json: unsupported build path {value!r}')
+        return f'"$here/{rel}"'
+    if '{build}' in value:
+        raise StepFailed(f'launch.json: {{build}} must start a value: {value!r}')
+    return "'" + value.replace("'", "'\\''") + "'"
+
+
+def play_sh(launch):
+    """play.sh for a launch description: the same environment, arguments and
+    --check-* modes as launch.json, for a shell."""
+    engine = _sh_value(BUILD_PATH + launch['engine'])
+    words = lambda args: ' '.join(_sh_value(a) for a in args)
+    saves = launch['saves_env']
+    lines = [PLAY_SH_HEAD,
+             f'export {saves}="${{{saves}:-${{XDG_DATA_HOME:-$HOME/.local/share}}/ffxi-new-engine/saves}}"\n',
+             f'mkdir -p -- "${saves}"\n\n']
+    for name, value in launch['env'].items():
+        if not SAFE_NAME.match(name) or name == saves:
+            raise StepFailed(f'launch.json: unsupported variable name {name!r}')
+        lines.append(f'export {name}={_sh_value(value)}\n')
+    lines.append('\ncase "${1:-}" in\n')
+    lines.append(f"  '') exec {engine} {words(launch['args'])} ;;\n")
+    for check, args in launch['checks'].items():
+        if not re.match(r'^[a-z-]+$', check):
+            raise StepFailed(f'launch.json: unsupported check name {check!r}')
+        lines.append(f'  --check-{check}) [[ $# == 1 ]]; exec {engine} {words(args)} ;;\n')
+    lines.append("""  --help|-h) sed -n '2,10p' "$0" | sed 's/^# \\{0,1\\}//' ;;\n""")
+    lines.append('  *) echo "unknown option $1; see --help" >&2; exit 2 ;;\nesac\n')
+    return ''.join(lines)
+
+
 def write_launcher(ctx, stage):
-    shutil.copyfile(RECIPE / 'play.sh', stage / 'play.sh')
+    launch = launch_description()
+    (stage / 'launch.json').write_text(json.dumps(launch, indent=1) + '\n')
+    (stage / 'play.sh').write_text(play_sh(launch))
     (stage / 'play.sh').chmod(0o755)
 
 
-step('launcher', 'core', ['play.sh'], write_launcher, inputs=['scripts/game-recipe/play.sh'])
+step('launcher', 'core', ['play.sh', 'launch.json'], write_launcher,
+     inputs=['scripts/game-recipe/launch.json'], params=f'launch-format-{LAUNCH_FORMAT}:play.sh-v2')
 
 
 # Groups whose recipes live in their own files (scripts/game-recipe/*.py),
@@ -375,6 +463,7 @@ def run_all(ctx, steps, jobs, force):
         if missing:
             failed[s.name] = f'needs {", ".join(missing)} (not built in {ctx.out}; build it first)'
             print(f'  FAILED {s.name}: {failed[s.name]}', flush=True)
+            progress('failed', step=s.name, error=failed[s.name])
             del pending[s.name]
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         while pending or running:
@@ -384,11 +473,13 @@ def run_all(ctx, steps, jobs, force):
             blocked = [s for s in pending.values() if any(d in failed for d in s.deps)]
             for s in blocked:
                 failed[s.name] = 'skipped: a step it needs failed'
+                progress('failed', step=s.name, error=failed[s.name])
                 del pending[s.name]
             for s in ready[:max(0, jobs - len(running))]:
                 del pending[s.name]
                 running[pool.submit(run_step, ctx, s)] = s
                 print(f'  start  {s.name}', flush=True)
+                progress('start', step=s.name)
             if not running:
                 if pending:
                     raise SystemExit('dependency cycle among: ' + ', '.join(pending))
@@ -397,11 +488,14 @@ def run_all(ctx, steps, jobs, force):
             for f in finished:
                 s = running.pop(f)
                 try:
-                    print(f'  done   {s.name} ({f.result()})', flush=True)
+                    result = f.result()
+                    print(f'  done   {s.name} ({result})', flush=True)
+                    progress('done', step=s.name, result=result)
                     done.add(s.name)
                 except Exception as e:
                     failed[s.name] = str(e)
                     print(f'  FAILED {s.name}: {e}', flush=True)
+                    progress('failed', step=s.name, error=str(e))
     return failed
 
 
@@ -429,12 +523,15 @@ def run_checks(ctx, reference, reference_checks=None):
     for check in ('catalog', 'content', 'event-inputs'):
         out = results / f'{check}.out'
         print(f'  check  {check}', flush=True)
+        progress('check', check=check)
         with open(out, 'w') as f:
             rc = subprocess.run([play, f'--check-{check}'], env=env, stdout=f,
                                 stderr=subprocess.STDOUT).returncode
         text = out.read_text(encoding='utf-8')
         counts = {w: sum(1 for l in text.splitlines() if l.startswith(w)) for w in ('PASS', 'GAP', 'FAIL')}
         print(f'         exit {rc}: {counts["PASS"]} pass, {counts["GAP"]} gap, {counts["FAIL"]} fail', flush=True)
+        progress('checked', check=check, exit=rc, passed=counts['PASS'], gaps=counts['GAP'],
+                 failures=counts['FAIL'], report=str(out))
         ok &= rc == 0 and counts['FAIL'] == 0
         if reference_checks:
             ok &= compare_check(Path(reference_checks) / f'{check}.out', text)
@@ -556,7 +653,10 @@ def main():
     p.add_argument('--check-only', action='store_true')
     p.add_argument('--reference')
     p.add_argument('--reference-checks')
+    p.add_argument('--progress-json', action='store_true')
     args = p.parse_args()
+    global PROGRESS
+    PROGRESS = args.progress_json
 
     if args.list:
         for s in STEPS.values():
@@ -565,6 +665,7 @@ def main():
     ctx = Context(args)
     if args.check_only:
         ok = run_checks(ctx, args.reference, args.reference_checks)
+        progress('finished', ok=bool(ok), checks=ok)
         sys.exit(2 if ok is None else 0 if ok else 1)
 
     steps = select([n for n in args.only.split(',') if n])
@@ -573,8 +674,10 @@ def main():
     build_tools(ctx, sorted(set(needed_tools(steps.values())) | {'check_install'}))
     check_install(ctx)
     print(f'baking {len(steps)} steps into {ctx.out} ({args.jobs} at a time)...', flush=True)
+    progress('plan', steps=list(steps), out=str(ctx.out))
     failed = run_all(ctx, steps, max(1, args.jobs), [n for n in args.force.split(',') if n])
     if failed:
+        progress('finished', ok=False, failed=sorted(failed))
         print(f'\n{len(failed)} step(s) did not finish:')
         for name, why in failed.items():
             print(f'  {name}: {why}')
@@ -590,14 +693,18 @@ def main():
     }, indent=1) + '\n', **TEXT)
     if args.only:
         print('done (partial build: --only); run without --only to finish and check the game')
+        progress('finished', ok=True, partial=True)
         return
     print('checking the finished game...', flush=True)
     ok = run_checks(ctx, args.reference, args.reference_checks)
     if ok is None:
         print(f'done, unchecked: the game is in {ctx.out} (its engine is {ENGINE})')
+        progress('finished', ok=True, checks=None)
         return
     if not ok:
+        progress('finished', ok=False, checks=False)
         sys.exit('the game was built but a check failed; see .build/checks/')
+    progress('finished', ok=True)
     print(f'done. Play with: {ctx.out}/play.sh')
 
 

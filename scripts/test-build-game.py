@@ -161,6 +161,87 @@ def fake_tools(root):
     return ctx, tool, log
 
 
+class Launch(unittest.TestCase):
+    """launch.json and play.sh, both from scripts/game-recipe/launch.json."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def resolve(self, value, build):
+        if isinstance(value, list):
+            return ':'.join(self.resolve(v, build) for v in value)
+        return str(build / value[len('{build}/'):]) if value.startswith('{build}/') else value
+
+    @unittest.skipIf(os.name == 'nt', 'play.sh needs a POSIX shell and symlinks')
+    def test_play_sh_runs_the_engine_as_launch_json_says(self):
+        stage = self.root / 'stage'
+        stage.mkdir()
+        bg.write_launcher(None, stage)
+        launch = json.loads((stage / 'launch.json').read_text())
+        self.assertEqual(launch, bg.launch_description())
+        self.assertEqual(launch['format'], 1)
+        # A fake engine that prints its arguments and environment.
+        (stage / 'engine').write_text('#!/bin/sh\nfor a in "$@"; do echo "ARG $a"; done\n'
+                                      'env | grep ^FFXI_ | sort\n')
+        (stage / 'engine').chmod(0o755)
+        link = self.root / 'link'
+        link.symlink_to(stage)   # play.sh resolves its folder without symlinks
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.root / 'home')}
+        want_env = {k: self.resolve(v, stage) for k, v in launch['env'].items()}
+        want_env['FFXI_SAVE_DIR'] = str(self.root / 'home/.local/share/ffxi-new-engine/saves')
+        modes = [([], launch['args'])] + [([f'--check-{c}'], a) for c, a in launch['checks'].items()]
+        self.assertEqual([m[0] for m in modes[1:]],
+                         [['--check-catalog'], ['--check-content'], ['--check-event-inputs']])
+        for argv, args in modes:
+            out = bg.subprocess.run([str(link / 'play.sh'), *argv], env=env, capture_output=True,
+                                    text=True, check=True).stdout.splitlines()
+            self.assertEqual([l[4:] for l in out if l.startswith('ARG ')],
+                             [self.resolve(a, stage) for a in args])
+            got = dict(l.split('=', 1) for l in out if l.startswith('FFXI_'))
+            self.assertEqual(got, want_env)
+        self.assertTrue((self.root / 'home/.local/share/ffxi-new-engine/saves').is_dir())
+        bad = bg.subprocess.run([str(link / 'play.sh'), '--bogus'], env=env, capture_output=True)
+        self.assertEqual(bad.returncode, 2)
+        extra = bg.subprocess.run([str(link / 'play.sh'), '--check-content', 'x'], env=env,
+                                  capture_output=True)
+        self.assertNotEqual(extra.returncode, 0)
+        usage = bg.subprocess.run([str(link / 'play.sh'), '--help'], env=env, capture_output=True,
+                                  text=True).stdout
+        self.assertTrue(usage.startswith('Start Tears of Altana Offline'))
+
+    def test_the_engine_name_follows_the_platform_and_values_are_checked(self):
+        self.assertEqual(bg.launch_description(windows=True)['engine'], 'engine.exe')
+        self.assertEqual(bg.launch_description(windows=False)['engine'], 'engine')
+        self.assertEqual(bg._sh_value("it's"), "'it'\\''s'")
+        self.assertEqual(bg._sh_value(['{build}/a', '{build}/b/c']), '"$here/a:$here/b/c"')
+        for bad in ('{build}/../x', '{build}/a b', '{build}/$(x)', 'x{build}/a'):
+            with self.assertRaises(bg.StepFailed):
+                bg._sh_value(bad)
+
+    def test_progress_json_events(self):
+        tmp = Runner('test_empty_folder_output_fails')
+        tmp.setUp()
+        self.addCleanup(tmp.tearDown)
+        bg.step('ok', 'core', ['a.txt'], tmp.writer({'a.txt': 'a'}))
+        bg.step('bad', 'core', ['models/'], tmp.writer({}))
+        out = io.StringIO()
+        bg.PROGRESS = True
+        try:
+            with contextlib.redirect_stdout(out):
+                bg.run_all(tmp.ctx, dict(bg.STEPS), 1, [])
+        finally:
+            bg.PROGRESS = False
+        lines = out.getvalue().splitlines()
+        events = [json.loads(l[len('@progress '):]) for l in lines if l.startswith('@progress ')]
+        self.assertEqual([(e['event'], e['step']) for e in events],
+                         [('start', 'ok'), ('done', 'ok'), ('start', 'bad'), ('failed', 'bad')])
+        self.assertIn('wrote nothing', events[-1]['error'])
+        # The text lines are the same as without the option.
+        self.assertEqual([l for l in lines if not l.startswith('@progress ')][0], '  start  ok')
+
+
 class Bundles(unittest.TestCase):
     """world:<bundle> runs its recipe steps in order over fake tools."""
 

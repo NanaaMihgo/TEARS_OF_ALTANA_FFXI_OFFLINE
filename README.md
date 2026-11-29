@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/rust-1.89%2B-orange?logo=rust" alt="Rust 1.89+">
+  <img src="https://img.shields.io/badge/rust-1.95%2B-orange?logo=rust" alt="Rust 1.95+">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
   <img src="https://img.shields.io/badge/Windows-builds%20in%20CI%2C%20not%20play--tested-lightgrey" alt="Windows: builds in CI, not play-tested">
 </p>
@@ -48,7 +48,7 @@ individual tools it runs are described in [docs/TOOLS.md](docs/TOOLS.md).
 
 ## Build and run
 
-You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.89 or newer)
+You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.95 or newer)
 and, on Linux, the usual Vulkan or GL driver and X11/Wayland libraries
 (loaded at run time), plus ALSA for sound.
 
@@ -93,9 +93,14 @@ interruption or a source update and only the changed parts are rebaked. It
 ends by running the engine's own checks on the result (`play.sh
 --check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).
 
+The launcher (`cargo build --release -p launcher`) does all of this in one
+window: it builds and updates the game, checks it, starts it, switches
+between builds and backs up the saves. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+
 On Windows the builder runs without a shell and the folder's engine is
-`engine.exe`, but `play.sh` needs bash, so the closing checks are skipped
-and there is no Windows launcher yet.
+`engine.exe`. The builder's closing checks go through `play.sh`, which needs
+bash, so they are skipped there; run Check from the launcher instead.
+Windows is built in CI but not yet play-tested.
 
 ## Documentation
 
@@ -105,6 +110,7 @@ and there is no Windows launcher yet.
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What is next, the later expansions |
 | [docs/PLAYING.md](docs/PLAYING.md) | Running, controls (keyboard and gamepad), menus and systems |
 | [docs/SETTINGS.md](docs/SETTINGS.md) | The Settings window and its files, graphics options |
+| [docs/LAUNCHER.md](docs/LAUNCHER.md) | The launcher app, launch.json, saves backups |
 | [docs/CAMPAIGN.md](docs/CAMPAIGN.md) | How the story is run, and how far each storyline goes |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Building, the checks, scripts, environment variables |
 | [docs/TOOLS.md](docs/TOOLS.md) | Bake and audit tools, viewer modes |

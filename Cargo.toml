@@ -11,6 +11,7 @@ members = [
     "crates/world-core",
     "crates/world-host",
     "crates/viewer",
+    "crates/launcher",
 ]
 
 [workspace.package]
@@ -20,7 +21,7 @@ edition = "2021"
 # the crates that link it set "MIT AND GPL-3.0-or-later" (NOTICE).
 license = "MIT"
 repository = ""
-rust-version = "1.89"
+rust-version = "1.95"
 
 [workspace.dependencies]
 # internal crates

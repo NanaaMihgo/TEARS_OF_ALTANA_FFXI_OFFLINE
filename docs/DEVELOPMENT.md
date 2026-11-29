@@ -2,7 +2,7 @@
 
 ## Building and testing
 
-You need the Rust toolchain from `rust-toolchain.toml` (Rust 1.89 or newer)
+You need the Rust toolchain from `rust-toolchain.toml` (Rust 1.95 or newer)
 and Python 3 for the helper scripts. On Linux the viewer loads Vulkan or
 GL, X11 or Wayland and ALSA at run time; no extra packages are needed to
 build or test.

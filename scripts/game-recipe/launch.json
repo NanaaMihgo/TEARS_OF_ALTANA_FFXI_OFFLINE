@@ -1,0 +1,86 @@
+{
+ "about": "How a built game starts. scripts/build-game.py copies this into the build as launch.json (with the engine's file name for the build's platform) and writes play.sh from it. Arguments and values beginning with {build}/ are paths inside the build; a list value is a path list, joined with the platform's separator (':' or ';'). saves_env names the variable that receives the saves folder.",
+ "format": 1,
+ "engine": "engine",
+ "saves_env": "FFXI_SAVE_DIR",
+ "env": {
+  "FFXI_CAMPAIGN": "sandoria",
+  "FFXI_FIELD_ROAM": "1",
+  "FFXI_DAMAGE_NUMBERS": "1",
+  "FFXI_ZONE_LINES": "{build}/ui/zone.lines",
+  "FFXI_ACTION_EFFECTS": "{build}/ui/actions.effects",
+  "FFXI_ACTION_EFFECTS_EXTRA": "{build}/ui/actions-expansion.effects",
+  "FFXI_BATTLE_EFFECTS": [
+   "{build}/ui/combat.effects",
+   "{build}/ui/defense.effects",
+   "{build}/ui/battle.effects",
+   "{build}/ui/ranged.effects",
+   "{build}/ui/species.effects",
+   "{build}/ui/readies.effects"
+  ],
+  "FFXI_ACTION_MOTIONS": "{build}/ui/action.motions",
+  "FFXI_MONSTER_SKILL_MOTIONS": "{build}/ui/monster.skill.motions",
+  "FFXI_CAST_MOTIONS": "{build}/ui/cast.motions",
+  "FFXI_EFFECT_MODELS": "{build}/ui/effect.models",
+  "FFXI_LUOPANS": "{build}/ui/luopans.creatures",
+  "FFXI_FISHING_MOTIONS": "{build}/ui/fishing.motions",
+  "FFXI_FISHING_SOUNDS": "{build}/ui/fishing.sfx",
+  "FFXI_ZONE_LIGHTS": "{build}/ui/zone.lights",
+  "FFXI_NPC_MODELS": "{build}/npc-models/npc.models",
+  "FFXI_TRUST_MODELS": "{build}/trust-models/trust.models",
+  "FFXI_TRUST_SKILL_MOTIONS": "{build}/trust-models/trust.skill.motions",
+  "FFXI_MOG_HOUSES": "{build}/mog/mog.houses",
+  "FFXI_UI_ART": "{build}/menu.art",
+  "FFXI_UI_SKIN": "{build}/window.skin",
+  "FFXI_UI_TITLE": "{build}/ui/title.art",
+  "FFXI_UI_SCENERY": "{build}/ui/title.scenery",
+  "FFXI_UI_LOBBY": "{build}/ui/lobby.ui",
+  "FFXI_UI_MUSIC": "{build}/ui/creation.music",
+  "FFXI_UI_PREVIEW": "{build}/ui/preview",
+  "FFXI_UI_BACKDROP": "{build}/ui/f_ch.bundle",
+  "FFXI_UI_SOUNDS": "{build}/ui/creation.sounds",
+  "FFXI_UI_SFX": "{build}/ui/ui.sfx",
+  "FFXI_UI_HUD": "{build}/ui/hud.ui",
+  "FFXI_UI_ITEMS": "{build}/ui/items.ui",
+  "FFXI_UI_BATTLEMSG": "{build}/ui/battle.messages",
+  "FFXI_UI_NAMECOL": "{build}/ui/name.colours",
+  "FFXI_UI_GAME_FONT": "{build}/ui/font.ui",
+  "FFXI_UI_MERITS": "{build}/ui/merits.ui",
+  "FFXI_UI_JOB_POINTS": "{build}/ui/job_points.ui",
+  "FFXI_ZONE_MUSIC": "{build}/ui/zone.music",
+  "FFXI_EVENTS": "{build}/events/events.cache",
+  "FFXI_EVENT_MOTIONS": "{build}/events/scenes.providers",
+  "FFXI_EVENT_STRICT_SCENES": "{build}/events/strict-scenes.txt",
+  "FFXI_EVENT_STAGES": "{build}/events/event.stages",
+  "FFXI_EVENT_CREATURES": "{build}/events/creatures/event-creatures.registry",
+  "FFXI_EVENT_ACTOR_EFFECTS": "{build}/events/actors.effects",
+  "FFXI_CREATURE_REACTIONS": [
+   "{build}/events/priest.reactions",
+   "{build}/events/battle.reactions"
+  ],
+  "FFXI_EVENT_DOORS": "{build}/events/event.doors",
+  "FFXI_EVENT_SUBAREAS": "{build}/events/event.subareas",
+  "FFXI_FIELD_DOORS": "{build}/events/field.doors"
+ },
+ "args": [
+  "--areas", "{build}/world.areas",
+  "--connections", "{build}/rank-ten.connections",
+  "--avatars", "{build}/avatars/avatars.registry"
+ ],
+ "checks": {
+  "catalog": [
+   "--check-catalog", "{build}/world.areas",
+   "--connections", "{build}/rank-ten.connections",
+   "--avatars", "{build}/avatars/avatars.registry"
+  ],
+  "content": [
+   "--check-content", "{build}/world.areas",
+   "--connections", "{build}/rank-ten.connections",
+   "--avatars", "{build}/avatars/avatars.registry"
+  ],
+  "event-inputs": [
+   "--check-event-inputs",
+   "--avatars", "{build}/avatars/avatars.registry"
+  ]
+ }
+}

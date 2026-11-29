@@ -19,8 +19,8 @@ development route: one area, a simple local character. The full game
 (title, lobby, the area catalog, events, music, interface art) runs from
 caches baked from your data: build them with
 `python3 scripts/build-game.py --data "$FFXI_DATA_DIR" --out DIR` and start
-the game with `DIR/play.sh` (the README has the requirements; the tools it
-runs are in [TOOLS.md](TOOLS.md)). Saves and settings live in
+the game with `DIR/play.sh` or the launcher app ([LAUNCHER.md](LAUNCHER.md); the
+README has the requirements, the tools it runs are in [TOOLS.md](TOOLS.md)). Saves and settings live in
 `FFXI_SAVE_DIR`, or by default `$XDG_DATA_HOME/ffxi-new-engine/saves`
 (`~/.local/share/ffxi-new-engine/saves`).
 

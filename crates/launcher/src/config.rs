@@ -1,0 +1,153 @@
+//! The launcher's settings: a small TOML file in the OS config folder
+//! (see `paths::config_file`), written on the first run.
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+    /// The folder holding the built games, one folder each.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub builds_dir: Option<PathBuf>,
+    /// The build that Play and Check use (a folder name in `builds_dir`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current_build: Option<String>,
+    /// A symbolic link that names the current build, kept in step with
+    /// `current_build`. Without it the launcher uses a link in the parent of
+    /// `builds_dir` that points at one of the builds, when there is exactly one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current_link: Option<PathBuf>,
+    /// The source tree (with scripts/build-game.py) that builds the game.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_dir: Option<PathBuf>,
+    /// The FINAL FANTASY XI folder of the install the game is built from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_dir: Option<PathBuf>,
+    /// The folder name a new build gets in `builds_dir`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build_name: Option<String>,
+    /// Saves and settings (FFXI_SAVE_DIR); default: the engine's own default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saves_dir: Option<PathBuf>,
+    /// Logs and check reports; default: the OS state folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub log_dir: Option<PathBuf>,
+    /// Temporary space for the builder (TMPDIR); default: the system's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temp_dir: Option<PathBuf>,
+    /// The Python 3 command; default `python3` (`python` on Windows).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub python: Option<String>,
+    /// Builder steps run at once (default 2; the large ones use 3-5 GB each).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jobs: Option<u32>,
+}
+
+pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";
+
+impl Config {
+    /// `Ok(None)` when the file does not exist yet (the first run).
+    pub fn load(path: &Path) -> Result<Option<Self>, String> {
+        match std::fs::read_to_string(path) {
+            Ok(text) => Self::parse(&text)
+                .map(Some)
+                .map_err(|e| format!("{}: {e}", path.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("{}: {e}", path.display())),
+        }
+    }
+
+    pub fn parse(text: &str) -> Result<Self, String> {
+        toml::from_str(text).map_err(|e| e.to_string())
+    }
+
+    pub fn to_toml(&self) -> String {
+        let body = toml::to_string(self).expect("the config serializes");
+        format!("# Tears of Altana Offline launcher settings (edited by the launcher).\n{body}")
+    }
+
+    /// Writes the file whole (a temporary file renamed over it).
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        let fail = |e: std::io::Error| format!("{}: {e}", path.display());
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(fail)?;
+        }
+        let tmp = path.with_extension("toml.new");
+        std::fs::write(&tmp, self.to_toml()).map_err(fail)?;
+        std::fs::rename(&tmp, path).map_err(fail)
+    }
+
+    pub fn jobs(&self) -> u32 {
+        self.jobs.unwrap_or(2).clamp(1, 64)
+    }
+
+    pub fn python(&self) -> String {
+        self.python
+            .clone()
+            .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.to_string())
+    }
+
+    pub fn build_name(&self) -> String {
+        self.build_name
+            .clone()
+            .filter(|n| valid_build_name(n))
+            .unwrap_or_else(|| DEFAULT_BUILD_NAME.to_string())
+    }
+}
+
+/// A folder name for a new build: letters, digits, `.`, `-`, `_`.
+pub fn valid_build_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trips_and_omits_unset_values() {
+        let config = Config {
+            builds_dir: Some("/games/builds".into()),
+            current_build: Some("game-2".into()),
+            jobs: Some(3),
+            ..Config::default()
+        };
+        let text = config.to_toml();
+        assert!(text.contains("builds_dir = \"/games/builds\""));
+        assert!(!text.contains("saves_dir"));
+        assert_eq!(Config::parse(&text).unwrap(), config);
+        assert_eq!(Config::parse("").unwrap(), Config::default());
+        assert!(Config::parse("bogus = 1").is_err());
+        assert_eq!(config.jobs(), 3);
+        assert_eq!(Config::default().jobs(), 2);
+        assert_eq!(Config::default().build_name(), DEFAULT_BUILD_NAME);
+    }
+
+    #[test]
+    fn missing_file_is_the_first_run_and_save_creates_it() {
+        let dir = crate::testdir::TestDir::new("config");
+        let path = dir.path().join("sub/launcher.toml");
+        assert_eq!(Config::load(&path).unwrap(), None);
+        let config = Config {
+            python: Some("py".into()),
+            ..Config::default()
+        };
+        config.save(&path).unwrap();
+        assert_eq!(Config::load(&path).unwrap(), Some(config));
+        std::fs::write(&path, "jobs = \"x\"").unwrap();
+        assert!(Config::load(&path).is_err());
+    }
+
+    #[test]
+    fn build_names() {
+        assert!(valid_build_name("tears-of-altana_2.1"));
+        for bad in ["", ".", "..", "a/b", "a b", "a\\b"] {
+            assert!(!valid_build_name(bad), "{bad}");
+        }
+    }
+}

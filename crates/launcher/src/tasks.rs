@@ -1,0 +1,509 @@
+//! Programs the launcher runs: the game (detached, logged to a file), the
+//! checks and the builder (streamed line by line to the window, cancellable).
+use crate::builds::Build;
+use crate::launch::Invocation;
+use crate::progress::Counts;
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+
+/// Windows: no console window for the programs the launcher starts.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+pub fn command(inv: &Invocation) -> Command {
+    let mut cmd = Command::new(&inv.program);
+    cmd.args(&inv.args).current_dir(&inv.cwd);
+    for (k, v) in &inv.env {
+        cmd.env(k, v);
+    }
+    detach(&mut cmd);
+    cmd
+}
+
+/// Its own process group (Unix) or no console (Windows): the program keeps
+/// running when the launcher closes, and a cancel can stop its whole tree.
+fn detach(cmd: &mut Command) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+}
+
+/// Stops a program and everything it started.
+pub fn kill_tree(pid: u32) {
+    #[cfg(unix)]
+    let status = Command::new("kill")
+        .args(["-TERM", "--", &format!("-{pid}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    #[cfg(windows)]
+    let status = {
+        use std::os::windows::process::CommandExt;
+        Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+    };
+    #[cfg(not(any(unix, windows)))]
+    let status: std::io::Result<std::process::ExitStatus> =
+        Err(std::io::ErrorKind::Unsupported.into());
+    let _ = status;
+}
+
+/// Something running, reported through a channel the window polls.
+pub struct Task {
+    pub rx: Receiver<Msg>,
+    cancel: Arc<AtomicBool>,
+    pid: Arc<Mutex<Option<u32>>>,
+    pub log: PathBuf,
+}
+
+#[derive(Debug)]
+pub enum Msg {
+    Line(String),
+    /// A check begins (name, verdict lines its last report had).
+    CheckStart(String, Option<usize>),
+    CheckDone(String, Counts, Option<i32>, PathBuf),
+    Exit(Option<i32>),
+    Error(String),
+}
+
+impl Task {
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+        if let Some(pid) = *self.pid.lock().unwrap() {
+            kill_tree(pid);
+        }
+    }
+
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::SeqCst)
+    }
+
+    fn start(
+        log: PathBuf,
+        wake: impl Fn() + Send + 'static,
+        work: impl FnOnce(&Ctx) -> Result<(), String> + Send + 'static,
+    ) -> Self {
+        let (tx, rx) = channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let pid = Arc::new(Mutex::new(None));
+        let ctx = Ctx {
+            tx,
+            cancel: cancel.clone(),
+            pid: pid.clone(),
+            wake: Box::new(wake),
+        };
+        std::thread::spawn(move || {
+            if let Err(e) = work(&ctx) {
+                ctx.send(Msg::Error(e));
+            }
+        });
+        Self {
+            rx,
+            cancel,
+            pid,
+            log,
+        }
+    }
+}
+
+struct Ctx {
+    tx: Sender<Msg>,
+    cancel: Arc<AtomicBool>,
+    pid: Arc<Mutex<Option<u32>>>,
+    wake: Box<dyn Fn() + Send>,
+}
+
+impl Ctx {
+    fn send(&self, msg: Msg) {
+        let _ = self.tx.send(msg);
+        (self.wake)();
+    }
+
+    /// Runs one program, its output to `log` and (line by line) to `each`.
+    fn run(
+        &self,
+        mut cmd: Command,
+        log: &Path,
+        mut each: impl FnMut(&str),
+    ) -> Result<Option<i32>, String> {
+        if let Some(dir) = log.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        let mut file = std::fs::File::create(log).map_err(|e| format!("{}: {e}", log.display()))?;
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = cmd.spawn().map_err(|e| {
+            format!(
+                "could not start {}: {e}",
+                cmd.get_program().to_string_lossy()
+            )
+        })?;
+        *self.pid.lock().unwrap() = Some(child.id());
+        if self.cancel.load(Ordering::SeqCst) {
+            kill_tree(child.id());
+        }
+        let (ltx, lrx) = channel::<String>();
+        let readers = [
+            child
+                .stdout
+                .take()
+                .map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+            child
+                .stderr
+                .take()
+                .map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|stream| {
+            let ltx = ltx.clone();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stream).split(b'\n').map_while(Result::ok) {
+                    let text = String::from_utf8_lossy(&line)
+                        .trim_end_matches('\r')
+                        .to_string();
+                    if ltx.send(text).is_err() {
+                        break;
+                    }
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+        drop(ltx);
+        for line in lrx {
+            let _ = writeln!(file, "{line}");
+            each(&line);
+        }
+        for r in readers {
+            let _ = r.join();
+        }
+        let status = child.wait().map_err(|e| e.to_string())?;
+        *self.pid.lock().unwrap() = None;
+        Ok(status.code())
+    }
+}
+
+/// What the builder is asked to do.
+pub struct BuildRequest<'a> {
+    pub python: &'a str,
+    /// The source tree holding scripts/build-game.py.
+    pub source: &'a Path,
+    /// The FINAL FANTASY XI folder.
+    pub data: &'a Path,
+    pub out: &'a Path,
+    pub jobs: u32,
+    /// TMPDIR for the builder, else the inherited one.
+    pub temp: Option<&'a Path>,
+}
+
+/// The builder: `python scripts/build-game.py --data D --out O --jobs N
+/// --progress-json`, from the source tree.
+pub fn start_build(req: &BuildRequest, log: PathBuf, wake: impl Fn() + Send + 'static) -> Task {
+    let mut cmd = Command::new(req.python);
+    cmd.arg("-u")
+        .arg(req.source.join("scripts").join("build-game.py"))
+        .arg("--data")
+        .arg(req.data)
+        .arg("--out")
+        .arg(req.out)
+        .arg("--jobs")
+        .arg(req.jobs.to_string())
+        .arg("--progress-json")
+        .current_dir(req.source)
+        .env("PYTHONUNBUFFERED", "1");
+    if let Some(t) = req.temp {
+        cmd.env("TMPDIR", t);
+    }
+    detach(&mut cmd);
+    let log2 = log.clone();
+    Task::start(log, wake, move |ctx| {
+        let code = ctx.run(cmd, &log2, |l| ctx.send(Msg::Line(l.to_string())))?;
+        ctx.send(Msg::Exit(code));
+        Ok(())
+    })
+}
+
+/// The build's checks, one after another, each with a fresh empty saves
+/// folder; reports go to `reports/<check>.out`.
+pub fn start_checks(
+    build: Build,
+    reports: PathBuf,
+    scratch_saves: PathBuf,
+    wake: impl Fn() + Send + 'static,
+) -> Task {
+    let log = reports.clone();
+    Task::start(log, wake, move |ctx| {
+        let mut worst = Some(0);
+        for name in build.check_names() {
+            if ctx.cancel.load(Ordering::SeqCst) {
+                break;
+            }
+            let expected = std::fs::read_to_string(
+                build.real.join(".build/checks").join(format!("{name}.out")),
+            )
+            .ok()
+            .map(|t| Counts::of(&t).total())
+            .filter(|n| *n > 0);
+            ctx.send(Msg::CheckStart(name.clone(), expected));
+            let _ = std::fs::remove_dir_all(&scratch_saves);
+            std::fs::create_dir_all(&scratch_saves)
+                .map_err(|e| format!("{}: {e}", scratch_saves.display()))?;
+            let inv = build.check(&name, &scratch_saves)?;
+            let report = reports.join(format!("{name}.out"));
+            let mut counts = Counts::default();
+            let code = ctx.run(command(&inv), &report, |l| {
+                counts.line(l);
+                ctx.send(Msg::Line(l.to_string()));
+            })?;
+            let _ = std::fs::remove_dir_all(&scratch_saves);
+            if code != Some(0) {
+                worst = code.or(Some(-1));
+            }
+            ctx.send(Msg::CheckDone(name, counts, code, report));
+        }
+        ctx.send(Msg::Exit(worst));
+        Ok(())
+    })
+}
+
+/// The running game.
+pub struct Game {
+    pub rx: Receiver<Option<i32>>,
+    pub log: PathBuf,
+    pub build: String,
+    pub pid: u32,
+}
+
+/// Starts the game detached, its output in `log`; the receiver gets its
+/// exit code when it ends.
+pub fn start_game(
+    inv: &Invocation,
+    build: String,
+    log: PathBuf,
+    wake: impl Fn() + Send + 'static,
+) -> Result<Game, String> {
+    if let Some(dir) = log.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let out = std::fs::File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
+    let err = out.try_clone().map_err(|e| e.to_string())?;
+    let mut cmd = command(inv);
+    cmd.stdin(Stdio::null()).stdout(out).stderr(err);
+    let child: Child = cmd
+        .spawn()
+        .map_err(|e| format!("could not start {}: {e}", inv.program.display()))?;
+    let pid = child.id();
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let mut child = child;
+        let code = child.wait().ok().and_then(|s| s.code());
+        let _ = tx.send(code);
+        wake();
+    });
+    Ok(Game {
+        rx,
+        log,
+        build,
+        pid,
+    })
+}
+
+/// The last lines of a log, for an error message.
+pub fn tail(path: &Path, lines: usize) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let all: Vec<&str> = text.lines().collect();
+    all[all.len().saturating_sub(lines)..].join("\n")
+}
+
+/// Opens a folder in the system file manager.
+pub fn open_folder(path: &Path) -> Result<(), String> {
+    let _ = std::fs::create_dir_all(path);
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let mut cmd = Command::new(program);
+    cmd.arg(path).stdout(Stdio::null()).stderr(Stdio::null());
+    detach(&mut cmd);
+    cmd.spawn()
+        .map(drop)
+        .map_err(|e| format!("could not run {program}: {e}"))
+}
+
+/// The source tree's current commit (`git rev-parse HEAD`).
+pub fn source_head(source: &Path) -> Option<String> {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(source).args(["rev-parse", "HEAD"]);
+    cmd.stdin(Stdio::null()).stderr(Stdio::null());
+    detach(&mut cmd);
+    let out = cmd.output().ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use crate::testdir::TestDir;
+    use std::time::{Duration, Instant};
+
+    fn drain(task: &Task) -> Vec<Msg> {
+        let mut out = Vec::new();
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(20) {
+            match task.rx.recv_timeout(Duration::from_millis(100)) {
+                Ok(m) => {
+                    let end = matches!(m, Msg::Exit(_) | Msg::Error(_));
+                    out.push(m);
+                    if end {
+                        break;
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(_) => break,
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn checks_stream_count_and_report() {
+        let dir = TestDir::new("checks");
+        let build = dir.path().join("b");
+        std::fs::create_dir_all(&build).unwrap();
+        let launch = include_str!("../../../scripts/game-recipe/launch.json");
+        std::fs::write(build.join("launch.json"), launch).unwrap();
+        std::fs::write(
+            build.join("engine"),
+            "#!/bin/sh\n[ -d \"$FFXI_SAVE_DIR\" ] || exit 9\necho \"PASS $1\"\necho GAP g\n\
+             [ \"$1\" = --check-content ] && { echo FAIL f >&2; exit 1; }\nexit 0\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(
+            build.join("engine"),
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+        let b = Build::inspect(&build).unwrap().unwrap();
+        let task = start_checks(b, dir.path().join("reports"), dir.path().join("sv"), || {});
+        let msgs = drain(&task);
+        let done: Vec<_> = msgs
+            .iter()
+            .filter_map(|m| match m {
+                Msg::CheckDone(n, c, code, _) => Some((n.clone(), *c, *code)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            done,
+            [
+                (
+                    "catalog".into(),
+                    Counts {
+                        pass: 1,
+                        gap: 1,
+                        fail: 0
+                    },
+                    Some(0)
+                ),
+                (
+                    "content".into(),
+                    Counts {
+                        pass: 1,
+                        gap: 1,
+                        fail: 1
+                    },
+                    Some(1)
+                ),
+                (
+                    "event-inputs".into(),
+                    Counts {
+                        pass: 1,
+                        gap: 1,
+                        fail: 0
+                    },
+                    Some(0)
+                ),
+            ]
+        );
+        assert!(matches!(msgs.last(), Some(Msg::Exit(Some(1)))));
+        let report = std::fs::read_to_string(dir.path().join("reports/content.out")).unwrap();
+        assert!(report.contains("PASS --check-content") && report.contains("FAIL f"));
+        assert!(!dir.path().join("sv").exists());
+    }
+
+    #[test]
+    fn cancel_stops_the_whole_tree() {
+        let dir = TestDir::new("cancel");
+        let script = dir.path().join("build-game.py");
+        std::fs::create_dir_all(dir.path().join("scripts")).unwrap();
+        // A "builder" that starts a child and waits on it.
+        std::fs::write(
+            dir.path().join("scripts").join("build-game.py"),
+            "import subprocess, sys\nprint('  start  a', flush=True)\n\
+             subprocess.run(['sleep', '30'])\nprint('  done   a (30 s)')\n",
+        )
+        .unwrap();
+        let _ = script;
+        let out = dir.path().join("out");
+        let req = BuildRequest {
+            python: "python3",
+            source: dir.path(),
+            data: Path::new("/nonexistent-data"),
+            out: &out,
+            jobs: 1,
+            temp: None,
+        };
+        let task = start_build(&req, dir.path().join("build.log"), || {});
+        let first = task.rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert!(
+            matches!(first, Msg::Line(ref l) if l == "  start  a"),
+            "{first:?}"
+        );
+        let t = Instant::now();
+        task.cancel();
+        let msgs = drain(&task);
+        assert!(t.elapsed() < Duration::from_secs(10));
+        assert!(matches!(msgs.last(), Some(Msg::Exit(_))));
+        assert!(!msgs
+            .iter()
+            .any(|m| matches!(m, Msg::Line(l) if l.contains("done"))));
+    }
+
+    #[test]
+    fn the_game_runs_detached_and_reports_its_exit() {
+        let dir = TestDir::new("game");
+        let inv = Invocation {
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), "echo hello; echo oops >&2; exit 3".into()],
+            env: vec![],
+            cwd: dir.path().to_path_buf(),
+        };
+        let game = start_game(&inv, "b".into(), dir.path().join("logs/game.log"), || {}).unwrap();
+        assert_eq!(
+            game.rx.recv_timeout(Duration::from_secs(10)).unwrap(),
+            Some(3)
+        );
+        assert_eq!(tail(&game.log, 8), "hello\noops");
+    }
+}

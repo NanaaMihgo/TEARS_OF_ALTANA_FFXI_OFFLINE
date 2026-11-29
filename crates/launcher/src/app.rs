@@ -1,0 +1,1775 @@
+//! The launcher window.
+use crate::builds::{self, Build, CurrentLink};
+use crate::config::{self, Config};
+use crate::paths;
+use crate::picker::{self, Picker};
+use crate::progress::{BuildProgress, Counts};
+use crate::saves::{Characters, Saves};
+use crate::tasks::{self, Game, Msg, Task};
+use crate::theme::{self, ButtonStyle};
+use eframe::egui::{self, vec2, Align, Color32, Layout, Pos2, Rect, RichText, TextureHandle};
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::time::{Instant, SystemTime};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Play,
+    Build,
+    Builds,
+    Saves,
+    Settings,
+}
+
+impl Screen {
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "play" => Self::Play,
+            "build" => Self::Build,
+            "builds" => Self::Builds,
+            "saves" => Self::Saves,
+            "settings" => Self::Settings,
+            _ => return None,
+        })
+    }
+}
+
+/// A folder setting the picker can fill.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Field {
+    Builds,
+    Data,
+    Source,
+    Saves,
+    Logs,
+    Temp,
+}
+
+/// Debug and test options from the command line.
+#[derive(Default)]
+pub struct Debug {
+    pub screenshot: Option<PathBuf>,
+    /// `check`, `play` or `build`: pressed once the window is up.
+    pub action: Option<String>,
+    /// Seconds a debug `play` lets the game run before stopping it.
+    pub stop_game_after: Option<f32>,
+    /// Take the screenshot this many seconds after start, busy or not.
+    pub screenshot_at: Option<f32>,
+    pub first_run: bool,
+}
+
+enum Running {
+    Check {
+        build: String,
+        task: Task,
+        rows: Vec<CheckRow>,
+        lines: VecDeque<String>,
+    },
+    Build {
+        task: Task,
+        out: PathBuf,
+        progress: BuildProgress,
+        lines: VecDeque<String>,
+        started: Instant,
+    },
+}
+
+#[derive(Clone)]
+struct CheckRow {
+    name: String,
+    counts: Counts,
+    expected: Option<usize>,
+    exit: Option<Option<i32>>,
+    report: Option<PathBuf>,
+}
+
+/// What the last check or build ended with.
+#[derive(Clone)]
+enum Outcome {
+    Checked {
+        build: String,
+        rows: Vec<CheckRow>,
+        reports: PathBuf,
+        cancelled: bool,
+        error: Option<String>,
+    },
+    Built {
+        out: PathBuf,
+        ok: bool,
+        cancelled: bool,
+        progress: BuildProgress,
+        log: PathBuf,
+        error: Option<String>,
+    },
+}
+
+enum GameState {
+    Running(Game, Instant),
+    Ended {
+        build: String,
+        code: Option<i32>,
+        log: PathBuf,
+    },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tone {
+    Good,
+    Warn,
+    Bad,
+}
+
+pub struct App {
+    config_path: PathBuf,
+    config: Config,
+    draft: Config,
+    first_run: bool,
+    screen: Screen,
+    builds: Vec<Build>,
+    build_errors: Vec<String>,
+    link: Option<CurrentLink>,
+    head: Option<String>,
+    logo: TextureHandle,
+    art: Option<(PathBuf, Option<TextureHandle>)>,
+    running: Option<Running>,
+    outcome: Option<Outcome>,
+    game: Option<GameState>,
+    notice: Option<(Tone, String)>,
+    picker: Option<Picker>,
+    characters: Option<Characters>,
+    debug: Debug,
+    frames: u32,
+    /// The folder fields' width this frame, from the page width.
+    field_width: f32,
+    /// Scroll the check results into view on the next frame.
+    reveal_results: bool,
+    idle_frames: u32,
+    started: Instant,
+    shot_requested: bool,
+    action_done: bool,
+}
+
+const MAX_LINES: usize = 400;
+/// Widest folder field; narrower when the window is (see `App::field_width`).
+const FIELD_WIDTH: f32 = 440.0;
+
+impl App {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        config_path: PathBuf,
+        config: Option<Config>,
+        load_error: Option<String>,
+        screen: Screen,
+        debug: Debug,
+    ) -> Self {
+        theme::install(&cc.egui_ctx);
+        let logo = crate::logo::texture(&cc.egui_ctx);
+        let first_run = config.is_none() || debug.first_run;
+        let config = config.unwrap_or_default();
+        let mut app = Self {
+            config_path,
+            draft: config.clone(),
+            config,
+            first_run,
+            screen,
+            builds: Vec::new(),
+            build_errors: Vec::new(),
+            link: None,
+            head: None,
+            logo,
+            art: None,
+            running: None,
+            outcome: None,
+            game: None,
+            notice: load_error.map(|e| (Tone::Bad, format!("The settings could not be read: {e}"))),
+            picker: None,
+            characters: None,
+            debug,
+            frames: 0,
+            field_width: FIELD_WIDTH,
+            reveal_results: false,
+            idle_frames: 0,
+            started: Instant::now(),
+            shot_requested: false,
+            action_done: false,
+        };
+        if app.first_run && app.draft.saves_dir.is_none() {
+            app.draft.saves_dir = Some(paths::engine_default_saves(&paths::os_env));
+        }
+        app.refresh();
+        app
+    }
+
+    // ------------------------------------------------------------------
+    // State
+
+    fn refresh(&mut self) {
+        let (builds, errors) = match &self.config.builds_dir {
+            Some(dir) => builds::list(dir),
+            None => (Vec::new(), Vec::new()),
+        };
+        self.builds = builds;
+        self.build_errors = errors;
+        self.link = self.config.builds_dir.as_deref().and_then(|dir| {
+            builds::current_link(dir, self.config.current_link.as_deref(), &self.builds)
+        });
+        self.head = self
+            .config
+            .source_dir
+            .as_deref()
+            .and_then(tasks::source_head);
+        self.characters = Some(self.saves().characters());
+    }
+
+    fn saves(&self) -> Saves {
+        Saves::new(
+            self.config
+                .saves_dir
+                .clone()
+                .unwrap_or_else(|| paths::engine_default_saves(&paths::os_env)),
+        )
+    }
+
+    fn log_dir(&self) -> PathBuf {
+        self.config
+            .log_dir
+            .clone()
+            .unwrap_or_else(|| paths::state_dir(&paths::os_env, cfg!(windows)))
+    }
+
+    /// The configured build, else the one the link names, else the newest.
+    fn current(&self) -> Option<&Build> {
+        let by_name = |n: &str| self.builds.iter().find(|b| b.name == n);
+        self.config
+            .current_build
+            .as_deref()
+            .and_then(by_name)
+            .or_else(|| self.link.as_ref()?.build.as_deref().and_then(by_name))
+            .or_else(|| self.builds.last())
+    }
+
+    fn save_config(&mut self) {
+        match self.config.save(&self.config_path) {
+            Ok(()) => {}
+            Err(e) => self.notice = Some((Tone::Bad, format!("Settings not saved: {e}"))),
+        }
+    }
+
+    fn select_build(&mut self, name: &str) {
+        self.config.current_build = Some(name.to_string());
+        self.draft.current_build = self.config.current_build.clone();
+        self.save_config();
+        let mut note = format!("{name} is now the current build. Your saves stay where they are.");
+        if let (Some(link), Some(build)) = (
+            self.link.clone(),
+            self.builds.iter().find(|b| b.name == name),
+        ) {
+            if link.build.as_deref() != Some(name) {
+                match builds::set_link(&link.link, &build.real) {
+                    Ok(()) => note.push_str(&format!(" {} points at it too.", link.link.display())),
+                    Err(e) => {
+                        self.notice =
+                            Some((Tone::Warn, format!("{note} The link was not updated: {e}")));
+                        self.refresh();
+                        return;
+                    }
+                }
+            }
+        }
+        if let Some(last) = self.saves().last_build() {
+            let older = builds::natural_cmp(name, &last) == std::cmp::Ordering::Less;
+            if older && last != name {
+                note.push_str(&format!(
+                    " It sorts before {last}, which last played your saves: if that build upgraded them, {name} may refuse them (backups are kept)."
+                ));
+            }
+        }
+        self.notice = Some((Tone::Good, note));
+        self.refresh();
+    }
+
+    fn wake(ctx: &egui::Context) -> impl Fn() + Send + 'static {
+        let ctx = ctx.clone();
+        move || ctx.request_repaint()
+    }
+
+    // ------------------------------------------------------------------
+    // Actions
+
+    fn play(&mut self, ctx: &egui::Context) {
+        let Some(build) = self.current().cloned() else {
+            return;
+        };
+        let saves = self.saves();
+        let real_name = real_name(&build);
+        let result = (|| {
+            // The command first: nothing is backed up or recorded for a
+            // build that cannot start.
+            let inv = build.play(&saves.dir)?;
+            let backup = saves.prepare_for_play(&real_name, SystemTime::now())?;
+            let game = tasks::start_game(
+                &inv,
+                build.name.clone(),
+                self.log_dir().join("last-game.log"),
+                Self::wake(ctx),
+            )?;
+            Ok::<_, String>((game, backup))
+        })();
+        match result {
+            Ok((game, backup)) => {
+                self.notice = backup.map(|b| {
+                    (
+                        Tone::Good,
+                        format!(
+                            "Your saves were backed up first (this build had not played them yet): {}",
+                            b.display()
+                        ),
+                    )
+                });
+                self.game = Some(GameState::Running(game, Instant::now()));
+                self.characters = Some(saves.characters());
+            }
+            Err(e) => self.notice = Some((Tone::Bad, format!("The game was not started: {e}"))),
+        }
+    }
+
+    fn check(&mut self, ctx: &egui::Context) {
+        let Some(build) = self.current().cloned() else {
+            return;
+        };
+        if let Err(e) = build.runnable() {
+            self.notice = Some((Tone::Bad, e));
+            return;
+        }
+        let reports = self.log_dir().join("checks").join(&build.name);
+        let scratch = self
+            .log_dir()
+            .join(format!("check-saves-{}", std::process::id()));
+        let name = build.name.clone();
+        let task = tasks::start_checks(build, reports, scratch, Self::wake(ctx));
+        self.outcome = None;
+        self.running = Some(Running::Check {
+            build: name,
+            task,
+            rows: Vec::new(),
+            lines: VecDeque::new(),
+        });
+    }
+
+    fn build_out(&self) -> Option<PathBuf> {
+        Some(
+            self.config
+                .builds_dir
+                .as_ref()?
+                .join(self.config.build_name()),
+        )
+    }
+
+    fn build(&mut self, ctx: &egui::Context) {
+        let (Some(source), Some(data), Some(out)) = (
+            self.config.source_dir.clone(),
+            self.config.data_dir.clone(),
+            self.build_out(),
+        ) else {
+            self.notice = Some((
+                Tone::Warn,
+                "Choose the source tree, the FINAL FANTASY XI folder and the builds folder first."
+                    .into(),
+            ));
+            return;
+        };
+        let log = self.log_dir().join(format!(
+            "build-{}.log",
+            crate::saves::utc_stamp(SystemTime::now())
+        ));
+        let python = self.config.python();
+        let req = tasks::BuildRequest {
+            python: &python,
+            source: &source,
+            data: &data,
+            out: &out,
+            jobs: self.config.jobs(),
+            temp: self.config.temp_dir.as_deref(),
+        };
+        let task = tasks::start_build(&req, log, Self::wake(ctx));
+        self.outcome = None;
+        self.running = Some(Running::Build {
+            task,
+            out,
+            progress: BuildProgress::default(),
+            lines: VecDeque::new(),
+            started: Instant::now(),
+        });
+    }
+
+    /// Takes in what the running programs reported.
+    fn poll(&mut self) {
+        if let Some(GameState::Running(game, _)) = &self.game {
+            if let Ok(code) = game.rx.try_recv() {
+                let ended = GameState::Ended {
+                    build: game.build.clone(),
+                    code,
+                    log: game.log.clone(),
+                };
+                self.game = Some(ended);
+                self.characters = Some(self.saves().characters());
+            }
+        }
+        let mut finished = None;
+        match &mut self.running {
+            Some(Running::Check {
+                build,
+                task,
+                rows,
+                lines,
+            }) => {
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::Line(l) => {
+                            if let Some(row) = rows.last_mut().filter(|r| r.exit.is_none()) {
+                                row.counts.line(&l);
+                            }
+                            push(lines, l);
+                        }
+                        Msg::CheckStart(name, expected) => rows.push(CheckRow {
+                            name,
+                            counts: Counts::default(),
+                            expected,
+                            exit: None,
+                            report: None,
+                        }),
+                        Msg::CheckDone(name, counts, code, report) => {
+                            if let Some(row) = rows.iter_mut().find(|r| r.name == name) {
+                                row.counts = counts;
+                                row.exit = Some(code);
+                                row.report = Some(report);
+                            }
+                        }
+                        Msg::Exit(_) | Msg::Error(_) => {
+                            let error = match msg {
+                                Msg::Error(e) => Some(e),
+                                _ => None,
+                            };
+                            finished = Some(Outcome::Checked {
+                                build: build.clone(),
+                                rows: rows.clone(),
+                                reports: task.log.clone(),
+                                cancelled: task.cancelled(),
+                                error,
+                            });
+                        }
+                    }
+                }
+            }
+            Some(Running::Build {
+                task,
+                out,
+                progress,
+                lines,
+                ..
+            }) => {
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::Line(l) => {
+                            progress.line(&l);
+                            if !l.starts_with(crate::progress::JSON_PREFIX) {
+                                push(lines, l);
+                            }
+                        }
+                        Msg::Exit(code) => {
+                            finished = Some(Outcome::Built {
+                                out: out.clone(),
+                                ok: code == Some(0),
+                                cancelled: task.cancelled(),
+                                progress: progress.clone(),
+                                log: task.log.clone(),
+                                error: None,
+                            })
+                        }
+                        Msg::Error(e) => {
+                            finished = Some(Outcome::Built {
+                                out: out.clone(),
+                                ok: false,
+                                cancelled: task.cancelled(),
+                                progress: progress.clone(),
+                                log: task.log.clone(),
+                                error: Some(e),
+                            })
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            None => {}
+        }
+        if let Some(outcome) = finished {
+            self.running = None;
+            self.reveal_results = matches!(outcome, Outcome::Checked { .. });
+            self.outcome = Some(outcome);
+            self.refresh();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Drawing
+
+    fn background(&mut self, ui: &mut egui::Ui) {
+        let rect = ui.max_rect();
+        let painter = ui.painter().clone();
+        // The current build's own title art, loaded once per build.
+        let want = self.current().and_then(Build::title_art);
+        if self.art.as_ref().map(|a| &a.0) != want.as_ref() {
+            self.art = want.map(|path| {
+                let tex = crate::title_art::read(&path).ok().map(|rgba| {
+                    ui.ctx().load_texture(
+                        "title-art",
+                        egui::ColorImage::from_rgba_unmultiplied(
+                            [crate::title_art::WIDTH, crate::title_art::HEIGHT],
+                            &rgba,
+                        ),
+                        egui::TextureOptions::LINEAR,
+                    )
+                });
+                (path, tex)
+            });
+        }
+        let art = self.art.as_ref().and_then(|a| a.1.as_ref());
+        theme::gradient_v(
+            &painter,
+            rect,
+            Color32::from_rgb(14, 28, 58),
+            Color32::from_rgb(4, 6, 14),
+        );
+        if let Some(tex) = art {
+            // Cover the window, keeping the picture's shape.
+            let img = vec2(
+                crate::title_art::WIDTH as f32,
+                crate::title_art::HEIGHT as f32,
+            );
+            let scale = (rect.width() / img.x).max(rect.height() / img.y);
+            let size = img * scale;
+            let r = Rect::from_center_size(rect.center(), size);
+            painter.image(
+                tex.id(),
+                r,
+                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                Color32::from_gray(185),
+            );
+            // Dimmed, most on the left where the panels are.
+            theme::gradient_v(
+                &painter,
+                rect,
+                Color32::from_rgba_unmultiplied(4, 8, 18, 90),
+                Color32::from_rgba_unmultiplied(4, 6, 14, 185),
+            );
+        } else {
+            // A soft crystal glow on the plain gradient.
+            theme::glow(
+                &painter,
+                Pos2::new(rect.right() - 280.0, rect.top() + 170.0),
+                420.0,
+                Color32::from_rgba_unmultiplied(90, 150, 255, 46),
+            );
+            theme::glow(
+                &painter,
+                Pos2::new(rect.left() + 200.0, rect.bottom() + 40.0),
+                520.0,
+                Color32::from_rgba_unmultiplied(226, 188, 110, 18),
+            );
+        }
+    }
+
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), 96.0), egui::Sense::hover());
+        let logo_w = rect.width() - 8.0;
+        let logo_h = logo_w * crate::logo::HEIGHT as f32 / crate::logo::WIDTH as f32;
+        ui.painter().image(
+            self.logo.id(),
+            Rect::from_center_size(rect.center(), vec2(logo_w, logo_h)),
+            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+            Color32::WHITE,
+        );
+        ui.add_space(12.0);
+        let busy = self.running.is_some();
+        for (screen, label, hint) in [
+            (Screen::Play, "Play", "Start or check the game"),
+            (
+                Screen::Build,
+                "Build / update",
+                "Make the game from your install",
+            ),
+            (Screen::Builds, "Builds", "Choose the build to play"),
+            (Screen::Saves, "Saves", "Characters and backups"),
+            (Screen::Settings, "Settings", "Folders and options"),
+        ] {
+            if theme::nav_item(ui, label, hint, self.screen == screen).clicked() {
+                self.screen = screen;
+                self.draft = self.config.clone();
+                if !busy {
+                    self.refresh();
+                }
+            }
+        }
+        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+            theme::muted(ui, format!("Launcher {}", env!("CARGO_PKG_VERSION")));
+            if let Some(b) = self.current() {
+                ui.label(RichText::new(&b.name).color(theme::GOLD_LIGHT).strong());
+                theme::muted(ui, "Current build");
+            }
+        });
+    }
+
+    fn notice(&mut self, ui: &mut egui::Ui) {
+        let Some((tone, text)) = self.notice.clone() else {
+            return;
+        };
+        let color = match tone {
+            Tone::Good => theme::GOOD,
+            Tone::Warn => theme::WARN,
+            Tone::Bad => theme::BAD,
+        };
+        egui::Frame::new()
+            .fill(color.gamma_multiply(0.12))
+            .stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.6)))
+            .corner_radius(10)
+            .inner_margin(egui::Margin::symmetric(14, 10))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.add(egui::Label::new(RichText::new(&text).color(color)).wrap());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .small_button("\u{00D7}")
+                            .on_hover_text("Dismiss")
+                            .clicked()
+                        {
+                            self.notice = None;
+                        }
+                    });
+                });
+            });
+        ui.add_space(8.0);
+    }
+
+    fn source_status(&self, build: &Build) -> Option<(Tone, String)> {
+        let head = self.head.as_deref()?;
+        let built = build.source_commit.as_deref()?;
+        Some(if built == head {
+            if build.source_clean == Some(false) {
+                (
+                    Tone::Warn,
+                    format!("Built from {} with uncommitted changes.", short(built)),
+                )
+            } else {
+                (
+                    Tone::Good,
+                    format!("Up to date with the source ({}).", short(head)),
+                )
+            }
+        } else {
+            (
+                Tone::Warn,
+                format!(
+                    "The source changed since this build ({} \u{2192} {}). Build / update brings it up to date.",
+                    short(built),
+                    short(head)
+                ),
+            )
+        })
+    }
+
+    fn screen_play(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        // The logo, large, over the art (smaller while check results show).
+        let showing_checks = matches!(self.running, Some(Running::Check { .. }))
+            || matches!(self.outcome, Some(Outcome::Checked { .. }));
+        let w = ui
+            .available_width()
+            .min(if showing_checks { 400.0 } else { 560.0 });
+        let h = w * crate::logo::HEIGHT as f32 / crate::logo::WIDTH as f32;
+        ui.vertical_centered(|ui| {
+            ui.add(egui::Image::new((self.logo.id(), vec2(w, h))));
+        });
+        ui.add_space(14.0);
+        self.notice(ui);
+        let current = self.current().cloned();
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let Some(build) = current else {
+                theme::subtitle(ui, "No game built yet");
+                theme::muted(
+                    ui,
+                    "Build the game from your FINAL FANTASY XI install (Build / update), or choose the folder that holds your builds in Settings.",
+                );
+                ui.add_space(8.0);
+                if theme::big_button(ui, "Build the game", None, vec2(220.0, 46.0), ButtonStyle::Primary, self.running.is_none()).clicked() {
+                    self.screen = Screen::Build;
+                }
+                return;
+            };
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::muted(ui, "CURRENT BUILD");
+                    ui.label(RichText::new(&build.name).font(theme::heading(26.0)).color(theme::GOLD_LIGHT));
+                    ui.horizontal(|ui| {
+                        theme::pill(ui, build.kind_label(), theme::CRYSTAL);
+                        if !build.finished {
+                            theme::pill(ui, "partial build", theme::WARN);
+                        }
+                    });
+                    if let Some((tone, text)) = self.source_status(&build) {
+                        ui.label(RichText::new(text).color(tone_color(tone)));
+                    }
+                    if let Err(e) = build.runnable() {
+                        ui.label(RichText::new(e).color(theme::BAD));
+                    }
+                });
+            });
+            ui.add_space(16.0);
+            let idle = self.running.is_none();
+            let game_running = matches!(self.game, Some(GameState::Running(..)));
+            let can_run = build.runnable().is_ok();
+            ui.horizontal(|ui| {
+                let label = if game_running { "Playing…" } else { "Play" };
+                if theme::big_button(
+                    ui,
+                    label,
+                    Some("Start the game"),
+                    vec2(240.0, 72.0),
+                    ButtonStyle::Primary,
+                    idle && !game_running && can_run,
+                )
+                .clicked()
+                {
+                    self.play(ctx);
+                }
+                ui.add_space(8.0);
+                if theme::big_button(
+                    ui,
+                    "Check",
+                    Some("Verify this build (a few minutes)"),
+                    vec2(240.0, 72.0),
+                    ButtonStyle::Secondary,
+                    idle && can_run,
+                )
+                .clicked()
+                {
+                    self.check(ctx);
+                }
+            });
+            let saves = self.saves();
+            ui.add_space(6.0);
+            let who = match &self.characters {
+                Some(Characters::Names(n)) if !n.is_empty() => n.join(", "),
+                _ => "no characters yet".to_string(),
+            };
+            theme::muted(ui, format!("Saves: {} ({who})", saves.dir.display()));
+            if saves.needs_backup(&real_name(&build)) && !game_running {
+                ui.add_space(6.0);
+                theme::muted(
+                    ui,
+                    format!(
+                        "Your saves were last played with {}; Play backs them up first.",
+                        saves.last_build().unwrap_or_else(|| "another build".into())
+                    ),
+                );
+            }
+            self.game_status(ui);
+        });
+        ui.add_space(12.0);
+        self.check_view(ui);
+    }
+
+    fn game_status(&mut self, ui: &mut egui::Ui) {
+        let mut stop = false;
+        match &self.game {
+            Some(GameState::Running(game, since)) => {
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                    let secs = since.elapsed().as_secs();
+                    ui.label(
+                        RichText::new(format!(
+                            "{} is running ({}:{:02})",
+                            game.build,
+                            secs / 60,
+                            secs % 60
+                        ))
+                        .color(theme::CRYSTAL),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::button(ui, "Stop the game")
+                            .on_hover_text("Ends the game at once, without saving")
+                            .clicked()
+                        {
+                            stop = true;
+                        }
+                    });
+                });
+                theme::muted(ui, "Its output goes to:");
+                path_label(ui, &game.log);
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(500));
+            }
+            Some(GameState::Ended { build, code, log }) => {
+                ui.add_space(10.0);
+                if *code == Some(0) {
+                    ui.label(RichText::new(format!("{build} closed normally.")).color(theme::GOOD));
+                } else {
+                    let code = code.map_or("a signal".to_string(), |c| format!("code {c}"));
+                    ui.label(
+                        RichText::new(format!("The game stopped with an error ({code})."))
+                            .color(theme::BAD),
+                    );
+                    egui::Frame::new()
+                        .fill(ui.visuals().extreme_bg_color)
+                        .corner_radius(8)
+                        .inner_margin(10)
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            let tail = tasks::tail(log, 6);
+                            let short: Vec<String> = tail.lines().map(|l| elide(l, 150)).collect();
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(short.join("\n"))
+                                        .monospace()
+                                        .color(theme::MUTED),
+                                )
+                                .wrap(),
+                            );
+                        });
+                    ui.horizontal(|ui| {
+                        theme::muted(ui, "Last lines above; the full log is in the logs folder.");
+                        if theme::button(ui, "Open logs").clicked() {
+                            let _ = tasks::open_folder(log.parent().unwrap_or(Path::new(".")));
+                        }
+                    });
+                }
+            }
+            None => {}
+        }
+        if stop {
+            if let Some(GameState::Running(game, _)) = &self.game {
+                tasks::kill_tree(game.pid);
+            }
+        }
+    }
+
+    fn check_view(&mut self, ui: &mut egui::Ui) {
+        let (rows, title, running, lines) = match (&self.running, &self.outcome) {
+            (
+                Some(Running::Check {
+                    build, rows, lines, ..
+                }),
+                _,
+            ) => (
+                rows.clone(),
+                format!("Checking {build}…"),
+                true,
+                Some(lines.clone()),
+            ),
+            (_, Some(Outcome::Checked { build, rows, .. })) => {
+                (rows.clone(), format!("Check of {build}"), false, None)
+            }
+            _ => return,
+        };
+        let mut cancel = false;
+        let panel = theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                theme::subtitle(ui, &title);
+                if running {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::big_button(
+                            ui,
+                            "Cancel",
+                            None,
+                            vec2(100.0, 32.0),
+                            ButtonStyle::Danger,
+                            true,
+                        )
+                        .clicked()
+                        {
+                            cancel = true;
+                        }
+                    });
+                }
+            });
+            let mut total = Counts::default();
+            rows.iter().for_each(|r| total.add(r.counts));
+            if let Some(Outcome::Checked {
+                reports,
+                cancelled,
+                error,
+                ..
+            }) = &self.outcome
+            {
+                if !running {
+                    ui.add_space(2.0);
+                    let ok = !cancelled
+                        && error.is_none()
+                        && rows
+                            .iter()
+                            .all(|r| r.exit == Some(Some(0)) && r.counts.fail == 0);
+                    let (color, head) = if *cancelled {
+                        (theme::WARN, "Cancelled.".to_string())
+                    } else if ok {
+                        (theme::GOOD, "This build looks good.".to_string())
+                    } else {
+                        (theme::BAD, "This build has problems.".to_string())
+                    };
+                    ui.label(
+                        RichText::new(format!("{head} In all: {}.", total.summary()))
+                            .color(color)
+                            .font(theme::heading(17.0)),
+                    );
+                    if let Some(e) = error {
+                        ui.label(RichText::new(e).color(theme::BAD));
+                    }
+                    ui.horizontal(|ui| {
+                        theme::muted(ui, "Reports:");
+                        if theme::button(ui, "Open reports").clicked() {
+                            let _ = tasks::open_folder(reports);
+                        }
+                    });
+                    path_label(ui, reports);
+                }
+            }
+            for row in &rows {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(110.0, 24.0), egui::Sense::hover());
+                    ui.painter().text(
+                        r.left_center(),
+                        egui::Align2::LEFT_CENTER,
+                        &row.name,
+                        theme::heading(16.0),
+                        theme::TEXT,
+                    );
+                    let text = row.counts.summary();
+                    match row.exit {
+                        None => {
+                            let f = row.expected.map(|e| row.counts.total() as f32 / e as f32);
+                            theme::progress(ui, f, &text);
+                        }
+                        Some(code) => {
+                            let ok = code == Some(0) && row.counts.fail == 0;
+                            let color = if ok { theme::GOOD } else { theme::BAD };
+                            theme::status_icon(ui, ok);
+                            ui.label(RichText::new(text).color(color));
+                            if !ok {
+                                ui.label(
+                                    RichText::new(format!(
+                                        "(exit {})",
+                                        code.map_or("?".into(), |c| c.to_string())
+                                    ))
+                                    .color(theme::BAD),
+                                );
+                            }
+                        }
+                    }
+                });
+            }
+            if let Some(lines) = lines {
+                if let Some(last) = lines.back() {
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(elide(last, 140))
+                            .monospace()
+                            .color(theme::MUTED),
+                    );
+                }
+            }
+        });
+        // A check that just ended scrolls its results into view once.
+        if std::mem::take(&mut self.reveal_results) {
+            ui.scroll_to_rect(panel.response.rect, Some(Align::Min));
+        }
+        if cancel {
+            if let Some(Running::Check { task, .. }) = &self.running {
+                task.cancel();
+            }
+        }
+    }
+
+    fn screen_build(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        self.notice(ui);
+        let idle = self.running.is_none();
+        // While building (and after), the progress comes first.
+        let progress_first = matches!(self.running, Some(Running::Build { .. }))
+            || matches!(self.outcome, Some(Outcome::Built { .. }));
+        if progress_first {
+            self.build_progress(ui);
+            ui.add_space(12.0);
+        }
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::muted(ui, "The builder bakes everything the game runs from out of your own FINAL FANTASY XI install. It needs Rust, Python 3 and ffmpeg, about 45 GB for the game and 15 GB of temporary space. Running it again resumes or updates: finished steps whose inputs did not change are kept.");
+            ui.add_space(10.0);
+            egui::Grid::new("build-form").num_columns(3).spacing([12.0, 10.0]).show(ui, |ui| {
+                self.path_row(ui, "FINAL FANTASY XI folder", Field::Data, idle);
+                self.path_row(ui, "Builds folder", Field::Builds, idle);
+                ui.label("Build name");
+                let mut name = self.config.build_name();
+                ui.add_enabled_ui(idle, |ui| {
+                    if ui.add(egui::TextEdit::singleline(&mut name).desired_width(260.0)).changed()
+                        && config::valid_build_name(&name)
+                    {
+                        self.config.build_name = Some(name.clone());
+                        self.draft.build_name = Some(name);
+                        self.save_config();
+                    }
+                });
+                ui.label("");
+                ui.end_row();
+                self.path_row(ui, "Source tree", Field::Source, idle);
+                ui.label("Steps at once");
+                let mut jobs = self.config.jobs();
+                ui.add_enabled_ui(idle, |ui| {
+                    if ui.add(egui::Slider::new(&mut jobs, 1..=8)).on_hover_text("Each large step uses 3-5 GB of memory").changed() {
+                        self.config.jobs = Some(jobs);
+                        self.draft.jobs = Some(jobs);
+                        self.save_config();
+                    }
+                });
+                ui.label("");
+                ui.end_row();
+            });
+            ui.add_space(6.0);
+            if let Some(out) = self.build_out() {
+                let existing = self.builds.iter().find(|b| b.path == out);
+                let what = match existing {
+                    Some(b) if b.finished => "updates the existing build",
+                    Some(_) => "resumes the unfinished build",
+                    None if out.exists() => "continues in the existing folder",
+                    None => "makes a new build",
+                };
+                theme::muted(ui, format!("Output: {} ({what})", out.display()));
+                if let Some(b) = existing {
+                    if let Some((tone, text)) = self.source_status(b) {
+                        ui.label(RichText::new(text).color(tone_color(tone)));
+                    }
+                }
+            }
+            if let Some(head) = &self.head {
+                theme::muted(ui, format!("Source at {}", short(head)));
+            } else if self.config.source_dir.is_some() {
+                ui.label(RichText::new("The source tree is not a git checkout (or git is missing); the launcher cannot tell whether builds are current.").color(theme::WARN));
+            }
+            ui.add_space(10.0);
+            let ready = self.config.source_dir.as_ref().is_some_and(|s| s.join("scripts/build-game.py").is_file())
+                && self.config.data_dir.as_ref().is_some_and(|d| d.is_dir())
+                && self.config.builds_dir.is_some();
+            ui.horizontal(|ui| {
+                let label = match &self.outcome {
+                    Some(Outcome::Built { ok: false, .. }) => "Resume build",
+                    _ => "Build / update",
+                };
+                if theme::big_button(ui, label, None, vec2(220.0, 48.0), ButtonStyle::Primary, idle && ready).clicked() {
+                    self.build(ctx);
+                }
+                if !ready && idle {
+                    theme::muted(ui, "Choose the three folders above (the source tree must hold scripts/build-game.py).");
+                }
+            });
+        });
+        if !progress_first {
+            ui.add_space(12.0);
+            self.build_progress(ui);
+        }
+    }
+
+    fn build_progress(&mut self, ui: &mut egui::Ui) {
+        let mut cancel = false;
+        let (progress, lines, running, elapsed) = match (&self.running, &self.outcome) {
+            (
+                Some(Running::Build {
+                    progress,
+                    lines,
+                    started,
+                    ..
+                }),
+                _,
+            ) => (progress.clone(), Some(lines), true, Some(started.elapsed())),
+            (_, Some(Outcome::Built { progress, .. })) => (progress.clone(), None, false, None),
+            _ => return,
+        };
+        let lines = lines.cloned();
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                theme::subtitle(ui, if running { "Building…" } else { "Last build" });
+                if running {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::big_button(ui, "Cancel", None, vec2(100.0, 32.0), ButtonStyle::Danger, true).clicked() {
+                            cancel = true;
+                        }
+                    });
+                }
+            });
+            let total = progress.total.map_or("?".to_string(), |t| t.to_string());
+            let mut text = format!("{} of {} steps", progress.finished_steps, total);
+            if progress.up_to_date > 0 {
+                text.push_str(&format!(" ({} already up to date)", progress.up_to_date));
+            }
+            if let Some(e) = elapsed {
+                text.push_str(&format!(" · {}:{:02}", e.as_secs() / 60, e.as_secs() % 60));
+            }
+            if let Some(check) = &progress.checking {
+                text = format!("Checking the finished game: {check}");
+            } else if running && progress.total.is_none() {
+                text = "Preparing: building the tools and checking the install…".into();
+            }
+            theme::progress(ui, if progress.checking.is_some() { None } else { progress.fraction() }, &text);
+            if !progress.running.is_empty() {
+                theme::muted(ui, format!("Now: {}", progress.running.join(", ")));
+            }
+            for (step, error) in progress.failed.iter().take(6) {
+                ui.horizontal(|ui| {
+                    theme::status_icon(ui, false);
+                    ui.label(RichText::new(format!("{step}: {error}")).color(theme::BAD));
+                });
+            }
+            for (check, counts) in &progress.checks {
+                ui.label(format!("{check}: {}", counts.summary()));
+            }
+            if let Some(Outcome::Built { out, ok, cancelled, log, error, .. }) = &self.outcome {
+                if !running {
+                    let (color, text) = if *cancelled {
+                        (theme::WARN, "Cancelled. Build / update resumes where it stopped.".to_string())
+                    } else if *ok {
+                        (theme::GOOD, format!("Done: {} is ready to play.", out.display()))
+                    } else {
+                        (theme::BAD, "The build did not finish. Fix the cause shown in the log, then resume: finished steps are kept.".to_string())
+                    };
+                    ui.label(RichText::new(text).color(color).font(theme::heading(17.0)));
+                    if let Some(e) = error {
+                        ui.label(RichText::new(e).color(theme::BAD));
+                    }
+                    ui.horizontal(|ui| {
+                        theme::muted(ui, "Log:");
+                        if theme::button(ui, "Open logs").clicked() {
+                            let _ = tasks::open_folder(log.parent().unwrap_or(Path::new(".")));
+                        }
+                    });
+                    path_label(ui, log);
+                }
+            }
+            if let Some(lines) = lines {
+                ui.add_space(6.0);
+                egui::Frame::new().fill(ui.visuals().extreme_bg_color).corner_radius(8).inner_margin(10).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(220.0).stick_to_bottom(true).auto_shrink([false, true]).show(ui, |ui| {
+                        for l in lines.iter() {
+                            ui.label(RichText::new(l).monospace().size(12.5).color(theme::MUTED));
+                        }
+                    });
+                });
+            }
+        });
+        if cancel {
+            if let Some(Running::Build { task, .. }) = &self.running {
+                task.cancel();
+            }
+        }
+    }
+
+    fn screen_builds(&mut self, ui: &mut egui::Ui) {
+        self.notice(ui);
+        let current = self.current().map(|b| b.name.clone());
+        let idle = self.running.is_none() && !matches!(self.game, Some(GameState::Running(..)));
+        let mut choose = None;
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            match &self.config.builds_dir {
+                Some(dir) => theme::muted(
+                    ui,
+                    format!(
+                        "In {}. Every build plays from the same saves folder.",
+                        dir.display()
+                    ),
+                ),
+                None => theme::muted(ui, "Choose the builds folder in Settings."),
+            };
+            if let Some(link) = &self.link {
+                theme::muted(
+                    ui,
+                    format!(
+                        "Kept in step: the link {} ({}).",
+                        link.link.display(),
+                        link.build
+                            .as_deref()
+                            .map_or("points elsewhere".to_string(), |b| format!("now {b}"))
+                    ),
+                );
+            }
+            for e in &self.build_errors {
+                ui.label(RichText::new(e).color(theme::WARN));
+            }
+            ui.add_space(8.0);
+            if self.builds.is_empty() {
+                theme::muted(ui, "No builds here yet.");
+            }
+            {
+                {
+                    for build in self.builds.iter().rev() {
+                        let is_current = current.as_deref() == Some(build.name.as_str());
+                        theme::card().show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let left = (ui.available_width() - 290.0).max(200.0);
+                                ui.vertical(|ui| {
+                                    ui.set_width(left);
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.label(
+                                            RichText::new(&build.name)
+                                                .font(theme::heading(19.0))
+                                                .color(if is_current {
+                                                    theme::GOLD_LIGHT
+                                                } else {
+                                                    theme::TEXT
+                                                }),
+                                        );
+                                        if is_current {
+                                            theme::pill(ui, "current", theme::GOLD);
+                                        }
+                                        theme::pill(ui, build.kind_label(), theme::CRYSTAL);
+                                        if !build.finished {
+                                            theme::pill(ui, "partial", theme::WARN);
+                                        }
+                                    });
+                                    let mut facts = Vec::new();
+                                    if let Some(c) = &build.source_commit {
+                                        facts.push(format!("source {}", short(c)));
+                                    }
+                                    if let Ok(t) =
+                                        std::fs::metadata(build.engine()).and_then(|m| m.modified())
+                                    {
+                                        facts.push(format!("engine of {}", readable_utc(t)));
+                                    }
+                                    if build.path != build.real {
+                                        facts.push("linked from another folder".into());
+                                    }
+                                    theme::muted(ui, facts.join(" · "))
+                                        .on_hover_text(build.real.display().to_string());
+                                    if let Some((tone, text)) = self.source_status(build) {
+                                        ui.label(
+                                            RichText::new(text).color(tone_color(tone)).size(14.0),
+                                        );
+                                    }
+                                });
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if !is_current
+                                        && theme::big_button(
+                                            ui,
+                                            "Make current",
+                                            None,
+                                            vec2(130.0, 34.0),
+                                            ButtonStyle::Primary,
+                                            idle,
+                                        )
+                                        .clicked()
+                                    {
+                                        choose = Some(build.name.clone());
+                                    }
+                                    if theme::button(ui, "Open folder").clicked() {
+                                        let _ = tasks::open_folder(&build.real);
+                                    }
+                                });
+                            });
+                        });
+                        ui.add_space(6.0);
+                    }
+                }
+            }
+        });
+        if let Some(name) = choose {
+            self.select_build(&name);
+        }
+    }
+
+    fn screen_saves(&mut self, ui: &mut egui::Ui) {
+        self.notice(ui);
+        let saves = self.saves();
+        let mut backup = false;
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                theme::subtitle(ui, "Saves folder");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if theme::button(ui, "Open").clicked() {
+                        let _ = tasks::open_folder(&saves.dir);
+                    }
+                });
+            });
+            path_label(ui, &saves.dir);
+            theme::muted(ui, "Saves and settings for every build. Before the first Play of a build these saves were not last played with, the launcher copies the whole folder to a backup.");
+            ui.add_space(6.0);
+            match saves.last_build() {
+                Some(b) => ui.label(format!("Last played with {b}.")),
+                None => theme::muted(ui, "Not played with a build yet."),
+            };
+            ui.add_space(10.0);
+            theme::subtitle(ui, "Characters");
+            match self.characters.as_ref() {
+                Some(Characters::Names(names)) => {
+                    ui.horizontal_wrapped(|ui| {
+                        for n in names {
+                            theme::card().inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
+                                ui.label(RichText::new(n).font(theme::heading(17.0)).color(theme::GOLD_LIGHT));
+                            });
+                        }
+                    });
+                }
+                Some(Characters::Files(files)) if files.is_empty() => {
+                    theme::muted(ui, "No characters yet: create one on the game's title screen.");
+                }
+                Some(Characters::Files(files)) => {
+                    theme::muted(ui, format!("No character roster; {} files: {}", files.len(), elide(&files.join(", "), 300)));
+                }
+                Some(Characters::Unreadable(e)) => {
+                    ui.label(RichText::new(format!("The roster could not be read ({e}); the game will say more.")).color(theme::WARN));
+                }
+                None => {}
+            }
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                theme::subtitle(ui, "Backups");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if theme::button(ui, "Open backups").clicked() {
+                        let _ = tasks::open_folder(&saves.backups_dir());
+                    }
+                    if theme::big_button(ui, "Back up now", None, vec2(140.0, 32.0), ButtonStyle::Primary, !saves.is_empty()).clicked() {
+                        backup = true;
+                    }
+                });
+            });
+            let list = saves.backups();
+            if list.is_empty() {
+                theme::muted(ui, "None yet. They go to:");
+                path_label(ui, &saves.backups_dir());
+            } else {
+                theme::muted(ui, format!("{} in this folder, newest first:", list.len()));
+                path_label(ui, &saves.backups_dir());
+                for name in list.iter().take(8) {
+                    ui.label(RichText::new(name).monospace());
+                }
+            }
+        });
+        if backup {
+            self.notice = Some(match saves.backup("manual", SystemTime::now()) {
+                Ok(p) => (
+                    Tone::Good,
+                    format!("Backed up and verified: {}", p.display()),
+                ),
+                Err(e) => (Tone::Bad, e),
+            });
+        }
+    }
+
+    fn path_row(&mut self, ui: &mut egui::Ui, label: &str, field: Field, enabled: bool) {
+        ui.label(label);
+        let value = self.draft_field(field).clone();
+        let mut text = value
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default();
+        let hint = match field {
+            Field::Saves => paths::engine_default_saves(&paths::os_env)
+                .display()
+                .to_string(),
+            Field::Logs => paths::state_dir(&paths::os_env, cfg!(windows))
+                .display()
+                .to_string(),
+            Field::Temp => "the system's".into(),
+            _ => "not set".into(),
+        };
+        let edit = ui
+            .add_enabled_ui(enabled, |ui| {
+                ui.add_sized(
+                    [self.field_width, 30.0],
+                    egui::TextEdit::singleline(&mut text)
+                        .hint_text(hint)
+                        .align(egui::Align2::LEFT_CENTER),
+                )
+            })
+            .inner
+            .on_hover_text(
+                value
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default(),
+            );
+        if edit.changed() {
+            *self.draft_field(field) =
+                (!text.trim().is_empty()).then(|| PathBuf::from(text.trim()));
+            if self.screen != Screen::Settings && !self.first_run {
+                self.commit_draft();
+            }
+        }
+        if theme::button_enabled(ui, "Browse…", enabled).clicked() {
+            self.picker = Some(Picker::new(
+                field,
+                &format!("Choose the {}", label.to_lowercase()),
+                value.as_deref(),
+            ));
+        }
+        ui.end_row();
+    }
+
+    fn draft_field(&mut self, field: Field) -> &mut Option<PathBuf> {
+        match field {
+            Field::Builds => &mut self.draft.builds_dir,
+            Field::Data => &mut self.draft.data_dir,
+            Field::Source => &mut self.draft.source_dir,
+            Field::Saves => &mut self.draft.saves_dir,
+            Field::Logs => &mut self.draft.log_dir,
+            Field::Temp => &mut self.draft.temp_dir,
+        }
+    }
+
+    fn commit_draft(&mut self) {
+        self.config = self.draft.clone();
+        self.save_config();
+        self.refresh();
+    }
+
+    fn screen_settings(&mut self, ui: &mut egui::Ui) {
+        self.notice(ui);
+        let idle = self.running.is_none();
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            egui::Grid::new("settings").num_columns(3).spacing([12.0, 10.0]).show(ui, |ui| {
+                self.path_row(ui, "Builds folder", Field::Builds, idle);
+                self.path_row(ui, "FINAL FANTASY XI folder", Field::Data, idle);
+                self.path_row(ui, "Source tree", Field::Source, idle);
+                self.path_row(ui, "Saves folder", Field::Saves, idle);
+                self.path_row(ui, "Logs and reports", Field::Logs, idle);
+                self.path_row(ui, "Temporary space", Field::Temp, idle);
+                ui.label("Python command");
+                let mut py = self.draft.python.clone().unwrap_or_default();
+                if ui
+                    .add_sized(
+                        [self.field_width, 30.0],
+                        egui::TextEdit::singleline(&mut py)
+                            .hint_text(Config::default().python())
+                            .align(egui::Align2::LEFT_CENTER),
+                    )
+                    .changed()
+                {
+                    self.draft.python = (!py.trim().is_empty()).then(|| py.trim().to_string());
+                }
+                ui.label("");
+                ui.end_row();
+            });
+            ui.add_space(6.0);
+            theme::muted(ui, "Changing the saves folder does not move any saves: the game simply uses the new folder.");
+            ui.add_space(10.0);
+            let changed = self.draft != self.config;
+            ui.horizontal(|ui| {
+                if theme::big_button(ui, "Save settings", None, vec2(160.0, 38.0), ButtonStyle::Primary, changed && idle).clicked() {
+                    self.commit_draft();
+                    self.notice = Some((Tone::Good, "Settings saved.".into()));
+                }
+                if theme::button_enabled(ui, "Revert", changed).clicked() {
+                    self.draft = self.config.clone();
+                }
+            });
+        });
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::subtitle(ui, "Folders");
+            let saves = self.saves();
+            let field_width = self.field_width;
+            let rows = [
+                ("Settings file", self.config_path.clone()),
+                ("Saves", saves.dir.clone()),
+                ("Logs and check reports", self.log_dir()),
+            ];
+            egui::Grid::new("folders")
+                .num_columns(3)
+                .spacing([12.0, 8.0])
+                .show(ui, |ui| {
+                    for (label, path) in rows {
+                        ui.label(label);
+                        ui.add_sized(
+                            [field_width, 24.0],
+                            egui::Label::new(
+                                RichText::new(path.display().to_string()).color(theme::MUTED),
+                            )
+                            .truncate(),
+                        )
+                        .on_hover_text(path.display().to_string());
+                        let dir = if path.extension().is_some() {
+                            path.parent().map(Path::to_path_buf).unwrap_or(path)
+                        } else {
+                            path
+                        };
+                        if theme::button(ui, "Open").clicked() {
+                            if let Err(e) = tasks::open_folder(&dir) {
+                                self.notice = Some((Tone::Bad, e));
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
+        });
+    }
+
+    fn first_run_screen(&mut self, ui: &mut egui::Ui) {
+        let w = ui.available_width().min(420.0);
+        let h = w * crate::logo::HEIGHT as f32 / crate::logo::WIDTH as f32;
+        ui.add_space(8.0);
+        ui.vertical_centered(|ui| {
+            ui.add(egui::Image::new((self.logo.id(), vec2(w, h))));
+        });
+        ui.add_space(18.0);
+        let width = ui.available_width().min(820.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - width) / 2.0);
+            ui.vertical(|ui| {
+            ui.set_width(width);
+            theme::panel().show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                theme::title(ui, "Welcome");
+                ui.label("The launcher plays, checks and builds Tears of Altana Offline. Tell it where things are; everything can be changed later in Settings.");
+                ui.add_space(10.0);
+                egui::Grid::new("first-run").num_columns(3).spacing([12.0, 10.0]).show(ui, |ui| {
+                    self.path_row(ui, "Builds folder", Field::Builds, true);
+                    self.path_row(ui, "FINAL FANTASY XI folder", Field::Data, true);
+                    self.path_row(ui, "Source tree", Field::Source, true);
+                    self.path_row(ui, "Saves folder", Field::Saves, true);
+                });
+                ui.add_space(4.0);
+                theme::muted(ui, "Builds folder: where built games live, one folder each (yours or new). FINAL FANTASY XI folder and source tree: only needed to build. Saves: the engine's usual folder unless you keep them elsewhere.");
+                ui.add_space(12.0);
+                if theme::big_button(ui, "Continue", None, vec2(180.0, 44.0), ButtonStyle::Primary, true).clicked() {
+                    self.first_run = false;
+                    self.commit_draft();
+                    if self.builds.is_empty() {
+                        self.screen = Screen::Build;
+                    }
+                }
+                ui.add_space(4.0);
+                theme::muted(ui, "The settings are kept in:");
+                path_label(ui, &self.config_path);
+            });
+            });
+        });
+    }
+
+    fn debug_hooks(&mut self, ctx: &egui::Context) {
+        self.frames += 1;
+        if let (Some(action), false) = (self.debug.action.clone(), self.action_done) {
+            if self.frames == 3 {
+                self.action_done = true;
+                match action.as_str() {
+                    "check" => self.check(ctx),
+                    "play" => self.play(ctx),
+                    "build" => self.build(ctx),
+                    _ => {}
+                }
+            }
+        }
+        if let (Some(secs), Some(GameState::Running(game, since))) =
+            (self.debug.stop_game_after, &self.game)
+        {
+            if since.elapsed().as_secs_f32() > secs {
+                tasks::kill_tree(game.pid);
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            }
+        }
+        let Some(path) = self.debug.screenshot.clone() else {
+            return;
+        };
+        let busy = self.running.is_some()
+            || (self.debug.stop_game_after.is_some()
+                && matches!(self.game, Some(GameState::Running(..))));
+        let waiting_for_action = self.debug.action.is_some() && !self.action_done;
+        let due = match self.debug.screenshot_at {
+            Some(at) => self.started.elapsed().as_secs_f32() >= at,
+            // A few idle frames first, so scrolling and layout settle.
+            None => {
+                if busy || waiting_for_action {
+                    self.idle_frames = 0;
+                } else {
+                    self.idle_frames += 1;
+                }
+                self.frames >= 6 && self.idle_frames >= 4
+            }
+        };
+        if due && !self.shot_requested {
+            self.shot_requested = true;
+            let ctx2 = ctx.clone();
+            ctx.request_screenshot(move |image| {
+                if let Err(e) = crate::logo::write_png(&path, &image) {
+                    eprintln!("screenshot: {e}");
+                } else {
+                    eprintln!("screenshot written to {}", path.display());
+                }
+                ctx2.send_viewport_cmd(egui::ViewportCommand::Close);
+            });
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    }
+}
+
+impl eframe::App for App {
+    /// Closing the window stops a running check or build (a build resumes
+    /// next time); a running game keeps running.
+    fn on_exit(&mut self) {
+        match &self.running {
+            Some(Running::Check { task, .. }) | Some(Running::Build { task, .. }) => task.cancel(),
+            None => {}
+        }
+        // A debug `--action play --stop-game-after` never leaves the game running.
+        if let (Some(_), Some(GameState::Running(game, _))) =
+            (self.debug.stop_game_after, &self.game)
+        {
+            tasks::kill_tree(game.pid);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.poll();
+        if self.running.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
+        self.background(ui);
+        let full = ui.max_rect();
+        if self.first_run {
+            // Panel margins, the label column and the Browse button.
+            self.field_width =
+                (full.width().min(820.0) - 48.0 - 44.0 - 330.0).clamp(150.0, FIELD_WIDTH);
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(full.shrink(24.0)));
+            egui::ScrollArea::vertical()
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+                .show(&mut child, |ui| {
+                    self.first_run_screen(ui);
+                    ui.add_space(12.0);
+                });
+        } else {
+            let side = Rect::from_min_size(
+                full.min + vec2(18.0, 18.0),
+                vec2(236.0, full.height() - 36.0),
+            );
+            let mut side_ui = ui.new_child(egui::UiBuilder::new().max_rect(side));
+            theme::panel()
+                .inner_margin(egui::Margin::same(14))
+                .show(&mut side_ui, |ui| {
+                    ui.set_min_height(side.height() - 30.0);
+                    self.sidebar(ui);
+                });
+            let main = Rect::from_min_max(
+                Pos2::new(side.right() + 22.0, full.top() + 18.0),
+                full.max - vec2(22.0, 18.0),
+            );
+            self.field_width = (main.width() - 16.0 - 44.0 - 330.0).clamp(150.0, FIELD_WIDTH);
+            let mut main_ui = ui.new_child(egui::UiBuilder::new().max_rect(main));
+            // The page title stays put; the page body scrolls, with a
+            // visible scroll bar, whenever it is taller than the window.
+            let title = match self.screen {
+                Screen::Play => None,
+                Screen::Build => Some("Build / update the game"),
+                Screen::Builds => Some("Builds"),
+                Screen::Saves => Some("Saves"),
+                Screen::Settings => Some("Settings"),
+            };
+            if let Some(t) = title {
+                theme::title(&mut main_ui, t);
+            }
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+                .show(&mut main_ui, |ui| {
+                    // Room for the scroll bar beside the panels.
+                    ui.set_max_width(ui.available_width() - 16.0);
+                    match self.screen {
+                        Screen::Play => self.screen_play(ui, &ctx),
+                        Screen::Build => self.screen_build(ui, &ctx),
+                        Screen::Builds => self.screen_builds(ui),
+                        Screen::Saves => self.screen_saves(ui),
+                        Screen::Settings => self.screen_settings(ui),
+                    }
+                    ui.add_space(12.0);
+                });
+        }
+        if let Some(picker) = &mut self.picker {
+            match picker.show(&ctx) {
+                picker::Outcome::Open => {}
+                picker::Outcome::Cancelled => self.picker = None,
+                picker::Outcome::Chosen(path) => {
+                    let field = picker.field;
+                    self.picker = None;
+                    *self.draft_field(field) = Some(path);
+                    if self.screen != Screen::Settings && !self.first_run {
+                        self.commit_draft();
+                    }
+                }
+            }
+        }
+        self.debug_hooks(&ctx);
+    }
+}
+
+/// A long path on its own line, wrapped, in the muted colour.
+fn path_label(ui: &mut egui::Ui, path: &Path) {
+    ui.add(
+        egui::Label::new(
+            RichText::new(path.display().to_string())
+                .color(theme::MUTED)
+                .size(14.0),
+        )
+        .wrap(),
+    );
+}
+
+/// `2026-11-28 22:11 UTC`.
+fn readable_utc(t: SystemTime) -> String {
+    let s = crate::saves::utc_stamp(t);
+    format!(
+        "{}-{}-{} {}:{} UTC",
+        &s[0..4],
+        &s[4..6],
+        &s[6..8],
+        &s[9..11],
+        &s[11..13]
+    )
+}
+
+fn push(lines: &mut VecDeque<String>, line: String) {
+    if lines.len() == MAX_LINES {
+        lines.pop_front();
+    }
+    lines.push_back(line);
+}
+
+fn short(commit: &str) -> &str {
+    &commit[..commit.len().min(10)]
+}
+
+fn real_name(build: &Build) -> String {
+    build
+        .real
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| build.name.clone())
+}
+
+fn tone_color(t: Tone) -> Color32 {
+    match t {
+        Tone::Good => theme::GOOD,
+        Tone::Warn => theme::WARN,
+        Tone::Bad => theme::BAD,
+    }
+}
+
+fn elide(s: &str, n: usize) -> String {
+    if s.chars().count() <= n {
+        s.to_string()
+    } else {
+        format!("{}…", s.chars().take(n).collect::<String>())
+    }
+}
