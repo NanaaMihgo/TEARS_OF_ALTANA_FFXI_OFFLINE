@@ -113,26 +113,47 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     false
 }
 
-/// Why the character cannot begin the quest of weapon skill `id` (or learn
-/// it): what the engine's station step needs, without its fee.
+/// Learn weapon skill `id` as its station step does, without the fee: the
+/// shared record, and the job's own record where the main job keeps one
+/// (Dragoon's polearm, Summoner's staff, Beastmaster's axe, Samurai's great
+/// katana). `Ok(false)`: already learned.
+fn learn_weapon_skill(state: &mut State, id: crate::weapon_skills::Id) -> Result<bool, String> {
+    use crate::jobs::Job;
+    use crate::melee_skills::Skill;
+    use crate::retail_weapon_skills::{self as retail, Quest as Step};
+    use crate::weapon_skills::Id;
+    let (career, main) = (state.career, state.career.main());
+    let skill = |s: Skill| state.tactical.skills.effective(career, s);
+    match retail::quest(id) {
+        Some(Step::Placeholder(p)) => {
+            let own = match (p, main) {
+                (Id::QuestedPolearm, Some(Job::Dragoon)) => state
+                    .dragoon_rewards
+                    .learn_quested_weapon_skill(career, skill(Skill::Polearm))?,
+                (Id::QuestedStaff, Some(Job::Summoner)) => state
+                    .summoner_rewards
+                    .learn_quested_weapon_skill(career, skill(Skill::Staff))?,
+                (Id::QuestedAxe, Some(Job::Beastmaster)) => state
+                    .beastmaster_rewards
+                    .learn_quested_weapon_skill(career, skill(Skill::Axe))?,
+                _ => false,
+            };
+            Ok(state.weapon_skill_unlocks.learn(p) || own)
+        }
+        Some(Step::Samurai) => state
+            .samurai_rewards
+            .learn_quested_weapon_skill(career, state.tactical.skills),
+        Some(Step::Own(bit)) => Ok(state.weapon_skill_unlocks.learn_bit(bit)),
+        None => Err("This weapon skill has no quest".into()),
+    }
+}
+
+/// Whether the character can begin the quest of weapon skill `id`: what the
+/// engine's station step needs (the level cap, a job that uses the skill,
+/// the weapon's skill), without its fee, and not learned yet.
 fn weapon_skill_blocker(state: &State, id: crate::weapon_skills::Id) -> Option<&'static str> {
     use crate::retail_weapon_skills::{self as retail, Quest as Step};
     let row = retail::row(id)?;
-    let (learned, family, threshold) = match retail::quest(id) {
-        Some(Step::Placeholder(p)) => {
-            let r = crate::weapon_skill_unlocks::row(p);
-            (state.weapon_skill_unlocks.learned(p), r.family, r.threshold)
-        }
-        Some(Step::Own(bit)) => (
-            state.weapon_skill_unlocks.learned_bit(bit),
-            row.family,
-            row.level,
-        ),
-        _ => return Some("This weapon skill has no quest here"),
-    };
-    if learned {
-        return Some("Weapon skill already awakened");
-    }
     let Some(main) = state.career.main() else {
         return Some("Earned campaign job required");
     };
@@ -142,18 +163,21 @@ fn weapon_skill_blocker(state: &State, id: crate::weapon_skills::Id) -> Option<&
     if crate::melee_skills::career_level(state.career) < crate::weapon_skill_unlocks::LEVEL {
         return Some("Main job must reach the earned level cap");
     }
+    let (family, threshold) = match retail::quest(id) {
+        Some(Step::Placeholder(p)) => {
+            let r = crate::weapon_skill_unlocks::row(p);
+            (r.family, r.threshold)
+        }
+        _ => (row.family, row.level),
+    };
     if state.tactical.skills.effective(state.career, family) < threshold {
         return Some("Earn the required combat skill");
     }
-    None
-}
-
-fn learn_weapon_skill(state: &mut State, id: crate::weapon_skills::Id) -> bool {
-    use crate::retail_weapon_skills::{self as retail, Quest as Step};
-    match retail::quest(id) {
-        Some(Step::Placeholder(p)) => state.weapon_skill_unlocks.learn(p),
-        Some(Step::Own(bit)) => state.weapon_skill_unlocks.learn_bit(bit),
-        _ => false,
+    // The step itself, tried on a copy.
+    match learn_weapon_skill(&mut state.clone(), id) {
+        Ok(true) => None,
+        Ok(false) => Some("Weapon skill already awakened"),
+        Err(_) => Some("The weapon skill's own step refuses"),
     }
 }
 
@@ -169,8 +193,9 @@ fn weapon_skill_talk(state: &mut State, zone: u16, npc: &str, actor: u32) -> boo
             continue;
         };
         if state.quest_log.weapon_skill_ready(quest) {
-            // Awakened at the station meanwhile: the quest still ends.
-            let learned = learn_weapon_skill(state, id);
+            // Awakened at the station meanwhile, or no longer learnable on
+            // this job: the quest still ends.
+            let learned = learn_weapon_skill(state, id).unwrap_or(false);
             state.quest_log.complete_weapon_skill(quest);
             state.battle.push(
                 now,
@@ -375,16 +400,12 @@ mod tests {
                 q.name
             );
             let id = crate::retail_weapon_skills::from_id(q.weapon_skill).unwrap();
-            assert!(matches!(
-                crate::retail_weapon_skills::quest(id),
-                Some(crate::retail_weapon_skills::Quest::Placeholder(_))
-                    | Some(crate::retail_weapon_skills::Quest::Own(_))
-            ));
+            assert!(crate::retail_weapon_skills::quest(id).is_some());
             let s = crate::quest_spawns::spawn(q.monster).unwrap();
             assert_eq!(s.caller, crate::quest_spawns::Caller::Quest(q.log, q.id));
             assert_eq!(ql::name_by_code(q.code()), Some(q.name.as_str()));
         }
-        assert_eq!(ql::weapon_skill_quests().len(), 12);
+        assert_eq!(ql::weapon_skill_quests().len(), 14);
     }
 
     /// Minesweeper (Bastok 39): its soot is a quest drop kept in the pouch,

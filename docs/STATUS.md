@@ -96,13 +96,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   window: talking while holding the items hands them over. A quest's
   experience reward is not given, a map obtained this way changes nothing
   on the map screen yet, and none of this has been played by a person.
-  Twelve of the fourteen weapon-skill quests run from their original
+  The fourteen weapon-skill quests run from their original
   resident to their original monster and back (Old Wounds for Savage
   Blade, and so on), simplified: there is no weapon of trials to wear in,
   the monster stands at its spot while the map is held instead of being
   called at a ???, and the quest asks for the level cap and the weapon's
   skill, as the engine's paid step at the job station does. That paid step
-  remains, and is the only way to Spiral Hell and Tachi: Kasha. Every
+  remains as another way. Every
   other town quest is still missing, the advanced jobs need no quest (all
   are open from the start), and the engine's own routes stand in for the
   artifact armor and avatar quests.

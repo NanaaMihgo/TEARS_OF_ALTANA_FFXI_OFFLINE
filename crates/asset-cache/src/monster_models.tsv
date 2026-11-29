@@ -777,3 +777,5 @@ entity:010cd10d	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Cai
 entity:010d01cd	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Girtablulu, the monster of a weapon-skill quest (quest:0:102; world_core::quest_log); LandSandBoat pool look model 284
 entity:010d40f1	bat	256	ROM/172/68.DAT	owned	1.00	b95e7619d8b17ee8	medium	Baronial Bat, the monster of a weapon-skill quest (quest:5:13; world_core::quest_log); LandSandBoat pool look model 256
 entity:010d50c5	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Megapod Megalops, the monster of a weapon-skill quest (quest:5:147; world_core::quest_log); LandSandBoat pool look model 356
+entity:010a01ae	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Mokumokuren, the monster of a weapon-skill quest (quest:0:99; world_core::quest_log); LandSandBoat pool look model 384
+entity:010ae13b	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Kettenkaefer, the monster of a weapon-skill quest (quest:5:146; world_core::quest_log); LandSandBoat pool look model 408
