@@ -11,6 +11,7 @@ members = [
     "crates/world-core",
     "crates/world-host",
     "crates/viewer",
+    "crates/launcher",
 ]
 
 [workspace.package]

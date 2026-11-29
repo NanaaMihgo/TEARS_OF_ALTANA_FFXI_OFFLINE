@@ -1,0 +1,420 @@
+//! The builds in the builds folder, the current one, and how each starts.
+//!
+//! A build is a folder with a `launch.json` (scripts/build-game.py), or,
+//! before launch.json existed, a folder with `play.sh`, `engine` and
+//! `.build/build.json`, or the older layout with `play-wave-e.sh` and
+//! `manifest.json`. The last two are started through their own script, which
+//! needs a Unix shell.
+use crate::launch::{Invocation, LaunchFile};
+use crate::paths::real_dir;
+use std::cmp::Ordering;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Launch(LaunchFile),
+    /// Started through its own shell script (`play.sh` or `play-wave-e.sh`),
+    /// with these `--check-<name>` modes.
+    Script {
+        script: String,
+        checks: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Build {
+    /// The folder's name in the builds folder.
+    pub name: String,
+    /// The folder as listed (possibly a symbolic link).
+    pub path: PathBuf,
+    /// The folder without symlinks; the engine runs from here.
+    pub real: PathBuf,
+    pub kind: Kind,
+    /// From `.build/build.json`, when the builder wrote one.
+    pub source_commit: Option<String>,
+    pub source_clean: Option<bool>,
+    /// A complete build (`.build/build.json` lists every step, or the legacy
+    /// layout); `false` for an interrupted or `--only` build.
+    pub finished: bool,
+}
+
+impl Build {
+    /// `Ok(None)` when the folder is not a build.
+    pub fn inspect(path: &Path) -> Result<Option<Self>, String> {
+        if !path.is_dir() {
+            return Ok(None);
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let real = real_dir(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let record = std::fs::read_to_string(real.join(".build/build.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+        let kind = if let Some(launch) = LaunchFile::read(&real)? {
+            Kind::Launch(launch)
+        } else if real.join("play.sh").is_file()
+            && real.join("engine").is_file()
+            && record.is_some()
+        {
+            Kind::Script {
+                script: "play.sh".into(),
+                checks: vec!["catalog".into(), "content".into(), "event-inputs".into()],
+            }
+        } else if real.join("play-wave-e.sh").is_file() && real.join("manifest.json").is_file() {
+            Kind::Script {
+                script: "play-wave-e.sh".into(),
+                checks: vec!["content".into()],
+            }
+        } else {
+            return Ok(None);
+        };
+        let field = |k: &str| record.as_ref().and_then(|r| r.get(k).cloned());
+        let finished = match (&kind, &record) {
+            (Kind::Script { script, .. }, _) if script == "play-wave-e.sh" => true,
+            (_, Some(_)) => {
+                field("steps")
+                    .and_then(|s| s.as_array().map(|a| a.len()))
+                    .unwrap_or(0)
+                    > 0
+                    && real.join(".build/checks").is_dir()
+            }
+            (_, None) => false,
+        };
+        Ok(Some(Self {
+            name,
+            path: path.to_path_buf(),
+            source_commit: field("source_commit").and_then(|v| v.as_str().map(String::from)),
+            source_clean: field("source_clean").and_then(|v| v.as_bool()),
+            real,
+            kind,
+            finished,
+        }))
+    }
+
+    pub fn check_names(&self) -> Vec<String> {
+        match &self.kind {
+            Kind::Launch(l) => l.check_names(),
+            Kind::Script { checks, .. } => checks.clone(),
+        }
+    }
+
+    /// Whether this platform can start the build (scripts need a Unix shell).
+    pub fn runnable(&self) -> Result<(), String> {
+        match &self.kind {
+            Kind::Launch(_) => Ok(()),
+            Kind::Script { script, .. } if cfg!(windows) => Err(format!(
+                "{} predates launch.json and starts through {script}, which needs Linux; rebuild it",
+                self.name
+            )),
+            Kind::Script { .. } => Ok(()),
+        }
+    }
+
+    pub fn play(&self, saves: &Path) -> Result<Invocation, String> {
+        self.runnable()?;
+        match &self.kind {
+            Kind::Launch(l) => l.play(&self.real, saves),
+            Kind::Script { script, .. } => Ok(self.script(script, None, saves)),
+        }
+    }
+
+    pub fn check(&self, name: &str, saves: &Path) -> Result<Invocation, String> {
+        self.runnable()?;
+        match &self.kind {
+            Kind::Launch(l) => l.check(name, &self.real, saves),
+            Kind::Script { script, checks } => {
+                if !checks.iter().any(|c| c == name) {
+                    return Err(format!("{} has no {name} check", self.name));
+                }
+                Ok(self.script(script, Some(name), saves))
+            }
+        }
+    }
+
+    fn script(&self, script: &str, check: Option<&str>, saves: &Path) -> Invocation {
+        Invocation {
+            program: self.real.join(script),
+            args: check
+                .map(|c| vec![OsString::from(format!("--check-{c}"))])
+                .unwrap_or_default(),
+            env: vec![("FFXI_SAVE_DIR".into(), saves.as_os_str().to_owned())],
+            cwd: self.real.clone(),
+        }
+    }
+
+    /// The build's title art cache, for the launcher's background.
+    pub fn title_art(&self) -> Option<PathBuf> {
+        let path = match &self.kind {
+            Kind::Launch(l) => l.env_path("FFXI_UI_TITLE", &self.real)?,
+            Kind::Script { .. } => self.real.join("ui").join("title.art"),
+        };
+        path.is_file().then_some(path)
+    }
+
+    /// The engine file, for "built at" times.
+    pub fn engine(&self) -> PathBuf {
+        match &self.kind {
+            Kind::Launch(l) => self.real.join(&l.engine),
+            Kind::Script { .. } => self.real.join("engine"),
+        }
+    }
+
+    pub fn kind_label(&self) -> &'static str {
+        match &self.kind {
+            Kind::Launch(_) => "launch.json",
+            Kind::Script { script, .. } if script == "play.sh" => "play.sh (no launch.json)",
+            Kind::Script { .. } => "older package (script)",
+        }
+    }
+}
+
+/// Every build in `dir`, in natural name order (v9 before v10); folders that
+/// fail to read are returned as errors beside them.
+pub fn list(dir: &Path) -> (Vec<Build>, Vec<String>) {
+    let mut builds = Vec::new();
+    let mut errors = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return (builds, vec![format!("cannot read {}", dir.display())]);
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') {
+            continue;
+        }
+        match Build::inspect(&entry.path()) {
+            Ok(Some(build)) => builds.push(build),
+            Ok(None) => {}
+            Err(e) => errors.push(e),
+        }
+    }
+    builds.sort_by(|a, b| natural_cmp(&a.name, &b.name));
+    (builds, errors)
+}
+
+/// Compares names with runs of digits as numbers.
+pub fn natural_cmp(a: &str, b: &str) -> Ordering {
+    let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
+    loop {
+        match (a.first(), b.first()) {
+            (None, None) => return Ordering::Equal,
+            (None, _) => return Ordering::Less,
+            (_, None) => return Ordering::Greater,
+            (Some(x), Some(y)) if x.is_ascii_digit() && y.is_ascii_digit() => {
+                let na = a.iter().take_while(|c| c.is_ascii_digit()).count();
+                let nb = b.iter().take_while(|c| c.is_ascii_digit()).count();
+                let (da, db) = (trim_zeros(&a[..na]), trim_zeros(&b[..nb]));
+                let order = da.len().cmp(&db.len()).then(da.cmp(db));
+                if order != Ordering::Equal {
+                    return order;
+                }
+                a = &a[na..];
+                b = &b[nb..];
+            }
+            (Some(x), Some(y)) => {
+                if x != y {
+                    return x.cmp(y);
+                }
+                a = &a[1..];
+                b = &b[1..];
+            }
+        }
+    }
+}
+
+fn trim_zeros(d: &[u8]) -> &[u8] {
+    let n = d.iter().take_while(|c| **c == b'0').count();
+    &d[n.min(d.len().saturating_sub(1))..]
+}
+
+/// A symbolic link naming the current build.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CurrentLink {
+    pub link: PathBuf,
+    /// The build it points at, when it points at one of `builds`.
+    pub build: Option<String>,
+}
+
+/// The configured link, else the one link in the parent of `builds_dir`
+/// that points at one of the builds.
+pub fn current_link(
+    builds_dir: &Path,
+    configured: Option<&Path>,
+    builds: &[Build],
+) -> Option<CurrentLink> {
+    let target_of = |link: &Path| {
+        let real = real_dir(link).ok()?;
+        builds
+            .iter()
+            .find(|b| b.real == real)
+            .map(|b| b.name.clone())
+    };
+    if let Some(link) = configured {
+        return std::fs::symlink_metadata(link)
+            .ok()
+            .filter(|m| m.file_type().is_symlink())
+            .map(|_| CurrentLink {
+                link: link.to_path_buf(),
+                build: target_of(link),
+            });
+    }
+    let parent = builds_dir.parent()?;
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(parent).ok()?.flatten() {
+        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(false);
+        if is_link {
+            if let Some(build) = target_of(&entry.path()) {
+                found.push(CurrentLink {
+                    link: entry.path(),
+                    build: Some(build),
+                });
+            }
+        }
+    }
+    (found.len() == 1).then(|| found.remove(0))
+}
+
+/// Points `link` at `target`, replacing it in one step (a new link renamed
+/// over the old one).
+#[cfg(unix)]
+pub fn set_link(link: &Path, target: &Path) -> Result<(), String> {
+    let fail = |e: std::io::Error| format!("{}: {e}", link.display());
+    let tmp = link.with_file_name(format!(
+        "{}.new",
+        link.file_name().unwrap_or_default().to_string_lossy()
+    ));
+    let _ = std::fs::remove_file(&tmp);
+    std::os::unix::fs::symlink(target, &tmp).map_err(fail)?;
+    std::fs::rename(&tmp, link).map_err(fail)
+}
+
+#[cfg(not(unix))]
+pub fn set_link(link: &Path, _target: &Path) -> Result<(), String> {
+    Err(format!(
+        "{}: updating a symbolic link is supported on Linux only",
+        link.display()
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testdir::TestDir;
+    use std::fs;
+
+    fn launch_build(dir: &Path) {
+        fs::create_dir_all(dir.join(".build/checks")).unwrap();
+        fs::create_dir_all(dir.join("ui")).unwrap();
+        fs::write(
+            dir.join("launch.json"),
+            include_str!("../../../scripts/game-recipe/launch.json"),
+        )
+        .unwrap();
+        fs::write(
+            dir.join(".build/build.json"),
+            r#"{"source_commit": "abc", "source_clean": true, "steps": ["engine"]}"#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn lists_every_kind_in_natural_order() {
+        let dir = TestDir::new("builds");
+        let root = dir.path();
+        launch_build(&root.join("game-v10"));
+        launch_build(&root.join("game-v9"));
+        let script = root.join("old-v2");
+        fs::create_dir_all(script.join(".build")).unwrap();
+        for f in ["play.sh", "engine"] {
+            fs::write(script.join(f), "").unwrap();
+        }
+        fs::write(script.join(".build/build.json"), r#"{"steps": []}"#).unwrap();
+        let legacy = root.join("older-v1");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(legacy.join("play-wave-e.sh"), "").unwrap();
+        fs::write(legacy.join("manifest.json"), "{}").unwrap();
+        fs::create_dir_all(root.join("not-a-build")).unwrap();
+        fs::write(root.join("file.txt"), "").unwrap();
+        let broken = root.join("broken");
+        fs::create_dir_all(&broken).unwrap();
+        fs::write(broken.join("launch.json"), "{").unwrap();
+
+        let (builds, errors) = list(root);
+        let names: Vec<_> = builds.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(names, ["game-v9", "game-v10", "old-v2", "older-v1"]);
+        assert_eq!(errors.len(), 1);
+        assert!(matches!(builds[0].kind, Kind::Launch(_)));
+        assert_eq!(builds[0].source_commit.as_deref(), Some("abc"));
+        assert!(builds[0].finished);
+        assert!(!builds[2].finished);
+        assert_eq!(
+            builds[2].check_names(),
+            ["catalog", "content", "event-inputs"]
+        );
+        assert_eq!(builds[3].check_names(), ["content"]);
+        assert!(builds[0].title_art().is_none());
+        fs::write(root.join("game-v9/ui/title.art"), "").unwrap();
+        let (builds, _) = list(root);
+        assert_eq!(
+            builds[0].title_art(),
+            Some(builds[0].real.join("ui").join("title.art"))
+        );
+        let play = builds[0].play(Path::new("/s")).unwrap();
+        assert_eq!(play.program, builds[0].real.join("engine"));
+        if cfg!(unix) {
+            let check = builds[3].check("content", Path::new("/s")).unwrap();
+            assert_eq!(check.program, builds[3].real.join("play-wave-e.sh"));
+            assert_eq!(check.args, [OsString::from("--check-content")]);
+            assert!(builds[3].check("catalog", Path::new("/s")).is_err());
+        } else {
+            assert!(builds[3].play(Path::new("/s")).is_err());
+        }
+    }
+
+    #[test]
+    fn natural_order() {
+        let mut v = vec!["v10", "v9", "v100", "v09b", "a", "v9a"];
+        v.sort_by(|a, b| natural_cmp(a, b));
+        assert_eq!(v, ["a", "v9", "v9a", "v09b", "v10", "v100"]);
+        assert_eq!(natural_cmp("x-0", "x-00"), Ordering::Equal);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolves_symlinked_builds_and_the_current_link() {
+        let dir = TestDir::new("links");
+        let root = dir.path();
+        let store = root.join("store");
+        launch_build(&store.join("one"));
+        launch_build(&store.join("two"));
+        let builds_dir = root.join("games/builds");
+        fs::create_dir_all(&builds_dir).unwrap();
+        std::os::unix::fs::symlink(store.join("one"), builds_dir.join("one")).unwrap();
+        std::os::unix::fs::symlink(store.join("two"), builds_dir.join("two")).unwrap();
+        let (builds, _) = list(&builds_dir);
+        assert_eq!(builds.len(), 2);
+        assert_eq!(builds[0].real, real_dir(&store.join("one")).unwrap());
+        // The play command runs from the real folder, not through the link.
+        let play = builds[0].play(Path::new("/s")).unwrap();
+        assert!(play.program.starts_with(&builds[0].real));
+
+        assert_eq!(current_link(&builds_dir, None, &builds), None);
+        let link = root.join("games/current");
+        std::os::unix::fs::symlink(store.join("one"), &link).unwrap();
+        let found = current_link(&builds_dir, None, &builds).unwrap();
+        assert_eq!(found.link, link);
+        assert_eq!(found.build.as_deref(), Some("one"));
+        set_link(&link, &builds[1].real).unwrap();
+        let found = current_link(&builds_dir, Some(&link), &builds).unwrap();
+        assert_eq!(found.build.as_deref(), Some("two"));
+        // Two links to builds: ambiguous unless configured.
+        std::os::unix::fs::symlink(store.join("one"), root.join("games/other")).unwrap();
+        assert_eq!(current_link(&builds_dir, None, &builds), None);
+        assert_eq!(
+            current_link(&builds_dir, Some(&root.join("nope")), &builds),
+            None
+        );
+    }
+}
