@@ -34,7 +34,7 @@ def _table(name):
 
 
 def _catalog_rows():
-    lines = (WORLD / 'world.areas').read_text().splitlines()
+    lines = (WORLD / 'world.areas').read_text(encoding='utf-8').splitlines()
     if lines[0] != 'FFXI_AREAS_V1':
         raise SystemExit('world/world.areas: expected FFXI_AREAS_V1')
     return [l.split('\t') for l in lines[1:] if l and not l.startswith('#')]
@@ -87,7 +87,7 @@ def _check_catalog():
 
 def _ordinal(area):
     """The area ordinal a population plan names."""
-    for line in _plan(area).read_text().splitlines():
+    for line in _plan(area).read_text(encoding='utf-8').splitlines():
         if line.startswith('ordinal '):
             return int(line.split()[1])
     raise SystemExit(f'world/{_plan(area).name} names no ordinal')
@@ -116,7 +116,7 @@ def bake_rigs(ctx, stage):
             raise StepFailed(f'a registry names {path}, which the events group did not write')
     for registry, rows in REGISTRIES.items():
         (stage / registry).write_text(
-            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in rows))
+            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in rows), **TEXT)
 
 
 _event_rig_step = [n for n, s in STEPS.items()
@@ -182,10 +182,10 @@ def bake_bundle(bundle, dat, steps):
                     catalog = work / f'{n}.areas'
                     catalog.write_text('FFXI_AREAS_V1\n' + '\t'.join(
                         [bundle, str(current), f'ordinal:{_ordinal(BUNDLE_AREA[bundle])}']
-                        + ['-'] * 5) + '\n')
+                        + ['-'] * 5) + '\n', **TEXT)
                     dest = work / f'{n}.water'
                     ctx.sh(me, [ctx.tool('bake_zone_water'), catalog, '--out', dest, *args])
-                    report = (dest / 'water.tsv').read_text().splitlines()[1:]
+                    report = (dest / 'water.tsv').read_text(encoding='utf-8').splitlines()[1:]
                     if len(report) != 1:   # the tool skips a bundle whose zone file differs
                         raise StepFailed(f'bake_zone_water did not check {bundle}; see the log')
                     written = dest / current.name
