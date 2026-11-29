@@ -25,12 +25,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
-        run: cargo build --release -p viewer
+        run: cargo build --release -p viewer -p launcher
       - name: Package
         run: |
           name="tears-of-altana-offline-$TAG-$TARGET"
           mkdir -p "dist/$name/LICENSES"
-          cp target/release/viewer "dist/$name/"
+          cp target/release/viewer target/release/tears-of-altana-launcher "dist/$name/"
+          cp crates/launcher/linux/tears-of-altana-launcher.desktop "dist/$name/"
           cp LICENSE NOTICE README.md "dist/$name/"
           cp LICENSES/GPL-3.0.txt "dist/$name/LICENSES/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
@@ -40,6 +41,8 @@ jobs:
           cat > notes.md <<EOF
           Engine only: this release contains no game data. The engine reads the
           data files of a FINAL FANTASY XI installation you own.
+          tears-of-altana-launcher builds, checks and starts the game; see
+          docs/LAUNCHER.md.
 
           The binaries are licensed GPL-3.0-or-later as a combined work: the
           engine's own source is MIT, and it embeds data tables derived from
@@ -71,12 +74,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
-        run: cargo build --release -p viewer
+        run: cargo build --release -p viewer -p launcher
       - name: Package
         run: |
           name="tears-of-altana-offline-$TAG-$TARGET"
           mkdir -p "dist/$name/LICENSES"
-          cp target/release/viewer.exe "dist/$name/"
+          cp target/release/viewer.exe target/release/tears-of-altana-launcher.exe "dist/$name/"
           cp LICENSE NOTICE README.md "dist/$name/"
           cp LICENSES/GPL-3.0.txt "dist/$name/LICENSES/"
           (cd dist && 7z a -tzip "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256")
