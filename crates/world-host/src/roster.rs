@@ -300,8 +300,7 @@ impl Store {
             }
             Err(error) => return Err(format!("Create roster backup; original retained: {error}")),
         }
-        File::open(self.path.parent().ok_or("Roster has no parent")?)
-            .and_then(|dir| dir.sync_all())
+        crate::journal::sync_directory(self.path.parent().ok_or("Roster has no parent")?)
             .map_err(|e| format!("Sync roster backup: {e}"))
     }
     /// Atomic publication while locked; stale or changed legacy readers cannot overwrite.
@@ -493,9 +492,7 @@ impl Store {
             }
         }
         for dir in [root, backup.as_path()] {
-            File::open(dir)
-                .and_then(|d| d.sync_all())
-                .map_err(|e| format!("Sync deletion: {e}"))?;
+            crate::journal::sync_directory(dir).map_err(|e| format!("Sync deletion: {e}"))?;
         }
         Ok(Deleted {
             loaded: self.load()?,
@@ -938,17 +935,21 @@ mod delete_tests {
             .delete(&loaded, 0, std::time::SystemTime::now())
             .is_err());
         drop(held);
-        // An unwritable backup parent refuses before anything moves.
-        use std::os::unix::fs::PermissionsExt;
-        let backups = root.join(DELETED_DIR);
-        fs::create_dir_all(&backups).unwrap();
-        fs::set_permissions(&backups, fs::Permissions::from_mode(0o500)).unwrap();
-        assert!(store
-            .delete(&loaded, 0, std::time::SystemTime::now())
-            .is_err());
-        fs::set_permissions(&backups, fs::Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(fs::read(&store.path).unwrap(), original);
-        assert_eq!(fs::read_dir(&backups).unwrap().count(), 0);
+        // An unwritable backup parent refuses before anything moves (Unix
+        // modes; a read-only Windows directory attribute does not stop writes).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let backups = root.join(DELETED_DIR);
+            fs::create_dir_all(&backups).unwrap();
+            fs::set_permissions(&backups, fs::Permissions::from_mode(0o500)).unwrap();
+            assert!(store
+                .delete(&loaded, 0, std::time::SystemTime::now())
+                .is_err());
+            fs::set_permissions(&backups, fs::Permissions::from_mode(0o700)).unwrap();
+            assert_eq!(fs::read(&store.path).unwrap(), original);
+            assert_eq!(fs::read_dir(&backups).unwrap().count(), 0);
+        }
         // A publication failure after the moves puts every file back.
         FAIL_PUBLISH.with(|f| f.set(true));
         let error = store

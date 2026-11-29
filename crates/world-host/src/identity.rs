@@ -1010,7 +1010,6 @@ mod tests {
         drop(entry);
         std::fs::remove_dir_all(root).unwrap();
     }
-    #[cfg(unix)]
     #[test]
     fn stale_initial_entry_cannot_overwrite_another_profile_or_escape_a_new_roster() {
         let root = std::env::temp_dir().join(format!(

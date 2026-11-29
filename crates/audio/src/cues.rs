@@ -8,8 +8,6 @@ pub enum Cue {
     Downed,
 }
 
-// Only the Linux mixer consumes tones at runtime; tests exercise it anywhere.
-#[cfg(any(target_os = "linux", test))]
 pub(crate) fn synth(cue: Cue, rate: u32) -> Vec<i16> {
     let (seconds, start, end) = match cue {
         Cue::Strike => (0.09, 700., 120.),

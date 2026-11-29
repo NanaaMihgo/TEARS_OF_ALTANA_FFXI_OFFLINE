@@ -1,6 +1,6 @@
 # Strict scenes: the builder's last bake stage. Every scene candidate the
 # events bake found (runs.tsv) is played to its end by the package's own
-# engine against the package's own catalog (scripts/certify-scenes.sh); the
+# engine against the package's own catalog (scripts/certify-scenes.py); the
 # scenes that pass are events/strict-scenes.txt, the only cutscenes the game
 # plays. The per-scene verdicts (certification.tsv) are kept in
 # DIR/.build/intermediate/events/ as evidence and not shipped.
@@ -20,7 +20,8 @@ DEPS = (['engine', 'world:catalog', 'frontend:ui/zone.lines', 'effects:ui/world.
 def certify(ctx, stage):
     pkg, u = ctx.out, ctx.out / 'ui'
     # The package's own engine; it reads ui/world.weather beside its binary.
-    battle = ':'.join(str(u / f) for f in ('combat.effects', 'defense.effects', 'battle.effects',
+    # A list variable: the engine splits it as a PATH (':' here, ';' on Windows).
+    battle = os.pathsep.join(str(u / f) for f in ('combat.effects', 'defense.effects', 'battle.effects',
                                            'ranged.effects', 'species.effects'))
     # The environment of the historical recertification (it omits readies.effects
     # and battle.reactions; the script passes priest.reactions alone).
@@ -36,15 +37,15 @@ def certify(ctx, stage):
     runs = ctx.state / 'intermediate/events/runs.tsv'
     jobs = os.environ.get('CERTIFY_P', '8')
     ctx.sh(STEPS[NAME], [
-        'bash', ROOT / 'scripts/certify-scenes.sh', '-P', jobs, '--data-dir', ctx.data,
-        '--viewer', pkg / 'engine', '--avatars', pkg / 'avatars/avatars.registry',
+        sys.executable, ROOT / 'scripts/certify-scenes.py', '-P', jobs, '--data-dir', ctx.data,
+        '--viewer', pkg / ENGINE, '--avatars', pkg / 'avatars/avatars.registry',
         '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
         '--runs', runs, '--out', out, pkg / 'events', pkg], env=ctx.env(PROBE_EXTRA=probe))
     results = out / 'results.tsv'
-    candidates = [l for l in runs.read_text().splitlines() if l.strip() and not l.startswith('#')]
-    if not results.is_file() or len(results.read_text().splitlines()) != len(candidates):
+    candidates = [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')]
+    if not results.is_file() or len(results.read_text(encoding='utf-8').splitlines()) != len(candidates):
         raise StepFailed(f'certification did not report every one of the {len(candidates)} scenes')
-    if not (out / 'strict-scenes.txt').read_text().strip():
+    if not (out / 'strict-scenes.txt').read_text(encoding='utf-8').strip():
         raise StepFailed('certification passed no scene; see the step log')
     os.replace(out / 'strict-scenes.txt', stage / 'events/strict-scenes.txt')
     evidence = ctx.state / 'intermediate/events/certification.tsv'
@@ -54,5 +55,5 @@ def certify(ctx, stage):
 
 # About 1.1 GB per engine run, CERTIFY_P (default 8) at a time.
 step(NAME, 'certify', ['events/strict-scenes.txt'], certify, deps=DEPS,
-     inputs=['scripts/certify-scenes.sh'], memory_gb=10,
+     inputs=['scripts/certify-scenes.py'], memory_gb=10,
      intermediates=['events/certification.tsv'])

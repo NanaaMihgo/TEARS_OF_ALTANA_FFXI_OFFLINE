@@ -3,6 +3,8 @@
 # Loaded by scripts/build-game.py. Every tool reads the install from
 # FFXI_DATA_DIR (and some also take it as an argument).
 
+import re
+
 G = 'actors'
 
 
@@ -36,13 +38,29 @@ step('actors:trust-models/trust.skill.motions', G, ['trust-models/trust.skill.mo
      trust_motions, tools=['monster_skill_motions'])
 
 
+# One room line of bake-rooms.sh: "$1" --bake-zone "$FFXI_DATA_DIR/<dat>" "$here/<bundle>".
+ROOM = re.compile(r'^"\$1" --bake-zone "\$FFXI_DATA_DIR/([^"]+)" "\$here/(rooms/[^"/]+)"$')
+
+
 def mog(ctx, stage):
-    # bake_mog_houses writes mog.houses and a script that bakes each room it
-    # names with the engine's zone bake; the script is not shipped.
+    # bake_mog_houses writes mog.houses and a shell script that bakes each
+    # room it names with the engine's zone bake. The builder runs the same
+    # bakes itself, so no shell is needed; the script is not shipped.
     name = 'actors:mog/'
     tool_run(name, 'bake_mog_houses', ctx, stage / 'mog')
     script = stage / 'mog/bake-rooms.sh'
-    ctx.sh(STEPS[name], ['bash', script, ctx.tool('viewer')])
+    rooms = []
+    for line in script.read_text(encoding='utf-8').splitlines():
+        if line.startswith('"'):
+            room = ROOM.match(line)
+            if not room:
+                raise StepFailed(f'bake-rooms.sh: unexpected line {line!r}')
+            rooms.append(room.groups())
+    if not rooms:
+        raise StepFailed('bake_mog_houses named no room')
+    for dat, bundle in rooms:
+        ctx.sh(STEPS[name], [ctx.tool('viewer'), '--bake-zone', f'{ctx.data}/{dat}',
+                             stage / 'mog' / bundle])
     script.unlink()
 
 

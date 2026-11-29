@@ -4,7 +4,7 @@
     python3 scripts/check-public-tree.py [ROOT]
 
 Scans every file under ROOT (default: the repository holding this script),
-skipping .git/ and target/ at the top and Python's __pycache__/ anywhere,
+skipping .git (a folder, or a worktree's link file) and target/ at the top and Python's __pycache__/ anywhere,
 and exits 1 listing each finding:
 
 - local-machine path shapes (mounted drives, home and user directories,
@@ -71,6 +71,8 @@ def files(root):
                     continue
                 yield entry, True
                 stack.append(entry)
+            elif entry.name == '.git' and here == root:
+                continue    # a worktree's or submodule's link to its repository
             else:
                 yield entry, False
 

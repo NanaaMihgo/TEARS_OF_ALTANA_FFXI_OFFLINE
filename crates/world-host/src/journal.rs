@@ -8941,8 +8941,7 @@ impl Store {
             fingerprint(&original)
         ));
         Self::write_backup(&path, &original)?;
-        File::open(self.path.parent().ok_or("Journal has no parent")?)
-            .and_then(|directory| directory.sync_all())
+        sync_directory(self.path.parent().ok_or("Journal has no parent")?)
             .map_err(|e| format!("Sync companion backup directory: {e}"))
     }
     fn write_backup(path: &Path, original: &[u8]) -> Result<(), String> {
@@ -9000,32 +8999,43 @@ impl Store {
                 ));
             }
         }
-        File::open(self.path.parent().ok_or("Journal has no parent")?)
-            .and_then(|directory| directory.sync_all())
+        sync_directory(self.path.parent().ok_or("Journal has no parent")?)
             .map_err(|e| format!("Sync migration backup directory: {e}"))
     }
 }
 
-#[cfg(unix)]
+/// Makes a directory's new entries durable. Unix syncs the directory; on
+/// Windows a directory cannot be opened as a file for flushing, and NTFS
+/// journals the entry itself, so there is nothing to do.
+pub(crate) fn sync_directory(directory: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        File::open(directory).and_then(|directory| directory.sync_all())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = directory;
+        Ok(())
+    }
+}
+/// An exclusive lock on a lock file, held for as long as the guard lives.
+/// Closing the file releases it, including after process failure, so a lock
+/// file is never unlinked: another process may already have it open to lock.
 pub(crate) struct Lock {
     _file: File,
 }
-#[cfg(unix)]
 impl Drop for Lock {
     fn drop(&mut self) {
-        use std::os::fd::AsRawFd;
         // A concurrent fork can briefly inherit this open description before
         // exec closes it. Release our lock explicitly rather than waiting for
         // that unrelated child to close its inherited descriptor.
-        // SAFETY: this guard owns the live descriptor and its exclusive lock.
-        unsafe {
-            libc::flock(self._file.as_raw_fd(), libc::LOCK_UN);
-        }
+        let _ = self._file.unlock();
     }
 }
-#[cfg(unix)]
+/// The commit lock: an exclusive, nonblocking whole-file lock on `path`
+/// (`flock` on Linux, `LockFileEx` on Windows), created when absent.
 pub(crate) fn lock(path: &Path) -> Result<Lock, String> {
-    use std::{fs::OpenOptions, os::fd::AsRawFd};
+    use std::fs::OpenOptions;
     let file = OpenOptions::new()
         .read(true)
         .write(true)
@@ -9033,14 +9043,8 @@ pub(crate) fn lock(path: &Path) -> Result<Lock, String> {
         .truncate(false)
         .open(path)
         .map_err(|e| e.to_string())?;
-    // SAFETY: the descriptor is live for this call and owned by Lock until drop.
-    // Closing releases flock, including after process failure; never unlink its inode.
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        return Err(format!(
-            "Character storage is busy: {}",
-            std::io::Error::last_os_error()
-        ));
-    }
+    file.try_lock()
+        .map_err(|e| format!("Character storage is busy: {e}"))?;
     Ok(Lock { _file: file })
 }
 /// re875: an open-file-description write lock on byte 1 of `path` (the
@@ -9075,9 +9079,32 @@ pub(crate) fn session_lock(path: &Path, create: bool) -> Result<Lock, String> {
     }
     Ok(Lock { _file: file })
 }
+/// The session lock where byte-range and whole-file locks are one kind
+/// (Windows `LockFileEx`: the commit lock spans every byte, so a range of
+/// the same file would conflict with it): an exclusive whole-file lock on
+/// the companion `.journeys.session.lock` beside `path`, with the same
+/// guard semantics. Without `create`, `path` must already exist and
+/// nothing is created when it does not.
 #[cfg(not(unix))]
-pub(crate) fn lock(_path: &Path) -> Result<(), String> {
-    Err("Character storage locking is not available on this platform.".into())
+pub(crate) fn session_lock(path: &Path, create: bool) -> Result<Lock, String> {
+    use std::fs::OpenOptions;
+    OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(create)
+        .truncate(false)
+        .open(path)
+        .map_err(|e| e.to_string())?;
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.with_extension("session.lock"))
+        .map_err(|e| e.to_string())?;
+    file.try_lock()
+        .map_err(|e| format!("Character is in use: {e}"))?;
+    Ok(Lock { _file: file })
 }
 
 #[cfg(test)]
@@ -17968,7 +17995,6 @@ mod tests {
             full.clone()
         );
     }
-    #[cfg(unix)]
     #[test]
     fn child_lock_probe() {
         let Some(path) = std::env::var_os("FFXI_JOURNAL_TEST_LOCK") else {
@@ -17980,7 +18006,6 @@ mod tests {
         let mut byte = [0];
         let _ = std::io::stdin().read_exact(&mut byte);
     }
-    #[cfg(unix)]
     #[test]
     fn process_lock_blocks_another_writer_and_recovers_after_child_is_killed() {
         use std::{
@@ -18031,6 +18056,17 @@ mod tests {
         assert_eq!(store.load().unwrap(), None);
         child.0.kill().unwrap();
         child.0.wait().unwrap();
+        // Windows releases a dead process's locks soon after it exits, not
+        // necessarily by the time it is reaped.
+        #[cfg(windows)]
+        {
+            let until = Instant::now() + Duration::from_secs(10);
+            while store.commit(None, &journal).is_err() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            assert_eq!(store.load().unwrap(), Some(journal.clone()));
+        }
+        #[cfg(not(windows))]
         store.commit(None, &journal).unwrap();
         assert_eq!(store.load().unwrap(), Some(journal.clone()));
         fs::remove_dir_all(root).unwrap();
@@ -19108,7 +19144,6 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
-    #[cfg(unix)]
     #[test]
     fn durable_commit_rejects_stale_writers_foreign_identity_and_busy_lock() {
         let root = std::env::temp_dir().join(format!(
@@ -19127,7 +19162,6 @@ mod tests {
         let original = fs::read(&store.path).unwrap();
         assert!(store.commit(None, &journal).is_err());
         let next = journal.travel(sample(126), sample(125)).unwrap();
-        #[cfg(unix)]
         {
             let guard = lock(&store.path.with_extension("journeys.lock")).unwrap();
             assert!(store.commit(Some(1), &next).is_err());

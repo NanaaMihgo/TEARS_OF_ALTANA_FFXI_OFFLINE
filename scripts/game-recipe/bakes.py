@@ -17,7 +17,7 @@ WEATHER_TABLE = 'crates/world-core/content/weather/zone-weather.tsv'
 
 def weather_areas():
     ids = []
-    for line in (ROOT / WEATHER_TABLE).read_text().splitlines():
+    for line in (ROOT / WEATHER_TABLE).read_text(encoding='utf-8').splitlines():
         if line.strip() and not line.startswith('#'):
             ids.append(line.split('\t')[0])
     return ids[1:] if ids and not ids[0].isdigit() else ids

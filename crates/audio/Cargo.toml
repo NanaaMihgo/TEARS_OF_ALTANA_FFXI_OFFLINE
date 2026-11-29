@@ -8,4 +8,17 @@ description = "Audio playback: BGM/BGS, UI and world SFX"
 [dependencies]
 log.workspace = true
 formats.workspace = true
+
+# ALSA is loaded at run time, so building needs no ALSA development package.
+[target.'cfg(target_os = "linux")'.dependencies]
 libloading = "0.8.9"
+
+# WASAPI. The same `windows` release wgpu and gilrs already build on Windows,
+# so it adds features, not a crate.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+] }

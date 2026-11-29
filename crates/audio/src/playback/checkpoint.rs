@@ -881,13 +881,12 @@ mod tests {
         assert_eq!(c.frames.load(Ordering::Relaxed), 0);
         assert!(!c.owned.lock().unwrap().staging);
     }
-    #[cfg(target_os = "linux")]
     #[test]
     fn fire_audio_null_backend_real_worker_fence_stage_and_fresh_stream() {
         if std::env::var_os("FFXI_FIRE_AUDIO_NULL_TEST").is_none() {
             return;
         }
-        // Explicit ALSA null only: exercises actual worker/FFI/FIFO/transaction,
+        // Explicit null device only (ALSA's on Linux, the software one elsewhere): exercises actual worker/FFI/FIFO/transaction,
         // and makes no assertion about a physical device's audible frontier.
         fn wait<T>(mut poll: impl FnMut() -> Result<Option<T>, String>) -> T {
             let deadline = std::time::Instant::now() + Duration::from_secs(2);
@@ -1039,7 +1038,6 @@ mod tests {
         assert_eq!(pool.sample(0), 50);
         assert_eq!(phase, Duration::from_nanos(501));
     }
-    #[cfg(target_os = "linux")]
     #[test]
     fn fire_audio_run_active_transition_preserves_owned_queue_before_and_after_fence() {
         let mut device = FakeQueue {

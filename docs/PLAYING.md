@@ -24,6 +24,12 @@ runs are in [TOOLS.md](TOOLS.md)). Saves and settings live in
 `FFXI_SAVE_DIR`, or by default `$XDG_DATA_HOME/ffxi-new-engine/saves`
 (`~/.local/share/ffxi-new-engine/saves`).
 
+Windows builds in CI but has not been play-tested: the builder runs there
+(`python scripts\build-game.py ...`, with `ffmpeg.exe` on `PATH`) and the
+folder's engine is `engine.exe`, but `play.sh` needs bash and there is no
+Windows launcher yet. Without `FFXI_SAVE_DIR` the saves go to
+`%LOCALAPPDATA%\ffxi-new-engine\saves`.
+
 The title's Select Character lists up to eight characters of the saves
 folder, with the highlighted one drawn in its race, face and gear. Up/Down
 choose, Enter plays, Esc goes back. Config on the title opens Settings.

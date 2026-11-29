@@ -78,7 +78,7 @@ def creatures(ctx, stage):
     listing = stage / 'exported.txt'
     tool_run(name, 'event_creature_export', ctx, ctx.data, export, *[r['key'] for r in rows],
              stdout=listing)
-    printed = [l.split('\t') for l in listing.read_text().splitlines() if l.strip()]
+    printed = [l.split('\t') for l in listing.read_text(encoding='utf-8').splitlines() if l.strip()]
     for row, got in zip(rows, printed):
         if got != [row['identity'], row['exported']]:
             raise StepFailed(f'event_creature_export gave {got} for {row["key"]}, '
@@ -88,7 +88,7 @@ def creatures(ctx, stage):
     for row in rows:
         os.replace(export / row['exported'], out / row['file'])
     (out / 'event-creatures.registry').write_text(
-        'FFXI_CREATURES_V1\n' + ''.join(f'{r["identity"]}\t{r["file"]}\n' for r in rows))
+        'FFXI_CREATURES_V1\n' + ''.join(f'{r["identity"]}\t{r["file"]}\n' for r in rows), **TEXT)
     shutil.rmtree(export)
 
 
@@ -121,7 +121,7 @@ STAGES = table('event-stages.tsv')
 def stages(ctx, stage):
     name = 'events:events/event.stages'
     plan = stage / 'empty.plan'
-    plan.write_text('# An event stage has no area actors.\n')
+    plan.write_text('# An event stage has no area actors.\n', **TEXT)
     for r in STAGES:
         bundle, area = stage / 'events' / r['bundle'], stage / 'events' / r['area']
         ctx.sh(STEPS[name], [ctx.tool('viewer'), '--bake-zone', ctx.data / r['source'], bundle])
@@ -131,7 +131,7 @@ def stages(ctx, stage):
         'FFXI_EVENT_STAGES_V1\n'
         '# Event-only stages: areas a certified cutscene switches to (op 0x34)\n'
         '# that are not in the walkable world catalog. Drawn landscapes only.\n'
-        + ''.join(f'{r["name"]}\t{r["bundle"]}\t{r["area"]}\n' for r in STAGES))
+        + ''.join(f'{r["name"]}\t{r["bundle"]}\t{r["area"]}\n' for r in STAGES), **TEXT)
 
 
 step('events:events/event.stages', G,

@@ -1,5 +1,10 @@
-//! Exclusive Linux output for read-only asset proof tools. This does not publish
-//! caches, profiles, or gameplay capabilities. All roots are explicit absolute paths.
+//! Exclusive output for read-only asset proof tools (Linux and Windows). This
+//! does not publish caches, profiles, or gameplay capabilities. All roots are
+//! explicit absolute paths.
+//!
+//! Linux pins each held directory through `/proc/self/fd`. Windows holds each
+//! directory open without delete sharing, so it cannot be renamed, replaced
+//! or removed while held, and names files below its held path.
 use std::{
     ffi::OsStr,
     fs::{self, File, Metadata, OpenOptions},
@@ -32,11 +37,13 @@ fn no_symlinks(path: &Path) -> Result<PathBuf> {
     }
     let mut current = PathBuf::new();
     for part in path.components() {
-        if matches!(
-            part,
-            Component::ParentDir | Component::CurDir | Component::Prefix(_)
-        ) {
-            return Err("Unsafe proof output path".into());
+        match crate::local_path::part(&part) {
+            crate::local_path::Part::Refuse => return Err("Unsafe proof output path".into()),
+            crate::local_path::Part::Drive => {
+                current.push(part);
+                continue;
+            }
+            crate::local_path::Part::Inspect => {}
         }
         current.push(part);
         if fs::symlink_metadata(&current)
@@ -56,7 +63,15 @@ fn same_object(a: &Metadata, b: &Metadata) -> bool {
         use std::os::unix::fs::MetadataExt;
         a.file_type() == b.file_type() && a.dev() == b.dev() && a.ino() == b.ino()
     }
-    #[cfg(not(unix))]
+    // Windows: the held directories cannot be renamed or replaced (see
+    // `open_directory`); a file is the same object when its type and creation
+    // time match.
+    #[cfg(windows)]
+    {
+        a.file_type() == b.file_type()
+            && matches!((a.created(), b.created()), (Ok(x), Ok(y)) if x == y)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (a, b);
         false
@@ -84,16 +99,30 @@ fn verify_file(file: &File, path: &Path, expected: &Metadata) -> Result<()> {
     }
     Ok(())
 }
-fn pinned_path(directory: &File, name: &OsStr) -> PathBuf {
+fn pinned_path(directory: &Directory, name: &OsStr) -> PathBuf {
     #[cfg(target_os = "linux")]
     {
         use std::os::fd::AsRawFd;
-        PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd())).join(name)
+        PathBuf::from(format!("/proc/self/fd/{}", directory.file.as_raw_fd())).join(name)
     }
-    #[cfg(not(target_os = "linux"))]
+    // The held directory cannot move (see `open_directory`), so its path is pinned.
+    #[cfg(windows)]
+    {
+        directory.path.join(name)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (directory, name);
         PathBuf::new() // Creation fails closed on platforms without the pinned API.
+    }
+}
+/// Makes a held directory's new entries durable. Windows cannot flush a
+/// directory opened for reading and journals the entry itself (NTFS).
+fn sync_directory(directory: &File) -> std::io::Result<()> {
+    if cfg!(windows) {
+        Ok(())
+    } else {
+        directory.sync_all()
     }
 }
 struct Directory {
@@ -108,7 +137,8 @@ impl Directory {
         if !expected.is_dir() {
             return Err("Proof root/parent is not a directory".into());
         }
-        let file = File::open(&path).map_err(|e| format!("Open proof directory: {e}"))?;
+        let file = crate::local_path::open_directory(&path)
+            .map_err(|e| format!("Open proof directory: {e}"))?;
         verify_file(&file, &path, &expected)?;
         Ok(Self {
             path,
@@ -132,8 +162,8 @@ pub struct Output {
 }
 impl Output {
     pub fn create(output: &Path, allowed_root: &Path, owned_root: &Path) -> Result<Self> {
-        if !cfg!(target_os = "linux") {
-            return Err("Pinned proof output currently requires Linux".into());
+        if !cfg!(any(target_os = "linux", windows)) {
+            return Err("Pinned proof output currently requires Linux or Windows".into());
         }
         if !output.is_absolute() {
             return Err("Proof output must be an explicit absolute path".into());
@@ -154,7 +184,7 @@ impl Output {
         allowed.verify()?;
         owned.verify()?;
         parent.verify()?;
-        let pinned = pinned_path(&parent.file, name.as_ref());
+        let pinned = pinned_path(&parent, name.as_ref());
         fs::create_dir(&pinned).map_err(|e| format!("Create exclusive proof output: {e}"))?;
         // Open through the held parent, then prove that this is still the newly
         // visible directory before any proof bytes can be published.
@@ -162,7 +192,7 @@ impl Output {
         if !expected.is_dir() || expected.file_type().is_symlink() {
             return Err("Created proof output was substituted".into());
         }
-        let file = File::open(&pinned).map_err(|e| e.to_string())?;
+        let file = crate::local_path::open_directory(&pinned).map_err(|e| e.to_string())?;
         let output = Self {
             allowed,
             owned,
@@ -174,11 +204,7 @@ impl Output {
             },
         };
         output.verify()?;
-        output
-            .parent
-            .file
-            .sync_all()
-            .map_err(|e| format!("Sync proof parent: {e}"))?;
+        sync_directory(&output.parent.file).map_err(|e| format!("Sync proof parent: {e}"))?;
         Ok(output)
     }
     pub fn path(&self) -> &Path {
@@ -201,7 +227,7 @@ impl Output {
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(pinned_path(&self.directory.file, name.as_ref()))
+            .open(pinned_path(&self.directory, name.as_ref()))
             .map_err(|e| format!("Create exclusive proof file: {e}"))?;
         let identity = file.metadata().map_err(|e| e.to_string())?;
         if !identity.is_file() {
@@ -215,14 +241,11 @@ impl Output {
             .map_err(|e| format!("Write proof file: {e}"))?;
         verify_file(&file, &path, &identity)?;
         self.verify()?;
-        self.directory
-            .file
-            .sync_all()
-            .map_err(|e| format!("Sync proof output: {e}"))
+        sync_directory(&self.directory.file).map_err(|e| format!("Sync proof output: {e}"))
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", windows)))]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -255,7 +278,7 @@ mod tests {
         let allowed = temp.dir("allowed");
         let owned = temp.dir("owned");
         let writer = Output::create(&allowed.join("new"), &allowed, &owned).unwrap();
-        assert_eq!(writer.path(), allowed.join("new"));
+        assert_eq!(writer.path(), allowed.canonicalize().unwrap().join("new"));
         writer.write("frame-001.png", b"original").unwrap();
         assert!(writer.write("frame-001.png", b"replacement").is_err());
         assert_eq!(
@@ -285,6 +308,7 @@ mod tests {
         let under_allowed = temp.dir("nested-owned");
         assert!(Output::create(&under_allowed.join("new"), &temp.0, &under_allowed).is_err());
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn proof_output_refuses_symlink_components_and_existing_file() {
         use std::os::unix::fs::symlink;
@@ -305,6 +329,7 @@ mod tests {
         assert!(writer.write("frame.png", b"refuse").is_err());
         assert_eq!(fs::read(outside.join("target")).unwrap(), b"retained");
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn proof_output_detects_directory_and_parent_substitution() {
         use std::os::unix::fs::symlink;
@@ -332,6 +357,7 @@ mod tests {
         assert!(!outside.join("child").exists());
         assert!(!allowed.join("moved-parent/child/redirected").exists());
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn proof_output_detects_allowed_and_owned_root_substitution() {
         let temp = Temp::new();
@@ -349,5 +375,26 @@ mod tests {
         assert!(writer.verify().is_err());
         assert!(writer.write("refused", b"refuse").is_err());
         assert!(!temp.0.join("moved-allowed/second/refused").exists());
+    }
+    /// Windows: what Linux detects after the fact cannot happen, since the
+    /// held output, parent and roots refuse to be renamed while held.
+    #[cfg(windows)]
+    #[test]
+    fn proof_output_held_directories_cannot_be_moved() {
+        let temp = Temp::new();
+        let allowed = temp.dir("allowed");
+        let owned = temp.dir("owned");
+        let parent = allowed.join("parent");
+        fs::create_dir(&parent).unwrap();
+        let writer = Output::create(&parent.join("child"), &allowed, &owned).unwrap();
+        writer.write("retained", b"original").unwrap();
+        assert!(fs::rename(writer.path(), parent.join("moved")).is_err());
+        assert!(fs::rename(&parent, allowed.join("moved-parent")).is_err());
+        assert!(fs::rename(&owned, temp.0.join("moved-owned")).is_err());
+        assert!(fs::rename(&allowed, temp.0.join("moved-allowed")).is_err());
+        writer.write("second", b"still pinned").unwrap();
+        writer.verify().unwrap();
+        drop(writer);
+        fs::rename(&owned, temp.0.join("moved-owned")).unwrap();
     }
 }

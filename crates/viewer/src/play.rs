@@ -14278,7 +14278,7 @@ mod tests {
                 .count();
             assert!(changed > 300, "player did not appear in the follow camera");
             combined
-                .write_png(std::path::Path::new("/tmp/ffxi-exploration.png"))
+                .write_png(&crate::test_capture("ffxi-exploration.png"))
                 .unwrap();
             let mut hud = crate::load_hud().expect("installed font for HUD QA");
             hud.set_interaction(play.interaction_lines(), play.conversation.is_open());
@@ -14319,7 +14319,7 @@ mod tests {
                 );
             }
             frame
-                .write_png(std::path::Path::new("/tmp/ffxi-exploration-hud.png"))
+                .write_png(&crate::test_capture("ffxi-exploration-hud.png"))
                 .unwrap();
             for _ in 0..15 {
                 play.update(input, 1.0 / 60.0);
@@ -14353,7 +14353,7 @@ mod tests {
                 Some(&overlay),
             );
             dialogue
-                .write_png(std::path::Path::new("/tmp/ffxi-npc-dialogue.png"))
+                .write_png(&crate::test_capture("ffxi-npc-dialogue.png"))
                 .unwrap();
         }
     }

@@ -30,6 +30,11 @@ Options:
 Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
 45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
 only for playing, not for building.
+
+Windows: the same command (python scripts/build-game.py ...) with the MSVC
+Rust toolchain and ffmpeg.exe on PATH; the package's engine is engine.exe.
+No shell is needed to build. The package checks at the end start the game
+through play.sh, so they are skipped there (not yet play-tested on Windows).
 """
 import argparse
 import concurrent.futures
@@ -41,10 +46,16 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+WINDOWS = os.name == 'nt'
+EXE = '.exe' if WINDOWS else ''   # the suffix of the engine's executables
+# Text the builder writes is UTF-8 with \n line ends on every system (the
+# package's text files and its own records), as it reads it.
+TEXT = {'encoding': 'utf-8', 'newline': '\n'}
 RECIPE = ROOT / 'scripts' / 'game-recipe'
 FORMAT = 'tears-of-altana-offline-build-v1'
 
@@ -81,21 +92,25 @@ class Context:
         self.out = Path(args.out).resolve()
         self.state = self.out / '.build'
         self.logs = self.state / 'logs'
-        self.tmp = Path(os.environ.get('TMPDIR') or '/tmp').resolve()
+        self.tmp = Path(os.environ.get('TMPDIR')
+                        or (tempfile.gettempdir() if WINDOWS else '/tmp')).resolve()
         self.target = Path(os.environ.get('CARGO_TARGET_DIR') or ROOT / 'target').resolve()
         self.lock = threading.Lock()
 
     def tool(self, name):
         if name == 'viewer':
-            return self.target / 'release' / 'viewer'
-        return self.target / 'release' / 'examples' / name
+            return self.target / 'release' / f'viewer{EXE}'
+        return self.target / 'release' / 'examples' / f'{name}{EXE}'
 
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('FFXI_')}
         env['TMPDIR'] = str(self.tmp)
+        if WINDOWS:   # the tools' temporary folder there (Rust reads TMP, not TMPDIR)
+            env['TMP'] = env['TEMP'] = str(self.tmp)
         if self.data:
             env['FFXI_DATA_DIR'] = str(self.data)
-        if shutil.which('ffmpeg'):   # the music and voice decoders (default /usr/bin/ffmpeg)
+        # The music and voice decoders (default /usr/bin/ffmpeg; on Windows ffmpeg.exe on PATH).
+        if shutil.which('ffmpeg'):
             env['FFXI_BAKE_FFMPEG'] = shutil.which('ffmpeg')
         env.update({k: str(v) for k, v in extra.items()})
         return env
@@ -104,7 +119,7 @@ class Context:
         """Run a command, appending its output to the step's log."""
         cmd = [str(c) for c in cmd]
         log = self.logs / f'{slug(step.name)}.log'
-        with open(log, 'a') as f:
+        with open(log, 'a', encoding='utf-8') as f:
             f.write(f'$ {" ".join(cmd)}\n')
             f.flush()
             started = time.monotonic()
@@ -117,7 +132,7 @@ class Context:
                     out.close()
             f.write(f'# exit {rc} after {time.monotonic() - started:.1f} s\n')
         if rc != 0:
-            raise StepFailed(f'{cmd[0].rsplit("/", 1)[-1]} exited {rc}; see {log}')
+            raise StepFailed(f'{Path(cmd[0]).name} exited {rc}; see {log}')
 
 
 class StepFailed(Exception):
@@ -139,7 +154,7 @@ def sha256(path, chunk=1 << 22):
 
 def recipe_lines(name):
     """Non-comment, non-blank lines of a scripts/game-recipe file."""
-    lines = (RECIPE / name).read_text().splitlines()
+    lines = (RECIPE / name).read_text(encoding='utf-8').splitlines()
     return [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
 
 
@@ -178,11 +193,14 @@ step('rules', 'core',
      tools=['pack_marker'])
 
 
+ENGINE = f'engine{EXE}'   # the package's engine executable (engine.exe on Windows)
+
+
 def copy_engine(ctx, stage):
-    shutil.copy2(ctx.tool('viewer'), stage / 'engine')
+    shutil.copy2(ctx.tool('viewer'), stage / ENGINE)
 
 
-step('engine', 'core', ['engine'], copy_engine, tools=['viewer'])
+step('engine', 'core', [ENGINE], copy_engine, tools=['viewer'])
 
 
 def write_launcher(ctx, stage):
@@ -196,10 +214,11 @@ step('launcher', 'core', ['play.sh'], write_launcher, inputs=['scripts/game-reci
 # Groups whose recipes live in their own files (scripts/game-recipe/*.py),
 # each defining steps with the helpers above.
 for module in sorted(RECIPE.glob('*.py')):
-    code = compile(module.read_text(), str(module), 'exec')
+    code = compile(module.read_text(encoding='utf-8'), str(module), 'exec')
     exec(code, {'step': step, 'STEPS': STEPS, 'Step': Step, 'StepFailed': StepFailed,
                 'recipe_lines': recipe_lines, 'ROOT': ROOT, 'RECIPE': RECIPE,
                 'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
+                'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE,
                 '__name__': f'game_recipe.{module.stem}'})
 
 
@@ -260,7 +279,7 @@ def inputs_digest(step_):
         path = ROOT / rel
         files = sorted(p for p in path.rglob('*') if p.is_file()) if path.is_dir() else [path]
         for p in files:
-            h.update(str(p.relative_to(ROOT)).encode() + b'\0' + p.read_bytes() + b'\0')
+            h.update(p.relative_to(ROOT).as_posix().encode() + b'\0' + p.read_bytes() + b'\0')
     return h.hexdigest()
 
 
@@ -268,7 +287,7 @@ def inputs_digest(step_):
 # Running
 
 def step_key(ctx, s):
-    deps = {d: json.loads((ctx.state / f'{slug(d)}.json').read_text())['key'] for d in s.deps}
+    deps = {d: json.loads((ctx.state / f'{slug(d)}.json').read_text(encoding='utf-8'))['key'] for d in s.deps}
     key = {'format': FORMAT, 'outputs': s.outputs, 'deps': deps,
            'tools': tool_digest(ctx, s), 'inputs': inputs_digest(s)}
     if s.params is not None:
@@ -280,7 +299,7 @@ def up_to_date(ctx, s, key):
     record = ctx.state / f'{slug(s.name)}.json'
     if not record.exists():
         return False
-    done = json.loads(record.read_text())
+    done = json.loads(record.read_text(encoding='utf-8'))
     if done['key'] != key:
         return False
     return all((ctx.out / p).exists() and (ctx.out / p).stat().st_size == f['bytes']
@@ -298,7 +317,7 @@ def run_step(ctx, s):
     stage.mkdir(parents=True)
     for rel in {str(Path(p).parent) for p in s.outputs}:
         (stage / rel).mkdir(parents=True, exist_ok=True)
-    (ctx.logs / f'{slug(s.name)}.log').write_text('')
+    (ctx.logs / f'{slug(s.name)}.log').write_text('', **TEXT)
     started = time.monotonic()
     s.run(ctx, stage)
     written = []
@@ -306,7 +325,7 @@ def run_step(ctx, s):
         if not rel.endswith('/'):
             written.append(rel)
             continue
-        found = sorted(str(p.relative_to(stage)) for p in (stage / rel).rglob('*')
+        found = sorted(p.relative_to(stage).as_posix() for p in (stage / rel).rglob('*')
                        if p.is_file() or p.is_symlink())
         if not found:
             raise StepFailed(f'{s.name} wrote nothing in {rel}')
@@ -319,7 +338,7 @@ def run_step(ctx, s):
         files[rel] = {'bytes': src.stat().st_size, 'sha256': sha256(src)}
     record = ctx.state / f'{slug(s.name)}.json'
     if record.exists():   # files an earlier run of this step wrote and this one did not
-        for rel in json.loads(record.read_text())['files']:
+        for rel in json.loads(record.read_text(encoding='utf-8'))['files']:
             if rel not in files:
                 (ctx.out / rel).unlink(missing_ok=True)
     for rel in written:
@@ -329,7 +348,7 @@ def run_step(ctx, s):
     shutil.rmtree(stage)
     (ctx.state / f'{slug(s.name)}.json').write_text(json.dumps(
         {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': files},
-        indent=1, sort_keys=True) + '\n')
+        indent=1, sort_keys=True) + '\n', **TEXT)
     return f'{time.monotonic() - started:.0f} s'
 
 
@@ -390,7 +409,15 @@ def run_all(ctx, steps, jobs, force):
 # Checks on the finished package
 
 def run_checks(ctx, reference, reference_checks=None):
+    """The package checks, through the package's launcher. True when they
+    pass, None when they cannot run here (Windows: play.sh needs bash)."""
     play = ctx.out / 'play.sh'
+    if WINDOWS:
+        print('  checks not run: they start the game through play.sh, which needs bash '
+              '(Linux); run them there or with the launcher once it can', flush=True)
+        if reference:
+            compare_files(ctx, reference)
+        return None
     results = ctx.state / 'checks'
     results.mkdir(parents=True, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith('FFXI_')}
@@ -405,7 +432,7 @@ def run_checks(ctx, reference, reference_checks=None):
         with open(out, 'w') as f:
             rc = subprocess.run([play, f'--check-{check}'], env=env, stdout=f,
                                 stderr=subprocess.STDOUT).returncode
-        text = out.read_text()
+        text = out.read_text(encoding='utf-8')
         counts = {w: sum(1 for l in text.splitlines() if l.startswith(w)) for w in ('PASS', 'GAP', 'FAIL')}
         print(f'         exit {rc}: {counts["PASS"]} pass, {counts["GAP"]} gap, {counts["FAIL"]} fail', flush=True)
         ok &= rc == 0 and counts['FAIL'] == 0
@@ -432,7 +459,7 @@ def compare_check(ref, text):
     if not ref.exists():
         print(f'         (no {ref.name} in the reference)')
         return True
-    ours, theirs = _verdicts(text), _verdicts(ref.read_text())
+    ours, theirs = _verdicts(text), _verdicts(ref.read_text(encoding='utf-8'))
     our_set, our_pass = set(ours), {_shape(l) for l in ours if l.startswith('PASS')}
     lost = [l for l in theirs if l.startswith('PASS') and _shape(l) not in our_pass]
     changed = [l for l in theirs if l not in our_set and l not in lost]
@@ -452,7 +479,7 @@ def _our_files(ctx):
     for record in ctx.state.glob('*.json'):
         if record.name == 'build.json':
             continue
-        for rel, f in json.loads(record.read_text()).get('files', {}).items():
+        for rel, f in json.loads(record.read_text(encoding='utf-8')).get('files', {}).items():
             files[rel] = (f['bytes'], f['sha256'])
     return files
 
@@ -460,8 +487,8 @@ def _our_files(ctx):
 def _reference_files(ref):
     manifest = ref / 'manifest.json'
     if manifest.is_file():
-        return {f['path']: (f['bytes'], f['sha256']) for f in json.loads(manifest.read_text())['files']}
-    return {str(p.relative_to(ref)): (p.stat().st_size, sha256(p)) for p in ref.rglob('*')
+        return {f['path']: (f['bytes'], f['sha256']) for f in json.loads(manifest.read_text(encoding='utf-8'))['files']}
+    return {p.relative_to(ref).as_posix(): (p.stat().st_size, sha256(p)) for p in ref.rglob('*')
             if p.is_file() and '.build' not in p.relative_to(ref).parts}
 
 
@@ -478,7 +505,7 @@ def compare_files(ctx, reference):
         rows.append('\t'.join([rel, kind, str(a[0]) if a else '-', str(b[0]) if b else '-',
                                a[1] if a else '-', b[1] if b else '-']))
     (ctx.state / 'compare.tsv').write_text('path\tstatus\tbytes\treference_bytes\tsha256\treference_sha256\n'
-                                           + ''.join(r + '\n' for r in rows))
+                                           + ''.join(r + '\n' for r in rows), **TEXT)
     summary = ', '.join(f'{n} {k}' for k, n in counts.items())
     print(f'  files  {len(ours)} here, {len(theirs)} in the reference: {summary} (.build/compare.tsv)')
     return counts
@@ -537,7 +564,8 @@ def main():
         return
     ctx = Context(args)
     if args.check_only:
-        sys.exit(0 if run_checks(ctx, args.reference, args.reference_checks) else 1)
+        ok = run_checks(ctx, args.reference, args.reference_checks)
+        sys.exit(2 if ok is None else 0 if ok else 1)
 
     steps = select([n for n in args.only.split(',') if n])
     preflight(ctx, steps)
@@ -559,12 +587,16 @@ def main():
         'source_clean': subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT,
                                        capture_output=True, text=True).stdout == '',
         'steps': sorted(steps),
-    }, indent=1) + '\n')
+    }, indent=1) + '\n', **TEXT)
     if args.only:
         print('done (partial build: --only); run without --only to finish and check the game')
         return
     print('checking the finished game...', flush=True)
-    if not run_checks(ctx, args.reference, args.reference_checks):
+    ok = run_checks(ctx, args.reference, args.reference_checks)
+    if ok is None:
+        print(f'done, unchecked: the game is in {ctx.out} (its engine is {ENGINE})')
+        return
+    if not ok:
         sys.exit('the game was built but a check failed; see .build/checks/')
     print(f'done. Play with: {ctx.out}/play.sh')
 

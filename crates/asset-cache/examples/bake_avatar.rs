@@ -13,7 +13,6 @@ use std::{
     fs,
     io::{Read, Write},
     path::{Component, Path, PathBuf},
-    process::{Command, Stdio},
 };
 use world_core::appearance::{calibration_identity, Appearance, HUME_FEMALE_ASSEMBLY};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -36,11 +35,15 @@ fn no_symlinks(path: &Path) -> Result<PathBuf> {
     };
     let mut current = PathBuf::new();
     for part in absolute.components() {
-        if matches!(
-            part,
-            Component::ParentDir | Component::CurDir | Component::Prefix(_)
-        ) {
-            return Err("Unsafe avatar output/source path".into());
+        match asset_cache::local_path::part(&part) {
+            asset_cache::local_path::Part::Refuse => {
+                return Err("Unsafe avatar output/source path".into())
+            }
+            asset_cache::local_path::Part::Drive => {
+                current.push(part);
+                continue;
+            }
+            asset_cache::local_path::Part::Inspect => {}
         }
         current.push(part);
         if fs::symlink_metadata(&current)?.file_type().is_symlink() {
@@ -107,12 +110,12 @@ impl Output {
         if !parent_identity.is_dir() {
             return Err("Output parent is not a directory".into());
         }
-        let parent = fs::File::open(&parent_path)?;
+        let parent = asset_cache::local_path::open_directory(&parent_path)?;
         verify_handle(&parent, &parent_path, &parent_identity)?;
         let name = path.file_name().ok_or("Missing output name")?;
         let pinned = through_directory(&parent, &parent_path, name);
         fs::create_dir(&pinned)?;
-        let directory = fs::File::open(&pinned)?;
+        let directory = asset_cache::local_path::open_directory(&pinned)?;
         let identity = directory.metadata()?;
         let output = Self {
             path: parent_path.join(name),
@@ -157,33 +160,12 @@ impl Output {
         self.verify()
     }
 }
+/// Lowercase hex SHA-256, computed in process (the crate's FIPS-checked
+/// implementation) so no platform hashing utility is needed.
 fn sha256(bytes: &[u8]) -> Result<String> {
-    let mut child = Command::new("/usr/bin/sha256sum")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    child
-        .stdin
-        .take()
-        .ok_or("Missing SHA256 input")?
-        .write_all(bytes)?;
-    let output = child.wait_with_output()?;
-    if !output.status.success() || !output.stderr.is_empty() {
-        return Err("SHA256 calculation failed".into());
-    }
-    let text = std::str::from_utf8(&output.stdout)?;
-    let hash = text
-        .strip_suffix("  -\n")
-        .ok_or("Unexpected SHA256 output")?;
-    if hash.len() != 64
-        || !hash
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    {
-        return Err("Invalid SHA256 output".into());
-    }
-    Ok(hash.to_owned())
+    Ok(asset_cache::external_decode::hex(
+        &asset_cache::external_decode::sha256(bytes),
+    ))
 }
 fn prove_source(root: &Path, index: usize) -> Result<()> {
     let (relative, expected) = body_probe::FILES[index];

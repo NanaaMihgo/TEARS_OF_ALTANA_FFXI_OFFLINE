@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -56,7 +57,7 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.runs, [['free.txt']])
         self.assertEqual(self.run_all(['world:catalog']), {})
         self.assertEqual(self.run_all(['lines', 'later', 'free']), {})
-        self.assertEqual((self.ctx.out / 'zone.lines').read_text(), 'l')
+        self.assertEqual((self.ctx.out / 'zone.lines').read_text(encoding='utf-8'), 'l')
 
     def test_undefined_dep_fails_the_step_not_the_build(self):
         bg.step('scenes', 'events', ['scenes.providers'], self.writer({'scenes.providers': 's'}),
@@ -69,9 +70,9 @@ class Runner(unittest.TestCase):
         files = {'models/a.creature': '1', 'models/sub/b.creature': '22', 'models/models.list': '3'}
         bg.step('models', 'actors', ['models/'], lambda ctx, stage: self.writer(files)(ctx, stage))
         self.assertEqual(self.run_all(['models']), {})
-        record = json.loads((self.ctx.state / 'models.json').read_text())
+        record = json.loads((self.ctx.state / 'models.json').read_text(encoding='utf-8'))
         self.assertEqual(sorted(record['files']), sorted(files))
-        self.assertEqual((self.ctx.out / 'models/sub/b.creature').read_text(), '22')
+        self.assertEqual((self.ctx.out / 'models/sub/b.creature').read_text(encoding='utf-8'), '22')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(bg.run_step(self.ctx, bg.STEPS['models']), 'up to date')
         del files['models/a.creature']
@@ -121,9 +122,43 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             counts = bg.compare_files(self.ctx, ref)
         self.assertEqual(counts, {'identical': 1, 'differs': 1, 'new': 1, 'missing': 1})
-        rows = (self.ctx.state / 'compare.tsv').read_text().splitlines()
+        rows = (self.ctx.state / 'compare.tsv').read_text(encoding='utf-8').splitlines()
         self.assertEqual([r.split('\t')[:2] for r in rows[1:]],
                          [['a.txt', 'identical'], ['b.txt', 'differs'], ['c.txt', 'new'], ['d.txt', 'missing']])
+
+
+class ScriptContext(bg.Context):
+    """A Context whose tools are Python scripts run by this interpreter, so the
+    recipe tests need no shell and run on Windows too."""
+
+    def tool(self, name):
+        return self.target / 'release' / ('' if name == 'viewer' else 'examples') / f'{name}.py'
+
+    def sh(self, step, cmd, **kw):
+        if str(cmd[0]).endswith('.py'):
+            cmd = [sys.executable, *cmd]
+        return super().sh(step, cmd, **kw)
+
+
+FAKE = """import sys
+from pathlib import Path
+a = sys.argv
+with open({log!r}, 'a', encoding='utf-8') as f:
+    f.write(Path(a[0]).stem + ' ' + ' '.join(a[1:]) + '\\n')
+"""
+
+
+def fake_tools(root):
+    """(ScriptContext over root/install -> root/pkg, tool writer, call log)."""
+    (root / 'target' / 'release' / 'examples').mkdir(parents=True)
+    log = root / 'calls'
+    ctx = ScriptContext(types.SimpleNamespace(data=str(root / 'install'), out=str(root / 'pkg')))
+    ctx.target = root / 'target'
+    ctx.logs.mkdir(parents=True)
+
+    def tool(name, body, logged=True):
+        (ctx.tool(name)).write_text((FAKE.format(log=str(log)) if logged else 'import sys\n') + body)
+    return ctx, tool, log
 
 
 class Bundles(unittest.TestCase):
@@ -133,23 +168,15 @@ class Bundles(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        tools = root / 'target' / 'release'
-        (tools / 'examples').mkdir(parents=True)
-        log = root / 'calls'
-
-        def tool(path, body):
-            path.write_text('#!/bin/sh\necho "$(basename $0) $*" >> ' + str(log) + '\n' + body)
-            path.chmod(0o755)
-        tool(tools / 'viewer', 'printf raw > "$3"\n')
+        ctx, tool, log = fake_tools(root)
+        tool('viewer', 'Path(a[3]).write_text("raw")\n')
         # bake_zone_water: checks the one catalog row, writes nothing (bundle unchanged)
-        tool(tools / 'examples' / 'bake_zone_water',
-             'tail -n 1 "$1" | cut -f 3 >> ' + str(log) + '\n'
-             'mkdir "$3"; printf "head\\nrow\\n" > "$3/water.tsv"\n')
+        tool('bake_zone_water',
+             'row = Path(a[1]).read_text().splitlines()[-1].split("\\t")[2]\n'
+             f'open({str(log)!r}, "a").write(row + "\\n")\n'
+             'Path(a[3]).mkdir(); Path(a[3], "water.tsv").write_text("head\\nrow\\n")\n')
         for name in ('add_cure_visuals', 'add_stone_visuals'):
-            tool(tools / 'examples' / name, 'cat "$1" > "$5"; printf +%s "$(basename $0)" >> "$5"\n')
-        ctx = bg.Context(types.SimpleNamespace(data=str(root / 'install'), out=str(root / 'pkg')))
-        ctx.target = root / 'target'
-        ctx.logs.mkdir(parents=True)
+            tool(name, 'Path(a[5]).write_text(Path(a[1]).read_text() + "+" + Path(a[0]).stem)\n')
         name = next(n for n, s in bg.STEPS.items() if n.startswith('world:') and s.params and
                     s.params.split('\tordinal ')[0].endswith(
                         'add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing'))
@@ -157,9 +184,9 @@ class Bundles(unittest.TestCase):
         stage.mkdir()
         bg.STEPS[name].run(ctx, stage)
         bundle = name[len('world:'):]
-        self.assertEqual((stage / bundle).read_text(), 'raw+add_cure_visuals+add_stone_visuals')
+        self.assertEqual((stage / bundle).read_text(encoding='utf-8'), 'raw+add_cure_visuals+add_stone_visuals')
         self.assertFalse((ctx.state / 'intermediate' / 'bundles' / bundle).exists())
-        lines = log.read_text().splitlines()
+        lines = log.read_text(encoding='utf-8').splitlines()
         calls = [l.split()[0] for l in lines[:-1]]
         self.assertEqual(calls, ['viewer', 'add_cure_visuals', 'add_stone_visuals', 'bake_zone_water'])
         self.assertIn('--fishing', lines[-2])
@@ -171,14 +198,9 @@ class Bundles(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        (root / 'target' / 'release' / 'examples').mkdir(parents=True)
-        log = root / 'calls'
-        tool = root / 'target' / 'release' / 'examples' / 'world_plan'
-        tool.write_text('#!/bin/sh\necho "$*" > ' + str(log) + '\n')
-        tool.chmod(0o755)
-        ctx = bg.Context(types.SimpleNamespace(data=str(root / 'install'), out=str(root / 'pkg')))
-        ctx.target = root / 'target'
-        ctx.logs.mkdir(parents=True)
+        ctx, tool, log = fake_tools(root)
+        tool('world_plan', f'import json; open({str(log)!r}, "w").write(json.dumps(sys.argv[1:]))\n',
+             logged=False)
         stage = root / 'stage'
         stage.mkdir()
         s = bg.STEPS['world:west-ronfaure.area']
@@ -188,7 +210,7 @@ class Bundles(unittest.TestCase):
                                      'west-ronfaure.shop'])
         self.assertIn('scripts/game-recipe/world/west-ronfaure.area-plan', s.inputs)
         s.run(ctx, stage)
-        words = log.read_text().split()
+        words = json.loads(log.read_text(encoding='utf-8'))
         self.assertEqual(words[0], 'bake')
         self.assertEqual(words[1:4], [str(ctx.out / 'ronfaure.bin'), str(bg.RECIPE / 'world'), str(stage)])
         self.assertEqual(words[6:], [str(ctx.out / 'west-ronfaure.creatures'), 'west-ronfaure.area',
@@ -200,7 +222,7 @@ class Bundles(unittest.TestCase):
                                        'southern-san-doria.shop'])
 
     def test_every_catalog_bundle_has_one_step(self):
-        catalog = (bg.RECIPE / 'world' / 'world.areas').read_text().splitlines()[1:]
+        catalog = (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
         named = {l.split('\t')[1] for l in catalog if l and not l.startswith('#')}
         steps = {n[len('world:'):] for n, s in bg.STEPS.items() if s.group == 'world' and n.endswith('.bin')}
         self.assertEqual(steps, named)
@@ -209,7 +231,7 @@ class Bundles(unittest.TestCase):
         self.assertIn('world:bundles', bg.STEPS['world:catalog'].deps)
 
     def test_every_catalog_row_has_one_step_and_world_holds_only_plans(self):
-        catalog = [l.split('\t') for l in (bg.RECIPE / 'world' / 'world.areas').read_text().splitlines()[1:]
+        catalog = [l.split('\t') for l in (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
                    if l and not l.startswith('#')]
         rows = {f'world:{r[2]}' for r in catalog}
         self.assertEqual(len(rows), 186)
@@ -220,6 +242,150 @@ class Bundles(unittest.TestCase):
         self.assertEqual(len(planned), 462)
         self.assertEqual(bg.STEPS['world:areas'].outputs,
                          ['world.areas', 'jungle.connections', 'rank-ten.connections'])
+
+
+class Portable(unittest.TestCase):
+    """What differs between Linux and Windows, checked on whichever runs this."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_tool_and_engine_names_carry_the_executable_suffix(self):
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
+        self.assertEqual(bg.EXE, '.exe' if os.name == 'nt' else '')
+        self.assertEqual(ctx.tool('viewer').name, 'viewer' + bg.EXE)
+        self.assertEqual(ctx.tool('ui_art'), ctx.target / 'release' / 'examples' / f'ui_art{bg.EXE}')
+        self.assertEqual(bg.STEPS['engine'].outputs, ['engine' + bg.EXE])
+        self.assertTrue(ctx.tmp.is_absolute())
+
+    def test_records_use_slashes_and_lf_line_ends(self):
+        saved = dict(bg.STEPS)
+        self.addCleanup(lambda: (bg.STEPS.clear(), bg.STEPS.update(saved)))
+        bg.STEPS.clear()
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
+        ctx.logs.mkdir(parents=True)
+
+        def run(ctx, stage):
+            (stage / 'models/sub').mkdir(parents=True)
+            (stage / 'models/sub/b.creature').write_bytes(b'x')
+        bg.step('models', 'actors', ['models/'], run)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bg.run_all(ctx, {'models': bg.STEPS['models']}, 1, []), {})
+        record = (ctx.state / 'models.json').read_bytes()
+        self.assertNotIn(b'\r', record)
+        self.assertEqual(list(json.loads(record)['files']), ['models/sub/b.creature'])
+
+    def test_checks_are_skipped_where_play_sh_cannot_run(self):
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
+        saved = bg.WINDOWS
+        self.addCleanup(lambda: setattr(bg, 'WINDOWS', saved))
+        bg.WINDOWS = True
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertIsNone(bg.run_checks(ctx, None))
+        self.assertIn('checks not run', out.getvalue())
+
+    def test_mog_rooms_bake_without_a_shell(self):
+        ctx, tool, log = fake_tools(self.root)
+        # The script exactly as bake_mog_houses writes it.
+        tool('bake_mog_houses', """out = Path(a[1]); (out / 'rooms').mkdir(parents=True)
+(out / 'mog.houses').write_text('rooms')
+script = ('#!/usr/bin/env bash\\n# bake the Mog House rooms. Usage: bake-rooms.sh <viewer>\\n'
+          'set -euo pipefail\\nhere=$(cd -- "$(dirname -- "$0")" && pwd)\\n')
+for m, dat in ((257, 'ROM/1/2.DAT'), (258, 'ROM2/3/4.DAT')):
+    script += f'"$1" --bake-zone "$FFXI_DATA_DIR/{dat}" "$here/rooms/mh-{m}.bin"\\n'
+(out / 'bake-rooms.sh').write_text(script)
+""")
+        tool('viewer', 'Path(a[3]).write_text("room")\n')
+        stage = self.root / 'stage'
+        stage.mkdir()
+        bg.STEPS['actors:mog/'].run(ctx, stage)
+        calls = log.read_text(encoding='utf-8').splitlines()
+        self.assertEqual(calls[1:], [
+            f'viewer --bake-zone {ctx.data}/ROM/1/2.DAT {stage / "mog" / "rooms/mh-257.bin"}',
+            f'viewer --bake-zone {ctx.data}/ROM2/3/4.DAT {stage / "mog" / "rooms/mh-258.bin"}'])
+        self.assertEqual((stage / 'mog/rooms/mh-258.bin').read_text(encoding='utf-8'), 'room')
+        self.assertFalse((stage / 'mog/bake-rooms.sh').exists())
+
+    def test_certification_runs_the_python_certifier_with_path_lists(self):
+        ctx = bg.Context(types.SimpleNamespace(data=str(self.root / 'install'), out=str(self.root / 'pkg')))
+        calls = []
+
+        def sh(step, cmd, env=None, **kw):
+            calls.append(([str(c) for c in cmd], env))
+            raise bg.StepFailed('stop here')
+        ctx.sh = sh
+        with self.assertRaises(bg.StepFailed):
+            bg.STEPS['certify:events/strict-scenes.txt'].run(ctx, self.root / 'stage')
+        (cmd, env), = calls
+        self.assertEqual(cmd[:2], [sys.executable, str(bg.ROOT / 'scripts' / 'certify-scenes.py')])
+        self.assertEqual(cmd[cmd.index('--viewer') + 1], str(ctx.out / bg.ENGINE))
+        battle = next(w for w in env['PROBE_EXTRA'].split() if w.startswith('FFXI_BATTLE_EFFECTS='))
+        self.assertEqual(len(battle.split('=', 1)[1].split(os.pathsep)), 5)
+
+
+_cert_spec = importlib.util.spec_from_file_location(
+    'certify_scenes', Path(__file__).with_name('certify-scenes.py'))
+cs = importlib.util.module_from_spec(_cert_spec)
+_cert_spec.loader.exec_module(cs)
+
+
+class Certify(unittest.TestCase):
+    """scripts/certify-scenes.py (the port of the shell certifier)."""
+
+    def test_verdicts_come_from_the_report_else_the_panic(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out, log = Path(tmp.name) / 'run', Path(tmp.name) / 'run.log'
+        out.mkdir()
+        log.write_bytes(b'a\nthread panicked at x\nreason one\npanicked again\nreason ' + b'z' * 300 + b'\n')
+        self.assertEqual(cs.verdict(out, log), 'reason ' + 'z' * 193)
+        (out / 'report.txt').write_bytes(b'PASS ' + b'p' * 200 + b'\nsecond\n')
+        self.assertEqual(cs.verdict(out, log), 'PASS ' + 'p' * 135)
+        self.assertEqual(cs.verdict(Path(tmp.name) / 'none', Path(tmp.name) / 'none.log'), '')
+        self.assertEqual([cs.number(t) for t in ('12', '1e9', '0.25', 'x', '')], [12, 1e9, 0.25, 0, 0])
+
+    @unittest.skipIf(os.name == 'nt', 'the fake viewer is a script, which Windows cannot run as a program')
+    def test_every_candidate_runs_and_passing_scenes_sort_numerically(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for d in ('bake', 'pkg', 'data', 'out'):
+            (root / d).mkdir()
+        (root / 'data' / 'FTABLE.DAT').write_bytes(b'')
+        viewer = root / 'viewer'
+        viewer.write_text(f"""#!{sys.executable}
+import os, sys
+a = sys.argv[1:]
+i = a.index('--check-event')
+out, zone = a[i + 1], int(a[i + 3])
+os.mkdir(out)
+if os.environ.get('FFXI_AUDIO_DEVICE') == 'null' and os.environ.get('FOO') == 'bar' and zone % 2 == 0:
+    open(os.path.join(out, 'report.txt'), 'w').write('PASS scene\\n')
+else:
+    print('thread main panicked at here'); print('why'); sys.exit(101)
+""")
+        viewer.chmod(0o755)
+        (root / 'bake' / 'runs.tsv').write_text(
+            '# zone\tevent\tcampaign\tparams\n12\t5\tsandoria\t-\n4\t300\tbastok\t1 2\n\n'
+            '9\t1\twindurst\t-\n100\t20\tsandoria\t-\n100\t3\tsandoria\t-\n')
+        saved = os.environ.get('PROBE_EXTRA')
+        os.environ['PROBE_EXTRA'] = 'FOO=bar'
+        self.addCleanup(lambda: os.environ.pop('PROBE_EXTRA') if saved is None
+                        else os.environ.__setitem__('PROBE_EXTRA', saved))
+        with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
+            cs.main(['-P', '2', '--data-dir', str(root / 'data'), '--viewer', str(viewer),
+                     '--out', str(root / 'out'), str(root / 'bake'), str(root / 'pkg')])
+        self.assertEqual(said.getvalue(), 'certified 4 of 5\n')
+        rows = [l.split('\t') for l in (root / 'out' / 'results.tsv').read_text(encoding='utf-8').splitlines()]
+        self.assertEqual([(r[0], r[1], r[2], r[3]) for r in rows],
+                         [('12', '5', '0', 'PASS scene'), ('4', '300', '0', 'PASS scene'),
+                          ('9', '1', '101', 'why'), ('100', '20', '0', 'PASS scene'),
+                          ('100', '3', '0', 'PASS scene')])
+        self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(encoding='utf-8'), '4/300\n12/5\n100/3\n100/20\n')
+        self.assertEqual(len((root / 'out' / 'timings.tsv').read_text(encoding='utf-8').splitlines()), 5)
+        self.assertFalse((root / 'out' / 'runs' / '12-5-saves').exists())
 
 
 if __name__ == '__main__':

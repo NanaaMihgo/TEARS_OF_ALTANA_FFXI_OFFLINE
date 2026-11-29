@@ -15,9 +15,7 @@ use asset_cache::{
 use std::{
     error::Error,
     ffi::OsString,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 use world_core::appearance::{assembly_for, calibration_identity, Appearance};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -68,38 +66,15 @@ fn arguments(args: impl Iterator<Item = OsString>) -> Result<Arguments> {
         root,
     })
 }
+/// Lowercase hex SHA-256, computed in process (the crate's FIPS-checked
+/// implementation) so no platform hashing utility is needed.
 fn sha256(bytes: &[u8]) -> Result<String> {
     if bytes.len() > avatar::MAX_CACHE_BYTES {
         return Err("SHA256 input exceeds the artifact bound".into());
     }
-    let mut child = Command::new("/usr/bin/sha256sum")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    let written = child
-        .stdin
-        .take()
-        .ok_or("Missing SHA256 input")?
-        .write_all(bytes);
-    // Always reap the fixed utility, including a broken input pipe.
-    let output = child.wait_with_output()?;
-    written?;
-    if !output.status.success() || !output.stderr.is_empty() || output.stdout.len() != 68 {
-        return Err("SHA256 utility failed".into());
-    }
-    let text = std::str::from_utf8(&output.stdout)?;
-    let hash = text
-        .strip_suffix("  -\n")
-        .ok_or("Unexpected SHA256 result")?;
-    if hash.len() != 64
-        || !hash
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    {
-        return Err("Invalid SHA256 result".into());
-    }
-    Ok(hash.to_owned())
+    Ok(asset_cache::external_decode::hex(
+        &asset_cache::external_decode::sha256(bytes),
+    ))
 }
 fn frames(period: f32) -> Result<[f32; 4]> {
     if !period.is_finite() || period <= 0. {

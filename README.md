@@ -5,8 +5,9 @@
 <p align="center">
   <a href="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/rust-1.87%2B-orange?logo=rust" alt="Rust 1.87+">
+  <img src="https://img.shields.io/badge/rust-1.89%2B-orange?logo=rust" alt="Rust 1.89+">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
+  <img src="https://img.shields.io/badge/Windows-builds%20in%20CI%2C%20not%20play--tested-lightgrey" alt="Windows: builds in CI, not play-tested">
 </p>
 
 # Tears of Altana Offline
@@ -47,9 +48,16 @@ individual tools it runs are described in [docs/TOOLS.md](docs/TOOLS.md).
 
 ## Build and run
 
-You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.87 or newer)
+You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.89 or newer)
 and, on Linux, the usual Vulkan or GL driver and X11/Wayland libraries
 (loaded at run time), plus ALSA for sound.
+
+**Windows builds in CI but has not been play-tested.** It needs the MSVC
+Rust toolchain (`stable-x86_64-pc-windows-msvc`, with the Visual Studio C++
+build tools rustup asks for), Python 3.10 or newer and `ffmpeg.exe` on
+`PATH` for the game builder; sound goes through WASAPI and the graphics
+through Direct3D 12 or Vulkan. The commands below are the same (`python`
+instead of `python3`).
 
 ```sh
 cargo build --release -p viewer
@@ -77,12 +85,17 @@ python3 scripts/build-game.py --data "/path/to/FINAL FANTASY XI" --out ~/tears-o
 The build took about 35 minutes on a 16-thread desktop with 32 GB of memory
 (`--jobs 3`; the default is 2). It needs about 45 GB free for the game
 folder, up to about 8 GB of memory for the largest single bake, `ffmpeg` for
-music and voices, and the same Rust toolchain as above. It first checks that
+music and voices (`ffmpeg.exe` on `PATH` on Windows), and the same Rust
+toolchain as above. It first checks that
 your install's zone files are the ones the engine was made against and stops
 if they are not. It is resumable: run the same command again after an
 interruption or a source update and only the changed parts are rebaked. It
 ends by running the engine's own checks on the result (`play.sh
 --check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).
+
+On Windows the builder runs without a shell and the folder's engine is
+`engine.exe`, but `play.sh` needs bash, so the closing checks are skipped
+and there is no Windows launcher yet.
 
 ## Documentation
 
@@ -109,7 +122,7 @@ ends by running the engine's own checks on the result (`play.sh
 | `crates/asset-cache` | baked asset caches made from your data, and the bake tools |
 | `crates/animation` | keyframe and skeletal playback |
 | `crates/ui` | interface: windows, log, menus, hotbar, fonts |
-| `crates/audio` | music and sound effect playback (ALSA) |
+| `crates/audio` | music and sound effect playback (ALSA; WASAPI on Windows) |
 | `crates/world-core` | game rules, content tables, intent protocol, collision |
 | `crates/world-host` | the embedded host: sessions, entry, saves |
 

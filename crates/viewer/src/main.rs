@@ -253,7 +253,18 @@ fn debug_wardrobe_armor() -> Option<[Option<world_core::inventory::Item>; 5]> {
     Some(outfits[turn])
 }
 
-const USAGE: &str = "Usage: viewer [--areas <catalog> | --check-catalog <catalog> | --check-areas <catalog> | --check-content <catalog>... | --verify-areas <NEW output> <catalog> | --verify-races <NEW output> <catalog> | --verify-area <NEW output> <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --area <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --check-area <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --verify-recovery <NEW output> <Pashhow name> <bundle> <other name> <bundle> | --verify-falling <NEW output> <Pashhow name> <bundle> <other name> <bundle> | --verify-connections <NEW output> <Rolanberry name> <bundle> <Pashhow name> <bundle> | --worlds <name> <bundle> <name> <bundle>... | --verify-worlds <NEW output> <name> <bundle> <name> <bundle>... | --check-bundle <bundle> | --verify-play <bundle> <NEW output directory> | --self-contained <bundle> | --bake <bundle> | --bake-zone <owned DAT> <bundle> [--merge-identical-vertices] | --play [path.DAT] | --cube | --zone <path.DAT> | --textures <path.DAT> [--index <n>]]\nOptional --connections <file> with --areas/--check-catalog/--check-areas/--verify-areas pins a validated authored walking graph; otherwise the legacy two-road calibration applies. Optional --avatars <registry> (play, area, world, their --verify-* routes and --verify-play) supplies checked additional character bodies without changing terrain bundles; --check-catalog checks only its bounded metadata references.\nTexture controls: Left/Right browse, Home/End first/last.\nZone controls: arrows rotate, wheel zoom, WASD pan, Q/E vertical, Space orbit/pause, Home reset. Escape exits.\nPlay controls: F1 controls, F2 local map ([ and ] cycle exit bearings), F3 Battle/Local chat, F4 mission/quest journal, T type (/wave, /bow, /cheer, /clap and the other standing emotes run the emote), F10 development world picker (--worlds, or FFXI_DEBUG_WORLD_TRAVEL=1 with at most eight --areas), PgUp/PgDn panel/history pages, Shift+PgUp/PgDn world HUD pages, WASD move, / or Numpad / walk/run toggle, arrows/right-drag camera, Tab cycle target, Shift+Tab previous, Backspace clear, wheel zoom, R return/heal, H rest, I inventory, 1 salve, 2 Cure/Mend, 3 WHM Benediction / BLM Manafont, 4 Stone/Ember, 5 Fast Blade, F8 combat skills, F11 manual ranged shot, K character/magic (development careers/adoption near Guide), N party roster/orders (recruit/invite at San d’Oria home service), L repeat hunt near Guide after completion, F sparring, C Attack/Disengage, Space strike (hold to repeat), P pause, E talk, Enter continue, F5 save, F9 load, M mute audio, F6/F7 volume, Esc close panels/dialogue or open game menu. Legacy training: 2 Restore, 3 Guard Brace, 4 Medic Spark, J role near Guide.\nWith FFXI_DATA_DIR set, no options or --play opens Rolanberry Fields. --bake writes an exclusive output bundle of that slice; --bake-zone selects another DAT inside FFXI_DATA_DIR (--merge-identical-vertices losslessly re-indexes a visual mesh above the bundle's vertex bound; a mesh within it is baked unchanged); --self-contained launches it without DAT files or a system font. Optional FFXI_BGM_FILE selects an owned BGW v0 file for --play or --bake; --self-contained uses only bundled music. Linux playback uses ALSA (FFXI_AUDIO_DEVICE overrides default). --verify-races (with --avatars) creates, enters, walks, emotes, engages, swings, stows, rests, saves and continues Tarutaru male/female, Mithra and Galka in the catalog's first area, which must offer race attributes and hostile enemies. --verify-play runs an automated native quest/combat/save route against a bundle, creates a fresh private profile and captures presented frames in a NEW output directory, then exits with a PASS/FAIL report. It never opens your ordinary save directory. --check-bundle validates a cache, font and playable spawn without a display, audio device, profile or source files.\nSaved progression acceptance: --verify-saved-battlefield <NEW output> <catalog> <source profile directory> <area ordinal> cold-Continues an exact private copy of supplied Windurst battlefield state, then uses ordinary admission/combat/save/Continue without granting levels, gear or party. Source is read-only. Prior earning is unverified; this is not a fresh earned campaign proof.\nEvents (Gate E1): with FFXI_EVENTS=<private event cache> a newly created character plays its start zone's opening once (recorded in openings.seen beside the saves); --play-event <zone> <event> plays a zone event when the player is in that zone; during an event Enter/E confirms, arrows and Escape answer choices, Escape with no choice open asks to skip the cutscene (Settings, Interface; the script still runs to its end and choices are still asked), Shift+Escape ends it (development). --verify-event <NEW output> <catalog> [230|235|241] creates a character in Southern San d'Oria (default), Bastok Markets or Windurst Woods (set FFXI_CAMPAIGN to that nation) and runs its opening offscreen to the end, writing captures (area NPCs before/after their authored looks, narration, speakers, fades, area switch) and report.txt (no window). FFXI_NPC_LOOKS=0 keeps every NPC on the generic body. Gate N1: --verify-event <NEW output> <catalog> <zone> <event> [<params>] (up to eight comma-separated numbers) captures any catalog zone's event the same way; --verify-mission <NEW output> <catalog> bastok|windurst [<highest rank>] walks that nation's owned-event ranks (Gate N2: 1-3, missions 1-1..3-3, each rank's fights at its authored level; Gate N3: rank 4, battlefield steps entered at their entrance, trusted-tool options from=<rank>, level=<n>, party=1) headless on the catalog's areas and the real host (needs FFXI_EVENTS); --check-looks <catalog> (with --avatars) builds every NPC look of the look table in every world of the catalog.";
+/// Where a test writes a capture for a person to look at: `/tmp` on Unix
+/// (where they always went), the temporary folder elsewhere.
+#[cfg(test)]
+pub(crate) fn test_capture(name: &str) -> std::path::PathBuf {
+    if cfg!(unix) {
+        std::path::Path::new("/tmp").join(name)
+    } else {
+        std::env::temp_dir().join(name)
+    }
+}
+
+const USAGE: &str = "Usage: viewer [--areas <catalog> | --check-catalog <catalog> | --check-areas <catalog> | --check-content <catalog>... | --verify-areas <NEW output> <catalog> | --verify-races <NEW output> <catalog> | --verify-area <NEW output> <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --area <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --check-area <bundle> <population> <objective> <presentation> [<loot> [<shop> [<creatures>]]] | --verify-recovery <NEW output> <Pashhow name> <bundle> <other name> <bundle> | --verify-falling <NEW output> <Pashhow name> <bundle> <other name> <bundle> | --verify-connections <NEW output> <Rolanberry name> <bundle> <Pashhow name> <bundle> | --worlds <name> <bundle> <name> <bundle>... | --verify-worlds <NEW output> <name> <bundle> <name> <bundle>... | --check-bundle <bundle> | --verify-play <bundle> <NEW output directory> | --self-contained <bundle> | --bake <bundle> | --bake-zone <owned DAT> <bundle> [--merge-identical-vertices] | --play [path.DAT] | --cube | --zone <path.DAT> | --textures <path.DAT> [--index <n>]]\nOptional --connections <file> with --areas/--check-catalog/--check-areas/--verify-areas pins a validated authored walking graph; otherwise the legacy two-road calibration applies. Optional --avatars <registry> (play, area, world, their --verify-* routes and --verify-play) supplies checked additional character bodies without changing terrain bundles; --check-catalog checks only its bounded metadata references.\nTexture controls: Left/Right browse, Home/End first/last.\nZone controls: arrows rotate, wheel zoom, WASD pan, Q/E vertical, Space orbit/pause, Home reset. Escape exits.\nPlay controls: F1 controls, F2 local map ([ and ] cycle exit bearings), F3 Battle/Local chat, F4 mission/quest journal, T type (/wave, /bow, /cheer, /clap and the other standing emotes run the emote), F10 development world picker (--worlds, or FFXI_DEBUG_WORLD_TRAVEL=1 with at most eight --areas), PgUp/PgDn panel/history pages, Shift+PgUp/PgDn world HUD pages, WASD move, / or Numpad / walk/run toggle, arrows/right-drag camera, Tab cycle target, Shift+Tab previous, Backspace clear, wheel zoom, R return/heal, H rest, I inventory, 1 salve, 2 Cure/Mend, 3 WHM Benediction / BLM Manafont, 4 Stone/Ember, 5 Fast Blade, F8 combat skills, F11 manual ranged shot, K character/magic (development careers/adoption near Guide), N party roster/orders (recruit/invite at San d’Oria home service), L repeat hunt near Guide after completion, F sparring, C Attack/Disengage, Space strike (hold to repeat), P pause, E talk, Enter continue, F5 save, F9 load, M mute audio, F6/F7 volume, Esc close panels/dialogue or open game menu. Legacy training: 2 Restore, 3 Guard Brace, 4 Medic Spark, J role near Guide.\nWith FFXI_DATA_DIR set, no options or --play opens Rolanberry Fields. --bake writes an exclusive output bundle of that slice; --bake-zone selects another DAT inside FFXI_DATA_DIR (--merge-identical-vertices losslessly re-indexes a visual mesh above the bundle's vertex bound; a mesh within it is baked unchanged); --self-contained launches it without DAT files or a system font. Optional FFXI_BGM_FILE selects an owned BGW v0 file for --play or --bake; --self-contained uses only bundled music. Playback uses ALSA on Linux and WASAPI on Windows (FFXI_AUDIO_DEVICE overrides default; null plays to no device). --verify-races (with --avatars) creates, enters, walks, emotes, engages, swings, stows, rests, saves and continues Tarutaru male/female, Mithra and Galka in the catalog's first area, which must offer race attributes and hostile enemies. --verify-play runs an automated native quest/combat/save route against a bundle, creates a fresh private profile and captures presented frames in a NEW output directory, then exits with a PASS/FAIL report. It never opens your ordinary save directory. --check-bundle validates a cache, font and playable spawn without a display, audio device, profile or source files.\nSaved progression acceptance: --verify-saved-battlefield <NEW output> <catalog> <source profile directory> <area ordinal> cold-Continues an exact private copy of supplied Windurst battlefield state, then uses ordinary admission/combat/save/Continue without granting levels, gear or party. Source is read-only. Prior earning is unverified; this is not a fresh earned campaign proof.\nEvents (Gate E1): with FFXI_EVENTS=<private event cache> a newly created character plays its start zone's opening once (recorded in openings.seen beside the saves); --play-event <zone> <event> plays a zone event when the player is in that zone; during an event Enter/E confirms, arrows and Escape answer choices, Escape with no choice open asks to skip the cutscene (Settings, Interface; the script still runs to its end and choices are still asked), Shift+Escape ends it (development). --verify-event <NEW output> <catalog> [230|235|241] creates a character in Southern San d'Oria (default), Bastok Markets or Windurst Woods (set FFXI_CAMPAIGN to that nation) and runs its opening offscreen to the end, writing captures (area NPCs before/after their authored looks, narration, speakers, fades, area switch) and report.txt (no window). FFXI_NPC_LOOKS=0 keeps every NPC on the generic body. Gate N1: --verify-event <NEW output> <catalog> <zone> <event> [<params>] (up to eight comma-separated numbers) captures any catalog zone's event the same way; --verify-mission <NEW output> <catalog> bastok|windurst [<highest rank>] walks that nation's owned-event ranks (Gate N2: 1-3, missions 1-1..3-3, each rank's fights at its authored level; Gate N3: rank 4, battlefield steps entered at their entrance, trusted-tool options from=<rank>, level=<n>, party=1) headless on the catalog's areas and the real host (needs FFXI_EVENTS); --check-looks <catalog> (with --avatars) builds every NPC look of the look table in every world of the catalog.";
 
 fn parse_target(
     args: impl IntoIterator<Item = String>,
@@ -13453,7 +13464,7 @@ mod tests {
                 Some(overlay),
             );
             frame
-                .write_png(std::path::Path::new("/tmp/ffxi-character-entry.png"))
+                .write_png(&crate::test_capture("ffxi-character-entry.png"))
                 .unwrap();
             session.key_and_wait(Some(KeyCode::Enter), false, None);
             assert!(session.playing);
@@ -13501,7 +13512,7 @@ mod tests {
                     &mut actors,
                     Some(overlay),
                 )
-                .write_png(std::path::Path::new("/tmp/ffxi-chat-world.png"))
+                .write_png(&crate::test_capture("ffxi-chat-world.png"))
                 .unwrap();
             state.chat_key(Some(KeyCode::Escape), false, None);
             hud.set_chat(state.chat_lines());
@@ -13550,8 +13561,8 @@ mod tests {
                         &mut actors,
                         Some(overlay),
                     )
-                    .write_png(std::path::Path::new(&format!(
-                        "/tmp/ffxi-world-time-{label}.png"
+                    .write_png(&crate::test_capture(&format!(
+                        "ffxi-world-time-{label}.png"
                     )))
                     .unwrap();
             }
@@ -13611,8 +13622,8 @@ mod tests {
                         &mut actors,
                         Some(overlay),
                     )
-                    .write_png(std::path::Path::new(&format!(
-                        "/tmp/ffxi-emote-world-{label}.png"
+                    .write_png(&crate::test_capture(&format!(
+                        "ffxi-emote-world-{label}.png"
                     )))
                     .unwrap();
                 state.key(KeyCode::KeyR, false);
@@ -13728,9 +13739,7 @@ mod tests {
                         &mut actors,
                         Some(overlay),
                     )
-                    .write_png(std::path::Path::new(&format!(
-                        "/tmp/ffxi-practice-{label}.png"
-                    )))
+                    .write_png(&crate::test_capture(&format!("ffxi-practice-{label}.png")))
                     .unwrap();
                 if label == "fight" {
                     let saved_round = state.practice;
@@ -13847,7 +13856,7 @@ mod tests {
                             &mut actors,
                             &layers,
                         )
-                        .write_png(std::path::Path::new("/tmp/ffxi-camera-lock-world.png"))
+                        .write_png(&crate::test_capture("ffxi-camera-lock-world.png"))
                         .unwrap();
 
                     drop(actors);
@@ -13938,9 +13947,7 @@ mod tests {
                     }
                     assert!(changed > 100, "casting cue missing: {changed}");
                     casting
-                        .write_png(std::path::Path::new(
-                            "/tmp/ffxi-restore-casting-effects.png",
-                        ))
+                        .write_png(&crate::test_capture("ffxi-restore-casting-effects.png"))
                         .unwrap();
                     drop(actors);
                     state.update(Vec2::X, 0.);
@@ -14013,9 +14020,7 @@ mod tests {
                     }
                     assert!(changed > 100, "healing cue missing: {changed}");
                     healing
-                        .write_png(std::path::Path::new(
-                            "/tmp/ffxi-restore-healing-effects.png",
-                        ))
+                        .write_png(&crate::test_capture("ffxi-restore-healing-effects.png"))
                         .unwrap();
                     drop(actors);
                     for _ in 0..30 {
@@ -14109,7 +14114,7 @@ mod tests {
                         &mut actors,
                         Some(overlay),
                     )
-                    .write_png(std::path::Path::new("/tmp/ffxi-resting-world.png"))
+                    .write_png(&crate::test_capture("ffxi-resting-world.png"))
                     .unwrap();
                 state.key(KeyCode::Escape, false);
                 assert!(!state.editing());
@@ -14265,8 +14270,8 @@ mod tests {
                     changed > 50,
                     "held blade missing in {label}: {changed} pixels"
                 );
-                with.write_png(std::path::Path::new(&format!(
-                    "/tmp/ffxi-held-blade-{label}.png"
+                with.write_png(&crate::test_capture(&format!(
+                    "ffxi-held-blade-{label}.png"
                 )))
                 .unwrap();
             }
@@ -14386,7 +14391,7 @@ mod tests {
                     &mut actors,
                     Some(overlay),
                 )
-                .write_png(std::path::Path::new("/tmp/ffxi-rival-encounter.png"))
+                .write_png(&crate::test_capture("ffxi-rival-encounter.png"))
                 .unwrap();
             drop(actors);
             state.key(KeyCode::KeyP, false);
@@ -14464,7 +14469,7 @@ mod tests {
                     &mut actors,
                     Some(overlay),
                 )
-                .write_png(std::path::Path::new("/tmp/ffxi-downed-world.png"))
+                .write_png(&crate::test_capture("ffxi-downed-world.png"))
                 .unwrap();
             drop(actors);
             state.key(KeyCode::KeyP, false);
