@@ -1456,3 +1456,103 @@ fn the_furthest_story_and_nation_entries_ride_together() {
     assert_eq!(w.mission(&keys), wotg::PRELUDE_TO_A_STORM);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// A record past Seekers of Adoulin 3-6-3's battle and on WotG mission 37
+/// inside its battle holds the dusk entry, last (`DUSK` + the record's
+/// index): the nation entry holds Darkness Descends at status 0 and the
+/// furthest story entry 3-6-3 at status 0 (what the builds before it
+/// read). Continue gives both back; without the dusk entry the record is
+/// those builds' view.
+#[test]
+fn the_dusk_entry_rides_after_the_nation_entry() {
+    use world_core::{
+        soa::{self, chapter_three_late as late},
+        wotg,
+    };
+    let root = temp_root("dusk-entry");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::Bastok))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    cp.key_items
+        .grant(world_core::key_items::KeyItem::PureWhiteFeather);
+    let keys = cp.key_items;
+    let mut adoulin = soa::Record::coalition_seed(10)
+        .unwrap()
+        .mission_step_seed(late::STONEWALLED)
+        .unwrap();
+    assert_eq!(adoulin.dusk_story(), None);
+    assert!(adoulin.stonewall_battle_won());
+    assert_eq!(
+        adoulin.dusk_story(),
+        Some([late::STONEWALLED, late::STONEWALL_WON, 0, 0, 0])
+    );
+    let mut wings = wotg::Progress::wings_seed(wotg::DARKNESS_DESCENDS, 1).unwrap();
+    assert!(wings.throne_door(&keys).is_some());
+    let door = wings.dusk_story().unwrap();
+    assert_eq!(door[..2], [wotg::DARKNESS_DESCENDS, 1]);
+    cp.soa = adoulin;
+    cp.wotg = wings;
+    host.restore(cp).unwrap();
+    let (soa_held, wotg_held) = (host.state().soa, host.state().wotg);
+    assert_eq!((soa_held, wotg_held), (adoulin, wings));
+    host.save(&store, camera()).unwrap();
+    let path = host.character_save_path().unwrap().to_owned();
+    let bytes = fs::read(&path).unwrap();
+    let extras = fs::read(crate::extras::path(&path)).unwrap();
+    let kept = crate::extras::decode(&extras, &bytes).unwrap();
+    assert!(kept.windows(2).all(|w| w[0].index < w[1].index));
+    let r = kept[0].index;
+    let last = kept.last().unwrap();
+    assert_eq!(last.index, crate::extras::DUSK + r);
+    assert_eq!(crate::extras::DUSK, 0xe000);
+    let d = last.story.unwrap();
+    assert_eq!(d[..4], door);
+    assert_eq!(d[4..9], [late::STONEWALLED, late::STONEWALL_WON, 0, 0, 0]);
+    assert!(d[9..].iter().all(|b| *b == 0));
+    let story = |base: usize| {
+        kept.iter()
+            .find(|k| k.index == base + r)
+            .unwrap()
+            .story
+            .unwrap()
+    };
+    assert_eq!(
+        story(crate::extras::NATION)[..4],
+        [wotg::DARKNESS_DESCENDS, 0, 0, 0]
+    );
+    assert_eq!(
+        story(crate::extras::FURTHEST)[..5],
+        [late::STONEWALLED, 0, 0, 0, 0]
+    );
+    drop(host);
+    drop(entry);
+    let reload = |sidecar: &[u8]| {
+        fs::write(crate::extras::path(&path), sidecar).unwrap();
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+        host.continue_character(&mut entry).unwrap();
+        (host.state().soa, host.state().wotg, host.state().key_items)
+    };
+    // Continue: both back.
+    let (s, w, _) = reload(&extras);
+    assert_eq!((s, w), (soa_held, wotg_held));
+    // Without the dusk entry (the earlier builds' view): 3-6-3 and
+    // Darkness Descends at status 0.
+    let mut older = extras[..extras.len() - 8].to_vec();
+    older.truncate(older.len() - (3 + crate::extras::STORY_SIZE));
+    let n = u16::from_le_bytes([older[28], older[29]]) - 1;
+    older[28..30].copy_from_slice(&n.to_le_bytes());
+    let check = save::fingerprint(&older);
+    older.extend_from_slice(&check.to_le_bytes());
+    let (s, w, keys) = reload(&older);
+    assert_eq!((s.mission(), s.status()), (late::STONEWALLED, 0));
+    assert_eq!((w.mission(&keys), w.status()), (wotg::DARKNESS_DESCENDS, 0));
+    assert!(!w.darkness_battle_entered(&keys));
+    let _ = fs::remove_dir_all(&root);
+}

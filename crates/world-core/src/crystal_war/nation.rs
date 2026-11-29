@@ -46,8 +46,8 @@
 //! 15's Bastok gate (`meetsMission15Reqs`).
 //!
 //! **Beneath the Mask** (mission 26 or later): Gentle Tiger 345 (the
-//! quest; 351), **Beadeaux [S]'s arrival 1** (`Prog` 1: the area is not in
-//! the engine, so the quest stops here in play), Gentle Tiger 346 (2; 352),
+//! quest; 351), Beadeaux [S]'s arrival 1 (`Prog` 1), Gentle Tiger 346 (2;
+//! 352),
 //! Red Axe of The Eldieme Necropolis [S] 42 (3; 44), Leadavox's trade of a
 //! Lump of Beeswax and a Jar of Red Textile Dye 2 (the Wax Seal, 4), Red
 //! Axe 43 (5; the seal taken; 45), Gentle Tiger 347 (6; 353), Hoarfang of
@@ -207,9 +207,10 @@ pub const ENSIGN_PASSAGE: &str =
     "The Flare Grenade lights the way the Beastman Ensign showed you into the hollow.";
 pub const PORTAL_PASSAGE: &str =
     "The Commander's Endorsement opens a way beyond the Forbidding Portal.";
-/// The Beadeaux [S] stop: the engine has no such area yet.
-pub const BEADEAUX_MISSING: &str =
-    "Gentle Tiger sends you to the Quadav stronghold of Beadeaux in the past. (Beadeaux [S] is not yet in this world.)";
+/// Beneath the Mask's first errand (Beadeaux [S], beyond Pashhow
+/// Marshlands [S]).
+pub const BEADEAUX_ERRAND: &str =
+    "Gentle Tiger sends you to the Quadav stronghold of Beadeaux in the past, beyond the Pashhow Marshlands.";
 
 impl Log {
     /// The Bastok route's position: its first quest not complete (in route
@@ -739,7 +740,7 @@ pub(super) fn nation(actor: Actor, log: &mut Log, all: Held) -> Option<Answer> {
                 log.begin_bastok(BENEATH_THE_MASK);
                 event(
                     345,
-                    format!("Quest accepted: Beneath the Mask. {BEADEAUX_MISSING}"),
+                    format!("Quest accepted: Beneath the Mask. {BEADEAUX_ERRAND}"),
                 )
             }
             (WHAT_PRICE_LOYALTY, GentleTiger) if held.mission >= crate::wotg::FATE_IN_HAZE => {
@@ -946,7 +947,7 @@ pub(super) fn nation(actor: Actor, log: &mut Log, all: Held) -> Option<Answer> {
         },
         // Beneath the Mask.
         (BENEATH_THE_MASK, GentleTiger) => match p {
-            0 => event(351, BEADEAUX_MISSING),
+            0 => event(351, BEADEAUX_ERRAND),
             1 => {
                 log.set_bastok_prog(2);
                 event(346, "Gentle Tiger sends you to Red Axe.")
@@ -1138,6 +1139,8 @@ pub fn nation_scenes() -> Vec<(u16, u16, [i32; 8])> {
         out.push((NORTH_GUSTABERG_S, e, z));
     }
     out.push((GRAUBERG_S, 16, z));
+    // Beneath the Mask's arrival in Beadeaux [S].
+    out.push((BEADEAUX_S, 1, z));
     for e in [113, 114, 115, 116, 117, 2] {
         out.push((VUNKERL_INLET_S, e, z));
     }

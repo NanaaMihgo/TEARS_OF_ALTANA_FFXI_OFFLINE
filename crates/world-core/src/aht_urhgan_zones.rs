@@ -1249,6 +1249,7 @@ mod tests {
                 + crate::landscapes::SEEKERS_AREAS
                 + crate::landscapes::ZVAHL_AREAS
                 + crate::landscapes::FRONTIER_AREAS
+                + crate::landscapes::GATE_STORY_AREAS
         );
         assert_eq!(
             crate::landscapes::VERIFIED[start - 1].area,

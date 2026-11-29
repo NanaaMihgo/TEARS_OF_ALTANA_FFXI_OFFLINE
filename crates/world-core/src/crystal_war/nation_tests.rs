@@ -233,7 +233,7 @@ fn the_bastok_route_runs_from_burden_of_suspicion_to_what_price_loyalty() {
         (71, Some((ELIXIR_TANK, 1)))
     );
     assert!(log.completed(HONOR_UNDER_FIRE));
-    // Beneath the Mask waits for WotG mission 26 and then Beadeaux [S].
+    // Beneath the Mask waits for WotG mission 26, then goes to Beadeaux [S].
     let mut early = log;
     talk_with(GentleTiger, &mut early, held(m15, 103));
     assert!(!early.accepted(BENEATH_THE_MASK));
@@ -241,8 +241,8 @@ fn the_bastok_route_runs_from_burden_of_suspicion_to_what_price_loyalty() {
     assert_eq!(talk_at(GentleTiger, &mut log, held(m26, 103)), Some(345));
     assert_eq!(talk_at(GentleTiger, &mut log, held(m26, 103)), Some(351));
     round_trips(log);
-    // In play the route stops here: Beadeaux [S] is not in the engine.
-    // Its arrival's step is served for when it is.
+    // Its arrival in Beadeaux [S] (beyond Pashhow Marshlands [S]).
+    assert!(crate::warp_network::carried(BEADEAUX_S));
     assert_eq!(
         played(&arrive_in(&mut log, None, BEADEAUX_S, m26, 103)),
         Some(1)
@@ -417,7 +417,9 @@ fn the_nation_scenes_are_unique_and_in_their_zones() {
     for (z, e, _) in &s {
         assert!(seen.insert((*z, *e)), "{z}/{e}");
     }
-    assert_eq!(s.len(), 92);
+    // With Beneath the Mask's arrival in Beadeaux [S].
+    assert_eq!(s.len(), 93);
+    assert!(s.contains(&(BEADEAUX_S, 1, [0; 8])));
     // Every actor row in a served zone, the markers at LandSandBoat's
     // spots (y negated).
     for r in ROWS.iter().filter(|r| {

@@ -391,3 +391,89 @@ fn the_zvahl_portcullis_asks_then_leads_into_castle_zvahl_baileys_s() {
     assert!(state.warp_request.is_none() && state.maw_event.is_none());
     assert!(crate::shadowreign::scenes().contains(&(137, 29, [0; 8])));
 }
+
+/// WotG mission 37 in the Throne Room [S]: the arrival plays 8, the hall's
+/// door leads into the arena (a same-area re-entry), where the Shadow
+/// Lord's battle opens; his defeat puts the character back before the door
+/// (LandSandBoat's `setPos`), whose arrival plays 10 and makes mission 38
+/// current. An arrival in the hall with the door taken gives the door back.
+#[test]
+fn the_throne_room_door_leads_to_the_shadow_lord_and_his_defeat_completes_mission_37() {
+    let z = w::THRONE_ROOM_S;
+    let slot = 6720 + u32::from(z);
+    let hall = |p: w::Progress| {
+        let mut a = area(z, slot, Vec3::new(-105., 6.1, 0.), 30.);
+        a.state.wotg = p;
+        a
+    };
+    let mut a = hall(w::Progress::wings_seed(w::DARKNESS_DESCENDS, 0).unwrap());
+    let keys = a.state.key_items;
+    // The door is there and does nothing before the arrival's scene.
+    assert!(a.state.npcs.iter().any(|n| n.id == w::THRONE_DOOR));
+    assert!(!super::wotg_actions::talk(a.state.as_mut(), w::THRONE_DOOR));
+    assert!(a.wings_arrival(Some(155)));
+    assert_eq!(
+        a.state.maw_event.map(|m| (m.0, m.1, m.3)),
+        Some((z, w::DARKNESS_ARRIVAL, Some(w::DARKNESS_ARRIVAL_PARAMS)))
+    );
+    assert_eq!(a.state.wotg.status(), 1);
+    assert!(!a.crystal_war_arrival(Some(155)));
+    assert!(a.state.instance_battle.is_none());
+    // The door: the re-entry into the arena.
+    assert!(super::wotg_actions::talk(a.state.as_mut(), w::THRONE_DOOR));
+    assert!(a.state.wotg.darkness_battle_entered(&keys));
+    let request = a.state.reentry.unwrap();
+    assert_eq!(request.zone(), z);
+    let entered = a.state.wotg;
+    // In the hall the mark is given back (the character left the arena).
+    let mut left = hall(entered);
+    assert!(!left.crystal_war_arrival(Some(155)));
+    assert!(left.state.instance_battle.is_none());
+    assert!(!left.state.wotg.darkness_battle_entered(&keys));
+    // In the arena the battle opens and the Shadow Lord is called up.
+    let entry = w::THRONE_ARENA_ENTRY.at;
+    let mut arena = area(z, slot, Vec3::new(entry[0], -entry[1], entry[2]), 40.);
+    arena.state.wotg = entered;
+    assert!(arena.state.player.position.x < w::THRONE_ARENA_X);
+    assert!(arena.crystal_war_arrival(Some(z)));
+    assert_eq!(arena.state.instance_battle.unwrap().kind, Kind::Darkness);
+    let ids: Vec<u32> = Kind::Darkness.spawns().map(|s| s.id).collect();
+    assert_eq!(ids, [w::SHADOW_LORD_S]);
+    assert!(arena.state.quest_spawn_present(w::SHADOW_LORD_S));
+    // Lost (the character falls): the door leads in again.
+    let mut lost = area(z, slot, Vec3::new(entry[0], -entry[1], entry[2]), 40.);
+    lost.state.wotg = entered;
+    assert!(lost.crystal_war_arrival(Some(z)));
+    lost.state.health.hp = 0;
+    super::instance_actions::tick(&mut lost.state);
+    assert!(lost.state.instance_battle.unwrap().lost());
+    assert!(!lost.state.wotg.darkness_battle_entered(&keys));
+    assert_eq!(lost.state.wotg.status(), 1);
+    assert!(lost.state.reentry.is_none());
+    // Won: status 2 and the re-entry before the door.
+    assert!(super::crystal_war_actions::defeat(
+        &mut arena.state,
+        w::SHADOW_LORD_S
+    ));
+    assert_eq!(arena.state.wotg.status(), 2);
+    assert!(!arena.state.wotg.darkness_battle_entered(&keys));
+    assert!(arena.state.instance_battle.unwrap().won());
+    assert_eq!(arena.state.reentry.unwrap().zone(), z);
+    assert!(arena.state.warp_request.is_none());
+    // Back before the door: 10, and mission 38 is current.
+    let mut back = hall(arena.state.wotg);
+    assert!(back.wings_arrival(Some(z)));
+    assert_eq!(
+        back.state.maw_event.map(|m| (m.0, m.1, m.3)),
+        Some((z, w::DARKNESS_DONE, Some(w::DARKNESS_DONE_PARAMS)))
+    );
+    assert_eq!(back.state.wotg.mission(&keys), w::ADIEU_LILISETTE);
+    assert!(logged(
+        &back,
+        crate::battle::Kind::WingsMission(w::DARKNESS_DESCENDS)
+    ));
+    assert!(!super::wotg_actions::talk(
+        back.state.as_mut(),
+        w::THRONE_DOOR
+    ));
+}

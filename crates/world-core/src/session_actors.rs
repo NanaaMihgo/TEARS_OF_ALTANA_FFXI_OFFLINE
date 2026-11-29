@@ -251,6 +251,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                         | (crate::wotg::XARCABARD_S, crate::wotg::EXCAVATED_SNOW)
                         | (crate::wotg::CASTLE_ZVAHL_BAILEYS_S, crate::wotg::PECULIAR_GLINT)
                         | (crate::wotg::CASTLE_ZVAHL_BAILEYS_S, crate::wotg::ORNATE_BLOCK)
+                        // Mission 37's door.
+                        | (crate::wotg::THRONE_ROOM_S, crate::wotg::THRONE_DOOR)
                 )
                 // re861: missions 18 and 19's Regal Pawprints.
                 || (b.area_ordinal == crate::wotg::BEAUCEDINE_GLACIER_S

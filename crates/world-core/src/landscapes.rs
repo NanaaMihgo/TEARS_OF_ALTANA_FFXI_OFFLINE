@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 193] = [
+pub const VERIFIED: [Landscape; 196] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1234,6 +1234,28 @@ pub const VERIFIED: [Landscape; 193] = [
         scene: CASTLE_ZVAHL_KEEP_S_SCENE,
         source: "ROM5/0/24.DAT",
     },
+    // The story's stalled gates: Throne Room [S] (156, FTABLE slot 256,
+    // `ROM5/0/25.DAT`; 68,717 collision triangles) beyond Castle Zvahl
+    // Keep [S]'s owned line `z4b2` (Wings of the Goddess mission 37);
+    // Beadeaux [S] (92, slot 192, `ROM5/0/12.DAT`; 419,771) beyond
+    // Pashhow Marshlands [S] (the Bastok Crystal War quests); Cirdas
+    // Caverns [U] (271, slot 83906, `ROM9/0/18.DAT`; 1,225,621), Seekers
+    // of Adoulin 3-6-3's instance. Plain bakes.
+    Landscape {
+        area: THRONE_ROOM_S,
+        scene: THRONE_ROOM_S_SCENE,
+        source: "ROM5/0/25.DAT",
+    },
+    Landscape {
+        area: BEADEAUX_S,
+        scene: BEADEAUX_S_SCENE,
+        source: "ROM5/0/12.DAT",
+    },
+    Landscape {
+        area: CIRDAS_CAVERNS_U,
+        scene: CIRDAS_CAVERNS_U_SCENE,
+        source: "ROM9/0/18.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1548,6 +1570,15 @@ pub const WOH_GATES: u16 = 273;
 pub const WOH_GATES_SCENE: u64 = 0xf5a53b53846747ad;
 pub const CASTLE_ZVAHL_KEEP_S: u16 = 155;
 pub const CASTLE_ZVAHL_KEEP_S_SCENE: u64 = 0x34ddeaf7735b4722;
+/// Throne Room [S] (WotG mission 37), Beadeaux [S] (the Bastok Crystal War
+/// quests) and Cirdas Caverns [U] (SoA 3-6-3).
+pub const GATE_STORY_AREAS: usize = 3;
+pub const THRONE_ROOM_S: u16 = 156;
+pub const THRONE_ROOM_S_SCENE: u64 = 0x1a13f75c6903c48a;
+pub const BEADEAUX_S: u16 = 92;
+pub const BEADEAUX_S_SCENE: u64 = 0xa781c61e16434e54;
+pub const CIRDAS_CAVERNS_U: u16 = 271;
+pub const CIRDAS_CAVERNS_U_SCENE: u64 = 0x03663983522480e5;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1580,7 +1611,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 193);
+        assert_eq!(VERIFIED.len(), 196);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -1976,6 +2007,7 @@ mod tests {
                 + SEEKERS_AREAS
                 + ZVAHL_AREAS
                 + FRONTIER_AREAS
+                + GATE_STORY_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

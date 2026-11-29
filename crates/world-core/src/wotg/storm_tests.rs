@@ -142,9 +142,11 @@ fn the_storm_scenes_are_xarcabards() {
     let s = storm_scenes();
     // re906: and missions 33-36's nine (Castle Zvahl Baileys [S], Xarcabard
     // [S], Sauromugue Champaign [S]).
-    assert_eq!(s.len(), 17);
+    // And mission 37's two (the Throne Room [S]).
+    assert_eq!(s.len(), 19);
     assert!(s[..8].iter().all(|(z, _, _)| *z == XARCABARD_S));
-    assert!(s[8..].iter().all(|(z, _, _)| [
+    assert!(s[17..].iter().all(|(z, _, _)| *z == THRONE_ROOM_S));
+    assert!(s[8..17].iter().all(|(z, _, _)| [
         CASTLE_ZVAHL_BAILEYS_S,
         XARCABARD_S,
         SAUROMUGUE_CHAMPAIGN_S
@@ -154,8 +156,8 @@ fn the_storm_scenes_are_xarcabards() {
 }
 
 /// re906 (after re905): missions 33-36 in Castle Zvahl Baileys [S],
-/// Xarcabard [S] and Sauromugue Champaign [S]; mission 37 waits for the
-/// Throne Room [S].
+/// Xarcabard [S] and Sauromugue Champaign [S]; mission 37 is the Throne
+/// Room [S]'s (`dusk`).
 #[test]
 fn into_the_beasts_maw_to_fall_of_the_hawk() {
     let keys = keys();
@@ -225,11 +227,11 @@ fn into_the_beasts_maw_to_fall_of_the_hawk() {
         (s.event, s.completed),
         (HAWK_ARRIVAL, Some(FALL_OF_THE_HAWK))
     );
-    // 37 is current and waits for the Throne Room [S].
+    // 37 is current, in the Throne Room [S] (`dusk`).
     assert_eq!(p.mission(&keys), DARKNESS_DESCENDS);
     assert_eq!(
         p.storm_rally(&keys, RALLY_POINT_RED).unwrap().page,
-        storm_text::THRONE_ROOM_MISSING
+        dusk_text::THRONE_ROOM_AHEAD
     );
     assert_eq!(mission_name(DARKNESS_DESCENDS), Some("Darkness Descends"));
     p.validate(&keys).unwrap();

@@ -41,6 +41,24 @@
 //!   the Aroma Bug (status 1) or the Umbra Bug (spent) through the
 //!   instances' passages.
 //!
+//! - **Darkness Descends** (WotG mission 37, the Throne Room [S], 156):
+//!   **ENGINE-AUTHORED**: LandSandBoat finishes a battlefield event 32001
+//!   whose battlefield it does not have and lists the zone's Shadow Lord
+//!   without a pool or a position; the battle is the Shadow Lord at the
+//!   zone's own first row, in its first arena (level 75, notorious).
+//!   Entered through the hall's own door (`wotg::throne_door`, a same-area
+//!   re-entry); won, LandSandBoat's `setPos` before the door follows.
+//!
+//! - **Stonewalled** (Seekers of Adoulin 3-6-3, Cirdas Caverns [U], 271):
+//!   **ENGINE-AUTHORED**: LandSandBoat finishes the zone's event 1000 with
+//!   no instance; its `mob_spawn_points` place the Primogenial Marolith and
+//!   nine Gargouille Drudges (and the allies Ingrid, Olaviaud and Pempoint,
+//!   which the engine leaves out) without levels. The battle is the
+//!   Marolith and the four Drudges nearest it at those spots (level 75; the
+//!   Marolith notorious): all defeated win it. Entered from Kamihr Drifts'
+//!   Hollowed Pathway (`gate_passages`); won, 1000 plays and LandSandBoat's
+//!   `setPos` into Cirdas Caverns follows.
+//!
 //! The monsters are quest monsters (`crate::quest_spawns`, the `troop`
 //! rows on the ordinary field profile): called up into the live
 //! population while the battle is open, dismissed before a save or a
@@ -79,6 +97,14 @@ pub enum Kind {
     Crescendo,
     /// re906: WotG mission 33 (Ghoyu's Reverie; ENGINE-AUTHORED).
     Maw,
+    /// WotG mission 37 in the Throne Room [S]'s first arena
+    /// (ENGINE-AUTHORED: LandSandBoat has no battlefield for it): the
+    /// Shadow Lord at the zone's own first row; his defeat wins it.
+    Darkness,
+    /// Seekers of Adoulin 3-6-3 in Cirdas Caverns [U] (ENGINE-AUTHORED
+    /// battle at LandSandBoat's spawn rows): the Primogenial Marolith and
+    /// four of its Gargouille Drudges; all defeated win it.
+    Stonewalled,
 }
 
 pub const RUHOTZ_SILVERMINES: u16 = 93;
@@ -92,7 +118,7 @@ pub const LIMIT: u32 = 30 * 60 * 60;
 pub const LIGHT_GOAL: usize = 7;
 
 impl Kind {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Light,
         Self::Haze,
         Self::Nation,
@@ -107,6 +133,8 @@ impl Kind {
         Self::Prelude,
         Self::Crescendo,
         Self::Maw,
+        Self::Darkness,
+        Self::Stonewalled,
     ];
     pub fn zone(self) -> u16 {
         match self {
@@ -118,6 +146,8 @@ impl Kind {
                 EVERBLOOM_HOLLOW
             }
             Self::Sluices => crate::soa::RALA_WATERWAYS_U,
+            Self::Darkness => crate::wotg::THRONE_ROOM_S,
+            Self::Stonewalled => crate::soa::chapter_three_late::CIRDAS_CAVERNS_U,
         }
     }
     pub fn caller(self) -> Caller {
@@ -136,6 +166,8 @@ impl Kind {
             Self::Prelude => Caller::Wings(crate::wotg::PRELUDE_TO_A_STORM),
             Self::Crescendo => Caller::Wings(crate::wotg::STORMS_CRESCENDO),
             Self::Maw => Caller::Wings(crate::wotg::INTO_THE_BEASTS_MAW),
+            Self::Darkness => Caller::Wings(crate::wotg::DARKNESS_DESCENDS),
+            Self::Stonewalled => Caller::Adoulin(crate::soa::chapter_three_late::STONEWALLED),
         }
     }
     pub fn name(self) -> &'static str {
@@ -154,6 +186,8 @@ impl Kind {
             Self::Prelude => "Prelude to a Storm",
             Self::Crescendo => "Storm's Crescendo",
             Self::Maw => "Into the Beast's Maw",
+            Self::Darkness => "Darkness Descends",
+            Self::Stonewalled => "Stonewalled",
         }
     }
     /// The instance's monsters (table order).
@@ -227,6 +261,14 @@ pub mod text {
     pub const MAW_BEGINS: &str =
         "Yagudo Theologists hold the passage beneath the baileys! Defeat them all.";
     pub const MAW_WON: &str = "The Yagudo are routed. The way leads back to the baileys.";
+    /// Mission 37 (ENGINE text).
+    pub const DARKNESS_BEGINS: &str = "The Shadow Lord rises from his throne! Defeat him.";
+    pub const DARKNESS_WON: &str = "The Shadow Lord falls. The darkness in the throne room lifts.";
+    /// Seekers of Adoulin 3-6-3 (ENGINE text).
+    pub const STONEWALLED_BEGINS: &str =
+        "The Primogenial Marolith and its Gargouille Drudges bar the cavern! Defeat them all.";
+    pub const STONEWALLED_WON: &str =
+        "The Marolith crumbles. The way through the caverns lies open.";
     pub const LOST: &str = "The instance battle is lost.";
     pub const NO_FLOOR: &str = "The instance battle cannot be fought here.";
 }
@@ -320,6 +362,8 @@ impl Battle {
             Kind::Prelude => text::PRELUDE_BEGINS,
             Kind::Crescendo => text::CRESCENDO_BEGINS,
             Kind::Maw => text::MAW_BEGINS,
+            Kind::Darkness => text::DARKNESS_BEGINS,
+            Kind::Stonewalled => text::STONEWALLED_BEGINS,
         }
     }
     pub fn won_text(self) -> &'static str {
@@ -338,6 +382,8 @@ impl Battle {
             Kind::Prelude => text::PRELUDE_WON,
             Kind::Crescendo => text::CRESCENDO_WON,
             Kind::Maw => text::MAW_WON,
+            Kind::Darkness => text::DARKNESS_WON,
+            Kind::Stonewalled => text::STONEWALLED_WON,
         }
     }
     /// re906: the whole minutes of the time limit left.

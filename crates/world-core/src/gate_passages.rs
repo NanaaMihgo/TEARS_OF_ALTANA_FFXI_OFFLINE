@@ -54,6 +54,11 @@ pub const WESTERN_ADOULIN: u16 = 256;
 /// LandSandBoat start is a placeholder: each bundle's own playable spawn.
 pub const EVERBLOOM_ENTRY: [f32; 3] = [2.517, 1.069, 16.834];
 pub const GHOYU_ENTRY: [f32; 3] = [9.667, -10.0, 8.667];
+/// ENGINE-AUTHORED entry (server frame) of Cirdas Caverns [U], for which
+/// LandSandBoat lists no instance start: the spot of the zone's Hollowed
+/// Pathway (LandSandBoat's `npc_list` row; the same point its 3-6-3 `setPos`
+/// uses in Cirdas Caverns), beside the battle's own spawn rows.
+pub const CIRDAS_U_ENTRY: [f32; 3] = [-100.727, 29.696, 216.184];
 /// LandSandBoat's arrivals (server x, y, z, rotation).
 pub const RUHOTZ_ENTRY: ([f32; 3], u8) = ([-22.5, 1.6, 40.0], 192);
 /// Cirdas Caverns: LandSandBoat's Enigmatic Device point (-108.288, 4,
@@ -129,6 +134,18 @@ pub const CRESCENDO_RETURN_INDEX: u8 = SECOND_INDEX + 9;
 /// `setPos` back.
 pub const MAW_GLINT_INDEX: u8 = SECOND_INDEX + 10;
 pub const MAW_RETURN_INDEX: u8 = SECOND_INDEX + 11;
+/// Seekers of Adoulin 3-6-3's ways: Kamihr Drifts' Hollowed Pathway into
+/// Cirdas Caverns [U] (ENGINE-AUTHORED, [`CIRDAS_U_ENTRY`]), the battle won
+/// (LandSandBoat's `setPos` into Cirdas Caverns after 1000) and the battle
+/// lost or the instance found without its battle (ENGINE-AUTHORED: back to
+/// the Hollowed Pathway's own return point in Kamihr Drifts).
+pub const STONEWALL_ENTRY_INDEX: u8 = SECOND_INDEX + 12;
+pub const STONEWALL_WON_INDEX: u8 = SECOND_INDEX + 13;
+pub const STONEWALL_LOST_INDEX: u8 = SECOND_INDEX + 14;
+/// LandSandBoat's `setPos(-100.727, 29.696, 216.184, 64)` into Cirdas
+/// Caverns (server x, y, z, rotation).
+pub const STONEWALL_RETURN: ([f32; 3], u8) = ([-100.727, 29.696, 216.184], 64);
+pub use crate::landscapes::CIRDAS_CAVERNS_U;
 pub const PECULIAR_GLINT: u32 = 0x0108_a30a;
 pub const NORTH_GUSTABERG_S: u16 = 88;
 pub const VUNKERL_INLET_S: u16 = 83;
@@ -551,6 +568,38 @@ pub fn passages() -> Vec<Passage> {
             at: SIPHON_CIRDAS.0,
             arrival: pt(KAMIHR_DRIFTS, SIPHON_BACK.0, SIPHON_BACK.1),
             index: SIPHON_RETURN_INDEX,
+            marker: false,
+            feather: false,
+        },
+        // Seekers of Adoulin 3-6-3: into Cirdas Caverns [U] from Kamihr
+        // Drifts' Hollowed Pathway, and out of it won or lost.
+        Passage {
+            id: 0,
+            zone: KAMIHR_DRIFTS,
+            name: "Hollowed Pathway",
+            at: crate::soa::chapter_three_late::HOLLOWED_SPOT,
+            arrival: pt(CIRDAS_CAVERNS_U, CIRDAS_U_ENTRY, 0),
+            index: STONEWALL_ENTRY_INDEX,
+            marker: false,
+            feather: false,
+        },
+        Passage {
+            id: 0,
+            zone: CIRDAS_CAVERNS_U,
+            name: "Cirdas Caverns",
+            at: CIRDAS_U_ENTRY,
+            arrival: pt(CIRDAS_CAVERNS, STONEWALL_RETURN.0, STONEWALL_RETURN.1),
+            index: STONEWALL_WON_INDEX,
+            marker: false,
+            feather: false,
+        },
+        Passage {
+            id: 0,
+            zone: CIRDAS_CAVERNS_U,
+            name: "Kamihr Drifts",
+            at: CIRDAS_U_ENTRY,
+            arrival: pt(KAMIHR_DRIFTS, SIPHON_BACK.0, SIPHON_BACK.1),
+            index: STONEWALL_LOST_INDEX,
             marker: false,
             feather: false,
         },

@@ -211,3 +211,6 @@ baileys-past.bin	ROM5/0/23.DAT	bake-zone
 woh-gates.bin	ROM9/0/20.DAT	bake-zone ; water --near-detail
 kamihr.bin	ROM9/0/14.DAT	bake-zone ; water --near-detail --solid-rare-cutouts
 keep-past.bin	ROM5/0/24.DAT	bake-zone
+throne-past.bin	ROM5/0/25.DAT	bake-zone
+beadeaux-past.bin	ROM5/0/12.DAT	bake-zone ; water --near-detail
+cirdas-u.bin	ROM9/0/18.DAT	bake-zone

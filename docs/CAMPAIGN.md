@@ -30,13 +30,13 @@ dialogue or script bytes are in the repository.
 
 | Storyline | State |
 |---|---|
-| Nation missions | San d'Oria 1-1 to 9-2 on the original events; the early Bastok and Windurst ranks |
-| Rise of the Zilart | On the original events where the step is in the event's own zone; battlefields with their opponents |
+| Nation missions | San d'Oria, Bastok and Windurst 1-1 to 9-2 on the original events; some objectives at a stand-in place where the dungeon is not built |
+| Rise of the Zilart | All 17 missions and the epilogue as engine-authored steps; the original events where the step is in the event's own zone; battlefields with their opponents |
 | Chains of Promathia | The chapters with their areas, teleports and battles; the steps are engine-authored, not yet on the original events |
 | Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |
-| Wings of the Goddess | Missions 1-36, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
-| Seekers of Adoulin | 1-1 to 3-6-2, Waypoints, Children of the Rune, Dances with Luopans |
-| Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights |
+| Wings of the Goddess | Missions 1-37, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
+| Seekers of Adoulin | 1-1 to 3-6-3, Waypoints, Children of the Rune, Dances with Luopans |
+| Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story |
 | Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |
 
 ## Engine-authored content
@@ -48,6 +48,15 @@ LandSandBoat holds, the engine adds its own, marked ENGINE-AUTHORED:
   assignments meet Seekers of Adoulin 1-6's imprimatur gate.
 - The battles of some instances (Ghoyu's Reverie, Everbloom Hollow) at the
   original rows.
+- Wings of the Goddess mission 37's battle: the Throne Room [S]'s door
+  leads into its first arena, where the Shadow Lord stands (LandSandBoat
+  has no battlefield for it). He is drawn with his battle body of the
+  present-day Throne Room, because his own model of the past has no
+  attack animations.
+- Seekers of Adoulin 3-6-3's battle in Cirdas Caverns [U]: the Primogenial
+  Marolith and four Gargouille Drudges at LandSandBoat's positions, entered
+  from the Hollowed Pathway of Kamihr Drifts (LandSandBoat has no instance
+  for the zone). The three allies of the original battle are left out.
 - Text stand-ins for the few events missing from the install's banks.
 
 Progress beyond what older builds can read is kept in sidecar files beside

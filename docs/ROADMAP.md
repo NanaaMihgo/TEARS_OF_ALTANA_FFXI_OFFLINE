@@ -19,10 +19,12 @@ state and gaps: [STATUS.md](STATUS.md).
 
 ## Next, roughly in order
 
-1. **Story.** Wings of the Goddess from mission 37 (The Throne Room [S] and
-   its battlefield); Beadeaux [S] for the Bastok Crystal War route; the
-   Windurst route past Knot Quite There; Seekers of Adoulin from 3-6-3
-   (the Cirdas Caverns [U] instance); scene actors that still lack a look.
+1. **Story.** Wings of the Goddess from mission 38: the last Crystal War
+   quests of each nation (Chasing Shadows and Face of the Future for San
+   d'Oria, The Truth Lies Hid and Bonds of Mythril for Bastok), then the
+   Walk of Echoes for missions 46 to 54; the Windurst route past Knot
+   Quite There; Seekers of Adoulin from 3-6-4 (Salvation) and the later
+   frontier areas; scene actors that still lack a look.
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas.
@@ -46,9 +48,9 @@ early phases are done:
 | 2 | Merits | Done |
 | 3 | Geomancer and Rune Fencer | Done |
 | 4 | Job points and gifts | Done |
-| 5 | Wings of the Goddess and the [S] world | Missions 1-36 and most [S] areas; the rest in progress |
+| 5 | Wings of the Goddess and the [S] world | Missions 1-37 and most [S] areas; the rest in progress |
 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
-| 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-2 |
+| 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-3 |
 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
 | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 

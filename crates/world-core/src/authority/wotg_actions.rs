@@ -122,6 +122,13 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                 crate::wotg::storm_text::ORNATE_BLOCK,
             ),
         ],
+        // Mission 37's door.
+        crate::wotg::THRONE_ROOM_S => &[(
+            crate::wotg::THRONE_DOOR,
+            "Throne Room",
+            crate::wotg::THRONE_DOOR_AT,
+            crate::wotg::dusk_text::THRONE_DOOR,
+        )],
         _ => &[],
     };
     spots
@@ -208,6 +215,8 @@ pub(super) fn actor(zone: u16, id: u32) -> bool {
                 | (crate::wotg::XARCABARD_S, crate::wotg::EXCAVATED_SNOW)
                 | (crate::wotg::CASTLE_ZVAHL_BAILEYS_S, crate::wotg::PECULIAR_GLINT)
                 | (crate::wotg::CASTLE_ZVAHL_BAILEYS_S, crate::wotg::ORNATE_BLOCK)
+                // Mission 37.
+                | (crate::wotg::THRONE_ROOM_S, crate::wotg::THRONE_DOOR)
         )
 }
 
@@ -274,6 +283,8 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         | crate::wotg::EXCAVATED_SNOW
         | crate::wotg::PECULIAR_GLINT
         | crate::wotg::ORNATE_BLOCK => progress.storm_rally(&keys, actor),
+        // Mission 37's door into the arena.
+        crate::wotg::THRONE_DOOR => progress.throne_door(&keys),
         // re861: missions 18 and 19's Regal Pawprints.
         _ if crate::wotg::Progress::pawprint_number(actor).is_some() => {
             let n = crate::wotg::Progress::pawprint_number(actor).unwrap_or(0);

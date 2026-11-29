@@ -376,3 +376,101 @@ fn the_hollowed_pathway_answer_carries_3_6_2() {
         .iter()
         .any(|e| e.kind.line() == "Seekers of Adoulin: Soul Siphon complete."));
 }
+
+/// 3-6-3 through the authority: the Hollowed Pathway carries the character
+/// into Cirdas Caverns [U] (no event), whose battle opens on the arrival;
+/// all five defeated, 1000 plays and the way leads to Cirdas Caverns, whose
+/// zone-in 30 completes it and leads back to Kamihr Drifts. Without the
+/// battle wanted the instance carries the character back out.
+#[test]
+fn the_stonewalled_battle_in_cirdas_caverns_u_completes_3_6_3() {
+    use crate::gate_passages as gp;
+    use crate::instance_battles::Kind;
+    let [x, y, z] = late::HOLLOWED_SPOT;
+    let mut host = adoulin_host(late::KAMIHR_DRIFTS, Vec3::new(x, -y, z), 10.);
+    let state = host.state.as_mut();
+    state.soa = soa::Record::coalition_seed(10)
+        .unwrap()
+        .mission_step_seed(late::STONEWALLED)
+        .unwrap();
+    state.player.position = Vec3::new(x, -y, z);
+    assert!(soa_actions::talk(state, late::HOLLOWED_PATHWAY));
+    assert!(state.maw_event.is_none());
+    assert_eq!(
+        state.warp_request.map(|r| r.key.index),
+        Some(gp::STONEWALL_ENTRY_INDEX)
+    );
+    let record = state.soa;
+    let [ex, ey, ez] = gp::CIRDAS_U_ENTRY;
+    let instance = |record| {
+        let mut a = adoulin_host(late::CIRDAS_CAVERNS_U, Vec3::new(ex, -ey, ez), 40.);
+        a.state.as_mut().soa = record;
+        a
+    };
+    let mut cave = instance(record);
+    assert!(cave.crystal_war_arrival(Some(late::KAMIHR_DRIFTS)));
+    assert_eq!(cave.state.instance_battle.unwrap().kind, Kind::Stonewalled);
+    let ids: Vec<u32> = Kind::Stonewalled.spawns().map(|s| s.id).collect();
+    assert_eq!(ids.len(), 5);
+    assert_eq!(ids[0], late::PRIMOGENIAL_MAROLITH);
+    assert_eq!(Kind::Stonewalled.spawns().filter(|s| !s.troop).count(), 1);
+    for id in &ids {
+        assert!(cave.state.quest_spawn_present(*id));
+    }
+    for id in &ids[..4] {
+        assert!(super::crystal_war_actions::defeat(&mut cave.state, *id));
+    }
+    assert_eq!(cave.state.soa.status(), 0);
+    assert!(cave.state.warp_request.is_none());
+    assert!(super::crystal_war_actions::defeat(&mut cave.state, ids[4]));
+    assert_eq!(cave.state.soa.status(), late::STONEWALL_WON);
+    assert_eq!(
+        cave.state.maw_event.map(|m| (m.0, m.1)),
+        Some((late::CIRDAS_CAVERNS_U, late::STONEWALL_COMPLETE))
+    );
+    assert_eq!(
+        cave.state.warp_request.map(|r| r.key.index),
+        Some(gp::STONEWALL_WON_INDEX)
+    );
+    let won = cave.state.soa;
+    // Cirdas Caverns' zone-in 30 completes it and leads back.
+    let [rx, ry, rz] = gp::STONEWALL_RETURN.0;
+    let mut cirdas = adoulin_host(soa::CIRDAS_CAVERNS, Vec3::new(rx, -ry, rz), 5.);
+    cirdas.state.as_mut().soa = won;
+    assert!(cirdas.soa_arrival(Some(late::CIRDAS_CAVERNS_U)));
+    let state = cirdas.state.as_mut();
+    assert_eq!(
+        state.maw_event.map(|m| (m.1, m.3)),
+        Some((late::STONEWALL_RETURN, Some(late::STONEWALL_RETURN_PARAMS)))
+    );
+    assert_eq!(
+        state.warp_request.map(|r| r.key.index),
+        Some(gp::SIPHON_RETURN_INDEX)
+    );
+    assert_eq!(state.soa.mission(), late::SALVATION);
+    assert!(state
+        .battle
+        .entries()
+        .iter()
+        .any(|e| e.kind.line() == "Seekers of Adoulin: Stonewalled complete."));
+    // The instance without its battle wanted carries the character out.
+    let mut idle = instance(won);
+    assert!(!idle.crystal_war_arrival(Some(late::KAMIHR_DRIFTS)));
+    assert!(idle.state.instance_battle.is_none());
+    assert_eq!(
+        idle.state.warp_request.map(|r| r.key.index),
+        Some(gp::STONEWALL_LOST_INDEX)
+    );
+    // The time limit: back to the Hollowed Pathway, which leads in again.
+    let mut late_battle = instance(record);
+    assert!(late_battle.crystal_war_arrival(Some(late::KAMIHR_DRIFTS)));
+    for _ in 0..crate::instance_battles::LIMIT {
+        super::instance_actions::tick(&mut late_battle.state);
+    }
+    assert!(late_battle.state.instance_battle.unwrap().lost());
+    assert_eq!(
+        late_battle.state.warp_request.map(|r| r.key.index),
+        Some(gp::STONEWALL_LOST_INDEX)
+    );
+    assert!(late_battle.state.soa.stonewall_battle_wanted());
+}

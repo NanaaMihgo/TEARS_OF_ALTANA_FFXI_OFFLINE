@@ -174,3 +174,8 @@
 268	Sih Gates
 # re911: Woh Gates (Seekers of Adoulin 3-6, the owned area-name table).
 273	Woh Gates
+# Throne Room [S] (Wings of the Goddess mission 37), Beadeaux [S] (Beneath the Mask) and
+# Cirdas Caverns [U] (Seekers of Adoulin 3-6-3's instance): the owned area-name table.
+156	Throne Room [S]
+92	Beadeaux [S]
+271	Cirdas Caverns [U]

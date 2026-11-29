@@ -45,7 +45,7 @@ pub fn set_in_wall(id: u32) -> bool {
 }
 
 /// re906: the spots [`set_in_wall`] adds (owned rows).
-const IN_THEIR_OBJECT: [u32; 13] = [
+const IN_THEIR_OBJECT: [u32; 14] = [
     0x0105_8372, // North Gustaberg [S]: Monument
     0x0105_83aa, // North Gustaberg [S]: Stonehoused Adit
     0x010a_f2e2, // The Eldieme Necropolis [S]: Sarcophagus
@@ -59,6 +59,7 @@ const IN_THEIR_OBJECT: [u32; 13] = [
     crate::wotg::PECULIAR_GLINT,
     crate::wotg::ORNATE_BLOCK,
     crate::gate_passages::FORBIDDING_PORTAL,
+    crate::wotg::THRONE_DOOR,
 ];
 
 #[derive(Default, Clone)]

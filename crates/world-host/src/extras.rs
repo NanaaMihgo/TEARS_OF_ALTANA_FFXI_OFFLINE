@@ -103,6 +103,23 @@
 //!   left, and only when valid (with or without the record's own entry:
 //!   the Bastok route can be under way while nothing else rides here).
 //!   Format and version unchanged;
+//! - after every nation entry, a *dusk entry* per record whose WotG or
+//!   Seekers of Adoulin story is past what the builds before it read in the
+//!   nation and furthest story entries: index [`DUSK`] (0xE000) + the
+//!   record's index, presence 16 only, story bytes holding the WotG
+//!   mission, status and variables in bytes 0-3
+//!   (`world_core::wotg::Progress::dusk_story`: a mission past Darkness
+//!   Descends, or that one past status 0) and the SoA mission, status,
+//!   late flags and a zero day in bytes 4-8
+//!   (`world_core::soa::Record::dusk_story`: a mission past 3-6-3
+//!   Stonewalled, or that one past status 0), the rest zero. The nation
+//!   entry then holds Darkness Descends at status 0 and the furthest story
+//!   entry 3-6-3 at status 0, which the earlier builds validate and apply.
+//!   Every earlier reader decodes the entry (presence and size are version
+//!   2's, indices still increase) and, taking only its own ranges'
+//!   indices, never applies it; this build applies it last, onto exactly
+//!   the record the other entries left, and only when valid. Format and
+//!   version unchanged;
 //! - a fingerprint (u64) of everything before it.
 //!
 //! Written atomically with the other sidecars before the main file, removed
@@ -181,6 +198,44 @@ fn apply_furthest(record: &mut Snapshot, s: [u8; STORY_SIZE]) {
 /// furthest story entries; no save or journal holds `NATION - FURTHEST`
 /// records).
 pub const NATION: usize = 0xd000;
+/// The index offset of a record's dusk entry (after the nation entries; no
+/// save or journal holds `DUSK - NATION` records).
+pub const DUSK: usize = 0xe000;
+
+/// A record's dusk entry bytes (the WotG story past Darkness Descends at
+/// status 0 in bytes 0-3, the SoA story past 3-6-3 at status 0 in bytes
+/// 4-8; the rest zero), `None` when neither is past.
+pub fn dusk(record: &Snapshot) -> Option<[u8; STORY_SIZE]> {
+    let wotg = record.wotg.dusk_story();
+    let soa = record.soa.dusk_story();
+    if wotg.is_none() && soa.is_none() {
+        return None;
+    }
+    let mut b = [0; STORY_SIZE];
+    if let Some(w) = wotg {
+        b[..4].copy_from_slice(&w);
+    }
+    if let Some(s) = soa {
+        b[4..9].copy_from_slice(&s);
+    }
+    Some(b)
+}
+
+/// A dusk entry applied onto the record as the other entries left it (each
+/// part only when valid; bytes past the two parts must be zero).
+fn apply_dusk(record: &mut Snapshot, s: [u8; STORY_SIZE]) {
+    if s[9..].iter().any(|b| *b != 0) {
+        return;
+    }
+    let keys = record.key_items;
+    let wotg = record
+        .wotg
+        .with_dusk_story(s[..4].try_into().unwrap(), &keys);
+    let soa = record.soa.with_dusk_story(s[4..9].try_into().unwrap());
+    let data = record.data_mut();
+    data.wotg = wotg;
+    data.soa = soa;
+}
 
 /// re871: a record's further story entry bytes (the SoA story past what
 /// v124/v125 read in the deeper bytes: bytes 0-4; the rest zero), `None`
@@ -441,6 +496,19 @@ pub fn encode<'a>(main: &[u8], records: impl Iterator<Item = &'a Snapshot>) -> O
         body.extend_from_slice(&t);
         count = count.checked_add(1)?;
     }
+    // The dusk entries, after every nation entry.
+    if records.len() >= DUSK - NATION {
+        return None;
+    }
+    for (index, record) in records.iter().copied().enumerate() {
+        let Some(t) = dusk(record) else {
+            continue;
+        };
+        body.extend_from_slice(&u16::try_from(DUSK + index).ok()?.to_le_bytes());
+        body.push(STORY);
+        body.extend_from_slice(&t);
+        count = count.checked_add(1)?;
+    }
     if count == 0 {
         return None;
     }
@@ -638,6 +706,9 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     // re906: and the nation entries (after the furthest story entries).
     let (beyond, nation): (Vec<Kept>, Vec<Kept>) =
         beyond.into_iter().partition(|k| k.index < NATION);
+    // And the dusk entries (after the nation entries).
+    let (nation, dusk): (Vec<Kept>, Vec<Kept>) = nation.into_iter().partition(|k| k.index < DUSK);
+    let mut dusk = dusk.into_iter().peekable();
     let mut kept = kept.into_iter().peekable();
     let mut later = later.into_iter().peekable();
     let mut wings = wings.into_iter().peekable();
@@ -647,6 +718,9 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     for (index, record) in records.enumerate() {
         let nations = nation
             .next_if(|k| k.index == NATION + index)
+            .and_then(|k| k.story);
+        let dusks = dusk
+            .next_if(|k| k.index == DUSK + index)
             .and_then(|k| k.story);
         apply_record(
             record,
@@ -662,6 +736,10 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
             let keys = record.key_items;
             let wotg = record.wotg.with_nation_story(n, &keys);
             record.data_mut().wotg = wotg;
+        }
+        // The dusk entry last of all.
+        if let Some(d) = dusks {
+            apply_dusk(record, d);
         }
     }
 }

@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 44] = [
+const ZONES: [(u16, &str, &str, Entry); 47] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -415,12 +415,38 @@ const ZONES: [(u16, &str, &str, Entry); 44] = [
         "keep-past",
         ZoneLine([62.014, -1.907, -19.989], 128),
     ),
+    // The story's stalled gates: Throne Room [S] at the arrival of Castle
+    // Zvahl Keep [S]'s zone line `z4b2` (LandSandBoat's `zonelines.sql`:
+    // `(114.308, -7.639, 0.022)`, 3.141593 rad) and Beadeaux [S] at the
+    // arrival of Pashhow Marshlands [S]'s `z2i4` (`(-297.109, 0.008,
+    // 96.002)`, 0 rad); each linked by its owned zone lines. Cirdas Caverns
+    // [U] is an instance without a LandSandBoat start: ENGINE-AUTHORED, on
+    // the owned floor (`world_core::gate_passages::CIRDAS_U_ENTRY`).
+    (
+        land::THRONE_ROOM_S,
+        "Throne Room [S]",
+        "throne-past",
+        ZoneLine([114.308, -7.639, 0.022], 128),
+    ),
+    (
+        land::BEADEAUX_S,
+        "Beadeaux [S]",
+        "beadeaux-past",
+        ZoneLine([-297.109, 0.008, 96.002], 0),
+    ),
+    (
+        land::CIRDAS_CAVERNS_U,
+        "Cirdas Caverns [U]",
+        "cirdas-u",
+        ZoneLine(CIRDAS_U_ENTRY, 0),
+    ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
 /// whose LandSandBoat start is a placeholder (`world_core::soa`'s
 /// passages arrive at the same points).
 const EVERBLOOM_ENTRY: [f32; 3] = world_core::gate_passages::EVERBLOOM_ENTRY;
 const GHOYU_ENTRY: [f32; 3] = world_core::gate_passages::GHOYU_ENTRY;
+const CIRDAS_U_ENTRY: [f32; 3] = world_core::gate_passages::CIRDAS_U_ENTRY;
 
 fn collision(b: &ExplorationBundle) -> CollisionWorld {
     CollisionWorld::new(

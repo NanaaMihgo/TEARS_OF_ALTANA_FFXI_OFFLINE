@@ -37,9 +37,20 @@
 //!   read back (status 1), carries the character to Cirdas Caverns, whose
 //!   zone-in 29 (status 2) carries it back; arriving in Kamihr Drifts then
 //!   completes it without an event.
-//! - re911: **3-6-3 Stonewalled** is current and stops: it completes after
-//!   Cirdas Caverns [U]'s battle (zone 271, LandSandBoat's instance, not in
-//!   the engine) with Cirdas Caverns' zone-in 30. Levil's 152 meanwhile.
+//! - **3-6-3 Stonewalled**: **ENGINE-AUTHORED** entry and battle
+//!   (LandSandBoat finishes Cirdas Caverns [U]'s event 1000 and has no
+//!   instance for the zone; its `mob_spawn_points` place the Primogenial
+//!   Marolith and its Gargouille Drudges there): Kamihr Drifts' Hollowed
+//!   Pathway carries the character into Cirdas Caverns [U] (zone 271),
+//!   whose battle (`instance_battles::Kind::Stonewalled`) opens on the
+//!   arrival; won, 1000 plays (status 1) and LandSandBoat's `setPos`
+//!   carries the character to Cirdas Caverns, whose zone-in 30 (its update
+//!   reply for option 1 as the parameters) completes it with the Soul
+//!   Siphon and carries the character back to Kamihr Drifts. A lost battle
+//!   returns to the Hollowed Pathway, which leads in again. Levil's 152
+//!   meanwhile.
+//! - **3-6-4 Salvation** is then current and stops (Kamihr Drifts'
+//!   Crawling Cave 33 with its replies is not served yet).
 //!
 //! LandSandBoat's Masad plays 153 at once for a character holding the key
 //! item Card: Jailer Teodor; nothing in LandSandBoat (or the engine) gives
@@ -48,7 +59,10 @@
 //! The state rides in `.extras`' furthest story entry
 //! ([`Record::furthest_story`]): the mission, status (To the Victor's
 //! `Status`), the flags below and a zero day. Older builds keep 3-4-0 at
-//! status 0 (the further story entry's cap, [`LAST_FURTHER`]).
+//! status 0 (the further story entry's cap, [`LAST_FURTHER`]). Progress
+//! past 3-6-3 at status 0 rides in `.extras`' dusk entry
+//! ([`Record::dusk_story`]); the furthest story entry then holds 3-6-3 at
+//! status 0 ([`LAST_FURTHEST`]).
 use super::chapter_three::{CLEAR_SKIES, THE_MAN_IN_BLACK};
 use super::*;
 
@@ -66,6 +80,27 @@ pub const DRIFTING_NORTHWEST: u8 = 62;
 pub const KUMHAU_THE_FLASHFROST_NAAKUAL: u8 = 63;
 pub const SOUL_SIPHON: u8 = 66;
 pub const STONEWALLED: u8 = 67;
+pub const SALVATION: u8 = 69;
+/// The last mission (at status 0) the builds before the dusk entry read in
+/// the furthest story entry: a later record is written there as this one
+/// at status 0.
+pub const LAST_FURTHEST: u8 = STONEWALLED;
+/// 3-6-3: Cirdas Caverns [U] (LandSandBoat zone 271), its completion event
+/// and Cirdas Caverns' zone-in with LandSandBoat's update reply (option 1;
+/// `utils.MAX_UINT32 - 365347` as the engine's signed word).
+pub use crate::landscapes::CIRDAS_CAVERNS_U;
+pub const STONEWALL_COMPLETE: u16 = 1000;
+pub const STONEWALL_RETURN: u16 = 30;
+pub const STONEWALL_RETURN_PARAMS: [i32; 8] = [200, 0, 200, 100, -365_348, 1957, 44_223, 0];
+/// 3-6-3's status after the battle (LandSandBoat's `Status` 1).
+pub const STONEWALL_WON: u8 = 1;
+/// The Primogenial Marolith (the zone's own row; LandSandBoat's id).
+pub const PRIMOGENIAL_MAROLITH: u32 = 0x0110_f0eb;
+pub const SOUL_SIPHON_KEY: &str = "Soul Siphon";
+const GOT_SIPHON: &str = "Obtained key item: Soul Siphon.";
+/// The Hollowed Pathway's page on 3-6-3 (ENGINE text).
+pub const STONEWALL_PASSAGE: &str =
+    "The pathway leads down into the caverns, where something vast stirs behind the stone.";
 /// The last mission v127-v133 read in the further story entry: a later
 /// record is written there as this one at status 0.
 pub const LAST_FURTHER: u8 = THE_MAN_IN_BLACK;
@@ -258,7 +293,7 @@ impl Record {
                 self.xflags4 |= LEVIL_KUMHAU_SEEN;
                 Some(Step::play(LEVIL_KUMHAU))
             }
-            KUMHAU_THE_FLASHFROST_NAAKUAL | SOUL_SIPHON | STONEWALLED => {
+            KUMHAU_THE_FLASHFROST_NAAKUAL | SOUL_SIPHON | STONEWALLED | SALVATION => {
                 Some(Step::play(LEVIL_DRIFTS))
             }
             _ => None,
@@ -308,6 +343,18 @@ impl Record {
                 self.complete(STONEWALLED, log);
                 Some(Step::play(0))
             }
+            // 3-6-3 after the battle: Cirdas Caverns' zone-in 30 completes
+            // it (the Soul Siphon) and LandSandBoat's `setPos` carries the
+            // character back to Kamihr Drifts.
+            (STONEWALLED, STONEWALL_WON, CIRDAS_CAVERNS) => {
+                self.complete(SALVATION, log);
+                log.push(Event::Note(GOT_SIPHON));
+                Some(Step {
+                    carry: Some(gp::SIPHON_RETURN_INDEX),
+                    params: STONEWALL_RETURN_PARAMS,
+                    ..Step::play(STONEWALL_RETURN)
+                })
+            }
             _ => None,
         }
     }
@@ -329,7 +376,15 @@ impl Record {
     /// re911: Kamihr Drifts' Hollowed Pathway: 32 on 3-6-2; its answer 0
     /// (read back) makes status 1 and carries the character to Cirdas
     /// Caverns; another leaves the record as it was.
+    /// On 3-6-3 (ENGINE-AUTHORED) it carries the character into Cirdas
+    /// Caverns [U] before the battle is won, with no event.
     pub fn hollowed_pathway(&mut self) -> Option<Step> {
+        if self.stonewall_battle_wanted() {
+            return Some(Step {
+                carry: Some(crate::gate_passages::STONEWALL_ENTRY_INDEX),
+                ..Step::play(0)
+            });
+        }
         if self.mission != SOUL_SIPHON {
             return None;
         }
@@ -394,6 +449,11 @@ impl Record {
     /// its status and the flags, when past what v127-v133 read in the
     /// further story entry (a mission past The Man in Black).
     pub fn furthest_story(self) -> Option<[u8; 5]> {
+        // Past what the builds before the dusk entry read here: 3-6-3 at
+        // status 0 (the rest in the dusk entry).
+        if self.dusk_story().is_some() {
+            return Some([LAST_FURTHEST, 0, 0, 0, 0]);
+        }
         (order(self.mission) > order(LAST_FURTHER)).then_some([
             self.mission,
             self.status,
@@ -401,6 +461,49 @@ impl Record {
             0,
             0,
         ])
+    }
+    /// `.extras`' dusk entry: the mission, its status and the flags, when
+    /// past what the furthest story entry holds for older builds (a
+    /// mission past 3-6-3, or that one past status 0).
+    pub fn dusk_story(self) -> Option<[u8; 5]> {
+        let past = order(self.mission) > order(LAST_FURTHEST)
+            || (self.mission == LAST_FURTHEST && self.status != 0);
+        past.then_some([self.mission, self.status, self.xflags4, 0, 0])
+    }
+    /// The record with its dusk story applied: only onto 3-6-3 at status 0
+    /// without a flag (as the furthest story entry holds a later state)
+    /// and only when valid; else unchanged.
+    pub fn with_dusk_story(self, b: [u8; 5]) -> Self {
+        if self.mission != LAST_FURTHEST || self.status != 0 || self.xflags4 != 0 || self.mday != 0
+        {
+            return self;
+        }
+        if b[3..] != [0, 0] {
+            return self;
+        }
+        let r = Self {
+            mission: b[0],
+            status: b[1],
+            xflags4: b[2],
+            ..self
+        };
+        if r.dusk_story() == Some(b) && r.validate().is_ok() {
+            r
+        } else {
+            self
+        }
+    }
+    /// 3-6-3's battle in Cirdas Caverns [U] is wanted (before it is won).
+    pub fn stonewall_battle_wanted(self) -> bool {
+        self.mission == STONEWALLED && self.status == 0
+    }
+    /// The battle won: status 1 (LandSandBoat's `onEventFinish` of 1000).
+    pub fn stonewall_battle_won(&mut self) -> bool {
+        if !self.stonewall_battle_wanted() {
+            return false;
+        }
+        self.status = STONEWALL_WON;
+        true
     }
     /// The record with its furthest story applied: only onto The Man in
     /// Black at status 0 without a flag (as the further story entry holds
@@ -418,7 +521,9 @@ impl Record {
             xflags4: b[2],
             ..self
         };
-        if r.furthest_story().is_some() && r.validate().is_ok() {
+        // Exactly the bytes this record writes there (a state the dusk
+        // entry holds is not the furthest story entry's).
+        if r.furthest_story() == Some(b) && r.validate().is_ok() {
             r
         } else {
             self
@@ -437,7 +542,8 @@ impl Record {
             // re911: 3-6-1's and 3-6-2's way out and back.
             let ok = (self.mission == TO_THE_VICTOR && self.status <= AFTER_LOSS)
                 || (matches!(self.mission, KUMHAU_THE_FLASHFROST_NAAKUAL | SOUL_SIPHON)
-                    && self.status <= BACK);
+                    && self.status <= BACK)
+                || (self.mission == STONEWALLED && self.status <= STONEWALL_WON);
             if !ok {
                 return Err("SOA1 late status out of range".into());
             }
@@ -486,6 +592,9 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         out.push((CEIZAK_BATTLEGROUNDS, CEIZAK_KUMHAU, [0; 8]));
         if carried(CIRDAS_CAVERNS) {
             out.push((CIRDAS_CAVERNS, CIRDAS_SIPHON, [0; 8]));
+            // 3-6-3.
+            out.push((CIRDAS_CAVERNS, STONEWALL_RETURN, STONEWALL_RETURN_PARAMS));
+            out.push((CIRDAS_CAVERNS_U, STONEWALL_COMPLETE, [0; 8]));
         }
     }
     out
@@ -613,11 +722,11 @@ pub(super) mod tests {
                 (CIRDAS_CAVERNS, None)
             }
             (SOUL_SIPHON, "zone-in", 0) => (KAMIHR_DRIFTS, None),
-            // 3-6-3's completion waits for Cirdas Caverns [U]'s battle.
-            (STONEWALLED, "zone-in", 30) => {
-                assert_eq!(zone, CIRDAS_CAVERNS);
-                assert!(!crate::warp_network::carried(271));
-                return true;
+            // 3-6-3 completes after Cirdas Caverns [U]'s battle.
+            (STONEWALLED, "zone-in", STONEWALL_RETURN) => {
+                assert_eq!(r[9], SOUL_SIPHON_KEY);
+                assert!(crate::warp_network::carried(CIRDAS_CAVERNS_U));
+                (CIRDAS_CAVERNS, None)
             }
             _ => return false,
         };
@@ -923,18 +1032,86 @@ pub(super) mod tests {
         assert_eq!(s.event, 0);
         assert_eq!((r.mission(), r.status()), (STONEWALLED, 0));
         r.validate().unwrap();
-        // 3-6-3: Levil's 152; nothing else is served here.
+        // 3-6-3: Levil's 152; the Crawling Cave does nothing.
         assert_eq!(r.levil_late(&mut log).unwrap().event, LEVIL_DRIFTS);
-        assert!(r.crawling_cave().is_none() && r.hollowed_pathway().is_none());
+        assert!(r.crawling_cave().is_none());
         for z in [KAMIHR_DRIFTS, CIRDAS_CAVERNS, CEIZAK_BATTLEGROUNDS] {
             assert!(r.arrive_late(z, &mut log).is_none());
         }
         assert_eq!(r.furthest_story(), Some([STONEWALLED, 0, 0, 0, 0]));
         assert_eq!(r.further_story(), Some([THE_MAN_IN_BLACK, 0, 0, 0, 0]));
+        assert_eq!(r.dusk_story(), None);
         // The furthest story applies back onto the capped record.
         assert_eq!(
             at(THE_MAN_IN_BLACK).with_furthest_story([STONEWALLED, 0, 0, 0, 0]),
             r
+        );
+        let stonewalled = r;
+        // ENGINE: the Hollowed Pathway leads into Cirdas Caverns [U], with
+        // no event, while the battle is wanted.
+        assert!(r.stonewall_battle_wanted());
+        let s = r.hollowed_pathway().unwrap();
+        assert_eq!((s.event, s.carry), (0, Some(gp::STONEWALL_ENTRY_INDEX)));
+        assert_eq!((r.mission(), r.status()), (STONEWALLED, 0));
+        let entry = gp::by_index(gp::STONEWALL_ENTRY_INDEX).unwrap();
+        assert_eq!(
+            (entry.zone, entry.arrival.zone),
+            (KAMIHR_DRIFTS, CIRDAS_CAVERNS_U)
+        );
+        // Won: status 1; the way out leads to Cirdas Caverns, whose
+        // zone-in 30 completes it and carries the character back.
+        assert!(r.stonewall_battle_won() && !r.stonewall_battle_won());
+        assert_eq!(r.status(), STONEWALL_WON);
+        r.validate().unwrap();
+        assert!(r.hollowed_pathway().is_none());
+        assert_eq!(
+            gp::by_index(gp::STONEWALL_WON_INDEX).unwrap().arrival.zone,
+            CIRDAS_CAVERNS
+        );
+        assert_eq!(
+            gp::by_index(gp::STONEWALL_LOST_INDEX).unwrap().arrival.zone,
+            KAMIHR_DRIFTS
+        );
+        assert_eq!(r.dusk_story(), Some([STONEWALLED, STONEWALL_WON, 0, 0, 0]));
+        assert_eq!(r.furthest_story(), Some([STONEWALLED, 0, 0, 0, 0]));
+        assert_eq!(
+            stonewalled.with_dusk_story([STONEWALLED, STONEWALL_WON, 0, 0, 0]),
+            r
+        );
+        assert!(r.arrive_late(KAMIHR_DRIFTS, &mut log).is_none());
+        let s = r.arrive_late(CIRDAS_CAVERNS, &mut log).unwrap();
+        assert_eq!(
+            (s.event, s.params, s.carry),
+            (
+                STONEWALL_RETURN,
+                STONEWALL_RETURN_PARAMS,
+                Some(gp::SIPHON_RETURN_INDEX)
+            )
+        );
+        assert!(log.contains(&Event::Note(GOT_SIPHON)));
+        // 3-6-4 is current and stops (Levil's 152).
+        assert_eq!((r.mission(), r.status()), (SALVATION, 0));
+        r.validate().unwrap();
+        assert_eq!(crate::soa::mission_name(SALVATION), Some("Salvation"));
+        assert_eq!(r.levil_late(&mut log).unwrap().event, LEVIL_DRIFTS);
+        assert!(r.hollowed_pathway().is_none() && r.crawling_cave().is_none());
+        assert_eq!(r.dusk_story(), Some([SALVATION, 0, 0, 0, 0]));
+        assert_eq!(stonewalled.with_dusk_story([SALVATION, 0, 0, 0, 0]), r);
+        // Invalid dusk bytes change nothing; nor does a record the furthest
+        // story entry did not leave at 3-6-3.
+        for bad in [
+            [STONEWALLED, 0, 0, 0, 0],
+            [STONEWALLED, 2, 0, 0, 0],
+            [SALVATION, 1, 0, 0, 0],
+            [SALVATION, 0, 64, 0, 0],
+            [SALVATION, 0, 0, 1, 0],
+            [SOUL_SIPHON, 1, 0, 0, 0],
+        ] {
+            assert_eq!(stonewalled.with_dusk_story(bad), stonewalled, "{bad:?}");
+        }
+        assert_eq!(
+            at(SOUL_SIPHON).with_dusk_story([SALVATION, 0, 0, 0, 0]),
+            at(SOUL_SIPHON)
         );
         let done: Vec<u8> = log
             .iter()
@@ -948,7 +1125,8 @@ pub(super) mod tests {
             [
                 DRIFTING_NORTHWEST,
                 KUMHAU_THE_FLASHFROST_NAAKUAL,
-                SOUL_SIPHON
+                SOUL_SIPHON,
+                STONEWALLED
             ]
         );
     }

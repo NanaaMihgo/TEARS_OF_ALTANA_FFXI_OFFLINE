@@ -150,4 +150,4 @@ soa	63	267	zone-in	-	31	-	-	66	Aureate Ball of Fur	Status 2: complete
 soa	66	267	Hollowed_Pathway	0x0110b189	32	-	0	-	-	option 0: Status 1; setPos 495.312 29.905 379.563 112 Cirdas Caverns; at -215.371 39.025 -446.368 (look 52)
 soa	66	270	zone-in	-	29	-	-	-	-	Status 1: Status 2; setPos -210.208 40.218 -447.346 243 Kamihr Drifts
 soa	66	267	zone-in	-	-	-	-	67	-	Status 2: complete (no event)
-soa	67	270	zone-in	-	30	-	-	69	Soul Siphon	Status 1 (set by Cirdas Caverns [U]'s battle, event 1000): complete; NOT SERVED: Cirdas Caverns [U] (zone 271) is not in the engine
+soa	67	270	zone-in	-	30	-	-	69	Soul Siphon	Status 1 (set by Cirdas Caverns [U]'s event 1000): complete; setPos -210.208 40.218 -447.346 243 Kamihr Drifts; ENGINE: the battle in Cirdas Caverns [U] (zone 271) and its entry from the Hollowed Pathway (world_core::instance_battles)

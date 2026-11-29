@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 186 areas from the original data with their zone lines,
+- **World.** 189 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -26,17 +26,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   level 99 through the limit-break quests, merits and job points. Melee,
   ranged attacks, magic, weapon skills with skillchains and magic bursts,
   job abilities, two-hour abilities, Corsair rolls, songs, pets, luopans
-  and runes, with their effects and sounds. Monster TP moves and spells;
+  and runes, with their effects and sounds. Monster TP moves for thirteen
+  families (the beastmen and the common early species) and monster spells;
   criticals, parries, blocks, added effects, spikes and counters.
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window.
 - **Story.** About 700 cutscenes play to their end on the original event
-  scripts. The nation missions (San d'Oria to rank 9, the early Bastok and
-  Windurst ranks), Rise of the Zilart, Chains of Promathia, Treasures of
-  Aht Urhgan, Wings of the Goddess to mission 36, Seekers of Adoulin to
-  3-6-2, Coalition Assignments, Abyssea's first nine areas and many
-  quests. Battlefields and instances are in. See [CAMPAIGN.md](CAMPAIGN.md).
+  scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
+  to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
+  Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
+  3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
+  breaks and the Crystal War quests. Battlefields and instances are in.
+  See [CAMPAIGN.md](CAMPAIGN.md).
 - **Crafts and fishing.** Synthesis in every craft to skill 110, with
   desynthesis and key-item recipes; fishing with rods, bait, the bite and
   fight window, monsters on the line, fishing attire, an optional daily
@@ -61,15 +63,41 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
 ## Known gaps
 
-- **Story.** Wings of the Goddess stops before mission 37 (it needs The
-  Throne Room [S] and its battlefield). The Bastok Crystal War route stops
-  at Beadeaux [S], which is not built; the Windurst route stops after
-  Knot Quite There (LandSandBoat has no scripts for the quests after it).
-  Seekers of Adoulin stops before 3-6-3 (it needs the Cirdas Caverns [U]
-  instance). Some scenes still have actors without a look or model.
-  Rhapsodies of Vana'diel is not started; The Voracious Resurgence is
-  newer than the reference install.
-- **Monsters.** A few species have no model the converter accepts, some
+- **Story.** Wings of the Goddess stops before mission 38, Adieu,
+  Lilisette: its gate is the last Crystal War quest of a nation (Face of
+  the Future, Bonds of Mythril or At Journey's End), and none of the three
+  is in yet. The Bastok Crystal War route runs to What Price Loyalty; the
+  Windurst route stops after Knot Quite There (LandSandBoat has no scripts
+  for the quests after it). Missions 46 to 54 also need the Walk of
+  Echoes, which is not built. Seekers of Adoulin stops before 3-6-4,
+  Salvation. Some scenes still have actors without a look or model.
+  Chains of Promathia and Treasures of Aht Urhgan are complete but told
+  in the engine's own text, not yet on the original cutscenes; Rise of the
+  Zilart plays the original cutscene on some steps only. Some nation
+  mission objectives use a stand-in place or opponent, because their
+  dungeon is not built. Abyssea has the first two quests of its story.
+  Rhapsodies of Vana'diel and the three add-on scenarios (A Crystalline
+  Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
+  The Voracious Resurgence is newer than the reference install.
+- **Quests.** The town quests of the original are not in: residents speak
+  as they do to a new character, and fame is not kept. The engine's own
+  routes stand in for the advanced job, artifact armor, avatar and
+  weapon-skill quests.
+- **Areas.** Not built yet: some original dungeons (Dangruf Wadi, the
+  Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai Canal,
+  Sea Serpent Grotto, the Boyahda Tree, Dragon's Aery, Ifrit's Cauldron,
+  Gustav Tunnel, the Labyrinth of Onzozo) and Rabao, the avatars'
+  Cloisters, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
+  Mamook, the later Adoulin frontier, the ferries and airships.
+- **Jobs.** The jobs are complete to the level-75 kit. Most spells, job
+  abilities and traits learned from level 76 to 99 are missing (Geomancer
+  and Rune Fencer have theirs), as are relic, mythic and empyrean weapons
+  and their weapon skills, and many job point gifts have no effect yet.
+- **Items.** No food; of the medicines, no potions or ethers.
+- **Monsters.** Most monster families use no TP moves yet. About half of
+  the areas (the Promathia and Aht Urhgan fields among them) have only the
+  monsters their missions need. A few species have no model the converter
+  accepts, some
   new species play their TP moves without body motions, and some frontier
   areas have more spawns than the per-area bound. Seekers of Adoulin
   frontier monsters are capped at level 75 for now.

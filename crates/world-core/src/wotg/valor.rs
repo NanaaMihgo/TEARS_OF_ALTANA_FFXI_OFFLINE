@@ -292,6 +292,8 @@ pub(super) fn last_status(m: u8) -> u8 {
         PRELUDE_TO_A_STORM => 2,
         STORMS_CRESCENDO => 4,
         INTO_THE_BEASTS_MAW => 5,
+        // Mission 37 (0-2).
+        DARKNESS_DESCENDS => 2,
         DUNGEONS_AND_DANCERS | FATE_IN_HAZE => 2,
         DISTORTER_OF_TIME | ANOTHER_WORLD | A_HAWK_IN_REPOSE | THE_BATTLE_OF_XARCABARD => 1,
         _ => 0,

@@ -439,7 +439,7 @@ pub const CIRDAS_CAVERNS: u16 = 270;
 /// EXP and title are not served).
 pub const FLAVORS_BAYLD: u32 = 300;
 /// The missions in order (a mission never goes back).
-pub const MISSIONS: [u8; 54] = [
+pub const MISSIONS: [u8; 55] = [
     RUMORS_FROM_THE_WEST,
     THE_GEOMAGNETRON,
     ONWARD_TO_ADOULIN,
@@ -499,6 +499,8 @@ pub const MISSIONS: [u8; 54] = [
     chapter_three_late::KUMHAU_THE_FLASHFROST_NAAKUAL,
     chapter_three_late::SOUL_SIPHON,
     chapter_three_late::STONEWALLED,
+    // 3-6-4 (current after 3-6-3; not served yet).
+    chapter_three_late::SALVATION,
 ];
 /// re835: the missions the SOA1 record itself holds (v116 and earlier
 /// refuse a later one): a later mission is recorded as Life on the
@@ -562,6 +564,7 @@ pub fn mission_name(id: u8) -> Option<&'static str> {
         chapter_three_late::KUMHAU_THE_FLASHFROST_NAAKUAL => "Kumhau, the Flashfrost Naakual",
         chapter_three_late::SOUL_SIPHON => "Soul Siphon",
         chapter_three_late::STONEWALLED => "Stonewalled",
+        chapter_three_late::SALVATION => "Salvation",
         _ => return None,
     })
 }
@@ -2826,6 +2829,9 @@ impl Record {
                 self.mission,
                 chapter_three_late::KUMHAU_THE_FLASHFROST_NAAKUAL | chapter_three_late::SOUL_SIPHON
             ) && self.status <= chapter_three_late::BACK)
+            // 3-6-3 after its battle (1).
+            && !(self.mission == chapter_three_late::STONEWALLED
+                && self.status <= chapter_three_late::STONEWALL_WON)
         {
             return Err("SOA1 mission status out of range".into());
         }
@@ -3234,9 +3240,10 @@ mod tests {
             // (2-3 to 2-5-1); re847: 4 more (2-5-1's Yefafa and History,
             // Levil's 125 and 126); re855: 8 more (2-5-2 to 2-7); re861: 8 more (2-7-1 to 3-1-1);
             // re871: 26 more (5511, Rala Waterways [U]'s 1000, 3-1-2 to 3-3-5);
-            // re907: 13 more (3-4-0 to 3-5-3); re911: 8 more (3-6-0 to 3-6-2).
+            // re907: 13 more (3-4-0 to 3-5-3); re911: 8 more (3-6-0 to 3-6-2);
+            // 3-6-3's 2 (Cirdas Caverns [U]'s 1000, Cirdas Caverns' 30).
             if AREAS.iter().all(|z| crate::warp_network::carried(*z)) {
-                112
+                114
             } else {
                 0
             }

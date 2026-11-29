@@ -25,6 +25,16 @@ pub(super) fn arrive(state: &mut State, zone: u16) -> Option<Kind> {
         open(state, Kind::Sluices);
         return Some(Kind::Sluices);
     }
+    // Cirdas Caverns [U] (no [S] access needed): 3-6-3's battle while it is
+    // wanted; else the character is carried back to Kamihr Drifts.
+    if zone == crate::gate_passages::CIRDAS_CAVERNS_U {
+        if !state.soa.stonewall_battle_wanted() {
+            leave_sluices(state, crate::gate_passages::STONEWALL_LOST_INDEX);
+            return None;
+        }
+        open(state, Kind::Stonewalled);
+        return Some(Kind::Stonewalled);
+    }
     if !state
         .key_items
         .has(crate::key_items::KeyItem::PureWhiteFeather)
@@ -32,6 +42,17 @@ pub(super) fn arrive(state: &mut State, zone: u16) -> Option<Kind> {
         return None;
     }
     let keys = state.key_items;
+    // WotG mission 37: the Throne Room [S]'s door was taken. In the arena
+    // the battle opens; an arrival anywhere else in the zone (the character
+    // left and came back) gives the door back.
+    if zone == crate::wotg::THRONE_ROOM_S && state.wotg.darkness_battle_entered(&keys) {
+        if state.player.position.x >= crate::wotg::THRONE_ARENA_X {
+            state.wotg.darkness_battle_left(&keys);
+            return None;
+        }
+        open(state, Kind::Darkness);
+        return Some(Kind::Darkness);
+    }
     let mut log = state.wotg.quests();
     let today = crate::crystal_war::vanadiel_day(state.clock);
     let kind = match zone {
@@ -188,6 +209,8 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
                 crate::wotg::INTO_THE_BEASTS_MAW,
                 battle.minutes_left(),
             ),
+            Kind::Darkness => state.wotg.darkness_battle_won(&keys),
+            Kind::Stonewalled => state.soa.stonewall_battle_won(),
         };
         if !matches!(
             battle.kind,
@@ -198,6 +221,8 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
                 | Kind::Prelude
                 | Kind::Crescendo
                 | Kind::Maw
+                | Kind::Darkness
+                | Kind::Stonewalled
         ) {
             *state.wotg.quests_mut() = log;
         }
@@ -234,6 +259,25 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
                 Kind::Maw => Some(crate::gate_passages::MAW_RETURN_INDEX),
                 _ => None,
             };
+            // Seekers of Adoulin 3-6-3: Cirdas Caverns [U]'s event 1000,
+            // then LandSandBoat's `setPos` into Cirdas Caverns (whose
+            // zone-in plays 30).
+            if battle.kind == Kind::Stonewalled {
+                let zone = crate::gate_passages::CIRDAS_CAVERNS_U;
+                let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+                state.maw_event = Some((
+                    zone,
+                    crate::soa::chapter_three_late::STONEWALL_COMPLETE,
+                    serial,
+                    None,
+                ));
+                leave_sluices(state, crate::gate_passages::STONEWALL_WON_INDEX);
+            }
+            // Mission 37: LandSandBoat's `setPos` before the Throne Room
+            // [S]'s door (a same-area re-entry; its arrival plays 10).
+            if battle.kind == Kind::Darkness {
+                leave_arena(state);
+            }
             if let Some(index) = back {
                 if let Some(p) = crate::gate_passages::by_index(index) {
                     let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
@@ -280,8 +324,36 @@ pub(super) fn tick(state: &mut State) {
                 leave_sluices(state, crate::gate_passages::SLUICE_LOST_INDEX);
             }
         }
+        // 3-6-3 lost on the time limit: back to the Hollowed Pathway
+        // (ENGINE-AUTHORED), which leads in again.
+        if battle.kind == Kind::Stonewalled && state.health.hp > 0 {
+            leave_sluices(state, crate::gate_passages::STONEWALL_LOST_INDEX);
+        }
+        // Mission 37 lost: the door leads in again; on the time limit the
+        // character is put back before it (ENGINE-AUTHORED; a fallen one
+        // takes its own way home).
+        if battle.kind == Kind::Darkness {
+            let keys = state.key_items;
+            state.wotg.darkness_battle_left(&keys);
+            if state.health.hp > 0 {
+                leave_arena(state);
+            }
+        }
     }
     state.instance_battle = Some(battle);
+}
+
+/// Mission 37: the same-area re-entry out of the Throne Room [S]'s arena
+/// to LandSandBoat's `setPos` before the door.
+fn leave_arena(state: &mut State) {
+    let to = crate::wotg::DARKNESS_RETURN;
+    state.reentry = Some(crate::reentry::Request::new(
+        crate::wotg::THRONE_ROOM_S,
+        to.at,
+        to.rot,
+        state.reentry,
+    ));
+    state.moving = false;
 }
 
 /// re871: the passage out of Rala Waterways [U] (`gate_passages`' won or
@@ -314,6 +386,13 @@ fn entered(state: &State, zone: u16) -> Option<Kind> {
     if zone == crate::soa::RALA_WATERWAYS_U {
         return state.soa.sluice_battle_wanted().then_some(Kind::Sluices);
     }
+    // Seekers of Adoulin 3-6-3's battle.
+    if zone == crate::gate_passages::CIRDAS_CAVERNS_U {
+        return state
+            .soa
+            .stonewall_battle_wanted()
+            .then_some(Kind::Stonewalled);
+    }
     if !state
         .key_items
         .has(crate::key_items::KeyItem::PureWhiteFeather)
@@ -323,6 +402,13 @@ fn entered(state: &State, zone: u16) -> Option<Kind> {
     let log = state.wotg.quests();
     let keys = state.key_items;
     match zone {
+        // Mission 37, in the Throne Room [S]'s arena.
+        crate::wotg::THRONE_ROOM_S
+            if state.wotg.darkness_battle_entered(&keys)
+                && state.player.position.x < crate::wotg::THRONE_ARENA_X =>
+        {
+            Some(Kind::Darkness)
+        }
         // re870.
         crate::instance_battles::EVERBLOOM_HOLLOW
             if state
@@ -406,6 +492,13 @@ impl Authority {
             // (a Continue there after it) is carried back.
             if zone == crate::soa::RALA_WATERWAYS_U {
                 leave_sluices(self.state.as_mut(), crate::gate_passages::SLUICE_LOST_INDEX);
+            }
+            // And one in Cirdas Caverns [U] without 3-6-3's battle.
+            if zone == crate::gate_passages::CIRDAS_CAVERNS_U {
+                leave_sluices(
+                    self.state.as_mut(),
+                    crate::gate_passages::STONEWALL_LOST_INDEX,
+                );
             }
             return;
         };

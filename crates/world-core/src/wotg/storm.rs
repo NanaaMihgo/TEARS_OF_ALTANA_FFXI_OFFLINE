@@ -39,8 +39,8 @@ pub const THE_HUNTER_ENSNARED: u8 = 33;
 pub const FLIGHT_OF_THE_LION: u8 = 34;
 pub const FALL_OF_THE_HAWK: u8 = 35;
 pub const DARKNESS_DESCENDS: u8 = 36;
-/// Mission 37's area (LandSandBoat's `THRONE_ROOM_S`), not in the engine.
-pub const THRONE_ROOM_S: u16 = 156;
+/// Mission 37's area (LandSandBoat's `THRONE_ROOM_S`; [`super::dusk`]).
+pub const THRONE_ROOM_S: u16 = crate::landscapes::THRONE_ROOM_S;
 /// The last mission (at status 0, its variables zero) the wings entry
 /// holds for v127-v132; a later one, or this one past status 0, rides in
 /// the nation entry.
@@ -138,10 +138,6 @@ pub mod storm_text {
         "The Distress Signal Flare lights a way down through the glint in the stones.";
     pub const PECULIAR_GLINT: &str = "Something glints between the stones.";
     pub const ORNATE_BLOCK: &str = "An ornately carved block of stone.";
-    /// The stop: mission 37 is in the Throne Room [S] (with its
-    /// battlefield), not in the engine.
-    pub const THRONE_ROOM_MISSING: &str =
-        "(The Throne Room [S] is not yet in this world: Darkness Descends waits there.)";
 }
 
 impl Progress {
@@ -172,6 +168,8 @@ impl Progress {
                     && self.flags & !BUG_SPENT == 0
                     && (self.flags == 0 || self.status == 4)
             }
+            // Missions 37 and 38 ([`super::dusk`]).
+            m if m >= DARKNESS_DESCENDS => self.dusk_vars_fit(m),
             _ => plain && self.option == 0 && self.flags == 0,
         }
     }
@@ -181,6 +179,11 @@ impl Progress {
         let m = self.mission?;
         let used = m > LAST_WINGS
             || (m == LAST_WINGS && (self.status != 0 || self.option != 0 || self.flags != 0));
+        // Past what the builds before the dusk entry read here: Darkness
+        // Descends at status 0 (the rest in the dusk entry).
+        if self.dusk_story().is_some() {
+            return Some([LAST_NATION, 0, 0, 0]);
+        }
         used.then_some([m, self.status, self.option, self.flags])
     }
     /// re906: the nation entry's bytes (`world_host::extras`): the WotG
@@ -331,12 +334,17 @@ impl Progress {
             (THE_HUNTER_ENSNARED, RALLY_POINT_RED) => {
                 self.advance(z, HUNTER_RALLY, Some(HUNTER_RALLY_PARAMS), Vec::new())
             }
-            (DARKNESS_DESCENDS, RALLY_POINT_RED) => Self::page(storm_text::THRONE_ROOM_MISSING),
+            // ENGINE text: mission 37 is in the Throne Room [S].
+            (DARKNESS_DESCENDS, RALLY_POINT_RED) => Self::page(dusk_text::THRONE_ROOM_AHEAD),
             _ => return None,
         })
     }
     /// re906: the arrivals of missions 31 and 32 in Xarcabard [S].
     pub(super) fn storm_arrival(&mut self, m: u8, zone: u16) -> Option<Step> {
+        // Mission 37 in the Throne Room [S].
+        if zone == THRONE_ROOM_S {
+            return self.dusk_arrival(m);
+        }
         // re906: missions 33 and 36 in Castle Zvahl Baileys [S].
         if zone == CASTLE_ZVAHL_BAILEYS_S {
             let z = zone;
@@ -454,7 +462,7 @@ fn battle_status(m: u8) -> Option<u8> {
 /// sends (San d'Oria allegiance; the certification candidates).
 pub fn storm_scenes() -> Vec<(u16, u16, [i32; 8])> {
     let x = XARCABARD_S;
-    vec![
+    [
         (x, PRELUDE_GREEN, PRELUDE_GREEN_PARAMS),
         (x, PRELUDE_FLARE_AGAIN, PRELUDE_FLARE_PARAMS),
         (x, PRELUDE_DONE, [0; 8]),
@@ -478,6 +486,10 @@ pub fn storm_scenes() -> Vec<(u16, u16, [i32; 8])> {
         (SAUROMUGUE_CHAMPAIGN_S, LION_GATE, LION_GATE_PARAMS),
         (CASTLE_ZVAHL_BAILEYS_S, HAWK_ARRIVAL, [0; 8]),
     ]
+    .into_iter()
+    // Mission 37.
+    .chain(dusk_scenes())
+    .collect()
 }
 
 #[cfg(test)]

@@ -768,7 +768,12 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         if step.event != 0 {
             play(state, zone, step);
         } else if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
-            npc.pages = vec![soa::text::SLUICE_OPENS.into()];
+            // 3-6-3's Hollowed Pathway (its own page) or 2-7-1's gate.
+            npc.pages = vec![if actor == soa::chapter_three_late::HOLLOWED_PATHWAY {
+                soa::chapter_three_late::STONEWALL_PASSAGE.into()
+            } else {
+                soa::text::SLUICE_OPENS.into()
+            }];
         }
         // re835: an offer whose answer is read back (re828); its lines
         // wait for the answer.

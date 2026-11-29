@@ -136,3 +136,21 @@
 129	17305650	Yagudo Theologist	-2.333	-10.070	-5.333	73	75	2080	wotg:32	troop
 129	17305651	Yagudo Theologist	3.667	-9.720	-5.333	73	75	2080	wotg:32	troop
 129	17305652	Yagudo Theologist	-2.333	-10.310	-11.333	73	75	2080	wotg:32	troop
+# ENGINE-AUTHORED row (not LandSandBoat data): WotG mission 37's battle in the Throne Room [S]
+# (`wotg:36`). LandSandBoat lists this owned row (mob_spawn_points 17416193, "Shadow Lord", group
+# `Shadow_Lord_FL_main`) without a pool, a position or a battlefield; its id and name are its row
+# (the zone's own name table agrees). The spot is on the owned floor of the zone's first arena
+# (the x and z of LandSandBoat's arena-1 rows there), the level the engine's bound, the look the
+# Shadow Lord's battle body of the present Throne Room (model 789: his own [S] model 2172 is an
+# event body without a strike clip).
+156	17416193	Shadow Lord	-466.500	-167.200	-240.000	75	75	789	wotg:36
+# Seekers of Adoulin 3-6-3's battle in Cirdas Caverns [U] (`soa:67`): LandSandBoat's rows of the zone
+# (sql/mob_spawn_points.sql, commit 8b86eb22: ids, names and positions; its pools' look models 1939 and
+# 2225), copied by hand: the Primogenial Marolith and the four Gargouille Drudges nearest it.
+# ENGINE-AUTHORED: LandSandBoat gives these rows no level and the zone no instance; the levels are the
+# engine's bound, the battle (all five defeated) is the engine's (world_core::instance_battles).
+271	17887467	Primogenial Marolith	-116.000	29.325	220.000	75	75	1939	soa:67
+271	17887475	Gargouille Drudge	-96.817	29.558	215.146	75	75	2225	soa:67	troop
+271	17887476	Gargouille Drudge	-96.889	29.455	216.929	75	75	2225	soa:67	troop
+271	17887479	Gargouille Drudge	-100.176	29.500	220.059	75	75	2225	soa:67	troop
+271	17887480	Gargouille Drudge	-89.257	29.190	221.275	75	75	2225	soa:67	troop

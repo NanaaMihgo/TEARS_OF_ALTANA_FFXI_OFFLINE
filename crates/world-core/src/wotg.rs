@@ -200,6 +200,10 @@ pub use valor::*;
 /// Baileys [S]).
 mod storm;
 pub use storm::*;
+/// Mission 37 in the Throne Room [S] (mission 38 current, waiting for its
+/// gate quests).
+mod dusk;
+pub use dusk::*;
 /// re861: the last mission (at status 0) v122/v123's `.extras` later-story
 /// reader knows: a later one, or mission 18 past status 0, is kept there
 /// as mission 18 at status 0, and in full in the entry's deeper bytes
@@ -267,8 +271,9 @@ pub const SANDSWEPT_EVENT: u16 = 146;
 /// re814: missions 6 and 7 are served, mission 8 can be current; re835:
 /// missions 8 to 13 are served behind mission 8's gate, mission 14 can be
 /// current; re855: mission 17 is served, mission 18 can be current).
-/// re906: missions 31-36 are served, mission 37 can be current.
-pub const LAST_KNOWN: u8 = DARKNESS_DESCENDS;
+/// re906: missions 31-36 are served, mission 37 can be current. Mission 37
+/// is served ([`dusk`]), mission 38 can be current.
+pub const LAST_KNOWN: u8 = ADIEU_LILISETTE;
 /// re842: the last mission (at status 0) the re835 extension holds (v118
 /// refuses a later one or a later status); the rest rides in `.coalition`
 /// ([`Progress::story`]).
@@ -682,6 +687,7 @@ pub fn mission_name(id: u8) -> Option<&'static str> {
         FLIGHT_OF_THE_LION => "Flight of the Lion",
         FALL_OF_THE_HAWK => "Fall of the Hawk",
         DARKNESS_DESCENDS => "Darkness Descends",
+        ADIEU_LILISETTE => "Adieu, Lilisette",
         _ => return None,
     })
 }
@@ -831,6 +837,8 @@ impl Progress {
         // re835: mission 8 past its gate (85 completes it) and mission 9's
         // page before Raustigne.
         match self.mission(keys) {
+            // Mission 38's stop (ENGINE text; its gate quests are missing).
+            ADIEU_LILISETTE => return Some(Self::page(dusk_text::ADIEU_WAITS)),
             IN_THE_NAME_OF_THE_FATHER if self.quests.mission_eight_met() => {
                 let a = i32::from(self.quests.allegiance());
                 return Some(self.advance(
