@@ -188,3 +188,17 @@ Castle Zvahl Keep [S]	keep-past.bin	castle-zvahl-keep-s.area	-	castle-zvahl-keep
 Throne Room [S]	throne-past.bin	throne-room-s.area	-	throne-room-s.presentation	-	-	-
 Beadeaux [S]	beadeaux-past.bin	beadeaux-s.area	-	beadeaux-s.presentation	-	-	beadeaux-s.creatures
 Cirdas Caverns [U]	cirdas-u.bin	cirdas-caverns-u.area	-	cirdas-caverns-u.presentation	-	-	-
+The Boyahda Tree	boyahda.bin	the-boyahda-tree.area	-	the-boyahda-tree.presentation	-	-	the-boyahda-tree.creatures
+Dragon's Aery	dragons-aery.bin	dragons-aery.area	-	dragons-aery.presentation	-	-	dragons-aery.creatures
+Toraimarai Canal	toraimarai.bin	toraimarai-canal.area	-	toraimarai-canal.presentation	-	-	toraimarai-canal.creatures
+Full Moon Fountain	full-moon.bin	full-moon-fountain.area	-	full-moon-fountain.presentation	-	-	-
+Sea Serpent Grotto	sea-serpent.bin	sea-serpent-grotto.area	-	sea-serpent-grotto.presentation	-	-	sea-serpent-grotto.creatures
+Dangruf Wadi	dangruf.bin	dangruf-wadi.area	-	dangruf-wadi.presentation	-	-	dangruf-wadi.creatures
+Inner Horutoto Ruins	inner-horutoto.bin	inner-horutoto-ruins.area	-	inner-horutoto-ruins.presentation	-	-	inner-horutoto-ruins.creatures
+Outer Horutoto Ruins	outer-horutoto.bin	outer-horutoto-ruins.area	-	outer-horutoto-ruins.presentation	-	-	outer-horutoto-ruins.creatures
+Gusgen Mines	gusgen.bin	gusgen-mines.area	-	gusgen-mines.presentation	-	-	gusgen-mines.creatures
+Maze of Shakhrami	shakhrami.bin	maze-of-shakhrami.area	-	maze-of-shakhrami.presentation	-	-	maze-of-shakhrami.creatures
+Ifrit's Cauldron	ifrits-cauldron.bin	ifrits-cauldron.area	-	ifrits-cauldron.presentation	-	-	ifrits-cauldron.creatures
+Gustav Tunnel	gustav.bin	gustav-tunnel.area	-	gustav-tunnel.presentation	-	-	gustav-tunnel.creatures
+Labyrinth of Onzozo	onzozo.bin	labyrinth-of-onzozo.area	-	labyrinth-of-onzozo.presentation	-	-	labyrinth-of-onzozo.creatures
+Rabao	rabao.bin	rabao.area	-	rabao.presentation	-	-	-

@@ -46,7 +46,11 @@ impl Graph {
                     || (b.source == INNER_SCENE && b.destination == EAST_SCENE)
             })
             .collect::<Vec<_>>();
-        if related.is_empty() {
+        // The owned East Sarutabaruta <-> Inner Horutoto Ruins zone lines are
+        // ordinary walking edges: a catalog that holds neither calibrated
+        // doorway does not opt in. One doorway, or one with a changed twin,
+        // is still a partial opt-in and is refused.
+        if !related.iter().any(|e| expected().contains(e)) {
             return Ok(false);
         }
         if related.len() != 2 || expected().iter().any(|e| !related.contains(&e)) {
@@ -112,5 +116,13 @@ mod tests {
         let extra = Graph::parse(text(&[ROWS[0], ROWS[1], unrelated]).as_bytes()).unwrap();
         assert!(extra.windurst_experiment_pair().unwrap());
         assert_eq!(extra.edges()[2], ordinary.edges()[0]);
+        // The owned zone lines between the two areas (neither calibrated
+        // doorway) are ordinary edges and do not opt in.
+        let lines = [
+            ROWS[0].replace("\t381\t", "\t390\t"),
+            ROWS[1].replace("\t401\t", "\t410\t"),
+        ];
+        let owned = Graph::parse(text(&[&lines[0], &lines[1]]).as_bytes()).unwrap();
+        assert!(!owned.windurst_experiment_pair().unwrap());
     }
 }

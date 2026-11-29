@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 189 areas from the original data with their zone lines,
+- **World.** 203 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -80,8 +80,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Chains of Promathia and Treasures of Aht Urhgan are complete but told
   in the engine's own text, not yet on the original cutscenes; Rise of the
   Zilart plays the original cutscene on some steps only. Some nation
-  mission objectives use a stand-in place or opponent, because their
-  dungeon is not built. Abyssea has the first two quests of its story.
+  mission objectives still use a stand-in place or opponent: a monster the
+  player would lure out is not placed (any monster of the Gusgen Mines or
+  Ifrit's Cauldron stands for it), and Windurst's first two missions are
+  carried out on arriving in East Sarutabaruta, not inside the Horutoto
+  Ruins. Abyssea has the first two quests of its story.
   Rhapsodies of Vana'diel and the three add-on scenarios (A Crystalline
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
@@ -89,10 +92,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   as they do to a new character, and fame is not kept. The engine's own
   routes stand in for the advanced job, artifact armor, avatar and
   weapon-skill quests.
-- **Areas.** Not built yet: some original dungeons (Dangruf Wadi, the
-  Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai Canal,
-  Sea Serpent Grotto, the Boyahda Tree, Dragon's Aery, Ifrit's Cauldron,
-  Gustav Tunnel, the Labyrinth of Onzozo) and Rabao, the avatars'
+- **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
+  the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
+  Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
+  Aery, Ifrit's Cauldron, Gustav Tunnel, the Labyrinth of Onzozo) and Rabao
+  pass the build's checks but have not been played: their doors, levers
+  and inner gates are not set up, they have no treasure chests, notorious
+  monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
+  empty. Not built yet: the avatars'
   Cloisters, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
   Mamook, the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Most spells, job

@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 196] = [
+pub const VERIFIED: [Landscape; 203] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1256,6 +1256,46 @@ pub const VERIFIED: [Landscape; 196] = [
         scene: CIRDAS_CAVERNS_U_SCENE,
         source: "ROM9/0/18.DAT",
     },
+    // The original and Zilart dungeons no earlier gate registered (the
+    // nation missions' block holds The Boyahda Tree, Toraimarai Canal, the
+    // Horutoto Ruins, Gustav Tunnel and Rabao): each its zone's own file
+    // (FTABLE slot 100 + zone), a plain bake, linked to its neighbours by
+    // its owned zone lines.
+    Landscape {
+        area: DRAGONS_AERY,
+        scene: DRAGONS_AERY_SCENE,
+        source: "ROM2/0/9.DAT",
+    },
+    Landscape {
+        area: SEA_SERPENT_GROTTO,
+        scene: SEA_SERPENT_GROTTO_SCENE,
+        source: "ROM2/0/15.DAT",
+    },
+    Landscape {
+        area: DANGRUF_WADI,
+        scene: DANGRUF_WADI_SCENE,
+        source: "ROM/0/52.DAT",
+    },
+    Landscape {
+        area: GUSGEN_MINES,
+        scene: GUSGEN_MINES_SCENE,
+        source: "ROM/1/16.DAT",
+    },
+    Landscape {
+        area: MAZE_OF_SHAKHRAMI,
+        scene: MAZE_OF_SHAKHRAMI_SCENE,
+        source: "ROM/0/75.DAT",
+    },
+    Landscape {
+        area: IFRITS_CAULDRON,
+        scene: IFRITS_CAULDRON_SCENE,
+        source: "ROM2/0/20.DAT",
+    },
+    Landscape {
+        area: LABYRINTH_OF_ONZOZO,
+        scene: LABYRINTH_OF_ONZOZO_SCENE,
+        source: "ROM2/12/122.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1579,6 +1619,22 @@ pub const BEADEAUX_S: u16 = 92;
 pub const BEADEAUX_S_SCENE: u64 = 0xa781c61e16434e54;
 pub const CIRDAS_CAVERNS_U: u16 = 271;
 pub const CIRDAS_CAVERNS_U_SCENE: u64 = 0x03663983522480e5;
+/// The original and Zilart dungeons no earlier gate registered.
+pub const DUNGEON_AREAS: usize = 7;
+pub const DRAGONS_AERY: u16 = 154;
+pub const DRAGONS_AERY_SCENE: u64 = 0xfb582a4cb388754a;
+pub const SEA_SERPENT_GROTTO: u16 = 176;
+pub const SEA_SERPENT_GROTTO_SCENE: u64 = 0x2ca456a2acb0457b;
+pub const DANGRUF_WADI: u16 = 191;
+pub const DANGRUF_WADI_SCENE: u64 = 0xd83340871562f3a8;
+pub const GUSGEN_MINES: u16 = 196;
+pub const GUSGEN_MINES_SCENE: u64 = 0xd39e9bfb6df34b71;
+pub const MAZE_OF_SHAKHRAMI: u16 = 198;
+pub const MAZE_OF_SHAKHRAMI_SCENE: u64 = 0xdb77efd21f8c7749;
+pub const IFRITS_CAULDRON: u16 = 205;
+pub const IFRITS_CAULDRON_SCENE: u64 = 0x549b8d0843c38d6f;
+pub const LABYRINTH_OF_ONZOZO: u16 = 213;
+pub const LABYRINTH_OF_ONZOZO_SCENE: u64 = 0x2d1148a99915709b;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1611,7 +1667,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 196);
+        assert_eq!(VERIFIED.len(), 203);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2008,6 +2064,7 @@ mod tests {
                 + ZVAHL_AREAS
                 + FRONTIER_AREAS
                 + GATE_STORY_AREAS
+                + DUNGEON_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

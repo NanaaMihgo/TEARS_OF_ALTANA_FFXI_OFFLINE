@@ -215,8 +215,12 @@ pub struct Spawn {
 /// areas the mission packs had left with their mission actors only (the
 /// Promathia and Aht Urhgan fields and dungeons, The Sanctuary of Zi'Tah,
 /// Behemoth's Dominion, Ru'Aun Gardens, the Den of Rancor and Castle
-/// Zvahl) and of Beadeaux [S]; their populations grow.
-pub const REVISION: u8 = 18;
+/// Zvahl) and of Beadeaux [S]; their populations grow. 19: the spawns of
+/// the original and Zilart dungeons new in the catalog (The Boyahda Tree,
+/// Dragon's Aery, Toraimarai Canal, Sea Serpent Grotto, Dangruf Wadi, the
+/// Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Ifrit's Cauldron,
+/// Gustav Tunnel and the Labyrinth of Onzozo).
+pub const REVISION: u8 = 19;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.

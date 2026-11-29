@@ -92,12 +92,12 @@ fn quadav_defeats_yield_the_four_doll_parts() {
 }
 
 #[test]
-fn arrival_in_the_stand_in_area_carries_out_the_survey() {
-    let mut h = host(107);
+fn arrival_in_the_wadi_carries_out_the_survey() {
+    let mut h = host(191);
     h.state.other_nations = bastok(5);
     assert!(nation_event_actions::arrive(&mut h.state));
     assert!(!nation_event_actions::arrive(&mut h.state), "only once");
-    let mut early = host(107);
+    let mut early = host(191);
     early.state.other_nations = bastok(4);
     assert!(!nation_event_actions::arrive(&mut early.state));
 }

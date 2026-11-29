@@ -605,7 +605,11 @@ impl Graph {
             .iter()
             .filter(|e| e.source() == SCENE || e.destination() == SCENE)
             .count();
-        if touching != Passage::ALL.len() {
+        // Its owned zone line to Sea Serpent Grotto, when the catalog carries
+        // the client-line passages.
+        let client =
+            self.zone_line_passages_at(SCENE, scenes, self.carries_zone_line_passages())?;
+        if touching != Passage::ALL.len() + client {
             return Err("Norg needs exactly its authored Kazham passage pair".into());
         }
         for passage in Passage::ALL {

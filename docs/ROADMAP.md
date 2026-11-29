@@ -27,7 +27,9 @@ state and gaps: [STATUS.md](STATUS.md).
    frontier areas; scene actors that still lack a look.
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
-   remaining frontier areas.
+   remaining frontier areas. The newest dungeons and Rabao: a play
+   test, their doors and inner gates, chests, notorious monsters, Rabao's
+   shops, and the two Windurst missions inside the Horutoto Ruins.
 3. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the
    synthesis animation and crystal effect.

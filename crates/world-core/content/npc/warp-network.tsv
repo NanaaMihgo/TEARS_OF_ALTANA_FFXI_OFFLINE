@@ -223,3 +223,11 @@ waypoint	6	arrival	174.783	-3.85	-35.915	-	LandSandBoat's Big Bridge arrival (1.
 waypoint	10	arrival	-78.544	0.15	-63.926	-	LandSandBoat's Scout's Coalition arrival is 1 m from the Waypoint (inside the engine's 1.4 m clearance) on a slope with no standing ring; 0.6 m further out on the same line it stands
 waypoint	14	arrival	-42.065	0.15	-90.579	-	LandSandBoat's Auction House arrival is 1 m from the Waypoint (inside the engine's 1.4 m clearance) on a slope with no standing ring; 0.6 m further out on the same line it stands
 hp	49	entity	27d	owned entity-name table of this client: "Home Point #1" is row 27d (LandSandBoat 27e) (re839, Yorcia Weald)
+guide	14	entity	18c	owned entity-name table of this client: "Survival Guide" is row 18c (LandSandBoat 18d)
+guide	23	entity	187	owned entity-name table of this client: "Survival Guide" is row 187 (LandSandBoat 188)
+guide	34	entity	23e	owned entity-name table of this client: "Survival Guide" is row 23e (LandSandBoat 23f)
+guide	35	entity	0f2	owned entity-name table of this client: "Survival Guide" is row 0f2 (LandSandBoat 0f3)
+guide	49	entity	045	owned entity-name table of this client: "Survival Guide" is row 045 (LandSandBoat 046)
+guide	58	entity	22c	owned entity-name table of this client: "Survival Guide" is row 22c (LandSandBoat 22d)
+guide	63	entity	183	owned entity-name table of this client: "Survival Guide" is row 183 (LandSandBoat 184)
+hp	95	entity	17b	owned entity-name table of this client: "Home Point #1" is row 17b (LandSandBoat 17c)

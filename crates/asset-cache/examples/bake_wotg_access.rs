@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 47] = [
+const ZONES: [(u16, &str, &str, Entry); 61] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -439,6 +439,95 @@ const ZONES: [(u16, &str, &str, Entry); 47] = [
         "Cirdas Caverns [U]",
         "cirdas-u",
         ZoneLine(CIRDAS_U_ENTRY, 0),
+    ),
+    // The original and Zilart dungeons the catalog lacked, Full Moon
+    // Fountain and Rabao: each at the arrival of a neighbour's zone line
+    // (LandSandBoat's `zonelines.sql`), linked by its owned zone lines.
+    (
+        land::BOYAHDA_TREE,
+        "The Boyahda Tree",
+        "boyahda",
+        ZoneLine([397.158, 3.590, -59.985], 0),
+    ),
+    (
+        land::DRAGONS_AERY,
+        "Dragon's Aery",
+        "dragons-aery",
+        ZoneLine([-60.006, -2.915, -39.501], 192),
+    ),
+    (
+        land::TORAIMARAI_CANAL,
+        "Toraimarai Canal",
+        "toraimarai",
+        ZoneLine([139.992, -2.169, 130.492], 64),
+    ),
+    (
+        land::FULL_MOON_FOUNTAIN,
+        "Full Moon Fountain",
+        "full-moon",
+        ZoneLine([-260.136, 2.090, -325.702], 192),
+    ),
+    (
+        land::SEA_SERPENT_GROTTO,
+        "Sea Serpent Grotto",
+        "sea-serpent",
+        ZoneLine([228.391, -28.160, 335.129], 102),
+    ),
+    (
+        land::DANGRUF_WADI,
+        "Dangruf Wadi",
+        "dangruf",
+        // North Gustaberg's `z2ya` (South Gustaberg's arrival stands 4.3 m
+        // above the owned floor, beyond the arrival's reach).
+        ZoneLine([2.871, -2.986, 619.342], 128),
+    ),
+    (
+        land::INNER_HORUTOTO_RUINS,
+        "Inner Horutoto Ruins",
+        "inner-horutoto",
+        ZoneLine([437.101, -9.602, 180.014], 0),
+    ),
+    (
+        land::OUTER_HORUTOTO_RUINS,
+        "Outer Horutoto Ruins",
+        "outer-horutoto",
+        ZoneLine([419.991, -9.637, 716.991], 192),
+    ),
+    (
+        land::GUSGEN_MINES,
+        "Gusgen Mines",
+        "gusgen",
+        ZoneLine([45.982, -69.651, -340.094], 0),
+    ),
+    (
+        land::MAZE_OF_SHAKHRAMI,
+        "Maze of Shakhrami",
+        "shakhrami",
+        ZoneLine([-362.446, -12.747, -179.992], 0),
+    ),
+    (
+        land::IFRITS_CAULDRON,
+        "Ifrit's Cauldron",
+        "ifrits-cauldron",
+        ZoneLine([100.285, -1.768, -320.749], 192),
+    ),
+    (
+        land::GUSTAV_TUNNEL,
+        "Gustav Tunnel",
+        "gustav",
+        ZoneLine([280.502, -51.820, 100.019], 0),
+    ),
+    (
+        land::LABYRINTH_OF_ONZOZO,
+        "Labyrinth of Onzozo",
+        "onzozo",
+        ZoneLine([-58.808, -21.364, -286.654], 192),
+    ),
+    (
+        land::RABAO,
+        "Rabao",
+        "rabao",
+        ZoneLine([-20.052, 6.074, -122.408], 192),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances

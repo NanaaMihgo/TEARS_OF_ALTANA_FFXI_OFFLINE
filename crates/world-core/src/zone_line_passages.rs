@@ -16,6 +16,11 @@
 //! - Newton Movalpolos ↔ Mine Shaft #2716
 //! - Caedarva Mire ↔ Talacca Cove
 //!
+//! and, with the original and Zilart dungeons that joined the catalog later,
+//! four more: Norg ↔ Sea Serpent Grotto, The Sanctuary of Zi'Tah ↔ Dragon's
+//! Aery, Oldton Movalpolos ↔ Gusgen Mines and Attohwa Chasm ↔ Maze of
+//! Shakhrami.
+//!
 //! **Identity.** A passage here is its directed pair of areas. Unlike the
 //! other typed passages, its geometry is not authored in source: the
 //! connections row for the pair is baked from the owned zone files
@@ -82,6 +87,16 @@ pub enum Passage {
     ShaftToNewton,
     CaedarvaToTalacca,
     TalaccaToCaedarva,
+    // The dungeons that joined the catalog later, where their owned zone
+    // lines touch a typed-passage zone; open walks.
+    NorgToGrotto,
+    GrottoToNorg,
+    ZitahToAery,
+    AeryToZitah,
+    OldtonToGusgen,
+    GusgenToOldton,
+    AttohwaToShakhrami,
+    ShakhramiToAttohwa,
 }
 
 /// Area ordinals of the passages' ends.
@@ -91,7 +106,7 @@ pub const MERIPHATAUD_MOUNTAINS: u16 = 119;
 pub const YHOATOR_JUNGLE: u16 = 124;
 
 impl Passage {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 28] = [
         Self::NorthernToCarpenters,
         Self::CarpentersToNorthern,
         Self::GustabergToOldton,
@@ -112,6 +127,14 @@ impl Passage {
         Self::ShaftToNewton,
         Self::CaedarvaToTalacca,
         Self::TalaccaToCaedarva,
+        Self::NorgToGrotto,
+        Self::GrottoToNorg,
+        Self::ZitahToAery,
+        Self::AeryToZitah,
+        Self::OldtonToGusgen,
+        Self::GusgenToOldton,
+        Self::AttohwaToShakhrami,
+        Self::ShakhramiToAttohwa,
     ];
     /// (source, destination) area ordinals.
     pub fn areas(self) -> (u16, u16) {
@@ -127,6 +150,10 @@ impl Passage {
             Self::PsoxjaToMaw => (l::PSOXJA, l::SHROUDED_MAW),
             Self::NewtonToShaft => (l::NEWTON_MOVALPOLOS, l::MINE_SHAFT),
             Self::CaedarvaToTalacca => (l::CAEDARVA_MIRE, l::TALACCA_COVE),
+            Self::NorgToGrotto => (l::NORG, l::SEA_SERPENT_GROTTO),
+            Self::ZitahToAery => (l::SANCTUARY_OF_ZITAH, l::DRAGONS_AERY),
+            Self::OldtonToGusgen => (l::OLDTON_MOVALPOLOS, l::GUSGEN_MINES),
+            Self::AttohwaToShakhrami => (l::ATTOHWA_CHASM, l::MAZE_OF_SHAKHRAMI),
             back => {
                 let (s, d) = back.reverse().areas();
                 (d, s)
@@ -189,6 +216,14 @@ impl Passage {
             Self::ShaftToNewton => &["z0d0", "z0d2"],
             Self::CaedarvaToTalacca => &["z27i"],
             Self::TalaccaToCaedarva => &["z1l0"],
+            Self::NorgToGrotto => &["z700"],
+            Self::GrottoToNorg => &["z4w2"],
+            Self::ZitahToAery => &["z3d6"],
+            Self::AeryToZitah => &["z4a2"],
+            Self::OldtonToGusgen => &["z0b4"],
+            Self::GusgenToOldton => &["z5g2"],
+            Self::AttohwaToShakhrami => &["z070"],
+            Self::ShakhramiToAttohwa => &["z5i4"],
         }
     }
     /// The existing typed passage whose gate this one keeps: the same
@@ -249,7 +284,7 @@ mod tests {
     use crate::battlefield::Outcome;
 
     #[test]
-    fn the_twenty_passages_are_ten_two_way_links_between_verified_areas() {
+    fn the_passages_are_two_way_links_between_verified_areas() {
         let mut seen = Vec::new();
         for p in Passage::ALL {
             assert_ne!(p.source_scene(), 0, "{p:?}");
@@ -268,7 +303,7 @@ mod tests {
         }
         // 36 client lines in all.
         let lines: usize = Passage::ALL.iter().map(|p| p.client_lines().len()).sum();
-        assert_eq!(lines, 36);
+        assert_eq!(lines, 44);
         // The typed ends are the zone modules' own zones.
         use crate::{toau_chapter_five as t5, toau_chapter_two as t2};
         for (p, zone) in [

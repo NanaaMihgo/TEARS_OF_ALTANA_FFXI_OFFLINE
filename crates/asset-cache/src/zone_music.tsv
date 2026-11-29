@@ -239,3 +239,17 @@ Castle Zvahl Keep [S]	43	43	101	215	0	med	re911: LandSandBoat's zone music for t
 Throne Room [S]	0	0	101	215	0	low	LandSandBoat's zone music for this area is none (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 0; its scenes bring their own); ENGINE-AUTHORED battle slots: Castle Zvahl Keep [S]'s (solo 101, party 215), for mission 37's battle; owned BGW tracks, decoded at bake
 Beadeaux [S]	44	44	115	216	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 44, solo battle 115, party battle 216); owned BGW tracks, decoded at bake
 Cirdas Caverns [U]	62	62	62	62	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 62, solo battle 62, party battle 62); owned BGW tracks, decoded at bake
+The Boyahda Tree	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Dragon's Aery	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Toraimarai Canal	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Full Moon Fountain	0	0	193	193	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 193, party battle 193); owned BGW tracks, decoded at bake
+Sea Serpent Grotto	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Dangruf Wadi	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Inner Horutoto Ruins	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Outer Horutoto Ruins	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Gusgen Mines	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Maze of Shakhrami	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
+Ifrit's Cauldron	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Gustav Tunnel	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Labyrinth of Onzozo	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+Rabao	208	208	208	208	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 208, night 208, solo battle 208, party battle 208); owned BGW tracks, decoded at bake

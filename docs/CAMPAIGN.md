@@ -30,7 +30,7 @@ dialogue or script bytes are in the repository.
 
 | Storyline | State |
 |---|---|
-| Nation missions | San d'Oria, Bastok and Windurst 1-1 to 9-2 on the original events; some objectives at a stand-in place where the dungeon is not built |
+| Nation missions | San d'Oria, Bastok and Windurst 1-1 to 9-2 on the original events; a few objectives with a stand-in opponent or place |
 | Rise of the Zilart | All 17 missions and the epilogue as engine-authored steps; the original events where the step is in the event's own zone; battlefields with their opponents |
 | Chains of Promathia | The chapters with their areas, teleports and battles; the steps are engine-authored, not yet on the original events |
 | Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |

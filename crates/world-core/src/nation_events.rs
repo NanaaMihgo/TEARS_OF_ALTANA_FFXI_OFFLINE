@@ -325,13 +325,13 @@ const BASTOK_1: [Step; 13] = [
     Step {
         mission: "1-2",
         title: "A Geological Survey",
-        trigger: Trigger::Arrive(107),
+        trigger: Trigger::Arrive(191),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Take Cid's device to the wadi near South Gustaberg and find where it changes color.",
         log: "Cid's device turns red.",
         reminders: &[talk(CID, 502)],
-        evidence: "stand-in: Dangruf Wadi (zone 191) is not in this world; 237/503 msg 7540 places it 'near South Gustaberg' (107); 237/504 msg 7544 'red, as I thought'",
+        evidence: "237/503 msg 7540 'the Dangruf Wadi near South Gustaberg' (zone 191; engine-authored: arriving there turns the device); 237/504 msg 7544 'red, as I thought'",
         grant: K,
         take: K,
     },
@@ -525,7 +525,7 @@ const BASTOK_2: [Step; 20] = [
         mission: "2-2",
         title: "Wading Beasts",
         trigger: Trigger::Defeat {
-            zone: 107,
+            zone: 191,
             name: "Lizard",
         },
         params: NONE,
@@ -533,7 +533,7 @@ const BASTOK_2: [Step; 20] = [
         journal: "Collect a lizard egg from the beasts of the wadi near South Gustaberg.",
         log: "You find a lizard egg.",
         reminders: &BASTOK_BUSY,
-        evidence: "stand-in: Dangruf Wadi (zone 191) is not in this world (as for 1-2, 237/503 msg 7540 'near South Gustaberg'); the engine's Rock Lizard (lv 8) of South Gustaberg stands for its beasts; item 4362 'lizard egg' (235/1001 msg 8161 'lizard eggs again')",
+        evidence: "the Dangruf Wadi (zone 191, as for 1-2); engine-authored: one of its lizards (LandSandBoat's Rock and Steam Lizards) holds the egg; item 4362 'lizard egg' (235/1001 msg 8161 'lizard eggs again')",
         grant: K,
         take: K,
     },
@@ -830,15 +830,15 @@ const BASTOK_3: [Step; 33] = {
             mission: "3-2",
             title: "To the Forsaken Mines",
             trigger: Trigger::Defeat {
-                zone: 108,
-                name: "Mist Lizard",
+                zone: 196,
+                name: "",
             },
             params: NONE,
             outcome: Outcome::Always,
             journal: "Lure out and defeat the monster of the Gusgen Mines' groundwater for its glocolite.",
             log: "You obtain a chunk of glocolite.",
             reminders: &[talk_with(DAVYAD, 54, item(GLOCOLITE))],
-            evidence: "stand-in: the Gusgen Mines (zone 196) are not in this world; 235/1001 msg 6541 places them 'in the Konschtat Highlands' (108); the engine's Mist Lizard (lv 12) stands for the pool's monster",
+            evidence: "235/1001 msg 6541 (the Gusgen Mines, zone 196); engine-authored stand-in: the pool's lured monster is not placed, so any monster of the mines yields the glocolite",
             grant: K,
             take: K,
         },
@@ -1043,7 +1043,7 @@ const WINDURST_1: [Step; 13] = [
         journal: "Head for the eastern magic tower of the Horutoto Ruins in East Sarutabaruta.",
         log: "At the magic tower the minister hands you a dead Mana Orb.",
         reminders: &[talk(HAKKURU_RINKURU, 93)],
-        evidence: "stand-in: Inner Horutoto Ruins (zone 192) is not in this world; 240/90 msg 3367 places the towers in East Sarutabaruta (116); 240/94 msg 3375 'that's the no-go Mana Orb'",
+        evidence: "stand-in: carried out on arriving in East Sarutabaruta (116), where 240/90 msg 3367 places the towers; the Inner Horutoto Ruins (zone 192) are in the world, but the saved experiment capability (`windurst_experiment`) binds this arrival; 240/94 msg 3375 'that's the no-go Mana Orb'",
         grant: K,
         take: K,
     },
@@ -1101,7 +1101,7 @@ const WINDURST_1: [Step; 13] = [
             talk(ZOKIMA_ROKIMA, 107),
             talk(JANSHURA_RASHURA, 105),
         ],
-        evidence: "stand-in: Outer Horutoto Ruins (zone 194) is not in this world; 241/137 msg 7706 places the tower in East Sarutabaruta (116)",
+        evidence: "stand-in: carried out on arriving in East Sarutabaruta (116), where 241/137 msg 7706 places the tower; the Outer Horutoto Ruins (zone 194) are in the world, but the saved orb capability (`windurst_charge`) binds this arrival",
         grant: &[KeyItem::GlowingManaOrbs],
         take: &[KeyItem::DarkManaOrbs],
     },
@@ -1259,13 +1259,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-1",
             title: "Lost for Words",
-            trigger: Trigger::Arrive(117),
+            trigger: Trigger::Arrive(198),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Search the rocks of the Maze of Shakhrami in Tahrongi Canyon for lapis coral.",
             log: "Obtained key item: Lapis Coral.",
             reminders: &[talk(NANAA_MIHGO, 166)],
-            evidence: "stand-in: the Maze of Shakhrami (zone 198) is not in this world; 241/165 msg 7792 places it 'up in the Tahrongi Canyon' (117)",
+            evidence: "241/165 msg 7792 (the Maze of Shakhrami, zone 198, 'up in the Tahrongi Canyon'; engine-authored: arriving there finds the coral)",
             grant: &[KeyItem::LapisCoral],
             take: K,
         },
@@ -1285,13 +1285,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-1",
             title: "Lost for Words",
-            trigger: Trigger::Arrive(116),
+            trigger: Trigger::Arrive(192),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Go to the Cat Burglar's hideout deep in the Horutoto Ruins.",
             log: "At the hideout you see the restricted book: the Book of the Gods has gone blank.",
             reminders: &[talk(NANAA_MIHGO, 170)],
-            evidence: "stand-in: the Horutoto Ruins (zones 192-194) are not in this world; 240/90 msg 3367 (N1) places their towers in East Sarutabaruta (116); 238/168 msg 7657 'The Book of the Gods...!?'",
+            evidence: "241/169 msg 7802 'my hideout, deep in the Horutoto Ruins' (engine-authored: arriving in the Inner Horutoto Ruins, zone 192); 238/168 msg 7657 'The Book of the Gods...!?'",
             grant: K,
             take: &[KeyItem::HideoutKey],
         },
@@ -1616,13 +1616,13 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-2",
         title: "Written in the Stars",
-        trigger: Trigger::Arrive(116),
+        trigger: Trigger::Arrive(192),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Enter the sealed room of the Horutoto Ruins' central tower with the charm.",
         log: "The talisman in the central tower is intact.",
         reminders: &[],
-        evidence: "stand-in: the Horutoto Ruins' central tower (zone 192) is not in this world; their towers stand in East Sarutabaruta (116, 240/90 msg 3367); 242/135 msg 270 'So the talisman was intact'",
+        evidence: "the Horutoto Ruins' central tower (Inner Horutoto Ruins, zone 192; engine-authored: arriving there); 242/135 msg 270 'So the talisman was intact'",
         grant: K,
         take: K,
     },
@@ -2422,7 +2422,7 @@ pub const HILDA: Npc = npc(236, 0x040, "Hilda");
 pub const AJIDO_FOUNTAIN: Npc = npc(170, 0x09c, "Ajido-Marujido");
 
 /// Gate N5: the engine-authored character level of rank 6's fights (the
-/// stand-in Tonberry Stabber lv 60, the four Cardian aces lv 58-60 and the
+/// monsters of Ifrit's Cauldron, the four Cardian aces lv 58-60 and the
 /// four Yagudo champions lv 58-61, fought with the five campaign companions)
 /// and rank 7 (no fight is ordered; the level sizes the walk's character).
 pub const RANK_SIX_LEVEL: u8 = 60;
@@ -2543,15 +2543,15 @@ const BASTOK_6: [Step; 11] = [
         "6-2",
         "The Pirates' Cove",
         Trigger::Defeat {
-            zone: 159,
-            name: "Tonberry Stabber",
+            zone: 205,
+            name: "",
         },
         NONE,
         Outcome::Always,
         "Defeat the beast Gilgamesh named and take its prize.",
         "The beast falls; you take its prize for Gilgamesh.",
         &[],
-        "252/98 msgs 10373-10374 (the beast of Ifrit's Cauldron, zone 205, which this world lacks: its owned landscape bakes, slot 305 ROM2/0/20.DAT, but has no population or route here); engine-authored stand-in: the lv 60 Tonberry Stabber 0x0109f0c0 of the Temple of Uggalepih (159), reached from Yhoator Jungle like Ifrit's Cauldron",
+        "252/98 msgs 10373-10374 (the beast of Ifrit's Cauldron, zone 205); engine-authored stand-in: the beast that appears at the lava falls is not placed, so any monster of the cauldron holds the prize",
         K,
         K,
     ),
@@ -2813,13 +2813,13 @@ const WINDURST_6: [Step; 17] = [
     st(
         "6-1",
         "Full Moon Fountain",
-        Trigger::Arrive(115),
+        Trigger::Arrive(194),
         NONE,
         Outcome::Always,
         "Enter the laboratory under the southwestern tower of West Sarutabaruta and press the switch.",
         "You press the switch in the laboratory; the magic towers stir.",
         &[talk(HAKKURU_RINKURU, 457)],
-        "240/456 msgs 12243-12244 'go under the southwestern tower in West Sarutabaruta and press the switch in the laboratory. That's the lastaru one'; the laboratory is under the tower (Outer Horutoto Ruins, zone 194, not in this world); engine-authored stand-in: arriving in West Sarutabaruta 115",
+        "240/456 msgs 12243-12244 'go under the southwestern tower in West Sarutabaruta and press the switch in the laboratory. That's the lastaru one'; the laboratory is under the tower (Outer Horutoto Ruins, zone 194; engine-authored: arriving there presses the switch)",
         K,
         LAB_KEY,
     ),
@@ -4704,8 +4704,8 @@ mod tests {
         assert_eq!(m.params[0] as u32, !(0b10 | 1 << 31));
         assert!(m.outcome.accepts(1) && !m.outcome.accepts(31));
         assert_eq!(talk_cue(n, 1, true, 3, CID.id).unwrap().event, 503);
-        assert_eq!(arrival(n, 1, true, 4, 107), Some(5));
-        assert_eq!(arrival(n, 1, true, 4, 106), None);
+        assert_eq!(arrival(n, 1, true, 4, 191), Some(5));
+        assert_eq!(arrival(n, 1, true, 4, 107), None);
         assert_eq!(talk_cue(n, 1, true, 4, CID.id).unwrap().event, 502);
         assert_eq!(talk_cue(n, 1, true, 5, CID.id).unwrap().event, 504);
         assert_eq!(
@@ -4789,7 +4789,8 @@ mod tests {
         let cid = talk_cue(n, 2, true, 2, CID.id).unwrap();
         assert_eq!((cid.event, cid.params[7]), (506, FADED_CRYSTAL));
         assert_eq!(arrival(n, 2, true, 1, 108), Some(2));
-        assert!(defeat(n, 2, true, 5, 107, "Rock Lizard").is_some());
+        assert!(defeat(n, 2, true, 5, 191, "Rock Lizard").is_some());
+        assert!(defeat(n, 2, true, 5, 107, "Rock Lizard").is_none());
         assert_eq!(
             talk_cue(n, 2, true, 6, ALOIS.id).unwrap().params[7],
             LIZARD_EGG
@@ -4858,7 +4859,8 @@ mod tests {
         );
         let nanaa = talk_cue(n, 2, true, 1, NANAA_MIHGO.id).unwrap();
         assert!(nanaa.outcome.accepts(1) && !nanaa.outcome.accepts(2));
-        assert_eq!(arrival(n, 2, true, 2, 117), Some(3));
+        assert_eq!(arrival(n, 2, true, 2, 198), Some(3));
+        assert_eq!(arrival(n, 2, true, 2, 117), None);
         for stage in 8..13 {
             assert!(defeat(n, 2, true, stage, 117, "Canyon Rarab").is_some());
         }
@@ -5045,8 +5047,9 @@ mod tests {
             .accepts(17));
         assert_eq!(talk_cue(n, 6, true, 5, NAJI.id).unwrap().event, 761);
         assert_eq!(talk_cue(n, 6, true, 6, GILGAMESH.id).unwrap().event, 98);
-        assert_eq!(defeat(n, 6, true, 7, 159, "Tonberry Stabber"), Some(8));
-        assert_eq!(defeat(n, 6, true, 7, 159, "Tonberry Maledictor"), None);
+        // Any monster of Ifrit's Cauldron stands for the beast of the falls.
+        assert_eq!(defeat(n, 6, true, 7, 205, "Volcanic Bomb"), Some(8));
+        assert_eq!(defeat(n, 6, true, 7, 159, "Tonberry Stabber"), None);
         assert_eq!(talk_cue(n, 6, true, 8, GILGAMESH.id).unwrap().event, 99);
         assert_eq!(talk_cue(n, 6, true, 9, NAJI.id).unwrap().event, 762);
         assert_eq!(next_step(line(n, 6).unwrap(), true, 10), None);
@@ -5088,7 +5091,7 @@ mod tests {
             talk_cue(w, 6, true, 0, HAKKURU_RINKURU.id).unwrap().event,
             456
         );
-        assert_eq!(arrival(w, 6, true, 1, 115), Some(2));
+        assert_eq!(arrival(w, 6, true, 1, 194), Some(2));
         assert_eq!(
             talk_cue(w, 6, true, 2, HAKKURU_RINKURU.id).unwrap().event,
             459
