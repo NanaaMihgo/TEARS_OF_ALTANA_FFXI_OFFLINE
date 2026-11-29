@@ -20,7 +20,7 @@ edition = "2021"
 # the crates that link it set "MIT AND GPL-3.0-or-later" (NOTICE).
 license = "MIT"
 repository = ""
-rust-version = "1.87"
+rust-version = "1.89"
 
 [workspace.dependencies]
 # internal crates

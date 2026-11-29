@@ -3608,7 +3608,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn roster_characters_keep_independent_progress_and_new_names_cannot_import_legacy() {
         use world_core::inventory::Item;
@@ -3717,7 +3716,6 @@ mod tests {
         drop(chooser);
         std::fs::remove_dir_all(root).unwrap();
     }
-    #[cfg(unix)]
     #[test]
     fn shared_worker_real_combat_spending_prepared_travel_and_restart() {
         let root = root();
@@ -3850,7 +3848,6 @@ mod tests {
         drop(resumed);
         std::fs::remove_dir_all(root).unwrap();
     }
-    #[cfg(unix)]
     #[test]
     fn shared_realtime_travel_discards_old_input_lease_and_keeps_host_time() {
         let root = root();
@@ -3879,7 +3876,6 @@ mod tests {
         drop(game);
         std::fs::remove_dir_all(root).unwrap();
     }
-    #[cfg(unix)]
     #[test]
     fn shared_entry_storage_failure_revokes_gate_and_allows_retry() {
         let root = root();
