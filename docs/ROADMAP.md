@@ -30,13 +30,18 @@ state and gaps: [STATUS.md](STATUS.md).
    remaining frontier areas. The newest dungeons and Rabao: a play
    test, their doors and inner gates, chests, notorious monsters, Rabao's
    shops, and the two Windurst missions inside the Horutoto Ruins.
-3. **Fishing and crafting.** Chests on the line, contests and the original
+3. **Town quests.** More of the original quests as data: quests with
+   several steps, key items handed between residents, items found at a
+   spot in the field, and a trade window. Then the original advanced job,
+   artifact armor and weapon-skill quests in place of the engine's own
+   routes, and maps that matter on the map screen.
+4. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the
    synthesis animation and crystal effect.
-4. **Interface polish.** Name plates at a distance, long names in the
+5. **Interface polish.** Name plates at a distance, long names in the
    target window, rotating the character select model.
-5. **Performance.** Lower memory on modest hardware.
-6. **Windows.** A first real build and play test of the engine, the builder
+6. **Performance.** Lower memory on modest hardware.
+7. **Windows.** A first real build and play test of the engine, the builder
    and the launcher; audio ambience and spatial sound on both systems.
 
 ## The later expansions and levels 76-99
