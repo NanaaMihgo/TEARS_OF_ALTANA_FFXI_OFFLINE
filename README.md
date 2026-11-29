@@ -142,15 +142,36 @@ was studied to describe its behaviour, and the LandSandBoat server emulator
 was used as a reference. Some LandSandBoat data tables are copied (see
 below). The rules: [docs/research/provenance.md](docs/research/provenance.md).
 
+## AI-assisted content
+
+Much of this project's code, content tables, tests and documentation was
+written with AI coding assistants (Anthropic's Claude), directed and
+reviewed by the maintainer. Read it with that in mind:
+
+- **It is tested, but not all of it has been played by a person.** The
+  automated tests and the build's own checks pass; long stretches of the
+  game have been walked through and many have not. Expect mistakes, and
+  please report the ones you find.
+- **The engine invents what its sources do not hold.** Where neither the
+  game's own files nor LandSandBoat's data gives a behaviour or a number,
+  the engine's stand-in is marked `ENGINE` or `ENGINE-AUTHORED` in the code
+  and tables. Do not take such a value for the original's.
+- **No game content was generated or included.** The repository holds no
+  assets, dialogue or data read from the game; everything shown in play
+  comes from your own install.
+- [docs/STATUS.md](docs/STATUS.md) lists what works and what is known to
+  be missing or unverified.
+
 ## Contributing
 
-Development happens in this repository, on `main`. Issues and pull requests
-are welcome. CI runs the leak check, format, Clippy and the tests on every
-pull request; [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the same checks
-to run locally and the rules for changes (clean room, no game data in the
-tree, labelled engine-authored content). [CLAUDE.md](CLAUDE.md) is a short
-guide to the code base for AI coding assistants; it is a quick orientation
-for people too.
+Issues and pull requests are welcome. Using AI tools to write a change is
+fine. What is asked of every change is that you tested it and say how:
+run the checks, add a test with what you add, try content against the real
+game data, and state plainly what you did not test.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the short list;
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the checks, tools and rules
+in full. [CLAUDE.md](CLAUDE.md) is a short guide to the code base for AI
+coding assistants, and a quick orientation for people too.
 
 ## Licences and credits
 
