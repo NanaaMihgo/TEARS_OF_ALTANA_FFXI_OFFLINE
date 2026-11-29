@@ -1,4 +1,5 @@
-//! Native Linux PCM playback; the renderer never waits for the audio device.
+//! Native PCM playback (ALSA on Linux, WASAPI on Windows); the renderer
+//! never waits for the audio device.
 use crate::cues::Cue;
 use crate::voices::{Command as VoiceCommand, Pool as VoicePool, VoiceId};
 pub mod checkpoint;
@@ -686,7 +687,6 @@ enum Period {
     /// Inactive, frozen or staging: nothing mixed.
     Idle,
     /// `written` frames were accepted; `priming` replayed a restore.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Wrote { written: usize, priming: bool },
 }
 /// The mixer state one stream's periods run on, whichever clock paces them.
@@ -854,6 +854,8 @@ impl Device for linux::Sink {
         linux::Sink::write(self, pcm, channels)
     }
 }
+/// Opens the stream's native device and runs its periods until stopped.
+/// Linux plays through ALSA (whose own `null` PCM serves the checks).
 #[cfg(target_os = "linux")]
 fn run(
     music: Option<Arc<Music>>,
@@ -861,11 +863,54 @@ fn run(
     controls: &Controls,
     pending: Receiver<(u64, Shot)>,
 ) -> Result<(), String> {
-    let mut worker = Worker::new(music);
+    let worker = Worker::new(music);
+    let sink = linux::Sink::open(device, worker.channels, worker.rate)?;
+    paced(worker, sink, "ALSA", device, controls, pending)
+}
+/// Windows plays through WASAPI; `null` is the software [`null::Sink`], the
+/// stand-in for ALSA's `null` PCM that the checks select.
+#[cfg(windows)]
+fn run(
+    music: Option<Arc<Music>>,
+    device: &str,
+    controls: &Controls,
+    pending: Receiver<(u64, Shot)>,
+) -> Result<(), String> {
+    let worker = Worker::new(music);
+    if device == null::DEVICE {
+        let sink = null::Sink::new(worker.channels, worker.rate);
+        return paced(worker, sink, "software", device, controls, pending);
+    }
+    let sink = wasapi::Sink::open(device, worker.channels, worker.rate)?;
+    paced(worker, sink, "WASAPI", device, controls, pending)
+}
+/// Other systems have no native backend yet; only `null` plays.
+#[cfg(not(any(target_os = "linux", windows)))]
+fn run(
+    music: Option<Arc<Music>>,
+    device: &str,
+    controls: &Controls,
+    pending: Receiver<(u64, Shot)>,
+) -> Result<(), String> {
+    if device != null::DEVICE {
+        return Err("native audio backend requires Linux or Windows".into());
+    }
+    let worker = Worker::new(music);
+    let sink = null::Sink::new(worker.channels, worker.rate);
+    paced(worker, sink, "software", device, controls, pending)
+}
+/// Runs device-paced mix periods into `sink` until the stream stops.
+fn paced(
+    mut worker: Worker,
+    mut sink: impl Device,
+    backend: &str,
+    device: &str,
+    controls: &Controls,
+    pending: Receiver<(u64, Shot)>,
+) -> Result<(), String> {
     let (rate, channels) = (worker.rate, worker.channels);
-    let mut sink = linux::Sink::open(device, channels, rate)?;
     log::info!(
-        "Audio PCM ready: {rate} Hz, {channels} channels, BGM={}; ALSA device {device}",
+        "Audio PCM ready: {rate} Hz, {channels} channels, BGM={}; {backend} device {device}",
         worker.music.is_some()
     );
     let period = Duration::from_secs_f64(512.0 / rate as f64);
@@ -903,15 +948,12 @@ fn run(
     }
     Ok(())
 }
-#[cfg(not(target_os = "linux"))]
-fn run(
-    _music: Option<Arc<Music>>,
-    _device: &str,
-    _controls: &Controls,
-    _pending: Receiver<(u64, Shot)>,
-) -> Result<(), String> {
-    Err("native audio backend currently requires Linux".into())
-}
+// Compiled everywhere for its tests; Linux plays through ALSA's own `null`.
+#[cfg(any(not(target_os = "linux"), test))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+mod null;
+#[cfg(windows)]
+mod wasapi;
 
 #[cfg(target_os = "linux")]
 mod linux {
@@ -1471,7 +1513,6 @@ mod tests {
         assert!(mixer.voices.is_empty());
     }
     #[test]
-    #[cfg(target_os = "linux")]
     fn effect_only_null_sink_gates_and_writes_without_music() {
         if std::env::var("FFXI_TEST_AUDIO").is_err() {
             return;
@@ -1569,7 +1610,6 @@ mod tests {
         .is_err());
     }
     #[test]
-    #[cfg(target_os = "linux")]
     fn native_null_sink_pauses_resumes_and_stops() {
         let Ok(_) = std::env::var("FFXI_TEST_AUDIO") else {
             return;
@@ -1600,7 +1640,6 @@ mod tests {
         assert!(playback.frames_written() > stopped);
     }
     #[test]
-    #[cfg(target_os = "linux")]
     fn owned_voice_null_backend_overlap_pause_and_scoped_stop() {
         if std::env::var("FFXI_TEST_AUDIO").is_err() {
             return;
