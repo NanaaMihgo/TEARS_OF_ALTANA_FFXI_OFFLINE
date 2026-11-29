@@ -302,8 +302,14 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 },
             );
         }
-        if let Some(event) = step.event {
-            play(state, zone, actor, event);
+        match step.event {
+            Some(event) => play(state, zone, actor, event),
+            // A step without an event of its own still says so.
+            None if !completed => state.battle.push(
+                now,
+                Kind::LimitBreakEvent("You find what your quest asks for here (F4)."),
+            ),
+            None => {}
         }
         return true;
     }
@@ -696,7 +702,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 11);
+        assert_eq!(ql::chains().len(), 14);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

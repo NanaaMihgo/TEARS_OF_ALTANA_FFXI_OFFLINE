@@ -4,8 +4,10 @@
 # Save_My_Son.lua, Path_of_the_Beastmaster.lua, Lakeside_Minuet.lua,
 # The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua,
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
-# scripts/quests/windurst/The_Fanged_One.lua and
-# scripts/quests/bastok/Ayame_and_Kaede.lua (each quest's log and id, its
+# scripts/quests/windurst/The_Fanged_One.lua,
+# scripts/quests/bastok/Ayame_and_Kaede.lua and
+# scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
+# A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
 # of each step that moves it on), scripts/globals/quests.lua and scripts/enum
 # (ids), settings/default/main.lua (ADVANCED_JOB_LEVEL 30).
@@ -42,6 +44,10 @@
 #          tiger is fought (LandSandBoat's dies of age); Ayame and Kaede has
 #          one leech, not three; the Ranger's Necklace (item 13117) is not
 #          an item the engine has; the key items passed along are not kept.
+# A Squire's Test II: the dew is taken at the second ??? without the half
+# minute's limit after the first. A Knight's Test: the two books are asked
+# for in a fixed order, and its Kite Shield (item 12306) is not an item the
+# engine has.
 quest	3	4	Chocobos Wounds	20	-	-	0	3	30	145	-	138
 step	244	Brutus	71	-	any
 step	244	Chocobo	57	534x1	any
@@ -96,3 +102,17 @@ hunt	173	Korroloka_Leech	17486187
 step	236	Ensetsu	245	-	any
 step	252	Ryoma	95	-	any
 step	236	Ensetsu	246	-	any
+quest	0	10	A Squires Test	0	-	-	0	0	30	69	16565	-
+step	230	Balasiel	616	-	any
+step	230	Balasiel	617	940x1	any
+quest	0	19	A Squires Test II	10	-	0:10	0	0	30	72	-	142
+step	230	Balasiel	625	-	any
+step	193	qm2	-	-	any
+step	193	qm3	-	-	any
+step	230	Balasiel	626	-	any
+quest	0	29	A Knights Test	30	-	0:19	0	0	30	209	-	1744
+step	230	Balasiel	627	-	any
+step	230	Cahaurme	633	-	any
+step	230	Baunise	634	-	any
+step	149	Disused_Well	-	-	any
+step	230	Balasiel	628	-	any

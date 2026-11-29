@@ -105,11 +105,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   remains as another way. Quests of several steps can be carried too
   (talking to residents in order, examining a door or a spot, handing
   items over, a step only at night): so far the original quests
-  that lead to seven jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
+  that lead to eight jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
   of the Beastmaster), Bard (The Old Monument, A Minstrel in Despair, Path
   of the Bard), Corsair (Luck of the Draw), Dancer (Lakeside Minuet),
-  Puppetmaster (No Strings Attached), Ranger (The Fanged One) and Ninja
-  (Ayame and Kaede). They are simplified: a quest's monster stands at its
+  Puppetmaster (No Strings Attached), Ranger (The Fanged One), Ninja
+  (Ayame and Kaede) and Paladin (A Squire's Test, A Squire's Test II, A
+  Knight's Test). They are simplified: a quest's monster stands at its
   spot while it is wanted instead of being called there, the Ninja quest
   has one leech where the original has three, the Ranger's Necklace is
   left out, there are no waits (the
@@ -117,7 +118,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Die (the engine has no such items), the key items passed along inside a
   quest are not kept, the automaton's chosen name is not applied, and one
   event is left unplayed because it does not end in the engine's event
-  player. The other seven jobs' quests are not carried (Paladin, Dark
+  player. The other six jobs' quests are not carried (Dark
   Knight, Samurai, Dragoon, Summoner, Blue Mage, Scholar: earlier quests,
   a count of kills, items made along the way, a battlefield). Every
   quest event was run to its end
