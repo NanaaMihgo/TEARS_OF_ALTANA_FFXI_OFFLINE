@@ -782,3 +782,4 @@ entity:010ae13b	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Kette
 entity:01078048	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Old Sabertooth, the monster of a quest of several steps (quest:2:31; world_core::quest_log); LandSandBoat pool look model 308
 entity:010ad16b	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Korroloka Leech, the monster of a quest of several steps (quest:1:60; world_core::quest_log); LandSandBoat pool look model 276
 entity:0106c19f	bomb	280	ROM/172/71.DAT	owned	1.00	12a60d5a4188f71d	medium	Forger, the monster of a quest of several steps (quest:5:129; world_core::quest_log); LandSandBoat pool look model 280
+entity:0108c110	wyvern	318	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Cyranuce M Cutauleon, the monster of a quest of several steps (quest:0:93; world_core::quest_log); LandSandBoat pool look model 318

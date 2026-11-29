@@ -9,7 +9,11 @@
 # scripts/quests/windurst/The_Fanged_One.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
-# scripts/quests/crystalWar/A_Little_Knowledge.lua and
+# scripts/quests/crystalWar/A_Little_Knowledge.lua,
+# The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
+# Bostaunieux_Oubliette/npcs/Novalmauge.lua, Northern_San_dOria/npcs/Morjean.lua,
+# Maze_of_Shakhrami/npcs/Excavation_Point.lua, Meriphataud_Mountains/npcs/qm1.lua,
+# Chateau_dOraguille/npcs/Rahal.lua) and scripts/battlefields/Ghelsba_Outpost/holy_crest.lua, and
 # scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
 # A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
@@ -73,6 +77,10 @@
 # at its ??? in Dangruf Wadi (in any weather) as a step; the stone is handed to
 # Waoud (LandSandBoat's is shown and carried on); there is no day's wait; and
 # arriving anywhere in Aydeewa Subterrane ends the quest.
+# The Holy Crest: its battlefield is not entered at the Hut Door; the dragon
+# of the battlefield stands at its spot in Ghelsba Outpost while it is the next
+# step, alone, and its defeat ends the quest. One Excavation Point of the maze
+# gives the egg. The Dragon Curse Remedy is not kept and the wyvern is not named.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -183,3 +191,13 @@ step	191	qm2	110	-	any
 gift	553x1
 step	50	Waoud	67	553x1	any	553
 arrive	68	3	553
+quest	0	93	The Holy Crest	30	-	-	0	0	30	192	-	-
+step	232	Arminibit	24	-	any
+step	167	Novalmauge	6	-	any
+step	231	Morjean	65	-	any
+step	198	Excavation_Point	-	605x1	any
+gift	1159x1
+step	231	Morjean	62	-	any
+step	119	qm1	56	1159x1	any
+step	233	Rahal	60	-	any
+hunt	140	Cyranuce_M_Cutauleon	17350928
