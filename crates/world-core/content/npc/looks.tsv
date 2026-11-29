@@ -1,0 +1,599 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the npc_list of
+# data/zones/*/npcs.yaml (the race of an NPC's equipped look).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). Rows whose evidence column cites
+# "LandSandBoat npc_list race" or a LandSandBoat look take their body from
+# that data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the race is mapped to the engine's body keys; faces, hair,
+# outfits and every other row are ENGINE-AUTHORED (header below).
+#
+# FFXI New Engine: authored NPC look table (Gate E2, 2026-11-07).
+# ENGINE-AUTHORED CONTENT. The engine is its own server: the client data
+# carries no NPC body, face or outfit (the server sends them; SPEC-events
+# 3.3/5), so this table is the engine's own NPC database for every humanoid
+# zone entity it draws (area population NPCs and event cutscene actors).
+# No retail server data or client code was used.
+# Columns: zone  index  name  body  face  hair  outfit  confidence  evidence
+#   zone    area ordinal (zone number); index = entity index (hex), so the
+#           entity id is 0x01000000 | zone << 12 | index.
+#   body    hume-male hume-female elvaan-male elvaan-female tarutaru-male
+#           tarutaru-female mithra galka, or "generic:<reason>" for a
+#           non-humanoid the engine has no rig for (kept on its current body),
+#           or a stage entity the scripts never present. A spawned event
+#           actor with a generic row is not drawn; its body still places it.
+#   face    0-7 or "auto" (entity index mod 8); hair a/b or "auto" (bit 3 of
+#           the index). Creation faces of the body.
+#   outfit  a preset of engine item ids (world_core::npc_look::preset), or
+#           "own" (the body's own clothes).
+#   confidence  high / medium / low.
+#   evidence  owned:<what> (owned data fixes the body: "race-bank" = the
+#           op 0x66 motion id the scripts give the actor lies in that body's
+#           group of the race bank; "motion-file" = its op 0x5B motion
+#           file's clips fit that body), name (the name's culture),
+#           role (what the scripts and text show it doing), or lore (general
+#           knowledge of the character's look, used as a visual reference).
+#
+# --- Southern San d'Oria (230): opening 503 and population ---
+230	001	Ceraule	elvaan-male	auto	auto	citizen-wool	high	owned:race-bank-20-29;role:townsman who bumps into the player
+230	068	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene (threads started with the knights);name-of-scene
+230	069	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06a	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06b	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06c	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06d	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06e	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	06f	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the gate scene
+230	0d5	Curilla	elvaan-female	2	a	temple-knight	high	owned:motion-file-fits-elvaan;role:captain of the Temple Knights;lore
+230	0d6	Rahal	elvaan-male	3	b	royal-knight-captain	high	owned:race-bank-20-29;role:Royal Knight commander;lore
+230	0d7	Antreneau	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:Royal Knight in the dispute
+230	0d8	Aramaviont	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:Royal Knight in the dispute
+230	0d9	Milchupain	elvaan-male	auto	auto	temple-knight-bare	low	role:knight of the dispute scene;name
+230	0da	Maunadolace	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:Royal Knight in the dispute
+230	0db	Grilau	elvaan-male	auto	auto	temple-knight-bare	low	role:knight of the dispute scene;name
+230	0dc	Nonterene	elvaan-male	auto	auto	temple-knight-bare	low	role:knight of the dispute scene;name
+230	04b	Avandale	elvaan-male	auto	auto	royal-knight-bare	medium	owned:race-bank-20-29 (same entity name speaks in 232);role:narration actor
+230	061	Endracion	elvaan-male	5	a	royal-knight-bare	high	owned:race-bank-21-sl00;role:Royal Knight who enlists adventurers;lore
+230	064	Anxaberoute	elvaan-male	auto	auto	royal-knight	high	owned:race-bank-21-sl00;role:salutes the player
+230	057	Cletae	elvaan-female	auto	auto	citizen-robe	low	name
+230	059	Hanaa Punaa	tarutaru-female	auto	auto	citizen-robe	medium	name:Tarutaru naming
+230	07e	Ailevia	elvaan-female	auto	auto	citizen-leather	low	role:takes the coupon in Victory Square;name
+230	080	Valeriano	hume-male	auto	auto	merchant-silk	medium	role:troupe leader;name
+230	0c7	Parvipon	elvaan-male	auto	auto	citizen-wool	low	name
+230	01d	Raminel	elvaan-male	auto	auto	citizen-leather	low	name
+230	01a	Sobane	elvaan-female	auto	auto	citizen-robe	low	name
+# --- Northern San d'Oria (231): opening 535 and population ---
+231	053	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	054	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	055	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	056	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	057	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	058	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	059	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	05a	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	05b	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	05c	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+231	066	Anilla	elvaan-female	auto	auto	citizen-robe	low	name
+231	067	Matildie	elvaan-female	auto	auto	citizen-wool	low	name
+231	06c	Gulemont	elvaan-male	auto	auto	royal-knight-bare	low	name;role:opening actor
+231	06d	Ilgusin	elvaan-male	auto	auto	royal-knight-bare	low	name;role:opening actor
+231	0c5	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:knight who advises the player
+231	00e	Arnau	elvaan-male	auto	auto	citizen-wool	low	name
+231	0a0	Secodiand	elvaan-male	auto	auto	citizen-leather	low	name
+231	07d	Taurette	elvaan-female	auto	auto	citizen-robe	low	name
+231	09f	Maloquedil	elvaan-male	auto	auto	merchant-silk	low	name
+# --- Port San d'Oria (232) ---
+232	001	Trion	elvaan-male	1	a	noble	high	owned:motion-file-fits-elvaan;role:prince;lore
+232	002	Pieuje	elvaan-male	4	b	noble	high	owned:motion-file-fits-elvaan;role:prince;lore
+232	003	Claidie	elvaan-female	auto	auto	royal-knight-bare	low	role:opening actor;name
+232	004	Avandale	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29
+232	015	Paulinne	elvaan-female	auto	auto	citizen-robe	low	name
+232	07d	Ufanne	elvaan-female	auto	auto	citizen-leather	low	name
+232	02c	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	02d	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	02e	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	02f	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	030	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	031	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	032	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	033	Royal Knight	elvaan-male	auto	auto	royal-knight	medium	role:unnamed knight of the opening
+232	042	Sheridan	hume-male	auto	auto	citizen-leather	low	name
+232	010	Fontoumant	elvaan-male	auto	auto	merchant-silk	low	name
+232	04d	Brifalien	elvaan-male	auto	auto	citizen-wool	low	name
+232	014	Rugiette	elvaan-female	auto	auto	citizen-robe	low	name
+# --- Chateau d'Oraguille (233) ---
+233	007	Halver	elvaan-male	6	a	royal-knight-captain	medium	role:Royal Knight;lore
+233	00e	Chalvatot	elvaan-male	auto	auto	noble	medium	role:castle official;name
+233	008	Rahal	elvaan-male	3	b	royal-knight-captain	high	owned:race-bank-20-29 (same name in 230);lore
+# --- Bastok Mines (234) ---
+234	002	Hani	hume-male	auto	auto	citizen-leather	high	owned:race-bank-0-9
+234	003	Deidogg	galka	auto	auto	miner	high	owned:race-bank-60-69
+234	004	Gumbah	galka	auto	auto	citizen-leather	medium	name:Galka naming;lore
+234	009	Wyvern Tail	galka	auto	auto	miner	low	name:Bastok Galka naming (Tiger Tooth, Lone Horn fit Galka bodies)
+234	049	Arva	hume-female	auto	auto	merchant-silk	medium	role:general goods store, takes the coupon
+# --- Bastok Markets (235) ---
+235	005	Gwill	hume-male	auto	auto	merchant-silk	low	name
+235	025	Brygid	hume-female	auto	auto	merchant-silk	medium	role:fashion-minded townswoman;lore
+235	019	Brunhilde	hume-female	auto	auto	citizen-leather	high	owned:race-bank-10-19
+235	02b	Oggodett	galka	auto	auto	miner	high	owned:race-bank-60-69
+235	034	Rabid Wolf, I.M.	galka	auto	auto	bastok-guard	high	owned:race-bank-60-69;role:Iron Musketeer
+235	01c	Mjoll	hume-female	auto	auto	merchant-silk	low	role:shopkeeper;name
+235	013	Nudara	hume-female	auto	auto	merchant-silk	low	role:shopkeeper;name
+235	00c	Teerth	hume-male	auto	auto	merchant-silk	low	role:shopkeeper;name
+235	006	Arawn	hume-male	auto	auto	merchant-silk	low	role:shopkeeper;name
+# --- Port Bastok (236) ---
+236	003	Nicadio	hume-male	auto	auto	citizen-leather	high	owned:race-bank-0-9;role:hands over the coupon
+236	004	Cornelia	hume-female	2	a	citizen-wool	medium	role:opening actor;lore
+236	006	Tiger Tooth	galka	auto	auto	miner	high	owned:race-bank-60-69
+236	047	Dulsie	hume-female	auto	auto	citizen-leather	low	role:takes the coupon;name
+236	00b	Silver Owl	galka	auto	auto	citizen-leather	medium	name:Bastok Galka naming
+236	026	Kaede	hume-female	auto	auto	citizen-wool	low	name
+236	040	Hilda	hume-female	auto	auto	merchant-silk	low	name
+# --- Metalworks (237) ---
+237	00c	Savae E Paleade	hume-male	auto	auto	merchant-silk	low	name
+237	01a	Pius	hume-male	auto	auto	citizen-robe	low	name
+237	028	Grohm	galka	auto	auto	miner	medium	name:Galka naming
+237	02d	Naji	hume-male	auto	auto	bastok-guard	medium	role:Iron Musketeer;lore
+237	018	Lucius	hume-male	auto	auto	citizen-wool	low	name
+# --- Windurst Waters (238) ---
+238	00a	Ajido-Marujido	tarutaru-male	3	a	minister	high	owned:motion-file-fits-tarutaru;role:minister;lore
+238	00b	Apururu	tarutaru-female	2	b	healer	high	owned:motion-file-fits-tarutaru;role:healer;lore
+238	094	Jack of Hearts	generic:Cardian (no Cardian rig in the engine)	auto	auto	own	high	lore:a Cardian card soldier, not a humanoid race
+238	03c	Koko Lihzeh	tarutaru-female	auto	auto	mage-windurst	medium	name:Tarutaru naming
+# --- Port Windurst (240) ---
+240	00a	Hakkuru-Rinkuru	tarutaru-male	auto	auto	mage-windurst	high	owned:race-bank-40-49
+240	00b	Kuroido-Moido	tarutaru-male	auto	auto	mage-windurst	high	owned:race-bank-40-49
+240	00c	Semih Lafihna	mithra	4	a	mithra-guard	high	owned:motion-file-fits-mithra;lore
+240	019	Ajido-Marujido	tarutaru-male	3	a	minister	high	owned:motion-file-fits-tarutaru (same name in 238)
+240	08a	Jack of Clubs	generic:Cardian (no Cardian rig in the engine)	auto	auto	own	high	lore:a Cardian card soldier
+# --- Windurst Woods (241) ---
+241	00c	Kohlo-Lakolo	tarutaru-male	auto	auto	brigade	medium	role:Star Onion Brigade child;name:Tarutaru naming
+241	00d	Papo-Hopo	tarutaru-male	auto	auto	brigade	medium	role:Star Onion Brigade child;name:Tarutaru naming
+241	00e	Gomada-Vulmada	tarutaru-male	auto	auto	brigade	medium	role:Star Onion Brigade child;name:Tarutaru naming
+241	00f	Nanaa Mihgo	mithra	1	b	thief	high	owned:motion-file-fits-mithra;role:the Cat Burglar;lore
+241	081	Dhahih	mithra	auto	auto	thief	low	name:Mithra naming;role:Nanaa Mihgo's crew
+241	082	Dhakih	mithra	auto	auto	thief	low	name:Mithra naming;role:Nanaa Mihgo's crew
+241	083	Dhahah	mithra	auto	auto	thief	low	name:Mithra naming;role:Nanaa Mihgo's crew
+241	084	Dhakoh	mithra	auto	auto	thief	low	name:Mithra naming;role:Nanaa Mihgo's crew
+241	0ab	Jack of Spades	generic:Cardian (no Cardian rig in the engine)	auto	auto	own	high	lore:a Cardian card soldier
+241	025	Mourices	elvaan-male	auto	auto	royal-knight-bare	medium	role:San d'Oria consulate;name
+241	012	Sola Jaab	mithra	auto	auto	mithra-guard	medium	owned:241 entries1/2/5/7 op66-id50 Mithra;exception:entry3-op66-id8-ure0-unverified;authored:face-hair-outfit-scale;original-appearance-unknown
+# --- Heavens Tower (242), Ru'Lude Gardens (243), Jeuno (244/245) ---
+242	012	Kupipi	tarutaru-female	5	a	healer	high	role:Star Sibyl's attendant;lore
+243	001	Nelcabrit	elvaan-male	auto	auto	royal-knight-bare	medium	role:San d'Oria embassy;name
+244	04a	Coumuna	elvaan-female	auto	auto	merchant-silk	low	name
+244	013	Baudin	hume-male	auto	auto	citizen-leather	low	name
+244	020	Paya-Sabya	tarutaru-female	auto	auto	mage-windurst	medium	name:Tarutaru naming
+245	006	Ghebi Damomohe	tarutaru-male	auto	auto	merchant-silk	medium	name:Tarutaru naming
+245	007	Aldo	hume-male	auto	auto	merchant-silk	medium	lore
+245	00e	Sattal-Mansal	tarutaru-male	auto	auto	merchant-silk	medium	name:Tarutaru naming
+245	019	Muckvix	generic:Goblin (no humanoid race; kept on its current body)	auto	auto	own	high	lore:a Goblin
+# --- Field and outpost zones ---
+102	25f	Vicorpasse	elvaan-male	auto	auto	royal-knight-bare	low	name
+102	258	Deaufrain	elvaan-male	auto	auto	royal-knight	low	name
+102	257	Equesobillot	elvaan-male	auto	auto	royal-knight	low	name
+102	25e	Galaihaurat	elvaan-male	auto	auto	royal-knight	low	name
+248	022	Isacio	hume-male	auto	auto	citizen-leather	low	name
+248	00e	Graegham	hume-male	auto	auto	citizen-wool	low	name
+248	01b	Mathilde	hume-female	auto	auto	citizen-robe	low	name
+248	019	Melyon	elvaan-male	auto	auto	citizen-wool	low	name
+248	018	Gabwaleid	galka	auto	auto	miner	low	name:Galka naming
+193	1aa	Ruillont	elvaan-male	auto	auto	royal-knight-bare	low	name
+149	1e5	Zantaviat	elvaan-male	auto	auto	royal-knight	low	name
+149	1d6	Quemaricond	elvaan-male	auto	auto	royal-knight-bare	low	name
+249	00c	Celestina	hume-female	auto	auto	merchant-silk	low	name
+118	267	Lobho Ukipturi	mithra	auto	auto	mithra-guard	low	name:Mithra naming
+172	054	Lasthenes	hume-male	auto	auto	miner	low	name
+167	109	Couchatorage	elvaan-male	auto	auto	citizen-robe	low	name
+# --- Session figures (world_core::session_actors) ---
+230	05f	Hinaree	elvaan-female	auto	auto	citizen-robe	low	name
+231	018	Chasalvige	elvaan-male	auto	auto	noble	medium	role:castle archivist;name
+237	02b	Cid	hume-male	1	a	miner	high	role:chief engineer;lore
+239	01c	Yoran-Oran	tarutaru-male	auto	auto	minister	high	role:Manustery minister;lore
+243	00f	Pherimociel	elvaan-male	auto	auto	noble	medium	role:Archduke's aide;lore
+243	076	Esha'ntarl	elvaan-female	auto	auto	healer	low	role:Archduke's attendant;lore (closest player race)
+244	001	Monberaux	hume-male	auto	auto	citizen-robe	medium	role:doctor;lore
+245	004	Prishe	elvaan-female	auto	auto	citizen-leather	medium	lore
+248	01c	Mathilde's Son	hume-male	auto	auto	citizen-leather	low	role:Mathilde's son (same zone as Mathilde)
+249	03a	Dieh Yamilsiah	mithra	auto	auto	mithra-guard	low	name:Mithra naming;role:ferry attendant
+32	0a8	Sueleen	hume-female	auto	auto	citizen-robe	low	name
+50	010	Tazhaal	hume-male	auto	auto	merchant-silk	low	name:Aht Urhgan naming;role:ferry attendant
+50	011	Zarfhid	hume-male	auto	auto	merchant-silk	low	name:Aht Urhgan naming;role:ferry attendant
+50	079	Rodin-Comidin	tarutaru-male	auto	auto	mage-windurst	medium	name:Tarutaru naming
+53	010	Abihaal	hume-male	auto	auto	merchant-silk	low	name:Aht Urhgan naming;role:ferry attendant
+# --- Engine-authored other-nation actors (world_core::other_nations; the
+# --- index column is the authored actor id; roles from their mission rows) ---
+authored	7f0000f0	Bastok consulate	hume-male	auto	auto	bastok-guard	medium	role:Bastok consulate guard (authored actor)
+authored	7f000001	Mines foreman	galka	auto	auto	miner	medium	role:"the Bastok Mines foreman" (mission text)
+authored	7f000002	Port dockmaster	hume-male	auto	auto	citizen-leather	medium	role:"the Port Bastok dockmaster"
+authored	7f000003	Markets consul	hume-male	auto	auto	merchant-silk	medium	role:consul's ledger in the Markets
+authored	7f000004	Mines foreman	galka	auto	auto	miner	medium	role:"what the foreman found"
+authored	7f000005	Port inspector	hume-female	auto	auto	citizen-wool	low	role:shipment manifest
+authored	7f000006	Metalworks auditor	hume-male	auto	auto	citizen-robe	medium	role:foundry books
+authored	7f000007	Mines council	galka	auto	auto	miner	medium	role:"the Mines council hearing"
+authored	7f000008	Port clerk	hume-female	auto	auto	citizen-leather	low	role:cargo manifest
+authored	7f000009	Markets levy clerk	hume-male	auto	auto	merchant-silk	low	role:Markets levy
+authored	7f00000a	Metalworks consul	hume-male	auto	auto	bastok-guard	medium	role:"the Metalworks seal" and the consul's citation
+authored	7f0001f0	Windurst consulate	tarutaru-male	auto	auto	mage-windurst	medium	role:Windurst consulate (authored actor)
+authored	7f000101	Waters petition clerk	tarutaru-female	auto	auto	mage-windurst	medium	role:petitioners' list
+authored	7f000102	Port tide reader	mithra	auto	auto	mithra-guard	low	role:tide gauges at the port
+authored	7f000103	Woods elder	tarutaru-male	auto	auto	mage-windurst	medium	role:the elders' marker count
+authored	7f000104	Walls archivist	tarutaru-female	auto	auto	minister	medium	role:archive star chart
+authored	7f000105	Tower attendant	tarutaru-female	auto	auto	healer	medium	role:Heavens Tower audience
+authored	7f000106	Waters ledger clerk	tarutaru-male	auto	auto	mage-windurst	low	role:consulate ledger
+authored	7f000107	Port harbourmaster	mithra	auto	auto	mithra-guard	low	role:customs dispute
+authored	7f000108	Woods covenant elder	tarutaru-male	auto	auto	minister	medium	role:covenant renewal
+authored	7f000109	Walls delegate	tarutaru-female	auto	auto	mage-windurst	low	role:delegation petition
+authored	7f00010a	Tower herald	tarutaru-male	auto	auto	minister	medium	role:final audience
+# --- Named opening participants that are not shown by the engine (the
+# --- server would place them; the client data has no positions). Authored
+# --- for when they are placed; name-based unless noted. ---
+230	067	Officer	elvaan-male	auto	auto	royal-knight	low	name
+230	04d	FencingMaster	elvaan-male	auto	auto	royal-knight-bare	low	name
+230	07b	Clainomille	elvaan-female	auto	auto	citizen-robe	low	name
+230	00b	Violitte	elvaan-female	auto	auto	citizen-wool	low	name
+230	065	Aravoge, T.K.	elvaan-male	auto	auto	temple-knight	medium	name:"T.K." = Temple Knight
+230	066	Arpevion, T.K.	elvaan-male	auto	auto	temple-knight	medium	name:"T.K." = Temple Knight
+231	001	Nonterene	elvaan-male	auto	auto	temple-knight-bare	low	name (same name in 230)
+231	009	Ailbeche	elvaan-male	auto	auto	citizen-leather	low	name
+231	00c	Miageau	elvaan-male	auto	auto	citizen-robe	low	name
+231	027	Cauzeriste	elvaan-male	auto	auto	merchant-silk	low	name
+231	048	Abeaule	elvaan-male	auto	auto	citizen-wool	low	name
+231	049	Boncort	elvaan-male	auto	auto	citizen-leather	low	name
+231	032	Miaux	elvaan-female	auto	auto	citizen-robe	low	name
+231	04b	Madaline	hume-female	auto	auto	citizen-wool	low	name
+231	04c	Telmoda	hume-female	auto	auto	merchant-silk	low	name
+231	052	Dapraugeant	elvaan-male	auto	auto	royal-knight-bare	low	name
+231	036	Arlenne	elvaan-female	auto	auto	citizen-robe	low	name
+231	03c	Helaku	mithra	auto	auto	mithra-guard	low	name
+231	051	Maurinne	elvaan-female	auto	auto	citizen-wool	low	name
+231	030	Lucretia	hume-female	auto	auto	merchant-silk	low	name
+231	02f	Doggomehr	galka	auto	auto	miner	low	name:Galka naming
+231	04f	Achantere, T.K.	elvaan-male	auto	auto	temple-knight	medium	name:"T.K." = Temple Knight
+232	005	Callort	elvaan-male	auto	auto	royal-knight-bare	low	name
+232	007	Miene	elvaan-female	auto	auto	citizen-robe	low	name
+232	00a	Thierride	elvaan-male	auto	auto	citizen-leather	low	name
+232	00b	Gulemont	elvaan-male	auto	auto	royal-knight-bare	low	name (same name in 231)
+232	00c	Ilgusin	elvaan-male	auto	auto	royal-knight-bare	low	name (same name in 231)
+232	00e	Nogelle	elvaan-female	auto	auto	citizen-wool	low	name
+232	00f	Croumangue	elvaan-male	auto	auto	merchant-silk	low	name
+232	01b	Apstaule	elvaan-male	auto	auto	citizen-leather	low	name
+232	01c	Comittie	elvaan-female	auto	auto	citizen-robe	low	name
+232	01d	Meinemelle	elvaan-female	auto	auto	merchant-silk	low	name
+232	043	Teilsa	elvaan-female	auto	auto	citizen-leather	medium	role:takes the coupon at the staircase
+232	07b	Gallijaux	elvaan-male	auto	auto	citizen-wool	low	name
+232	07c	Joulet	elvaan-male	auto	auto	citizen-leather	low	name
+232	006	Esca	hume-female	auto	auto	citizen-robe	low	name
+234	006	Rashid	hume-male	auto	auto	bastok-guard	high	owned:race-bank-0-9 (234/1000 tlk0);role:gate guard assigning missions (234/1000-1004);Gate N1
+234	008	Deadly Spider	galka	auto	auto	miner	low	name:Bastok Galka naming
+234	00b	Mydon	hume-male	auto	auto	citizen-wool	low	name
+234	00c	Drangord	hume-male	auto	auto	miner	low	name
+234	00d	Gerbaum	hume-male	auto	auto	bastok-guard	low	name
+234	00e	Nangst	hume-male	auto	auto	citizen-leather	low	name
+234	00f	Medicine Eagle	galka	auto	auto	miner	low	name:Bastok Galka naming
+234	010	Dry Bone	galka	auto	auto	miner	low	name:Bastok Galka naming
+234	016	Detzo	hume-male	auto	auto	merchant-silk	low	name
+234	017	Elki	hume-female	auto	auto	citizen-wool	low	name
+234	013	Wahid	hume-male	auto	auto	merchant-silk	low	name
+234	012	Amar	hume-male	auto	auto	citizen-leather	low	name
+234	01d	Valeri	hume-female	auto	auto	merchant-silk	low	name
+234	022	Maymunah	hume-female	auto	auto	citizen-robe	low	name
+234	02e	Griselda	hume-female	auto	auto	citizen-wool	low	name
+235	033	Cleades	hume-male	auto	auto	bastok-guard	high	owned:race-bank-0-9 (235/1000 tlk0);role:gate guard assigning missions (235/1000-1004);Gate N1
+235	02a	Offa	hume-female	auto	auto	merchant-silk	low	name
+235	029	Lavinia	hume-female	auto	auto	merchant-silk	low	name
+235	007	Emrys	hume-male	auto	auto	merchant-silk	low	name
+235	014	Khonzon	galka	auto	auto	miner	low	name:Galka naming
+235	016	Zhikkom	galka	auto	auto	miner	low	name:Galka naming
+235	036	Lame Deer	galka	auto	auto	miner	low	name:Bastok Galka naming
+236	01c	Ihsan	hume-male	auto	auto	merchant-silk	low	name
+236	01d	Johanna	hume-female	auto	auto	merchant-silk	low	name
+236	01e	Agapito	hume-male	auto	auto	citizen-leather	low	name
+236	021	Kurando	hume-male	auto	auto	citizen-wool	low	name
+236	02a	Zeldaff	hume-male	auto	auto	miner	low	name
+236	02b	Gudav	hume-male	auto	auto	citizen-leather	low	name
+236	02e	Tete	tarutaru-male	auto	auto	merchant-silk	low	name:Tarutaru-like short name
+236	02f	Rin	hume-female	auto	auto	citizen-wool	low	name
+236	032	Lone Horn	galka	auto	auto	miner	low	name:Bastok Galka naming
+236	011	Trilok	hume-male	auto	auto	citizen-leather	low	name
+236	038	Dehlner	hume-male	auto	auto	bastok-guard	low	name
+241	0b2	Abby Jalunshi	mithra	auto	auto	mithra-guard	low	name:Mithra naming
+# Gate F1: humanoid hostile opponents that were on the Hume stand-in (engine-authored).
+139	019	Maat	hume-male	2	a	monk	medium	F1 hostile: owned model 762 (family tag maat) carries Hume-male (hm_) textures, so the body is Hume male; monk outfit by role (the master of the job-limit trials)
+139	01c	Maat	hume-male	2	a	monk	medium	F1 hostile: as Maat above (same opponent in another arena)
+144	022	Maat	hume-male	2	a	monk	medium	F1 hostile: as Maat above
+144	025	Maat	hume-male	2	a	monk	medium	F1 hostile: as Maat above
+146	019	Maat	hume-male	2	a	monk	medium	F1 hostile: as Maat above
+146	01c	Maat	hume-male	2	a	monk	medium	F1 hostile: as Maat above
+36	00a	Eald'narche	hume-male	4	b	noble	medium	F1 hostile: owned models 776/779 (family tag eld2, images eld2/eld_ora) carry Hume-male (hm_) textures; robed noble outfit by role (authored)
+181	003	Eald'narche	hume-male	4	b	noble	medium	F1 hostile: as Eald'narche above
+36	009	Kam'lanaut	hume-male	6	a	dark-knight-bare	low	F1 hostile: Zilart brother of Eald'narche, drawn on the same Hume-male body by analogy (not owned evidence); armoured by role
+179	001	Kam'lanaut	hume-male	6	a	dark-knight-bare	low	F1 hostile: as Kam'lanaut above
+180	001	Ark Angel HM	hume-male	1	a	dark-knight	medium	F1 hostile: the name suffix gives the race (HM = Hume male, general knowledge); dark armour authored
+180	004	Ark Angel MR	mithra	1	a	dark-knight	medium	F1 hostile: name suffix MR = Mithra (general knowledge); dark armour authored
+180	00d	Ark Angel EV	elvaan-female	1	a	dark-knight	medium	F1 hostile: name suffix EV = Elvaan (general knowledge: the Elvaan Ark Angel is female); dark armour authored
+180	010	Ark Angel TT	tarutaru-male	1	a	dark-knight	medium	F1 hostile: name suffix TT = Tarutaru (general knowledge); dark armour authored
+180	013	Ark Angel GK	galka	1	a	dark-knight	medium	F1 hostile: name suffix GK = Galka (general knowledge); dark armour authored
+8	001	Shikaree Z	mithra	3	a	dark-knight-bare	low	F1 hostile: the Shikaree are Mithran hunters (general knowledge); armour choice authored
+8	002	Shikaree Y	mithra	5	b	thief	low	F1 hostile: Mithran hunter (general knowledge); outfit authored
+8	003	Shikaree X	mithra	7	a	mithra-guard	low	F1 hostile: Mithran hunter with a rabbit familiar (general knowledge); Hunter's set authored
+28	042	Old Professor Mariselle	elvaan-male	5	a	minister	low	F1 hostile: an old scholar by name and role; race and robe authored
+28	043	Mariselle's Pupil	elvaan-male	auto	auto	mage-windurst	low	F1 hostile: the professor's pupils by name; race and robe authored
+28	044	Mariselle's Pupil	hume-female	auto	auto	mage-windurst	low	F1 hostile: as the pupil above
+168	001	Centurio V-III	hume-male	3	a	bastok-guard	low	F1 hostile: a legion officer by name (centurion); race and armour authored
+168	002	Triarius V-VIII	galka	3	a	monk	low	F1 hostile: a legion veteran by name (triarius); race and outfit authored
+168	003	Princeps V-XI	elvaan-male	3	a	royal-knight	low	F1 hostile: a legion soldier by name (princeps); race and armour authored
+25	034	Fomor Warrior	hume-male	0	b	bastok-guard	low	F1 hostile: Fomors are shades on player-race bodies (general knowledge; the engine does not darken them); job outfit by name
+25	035	Fomor Thief	hume-female	1	b	thief	low	F1 hostile: Fomor shade on a player-race body; job outfit by name
+27	05e	Fomor Monk	galka	2	b	monk	low	F1 hostile: Fomor shade on a player-race body; job outfit by name
+27	05f	Fomor Samurai	hume-male	5	b	samurai	low	F1 hostile: Fomor shade on a player-race body; job outfit by name
+28	041	Fomor Paladin	elvaan-male	4	b	temple-knight	low	F1 hostile: Fomor shade on a player-race body; job outfit by name
+77	219	Raubahn	hume-male	3	a	dark-knight-bare	low	F1 hostile: an imperial commander by role; race and armour authored
+77	367	Raubahn	hume-male	3	a	dark-knight-bare	low	F1 hostile: as Raubahn above
+77	217	Razfahd	hume-male	7	b	minister	low	F1 hostile: the Grand Vizier, a Hume (general knowledge); robe authored
+57	025	Gessho	hume-male	5	a	ninja	low	F1 hostile: a ninja of the Far East by role (general knowledge); Ninja set authored
+57	026	Gessho	hume-male	5	a	ninja	low	F1 hostile: as Gessho above
+57	027	Gessho	hume-male	5	a	ninja	low	F1 hostile: as Gessho above
+57	028	Gessho	hume-male	5	a	ninja	low	F1 hostile: as Gessho above
+79	15a	Jazaraat	hume-male	0	a	dark-knight	low	F1 hostile: an armoured spectre by role; race and armour authored
+54	257	crew3	hume-male	auto	auto	citizen-leather	low	F1 hostile: a pirate crew member (Arrapago Reef); race and clothes authored
+# --- Gate N1: owned NPCs of the Bastok/Windurst rank-1 missions
+# --- (world_core::nation_events). Bodies from the race bank of the owned
+# --- event motions they play (event_run on the N1 cache); sex and outfit
+# --- from name/role where the bank does not decide. ---
+236	001	Argus	hume-male	auto	auto	bastok-guard	high	owned:race-bank-0-9 (236/1000 tlk0);role:gate guard assigning missions
+237	031	Malduc	hume-male	auto	auto	bastok-guard	high	owned:race-bank-0-9 (237/1000 tlk0);role:gate guard assigning missions
+172	05d	Makarim	hume-female	auto	auto	miner	high	owned:race-bank-10-19 (172/121);role:overseer of the Zeruhn Mines
+172	056	Rasmus	hume-male	auto	auto	miner	low	name;role:foreman in the Zeruhn Mines (172/120)
+237	02c	Raibaht	galka	auto	auto	miner	high	owned:race-bank-60-69 (237/503);role:Cid's assistant
+237	02e	Volker	hume-male	auto	auto	bastok-guard	medium	role:captain of the Mythril Musketeers (237/504 msg 7552);lore
+241	010	Rakoh Buuma	mithra	auto	auto	mithra-guard	high	owned:race-bank-50-59 (241/121 tlk1);role:captain of the eastern gatehouse
+241	011	Tih Pikeh	mithra	auto	auto	mithra-guard	medium	owned:241 entries1/3/5 op66-id50 tlk0/thk1/thk2 Mithra;authored:face-hair-outfit-scale;original-appearance-unknown
+241	013	Miiri-Wohri	tarutaru-female	auto	auto	mage-windurst	medium	owned:race-bank-34-49 (241/121);name
+241	014	Apururu	tarutaru-female	2	b	healer	high	owned:race-bank-34-49 (241/137);role:Minister of the Manustery;lore
+240	011	Hakkuru-Rinkuru	tarutaru-male	auto	auto	mage-windurst	high	owned:race-bank-34-49 (240/90);role:Orastery staff
+240	012	Kuroido-Moido	tarutaru-male	auto	auto	mage-windurst	high	owned:race-bank-34-49 (240/90);role:Orastery staff
+238	030	Leepe-Hoppe	tarutaru-male	auto	auto	citizen-robe	medium	owned:race-bank-34-49 (238/140);role:Rhinostery researcher;name
+238	02d	Ohbiru-Dohbiru	tarutaru-male	auto	auto	citizen-robe	medium	owned:race-bank-34-49 (238/143);role:Rhinostery researcher;name
+145	1c5	Laa Mozi	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/45 'Quawk!')
+145	1c6	Ghoo Pakya	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/49 'Kyah!')
+# --- Gate N2: owned NPCs of the Bastok/Windurst rank-2/3 missions
+# --- (world_core::nation_events) not already in this table. Sex/race from
+# --- the owned text where it says (quoted), else name/role/lore. Doors the
+# --- missions place (embassies, Cermet doors, the Vestal Chamber) have no
+# --- body of their own and stay generic. ---
+237	02f	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (237/712 'Thank you for the compliment. Mythril Musketeers...');lore
+237	030	Iron Eater	galka	auto	auto	bastok-guard	medium	role:Mythril Musketeer (237/715);name:Bastok Galka naming;lore
+237	01d	Alois	hume-male	auto	auto	noble	low	role:senator (237/372);name
+237	010	Patt-Pott	tarutaru-male	auto	auto	citizen-robe	medium	role:the Windurst consul (237/250);name:Tarutaru naming
+237	011	Topuru-Kuperu	tarutaru-male	auto	auto	citizen-robe	low	role:Windurst consulate (237/251);name:Tarutaru naming
+237	012	Moyoyo	tarutaru-female	auto	auto	citizen-robe	low	role:Windurst consulate (237/252);name:Tarutaru naming
+237	013	Mih Ketto	mithra	auto	auto	citizen-wool	low	role:Windurst consulate (237/253);name:Mithra naming
+234	028	Davyad	galka	auto	auto	miner	high	owned:text (235/1001 msg 6543 'A Galka adventurer named Davyad')
+231	043	Kasaroro	tarutaru-male	auto	auto	mage-windurst	medium	role:the Windurst consul (231/546 'Consul Kasaroro');name:Tarutaru naming
+240	029	Melek	hume-female	auto	auto	noble	medium	owned:text (242/244 msg 545 'Lady Melek in the Consulate of Bastok');role:the consul of Bastok (240/41)
+240	02a	Gold Skull	galka	auto	auto	bastok-guard	low	name:Bastok Galka naming;role:Melek's aide (240/61)
+242	013	Kupipi	tarutaru-female	5	a	healer	high	role:the block holding Kupipi's events (same look as 242 012);lore
+242	016	Semih Lafihna	mithra	4	a	mithra-guard	high	role:head of the Sibyl Guards (242/107);same name in 240
+242	026	Zubaba	tarutaru-female	auto	auto	healer	medium	role:head lady-in-waiting (242/121);name:Tarutaru naming
+238	010	Tosuka-Porika	tarutaru-male	auto	auto	minister	medium	role:Minister of the Optistery (238/160 msg 7624);name:Tarutaru naming
+238	035	Moreno-Toeno	tarutaru-male	auto	auto	mage-windurst	medium	role:School of Magic teacher (238/181);name:Tarutaru naming
+238	00c	Mokyokyo	tarutaru-male	auto	auto	mage-windurst	medium	role:north gatehouse leader (238/105 'Mokyokyo is our leader');name:Tarutaru naming
+239	00b	Zokima-Rokima	tarutaru-male	auto	auto	mage-windurst	medium	role:Windurst Walls gatehouse guard leader (239/94);name:Tarutaru naming
+240	00d	Janshura-Rashura	tarutaru-male	auto	auto	mage-windurst	high	owned:text (240/72 msg 3301 'that Tarutaru standing there with the incrrredibly long name of Janshura-Rashura')
+241	072	Nanaa Mihgo	mithra	1	b	thief	high	role:the Cat Burglar (241/165); same look as 241 00f
+147	1d3	Naji	hume-male	auto	auto	bastok-guard	medium	role:Mythril Musketeer (147/120); same name in 237
+147	1d4	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (147/120); same name in 237
+147	1d5	Hani	hume-male	auto	auto	citizen-leather	low	role:adventurer joining the Musketeers (147/120);name
+147	1d6	Dalzakk	galka	auto	auto	miner	medium	role:adventurer (235/8126 'Oh, if it isn't Dalzakk' among the Galka of the Mines District);name:Galka naming
+109	269	Naji	hume-male	auto	auto	bastok-guard	medium	role:Mythril Musketeer (109/11); same name in 237
+109	26a	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (109/11); same name in 237
+109	26b	Hani	hume-male	auto	auto	citizen-leather	low	role:adventurer (109/11);name
+109	26c	Dalzakk	galka	auto	auto	miner	medium	role:adventurer (109/11); same name in 147
+243	003	Goggehn	galka	auto	auto	bastok-guard	low	role:Bastokan Embassy staff (243/41);name:Galka naming
+243	005	Pakh Jatalfih	mithra	auto	auto	mithra-guard	low	role:Windurstian Embassy staff (243/43);name:Mithra naming
+243	004	Altair	hume-male	auto	auto	noble	medium	role:ambassador from Bastok (184 msg 170 'I am ambassador Altair from Bastok')
+243	006	Heimji-Keimji	tarutaru-male	auto	auto	minister	medium	role:Windurstian ambassador (184 msg 176);name:Tarutaru naming
+184	119	Jima	elvaan-female	auto	auto	noble	medium	role:Ambassador of San d'Oria (184 msg 164);name;re779:LandSandBoat npc_list race 4 (243/002)
+184	11b	Altair	hume-male	auto	auto	noble	medium	role:ambassador from Bastok (184 msg 170)
+184	11d	Heimji-Keimji	tarutaru-male	auto	auto	minister	medium	role:Windurstian ambassador (184 msg 176)
+# --- Gate N3: owned NPCs of the Bastok/Windurst rank-4/5 missions (Magicite,
+# --- Fei'Yin, the Shadow Lord) not already in this table. Race from the owned
+# --- race-bank/motion fit where event_run shows one, else the owned text,
+# --- role or lore. The Shadow Lord and the Shadow of Darkness stay generic. ---
+243	009	Kam'lanaut	elvaan-male	auto	auto	noble	medium	role:Archduke of Jeuno (243/128 msg 10099 'I am Kam'lanaut, Archduke of Jeuno');lore
+243	00a	Eald'narche	elvaan-male	auto	auto	noble	low	role:the archduke's brother (243/128 msg 10102 'This is my brother');lore
+243	00b	Mawl'gofaur	hume-male	auto	auto	royal-knight	medium	owned:race-bank (243/60 motion fits Hume male);role:palace guard (243/60)
+243	00c	Kareh'ayollio	hume-male	auto	auto	royal-knight	medium	owned:race-bank (243/60 motion fits Hume male);role:palace attendant (243/60)
+245	008	Verena	hume-female	auto	auto	citizen-wool	medium	role:Aldo's sister (243/60 msg 10145 'I heard she's Aldo's little sister')
+245	01b	Fickblix	generic:Goblin (no humanoid race; kept on its current body)	auto	auto	own	medium	name:Goblin naming (as Muckvix, Ramblix);lore
+237	02a	Karst	hume-male	auto	auto	noble	medium	role:President of Bastok (237/720, 602, 603);lore
+237	029	Galina	hume-female	auto	auto	citizen-wool	low	role:the president's secretary (237/602 msg 7908);name
+237	032	Cornelia	hume-female	auto	auto	noble	medium	role:the president's daughter (237/720 msg 7807 'Father!?');name
+242	01d	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (242/153, 166, 191, 192, 214, 216);lore
+242	01e	Rukususu	tarutaru-female	auto	auto	minister	high	owned:race-bank (242/166 motion fits Tarutaru);role:Minister of the Rhinostery
+204	17c	Zeid	galka	auto	auto	dark-knight	high	owned:race-bank (204/1 motion fits Galka);owned:text (237/722 msg 7865 'the Galka named "War Cloud"')
+204	17b	Lion	hume-female	auto	auto	thief	low	role:Lion (204/1);lore
+206	25a	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (206/32001 motion file 32481 fits Galka); same name in 204
+165	0e3	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (165/7 kna0 fits Galka); same name in 204
+165	0e4	Raogrimm	galka	auto	auto	bastok-guard	high	owned:race-bank (165/7 rgm0 fits Galka);owned:text (204/1 msg 163 'The Galka swordsman Raogrimm')
+165	0e5	Cornelia	hume-female	auto	auto	monk	high	owned:race-bank (165/7 dk00 fits Hume female);owned:text (204/1 msg 163 'the Hume monk Cornelia')
+165	0e6	Lion	hume-female	auto	auto	thief	low	role:Lion (165/7); same name in 204
+148	023	Raogrimm	galka	auto	auto	bastok-guard	high	owned:race-bank (148/0 motion fits Galka);owned:text (204/1 msg 163)
+148	028	Raogrimm	galka	auto	auto	bastok-guard	high	role:the same Raogrimm (148/0 flashback); same name in 148 023
+148	024	Cornelia	hume-female	auto	auto	monk	high	owned:race-bank (148/0 motion fits Hume female);owned:text (204/1 msg 163)
+148	025	Ulrich	hume-male	auto	auto	bastok-guard	high	owned:text (204/1 msg 163 'the Hume warrior Ulrich')
+148	02a	Omran	hume-male	auto	auto	miner	medium	owned:race-bank (148/0 motion fits Hume male);role:miner (148/0)
+148	02c	Lion	hume-female	auto	auto	thief	low	role:Lion (148/0); same name in 204
+150	0d6	Lion	hume-female	auto	auto	thief	low	role:Lion (150/1); same name in 204
+152	020	Lion	hume-female	auto	auto	thief	low	role:Lion (152/42); same name in 204
+152	014	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (152/44); same name in 242
+152	015	Karaha-Baruha	tarutaru-male	auto	auto	minister	medium	role:Windurst minister (152/44);name:Tarutaru naming
+152	01d	Ajido-Marujido	tarutaru-male	auto	auto	minister	medium	role:Minister of the Orastery (152/44);name:Tarutaru naming
+# re677: 152/44's op 0x73 performer. The server sends a look the owned data does
+# not hold; every owned trace marks it a stage entity, so it is not drawn.
+152	013	DIRECTOR	generic:stage entity (no look in the owned data; never presented)	auto	auto	own	medium	owned:entity-name row DIRECTOR (slot 6872);owned:script (152/44 waits with op 0x80 on its eight throne-room actors, not on this one; it only warps (op 0x37) and performs op 0x73 while Ajido-Marujido plays the cast (op 0x62 main); across the 20 DIRECTOR entities no op 0xB6 sets their look and other blocks name them only as thread (0x29), flag (0x4E) or 0x73 performer operands);spec:SPEC-events 4.1 director NPCs are invisible
+# --- Gate N5: owned NPCs of the Bastok/Windurst rank-6..8 missions not already in
+# --- this table. Race from the owned motion fit event_run shows (motion-file),
+# --- else the owned text, role or lore. ---
+170	09c	Ajido-Marujido	tarutaru-male	3	a	minister	high	owned:motion-file (170/50 file 32269 fits Tarutaru); same name in 240
+170	09d	Semih Lafihna	mithra	4	a	mithra-guard	high	owned:motion-file (170/50 file 32283 fits Mithra); same name in 240
+170	09b	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (170/61); same name in 242
+170	096	Foo Beibo	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/220 'when you were firrrst selected');name:Mithra naming
+170	097	Vahn Paineesha	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/322 'missions given out at gatehouses');name:Mithra naming
+170	098	Shaz Norem	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/321 'we Sibyl Guards');name:Mithra naming
+170	099	Rhy Epocan	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/218);name:Mithra naming
+170	09a	Ufu Koromoa	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/219);name:Mithra naming
+172	058	Drake Fang	galka	auto	auto	miner	high	owned:motion-file (172/200 fits Galka);role:Zeruhn foreman (172/108)
+172	074	Iron Eater	galka	auto	auto	bastok-guard	high	owned:motion-file (172/200 fits Galka); same name in 237
+174	176	Werei	galka	auto	auto	citizen-leather	high	owned:motion-file (174/13 fits Galka);owned:text (174/13 'To whoever may find this... Werei')
+208	21d	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (208/10 fits Galka); same name in 204
+234	029	Tall Mountain	galka	auto	auto	bastok-guard	high	owned:motion-file (234/182 fits Galka);role:guard of the off-limits area (172/200 msg 7367)
+234	027	Werei	galka	auto	auto	citizen-leather	high	owned:motion-file (234/177 fits Galka)
+234	06c	Iron Eater	galka	auto	auto	bastok-guard	high	owned:motion-file (234/182 fits Galka); same name in 237
+234	071	Gabbot	galka	auto	auto	citizen-leather	high	owned:motion-file (234/182 fits Galka)
+234	005	Echo Hawk	galka	auto	auto	citizen-leather	high	owned:motion-file (234/176 fits Galka)
+234	00a	Parraggoh	galka	auto	auto	miner	high	owned:motion-file (234/176 fits Galka)
+234	024	Gawful	galka	auto	auto	miner	high	owned:motion-file (234/176 fits Galka)
+234	02c	Boytz	galka	auto	auto	miner	high	owned:motion-file (234/180 fits Galka)
+234	039	Cornelia	hume-female	auto	auto	noble	medium	role:the president's daughter (234/177); same name in 237
+238	02f	Kerutoto	tarutaru-female	auto	auto	minister	high	owned:motion-file (238/736 fits Tarutaru);owned:text (238/734 'Ask Kerutoto... She's on the first floor')
+238	0cc	Rukususu	tarutaru-female	auto	auto	minister	high	owned:motion-file (238/742 fits Tarutaru); same name in 242
+242	05f	Apururu	tarutaru-female	auto	auto	minister	high	owned:motion-file (242/310 fits Tarutaru);role:Minister of the Manustery
+250	017	Vanono	tarutaru-male	auto	auto	citizen-wool	medium	owned:motion-file (250/264 fits Tarutaru); sex not shown
+252	045	Ayame	hume-female	auto	auto	bastok-guard	high	owned:motion-file (252/99 fits Hume female); same name in 237
+252	003	Gilgamesh	hume-male	auto	auto	noble	medium	role:leader of Norg (252/98, 252/99);lore
+159	1b1	Rukususu	tarutaru-female	auto	auto	minister	high	owned:motion-file (159/23 fits Tarutaru); same name in 242
+169	164	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (169/41, 169/69); same name in 242
+169	165	Karaha-Baruha	tarutaru-male	auto	auto	minister	medium	role:former Optistery minister (169/41);name:Tarutaru naming
+# --- Gate N6: owned NPCs of the Bastok rank-9/10 missions not already in this
+# --- table (Rabao, the Throne Room's 9-2 cast, the Metalworks). Race from the
+# --- owned motion fit event_run shows (motion-file), else the owned text/role. ---
+247	03d	Dancing Wolf	galka	auto	auto	citizen-leather	high	owned:motion-file (247/102 file 32772 fits Galka);role:Bastok investigator in Rabao (247/106)
+247	03f	Iron Eater	galka	auto	auto	bastok-guard	high	owned:motion-file (247/102 fits Galka); same name in 237
+247	03e	Gumbah	galka	auto	auto	citizen-leather	high	role:the Talekeeper (247/102); same name in 234
+247	040	???	galka	auto	auto	citizen-leather	medium	role:the Galkan child Gumbah calls Werei (247/104 msgs 10348-10370)
+165	0f3	Volker	hume-male	auto	auto	bastok-guard	medium	role:Captain of the Musketeers (165/12, 13); same name in 237
+165	0f4	Naji	hume-male	auto	auto	bastok-guard	high	owned:motion-file (165/13 fits Hume); same name in 237
+165	0f5	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Musketeer (165/13); same name in 237
+165	0f6	Iron Eater	galka	auto	auto	bastok-guard	medium	role:Musketeer (165/13); same name in 237
+237	01e	Mukunda	hume-male	auto	auto	noble	low	role:senator's aide in the President's Office (237/773, 776)
+237	071	Gumbah	galka	auto	auto	citizen-leather	medium	role:the Talekeeper (237/773); same name in 234
+# --- Gate N6: owned NPCs of the Windurst rank-8..10 missions not already in this
+# --- table. Race from the owned motion fit event_run shows (motion-file), else
+# --- the owned text, role or the same name elsewhere in this table. ---
+149	1d3	Sedal-Godjal	tarutaru-male	auto	auto	minister	high	owned:motion-file (149/118 fits Tarutaru);role:former principal of the School of Magic (241/582)
+239	01a	Shantotto	tarutaru-female	auto	auto	minister	high	owned:motion-file (239/397 fits Tarutaru);role:the professor (241/588)
+241	0df	Shantotto	tarutaru-female	auto	auto	minister	high	owned:motion-file (241/588 fits Tarutaru); same name in 239
+241	0e2	Yoran-Oran	tarutaru-male	auto	auto	minister	high	owned:motion-file (241/620 fits Tarutaru)
+204	1b8	Rukususu	tarutaru-female	auto	auto	minister	high	role:Rhinostery minister (204/22); same name in 242
+194	1c5	Semih Lafihna	mithra	4	a	mithra-guard	high	role:Sibyl Guard captain (194/71); same name in 242
+192	0e1	Ajido-Marujido	tarutaru-male	3	a	minister	high	role:Orastery minister (192/75); same name in 238
+192	0e2	Apururu	tarutaru-female	2	b	healer	high	role:Manustery minister (192/75); same name in 241
+153	1eb	Zonpa-Zippa	tarutaru-male	auto	auto	minister	medium	role:Apururu's father, a former minister (241/620, 153/13)
+153	1ec	Karaha-Baruha	tarutaru-male	auto	auto	minister	medium	role:former Optistery minister (153/13; 238/715)
+242	017	Ajido-Marujido	tarutaru-male	3	a	minister	high	role:Orastery minister (242/335); same name in 238
+
+# Windurst1-2: Tarutaru rig/motions evidenced; gender, face and outfit authored.
+116	2a8	Pore-Ohre	tarutaru-male	auto	auto	own	medium	owned:explicit-bank40-41;canonical-tarutaru93-core-parts;authored:male-face-hair-outfit;exact-appearance-unknown
+241	015	Boizo-Naizo	tarutaru-male	auto	auto	own	medium	owned:explicit-bank40-41-42;canonical-tarutaru93;authored:male-face-hair-outfit-scale;original-appearance-unknown
+241	016	Kopuro-Popuro	tarutaru-male	auto	auto	own	medium	owned:explicit-bank40-41;canonical-tarutaru93;authored:male-face-hair-outfit-scale;original-appearance-unknown
+241	017	Kororo	tarutaru-female	auto	auto	own	medium	owned:explicit-bank40-42;canonical-tarutaru93;authored:female-face-hair-outfit-scale;original-appearance-unknown
+
+# Windurst opening 241/367: the PRODUCER actor plays 32504/yko1, the explicit bank
+# Nanaa Mihgo also uses; the Mithra rig follows that bank, the rest is authored.
+241	00b	PRODUCER	mithra	auto	auto	thief	low	owned:explicit-bank32504-shared-with-Nanaa-Mihgo (241/367 yko1);authored:face-hair-outfit-scale;original-appearance-unknown
+# --- re705: owned town shopkeepers (world_core::town_vendors) not already in
+# --- this table. Race and sex from name/role (low confidence); outfit from role. ---
+230	039	Helbort	hume-male	auto	auto	merchant-silk	low	role:owner of Helbort's Blades (230/593);name
+230	037	Ostalie	elvaan-female	auto	auto	citizen-robe	low	role:Helbort's attendant (230/543);name
+230	05a	Rosel	elvaan-male	auto	auto	citizen-leather	low	role:armorer (230/523, quest 'Rosel the Armorer');name
+230	035	Taumila	elvaan-female	auto	auto	merchant-silk	low	role:keeper of Taumila's sundries (230/573);name
+230	036	Lusiane	elvaan-female	auto	auto	citizen-wool	low	role:Taumila's clerk (230/565);name
+232	008	Altiret	elvaan-male	auto	auto	citizen-leather	low	role:keeps a simple shop (232/548);name
+238	044	Baren-Moren	tarutaru-male	auto	auto	merchant-silk	low	role:hat seller (238/74);name
+# --- re707: town shopkeepers (content/npc/town-shops.tsv) not already in
+# --- this table. Race and sex from name and lore (low confidence); outfit from role. ---
+230	03a	Ashene	elvaan-female	auto	auto	citizen-wool	low	role:weapons merchant of Helbort's Blades (town-shops.tsv);name
+230	03b	Thadiene	elvaan-female	auto	auto	citizen-wool	low	role:weapons merchant of Helbort's Blades (town-shops.tsv);name
+230	05c	Carautia	elvaan-female	auto	auto	citizen-wool	low	role:armor merchant of Rosel's Armour (town-shops.tsv);name
+230	05d	Victoire	elvaan-female	auto	auto	citizen-wool	low	role:armor merchant of Rosel's Armour (town-shops.tsv);name
+231	037	Tavourine	elvaan-female	auto	auto	citizen-wool	low	role:weapons merchant of Tavourine's stall (town-shops.tsv);name
+231	0c3	Arachagnon	elvaan-male	auto	auto	citizen-leather	low	role:armor merchant of Arachagnon's stall (town-shops.tsv);name
+231	05e	Pirvidiauce	elvaan-female	auto	auto	citizen-wool	low	role:sundries merchant of Pirvidiauce's stall (town-shops.tsv);name
+232	013	Regine	elvaan-female	auto	auto	mage-windurst	low	role:magic merchant of Regine's Magicmart (town-shops.tsv);name
+232	023	Coullave	elvaan-male	auto	auto	citizen-leather	low	role:sundries merchant of Coullave's stall (town-shops.tsv);name
+234	02a	Deegis	galka	auto	auto	miner	low	role:armor merchant of Deegis's Armour (town-shops.tsv);name
+234	02b	Zemedars	hume-male	auto	auto	citizen-leather	low	role:armor merchant of Deegis's Armour (town-shops.tsv);name
+234	02d	Gelzerio	hume-male	auto	auto	citizen-wool	low	role:sundries merchant of Boytz's Knickknacks (town-shops.tsv);name
+235	017	Ciqala	mithra	auto	auto	citizen-leather	low	role:weapons merchant of "Dragon's Claws" (town-shops.tsv);name
+235	01d	Olwyn	hume-female	auto	auto	citizen-wool	low	role:sundries merchant of Mjoll's Goods (town-shops.tsv);name
+235	01e	Zaira	hume-female	auto	auto	mage-windurst	low	role:black-magic merchant of Sororo the Scribe (town-shops.tsv);name
+235	01f	Sororo	tarutaru-male	auto	auto	mage-windurst	low	role:white-magic merchant of Sororo the Scribe (town-shops.tsv);name
+236	022	Galvin	hume-male	auto	auto	citizen-leather	low	role:sundries merchant of Galvin's Gear (town-shops.tsv);name
+236	023	Numa	hume-female	auto	auto	monk	low	role:armor merchant of Galvin's Gear (town-shops.tsv);name
+238	01e	Orez-Ebrez	tarutaru-male	auto	auto	citizen-wool	low	role:hats merchant of Baren-Moren Hatter (town-shops.tsv);name
+238	021	Ensasa	tarutaru-female	auto	auto	merchant-silk	low	role:sundries merchant of Ensasa's Catalysts (town-shops.tsv);name
+238	022	Upih Khachla	mithra	auto	auto	citizen-wool	low	role:sundries merchant of Ensasa's Catalysts (town-shops.tsv);name
+238	020	Hilkomu-Makimu	tarutaru-female	auto	auto	mage-windurst	low	role:black-magic merchant of Hilkomu-Makimu's stall (town-shops.tsv);name
+240	039	Hohbiba-Mubiba	tarutaru-female	auto	auto	merchant-silk	low	role:weapons merchant of Wands of Wonder (town-shops.tsv);name
+240	03b	Guruna-Maguruna	tarutaru-female	auto	auto	citizen-wool	low	role:armor merchant of Guruna-Maguruna's stall (town-shops.tsv);name
+240	037	Kususu	tarutaru-female	auto	auto	mage-windurst	low	role:white-magic merchant of Kususu's stall (town-shops.tsv);name
+240	038	Aroro	tarutaru-female	auto	auto	mage-windurst	low	role:black-magic merchant of Aroro's stall (town-shops.tsv);name
+241	067	Mono Nchaa	mithra	auto	auto	citizen-leather	low	role:weapons merchant of Nchaa's Good Goods (town-shops.tsv);name
+244	04c	Khe Chalahko	mithra	auto	auto	citizen-leather	low	role:armor merchant of "Durable Shields" (town-shops.tsv);name
+244	04d	Champalpieu	elvaan-male	auto	auto	citizen-wool	low	role:sundries merchant of M & P's Market (town-shops.tsv);name
+245	080	Chetak	hume-female	auto	auto	merchant-silk	low	role:armor merchant of Othon's Garments (town-shops.tsv);name
+245	082	Hasim	hume-male	auto	auto	mage-windurst	low	role:white-magic merchant of Waag-Deeg's Magic (town-shops.tsv);name
+245	083	Susu	tarutaru-female	auto	auto	mage-windurst	low	role:black-magic merchant of Waag-Deeg's Magic (town-shops.tsv);name
+248	02b	Quelpia	elvaan-female	auto	auto	mage-windurst	low	role:white-magic merchant of Quelpia's stall (town-shops.tsv);name
+249	087	Tya Padolih	mithra	auto	auto	mage-windurst	low	role:magic merchant of Tya Padolih's stall (town-shops.tsv);name
+250	026	Tahn Posbei	mithra	auto	auto	citizen-leather	low	role:armor merchant of Posbei's Gear (town-shops.tsv);name
+250	028	Khifo Ryuhkowa	mithra	auto	auto	citizen-leather	low	role:weapons merchant of Ryuhkowa's Merch. (town-shops.tsv);name
+50	050	Hagakoff	galka	auto	auto	citizen-leather	low	role:weapons merchant of Hagakoff's stall (town-shops.tsv);name
+50	04c	Saluhwa	mithra	auto	auto	citizen-leather	low	role:armor merchant of Saluhwa's stall (town-shops.tsv);name
+50	052	Mazween	hume-female	auto	auto	mage-windurst	low	role:black-magic merchant of Mazween's stall (town-shops.tsv);name
+# --- re777: San d'Oria mission scene actors (190/4, 230/1020, 231/693, 140/55) ---
+230	0e0	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:knight at Endracion's first report (230/1020), as 231/0c5
+190	1f5	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	high	owned:race-bank-20-29;role:knight at King Ranperre's grave (190/4), as 231/0c5
+190	1f6	Vauderame	elvaan-male	auto	auto	royal-knight-bare	medium	owned:race-bank-20-29;role:Rochefogne's fellow knight at the grave (190/4)
+231	003	Pieuje	elvaan-male	4	b	noble	high	owned:motion-file-fits-elvaan;role:prince at the Cathedral (231/693, 695), as 232/002;lore
+140	143	Trion	elvaan-male	1	a	noble	high	owned:motion-file-fits-elvaan;role:prince at the Hut Door (140/55), as 232/001;lore
+# --- re779: San d'Oria 2-3 to 5-2 scene actors (bodies: LandSandBoat npc_list equipped race, owned race-bank evidence) ---
+233	003	Trion	elvaan-male	1	a	noble	high	owned:motion-file-fits-elvaan (233/553);role:prince in his chambers, as 232/001;lore
+233	00c	Curilla	elvaan-female	2	a	temple-knight	high	owned:motion-file-fits-elvaan (233/555);role:captain of the Temple Knights, as 230/0d5;lore
+233	01b	Perfaumand	elvaan-male	auto	auto	royal-knight	medium	owned:race-bank (233/554);LandSandBoat npc_list race 3;role:Royal Knight at Prince Trion's report
+237	00d	Riault	elvaan-male	auto	auto	royal-knight-bare	medium	owned:race-bank (237/205);LandSandBoat npc_list race 3;role:San d'Orian consulate in Bastok
+237	00e	Lutia	elvaan-female	auto	auto	royal-knight-bare	medium	owned:race-bank (237/205);LandSandBoat npc_list race 4;role:San d'Orian consulate in Bastok
+237	00f	Chantain	elvaan-male	auto	auto	royal-knight-bare	medium	owned:race-bank (237/205);LandSandBoat npc_list race 3;role:San d'Orian consulate in Bastok
+241	027	Forine	elvaan-female	auto	auto	royal-knight-bare	medium	owned:race-bank (241/448);LandSandBoat npc_list race 4;role:San d'Orian consulate in Windurst
+243	002	Jima	elvaan-female	auto	auto	noble	medium	owned:race-bank (243/130);LandSandBoat npc_list race 4;role:Ambassador of San d'Oria, as 184/119
+237	035	Lion	hume-female	auto	auto	thief	low	role:Lion at Grohm (237/423); same name in 204
+# --- re781: San d'Oria 3-3 and 6-1 to 9-2 scene actors (bodies: LandSandBoat npc_list equipped race and the owned event motions' fit; LandSandBoat ids in 190 and 105 sit 0x3c and 7 above the owned ones, matched by the zones' name order) ---
+243	007	Wolfgang	hume-male	auto	auto	royal-knight	medium	owned:race-bank (243/42 motion fits Hume male);LandSandBoat npc_list race 1;role:captain of the archduke's guard (243/42)
+243	008	Monberaux	elvaan-male	auto	auto	healer	low	owned:motion-file-fits-elvaan (243/42, file 32401);role:the doctor at the embassy (243/42);LandSandBoat look is its own standard model 806
+233	005	Pieuje	elvaan-male	4	b	noble	high	owned:motion-file-fits-elvaan (233/21);role:prince, as 232/002;lore
+233	042	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	medium	LandSandBoat npc_list race 3;role:Rochefogne in the chateau (233/111, 233/8), as 230/0e0
+233	047	Coteaulepoint	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:Royal Knight reporting on the barrier (233/76)
+231	002	Trion	elvaan-male	1	a	noble	high	owned:motion-file-fits-elvaan (231/16);role:prince at the ceremony, as 232/001;lore
+231	01c	Morjean	elvaan-male	auto	auto	citizen-robe	low	owned:race-bank (231/7 motion fits Elvaan);LandSandBoat npc_list race 3;role:at the Papal Chambers (231/7)
+231	01d	Rahal	elvaan-male	3	b	royal-knight-captain	high	owned:race-bank (231/16 motion fits Elvaan);LandSandBoat npc_list race 3;role:as 233/008
+231	0b1	Curilla	elvaan-female	2	a	temple-knight	high	owned:motion-file-fits-elvaan (231/16, file 32244);role:as 233/00c;lore
+230	002	Aubejart	elvaan-male	auto	auto	royal-knight	medium	owned:race-bank (230/0 motion fits Elvaan);LandSandBoat npc_list race 3;role:knight Princess Claidie asks after Rochefogne (230/0)
+190	1e4	Curilla	elvaan-female	2	a	temple-knight	high	owned:motion-file-fits-elvaan (190/5, file 32244);role:as 233/00c;lore
+190	1e5	Rahal	elvaan-male	3	b	royal-knight-captain	high	owned:race-bank (190/5 motion fits Elvaan);LandSandBoat npc_list race 3;role:as 233/008
+190	1e6	Royal Knight	elvaan-male	auto	auto	royal-knight	low	LandSandBoat npc_list race 3 (unnamed);role:knight at Ranperre's tomb (190/5)
+190	1e7	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	high	LandSandBoat npc_list race 3;role:as 190/1f5 (190/8)
+190	1e9	Ranperre	elvaan-male	auto	auto	royal-knight-captain	low	owned:motion-file-fits-elvaan (190/14, file 32133);role:King Ranperre's spirit (190/14);LandSandBoat look is its own standard model 971
+204	1c3	Pieuje	elvaan-male	4	b	noble	high	LandSandBoat npc_list standard look 65 (Pieuje's own model);role:prince at Fei'Yin (204/23), as 232/002;lore
+204	1c6	Nonterene	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:knight at Fei'Yin (204/23)
+204	1c7	Maunadolace	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:knight at Fei'Yin (204/23)
+204	1c8	Curilla	elvaan-female	2	a	temple-knight	high	role:as 233/00c (204/23);lore
+204	1c9	Guilerme	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:knight at Fei'Yin (204/23)
+204	1ca	Bacherume	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:knight at Fei'Yin (204/23)
+204	1cb	Rahal	elvaan-male	3	b	royal-knight-captain	high	LandSandBoat npc_list race 3;role:as 233/008 (204/23)
+204	1cd	Milchupain	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:messenger at Fei'Yin (204/23)
+204	1ce	Aramaviont	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:knight at Fei'Yin (204/23)
+105	20f	Rochefogne	elvaan-male	auto	auto	royal-knight-bare	high	LandSandBoat npc_list race 3;role:as 190/1f5 (105/904)
+105	211	Coteaulepoint	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:Royal Knight at the barrier (105/904)
+105	212	Coteaulepoint	elvaan-male	auto	auto	royal-knight	medium	LandSandBoat npc_list race 3;role:as 105/211
+105	215	Eideialc	elvaan-female	auto	auto	citizen-leather	low	LandSandBoat npc_list race 4;role:the adventurer Rochefogne hired (105/904)

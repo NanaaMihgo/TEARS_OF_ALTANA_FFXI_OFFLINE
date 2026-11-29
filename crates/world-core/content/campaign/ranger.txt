@@ -1,0 +1,32 @@
+# Authored offline pre-2010 level1-75 Ranger. Coefficients are explicit offline policy.
+# Official2006 merits: https://www.playonline.com/pcd/update/ff11eu/200607250AM5Q2/detail.html
+# Official2007 Velocity45: https://www.playonline.com/pcd/update/ff11eu/20071120Axgsn4/detail.html
+# Final2009 updates: https://www.playonline.com/pcd/verup/ff11us/detail/5055/detail.html
+FFXI_RANGER 1
+record RNG1 revision1 fixed128 no-RCH1-RWS1-prefix-change
+ability 1 Eagle_Eye_Shot 1 0 7200
+ability 2 Sharpshot 1 60 300
+ability 3 Scavenge 10 0 300
+ability 4 Camouflage 20 300 300
+ability 5 Barrage 30 60 300
+ability 6 Shadowbind 40 30 300
+ability 7 Unlimited_Shot 51 60 180
+ability 8 Velocity_Shot 45 7200 300
+ability 9 Flashy_Shot 75 60 1200
+ability 10 Stealth_Shot 75 60 300
+policy main-or-earned-support SP-and-merits-main-only paid-start host60 pause-freeze death-job-change-clear-effects retain-recasts
+policy eagleeye-one-paid-launcher-shot damage500percent shared-twohour no-free-ammo-or-immune-impact
+policy sharpshot-accuracy40 ignore-distance-accuracy-penalty damage-distance-retained
+policy scavenging-one-current-ammo-source cap12 actual-paid-released-only travel-clears-source owed-unlimited-return-retained
+policy camouflage-sight-conceal ranged-enmity50percent retention50percent-per-release actual-hurt-melee-and-magic-clear
+policy barrage-next-ordinary-launcher-channel shots4-at30-5-at50-6-at75 each-ammo-paid-at-admission discard-unused-reservations stop-on-miss no-overkill-refund
+policy shadowbind-loaded-hostile25metres-and-LOS movement-only always-breaks-positive-damage travel-clears-target
+policy unlimited-next-successful-ranged-hit restores-one-actually-paid-ammo no-extra-refund-with-recycle cancellation-spends-paid-ammo
+policy velocity-ranged-attack115percent aim85percent aftershot85percent melee-attack85percent melee-cycle115percent
+policy stealth-next-channel enmity-minus20percent-per-rank flashy-ignore-positive-level-correction enmity150percent paid-snapshots-no-retarget
+policy merits-ranks0-5 total10 main75-only stealth-recast-minus60seconds-per-extra-rank flashy-minus150seconds
+trait accuracybonus 10:10 30:22 50:35 70:48 flat-strongest-once
+trait rapidshot 1:5 15:10 30:15 45:20 60:25 75:30 saved-roll-half-aim
+trait resistpoison 20 40 60 percent20-per-tier strongest-once
+trait widescan 1:75 20:100 40:125 60:150 metres living-loaded-hostile-targets
+trait snapshot merit2percent-per-rank aim-only recycle-merit5percent-per-rank per-arrow saved-roll

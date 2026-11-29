@@ -1,0 +1,38 @@
+FFXI_PRESENTATION_PLAN 1
+# Authored actor visuals (asset_cache::area_presentation): id kind scale yaw.
+# creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
+# or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
+# from the baked rig, and the bat and Hume identities from the bundle.
+0x01080001 creature:ROM/5/7.DAT@owned 1 0
+0x01080002 creature:ROM/5/7.DAT@owned 1 0
+0x01080003 creature:ROM/5/17.DAT@owned 1 0
+0x01080004 creature:ROM/5/7.DAT@owned 1 0
+0x01080005 creature:ROM/5/7.DAT@owned 1 0
+0x01080006 creature:ROM/5/17.DAT@owned 1 0
+0x01080007 creature:ROM/5/7.DAT@owned 1 0
+0x01080008 creature:ROM/5/7.DAT@owned 1 0
+0x01080009 creature:ROM/5/17.DAT@owned 1 0
+0x0108000a creature:ROM/5/71.DAT@owned-battle-stance 1 0
+0x0108000b creature:ROM/5/7.DAT@owned 1 0
+0x0108000c creature:ROM/5/17.DAT@owned 1 0
+0x0108000d creature:ROM/5/7.DAT@owned 1 0
+0x0108000e creature:ROM/5/17.DAT@owned 1 0
+0x0108000f creature:ROM/5/7.DAT@owned 1 0
+0x01080010 creature:ROM/5/7.DAT@owned 1 0
+0x01080011 creature:ROM/5/17.DAT@owned 1 0
+0x01080012 creature:ROM/5/73.DAT@owned-battle-stance 1 0
+0x01080013 creature:ROM/5/7.DAT@owned 1 0
+0x01080014 creature:ROM/5/17.DAT@owned 1 0
+0x01080015 creature:ROM/5/71.DAT@owned-battle-stance 1 0
+0x01080016 creature:ROM/5/73.DAT@owned-battle-stance 1 0
+0x01080017 creature:ROM/5/7.DAT@owned 1 0
+0x01080018 creature:ROM/5/7.DAT@owned 1 0
+0x01080019 creature:ROM/5/7.DAT@owned 1 0
+0x0108001a creature:ROM/5/7.DAT@owned 1 0
+0x0108001b creature:ROM/5/17.DAT@owned 1 0
+0x0108001c creature:ROM/142/94.DAT@owned 1 0
+0x0108001d creature:ROM/142/94.DAT@owned 1 0
+0x0108001e creature:ROM/142/94.DAT@owned 1 0
+0x0108001f creature:ROM/5/7.DAT@owned 1 0
+0x01080020 creature:ROM/5/17.DAT@owned 1 0
+0x01080027 landscape 1 0

@@ -1,0 +1,13 @@
+# Pre-2010 player references; owned identity audit. See docs/KAZHAM_PROGRESS.md.
+# Selected drop actors and 25% chance are authored offline content, not retail rates.
+# Dock queue/loading instead of an onboard scene is an explicit offline adaptation.
+FFXI_KAZHAM 1
+quest 1 kazham.airship-pass actor17784953 keys1024,1025,1026 or-gil148000 permanent
+drop 1 kazham.ghelsba-key actor17354865 item1024 chance25 authored
+drop 1 kazham.palborough-key actor17363252 item1025 chance25 authored
+drop 1 kazham.giddeus-key actor17371537 item1026 chance25 authored
+service 1 kazham.airship fare200 period51840 jeuno48960 kazham23040 flight17280
+policy host60 pause-freeze saved-world-clock no-offline-elapse reserve-fare pay-on-committed-arrival
+policy three-key-atomic-trade no-rank-level-gate unique-key-bag-storage-pending
+policy queue-cancel-refunds flight-cancel-refunds no-resource-refill no-client-destination
+record KAZ1 revision1 global-pass-voyage pending3 bounded96

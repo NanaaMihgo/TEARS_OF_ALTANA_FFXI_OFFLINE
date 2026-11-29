@@ -1,0 +1,5 @@
+# Owned Circle726, Dark Dragon1 and Seeker2. Room/index association is authored.
+# Circle in the supported entrance foyer; opponents in the inspected native arena.
+0x010902db interactable -340 -104.304848 -260 0.1 0.8
+0x01090001 hostile -180 -60.297043 -140 0.3 3
+0x01090002 hostile -175 -60.297043 -140 0.3 1.8

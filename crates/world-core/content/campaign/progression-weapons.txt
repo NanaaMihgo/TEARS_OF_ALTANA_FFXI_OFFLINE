@@ -1,0 +1,23 @@
+FFXI_PROGRESSION_WEAPONS 1
+# Owned bilingual DMG/delay only; H2H uses additive bonuses. Exact plain descriptions.
+# id key level jobs damage delay family buy; authored unlimited Coumuna supply, no resale.
+16407 weapon.progression.brass.baghnakhs 11 000c2366 4 60 1 1610
+16412 weapon.progression.mythril.claws 41 00042306 9 66 1 17710
+16419 weapon.progression.patas 48 00042206 14 96 1 24440
+16420 weapon.progression.bone.patas 56 00042206 16 96 1 32960
+16422 weapon.progression.tigerfangs 66 00042206 18 96 1 45360
+16450 weapon.progression.dagger 12 0030fff2 7 183 2 2140
+16468 weapon.progression.darksteel.knife 53 000e7dc2 19 195 2 29990
+16469 weapon.progression.cermet.knife 60 000e7dc2 20 186 2 38000
+18006 weapon.progression.hoplites.harpe 68 00000042 32 210 2 49440
+16531 weapon.progression.brass.xiphos 13 00436fe2 12 228 3 2890
+16537 weapon.progression.mythril.sword 36 00416de2 21 231 3 15060
+16567 weapon.progression.knights.sword 47 004001a2 31 240 3 25190
+16539 weapon.progression.cermet.sword 59 00416de2 32 220 3 38010
+16569 weapon.progression.gold.sword 62 004001a2 38 240 3 42240
+17026 weapon.progression.bone.cudgel 27 007ffffe 12 264 11 8490
+17027 weapon.progression.oak.cudgel 36 007ffffe 15 264 11 14460
+17037 weapon.progression.darksteel.mace 57 0020008a 32 315 11 35690
+17096 weapon.progression.holly.pole 16 0030801c 20 402 12 4560
+17099 weapon.progression.mahogany.pole 59 0030801c 51 402 12 39910
+17100 weapon.progression.ebony.pole 65 0030801c 53 402 12 47550

@@ -1,0 +1,4 @@
+FFXI_ZILART_PARADOX_POLICY 1
+scope Rise-of-the-Zilart-step-19-Apocalypse-Nigh real-fight Empyreal-Paradox-second-arena Kam'lanaut-row-9-Eald'narche-row-10-hume-standin
+requires zilart-policy cop-paradox-policy Empyreal-Paradox-catalog-area-36-with-the-pair CoP-8-4-Dawn-complete-to-enter
+record BCF1-index-7-requires-capability ZIL1-and-BCF1-layout-unchanged index-6-authored-saves-stay-valid no-grants no-allies

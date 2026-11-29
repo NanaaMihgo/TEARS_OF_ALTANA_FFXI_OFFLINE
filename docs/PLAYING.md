@@ -1,0 +1,127 @@
+# Playing
+
+How to start the viewer, the controls, and how the main systems are used.
+Every setting and file key: [SETTINGS.md](SETTINGS.md).
+
+## Starting
+
+```sh
+export FFXI_DATA_DIR="/path/to/FINAL FANTASY XI"   # holds ROM/, ROM2/, ..., FTABLE.DAT
+cargo run --release -p viewer -- --play            # explore Rolanberry Fields
+cargo run --release -p viewer -- --play "$FFXI_DATA_DIR/ROM/0/126.DAT"   # another zone file
+cargo run --release -p viewer -- --cube            # GPU check without game data
+cargo run --release -p viewer -- --help            # every mode and option
+```
+
+With `FFXI_DATA_DIR` set, no option starts exploration; without it the
+viewer shows the test cube. `--play` straight from the data is a
+development route: one area, a simple local character. The full game
+(title, lobby, the area catalog, events, music, interface art) runs from
+caches baked from your data: build them with
+`python3 scripts/build-game.py --data "$FFXI_DATA_DIR" --out DIR` and start
+the game with `DIR/play.sh` (the README has the requirements; the tools it
+runs are in [TOOLS.md](TOOLS.md)). Saves and settings live in
+`FFXI_SAVE_DIR`, or by default `$XDG_DATA_HOME/ffxi-new-engine/saves`
+(`~/.local/share/ffxi-new-engine/saves`).
+
+The title's Select Character lists up to eight characters of the saves
+folder, with the highlighted one drawn in its race, face and gear. Up/Down
+choose, Enter plays, Esc goes back. Config on the title opens Settings.
+
+## Keyboard and mouse
+
+| Key | Action |
+|---|---|
+| W A S D, or numpad 8 2 4 6 | Move relative to the camera |
+| / or numpad / | Walk / run |
+| Q or numpad 7 | Autorun (A/D steer, S cancels) |
+| Arrows, right-drag | Turn the camera; wheel zooms |
+| Home | Recentre the camera behind you |
+| Numpad 5 | First-person view |
+| Tab / Shift+Tab | Next / previous target; Backspace clears it |
+| C | Engage / disengage |
+| Space | Strike (hold to repeat) |
+| E or Enter | Talk / examine; Enter also advances dialogue |
+| Numpad - | Main menu (magic, abilities, items, equipment, Party, Synthesis, Config...) |
+| Esc | Close the open window, else the game menu (save, Return to Title, exit) |
+| I | Inventory |
+| H | Rest |
+| T | Type a chat line or command (`/wave`, `/fish`, ...) |
+| F1 | Controls panel |
+| F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
+| F3 / F4 | Battle or local chat / mission and quest journal |
+| Ctrl+I | Interface quick page |
+| Ctrl+L | HUD layout editor |
+| Ctrl+Insert | Switch Classic / Modern interface |
+| 1-9, 0 | Modern hotbar slots |
+| M, F6 / F7 | Mute, volume down / up |
+
+The movement and camera keys can be rebound in Settings > Controls (the
+gamepad layout is fixed).
+
+## Gamepad
+
+Any controller the platform reports (Xbox, DualShock/DualSense, Switch Pro,
+generic SDL-mapped pads) works from the title screen on and can be plugged
+in at any time. Buttons by position (A = Cross, B = Circle, X = Square,
+Y = Triangle):
+
+| Control | In the field | In a window or menu |
+|---|---|---|
+| Left stick | Move (part push walks, full push runs) | Move the cursor |
+| Right stick | Orbit the camera | - |
+| D-pad | Turn the camera | Move the cursor |
+| A | Talk / examine, else the command menu | Confirm |
+| B | Clear the target | Back |
+| X | Strike (hold to repeat) | Delete a letter |
+| Y | Main menu | Close |
+| LB / RB | Previous / next target | Previous / next page |
+| LT | Engage / disengage | - |
+| RT | Controls panel; in Modern, hold for the hotbar | - |
+| L3 / R3 | Autorun / recentre the camera | - |
+| Start | Game menu | Back |
+| Back / View | Inventory | - |
+
+Settings > Controls has the stick deadzone and invert Y.
+`FFXI_NO_GAMEPAD=1` turns the pad off.
+
+## Interface
+
+- **Classic** is the original layout drawn with the client's own window
+  art; **Modern** has large gauges, a ten-slot hotbar, a round map, the
+  clock and the weather. Fill a hotbar slot by highlighting a spell,
+  ability or item in its list and pressing the slot's number.
+- **Ctrl+I** opens one page of the settings changed most in play (style,
+  HUD scale, name plates, damage numbers, log lines, camera, Return to
+  Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
+  Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
+  style keeps its own layout.
+- Loading screens show the destination in the chosen style. Field messages
+  fade after a few seconds and stay in the log.
+
+## Systems
+
+- **Party.** From level 5 a nation's Trust quest gives the first Trust
+  spell; more alter egos come from the original Trust quests and ciphers.
+  Once you hold a Trust permit, your other characters can join as
+  companions in a role you pick. The Party window (N) equips a character
+  companion from its own bag and save; alter egos keep their own gear.
+- **Experience and limits.** Maat's limit-break quests raise the cap from
+  50 to 75 and the Nomad Moogle's from 75 to 99. Merits and, at 99, job
+  points use the original menus.
+- **Drops, crystals and the Auction House.** Monsters drop what their
+  LandSandBoat drop list gives; under Signet (from your nation's guards)
+  monsters in the original regions also drop crystals. Any Auction Counter
+  sells, at set prices, what your job can use at its level.
+- **Synthesis** (main menu): a crystal and up to eight materials, recipes
+  per craft, guild rank tests; every craft reaches 110. Settings >
+  Gameplay > Craft skill limit chooses no shared limit (default) or the
+  original one.
+- **Fishing** (field menu Fish, or `/fish`): equip a rod and bait, cast in a
+  fishing area, then follow the lit arrow with Left/Right until the fish
+  tires.
+- **Events.** Cutscenes play on the original scripts; Enter advances,
+  arrows answer, Esc asks to skip (Settings > Interface).
+- **Saving.** The game menu saves, saves and returns to the title, or exits.
+  A newer build upgrades older saves and keeps a backup; an older build may
+  refuse a save a newer one upgraded.

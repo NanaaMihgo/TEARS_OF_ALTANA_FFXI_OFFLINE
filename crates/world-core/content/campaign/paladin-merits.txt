@@ -1,0 +1,13 @@
+# Four authored offline Group-2 rows. Each rank costs one earned shared point.
+# Main PLD75 only, max5/row and max10 total; station checks belong to authority.
+# Effects are applied by paladin.rs; respec refunds the existing earned pool.
+FFXI_PALADIN_MERITS 1
+category group2 PLD row-cap5 total-cap10 cost1 level75
+merit fealty Fealty
+merit chivalry Chivalry
+merit ironwill Iron_Will
+merit guardian Guardian
+policy fealty rank1-unlocks duration60s-plus5s-per-extra-rank recast600s-minus60s-per-extra-rank
+policy chivalry rank1-unlocks TP-to-MP10percent recast600s-minus60s-per-extra-rank
+policy ironwill Rampart-interruption-resistance25percent-per-rank cap100percent
+policy guardian Sentinel-enmity-loss-reduction25percent-per-rank cap100percent

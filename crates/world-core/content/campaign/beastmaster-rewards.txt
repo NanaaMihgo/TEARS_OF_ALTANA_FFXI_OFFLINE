@@ -1,0 +1,9 @@
+# Authored offline acquisition routes; native names, levels and slots are checked separately.
+FFXI_BEASTMASTER_ARTIFACTS 1
+record BSW1 revision1 fixed64 independent-of-ART1 earned-not-granted
+piece main 40141 40 quest 230 0x010e6061 Endracion none axe 0 32 288
+piece head 40142 56 coffer 143 0x0108f190 Mythril_Seam palborough none 20 0 0
+piece body 40143 58 encounter 162 0x010a2007 Demon_Knight none none 40 0 0
+piece hands 40144 54 coffer 143 0x0108f199 Refiner_Lid palborough none 15 0 0
+piece legs 40145 60 encounter 195 0x010c3059 Lich none none 30 0 0
+piece feet 40146 52 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 12 0 0

@@ -1,0 +1,20 @@
+FFXI_PUPPETMASTER_TRIAL_SOURCE 1
+contract command189 action1-Adopt action2-AcceptProof action3-ClaimProof PPW1/fixed512 source-only/noarena freshPFDepoch actualActive-to-Won
+policy PPW1 512 source-only save135 journal119 frozen-PPQ1-PPA1-PWR1
+header accepted-cycle32-u32 last-resolved-cycle36-u32 reserved40..64-zero monotonic-cycles-survive-origin-clear capture-current-cycle-newer-than-last-resolved
+command 189 Adopt=1 AcceptProof=2 ClaimProof=3 no-other-actions
+station 230 0x6ed946f79fedf682 0x010e6061 Endracion actual-interactable quiet-living-range-sight
+source 162 0x274d398973d8dfb2 0x010a20bf Demon_Knight actual-owned-hostile normal-native-enemy-reference
+eligibility main-PUP level66..75 adopted-PTK three-completed-PWR-artifact-quest-receipts earned-cap70-or75 actual-source-availability
+adopt PPW-only nextserial1 no-implicit-policies no-RNG no-resource-refill no-items no-progress-grants
+accept atomic-PPQ-accept-proof-and-PPW-new-accept no-bag-or-storage-testimony-duplicate
+capture actual-new-Round active-positive-HP fresh-PFD-target-key-epoch captured-current-Accepted-cycle source-scene-population-reference normal-non-surge-maxHP durable-clock-tick checked-monotonic-serial
+resolve actual-new-Active-to-Won-award-fanout enemy-HP-zero living-current-PUP matching-origin-cycle-serial-key-reference-maxHP same-tick-valid no-old-Won-query no-postkill-key-allocation
+retire actual-encounter-leash-stop-outcome-death-replacement-departure cancels-only-exact-Captured no-proof-grant no-autoattack-stop-cancellation
+claim actual-quiet-Endracion one-item2333 clone-bag-and-proof full-bag-or-stored-duplicate-preserves-Ready immutable-Witnessed-origin
+keep-access active-PWR-Weapon40-or-Head50 correct-quest-stage1 current-PUP earned-Starter independent-of-PPW-PTK-all3AF-level66
+keep-access proof-Accepted adopted-PPW-PTK main-PUP66 all3AF earned-cap70-or75 exact-source-only
+keep-mask-skip no-active-Castle-circuit preserve-ordinary-death-respawn-movement-checks no-surge-or-circuit-reward-borrowing
+continue Captured-requires-actual-active-positiveHP-source-Round-and-live-exact-key Witnessed-persists-travel-and-claim archived-Captured-never-revives
+scope authored-local-earned-testimony-alternative not-native-Troll-drop-chain native-ToAU-acquisition-and-route-debt-remains
+gated no-arena no-invitation no-inside no-boss-delivery no-outcome no-cap-admission no-playable-trial-claim

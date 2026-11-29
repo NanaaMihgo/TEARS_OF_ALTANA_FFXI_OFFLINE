@@ -1,0 +1,12 @@
+# Independently authored quest integration. Owned IDs verified 2026-10-14.
+# Reference: https://ffxiclopedia.fandom.com/wiki/In_Defiant_Challenge
+# Guaranteed drops, staging and single-owned material handling are approximations.
+FFXI_LIMIT_BREAK 1
+quest 4 1 jeuno.in.defiant.challenge 50 55 6939162fc69bc198 0x010f3031
+items 1088 1089 1090
+source 195 0x010c3056 1088
+source 195 0x010c3059 1088
+source 197 0x010c504c 1089
+source 197 0x010c504f 1089
+source 200 0x010c8063 1090
+source 200 0x010c8064 1090

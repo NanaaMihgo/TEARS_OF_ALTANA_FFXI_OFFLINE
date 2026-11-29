@@ -1,0 +1,68 @@
+# FFXI New Engine: LandSandBoat title rewards of the content the engine serves (re846).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/missions/**, scripts/quests/** (each `title = xi.title.*` / addTitle of the named mission or quest).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re846).
+# Derived by <work-dir>/re846/py/write_titles.py.
+# title<TAB>kind<TAB>key<TAB>content (engine keys: crystal_war quest id,
+# wotg mission id, nation_mission::Id, limit-break quest 1-5; the
+# zilart/cop/toau/soa rows name their mission_line or soa step)
+536	crystal_war	9	Steamed Rams
+537	crystal_war	7	The Fighting Fourth
+538	crystal_war	8	Snake on the Plains
+543	crystal_war	18	The Tigress Strikes
+601	crystal_war	37	Perils of the Griffon
+621	crystal_war	52	Blood of Heroes
+585	crystal_war	20	Burden of Suspicion
+599	crystal_war	36	Fire in the Hole
+542	wotg	2	Cait Sith
+610	wotg	13	A Nation on the Brink
+848	soa	0	In the Presence of Royalty
+850	soa_quest	0	Flavors of Our Lives
+32	zilart	0	The Temple of Uggalepih
+33	zilart	0	Headstone Pilgrimage
+34	zilart	0	The Chamber of Oracles
+36	zilart	0	The Temple of Desolation
+37	zilart	0	The Celestial Nexus
+422	zilart	0	Apocalypse Nigh
+347	cop	0	The Mothercrystals
+354	cop	0	An Invitation West
+366	cop	0	The Savage
+350	cop	0	Slanderous Utterings
+363	cop	0	Three Paths
+362	cop	0	Three Paths
+351	cop	0	Three Paths
+361	cop	0	Three Paths
+367	cop	0	Flames in the Darkness
+365	cop	0	Fire in the Eyes of Men
+353	cop	0	The Warrior's Path
+401	cop	0	When Angels Fall
+404	cop	0	Dawn
+444	toau	0	Immortal Sentries
+483	toau	0	Westerly Winds
+495	toau	0	Guests of the Empire
+498	toau	0	Sweets for the Soul
+499	toau	0	Shield of Diplomacy
+500	toau	0	Foiled Ambition
+503	toau	0	Bastion of Knowledge
+504	toau	0	Shades of Vengeance
+511	toau	0	Testing the Waters
+512	toau	0	Legacy of the Lost
+513	toau	0	Gaze of the Saboteur
+514	toau	0	Unraveling Reason
+515	toau	0	Path of Darkness
+516	toau	0	Fangs of the Lion
+517	toau	0	Nashmeira's Plea
+531	toau	0	The Empress Crowned
+1	nation	3	Save the Children
+207	nation	6	Journey Abroad
+212	nation	10	Magicite
+164	limit	1	In Defiant Challenge
+166	limit	2	Atop the Highest Mountains
+167	limit	3	Whence Blows the Wind
+168	limit	4	Riding on the Clouds
+169	limit	5	Shattering Stars
+# re871: Seekers of Adoulin 3-3-4 (scripts/missions/soa/3_3_4_Shared_Consciousness.lua).
+892	soa	0	Shared Consciousness
+# re907: Seekers of Adoulin 3-4-1 (scripts/missions/soa/3_4_1_To_the_Victor.lua: BOOMY_AND_BUSTY).
+897	soa	0	To the Victor

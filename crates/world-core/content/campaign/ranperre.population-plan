@@ -1,0 +1,5 @@
+# Bat Hunt location pack. IDs are owned-name checked; positions/body sizes
+# are authored on surveyed terrain, not decoded retail spawns.
+0x010be001 hostile -139.49 0.07572432 247.97 0.3 1.2
+0x010be002 hostile -123.49 0 247.97 0.3 1.2
+0x010be1d9 interactable -13 -0.033 -77 0.1 0.8

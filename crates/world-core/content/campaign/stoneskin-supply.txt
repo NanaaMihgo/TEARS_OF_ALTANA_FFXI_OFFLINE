@@ -1,0 +1,2 @@
+FFXI_STONESKIN_SUPPLY 1
+source 1 spell.stoneskin.valeriano 230 17719424 4662 gil 3000 no-resale

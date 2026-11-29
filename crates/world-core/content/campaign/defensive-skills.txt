@@ -1,0 +1,16 @@
+# Native ranks use dated player guides and historical numeric documentation;
+# original measurement/archive provenance of the remaining cap tables is limited.
+# IDs28/30/31 cross-check the client Resource Extractor skill-name data.
+# See /tmp audit evidence; ledger carries public references on delivery.
+FFXI_DEFENSIVE_SKILLS 1
+skill guard -- A- -- -- -- --
+skill shield C+ -- D -- F F
+skill parry C- E -- -- E A-
+policy DEF1 revision1 fixed64 requires-SKL1-ATS1-MEL1-SKX1 zero-new-progress preserve-old-records-and-SKL1-rng no-resource-or-skill-grants
+policy earned-main-support-max frozen-old-grade-caps independent-C-minus-F-rational-curves historical-table-selection-not-official-formula
+policy authored-proc parry5-plus-skill-minus-attacker-accuracy-div10 clamp5-25 guard5-plus-skill-minus-attacker-accuracy-div10 clamp5-25 shield-type1-base45-type2-base35 plus-skill-minus-attacker-accuracy-div5 clamp5-65
+policy authored-facing horizontal-dot-at-least-half engaged-parry-guard shield-may-block-unengaged H2H-or-bare-guard drawn-nonH2H-parry actual-owned-shield-only
+policy status-admission asleep-stunned-petrified-do-not-disable-defense approximate-except-observed-guard no-magic-ranged-true-damage-admission physical-cones-Guard-Shield-only-fixed-amount-Guard-half-no-parry
+policy hit-evasion-before-defense parry-cancels-without-damage-draw guard-pDIF-minus1000-floor0-before-base-multiplication shield-reduction-type1-22-type2-40-plus-floor-DEF-half cap90 before-Brace-absorption-HP
+policy activation-only-player-skill-gain shared-SKL1-target-cap-policy npc-capped-skills-no-player-gains no-bonus-TP-on-parry-or-zero-guard no-draw-on-miss-range-immunity-cancel-terminal-disabled pause-freeze
+policy shared-primary-secondary-Maat-companion-Trion-recipient explicit-NPC-no-shield fixed-starting-weapon-profile no-gear-grants physical-weaponskill-defense-selected-authored Trion-no-earned-defense-profile

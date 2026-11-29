@@ -1,0 +1,25 @@
+# FFXI New Engine: the looks of the Peculiar Glint scenes' cast, re915.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/castle_zvahl_baileys_s/npcs.yaml
+# (render.look of the `equipped` entities that Castle Zvahl Baileys [S] events 2, 14 and 15 name).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of that data only (no code); see
+# docs/research/provenance.md (re915). Derived by <work-dir>/re915/
+# extract_event_looks.py. Values unchanged; the id is the OWNED entity of the same name at the
+# nearest index (the re750 rule: this install numbers these one below LandSandBoat).
+# world_core::lsb_npcs reads it: an event actor with no other look wears this one.
+# Columns: owned_id  lsb_id  name  race  face  head  body  hands  legs  feet  main  sub  ranged
+0108a2af	0108a2b0	Ragelise	3	11	4123	8409	12505	16601	20697	24826	28699	0
+0108a2b0	0108a2b1	Portia	2	27	4096	8403	12499	16595	20691	24955	28672	0
+0108a2b1	0108a2b2	Vestillet	3	2	4096	8409	12301	16396	20701	24826	28699	0
+0108a2bd	0108a2be	Cousseraux	3	14	4260	8409	12505	16601	20697	24946	28672	0
+0108a2be	0108a2bf	Ethelbert	3	5	4246	8413	12509	16605	20701	24826	28699	0
+0108a2e1	0108a2e2	Tetu01	3	4	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e2	0108a2e3	Tetu02	3	8	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e3	0108a2e4	Tetu03	3	10	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e4	0108a2e5	Tetu04	3	1	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e5	0108a2e6	Tetu05	3	13	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e6	0108a2e7	Tetu06	3	3	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e7	0108a2e8	Tetu07	3	1	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e8	0108a2e9	Tetu08	3	10	4109	8413	12301	16396	20701	24827	28699	0
+0108a2e9	0108a2ea	Tetu09	3	4	4109	8413	12301	16396	20701	24827	28699	0
+0108a2ea	0108a2eb	Tetu10	3	6	4109	8413	12301	16396	20701	24827	28699	0

@@ -1,0 +1,31 @@
+FFXI_PUPPETMASTER_CIRCUITS 1
+extent PCT1 revision1 fixed4096 header64 actors2x768 cells32x48 tail960zero after-complete131 save132 journal116 command191 UI1497
+policy opt-in prior-PFD earned-Starter quiet-Endracion no-adoption-binding-RNG-resources-clocks-or-history PUP-remains-gated
+policy authored-coefficients-not-preJune2010-formula-proof preserve-PUP1-PWR1-PAE1-PAX1-PFD1-and-ActionALL
+reference https://www.playonline.com/ff11us/polnews/news10584.shtml June12-2007 Strobe-Provoke-correction
+reference https://www.ffxiah.com/forum/topic/4679/best-sub-for-pup/4/ Phoenix.Psion2009-12-23 native-Valoredge-ShieldBash firsthand
+reference https://forum.square-enix.com/ffxi/threads/16436 October28-2011 later-Hammermill-always-hit-and-ShockAbsorber-skill-scaling-excluded
+reference https://www.ffxiah.com/item/2267/mana-converter/?stack=1 indexed2009-Kates-report-not-durable-comment-verification halfHP-gradualMP
+policy clocks-ordered Strobe1800 Flash2700 Shield10800 Bash10800 Converter10800 Erase3600 Economizer10800
+policy all-timed-windup15-recovery60 real-serial-PET-paid-channel independent-recasts-start-at-admission preserved-on-interruption
+policy Strobe460 attachment2238 Fire1 target20m-LOS CE1-timesOptic VE1200-timesOptic
+policy Flash461 attachment2263 Light1 target20m-LOS real-resistance finite300ticks power40-timesOptic independent-native-Blind
+policy Shield462 attachment2250 Earth1 ownPET missing-Stoneskin pool100 existing-duration no-skill-scaling-no-refill
+policy Bash469 native-Valoredge melee2.5m-LOS physical-Special independent-hit-native-defense base20-plusLevel Hammermill2412-base150percent-timesOptic
+policy Bash-positiveHP-Stun120 Hammermill-Slow-chance0-25-50-75-byEarth duration600 power10-plus5timesEarth-timesOptic-cap40 no-zero-miss-interception-proc no-TP-chain-or-guaranteed-hit
+policy Converter464 attachment2267 ownPET MPcap-positive MP-below-third HP2 no-active-pulse Dark-not-required HP-floorhalf-maxHPminus1 direct-cost-no-mitigation-reactions-or-TP
+policy Converter-completed-windup-only total-paidHP ten-pulses180ticks cumulative-floor-differences capped-entitlement-burned no-instantMP-refund-banking-or-offline-advancement
+policy Erase463 attachment2328 Light-qualified single-cleanse all-maneuvers-successful-impact
+policy Economizer465 attachment2354 Dark-qualified captured30-plus20timesDark-timesOptic admission-consumes-allDark completed-impact-only-restoration
+policy timed-priority Shield-Erase-Converter-Economizer-Bash-Strobe-Flash retain-PAX-combat-priority and-one-PFD-ready-evaluation
+policy spell-quote action-baseMP Channeler120percent-floor IceMaker100-plus20timesIce-timesOptic-floor Conserve-eighth-fraction-floor-min1
+policy Conserver2268 chance10-20-30-40-byDark-timesOptic-cap80 actual-admission-only full-quote-affordability-before-RNG no-fixed90percent-discount
+policy RNG-independent-owner-generation-assembly-seed actual-bind-only xorshift64-left13-right7-left17 upper32 percent-mod100 success-saving1-plus-mod4 eighths
+policy Flash-fallback-accuracy-private-header32-40 lazy-first-actual-roll-seed0x5043543141434331 xorshift64-left13-right7-left17 upper32-mod100-strict-less-than-chance one-draw independent-ActorConserveRNG preserve-absent-SKL1-zero adoption-queries-refusals-no-seed retire-arrival-Continue-preserve
+policy replay-before-after-roll-saving-and-captured-context actualPET-paidMP exact no-probe-rolls-refusal-Continue-rerolls-or-current-maneuver-rechecks
+policy new-own-tagged-Timed-Spell-receipts no-fake-PUPpending-PAEaugment-PFDchannel keyless-only-exact-selfPET no-fake-world-keys
+policy independent-keyed-Flash-Slow strongest-native-class-wins no-native-effect-erasure-or-extension exact-incarnation-retirement no-active-cell-eviction
+policy transit-player-owner-generation-config-clocks-RNG-pulse-preserved receipts-debuffs-cancelled arrival-unbinds-scene-hostile-reset paused-no-tick failed-travel-atomic
+policy PCT-ManaBooster-frequency900-vs1200 Channeler-plus300 no-later-cast-shortcut ArmorPlate-DEF-only no-later-physical-reduction
+policy no-chain-or-Bash-targetTP no-Hammermill-WS-stun-substitute preserve-Daze-own-Stun full-job-toolkit-trial-admission-remain-separate
+policy NPC-Slow-melee-only-distributed-frame-pause tick-timesPower-modulo100plusPower-lessPower nativeSlowI20-nativeSlowII50 stronger-wins-no-stacking-native-buff-preserved no-additional-NPC-recovery-scaling

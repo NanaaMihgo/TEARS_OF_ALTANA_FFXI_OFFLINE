@@ -1,0 +1,6 @@
+FFXI_TOAU_FINALE_POLICY 1
+scope Treasures-of-Aht-Urhgan-28I missions-45-to-48 Ragnarok Imperial-Coronation The-Empress-Crowned Eternal-Mercenary line-complete
+requires toau-policy Treasures-of-Aht-Urhgan-28H-catalog-with-Nyzul-Isle
+speakers Naja-Salaheem Imperial-Whitegate no-new-zone no-population-change
+grants owned-items Imperial-Standard-129 one-of Balrahn's-Ring-15807 Ulthalam's-Ring-15808 Jalzahn's-Ring-15809 Glory-Crown-16070 identity-only
+record AHT1-steps-45-to-48-and-finale-items-require-capability no-save-format-change

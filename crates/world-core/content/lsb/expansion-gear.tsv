@@ -1,0 +1,55 @@
+# FFXI New Engine: the Geomancer and Rune Fencer artifact, relic and empyrean
+#   sets (Armor 2) and the handbells (re801, world_core::expansion_gear).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/item_equipment.sql (level, ilevel, jobs, MId, slot),
+#   sql/item_weapon.sql (skill, delay, damage of the handbells) and
+#   sql/item_mods.sql (modifier rows) by <work-dir>/re801/py/
+#   gen_gear.py. Rows whose modifiers LandSandBoat leaves empty stay empty.
+# Columns: id name level ilevel jobs slot model skill delay dmg def hp mp str
+#   dex vit agi int mnd chr geomancy handbell geobonus other
+#   jobs   LandSandBoat's job mask (bit job-1; the engine's bit is job).
+#   slot   LandSandBoat's slot mask (the engine's Slot bit: 4 ranged,
+#          16 head, 32 body, 64 hands, 128 legs, 256 feet).
+#   model  MId, the slot gear table ordinal the client draws.
+#   skill  45 handbell, 0 armor.
+#   other  modifiers the engine has no consumer for (name=value, ";").
+id	name	level	ilevel	jobs	slot	model	skill	delay	dmg	def	hp	mp	str	dex	vit	agi	int	mnd	chr	geomancy	handbell	geobonus	other
+27786	geomancy_galero	99	109	1048576	16	308	0	0	0	70	17	40	10	10	10	10	19	19	14	0	0	0	MDEF=2;MEVA=51;EVA=16;ELEM=15;HASTE_GEAR=500;CARDINAL_CHANT_BONUS=25
+27926	geomancy_tunic	99	109	1048576	32	308	0	0	0	91	25	75	13	13	13	13	18	18	18	0	0	0	MDEF=3;MEVA=54;EVA=19;DARK=15;REFRESH=2;HASTE_GEAR=200;LIFE_CYCLE_EFFECT=10
+28066	geomancy_mitaines	99	109	1048576	64	308	0	0	0	61	35	37	4	17	16	3	12	21	12	15	0	0	MDEF=1;MEVA=25;EVA=10;DMGPHYS=-100;DMGRANGE=-100;HASTE_GEAR=300
+28206	geomancy_pants	99	109	1048576	128	308	0	0	0	78	55	59	16	0	8	11	21	15	12	0	0	0	MDEF=3;MEVA=73;EVA=12;SPELLINTERRUPT=20;FASTCAST=10;HASTE_GEAR=400
+28346	geomancy_sandals	99	109	1048576	256	308	0	0	0	48	6	37	6	7	6	21	11	12	21	0	0	0	MDEF=2;MEVA=73;EVA=25;MOVE_SPEED_GEAR_BONUS=12;HASTE_GEAR=300
+27787	runeist_bandeau	99	109	2097152	16	338	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27927	runeist_coat	99	109	2097152	32	338	0	0	0	104	108	36	15	18	15	17	14	14	14	0	0	0	FIRE_MEVA=30;ICE_MEVA=30;WIND_MEVA=30;EARTH_MEVA=30;THUNDER_MEVA=30;WATER_MEVA=30;LIGHT_MEVA=30;DARK_MEVA=30;MDEF=3;MEVA=43;EVA=23;HASTE_GEAR=300;REFRESH=2;VALIANCE_VALLATION_DURATION=15
+28067	runeist_mitons	99	109	2097152	64	338	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+28207	runeist_trousers	99	109	2097152	128	338	0	0	0	91	22	35	18	0	10	12	19	11	7	0	0	0	MDEF=3;MEVA=47;EVA=17;DIVINE=15;DMGPHYS=-300;DMGRANGE=-300;HASTE_GEAR=600;STATUSRES=6
+28347	runeist_bottes	99	109	2097152	256	338	0	0	0	61	36	0	8	15	8	23	0	8	19	0	0	0	MDEF=2;MEVA=47;EVA=48;HASTE_GEAR=400;PFLUG=1
+26664	bagua_galero	99	109	1048576	16	310	0	0	0	71	52	26	8	8	8	8	12	12	12	0	0	0	MDEF=2;MACC=15;MEVA=51;EVA=16;ENH_DRAIN_ASPIR=20;HASTE_GEAR=500
+26840	bagua_tunic	99	109	1048576	32	310	0	0	0	93	65	89	13	13	13	13	18	18	18	10	0	0	MATT=20;MDEF=3;MEVA=54;EVA=19;HASTE_GEAR=200
+27016	bagua_mitaines	99	109	1048576	64	310	0	0	0	60	10	12	4	17	16	3	12	21	12	0	0	0	ENMITY=-5;MDEF=1;MEVA=25;EVA=10;REFRESH=1;HASTE_GEAR=300;ELEMENTAL_CELERITY=11
+27192	bagua_pants	99	109	1048576	128	310	0	0	0	84	60	24	16	0	8	14	24	18	12	0	0	0	MDEF=3;MEVA=73;EVA=22;HASTE_GEAR=400;INDI_DURATION=12
+27368	bagua_sandals	99	109	1048576	256	310	0	0	0	48	36	12	6	7	9	21	14	15	21	0	0	0	MDEF=2;MEVA=73;ENFEEBLE=15;HASTE_GEAR=300
+26666	futhark_bandeau	99	109	2097152	16	339	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+26842	futhark_coat	99	109	2097152	32	339	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27018	futhark_mitons	99	109	2097152	64	339	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27194	futhark_trousers	99	109	2097152	128	339	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27370	futhark_boots	99	109	2097152	256	339	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+26780	azimuth_hood	99	109	1048576	16	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+26938	azimuth_coat	99	109	1048576	32	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27092	azimuth_gloves	99	109	1048576	64	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27277	azimuth_tights	99	109	1048576	128	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27451	azimuth_gaiters	99	109	1048576	256	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+26782	erilaz_galea	99	109	2097152	16	371	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+26940	erilaz_surcoat	99	109	2097152	32	371	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27094	erilaz_gauntlets	99	109	2097152	64	371	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27279	erilaz_leg_guards	99	109	2097152	128	371	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	-
+27453	erilaz_greaves	99	109	2097152	256	371	0	0	0	62	8	24	11	17	12	24	0	10	20	0	0	0	FIRE_MEVA=20;ICE_MEVA=20;WIND_MEVA=20;EARTH_MEVA=20;THUNDER_MEVA=20;WATER_MEVA=20;LIGHT_MEVA=20;DARK_MEVA=20;ENMITY=5;MDEF=2;MEVA=73;EVA=35;DMGPHYS=-400;DMGRANGE=-400;HASTE_GEAR=400
+21460	matre_bell	1	0	1048576	4	113	45	999	0	0	0	5	0	0	0	0	0	0	0	0	0	0	-
+21461	filiae_bell	99	0	1048576	4	113	45	999	0	0	0	30	0	0	0	0	0	0	0	0	15	0	-
+21462	eminent_bell	99	0	1048576	4	113	45	999	0	0	0	0	0	0	0	0	0	0	0	0	0	3	-
+21463	nepote_bell	99	0	1048576	4	113	45	999	0	0	0	0	0	0	0	0	0	0	0	0	0	5	-
+21372	dunna	99	0	1048576	4	121	45	999	0	0	0	0	0	0	0	0	0	0	0	0	18	5	-

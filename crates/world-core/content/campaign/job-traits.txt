@@ -1,0 +1,37 @@
+# Ordinary WAR/MNK job traits for the level 1-75 mainline. Every magnitude here
+# is an authored offline approximation: the dictionary pages these rows come from
+# record no number for these families (see docs/LEVEL75_LEDGER.md). Tiers are
+# gated by main-job level; a support job applies at the campaign's 37 cap. Nothing
+# here covers merit-gated group-2 traits, ResistVirus (no Virus status exists in
+# the engine) or KickAttacks (no kick subsystem exists).
+FFXI_JOB_TRAITS 1
+record TRT1 revision1 fixed64 WAR-MNK-ordinary-level-gated no-merit no-resistvirus no-kick
+policy highest-tier-per-family-by-main-level support-applies-at-37-cap no-duplicate-no-out-of-range
+policy defense-attack-percent-before-ratio hp-percent-after-cap double-attack-counter-saved-stream subtleblow-scales-damage-enmity
+policy virus ordinary-enemy-melee-chance20 duration1800 resistvirus-reduces-applied-duration halved-player-healing-while-active
+tier defensebonus WAR 10 rank1 percent10
+tier defensebonus WAR 45 rank2 percent20
+tier attackbonus WAR 30 rank1 percent10
+tier attackbonus WAR 65 rank2 percent15
+tier maxhpboost WAR 30 rank1 percent10
+tier maxhpboost WAR 50 rank2 percent15
+tier maxhpboost WAR 70 rank3 percent20
+tier doubleattack WAR 25 rank1 chance10
+tier doubleattack WAR 50 rank2 chance15
+tier doubleattack WAR 75 rank3 chance20
+tier maxhpboost MNK 15 rank1 percent10
+tier maxhpboost MNK 25 rank2 percent12
+tier maxhpboost MNK 35 rank3 percent14
+tier maxhpboost MNK 45 rank4 percent16
+tier maxhpboost MNK 55 rank5 percent18
+tier maxhpboost MNK 65 rank6 percent20
+tier maxhpboostii MNK 75 rank1 percent10
+tier subtleblow MNK 5 rank1 percent10
+tier subtleblow MNK 20 rank2 percent20
+tier subtleblow MNK 40 rank3 percent30
+tier subtleblow MNK 65 rank4 percent40
+tier counter MNK 10 rank1 chance10
+tier resistvirus WAR 5 rank1 percent25
+tier resistvirus WAR 35 rank2 percent50
+tier resistvirus WAR 55 rank3 percent75
+tier resistvirus WAR 70 rank4 percent100

@@ -1,0 +1,14 @@
+[package]
+name = "world-core"
+version.workspace = true
+edition.workspace = true
+# MIT code; the crate embeds the LandSandBoat-derived tables (content/lsb/ and the others NOTICE lists), so it is GPL-3.0-or-later as a whole (NOTICE).
+license = "MIT AND GPL-3.0-or-later"
+description = "Shared world/entity sim types (reused by the future dev server)"
+
+[dependencies]
+glam.workspace = true
+rhai = { version = "1.26.1", default-features = false, features = ["std", "no_module", "no_time", "no_float"] }
+
+[dev-dependencies]
+formats = { path = "../formats" }

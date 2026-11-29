@@ -1,0 +1,6 @@
+# Independent dialogue; verified turn-in/reward facts and owned identities.
+# quest, stable ID, revision, key, area, scene, giver, item, quantity, gil,
+# repeatable, title, request dialogue, completion dialogue (tab-separated).
+FFXI_QUESTS 1
+quest	1	1	sandoria.fear.dark	231	572c254b7c1962fe	0x010e70a0	922	2	200	true	Fear of the Dark	Bats are a menace to the roads after dusk. Bring me two Bat Wings as proof you have thinned their numbers. I will pay 200 gil for each pair.	These wings are proof of your work. Here is your payment. I can always use another pair.
+quest	2	1	sandoria.merchant.bidding	230	6ed946f79fedf682	0x010e60c7	856	3	120	true	The Merchant's Bidding	Parvipon needs three Rabbit Hides for his leather trade. Hunt rabbits in Ronfaure, collect their hides, and return to him in Southern San d'Oria. Each set earns 120 gil.	These hides will keep my trade moving. Here is your 120 gil. Speak to me again when you wish to supply another set.

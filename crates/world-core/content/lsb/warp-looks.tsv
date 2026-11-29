@@ -1,0 +1,64 @@
+# FFXI New Engine: the looks of the outpost overseers and teleporters, re757.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/*/npcs.yaml (render.look of the entities
+# outpost-overseers.tsv and outpost-teleporters.tsv name).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of that data only
+# (no code); see docs/research/provenance.md (re757). Derived by
+# <work-dir>/re757/scripts/extract_warp_looks.py. Values
+# unchanged. world_core::lsb_npcs reads it for the warp sites (re751).
+# Columns: zone  name  look  model  race  face  head  body  hands  legs  feet
+#          main  sub  ranged
+24	Jemmoquel, R.K.	equipped	0	3	1	4109	8204	12290	16396	20482	24826	28672	0
+24	Yoram, I.M.	equipped	0	2	2	4096	8197	12293	16389	20487	24759	28856	0
+24	Teldo-Moroldo, W.W.	equipped	0	5	0	4115	8211	12293	16389	20485	24658	28702	0
+100	Doladepaiton, R.K.	equipped	0	3	1	4108	8204	12300	16396	20492	24825	28699	0
+100	Yoshihiro, I.M.	equipped	0	1	1	4101	8197	12310	16389	20485	24758	28854	0
+100	Kyanta-Pakyanta, W.W.	equipped	0	5	1	4114	8211	12293	16389	20485	24654	28702	0
+103	Quanteilleron, R.K.	equipped	0	3	2	4096	8204	12297	16396	20482	24826	28699	0
+103	Tsunashige, I.M.	equipped	0	1	2	4096	8197	12293	16389	20487	24759	28855	0
+103	Nyata-Mobuta, W.W.	equipped	0	5	2	4115	8211	12293	16389	20487	24658	28705	0
+104	Chaplion, R.K.	equipped	0	3	3	4109	8204	12290	16396	20492	24827	28699	0
+104	Takamoto, I.M.	equipped	0	1	3	4101	8197	12310	16389	20485	24760	28856	0
+104	Bubchu-Bibinchu, W.W.	equipped	0	5	3	4114	8211	12310	16389	20487	24660	28717	0
+106	Ennigreaud, R.K.	equipped	0	3	4	4108	8204	12300	16396	20482	24651	28672	0
+106	Shigezane, I.M.	equipped	0	1	4	4096	8197	12293	16389	20487	24763	28854	0
+106	Kuuwari-Aori, W.W.	equipped	0	5	4	4115	8211	12293	16389	20485	24663	28702	0
+109	Mesachedeau, R.K.	equipped	0	3	5	4096	8204	12297	16396	20492	24786	28672	0
+109	Souun, I.M.	equipped	0	1	5	4101	8197	12310	16389	20485	24764	28855	0
+109	Mokto-Lankto, W.W.	equipped	0	5	5	4114	8211	12293	16389	20487	24664	28705	0
+111	Parledaire, R.K.	equipped	0	3	9	4109	8204	12290	16396	20492	24827	28699	0
+111	Akane, I.M.	equipped	0	2	2	4101	8197	12310	16389	20485	24833	28856	0
+111	Ryunchi-Pauchi, W.W.	equipped	0	5	9	4114	8211	12310	16389	20487	24691	28717	0
+112	Jeantelas, R.K.	equipped	0	3	10	4108	8204	12300	16396	20482	24651	28672	0
+112	Kaya, I.M.	equipped	0	2	3	4096	8197	12293	16389	20487	24852	28854	0
+112	Magumo-Yagimo, W.W.	equipped	0	5	10	4115	8211	12293	16389	20485	24669	28702	0
+113	Salimardi, R.K.	equipped	0	3	14	4096	8204	12297	16396	20482	24827	28699	0
+113	Sarmistha, I.M.	equipped	0	2	11	4096	8197	12293	16389	20487	24763	28855	0
+113	Voranbo-Natanbo, W.W.	equipped	0	5	14	4115	8211	12293	16389	20487	24663	28717	0
+114	Eaulevisat, R.K.	equipped	0	3	13	4108	8204	12300	16396	20492	24826	28699	0
+114	Lindgard, I.M.	equipped	0	2	3	4101	8197	12310	16389	20485	24760	28854	0
+114	Variko-Njariko, W.W.	equipped	0	5	13	4114	8211	12293	16389	20485	24660	28705	0
+115	Naguipeillont, R.K.	equipped	0	3	6	4109	8204	12290	16396	20482	24788	28672	0
+115	Ryokei, I.M.	equipped	0	1	6	4096	8197	12293	16389	20487	24765	28856	0
+115	Roshina-Kuleshuna, W.W.	equipped	0	5	6	4115	8211	12310	16389	20487	24836	28717	0
+118	Bonbavour, R.K.	equipped	0	3	7	4108	8204	12300	16396	20492	24825	28699	0
+118	Ishin, I.M.	equipped	0	1	7	4101	8197	12310	16389	20485	24831	28854	0
+118	Ganemu-Punnemu, W.W.	equipped	0	5	7	4114	8211	12293	16389	20485	24838	28702	0
+119	Chegourt, R.K.	equipped	0	3	8	4096	8204	12297	16396	20482	24826	28699	0
+119	Akane, I.M.	equipped	0	2	1	4096	8197	12293	16389	20487	24832	28855	0
+119	Donmo-Boronmo, W.W.	equipped	0	5	8	4115	8211	12293	16389	20487	24689	28705	0
+121	Credaurion, R.K.	equipped	0	3	12	4109	8204	12290	16396	20482	24825	28672	0
+121	Calliope, I.M.	equipped	0	2	15	4096	8197	12293	16389	20487	24759	28856	0
+121	Ajimo-Majimo, W.W.	equipped	0	5	12	4115	8211	12310	16389	20487	24658	28702	0
+123	Zorchorevi, R.K.	equipped	0	3	15	4109	8204	12290	16396	20492	24651	28699	0
+123	Mahol, I.M.	equipped	0	2	1	4101	8197	12310	16389	20485	24764	28856	0
+123	Uphra-Kophra, W.W.	equipped	0	5	15	4114	8211	12310	16389	20487	24664	28702	0
+124	Ilieumort, R.K.	equipped	0	3	1	4108	8204	12300	16396	20482	24786	28672	0
+124	Mintoo, I.M.	equipped	0	2	2	4096	8197	12293	16389	20487	24765	28854	0
+124	Etaj-Pohtaj, W.W.	equipped	0	5	0	4115	8211	12293	16389	20485	24836	28705	0
+126	Pitoire, R.K.	equipped	0	3	11	4096	8204	12297	16396	20492	24786	28672	0
+126	Sasa, I.M.	equipped	0	2	4	4101	8197	12310	16389	20485	24758	28855	0
+126	Tsonga-Hoponga, W.W.	equipped	0	5	11	4114	8211	12293	16389	20487	24670	28717	0
+231	Jeanvirgaud	equipped	0	3	11	4114	8216	12303	16391	20497	24576	28672	0
+234	Conrad	equipped	0	1	14	4114	8216	12303	16391	20497	24576	28672	0
+240	Rottata	equipped	0	6	8	4114	8216	12303	16391	20497	24576	28672	0

@@ -1,0 +1,777 @@
+//! re820: procedural drawing for the Modern interface. Everything here is
+//! engine-authored: translucent panels with thin gold trim, gradient bars,
+//! anti-aliased circles and rings, chevrons and text with a soft shadow.
+//! No textures, icons or fonts of any other game are used.
+use crate::font::Face;
+use crate::hud::Canvas;
+
+pub type Rgba = [u8; 4];
+
+/// Gold trim (outer line of every panel).
+pub const GOLD: Rgba = [196, 160, 92, 235];
+/// The trim's dark inner line.
+pub const GOLD_DARK: Rgba = [70, 52, 26, 220];
+/// Panel body: warm near-black, translucent.
+pub const PANEL: Rgba = [14, 12, 10, 196];
+pub const TEXT: [u8; 3] = [236, 230, 214];
+pub const TEXT_DIM: [u8; 3] = [140, 132, 118];
+pub const TEXT_GOLD: [u8; 3] = [232, 200, 126];
+/// Equipment names (the original's green item text has an equivalent here).
+pub const TEXT_GEAR: [u8; 3] = [150, 222, 140];
+pub const HP: [u8; 3] = [220, 92, 92];
+pub const MP: [u8; 3] = [214, 206, 96];
+pub const TP: [u8; 3] = [90, 186, 222];
+
+/// Source-over compositing of a straight-alpha colour onto a straight-alpha
+/// canvas pixel, with `coverage` scaling the source alpha.
+#[inline]
+pub fn put(c: &mut Canvas, x: i32, y: i32, color: Rgba, coverage: f32) {
+    if x < 0 || y < 0 || x >= c.width as i32 || y >= c.height as i32 {
+        return;
+    }
+    let a = f32::from(color[3]) / 255. * coverage.clamp(0., 1.);
+    if a <= 0. {
+        return;
+    }
+    let i = (y as usize * c.width as usize + x as usize) * 4;
+    let d = &mut c.pixels[i..i + 4];
+    let da = f32::from(d[3]) / 255.;
+    let oa = a + da * (1. - a);
+    for k in 0..3 {
+        d[k] = ((f32::from(color[k]) * a + f32::from(d[k]) * da * (1. - a)) / oa).round() as u8;
+    }
+    d[3] = (oa * 255.).round() as u8;
+}
+
+pub fn with_alpha(rgb: [u8; 3], a: u8) -> Rgba {
+    [rgb[0], rgb[1], rgb[2], a]
+}
+
+pub fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
+    let t = t.clamp(0., 1.);
+    std::array::from_fn(|i| (f32::from(a[i]) * (1. - t) + f32::from(b[i]) * t).round() as u8)
+}
+
+/// A rectangle in physical pixels (float, so layouts scale smoothly).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct R {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+impl R {
+    pub fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
+        Self { x, y, w, h }
+    }
+    pub fn inset(self, by: f32) -> Self {
+        Self::new(self.x + by, self.y + by, self.w - 2. * by, self.h - 2. * by)
+    }
+    pub fn contains(self, p: (f32, f32)) -> bool {
+        p.0 >= self.x && p.1 >= self.y && p.0 < self.x + self.w && p.1 < self.y + self.h
+    }
+    pub fn rect(self) -> crate::game::Rect {
+        let x = self.x.max(0.) as u32;
+        let y = self.y.max(0.) as u32;
+        crate::game::Rect {
+            x,
+            y,
+            w: (self.x + self.w).max(0.) as u32 - x,
+            h: (self.y + self.h).max(0.) as u32 - y,
+        }
+    }
+}
+
+/// Coverage of a rounded rectangle at a pixel centre (1 px anti-aliasing).
+fn rounded_coverage(r: R, radius: f32, px: f32, py: f32) -> f32 {
+    let cx = r.x + r.w / 2.;
+    let cy = r.y + r.h / 2.;
+    let hx = r.w / 2. - radius;
+    let hy = r.h / 2. - radius;
+    let qx = (px - cx).abs() - hx;
+    let qy = (py - cy).abs() - hy;
+    let outside = (qx.max(0.).powi(2) + qy.max(0.).powi(2)).sqrt();
+    let inside = qx.max(qy).min(0.);
+    let d = outside + inside - radius;
+    (0.5 - d).clamp(0., 1.)
+}
+
+/// Fill a rounded rectangle with a vertical gradient from `top` to `bottom`.
+pub fn fill_round(c: &mut Canvas, r: R, radius: f32, top: Rgba, bottom: Rgba) {
+    let radius = radius.min(r.w / 2.).min(r.h / 2.).max(0.);
+    let (x0, y0) = (r.x.floor() as i32, r.y.floor() as i32);
+    let (x1, y1) = ((r.x + r.w).ceil() as i32, (r.y + r.h).ceil() as i32);
+    for y in y0.max(0)..y1.min(c.height as i32) {
+        let t = ((y as f32 + 0.5 - r.y) / r.h.max(1.)).clamp(0., 1.);
+        let color = mix(top, bottom, t);
+        for x in x0.max(0)..x1.min(c.width as i32) {
+            let cov = rounded_coverage(r, radius, x as f32 + 0.5, y as f32 + 0.5);
+            if cov > 0. {
+                put(c, x, y, color, cov);
+            }
+        }
+    }
+}
+
+/// A `width`-pixel outline of a rounded rectangle.
+pub fn stroke_round(c: &mut Canvas, r: R, radius: f32, width: f32, color: Rgba) {
+    let radius = radius.min(r.w / 2.).min(r.h / 2.).max(0.);
+    let inner = r.inset(width);
+    let ir = (radius - width).max(0.);
+    let (x0, y0) = (r.x.floor() as i32, r.y.floor() as i32);
+    let (x1, y1) = ((r.x + r.w).ceil() as i32, (r.y + r.h).ceil() as i32);
+    for y in y0.max(0)..y1.min(c.height as i32) {
+        for x in x0.max(0)..x1.min(c.width as i32) {
+            let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+            let cov = rounded_coverage(r, radius, px, py)
+                - if inner.w > 0. && inner.h > 0. {
+                    rounded_coverage(inner, ir, px, py)
+                } else {
+                    0.
+                };
+            if cov > 0. {
+                put(c, x, y, color, cov);
+            }
+        }
+    }
+}
+
+/// The Modern window: translucent body, gold outer line and a dark inner
+/// line, with a faint top highlight.
+pub fn panel(c: &mut Canvas, r: R, s: f32) {
+    let radius = 5. * s;
+    fill_round(
+        c,
+        r,
+        radius,
+        [24, 21, 17, PANEL[3]],
+        [8, 7, 6, PANEL[3].saturating_add(20)],
+    );
+    stroke_round(c, r, radius, (1.2 * s).max(1.), GOLD);
+    stroke_round(
+        c,
+        r.inset((1.2 * s).max(1.)),
+        (radius - s).max(0.),
+        (1. * s).max(1.),
+        GOLD_DARK,
+    );
+}
+
+/// A thin gold rule with fading ends.
+pub fn rule(c: &mut Canvas, x: f32, y: f32, w: f32, s: f32) {
+    let h = (1. * s).max(1.);
+    for px in x as i32..(x + w) as i32 {
+        let t = (px as f32 - x) / w.max(1.);
+        let fade = (t * 6.).min((1. - t) * 6.).clamp(0., 1.);
+        for py in y as i32..(y + h).ceil() as i32 {
+            put(c, px, py, GOLD, fade * 0.8);
+        }
+    }
+}
+
+/// The highlighted selection row: a gold gradient bar with a bright edge.
+pub fn selection(c: &mut Canvas, r: R, s: f32) {
+    fill_round(c, r, 3. * s, [150, 112, 46, 230], [86, 62, 24, 230]);
+    stroke_round(c, r, 3. * s, (1. * s).max(1.), [238, 206, 128, 250]);
+}
+
+/// Two gold chevrons pointing right (the cursor beside a selected row).
+pub fn pointer(c: &mut Canvas, x: f32, cy: f32, s: f32) {
+    for (i, a) in [(0., 0.55), (7. * s, 1.)] {
+        chevron(c, x + i, cy, 6. * s, [255, 214, 120, 255], a);
+    }
+}
+
+/// A filled right-pointing triangle-ish chevron of half-height `h`.
+pub fn chevron(c: &mut Canvas, x: f32, cy: f32, h: f32, color: Rgba, alpha: f32) {
+    triangle(
+        c,
+        [(x, cy - h), (x + h * 1.1, cy), (x, cy + h)],
+        color,
+        alpha,
+    );
+}
+
+/// An anti-aliased filled triangle (4x4 supersampled).
+pub fn triangle(c: &mut Canvas, p: [(f32, f32); 3], color: Rgba, alpha: f32) {
+    let minx = p.iter().map(|q| q.0).fold(f32::MAX, f32::min).floor() as i32;
+    let maxx = p.iter().map(|q| q.0).fold(f32::MIN, f32::max).ceil() as i32;
+    let miny = p.iter().map(|q| q.1).fold(f32::MAX, f32::min).floor() as i32;
+    let maxy = p.iter().map(|q| q.1).fold(f32::MIN, f32::max).ceil() as i32;
+    let edge = |a: (f32, f32), b: (f32, f32), x: f32, y: f32| {
+        (b.0 - a.0) * (y - a.1) - (b.1 - a.1) * (x - a.0)
+    };
+    let area = edge(p[0], p[1], p[2].0, p[2].1);
+    if area.abs() < 1e-3 {
+        return;
+    }
+    for y in miny.max(0)..=maxy.min(c.height as i32 - 1) {
+        for x in minx.max(0)..=maxx.min(c.width as i32 - 1) {
+            let mut hits = 0;
+            for sy in 0..4 {
+                for sx in 0..4 {
+                    let (fx, fy) = (
+                        x as f32 + (sx as f32 + 0.5) / 4.,
+                        y as f32 + (sy as f32 + 0.5) / 4.,
+                    );
+                    let w0 = edge(p[1], p[2], fx, fy) * area.signum();
+                    let w1 = edge(p[2], p[0], fx, fy) * area.signum();
+                    let w2 = edge(p[0], p[1], fx, fy) * area.signum();
+                    if w0 >= 0. && w1 >= 0. && w2 >= 0. {
+                        hits += 1;
+                    }
+                }
+            }
+            if hits > 0 {
+                put(c, x, y, color, alpha * hits as f32 / 16.);
+            }
+        }
+    }
+}
+
+/// A filled disc with a radial shade (centre colour to edge colour).
+pub fn disc(c: &mut Canvas, cx: f32, cy: f32, r: f32, centre: Rgba, edge: Rgba) {
+    let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
+    let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
+    for y in y0.max(0)..y1.min(c.height as i32) {
+        for x in x0.max(0)..x1.min(c.width as i32) {
+            let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+            let cov = (r - d + 0.5).clamp(0., 1.);
+            if cov > 0. {
+                put(c, x, y, mix(centre, edge, d / r.max(1.)), cov);
+            }
+        }
+    }
+}
+
+/// A ring of `width` px at radius `r` (the stroke centred inside `r`).
+pub fn ring(c: &mut Canvas, cx: f32, cy: f32, r: f32, width: f32, color: Rgba) {
+    let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
+    let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
+    for y in y0.max(0)..y1.min(c.height as i32) {
+        for x in x0.max(0)..x1.min(c.width as i32) {
+            let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+            let cov = (r - d + 0.5).clamp(0., 1.) - (r - width - d + 0.5).clamp(0., 1.);
+            if cov > 0. {
+                put(c, x, y, color, cov);
+            }
+        }
+    }
+}
+
+/// A clockwise pie sector darkening a disc from 12 o'clock, `fraction` of
+/// the full turn (recast shading).
+pub fn pie(c: &mut Canvas, cx: f32, cy: f32, r: f32, fraction: f32, color: Rgba) {
+    let fraction = fraction.clamp(0., 1.);
+    if fraction <= 0. {
+        return;
+    }
+    let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
+    let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
+    for y in y0.max(0)..y1.min(c.height as i32) {
+        for x in x0.max(0)..x1.min(c.width as i32) {
+            let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+            let d = (dx * dx + dy * dy).sqrt();
+            let cov = (r - d + 0.5).clamp(0., 1.);
+            if cov <= 0. {
+                continue;
+            }
+            let turn = (dx.atan2(-dy) / std::f32::consts::TAU).rem_euclid(1.);
+            if turn <= fraction {
+                put(c, x, y, color, cov);
+            }
+        }
+    }
+}
+
+/// A horizontal gauge: dark rounded track, gradient fill to `value/max`,
+/// a bright top line on the fill.
+pub fn gauge(c: &mut Canvas, r: R, value: u32, max: u32, rgb: [u8; 3], s: f32) {
+    let radius = r.h / 2.;
+    fill_round(c, r, radius, [18, 16, 14, 220], [36, 32, 28, 220]);
+    let fraction = if max == 0 {
+        0.
+    } else {
+        (value.min(max) as f32 / max as f32).clamp(0., 1.)
+    };
+    if fraction > 0. {
+        let fill = R::new(r.x, r.y, (r.w * fraction).max(r.h.min(r.w)), r.h);
+        let bright: Rgba = std::array::from_fn(|i| {
+            if i == 3 {
+                250
+            } else {
+                rgb[i].saturating_add(40)
+            }
+        });
+        let dark: Rgba = std::array::from_fn(|i| {
+            if i == 3 {
+                250
+            } else {
+                (f32::from(rgb[i]) * 0.55) as u8
+            }
+        });
+        fill_round(c, fill, radius, bright, dark);
+    }
+    stroke_round(c, r, radius, (0.8 * s).max(1.), [0, 0, 0, 160]);
+}
+
+/// re924: the reach of the dark outline under the Classic (game) Name
+/// face's labels: one pixel at label sizes (the name plates' 1.5 merged a
+/// small label's letters into one dark slab), up to two for large text.
+pub fn ring_radius(size: f32) -> f32 {
+    if size.is_finite() {
+        (size / 16.).clamp(1., 2.)
+    } else {
+        1.
+    }
+}
+
+/// Text painter over one canvas with a regular and an italic face.
+pub struct Fonts {
+    pub regular: Face,
+    pub italic: Face,
+}
+
+fn shown(c: char) -> char {
+    // The owned glyph set's ellipsis code (`ui::field::ELLIPSIS`).
+    if c == crate::field::ELLIPSIS {
+        '…'
+    } else {
+        c
+    }
+}
+
+impl Fonts {
+    pub fn face(&self, italic: bool) -> &Face {
+        if italic {
+            &self.italic
+        } else {
+            &self.regular
+        }
+    }
+    /// The text's advance width in px.
+    pub fn width(&self, text: &str, size: f32, italic: bool) -> f32 {
+        let font = self.face(italic).scaled(size);
+        let mut w = 0.;
+        let mut prev = None;
+        for c in text.chars().map(shown) {
+            w += font.kern(prev, c) + font.advance(c);
+            prev = Some(c);
+        }
+        w
+    }
+    /// The longest prefix of `text` within `max` px, with an ellipsis when cut.
+    pub fn fit(&self, text: &str, size: f32, italic: bool, max: f32) -> String {
+        if self.width(text, size, italic) <= max {
+            return text.to_string();
+        }
+        let mut out = String::new();
+        for c in text.chars() {
+            let next = format!("{out}{c}…");
+            if self.width(&next, size, italic) > max {
+                break;
+            }
+            out.push(c);
+        }
+        out.push('…');
+        out
+    }
+    /// Word wrap to `max` px.
+    pub fn wrap(&self, text: &str, size: f32, max: f32) -> Vec<String> {
+        let mut lines = Vec::new();
+        for paragraph in text.split('\n') {
+            let mut line = String::new();
+            for word in paragraph.split_whitespace() {
+                // re840: the owned face's client widths are wider than the
+                // font files'; a word wider than the line (a job list) is
+                // broken after its last '/' that fits, else by character.
+                if self.regular.is_owned() && self.width(word, size, false) > max {
+                    if !line.is_empty() {
+                        lines.push(std::mem::take(&mut line));
+                    }
+                    let mut rest = word;
+                    while self.width(rest, size, false) > max {
+                        let mut cut = 0;
+                        let mut slash = None;
+                        for (i, ch) in rest.char_indices() {
+                            let end = i + ch.len_utf8();
+                            if self.width(&rest[..end], size, false) > max {
+                                break;
+                            }
+                            cut = end;
+                            if ch == '/' {
+                                slash = Some(end);
+                            }
+                        }
+                        let cut = slash
+                            .unwrap_or(cut)
+                            .max(rest.chars().next().map_or(1, char::len_utf8));
+                        lines.push(rest[..cut].to_string());
+                        rest = &rest[cut..];
+                    }
+                    line = rest.to_string();
+                    continue;
+                }
+                let candidate = if line.is_empty() {
+                    word.to_string()
+                } else {
+                    format!("{line} {word}")
+                };
+                if !line.is_empty() && self.width(&candidate, size, false) > max {
+                    lines.push(std::mem::take(&mut line));
+                    line = word.to_string();
+                } else {
+                    line = candidate;
+                }
+            }
+            lines.push(line);
+        }
+        while lines.last().is_some_and(String::is_empty) && lines.len() > 1 {
+            lines.pop();
+        }
+        lines
+    }
+    /// Draw `text` with its baseline at `y`, left edge `x`, a 1-px soft
+    /// shadow under it. Returns the advance.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw(
+        &self,
+        c: &mut Canvas,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        rgb: [u8; 3],
+        italic: bool,
+    ) -> f32 {
+        // re840: the owned faces carry the client's own dark edge.
+        if self.face(italic).is_owned() {
+            // re924: the Classic (game) font on the world as the name
+            // plates stand: a dark outline all round its strokes, so it
+            // reads on white snow as the engine font does.
+            if crate::font::text_mode() == crate::font::TextMode::Game {
+                self.ring(c, text, x, y, size, italic);
+            }
+            return self.raw(c, text, x, y, size, with_alpha(rgb, 255), italic);
+        }
+        let shadow = (size / 14.).clamp(1., 3.);
+        self.raw(
+            c,
+            text,
+            x + shadow * 0.7,
+            y + shadow,
+            size,
+            [0, 0, 0, 200],
+            italic,
+        );
+        self.raw(c, text, x, y, size, with_alpha(rgb, 255), italic)
+    }
+    /// Right-aligned at `right`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_right(
+        &self,
+        c: &mut Canvas,
+        text: &str,
+        right: f32,
+        y: f32,
+        size: f32,
+        rgb: [u8; 3],
+        italic: bool,
+    ) {
+        let w = self.width(text, size, italic);
+        self.draw(c, text, right - w, y, size, rgb, italic);
+    }
+    /// Centred on `cx`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_centre(
+        &self,
+        c: &mut Canvas,
+        text: &str,
+        cx: f32,
+        y: f32,
+        size: f32,
+        rgb: [u8; 3],
+        italic: bool,
+    ) {
+        let w = self.width(text, size, italic);
+        self.draw(c, text, cx - w / 2., y, size, rgb, italic);
+    }
+    /// re924: a dark outline under `text`'s glyphs (as
+    /// [`crate::hud::paint_outline`] draws round the name plates): every
+    /// pixel within [`ring_radius`] of the glyphs' coverage
+    /// (half coverage or more counting whole) darkened, fading over the
+    /// last pixel of the reach.
+    fn ring(&self, c: &mut Canvas, text: &str, x: f32, y: f32, size: f32, italic: bool) {
+        let mut ink: Vec<(i32, i32, f32)> = Vec::new();
+        self.walk(text, x, y, size, italic, |px, py, cov, ink_of| {
+            // The ring hugs the bright stroke; the face's own grey edge
+            // lies inside it.
+            let stroke = match ink_of {
+                crate::font::Ink::Lum(l) => ((l - 0.3) / 0.4).clamp(0., 1.),
+                crate::font::Ink::Rgb(_) => 1.,
+            };
+            ink.push((px, py, cov * stroke));
+        });
+        let Some(x0) = ink.iter().map(|p| p.0).min() else {
+            return;
+        };
+        let radius = ring_radius(size);
+        let reach = radius.ceil() as i32 + 1;
+        let x0 = x0 - reach;
+        let y0 = ink.iter().map(|p| p.1).min().unwrap_or(0) - reach;
+        let w = (ink.iter().map(|p| p.0).max().unwrap_or(0) + reach + 1 - x0) as usize;
+        let h = (ink.iter().map(|p| p.1).max().unwrap_or(0) + reach + 1 - y0) as usize;
+        let mut mask = vec![0f32; w * h];
+        for (px, py, cov) in ink {
+            let m = &mut mask[(py - y0) as usize * w + (px - x0) as usize];
+            *m = m.max((cov * 2.).min(1.));
+        }
+        let mut ring = vec![0f32; w * h];
+        for (i, &m) in mask.iter().enumerate() {
+            if m <= 0. {
+                continue;
+            }
+            let (mx, my) = ((i % w) as i32, (i / w) as i32);
+            for dy in -reach..=reach {
+                for dx in -reach..=reach {
+                    let (sx, sy) = (mx + dx, my + dy);
+                    if sx < 0 || sy < 0 || sx >= w as i32 || sy >= h as i32 {
+                        continue;
+                    }
+                    let d = ((dx * dx + dy * dy) as f32).sqrt();
+                    let o = &mut ring[sy as usize * w + sx as usize];
+                    *o = o.max(m * (radius + 1. - d).clamp(0., 1.));
+                }
+            }
+        }
+        for (i, &o) in ring.iter().enumerate() {
+            if o > 0. {
+                let (px, py) = (x0 + (i % w) as i32, y0 + (i / w) as i32);
+                put(c, px, py, [0, 0, 0, 255], o);
+            }
+        }
+    }
+    /// Every pixel of `text`'s glyphs with its pen at `x`, baseline `y`:
+    /// (x, y, coverage, ink); colour codes are passed as ink-less calls
+    /// through `code`. re924: the coverage is the face's own opacity
+    /// brought to opaque ([`crate::font::Scaled::ink_gain`]).
+    #[allow(clippy::too_many_arguments)]
+    fn walk(
+        &self,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        italic: bool,
+        mut put: impl FnMut(i32, i32, f32, crate::font::Ink),
+    ) -> f32 {
+        self.walk_codes(text, x, y, size, italic, |_| {}, &mut put)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn walk_codes(
+        &self,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        italic: bool,
+        mut code: impl FnMut(Option<[u8; 3]>),
+        put: &mut impl FnMut(i32, i32, f32, crate::font::Ink),
+    ) -> f32 {
+        let font = self.face(italic).scaled(size);
+        let gain = font.ink_gain();
+        let mut pen = x;
+        let mut prev = None;
+        for ch in text.chars().map(shown) {
+            // re841: in-string colour codes.
+            if let Some(c) = crate::font::code_colour(ch) {
+                code(c);
+                continue;
+            }
+            pen += font.kern(prev, ch);
+            font.draw(ch, pen, y, |px, py, cov, ink| {
+                put(px, py, (cov * gain).min(1.), ink)
+            });
+            pen += font.advance(ch);
+            prev = Some(ch);
+        }
+        pen - x
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn raw(
+        &self,
+        c: &mut Canvas,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Rgba,
+        italic: bool,
+    ) -> f32 {
+        let base = color;
+        let color = std::cell::Cell::new(color);
+        self.walk_codes(
+            text,
+            x,
+            y,
+            size,
+            italic,
+            // re841: in-string colour codes (a shadow pass keeps its own).
+            |code| {
+                if base[..3] != [0, 0, 0] {
+                    color.set(code.map_or(base, |c| [c[0], c[1], c[2], base[3]]));
+                }
+            },
+            &mut |px, py, cov, ink| {
+                let color = color.get();
+                let [r, g, b] = if base[..3] == [0, 0, 0] {
+                    [0, 0, 0]
+                } else {
+                    ink.on([color[0], color[1], color[2]])
+                };
+                put(c, px, py, [r, g, b, color[3]], cov);
+            },
+        )
+    }
+}
+
+/// Blit a straight-RGBA image scaled (bilinear) into `r`, with `alpha`.
+pub fn image(c: &mut Canvas, rgba: &[u8], size: (u32, u32), r: R, alpha: f32) {
+    if size.0 == 0 || size.1 == 0 || rgba.len() < (size.0 * size.1 * 4) as usize {
+        return;
+    }
+    let sample = |u: f32, v: f32| -> [f32; 4] {
+        let x = (u * size.0 as f32 - 0.5).clamp(0., size.0 as f32 - 1.);
+        let y = (v * size.1 as f32 - 0.5).clamp(0., size.1 as f32 - 1.);
+        let (x0, y0) = (x.floor() as u32, y.floor() as u32);
+        let (x1, y1) = ((x0 + 1).min(size.0 - 1), (y0 + 1).min(size.1 - 1));
+        let (fx, fy) = (x - x0 as f32, y - y0 as f32);
+        let px = |x: u32, y: u32| {
+            let i = ((y * size.0 + x) * 4) as usize;
+            [
+                f32::from(rgba[i]),
+                f32::from(rgba[i + 1]),
+                f32::from(rgba[i + 2]),
+                f32::from(rgba[i + 3]),
+            ]
+        };
+        let (a, b, cc, d) = (px(x0, y0), px(x1, y0), px(x0, y1), px(x1, y1));
+        std::array::from_fn(|k| {
+            // Premultiplied interpolation keeps transparent edges clean.
+            let w = [
+                (1. - fx) * (1. - fy),
+                fx * (1. - fy),
+                (1. - fx) * fy,
+                fx * fy,
+            ];
+            if k == 3 {
+                a[3] * w[0] + b[3] * w[1] + cc[3] * w[2] + d[3] * w[3]
+            } else {
+                a[k] * a[3] * w[0] + b[k] * b[3] * w[1] + cc[k] * cc[3] * w[2] + d[k] * d[3] * w[3]
+            }
+        })
+    };
+    for y in r.y.floor() as i32..(r.y + r.h).ceil() as i32 {
+        for x in r.x.floor() as i32..(r.x + r.w).ceil() as i32 {
+            let u = (x as f32 + 0.5 - r.x) / r.w;
+            let v = (y as f32 + 0.5 - r.y) / r.h;
+            if !(0. ..1.).contains(&u) || !(0. ..1.).contains(&v) {
+                continue;
+            }
+            let p = sample(u, v);
+            if p[3] <= 0. {
+                continue;
+            }
+            let rgb = [
+                (p[0] / p[3]).round() as u8,
+                (p[1] / p[3]).round() as u8,
+                (p[2] / p[3]).round() as u8,
+            ];
+            put(c, x, y, [rgb[0], rgb[1], rgb[2], 255], p[3] / 255. * alpha);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn canvas(w: u32, h: u32) -> Canvas {
+        Canvas {
+            width: w,
+            height: h,
+            pixels: vec![0; (w * h * 4) as usize],
+        }
+    }
+    /// re924: the Classic (game) Name face draws opaque in the Modern
+    /// interface, on a dark outline that hugs its strokes.
+    #[test]
+    fn game_font_labels_are_opaque_on_a_dark_outline() {
+        use crate::font::{use_text_mode, Style, TextMode};
+        let owned = Face::from_bytes(crate::font::tests::d3d_name().encode().unwrap()).unwrap();
+        let fonts = Fonts {
+            regular: owned.clone(),
+            italic: owned.styled(Style::Name),
+        };
+        use_text_mode(TextMode::Game);
+        let mut c = canvas(40, 30);
+        fonts.draw(&mut c, "H", 10., 20., 14., [255, 255, 255], true);
+        let at = |x: usize, y: usize| (y * 40 + x) * 4;
+        let all = || (0..30).flat_map(|y| (0..40).map(move |x| (x, y)));
+        let bright = all()
+            .filter(|&(x, y)| c.pixels[at(x, y) + 3] >= 250 && c.pixels[at(x, y)] >= 230)
+            .count();
+        assert!(bright >= 8, "{bright} opaque stroke pixels");
+        let dark = all()
+            .filter(|&(x, y)| c.pixels[at(x, y) + 3] >= 200 && c.pixels[at(x, y)] <= 60)
+            .count();
+        assert!(dark >= 12, "{dark} outline pixels");
+        // The outline stays within two pixels of the glyph box.
+        for (x, y) in all() {
+            if !(7..22).contains(&x) || !(6..23).contains(&y) {
+                assert_eq!(c.pixels[at(x, y) + 3], 0, "{x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn ring_reach_grows_with_size() {
+        assert_eq!(ring_radius(11.), 1.);
+        assert_eq!(ring_radius(24.), 1.5);
+        assert_eq!(ring_radius(80.), 2.);
+        assert_eq!(ring_radius(f32::NAN), 1.);
+    }
+
+    #[test]
+    fn source_over_keeps_straight_alpha() {
+        let mut c = canvas(1, 1);
+        put(&mut c, 0, 0, [200, 100, 50, 255], 0.5);
+        assert_eq!(c.pixels, [200, 100, 50, 128]);
+        put(&mut c, 0, 0, [0, 0, 0, 255], 1.);
+        assert_eq!(c.pixels, [0, 0, 0, 255]);
+        put(&mut c, 5, 5, [1, 1, 1, 255], 1.);
+    }
+    #[test]
+    fn panels_and_discs_stay_inside_their_bounds() {
+        let mut c = canvas(40, 40);
+        panel(&mut c, R::new(10., 10., 20., 20.), 1.);
+        disc(&mut c, 20., 20., 5., GOLD, GOLD);
+        for y in 0..40 {
+            for x in 0..40 {
+                let a = c.pixels[(y * 40 + x) * 4 + 3];
+                if !(9..31).contains(&x) || !(9..31).contains(&y) {
+                    assert_eq!(a, 0, "{x},{y}");
+                }
+            }
+        }
+        assert!(c.pixels[(20 * 40 + 20) * 4 + 3] > 200);
+    }
+    #[test]
+    fn pie_shades_a_clockwise_sector_from_the_top() {
+        let mut c = canvas(21, 21);
+        pie(&mut c, 10.5, 10.5, 10., 0.25, [255, 0, 0, 255]);
+        // Upper right quadrant shaded, upper left not.
+        assert!(c.pixels[(4 * 21 + 15) * 4 + 3] > 0);
+        assert_eq!(c.pixels[(4 * 21 + 5) * 4 + 3], 0);
+        assert_eq!(c.pixels[(15 * 21 + 15) * 4 + 3], 0);
+    }
+}

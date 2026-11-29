@@ -1,0 +1,19 @@
+# FFXI New Engine: LandSandBoat guild rank test items (re876).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/globals/hobbies/crafting/guild_master.lua (testItemTable).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re876).
+# Derived by <work-dir>/re876/tools/write_crafts.py.
+# Per guild (0 Fishing .. 8 Cooking, LandSandBoat xi.guild) the item a
+# guild master takes for each new rank 1 (Recruit) .. 10 (Expert).
+# world_core::crafting reads it.
+# Columns: guild  rank1 .. rank10
+0	4401	4379	4469	4480	4462	4479	4471	4478	4474	5817
+1	22	23	17354	17348	17053	17156	17054	56	17101	18884
+2	16530	12299	16512	16650	16651	16559	12427	16577	12428	19788
+3	12496	12497	12495	13082	13446	13084	12545	13125	16515	11060
+4	13583	13584	13204	13075	12723	13586	13752	12612	14253	11000
+5	13594	16386	13588	13195	12571	12572	12980	12702	12447	10577
+6	13442	13441	13323	13459	13091	17299	16420	12508	13987	11058
+7	937	4157	4163	947	16543	4116	16479	4120	16609	10792
+8	4355	4416	4489	4381	4413	4558	4546	4440	4561	5930

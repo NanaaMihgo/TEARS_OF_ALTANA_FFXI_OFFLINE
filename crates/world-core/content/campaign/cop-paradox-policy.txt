@@ -1,0 +1,4 @@
+FFXI_COP_PARADOX_POLICY 1
+scope Chains-of-Promathia-8-4-Dawn real-fight Empyreal-Paradox-first-arena Promathia-row-1-prox-rig-1072
+requires cop-policy cop-dawn-policy Empyreal-Paradox-catalog-area-36-exact-population
+record COP1-step-33-and-BCF3-index-26-require-capability index-23-authored-saves-stay-valid no-grants no-allies no-Zilart-gate-change

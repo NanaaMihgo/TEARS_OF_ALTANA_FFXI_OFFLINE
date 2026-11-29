@@ -1,0 +1,9 @@
+FFXI_BARD_HOSTILE 1
+scope player-Requiem368-373 only native-living-represented-or-new-ordinary-encounter hostilepet-exact-owner-generation no-native-caster no-other-hostile-family no-job-admission
+requires complete-Bard-primitive-policies no-new-adoption no-earned-grants no-new-record-layout no-new-save-version
+policy admitted-world-life-key actual-scene-population monotonic-BFX-epoch retire-death-reset-retreat-rearm-body-generation-change no-life-reuse
+policy captured-quote release-current-target-level-and-Light-affinity range20m-line-of-sight invalid-life-interrupt paid-recast-retained no-ordinary-damage-interrupt
+policy authored-accuracy clamp5-95 of70-plus2-times-level-difference-plus-floor-combined-skills-div20-plus-trunc-CHR-minus50-div10-minus-target-Light-resistance
+policy one-BFX-SplitMix-percentile-per-fresh-valid-release full-half-quarter-resist-existing-tier-table no-clock-derived-roll no-roll-on-invalid-life replay-watermark-even-no-effect
+policy Requiem-relative180tick actual-HP-debit native-magic-barrier PET-absorption no-spell-packet no-TP wake-positive-damage actual-enmity fatal-award-once
+policy pause-no-tick Continue-exact-phase-and-draw travel-interrupt-pending-retain-paid-clocks world-local-lifetimes character-merge-unchanged

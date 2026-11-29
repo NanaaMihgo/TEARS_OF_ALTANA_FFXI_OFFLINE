@@ -1,0 +1,8 @@
+# Authored offline selection; Divine Seal/Veil effects retain the frozen player rules.
+FFXI_JOB_HEALING_COMPANIONS 1
+record JAH1 revision2 same128bytes first-companion-activation permanent-adoption
+policy assist living-placed-idle WHM15 combat-only one-action-per-tick no-refills
+policy critical-cure35 missing-exceeds-unsealed-potency WHM50-status-two-targets
+policy shared-mp-recasts paid-cast-latch paralysis-interruption-no-refund
+policy sealed-cure cheapest-sufficient-half-missing same-spell-channel
+policy veil selected-center radius10 line-of-sight living-active-party no-outsiders

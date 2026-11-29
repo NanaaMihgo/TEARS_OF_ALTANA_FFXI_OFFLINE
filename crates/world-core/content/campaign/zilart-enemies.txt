@@ -1,0 +1,122 @@
+# Later Rise of the Zilart field/dungeon populations (checkpoint 26R).
+# Actor IDs and names are exact rows of each zone's owned entity-name table
+# (slot 6720 + area). Every level, HP, damage, EXP, gil, placement and model
+# choice below is authored offline for the Zilart 60-75 band, NOT decoded
+# retail stats, spawns, spawn counts or behaviour. HP/damage/EXP reuse the
+# Wave C regional per-level values; ordinary gil = 40 * level.
+# Chamber of Oracles, Hall of the Gods and The Celestial Nexus are battlefield
+# and story zones and have no field rows here; the battlefield opponents at the
+# end are hidden until their battlefield is entered.
+FFXI_ENEMIES 1
+# Den of Rancor (160): Tonberry family and Dire Bat.
+enemy 3100 1 zilart.rancor.dire.bat 65 1745 75 3250
+enemy 3101 1 zilart.rancor.tonberry.trailer 68 1820 78 3813
+enemy 3102 1 zilart.rancor.tonberry.imprecator 70 1870 80 4250
+enemy 3103 1 zilart.rancor.tonberry.beleaguerer 72 1920 82 4750
+gil 3100 1 2600
+gil 3101 1 2720
+gil 3102 1 2800
+gil 3103 1 2880
+spawn 160 0x010a0009 3100 1
+spawn 160 0x010a0008 3101 1
+spawn 160 0x010a000e 3102 1
+spawn 160 0x010a0038 3103 1
+# Ro'Maeve (122): Cursed Puppets (doll family).
+enemy 3110 1 zilart.romaeve.cursed.puppet 68 1820 78 3813
+gil 3110 1 2720
+spawn 122 0x0107a008 3110 1
+spawn 122 0x0107a00b 3110 1
+spawn 122 0x0107a011 3110 1
+# Ro'Maeve (122): Nightmare Vases on the owned Vase rig (zilart-working-r5).
+enemy 3111 1 zilart.romaeve.nightmare.vase 70 1870 80 4250
+gil 3111 1 2800
+spawn 122 0x0107a036 3111 1
+spawn 122 0x0107a040 3111 1
+# Ru'Aun Gardens (130): Flamingos (authored bird-rig proxy presentation).
+enemy 3120 1 zilart.ruaun.flamingo 72 1920 82 4750
+gil 3120 1 2880
+spawn 130 0x01082004 3120 1
+spawn 130 0x01082006 3120 1
+# The Sanctuary of Zi'Tah (121), zilart-working-r7: its only Treant-family row
+# (Guardian Treant; no ordinary Treant rows exist) on the owned Treant rig.
+enemy 3160 1 zilart.zitah.guardian.treant 72 1920 82 4750
+gil 3160 1 2880
+spawn 121 0x01079006 3160 1
+# Promyvion - Holla (16), zilart-working-r7: Empty family on the owned Empty
+# rig (one variant stands in for every Empty kind).
+enemy 3170 1 zilart.holla.wanderer 65 1745 75 3250
+enemy 3171 1 zilart.holla.weeper 65 1745 75 3250
+enemy 3172 1 zilart.holla.thinker 68 1820 78 3813
+gil 3170 1 2600
+gil 3171 1 2600
+gil 3172 1 2720
+spawn 16 0x01010004 3170 1
+spawn 16 0x01010006 3171 1
+spawn 16 0x0101001b 3172 1
+# Promyvion - Dem (18), zilart-working-r7: Gorgers (Empty stand-in rig).
+enemy 3180 1 zilart.dem.gorger 68 1820 78 3813
+gil 3180 1 2720
+spawn 18 0x01012017 3180 1
+spawn 18 0x0101204b 3180 1
+# Promyvion - Mea (20), zilart-working-r7: Cravers (Empty stand-in rig).
+enemy 3190 1 zilart.mea.craver 70 1870 80 4250
+gil 3190 1 2800
+spawn 20 0x0101400d 3190 1
+spawn 20 0x0101403a 3190 1
+# Behemoth's Dominion (127), zilart-working-r7: Master Coeurls on the existing
+# owned Coeurl rig. No other row of the zone has an inspected rig.
+enemy 3200 1 zilart.behemoth.master.coeurl 72 1920 82 4750
+gil 3200 1 2880
+spawn 127 0x0107f018 3200 1
+spawn 127 0x0107f01c 3200 1
+# Battlefield opponents (zilart-working-r4). Owned identities and names from
+# each battlefield zone's own name table; every level, HP and damage value is
+# authored offline (roughly the regional per-level values raised for a
+# battlefield foe), not decoded retail stats. Like the nation-mission foes
+# they award no EXP and no gil: only the mission step and its key items.
+# Sacrificial Chamber stand-in (Den of Rancor, 160): Tonberry rig.
+enemy 3130 1 zilart.bf.sacrificial.pontifex 74 3200 92 0
+enemy 3131 1 zilart.bf.sacrificial.decapitator 72 2400 84 0
+spawn 160 0x010a01ab 3130 1
+spawn 160 0x010a01aa 3131 1
+# Chamber of Oracles (168): the Antican trio on the Hume stand-in.
+enemy 3140 1 zilart.bf.oracles.centurio 72 2200 80 0
+enemy 3141 1 zilart.bf.oracles.triarius 72 2200 84 0
+enemy 3142 1 zilart.bf.oracles.princeps 73 2400 86 0
+spawn 168 0x010a8001 3140 1
+spawn 168 0x010a8002 3141 1
+spawn 168 0x010a8003 3142 1
+# The Celestial Nexus (181): Eald'narche on the Hume stand-in.
+enemy 3150 1 zilart.bf.nexus.ealdnarche 75 4800 98 0
+spawn 181 0x010b5003 3150 1
+# Battlefield arenas (zilart-working-r8): each opponent is the first row of its
+# owned per-arena set in the arena zone's own name table. Levels 72-75, HP and
+# damage authored offline; no EXP, no gil.
+# The Stellar Fulcrum (179): Kam'lanaut on the Hume stand-in.
+enemy 3210 1 zilart.bf.fulcrum.kamlanaut 75 4600 96 0
+spawn 179 0x010b3001 3210 1
+# La'Loff Amphitheater (180): the five Ark Angels on the Hume stand-in (their
+# tiger, mandragora and wyvern pets are left out).
+enemy 3220 1 zilart.bf.laloff.ark.angel.hm 74 3000 90 0
+enemy 3221 1 zilart.bf.laloff.ark.angel.mr 73 2800 88 0
+enemy 3222 1 zilart.bf.laloff.ark.angel.ev 74 3000 90 0
+enemy 3223 1 zilart.bf.laloff.ark.angel.tt 72 2400 84 0
+enemy 3224 1 zilart.bf.laloff.ark.angel.gk 75 3400 94 0
+spawn 180 0x010b4001 3220 1
+spawn 180 0x010b4004 3221 1
+spawn 180 0x010b400d 3222 1
+spawn 180 0x010b4010 3223 1
+spawn 180 0x010b4013 3224 1
+# Riverne - Site #B01 (29): Bahamut on the owned dragon rig (model 783), a
+# labelled stand-in body.
+enemy 3230 1 zilart.bf.riverne.bahamut 75 6000 100 0
+spawn 29 0x0101d09c 3230 1
+# Apocalypse Nigh (Empyreal Paradox, 36; 27R, zilart-paradox.rules only):
+# Kam'lanaut and Eald'narche, rows 9 and 10 of the zone's owned name table
+# (slot 6756; the second arena's pair of rows 7-12), both on the Hume
+# stand-in, fought together (BG-Wiki "Apocalypse Nigh", structure only).
+# Level, HP, damage and placement authored offline; no EXP, no gil.
+enemy 3240 1 zilart.bf.paradox.kamlanaut 75 5200 98 0
+enemy 3241 1 zilart.bf.paradox.ealdnarche 75 5000 100 0
+spawn 36 0x01024009 3240 1
+spawn 36 0x0102400a 3241 1

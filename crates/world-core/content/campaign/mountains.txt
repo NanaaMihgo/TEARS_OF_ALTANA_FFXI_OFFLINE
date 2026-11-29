@@ -1,0 +1,10 @@
+# Independently authored integration; owned identities verified 2026-10-14.
+# https://ffxiclopedia.fandom.com/wiki/Atop_the_Highest_Mountains
+# Post-2012 examination points remain present without killing their guardians.
+# Exact placement, combat values and appearance associations are authored.
+FFXI_MOUNTAINS 1
+quest 5 1 jeuno.atop.the.highest.mountains 51 60 6939162fc69bc198 0x010f3031
+area 112 437e817dc1e85fd4
+frigicite 1 round 0x01070153 0x010700ec
+frigicite 2 square 0x01070154 0x010700eb
+frigicite 4 triangular 0x01070155 0x010700ea

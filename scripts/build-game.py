@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+"""Build the playable game from source and a FINAL FANTASY XI install you own.
+
+    scripts/build-game.py --data "/path/to/FINAL FANTASY XI" --out DIR [options]
+
+Everything the game runs from is baked from the install by the engine's own
+tools, in one pass: the area catalog and its zone bundles, the interface,
+music, events, creature and character models, effects and the rules files.
+The result is a self-contained folder with a launcher (DIR/play.sh); the
+install is not read again at run time.
+
+The build is resumable. Each step records what it was made from in
+DIR/.build/; running the same command again skips steps whose inputs are
+unchanged and redoes the rest. A failed step leaves the earlier ones in place.
+
+Options:
+  --jobs N          steps run in parallel (default 2; the large bakes use
+                    3-5 GB of memory each)
+  --only STEP,...   run only these steps (and nothing that depends on them)
+  --list            print the steps and exit
+  --check-only      skip baking; run the package checks on DIR
+  --reference DIR   compare the checks and every file with another package
+                    (DIR/manifest.json's sha256 when it has one); writes
+                    DIR/.build/compare.tsv
+  --reference-checks DIR
+                    the reference's check outputs (catalog.out, content.out,
+                    event-inputs.out; default: the reference's .build/checks/)
+  --force STEP,...  redo these steps even if they look up to date
+
+Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
+45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
+only for playing, not for building.
+"""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+RECIPE = ROOT / 'scripts' / 'game-recipe'
+FORMAT = 'tears-of-altana-offline-build-v1'
+
+
+# --------------------------------------------------------------------------
+# Steps
+
+class Step:
+    """One command that writes some package files.
+
+    `outputs` are paths relative to the package root; one ending in `/` is a
+    folder and stands for every file the step writes below it. The command
+    writes into a fresh staging folder laid out like the package; when it
+    succeeds the outputs are moved into place. `run` is called with a Context and
+    the staging folder and returns nothing; it raises on failure.
+    """
+
+    def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
+                 intermediates=(), params=None):
+        self.name, self.group = name, group
+        self.params = params            # recipe text that defines the step (part of its key)
+        self.outputs = list(outputs)
+        self.intermediates = list(intermediates)  # under DIR/.build/intermediate/, not shipped
+        self.run = run
+        self.deps = list(deps)
+        self.inputs = list(inputs)      # repo files whose contents define the step
+        self.tools = list(tools)        # tool names (examples or 'viewer')
+        self.memory_gb = memory_gb
+
+
+class Context:
+    def __init__(self, args):
+        self.data = Path(args.data).resolve() if args.data else None
+        self.out = Path(args.out).resolve()
+        self.state = self.out / '.build'
+        self.logs = self.state / 'logs'
+        self.tmp = Path(os.environ.get('TMPDIR') or '/tmp').resolve()
+        self.target = Path(os.environ.get('CARGO_TARGET_DIR') or ROOT / 'target').resolve()
+        self.lock = threading.Lock()
+
+    def tool(self, name):
+        if name == 'viewer':
+            return self.target / 'release' / 'viewer'
+        return self.target / 'release' / 'examples' / name
+
+    def env(self, **extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith('FFXI_')}
+        env['TMPDIR'] = str(self.tmp)
+        if self.data:
+            env['FFXI_DATA_DIR'] = str(self.data)
+        if shutil.which('ffmpeg'):   # the music and voice decoders (default /usr/bin/ffmpeg)
+            env['FFXI_BAKE_FFMPEG'] = shutil.which('ffmpeg')
+        env.update({k: str(v) for k, v in extra.items()})
+        return env
+
+    def sh(self, step, cmd, cwd=None, env=None, stdout=None):
+        """Run a command, appending its output to the step's log."""
+        cmd = [str(c) for c in cmd]
+        log = self.logs / f'{slug(step.name)}.log'
+        with open(log, 'a') as f:
+            f.write(f'$ {" ".join(cmd)}\n')
+            f.flush()
+            started = time.monotonic()
+            out = open(stdout, 'wb') if stdout else f
+            try:
+                rc = subprocess.run(cmd, cwd=cwd, env=env or self.env(), stdout=out,
+                                    stderr=f, stdin=subprocess.DEVNULL).returncode
+            finally:
+                if stdout:
+                    out.close()
+            f.write(f'# exit {rc} after {time.monotonic() - started:.1f} s\n')
+        if rc != 0:
+            raise StepFailed(f'{cmd[0].rsplit("/", 1)[-1]} exited {rc}; see {log}')
+
+
+class StepFailed(Exception):
+    pass
+
+
+def slug(name):
+    """A step name as one file name (step names hold ':' and '/')."""
+    return name.replace('/', '__').replace(':', '--')
+
+
+def sha256(path, chunk=1 << 22):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        while block := f.read(chunk):
+            h.update(block)
+    return h.hexdigest()
+
+
+def recipe_lines(name):
+    """Non-comment, non-blank lines of a scripts/game-recipe file."""
+    lines = (RECIPE / name).read_text().splitlines()
+    return [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+
+
+# --------------------------------------------------------------------------
+# The recipe. Groups are filled in by the recipe modules below; each adds
+# Steps to STEPS. Order inside a group does not matter: deps decide it.
+
+STEPS = {}
+
+
+def step(*a, **k):
+    s = Step(*a, **k)
+    if s.name in STEPS:
+        raise SystemExit(f'duplicate step {s.name}')
+    STEPS[s.name] = s
+    return s
+
+
+def copy_rules(ctx, stage):
+    for line in recipe_lines('rules.tsv'):
+        name, source = line.split('\t')
+        dest = stage / name
+        if source.startswith('campaign/'):
+            shutil.copyfile(ROOT / 'crates/world-core/content' / source, dest)
+        elif source.startswith('marker:'):
+            ctx.sh(STEPS['rules'], [ctx.tool('pack_marker'), source[len('marker:'):]], stdout=dest)
+        else:
+            raise StepFailed(f'rules.tsv: unknown source {source!r} for {name}')
+
+
+step('rules', 'core',
+     [l.split('\t')[0] for l in recipe_lines('rules.tsv')],
+     copy_rules,
+     inputs=['scripts/game-recipe/rules.tsv', 'crates/world-core/content/campaign',
+             'crates/world-core/src/nation_mission/finale'],
+     tools=['pack_marker'])
+
+
+def copy_engine(ctx, stage):
+    shutil.copy2(ctx.tool('viewer'), stage / 'engine')
+
+
+step('engine', 'core', ['engine'], copy_engine, tools=['viewer'])
+
+
+def write_launcher(ctx, stage):
+    shutil.copyfile(RECIPE / 'play.sh', stage / 'play.sh')
+    (stage / 'play.sh').chmod(0o755)
+
+
+step('launcher', 'core', ['play.sh'], write_launcher, inputs=['scripts/game-recipe/play.sh'])
+
+
+# Groups whose recipes live in their own files (scripts/game-recipe/*.py),
+# each defining steps with the helpers above.
+for module in sorted(RECIPE.glob('*.py')):
+    code = compile(module.read_text(), str(module), 'exec')
+    exec(code, {'step': step, 'STEPS': STEPS, 'Step': Step, 'StepFailed': StepFailed,
+                'recipe_lines': recipe_lines, 'ROOT': ROOT, 'RECIPE': RECIPE,
+                'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
+                '__name__': f'game_recipe.{module.stem}'})
+
+
+# --------------------------------------------------------------------------
+# Building the tools
+
+def needed_tools(steps):
+    tools = set()
+    for s in steps:
+        tools.update(s.tools)
+    return sorted(tools)
+
+
+TOOL_CRATE = {}   # example name -> crate, filled from cargo metadata
+
+
+def cargo_examples():
+    meta = json.loads(subprocess.run(
+        ['cargo', 'metadata', '--no-deps', '--format-version', '1', '--locked'],
+        cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    for package in meta['packages']:
+        for target in package['targets']:
+            if 'example' in target['kind']:
+                TOOL_CRATE[target['name']] = package['name']
+
+
+def build_tools(ctx, tools):
+    cargo_examples()
+    crates, targets = set(), []
+    for tool in tools:
+        if tool == 'viewer':
+            crates.add('viewer')
+            targets += ['--bin', 'viewer']
+            continue
+        crate = TOOL_CRATE.get(tool)
+        if not crate:
+            raise SystemExit(f'no cargo example named {tool}')
+        crates.add(crate)
+        targets += ['--example', tool]
+    cmd = ['cargo', 'build', '--release', '--locked']
+    for crate in sorted(crates):
+        cmd += ['-p', crate]
+    cmd += targets
+    print(f'building {len(tools)} tools (cargo build --release)...', flush=True)
+    subprocess.run(cmd, cwd=ROOT, check=True)
+
+
+def tool_digest(ctx, step_):
+    h = hashlib.sha256()
+    for tool in step_.tools:
+        h.update(tool.encode() + b'\0' + sha256(ctx.tool(tool)).encode())
+    return h.hexdigest()
+
+
+def inputs_digest(step_):
+    h = hashlib.sha256()
+    for rel in step_.inputs:
+        path = ROOT / rel
+        files = sorted(p for p in path.rglob('*') if p.is_file()) if path.is_dir() else [path]
+        for p in files:
+            h.update(str(p.relative_to(ROOT)).encode() + b'\0' + p.read_bytes() + b'\0')
+    return h.hexdigest()
+
+
+# --------------------------------------------------------------------------
+# Running
+
+def step_key(ctx, s):
+    deps = {d: json.loads((ctx.state / f'{slug(d)}.json').read_text())['key'] for d in s.deps}
+    key = {'format': FORMAT, 'outputs': s.outputs, 'deps': deps,
+           'tools': tool_digest(ctx, s), 'inputs': inputs_digest(s)}
+    if s.params is not None:
+        key['params'] = s.params
+    return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+
+
+def up_to_date(ctx, s, key):
+    record = ctx.state / f'{slug(s.name)}.json'
+    if not record.exists():
+        return False
+    done = json.loads(record.read_text())
+    if done['key'] != key:
+        return False
+    return all((ctx.out / p).exists() and (ctx.out / p).stat().st_size == f['bytes']
+               for p, f in done['files'].items()) and all(
+        (ctx.state / 'intermediate' / p).is_file() for p in s.intermediates)
+
+
+def run_step(ctx, s):
+    key = step_key(ctx, s)
+    if up_to_date(ctx, s, key):
+        return 'up to date'
+    stage = ctx.out / '.build' / 'staging' / slug(s.name)
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    for rel in {str(Path(p).parent) for p in s.outputs}:
+        (stage / rel).mkdir(parents=True, exist_ok=True)
+    (ctx.logs / f'{slug(s.name)}.log').write_text('')
+    started = time.monotonic()
+    s.run(ctx, stage)
+    written = []
+    for rel in s.outputs:
+        if not rel.endswith('/'):
+            written.append(rel)
+            continue
+        found = sorted(str(p.relative_to(stage)) for p in (stage / rel).rglob('*')
+                       if p.is_file() or p.is_symlink())
+        if not found:
+            raise StepFailed(f'{s.name} wrote nothing in {rel}')
+        written += [f for f in found if f not in written]
+    files = {}
+    for rel in written:
+        src = stage / rel
+        if not src.is_file() or src.is_symlink():
+            raise StepFailed(f'{s.name} did not write {rel}')
+        files[rel] = {'bytes': src.stat().st_size, 'sha256': sha256(src)}
+    record = ctx.state / f'{slug(s.name)}.json'
+    if record.exists():   # files an earlier run of this step wrote and this one did not
+        for rel in json.loads(record.read_text())['files']:
+            if rel not in files:
+                (ctx.out / rel).unlink(missing_ok=True)
+    for rel in written:
+        dest = ctx.out / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(stage / rel, dest)
+    shutil.rmtree(stage)
+    (ctx.state / f'{slug(s.name)}.json').write_text(json.dumps(
+        {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': files},
+        indent=1, sort_keys=True) + '\n')
+    return f'{time.monotonic() - started:.0f} s'
+
+
+def select(names, include_dependents=False):
+    if not names:
+        return dict(STEPS)
+    chosen = set()
+    for n in names:
+        if n not in STEPS and not any(s.group == n for s in STEPS.values()):
+            raise SystemExit(f'unknown step or group {n}; see --list')
+        chosen.update(s.name for s in STEPS.values() if s.name == n or s.group == n)
+    return {n: STEPS[n] for n in STEPS if n in chosen}
+
+
+def run_all(ctx, steps, jobs, force):
+    for name in force:
+        (ctx.state / f'{slug(name)}.json').unlink(missing_ok=True)
+    pending = dict(steps)
+    done, failed = set(), {}
+    running = {}
+    # A dep outside the selection must have been built by an earlier run.
+    for s in list(pending.values()):
+        missing = [d for d in s.deps if d not in steps and not (ctx.state / f'{slug(d)}.json').exists()]
+        if missing:
+            failed[s.name] = f'needs {", ".join(missing)} (not built in {ctx.out}; build it first)'
+            print(f'  FAILED {s.name}: {failed[s.name]}', flush=True)
+            del pending[s.name]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        while pending or running:
+            ready = [s for s in pending.values()
+                     if all(d in done or d not in steps for d in s.deps)
+                     and not any(d in failed for d in s.deps)]
+            blocked = [s for s in pending.values() if any(d in failed for d in s.deps)]
+            for s in blocked:
+                failed[s.name] = 'skipped: a step it needs failed'
+                del pending[s.name]
+            for s in ready[:max(0, jobs - len(running))]:
+                del pending[s.name]
+                running[pool.submit(run_step, ctx, s)] = s
+                print(f'  start  {s.name}', flush=True)
+            if not running:
+                if pending:
+                    raise SystemExit('dependency cycle among: ' + ', '.join(pending))
+                break
+            finished, _ = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
+            for f in finished:
+                s = running.pop(f)
+                try:
+                    print(f'  done   {s.name} ({f.result()})', flush=True)
+                    done.add(s.name)
+                except Exception as e:
+                    failed[s.name] = str(e)
+                    print(f'  FAILED {s.name}: {e}', flush=True)
+    return failed
+
+
+# --------------------------------------------------------------------------
+# Checks on the finished package
+
+def run_checks(ctx, reference, reference_checks=None):
+    play = ctx.out / 'play.sh'
+    results = ctx.state / 'checks'
+    results.mkdir(parents=True, exist_ok=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith('FFXI_')}
+    env['FFXI_SAVE_DIR'] = str(ctx.state / 'check-saves')
+    (ctx.state / 'check-saves').mkdir(exist_ok=True)
+    if reference and not reference_checks:
+        reference_checks = Path(reference) / '.build' / 'checks'
+    ok = True
+    for check in ('catalog', 'content', 'event-inputs'):
+        out = results / f'{check}.out'
+        print(f'  check  {check}', flush=True)
+        with open(out, 'w') as f:
+            rc = subprocess.run([play, f'--check-{check}'], env=env, stdout=f,
+                                stderr=subprocess.STDOUT).returncode
+        text = out.read_text()
+        counts = {w: sum(1 for l in text.splitlines() if l.startswith(w)) for w in ('PASS', 'GAP', 'FAIL')}
+        print(f'         exit {rc}: {counts["PASS"]} pass, {counts["GAP"]} gap, {counts["FAIL"]} fail', flush=True)
+        ok &= rc == 0 and counts['FAIL'] == 0
+        if reference_checks:
+            ok &= compare_check(Path(reference_checks) / f'{check}.out', text)
+    if reference:
+        compare_files(ctx, reference)
+    return ok
+
+
+def _verdicts(text):
+    return [l for l in text.splitlines() if l.startswith(('PASS', 'GAP', 'FAIL'))]
+
+
+def _shape(line):
+    """A verdict line with its numbers blanked, to pair lines whose counts changed."""
+    return re.sub(r'\d+(\.\d+)?', '#', line)
+
+
+def compare_check(ref, text):
+    """The verdict lines against the reference's. Fails when a reference PASS
+    line has no PASS line of the same shape here (its numbers may differ), or
+    when this run has a FAIL line; lines whose numbers changed are listed."""
+    if not ref.exists():
+        print(f'         (no {ref.name} in the reference)')
+        return True
+    ours, theirs = _verdicts(text), _verdicts(ref.read_text())
+    our_set, our_pass = set(ours), {_shape(l) for l in ours if l.startswith('PASS')}
+    lost = [l for l in theirs if l.startswith('PASS') and _shape(l) not in our_pass]
+    changed = [l for l in theirs if l not in our_set and l not in lost]
+    new = [l for l in ours if l not in set(theirs)]
+    print(f'         vs reference: {len(theirs)} lines there, {len(ours)} here; '
+          f'{len(lost)} PASS lost, {len(changed)} changed, {len(new)} new or changed here')
+    for line in lost[:40]:
+        print(f'         lost: {line[:200]}')
+    if len(lost) > 40:
+        print(f'         ... and {len(lost) - 40} more')
+    return not lost and not any(l.startswith('FAIL') for l in ours)
+
+
+def _our_files(ctx):
+    """{path: (bytes, sha256)} of the package, from the step records."""
+    files = {}
+    for record in ctx.state.glob('*.json'):
+        if record.name == 'build.json':
+            continue
+        for rel, f in json.loads(record.read_text()).get('files', {}).items():
+            files[rel] = (f['bytes'], f['sha256'])
+    return files
+
+
+def _reference_files(ref):
+    manifest = ref / 'manifest.json'
+    if manifest.is_file():
+        return {f['path']: (f['bytes'], f['sha256']) for f in json.loads(manifest.read_text())['files']}
+    return {str(p.relative_to(ref)): (p.stat().st_size, sha256(p)) for p in ref.rglob('*')
+            if p.is_file() and '.build' not in p.relative_to(ref).parts}
+
+
+def compare_files(ctx, reference):
+    """Every file here and in the reference (its manifest.json when it has
+    one): identical, differs, new (only here) or missing (only there), in
+    DIR/.build/compare.tsv."""
+    ours, theirs = _our_files(ctx), _reference_files(Path(reference))
+    rows, counts = [], {'identical': 0, 'differs': 0, 'new': 0, 'missing': 0}
+    for rel in sorted(set(ours) | set(theirs)):
+        a, b = ours.get(rel), theirs.get(rel)
+        kind = 'new' if not b else 'missing' if not a else 'identical' if a[1] == b[1] else 'differs'
+        counts[kind] += 1
+        rows.append('\t'.join([rel, kind, str(a[0]) if a else '-', str(b[0]) if b else '-',
+                               a[1] if a else '-', b[1] if b else '-']))
+    (ctx.state / 'compare.tsv').write_text('path\tstatus\tbytes\treference_bytes\tsha256\treference_sha256\n'
+                                           + ''.join(r + '\n' for r in rows))
+    summary = ', '.join(f'{n} {k}' for k, n in counts.items())
+    print(f'  files  {len(ours)} here, {len(theirs)} in the reference: {summary} (.build/compare.tsv)')
+    return counts
+
+
+# --------------------------------------------------------------------------
+# Preflight
+
+def preflight(ctx, steps):
+    problems = []
+    if not ctx.data or not ctx.data.is_dir():
+        problems.append('--data must name the FINAL FANTASY XI folder (it holds ROM/, ROM2/, ...)')
+    for inside, what in ((ROOT, 'the source tree'), (ctx.data, 'the install')):
+        if inside and (ctx.out == inside or inside in ctx.out.parents):
+            problems.append(f'--out must be outside {what} (the bake tools refuse to write there)')
+    for exe in ('cargo', 'ffmpeg'):
+        if not shutil.which(exe):
+            problems.append(f'{exe} is required and was not found on PATH')
+    if ctx.out.exists() and any(ctx.out.iterdir()) and not (ctx.out / '.build').is_dir():
+        problems.append(f'{ctx.out} is not empty and is not an earlier build; choose a new folder')
+    if problems:
+        raise SystemExit('cannot build:\n  ' + '\n  '.join(problems))
+    free = shutil.disk_usage(ctx.out if ctx.out.exists() else ctx.out.parent).free / 1e9
+    if free < 45 and not (ctx.state / f'{slug("engine")}.json').exists():
+        print(f'warning: only {free:.0f} GB free for {ctx.out}; a full build needs about 45 GB', flush=True)
+
+
+def check_install(ctx):
+    print('checking the install against the engine\'s zone files...', flush=True)
+    rc = subprocess.run([ctx.tool('check_install'), ctx.data], env=ctx.env()).returncode
+    if rc != 0:
+        raise SystemExit(
+            'this install\'s zone files differ from the ones the engine was made against, so its\n'
+            'areas would not match the game\'s rules. Nothing was built. Please report the lines\n'
+            'above (they name only file paths and hashes).')
+
+
+# --------------------------------------------------------------------------
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    p.add_argument('--data', help='the FINAL FANTASY XI folder of an install you own')
+    p.add_argument('--out', required=True, help='the folder to build the game into')
+    p.add_argument('--jobs', type=int, default=2)
+    p.add_argument('--only', default='')
+    p.add_argument('--force', default='')
+    p.add_argument('--list', action='store_true')
+    p.add_argument('--check-only', action='store_true')
+    p.add_argument('--reference')
+    p.add_argument('--reference-checks')
+    args = p.parse_args()
+
+    if args.list:
+        for s in STEPS.values():
+            print(f'{s.group:10} {s.name:32} {len(s.outputs):5} files  needs: {", ".join(s.deps) or "-"}')
+        return
+    ctx = Context(args)
+    if args.check_only:
+        sys.exit(0 if run_checks(ctx, args.reference, args.reference_checks) else 1)
+
+    steps = select([n for n in args.only.split(',') if n])
+    preflight(ctx, steps)
+    ctx.logs.mkdir(parents=True, exist_ok=True)
+    build_tools(ctx, sorted(set(needed_tools(steps.values())) | {'check_install'}))
+    check_install(ctx)
+    print(f'baking {len(steps)} steps into {ctx.out} ({args.jobs} at a time)...', flush=True)
+    failed = run_all(ctx, steps, max(1, args.jobs), [n for n in args.force.split(',') if n])
+    if failed:
+        print(f'\n{len(failed)} step(s) did not finish:')
+        for name, why in failed.items():
+            print(f'  {name}: {why}')
+        print('Fix the cause and run the same command again; finished steps are kept.')
+        sys.exit(1)
+    (ctx.state / 'build.json').write_text(json.dumps({
+        'format': FORMAT,
+        'source_commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+                                        capture_output=True, text=True).stdout.strip() or None,
+        'source_clean': subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT,
+                                       capture_output=True, text=True).stdout == '',
+        'steps': sorted(steps),
+    }, indent=1) + '\n')
+    if args.only:
+        print('done (partial build: --only); run without --only to finish and check the game')
+        return
+    print('checking the finished game...', flush=True)
+    if not run_checks(ctx, args.reference, args.reference_checks):
+        sys.exit('the game was built but a check failed; see .build/checks/')
+    print(f'done. Play with: {ctx.out}/play.sh')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,499 @@
+//! The owned battle-message table (`ROM/27/72.DAT` in the English install).
+//!
+//! Layout: a u32 header holding the body size with flag `0x10000000`, which
+//! marks every following byte as XOR `0x80`. The decoded body starts with a
+//! table of u32 offsets (first offset / 4 = entry count), then the strings.
+//!
+//! Inside a string, the codes used by the engine's chat log are:
+//! `01 01 10` / `01 01 11` actor / target name; `7F 88 n [The /]` article for
+//! entity n; `7F 87 n [a/b]` verb form for entity n (singular / plural);
+//! `7F 86 n [/s]` suffix by number parameter n; `12 n` number parameter;
+//! `10 n` spell name, `16 n` ability or weapon-skill name, re876: `05 n`
+//! skill name, and `7F 8F n`
+//! job-ability name from parameter n; `7F 84 0` multi-target continuation;
+//! `7F 91 [his/her]` (re721, no entity byte) the target's pronoun, as in the
+//! parry and shield-block lines 70 / 69 whose subject is the target;
+//! `7F 31 0` end-of-message prompt; `07` newline; `1F c` / `1E c` colour
+//! change (re841: kept as `text_codes` characters, `strip` removes them);
+//! re768: `01 05 13 82 (80+n) 80 80` / `01 05 14 …` the noun / predicate
+//! name of the status in parameter n (the owned status names, slot 55725).
+//! Any other code makes [`render`] refuse the entry, so callers keep their
+//! own text for it.
+use crate::{FormatError, FormatResult};
+
+/// Entries in the owned English table.
+pub const ENTRIES: usize = 1024;
+/// The encoded-body flag in the header word.
+pub const ENCODED: u32 = 0x1000_0000;
+const MAX_BYTES: usize = 1024 * 1024;
+
+fn bad(why: &'static str) -> FormatError {
+    FormatError::InvalidMessage(why)
+}
+
+/// Decode the table into its entries' raw (decoded) bytes.
+pub fn decode(bytes: &[u8]) -> FormatResult<Vec<Vec<u8>>> {
+    decode_entries(bytes, Some(ENTRIES))
+}
+
+/// re919: a table in the same envelope with any entry count, such as the
+/// owned skill names (`ROM/27/66.DAT`, 128 entries: skill id n is entry n,
+/// "woodworking" 49 .. "cooking" 56, "leatherworking" 53).
+pub fn decode_any(bytes: &[u8]) -> FormatResult<Vec<Vec<u8>>> {
+    decode_entries(bytes, None)
+}
+
+fn decode_entries(bytes: &[u8], count: Option<usize>) -> FormatResult<Vec<Vec<u8>>> {
+    if bytes.len() < 8 || bytes.len() > MAX_BYTES {
+        return Err(bad("battle messages: file size outside bounded envelope"));
+    }
+    let header = u32::from_le_bytes(bytes[..4].try_into().unwrap());
+    let size = (header & !ENCODED) as usize;
+    if header & ENCODED == 0 || size != bytes.len() - 4 {
+        return Err(bad("battle messages: header size/flag"));
+    }
+    let body: Vec<u8> = bytes[4..].iter().map(|b| b ^ 0x80).collect();
+    let word = |i: usize| -> FormatResult<usize> {
+        body.get(4 * i..4 * i + 4)
+            .map(|w| u32::from_le_bytes(w.try_into().unwrap()) as usize)
+            .ok_or(bad("battle messages: offset table truncated"))
+    };
+    let first = word(0)?;
+    let entries_count = first / 4;
+    if first % 4 != 0
+        || first == 0
+        || count.is_some_and(|c| entries_count != c)
+        || first > body.len()
+    {
+        return Err(bad("battle messages: entry count"));
+    }
+    let mut entries = Vec::with_capacity(entries_count);
+    for i in 0..entries_count {
+        let start = word(i)?;
+        let end = if i + 1 < entries_count {
+            word(i + 1)?
+        } else {
+            body.len()
+        };
+        if start < first || end < start || end > body.len() {
+            return Err(bad("battle messages: offsets out of order"));
+        }
+        entries.push(body[start..end].to_vec());
+    }
+    Ok(entries)
+}
+
+/// One named participant of a message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entity<'a> {
+    pub name: &'a str,
+    /// Takes the article ("The Wild Rabbit"), as monsters do.
+    pub article: bool,
+    /// Plural verb forms.
+    pub plural: bool,
+    /// re721: takes the feminine pronoun (`7F 91 [his/her]`).
+    pub female: bool,
+}
+
+/// re867: whether `name` already begins with its own article ("The
+/// Keeper", "the Briars"), so a template's `[The /]` must not add another.
+pub fn has_own_article(name: &str) -> bool {
+    name.get(..4)
+        .is_some_and(|w| w.eq_ignore_ascii_case("the ") && name.len() > 4)
+}
+
+/// re867: `article` ("The" / "the") and `name`, unless the name carries its
+/// own article ("the Wild Rabbit", but "The Keeper" as it is).
+pub fn with_article(article: &str, name: &str) -> String {
+    if has_own_article(name) {
+        name.to_owned()
+    } else {
+        format!("{article} {name}")
+    }
+}
+
+/// A numbered message parameter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Param<'a> {
+    #[default]
+    None,
+    Number(u32),
+    Name(&'a str),
+    /// re768: a status, by its two owned names (slot 55725): the noun
+    /// ("sleep") and the predicate ("asleep").
+    Status(&'a str, &'a str),
+    /// Accepts either use; [`supported`] renders with it.
+    Any,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Context<'a> {
+    pub actor: Entity<'a>,
+    pub target: Entity<'a>,
+    pub params: [Param<'a>; 4],
+}
+
+/// `[a/b]` immediately after a code: the two alternatives.
+fn choice(s: &[u8]) -> Option<(&[u8], &[u8], usize)> {
+    if s.first() != Some(&b'[') {
+        return None;
+    }
+    let close = s.iter().position(|c| *c == b']')?;
+    let inner = &s[1..close];
+    let slash = inner.iter().position(|c| *c == b'/')?;
+    Some((&inner[..slash], &inner[slash + 1..], close + 1))
+}
+
+/// Expand one entry into its display lines, or `None` when it uses a code
+/// this decoder does not handle or a parameter the caller did not supply.
+pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
+    let entity = |n: u8| match n {
+        0 => Some(cx.actor),
+        1 => Some(cx.target),
+        _ => None,
+    };
+    let param = |n: u8| cx.params.get(n as usize).copied();
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut i = 0;
+    let push = |line: &mut String, bytes: &[u8]| {
+        line.extend(bytes.iter().map(|b| *b as char));
+    };
+    while i < entry.len() {
+        let c = entry[i];
+        match c {
+            0x7f if entry.get(i + 1) == Some(&0x91) => {
+                // re721: `7F 91 [his/her]`, the target's pronoun.
+                i += 2;
+                let (a, b, used) = choice(&entry[i..])?;
+                i += used;
+                push(&mut line, if cx.target.female { b } else { a });
+            }
+            0x7f => {
+                let (op, n) = (*entry.get(i + 1)?, *entry.get(i + 2)?);
+                i += 3;
+                match op {
+                    0x86..=0x88 => {
+                        let (a, b, used) = choice(&entry[i..])?;
+                        i += used;
+                        let first = match op {
+                            // re867: a name with its own article ("The
+                            // Keeper") takes no second one.
+                            0x88 => {
+                                let e = entity(n)?;
+                                e.article && !has_own_article(e.name)
+                            }
+                            0x87 => !entity(n)?.plural,
+                            _ => match param(n)? {
+                                Param::Number(v) => v == 1,
+                                Param::Any => false,
+                                _ => return None,
+                            },
+                        };
+                        push(&mut line, if first { a } else { b });
+                    }
+                    0x8f => match param(n)? {
+                        Param::Name(s) => line.push_str(s),
+                        Param::Any => line.push('?'),
+                        _ => return None,
+                    },
+                    0x84 | 0x31 => {}
+                    _ => return None,
+                }
+            }
+            0x01 => {
+                let (a, b) = (*entry.get(i + 1)?, *entry.get(i + 2)?);
+                i += 3;
+                match (a, b) {
+                    (0x01, 0x10) => line.push_str(cx.actor.name),
+                    (0x01, 0x11) => line.push_str(cx.target.name),
+                    // re768: `01 05 13|14 82 (80+n) 80 80`, the name of the
+                    // status in parameter n: 0x13 its noun ("sleep"), 0x14
+                    // its predicate ("asleep").
+                    (0x05, mode @ (0x13 | 0x14)) => {
+                        let tail = entry.get(i..i + 4)?;
+                        if tail[0] != 0x82 || tail[2..] != [0x80, 0x80] || tail[1] < 0x80 {
+                            return None;
+                        }
+                        i += 4;
+                        match param(tail[1] - 0x80)? {
+                            Param::Status(noun, predicate) => {
+                                line.push_str(if mode == 0x13 { noun } else { predicate })
+                            }
+                            Param::Any => line.push('?'),
+                            _ => return None,
+                        }
+                    }
+                    _ => return None,
+                }
+            }
+            0x12 | 0x10 | 0x16 | 0x05 => {
+                let n = *entry.get(i + 1)?;
+                i += 2;
+                match (c, param(n)?) {
+                    (0x12, Param::Number(v)) => line.push_str(&v.to_string()),
+                    // re876: `05 n` a skill's name (the craft skill-up
+                    // lines 38, 53, 310).
+                    (0x10 | 0x16 | 0x05, Param::Name(s)) => line.push_str(s),
+                    (_, Param::Any) => line.push('?'),
+                    _ => return None,
+                }
+            }
+            // re841: the colour switch, kept for the log painters.
+            0x1e | 0x1f => {
+                if let Some(k) = crate::text_codes::colour(c, *entry.get(i + 1)?) {
+                    line.push(k);
+                }
+                i += 2;
+            }
+            0x07 => {
+                lines.push(std::mem::take(&mut line));
+                i += 1;
+            }
+            0x20..=0x7e => {
+                line.push(c as char);
+                i += 1;
+            }
+            _ => return None,
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    (!lines.is_empty()).then_some(lines)
+}
+
+/// Whether every code in `entry` is one [`render`] handles.
+pub fn supported(entry: &[u8]) -> bool {
+    let any = Entity {
+        name: "?",
+        article: true,
+        plural: false,
+        female: false,
+    };
+    render(
+        entry,
+        &Context {
+            actor: any,
+            target: any,
+            params: [Param::Any; 4],
+        },
+    )
+    .is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn table(entries: &[&[u8]]) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut at = 4 * ENTRIES;
+        for i in 0..ENTRIES {
+            body.extend((at as u32).to_le_bytes());
+            at += entries.get(i).map_or(0, |e| e.len());
+        }
+        for e in entries {
+            body.extend(*e);
+        }
+        let mut b = ((body.len() as u32) | ENCODED).to_le_bytes().to_vec();
+        b.extend(body.iter().map(|c| c ^ 0x80));
+        b
+    }
+
+    const HIT: &[u8] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[hits/hit] \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f\x31\x00\x07";
+
+    /// re841: a colour switch is kept as a text-code character.
+    #[test]
+    fn colour_switches_stay_in_the_line() {
+        let e = |name| Entity {
+            name,
+            article: false,
+            plural: false,
+            female: false,
+        };
+        let cx = Context {
+            actor: e("Ayame"),
+            target: e("Kupipi"),
+            params: [Param::None; 4],
+        };
+        let line = render(b"\x1f\x79\x01\x01\x10 waves.\x07", &cx).unwrap();
+        assert_eq!(line, ["\u{E279}Ayame waves."]);
+        assert_eq!(crate::text_codes::strip(&line[0]), "Ayame waves.");
+    }
+
+    /// re768: the status-name codes read the status parameter's noun (0x13)
+    /// or predicate (0x14), as the owned templates 242 and 206 hold them.
+    #[test]
+    fn status_codes_take_the_status_names() {
+        const ENFEEB: &[u8] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07";
+        const WEARS: &[u8] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 effect wears off.\x7f1\x00\x07";
+        let e = |name, article| Entity {
+            name,
+            article,
+            plural: false,
+            female: false,
+        };
+        let sleep = Param::Status("sleep", "asleep");
+        let cx = Context {
+            actor: e("Mandragora", true),
+            target: e("Aldric", false),
+            params: [Param::Name("Dream Flower"), sleep, Param::None, Param::None],
+        };
+        assert_eq!(
+            render(ENFEEB, &cx).unwrap(),
+            ["The Mandragora uses Dream Flower.", "Aldric is asleep."]
+        );
+        let cx = Context {
+            params: [sleep, Param::None, Param::None, Param::None],
+            ..cx
+        };
+        assert_eq!(
+            render(WEARS, &cx).unwrap(),
+            ["Aldric's sleep effect wears off."]
+        );
+        assert!(supported(ENFEEB) && supported(WEARS));
+        // A status code without its status parameter, or malformed, refuses.
+        assert!(render(
+            WEARS,
+            &Context {
+                params: [Param::Name("x"); 4],
+                ..cx
+            }
+        )
+        .is_none());
+        assert!(!supported(b"\x01\x05\x13\x82\x80\x81\x80"));
+    }
+
+    /// re721: the parry line's `7F 91 [his/her]` reads the target's pronoun.
+    #[test]
+    fn the_pronoun_code_takes_the_targets_gender() {
+        const PARRY: &[u8] = b"\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 parries \x7f\x88\x00[the /]\x01\x01\x10\x7f\x87\x00['s/'] attack with \x7f\x91[his/her] weapon.\x7f1\x00\x07";
+        let entity = |name, article, female| Entity {
+            name,
+            article,
+            plural: false,
+            female,
+        };
+        let mut cx = Context {
+            actor: entity("Wild Rabbit", true, false),
+            target: entity("Ayame", false, true),
+            params: [Param::None; 4],
+        };
+        assert_eq!(
+            render(PARRY, &cx).unwrap(),
+            ["Ayame parries the Wild Rabbit's attack with her weapon."]
+        );
+        std::mem::swap(&mut cx.actor, &mut cx.target);
+        cx.actor.female = false;
+        assert_eq!(
+            render(PARRY, &cx).unwrap(),
+            ["The Wild Rabbit parries Ayame's attack with his weapon."]
+        );
+        assert!(supported(PARRY));
+        assert!(!supported(b"\x7f\x91his"), "a pronoun needs its choice");
+    }
+
+    #[test]
+    fn decodes_the_xor_table_and_expands_the_hit_template() {
+        let entries = decode(&table(&[b"x\x07", HIT])).unwrap();
+        assert_eq!(entries.len(), ENTRIES);
+        assert_eq!(entries[1], HIT);
+        assert!(entries[2].is_empty());
+        let mut cx = Context {
+            actor: Entity {
+                name: "Aldric",
+                article: false,
+                plural: false,
+                female: false,
+            },
+            target: Entity {
+                name: "Wild Rabbit",
+                article: true,
+                plural: false,
+                female: false,
+            },
+            params: [Param::None, Param::Number(12), Param::None, Param::None],
+        };
+        assert_eq!(
+            render(HIT, &cx).unwrap(),
+            ["Aldric hits the Wild Rabbit for 12 points of damage."]
+        );
+        cx.params[1] = Param::Number(1);
+        std::mem::swap(&mut cx.actor, &mut cx.target);
+        assert_eq!(
+            render(HIT, &cx).unwrap(),
+            ["The Wild Rabbit hits Aldric for 1 point of damage."]
+        );
+        cx.params[1] = Param::Name("Fire");
+        assert!(render(HIT, &cx).is_none(), "a name is not a number");
+        assert!(render(b"\x01\x05\x00", &cx).is_none(), "unhandled code");
+        assert!(render(b"\x7f\x88\x00[The ", &cx).is_none(), "open choice");
+        assert!(supported(HIT) && !supported(b"\x01\x05\x00") && !supported(b"\x80"));
+    }
+
+    /// re867: "The Keeper hits Aldric", never "The The Keeper".
+    #[test]
+    fn names_with_their_own_article_take_no_second_one() {
+        assert!(has_own_article("The Keeper") && has_own_article("the Briars"));
+        assert!(has_own_article("THE Shadow"));
+        assert!(!has_own_article("Theodor") && !has_own_article("Thexx"));
+        assert!(!has_own_article("The") && !has_own_article("The ") && !has_own_article(""));
+        assert!(!has_own_article("Wild Rabbit") && !has_own_article("Thé x"));
+        assert_eq!(with_article("The", "Wild Rabbit"), "The Wild Rabbit");
+        assert_eq!(with_article("the", "The Keeper"), "The Keeper");
+        assert_eq!(with_article("The", "Theodor"), "The Theodor");
+        let e = |name, article| Entity {
+            name,
+            article,
+            plural: false,
+            female: false,
+        };
+        let mut cx = Context {
+            actor: e("The Keeper", true),
+            target: e("Aldric", false),
+            params: [Param::None, Param::Number(3), Param::None, Param::None],
+        };
+        assert_eq!(
+            render(HIT, &cx).unwrap(),
+            ["The Keeper hits Aldric for 3 points of damage."]
+        );
+        std::mem::swap(&mut cx.actor, &mut cx.target);
+        cx.target.name = "the Briars";
+        assert_eq!(
+            render(HIT, &cx).unwrap(),
+            ["Aldric hits the Briars for 3 points of damage."]
+        );
+        cx.target.name = "Theodor";
+        assert_eq!(
+            render(HIT, &cx).unwrap(),
+            ["Aldric hits the Theodor for 3 points of damage."]
+        );
+    }
+
+    #[test]
+    fn rejects_bad_headers_counts_and_offsets() {
+        let good = table(&[HIT]);
+        assert!(decode(&good[..good.len() - 1]).is_err());
+        let mut plain = good.clone();
+        plain[3] = 0;
+        assert!(decode(&plain).is_err());
+        let mut count = good.clone();
+        count[4] ^= 4;
+        assert!(decode(&count).is_err());
+        let mut order = good;
+        order[4 + 4 * 5] ^= 0x7f;
+        assert!(decode(&order).is_err());
+        assert!(decode(&[]).is_err());
+    }
+
+    #[test]
+    fn owned_table_holds_the_engine_templates() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let b = std::fs::read(std::path::Path::new(&root).join("ROM/27/72.DAT")).unwrap();
+        let entries = decode(&b).unwrap();
+        assert_eq!(entries[1], HIT);
+    }
+}

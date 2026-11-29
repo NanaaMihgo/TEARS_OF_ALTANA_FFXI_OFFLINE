@@ -1,0 +1,38 @@
+# Authored offline pre-2010 Samurai. Numerical policy is explicit, not retail certification.
+# Official Hasso/Seigan: https://www.playonline.com/pcd2/topics/ff11us/detail/887/detail.html
+# Official Sekkanoki: https://www.playonline.com/pcd/update/ff11us/20080311cPxl31/detail.html
+# Official merits: https://www.playonline.com/pcd/update/ff11eu/200607250AM5Q2/detail.html
+FFXI_SAMURAI 1
+record SAM1 revision1 fixed128 no-frozen-prefix-changes
+ability 1 Meikyo_Shisui 1 30 7200
+ability 2 Warding_Circle 5 180 600
+ability 3 Third_Eye 15 30 60
+ability 4 Hasso 25 300 60
+ability 5 Meditate 30 15 180
+ability 6 Seigan 35 300 60
+ability 7 Sekkanoki 60 60 300
+ability 8 Shikikoyo 75 0 600
+ability 9 Blade_Bash 75 0 180
+policy paid-start host60 pause-freeze death-job-change-clear-effects retain-paid-recasts travel-clears-world-bindings
+policy meikyo-main-only realTP3000 duration30seconds shared-twohour cost1000 effective-currentTP no-ordinary-or-WS-hit-TP explicit-grants-only
+policy sekkanoki-native60 next-accepted-WS cost1000 effective1000 priority-over-meikyo no-cancel-refund exact-paid-ranged-snapshot
+policy hasso25 seigan35 mutually-exclusive duration300seconds recast60seconds twohand-effects-only
+policy hasso-cycle90percent base-TP-delay-unchanged accuracy10 strength3-at25-plus1-per10levels
+policy stance-magic-cast-and-recast-clock two-of-three-saved-ticks dynamic-twohand-policy effects-and-world-time-unchanged
+policy thirdeye-next-positive-melee avoids-once seigan-half-recast retention80-minus15-per-avoid-minus5-per3seconds minimum5 maximum8avoids counter25percent no-recursion
+policy meditate-finite5pulses every180ticks main200TP support120TP no-immediate-grant no-party-grant no-offline-grant
+policy shikikoyo-selected-active-placed-living-ally20metres-LOS real-surplus-above1000 actual-capacity-only recast-minus60seconds-per-extra-rank
+policy bladebash-greatkatana-twohand-target3metres-LOS paid-recast stun120ticks plague20percent-per-rank duration1800ticks pulse180 drains-real5MP-and100TP
+trait storetp 10:10 30:15 50:20 70:25 percent actual-outgoing-incoming-and-WS-hit-return strongest-once
+trait zanshin 20:20 35:30 50:40 75:50 missed-normal-twohand-only independent-hit no-WS-or-proc-recursion ikishoten30TP-per-earned-rank-before-storeTP
+trait overwhelm main75-only frontal-melee-WS percent5-first3ranks-plus2-last2
+trait demonkiller 25 percent10 wardingcircle25 living-player-and-party explicit-original-demon-identities
+trait resistblind 5 25 45 65 percent20-per-tier strongest-once
+demon 93 1
+demon 94 1
+demon 95 1
+demon 96 1
+demon 93 2
+demon 94 2
+demon 95 2
+demon 96 2

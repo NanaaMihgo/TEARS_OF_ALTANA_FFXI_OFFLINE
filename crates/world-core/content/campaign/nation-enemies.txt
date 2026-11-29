@@ -1,0 +1,53 @@
+# Gate N5: the Bastok/Windurst rank-6 Defeat steps' new area hostiles
+# (`nation_events`). Actor IDs and names are exact rows of each zone's owned
+# entity-name table (slot 6720 + area): Full Moon Fountain (170, slot 6890)
+# rows 4-7, the four Cardian aces; Balga's Dais (146, slot 6866) rows 7-10,
+# the four Yagudo champions of the Saintly Invitation contest. Every level,
+# HP, damage and placement is authored offline for a level-60 party of the
+# character and the five campaign companions (the Monastic Cavern zerkers'
+# lv 54-58 values as the anchor), NOT decoded retail stats; mission
+# opponents award no EXP or gil.
+FFXI_ENEMIES 1
+enemy 4000 1 nation.fountain.ace.cups 58 2600 80 0
+enemy 4001 1 nation.fountain.ace.batons 58 2600 82 0
+enemy 4002 1 nation.fountain.ace.swords 59 2800 84 0
+enemy 4003 1 nation.fountain.ace.coins 60 3000 86 0
+spawn 170 0x010aa004 4000 1
+spawn 170 0x010aa005 4001 1
+spawn 170 0x010aa006 4002 1
+spawn 170 0x010aa007 4003 1
+enemy 4010 1 nation.balga.buu.xolo 59 2800 86 0
+enemy 4011 1 nation.balga.nuu.kofu 58 2600 78 0
+enemy 4012 1 nation.balga.juu.zeni 59 2700 82 0
+enemy 4013 1 nation.balga.chaa.paqa 61 3200 88 0
+spawn 146 0x01092007 4010 1
+spawn 146 0x01092008 4011 1
+spawn 146 0x01092009 4012 1
+spawn 146 0x0109200a 4013 1
+# Bastok 8-1: Quicksand Caves (208, slot 6928) rows 3-5, the three Antica of
+# the statue of the Talekeeper, authored for a level-65 party.
+enemy 4020 1 nation.quicksand.centurio 62 3400 90 0
+enemy 4021 1 nation.quicksand.triarius 63 3600 92 0
+enemy 4022 1 nation.quicksand.princeps 64 4000 96 0
+spawn 208 0x010d0003 4020 1
+spawn 208 0x010d0004 4021 1
+spawn 208 0x010d0005 4022 1
+# Gate N6: Bastok 9-2 Where Two Paths Converge, the Throne Room (165, slot
+# 6885) rows 7-10 (Zeid, Zeid, Shadow of Rage, Shadow of Rage), authored for a
+# level-70 party of the character and the five campaign companions (the N5
+# Antica as the anchor, scaled to the rank's level).
+enemy 4030 1 nation.throne.zeid.first 68 4200 100 0
+enemy 4031 1 nation.throne.zeid.second 70 4800 104 0
+enemy 4032 1 nation.throne.shadow.rage 66 3000 94 0
+spawn 165 0x010a5007 4030 1
+spawn 165 0x010a5008 4031 1
+spawn 165 0x010a5009 4032 1
+spawn 165 0x010a500a 4032 1
+# Gate N6: Windurst 8-1 Vain, Davoi (149, slot 6869) Purpleflash Brukdok (an
+# engine-authored choice for the owned text's unnamed "Orc carrying [item]"),
+# authored for a level-65 party; 9-2 Moon Reading, Full Moon Fountain (170,
+# slot 6890) row 1 Fenrir Prime beside the N5 aces, for a level-70 party.
+enemy 4040 1 nation.davoi.purpleflash 62 3600 92 0
+spawn 149 0x010951c1 4040 1
+enemy 4041 1 nation.fountain.fenrir.prime 70 5000 104 0
+spawn 170 0x010aa001 4041 1

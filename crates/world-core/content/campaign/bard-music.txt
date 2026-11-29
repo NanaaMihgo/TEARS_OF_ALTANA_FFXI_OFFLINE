@@ -1,0 +1,23 @@
+FFXI_BARD_MUSIC 1
+scope standalone captured canonical quotes typed life keys; no live authorization or job admission
+encoding little-endian Quote64 Key48 Origin40 Aim64; unknown tags/reserved fields/derived drift refuse
+policy qualified preJune2010; historical sources and selected numerical policy in docs/BARD_MUSIC_IMPLEMENTATION_CONTRACT.md
+capture mainBard level1..75 singing/instrumentWHOLE0..500 charisma1..999 ranks9 <=5 each <=10 per group haste0..43
+skills retained BKN1 tenths converted explicitly by actual caller; support voice only; active merits main75 only
+song eligibility dictionary78; ordinary76 merit2; no407/416; learned/source/equipment/life/world/range/LOS proved by actual caller
+clock ticks60Hz; buff120sec Requiem60 Lullaby30 Elegy120/180 Threnody60 Virelai30 Finale0; pulse180 decay600
+cast ordinary8sec singles4 HymnusMazurkaVirelai4 otherhostile2; recast24sec except ChocoboMazurkaVirelai60
+merits LullabyFinale recast minus1sec/rank; main75 MinneMinuetMadrigal add rank to named projection
+ability SV180sec shared2hours; Piano45/15sec/nohalfcast; NightTrouble1200minus150peradditionalrank; windows60 selected
+ability Night cast/recast50percent Trouble cast150percent duration200percent; old ranks no later instantcast/accuracy
+instrument N exact matching printed family; duration plus10percentperN; not universal potency; Virelai no pre2017accuracy Carol no post2017potency
+K floor((singing+instrumentSkill)/100); Requiem tier+max(N-1,0); Paeon tier+threshold138/194/306/363/411+N; Ballad tier
+Minne8tier+K+3N+merit Minuet10tier+K+floor(5N/2)+merit Madrigal6+4tier+K+N+merit Prelude10+5tier+K+N Mambo4+4tier+K+N
+AilmentResistance10+5tier+K percent cap95 only7namedailments; MarchI5II7+K+N percent cap43 affects real attackcycles and recasts
+EtudeI3+K+N II8+K+N decay1per600to1; Carol50+K resistance; Threnody40+K+5N elementdown; ElegyI25+N II50 slow
+Lullaby sleep priority1; Finale1actualdispel; Hymnus recoverygrade1 SVgrade2 qualified; MazurkaRaptor12Chocobo25percent strongest notstackFlee fieldonly
+Virelai realPET30sec; SirventeDirge10percent/rank CEloss/CEVEgeneration cap50; no unrelated substitute effects
+SV doubles RequiemPaeonBalladMinneMinuetMadrigalPreludeMamboResistanceMarchEtudeCarol power; Etude minimum2/step2
+SV doubles ThrenodyElegyLullabyVirelai duration; Hymnus grade2; FinaleMazurkaSirventeDirge unchanged; family matrix selected not official certification
+range2000cm voiceRadius800 wind1000 stringmin(2000,500+floor(skill*100/15)); instrumentcapacity2 voice1
+source player or nativeEnemy nonzero actor scene population epoch; serialnonzero monotonic; character target lives worldzero; no actor7 sentinel

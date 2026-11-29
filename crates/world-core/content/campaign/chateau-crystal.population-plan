@@ -1,0 +1,7 @@
+# Journey Abroad: owned Halver row7. Authored floor-checked position;
+# retail placement and appearance are not decoded from the actor-name resource.
+0x010e9007 interactable 5 0 5 0.3 1.8
+# Prince Trion event: verified owned door ID; authored temporary book staging.
+0x010e9028 interactable -5 0 5 0.1 0.32
+# Owned royal gardener; authored native-floor placement, temporary Hume rig.
+0x010e900e interactable -15 0 5 0.3 1.8

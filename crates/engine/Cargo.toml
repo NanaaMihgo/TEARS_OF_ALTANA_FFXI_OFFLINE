@@ -1,0 +1,12 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core engine: ECS, scheduler, transforms, scene streaming (clean-room, from scratch)"
+
+[dependencies]
+glam.workspace = true
+log.workspace = true
+bytemuck.workspace = true
+formats.workspace = true

@@ -1,0 +1,28 @@
+FFXI_PRESENTATION_PLAN 1
+# Authored actor visuals (asset_cache::area_presentation): id kind scale yaw.
+# creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
+# or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
+# from the baked rig, and the bat and Hume identities from the bundle.
+0x010ce001 creature:ROM/6/54.DAT@owned 1 0
+0x010ce002 creature:ROM/6/54.DAT@owned 1 0
+0x010ce003 creature:ROM/6/54.DAT@owned 1 0
+0x010ce004 creature:ROM/5/30.DAT@owned 1 0
+0x010ce005 creature:ROM/5/30.DAT@owned 1 0
+0x010ce006 creature:ROM/5/30.DAT@owned 1 0
+0x010ce007 creature:ROM/5/30.DAT@owned 1 0
+0x010ce016 creature:ROM/6/0.DAT@owned 1 0
+0x010ce017 creature:ROM/6/0.DAT@owned 1 0
+0x010ce018 creature:ROM/6/0.DAT@owned 1 0
+0x010ce019 creature:ROM/6/0.DAT@owned 1 0
+0x010ce01a creature:ROM/6/0.DAT@owned 1 0
+0x010ce01b creature:ROM/6/0.DAT@owned 1 0
+0x010ce01c creature:ROM/6/0.DAT@owned 1 0
+0x010ce01d creature:ROM/6/0.DAT@owned 1 0
+0x010ce01e creature:ROM/6/0.DAT@owned 1 0
+0x010ce01f creature:ROM/6/0.DAT@owned 1 0
+0x010ce020 creature:ROM/6/0.DAT@owned 1 0
+0x010ce021 creature:ROM/6/0.DAT@owned 1 0
+0x010ce022 creature:ROM/6/0.DAT@owned 1 0
+0x010ce023 creature:ROM/6/0.DAT@owned 1 0
+0x010ce252 authored-book 1 0
+0x010ce25b landscape 1 0

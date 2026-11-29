@@ -1,0 +1,4 @@
+# Authored other-nation mission givers for Port Bastok (area 236).
+0x7f000002 interactable -30 0 -8 0.3 1.8
+0x7f000005 interactable -22 0 16 0.3 1.8
+0x7f000008 interactable 8 0 -26 0.3 1.8

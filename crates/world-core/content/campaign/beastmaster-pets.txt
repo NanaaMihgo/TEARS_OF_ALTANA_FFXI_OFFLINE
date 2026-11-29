@@ -1,0 +1,71 @@
+# Native jug/food identities are retained metadata; all combat and food magnitudes are authored.
+# No Eta, post2010 jug, free supply, or arbitrary command statistics.
+FFXI_BEASTMASTER_PETS 1
+jug 1 17860 Carrot_Broth Hare_Familiar 6 23 35 5400 beast
+jug 2 17861 Famous_Carrot_Broth Keeneared_Steffi 7 43 75 5400 beast
+jug 3 17864 Herbal_Broth Sheep_Familiar 8 23 35 3600 beast
+jug 4 17865 Singing_Herbal_Broth Lullaby_Melodia 9 43 75 3600 beast
+jug 5 17876 Fish_Broth Crab_Familiar 10 23 55 1800 aquan
+jug 6 17877 Fish_Oil_Broth Courier_Carrie 11 23 75 1800 aquan
+food 1 17016 Pet_Food_Alpha 12 50 1 0
+food 2 17017 Pet_Food_Beta 24 100 1 0
+food 3 17018 Pet_Food_Gamma 36 200 2 0
+food 4 17019 Pet_Food_Delta 48 300 2 0
+food 5 17020 Pet_Food_Epsilon 60 450 3 0
+food 6 17021 Pet_Food_Zeta 72 600 3 0
+food 7 19251 Pet_Roborant 1 0 0 56
+food 8 19252 Pet_Poultice 1 0 0 644
+move 100 Foot_Kick 1 beast Damage 0 0 150 0 30 120
+move 101 Dust_Cloud 1 beast Blind 0 0 20 60 30 120
+move 102 Whirl_Claws 3 beast Damage 0 1 200 0 30 120
+move 103 Lamb_Chop 1 beast Damage 0 0 175 0 30 120
+move 104 Rage 2 beast Attack 1 0 25 60 30 120
+move 105 Sheep_Charge 1 beast Stun 0 0 150 2 30 120
+move 106 Sheep_Song 2 beast Sleep 0 1 0 30 30 120
+move 107 Bubble_Shower 1 aquan MagicDamage 0 1 125 0 30 120
+move 108 Bubble_Curtain 1 aquan Defense 1 0 25 60 30 120
+move 109 Big_Scissors 2 aquan Damage 0 0 250 0 30 120
+move 110 Scissor_Guard 2 aquan Defense 1 0 50 60 30 120
+move 111 Metallic_Body 3 aquan Stoneskin 1 0 100 60 30 120
+move 112 Helldive 1 bird Damage 0 0 175 0 30 120
+move 113 Spore 1 plantoid Paralyze 0 0 20 30 30 120
+move 114 Tail_Blow 1 lizard Stun 0 0 150 2 30 120
+move 115 Cursed_Sphere 1 vermin MagicDamage 0 1 150 0 30 120
+move 116 Jet_Stream 1 bird Damage 0 0 225 0 30 120
+move 117 Claw_Cyclone 1 beast Damage 0 1 200 0 30 120
+charm 1 revisions1-2 beast
+charm 2 revisions1-2 beast
+charm 3 revisions1-2 bird
+charm 4 revisions1-2 bird
+charm 5 revisions1-2 beast
+charm 6 revisions1-2 beast
+charm 10 revisions1-2 bird
+charm 11 revisions1-2 bird
+charm 12 revisions1-2 bird
+charm 13 revisions1-2 plantoid
+charm 14 revisions1-2 plantoid
+charm 15 revisions1-2 plantoid
+charm 19 revisions1-2 beast
+charm 21 revisions1-2 lizard
+charm 22 revisions1-2 vermin
+charm 25 revisions1-2 bird
+charm 26 revisions1-2 bird
+charm 30 revisions1-2 aquan
+charm 32 revisions1-2 bird
+charm 33 revisions1-2 bird
+charm 34 revisions1-2 plantoid
+charm 35 revisions1-2 plantoid
+charm 85 revisions1-2 beast
+charm 86 revisions1-2 beast
+charm 87 revisions1-2 beast
+charm 88 revisions1-2 beast
+charm 3008 revisions1-2 lizard
+charm 3009 revisions1-2 lizard
+charm 3010 revisions1-2 aquan
+charm 3011 revisions1-2 aquan
+charm 3013 revisions1-2 beast
+charm 3014 revisions1-2 beast
+charm 3015 revisions1-2 lizard
+charm 3016 revisions1-2 aquan
+charm 2001 revisions1-2 beast
+charm 2002 revisions1-2 beast

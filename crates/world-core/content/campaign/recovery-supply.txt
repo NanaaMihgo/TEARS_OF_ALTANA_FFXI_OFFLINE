@@ -1,0 +1,4 @@
+# Authored offline alternative; no claim these are retail merchant offers.
+FFXI_RECOVERY_SUPPLY 1
+source 1 spell.paralyna.southern 230 17719424 4623 gil 1200 no-resale
+source 1 spell.silena.southern 230 17719424 4625 gil 2400 no-resale

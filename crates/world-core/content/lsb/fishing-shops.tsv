@@ -1,0 +1,125 @@
+# FFXI New Engine: LandSandBoat shops selling rods and bait (re878).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the literal `local stock` tables of scripts/zones/*/npcs/*.lua (always-offered
+# rows) and scripts/data/guild_shops.lua (guild stock; price: its buy curve at
+# the item's target stock).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re878).
+# Derived by <work-dir>/re878/tools/write_fishing.py.
+# world_core::fishing reads it (the ENGINE fishing supplies of a zone).
+# Columns: zone npc kind open close item price
+#   kind    shop or guild; open close: guild hours (Vana'diel hours), "-"
+#           for a shop.
+4	Pohka Chichiyowahl	shop	-	-	17382	11845
+4	Pohka Chichiyowahl	shop	-	-	17388	1238
+46	Cehn Teyohngo	guild	1	23	17387	4077
+46	Cehn Teyohngo	guild	1	23	17395	9
+46	Cehn Teyohngo	guild	1	23	17399	2394
+46	Cehn Teyohngo	guild	1	23	17400	691
+46	Cehn Teyohngo	guild	1	23	17407	271
+47	Pashi Maccaleh	guild	1	23	17387	4077
+47	Pashi Maccaleh	guild	1	23	17395	9
+47	Pashi Maccaleh	guild	1	23	17399	2394
+47	Pashi Maccaleh	guild	1	23	17400	691
+47	Pashi Maccaleh	guild	1	23	17407	271
+50	Dwago	shop	-	-	17395	9
+50	Dwago	shop	-	-	17396	3
+50	Wahnid	guild	1	18	16992	52
+50	Wahnid	guild	1	18	16993	52
+50	Wahnid	guild	1	18	16994	52
+50	Wahnid	guild	1	18	16996	52
+50	Wahnid	guild	1	18	16997	52
+50	Wahnid	guild	1	18	16998	30
+50	Wahnid	guild	1	18	16999	52
+50	Wahnid	guild	1	18	17000	52
+50	Wahnid	guild	1	18	17380	25740
+50	Wahnid	guild	1	18	17382	9657
+50	Wahnid	guild	1	18	17383	1980
+50	Wahnid	guild	1	18	17385	6471
+50	Wahnid	guild	1	18	17387	4077
+50	Wahnid	guild	1	18	17388	934
+50	Wahnid	guild	1	18	17389	332
+50	Wahnid	guild	1	18	17390	145
+50	Wahnid	guild	1	18	17391	44
+50	Wahnid	guild	1	18	17392	213
+50	Wahnid	guild	1	18	17393	213
+50	Wahnid	guild	1	18	17394	221
+50	Wahnid	guild	1	18	17395	9
+50	Wahnid	guild	1	18	17396	3
+50	Wahnid	guild	1	18	17399	2394
+50	Wahnid	guild	1	18	17400	774
+50	Wahnid	guild	1	18	17401	688
+50	Wahnid	guild	1	18	17402	859
+50	Wahnid	guild	1	18	17403	375
+50	Wahnid	guild	1	18	17404	540
+50	Wahnid	guild	1	18	17405	540
+50	Wahnid	guild	1	18	17407	303
+58	Jidwahn	guild	1	23	17387	4077
+58	Jidwahn	guild	1	23	17395	9
+58	Jidwahn	guild	1	23	17399	2394
+58	Jidwahn	guild	1	23	17400	691
+58	Jidwahn	guild	1	23	17407	271
+59	Yahliq	guild	1	23	17387	4077
+59	Yahliq	guild	1	23	17395	9
+59	Yahliq	guild	1	23	17399	2394
+59	Yahliq	guild	1	23	17400	691
+59	Yahliq	guild	1	23	17407	271
+230	Lusiane	shop	-	-	17389	540
+230	Lusiane	shop	-	-	17390	236
+230	Lusiane	shop	-	-	17391	72
+230	Lusiane	shop	-	-	17395	12
+230	Lusiane	shop	-	-	17396	4
+234	Gelzerio	shop	-	-	17389	535
+234	Gelzerio	shop	-	-	17390	236
+234	Gelzerio	shop	-	-	17391	71
+234	Gelzerio	shop	-	-	17395	12
+234	Gelzerio	shop	-	-	17396	4
+238	Ensasa	shop	-	-	17395	12
+238	Ensasa	shop	-	-	17396	4
+240	Babubu	guild	3	18	16992	52
+240	Babubu	guild	3	18	16993	52
+240	Babubu	guild	3	18	16994	52
+240	Babubu	guild	3	18	16996	52
+240	Babubu	guild	3	18	16997	52
+240	Babubu	guild	3	18	16998	30
+240	Babubu	guild	3	18	16999	52
+240	Babubu	guild	3	18	17000	52
+240	Babubu	guild	3	18	17380	25740
+240	Babubu	guild	3	18	17382	9657
+240	Babubu	guild	3	18	17383	1980
+240	Babubu	guild	3	18	17385	6471
+240	Babubu	guild	3	18	17387	4077
+240	Babubu	guild	3	18	17388	934
+240	Babubu	guild	3	18	17389	332
+240	Babubu	guild	3	18	17390	145
+240	Babubu	guild	3	18	17391	44
+240	Babubu	guild	3	18	17392	213
+240	Babubu	guild	3	18	17393	213
+240	Babubu	guild	3	18	17394	221
+240	Babubu	guild	3	18	17395	9
+240	Babubu	guild	3	18	17396	3
+240	Babubu	guild	3	18	17399	2394
+240	Babubu	guild	3	18	17400	774
+240	Babubu	guild	3	18	17401	688
+240	Babubu	guild	3	18	17402	859
+240	Babubu	guild	3	18	17403	375
+240	Babubu	guild	3	18	17404	540
+240	Babubu	guild	3	18	17405	540
+240	Babubu	guild	3	18	17407	303
+248	Dohdjuma	shop	-	-	17395	12
+248	Graegham	guild	3	18	17382	9657
+248	Graegham	guild	3	18	17383	1980
+248	Graegham	guild	3	18	17384	9657
+248	Graegham	guild	3	18	17387	4077
+248	Graegham	guild	3	18	17388	1045
+248	Graegham	guild	3	18	17399	2394
+248	Mendoline	guild	3	18	17382	9657
+248	Mendoline	guild	3	18	17383	1980
+248	Mendoline	guild	3	18	17384	9657
+248	Mendoline	guild	3	18	17387	4077
+248	Mendoline	guild	3	18	17388	1045
+248	Mendoline	guild	3	18	17399	2394
+249	Pikini-Mikini	shop	-	-	17395	12
+250	Toji Mumosulah	shop	-	-	16993	71
+250	Toji Mumosulah	shop	-	-	16998	40
+252	Solby-Maholby	shop	-	-	17395	9

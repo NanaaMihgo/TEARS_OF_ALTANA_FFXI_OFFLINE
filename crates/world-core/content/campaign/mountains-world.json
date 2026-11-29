@@ -1,0 +1,154 @@
+{
+  "format": "ffxi-mountains-world-layout-v1",
+  "revision": 1,
+  "notes": "Owned identities/rigs/landscape; camps, selected ??? associations, balance and marker proxies authored. Post-2012 always-present frigicite points; full NM abilities pending.",
+  "areas": {
+    "xarcabard": {
+      "ordinal": 112,
+      "slot": 6832,
+      "bundle": "xarcabard-play.bin",
+      "spawn": [
+        570,
+        1.222152,
+        20
+      ],
+      "actors": [
+        [
+          17235969,
+          "hostile",
+          520,
+          -0.299994,
+          20,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17235970,
+          "hostile",
+          530,
+          -0.299997,
+          20,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17236349,
+          "interactable",
+          560,
+          1.5,
+          20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17236204,
+          "hostile",
+          340,
+          29.5,
+          360,
+          0.3,
+          1.8,
+          "creature:67d77cfed3fc4039",
+          1
+        ],
+        [
+          17236203,
+          "hostile",
+          580,
+          9.5,
+          280,
+          0.3,
+          1.8,
+          "creature:c67d680346547a09",
+          1
+        ],
+        [
+          17236202,
+          "hostile",
+          -20,
+          25.5,
+          -464,
+          0.3,
+          1.8,
+          "creature:d683a5f7499b698a",
+          1
+        ],
+        [
+          17236307,
+          "interactable",
+          340,
+          27.853796,
+          380,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17236308,
+          "interactable",
+          580,
+          7.853796,
+          300,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17236309,
+          "interactable",
+          -20,
+          25.4,
+          -488,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "a44c6f60d98e31e8": "skeleton-warrior",
+        "67d77cfed3fc4039": "tiger",
+        "c67d680346547a09": "coeurl",
+        "d683a5f7499b698a": "hound"
+      },
+      "shop": {
+        "actor": 17236349,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            884,
+            0,
+            90
+          ],
+          [
+            861,
+            0,
+            180
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17236349,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17235969,
+          17235970
+        ]
+      },
+      "before": "xarcabard-shadow.area"
+    }
+  }
+}

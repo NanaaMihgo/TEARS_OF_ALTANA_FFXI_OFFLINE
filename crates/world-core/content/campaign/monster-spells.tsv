@@ -1,0 +1,77 @@
+# FFXI New Engine: field monster spells and melee added effects (re723).
+# world_core::monster_spells. Which field monsters cast, what they cast, how
+# often and how hard, and which monsters' melee carries an added effect, are
+# SERVER data the client files do not hold; this table is ENGINE-AUTHORED (the
+# engine is its own server). No emulator or retail server data was used.
+#
+# What is OWNED and checked by the owned tests:
+#   - every spell: its id and English name are the owned spell table's
+#     (slot 11 with the names of 55702), and the engine's own spell catalog
+#     (campaign magic) holds it with its owned MP and 60 Hz cast/recast;
+#   - every caster species: the engine's monster model table renders it with
+#     an owned model whose own scheduler set has the cast routines (`cabk`
+#     black, `cawh` white) and their release (`shbk` / `shwh`), so the owned
+#     client can present it casting.
+# What a caster casts follows the engine's own job levels: a black caster
+# casts the BLM spells of the table a BLM of its level knows, a white caster
+# the WHM ones (the levels are the owned spell table's). The role of a species
+# is engine-authored from owned evidence (the weapon its owned model holds:
+# a staff for black, a club for white, as asset_cache::monster_models notes)
+# and public lore (cited `lore:`); strength, MP and timing are engine balance
+# (docs/RE_COMPLETION_PROGRAM.md re723), not retail values.
+#
+# role     <role> <job> <mp per level> <first seconds> <between seconds> <lore>
+#          job: the job whose owned spell levels gate the role's spells;
+#          the caster's MP pool is level x mp per level; it casts at most
+#          once per `between` seconds, the first time `first` seconds into
+#          the fight.
+# species  <owned zone name> <role> <basis>
+#          an ordinary field species that casts (named and scripted monsters
+#          keep their own behaviour and are not listed).
+# spell    <role> <owned spell id> <owned name> <use> <percent> <effect>
+#          <seconds> <weight>
+#   use       damage: the spell's engine potency (campaign magic) x percent,
+#             the enemy-spell level correction, the engine's resistance
+#             tiers, the target's bar/shell/defense traits;
+#             enfeeble: the effect for `seconds` (the player/companion
+#             afflictions the engine already has) unless resisted;
+#             heal: the caster restores percent of its maximum HP (cast only
+#             below half HP).
+#   weight    the share of the role's picks among the spells it may cast.
+# added    <owned zone name> <effect> <chance percent> <seconds> <lore>
+#          a landed melee hit of that species also inflicts the effect (the
+#          engine's afflictions) on the chance.
+FFXI_MONSTER_SPELLS 1
+role	black	BLM	4	10	30	lore: staff-bearing beastmen mages and ghosts cast black (elemental and enfeebling) magic
+role	white	WHM	4	10	30	lore: club-bearing beastmen priests cast white (healing and divine) magic
+species	Yagudo Scribe	black	owned model 584 holds a staff; own cabk/shbk
+species	Yagudo Votary	black	owned model 589 holds a staff; own cabk/shbk
+species	Yagudo Herald	black	owned model 596 holds a staff; own cabk/shbk
+species	Ruby Quadav	black	owned model 661 holds a staff; own cabk/shbk
+species	Spinel Quadav	black	owned model 666 holds a staff; own cabk/shbk
+species	Zircon Quadav	black	owned model 669 holds a staff; own cabk/shbk
+species	Goblin Bombardier	black	owned model 493 holds a staff; own cabk/shbk
+species	Poltergeist	black	owned model 368 (ghost rig) has its own cabk/shbk; a ghost
+species	Yagudo Acolyte	white	owned model 583 holds a club; own cawh/shwh
+species	Yagudo Priest	white	owned model 597 holds a club; own cawh/shwh
+species	Elder Quadav	white	owned model 663 holds a club; own cawh/shwh
+species	Sapphire Quadav	white	owned model 671 holds a club; own cawh/shwh
+species	Goblin Field Doctor	white	owned model 488 (staff); a healer by its name
+spell	black	159	Stone	damage	50	none	0	4
+spell	black	169	Water	damage	50	none	0	3
+spell	black	154	Aero	damage	50	none	0	3
+spell	black	144	Fire	damage	50	none	0	2
+spell	black	149	Blizzard	damage	50	none	0	2
+spell	black	164	Thunder	damage	50	none	0	2
+spell	black	220	Poison	enfeeble	0	poison	60	2
+spell	black	254	Blind	enfeeble	0	blind	60	2
+spell	white	1	Cure	heal	15	none	0	5
+spell	white	28	Banish	damage	50	none	0	3
+spell	white	58	Paralyze	enfeeble	0	paralyze	60	2
+spell	white	59	Silence	enfeeble	0	silence	60	1
+added	Bumblebee	poison	15	30	lore: bees carry a venomous stinger (their Sharp Sting poisons)
+added	Huge Hornet	poison	15	30	lore: hornets carry a venomous stinger
+added	Huge Wasp	poison	15	30	lore: wasps carry a venomous stinger
+added	Killer Bee	poison	15	30	lore: bees carry a venomous stinger
+added	Death Wasp	poison	15	30	lore: wasps carry a venomous stinger
+added	Poison Funguar	poison	10	30	lore: a toxic fungus, poisonous by its name

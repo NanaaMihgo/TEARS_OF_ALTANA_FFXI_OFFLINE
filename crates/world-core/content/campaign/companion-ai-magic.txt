@@ -1,0 +1,5 @@
+# Authored offline companion healing/recovery tactics.
+FFXI_COMPANION_AI_MAGIC 1
+record NAR1 revision1 append-only save115 journal-r99 6-casters 7-independent-cooldowns
+policy raise active-placed-fallen-companion only highest-eligible-tier no-duplicate-pending-cast paid-mp-recast weakness
+policy area-healing cura-caster-centered curaga-target-centered existing-range-area-los minimum-two-wounded minimum-mp-sufficient-otherwise-strongest-affordable

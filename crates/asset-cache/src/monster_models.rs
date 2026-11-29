@@ -1,0 +1,813 @@
+//! Gate M1: the engine-authored monster → owned model table.
+//!
+//! The engine is its own server, so which owned monster model a hostile
+//! species renders with is engine content, not decoded retail data. Each row
+//! names an owned monster model id (the owned slot table resolves file id =
+//! 1300 + model id), the exact owned DAT it converts from, the export rule
+//! used for its four presentation clips, a size, the expected converted cache
+//! fingerprint and an honest confidence note. Rows are keyed by the hostile
+//! actor name the engine reads from the owned zone entity-name tables, so
+//! every actor of that species in every area renders with the same model.
+//! Explicit `entity:xxxxxxxx` rows bind event-only non-PC participants without
+//! treating a generic name such as `01` as a species in every zone.
+use crate::creature::Creature;
+use std::path::Path;
+
+pub const SOURCE: &str = include_str!("monster_models.tsv");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Export {
+    /// Ordinary owned rig with its own idle/run/strike/death clips.
+    Owned,
+    /// Owned rig that never walks; Move is an alias of its owned idle.
+    OwnedStationary,
+    /// An owned rig without a death clip; the defeated actor must be hidden.
+    OwnedHiddenDefeat,
+    /// An owned noncombatant with idle/move clips and explicit idle aliases
+    /// for the unused strike and defeat presentation slots.
+    OwnedInteractable,
+    /// Mammet's actual body with its owned ded5 death aliased to Downed.
+    OwnedMammet,
+    /// re756: a town NPC's own model (`Creature::load_owned_npc`); never a
+    /// hostile export.
+    OwnedNpc,
+    /// re767: a hostile body split into three PC-style bone layers
+    /// (`Creature::load_owned_layered`: the shadows).
+    OwnedLayered,
+    /// re767: a hostile rig with no strike clip whose battle stance is its
+    /// Strike (`Creature::load_owned_battle_stance`: the elementals).
+    OwnedBattleStance,
+    /// re778: a hostile rig whose `ded1` is a death overlay of its corpse
+    /// layer (`Creature::load_owned_death_overlay`: the gnat).
+    OwnedDeathOverlay,
+    /// An existing converted cache in the package (path relative to the catalog).
+    Cache,
+}
+
+impl Export {
+    /// re767: an export that presents a hostile combatant (its own strike
+    /// and death, or the explicit hostile aliases), never a friendly one.
+    pub fn hostile(self) -> bool {
+        matches!(
+            self,
+            Self::Owned
+                | Self::OwnedStationary
+                | Self::OwnedHiddenDefeat
+                | Self::OwnedLayered
+                | Self::OwnedBattleStance
+                | Self::OwnedDeathOverlay
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Confidence {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Row {
+    pub name: String,
+    pub family: String,
+    /// Owned monster model id; `None` for an existing package cache.
+    pub model: Option<u16>,
+    pub source: String,
+    pub export: Export,
+    pub scale: f32,
+    pub identity: u64,
+    pub confidence: Confidence,
+    pub note: String,
+}
+
+impl Row {
+    /// Short file name for the converted cache of this row's model.
+    pub fn cache_name(&self) -> String {
+        match self.model {
+            Some(model) => format!("{model}-{}.creature", self.family),
+            None => format!("{}-{:016x}.creature", self.family, self.identity),
+        }
+    }
+    /// Convert the row's owned model (or read its package cache) and check the
+    /// converted fingerprint against the authored one.
+    pub fn load(&self, owned: &Path, catalog_dir: &Path) -> Result<Creature, String> {
+        let source = Path::new(&self.source);
+        let creature = match self.export {
+            Export::Owned => Creature::load_owned_candidate(owned, source),
+            Export::OwnedStationary => Creature::load_owned_stationary(owned, source),
+            Export::OwnedHiddenDefeat => Creature::load_owned_hidden_defeat(owned, source),
+            Export::OwnedInteractable => Creature::load_owned_interactable(owned, source),
+            Export::OwnedMammet => Creature::load_owned_mammet(owned, source),
+            Export::OwnedNpc => Creature::load_owned_npc(owned, source),
+            Export::OwnedLayered => Creature::load_owned_layered(owned, source),
+            Export::OwnedBattleStance => Creature::load_owned_battle_stance(owned, source),
+            Export::OwnedDeathOverlay => Creature::load_owned_death_overlay(owned, source),
+            Export::Cache => return checked(Creature::read(&catalog_dir.join(source))?, self),
+        }
+        .map_err(|e| format!("{}: {e}", self.name))?;
+        checked(creature, self)
+    }
+}
+
+fn checked(creature: Creature, row: &Row) -> Result<Creature, String> {
+    let identity = creature.identity()?;
+    if identity != row.identity {
+        return Err(format!(
+            "{}: converted model {identity:016x} differs from authored {:016x}",
+            row.name, row.identity
+        ));
+    }
+    Ok(creature)
+}
+
+pub fn table() -> Result<Vec<Row>, String> {
+    parse(SOURCE)
+}
+
+pub fn lookup<'a>(rows: &'a [Row], name: &str) -> Option<&'a Row> {
+    rows.iter().find(|r| r.name == name)
+}
+
+/// re765: the owned models of the `lsb-model:<model>` rows (re756's
+/// LandSandBoat species, found only by a spawn's pool model), sorted and
+/// without models another row of the table already renders with another
+/// rig. re789: a row drawing the same converted rig (an event or battlefield
+/// actor's `entity:` row on the species' own model, as re781's second
+/// Quadav and re789's Antican trio) leaves the species in the set.
+pub fn species_models() -> Result<Vec<u16>, String> {
+    let rows = table()?;
+    let mut out: Vec<u16> = rows
+        .iter()
+        .filter(|r| r.name.starts_with("lsb-model:"))
+        .filter(|r| {
+            !rows.iter().any(|o| {
+                !o.name.starts_with("lsb-model:") && o.model == r.model && o.identity != r.identity
+            })
+        })
+        .filter_map(|r| r.model)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    Ok(out)
+}
+
+/// re752: the rig of a field monster: its name's row, else (a LandSandBoat
+/// spawn whose name the table does not list) the species row of its pool's
+/// look model, the client model id LandSandBoat records (the first such row
+/// by name among the ordinary owned rigs).
+pub fn lookup_field<'a>(rows: &'a [Row], name: &str, model: Option<u16>) -> Option<&'a Row> {
+    lookup(rows, name).or_else(|| {
+        let model = model?;
+        rows.iter()
+            .filter(|r| {
+                !r.name.starts_with("entity:") && r.model == Some(model) && r.export.hostile()
+            })
+            .min_by(|a, b| a.name.cmp(&b.name))
+    })
+}
+
+/// re752: the LandSandBoat pool look model of field spawn `id`, if it is a
+/// LandSandBoat row.
+pub fn field_model(id: u32) -> Option<u16> {
+    let spawn = world_core::field_spawns::spawn(id)?;
+    let t = world_core::lsb_mobs::tables().ok()?;
+    t.pool(t.spawn(spawn.lsb?)?).map(|p| p.model)
+}
+
+pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
+    let mut rows: Vec<Row> = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let bad = |what: &str| format!("monster model table line {}: {what}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() != 9 || f.iter().any(|s| s.is_empty()) {
+            return Err(bad("expected 9 non-empty tab-separated fields"));
+        }
+        let export = match f[4] {
+            "owned" => Export::Owned,
+            "owned-stationary" => Export::OwnedStationary,
+            "owned-hidden-defeat" => Export::OwnedHiddenDefeat,
+            "owned-interactable" => Export::OwnedInteractable,
+            "owned-mammet" => Export::OwnedMammet,
+            "owned-npc" => Export::OwnedNpc,
+            "owned-layered" => Export::OwnedLayered,
+            "owned-battle-stance" => Export::OwnedBattleStance,
+            "owned-death-overlay" => Export::OwnedDeathOverlay,
+            "cache" => Export::Cache,
+            _ => return Err(bad("unknown export")),
+        };
+        let model = match (f[2], export) {
+            ("-", Export::Cache) => None,
+            (
+                m,
+                Export::Owned
+                | Export::OwnedStationary
+                | Export::OwnedHiddenDefeat
+                | Export::OwnedInteractable
+                | Export::OwnedMammet
+                | Export::OwnedNpc
+                | Export::OwnedLayered
+                | Export::OwnedBattleStance
+                | Export::OwnedDeathOverlay,
+            ) => Some(m.parse::<u16>().map_err(|_| bad("model id"))?),
+            _ => return Err(bad("model id / export mismatch")),
+        };
+        let scale: f32 = f[5].parse().map_err(|_| bad("scale"))?;
+        let identity = u64::from_str_radix(f[6], 16).map_err(|_| bad("identity"))?;
+        let confidence = match f[7] {
+            "high" => Confidence::High,
+            "medium" => Confidence::Medium,
+            "low" => Confidence::Low,
+            _ => return Err(bad("confidence")),
+        };
+        let source = Path::new(f[3]);
+        if f[6].len() != 16
+            || identity == 0
+            || !(0.1..=4.).contains(&scale)
+            || source
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
+            || rows.iter().any(|r| r.name == f[0])
+            || rows
+                .iter()
+                .any(|r| r.model == model && model.is_some() && r.identity != identity)
+        {
+            return Err(bad("invalid, duplicate or inconsistent row"));
+        }
+        rows.push(Row {
+            name: f[0].into(),
+            family: f[1].into(),
+            model,
+            source: f[3].into(),
+            export,
+            scale,
+            identity,
+            confidence,
+            note: f[8].into(),
+        });
+    }
+    if rows.is_empty() {
+        return Err("Empty monster model table.".into());
+    }
+    Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn authored_table_is_consistent() {
+        let rows = table().unwrap();
+        assert!(rows.len() >= 100);
+        // Every family keeps one name→model choice per species and a model id
+        // always converts to the same cache in every row that names it.
+        for row in &rows {
+            for other in &rows {
+                if row.model.is_some() && row.model == other.model {
+                    assert_eq!(row.identity, other.identity);
+                    assert_eq!(row.family, other.family, "{}", row.name);
+                }
+            }
+        }
+        let get = |n| lookup(&rows, n).unwrap();
+        // Plural "Bats" names are the three-bat swarm, single bats are not.
+        assert_eq!(get("Ding Bats").model, Some(260));
+        assert_eq!(get("Moon Bat").model, Some(257));
+        // Beastmen render as their own nation's beastman, never a goblin or a Hume.
+        assert_eq!(get("Orcish Fodder").family, "orc");
+        assert_eq!(get("Young Quadav").family, "quadav");
+        assert_eq!(get("Yagudo Initiate").family, "yagudo");
+        assert_eq!(get("Tunnel Worm").export, Export::OwnedStationary);
+        assert!(lookup(&rows, "Maat").is_none());
+    }
+    #[test]
+    fn owned_rows_reproduce_their_authored_fingerprints() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let rows = table().unwrap();
+        for name in [
+            "Orcish Fodder",
+            "Ding Bats",
+            "Tunnel Worm",
+            "Goobbue",
+            "entity:01098014",
+            "entity:01098020",
+            "entity:01098016",
+            "entity:01098017",
+            "entity:01098019",
+            "Mammet-19 Epsilon",
+            // re807: the two Jugner Forest [S] quest Orcs.
+            "entity:01052176",
+            "entity:01052178",
+            // re814: La Vaule [S]'s battlefield dragon.
+            "entity:01055131",
+            // re835: Jugner Forest's mission 10 treant.
+            "entity:010681dd",
+        ] {
+            let row = lookup(&rows, name).unwrap();
+            row.load(Path::new(&root), Path::new(".")).unwrap();
+        }
+    }
+    /// re724: every catalog hostile the packaged world drew as a Hume
+    /// stand-in (`monster_models event-missing`) converts to its authored
+    /// rig, which the event creature registry now carries.
+    #[test]
+    fn hume_stand_in_hostiles_convert_to_their_authored_rigs() {
+        let rows = table().unwrap();
+        let names = [
+            "Orcish Fodder",
+            "Goblin Ambusher",
+            "Ghoul",
+            "Fodderchief Vokdek",
+            "Sureshot Snatgat",
+            "Strongarm Zodvad",
+            "Boggelmann",
+            "Minotaur",
+            "Mammet-19 Epsilon",
+            "Lioumere",
+            "Bugbby",
+            "Ul'aern",
+            "Imperial Gear",
+            "Imperial Gears",
+        ];
+        let identities: std::collections::BTreeSet<u64> = names
+            .iter()
+            .map(|n| lookup(&rows, n).unwrap().identity)
+            .collect();
+        assert_eq!(identities.len(), names.len());
+        assert_eq!(lookup(&rows, "Orcish Fodder").unwrap().model, Some(616));
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        for name in names {
+            let rig = lookup(&rows, name)
+                .unwrap()
+                .load(Path::new(&root), Path::new("."))
+                .unwrap();
+            assert!(!rig
+                .mesh(crate::creature::Motion::Idle, 0.)
+                .unwrap()
+                .is_empty());
+        }
+    }
+    /// re765: the battle-effect `species` set: the lsb-model rows' models,
+    /// none another row renders, each one's converted identity naming it
+    /// back (the battle runtime finds a drawn rig's routines by identity).
+    /// re789: the Zilart battlefield opponents are drawn on their
+    /// LandSandBoat looks (entity rows, found before their name), not the
+    /// Hume stand-in; the species set keeps the Antica looks they share.
+    #[test]
+    fn zilart_opponents_have_their_own_models() {
+        let rows = table().unwrap();
+        for (entity, model) in [
+            (0x010a8001u32, 1297u16),
+            (0x010a8002, 1280),
+            (0x010a8003, 1270),
+            (0x010b3001, 799),
+            (0x010b5003, 776),
+            (0x010b4001, 784),
+            (0x010b4004, 786),
+            (0x010b400d, 785),
+            (0x010b4010, 787),
+            (0x010b4013, 788),
+            (0x01024009, 1309),
+            (0x0102400a, 779),
+        ] {
+            let row = lookup(&rows, &format!("entity:{entity:08x}")).unwrap();
+            assert_eq!(row.model, Some(model), "{entity:08x}");
+        }
+        let species = species_models().unwrap();
+        assert!(species.contains(&1297) && species.contains(&1280));
+    }
+    /// re924: every event-only cast member with a LandSandBoat model of its
+    /// own (`world_core::lsb_npcs::event_cast`) has an entity row on that
+    /// model, so the event rigs are baked for it; with the owned install
+    /// each converts to its recorded fingerprint.
+    #[test]
+    fn the_glint_cast_has_entity_rows_on_its_own_models() {
+        let rows = table().unwrap();
+        let cast: Vec<_> = world_core::lsb_npcs::event_cast(138).collect();
+        assert!(!cast.is_empty());
+        for (id, name, model) in &cast {
+            let row =
+                lookup(&rows, &format!("entity:{id:08x}")).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!(row.model, Some(*model), "{name}");
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        for (id, name, _) in &cast {
+            let row = lookup(&rows, &format!("entity:{id:08x}")).unwrap();
+            if !seen.insert(row.identity) {
+                continue;
+            }
+            let rig = row
+                .load(Path::new(&root), Path::new("."))
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(rig.identity().unwrap(), row.identity, "{name}");
+        }
+    }
+    #[test]
+    fn species_models_are_the_landsandboat_rows_and_resolve_by_identity() {
+        let rows = table().unwrap();
+        let models = species_models().unwrap();
+        assert!(models.len() >= 100, "{}", models.len());
+        assert!(models.windows(2).all(|w| w[0] < w[1]));
+        for m in [416u16, 392, 340, 396, 408] {
+            assert!(models.contains(&m), "{m}");
+        }
+        for m in &models {
+            let row = lookup(&rows, &format!("lsb-model:{m}")).unwrap();
+            assert!(rows.iter().all(|o| o.name.starts_with("lsb-model:")
+                || o.model != Some(*m)
+                || o.identity == row.identity));
+            let named = crate::action_effects::battle::creature_model(row.identity);
+            // An identity shared with an earlier row (one owned rig under
+            // two model ids) names that row's model, whose routines the
+            // rig then plays.
+            assert!(named.is_some(), "{m}");
+        }
+    }
+    /// re756: the LandSandBoat look-model rows are found by a spawn's pool
+    /// model, never by name, and convert to their authored rigs with their
+    /// own move, strike and death clips.
+    #[test]
+    fn landsandboat_model_rows_are_found_by_pool_model() {
+        let rows = table().unwrap();
+        let lsb: Vec<&Row> = rows
+            .iter()
+            .filter(|r| r.name.starts_with("lsb-model:"))
+            .collect();
+        assert!(lsb.len() >= 100, "{}", lsb.len());
+        for r in &lsb {
+            assert_eq!(r.name, format!("lsb-model:{}", r.model.unwrap()));
+            assert!(r.export.hostile(), "{}", r.name);
+        }
+        // Opo-opo 416, sapling 392, sheep 340, crawler 396, beetle 408.
+        for (name, model, family) in [
+            ("Young Opo-opo", 416, "opo_opo"),
+            ("Wandering Sapling", 392, "sapling"),
+            ("Mad Sheep", 340, "sheep"),
+            ("Crawler", 396, "crawler"),
+            ("Stag Beetle", 408, "beetle"),
+        ] {
+            assert!(lookup(&rows, name).is_none(), "{name}");
+            let row = lookup_field(&rows, name, Some(model)).unwrap();
+            assert_eq!((row.model, row.family.as_str()), (Some(model), family));
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        for model in [416u16, 392, 340, 396, 408] {
+            let row = lookup(&rows, &format!("lsb-model:{model}")).unwrap();
+            let rig = row.load(Path::new(&root), Path::new(".")).unwrap();
+            for motion in [
+                crate::creature::Motion::Move,
+                crate::creature::Motion::Strike,
+                crate::creature::Motion::Downed,
+            ] {
+                assert!(rig.period(motion).unwrap() > 0.);
+            }
+        }
+    }
+
+    /// re767: the rows re767 added are found by their pool models: the
+    /// gigas whose flaps the reader now takes, the shadows (layered), the
+    /// elementals (battle stance) and the later model range (2033 gnole,
+    /// resolved through `formats::ftable::model_slot`), and convert to
+    /// their authored rigs.
+    #[test]
+    fn re767_rows_are_found_by_pool_model_and_convert() {
+        let rows = table().unwrap();
+        for (model, family, export) in [
+            (708u16, "gigas", Export::Owned),
+            (384, "hecteyes", Export::Owned),
+            (531, "shadow", Export::OwnedLayered),
+            (436, "elemental", Export::OwnedBattleStance),
+            (440, "elemental", Export::OwnedBattleStance),
+            (2033, "gnole", Export::Owned),
+            (2012, "gnat", Export::OwnedDeathOverlay),
+        ] {
+            let row = lookup_field(&rows, "no such name", Some(model)).unwrap();
+            assert_eq!(
+                (row.family.as_str(), row.export),
+                (family, export),
+                "{model}"
+            );
+        }
+        assert_eq!(formats::ftable::model_slot(2033), 51795 + 533);
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
+        for model in [708u16, 384, 531, 436, 440, 2033, 2246, 2012] {
+            let row = lookup(&rows, &format!("lsb-model:{model}")).unwrap();
+            let file = tables
+                .resolve(formats::ftable::model_slot(model) as usize)
+                .unwrap();
+            assert_eq!(file.relative_path(), row.source, "{model}");
+            row.load(Path::new(&root), Path::new(".")).unwrap();
+        }
+    }
+
+    /// re904: the SoA frontier species of Foret de Hennetiel and Sih Gates
+    /// are found by their LandSandBoat pool models and convert to their
+    /// authored owned rigs with their own move, strike and defeat clips.
+    #[test]
+    fn re904_frontier_rows_are_found_by_pool_model_and_convert() {
+        let rows = table().unwrap();
+        let expected = [
+            (294u16, "slime", Export::Owned),
+            (349, "pugil", Export::Owned),
+            (1350, "eft", Export::Owned),
+            (1353, "diremite", Export::Owned),
+            (1729, "orobon", Export::Owned),
+            (1748, "chigoe", Export::OwnedHiddenDefeat),
+            (1934, "leech", Export::Owned),
+            (1936, "bee", Export::Owned),
+            (2013, "gnat", Export::OwnedDeathOverlay),
+            (2150, "elemental", Export::Owned),
+            (2151, "elemental", Export::Owned),
+            (2520, "velkk", Export::Owned),
+            (2525, "velkk", Export::Owned),
+            (2530, "leafkin", Export::Owned),
+            (2535, "twitherym", Export::Owned),
+            (2536, "twitherym", Export::Owned),
+            (2545, "chapuli", Export::Owned),
+            (2555, "craklaw", Export::Owned),
+            (2565, "umbril", Export::Owned),
+            (2570, "acuex", Export::Owned),
+            (2575, "heartwing", Export::Owned),
+            (2666, "frog", Export::Owned),
+        ];
+        for (model, family, export) in expected {
+            let row = lookup_field(&rows, "no such name", Some(model)).unwrap();
+            assert_eq!(row.name, format!("lsb-model:{model}"));
+            assert_eq!(
+                (row.family.as_str(), row.export),
+                (family, export),
+                "{model}"
+            );
+        }
+        // Not rows: the notorious Numbing Blossom 2776 and Pungent Fungus
+        // 2775 (owned-npc bodies, no move or strike clip) and the Fomor
+        // Pioneer 2867 (no single owned creature rig).
+        for model in [2775u16, 2776, 2867] {
+            assert!(lookup_field(&rows, "no such name", Some(model)).is_none());
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
+        for (model, _, export) in expected {
+            let row = lookup(&rows, &format!("lsb-model:{model}")).unwrap();
+            let file = tables
+                .resolve(formats::ftable::model_slot(model) as usize)
+                .unwrap();
+            assert_eq!(file.relative_path(), row.source, "{model}");
+            let rig = row.load(Path::new(&root), Path::new(".")).unwrap();
+            let mut motions = vec![
+                crate::creature::Motion::Move,
+                crate::creature::Motion::Strike,
+            ];
+            if export != Export::OwnedHiddenDefeat {
+                motions.push(crate::creature::Motion::Downed);
+            }
+            for motion in motions {
+                assert!(rig.period(motion).unwrap() > 0., "{model} {motion:?}");
+            }
+        }
+    }
+
+    /// re905: the [S] glacier and Castle Zvahl Baileys [S] species re860
+    /// left without a rig are found by their pool models, each on its own
+    /// owned file (never another creature's), and convert to their authored
+    /// rigs with their own move and strike clips (the gargouille has no
+    /// `ded0`: hidden at defeat).
+    #[test]
+    fn re905_rows_are_found_by_pool_model_and_convert() {
+        let rows = table().unwrap();
+        let cases: [(u16, &str, Export); 20] = [
+            (271, "gigas", Export::Owned),
+            (274, "gigas", Export::Owned),
+            (275, "gigas", Export::Owned),
+            (421, "dragon", Export::Owned),
+            (747, "demon", Export::Owned),
+            (750, "demon", Export::Owned),
+            (752, "demon", Export::Owned),
+            (755, "demon", Export::Owned),
+            (1360, "taurus", Export::Owned),
+            (1841, "corpselight", Export::Owned),
+            (2218, "demon", Export::Owned),
+            (2219, "demon", Export::Owned),
+            (2220, "demon", Export::Owned),
+            (2221, "demon", Export::Owned),
+            (2222, "amphiptere", Export::Owned),
+            (2223, "ruszor", Export::Owned),
+            (2225, "gargouille", Export::OwnedHiddenDefeat),
+            (2236, "imp", Export::Owned),
+            (265, "ahriman", Export::Owned),
+            (2046, "orc", Export::Owned),
+        ];
+        for (model, family, export) in cases {
+            let row = lookup_field(&rows, "no such name", Some(model)).unwrap();
+            assert_eq!(
+                (row.family.as_str(), row.export, row.model),
+                (family, export, Some(model)),
+                "{model}"
+            );
+            assert_eq!(
+                crate::action_effects::battle::creature_model(row.identity),
+                Some(model)
+            );
+        }
+        // Count Halphas (re861) draws the same owned kindred as model 2219.
+        assert_eq!(
+            lookup(&rows, "entity:0108810c").unwrap().identity,
+            lookup(&rows, "lsb-model:2219").unwrap().identity
+        );
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
+        for (model, _, export) in cases {
+            let row = lookup(&rows, &format!("lsb-model:{model}")).unwrap();
+            let file = tables
+                .resolve(formats::ftable::model_slot(model) as usize)
+                .unwrap();
+            assert_eq!(file.relative_path(), row.source, "{model}");
+            let rig = row.load(Path::new(&root), Path::new(".")).unwrap();
+            let mut motions = vec![
+                crate::creature::Motion::Move,
+                crate::creature::Motion::Strike,
+            ];
+            if export == Export::Owned {
+                motions.push(crate::creature::Motion::Downed);
+            }
+            for motion in motions {
+                assert!(rig.period(motion).unwrap() > 0., "{model} {motion:?}");
+            }
+        }
+    }
+
+    /// re911: the species of Castle Zvahl Keep [S], Kamihr Drifts and Woh
+    /// Gates without a rig are found by pool model; with owned data each is
+    /// its model slot's own file and loads with its own move, strike and
+    /// death clips. 2814 (no creature motion) and 2804 (an owned-npc body
+    /// with no move or strike) are not rows.
+    #[test]
+    fn re911_rows_are_found_by_pool_model_and_convert() {
+        let rows = table().unwrap();
+        let cases: [(u16, &str); 24] = [
+            (1048, "orc"),
+            (1053, "quadav"),
+            (1054, "quadav"),
+            (1055, "quadav"),
+            (1084, "yagudo"),
+            (1085, "yagudo"),
+            (1845, "vampyr"),
+            (2044, "orc"),
+            (2047, "orc"),
+            (2050, "orc"),
+            (2053, "orc"),
+            (2078, "yagudo"),
+            (2081, "yagudo"),
+            (2119, "quadav"),
+            (2124, "quadav"),
+            (2129, "quadav"),
+            (2237, "imp"),
+            (2195, "yztarg"),
+            (2600, "raaz"),
+            (2663, "sheep"),
+            (2664, "ram"),
+            (1365, "hippogryph"),
+            (2239, "frog"),
+            (2605, "dullahan"),
+        ];
+        for (model, family) in cases {
+            let row = lookup_field(&rows, "no such name", Some(model)).unwrap();
+            assert_eq!(
+                (row.family.as_str(), row.export, row.model),
+                (family, Export::Owned, Some(model)),
+                "{model}"
+            );
+            assert_eq!(
+                crate::action_effects::battle::creature_model(row.identity),
+                Some(model)
+            );
+        }
+        for model in [2804, 2814] {
+            assert!(lookup(&rows, &format!("lsb-model:{model}")).is_none());
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
+        for (model, _) in cases {
+            let row = lookup(&rows, &format!("lsb-model:{model}")).unwrap();
+            let file = tables
+                .resolve(formats::ftable::model_slot(model) as usize)
+                .unwrap();
+            assert_eq!(file.relative_path(), row.source, "{model}");
+            let rig = row.load(Path::new(&root), Path::new(".")).unwrap();
+            for motion in [
+                crate::creature::Motion::Move,
+                crate::creature::Motion::Strike,
+                crate::creature::Motion::Downed,
+            ] {
+                assert!(rig.period(motion).unwrap() > 0., "{model} {motion:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn owned_mammet_body_keeps_its_punch_and_partial_death() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let rows = table().unwrap();
+        let rig = lookup(&rows, "Mammet-19 Epsilon")
+            .unwrap()
+            .load(Path::new(&root), Path::new("."))
+            .unwrap();
+        assert_eq!(rig.bone_count(), 94);
+        let idle = rig.mesh(crate::creature::Motion::Idle, 0.).unwrap();
+        for motion in [
+            crate::creature::Motion::Strike,
+            crate::creature::Motion::Downed,
+        ] {
+            let posed = rig.mesh(motion, rig.period(motion).unwrap() * 0.5).unwrap();
+            assert_eq!(posed.indices, idle.indices);
+            assert!(posed
+                .vertices
+                .iter()
+                .flat_map(|v| v.position)
+                .all(f32::is_finite));
+            assert!(posed
+                .vertices
+                .iter()
+                .zip(&idle.vertices)
+                .any(|(a, b)| a.position != b.position));
+        }
+    }
+    #[test]
+    fn owned_event_character_rigs_accept_their_single_part_motion_banks() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = Path::new(&root);
+        let rows = table().unwrap();
+        for (entity, motion_file, routine) in [
+            ("entity:01098014", "ROM/69/118.DAT", *b"tlc0"),
+            ("entity:01098014", "ROM/69/118.DAT", *b"zet0"),
+            ("entity:01098020", "ROM/69/44.DAT", *b"tlc0"),
+            ("entity:01098020", "ROM/69/43.DAT", *b"thk1"),
+        ] {
+            let rig = lookup(&rows, entity)
+                .unwrap()
+                .load(root, Path::new("."))
+                .unwrap();
+            let bytes = std::fs::read(root.join(motion_file)).unwrap();
+            let routine = crate::original_emote::EventRoutine::resolve_creature(
+                &bytes,
+                routine,
+                rig.bone_count(),
+            )
+            .unwrap_or_else(|error| panic!("{entity} {motion_file} {routine:?}: {error}"));
+            for tick in [0., 15., 40., 80.] {
+                let mesh = rig
+                    .event_mesh(crate::creature::Motion::Idle, 0., &routine, tick)
+                    .unwrap();
+                assert!(!mesh.is_empty());
+                assert!(mesh
+                    .vertices
+                    .iter()
+                    .flat_map(|v| v.position)
+                    .all(f32::is_finite));
+            }
+        }
+    }
+    #[test]
+    fn parser_rejects_ambiguous_rows() {
+        let ok = "A\tf\t1\tROM/1/1.DAT\towned\t1.00\t0000000000000001\thigh\tn\n";
+        assert_eq!(parse(ok).unwrap().len(), 1);
+        for bad in [
+            "A\tf\t1\tROM/1/1.DAT\towned\t1.00\t0000000000000000\thigh\tn",
+            "A\tf\t1\t../x\towned\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t-\tROM/1/1.DAT\towned\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\towned\t9.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\tguess\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\towned\t1.00\t0000000000000001\tsure\tn",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        assert!(parse(&format!("{ok}{ok}")).is_err());
+        let clash = "B\tf\t1\tROM/1/1.DAT\towned\t1.00\t0000000000000002\thigh\tn\n";
+        assert!(parse(&format!("{ok}{clash}")).is_err());
+    }
+}

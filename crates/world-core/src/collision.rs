@@ -1,0 +1,2322 @@
+//! Engine-independent triangle collision with an X/Z spatial grid.
+//! Authored from scratch. The player's own body follows the original
+//! client's movement rules (see [`Rules`]); other bodies keep authored rules.
+use glam::{Vec2, Vec3};
+use std::collections::HashMap;
+
+const CELL: f32 = 8.0;
+const MIN_UP: f32 = 0.65;
+/// Original client step-up: the walking ground probe starts 0.5 above the
+/// feet, so anything up to 0.5 is stepped onto (engine-authored 0.6 before).
+const STEP_HEIGHT: f32 = 0.5;
+const MAX_RISER_WIDTH: f32 = 0.3;
+/// Movement rules for one controlled body. The player's own body follows the
+/// original client ([`Rules::ORIGINAL`]); NPC bodies, navigation and the
+/// placement probes that choose authored actor homes keep the engine's
+/// authored rules ([`Rules::AUTHORED`]) so that their routes, saved poses and
+/// verified packages stay exactly as they were.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rules {
+    /// Running speed in units (yalms) per second.
+    pub speed: f32,
+    /// Downward acceleration in units/s².
+    pub gravity: f32,
+    /// Fall speed cap in units/s.
+    pub terminal: f32,
+    /// A grounded body stays glued to support that drops by up to this much;
+    /// anything deeper is a fall.
+    pub glue: f32,
+    /// Three-step stick factor (stop / walk / run) instead of normalising.
+    pub analog: bool,
+}
+impl Rules {
+    /// Original client: an actor's default speed is 5.0 u/s; fall speed
+    /// grows by 0.0408333 units per 1/60 s tick each tick (≈147 u/s²) and is
+    /// capped at 1 unit per tick (60 u/s); the walking ground probe reaches
+    /// 0.4 below the feet; analog input has three steps.
+    pub const ORIGINAL: Self = Self {
+        speed: RUN_SPEED,
+        gravity: 0.040_833_3 * 60. * 60.,
+        terminal: 60.,
+        glue: 0.4,
+        analog: true,
+    };
+    /// Engine-authored rules used before the original's were read.
+    pub const AUTHORED: Self = Self {
+        speed: 4.,
+        gravity: crate::falling::GRAVITY,
+        terminal: 32.,
+        glue: 1.,
+        analog: false,
+    };
+}
+/// Original client default running speed (units/s).
+pub const RUN_SPEED: f32 = 5.;
+/// Original client walk speed factor: walking is a third of current speed.
+pub const WALK_FACTOR: f32 = 1. / 3.;
+/// Original client stick factor from an input vector of length `m`:
+/// m ≤ 0.05 stops, m ≤ 0.9 walks (1/3), anything longer runs.
+pub fn stick_factor(m: f32) -> f32 {
+    if m <= 0.05 {
+        0.
+    } else if m <= 0.9 {
+        WALK_FACTOR
+    } else {
+        1.
+    }
+}
+/// A stick length that the original's factor reads as walking; hosts pass
+/// a direction scaled to this when the walk toggle is on.
+pub const WALK_INPUT: f32 = 0.5;
+
+/// Bound for authority-derived status speed, never an input-packet statistic.
+/// Horizontal sweeps still use <=0.1m substeps and gravity uses real frame time.
+pub const MAX_STATUS_STRIDE: f32 = 2.;
+/// Areas whose collision uses riser landing rule 2 (checkpoint 28D2), which
+/// is fixed per area when it is admitted. Nashmau's stair treads rise 0.02 m
+/// over their 0.67 m depth, so the floor 0.05 m beside a riser edge sits
+/// 0.0015 m off the edge and rule 1's 1 mm level test never finds it.
+/// Every other area keeps rule 1 so that its recorded walks, saved poses
+/// and verified packages stay exactly as they were: rule 2 would reclassify
+/// risers in every bundled zone. (Caedarva Mire's one-way terraces are a
+/// different limit: 0.75 m faces steeper than a walkable slope and taller
+/// than `STEP_HEIGHT`, which neither rule makes steps.)
+pub const SLOPED_LANDING_SCENES: &[u64] = &[crate::landscapes::NASHMAU_SCENE];
+
+/// Authored, scene-specific allowance for the six raised southeastern gizmo
+/// platforms and the short connecting stair in Outer Horutoto. It does not
+/// change the half-meter step limit or classify the rest of the area with the
+/// more permissive rule. Coordinates are a bounded engine policy, not a
+/// claim about the original client's collision flags.
+fn outer_horutoto_mission_riser(vertices: &[Vec3; 3]) -> bool {
+    let center = (vertices[0] + vertices[1] + vertices[2]) / 3.;
+    let low = vertices.iter().map(|p| p.y).fold(f32::INFINITY, f32::min);
+    let high = vertices
+        .iter()
+        .map(|p| p.y)
+        .fold(f32::NEG_INFINITY, f32::max);
+    const PLATFORMS: [(f32, f32); 6] = [
+        (540.745, -619.256),
+        (499.992, -574.995),
+        (459.091, -619.114),
+        (459.207, -700.849),
+        (499.982, -745.018),
+        (540.757, -700.748),
+    ];
+    (low >= -1.
+        && high <= 3.
+        && PLATFORMS
+            .iter()
+            .any(|&(x, z)| center.xz().distance_squared(glam::Vec2::new(x, z)) <= 49.))
+        || (center.x >= 559.
+            && center.x <= 562.
+            && center.z >= -662.
+            && center.z <= -658.
+            && low >= 15.
+            && high <= 17.)
+}
+
+#[derive(Clone, Copy)]
+struct Triangle {
+    vertices: [Vec3; 3],
+    normal: Vec3,
+    walkable: bool,
+    step_riser: bool,
+}
+
+pub struct CollisionWorld {
+    triangles: Vec<Triangle>,
+    cells: HashMap<(i32, i32), Vec<usize>>,
+    large: Vec<usize>,
+    sloped_landings: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct GroundHit {
+    pub height: f32,
+    pub normal: Vec3,
+}
+
+fn projected_height(t: &Triangle, xz: Vec2) -> Option<f32> {
+    let [a, b, c] = t.vertices.map(|v| v.xz());
+    // Barycentric tolerance must not extend a floor beyond its bounds: ground
+    // queries visit one grid cell, while body queries visit neighboring cells.
+    // Otherwise the same point can be unsupported yet covered at a cell edge.
+    let min = a.min(b).min(c);
+    let max = a.max(b).max(c);
+    if xz.x < min.x || xz.x > max.x || xz.y < min.y || xz.y > max.y {
+        return None;
+    }
+    let denominator = (b - a).perp_dot(c - a);
+    if denominator.abs() < 1e-8 {
+        return None;
+    }
+    let u = (xz - a).perp_dot(c - a) / denominator;
+    let v = (b - a).perp_dot(xz - a) / denominator;
+    if u < -1e-5 || v < -1e-5 || u + v > 1.0 + 1e-5 {
+        return None;
+    }
+    Some(
+        t.vertices[0].y
+            + u * (t.vertices[1].y - t.vertices[0].y)
+            + v * (t.vertices[2].y - t.vertices[0].y),
+    )
+}
+
+// Solve the first entry into a sphere/cylinder cross-section over t in [0,1].
+fn quadratic_entry(offset: Vec3, velocity: Vec3, radius: f32) -> Option<f32> {
+    let a = velocity.as_dvec3().length_squared();
+    if a <= 1e-20 {
+        return None;
+    }
+    let b = offset.as_dvec3().dot(velocity.as_dvec3());
+    let c = offset.as_dvec3().length_squared() - f64::from(radius).powi(2);
+    let discriminant = b * b - a * c;
+    if discriminant < 0. {
+        return None;
+    }
+    let t = (-b - discriminant.sqrt()) / a;
+    (0. ..=1.).contains(&t).then_some(t as f32)
+}
+fn sphere_triangle_hit(
+    start: Vec3,
+    velocity: Vec3,
+    radius: f32,
+    triangle: &Triangle,
+) -> Option<f32> {
+    if closest_point(start, triangle.vertices).distance_squared(start) <= radius * radius {
+        return Some(0.);
+    }
+    let [a, b, c] = triangle.vertices;
+    let mut nearest: Option<f32> = None;
+    let mut accept = |t: f32| {
+        nearest = Some(nearest.map_or(t, |previous| previous.min(t)));
+    };
+    let distance = (start - a).dot(triangle.normal);
+    let speed = velocity.dot(triangle.normal);
+    if speed.abs() > 1e-10 {
+        for side in [-radius, radius] {
+            let t = (side - distance) / speed;
+            if (0. ..=1.).contains(&t) {
+                let center = start + velocity * t;
+                let contact = center - triangle.normal * side;
+                if closest_point(contact, triangle.vertices).distance_squared(contact) < 1e-6 {
+                    accept(t);
+                }
+            }
+        }
+    }
+    for (a, b) in [(a, b), (b, c), (c, a)] {
+        let axis = b - a;
+        let length = axis.length_squared();
+        let offset = start - a;
+        let perpendicular_offset = offset - axis * (offset.dot(axis) / length);
+        let perpendicular_velocity = velocity - axis * (velocity.dot(axis) / length);
+        if let Some(t) = quadratic_entry(perpendicular_offset, perpendicular_velocity, radius) {
+            let along = (offset + velocity * t).dot(axis) / length;
+            if (0. ..=1.).contains(&along) {
+                accept(t);
+            }
+        }
+        if let Some(t) = quadratic_entry(offset, velocity, radius) {
+            accept(t);
+        }
+    }
+    nearest
+}
+
+/// The probed floor's plane extended back to a riser edge vertex `p`.
+fn landing_height(g: GroundHit, sample: Vec2, p: &Vec3) -> f32 {
+    let d = p.xz() - sample;
+    g.height - (g.normal.x * d.x + g.normal.z * d.y) / g.normal.y
+}
+
+fn cell(value: f32) -> i32 {
+    (value / CELL).floor() as i32
+}
+
+impl CollisionWorld {
+    /// Riser landing rule 1 (level landings), which every area admitted
+    /// before checkpoint 28D2 keeps.
+    pub fn new(triangles: impl IntoIterator<Item = [[f32; 3]; 3]>) -> Self {
+        Self::build(triangles, false, false)
+    }
+    /// Riser landing rule 2 (sloped landings): a riser edge also lands on a
+    /// floor whose plane, extended back from the probe to the edge, meets the
+    /// edge within the same 1 mm. Every rule-1 step stays a step.
+    pub fn new_sloped_landings(triangles: impl IntoIterator<Item = [[f32; 3]; 3]>) -> Self {
+        Self::build(triangles, true, false)
+    }
+    /// The production rule for an area: rule 2 only for the scenes in
+    /// [`SLOPED_LANDING_SCENES`], rule 1 (this world, unchanged) otherwise.
+    pub fn for_scene(self, scene: u64) -> Self {
+        if !self.sloped_landings && scene == crate::landscapes::OUTER_HORUTOTO_RUINS_SCENE {
+            return Self::build(
+                self.triangles
+                    .iter()
+                    .map(|t| t.vertices.map(|v| v.to_array())),
+                false,
+                true,
+            );
+        }
+        if self.sloped_landings || !SLOPED_LANDING_SCENES.contains(&scene) {
+            return self;
+        }
+        Self::new_sloped_landings(
+            self.triangles
+                .iter()
+                .map(|t| t.vertices.map(|v| v.to_array())),
+        )
+    }
+    pub fn sloped_landings(&self) -> bool {
+        self.sloped_landings
+    }
+    /// This world with `extra` triangles added (re747: a zone's closed floor
+    /// slabs), rebuilt under the production rule for `scene` so every riser
+    /// and landing is classified against the joined floors.
+    pub fn with_triangles(
+        &self,
+        extra: impl IntoIterator<Item = [[f32; 3]; 3]>,
+        scene: u64,
+    ) -> Self {
+        Self::build(
+            self.triangles
+                .iter()
+                .map(|t| t.vertices.map(|v| v.to_array()))
+                .chain(extra),
+            self.sloped_landings,
+            false,
+        )
+        .for_scene(scene)
+    }
+    /// Indices of the faces classified as step risers (diagnostics).
+    pub fn step_risers(&self) -> Vec<usize> {
+        (0..self.triangles.len())
+            .filter(|&i| self.triangles[i].step_riser)
+            .collect()
+    }
+    fn build(
+        triangles: impl IntoIterator<Item = [[f32; 3]; 3]>,
+        sloped_landings: bool,
+        outer_mission: bool,
+    ) -> Self {
+        // Rule 2's probe ceiling: the most a walkable floor (normal.y >=
+        // MIN_UP, gradient <= 1.17) can rise over the landing probe's
+        // 0.05·√2 m offset from the edge, about 0.083 m. The probed floor's
+        // plane must still meet the edge itself within 1 mm.
+        let landing_rise = 0.05 * std::f32::consts::SQRT_2 * (1. - MIN_UP * MIN_UP).sqrt() / MIN_UP;
+        let mut world = Self {
+            triangles: Vec::new(),
+            cells: HashMap::new(),
+            large: Vec::new(),
+            sloped_landings,
+        };
+        for vertices in triangles {
+            let v = vertices.map(Vec3::from);
+            if !v.iter().all(|v| v.is_finite()) {
+                continue;
+            }
+            let cross = (v[1] - v[0]).cross(v[2] - v[0]);
+            if cross.length_squared() < 1e-10 {
+                continue;
+            }
+            let normal = cross.normalize();
+            let triangle = Triangle {
+                vertices: v,
+                normal,
+                walkable: normal.y >= MIN_UP,
+                step_riser: false,
+            };
+            let min = v[0].min(v[1]).min(v[2]);
+            let max = v[0].max(v[1]).max(v[2]);
+            let index = world.triangles.len();
+            world.triangles.push(triangle);
+            let (x0, x1, z0, z1) = (cell(min.x), cell(max.x), cell(min.z), cell(max.z));
+            let span_x = i64::from(x1) - i64::from(x0) + 1;
+            let span_z = i64::from(z1) - i64::from(z0) + 1;
+            if span_x > 4096 || span_z > 4096 || span_x * span_z > 4096 {
+                world.large.push(index);
+                continue;
+            }
+            for x in x0..=x1 {
+                for z in z0..=z1 {
+                    world.cells.entry((x, z)).or_default().push(index);
+                }
+            }
+        }
+        // A short riser between walkable landings is a step, including
+        // vertical faces and slopes steeper than a continuous walking slope.
+        // Classify against the original floors only: steps cannot recursively
+        // turn a long triangulated cliff into a walkable ramp.
+        let risers: Vec<_> = world
+            .triangles
+            .iter()
+            .enumerate()
+            .filter_map(|(i, t)| {
+                if t.walkable || t.normal.y < -0.0001 {
+                    return None;
+                }
+                let min = t.vertices.iter().map(|p| p.y).fold(f32::INFINITY, f32::min);
+                let max = t
+                    .vertices
+                    .iter()
+                    .map(|p| p.y)
+                    .fold(f32::NEG_INFINITY, f32::max);
+                if max - min > STEP_HEIGHT || max - min < 0.0001 {
+                    return None;
+                }
+                let across = t.normal.xz().normalize();
+                let lo = t
+                    .vertices
+                    .iter()
+                    .map(|p| p.xz().dot(across))
+                    .fold(f32::INFINITY, f32::min);
+                let hi = t
+                    .vertices
+                    .iter()
+                    .map(|p| p.xz().dot(across))
+                    .fold(f32::NEG_INFINITY, f32::max);
+                if hi - lo > MAX_RISER_WIDTH {
+                    return None;
+                }
+                // Rule 2 (sloped landings). The probed floor's plane is
+                // extended back to the edge vertex `p`. The upper landing must
+                // meet the top edge within 1 mm. The lower landing may also
+                // meet the face above its bottom edge (but below its top): a
+                // riser skirt sunk under the end of a sloped lower tread, as
+                // at the top of each Nashmau stair, where the last tread
+                // reaches y+0.02 m against a riser that starts at y.
+                let sloped_landing = |sample: Vec2, p: &Vec3, bottom: bool| {
+                    let ceiling = if bottom { max - 0.001 } else { p.y + 0.001 };
+                    world
+                        .ground(sample, ceiling + landing_rise)
+                        .is_some_and(|g| {
+                            let h = landing_height(g, sample, p);
+                            if bottom {
+                                h > p.y - 0.001 && h < max - 0.001
+                            } else {
+                                (h - p.y).abs() < 0.001
+                            }
+                        })
+                };
+                let landing = |y: f32| {
+                    t.vertices
+                        .iter()
+                        .filter(|p| (p.y - y).abs() < 0.001)
+                        .any(|p| {
+                            // Riser edge vertices commonly overlap both
+                            // floors. Probe just beside the face so the
+                            // higher landing cannot mask the lower one (or
+                            // vice versa) at the shared boundary. Move a
+                            // little into the face as well so its end vertices
+                            // do not sample a support gap at the tread edge.
+                            let tangent = glam::Vec2::new(-across.y, across.x);
+                            [
+                                p.xz() + across * 0.05 + tangent * 0.05,
+                                p.xz() + across * 0.05 - tangent * 0.05,
+                                p.xz() - across * 0.05 + tangent * 0.05,
+                                p.xz() - across * 0.05 - tangent * 0.05,
+                            ]
+                            .into_iter()
+                            .any(|sample| {
+                                world
+                                    .ground(sample, p.y + 0.001)
+                                    .is_some_and(|g| (g.height - p.y).abs() < 0.001)
+                                    || ((sloped_landings
+                                        || (outer_mission
+                                            && outer_horutoto_mission_riser(&t.vertices)))
+                                        && sloped_landing(sample, p, y == min))
+                            })
+                        })
+                };
+                (landing(min) && landing(max)).then_some(i)
+            })
+            .collect();
+        for i in risers {
+            world.triangles[i].step_riser = true;
+            // Vertical risers have no supporting area in X/Z.
+            world.triangles[i].walkable = world.triangles[i].normal.y > 0.01;
+        }
+        world
+    }
+
+    pub fn triangle_count(&self) -> usize {
+        self.triangles.len()
+    }
+
+    /// re896: the horizontal extent (x, z minimum and maximum) of the
+    /// walkable ground: the field map's "whole area" view. Each face's
+    /// corners count by its ground area, and the outermost 0.5 % of that
+    /// area on each side is left out, so a far-off stray floor (a distant
+    /// ledge, a hidden room) does not shrink the area to a speck. `None`
+    /// with no walkable face.
+    pub fn walkable_bounds(&self) -> Option<(Vec2, Vec2)> {
+        let mut points: Vec<(Vec2, f32)> = Vec::new();
+        for t in &self.triangles {
+            if !t.walkable || !t.vertices.iter().all(|v| v.is_finite()) {
+                continue;
+            }
+            let [a, b, c] = t.vertices.map(|v| v.xz());
+            let area = ((b - a).perp_dot(c - a).abs() / 2.).max(1e-3);
+            points.extend([a, b, c].map(|p| (p, area / 3.)));
+        }
+        if points.is_empty() {
+            return None;
+        }
+        let total: f32 = points.iter().map(|p| p.1).sum();
+        let trim = total * 0.005;
+        let mut range = |axis: fn(Vec2) -> f32| {
+            points.sort_by(|p, q| axis(p.0).total_cmp(&axis(q.0)));
+            let at = |from_end: bool| {
+                let mut sum = 0.;
+                let mut pick = |p: &(Vec2, f32)| {
+                    sum += p.1;
+                    sum > trim
+                };
+                let found = if from_end {
+                    points.iter().rev().find(|p| pick(p))
+                } else {
+                    points.iter().find(|p| pick(p))
+                };
+                axis(found.unwrap_or(&points[0]).0)
+            };
+            (at(false), at(true))
+        };
+        let (x0, x1) = range(|p| p.x);
+        let (z0, z1) = range(|p| p.y);
+        Some((Vec2::new(x0, z0), Vec2::new(x1, z1)))
+    }
+
+    /// Highest walkable support beneath the allowed step ceiling. Floors
+    /// above this ceiling cannot teleport a player onto an overpass.
+    pub fn ground(&self, xz: Vec2, ceiling: f32) -> Option<GroundHit> {
+        if !xz.is_finite() || ceiling.is_nan() {
+            return None;
+        }
+        self.cells
+            .get(&(cell(xz.x), cell(xz.y)))
+            .into_iter()
+            .flatten()
+            .chain(self.large.iter())
+            .filter_map(|&i| {
+                let t = &self.triangles[i];
+                if !t.walkable {
+                    return None;
+                }
+                let y = projected_height(t, xz)?;
+                (y <= ceiling + 1e-4).then_some(GroundHit {
+                    height: y,
+                    normal: t.normal,
+                })
+            })
+            .max_by(|a, b| a.height.total_cmp(&b.height))
+    }
+
+    /// Event warp's bounded vertical join on the converted scene. This uses
+    /// all projected faces rather than the walking slope filter. Native face
+    /// eligibility/source transforms may differ from the converted terrain.
+    /// The far endpoint of each segment is excluded; a complete miss stays None.
+    pub fn event_warp_ground(&self, feet: Vec3, player: bool, area: u16) -> Option<f32> {
+        if !feet.is_finite() {
+            return None;
+        }
+        let margin = if player {
+            0.51
+        } else if area == 149 {
+            0.5
+        } else {
+            2.
+        };
+        let start = feet.y + margin;
+        let end = if player { start - 50. } else { feet.y - 50. };
+        self.vertical_segment(feet.xz(), start, end)
+            .or_else(|| self.vertical_segment(feet.xz(), feet.y - margin, feet.y - margin + 15.))
+    }
+
+    fn vertical_segment(&self, xz: Vec2, start: f32, end: f32) -> Option<f32> {
+        let descending = start > end;
+        self.cells
+            .get(&(cell(xz.x), cell(xz.y)))
+            .into_iter()
+            .flatten()
+            .chain(self.large.iter())
+            .filter_map(|&i| projected_height(&self.triangles[i], xz))
+            .filter(|&y| {
+                if descending {
+                    y <= start && y > end
+                } else {
+                    y >= start && y < end
+                }
+            })
+            .min_by(|a, b| (a - start).abs().total_cmp(&(b - start).abs()))
+    }
+
+    /// Three overlapping spheres approximate the standing character's body.
+    /// Support and low upward-facing step edges are handled by ground queries.
+    /// Higher floors covering the feet also block the body: a platform need
+    /// not have a separate underside. Its open edge must remain escapable when
+    /// stepping down; lateral walls and downward faces retain sphere coverage.
+    pub fn can_stand(&self, feet: Vec3, radius: f32) -> bool {
+        self.can_stand_with_clearance(feet, radius, 0.5)
+    }
+    pub(crate) fn can_stand_with_clearance(&self, feet: Vec3, radius: f32, clearance: f32) -> bool {
+        self.stands(feet, radius, clearance, false)
+    }
+
+    /// Engine policy for the pose an event leaves the player at
+    /// (`crate::event_placement`; the client copies that pose unprobed).
+    /// It is [`Self::can_stand`] at the body radius, except that a
+    /// near-vertical face lying wholly within a step height above the feet
+    /// is a step edge, not an obstruction. Some authored risers lean a
+    /// fraction of a millimetre outward at the bottom, so their normal
+    /// points slightly down and the step-riser rule never classifies them
+    /// (Heavens Tower's Vestal Chamber stair: 0.25 m tall, normal y
+    /// -0.002). Such a pose must still let the first walking substep
+    /// (0.1 m in one of eight directions) stand strictly, so the player is
+    /// never left where it cannot move.
+    pub fn can_stand_at_event_end(&self, feet: Vec3) -> bool {
+        const BODY: f32 = 0.3;
+        if self.can_stand(feet, BODY) {
+            return true;
+        }
+        if !self.stands(feet, BODY, 0.5, true) {
+            return false;
+        }
+        (0..8).any(|i| {
+            let angle = i as f32 * std::f32::consts::FRAC_PI_4;
+            let step = feet.xz() + Vec2::new(angle.sin(), angle.cos()) * 0.1;
+            self.ground(step, feet.y + STEP_HEIGHT)
+                .filter(|g| feet.y - g.height <= Rules::ORIGINAL.glue)
+                .is_some_and(|g| self.can_stand(Vec3::new(step.x, g.height, step.y), BODY))
+        })
+    }
+
+    fn stands(&self, feet: Vec3, radius: f32, clearance: f32, step_edges: bool) -> bool {
+        /// A step edge's normal is within about 0.6 degrees of horizontal.
+        const STEP_EDGE_LEAN: f32 = 0.01;
+        if !feet.is_finite() {
+            return false;
+        }
+        for x in cell(feet.x - radius)..=cell(feet.x + radius) {
+            for z in cell(feet.z - radius)..=cell(feet.z + radius) {
+                for &i in self
+                    .cells
+                    .get(&(x, z))
+                    .into_iter()
+                    .flatten()
+                    .chain(self.large.iter())
+                {
+                    let t = &self.triangles[i];
+                    if t.walkable
+                        && projected_height(t, feet.xz()).is_none_or(|y| y <= feet.y + STEP_HEIGHT)
+                    {
+                        continue;
+                    }
+                    // Short vertical stair faces must not catch the lower body
+                    // sphere before the feet cross onto the adjoining tread.
+                    // Only faces bounded by original support at both ends are
+                    // classified; higher walls and floating ledges stay solid.
+                    if t.step_riser
+                        && t.vertices
+                            .iter()
+                            .all(|p| p.y <= feet.y + STEP_HEIGHT + 0.0001)
+                    {
+                        continue;
+                    }
+                    if step_edges
+                        && t.normal.y.abs() <= STEP_EDGE_LEAN
+                        && t.vertices
+                            .iter()
+                            .all(|p| p.y <= feet.y + STEP_HEIGHT + 0.0001)
+                    {
+                        continue;
+                    }
+                    for height in [clearance, 1.0, 1.5] {
+                        let p = feet + Vec3::Y * height;
+                        let contact = closest_point(p, t.vertices);
+                        if contact.distance_squared(p) < radius * radius - 1e-5 {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    /// First two-sided triangle hit along a finite segment, using traversed
+    /// grid cells for candidates. Camera rays stop before solid terrain.
+    pub fn segment_hit(&self, start: Vec3, end: Vec3) -> Option<f32> {
+        if !start.is_finite() || !end.is_finite() {
+            return None;
+        }
+        let dir = end - start;
+        let mut current = (cell(start.x), cell(start.z));
+        let end_cell = (cell(end.x), cell(end.z));
+        let step = (
+            if dir.x >= 0.0 { 1 } else { -1 },
+            if dir.z >= 0.0 { 1 } else { -1 },
+        );
+        let next_boundary = |c: i32, d: f32| {
+            if d >= 0.0 {
+                (c as f32 + 1.0) * CELL
+            } else {
+                c as f32 * CELL
+            }
+        };
+        let mut tx = if dir.x == 0.0 {
+            f32::INFINITY
+        } else {
+            (next_boundary(current.0, dir.x) - start.x) / dir.x
+        };
+        let mut tz = if dir.z == 0.0 {
+            f32::INFINITY
+        } else {
+            (next_boundary(current.1, dir.z) - start.z) / dir.z
+        };
+        let dx = CELL / dir.x.abs();
+        let dz = CELL / dir.z.abs();
+        let mut nearest = None;
+        loop {
+            for &i in self
+                .cells
+                .get(&current)
+                .into_iter()
+                .flatten()
+                .chain(self.large.iter())
+            {
+                let [a, b, c] = self.triangles[i].vertices;
+                let ab = b - a;
+                let ac = c - a;
+                let h = dir.cross(ac);
+                let det = ab.dot(h);
+                if det.abs() < 1e-8 {
+                    continue;
+                }
+                let inv = 1.0 / det;
+                let s = start - a;
+                let u = s.dot(h) * inv;
+                if !(0.0..=1.0).contains(&u) {
+                    continue;
+                }
+                let q = s.cross(ab);
+                let v = dir.dot(q) * inv;
+                if v < 0.0 || u + v > 1.0 {
+                    continue;
+                }
+                let t = ac.dot(q) * inv;
+                if t > 1e-4 && t <= 1.0 && nearest.is_none_or(|previous| t < previous) {
+                    nearest = Some(t);
+                }
+            }
+            if current == end_cell {
+                break;
+            }
+            // An endpoint on a boundary belongs to its floored end cell. Never
+            // step beyond an already-complete axis when both crossings are t=1.
+            if current.0 == end_cell.0 {
+                tx = f32::INFINITY;
+            }
+            if current.1 == end_cell.1 {
+                tz = f32::INFINITY;
+            }
+            if tx < tz {
+                current.0 += step.0;
+                tx += dx;
+            } else if tz < tx {
+                current.1 += step.1;
+                tz += dz;
+            } else {
+                current.0 += step.0;
+                current.1 += step.1;
+                tx += dx;
+                tz += dz;
+            }
+        }
+        nearest
+    }
+
+    /// First contact of a moving sphere with two-sided terrain, including edges
+    /// and vertices. Used for the camera volume, independently of actor physics.
+    /// Oversized broadphase queries fail closed rather than scanning unbounded cells.
+    pub fn swept_sphere_hit(&self, start: Vec3, end: Vec3, radius: f32) -> Option<f32> {
+        if !start.is_finite() || !end.is_finite() || !radius.is_finite() || radius <= 0. {
+            return None;
+        }
+        let min = start.min(end) - Vec3::splat(radius);
+        let max = start.max(end) + Vec3::splat(radius);
+        let (x0, x1, z0, z1) = (cell(min.x), cell(max.x), cell(min.z), cell(max.z));
+        let nx = i64::from(x1) - i64::from(x0) + 1;
+        let nz = i64::from(z1) - i64::from(z0) + 1;
+        if nx > 4096 || nz > 4096 || nx * nz > 4096 {
+            return Some(0.);
+        }
+        let mut candidates = std::collections::HashSet::new();
+        for x in x0..=x1 {
+            for z in z0..=z1 {
+                candidates.extend(self.cells.get(&(x, z)).into_iter().flatten().copied());
+            }
+        }
+        candidates.extend(self.large.iter().copied());
+        let mut nearest: Option<f32> = None;
+        for i in candidates {
+            let triangle = &self.triangles[i];
+            let [a, b, c] = triangle.vertices;
+            let lo = a.min(b).min(c);
+            let hi = a.max(b).max(c);
+            if hi.cmplt(min).any() || lo.cmpgt(max).any() {
+                continue;
+            }
+            if let Some(t) = sphere_triangle_hit(start, end - start, radius, triangle) {
+                nearest = Some(nearest.map_or(t, |previous| previous.min(t)));
+                if t == 0. {
+                    return nearest;
+                }
+            }
+        }
+        nearest
+    }
+
+    /// First inward contact of the same three body spheres used by standing
+    /// clearance. Contact normals let gravity slide off edges rather than hang.
+    fn body_contact(&self, start: Vec3, end: Vec3) -> Option<(f32, Vec3)> {
+        let velocity = end - start;
+        let min = start.min(end) - Vec3::splat(0.3);
+        let max = start.max(end) + Vec3::new(0.3, 1.8, 0.3);
+        let (x0, x1, z0, z1) = (cell(min.x), cell(max.x), cell(min.z), cell(max.z));
+        let count = (i64::from(x1) - i64::from(x0) + 1) * (i64::from(z1) - i64::from(z0) + 1);
+        if !(1..=4096).contains(&count) {
+            return Some((0., -velocity.normalize_or_zero()));
+        }
+        let mut indices = std::collections::HashSet::new();
+        for x in x0..=x1 {
+            for z in z0..=z1 {
+                indices.extend(self.cells.get(&(x, z)).into_iter().flatten().copied());
+            }
+        }
+        indices.extend(self.large.iter().copied());
+        let mut indices = indices.into_iter().collect::<Vec<_>>();
+        indices.sort_unstable();
+        let mut nearest: Option<(f32, Vec3)> = None;
+        for i in indices {
+            let triangle = &self.triangles[i];
+            for height in [0.5, 1., 1.5] {
+                let center = start + Vec3::Y * height;
+                if let Some(t) = sphere_triangle_hit(center, velocity, 0.3, triangle) {
+                    let at = center + velocity * t;
+                    let normal = (at - closest_point(at, triangle.vertices)).normalize_or_zero();
+                    if velocity.dot(normal) < -1e-7 && nearest.is_none_or(|(old, _)| t < old) {
+                        nearest = Some((t, normal));
+                    }
+                }
+            }
+        }
+        nearest
+    }
+    fn slide_body(&self, start: Vec3, delta: Vec3) -> Vec3 {
+        let mut position = start;
+        let mut remaining = delta;
+        for _ in 0..4 {
+            if remaining.length_squared() < 1e-12 {
+                break;
+            }
+            let Some((t, normal)) = self.body_contact(position, position + remaining) else {
+                return position + remaining;
+            };
+            position += remaining * (t - 1e-4).max(0.);
+            remaining *= 1. - t;
+            remaining -= normal * remaining.dot(normal).min(0.);
+        }
+        position
+    }
+
+    /// Choose a broad, upward-facing surface near the requested location,
+    /// rejecting narrow ledges and candidates beside nearby walls.
+    pub fn spawn_near(&self, target: Vec2) -> Option<Vec3> {
+        self.spawn_near_with_obstacles(target, &[])
+    }
+    /// Population-aware entry selection; occupied candidates are skipped before
+    /// choosing the nearest supported triangle, not rejected after selection.
+    pub fn spawn_near_with_obstacles(&self, target: Vec2, bodies: &[BodyObstacle]) -> Option<Vec3> {
+        let mut best = None;
+        let mut score = f32::INFINITY;
+        for t in &self.triangles {
+            if t.normal.y < 0.8 {
+                continue;
+            }
+            let [a, b, c] = t.vertices;
+            if (b - a).cross(c - a).length() < 0.5 {
+                continue;
+            }
+            let mut feet = (a + b + c) / 3.0;
+            let distance = feet.xz().distance_squared(target);
+            if distance >= score {
+                continue;
+            }
+            let Some(hit) = self.ground(feet.xz(), f32::INFINITY) else {
+                continue;
+            };
+            feet.y = hit.height;
+            if bodies.iter().any(|body| body.blocks(feet)) {
+                continue;
+            }
+            // Spawn on the top supported surface rather than on a buried
+            // triangle, and require room around the feet to begin walking.
+            let supported = [
+                Vec2::X,
+                Vec2::NEG_X,
+                Vec2::Y,
+                Vec2::NEG_Y,
+                Vec2::new(4.0, 0.0),
+                Vec2::new(-4.0, 0.0),
+                Vec2::new(0.0, 4.0),
+                Vec2::new(0.0, -4.0),
+                Vec2::new(4.0, 4.0),
+                Vec2::new(-4.0, 4.0),
+                Vec2::new(4.0, -4.0),
+                Vec2::new(-4.0, -4.0),
+            ]
+            .into_iter()
+            .all(|offset| {
+                self.ground(feet.xz() + offset, feet.y + 1.5)
+                    .is_some_and(|h| {
+                        (h.height - feet.y).abs() < 1.5
+                            && self.can_stand(
+                                Vec3::new(feet.x + offset.x, h.height, feet.z + offset.y),
+                                0.3,
+                            )
+                    })
+            });
+            if supported && self.can_stand(feet, 0.3) {
+                score = distance;
+                best = Some(feet);
+            }
+        }
+        best
+    }
+}
+
+use glam::Vec3Swizzles;
+
+fn closest_point(p: Vec3, [a, b, c]: [Vec3; 3]) -> Vec3 {
+    let ab = b - a;
+    let ac = c - a;
+    let ap = p - a;
+    let d1 = ab.dot(ap);
+    let d2 = ac.dot(ap);
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return a;
+    }
+    let bp = p - b;
+    let d3 = ab.dot(bp);
+    let d4 = ac.dot(bp);
+    if d3 >= 0.0 && d4 <= d3 {
+        return b;
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return a + ab * (d1 / (d1 - d3));
+    }
+    let cp = p - c;
+    let d5 = ab.dot(cp);
+    let d6 = ac.dot(cp);
+    if d6 >= 0.0 && d5 <= d6 {
+        return c;
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return a + ac * (d2 / (d2 - d6));
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0 {
+        return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+    }
+    let inv = 1.0 / (va + vb + vc);
+    a + ab * (vb * inv) + ac * (vc * inv)
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct BodyObstacle {
+    pub feet: Vec3,
+    pub radius: f32,
+    pub height: f32,
+}
+
+impl BodyObstacle {
+    pub fn blocks(&self, feet: Vec3) -> bool {
+        feet.y < self.feet.y + self.height
+            && feet.y + 1.8 > self.feet.y
+            && feet.xz().distance_squared(self.feet.xz()) < (0.3 + self.radius).powi(2)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Player {
+    pub position: Vec3,
+    pub heading: f32,
+    pub distance_walked: f32,
+    pub motion: crate::falling::Motion,
+}
+
+impl Player {
+    pub fn new(position: Vec3) -> Self {
+        Self {
+            position,
+            heading: 0.0,
+            distance_walked: 0.0,
+            motion: Default::default(),
+        }
+    }
+
+    /// Camera-relative walking and authored gravity; pause is owned by the host.
+    pub fn tick(&mut self, world: &CollisionWorld, input: Vec2, camera_yaw: f32, dt: f32) {
+        self.tick_with_obstacles(world, input, camera_yaw, dt, &[]);
+    }
+
+    pub fn tick_with_obstacles(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        camera_yaw: f32,
+        dt: f32,
+        obstacles: &[BodyObstacle],
+    ) {
+        self.tick_with_rules(
+            world,
+            input,
+            (camera_yaw, 1.),
+            dt,
+            obstacles,
+            Rules::AUTHORED,
+        );
+    }
+    /// The player's own body: original client movement rules. Status-specific
+    /// walking speed leaves gravity and simulation time unchanged.
+    pub fn tick_with_stride(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+    ) {
+        self.tick_with_rules(
+            world,
+            input,
+            view_and_stride,
+            dt,
+            obstacles,
+            Rules::ORIGINAL,
+        );
+    }
+    pub fn tick_with_rules(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+    ) {
+        let (camera_yaw, stride) = view_and_stride;
+        if !stride.is_finite() || !(0.0..=MAX_STATUS_STRIDE).contains(&stride) {
+            return;
+        }
+        use crate::falling::{Motion, MAX_DROP, MAX_TICKS};
+        if !input.is_finite() || !dt.is_finite() || !camera_yaw.is_finite() || dt <= 0. {
+            return;
+        }
+        if self.motion == Motion::Recovering {
+            if input == Vec2::ZERO {
+                self.motion = Motion::Grounded;
+            }
+            return;
+        }
+        let dt = dt.min(0.1);
+        let input = if rules.analog {
+            input.normalize_or_zero() * stick_factor(input.length())
+        } else {
+            input.normalize_or_zero()
+        };
+        let forward = Vec3::new(-camera_yaw.sin(), 0., -camera_yaw.cos());
+        let right = Vec3::new(camera_yaw.cos(), 0., -camera_yaw.sin());
+        let delta = (right * input.x + forward * input.y) * rules.speed * dt * stride;
+        let held_for_recovery = matches!(
+            self.motion,
+            Motion::Falling {
+                ticks: MAX_TICKS,
+                ..
+            }
+        );
+        if !held_for_recovery && delta.length_squared() > 1e-10 {
+            self.heading = delta.x.atan2(delta.z);
+            let steps = (delta.length() / 0.1).ceil().max(1.) as usize;
+            let step = delta / steps as f32;
+            for _ in 0..steps {
+                let before = self.position;
+                let was_airborne = self.motion.airborne();
+                if !self.try_walk_or_fall(world, step, obstacles, rules.glue) {
+                    let x = Vec3::new(step.x, 0., 0.);
+                    self.try_walk_or_fall(world, x, obstacles, rules.glue);
+                    let z = Vec3::new(0., 0., step.z);
+                    self.try_walk_or_fall(world, z, obstacles, rules.glue);
+                }
+                self.distance_walked += if was_airborne || self.motion.airborne() {
+                    self.position.xz().distance(before.xz())
+                } else {
+                    self.position.distance(before)
+                };
+            }
+        }
+        let Motion::Falling {
+            origin,
+            velocity,
+            ticks,
+        } = self.motion
+        else {
+            return;
+        };
+        let velocity = (velocity - rules.gravity * dt).max(-rules.terminal);
+        let ticks = ticks.saturating_add(1);
+        if ticks > MAX_TICKS || origin.y - (self.position.y + velocity * dt) > MAX_DROP {
+            // Bounded, supported recovery. Preserve HP/resources and walked
+            // distance; require neutral input before any further walking.
+            for ring in 0..=8_i32 {
+                for x in -ring..=ring {
+                    for z in -ring..=ring {
+                        if x.abs().max(z.abs()) != ring {
+                            continue;
+                        }
+                        let xz = origin.xz() + Vec2::new(x as f32, z as f32);
+                        if let Some(ground) = world.ground(xz, origin.y + STEP_HEIGHT) {
+                            if (ground.height - origin.y).abs() > 1. {
+                                continue;
+                            }
+                            let feet = Vec3::new(xz.x, ground.height, xz.y);
+                            if world.can_stand(feet, 0.3)
+                                && !obstacles.iter().any(|b| b.blocks(feet))
+                            {
+                                self.position = feet;
+                                self.motion = Motion::Recovering;
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            self.motion = Motion::Falling {
+                origin,
+                velocity: 0.,
+                ticks: MAX_TICKS,
+            };
+            return;
+        }
+        self.motion = Motion::Falling {
+            origin,
+            velocity,
+            ticks,
+        };
+        let steps = (velocity.abs() * dt / 0.1).ceil().max(1.) as usize;
+        for _ in 0..steps {
+            let before = self.position;
+            let mut candidate = world.slide_body(before, Vec3::Y * (velocity * dt / steps as f32));
+            let support = world
+                .ground(candidate.xz(), before.y + 0.01)
+                .filter(|g| g.height >= candidate.y);
+            if let Some(ground) = support {
+                candidate.y = ground.height;
+            }
+            if world.can_stand(candidate, 0.3) && !obstacles.iter().any(|b| b.blocks(candidate)) {
+                self.position = candidate;
+                if support.is_some() {
+                    self.motion = Motion::Grounded;
+                    break;
+                }
+            }
+        }
+    }
+
+    fn try_walk_or_fall(
+        &mut self,
+        world: &CollisionWorld,
+        delta: Vec3,
+        obstacles: &[BodyObstacle],
+        glue: f32,
+    ) -> bool {
+        use crate::falling::Motion;
+        if delta.length_squared() < 1e-12 {
+            return false;
+        }
+        if self.motion == Motion::Grounded
+            && self.try_move_glued(world, delta, obstacles, 0.5, glue)
+        {
+            return true;
+        }
+        let candidate = self.position + delta;
+        if self.motion == Motion::Grounded
+            && world
+                .ground(candidate.xz(), self.position.y + STEP_HEIGHT)
+                .is_some_and(|g| self.position.y - g.height <= glue)
+        {
+            return false; // A blocked wall/step is not a takeoff.
+        }
+        let candidate = world.slide_body(self.position, delta);
+        if candidate.y > self.position.y + 1e-5
+            || !world.can_stand(candidate, 0.3)
+            || obstacles.iter().any(|b| b.blocks(candidate))
+        {
+            return false;
+        }
+        if candidate.distance_squared(self.position) < 1e-10 {
+            return false;
+        }
+        if self.motion == Motion::Grounded {
+            self.motion = Motion::Falling {
+                origin: self.position,
+                velocity: 0.,
+                ticks: 0,
+            };
+        }
+        self.position = candidate;
+        true
+    }
+
+    /// Grounded NPC/navigation policy: paths never advertise unsupported drops.
+    pub fn tick_grounded_with_obstacles(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        camera_yaw: f32,
+        dt: f32,
+        obstacles: &[BodyObstacle],
+    ) {
+        self.tick_grounded_with_clearance(world, input, camera_yaw, dt, obstacles, 0.5);
+    }
+    /// Stepped battlefield actors use a wider torso clearance than ordinary bodies.
+    pub(crate) fn tick_grounded_with_clearance(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        camera_yaw: f32,
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        clearance: f32,
+    ) {
+        if !input.is_finite() || !dt.is_finite() || !camera_yaw.is_finite() || dt <= 0.0 {
+            return;
+        }
+        let input = input.normalize_or_zero();
+        let forward = Vec3::new(-camera_yaw.sin(), 0.0, -camera_yaw.cos());
+        let right = Vec3::new(camera_yaw.cos(), 0.0, -camera_yaw.sin());
+        let delta = (right * input.x + forward * input.y) * 4.0 * dt.min(0.1);
+        if delta.length_squared() < 1e-10 {
+            return;
+        }
+        self.heading = delta.x.atan2(delta.z);
+        let steps = (delta.length() / 0.1).ceil().max(1.0) as usize;
+        let step = delta / steps as f32;
+        for _ in 0..steps {
+            let before = self.position;
+            if !self.try_move(world, step, obstacles, clearance) {
+                self.try_move(world, Vec3::new(step.x, 0.0, 0.0), obstacles, clearance);
+                self.try_move(world, Vec3::new(0.0, 0.0, step.z), obstacles, clearance);
+            }
+            self.distance_walked += self.position.distance(before);
+        }
+    }
+
+    fn try_move(
+        &mut self,
+        world: &CollisionWorld,
+        delta: Vec3,
+        obstacles: &[BodyObstacle],
+        clearance: f32,
+    ) -> bool {
+        self.try_move_glued(world, delta, obstacles, clearance, 1.)
+    }
+    fn try_move_glued(
+        &mut self,
+        world: &CollisionWorld,
+        delta: Vec3,
+        obstacles: &[BodyObstacle],
+        clearance: f32,
+        glue: f32,
+    ) -> bool {
+        if delta.length_squared() < 1e-12 {
+            return false;
+        }
+        let candidate = self.position + delta;
+        let Some(hit) = world.ground(candidate.xz(), self.position.y + STEP_HEIGHT) else {
+            return false;
+        };
+        if self.position.y - hit.height > glue {
+            return false;
+        }
+        let candidate = Vec3::new(candidate.x, hit.height, candidate.z);
+        if !world.can_stand_with_clearance(candidate, 0.3, clearance)
+            || obstacles.iter().any(|body| body.blocks(candidate))
+        {
+            return false;
+        }
+        self.position = candidate;
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// re896: the walkable extent covers the ground and leaves out a tiny
+    /// stray floor far away; walls do not count.
+    #[test]
+    fn walkable_bounds_cover_the_ground_without_stray_floors() {
+        let ground = [
+            [[-100., 0., -50.], [-100., 0., 50.], [100., 0., -50.]],
+            [[100., 0., -50.], [-100., 0., 50.], [100., 0., 50.]],
+        ];
+        let world = CollisionWorld::new(ground);
+        assert_eq!(
+            world.walkable_bounds(),
+            Some((Vec2::new(-100., -50.), Vec2::new(100., 50.)))
+        );
+        let stray = [[2000., 0., 2000.], [2000., 0., 2001.], [2001., 0., 2000.]];
+        let wall = [[0., 0., 900.], [0., 10., 900.], [10., 0., 900.]];
+        let world = CollisionWorld::new(ground.into_iter().chain([stray, wall]));
+        assert_eq!(
+            world.walkable_bounds(),
+            Some((Vec2::new(-100., -50.), Vec2::new(100., 50.)))
+        );
+        assert_eq!(CollisionWorld::new([wall]).walkable_bounds(), None);
+    }
+
+    #[test]
+    fn mixed_endpoint_grid_boundaries_stop_without_overrun_and_keep_wall_hits() {
+        let start = Vec3::new(-108., 1., -46.);
+        let end = Vec3::new(-112., 1., -40.);
+        let floor = CollisionWorld::new([
+            [[-120., 0., -60.], [-100., 0., -30.], [-100., 0., -60.]],
+            [[-120., 0., -60.], [-120., 0., -30.], [-100., 0., -30.]],
+        ]);
+        assert_eq!(floor.segment_hit(start, end), None);
+        let wall = CollisionWorld::new([[[-110., 0., -50.], [-110., 4., -50.], [-110., 0., -35.]]]);
+        assert!((wall.segment_hit(start, end).unwrap() - 0.5).abs() < 0.00001);
+        assert_eq!(floor.segment_hit(end, start), None);
+    }
+
+    use super::*;
+    fn riser_mesh(width: f32, rise: f32, upper: bool) -> Vec<[[f32; 3]; 3]> {
+        let quad = |x0, y0, x1, y1| {
+            [
+                [[x0, y0, -2.], [x1, y1, 2.], [x1, y1, -2.]],
+                [[x0, y0, -2.], [x0, y0, 2.], [x1, y1, 2.]],
+            ]
+        };
+        let mut mesh = quad(-2., 0., 0., 0.).to_vec();
+        mesh.extend(quad(0., 0., width, rise));
+        if upper {
+            mesh.extend(quad(width, rise, 2., rise));
+        }
+        mesh
+    }
+    /// Heavens Tower's Vestal Chamber stair foot, reduced: a lower floor at
+    /// 0 to z 0.1255, a 0.25 m riser whose bottom edge sits 0.5 mm further
+    /// out than its top (normal y about -0.002) and an upper tread at 0.25.
+    /// `lower` sets how far the lower floor reaches back from the riser.
+    fn leaning_riser(lower: f32, tread: bool, high: f32) -> CollisionWorld {
+        let (bottom, top) = (0.1255, 0.125);
+        let mut mesh = vec![
+            [
+                [-2., 0., bottom - lower],
+                [2., 0., bottom],
+                [2., 0., bottom - lower],
+            ],
+            [
+                [-2., 0., bottom - lower],
+                [-2., 0., bottom],
+                [2., 0., bottom],
+            ],
+            [[-2., 0., bottom], [2., high, top], [2., 0., bottom]],
+            [[-2., 0., bottom], [-2., high, top], [2., high, top]],
+        ];
+        if tread {
+            mesh.push([[-2., high, top], [2., high, 2.], [2., high, top]]);
+            mesh.push([[-2., high, top], [-2., high, 2.], [2., high, 2.]]);
+        }
+        CollisionWorld::new(mesh)
+    }
+    #[test]
+    fn event_end_stand_treats_a_short_outward_leaning_riser_as_a_step_edge() {
+        let feet = Vec3::new(0.484, 0., 0.01);
+        let world = leaning_riser(4., true, 0.25);
+        assert!(
+            world.triangles.iter().all(|t| !t.step_riser),
+            "the lean keeps the riser out of the step-riser rule"
+        );
+        assert!(!world.can_stand(feet, 0.3), "the strict body touches it");
+        assert!(world.can_stand_at_event_end(feet));
+        // A strictly standable pose stays standable.
+        assert!(world.can_stand_at_event_end(Vec3::new(0., 0., -1.)));
+        // A face taller than a step still blocks the body.
+        let wall = leaning_riser(4., false, 0.8);
+        assert!(!wall.can_stand_at_event_end(feet));
+        // So does a step edge the player could not walk out of: a 5 cm
+        // ledge above a 2 m drop, every first substep falling off it.
+        let mut ledge = vec![
+            [[-0.05, 0., -0.05], [0.05, 0., 0.05], [0.05, 0., -0.05]],
+            [[-0.05, 0., -0.05], [-0.05, 0., 0.05], [0.05, 0., 0.05]],
+            [[-2., 0., 0.1005], [2., 0.25, 0.1], [2., 0., 0.1005]],
+            [[-2., 0., 0.1005], [-2., 0.25, 0.1], [2., 0.25, 0.1]],
+        ];
+        ledge.push([[-4., -2., -4.], [4., -2., 4.], [4., -2., -4.]]);
+        ledge.push([[-4., -2., -4.], [-4., -2., 4.], [4., -2., 4.]]);
+        let ledge = CollisionWorld::new(ledge);
+        assert!(!ledge.can_stand(Vec3::ZERO, 0.3));
+        assert!(!ledge.can_stand_at_event_end(Vec3::ZERO));
+    }
+    #[test]
+    fn short_riser_walks_both_directions_and_stops_on_exact_support_at_multiple_strides() {
+        for offset in [Vec3::ZERO, Vec3::new(4000., 12., -4000.)] {
+            let world = CollisionWorld::new(
+                riser_mesh(0.08, 0.2, true)
+                    .into_iter()
+                    .map(|t| t.map(|p| (Vec3::from(p) + offset).to_array())),
+            );
+            let stopped = offset + Vec3::new(0.04, 0.1, 0.);
+            assert!(
+                (world.ground(stopped.xz(), stopped.y + 0.01).unwrap().height - stopped.y).abs()
+                    < 0.001
+            );
+            assert!(world.can_stand(stopped, 0.3));
+            for dt in [0.00625, 1. / 60., 0.1] {
+                let mut p = Player::new(offset + Vec3::new(-0.5, 0., 0.));
+                for _ in 0..(0.5 / dt) as usize {
+                    p.tick(&world, Vec2::X, 0., dt);
+                    assert_eq!(p.motion, crate::falling::Motion::Grounded);
+                    assert!(
+                        (world
+                            .ground(p.position.xz(), p.position.y + 0.01)
+                            .unwrap()
+                            .height
+                            - p.position.y)
+                            .abs()
+                            < 0.001
+                    );
+                }
+                assert!(p.position.x > offset.x + 0.9);
+                assert!((p.position.y - offset.y - 0.2).abs() < 0.001);
+                for _ in 0..(0.5 / dt) as usize {
+                    p.tick(&world, Vec2::NEG_X, 0., dt);
+                    assert_eq!(p.motion, crate::falling::Motion::Grounded);
+                }
+                assert!(p.position.distance(offset + Vec3::new(-0.5, 0., 0.)) < 0.01);
+            }
+        }
+    }
+    #[test]
+    fn shared_edge_riser_checks_landings_away_from_the_overlapping_edge() {
+        let quad = |x0, y0, x1, y1| {
+            [
+                [[x0, y0, -2.], [x1, y1, 2.], [x1, y1, -2.]],
+                [[x0, y0, -2.], [x0, y0, 2.], [x1, y1, 2.]],
+            ]
+        };
+        let mut triangles = quad(-2., 0., 0.08, 0.).to_vec();
+        triangles.extend([
+            [[0.08, 0., -2.], [0.08, 0.25, 2.], [0.08, 0.25, -2.]],
+            [[0.08, 0., -2.], [0.08, 0., 2.], [0.08, 0.25, 2.]],
+        ]);
+        triangles.extend(quad(0.08, 0.25, 2., 0.25));
+        let world = CollisionWorld::new(triangles);
+        for (start, direction, expected) in [
+            (Vec3::new(-0.5, 0., 0.), Vec2::X, 0.25),
+            (Vec3::new(0.5, 0.25, 0.), Vec2::NEG_X, 0.),
+        ] {
+            let mut player = Player::new(start);
+            for _ in 0..30 {
+                player.tick(&world, direction, 0., 1. / 60.);
+            }
+            assert_eq!(player.motion, crate::falling::Motion::Grounded);
+            if direction == Vec2::X {
+                assert!(player.position.x > start.x + 0.5);
+            } else {
+                assert!(player.position.x < start.x - 0.5);
+            }
+            assert!((player.position.y - expected).abs() < 0.001);
+        }
+    }
+    /// Nashmau's stair (28D2): 1/3 m risers between treads that rise 0.02 m
+    /// over their 0.667 m depth, the last riser sunk 0.02 m under the end of
+    /// the last tread.
+    fn sloped_tread_stair() -> Vec<[[f32; 3]; 3]> {
+        let quad = |x0: f32, y0: f32, x1: f32, y1: f32| {
+            [
+                [[x0, y0, -2.], [x1, y1, 2.], [x1, y1, -2.]],
+                [[x0, y0, -2.], [x0, y0, 2.], [x1, y1, 2.]],
+            ]
+        };
+        let riser = |x: f32, bottom: f32, top: f32| {
+            [
+                [[x, bottom, -2.], [x, top, -2.], [x, top, 2.]],
+                [[x, bottom, -2.], [x, top, 2.], [x, bottom, 2.]],
+            ]
+        };
+        let mut triangles = quad(-1., 0., 1., 0.).to_vec();
+        let mut bottom = 0.;
+        let mut x = -1.;
+        for k in 0..3 {
+            let top = (k + 1) as f32 / 3.;
+            triangles.extend(riser(x, bottom, top));
+            triangles.extend(quad(x - 0.667, top + 0.02, x, top));
+            x -= 0.667;
+            bottom = top + 0.02;
+        }
+        triangles.extend(riser(x, 1., 4. / 3.));
+        triangles.extend(quad(x - 4., 4. / 3., x, 4. / 3.));
+        triangles
+    }
+    #[test]
+    fn sloped_tread_stairs_climb_only_under_landing_rule_two() {
+        let climb = |world: &CollisionWorld| {
+            let mut p = Player::new(Vec3::new(0.5, 0., 0.));
+            for _ in 0..75 {
+                p.tick(world, Vec2::NEG_X, 0., 1. / 60.);
+            }
+            assert_eq!(p.motion, crate::falling::Motion::Grounded);
+            p.position
+        };
+        let level = CollisionWorld::new(sloped_tread_stair());
+        let sloped = CollisionWorld::new_sloped_landings(sloped_tread_stair());
+        assert!(!level.sloped_landings() && sloped.sloped_landings());
+        // Rule 1: the first riser's upper landing is 0.0015 m off at the
+        // probe, so the riser is a wall.
+        let blocked = climb(&level);
+        assert!(blocked.y.abs() < 0.001 && blocked.x > -1., "{blocked:?}");
+        let top = climb(&sloped);
+        assert!((top.y - 4. / 3.).abs() < 0.001 && top.x < -3.1, "{top:?}");
+        // And back down.
+        let mut p = Player::new(top);
+        for _ in 0..75 {
+            p.tick(&sloped, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(p.position.y.abs() < 0.001 && p.position.x > -1., "{p:?}");
+        // Rule 2 only adds steps; every other mesh in this module keeps its
+        // rule-1 classification under rule 2 or gains steps only.
+        for mesh in [
+            sloped_tread_stair(),
+            riser_mesh(0., 0.5, true),
+            riser_mesh(0.2, 0.25, true),
+        ] {
+            let one = CollisionWorld::new(mesh.clone()).step_risers();
+            let two = CollisionWorld::new_sloped_landings(mesh).step_risers();
+            assert!(one.iter().all(|i| two.contains(i)));
+        }
+        assert_eq!(sloped.step_risers().len(), 8);
+        assert!(level.step_risers().len() < 8);
+    }
+    #[test]
+    fn landing_rule_two_applies_only_to_its_admitted_scenes() {
+        assert_eq!(SLOPED_LANDING_SCENES, &[crate::landscapes::NASHMAU_SCENE]);
+        let nashmau =
+            CollisionWorld::new(sloped_tread_stair()).for_scene(crate::landscapes::NASHMAU_SCENE);
+        assert!(nashmau.sloped_landings());
+        assert_eq!(nashmau.step_risers().len(), 8);
+        for scene in [
+            crate::landscapes::CAEDARVA_MIRE_SCENE,
+            crate::landscapes::AHT_URHGAN_WHITEGATE_SCENE,
+            0,
+        ] {
+            let other = CollisionWorld::new(sloped_tread_stair()).for_scene(scene);
+            assert!(!other.sloped_landings());
+            assert_eq!(
+                other.step_risers(),
+                CollisionWorld::new(sloped_tread_stair()).step_risers()
+            );
+        }
+    }
+    #[test]
+    fn outer_horutoto_sloped_risers_are_limited_to_mission_stairs() {
+        let translated = |x: f32, z: f32| {
+            sloped_tread_stair()
+                .into_iter()
+                .map(|tri| tri.map(|p| [p[0] + x, p[1], p[2] + z]))
+                .collect::<Vec<_>>()
+        };
+        let mission = translated(499.992, -574.995);
+        let rule1 = CollisionWorld::new(mission.clone()).step_risers();
+        let admitted = CollisionWorld::new(mission.clone())
+            .for_scene(crate::landscapes::OUTER_HORUTOTO_RUINS_SCENE)
+            .step_risers();
+        assert!(admitted.len() > rule1.len());
+        assert_eq!(
+            admitted,
+            CollisionWorld::new_sloped_landings(mission).step_risers()
+        );
+        let outside = translated(400., -575.);
+        assert_eq!(
+            CollisionWorld::new(outside.clone())
+                .for_scene(crate::landscapes::OUTER_HORUTOTO_RUINS_SCENE)
+                .step_risers(),
+            CollisionWorld::new(outside).step_risers()
+        );
+        let other_scene = translated(499.992, -574.995);
+        assert_eq!(
+            CollisionWorld::new(other_scene.clone())
+                .for_scene(1)
+                .step_risers(),
+            CollisionWorld::new(other_scene).step_risers()
+        );
+    }
+    #[test]
+    fn four_short_stair_risers_walk_from_a_lower_floor_to_an_upper_landing() {
+        let flat = |x0, y, x1| {
+            [
+                [[x0, y, -2.], [x1, y, 2.], [x1, y, -2.]],
+                [[x0, y, -2.], [x0, y, 2.], [x1, y, 2.]],
+            ]
+        };
+        let mut triangles = flat(4., 0., 6.).to_vec();
+        for i in 0..4 {
+            let x0 = 4. - i as f32;
+            let x1 = x0 - 1.;
+            let y = (i + 1) as f32 * 0.5;
+            triangles.extend(flat(x1, y, x0));
+            triangles.extend([
+                [[x0, y - 0.5, -2.], [x0, y, -2.], [x0, y, 2.]],
+                [[x0, y - 0.5, -2.], [x0, y, 2.], [x0, y - 0.5, 2.]],
+            ]);
+        }
+        triangles.extend(flat(-2., 2., 0.));
+        let world = CollisionWorld::new(triangles);
+        let mut player = Player::new(Vec3::new(3.5, 0.5, 0.));
+        for _ in 0..60 {
+            player.tick(&world, Vec2::NEG_X, 0., 1. / 60.);
+        }
+        assert_eq!(player.motion, crate::falling::Motion::Grounded);
+        assert!(player.position.x < -0.4, "stalled at {:?}", player.position);
+        assert!((player.position.y - 2.).abs() < 0.001);
+    }
+    #[test]
+    fn vertical_stairs_walk_both_directions_but_high_and_unsupported_faces_block() {
+        // The original client steps up anything up to 0.5.
+        for rise in [0.25, 0.5] {
+            for dt in [0.00625, 1. / 60., 0.1] {
+                let world = CollisionWorld::new(riser_mesh(0., rise, true));
+                let mut p = Player::new(Vec3::new(-0.5, 0., 0.));
+                for _ in 0..(0.4 / dt) as usize {
+                    p.tick(&world, Vec2::X, 0., dt);
+                }
+                assert!(p.position.x > 0.8, "ascending {rise}: {:?}", p.position);
+                assert!((p.position.y - rise).abs() < 0.001);
+                for _ in 0..(0.4 / dt) as usize {
+                    p.tick(&world, Vec2::NEG_X, 0., dt);
+                }
+                assert!(p.position.distance(Vec3::new(-0.5, 0., 0.)) < 0.01);
+                assert_eq!(p.motion, crate::falling::Motion::Grounded);
+            }
+        }
+        for (rise, upper) in [(0.6, true), (0.8, true), (0.5, false)] {
+            let world = CollisionWorld::new(riser_mesh(0., rise, upper));
+            let mut p = Player::new(Vec3::new(-0.5, 0., 0.));
+            for _ in 0..60 {
+                p.tick(&world, Vec2::X, 0., 1. / 60.);
+            }
+            assert!(p.position.x < 0.);
+        }
+    }
+    #[test]
+    fn grounded_checkpoint_on_short_riser_restores_exactly_and_rejects_floating_pose() {
+        use crate::authority::{Authority, Checkpoint, CheckpointData};
+        let world = || {
+            CollisionWorld::new(riser_mesh(0.08, 0.2, true).into_iter().map(|t| {
+                t.map(|[x, y, z]| {
+                    [
+                        if x == -2. {
+                            -50.
+                        } else if x == 2. {
+                            50.
+                        } else {
+                            x
+                        },
+                        y,
+                        z * 25.,
+                    ]
+                })
+            }))
+        };
+        let mut host = Authority::new(world(), Vec2::new(-25., 0.)).unwrap();
+        let stopped = Vec3::new(0.04, 0.1, 0.);
+        let saved = Checkpoint::new(CheckpointData {
+            position: stopped,
+            ..host.checkpoint().data().clone()
+        });
+        host.restore(saved.clone()).unwrap();
+        let mut restarted = Authority::new(world(), Vec2::new(-25., 0.)).unwrap();
+        restarted.restore(saved.clone()).unwrap();
+        assert_eq!(restarted.checkpoint(), saved);
+        assert!(restarted
+            .restore(Checkpoint::new(CheckpointData {
+                position: stopped + Vec3::Y,
+                ..saved.data().clone()
+            }))
+            .is_err());
+        assert_eq!(restarted.checkpoint(), saved);
+    }
+    #[test]
+    fn riser_classification_does_not_promote_cliffs_long_slopes_or_unattached_faces() {
+        for (width, rise, upper) in [(0.08, 0.8, true), (1., 2., true), (0.08, 0.2, false)] {
+            let world = CollisionWorld::new(riser_mesh(width, rise, upper));
+            assert!(world
+                .ground(Vec2::new(width * 0.5, 0.), rise + 1.)
+                .is_none());
+        }
+        let mut subdivided = Vec::new();
+        for i in 0..8 {
+            subdivided.extend(
+                riser_mesh(0.08, 0.2, false)[2..]
+                    .iter()
+                    .map(|t| t.map(|[x, y, z]| [x + i as f32 * 0.08, y + i as f32 * 0.2, z])),
+            );
+        }
+        subdivided.extend(riser_mesh(0.08, 1.6, true)[..2].iter().copied());
+        subdivided.extend([
+            [[0.64, 1.6, -2.], [2., 1.6, 2.], [2., 1.6, -2.]],
+            [[0.64, 1.6, -2.], [0.64, 1.6, 2.], [2., 1.6, 2.]],
+        ]);
+        let world = CollisionWorld::new(subdivided);
+        for i in 0..8 {
+            assert!(world
+                .ground(Vec2::new((i as f32 + 0.5) * 0.08, 0.), 2.)
+                .is_none());
+        }
+        let world = CollisionWorld::new([
+            [[-2., 0., -2.], [0., 0., 2.], [0., 0., -2.]],
+            [[-2., 0., -2.], [-2., 0., 2.], [0., 0., 2.]],
+            [[0.08, 0.2, -2.], [2., 0.2, 2.], [2., 0.2, -2.]],
+            [[0.08, 0.2, -2.], [0.08, 0.2, 2.], [2., 0.2, 2.]],
+        ]);
+        assert!(world.ground(Vec2::new(0.04, 0.), 1.).is_none());
+        let world = CollisionWorld::new(riser_mesh(0.08, 0.2, true));
+        let body = BodyObstacle {
+            feet: Vec3::new(0.6, 0.2, 0.),
+            radius: 0.3,
+            height: 1.8,
+        };
+        let mut p = Player::new(Vec3::new(-0.5, 0., 0.));
+        for _ in 0..120 {
+            p.tick_with_obstacles(&world, Vec2::X, 0., 1. / 60., &[body]);
+        }
+        assert!(!body.blocks(p.position));
+        assert_eq!(p.motion, crate::falling::Motion::Grounded);
+        assert!(p.position.x < 0.1);
+    }
+    fn drop_world(lower: bool) -> CollisionWorld {
+        let mut triangles = vec![
+            [[-4., 0., -4.], [-4., 0., 4.], [0., 0., -4.]],
+            [[0., 0., -4.], [-4., 0., 4.], [0., 0., 4.]],
+        ];
+        if lower {
+            triangles.extend([
+                [[0., -4., -4.], [0., -4., 4.], [12., -4., -4.]],
+                [[12., -4., -4.], [0., -4., 4.], [12., -4., 4.]],
+            ]);
+        }
+        CollisionWorld::new(triangles)
+    }
+    #[test]
+    fn walking_leaves_a_ledge_gravity_continues_without_input_and_lands() {
+        use crate::falling::Motion;
+        let world = drop_world(true);
+        let mut player = Player::new(Vec3::new(-0.4, 0., 0.));
+        for _ in 0..8 {
+            player.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(player.motion.airborne());
+        assert!(player.position.y < 0. && player.position.y > -1.);
+        let suspended = player;
+        player.tick(&world, Vec2::NAN, 0., 1. / 60.);
+        assert_eq!(player.position, suspended.position);
+        assert_eq!(player.motion, suspended.motion);
+        for _ in 0..120 {
+            player.tick(&world, Vec2::ZERO, 0., 1. / 60.);
+        }
+        assert_eq!(player.motion, Motion::Grounded);
+        assert_eq!(player.position.y, -4.);
+        assert!(world.can_stand(player.position, 0.3));
+        assert!(
+            player.distance_walked < 1.,
+            "gravity must not count as walking"
+        );
+        assert!(Motion::decode(&suspended.motion.encode(), suspended.position).is_ok());
+    }
+    #[test]
+    fn missing_floor_recovers_to_support_and_held_input_cannot_repeat_the_fall() {
+        use crate::falling::Motion;
+        let world = drop_world(false);
+        let mut player = Player::new(Vec3::new(-0.4, 0., 0.));
+        for _ in 0..400 {
+            player.tick(&world, Vec2::X, 0., 1. / 60.);
+            if player.motion == Motion::Recovering {
+                break;
+            }
+        }
+        assert_eq!(player.motion, Motion::Recovering);
+        assert_eq!(player.position.y, 0.);
+        let recovered = player;
+        for _ in 0..60 {
+            player.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert_eq!(player.position, recovered.position);
+        assert_eq!(player.distance_walked, recovered.distance_walked);
+        player.tick(&world, Vec2::ZERO, 0., 1. / 60.);
+        assert_eq!(player.motion, Motion::Grounded);
+        player.tick(&world, -Vec2::X, 0., 1. / 60.);
+        assert!(player.position.x < recovered.position.x);
+    }
+    #[test]
+    fn terminal_speed_fall_sweeps_thin_walls_floors_and_actor_bodies() {
+        use crate::falling::Motion;
+        let mut world = drop_world(true);
+        world = CollisionWorld::new(
+            world
+                .triangles
+                .iter()
+                .map(|t| t.vertices.map(|v| v.to_array()))
+                .chain([
+                    [[1., -8., -4.], [1., 4., -4.], [1., -8., 4.]],
+                    [[1., -8., 4.], [1., 4., -4.], [1., 4., 4.]],
+                ]),
+        );
+        let mut player = Player::new(Vec3::new(0.5, -1., 0.));
+        player.motion = Motion::Falling {
+            origin: Vec3::new(-0.4, 0., 0.),
+            velocity: -32.,
+            ticks: 90,
+        };
+        player.tick(&world, Vec2::X, 0., 0.1);
+        assert!(
+            player.position.x <= 0.701,
+            "thin wall was crossed: {:?}",
+            player.position
+        );
+        assert_eq!(player.position.y, -4.);
+        assert_eq!(player.motion, Motion::Grounded);
+        let body = BodyObstacle {
+            feet: Vec3::new(0.5, -4., 0.),
+            radius: 0.4,
+            height: 1.8,
+        };
+        player.position = Vec3::new(0.5, -1., 0.);
+        player.motion = Motion::Falling {
+            origin: Vec3::new(-0.4, 0., 0.),
+            velocity: -32.,
+            ticks: 90,
+        };
+        player.tick_with_obstacles(&world, Vec2::ZERO, 0., 0.1, &[body]);
+        assert!(player.motion.airborne());
+        assert!(
+            !body.blocks(player.position),
+            "fall clipped through an actor"
+        );
+        for _ in 0..30 {
+            player.tick(&world, Vec2::ZERO, 0., 1. / 60.);
+        }
+        assert_eq!(player.position.y, -4.);
+        assert_eq!(player.motion, Motion::Grounded);
+    }
+    #[test]
+    fn occupied_recovery_support_holds_bounded_pose_until_it_clears() {
+        use crate::falling::{Motion, MAX_TICKS};
+        let world = CollisionWorld::new([
+            [[-0.4, 0., -0.1], [-0.4, 0., 0.1], [-0.2, 0., -0.1]],
+            [[-0.2, 0., -0.1], [-0.4, 0., 0.1], [-0.2, 0., 0.1]],
+        ]);
+        let origin = Vec3::new(-0.3, 0., 0.);
+        let body = BodyObstacle {
+            feet: origin,
+            radius: 0.4,
+            height: 1.8,
+        };
+        let mut player = Player::new(Vec3::new(0.5, -63.9, 0.));
+        player.motion = Motion::Falling {
+            origin,
+            velocity: -32.,
+            ticks: 599,
+        };
+        player.tick_with_obstacles(&world, Vec2::ZERO, 0., 1. / 60., &[body]);
+        let held = player;
+        for _ in 0..60 {
+            player.tick_with_obstacles(&world, Vec2::X, 0., 1. / 60., &[body]);
+        }
+        assert_eq!(player.position, held.position);
+        assert_eq!(
+            player.motion,
+            Motion::Falling {
+                origin,
+                velocity: 0.,
+                ticks: MAX_TICKS
+            }
+        );
+        assert!(player.motion.validate(player.position).is_ok());
+        player.tick(&world, Vec2::X, 0., 1. / 60.);
+        assert_eq!(player.position, origin);
+        assert_eq!(player.motion, Motion::Recovering);
+    }
+    fn ground() -> Vec<[[f32; 3]; 3]> {
+        vec![
+            [[-10.0, 0.0, -10.0], [10.0, 0.0, 10.0], [10.0, 0.0, -10.0]],
+            [[-10.0, 0.0, -10.0], [-10.0, 0.0, 10.0], [10.0, 0.0, 10.0]],
+        ]
+    }
+    #[test]
+    fn event_warp_ground_is_bounded_selects_nearest_and_distinguishes_actor_margin() {
+        let floors = |heights: &[f32]| {
+            CollisionWorld::new(heights.iter().flat_map(|&y| {
+                ground()
+                    .into_iter()
+                    .map(move |t| t.map(|[x, _, z]| [x, y, z]))
+            }))
+        };
+        let feet = Vec3::ZERO;
+        assert_eq!(
+            floors(&[-4., 1.]).event_warp_ground(feet, false, 151),
+            Some(1.)
+        );
+        assert_eq!(
+            floors(&[-4., 1.]).event_warp_ground(feet, true, 151),
+            Some(-4.)
+        );
+        assert_eq!(
+            floors(&[-4., 1.]).event_warp_ground(feet, false, 149),
+            Some(-4.)
+        );
+        assert_eq!(
+            floors(&[-51., 3., 8.]).event_warp_ground(feet, false, 151),
+            Some(3.)
+        );
+        assert_eq!(
+            floors(&[-51., 13.]).event_warp_ground(feet, false, 151),
+            None
+        );
+        assert_eq!(floors(&[-50.]).event_warp_ground(feet, false, 151), None);
+        assert_eq!(floors(&[2.]).event_warp_ground(feet, false, 151), Some(2.));
+        assert_eq!(
+            floors(&[-48.]).event_warp_ground(feet, false, 151),
+            Some(-48.)
+        );
+        assert_eq!(floors(&[]).event_warp_ground(feet, false, 151), None);
+        let inverted = ground().into_iter().map(|[a, b, c]| [a, c, b]);
+        let world = CollisionWorld::new(inverted);
+        assert!(world.ground(Vec2::ZERO, 2.).is_none());
+        assert_eq!(world.event_warp_ground(feet, false, 151), Some(0.));
+    }
+    #[test]
+    fn spawn_prefers_room_to_walk_over_a_nearer_narrow_ledge() {
+        let mut triangles = ground()
+            .into_iter()
+            .map(|v| v.map(|p| [p[0] * 0.2, p[1], p[2] * 0.2]))
+            .collect::<Vec<_>>();
+        triangles.extend(
+            ground()
+                .into_iter()
+                .map(|v| v.map(|p| [p[0] + 20.0, p[1], p[2]])),
+        );
+        let world = CollisionWorld::new(triangles);
+        let spawn = world.spawn_near(Vec2::ZERO).unwrap();
+        assert!(spawn.x > 10.0, "spawn selected the narrow ledge: {spawn:?}");
+        let mut player = Player::new(spawn);
+        for _ in 0..120 {
+            player.tick(&world, Vec2::Y, 0.0, 1.0 / 60.0);
+        }
+        assert!(player.distance_walked > 7.9);
+    }
+
+    #[test]
+    fn step_down_edge_remains_clear_at_multiple_walking_strides() {
+        let floor = |left, right, y| {
+            [
+                [[left, y, -20.], [right, y, 20.], [right, y, -20.]],
+                [[left, y, -20.], [left, y, 20.], [right, y, 20.]],
+            ]
+        };
+        let world = CollisionWorld::new(floor(-20., 0., 0.).into_iter().chain(floor(0., 20., 0.8)));
+        for stride in [0.025, 2.8 / 60., 4. / 60.] {
+            let mut player = Player::new(Vec3::new(2., 0.8, 0.));
+            for _ in 0..(4f32 / stride).ceil() as usize {
+                let before = player.position;
+                player.tick(&world, Vec2::NEG_X, 0., stride / 4.);
+                let expected = before.x - stride;
+                assert!(
+                    (player.position.x - expected).abs() < 0.0001,
+                    "stride={stride} before={before:?} after={:?} support={:?} heights={:?}",
+                    player.position,
+                    world.ground(Vec2::new(expected, 0.), before.y + STEP_HEIGHT),
+                    world
+                        .triangles
+                        .iter()
+                        .map(|t| projected_height(t, Vec2::new(expected, 0.)))
+                        .collect::<Vec<_>>()
+                );
+                assert!(world.can_stand(player.position, 0.3));
+            }
+            assert_eq!(player.position.y, 0.);
+        }
+    }
+
+    #[test]
+    fn elevated_floor_blocks_body_from_below_without_an_underside() {
+        let mut triangles = ground();
+        triangles.extend(
+            ground()
+                .into_iter()
+                .map(|tri| tri.map(|p| [p[0], 1.2, p[2]])),
+        );
+        let world = CollisionWorld::new(triangles);
+        assert_eq!(world.ground(Vec2::ZERO, STEP_HEIGHT).unwrap().height, 0.);
+        assert!(!world.can_stand(Vec3::ZERO, 0.3));
+        assert!(world.can_stand(Vec3::new(0., 1.2, 0.), 0.3));
+        let mut triangles = ground();
+        triangles.extend(
+            ground()
+                .into_iter()
+                .map(|tri| tri.map(|p| [p[0], 2., p[2]])),
+        );
+        assert!(CollisionWorld::new(triangles).can_stand(Vec3::ZERO, 0.3));
+    }
+
+    #[test]
+    fn upward_step_edge_remains_climbable_but_higher_floor_blocks_walk() {
+        let platform = |height| {
+            vec![
+                [[0., height, -10.], [10., height, 10.], [10., height, -10.]],
+                [[0., height, -10.], [0., height, 10.], [10., height, 10.]],
+            ]
+        };
+        let make_world = |height| CollisionWorld::new(ground().into_iter().chain(platform(height)));
+        let world = make_world(0.5);
+        let mut player = Player::new(Vec3::new(-1., 0., 0.));
+        for _ in 0..60 {
+            player.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(player.position.x > 2.9);
+        assert_eq!(player.position.y, 0.5);
+        let world = make_world(1.2);
+        let mut player = Player::new(Vec3::new(-1., 0., 0.));
+        for _ in 0..60 {
+            player.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(
+            player.position.x < 0.,
+            "walked through platform: {:?}",
+            player.position
+        );
+        assert_eq!(player.position.y, 0.);
+    }
+
+    #[test]
+    fn floors_overpasses_and_edges() {
+        let mut triangles = ground();
+        triangles.extend(ground().into_iter().map(|v| {
+            v.map(|mut p| {
+                p[1] = 5.0;
+                p
+            })
+        }));
+        let world = CollisionWorld::new(triangles);
+        assert_eq!(world.ground(Vec2::ZERO, 0.6).unwrap().height, 0.0);
+        assert_eq!(world.ground(Vec2::ZERO, 6.0).unwrap().height, 5.0);
+        assert!(world.ground(Vec2::new(20.0, 0.0), 1.0).is_none());
+    }
+    #[test]
+    fn accelerated_stride_keeps_distance_wall_body_and_diagonal_sweeps() {
+        let world = CollisionWorld::new(ground());
+        for stride in [1., 1.12, 1.25, 1.5, MAX_STATUS_STRIDE] {
+            let mut straight = Player::new(Vec3::ZERO);
+            let mut diagonal = straight;
+            for _ in 0..10 {
+                straight.tick_with_stride(&world, Vec2::X, (0., stride), 0.1, &[]);
+                diagonal.tick_with_stride(&world, Vec2::new(-1., 1.), (0., stride), 0.1, &[]);
+            }
+            // The player runs at the original client's 5.0 units/s.
+            assert!((straight.distance_walked - RUN_SPEED * stride).abs() < 0.0001);
+            assert!((straight.distance_walked - diagonal.distance_walked).abs() < 0.0001);
+        }
+        let mut triangles = ground();
+        triangles.extend([
+            [[1., 0., -10.], [1., 3., -10.], [1., 3., 10.]],
+            [[1., 0., -10.], [1., 3., 10.], [1., 0., 10.]],
+        ]);
+        let wall = CollisionWorld::new(triangles);
+        let body = BodyObstacle {
+            feet: Vec3::X,
+            radius: 0.3,
+            height: 1.8,
+        };
+        let mut w = Player::new(Vec3::ZERO);
+        let mut b = w;
+        for _ in 0..10 {
+            w.tick_with_stride(&wall, Vec2::X, (0., MAX_STATUS_STRIDE), 0.1, &[]);
+            b.tick_with_stride(&world, Vec2::X, (0., MAX_STATUS_STRIDE), 0.1, &[body]);
+        }
+        assert!(w.position.x <= 0.701 && w.position.x > 0.5);
+        assert!(b.position.x <= 0.401 && b.position.x > 0.2);
+    }
+    #[test]
+    fn player_follows_original_speed_stick_steps_gravity_and_ground_glue() {
+        use crate::falling::Motion;
+        // Stick factor: ≤0.05 stops, ≤0.9 walks at a third, longer runs.
+        assert_eq!(stick_factor(0.05), 0.);
+        assert_eq!(stick_factor(0.06), WALK_FACTOR);
+        assert_eq!(stick_factor(0.9), WALK_FACTOR);
+        assert_eq!(stick_factor(0.91), 1.);
+        let world = CollisionWorld::new(ground());
+        for (input, speed) in [(1., RUN_SPEED), (WALK_INPUT, RUN_SPEED / 3.), (0.04, 0.)] {
+            let mut p = Player::new(Vec3::ZERO);
+            for _ in 0..60 {
+                p.tick_with_stride(&world, Vec2::X * input, (0., 1.), 1. / 60., &[]);
+            }
+            assert!((p.distance_walked - speed).abs() < 1e-3, "{input}");
+        }
+        // NPC bodies keep the authored 4 units/s.
+        let mut npc = Player::new(Vec3::ZERO);
+        for _ in 0..60 {
+            npc.tick(&world, Vec2::X * WALK_INPUT, 0., 1. / 60.);
+        }
+        assert!((npc.distance_walked - 4.).abs() < 1e-3);
+        // Fall speed grows 0.0408333 units per tick each 1/60 s tick and
+        // is capped at 1 unit per tick.
+        let deep =
+            CollisionWorld::new(ground().into_iter().map(|t| t.map(|p| [p[0], -500., p[2]])));
+        let mut p = Player::new(Vec3::ZERO);
+        p.motion = Motion::Falling {
+            origin: Vec3::ZERO,
+            velocity: 0.,
+            ticks: 0,
+        };
+        p.tick_with_stride(&deep, Vec2::ZERO, (0., 1.), 1. / 60., &[]);
+        let Motion::Falling { velocity, .. } = p.motion else {
+            panic!("landed early");
+        };
+        assert!((velocity / 60. + 0.040_833_3).abs() < 1e-5);
+        for _ in 0..30 {
+            p.tick_with_stride(&deep, Vec2::ZERO, (0., 1.), 1. / 60., &[]);
+        }
+        let Motion::Falling { velocity, .. } = p.motion else {
+            panic!("landed early");
+        };
+        assert_eq!(velocity, -60.);
+        // Ground glue: a 0.45 drop is a fall for the player (glue 0.4), an
+        // authored NPC body stays glued (1.0).
+        let mut ledge: Vec<_> = ground()
+            .into_iter()
+            .map(|t| t.map(|p| [p[0].min(0.), p[1], p[2]]))
+            .collect();
+        ledge.extend(
+            ground()
+                .into_iter()
+                .map(|t| t.map(|p| [p[0].max(0.), -0.45, p[2]])),
+        );
+        let ledge = CollisionWorld::new(ledge);
+        let (mut player, mut npc) = (Player::new(Vec3::X * -0.5), Player::new(Vec3::X * -0.5));
+        let (mut fell, mut npc_fell) = (false, false);
+        for _ in 0..30 {
+            player.tick_with_stride(&ledge, Vec2::X, (0., 1.), 1. / 60., &[]);
+            npc.tick(&ledge, Vec2::X, 0., 1. / 60.);
+            fell |= player.motion.airborne();
+            npc_fell |= npc.motion.airborne();
+        }
+        assert!(fell && !npc_fell);
+        assert_eq!(player.motion, Motion::Grounded);
+        assert!((player.position.y + 0.45).abs() < 1e-4 && player.position.x > 0.5);
+        // A 0.5 riser is stepped up; stepping back down it is a short fall.
+        let stairs = CollisionWorld::new(riser_mesh(0., 0.5, true));
+        let mut p = Player::new(Vec3::new(-0.5, 0., 0.));
+        for _ in 0..20 {
+            p.tick_with_stride(&stairs, Vec2::X, (0., 1.), 1. / 60., &[]);
+        }
+        assert!(p.position.x > 0.8 && (p.position.y - 0.5).abs() < 1e-3);
+        for _ in 0..30 {
+            p.tick_with_stride(&stairs, Vec2::NEG_X, (0., 1.), 1. / 60., &[]);
+        }
+        assert!(p.position.x < -0.5 && p.position.y.abs() < 1e-3);
+        assert_eq!(p.motion, Motion::Grounded);
+    }
+    #[test]
+    fn accelerated_stride_keeps_gravity_and_refuses_nonfinite_or_unbounded_speed() {
+        use crate::falling::Motion;
+        let world = drop_world(true);
+        let mut p = Player::new(Vec3::new(-0.4, 0., 0.));
+        for _ in 0..8 {
+            p.tick_with_stride(&world, Vec2::X, (0., 1.5), 1. / 60., &[]);
+        }
+        assert!(p.motion.airborne() && p.position.y < 0.);
+        let before = p;
+        let mut normal = p;
+        normal.tick_with_stride(&world, Vec2::ZERO, (0., 1.), 1. / 60., &[]);
+        p.tick_with_stride(&world, Vec2::ZERO, (0., 1.5), 1. / 60., &[]);
+        assert_eq!(p.position, normal.position);
+        assert_eq!(p.motion, normal.motion);
+        assert!(p.position.y < before.position.y);
+        for bad in [f32::NAN, f32::INFINITY, -1., MAX_STATUS_STRIDE + 0.01] {
+            let mut rejected = p;
+            rejected.tick_with_stride(&world, Vec2::X, (0., bad), 1. / 60., &[]);
+            assert_eq!(rejected.position, p.position);
+            assert_eq!(rejected.motion, p.motion);
+        }
+        for _ in 0..120 {
+            p.tick_with_stride(&world, Vec2::ZERO, (0., 1.5), 1. / 60., &[]);
+        }
+        assert_eq!(p.position.y, -4.);
+        assert_eq!(p.motion, Motion::Grounded);
+    }
+
+    #[test]
+    fn movement_normalizes_diagonals_and_blocks_walls() {
+        let mut triangles = ground();
+        triangles.extend([
+            [[1.0, 0.0, -10.0], [1.0, 3.0, -10.0], [1.0, 3.0, 10.0]],
+            [[1.0, 0.0, -10.0], [1.0, 3.0, 10.0], [1.0, 0.0, 10.0]],
+        ]);
+        let world = CollisionWorld::new(triangles);
+        let mut player = Player::new(Vec3::ZERO);
+        for _ in 0..120 {
+            player.tick(&world, Vec2::X, 0.0, 1.0 / 60.0);
+        }
+        assert!(player.position.x <= 0.701);
+        let mut a = Player::new(Vec3::ZERO);
+        let mut b = a;
+        a.tick(&world, Vec2::new(-1.0, 0.0), 0.0, 0.1);
+        b.tick(&world, Vec2::new(-1.0, 1.0), 0.0, 0.1);
+        assert!((a.distance_walked - b.distance_walked).abs() < 1e-4);
+    }
+
+    #[test]
+    fn standing_bodies_block_movement_only_when_heights_overlap() {
+        let world = CollisionWorld::new(ground());
+        let body = BodyObstacle {
+            feet: Vec3::X,
+            radius: 0.3,
+            height: 1.8,
+        };
+        let mut player = Player::new(Vec3::ZERO);
+        for _ in 0..60 {
+            player.tick_with_obstacles(&world, Vec2::X, 0.0, 1.0 / 60.0, &[body]);
+        }
+        assert!(player.position.x <= 0.401 && player.position.x > 0.3);
+        let elevated = BodyObstacle {
+            feet: body.feet + Vec3::Y * 3.0,
+            ..body
+        };
+        let mut player = Player::new(Vec3::ZERO);
+        for _ in 0..60 {
+            player.tick_with_obstacles(&world, Vec2::X, 0.0, 1.0 / 60.0, &[elevated]);
+        }
+        assert!(player.position.x > 3.9);
+    }
+    #[test]
+    fn sphere_sweep_covers_faces_edges_vertices_and_parallel_motion() {
+        let triangle = [[1., 0., 0.], [1., 2., 0.], [1., 0., 2.]];
+        for vertices in [triangle, [triangle[2], triangle[1], triangle[0]]] {
+            let world = CollisionWorld::new([vertices]);
+            for (start, end) in [
+                (Vec3::new(0., 0.5, 0.5), Vec3::new(2., 0.5, 0.5)),
+                (Vec3::new(2., 0.5, 0.5), Vec3::new(0., 0.5, 0.5)),
+            ] {
+                assert!((world.swept_sphere_hit(start, end, 0.25).unwrap() - 0.375).abs() < 1e-5);
+            }
+            let edge_start = Vec3::new(0., 1., -0.1);
+            let edge_end = edge_start + Vec3::X * 2.;
+            assert!(world.segment_hit(edge_start, edge_end).is_none());
+            let expected = (1. - (0.04f32 - 0.01).sqrt()) / 2.;
+            assert!(
+                (world.swept_sphere_hit(edge_start, edge_end, 0.2).unwrap() - expected).abs()
+                    < 1e-5
+            );
+            let vertex_start = Vec3::new(0., -0.1, -0.1);
+            let expected = (1. - 0.02f32.sqrt()) / 2.;
+            assert!(
+                (world
+                    .swept_sphere_hit(vertex_start, vertex_start + Vec3::X * 2., 0.2)
+                    .unwrap()
+                    - expected)
+                    .abs()
+                    < 1e-5
+            );
+            let along = Vec3::new(0.7, 0.5, 0.5);
+            assert!(world
+                .swept_sphere_hit(along, along + Vec3::Y, 0.2)
+                .is_none());
+            let overlap = Vec3::new(0.9, 0.5, 0.5);
+            assert_eq!(world.swept_sphere_hit(overlap, overlap, 0.2), Some(0.));
+            assert_eq!(
+                world.swept_sphere_hit(overlap, overlap - Vec3::X, 0.2),
+                Some(0.)
+            );
+        }
+    }
+    #[test]
+    fn sphere_sweep_handles_floors_ceilings_and_translated_slopes() {
+        for rotation in [
+            glam::Quat::from_rotation_z(std::f32::consts::FRAC_PI_2),
+            glam::Quat::from_rotation_y(0.37) * glam::Quat::from_rotation_z(0.2),
+        ] {
+            for offset in [Vec3::ZERO, Vec3::splat(4096.)] {
+                let transform = |p: Vec3| rotation * p + offset;
+                let world =
+                    CollisionWorld::new([[Vec3::X, Vec3::new(1., 2., 0.), Vec3::new(1., 0., 2.)]
+                        .map(|p| transform(p).to_array())]);
+                let a = transform(Vec3::new(0., 0.5, 0.5));
+                let b = transform(Vec3::new(2., 0.5, 0.5));
+                for (start, end) in [(a, b), (b, a)] {
+                    assert!(
+                        (world.swept_sphere_hit(start, end, 0.25).unwrap() - 0.375).abs() < 0.0005
+                    );
+                }
+            }
+        }
+    }
+    #[test]
+    fn sphere_sweep_checks_neighbor_cells_and_bounds_queries() {
+        let world = CollisionWorld::new([[[0., 0., 8.05], [2., 0., 8.05], [0., 2., 8.05]]]);
+        let start = Vec3::new(0.5, 0.5, 7.9);
+        assert!(world.segment_hit(start, start + Vec3::X).is_none());
+        assert_eq!(
+            world.swept_sphere_hit(start, start + Vec3::X, 0.2),
+            Some(0.)
+        );
+        assert_eq!(
+            world.swept_sphere_hit(Vec3::ZERO, Vec3::splat(1e9), 0.2),
+            Some(0.)
+        );
+        assert!(world.swept_sphere_hit(Vec3::NAN, start, 0.2).is_none());
+        assert!(world.swept_sphere_hit(start, start, -1.).is_none());
+    }
+
+    #[test]
+    fn camera_ray_visits_cells_between_endpoints() {
+        let world = CollisionWorld::new([
+            [[8.01, 0.0, 7.9], [8.01, 3.0, 7.9], [8.01, 3.0, 8.0]],
+            [[8.01, 0.0, 7.9], [8.01, 3.0, 8.0], [8.01, 0.0, 8.0]],
+        ]);
+        assert!(world
+            .segment_hit(Vec3::new(7.95, 1.0, 7.85), Vec3::new(8.1, 1.0, 8.05))
+            .is_some());
+        assert!(world
+            .segment_hit(Vec3::new(8.1, 1.0, 8.05), Vec3::new(7.95, 1.0, 7.85))
+            .is_some());
+        assert!(world.segment_hit(Vec3::ZERO, Vec3::ZERO).is_none());
+    }
+
+    #[test]
+    fn closest_points_cover_face_edges_and_vertices() {
+        let triangle = [Vec3::ZERO, Vec3::X, Vec3::Z];
+        assert!(closest_point(Vec3::new(0.2, 1.0, 0.2), triangle)
+            .abs_diff_eq(Vec3::new(0.2, 0.0, 0.2), 1e-6));
+        assert_eq!(
+            closest_point(Vec3::new(-1.0, 0.0, -1.0), triangle),
+            Vec3::ZERO
+        );
+        assert_eq!(
+            closest_point(Vec3::new(1.0, 0.0, 1.0), triangle),
+            Vec3::new(0.5, 0.0, 0.5)
+        );
+    }
+}

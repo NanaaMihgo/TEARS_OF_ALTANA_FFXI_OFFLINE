@@ -1,0 +1,5 @@
+# Explicit affordable offline alternatives; no retail price/stock claim.
+FFXI_MEDICINE_REMEDY_SUPPLY 1
+source 1 item.antidote.valeriano 230 17719424 4148 gil 100 no-resale
+source 1 item.eye-drops.valeriano 230 17719424 4150 gil 150 no-resale
+source 1 item.holy-water.valeriano 230 17719424 4154 gil 350 no-resale

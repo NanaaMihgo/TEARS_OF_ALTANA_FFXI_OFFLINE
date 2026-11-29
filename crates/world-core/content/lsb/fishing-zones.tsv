@@ -1,0 +1,105 @@
+# FFXI New Engine: LandSandBoat fishing zones (re878).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/fishing_zone.sql (difficulty), sql/zone_settings.sql (name), data/zones/*/zone.yaml
+# (type city) and scripts/zones/*/IDs.lua (FISHING_MESSAGE_OFFSET).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re878).
+# Derived by <work-dir>/re878/tools/write_fishing.py.
+# world_core::fishing reads it. Every zone a fishing_catch row names.
+# Columns: zone difficulty city message_offset name
+#   message_offset  the zone dialog table's first fishing line (0: unknown).
+1	0	0	7242	Phanauet_Channel
+2	0	0	7294	Carpenters_Landing
+3	0	0	7243	Manaclipper
+4	0	0	7288	Bibiki_Bay
+11	2	0	7592	Oldton_Movalpolos
+24	0	0	7575	Lufaise_Meadows
+25	0	0	7095	Misareaux_Coast
+26	0	1	10281	Tavnazian_Safehold
+27	0	0	7256	Phomiuna_Aqueducts
+46	0	0	7073	Open_sea_route_to_Al_Zahbi
+47	0	0	7073	Open_sea_route_to_Mhaura
+48	0	1	7069	Al_Zahbi
+50	0	1	906	Aht_Urhgan_Whitegate
+51	0	0	7069	Wajaom_Woodlands
+52	0	0	7069	Bhaflau_Thickets
+53	0	0	7069	Nashmau
+54	0	0	7069	Arrapago_Reef
+57	3	0	7073	Talacca_Cove
+58	0	0	7069	Silver_Sea_route_to_Nashmau
+59	0	0	7069	Silver_Sea_route_to_Al_Zahbi
+61	0	0	7069	Mount_Zhayolm
+65	0	0	7069	Mamook
+68	0	0	7069	Aydeewa_Subterrane
+79	0	0	7069	Caedarva_Mire
+100	0	0	7254	West_Ronfaure
+101	0	0	7254	East_Ronfaure
+102	0	0	7236	La_Theine_Plateau
+103	0	0	7254	Valkurm_Dunes
+104	0	0	7728	Jugner_Forest
+105	0	0	7254	Batallia_Downs
+106	0	0	7254	North_Gustaberg
+107	0	0	7254	South_Gustaberg
+109	0	0	7254	Pashhow_Marshlands
+110	0	0	7254	Rolanberry_Fields
+111	0	0	7254	Beaucedine_Glacier
+113	5	0	7574	Cape_Teriggan
+114	0	0	7574	Eastern_Altepa_Desert
+115	0	0	7073	West_Sarutabaruta
+116	0	0	7232	East_Sarutabaruta
+118	0	0	7273	Buburimu_Peninsula
+120	0	0	7262	Sauromugue_Champaign
+121	0	0	7574	The_Sanctuary_of_ZiTah
+122	0	0	7232	RoMaeve
+123	0	0	7574	Yuhtunga_Jungle
+124	0	0	7574	Yhoator_Jungle
+125	0	0	7232	Western_Altepa_Desert
+126	0	0	7232	Qufim_Island
+130	0	0	7073	RuAun_Gardens
+140	0	0	7605	Ghelsba_Outpost
+142	0	0	7232	Yughott_Grotto
+143	0	0	7232	Palborough_Mines
+145	0	0	7232	Giddeus
+149	2	0	7232	Davoi
+151	0	0	7277	Castle_Oztroja
+153	5	0	7073	The_Boyahda_Tree
+154	2	0	7073	Dragons_Aery
+157	0	0	7236	Middle_Delkfutts_Tower
+158	0	0	7108	Upper_Delkfutts_Tower
+159	0	0	7232	Temple_of_Uggalepih
+160	0	0	7260	Den_of_Rancor
+166	0	0	7232	Ranguemont_Pass
+167	0	0	7232	Bostaunieux_Oubliette
+172	3	0	7232	Zeruhn_Mines
+173	0	0	7073	Korroloka_Tunnel
+174	5	0	7232	Kuftal_Tunnel
+176	0	0	7232	Sea_Serpent_Grotto
+178	0	0	7073	The_Shrine_of_RuAvitau
+184	0	0	7262	Lower_Delkfutts_Tower
+191	0	0	7232	Dangruf_Wadi
+193	0	0	7232	Ordelles_Caves
+196	0	0	7232	Gusgen_Mines
+204	0	0	7252	FeiYin
+208	2	0	7232	Quicksand_Caves
+213	0	0	7232	Labyrinth_of_Onzozo
+220	0	0	7254	Ship_bound_for_Selbina
+221	0	0	7254	Ship_bound_for_Mhaura
+227	0	0	7254	Ship_bound_for_Selbina_Pirates
+228	0	0	7254	Ship_bound_for_Mhaura_Pirates
+231	0	1	7460	Northern_San_dOria
+232	0	1	7268	Port_San_dOria
+234	0	1	10843	Bastok_Mines
+235	0	1	7249	Bastok_Markets
+236	0	1	7125	Port_Bastok
+238	0	1	7089	Windurst_Waters
+239	0	1	7099	Windurst_Walls
+240	0	1	11615	Port_Windurst
+241	0	1	7139	Windurst_Woods
+242	0	1	7390	Heavens_Tower
+245	0	1	6950	Lower_Jeuno
+246	0	1	6926	Port_Jeuno
+247	0	1	6682	Rabao
+248	0	1	6578	Selbina
+249	0	1	6737	Mhaura
+250	0	1	6682	Kazham
+252	0	1	6682	Norg

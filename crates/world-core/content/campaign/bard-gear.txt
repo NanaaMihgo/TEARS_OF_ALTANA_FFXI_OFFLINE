@@ -1,0 +1,42 @@
+# Bounded evidence: target/dev-tools/bard-exact-gear-help-r1.json, 23 explicit
+# owned EN/JP item pairs. Current printed names/help/header fields only; no raw
+# client records, ordinary profiles or broad DAT census are embedded here.
+# This gated producer supplies metadata, not acquisition, casting or job access.
+# instrument: native level native-slots native-jobs kind native-skill damage delay
+# name-with-underscores named-family points defense hp attributes[7] resistance[8]
+# singing wind string evasion parry-skill enmity. All skills are WHOLE points.
+# artifact: native level piece native-slots native-jobs damage delay name then stats.
+# Native Paper Knife slots3 retain metadata; actual offhand rules do not widen.
+# Blank help means no listed modifier, not proof that no hidden modifier exists.
+# JP 耐闇 proves Mythic Dark resistance; JP 耐光 proves Cythara Light resistance.
+# Family points are consumed by separately qualified family-specific music policy;
+# no coefficient, model, source route, original-era availability or hidden effect
+# is inferred from a printed +N. HP-cap gear never itself heals current HP.
+FFXI_BARD_GEAR 1
+instrument 17345 1 0004 00000400 wind 42 0 240 Flute none 0 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17344 4 0004 00000400 wind 42 0 240 Cornette Minuet 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17347 9 0004 00000400 wind 42 0 240 Piccolo Threnody 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17351 19 0004 00000400 wind 42 0 240 Gemshorn Mambo 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17346 23 0004 00000400 wind 42 0 240 Siren_Flute Requiem 2 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17348 32 0004 00000400 wind 42 0 240 Traversiere Madrigal 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17352 40 0004 00000400 wind 42 0 240 Horn Elegy 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17350 48 0004 00000400 wind 42 0 240 Angel's_Flute Prelude 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17361 56 0004 00000400 wind 42 0 240 Crumhorn Carol 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17362 68 0004 00000400 wind 42 0 240 Shofar Requiem 2 0 15 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17353 1 0004 00000400 string 41 0 240 Maple_Harp none 0 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17354 14 0004 00000400 string 41 0 240 Harp Minne 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17355 36 0004 00000400 string 41 0 240 Rose_Harp Etude 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17356 44 0004 00000400 string 41 0 240 Lamia_Harp none 0 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17357 60 0004 00000400 string 41 0 240 Ebony_Harp Paeon 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+instrument 17359 70 0004 00000400 string 41 0 240 Mythic_Harp Etude 1 0 0 0,0,0,0,0,0,0 0,0,0,0,0,0,0,15 0 0 0 0 0 0
+instrument 17364 75 0004 00000400 string 41 0 240 Cythara_Anglica Virelai 1 0 0 0,0,0,0,0,0,2 0,0,0,0,0,0,5,0 0 0 0 0 0 0
+artifact 16766 40 main 0003 00000400 15 195 Paper_Knife 0 0 0,0,0,2,0,0,2 0,0,0,0,0,0,0,0 0 0 0 0 0 0
+artifact 13857 54 head 0010 00000400 0 0 Choral_Roundlet 15 11 0,0,0,0,0,3,0 0,0,0,0,0,0,0,0 0 0 0 0 5 -1
+artifact 12647 58 body 0020 00000400 0 0 Choral_Jstcorps 38 13 0,0,3,0,0,0,0 0,0,0,0,0,0,0,0 0 0 3 0 0 -1
+artifact 13970 60 hands 0040 00000400 0 0 Choral_Cuffs 15 14 0,0,0,0,0,0,4 0,0,0,0,0,0,0,0 5 0 0 0 0 -1
+artifact 14223 56 legs 0080 00000400 0 0 Choral_Cannions 27 12 5,0,0,0,0,0,0 0,0,0,0,0,0,0,0 0 3 0 0 0 -1
+artifact 14098 52 feet 0100 00000400 0 0 Choral_Slippers 10 10 0,0,0,3,0,0,0 0,0,10,0,0,0,0,0 0 0 0 5 0 0
+policy current-printed-fields-only no-era-hidden-formula-acquisition-model-proof
+policy main-bard-range nonprojectile no-ammo no-offhand-rule-change no-equip-hp-heal
+policy attributes-str-dex-vit-agi-int-mnd-chr elements-fire-ice-wind-earth-lightning-water-light-dark whole-skill-points
+policy family-points-only no-uniform-potency no-pre2017-virelai-accuracy carol-duration-policy-parent-owned

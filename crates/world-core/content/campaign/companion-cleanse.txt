@@ -1,0 +1,10 @@
+# Authored offline companion behavior for the owned Esuna/Erase/Sacrifice spells.
+# Spell identity, MP, cast/recast timing and job eligibility remain the owned
+# records in additional-magic.txt, esuna-magic.txt and sacrifice-magic.txt.
+# The thresholds and priorities below are authored offline policy, not retail AI.
+FFXI_COMPANION_CLEANSE 1
+catalog cleanse-magic-v1 esuna erase sacrifice
+policy esuna caster-carries-ailment remove-same-ailment-self-and-nearby-party radius10 requires-two-afflicted
+policy erase one-ailment-per-cast selected-party-member priority-silence-paralyze-poison-blind-petrify-virus-curse
+policy sacrifice transfer-one-ailment-to-caster selected-party-member-never-caster skip-ailment-caster-already-carries
+policy independent-recasts paid-start order-interrupt incoming-interrupt leveldrop-interrupt no-free-resources

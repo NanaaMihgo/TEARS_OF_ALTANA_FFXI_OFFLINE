@@ -1,0 +1,23 @@
+# Authored shared pet substrate. Profiles do not enable or grant their jobs.
+FFXI_PETS 1
+record PET1 revision1 field1280 player512 hostile512 recipients256 old-actor0-through6-unchanged
+policy one-player-pet one-hostile-pet finite-resources generation-bound-actions pause-freezes no-offline-grants
+policy independent-status-and-hate old-ENV1-unchanged legacy-wins-equal-hate typed-recipients-no-actor7
+policy charm-source-scene-population-reference real-source-HP release-before-outgoing-save no-rewards
+policy travel-charm-release character-owned-resource-retention clear-pose-target-hate-pending-no-refund
+policy clocks8 max432000ticks lifetime-max432000ticks jug-and-charm-finite no-free-tick-grants
+policy statuses12 stronger-replaces same-extends weaker-refused poison-pulse180 positive-HP-damage-wakes-sleep
+profile 1 1 Charmed charmed 0 0 0 0 0 240
+profile 2 1 Called_Rabbit jug 100 8 0 0 6 240
+profile 3 1 Wyvern wyvern 90 7 0 0 7 240
+profile 4 1 Carbuncle avatar 80 6 50 3 5 240
+profile 5 1 Harlequin automaton 100 8 50 3 6 240
+profile 6 1 Hare_Familiar jug 100 8 0 0 6 240
+profile 7 1 Keeneared_Steffi jug 110 9 0 0 7 240
+profile 8 1 Sheep_Familiar jug 120 9 0 0 7 240
+profile 9 1 Lullaby_Melodia jug 130 10 0 0 8 240
+profile 10 1 Crab_Familiar jug 140 10 0 0 6 240
+profile 11 1 Courier_Carrie jug 150 11 0 0 7 240
+extension PET1 revision2 familiar bytes432-435 fixed-maxhp110percent-floor-cap9999 remaining-max108000ticks live-charmed-or-jug generation-owned no-currentHP-grant expiry-clear-arrive-clamp KO-retire-clear lease-native-cap paid-SP-provenance-in-job-context
+extension PET1 revision3 threat friendly7-CEVE-bytes436-463 opposing-typed-pet-bytes464-479 bounded10000 independent-of-ENV1 source-owner-direction generation-bound no-actor7 legacy-first-ties gravity-bytes484-485 fixed-movement50 max7200ticks dot480-483 tier-exclusive-relative180pulse statabsorbs8-bytes486-509 max20-duration5400
+extension PET1 revision4 hate-padding88 WYV1 growthXP0-through1000 tiers200 HP-ATK-DEF-plus5percent-ACCplus2-per-tier no-currentHP-grant gearHPzero five-benefits-typed-source-u32clock-actual-Stoneskin-pool Regen123-authored-recipient-phase180-preserved-refresh catalog-potency travel-reset-growth clamp no-refund

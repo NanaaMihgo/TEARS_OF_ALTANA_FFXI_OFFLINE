@@ -1,0 +1,35 @@
+# FFXI New Engine: LandSandBoat fishing gear (re916).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/item_basic.sql, sql/item_equipment.sql, sql/item_mods.sql and the item ids of src/map/utils/fishingutils.h.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re916).
+# Derived by <work-dir>/re916/tools/write_fishing_extras.py.
+# world_core::fishing reads it (the gear that changes fishing). The ids
+# LandSandBoat's fishingutils.h names (FISHINGGEAR, FISHINGRING) and every
+# item with the FISH modifier (sql/item_mods.sql mod 127).
+# Columns: id slot fish source name stack sell iflags
+#   slot    sql/item_equipment.sql slot (head body hands legs feet neck
+#           waist ring).
+#   fish    the FISH modifier (Fishing level; 0 none).
+#   source  craft: craft-items.tsv knows it (the crafting satchel holds
+#           it; a synthesis makes it); none: no engine source yet.
+#   name    the recipe ResultName (craft-items.tsv), else item_basic name.
+#   stack sell iflags  item_basic stackSize, BaseSell and flags.
+10925	neck	2	none	Fisher's Torque	1	0	63572
+11337	body	1	none	Fisherman's Smock	1	0	63552
+11499	head	0	none	Trainee's Spectacles	1	0	63568
+11768	waist	0	none	Fisher's Rope	1	0	63572
+13808	body	1	craft	Fisherman's Tunica	1	300	2084
+13809	body	1	craft	Anglers Tunica	1	830	2080
+14070	hands	1	craft	Fisherman's Gloves	1	360	2084
+14071	hands	1	craft	Anglers Gloves	1	1026	2080
+14171	feet	1	craft	Fisherman's Boots	1	180	2084
+14172	feet	1	craft	Anglers Boots	1	519	2080
+14195	feet	2	none	Waders	1	0	63552
+14292	legs	1	craft	Fisherman's Hose	1	180	2084
+14293	legs	1	craft	Anglers Hose	1	1464	2080
+14400	body	0	none	Fisherman's Apron	1	0	63552
+15452	waist	0	none	Fisherman's Belt	1	0	64584
+15554	ring	0	none	Pelican Ring	1	0	31836
+15556	ring	0	none	Penguin Ring	1	0	31836
+25608	head	0	none	Tlahtlamah Glasses	1	0	63552

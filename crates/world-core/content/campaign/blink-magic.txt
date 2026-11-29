@@ -1,0 +1,4 @@
+# Blink's spell identity, MP, cast/recast and job levels follow Windower
+# Resources. Two images, melee-only interception, and the offline shop price
+# are explicit offline policy choices pending historical verification.
+spell.blink|1|53|4661|Blink|20|360|600|19,0,23,0,0,0|Blink|2|3600|windower-resource

@@ -1,0 +1,9 @@
+# Enspell I metadata: Windower Resources spell rows 100-105 (RDM levels,
+# MP, cast, duration/recast). Per-hit potency and 3,000-gil prices are authored
+# offline policy; elemental damage uses target elemental resistance.
+spell.enfire|1|100|4708|Enfire|12|180|600|0,0,0,0,24,0|Enspell|5|3000|windower-resource
+spell.enblizzard|1|101|4709|Enblizzard|12|180|600|0,0,0,0,22,0|Enspell|5|3000|windower-resource
+spell.enaero|1|102|4710|Enaero|12|180|600|0,0,0,0,20,0|Enspell|5|3000|windower-resource
+spell.enstone|1|103|4711|Enstone|12|180|600|0,0,0,0,18,0|Enspell|5|3000|windower-resource
+spell.enthunder|1|104|4712|Enthunder|12|180|600|0,0,0,0,16,0|Enspell|5|3000|windower-resource
+spell.enwater|1|105|4713|Enwater|12|180|600|0,0,0,0,27,0|Enspell|5|3000|windower-resource

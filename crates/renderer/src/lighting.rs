@@ -1,0 +1,439 @@
+//! re887: dynamic lighting (Settings > Graphics > Dynamic lighting).
+//!
+//! An engine enhancement, off by default (see [`crate::graphics`]). It adds
+//! three things to the ordinary forward passes:
+//!
+//! * **Point lights.** Up to [`MAX_POINT_LIGHTS`] lights per draw, shaded per
+//!   pixel in `mesh.wgsl` with the owned zone-light equation (colour ×
+//!   cosine × strength / d², the same one the terrain apparatus path uses),
+//!   inside the zone's own display-referred lighting sum so the baked vertex
+//!   shading still multiplies it. ENGINE additions: a smooth window toward
+//!   the range (no hard circle), a floor on d² (no singular hot spot), a
+//!   slight wrap so a light grazing a character still reads, and a global
+//!   gain. The scene picks each draw's lights on the CPU: the zone gets the
+//!   lights nearest the camera, every lit actor the nearest to itself.
+//!   re917: the zone's lights are binned into screen and depth clusters
+//!   ([`crate::light_clusters`]), so each zone fragment evaluates only the
+//!   lights that can reach it.
+//! * **Effect lights.** Additive effect particles marked as emitters are
+//!   clustered each frame into at most [`MAX_EFFECT_LIGHTS`] short-lived
+//!   lights coloured by the particles themselves (their owned generator
+//!   colour times their texture's mean colour).
+//! * **Sun and moon.** [`celestial`] gives the direction toward the sun and
+//!   the moon for a day phase and moon phase; the viewer feeds it into the
+//!   zone's own light rig (keeping the zone's colours) and the shadow map.
+use glam::Vec3;
+
+/// Point lights one draw can take (the zone; actors take
+/// [`ACTOR_POINT_LIGHTS`]).
+pub const MAX_POINT_LIGHTS: usize = 24;
+/// Point lights one actor (character, NPC, creature, held model) takes.
+pub const ACTOR_POINT_LIGHTS: usize = 8;
+/// Clustered effect lights per frame.
+pub const MAX_EFFECT_LIGHTS: usize = 8;
+/// ENGINE: the smallest squared distance the attenuation divides by (world
+/// units²), so a surface touching a light does not blow out.
+pub const MIN_DISTANCE_SQUARED: f32 = 1.0;
+/// ENGINE: the share of the cosine replaced by a constant (wrap lighting).
+pub const WRAP: f32 = 0.15;
+/// ENGINE: the overall point-light gain (tuned on captures, re887).
+pub const POINT_GAIN: f32 = 0.45;
+/// ENGINE: the level the summed point light softly saturates toward
+/// ([`soft_cap`]).
+pub const POINT_CAP: f32 = 1.6;
+
+/// ENGINE: the shader's hue-preserving soft cap on a draw's summed point
+/// light (after [`POINT_GAIN`]): small sums pass almost unchanged, large
+/// ones approach [`POINT_CAP`] in their brightest channel, so a wall beside
+/// a lamp keeps the lamp's colour instead of clipping to the texture's hue.
+pub fn soft_cap(sum: Vec3) -> Vec3 {
+    sum / (1. + sum.max_element() / POINT_CAP)
+}
+
+/// ENGINE: the camera distance (beyond a light's range) where a zone light
+/// starts to fade, and where it is gone.
+pub const FADE_START: f32 = 45.;
+pub const FADE_END: f32 = 70.;
+/// ENGINE: effect particles closer than this merge into one light.
+pub const EFFECT_MERGE: f32 = 4.;
+/// ENGINE: an effect light's range and peak strength.
+pub const EFFECT_RANGE: f32 = 10.;
+pub const EFFECT_STRENGTH: f32 = 9.;
+
+/// Where a light comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LightKind {
+    /// The scene's own light sources (lamps, torches, braziers, crystals).
+    Local,
+    /// A spell, weapon skill or other effect.
+    Effect,
+}
+
+/// One point light in engine world space.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DynamicLight {
+    pub position: [f32; 3],
+    /// Distance beyond which the light adds nothing.
+    pub range: f32,
+    /// Colour, 1 = the owned 0x80 unit.
+    pub color: [f32; 3],
+    /// The owned strength (divided by d²).
+    pub strength: f32,
+    pub kind: LightKind,
+}
+
+impl DynamicLight {
+    pub fn valid(&self) -> bool {
+        self.position
+            .iter()
+            .chain(&self.color)
+            .chain([&self.range, &self.strength])
+            .all(|v| v.is_finite())
+            && self.range > 0.
+            && self.strength >= 0.
+            && self.color.iter().all(|c| *c >= 0.)
+    }
+
+    /// CPU mirror of the shader's `point_light` term for one light (before
+    /// [`POINT_GAIN`]): what the light adds to the lit sum of a surface at
+    /// `point` with unit `normal`.
+    pub fn contribution(&self, point: Vec3, normal: Vec3) -> Vec3 {
+        let d = Vec3::from(self.position) - point;
+        let d2 = d.length_squared();
+        let r2 = self.range * self.range;
+        if d2 >= r2 {
+            return Vec3::ZERO;
+        }
+        let l = d / d2.sqrt().max(1e-4);
+        let facing = (normal.dot(l) * (1. - WRAP) + WRAP).max(0.);
+        let window = (1. - d2 / r2).clamp(0., 1.);
+        Vec3::from(self.color) * facing * window * window * self.strength
+            / d2.max(MIN_DISTANCE_SQUARED)
+    }
+}
+
+/// Pick at most `max` lights for a draw centred at `center` with bounding
+/// radius `radius`, nearest first (by distance to the light's sphere). With
+/// `fade`, a light's strength fades out between [`FADE_START`] and
+/// [`FADE_END`] beyond its range, so lights do not pop at the edge.
+pub fn select(
+    lights: &[DynamicLight],
+    center: Vec3,
+    radius: f32,
+    max: usize,
+    fade: bool,
+    out: &mut Vec<DynamicLight>,
+) {
+    out.clear();
+    let mut near: Vec<(f32, usize)> = lights
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| {
+            let gap = (Vec3::from(l.position) - center).length() - l.range - radius;
+            let limit = if fade { FADE_END } else { 0. };
+            (gap < limit).then_some((gap, i))
+        })
+        .collect();
+    near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    for (gap, i) in near.into_iter().take(max) {
+        let mut light = lights[i];
+        if fade && gap > FADE_START {
+            let t = ((gap - FADE_START) / (FADE_END - FADE_START)).clamp(0., 1.);
+            light.strength *= 1. - t * t * (3. - 2. * t);
+        }
+        out.push(light);
+    }
+}
+
+/// ENGINE: a fire light's flicker factor at `seconds` (about 0.85 to 1.1),
+/// three incommensurate waves phased by `seed`.
+pub fn flicker(seed: u32, seconds: f32) -> f32 {
+    let s = (seed % 1024) as f32 * 0.37;
+    1. + 0.06 * (7.3 * seconds + s).sin()
+        + 0.04 * (13.1 * seconds + 2. * s).sin()
+        + 0.03 * (23.7 * seconds + 3. * s).sin()
+}
+
+/// A seed for [`flicker`] from a light's position.
+pub fn flicker_seed(position: [f32; 3]) -> u32 {
+    position.iter().fold(0x9e37_79b9u32, |h, v| {
+        (h ^ v.to_bits()).wrapping_mul(0x0100_0193)
+    })
+}
+
+/// Cluster effect emitters (`(world position, colour × weight)`) into at
+/// most [`MAX_EFFECT_LIGHTS`] lights, brightest first.
+pub fn cluster_effects(emitters: &[([f32; 3], [f32; 3])]) -> Vec<DynamicLight> {
+    let mut order: Vec<usize> = (0..emitters.len())
+        .filter(|i| {
+            let (p, c) = emitters[*i];
+            p.iter().chain(&c).all(|v| v.is_finite()) && c.iter().any(|v| *v > 1e-4)
+        })
+        .collect();
+    let weight = |c: [f32; 3]| c[0].max(c[1]).max(c[2]);
+    order.sort_by(|a, b| {
+        weight(emitters[*b].1)
+            .total_cmp(&weight(emitters[*a].1))
+            .then(a.cmp(b))
+    });
+    // (weighted position sum, weight sum, colour sum)
+    let mut clusters: Vec<(Vec3, f32, Vec3)> = Vec::new();
+    for i in order {
+        let (p, c) = emitters[i];
+        let (p, c) = (Vec3::from(p), Vec3::from(c));
+        let w = c.max_element();
+        let full = clusters.len() >= 4 * MAX_EFFECT_LIGHTS;
+        match clusters
+            .iter_mut()
+            .find(|(sum, total, _)| (*sum / *total - p).length() < EFFECT_MERGE)
+        {
+            Some(cluster) => {
+                cluster.0 += p * w;
+                cluster.1 += w;
+                cluster.2 += c;
+            }
+            None if !full => clusters.push((p * w, w, c)),
+            None => {}
+        }
+    }
+    let mut lights: Vec<DynamicLight> = clusters
+        .into_iter()
+        .map(|(sum, total, colour)| {
+            let peak = colour.max_element();
+            DynamicLight {
+                position: (sum / total).to_array(),
+                range: EFFECT_RANGE,
+                color: (colour / peak).to_array(),
+                strength: EFFECT_STRENGTH * (1. - (-peak / 2.).exp()),
+                kind: LightKind::Effect,
+            }
+        })
+        .collect();
+    lights.sort_by(|a, b| b.strength.total_cmp(&a.strength));
+    lights.truncate(MAX_EFFECT_LIGHTS);
+    lights
+}
+
+/// The sun and the moon for one moment (engine world: +X east, +Y up, +Z
+/// north).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Celestial {
+    /// Unit direction toward the sun (below the horizon at night).
+    pub sun: [f32; 3],
+    /// Unit direction toward the moon.
+    pub moon: [f32; 3],
+    /// 0 below the horizon .. 1 once clear of it.
+    pub sun_up: f32,
+    pub moon_up: f32,
+    /// The moon's light, 0.35 (new) .. 1 (full).
+    pub moon_light: f32,
+}
+
+/// ENGINE: the sky paths' tilt toward the south (a northern latitude): the
+/// noon sun stands 60° high in the south, the full moon 65° at midnight.
+pub const SUN_TILT: f32 = 30f32.to_radians();
+pub const MOON_TILT: f32 = 25f32.to_radians();
+
+fn sky_direction(hour_angle: f32, tilt: f32) -> Vec3 {
+    // Rises in the east (+X) at hour angle 0, culminates in the south.
+    Vec3::new(
+        hour_angle.cos(),
+        hour_angle.sin() * tilt.cos(),
+        -hour_angle.sin() * tilt.sin(),
+    )
+    .normalize()
+}
+
+fn above(y: f32) -> f32 {
+    let t = ((y + 0.05) / 0.2).clamp(0., 1.);
+    t * t * (3. - 2. * t)
+}
+
+/// The sun and moon at day `phase` (0 = midnight, 0.25 = 06:00 sunrise,
+/// 0.5 = noon, 0.75 = 18:00 sunset) for a moon `percent` (0 new .. 100
+/// full, the calendar's) that is `waxing` or waning. The moon trails the
+/// sun by its elongation: new moon beside the sun, full moon opposite.
+pub fn celestial(phase: f32, percent: u8, waxing: bool) -> Celestial {
+    let phase = if phase.is_finite() {
+        phase.rem_euclid(1.)
+    } else {
+        0.5
+    };
+    let hour_angle = std::f32::consts::TAU * (phase - 0.25);
+    let p = f32::from(percent.min(100)) / 100.;
+    let elongation = std::f32::consts::PI * p;
+    let moon_angle = if waxing {
+        hour_angle - elongation
+    } else {
+        hour_angle + elongation
+    };
+    let sun = sky_direction(hour_angle, SUN_TILT);
+    let moon = sky_direction(moon_angle, MOON_TILT);
+    Celestial {
+        sun: sun.to_array(),
+        moon: moon.to_array(),
+        sun_up: above(sun.y),
+        moon_up: above(moon.y),
+        moon_light: 0.35 + 0.65 * p,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: Vec3, b: Vec3) -> bool {
+        (a - b).length() < 1e-4
+    }
+
+    #[test]
+    fn the_sun_rises_east_culminates_south_and_sets_west() {
+        let at = |phase| Vec3::from(celestial(phase, 100, true).sun);
+        assert!(close(at(0.25), Vec3::X), "06:00 on the east horizon");
+        assert!(close(at(0.75), Vec3::NEG_X), "18:00 on the west horizon");
+        let noon = at(0.5);
+        assert!(noon.y > 0.85 && noon.z < -0.45 && noon.x.abs() < 1e-4);
+        assert!((noon.y.asin().to_degrees() - 60.).abs() < 0.01);
+        let midnight = at(0.);
+        assert!(midnight.y < -0.85);
+        // Morning sun in the east, evening in the west, always unit length.
+        for i in 0..96 {
+            let phase = i as f32 / 96.;
+            let sun = at(phase);
+            assert!((sun.length() - 1.).abs() < 1e-5);
+            if phase > 0.25 && phase < 0.5 {
+                assert!(sun.x > 0. && sun.y > 0.);
+            }
+            if phase > 0.5 && phase < 0.75 {
+                assert!(sun.x < 0. && sun.y > 0.);
+            }
+            assert_eq!(phase > 0.25 && phase < 0.75, sun.y > 0.);
+        }
+        assert_eq!(celestial(0.5, 0, true).sun_up, 1.);
+        assert_eq!(celestial(0.0, 0, true).sun_up, 0.);
+        // Out-of-range and non-finite phases wrap or fall back to noon.
+        assert!(close(at(1.5), at(0.5)) && close(at(-0.5), at(0.5)));
+        assert!(close(at(f32::NAN), at(0.5)));
+    }
+
+    #[test]
+    fn the_moon_follows_its_phase() {
+        let full = celestial(0., 100, true);
+        assert!(Vec3::from(full.moon).y > 0.85, "full moon high at midnight");
+        assert_eq!(full.moon_light, 1.);
+        let new = celestial(0.5, 0, true);
+        assert!(close(
+            Vec3::from(new.moon),
+            sky_direction(std::f32::consts::FRAC_PI_2, MOON_TILT)
+        ));
+        assert!((new.moon_light - 0.35).abs() < 1e-6);
+        assert_eq!(celestial(0., 0, true).moon_up, 0., "no new moon at night");
+        // First quarter: highest at 18:00; last quarter: at 06:00.
+        let first = Vec3::from(celestial(0.75, 50, true).moon);
+        let last = Vec3::from(celestial(0.25, 50, false).moon);
+        assert!(first.y > 0.85 && last.y > 0.85);
+        assert!(celestial(0.5, 50, true).moon_light > 0.65);
+    }
+
+    #[test]
+    fn point_light_attenuates_windows_and_selects_nearest() {
+        let light = DynamicLight {
+            position: [0., 2., 0.],
+            range: 6.,
+            color: [1.5, 1., 0.25],
+            strength: 8.,
+            kind: LightKind::Local,
+        };
+        assert!(light.valid());
+        let up = Vec3::Y;
+        let at = |x: f32| light.contribution(Vec3::new(x, 0., 0.), up);
+        // The owned law near the light (window ~ 1): colour·cos·s/d².
+        let near = at(0.);
+        let expect = Vec3::from(light.color) * 8. / 4. * (1. - 4. / 36f32).powi(2);
+        assert!(close(near, expect));
+        assert!(at(1.).x < near.x && at(3.).x < at(1.).x);
+        assert_eq!(at(6.), Vec3::ZERO, "outside the range");
+        // Facing away still gets the small wrap share; behind past it, none.
+        let away = light.contribution(Vec3::ZERO, Vec3::NEG_Y);
+        assert_eq!(away, Vec3::ZERO);
+        // d² floor: touching the light is finite.
+        let touch = light.contribution(Vec3::new(0., 2., 0.), up);
+        assert!(touch.is_finite());
+        let lights: Vec<DynamicLight> = (0..40)
+            .map(|i| DynamicLight {
+                position: [i as f32 * 5., 0., 0.],
+                ..light
+            })
+            .collect();
+        let mut out = Vec::new();
+        select(&lights, Vec3::ZERO, 0., 8, false, &mut out);
+        assert_eq!(out.len(), 2, "only lights reaching the point (x 0, 5)");
+        select(&lights, Vec3::ZERO, 0., 8, true, &mut out);
+        assert_eq!(out.len(), 8, "bounded");
+        select(&lights, Vec3::ZERO, 0., MAX_POINT_LIGHTS, true, &mut out);
+        assert_eq!(out.len(), 16, "every light within the fade (x 0..=75)");
+        assert_eq!(out[0].position, [0., 0., 0.]);
+        assert!(out.windows(2).all(|w| w[0].position[0] < w[1].position[0]));
+        // Faded with distance beyond the range: full near, partial far.
+        select(&lights, Vec3::ZERO, 0., 40, true, &mut out);
+        assert!(out.iter().all(|l| l.strength <= 8.));
+        assert_eq!(out[0].strength, 8.);
+        let far = out.iter().find(|l| l.position[0] == 60.).unwrap();
+        assert!(far.strength > 0. && far.strength < 8.);
+        assert!(out.iter().all(|l| l.position[0] < 76.));
+    }
+
+    #[test]
+    fn effect_particles_cluster_into_bounded_lights() {
+        assert!(cluster_effects(&[]).is_empty());
+        // One spell: a tight cloud of orange particles.
+        let mut emitters: Vec<([f32; 3], [f32; 3])> = (0..30)
+            .map(|i| ([i as f32 * 0.05, 1., 0.], [0.3, 0.15, 0.02]))
+            .collect();
+        let one = cluster_effects(&emitters);
+        assert_eq!(one.len(), 1);
+        let l = one[0];
+        assert_eq!(l.kind, LightKind::Effect);
+        assert!((l.color[0] - 1.).abs() < 1e-5 && l.color[1] > 0.4 && l.color[2] < 0.1);
+        assert!(l.strength > 0.9 * EFFECT_STRENGTH && l.strength <= EFFECT_STRENGTH);
+        assert!((l.position[0] - 0.725).abs() < 1e-3);
+        // A faint single spark is a faint light.
+        let faint = cluster_effects(&[([0.; 3], [0.02, 0.02, 0.05])]);
+        assert!(faint[0].strength < 0.3);
+        // Many separate effects keep the brightest few.
+        emitters = (0..50)
+            .map(|i| ([i as f32 * 10., 0., 0.], [0.1 + i as f32 * 0.01, 0.1, 0.1]))
+            .collect();
+        let many = cluster_effects(&emitters);
+        assert_eq!(many.len(), MAX_EFFECT_LIGHTS);
+        assert!(many.windows(2).all(|w| w[0].strength >= w[1].strength));
+        // Non-finite and black emitters are ignored.
+        assert!(cluster_effects(&[([f32::NAN, 0., 0.], [1.; 3]), ([0.; 3], [0.; 3])]).is_empty());
+    }
+
+    #[test]
+    fn the_soft_cap_keeps_hue_and_bounds_brightness() {
+        let small = Vec3::new(0.05, 0.03, 0.01);
+        assert!((soft_cap(small) - small).length() < 0.002);
+        let hot = Vec3::new(5.3, 3.6, 0.8);
+        let capped = soft_cap(hot);
+        assert!(capped.max_element() < POINT_CAP);
+        assert!(
+            (capped.x / capped.y - hot.x / hot.y).abs() < 1e-5,
+            "hue kept"
+        );
+        assert!(soft_cap(hot * 10.).max_element() < POINT_CAP);
+        assert_eq!(soft_cap(Vec3::ZERO), Vec3::ZERO);
+    }
+
+    #[test]
+    fn flicker_stays_near_one() {
+        let seed = flicker_seed([12.5, 3., -40.]);
+        assert_ne!(seed, flicker_seed([12.5, 3., -40.1]));
+        let values: Vec<f32> = (0..600).map(|i| flicker(seed, i as f32 / 60.)).collect();
+        assert!(values.iter().all(|v| (0.85..=1.15).contains(v)));
+        let spread = values.iter().copied().fold(f32::MIN, f32::max)
+            - values.iter().copied().fold(f32::MAX, f32::min);
+        assert!(spread > 0.1, "it visibly flickers");
+    }
+}

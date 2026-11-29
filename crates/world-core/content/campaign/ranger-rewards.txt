@@ -1,0 +1,10 @@
+# Authored offline earned Ranger chain; IDs/stats/routes are not retail acquisition certification.
+# Weapon claim means Range bow; native Piece::Weapon receipt bit is retained.
+FFXI_RANGER_ARTIFACTS 1
+record RGW1 revision1 fixed32 independent-of-ART1 earned-not-granted
+piece main 40116 41 quest 230 0x010e6061 Endracion none archery 0 27 360
+piece head 40117 54 coffer 143 0x0108f190 Mythril_Seam palborough none 20 0 0
+piece body 40118 58 encounter 161 0x010a1014 Demon_Knight none none 41 0 0
+piece hands 40119 52 coffer 143 0x0108f199 Refiner_Lid palborough none 13 0 0
+piece legs 40120 56 encounter 195 0x010c3059 Lich none none 28 0 0
+piece feet 40121 60 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 12 0 0

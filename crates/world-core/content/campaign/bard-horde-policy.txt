@@ -1,0 +1,4 @@
+FFXI_BARD_HORDE 1
+scope player-Horde-Lullaby376 radius-LOS-census-one-atomic-batch
+requires bard-sleep-v1 seven-Bard-primitives hostile-Requiem-v1
+record existing-BRU1-BFX1-unchanged no-new-envelope active-pending-requires-capability

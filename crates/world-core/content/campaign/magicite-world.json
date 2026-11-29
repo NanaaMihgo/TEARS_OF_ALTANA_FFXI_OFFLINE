@@ -1,0 +1,518 @@
+{
+  "format": "ffxi-magicite-world-layout-v1",
+  "revision": 1,
+  "approximation": "Authored actor locations, event markers, encounter HP/damage/gil and selected model variants. Source names, landscape geometry, documented level ranges and timings checked independently.",
+  "areas": {
+    "beadeaux": {
+      "ordinal": 147,
+      "slot": 6867,
+      "bundle": "beadeaux-play.bin",
+      "spawn": [
+        -292,
+        -1.403098,
+        95.68
+      ],
+      "actors": [
+        [
+          17379601,
+          "hostile",
+          60,
+          2.999823,
+          -100,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379551,
+          "hostile",
+          -220,
+          3,
+          140,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379363,
+          "hostile",
+          44,
+          3.249996,
+          -116,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379364,
+          "hostile",
+          52,
+          3,
+          -116,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379365,
+          "hostile",
+          44,
+          3,
+          -108,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379366,
+          "hostile",
+          52,
+          3,
+          -108,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379589,
+          "hostile",
+          -236,
+          3,
+          132,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379593,
+          "hostile",
+          -228,
+          3.249998,
+          124,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379602,
+          "hostile",
+          -220,
+          3,
+          132,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379590,
+          "hostile",
+          -212,
+          3,
+          132,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379594,
+          "hostile",
+          -220,
+          3,
+          148,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379591,
+          "hostile",
+          -212,
+          3,
+          148,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379595,
+          "hostile",
+          -220,
+          3,
+          156,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379592,
+          "hostile",
+          -212,
+          3,
+          156,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379596,
+          "hostile",
+          60,
+          3,
+          -84,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ],
+        [
+          17379605,
+          "hostile",
+          60,
+          3,
+          -92,
+          0.3,
+          1.8,
+          "creature:5baa5487ae3ea495",
+          1
+        ]
+      ],
+      "models": {
+        "5baa5487ae3ea495": "quadav"
+      }
+    },
+    "qulun": {
+      "ordinal": 148,
+      "slot": 6868,
+      "bundle": "qulun-play.bin",
+      "spawn": [
+        -96,
+        -23.859669,
+        68
+      ],
+      "actors": [
+        [
+          17383470,
+          "interactable",
+          60,
+          -24.25,
+          2,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17383458,
+          "interactable",
+          20,
+          -26.15177,
+          -60,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ]
+    },
+    "monastic": {
+      "ordinal": 150,
+      "slot": 6870,
+      "bundle": "monastic-play.bin",
+      "spawn": [
+        -106,
+        16.328804,
+        -100
+      ],
+      "actors": [
+        [
+          17391829,
+          "interactable",
+          -152,
+          8.301205,
+          -24,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ]
+    },
+    "oztroja": {
+      "ordinal": 151,
+      "slot": 6871,
+      "bundle": "oztroja-play.bin",
+      "spawn": [
+        -235.446594,
+        -0.25,
+        -19.98
+      ],
+      "actors": [
+        [
+          17396156,
+          "interactable",
+          18,
+          -0.25,
+          -18,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17396157,
+          "interactable",
+          22,
+          -0.25,
+          -18,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17396169,
+          "interactable",
+          -150,
+          -24.25,
+          -140,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ]
+    },
+    "altar": {
+      "ordinal": 152,
+      "slot": 6872,
+      "bundle": "altar-play.bin",
+      "spawn": [
+        -247.213806,
+        -14.254966,
+        -98.1587
+      ],
+      "actors": [
+        [
+          17399839,
+          "interactable",
+          -340,
+          -25.25,
+          20,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ]
+    },
+    "davoi": {
+      "ordinal": 149,
+      "slot": 6869,
+      "bundle": "rank2-davoi.bin",
+      "before": "davoi-rank3.area",
+      "spawn": [
+        216.218,
+        0.008601028,
+        -3.871
+      ],
+      "actors": [
+        [
+          17388005,
+          "interactable",
+          215.0,
+          0.262,
+          -35.0,
+          0.3,
+          1.8,
+          "hume-alternate",
+          1.0
+        ],
+        [
+          17388006,
+          "interactable",
+          200.0,
+          -4.0,
+          -120.0,
+          0.1,
+          0.32,
+          "authored-book",
+          1.0
+        ],
+        [
+          17387526,
+          "hostile",
+          195.0,
+          -3.532,
+          -120.0,
+          0.3,
+          1.8,
+          "creature:68bb8110a71a54a3",
+          1.0
+        ],
+        [
+          17387527,
+          "hostile",
+          210.0,
+          -4.0,
+          -120.0,
+          0.3,
+          1.8,
+          "creature:68bb8110a71a54a3",
+          1.0
+        ],
+        [
+          17387990,
+          "interactable",
+          160.0,
+          -4.0,
+          -90.0,
+          0.3,
+          1.8,
+          "hume-alternate",
+          1.0
+        ],
+        [
+          17388007,
+          "interactable",
+          220.0,
+          -4.0,
+          -120.0,
+          0.1,
+          0.32,
+          "authored-book",
+          1.0
+        ],
+        [
+          17388008,
+          "interactable",
+          180.0,
+          -4.219125,
+          -140.0,
+          0.1,
+          0.32,
+          "authored-book",
+          1.0
+        ],
+        [
+          17388009,
+          "interactable",
+          220.0,
+          0.273523,
+          -35.0,
+          0.1,
+          0.32,
+          "authored-book",
+          1.0
+        ],
+        [
+          17387983,
+          "interactable",
+          -104,
+          0.40054,
+          -96,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "68bb8110a71a54a3": "rank2-orc"
+      }
+    },
+    "meriphataud": {
+      "ordinal": 119,
+      "slot": 6839,
+      "bundle": "meriphataud-play.bin",
+      "before": "meriphataud.area",
+      "spawn": [
+        -454.3799,
+        -30.416811,
+        655.79
+      ],
+      "actors": [
+        [
+          17264906,
+          "hostile",
+          724,
+          31.8,
+          -48,
+          0.3,
+          1.8,
+          "creature:c67d680346547a09",
+          1
+        ],
+        [
+          17264907,
+          "hostile",
+          708,
+          31.999994,
+          -48,
+          0.3,
+          1.8,
+          "creature:c67d680346547a09",
+          1
+        ],
+        [
+          17265294,
+          "interactable",
+          732,
+          32.099998,
+          -40,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "c67d680346547a09": "coeurl"
+      },
+      "drops": [
+        [
+          17264906,
+          4377,
+          1
+        ],
+        [
+          17264907,
+          4377,
+          1
+        ]
+      ],
+      "shop": {
+        "actor": 17265294,
+        "stock": [
+          [
+            4377,
+            0,
+            80
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17265294,
+        "actors": [
+          17264906,
+          17264907
+        ],
+        "required": 3,
+        "exp": 150
+      }
+    }
+  }
+}

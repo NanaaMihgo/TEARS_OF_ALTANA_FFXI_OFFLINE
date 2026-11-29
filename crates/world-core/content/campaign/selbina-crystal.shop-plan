@@ -1,0 +1,3 @@
+# Offline fish supply: fixed stock/price approximation, no NPC resale.
+actor 0x010f800e
+4528 300 0

@@ -1,0 +1,191 @@
+# Spell eligibility for the jobs outside the encoded six.
+#
+# WHY NOT EDIT THE SPELL ROWS. Every spell row carries six encoded job levels and the
+# spellbook identity is a fingerprint that hashes exactly those six, and that
+# identity is stored. Roster eligibility therefore lives here, in its own table with
+# its own identity, so authoring a new job's spell list cannot invalidate a save.
+#
+# EVERY LEVEL IS AUTHORED OFFLINE POLICY, not a retail claim. A spell with no row for
+# a job is unavailable to that job, never defaulted.
+#
+# Columns: spell <spell-id> <job-key> <level>
+FFXI_ROSTER_MAGIC 1
+record RMG1 revision1 authored-offline roster-only no-encoded-job-levels
+policy one-row-per-spell-and-job no-retail-claim
+policy missing-row-means-unavailable never-a-default-level
+# Paladin's full supported white-magic line, source-bound to the locally
+# retained Windower Resources roster. This project retains authored offline
+# effect policies; Reprisal (97) has its own PLD1 cast/effect record.
+spell 1 pld 5
+spell 2 pld 17
+spell 3 pld 30
+spell 4 pld 55
+spell 12 pld 50
+spell 21 pld 55
+spell 28 pld 7
+spell 29 pld 34
+spell 38 pld 30
+spell 43 pld 10
+spell 44 pld 30
+spell 45 pld 50
+spell 46 pld 70
+spell 48 pld 20
+spell 49 pld 40
+spell 50 pld 60
+spell 112 pld 37
+# Dark Knight's entire supported pre-2010 native line already registered in the
+# frozen208 catalog. Dedicated DKM1 owns the eleven additional dark spells.
+# Locally retained Windower Resources supplies native levels. Unlearnable
+# monster-only PoisongaII226, post75 tiers and Trust rows are excluded.
+spell 144 drk 23
+spell 145 drk 60
+spell 149 drk 29
+spell 150 drk 66
+spell 154 drk 17
+spell 155 drk 54
+spell 159 drk 5
+spell 160 drk 42
+spell 164 drk 35
+spell 165 drk 72
+spell 169 drk 11
+spell 170 drk 48
+spell 220 drk 6
+spell 221 drk 46
+spell 225 drk 26
+spell 230 drk 15
+spell 231 drk 40
+spell 245 drk 10
+spell 247 drk 20
+spell 252 drk 37
+spell 253 drk 30
+spell 258 drk 20
+spell 259 drk 56
+spell 264 drk 32
+# Scholar: the 65 retained SCH-level<=75 spells this engine already models, at
+# their Windower Resources SCH levels. Grimoire (Light/Dark Arts) restrictions
+# and the 19 unmodeled SCH spells (Helix, Storm, Klimaform, Embrava, Kaustra)
+# are not represented; Scholar stays gated.
+spell 159 sch 4
+spell 1 sch 5
+spell 169 sch 8
+spell 14 sch 10
+spell 43 sch 10
+spell 15 sch 12
+spell 154 sch 12
+spell 55 sch 13
+spell 138 sch 15
+spell 144 sch 16
+spell 2 sch 17
+spell 16 sch 17
+spell 108 sch 18
+spell 48 sch 20
+spell 137 sch 20
+spell 149 sch 20
+spell 245 sch 21
+spell 17 sch 22
+spell 164 sch 24
+spell 136 sch 25
+spell 53 sch 29
+spell 3 sch 30
+spell 44 sch 30
+spell 160 sch 30
+spell 249 sch 30
+spell 253 sch 30
+spell 20 sch 32
+spell 260 sch 32
+spell 170 sch 34
+spell 12 sch 35
+spell 135 sch 35
+spell 247 sch 36
+spell 110 sch 37
+spell 155 sch 38
+spell 143 sch 39
+spell 49 sch 40
+spell 145 sch 42
+spell 54 sch 44
+spell 19 sch 46
+spell 150 sch 46
+spell 18 sch 50
+spell 45 sch 50
+spell 250 sch 50
+spell 165 sch 51
+spell 161 sch 54
+spell 4 sch 55
+spell 171 sch 57
+spell 111 sch 59
+spell 50 sch 60
+spell 156 sch 60
+spell 146 sch 63
+spell 259 sch 65
+spell 46 sch 66
+spell 151 sch 66
+spell 166 sch 69
+spell 13 sch 70
+spell 141 sch 70
+spell 162 sch 70
+spell 251 sch 70
+spell 51 sch 71
+spell 172 sch 71
+spell 157 sch 72
+spell 147 sch 73
+spell 152 sch 74
+spell 167 sch 75
+# re796: Geomancer and Rune Fencer, the spells of the shared catalog they
+# learn by 75: LandSandBoat's job-level bytes (sql/spell_list.sql, f07e73a8,
+# GPL-3.0-or-later data; docs/research/provenance.md re796). GEO: the elemental tiers,
+# Drain, Aspir and Sleep; RUN: Protect, Shell, Blink, Stoneskin, Aquaveil, the
+# bar-spells, Phalanx, Regen, Refresh, Flash and the spikes. Their levels 76-99
+# are in content/lsb/spells-99.tsv.
+spell 43 run 20
+spell 44 run 40
+spell 45 run 60
+spell 48 run 10
+spell 49 run 30
+spell 50 run 50
+spell 51 run 70
+spell 53 run 35
+spell 54 run 55
+spell 55 run 15
+spell 60 run 16
+spell 61 run 20
+spell 62 run 12
+spell 63 run 4
+spell 64 run 24
+spell 65 run 8
+spell 72 run 6
+spell 73 run 9
+spell 74 run 11
+spell 75 run 17
+spell 76 run 22
+spell 77 run 42
+spell 78 run 38
+spell 106 run 68
+spell 108 run 23
+spell 109 run 62
+spell 110 run 48
+spell 111 run 70
+spell 112 run 45
+spell 144 geo 19
+spell 145 geo 46
+spell 146 geo 67
+spell 149 geo 24
+spell 150 geo 50
+spell 151 geo 70
+spell 154 geo 14
+spell 155 geo 42
+spell 156 geo 64
+spell 159 geo 4
+spell 160 geo 34
+spell 161 geo 58
+spell 164 geo 29
+spell 165 geo 54
+spell 166 geo 73
+spell 169 geo 9
+spell 170 geo 38
+spell 171 geo 61
+spell 245 geo 15
+spell 247 geo 30
+spell 249 run 45
+spell 250 run 65
+spell 253 geo 35
+spell 259 geo 70

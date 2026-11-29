@@ -1,0 +1,16 @@
+# Independently authored pre-June-2010 Monk momentum abilities. JAB1, JAB2 rev1/rev2
+# and JAH1 source identities stay frozen; these timers live in their own appended block.
+# wiki.ffo.jp page 2854 (Boost:モンクLv5,再使用時間60秒), page 3268 (気孔弾/Chi Blast:
+# モンクLv41,再使用時間3分) and page 2848 (かまえる/Counterstance: モンクLv45,
+# 再使用時間5分,効果時間5分), all fetched 2026-10-18. Those pages state no pre-cutoff
+# potency formula, so every number below marked approximate is authored, not retail truth.
+# id key job level duration-seconds recast-seconds attack% defense% accuracy evasion target charges
+FFXI_JOB_MOMENTUM 1
+ability 9 Boost MNK 5 300 60 0 0 10 0 self 3
+ability 10 Chi_Blast MNK 41 0 180 0 0 0 0 target 0
+ability 11 Counterstance MNK 45 300 300 0 -15 0 0 self 0
+policy charges-maximum-three approximate-stored-punches refresh-window-on-each-use
+policy chi-blast-spends-all-charges mnd-scaled-direct-damage approximate-coefficient current-target-only
+policy counterstance-counter-window defense-penalty-approximation additive-with-existing-modifiers
+policy host-ticks pause-freeze travel-retain death-job-change-clear-effects retain-recasts
+policy player-only no-companion-momentum-selection one-per-tick separate-JAM1-extent permanent-adoption

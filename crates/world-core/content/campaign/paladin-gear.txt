@@ -1,0 +1,10 @@
+# Authored offline artifact metadata and PLD-only mask; no retail item claim.
+# Existing owned leveling swords, shields and armor retain their original masks.
+FFXI_PALADIN_GEAR 1
+policy items40042-40047 pld-only-mask00000080 no-resale no-hidden-effects
+weapon 40042 50 00000080 34 240
+armor 40043 52 0010 00000080 19
+armor 40044 58 0020 00000080 38
+armor 40045 54 0040 00000080 15
+armor 40046 56 0080 00000080 29
+armor 40047 60 0100 00000080 13

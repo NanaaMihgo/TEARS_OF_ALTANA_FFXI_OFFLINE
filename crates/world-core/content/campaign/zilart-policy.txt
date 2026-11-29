@@ -1,0 +1,4 @@
+FFXI_ZILART_POLICY 1
+scope Rise-of-the-Zilart-missions-1-3 Norg-residents Kazham-chieftainness key-items
+requires validated-Norg-population Kazham-pack
+record KEY1-ZIL1-BCF1-require-capability inert-history-compatible no-grants

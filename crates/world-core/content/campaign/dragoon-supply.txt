@@ -1,0 +1,5 @@
+# Native Angon identity/level/job/Ammo. Price and stack12 are authored offline policy.
+FFXI_DRAGOON_SUPPLY 1
+supplier 230 0x010e6080 Valeriano
+policy paid-ammo-class no-resale no-damage-or-delay stack12 no-free-items
+supply 18259 75 00004000 500 12 angon

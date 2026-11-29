@@ -1,0 +1,3 @@
+# Explicit offline merchant, not a retail stock/price claim.
+FFXI_MEDICINE_SUPPLY 1
+source 1 item.echo-drops.valeriano 230 17719424 4151 gil 800 no-resale

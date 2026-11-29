@@ -1,0 +1,4 @@
+# Owned ROM/6/70 model visually checked as Yagudo in idle/move/attack/down poses.
+# Exact Zhuu/Uu variant association is authored; this is not a retail rig mapping.
+0x010911c7 npc-creature:1b8b340ce198c55e 1 0
+0x01091007 creature:1b8b340ce198c55e 1 0

@@ -1,0 +1,10 @@
+# Independently authored progression from documented pre2010 mission behavior.
+# Source-owned identities do not establish placements or encounter formulas.
+FFXI_RANK_SEVEN 1
+mission 1 1 sandoria.prestige.papsque Prestige_of_the_Papsque
+mission 2 1 sandoria.secret.weapon The_Secret_Weapon
+policy earned-rank7 sequential no-level-grant no-development-grant no-rank-point-grind-offline
+policy prestige papal-request field-marauder examine-after-victory tablet papal-return-completes
+policy secret garden-briefing guard-orders circle-party all-five-victories guard-report atomic60000gil rank8
+policy secret-live-group five-original-claims pet-resolution-before-findings room-return-no-refill deadline108000-offline-approximation
+policy failure-reset-partial-defeat field-unclaimed-victory-lost-on-departure battlefield-victory-retained no-repeat-rewards

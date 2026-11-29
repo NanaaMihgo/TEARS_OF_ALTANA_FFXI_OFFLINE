@@ -1,0 +1,9 @@
+# Authored plain-stat gear; no source-certified retail special effects or visuals.
+FFXI_DARK_KNIGHT_GEAR 1
+policy items40110-40115 drk-only-mask00000100 no-resale no-hidden-effects
+weapon 40110 40 00000100 62 528
+armor 40111 60 0010 00000100 23
+armor 40112 58 0020 00000100 46
+armor 40113 54 0040 00000100 15
+armor 40114 56 0080 00000100 29
+armor 40115 52 0100 00000100 10

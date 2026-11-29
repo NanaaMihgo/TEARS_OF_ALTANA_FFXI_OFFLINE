@@ -1,0 +1,78 @@
+# FFXI New Engine: the Geomancer's Indi- and Geo- spells (re796,
+#   world_core::geomancy).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/spell_list.sql (`spell_list`: spellid, name, the GEO level
+#   byte of `jobs`, element, mpCost, castTime, recastTime, animation) and the
+#   data rows of scripts/globals/job_utils/geomancer.lua (each spell's status
+#   effect, ally/enemy target, luopan model or indi aura colour, and the
+#   potency rows minPotency/maxPotency/maxSkill of each effect).
+# Columns: id name kind level element mp cast recast animation effect target
+#   look min max skill
+#   cast, recast  milliseconds; animation  the magic effect file 2800 + n
+#   look  geo: the luopan's model id; indi: the aura colour (0-15)
+#   min, max  potency at combined skill 0 and at `skill` (linear between)
+id	name	kind	level	element	mp	cast	recast	animation	effect	target	look	min	max	skill
+768	indi-regen	indi	15	light	37	2000	12000	861	geo_regen	allies	6	1.0	30.0	600
+769	indi-poison	indi	1	water	12	2000	12000	862	geo_poison	enemies	13	1.0	30.0	600
+770	indi-refresh	indi	30	light	63	2000	12000	863	geo_refresh	allies	6	1.0	6.0	900
+771	indi-haste	indi	93	wind	100	2000	12000	864	geo_haste	allies	2	2.4	29.9	900
+772	indi-str	indi	48	fire	63	2000	12000	865	geo_str_boost	allies	0	1.0	25.0	900
+773	indi-dex	indi	45	thunder	63	2000	12000	866	geo_dex_boost	allies	4	1.0	25.0	900
+774	indi-vit	indi	42	earth	63	2000	12000	867	geo_vit_boost	allies	3	1.0	25.0	900
+775	indi-agi	indi	39	wind	63	2000	12000	868	geo_agi_boost	allies	2	1.0	25.0	900
+776	indi-int	indi	36	ice	63	2000	12000	869	geo_int_boost	allies	1	1.0	25.0	900
+777	indi-mnd	indi	33	water	63	2000	12000	870	geo_mnd_boost	allies	5	1.0	25.0	900
+778	indi-chr	indi	30	light	63	2000	12000	871	geo_chr_boost	allies	6	1.0	25.0	900
+779	indi-fury	indi	34	fire	70	2000	12000	872	geo_attack_boost	allies	0	4.6	34.7	900
+780	indi-barrier	indi	28	earth	59	2000	12000	873	geo_defense_boost	allies	3	9.7	39.8	900
+781	indi-acumen	indi	46	ice	91	2000	12000	874	geo_magic_atk_boost	allies	1	3.0	15.0	900
+782	indi-fend	indi	40	water	80	2000	12000	875	geo_magic_def_boost	allies	5	5.0	20.0	900
+783	indi-precision	indi	10	thunder	25	2000	12000	876	geo_accuracy_boost	allies	4	1.0	50.0	900
+784	indi-voidance	indi	4	wind	17	2000	12000	877	geo_evasion_boost	allies	2	1.0	65.0	900
+785	indi-focus	indi	22	dark	49	2000	12000	878	geo_magic_acc_boost	allies	7	1.0	50.0	900
+786	indi-attunement	indi	16	light	38	2000	12000	879	geo_magic_evasion_boost	allies	6	1.0	65.0	900
+787	indi-wilt	indi	82	water	161	2000	12000	880	geo_attack_down	enemies	13	4.6	25.0	900
+788	indi-frailty	indi	76	wind	147	2000	12000	881	geo_defense_down	enemies	10	2.7	14.8	900
+789	indi-fade	indi	94	fire	186	2000	12000	882	geo_magic_atk_down	enemies	8	5.0	20.0	900
+790	indi-malaise	indi	88	thunder	174	2000	12000	883	geo_magic_def_down	enemies	12	3.0	15.0	900
+791	indi-slip	indi	58	earth	112	2000	12000	884	geo_accuracy_down	enemies	11	1.0	65.0	900
+792	indi-torpor	indi	52	ice	101	2000	12000	885	geo_evasion_down	enemies	9	1.0	50.0	900
+793	indi-vex	indi	70	light	136	2000	12000	886	geo_magic_acc_down	enemies	14	1.0	65.0	900
+794	indi-languor	indi	64	dark	124	2000	12000	887	geo_magic_evasion_down	enemies	15	1.0	50.0	900
+795	indi-slow	indi	48	earth	94	2000	12000	888	geo_slow	enemies	11	0.9	14.9	900
+796	indi-paralysis	indi	68	ice	107	2000	12000	889	geo_paralysis	enemies	9	1.0	15.0	900
+797	indi-gravity	indi	88	wind	174	2000	12000	890	geo_weight	enemies	10	3.9	19.9	900
+798	geo-regen	geo	19	light	74	2000	12000	861	geo_regen	allies	2856	1.0	30.0	600
+799	geo-poison	geo	5	water	25	2000	25000	862	geo_poison	enemies	2855	1.0	30.0	600
+800	geo-refresh	geo	34	light	126	2000	12000	863	geo_refresh	allies	2856	1.0	6.0	900
+801	geo-haste	geo	97	wind	200	2000	12000	864	geo_haste	allies	2852	2.4	29.9	900
+802	geo-str	geo	52	fire	126	2000	24000	865	geo_str_boost	allies	2850	1.0	25.0	900
+803	geo-dex	geo	49	thunder	126	2000	24000	866	geo_dex_boost	allies	2854	1.0	25.0	900
+804	geo-vit	geo	46	earth	126	2000	24000	867	geo_vit_boost	allies	2853	1.0	25.0	900
+805	geo-agi	geo	43	wind	126	2000	24000	868	geo_agi_boost	allies	2852	1.0	25.0	900
+806	geo-int	geo	40	ice	126	2000	24000	869	geo_int_boost	allies	2851	1.0	25.0	900
+807	geo-mnd	geo	37	water	126	2000	24000	870	geo_mnd_boost	allies	2855	1.0	25.0	900
+808	geo-chr	geo	34	light	126	2000	24000	871	geo_chr_boost	allies	2856	1.0	25.0	900
+809	geo-fury	geo	38	fire	140	2000	24000	872	geo_attack_boost	allies	2850	4.6	34.7	900
+810	geo-barrier	geo	32	earth	119	2000	24000	873	geo_defense_boost	allies	2853	9.7	39.8	900
+811	geo-acumen	geo	50	ice	182	2000	24000	874	geo_magic_atk_boost	allies	2851	3.0	15.0	900
+812	geo-fend	geo	44	water	161	2000	24000	875	geo_magic_def_boost	allies	2855	5.0	20.0	900
+813	geo-precision	geo	14	thunder	50	2000	24000	876	geo_accuracy_boost	allies	2854	1.0	50.0	900
+814	geo-voidance	geo	8	wind	35	2000	24000	877	geo_evasion_boost	allies	2852	1.0	65.0	900
+815	geo-focus	geo	26	dark	98	2000	24000	878	geo_magic_acc_boost	allies	2865	1.0	50.0	900
+816	geo-attunement	geo	20	light	77	2000	24000	879	geo_magic_evasion_boost	allies	2856	1.0	65.0	900
+817	geo-wilt	geo	86	water	322	2000	24000	880	geo_attack_down	enemies	2855	4.6	25.0	900
+818	geo-frailty	geo	80	wind	294	2000	24000	881	geo_defense_down	enemies	2852	2.7	14.8	900
+819	geo-fade	geo	98	fire	372	2000	24000	882	geo_magic_atk_down	enemies	2850	5.0	20.0	900
+820	geo-malaise	geo	92	thunder	348	2000	24000	883	geo_magic_def_down	enemies	2854	3.0	15.0	900
+821	geo-slip	geo	62	earth	225	2000	24000	884	geo_accuracy_down	enemies	2853	1.0	65.0	900
+822	geo-torpor	geo	56	ice	203	2000	24000	885	geo_evasion_down	enemies	2851	1.0	50.0	900
+823	geo-vex	geo	74	light	273	2000	24000	886	geo_magic_acc_down	enemies	2856	1.0	65.0	900
+824	geo-languor	geo	68	dark	249	2000	24000	887	geo_magic_evasion_down	enemies	2865	1.0	50.0	900
+825	geo-slow	geo	52	earth	189	2000	24000	888	geo_slow	enemies	2853	0.9	14.9	900
+826	geo-paralysis	geo	72	ice	215	2000	24000	889	geo_paralysis	enemies	2851	1.0	15.0	900
+827	geo-gravity	geo	92	wind	348	2000	24000	890	geo_weight	enemies	2852	3.9	19.9	900

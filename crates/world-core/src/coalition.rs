@@ -1,0 +1,612 @@
+//! re839: Coalition Assignments, ENGINE-AUTHORED (user decision
+//! 2026-11-23: "open the blocked story gates by inventing simple Coalition
+//! Assignments that award imprimaturs").
+//!
+//! Retail's six coalitions of Adoulin hand out assignments at their Task
+//! Delegators; Seekers of Adoulin's imprimatur gates (LandSandBoat's
+//! `imprimaturGate`, `soa::Record::imprimatur_gate`) count the imprimaturs
+//! spent on them. Neither LandSandBoat (`TODO: Pull from DB`) nor any other
+//! source available here holds the assignments themselves, so **every
+//! assignment, count, place, reward and rule in this module is
+//! engine-authored**, retail-flavoured and kept deliberately simple:
+//!
+//! - **The desks** are the owned Task Delegators of Western and Eastern
+//!   Adoulin (LandSandBoat's `npc_list` rows, drawn with their own looks),
+//!   each placed by its coalition's building and Waypoint ("in front of the
+//!   Pioneers' Coalition", ...): Pioneers' `0x01100038`, Couriers'
+//!   `0x01100039` (Platea Triumphus), Inventors' `0x0110003a`, Mummers'
+//!   `0x0110003b`; Peacekeepers' `0x01101038`, Scouts' `0x01101039`.
+//! - **The text** a desk shows is the owned assignment-desk dialogue of
+//!   Western/Eastern Adoulin (event messages 7298-7469: the greeting, the
+//!   first-visit explanation, "What would you like to do?", the menu labels
+//!   such as "Patrol: Ceizak Battlegrounds.", the objective lines), with
+//!   the coalition's name and the counts the client fills in from server
+//!   parameters filled in by the engine. The objective details in brackets
+//!   ("[3 Fiery Wasps]") and the reward lines are engine text.
+//! - **Imprimaturs.** A pioneer (the Pioneer's Badge, mission 1-5) receives
+//!   [`STOCK_MAX`] imprimaturs at the first visit to any desk (the owned
+//!   line 7328) and holds at most that many. Undertaking an assignment
+//!   uses one; cancelling returns it; completing one awards an imprimatur
+//!   back with the bayld and the fame (so the stock never runs dry), and
+//!   only then counts the one used as *spent* (`Record::imprimaturs_spent`,
+//!   the gate's count). One assignment is held at a time.
+//! - **The assignments** ([`ASSIGNMENTS`], two per coalition, in Ceizak
+//!   Battlegrounds and Yahse Hunting Grounds): Peacekeepers' patrols and
+//!   the Pioneers' clearing defeat a number of one species (the engine's
+//!   field spawns of that area); the Inventors' and Pioneers' procurement
+//!   bring field drops back to the desk; the Couriers' frontline support
+//!   reaches a frontier bivouac (its Waypoint, 6 m); the Scouts' land
+//!   surveys enter an Ergon Locus area (`soa::LOCUS_AREAS`); the Mummers'
+//!   morale boosting is a `/cheer` within 8 m of a Frontier Station.
+//! - **Rewards**: [`BAYLD`] bayld, [`FAME`] Adoulin fame (LandSandBoat's
+//!   ten-times scale, `soa::FAME_RANKS`), the imprimatur back. With one
+//!   imprimatur per assignment, mission 1-6's gate (100 minus fame level x
+//!   10 spent) opens after ten completed assignments (fame 750, level 9:
+//!   ten spent), and 1-8's (x 20) is then met as well.
+//!
+//! The record lives in `soa::Record` (never in SOA1 or the re835
+//! extension); the imprimaturs spent and the fame ride in re835's
+//! `.missions` sidecar (readable by v118), the desk state (stock, held
+//! assignment, its progress) in its own `.coalition` sidecar
+//! (`world_host::mission_progress`): builds before re839 never open it.
+use glam::Vec3;
+
+/// The six coalitions (owned names, the desk dialogue's).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Coalition {
+    Pioneers = 0,
+    Mummers = 1,
+    Inventors = 2,
+    Couriers = 3,
+    Peacekeepers = 4,
+    Scouts = 5,
+}
+impl Coalition {
+    pub const ALL: [Self; 6] = [
+        Self::Pioneers,
+        Self::Mummers,
+        Self::Inventors,
+        Self::Couriers,
+        Self::Peacekeepers,
+        Self::Scouts,
+    ];
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pioneers => "Pioneers' Coalition",
+            Self::Mummers => "Mummers' Coalition",
+            Self::Inventors => "Inventors' Coalition",
+            Self::Couriers => "Couriers' Coalition",
+            Self::Peacekeepers => "Peacekeepers' Coalition",
+            Self::Scouts => "Scouts' Coalition",
+        }
+    }
+    /// The owned Task Delegator of this coalition's assignment desk.
+    pub fn delegator(self) -> u32 {
+        match self {
+            Self::Pioneers => 0x0110_0038,
+            Self::Couriers => 0x0110_0039,
+            Self::Inventors => 0x0110_003a,
+            Self::Mummers => 0x0110_003b,
+            Self::Peacekeepers => 0x0110_1038,
+            Self::Scouts => 0x0110_1039,
+        }
+    }
+    pub fn zone(self) -> u16 {
+        (self.delegator() >> 12 & 0xfff) as u16
+    }
+    pub fn of_delegator(zone: u16, id: u32) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|c| c.delegator() == id && c.zone() == zone)
+    }
+}
+
+/// What an assignment asks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Task {
+    /// Defeat `count` of the field spawns named `name` in `zone`.
+    Defeat {
+        zone: u16,
+        name: &'static str,
+        count: u8,
+    },
+    /// Bring `count` of `item` to the desk (taken at the report).
+    Deliver {
+        item: crate::inventory::Item,
+        count: u8,
+    },
+    /// Reach a frontier bivouac: within `radius` of a Waypoint (its unlock
+    /// slot) of `zone`.
+    Reach {
+        zone: u16,
+        waypoint: u8,
+        radius: f32,
+    },
+    /// Enter one of `zone`'s Ergon Locus areas (`soa::LOCUS_AREAS`).
+    Survey { zone: u16 },
+    /// `/cheer` within `radius` of a Waypoint (its unlock slot) of `zone`.
+    Cheer {
+        zone: u16,
+        waypoint: u8,
+        radius: f32,
+    },
+}
+
+/// One assignment (ENGINE-AUTHORED).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Assignment {
+    /// Its id (1-based, the held assignment's byte).
+    pub id: u8,
+    pub coalition: Coalition,
+    /// The owned menu label ("Patrol: Ceizak Battlegrounds.").
+    pub label: &'static str,
+    /// The owned objective line, the place and counts filled in.
+    pub objective: &'static str,
+    /// Engine text: what exactly counts.
+    pub detail: &'static str,
+    /// Engine text: the menu row's short form of `detail`.
+    pub brief: &'static str,
+    pub task: Task,
+}
+
+use crate::inventory::Item;
+use crate::soa::{CEIZAK_BATTLEGROUNDS as CEIZAK, YAHSE_HUNTING_GROUNDS as YAHSE};
+
+/// The assignments, two per coalition (ENGINE-AUTHORED; labels and
+/// objective lines are the owned desk text with their parameters filled).
+pub const ASSIGNMENTS: [Assignment; 12] = [
+    Assignment {
+        id: 1,
+        coalition: Coalition::Pioneers,
+        label: "Procure: Ceizak Battlegrounds.",
+        objective: "You must head for Ceizak Battlegrounds and procure materials for the colonization effort.",
+        detail: "Bring back 2 Dryad Roots from the treants there.",
+        brief: "2 Dryad Roots",
+        task: Task::Deliver {
+            item: Item::DryadRoot,
+            count: 2,
+        },
+    },
+    Assignment {
+        id: 2,
+        coalition: Coalition::Pioneers,
+        label: "Clear: Yahse Hunting Grounds.",
+        objective: "You must head for Yahse Hunting Grounds and destroy obstacles there.",
+        detail: "Clear the way by vanquishing 3 Verdant Treants.",
+        brief: "3 Verdant Treants",
+        task: Task::Defeat {
+            zone: YAHSE,
+            name: "Verdant Treant",
+            count: 3,
+        },
+    },
+    Assignment {
+        id: 3,
+        coalition: Coalition::Mummers,
+        label: "Boost: Ceizak Battlegrounds.",
+        objective: "You must head to the frontier station in Ceizak Battlegrounds and cheer up the staff located there.",
+        detail: "Raise their spirits with a /cheer at the Frontier Station.",
+        brief: "/cheer, Frontier Station",
+        task: Task::Cheer {
+            zone: CEIZAK,
+            waypoint: 18,
+            radius: 8.,
+        },
+    },
+    Assignment {
+        id: 4,
+        coalition: Coalition::Mummers,
+        label: "Boost: Yahse Hunting Grounds.",
+        objective: "You must head to the frontier station in Yahse Hunting Grounds and cheer up the staff located there.",
+        detail: "Raise their spirits with a /cheer at the Frontier Station.",
+        brief: "/cheer, Frontier Station",
+        task: Task::Cheer {
+            zone: YAHSE,
+            waypoint: 22,
+            radius: 8.,
+        },
+    },
+    Assignment {
+        id: 5,
+        coalition: Coalition::Inventors,
+        label: "Gather: Ceizak Battlegrounds.",
+        objective: "You must head to Ceizak Battlegrounds and procure specific materials located there.",
+        detail: "Bring back 2 Beehive Chips.",
+        brief: "2 Beehive Chips",
+        task: Task::Deliver {
+            item: Item::BeehiveChip,
+            count: 2,
+        },
+    },
+    Assignment {
+        id: 6,
+        coalition: Coalition::Inventors,
+        label: "Gather: Ceizak Battlegrounds.",
+        objective: "You must head to Ceizak Battlegrounds and procure specific materials located there.",
+        detail: "Bring back 3 Insect Wings.",
+        brief: "3 Insect Wings",
+        task: Task::Deliver {
+            item: Item::InsectWing,
+            count: 3,
+        },
+    },
+    Assignment {
+        id: 7,
+        coalition: Coalition::Couriers,
+        label: "Support: Ceizak Battlegrounds.",
+        objective: "You must bring supplies to the frontier bivouac in Ceizak Battlegrounds.",
+        detail: "Reach Bivouac #1.",
+        brief: "Bivouac #1",
+        task: Task::Reach {
+            zone: CEIZAK,
+            waypoint: 19,
+            radius: 6.,
+        },
+    },
+    Assignment {
+        id: 8,
+        coalition: Coalition::Couriers,
+        label: "Support: Yahse Hunting Grounds.",
+        objective: "You must bring supplies to the frontier bivouac in Yahse Hunting Grounds.",
+        detail: "Reach Bivouac #1.",
+        brief: "Bivouac #1",
+        task: Task::Reach {
+            zone: YAHSE,
+            waypoint: 23,
+            radius: 6.,
+        },
+    },
+    Assignment {
+        id: 9,
+        coalition: Coalition::Peacekeepers,
+        label: "Patrol: Ceizak Battlegrounds.",
+        objective: "You must head for Ceizak Battlegrounds and vanquish monsters there.",
+        detail: "Vanquish 3 Blanched Mandragoras.",
+        brief: "3 Blanched Mandragoras",
+        task: Task::Defeat {
+            zone: CEIZAK,
+            name: "Blanched Mandragora",
+            count: 3,
+        },
+    },
+    Assignment {
+        id: 10,
+        coalition: Coalition::Peacekeepers,
+        label: "Patrol: Yahse Hunting Grounds.",
+        objective: "You must head for Yahse Hunting Grounds and vanquish monsters there.",
+        detail: "Vanquish 3 Fiery Wasps.",
+        brief: "3 Fiery Wasps",
+        task: Task::Defeat {
+            zone: YAHSE,
+            name: "Fiery Wasp",
+            count: 3,
+        },
+    },
+    Assignment {
+        id: 11,
+        coalition: Coalition::Scouts,
+        label: "Survey: Ceizak Battlegrounds.",
+        objective: "You must survey special tracts of land overflowing with mystical powers in Ceizak Battlegrounds.",
+        detail: "Survey an ergon locus there.",
+        brief: "an ergon locus",
+        task: Task::Survey { zone: CEIZAK },
+    },
+    Assignment {
+        id: 12,
+        coalition: Coalition::Scouts,
+        label: "Survey: Yahse Hunting Grounds.",
+        objective: "You must survey special tracts of land overflowing with mystical powers in Yahse Hunting Grounds.",
+        detail: "Survey an ergon locus there.",
+        brief: "an ergon locus",
+        task: Task::Survey { zone: YAHSE },
+    },
+];
+
+pub fn assignment(id: u8) -> Option<&'static Assignment> {
+    ASSIGNMENTS.iter().find(|a| a.id == id)
+}
+pub fn assignments(c: Coalition) -> impl Iterator<Item = &'static Assignment> {
+    ASSIGNMENTS.iter().filter(move |a| a.coalition == c)
+}
+
+/// The most imprimaturs held (ENGINE-AUTHORED).
+pub const STOCK_MAX: u8 = 10;
+/// A completed assignment's bayld and Adoulin fame (ENGINE-AUTHORED).
+pub const BAYLD: u32 = 300;
+pub const FAME: u16 = 75;
+/// The menu rows' codes (`warp_network::Choice::Coalition`): an
+/// assignment's id undertakes it; these report and cancel.
+pub const REPORT: u8 = 0x40;
+pub const CANCEL: u8 = 0x41;
+
+/// The owned desk text (Western/Eastern Adoulin's English event messages;
+/// `{c}` the coalition, `{n}` a count, filled by the engine).
+pub mod text {
+    /// 7298.
+    pub const GREETING: &str =
+        "How farrre you? I am here to provide intrepid pioneers with assignments from the {c}.";
+    /// 7306, 7307.
+    pub const NOT_REGISTERED: &str = "You're not a registered pioneer? I am only authorized to give tasks to those with the appropriate credentials. Come back when you have the requisite certification.";
+    /// 7309.
+    pub const FIRST_VISIT: &str = "Our records don't seem to mention you. Is this your first time accepting a coalition assignment? Then let me take a moment to explain a bit more about what we do.";
+    /// 7315, 7316.
+    pub const SYSTEM: &str = "As such, the number of coalition assignments that can be undertaken each day is governed by a system comprised of imprimaturs. You will have to part with one imprimatur per job you undertake.";
+    /// 7328.
+    pub const FIRST_STOCK: &str = "Since this is your first time here, I shall provide you with a total of {n} imprimaturs so that you may get started right away.";
+    /// 7329 (its question).
+    pub const WHAT: &str = "What would you like to do? ({n} imprimatur{s})";
+    /// 7302.
+    pub const WELCOME_BACK: &str = "Welcome back. It is my understanding that you have completed one of our tasks. Do you have anything to report?";
+    /// 7338.
+    pub const OFFER: &str =
+        "We are currently able to offer you the following coalition assignments.";
+    /// 7343, 7344.
+    pub const USED: &str = "You used 1 imprimatur, and currently have a stock of {n}.";
+    pub const RETURN_HERE: &str = "Return here once you have completed your assignment. We appreciate your assistance and hope for your safe return.";
+    /// 7351.
+    pub const REWARD: &str = "I congratulate you on your success and am pleased to hear your report. The coalition has prepared a reward befitting your contributions.";
+    /// 7333.
+    pub const CANCELLED: &str = "I have filled out this form stating your cancellation, and restored your imprimaturs to their original amount.";
+    /// 7330 (its first line).
+    pub const NO_STOCK: &str = "What's this, then? You don't have any imprimaturs? Hmm...";
+    /// 7337.
+    pub const GOODBYE: &str = "We look forward to seeing you again.";
+    /// Menu rows (7329's options).
+    pub const ROW_REPORT: &str = "Report on a completed assignment.";
+    pub const ROW_CANCEL: &str = "Cancel an in-progress assignment.";
+    /// Engine text.
+    pub const HELD_ELSEWHERE: &str = "You already hold an assignment from the {c}.";
+    pub const HELD: &str = "You already hold an assignment.";
+    pub const NOT_DONE: &str = "Your assignment is not yet complete.";
+    pub const NOTHING_HELD: &str = "You hold no assignment from this coalition.";
+    pub const PROGRESS: &str = "Assignment: {a} ({n}/{m})";
+}
+
+/// The desk record (kept in `soa::Record`; its `.coalition` sidecar bytes).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Desk {
+    /// The held assignment's id (0: none).
+    pub held: u8,
+    /// Its progress (defeats counted; for the other tasks 1 = done).
+    pub progress: u8,
+    /// Bit 0: the first visit's imprimaturs were given.
+    pub flags: u8,
+    /// Imprimaturs held.
+    pub stock: u8,
+}
+pub const SIZE: usize = 4;
+const VISITED: u8 = 1;
+
+impl Desk {
+    pub fn visited(self) -> bool {
+        self.flags & VISITED != 0
+    }
+    pub fn held(self) -> Option<&'static Assignment> {
+        assignment(self.held)
+    }
+    /// How many the held assignment asks (defeats; 1 for the others; a
+    /// delivery is checked at the report).
+    pub fn wanted(a: &Assignment) -> u8 {
+        match a.task {
+            Task::Defeat { count, .. } => count,
+            Task::Deliver { .. } => 0,
+            _ => 1,
+        }
+    }
+    /// Whether the held objective in the field is met (a delivery's items
+    /// are counted at the desk).
+    pub fn done(self) -> bool {
+        self.held()
+            .is_some_and(|a| self.progress >= Self::wanted(a))
+    }
+    /// The first visit: the stock is given once.
+    pub fn visit(&mut self) -> bool {
+        if self.visited() {
+            return false;
+        }
+        self.flags |= VISITED;
+        self.stock = STOCK_MAX;
+        true
+    }
+    pub fn encode(self) -> [u8; SIZE] {
+        [self.held, self.progress, self.flags, self.stock]
+    }
+    pub fn decode(b: [u8; SIZE]) -> Result<Self, String> {
+        let d = Self {
+            held: b[0],
+            progress: b[1],
+            flags: b[2],
+            stock: b[3],
+        };
+        d.validate()?;
+        Ok(d)
+    }
+    pub fn validate(self) -> Result<(), String> {
+        let bad = self.flags & !VISITED != 0
+            || self.stock > STOCK_MAX
+            || (!self.visited() && (self.stock != 0 || self.held != 0))
+            || (self.held == 0 && self.progress != 0)
+            || self
+                .held()
+                .map_or(self.held != 0, |a| self.progress > Self::wanted(a))
+            || (self.held != 0 && self.stock >= STOCK_MAX);
+        if bad {
+            return Err("Coalition desk record out of range".into());
+        }
+        Ok(())
+    }
+}
+
+/// Whether `p` (engine frame) stands within `radius` (horizontal) of the
+/// Waypoint with unlock slot `waypoint`.
+pub fn near_waypoint(zone: u16, waypoint: u8, radius: f32, p: Vec3) -> bool {
+    crate::soa::waypoint(waypoint).is_some_and(|w| {
+        w.zone == zone && glam::Vec2::new(p.x - w.at.x, p.z - w.at.z).length() <= radius
+    })
+}
+
+/// Whether `p` stands in one of `zone`'s Ergon Locus areas.
+pub fn in_locus(zone: u16, p: Vec3) -> bool {
+    crate::soa::LOCUS_AREAS
+        .iter()
+        .any(|(z, x, zz, r)| *z == zone && glam::Vec2::new(p.x - x, p.z - zz).length() <= *r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_desks_and_assignments_are_consistent() {
+        for (i, a) in ASSIGNMENTS.iter().enumerate() {
+            assert_eq!(usize::from(a.id), i + 1);
+            assert!(a.id < REPORT);
+            match a.task {
+                Task::Reach { zone, waypoint, .. } | Task::Cheer { zone, waypoint, .. } => {
+                    let w = crate::soa::waypoint(waypoint).unwrap();
+                    assert_eq!(w.zone, zone, "{}", a.label);
+                    assert!(!w.city());
+                }
+                Task::Survey { zone } => {
+                    assert!(crate::soa::LOCUS_AREAS.iter().any(|l| l.0 == zone))
+                }
+                Task::Defeat { zone, name, count } => {
+                    assert!(count > 0);
+                    assert!(
+                        crate::field_spawns::zone_spawns(zone).any(|s| s.name == name),
+                        "{name}"
+                    );
+                }
+                Task::Deliver { count, .. } => assert!(count > 0),
+            }
+        }
+        for c in Coalition::ALL {
+            assert_eq!(assignments(c).count(), 2);
+            assert_eq!(Coalition::of_delegator(c.zone(), c.delegator()), Some(c));
+            let row = crate::lsb_npcs::row(c.delegator()).unwrap();
+            assert_eq!(row.name, "Task Delegator");
+            assert_eq!(row.zone, c.zone());
+        }
+        assert_eq!(crate::soa::waypoint(18).unwrap().label, "Frontier Station");
+        assert_eq!(crate::soa::waypoint(22).unwrap().label, "Frontier Station");
+        assert_eq!(crate::soa::waypoint(19).unwrap().label, "Bivouac #1");
+        assert_eq!(crate::soa::waypoint(23).unwrap().label, "Bivouac #1");
+    }
+
+    #[test]
+    fn ten_assignments_open_mission_one_six_and_the_desk_rides_its_own_sidecar() {
+        use crate::soa::{Event, Record};
+        let mut r = Record::coalition_seed(0).unwrap();
+        // The seed has visited; a fresh pioneer's first visit gives 10.
+        assert_eq!(r.desk().stock, STOCK_MAX);
+        assert!(!r.imprimatur_gate(crate::soa::FRONTIER_GATE));
+        let mut log = Vec::new();
+        let c = Coalition::Peacekeepers;
+        // A delivery desk refuses another coalition's assignment.
+        assert!(r.desk_blocker(c, 1, 0).is_some());
+        assert!(r.desk_blocker(c, REPORT, 0).is_some());
+        // Patrol: Ceizak Battlegrounds, three Blanched Mandragoras.
+        r.desk_choose(c, 9, 0, &mut log).unwrap();
+        assert_eq!(r.desk().stock, STOCK_MAX - 1);
+        assert_eq!(log, vec![Event::Undertook(9)]);
+        // One held at a time, anywhere.
+        assert!(r
+            .desk_blocker(Coalition::Scouts, 11, 0)
+            .is_some_and(|b| b.contains("Peacekeepers'")));
+        assert!(r.desk_blocker(c, REPORT, 0).is_some());
+        assert!(!r.desk_defeat(CEIZAK, "Fluffy Sheep", &mut log));
+        assert!(!r.desk_defeat(YAHSE, "Blanched Mandragora", &mut log));
+        for n in 1..=3 {
+            assert!(r.desk_defeat(CEIZAK, "Blanched Mandragora", &mut log));
+            assert_eq!(r.desk().progress, n);
+        }
+        assert!(!r.desk_defeat(CEIZAK, "Blanched Mandragora", &mut log));
+        assert_eq!(log.last(), Some(&Event::Objective(9)));
+        // The extension (`.missions`) does not carry the desk; its own
+        // sidecar bytes do, and apply only onto a desk-less record.
+        let ext = r.extension();
+        assert_eq!(Record::default().extension(), None);
+        let bytes = r.coalition_extension().unwrap();
+        let bare = Record::adoulin_seed(crate::soa::LIFE_ON_THE_FRONTIER).unwrap();
+        assert_eq!(bare.with_coalition(bytes).desk(), r.desk());
+        assert_eq!(Record::default().with_coalition(bytes), Record::default());
+        log.clear();
+        r.desk_choose(c, REPORT, 0, &mut log).unwrap();
+        assert_eq!(r.imprimaturs_spent(), 1);
+        assert_eq!(r.desk().stock, STOCK_MAX);
+        assert_eq!(r.desk().held, 0);
+        assert!(log.contains(&Event::Bayld(BAYLD)));
+        assert!(log.contains(&Event::Fame(4, FAME, FAME)));
+        assert_ne!(r.extension(), ext);
+        // Cancelling returns the imprimatur and spends nothing.
+        r.desk_choose(Coalition::Scouts, 12, 0, &mut log).unwrap();
+        r.desk_choose(Coalition::Scouts, CANCEL, 0, &mut log)
+            .unwrap();
+        assert_eq!((r.desk().stock, r.imprimaturs_spent()), (STOCK_MAX, 1));
+        // A survey, a bivouac, a morale boost (only by /cheer), a delivery.
+        r.desk_choose(Coalition::Scouts, 12, 0, &mut log).unwrap();
+        let locus = crate::soa::LOCUS_AREAS[2];
+        assert!(!r.desk_place(YAHSE, Vec3::new(0., 0., 0.), false, &mut log));
+        assert!(r.desk_place(YAHSE, Vec3::new(locus.1, 0., locus.2), false, &mut log));
+        r.desk_choose(Coalition::Scouts, REPORT, 0, &mut log)
+            .unwrap();
+        r.desk_choose(Coalition::Couriers, 7, 0, &mut log).unwrap();
+        let bivouac = crate::soa::waypoint(19).unwrap().at;
+        assert!(r.desk_place(CEIZAK, bivouac, false, &mut log));
+        r.desk_choose(Coalition::Couriers, REPORT, 0, &mut log)
+            .unwrap();
+        r.desk_choose(Coalition::Mummers, 3, 0, &mut log).unwrap();
+        let station = crate::soa::waypoint(18).unwrap().at;
+        assert!(!r.desk_place(CEIZAK, station, false, &mut log));
+        assert!(r.desk_place(CEIZAK, station, true, &mut log));
+        r.desk_choose(Coalition::Mummers, REPORT, 0, &mut log)
+            .unwrap();
+        r.desk_choose(Coalition::Inventors, 5, 0, &mut log).unwrap();
+        assert!(r.desk_blocker(Coalition::Inventors, REPORT, 1).is_some());
+        let (_, take) = r
+            .desk_choose(Coalition::Inventors, REPORT, 2, &mut log)
+            .unwrap();
+        assert_eq!(take, Some((Item::BeehiveChip, 2)));
+        assert_eq!(r.imprimaturs_spent(), 5);
+        // Five more open mission 1-6 (ten spent, fame 750: level 9) and
+        // 1-8's gate with it.
+        for _ in 0..5 {
+            assert!(!r.imprimatur_gate(crate::soa::FRONTIER_GATE));
+            r.desk_choose(Coalition::Couriers, 8, 0, &mut log).unwrap();
+            assert!(r.desk_place(YAHSE, crate::soa::waypoint(23).unwrap().at, false, &mut log));
+            r.desk_choose(Coalition::Couriers, REPORT, 0, &mut log)
+                .unwrap();
+        }
+        assert_eq!((r.imprimaturs_spent(), r.fame_level()), (10, 9));
+        assert!(r.imprimatur_gate(crate::soa::FRONTIER_GATE));
+        assert!(r.imprimatur_gate(crate::soa::ARCIELA_GATE));
+        assert_eq!(r.bayld(), crate::soa::REGISTRATION_BAYLD + 10 * BAYLD);
+        let mut log = Vec::new();
+        assert!(r
+            .brenton(&mut log)
+            .is_some_and(|s| s.event == crate::soa::BRENTON_FRONTIER));
+        assert!(r.validate().is_ok());
+    }
+
+    #[test]
+    fn the_desk_record_refuses_values_out_of_range() {
+        let mut d = Desk::default();
+        assert!(d.validate().is_ok());
+        assert!(d.visit());
+        assert!(!d.visit());
+        assert_eq!(d.stock, STOCK_MAX);
+        assert_eq!(Desk::decode(d.encode()), Ok(d));
+        for bad in [
+            [1, 0, 0, 0],
+            [0, 1, 1, 9],
+            [13, 0, 1, 9],
+            [9, 4, 1, 9],
+            [9, 0, 1, 10],
+            [0, 0, 2, 0],
+            [0, 0, 1, 11],
+        ] {
+            assert!(Desk::decode(bad).is_err(), "{bad:?}");
+        }
+        assert!(Desk::decode([9, 3, 1, 9]).is_ok());
+    }
+}

@@ -1,0 +1,5 @@
+FFXI_BATTLE_MAGIC 1
+# Offline BLM rotation: Sleepga II / Freeze; existing verified spell timing.
+# MP, damage, rotation and delays are authored approximations, not retail AI.
+# Slot zero is empty; the warrior does not cast or use Manafont.
+policy 2 1 sandoria.royal.casters a2b942d067711050 0 0x010be1bb 0x010be1bc 0 700 300 60

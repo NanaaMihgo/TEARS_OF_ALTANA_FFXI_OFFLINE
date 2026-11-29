@@ -1,0 +1,22 @@
+# Authored offline acquisition routes; native identities/levels are observed.
+FFXI_SUMMONER_ARTIFACTS 1
+record SNW1 revision1 fixed64 independent-of-ART1 earned-not-granted
+piece main 40153 41 quest 230 0x010e6061 Endracion none staff 0 22 366
+piece head 40154 60 coffer 143 0x0108f190 Mythril_Seam palborough none 15 0 0
+piece body 40155 58 encounter 162 0x010a2007 Demon_Knight none none 33 0 0
+piece hands 40156 54 coffer 143 0x0108f199 Refiner_Lid palborough none 10 0 0
+piece legs 40157 52 encounter 195 0x010c3059 Lich none none 20 0 0
+piece feet 40158 56 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 10 0 0
+acquire 296 1 1000 230 0x010e6061 Endracion ruby
+acquire 297 60 20000 112 0x010700ea Boreal_Hound victory
+acquire 298 20 5000 101 0x01065143 Bomb victory
+acquire 299 20 5000 120 0x01078021 Yagudo_Priest victory
+acquire 300 20 5000 126 0x0107e013 Clipper victory
+acquire 301 20 5000 118 0x0107600e Zu victory
+acquire 302 20 5000 111 0x0106f006 Tundra_Tiger victory
+acquire 303 20 5000 120 0x0107801d Yagudo_Theologist victory
+acquire 304 65 20000 162 0x010a20bf Demon_Knight victory
+acquire 305 75 40000 150 0x01096036 Orcish_Dreadnought victory
+acquire 306 75 40000 151 0x0109719f Yagudo_High_Priest victory
+policy acquire authored-routes-and-fees not-retail-prime-arena-certification actual-resolved-victory-or-ruby no-free-learning
+policy acquire-ruby actual-BladeBat166-0x010a6003 one-in-five earned-once-across-bag-and-storage not-retail-leech-drop-claim

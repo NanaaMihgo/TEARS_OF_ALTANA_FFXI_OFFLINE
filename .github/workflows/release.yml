@@ -1,0 +1,84 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Release (Linux)
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      TARGET: x86_64-unknown-linux-gnu
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      # gilrs (gamepad) links libudev at build time through pkg-config.
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release -p viewer
+      - name: Package
+        run: |
+          name="tears-of-altana-offline-$TAG-$TARGET"
+          mkdir -p "dist/$name/LICENSES"
+          cp target/release/viewer "dist/$name/"
+          cp LICENSE NOTICE README.md "dist/$name/"
+          cp LICENSES/GPL-3.0.txt "dist/$name/LICENSES/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+      - name: Release notes
+        run: |
+          cat > notes.md <<EOF
+          Engine only: this release contains no game data. The engine reads the
+          data files of a FINAL FANTASY XI installation you own.
+
+          The binaries are licensed GPL-3.0-or-later as a combined work: the
+          engine's own source is MIT, and it embeds data tables derived from
+          LandSandBoat under GPL-3.0-or-later (see NOTICE). The corresponding
+          source is this repository at tag $TAG.
+
+          Linux x86_64. A Windows build, when attached, is untested.
+          EOF
+      - name: Create the release
+        run: |
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
+            dist/*.tar.gz dist/*.sha256
+
+  windows:
+    name: Release asset (Windows, unverified)
+    needs: linux
+    runs-on: windows-latest
+    # Windows is not built or tested by the project; a failure here leaves
+    # the Linux release in place.
+    continue-on-error: true
+    env:
+      TAG: ${{ github.ref_name }}
+      TARGET: x86_64-pc-windows-msvc
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release -p viewer
+      - name: Package
+        run: |
+          name="tears-of-altana-offline-$TAG-$TARGET"
+          mkdir -p "dist/$name/LICENSES"
+          cp target/release/viewer.exe "dist/$name/"
+          cp LICENSE NOTICE README.md "dist/$name/"
+          cp LICENSES/GPL-3.0.txt "dist/$name/LICENSES/"
+          (cd dist && 7z a -tzip "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256")
+      - name: Attach to the release
+        run: gh release upload "$TAG" dist/*.zip dist/*.sha256

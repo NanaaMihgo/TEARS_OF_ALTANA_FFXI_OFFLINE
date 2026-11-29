@@ -1,0 +1,12 @@
+FFXI_RANGED_COMBAT 1
+policy RCH1 revision1 fixed96 player-manual-one-shot requires-RSK1 old-records-and-SKL1-rng-frozen no-companion-infinite-ammo no-general-NPC-ranged
+policy authored-payment consume-one-at-admission clear-final-Ammo paid-snapshot-no-redebit spent-on-cancel returning-no-debit release-current-stats stored-target-and-gear-no-redirect
+policy authored-time aim-ceil-launcher-delay-times60-div110 aftershot105-plus-ceil-ammo-delay-times60-div110 recovery66 aim-aftershot-pause-melee recovery-permits-melee pause-freeze
+policy cancel-move-positive-HP-damage-death-sleep-fall-target-loss-scene-or-LOS-range-loss recovery66-no-refund aftershot-retains-max-remaining cooldown-travel-clears-target-and-gear
+policy authored-stats attack8-plus-ranged-skill-plus-floor-STR-half accuracy-frozen-skill-conversion-plus-floor-AGI-half existing-attack-percent-modifiers no-melee-critical-DEX-or-HundredFists
+policy authored-damage launcher-plus-ammo-DMG throw-own-DMG combined-DMG-rank-div9 fSTR2-twice-MEL1-fSTR ratio-cap3000 positive-defender-level-penalty50-per1000 uniform-ratio-plusminus300 clamp0-3000 fuzz1000-1050
+policy authored-critical chance5-plus-positive-AGI-difference-div10 cap20 damage-times125-div100 no-MightyStrikes-bonus
+policy authored-distance optimum-bow10-crossbow8-gun6-returning4-thrown4 band-plusminus2 damage-minus75-per1000-per-excess-metre floor500 accuracy-minus5-per-excess-metre cap50 range25-launcher20-throwing
+policy hit-rate-shared75-clamp20-95 no-draw-on-geometry-immunity-cancel hit-roll-before-Shield-before-critical-pDIF-fuzz actual-positive-HP-damage-TP-total-delay-and-skill-gain
+policy ranged-Shield-only-new-adoption actual-owned-shield-native-skill-facing DEF1-proc-reduction-before-absorption no-Guard-Parry-no-borrowed-player-NPC-gear EagleEye-fixed-ability-adapter
+policy outgoing-Blind-Paralyze-not-applied authored-interim-selection-not-retail-immunity era-admission-unresolved incoming-EagleEye-legacy-Blind-policy-retained

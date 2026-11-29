@@ -1,0 +1,28 @@
+# FFXI New Engine: the story reward gear kept beside the save (re847,
+#   world_core::kept_gear).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/item_equipment.sql (level, jobs, MId, slot),
+#   sql/item_mods.sql (DEF, HP, MP, STR..CHR; the rest in `other` by
+#   each row's comment name), sql/item_usable.sql (charges, reuse s) by
+#   <work-dir>/re847/py/kept_gear.py.
+# re848: the Fullmetal Bullet (19214): item_equipment (level 40, every job,
+#   slot 8 = ammo) and item_latents (STR/DEX +2 under Allied Tags, status
+#   267), by hand from the same commit. Its item_weapon row (skill 0, DMG 0,
+#   delay 999) makes it no shot's ammunition.
+id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
+15754	sprinters_shoes	1	4194303	256	163	1	0	0	0	0	0	0	0	0	0	15x/300s	-
+13134	ashura_necklace	54	4194303	512	0	1	0	0	1	1	1	1	0	0	0	-	-
+14657	dcl.grd._ring	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	5x/3600s	-
+14672	tavnazian_ring	60	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	1x/86400s	-
+15543	rajas_ring	30	4194303	24576	0	0	0	0	2	2	0	0	0	0	0	-	STORETP 5, SUBTLE_BLOW 5
+15544	sattva_ring	30	4194303	24576	0	0	15	0	0	0	2	2	0	0	0	-	ENMITY 3
+15545	tamas_ring	30	4194303	24576	0	0	0	15	0	0	0	0	2	2	0	-	ENMITY -3
+15962	static_earring	72	4194303	6144	0	0	0	0	0	0	0	0	0	2	0	-	MDEF 2, MAG_BURST_BONUS 5
+15963	magnetic_earring	72	4194303	6144	0	0	0	20	0	0	0	0	0	0	0	-	MPHEAL 1, SPELLINTERRUPT 8, CONSERVE_MP 5
+15964	hollow_earring	72	4194303	6144	0	0	0	0	0	2	0	0	0	0	0	-	ACC 3, RACC 3, ENSPELL_DMG_BONUS 3
+15965	ethereal_earring	72	4194303	6144	0	0	15	0	0	0	0	0	0	0	0	-	ATT 5, EVA 5, ABSORB_DMG_TO_MP 3
+19214	fullmetal_bullet	40	4194303	8	0	0	0	0	0	0	0	0	0	0	0	-	latent Allied Tags: STR 2, DEX 2

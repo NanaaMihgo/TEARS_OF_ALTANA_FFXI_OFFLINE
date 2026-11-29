@@ -1,0 +1,11 @@
+FFXI_JOB_ABILITIES 1
+# Independently authored pre-June2010 behavior references; engine IDs, not client IDs.
+# id key job level duration-seconds recast-seconds attack% defense% accuracy evasion
+ability 1 Berserk WAR 15 180 300 25 -25 0 0 self
+ability 2 Defender WAR 25 180 180 -25 25 0 0 self
+ability 3 Aggressor WAR 45 180 300 0 0 25 -25 self
+ability 4 Focus MNK 25 120 300 0 0 20 0 self
+ability 5 Dodge MNK 15 120 300 0 0 0 20 self
+policy additive-percent minimum0 host-ticks pause-freeze travel-retain death-job-change-clear-effects retain-recasts
+policy physical-output-approx ordinary-and-weapon-skills defense-existing-model no-magic-amplification no-merits-or-gear-adjustments
+policy npc-assist-living-placed-idle guardian-defender-aggressor vanguard-focus-dodge one-per-tick no-berserk-ai

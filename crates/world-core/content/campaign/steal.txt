@@ -1,0 +1,9 @@
+# Independent pre-June2010 Steal implementation; success odds remain approximate.
+# The general stolen item is the target's authored area-loot material (its
+# *.loot-plan row) under a real owned item identity, never a retail steal table.
+FFXI_STEAL 1
+ability thf.steal 5 300 range4.4
+policy main-or-support saved-actor-recast saved-nonce no-damage hostile-action no-refill
+policy one-item-per-life reset-only-after-defeat-and-respawn keep-on-leash pause-freeze
+policy platinum-testimony stars-required maat-first-win-instant-warp chance-one-in-five no-gear-merits-yet
+policy general-source target-authored-area-loot-material real-owned-item-identity no-retail-steal-table authored-approximation

@@ -1,0 +1,428 @@
+//! re820: the per-frame [`ui::modern::ModernState`] for the Modern
+//! interface, from the same play state the Classic HUD reads.
+//!
+//! **Minimap source.** The engine has no decoded owned map images (the
+//! Classic local map is authored the same way), so the round map is a
+//! top-down sample of the area's collision ground around the player: ground
+//! the player could stand on is light parchment, its height relative to the
+//! player shading it, steep height changes (walls, ledges) drawn as dark
+//! ink, and places with no ground left blank. North is up. Characters use
+//! the local map's own colours (`local_map::npc_marker`): red foes, green
+//! residents, a gold diamond for the current objective.
+use crate::play::PlayState;
+use glam::{Vec2, Vec3};
+use std::sync::Arc;
+use viewer::settings::MinimapRange;
+
+/// Raster cells across the round map (re896: at every range; one per
+/// metre at the Modern default of 96 m).
+const CELLS: usize = 96;
+/// The cached sample is twice the shown span, so it is resampled only when
+/// the player walks half a span from its centre.
+const CACHE: usize = CELLS * 2;
+
+/// The raster last cut from the cache and the player cell (and, re896,
+/// the floor band) it is centred on.
+type Shown = ((i32, i32, i32), Arc<Vec<u8>>);
+
+/// re896: what the round map shows: metres across around the player, or
+/// the whole area around its own centre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum View {
+    /// Metres across, centred on the player.
+    Around(f32),
+    /// The whole area: its centre (x, z) and the circle's diameter.
+    Area(Vec2, f32),
+}
+impl View {
+    pub(crate) fn of(range: MinimapRange, bounds: Option<(Vec2, Vec2)>) -> Self {
+        match (range.resolve(true), bounds) {
+            (MinimapRange::Area, Some((lo, hi))) => {
+                // The circle round the ground's rectangle (5 % margin).
+                let (c, _) = crate::local_map::area_square(lo, hi);
+                let d = (((hi - lo).length() * 1.05).max(32.) / 8.).ceil() * 8.;
+                // The centre on the raster's cell grid, so marks and the
+                // ground line up exactly.
+                let cell = d / CELLS as f32;
+                Self::Area((c / cell).round() * cell, d)
+            }
+            (MinimapRange::Metres(m), _) => Self::Around(f32::from(m)),
+            // No walkable ground: the widest range.
+            _ => Self::Around(256.),
+        }
+    }
+    pub(crate) fn span(self) -> f32 {
+        match self {
+            Self::Around(s) | Self::Area(_, s) => s,
+        }
+    }
+    /// Metres per raster cell.
+    fn cell(self) -> f32 {
+        self.span() / CELLS as f32
+    }
+    /// The range plate's text.
+    pub(crate) fn label(self) -> String {
+        match self {
+            Self::Around(s) => format!("{} m", s as u32),
+            Self::Area(_, s) => format!("Area {} m", s as u32),
+        }
+    }
+    /// re896: a world point on the round map, -1..1 from its centre
+    /// (north up; `player` is the centre in the metres views).
+    pub(crate) fn project(self, player: Vec3, p: Vec3) -> (f32, f32) {
+        let (centre, half) = match self {
+            Self::Around(s) => (player.xz(), s / 2.),
+            Self::Area(c, s) => (c, s / 2.),
+        };
+        let d = p.xz() - centre;
+        (d.x / half, -d.y / half)
+    }
+}
+use glam::Vec3Swizzles;
+
+/// A mark at `(x, y)`: dropped beyond the rim unless `pin` (the objective,
+/// an exit), which is then held on the rim in its direction.
+pub(crate) fn rim(x: f32, y: f32, pin: bool) -> Option<(f32, f32)> {
+    if !x.is_finite() || !y.is_finite() {
+        return None;
+    }
+    let length = (x * x + y * y).sqrt();
+    if length > 0.97 && !pin {
+        return None;
+    }
+    let scale = if length > 0.97 { 0.97 / length } else { 1. };
+    Some((x * scale, y * scale))
+}
+
+#[derive(Default)]
+pub struct MinimapCache {
+    /// The cached sample's centre cell, floor height and (re896) the view
+    /// it was sampled for.
+    centre: Option<(i32, i32, i32)>,
+    view: Option<View>,
+    /// Per cell: the ground height, or `None`.
+    heights: Vec<Option<f32>>,
+    shown: Option<Shown>,
+    /// re896: the walkable ground's extent, found once per world (for the
+    /// triangle count it was found for).
+    bounds_of: Option<(usize, Option<(Vec2, Vec2)>)>,
+    pub samples: u64,
+}
+
+impl MinimapCache {
+    fn sample(
+        &mut self,
+        world: &world_core::collision::CollisionWorld,
+        centre: (i32, i32, i32),
+        view: View,
+    ) {
+        let cell = view.cell();
+        let (n, probe) = match view {
+            View::Around(_) => (CACHE, centre.2 as f32 + 12.),
+            // The whole area at once: every floor's top surface.
+            View::Area(..) => (CELLS, f32::INFINITY),
+        };
+        let half = n as i32 / 2;
+        self.heights = (0..n * n)
+            .map(|i| {
+                let x = ((centre.0 - half + (i % n) as i32) as f32 + 0.5) * cell;
+                // Row 0 is north (+z).
+                let z = ((centre.1 + half - (i / n) as i32) as f32 - 0.5) * cell;
+                world.ground(Vec2::new(x, z), probe).map(|hit| hit.height)
+            })
+            .collect();
+        self.centre = Some(centre);
+        self.view = Some(view);
+        self.shown = None;
+        self.samples += 1;
+    }
+
+    /// The shown raster around `at` (a cell), from the cache.
+    fn raster(&mut self, at: (i32, i32), floor: f32) -> Arc<Vec<u8>> {
+        let (cx, cz, _) = self.centre.unwrap_or_default();
+        let view = self.view.unwrap_or(View::Around(96.));
+        // re896: the whole-area raster is shaded against the player's
+        // floor band, so it is cut again only when that band changes.
+        let band = (floor / 4.).floor() as i32;
+        let key = (at.0, at.1, band);
+        if let Some((shown, raster)) = &self.shown {
+            if *shown == key {
+                return raster.clone();
+            }
+        }
+        let n = match view {
+            View::Around(_) => CACHE,
+            View::Area(..) => CELLS,
+        } as i32;
+        let half = n / 2;
+        let shown_half = CELLS as i32 / 2;
+        let height = |gx: i32, gz: i32| -> Option<f32> {
+            // gx east, gz north, in cells.
+            let col = gx - (cx - half);
+            let row = (cz + half) - gz - 1;
+            if col < 0 || row < 0 || col >= n || row >= n {
+                return None;
+            }
+            self.heights[row as usize * n as usize + col as usize]
+        };
+        // A wall or ledge: a height step too tall to walk between
+        // neighbouring cells (scaled with the cell at the wider ranges).
+        let steep_step = 1.6 * view.cell().max(1.);
+        let mut rgba = Vec::with_capacity(CELLS * CELLS * 4);
+        for row in 0..CELLS as i32 {
+            for col in 0..CELLS as i32 {
+                let gx = at.0 - shown_half + col;
+                let gz = at.1 + shown_half - row - 1;
+                let Some(h) = height(gx, gz) else {
+                    rgba.extend([0, 0, 0, 0]);
+                    continue;
+                };
+                let steep = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                    .into_iter()
+                    .any(|(dx, dz)| {
+                        height(gx + dx, gz + dz).is_none_or(|n| (n - h).abs() > steep_step)
+                    });
+                if steep {
+                    rgba.extend([40, 30, 20, 230]);
+                    continue;
+                }
+                let v = (150. + (h - floor).clamp(-12., 12.) * 7.) as u8;
+                rgba.extend([v, v, v, 255]);
+            }
+        }
+        let raster = Arc::new(rgba);
+        self.shown = Some((key, raster.clone()));
+        raster
+    }
+
+    /// re896: the view for `range` in this world.
+    pub(crate) fn view(&mut self, state: &PlayState, range: MinimapRange) -> View {
+        let world = &state.collision;
+        if self
+            .bounds_of
+            .is_none_or(|(count, _)| count != world.triangle_count())
+        {
+            self.bounds_of = Some((world.triangle_count(), world.walkable_bounds()));
+        }
+        View::of(range, self.bounds_of.and_then(|(_, b)| b))
+    }
+
+    /// The round map for this frame at `range` (re896), with the area's
+    /// exits.
+    pub fn minimap(
+        &mut self,
+        state: &PlayState,
+        range: MinimapRange,
+        exits: &[crate::local_map::Exit],
+    ) -> ui::modern::Minimap {
+        let p = state.player.position;
+        let view = self.view(state, range);
+        let cell = view.cell();
+        let (rgba, player) = match view {
+            View::Around(_) => {
+                let want = ((p.x / cell).floor() as i32, (p.z / cell).floor() as i32);
+                let resample = self.view != Some(view)
+                    || self.centre.is_none_or(|(x, z, y)| {
+                        (want.0 - x).abs() > CELLS as i32 / 2
+                            || (want.1 - z).abs() > CELLS as i32 / 2
+                            || (p.y - y as f32).abs() > 12.
+                    });
+                if resample {
+                    self.sample(&state.collision, (want.0, want.1, p.y.floor() as i32), view);
+                }
+                (self.raster(want, p.y), None)
+            }
+            View::Area(c, _) => {
+                let at = ((c.x / cell).round() as i32, (c.y / cell).round() as i32);
+                if self.view != Some(view) {
+                    self.sample(&state.collision, (at.0, at.1, 0), view);
+                }
+                let (x, y) = view.project(p, p);
+                (
+                    self.raster(at, p.y),
+                    Some((x.clamp(-1., 1.), y.clamp(-1., 1.))),
+                )
+            }
+        };
+        let mut marks = Vec::new();
+        // Exits on the map; of those beyond it only the nearest, pinned to
+        // the rim in its direction (the Classic map's selected exit).
+        let nearest = exits
+            .iter()
+            .filter(|e| e.position.is_finite())
+            .min_by(|a, b| {
+                a.position
+                    .xz()
+                    .distance_squared(p.xz())
+                    .total_cmp(&b.position.xz().distance_squared(p.xz()))
+            })
+            .map(|e| e.position);
+        for exit in exits {
+            let (x, y) = view.project(p, exit.position);
+            if let Some((x, y)) = rim(x, y, Some(exit.position) == nearest) {
+                marks.push(ui::modern::MapMark {
+                    x,
+                    y,
+                    color: [204, 145, 255],
+                    target: false,
+                    exit: true,
+                });
+            }
+        }
+        for npc in &state.npcs {
+            if !state.npc_visible(npc.id) || !npc.position.is_finite() {
+                continue;
+            }
+            let (x, y) = view.project(p, npc.position);
+            let (colour, target) = crate::local_map::npc_marker(state, npc.id);
+            // An objective beyond the edge stays pinned to the rim.
+            let Some((x, y)) = rim(x, y, target) else {
+                continue;
+            };
+            marks.push(ui::modern::MapMark {
+                x,
+                y,
+                color: [colour[0], colour[1], colour[2]],
+                target,
+                exit: false,
+            });
+        }
+        ui::modern::Minimap {
+            size: CELLS as u32,
+            rgba,
+            heading: state.player.heading,
+            marks,
+            player,
+            range: view.label(),
+        }
+    }
+}
+
+/// The Modern state for this frame.
+pub struct Inputs<'a> {
+    pub scale: f32,
+    pub area: &'a str,
+    pub weather: Option<&'a str>,
+    /// re834: the window target under the pointer (last frame's hits).
+    pub hover: Option<ui::game::Hit>,
+    /// re843: the player's HUD layout and the editor's overlay.
+    pub layout: ui::placement::Layout,
+    pub edit: Option<ui::placement::EditOverlay>,
+    /// re844: the Modern log's most rows and the rows open now.
+    pub log_rows: Option<(usize, usize)>,
+    /// re896: the map range and the area's exits.
+    pub map_range: MinimapRange,
+    pub exits: &'a [crate::local_map::Exit],
+}
+pub fn state(
+    play: &PlayState,
+    map: &mut MinimapCache,
+    inputs: Inputs<'_>,
+) -> ui::modern::ModernState {
+    let (hotbar, hotbar_hint) = play.modern_hotbar();
+    ui::modern::ModernState {
+        scale: inputs.scale,
+        clock: Some(viewer::modern_ui::clock(play.clock, inputs.weather)),
+        area: inputs.area.to_string(),
+        minimap: Some(map.minimap(play, inputs.map_range, inputs.exits)),
+        hotbar,
+        hotbar_hint,
+        hotbar_set: play.hotbar_set(),
+        hotbar_sets: crate::play::HOTBAR_SETS,
+        list_recasts: play.modern_list_recasts(),
+        status_lines: play.modern_status_lines(),
+        hover: inputs.hover,
+        layout: inputs.layout,
+        edit: inputs.edit,
+        log_rows: inputs.log_rows,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// re896: the round map's world-to-map transform at every range: a
+    /// point a quarter span east lands half way to the rim, north is up,
+    /// plain marks past the rim are dropped and pinned ones (the objective,
+    /// exits) are held on it in their direction.
+    #[test]
+    fn round_map_transform_matches_every_range() {
+        let bounds = Some((Vec2::new(-300., -120.), Vec2::new(500., 260.)));
+        let player = Vec3::new(10., 3., -20.);
+        for range in MinimapRange::STEPS {
+            let view = View::of(range, bounds);
+            let span = view.span();
+            let centre = match view {
+                View::Around(s) => {
+                    assert_eq!(Some(s), range.metres(true));
+                    assert_eq!(view.label(), format!("{} m", s as u32));
+                    player
+                }
+                View::Area(c, _) => {
+                    assert_eq!(range, MinimapRange::Area);
+                    assert!(view.label().starts_with("Area "));
+                    Vec3::new(c.x, 0., c.y)
+                }
+            };
+            let east = view.project(player, centre + Vec3::X * span / 4.);
+            assert!(
+                (east.0 - 0.5).abs() < 1e-5 && east.1.abs() < 1e-5,
+                "{range:?} {east:?}"
+            );
+            let north = view.project(player, centre + Vec3::Z * span / 4.);
+            assert!((north.1 + 0.5).abs() < 1e-5, "{range:?}: north is up");
+            let far = view.project(player, centre - Vec3::Z * span * 3.);
+            assert_eq!(rim(far.0, far.1, false), None);
+            let (x, y) = rim(far.0, far.1, true).unwrap();
+            assert!(
+                x.abs() < 1e-5 && (y - 0.97).abs() < 1e-5,
+                "{range:?}: pinned south"
+            );
+            assert_eq!(rim(0.2, -0.3, false), Some((0.2, -0.3)));
+        }
+        // The whole area: every corner of its ground fits in the circle.
+        let view = View::of(MinimapRange::Area, bounds);
+        for corner in [(-300., -120.), (500., -120.), (-300., 260.), (500., 260.)] {
+            let (x, y) = view.project(player, Vec3::new(corner.0, 0., corner.1));
+            assert!((x * x + y * y).sqrt() < 0.97, "{corner:?}");
+        }
+        // No walkable ground: the widest range instead of the area.
+        assert_eq!(View::of(MinimapRange::Area, None), View::Around(256.));
+        assert_eq!(View::of(MinimapRange::Default, None), View::Around(96.));
+        assert_eq!(rim(f32::NAN, 0., true), None);
+    }
+
+    /// re896: each range samples the ground once at its own cell size and
+    /// keeps the raster's size; the whole area is one sample.
+    #[test]
+    fn every_range_samples_once_at_its_cell_size() {
+        let world = world_core::collision::CollisionWorld::new([
+            [[-100., 0., -100.], [-100., 0., 100.], [100., 0., -100.]],
+            [[100., 0., -100.], [-100., 0., 100.], [100., 0., 100.]],
+        ]);
+        assert_eq!(
+            world.walkable_bounds(),
+            Some((Vec2::splat(-100.), Vec2::splat(100.)))
+        );
+        let mut cache = MinimapCache::default();
+        for (i, range) in MinimapRange::STEPS.into_iter().enumerate() {
+            let view = View::of(range, world.walkable_bounds());
+            let centre = match view {
+                View::Around(_) => (0, 0, 0),
+                View::Area(c, _) => (
+                    (c.x / view.cell()).round() as i32,
+                    (c.y / view.cell()).round() as i32,
+                    0,
+                ),
+            };
+            cache.sample(&world, centre, view);
+            assert_eq!(cache.samples, i as u64 + 1);
+            let raster = cache.raster((centre.0, centre.1), 0.);
+            assert_eq!(raster.len(), CELLS * CELLS * 4);
+            // The middle of the floor is ground (opaque) at every range.
+            let mid = (CELLS / 2 * CELLS + CELLS / 2) * 4;
+            assert_eq!(raster[mid + 3], 255, "{range:?}");
+        }
+    }
+}

@@ -1,0 +1,21 @@
+# Unpublished, independently authored pre-June2010 quest policy.
+# Owned testimony1426..1431/InstantWarp4181 identities checked2026-10-15.
+# HP/MP,20percent damage concession and field acquisition odds are approximations.
+FFXI_STARS 1
+quest 8 1 jeuno.shattering.stars 66 75
+policy solo no-support-job ten-minute-entry-clock first-win-report-at-maat single-use-testimony no-entry-refill pause-freeze no-exp-grant
+policy whm-engaged-five-minutes-or-actual5000healing thf-first-completion-instant-warp-steal replay-damage-required
+# job item arena-ordinal approximate-maat-HP approximate-maat-MP
+trial 1 1426 139 3300 0
+trial 2 1427 146 3500 0
+trial 3 1428 146 4000 1200
+trial 4 1429 139 2500 1400
+trial 5 1430 144 3000 1200
+trial 6 1431 144 2800 0
+# Verified owned IDs; placement and1-in5 acquisition chance are authored.
+source 1 147 0x01093189 kill 5
+source 2 151 0x0109717f kill 5
+source 3 151 0x0109719f kill 5
+source 4 147 0x0109319a kill 5
+source 5 148 0x01094009 kill 5
+source 6 147 0x01093199 steal 5

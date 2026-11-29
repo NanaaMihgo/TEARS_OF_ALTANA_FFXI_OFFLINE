@@ -1,0 +1,14 @@
+# Native AF item/level/slot and Kukulcan22/366; plain DEF is authored.
+FFXI_SUMMONER_GEAR 1
+policy items40153-40158 smn-only-mask00008000 no-resale no-hidden-effects
+weapon 40153 41 00008000 22 366
+armor 40154 60 0010 00008000 15
+armor 40155 58 0020 00008000 33
+armor 40156 54 0040 00008000 10
+armor 40157 52 0080 00008000 20
+armor 40158 56 0100 00008000 10
+allow 40077 dagger 000000f2
+allow 40084 club 000000fe
+allow 40085 staff 0000009e
+allow 40089 returning 000000fe
+allow 40090 thrown 000000fe

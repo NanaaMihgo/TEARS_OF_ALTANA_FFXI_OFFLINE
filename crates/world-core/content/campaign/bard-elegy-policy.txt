@@ -1,0 +1,4 @@
+FFXI_BARD_ELEGY 1
+scope player-Elegy live-attack-speed-cadence captured-spell-recovery
+requires bard-enfeebling-v1 seven-Bard-primitives hostile-Requiem-v1
+record existing-BRU1-BFX1-unchanged no-new-envelope active-pending-requires-capability

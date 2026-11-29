@@ -1,0 +1,8 @@
+# Authored DRG staging on the unchanged verified WAR body; not retail arena certification.
+FFXI_DRAGOON_STARS 1
+trial 14 1439 139 3300 0
+source 14 150 0x01096017 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-DRG-controller no-population-mutation
+policy one-hostile-wyvern-level66 actual-PET1-resources no-pet-defeat-owner-victory no-double-rewards
+policy owner-defeat-clears-pet paid-player-call-and-SP-retained no-exp-or-resource-grants

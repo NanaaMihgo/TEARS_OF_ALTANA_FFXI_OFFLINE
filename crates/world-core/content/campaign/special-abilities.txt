@@ -1,0 +1,13 @@
+# Independently authored pre-June2010 special-ability policy. Unpublished1.
+# Current public pages describe later one-hour recasts; use historical two hours.
+FFXI_SPECIAL_ABILITIES 1
+ability 1 Mighty_Strikes WAR 1 45 7200
+ability 2 Hundred_Fists MNK 1 45 7200
+ability 3 Benediction WHM 1 0 7200
+ability 4 Manafont BLM 1 60 7200
+ability 5 Chainspell RDM 1 60 7200
+ability 6 Perfect_Dodge THF 1 30 7200
+policy main-only shared-recast paid-start host60 pause-freeze travel-retain death-job-change-clear-effect retain-recast
+policy adoption-retain-paid-legacy-remainder no-retroactive-extension no-refill no-exp-grant
+policy mighty-critical-potency-approx150percent hundred-quarter-normal-cycle no-tp-delay-change perfect-normal-melee-only
+policy chainspell-paid-mp new-casts-zero-recast retain-prior-recasts aftercast180ticks

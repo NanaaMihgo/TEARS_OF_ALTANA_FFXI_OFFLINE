@@ -1,0 +1,4 @@
+FFXI_DANCER_POLICY 1
+scope Waltzes Jigs Steps Flourishes Dancer-traits Dancer-merits Dancer-trial Dancer-artifacts
+requires complete-Dancer-capability Stars-Maat physical-melee control-magic
+record DNC-records-require-capability inert-history-compatible no-grants

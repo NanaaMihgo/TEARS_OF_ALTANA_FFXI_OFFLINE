@@ -1,0 +1,12 @@
+# Offline Field Manual supply adaptation; this is not a retail merchant table.
+# <item ID> <buy gil (0 unavailable)> <sell gil (0 unavailable)>
+# Two ordinary rabbit victories fund one eligible starter weapon upgrade.
+actor 0x010642fd
+856 0 20
+2 5 0
+16465 40 0
+16535 40 0
+17088 40 0
+# New camp materials; existing prices remain exact.
+922 0 15
+891 0 15

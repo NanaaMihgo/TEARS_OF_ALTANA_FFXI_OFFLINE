@@ -1,0 +1,90 @@
+FFXI_PUPPETMASTER_TOOLKIT 1
+extent PTK1 revision1 fixed4096 header64 actors2x512 cells32x64 tail960zero after-complete133 save134 journal118 command193 UI1499 independent-trial189-reserved
+policy opt-in prior-PDM earned-Starter quiet-Endracion requires-already-adopted-SKL-control-magic-friendly-afflictions default-adoption-no-binding-RNG-resource-skill-grants PUP-remains-gated
+policy prerequisite-adoption quiet-and-Journal-check-existing-dependencies paid-Starter-adopts-PTK-only-if-dependencies-already-present never-implicitly-adopt-shared-policies older-zero-SKL-PDM-stays-valid-unchanged
+policy PTK-only-friendly-lifetimes actual-living-active-placed-current-recipient-exact-PFD-key-outside-combat paid-idle-support-DOT-keeps-key-after-source-defeat-or-encounter-end actual-death-dismissal-replacement-generation-arrival-retires no-earlier-policy-encounter-rule-change
+policy authored-coefficients-not-certified-preJune2010-formulas preserve-all-earlier-identities-records-Spellbook-Action-and-PCT
+policy selected51 native-token-Common-or-AbsorbInt270 action0xA000-plus-native-ID never-alias-frozen-PUP-or-player-job-spell-level
+policy magic-frames-Harlequin-Stormwaker-only headbits-H1-V2-Sharp4-Storm8-Soul16-Spirit32 level1-75 earned-selection-skill-clamped-to286 without-lowering-earned-skill
+policy Dia0-no-starting-skill-grant real-first-cast-earns-skill other-thresholds-qualified-reference-and-authored-selection
+policy PoisonII-only-Storm-Soul-Spirit conservative-authored-head-set inconsistent-modern-combined-table-not-era-proof
+policy costs-explicit-current-engine-definition-reuse-not-historical-proof Stone4-selected-legacy2013-consistency AbsorbInt33 windup120 recovery240 authored-one-shared-cadence no-post2011-category-clocks
+policy actual-row-full-quote-then-affordability Channeler-before-IceMaker-Optic consume-Ice-once-admission independent-saved-Conserve-and-skill-RNG replay-before-after no-refunds-or-repeat-awards
+policy earlier-nukes-I-III-six-elements Spirit-only-Stone-Water-Aero-Fire-BlizzardIV no-ThunderIV291 no-tierV-CureVI-AspirII
+policy exclude-later2011 ProtectI-V ShellI-V Stoneskin Haste Phalanx Erase AbsorbAttri Dispel DreadSpikes Addle RegenIV Stormhead-tierIV
+policy real-Cure-cleanses-Regeneration-DOT-controls-damage-Drain-Aspir-AbsorbINT source-PET-MP never-master-MP-source-alias
+policy AbsorbINT actual-caster-only-finite-INT-bonus-and-keyed-target-INT-penalty actual-damage-accuracy-consumers never-master-DRK-bonus
+policy authored-payload-coefficients common-engine-base-potency Cure-plus-earned-magic-div3 nuke-plus-earned-magic-div3-plus-max-casterINT-minus-targetINT-zero-div2
+policy authored-native-magic-modifiers LoudspeakerI10 LoudspeakerII20 Channeler15 capturedIce10-per-Ice each-times-Optic Optimization5-per-tier actual-accuracy-INTdifference-div5 skill-minus-cap-div5 Tranquilizer10-times-Optic actual-target-resistance
+policy authored-AbsorbINT min-5-plus-earned-skill-div15-targetINT-minus1-clamped-zero then-resistance-divisor duration1800 strongest-source-and-target-no-additive-stacking
+policy native-Slow-hero-companion15percent-duration600 actual-bounded-shared-PCT-cells NPC-PET-existing-actual-status-adapters no-fake-target-status
+policy actual-periodic-amendment same64byte-keyed-Cell spare-bytes-persist-native-token-duration-phase hero-companion-Dia-Bio-real-HPdamage NPC-Regen-real-capped-HPhealing no-new-Poison-slot
+policy authored-Dia-Bio hero-companion-mutually-exclusive-rank-Dia1-Bio2-DiaII3-BioII4 HPpulse1-1-2-3 phase180 duration-min3600-control-duration-div-resistance Dia-DEFdown10-15percent Bio-ATKdown5-10percent actual-pair-consumers
+policy authored-NPC-Regen separate-rank-I1-II2-III3 shared-support-magic-potency5-12-20 duration-min3600-support-duration phase180 actual-capped-heal hero-companion-PET-existing-Regen-benefits
+policy periodic-stronger-replaces-equal-extends-weaker-refuses preserve-active-family-phase expiry-before-tied-pulse source-death-keeps-target-effect target-death-retirement-arrival-clears pause-no-offline-catchup no-duplicate-Continue-pulse
+policy hero-companion-Poison-I-II existing-potent-friendly-affliction1-5 separate-from-Dia-Bio duration-min3600-control-duration-div-resistance Poisona-clears-actual-Poison-not-Dia-Bio seven-Na-cleanse-corresponding-real-status
+policy new-PTK-PET-Poison existing-Status-Poison-power1-5 already-independent-from-existing-Dia-Bio-DOT Poisona-clears-actual-Poison-status-preserves-Dia-Bio no-valid-legacy-Poison-DOT no-migration-no-PET1280-codec-change
+policy earlier-nonPTK-producer-semantics-remain-historical NPC-existing-actual-DOT-adapters retained-old-policy-identities-and-layouts no-implicit-recipient-invention
+reference https://www.playonline.com/pcd/update/ff11us/20070828oz52G1/detail.html official-Aug2007-heads-party-healing-status-removal-high-elemental-Drain-Aspir-combination-skills
+reference https://forum.square-enix.com/ffxi/threads/18132 official-Dec2011-new-spells-Stormhead-tierIV-and-category-clocks-excluded
+reference https://www.playonline.com/pcd/verup/ff11us/detail/5571/detail.html official-Jun2010-CureVI-tierV-AspirII-and-later-levels-excluded
+reference https://ffxiclopedia.fandom.com/wiki/Talk%3AAutomaton_Magic_Skill indexed-dated2007-2010-firsthand-head-Regen-Stona-AbsorbINT-qualified-direct-fetch-unavailable later2012-thresholds-tentative
+reference https://ffxiclopedia.fandom.com/wiki/Harlequin_Head current-reference-only
+reference https://ffxiclopedia.fandom.com/wiki/Valoredge_Head current-reference-only
+reference https://ffxiclopedia.fandom.com/wiki/Sharpshot_Head current-reference-only
+reference https://ffxiclopedia.fandom.com/wiki/Stormwaker_Head current-reference-only
+reference https://ffxiclopedia.fandom.com/wiki/Soulsoother_Head current-reference-only
+reference https://ffxiclopedia.fandom.com/wiki/Spiritreaver_Head current-reference-only
+reference https://raw.githubusercontent.com/Windower/Resources/master/resources_data/spells.lua retained-static-only-SHA256-87a34be8f3bec1a57429ee129514353af735757f142a6fa68cf0092c11a258f5 modern-ID-reference-not-era-proof no-runtime-code-copied
+# spell native headbits minlevel magic-skill MP windup recovery label
+spell 1 1f 1 12 8 120 240 Cure
+spell 2 1f 1 45 24 120 240 Cure_II
+spell 3 1f 1 81 46 120 240 Cure_III
+spell 4 1f 1 147 88 120 240 Cure_IV
+spell 5 10 1 207 135 120 240 Cure_V
+spell 14 10 1 27 8 120 240 Poisona
+spell 15 10 1 36 12 120 240 Paralyna
+spell 16 10 1 45 16 120 240 Blindna
+spell 17 10 1 60 24 120 240 Silena
+spell 18 10 1 120 40 120 240 Stona
+spell 19 10 1 105 48 120 240 Viruna
+spell 20 10 1 90 30 120 240 Cursna
+spell 23 3d 1 0 7 120 240 Dia
+spell 24 3d 1 96 30 120 240 Dia_II
+spell 56 3d 1 42 15 120 240 Slow
+spell 58 3d 1 21 6 120 240 Paralyze
+spell 59 3d 1 57 16 120 240 Silence
+spell 108 10 1 66 15 120 240 Regen
+spell 110 10 1 135 36 120 240 Regen_II
+spell 111 10 1 232 64 120 240 Regen_III
+spell 144 28 1 60 24 120 240 Fire
+spell 145 28 1 153 68 120 240 Fire_II
+spell 146 28 1 251 113 120 240 Fire_III
+spell 147 20 1 281 157 120 240 Fire_IV
+spell 149 28 1 75 30 120 240 Blizzard
+spell 150 28 1 178 77 120 240 Blizzard_II
+spell 151 28 1 256 120 120 240 Blizzard_III
+spell 152 20 1 286 164 120 240 Blizzard_IV
+spell 154 28 1 45 18 120 240 Aero
+spell 155 28 1 138 59 120 240 Aero_II
+spell 156 28 1 246 106 120 240 Aero_III
+spell 157 20 1 276 150 120 240 Aero_IV
+spell 159 28 1 15 4 120 240 Stone
+spell 160 28 1 108 43 120 240 Stone_II
+spell 161 28 1 227 92 120 240 Stone_III
+spell 162 20 1 266 138 120 240 Stone_IV
+spell 164 28 1 90 37 120 240 Thunder
+spell 165 28 1 203 86 120 240 Thunder_II
+spell 166 28 1 261 128 120 240 Thunder_III
+spell 169 28 1 30 13 120 240 Water
+spell 170 28 1 123 51 120 240 Water_II
+spell 171 28 1 236 98 120 240 Water_III
+spell 172 20 1 271 144 120 240 Water_IV
+spell 220 3d 1 18 5 120 240 Poison
+spell 221 38 1 141 38 120 240 Poison_II
+spell 230 3d 1 33 15 120 240 Bio
+spell 231 3d 1 111 36 120 240 Bio_II
+spell 245 20 1 45 21 120 240 Drain
+spell 247 20 1 78 10 120 240 Aspir
+spell 254 3d 1 27 5 120 240 Blind
+spell 270 20 1 120 33 120 240 Absorb-INT

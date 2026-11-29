@@ -1,0 +1,1067 @@
+# FFXI New Engine: LandSandBoat shop and guild stock of the engine's items (re775).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/zones/*/npcs/*.lua (each shop NPC's literal
+# `local stock` table: always-offered rows only, not rank-conditional
+# `table.insert` rows) and scripts/data/guild_shops.lua (guild stock).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re775).
+# Derived by <work-dir>/re775/tools/write_tables.py.
+# Only items of the engine's catalog (world_core::inventory::Item) are kept;
+# re801 adds the six rows of its new spell scrolls (Aspir II, Baramnesia,
+# Baramnesra, Regen IV, Shell V, Crusade) from the same literal stock tables;
+# a shop with none of them is absent. world_core::lsb_shops reads it.
+# Columns: npc  zone  name  kind  open  close  holiday  item  price  sell
+#   npc     LandSandBoat npc_list id (hex), resolved to the owned identity by
+#           world_core::lsb_npcs.
+#   kind    shop (an NPC's own stock list) or guild (a guild shop).
+#   open close holiday  guild hours (Vana'diel hours) and closed weekday; "-"
+#           for an ordinary shop.
+#   price   gil: the listed price (shop) or the guild buy curve at the item's
+#           target stock (guild_shops.lua's own formula applied to its data).
+#   sell    gil paid for one back: item_basic BaseSell (shop) or the guild
+#           sell curve at target stock, never above the price; 0 = not bought.
+0103204d	50	Dwago	shop	-	-	-	17016	11	3
+0103204d	50	Dwago	shop	-	-	-	17017	82	18
+01032048	50	Gavrie	shop	-	-	-	4150	2595	129
+01032048	50	Gavrie	shop	-	-	-	4148	316	79
+01032048	50	Gavrie	shop	-	-	-	4151	800	200
+01032048	50	Gavrie	shop	-	-	-	18731	50	10
+01032048	50	Gavrie	shop	-	-	-	18732	250	50
+01032048	50	Gavrie	shop	-	-	-	18733	500	100
+01032052	50	Mazween	shop	-	-	-	4881	11200	1600
+01032052	50	Mazween	shop	-	-	-	4867	18720	2080
+01032052	50	Mazween	shop	-	-	-	4829	25200	1858
+01032052	50	Mazween	shop	-	-	-	4839	14000	2000
+01032052	50	Mazween	shop	-	-	-	4833	5160	860
+01032052	50	Mazween	shop	-	-	-	4769	19932	1812
+01032052	50	Mazween	shop	-	-	-	4779	22682	2062
+01032052	50	Mazween	shop	-	-	-	4764	27744	2312
+01032052	50	Mazween	shop	-	-	-	4754	33306	2562
+01032052	50	Mazween	shop	-	-	-	4759	39368	2812
+01032052	50	Mazween	shop	-	-	-	4774	45930	3062
+01032052	50	Mazween	shop	-	-	-	4856	79800	4200
+010301de	48	Chayaya	shop	-	-	-	17307	10	2
+010301de	48	Chayaya	shop	-	-	-	17320	8	2
+010301e1	48	Zafif	shop	-	-	-	4612	23400	2600
+010301e1	48	Zafif	shop	-	-	-	4616	11200	1600
+010301e1	48	Zafif	shop	-	-	-	4617	19932	2204
+010301e1	48	Zafif	shop	-	-	-	4653	32000	3200
+010301e1	48	Zafif	shop	-	-	-	4654	91116	5062
+010301e1	48	Zafif	shop	-	-	-	4736	85500	4500
+010301e1	48	Zafif	shop	-	-	-	4629	35000	3500
+010301e1	48	Zafif	shop	-	-	-	4647	20000	2500
+010301e1	48	Zafif	shop	-	-	-	4625	2330	466
+010301e1	48	Zafif	shop	-	-	-	4626	19200	2400
+010301e1	48	Zafif	shop	-	-	-	4627	13300	1900
+010301e1	48	Zafif	shop	-	-	-	4628	8586	1253
+010301e1	48	Zafif	shop	-	-	-	4868	77600	3104
+010301e1	48	Zafif	shop	-	-	-	4720	27000	3000
+010301e1	48	Zafif	shop	-	-	-	4750	99375	6000
+010301e1	48	Zafif	shop	-	-	-	4715	28500	2145
+010eb01b	235	Balthilda	shop	-	-	-	12473	2070	414
+010eb01b	235	Balthilda	shop	-	-	-	12601	3085	617
+010eb01b	235	Balthilda	shop	-	-	-	12729	1745	349
+010eb01b	235	Balthilda	shop	-	-	-	12857	2520	504
+010eb01b	235	Balthilda	shop	-	-	-	12985	1625	325
+010eb019	235	Brunhilde	shop	-	-	-	12448	168	42
+010eb019	235	Brunhilde	shop	-	-	-	12417	56295	4372
+010eb019	235	Brunhilde	shop	-	-	-	12576	256	64
+010eb019	235	Brunhilde	shop	-	-	-	12704	140	35
+010eb01a	235	Charging Chocobo	shop	-	-	-	12832	208	52
+010eb01a	235	Charging Chocobo	shop	-	-	-	12801	63238	3547
+010eb01a	235	Charging Chocobo	shop	-	-	-	12960	128	32
+010eb01a	235	Charging Chocobo	shop	-	-	-	12929	39550	3630
+010eb01a	235	Charging Chocobo	shop	-	-	-	13192	425	85
+010eb017	235	Ciqala	shop	-	-	-	16392	5188	873
+010eb017	235	Ciqala	shop	-	-	-	16385	144	24
+010eb017	235	Ciqala	shop	-	-	-	16407	1690	338
+010eb017	235	Ciqala	shop	-	-	-	17088	64	16
+010eb020	235	Harmodios	shop	-	-	-	17351	5159	860
+010eb020	235	Harmodios	shop	-	-	-	17344	244	61
+010eb020	235	Harmodios	shop	-	-	-	17345	49	12
+010eb020	235	Harmodios	shop	-	-	-	17347	1090	220
+010eb020	235	Harmodios	shop	-	-	-	17353	49	12
+010eb020	235	Harmodios	shop	-	-	-	5041	76800	4800
+010eb020	235	Harmodios	shop	-	-	-	5042	73600	4600
+010eb020	235	Harmodios	shop	-	-	-	5043	70400	4400
+010eb020	235	Harmodios	shop	-	-	-	5044	63000	4200
+010eb020	235	Harmodios	shop	-	-	-	5045	60000	4000
+010eb020	235	Harmodios	shop	-	-	-	5039	88400	5200
+010eb020	235	Harmodios	shop	-	-	-	5040	85000	5000
+010eb024	235	Hortense	shop	-	-	-	4976	71	12
+010eb024	235	Hortense	shop	-	-	-	4977	490	70
+010eb024	235	Hortense	shop	-	-	-	4978	4400	440
+010eb024	235	Hortense	shop	-	-	-	4979	7680	640
+010eb024	235	Hortense	shop	-	-	-	4986	42	7
+010eb024	235	Hortense	shop	-	-	-	4987	357	51
+010eb024	235	Hortense	shop	-	-	-	4988	3600	400
+010eb024	235	Hortense	shop	-	-	-	4989	6600	600
+010eb024	235	Hortense	shop	-	-	-	5002	25	4
+010eb024	235	Hortense	shop	-	-	-	5003	1224	153
+010eb024	235	Hortense	shop	-	-	-	5004	6160	560
+010eb01c	235	Mjoll	shop	-	-	-	17320	8	2
+010eb01c	235	Mjoll	shop	-	-	-	17321	17	3
+010eb01c	235	Mjoll	shop	-	-	-	5069	217	31
+010eb01c	235	Mjoll	shop	-	-	-	5063	1088	136
+010eb01c	235	Mjoll	shop	-	-	-	17216	179	45
+010eb01c	235	Mjoll	shop	-	-	-	17218	15243	1710
+010eb01c	235	Mjoll	shop	-	-	-	17337	25	6
+010eb01c	235	Mjoll	shop	-	-	-	17298	319	14
+010eb01d	235	Olwyn	shop	-	-	-	4150	2595	129
+010eb01d	235	Olwyn	shop	-	-	-	4148	316	79
+010eb01d	235	Olwyn	shop	-	-	-	4151	800	200
+010eb018	235	Peritrage	shop	-	-	-	16640	316	79
+010eb018	235	Peritrage	shop	-	-	-	16643	12150	1363
+010eb018	235	Peritrage	shop	-	-	-	16704	672	168
+010eb018	235	Peritrage	shop	-	-	-	16705	4550	910
+010eb018	235	Peritrage	shop	-	-	-	16465	164	41
+010eb018	235	Peritrage	shop	-	-	-	16450	2030	406
+010eb01f	235	Sororo	shop	-	-	-	4610	650	130
+010eb01f	235	Sororo	shop	-	-	-	4615	1515	303
+010eb01f	235	Sororo	shop	-	-	-	4622	200	50
+010eb01f	235	Sororo	shop	-	-	-	4623	360	90
+010eb01f	235	Sororo	shop	-	-	-	4624	1100	220
+010eb01f	235	Sororo	shop	-	-	-	4631	91	23
+010eb01f	235	Sororo	shop	-	-	-	4636	156	39
+010eb01f	235	Sororo	shop	-	-	-	4641	1295	778
+010eb01f	235	Sororo	shop	-	-	-	4646	1295	259
+010eb01f	235	Sororo	shop	-	-	-	4651	244	61
+010eb01f	235	Sororo	shop	-	-	-	4656	1760	352
+010eb01f	235	Sororo	shop	-	-	-	4661	2330	466
+010eb01f	235	Sororo	shop	-	-	-	4662	7732	1301
+010eb01f	235	Sororo	shop	-	-	-	4721	33000	2074
+010eb01f	235	Sororo	shop	-	-	-	4664	921	186
+010eb01e	235	Zaira	shop	-	-	-	4777	156	39
+010eb01e	235	Zaira	shop	-	-	-	4762	360	90
+010eb01e	235	Zaira	shop	-	-	-	4752	930	186
+010eb01e	235	Zaira	shop	-	-	-	4757	1760	352
+010eb01e	235	Zaira	shop	-	-	-	4772	3624	604
+010eb01e	235	Zaira	shop	-	-	-	4828	91	23
+010eb01e	235	Zaira	shop	-	-	-	4838	400	100
+010eb01e	235	Zaira	shop	-	-	-	4862	122	31
+010eb01e	235	Zaira	shop	-	-	-	4861	2500	500
+010eb01e	235	Zaira	shop	-	-	-	4843	5160	860
+010eb01e	235	Zaira	shop	-	-	-	4844	4098	683
+010eb01e	235	Zaira	shop	-	-	-	4845	2500	500
+010eb01e	235	Zaira	shop	-	-	-	4846	2030	406
+010eb01e	235	Zaira	shop	-	-	-	4847	1515	303
+010eb01e	235	Zaira	shop	-	-	-	4848	7074	1179
+010eb016	235	Zhikkom	shop	-	-	-	16535	268	67
+010eb016	235	Zhikkom	shop	-	-	-	16537	34073	4300
+010571fc	87	Blingbrix	shop	-	-	-	605	200	50
+010ea02c	234	Boytz	shop	-	-	-	605	200	50
+010ea02c	234	Boytz	shop	-	-	-	4150	2595	129
+010ea02c	234	Boytz	shop	-	-	-	4148	316	79
+010ea02c	234	Boytz	shop	-	-	-	4151	800	200
+010ea02c	234	Boytz	shop	-	-	-	17320	8	2
+010ea02a	234	Deegis	shop	-	-	-	12448	168	42
+010ea02a	234	Deegis	shop	-	-	-	12449	1635	327
+010ea02a	234	Deegis	shop	-	-	-	12450	20206	850
+010ea02a	234	Deegis	shop	-	-	-	12440	440	52
+010ea02a	234	Deegis	shop	-	-	-	12576	256	64
+010ea02a	234	Deegis	shop	-	-	-	12577	2485	497
+010ea02a	234	Deegis	shop	-	-	-	12578	31188	3936
+010ea02a	234	Deegis	shop	-	-	-	12568	672	92
+010ea02a	234	Deegis	shop	-	-	-	12704	140	35
+010ea02a	234	Deegis	shop	-	-	-	12705	1365	273
+010ea02a	234	Deegis	shop	-	-	-	12706	17116	2160
+010ea02a	234	Deegis	shop	-	-	-	12696	360	90
+010ea02d	234	Gelzerio	shop	-	-	-	12600	240	60
+010ea02d	234	Gelzerio	shop	-	-	-	12728	132	33
+010ea02d	234	Gelzerio	shop	-	-	-	12856	192	48
+010ea02d	234	Gelzerio	shop	-	-	-	12984	124	31
+010ea035	234	Neigepance	shop	-	-	-	17307	10	2
+010ea035	234	Neigepance	shop	-	-	-	17016	12	3
+010ea035	234	Neigepance	shop	-	-	-	17017	90	18
+010ea035	234	Neigepance	shop	-	-	-	17860	60	10
+010ea035	234	Neigepance	shop	-	-	-	17864	108	18
+010ea035	234	Neigepance	shop	-	-	-	5073	55200	2400
+010ea02b	234	Zemedars	shop	-	-	-	12832	208	52
+010ea02b	234	Zemedars	shop	-	-	-	12833	2000	400
+010ea02b	234	Zemedars	shop	-	-	-	12836	25102	3168
+010ea02b	234	Zemedars	shop	-	-	-	12824	536	134
+010ea02b	234	Zemedars	shop	-	-	-	12960	128	32
+010ea02b	234	Zemedars	shop	-	-	-	12961	1240	248
+010ea02b	234	Zemedars	shop	-	-	-	12962	15594	1968
+010ea02b	234	Zemedars	shop	-	-	-	12952	336	84
+010ea02b	234	Zemedars	shop	-	-	-	12290	605	121
+010ea02b	234	Zemedars	shop	-	-	-	12289	120	30
+010ea02b	234	Zemedars	shop	-	-	-	12300	12040	680
+010ea02b	234	Zemedars	shop	-	-	-	12301	33960	3117
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	16833	880	220
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	16835	17640	840
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	16839	82110	5374
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	17025	1740	290
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	17026	5376	768
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	17099	107800	7700
+010fa028	250	Khifo Ryuhkowa	shop	-	-	-	17280	1750	350
+010fa07a	250	Mamerie	shop	-	-	-	17016	12	3
+010fa07a	250	Mamerie	shop	-	-	-	17017	90	18
+010fa07a	250	Mamerie	shop	-	-	-	17860	60	10
+010fa07a	250	Mamerie	shop	-	-	-	17864	108	18
+010fa07a	250	Mamerie	shop	-	-	-	5073	55200	2400
+010fa03f	250	Pahya Lolohoiv	shop	-	-	-	4150	2595	129
+010fa03f	250	Pahya Lolohoiv	shop	-	-	-	4148	316	79
+010fa03f	250	Pahya Lolohoiv	shop	-	-	-	4151	800	200
+010fa026	250	Tahn Posbei	shop	-	-	-	12289	120	30
+010fa026	250	Tahn Posbei	shop	-	-	-	12292	4980	830
+010fa026	250	Tahn Posbei	shop	-	-	-	12455	7638	1273
+010fa026	250	Tahn Posbei	shop	-	-	-	12583	11775	471
+010fa026	250	Tahn Posbei	shop	-	-	-	12711	6204	282
+010fa026	250	Tahn Posbei	shop	-	-	-	12835	9420	471
+010fa026	250	Tahn Posbei	shop	-	-	-	12967	5796	966
+010fa026	250	Tahn Posbei	shop	-	-	-	12440	440	52
+010fa026	250	Tahn Posbei	shop	-	-	-	12568	672	92
+010fa026	250	Tahn Posbei	shop	-	-	-	12696	360	90
+010fa026	250	Tahn Posbei	shop	-	-	-	12952	336	84
+010fa03e	250	Toji Mumosulah	shop	-	-	-	4964	9590	959
+010fa03e	250	Toji Mumosulah	shop	-	-	-	17351	5160	860
+010fa03e	250	Toji Mumosulah	shop	-	-	-	17876	90	15
+010fa03e	250	Toji Mumosulah	shop	-	-	-	4988	3600	400
+010f507a	245	Amalasanda	shop	-	-	-	1161	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1164	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1167	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1170	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1173	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1176	40	10
+010f507a	245	Amalasanda	shop	-	-	-	1179	124	25
+010f507a	245	Amalasanda	shop	-	-	-	1182	124	25
+010f507a	245	Amalasanda	shop	-	-	-	1185	124	25
+010f507a	245	Amalasanda	shop	-	-	-	1188	124	25
+010f507a	245	Amalasanda	shop	-	-	-	1191	124	25
+010f507a	245	Amalasanda	shop	-	-	-	1194	124	25
+010f507a	245	Amalasanda	shop	-	-	-	4928	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4931	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4934	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4937	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4940	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4943	2331	259
+010f507a	245	Amalasanda	shop	-	-	-	4949	2849	259
+010f507a	245	Amalasanda	shop	-	-	-	4952	2849	259
+010f507a	245	Amalasanda	shop	-	-	-	4955	2849	259
+010f507a	245	Amalasanda	shop	-	-	-	4958	2849	259
+010f507a	245	Amalasanda	shop	-	-	-	4961	2849	259
+010f507a	245	Amalasanda	shop	-	-	-	4964	9590	959
+010f507a	245	Amalasanda	shop	-	-	-	4687	60750	3500
+010f507a	245	Amalasanda	shop	-	-	-	4688	60750	2290
+010f507a	245	Amalasanda	shop	-	-	-	4689	60750	2290
+010f507a	245	Amalasanda	shop	-	-	-	4747	34656	2300
+010f507a	245	Amalasanda	shop	-	-	-	4728	34656	2300
+010f507a	245	Amalasanda	shop	-	-	-	4729	34656	2300
+010f507a	245	Amalasanda	shop	-	-	-	4730	32176	2100
+010f507a	245	Amalasanda	shop	-	-	-	4731	32176	2100
+010f507a	245	Amalasanda	shop	-	-	-	4732	32176	2100
+010f507a	245	Amalasanda	shop	-	-	-	4853	10428	100
+010f507a	245	Amalasanda	shop	-	-	-	4855	12850	500
+010f507a	245	Amalasanda	shop	-	-	-	4857	10428	100
+010f507a	245	Amalasanda	shop	-	-	-	4869	11953	352
+010f507a	245	Amalasanda	shop	-	-	-	4870	37200	2500
+010f507a	245	Amalasanda	shop	-	-	-	4873	32320	3000
+010f507a	245	Amalasanda	shop	-	-	-	4882	67818	3600
+010f507a	245	Amalasanda	shop	-	-	-	4946	13133	259
+010f507a	245	Amalasanda	shop	-	-	-	4994	11833	191
+010f5081	245	Chenokih	shop	-	-	-	12851	57600	4800
+010f5081	245	Chenokih	shop	-	-	-	12858	14756	2108
+010f5081	245	Chenokih	shop	-	-	-	12979	35200	3200
+010f5081	245	Chenokih	shop	-	-	-	12986	9180	627
+010f5080	245	Chetak	shop	-	-	-	12467	39270	1155
+010f5080	245	Chetak	shop	-	-	-	12474	12138	1734
+010f5080	245	Chetak	shop	-	-	-	12595	68640	6240
+010f5080	245	Chetak	shop	-	-	-	12602	18088	2584
+010f5080	245	Chetak	shop	-	-	-	12730	10234	1462
+010f507b	245	Creepstix	shop	-	-	-	5023	8160	680
+010f507b	245	Creepstix	shop	-	-	-	4734	7074	1179
+010f507b	245	Creepstix	shop	-	-	-	4738	1760	352
+010f5082	245	Hasim	shop	-	-	-	4612	23400	2600
+010f5082	245	Hasim	shop	-	-	-	4616	11200	1600
+010f5082	245	Hasim	shop	-	-	-	4617	19932	2204
+010f5082	245	Hasim	shop	-	-	-	4625	2330	466
+010f5082	245	Hasim	shop	-	-	-	4626	19200	2400
+010f5082	245	Hasim	shop	-	-	-	4627	13300	1900
+010f5082	245	Hasim	shop	-	-	-	4628	8586	1253
+010f5082	245	Hasim	shop	-	-	-	4653	32000	3200
+010f5082	245	Hasim	shop	-	-	-	4734	7074	1179
+010f5082	245	Hasim	shop	-	-	-	4735	19200	1920
+010f5082	245	Hasim	shop	-	-	-	4658	26244	2187
+010f5082	245	Hasim	shop	-	-	-	4738	1760	352
+010f5082	245	Hasim	shop	-	-	-	4739	14080	1760
+010f5082	245	Hasim	shop	-	-	-	4740	26244	2187
+010f5082	245	Hasim	shop	-	-	-	4668	1760	352
+010f5082	245	Hasim	shop	-	-	-	4669	3624	604
+010f5082	245	Hasim	shop	-	-	-	4670	930	186
+010f5082	245	Hasim	shop	-	-	-	4671	156	39
+010f5082	245	Hasim	shop	-	-	-	4672	5754	959
+010f5082	245	Hasim	shop	-	-	-	4673	360	90
+010f5082	245	Hasim	shop	-	-	-	4674	1760	352
+010f5082	245	Hasim	shop	-	-	-	4675	3624	604
+010f5082	245	Hasim	shop	-	-	-	4676	930	186
+010f5082	245	Hasim	shop	-	-	-	4677	156	39
+010f5082	245	Hasim	shop	-	-	-	4678	5754	959
+010f5082	245	Hasim	shop	-	-	-	4679	360	90
+010f5082	245	Hasim	shop	-	-	-	4680	244	61
+010f5082	245	Hasim	shop	-	-	-	4681	400	100
+010f5082	245	Hasim	shop	-	-	-	4682	780	518
+010f5082	245	Hasim	shop	-	-	-	4683	2030	778
+010f5082	245	Hasim	shop	-	-	-	4684	4608	768
+010f5082	245	Hasim	shop	-	-	-	4694	244	61
+010f5082	245	Hasim	shop	-	-	-	4695	400	100
+010f5082	245	Hasim	shop	-	-	-	4696	780	156
+010f5082	245	Hasim	shop	-	-	-	4697	2030	406
+010f5082	245	Hasim	shop	-	-	-	4698	4608	768
+010f5082	245	Hasim	shop	-	-	-	4685	15120	1858
+010f5082	245	Hasim	shop	-	-	-	4686	9600	1685
+010f5082	245	Hasim	shop	-	-	-	4699	15120	1680
+010f5082	245	Hasim	shop	-	-	-	4700	9600	1200
+010f5082	245	Hasim	shop	-	-	-	4629	35000	3500
+010f5082	245	Hasim	shop	-	-	-	4647	20000	2500
+010f5082	245	Hasim	shop	-	-	-	4737	119240	5962
+010f5082	245	Hasim	shop	-	-	-	4742	124540	0
+010f5082	245	Hasim	shop	-	-	-	4633	139135	10000
+010f5082	245	Hasim	shop	-	-	-	6569	139135	1000
+010f5082	245	Hasim	shop	-	-	-	6570	139135	10000
+010f5082	245	Hasim	shop	-	-	-	6571	139135	9275
+010f5085	245	Rhimonne	shop	-	-	-	17307	10	2
+010f5069	245	Stinknix	shop	-	-	-	17320	8	2
+010f5083	245	Susu	shop	-	-	-	4867	18720	2080
+010f5083	245	Susu	shop	-	-	-	4881	11200	1600
+010f5083	245	Susu	shop	-	-	-	4769	19932	1812
+010f5083	245	Susu	shop	-	-	-	4770	108000	6750
+010f5083	245	Susu	shop	-	-	-	4798	12000	1500
+010f5083	245	Susu	shop	-	-	-	4799	69875	5375
+010f5083	245	Susu	shop	-	-	-	4779	22682	2062
+010f5083	245	Susu	shop	-	-	-	4780	116000	7250
+010f5083	245	Susu	shop	-	-	-	4808	13050	1450
+010f5083	245	Susu	shop	-	-	-	4809	82250	5875
+010f5083	245	Susu	shop	-	-	-	4764	27744	2312
+010f5083	245	Susu	shop	-	-	-	4765	131750	7750
+010f5083	245	Susu	shop	-	-	-	4793	19800	1980
+010f5083	245	Susu	shop	-	-	-	4794	95625	6375
+010f5083	245	Susu	shop	-	-	-	4754	33306	2562
+010f5083	245	Susu	shop	-	-	-	4755	148500	8250
+010f5083	245	Susu	shop	-	-	-	4783	21307	1937
+010f5083	245	Susu	shop	-	-	-	4784	112000	7000
+010f5083	245	Susu	shop	-	-	-	4759	39368	2812
+010f5083	245	Susu	shop	-	-	-	4760	166250	8750
+010f5083	245	Susu	shop	-	-	-	4788	26244	2187
+010f5083	245	Susu	shop	-	-	-	4789	127500	7500
+010f5083	245	Susu	shop	-	-	-	4774	45930	3062
+010f5083	245	Susu	shop	-	-	-	4775	185000	9250
+010f5083	245	Susu	shop	-	-	-	4803	31681	2437
+010f5083	245	Susu	shop	-	-	-	4804	144000	8000
+010f5083	245	Susu	shop	-	-	-	4818	60000	2000
+010f5083	245	Susu	shop	-	-	-	4822	67500	2250
+010f5083	245	Susu	shop	-	-	-	4816	56250	1875
+010f5083	245	Susu	shop	-	-	-	4812	71250	2375
+010f5083	245	Susu	shop	-	-	-	4814	52500	1750
+010f5083	245	Susu	shop	-	-	-	4820	63750	2125
+010f5083	245	Susu	shop	-	-	-	4819	119180	8612
+010f5083	245	Susu	shop	-	-	-	4823	119180	8612
+010f5083	245	Susu	shop	-	-	-	4817	119180	4000
+010f5083	245	Susu	shop	-	-	-	4813	119180	5000
+010f5083	245	Susu	shop	-	-	-	4815	119180	8612
+010f5083	245	Susu	shop	-	-	-	4821	119180	8612
+010f5083	245	Susu	shop	-	-	-	4840	139125	3000
+010f5083	245	Susu	shop	-	-	-	4884	139125	9275
+010f506a	245	Yoskolo	shop	-	-	-	5046	6380	1004
+010f506a	245	Yoskolo	shop	-	-	-	5047	7440	620
+010f506a	245	Yoskolo	shop	-	-	-	5048	5940	540
+010f506a	245	Yoskolo	shop	-	-	-	5049	4600	460
+010f506a	245	Yoskolo	shop	-	-	-	5050	7920	660
+010f506a	245	Yoskolo	shop	-	-	-	5051	5000	500
+010f506a	245	Yoskolo	shop	-	-	-	5052	4200	420
+010f506a	245	Yoskolo	shop	-	-	-	5053	8400	700
+010ed008	237	Olaf	shop	-	-	-	17340	100	10
+010ed008	237	Olaf	shop	-	-	-	928	515	103
+010f900a	249	Graine	shop	-	-	-	12440	439	52
+010f900a	249	Graine	shop	-	-	-	12448	168	42
+010f900a	249	Graine	shop	-	-	-	12449	1635	327
+010f900a	249	Graine	shop	-	-	-	12568	671	92
+010f900a	249	Graine	shop	-	-	-	12576	256	64
+010f900a	249	Graine	shop	-	-	-	12577	2485	497
+010f900a	249	Graine	shop	-	-	-	12696	360	90
+010f900a	249	Graine	shop	-	-	-	12704	140	35
+010f900a	249	Graine	shop	-	-	-	12705	1365	273
+010f900a	249	Graine	shop	-	-	-	12824	536	134
+010f900a	249	Graine	shop	-	-	-	12832	208	52
+010f900a	249	Graine	shop	-	-	-	12833	2000	400
+010f900a	249	Graine	shop	-	-	-	12952	336	84
+010f900a	249	Graine	shop	-	-	-	12960	128	32
+010f900a	249	Graine	shop	-	-	-	12961	1240	248
+010f9012	249	Pikini-Mikini	shop	-	-	-	4150	2595	129
+010f9012	249	Pikini-Mikini	shop	-	-	-	4148	316	79
+010f9012	249	Pikini-Mikini	shop	-	-	-	4151	800	200
+010f9007	249	Runito-Monito	shop	-	-	-	16407	1690	338
+010f9007	249	Runito-Monito	shop	-	-	-	16531	3915	783
+010f9007	249	Runito-Monito	shop	-	-	-	16583	2720	544
+010f9007	249	Runito-Monito	shop	-	-	-	16704	672	168
+010f9007	249	Runito-Monito	shop	-	-	-	17307	10	2
+010f9087	249	Tya Padolih	shop	-	-	-	4716	4320	480
+010f9087	249	Tya Padolih	shop	-	-	-	4718	7830	870
+010f9087	249	Tya Padolih	shop	-	-	-	4881	11200	1600
+010f9087	249	Tya Padolih	shop	-	-	-	4744	5754	959
+010f9087	249	Tya Padolih	shop	-	-	-	4745	2500	500
+010f9087	249	Tya Padolih	shop	-	-	-	4746	1295	259
+010f9087	249	Tya Padolih	shop	-	-	-	4690	30240	1680
+010f9087	249	Tya Padolih	shop	-	-	-	4691	30240	1680
+010fc05e	252	Solby-Maholby	shop	-	-	-	4899	450	100
+010fc05e	252	Solby-Maholby	shop	-	-	-	4930	125212	7950
+010fc05e	252	Solby-Maholby	shop	-	-	-	4933	125212	3000
+010fc05e	252	Solby-Maholby	shop	-	-	-	4936	125212	3000
+010fc05e	252	Solby-Maholby	shop	-	-	-	4939	125212	7950
+010fc05e	252	Solby-Maholby	shop	-	-	-	4942	125212	7950
+010fc05e	252	Solby-Maholby	shop	-	-	-	4945	125212	1500
+010e7036	231	Arlenne	shop	-	-	-	17088	63	16
+010e7036	231	Arlenne	shop	-	-	-	17090	3606	601
+010e7036	231	Arlenne	shop	-	-	-	17096	5076	423
+010e7036	231	Arlenne	shop	-	-	-	16385	144	24
+010e7036	231	Arlenne	shop	-	-	-	16407	1690	338
+010e7036	231	Arlenne	shop	-	-	-	16768	344	86
+010e7036	231	Arlenne	shop	-	-	-	16769	2825	140
+010e7036	231	Arlenne	shop	-	-	-	16770	12540	2090
+010e7049	231	Boncort	shop	-	-	-	5007	182	26
+010e705e	231	Pirvidiauce	shop	-	-	-	12984	124	31
+010e705e	231	Pirvidiauce	shop	-	-	-	12985	1625	325
+010e705e	231	Pirvidiauce	shop	-	-	-	12986	9180	627
+010e705e	231	Pirvidiauce	shop	-	-	-	4150	2595	129
+010e705e	231	Pirvidiauce	shop	-	-	-	4148	316	79
+010e705e	231	Pirvidiauce	shop	-	-	-	4151	800	200
+010e7037	231	Tavourine	shop	-	-	-	16465	164	41
+010e7037	231	Tavourine	shop	-	-	-	16640	316	79
+010e7037	231	Tavourine	shop	-	-	-	16583	2720	544
+010e7037	231	Tavourine	shop	-	-	-	16584	42000	5250
+010e7037	231	Tavourine	shop	-	-	-	16833	880	220
+010e7037	231	Tavourine	shop	-	-	-	16834	5200	400
+010e7037	231	Tavourine	shop	-	-	-	16835	17640	840
+010ec022	236	Galvin	shop	-	-	-	4150	2595	129
+010ec022	236	Galvin	shop	-	-	-	4148	316	79
+010ec022	236	Galvin	shop	-	-	-	4151	800	200
+010ec022	236	Galvin	shop	-	-	-	17320	8	2
+010ec023	236	Numa	shop	-	-	-	605	200	50
+010ec068	236	Sugandhi	shop	-	-	-	16465	164	41
+010ec068	236	Sugandhi	shop	-	-	-	16535	268	67
+010ec068	236	Sugandhi	shop	-	-	-	16537	34400	4300
+010f6036	246	Challoux	shop	-	-	-	17307	10	2
+010f6002	246	Gekko	shop	-	-	-	4150	2595	129
+010f6002	246	Gekko	shop	-	-	-	4148	316	79
+010f6002	246	Gekko	shop	-	-	-	4151	800	200
+010f6002	246	Gekko	shop	-	-	-	5085	50400	2400
+010f6003	246	Leyla	shop	-	-	-	17320	8	2
+010f6003	246	Leyla	shop	-	-	-	5032	3420	380
+010f6003	246	Leyla	shop	-	-	-	5033	3060	340
+010f6003	246	Leyla	shop	-	-	-	5034	2400	300
+010f6003	246	Leyla	shop	-	-	-	5035	2080	260
+010f6003	246	Leyla	shop	-	-	-	5036	1704	213
+010f6003	246	Leyla	shop	-	-	-	5037	1376	172
+010f6003	246	Leyla	shop	-	-	-	5038	1088	136
+010e8023	232	Coullave	shop	-	-	-	4150	2595	129
+010e8023	232	Coullave	shop	-	-	-	4148	316	79
+010e8023	232	Coullave	shop	-	-	-	4151	800	200
+010f0038	240	Aroro	shop	-	-	-	4777	156	39
+010f0038	240	Aroro	shop	-	-	-	4762	360	90
+010f0038	240	Aroro	shop	-	-	-	4752	930	186
+010f0038	240	Aroro	shop	-	-	-	4757	1760	352
+010f0038	240	Aroro	shop	-	-	-	4772	3624	604
+010f0038	240	Aroro	shop	-	-	-	4828	92	23
+010f0038	240	Aroro	shop	-	-	-	4838	400	100
+010f0038	240	Aroro	shop	-	-	-	4862	124	31
+010f0038	240	Aroro	shop	-	-	-	4861	2500	500
+010f0038	240	Aroro	shop	-	-	-	4843	5160	860
+010f0038	240	Aroro	shop	-	-	-	4844	4098	683
+010f0038	240	Aroro	shop	-	-	-	4845	2500	500
+010f0038	240	Aroro	shop	-	-	-	4846	2030	406
+010f0038	240	Aroro	shop	-	-	-	4847	1515	303
+010f0038	240	Aroro	shop	-	-	-	4848	7074	1179
+010f0095	240	Drozga	shop	-	-	-	13192	425	85
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12600	240	60
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12568	672	92
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12601	3085	617
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12728	132	33
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12696	360	90
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12729	1745	349
+010f003b	240	Guruna-Maguruna	shop	-	-	-	12455	7638	1273
+010f0039	240	Hohbiba-Mubiba	shop	-	-	-	17025	1740	290
+010f0039	240	Hohbiba-Mubiba	shop	-	-	-	17026	5376	768
+010f0039	240	Hohbiba-Mubiba	shop	-	-	-	17088	63	16
+010f0039	240	Hohbiba-Mubiba	shop	-	-	-	17090	3606	601
+010f0039	240	Hohbiba-Mubiba	shop	-	-	-	17096	5076	423
+010f003c	240	Kumama	shop	-	-	-	12856	192	48
+010f003c	240	Kumama	shop	-	-	-	12824	536	134
+010f003c	240	Kumama	shop	-	-	-	12857	2520	504
+010f003c	240	Kumama	shop	-	-	-	12984	124	31
+010f003c	240	Kumama	shop	-	-	-	12952	336	84
+010f003c	240	Kumama	shop	-	-	-	12985	1625	325
+010f003c	240	Kumama	shop	-	-	-	12289	120	30
+010f003c	240	Kumama	shop	-	-	-	12290	605	121
+010f003c	240	Kumama	shop	-	-	-	12292	4980	830
+010f0037	240	Kususu	shop	-	-	-	4610	650	130
+010f0037	240	Kususu	shop	-	-	-	4615	1515	303
+010f0037	240	Kususu	shop	-	-	-	4622	200	50
+010f0037	240	Kususu	shop	-	-	-	4623	360	90
+010f0037	240	Kususu	shop	-	-	-	4624	1100	220
+010f0037	240	Kususu	shop	-	-	-	4631	92	23
+010f0037	240	Kususu	shop	-	-	-	4636	156	39
+010f0037	240	Kususu	shop	-	-	-	4641	1295	778
+010f0037	240	Kususu	shop	-	-	-	4646	1295	259
+010f0037	240	Kususu	shop	-	-	-	4651	244	61
+010f0037	240	Kususu	shop	-	-	-	4656	1760	352
+010f0037	240	Kususu	shop	-	-	-	4661	2330	466
+010f0037	240	Kususu	shop	-	-	-	4662	7806	1301
+010f0037	240	Kususu	shop	-	-	-	4663	400	100
+010f0037	240	Kususu	shop	-	-	-	4664	930	186
+010f0094	240	Ryan	shop	-	-	-	16640	316	79
+010f0094	240	Ryan	shop	-	-	-	16535	268	67
+010f0094	240	Ryan	shop	-	-	-	12576	256	64
+010f0094	240	Ryan	shop	-	-	-	12577	2485	497
+010f0094	240	Ryan	shop	-	-	-	12704	140	35
+010f0094	240	Ryan	shop	-	-	-	12705	1365	273
+010f0094	240	Ryan	shop	-	-	-	12832	208	52
+010f0094	240	Ryan	shop	-	-	-	12833	2000	400
+010f0094	240	Ryan	shop	-	-	-	12960	128	32
+010f0094	240	Ryan	shop	-	-	-	12961	1240	248
+010f003a	240	Taniko-Maniko	shop	-	-	-	16385	144	24
+010f003a	240	Taniko-Maniko	shop	-	-	-	16407	1690	338
+010f003a	240	Taniko-Maniko	shop	-	-	-	16768	344	86
+010f003a	240	Taniko-Maniko	shop	-	-	-	16769	2825	140
+010f003a	240	Taniko-Maniko	shop	-	-	-	16832	108	27
+010f003a	240	Taniko-Maniko	shop	-	-	-	16450	2030	406
+010f7011	247	Brave Ox	shop	-	-	-	4654	85000	5062
+010f7011	247	Brave Ox	shop	-	-	-	4736	81000	4500
+010f7011	247	Brave Ox	shop	-	-	-	4868	70000	3104
+010f7011	247	Brave Ox	shop	-	-	-	4860	35000	3000
+010f7011	247	Brave Ox	shop	-	-	-	4720	35000	3000
+010f7011	247	Brave Ox	shop	-	-	-	4750	600000	6000
+010f7011	247	Brave Ox	shop	-	-	-	4638	86000	6625
+010f7011	247	Brave Ox	shop	-	-	-	4701	21840	780
+010f7011	247	Brave Ox	shop	-	-	-	4702	67600	1040
+010f7011	247	Brave Ox	shop	-	-	-	4703	70200	1080
+010f7011	247	Brave Ox	shop	-	-	-	4704	33660	990
+010f7011	247	Brave Ox	shop	-	-	-	4660	135945	7155
+010f7011	247	Brave Ox	shop	-	-	-	5103	155925	7425
+010f7010	247	Brave Wolf	shop	-	-	-	12301	34287	3117
+010f7010	247	Brave Wolf	shop	-	-	-	12578	31488	3936
+010f7010	247	Brave Wolf	shop	-	-	-	12706	17280	2160
+010f7010	247	Brave Wolf	shop	-	-	-	12836	25344	3168
+010f7010	247	Brave Wolf	shop	-	-	-	12962	15744	1968
+010f7038	247	Generoit	shop	-	-	-	17016	12	3
+010f7038	247	Generoit	shop	-	-	-	17017	89	18
+010f7038	247	Generoit	shop	-	-	-	17860	61	10
+010f7038	247	Generoit	shop	-	-	-	17864	108	18
+010f7038	247	Generoit	shop	-	-	-	5073	55200	2400
+010f7012	247	Scamplix	shop	-	-	-	4148	316	79
+010f700f	247	Shiny Teeth	shop	-	-	-	16450	2030	406
+010f700f	247	Shiny Teeth	shop	-	-	-	17298	320	14
+010f700f	247	Shiny Teeth	shop	-	-	-	17320	8	2
+010f700f	247	Shiny Teeth	shop	-	-	-	17340	100	10
+010f802c	248	Chutarmire	shop	-	-	-	4768	6390	1065
+010f802c	248	Chutarmire	shop	-	-	-	4778	9000	1296
+010f802c	248	Chutarmire	shop	-	-	-	4763	13300	1469
+010f802c	248	Chutarmire	shop	-	-	-	4753	18400	1642
+010f802c	248	Chutarmire	shop	-	-	-	4758	24300	2700
+010f802c	248	Chutarmire	shop	-	-	-	4773	31000	3100
+010f802c	248	Chutarmire	shop	-	-	-	4797	1295	259
+010f802c	248	Chutarmire	shop	-	-	-	4807	2330	466
+010f802c	248	Chutarmire	shop	-	-	-	4792	4608	768
+010f802c	248	Chutarmire	shop	-	-	-	4782	7806	1301
+010f802c	248	Chutarmire	shop	-	-	-	4787	11900	1700
+010f802c	248	Chutarmire	shop	-	-	-	4802	16800	2100
+010f802c	248	Chutarmire	shop	-	-	-	4829	25200	1858
+010f802c	248	Chutarmire	shop	-	-	-	4839	14000	2000
+010f802c	248	Chutarmire	shop	-	-	-	4833	5160	860
+010f802c	248	Chutarmire	shop	-	-	-	4859	9000	1500
+010f8011	248	Dohdjuma	shop	-	-	-	5011	259	37
+010f8011	248	Dohdjuma	shop	-	-	-	4150	2595	129
+010f8011	248	Dohdjuma	shop	-	-	-	4148	316	79
+010f806d	248	Falgima	shop	-	-	-	4744	5754	959
+010f806d	248	Falgima	shop	-	-	-	4745	2500	500
+010f806d	248	Falgima	shop	-	-	-	4746	1295	259
+010f802b	248	Quelpia	shop	-	-	-	4610	650	130
+010f802b	248	Quelpia	shop	-	-	-	4611	3624	604
+010f802b	248	Quelpia	shop	-	-	-	4616	11200	1600
+010f802b	248	Quelpia	shop	-	-	-	4620	5754	1080
+010f802b	248	Quelpia	shop	-	-	-	4629	35000	3500
+010f802b	248	Quelpia	shop	-	-	-	4632	11200	1600
+010f802b	248	Quelpia	shop	-	-	-	4637	9000	1500
+010f802b	248	Quelpia	shop	-	-	-	4652	7074	1179
+010f802b	248	Quelpia	shop	-	-	-	4657	17600	2200
+010f802b	248	Quelpia	shop	-	-	-	4665	20000	2500
+010f802b	248	Quelpia	shop	-	-	-	4708	5160	1037
+010f802b	248	Quelpia	shop	-	-	-	4709	4098	683
+010f802b	248	Quelpia	shop	-	-	-	4710	2500	500
+010f802b	248	Quelpia	shop	-	-	-	4711	2030	406
+010f802b	248	Quelpia	shop	-	-	-	4712	1515	303
+010f802b	248	Quelpia	shop	-	-	-	4713	7074	1179
+010f800c	248	Torapiont	shop	-	-	-	16451	8586	1431
+010f800c	248	Torapiont	shop	-	-	-	16584	42000	5250
+010f800c	248	Torapiont	shop	-	-	-	16643	12267	1363
+010f800c	248	Torapiont	shop	-	-	-	16705	4550	910
+010f800c	248	Torapiont	shop	-	-	-	17307	10	2
+010f800c	248	Torapiont	shop	-	-	-	17320	8	2
+010e603a	230	Ashene	shop	-	-	-	16450	2030	406
+010e603a	230	Ashene	shop	-	-	-	16531	3915	783
+010e603a	230	Ashene	shop	-	-	-	16535	268	67
+010e603a	230	Ashene	shop	-	-	-	16566	9216	1536
+010e6015	230	Benaige	shop	-	-	-	936	15	4
+010e6038	230	Capucine	shop	-	-	-	12473	2070	414
+010e6038	230	Capucine	shop	-	-	-	12601	3085	617
+010e6038	230	Capucine	shop	-	-	-	12729	1745	349
+010e6038	230	Capucine	shop	-	-	-	12857	2520	504
+010e6038	230	Capucine	shop	-	-	-	12985	1625	325
+010e605c	230	Carautia	shop	-	-	-	12289	120	30
+010e605c	230	Carautia	shop	-	-	-	12290	605	121
+010e605c	230	Carautia	shop	-	-	-	12292	4980	830
+010e605c	230	Carautia	shop	-	-	-	12832	208	52
+010e605c	230	Carautia	shop	-	-	-	12833	2000	400
+010e605c	230	Carautia	shop	-	-	-	12824	536	134
+010e605c	230	Carautia	shop	-	-	-	12826	18392	456
+010e605c	230	Carautia	shop	-	-	-	12960	128	32
+010e605c	230	Carautia	shop	-	-	-	12961	1240	248
+010e605c	230	Carautia	shop	-	-	-	12952	336	84
+010e605c	230	Carautia	shop	-	-	-	12954	11172	1596
+010e6029	230	Ferdoulemiont	shop	-	-	-	4997	18	3
+010e6029	230	Ferdoulemiont	shop	-	-	-	4998	960	120
+010e6029	230	Ferdoulemiont	shop	-	-	-	4999	5720	520
+010e6029	230	Ferdoulemiont	shop	-	-	-	17307	10	2
+010e6029	230	Ferdoulemiont	shop	-	-	-	17016	12	3
+010e6029	230	Ferdoulemiont	shop	-	-	-	17017	90	18
+010e6029	230	Ferdoulemiont	shop	-	-	-	17860	60	10
+010e6029	230	Ferdoulemiont	shop	-	-	-	17864	108	18
+010e6029	230	Ferdoulemiont	shop	-	-	-	5073	55200	2400
+010e6036	230	Lusiane	shop	-	-	-	5068	120	20
+010e6036	230	Lusiane	shop	-	-	-	5066	1376	172
+010e605b	230	Miogique	shop	-	-	-	12448	168	42
+010e605b	230	Miogique	shop	-	-	-	12449	1635	327
+010e605b	230	Miogique	shop	-	-	-	12440	440	52
+010e605b	230	Miogique	shop	-	-	-	12442	14326	1102
+010e605b	230	Miogique	shop	-	-	-	12576	256	64
+010e605b	230	Miogique	shop	-	-	-	12577	2485	497
+010e605b	230	Miogique	shop	-	-	-	12568	672	92
+010e605b	230	Miogique	shop	-	-	-	12570	22800	2280
+010e605b	230	Miogique	shop	-	-	-	12704	140	35
+010e605b	230	Miogique	shop	-	-	-	12705	1365	273
+010e605b	230	Miogique	shop	-	-	-	12696	360	90
+010e605b	230	Miogique	shop	-	-	-	12698	11970	1710
+010e6037	230	Ostalie	shop	-	-	-	13192	425	85
+010e6037	230	Ostalie	shop	-	-	-	12472	160	40
+010e6037	230	Ostalie	shop	-	-	-	12600	240	60
+010e6037	230	Ostalie	shop	-	-	-	12728	132	33
+010e6037	230	Ostalie	shop	-	-	-	12856	192	48
+010e6037	230	Ostalie	shop	-	-	-	4150	2595	129
+010e6037	230	Ostalie	shop	-	-	-	4148	316	79
+010e6037	230	Ostalie	shop	-	-	-	4151	800	200
+010e6037	230	Ostalie	shop	-	-	-	605	200	50
+010e603b	230	Thadiene	shop	-	-	-	17152	43	11
+010e603b	230	Thadiene	shop	-	-	-	17154	7920	1320
+010e603b	230	Thadiene	shop	-	-	-	17160	492	123
+010e603b	230	Thadiene	shop	-	-	-	17162	21812	3116
+010e603b	230	Thadiene	shop	-	-	-	17320	8	2
+010e603b	230	Thadiene	shop	-	-	-	17321	17	3
+010e603b	230	Thadiene	shop	-	-	-	17280	1750	350
+010e603b	230	Thadiene	shop	-	-	-	5029	4800	480
+010f404d	244	Champalpieu	shop	-	-	-	17320	8	2
+010f404d	244	Champalpieu	shop	-	-	-	5064	567	81
+010f404d	244	Champalpieu	shop	-	-	-	5067	420	60
+010f404d	244	Champalpieu	shop	-	-	-	605	200	50
+010f404a	244	Coumuna	shop	-	-	-	16412	29760	2976
+010f404a	244	Coumuna	shop	-	-	-	16399	15488	1936
+010f404a	244	Coumuna	shop	-	-	-	16467	14560	2080
+010f404a	244	Coumuna	shop	-	-	-	16518	31000	3100
+010f404a	244	Coumuna	shop	-	-	-	16567	85250	7750
+010f404a	244	Coumuna	shop	-	-	-	16589	13926	2321
+010f404a	244	Coumuna	shop	-	-	-	16644	48600	5400
+010f404a	244	Coumuna	shop	-	-	-	16705	4550	910
+010f404a	244	Coumuna	shop	-	-	-	17061	6256	782
+010f404a	244	Coumuna	shop	-	-	-	17027	11232	1248
+010f404a	244	Coumuna	shop	-	-	-	17098	37440	1560
+010f404a	244	Coumuna	shop	-	-	-	16836	44550	1350
+010f404a	244	Coumuna	shop	-	-	-	17320	8	2
+010f4038	244	Deadly Minnow	shop	-	-	-	12442	14326	1102
+010f4038	244	Deadly Minnow	shop	-	-	-	12570	22800	2280
+010f4038	244	Deadly Minnow	shop	-	-	-	12698	11970	1710
+010f4051	244	Leillaine	shop	-	-	-	4150	2595	129
+010f4051	244	Leillaine	shop	-	-	-	4148	316	79
+010f4051	244	Leillaine	shop	-	-	-	4151	800	200
+010f4047	244	Mejuone	shop	-	-	-	17307	10	2
+010f404f	244	Theraisie	shop	-	-	-	17016	100	3
+010f404f	244	Theraisie	shop	-	-	-	17017	200	18
+010f404f	244	Theraisie	shop	-	-	-	17018	350	57
+010f404f	244	Theraisie	shop	-	-	-	17019	500	96
+010f404f	244	Theraisie	shop	-	-	-	17020	750	136
+010f404f	244	Theraisie	shop	-	-	-	17021	1000	150
+010f404f	244	Theraisie	shop	-	-	-	19251	300	44
+010f404f	244	Theraisie	shop	-	-	-	19252	250	38
+010ee021	238	Ensasa	shop	-	-	-	5065	308	44
+010ee021	238	Ensasa	shop	-	-	-	5062	700	100
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4768	6390	1065
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4778	9000	1296
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4763	13300	1469
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4753	18400	1642
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4758	24300	2700
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4773	31000	3100
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4797	1295	259
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4807	2330	466
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4792	4608	768
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4782	7806	1301
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4787	11900	1700
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4802	16800	2100
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4829	25200	1858
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4839	14000	2000
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4833	5160	860
+010ee020	238	Hilkomu-Makimu	shop	-	-	-	4859	9000	1500
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12472	160	40
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12473	2070	414
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12448	168	42
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12440	440	52
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12449	1635	327
+010ee01e	238	Orez-Ebrez	shop	-	-	-	12474	12138	1734
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4611	3624	604
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4620	5754	1080
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4632	11200	1600
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4637	9000	1500
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4652	7074	1179
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4654	100000	5062
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4736	95000	4500
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4868	77600	3104
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4657	17600	2200
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4665	20000	2500
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4708	5160	1037
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4709	4098	683
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4710	2500	500
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4711	2030	406
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4712	1515	303
+010ee01f	238	Shohrun-Tuhrun	shop	-	-	-	4713	7074	1179
+010ee022	238	Upih Khachla	shop	-	-	-	4150	2595	129
+010ee022	238	Upih Khachla	shop	-	-	-	4148	316	79
+010ee022	238	Upih Khachla	shop	-	-	-	4151	800	200
+010ee022	238	Upih Khachla	shop	-	-	-	605	200	50
+010f1068	241	Manyny	shop	-	-	-	5032	3420	380
+010f1068	241	Manyny	shop	-	-	-	5033	3060	340
+010f1068	241	Manyny	shop	-	-	-	5034	2400	300
+010f1068	241	Manyny	shop	-	-	-	5035	2080	260
+010f1068	241	Manyny	shop	-	-	-	5036	1704	213
+010f1068	241	Manyny	shop	-	-	-	5037	1376	172
+010f1068	241	Manyny	shop	-	-	-	5038	1088	136
+010f1067	241	Mono Nchaa	shop	-	-	-	17152	43	11
+010f1067	241	Mono Nchaa	shop	-	-	-	17154	7920	1320
+010f1067	241	Mono Nchaa	shop	-	-	-	17216	180	45
+010f1067	241	Mono Nchaa	shop	-	-	-	17280	1750	350
+010f1067	241	Mono Nchaa	shop	-	-	-	5009	2880	320
+010f1066	241	Quesse	shop	-	-	-	17307	10	2
+010f1066	241	Quesse	shop	-	-	-	17016	12	3
+010f1066	241	Quesse	shop	-	-	-	17017	89	18
+010f1066	241	Quesse	shop	-	-	-	17860	61	10
+010f1066	241	Quesse	shop	-	-	-	17864	108	18
+010f1066	241	Quesse	shop	-	-	-	5073	55200	2400
+010f106b	241	Wije Tiren	shop	-	-	-	4150	2595	129
+010f106b	241	Wije Tiren	shop	-	-	-	4148	316	79
+010f106b	241	Wije Tiren	shop	-	-	-	4151	800	200
+010f106b	241	Wije Tiren	shop	-	-	-	5014	108	18
+010fc027	252	Achika	guild	9	23	darksday	13204	371	111
+010ed002	237	Amulya	guild	8	23	watersday	16392	3928	982
+010ed002	237	Amulya	guild	8	23	watersday	16419	34320	4680
+010ed002	237	Amulya	guild	8	23	watersday	16465	123	46
+010ed002	237	Amulya	guild	8	23	watersday	16467	10920	2340
+010ed002	237	Amulya	guild	8	23	watersday	16468	43290	5411
+010ed002	237	Amulya	guild	8	23	watersday	16640	237	88
+010ed002	237	Amulya	guild	8	23	watersday	16643	9200	1533
+010ed002	237	Amulya	guild	8	23	watersday	16644	36450	6075
+010ed002	237	Amulya	guild	8	23	watersday	16704	504	189
+010ed002	237	Amulya	guild	8	23	watersday	16705	3412	1023
+010ed002	237	Amulya	guild	8	23	watersday	16706	30912	5796
+010ed002	237	Amulya	guild	8	23	watersday	12960	96	36
+010ed002	237	Amulya	guild	8	23	watersday	12962	11808	2214
+010ed002	237	Amulya	guild	8	23	watersday	12448	126	47
+010ed002	237	Amulya	guild	8	23	watersday	12450	15300	956
+010ed002	237	Amulya	guild	8	23	watersday	12832	156	58
+010ed002	237	Amulya	guild	8	23	watersday	12836	19008	3564
+010ed002	237	Amulya	guild	8	23	watersday	12704	105	39
+010ed002	237	Amulya	guild	8	23	watersday	12706	12960	2430
+010ed002	237	Amulya	guild	8	23	watersday	12576	192	72
+010ed002	237	Amulya	guild	8	23	watersday	12578	23616	4428
+010ed002	237	Amulya	guild	8	23	watersday	12299	708	212
+010ed002	237	Amulya	guild	8	23	watersday	12300	9180	765
+010ed002	237	Amulya	guild	8	23	watersday	17337	18	6
+010ed002	237	Amulya	guild	8	23	watersday	17298	241	15
+010301e4	48	Bornahn	guild	8	23	iceday	16407	1267	380
+010301e4	48	Bornahn	guild	8	23	iceday	16531	2936	880
+010301e4	48	Bornahn	guild	8	23	iceday	16769	2100	157
+010301e4	48	Bornahn	guild	8	23	iceday	12472	120	45
+010301e4	48	Bornahn	guild	8	23	iceday	12473	1552	465
+010301e4	48	Bornahn	guild	8	23	iceday	12449	1226	367
+010301e4	48	Bornahn	guild	8	23	iceday	12577	1863	559
+010301e4	48	Bornahn	guild	8	23	iceday	12705	1023	307
+010301e4	48	Bornahn	guild	8	23	iceday	12833	1500	450
+010301e4	48	Bornahn	guild	8	23	iceday	12961	930	279
+010e7028	231	Chaupire	guild	6	21	firesday	12984	93	34
+010e7028	231	Chaupire	guild	6	21	firesday	12985	1218	365
+010e7028	231	Chaupire	guild	6	21	firesday	12986	6885	705
+010e7028	231	Chaupire	guild	6	21	firesday	12289	92	34
+010e7028	231	Chaupire	guild	6	21	firesday	12290	465	137
+010e7028	231	Chaupire	guild	6	21	firesday	12291	1397	412
+010e7028	231	Chaupire	guild	6	21	firesday	12292	3834	942
+010e7028	231	Chaupire	guild	6	21	firesday	12293	12012	2213
+010e7028	231	Chaupire	guild	6	21	firesday	17348	12600	2362
+010e7028	231	Chaupire	guild	6	21	firesday	17345	36	13
+010e7028	231	Chaupire	guild	6	21	firesday	17347	825	247
+010e7028	231	Chaupire	guild	6	21	firesday	17353	36	13
+010e7028	231	Chaupire	guild	6	21	firesday	17354	1875	562
+010e7028	231	Chaupire	guild	6	21	firesday	17355	15000	2812
+010e7028	231	Chaupire	guild	6	21	firesday	17025	1305	326
+010e7028	231	Chaupire	guild	6	21	firesday	17027	8424	1404
+010e7028	231	Chaupire	guild	6	21	firesday	17152	33	12
+010e7028	231	Chaupire	guild	6	21	firesday	17160	369	138
+010e7028	231	Chaupire	guild	6	21	firesday	17154	5940	1485
+010e7028	231	Chaupire	guild	6	21	firesday	17162	16359	3505
+010e7028	231	Chaupire	guild	6	21	firesday	17164	64260	4590
+010e7028	231	Chaupire	guild	6	21	firesday	17088	48	18
+010e7028	231	Chaupire	guild	6	21	firesday	17090	2704	676
+010e7028	231	Chaupire	guild	6	21	firesday	17096	3807	475
+010e7028	231	Chaupire	guild	6	21	firesday	17098	28080	1755
+010e7028	231	Chaupire	guild	6	21	firesday	16832	81	30
+010e7028	231	Chaupire	guild	6	21	firesday	16833	660	247
+010e7028	231	Chaupire	guild	6	21	firesday	16834	3900	450
+010e7028	231	Chaupire	guild	6	21	firesday	16835	13230	945
+010e7028	231	Chaupire	guild	6	21	firesday	16836	33412	1518
+010e7028	231	Chaupire	guild	6	21	firesday	17216	135	50
+010e7028	231	Chaupire	guild	6	21	firesday	17218	11542	1923
+010e7028	231	Chaupire	guild	6	21	firesday	17280	1312	393
+010e7028	231	Chaupire	guild	6	21	firesday	17320	6	2
+010e7028	231	Chaupire	guild	6	21	firesday	17321	13	3
+010fc028	252	Chiyo	guild	9	23	darksday	4928	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4931	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4934	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4937	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4940	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4943	1748	291
+010fc028	252	Chiyo	guild	9	23	darksday	4946	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4949	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4952	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4955	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4958	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4961	2136	291
+010fc028	252	Chiyo	guild	9	23	darksday	4964	7192	1078
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12984	93	34
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12985	1218	365
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12986	6885	705
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12289	92	34
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12290	465	137
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12291	1397	412
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12292	3834	942
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	12293	12012	2213
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17348	12600	2362
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17345	36	13
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17347	825	247
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17353	36	13
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17354	1875	562
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17355	15000	2812
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17025	1305	326
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17027	8424	1404
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17152	33	12
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17160	369	138
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17154	5940	1485
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17162	16359	3505
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17164	64260	4590
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17088	48	18
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17090	2704	676
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17096	3807	475
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17098	28080	1755
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	16832	81	30
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	16833	660	247
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	16834	3900	450
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	16835	13230	945
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	16836	33412	1518
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17216	135	50
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17218	11542	1923
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17280	1312	393
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17320	26	2
+010301e6	48	Dehbi Moshal	guild	6	21	firesday	17321	60	4
+010e702f	231	Doggomehr	guild	8	23	watersday	16412	22320	3348
+010e702f	231	Doggomehr	guild	8	23	watersday	16399	11616	2178
+010e702f	231	Doggomehr	guild	8	23	watersday	16450	1522	456
+010e702f	231	Doggomehr	guild	8	23	watersday	16451	6439	1609
+010e702f	231	Doggomehr	guild	8	23	watersday	16535	201	75
+010e702f	231	Doggomehr	guild	8	23	watersday	16537	25800	4837
+010e702f	231	Doggomehr	guild	8	23	watersday	16566	6912	1728
+010e702f	231	Doggomehr	guild	8	23	watersday	16567	63937	8718
+010e702f	231	Doggomehr	guild	8	23	watersday	16583	2040	612
+010e702f	231	Doggomehr	guild	8	23	watersday	16584	31500	5906
+010e702f	231	Doggomehr	guild	8	23	watersday	16585	89775	11221
+010e702f	231	Doggomehr	guild	8	23	watersday	16589	10444	2611
+010e702f	231	Doggomehr	guild	8	23	watersday	16590	50685	7602
+010e702f	231	Doggomehr	guild	8	23	watersday	17061	4692	879
+010e702f	231	Doggomehr	guild	8	23	watersday	16650	18270	3915
+010e702f	231	Doggomehr	guild	8	23	watersday	16768	258	96
+010e702f	231	Doggomehr	guild	8	23	watersday	16770	9405	2351
+01032056	50	Gathweeda	guild	11	22	firesday	922	45	16
+01032056	50	Gathweeda	guild	11	22	firesday	928	386	115
+01032056	50	Gathweeda	guild	11	22	firesday	937	90	33
+01032056	50	Gathweeda	guild	11	22	firesday	4154	2175	163
+01032056	50	Gathweeda	guild	11	22	firesday	4148	237	88
+01032056	50	Gathweeda	guild	11	22	firesday	4150	1838	145
+01032056	50	Gathweeda	guild	11	22	firesday	4151	600	225
+01032056	50	Gathweeda	guild	11	22	firesday	17340	75	11
+010ec00a	236	Jabbar	guild	1	23	iceday	1161	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1164	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1167	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1170	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1173	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1176	26	10
+010ec00a	236	Jabbar	guild	1	23	iceday	1179	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	1182	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	1185	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	1188	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	1191	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	1194	83	27
+010ec00a	236	Jabbar	guild	1	23	iceday	4928	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4931	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4934	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4937	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4940	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4943	1561	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4946	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4949	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4952	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4955	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4958	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4961	1908	281
+010ec00a	236	Jabbar	guild	1	23	iceday	4964	6425	1040
+010fc026	252	Jirokichi	guild	9	23	darksday	16407	988	352
+010fc026	252	Jirokichi	guild	9	23	darksday	16412	17409	3102
+010fc026	252	Jirokichi	guild	9	23	darksday	16419	168396	5896
+010fc026	252	Jirokichi	guild	9	23	darksday	16420	29501	1282
+010fc026	252	Jirokichi	guild	9	23	darksday	17320	18	2
+010fc026	252	Jirokichi	guild	9	23	darksday	17340	368	14
+010f900f	249	Kamilah	guild	8	23	watersday	12578	23616	4428
+010f900f	249	Kamilah	guild	8	23	watersday	12962	11808	2214
+010f900f	249	Kamilah	guild	8	23	watersday	12706	12960	2430
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	861	1312	393
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	852	243	73
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	13594	132	49
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	13192	318	95
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	13081	198	74
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12568	483	103
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12570	17100	2565
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12952	252	94
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12954	8379	1795
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12696	270	101
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12698	8977	1923
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12440	312	58
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12442	10744	1239
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12824	402	150
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12826	10944	513
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	16385	108	27
+010e6058	230	Kueh Igunahmori	guild	3	18	iceday	12294	25920	1440
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	847	6	2
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	841	30	11
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12595	51480	7020
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12600	180	67
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12601	2313	694
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12602	13566	2907
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12979	26400	3600
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12723	28380	3870
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12728	99	37
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12729	1308	392
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12730	7675	1644
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12467	29452	1299
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12474	9103	1950
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12851	43200	5400
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12856	143	54
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12857	1890	567
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	12858	11067	2371
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	13583	318	95
+010f1031	241	Kuzah Hpirohpon	guild	6	21	firesday	13075	311	93
+010ea022	234	Maymunah	guild	8	23	lightsday	922	45	16
+010ea022	234	Maymunah	guild	8	23	lightsday	928	386	115
+010ea022	234	Maymunah	guild	8	23	lightsday	937	90	33
+010ea022	234	Maymunah	guild	8	23	lightsday	4154	2175	163
+010ea022	234	Maymunah	guild	8	23	lightsday	4148	237	88
+010ea022	234	Maymunah	guild	8	23	lightsday	4150	1838	145
+010ea022	234	Maymunah	guild	8	23	lightsday	4151	600	225
+010ea022	234	Maymunah	guild	8	23	lightsday	17340	352	14
+010301e5	48	Ndego	guild	8	23	watersday	16412	22320	3348
+010301e5	48	Ndego	guild	8	23	watersday	16399	11616	2178
+010301e5	48	Ndego	guild	8	23	watersday	16450	1522	456
+010301e5	48	Ndego	guild	8	23	watersday	16451	6439	1609
+010301e5	48	Ndego	guild	8	23	watersday	16535	201	75
+010301e5	48	Ndego	guild	8	23	watersday	16537	25800	4837
+010301e5	48	Ndego	guild	8	23	watersday	16566	6912	1728
+010301e5	48	Ndego	guild	8	23	watersday	16567	63937	8718
+010301e5	48	Ndego	guild	8	23	watersday	16583	2040	612
+010301e5	48	Ndego	guild	8	23	watersday	16584	31500	5906
+010301e5	48	Ndego	guild	8	23	watersday	16585	89775	11221
+010301e5	48	Ndego	guild	8	23	watersday	16589	10444	2611
+010301e5	48	Ndego	guild	8	23	watersday	16590	50685	7602
+010301e5	48	Ndego	guild	8	23	watersday	17061	4692	879
+010301e5	48	Ndego	guild	8	23	watersday	16650	18270	3915
+010301e5	48	Ndego	guild	8	23	watersday	16768	258	96
+010301e5	48	Ndego	guild	8	23	watersday	16770	9405	2351
+010f1036	241	Shih Tayuun	guild	8	23	windsday	884	1935	483
+010f1036	241	Shih Tayuun	guild	8	23	windsday	12583	8831	529
+010f1036	241	Shih Tayuun	guild	8	23	windsday	12967	4347	1086
+010f1036	241	Shih Tayuun	guild	8	23	windsday	12711	4653	317
+010f1036	241	Shih Tayuun	guild	8	23	windsday	12455	5728	1432
+010f1036	241	Shih Tayuun	guild	8	23	windsday	12835	7065	529
+010f1036	241	Shih Tayuun	guild	8	23	windsday	16407	1267	380
+010f1036	241	Shih Tayuun	guild	8	23	windsday	17352	21645	877
+010f1036	241	Shih Tayuun	guild	8	23	windsday	17026	4032	864
+010f1036	241	Shih Tayuun	guild	8	23	windsday	17257	7500	2250
+010f1036	241	Shih Tayuun	guild	8	23	windsday	17299	378	47
+010ec00b	236	Silver Owl	guild	1	23	iceday	16407	1132	366
+010ec00b	236	Silver Owl	guild	1	23	iceday	16412	19939	3228
+010ec00b	236	Silver Owl	guild	1	23	iceday	16419	30659	4513
+010ec00b	236	Silver Owl	guild	1	23	iceday	16420	33788	1334
+010ec00b	236	Silver Owl	guild	1	23	iceday	17320	5	2
+010ec00b	236	Silver Owl	guild	1	23	iceday	17340	67	10
+010ec00b	236	Silver Owl	guild	1	23	iceday	13204	331	107
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12467	29452	1299
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12474	9103	1950
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12595	51480	7020
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12600	180	67
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12601	2313	694
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12602	13566	2907
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12723	28380	3870
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12728	99	37
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12729	1308	392
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12730	7675	1644
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12851	43200	5400
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12856	143	54
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12857	1890	567
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12858	11067	2371
+010301e3	48	Taten-Bilten	guild	6	21	firesday	12979	26400	3600
+010301e3	48	Taten-Bilten	guild	6	21	firesday	13075	311	93
+010301e3	48	Taten-Bilten	guild	6	21	firesday	13583	318	95
+010f801d	248	Tilala	guild	6	21	firesday	847	6	2
+010f801d	248	Tilala	guild	6	21	firesday	841	30	11
+010eb00d	235	Visala	guild	8	23	iceday	16407	1267	380
+010eb00d	235	Visala	guild	8	23	iceday	16531	2936	880
+010eb00d	235	Visala	guild	8	23	iceday	16769	2100	157
+010eb00d	235	Visala	guild	8	23	iceday	12472	120	45
+010eb00d	235	Visala	guild	8	23	iceday	12473	1552	465
+010eb00d	235	Visala	guild	8	23	iceday	12449	1226	367
+010eb00d	235	Visala	guild	8	23	iceday	12577	1863	559
+010eb00d	235	Visala	guild	8	23	iceday	12705	1023	307
+010eb00d	235	Visala	guild	8	23	iceday	12833	1500	450
+010eb00d	235	Visala	guild	8	23	iceday	12961	930	279
+010fc025	252	Vuliaie	guild	9	23	darksday	1161	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1164	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1167	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1170	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1173	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1176	30	11
+010fc025	252	Vuliaie	guild	9	23	darksday	1179	93	28
+010fc025	252	Vuliaie	guild	9	23	darksday	1182	93	28
+010fc025	252	Vuliaie	guild	9	23	darksday	1185	93	28
+010fc025	252	Vuliaie	guild	9	23	darksday	1188	93	28
+010fc025	252	Vuliaie	guild	9	23	darksday	1191	93	28
+010fc025	252	Vuliaie	guild	9	23	darksday	1194	93	28
+01032057	50	Wahraga	guild	8	23	lightningday	922	45	16
+01032057	50	Wahraga	guild	8	23	lightningday	928	386	115
+01032057	50	Wahraga	guild	8	23	lightningday	937	90	33
+01032057	50	Wahraga	guild	8	23	lightningday	4154	2175	163
+01032057	50	Wahraga	guild	8	23	lightningday	4148	237	88
+01032057	50	Wahraga	guild	8	23	lightningday	4150	1838	145
+01032057	50	Wahraga	guild	8	23	lightningday	4151	600	225
+01032057	50	Wahraga	guild	8	23	lightningday	17340	75	11
+# re870: Areebah's Lilac (Upper Jeuno; scripts/zones/Upper_Jeuno/npcs/Areebah.lua's literal stock,
+# item_basic BaseSell 30): WotG mission 29's trade, in the engine's catalog since re870. Her other
+# flowers are not in the catalog.
+010f404e	244	Areebah	shop	-	-	-	956	120	30

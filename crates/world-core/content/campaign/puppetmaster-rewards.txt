@@ -1,0 +1,17 @@
+# Bounded authored offline sources, fees, DEF and waits; not full ToAU certification.
+FFXI_PUPPETMASTER_REWARDS 1
+station 230 0x010e6061 Endracion
+supplier 230 0x010e6080 Valeriano
+component starter 1 1000 station
+component valoredge 10 3000 supplier
+component sharpshot 20 6000 supplier
+component stormwaker 30 10000 supplier
+component soulsoother 40 15000 supplier
+component spiritreaver 50 20000 supplier
+quest main 40 17858 162 0x010a2007 Demon_Knight return-Endracion
+quest legs 50 40162 195 0x010c3059 Lich return-Endracion
+quest head 50 40159 162 0x010a20bf Demon_Knight return-Endracion
+commission feet 54 40163 12000 Valeriano requires-blues-accepted
+commission hands 56 40161 16000 Valeriano requires-blues-accepted
+commission body 58 40160 20000 Valeriano requires-blues-accepted
+policy paid-starter-source no-decode-grants three-post-accept-victories return-before-reward no-coffers no-free-items

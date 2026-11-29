@@ -1,0 +1,3 @@
+# WHM/job level, MP, cast, recast, scroll item and spell identity derive from the owned spell roster ledger.
+# Potency 260 and Mhaura purchase price 18000 are explicit authored offline approximations, not retail claims.
+spell.holy|1|21|4629|Holy|100|45|3600|0,0,50,0,0,0|LightDamage|260|18000

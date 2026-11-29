@@ -1,0 +1,18 @@
+FFXI_WEAPON_SKILLS 1
+record WSK1 revision2 fixed64 requires-campaign-MEL1-SKX1 no-grants preserve-old-identities-and-rng
+record WSE1 revision1 fixed128 header32 targets12 entry8 scene-population-bound player-source-only
+ws 5 RagingFists h2h125 hits5 damageTP STR200 DEX200 fTP1000-1500-2000 MNK-main-support
+ws 23 DancingEdge dagger200 hits5 accuracyTP DEX300 CHR400 fTP1000 bonus0,10,20 THF-main-only
+ws 48 HardSlash greatsword5 hits1 damageTP STR300 fTP1500-1750-2000 WAR-main-support
+ws 64 RagingAxe axe5 hits2 damageTP STR300 fTP1000-1500-2000 WAR-main-support
+ws 80 ShieldBreak greataxe5 hits1 durationTP STR200 VIT200 fTP1000 WAR-main-support IceEvasionDown40
+ws 96 Slice scythe5 hits1 damageTP STR300 fTP1500-1750-2000 WAR-BLM-main-support
+ws 112 DoubleThrust polearm5 hits2 damageTP STR300 fTP1000-1500-2000 WAR-main-support
+ws 166 TrueStrike club175 hits1 accuracyTP STR500 fTP1000 bonus-30,-15,0 all-native-club always-critical-if-hit
+policy coefficients-authored-offline-selected-not-exact-retail2010 WSC-per-stat-floor-alpha1000 all-hits-WSC first-hit-only-fTP-linear1000-through3000
+policy base-max0-DMG-plus-fSTR-plus-WSC-before-fTP-before-pDIF normal-MEL1-ratio-fuzz DEF1-actual-recipient noncritical-unless-TrueStrike-or-forced
+policy accuracy-shared-relative-level-plus-TP-bonus-clamp20-through95 no-hit-or-damage-draw-on-immunity no-defense-or-damage-draw-on-miss stop-caller-after-KO
+policy TP-all-spent-at-accept first-landed-hit-index0-normal-delay-return later-landed-hits10 no-return-on-zero no-ordinary-skill-gain
+policy ShieldBreak-Ice-EVAminus40-full10800-14400-18000ticks TP-linear half-resist authored-resistance1-plus-positive-foe-level-gap proc19percent-divided-by-max1-resistance successful-half-if-resistance-above1-or-coin50 no-draw-on-immune
+policy effects-actual-landed-living-target-only no-fake-element-weakness existing-profile-resistance-is-authored-proxy no-overwrite-shorter no-eviction expire-death-retreat-remove travel-local-reset pause-freeze
+policy no-rangedWS companion-or-Maat-producer-permission no-resource-refill old-commands-shared-derived-rows

@@ -1,0 +1,14 @@
+# Independently authored integration; owned names/IDs verified 2026-10-14.
+# https://www.bg-wiki.com/ffxi/Whence_Blows_the_Wind
+# Exact event bindings, placement, daily selection and service staging authored.
+FFXI_CRESTS 1
+quest 6 1 jeuno.whence.blows.the.wind 56 65 6939162fc69bc198 0x010f3031
+orb 149 0x010951d3 0x010951d0
+ponds 0x010951d7 0x010951d8 0x010951d9 0x010951da
+crest 150 0x010960ea orcish
+crest 148 0x0109403a quadav
+crest 151 0x01097217 yagudo
+words 0x010971cd 0x010971d2 0x010971f4
+levers 0x010971c1 0x010971c2 0x010971c3 0x010971c4
+services 0x010971c8 0x010971c0 0x010971db 0x010971e0 0x010971e1
+policy day-tag24 rotation-v1 recorded-password-autofill curse-half-until-sedal

@@ -1,0 +1,90 @@
+# Event creature rigs (FFXI_EVENT_CREATURES): one row per rig, in registry order.
+# identity = the rig's identity (hex); file = its name in events/creatures/ and in the registry;
+# key = the asset_cache monster_models row key given to `event_creature_export <install> <dir> <key>...`;
+# exported = the file name the exporter writes (<family>-<model>.creature), renamed to `file`.
+# The registry is FFXI_CREATURES_V1 followed by <identity><TAB><file> for every row in this order.
+identity	file	key	exported
+36b51c7ff64977f5	487-goblin.creature	Goblin Thug	goblin-487.creature
+7c8ccbdbf86e3157	star-sibyl.creature	entity:01098014	star-sibyl-75.creature
+65d3088c163d0b7a	lion.creature	entity:01098020	lion-60.creature
+4ae10a03a77d9adf	avatar.creature	entity:01098016	yagudo-781.creature
+53e6ccd10fd65d4e	templar.creature	entity:01098017	yagudo-601.creature
+7e44aa442893f642	priest.creature	entity:01098019	yagudo-606.creature
+0e5afc3cd4f6e9da	shadow-790.creature	entity:01098021	shadow-790.creature
+f141c1f919f2c55f	616-orc.creature	Orcish Fodder	orc-616.creature
+1cc7cdbc5996a550	484-goblin.creature	Goblin Ambusher	goblin-484.creature
+b387606939f861eb	569-skeleton.creature	Ghoul	skeleton-569.creature
+139ee92ff5e07806	614-orc.creature	Fodderchief Vokdek	orc-614.creature
+015be50be9550adb	619-orc.creature	Sureshot Snatgat	orc-619.creature
+417b16d09659d8d7	625-orc.creature	Strongarm Zodvad	orc-625.creature
+860ac696ba6464a4	1351-bugard.creature	Boggelmann	bugard-1351.creature
+36f998cfb22eb66e	1359-taurus.creature	Minotaur	taurus-1359.creature
+42824f9d858b4f6f	1004-mammet.creature	Mammet-19 Epsilon	mammet-1004.creature
+f10a2a98351275b9	1347-antlion.creature	Lioumere	antlion-1347.creature
+aa7b44958d559c12	1355-bugbear.creature	Bugbby	bugbear-1355.creature
+7a57579b6f4d4e72	1367-aern.creature	Ru'aern	aern-1367.creature
+0a8183dd10ad90ad	1819-gear.creature	Imperial Gear	gear-1819.creature
+b7bca37beb7c8f7f	1820-gears.creature	Imperial Gears	gears-1820.creature
+b42dde3e0d365f5c	papsque-68.creature	entity:010e7010	papsque-68.creature
+7daa4e27034a4d53	child-154.creature	entity:0108c146	child-154.creature
+b7ec56b5532f157e	attendant-66.creature	entity:010e9006	attendant-66.creature
+e1674c93aa669093	quadav-650.creature	entity:01094026	quadav-650.creature
+9a3aa6dca747526a	quadav-656.creature	entity:01094027	quadav-656.creature
+90c4b8c58a228168	shadow-789.creature	entity:0109402d	shadow-789.creature
+b9de706637cfc065	king-67.creature	entity:010e9002	king-67.creature
+90be3f44bf30db90	king-833.creature	entity:010e9001	king-833.creature
+7b313f9fba44b021	kamlanaut-1420.creature	entity:010fc04d	kamlanaut-1420.creature
+11336fa2b712b9a1	kamlanaut-799.creature	entity:010b3116	kamlanaut-799.creature
+dc052cb2afd8184b	zeid-830.creature	entity:010fc04a	zeid-830.creature
+57f8cd62d8dadc13	aldo-78.creature	entity:010fc055	aldo-78.creature
+a0f4330477eeab95	ealdnarche-61.creature	entity:010fc04c	ealdnarche-61.creature
+6ca7cc50ee9cbf69	verena-79.creature	entity:010b311b	verena-79.creature
+b277ba4c00857aec	knight-1430.creature	entity:010fc052	knight-1430.creature
+f358059c1f7d247e	knight-1431.creature	entity:010fc04f	knight-1431.creature
+e8a92d269e54be63	knight-1432.creature	entity:010fc04e	knight-1432.creature
+fafc54777e326171	knight-1433.creature	entity:010fc050	knight-1433.creature
+098b6a8b4f8a94aa	knight-1434.creature	entity:010fc051	knight-1434.creature
+b6a1a56fc167f23c	graviton-1426.creature	entity:010fc006	graviton-1426.creature
+1f528645290b9b98	jakoh-1421.creature	entity:010fa008	jakoh-1421.creature
+935628981907a87b	prishe-1446.creature	entity:0101d0ee	prishe-1446.creature
+ef1763a36431a2e7	ulmia-1472.creature	entity:0101d0ef	ulmia-1472.creature
+e055bff83f2df044	image-1425.creature	entity:010a80bf	image-1425.creature
+b536b3a0efb09a53	yvenoile-1424.creature	entity:010a80e7	yvenoile-1424.creature
+43491c87ae31f0ed	maiden-1409.creature	entity:010a80c0	maiden-1409.creature
+2363b278c42eabf7	maiden-1407.creature	entity:010a80c1	maiden-1407.creature
+aeabab97ec4183c7	maiden-1411.creature	entity:010a80c2	maiden-1411.creature
+99f9fdaaa8bc3c18	maiden-1412.creature	entity:010a80c3	maiden-1412.creature
+0a1afd69785ce15b	maiden-1413.creature	entity:010a80c4	maiden-1413.creature
+aaf3399259aa0f5e	maiden-1410.creature	entity:010a80c5	maiden-1410.creature
+4636d09dd1d0deaf	maiden-1408.creature	entity:010a80c6	maiden-1408.creature
+422f90bb00d1a2b6	maiden-1414.creature	entity:010a80c7	maiden-1414.creature
+2548619081db9e4b	ealdnarche-776.creature	entity:010b5003	ealdnarche-776.creature
+73fc9a0c2ffb56e9	ealdnarche-779.creature	entity:0102400a	ealdnarche-779.creature
+258929cb29a29875	arkangel-784.creature	entity:010b4001	arkangel-784.creature
+31ce8c349c6de1b7	arkangel-786.creature	entity:010b4004	arkangel-786.creature
+62507a09ec117c9e	arkangel-785.creature	entity:010b400d	arkangel-785.creature
+e1e33095bc7933a9	arkangel-787.creature	entity:010b4010	arkangel-787.creature
+d4b68e6500148d66	arkangel-788.creature	entity:010b4013	arkangel-788.creature
+9460475bcfe1ab7b	antica-1297.creature	entity:010a8001	antica-1297.creature
+72f53eff4bad74e2	antica-1280.creature	entity:010a8002	antica-1280.creature
+cc616f8160461c17	antica-1270.creature	entity:010a8003	antica-1270.creature
+567b1f8048f61016	kamlanaut-1309.creature	entity:01024009	kamlanaut-1309.creature
+4f324bb03c036b2b	2036-orc.creature	entity:01052176	orc-2036.creature
+6190d5f568900ba8	1046-orc.creature	entity:01052178	orc-1046.creature
+14b118bcf74157f0	420-dragon.creature	lsb-model:420	dragon-420.creature
+2c1b7add215d7a80	388-treant.creature	lsb-model:388	treant-388.creature
+273ab958ca3b9fb5	2049-orc.creature	lsb-model:2049	orc-2049.creature
+f5242725ebb0149d	651-quadav.creature	lsb-model:651	quadav-651.creature
+1d06c3ff42e977a5	2080-yagudo.creature	lsb-model:2080	yagudo-2080.creature
+2ecd9bd7165e205a	670-quadav.creature	lsb-model:670	quadav-670.creature
+cb4c1234a58e6c12	671-quadav.creature	Sapphire Quadav	quadav-671.creature
+8e6c680d467cfc8b	2037-orc.creature	lsb-model:2037	orc-2037.creature
+b198b337062baec9	637-orc.creature	Worgbut of Clan Death	orc-637.creature
+e48cd9498168c345	1383-goblin.creature	lsb-model:1383	goblin-1383.creature
+530e415e2756eabd	2219-demon.creature	entity:0108810c	demon-2219.creature
+ada7ca69a299a62c	2279-lilisette.creature	entity:0108a2ae	lilisette-2279.creature
+81cb5b3a21976c83	741-demon.creature	entity:0108a2bf	demon-741.creature
+501ded3d0cf2897c	2172-shadow.creature	entity:0108a2c0	shadow-2172.creature
+0e35d41816e67752	740-demon.creature	entity:0108a2ee	demon-740.creature
+1840b03514451509	752-demon.creature	entity:0108a2f0	demon-752.creature
+2d6b78055fb40d66	755-demon.creature	entity:0108a2f2	demon-755.creature

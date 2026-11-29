@@ -1,0 +1,176 @@
+# FFXI New Engine: area names for the warp menus (re751, world_core::warp_network).
+# Each row is the owned area-name table's name of that area ordinal (the
+# client's area-name resource, checked by asset_cache::area's owned test).
+# Columns: zone  name
+# re803: the three Abyssea areas (the owned area-name table).
+# re810: the next six Abyssea areas (the owned area-name table); South
+# Gustaberg (107, above) for the Abyssea - Altepa maw menu.
+2	Carpenters' Landing
+4	Bibiki Bay
+5	Uleguerand Range
+7	Attohwa Chasm
+9	Pso'Xja
+11	Oldton Movalpolos
+12	Newton Movalpolos
+15	Abyssea - Konschtat
+24	Lufaise Meadows
+25	Misareaux Coast
+26	Tavnazian Safehold
+27	Phomiuna Aqueducts
+28	Sacrarium
+29	Riverne - Site #B01
+30	Riverne - Site #A01
+33	Al'Taieu
+34	Grand Palace of Hu'Xzoi
+35	The Garden of Ru'Hmet
+45	Abyssea - Tahrongi
+50	Aht Urhgan Whitegate
+51	Wajaom Woodlands
+52	Bhaflau Thickets
+53	Nashmau
+54	Arrapago Reef
+61	Mount Zhayolm
+62	Halvung
+65	Mamook
+68	Aydeewa Subterrane
+79	Caedarva Mire
+80	Southern San d'Oria [S]
+81	East Ronfaure [S]
+82	Jugner Forest [S]
+83	Vunkerl Inlet [S]
+84	Batallia Downs [S]
+87	Bastok Markets [S]
+88	North Gustaberg [S]
+89	Grauberg [S]
+90	Pashhow Marshlands [S]
+91	Rolanberry Fields [S]
+94	Windurst Waters [S]
+95	West Sarutabaruta [S]
+96	Fort Karugo-Narugo [S]
+97	Meriphataud Mountains [S]
+98	Sauromugue Champaign [S]
+100	West Ronfaure
+101	East Ronfaure
+102	La Theine Plateau
+103	Valkurm Dunes
+104	Jugner Forest
+105	Batallia Downs
+106	North Gustaberg
+107	South Gustaberg
+108	Konschtat Highlands
+109	Pashhow Marshlands
+110	Rolanberry Fields
+111	Beaucedine Glacier
+112	Xarcabard
+113	Cape Teriggan
+114	Eastern Altepa Desert
+115	West Sarutabaruta
+117	Tahrongi Canyon
+118	Buburimu Peninsula
+119	Meriphataud Mountains
+120	Sauromugue Champaign
+121	The Sanctuary of Zi'Tah
+122	Ro'Maeve
+123	Yuhtunga Jungle
+124	Yhoator Jungle
+125	Western Altepa Desert
+126	Qufim Island
+127	Behemoth's Dominion
+128	Valley of Sorrows
+130	Ru'Aun Gardens
+132	Abyssea - La Theine
+136	Beaucedine Glacier [S]
+137	Xarcabard [S]
+138	Castle Zvahl Baileys [S]
+141	Fort Ghelsba
+142	Yughott Grotto
+143	Palborough Mines
+145	Giddeus
+147	Beadeaux
+149	Davoi
+151	Castle Oztroja
+153	The Boyahda Tree
+154	Dragon's Aery
+155	Castle Zvahl Keep [S]
+158	Upper Delkfutt's Tower
+159	Temple of Uggalepih
+160	Den of Rancor
+161	Castle Zvahl Baileys
+162	Castle Zvahl Keep
+164	Garlaige Citadel [S]
+166	Ranguemont Pass
+167	Bostaunieux Oubliette
+169	Toraimarai Canal
+171	Crawlers' Nest [S]
+172	Zeruhn Mines
+173	Korroloka Tunnel
+174	Kuftal Tunnel
+175	The Eldieme Necropolis [S]
+176	Sea Serpent Grotto
+178	The Shrine of Ru'Avitau
+184	Lower Delkfutt's Tower
+190	King Ranperre's Tomb
+191	Dangruf Wadi
+192	Inner Horutoto Ruins
+193	Ordelle's Caves
+195	The Eldieme Necropolis
+196	Gusgen Mines
+197	Crawlers' Nest
+198	Maze of Shakhrami
+200	Garlaige Citadel
+204	Fei'Yin
+205	Ifrit's Cauldron
+208	Quicksand Caves
+212	Gustav Tunnel
+213	Labyrinth of Onzozo
+215	Abyssea - Attohwa
+216	Abyssea - Misareaux
+217	Abyssea - Vunkerl
+218	Abyssea - Altepa
+230	Southern San d'Oria
+231	Northern San d'Oria
+232	Port San d'Oria
+234	Bastok Mines
+235	Bastok Markets
+236	Port Bastok
+237	Metalworks
+238	Windurst Waters
+239	Windurst Walls
+240	Port Windurst
+241	Windurst Woods
+243	Ru'Lude Gardens
+244	Upper Jeuno
+245	Lower Jeuno
+246	Port Jeuno
+247	Rabao
+248	Selbina
+249	Mhaura
+250	Kazham
+252	Norg
+253	Abyssea - Uleguerand
+254	Abyssea - Grauberg
+256	Western Adoulin
+257	Eastern Adoulin
+260	Yahse Hunting Grounds
+261	Ceizak Battlegrounds
+262	Foret de Hennetiel
+263	Yorcia Weald
+265	Morimar Basalt Fields
+266	Marjami Ravine
+267	Kamihr Drifts
+276	Ra'Kaznar Inner Court
+281	Leafallia
+# re839: the areas the story gates wait for (the owned area-name table).
+86	Everbloom Hollow
+93	Ruhotz Silvermines
+129	Ghoyu's Reverie
+258	Rala Waterways
+270	Cirdas Caverns
+284	Celennia Memorial Library
+136	Beaucedine Glacier [S]
+137	Xarcabard [S]
+# re871: Rala Waterways [U] (Behind the Sluices's instance; 5511's "Now entering <8>.") and Sih Gates (the owned area-name table).
+259	Rala Waterways [U]
+268	Sih Gates
+# re911: Woh Gates (Seekers of Adoulin 3-6, the owned area-name table).
+273	Woh Gates

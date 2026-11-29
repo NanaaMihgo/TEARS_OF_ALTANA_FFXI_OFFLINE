@@ -1,0 +1,10 @@
+# Authored IDs; bow name/level/DMG/delay follow retained Windower metadata17188.
+# Armor is plain DEF only. No unimplemented hidden/retail equipment effects.
+FFXI_RANGER_GEAR 1
+policy items40116-40121 rng-only-mask00000800 no-resale no-hidden-effects
+ranged 40116 41 00000800 27 360 Bow 0
+armor 40117 54 0010 00000800 20
+armor 40118 58 0020 00000800 41
+armor 40119 52 0040 00000800 13
+armor 40120 56 0080 00000800 28
+armor 40121 60 0100 00000800 12

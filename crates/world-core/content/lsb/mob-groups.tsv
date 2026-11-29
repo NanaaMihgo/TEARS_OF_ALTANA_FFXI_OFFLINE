@@ -1,0 +1,2533 @@
+# FFXI New Engine: LandSandBoat mob_groups (re752).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/*/mobs.yaml `templates` (the mob_groups table: one group per zone template).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code); see docs/research/provenance.md (re750,
+# re752). Derived by <work-dir>/re752/scripts/extract_mobs.py;
+# only the engine's field zones are kept. Values unchanged (server frame:
+# y is down; rotation 0-255, 0 = +x, increasing toward -z).
+# re764: also the templates of the notorious and weather rows it keeps.
+# Columns: zone  template  pool  respawn  spawn_type  mob_type  window_start
+#          window_end  content  hp  name
+#   respawn     seconds; spawn_type flags (data/enums/spawn_type.yaml: 1 at
+#               night, 2 at evening, 4 weather, 8 fog, 32 lottery, 64
+#               windowed, 128 scripted); mob_type flags (2 notorious, 4
+#               fished, 8 called, 16 battlefield, 32 event).
+#   hp          the group's hit point override (0 = computed).
+#   name        the name the client shows.
+# re797: zones 84, 91 and 98 (Batallia Downs [S], Rolanberry Fields [S],
+# Sauromugue Champaign [S]) added by the same extractor; every earlier row
+# unchanged (a pool LandSandBoat shares with them keeps its earlier row).
+# re800: zones 81, 88 and 95 (East Ronfaure [S], North Gustaberg [S],
+# West Sarutabaruta [S]) added by the same extractor; every earlier row
+# unchanged (a pool LandSandBoat shares with them keeps its earlier row).
+# re802: zones 96 and 171 (Fort Karugo-Narugo [S], Crawlers' Nest [S])
+# added by the same extractor, with The Tigress Strikes' scripted War Lynx
+# (010600d5); every earlier row unchanged (a pool LandSandBoat shares with
+# them keeps its earlier row).
+81	Battrap_past	1103	300	0	0	-	-	-	0	Battrap past
+81	Carrion_Worm	656	300	0	0	-	-	-	0	Carrion Worm
+81	Colibri_past	6449	300	0	0	-	-	-	0	Colibri past
+81	Ding_Bats_ERS	6422	300	2	0	-	-	-	0	Ding Bats ERS
+81	Djinn	1072	300	0	0	-	-	-	0	Djinn
+81	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+81	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+81	Forest_Hare	1404	300	0	0	-	-	-	0	Forest Hare
+81	Giant_Spider	1539	300	0	0	-	-	-	0	Giant Spider
+81	Goblin_Draftee	1652	300	0	0	-	-	-	0	Goblin Draftee
+81	Goblin_Franctireur	1662	300	0	0	-	-	-	0	Goblin Franctireur
+81	Goblin_Patrolman	1695	300	0	0	-	-	-	0	Goblin Patrolman
+81	Goblin_Picaroon	1696	300	0	2	-	-	-	0	Goblin Picaroon
+81	Goblin_Picaroon_Large	7259	300	0	2	-	-	-	0	Goblin_Picaroon
+81	Goblin_Skirmisher	1713	300	0	0	-	-	-	0	Goblin Skirmisher
+81	Goblintrap	4655	300	0	2	-	-	-	4800	Goblintrap
+81	Ladybug	2315	300	0	0	-	-	-	0	Ladybug
+81	Melusine	4657	7200	0	2	-	-	-	8000	Melusine
+81	Mouse_Bat_past	6468	300	2	0	-	-	-	0	Mouse Bat past
+81	Orcish_Fodder_past	6265	300	0	0	-	-	-	0	Orcish Fodder past
+81	Orcish_Mesmerizer_past	6266	300	0	0	-	-	-	0	Orcish Mesmerizer past
+81	Orcish_Neckchopper_past	6267	300	0	0	-	-	-	0	Orcish Neckchopper past
+81	Orcish_Stonechucker_past	6268	300	0	0	-	-	-	0	Orcish Stonechucker past
+81	Pixie	3148	300	0	0	-	-	-	0	Pixie
+81	Pugil	3221	300	0	0	-	-	-	0	Pugil
+81	River_Crab	3371	300	0	0	-	-	-	0	River Crab
+81	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+81	Scarab_Beetle	3494	300	0	0	-	-	-	0	Scarab Beetle
+81	Skogs_Fru	3653	300	0	2	-	-	-	4700	Skogs Fru
+81	Walking_Tree_past	6358	300	0	0	-	-	-	0	Walking Tree past
+81	Wild_Sheep	4344	300	0	0	-	-	-	0	Wild Sheep
+82	Biddybug	411	300	0	0	-	-	-	0	Biddybug
+82	Boll_Weevil	5846	5400	0	2	-	-	-	0	Boll Weevil
+82	Brutal_Sheep_Small	7277	300	0	0	-	-	-	0	Brutal_Sheep
+82	Decrepit_Gnole	947	300	0	0	-	-	-	0	Decrepit Gnole
+82	Drumskull_Zogdregg	5847	300	0	2	-	-	-	15000	Drumskull Zogdregg
+82	Forest_Leech_Small	7275	300	0	0	-	-	-	0	Forest_Leech
+82	Ghoul_war_Small	7190	300	1	0	-	-	-	0	Ghoul_war
+82	Goblin_Bombardier	1639	300	0	0	-	-	-	0	Goblin Bombardier
+82	Goblin_Field_Doctor	1657	300	0	0	-	-	-	0	Goblin Field Doctor
+82	Goblin_Paratrooper	1693	300	0	0	-	-	-	0	Goblin Paratrooper
+82	Goblin_Picket	1697	300	0	0	-	-	-	0	Goblin Picket
+82	Hawkertrap_JFS	1902	300	0	0	-	-	-	0	Hawkertrap
+82	Ignis_Djinn	2052	300	0	0	-	-	-	0	Ignis Djinn
+82	Jugner_Funguar_Small	7274	300	0	0	-	-	-	0	Jugner_Funguar
+82	Land_Pugil_Small	7182	300	0	0	-	-	-	0	Land_Pugil
+82	Lobison_Large	7278	300	0	0	-	-	-	0	Lobison
+82	Orcish_Bowshooter_past	6274	300	0	0	-	-	-	0	Orcish Bowshooter past
+82	Orcish_Bowshooter_past_Small	7281	300	0	0	-	-	-	0	Orcish_Bowshooter_past
+82	Orcish_Champion_past_Small	7279	300	0	0	-	-	-	0	Orcish_Champion_past
+82	Orcish_Dragonbrander_Small	7273	300	0	0	-	-	-	0	Orcish_Dragonbrander
+82	Orcish_Protector_past_Small	7280	300	0	0	-	-	-	0	Orcish_Protector_past
+82	Orcish_Veteran_past_Small	7272	300	0	0	-	-	-	0	Orcish_Veteran_past
+82	Screamer_Small	7276	300	0	0	-	-	-	0	Screamer
+82	Snipper_Small	7189	300	0	0	-	-	-	0	Snipper
+82	Sprite_Small	7282	300	0	0	-	-	-	0	Sprite
+82	Stag_Beetle_past	6309	300	0	0	-	-	-	0	Stag Beetle past
+82	Thunder_Elemental_Small	7181	300	4	0	-	-	-	0	Thunder_Elemental
+82	Voirloup	6760	300	0	2	-	-	-	0	Voirloup
+82	Walking_Tree_past	6358	300	0	0	-	-	-	0	Walking Tree past
+82	Wandering_Sapling_past	4285	300	0	0	-	-	-	0	Wandering Sapling past
+82	War_Smilodon_Small	7180	300	0	0	-	-	-	0	War_Smilodon
+82	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+84	Ba_past	6445	300	0	0	-	-	-	0	Ba past
+84	Burlibix_Brawnback	5759	300	0	2	-	-	-	0	Burlibix Brawnback
+84	Chaneque	5546	5400	0	2	-	-	-	5000	Chaneque
+84	Clipper_past	6361	300	0	0	-	-	-	0	Clipper past
+84	Djinn	1072	300	0	0	-	-	-	0	Djinn
+84	Earth_Elemental_Small	7170	300	4	0	-	-	-	0	Earth_Elemental
+84	Evil_Spirit	1266	300	1	0	-	-	-	0	Evil Spirit
+84	Forester_Beetle	1402	300	0	0	-	-	-	0	Forester Beetle
+84	Gnole	1631	300	0	0	-	-	-	0	Gnole
+84	Goblin_Blastmaster	1638	300	0	0	-	-	-	0	Goblin Blastmaster
+84	Goblin_Corpsman	1646	300	0	0	-	-	-	0	Goblin Corpsman
+84	Goblin_Freesword	1664	300	0	0	-	-	-	0	Goblin Freesword
+84	Goblin_Pioneer	1698	300	0	0	-	-	-	0	Goblin Pioneer
+84	Habergoass	5760	300	0	2	-	-	-	8000	Habergoass
+84	Ice_Elemental_Small	7168	300	4	0	-	-	-	0	Ice_Elemental
+84	La_Velue	2382	300	0	2	-	-	-	0	La Velue
+84	Lycopodium	2456	300	0	0	-	-	-	0	Lycopodium
+84	Orcish_Brawler_past	6272	300	0	0	-	-	-	0	Orcish Brawler past
+84	Orcish_Chasseur	3001	300	0	0	-	-	-	0	Orcish Chasseur
+84	Orcish_Impaler	3020	300	0	0	-	-	-	0	Orcish Impaler
+84	Orcish_Trooper_past	6284	300	0	0	-	-	-	0	Orcish Trooper past
+84	Pixie	3148	300	0	0	-	-	-	0	Pixie
+84	Sadfly	3435	300	0	0	-	-	-	0	Sadfly
+84	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+84	Smilodon	5364	300	0	0	-	-	-	0	Smilodon
+84	Stalking_Sapling_past	6353	300	0	0	-	-	-	0	Stalking Sapling past
+84	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+84	Wight_war_past	6571	300	1	0	-	-	-	0	Wight war past
+88	Amber_Quadav	103	300	0	0	-	-	-	0	Amber Quadav
+88	Amethyst_Quadav	107	300	0	0	-	-	-	0	Amethyst Quadav
+88	Ankabut	5844	300	0	2	-	-	-	0	Ankabut
+88	Black_Wolf	441	300	1	0	-	-	-	0	Black Wolf
+88	Copper_Quadav_past	6241	300	0	0	-	-	-	0	Copper Quadav past
+88	Coppercap	789	300	0	0	-	-	-	0	Coppercap
+88	Ding_Bats_NGS	6423	300	2	0	-	-	-	0	Ding Bats NGS
+88	Enchanted_Bones_blm_NGS	6546	300	1	0	-	-	-	0	Enchanted Bones blm NGS
+88	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+88	Fledermaus_past	6464	300	2	0	-	-	-	0	Fledermaus past
+88	Gloomanita	1623	300	0	2	-	-	-	0	Gloomanita
+88	Goblin_Aidman	1633	300	0	0	-	-	-	0	Goblin Aidman
+88	Goblin_Chapman	1644	300	0	0	-	-	-	0	Goblin Chapman
+88	Goblin_Draftee	1652	300	0	0	-	-	-	0	Goblin Draftee
+88	Goblin_Franctireur	1662	300	0	0	-	-	-	0	Goblin Franctireur
+88	Goblin_Freelance_past	6661	300	0	0	-	-	-	0	Goblin Freelance past
+88	Goblin_Patrolman	1695	300	0	0	-	-	-	0	Goblin Patrolman
+88	Goblin_Picaroon_Large	7259	300	0	2	-	-	-	0	Goblin_Picaroon
+88	Goblin_Skirmisher	1713	300	0	0	-	-	-	0	Goblin Skirmisher
+88	Greater_Quadav_past	6237	300	0	0	-	-	-	0	Greater Quadav past
+88	Huge_Hornet	2000	300	0	0	-	-	-	0	Huge Hornet
+88	Huge_Spider_past	6336	300	0	0	-	-	-	0	Huge Spider past
+88	Lesser_Wivre	2400	300	0	0	-	-	-	0	Lesser Wivre
+88	Maneating_Hornet_past	6301	300	0	0	-	-	-	0	Maneating Hornet past
+88	Onyx_Quadav_past	6238	300	0	0	-	-	-	0	Onyx Quadav past
+88	Ornery_Sheep	3058	300	0	0	-	-	-	0	Ornery Sheep
+88	Pixie	3148	300	0	0	-	-	-	0	Pixie
+88	Revenant_NGS_EN_GC	6511	300	1	0	-	-	-	0	Revenant NGS EN GC
+88	Rock_Eater_past	6419	300	0	0	-	-	-	0	Rock Eater past
+88	Rock_Lizard	3381	300	0	0	-	-	-	0	Rock Lizard
+88	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+88	Stone_Eater	3780	300	0	0	-	-	-	0	Stone Eater
+88	Tunnel_Worm	4053	300	0	0	-	-	-	0	Tunnel Worm
+88	Veteran_Quadav_past	6239	300	0	0	-	-	-	0	Veteran Quadav past
+88	Vulture	4266	300	0	0	-	-	-	0	Vulture
+88	Walking_Sapling	4277	300	0	0	-	-	-	0	Walking Sapling
+88	Young_Quadav_past	6236	300	0	0	-	-	-	0	Young Quadav past
+90	Ancient_Quadav_past	6233	300	0	0	-	-	-	0	Ancient Quadav past
+90	Bog_Bunny	486	300	0	0	-	-	-	0	Bog Bunny
+90	Bogy	485	300	1	0	-	-	-	0	Bogy
+90	Elder_Quadav_past	6245	300	0	0	-	-	-	0	Elder Quadav past
+90	Electrumcap	1195	300	0	0	-	-	-	0	Electrumcap
+90	Gadfly	1445	300	0	0	-	-	-	0	Gadfly
+90	Garnet_Quadav_past	6244	300	0	0	-	-	-	0	Garnet Quadav past
+90	Ghoul_war	1517	300	1	0	-	-	-	0	Ghoul war
+90	Goblin_Flagman	1660	300	0	0	-	-	-	0	Goblin Flagman
+90	Goblin_Grenadier	1669	300	0	0	-	-	-	0	Goblin Grenadier
+90	Goblin_Guerrilla	1671	300	0	0	-	-	-	0	Goblin Guerrilla
+90	Goblin_Toxophilite	1740	300	0	0	-	-	-	0	Goblin Toxophilite
+90	Gold_Quadav	1753	300	0	0	-	-	-	0	Gold Quadav
+90	Goobbue	1756	300	0	0	-	-	-	0	Goobbue
+90	Lou_Carcolh	2443	300	0	0	-	-	-	0	Lou Carcolh
+90	Malboro	2493	300	0	0	-	-	-	0	Malboro
+90	Moor_Hound	2736	300	1	0	-	-	-	0	Moor Hound
+90	Mousse_DoR_PMS	6409	300	0	0	-	-	-	0	Mousse DoR PMS
+90	Mythril_Quadav_past	6250	300	0	0	-	-	-	0	Mythril Quadav past
+90	Nickel_Quadav_past	6252	300	0	0	-	-	-	0	Nickel Quadav past
+90	Night_Bats_PMS	6434	300	2	0	-	-	-	0	Night Bats PMS
+90	Nommo	4682	300	0	2	-	-	-	11075	Nommo
+90	Peiste	3114	300	0	0	-	-	-	0	Peiste
+90	Ruby_Quadav_past	5561	300	0	0	-	-	-	0	Ruby_Quadav
+90	Sanguine_Bat	3462	300	2	0	-	-	-	0	Sanguine Bat
+90	Silver_Quadav_PMS	5826	300	0	0	-	-	-	0	Silver Quadav PMS
+90	Snipper	5733	300	0	0	-	-	-	0	Snipper
+90	Sprite	3745	300	0	0	-	-	-	0	Sprite
+90	Sugaar	4680	300	0	2	-	-	-	17000	Sugaar
+90	Thread_Leech	3901	300	0	0	-	-	-	0	Thread Leech
+90	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+90	Vajra_Quadav	4120	300	0	0	-	-	-	0	Vajra Quadav
+90	Virulent_Peiste	4238	300	0	0	-	-	-	0	Virulent Peiste
+90	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+90	Zircon_Quadav_past	5825	300	0	0	-	-	-	0	Zircon Quadav past
+90	Zombie_blm	6574	300	1	0	-	-	-	0	Zombie blm
+91	Berry_Grub_past	6315	300	0	0	-	-	-	0	Berry Grub past
+91	Brass_Quadav_past	6240	300	0	0	-	-	-	0	Brass Quadav past
+91	Bronze_Quadav_past	6243	300	0	0	-	-	-	0	Bronze Quadav past
+91	Chigoe_past_Small	7266	300	0	0	-	-	-	0	Chigoe_past
+91	Clipper_past	6361	300	0	0	-	-	-	0	Clipper past
+91	Coppercap	789	300	0	0	-	-	-	0	Coppercap
+91	Death_Jacket_CN_RFS	6305	300	0	0	-	-	-	0	Death Jacket CN RFS
+91	Death_Wasp_past	6302	300	0	0	-	-	-	0	Death Wasp past
+91	Delicieuse_Delphine	4702	300	0	2	-	-	-	9000	Delicieuse Delphine
+91	Dragonfly_VIS_RFS	6327	300	0	0	-	-	-	0	Dragonfly VIS RFS
+91	Dyinyinga	1151	300	0	2	-	-	-	7700	Dyinyinga
+91	Emerald_Quadav	1207	300	0	0	-	-	-	0	Emerald Quadav
+91	Erle	6822	300	0	2	-	-	-	6200	Erle
+91	Evil_Spirit_RFS	6505	300	1	0	-	-	-	0	Evil Spirit RFS
+91	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+91	Goblin_Draftee	1652	300	0	0	-	-	-	0	Goblin Draftee
+91	Goblin_Franctireur	1662	300	0	0	-	-	-	0	Goblin Franctireur
+91	Goblin_Patrolman	1695	300	0	0	-	-	-	0	Goblin Patrolman
+91	Goblin_Skirmisher	1713	300	0	0	-	-	-	0	Goblin Skirmisher
+91	Goobbue_Farmer	1757	300	0	0	-	-	-	0	Goobbue Farmer
+91	Hawker_past	6324	300	0	0	-	-	-	0	Hawker past
+91	Heliodor_Quadav	1917	300	0	0	-	-	-	0	Heliodor Quadav
+91	Lycopodium	2456	300	0	0	-	-	-	0	Lycopodium
+91	Midnight_Wings_RFS	6430	300	2	0	-	-	-	0	Midnight Wings RFS
+91	Moon_Bat_Rolanberry_Fields_S	6467	300	2	0	-	-	-	0	Moon_Bat
+91	Ochu	2940	300	0	0	-	-	-	0	Ochu
+91	Old_Quadav_past	6242	300	0	0	-	-	-	0	Old Quadav past
+91	Poison_Leech_past	6400	300	0	0	-	-	-	0	Poison Leech past
+91	Sapphirine_Quadav	3464	300	0	0	-	-	-	0	Sapphirine Quadav
+91	Scabrous_Slug	3492	300	0	0	-	-	-	0	Scabrous Slug
+91	Silver_Quadav	3628	300	0	0	-	-	-	0	Silver Quadav
+91	Sprite	3745	300	0	0	-	-	-	0	Sprite
+91	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+91	Wight_blm_RFS	6573	300	1	0	-	-	-	0	Wight blm RFS
+91	Wight_war_past	6571	300	1	0	-	-	-	0	Wight war past
+91	Worker_Crawler	4375	300	0	0	-	-	-	0	Worker Crawler
+95	Belladonna	5731	6000	0	2	-	-	-	4000	Belladonna
+95	Bumblebee	583	300	0	0	-	-	-	0	Bumblebee
+95	Carrion_Crow	650	300	0	0	-	-	-	0	Carrion Crow
+95	Crawler	831	300	0	0	-	-	-	0	Crawler
+95	Goblin_Draftee	1652	300	0	0	-	-	-	0	Goblin Draftee
+95	Goblin_Franctireur	1662	300	0	0	-	-	-	0	Goblin Franctireur
+95	Goblin_Patrolman	1695	300	0	0	-	-	-	0	Goblin Patrolman
+95	Goblin_Picaroon_Large	7259	300	0	2	-	-	-	0	Goblin_Picaroon
+95	Goblin_Skirmisher	1713	300	0	0	-	-	-	0	Goblin Skirmisher
+95	Jeduah	2145	300	0	2	-	-	-	0	Jeduah
+95	Mad_Fox	2472	300	1	0	-	-	-	0	Mad Fox
+95	Pixie	3148	300	0	0	-	-	-	0	Pixie
+95	Poroggo_Gent	3181	300	8	0	-	-	-	0	Poroggo Gent
+95	Rafflesia	3304	300	0	0	-	-	-	0	Rafflesia
+95	Ramponneau	4710	300	0	2	-	-	-	0	Ramponneau
+95	River_Crab	3371	300	0	0	-	-	-	0	River Crab
+95	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+95	Savanna_Dhalmel	3489	300	0	0	-	-	-	0	Savanna Dhalmel
+95	Savanna_Rarab	3490	300	0	0	-	-	-	0	Savanna Rarab
+95	Tiffenotte	6733	7200	0	2	-	-	-	0	Tiffenotte
+95	Tiny_Lycopodium	3923	300	0	0	-	-	-	0	Tiny Lycopodium
+95	Toad	3934	300	0	0	-	-	-	0	Toad
+95	Yagudo_Acolyte_past	6259	300	0	0	-	-	-	0	Yagudo Acolyte past
+95	Yagudo_Condottiere	4411	300	0	0	-	-	-	0	Yagudo Condottiere
+95	Yagudo_Initiate_past	6260	300	0	0	-	-	-	0	Yagudo Initiate past
+95	Yagudo_Mendicant_past	6262	300	0	0	-	-	-	0	Yagudo Mendicant past
+95	Yagudo_Persecutor_past	4440	300	0	0	-	-	-	0	Yagudo Persecutor past
+95	Yagudo_Piper_past	6263	300	0	0	-	-	-	0	Yagudo Piper past
+95	Yagudo_Scribe_past	6261	300	0	0	-	-	-	0	Yagudo Scribe past
+96	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+96	Carrion_Crow	650	300	0	0	-	-	-	0	Carrion Crow
+96	Death_Jacket_FKNS	6306	300	0	0	-	-	-	0	Death Jacket FKNS
+96	Demoiselle_Desolee	5766	300	0	2	-	-	-	20000	Demoiselle Desolee
+96	Dragonfly_MMS_FKNS	6326	300	0	0	-	-	-	0	Dragonfly MMS FKNS
+96	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+96	Emela-ntouka	4706	0	0	2	-	-	-	5000	Emela-ntouka
+96	Goblin_Pioneer	1698	300	0	0	-	-	-	0	Goblin Pioneer
+96	Jumbo_Rafflesia	2167	300	0	0	-	-	-	0	Jumbo Rafflesia
+96	Kirtimukha	2268	300	0	2	-	-	-	0	Kirtimukha
+96	Lycopodium	2456	300	0	0	-	-	-	0	Lycopodium
+96	Pixie	3148	300	0	0	-	-	-	0	Pixie
+96	Rafflesia	3304	300	0	0	-	-	-	0	Rafflesia
+96	Ratatoskr	4707	300	0	2	-	-	-	0	Ratatoskr
+96	Vorpal_Bunny_past	5355	300	0	0	-	-	-	0	Vorpal Bunny past
+96	Wandering_Sapling_past	4285	300	0	0	-	-	-	0	Wandering Sapling past
+96	War_Lizard_past	5642	300	0	0	-	-	-	0	War Lizard past
+96	War_Lynx	4298	0	128	0	-	-	-	0	War Lynx
+96	Yagudo_Drummer_past	5490	300	0	0	-	-	-	0	Yagudo Drummer past
+96	Yagudo_Herald_past	5486	300	0	0	-	-	-	0	Yagudo Herald past
+96	Yagudo_Interrogator_past	5483	300	0	0	-	-	-	0	Yagudo Interrogator past
+96	Yagudo_Priest_past	5484	300	0	0	-	-	-	0	Yagudo Priest past
+96	Yagudo_Theologist	4456	300	0	0	-	-	-	0	Yagudo Theologist
+96	Yagudo_Votary_past	5489	300	0	0	-	-	-	0	Yagudo Votary past
+97	Axe_Beak	303	300	0	0	-	-	-	0	Axe Beak
+97	Black_Bat_past	6452	300	2	0	-	-	-	0	Black Bat past
+97	Centipedal_Centruroides	5772	300	0	2	-	-	-	9500	Centipedal Centruroides
+97	Dragonfly_MMS_FKNS	6326	300	0	0	-	-	-	0	Dragonfly MMS FKNS
+97	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+97	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+97	Gnat	1628	300	0	0	-	-	-	0	Gnat
+97	Goblin_Bombardier	1639	300	0	0	-	-	-	0	Goblin Bombardier
+97	Goblin_Field_Doctor	1657	300	0	0	-	-	-	0	Goblin Field Doctor
+97	Goblin_Paratrooper	1693	300	0	0	-	-	-	0	Goblin Paratrooper
+97	Goblin_Picket	1697	300	0	0	-	-	-	0	Goblin Picket
+97	Hill_Lizard_past	5641	300	0	0	-	-	-	0	Hill Lizard past
+97	Jubjub_past	6447	300	0	0	-	-	-	0	Jubjub past
+97	Jumbo_Rafflesia	2167	300	0	0	-	-	-	0	Jumbo Rafflesia
+97	Lycopodium	2456	300	0	0	-	-	-	0	Lycopodium
+97	Lynx_MMS	2458	300	0	0	-	-	-	0	Lynx MMS
+97	Mountain_Jubjub	2759	300	0	0	-	-	-	0	Mountain Jubjub
+97	Mountain_Scolopendrid	2760	300	0	0	-	-	-	0	Mountain Scolopendrid
+97	Muq_Shabeel	2772	5400	0	2	-	-	-	9000	Muq Shabeel
+97	Night_Bats_MMS	6435	300	2	0	-	-	-	0	Night Bats MMS
+97	Raptor	3324	300	0	0	-	-	-	0	Raptor
+97	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+97	Scavenging_Hound_past	6529	300	1	0	-	-	-	0	Scavenging Hound past
+97	Scolopendrid	3503	300	0	0	-	-	-	0	Scolopendrid
+97	Sprite	3745	300	0	0	-	-	-	0	Sprite
+97	Stag_Beetle_past	6309	300	0	0	-	-	-	0	Stag Beetle past
+97	Treant_Sapling_past	6355	300	0	0	-	-	-	0	Treant Sapling past
+97	Wandering_Sapling_past	4285	300	0	0	-	-	-	0	Wandering Sapling past
+97	War_Lynx	4298	300	0	0	-	-	-	0	War Lynx
+97	Yagudo_Chanter_past	5493	300	0	0	-	-	-	0	Yagudo Chanter past
+97	Yagudo_Eradicator_past	4417	300	0	0	-	-	-	0	Yagudo Eradicator past
+97	Yagudo_High_Priest_past	5478	300	0	0	-	-	-	0	Yagudo High Priest past
+97	Yagudo_Prelate_past	4442	300	0	0	-	-	-	0	Yagudo Prelate past
+97	Yagudo_Prioress	4446	300	0	0	-	-	-	0	Yagudo Prioress
+97	Yagudo_Sentinel_past	5481	300	0	0	-	-	-	0	Yagudo Sentinel past
+98	Balam-Quitz	329	300	0	2	-	-	-	0	Balam-Quitz
+98	Coquecigrue	792	7200	0	2	-	-	-	12000	Coquecigrue
+98	Diving_Beetle_past	6310	300	0	0	-	-	-	0	Diving Beetle past
+98	Earth_Elemental_Small	7170	300	4	0	-	-	-	0	Earth_Elemental
+98	Gnat	1628	300	0	0	-	-	-	0	Gnat
+98	Goblin_Flagman	1660	300	0	0	-	-	-	0	Goblin Flagman
+98	Goblin_Grenadier	1669	300	0	0	-	-	-	0	Goblin Grenadier
+98	Goblin_Guerrilla	1671	300	0	0	-	-	-	0	Goblin Guerrilla
+98	Goblin_Toxophilite	1740	300	0	0	-	-	-	0	Goblin Toxophilite
+98	Herensugue	5151	7200	0	2	-	-	-	5500	Herensugue
+98	Hill_Lizard_past	5641	300	0	0	-	-	-	0	Hill Lizard past
+98	Hyakinthos	5725	5400	0	2	-	-	-	6200	Hyakinthos
+98	Lycopodium	2456	300	0	0	-	-	-	0	Lycopodium
+98	Lynx_SCS	5348	300	0	0	-	-	-	0	Lynx SCS
+98	Midnight_Wings_SCS	6431	300	2	0	-	-	-	0	Midnight Wings SCS
+98	Moon_Bat_Sauromugue_Champaign_S	6466	300	2	0	-	-	-	0	Moon_Bat
+98	Sandworm	3448	86400	0	2	-	-	-	0	Sandworm
+98	Sauromugue_Skink_past	5646	300	0	0	-	-	-	0	Sauromugue Skink past
+98	Scavenging_Hound_past	6529	300	1	0	-	-	-	0	Scavenging Hound past
+98	Sprite	3745	300	0	0	-	-	-	0	Sprite
+98	Tabar_Beak_past	4949	300	0	0	-	-	-	0	Tabar Beak past
+98	Yagudo_Abbot_outdoor_S	6264	300	0	0	-	-	-	0	Yagudo Abbot outdoor S
+98	Yagudo_Inquisitor_past	5485	300	0	0	-	-	-	0	Yagudo Inquisitor past
+98	Yagudo_Lutenist_past	5492	300	0	0	-	-	-	0	Yagudo Lutenist past
+98	Yagudo_Missionary	4433	300	0	0	-	-	-	0	Yagudo Missionary
+98	Yagudo_Prior_past	5491	300	0	0	-	-	-	0	Yagudo Prior past
+98	Yagudo_Pythoness	4447	300	0	0	-	-	-	0	Yagudo Pythoness
+98	Yagudo_Zealot_past	5482	300	0	0	-	-	-	0	Yagudo Zealot past
+100	Amanita	5421	3600	0	2	-	-	wotg	230	Amanita
+100	Bomb	490	300	8	0	-	-	-	0	Bomb
+100	Carrion_Worm	656	180	0	0	-	-	-	0	Carrion Worm
+100	Ding_Bats	1038	180	2	0	-	-	-	0	Ding Bats
+100	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+100	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+100	Forest_Funguar	1403	300	0	0	-	-	-	0	Forest Funguar
+100	Forest_Hare	1404	180	0	0	-	-	-	0	Forest Hare
+100	Fungus_Beetle	1438	300	0	2	-	-	-	320	Fungus Beetle
+100	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+100	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+100	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+100	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+100	Jaggedy-Eared_Jack	2125	180	0	2	-	-	-	220	Jaggedy-Eared Jack
+100	Mouse_Bat_Ronf	2757	180	2	0	-	-	-	0	Mouse_Bat
+100	Orcish_Fodder	3013	300	0	0	-	-	-	0	Orcish Fodder
+100	Orcish_Grappler	3016	300	0	0	-	-	-	0	Orcish Grappler
+100	Orcish_Mesmerizer	3022	300	0	0	-	-	-	0	Orcish Mesmerizer
+100	River_Crab	3371	180	0	0	-	-	-	0	River Crab
+100	Scarab_Beetle	3494	300	0	0	-	-	-	0	Scarab Beetle
+100	Tainted_Hound	3836	300	1	0	-	-	-	0	Tainted Hound
+100	Tunnel_Worm	4053	60	0	0	-	-	-	0	Tunnel Worm
+100	Wild_Rabbit	4343	60	0	0	-	-	-	0	Wild Rabbit
+100	Wild_Sheep	4344	300	0	0	-	-	-	0	Wild Sheep
+101	Bigmouth_Billy	414	180	0	2	-	-	-	400	Bigmouth Billy
+101	Bomb	490	300	8	0	-	-	-	0	Bomb
+101	Carrion_Worm	656	180	0	0	-	-	-	0	Carrion Worm
+101	Ding_Bats	1038	180	2	0	-	-	-	0	Ding Bats
+101	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+101	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+101	Forest_Funguar	1403	300	0	0	-	-	-	0	Forest Funguar
+101	Forest_Hare	1404	180	0	0	-	-	-	0	Forest Hare
+101	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+101	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+101	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+101	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+101	Mouse_Bat_Ronf	2757	180	2	0	-	-	-	0	Mouse_Bat
+101	Orcish_Fodder	3013	300	0	0	-	-	-	0	Orcish Fodder
+101	Orcish_Grappler	3016	300	0	0	-	-	-	0	Orcish Grappler
+101	Orcish_Mesmerizer	3022	300	0	0	-	-	-	0	Orcish Mesmerizer
+101	Pugil	3221	180	0	0	-	-	-	0	Pugil
+101	Rambukk	5734	3600	0	2	-	-	wotg	420	Rambukk
+101	Scarab_Beetle	3494	300	0	0	-	-	-	0	Scarab Beetle
+101	Swamfisk	3818	180	0	2	-	-	-	0	Swamfisk
+101	Tainted_Hound	3836	300	1	0	-	-	-	0	Tainted Hound
+101	Tunnel_Worm	4053	60	0	0	-	-	-	0	Tunnel Worm
+101	Wild_Rabbit	4343	60	0	0	-	-	-	0	Wild Rabbit
+101	Wild_Sheep	4344	300	0	0	-	-	-	0	Wild Sheep
+102	Acro_Bat	41	300	2	0	-	-	-	0	Acro Bat
+102	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+102	Akbaba_LTP	77	300	0	0	-	-	-	0	Akbaba LTP
+102	Battering_Ram	362	600	0	0	-	-	-	500	Battering Ram
+102	Gale_Bats	1450	300	2	0	-	-	-	0	Gale Bats
+102	Ghost	1514	300	1	0	-	-	-	0	Ghost
+102	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+102	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+102	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+102	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+102	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+102	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+102	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+102	Grass_Funguar	1791	300	0	0	-	-	-	0	Grass Funguar
+102	Grenade	1812	300	8	0	-	-	-	0	Grenade
+102	Huge_Wasp	2003	300	0	0	-	-	-	0	Huge Wasp
+102	Mad_Sheep	2473	300	0	0	-	-	-	0	Mad Sheep
+102	Orcish_Fodder	3013	300	0	0	-	-	-	0	Orcish Fodder
+102	Orcish_Grappler	3016	300	0	0	-	-	-	0	Orcish Grappler
+102	Orcish_Grunt	3017	300	0	0	-	-	-	0	Orcish Grunt
+102	Orcish_Mesmerizer	3022	300	0	0	-	-	-	0	Orcish Mesmerizer
+102	Orcish_Neckchopper	3023	300	0	0	-	-	-	0	Orcish Neckchopper
+102	Orcish_Stonechucker	3033	300	0	0	-	-	-	0	Orcish Stonechucker
+102	Plague_Bats	3152	300	0	0	-	-	-	0	Plague Bats
+102	Poison_Bat	3163	300	2	0	-	-	-	0	Poison Bat
+102	Poison_Funguar_LTP	3164	300	0	0	-	-	-	0	Poison_Funguar
+102	Poltergeist	3170	300	0	0	-	-	-	0	Poltergeist
+102	Rock_Eater	3378	300	0	0	-	-	-	0	Rock Eater
+102	Skeleton_Sorcerer	3646	300	1	0	-	-	-	0	Skeleton Sorcerer
+102	Skeleton_Warrior	3647	300	1	0	-	-	-	0	Skeleton Warrior
+102	Steppe_Hare	3771	300	0	0	-	-	-	0	Steppe Hare
+102	Strolling_Sapling_LTP_KH	3895	300	0	0	-	-	-	0	Strolling_Sapling
+102	Thickshell	3896	300	0	0	-	-	-	0	Thickshell
+102	Tumbling_Truffle	4049	300	0	2	-	-	-	550	Tumbling Truffle
+102	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+102	Wolf_Zombie	4359	300	1	0	-	-	-	0	Wolf Zombie
+103	Beach_Pugil	380	300	0	0	-	-	-	0	Beach Pugil
+103	Bogy	485	300	1	0	-	-	-	0	Bogy
+103	Brutal_Sheep	548	300	0	0	-	-	-	0	Brutal Sheep
+103	Damselfly	899	300	0	0	-	-	-	0	Damselfly
+103	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+103	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+103	Ghoul_blm	1518	300	1	0	-	-	-	0	Ghoul blm
+103	Ghoul_war	1517	300	1	0	-	-	-	0	Ghoul war
+103	Giant_Bat	1522	300	0	0	-	-	-	0	Giant Bat
+103	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+103	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+103	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+103	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+103	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+103	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+103	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+103	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+103	Golden_Bat	1751	300	0	2	-	-	-	640	Golden Bat
+103	Hill_Lizard	1956	300	0	0	-	-	-	0	Hill Lizard
+103	Night_Bats_VD	2877	300	2	0	-	-	-	0	Night_Bats
+103	Sand_Bats	3449	300	0	0	-	-	-	0	Sand Bats
+103	Sand_Hare	3455	300	0	0	-	-	-	0	Sand Hare
+103	Snipper	5733	300	0	0	-	-	-	0	Snipper
+103	Star_Bat	3756	300	2	0	-	-	-	0	Star Bat
+103	Thread_Leech	3901	300	0	0	-	-	-	0	Thread Leech
+103	Valkurm_Emperor	4124	300	0	2	-	-	-	1180	Valkurm Emperor
+103	Will-o-the-Wisp	4345	300	8	0	-	-	-	0	Will-o-the-Wisp
+104	Boggart	483	300	0	0	-	-	-	0	Boggart
+104	Bogy	485	300	1	0	-	-	-	0	Bogy
+104	Brutal_Sheep	548	300	0	0	-	-	-	0	Brutal Sheep
+104	Forest_Leech	1405	300	0	0	-	-	-	0	Forest Leech
+104	Forest_Tiger	1406	300	0	0	-	-	-	0	Forest Tiger
+104	Fradubio	1420	3600	0	2	-	-	-	14000	Fradubio
+104	Fraelissa	1421	3600	0	2	-	-	-	2400	Fraelissa
+104	Ghoul_war	1517	300	1	0	-	-	-	0	Ghoul war
+104	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+104	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+104	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+104	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+104	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+104	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+104	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+104	Jugner_Funguar	2166	300	0	0	-	-	-	0	Jugner Funguar
+104	Land_Pugil	2373	300	0	0	-	-	-	0	Land Pugil
+104	Orcish_Cursemaker	3004	300	0	0	-	-	-	0	Orcish Cursemaker
+104	Orcish_Fighter	3009	300	0	0	-	-	-	0	Orcish Fighter
+104	Orcish_Grunt	3017	300	0	0	-	-	-	0	Orcish Grunt
+104	Orcish_Neckchopper	3023	300	0	0	-	-	-	0	Orcish Neckchopper
+104	Orcish_Serjeant	3032	300	0	0	-	-	-	0	Orcish Serjeant
+104	Orcish_Stonechucker	3033	300	0	0	-	-	-	0	Orcish Stonechucker
+104	Panzer_Percival	3095	300	0	2	-	-	-	1450	Panzer Percival
+104	Scavenging_Hound	3497	300	1	0	-	-	-	0	Scavenging Hound
+104	Screamer	3506	300	0	0	-	-	-	0	Screamer
+104	Snipper	5733	300	0	0	-	-	-	0	Snipper
+104	Stag_Beetle	3752	300	0	0	-	-	-	0	Stag Beetle
+104	Supplespine_Mujwuj	5768	300	0	2	-	-	wotg	3000	Supplespine Mujwuj
+104	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+104	Walking_Tree	4278	300	0	0	-	-	-	0	Walking Tree
+104	Wandering_Sapling	6356	300	0	0	-	-	-	0	Wandering Sapling
+104	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+104	Will-o-the-Wisp	4345	300	8	0	-	-	-	0	Will-o-the-Wisp
+104	Zombie_blm	6574	300	1	0	-	-	-	0	Zombie blm
+105	Ba	316	300	0	0	-	-	-	0	Ba
+105	Clipper	743	300	0	0	-	-	-	0	Clipper
+105	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+105	Evil_Spirit	1266	300	1	0	-	-	-	0	Evil Spirit
+105	Evil_Weapon	1267	300	0	0	-	-	-	0	Evil Weapon
+105	Eyegouger	5852	300	0	2	-	-	wotg	4000	Eyegouger
+105	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+105	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+105	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+105	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+105	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+105	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+105	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+105	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+105	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+105	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+105	Ignis_Fatuus	2054	300	8	0	-	-	-	0	Ignis Fatuus
+105	Mauthe_Doog_BD	2589	300	1	0	-	-	-	0	Mauthe Doog BD
+105	May_Fly	2597	300	0	0	-	-	-	0	May Fly
+105	Orcish_Beastrider	2996	300	0	0	-	-	-	0	Orcish Beastrider
+105	Orcish_Brawler	2998	300	0	0	-	-	-	0	Orcish Brawler
+105	Orcish_Cursemaker	3004	300	0	0	-	-	-	0	Orcish Cursemaker
+105	Orcish_Fighter	3009	300	0	0	-	-	-	0	Orcish Fighter
+105	Orcish_Impaler	3020	300	0	0	-	-	-	0	Orcish Impaler
+105	Orcish_Nightraider	3024	300	0	0	-	-	-	0	Orcish Nightraider
+105	Orcish_Serjeant	3032	300	0	0	-	-	-	0	Orcish Serjeant
+105	Prankster_Maverix	5758	300	0	2	-	-	wotg	5500	Prankster Maverix
+105	Sabertooth_Tiger_CL_BD	3424	300	0	0	-	-	-	0	Sabertooth_Tiger
+105	Stalking_Sapling	3754	300	0	0	-	-	-	0	Stalking Sapling
+105	Tottering_Toby	3979	300	0	2	-	-	-	850	Tottering Toby
+105	Treant	3990	300	0	0	-	-	-	0	Treant
+105	Weeping_Willow	4318	86400	0	2	-	-	-	1875	Weeping Willow
+105	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+105	Wight_war	4337	300	1	0	-	-	-	0	Wight war
+106	Amber_Quadav	103	300	0	0	-	-	-	0	Amber Quadav
+106	Amethyst_Quadav	107	300	0	0	-	-	-	0	Amethyst Quadav
+106	Black_Wolf	441	300	1	0	-	-	-	0	Black Wolf
+106	Ding_Bats	1038	180	2	0	-	-	-	0	Ding Bats
+106	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+106	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+106	Fledermaus	1364	180	2	0	-	-	-	0	Fledermaus
+106	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+106	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+106	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+106	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+106	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+106	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+106	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+106	Huge_Hornet	2000	60	0	0	-	-	-	0	Huge Hornet
+106	Maighdean_Uaine	2490	180	0	2	-	-	-	315	Maighdean Uaine
+106	Maneating_Hornet	2547	180	0	0	-	-	-	0	Maneating Hornet
+106	Ornery_Sheep	3058	300	0	0	-	-	-	0	Ornery Sheep
+106	River_Crab	3371	180	0	0	-	-	-	0	River Crab
+106	Rock_Lizard	3381	300	0	0	-	-	-	0	Rock Lizard
+106	Sand_Pugil	3458	300	0	0	-	-	-	0	Sand Pugil
+106	Shrapnel	3611	300	8	0	-	-	-	0	Shrapnel
+106	Stinging_Sophie	3774	180	0	2	-	-	-	480	Stinging Sophie
+106	Stone_Eater	3780	300	0	0	-	-	-	0	Stone Eater
+106	Tunnel_Worm	4053	60	0	0	-	-	-	0	Tunnel Worm
+106	Vulture	4266	180	0	0	-	-	-	0	Vulture
+106	Walking_Sapling	4277	180	0	0	-	-	-	0	Walking Sapling
+106	Young_Quadav	4477	300	0	0	-	-	-	0	Young Quadav
+107	Amber_Quadav	103	300	0	0	-	-	-	0	Amber Quadav
+107	Amethyst_Quadav	107	300	0	0	-	-	-	0	Amethyst Quadav
+107	Black_Wolf	441	300	1	0	-	-	-	0	Black Wolf
+107	Carnero	645	300	0	2	-	-	-	335	Carnero
+107	Ding_Bats	1038	180	2	0	-	-	-	0	Ding Bats
+107	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+107	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+107	Fledermaus	1364	180	2	0	-	-	-	0	Fledermaus
+107	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+107	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+107	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+107	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+107	Huge_Hornet	2000	60	0	0	-	-	-	0	Huge Hornet
+107	Land_Crab	2372	180	0	0	-	-	-	0	Land Crab
+107	Leaping_Lizzy	2384	300	0	2	-	-	-	230	Leaping Lizzy
+107	Maneating_Hornet	2547	180	0	0	-	-	-	0	Maneating Hornet
+107	Ornery_Sheep	3058	300	0	0	-	-	-	0	Ornery Sheep
+107	Rock_Lizard	3381	300	0	0	-	-	-	0	Rock Lizard
+107	Shrapnel	3611	300	8	0	-	-	-	0	Shrapnel
+107	Stone_Eater	3780	180	0	0	-	-	-	0	Stone Eater
+107	Tunnel_Worm	4053	60	0	0	-	-	-	0	Tunnel Worm
+107	Vulture	4266	180	0	0	-	-	-	0	Vulture
+107	Walking_Sapling	4277	180	0	0	-	-	-	0	Walking Sapling
+107	Young_Quadav	4477	300	0	0	-	-	-	0	Young Quadav
+108	Amber_Quadav	103	300	0	0	-	-	-	0	Amber Quadav
+108	Amethyst_Quadav	107	300	0	0	-	-	-	0	Amethyst Quadav
+108	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+108	Ghost	1514	300	1	0	-	-	-	0	Ghost
+108	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+108	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+108	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+108	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+108	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+108	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+108	Greater_Quadav	1808	300	0	0	-	-	-	0	Greater Quadav
+108	Grenade	1812	300	8	0	-	-	-	0	Grenade
+108	Highlander_Lizard	5545	1200	0	2	-	-	wotg	950	Highlander Lizard
+108	Huge_Wasp	2003	300	0	0	-	-	-	0	Huge Wasp
+108	Mad_Sheep	2473	300	0	0	-	-	-	0	Mad Sheep
+108	Mist_Lizard	2679	300	0	0	-	-	-	0	Mist Lizard
+108	Onyx_Quadav	2986	300	0	0	-	-	-	0	Onyx Quadav
+108	Poltergeist	3170	300	0	0	-	-	-	0	Poltergeist
+108	Rock_Eater	3378	300	0	0	-	-	-	0	Rock Eater
+108	Skeleton_Sorcerer	3646	300	1	0	-	-	-	0	Skeleton Sorcerer
+108	Skeleton_Warrior	3647	300	1	0	-	-	-	0	Skeleton Warrior
+108	Stray_Mary	3785	300	0	2	-	-	-	590	Stray Mary
+108	Strolling_Sapling_LTP_KH	3895	300	0	0	-	-	-	0	Strolling_Sapling
+108	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+108	Tremor_Ram	3995	660	0	0	-	-	-	0	Tremor Ram
+108	Veteran_Quadav	4226	300	0	0	-	-	-	0	Veteran Quadav
+108	Wolf_Zombie	4359	300	1	0	-	-	-	0	Wolf Zombie
+108	Young_Quadav	4477	300	0	0	-	-	-	0	Young Quadav
+109	Black_Bat	433	300	2	0	-	-	-	0	Black Bat
+109	Bloodpool_Vorax	460	300	0	2	-	-	-	800	Bloodpool Vorax
+109	Bog_Bunny	486	300	0	0	-	-	-	0	Bog Bunny
+109	Bog_Dog	487	300	1	0	-	-	-	0	Bog Dog
+109	Bogy	485	300	1	0	-	-	-	0	Bogy
+109	Brass_Quadav	525	300	0	0	-	-	-	0	Brass Quadav
+109	Carnivorous_Crawler	646	300	0	0	-	-	-	0	Carnivorous Crawler
+109	Copper_Quadav	791	300	0	0	-	-	-	0	Copper Quadav
+109	Fox_Fire	1419	300	8	0	-	-	-	0	Fox Fire
+109	Gadfly	1445	300	0	0	-	-	-	0	Gadfly
+109	Ghoul_war	1517	300	1	0	-	-	-	0	Ghoul war
+109	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+109	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+109	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+109	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+109	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+109	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+109	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+109	Goobbue	1756	300	0	0	-	-	-	0	Goobbue
+109	Greater_Quadav	1808	300	0	0	-	-	-	0	Greater Quadav
+109	Jolly_Green	2155	300	0	2	-	-	-	1030	Jolly Green
+109	Land_Pugil	2373	300	0	0	-	-	-	0	Land Pugil
+109	Malboro	2493	300	0	0	-	-	-	0	Malboro
+109	Marsh_Funguar	2579	300	0	0	-	-	-	0	Marsh Funguar
+109	NiZho_Bladebender	4832	300	0	2	-	-	wotg	0	NiZho Bladebender
+109	Night_Bats_MM_PM	2815	300	2	0	-	-	-	0	Night_Bats
+109	Old_Quadav	2965	300	0	0	-	-	-	0	Old Quadav
+109	Onyx_Quadav	2986	300	0	0	-	-	-	0	Onyx Quadav
+109	Snipper	5733	300	0	0	-	-	-	0	Snipper
+109	Thread_Leech	3901	300	0	0	-	-	-	0	Thread Leech
+109	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+109	Veteran_Quadav	4226	300	0	0	-	-	-	0	Veteran Quadav
+109	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+109	Water_Wasp	4314	300	0	0	-	-	-	0	Water Wasp
+109	Zombie_blm	6574	300	1	0	-	-	-	0	Zombie blm
+110	Berry_Grub	394	300	0	0	-	-	-	0	Berry Grub
+110	Black_Triple_Stars	440	300	0	2	-	-	-	0	Black Triple Stars
+110	Brass_Quadav	525	300	0	0	-	-	-	0	Brass Quadav
+110	Bronze_Quadav	538	300	0	0	-	-	-	0	Bronze Quadav
+110	Clipper	743	300	0	0	-	-	-	0	Clipper
+110	Copper_Quadav	791	300	0	0	-	-	-	0	Copper Quadav
+110	Death_Wasp	941	300	0	0	-	-	-	0	Death Wasp
+110	Drooling_Daisy	1124	300	0	2	-	-	-	1400	Drooling Daisy
+110	Eldritch_Edge	5729	300	0	2	-	-	wotg	5096	Eldritch Edge
+110	Evil_Spirit	1266	300	1	0	-	-	-	0	Evil Spirit
+110	Evil_Weapon	1267	300	0	0	-	-	-	0	Evil Weapon
+110	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+110	Garnet_Quadav	1472	300	0	0	-	-	-	0	Garnet Quadav
+110	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+110	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+110	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+110	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+110	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+110	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+110	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+110	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+110	Goobbue_Farmer	1757	300	0	0	-	-	-	0	Goobbue Farmer
+110	Ignis_Fatuus	2054	300	8	0	-	-	-	0	Ignis Fatuus
+110	Midnight_Wings	2649	300	2	0	-	-	-	0	Midnight Wings
+110	Moon_Bat	2735	300	2	0	-	-	-	0	Moon Bat
+110	Ochu	2940	300	0	0	-	-	-	0	Ochu
+110	Old_Quadav	2965	300	0	0	-	-	-	0	Old Quadav
+110	Poison_Leech	3165	300	0	0	-	-	-	0	Poison Leech
+110	Ravenous_Crawler	6025	7200	0	2	-	-	wotg	3500	Ravenous Crawler
+110	Silver_Quadav	3628	300	0	0	-	-	-	0	Silver Quadav
+110	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+110	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+110	Wight_war	4337	300	1	0	-	-	-	0	Wight war
+110	Zircon_Quadav	4506	300	0	0	-	-	-	0	Zircon Quadav
+111	Bat_Eye	374	300	0	0	-	-	-	0	Bat Eye
+111	Calcabrina	5313	5400	0	2	-	-	wotg	4550	Calcabrina
+111	Cold_Gigas	764	300	0	0	-	-	-	0	Cold Gigas
+111	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+111	Gargantua	1461	300	0	2	-	-	-	7000	Gargantua
+111	Ghast_blm	1511	300	0	0	-	-	-	0	Ghast blm
+111	Ghast_war	6549	300	0	0	-	-	-	0	Ghast war
+111	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+111	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+111	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+111	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+111	Goblin_Robber	1709	300	0	0	-	-	-	0	Goblin Robber
+111	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+111	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+111	Goblin_Trader	1741	300	0	0	-	-	-	0	Goblin Trader
+111	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+111	Kirata	2264	300	0	2	-	-	-	3600	Kirata
+111	Living_Statue	2424	300	0	0	-	-	-	0	Living Statue
+111	Lugat	2447	300	0	0	-	-	-	0	Lugat
+111	Nue	2919	300	0	2	-	-	-	2600	Nue
+111	Rime_Gigas	3368	300	0	0	-	-	-	0	Rime Gigas
+111	Sleet_Gigas	3668	300	0	0	-	-	-	0	Sleet Gigas
+111	Snow_Gigas	3688	300	0	0	-	-	-	0	Snow Gigas
+111	Stone_Golem	3781	300	0	0	-	-	-	0	Stone Golem
+111	Tundra_Tiger	4050	300	0	0	-	-	-	0	Tundra Tiger
+112	Barbaric_Weapon	6027	300	0	2	-	-	wotg	6700	Barbaric Weapon
+112	Blizzard_Gigas	453	300	0	0	-	-	-	0	Blizzard Gigas
+112	Boreal_Coeurl	509	300	0	2	-	-	-	26000	Boreal Coeurl
+112	Boreal_Hound	510	300	0	2	-	-	-	26000	Boreal Hound
+112	Boreal_Tiger	511	300	0	2	-	-	-	26000	Boreal Tiger
+112	Cursed_Weapon	868	300	0	0	-	-	-	0	Cursed Weapon
+112	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+112	Demon_Knight	988	300	0	0	-	-	-	0	Demon Knight
+112	Demon_Pawn	991	300	0	0	-	-	-	0	Demon Pawn
+112	Demon_Warlock	995	300	0	0	-	-	-	0	Demon Warlock
+112	Demon_Wizard	997	300	0	0	-	-	-	0	Demon Wizard
+112	Etemmu	1260	300	0	0	-	-	-	0	Etemmu
+112	Evil_Eye	1264	300	0	0	-	-	-	0	Evil Eye
+112	Frost_Gigas	1431	300	0	0	-	-	-	0	Frost Gigas
+112	Graupel_Gigas	1794	300	0	0	-	-	-	0	Graupel Gigas
+112	Hail_Gigas	1874	300	0	0	-	-	-	0	Hail Gigas
+112	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+112	Lost_Soul_blm	2442	300	0	0	-	-	-	0	Lost Soul blm
+112	Lost_Soul_war	6558	300	0	0	-	-	-	0	Lost Soul war
+112	Shadow_Dragon	3575	600	0	0	-	-	-	0	Shadow Dragon
+112	Shadow_Eye	3576	300	0	2	-	-	-	7000	Shadow Eye
+112	Timeworn_Warrior	5851	300	0	2	-	-	wotg	5000	Timeworn Warrior
+113	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+113	Beach_Bunny	378	300	0	0	-	-	-	0	Beach Bunny
+113	Doom_Mage	1083	300	1	0	-	-	-	0	Doom Mage
+113	Doom_Soldier	1085	300	1	0	-	-	-	0	Doom Soldier
+113	Enna-enna	1235	300	8	0	-	-	-	0	Enna-enna
+113	Fantasma	1295	300	1	0	-	-	-	0	Fantasma
+113	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+113	Frostmane	1429	300	0	2	-	-	-	10500	Frostmane
+113	Goblin_Alchemist	1634	300	0	0	-	-	-	0	Goblin Alchemist
+113	Goblin_Bandit	1637	300	0	0	-	-	-	0	Goblin Bandit
+113	Goblin_Mercenary	1687	300	0	0	-	-	-	0	Goblin Mercenary
+113	Goblin_Shepherd	1711	300	0	0	-	-	-	0	Goblin Shepherd
+113	Greater_Manticore	1806	300	0	0	-	-	-	0	Greater Manticore
+113	Killer_Jonny	5889	300	0	2	-	-	wotg	0	Killer Jonny
+113	Robber_Crab	3375	300	0	0	-	-	-	0	Robber Crab
+113	Sand_Cockatrice	3451	300	0	0	-	-	-	0	Sand Cockatrice
+113	Sand_Lizard_CT	5643	300	0	0	-	-	-	0	Sand Lizard CT
+113	Tegmine	5425	7200	0	2	-	-	wotg	10500	Tegmine
+113	Terror_Pugil	3882	300	0	0	-	-	-	0	Terror Pugil
+113	Velociraptor	4218	300	0	0	-	-	-	0	Velociraptor
+113	Zmey_Gorynych	6835	3600	0	2	-	-	wotg	0	Zmey Gorynych
+114	Antican_Auxiliarius	167	300	0	0	-	-	-	0	Antican Auxiliarius
+114	Antican_Centurio	168	300	0	0	-	-	-	0	Antican Centurio
+114	Antican_Decurio	170	300	0	0	-	-	-	0	Antican Decurio
+114	Antican_Faber	173	300	0	0	-	-	-	0	Antican Faber
+114	Antican_Funditor	174	300	0	0	-	-	-	0	Antican Funditor
+114	Antican_Sagittarius	186	300	0	0	-	-	-	0	Antican Sagittarius
+114	Antican_Speculator	189	300	0	0	-	-	-	0	Antican Speculator
+114	Antican_Veles	192	300	0	0	-	-	-	0	Antican Veles
+114	Desert_Dhalmel	1006	300	0	0	-	-	-	0	Desert Dhalmel
+114	Diatryma_Altepa	952	300	0	0	-	-	-	0	Diatryma
+114	Donnergugi	5764	300	0	2	-	-	wotg	5500	Donnergugi
+114	Doom_Scorpion	1084	300	0	0	-	-	-	0	Doom Scorpion
+114	Dune_Widow	1138	300	0	2	-	-	-	4300	Dune Widow
+114	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+114	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+114	Flesh_Eater_EAD	1239	300	2	0	-	-	-	0	Flesh Eater EAD
+114	Giant_Spider	1539	300	0	0	-	-	-	0	Giant Spider
+114	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+114	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+114	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+114	Goblin_Robber	1709	300	0	0	-	-	-	0	Goblin Robber
+114	Goblin_Trader	1741	300	0	0	-	-	-	0	Goblin Trader
+114	Lesser_Manticore	2398	300	0	0	-	-	-	0	Lesser Manticore
+114	Lost_Soul_blm	2442	300	1	0	-	-	-	0	Lost Soul blm
+114	Lost_Soul_war	6558	300	1	0	-	-	-	0	Lost Soul war
+114	Sabotender	3426	300	0	0	-	-	-	0	Sabotender
+114	Sabotender_Corrido	5891	7200	0	2	-	-	wotg	9000	Sabotender Corrido
+114	Sand_Beetle	3450	300	0	0	-	-	-	0	Sand Beetle
+115	Balloon	332	300	8	0	-	-	-	0	Balloon
+115	Bumblebee	583	60	0	0	-	-	-	0	Bumblebee
+115	Carrion_Crow	650	180	0	0	-	-	-	0	Carrion Crow
+115	Crawler	831	300	0	0	-	-	-	0	Crawler
+115	Crawler_2	831	300	0	0	-	-	-	0	Crawler
+115	Giant_Bee	1524	180	0	0	-	-	-	0	Giant Bee
+115	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+115	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+115	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+115	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+115	Mad_Fox	2472	300	1	0	-	-	-	0	Mad Fox
+115	Magicked_Bones_blm	6562	300	1	0	-	-	-	0	Magicked Bones blm
+115	Magicked_Bones_club	2475	300	1	0	-	-	-	0	Magicked Bones club
+115	Mandragora	2546	300	0	0	-	-	-	0	Mandragora
+115	Nunyenunc	2921	180	0	2	-	-	-	335	Nunyenunc
+115	River_Crab	3371	180	0	0	-	-	-	0	River Crab
+115	Savanna_Rarab	3490	180	0	0	-	-	-	0	Savanna Rarab
+115	Tiny_Mandragora	3924	60	0	0	-	-	-	0	Tiny Mandragora
+115	Tom_Tit_Tat	3947	300	0	2	-	-	-	540	Tom Tit Tat
+115	Yagudo_Acolyte	4405	300	0	0	-	-	-	0	Yagudo Acolyte
+115	Yagudo_Initiate	4426	300	0	0	-	-	-	0	Yagudo Initiate
+115	Yagudo_Scribe	4448	300	0	0	-	-	-	0	Yagudo Scribe
+116	Balloon	332	300	8	0	-	-	-	0	Balloon
+116	Bumblebee	583	60	0	0	-	-	-	0	Bumblebee
+116	Carrion_Crow	650	180	0	0	-	-	-	0	Carrion Crow
+116	Crawler	831	300	0	0	-	-	-	0	Crawler
+116	Giant_Bee	1524	180	0	0	-	-	-	0	Giant Bee
+116	Goblin_Digger_near	1648	300	0	0	-	-	-	0	Goblin_Digger
+116	Goblin_Fisher	1659	300	0	0	-	-	-	0	Goblin Fisher
+116	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+116	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+116	Mad_Fox	2472	300	1	0	-	-	-	0	Mad Fox
+116	Magicked_Bones_blm	6562	300	1	0	-	-	-	0	Magicked Bones blm
+116	Magicked_Bones_club	2475	300	1	0	-	-	-	0	Magicked Bones club
+116	Mandragora	2546	180	0	0	-	-	-	0	Mandragora
+116	Pug_Pugil	3222	180	0	0	-	-	-	0	Pug Pugil
+116	River_Crab	3371	180	0	0	-	-	-	0	River Crab
+116	Savanna_Rarab	3490	180	0	0	-	-	-	0	Savanna Rarab
+116	Sharp-Eared_Ropipi	3587	180	0	2	-	-	-	290	Sharp-Eared Ropipi
+116	Spiny_Spipi	3734	300	0	2	-	-	-	560	Spiny Spipi
+116	Tiny_Mandragora	3924	60	0	0	-	-	-	0	Tiny Mandragora
+116	Yagudo_Acolyte	4405	300	0	0	-	-	-	0	Yagudo Acolyte
+116	Yagudo_Initiate	4426	300	0	0	-	-	-	0	Yagudo Initiate
+116	Yagudo_Scribe	4448	300	0	0	-	-	-	0	Yagudo Scribe
+117	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+117	Akbaba_TC	5079	300	0	0	-	-	-	0	Akbaba TC
+117	Barghest	342	300	1	0	-	-	-	0	Barghest
+117	Canyon_Crawler	624	300	0	0	-	-	-	0	Canyon Crawler
+117	Canyon_Rarab	626	300	0	0	-	-	-	0	Canyon Rarab
+117	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+117	Ghost	1514	300	1	0	-	-	-	0	Ghost
+117	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+117	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+117	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+117	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+117	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+117	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+117	Grenade	1812	300	8	0	-	-	-	0	Grenade
+117	Herbage_Hunter	4571	300	0	2	-	-	wotg	1320	Herbage Hunter
+117	Killer_Bee	2228	300	0	0	-	-	-	0	Killer Bee
+117	Poltergeist	3170	300	0	0	-	-	-	0	Poltergeist
+117	Pygmaioi	3240	300	0	0	-	-	-	0	Pygmaioi
+117	Serpopard_Ishtar	3550	300	0	2	-	-	-	620	Serpopard Ishtar
+117	Skeleton_Sorcerer	3646	300	1	0	-	-	-	0	Skeleton Sorcerer
+117	Skeleton_Warrior	3647	300	1	0	-	-	-	0	Skeleton Warrior
+117	Strolling_Sapling	3792	300	0	0	-	-	-	0	Strolling Sapling
+117	Wild_Dhalmel	4341	300	0	0	-	-	-	0	Wild Dhalmel
+117	Yagudo_Acolyte	4405	300	0	0	-	-	-	0	Yagudo Acolyte
+117	Yagudo_Initiate	4426	300	0	0	-	-	-	0	Yagudo Initiate
+117	Yagudo_Mendicant	4432	300	0	0	-	-	-	0	Yagudo Mendicant
+117	Yagudo_Persecutor	4439	300	0	0	-	-	-	0	Yagudo Persecutor
+117	Yagudo_Piper	4441	300	0	0	-	-	-	0	Yagudo Piper
+117	Yagudo_Scribe	4448	300	0	0	-	-	-	0	Yagudo Scribe
+118	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+118	Backoo	5344	0	0	2	-	-	wotg	2700	Backoo
+118	Bogy	485	300	1	0	-	-	-	0	Bogy
+118	Buburimboo	552	300	0	2	-	-	-	820	Buburimboo
+118	Bull_Dhalmel	578	300	0	0	-	-	-	0	Bull Dhalmel
+118	Carnivorous_Crawler	646	300	0	0	-	-	-	0	Carnivorous Crawler
+118	Ghoul_blm	1518	300	1	0	-	-	-	0	Ghoul blm
+118	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+118	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+118	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+118	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+118	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+118	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+118	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+118	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+118	Helldiver	1919	300	0	2	-	-	-	1180	Helldiver
+118	Mighty_Rarab	2652	300	0	0	-	-	-	0	Mighty Rarab
+118	Poison_Leech	3165	300	0	0	-	-	-	0	Poison Leech
+118	Shoal_Pugil_3608	3608	300	0	0	-	-	-	0	Shoal_Pugil
+118	Snipper	5733	300	0	0	-	-	-	0	Snipper
+118	Sylvestre	3830	300	0	0	-	-	-	0	Sylvestre
+118	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+118	Will-o-the-Wisp	4345	300	8	0	-	-	-	0	Will-o-the-Wisp
+118	Zombie_war	4516	300	1	0	-	-	-	0	Zombie war
+118	Zu	4523	300	0	0	-	-	-	0	Zu
+119	Axe_Beak	303	300	0	0	-	-	-	0	Axe Beak
+119	Black_Bat	433	300	2	0	-	-	-	0	Black Bat
+119	Boggart	483	300	0	0	-	-	-	0	Boggart
+119	Bogy	485	300	1	0	-	-	-	0	Bogy
+119	Chonchon	5727	3600	0	2	-	-	wotg	3154	Chonchon
+119	Coeurl	759	300	0	0	-	-	-	0	Coeurl
+119	Crane_Fly	827	300	0	0	-	-	-	0	Crane Fly
+119	Daggerclaw_Dracos	890	300	0	2	-	-	-	780	Daggerclaw Dracos
+119	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+119	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+119	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+119	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+119	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+119	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+119	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+119	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+119	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+119	Hill_Lizard	1956	300	0	0	-	-	-	0	Hill Lizard
+119	Jubjub	2163	300	0	0	-	-	-	0	Jubjub
+119	Naa_Zeku_the_Unwaiting	5771	300	0	2	-	-	wotg	3800	Naa Zeku the Unwaiting
+119	Night_Bats_MM_PM	2815	300	2	0	-	-	-	0	Night_Bats
+119	Patripatan	4575	300	0	2	-	-	wotg	0	Patripatan
+119	Raptor	3324	300	0	0	-	-	-	0	Raptor
+119	Scavenging_Hound	3497	300	1	0	-	-	-	0	Scavenging Hound
+119	Stag_Beetle	3752	300	0	0	-	-	-	0	Stag Beetle
+119	Wandering_Sapling	6356	300	0	0	-	-	-	0	Wandering Sapling
+119	Will-o-the-Wisp	4345	300	8	0	-	-	-	0	Will-o-the-Wisp
+119	Yagudo_Mendicant	4432	300	0	0	-	-	-	0	Yagudo Mendicant
+119	Yagudo_Persecutor	4439	300	0	0	-	-	-	0	Yagudo Persecutor
+119	Yagudo_Piper	4441	300	0	0	-	-	-	0	Yagudo Piper
+119	Yagudo_Priest	4444	300	0	0	-	-	-	0	Yagudo Priest
+119	Yagudo_Theologist	4456	300	0	0	-	-	-	0	Yagudo Theologist
+119	Yagudo_Votary	4459	300	0	0	-	-	-	0	Yagudo Votary
+119	Zombie_blm	6574	300	1	0	-	-	-	0	Zombie blm
+119	Zombie_war	4516	300	1	0	-	-	-	0	Zombie war
+120	Bashe	6583	300	0	2	-	-	wotg	3300	Bashe
+120	Blighting_Brand	5730	300	0	2	-	-	wotg	4900	Blighting Brand
+120	Champaign_Coeurl	690	300	0	0	-	-	-	0	Champaign Coeurl
+120	Deadly_Dodo	931	300	0	2	-	-	-	4700	Deadly Dodo
+120	Diving_Beetle	1065	300	0	0	-	-	-	0	Diving Beetle
+120	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+120	Evil_Spirit	1266	300	1	0	-	-	-	0	Evil Spirit
+120	Evil_Weapon	1267	300	0	0	-	-	-	0	Evil Weapon
+120	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+120	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+120	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+120	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+120	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+120	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+120	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+120	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+120	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+120	Hill_Lizard	1956	300	0	0	-	-	-	0	Hill Lizard
+120	Ignis_Fatuus	2054	300	8	0	-	-	-	0	Ignis Fatuus
+120	Midnight_Wings	2649	300	2	0	-	-	-	0	Midnight Wings
+120	Moon_Bat	2735	300	2	0	-	-	-	0	Moon Bat
+120	Sabertooth_Tiger_SC	3209	300	0	0	-	-	-	0	Sabertooth_Tiger
+120	Sauromugue_Skink	3485	300	0	0	-	-	-	0	Sauromugue Skink
+120	Tabar_Beak	3831	300	0	0	-	-	-	0	Tabar Beak
+120	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+120	Thunderclaw_Thuban	5873	5400	0	2	-	-	wotg	4000	Thunderclaw Thuban
+120	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+120	Wight_war	4337	300	1	0	-	-	-	0	Wight war
+120	Yagudo_Drummer	4416	300	0	0	-	-	-	0	Yagudo Drummer
+120	Yagudo_Herald	4423	300	0	0	-	-	-	0	Yagudo Herald
+120	Yagudo_Interrogator	4428	300	0	0	-	-	-	0	Yagudo Interrogator
+120	Yagudo_Oracle	4437	300	0	0	-	-	-	0	Yagudo Oracle
+120	Yagudo_Priest	4444	300	0	0	-	-	-	0	Yagudo Priest
+120	Yagudo_Theologist	4456	300	0	0	-	-	-	0	Yagudo Theologist
+120	Yagudo_Votary	4459	300	0	0	-	-	-	0	Yagudo Votary
+122	Apocalyptic_Weapon	199	300	0	0	-	-	-	0	Apocalyptic Weapon
+122	Cannonball	623	300	8	0	-	-	-	0	Cannonball
+122	Cursed_Puppet	867	300	0	0	-	-	-	0	Cursed Puppet
+122	Darksteel_Golem	906	300	0	0	-	-	-	0	Darksteel Golem
+122	Infernal_Weapon	2077	300	0	0	-	-	-	9600	Infernal Weapon
+122	Killing_Weapon	2231	300	0	0	-	-	-	0	Killing Weapon
+122	Magic_Flagon	2476	300	0	0	-	-	-	0	Magic Flagon
+122	Martinet	5426	7200	0	2	-	-	wotg	0	Martinet
+122	Mythril_Golem	2793	300	0	0	-	-	-	0	Mythril Golem
+122	Nargun	5842	7200	0	2	-	-	wotg	11000	Nargun
+122	Nightmare_Vase	2873	300	0	2	-	-	-	8400	Nightmare Vase
+122	Ominous_Weapon	2974	300	0	0	-	-	-	0	Ominous Weapon
+122	Rogue_Receptacle	3420	300	0	2	-	-	wotg	7000	Rogue Receptacle
+122	Shikigami_Weapon	3603	76500	0	2	-	-	-	14000	Shikigami Weapon
+122	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+122	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+123	Creek_Sahagin	833	300	0	0	-	-	-	0	Creek Sahagin
+123	Death_Jacket_jungle	6307	300	0	0	-	-	-	0	Death Jacket jungle
+123	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+123	Goblin_Digger_jungle	6659	300	0	0	-	-	-	0	Goblin_Digger
+123	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+123	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+123	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+123	Goblin_Robber	1709	300	0	0	-	-	-	0	Goblin Robber
+123	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+123	Ivory_Lizard	2110	300	0	0	-	-	-	0	Ivory Lizard
+123	Jungle_Coeurl	2168	300	0	0	-	-	-	0	Jungle Coeurl
+123	Koropokkur	5736	3600	0	2	-	-	wotg	2500	Koropokkur
+123	Lava_Bomb	2379	300	8	0	-	-	-	0	Lava Bomb
+123	Makara	2491	300	0	0	-	-	-	0	Makara
+123	Mischievous_Micholas	2677	300	0	2	-	-	-	5400	Mischievous Micholas
+123	Overgrown_Rose	3073	300	0	0	-	-	-	0	Overgrown Rose
+123	River_Sahagin	3373	300	0	0	-	-	-	0	River Sahagin
+123	Soldier_Crawler	7034	300	0	0	-	-	-	0	Soldier Crawler
+123	Stream_Sahagin	3788	300	0	0	-	-	-	0	Stream Sahagin
+123	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+123	Young_Opo-opo	4476	300	0	0	-	-	-	0	Young Opo-opo
+123	Yuhtunga_Mandragora	4482	300	0	0	-	-	-	0	Yuhtunga Mandragora
+124	Acolnahuacatl	5858	7200	0	2	-	-	wotg	7700	Acolnahuacatl
+124	Anemone	136	300	0	0	-	-	-	0	Anemone
+124	Big_Jaw	5123	300	0	0	-	-	-	0	Big Jaw
+124	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+124	Goblin_Bouncer	1641	300	0	0	-	-	-	0	Goblin Bouncer
+124	Goblin_Digger_jungle	6659	300	0	0	-	-	-	0	Goblin_Digger
+124	Goblin_Hunter	1677	300	0	0	-	-	-	0	Goblin Hunter
+124	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+124	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+124	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+124	Goblin_Robber	1709	300	0	0	-	-	-	0	Goblin Robber
+124	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+124	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+124	Goblin_Trader	1741	300	0	0	-	-	-	0	Goblin Trader
+124	Hoar-knuckled_Rimberry	5857	300	0	2	-	-	wotg	7250	Hoar-knuckled Rimberry
+124	Master_Coeurl	2585	300	0	0	-	-	-	0	Master Coeurl
+124	Puroboros	3232	300	8	0	-	-	-	0	Puroboros
+124	Tonberry_Chopper	3950	300	0	0	-	-	-	0	Tonberry Chopper
+124	Tonberry_Creeper	3951	300	0	0	-	-	-	0	Tonberry Creeper
+124	Tonberry_Harasser	3956	300	0	0	-	-	-	0	Tonberry Harasser
+124	Tonberry_Hexer	3958	300	0	0	-	-	-	0	Tonberry Hexer
+124	Tonberry_Jinxer	3960	300	0	0	-	-	-	0	Tonberry Jinxer
+124	Tonberry_Shadower	3966	300	0	0	-	-	-	0	Tonberry Shadower
+124	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+124	White_Lizard	4334	300	0	0	-	-	-	0	White Lizard
+124	Worker_Crawler	4375	300	0	0	-	-	-	0	Worker Crawler
+124	Yhoator_Mandragora	4470	300	0	0	-	-	-	0	Yhoator Mandragora
+124	Yhoator_Wasp	4471	300	0	0	-	-	-	0	Yhoator Wasp
+124	Young_Opo-opo	4476	300	0	0	-	-	-	0	Young Opo-opo
+125	Antican_Eques	171	300	0	0	-	-	-	0	Antican Eques
+125	Antican_Essedarius	172	300	0	0	-	-	-	0	Antican Essedarius
+125	Antican_Hoplomachus	176	300	0	0	-	-	-	0	Antican Hoplomachus
+125	Antican_Lanista	177	300	0	0	-	-	-	0	Antican Lanista
+125	Antican_Retiarius	185	300	0	0	-	-	-	0	Antican Retiarius
+125	Antican_Secutor	187	300	0	0	-	-	-	0	Antican Secutor
+125	Cactuar	596	300	0	0	-	-	-	0	Cactuar
+125	Cactuar_Cantautor	597	300	0	2	-	-	-	6000	Cactuar Cantautor
+125	Calchas	5862	300	0	2	-	-	wotg	9000	Calchas
+125	Celphie	670	300	0	2	-	-	-	2000	Celphie
+125	Desert_Beetle	1004	300	0	0	-	-	-	0	Desert Beetle
+125	Desert_Dhalmel	1006	300	0	0	-	-	-	0	Desert Dhalmel
+125	Desert_Manticore	1007	300	0	0	-	-	-	0	Desert Manticore
+125	Desert_Spider	1009	300	0	0	-	-	-	0	Desert Spider
+125	Desert_Worm	1010	300	2	0	-	-	-	0	Desert Worm
+125	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+125	Fallen_Knight	1287	300	1	0	-	-	-	0	Fallen Knight
+125	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+125	Goblin_Bouncer	1641	300	0	0	-	-	-	0	Goblin Bouncer
+125	Goblin_Digger_far	6658	300	0	0	-	-	-	0	Goblin_Digger
+125	Goblin_Enchanter	1654	300	0	0	-	-	-	0	Goblin Enchanter
+125	Goblin_Hunter	1677	300	0	0	-	-	-	0	Goblin Hunter
+125	Goblin_Welldigger	1745	300	0	0	-	-	-	0	Goblin Welldigger
+125	Lich	2407	300	1	0	-	-	-	0	Lich
+125	Phorusrhacos	3133	300	0	0	-	-	-	0	Phorusrhacos
+125	Picolaton	6850	300	0	2	-	-	wotg	6900	Picolaton
+125	Tulwar_Scorpion	4048	300	0	0	-	-	-	0	Tulwar Scorpion
+126	Acrophies	40	300	0	0	-	-	-	0	Acrophies
+126	Ancient_Bat_Qufim	53	300	2	0	-	-	-	0	Ancient_Bat
+126	Atkorkamuy	6854	1800	0	2	-	-	wotg	0	Atkorkamuy
+126	Banshee	338	300	1	0	-	-	-	0	Banshee
+126	Clipper	743	300	0	0	-	-	-	0	Clipper
+126	Dancing_Weapon	900	300	0	0	-	-	-	0	Dancing Weapon
+126	Dark_Bats	909	300	2	0	-	-	-	0	Dark Bats
+126	Giant_Ascetic	1521	300	0	0	-	-	-	0	Giant Ascetic
+126	Giant_Hunter	1530	300	0	0	-	-	-	0	Giant Hunter
+126	Giant_Ranger	1536	300	0	0	-	-	-	0	Giant Ranger
+126	Giant_Trapper	1540	300	0	0	-	-	-	0	Giant Trapper
+126	Glow_Bat	1625	300	2	0	-	-	-	0	Glow Bat
+126	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+126	Greater_Pugil_QI	1807	300	0	0	-	-	-	0	Greater_Pugil
+126	Kraken	2286	1800	0	0	-	-	-	1220	Kraken
+126	Land_Worm_Qufim	2374	300	0	0	-	-	-	0	Land_Worm
+126	Light_Elemental	2413	300	4	0	-	-	-	0	Light Elemental
+126	Qoofim	6024	3600	0	2	-	-	wotg	4000	Qoofim
+126	Seeker_Bats_KT_RP_Qufim	3642	300	0	0	-	-	-	0	Seeker_Bats
+126	Slippery_Sucker	5848	300	0	2	-	-	wotg	3500	Slippery Sucker
+126	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+126	Trickster_Kinetix	4004	300	0	2	-	-	-	0	Trickster Kinetix
+126	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+126	Wight_war	4337	300	1	0	-	-	-	0	Wight war
+128	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+128	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+128	Peryton	3120	300	0	0	-	-	-	0	Peryton
+128	Valley_Manticore	4125	300	0	0	-	-	-	0	Valley Manticore
+128	Velociraptor	4218	300	0	0	-	-	-	0	Velociraptor
+140	Cheiroptera_GO	706	300	0	0	-	-	-	0	Cheiroptera GO
+140	Ghelsba_Pugil	1513	300	0	0	-	-	-	0	Ghelsba Pugil
+140	Orcish_Barricader	2995	4200	0	0	-	-	-	380	Orcish Barricader
+140	Orcish_Fodder	3013	300	0	0	-	-	-	0	Orcish Fodder
+140	Orcish_Grappler	3016	300	0	0	-	-	-	0	Orcish Grappler
+140	Orcish_Grunt	3017	300	0	0	-	-	-	0	Orcish Grunt
+140	Orcish_Mesmerizer	3022	300	0	0	-	-	-	0	Orcish Mesmerizer
+140	Orcish_Neckchopper	3023	300	0	0	-	-	-	0	Orcish Neckchopper
+140	Orcish_Stonechucker	3033	300	0	0	-	-	-	0	Orcish Stonechucker
+140	Orcish_Stonelauncher	3034	300	0	0	-	-	-	0	Orcish Stonelauncher
+140	Orcish_Wallbreacher	3042	3900	0	0	-	-	-	280	Orcish Wallbreacher
+140	Spectacled_Bats_GO	3918	300	2	0	-	-	-	0	Spectacled_Bats
+140	Thousandarm_Deshglesh	3899	300	0	2	-	-	-	380	Thousandarm Deshglesh
+140	Toadstool	3939	300	0	0	-	-	-	0	Toadstool
+140	Warchief_Vatgit	4290	600	0	2	-	-	-	260	Warchief Vatgit
+140	Watch_Lizard	4306	300	0	0	-	-	-	0	Watch Lizard
+141	Cheiroptera_FG	6454	480	2	0	-	-	-	0	Cheiroptera FG
+141	Hundredscar_Hajwaj	2009	480	0	2	-	-	-	0	Hundredscar Hajwaj
+141	Kegpaunch_Doshgnosh	5845	3600	0	2	-	-	wotg	800	Kegpaunch Doshgnosh
+141	Orcish_Cursemaker	3004	600	0	0	-	-	-	0	Orcish Cursemaker
+141	Orcish_Fighter	3009	480	0	0	-	-	-	0	Orcish Fighter
+141	Orcish_Flamethrower	3012	480	0	0	-	-	-	0	Orcish Flamethrower
+141	Orcish_Fodder	3013	480	0	0	-	-	-	0	Orcish Fodder
+141	Orcish_Grappler	3016	480	0	0	-	-	-	0	Orcish Grappler
+141	Orcish_Grunt	3017	480	0	0	-	-	-	0	Orcish Grunt
+141	Orcish_Mesmerizer	3022	480	0	0	-	-	-	0	Orcish Mesmerizer
+141	Orcish_Neckchopper	3023	480	0	0	-	-	-	0	Orcish Neckchopper
+141	Orcish_Panzer	3028	3600	0	2	-	-	-	760	Orcish Panzer
+141	Orcish_Serjeant	3032	600	0	0	-	-	-	0	Orcish Serjeant
+141	Orcish_Stonechucker	3033	480	0	0	-	-	-	0	Orcish Stonechucker
+141	Sentry_Lizard	3545	480	0	0	-	-	-	0	Sentry Lizard
+141	Spectacled_Bats_FG	3721	480	2	0	-	-	-	0	Spectacled_Bats
+142	Ashmaker_Gotblut	259	480	0	2	-	-	-	500	Ashmaker Gotblut
+142	Grotto_Bats	1825	480	0	0	-	-	-	0	Grotto Bats
+142	Orcish_Cursemaker	3004	600	0	0	-	-	-	0	Orcish Cursemaker
+142	Orcish_Fighter	3009	600	0	0	-	-	-	0	Orcish Fighter
+142	Orcish_Grunt	3017	480	0	0	-	-	-	0	Orcish Grunt
+142	Orcish_Neckchopper	3023	480	0	0	-	-	-	0	Orcish Neckchopper
+142	Orcish_Serjeant	3032	600	0	0	-	-	-	0	Orcish Serjeant
+142	Orcish_Stonechucker	3033	480	0	0	-	-	-	0	Orcish Stonechucker
+142	Riding_Lizard	3363	480	0	0	-	-	-	0	Riding Lizard
+142	Stealth_Bat	3761	480	0	0	-	-	-	0	Stealth Bat
+143	Amber_Quadav	103	480	0	0	-	-	-	0	Amber Quadav
+143	Amethyst_Quadav	107	480	0	0	-	-	-	0	Amethyst Quadav
+143	BeHya_Hundredwall	5774	600	0	2	-	-	wotg	775	BeHya Hundredwall
+143	Brass_Quadav	525	600	0	0	-	-	-	0	Brass Quadav
+143	BuGhi_Howlblade	590	480	0	2	-	-	-	0	BuGhi Howlblade
+143	Cave_Funguar	663	480	0	0	-	-	-	0	Cave Funguar
+143	Copper_Beetle	790	480	0	0	-	-	-	0	Copper Beetle
+143	Copper_Quadav	791	600	0	0	-	-	-	0	Copper Quadav
+143	Greater_Quadav	1808	480	0	0	-	-	-	0	Greater Quadav
+143	Mine_Scorpion	2674	480	0	0	-	-	-	0	Mine Scorpion
+143	NoMho_Crimsonarmor	2916	86400	0	2	-	-	-	880	NoMho Crimsonarmor
+143	Old_Quadav	2965	600	0	0	-	-	-	0	Old Quadav
+143	Onyx_Quadav	2986	480	0	0	-	-	-	0	Onyx Quadav
+143	Pit_Hare	3143	480	0	0	-	-	-	0	Pit Hare
+143	QuVho_Deathhurler	5420	3600	0	2	-	-	wotg	480	QuVho Deathhurler
+143	Rabid_Rat	3300	480	0	0	-	-	-	0	Rabid Rat
+143	Scimitar_Scorpion	3500	480	0	0	-	-	-	0	Scimitar Scorpion
+143	Veteran_Quadav	4226	480	0	0	-	-	-	0	Veteran Quadav
+143	Young_Quadav	4477	480	0	0	-	-	-	0	Young Quadav
+143	ZiGhi_Boneeater	4511	480	0	2	-	-	-	625	ZiGhi Boneeater
+145	Digger_Wasp_aggro	6071	480	0	0	-	-	-	0	Digger_Wasp
+145	Dirt_Eater	1047	480	0	0	-	-	-	0	Dirt Eater
+145	Earth_Eater	1159	480	0	0	-	-	-	0	Earth Eater
+145	Eyy_Mon_the_Ironbreaker	1277	300	0	2	-	-	-	310	Eyy Mon the Ironbreaker
+145	Giant_Pugil	1535	480	0	0	-	-	-	0	Giant Pugil
+145	Giddeus_Bee	1543	480	0	0	-	-	-	0	Giddeus Bee
+145	Giddeus_Pugil	1544	480	0	0	-	-	-	0	Giddeus Pugil
+145	Hoo_Mjuu_the_Torrent	1988	480	0	2	-	-	-	850	Hoo Mjuu the Torrent
+145	Juu_Duzu_the_Whirlwind	2170	480	0	2	-	-	-	520	Juu Duzu the Whirlwind
+145	Quu_Xijo_the_Illusory	5850	3600	0	2	-	-	wotg	900	Quu Xijo the Illusory
+145	Vuu_Puqu_the_Beguiler	4267	480	0	2	-	-	-	960	Vuu Puqu the Beguiler
+145	Yagudo_Acolyte	4405	480	0	0	-	-	-	0	Yagudo Acolyte
+145	Yagudo_Initiate	4426	480	0	0	-	-	-	0	Yagudo Initiate
+145	Yagudo_Mendicant	4432	480	0	0	-	-	-	0	Yagudo Mendicant
+145	Yagudo_Persecutor	4439	480	0	0	-	-	-	0	Yagudo Persecutor
+145	Yagudo_Piper	4441	480	0	0	-	-	-	0	Yagudo Piper
+145	Yagudo_Priest	4444	600	0	0	-	-	-	0	Yagudo Priest
+145	Yagudo_Scribe	4448	480	0	0	-	-	-	0	Yagudo Scribe
+145	Yagudo_Theologist	4456	600	0	0	-	-	-	0	Yagudo Theologist
+145	Yagudo_Votary	4459	600	0	0	-	-	-	0	Yagudo Votary
+145	Zhuu_Buxu_the_Silent	4502	300	0	2	-	-	-	300	Zhuu Buxu the Silent
+147	Ancient_Quadav	125	960	0	0	-	-	-	0	Ancient Quadav
+147	BiGho_Headtaker_B	427	600	0	2	-	-	-	1050	BiGho_Headtaker
+147	Big_Jaw_Beadeaux	7309	720	0	0	-	-	-	0	Big_Jaw
+147	Big_Jaw_Large	7184	720	0	0	-	-	-	0	Big_Jaw
+147	Brass_Quadav	525	600	0	0	-	-	-	0	Brass Quadav
+147	Bronze_Quadav	538	720	0	0	-	-	-	0	Bronze Quadav
+147	Broo	539	840	0	0	-	-	-	0	Broo
+147	Caterpillar	659	600	0	0	-	-	-	0	Caterpillar
+147	Charging_Sheep	696	600	0	0	-	-	-	0	Charging Sheep
+147	Copper_Quadav	791	600	0	0	-	-	-	0	Copper Quadav
+147	DaDha_Hundredmask	928	600	0	2	-	-	-	1530	DaDha Hundredmask
+147	Darksteel_Quadav	907	960	0	0	-	-	-	0	Darksteel Quadav
+147	DeVyu_Headhunter	1023	300	0	2	-	-	-	1870	DeVyu Headhunter
+147	Elder_Quadav	1192	840	0	0	-	-	-	0	Elder Quadav
+147	Emerald_Quadav	1207	840	0	0	-	-	-	0	Emerald Quadav
+147	GaBhu_Unvanquished	1482	840	0	2	-	-	-	3500	GaBhu Unvanquished
+147	Garnet_Quadav	1472	720	0	0	-	-	-	0	Garnet Quadav
+147	GeDha_Evileye	1509	600	0	2	-	-	-	1400	GeDha Evileye
+147	Gloop_Large	7183	840	0	0	-	-	-	0	Gloop
+147	GoBhu_Gascon	1778	300	0	2	-	-	-	1500	GoBhu Gascon
+147	Gold_Quadav	1753	960	0	0	-	-	-	0	Gold Quadav
+147	Iron_Quadav	2102	840	0	0	-	-	-	0	Iron Quadav
+147	Land_Pugil_Small_Beadeaux	2661	600	0	0	-	-	-	0	Land_Pugil
+147	Larva	2377	720	0	0	-	-	-	0	Larva
+147	Mythril_Quadav	2795	960	0	0	-	-	-	0	Mythril Quadav
+147	Old_Quadav	2965	600	0	0	-	-	-	0	Old Quadav
+147	Ooze	2987	600	0	0	-	-	-	0	Ooze
+147	Platinum_Quadav	3156	960	0	0	-	-	-	0	Platinum Quadav
+147	Sapphire_Quadav	3463	960	0	0	-	-	-	0	Sapphire Quadav
+147	Silver_Quadav	3628	720	0	0	-	-	-	0	Silver Quadav
+147	Spinel_Quadav	3731	840	0	0	-	-	-	0	Spinel Quadav
+147	Steel_Quadav	3769	960	0	0	-	-	-	0	Steel Quadav
+147	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+147	Topaz_Quadav	3974	960	0	0	-	-	-	0	Topaz Quadav
+147	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+147	Zircon_Quadav	4506	720	0	0	-	-	-	0	Zircon Quadav
+147	ZoKhu_Blackcloud	4522	720	0	2	-	-	-	2000	ZoKhu Blackcloud
+148	Adaman_Quadav	46	1200	0	2	-	-	-	4100	Adaman Quadav
+148	Ancient_Quadav	125	960	0	0	-	-	-	0	Ancient Quadav
+148	Darksteel_Quadav	907	960	0	0	-	-	-	0	Darksteel Quadav
+148	Platinum_Quadav	3156	960	0	0	-	-	-	0	Platinum Quadav
+148	Ruby_Quadav	3410	1200	0	2	-	-	-	3600	Ruby Quadav
+148	Sapphire_Quadav	3463	960	0	0	-	-	-	0	Sapphire Quadav
+149	Blubbery_Bulge	475	720	0	2	-	-	-	2100	Blubbery Bulge
+149	Davoi_Hornet	924	600	0	0	-	-	-	0	Davoi Hornet
+149	Davoi_Mush	925	720	0	0	-	-	-	0	Davoi Mush
+149	Davoi_Pugil	926	600	0	0	-	-	-	0	Davoi Pugil
+149	Davoi_Wasp	927	720	0	0	-	-	-	0	Davoi Wasp
+149	Dirtyhanded_Gochakzuk	1046	300	0	2	-	-	-	5700	Dirtyhanded Gochakzuk
+149	Geezard	1486	720	0	0	-	-	-	0	Geezard
+149	Hawkeyed_Dnatbat	1903	600	0	2	-	-	-	1140	Hawkeyed Dnatbat
+149	Morbol	2741	720	0	0	-	-	-	0	Morbol
+149	Orcish_Beastrider	2996	720	0	0	-	-	-	0	Orcish Beastrider
+149	Orcish_Bowshooter	2997	840	0	0	-	-	-	0	Orcish Bowshooter
+149	Orcish_Brawler	2998	720	0	0	-	-	-	0	Orcish Brawler
+149	Orcish_Champion	3000	960	0	0	-	-	-	0	Orcish Champion
+149	Orcish_Cursemaker	3004	600	0	0	-	-	-	0	Orcish Cursemaker
+149	Orcish_Dragoon	3006	960	0	0	-	-	-	0	Orcish Dragoon
+149	Orcish_Dreadnought	3007	960	0	0	-	-	-	0	Orcish Dreadnought
+149	Orcish_Farkiller	3008	960	0	0	-	-	-	0	Orcish Farkiller
+149	Orcish_Fighter	3009	600	0	0	-	-	-	0	Orcish Fighter
+149	Orcish_Firebelcher_D	3011	840	0	0	-	-	-	0	Orcish_Firebelcher
+149	Orcish_Footsoldier	3014	840	0	0	-	-	-	0	Orcish Footsoldier
+149	Orcish_Gladiator	3015	840	0	0	-	-	-	0	Orcish Gladiator
+149	Orcish_Impaler	3020	720	0	0	-	-	-	0	Orcish Impaler
+149	Orcish_Nightraider	3024	720	0	0	-	-	-	0	Orcish Nightraider
+149	Orcish_Predator	3029	960	0	0	-	-	-	0	Orcish Predator
+149	Orcish_Serjeant	3032	600	0	0	-	-	-	0	Orcish Serjeant
+149	Orcish_Trooper	3039	840	0	0	-	-	-	0	Orcish Trooper
+149	Orcish_Veteran	3041	960	0	0	-	-	-	0	Orcish Veteran
+149	Orcish_Warchief	3043	960	0	0	-	-	-	0	Orcish Warchief
+149	Orcish_Zerker	3046	960	0	0	-	-	-	0	Orcish Zerker
+149	Poisonhand_Gnadgad	3162	720	0	2	-	-	-	0	Poisonhand Gnadgad
+149	Steelbiter_Gudrud	3765	720	0	2	-	-	-	2100	Steelbiter Gudrud
+149	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+149	Tigerbane_Bakdak	3919	720	0	2	-	-	-	1650	Tigerbane Bakdak
+149	War_Lizard	4297	720	0	0	-	-	-	0	War Lizard
+149	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+149	Wolf_Bat	4357	720	2	0	-	-	-	0	Wolf Bat
+149	Wood_Bats	4370	600	2	0	-	-	-	0	Wood Bats
+150	Orcish_Bowshooter	2997	840	0	0	-	-	-	0	Orcish Bowshooter
+150	Orcish_Champion	3000	960	0	0	-	-	-	0	Orcish Champion
+150	Orcish_Dragoon	3006	960	0	0	-	-	-	0	Orcish Dragoon
+150	Orcish_Dreadnought	3007	960	0	0	-	-	-	0	Orcish Dreadnought
+150	Orcish_Farkiller	3008	960	0	0	-	-	-	0	Orcish Farkiller
+150	Orcish_Footsoldier	3014	840	0	0	-	-	-	0	Orcish Footsoldier
+150	Orcish_Gladiator	3015	840	0	0	-	-	-	0	Orcish Gladiator
+150	Orcish_Hexspinner	3019	1200	0	2	-	-	-	4600	Orcish Hexspinner
+150	Orcish_Predator	3029	960	0	0	-	-	-	0	Orcish Predator
+150	Orcish_Protector	3031	960	0	0	-	-	-	0	Orcish Protector
+150	Orcish_Trooper	3039	840	0	0	-	-	-	0	Orcish Trooper
+150	Orcish_Veteran	3041	960	0	0	-	-	-	0	Orcish Veteran
+150	Orcish_Warchief	3043	960	0	0	-	-	-	0	Orcish Warchief
+150	Orcish_Warlord	3044	1200	0	2	-	-	-	4900	Orcish Warlord
+150	Orcish_Zerker	3046	960	0	0	-	-	-	0	Orcish Zerker
+151	Bastion_Bats	355	780	0	0	-	-	-	0	Bastion Bats
+151	Bulwark_Bat	582	780	0	0	-	-	-	0	Bulwark Bat
+151	Cutter	872	780	0	0	-	-	-	0	Cutter
+151	Earth_Elemental	1160	960	4	0	-	-	-	0	Earth Elemental
+151	Fire_Elemental	1341	960	4	0	-	-	-	0	Fire Elemental
+151	Lii_Jixa_the_Somnolist	4573	3600	0	2	-	-	wotg	0	Lii Jixa the Somnolist
+151	Meat_Maggot	2602	780	0	0	-	-	-	0	Meat Maggot
+151	Mee_Deggi_the_Punisher	2607	780	0	2	-	-	-	2920	Mee Deggi the Punisher
+151	Moo_Ouzi_the_Swiftblade	2737	780	0	2	-	-	-	1570	Moo Ouzi the Swiftblade
+151	Ooze	2987	960	0	0	-	-	-	0	Ooze
+151	Quu_Domi_the_Gallant	3298	780	0	2	-	-	-	2240	Quu Domi the Gallant
+151	Saa_Doyi_the_Fervid	4576	3600	0	2	-	-	wotg	0	Saa Doyi the Fervid
+151	Yaa_Haqa_the_Profane	4402	960	0	2	-	-	-	0	Yaa Haqa the Profane
+151	Yagudo_Abbot	4404	960	0	0	-	-	-	0	Yagudo Abbot
+151	Yagudo_Assassin	4407	960	0	0	-	-	-	0	Yagudo Assassin
+151	Yagudo_Chanter	4410	960	0	0	-	-	-	0	Yagudo Chanter
+151	Yagudo_Conductor	4412	960	0	0	-	-	-	0	Yagudo Conductor
+151	Yagudo_Conquistador	4413	960	0	0	-	-	-	0	Yagudo Conquistador
+151	Yagudo_Drummer	4416	780	0	0	-	-	-	0	Yagudo Drummer
+151	Yagudo_Flagellant	4418	960	0	0	-	-	-	0	Yagudo Flagellant
+151	Yagudo_Herald	4423	780	0	0	-	-	-	0	Yagudo Herald
+151	Yagudo_High_Priest	4425	1440	0	2	-	-	-	4300	Yagudo High Priest
+151	Yagudo_Inquisitor	4427	960	0	0	-	-	-	0	Yagudo Inquisitor
+151	Yagudo_Interrogator	4428	780	0	0	-	-	-	0	Yagudo Interrogator
+151	Yagudo_Lutenist	4431	960	0	0	-	-	-	0	Yagudo Lutenist
+151	Yagudo_Oracle	4437	780	0	0	-	-	-	0	Yagudo Oracle
+151	Yagudo_Parasite	4438	960	0	0	-	-	-	0	Yagudo Parasite
+151	Yagudo_Prelate	5494	960	0	0	-	-	-	0	Yagudo Prelate
+151	Yagudo_Priest	4444	780	0	0	-	-	-	0	Yagudo Priest
+151	Yagudo_Prior	4445	960	0	0	-	-	-	0	Yagudo Prior
+151	Yagudo_Sentinel	4450	960	0	0	-	-	-	0	Yagudo Sentinel
+151	Yagudo_Templar	4455	1440	0	2	-	-	-	0	Yagudo Templar
+151	Yagudo_Theologist	4456	780	0	0	-	-	-	0	Yagudo Theologist
+151	Yagudo_Votary	4459	780	0	0	-	-	-	0	Yagudo Votary
+151	Yagudo_Zealot	4461	960	0	0	-	-	-	0	Yagudo Zealot
+157	Banshee	338	300	0	0	-	-	-	0	Banshee
+157	Big_Bat	415	300	0	0	-	-	-	0	Big Bat
+157	Eurytos	1262	300	0	2	-	-	-	1550	Eurytos
+157	Evil_Spirit_MDT	6506	300	0	0	-	-	-	0	Evil Spirit MDT
+157	Giant_Gatekeeper	1526	300	0	0	-	-	-	0	Giant Gatekeeper
+157	Giant_Guard	1528	300	0	0	-	-	-	0	Giant Guard
+157	Giant_Lobber	1531	300	0	0	-	-	-	0	Giant Lobber
+157	Giant_Sentry	1538	300	0	0	-	-	-	0	Giant Sentry
+157	Gigas_Jailer	1569	300	0	0	-	-	-	0	Gigas Jailer
+157	Gigas_Kettlemaster	1570	300	0	0	-	-	-	0	Gigas Kettlemaster
+157	Gigas_Quarrier	1580	300	0	0	-	-	-	0	Gigas Quarrier
+157	Gigas_Wallwatcher	1597	300	0	0	-	-	-	0	Gigas Wallwatcher
+157	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+157	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+157	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+157	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+157	Jagd_Doll	2124	300	0	0	-	-	-	0	Jagd Doll
+157	Light_Elemental	2413	300	4	0	-	-	-	0	Light Elemental
+157	Magic_Jar	2477	300	0	0	-	-	-	0	Magic Jar
+157	Magic_Pot	2480	300	0	0	-	-	-	0	Magic Pot
+157	Mold_Bats	2719	300	0	0	-	-	-	0	Mold Bats
+157	Ogygos	2956	300	0	2	-	-	-	2450	Ogygos
+157	Ophion	2988	300	0	2	-	-	-	2100	Ophion
+157	Panzer_Doll	3094	300	0	0	-	-	-	0	Panzer Doll
+157	Polybotes	3171	300	0	2	-	-	-	2300	Polybotes
+157	Rhoikos	3359	300	0	2	-	-	-	1880	Rhoikos
+157	Rhoitos	3360	300	0	2	-	-	-	2480	Rhoitos
+157	Stirge	3776	300	0	0	-	-	-	0	Stirge
+157	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+157	Tower_Bats	3981	300	0	0	-	-	-	0	Tower Bats
+158	Autarch	5428	1800	0	2	-	-	wotg	0	Autarch
+158	Demonic_Doll	974	300	0	0	-	-	-	0	Demonic Doll
+158	Dire_Bat_UDT_TC_SSG	6456	300	0	0	-	-	-	0	Dire Bat UDT TC SSG
+158	Enkelados	1233	300	0	2	-	-	-	3050	Enkelados
+158	Gigas_Bonecutter	1552	300	0	0	-	-	-	0	Gigas Bonecutter
+158	Gigas_Spirekeeper	1585	300	0	0	-	-	-	0	Gigas Spirekeeper
+158	Gigas_Stonemason	1588	300	0	0	-	-	-	0	Gigas Stonemason
+158	Gigas_Torturer	1595	300	0	0	-	-	-	0	Gigas Torturer
+158	Incubus_Bats_UDT	6427	300	0	0	-	-	-	0	Incubus Bats UDT
+158	Ixtab	2111	300	0	2	-	-	-	4000	Ixtab
+158	Jotunn_Gatekeeper	2158	300	0	0	-	-	-	0	Jotunn Gatekeeper
+158	Jotunn_Hallkeeper	2159	300	0	0	-	-	-	0	Jotunn Hallkeeper
+158	Jotunn_Wallkeeper	2161	300	0	0	-	-	-	0	Jotunn Wallkeeper
+158	Jotunn_Wildkeeper	2162	300	0	0	-	-	-	0	Jotunn Wildkeeper
+158	Light_Elemental	2413	300	4	0	-	-	-	0	Light Elemental
+158	Magic_Pot_UDT	6600	300	0	0	-	-	-	0	Magic Pot UDT
+158	Magic_Urn	2483	300	0	0	-	-	-	0	Magic Urn
+158	Mimas	2663	900	0	2	-	-	-	0	Mimas
+158	Phasma_UDT	6510	300	0	0	-	-	-	0	Phasma UDT
+158	Porphyrion	3188	600	0	2	-	-	-	0	Porphyrion
+158	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+159	Bonze_Marberry	501	900	0	2	-	-	-	6800	Bonze Marberry
+159	Branding_Iron	522	960	0	0	-	-	-	0	Branding Iron
+159	Fire_Elemental	1341	960	4	0	-	-	-	0	Fire Elemental
+159	Flauros	1362	960	0	2	-	-	-	6800	Flauros
+159	Hover_Tank	1995	960	0	0	-	-	-	0	Hover Tank
+159	Iron_Maiden	2101	960	0	0	-	-	-	0	Iron Maiden
+159	Manipulator	2552	900	0	2	-	-	-	10150	Manipulator
+159	Rumble_Crawler	3415	960	0	0	-	-	-	0	Rumble Crawler
+159	Sozu_Sarberry	3713	960	0	2	-	-	-	7500	Sozu Sarberry
+159	Sozu_Terberry	3714	960	0	2	-	-	-	6300	Sozu Terberry
+159	Temple_Bee	3871	960	0	0	-	-	-	0	Temple Bee
+159	Temple_Opo-opo	3874	960	0	0	-	-	-	0	Temple Opo-opo
+159	Tonberry_Cutter	3952	960	0	0	-	-	-	0	Tonberry Cutter
+159	Tonberry_Dismayer	3955	960	0	0	-	-	-	0	Tonberry Dismayer
+159	Tonberry_Harrier	3957	960	0	0	-	-	-	0	Tonberry Harrier
+159	Tonberry_Kinq	3961	960	0	2	-	-	-	3100	Tonberry Kinq
+159	Tonberry_Maledictor	3963	960	0	0	-	-	-	0	Tonberry Maledictor
+159	Tonberry_Pursuer	3965	960	0	0	-	-	-	0	Tonberry Pursuer
+159	Tonberry_Stabber	3968	960	0	0	-	-	-	0	Tonberry Stabber
+159	Tonberry_Stalker	3969	960	0	0	-	-	-	0	Tonberry Stalker
+159	Torama	3976	960	0	0	-	-	-	0	Torama
+159	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+159	Wespe_TU	5142	960	0	0	-	-	-	0	Wespe TU
+166	Bat_Eye	374	300	0	0	-	-	-	0	Bat Eye
+166	Blade_Bat_Ranguemont_Pass	8169	300	0	0	-	-	-	0	Blade_Bat
+166	Cave_Scorpion	666	300	0	0	-	-	-	0	Cave Scorpion
+166	Evil_Weapon	1267	720	0	0	-	-	-	0	Evil Weapon
+166	Giant_Scorpion	1537	300	0	0	-	-	-	0	Giant Scorpion
+166	Gloom_Eye	5849	300	0	2	-	-	wotg	8600	Gloom Eye
+166	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+166	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+166	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+166	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+166	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+166	Hecteyes_RP	1912	300	0	0	-	-	-	0	Hecteyes RP
+166	Hyakume	6883	300	0	2	-	-	wotg	2900	Hyakume
+166	Mucoid_Mass	4574	6000	0	2	-	-	wotg	0	Mucoid Mass
+166	Oil_Slick_RP	6412	300	0	0	-	-	-	0	Oil Slick RP
+166	Ooze	2987	300	0	0	-	-	-	0	Ooze
+166	Seeker_Bats_KT_RP_Qufim	3642	300	0	0	-	-	-	0	Seeker_Bats
+166	Stirge	3776	300	0	0	-	-	-	0	Stirge
+166	Taisai	3838	720	0	0	-	-	-	0	Taisai
+166	Wind_Bats_RP	4349	300	0	0	-	-	-	0	Wind_Bats
+167	Arioch	233	300	0	2	-	-	-	0	Arioch
+167	Bloodsucker_BO	6393	300	0	0	-	-	-	0	Bloodsucker
+167	Bloodsucker_NM	5138	0	0	2	-	-	-	3400	Bloodsucker
+167	Dark_Aspic	908	300	0	0	-	-	-	0	Dark Aspic
+167	Funnel_Bats_BO	1440	300	0	0	-	-	-	0	Funnel Bats BO
+167	Garm_BO	6526	300	0	0	-	-	-	0	Garm BO
+167	Gespenst_Large	7161	300	0	0	-	-	-	0	Gespenst
+167	Haunt	1900	300	0	0	-	-	-	0	Haunt
+167	Hecatomb_Hound	1911	300	0	0	-	-	-	0	Hecatomb Hound
+167	Manes	2548	300	0	2	-	-	-	0	Manes
+167	Mousse_BO	2959	300	0	0	-	-	-	0	Mousse
+167	Sewer_Syrup	3557	300	0	2	-	-	-	11230	Sewer Syrup
+167	Shii	3597	300	0	2	-	-	-	10000	Shii
+167	Werebat	4321	300	0	0	-	-	-	0	Werebat
+171	Brass_Quadav_past	6240	960	0	0	-	-	-	0	Brass Quadav past
+171	Bronze_Quadav_past	6243	960	0	0	-	-	-	0	Bronze Quadav past
+171	Doom_Scorpion_past	6331	960	0	0	-	-	-	0	Doom Scorpion past
+171	Electrumcap	1195	960	0	0	-	-	-	0	Electrumcap
+171	Emerald_Quadav	1207	960	0	0	-	-	-	0	Emerald Quadav
+171	Fire_Elemental	1341	960	4	0	-	-	-	0	Fire Elemental
+171	Heliodor_Quadav	1917	960	0	0	-	-	-	0	Heliodor Quadav
+171	Labyrinth_Lizard_CNS	6070	960	0	0	-	-	-	0	Labyrinth_Lizard
+171	Morille_Mortelle	4698	960	0	2	-	-	-	0	Morille Mortelle
+171	Old_Quadav_past	6242	960	0	0	-	-	-	0	Old Quadav past
+171	Processionaire_past	6319	960	0	0	-	-	-	0	Processionaire past
+171	Puroboros	3232	960	0	0	-	-	-	0	Puroboros
+171	Sapphirine_Quadav	3464	960	0	0	-	-	-	0	Sapphirine Quadav
+171	Silver_Quadav	3628	960	0	0	-	-	-	0	Silver Quadav
+171	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+171	Wespe_CNS	6308	960	0	0	-	-	-	0	Wespe CNS
+171	Witch_Hazel_past	6357	960	0	0	-	-	-	0	Witch Hazel past
+172	Ding_Bats	1038	300	0	0	-	-	-	0	Ding Bats
+172	River_Crab	3371	300	0	0	-	-	-	0	River Crab
+173	Bogy	485	300	0	0	-	-	-	0	Bogy
+173	Cargo_Crab_Colin	639	300	0	2	-	-	-	2100	Cargo Crab Colin
+173	Clipper	743	300	0	0	-	-	-	0	Clipper
+173	Combat_KT	771	300	0	0	-	-	-	0	Combat
+173	Dame_Blanche	898	300	0	2	-	-	-	1950	Dame Blanche
+173	Falcatus_Aranei	1282	300	0	2	-	-	-	3300	Falcatus Aranei
+173	Gigas_Foreman	1563	300	0	0	-	-	-	0	Gigas Foreman
+173	Gigas_Stonecarrier	1586	300	0	0	-	-	-	0	Gigas Stonecarrier
+173	Gigas_Stonegrinder	1587	300	0	0	-	-	-	0	Gigas Stonegrinder
+173	Gigas_Stonemason	1588	300	0	0	-	-	-	0	Gigas Stonemason
+173	Goblin_Bounty_Hunter	1642	300	0	0	-	-	-	0	Goblin Bounty Hunter
+173	Greater_Pugil_KT_GM	1797	300	0	0	-	-	-	0	Greater_Pugil
+173	Huge_Spider	2002	300	0	0	-	-	-	0	Huge Spider
+173	Jammer_Leech	2141	1800	0	2	-	-	-	0	Jammer Leech
+173	Jelly_KT_GM	2146	300	0	0	-	-	-	0	Jelly KT GM
+173	Land_Worm_Korroloka	2412	300	0	0	-	-	-	0	Land_Worm
+173	Sea_Monk	3523	300	0	0	-	-	-	0	Sea Monk
+173	Seeker_Bats_KT_RP_Qufim	3642	300	0	0	-	-	-	0	Seeker_Bats
+173	Thoon	4831	3600	0	2	-	-	wotg	3000	Thoon
+173	Thread_Leech	3901	300	0	0	-	-	-	0	Thread Leech
+173	Thunder_Elemental	3912	780	4	0	-	-	-	0	Thunder Elemental
+173	Water_Elemental	4309	780	4	0	-	-	-	0	Water Elemental
+174	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+174	Amemet	105	300	0	2	-	-	-	11500	Amemet
+174	Arachne	207	300	0	2	-	-	-	8700	Arachne
+174	Bloodthirster_Madkix	463	300	0	2	-	-	-	9700	Bloodthirster Madkix
+174	Cave_Worm_KT	668	300	0	0	-	-	-	0	Cave Worm KT
+174	Deinonychus	962	300	0	0	-	-	-	0	Deinonychus
+174	Diplopod	1039	960	0	0	-	-	-	0	Diplopod
+174	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+174	Goblin_Alchemist	1634	300	0	0	-	-	-	0	Goblin Alchemist
+174	Goblin_Bandit	1637	300	0	0	-	-	-	0	Goblin Bandit
+174	Goblin_Mercenary	1687	300	0	0	-	-	-	0	Goblin Mercenary
+174	Goblin_Tamer	1734	300	0	0	-	-	-	0	Goblin Tamer
+174	Greater_Cockatrice	1801	300	0	0	-	-	-	0	Greater Cockatrice
+174	Haunt	1900	1200	0	0	-	-	-	0	Haunt
+174	Kuftal_Digger	2292	300	0	0	-	-	-	0	Kuftal Digger
+174	Ladon	2314	300	0	0	-	-	-	0	Ladon
+174	Ovinnik	3079	300	0	0	-	-	-	0	Ovinnik
+174	Pelican	3115	300	0	2	-	-	-	0	Pelican
+174	Recluse_Spider	3342	300	0	0	-	-	-	0	Recluse Spider
+174	Robber_Crab	3375	300	0	0	-	-	-	0	Robber Crab
+174	Sabotender_Mariachi	3432	300	0	2	-	-	-	8000	Sabotender Mariachi
+174	Sabotender_Sediendo	3433	300	0	0	-	-	-	0	Sabotender Sediendo
+174	Sand_Lizard	3456	300	0	0	-	-	-	0	Sand Lizard
+174	Yowie	4478	300	0	2	-	-	-	12500	Yowie
+184	Ancient_Bat_LDT_MoS	6450	300	0	0	-	-	-	0	Ancient Bat LDT MoS
+184	Bogy_LDT	6504	300	0	0	-	-	-	0	Bogy LDT
+184	Chaos_Idol	694	300	0	0	-	-	-	0	Chaos Idol
+184	Epialtes	1248	300	0	2	-	-	-	1950	Epialtes
+184	Eurymedon	1261	300	0	2	-	-	-	1770	Eurymedon
+184	Giant_Gatekeeper	1526	300	0	0	-	-	-	0	Giant Gatekeeper
+184	Giant_Guard	1528	300	0	0	-	-	-	0	Giant Guard
+184	Giant_Lobber	1531	300	0	0	-	-	-	0	Giant Lobber
+184	Giant_Sentry	1538	300	0	0	-	-	-	0	Giant Sentry
+184	Gigas_Butcher	1554	300	0	0	-	-	-	0	Gigas Butcher
+184	Gigas_Hallwatcher	1564	300	0	0	-	-	-	0	Gigas Hallwatcher
+184	Gigas_Punisher	1579	300	0	0	-	-	-	0	Gigas Punisher
+184	Gigas_Sculptor	1582	300	0	0	-	-	-	0	Gigas Sculptor
+184	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+184	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+184	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+184	Hippolytos	1961	300	0	2	-	-	-	2150	Hippolytos
+184	Light_Elemental	2413	300	4	0	-	-	-	0	Light Elemental
+184	Magic_Pot	2480	300	0	0	-	-	-	0	Magic Pot
+184	Magic_Urn	2483	300	0	0	-	-	-	0	Magic Urn
+184	Seeker_Bats_LDT	6436	300	0	0	-	-	-	0	Seeker Bats LDT
+184	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+184	Tyrant	5427	5400	0	2	-	-	wotg	0	Tyrant
+190	Ankou	5726	3600	0	2	-	-	wotg	650	Ankou
+190	Carrion_Worm	656	300	0	0	-	-	-	0	Carrion Worm
+190	Crypt_Ghost	857	300	0	0	-	-	-	490	Crypt Ghost
+190	Ding_Bats	1038	300	2	0	-	-	-	0	Ding Bats
+190	Enchanted_Bones_blm	1214	300	1	0	-	-	-	0	Enchanted Bones blm
+190	Enchanted_Bones_war	6543	300	1	0	-	-	-	0	Enchanted Bones war
+190	Goblin_Ambusher	1635	300	0	0	-	-	-	0	Goblin Ambusher
+190	Goblin_Butcher	1643	300	0	0	-	-	-	0	Goblin Butcher
+190	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+190	Goblin_Gruel	1670	23400	0	0	-	-	-	0	Goblin Gruel
+190	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+190	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+190	Goblin_Thug	1737	300	0	0	-	-	-	0	Goblin Thug
+190	Goblin_Tinkerer	1738	300	0	0	-	-	-	0	Goblin Tinkerer
+190	Goblin_Weaver	1744	300	0	0	-	-	-	0	Goblin Weaver
+190	Grave_Bat	1796	300	0	0	-	-	-	0	Grave Bat
+190	Gwyllgi	5769	300	0	2	-	-	wotg	1500	Gwyllgi
+190	Hati	1898	300	0	0	-	-	-	0	Hati
+190	Mouse_Bat_KRT	2763	300	0	0	-	-	-	0	Mouse_Bat
+190	Nachzehrer_blm	6563	300	0	0	-	-	-	0	Nachzehrer blm
+190	Nachzehrer_war	2797	300	0	0	-	-	-	0	Nachzehrer war
+190	Plague_Bats	3152	300	2	0	-	-	-	0	Plague Bats
+190	Rock_Eater_KRT	3908	300	0	0	-	-	-	0	Rock_Eater
+190	Spartoi_Sorcerer	3719	300	0	0	-	-	-	0	Spartoi Sorcerer
+190	Spartoi_Warrior	3720	300	0	0	-	-	-	0	Spartoi Warrior
+190	Spook	3739	360	1	0	-	-	-	220	Spook
+190	Stone_Eater	3780	300	0	0	-	-	-	0	Stone Eater
+190	Tomb_Bat	3942	300	0	0	-	-	-	0	Tomb Bat
+190	Wind_Bats_KRT	4372	300	0	0	-	-	-	0	Wind_Bats
+193	Agar_Agar	5170	600	0	2	-	-	wotg	6000	Agar Agar
+193	Air_Elemental	71	720	4	0	-	-	-	0	Air Elemental
+193	Ancient_Bat	120	720	0	0	-	-	-	0	Ancient Bat
+193	Blood_Bunny	471	720	0	0	-	-	-	0	Blood Bunny
+193	Bombast	5169	5400	0	2	-	-	wotg	3050	Bombast
+193	Clipper	743	720	0	0	-	-	-	0	Clipper
+193	Donggu	5895	720	0	2	-	-	wotg	3500	Donggu
+193	Dung_Beetle	1139	720	0	0	-	-	-	0	Dung Beetle
+193	Fly_Agaric_OC	6343	720	0	0	-	-	-	0	Fly Agaric OC
+193	Goblin_Ambusher	1635	720	0	0	-	-	-	0	Goblin Ambusher
+193	Goblin_Butcher	1643	720	0	0	-	-	-	0	Goblin Butcher
+193	Goblin_Furrier	1665	720	0	0	-	-	-	0	Goblin Furrier
+193	Goblin_Gambler	1666	720	0	0	-	-	-	0	Goblin Gambler
+193	Goblin_Leecher	1683	720	0	0	-	-	-	0	Goblin Leecher
+193	Goblin_Mugger	1690	720	0	0	-	-	-	0	Goblin Mugger
+193	Goblin_Pathfinder	1694	720	0	0	-	-	-	0	Goblin Pathfinder
+193	Goblin_Shaman	1710	720	0	0	-	-	-	0	Goblin Shaman
+193	Goblin_Smithy	1715	720	0	0	-	-	-	0	Goblin Smithy
+193	Goblin_Tinkerer	1738	720	0	0	-	-	-	0	Goblin Tinkerer
+193	Goliath_Beetle_aggro	6076	720	0	0	-	-	-	0	Goliath_Beetle
+193	Hognosed_Bat	1985	720	0	0	-	-	-	0	Hognosed Bat
+193	Jelly_MS_OC	6408	600	0	0	-	-	-	0	Jelly MS OC
+193	Napalm	2808	300	0	0	-	-	-	0	Napalm
+193	Poison_Leech_OC_2	5134	720	0	0	-	-	-	0	Poison_Leech
+193	Seeker_Bats_MoS_Ord	3537	720	0	0	-	-	-	0	Seeker_Bats
+193	Shrieker_OC	6345	600	0	0	-	-	-	0	Shrieker OC
+193	Slash_Pine	3662	300	0	0	-	-	-	0	Slash Pine
+193	Snipper_OC	5141	720	0	0	-	-	-	0	Snipper OC
+193	Stalking_Sapling_OC	3758	720	0	0	-	-	-	0	Stalking_Sapling
+193	Stink_Bats	3775	720	0	0	-	-	-	0	Stink Bats
+193	Stroper	3794	300	0	0	-	-	-	0	Stroper
+193	Stroper_Chyme	3795	300	0	0	-	-	-	0	Stroper Chyme
+193	Thread_Leech_OC	6403	720	0	0	-	-	-	0	Thread Leech OC
+193	Vorpal_Bunny	4256	300	0	0	-	-	-	0	Vorpal Bunny
+193	Water_Elemental	4309	720	4	0	-	-	-	0	Water Elemental
+193	Will-o-the-Wisp	4345	720	0	0	-	-	-	0	Will-o-the-Wisp
+195	Azer	310	300	0	0	-	-	-	0	Azer
+195	Blood_Soul	473	300	0	0	-	-	-	0	Blood Soul
+195	Cwn_Cyrff	876	300	0	2	-	-	-	14700	Cwn Cyrff
+195	Dark_Stalker_blm	5410	300	0	0	-	-	-	0	Dark Stalker blm
+195	Dark_Stalker_rng	5411	300	0	0	-	-	-	0	Dark Stalker rng
+195	Dark_Stalker_thf	5412	300	0	0	-	-	-	0	Dark Stalker thf
+195	Dark_Stalker_war	918	300	0	0	-	-	-	0	Dark_Stalker
+195	Earth_Elemental	1160	960	4	0	-	-	-	0	Earth Elemental
+195	Fallen_Knight_EN	6545	300	0	0	-	-	-	0	Fallen Knight EN
+195	Gazer	1481	300	0	0	-	-	-	0	Gazer
+195	Haunt_EN	6508	300	0	0	-	-	-	0	Haunt EN
+195	Hell_Hound	1926	300	0	0	-	-	-	0	Hell Hound
+195	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+195	Ka_blm	5405	300	0	0	-	-	-	0	Ka blm
+195	Ka_rng	5406	300	0	0	-	-	-	0	Ka rng
+195	Ka_thf	5407	300	0	0	-	-	-	0	Ka thf
+195	Ka_war	2176	300	0	0	-	-	-	0	Ka war
+195	Lich	2407	300	0	0	-	-	-	0	Lich
+195	Lost_Soul_blm_EN	6560	300	0	0	-	-	-	0	Lost Soul blm EN
+195	Lost_Soul_war_EN	6561	300	0	0	-	-	-	0	Lost Soul war EN
+195	Marchosias	2559	300	0	0	-	-	-	0	Marchosias
+195	Mummy	2770	300	0	0	-	-	-	0	Mummy
+195	Puroboros_EN_GC	6589	300	0	0	-	-	-	0	Puroboros EN GC
+195	Revenant_NGS_EN_GC	6511	300	0	0	-	-	-	0	Revenant NGS EN GC
+195	Shade_drk	5400	300	0	0	-	-	-	0	Shade drk
+195	Shade_rng	5402	300	0	0	-	-	-	0	Shade rng
+195	Shade_thf	5401	300	0	0	-	-	-	0	Shade thf
+195	Shade_war	3559	300	0	0	-	-	-	0	Shade war
+195	Spriggan_blm	5415	300	0	0	-	-	-	0	Spriggan blm
+195	Spriggan_rng	5414	300	0	0	-	-	-	0	Spriggan rng
+195	Spriggan_thf	5416	300	0	0	-	-	-	0	Spriggan thf
+195	Spriggan_war	3741	300	0	0	-	-	-	0	Spriggan war
+195	Tomb_Mage	3943	300	0	0	-	-	-	0	Tomb Mage
+195	Tomb_Warrior	3944	300	0	0	-	-	-	0	Tomb Warrior
+195	Tomb_Wolf	3945	300	0	0	-	-	-	0	Tomb Wolf
+195	Utukku_EN_FY	6512	300	0	0	-	-	-	0	Utukku EN FY
+197	Aqrabuamelu	4705	7200	0	2	-	-	wotg	7500	Aqrabuamelu
+197	Blazer_Beetle	447	300	0	0	-	-	-	0	Blazer Beetle
+197	Caveberry	661	300	0	0	-	-	-	0	Caveberry
+197	Crawler_Hunter	832	300	0	0	-	-	-	0	Crawler Hunter
+197	Death_Jacket_CN_RFS	6305	300	0	0	-	-	-	0	Death Jacket CN RFS
+197	Demonic_Tiphia	979	300	0	2	-	-	-	10000	Demonic Tiphia
+197	Doom_Scorpion	1084	300	0	0	-	-	-	0	Doom Scorpion
+197	Dragonfly_CN	1099	300	0	0	-	-	-	0	Dragonfly CN
+197	Exoray	1271	300	0	0	-	-	-	0	Exoray
+197	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+197	Helm_Beetle_aggro	6075	300	0	0	-	-	-	0	Helm_Beetle
+197	Hornfly	1990	300	0	0	-	-	-	0	Hornfly
+197	Killer_Mushroom	2229	300	0	0	-	-	-	0	Killer Mushroom
+197	Knight_Crawler_CN	6318	300	0	0	-	-	-	0	Knight Crawler CN
+197	Labyrinth_Lizard_CN	6720	300	0	0	-	-	-	0	Labyrinth_Lizard
+197	Maze_Lizard	2598	300	0	0	-	-	-	0	Maze Lizard
+197	Mushussu_CN	6332	300	0	0	-	-	-	0	Mushussu CN
+197	Nest_Beetle	2835	300	0	0	-	-	-	0	Nest Beetle
+197	Puroboros	3232	3600	0	0	-	-	-	0	Puroboros
+197	Rumble_Crawler	7035	300	0	0	-	-	-	0	Rumble Crawler
+197	Soldier_Crawler	3697	300	0	0	-	-	-	0	Soldier Crawler
+197	Soul_Stinger	3707	300	0	0	-	-	-	0	Soul Stinger
+197	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+197	Wespe_CN	4322	300	0	0	-	-	-	0	Wespe CN
+197	Witch_Hazel	4354	300	0	0	-	-	-	0	Witch Hazel
+197	Worker_Crawler_CN	6316	300	0	0	-	-	-	0	Worker Crawler CN
+200	Acid_Grease	38	300	0	0	-	-	-	0	Acid Grease
+200	Bhuta	407	300	0	0	-	-	-	0	Bhuta
+200	Borer_Beetle	512	300	0	0	-	-	-	0	Borer Beetle
+200	Chamber_Beetle	689	300	0	0	-	-	-	0	Chamber Beetle
+200	Citadel_Bats	731	300	0	0	-	-	-	0	Citadel Bats
+200	Clockwork_Pod_GC	6596	300	0	0	-	-	-	0	Clockwork Pod GC
+200	Demonic_Weapon	980	300	0	0	-	-	-	0	Demonic Weapon
+200	Droma_GC	6597	300	0	0	-	-	-	0	Droma GC
+200	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+200	Explosure	1275	300	0	0	-	-	-	0	Explosure
+200	Fallen_Evacuee_blm	1283	300	0	0	-	-	-	0	Fallen Evacuee blm
+200	Fallen_Evacuee_war	6544	300	0	0	-	-	-	0	Fallen Evacuee war
+200	Fallen_Mage	1288	300	0	0	-	-	-	0	Fallen Mage
+200	Fallen_Major	1289	300	0	0	-	-	-	0	Fallen Major
+200	Fallen_Officer_blm	1290	300	0	0	-	-	-	0	Fallen Officer blm
+200	Fallen_Officer_war	6547	300	0	0	-	-	-	0	Fallen Officer war
+200	Fallen_Soldier_blm	1291	300	0	0	-	-	-	0	Fallen Soldier blm
+200	Fallen_Soldier_war	6548	300	0	0	-	-	-	0	Fallen Soldier war
+200	Fetid_Flesh	1328	300	0	0	-	-	-	0	Fetid Flesh
+200	Frogamander	5888	7200	0	2	-	-	wotg	7000	Frogamander
+200	Funnel_Bats_GC	6424	300	0	0	-	-	-	0	Funnel Bats GC
+200	Hazmat	5767	300	0	2	-	-	wotg	0	Hazmat
+200	Hellmine	1922	300	0	0	-	-	-	0	Hellmine
+200	Hovering_Hotpot	5841	300	0	2	-	-	wotg	7000	Hovering Hotpot
+200	Magic_Jug	2478	300	0	0	-	-	-	0	Magic Jug
+200	Oil_Spill	2958	300	0	0	-	-	-	0	Oil Spill
+200	Over_Weapon	3078	300	0	0	-	-	-	0	Over Weapon
+200	Puroboros_EN_GC	6589	300	0	0	-	-	-	0	Puroboros EN GC
+200	Revenant_NGS_EN_GC	6511	300	0	0	-	-	-	0	Revenant NGS EN GC
+200	Siege_Bat	3619	300	0	0	-	-	-	0	Siege Bat
+200	Tainted_Flesh_GC	6484	300	0	0	-	-	-	0	Tainted Flesh GC
+200	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+200	Vault_Weapon	4207	300	0	0	-	-	-	0	Vault Weapon
+200	Wingrats_GC	6439	300	0	0	-	-	-	0	Wingrats GC
+200	Wraith	4379	300	0	0	-	-	-	0	Wraith
+204	Camazotz_FY	6453	300	0	0	-	-	-	0	Camazotz FY
+204	Clockwork_Pod_FY	744	300	0	0	-	-	-	0	Clockwork Pod FY
+204	Colossus	770	300	0	0	-	-	-	0	Colossus
+204	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+204	Droma_FY	1120	300	0	0	-	-	-	0	Droma FY
+204	Drone	1122	300	0	0	-	-	-	0	Drone
+204	Eastern_Shadow	1164	300	0	2	-	-	-	3400	Eastern Shadow
+204	Goliath	1754	300	0	2	-	-	-	3500	Goliath
+204	Hellish_Weapon	1921	300	0	0	-	-	-	0	Hellish Weapon
+204	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+204	Jenglot	5324	7200	0	2	-	-	wotg	0	Jenglot
+204	Killing_Weapon	2231	300	0	0	-	-	-	0	Killing Weapon
+204	Mind_Hoarder	5765	300	0	2	-	-	wotg	7100	Mind Hoarder
+204	Northern_Shadow	2907	300	0	2	-	-	-	3500	Northern Shadow
+204	Ore_Golem	3051	300	0	0	-	-	-	0	Ore Golem
+204	Revenant_SoZ_ENS_FY	3358	300	0	0	-	-	-	0	Revenant SoZ ENS FY
+204	Shadow_blm	5317	300	0	0	-	-	-	0	Shadow blm
+204	Shadow_rng	5319	300	0	0	-	-	-	0	Shadow rng
+204	Shadow_thf	5318	300	0	0	-	-	-	0	Shadow thf
+204	Shadow_war	3561	300	0	0	-	-	-	0	Shadow war
+204	Sluagh	5323	7200	0	2	-	-	wotg	10000	Sluagh
+204	Southern_Shadow	3709	300	0	2	-	-	-	3550	Southern Shadow
+204	Specter_blm	5320	300	0	0	-	-	-	0	Specter blm
+204	Specter_rng	5322	300	0	0	-	-	-	0	Specter rng
+204	Specter_thf	5321	300	0	0	-	-	-	0	Specter thf
+204	Specter_war	3723	300	0	0	-	-	-	0	Specter war
+204	Talos	3841	300	0	0	-	-	-	0	Talos
+204	Undead_Bats_FY	4092	300	0	0	-	-	-	0	Undead_Bats
+204	Underworld_Bats	4098	300	0	0	-	-	-	0	Underworld Bats
+204	Utukku_EN_FY	6512	300	0	0	-	-	-	0	Utukku EN FY
+204	Vampire_Bat_FY	5132	300	0	0	-	-	-	0	Vampire Bat FY
+204	Western_Shadow	4323	300	0	2	-	-	-	3750	Western Shadow
+208	Antican_Aedilis	165	300	0	0	-	-	-	0	Antican Aedilis
+208	Antican_Antesignanus	166	300	0	0	-	-	-	0	Antican Antesignanus
+208	Antican_Consul	169	86400	0	2	-	-	-	4800	Antican Consul
+208	Antican_Hastatus	175	300	0	0	-	-	-	0	Antican Hastatus
+208	Antican_Legatus	178	1200	0	2	-	-	-	4250	Antican Legatus
+208	Antican_Magister	179	300	0	2	-	-	-	7700	Antican Magister
+208	Antican_Praefectus	180	300	0	2	-	-	-	5000	Antican Praefectus
+208	Antican_Praetor	181	1200	0	2	-	-	-	3950	Antican Praetor
+208	Antican_Princeps	182	300	0	0	-	-	-	0	Antican Princeps
+208	Antican_Proconsul	183	300	0	2	-	-	-	6750	Antican Proconsul
+208	Antican_Quaestor	184	300	0	0	-	-	-	0	Antican Quaestor
+208	Antican_Signifer	188	300	0	0	-	-	-	0	Antican Signifer
+208	Antican_Triarius	190	300	0	0	-	-	-	0	Antican Triarius
+208	Antican_Tribunus	191	300	0	2	-	-	-	6850	Antican Tribunus
+208	Centurio_X-I	674	300	0	2	-	-	-	5500	Centurio X-I
+208	Diamond_Daig	1033	300	0	2	-	-	-	13000	Diamond Daig
+208	Girtab	1606	300	0	0	-	-	-	0	Girtab
+208	Hastatus_XI-XII	1894	300	0	2	-	-	-	7000	Hastatus XI-XII
+208	Helm_Beetle	1928	300	0	0	-	-	-	0	Helm Beetle
+208	Nussknacker	2923	300	0	2	-	-	-	6000	Nussknacker
+208	Proconsul_XII	3201	7200	0	2	-	-	-	11500	Proconsul XII
+208	Sabotender_Bailaor	6898	300	0	0	-	-	-	0	Sabotender Bailaor
+208	Sabotender_Bailarin	3428	300	0	2	-	-	-	7000	Sabotender Bailarin
+208	Sabotender_Bailarina	6899	300	0	2	-	-	-	26500	Sabotender Bailarina
+208	Sagittarius_X-XIII	3438	300	0	2	-	-	-	6000	Sagittarius X-XIII
+208	Sand_Digger	3453	300	0	0	-	-	-	0	Sand Digger
+208	Sand_Eater	3454	300	0	0	-	-	-	0	Sand Eater
+208	Sand_Lizard	3456	300	0	0	-	-	-	0	Sand Lizard
+208	Sand_Spider	3459	300	0	0	-	-	-	0	Sand Spider
+208	Sand_Tarantula	3461	300	0	0	-	-	-	0	Sand Tarantula
+208	Spelunking_Sabotender	3727	300	0	0	-	-	-	0	Spelunking Sabotender
+208	Triarius_X-XV	4001	300	0	2	-	-	-	11500	Triarius X-XV
+# re803: zones 15, 45 and 132 (Abyssea - Konschtat, Abyssea - Tahrongi,
+# Abyssea - La Theine) added by the same extractor, appended after every
+# earlier row (unchanged; a row LandSandBoat shares keeps its earlier row).
+15	Abxzomit	29	300	0	0	-	-	-	0	Abxzomit
+15	Bakka	326	900	0	2	-	-	-	21500	Bakka
+15	Balaur	330	900	0	2	-	-	-	27700	Balaur
+15	Cryptonberry_Occultist	853	300	0	0	-	-	-	5000	Cryptonberry Occultist
+15	Cryptonberry_Occultist_Small	7132	300	0	0	-	-	-	5000	Cryptonberry_Occultist
+15	Dapifer_Imp	902	300	0	0	-	-	-	0	Dapifer Imp
+15	Dapifer_Imp_Small	7130	300	0	0	-	-	-	0	Dapifer_Imp
+15	Deep_Eye	951	300	0	0	-	-	-	0	Deep Eye
+15	Deep_Eye_Small	7126	300	0	0	-	-	-	0	Deep_Eye
+15	Dybbuk	1150	300	0	0	-	-	-	0	Dybbuk
+15	Dybbuk_Small	7128	300	0	0	-	-	-	0	Dybbuk
+15	Ephemeral_Clionid	1244	300	0	0	-	-	-	5000	Ephemeral Clionid
+15	Ephemeral_Clionid_Large	7109	300	0	0	-	-	-	5000	Ephemeral_Clionid
+15	Ephemeral_Clionid_Small	7108	300	0	0	-	-	-	5000	Ephemeral_Clionid
+15	Ephemeral_Clionid_XLarge	7110	300	0	0	-	-	-	5000	Ephemeral_Clionid
+15	Ephemeral_Limule	1245	300	0	0	-	-	-	5000	Ephemeral Limule
+15	Ephemeral_Limule_Large	7113	300	0	0	-	-	-	5000	Ephemeral_Limule
+15	Ephemeral_Limule_Small	7112	300	0	0	-	-	-	5000	Ephemeral_Limule
+15	Ephemeral_Limule_XLarge	7114	300	0	0	-	-	-	5000	Ephemeral_Limule
+15	Fistule	1348	900	0	2	-	-	-	49300	Fistule
+15	Gangly_Gean	1457	900	0	2	-	-	-	22500	Gangly Gean
+15	Gneiss_Leech	1630	300	0	0	-	-	-	5500	Gneiss Leech
+15	Gneiss_Leech_Small	7121	300	0	0	-	-	-	5500	Gneiss_Leech
+15	Gunge_Slug	1848	300	0	0	-	-	-	0	Gunge Slug
+15	Gunge_Slug_Small	7120	300	0	0	-	-	-	0	Gunge_Slug
+15	Highland_Rafflesia	1942	300	0	0	-	-	-	0	Highland Rafflesia
+15	Highland_Rafflesia_Small	7118	300	0	0	-	-	-	0	Highland_Rafflesia
+15	Highland_Treant	1943	300	0	0	-	-	-	0	Highland Treant
+15	Highland_Treant_Small	7124	300	0	0	-	-	-	0	Highland_Treant
+15	Hoary_Ragwort	1967	300	0	0	-	-	-	0	Hoary Ragwort
+15	Hoary_Ragwort_Small	7116	300	0	0	-	-	-	0	Hoary_Ragwort
+15	Khalamari	2217	900	0	2	-	-	-	27500	Khalamari
+15	Ley_Clionid	2404	300	0	0	-	-	-	5000	Ley Clionid
+15	Ley_Clionid_Small	7107	300	0	0	-	-	-	5000	Ley_Clionid
+15	Licorice	2409	300	0	0	-	-	-	0	Licorice
+15	Licorice_Small	7122	300	0	0	-	-	-	0	Licorice
+15	Mesa_Wivre	2632	300	0	0	-	-	-	0	Mesa Wivre
+15	Mesa_Wivre_Small	7119	300	0	0	-	-	-	0	Mesa_Wivre
+15	Morboling	2743	300	0	0	-	-	-	0	Morboling
+15	Morboling_Small	7123	300	0	0	-	-	-	0	Morboling
+15	Pavan	3107	900	0	2	-	-	-	5500	Pavan
+15	Pavan_Large	7104	900	0	2	-	-	-	5500	Pavan
+15	Pavan_Small	7103	900	0	2	-	-	-	5500	Pavan
+15	Qaitu	3244	300	0	0	-	-	-	0	Qaitu
+15	Qaitu_Small	7129	300	0	0	-	-	-	0	Qaitu
+15	Raskovnik	3326	900	0	2	-	-	-	27000	Raskovnik
+15	Razorback	3334	300	0	0	-	-	-	0	Razorback
+15	Razorback_Small	7115	300	0	0	-	-	-	0	Razorback
+15	Shadow_Funguar	3577	300	0	0	-	-	-	0	Shadow Funguar
+15	Shadow_Funguar_Small	7117	300	0	0	-	-	-	0	Shadow_Funguar
+15	Shadow_Lizard	3578	300	0	0	-	-	-	0	Shadow Lizard
+15	Shadow_Lizard_Small	7105	300	0	0	-	-	-	0	Shadow_Lizard
+15	Sods_Limule	3696	300	0	0	-	-	-	0	Sods Limule
+15	Sods_Limule_Small	7111	300	0	0	-	-	-	0	Sods_Limule
+15	Tonberry_Bedeviler	3948	300	0	0	-	-	-	5000	Tonberry Bedeviler
+15	Tonberry_Bedeviler_Small	7131	300	0	0	-	-	-	5000	Tonberry_Bedeviler
+15	Trotting_Sapling	4042	300	0	0	-	-	-	0	Trotting Sapling
+15	Trotting_Sapling_Small	7106	300	0	0	-	-	-	0	Trotting_Sapling
+15	Turul	4054	900	0	2	-	-	-	53200	Turul
+15	Viridis_Wyvern	4236	300	0	0	-	-	-	0	Viridis Wyvern
+15	Viridis_Wyvern_Small	7127	300	0	0	-	-	-	0	Viridis_Wyvern
+15	Ypotryll	4480	300	0	0	-	-	-	0	Ypotryll
+15	Ypotryll_Small	7125	300	0	0	-	-	-	0	Ypotryll
+45	Adze	4561	900	0	2	-	-	-	32100	Adze
+45	Beholder	388	300	0	0	-	-	-	0	Beholder
+45	Bhumi	4538	900	0	2	-	-	-	4500	Bhumi
+45	Blood_Bat	470	300	0	0	-	-	-	0	Blood Bat
+45	Bog_Body	4537	300	0	0	-	-	-	0	Bog Body
+45	Canyon_Eft	625	300	0	0	-	-	-	0	Canyon Eft
+45	Canyon_Scorpion	627	300	0	0	-	-	-	0	Canyon Scorpion
+45	Caoineag	628	300	0	0	-	-	-	0	Caoineag
+45	Chukwa	4559	900	0	2	-	-	-	31100	Chukwa
+45	Cluckatrice	748	300	0	0	-	-	-	0	Cluckatrice
+45	Cuelebre	4557	900	0	2	-	-	-	25000	Cuelebre
+45	Ephemeral_Clionid	1244	300	0	0	-	-	-	5000	Ephemeral Clionid
+45	Ephemeral_Clionid_Large	7109	300	0	0	-	-	-	5000	Ephemeral_Clionid
+45	Ephemeral_Clionid_Small	7108	300	0	0	-	-	-	5000	Ephemeral_Clionid
+45	Ephemeral_Clionid_XLarge	7110	300	0	0	-	-	-	5000	Ephemeral_Clionid
+45	Ephemeral_Limule	1245	300	0	0	-	-	-	5000	Ephemeral Limule
+45	Ephemeral_Limule_Large	7113	300	0	0	-	-	-	5000	Ephemeral_Limule
+45	Ephemeral_Limule_Small	7112	300	0	0	-	-	-	5000	Ephemeral_Limule
+45	Ephemeral_Limule_XLarge	7114	300	0	0	-	-	-	5000	Ephemeral_Limule
+45	Gulch_Limule	1843	300	0	0	-	-	-	0	Gulch Limule
+45	Gulch_Limule_2	1843	300	0	0	-	-	-	5000	Gulch_Limule
+45	Gully_Clionid	1845	300	0	0	-	-	-	5000	Gully Clionid
+45	Jaguarundi	2129	300	0	0	-	-	-	0	Jaguarundi
+45	Lamenter	2323	300	0	0	-	-	-	5000	Lamenter
+45	Manananggal	4563	900	0	2	-	-	-	28333	Manananggal
+45	Mictlantecuhtli	4558	900	0	2	-	-	-	31700	Mictlantecuhtli
+45	Minhocao	4560	900	0	2	-	-	-	30000	Minhocao
+45	Naul	2813	300	0	0	-	-	-	0	Naul
+45	Nematocera	4536	300	0	0	-	-	-	0	Nematocera
+45	Pachypodium	3082	300	0	0	-	-	-	0	Pachypodium
+45	Quetzalli	4562	900	0	2	-	-	-	12500	Quetzalli
+45	Vermes_Carnium	4533	300	0	0	-	-	-	0	Vermes Carnium
+45	Wiederganger	4535	300	0	0	-	-	-	0	Wiederganger
+132	Akash	76	300	0	2	-	-	-	0	Akash
+132	Angler_Tiger	140	300	0	0	-	-	-	0	Angler Tiger
+132	Bathyal_Gigas	358	300	0	0	-	-	-	0	Bathyal Gigas
+132	Black_Merino	436	300	0	0	-	-	-	0	Black Merino
+132	Brae_Opo-Opo	520	300	0	0	-	-	-	0	Brae Opo-Opo
+132	Cankercap	622	300	0	0	-	-	-	0	Cankercap
+132	Chasmic_Hornet	699	900	0	2	-	-	-	27500	Chasmic Hornet
+132	Crapaudy	828	300	0	0	-	-	-	0	Crapaudy
+132	Crepuscule_Puk	834	300	0	0	-	-	-	0	Crepuscule Puk
+132	Demersal_Gigas	968	300	0	0	-	-	-	0	Demersal Gigas
+132	Dozing_Dorian	1095	300	0	2	-	-	-	28000	Dozing Dorian
+132	Ephemeral_Clionid	1244	300	0	0	-	-	-	0	Ephemeral Clionid
+132	Ephemeral_Clionid_Large	7109	300	0	0	-	-	-	0	Ephemeral_Clionid
+132	Ephemeral_Clionid_Small	7108	300	0	0	-	-	-	0	Ephemeral_Clionid
+132	Ephemeral_Clionid_XLarge	7110	300	0	0	-	-	-	0	Ephemeral_Clionid
+132	Ephemeral_Limule	1245	300	0	0	-	-	-	0	Ephemeral Limule
+132	Ephemeral_Limule_Large	7113	300	0	0	-	-	-	0	Ephemeral_Limule
+132	Ephemeral_Limule_Small	7112	300	0	0	-	-	-	0	Ephemeral_Limule
+132	Ephemeral_Limule_XLarge	7114	300	0	0	-	-	-	0	Ephemeral_Limule
+132	Farfadet	1301	300	0	0	-	-	-	0	Farfadet
+132	Geier	1488	300	0	0	-	-	-	0	Geier
+132	Gigadaphnia	1548	300	0	0	-	-	-	0	Gigadaphnia
+132	Gigadaphnia_HI	6708	300	0	0	-	-	-	0	Gigadaphnia
+132	Great_Wasp	1810	300	0	0	-	-	-	0	Great Wasp
+132	Hadal_Gigas	1867	300	0	0	-	-	-	0	Hadal Gigas
+132	Hammering_Ram	1888	300	0	0	-	-	-	0	Hammering Ram
+132	Irate_Sheep	2088	300	0	0	-	-	-	0	Irate Sheep
+132	Irrlicht	2104	900	0	2	-	-	-	24000	Irrlicht
+132	Keesha_Poppo	2204	900	0	2	-	-	-	28000	Keesha Poppo
+132	Luison	2448	300	0	0	-	-	-	0	Luison
+132	Mangy-tailed_Marvin	2549	900	0	2	-	-	-	27500	Mangy-tailed Marvin
+132	Megamaw_Mikey	2610	900	0	2	-	-	-	24000	Megamaw Mikey
+132	Ovni	3080	900	0	2	-	-	-	56250	Ovni
+132	Pasture_Funguar	3103	300	0	0	-	-	-	0	Pasture Funguar
+132	Piasa	3134	900	0	2	-	-	-	27500	Piasa
+132	Plateau_Glider	3154	300	0	0	-	-	-	0	Plateau Glider
+132	Plateau_Hare	3155	300	0	0	-	-	-	0	Plateau Hare
+132	Poroggo_Seducteur	3185	300	0	0	-	-	-	0	Poroggo Seducteur
+132	Psychopomp	3216	300	0	0	-	-	-	0	Psychopomp
+132	Rock_Grinder	3380	300	0	0	-	-	-	0	Rock Grinder
+132	Veld_Clionid	4216	300	0	0	-	-	-	0	Veld Clionid
+132	Veld_Clionid_HI	6707	300	0	0	-	-	-	0	Veld_Clionid
+# re806: zones 83, 89, 164 and 175 (Vunkerl Inlet [S], Grauberg [S],
+# Garlaige Citadel [S], The Eldieme Necropolis [S]) added by the same
+# extractor, appended after every earlier row (unchanged; a row
+# LandSandBoat shares keeps its earlier row).
+83	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+83	Big_Bang	5876	300	0	2	-	-	-	0	Big Bang
+83	Bugard	557	300	0	0	-	-	-	0	Bugard
+83	Carrion_Marabou	653	300	0	0	-	-	-	0	Carrion Marabou
+83	Chigoe_past	6312	300	0	0	-	-	-	0	Chigoe past
+83	Chigoe_past_Small	7266	300	0	0	-	-	-	0	Chigoe_past
+83	Demonic_Rose_past	6350	300	0	0	-	-	-	0	Demonic Rose past
+83	Dire_Bat_Vunkerl Inlet_S	7319	300	2	0	-	-	-	0	Dire_Bat
+83	Doom_Mage	1083	300	1	0	-	-	-	0	Doom Mage
+83	Doom_Soldier	1085	300	1	0	-	-	-	0	Doom Soldier
+83	Dragonfly_VIS_RFS	6327	300	0	0	-	-	-	0	Dragonfly VIS RFS
+83	Fierce_Smilodon	1334	300	0	0	-	-	-	0	Fierce Smilodon
+83	Gigas_Deckhand	1558	300	0	0	-	-	-	0	Gigas Deckhand
+83	Gigas_Helmsman	1565	300	0	0	-	-	-	0	Gigas Helmsman
+83	Gigas_Jack	1568	300	0	0	-	-	-	0	Gigas Jack
+83	Gigas_Marine	1572	300	0	0	-	-	-	0	Gigas Marine
+83	Gnole	1631	300	0	0	-	-	-	0	Gnole
+83	Goblin_Flagman	1660	300	0	0	-	-	-	0	Goblin Flagman
+83	Goblin_Grenadier	1669	300	0	0	-	-	-	0	Goblin Grenadier
+83	Goblin_Guerrilla	1671	300	0	0	-	-	-	0	Goblin Guerrilla
+83	Goblin_Toxophilite	1740	300	0	0	-	-	-	0	Goblin Toxophilite
+83	Goliath_Beetle	1755	300	0	0	-	-	-	0	Goliath Beetle
+83	Haunt	1900	300	1	0	-	-	-	0	Haunt
+83	Ignis_Djinn	2052	300	0	0	-	-	-	0	Ignis Djinn
+83	Judgmental_Julika	5171	9000	0	2	-	-	-	19000	Judgmental Julika
+83	Orcish_Footsoldier_past	6280	300	0	0	-	-	-	0	Orcish Footsoldier past
+83	Orcish_Gladiator_past	6282	300	0	0	-	-	-	0	Orcish Gladiator past
+83	Orcish_Hexspinner_past	5558	300	0	0	-	-	-	0	Orcish Hexspinner past
+83	Orcish_Zerker_past	6286	300	0	0	-	-	-	0	Orcish Zerker past
+83	Pallas	3085	300	0	2	-	-	-	14000	Pallas
+83	Robber_Crab_past	7048	300	0	0	-	-	-	0	Robber Crab past
+83	Royal_Leech_past	6402	300	0	0	-	-	-	0	Royal Leech past
+83	Sprite	3745	300	0	0	-	-	-	0	Sprite
+83	Stygian_Pugil_past	6375	300	0	0	-	-	-	0	Stygian Pugil past
+83	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+83	Treant	3990	300	0	0	-	-	-	0	Treant
+83	Wandering_Sapling_past	4285	300	0	0	-	-	-	0	Wandering Sapling past
+83	Warabouc	5172	7200	0	2	-	-	-	8500	Warabouc
+89	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+89	Air_Elemental_Large	7171	300	4	0	-	-	-	0	Air_Elemental
+89	Ajattara	74	300	0	0	-	-	-	0	Ajattara
+89	Ajattara_Large	7267	300	0	0	-	-	-	0	Ajattara
+89	Amethyst_Quadav	107	300	0	0	-	-	-	0	Amethyst Quadav
+89	Black_Wolf	441	300	1	0	-	-	-	0	Black Wolf
+89	Blood_Soul_past	6503	300	1	0	-	-	-	0	Blood Soul past
+89	Brass_Quadav_past	6240	300	0	0	-	-	-	0	Brass Quadav past
+89	Brasscap	523	300	0	0	-	-	-	0	Brasscap
+89	Bronze_Quadav_past	6243	300	0	0	-	-	-	0	Bronze Quadav past
+89	Chigoe_past	6312	300	0	0	-	-	-	0	Chigoe past
+89	Copper_Quadav_past	6241	300	0	0	-	-	-	0	Copper Quadav past
+89	Doom_Mage	1083	300	1	0	-	-	-	0	Doom Mage
+89	Doom_Soldier	1085	300	1	0	-	-	-	0	Doom Soldier
+89	Goblin_Blastmaster	1638	300	0	0	-	-	-	0	Goblin Blastmaster
+89	Goblin_Corpsman	1646	300	0	0	-	-	-	0	Goblin Corpsman
+89	Goblin_Freesword	1664	300	0	0	-	-	-	0	Goblin Freesword
+89	Goblin_Pioneer	1698	300	0	0	-	-	-	0	Goblin Pioneer
+89	Grauberg_Hippogryph	1793	300	0	0	-	-	-	0	Grauberg Hippogryph
+89	Greater_Quadav_past	6237	300	0	0	-	-	-	0	Greater Quadav past
+89	Heliodor_Quadav	1917	300	0	0	-	-	-	0	Heliodor Quadav
+89	Knotty_Treant	2275	300	0	0	-	-	-	0	Knotty Treant
+89	Kotan-kor_Kamuy	4869	300	0	2	-	-	-	13000	Kotan-kor Kamuy
+89	Old_Quadav_past	6242	300	0	0	-	-	-	0	Old Quadav past
+89	Onyx_Quadav_past	6238	300	0	0	-	-	-	0	Onyx Quadav past
+89	Peiste	3114	300	0	0	-	-	-	0	Peiste
+89	Pixie	3148	600	0	0	-	-	-	0	Pixie
+89	Rock_Eater_past	6419	300	0	0	-	-	-	0	Rock Eater past
+89	Sapphirine_Quadav	3464	300	0	0	-	-	-	0	Sapphirine Quadav
+89	Sarcopsylla	4883	7200	0	2	-	-	-	7860	Sarcopsylla
+89	Scitalis	3501	300	0	2	-	-	-	10800	Scitalis
+89	Sidhe	3617	300	0	0	-	-	-	0	Sidhe
+89	Silver_Quadav	3628	300	0	0	-	-	-	0	Silver Quadav
+89	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+89	Vampire_Bat_Grauberg_S	7331	300	2	0	-	-	-	0	Vampire_Bat
+89	Vasiliceratops	7073	300	0	2	-	-	-	18750	Vasiliceratops
+89	Veteran_Quadav_past	6239	300	0	0	-	-	-	0	Veteran Quadav past
+89	Wandering_Sapling_past	4285	300	0	0	-	-	-	0	Wandering Sapling past
+89	War_Lizard_past	5642	300	0	0	-	-	-	0	War Lizard past
+89	Wingrats_Grauberg_S	7345	300	2	0	-	-	-	0	Wingrats
+89	Wivre_past	5648	300	0	0	-	-	-	0	Wivre past
+89	Young_Quadav_past	6236	300	0	0	-	-	-	0	Young Quadav past
+164	Buarainech	5143	14400	0	2	-	-	-	0	Buarainech
+164	Dire_Bat_Garlaige Citadel_S	7316	300	0	0	-	-	-	0	Dire_Bat
+164	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+164	Elatha	5144	14400	0	2	-	-	-	0	Elatha
+164	Explosure_past	6586	300	0	0	-	-	-	0	Explosure past
+164	Incubus_Bats_GCS	6428	300	0	0	-	-	-	0	Incubus Bats GCS
+164	Mousse_SSG	2764	300	0	0	-	-	-	0	Mousse
+164	Scolopendrid	3503	300	0	0	-	-	-	0	Scolopendrid
+164	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+164	Yagudo_Abbot_outdoor_S	6264	300	0	0	-	-	-	0	Yagudo Abbot outdoor S
+164	Yagudo_Lutenist_past	5492	300	0	0	-	-	-	0	Yagudo Lutenist past
+164	Yagudo_Missionary	4433	300	0	0	-	-	-	0	Yagudo Missionary
+164	Yagudo_Prior_past	5491	300	0	0	-	-	-	0	Yagudo Prior past
+164	Yagudo_Pythoness	4447	300	0	0	-	-	-	0	Yagudo Pythoness
+164	Yagudo_Templar_past	5480	300	0	0	-	-	-	0	Yagudo Templar past
+164	Yagudo_Zealot_past	5482	300	0	0	-	-	-	0	Yagudo Zealot past
+175	Earth_Elemental	1160	960	4	0	-	-	-	0	Earth Elemental
+175	Eastern_Spriggan	1166	960	0	0	-	-	-	0	Eastern Spriggan
+175	Gazer	1481	960	0	0	-	-	-	0	Gazer
+175	Goblin_Blastmaster	1638	960	0	0	-	-	-	0	Goblin Blastmaster
+175	Goblin_Corpsman	1646	960	0	0	-	-	-	0	Goblin Corpsman
+175	Goblin_Freesword	1664	960	0	0	-	-	-	0	Goblin Freesword
+175	Goblin_Pioneer	1698	960	0	0	-	-	-	0	Goblin Pioneer
+175	Hell_Hound	1926	960	0	0	-	-	-	0	Hell Hound
+175	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+175	Ignis_Djinn	2052	960	0	0	-	-	-	0	Ignis Djinn
+175	Laelaps	5177	9000	0	2	-	-	-	0	Laelaps
+175	Lich_ENS	6557	960	0	0	-	-	-	0	Lich ENS
+175	Lost_Soul_war_ENS	6559	960	0	0	-	-	-	0	Lost Soul war ENS
+175	Northern_Spriggan	2908	960	0	0	-	-	-	0	Northern Spriggan
+175	Orcish_Brawler_past	6272	960	0	0	-	-	-	0	Orcish Brawler past
+175	Orcish_Chasseur	3001	960	0	0	-	-	-	0	Orcish Chasseur
+175	Orcish_Cursemaker	3004	960	0	0	-	-	-	0	Orcish Cursemaker
+175	Orcish_Trooper_past	6284	960	0	0	-	-	-	0	Orcish Trooper past
+175	Revenant_SoZ_ENS_FY	3358	960	0	0	-	-	-	0	Revenant SoZ ENS FY
+175	Southern_Spriggan	3710	960	0	0	-	-	-	0	Southern Spriggan
+175	War_Smilodon	4299	960	0	0	-	-	-	0	War Smilodon
+175	Western_Spriggan	4325	960	0	0	-	-	-	0	Western Spriggan
+# re810: zones 215, 216, 217, 218, 253 and 254 (Abyssea - Attohwa,
+# Misareaux, Vunkerl, Altepa, Uleguerand, Grauberg) added by the same
+# extractor, appended after every earlier row (unchanged; a row
+# LandSandBoat shares keeps its earlier row).
+215	Aggressor_Antlion	61	900	0	2	-	-	-	0	Aggressor Antlion
+215	Amuckatrice	115	300	0	0	-	-	-	0	Amuckatrice
+215	Amun	116	900	0	2	-	-	-	0	Amun
+215	Chasm_Coeurl	700	300	0	0	-	-	-	0	Chasm Coeurl
+215	Chasm_Gnat	701	300	0	0	-	-	-	0	Chasm Gnat
+215	Crevice_Amoeban	835	300	0	0	-	-	-	0	Crevice Amoeban
+215	Decayed_Flesh	943	300	0	0	-	-	-	0	Decayed Flesh
+215	Defile_Scorpion	956	300	0	0	-	-	-	0	Defile Scorpion
+215	Entozoon	1236	300	0	0	-	-	-	0	Entozoon
+215	Ephemeral_Amoeban	1243	300	0	0	-	-	-	0	Ephemeral Amoeban
+215	Ephemeral_Murex	1246	300	0	0	-	-	-	0	Ephemeral Murex
+215	Funnel_Antlion	1439	300	0	0	-	-	-	0	Funnel Antlion
+215	Gieremund	1547	900	0	2	-	-	-	0	Gieremund
+215	Gullycampa	1844	300	0	0	-	-	-	0	Gullycampa
+215	Hannequet	1889	300	0	0	-	-	-	0	Hannequet
+215	Ignis_Eruca	2053	300	0	0	-	-	-	0	Ignis Eruca
+215	Inugami	2084	300	0	0	-	-	-	0	Inugami
+215	Ironclad_Cleaver	2091	900	0	2	-	-	-	0	Ironclad Cleaver
+215	Murrain_Chigoe	2773	300	0	0	-	-	-	0	Murrain Chigoe
+215	Myriadeyes	2785	300	0	0	-	-	-	0	Myriadeyes
+215	Rift_Dragon	3364	300	0	0	-	-	-	0	Rift Dragon
+215	Rift_Treant	3365	300	0	0	-	-	-	0	Rift Treant
+215	Rock_Murex	3382	300	0	0	-	-	-	0	Rock Murex
+215	Schnitter	3498	300	0	0	-	-	-	0	Schnitter
+215	Spuk	3746	300	0	0	-	-	-	0	Spuk
+215	Surveyor_Small	7101	300	0	0	-	-	-	0	Surveyor
+215	Terminus_Eft	3881	300	0	0	-	-	-	0	Terminus Eft
+215	Treacle_Slug	3989	300	0	0	-	-	-	0	Treacle Slug
+215	Tunga	4051	900	0	2	-	-	-	0	Tunga
+215	Warbler	4288	900	0	2	-	-	-	0	Warbler
+215	Whiro	4329	900	0	2	-	-	-	0	Whiro
+216	Abyssic_Cluster	25	900	0	2	-	-	-	0	Abyssic Cluster
+216	Abyssobugard	26	300	0	0	-	-	-	0	Abyssobugard
+216	Ancient_Orobon	124	300	0	0	-	-	-	0	Ancient Orobon
+216	Asanbosam	256	900	0	2	-	-	-	0	Asanbosam
+216	Athamas	276	900	0	2	-	-	-	0	Athamas
+216	Atrociraptor	279	300	0	0	-	-	-	0	Atrociraptor
+216	Boartrap	481	300	0	0	-	-	-	0	Boartrap
+216	Buzzfly	589	300	0	0	-	-	-	0	Buzzfly
+216	Coastal_Colibri	750	300	0	0	-	-	-	0	Coastal Colibri
+216	Dusk_Lizard	1142	300	0	0	-	-	-	0	Dusk Lizard
+216	Dynamo_Cluster	1157	300	0	0	-	-	-	0	Dynamo Cluster
+216	Ephemeral_Amoeban	1243	300	0	0	-	-	-	0	Ephemeral Amoeban
+216	Ephemeral_Murex	1246	300	0	0	-	-	-	0	Ephemeral Murex
+216	Escarp_Murex	1258	300	0	0	-	-	-	0	Escarp Murex
+216	Flame_Skimmer	1359	900	0	0	-	-	-	0	Flame Skimmer
+216	Frigatebird	1427	300	0	0	-	-	-	0	Frigatebird
+216	Gasher	1475	300	0	0	-	-	-	0	Gasher
+216	Gore_Bats	1766	300	0	0	-	-	-	0	Gore Bats
+216	Gukumatz	1842	900	0	2	-	-	-	0	Gukumatz
+216	Heqet	1932	900	0	2	-	-	-	0	Heqet
+216	Ironclad_Severer	2095	900	0	2	-	-	-	0	Ironclad Severer
+216	Limestone_Hare	2418	300	0	0	-	-	-	0	Limestone Hare
+216	Maritime_Peiste	2567	300	0	0	-	-	-	0	Maritime Peiste
+216	Observer	2933	300	0	0	-	-	-	0	Observer
+216	Orapodium	2992	300	0	0	-	-	-	0	Orapodium
+216	Overking_Apkallu	3074	300	0	0	-	-	-	0	Overking Apkallu
+216	Protoamoeban	3210	300	0	0	-	-	-	0	Protoamoeban
+216	Shore_Spider	3610	300	0	0	-	-	-	0	Shore Spider
+216	Slasher	3661	300	0	0	-	-	-	0	Slasher
+216	Squib	3748	300	0	0	-	-	-	0	Squib
+216	Surveyor_Small	7101	300	0	0	-	-	-	0	Surveyor
+217	Aestutaur	58	300	0	0	-	-	-	0	Aestutaur
+217	Ayravata	308	900	0	2	-	-	-	0	Ayravata
+217	Blademaw_Pugil	442	300	0	0	-	-	-	0	Blademaw Pugil
+217	Clammy_Imp	734	300	0	0	-	-	-	0	Clammy Imp
+217	Coccinelle	757	300	0	0	-	-	-	0	Coccinelle
+217	Devegetator	1014	300	0	0	-	-	-	0	Devegetator
+217	Div-e_Sepid	1053	900	0	2	-	-	-	0	Div-e Sepid
+217	Ephemeral_Amoeban	1243	300	0	0	-	-	-	0	Ephemeral Amoeban
+217	Ephemeral_Murex	1246	300	0	0	-	-	-	0	Ephemeral Murex
+217	Gruesome_Gargouille	1828	300	0	0	-	-	-	0	Gruesome Gargouille
+217	Hanuman	1890	900	0	2	-	-	-	0	Hanuman
+217	Helter-skelter	1929	300	0	0	-	-	-	0	Helter-skelter
+217	Hrosshvalur	1998	900	0	2	-	-	-	0	Hrosshvalur
+217	Iktomi	2056	900	0	2	-	-	-	0	Iktomi
+217	Ironclad_Executioner	2092	900	0	2	-	-	-	0	Ironclad Executioner
+217	Jasconius	2142	300	0	0	-	-	-	0	Jasconius
+217	Lord_Varney	2440	900	0	2	-	-	-	0	Lord Varney
+217	Morose_Marid	2749	300	0	0	-	-	-	0	Morose Marid
+217	Peapuk	3110	300	0	0	-	-	-	0	Peapuk
+217	Pneumaflayer	3161	300	0	0	-	-	-	0	Pneumaflayer
+217	River_Murex	3372	300	0	0	-	-	-	300	River Murex
+217	Russet_Rarab	3417	300	0	0	-	-	-	0	Russet Rarab
+217	Shewriwhile	3594	300	0	0	-	-	-	0	Shewriwhile
+217	Slaughterous_Smilodon	3665	300	0	0	-	-	-	0	Slaughterous Smilodon
+217	Slough_Bats	3673	300	0	0	-	-	-	0	Slough Bats
+217	Speltercap	3726	300	0	0	-	-	-	0	Speltercap
+217	Spitting_Spider	3735	300	0	0	-	-	-	0	Spitting Spider
+217	Stream_Amoeban	3786	300	0	0	-	-	-	0	Stream Amoeban
+217	Wily_Opo-opo	4347	300	0	0	-	-	-	0	Wily Opo-opo
+218	Akrab	78	300	0	0	-	-	-	0	Akrab
+218	Ansherekh	161	900	0	2	-	-	-	0	Ansherekh
+218	Arid_Limule	229	300	0	0	-	-	-	0	Arid Limule
+218	Baelfyr	323	300	0	0	-	-	-	0	Baelfyr
+218	Barrens_Treant	350	300	0	0	-	-	-	0	Barrens Treant
+218	Battlerigged_Chariot	368	900	0	2	-	-	-	0	Battlerigged Chariot
+218	Bonfire	499	300	0	0	-	-	-	0	Bonfire
+218	Byrgen	593	300	0	0	-	-	-	0	Byrgen
+218	Camelopardalis	615	300	0	0	-	-	-	0	Camelopardalis
+218	Cuijatender	859	900	0	2	-	-	-	0	Cuijatender
+218	Desert_Clionid	1005	300	0	0	-	-	-	0	Desert Clionid
+218	Desert_Puk	1008	300	0	0	-	-	-	0	Desert Puk
+218	Dune_Cockatrice	1136	300	0	0	-	-	-	0	Dune Cockatrice
+218	Dune_Manticore	1137	300	0	0	-	-	-	0	Dune Manticore
+218	Ergdrake	1253	300	0	0	-	-	-	0	Ergdrake
+218	Fear_Dearg	1311	300	0	0	-	-	-	0	Fear Dearg
+218	Gastornis	1476	300	0	0	-	-	-	0	Gastornis
+218	Gefyrst	1487	300	0	0	-	-	-	0	Gefyrst
+218	Hazhdiha	1908	900	0	2	-	-	-	0	Hazhdiha
+218	Hedjedjet	1913	900	0	2	-	-	-	0	Hedjedjet
+218	Long-Barreled_Chariot	2432	900	0	2	-	-	-	0	Long-Barreled Chariot
+218	Manigordo	2551	300	0	0	-	-	-	0	Manigordo
+218	Nannakola	2805	300	0	0	-	-	-	0	Nannakola
+218	Oasis_Amoeban	2930	300	0	0	-	-	-	0	Oasis Amoeban
+218	Ouzelum	3071	900	0	2	-	-	-	0	Ouzelum
+218	Sand_Murex	3457	300	0	0	-	-	-	0	Sand Murex
+218	Sand_Sweeper	3460	300	0	0	-	-	-	0	Sand Sweeper
+218	Surveyor	3813	300	0	0	-	-	-	0	Surveyor
+218	Ungeweder	4099	300	0	0	-	-	-	0	Ungeweder
+253	Adasaurus	48	300	0	0	-	-	-	0	Adasaurus
+253	Awahondo	296	900	0	2	-	-	-	0	Awahondo
+253	Baelfyr	323	300	0	0	-	-	-	0	Baelfyr
+253	Benumbed_Vodoriga	392	300	0	0	-	-	-	0	Benumbed Vodoriga
+253	Bluffalo	480	300	0	0	-	-	-	0	Bluffalo
+253	Byrgen	593	300	0	0	-	-	-	0	Byrgen
+253	Crag_Limule	826	300	0	0	-	-	-	0	Crag Limule
+253	Ectozoon	1173	300	0	0	-	-	-	0	Ectozoon
+253	Empousa	1212	900	0	2	-	-	-	0	Empousa
+253	Ermit_Imp	1256	300	0	0	-	-	-	0	Ermit Imp
+253	Floe_Amoeban	1371	300	0	0	-	-	-	0	Floe Amoeban
+253	Gefyrst	1487	300	0	0	-	-	-	0	Gefyrst
+253	Hoarmite	1966	300	0	0	-	-	-	0	Hoarmite
+253	Iceberg_Murex	2040	300	0	0	-	-	-	0	Iceberg Murex
+253	Indrik	2075	900	0	2	-	-	-	0	Indrik
+253	Kur	2298	900	0	2	-	-	-	0	Kur
+253	Mechanical_Menace	2603	300	0	0	-	-	-	0	Mechanical Menace
+253	Olyphant	2972	300	0	0	-	-	-	0	Olyphant
+253	Range_Clionid	3322	300	0	0	-	-	-	0	Range Clionid
+253	Refitted_Chariot	3348	900	0	2	-	-	-	0	Refitted Chariot
+253	Sierra_Tiger	3623	300	0	0	-	-	-	0	Sierra Tiger
+253	Sisyphus	3636	900	0	2	-	-	-	0	Sisyphus
+253	Snowflake	3686	300	0	0	-	-	-	0	Snowflake
+253	Spectator	3722	300	0	0	-	-	-	0	Spectator
+253	Sub-zero_Gear	3804	300	0	0	-	-	-	0	Sub-zero Gear
+253	Svelldrake	3817	300	0	0	-	-	-	0	Svelldrake
+253	Ungeweder	4099	300	0	0	-	-	-	0	Ungeweder
+253	Verglas_Golem	4222	300	0	0	-	-	-	0	Verglas Golem
+254	Baelfyr	323	300	0	0	-	-	-	0	Baelfyr
+254	Byrgen	593	300	0	0	-	-	-	0	Byrgen
+254	Deelgeed	950	900	0	2	-	-	-	0	Deelgeed
+254	Deimobugard	961	300	0	0	-	-	-	0	Deimobugard
+254	Faunus_Wyvern	1305	300	0	0	-	-	-	0	Faunus Wyvern
+254	Fleshflayer_Killakriq	1367	900	0	2	-	-	-	0	Fleshflayer Killakriq
+254	Fuath	1434	900	0	2	-	-	-	0	Fuath
+254	Gefyrst	1487	300	0	0	-	-	-	0	Gefyrst
+254	Glade_Wivre	1619	300	0	0	-	-	-	0	Glade Wivre
+254	Glen_Crab	1621	300	0	0	-	-	-	0	Glen Crab
+254	Goblin_Meatgrinder	1686	300	0	0	-	-	-	0	Goblin Meatgrinder
+254	Goblin_Plunderer	1700	300	0	0	-	-	-	0	Goblin Plunderer
+254	Hillock_Murex	1945	300	0	0	-	-	-	0	Hillock Murex
+254	Jaculus	2122	900	0	2	-	-	-	0	Jaculus
+254	Knoll_Clionid	2274	300	0	0	-	-	-	0	Knoll Clionid
+254	Melo_Melo	2613	900	0	2	-	-	-	0	Melo Melo
+254	Monitor	2733	300	0	0	-	-	-	0	Monitor
+254	Peak_Pugil	3108	300	0	0	-	-	-	0	Peak Pugil
+254	Pond_Amoeban	3173	300	0	0	-	-	-	0	Pond Amoeban
+254	Putrid_Peapuk	3237	300	0	0	-	-	-	0	Putrid Peapuk
+254	Rencounter_Chariot	3350	900	0	2	-	-	-	0	Rencounter Chariot
+254	Seelie	3538	300	0	0	-	-	-	0	Seelie
+254	Sensenmann	3542	300	0	0	-	-	-	0	Sensenmann
+254	Sinister_Seidel	3631	300	0	0	-	-	-	0	Sinister Seidel
+254	Stream_Limule	3787	300	0	0	-	-	-	0	Stream Limule
+254	Stygian_Djinn	3802	300	0	0	-	-	-	0	Stygian Djinn
+254	Ungeweder	4099	300	0	0	-	-	-	0	Ungeweder
+254	Unseelie	4101	300	0	0	-	-	-	0	Unseelie
+# re814: zone 85 (La Vaule [S]) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+85	Agrios	64	7200	0	2	-	-	-	20000	Agrios
+85	All-Seeing_Onyx_Eye	88	7200	0	2	-	-	-	15000	All-Seeing Onyx Eye
+85	Ashmaker_Gotblut_past	5554	300	0	2	-	-	-	0	Ashmaker_Gotblut
+85	Cogtooth_Skagnogg	761	7200	0	2	-	-	-	10000	Cogtooth Skagnogg
+85	Coinbiter_Cjaknokk	762	7200	0	2	-	-	-	20000	Coinbiter Cjaknokk
+85	Draketrader_Zlodgodd	1108	7200	0	2	-	-	-	20000	Draketrader Zlodgodd
+85	Falsespinner_Bhudbrodd	1293	7200	0	2	-	-	-	22000	Falsespinner Bhudbrodd
+85	Feeblescheme_Bhogbigg	1317	7200	0	2	-	-	-	15000	Feeblescheme Bhogbigg
+85	Fighting_Smilodon	1338	300	0	0	-	-	-	9000	Fighting Smilodon
+85	Hawkeyed_Dnatbat	5557	300	0	2	-	-	-	15000	Hawkeyed Dnatbat
+85	La_Vaule_Pugil	2381	300	0	0	-	-	-	8000	La Vaule Pugil
+85	Lobison	2428	300	0	0	-	-	-	6500	Lobison
+85	Mariehene	2564	300	0	0	-	-	-	8000	Mariehene
+85	Morbol	2741	960	0	0	-	-	-	0	Morbol
+85	Orcish_Augur	2994	300	0	0	-	-	-	5500	Orcish Augur
+85	Orcish_Bowshooter_past	6274	300	0	0	-	-	-	7500	Orcish Bowshooter past
+85	Orcish_Champion_past	6289	300	0	0	-	-	-	9000	Orcish Champion past
+85	Orcish_Cupholder	3003	300	0	0	-	-	-	9500	Orcish Cupholder
+85	Orcish_Dragonbrander	3005	300	0	0	-	-	-	8000	Orcish Dragonbrander
+85	Orcish_Dreadnought_past	5230	300	0	0	-	-	-	10000	Orcish Dreadnought past
+85	Orcish_Farkiller_past	5231	300	0	0	-	-	-	7500	Orcish Farkiller past
+85	Orcish_Firebelcher_past	6679	300	0	0	-	-	-	13000	Orcish_Firebelcher
+85	Orcish_Imperial_Guard	3021	300	0	0	-	-	-	9500	Orcish Imperial Guard
+85	Orcish_Prophetess	3030	300	0	0	-	-	-	6500	Orcish Prophetess
+85	Orcish_Protector_past	6291	300	0	0	-	-	-	9000	Orcish Protector past
+85	Orcish_Strategist	3036	300	0	0	-	-	-	9000	Orcish Strategist
+85	Orcish_Veteran_past	5154	300	0	0	-	-	-	8500	Orcish Veteran past
+85	Orcish_Warlord_past	5559	300	0	0	-	-	-	8500	Orcish Warlord past
+85	Orcish_Wyrmbrander	3045	300	0	0	-	-	-	8000	Orcish Wyrmbrander
+85	Rugaroo	3413	14400	0	2	-	-	-	22000	Rugaroo
+85	Seneschal_Imp	3541	300	0	0	-	-	-	9000	Seneschal Imp
+85	Thunder_Elemental	3912	300	4	0	-	-	-	3000	Thunder Elemental
+85	War_Lizard	4297	300	0	0	-	-	-	8000	War Lizard
+85	Water_Elemental	4309	300	4	0	-	-	-	5500	Water Elemental
+85	Wolf_Bat_La_Vaule_S	7336	300	2	0	-	-	-	0	Wolf_Bat
+85	Wood_Bats_La_Vaule_S	7341	300	2	0	-	-	-	0	Wood_Bats
+# re816: zones 260 and 261 (Yahse Hunting Grounds, Ceizak Battlegrounds) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+260	Beady_Panopt	5027	300	0	0	-	-	-	0	Beady Panopt
+260	Bight_Uragnite	5002	300	0	0	-	-	-	0	Bight Uragnite
+260	Broad_Scarlet	5028	300	0	0	-	-	-	0	Broad Scarlet
+260	Burning_Mantis	5023	300	0	0	-	-	-	0	Burning Mantis
+260	Calfcleaving_Chapuli	5021	300	0	0	-	-	-	0	Calfcleaving Chapuli
+260	Canopycrusher_Beetle	5022	300	0	0	-	-	-	0	Canopycrusher Beetle
+260	Edacious_Orobon	5024	300	0	0	-	-	-	0	Edacious Orobon
+260	Fiery_Wasp	5036	300	0	0	-	-	-	0	Fiery Wasp
+260	Frondescent_Leafkin	4747	300	0	0	-	-	-	0	Frondescent Leafkin
+260	Hinterland_Peiste	5033	300	0	0	-	-	-	0	Hinterland Peiste
+260	Jungle_Baelfyr	4861	0	4	0	-	-	-	0	Jungle Baelfyr
+260	Luckybug_Hoarder	5029	300	0	0	-	-	-	0	Luckybug Hoarder
+260	Monstrosiraptor	5030	300	0	0	-	-	-	0	Monstrosiraptor
+260	Nettled_Wasp	5026	300	0	0	-	-	-	0	Nettled Wasp
+260	Numbing_Blossom	5013	300	0	2	-	-	-	0	Numbing Blossom
+260	Pinetorum	5025	300	0	0	-	-	-	0	Pinetorum
+260	Shy_Heartwing	4748	300	0	0	-	-	-	0	Shy Heartwing
+260	Twitherym_Infestation	5020	300	0	0	-	-	-	0	Twitherym Infestation
+260	Ulbukan_Sheep	5031	300	0	0	-	-	-	0	Ulbukan Sheep
+260	Umbril	5032	180	1	0	-	-	-	0	Umbril
+260	Velkk_Marauder	5035	300	0	0	-	-	-	0	Velkk Marauder
+260	Verdant_Treant	5034	300	0	0	-	-	-	0	Verdant Treant
+260	Wooded_Ungeweder	4738	0	4	0	-	-	-	0	Wooded Ungeweder
+261	Appetent_Umbril	5006	300	1	0	-	-	-	0	Appetent Umbril
+261	Belaboring_Wasp	5009	300	0	0	-	-	-	0	Belaboring Wasp
+261	Bight_Uragnite	5002	300	0	0	-	-	-	0	Bight Uragnite
+261	Blanched_Mandragora	5001	300	0	0	-	-	-	0	Blanched Mandragora
+261	Careening_Twitherym	5007	300	0	0	-	-	-	0	Careening Twitherym
+261	Colossal_Spider	5016	300	0	0	-	-	-	0	Colossal Spider
+261	Cornered_Heartwing	5018	300	0	0	-	-	-	0	Cornered Heartwing
+261	Deathmaw_Orobon	5004	300	0	0	-	-	-	0	Deathmaw Orobon
+261	Downy_Emerald	5017	300	0	0	-	-	-	0	Downy Emerald
+261	Fernfelling_Chapuli	5005	300	0	0	-	-	-	0	Fernfelling Chapuli
+261	Fluffy_Sheep	5000	300	0	0	-	-	-	0	Fluffy Sheep
+261	Frenzied_Mantis	5008	300	0	0	-	-	-	19000	Frenzied Mantis
+261	Irascible_Baelfyr	6696	300	4	0	-	-	-	0	Irascible Baelfyr
+261	Knobby_Treant	5014	300	0	0	-	-	-	0	Knobby Treant
+261	Longclaw_Raptor	5011	300	0	0	-	-	-	0	Longclaw Raptor
+261	Mischievous_Leafkin	6922	300	0	0	-	-	-	20000	Mischievous Leafkin
+261	Numbing_Blossom	5013	300	0	2	-	-	-	0	Numbing Blossom
+261	Resplendent_Luckybug	5015	300	0	0	-	-	-	0	Resplendent Luckybug
+261	Sedge_Scorpion	5012	300	0	0	-	-	-	0	Sedge Scorpion
+261	Twigtrip_Lapinion	5003	300	0	0	-	-	-	0	Twigtrip Lapinion
+261	Unbridled_Ungeweder	2245	300	4	0	-	-	-	0	Unbridled Ungeweder
+261	Undergrowth_Hornet	5010	300	0	0	-	-	-	0	Undergrowth Hornet
+261	Velkk_Torturer	5019	300	0	0	-	-	-	0	Velkk Torturer
+# re839: zones 258, 263 and 270 (Rala Waterways, Yorcia Weald, Cirdas Caverns) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+258	Baleful_Tarichuk	5041	300	0	0	-	-	-	0	Baleful Tarichuk
+258	Chalybeous_Slime	5043	300	0	0	-	-	-	0	Chalybeous Slime
+258	Depthswalker_Crab	5046	300	0	0	-	-	-	0	Depthswalker Crab
+258	Duskbringer_Bat	5052	300	0	0	-	-	-	0	Duskbringer Bat
+258	Duskjaw_Obdella	5049	300	0	0	-	-	-	0	Duskjaw Obdella
+258	Flavescent_Slime	5044	300	0	0	-	-	-	0	Flavescent Slime
+258	New_Moon_Bats	5051	300	0	0	-	-	-	0	New Moon Bats
+258	Pewter_Diremite	5045	300	0	0	-	-	-	0	Pewter Diremite
+258	Plantpassage_Slug	5053	300	0	0	-	-	-	0	Plantpassage Slug
+258	Rustwater_Toad	5038	300	0	0	-	-	-	0	Rustwater Toad
+258	Skittering_Spider	5050	300	0	0	-	-	-	0	Skittering Spider
+258	Spoutdrenched_Toad	5037	300	0	0	-	-	-	0	Spoutdrenched Toad
+258	Stillwater_Funguar	5040	300	0	0	-	-	-	0	Stillwater Funguar
+258	Unrelenting_Eft	5042	300	0	0	-	-	-	0	Unrelenting Eft
+258	Waterway_Pugil	5039	300	0	0	-	-	-	0	Waterway Pugil
+258	Weatherworn_Leech	5048	300	0	0	-	-	-	0	Weatherworn Leech
+263	Abashed_Heartwing	4811	300	0	0	-	-	-	0	Abashed Heartwing
+263	Arboreal_Bastion	4873	300	0	2	-	-	-	0	Arboreal Bastion
+263	Bronzecap	4934	300	0	0	-	-	-	0	Bronzecap
+263	Cheeky_Opo-opo	4930	300	0	0	-	-	-	0	Cheeky Opo-opo
+263	Corpse_Flower	4938	300	0	0	-	-	-	0	Corpse Flower
+263	Droughted_Treant	4937	300	0	0	-	-	-	0	Droughted Treant
+263	Fervid_Funguar	4875	300	0	2	-	-	-	0	Fervid Funguar
+263	Furibund_Rafflesia	4876	300	0	2	-	-	-	0	Furibund Rafflesia
+263	Grove_Wasp	4771	300	0	0	-	-	-	0	Grove Wasp
+263	Irksome_Leafkin	4870	300	0	0	-	-	-	0	Irksome Leafkin
+263	Leaflick_Lapinion_YW	5357	300	0	0	-	-	-	0	Leaflick Lapinion YW
+263	Loyal_Snapweed	4871	300	0	0	-	-	-	0	Loyal Snapweed
+263	Luckybug	4939	300	0	0	-	-	-	0	Luckybug
+263	Nascent_Sapling	4940	300	0	0	-	-	-	0	Nascent Sapling
+263	Numbing_Blossom	5013	300	0	2	-	-	-	0	Numbing Blossom
+263	Saptrap	4948	300	0	0	-	-	-	0	Saptrap
+263	Shade-speckled_Spider	4944	300	0	0	-	-	-	0	Shade-speckled Spider
+263	Shadowscourge_Umbril	4936	180	1	0	-	-	-	0	Shadowscourge Umbril
+263	Snapweed	4946	300	0	0	-	-	-	0	Snapweed
+263	Stolid_Byrgen	4941	300	0	0	-	-	-	0	Stolid Byrgen
+263	Swollen_Chigoe	4933	300	0	0	-	-	-	0	Swollen Chigoe
+263	Tenacious_Panopt	4872	300	0	2	-	-	-	0	Tenacious Panopt
+263	Twitherym	4935	300	0	0	-	-	-	0	Twitherym
+263	Underwood_Eruca	4772	300	0	2	-	-	-	0	Underwood Eruca
+270	Asperous_Marolith	5073	300	0	0	-	-	-	0	Asperous Marolith
+270	Balas_Bats	6443	300	0	0	-	-	-	0	Balas Bats
+270	Bloodmoon_Umbril	6704	300	0	2	-	-	-	0	Bloodmoon Umbril
+270	Coagulum_Acuex	6383	300	0	0	-	-	-	0	Coagulum Acuex
+270	Crepuscular_Worm	5067	300	0	0	-	-	-	0	Crepuscular Worm
+270	Drearyeyed_Bat	6444	300	0	0	-	-	-	0	Drearyeyed Bat
+270	Dullahan_generic	5250	300	0	0	-	-	-	0	Dullahan generic
+270	Flatus_Acuex	5068	300	0	0	-	-	-	0	Flatus Acuex
+270	Foreboding_Funguar	5077	300	0	0	-	-	-	0	Foreboding Funguar
+270	Fuliginous_Mandragora	5074	300	0	0	-	-	-	0	Fuliginous Mandragora
+270	Fulvous_Bats	5476	300	0	2	-	-	-	0	Fulvous Bats
+270	Grossular_Bat	5080	300	0	0	-	-	-	0	Grossular Bat
+270	Hefty_Marolith	6601	300	0	0	-	-	-	0	Hefty Marolith
+270	Igneous_Clot	5075	300	0	0	-	-	-	0	Igneous Clot
+270	Invidious_Lizard	5070	300	0	0	-	-	-	0	Invidious Lizard
+270	Livid_Umbril	5066	300	0	2	-	-	-	0	Livid Umbril
+270	Moist_Funguar	4764	300	0	0	-	-	-	15000	Moist Funguar
+270	Moldmouth_Attercop	6338	300	0	0	-	-	-	0	Moldmouth Attercop
+270	Obstinate_Clot	6807	300	0	0	-	-	-	0	Obstinate Clot
+270	Pallid_Funguar	5065	300	0	0	-	-	-	0	Pallid Funguar
+270	Plodding_Funguar	6806	300	0	2	-	-	-	0	Plodding Funguar
+270	Pungent_Fungus	5060	300	0	2	-	-	-	0	Pungent Fungus
+270	Putrid_Acuex	4765	300	0	0	-	-	-	0	Putrid Acuex
+270	Shadowshiver_Umbril	6700	300	0	0	-	-	-	0	Shadowshiver Umbril
+270	Snippy_Rafflesia	5477	300	0	0	-	-	-	0	Snippy Rafflesia
+270	Speckled_Spider	5072	300	0	0	-	-	-	0	Speckled Spider
+270	Subterrane_Spider	5071	300	0	0	-	-	-	0	Subterrane Spider
+270	Tenebrous_Obdella	5078	300	0	0	-	-	-	0	Tenebrous Obdella
+270	Tunnel_Lizard	5069	300	0	0	-	-	-	0	Tunnel Lizard
+270	Wetscale_Toad	6379	300	0	0	-	-	-	0	Wetscale Toad
+# re860: zones 136 and 137 (Beaucedine Glacier [S], Xarcabard [S]) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+136	Amphiptere	112	3600	0	2	-	-	-	0	Amphiptere
+136	Cyhiraeth	882	300	0	0	-	-	-	0	Cyhiraeth
+136	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+136	Dryptotaur	1127	300	0	0	-	-	-	0	Dryptotaur
+136	Ekimmu	1189	300	0	0	-	-	-	0	Ekimmu
+136	Fulminator	1435	300	0	0	-	-	-	0	Fulminator
+136	Gargouille	1462	300	0	0	-	-	-	0	Gargouille
+136	Gawper	1480	300	0	0	-	-	-	0	Gawper
+136	Gigas_Cleaver	1557	300	0	0	-	-	-	0	Gigas Cleaver
+136	Gigas_Flesher	1561	300	0	0	-	-	-	0	Gigas Flesher
+136	Gigas_Pelter	1577	300	0	0	-	-	-	0	Gigas Pelter
+136	Gigas_Pounder	1578	300	0	0	-	-	-	0	Gigas Pounder
+136	Glacial_Imp	1616	300	0	0	-	-	-	0	Glacial Imp
+136	GrandGoule	5761	300	0	2	-	-	-	10000	GrandGoule
+136	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+136	Icefang_Tiger	2042	300	0	0	-	-	-	0	Icefang Tiger
+136	Ruszor	3418	300	0	0	-	-	-	0	Ruszor
+136	Ruszor_Large	7187	300	0	0	-	-	-	0	Ruszor
+136	Thawed_Bones_blm	6567	300	0	0	-	-	-	0	Thawed_Bones
+136	Thawed_Bones_war	3886	300	0	0	-	-	-	0	Thawed_Bones
+137	Adjudicator_Demon	51	300	0	0	-	-	-	0	Adjudicator Demon
+137	Berserker_Demon	396	300	0	0	-	-	-	0	Berserker Demon
+137	Caracal	634	300	0	0	-	-	-	0	Caracal
+137	Cointeach	763	300	0	0	-	-	-	0	Cointeach
+137	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+137	Demon_Befouler	983	300	0	0	-	-	-	0	Demon Befouler
+137	Demon_Justiciar	987	300	0	0	-	-	-	0	Demon Justiciar
+137	Demon_Magus	990	300	0	0	-	-	-	0	Demon Magus
+137	Demon_Warrior	996	300	0	0	-	-	-	0	Demon Warrior
+137	Dire_Gargouille	1045	300	0	0	-	-	-	0	Dire Gargouille
+137	Eclipse_Demon	1172	300	0	0	-	-	-	0	Eclipse Demon
+137	Fusty_Gnole	1442	300	0	0	-	-	-	0	Fusty Gnole
+137	Gidim	1546	300	0	0	-	-	-	0	Gidim
+137	Gigas_Flogger	1562	300	0	0	-	-	-	0	Gigas Flogger
+137	Gigas_Hurler	1567	300	0	0	-	-	-	0	Gigas Hurler
+137	Gigas_Lopper	1571	300	0	0	-	-	-	0	Gigas Lopper
+137	Gigas_Slugger	1584	300	0	0	-	-	-	0	Gigas Slugger
+137	Gorgotaur	1770	300	0	0	-	-	-	0	Gorgotaur
+137	Graoully	1790	300	0	2	-	-	-	0	Graoully
+137	Greater_Amphiptere	1800	3600	0	2	-	-	-	0	Greater Amphiptere
+137	Harum-scarum	1893	300	0	0	-	-	-	0	Harum-scarum
+137	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+137	Inferno_Demon	2078	300	0	0	-	-	-	0	Inferno Demon
+137	Ruly_Imp	3414	300	0	0	-	-	-	0	Ruly Imp
+137	Savage_Ruszor	3487	300	0	0	-	-	-	0	Savage Ruszor
+137	Savage_Ruszor_Large	7296	300	0	0	-	-	-	0	Savage_Ruszor
+137	Snow_Wight_blm	6566	300	0	0	-	-	-	0	Snow Wight blm
+137	Snow_Wight_war	3691	300	0	0	-	-	-	0	Snow Wight war
+137	Tarbotaur	3845	300	0	0	-	-	-	0	Tarbotaur
+# re904: zones 262 and 268 (Foret de Hennetiel, Sih Gates) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+262	Bashful_Heartwing	5098	300	0	0	-	-	-	0	Bashful Heartwing
+262	Bellicose_Tarichuk	5097	300	0	0	-	-	-	0	Bellicose Tarichuk
+262	Careening_Twitherym	5007	300	0	0	-	-	-	0	Careening Twitherym
+262	Epigean_Leafkin	4965	300	0	0	-	-	-	0	Epigean Leafkin
+262	Glutinous_Clot	4964	300	0	0	-	-	-	0	Glutinous Clot
+262	Hoary_Craklaw	5095	300	0	0	-	-	-	0	Hoary Craklaw
+262	Numbing_Blossom	5013	300	0	2	-	-	-	0	Numbing Blossom
+262	Perfidious_Crab	5096	300	0	0	-	-	-	0	Perfidious Crab
+262	Phantasmagoric_Umbril	4970	180	1	0	-	-	-	0	Phantasmagoric Umbril
+262	Primordial_Orobon	4973	300	0	0	-	-	-	0	Primordial Orobon
+262	Riverwashed_Toad	5093	300	0	0	-	-	-	0	Riverwashed Toad
+262	Scummy_Slug	4969	300	0	0	-	-	-	0	Scummy Slug
+262	Shrouded_Obdella	4916	300	0	0	-	-	-	0	Shrouded Obdella
+262	Skinsipper_Chigoe	4971	300	0	0	-	-	-	0	Skinsipper Chigoe
+262	Treefrost_Gefyrst	4972	300	0	0	-	-	-	0	Treefrost Gefyrst
+262	Vampire_Leech	4966	300	0	0	-	-	-	0	Vampire Leech
+262	Velkk_Destructeur	4968	300	0	0	-	-	-	0	Velkk Destructeur
+262	Velkk_Sage	4967	300	0	0	-	-	-	0	Velkk Sage
+262	Vorst_Gnat	4974	300	0	0	-	-	-	0	Vorst Gnat
+262	Zoldeff_Jagil	5094	300	0	0	-	-	-	0	Zoldeff Jagil
+262	Zoldeff_Jagil_Small	7260	300	0	0	-	-	-	0	Zoldeff_Jagil
+268	Apex_Chapuli	5391	300	0	0	-	-	-	0	Apex Chapuli
+268	Apex_Jagil	5393	300	0	0	-	-	-	0	Apex Jagil
+268	Apex_Leech	5394	300	0	0	-	-	-	0	Apex Leech
+268	Apex_Mandragora	5392	300	0	0	-	-	-	0	Apex Mandragora
+268	Bloated_Acuex	5062	300	0	0	-	-	-	0	Bloated Acuex
+268	Bonaria	5055	300	0	0	-	-	-	0	Bonaria
+268	Burrowing_Chapuli	5054	300	0	0	-	-	-	0	Burrowing Chapuli
+268	Choleric_Umbril	6702	300	0	0	-	-	-	0	Choleric Umbril
+268	Craklaw_SG	6371	300	0	2	-	-	-	0	Craklaw SG
+268	Dullahan_generic	5250	300	0	0	-	-	-	0	Dullahan generic
+268	Echo_Bats	4887	300	0	0	-	-	-	0	Echo Bats
+268	Esurient_Bat	6465	300	0	0	-	-	-	0	Esurient Bat
+268	Ferocious_Funguar	5063	300	0	0	-	-	-	0	Ferocious Funguar
+268	Flitting_Bee	5520	300	0	0	-	-	-	0	Flitting Bee
+268	Fomor_Pioneer	4890	300	0	2	-	-	-	0	Fomor Pioneer
+268	Fulvous_Jagil	5061	300	0	0	-	-	-	0	Fulvous Jagil
+268	Hemorraghic_Bats	6441	300	0	0	-	-	-	0	Hemorraghic Bats
+268	Javelin_Wasp	5056	300	0	0	-	-	-	0	Javelin Wasp
+268	Loathsome_Leech	4889	300	0	0	-	-	-	0	Loathsome Leech
+268	Loathsome_Obdella	5057	300	0	0	-	-	-	0	Loathsome Obdella
+268	Lyngbakr	5518	300	0	0	-	-	-	0	Lyngbakr
+268	Macabre_Bat	4888	300	0	0	-	-	-	0	Macabre Bat
+268	Malodorous_Twitherym	5058	300	0	0	-	-	-	0	Malodorous Twitherym
+268	Pungent_Fungus	5060	300	0	2	-	-	-	0	Pungent Fungus
+268	Quiescent_Leech	5517	300	0	0	-	-	-	0	Quiescent Leech
+268	Snapping_Craklaw	5519	300	0	0	-	-	-	0	Snapping Craklaw
+268	Speleothem_Gefyrst	4773	300	4	0	-	-	-	20000	Speleothem Gefyrst
+268	Speleothem_Ungeweder	4774	300	4	0	-	-	-	20000	Speleothem Ungeweder
+268	Sprightly_Acuex	6323	300	0	0	-	-	-	0	Sprightly Acuex
+268	Tortured_Diremite	6384	300	0	0	-	-	-	0	Tortured Diremite
+# re905: zone 138 (Castle Zvahl Baileys [S]) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+138	Adaman_Quadav_past	5553	960	0	0	-	-	-	0	Adaman_Quadav
+138	Ancient_Quadav_past	6233	960	0	0	-	-	-	0	Ancient Quadav past
+138	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+138	Deathwreaker_Demon	6609	960	0	0	-	-	-	0	Deathwreaker Demon
+138	Demon_Befouler	983	960	0	0	-	-	-	0	Demon Befouler
+138	Demon_Condemner	5223	960	0	0	-	-	-	0	Demon Condemner
+138	Demon_Condemner_Large	7193	960	0	0	-	-	-	0	Demon_Condemner
+138	Demon_Corrupter	5221	960	0	0	-	-	-	0	Demon Corrupter
+138	Demon_Corrupter_Large	7191	960	0	0	-	-	-	0	Demon_Corrupter
+138	Demon_Entomber	5222	960	0	0	-	-	-	0	Demon Entomber
+138	Demon_Entomber_Large	7192	960	0	0	-	-	-	0	Demon_Entomber
+138	Demon_Justiciar	987	960	0	0	-	-	-	0	Demon Justiciar
+138	Demon_Magus	990	960	0	0	-	-	-	0	Demon Magus
+138	Demon_Suppressor	5224	960	0	0	-	-	-	0	Demon Suppressor
+138	Demon_Suppressor_Large	7194	960	0	0	-	-	-	0	Demon_Suppressor
+138	Demon_Warrior	996	960	0	0	-	-	-	0	Demon Warrior
+138	Dire_Gargouille	1045	960	0	0	-	-	-	0	Dire Gargouille
+138	Doom_Lens_CZBS	6607	960	0	0	-	-	-	0	Doom Lens CZBS
+138	Errand_Imp	5234	960	0	0	-	-	-	0	Errand Imp
+138	Gold_Quadav_CZBS	6251	960	0	0	-	-	-	0	Gold Quadav CZBS
+138	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+138	Icefall	2041	960	0	0	-	-	-	4700	Icefall
+138	Iron_Quadav_CZBS	6246	960	0	0	-	-	-	0	Iron Quadav CZBS
+138	Magnes_Quadav_CZBS	6255	960	0	0	-	-	-	0	Magnes Quadav CZBS
+138	Ogler	2950	960	0	0	-	-	-	0	Ogler
+138	Orcish_Augur_CZBS	6293	960	0	0	-	-	-	0	Orcish Augur CZBS
+138	Orcish_Bowshooter_CZBS	6275	960	0	0	-	-	-	0	Orcish Bowshooter CZBS
+138	Orcish_Champion_CZBS	6290	960	0	0	-	-	-	0	Orcish Champion CZBS
+138	Orcish_Dragonbrander_CZB	6294	960	0	0	-	-	-	0	Orcish Dragonbrander CZB
+138	Orcish_Protector_CZBS	6292	960	0	0	-	-	-	0	Orcish Protector CZBS
+138	Orcish_Veteran_CZBS	6285	960	0	0	-	-	-	0	Orcish Veteran CZBS
+138	Orcish_Warlord_CZBS	6295	960	0	0	-	-	-	0	Orcish Warlord CZBS
+138	Star_Ruby_Quadav_CZBS	6256	960	0	0	-	-	-	0	Star Ruby Quadav CZBS
+138	Vajra_Quadav_CZBS	6253	960	0	0	-	-	-	0	Vajra Quadav CZBS
+138	Yagudo_Chanter_past	5493	960	0	0	-	-	-	0	Yagudo Chanter past
+138	Yagudo_Eradicator_past	4417	960	0	0	-	-	-	0	Yagudo Eradicator past
+138	Yagudo_High_Priest_past	5478	960	0	0	-	-	-	0	Yagudo High Priest past
+138	Yagudo_Prelate_past	4442	960	0	0	-	-	-	0	Yagudo Prelate past
+138	Yagudo_Sentinel_past	5481	960	0	0	-	-	-	0	Yagudo Sentinel past
+# re911: zones 155 (Castle Zvahl Keep [S]), 267 (Kamihr Drifts) and 273 (Woh Gates) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+155	Adjudicator_Demon	51	960	0	0	-	-	-	0	Adjudicator Demon
+155	Baetyl_Quadav_CZKS	6257	960	0	0	-	-	-	0	Baetyl Quadav CZKS
+155	Berserker_Demon	396	960	0	0	-	-	-	0	Berserker Demon
+155	Chatoyant_Quadav_CZKS	6258	960	0	0	-	-	-	0	Chatoyant Quadav CZKS
+155	Cointeach	763	960	0	0	-	-	-	0	Cointeach
+155	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+155	Demon_Befouler	983	960	0	0	-	-	-	0	Demon Befouler
+155	Demon_Condemner_Large	7193	960	0	0	-	-	-	0	Demon_Condemner
+155	Demon_Corrupter_Large	7191	960	0	0	-	-	-	0	Demon_Corrupter
+155	Demon_Entomber_Large	7192	960	0	0	-	-	-	0	Demon_Entomber
+155	Demon_Justiciar	987	960	0	0	-	-	-	0	Demon Justiciar
+155	Demon_Magus	990	960	0	0	-	-	-	0	Demon Magus
+155	Demon_Suppressor_Large	7194	960	0	0	-	-	-	0	Demon_Suppressor
+155	Demon_Warrior	996	960	0	0	-	-	-	0	Demon Warrior
+155	Desmodus	6458	960	0	0	-	-	-	0	Desmodus
+155	Doom_Lens_CZKS	5226	960	0	0	-	-	-	0	Doom Lens CZKS
+155	Doyen_Quadav_CZKS	5227	960	0	0	-	-	-	0	Doyen Quadav CZKS
+155	Eclipse_Demon	1172	960	0	0	-	-	-	0	Eclipse Demon
+155	Errand_Imp	5234	960	0	0	-	-	-	0	Errand Imp
+155	Ferroalloy_Quadav_CZKS	5228	960	0	0	-	-	-	0	Ferroalloy Quadav CZKS
+155	Gnarled_Gargouille	6635	960	0	0	-	-	-	0	Gnarled Gargouille
+155	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+155	Inferno_Demon	2078	960	0	0	-	-	-	0	Inferno Demon
+155	Keep_Imp	5233	960	0	0	-	-	-	0	Keep Imp
+155	Meteor_Quadav_CZKS	5229	960	0	0	-	-	-	0	Meteor Quadav CZKS
+155	Ogler	2950	960	0	0	-	-	-	0	Ogler
+155	Orcish_Cupholder_CZKS	6296	960	0	0	-	-	-	0	Orcish Cupholder CZKS
+155	Orcish_Dreadnought_CZKS	6288	960	0	0	-	-	-	0	Orcish Dreadnought CZKS
+155	Orcish_Farkiller_CZKS	6287	960	0	0	-	-	-	0	Orcish Farkiller CZKS
+155	Orcish_Imperial_Guard_CZ	6297	960	0	0	-	-	-	0	Orcish Imperial Guard CZ
+155	Orcish_Prophetess_CZKS	6298	960	0	0	-	-	-	0	Orcish Prophetess CZKS
+155	Orcish_Strategist_CZKS	6299	960	0	0	-	-	-	0	Orcish Strategist CZKS
+155	Orcish_Wyrmbrander_CZKS	6300	960	0	0	-	-	-	0	Orcish Wyrmbrander CZKS
+155	Platinum_Quadav_CZKS	6235	960	0	0	-	-	-	0	Platinum Quadav CZKS
+155	Steel_Quadav_CZKS	6249	960	0	0	-	-	-	0	Steel Quadav CZKS
+155	Titanotaur	6639	960	0	0	-	-	-	0	Titanotaur
+155	Varkolak	6581	960	0	2	-	-	-	0	Varkolak
+155	Yagudo_Abbot_indoor_S	5479	960	0	0	-	-	-	0	Yagudo Abbot indoor S
+155	Yagudo_Conductor_past	5488	960	0	0	-	-	-	0	Yagudo Conductor past
+155	Yagudo_Flagellant_past	5487	960	0	0	-	-	-	0	Yagudo Flagellant past
+155	Yagudo_Hierogrammat	4424	960	0	0	-	-	-	0	Yagudo Hierogrammat
+155	Yagudo_Nokizaru	4436	960	0	0	-	-	-	0	Yagudo Nokizaru
+155	Yagudo_Yojimbo	4460	960	0	0	-	-	-	0	Yagudo Yojimbo
+267	Ashen_Tiger	4809	960	0	0	-	-	-	0	Ashen Tiger
+267	Bedraggled_Lucerewe	4803	960	0	0	-	-	-	0	Bedraggled Lucerewe
+267	Cicatricose_Raaz	4807	960	0	0	-	-	-	0	Cicatricose Raaz
+267	Cyanotic_Raptor	4801	960	0	0	-	-	-	0	Cyanotic Raptor
+267	Gnarring_Yztarg	4808	960	0	0	-	-	-	0	Gnarring Yztarg
+267	Graupel_Formation	4805	960	0	0	-	-	-	0	Graupel Formation
+267	Hailstone	4806	960	0	0	-	-	-	0	Hailstone
+267	Shaggy_Ovim	4804	960	0	0	-	-	-	0	Shaggy Ovim
+267	Shaggy_Ovim_Small	7283	960	0	0	-	-	-	0	Shaggy_Ovim
+267	Shivering_Heartwing	6699	960	0	0	-	-	-	0	Shivering Heartwing
+267	Slobbering_Ruszor	4812	960	0	0	-	-	-	0	Slobbering Ruszor
+267	Snowpelt_Rabbit	4800	960	0	0	-	-	-	0	Snowpelt Rabbit
+267	Sprightly_Leafkin	4810	960	0	0	-	-	-	0	Sprightly Leafkin
+267	Wailing_Umbril	4802	300	1	0	-	-	-	0	Wailing Umbril
+273	Apex_Jagil	5393	300	0	0	-	-	-	0	Apex Jagil
+273	Apex_Toad	5399	300	0	0	-	-	-	0	Apex Toad
+273	Bergschrund_Gefyrst	6697	600	0	0	-	-	-	0	Bergschrund Gefyrst
+273	Bound_Twitherym	6339	300	0	0	-	-	-	0	Bound Twitherym
+273	Calcined_Umbril	6703	600	0	0	-	-	-	0	Calcined Umbril
+273	Cliffclinger_Toad	4989	600	0	0	-	-	-	0	Cliffclinger Toad
+273	Depthdiver_Bats	6442	600	0	0	-	-	-	0	Depthdiver Bats
+273	Drusy_Twitherym	6340	600	0	0	-	-	-	0	Drusy Twitherym
+273	Dullahan_generic	5250	300	0	0	-	-	-	0	Dullahan generic
+273	Grimfang_Bat	6476	600	0	0	-	-	-	0	Grimfang Bat
+273	Malodorous_Tarichuk	5640	300	0	0	-	-	-	0	Malodorous Tarichuk
+273	Metalcruncher_Worm	6421	600	0	0	-	-	-	0	Metalcruncher Worm
+273	Nesting_Hippogryph	6479	300	0	0	-	-	-	0	Nesting Hippogryph
+273	Pestiferous_Acuex	6381	300	0	0	-	-	-	0	Pestiferous Acuex
+273	Powdery_Snoll	6603	600	0	0	-	-	-	0	Powdery Snoll
+273	Schorl_Umbril	6706	300	0	2	-	-	-	0	Schorl Umbril
+273	Serac_Rabbit	5358	600	0	0	-	-	-	0	Serac Rabbit
+273	Slabspitter_Jagil	5756	300	0	0	-	-	-	0	Slabspitter Jagil
+273	Soundsplitter_Bat	6478	300	0	0	-	-	-	0	Soundsplitter Bat
+273	Spinescent_Protuberance	6714	600	0	0	-	-	-	0	Spinescent Protuberance
+273	Talus_Tarichuk	6808	600	0	0	-	-	-	0	Talus Tarichuk
+273	Touched_Gefyrst	6698	300	4	0	-	-	-	0	Touched Gefyrst
+273	Velkk_Abyssal	5217	600	0	0	-	-	-	0	Velkk Abyssal
+273	Velkk_Junglemancer	5220	600	0	0	-	-	-	0	Velkk Junglemancer
+273	Velkk_Mindmelter	5218	600	0	0	-	-	-	0	Velkk Mindmelter
+273	Velkk_Tearlicker	5219	600	0	0	-	-	-	0	Velkk Tearlicker
+273	Wheezing_Acuex	4752	600	0	0	-	-	-	0	Wheezing Acuex

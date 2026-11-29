@@ -1,0 +1,58 @@
+# Strict scenes: the builder's last bake stage. Every scene candidate the
+# events bake found (runs.tsv) is played to its end by the package's own
+# engine against the package's own catalog (scripts/certify-scenes.sh); the
+# scenes that pass are events/strict-scenes.txt, the only cutscenes the game
+# plays. The per-scene verdicts (certification.tsv) are kept in
+# DIR/.build/intermediate/events/ as evidence and not shipped.
+# Loaded by scripts/build-game.py.
+
+NAME = 'certify:events/strict-scenes.txt'
+UI_FX = ['actions.effects', 'action.motions', 'monster.skill.motions', 'combat.effects',
+         'defense.effects', 'battle.effects', 'ranged.effects', 'species.effects', 'effect.models']
+DEPS = (['engine', 'world:catalog', 'frontend:ui/zone.lines', 'effects:ui/world.weather',
+         'events:events/events.cache', 'events:events/scenes.providers', 'events:events/creatures/',
+         'events:events/actors.effects', 'events:events/priest.reactions', 'events:events/event.doors',
+         'events:events/event.subareas', 'events:events/event.stages', 'events:events/field.doors',
+         'actors:npc-models/', 'actors:mog/', 'actors:avatars/', 'actors:avatars/face.clips']
+        + [f'effects:ui/{f}' for f in UI_FX])
+
+
+def certify(ctx, stage):
+    pkg, u = ctx.out, ctx.out / 'ui'
+    # The package's own engine; it reads ui/world.weather beside its binary.
+    battle = ':'.join(str(u / f) for f in ('combat.effects', 'defense.effects', 'battle.effects',
+                                           'ranged.effects', 'species.effects'))
+    # The environment of the historical recertification (it omits readies.effects
+    # and battle.reactions; the script passes priest.reactions alone).
+    probe = ' '.join([
+        f'FFXI_ZONE_LINES={u}/zone.lines', f'FFXI_ACTION_EFFECTS={u}/actions.effects',
+        f'FFXI_ACTION_MOTIONS={u}/action.motions', f'FFXI_MONSTER_SKILL_MOTIONS={u}/monster.skill.motions',
+        f'FFXI_BATTLE_EFFECTS={battle}', f'FFXI_FIELD_DOORS={pkg}/events/field.doors',
+        f'FFXI_EFFECT_MODELS={u}/effect.models', f'FFXI_NPC_MODELS={pkg}/npc-models/npc.models',
+        f'FFXI_MOG_HOUSES={pkg}/mog/mog.houses'])
+    if ' ' in str(pkg):
+        raise StepFailed('certification needs a package path without spaces (PROBE_EXTRA is word-split)')
+    out = stage / 'out'
+    runs = ctx.state / 'intermediate/events/runs.tsv'
+    jobs = os.environ.get('CERTIFY_P', '8')
+    ctx.sh(STEPS[NAME], [
+        'bash', ROOT / 'scripts/certify-scenes.sh', '-P', jobs, '--data-dir', ctx.data,
+        '--viewer', pkg / 'engine', '--avatars', pkg / 'avatars/avatars.registry',
+        '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
+        '--runs', runs, '--out', out, pkg / 'events', pkg], env=ctx.env(PROBE_EXTRA=probe))
+    results = out / 'results.tsv'
+    candidates = [l for l in runs.read_text().splitlines() if l.strip() and not l.startswith('#')]
+    if not results.is_file() or len(results.read_text().splitlines()) != len(candidates):
+        raise StepFailed(f'certification did not report every one of the {len(candidates)} scenes')
+    if not (out / 'strict-scenes.txt').read_text().strip():
+        raise StepFailed('certification passed no scene; see the step log')
+    os.replace(out / 'strict-scenes.txt', stage / 'events/strict-scenes.txt')
+    evidence = ctx.state / 'intermediate/events/certification.tsv'
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(results, evidence)
+
+
+# About 1.1 GB per engine run, CERTIFY_P (default 8) at a time.
+step(NAME, 'certify', ['events/strict-scenes.txt'], certify, deps=DEPS,
+     inputs=['scripts/certify-scenes.sh'], memory_gb=10,
+     intermediates=['events/certification.tsv'])

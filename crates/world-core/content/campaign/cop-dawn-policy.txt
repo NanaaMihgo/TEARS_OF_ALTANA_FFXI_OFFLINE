@@ -1,0 +1,4 @@
+FFXI_COP_DAWN_POLICY 1
+scope Chains-of-Promathia-8-4-Dawn authored-outcome Garden-of-Ru'Hmet-Cermet-Portal-row-486-session-actor
+requires cop-policy Chains-of-Promathia-chapter-8-catalog
+record COP1-step-33-and-BCF3-index-23-require-capability no-grants no-Empyreal-Paradox no-Zilart-gate-change

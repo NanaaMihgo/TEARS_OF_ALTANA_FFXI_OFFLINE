@@ -1,0 +1,32 @@
+# Full support mode mapping, thresholds, formulae and growth tiers are authored.
+# Official behavior:2008-03-11 wyvern growth on qualifying XP; reset on area/KO/dismiss.
+# playonline.com/pcd/update/ff11us/20080311cPxl31/detail.html
+# Before2010: breath consumes TP, no half-TP gift from SpiritLink, no manual-breath JA.
+# Empathy priority: Protect,Shell,Haste,Stoneskin,Regen; copy exact source/duration/pool only.
+FFXI_DRAGOON_WYVERN 1
+profile 3 revision1 growthXP1000 five-tiers200 HP-ATK-DEF5percent ACC2 gearHP0
+mode none offensive
+mode 1 offensive authored
+mode 2 offensive authored
+mode 3 healing authored
+mode 4 healing authored
+mode 5 healing authored
+mode 6 offensive authored
+mode 7 hybrid authored
+mode 8 hybrid authored
+mode 9 offensive authored
+mode 10 hybrid authored
+mode 11 offensive authored
+mode 12 offensive authored
+mode 13 hybrid authored
+mode 14 offensive authored
+mode 15 healing authored
+mode 16 healing authored
+mode 17 offensive authored
+mode 18 offensive authored
+mode 19 offensive authored
+mode 20 healing authored
+policy healing-threshold-third all-living-party hybrid-threshold-quarter master-only offensive-WS hybrid-WS offensive-breath healing-WS-master-cleanse
+policy authored-cleanse-Poison-Blind-Paralyze priority-one pre2012 no-new-ailments
+policy pre2010-breath-burst-accuracy-only no-damage-multiplier
+policy actual-player-growth ordinary-combat-award-including-merit-diversion excludes-Maat-training-noncombat reset-KO-dismiss-area-change no-heal

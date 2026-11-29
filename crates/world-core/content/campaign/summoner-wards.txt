@@ -1,0 +1,9 @@
+# Explicit authored party-only Ward policy. Every consumer reads this separate field.
+FFXI_SUMMONER_WARDS 1
+record SWD1 revision1 fixed2048 header32 seven256 row0-padding-pet2x48 enemy11x20 reserved4
+policy party0-through6 only living-active-actual-recipients no-pet-actor7 source-completion-range10-LOS no-decode-grant
+policy persistent-Wards-survive-avatar-dismiss-and-travel clocks-freeze-pause no-offline-ticks stronger-replaces weaker-refused equal-refreshes
+policy rows12x8 reserve96 seven-attributes8 pulse2 reserved6 DEF10 ATK15 ACCEVA15 Stoneskin200 Blink2 Haste15 Spikes12 Enspell12 Phalanx13 MagicStats10 PerfectDefense90
+policy live-Favor-derived-from-present-source-position-skill-ramp no-persistent-aura-buff phase180-retained-while-inactive no-immediate-heal-refresh
+policy enemy11rows scene-population-bound LunarCry530 ACCEVA15 UltimateTerror659 sevenstats10 TailWhip578 EVA15 compact3x5-plus1 shared-actual-fighter-consumers no-gravity-substitute travel-clear
+policy native-Blink-and-Stoneskin-share-Ward-family strongest-remaining-pool native-wins-equal settlement-clears-weaker-no-stack-no-refill preserve-other-effects-and-pulse

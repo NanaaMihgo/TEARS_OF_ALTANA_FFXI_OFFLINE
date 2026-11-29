@@ -1,0 +1,18 @@
+# La Theine Plateau: collision-surveyed offline Akbaba camp and Field Manual.
+# Owned name rows identify actors only. Species/model mapping, placement,
+# respawn rules, combat stats and guaranteed rewards are authored adaptations.
+# id role x y z radius height
+0x0106600d hostile -445.333 16.000 241.333 0.3 1.2
+0x0106600e hostile -437.333 16.000 245.333 0.3 1.2
+0x01066016 hostile -441.333 16.167 253.333 0.3 1.2
+0x010662a1 interactable -449.333 17.127 253.333 0.1 0.32
+# Poison Funguar camp. These placements are collision-surveyed and authored;
+# the nearby source rows confirm actor identity only, not retail coordinates.
+0x010660ec hostile -465.000 16.188 215.000 0.3 1.2
+0x010660ed hostile -455.000 15.062 205.000 0.3 1.2
+0x010660ee hostile -425.000 15.500 215.000 0.3 1.2
+# Eastern camp: level-17 Grenade and level-18/20 Poltergeists. These
+# collision-surveyed static coordinates are authored, not retail spawn points.
+0x0106605d hostile 210.000 -9.374 300.000 0.3 1.2
+0x0106619b hostile 190.000 -8.200 315.000 0.3 1.2
+0x0106619c hostile 200.000 -8.050 320.000 0.3 1.2

@@ -1,0 +1,69 @@
+# Authoring content
+
+Game content that is not in the client's files (what the original server
+knew) lives as text tables under `crates/world-core/content/`. They are
+compiled into the binary with `include_str!`, parsed and validated once at
+start-up, and checked by `cargo test -p world-core`. No table holds client
+assets; where a table needs the client's data it names owned ids, which
+the engine resolves in your install.
+
+## Where things are
+
+| Path | Holds |
+|---|---|
+| `content/campaign/` | Rule tables: jobs, abilities, magic, gear, rewards, missions, quests, encounters, populations of the early authored areas |
+| `content/lsb/` | Tables derived from LandSandBoat, one file per table |
+| `content/npc/` | Town residents, field spawns and roaming, NPC looks and models, warps, talk lines |
+| `content/wardrobe/item-models.tsv` | Which model each item draws |
+| `content/weather/zone-weather.tsv` | Which weathers each area can have |
+| `content/forest.rhai` | A small Rhai script for the first authored quest |
+| `crates/asset-cache/src/*.tsv` | Bake-time tables such as zone music and the lamp table |
+
+## Format rules
+
+- Lines starting with `#` are comments; the header of every table says what
+  it is, which module reads it, its columns and its sources. Tab-separated
+  tables have one row per line; `.txt` rule files start with a format line
+  (for example `FFXI_ROSTER_JOBS 1`) followed by records.
+- A parser refuses what it does not understand: an unknown key, a bad
+  value or a wrong column count stops start-up with the file and line,
+  and a test catches it first.
+- **Label every row's evidence.** Owned (read from the user's client data),
+  LandSandBoat (copied data), or ENGINE / ENGINE-AUTHORED (the engine's own
+  choice where the original is unknown). Do not present an authored value
+  as a retail one.
+- **Identities.** Many tables have an identity (a fingerprint of their rules
+  or text) that saves and caches store. Changing such a table changes its
+  identity, which needs a save upgrade; check the module's `identity()` and
+  its tests before editing. A comment-only change to an identified table
+  must keep its identity (see `world_core::licence_text`).
+
+## Data copied from LandSandBoat
+
+Tables from LandSandBoat (https://github.com/LandSandBoat/server) are
+allowed as data; its code is a behavioural reference only and is never
+copied or transliterated. Each derived table starts with a header that
+names:
+
+```text
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# <full commit hash> (<date>): <the files and tables used>.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: <what was selected, converted, joined or corrected>.
+```
+
+Put a whole copied table in `content/lsb/`. A table that joins LandSandBoat
+values with the engine's own (owned ids, measured heights) lives with the
+engine content and carries the same header, and NOTICE lists it. These
+tables are GPL-3.0-or-later, which makes `world-core` and the crates that
+link it GPL-3.0-or-later as a whole (NOTICE).
+
+## The Rhai script
+
+`content/forest.rhai` describes the first authored quest (stages, three
+NPCs, dialogue pages and rewards) through six pure functions that run once
+at start-up; the engine keeps their validated output and drops the script
+engine before play. Scripts get no access to the player, files or the
+host; source size, operations, call depth, strings and arrays are bounded,
+and loops, closures, `eval`, modules, time and floats are disabled.

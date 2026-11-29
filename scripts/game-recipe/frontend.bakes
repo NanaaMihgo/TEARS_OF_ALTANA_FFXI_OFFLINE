@@ -1,0 +1,21 @@
+# Front end: the title, lobby and character-creation screens, the menus' art and
+# window skin, the HUD and its tables, and the music. One bake per output, from the
+# install only (see bakes.py for the columns).
+# ui/f_ch.bundle is the character-creation backdrop, the engine's own zone bake of
+# ROM/1/5.DAT. ui/zone.music decodes the ATRAC3 tracks with ffmpeg (the tool fails
+# without it). The steps with more than one output, or that read another step's
+# output or the area catalog, are in frontend.py.
+window.skin	-	ui_skin	bake {install}/ROM/0/14.DAT {out}
+menu.art	-	ui_art	bake {install}/ROM/0/1.DAT {out}
+ui/title.art	-	ui_title	bake {install}/ROM/119/50.DAT {install}/ROM/118/112.DAT {out}
+ui/lobby.ui	-	ui_lobby	bake {install}/ROM/119/50.DAT {install}/ROM/119/51.DAT {install}/ROM/118/112.DAT {install}/ROM/0/1.DAT {install}/ROM/0/14.DAT {out}
+ui/creation.music	-	ui_music	bake {install} {out}
+ui/ui.sfx	-	ui_sounds	bake {install} {out}
+ui/hud.ui	-	ui_hud	bake {install}/ROM/119/51.DAT {install}/ROM/0/14.DAT {install}/ROM/178/46.DAT {install}/ROM/165/75.DAT {out}
+ui/items.ui	-	ui_items	bake {install} {out}
+ui/titles.ui	-	ui_titles	bake {install} {out}
+ui/font.ui	-	ui_font	bake {install}/ROM/119/51.DAT {install}/FFXiMain.dll {out}
+ui/merits.ui	-	ui_merits	bake {install} {out}
+ui/job_points.ui	-	ui_job_points	bake {install} {out}
+ui/f_ch.bundle	FFXI_DATA_DIR	viewer	--bake-zone {install}/ROM/1/5.DAT {out}
+ui/zone.music	-	zone_music	bake {install} {out}

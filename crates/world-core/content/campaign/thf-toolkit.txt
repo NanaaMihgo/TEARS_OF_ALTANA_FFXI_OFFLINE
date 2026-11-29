@@ -1,0 +1,19 @@
+# THF stealth/positional toolkit for the level 1-75 mainline. Every magnitude
+# here is an authored offline approximation; the dictionary pages these rows come
+# from record no number for these abilities (see docs/LEVEL75_LEDGER.md). Abilities
+# and traits are gated by main-job level; a support job applies at the campaign's
+# 37 cap. Merit-gated rows (Feint, Assassin's Charge, AuraSteal) are absent.
+FFXI_THF_TOOLKIT 1
+record THF1 revision1 fixed64 THF-stealth-positional no-merit
+policy behind-rear-arc-dot-minus-half within-melee-reach pose-required
+policy sneak-percent100 trick-percent75 mug-percent25 assassin-percent50 ambush-accuracy25
+policy flee-duration1800 hide-duration3600 sneak-arm600 trick-arm600
+policy detect-metres5 radar-detect-metres4 hide-detect-metres2 hidden-radar-detect-metres1
+entry sneakattack ability 15 recast3600
+entry trickattack ability 30 recast3600
+entry mug ability 35 recast18000
+entry hide ability 45 recast18000
+entry flee ability 25 recast18000
+entry assassin trait 60
+entry ambush trait 75
+entry radar trait 1

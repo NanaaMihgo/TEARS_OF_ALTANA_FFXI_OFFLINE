@@ -1,0 +1,14 @@
+# Plain bilingual owned shields; observed types1/2 only, not block rates.
+# Pre-June2010 ordinary choices; late special-effect/endgame shields remain absent.
+# Lauan12289 and all predecessor definitions/prices remain unchanged.
+# Authored paid Graegham stock: buy2*level^2+25*DEF, sell0; no grants.
+FFXI_SHIELD_GEAR 1
+12290 gear.shield.maple.shield 8 0002 000012ea 2 2 178
+12291 gear.shield.elm.shield 13 0002 000012ea 3 2 413
+12292 gear.shield.mahogany.shield 20 0002 000012ea 4 2 900
+12293 gear.shield.oak.shield 36 0002 000012ea 6 2 2742
+12294 gear.shield.leather.shield 48 0002 000012ea 8 2 4808
+12299 gear.shield.aspis 9 0002 000012a2 3 1 237
+12300 gear.shield.targe 31 0002 000012a2 7 1 2097
+12301 gear.shield.buckler 45 0002 000012a2 10 1 4300
+12311 gear.shield.hoplon 55 0002 000012ea 11 2 6325

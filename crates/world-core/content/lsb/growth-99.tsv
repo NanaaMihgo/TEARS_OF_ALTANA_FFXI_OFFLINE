@@ -1,0 +1,54 @@
+# FFXI New Engine: hit points, magic points and attributes past level 75
+#   (re791, world_core::post75).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: data/grades.yaml (each job's HP and MP grade) and
+#   data/stats.yaml (`hp.graded`, `mp.graded`: what one level grants a grade;
+#   `ungraded`: the whole points every attribute gains per level past 75,
+#   granted to the character once). The racial HP/MP rows grant 0 past 75.
+#   Levels 1-75 keep the engine's own curves; these rows are added on top of
+#   the level-75 value, one per level gained above 75.
+# Rows:
+#   job  <job> <hp grade> <mp grade>   (`-`: no MP)
+#   hp   <grade> <points at 76> ... <points at 99>
+#   mp   <grade> <points at 76> ... <points at 99>
+#   attr <points at 76> ... <points at 99>
+FFXI_GROWTH_99 1
+job	war	b	-
+job	mnk	a	-
+job	whm	e	c
+job	blm	f	b
+job	rdm	d	d
+job	thf	d	-
+job	pld	c	f
+job	drk	c	f
+job	bst	c	-
+job	brd	d	-
+job	rng	e	-
+job	sam	b	-
+job	nin	d	-
+job	drg	b	-
+job	smn	g	a
+job	blu	d	d
+job	cor	d	-
+job	pup	d	-
+job	dnc	d	-
+job	sch	e	d
+job	geo	d	c
+job	run	b	f
+hp	a	10	8	10	8	10	8	10	8	10	10	8	10	8	10	8	10	10	8	10	8	10	8	10	8
+hp	b	9	9	9	9	9	8	10	8	10	9	8	10	8	10	8	9	10	8	10	8	9	9	9	9
+hp	c	9	8	10	8	9	8	9	9	9	9	8	9	9	9	8	9	9	9	9	8	9	8	10	8
+hp	d	9	8	9	8	9	8	9	8	9	9	8	9	8	9	8	9	9	8	9	8	9	8	9	8
+hp	e	9	7	9	8	8	8	9	7	9	9	7	9	8	9	7	9	9	7	9	8	8	8	9	7
+hp	f	8	8	8	7	9	7	8	8	8	8	8	8	7	8	8	8	8	8	8	7	9	7	8	8
+hp	g	8	7	8	7	8	7	8	7	8	8	7	8	7	8	7	8	8	7	8	7	8	7	8	7
+mp	a	8	10	8	10	10	8	10	10	8	10	10	8	10	8	10	10	8	10	10	8	10	10	8	10
+mp	b	8	9	9	9	10	8	10	9	9	9	10	8	10	8	10	9	9	9	10	8	10	9	9	9
+mp	c	8	9	8	9	10	8	9	9	9	9	9	8	10	8	9	9	9	9	9	8	10	9	8	9
+mp	d	8	9	8	9	9	8	9	9	8	9	9	8	10	8	9	9	8	9	9	8	9	9	8	9
+mp	f	6	7	7	7	8	6	7	8	6	8	7	6	8	6	8	7	6	8	7	7	7	7	7	7
+attr	0	1	1	1	0	1	1	1	1	0	1	1	1	0	1	1	1	1	0	1	1	1	0	1

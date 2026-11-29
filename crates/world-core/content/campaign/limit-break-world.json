@@ -1,0 +1,318 @@
+{
+  "format": "ffxi-limit-break-world-layout-v1",
+  "revision": 1,
+  "notes": "Owned IDs/appearances and landscapes; staging, gate assist, encounters, loot rates and supplies authored.",
+  "areas": {
+    "eldieme": {
+      "ordinal": 195,
+      "slot": 6915,
+      "bundle": "eldieme-play.bin",
+      "spawn": [
+        356,
+        55.5,
+        340
+      ],
+      "actors": [
+        [
+          17576022,
+          "hostile",
+          300,
+          32,
+          280,
+          0.3,
+          1.8,
+          "creature:ec6e4b1e3baaff4c",
+          1
+        ],
+        [
+          17576025,
+          "hostile",
+          320,
+          32,
+          260,
+          0.3,
+          1.8,
+          "creature:ec6e4b1e3baaff4c",
+          1
+        ],
+        [
+          17576429,
+          "interactable",
+          280,
+          24,
+          300,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "ec6e4b1e3baaff4c": "skeleton-mage"
+      },
+      "shop": {
+        "actor": 17576429,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            884,
+            0,
+            45
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17576429,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17576022,
+          17576025
+        ]
+      }
+    },
+    "crawlers": {
+      "ordinal": 197,
+      "slot": 6917,
+      "bundle": "crawlers-play.bin",
+      "spawn": [
+        390,
+        32.328796,
+        20
+      ],
+      "actors": [
+        [
+          17584204,
+          "hostile",
+          100,
+          32.335052,
+          -60,
+          0.3,
+          1.8,
+          "creature:3ba02367cfcb1da0",
+          1
+        ],
+        [
+          17584207,
+          "hostile",
+          140,
+          32.335052,
+          -100,
+          0.3,
+          1.8,
+          "creature:3ba02367cfcb1da0",
+          1
+        ],
+        [
+          17584496,
+          "interactable",
+          360,
+          32.000011,
+          -20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "3ba02367cfcb1da0": "funguar"
+      },
+      "shop": {
+        "actor": 17584496,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            4374,
+            0,
+            45
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17584496,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17584204,
+          17584207
+        ]
+      },
+      "drops": [
+        [
+          17584204,
+          4374,
+          1
+        ],
+        [
+          17584207,
+          4374,
+          1
+        ]
+      ]
+    },
+    "garlaige": {
+      "ordinal": 200,
+      "slot": 6920,
+      "bundle": "garlaige-play.bin",
+      "spawn": [
+        20,
+        18,
+        472
+      ],
+      "actors": [
+        [
+          17596515,
+          "hostile",
+          -100,
+          0,
+          340,
+          0.3,
+          1.8,
+          "creature:12a60d5a4188f71d",
+          1
+        ],
+        [
+          17596516,
+          "hostile",
+          -80,
+          0,
+          340,
+          0.3,
+          1.8,
+          "creature:12a60d5a4188f71d",
+          1
+        ],
+        [
+          17596856,
+          "interactable",
+          20,
+          18,
+          440,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17596761,
+          "interactable",
+          -40,
+          6,
+          380,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "12a60d5a4188f71d": "bomb"
+      },
+      "shop": {
+        "actor": 17596856,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            928,
+            0,
+            45
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17596856,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17596515,
+          17596516
+        ]
+      },
+      "drops": [
+        [
+          17596515,
+          928,
+          1
+        ],
+        [
+          17596516,
+          928,
+          1
+        ]
+      ]
+    },
+    "rulude": {
+      "ordinal": 243,
+      "slot": 6963,
+      "bundle": "rulude-raw.bin",
+      "before": "rulude-magicite.area",
+      "spawn": [
+        0,
+        0,
+        -100
+      ],
+      "actors": [
+        [
+          17772545,
+          "interactable",
+          -34,
+          -8.99992,
+          -44,
+          0.3,
+          1.8,
+          "hume",
+          1
+        ],
+        [
+          17772684,
+          "interactable",
+          -30,
+          -8.99992,
+          -52,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17772690,
+          "interactable",
+          -34,
+          -8.99992,
+          -56,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17772593,
+          "interactable",
+          0,
+          -2,
+          140,
+          0.3,
+          1.8,
+          "npc-creature:3613e5b06d09cfcc",
+          1
+        ]
+      ],
+      "models": {
+        "3613e5b06d09cfcc": "maat"
+      }
+    }
+  }
+}

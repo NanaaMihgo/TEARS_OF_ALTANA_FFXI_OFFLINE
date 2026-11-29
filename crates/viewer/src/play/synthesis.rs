@@ -1,0 +1,1351 @@
+//! re876: the Synthesis menu (main menu "Synthesis", or Y), in the
+//! passage/warp window style. ENGINE layout (the retail window is a crystal
+//! slot and eight material slots dragged from the bag; this keeps the same
+//! choices in a list):
+//! - the crystal and the eight material slots (Enter: pick from what the
+//!   bag and the crafting satchel hold), Synthesize (the recipe they make,
+//!   `world_core::crafting::find`), Clear;
+//! - Recipes: by craft, the recipes near the craft's level (attemptable
+//!   and still raising it); Enter fills the slots, buying what is missing
+//!   from the crafting supplies first when they sell all of it;
+//! - Crafts and guild ranks: each craft's skill and rank; Enter hands in
+//!   the rank test item; the renounceable crafts' rows below (re877:
+//!   only with the Settings craft skill limit at Retail);
+//! - Satchel: the crafting items outside the catalog; Enter sells one.
+//! - re919: Desynthesis: by craft, the desynthesis recipes near the
+//!   craft's level; Enter places the crystal and the item to take apart
+//!   (then Synthesize). The Recipes pages list the key-item recipes too
+//!   (blocked until the key item is held), and Crafts and guild ranks
+//!   ends with Guild key items: each guild's key items, bought for their
+//!   guild points in gil (ENGINE: no guild points are kept).
+//!
+//! Esc goes back a page, then closes.
+use super::*;
+use ui::game::{Hit, Modal, ServiceChoice};
+use world_core::authority::CraftIntent;
+use world_core::crafting::{self as craft, Craft};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SynthPage {
+    Main,
+    Crystal,
+    /// Picking the material of this slot (0..8).
+    Material(u8),
+    RecipeCrafts,
+    Recipes(Craft),
+    Crafts,
+    Satchel,
+    /// re919: the crafts, then a craft's desynthesis recipes.
+    DesynthCrafts,
+    Desynth(Craft),
+    /// re919: the guild key items.
+    KeyItems,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct SynthesisMenu {
+    pub page: SynthPage,
+    pub selected: u16,
+    pub crystal: Option<u16>,
+    pub slots: [u16; 8],
+}
+
+const CRYSTAL_ROW: usize = 0;
+const SYNTH_ROW: usize = 9;
+const CLEAR_ROW: usize = 10;
+const RECIPES_ROW: usize = 11;
+const CRAFTS_ROW: usize = 12;
+const SATCHEL_ROW: usize = 13;
+/// re919: the Desynthesis row of the main page.
+const DESYNTH_ROW: usize = 14;
+/// re919: the Guild key items row of the Crafts page.
+const KEY_ITEMS_ROW: usize = 30;
+/// The most rows a list page shows (row ids are bytes).
+const LIST_MAX: usize = 200;
+/// re900: the most crafts the summary line names.
+const SUMMARY_CRAFTS: usize = 5;
+
+fn name(id: u16) -> String {
+    craft::item_name(id)
+}
+
+impl PlayState {
+    /// re877: the craft skill limit in force (the Settings > Gameplay
+    /// choice the host was handed).
+    pub(super) fn craft_limit(&self) -> craft::CraftLimit {
+        self.preferences.settings().rules.craft_limit
+    }
+    /// re877: the summary's limit line: the shared points over 70 under the
+    /// retail limit, else that every craft rises to 110.
+    fn craft_limit_line(&self, short: bool) -> String {
+        let s = self.crafts.specialization();
+        match self.craft_limit() {
+            craft::CraftLimit::Retail => format!(
+                "{} {}.{} of {}.0 shared",
+                if short { "over 70:" } else { "Over 70.0:" },
+                s / 10,
+                s % 10,
+                craft::SPECIALIZATION_POINTS / 10
+            ),
+            craft::CraftLimit::None => {
+                if short {
+                    "no craft limit (all to 110)".to_string()
+                } else {
+                    "No craft limit: all to 110".to_string()
+                }
+            }
+        }
+    }
+    pub(super) fn open_synthesis(&mut self) {
+        self.notice = None;
+        self.synthesis_menu = Some(SynthesisMenu {
+            page: SynthPage::Main,
+            selected: 0,
+            crystal: None,
+            slots: [0; 8],
+        });
+    }
+    /// Held minus what the slots already use.
+    fn synth_free(&self, menu: &SynthesisMenu, id: u16) -> u16 {
+        let used = menu.slots.iter().filter(|s| **s == id).count() as u16
+            + u16::from(menu.crystal == Some(id));
+        self.craft_held(id).saturating_sub(used)
+    }
+    fn synth_recipe(&self, menu: &SynthesisMenu) -> Option<&'static craft::Recipe> {
+        craft::find(menu.crystal?, &menu.slots)
+    }
+    /// The crystals held (normal and high-quality ones).
+    fn synth_crystals(&self) -> Vec<u16> {
+        (4096..=4103)
+            .chain(4238..=4245)
+            .chain(6506..=6513)
+            .filter(|c| self.craft_held(*c) > 0)
+            .collect()
+    }
+    /// Every crafting material held: bag items a recipe uses, then the
+    /// satchel.
+    fn synth_materials(&self) -> Vec<u16> {
+        let mut out: Vec<u16> = self
+            .inventory
+            .stacks
+            .iter()
+            .filter(|s| s.count > 0)
+            .filter_map(|s| s.item)
+            .map(|i| i as u16)
+            .filter(|id| craft::item(*id).is_some() && craft::element(*id).is_none())
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out.extend(self.crafts.satchel_held().into_iter().map(|(id, _)| id));
+        out
+    }
+    /// re919: a craft's desynthesis recipes near its level.
+    fn desynth_rows(&self, c: Craft) -> Vec<&'static craft::Recipe> {
+        let level = i32::from(self.crafts.level(c));
+        let mut v: Vec<&'static craft::Recipe> = craft::desynth_recipes()
+            .iter()
+            .filter(|r| r.main_craft() == c)
+            .filter(|r| {
+                let l = i32::from(r.level(c));
+                l <= level + 15 && l > level - 11 && l <= 110
+            })
+            .collect();
+        v.sort_by_key(|r| (r.level(c), r.id));
+        v.truncate(LIST_MAX);
+        v
+    }
+    /// re919: the guild key items as the page lists them (one row per
+    /// guild offer).
+    fn key_item_rows(&self) -> Vec<&'static craft::GuildKeyItem> {
+        craft::guild_key_items()
+            .iter()
+            .filter(|k| k.sold())
+            .take(LIST_MAX)
+            .collect()
+    }
+    /// re919: why a recipe's row is blocked by its key item.
+    fn key_blocker(&self, r: &craft::Recipe) -> Option<String> {
+        (r.key_item != 0 && !self.crafts.extra.has_key(r.key_item))
+            .then(|| format!("Needs key item: {}", craft::key_item_name(r.key_item)))
+    }
+    fn synth_recipe_rows(&self, c: Craft) -> Vec<&'static craft::Recipe> {
+        let level = i32::from(self.crafts.level(c));
+        // re919: the key-item recipes too.
+        let mut v: Vec<&'static craft::Recipe> = craft::recipes()
+            .iter()
+            .chain(craft::key_recipes())
+            .filter(|r| r.main_craft() == c)
+            .filter(|r| {
+                let l = i32::from(r.level(c));
+                l <= level + 15 && l > level - 11 && l <= 110
+            })
+            .collect();
+        v.sort_by_key(|r| (r.level(c), r.id));
+        v.truncate(LIST_MAX);
+        v
+    }
+    /// What buying the missing crystal and materials of `r` costs, or the
+    /// first missing item the supplies do not sell.
+    fn synth_missing(&self, r: &craft::Recipe) -> Result<(Vec<(u16, u16)>, u32), u16> {
+        let mut need: Vec<(u16, u16)> = Vec::new();
+        if self.craft_held(r.crystal) == 0 && self.craft_held(r.hq_crystal) == 0 {
+            need.push((r.crystal, 1));
+        }
+        for (id, n) in r.materials() {
+            let held = self.craft_held(id);
+            if held < n {
+                need.push((id, n - held));
+            }
+        }
+        let mut cost = 0u32;
+        for (id, n) in &need {
+            let price = craft::item(*id).and_then(|i| i.buy_price()).ok_or(*id)?;
+            cost = cost.saturating_add(price.saturating_mul(u32::from(*n)));
+        }
+        Ok((need, cost))
+    }
+    /// Why an item the supplies do not sell is missing.
+    fn synth_unsold(id: u16) -> String {
+        if craft::item(id).is_some_and(|i| i.made) {
+            format!("Synthesize {} first", name(id))
+        } else {
+            format!("Needs {} (not sold)", name(id))
+        }
+    }
+    fn synthesis_rows(&self, menu: &SynthesisMenu) -> Vec<ServiceChoice> {
+        let row = |id: usize, label: String, blocker: Option<String>| ServiceChoice {
+            id: id as u8,
+            label,
+            blocker,
+        };
+        match menu.page {
+            SynthPage::Main => {
+                let mut v = vec![row(
+                    CRYSTAL_ROW,
+                    menu.crystal.map_or_else(
+                        || "Crystal: (choose)".to_string(),
+                        |c| format!("Crystal: {} ({} held)", name(c), self.craft_held(c)),
+                    ),
+                    None,
+                )];
+                for (k, s) in menu.slots.iter().enumerate() {
+                    v.push(row(
+                        1 + k,
+                        if *s == 0 {
+                            format!("Material {}: (empty)", k + 1)
+                        } else {
+                            format!("Material {}: {}", k + 1, name(*s))
+                        },
+                        None,
+                    ));
+                }
+                let recipe = self.synth_recipe(menu);
+                let blocker = match (menu.crystal, recipe) {
+                    (None, _) => Some("Choose a crystal".to_string()),
+                    (_, None) if menu.slots.iter().all(|s| *s == 0) => {
+                        Some("Choose the materials".to_string())
+                    }
+                    (Some(c), Some(r)) => self
+                        .key_blocker(r)
+                        .or_else(|| self.synthesis_blocker(r, c).map(|b| b.text().into())),
+                    _ => None,
+                };
+                v.push(row(
+                    SYNTH_ROW,
+                    match recipe {
+                        Some(r) => format!("Synthesize: {}", r.summary()),
+                        None => "Synthesize".into(),
+                    },
+                    blocker,
+                ));
+                v.push(row(
+                    CLEAR_ROW,
+                    "Clear the crystal and materials".into(),
+                    None,
+                ));
+                v.push(row(RECIPES_ROW, "Recipes".into(), None));
+                v.push(row(CRAFTS_ROW, "Crafts and guild ranks".into(), None));
+                v.push(row(
+                    SATCHEL_ROW,
+                    format!(
+                        "Crafting satchel ({} kinds)",
+                        self.crafts.satchel_held().len()
+                    ),
+                    None,
+                ));
+                v.push(row(DESYNTH_ROW, "Desynthesis".into(), None));
+                v
+            }
+            SynthPage::DesynthCrafts => Craft::SYNTHESIS
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    row(
+                        i,
+                        format!("{}  {}", c.label(), self.crafts.summary(*c)),
+                        None,
+                    )
+                })
+                .collect(),
+            SynthPage::Desynth(c) => self
+                .desynth_rows(c)
+                .into_iter()
+                .enumerate()
+                .map(|(i, r)| {
+                    let item = r.ingredients[0];
+                    let blocker = self
+                        .crafts
+                        .blocker(r)
+                        .map(|b| b.text().to_string())
+                        .or_else(|| {
+                            (self.craft_held(item) == 0).then(|| format!("Needs {}", name(item)))
+                        })
+                        .or_else(|| {
+                            (self.craft_held(r.crystal) == 0 && self.craft_held(r.hq_crystal) == 0)
+                                .then(|| format!("Needs {}", name(r.crystal)))
+                        });
+                    let (out, qty) = r.results[0];
+                    row(
+                        i,
+                        format!("{:>3} {} -> {} x{qty}", r.level(c), name(item), name(out)),
+                        blocker,
+                    )
+                })
+                .collect(),
+            SynthPage::KeyItems => self
+                .key_item_rows()
+                .into_iter()
+                .enumerate()
+                .map(|(i, k)| {
+                    let held = self.crafts.extra.has_key(k.id);
+                    row(
+                        i,
+                        format!(
+                            "{}: {}{}",
+                            k.guild.label(),
+                            k.name,
+                            if held {
+                                " (held)".to_string()
+                            } else {
+                                format!("  [{} gil]", k.gil())
+                            }
+                        ),
+                        self.key_item_blocker(k.id),
+                    )
+                })
+                .collect(),
+            SynthPage::Crystal => self
+                .synth_crystals()
+                .into_iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    row(
+                        i,
+                        format!("{} ({} held)", name(c), self.craft_held(c)),
+                        None,
+                    )
+                })
+                .collect(),
+            SynthPage::Material(slot) => {
+                let mut v = vec![row(0, "(empty the slot)".into(), None)];
+                let current = menu.slots[usize::from(slot)];
+                for (i, id) in self
+                    .synth_materials()
+                    .into_iter()
+                    .take(LIST_MAX)
+                    .enumerate()
+                {
+                    let free = self.synth_free(menu, id) + u16::from(current == id);
+                    v.push(row(
+                        i + 1,
+                        format!("{} ({free} free)", name(id)),
+                        (free == 0).then(|| "All in the slots".to_string()),
+                    ));
+                }
+                v
+            }
+            SynthPage::RecipeCrafts => Craft::SYNTHESIS
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    row(
+                        i,
+                        format!("{}  {}", c.label(), self.crafts.summary(*c)),
+                        None,
+                    )
+                })
+                .collect(),
+            SynthPage::Recipes(c) => self
+                .synth_recipe_rows(c)
+                .into_iter()
+                .enumerate()
+                .map(|(i, r)| {
+                    let blocker = self
+                        .key_blocker(r)
+                        .or_else(|| self.crafts.blocker(r).map(|b| b.text().to_string()))
+                        .or_else(|| match self.synth_missing(r) {
+                            Ok((need, _)) if need.is_empty() => None,
+                            Ok((_, cost)) if cost > self.wallet.gil() => {
+                                Some(format!("Missing materials cost {cost} gil"))
+                            }
+                            Ok(_) => None,
+                            Err(id) => Some(Self::synth_unsold(id)),
+                        });
+                    let note = match self.synth_missing(r) {
+                        Ok((need, cost)) if !need.is_empty() => format!("  [buy {cost} gil]"),
+                        _ => String::new(),
+                    };
+                    row(
+                        i,
+                        format!(
+                            "{:>3} {}{}{note}",
+                            r.level(c),
+                            r.name,
+                            if r.involved().count() > 1 {
+                                format!(
+                                    " ({})",
+                                    r.involved()
+                                        .filter(|(k, _)| *k != c)
+                                        .map(|(k, l)| format!("{} {l}", k.label()))
+                                        .collect::<Vec<_>>()
+                                        .join(", ")
+                                )
+                            } else {
+                                String::new()
+                            }
+                        ),
+                        blocker,
+                    )
+                })
+                .collect(),
+            SynthPage::Crafts => {
+                let mut v: Vec<ServiceChoice> = Craft::ALL
+                    .iter()
+                    .map(|c| {
+                        let test = self
+                            .crafts
+                            .test_ready(*c)
+                            .map_or_else(String::new, |t| format!("  test: {}", name(t)));
+                        row(
+                            c.index(),
+                            format!("{}  {}{test}", c.label(), self.crafts.summary(*c)),
+                            self.rank_test_blocker(*c),
+                        )
+                    })
+                    .collect();
+                let limit = self.craft_limit();
+                for c in Craft::SYNTHESIS {
+                    if self.crafts.renounceable(c, limit) {
+                        v.push(row(
+                            16 + c.index(),
+                            format!("Renounce {} (to Craftsman 70.0)", c.label()),
+                            None,
+                        ));
+                    }
+                }
+                v.push(row(
+                    KEY_ITEMS_ROW,
+                    format!("Guild key items ({} held)", self.crafts.extra.keys().len()),
+                    None,
+                ));
+                v
+            }
+            SynthPage::Satchel => self
+                .crafts
+                .satchel_held()
+                .into_iter()
+                .take(LIST_MAX)
+                .enumerate()
+                .map(|(i, (id, n))| {
+                    let price = craft::item(id).and_then(|i| i.sell_price());
+                    row(
+                        i,
+                        format!(
+                            "{} x{n}{}",
+                            name(id),
+                            price.map_or_else(String::new, |p| format!("  (sells {p} gil)"))
+                        ),
+                        price.is_none().then(|| "Cannot be sold".to_string()),
+                    )
+                })
+                .collect(),
+        }
+    }
+    /// The Synthesis menu's summary line. re900: the highest
+    /// [`SUMMARY_CRAFTS`] crafts by short name and skill, then how many
+    /// more, so the line stays within the window's two rows in Classic and
+    /// Modern however many crafts are raised (it wrapped past them with
+    /// every craft's full name and rank; those are on the Crafts page).
+    fn synthesis_summary(&self) -> String {
+        let crafts = self.crafts.brief(SUMMARY_CRAFTS);
+        format!(
+            "{} | {} | {} gil",
+            if crafts.is_empty() {
+                "No craft skill yet"
+            } else {
+                &crafts
+            },
+            self.craft_limit_line(true),
+            self.wallet.gil()
+        )
+    }
+    pub(super) fn synthesis_modal(&self) -> Option<Modal> {
+        let menu = self.synthesis_menu?;
+        let rows = self.synthesis_rows(&menu);
+        let selected = menu.selected.min(rows.len().saturating_sub(1) as u16);
+        let (title, help) = match menu.page {
+            SynthPage::Main => (
+                "Synthesis".to_string(),
+                "Enter: choose | a crystal and up to eight materials make a recipe".to_string(),
+            ),
+            SynthPage::Crystal => ("Choose a crystal".into(), "Enter: place it".into()),
+            SynthPage::Material(s) => (
+                format!("Material {}", s + 1),
+                "Enter: place it in the slot".into(),
+            ),
+            SynthPage::RecipeCrafts => ("Recipes".into(), "Enter: the craft's recipes".into()),
+            SynthPage::Recipes(c) => (
+                format!("{} recipes", c.label()),
+                "Enter: fill the slots (buying what is missing)".into(),
+            ),
+            SynthPage::Crafts => (
+                "Crafts and guild ranks".into(),
+                if self.craft_limit().is_retail() {
+                    "Enter: hand in the rank test item | Renounce: back to Craftsman 70.0".into()
+                } else {
+                    "Enter: hand in the rank test item".into()
+                },
+            ),
+            SynthPage::Satchel => ("Crafting satchel".into(), "Enter: sell one".into()),
+            SynthPage::DesynthCrafts => (
+                "Desynthesis".into(),
+                "Enter: the craft's desynthesis recipes".into(),
+            ),
+            SynthPage::Desynth(c) => (
+                format!("{} desynthesis", c.label()),
+                "Enter: place the crystal and the item (then Synthesize)".into(),
+            ),
+            SynthPage::KeyItems => (
+                "Guild key items".into(),
+                "Enter: buy for its guild points in gil (no guild points are kept)".into(),
+            ),
+        };
+        let mut lines = vec![self.synthesis_summary(), help];
+        if let Some(notice) = &self.notice {
+            lines.insert(0, notice.clone());
+        }
+        Some(Modal::Warp {
+            title,
+            lines,
+            selected,
+            rows,
+        })
+    }
+    fn synth_go(&mut self, page: SynthPage, selected: u16) {
+        if let Some(menu) = &mut self.synthesis_menu {
+            menu.page = page;
+            menu.selected = selected;
+        }
+    }
+    /// The battle-log lines a command pushed (the notice of the menu).
+    fn synth_command(&mut self, intent: CraftIntent) -> bool {
+        let seen = self.battle.entries().back().map(|e| e.sequence);
+        let changed = self.command(Command::Craft(intent));
+        let pushed: Vec<String> = self
+            .battle
+            .entries()
+            .iter()
+            .filter(|e| seen.is_none_or(|s| e.sequence > s))
+            .map(|e| crate::battle_log::craft_notice(&e.kind))
+            .collect();
+        self.set_notice((!pushed.is_empty()).then(|| pushed.join(" ")));
+        changed
+    }
+    fn synthesis_action(&mut self, index: usize) -> bool {
+        let Some(menu) = self.synthesis_menu else {
+            return false;
+        };
+        match menu.page {
+            SynthPage::Main => match index {
+                CRYSTAL_ROW => {
+                    self.synth_go(SynthPage::Crystal, 0);
+                    true
+                }
+                1..=8 => {
+                    self.synth_go(SynthPage::Material(index as u8 - 1), 0);
+                    true
+                }
+                SYNTH_ROW => {
+                    let (Some(c), Some(r)) = (menu.crystal, self.synth_recipe(&menu)) else {
+                        self.set_notice(Some(craft::Cancel::BadRecipe.text().into()));
+                        return false;
+                    };
+                    let done = self.synth_command(CraftIntent::Synthesize {
+                        recipe: r.id,
+                        crystal: c,
+                    });
+                    // Keep the slots for the next synthesis while they last.
+                    let spent = self.craft_held(c) == 0;
+                    if let Some(m) = self.synthesis_menu.as_mut().filter(|_| spent) {
+                        m.crystal = None;
+                    }
+                    done
+                }
+                CLEAR_ROW => {
+                    if let Some(m) = &mut self.synthesis_menu {
+                        m.crystal = None;
+                        m.slots = [0; 8];
+                    }
+                    true
+                }
+                RECIPES_ROW => {
+                    self.synth_go(SynthPage::RecipeCrafts, 0);
+                    true
+                }
+                CRAFTS_ROW => {
+                    self.synth_go(SynthPage::Crafts, 0);
+                    true
+                }
+                SATCHEL_ROW => {
+                    self.synth_go(SynthPage::Satchel, 0);
+                    true
+                }
+                DESYNTH_ROW => {
+                    self.synth_go(SynthPage::DesynthCrafts, 0);
+                    true
+                }
+                _ => false,
+            },
+            SynthPage::DesynthCrafts => {
+                let Some(c) = Craft::SYNTHESIS.get(index).copied() else {
+                    return false;
+                };
+                self.synth_go(SynthPage::Desynth(c), 0);
+                true
+            }
+            SynthPage::Desynth(c) => {
+                let Some(r) = self.desynth_rows(c).get(index).copied() else {
+                    return false;
+                };
+                let crystal = if self.craft_held(r.crystal) > 0 {
+                    r.crystal
+                } else {
+                    r.hq_crystal
+                };
+                if self.craft_held(crystal) == 0 || self.craft_held(r.ingredients[0]) == 0 {
+                    self.set_notice(Some(format!(
+                        "Needs {} and {}.",
+                        name(r.crystal),
+                        name(r.ingredients[0])
+                    )));
+                    return false;
+                }
+                if let Some(m) = &mut self.synthesis_menu {
+                    m.crystal = Some(crystal);
+                    m.slots = [0; 8];
+                    m.slots[0] = r.ingredients[0];
+                }
+                self.set_notice(Some(format!(
+                    "{} is ready to desynthesize.",
+                    name(r.ingredients[0])
+                )));
+                self.synth_go(SynthPage::Main, SYNTH_ROW as u16);
+                true
+            }
+            SynthPage::KeyItems => {
+                let Some(k) = self.key_item_rows().get(index).copied() else {
+                    return false;
+                };
+                if let Some(why) = self.key_item_blocker(k.id) {
+                    self.set_notice(Some(why));
+                    return false;
+                }
+                self.synth_command(CraftIntent::KeyItem(k.id))
+            }
+            SynthPage::Crystal => {
+                let Some(c) = self.synth_crystals().get(index).copied() else {
+                    return false;
+                };
+                if let Some(m) = &mut self.synthesis_menu {
+                    m.crystal = Some(c);
+                }
+                self.synth_go(SynthPage::Main, CRYSTAL_ROW as u16);
+                true
+            }
+            SynthPage::Material(slot) => {
+                let id = if index == 0 {
+                    0
+                } else {
+                    let Some(id) = self.synth_materials().get(index - 1).copied() else {
+                        return false;
+                    };
+                    let current = menu.slots[usize::from(slot)];
+                    if self.synth_free(&menu, id) + u16::from(current == id) == 0 {
+                        return false;
+                    }
+                    id
+                };
+                if let Some(m) = &mut self.synthesis_menu {
+                    m.slots[usize::from(slot)] = id;
+                }
+                self.synth_go(SynthPage::Main, u16::from(slot) + 1);
+                true
+            }
+            SynthPage::RecipeCrafts => {
+                let Some(c) = Craft::SYNTHESIS.get(index).copied() else {
+                    return false;
+                };
+                self.synth_go(SynthPage::Recipes(c), 0);
+                true
+            }
+            SynthPage::Recipes(c) => {
+                let Some(r) = self.synth_recipe_rows(c).get(index).copied() else {
+                    return false;
+                };
+                if let Some(why) = self.key_blocker(r) {
+                    self.set_notice(Some(why));
+                    return false;
+                }
+                if let Some(why) = self.crafts.blocker(r) {
+                    self.set_notice(Some(why.text().into()));
+                    return false;
+                }
+                let (need, cost) = match self.synth_missing(r) {
+                    Ok(v) => v,
+                    Err(id) => {
+                        self.set_notice(Some(Self::synth_unsold(id)));
+                        return false;
+                    }
+                };
+                if cost > self.wallet.gil() {
+                    self.set_notice(Some(format!("The missing materials cost {cost} gil.")));
+                    return false;
+                }
+                let mut bought = Vec::new();
+                for (id, n) in need {
+                    if !self.synth_command(CraftIntent::Buy { item: id, count: n }) {
+                        return false;
+                    }
+                    bought.push(self.notice.clone().unwrap_or_default());
+                }
+                let crystal = if self.craft_held(r.crystal) > 0 {
+                    r.crystal
+                } else {
+                    r.hq_crystal
+                };
+                let mut slots = [0u16; 8];
+                for (k, id) in r.ingredients.iter().enumerate() {
+                    slots[k] = *id;
+                }
+                if let Some(m) = &mut self.synthesis_menu {
+                    m.crystal = Some(crystal);
+                    m.slots = slots;
+                }
+                self.set_notice(Some(if bought.is_empty() {
+                    format!("{} is ready to synthesize.", r.name)
+                } else {
+                    format!("{} {} is ready to synthesize.", bought.join(" "), r.name)
+                }));
+                self.synth_go(SynthPage::Main, SYNTH_ROW as u16);
+                true
+            }
+            SynthPage::Crafts => {
+                if index == KEY_ITEMS_ROW {
+                    self.synth_go(SynthPage::KeyItems, 0);
+                    return true;
+                }
+                if index >= 16 {
+                    let Ok(c) = Craft::decode((index - 16) as u8) else {
+                        return false;
+                    };
+                    return self.synth_command(CraftIntent::Renounce(c));
+                }
+                let Ok(c) = Craft::decode(index as u8) else {
+                    return false;
+                };
+                if let Some(why) = self.rank_test_blocker(c) {
+                    self.set_notice(Some(why));
+                    return false;
+                }
+                self.synth_command(CraftIntent::RankTest(c))
+            }
+            SynthPage::Satchel => {
+                let Some((id, _)) = self.crafts.satchel_held().get(index).copied() else {
+                    return false;
+                };
+                self.synth_command(CraftIntent::Sell { item: id, count: 1 })
+            }
+        }
+    }
+    pub(super) fn synthesis_key(&mut self, key: KeyCode) -> KeyAction {
+        let Some(menu) = self.synthesis_menu else {
+            return KeyAction::Handled;
+        };
+        let last = self.synthesis_rows(&menu).len().saturating_sub(1) as u16;
+        match key {
+            KeyCode::Escape => {
+                self.notice = None;
+                match menu.page {
+                    SynthPage::Main => self.synthesis_menu = None,
+                    SynthPage::Crystal => self.synth_go(SynthPage::Main, CRYSTAL_ROW as u16),
+                    SynthPage::Material(s) => self.synth_go(SynthPage::Main, u16::from(s) + 1),
+                    SynthPage::RecipeCrafts => self.synth_go(SynthPage::Main, RECIPES_ROW as u16),
+                    SynthPage::Recipes(c) => {
+                        self.synth_go(SynthPage::RecipeCrafts, c.index() as u16 - 1)
+                    }
+                    SynthPage::Crafts => self.synth_go(SynthPage::Main, CRAFTS_ROW as u16),
+                    SynthPage::Satchel => self.synth_go(SynthPage::Main, SATCHEL_ROW as u16),
+                    SynthPage::DesynthCrafts => self.synth_go(SynthPage::Main, DESYNTH_ROW as u16),
+                    SynthPage::Desynth(c) => {
+                        self.synth_go(SynthPage::DesynthCrafts, c.index() as u16 - 1)
+                    }
+                    SynthPage::KeyItems => self.synth_go(SynthPage::Crafts, 0),
+                }
+            }
+            KeyCode::ArrowUp | KeyCode::KeyW => {
+                self.synth_go(menu.page, menu.selected.min(last).saturating_sub(1));
+            }
+            KeyCode::ArrowDown | KeyCode::KeyS => {
+                self.synth_go(menu.page, (menu.selected + 1).min(last));
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
+                let rows = self.synthesis_rows(&menu);
+                if let Some(r) = rows.get(usize::from(menu.selected.min(last))) {
+                    self.synthesis_action(usize::from(r.id));
+                }
+            }
+            _ => {}
+        }
+        KeyAction::Handled
+    }
+    pub(super) fn synthesis_hit(&mut self, shown: &Modal, hit: Hit) -> bool {
+        match hit {
+            Hit::PassageAction(id)
+                if matches!(shown, Modal::Warp { rows, .. }
+                    if rows.iter().any(|r| r.id == id && r.blocker.is_none())) =>
+            {
+                if let Some(menu) = self.synthesis_menu {
+                    let rows = self.synthesis_rows(&menu);
+                    if let Some(at) = rows.iter().position(|r| r.id == id) {
+                        self.synth_go(menu.page, at as u16);
+                    }
+                }
+                self.synthesis_action(usize::from(id))
+            }
+            Hit::PassageClose => self.synthesis_key(KeyCode::Escape) == KeyAction::Handled,
+            _ => false,
+        }
+    }
+    /// The status window's crafting page rows (`Modal::Skills` page 5).
+    pub(super) fn craft_skill_rows(&self) -> Vec<String> {
+        Craft::ALL
+            .iter()
+            .map(|c| format!("{:<13} {}", c.label(), self.crafts.summary(*c)))
+            .collect()
+    }
+    /// The crafting page's right column: the rank tests and the limit.
+    pub(super) fn craft_details(&self) -> Vec<String> {
+        let mut v = vec![self.craft_limit_line(false)];
+        for c in Craft::ALL {
+            if let Some(t) = self.crafts.test_ready(c) {
+                v.push(format!(
+                    "{} {} test:",
+                    c.label(),
+                    craft::rank_name(self.crafts.rank(c) + 1)
+                ));
+                v.push(format!("  {}", name(t)));
+            }
+        }
+        v.truncate(8);
+        v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world_core::inventory::Item;
+
+    /// The fixture's Warrior with `gil` and twelve Wind Crystals.
+    pub(in crate::play) fn crafting_play(gil: u32) -> PlayState {
+        super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            let mut b = cp.wallet.prepare().encode();
+            b[16..20].copy_from_slice(&gil.to_le_bytes());
+            cp.wallet = world_core::currency::Wallet::decode(&b).unwrap();
+            assert!(cp.inventory.add(Item::WindCrystal, 12));
+        })
+    }
+
+    #[test]
+    fn the_synthesis_menu_buys_fills_and_synthesizes_a_recipe() {
+        let mut play = crafting_play(0);
+        play.open_synthesis();
+        let Some(Modal::Warp { title, rows, .. }) = play.game_modal() else {
+            panic!("synthesis menu missing");
+        };
+        assert_eq!(title, "Synthesis");
+        assert_eq!(rows.len(), 15);
+        assert_eq!(rows[SYNTH_ROW].blocker.as_deref(), Some("Choose a crystal"));
+        // Recipes > Woodworking > Arrowwood Lumber (level 2): no logs and
+        // no gil: the row says what it costs.
+        for _ in 0..RECIPES_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::Enter, false);
+        let Some(Modal::Warp { title, rows, .. }) = play.game_modal() else {
+            panic!("recipes missing");
+        };
+        assert_eq!(title, "Woodworking recipes");
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Arrowwood Lumber"))
+            .expect("Arrowwood Lumber listed");
+        assert!(
+            rows[at].blocker.as_deref().unwrap().contains("gil"),
+            "{:?}",
+            rows[at]
+        );
+
+        // With gil: Enter buys the log, fills the slots; Synthesize makes
+        // the lumber and the log line reads the result and the skill-up.
+        let mut play = crafting_play(10_000);
+        play.open_synthesis();
+        for _ in 0..RECIPES_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::Enter, false);
+        for _ in 0..at {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.crafts.satchel.count(688), 1);
+        let Some(Modal::Warp {
+            title, rows, lines, ..
+        }) = play.game_modal()
+        else {
+            panic!("main page missing");
+        };
+        assert_eq!(title, "Synthesis");
+        assert!(lines[0].contains("You buy 1 Arrowwood Log"), "{lines:?}");
+        assert!(rows[CRYSTAL_ROW].label.contains("Wind Crystal"));
+        assert!(rows[1].label.contains("Arrowwood Log"));
+        assert!(rows[SYNTH_ROW].blocker.is_none(), "{:?}", rows[SYNTH_ROW]);
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.inventory.count(Item::WindCrystal), 11);
+        let Some(Modal::Warp { lines, .. }) = play.game_modal() else {
+            panic!("main page missing");
+        };
+        assert!(
+            lines[0].contains("You synthesized") || lines[0].contains("Synthesis failed"),
+            "{lines:?}"
+        );
+        // The crafting page of the status window lists every craft.
+        let rows = play.craft_skill_rows();
+        assert_eq!(rows.len(), 9);
+        assert!(rows[1].starts_with("Woodworking"), "{rows:?}");
+        play.key(KeyCode::Escape, false);
+        assert!(play.synthesis_menu.is_none());
+    }
+
+    /// Opt-in capture of the Synthesis menu, a synthesis with its skill-up
+    /// lines and the crafting skill pages (FFXI_SYNTHESIS_CAPTURE=<new dir>,
+    /// with the package's FFXI_UI_SKIN / FFXI_UI_ART / FFXI_UI_BATTLEMSG).
+    #[test]
+    fn synthesis_capture() {
+        let Some(output) = std::env::var_os("FFXI_SYNTHESIS_CAPTURE") else {
+            return;
+        };
+        let out = std::path::PathBuf::from(output);
+        assert!(!out.exists(), "capture output must be exclusive");
+        // re900: `FFXI_UI_FONT_CHOICE=engine` captures with the Engine font.
+        // re908: `engine` is the outline font, `smoothed` the traced one.
+        ui::font::use_text_mode(ui::font::text_mode_named(
+            std::env::var("FFXI_UI_FONT_CHOICE").ok().as_deref(),
+        ));
+        std::fs::create_dir(&out).unwrap();
+        let mut hud = crate::load_hud().unwrap();
+        hud.set_ui_art(crate::load_ui_art().unwrap());
+        hud.set_window_skin(crate::load_ui_skin().unwrap());
+        hud.set_gameplay_mode(true);
+        if let Some(font) = std::env::var_os("FFXI_UI_GAME_FONT") {
+            crate::add_modern_fonts(&mut hud, &std::fs::read(font).unwrap());
+        }
+        let screen = (1280, 720);
+        let mut capture = |play: &PlayState, name: &str, modern: bool| {
+            hud.set_modern(modern.then(|| ui::modern::ModernState {
+                scale: 1.,
+                clock: None,
+                area: "Northern San d'Oria".into(),
+                minimap: None,
+                hotbar: vec![ui::modern::HotbarSlot::empty(); 10],
+                hotbar_hint: None,
+                hotbar_set: 0,
+                hotbar_sets: 1,
+                list_recasts: vec![],
+                status_lines: vec![],
+                hover: None,
+                layout: Default::default(),
+                edit: None,
+                log_rows: None,
+            }));
+            let canvas = hud
+                .update_game(play.game_ui_model("Aldric"), screen, 1.)
+                .expect("a painted window");
+            let mut pixels = canvas.pixels.clone();
+            for p in pixels.chunks_mut(4) {
+                let a = u32::from(p[3]);
+                for c in &mut p[..3] {
+                    *c = ((u32::from(*c) * a + 24 * (255 - a)) / 255) as u8;
+                }
+                p[3] = 255;
+            }
+            renderer::offscreen::OffscreenFrame {
+                width: canvas.width,
+                height: canvas.height,
+                bytes_per_row: canvas.width * 4,
+                pixels,
+            }
+            .write_png(&out.join(format!("{name}.png")))
+            .unwrap();
+            let lines = match play.game_modal() {
+                Some(Modal::Warp {
+                    title, lines, rows, ..
+                }) => {
+                    let mut v = vec![title];
+                    v.extend(lines);
+                    v.extend(rows.into_iter().map(|r| match r.blocker {
+                        Some(b) => format!("{} [{b}]", r.label),
+                        None => r.label,
+                    }));
+                    v
+                }
+                Some(Modal::Skills {
+                    rows, attributes, ..
+                }) => rows.into_iter().chain(attributes).collect(),
+                _ => vec![],
+            };
+            let mut log: Vec<String> = play
+                .battle
+                .entries()
+                .iter()
+                .map(|e| e.kind.line())
+                .collect();
+            if let Some(t) = crate::battle_log::table() {
+                let foe = |_: world_core::practice::Opponent| (String::new(), false);
+                let names = crate::battle_log::Names {
+                    player: "Aldric",
+                    player_female: false,
+                    opponent: &foe,
+                };
+                for e in play.battle.entries() {
+                    if let Some((l, _)) = crate::battle_log::lines(t, &e.kind, None, &names) {
+                        log.push(format!(
+                            "owned: {}",
+                            l.iter()
+                                .map(|l| formats::text_codes::strip(l))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        ));
+                    }
+                }
+            }
+            std::fs::write(
+                out.join(format!("{name}.txt")),
+                [lines, vec!["-- log --".into()], log].concat().join("\n"),
+            )
+            .unwrap();
+        };
+        let mut play = crafting_play(10_000);
+        // The log's owned wording needs the character's name.
+        play.log_name = Some("Aldric".into());
+        play.open_synthesis();
+        capture(&play, "1-menu", false);
+        for _ in 0..RECIPES_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "2-recipes", false);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Arrowwood Lumber"))
+            .unwrap();
+        for _ in 0..at {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        capture(&play, "3-filled", false);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "4-result", false);
+        capture(&play, "5-result-modern", true);
+        play.key(KeyCode::Escape, false);
+        // The crafting page with Smithing at 110.0 (Expert), Cooking above
+        // 100 within the limit after renouncing nothing.
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Smithing, 1100, 10)
+                .with(Craft::Woodworking, 523, 5)
+                .with(Craft::Cooking, 700, 7)
+                .with(Craft::Alchemy, 98, 0)
+                .with(Craft::Fishing, 31, 0);
+        });
+        play.skills_open = true;
+        play.skills_page = 5;
+        capture(&play, "6-skills-classic", false);
+        capture(&play, "7-skills-modern", true);
+        play.skills_open = false;
+        play.open_synthesis();
+        for _ in 0..CRAFTS_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        capture(&play, "8-crafts", false);
+        // re877: the default craft skill limit (None): three crafts above
+        // 100 at once, the Crafts page and the crafting page.
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Smithing, 1100, 10)
+                .with(Craft::Cooking, 1054, 10)
+                .with(Craft::Alchemy, 1012, 10)
+                .with(Craft::Woodworking, 873, 8)
+                .with(Craft::Fishing, 31, 0);
+        });
+        assert_eq!(play.craft_limit(), craft::CraftLimit::None);
+        play.open_synthesis();
+        capture(&play, "9-none-menu", false);
+        for _ in 0..CRAFTS_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        capture(&play, "10-none-crafts", false);
+        play.key(KeyCode::Escape, false);
+        play.key(KeyCode::Escape, false);
+        play.skills_open = true;
+        play.skills_page = 5;
+        capture(&play, "11-none-skills-classic", false);
+        // re900: all nine crafts raised: the summary line in Classic and
+        // Modern, under each craft skill limit.
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Fishing, 1100, 10)
+                .with(Craft::Woodworking, 1100, 10)
+                .with(Craft::Smithing, 1054, 10)
+                .with(Craft::Goldsmithing, 1012, 10)
+                .with(Craft::Clothcraft, 998, 9)
+                .with(Craft::Leathercraft, 873, 8)
+                .with(Craft::Bonecraft, 652, 6)
+                .with(Craft::Alchemy, 431, 4)
+                .with(Craft::Cooking, 1100, 10);
+        });
+        play.open_synthesis();
+        capture(&play, "12-nine-menu-classic", false);
+        capture(&play, "13-nine-menu-modern", true);
+        let mut settings = play.preferences.settings().clone();
+        settings.rules.craft_limit = craft::CraftLimit::Retail;
+        play.set_settings(&settings, None);
+        capture(&play, "14-nine-retail-classic", false);
+        capture(&play, "15-nine-retail-modern", true);
+        // re919: a desynthesis (a Bronze Dagger with a Lightning Crystal),
+        // the key-item recipes and the guild key items.
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Woodworking, 300, 3)
+                .with(Craft::Smithing, 50, 3);
+            assert!(cp.crafts.satchel.add(16448, 12));
+            assert!(cp.inventory.add(Item::LightningCrystal, 12));
+            let mut b = cp.wallet.prepare().encode();
+            b[16..20].copy_from_slice(&50_000u32.to_le_bytes());
+            cp.wallet = world_core::currency::Wallet::decode(&b).unwrap();
+        });
+        play.log_name = Some("Aldric".into());
+        play.open_synthesis();
+        for _ in 0..DESYNTH_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::ArrowDown, false);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "16-desynth-recipes", false);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Bronze Dagger"))
+            .expect("Bronze Dagger desynthesis listed");
+        for _ in 0..at {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        capture(&play, "17-desynth-filled", false);
+        for n in 0..12 {
+            play.key(KeyCode::Enter, false);
+            capture(&play, &format!("18-desynth-result-{n}"), false);
+        }
+        play.key(KeyCode::Escape, false);
+        play.open_synthesis();
+        for _ in 0..RECIPES_ROW {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "19-recipes-with-key-items", false);
+        play.key(KeyCode::Escape, false);
+        play.key(KeyCode::Escape, false);
+        play.synth_go(SynthPage::Crafts, 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.id == KEY_ITEMS_ROW as u8)
+            .unwrap();
+        play.synth_go(SynthPage::Crafts, at as u16);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "20-guild-key-items", false);
+        // Lumberjack (Woodworking, Novice, 10,000).
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Lumberjack"))
+            .unwrap();
+        play.synth_go(SynthPage::KeyItems, at as u16);
+        play.key(KeyCode::Enter, false);
+        capture(&play, "21-key-item-bought", false);
+    }
+
+    /// re919: the Desynthesis pages place the crystal and the item, the
+    /// result lands in the satchel; key-item recipes are listed but
+    /// blocked until the guild key item is bought.
+    #[test]
+    fn desynthesis_and_guild_key_items_from_the_menu() {
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Woodworking, 300, 3)
+                .with(Craft::Smithing, 50, 3);
+            assert!(cp.crafts.satchel.add(16448, 12));
+            assert!(cp.inventory.add(Item::LightningCrystal, 12));
+            let mut b = cp.wallet.prepare().encode();
+            b[16..20].copy_from_slice(&50_000u32.to_le_bytes());
+            cp.wallet = world_core::currency::Wallet::decode(&b).unwrap();
+        });
+        play.open_synthesis();
+        play.synth_go(SynthPage::Desynth(Craft::Smithing), 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Bronze Dagger -> Bronze Ingot"))
+            .expect("listed");
+        assert_eq!(rows[at].blocker, None);
+        assert!(play.synthesis_action(usize::from(rows[at].id)));
+        let menu = play.synthesis_menu.unwrap();
+        assert_eq!(menu.crystal, Some(4100));
+        assert_eq!(menu.slots[0], 16448);
+        assert!(play.synth_recipe(&menu).unwrap().desynth);
+        let (mut made, mut broke) = (0, 0);
+        for _ in 0..12 {
+            play.synthesis_action(SYNTH_ROW);
+            let n = play.notice.clone().unwrap_or_default();
+            made += usize::from(n.contains("Bronze Ingot") && !n.contains("failed"));
+            broke += usize::from(n.contains("Synthesis failed"));
+        }
+        assert!(made + broke > 0);
+        assert!(made > 0 && broke > 0, "{made} {broke}");
+        assert!(play.crafts.satchel.count(649) + play.crafts.satchel.count(648) > 0);
+        // A key-item recipe is listed, blocked by its key item.
+        play.synth_go(SynthPage::Recipes(Craft::Woodworking), 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        assert!(rows
+            .iter()
+            .any(|r| r.blocker.as_deref() == Some("Needs key item: Lumberjack")));
+        // The guild key items: Lumberjack bought at Novice.
+        play.synth_go(SynthPage::KeyItems, 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let at = rows
+            .iter()
+            .position(|r| r.label.contains("Woodworking: Lumberjack"))
+            .unwrap();
+        assert_eq!(rows[at].blocker, None);
+        assert!(play.synthesis_action(usize::from(rows[at].id)));
+        assert!(play.crafts.extra.has_key(1986));
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        assert_eq!(rows[at].blocker.as_deref(), Some("Already held"));
+        play.synth_go(SynthPage::Recipes(Craft::Woodworking), 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        assert!(!rows
+            .iter()
+            .any(|r| r.blocker.as_deref() == Some("Needs key item: Lumberjack")));
+    }
+
+    /// re900: with every craft raised the summary line names the five
+    /// highest by short name and skill and counts the rest, so the limit
+    /// and the gil stay on it.
+    #[test]
+    fn the_summary_line_stays_short_with_every_craft_raised() {
+        let play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = Craft::ALL
+                .into_iter()
+                .enumerate()
+                .fold(craft::Record::default(), |r, (i, c)| {
+                    r.with(c, 1100 - 50 * i as u16, 10)
+                });
+        });
+        let line = play.synthesis_summary();
+        assert!(
+            line.starts_with(
+                "Fish 110.0, Wood 105.0, Smith 100.0, Gold 95.0, Cloth 90.0 +4 more | no craft limit (all to 110) | "
+            ),
+            "{line}"
+        );
+        assert!(line.ends_with(" gil") && line.len() < 120, "{line}");
+    }
+
+    /// re877: the Synthesis menu names the craft skill limit in force; with
+    /// None (the default) it offers no renouncing, with Retail it shows the
+    /// shared points and the renounceable crafts.
+    #[test]
+    fn the_crafts_page_follows_the_craft_skill_limit() {
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default()
+                .with(Craft::Smithing, 1100, 10)
+                .with(Craft::Cooking, 1054, 10);
+        });
+        let crafts_page = |play: &mut PlayState| {
+            play.open_synthesis();
+            for _ in 0..CRAFTS_ROW {
+                play.key(KeyCode::ArrowDown, false);
+            }
+            play.key(KeyCode::Enter, false);
+            let Some(Modal::Warp {
+                title, lines, rows, ..
+            }) = play.game_modal()
+            else {
+                panic!("crafts page missing");
+            };
+            assert_eq!(title, "Crafts and guild ranks");
+            play.key(KeyCode::Escape, false);
+            play.key(KeyCode::Escape, false);
+            (lines, rows)
+        };
+        let (lines, rows) = crafts_page(&mut play);
+        assert!(
+            lines[0].contains("no craft limit (all to 110)"),
+            "{lines:?}"
+        );
+        assert!(!lines[1].contains("Renounce"), "{lines:?}");
+        assert!(!rows.iter().any(|r| r.label.starts_with("Renounce")));
+        assert_eq!(play.craft_details()[0], "No craft limit: all to 110");
+
+        let mut settings = play.preferences.settings().clone();
+        settings.rules.craft_limit = craft::CraftLimit::Retail;
+        play.set_settings(&settings, None);
+        let (lines, rows) = crafts_page(&mut play);
+        assert!(
+            lines[0].contains("over 70: 75.4 of 40.0 shared"),
+            "{lines:?}"
+        );
+        assert!(rows
+            .iter()
+            .any(|r| r.label == "Renounce Cooking (to Craftsman 70.0)"));
+        assert_eq!(play.craft_details()[0], "Over 70.0: 75.4 of 40.0 shared");
+    }
+}

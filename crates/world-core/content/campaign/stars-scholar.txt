@@ -1,0 +1,8 @@
+# Authored SCH controller on unchanged verified WAR body; no retail arena certification.
+FFXI_SCHOLAR_STARS 1
+trial 20 2557 139 3300 0
+source 20 147 0x01093026 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-SCH-controller no-population-mutation
+policy maat-helix-each-think damage110-through-shared-player-damage spell-blocked-by-silence no-arts-or-stratagems
+policy tabula-rasa-once-half-hp used-bit-only concession-rule-unchanged no-double-rewards no-exp-or-resource-grants

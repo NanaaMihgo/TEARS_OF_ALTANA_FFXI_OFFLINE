@@ -1,0 +1,25 @@
+# Build artifacts
+/target/
+
+# Engine asset cache (user-converted retail data — never committed)
+/cache/
+/user-data/
+*.bin.cache
+
+# Logs / traces
+*.log
+tracy-*
+
+# Editors
+.idea/
+.vscode/
+
+# Python tooling caches
+__pycache__/
+*.py[cod]
+
+# Agent/goal runtime state (local session metadata, never shipped)
+.pi/
+
+# macOS Finder metadata
+.DS_Store

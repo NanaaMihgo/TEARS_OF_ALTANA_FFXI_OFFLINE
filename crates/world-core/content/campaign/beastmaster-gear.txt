@@ -1,0 +1,18 @@
+# Native identity/level/slot and Axe32/288; plain armor DEF is authored.
+FFXI_BEASTMASTER_GEAR 1
+policy items40141-40146 bst-only-mask00000200 no-resale no-hidden-effects
+weapon 40141 40 00000200 32 288
+armor 40142 56 0010 00000200 20
+armor 40143 58 0020 00000200 40
+armor 40144 54 0040 00000200 15
+armor 40145 60 0080 00000200 30
+armor 40146 52 0100 00000200 12
+# Additive permissions preserve all frozen Wave B rows, prices and supplier.
+allow 40077 dagger 000000f2
+allow 40078 sword 000000e2
+allow 40080 axe 00000002
+allow 40082 scythe 00000012
+allow 40084 club 000000fe
+allow 40085 staff 0000009e
+allow 40089 returning 000000fe
+allow 40090 thrown 000000fe

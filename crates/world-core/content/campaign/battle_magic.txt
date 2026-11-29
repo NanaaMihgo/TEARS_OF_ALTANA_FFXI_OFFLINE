@@ -1,0 +1,4 @@
+FFXI_BATTLE_MAGIC 1
+# policy id revision key scene boss sorcerer1 sorcerer2 boss-MP sorcerer-MP Freeze-damage Stone-damage
+# Authored MP pools, impact values, AI rotation and delays. Spell timings separate.
+policy 1 1 sandoria.feiyin.casters 0a378f9139dca421 0x010ce001 0x010ce002 0x010ce003 600 80 240 60

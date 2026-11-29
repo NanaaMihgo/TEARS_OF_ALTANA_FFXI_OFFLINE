@@ -1,0 +1,25 @@
+# Era identities retained; combat magnitudes are explicit authored offline policy.
+# Official Ready: https://www.playonline.com/pcd/verup/ff11us/detail/5055/detail.html
+# Official Reward: https://www.playonline.com/pcd/update/ff11us/20080311cPxl31/detail.html
+FFXI_BEASTMASTER 1
+record BST1 revision1 fixed256 independent-PET1 no-free-pets
+ability 1 Familiar 1 1800 7200
+ability 2 Charm 1 0 15
+ability 3 Gauge 10 0 30
+ability 4 Reward 12 180 90
+ability 5 Call_Beast 23 0 300
+ability 6 Sic 25 0 120
+ability 7 Tame 30 30 600
+ability 8 Snarl 45 0 30
+ability 9 Feral_Howl 75 5 900
+ability 10 Killer_Instinct 75 60 900
+policy paid-start host60 pause-freeze no-offline-ticks death-job-change-clear-effects retain-paid-clocks
+policy Familiar-main-only shared7200seconds fixed-pet-HP110percent no-currentHP-grant charm-lifetime-max-current-or108000ticks area-clears-effect
+policy Charm-reviewed-native-reference actual-source-HP source-exclusive no-reward saved-roll chance-authored80-plus10levelgap-plus-CHRdifference-over4 clamp5-95
+policy CallBeast-main23 equipped-jug-one-paid unit no-existing-pet source-bound-cap-plus2Affinity-per-rank max75-and-owner no-free-respawn
+policy Ready-Nov2009 called-only three-initial-charges max3 one-per60seconds-present requires1000TP all-current-TP-paid snapshot-generation-target-scene no-refund
+policy Sic-charmed-only native-family-saved-choice requires1000TP all-current-TP-paid no-refund
+policy Fight1-recast10 Heel10-Stay15-Leave35-share-recast5 forced-lifecycle-release-independent
+policy Reward-current-main-level-equipped-food-once actual-heal-cleanse finite180second-regen pulse180 Stay-idle3percent Follow-idle1percent authored
+policy traits-authored killer5percent-plus-G1 ResistSlow15-35-55-75 tier20percent scan1-20-40-60 ranges50-75-100-125
+policy move-effects-generation-owned independent-Rage-attack125-defense50 ScissorGuard-defense150 BubbleCurtain-magic-incoming80 MetallicBody-pool100 finite60seconds area-clears no-free-HP

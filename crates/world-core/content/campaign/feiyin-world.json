@@ -1,0 +1,352 @@
+{
+  "format": "ffxi-feiyin-world-layout-v1",
+  "revision": 1,
+  "areas": {
+    "ranguemont": {
+      "ordinal": 166,
+      "slot": 6886,
+      "bundle": "ranguemont-play.bin",
+      "spawn": [
+        -137.91,
+        -3.821196,
+        -318.36
+      ],
+      "actors": [
+        [
+          17457155,
+          "hostile",
+          -140,
+          -4.342124,
+          -298,
+          0.3,
+          1.8,
+          "creature",
+          1
+        ],
+        [
+          17457156,
+          "hostile",
+          -142,
+          -4.190544,
+          -294,
+          0.3,
+          1.8,
+          "creature",
+          1
+        ],
+        [
+          17457379,
+          "interactable",
+          -138,
+          -3.238489,
+          -316,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17457337,
+          "interactable",
+          -180,
+          -5.5,
+          -176,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17457338,
+          "interactable",
+          -180,
+          -4,
+          -152,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "drops": [
+        [
+          17457155,
+          922,
+          1
+        ],
+        [
+          17457156,
+          922,
+          1
+        ]
+      ],
+      "shop": {
+        "actor": 17457379,
+        "stock": [
+          [
+            922,
+            0,
+            35
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17457379,
+        "required": 3,
+        "exp": 120,
+        "actors": [
+          17457155,
+          17457156
+        ]
+      }
+    },
+    "beaucedine": {
+      "ordinal": 111,
+      "slot": 6831,
+      "bundle": "beaucedine-play.bin",
+      "spawn": [
+        -535.3,
+        40.265003,
+        -377.4
+      ],
+      "actors": [
+        [
+          17231878,
+          "hostile",
+          -504,
+          40.299999,
+          -384,
+          0.45,
+          1.3,
+          "creature:67d77cfed3fc4039",
+          1
+        ],
+        [
+          17231879,
+          "hostile",
+          -504,
+          40.400005,
+          -386,
+          0.45,
+          1.3,
+          "creature:67d77cfed3fc4039",
+          1
+        ],
+        [
+          17231880,
+          "hostile",
+          -500,
+          39.799999,
+          -382,
+          0.45,
+          1.3,
+          "creature:67d77cfed3fc4039",
+          1
+        ],
+        [
+          17231881,
+          "hostile",
+          -498,
+          40.300003,
+          -384,
+          0.45,
+          1.3,
+          "creature:67d77cfed3fc4039",
+          1
+        ],
+        [
+          17232282,
+          "interactable",
+          -537.3,
+          40.082905,
+          -379.4,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "67d77cfed3fc4039": "tiger"
+      },
+      "drops": [
+        [
+          17231878,
+          884,
+          1
+        ],
+        [
+          17231879,
+          861,
+          1
+        ],
+        [
+          17231880,
+          884,
+          1
+        ],
+        [
+          17231881,
+          861,
+          1
+        ]
+      ],
+      "shop": {
+        "actor": 17232282,
+        "stock": [
+          [
+            884,
+            0,
+            200
+          ],
+          [
+            861,
+            0,
+            400
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17232282,
+        "required": 3,
+        "exp": 600,
+        "actors": [
+          17231878,
+          17231879,
+          17231880,
+          17231881
+        ]
+      }
+    },
+    "feiyin": {
+      "ordinal": 204,
+      "slot": 6924,
+      "bundle": "feiyin-play.bin",
+      "spawn": [
+        -181.13,
+        24,
+        -192.95
+      ],
+      "actors": [
+        [
+          17613180,
+          "interactable",
+          -180,
+          24,
+          -184,
+          0.4,
+          2.2,
+          "npc-creature:dc052cb2afd8184b",
+          1
+        ]
+      ],
+      "models": {
+        "dc052cb2afd8184b": "zeid"
+      }
+    },
+    "qubia": {
+      "ordinal": 206,
+      "slot": 6926,
+      "bundle": "qubia-play.bin",
+      "spawn": [
+        0,
+        -0.5,
+        94
+      ],
+      "actors": [
+        [
+          17621586,
+          "interactable",
+          2,
+          -0.893914,
+          90,
+          0.3,
+          1,
+          "authored-book",
+          1
+        ],
+        [
+          17620993,
+          "hostile",
+          0,
+          1.625,
+          -10,
+          0.3,
+          1.8,
+          "creature:ec6e4b1e3baaff4c",
+          1
+        ],
+        [
+          17620994,
+          "hostile",
+          -4,
+          1.625,
+          -8,
+          0.3,
+          1.8,
+          "creature:ec6e4b1e3baaff4c",
+          1
+        ],
+        [
+          17620995,
+          "hostile",
+          4,
+          1.625,
+          -8,
+          0.3,
+          1.8,
+          "creature:ec6e4b1e3baaff4c",
+          1
+        ],
+        [
+          17620996,
+          "hostile",
+          -4,
+          1.625,
+          -4,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17620997,
+          "hostile",
+          4,
+          1.625,
+          -4,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17620998,
+          "hostile",
+          -4,
+          1.625,
+          0,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17620999,
+          "hostile",
+          4,
+          1.625,
+          0,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ]
+      ],
+      "models": {
+        "ec6e4b1e3baaff4c": "skeleton-mage",
+        "a44c6f60d98e31e8": "skeleton-warrior"
+      }
+    }
+  }
+}

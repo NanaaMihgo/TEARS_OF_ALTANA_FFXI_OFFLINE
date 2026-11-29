@@ -1,0 +1,19 @@
+# Native category names; shared point costs and bounded effects are authored.
+FFXI_SUMMONER_MERITS 1
+record SNW1 revision1 fixed64 earned-not-granted six-AF-eleven-merits-nineteen-summons-quested-Staff
+category group1 SMN row-cap5 total-cap10 cost1 level75
+category group2 SMN row-cap5 total-cap10 cost1 level75
+merit 1 physicalaccuracy Avatar_Physical_Accuracy
+merit 1 physicalattack Avatar_Physical_Attack
+merit 1 magicaccuracy Avatar_Magic_Accuracy
+merit 1 magicattack Avatar_Magic_Attack
+merit 1 casttime Summoning_Cast_Time
+merit 2 meteorstrike Meteor_Strike
+merit 2 heavenlystrike Heavenly_Strike
+merit 2 windblade Wind_Blade
+merit 2 geocrush Geocrush
+merit 2 thunderstorm Thunderstorm
+merit 2 grandfall Grand_Fall
+policy shared-earned-pool staged-spend-and-respec independent-group-totals no-free-ranks authored-cost1
+policy G1-fixed-effects-SMN1 physical-accuracy physical-attack magic-accuracy magic-attack summoning-cast-time
+policy G2-six-primal-pacts rank1-unlocks later-ranks-improve-matching-pact no-free-astral-pacts

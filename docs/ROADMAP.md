@@ -1,0 +1,56 @@
+# Roadmap
+
+The goal is the whole game offline for one player: every expansion's story,
+jobs and areas to level 99, on the data of an install the player owns, with
+the original look as the default and modern options beside it. Current
+state and gaps: [STATUS.md](STATUS.md).
+
+## Where the original phases stand
+
+| Phase | Goal | State |
+|---|---|---|
+| 0 | Workspace, ECS, wgpu | Done |
+| 1 | Clean-room readers for the client's `.dat` files | Done for everything the game uses today; some effect operations remain |
+| 2 | Asset caches and the viewer | Done |
+| 3 | Runtime and zone streaming | Done: areas, interiors, zone lines, doors, collision |
+| 4 | Interface | Done: title, lobby, creation, both HUD styles, Settings, gamepad |
+| 5 | Game server | Done as an embedded single-player host with file saves, not a separate server |
+| 6 | Content | Ongoing: TSV tables, LandSandBoat-derived data, owned event scripts |
+
+## Next, roughly in order
+
+1. **Story.** Wings of the Goddess from mission 37 (The Throne Room [S] and
+   its battlefield); Beadeaux [S] for the Bastok Crystal War route; the
+   Windurst route past Knot Quite There; Seekers of Adoulin from 3-6-3
+   (the Cirdas Caverns [U] instance); scene actors that still lack a look.
+2. **Population leftovers.** Models for the last unconverted species, TP
+   move motions for the newest ones, Waypoints and weather for the
+   remaining frontier areas.
+3. **Fishing and crafting.** Monsters and chests on the line, fatigue, the
+   original float and sounds; the synthesis animation and desynthesis.
+4. **Interface polish.** Name plates at a distance, long names in the
+   target window, rotating the character select model.
+5. **Performance.** Lower memory on modest hardware.
+
+## The later expansions and levels 76-99
+
+The plan for the content after level 75 works phase by phase; most of the
+early phases are done:
+
+| Phase | Content | State |
+|---|---|---|
+| 1 | Levels 76-99: limit breaks, EXP curve, skills, traits, spells | Done |
+| 2 | Merits | Done |
+| 3 | Geomancer and Rune Fencer | Done |
+| 4 | Job points and gifts | Done |
+| 5 | Wings of the Goddess and the [S] world | Missions 1-36 and most [S] areas; the rest in progress |
+| 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
+| 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-2 |
+| 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
+| 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
+
+Decisions taken for this plan: the [S] areas, Abyssea and Adoulin's
+Waypoints work as in the original; where the original story waits on
+content that is not in the install or in LandSandBoat, the engine adds
+its own stand-ins (for example Coalition Assignments, or the battles of
+some instances) and marks them ENGINE-AUTHORED.

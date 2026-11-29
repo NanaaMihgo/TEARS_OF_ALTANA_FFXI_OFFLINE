@@ -1,0 +1,39 @@
+# Verified owned name/ID/source-row identities; gameplay, drops and placements are authored.
+# Uses bounded slots6835/6836/6837 and area-names55465 from the retained owned install.
+# Enemy EXP reuses the existing revision2 progression-gap/8 curve, with a100 floor.
+# Ordinary gil is authored at40 times enemy level; historical enemies/prices are unchanged.
+# Fixed offsets follow cached supported road/canyon shoulders; see docs/research/wave-c-east-placement-audit.md.
+# Camp offsets run inward from frozen entries; cached-ground/arrival clearance remains a bake gate.
+# Visual keys select explicit cached authored proxies, not source-verified retail actor/model joins.
+# Field Manual offers one accepted-job three-victory plan; existing progress owns claim/failure/Continue.
+FFXI_REGIONAL_CONTENT 1
+area 115 combat 6835 0x4b8b1e973cb37e45 0xb297813519156883 1 12 0x01073253 3 120 180
+actor 115 0x01073006 6 Tiny_Mandragora hostile -10 15 2000 1 48 8 100 40 0 mandragora
+actor 115 0x01073010 16 Savanna_Rarab hostile -20 25 2001 2 60 10 100 80 856 rabbit
+actor 115 0x0107300c 12 Bumblebee hostile -35 30 2002 3 70 10 125 120 846 bee
+actor 115 0x01073025 37 River_Crab hostile -45 -5 2003 4 88 12 157 160 936 crab
+actor 115 0x0107308a 138 Mandragora hostile -50 20 2004 5 102 14 188 200 0 mandragora
+actor 115 0x01073031 49 Goblin_Thug hostile -60 10 2005 6 120 16 219 240 937 goblin
+actor 115 0x01073099 153 Yagudo_Initiate hostile -60 -10 2006 8 140 18 275 320 841 yagudo
+actor 115 0x0107309a 154 Yagudo_Acolyte hostile -75 -5 2007 12 215 24 375 480 841 yagudo
+actor 115 0x01073253 584 Field_Manual interactable -5 0 0 0 0 0 0 0 0 anchor
+area 116 combat 6836 0x8b70528f35e4d048 0xb297813519156883 1 12 0x010742cb 3 120 180
+actor 116 0x01074006 6 Tiny_Mandragora hostile -15 -10 2008 1 48 8 100 40 0 mandragora
+actor 116 0x0107400f 15 Savanna_Rarab hostile -25 -20 2009 2 60 10 100 80 856 rabbit
+actor 116 0x0107400b 11 Bumblebee hostile -30 -30 2010 3 70 10 125 120 846 bee
+actor 116 0x010740a7 167 River_Crab hostile -20 -40 2011 4 88 12 157 160 936 crab
+actor 116 0x010740b1 177 Mandragora hostile -30 -50 2012 5 102 14 188 200 0 mandragora
+actor 116 0x0107408f 143 Goblin_Thug hostile -20 -60 2013 6 120 16 219 240 937 goblin
+actor 116 0x01074026 38 Yagudo_Initiate hostile -30 -70 2014 8 140 18 275 320 841 yagudo
+actor 116 0x01074041 65 Yagudo_Acolyte hostile -20 -85 2015 12 215 24 375 480 841 yagudo
+actor 116 0x010742cb 706 Field_Manual interactable 0 -5 0 0 0 0 0 0 0 anchor
+area 117 combat 6837 0x23aea9da61778993 0xb297813519156883 11 28 0x01075276 3 280 420
+actor 117 0x01075001 1 Canyon_Rarab hostile -10 -15 2016 11 190 22 350 440 856 rabbit
+actor 117 0x01075005 5 Pygmaioi hostile 0 -25 2017 13 235 25 400 520 0 mandragora
+actor 117 0x01075038 56 Killer_Bee hostile 10 -35 2018 15 285 29 450 600 846 bee
+actor 117 0x0107504b 75 Goblin_Thug hostile 20 -35 2019 17 330 36 500 680 937 goblin
+actor 117 0x0107504c 76 Goblin_Ambusher hostile 25 -55 2020 19 380 40 550 760 937 goblin
+actor 117 0x01075076 118 Yagudo_Mendicant hostile 40 -60 2021 22 450 44 625 880 841 yagudo
+actor 117 0x01075079 121 Yagudo_Scribe hostile 50 -70 2022 25 550 46 663 1000 841 yagudo
+actor 117 0x0107507b 123 Yagudo_Persecutor hostile 65 -75 2023 28 700 50 700 1120 841 yagudo
+actor 117 0x01075276 623 Field_Manual interactable -10 -5 0 0 0 0 0 0 0 anchor

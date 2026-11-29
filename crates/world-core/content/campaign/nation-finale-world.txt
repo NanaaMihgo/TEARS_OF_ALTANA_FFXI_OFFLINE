@@ -1,0 +1,13 @@
+# Source-bound scene identities; poses and threshold planes remain authored.
+FFXI_FINALE_WORLD 1
+policy ordinary-loading-exits no-remote-travel no-refill quicksand-sinkhole west-outward-only
+quicksand-entry 616 8 -380
+fountain 566 -18.1374 -940
+valor 544 -17.864159 -940
+honor 559 -18.25 -940
+east-return 20 -10.19922 -258
+west-outward -174 -10.398439 -342
+sinkhole-start 672 0 -580
+gate east-to-quicksand Z -263 -1 16 24 -12 -8
+gate quicksand-to-east X 610 -1 -383 -377 6 10
+gate quicksand-to-west Z -914 -1 380 385 14 18

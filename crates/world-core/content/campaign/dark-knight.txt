@@ -1,0 +1,39 @@
+# Authored offline pre-2010 level1-75 Dark Knight policy, not retail formula certification.
+# July2006 official Group2: https://www.playonline.com/pcd/update/ff11eu/200607250AM5Q2/detail.html
+# Nether Void first appears at DRK78 in June2010 and is deliberately excluded.
+FFXI_DARK_KNIGHT 1
+record DKT1 revision1 fixed96 player-state no-frozen-identities
+ability 1 Last_Resort 15 30 300
+ability 2 Souleater 30 60 360
+ability 3 Arcane_Circle 5 180 600
+ability 4 Weapon_Bash 20 0 300
+ability 5 Blood_Weapon 1 30 7200
+ability 6 Dark_Seal 75 60 900
+ability 7 Diabolic_Eye 75 180 900
+policy main-or-earned-support except-bloodweapon-and-merits-main-only
+policy paid-start host60 pause-freeze travel-retain-self death-job-change-clear-effects retain-recasts
+policy lastresort-attack115percent-defense85percent twohand-delay-minus5percent-per-desperateblows-rank cap25percent
+policy souleater-landed-melee-only hp-cost10percent-current minimum1 leave1hp support-bonus-half no-cost-on-zero-damage
+policy bloodweapon-actual-landed-melee-damage capped-missing-hp drainable-only no-ws-ranged-magic
+policy weaponbash-twohand-enemy damage20-plus-level stun120 target-cleared-on-travel
+policy darkseal-one-accepted-paid-dark-cast no-consumption-on-refusal
+policy darkseal-registered-pending-spell-target-paid-binding interruption-clears-binding-no-refund
+policy diaboliceye-maxhp85percent minimum1 clamp-current-no-restoration accuracy20-plus5-per-extra-rank
+policy merits-ranks0-5 group-total10 main75-only darkseal-diaboliceye-recast-minus150seconds-per-extra-rank
+policy mutedsoul-souleater-enmity-minus10percent-per-rank
+policy arcanacircle-arcana-physical115percent killer25percent strongest-once
+trait attackbonus 10:10 30:22 50:35 70:48 flat-strongest-once
+trait resistparalyze 20 40 60 75 percent20-per-tier strongest-once
+trait arcanakiller 25 percent10 strongest-once
+arcana 7 1
+arcana 8 1
+arcana 9 1
+arcana 150 1
+arcana 151 1
+arcana 152 1
+arcana 7 2
+arcana 8 2
+arcana 9 2
+arcana 150 2
+arcana 151 2
+arcana 152 2

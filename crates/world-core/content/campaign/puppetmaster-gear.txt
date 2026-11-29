@@ -1,0 +1,11 @@
+# Native mapping identities/levels/slots retained; plain DEF is authored offline policy.
+FFXI_PUPPETMASTER_GEAR 1
+animator 17859 1 007ffffe range
+animator 17858 40 00040000 range
+animator 17857 71 00040000 range
+armor 40159 15267 60 0010 00040000 20
+armor 40160 14523 58 0020 00040000 35
+armor 40161 14930 56 0040 00040000 14
+armor 40162 15602 52 0080 00040000 25
+armor 40163 15686 54 0100 00040000 11
+policy animator-nonprojectile zero-combat-damage no-resale no-hidden-artifact-effects

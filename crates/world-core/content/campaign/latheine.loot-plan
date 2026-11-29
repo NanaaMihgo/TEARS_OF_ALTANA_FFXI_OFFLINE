@@ -1,0 +1,12 @@
+# Offline adaptation: one Bird Feather per fresh Akbaba victory.
+# Owned item 847 is verified; probability and guaranteed quantity are authored.
+0x0106600d 847 1
+0x0106600e 847 1
+0x01066016 847 1
+# Poison Funguar drop identity 4374 is independently documented; a guaranteed
+# single-item drop is an offline convenience and not a retail drop-rate claim.
+0x010660ec 4374 1
+0x010660ed 4374 1
+0x010660ee 4374 1
+# Offline guaranteed Bomb Ash drop from the La Theine Grenade.
+0x0106605d 928 1

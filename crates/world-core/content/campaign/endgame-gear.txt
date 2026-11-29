@@ -1,0 +1,17 @@
+# Authored level 70-75 vendor stock for the six effect/ranged equipment rows
+# (docs/LEVEL75_LEDGER.md, JAB9 "six equipment corrections"). Own stock only:
+# the item ids are the reserved own-item block 40036-40041 the rows already use.
+# Prices are authored offline selections; no retail merchant, price or stock is
+# claimed, and every predecessor offer on both suppliers stays exactly as
+# shipped. sell is always 0: this supply cannot be resold here.
+# Columns: stock supplier item buy; suppliers: weapons244 17776714, armor248 17793038.
+FFXI_ENDGAME_GEAR 1
+policy level70-75 authored-price no-resale real-owned-item-ids
+supplier weapons 244 17776714
+supplier armor 248 17793038
+stock 17793038 40036 44000
+stock 17793038 40037 42000
+stock 17793038 40038 38000
+stock 17793038 40039 36000
+stock 17776714 40040 1200
+stock 17776714 40041 96000

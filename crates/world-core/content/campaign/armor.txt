@@ -1,0 +1,24 @@
+# Owned names/level/slots/jobs/DEF. Prices are offline authored. Pure DEF only.
+FFXI_ARMOR 1
+item 12289 1 gear.lauan.shield 1 0002 000012ea 1 50 6
+item 12448 1 gear.bronze.cap 1 0010 004b77e6 2 75 9
+item 12576 1 gear.bronze.harness 1 0020 004b77e6 4 125 15
+item 12704 1 gear.bronze.mittens 1 0040 004b77e6 1 50 6
+item 12832 1 gear.bronze.subligar 1 0080 004b77e6 3 100 12
+item 12960 1 gear.bronze.leggings 1 0100 004b77e6 1 50 6
+item 12472 1 gear.circlet 1 0010 007f8d7c 1 50 6
+item 12600 1 gear.robe 1 0020 007f8d7c 3 100 12
+item 12728 1 gear.cuffs 1 0040 007f8d7c 1 50 6
+item 12856 1 gear.slops 1 0080 007f8d7c 2 75 9
+item 12984 1 gear.ash.clogs 1 0100 007f8d7c 1 50 6
+item 12440 1 gear.leather.bandana 7 0010 004b7fe2 3 250 31
+item 12568 1 gear.leather.vest 7 0020 004b7fe2 7 350 43
+item 12696 1 gear.leather.gloves 7 0040 004b7fe2 2 225 28
+item 12824 1 gear.leather.trousers 7 0080 004b7fe2 5 300 37
+item 12952 1 gear.leather.highboots 7 0100 004b7fe2 2 225 28
+item 13081 1 gear.leather.gorget 7 0200 004b7fe2 1 200 25
+item 13075 1 gear.feather.collar 7 0200 007f8d7c 1 200 25
+item 13192 1 gear.leather.belt 7 0400 004b7fe2 1 200 25
+item 13204 1 gear.heko.obi 8 0400 00758cbc 1 225 28
+item 13583 1 gear.cape 7 8000 00358438 1 200 25
+item 13594 1 gear.rabbit.mantle 4 8000 004b7fe6 1 125 15

@@ -1,0 +1,11 @@
+# Authored offline rotation, resources, durations and resistance; not a retail repertoire.
+# Existing owned actor IDs and frozen control-spell timing/MP are reused.
+FFXI_FIELD_AFFLICTION_MAGIC 1
+caster 120 0x0107801d enemy53 revisions1,2 mp100
+caster 120 0x01078062 enemy54 revisions1,2 mp100
+rotation poison220 blind254 shared-spell-costs-and-timing duration3600 magnitude1-10
+policy initial180 aftercast180 interrupted120 paralyzed120 no-mp-or-recast-on-paralysis
+policy range20 living-active-defender selected-at-start line-of-sight single-target
+policy sleep-silence-damage-interrupt paid-start retain-costs pause-freeze no-offline-ticks
+policy shared-saved-resistance-tiers duration-only no-retarget-or-refill-during-encounter
+record NFC1 revision1 fixed296 actors11 first-eligible-encounter-permanent-adoption

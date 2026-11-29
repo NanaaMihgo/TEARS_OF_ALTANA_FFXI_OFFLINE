@@ -1,0 +1,9 @@
+# Independent resource-exchange action; earlier job-instants.txt stays frozen.
+# Level40/600s: Icemage firsthand explanation, Dreams in Vanadiel, 2006-04-20.
+# Older zero-MP wasted activation: Schoolarnia firsthand report, FFXIAH, 2010-07-30
+# describing the behavior in September2009. No post-cap job-point enhancements.
+FFXI_JOB_RESOURCES 1
+ability 7 Convert RDM 40 600 self instant exchange-current-hp-mp
+policy cap-each-result-at-current-maximum discard-overflow never-change-maxima
+policy zero-mp-spends-recast-no-exchange no-self-ko paralysis-spends-recast-no-exchange
+policy host-ticks pause-freeze travel-retain death-job-change-retain-recast player-only

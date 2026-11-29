@@ -1,0 +1,8 @@
+# Authored NIN controller on unchanged verified WAR body; no retail arena certification.
+FFXI_NINJA_STARS 1
+trial 13 1438 139 3300 0
+source 13 149 0x01095007 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-NIN-controller no-population-mutation
+policy maat-utsusemi-three-shadows-absorb-player-melee recast30s instant-authored no-tools
+policy mijin-gakure-once-half-hp damage-quarter-current-maat-hp-to-player maat-survives concession-rule-unchanged no-double-rewards no-exp-or-resource-grants

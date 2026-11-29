@@ -1,0 +1,10 @@
+FFXI_AMBIENT_COMBAT 1
+record FFXIAMBT revision1 header64 rows7x80 extent624 unused-allzero used-empty-retains-scene-population flags1 reservedzero
+row actual-Round32 enemy-Reference16 Wasp-Poison32 dense-native-actor-ID-order no-duplicate-body-or-player-clock
+requires adopted-ordinary-encounters physical-control-party-ability-content actual-access-range-LOS-home-population-return-lease-admission
+policy eight-ordinary-bodies-one-primary-seven-parked atomic-capacity-refusal no-truncation no-scripted-formation-forgery no-active-Group-with-ambient-rows
+policy switch-carry-one-player-recovery park-old-primary swap-exact-target-poison preserve-enemy-HP-windup-recovery no-extra-tick
+policy settled-Won-primary-promotes-lowest-ID-live-peer discard-old-source lease-release-promotes-without-forged-win no-load-reward
+policy shared-player-HP actual-defeat-or-withdrawal-stops-peers terminal-population-motion-rewards-before-retirement poison-relative-paid-once
+policy world-owned-used-binding exact-Continue departed-rows-clear-history-retained no-character-copy no-rearm-inheritance no-new-life-counter
+scope ordinary-ambient-foundation-only mixed-scripted-ambient-Horde-full-census-Lullaby-Elegy-native-Bard-AI-job-and-package-admission-unfinished

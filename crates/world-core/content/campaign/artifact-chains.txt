@@ -1,0 +1,65 @@
+# Six artifact chains: one weapon and five armor pieces for each starting job.
+# The owned client resources used by this project expose no artifact item rows, so
+# every piece below is an authored placeholder in the reserved own-id block
+# 40000-40035 (records `item`, see crates/formats/src/{weapon,armor}.rs and
+# docs/LEVEL75_LEDGER.md: no owned name, level, DEF, DMG or delay to reuse).
+# The labels, levels, DEF/DMG/delay and every route source/area are authored
+# offline policy, not retail acquisition or retail item metadata.
+#
+# Every `source` names an actor that really exists in its `area` population: the
+# quest/coffer sources are that area's interactable actors and the encounter
+# sources are its hostile actors. The owned Fort Ghelsba population holds only
+# hostile actors, so its two chains' bodies are encounters there and no artifact
+# coffer is authored in it; the two chest keys a coffer consumes are the owned
+# Palborough (1025) and Giddeus (1026) keys the existing Kazham key encounters
+# already drop. The Ghelsba key (1024) therefore opens no artifact coffer.
+#
+# Columns: piece chain slot item level route source area key family def damage
+# delay reward. `slot` is main,head,body,hands,legs,feet; `route` is
+# coffer,encounter,quest; `key` is none,palborough,giddeus; `family` is
+# none,handtohand,dagger,sword,axe,club,staff. `reward` repeats the piece label so
+# a label edit cannot silently change what a route grants.
+FFXI_ARTIFACT_CHAINS 1
+record ART1 revision1 six-chains earned-not-granted authored-placeholders offline-routes
+policy main-job-only matching-chain level-gated weapon-first once-only atomic
+policy coffer-consumes-owned-chest-key owned-keys-1025-1026
+policy encounter-needs-won-round coffer-and-quest-need-interactable-actor
+policy authored-area-enforced-by-owned-ordinal real-in-area-sources
+policy own-item-block40000-40035 no-retail-item-ids labels-are-placeholders
+policy plain-def-and-dmg-no-hidden-effects no-resale no-bazaar
+piece war main 40000 50 quest Endracion Southern_San_dOria none axe 0 46 288 Fighter's_Axe
+piece war head 40001 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Fighter's_Mask
+piece war body 40002 58 encounter Orcish_Fighter Fort_Ghelsba none none 36 0 0 Fighter's_Lorica
+piece war hands 40003 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Fighter's_Mufflers
+piece war legs 40004 56 encounter Copper_Quadav Palborough_Mines none none 27 0 0 Fighter's_Cuisses
+piece war feet 40005 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Fighter's_Calligae
+piece mnk main 40006 50 quest Ruillont Ordelles_Caves none handtohand 0 15 40 Temple_Cesti
+piece mnk head 40007 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Temple_Crown
+piece mnk body 40008 58 encounter Yagudo_Votary Giddeus none none 36 0 0 Temple_Cyclas
+piece mnk hands 40009 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Temple_Gloves
+piece mnk legs 40010 56 encounter Stink_Bats Ordelles_Caves none none 27 0 0 Temple_Hose
+piece mnk feet 40011 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Temple_Gaiters
+piece whm main 40012 50 quest Rahal Chateau_d_Oraguille none club 0 32 310 Healer's_Hammer
+piece whm head 40013 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Healer's_Cap
+piece whm body 40014 58 encounter Temple_Guardian Temple_of_Uggalepih none none 36 0 0 Healer's_Briault
+piece whm hands 40015 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Healer's_Mitts
+piece whm legs 40016 56 encounter Boreal_Tiger Xarcabard none none 27 0 0 Healer's_Tights
+piece whm feet 40017 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Healer's_Duckbills
+piece blm main 40018 50 quest Halver Chateau_d_Oraguille none staff 0 25 366 Wizard's_Wand
+piece blm head 40019 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Wizard's_Petasos
+piece blm body 40020 58 encounter Suparna Batallia_Downs none none 36 0 0 Wizard's_Coat
+piece blm hands 40021 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Wizard's_Gloves
+piece blm legs 40022 56 encounter Poltergeist La_Theine_Plateau none none 27 0 0 Wizard's_Tonban
+piece blm feet 40023 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Wizard's_Sabots
+piece rdm main 40024 50 quest Parvipon Southern_San_dOria none sword 0 33 224 Warlock's_Sword
+piece rdm head 40025 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Warlock's_Chapeau
+piece rdm body 40026 58 encounter Ghoul Valkurm_Dunes none none 36 0 0 Warlock's_Tabard
+piece rdm hands 40027 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Warlock's_Gloves
+piece rdm legs 40028 56 encounter Grenade La_Theine_Plateau none none 27 0 0 Warlock's_Tights
+piece rdm feet 40029 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Warlock's_Boots
+piece thf main 40030 50 quest Guddal Port_Jeuno none dagger 0 24 180 Rogue's_Knife
+piece thf head 40031 52 coffer Mythril_Seam Palborough_Mines palborough none 18 0 0 Rogue's_Bonnet
+piece thf body 40032 58 encounter Orcish_Fighter Fort_Ghelsba none none 36 0 0 Rogue's_Vest
+piece thf hands 40033 54 coffer Refiner_Lid Palborough_Mines palborough none 14 0 0 Rogue's_Armlets
+piece thf legs 40034 56 encounter Boreal_Hound Xarcabard none none 27 0 0 Rogue's_Culottes
+piece thf feet 40035 60 coffer Uu_Zhoumo Giddeus giddeus none 12 0 0 Rogue's_Poulaines

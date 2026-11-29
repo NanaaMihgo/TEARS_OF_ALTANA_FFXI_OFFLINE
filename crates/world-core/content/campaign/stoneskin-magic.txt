@@ -1,0 +1,1 @@
+spell.stoneskin|1|54|4662|Stoneskin|29|420|1800|0,0,28,0,34,0|Absorption|18000|3000

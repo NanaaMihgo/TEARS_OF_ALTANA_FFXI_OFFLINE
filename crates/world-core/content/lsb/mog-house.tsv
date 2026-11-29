@@ -1,0 +1,44 @@
+# FFXI New Engine: LandSandBoat Mog House exits, entrance lines and room models (re775).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/globals/moghouse.lua (xi.moghouse.exits and the
+# moghouseZoneLines table), src/map/packets/s2c/0x00a_login.cpp
+# (GetMogHouseModelID's region -> model table, as data) and the npc_list
+# Moogle at each room's origin (0, 0, 1.5).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re775).
+# Derived by <work-dir>/re775/tools/write_tables.py.
+# world_core::mog_house reads it. Adoulin rows are omitted (not in the engine).
+# Columns: zone  entrance  x  y  z  rot  axis  spread  lines  nation  own  other  moogle
+#   x y z rot  where leaving the room puts the player (server frame: y is
+#           down; rot 0-255, 0 = +x, increasing toward -z).
+#   axis spread  LandSandBoat spreads arrivals along this axis (x, z, or r:
+#           along the facing) by up to this many yalms; the engine keeps the
+#           point itself.
+#   lines   the zone-line ids (the owned trigger's tag as a little-endian
+#           u32) that lead into this entrance, comma separated.
+#   nation  the home nation whose own room this town shows (sandoria,
+#           bastok, windurst; "-" one room for every nation).
+#   own other  the room model id for a citizen of that nation / anyone else;
+#           the client's file is slot 100 + id (asset_cache::mog_house).
+#   moogle  the npc_list id (hex) of the room's moogle.
+234	1	117	0.99	-72	127	z	5.0	1735552378	bastok	290	258	010ea05a
+236	1	60	8.5	-239	192	x	5.0	1769106810	bastok	290	258	010ec06a
+48	1	40	0	-61	191	x	2.0	2003987834	-	214	214	010301d7
+50	1	-101	0	-80	255	z	2.0	2037542266	-	214	214	01032020
+80	1	148.5	-2	116	95	x	2.0	812871034	-	745	745	01050269
+94	1	160	0.99	-11	191	x	2.0	913534330	-	219	219	0105e26c
+230	1	159.5	-2	160	95	z	2.0	812805498	sandoria	289	257	010e608d
+231	1	130	-0.2	-3	160	x	2.0	846359930	sandoria	289	257	010e708a
+232	1	79.4	-16	-135.5	165	r	1.8	879914362	sandoria	289	257	010e805b
+238	1	160	-2.65	-53.7	192	x	2.5	913468794	windurst	291	288	010ee0a0
+239	1	-249	-2.65	-120	0	z	2.5	947023226	windurst	291	288	010ef06c
+240	1	198	-15.65	258	65	x	2.5	1701997946	windurst	291	288	010f0096
+241	1	-130	-7.65	40	0	z	2.5	1802661242	windurst	291	288	010f10c0
+243	1	46.5	10	-73	192	x	1.8	1836215674	-	256	256	010f307a
+244	1	47	-5	-79.3	172	r	1.0	1869770106	-	256	256	010f4077
+245	1	42	-5	85	85	r	1.0	1970433402	-	256	256	010f50a6
+246	1	-193	-5	-0	0	z	1.0	1936878970	-	256	256	010f6072
+87	1	-177	-8	-30	128	z	2.0	879979898	-	199	199	01057213
+87	2	-177	-8	30	128	z	2.0	846425466	-	199	199	01057213
+235	1	-177	-8	-30	128	z	2.0	1668443514	bastok	290	258	010eb061
+235	2	-177	-8	30	128	z	2.0	1634889082	bastok	290	258	010eb061

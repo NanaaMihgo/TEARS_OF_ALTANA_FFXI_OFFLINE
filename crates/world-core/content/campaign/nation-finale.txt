@@ -1,0 +1,14 @@
+# Selected baseline: immediately before June2010. Owned identities are separate
+# from authored anonymous-event assignments, placements and encounter values.
+FFXI_NATION_FINALE 1
+mission 1 1 sandoria.coming.of.age Coming_of_Age
+mission 2 1 sandoria.lightbringer Lightbringer
+mission 3 1 sandoria.breaking.barriers Breaking_Barriers
+mission 4 1 sandoria.heir.to.light The_Heir_to_the_Light
+policy earned-rank8 sequential no-development-grants no-rank-point-grind-offline
+policy coming castle-entry halver fountain-pair examine-drops halver next-jst-midnight northern-ceremony
+policy light great-hall rahal-dowser guardian-gate paid-prelate-key three-fragments nio-pair examine great-hall atomic80000gil rank9
+policy barriers great-hall three-figures any-order island-pair examine great-hall
+policy heir northern castle feiyin qubia eleven-orcs three-commanders trion-must-survive northern great-hall tomb halver southern atomic100000gil-and-flag rank10
+policy field-unexamined-victory-lost-on-departure retry-retains-player-costs complete-key-items-persist no-repeat-rewards
+policy authored-anonymous-anchors both-paired-enemies-required no-single-enemy-despawn-shortcut

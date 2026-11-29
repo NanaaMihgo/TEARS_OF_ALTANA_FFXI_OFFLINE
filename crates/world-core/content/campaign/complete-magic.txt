@@ -1,0 +1,86 @@
+# Complete six-job level75 expansion. Owned roster and Windower Resources identities.
+# Excludes unused/monster Poisonga II. Merit-only rows are never sold or learned from scrolls.
+# Potency, durations, resistance, stacking, targeting and prices are authored offline policy.
+spell.barfire|1|60|4668|Barfire|6|30|600|0,0,0,0,17,0|Enfeeble|1|3400
+spell.barblizzard|1|61|4669|Barblizzard|6|30|600|0,0,0,0,21,0|Enfeeble|1|4200
+spell.baraero|1|62|4670|Baraero|6|30|600|0,0,0,0,13,0|Enfeeble|1|2600
+spell.barstone|1|63|4671|Barstone|6|30|600|0,0,0,0,5,0|Enfeeble|1|1000
+spell.barthunder|1|64|4672|Barthunder|6|30|600|0,0,0,0,25,0|Enfeeble|1|5000
+spell.barwater|1|65|4673|Barwater|6|30|600|0,0,0,0,9,0|Enfeeble|1|1800
+spell.barfira|1|66|4674|Barfira|12|30|600|0,0,17,0,0,0|Enfeeble|1|3400
+spell.barblizzara|1|67|4675|Barblizzara|12|30|600|0,0,21,0,0,0|Enfeeble|1|4200
+spell.baraera|1|68|4676|Baraera|12|30|600|0,0,13,0,0,0|Enfeeble|1|2600
+spell.barstonra|1|69|4677|Barstonra|12|30|600|0,0,5,0,0,0|Enfeeble|1|1000
+spell.barthundra|1|70|4678|Barthundra|12|30|600|0,0,25,0,0,0|Enfeeble|1|5000
+spell.barwatera|1|71|4679|Barwatera|12|30|600|0,0,9,0,0,0|Enfeeble|1|1800
+spell.barsleep|1|72|4680|Barsleep|7|150|600|0,0,0,0,7,0|Enfeeble|1|1400
+spell.barpoison|1|73|4681|Barpoison|9|150|600|0,0,0,0,10,0|Enfeeble|1|2000
+spell.barparalyze|1|74|4682|Barparalyze|11|150|600|0,0,0,0,12,0|Enfeeble|1|2400
+spell.barblind|1|75|4683|Barblind|13|150|600|0,0,0,0,18,0|Enfeeble|1|3600
+spell.barsilence|1|76|4684|Barsilence|15|150|600|0,0,0,0,23,0|Enfeeble|1|4600
+spell.barpetrify|1|77|4685|Barpetrify|20|150|600|0,0,0,0,43,0|Enfeeble|1|8600
+spell.barvirus|1|78|4686|Barvirus|25|150|600|0,0,0,0,39,0|Enfeeble|1|7800
+spell.recalljugner|1|81|4687|Recall-Jugner|125|1200|600|0,0,53,0,0,0|Enfeeble|1|10600|windower-resource
+spell.recallpashh|1|82|4688|Recall-Pashh|125|1200|600|0,0,53,0,0,0|Enfeeble|1|10600|windower-resource
+spell.recallmeriph|1|83|4689|Recall-Meriph|125|1200|600|0,0,53,0,0,0|Enfeeble|1|10600|windower-resource
+spell.barsleepra|1|86|4694|Barsleepra|14|300|600|0,0,7,0,0,0|Enfeeble|1|1400
+spell.barpoisonra|1|87|4695|Barpoisonra|18|300|600|0,0,10,0,0,0|Enfeeble|1|2000
+spell.barparalyzra|1|88|4696|Barparalyzra|22|300|600|0,0,12,0,0,0|Enfeeble|1|2400
+spell.barblindra|1|89|4697|Barblindra|26|300|600|0,0,18,0,0,0|Enfeeble|1|3600
+spell.barsilencera|1|90|4698|Barsilencera|30|300|600|0,0,23,0,0,0|Enfeeble|1|4600
+spell.barpetra|1|91|4699|Barpetra|40|300|600|0,0,43,0,0,0|Enfeeble|1|8600
+spell.barvira|1|92|4700|Barvira|50|300|600|0,0,39,0,0,0|Enfeeble|1|7800
+spell.auspice|1|96|4704|Auspice|48|180|600|0,0,55,0,0,0|Enfeeble|1|11000|windower-resource
+spell.phalanx|1|106|4714|Phalanx|21|180|600|0,0,0,0,33,0|Enfeeble|1|6600
+spell.phalanxii|1|107|6571|Phalanx II|42|180|600|0,0,0,0,75,0|Enfeeble|1|0
+spell.teleportyhoat|1|120|4728|Teleport-Yhoat|100|1200|600|0,0,38,0,0,0|Enfeeble|1|7600
+spell.teleportaltep|1|121|4729|Teleport-Altep|100|1200|600|0,0,38,0,0,0|Enfeeble|1|7600
+spell.teleportholla|1|122|4730|Teleport-Holla|75|1200|600|0,0,36,0,0,0|Enfeeble|1|7200
+spell.teleportdem|1|123|4731|Teleport-Dem|75|1200|600|0,0,36,0,0,0|Enfeeble|1|7200
+spell.teleportmea|1|124|4732|Teleport-Mea|75|1200|600|0,0,36,0,0,0|Enfeeble|1|7200
+spell.protectra|1|125|4733|Protectra|9|180|900|0,0,7,0,0,0|Defense|10|1400
+spell.protectraii|1|126|4734|Protectra II|28|225|960|0,0,27,0,0,0|Defense|25|5400
+spell.protectraiii|1|127|4735|Protectra III|46|270|1020|0,0,47,0,0,0|Defense|40|9400
+spell.protectraiv|1|128|4736|Protectra IV|65|315|1080|0,0,63,0,0,0|Defense|55|12600
+spell.protectrav|1|129|4737|Protectra V|84|360|1140|0,0,75,0,0,0|Defense|70|0
+spell.shellra|1|130|4738|Shellra|18|180|900|0,0,17,0,0,0|MagicDefense|96|3400
+spell.shellraii|1|131|4739|Shellra II|37|225|960|0,0,37,0,0,0|MagicDefense|144|7400
+spell.shellraiii|1|132|4740|Shellra III|56|270|1020|0,0,57,0,0,0|MagicDefense|192|11400
+spell.shellraiv|1|133|4741|Shellra IV|75|315|1080|0,0,68,0,0,0|MagicDefense|224|13600
+spell.shellrav|1|134|4742|Shellra V|93|360|1140|0,0,75,0,0,0|MagicDefense|256|0
+spell.reraise|1|135|4743|Reraise|150|480|3600|0,0,25,0,0,0|Enfeeble|1|5000
+spell.invisible|1|136|4744|Invisible|15|180|600|0,0,25,0,25,0|Enfeeble|1|5000
+spell.sneak|1|137|4745|Sneak|12|180|600|0,0,20,0,20,0|Enfeeble|1|4000
+spell.deodorize|1|138|4746|Deodorize|10|120|480|0,0,15,0,15,0|Enfeeble|1|3000
+spell.teleportvahzl|1|139|4747|Teleport-Vahzl|100|1200|600|0,0,42,0,0,0|Enfeeble|1|8400
+spell.raiseiii|1|140|4748|Raise III|150|780|3600|0,0,70,0,0,0|Raise|50|14000
+spell.reraiseii|1|141|4749|Reraise II|150|450|3600|0,0,56,0,0,0|Enfeeble|1|11200
+spell.reraiseiii|1|142|4750|Reraise III|150|420|3600|0,0,70,0,0,0|Enfeeble|1|14000
+spell.flare|1|204|4812|Flare|383|1140|2670|0,0,0,60,0,0|FireDamage|550|12000
+spell.flareii|1|205|4813|Flare II|287|600|1560|0,0,0,75,0,0|FireDamage|700|0
+spell.freeze|1|206|4814|Freeze|307|1065|2490|0,0,0,50,0,0|IceDamage|550|10000
+spell.freezeii|1|207|4815|Freeze II|287|600|1560|0,0,0,75,0,0|IceDamage|700|0
+spell.tornado|1|208|4816|Tornado|322|1080|2535|0,0,0,52,0,0|WindDamage|550|10400
+spell.tornadoii|1|209|4817|Tornado II|287|600|1560|0,0,0,75,0,0|WindDamage|700|0
+spell.quake|1|210|4818|Quake|337|1095|2565|0,0,0,54,0,0|EarthDamage|550|10800
+spell.quakeii|1|211|4819|Quake II|287|600|1560|0,0,0,75,0,0|EarthDamage|700|0
+spell.burst|1|212|4820|Burst|352|1110|2595|0,0,0,56,0,0|LightningDamage|550|11200
+spell.burstii|1|213|4821|Burst II|287|600|1560|0,0,0,75,0,0|LightningDamage|700|0
+spell.flood|1|214|4822|Flood|368|1125|2625|0,0,0,58,0,0|WaterDamage|550|11600
+spell.floodii|1|215|4823|Flood II|287|600|1560|0,0,0,75,0,0|WaterDamage|700|0
+spell.bioiii|1|232|4840|Bio III|54|90|900|0,0,0,0,75,0|Enfeeble|1|0
+spell.burn|1|235|4843|Burn|25|150|600|0,0,0,24,0,0|Enfeeble|1|4800
+spell.frost|1|236|4844|Frost|25|150|600|0,0,0,22,0,0|Enfeeble|1|4400
+spell.choke|1|237|4845|Choke|25|150|600|0,0,0,20,0,0|Enfeeble|1|4000
+spell.rasp|1|238|4846|Rasp|25|150|600|0,0,0,18,0,0|Enfeeble|1|3600
+spell.shock|1|239|4847|Shock|25|150|600|0,0,0,16,0,0|Enfeeble|1|3200
+spell.drown|1|240|4848|Drown|25|150|600|0,0,0,27,0,0|Enfeeble|1|5400
+spell.retrace|1|241|4873|Retrace|150|300|600|0,0,0,55,0,0|Enfeeble|1|11000|windower-resource
+spell.blazespikes|1|249|4857|Blaze Spikes|8|180|600|0,0,0,10,20,0|Enfeeble|1|4000
+spell.icespikes|1|250|4858|Ice Spikes|16|180|600|0,0,0,20,40,0|Enfeeble|1|8000
+spell.shockspikes|1|251|4859|Shock Spikes|24|180|600|0,0,0,30,60,0|Enfeeble|1|12000
+spell.warp|1|261|4869|Warp|100|240|600|0,0,0,17,0,0|Enfeeble|1|3400
+spell.warpii|1|262|4870|Warp II|150|300|600|0,0,0,40,0,0|Enfeeble|1|8000
+spell.escape|1|263|4871|Escape|125|900|3600|0,0,0,29,0,0|Enfeeble|1|5800
+spell.tractor|1|264|4872|Tractor|26|180|600|0,0,0,25,0,0|Enfeeble|1|5000
+spell.blindii|1|276|4884|Blind II|31|180|1200|0,0,0,0,75,0|Enfeeble|1|0

@@ -1,0 +1,32 @@
+PWA1 auxiliary policy1 explicitly-authored offline coefficients and permission masks
+evidence current-owned slots10-55701-55733 bounded-known-resources requested13ordinals names-descriptions-qualitative-TP-axes only no-pre2014-numerical-certification
+reference pinned-Windower-41511d02af285acb76aa3ce74e2fae21d1cbb4e0 weapon_skills.lua native-IDs-names-properties not-historical-permission-proof
+scope mainPUP trained-main-family Dagger225-Club210 legal-owned-equipment selected-earned-unsuppressed-support-positive-level EX-not-support-skill-cap
+row 17 Viper_Bite dagger 100 00082c60 scission physical duration
+row 18 Shadowstitch dagger 70 00000000 reverberation physical chance
+row 19 Gust_Slash dagger 40 00000000 detonation wind damage
+row 20 Cyclone dagger 125 00082c60 detonation,impaction wind-area damage
+row 21 Energy_Steal dagger 150 00000000 - drain amount
+row 22 Energy_Drain dagger 175 00082c60 - drain amount
+row 160 Shining_Strike club 5 00000000 impaction light damage
+row 161 Seraph_Strike club 40 0001118a impaction light damage
+row 162 Brainshaker club 70 00000000 reverberation physical chance
+row 163 Starlight club 100 00000000 - self-mp amount
+row 164 Moonlight club 125 0001118a - party-mp amount
+row 165 Skullbreaker club 150 00000000 induration,reverberation physical chance
+row 167 Judgment club 200 0001118a impaction physical damage
+physical one-contact shared-WSC-fSTR-pDIF-critical-defenses first-positive-hit-TP-return Viper-DEX30percent-ATK200percent Shadow-DEX30 Brain-STR30 Skull-STR30-MND30 Judgment-STR30-MND30-FTP1500-2500-3500 others-FTP1000
+status positive-primary-living-nonimmune-only saved-SKL1-once chance30-60-90 Bind3600 Stun120 INTdown10-duration3600-no-caster-bonus
+poison Viper-canonical-PoisonII-potency5-pulse180-duration1800-3600-5400 actual-immunity-resistance strongest-single-family-Poison-Wasp no-spell-learning-or-MP-cast
+magic B=max0-8-plus-level-plus-floor-skill-div5-plus-WSC-plus-clamp2dINT-minus32-plus32 FTP-before-actual-element-resistance no-physical-hit-crit-pDIF no-player-TP-return
+magic-rows Gust-STR20-DEX20-FTP1000-2000-2500 Cyclone-DEX20-INT20-FTP1250-2500-3000 Shining-STR20-MND20-FTP1000-2000-3000 Seraph-STR20-MND20-FTP1500-2500-3500
+resistance Wind-Aero-profile Light-Banish-profile drains-Aspir-profile explicit-offline-adaptation no-cast-cost-or-knowledge-grant
+area Cyclone-radius3.5-primary-centered actual-deduplicated-NPC-and-hostile-PET-generations scene-life-placement-range-LOS primary-only-window no-secondary-TP-return
+MP Steal-floor-skill-div10-plus20-40-60 Drain-floor-skill-div10-plus40-80-120 Starlight-floor-skill-div5-plus20-40-60 Moonlight-floor-skill-div10-plus10-25-40
+MP-targets authoritative-finite-owner-pools Some0-exhausted-no-fallback withdraw-clamped-to-player-room before-debit undead-immunity Moonlight10m-player-centered-active-living-placed-same-scene-LOS-player-companions actual-weakness-caps no-pets-or-alliance
+MP-valid-zero pays-at-cap0-full-exhausted accepted-resist-failure-spends no-HP-contact-no-chain-no-player-TP-return self-party-no-enemy-and-ignore-hostile-PET-selection
+TP integer-linear-interpolation-clamp1000-3000 actual-existing-payment-once no-gil-item-scroll-fees queries-refusals-no-spend-no-draw
+record PWA1 revision1 size64 adopted16 recovery18-19 max60 reserved17-and20-63-zero default-absence-all-zero
+recovery every-accepted-player-WS-while-adopted-sets60 atomic-with-payment all-player-WS-and-ordinary-Strike-gated live-unpaused-tick-only travel-job-change-Continue-retain no-arrival-reset-no-offline-ticks
+history campaign-earned-Starter-adopted-PTK-only no-current-job-level-PSR-dependency adoption-grants-no-skill-item-resource
+compatibility independent-identity frozen-WSK-PTK-PFD-and-caps-preserved Wasp16-legacy42041-and-True166-unchanged MP-only-master-window-tokens-always-invalid

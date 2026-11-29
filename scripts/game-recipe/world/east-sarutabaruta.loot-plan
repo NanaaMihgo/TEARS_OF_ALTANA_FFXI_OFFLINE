@@ -1,0 +1,8 @@
+FFXI_LOOT_PLAN 1
+# Authored drops (world_core::area_loot): actor material-item-id count.
+0x0107400b 846 1
+0x0107400f 856 1
+0x01074026 841 1
+0x01074041 841 1
+0x0107408f 937 1
+0x010740a7 936 1

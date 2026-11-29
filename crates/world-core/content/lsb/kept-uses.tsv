@@ -1,0 +1,13 @@
+# FFXI New Engine: the story reward medicines kept beside the save (re848,
+#   world_core::kept_uses).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived by hand from: sql/item_usable.sql (target 1 = self, activation),
+#   scripts/items/elixir.lua and hi-elixir.lua (the share of maximum HP and
+#   MP restored, in percent; the item is refused while HP and MP are full).
+id	name	target	activation	hp_percent	mp_percent
+4145	elixir	1	10	25	25
+4144	hi-elixir	1	10	50	50

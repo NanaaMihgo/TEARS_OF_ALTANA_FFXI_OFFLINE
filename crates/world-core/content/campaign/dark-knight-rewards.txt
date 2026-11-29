@@ -1,0 +1,10 @@
+# Authored offline DRK chain. Item labels/stats/levels/routes are not certified retail metadata.
+# Existing independently placed actors; weapon first; coffer keys paid only on claim.
+FFXI_DARK_KNIGHT_ARTIFACTS 1
+record DKR1 revision1 fixed32 independent-of-ART1 earned-not-granted
+piece main 40110 40 quest 230 0x010e6061 Endracion none scythe 0 62 528
+piece head 40111 60 coffer 143 0x0108f190 Mythril_Seam palborough none 23 0 0
+piece body 40112 58 encounter 161 0x010a1016 Demon_Knight none none 46 0 0
+piece hands 40113 54 coffer 143 0x0108f199 Refiner_Lid palborough none 15 0 0
+piece legs 40114 56 encounter 162 0x010a20bf Demon_Knight none none 29 0 0
+piece feet 40115 52 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 10 0 0

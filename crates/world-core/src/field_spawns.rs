@@ -1,0 +1,1623 @@
+//! Field monster spawns across the world (re749, LandSandBoat's from re752).
+//!
+//! The client files carry no monster spawn positions (the server sends
+//! them). From re752 the spawns come from LandSandBoat's tables wherever
+//! they cover a zone (`lsb_mobs`, `content/lsb/`): the survey matches each
+//! LandSandBoat spawn to its zone's owned entity row by name, places a
+//! fixed point at its retail spot on owned collision and a roam-region
+//! spawn at a point of its region there, and takes its level range,
+//! respawn and hour window (its own, its group's or its spawn type's; the
+//! day member of a slot whose night member is windowed takes the other
+//! hours). Zones LandSandBoat does not cover keep re749's engine-authored
+//! spread. The result is `content/npc/field-spawns.tsv`. Identity is
+//! owned data: each row's entity id, source row and name are a row of the
+//! zone's owned entity-name table (checked by the owned survey,
+//! `asset-cache` example `field_spawn_survey`, and its owned test), and only
+//! species the engine draws with a real owned rig
+//! (`asset_cache::monster_models`) are used.
+//!
+//! Four kinds of rows:
+//! * `lsb`: a LandSandBoat fixed spawn point (or a route's first waypoint)
+//!   at its retail spot, (x, -y, z) on owned collision;
+//! * `lsb-region`: a LandSandBoat roam-region spawn at a point of its
+//!   region (the survey's spread over the region on owned collision);
+//! * `camp`: an engine-authored camp of a species where general knowledge
+//!   of the original game places that species' camps in the zone (beastmen
+//!   by their strongholds and the zone exits toward them, the rarabs, bees
+//!   and lizards of the open fields near the city gates, ...), anchored on
+//!   owned landmarks (zone exits, the area entry) and placed on ground the
+//!   body flood reaches;
+//! * `spread`: groups of the zone's own owned roster spread across the
+//!   rest of the reachable ground (farthest-point sampling over a body
+//!   flood of the owned collision), levels within the zone's authored
+//!   level range.
+//!
+//! For `camp` and `spread` rows, positions, levels, groups and the
+//! five-minute respawn are ENGINE-AUTHORED server data; `lsb` rows take
+//! LandSandBoat's (GPL-3.0-or-later data). Statistics stay the engine's level
+//! profile for every row. Everything is checked on
+//! owned collision when baked (`Definition::validate_scene`) and again by
+//! the authority on load. A population that gains field spawns keeps every
+//! historical actor, entry and binding exactly (`extend`); saves upgrade by
+//! the explicit additive migration (`world_host::population_migration`
+//! `Expansion::FieldSpawns`).
+//!
+//! **Revisions (re756).** Each row carries the table revision that added
+//! it (1: re749/re752; 2: re756, the species re756 gave owned rigs). A
+//! zone's rows are added in revision order, then by id, so a population
+//! grown by an earlier revision grows by exactly the later revision's rows
+//! (`extend` skips the rows it already holds) to the same definition as a
+//! population grown from its field-free predecessor in one step: a save
+//! upgraded once stays upgradeable. Rows of a released revision never
+//! change.
+//!
+//! **Conditions (re764, revision 3, format 4).** A row may carry a spawn
+//! condition: `nm` (a LandSandBoat notorious monster with its own timed
+//! respawn, up to [`MAX_NM_RESPAWN_SECONDS`]), `nm:<placeholder>:<chance>`
+//! (a slot's lottery NM: it waits until its placeholder, the slot's
+//! ordinary member, respawns, then takes the slot with that chance per
+//! respawn; its respawn column is the slot's cooldown after its defeat;
+//! `area_combat` holds and draws it, the authority hides the placeholder
+//! while it is up) or `weather:<element>` (an elemental that is up only
+//! while its zone's weather, `zone_weather`, brings its element). Rows of
+//! revisions 1 and 2 carry none. A field spawn's roaming follows its
+//! LandSandBoat template ([`roam`]).
+//!
+//! **Quest spawns (re802, revision 9).** `quest:<id>`: a monster a Crystal
+//! War quest calls up (LandSandBoat's scripted spawn, its spawn point and
+//! levels; The Tigress Strikes' War Lynx in Fort Karugo-Narugo [S]). The
+//! table holds it as data only: it is never up by itself ([`dormant_row`]);
+//! the authority brings it up for the quest.
+use crate::area::{Actor, Definition, Role};
+use glam::Vec3;
+use std::sync::OnceLock;
+
+/// The authored table (`content/npc/field-spawns.tsv`).
+pub const SOURCE: &str = include_str!("../content/npc/field-spawns.tsv");
+
+/// Respawn after a defeat of a `camp` or `spread` row, in seconds (five
+/// minutes; engine policy). `lsb` rows carry LandSandBoat's.
+pub const RESPAWN_SECONDS: u32 = 5 * 60;
+
+/// The longest respawn a row may carry, in seconds.
+pub const MAX_RESPAWN_SECONDS: u32 = 2 * 60 * 60;
+
+/// re764: the longest respawn (or lottery cooldown) a notorious monster's
+/// row may carry, in seconds (LandSandBoat's NMs return after up to a day;
+/// the session respawn rate shortens it).
+pub const MAX_NM_RESPAWN_SECONDS: u32 = 24 * 60 * 60;
+
+/// re764: the respawn a notorious row takes from LandSandBoat's `seconds`
+/// (its respawn, or its slot cooldown): as given, at most
+/// [`MAX_NM_RESPAWN_SECONDS`]; none (0) is the engine's five minutes.
+pub fn nm_respawn(seconds: u32) -> u32 {
+    if seconds == 0 {
+        RESPAWN_SECONDS
+    } else {
+        seconds.min(MAX_NM_RESPAWN_SECONDS)
+    }
+}
+
+/// The respawn an `lsb` row takes from LandSandBoat's `seconds`: as given,
+/// at most [`MAX_RESPAWN_SECONDS`]; none (0) is the engine's five minutes.
+pub fn lsb_respawn(seconds: u32) -> u32 {
+    if seconds == 0 {
+        RESPAWN_SECONDS
+    } else {
+        seconds.min(MAX_RESPAWN_SECONDS)
+    }
+}
+
+/// First stable enemy definition id of the field level profiles.
+const ENEMY_BASE: u32 = 7000;
+/// re764: the notorious level profiles follow at 7100 + level.
+const NM_ENEMY_OFFSET: u32 = 100;
+/// re810: a level's overflow definition follows at 7400 + level (7500 +
+/// level for a notorious level), past the quest monsters' 7300 block.
+/// re839: a second overflow at 7800 + level (7900 + level). re905: a
+/// third at 8200 + level (8300 + level).
+const OVERFLOW_OFFSET: u32 = 400;
+
+/// re764: a notorious monster's level profile (engine balance): twice the
+/// hit points of [`profile`] and a quarter more damage.
+pub fn nm_profile(level: u8) -> (u16, u16) {
+    let (hp, damage) = profile(level);
+    (hp.saturating_mul(2), damage + damage.div_ceil(4))
+}
+
+/// re764: when a field spawn may be up (beside its hour window).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Condition {
+    /// An ordinary monster.
+    Always,
+    /// A notorious monster on its own timed respawn.
+    Notorious,
+    /// A slot's lottery notorious monster: up only once it has taken the
+    /// slot from its `placeholder` (`chance` percent per placeholder
+    /// respawn, after its cooldown).
+    Lottery { placeholder: u32, chance: u8 },
+    /// Up only while its zone's weather brings this element
+    /// (`lsb_mobs::ELEMENTS` index).
+    Weather(u8),
+    /// re802: called up by Crystal War quest `id` (`crystal_war`); never
+    /// up by itself.
+    Quest(u8),
+}
+
+impl Condition {
+    pub fn notorious(self) -> bool {
+        matches!(self, Self::Notorious | Self::Lottery { .. })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Lsb,
+    LsbRegion,
+    Camp,
+    Spread,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Spawn {
+    pub zone: u16,
+    pub id: u32,
+    pub source_row: u32,
+    pub name: String,
+    pub level: u8,
+    pub home: Vec3,
+    pub radius: f32,
+    pub height: f32,
+    pub kind: Kind,
+    /// Group number within the zone (members of a camp share one; for
+    /// `lsb` rows the LandSandBoat slot + 1, 0 when none).
+    pub group: u16,
+    /// Respawn after a defeat, in seconds.
+    pub respawn: u32,
+    /// The Vana'diel hours it is up (start..end, wrapping), `None` always.
+    pub window: Option<(u8, u8)>,
+    /// The LandSandBoat spawn id it was placed from.
+    pub lsb: Option<u32>,
+    /// The table revision that added the row (1: re749/re752, 2: re756,
+    /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
+    /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
+    /// 16: re860, 17: re904 and re905).
+    pub revision: u8,
+    /// re764: the spawn condition (`Always` for revisions 1 and 2).
+    pub condition: Condition,
+}
+
+/// The newest table revision (re767: 4, the spawns of the species re767
+/// gave hostile rigs: gigas, shadows, elementals, the later-range models
+/// and the notorious monsters' own models; re772: 5, the spawns those
+/// species had no room for under the 128-actor area bound and the 96
+/// ordinary rows per zone; re778: 6, the gnats, model 2012, given a rig
+/// by the death-overlay export; re797: 7, the spawns of the three [S]
+/// areas new in the catalog, Batallia Downs [S], Rolanberry Fields [S] and
+/// Sauromugue Champaign [S]; re800: 8, the spawns of East Ronfaure [S],
+/// North Gustaberg [S] and West Sarutabaruta [S]; re802: 9, the spawns of
+/// Fort Karugo-Narugo [S] and Crawlers' Nest [S], with The Tigress Strikes'
+/// War Lynx as a quest spawn; re803: 10, the spawns of
+/// Abyssea - Konschtat, Abyssea - Tahrongi and Abyssea - La Theine; re806:
+/// 11, the spawns of Vunkerl Inlet [S], Grauberg [S], Garlaige Citadel [S]
+/// and The Eldieme Necropolis [S]; re810: 12, the spawns of Abyssea -
+/// Attohwa, Misareaux, Vunkerl, Altepa, Uleguerand and Grauberg; re814:
+/// 13, the spawns of La Vaule [S]; re816: 14, the spawns of Yahse Hunting
+/// Grounds and Ceizak Battlegrounds). re839: 15, the spawns of Rala Waterways, Yorcia Weald and Cirdas
+/// Caverns. re860: 16, the spawns of Beaucedine Glacier [S] (in the
+/// catalog since re855 without monsters; its population grows) and
+/// Xarcabard [S]. re905: 17, the spawns of Castle Zvahl Baileys [S] and
+/// the Beaucedine Glacier [S] and Xarcabard [S] species re905 rigged
+/// (gigas, kindred, taurus, corpselight, ruszor, gargouille, imp,
+/// amphiptere and dragon; both populations grow); re904's share of 17,
+/// the spawns of Foret de Hennetiel and Sih Gates (in the catalog since
+/// re871 without monsters; their populations grow).
+pub const REVISION: u8 = 17;
+
+impl Spawn {
+    /// Respawn after a defeat, in 60 Hz ticks.
+    pub fn respawn_ticks(&self) -> u32 {
+        self.respawn * 60
+    }
+}
+
+/// Parse a field spawn table: the current format 4 (re764: a condition
+/// column), format 3 (re756's, 16 columns) or format 2 (re752's, 15
+/// columns: every row revision 1); the survey reads an older one as the
+/// released base it grows.
+pub fn parse(source: &str) -> Result<Vec<Spawn>, String> {
+    let mut lines = source
+        .lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim_end())
+        .filter(|l| !l.trim().is_empty());
+    let columns = match lines.next().map(str::trim) {
+        Some("FFXI_FIELD_SPAWNS 4") => 17,
+        Some("FFXI_FIELD_SPAWNS 3") => 16,
+        Some("FFXI_FIELD_SPAWNS 2") => 15,
+        _ => return Err("Unknown field spawn table".into()),
+    };
+    let mut out: Vec<Spawn> = Vec::new();
+    for line in lines {
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() != columns {
+            return Err(format!("Field spawn row needs {columns} columns: {line}"));
+        }
+        let num = |s: &str| -> Result<f32, String> {
+            s.parse::<f32>()
+                .ok()
+                .filter(|v| v.is_finite())
+                .ok_or_else(|| format!("Field spawn number: {s}"))
+        };
+        let int = |s: &str| -> Result<u32, String> {
+            s.strip_prefix("0x")
+                .map_or_else(|| s.parse(), |h| u32::from_str_radix(h, 16))
+                .map_err(|_| format!("Field spawn integer: {s}"))
+        };
+        let zone = u16::try_from(int(f[0])?).map_err(|_| "Field spawn zone")?;
+        let id = int(f[1])?;
+        let level = u8::try_from(int(f[4])?).map_err(|_| "Field spawn level")?;
+        let spawn = Spawn {
+            zone,
+            id,
+            source_row: int(f[2])?,
+            name: f[3].to_owned(),
+            level,
+            home: Vec3::new(num(f[5])?, num(f[6])?, num(f[7])?),
+            radius: num(f[8])?,
+            height: num(f[9])?,
+            kind: match f[10] {
+                "lsb" => Kind::Lsb,
+                "lsb-region" => Kind::LsbRegion,
+                "camp" => Kind::Camp,
+                "spread" => Kind::Spread,
+                _ => return Err("Field spawn kind".into()),
+            },
+            group: u16::try_from(int(f[11])?).map_err(|_| "Field spawn group")?,
+            respawn: int(f[12])?,
+            window: match f[13] {
+                "-" => None,
+                w => {
+                    let (a, b) = w.split_once('-').ok_or("Field spawn window")?;
+                    let (a, b) = (int(a)?, int(b)?);
+                    if a >= 24 || b >= 24 || a == b {
+                        return Err("Field spawn window".into());
+                    }
+                    Some((a as u8, b as u8))
+                }
+            },
+            lsb: match f[14] {
+                "-" => None,
+                v => Some(int(v)?),
+            },
+            revision: match f.get(15) {
+                None => 1,
+                Some(r) => u8::try_from(int(r)?)
+                    .ok()
+                    .filter(|r| (1..=REVISION).contains(r))
+                    .ok_or("Field spawn revision")?,
+            },
+            condition: match f.get(16).copied() {
+                None | Some("-") => Condition::Always,
+                Some("nm") => Condition::Notorious,
+                Some(c) => {
+                    if let Some(e) = c.strip_prefix("weather:") {
+                        Condition::Weather(
+                            crate::lsb_mobs::element_index(e).ok_or("Field spawn weather")?,
+                        )
+                    } else if let Some(q) = c.strip_prefix("quest:") {
+                        Condition::Quest(
+                            q.parse::<u8>()
+                                .ok()
+                                .filter(|q| *q <= crate::crystal_war::MAX_ID)
+                                .ok_or("Field spawn quest")?,
+                        )
+                    } else {
+                        let mut p = c.split(':');
+                        match (p.next(), p.next(), p.next(), p.next()) {
+                            (Some("nm"), Some(ph), Some(chance), None) => Condition::Lottery {
+                                placeholder: int(ph)?,
+                                chance: u8::try_from(int(chance)?)
+                                    .ok()
+                                    .filter(|c| (1..=100).contains(c))
+                                    .ok_or("Field spawn lottery chance")?,
+                            },
+                            _ => return Err(format!("Field spawn condition: {line}")),
+                        }
+                    }
+                }
+            },
+        };
+        let lsb_kind = matches!(spawn.kind, Kind::Lsb | Kind::LsbRegion);
+        let max = if spawn.condition.notorious() {
+            MAX_NM_RESPAWN_SECONDS
+        } else {
+            MAX_RESPAWN_SECONDS
+        };
+        if spawn.lsb.is_some() != lsb_kind
+            || !(1..=max).contains(&spawn.respawn)
+            || (!lsb_kind
+                && (spawn.respawn != RESPAWN_SECONDS
+                    || spawn.window.is_some()
+                    || spawn.condition != Condition::Always))
+            || (spawn.revision < 3 && spawn.condition != Condition::Always)
+            || (spawn.revision < 9 && matches!(spawn.condition, Condition::Quest(_)))
+        {
+            return Err(format!("Field spawn source, respawn or window: {line}"));
+        }
+        if id & 0xff00_0000 != 0x0100_0000
+            || (id >> 12) & 0xfff != u32::from(zone)
+            || !(1..=75).contains(&level)
+            || spawn.name.is_empty()
+            || out.iter().any(|s| s.id == id)
+        {
+            return Err(format!("Invalid or duplicate field spawn row: {line}"));
+        }
+        out.push(spawn);
+    }
+    // A lottery NM's placeholder is an ordinary row of its zone, holding
+    // at most one lottery.
+    let mut placeholders = std::collections::BTreeSet::new();
+    for s in &out {
+        if let Condition::Lottery { placeholder, .. } = s.condition {
+            if !out.iter().any(|p| {
+                p.id == placeholder && p.zone == s.zone && p.condition == Condition::Always
+            }) || !placeholders.insert(placeholder)
+            {
+                return Err(format!(
+                    "Field spawn {:#010x}: placeholder {placeholder:#010x}",
+                    s.id
+                ));
+            }
+        }
+    }
+    out.sort_by_key(|s| (s.zone, s.revision, s.id));
+    Ok(out)
+}
+
+/// Every field spawn, sorted by zone, revision and id.
+pub fn table() -> Result<&'static [Spawn], String> {
+    static DATA: OnceLock<Result<Vec<Spawn>, String>> = OnceLock::new();
+    DATA.get_or_init(|| parse(SOURCE))
+        .as_ref()
+        .map(Vec::as_slice)
+        .map_err(Clone::clone)
+}
+
+/// The field spawn with this entity id.
+pub fn spawn(id: u32) -> Option<&'static Spawn> {
+    static INDEX: OnceLock<std::collections::HashMap<u32, usize>> = OnceLock::new();
+    let table = table().ok()?;
+    let index = INDEX.get_or_init(|| table.iter().enumerate().map(|(i, s)| (s.id, i)).collect());
+    index.get(&id).map(|&i| &table[i])
+}
+
+/// Whether field spawn `id` is outside its hour window at `clock` (not
+/// up: neither shown nor engaged; re752), or (re764) a weather spawn whose
+/// element its zone's weather does not bring now. Spawns without a window
+/// or condition, and actors that are not field spawns, are never dormant.
+/// (A lottery NM's turn is population state: `area_combat`.)
+pub fn dormant(id: u32, clock: crate::clock::WorldClock) -> bool {
+    spawn(id).is_some_and(|s| dormant_row(s, clock))
+}
+
+/// Whether field spawn row `s` is not up at `clock` ([`dormant`]).
+pub fn dormant_row(s: &Spawn, clock: crate::clock::WorldClock) -> bool {
+    if s.window
+        .is_some_and(|w| !crate::lsb_mobs::in_window(w, (clock.calendar().game_minute / 60) as u8))
+    {
+        return true;
+    }
+    match s.condition {
+        Condition::Weather(element) => {
+            crate::zone_weather::table()
+                .id_at(s.zone, clock.ticks())
+                .and_then(crate::zone_weather::element)
+                != Some(element)
+        }
+        // re802: a quest spawn is up only when the authority calls it up.
+        Condition::Quest(_) => true,
+        _ => false,
+    }
+}
+
+/// re764: the lottery of field spawn `id` (a slot's NM): its placeholder
+/// and chance.
+pub fn lottery(id: u32) -> Option<(u32, u8)> {
+    match spawn(id)?.condition {
+        Condition::Lottery {
+            placeholder,
+            chance,
+        } => Some((placeholder, chance)),
+        _ => None,
+    }
+}
+
+/// re764: the lottery NM whose placeholder is field spawn `id`.
+pub fn lottery_of_placeholder(id: u32) -> Option<u32> {
+    static INDEX: OnceLock<std::collections::HashMap<u32, u32>> = OnceLock::new();
+    INDEX
+        .get_or_init(|| {
+            table()
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|s| match s.condition {
+                    Condition::Lottery { placeholder, .. } => Some((placeholder, s.id)),
+                    _ => None,
+                })
+                .collect()
+        })
+        .get(&id)
+        .copied()
+}
+
+/// re764: how a field spawn roams: its legs end at points of a disc
+/// (`centre`, an offset from home, and radius `leash`; 0: it does not
+/// roam) that lies within [`crate::area_motion::ROAM_LEASH`] of home, with
+/// pauses between legs (60 Hz ticks, low..high).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoamSpec {
+    pub leash: f32,
+    pub centre: glam::Vec2,
+    pub pause: (u32, u32),
+}
+
+/// re764: a LandSandBoat point spawner's roam distance when its template
+/// sets none (the server's default, 6 yalms ~ metres).
+pub const LSB_ROAM_DISTANCE: f32 = 6.;
+/// re764: the pause between roaming legs when a template sets no
+/// `roam_cool` (the server's default, 20 s).
+pub const LSB_ROAM_COOL: u16 = 20;
+
+/// The survey's roam discs of the region spawns
+/// (`content/npc/field-roam.tsv`).
+pub const ROAM_SOURCE: &str = include_str!("../content/npc/field-roam.tsv");
+
+/// re764: the region spawns' roam discs: id -> (radius, centre offset).
+pub type Discs = std::collections::HashMap<u32, (f32, glam::Vec2)>;
+
+/// The region spawns' roam discs ([`Discs`]).
+pub fn region_discs() -> Result<&'static Discs, String> {
+    static DATA: OnceLock<Result<Discs, String>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let mut out = std::collections::HashMap::new();
+        for line in ROAM_SOURCE
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |s: &str| {
+                s.trim()
+                    .parse::<f32>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| format!("Field roam row: {line}"))
+            };
+            if f.len() != 4 {
+                return Err(format!("Field roam row needs 4 columns: {line}"));
+            }
+            let id = u32::from_str_radix(f[0], 16).map_err(|_| format!("Field roam id: {line}"))?;
+            let (leash, centre) = (n(f[1])?, glam::Vec2::new(n(f[2])?, n(f[3])?));
+            if leash < 0. || centre.length() + leash > crate::area_motion::ROAM_LEASH + 0.05 {
+                return Err(format!("Field roam disc beyond the roaming leash: {line}"));
+            }
+            if out.insert(id, (leash, centre)).is_some() {
+                return Err(format!("Duplicate field roam row: {line}"));
+            }
+        }
+        Ok(out)
+    })
+    .as_ref()
+    .map_err(Clone::clone)
+}
+
+/// re764: the roaming of field spawn `id` from its LandSandBoat template
+/// (`None` for actors that are not LandSandBoat field spawns: they keep
+/// the engine's [`crate::area_motion::ROAM_LEASH`] walk). Worms, ambushers
+/// and scripted roamers do not roam; a region spawn's legs end inside the
+/// disc the survey fitted inside its roam region (`field-roam.tsv`), a
+/// point spawn's within its roam distance of home; the pause runs from a
+/// quarter of its `roam_cool` to all of it. Every disc lies within the
+/// engine's roaming leash of home, so saved roamed poses stay valid.
+pub fn roam(id: u32) -> Option<RoamSpec> {
+    let s = spawn(id)?;
+    let t = crate::lsb_mobs::tables().ok()?;
+    let l = t.spawn(s.lsb?)?;
+    let r = t.roam(l).cloned().unwrap_or_default();
+    let cool = u32::from(r.cool.unwrap_or(LSB_ROAM_COOL).max(4)) * 60;
+    let pause = (cool / 4, cool);
+    if r.flags & crate::lsb_mobs::ROAM_STILL != 0 {
+        return Some(RoamSpec {
+            leash: 0.,
+            centre: glam::Vec2::ZERO,
+            pause,
+        });
+    }
+    let (leash, centre) = match s.kind {
+        Kind::LsbRegion => region_discs()
+            .ok()
+            .and_then(|d| d.get(&id).copied())
+            .unwrap_or((LSB_ROAM_DISTANCE, glam::Vec2::ZERO)),
+        _ => (
+            r.distance.map_or(LSB_ROAM_DISTANCE, f32::from),
+            glam::Vec2::ZERO,
+        ),
+    };
+    let leash = leash.clamp(0., crate::area_motion::ROAM_LEASH - centre.length());
+    Some(RoamSpec {
+        leash,
+        centre,
+        pause,
+    })
+}
+
+/// The field spawns of one zone, in revision order, then by id.
+pub fn zone_spawns(zone: u16) -> impl Iterator<Item = &'static Spawn> {
+    table()
+        .unwrap_or(&[])
+        .iter()
+        .filter(move |s| s.zone == zone)
+}
+
+/// Engine-authored level profile (hit points, damage) of a field monster,
+/// interpolated through the existing authored camps' curve.
+pub fn profile(level: u8) -> (u16, u16) {
+    const ANCHORS: [(f32, f32, f32); 11] = [
+        (1., 48., 8.),
+        (5., 102., 14.),
+        (10., 170., 22.),
+        (15., 285., 29.),
+        (20., 405., 44.),
+        (25., 580., 45.),
+        (30., 800., 54.),
+        (40., 1300., 70.),
+        (50., 1800., 80.),
+        (60., 2500., 85.),
+        (75., 3000., 95.),
+    ];
+    let l = f32::from(level.clamp(1, 75));
+    let i = ANCHORS
+        .windows(2)
+        .position(|w| l <= w[1].0)
+        .unwrap_or(ANCHORS.len() - 2);
+    let (a, b) = (ANCHORS[i], ANCHORS[i + 1]);
+    let t = (l - a.0) / (b.0 - a.0);
+    (
+        (a.1 + (b.1 - a.1) * t).round() as u16,
+        (a.2 + (b.2 - a.2) * t).round() as u16,
+    )
+}
+
+/// The enemy packets for the field spawns (`enemies::builtin` chains them):
+/// one definition per level used, each packet under the 32 KiB bound.
+pub fn enemy_sources() -> Result<&'static [String], String> {
+    static DATA: OnceLock<Result<Vec<String>, String>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let table = table()?;
+        let mut levels: Vec<(bool, u8)> = table
+            .iter()
+            .map(|s| (s.condition.notorious(), s.level))
+            .collect();
+        levels.sort_unstable();
+        levels.dedup();
+        let mut out = Vec::new();
+        let mut current = String::from("FFXI_ENEMIES 1\n");
+        for (notorious, level) in levels {
+            let (id, chunk_head) = if notorious {
+                // re764: a notorious monster has twice its level's hit
+                // points, a quarter more damage and twice the experience
+                // (engine balance; at most the enemy bound of 10,000).
+                let (hp, damage) = nm_profile(level);
+                let id = ENEMY_BASE + NM_ENEMY_OFFSET + u32::from(level);
+                (
+                    id,
+                    format!(
+                        "enemy {id} 1 field.nm.{level} {level} {hp} {damage} {}\n",
+                        (crate::regional_content::base_exp(level)? * 2).min(10_000)
+                    ),
+                )
+            } else {
+                let (hp, damage) = profile(level);
+                let id = ENEMY_BASE + u32::from(level);
+                (
+                    id,
+                    format!(
+                        "enemy {id} 1 field.level.{level} {level} {hp} {damage} {}\n",
+                        crate::regional_content::base_exp(level)?
+                    ),
+                )
+            };
+            // re810: a level whose rows overflow one packet continues in
+            // an overflow definition of the same profile (`OVERFLOW_OFFSET`
+            // more, named `.2`), in table order: every earlier row keeps
+            // its definition (rows are appended in revision order).
+            // re839: and a second overflow (`OVERFLOW_OFFSET` twice more,
+            // `.3`) once the first is full: Rala Waterways, Yorcia Weald and
+            // Cirdas Caverns add 392 level-75 rows. Earlier rows keep their
+            // definitions (the first chunks fill exactly as before). re905:
+            // and a third (`.4`, 8200 + level; 8300 + level notorious) once
+            // re904's and re905's revision 17 (1,026 level-75 rows) fill the
+            // second.
+            let overflow = |k: u32| {
+                let overflow_id = id + OVERFLOW_OFFSET * k;
+                let head = chunk_head
+                    .replacen(&format!("enemy {id} "), &format!("enemy {overflow_id} "), 1)
+                    .replacen(
+                        &format!(".{level} {level} "),
+                        &format!(".{level}.{} {level} ", k + 1),
+                        1,
+                    );
+                (overflow_id, head)
+            };
+            let mut chunks = vec![(id, chunk_head.clone())];
+            for s in table
+                .iter()
+                .filter(|s| s.level == level && s.condition.notorious() == notorious)
+            {
+                let line = |id: u32| format!("spawn {} 0x{:08x} {id} 1\n", s.zone, s.id);
+                let (last_id, last) = chunks.last().expect("a chunk");
+                if last.len() + line(*last_id).len() + 16 <= 32 * 1024 {
+                    let l = line(*last_id);
+                    chunks.last_mut().expect("a chunk").1 += &l;
+                    continue;
+                }
+                let k = chunks.len() as u32;
+                if k > 3 {
+                    return Err("One field level exceeds its enemy packets".into());
+                }
+                let (overflow_id, head) = overflow(k);
+                chunks.push((overflow_id, head + line(overflow_id).as_str()));
+            }
+            let chunks = chunks.into_iter().map(|(_, c)| c).collect::<Vec<_>>();
+            for chunk in chunks {
+                if chunk.len() + 16 > 32 * 1024 {
+                    return Err("One field level exceeds an enemy packet".into());
+                }
+                if current.len() + chunk.len() > 32 * 1024 {
+                    out.push(std::mem::replace(
+                        &mut current,
+                        String::from("FFXI_ENEMIES 1\n"),
+                    ));
+                }
+                current += &chunk;
+            }
+        }
+        if current.lines().count() > 1 {
+            out.push(current);
+        }
+        Ok(out)
+    })
+    .as_ref()
+    .map(Vec::as_slice)
+    .map_err(Clone::clone)
+}
+
+fn actor(s: &Spawn) -> Actor {
+    Actor {
+        id: s.id,
+        source_row: s.source_row,
+        name: s.name.clone(),
+        home: s.home,
+        radius: s.radius,
+        height: s.height,
+        role: Role::Hostile,
+    }
+}
+
+/// The population with its zone's field spawns added (every historical
+/// actor, source, entry and binding exact), or `None` when the zone has
+/// none to add. Rows whose id or source row the population already holds
+/// are left out (the historical actor wins), as are rows past the actor
+/// bound.
+pub fn extend(area: &Definition) -> Result<Option<Definition>, String> {
+    let zone = area.binding().area_ordinal;
+    let mut added = Vec::new();
+    let mut rows: std::collections::BTreeSet<u32> =
+        area.actors().iter().map(|a| a.source_row).collect();
+    for s in zone_spawns(zone) {
+        if area.actor(s.id).is_some()
+            || !rows.insert(s.source_row)
+            || area.actors().len() + added.len() >= crate::area::MAX_ACTORS
+        {
+            continue;
+        }
+        added.push(actor(s));
+    }
+    if added.is_empty() {
+        return Ok(None);
+    }
+    area.extend_actors(added).map(Some)
+}
+
+/// Whether `after` is exactly `before` plus its zone's field spawns.
+pub fn validate_expansion(before: &Definition, after: &Definition) -> Result<(), String> {
+    match extend(before)? {
+        Some(expected) if &expected == after => Ok(()),
+        _ => Err("Field spawn expansion differs from the authored field spawns".into()),
+    }
+}
+
+/// Whether this hostile is one of its zone's field spawns.
+pub fn is_field_spawn(area: &Definition, id: u32) -> bool {
+    spawn(id).is_some_and(|s| {
+        s.zone == area.binding().area_ordinal
+            && area
+                .actor(id)
+                .is_some_and(|a| a.role == Role::Hostile && a.name == s.name)
+    })
+}
+
+#[cfg(test)]
+mod quest_spawn_tests {
+    use super::*;
+
+    #[test]
+    fn the_tigress_strikes_war_lynx_is_a_quest_spawn_never_up_by_itself() {
+        // re802: LandSandBoat's TIGRESS_STRIKES_WAR_LYNX (Fort Karugo-Narugo
+        // [S]), revision 9, called up by The Tigress Strikes (quest 18).
+        let lynx = spawn(0x0106_00d5).unwrap();
+        assert_eq!((lynx.zone, lynx.name.as_str()), (96, "War Lynx"));
+        assert_eq!(lynx.condition, Condition::Quest(18));
+        assert_eq!((lynx.revision, lynx.lsb), (9, Some(0x0106_00d5)));
+        assert!((68..=72).contains(&lynx.level));
+        assert!(!lynx.condition.notorious());
+        for hour in [0u64, 6, 12, 18] {
+            let clock = crate::clock::WorldClock::decode(hour * 60 * 144).unwrap();
+            assert!(dormant(lynx.id, clock));
+        }
+        let quests: Vec<_> = table()
+            .unwrap()
+            .iter()
+            .filter(|s| matches!(s.condition, Condition::Quest(_)))
+            .collect();
+        assert_eq!(quests.len(), 1);
+        // A quest condition needs revision 9 and a known quest id.
+        let line = |rev: u8, cond: &str| {
+            format!(
+                "FFXI_FIELD_SPAWNS 4\n96\t0x010600d5\t213\tWar Lynx\t72\t196.055\t36\t78.259\t0.6\t1.8\tlsb\t0\t300\t-\t0x010600d5\t{rev}\t{cond}\n"
+            )
+        };
+        assert!(parse(&line(9, "quest:18")).is_ok());
+        assert!(parse(&line(8, "quest:18")).is_err());
+        assert!(parse(&line(9, "quest:200")).is_err());
+        assert!(parse(&line(9, "quest:x")).is_err());
+    }
+    #[test]
+    fn revision_nine_adds_fort_karugo_narugo_s_and_crawlers_nest_s() {
+        let t = table().unwrap();
+        let nine: Vec<_> = t.iter().filter(|s| s.revision == 9).collect();
+        assert_eq!(nine.len(), 289);
+        assert_eq!(nine.iter().filter(|s| s.zone == 96).count(), 206);
+        assert_eq!(nine.iter().filter(|s| s.zone == 171).count(), 83);
+    }
+    /// re905: revision 17 (shared with re904's Sih Gates and Foret de
+    /// Hennetiel) is Castle Zvahl Baileys [S] (new in the catalog) and the
+    /// Beaucedine Glacier [S] and Xarcabard [S] species re860 left without a
+    /// rig; both zones keep their revision-16 rows first and unchanged, and
+    /// no other zone grows.
+    #[test]
+    fn revision_seventeen_adds_castle_zvahl_baileys_s_and_the_glacier_species() {
+        let t = table().unwrap();
+        let seventeen: Vec<_> = t.iter().filter(|s| s.revision == 17).collect();
+        // re905's 488, re904's 538 and re911's 634; re911's owned names add
+        // Beaucedine Glacier [S]'s Grand'Goule and Sih Gates' six
+        // Unrelenting Dullahan.
+        assert_eq!(seventeen.len(), 488 + 538 + 634 + 1 + 6);
+        assert!(seventeen
+            .iter()
+            .all(|s| matches!(s.zone, 136..=138 | 155 | 262 | 267 | 268 | 273) && s.lsb.is_some()));
+        assert_eq!(
+            seventeen
+                .iter()
+                .filter(|s| matches!(s.zone, 136..=138))
+                .count(),
+            488 + 1
+        );
+        for (zone, kept, added) in [(136u16, 91, 161), (137, 69, 137), (138, 0, 191)] {
+            let rows: Vec<_> = zone_spawns(zone).collect();
+            assert_eq!(rows.iter().filter(|s| s.revision == 16).count(), kept);
+            assert_eq!(rows.iter().filter(|s| s.revision == 17).count(), added);
+            assert_eq!(rows.len(), kept + added, "{zone}");
+            assert!(rows.windows(2).all(|w| w[0].revision <= w[1].revision));
+            assert!(rows.len() + 16 <= crate::area::MAX_ACTORS);
+        }
+        let named = |zone: u16, name: &str| zone_spawns(zone).any(|s| s.name == name);
+        // The kindred, gigas, corpselights, ruszors, gargouilles, imps and
+        // tauri of the glacier and Xarcabard [S].
+        for name in [
+            "Gigas Pounder",
+            "Cyhiraeth",
+            "Ruszor",
+            "Gargouille",
+            "Glacial Imp",
+            "Dryptotaur",
+        ] {
+            assert!(named(136, name), "{name}");
+        }
+        for name in [
+            "Demon Warrior",
+            "Adjudicator Demon",
+            "Cointeach",
+            "Savage Ruszor",
+            "Dire Gargouille",
+            "Ruly Imp",
+            "Tarbotaur",
+            "Gigas Slugger",
+        ] {
+            assert!(named(137, name), "{name}");
+        }
+        // Castle Zvahl Baileys [S]: the kindred, the beastmen of the
+        // Crystal War and the Doom Lenses.
+        for name in [
+            "Demon Magus",
+            "Deathwreaker Demon",
+            "Orcish Warlord",
+            "Adaman Quadav",
+            "Yagudo Prelate",
+            "Doom Lens",
+            "Errand Imp",
+        ] {
+            assert!(named(138, name), "{name}");
+        }
+    }
+
+    /// re911: the same unreleased revision 17 populates the three areas new
+    /// in the catalog, Castle Zvahl Keep [S] (155), Kamihr Drifts (267) and
+    /// Woh Gates (273), with LandSandBoat's spawns of every species that has
+    /// an owned rig; no earlier zone gains a row.
+    #[test]
+    fn revision_seventeen_populates_castle_zvahl_keep_s_kamihr_drifts_and_woh_gates() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t
+            .iter()
+            .filter(|s| s.revision == 17 && matches!(s.zone, 155 | 267 | 273))
+            .collect();
+        assert_eq!(rows.len(), 634);
+        let count = |zone: u16| rows.iter().filter(|s| s.zone == zone).count();
+        assert_eq!((count(155), count(267), count(273)), (181, 156, 297));
+        for zone in [155u16, 267, 273] {
+            assert!(zone_spawns(zone).all(|s| s.revision == 17), "{zone}");
+            let ordinary = zone_spawns(zone)
+                .filter(|s| s.condition == Condition::Always)
+                .count();
+            assert!(ordinary <= 288, "{zone}");
+            assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
+        }
+        for s in &rows {
+            assert!(
+                matches!(s.kind, Kind::Lsb | Kind::LsbRegion),
+                "{:#010x}",
+                s.id
+            );
+            assert!(s.lsb.is_some() && s.level == 75, "{:#010x}", s.id);
+            assert!(crate::aggro::behaviour(s.id).is_some(), "{:#010x}", s.id);
+        }
+        let named = |zone: u16, name: &str| zone_spawns(zone).any(|s| s.name == name);
+        // The species re911 rigged and the ones already rigged.
+        for name in [
+            "Demon Magus",
+            "Gnarled Gargouille",
+            "Orcish Wyrmbrander",
+            "Meteor Quadav",
+            "Yagudo Hierogrammat",
+            "Keep Imp",
+            "Doom Lens",
+        ] {
+            assert!(named(155, name), "{name}");
+        }
+        assert!(named(136, "Grand'Goule"));
+        for name in [
+            "Cicatricose Raaz",
+            "Bedraggled Lucerewe",
+            "Shaggy Ovim",
+            "Gnarring Yztarg",
+            "Snowpelt Rabbit",
+            "Ashen Tiger",
+        ] {
+            assert!(named(267, name), "{name}");
+        }
+        for name in [
+            "Nesting Hippogryph",
+            "Apex Toad",
+            "Metalcruncher Worm",
+            "Velkk Abyssal",
+            "Apex Jagil",
+        ] {
+            assert!(named(273, name), "{name}");
+        }
+        // Not placed: no owned creature rig for their models.
+        assert!(!named(267, "Graupel Formation"));
+        assert!(!named(273, "Spinescent Protuberance"));
+        // The notorious monsters on their own timers (Varkolak, Schorl
+        // Umbril) and the weather elementals of the keep.
+        assert_eq!(
+            zone_spawns(155)
+                .filter(|s| s.name == "Varkolak" && s.condition == Condition::Notorious)
+                .count(),
+            3
+        );
+        assert!(zone_spawns(155).any(|s| matches!(s.condition, Condition::Weather(_))));
+    }
+
+    /// re904: revision 17 populates Sih Gates (268) and Foret de Hennetiel
+    /// (262), in the catalog since re871 without monsters, with
+    /// LandSandBoat's spawns of every species that has an owned rig; Rala
+    /// Waterways [U] (259) stays without field rows (its LandSandBoat rows
+    /// are instance monsters with no position).
+    #[test]
+    fn revision_seventeen_populates_sih_gates_and_foret_de_hennetiel() {
+        use std::collections::BTreeSet;
+        let t = table().unwrap();
+        // re905 shares revision 17 (136-138): re904's rows are its zones'.
+        let rows: Vec<_> = t
+            .iter()
+            .filter(|s| s.revision == 17 && matches!(s.zone, 262 | 268))
+            .collect();
+        // re911: and the six Unrelenting Dullahan.
+        assert_eq!(rows.len(), 538 + 6);
+        let sih: Vec<_> = rows.iter().filter(|s| s.zone == 268).collect();
+        let foret: Vec<_> = rows.iter().filter(|s| s.zone == 262).collect();
+        assert_eq!((sih.len(), foret.len()), (256, 288));
+        // Before revision 17 neither zone had a field row; Rala Waterways
+        // [U] has none at all.
+        for zone in [262u16, 268] {
+            assert!(zone_spawns(zone).all(|s| s.revision == 17), "{zone}");
+        }
+        assert_eq!(zone_spawns(259).count(), 0);
+        // Every row is a LandSandBoat spawn (fixed point or roam region) at
+        // the engine's field level cap, the ordinary fill within re772's
+        // bound and the zone within the 384-actor area bound.
+        for s in &rows {
+            assert!(
+                matches!(s.kind, Kind::Lsb | Kind::LsbRegion),
+                "{:#010x}",
+                s.id
+            );
+            assert!(s.lsb.is_some() && s.level == 75, "{:#010x}", s.id);
+            assert!(crate::aggro::behaviour(s.id).is_some(), "{:#010x}", s.id);
+        }
+        for zone in [&sih, &foret] {
+            let ordinary = zone
+                .iter()
+                .filter(|s| s.condition == Condition::Always)
+                .count();
+            assert!(ordinary <= 288 && zone.len() < crate::area::MAX_ACTORS);
+        }
+        let roster = |rows: &[&&Spawn]| -> BTreeSet<String> {
+            rows.iter().map(|s| s.name.clone()).collect()
+        };
+        let names =
+            |list: &[&str]| -> BTreeSet<String> { list.iter().map(|s| (*s).to_string()).collect() };
+        assert_eq!(
+            roster(&sih),
+            names(&[
+                "Apex Chapuli",
+                "Apex Jagil",
+                "Apex Leech",
+                "Apex Mandragora",
+                "Bloated Acuex",
+                "Bonaria",
+                "Burrowing Chapuli",
+                "Choleric Umbril",
+                "Craklaw",
+                "Echo Bats",
+                "Esurient Bat",
+                "Ferocious Funguar",
+                "Flitting Bee",
+                "Fulvous Jagil",
+                "Hemorraghic Bats",
+                "Javelin Wasp",
+                "Loathsome Leech",
+                "Loathsome Obdella",
+                "Lyngbakr",
+                "Macabre Bat",
+                "Malodorous Twitherym",
+                "Quiescent Leech",
+                "Snapping Craklaw",
+                "Speleothem Gefyrst",
+                "Speleothem Ungeweder",
+                "Sprightly Acuex",
+                "Tortured Diremite",
+                "Unrelenting Dullahan",
+            ])
+        );
+        assert_eq!(
+            roster(&foret),
+            names(&[
+                "Bashful Heartwing",
+                "Bellicose Tarichuk",
+                "Careening Twitherym",
+                "Epigean Leafkin",
+                "Glutinous Clot",
+                "Hoary Craklaw",
+                "Perfidious Crab",
+                "Phantasmagoric Umbril",
+                "Primordial Orobon",
+                "Riverwashed Toad",
+                "Scummy Slug",
+                "Shrouded Obdella",
+                "Skinsipper Chigoe",
+                "Treefrost Gefyrst",
+                "Vampire Leech",
+                "Velkk Destructeur",
+                "Velkk Sage",
+                "Vorst Gnat",
+                "Zoldeff Jagil",
+            ])
+        );
+        // Sih Gates' Craklaw is LandSandBoat's notorious template on its own
+        // timed respawn; Foret de Hennetiel's Phantasmagoric Umbril come out
+        // only at night (20:00-04:00).
+        let nms: Vec<_> = rows
+            .iter()
+            .filter(|s| s.condition == Condition::Notorious)
+            .collect();
+        assert_eq!(nms.len(), 11);
+        assert!(nms.iter().all(|s| s.zone == 268 && s.name == "Craklaw"));
+        let night: Vec<_> = rows.iter().filter(|s| s.window.is_some()).collect();
+        assert_eq!(night.len(), 4);
+        assert!(night
+            .iter()
+            .all(|s| s.name == "Phantasmagoric Umbril" && s.window == Some((20, 4))));
+        // Their drops are LandSandBoat's lists (13 of Foret de Hennetiel's
+        // templates have one; LandSandBoat gives Sih Gates none).
+        assert!(!crate::field_drops::rolls(262, "Perfidious_Crab").is_empty());
+        let with_drops = |zone| {
+            crate::field_drops::templates()
+                .filter(|(z, _)| *z == zone)
+                .count()
+        };
+        assert_eq!((with_drops(262), with_drops(268)), (13, 0));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn table_parses_and_every_row_is_bounded() {
+        let table = table().unwrap();
+        for s in table {
+            assert!(s.radius >= 0.1 && s.radius <= 2.);
+            assert!(s.height > 2. * s.radius + 0.11 && s.height <= 8.);
+            assert!(s.source_row > 0 && s.source_row < 1024);
+            assert_eq!(spawn(s.id), Some(s));
+        }
+    }
+
+    #[test]
+    fn profiles_follow_the_authored_curve() {
+        assert_eq!(profile(1), (48, 8));
+        assert_eq!(profile(10), (170, 22));
+        assert_eq!(profile(20), (405, 44));
+        assert_eq!(profile(75), (3000, 95));
+        let mut last = (0, 0);
+        for level in 1..=75 {
+            let p = profile(level);
+            assert!(p.0 >= last.0 && p.1 >= last.1);
+            last = p;
+        }
+    }
+
+    #[test]
+    fn enemy_packets_bind_every_field_spawn() {
+        let catalog = crate::enemies::builtin().unwrap();
+        for s in table().unwrap() {
+            let def = catalog.actor(s.id).unwrap();
+            assert_eq!(def.level, s.level);
+            assert_eq!(crate::area_combat::respawn_ticks(s.id), s.respawn * 60);
+        }
+    }
+
+    /// re752: every `lsb` row is its LandSandBoat spawn: a row of the same
+    /// zone, named by its group (or the leading words of its template, as
+    /// the owned table names it), its level in the spawn's range, its
+    /// respawn the spawn's, its window the spawn's (or, for a slot member
+    /// without one, the other hours of a windowed slot partner), and a fixed
+    /// point at the retail spot ((x, -y, z), within 1.5 m across and 2.5 m
+    /// in height of the owned floor it was placed on).
+    #[test]
+    fn lsb_rows_are_their_landsandboat_spawns() {
+        use crate::lsb_mobs::{self, Place};
+        use glam::Vec3Swizzles;
+        let t = lsb_mobs::tables().unwrap();
+        let (mut fixed, mut region) = (0, 0);
+        for s in table().unwrap() {
+            let Some(id) = s.lsb else {
+                continue;
+            };
+            let l = t.spawn(id).unwrap_or_else(|| panic!("{id:#010x}"));
+            assert_eq!(l.zone, s.zone);
+            let name = t.name(l);
+            let words: Vec<&str> = l.template.split('_').collect();
+            assert!(
+                name == s.name
+                    || (1..words.len()).any(|k| words[..k].join(" ") == s.name)
+                    || lsb_mobs::owned_name(l) == Some(s.name.as_str()),
+                "{id:#010x} {name} {}",
+                s.name
+            );
+            // The range within the engine's levels (1-75).
+            let lo = l.levels.0.clamp(1, 75);
+            assert!(
+                (lo..=l.levels.1.clamp(lo, 75)).contains(&s.level),
+                "{id:#010x}"
+            );
+            // re764: a notorious row takes its own (or its slot cooldown's)
+            // respawn under the NM bound; its condition is LandSandBoat's.
+            match s.condition {
+                Condition::Always => {
+                    assert!(
+                        !t.notorious(l) && t.weather_element(l).is_none(),
+                        "{id:#010x}"
+                    );
+                    assert_eq!(s.respawn, lsb_respawn(t.respawn(l)));
+                }
+                Condition::Notorious => {
+                    assert!(t.notorious(l) && t.lottery(l).is_none(), "{id:#010x}");
+                    assert_eq!(s.respawn, nm_respawn(t.respawn(l)));
+                }
+                Condition::Lottery {
+                    placeholder,
+                    chance,
+                } => {
+                    let lot = t.lottery(l).unwrap();
+                    assert!(t.notorious(l), "{id:#010x}");
+                    assert_eq!(chance, lot.chance);
+                    assert_eq!(
+                        s.respawn,
+                        nm_respawn(lot.cooldown.unwrap_or_else(|| t.respawn(l)))
+                    );
+                    // The placeholder is an ordinary member of its slot.
+                    let ph = spawn(placeholder).unwrap();
+                    let pl = t.spawn(ph.lsb.unwrap()).unwrap();
+                    assert_eq!(ph.condition, Condition::Always);
+                    assert_eq!((pl.slot, ph.zone), (l.slot, s.zone), "{id:#010x}");
+                    assert_eq!(lottery_of_placeholder(placeholder), Some(s.id));
+                }
+                Condition::Weather(e) => {
+                    assert_eq!(t.weather_element(l), Some(e), "{id:#010x}");
+                    assert_eq!(s.respawn, lsb_respawn(t.respawn(l)));
+                }
+                // re802: LandSandBoat's scripted quest monster.
+                Condition::Quest(_) => {
+                    assert_ne!(t.spawn_type(l) & lsb_mobs::SCRIPTED, 0, "{id:#010x}");
+                    assert_eq!(s.respawn, lsb_respawn(t.respawn(l)));
+                }
+            }
+            let own = t.window(l);
+            let partner = || {
+                l.slot.is_some_and(|slot| {
+                    t.zone_spawns(l.zone).any(|o| {
+                        o.slot == Some(slot)
+                            && t.window(o).is_some_and(|(a, b)| s.window == Some((b, a)))
+                    })
+                })
+            };
+            assert!(
+                s.window == own || (own.is_none() && partner()),
+                "{id:#010x}"
+            );
+            match (&l.place, s.kind) {
+                (Place::At(p, _) | Place::Route(p), Kind::Lsb) => {
+                    let at = lsb_mobs::engine_point(*p);
+                    // The survey tries offsets up to 1.5 m (f32 rounding).
+                    assert!(at.xz().distance(s.home.xz()) <= 1.5 + 1e-3, "{id:#010x}");
+                    assert!((at.y - s.home.y).abs() <= 2.5, "{id:#010x}");
+                    fixed += 1;
+                }
+                (Place::Region(_), Kind::LsbRegion) => region += 1,
+                _ => panic!("{id:#010x}: kind"),
+            }
+        }
+        assert!(fixed + region > 1000, "{fixed} {region}");
+    }
+
+    /// re756: re752's 3,168 rows are revision 1 and each zone's revision 2
+    /// rows follow them, so a population grown by revision 1 grows by
+    /// exactly the revision 2 rows to the definition a field-free
+    /// population reaches in one step (a v98 save stays upgradeable).
+    #[test]
+    fn a_revision_one_population_grows_to_the_one_step_definition() {
+        let table = table().unwrap();
+        assert_eq!(table.iter().filter(|s| s.revision == 1).count(), 3168);
+        assert!(table.iter().filter(|s| s.revision == 2).count() > 1500);
+        // re764: revision 3 (notorious monsters, their placeholders and
+        // Ro'Maeve, which had none) grows a population of any earlier
+        // revision to the one-step definition too.
+        assert!(table.iter().filter(|s| s.revision == 3).count() > 200);
+        // re767: revision 4 (the species re767 gave hostile rigs: gigas,
+        // shadows, elementals, the later-range models, the NMs' own
+        // models) carries conditions as revision 3 does.
+        assert!(table.iter().filter(|s| s.revision == 4).count() > 200);
+        // re772: revision 5 (the rows the 128-actor area bound and the 96
+        // ordinary rows per zone left out) grows zones above the old bound.
+        assert!(table.iter().filter(|s| s.revision == 5).count() > 8000);
+        assert!(
+            (100u16..=300)
+                .filter(|z| zone_spawns(*z).count() > crate::area::LEGACY_ACTORS)
+                .count()
+                > 20
+        );
+        assert!((1u16..=300).all(|z| zone_spawns(z).count() + 16 <= crate::area::MAX_ACTORS));
+        // re778: revision 6 is the 16 gnats (model 2012) of Meriphataud
+        // Mountains [S], placed beyond the ordinary bound within the room.
+        let six: Vec<_> = table.iter().filter(|s| s.revision == 6).collect();
+        assert_eq!(six.len(), 16);
+        assert!(six.iter().all(|s| s.zone == 97 && s.name == "Gnat"));
+        assert_eq!(zone_spawns(97).count(), 303);
+        // re797: revision 7 is the three [S] areas new in the catalog, from
+        // LandSandBoat's spawns only, and nothing else.
+        let seven: Vec<_> = table.iter().filter(|s| s.revision == 7).collect();
+        assert_eq!(seven.len(), 805);
+        assert!(seven.iter().all(|s| matches!(s.zone, 84 | 91 | 98)));
+        assert!(seven.iter().all(|s| s.lsb.is_some()));
+        for zone in [84u16, 91, 98] {
+            assert!(zone_spawns(zone).all(|s| s.revision == 7));
+        }
+        // re800: revision 8 is East Ronfaure [S], North Gustaberg [S] and
+        // West Sarutabaruta [S], from LandSandBoat's spawns only.
+        let eight: Vec<_> = table.iter().filter(|s| s.revision == 8).collect();
+        assert_eq!(eight.len(), 874);
+        assert!(eight.iter().all(|s| matches!(s.zone, 81 | 88 | 95)));
+        assert!(eight.iter().all(|s| s.lsb.is_some()));
+        for (zone, n) in [(81u16, 290), (88, 290), (95, 294)] {
+            assert!(zone_spawns(zone).all(|s| s.revision == 8));
+            assert_eq!(zone_spawns(zone).count(), n);
+        }
+        assert!(table
+            .iter()
+            .all(|s| s.revision >= 3 || s.condition == Condition::Always));
+        for zone in [100u16, 102, 122, 123, 149, 157, 158, 195, 97, 84] {
+            let rows: Vec<_> = zone_spawns(zone).collect();
+            assert!(rows.windows(2).all(|w| w[0].revision <= w[1].revision));
+            let binding = crate::area::Binding {
+                scene: 71,
+                area_ordinal: zone,
+                entity_slot: 6830,
+                entity_source: 91,
+                area_source: 92,
+            };
+            let empty = Definition::new_with_spawn(binding, Vec::new(), Vec3::ZERO).unwrap();
+            let one_step = extend(&empty).unwrap().unwrap();
+            for upto in 1..REVISION {
+                let first: Vec<_> = rows
+                    .iter()
+                    .filter(|s| s.revision <= upto)
+                    .map(|s| actor(s))
+                    .collect();
+                let earlier = if first.is_empty() {
+                    empty.clone()
+                } else {
+                    empty.extend_actors(first).unwrap()
+                };
+                // A zone without rows of a later revision (re767: the
+                // Ronfaure zones gain none in revision 4) is already
+                // complete at `upto`.
+                let Some(grown) = extend(&earlier).unwrap() else {
+                    assert!(rows.iter().all(|s| s.revision <= upto), "zone {zone}");
+                    assert_eq!(earlier, one_step, "zone {zone} at revision {upto}");
+                    continue;
+                };
+                assert_eq!(grown, one_step, "zone {zone} from revision {upto}");
+                validate_expansion(&earlier, &one_step).unwrap();
+            }
+            assert!(extend(&one_step).unwrap().is_none());
+        }
+    }
+
+    /// re764: a slot's lottery NM waits at its placeholder (fresh and after
+    /// its cooldown), takes the slot only when the placeholder's respawn
+    /// completes and then with about its chance, and starts its cooldown
+    /// when defeated; the placeholder is the one shown otherwise.
+    #[test]
+    fn lottery_nms_take_their_slot_from_a_respawned_placeholder() {
+        use crate::area_combat::{Population, LOTTERY_WAIT};
+        use crate::practice::{Opponent, Outcome, Round};
+        let nm = table()
+            .unwrap()
+            .iter()
+            .find(|s| matches!(s.condition, Condition::Lottery { .. }))
+            .expect("a lottery NM");
+        let (placeholder, chance) = lottery(nm.id).unwrap();
+        let ph = spawn(placeholder).unwrap();
+        let binding = crate::area::Binding {
+            scene: 71,
+            area_ordinal: nm.zone,
+            entity_slot: 6830,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let area =
+            Definition::new_with_spawn(binding, vec![actor(ph), actor(nm)], Vec3::ZERO).unwrap();
+        let mut p = Population::new(&area);
+        assert_eq!(p.remaining(nm.id), Some(LOTTERY_WAIT));
+        assert_eq!(p.remaining(ph.id), Some(0));
+        let tick = |p: &mut Population, seed: u64| {
+            let before = *p;
+            p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+            p.draw_lotteries(&before, seed);
+        };
+        for seed in 0..600 {
+            tick(&mut p, seed);
+        }
+        assert!(
+            !p.lottery_up(nm.id),
+            "no draw without a placeholder respawn"
+        );
+        p.validate_definition(&area, None).unwrap();
+        // Defeat the placeholder; run its respawn to its last tick.
+        let mut won = Round::for_opponent(Opponent::Area(ph.id), 100);
+        won.finish(Outcome::Won);
+        p.resolve(Some(won));
+        while p.remaining(ph.id) != Some(1) {
+            tick(&mut p, 7);
+        }
+        assert_eq!(p.remaining(nm.id), Some(LOTTERY_WAIT));
+        let mut ups = 0u32;
+        let mut up = None;
+        for seed in 0..2000u64 {
+            let mut q = p;
+            tick(&mut q, seed * 7919);
+            assert_eq!(q.remaining(ph.id), Some(0));
+            if q.lottery_up(nm.id) {
+                ups += 1;
+                up = Some(q);
+            }
+        }
+        let expected = 20 * u32::from(chance);
+        assert!(
+            ups.abs_diff(expected) <= expected / 3 + 10,
+            "{ups} of 2000 for {chance}%"
+        );
+        // Up: defeat it; its cooldown runs down to the wait and holds there.
+        let mut q = up.unwrap();
+        q.validate_definition(&area, None).unwrap();
+        let mut won = Round::for_opponent(Opponent::Area(nm.id), 100);
+        won.finish(Outcome::Won);
+        q.resolve(Some(won));
+        assert_eq!(q.remaining(nm.id), Some(nm.respawn * 60));
+        assert!(!q.lottery_up(nm.id));
+        for _ in 0..nm.respawn * 60 + 100 {
+            tick(&mut q, 3);
+        }
+        assert_eq!(q.remaining(nm.id), Some(LOTTERY_WAIT));
+        assert_eq!(q.remaining(ph.id), Some(0));
+        let bytes = q.encode();
+        assert_eq!(Population::decode(&bytes).unwrap(), q);
+    }
+
+    /// re764: a weather spawn is up only while its zone's weather brings its
+    /// element (and never in an hour outside its window).
+    #[test]
+    fn weather_spawns_are_up_only_in_their_elements_weather() {
+        let weather = crate::zone_weather::table();
+        let zone = 82u16;
+        let rain = crate::zone_weather::id_of(b"rain").unwrap();
+        let water = crate::lsb_mobs::element_index("water").unwrap();
+        let row = Spawn {
+            zone,
+            id: 0x0105_2fff,
+            source_row: 1,
+            name: "Water Elemental".into(),
+            level: 30,
+            home: Vec3::ZERO,
+            radius: 0.5,
+            height: 2.,
+            kind: Kind::Lsb,
+            group: 0,
+            respawn: 300,
+            window: None,
+            lsb: Some(0x0105_2fff),
+            revision: 3,
+            condition: Condition::Weather(water),
+        };
+        let (mut wet, mut dry) = (0, 0);
+        for slot in 0..400u64 {
+            let ticks = slot * crate::zone_weather::SLOT_TICKS + 99;
+            let clock = crate::clock::WorldClock::decode(ticks).unwrap();
+            let id = weather.id_at(zone, ticks).unwrap();
+            let brings = crate::zone_weather::element(id) == Some(water);
+            assert_eq!(dormant_row(&row, clock), !brings, "slot {slot}");
+            if id == rain {
+                wet += 1;
+            } else if !brings {
+                dry += 1;
+            }
+        }
+        assert!(wet > 10 && dry > 100, "{wet} {dry}");
+        let windowed = Spawn {
+            window: Some((20, 4)),
+            ..row.clone()
+        };
+        let noon = (0..400u64)
+            .map(|d| d * 1440 * 144 + 12 * 60 * 144)
+            .find(|t| crate::zone_weather::element(weather.id_at(zone, *t).unwrap()) == Some(water))
+            .unwrap();
+        let clock = crate::clock::WorldClock::decode(noon).unwrap();
+        assert!(!dormant_row(&row, clock) && dormant_row(&windowed, clock));
+    }
+
+    /// re764: field spawns roam as their LandSandBoat templates do: worms,
+    /// ambushers and scripted roamers stay, point spawns walk their roam
+    /// distance, region spawns their region's disc, every disc within the
+    /// engine's roaming leash; camp and spread rows keep the engine's walk.
+    #[test]
+    fn landsandboat_spawns_roam_as_their_templates() {
+        let t = crate::lsb_mobs::tables().unwrap();
+        let discs = region_discs().unwrap();
+        let (mut still, mut point, mut region) = (0, 0, 0);
+        for s in table().unwrap() {
+            let Some(r) = roam(s.id) else {
+                assert!(s.lsb.is_none(), "{:#010x}", s.id);
+                continue;
+            };
+            let l = t.spawn(s.lsb.unwrap()).unwrap();
+            assert!(r.pause.0 > 0 && r.pause.0 <= r.pause.1, "{:#010x}", s.id);
+            assert!(
+                r.leash + r.centre.length() <= crate::area_motion::ROAM_LEASH + 0.06,
+                "{:#010x}",
+                s.id
+            );
+            if t.roam(l)
+                .is_some_and(|x| x.flags & crate::lsb_mobs::ROAM_STILL != 0)
+            {
+                assert_eq!(r.leash, 0.);
+                still += 1;
+            } else if s.kind == Kind::LsbRegion {
+                let (radius, centre) = discs[&s.id];
+                assert_eq!((r.leash, r.centre), (radius, centre));
+                assert!(r.leash >= 2.);
+                region += 1;
+            } else {
+                assert_eq!((r.leash, r.centre), (LSB_ROAM_DISTANCE, glam::Vec2::ZERO));
+                point += 1;
+            }
+        }
+        assert!(
+            still > 10 && point > 10 && region > 4000,
+            "{still} {point} {region}"
+        );
+        assert_eq!(
+            discs.len(),
+            region
+                + table()
+                    .unwrap()
+                    .iter()
+                    .filter(|s| {
+                        s.kind == Kind::LsbRegion && roam(s.id).is_some_and(|r| r.leash == 0.)
+                    })
+                    .count()
+        );
+    }
+
+    #[test]
+    fn windowed_spawns_sleep_outside_their_hours() {
+        let s = table()
+            .unwrap()
+            .iter()
+            .find(|s| s.window.is_some_and(|w| w.0 > w.1))
+            .expect("a night spawn");
+        let (a, b) = s.window.unwrap();
+        let at = |hour: u64| crate::clock::WorldClock::decode(hour * 60 * 144).unwrap();
+        assert!(!dormant(s.id, at(u64::from(a))));
+        assert!(!dormant(s.id, at(u64::from(b + 23) % 24)));
+        assert!(dormant(s.id, at(u64::from(b))));
+        assert!(dormant(s.id, at(12)));
+        let always = table()
+            .unwrap()
+            .iter()
+            .find(|s| s.window.is_none())
+            .unwrap();
+        assert!(!dormant(always.id, at(12)) && !dormant(always.id, at(0)));
+    }
+
+    #[test]
+    fn extension_keeps_history_and_skips_held_rows() {
+        let binding = crate::area::Binding {
+            scene: 71,
+            area_ordinal: 4000 % 297,
+            entity_slot: 6830,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let base = Definition::new(
+            binding,
+            vec![Actor {
+                id: 0x0100_0000 | (u32::from(binding.area_ordinal) << 12) | 5,
+                source_row: 5,
+                name: "Fixture".into(),
+                home: Vec3::ZERO,
+                radius: 0.3,
+                height: 1.8,
+                role: Role::Hostile,
+            }],
+        )
+        .unwrap();
+        let grown = base
+            .extend_actors(vec![Actor {
+                id: base.actors()[0].id + 1,
+                source_row: 6,
+                name: "Fixture".into(),
+                home: Vec3::X * 5.,
+                radius: 0.3,
+                height: 1.8,
+                role: Role::Hostile,
+            }])
+            .unwrap();
+        base.validate_extension(&grown).unwrap();
+        assert_ne!(base.identity(), grown.identity());
+        assert!(base.extend_actors(vec![base.actors()[0].clone()]).is_err());
+    }
+
+    /// re772: the host's per-tick cost with the grown populations (revision
+    /// 5, up to 384 actors) against revision 4, roaming on, on an analytical
+    /// floor (the homes flattened onto one plane: the cost is the motion
+    /// rules over every body, not the zone mesh). Timing only: run in
+    /// release with
+    /// `--ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn tick_cost_of_the_grown_populations() {
+        use crate::{authority::Authority, collision::CollisionWorld};
+        fn pad(c: Vec3, half: f32) -> [[[f32; 3]; 3]; 2] {
+            let (a, b) = (c - Vec3::new(half, 0., half), c + Vec3::new(half, 0., half));
+            [
+                [[a.x, c.y, a.z], [b.x, c.y, b.z], [b.x, c.y, a.z]],
+                [[a.x, c.y, a.z], [a.x, c.y, b.z], [b.x, c.y, b.z]],
+            ]
+        }
+        for zone in [120u16, 151, 149, 157] {
+            let rows: Vec<_> = zone_spawns(zone).collect();
+            let flat = |v: Vec3| Vec3::new(v.x, 0., v.z);
+            let entry = flat(rows[0].home) + Vec3::new(0., 0., 1.5);
+            let scene = 0x5eed_0000 + u64::from(zone);
+            let binding = crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6830,
+                entity_source: 91,
+                area_source: 92,
+            };
+            let empty = Definition::new_with_spawn(binding, Vec::new(), entry).unwrap();
+            for upto in [4u8, REVISION] {
+                let actors: Vec<_> = rows
+                    .iter()
+                    .filter(|s| s.revision <= upto)
+                    .map(|s| Actor {
+                        home: flat(s.home),
+                        ..actor(s)
+                    })
+                    .collect();
+                let area = empty.extend_actors(actors).unwrap();
+                let mut triangles = Vec::new();
+                triangles.extend(pad(entry, 4.));
+                for a in area.actors() {
+                    triangles.extend(pad(a.home, 12.));
+                }
+                let mut authority = Authority::new_area(
+                    CollisionWorld::new(triangles),
+                    glam::Vec2::new(entry.x, entry.z),
+                    scene,
+                    std::sync::Arc::new(area.clone()),
+                )
+                .unwrap()
+                .with_roaming(Vec::<u32>::new());
+                // Settle the first legs, then time a minute of 60 Hz ticks.
+                for _ in 0..600 {
+                    authority.advance(1. / 60.).unwrap();
+                }
+                let ticks = 3600;
+                let start = std::time::Instant::now();
+                for _ in 0..ticks {
+                    authority.advance(1. / 60.).unwrap();
+                }
+                let per = start.elapsed().as_secs_f64() * 1e6 / f64::from(ticks);
+                println!(
+                    "TICK zone {zone} revision<={upto} actors {} per-tick {per:.1} us",
+                    area.actors().len()
+                );
+            }
+        }
+    }
+}

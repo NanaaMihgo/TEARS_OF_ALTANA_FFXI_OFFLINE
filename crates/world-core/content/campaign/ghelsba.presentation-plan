@@ -1,0 +1,6 @@
+# Temporary owned Hume hostile stand-ins. Correct Orc rigs remain to be bound.
+0x0108c006 hume-hostile 1 0
+0x0108c007 hume-hostile 1 0
+0x0108c008 hume-hostile 1 0
+# Event marker by the owned wooden hut; its original door is in the landscape.
+0x0108c126 authored-book 1 0

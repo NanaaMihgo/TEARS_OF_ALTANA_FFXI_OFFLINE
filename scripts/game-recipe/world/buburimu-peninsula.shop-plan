@@ -1,0 +1,12 @@
+FFXI_SHOP_PLAN 1
+# Authored shop (world_core::area_shop): the shopkeeper, then item buy sell.
+# `rules` keeps a historical rules identity the engine still accepts.
+actor 0x01076267
+2 30 5
+847 0 8
+16392 1200 120
+16451 1600 160
+16518 1800 180
+16566 1800 180
+17025 1000 100
+17090 1000 100

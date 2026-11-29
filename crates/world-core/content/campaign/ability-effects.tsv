@@ -1,0 +1,204 @@
+# FFXI New Engine: job-ability presentation (re711). world_core::ability_effects.
+# The `bank` column is ENGINE-AUTHORED server data. In the original game the
+# server sends a job-ability result's animation id; the client loads the
+# effect file 4412 + id and runs its `main` (SPEC-presentation-3 §1.1). The
+# client files carry no table from an ability to its animation: the owned
+# ability name and numeric tables hold the id, type, icon, MP, recast timer and
+# targets, and the effect files hold no ability id. The engine is its own
+# server, so this table is its own choice of animation per ability.
+# re753: the table is now checked against LandSandBoat's `abilities` table
+# (content/lsb/abilities.tsv, GPL-3.0-or-later data; world_core::lsb_battle): a row
+# whose basis names `lsb` presents the animation LandSandBoat's server sends
+# (action type 6: this bank; 3: `body:`). Three rows are kept against it (their
+# evidence says why); `lsb-script` follows LandSandBoat's ability script.
+# Columns: name  client  bank  target  basis  evidence
+#   name    the ability's owned English name: engine abilities join a row by
+#           exact name (their label equals the owned row).
+#   client  OWNED: the client's ability id, the numeric table row whose
+#           leading id it is (slot 10) and name row 512 + id (slot 55701).
+#           Checked by asset_cache::action_effects' owned test.
+#   bank    ENGINE-AUTHORED: the job-ability effect file 4412 + bank.
+#           re748: `body:<n>` is instead the actor's own per-race motion
+#           bank n of the weapon-skill category (category 3; HumeM 33227 + n,
+#           SPEC-presentation-3 §1.7): the owned client keeps Steal ("nusu"),
+#           Mug, the jumps ("jump") and the bashes ("bash") there, next to the
+#           weapon skills (private SPEC-ability-body-banks-re748).
+#           re753: `;<weapon skill>=<n>` variants: with that main or ranged
+#           weapon skill the server sends bank n (LandSandBoat's scripts).
+#           re765: `;fail=<n>`: a failed use sends bank n instead (Steal 182,
+#           Mug 184: LandSandBoat's thief scripts).
+#   target  self: the user is source and target. enemy: the user's engaged
+#           opponent is the target (the bank's target-side routines run on it).
+#   basis   lsb: LandSandBoat's server sends this animation (re753);
+#           tag: the bank's own texture group name reads as the ability's
+#           (Japanese) name; position: the bank sits where the owned client
+#           ability order puts the ability in a run of tag-identified banks;
+#           structure: the bank's program shape (named routines, motion
+#           clips) singles out the ability. LIKELY marks a weaker reading.
+#   evidence  the bank's texture group, its routines and its neighbours.
+name	client	bank	target	basis	evidence
+Berserk	31	0	self	lsb tag	texture group "bers"
+Defender	33	1	self	lsb tag	texture group "defe"
+Aggressor	34	2	self	lsb tag	texture group "agur"
+Provoke	35	3	enemy	lsb tag	texture group "tyou" (chouhatsu); `ssub` routine on the target
+Focus	36	4	self	lsb tag	texture group "syuu" (shuuchuu)
+Dodge	37	5	self	lsb tag	texture group "kaih" (kaihi)
+Chakra	38	6	self	lsb tag	texture group "cyak"
+Boost	39	7	self	lsb position	no texture; between Chakra (6) and Counterstance (8) as the owned order puts Boost (39) between them; its wave 7025 between their 7024 and Flee's 7026
+Counterstance	40	8	self	lsb tag	texture group "caun"
+Flee	42	9	self	lsb tag	texture group "tonz" (tonzura)
+Hide	43	10	self	lsb tag	texture group "kaku" (kakureru)
+Charm	52	13	enemy	lsb tag	texture group "ayat" (ayatsuru); `hit0` routine on the target
+Gauge	53	14	enemy	lsb tag	texture group "sira" (shiraberu)
+Tame	54	15	enemy	lsb tag	texture group "nada" (nadameru)
+Sneak Attack	44	17	self	lsb tag	texture group "huiu" (fuiuchi)
+Sentinel	48	11	self	lsb tag position LIKELY	re748 (was 18): texture group "tepp" (teppeki, an iron wall); the PLD slot of the first job run (after THF's Flee/Hide 9-10), its wave 7013 next to Provoke's 7012
+Blood Weapon	23	19	self	lsb tag	texture group "blad"
+Souleater	49	20	self	lsb tag	texture group "anko" (ankoku)
+Sharpshot	59	22	self	lsb tag	texture group "nera" (neraiuchi)
+Third Eye	62	24	self	lsb tag LIKELY	texture group "miki" (mikiri)
+Shield Bash	46	body:185	enemy	lsb tag	re753 (was 26): LandSandBoat sends body bank 185, texture group "bash" with chunk "hm_b" (the shield-hand bash), a `hit0` routine on the target
+Call Wyvern	61	27	self	tag LIKELY	texture group "ryuu" (ryuu, dragon); re753: LandSandBoat sends 94 (its shared pet-command bank "petc", as for Dismiss and the avatar commands), kept at 27: no LandSandBoat ability sends 26 or 27, the DRG slots of the first job run
+Warcry	32	28	self	lsb tag	texture group "worc"
+Holy Circle	47	29	self	lsb structure position	four identical "cir1" circle banks 29-32; the owned order Holy (47), Arcane (50), Warding (64), Ancient (65) taken in bank order
+Arcane Circle	50	30	self	lsb structure position	"cir1" circle bank, second of four
+Warding Circle	64	31	self	lsb structure position	"cir1" circle bank, third of four
+Ancient Circle	65	32	self	lsb structure position	"cir1" circle bank, fourth of four
+Mighty Strikes	16	33	self	lsb position LIKELY	texture group "mats"; first of the run 33-37 whose next four are Hundred Fists, Benediction, Manafont and Chainspell (owned 17-20), as Mighty Strikes is 16
+Hundred Fists	17	34	self	lsb tag	texture group "hyak" (hyakuretsu)
+Benediction	18	35	self	lsb tag	texture group "kami" (megami)
+Manafont	19	36	self	lsb tag	texture group "mp00"
+Chainspell	20	37	self	lsb tag	texture group "renz" (renzoku)
+Familiar	24	39	self	lsb tag LIKELY	texture group "mazy" (majuu, beast)
+Divine Seal	74	81	self	lsb tag LIKELY	texture group "siro" (shiro, white); next to "bura" as the owned order puts Elemental Seal (75) after it
+Elemental Seal	75	80	self	lsb	re753 (was 82): LandSandBoat sends 80, texture group "nore"; 81 "siro" is Divine Seal's, 82 "bura" Trick Attack's
+Cover	79	86	self	lsb tag	texture group "kaba" (kabau)
+Chi Blast	82	92	enemy	lsb tag	texture group "kdan" (kikoudan); attack clip and op 0x25 target reaction
+Mijin Gakure	28	93	enemy	lsb tag	texture group "mizi" (mijin); `hit1` and op 0x25 target reaction
+Perfect Dodge	21	38	self	lsb tag structure	re753 (was 95): LandSandBoat sends 38; texture group "touz" (touzoku, thief) with the two-hour `scal` routine, in the two-hour run 33-40 (WAR, MNK, WHM, BLM, RDM, THF, BST, BRD in the owned job order); bank 95 "zeta" is Astral Flow's
+Meikyo Shisui	27	96	self	lsb tag	texture group "meik"
+Chivalry	158	149	self	lsb tag LIKELY	texture group "kn_c" (knight, chivalry)
+# re718: banks found by the ability_banks census (asset-cache example): full
+# texture names, routine names, op 0x05 clip families, waves and bank order.
+# Bank-order note: banks 0-28 run twice over the jobs in the owned job order
+# (WAR 0-3, MNK 4-8, THF 9-10, PLD 11, DRK 12, BST 13-15, RNG 16; then THF 17,
+# PLD 18, DRK 19-20, BST 21, RNG 22-23, SAM 24-25, DRG 26-27, WAR 28).
+Last Resort	51	12	self	lsb tag LIKELY	texture group "sute" (sutemi, a reckless all-out stance); the DRK slot of the first job run (after THF's Flee/Hide 9-10, before BST's Charm/Gauge/Tame 13-15)
+Camouflage	58	16	self	tag LIKELY	texture group "kkak" beside Hide's "kaku" (kakureru, hide), and the bank shares Hide's wave 7005; the RNG slot of the first job run (after BST 13-15); re753: LandSandBoat sends 10 (Hide's bank) for Camouflage too, kept at 16: the first job run's RNG slot is 16 and the RNG banks 21-23 are LandSandBoat's Scavenge, Sharpshot and Barrage
+Shadowbind	57	body:188;marksmanship=189	enemy	lsb tag	re753 (was 23): LandSandBoat sends body bank 188, texture group "kage" (kagenui, shadow-sewing), +1 (189) with a marksmanship launcher (its script); 23 is Barrage's
+Meditate	63	25	self	lsb tag LIKELY	texture group "renk" (renki, refining ki); the SAM slot after Third Eye (24) in the second job run
+Sic	72	83	self	lsb tag LIKELY	texture group "petc" (pet command); bank 94 is an identical copy (same texture and wave 7070)
+Reward	78	85	self	lsb tag	re753 (was 84): LandSandBoat sends 85, texture names "potio_hi..." (the item fed), item-use clips mi2?/mi3? and a target routine tgt0 (the pet); 84 is its "potion" twin
+Unlimited Shot	86	90	self	lsb tag LIKELY	texture group "yada" (yadama, arrows and bullets)
+Spirit Surge	29	97	self	lsb tag	texture names "ryu_ken" (ryuuken, dragon sword); after Perfect Dodge (95) and Meikyo Shisui (96)
+Feral Howl	161	146	enemy	lsb tag LIKELY	texture names "pet_ikak" (ikaku, intimidate); before Killer Instinct (147) as the owned order puts Feral Howl (161) before Killer Instinct (162)
+Killer Instinct	162	147	self	lsb tag	texture names "pet_kill" (pet, killer)
+Angon	170	body:245	enemy	lsb tag	re753 (was 153): LandSandBoat sends body bank 245, texture group "throw" with chunk "y_th" (yari throw) and the javelin clips jv00/jv01, next to Tomahawk's "t_axe" (244)
+Hasso	173	163	self	lsb tag LIKELY	texture names "sam_jyou" (jodan, the high stance); before Seigan (164) as the owned order puts Hasso (173) before Seigan (174)
+Seigan	174	164	self	lsb tag LIKELY	texture names "sam_ge" (gedan, the low guard)
+Accomplice	84	185	self	lsb tag LIKELY	texture names "thf_hate" (THF, enmity), with a target routine tar0 (the party member whose enmity moves)
+Retaliation	226	193	self	lsb tag LIKELY	texture names "counter" (Retaliation counters attacks)
+Footwork	227	197	self	lsb tag	texture names "keri_up" (keri, kicks, up: Footwork raises kick attacks); after Retaliation's "counter" (193)
+Elemental Siphon	232	201	self	lsb tag LIKELY	texture names "sho_mpup" (shoukan, summoning; MP up: the summoner draws MP from the spirit)
+# re748: the per-race body banks of the weapon-skill category (`body:<n>`,
+# HumeM file 33227 + n; every race has the same bank numbers), found by the
+# `ability_banks slots` census of the owned banks 0-255: 181 "nusu" and 182
+# (its own clips, no textures), 183 "suru" and 184, 185/201/202/203 "bash"
+# (own clips of four weapon classes), 186/187 "snip", 188/189 "kage", 204-208,
+# 209-213 and 214-218 three groups of five "jump" banks with their own `jm`
+# clips. Ids 0-180 are weapon skills.
+Steal	41	body:181;fail=182	enemy	lsb lsb-script tag	texture group "nusu" (nusumu, to steal), own clips nus0/nus1, a `shit` routine on the target; 182 is a texture-less copy of its motion (wave 7052); re765: LandSandBoat's thief script sends 182 when the steal fails (message 153)
+Mug	45	body:183;fail=184	enemy	lsb lsb-script tag LIKELY	texture group "suru" (suru, to pick a pocket) with Steal's own clips nus0/nus1, right after Steal's pair; the owned order puts Mug (45) after Steal (41); re765: LandSandBoat's thief script sends 184 when the mug fails (message 244)
+Jump	66	body:204	enemy	lsb tag structure LIKELY	texture group "jump", own clips jm00-jm21, routines jh01/jh02 (a hit) and maix; the first of the first group of five (204-208)
+High Jump	67	body:209	enemy	lsb tag structure LIKELY	texture group "jump", own jm clips, routines js01/js02 and stp0; the first of the second group of five (209-213)
+Super Jump	68	body:214	enemy	lsb tag structure LIKELY	texture group "jump", own jm clips, only `main` and no hit wave (Super Jump deals no damage); the first of the third group of five (214-218)
+Weapon Bash	77	body:201;greataxe=202;scythe=202;staff=202;polearm=203	enemy	lsb tag	texture group "bash": 201 chunk "hm_2" (two-handed sword class), 202 "hm_k" (axe, scythe, staff), 203 "hm_y" (yari, polearm); re753: LandSandBoat's script picks by the main weapon (great sword and great katana 201)
+Blade Bash	168	body:201;greataxe=202;scythe=202;staff=202;polearm=203	enemy	lsb-script tag	re753 (was 203): the bash banks of Weapon Bash; LandSandBoat's script picks by the main weapon (a great katana sends 201; its table default 202)
+Eagle Eye Shot	26	body:186;marksmanship=187	enemy	lsb tag	texture group "snip" (sniper), a `shit` routine on the target; re753: LandSandBoat sends 186, +1 (187) with a marksmanship launcher (its script)
+# re748: job-ability banks (4412 + n) read from the bank order. Banks 163-170
+# run as the owned ids 173-180 (Hasso "sam_jyou", Seigan "sam_ge", 165 and
+# 166 the BLU merits "ao_mbup"/"ao_bufup", COR "cor_ika"/"cor_ng", PUP
+# "kr_hpch"/"kr_tkch" (karakuri HP change, target change: Role Reversal and
+# Ventriloquy)), so re718's Stealth Shot 165 / Flashy Shot 166 rows were BLU
+# banks and are dropped; banks 210-219 run as ids 240-249 (five SCH "gak",
+# then RDM, WHM, WHM, NIN "nin_you" Yonin, NIN "nin_in" Innin).
+Invincible	22	18	self	lsb tag structure	texture group "kisi" (kishi, knight) with the two-hour `scal` routine, next to Blood Weapon's (23) two-hour bank 19 "blad" as the owned order puts Invincible (22) before Blood Weapon (23); re718 had it as Sentinel
+Convert	83	88	self	lsb tag position LIKELY	texture group "henk" (henkan, conversion); between Cover (79, 86) and Unlimited Shot (86, 90) as the owned order puts Convert (83) between them; re711 had it as Release
+Fealty	157	148	self	lsb tag position LIKELY	texture names "kn_regi" (knight, resist): the merit pair 148/149 with Chivalry's "kn_conv" (158, 149) as the owned order puts Fealty (157) before Chivalry; re711 had it as Rampart
+Dark Seal	159	144	self	lsb tag position LIKELY	texture names "an_hpmei" (ankoku, dark knight); the first of the identical DRK merit pair 144/145, as the owned order puts Dark Seal (159) before Diabolic Eye (160)
+Diabolic Eye	160	145	self	lsb tag position LIKELY	texture names "an_hpmei" (ankoku; HP and meichuu, accuracy); the second of the DRK merit pair 144/145
+Shikikoyo	167	152	self	lsb tag LIKELY	texture names "sm_tp" (samurai, TP) with a `trg0` routine (the party member given TP)
+Deep Breathing	169	153	self	lsb position	re753 (was 196): LandSandBoat sends 153, texture names "ry_down" (ryuu, dragon), the DRG bank of the merit run 144-153 (DRK 144-145, BST 146-147, PLD 148-149, RNG 150-151, SAM 152, DRG 153; Blade Bash and Angon are body banks)
+Sekkanoki	230	195	self	tag LIKELY	texture names "sm_tp100" (samurai, TP 100: the next weapon skill's TP cost); between Pianissimo's "songzone" (194) and Footwork (197); re753: LandSandBoat sends 199 ("sam_riup"), kept at 195: its texture names say TP 100, Sekkanoki's own effect
+Composure	247	215	self	lsb tag position LIKELY	texture names "rdm_bra" (red mage) in the run 210-219 of ids 240-249; the RDM ability of 245-247
+Afflatus Solace	245	216	self	lsb tag position LIKELY	texture names "bshop_fm" (bishop form); the first WHM bank of the run, as the owned order puts Solace (245) before Misery (246)
+Afflatus Misery	246	217	self	lsb tag position LIKELY	texture names "prist_fm" (priest form); the second WHM bank of the run
+# re753: rows from LandSandBoat's abilities table (animation, action type 6)
+# for the abilities re748 left without a bank and the four it dropped.
+Trick Attack	76	82	self	lsb	LandSandBoat sends 82, texture group "bura"; after Divine Seal's "siro" (81)
+Collaborator	236	185	self	lsb tag	LandSandBoat sends 185, Accomplice's bank: texture names "thf_hate" (THF, enmity) with a target routine tar0 (the party member whose enmity moves)
+Scavenge	56	21	self	lsb tag	LandSandBoat sends 21, texture group "fore" (forage), the first RNG bank of the second job run before Sharpshot (22)
+Barrage	60	23	self	lsb structure	LandSandBoat sends 23: no texture, the generators and the shot wave 7032 of the shot banks with an ordinary cm0?/cm1? clip, after Sharpshot (22)
+Velocity Shot	224	186	self	lsb tag	LandSandBoat sends 186, texture names "hn_enup" (hunter, enhance up)
+Call Beast	85	83	self	lsb tag	LandSandBoat sends 83, the pet-command bank "petc" (as for Fight, Heel, Sic and Spirit Link)
+Dismiss	87	94	self	lsb tag	LandSandBoat sends 94, the pet-command bank "petc" (an identical copy of 83)
+Snarl	225	87	self	lsb tag	LandSandBoat sends 87, texture group "tyo2" (chouhatsu 2, a second provoke: Snarl moves enmity to the pet)
+Spirit Link	80	83	self	lsb tag	LandSandBoat sends 83, the pet-command bank "petc"
+Astral Flow	30	95	self	lsb	LandSandBoat sends 95, texture group "zeta", between Mijin Gakure (93) and Meikyo Shisui (96) of the two-hour run 93-97
+Assault	88	94	self	lsb tag	LandSandBoat sends 94, the pet-command bank "petc"
+Retreat	89	94	self	lsb tag	LandSandBoat sends 94, the pet-command bank "petc"
+Release	90	94	self	lsb tag	LandSandBoat sends 94, the pet-command bank "petc" (re748 had dropped re711's 88, Convert's)
+Avatar's Favor	250	94	self	lsb tag	LandSandBoat sends 94, the pet-command bank "petc"
+Rampart	92	91	self	lsb tag	LandSandBoat sends 91, texture group "def2" (a second defense) with a `hit1` routine (re748 had dropped re711's 148, Fealty's)
+Stealth Shot	165	150	self	lsb tag	LandSandBoat sends 150, texture names "hn_hdw" (hunter, hate down: Stealth Shot lowers enmity), the RNG merit pair 150/151
+Flashy Shot	166	151	self	lsb tag	LandSandBoat sends 151, texture names "hn_hup" (hunter, hate up: Flashy Shot raises enmity)
+Fighter's Roll	98	98	self	lsb	re788: LandSandBoat sends 98 (action type 6), the roll's own effect file 4412 + 98
+Monk's Roll	99	99	self	lsb	re788: LandSandBoat sends 99 (action type 6), the roll's own effect file 4412 + 99
+Healer's Roll	100	100	self	lsb	re788: LandSandBoat sends 100 (action type 6), the roll's own effect file 4412 + 100
+Wizard's Roll	101	101	self	lsb	re788: LandSandBoat sends 101 (action type 6), the roll's own effect file 4412 + 101
+Warlock's Roll	102	102	self	lsb	re788: LandSandBoat sends 102 (action type 6), the roll's own effect file 4412 + 102
+Rogue's Roll	103	103	self	lsb	re788: LandSandBoat sends 103 (action type 6), the roll's own effect file 4412 + 103
+Gallant's Roll	104	104	self	lsb	re788: LandSandBoat sends 104 (action type 6), the roll's own effect file 4412 + 104
+Chaos Roll	105	105	self	lsb	re788: LandSandBoat sends 105 (action type 6), the roll's own effect file 4412 + 105
+Beast Roll	106	106	self	lsb	re788: LandSandBoat sends 106 (action type 6), the roll's own effect file 4412 + 106
+Choral Roll	107	107	self	lsb	re788: LandSandBoat sends 107 (action type 6), the roll's own effect file 4412 + 107
+Hunter's Roll	108	108	self	lsb	re788: LandSandBoat sends 108 (action type 6), the roll's own effect file 4412 + 108
+Samurai Roll	109	109	self	lsb	re788: LandSandBoat sends 109 (action type 6), the roll's own effect file 4412 + 109
+Ninja Roll	110	110	self	lsb	re788: LandSandBoat sends 110 (action type 6), the roll's own effect file 4412 + 110
+Drachen Roll	111	111	self	lsb	re788: LandSandBoat sends 111 (action type 6), the roll's own effect file 4412 + 111
+Evoker's Roll	112	112	self	lsb	re788: LandSandBoat sends 112 (action type 6), the roll's own effect file 4412 + 112
+Magus's Roll	113	113	self	lsb	re788: LandSandBoat sends 113 (action type 6), the roll's own effect file 4412 + 113
+Corsair's Roll	114	114	self	lsb	re788: LandSandBoat sends 114 (action type 6), the roll's own effect file 4412 + 114
+Puppet Roll	115	115	self	lsb	re788: LandSandBoat sends 115 (action type 6), the roll's own effect file 4412 + 115
+Dancer's Roll	116	116	self	lsb	re788: LandSandBoat sends 116 (action type 6), the roll's own effect file 4412 + 116
+Scholar's Roll	117	117	self	lsb	re788: LandSandBoat sends 117 (action type 6), the roll's own effect file 4412 + 117
+Rapture	217	174	self	lsb	re788: LandSandBoat sends 174 (action type 6)
+Ebullience	221	179	self	lsb	re788: LandSandBoat sends 179 (action type 6)
+Modus Veritas	214	188	enemy	lsb	re788: LandSandBoat sends 188 (action type 6) on the Helix's target
+Bolster	343	303	self	lsb	re796: LandSandBoat sends 303 (action type 6), the effect file 4412 + 303
+Full Circle	345	94	self	lsb	re796: LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Lasting Emanation	346	306	self	lsb	re796: LandSandBoat sends 306 (action type 6), the effect file 4412 + 306
+Ecliptic Attrition	347	307	self	lsb	re796: LandSandBoat sends 307 (action type 6), the effect file 4412 + 307
+Life Cycle	349	309	self	lsb	re796: LandSandBoat sends 309 (action type 6), the effect file 4412 + 309
+Blaze of Glory	350	308	self	lsb	re796: LandSandBoat sends 308 (action type 6), the effect file 4412 + 308
+Dematerialize	351	310	self	lsb	re796: LandSandBoat sends 310 (action type 6), the effect file 4412 + 310
+Theurgic Focus	352	305	self	lsb	re796: LandSandBoat sends 305 (action type 6), the effect file 4412 + 305
+Concentric Pulse	353	311	enemy	lsb	re796: LandSandBoat sends 311 (action type 6), the effect file 4412 + 311
+Mending Halation	354	311	self	lsb	re796: LandSandBoat sends 311 (action type 6), the effect file 4412 + 311
+Radial Arcana	355	311	self	lsb	re796: LandSandBoat sends 311 (action type 6), the effect file 4412 + 311
+Widened Compass	377	276	self	lsb	re796: LandSandBoat sends 276 (action type 6), the effect file 4412 + 276
+Entrust	386	332	self	lsb	re796: LandSandBoat sends 332 (action type 6), the effect file 4412 + 332
+Elemental Sforzo	356	302	self	lsb	re796: LandSandBoat sends 302 (action type 6), the effect file 4412 + 302
+Ignis	358	291	self	lsb	re796: LandSandBoat sends 291 (action type 6), the effect file 4412 + 291
+Gelus	359	292	self	lsb	re796: LandSandBoat sends 292 (action type 6), the effect file 4412 + 292
+Flabra	360	293	self	lsb	re796: LandSandBoat sends 293 (action type 6), the effect file 4412 + 293
+Tellus	361	294	self	lsb	re796: LandSandBoat sends 294 (action type 6), the effect file 4412 + 294
+Sulpor	362	295	self	lsb	re796: LandSandBoat sends 295 (action type 6), the effect file 4412 + 295
+Unda	363	296	self	lsb	re796: LandSandBoat sends 296 (action type 6), the effect file 4412 + 296
+Lux	364	297	self	lsb	re796: LandSandBoat sends 297 (action type 6), the effect file 4412 + 297
+Tenebrae	365	298	self	lsb	re796: LandSandBoat sends 298 (action type 6), the effect file 4412 + 298
+Swordplay	367	299	self	lsb	re796: LandSandBoat sends 299 (action type 6), the effect file 4412 + 299
+Embolden	370	300	self	lsb	re796: LandSandBoat sends 300 (action type 6), the effect file 4412 + 300
+One for All	374	301	self	lsb	re796: LandSandBoat sends 301 (action type 6), the effect file 4412 + 301
+Odyllic Subterfuge	378	277	enemy	lsb	re796: LandSandBoat sends 277 (action type 6), the effect file 4412 + 277
+Vivacious Pulse	383	327	self	lsb	re796: LandSandBoat sends 327 (action type 6), the effect file 4412 + 327

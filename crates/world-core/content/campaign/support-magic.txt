@@ -1,0 +1,14 @@
+# Support magic revision1. Owned names/IDs/cost/timing/eligibility; explicit offline prices.
+# Effect strengths use the selected older reference; stat/downlevel/merit modifiers remain partial.
+spell.protect|1|43|4651|Protect|9|60|300|0,0,7,0,7,0|Defense|10|1260
+spell.protectii|1|44|4652|Protect II|28|75|315|0,0,27,0,27,0|Defense|25|4860
+spell.protectiii|1|45|4653|Protect III|46|90|330|0,0,47,0,47,0|Defense|40|8460
+spell.protectiv|1|46|4654|Protect IV|65|105|345|0,0,63,0,63,0|Defense|55|11340
+spell.shell|1|48|4656|Shell|18|60|300|0,0,17,0,17,0|MagicDefense|96|3060
+spell.shellii|1|49|4657|Shell II|37|75|315|0,0,37,0,37,0|MagicDefense|144|6660
+spell.shelliii|1|50|4658|Shell III|56|90|330|0,0,57,0,57,0|MagicDefense|192|10260
+spell.shelliv|1|51|4659|Shell IV|75|105|345|0,0,68,0,68,0|MagicDefense|224|12240
+spell.regen|1|108|4716|Regen|15|240|720|0,0,21,0,21,0|Regeneration|5|3780
+spell.regenii|1|110|4718|Regen II|36|270|960|0,0,44,0,0,0|Regeneration|12|7920
+spell.regeniii|1|111|4719|Regen III|64|300|1200|0,0,66,0,0,0|Regeneration|20|11880
+spell.refresh|1|109|4717|Refresh|40|300|1080|0,0,0,0,41,0|Refresh|3|7380

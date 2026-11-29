@@ -1,0 +1,8 @@
+# Stona/Viruna spell and scroll identities link to owned local client records.
+# Numeric MP/timing/eligibility observations are in LEVEL75_MAGIC_LEDGER.md.
+# Seller and prices below are authored offline policy, not retail stock claims.
+# Erase item 4751 is a provisional community-roster identity, not owned-client certified.
+# Its eligible ailment set/priority and 16,000-gil price are authored offline policy.
+spell.stona|1|18|4626|Stona|40|60|300|0,0,39,0,0,0|RemovePetrify|1|4000
+spell.viruna|1|19|4627|Viruna|48|60|300|0,0,34,0,0,0|RemoveVirus|1|4800
+spell.erase|1|143|4751|Erase|18|150|900|0,0,32,0,0,0|Erase|1|16000|windower-resource

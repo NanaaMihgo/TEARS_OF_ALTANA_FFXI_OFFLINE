@@ -1,0 +1,22 @@
+[package]
+name = "renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "wgpu-based renderer for the new FFXI client engine"
+
+[features]
+lightning-owned-probe = []
+
+[dependencies]
+wgpu.workspace = true
+bytemuck.workspace = true
+glam.workspace = true
+log.workspace = true
+thiserror.workspace = true
+pollster.workspace = true
+raw-window-handle.workspace = true
+engine.workspace = true
+
+[dev-dependencies]
+env_logger.workspace = true

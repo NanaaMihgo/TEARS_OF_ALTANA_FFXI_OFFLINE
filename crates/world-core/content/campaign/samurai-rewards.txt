@@ -1,0 +1,9 @@
+# Authored offline earned chain: new IDs/plain stats/routes are not retail acquisition certification.
+FFXI_SAMURAI_ARTIFACTS 1
+record SMW1 revision1 fixed32 independent-of-ART1 earned-not-granted
+piece main 40122 42 quest 230 0x010e6061 Endracion none greatkatana 0 56 450
+piece head 40123 60 coffer 143 0x0108f190 Mythril_Seam palborough none 20 0 0
+piece body 40124 58 encounter 162 0x010a2007 Demon_Knight none none 40 0 0
+piece hands 40125 56 coffer 143 0x0108f199 Refiner_Lid palborough none 15 0 0
+piece legs 40126 54 encounter 195 0x010c3059 Lich none none 30 0 0
+piece feet 40127 52 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 12 0 0

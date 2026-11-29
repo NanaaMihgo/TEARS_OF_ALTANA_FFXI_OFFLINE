@@ -1,0 +1,476 @@
+//! re774: field monster aggression and linking through the host. The
+//! actors are West Ronfaure's LandSandBoat field spawns (their entity ids
+//! and names), placed on a flat analytical floor.
+use super::*;
+use crate::{
+    area::{Actor, Binding, Definition, Role},
+    party_battle::Order,
+    practice::{Opponent, Outcome},
+    session_rules::Rules,
+};
+
+const SCENE: u64 = 42;
+/// Three Orcish Fodder of one camp (levels 7, 7, 6): aggressive, sight,
+/// linking (family 63).
+const ORC: u32 = 0x0106_4084;
+const ORC2: u32 = 0x0106_4087;
+const ORC3: u32 = 0x0106_408a;
+/// A Wild Rabbit: never aggressive, never links.
+const RABBIT: u32 = 0x0106_4009;
+
+fn send(h: &mut Authority, command: Command) -> bool {
+    h.request(Request {
+        sequence: h.next_sequence(),
+        command,
+    })
+    .unwrap()
+}
+fn step(h: &mut Authority, ticks: u32) {
+    for _ in 0..ticks {
+        h.advance(1. / 60.).unwrap();
+    }
+}
+fn on() -> Rules {
+    Rules::DEFAULT.with_aggression(true)
+}
+
+/// A level-`level` player at the origin; each actor at its home, facing
+/// +z (heading 0). The ordinary ambient roster is available.
+fn field(level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+    field_in(100, level, actors, rules)
+}
+fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+    let source = bard_actions::tests::enfeebling_fixture(level, true, false, false);
+    let actors = actors
+        .iter()
+        .enumerate()
+        .map(|(i, &(id, name, home))| Actor {
+            id,
+            source_row: i as u32 + 1,
+            name: name.into(),
+            home,
+            radius: 0.3,
+            height: 1.8,
+            role: Role::Hostile,
+        })
+        .collect();
+    let area = std::sync::Arc::new(
+        Definition::new_with_spawn(
+            Binding {
+                scene: SCENE,
+                area_ordinal: zone,
+                entity_slot: 6820,
+                entity_source: 91,
+                area_source: 92,
+            },
+            actors,
+            Vec3::ZERO,
+        )
+        .unwrap(),
+    );
+    let mut h = Authority::new_area(
+        CollisionWorld::new([
+            [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
+            [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
+        ]),
+        Vec2::ZERO,
+        SCENE,
+        area,
+    )
+    .unwrap()
+    .with_control_content(true)
+    .unwrap()
+    .with_attribute_content(true)
+    .unwrap()
+    .with_physical_content(true)
+    .unwrap()
+    .with_party_ability_content(true)
+    .unwrap()
+    .with_progression_gear_content(true)
+    .unwrap()
+    .with_combat_family_content(true)
+    .unwrap()
+    .with_bard_content(true)
+    .unwrap()
+    .with_ambient_content(true)
+    .unwrap()
+    .with_session_rules(rules);
+    let fresh = h.checkpoint();
+    let mut cp = source.checkpoint();
+    cp.area_identity = fresh.area_identity;
+    cp.area_combat = fresh.area_combat;
+    cp.area_motion = fresh.area_motion;
+    cp.practice = None;
+    cp.position = Vec3::ZERO;
+    cp.motion = Default::default();
+    cp.poison = Default::default();
+    {
+        let cp = cp.data_mut();
+        cp.party_abilities
+            .adopt(
+                cp.career,
+                cp.party_battle.physical,
+                cp.tactical.abilities,
+                true,
+            )
+            .unwrap();
+    }
+    cp.party_battle.set_order(Order::Hold);
+    h.restore(cp).unwrap();
+    h
+}
+fn fighting(h: &Authority, id: u32) -> bool {
+    h.state.round_for_actor(id).is_some_and(|r| r.active())
+}
+fn focus(h: &Authority) -> Option<u32> {
+    h.state
+        .practice
+        .filter(|r| r.active())
+        .map(|r| r.opponent.npc_id())
+}
+
+#[test]
+fn an_aggressive_monster_that_sees_the_player_engages_after_the_grace() {
+    // 8 m ahead of the orc, inside its sight cone.
+    let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
+    // The arrival grace: nothing for the first seconds.
+    step(&mut h, crate::aggro::GRACE_TICKS - 10);
+    assert_eq!(focus(&h), None);
+    step(&mut h, 10 + crate::aggro::SCAN_TICKS as u32 + 1);
+    assert_eq!(focus(&h), Some(ORC));
+    // The player is not made to swing; the orc attacks.
+    assert_eq!(h.state.auto_attack, None);
+    let hp = h.state.health.hp;
+    step(&mut h, 60 * 20);
+    assert!(h.state.health.hp < hp, "the orc never hit");
+    // The player engages it back the ordinary way.
+    assert!(send(&mut h, Command::SelectTarget(Some(ORC))));
+    assert!(send(&mut h, Command::Engage));
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(ORC)));
+}
+
+#[test]
+fn aggression_is_off_by_default_and_by_the_rule() {
+    for rules in [
+        Rules::DEFAULT,
+        Rules::new(200, 200, 200, 100, 100, 100, 100),
+    ] {
+        let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], rules);
+        step(&mut h, 60 * 15);
+        assert_eq!(focus(&h), None);
+    }
+    // Turning it on mid-session starts a grace, then it engages.
+    let mut h = field(
+        5,
+        &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))],
+        Rules::DEFAULT,
+    );
+    step(&mut h, 60 * 10);
+    h.set_session_rules(on());
+    step(&mut h, crate::aggro::GRACE_TICKS - 5);
+    assert_eq!(focus(&h), None);
+    step(&mut h, 60);
+    assert_eq!(focus(&h), Some(ORC));
+}
+
+#[test]
+fn sight_needs_the_cone_range_and_line_of_sight_and_non_aggressors_never_engage() {
+    // Behind a sight-detector (it faces +z, the player is at -z of it).
+    let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., 6.))], on());
+    step(&mut h, 60 * 15);
+    assert_eq!(focus(&h), None, "seen from behind");
+    // Ahead but beyond its 15 m sight.
+    let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -16.))], on());
+    step(&mut h, 60 * 15);
+    assert_eq!(focus(&h), None, "seen beyond sight range");
+    // A rabbit right beside the player never aggroes.
+    let mut h = field(1, &[(RABBIT, "Wild Rabbit", Vec3::new(0., 0., -2.))], on());
+    step(&mut h, 60 * 15);
+    assert_eq!(focus(&h), None, "a rabbit aggroed");
+}
+
+#[test]
+fn a_monster_that_checks_too_weak_leaves_the_player_alone_unless_resting() {
+    let mut h = field(12, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
+    assert_eq!(h.state.enemy_difficulty(ORC), Some("Too weak"));
+    step(&mut h, 60 * 15);
+    assert_eq!(focus(&h), None);
+    // Resting draws it whatever the level.
+    h.state.health.hp -= 10;
+    assert!(send(&mut h, Command::Rest));
+    assert!(h.state.health.resting.is_some());
+    step(&mut h, 60 * 2);
+    assert_eq!(focus(&h), Some(ORC));
+    assert!(
+        h.state.health.resting.is_none(),
+        "the aggro woke the player"
+    );
+}
+
+#[test]
+fn linking_kin_join_a_fight_the_player_starts_and_park_beside_the_focus() {
+    let camp = [
+        (ORC, "Orcish Fodder", Vec3::new(0., 0., 6.)),
+        (ORC2, "Orcish Fodder", Vec3::new(2., 0., 2.)),
+        (ORC3, "Orcish Fodder", Vec3::new(-2., 0., 2.)),
+    ];
+    // The orcs face away from the player (+z): no sight aggro; the player
+    // pulls the one ahead of the other two (sight-only linkers link only
+    // to kin they face).
+    let mut off = field(5, &camp, Rules::DEFAULT);
+    let mut h = field(5, &camp, on());
+    for h in [&mut off, &mut h] {
+        // Past the arrival grace (no link is called during it).
+        step(h, crate::aggro::GRACE_TICKS + 1);
+        assert!(send(h, Command::SelectTarget(Some(ORC))));
+        assert!(send(h, Command::Engage));
+        step(h, 60);
+    }
+    assert_eq!(focus(&off), Some(ORC));
+    assert!(
+        !fighting(&off, ORC2) && !fighting(&off, ORC3),
+        "linked with aggression off"
+    );
+    assert_eq!(focus(&h), Some(ORC));
+    assert!(fighting(&h, ORC2) && fighting(&h, ORC3), "no link");
+    // The focus stays the player's own target.
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(ORC)));
+    assert_eq!(h.state.ambient.len(), 2);
+    // A save taken mid-fight with the linked bodies restores exactly.
+    let saved = h.checkpoint();
+    let mut resumed = field(5, &camp, on());
+    resumed.restore(saved.clone()).unwrap();
+    assert_eq!(resumed.checkpoint(), saved);
+    assert!(fighting(&resumed, ORC2) && fighting(&resumed, ORC3));
+}
+
+#[test]
+fn an_aggressor_disengages_past_its_leash_and_walks_home() {
+    let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
+    step(&mut h, crate::aggro::GRACE_TICKS + 60);
+    assert_eq!(focus(&h), Some(ORC));
+    // The player leaves: past the home range of its home and engage range
+    // of where it stands.
+    h.state.player.position = Vec3::new(0., 0., 40.);
+    step(&mut h, 2);
+    assert!(h
+        .state
+        .practice
+        .is_some_and(|r| r.outcome == Outcome::Stopped));
+    assert!(h.state.area_motion.returning(ORC));
+    // While it returns it does not aggro again; at home, far from the
+    // player, it stays.
+    step(&mut h, 60 * 30);
+    assert_eq!(focus(&h), None);
+    assert!(h.state.area_combat.available(ORC));
+}
+
+#[test]
+fn magic_and_abilities_are_noticed_only_by_their_detectors() {
+    let mut s = crate::aggro::Session::default();
+    let mut state = field(5, &[], on()).state;
+    state.aggro = s.clone();
+    aggro_actions::note(&mut state, &Command::CastSpark);
+    assert!(state.aggro.casting(state.clock.ticks()));
+    assert!(!state.aggro.ability(state.clock.ticks()));
+    aggro_actions::note(&mut state, &Command::Combo);
+    assert!(state.aggro.ability(state.clock.ticks()));
+    s.note_ability(0);
+    assert!(!s.casting(0));
+}
+
+#[test]
+fn aggression_never_reaches_the_save() {
+    let mut plain = field(
+        5,
+        &[(ORC, "Orcish Fodder", Vec3::new(0., 0., 30.))],
+        Rules::DEFAULT,
+    );
+    let mut ruled = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., 30.))], on());
+    step(&mut plain, 60 * 12);
+    step(&mut ruled, 60 * 12);
+    assert_eq!(focus(&ruled), None);
+    assert_eq!(plain.checkpoint(), ruled.checkpoint());
+}
+
+/// re774: the cost with a 299-actor area (Pashhow Marshlands' field spawns,
+/// all of them) (a 4 m grid around the player; every one checks "Too weak" to a
+/// level-50 player, so each scan walks every rule without engaging): the
+/// host tick with aggression on against off, printed for the record.
+#[test]
+fn a_scan_over_a_full_area_is_cheap() {
+    let ids: Vec<u32> = crate::field_spawns::table()
+        .unwrap()
+        .iter()
+        .filter(|s| s.zone == 109)
+        .map(|s| s.id)
+        .take(crate::area::MAX_ACTORS)
+        .collect();
+    let names: Vec<String> = ids
+        .iter()
+        .map(|id| crate::field_spawns::spawn(*id).unwrap().name.clone())
+        .collect();
+    let actors: Vec<(u32, &str, Vec3)> = ids
+        .iter()
+        .zip(&names)
+        .enumerate()
+        .map(|(i, (id, name))| {
+            let (x, z) = ((i % 20) as f32 * 4. - 38., (i / 20) as f32 * 4. - 38.);
+            (*id, name.as_str(), Vec3::new(x, 0., z))
+        })
+        .collect();
+    let time = |rules: Rules| {
+        let mut h = field_in(109, 50, &actors, rules);
+        step(&mut h, crate::aggro::GRACE_TICKS + 1);
+        let ticks = 24 * 50;
+        let start = std::time::Instant::now();
+        step(&mut h, ticks);
+        let per = start.elapsed() / ticks;
+        assert_eq!(focus(&h), None);
+        per
+    };
+    let off = time(Rules::DEFAULT);
+    let with = time(on());
+    // The scan itself, timed directly (one in SCAN_TICKS ticks scans).
+    let mut h = field_in(109, 50, &actors, on());
+    step(&mut h, crate::aggro::GRACE_TICKS + 1);
+    let mut s = h.state.clone();
+    let scans = 100u32;
+    let start = std::time::Instant::now();
+    for _ in 0..scans {
+        while !s.clock.ticks().is_multiple_of(crate::aggro::SCAN_TICKS) {
+            s.clock.tick();
+        }
+        let admitted = aggro_actions::tick(&mut s);
+        assert!(admitted.is_empty(), "{admitted:x?}");
+        s.clock.tick();
+    }
+    let scan = start.elapsed() / scans;
+    eprintln!(
+        "re774 {} actors: tick off {off:?}, on {with:?}; one scan {scan:?} (every {} ticks)",
+        actors.len(),
+        crate::aggro::SCAN_TICKS
+    );
+    assert!(actors.len() >= 299);
+    assert!(scan < std::time::Duration::from_millis(20), "{scan:?}");
+}
+
+/// re778: East Ronfaure's Goblin Thug (level 4): aggressive, sight only (no
+/// scent).
+const GOBLIN: u32 = 0x0106_50be;
+
+/// re778: a floor and a closed box of walls around `at` (5 m half side, 4 m
+/// tall): nothing outside sees or reaches inside, nor comes within melee
+/// reach of its centre.
+fn boxed(at: Vec3) -> std::sync::Arc<CollisionWorld> {
+    let mut tris = vec![
+        [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
+        [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
+    ];
+    let h = 5.;
+    let corners = [
+        Vec3::new(-h, 0., -h),
+        Vec3::new(h, 0., -h),
+        Vec3::new(h, 0., h),
+        Vec3::new(-h, 0., h),
+    ];
+    for i in 0..4 {
+        let (a, b) = (at + corners[i], at + corners[(i + 1) % 4]);
+        let (a2, b2) = (a + Vec3::Y * 4., b + Vec3::Y * 4.);
+        tris.push([a.to_array(), b.to_array(), b2.to_array()]);
+        tris.push([a.to_array(), b2.to_array(), a2.to_array()]);
+    }
+    std::sync::Arc::new(CollisionWorld::new(tris))
+}
+
+/// re778: a fighting monster that cannot detect its target (here a closed
+/// box: no line of sight beyond its melee reach) keeps fighting for 25 s,
+/// then loses interest and walks home; one that tracks by scent (the
+/// orcs) keeps fighting.
+#[test]
+fn a_monster_that_loses_its_target_for_25_seconds_walks_home() {
+    let goblin = field_in(
+        101,
+        5,
+        &[(GOBLIN, "Goblin Thug", Vec3::new(0., 0., -8.))],
+        on(),
+    );
+    let orc = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
+    for (mut h, id, scent) in [(goblin, GOBLIN, false), (orc, ORC, true)] {
+        assert_eq!(
+            crate::aggro::behaviour(id).unwrap().detects & crate::aggro::SCENT != 0,
+            scent
+        );
+        step(&mut h, crate::aggro::GRACE_TICKS + 60 * 2);
+        assert_eq!(focus(&h), Some(id), "{id:#x}");
+        // The player steps into a closed box 7 m from where it fights.
+        let hide = Vec3::new(0., 0., 6.);
+        h.state.collision = boxed(hide);
+        h.state.player.position = hide;
+        h.state.auto_attack = None;
+        step(&mut h, 60 * 20);
+        assert_eq!(focus(&h), Some(id), "{id:#x} lost interest early");
+        step(&mut h, 60 * 6);
+        if scent {
+            assert_eq!(focus(&h), Some(id), "a scent tracker lost interest");
+        } else {
+            assert!(
+                h.state
+                    .practice
+                    .is_some_and(|r| r.outcome == Outcome::Stopped),
+                "{:?}",
+                h.state.practice.map(|r| r.outcome)
+            );
+            assert!(h.state.area_motion.returning(id));
+        }
+        h.state.health.hp = h.state.resource_caps().hp;
+    }
+}
+
+/// re778: with aggression off the scan does not run and nothing loses
+/// interest.
+#[test]
+fn losing_interest_needs_the_aggression_rule() {
+    let mut h = field_in(
+        101,
+        5,
+        &[(GOBLIN, "Goblin Thug", Vec3::new(0., 0., -3.))],
+        Rules::DEFAULT,
+    );
+    step(&mut h, crate::aggro::GRACE_TICKS + 1);
+    assert!(send(&mut h, Command::SelectTarget(Some(GOBLIN))));
+    assert!(send(&mut h, Command::Engage));
+    step(&mut h, 60);
+    assert_eq!(focus(&h), Some(GOBLIN));
+    let hide = Vec3::new(0., 0., 5.);
+    h.state.collision = boxed(hide);
+    h.state.player.position = hide;
+    h.state.auto_attack = None;
+    step(&mut h, 60 * 30);
+    assert_eq!(focus(&h), Some(GOBLIN));
+}
+
+/// re778: a companion's own Sneak and Invisible (and HP) reach the
+/// monsters' senses, as the player's do.
+#[test]
+fn companions_carry_their_own_sneak_and_invisible() {
+    let mut h = field(5, &[], on());
+    let companion = aggro_actions::senses(&h.state, 1);
+    assert!(!companion.sneak && !companion.invisible);
+    let effects = &mut h.state.real_magic.additional.effects;
+    assert!(effects.apply(1, crate::spellbook::Spell::Sneak, 1));
+    assert!(effects.apply(2, crate::spellbook::Spell::Invisible, 1));
+    let (one, two) = (
+        aggro_actions::senses(&h.state, 1),
+        aggro_actions::senses(&h.state, 2),
+    );
+    assert!(one.sneak && !one.invisible);
+    assert!(two.invisible && !two.sneak);
+    let player = aggro_actions::senses(&h.state, 0);
+    assert!(!player.sneak && !player.invisible);
+    // Heard by bones from behind, unless Sneak.
+    let bones = crate::aggro::table().unwrap()[&(100, "Enchanted_Bones_war".to_string())];
+    let behind = Vec3::new(0., 0., -5.);
+    assert!(!crate::aggro::notices(&bones, Vec3::ZERO, 0., behind, one));
+    assert!(crate::aggro::notices(&bones, Vec3::ZERO, 0., behind, two));
+}

@@ -1,0 +1,74 @@
+# Authored linked encounter groups; enemy definitions remain separate.
+# formation id revision key area scene trigger limit-ticks member-actor-IDs...
+FFXI_FORMATIONS 13
+formation 1 1 sandoria.save.children 140 d72976f6a6d43419 0x0108c126 54000 0x0108c006 0x0108c007 0x0108c008
+
+# Journey Abroad: both opponents simultaneously; documented15minute/sixmember
+# limits. Owned actor identities; encounter stats and placements remain authored.
+formation 2 1 sandoria.journey.dark 144 03e8c227488672ed 0x010902db 54000 0x01090001 0x01090002
+formation 3 1 sandoria.journey.black 146 294e4a17fa8580c9 0x01092241 54000 0x01092001 0x01092002
+
+# Native entrance and arena rooms are separate. Explicit room admission is a
+# Burning Circle service, not ordinary world travel. Old revisions remain exact.
+formation 2 2 sandoria.journey.dark 144 03e8c227488672ed 0x010902db 54000 room 0x01090001 0x01090002
+formation 3 2 sandoria.journey.black 146 294e4a17fa8580c9 0x01092241 54000 room 0x01092001 0x01092002
+
+# Fei'Yin Rank5 mission: only Archlich victory is required. Fifteen minutes;
+# legacy revision stages all attendants together; retain for existing saves.
+formation 4 1 sandoria.feiyin.archlich 206 0a378f9139dca421 0x010ce252 54000 room boss=0x010ce001 0x010ce001 0x010ce002 0x010ce003 0x010ce004 0x010ce005 0x010ce006 0x010ce007
+
+# Continuing hallway warriors: authored15second pair interval /2second stagger.
+# Four reusable slots, no expansion of active-combat/save arrays. Prior row retained.
+formation 4 2 sandoria.feiyin.archlich 206 0a378f9139dca421 0x010ce252 54000 room boss=0x010ce001 waves=900,120;0,2.125,32:0x010ce004,0x010ce005,0x010ce006,0x010ce007 0x010ce001 0x010ce002 0x010ce003 0x010ce004 0x010ce005 0x010ce006 0x010ce007
+
+# Spellcasting revision; old wave and static battles stay exact on Continue.
+formation 4 3 sandoria.feiyin.archlich 206 0a378f9139dca421 0x010ce252 54000 room boss=0x010ce001 waves=900,120;0,2.125,32:0x010ce004,0x010ce005,0x010ce006,0x010ce007 magic=1 0x010ce001 0x010ce002 0x010ce003 0x010ce004 0x010ce005 0x010ce006 0x010ce007
+
+# Shadow Lord: one active form at a time; one documented thirty-minute deadline.
+formation 5 1 sandoria.shadow.lord 165 26b5c1741d6a90be 0x010a50d9 108000 room boss=0x010a5002 phase2=0x010a5002 0x010a5001 0x010a5002
+
+# Royal field encounters: no room transport. Explicit offline fifteen-minute
+# attempt deadline; partial defeat is lost on failure, completed victory persists.
+formation 6 1 sandoria.royal.dreamrose 125 a9ba97063f31e164 0x0107d21c 54000 0x0107d1b5
+formation 7 1 sandoria.royal.tomb 190 a2b942d067711050 0x010be1da 54000 magic=2 0x010be1ba 0x010be1bb 0x010be1bc
+
+# Rank7 field mission, optional for legacy catalogs. Explicit offline15minute
+# bounded attempt; not a decoded retail NM deadline. No room transport/refill.
+formation 8 1 sandoria.prestige.marauder 100 cf4bef0af0fb23d6 0x010642b5 54000 pack=rank7 0x010641c9
+
+# Secret Weapon: six live combatants including the DRG pet. Thirty-minute
+# bounded attempt is authored pending a contemporaneous deadline source.
+# All three Orcs, both machines and the pet must be resolved before return.
+formation 9 1 sandoria.secret.weapon 139 252b522bafc04686 0x0108b223 108000 room pack=rank7 0x0108b007 0x0108b008 0x0108b009 0x0108b00a 0x0108b00b 0x0108b00c
+
+# Coming of Age: two real field enemies; authored bounded15minute attempt.
+# Optional partial campaign pack, no room transport or player resource refill.
+formation 10 1 sandoria.coming.of.age 208 4573d0275e174fe5 0x010d021e 54000 pack=fountain 0x010d0001 0x010d0002
+
+# Lightbringer: two separately admitted field encounters in the same Temple.
+# Fifteen-minute offline deadline, both Nios required; no transport or refill.
+formation 11 1 sandoria.lightbringer.guardian 159 fcd4da5f7e9ee3ec 0x0109f1ae 54000 pack=lightbringer 0x0109f00e
+formation 12 1 sandoria.lightbringer.nios 159 fcd4da5f7e9ee3ec 0x0109f1a4 54000 pack=lightbringer 0x0109f00f 0x0109f010
+
+# The Heir opening force: eleven source-bound Orcs are simultaneously active.
+# The three commanders enter as a second battle after the opening force.
+# Authored15-minute limits; pack=rank10 keeps both encounters gated.
+formation 13 1 sandoria.heir.opening.force 206 0a378f9139dca421 0x010ce252 54000 pack=rank10 0x010ce019 0x010ce01a 0x010ce01b 0x010ce01c 0x010ce01d 0x010ce01e 0x010ce01f 0x010ce020 0x010ce021 0x010ce022 0x010ce023
+formation 14 1 sandoria.heir.commanders 206 0a378f9139dca421 0x010ce252 54000 pack=rank10 0x010ce016 0x010ce017 0x010ce018
+formation 15 1 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 pack=rank10 0x01069191 0x01069192
+
+# Later Bastok/Windurst mission encounters: explicit earned admission and a
+# simultaneous linked group. Fifteen-minute attempt limits and encounter phases
+# are authored offline policy. Existing stage records remain byte-compatible.
+# Full Moon Fountain: four aces for rank6; Moon Reading includes Fenrir as well.
+formation 16 1 windurst.fountain.aces 170 9aa6178b20501fa9 0x010aa09c 54000 room pack=nations 0x010aa004 0x010aa005 0x010aa006 0x010aa007
+formation 17 1 windurst.saintly.invitation 146 294e4a17fa8580c9 0x01092241 54000 room pack=nations 0x01092007 0x01092008 0x01092009 0x0109200a
+# Engine-authored shared room: union of member16m disks, supported floor band.
+# Previous revision keeps individual home leashes and its exact save identity.
+formation 17 2 windurst.saintly.invitation 146 294e4a17fa8580c9 0x01092241 54000 room pack=nations bounds=1 0x01092007 0x01092008 0x01092009 0x0109200a
+formation 18 1 bastok.chains.antica 208 4573d0275e174fe5 0x010d022a 54000 pack=nations 0x010d0003 0x010d0004 0x010d0005
+# Zeid's first duel and the post-Volker group are separate earned attempts,
+# preserving the owned interlude and existing saves at either phase.
+formation 19 1 bastok.paths.zeid.first 165 26b5c1741d6a90be 0x010a50d9 54000 room pack=nations 0x010a5007
+formation 20 1 bastok.paths.zeid.shadows 165 26b5c1741d6a90be 0x010a50d9 54000 room pack=nations 0x010a5008 0x010a5009 0x010a500a
+formation 21 1 windurst.moon.reading 170 9aa6178b20501fa9 0x010aa09c 54000 room pack=nations 0x010aa001 0x010aa004 0x010aa005 0x010aa006 0x010aa007

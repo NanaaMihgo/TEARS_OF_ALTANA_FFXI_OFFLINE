@@ -1,0 +1,12 @@
+# Independently authored offline duel behavior; no server implementation imported.
+# Thresholds, rotations, think delay and interruption rolls are approximations.
+FFXI_MAAT 1
+policy host60 paid-spell-start no-refund retain-prior-recasts shared-aftercast180 pause-freeze solo one-special-per-attempt
+policy special-half-hp casting-range20 melee-floor30 damage-interrupt-except-manafont
+policy melee-signatures telegraph-next-complete-round repeat480 WAR-heavy160 MNK-flurry130 THF-piercing145
+trial WAR Mighty_Strikes melee
+trial MNK Hundred_Fists melee
+trial WHM Benediction Cure_IV Protect_IV Shell_IV Banish Banish_II Banish_III Holy Repose
+trial BLM Manafont Aspir Fire_III Blizzard_III Thunder_III Sleep_II Drain
+trial RDM Chainspell Cure_IV Protect_IV Shell_IV Aspir Aero_III Stone_III Water_III
+trial THF Perfect_Dodge melee

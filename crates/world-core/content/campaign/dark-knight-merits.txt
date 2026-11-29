@@ -1,0 +1,11 @@
+# Authored offline pre-2010 Group2 effects; earned shared pool, mainDRK75.
+FFXI_DARK_KNIGHT_MERITS 1
+category group2 DRK row-cap5 total-cap10 cost1 level75
+merit darkseal Dark_Seal
+merit diaboliceye Diabolic_Eye
+merit mutedsoul Muted_Soul
+merit desperateblows Desperate_Blows
+policy darkseal rank1-unlocks paid-dark-cast-accuracy recast900s-minus150s-per-extra-rank
+policy diaboliceye rank1-unlocks maxHP-reduction accuracy recast900s-minus150s-per-extra-rank
+policy mutedsoul Souleater-enmity-reduction10percent-per-rank
+policy desperateblows LastResort-twohand-delay-reduction5percent-per-rank

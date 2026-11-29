@@ -1,0 +1,142 @@
+//! Owned battle messages, name colours, target cursor and damage glyphs;
+//! private outputs only.
+//! `ui_combat bake <owned-root> <messages-out> <colours-out>` |
+//! `ui_combat check <messages> <colours>` |
+//! `ui_combat show <messages> <first> <last>` (re723: every supported
+//! template in the id range, rendered with placeholder names).
+use asset_cache::ui_combat::{self, USED_MESSAGES};
+use formats::battle_message::{render, Context, Entity, Param};
+use std::path::Path;
+
+fn private(path: &Path, root: &Path) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if parent.starts_with(repo)
+        || parent.starts_with(root)
+        || parent
+            .ancestors()
+            .any(|p| p.join("FTABLE.DAT").is_file() && p.join("VTABLE.DAT").is_file())
+    {
+        return Err("Combat outputs must be outside the repository and owned installation.".into());
+    }
+    Ok(())
+}
+
+fn main() -> Result<(), String> {
+    let a: Vec<_> = std::env::args().skip(1).collect();
+    if a.first().map(String::as_str) == Some("show") && a.len() == 4 {
+        let messages = ui_combat::read_messages(Path::new(&a[1]))?;
+        let first: u16 = a[2].parse().map_err(|_| "first id")?;
+        let last: u16 = a[3].parse().map_err(|_| "last id")?;
+        let entity = |name| Entity {
+            name,
+            article: false,
+            plural: false,
+            female: false,
+        };
+        let cx = Context {
+            actor: entity("Actor"),
+            target: entity("Target"),
+            params: [Param::Any; 4],
+        };
+        for id in first..=last {
+            let Some(entry) = messages.entry(id) else {
+                break;
+            };
+            if let Some(lines) = render(entry, &cx) {
+                println!("{id:3}: {}", lines.join(" | "));
+                // The template's control codes (parameter slots), escaped.
+                println!("     {}", entry.escape_ascii());
+            }
+        }
+        return Ok(());
+    }
+    let (messages, colours) = match a.first().map(String::as_str) {
+        Some("bake") if a.len() == 4 => {
+            let root = Path::new(&a[1])
+                .canonicalize()
+                .map_err(|e| format!("owned root: {e}"))?;
+            if !root.join("FTABLE.DAT").is_file() {
+                return Err("The owned root must be the FINAL FANTASY XI install.".into());
+            }
+            let read = |p: &str| std::fs::read(root.join(p)).map_err(|e| format!("{p}: {e}"));
+            // re768: version 2, with the owned status names.
+            let mut messages = ui_combat::convert_messages_with_statuses(
+                &read(ui_combat::MESSAGES_SOURCE)?,
+                &read(ui_combat::STATUS_SOURCE)?,
+            )?;
+            // re919: version 4, with the owned crafting text.
+            messages.crafting = Some(ui_combat::convert_craft_text(
+                &read(ui_combat::SKILL_SOURCE)?,
+                &read(ui_combat::SYSTEM_SOURCE)?,
+                &read(ui_combat::RESULT_SOURCE)?,
+            )?);
+            let colours = ui_combat::convert_colours(&read(ui_combat::COLOURS_SOURCE)?)?;
+            let (m, c) = (Path::new(&a[2]), Path::new(&a[3]));
+            private(m, &root)?;
+            private(c, &root)?;
+            ui_combat::write_messages(m, &messages)?;
+            ui_combat::write_colours(c, &colours)?;
+            (messages, colours)
+        }
+        Some("check") if a.len() == 3 => (
+            ui_combat::read_messages(Path::new(&a[1]))?,
+            ui_combat::read_colours(Path::new(&a[2]))?,
+        ),
+        _ => return Err(
+            "ui_combat bake <owned-root> <messages-out> <colours-out> | check <messages> <colours>"
+                .into(),
+        ),
+    };
+    let cx = Context {
+        actor: Entity {
+            name: "Aldric",
+            article: false,
+            plural: false,
+            female: false,
+        },
+        target: Entity {
+            name: "Wild Rabbit",
+            article: true,
+            plural: false,
+            female: false,
+        },
+        params: [Param::Any; 4],
+    };
+    for id in USED_MESSAGES {
+        let lines =
+            render(messages.entry(id).ok_or("missing entry")?, &cx).ok_or("unrendered template")?;
+        println!("{id:3}: {}", lines.join(" | "));
+    }
+    for (i, c) in colours.names.iter().enumerate() {
+        println!("ncol {i:2}: {c:02x?}");
+    }
+    println!("hpcol: {:02x?}", colours.hp);
+    for (i, g) in colours.digits.iter().enumerate() {
+        println!(
+            "dmgnum {i:2}: drawn {}x{}, texels {}x{}",
+            g.screen.0, g.screen.1, g.size.0, g.size.1
+        );
+    }
+    println!(
+        "PASS combat presentation: {} messages ({} used, {} status names), {} name and {} HP colours, {} cursor frames ({}x{}), {} damage glyphs; owned DAT values, decoded and re-sealed",
+        messages.entries.len(),
+        USED_MESSAGES.len(),
+        messages.statuses.len(),
+        colours.names.len(),
+        colours.hp.len(),
+        colours.cursor.len(),
+        ui_combat::CURSOR_W,
+        ui_combat::CURSOR_H,
+        colours.digits.len()
+    );
+    Ok(())
+}

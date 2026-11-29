@@ -1,0 +1,13 @@
+# Pre2010 firsthand guide verifies roles. Installed owned spell356/359 metadata
+# supplies MP/cast/recast reference; its historical timing date is unverified.
+# HP, pools, decision/interrupt/range/resistance policy remain approximations.
+FFXI_FOUNTAIN_COMBAT 1
+action 1 1 enemy.valor.hundred-fists 0x010d0001 half-hp shared-monk once-per-attempt
+action 2 1 enemy.honor.silencega 0x010d0002 spell359 mp32 cast240 recast1200 silence7200
+action 3 1 enemy.honor.paralyga 0x010d0002 spell356 mp12 cast240 recast1200 paralyze10800
+policy paralysis-spell-and-special-retry120 no-mp-or-special-recast
+policy encounter-home-range32 no-global-range-increase
+policy honor-mp480 initial-think180 aftercast180 alternate-spells finite-mp no-regen
+policy range20 area10 line-of-sight living-active-party current-defender-at-start
+policy paid-start sleep-silence-damage-interrupt retain-costs host60 pause-freeze
+policy field-pair both-required no-room-transport no-player-refill offline-attempt900s

@@ -1,0 +1,33 @@
+# Pre-June2010 ability set; behavior magnitude policies explicitly authored below.
+# Sources: playonline.com/pcd/update/ff11us/20051213fMt7e1/detail.html (2005-12-13),
+# playonline.com/pcd/update/ff11eu/200607250AM5Q2/detail.html (2006-07-25),
+# playonline.com/pcd/update/ff11us/20061017UJ0a71/detail.html (2006-10-19).
+# Old Jump/HighJump/Link/Circle clocks: developer previous-value record (2012-01-20),
+# forum.square-enix.com/ffxi/archive/index.php/t-19828.html; continuity to2008 inferred.
+# Attack/Accuracy/DragonKiller levels and magnitudes below are authored approximation,
+# not independently established by retained era primary sources. No ConserveTP.
+FFXI_DRAGOON 1
+record DRG1 revision1 fixed256 no-frozen-prefix-changes
+ability 1 Spirit_Surge 1 60 7200
+ability 2 Call_Wyvern 1 0 1200
+ability 3 Dismiss 1 0 0
+ability 4 Ancient_Circle 5 60 600
+ability 5 Jump 10 0 90
+ability 6 Spirit_Link 25 0 180
+ability 7 High_Jump 35 0 180
+ability 8 Super_Jump 50 3 180
+ability 9 Deep_Breathing 75 180 900
+ability 10 Angon 75 30 180
+policy main-only-CallWyvern-SpiritSurge-Dismiss one-slot profile3 no-grants decode-no-spawn shared-SP7200seconds
+policy old-recasts AncientCircle600 Jump90 HighJump180 SuperJump180 SpiritLink180 Surge60seconds dated-handoff-inference
+policy authored-Link max30percent-currentHP leave1 actualheal-twice-paidHP cleanse-no-TP-transfer Empathy-fullHP-copy-no-heal
+policy authored-Surge cap-plus20percent-consumed-wyvern-cap strength25percent-consumed-STR haste25-nonstacking actualHP-TP-only reset-three-jump-clocks
+policy fullHP-voluntary-Dismiss-check-before-growth-reset other-retirement-never-clears-CallWyvern-clock
+policy completed-master-only WS-including-miss spell-including-resist no-refusal-interruption-counter-DOT-breath-recursion source-generation-sequence
+policy authored-breath windup90 recovery360 all-current-wyvernTP-paid no-minimumTP potency-currentHP-div6-plus15 heal-currentHP-div3-plus30 Deep-double Strafe-plus5accuracy-rank
+policy authored-traits AttackBonus10-at10 AccuracyBonus10-at30 DragonKiller10percent-at25 Circle25percent no-postcutoff-ConserveTP
+policy authored-Angon20percent-DEF thirty-seconds-plus15-extra-rank Deep-recast900-minus150-extra Empathy-Protect-Shell-Haste-Stoneskin-Regen-priority
+policy authored-jumps Jump125percent High100percent High-hate-half Super-hate-zero SurgeJump-DEF20percent-max30seconds SurgeHigh-drain-beforeTP-times-actualDamage-div-targetMaxHP SurgeSuper-nearest-rear-ally-hate-half wyvern-hate-unchanged
+policy authored-master-stats native-Attack10-melee-strongest-family native-Accuracy10-strongest-RNG-family Surge-STR-once-derived-melee-ranged-ATK-and-WSC SurgeAccuracy25 no-later25percent-ATK-DEF ranged-flatAttack-policy-retained Surge-cadence75percent-better-of-Hasso grace30ticks-exact-paid-expiry
+policy authored-rest living-bound-wyvern peace-in20metres fivepercent-currentcap-min1 existing-master120tick-rest-pulse even-full-master no-independent-clock no-offline-heal
+policy authored-Empathy-fifth-Regen actual-Regen123-source-duration-potency independent-recipient180tickphase preserve-refresh-phase no-immediate-heal no-TP no-revive expiry-clear

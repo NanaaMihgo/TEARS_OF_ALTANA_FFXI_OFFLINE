@@ -1,0 +1,791 @@
+//! Gate N1: the owned-event mission hooks on a real authority state (the
+//! defeat and arrival objectives, cues, pending outcomes and pages).
+use super::*;
+use crate::nation_events as ne;
+use crate::other_nations::{Nation, Performed};
+
+const QUADAV: u32 = 0x0108_f010;
+
+fn host(zone: u16) -> Authority {
+    host_named(zone, "Copper Quadav")
+}
+
+fn host_named(zone: u16, name: &str) -> Authority {
+    let scene = crate::landscapes::VERIFIED
+        .iter()
+        .find(|l| l.area == zone)
+        .unwrap()
+        .scene;
+    let area = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6964,
+                entity_source: 91,
+                area_source: 92,
+            },
+            vec![crate::area::Actor {
+                id: QUADAV,
+                source_row: 16,
+                name: name.into(),
+                home: Vec3::new(8., 0., 8.),
+                radius: 0.3,
+                height: 1.8,
+                role: crate::area::Role::Interactable,
+            }],
+            Vec3::new(0., 0., 1.5),
+        )
+        .unwrap(),
+    );
+    Authority::new_area(
+        CollisionWorld::new([
+            [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+            [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+        ]),
+        Vec2::new(0., 1.5),
+        scene,
+        area,
+    )
+    .unwrap()
+}
+
+/// A Bastok servant with `steps` steps of rank 1 done.
+fn bastok(steps: usize) -> crate::other_nations::State {
+    let mut s = crate::other_nations::State::default();
+    s.adopt(Nation::Bastok).unwrap();
+    for _ in 0..steps {
+        assert!(s.perform_step(Nation::Bastok).is_some());
+    }
+    s
+}
+
+#[test]
+fn quadav_defeats_yield_the_four_doll_parts() {
+    // Gate B1: Fetichism's stand-in Quadav are South Gustaberg's Young Quadav.
+    let mut h = host_named(107, "Young Quadav");
+    // Before Fetichism is accepted a defeat does nothing.
+    h.state.other_nations = bastok(7);
+    assert!(!nation_event_actions::defeat(&mut h.state, QUADAV));
+    h.state.other_nations = bastok(8);
+    for part in 1..=4 {
+        let before = h.state.other_nations.progress(Nation::Bastok).stage();
+        assert!(
+            nation_event_actions::defeat(&mut h.state, QUADAV),
+            "part {part}"
+        );
+        assert_eq!(
+            h.state.other_nations.progress(Nation::Bastok).stage(),
+            before + 1
+        );
+    }
+    // The fifth Quadav yields nothing: the next step is the report.
+    assert!(!nation_event_actions::defeat(&mut h.state, QUADAV));
+    assert!(matches!(
+        h.state.battle.entries().back().unwrap().kind,
+        crate::battle::Kind::MissionStep { step: 11, .. }
+    ));
+    // The Palborough Mines' lv 23 Copper Quadav is not a doll part.
+    let mut other = host(143);
+    other.state.other_nations = bastok(8);
+    assert!(!nation_event_actions::defeat(&mut other.state, QUADAV));
+}
+
+#[test]
+fn arrival_in_the_stand_in_area_carries_out_the_survey() {
+    let mut h = host(107);
+    h.state.other_nations = bastok(5);
+    assert!(nation_event_actions::arrive(&mut h.state));
+    assert!(!nation_event_actions::arrive(&mut h.state), "only once");
+    let mut early = host(107);
+    early.state.other_nations = bastok(4);
+    assert!(!nation_event_actions::arrive(&mut early.state));
+}
+
+#[test]
+fn guard_talk_waits_for_the_event_outcome_and_the_last_talk_pays() {
+    let mut h = host(235);
+    h.state.other_nations = bastok(0);
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    assert!(h.state.mission_pending.is_some());
+    assert!(!h.state.other_nations.progress(Nation::Bastok).active());
+    // "No, maybe later." (0x1001 = 1) changes nothing and clears the wait.
+    assert!(!nation_event_actions::result(&mut h.state, true, 1));
+    assert!(h.state.mission_pending.is_none());
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    assert!(nation_event_actions::result(&mut h.state, true, 0));
+    assert!(h.state.other_nations.progress(Nation::Bastok).active());
+    // A result with nothing pending is refused.
+    assert!(!nation_event_actions::result(&mut h.state, true, 0));
+    // Not played (no event cache): the accepting outcome.
+    h.state.other_nations = bastok(3);
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    assert!(nation_event_actions::result(&mut h.state, false, 0));
+    assert_eq!(h.state.other_nations.progress(Nation::Bastok).stage(), 3);
+    // The rank-up talk completes rank 1 and pays its row once.
+    h.state.other_nations = bastok(12);
+    h.state.wallet = h.state.wallet.prepare();
+    let gil = h.state.wallet.gil();
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    let p = h.state.other_nations.progress(Nation::Bastok);
+    assert_eq!((p.rank(), p.active()), (1, false));
+    let row = crate::other_nations::mission(Nation::Bastok, 1).unwrap();
+    assert_eq!(h.state.wallet.gil(), gil + row.gil);
+    // Gate N2: rank 2 is owned-event too: the guard's menu offers 2-1.
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    let pending = h.state.mission_pending.expect("the menu waits");
+    assert_eq!((pending.rank, pending.event), (2, 1001));
+    assert_eq!(
+        h.state
+            .other_nations
+            .available(Nation::Bastok)
+            .unwrap()
+            .rank,
+        2
+    );
+}
+
+#[test]
+fn mission_npcs_are_placed_and_talkable_only_with_a_cue() {
+    let mut h = host(237);
+    let ids: Vec<u32> = ne::area_npcs(237).iter().map(|n| n.id).collect();
+    for id in &ids {
+        assert!(h.state.npcs.iter().any(|n| n.id == *id), "{id:#x} placed");
+    }
+    let pages = |h: &Authority, id: u32| {
+        h.state
+            .npcs
+            .iter()
+            .find(|n| n.id == id)
+            .unwrap()
+            .pages
+            .clone()
+    };
+    // A character serving no nation: none of them speaks.
+    h.refresh_task_pages();
+    assert!(pages(&h, ne::CID.id).is_empty());
+    h.state.other_nations = bastok(4);
+    h.refresh_task_pages();
+    assert!(pages(&h, ne::CID.id)[0].contains("Cid"));
+    assert!(
+        !pages(&h, ne::MALDUC.id).is_empty(),
+        "the guard answers 'busy'"
+    );
+    // The Windurst line never speaks to a Bastok servant.
+    assert!(ne::talk_cue(Nation::Windurst, 1, false, 0, ne::CID.id).is_none());
+    let mut s = bastok(0);
+    assert_eq!(s.perform_step(Nation::Windurst), None);
+    assert_eq!(s.perform_step(Nation::Bastok), Some(Performed::Accepted));
+}
+
+#[test]
+fn mission_steps_hand_over_and_take_back_real_key_items() {
+    use crate::key_items::KeyItem;
+    // Makarim hands over the Zeruhn Report (1-1 step 1)...
+    let mut h = host(172);
+    h.state.other_nations = bastok(1);
+    assert!(nation_event_actions::talk(&mut h.state, ne::MAKARIM.id));
+    assert!(h.state.key_items.has(KeyItem::ZeruhnReport));
+    assert!(!h.state.key_items.zilart_used() && h.state.key_items.nation_used());
+    // ...and Naji takes it back (step 2).
+    let carried = (h.state.other_nations, h.state.key_items);
+    let mut naji = host(237);
+    (naji.state.other_nations, naji.state.key_items) = carried;
+    assert!(nation_event_actions::talk(&mut naji.state, ne::NAJI.id));
+    assert!(!naji.state.key_items.has(KeyItem::ZeruhnReport));
+    // A save from before N2 (the step done, no key held) still advances.
+    let mut old = host(237);
+    old.state.other_nations = bastok(2);
+    assert!(nation_event_actions::talk(&mut old.state, ne::NAJI.id));
+    assert!(!old.state.key_items.used());
+    assert_eq!(old.state.other_nations.progress(Nation::Bastok).stage(), 2);
+}
+
+fn send(server: &mut Authority, command: Command) -> bool {
+    let bytes = Request {
+        sequence: server.next_sequence(),
+        command,
+    }
+    .encode()
+    .unwrap();
+    server.receive(&bytes).unwrap()
+}
+
+/// Gate N3: Qu'Bia Arena with the Burning Circle and the Archlich's
+/// formation (owned ids), for a Bastok rank-5 character.
+fn qubia(steps: usize) -> Authority {
+    use crate::nation_mission::feiyin;
+    let mut actors = vec![crate::area::Actor {
+        id: feiyin::CIRCLE,
+        source_row: 582,
+        name: "Burning Circle".into(),
+        role: crate::area::Role::Interactable,
+        home: Vec3::new(0., 0., 2.),
+        radius: 0.3,
+        height: 1.8,
+    }];
+    for (i, id) in feiyin::ENEMIES.into_iter().enumerate() {
+        actors.push(crate::area::Actor {
+            id,
+            source_row: i as u32 + 1,
+            name: "Skeleton fixture".into(),
+            role: crate::area::Role::Hostile,
+            home: Vec3::new(2. + (i % 3) as f32 * 2., 0., -((i / 3) as f32) * 3.),
+            radius: 0.3,
+            height: 1.8,
+        });
+    }
+    let area = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene: feiyin::QUBIA,
+                area_ordinal: 206,
+                entity_slot: 6926,
+                entity_source: 91,
+                area_source: 92,
+            },
+            actors,
+            Vec3::ZERO,
+        )
+        .unwrap(),
+    );
+    let mut h = Authority::new_area(
+        CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]),
+        Vec2::ZERO,
+        feiyin::QUBIA,
+        area,
+    )
+    .unwrap();
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        crate::campaign::Campaign::Bastok,
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    h.state.other_nations = bastok(steps);
+    nation_event_actions::refresh_pages(&mut h.state);
+    h
+}
+
+#[test]
+fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
+    // Ranks 1-4 (13 + 20 + 33 + 9 steps) and rank 5's accept, briefing and
+    // Zeid: the next step is The Rank 5 Mission.
+    let before = 13 + 20 + 33 + 9;
+    let mut early = qubia(before + 2);
+    assert!(nation_event_actions::battlefield(&early.state).is_none());
+    assert!(!send(&mut early, Command::EnterBattlefield));
+    let mut h = qubia(before + 3);
+    assert_eq!(
+        nation_event_actions::battlefield(&h.state),
+        Some((ne::RANK_FIVE_FORMATION, ne::BURNING_CIRCLE.id))
+    );
+    assert!(send(&mut h, Command::Interact));
+    assert_eq!(h.state.conversation.npc_id(), Some(ne::BURNING_CIRCLE.id));
+    let sandoria = h.state.nation_mission;
+    assert!(send(&mut h, Command::EnterBattlefield));
+    assert!(h.state.battle_group.active());
+    assert_eq!(
+        h.state.nation_mission, sandoria,
+        "San d'Oria's record is untouched"
+    );
+    // A save in the battlefield restores (the formation is the step's).
+    let saved = h.checkpoint();
+    let mut fresh = qubia(before + 3);
+    fresh.restore(saved.clone()).unwrap();
+    assert_eq!(fresh.checkpoint(), saved);
+    // An attendant does not complete the step; the Archlich does.
+    let stage = h.state.other_nations.progress(Nation::Bastok).stage();
+    assert!(!nation_event_actions::defeat(&mut h.state, 0x010c_e002));
+    assert!(nation_event_actions::defeat(&mut h.state, ne::ARCHLICH));
+    assert_eq!(
+        h.state.other_nations.progress(Nation::Bastok).stage(),
+        stage + 1
+    );
+    // Outside a formation the boss's defeat is no battlefield victory.
+    let mut outside = qubia(before + 3);
+    assert!(!nation_event_actions::defeat(
+        &mut outside.state,
+        ne::ARCHLICH
+    ));
+}
+
+fn encounter_progress(e: &ne::Encounter, stage: u8) -> crate::other_nations::State {
+    let mut progress = crate::other_nations::State::default();
+    progress.adopt(e.nation).unwrap();
+    for _ in 0..600 {
+        if progress
+            .line()
+            .is_some_and(|(l, p)| l.rank == e.rank && p.active() && p.stage() == stage)
+        {
+            return progress;
+        }
+        assert!(progress.perform_step(e.nation).is_some());
+    }
+    panic!("encounter progress unreachable");
+}
+
+/// Source-independent arena: retains every built-in formation sharing this
+/// scene, with separated bodies on a flat supported floor. The bounded Saintly
+/// policy uses its analytical room fixture instead of scattering its roster at
+/// the entrance. Stats remain real; geometry is synthetic unit-test setup.
+fn admitted_encounter(e: &ne::Encounter, stage: u8) -> Authority {
+    use crate::area::{Actor, Binding, Definition, Role};
+    let catalog = crate::battle_group::builtin().unwrap();
+    let f = catalog.current(e.formation).unwrap();
+    let (area, collision) = if f.room_policy == crate::battle_group::room::SAINTLY {
+        (
+            std::sync::Arc::new(crate::battle_group::room::fixture_area()),
+            crate::battle_group::room::fixture_world(),
+        )
+    } else {
+        let base = e.entrance.home.map(Vec3::from).unwrap_or(Vec3::ZERO);
+        let mut actors: Vec<Actor> = Vec::new();
+        for id in 1..=21 {
+            let Ok(other) = catalog.current(id) else {
+                continue;
+            };
+            if other.scene != f.scene {
+                continue;
+            }
+            for (id, role) in std::iter::once((other.trigger, Role::Interactable))
+                .chain(other.members.iter().map(|id| (*id, Role::Hostile)))
+            {
+                if actors.iter().any(|a| a.id == id) {
+                    continue;
+                }
+                let i = actors.len();
+                let home = if id == e.entrance.id {
+                    base
+                } else {
+                    base + Vec3::new(4. + (i % 4) as f32 * 2.5, 0., -8. - (i / 4) as f32 * 3.)
+                };
+                actors.push(Actor {
+                    id,
+                    source_row: id & 1023,
+                    name: format!("Fixture {id}"),
+                    home,
+                    radius: 0.3,
+                    height: 1.8,
+                    role,
+                });
+            }
+        }
+        let spawn = base + Vec3::Z * 2.;
+        let area = std::sync::Arc::new(
+            Definition::new_with_spawn(
+                Binding {
+                    scene: f.scene,
+                    area_ordinal: f.area,
+                    entity_slot: 6720 + u32::from(f.area),
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                actors,
+                spawn,
+            )
+            .unwrap(),
+        );
+        let collision = CollisionWorld::new(
+            [
+                [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
+                [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
+            ]
+            .map(|triangle| triangle.map(|p| (Vec3::from(p) + base).to_array())),
+        );
+        (area, collision)
+    };
+    let mut h = Authority::new_area(collision, area.spawn().unwrap().xz(), f.scene, area).unwrap();
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        match e.nation {
+            Nation::Bastok => crate::campaign::Campaign::Bastok,
+            Nation::Windurst => crate::campaign::Campaign::Windurst,
+        },
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    h.state.other_nations = encounter_progress(e, stage);
+    nation_event_actions::refresh_pages(&mut h.state);
+    h
+}
+
+#[test]
+fn nation_battlefields_room_search_finds_supported_floor_between_cardinal_offsets() {
+    let e = ne::ENCOUNTERS.iter().find(|e| e.formation == 16).unwrap();
+    let mut h = admitted_encounter(e, e.first_stage);
+    let catalog = crate::battle_group::builtin().unwrap();
+    let formation = catalog.current(16).unwrap();
+    let area = h.state.area.as_ref().unwrap();
+    let primary = area.actor(formation.members[0]).unwrap().home;
+    let destination = primary + Vec3::Z * 6.;
+    let spawn = area.spawn().unwrap();
+    // Only the return pad and the six-unit arrival pad have real floor. The
+    // old eight/ten-unit offsets miss both, as can happen in narrow rooms.
+    let triangles = [spawn, destination].into_iter().flat_map(|p| {
+        let a = (p + Vec3::new(-0.8, 0., -0.8)).to_array();
+        let b = (p + Vec3::new(0.8, 0., -0.8)).to_array();
+        let c = (p + Vec3::new(0.8, 0., 0.8)).to_array();
+        let d = (p + Vec3::new(-0.8, 0., 0.8)).to_array();
+        [[a, c, b], [a, d, c]]
+    });
+    h.state.collision = std::sync::Arc::new(CollisionWorld::new(triangles));
+    let found = h.state.battlefield_destination(formation).unwrap();
+    assert!(found.distance(destination) < 0.1);
+    assert!(h.state.collision.can_stand(found, 0.3));
+    // A missing return floor still refuses admission; a nearby arrival floor
+    // must never bypass the safe exit requirement.
+    h.state.collision = std::sync::Arc::new(CollisionWorld::new([[
+        (destination + Vec3::new(-1., 0., -1.)).to_array(),
+        (destination + Vec3::new(1., 0., 1.)).to_array(),
+        (destination + Vec3::new(1., 0., -1.)).to_array(),
+    ]]));
+    assert!(h.state.battlefield_destination(formation).is_none());
+}
+
+#[test]
+fn nation_battlefields_saintly_fixture_honors_room_mapping_and_return_floor_safety() {
+    use crate::battle_group::room;
+    let encounter = ne::ENCOUNTERS.iter().find(|e| e.formation == 17).unwrap();
+    let mut host = admitted_encounter(encounter, encounter.first_stage);
+    let area = host.state.area.as_ref().unwrap().clone();
+    let definition = crate::battle_group::builtin().unwrap().current(17).unwrap();
+    let room = room::Room::load(definition.room_policy, &area).unwrap();
+    let destination = host.state.battlefield_destination(definition).unwrap();
+    assert!(room.contains(destination));
+    assert!(host.state.collision.can_stand(destination, 0.3));
+    assert!(host.state.battlefield_room_connected());
+
+    // Merely supplying the same IDs on a flat floor does not authorize a new
+    // room mapping. This reproduces the obsolete entrance-scattered fixture.
+    let mut actors = area.actors().to_vec();
+    for actor in actors.iter_mut().filter(|a| room::Room::member(a.id)) {
+        actor.home = area.spawn().unwrap() + Vec3::X * (4. + (actor.id & 3) as f32 * 2.5);
+    }
+    let remapped = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(area.binding(), actors, area.spawn().unwrap())
+            .unwrap(),
+    );
+    assert!(room::Room::load(definition.room_policy, &remapped).is_err());
+    assert!(crate::battle_group::builtin()
+        .unwrap()
+        .validate_area(&remapped)
+        .is_err());
+    let mut rejected = Authority::new_area(
+        room::fixture_world(),
+        remapped.spawn().unwrap().xz(),
+        definition.scene,
+        remapped,
+    )
+    .unwrap();
+    rejected.state.career = host.state.career;
+    rejected.state.magic.clamp_to_cap(0);
+    rejected.state.other_nations = host.state.other_nations;
+    nation_event_actions::refresh_pages(&mut rejected.state);
+    assert!(send(&mut rejected, Command::Interact));
+    assert_eq!(
+        rejected.state.battlefield_entry_blocker(),
+        Some("Battlefield room or return placement unavailable")
+    );
+    let unchanged = rejected.checkpoint();
+    assert!(!send(&mut rejected, Command::EnterBattlefield));
+    assert_eq!(
+        rejected.checkpoint(),
+        unchanged,
+        "invalid mapping must fail before admission mutates state"
+    );
+
+    // The arena floor alone cannot waive a safe entrance/return placement.
+    assert!(send(&mut host, Command::Interact));
+    host.state.collision = std::sync::Arc::new(CollisionWorld::new([
+        [
+            [-200., -56., -260.],
+            [-100., -56., -180.],
+            [-100., -56., -260.],
+        ],
+        [
+            [-200., -56., -260.],
+            [-200., -56., -180.],
+            [-100., -56., -180.],
+        ],
+    ]));
+    assert!(host.state.collision.can_stand(destination, 0.3));
+    assert!(host.state.battlefield_return_pose().is_none());
+    assert_eq!(
+        host.state.battlefield_entry_blocker(),
+        Some("Battlefield room or return placement unavailable")
+    );
+    let unchanged = host.checkpoint();
+    assert!(!send(&mut host, Command::EnterBattlefield));
+    assert_eq!(
+        host.checkpoint(),
+        unchanged,
+        "missing return floor must fail atomically"
+    );
+}
+
+#[test]
+fn nation_battlefields_all_six_require_earned_admission_and_isolate_opponents() {
+    for e in ne::ENCOUNTERS {
+        let mut h = admitted_encounter(&e, e.first_stage);
+        let f = crate::battle_group::builtin()
+            .unwrap()
+            .current(e.formation)
+            .unwrap();
+        assert_eq!(h.state.battlefield_formation_id(), e.formation);
+        for id in &f.members {
+            assert!(
+                !h.state.npc_visible(*id),
+                "{} before admission",
+                e.formation
+            );
+            assert!(!send(&mut h, Command::SelectTarget(Some(*id))));
+            assert!(
+                !h.trusted_mission_defeat(*id),
+                "an isolated kill is not a victory"
+            );
+        }
+        assert!(
+            !send(&mut h, Command::EnterBattlefield),
+            "must speak at the entrance"
+        );
+        assert!(send(&mut h, Command::Interact), "{} interact", e.formation);
+        assert_eq!(h.state.conversation.npc_id(), Some(e.entrance.id));
+        assert_eq!(
+            h.state.battlefield_entry_blocker(),
+            None,
+            "{} entry",
+            e.formation
+        );
+        let old_nation = h.state.nation_mission;
+        assert!(send(&mut h, Command::EnterBattlefield));
+        assert_eq!(h.state.nation_mission, old_nation);
+        assert_eq!(
+            h.state.battle_group.living(h.state.practice),
+            f.members.len()
+        );
+        for id in &f.members {
+            assert!(h.state.npc_visible(*id));
+        }
+        assert!(
+            !send(&mut h, Command::EnterBattlefield),
+            "no overlapping admission"
+        );
+        let saved = h.checkpoint();
+        assert!(h.travel_within_area(h.state.spawn, 0.).is_err());
+        assert_eq!(h.checkpoint(), saved, "active attempt cannot travel");
+        let mut fresh = admitted_encounter(&e, e.first_stage);
+        fresh.restore(saved.clone()).unwrap();
+        assert_eq!(fresh.checkpoint(), saved, "{} Continue", e.formation);
+        let mut wrong = saved.clone();
+        wrong.other_nations = Default::default();
+        assert!(
+            fresh.preflight_restore(wrong).is_err(),
+            "attempt requires mission ownership"
+        );
+        assert_eq!(fresh.checkpoint(), saved, "failed restore is atomic");
+    }
+}
+
+#[test]
+fn nation_battlefields_only_complete_linked_victory_advances_once_and_imports_partial_stages() {
+    for e in ne::ENCOUNTERS {
+        for stage in e.first_stage..=e.last_stage {
+            let mut h = admitted_encounter(&e, stage);
+            assert!(send(&mut h, Command::Interact));
+            assert!(send(&mut h, Command::EnterBattlefield));
+            let wallet = h.state.wallet;
+            let partial = h.state.other_nations;
+            assert!(!nation_event_actions::finish_battlefield(&mut h.state));
+            let mut rounds = h.state.battle_group.rounds(h.state.practice);
+            for round in rounds.iter_mut().flatten().skip(1) {
+                round.finish(crate::practice::Outcome::Won);
+                h.state.battle_group.update_enemy(*round);
+            }
+            // Even if every attendant is down, the primary still has to win.
+            assert!(!nation_event_actions::finish_battlefield(&mut h.state));
+            assert_eq!(h.state.other_nations, partial);
+            h.state
+                .practice
+                .as_mut()
+                .unwrap()
+                .finish(crate::practice::Outcome::Won);
+            assert!(nation_event_actions::finish_battlefield(&mut h.state));
+            assert_eq!(
+                h.state.other_nations.progress(e.nation).stage(),
+                e.last_stage + 1
+            );
+            assert!(!nation_event_actions::finish_battlefield(&mut h.state));
+            assert_eq!(
+                h.state.wallet, wallet,
+                "battle victory itself pays no repeated rank reward"
+            );
+            let primary = h.state.practice.as_mut().unwrap();
+            h.state
+                .battle_group
+                .advance_target(primary, &mut h.state.poison);
+            assert!(!h.state.battle_group.active());
+            let f = crate::battle_group::builtin()
+                .unwrap()
+                .current(e.formation)
+                .unwrap();
+            assert!(
+                f.members.iter().all(|id| !h.state.npc_visible(*id)),
+                "hide after attempt"
+            );
+        }
+    }
+}
+
+#[test]
+fn nation_battlefields_loss_timeout_leave_objectives_unchanged_and_allow_retry() {
+    for e in ne::ENCOUNTERS {
+        let mut h = admitted_encounter(&e, e.first_stage);
+        assert!(send(&mut h, Command::Interact));
+        assert!(send(&mut h, Command::EnterBattlefield));
+        let progress = h.state.other_nations;
+        let saved = h.checkpoint();
+        let mut fresh = admitted_encounter(&e, e.first_stage);
+        fresh.restore(saved).unwrap();
+        assert_eq!(fresh.state.battle_group.remaining_ticks(), Some(54000));
+        while !fresh.state.battle_group.tick_deadline() {}
+        fresh
+            .state
+            .practice
+            .as_mut()
+            .unwrap()
+            .finish(crate::practice::Outcome::Stopped);
+        fresh
+            .state
+            .battle_group
+            .synchronize(
+                fresh.state.practice.as_mut().unwrap(),
+                fresh.state.career,
+                fresh.state.health.hp,
+            )
+            .unwrap();
+        assert!(!nation_event_actions::finish_battlefield(&mut fresh.state));
+        fresh.state.battle_group.advance_target(
+            fresh.state.practice.as_mut().unwrap(),
+            &mut fresh.state.poison,
+        );
+        assert_eq!(fresh.state.other_nations, progress);
+        assert!(!fresh.state.battle_group.active());
+        let spawn = fresh.state.area.as_ref().unwrap().spawn().unwrap();
+        fresh.state.player = Player::new(spawn);
+        fresh.state.practice = None;
+        nation_event_actions::refresh_pages(&mut fresh.state);
+        assert!(send(&mut fresh, Command::Interact));
+        assert!(
+            send(&mut fresh, Command::EnterBattlefield),
+            "earned retry {}",
+            e.formation
+        );
+        assert_eq!(fresh.state.battle_group.remaining_ticks(), Some(54000));
+        assert_eq!(fresh.state.other_nations, progress);
+        assert_eq!(
+            fresh.state.battle_group.living(fresh.state.practice),
+            crate::battle_group::builtin()
+                .unwrap()
+                .current(e.formation)
+                .unwrap()
+                .members
+                .len()
+        );
+    }
+}
+
+#[test]
+fn nation_battlefields_optional_population_requires_all_members_except_published_n5_fountain() {
+    let catalog = crate::battle_group::builtin().unwrap();
+    for e in ne::ENCOUNTERS {
+        let h = admitted_encounter(&e, e.first_stage);
+        let original = h.state.area.as_ref().unwrap();
+        let f = catalog.current(e.formation).unwrap();
+        for missing in &f.members {
+            let actors = original
+                .actors()
+                .iter()
+                .filter(|a| a.id != *missing)
+                .cloned()
+                .collect();
+            let changed = crate::area::Definition::new_with_spawn(
+                original.binding(),
+                actors,
+                original.spawn().unwrap(),
+            )
+            .unwrap();
+            let result = catalog.validate_area(&changed);
+            if e.formation == 21 && *missing == 0x010a_a001 {
+                assert!(
+                    result.is_ok(),
+                    "published N5 aces-only Fountain stays valid"
+                );
+            } else if f.members.len() > 1 {
+                assert!(
+                    result.is_err(),
+                    "formation {} missing {missing:#x} must reject",
+                    e.formation
+                );
+            }
+        }
+    }
+    let e = &ne::ENCOUNTERS[5];
+    let h = admitted_encounter(e, e.first_stage);
+    let original = h.state.area.as_ref().unwrap();
+    let mut actors: Vec<_> = original
+        .actors()
+        .iter()
+        .filter(|a| a.id != 0x010a_a001)
+        .cloned()
+        .collect();
+    actors
+        .iter_mut()
+        .find(|a| a.id == 0x010a_a004)
+        .unwrap()
+        .role = crate::area::Role::Interactable;
+    let malformed = crate::area::Definition::new_with_spawn(
+        original.binding(),
+        actors,
+        original.spawn().unwrap(),
+    )
+    .unwrap();
+    assert!(
+        catalog.validate_area(&malformed).is_err(),
+        "N5 exception still validates every ace's hostile role"
+    );
+}
+
+#[test]
+fn nation_battlefields_lost_attempt_does_not_advance_and_failed_retry_does_not_spend() {
+    for e in ne::ENCOUNTERS {
+        let mut h = admitted_encounter(&e, e.first_stage);
+        assert!(send(&mut h, Command::Interact));
+        assert!(send(&mut h, Command::EnterBattlefield));
+        let progress = h.state.other_nations;
+        h.state.health.hp = 0;
+        h.state
+            .battle_group
+            .synchronize(h.state.practice.as_mut().unwrap(), h.state.career, 0)
+            .unwrap();
+        assert!(!nation_event_actions::finish_battlefield(&mut h.state));
+        let primary = h.state.practice.as_mut().unwrap();
+        assert_eq!(primary.outcome, crate::practice::Outcome::Lost);
+        h.state
+            .battle_group
+            .advance_target(primary, &mut h.state.poison);
+        assert_eq!(h.state.other_nations, progress);
+        let before = (h.state.wallet, h.state.key_items, h.state.other_nations);
+        assert!(
+            !send(&mut h, Command::EnterBattlefield),
+            "KO cannot readmit"
+        );
+        assert_eq!(
+            (h.state.wallet, h.state.key_items, h.state.other_nations),
+            before
+        );
+    }
+}

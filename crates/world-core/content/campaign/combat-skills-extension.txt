@@ -1,0 +1,12 @@
+FFXI_COMBAT_SKILLS_EXTENSION 1
+# Native ranks WAR MNK WHM BLM RDM THF; existing immutable grade-cap rows reused.
+skill greatsword B+ -- -- -- -- --
+skill axe A- -- -- -- -- --
+skill greataxe A+ -- -- -- -- --
+skill scythe B+ -- -- E -- --
+skill polearm B- -- -- -- -- --
+policy SKX1 revision1 fixed256 requires-SKL1-ATS1-MEL1 zero-new-skills preserve-old-records-and-rng no-resource-or-skill-grants
+policy native-ranks-and-earned-support-max frozen-grade-caps shared-SKL1-stream same-hit-and-skill-gain-policy
+policy new-twohand-greatsword-greataxe-scythe-polearm floor-three-quarters-STR-DEX cRatio-cap2250 axe-half-STR-DEX-cap2000
+policy new-family-ordinary-autoattack-only one-hit-per-round no-added-weaponskill ordinary-and-companion-recipient-policies-retained
+policy owned-weapon-DMG-fSTR-pDIF-critical-shared no-damage-draw-on-miss-range-immunity-cancel-terminal pause-freeze-travel-retain

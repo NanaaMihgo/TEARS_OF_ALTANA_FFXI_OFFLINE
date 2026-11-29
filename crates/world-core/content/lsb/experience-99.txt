@@ -1,0 +1,111 @@
+# FFXI New Engine: the EXP curve to level 99 (re791, world_core::campaign).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: data/experience.yaml (`next_level`, EXP from each level to the
+#   next), summed into cumulative EXP. Rows 1-75 equal content/campaign/
+#   experience.txt (revision 6) exactly; this is its revision 7, whose only
+#   change is the 24 rows 76-99 (an extension, `validate_extension`).
+# Format version, stable content ID, revision. Rows are level, cumulative EXP.
+FFXI_PROGRESSION 1 sandoria.experience 7
+1 0
+2 500
+3 1250
+4 2250
+5 3500
+6 5000
+7 6750
+8 8750
+9 10950
+10 13350
+11 15950
+12 18750
+13 21750
+14 24950
+15 28350
+16 31950
+17 35750
+18 39750
+19 43950
+20 48350
+21 52950
+22 57750
+23 62750
+24 67850
+25 73050
+26 78350
+27 83750
+28 89250
+29 94850
+30 100550
+31 106350
+32 112250
+33 118250
+34 124350
+35 130550
+36 136850
+37 143250
+38 149750
+39 156350
+40 163050
+41 169850
+42 176750
+43 183750
+44 190850
+45 198050
+46 205350
+47 212750
+48 220250
+49 227850
+50 235550
+51 243350
+52 251350
+53 260550
+54 270950
+55 282550
+56 295350
+57 309350
+58 324550
+59 340950
+60 358550
+61 377350
+62 397350
+63 418850
+64 441850
+65 466350
+66 492350
+67 519850
+68 548850
+69 579350
+70 611350
+71 645350
+72 681350
+73 719350
+74 759350
+75 801350
+76 845350
+77 889850
+78 934850
+79 980350
+80 1026350
+81 1072850
+82 1119850
+83 1167350
+84 1215350
+85 1263850
+86 1312850
+87 1362350
+88 1412350
+89 1462850
+90 1513850
+91 1565350
+92 1617350
+93 1669850
+94 1722850
+95 1776350
+96 1830350
+97 1884850
+98 1939850
+99 1995350

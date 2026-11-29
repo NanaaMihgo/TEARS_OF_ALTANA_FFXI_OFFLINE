@@ -1,0 +1,415 @@
+//! re876: crafting in the authority (`crate::crafting`): synthesis, guild
+//! rank tests and renouncement, and the ENGINE crafting supplies.
+//!
+//! - **Synthesis** (request extension page 1, code 4, kind 1): the recipe
+//!   the Synthesis menu matched from its crystal and ingredients, and the
+//!   crystal used. The authority checks the recipe takes that crystal and
+//!   that every item is held (catalog items in the bag, the others in the
+//!   satchel), then LandSandBoat's cancels (skill more than 15 levels
+//!   under the recipe, a RARE result held) and room for the best result.
+//!   It spends the crystal, rolls the outcome, on a break loses each
+//!   ingredient by its loss rate, else spends them and gives the result
+//!   tier; then the skill-ups at the session's skill-up rate. Every step
+//!   is a battle-log line (`battle::Kind::Synthesis*`, `CraftSkill`).
+//! - **Rank test** (kind 2): the guild master's test item, from the bag or
+//!   the satchel, for the next rank (ENGINE: from the menu).
+//! - **Renounce** (kind 3): back to Craftsman 70.0 (LandSandBoat rule).
+//! - **Supplies** (kinds 4 buy, 5 sell; ENGINE): `crafting::ItemInfo::
+//!   buy_price` / `sell_price` against the wallet.
+//! - Allowed inside the Mog House (retail players craft there).
+use super::*;
+use crate::crafting::{self as craft, Cancel, Craft, Outcome};
+
+/// The crafting intent (request extension page 1, code 4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Intent {
+    /// re919: the recipe id is LandSandBoat's (up to 24 bits; re876 kept
+    /// 16 and so mistook the ids past 65535 for others).
+    Synthesize {
+        recipe: u32,
+        crystal: u16,
+    },
+    RankTest(Craft),
+    Renounce(Craft),
+    Buy {
+        item: u16,
+        count: u16,
+    },
+    Sell {
+        item: u16,
+        count: u16,
+    },
+    /// re919: buy a guild key item (ENGINE: for gil, from the menu).
+    KeyItem(u16),
+}
+
+impl Intent {
+    pub fn encode(self) -> [u8; 8] {
+        let pair = |k: u8, a: u16, b: u16| {
+            let [a0, a1] = a.to_le_bytes();
+            let [b0, b1] = b.to_le_bytes();
+            [k, a0, a1, b0, b1, 0, 0, 0]
+        };
+        match self {
+            Self::Synthesize { recipe, crystal } => {
+                let mut b = pair(1, recipe as u16, crystal);
+                b[5] = (recipe >> 16) as u8;
+                b
+            }
+            Self::RankTest(c) => [2, c as u8, 0, 0, 0, 0, 0, 0],
+            Self::Renounce(c) => [3, c as u8, 0, 0, 0, 0, 0, 0],
+            Self::Buy { item, count } => pair(4, item, count),
+            Self::Sell { item, count } => pair(5, item, count),
+            Self::KeyItem(id) => pair(6, id, 0),
+        }
+    }
+    pub fn decode(b: &[u8]) -> Result<Self, String> {
+        let b: [u8; 8] = b.try_into().map_err(|_| "Crafting intent size")?;
+        let a = u16::from_le_bytes([b[1], b[2]]);
+        let c = u16::from_le_bytes([b[3], b[4]]);
+        let intent = match b[0] {
+            1 => Self::Synthesize {
+                recipe: u32::from(a) | u32::from(b[5]) << 16,
+                crystal: c,
+            },
+            2 => Self::RankTest(Craft::decode(b[1])?),
+            3 => Self::Renounce(Craft::decode(b[1])?),
+            4 => Self::Buy { item: a, count: c },
+            5 => Self::Sell { item: a, count: c },
+            6 => Self::KeyItem(a),
+            _ => return Err("Unknown crafting intent".into()),
+        };
+        if intent.encode() != b {
+            return Err("Noncanonical crafting intent".into());
+        }
+        Ok(intent)
+    }
+}
+
+impl State {
+    /// How many of a crafting item the character holds (catalog items in
+    /// the bag, not counting equipped copies; the others in the satchel).
+    pub fn craft_held(&self, id: u16) -> u16 {
+        match crate::inventory::Item::decode(u32::from(id)) {
+            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => self
+                .inventory
+                .count(item)
+                .saturating_sub(self.inventory.equipped_count(item)),
+            _ => self.crafts.satchel_for(id).count(id),
+        }
+    }
+    pub(crate) fn craft_take(&mut self, id: u16, count: u16) -> bool {
+        match crate::inventory::Item::decode(u32::from(id)) {
+            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => {
+                self.inventory.remove(item, count)
+            }
+            _ => self.crafts.satchel_for_mut(id).remove(id, count),
+        }
+    }
+    fn craft_give(&mut self, id: u16, count: u16) -> bool {
+        match crate::inventory::Item::decode(u32::from(id)) {
+            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => {
+                self.inventory.add(item, count)
+            }
+            _ => self.crafts.satchel_for_mut(id).add(id, count),
+        }
+    }
+    /// Why this recipe cannot be synthesized with this crystal now.
+    pub fn synthesis_blocker(&self, recipe: &craft::Recipe, crystal: u16) -> Option<Cancel> {
+        // re919: a key-item recipe without its key item is no recipe
+        // (LandSandBoat's CancelBadRecipe).
+        if !recipe.takes_crystal(crystal)
+            || (recipe.key_item != 0 && !self.crafts.extra.has_key(recipe.key_item))
+        {
+            return Some(Cancel::BadRecipe);
+        }
+        if self.craft_held(crystal) == 0
+            || recipe
+                .materials()
+                .iter()
+                .any(|(id, n)| self.craft_held(*id) < *n)
+        {
+            return Some(Cancel::Missing);
+        }
+        if let Some(c) = self.crafts.blocker(recipe) {
+            return Some(c);
+        }
+        let (result, _) = recipe.results[0];
+        if craft::item(result).is_some_and(|i| i.rare()) && self.craft_held(result) > 0 {
+            return Some(Cancel::RareItem);
+        }
+        // Room for every tier's quantity (the materials leave first).
+        let mut trial = self.clone();
+        trial.craft_take(crystal, 1);
+        for (id, n) in recipe.materials() {
+            trial.craft_take(id, n);
+        }
+        for (id, qty) in recipe.results {
+            if id == 0 || qty == 0 {
+                continue;
+            }
+            let mut t = trial.clone();
+            if !t.craft_give(id, u16::from(qty)) {
+                return Some(Cancel::NoRoom);
+            }
+        }
+        None
+    }
+    /// Why the craft's rank test cannot be taken now.
+    pub fn rank_test_blocker(&self, c: Craft) -> Option<String> {
+        if let Some(why) = self.crafts.test_blocker(c) {
+            return Some(why);
+        }
+        let item = self.crafts.test_ready(c)?;
+        (self.craft_held(item) == 0)
+            .then(|| format!("Bring the test item: {}", craft::item_name(item)))
+    }
+    /// re919: why the guild key item `id` cannot be bought now (the first
+    /// guild that sells it at the character's rank).
+    pub fn key_item_blocker(&self, id: u16) -> Option<String> {
+        if self.crafts.extra.has_key(id) {
+            return Some("Already held".into());
+        }
+        let offers: Vec<&craft::GuildKeyItem> = craft::guild_key_items()
+            .iter()
+            .filter(|k| k.id == id && k.sold())
+            .collect();
+        let Some(first) = offers.first() else {
+            return Some("No guild sells it".into());
+        };
+        let Some(k) = offers.iter().find(|k| self.crafts.rank(k.guild) >= k.rank) else {
+            return Some(format!(
+                "{} rank {} first",
+                first.guild.label(),
+                craft::rank_name(first.rank)
+            ));
+        };
+        (k.gil() > self.wallet.gil()).then(|| format!("Costs {} gil", k.gil()))
+    }
+    /// Why `count` of `item` cannot be bought now.
+    pub fn supply_buy_blocker(&self, item: u16, count: u16) -> Option<&'static str> {
+        let Some(price) = craft::item(item).and_then(|i| i.buy_price()) else {
+            return Some("The supplies do not sell that");
+        };
+        if count == 0 {
+            return Some("Choose how many");
+        }
+        if u64::from(price) * u64::from(count) > u64::from(self.wallet.gil()) {
+            return Some("Not enough gil");
+        }
+        let mut t = self.clone();
+        if !t.craft_give(item, count) {
+            return Some("No room for it");
+        }
+        None
+    }
+}
+
+pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
+    let tick = s.clock.ticks();
+    match intent {
+        Intent::Synthesize { recipe, crystal } => {
+            let Some(recipe) = craft::recipe(recipe) else {
+                s.battle.push(
+                    tick,
+                    crate::battle::Kind::SynthesisCanceled(Cancel::BadRecipe),
+                );
+                return Ok(false);
+            };
+            if let Some(why) = s.synthesis_blocker(recipe, crystal) {
+                s.battle
+                    .push(tick, crate::battle::Kind::SynthesisCanceled(why));
+                return Ok(false);
+            }
+            synthesize(s, recipe, crystal)?;
+            Ok(true)
+        }
+        Intent::RankTest(c) => {
+            if s.rank_test_blocker(c).is_some() {
+                return Ok(false);
+            }
+            let item = s.crafts.test_ready(c).ok_or("rank test")?;
+            if !s.craft_take(item, 1) {
+                return Ok(false);
+            }
+            let rank = s.crafts.advance(c)?;
+            s.battle
+                .push(tick, crate::battle::Kind::CraftRank { craft: c, rank });
+            Ok(true)
+        }
+        Intent::Renounce(c) => {
+            let limit = s.session_rules.craft_limit();
+            if !s.crafts.renounceable(c, limit) {
+                return Ok(false);
+            }
+            s.crafts.renounce(c, limit)?;
+            s.battle
+                .push(tick, crate::battle::Kind::CraftRenounced { craft: c });
+            Ok(true)
+        }
+        Intent::Buy { item, count } => {
+            if s.supply_buy_blocker(item, count).is_some() {
+                return Ok(false);
+            }
+            let price = craft::item(item)
+                .and_then(|i| i.buy_price())
+                .ok_or("supply price")?
+                * u32::from(count);
+            let mut next = s.clone();
+            if !next.wallet.debit(price) || !next.craft_give(item, count) {
+                return Ok(false);
+            }
+            *s = next;
+            s.battle.push(
+                tick,
+                crate::battle::Kind::CraftSupply {
+                    item,
+                    count,
+                    gil: price,
+                    bought: true,
+                },
+            );
+            Ok(true)
+        }
+        Intent::KeyItem(id) => {
+            if s.key_item_blocker(id).is_some() {
+                return Ok(false);
+            }
+            let gil = craft::guild_key_items()
+                .iter()
+                .find(|k| k.id == id && k.sold())
+                .map(|k| k.gil())
+                .ok_or("key item price")?;
+            let mut next = s.clone();
+            if !next.wallet.debit(gil) || !next.crafts.extra.grant_key(id) {
+                return Ok(false);
+            }
+            *s = next;
+            s.battle
+                .push(tick, crate::battle::Kind::CraftKeyItem { id, gil });
+            Ok(true)
+        }
+        Intent::Sell { item, count } => {
+            let Some(price) = craft::item(item).and_then(|i| i.sell_price()) else {
+                return Ok(false);
+            };
+            let gil = price * u32::from(count);
+            let mut next = s.clone();
+            if count == 0
+                || !next.crafts.satchel_for_mut(item).remove(item, count)
+                || !next.wallet.credit(gil)
+            {
+                return Ok(false);
+            }
+            *s = next;
+            s.battle.push(
+                tick,
+                crate::battle::Kind::CraftSupply {
+                    item,
+                    count,
+                    gil,
+                    bought: false,
+                },
+            );
+            Ok(true)
+        }
+    }
+}
+
+fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(), String> {
+    let tick = s.clock.ticks();
+    if !s.craft_take(crystal, 1) {
+        return Err("synthesis crystal".into());
+    }
+    let outcome = if recipe.desynth {
+        s.crafts.desynth_outcome(recipe)
+    } else {
+        s.crafts.outcome(recipe)
+    };
+    let materials = recipe.materials();
+    let broke = matches!(outcome, Outcome::Break(_));
+    if broke {
+        s.battle.push(tick, crate::battle::Kind::SynthesisFailed);
+        // Each ingredient slot is checked on its own.
+        for id in recipe.ingredients.iter().copied().filter(|i| *i != 0) {
+            if s.crafts.loses(id) {
+                if !s.craft_take(id, 1) {
+                    return Err("synthesis material".into());
+                }
+                s.battle
+                    .push(tick, crate::battle::Kind::SynthesisLost { item: id });
+            }
+        }
+    } else {
+        for (id, n) in &materials {
+            if !s.craft_take(*id, *n) {
+                return Err("synthesis material".into());
+            }
+        }
+        let tier = match outcome {
+            Outcome::High(t) => usize::from(t),
+            _ => 0,
+        };
+        let (mut item, mut qty) = recipe.results[tier];
+        if item == 0 || qty == 0 {
+            (item, qty) = recipe.results[0];
+        }
+        if !s.craft_give(item, u16::from(qty)) {
+            return Err("synthesis result room".into());
+        }
+        s.battle.push(
+            tick,
+            if recipe.desynth {
+                crate::battle::Kind::Desynthesized {
+                    item,
+                    count: qty,
+                    quality: tier as u8,
+                }
+            } else {
+                crate::battle::Kind::Synthesized {
+                    item,
+                    count: qty,
+                    quality: tier as u8,
+                }
+            },
+        );
+    }
+    let percent = s.session_rules.skill_up_percent();
+    let limit = s.session_rules.craft_limit();
+    for change in s.crafts.skill_up(recipe, broke, percent, limit) {
+        s.battle.push(tick, crate::battle::Kind::CraftSkill(change));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn intents_round_trip_canonically() {
+        for i in [
+            Intent::Synthesize {
+                recipe: 2,
+                crystal: 4098,
+            },
+            Intent::RankTest(Craft::Cooking),
+            Intent::Renounce(Craft::Smithing),
+            Intent::Buy {
+                item: 688,
+                count: 12,
+            },
+            Intent::Sell {
+                item: 705,
+                count: 3,
+            },
+            Intent::KeyItem(1986),
+        ] {
+            assert_eq!(Intent::decode(&i.encode()), Ok(i));
+        }
+        assert!(Intent::decode(&[2, 9, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[2, 1, 1, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[7, 0, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[6, 1, 0, 1, 0, 0, 0, 0]).is_err());
+    }
+}

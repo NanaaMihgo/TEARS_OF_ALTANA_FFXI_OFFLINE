@@ -1,0 +1,225 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the teleport tables of
+# content/lsb/homepoints.tsv, survival-guides.tsv, outposts.tsv,
+# outpost-overseers.tsv, outpost-teleporters.tsv and soa.tsv.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): its keys are LandSandBoat's menu, entity and unlock indices,
+# and its notes quote LandSandBoat's values; see NOTICE and
+# docs/research/provenance.md.
+# Modified: the corrected positions, arrivals and owned entity indices
+# are ENGINE-AUTHORED from the owned client (header below).
+#
+# FFXI New Engine: engine-authored corrections to the LandSandBoat teleport
+# tables (re751, world_core::warp_network). ENGINE-AUTHORED.
+# Columns: kind  key  what  values...  note
+#   kind    hp (key = Home Point menu index), guide (Survival Guide menu
+#           index), outpost (region), overseer / teleporter (key = zone:index,
+#           the LandSandBoat entity index).
+#   what    site x y z heading: where the site stands (engine frame, feet;
+#           heading in degrees); arrival x y z heading: where its warp
+#           arrives; entity index: the owned entity index (hex) in this
+#           client when it differs; skip: leave the row out.
+#           re817: waypoint (key = the Waypoint's unlock slot) arrival x y z
+#           - : its warp's arrival position (the facing kept).
+#   note    why (always given).
+guide	0	arrival	-175.21	-4.0	80.0	90	LandSandBoat gives the arrival a height of -4 (engine +4, in the air); the book stands at server y 4 (engine -4), so the arrival keeps the book floor
+guide	15	entity	17c	owned entity-name table of this client: "Survival Guide" is row 17c (LandSandBoat 17d)
+guide	31	entity	178	owned entity-name table of this client: "Survival Guide" is row 178 (LandSandBoat 1bf)
+hp	76	entity	1c7	owned entity-name table of this client: "Home Point #1" is row 1c7 (LandSandBoat 1c8)
+hp	77	entity	1c8	owned entity-name table of this client: "Home Point #2" is row 1c8 (LandSandBoat 1c9)
+hp	78	entity	1c9	owned entity-name table of this client: "Home Point #3" is row 1c9 (LandSandBoat 1ca)
+hp	79	entity	1ca	owned entity-name table of this client: "Home Point #4" is row 1ca (LandSandBoat 1cb)
+hp	80	entity	1cb	owned entity-name table of this client: "Home Point #5" is row 1cb (LandSandBoat 1cc)
+hp	81	entity	1ef	owned entity-name table of this client: "Home Point #1" is row 1ef (LandSandBoat 1f0)
+hp	82	entity	1e7	owned entity-name table of this client: "Home Point #1" is row 1e7 (LandSandBoat 1e8)
+guide	65	entity	118	owned entity-name table of this client: "Survival Guide" is row 118 (LandSandBoat 119)
+hp	83	entity	104	owned entity-name table of this client: "Home Point #1" is row 104 (LandSandBoat 107)
+guide	66	entity	18c	owned entity-name table of this client: "Survival Guide" is row 18c (LandSandBoat 18d)
+overseer	24:15a	entity	159	owned entity-name table of this client: "Jemmoquel, R.K." is row 159 (LandSandBoat 15a)
+overseer	24:15b	entity	15a	owned entity-name table of this client: "Yoram, I.M." is row 15a (LandSandBoat 15b)
+overseer	24:15c	entity	15b	owned entity-name table of this client: "Teldo-Moroldo, W.W." is row 15b (LandSandBoat 15c)
+hp	117	entity	18a	owned entity-name table of this client: "Home Point #1" is row 18a (LandSandBoat 18b)
+guide	67	entity	17b	owned entity-name table of this client: "Survival Guide" is row 17b (LandSandBoat 17c)
+guide	4	entity	0b8	owned entity-name table of this client: "Survival Guide" is row 0b8 (LandSandBoat 0b9)
+guide	68	entity	13e	owned entity-name table of this client: "Survival Guide" is row 13e (LandSandBoat 13f)
+guide	69	entity	119	owned entity-name table of this client: "Survival Guide" is row 119 (LandSandBoat 11a)
+hp	73	entity	0fa	owned entity-name table of this client: "Home Point #1" is row 0fa (LandSandBoat 0fb)
+hp	84	entity	12f	owned entity-name table of this client: "Home Point #1" is row 12f (LandSandBoat 130)
+hp	85	entity	264	owned entity-name table of this client: "Home Point #1" is row 264 (LandSandBoat 265)
+hp	86	entity	265	owned entity-name table of this client: "Home Point #2" is row 265 (LandSandBoat 266)
+hp	87	entity	266	owned entity-name table of this client: "Home Point #3" is row 266 (LandSandBoat 267)
+hp	88	entity	1cc	owned entity-name table of this client: "Home Point #1" is row 1cc (LandSandBoat 1cd)
+hp	89	entity	232	owned entity-name table of this client: "Home Point #1" is row 232 (LandSandBoat 233)
+guide	5	entity	274	owned entity-name table of this client: "Survival Guide" is row 274 (LandSandBoat 273)
+guide	70	entity	2c6	owned entity-name table of this client: "Survival Guide" is row 2c6 (LandSandBoat 2da)
+hp	74	entity	19a	owned entity-name table of this client: "Home Point #1" is row 19a (LandSandBoat 1c4)
+guide	74	entity	089	owned entity-name table of this client: "Survival Guide" is row 089 (LandSandBoat 08a)
+guide	75	entity	29b	owned entity-name table of this client: "Survival Guide" is row 29b (LandSandBoat 2a4)
+hp	90	entity	229	owned entity-name table of this client: "Home Point #1" is row 229 (LandSandBoat 22c)
+guide	72	entity	2dc	owned entity-name table of this client: "Survival Guide" is row 2dc (LandSandBoat 2e1)
+hp	75	entity	227	owned entity-name table of this client: "Home Point #1" is row 227 (LandSandBoat 257)
+guide	76	entity	22f	owned entity-name table of this client: "Survival Guide" is row 22f (LandSandBoat 25f)
+hp	68	entity	1df	owned entity-name table of this client: "Home Point #1" is row 1df (LandSandBoat 1e0)
+guide	79	entity	3be	owned entity-name table of this client: "Survival Guide" is row 3be (LandSandBoat 3bf)
+guide	86	entity	325	owned entity-name table of this client: "Survival Guide" is row 325 (LandSandBoat 326)
+guide	92	entity	384	owned entity-name table of this client: "Survival Guide" is row 384 (LandSandBoat 385)
+guide	6	entity	2e8	owned entity-name table of this client: "Survival Guide" is row 2e8 (LandSandBoat 2e9)
+overseer	100:2c5	entity	2c4	owned entity-name table of this client: "Doladepaiton, R.K." is row 2c4 (LandSandBoat 2c5)
+overseer	100:2c6	entity	2c5	owned entity-name table of this client: "Yoshihiro, I.M." is row 2c5 (LandSandBoat 2c6)
+overseer	100:2c7	entity	2c6	owned entity-name table of this client: "Kyanta-Pakyanta, W.W." is row 2c6 (LandSandBoat 2c7)
+guide	10	entity	2d1	owned entity-name table of this client: "Survival Guide" is row 2d1 (LandSandBoat 2d4)
+guide	11	entity	29c	owned entity-name table of this client: "Survival Guide" is row 29c (LandSandBoat 29d)
+overseer	103:25d	entity	25c	owned entity-name table of this client: "Quanteilleron, R.K." is row 25c (LandSandBoat 25d)
+overseer	103:25e	entity	25d	owned entity-name table of this client: "Tsunashige, I.M." is row 25d (LandSandBoat 25e)
+overseer	103:25f	entity	25e	owned entity-name table of this client: "Nyata-Mobuta, W.W." is row 25e (LandSandBoat 25f)
+guide	16	entity	2ea	owned entity-name table of this client: "Survival Guide" is row 2ea (LandSandBoat 2eb)
+overseer	104:288	entity	287	owned entity-name table of this client: "Chaplion, R.K." is row 287 (LandSandBoat 288)
+overseer	104:289	entity	288	owned entity-name table of this client: "Takamoto, I.M." is row 288 (LandSandBoat 289)
+overseer	104:28a	entity	289	owned entity-name table of this client: "Bubchu-Bibinchu, W.W." is row 289 (LandSandBoat 28a)
+guide	17	entity	29e	owned entity-name table of this client: "Survival Guide" is row 29e (LandSandBoat 2a5)
+guide	20	entity	2d9	owned entity-name table of this client: "Survival Guide" is row 2d9 (LandSandBoat 2da)
+overseer	106:29c	entity	29b	owned entity-name table of this client: "Ennigreaud, R.K." is row 29b (LandSandBoat 29c)
+overseer	106:29d	entity	29c	owned entity-name table of this client: "Shigezane, I.M." is row 29c (LandSandBoat 29d)
+overseer	106:29e	entity	29d	owned entity-name table of this client: "Kuuwari-Aori, W.W." is row 29d (LandSandBoat 29e)
+guide	12	entity	275	owned entity-name table of this client: "Survival Guide" is row 275 (LandSandBoat 278)
+guide	24	entity	2bc	owned entity-name table of this client: "Survival Guide" is row 2bc (LandSandBoat 2bd)
+overseer	109:286	entity	285	owned entity-name table of this client: "Mesachedeau, R.K." is row 285 (LandSandBoat 286)
+overseer	109:287	entity	286	owned entity-name table of this client: "Souun, I.M." is row 286 (LandSandBoat 287)
+overseer	109:288	entity	287	owned entity-name table of this client: "Mokto-Lankto, W.W." is row 287 (LandSandBoat 288)
+guide	25	entity	286	owned entity-name table of this client: "Survival Guide" is row 286 (LandSandBoat 28a)
+guide	40	entity	1be	owned entity-name table of this client: "Survival Guide" is row 1be (LandSandBoat 1c7)
+overseer	111:159	entity	150	owned entity-name table of this client: "Parledaire, R.K." is row 150 (LandSandBoat 159)
+overseer	111:15a	entity	151	owned entity-name table of this client: "Akane, I.M." is row 151 (LandSandBoat 15a)
+overseer	111:15b	entity	152	owned entity-name table of this client: "Ryunchi-Pauchi, W.W." is row 152 (LandSandBoat 15b)
+guide	42	entity	191	owned entity-name table of this client: "Survival Guide" is row 191 (LandSandBoat 196)
+overseer	112:146	entity	141	owned entity-name table of this client: "Jeantelas, R.K." is row 141 (LandSandBoat 146)
+overseer	112:147	entity	142	owned entity-name table of this client: "Kaya, I.M." is row 142 (LandSandBoat 147)
+overseer	112:148	entity	143	owned entity-name table of this client: "Magumo-Yagimo, W.W." is row 143 (LandSandBoat 148)
+hp	91	entity	1d1	owned entity-name table of this client: "Home Point #1" is row 1d1 (LandSandBoat 1d2)
+guide	53	entity	1d0	owned entity-name table of this client: "Survival Guide" is row 1d0 (LandSandBoat 1d1)
+overseer	113:199	entity	198	owned entity-name table of this client: "Salimardi, R.K." is row 198 (LandSandBoat 199)
+overseer	113:19a	entity	199	owned entity-name table of this client: "Sarmistha, I.M." is row 199 (LandSandBoat 19a)
+overseer	113:19b	entity	19a	owned entity-name table of this client: "Voranbo-Natanbo, W.W." is row 19a (LandSandBoat 19b)
+guide	50	entity	1fc	owned entity-name table of this client: "Survival Guide" is row 1fc (LandSandBoat 1fd)
+overseer	114:1d3	entity	1d2	owned entity-name table of this client: "Eaulevisat, R.K." is row 1d2 (LandSandBoat 1d3)
+overseer	114:1d4	entity	1d3	owned entity-name table of this client: "Lindgard, I.M." is row 1d3 (LandSandBoat 1d4)
+overseer	114:1d5	entity	1d4	owned entity-name table of this client: "Variko-Njariko, W.W." is row 1d4 (LandSandBoat 1d5)
+guide	28	entity	293	owned entity-name table of this client: "Survival Guide" is row 293 (LandSandBoat 299)
+overseer	115:23e	entity	238	owned entity-name table of this client: "Naguipeillont, R.K." is row 238 (LandSandBoat 23e)
+overseer	115:23f	entity	239	owned entity-name table of this client: "Ryokei, I.M." is row 239 (LandSandBoat 23f)
+overseer	115:240	entity	23a	owned entity-name table of this client: "Roshina-Kuleshuna, W.W." is row 23a (LandSandBoat 240)
+guide	32	entity	2a3	owned entity-name table of this client: "Survival Guide" is row 2a3 (LandSandBoat 2a6)
+guide	33	entity	2a8	owned entity-name table of this client: "Survival Guide" is row 2a8 (LandSandBoat 2a9)
+overseer	118:25e	entity	25d	owned entity-name table of this client: "Bonbavour, R.K." is row 25d (LandSandBoat 25e)
+overseer	118:25f	entity	25e	owned entity-name table of this client: "Ishin, I.M." is row 25e (LandSandBoat 25f)
+overseer	118:260	entity	25f	owned entity-name table of this client: "Ganemu-Punnemu, W.W." is row 25f (LandSandBoat 260)
+guide	36	entity	2a9	owned entity-name table of this client: "Survival Guide" is row 2a9 (LandSandBoat 2aa)
+overseer	119:277	entity	276	owned entity-name table of this client: "Chegourt, R.K." is row 276 (LandSandBoat 277)
+overseer	119:278	entity	277	owned entity-name table of this client: "Akane, I.M." is row 277 (LandSandBoat 278)
+overseer	119:279	entity	278	owned entity-name table of this client: "Donmo-Boronmo, W.W." is row 278 (LandSandBoat 279)
+guide	37	entity	237	owned entity-name table of this client: "Survival Guide" is row 237 (LandSandBoat 23b)
+guide	47	entity	25a	owned entity-name table of this client: "Survival Guide" is row 25a (LandSandBoat 25b)
+overseer	121:215	entity	214	owned entity-name table of this client: "Credaurion, R.K." is row 214 (LandSandBoat 215)
+overseer	121:216	entity	215	owned entity-name table of this client: "Calliope, I.M." is row 215 (LandSandBoat 216)
+overseer	121:217	entity	216	owned entity-name table of this client: "Ajimo-Majimo, W.W." is row 216 (LandSandBoat 217)
+guide	48	entity	147	owned entity-name table of this client: "Survival Guide" is row 147 (LandSandBoat 148)
+guide	57	entity	28a	owned entity-name table of this client: "Survival Guide" is row 28a (LandSandBoat 28b)
+overseer	123:240	entity	23f	owned entity-name table of this client: "Zorchorevi, R.K." is row 23f (LandSandBoat 240)
+overseer	123:241	entity	240	owned entity-name table of this client: "Mahol, I.M." is row 240 (LandSandBoat 241)
+overseer	123:242	entity	241	owned entity-name table of this client: "Uphra-Kophra, W.W." is row 241 (LandSandBoat 242)
+guide	61	entity	250	owned entity-name table of this client: "Survival Guide" is row 250 (LandSandBoat 251)
+overseer	124:212	entity	211	owned entity-name table of this client: "Ilieumort, R.K." is row 211 (LandSandBoat 212)
+overseer	124:213	entity	212	owned entity-name table of this client: "Mintoo, I.M." is row 212 (LandSandBoat 213)
+overseer	124:214	entity	213	owned entity-name table of this client: "Etaj-Pohtaj, W.W." is row 213 (LandSandBoat 214)
+guide	51	entity	258	owned entity-name table of this client: "Survival Guide" is row 258 (LandSandBoat 25b)
+hp	114	entity	202	owned entity-name table of this client: "Home Point #1" is row 202 (LandSandBoat 209)
+guide	44	entity	1f7	owned entity-name table of this client: "Survival Guide" is row 1f7 (LandSandBoat 1fe)
+overseer	126:19a	entity	193	owned entity-name table of this client: "Pitoire, R.K." is row 193 (LandSandBoat 19a)
+overseer	126:19b	entity	194	owned entity-name table of this client: "Sasa, I.M." is row 194 (LandSandBoat 19b)
+overseer	126:19c	entity	195	owned entity-name table of this client: "Tsonga-Hoponga, W.W." is row 195 (LandSandBoat 19c)
+guide	45	entity	066	owned entity-name table of this client: "Survival Guide" is row 066 (LandSandBoat 067)
+guide	54	entity	063	owned entity-name table of this client: "Survival Guide" is row 063 (LandSandBoat 064)
+hp	59	entity	1a5	owned entity-name table of this client: "Home Point #1" is row 1a5 (LandSandBoat 1a9)
+hp	60	entity	1a6	owned entity-name table of this client: "Home Point #2" is row 1a6 (LandSandBoat 1aa)
+hp	61	entity	1a7	owned entity-name table of this client: "Home Point #3" is row 1a7 (LandSandBoat 1ab)
+hp	62	entity	1a8	owned entity-name table of this client: "Home Point #4" is row 1a8 (LandSandBoat 1ac)
+hp	63	entity	1a9	owned entity-name table of this client: "Home Point #5" is row 1a9 (LandSandBoat 1ad)
+guide	64	entity	1b3	owned entity-name table of this client: "Survival Guide" is row 1b3 (LandSandBoat 1b7)
+guide	7	entity	105	owned entity-name table of this client: "Survival Guide" is row 105 (LandSandBoat 106)
+hp	52	entity	0f6	owned entity-name table of this client: "Home Point #1" is row 0f6 (LandSandBoat 0f7)
+hp	53	entity	1b1	owned entity-name table of this client: "Home Point #1" is row 1b1 (LandSandBoat 1b5)
+hp	54	entity	1e0	owned entity-name table of this client: "Home Point #1" is row 1e0 (LandSandBoat 1e4)
+guide	26	entity	220	owned entity-name table of this client: "Survival Guide" is row 220 (LandSandBoat 221)
+guide	18	entity	217	owned entity-name table of this client: "Survival Guide" is row 217 (LandSandBoat 218)
+guide	38	entity	22e	owned entity-name table of this client: "Survival Guide" is row 22e (LandSandBoat 230)
+hp	92	entity	1ff	owned entity-name table of this client: "Home Point #1" is row 1ff (LandSandBoat 203)
+hp	71	entity	0ba	owned entity-name table of this client: "Home Point #1" is row 0ba (LandSandBoat 0bc)
+guide	62	entity	22a	owned entity-name table of this client: "Survival Guide" is row 22a (LandSandBoat 22b)
+hp	57	entity	208	owned entity-name table of this client: "Home Point #1" is row 208 (LandSandBoat 209)
+hp	93	entity	209	owned entity-name table of this client: "Home Point #2" is row 209 (LandSandBoat 20a)
+guide	43	entity	159	owned entity-name table of this client: "Survival Guide" is row 159 (LandSandBoat 15a)
+hp	58	entity	14e	owned entity-name table of this client: "Home Point #1" is row 14e (LandSandBoat 151)
+guide	41	entity	0ec	owned entity-name table of this client: "Survival Guide" is row 0ec (LandSandBoat 0ee)
+guide	8	entity	156	owned entity-name table of this client: "Survival Guide" is row 156 (LandSandBoat 158)
+hp	115	entity	1a0	owned entity-name table of this client: "Home Point #1" is row 1a0 (LandSandBoat 1a1)
+guide	29	entity	19f	owned entity-name table of this client: "Survival Guide" is row 19f (LandSandBoat 1a0)
+guide	21	entity	079	owned entity-name table of this client: "Survival Guide" is row 079 (LandSandBoat 080)
+guide	22	entity	1bc	owned entity-name table of this client: "Survival Guide" is row 1bc (LandSandBoat 1c0)
+guide	55	entity	199	owned entity-name table of this client: "Survival Guide" is row 199 (LandSandBoat 19a)
+guide	46	entity	166	owned entity-name table of this client: "Survival Guide" is row 166 (LandSandBoat 167)
+guide	9	entity	209	owned entity-name table of this client: "Survival Guide" is row 209 (LandSandBoat 245)
+guide	30	entity	117	owned entity-name table of this client: "Survival Guide" is row 117 (LandSandBoat 118)
+guide	13	entity	1d4	owned entity-name table of this client: "Survival Guide" is row 1d4 (LandSandBoat 1d5)
+guide	19	entity	200	owned entity-name table of this client: "Survival Guide" is row 200 (LandSandBoat 201)
+guide	27	entity	181	owned entity-name table of this client: "Survival Guide" is row 181 (LandSandBoat 182)
+guide	39	entity	1ca	owned entity-name table of this client: "Survival Guide" is row 1ca (LandSandBoat 1cb)
+hp	56	entity	251	owned entity-name table of this client: "Home Point #1" is row 251 (LandSandBoat 25a)
+hp	96	entity	252	owned entity-name table of this client: "Home Point #2" is row 252 (LandSandBoat 25b)
+guide	56	entity	15b	owned entity-name table of this client: "Survival Guide" is row 15b (LandSandBoat 15c)
+guide	0	entity	1ae	owned entity-name table of this client: "Survival Guide" is row 1ae (LandSandBoat 1b0)
+guide	1	entity	137	owned entity-name table of this client: "Survival Guide" is row 137 (LandSandBoat 165)
+hp	16	entity	0d5	owned entity-name table of this client: "Home Point #1" is row 0d5 (LandSandBoat 0d6)
+hp	102	entity	0d6	owned entity-name table of this client: "Home Point #2" is row 0d6 (LandSandBoat 0d7)
+guide	2	entity	0fd	owned entity-name table of this client: "Survival Guide" is row 0fd (LandSandBoat 101)
+hp	29	entity	0fd	owned entity-name table of this client: "Home Point #1" is row 0fd (LandSandBoat 12d)
+hp	30	entity	0fe	owned entity-name table of this client: "Home Point #2" is row 0fe (LandSandBoat 12e)
+hp	31	entity	0ff	owned entity-name table of this client: "Home Point #3" is row 0ff (LandSandBoat 12f)
+guide	3	entity	105	owned entity-name table of this client: "Survival Guide" is row 105 (LandSandBoat 137)
+guide	52	entity	065	owned entity-name table of this client: "Survival Guide" is row 065 (LandSandBoat 093)
+guide	59	entity	08d	owned entity-name table of this client: "Survival Guide" is row 08d (LandSandBoat 08e)
+guide	60	entity	083	owned entity-name table of this client: "Survival Guide" is row 083 (LandSandBoat 084)
+guide	79	arrival	-193.62	7.82	-493.45	180	LandSandBoat's arrival stands inside a drawn shape of the owned zone model (warp_survey check drawn); the nearest clear standing point, 0.5 m away
+guide	80	entity	3f1	re797: owned entity-name table of this client: "Survival Guide" is row 3f1 (LandSandBoat 3f2), Batallia Downs [S]
+guide	87	entity	37f	re797: owned entity-name table of this client: "Survival Guide" is row 37f (LandSandBoat 380), Rolanberry Fields [S]
+guide	93	entity	38b	re797: owned entity-name table of this client: "Survival Guide" is row 38b (LandSandBoat 38c), Sauromugue Champaign [S]
+hp	69	entity	1fd	re800: owned entity-name table of this client: "Home Point #1" is row 1fd (LandSandBoat 1fe), Bastok Markets [S]
+hp	70	entity	1d4	re800: owned entity-name table of this client: "Home Point #1" is row 1d4 (LandSandBoat 1d5), Windurst Waters [S]
+guide	78	entity	360	re800: owned entity-name table of this client: "Survival Guide" is row 360 (LandSandBoat 361), East Ronfaure [S]
+guide	83	entity	3b4	re800: owned entity-name table of this client: "Survival Guide" is row 3b4 (LandSandBoat 3b5), North Gustaberg [S]
+guide	90	entity	3dd	re800: owned entity-name table of this client: "Survival Guide" is row 3dd (LandSandBoat 3de), West Sarutabaruta [S]
+guide	91	entity	35a	re802: owned entity-name table of this client: "Survival Guide" is row 35a (LandSandBoat 35b), Fort Karugo-Narugo [S]
+guide	88	entity	218	re802: owned entity-name table of this client: "Survival Guide" is row 218 (LandSandBoat 2e8), Crawlers' Nest [S]
+guide	85	entity	360	re806: owned entity-name table of this client: "Survival Guide" is row 360 (LandSandBoat 361), Vunkerl Inlet [S]
+guide	84	entity	36b	re806: owned entity-name table of this client: "Survival Guide" is row 36b (LandSandBoat 36c), Grauberg [S]
+guide	94	entity	261	re806: owned entity-name table of this client: "Survival Guide" is row 261 (LandSandBoat 262), Garlaige Citadel [S]
+guide	81	entity	304	re806: owned entity-name table of this client: "Survival Guide" is row 304 (LandSandBoat 30b), The Eldieme Necropolis [S]
+guide	95	entity	380	re855: owned entity-name table of this client: "Survival Guide" is row 380 (LandSandBoat 381), Beaucedine Glacier [S]
+hp	111	entity	37b	re860: owned entity-name table of this client: "Home Point #1" is row 37b (LandSandBoat 37c), Xarcabard [S]
+hp	111	site	223.0	13.53	-252.0	-135	re860: ENGINE-AUTHORED: LandSandBoat's Xarcabard [S] crystal (223.333, 13.427, -254.167 engine) stands on a seam of the owned floor too steep to stand on (normal 0.69) at the foot of the cliff; 2.2 m north on the same floor (normal 0.90), its facing kept
+hp	111	arrival	223.0	12.98	-250.0	90	re860: ENGINE-AUTHORED: LandSandBoat's arrival (223, 13, -254 engine) lies within the crystal's clearance on the steep seam; 2 m north of the moved crystal on the owned floor (normal 0.95), its facing kept
+guide	96	entity	311	re905: owned entity-name table of this client: "Survival Guide" is row 311 (LandSandBoat 312), Castle Zvahl Baileys [S]
+hp	113	entity	2c3	re911: owned entity-name table of this client: "Home Point #1" is row 2c3 (LandSandBoat 2c4), Castle Zvahl Keep [S]
+# re816: the Adoulin block's own name tables (slot 86235 + zone).
+hp	44	entity	073	owned entity-name table of this client (Western Adoulin): "Home Point #1" is row 073 (LandSandBoat 074)
+hp	109	entity	074	owned entity-name table of this client (Western Adoulin): "Home Point #2" is row 074 (LandSandBoat 075)
+hp	45	entity	057	owned entity-name table of this client (Eastern Adoulin): "Home Point #1" is row 057 (LandSandBoat 058)
+hp	110	entity	058	owned entity-name table of this client (Eastern Adoulin): "Home Point #2" is row 058 (LandSandBoat 059)
+hp	46	entity	24b	owned entity-name table of this client (Ceizak Battlegrounds): "Home Point #1" is row 24b (LandSandBoat 24c)
+hp	47	entity	263	re871: owned entity-name table of this client (Foret de Hennetiel): "Home Point #1" is row 263 (LandSandBoat 264)
+hp	51	entity	172	re911: owned entity-name table of this client (Kamihr Drifts): "Home Point #1" is row 172 (LandSandBoat 175)
+guide	97	entity	135	owned entity-name table of this client (Eastern Adoulin): "Survival Guide" is row 135 (LandSandBoat 133)
+# re817: Waypoint arrivals (owned collision, asset_cache::area's owned test).
+waypoint	6	arrival	174.783	-3.85	-35.915	-	LandSandBoat's Big Bridge arrival (1.7 m beside the Waypoint) has no standing room on the owned bridge; 0.13 m nearer the Waypoint it stands
+waypoint	10	arrival	-78.544	0.15	-63.926	-	LandSandBoat's Scout's Coalition arrival is 1 m from the Waypoint (inside the engine's 1.4 m clearance) on a slope with no standing ring; 0.6 m further out on the same line it stands
+waypoint	14	arrival	-42.065	0.15	-90.579	-	LandSandBoat's Auction House arrival is 1 m from the Waypoint (inside the engine's 1.4 m clearance) on a slope with no standing ring; 0.6 m further out on the same line it stands
+hp	49	entity	27d	owned entity-name table of this client: "Home Point #1" is row 27d (LandSandBoat 27e) (re839, Yorcia Weald)

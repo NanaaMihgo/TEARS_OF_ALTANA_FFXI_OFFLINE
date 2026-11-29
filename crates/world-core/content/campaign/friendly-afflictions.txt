@@ -1,0 +1,11 @@
+# Friendly Silence/Paralyze policy for the nation-finale content revision.
+# Normal 60 Hz time; pause freezes timers. Durations/proc rate are encounter
+# approximations, not a claim of a recovered retail formula.
+FFXI_FRIENDLY_AFFLICTIONS 1
+actors player companion-roster-1-through-6
+silence max-ticks 7200 blocks-spells interrupts-paid-casts
+paralyze max-ticks 10800 chance-percent 20
+paralyze spell no-mp-no-spell-recast retry-ticks 120
+paralyze normal-ability spend-recast special-ability no-recast retry-ticks 120
+paralyze melee lose-round item consume weapon-skill unaffected
+policy extend-duration-max death-clear benched-timers-run travel-retain pause-freeze

@@ -1,0 +1,42 @@
+# FFXI New Engine: Boom or Bust, Teodor's dice game at Masad (Western
+# Adoulin event 134; Seekers of Adoulin 3-4-0 The Man in Black and 3-4-1 To
+# the Victor), re907 (world_core::soa::boom_or_bust). The owned event plays
+# the game and asks the server for every throw by an event update (op 0x43,
+# its option in zone work 0x1001); the server's reply writes the eight event
+# parameters (zone work 0x1002..0x1009). These are the values of the
+# server's rules.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the local re750
+# clone (not fetched): scripts/missions/soa/helpers.lua (the 3-4/3-5
+# minigame helpers: getShotTotal, chooseTeodorAction,
+# updateMinigameEvent), scripts/missions/soa/3_4_0_The_Man_in_Black.lua and
+# 3_4_1_To_the_Victor.lua (event 134's first parameter and its finish).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (values; no code); see docs/research/provenance.md (re907).
+# ENGINE rows are marked in the note column.
+# Columns: name  value  note
+die_faces	6	a throw is 1 to this many (math.randomInt(1, 6))
+bust_above	11	a total above this busts and counts 0 (getShotTotal)
+shoot_chance	100	Teodor throws with this chance in percent (rollThreshold) ...
+shoot_from	5	... less shoot_step for every point of his total above this
+shoot_step	20	... (100 - max(total - 5, 0) * 20)
+crooked_chance	20	Teodor's crooked die, in percent, once per game from turn 2
+trick_unused	128	the last reply parameter of a throw while the player's trick is unused
+trick_used	4	... and once it is used (updateMinigameEvent's trickMask)
+action_shoot	0	Teodor's action codes (reply parameter 7)
+action_stay	1
+action_switch	3
+action_crooked	4
+option_shoot	0	the player's options (zone work 0x1001; low three bits for the tricks)
+option_stay	1
+option_peek	2
+option_switch	3	player slot (option >> 3) & 15, Teodor's slot (option >> 7) & 15
+option_crooked	4	Teodor's slot option >> 7
+result_win	1	a game's result (reply parameter 1 of a stay both sides took)
+result_lose	2
+result_tie	3
+first_time	0	event 134's first parameter on 3-4-0
+again	1	... on 3-4-1 (To the Victor's Status: 1 the first time, 2 after a loss)
+after_loss	2
+won	0	event 134's finish option that wins the match (event 153 follows)
+session_bits	2	the record (wins, losses, ties) packed 2 bits each into reply parameter 8

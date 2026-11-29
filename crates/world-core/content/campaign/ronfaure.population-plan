@@ -1,0 +1,13 @@
+# Authored offline camp, not retail spawn coordinates or nocturnal schedules.
+# Existing actors/entry remain exact; new points surveyed on owned collision.
+# id role x y z radius height
+0x01064006 hostile -139 59.66532 235 0.3 1.2
+0x01064007 hostile -151 59.443428 235 0.3 1.2
+0x010642fd interactable -139 59.9 251 0.3 1.2
+0x01064015 hostile -135 58.642723 225 0.3 1.2
+0x01064016 hostile -145 56.591763 225 0.3 1.2
+0x0106403c hostile -135 56.486458 209 0.3 1.2
+0x0106403d hostile -151 53.230022 215 0.3 1.2
+# Mission 1-1: checked Orcish Fodder IDs, on surveyed terrain south of camp.
+0x01064046 hostile -149 50.625 199 0.3 1.8
+0x01064057 hostile -149 50.685 195 0.3 1.8

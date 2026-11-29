@@ -1,0 +1,11 @@
+# Enspell II metadata: Windower Resources spell rows 312-317 (RDM levels,
+# MP, cast and recast). Scroll IDs 4722-4727 are provisional public-roster
+# candidates, not owned-client verified. Duration is 180s from the 2009
+# announcement. Potency, 7,000-gil price, and stacking are authored offline:
+# +8 at first activation, +2 on repeat, cap five activations (+16 total).
+spell.enfire.ii|1|312|4722|Enfire II|24|180|1800|0,0,0,0,58,0|Enspell|8|7000|windower-resource
+spell.enblizzard.ii|1|313|4723|Enblizzard II|24|180|1800|0,0,0,0,56,0|Enspell|8|7000|windower-resource
+spell.enaero.ii|1|314|4724|Enaero II|24|180|1800|0,0,0,0,54,0|Enspell|8|7000|windower-resource
+spell.enstone.ii|1|315|4725|Enstone II|24|180|1800|0,0,0,0,52,0|Enspell|8|7000|windower-resource
+spell.enthunder.ii|1|316|4726|Enthunder II|24|180|1800|0,0,0,0,50,0|Enspell|8|7000|windower-resource
+spell.enwater.ii|1|317|4727|Enwater II|24|180|1800|0,0,0,0,60,0|Enspell|8|7000|windower-resource

@@ -1,0 +1,1697 @@
+# FFXI New Engine: LandSandBoat job points and gifts (re799, world_core::job_points).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/job_points.sql (217 job point types: id, name, value per
+#   rank), sql/job_point_gifts.sql (1,455 gifts: job, job points spent,
+#   modifier, value, description without its job prefix), data/enums/mod.yaml
+#   (modifier names) and the constants of src/map/job_points.h
+#   (JOBPOINTS_MAX 500, JOBPOINTS_CAPACITY_MAX 30000, 10 types a job, a rank
+#   costs its new rank, 20 ranks), by
+#   <work-dir>/re799/py/gen_job_points.py.
+# The type id is 0x20 * job + index (the client's menu order). Three DRK
+#   types the client lists are not in LandSandBoat's table: their rows say
+#   `-` for the value (raisable, no effect).
+# category <id> <job> <index> <key or -> <value per rank or ->
+# gift <job> <job points spent> <modifier id> <modifier name> <value> <description>
+FFXI_LSB_JOB_POINTS 1
+capacity	30000
+stock	500
+ranks	20
+category	32	war	0	mighty_strikes_effect	2
+category	33	war	1	berserk_effect	4
+category	34	war	2	brazen_rush_effect	2
+category	35	war	3	defender_effect	3
+category	36	war	4	warcry_effect	3
+category	37	war	5	aggressor_effect	1
+category	38	war	6	retaliation_effect	1
+category	39	war	7	restraint_effect	2
+category	40	war	8	blood_rage_effect	1
+category	41	war	9	double_attack_effect	1
+category	64	mnk	0	hundred_fists_effect	2
+category	65	mnk	1	dodge_effect	2
+category	66	mnk	2	inner_strength_effect	2
+category	67	mnk	3	focus_effect	2
+category	68	mnk	4	chakra_effect	1
+category	69	mnk	5	counterstance_effect	2
+category	70	mnk	6	footwork_effect	1
+category	71	mnk	7	perfect_counter_effect	1
+category	72	mnk	8	impetus_effect	2
+category	73	mnk	9	kick_attacks_effect	2
+category	96	whm	0	benediction_effect	1
+category	97	whm	1	divine_seal_effect	3
+category	98	whm	2	asylum_effect	4
+category	99	whm	3	magic_accuracy_bonus	1
+category	100	whm	4	afflatus_solace_effect	2
+category	101	whm	5	afflatus_misery_effect	2
+category	102	whm	6	divine_caress_duration	2
+category	103	whm	7	sacrosanctity_effect	1
+category	104	whm	8	regen_duration	3
+category	105	whm	9	bar_spell_effect	2
+category	128	blm	0	manafont_effect	3
+category	129	blm	1	elemental_seal_effect	3
+category	130	blm	2	subtle_sorcery_effect	1
+category	131	blm	3	magic_burst_damage_bonus	1
+category	132	blm	4	mana_wall_effect	1
+category	133	blm	5	magic_accuracy_bonus	1
+category	134	blm	6	enmity_douse_recast	2
+category	135	blm	7	manawell_effect	1
+category	136	blm	8	magic_burst_enmity_decrease	1
+category	137	blm	9	magic_damage_bonus	1
+category	160	rdm	0	chainspell_effect	2
+category	161	rdm	1	convert_effect	1
+category	162	rdm	2	stymie_effect	1
+category	163	rdm	3	magic_accuracy_bonus	1
+category	164	rdm	4	composure_effect	1
+category	165	rdm	5	magic_atk_bonus	1
+category	166	rdm	6	saboteur_effect	2
+category	167	rdm	7	enfeebling_magic_duration	1
+category	168	rdm	8	quick_magic_effect	2
+category	169	rdm	9	enhancing_magic_duration	1
+category	192	thf	0	perfect_dodge_effect	3
+category	193	thf	1	sneak_attack_effect	1
+category	194	thf	2	larceny_duration	1
+category	195	thf	3	trick_attack_effect	1
+category	196	thf	4	steal_recast	2
+category	197	thf	5	mug_effect	5
+category	198	thf	6	despoil_effect	2
+category	199	thf	7	conspirator_effect	1
+category	200	thf	8	bully_effect	1
+category	201	thf	9	triple_attack_effect	1
+category	224	pld	0	invincible_effect	100
+category	225	pld	1	holy_circle_effect	1
+category	226	pld	2	intervene_effect	2
+category	227	pld	3	sentinel_effect	1
+category	228	pld	4	shield_bash_effect	10
+category	229	pld	5	cover_duration	1
+category	230	pld	6	divine_emblem_effect	2
+category	231	pld	7	sepulcher_duration	1
+category	232	pld	8	palisade_effect	1
+category	233	pld	9	enlight_effect	1
+category	256	drk	0	blood_weapon_effect	2
+category	257	drk	1	arcane_circle_effect	1
+category	258	drk	2	soul_enslavement_effect	1
+category	259	drk	3	last_resort_effect	2
+category	260	drk	4	souleater_duration	1
+category	261	drk	5	weapon_bash_effect	1
+category	262	drk	6	-	-
+category	263	drk	7	-	-
+category	264	drk	8	-	-
+category	265	drk	9	arcane_circle_effect	1
+category	288	bst	0	familiar_effect	3
+category	289	bst	1	pet_accuracy_bonus	1
+category	290	bst	2	unleash_effect	2
+category	291	bst	3	charm_success_rate	1
+category	292	bst	4	reward_effect	1
+category	293	bst	5	pet_attack_speed	1
+category	294	bst	6	ready_effect	1
+category	295	bst	7	spur_effect	3
+category	296	bst	8	run_wild_duration	2
+category	297	bst	9	pet_enmity	1
+category	320	brd	0	soul_voice_effect	2
+category	321	brd	1	minne_effect	1
+category	322	brd	2	clarion_call_effect	2
+category	323	brd	3	minuet_effect	1
+category	324	brd	4	pianissimo_effect	2
+category	325	brd	5	song_accuracy_bonus	1
+category	326	brd	6	tenuto_effect	2
+category	327	brd	7	lullaby_duration	1
+category	328	brd	8	marcato_effect	1
+category	329	brd	9	requiem_effect	3
+category	352	rng	0	eagle_eye_shot_effect	3
+category	353	rng	1	sharpshot_effect	2
+category	354	rng	2	overkill_effect	1
+category	355	rng	3	camouflage_effect	1
+category	356	rng	4	barrage_effect	3
+category	357	rng	5	shadowbind_duration	1
+category	358	rng	6	velocity_shot_effect	2
+category	359	rng	7	double_shot_effect	1
+category	360	rng	8	decoy_shot_effect	1
+category	361	rng	9	unlimited_shot_effect	1
+category	384	sam	0	meikyo_shisui_effect	2
+category	385	sam	1	warding_circle_effect	1
+category	386	sam	2	yaegasumi_effect	30
+category	387	sam	3	hasso_effect	1
+category	388	sam	4	meditate_effect	5
+category	389	sam	5	seigan_effect	3
+category	390	sam	6	konzen_ittai_effect	1
+category	391	sam	7	hamanoha_duration	1
+category	392	sam	8	hagakure_effect	1
+category	393	sam	9	zanshin_effect	1
+category	416	nin	0	mijin_gakure_effect	3
+category	417	nin	1	yonin_effect	2
+category	418	nin	2	mikage_effect	3
+category	419	nin	3	innin_effect	1
+category	420	nin	4	ninjutsu_accuracy_bonus	1
+category	421	nin	5	ninjutsu_cast_time	1
+category	422	nin	6	futae_effect	5
+category	423	nin	7	elemental_ninjutsu_effect	13
+category	424	nin	8	issekigan_effect	1
+category	425	nin	9	tactical_parry_effect	1
+category	448	drg	0	spirit_surge_effect	1
+category	449	drg	1	ancient_circle_effect	1
+category	450	drg	2	fly_high_effect	5
+category	451	drg	3	jump_effect	3
+category	452	drg	4	spirit_link_effect	1
+category	453	drg	5	wyvern_max_hp_bonus	10
+category	454	drg	6	dragon_breaker_duration	10
+category	455	drg	7	wyvern_breath_effect	14
+category	456	drg	8	high_jump_effect	3
+category	457	drg	9	wyvern_attr_increase_effect	10
+category	480	smn	0	astral_flow_effect	5
+category	481	smn	1	spirit_accuracy_bonus	1
+category	482	smn	2	astral_conduit_effect	1
+category	483	smn	3	spirit_mag_acc_bonus	1
+category	484	smn	4	elemental_siphon_effect	3
+category	485	smn	5	spirit_physical_attack	2
+category	486	smn	6	mana_cede_effect	50
+category	487	smn	7	avatars_favor_effect	3
+category	488	smn	8	spirit_mag_damage	5
+category	489	smn	9	blood_pact_damage	3
+category	512	blu	0	azure_lore_effect	1
+category	513	blu	1	blue_magic_point_bonus	1
+category	514	blu	2	unbridled_wisdom_effect	3
+category	515	blu	3	burst_affinity_bonus	2
+category	516	blu	4	chain_affinity_effect	1
+category	517	blu	5	phys_blue_magic_effect_acc	1
+category	518	blu	6	unbridled_learning_effect	1
+category	519	blu	7	unbridled_learning_effect_ii	1
+category	520	blu	8	efflux_effect	1
+category	521	blu	9	magic_accuracy_bonus	1
+category	544	cor	0	wild_card_effect	1
+category	545	cor	1	phantom_roll_duration	2
+category	546	cor	2	cut_card_effect	1
+category	547	cor	3	bust_evasion	1
+category	548	cor	4	quick_draw_effect	2
+category	549	cor	5	ammo_consumption	1
+category	550	cor	6	random_deal_effect	2
+category	551	cor	7	ranged_accuracy_bonus	1
+category	552	cor	8	triple_shot_effect	1
+category	553	cor	9	optimal_range_effect	1
+category	576	pup	0	overdrive_effect	5
+category	577	pup	1	automaton_hp_and_mp_bonus	10
+category	578	pup	2	heady_artifice_effect	3
+category	579	pup	3	activate_effect	1
+category	580	pup	4	repair_effect	3
+category	581	pup	5	deus_ex_automata_recast	1
+category	582	pup	6	tactical_switch	1
+category	583	pup	7	cooldown_effect	1
+category	584	pup	8	deactivate_effect	0
+category	585	pup	9	martial_arts_effect	1
+category	608	dnc	0	trance_effect	100
+category	609	dnc	1	step_duration	1
+category	610	dnc	2	grand_pas_effect	1
+category	611	dnc	3	samba_duration	1
+category	612	dnc	4	waltz_potency	2
+category	613	dnc	5	flourish_i_effect	10
+category	614	dnc	6	jig_duration	1
+category	615	dnc	7	flourish_ii_effect	2
+category	616	dnc	8	flourishes_iii_effect	1
+category	617	dnc	9	contradance_effect	3
+category	640	sch	0	tabula_rasa_effect	2
+category	641	sch	1	light_arts_effect	3
+category	642	sch	2	caper_emissarius_effect	2
+category	643	sch	3	dark_arts_effect	3
+category	644	sch	4	stratagem_effect	1
+category	645	sch	5	stratagem_effect_ii	1
+category	646	sch	6	stratagem_effect_iii	2
+category	647	sch	7	stratagem_effect_iv	2
+category	648	sch	8	modus_veritas_effect	1
+category	649	sch	9	sublimation_effect	3
+category	672	geo	0	bolster_effect	3
+category	673	geo	1	life_cycle_effect	1
+category	674	geo	2	widened_compass_effect	3
+category	675	geo	3	blaze_of_glory_effect	1
+category	676	geo	4	magic_atk_bonus	1
+category	677	geo	5	magic_accuracy_bonus	1
+category	678	geo	6	dematerialize_duration	1
+category	679	geo	7	theurgic_focus_effect	3
+category	680	geo	8	concentric_pulse_effect	1
+category	681	geo	9	indicolure_spell_effect_dur	2
+category	704	run	0	elemental_sforzo_effect	2
+category	705	run	1	rune_enchantment_effect	1
+category	706	run	2	odyllic_subterfuge_effect	2
+category	707	run	3	vallation_duration	1
+category	708	run	4	swordplay_effect	1
+category	709	run	5	swipe_effect	1
+category	710	run	6	embolden_effect	1
+category	711	run	7	vivacious_pulse	1
+category	712	run	8	one_for_all_effect_duration	1
+category	713	run	9	gambit_effect_duration	1
+gift	war	5	1	def	10	Physical Defense Bonus
+gift	war	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	war	10	23	att	10	Attack Bonus
+gift	war	10	24	ratt	10	Ranged Attack Bonus
+gift	war	20	68	eva	5	Physical Evasion Bonus
+gift	war	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	war	30	25	acc	5	Accuracy Bonus
+gift	war	30	26	racc	5	Ranged Accuracy Bonus
+gift	war	45	31	meva	5	Magic Evasion Bonus
+gift	war	50	997	superior_level	1	Superior 1
+gift	war	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	war	60	30	macc	5	Magic Accuracy Bonus
+gift	war	80	903	fencer_tp_bonus	50	Enhances "Fencer" effect.
+gift	war	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	war	100	165	crithitrate	5	Critical Hit Bonus
+gift	war	100	997	superior_level	1	Superior 2
+gift	war	125	288	double_attack	2	Double Attack Effect
+gift	war	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	war	150	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	war	180	1	def	15	Physical Defense Bonus
+gift	war	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	war	210	23	att	15	Attack Bonus
+gift	war	210	24	ratt	15	Ranged Attack Bonus
+gift	war	245	68	eva	8	Physical Evasion Bonus
+gift	war	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	war	280	25	acc	8	Accuracy Bonus
+gift	war	280	26	racc	8	Ranged Accuracy Bonus
+gift	war	320	31	meva	8	Magic Evasion Bonus
+gift	war	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	war	360	30	macc	8	Magic Accuracy Bonus
+gift	war	405	903	fencer_tp_bonus	50	Fencer Effect
+gift	war	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	war	450	288	double_attack	2	Double Attack Effect
+gift	war	500	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	war	500	997	superior_level	1	Superior 3
+gift	war	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	war	550	840	all_wsdmg_all_hits	3	Weapon Skill Damage
+gift	war	605	1	def	20	Physical Defense Bonus
+gift	war	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	war	660	23	att	20	Attack Bonus
+gift	war	660	24	ratt	20	Ranged Attack Bonus
+gift	war	720	68	eva	10	Physical Evasion Bonus
+gift	war	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	war	780	25	acc	10	Accuracy Bonus
+gift	war	780	26	racc	10	Ranged Accuracy Bonus
+gift	war	845	31	meva	10	Magic Evasion Bonus
+gift	war	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	war	910	30	macc	10	Magic Accuracy Bonus
+gift	war	980	903	fencer_tp_bonus	60	Fencer Effect
+gift	war	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	war	1050	288	double_attack	3	Double Attack Effect
+gift	war	1125	421	crit_dmg_increase	3	Critical Damage Bonus
+gift	war	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	war	1200	165	crithitrate	5	Critical Hit Bonus
+gift	war	1200	997	superior_level	1	Superior 4
+gift	war	1280	1	def	25	Physical Defense Bonus
+gift	war	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	war	1360	23	att	25	Attack Bonus
+gift	war	1360	24	ratt	25	Ranged Attack Bonus
+gift	war	1445	68	eva	13	Physical Evasion Bonus
+gift	war	1530	25	acc	13	Accuracy Bonus
+gift	war	1530	26	racc	13	Ranged Accuracy Bonus
+gift	war	1620	31	meva	13	Magic Evasion Bonus
+gift	war	1710	30	macc	13	Magic Accuracy Bonus
+gift	war	1805	903	fencer_tp_bonus	70	Fencer Effect
+gift	war	1900	288	double_attack	3	Double Attack Effect
+gift	war	2000	421	crit_dmg_increase	3	Critical Damage Bonus
+gift	war	2100	997	superior_level	1	Superior 5
+gift	war	2100	996	one_hour_recast	15	1 Hour Delay
+gift	mnk	5	1	def	5	Physical Defense Bonus
+gift	mnk	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	mnk	10	23	att	8	Attack Bonus
+gift	mnk	10	24	ratt	8	Ranged Attack Bonus
+gift	mnk	20	68	eva	6	Physical Evasion Bonus
+gift	mnk	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	mnk	30	25	acc	6	Accuracy Bonus
+gift	mnk	30	26	racc	6	Ranged Accuracy Bonus
+gift	mnk	45	31	meva	5	Magic Evasion Bonus
+gift	mnk	50	997	superior_level	1	Superior 1
+gift	mnk	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	mnk	60	30	macc	5	Magic Accuracy Bonus
+gift	mnk	80	107	guard	5	Guarding Skill Bonus
+gift	mnk	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	mnk	100	173	martial_arts	5	Martial Arts Effect
+gift	mnk	100	997	superior_level	1	Superior 2
+gift	mnk	125	289	subtle_blow	2	Subtle Blow Effect
+gift	mnk	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	mnk	150	291	counter	2	Counter Effect
+gift	mnk	180	1	def	8	Physical Defense Bonus
+gift	mnk	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	mnk	210	23	att	12	Attack Bonus
+gift	mnk	210	24	ratt	12	Ranged Attack Bonus
+gift	mnk	245	68	eva	9	Physical Evasion Bonus
+gift	mnk	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	mnk	280	25	acc	9	Accuracy Bonus
+gift	mnk	280	26	racc	9	Ranged Accuracy Bonus
+gift	mnk	320	31	meva	8	Magic Evasion Bonus
+gift	mnk	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	mnk	360	30	macc	8	Magic Accuracy Bonus
+gift	mnk	405	107	guard	8	Guarding Skill Bonus
+gift	mnk	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	mnk	450	289	subtle_blow	2	Subtle Blow Effect
+gift	mnk	500	291	counter	2	Counter Effect
+gift	mnk	500	997	superior_level	1	Superior 3
+gift	mnk	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	mnk	550	1047	counter_damage	5	Counter Damage
+gift	mnk	605	1	def	10	Physical Defense Bonus
+gift	mnk	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	mnk	660	23	att	16	Attack Bonus
+gift	mnk	660	24	ratt	16	Ranged Attack Bonus
+gift	mnk	720	68	eva	12	Physical Evasion Bonus
+gift	mnk	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	mnk	780	25	acc	12	Accuracy Bonus
+gift	mnk	780	26	racc	12	Ranged Accuracy Bonus
+gift	mnk	845	31	meva	10	Magic Evasion Bonus
+gift	mnk	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	mnk	910	30	macc	10	Magic Accuracy Bonus
+gift	mnk	980	107	guard	10	Guarding Skill Bonus
+gift	mnk	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	mnk	1050	289	subtle_blow	3	Subtle Blow Effect
+gift	mnk	1125	291	counter	3	Counter Effect
+gift	mnk	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	mnk	1200	173	martial_arts	5	Martial Arts Effect
+gift	mnk	1200	997	superior_level	1	Superior 4
+gift	mnk	1280	1	def	13	Physical Defense Bonus
+gift	mnk	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	mnk	1360	23	att	20	Attack Bonus
+gift	mnk	1360	24	ratt	20	Ranged Attack Bonus
+gift	mnk	1445	68	eva	15	Physical Evasion Bonus
+gift	mnk	1530	25	acc	15	Accuracy Bonus
+gift	mnk	1530	26	racc	15	Ranged Accuracy Bonus
+gift	mnk	1620	31	meva	13	Magic Evasion Bonus
+gift	mnk	1710	30	macc	13	Magic Accuracy Bonus
+gift	mnk	1805	107	guard	13	Guarding Skill Bonus
+gift	mnk	1900	289	subtle_blow	3	Subtle Blow Effect
+gift	mnk	2000	291	counter	3	Counter Effect
+gift	mnk	2100	997	superior_level	1	Superior 5
+gift	mnk	2100	996	one_hour_recast	15	1 Hour Delay
+gift	whm	5	29	mdef	7	Magic Defense Bonus
+gift	whm	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	whm	10	28	matt	3	Magic Attack Bonus
+gift	whm	20	31	meva	7	Magic Evasion Bonus
+gift	whm	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	whm	30	30	macc	7	Magic Accuracy Bonus
+gift	whm	45	25	acc	2	Accuracy Bonus
+gift	whm	45	26	racc	2	Ranged Accuracy Bonus
+gift	whm	50	997	superior_level	1	Superior 1
+gift	whm	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	whm	60	112	healing	5	Healing Magic Skill Bonus
+gift	whm	80	111	divine	5	Divine Magic Skill Bonus
+gift	whm	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	whm	100	997	superior_level	1	Superior 2
+gift	whm	125	374	cure_potency	5	Cure Potency Bonus
+gift	whm	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	whm	150	519	cure_cast_time	2	Healing Magic Cast Time Decrease
+gift	whm	180	29	mdef	11	Magic Defense Bonus
+gift	whm	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	whm	210	28	matt	5	Magic Attack Bonus
+gift	whm	245	31	meva	11	Magic Evasion Bonus
+gift	whm	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	whm	280	30	macc	11	Magic Accuracy Bonus
+gift	whm	320	25	acc	3	Accuracy Bonus
+gift	whm	320	26	racc	3	Ranged Accuracy Bonus
+gift	whm	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	whm	360	112	healing	8	Healing Magic Skill Bonus
+gift	whm	405	111	divine	8	Divine Magic Skill Bonus
+gift	whm	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	whm	450	374	cure_potency	5	Cure Potency Bonus
+gift	whm	500	519	cure_cast_time	2	Healing Magic Cast Time Decrease
+gift	whm	500	997	superior_level	1	Superior 3
+gift	whm	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	whm	550	989	regen_bonus	5	Regen Bonus
+gift	whm	605	29	mdef	14	Magic Defense Bonus
+gift	whm	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	whm	660	28	matt	6	Magic Attack Bonus
+gift	whm	720	31	meva	14	Magic Evasion Bonus
+gift	whm	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	whm	780	30	macc	14	Magic Accuracy Bonus
+gift	whm	845	25	acc	4	Accuracy Bonus
+gift	whm	845	26	racc	4	Ranged Accuracy Bonus
+gift	whm	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	whm	910	112	healing	10	Healing Magic Skill Bonus
+gift	whm	980	111	divine	10	Divine Magic Skill Bonus
+gift	whm	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	whm	1050	374	cure_potency	6	Cure Potency Bonus
+gift	whm	1125	519	cure_cast_time	2	Healing Magic Cast Time Decrease
+gift	whm	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	whm	1200	997	superior_level	1	Superior 4
+gift	whm	1280	29	mdef	18	Magic Defense Bonus
+gift	whm	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	whm	1360	28	matt	8	Magic Attack Bonus
+gift	whm	1445	31	meva	18	Magic Evasion Bonus
+gift	whm	1530	30	macc	18	Magic Accuracy Bonus
+gift	whm	1620	25	acc	5	Accuracy Bonus
+gift	whm	1620	26	racc	5	Ranged Accuracy Bonus
+gift	whm	1710	112	healing	13	Healing Magic Skill Bonus
+gift	whm	1805	111	divine	13	Divine Magic Skill Bonus
+gift	whm	1900	374	cure_potency	7	Cure Potency Bonus
+gift	whm	2000	519	cure_cast_time	2	Healing Magic Cast Time Decrease
+gift	whm	2100	997	superior_level	1	Superior 5
+gift	whm	2100	996	one_hour_recast	15	1 Hour Delay
+gift	blm	5	29	mdef	2	Magic Defense Bonus
+gift	blm	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	blm	10	28	matt	7	Magic Attack Bonus
+gift	blm	20	31	meva	6	Magic Evasion Bonus
+gift	blm	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	blm	30	30	macc	6	Magic Accuracy Bonus
+gift	blm	45	115	elem	5	Elemental Magic Skill Bonus
+gift	blm	50	997	superior_level	1	Superior 1
+gift	blm	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	blm	60	116	dark	5	Dark Magic Skill Bonus
+gift	blm	80	274	magic_burst_bonus_uncapped	5	Magic Burst Damage Bonus
+gift	blm	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	blm	100	997	superior_level	1	Superior 2
+gift	blm	125	311	magic_damage	5	Magic Damage Bonus
+gift	blm	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	blm	150	901	elemental_celerity	2	Elemental Celerity Effect
+gift	blm	180	29	mdef	3	Magic Defense Bonus
+gift	blm	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	blm	210	28	matt	11	Magic Attack Bonus
+gift	blm	245	31	meva	9	Magic Evasion Bonus
+gift	blm	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	blm	280	30	macc	9	Magic Accuracy Bonus
+gift	blm	320	115	elem	8	Elemental Magic Skill Bonus
+gift	blm	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	blm	360	116	dark	8	Dark Magic Skill Bonus
+gift	blm	405	274	magic_burst_bonus_uncapped	5	Magic Burst Damage Bonus
+gift	blm	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	blm	450	311	magic_damage	5	Magic Damage Bonus
+gift	blm	500	901	elemental_celerity	2	Elemental Celerity Effect
+gift	blm	500	997	superior_level	1	Superior 3
+gift	blm	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	blm	605	29	mdef	4	Magic Defense Bonus
+gift	blm	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	blm	660	28	matt	14	Magic Attack Bonus
+gift	blm	720	31	meva	12	Magic Evasion Bonus
+gift	blm	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	blm	780	30	macc	12	Magic Accuracy Bonus
+gift	blm	845	115	elem	10	Elemental Magic Skill Bonus
+gift	blm	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	blm	910	116	dark	10	Dark Magic Skill Bonus
+gift	blm	980	274	magic_burst_bonus_uncapped	6	Magic Burst Damage Bonus
+gift	blm	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	blm	1050	311	magic_damage	6	Magic Damage Bonus
+gift	blm	1125	901	elemental_celerity	2	Elemental Celerity Effect
+gift	blm	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	blm	1200	997	superior_level	1	Superior 4
+gift	blm	1280	29	mdef	5	Magic Defense Bonus
+gift	blm	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	blm	1360	28	matt	18	Magic Attack Bonus
+gift	blm	1445	31	meva	15	Magic Evasion Bonus
+gift	blm	1530	30	macc	15	Magic Accuracy Bonus
+gift	blm	1620	115	elem	13	Elemental Magic Skill Bonus
+gift	blm	1710	116	dark	13	Dark Magic Skill Bonus
+gift	blm	1805	274	magic_burst_bonus_uncapped	7	Magic Burst Damage Bonus
+gift	blm	1900	311	magic_damage	7	Magic Damage Bonus
+gift	blm	2000	901	elemental_celerity	2	Elemental Celerity Effect
+gift	blm	2100	997	superior_level	1	Superior 5
+gift	blm	2100	996	one_hour_recast	15	1 Hour Delay
+gift	rdm	5	29	mdef	4	Magic Defense Bonus
+gift	rdm	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	rdm	10	28	matt	4	Magic Attack Bonus
+gift	rdm	20	31	meva	8	Magic Evasion Bonus
+gift	rdm	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	rdm	30	30	macc	10	Magic Accuracy Bonus
+gift	rdm	45	25	acc	3	Accuracy Bonus
+gift	rdm	45	26	racc	3	Ranged Accuracy Bonus
+gift	rdm	50	997	superior_level	1	Superior 1
+gift	rdm	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	rdm	60	114	enfeeble	5	Enfeebling Magic Skill Bonus
+gift	rdm	80	113	enhance	5	Enhancing Magic Skill Bonus
+gift	rdm	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	rdm	100	997	superior_level	1	Superior 2
+gift	rdm	125	432	enspell_dmg_bonus	5	Enhanced Weapon Enchantment Damage
+gift	rdm	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	rdm	150	170	fastcast	2	Enhanced Fast Cast Effect
+gift	rdm	180	29	mdef	6	Magic Defense Bonus
+gift	rdm	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	rdm	210	28	matt	6	Magic Attack Bonus
+gift	rdm	245	31	meva	12	Magic Evasion Bonus
+gift	rdm	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	rdm	280	30	macc	15	Magic Accuracy Bonus
+gift	rdm	320	25	acc	5	Accuracy Bonus
+gift	rdm	320	26	racc	5	Ranged Accuracy Bonus
+gift	rdm	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	rdm	360	114	enfeeble	8	Enfeebling Magic Skill Bonus
+gift	rdm	405	113	enhance	8	Enhancing Magic Skill Bonus
+gift	rdm	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	rdm	450	432	enspell_dmg_bonus	5	Enhanced Weapon Enchantment Damage
+gift	rdm	500	170	fastcast	2	Enhanced Fast Cast Effect
+gift	rdm	500	997	superior_level	1	Superior 3
+gift	rdm	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	rdm	605	29	mdef	8	Magic Defense Bonus
+gift	rdm	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	rdm	660	28	matt	8	Magic Attack Bonus
+gift	rdm	720	31	meva	16	Magic Evasion Bonus
+gift	rdm	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	rdm	780	30	macc	20	Magic Accuracy Bonus
+gift	rdm	845	25	acc	6	Accuracy Bonus
+gift	rdm	845	26	racc	6	Ranged Accuracy Bonus
+gift	rdm	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	rdm	910	114	enfeeble	10	Enfeebling Magic Skill Bonus
+gift	rdm	980	113	enhance	10	Enhancing Magic Skill Bonus
+gift	rdm	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	rdm	1050	432	enspell_dmg_bonus	6	Enspell Damage
+gift	rdm	1125	170	fastcast	2	Fast Cast Effect
+gift	rdm	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	rdm	1200	997	superior_level	1	Superior 4
+gift	rdm	1280	29	mdef	10	Magic Defense Bonus
+gift	rdm	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	rdm	1360	28	matt	10	Magic Attack Bonus
+gift	rdm	1445	31	meva	20	Magic Evasion Bonus
+gift	rdm	1530	30	macc	25	Magic Accuracy Bonus
+gift	rdm	1620	25	acc	8	Accuracy Bonus
+gift	rdm	1620	26	racc	8	Ranged Accuracy Bonus
+gift	rdm	1710	114	enfeeble	13	Enfeebling Magic Skill Bonus
+gift	rdm	1805	113	enhance	13	Enhancing Magic Skill Bonus
+gift	rdm	1900	432	enspell_dmg_bonus	7	Enspell Damage
+gift	rdm	2000	170	fastcast	2	Fast Cast Effect
+gift	rdm	2100	997	superior_level	1	Superior 5
+gift	rdm	2100	996	one_hour_recast	15	1 Hour Delay
+gift	thf	5	1	def	4	Physical Defense Bonus
+gift	thf	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	thf	10	23	att	7	Attack Bonus
+gift	thf	10	24	ratt	7	Ranged Attack Bonus
+gift	thf	20	68	eva	10	Physical Evasion Bonus
+gift	thf	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	thf	30	25	acc	5	Accuracy Bonus
+gift	thf	30	26	racc	5	Ranged Accuracy Bonus
+gift	thf	45	31	meva	5	Magic Evasion Bonus
+gift	thf	50	997	superior_level	1	Superior 1
+gift	thf	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	thf	60	30	macc	5	Magic Accuracy Bonus
+gift	thf	80	1048	treasure_hunter_proc	5	"Treasure Hunter" Bonus
+gift	thf	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	thf	100	1049	treasure_hunter_cap	1	Maximum Treasure Hunter Value
+gift	thf	100	997	superior_level	1	Superior 2
+gift	thf	125	302	triple_attack	2	Triple Attack Bonus
+gift	thf	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	thf	150	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	thf	180	1	def	6	Physical Defense Bonus
+gift	thf	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	thf	210	23	att	11	Attack Bonus
+gift	thf	210	24	ratt	11	Ranged Attack Bonus
+gift	thf	245	68	eva	15	Physical Evasion Bonus
+gift	thf	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	thf	280	25	acc	8	Accuracy Bonus
+gift	thf	280	26	racc	8	Ranged Accuracy Bonus
+gift	thf	320	31	meva	8	Magic Evasion Bonus
+gift	thf	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	thf	360	30	macc	8	Magic Accuracy Bonus
+gift	thf	405	1048	treasure_hunter_proc	5	Treasure Hunter Bonus
+gift	thf	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	thf	450	302	triple_attack	2	Triple Attack Chance
+gift	thf	500	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	thf	500	997	superior_level	1	Superior 3
+gift	thf	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	thf	550	259	dual_wield	5	Dual Wield Effect
+gift	thf	605	1	def	8	Physical Defense Bonus
+gift	thf	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	thf	660	23	att	14	Attack Bonus
+gift	thf	660	24	ratt	14	Ranged Attack Bonus
+gift	thf	720	68	eva	20	Physical Evasion Bonus
+gift	thf	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	thf	780	25	acc	10	Accuracy Bonus
+gift	thf	780	26	racc	10	Ranged Accuracy Bonus
+gift	thf	845	31	meva	10	Magic Evasion Bonus
+gift	thf	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	thf	910	30	macc	10	Magic Accuracy Bonus
+gift	thf	980	1048	treasure_hunter_proc	6	Treasure Hunter Bonus
+gift	thf	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	thf	1050	302	triple_attack	2	Triple Attack Chance
+gift	thf	1125	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	thf	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	thf	1200	1049	treasure_hunter_cap	1	Maximum Treasure Hunter Value
+gift	thf	1200	997	superior_level	1	Superior 4
+gift	thf	1280	1	def	10	Physical Defense Bonus
+gift	thf	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	thf	1360	23	att	18	Attack Bonus
+gift	thf	1360	24	ratt	18	Ranged Attack Bonus
+gift	thf	1445	68	eva	25	Physical Evasion Bonus
+gift	thf	1530	25	acc	13	Accuracy Bonus
+gift	thf	1530	26	racc	13	Ranged Accuracy Bonus
+gift	thf	1620	31	meva	13	Magic Evasion Bonus
+gift	thf	1710	30	macc	13	Magic Accuracy Bonus
+gift	thf	1805	1048	treasure_hunter_proc	7	Treasure Hunter Bonus
+gift	thf	1900	302	triple_attack	2	Triple Attack Chance
+gift	thf	2000	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	thf	2000	997	superior_level	1	Superior 5
+gift	thf	2100	996	one_hour_recast	15	1 Hour Delay
+gift	pld	5	1	def	15	Physical Defense Bonus
+gift	pld	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	pld	10	23	att	4	Attack Bonus
+gift	pld	10	24	ratt	4	Ranged Attack Bonus
+gift	pld	20	68	eva	3	Physical Evasion Bonus
+gift	pld	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	pld	30	25	acc	4	Accuracy Bonus
+gift	pld	30	26	racc	4	Ranged Accuracy Bonus
+gift	pld	45	31	meva	6	Magic Evasion Bonus
+gift	pld	50	997	superior_level	1	Superior 1
+gift	pld	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	pld	60	30	macc	6	Magic Accuracy Bonus
+gift	pld	80	111	divine	5	Divine Magic Skill Bonus
+gift	pld	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	pld	100	997	superior_level	1	Superior 2
+gift	pld	125	485	shield_mastery_tp	3	Shield Mastery Effect
+gift	pld	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	pld	150	908	crit_def_bonus	2	Critical Defense Bonus
+gift	pld	180	1	def	23	Physical Defense Bonus
+gift	pld	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	pld	210	23	att	6	Attack Bonus
+gift	pld	210	24	ratt	6	Ranged Attack Bonus
+gift	pld	245	68	eva	5	Physical Evasion Bonus
+gift	pld	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	pld	280	25	acc	6	Accuracy Bonus
+gift	pld	280	26	racc	6	Ranged Accuracy Bonus
+gift	pld	320	31	meva	9	Magic Evasion Bonus
+gift	pld	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	pld	360	30	macc	9	Magic Accuracy Bonus
+gift	pld	405	111	divine	8	Divine Magic Skill Bonus
+gift	pld	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	pld	450	485	shield_mastery_tp	3	Shield Mastery Effect
+gift	pld	500	908	crit_def_bonus	2	Critical Defense Bonus
+gift	pld	500	997	superior_level	1	Superior 3
+gift	pld	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	pld	550	1050	enhances_prot_rcvd	10	Protect Effect
+gift	pld	605	1	def	30	Physical Defense Bonus
+gift	pld	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	pld	660	23	att	8	Attack Bonus
+gift	pld	660	24	ratt	8	Ranged Attack Bonus
+gift	pld	720	68	eva	6	Physical Evasion Bonus
+gift	pld	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	pld	780	25	acc	8	Accuracy Bonus
+gift	pld	780	26	racc	8	Ranged Accuracy Bonus
+gift	pld	845	31	meva	12	Magic Evasion Bonus
+gift	pld	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	pld	910	30	macc	12	Magic Accuracy Bonus
+gift	pld	980	111	divine	10	Divine Magic Skill Bonus
+gift	pld	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	pld	1050	485	shield_mastery_tp	4	Shield Mastery Effect
+gift	pld	1125	908	crit_def_bonus	2	Critical Defense Bonus
+gift	pld	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	pld	1200	1051	cure_potency_bonus	50	Cure Potency Bonus
+gift	pld	1200	997	superior_level	1	Superior 4
+gift	pld	1280	1	def	38	Physical Defense Bonus
+gift	pld	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	pld	1360	23	att	10	Attack Bonus
+gift	pld	1360	24	ratt	10	Ranged Attack Bonus
+gift	pld	1445	68	eva	8	Physical Evasion Bonus
+gift	pld	1530	25	acc	10	Accuracy Bonus
+gift	pld	1530	26	racc	10	Ranged Accuracy Bonus
+gift	pld	1620	31	meva	15	Magic Evasion Bonus
+gift	pld	1710	30	macc	15	Magic Accuracy Bonus
+gift	pld	1805	111	divine	13	Divine Magic Skill Bonus
+gift	pld	1900	485	shield_mastery_tp	5	Shield Mastery Effect
+gift	pld	2000	908	crit_def_bonus	2	Critical Defense Bonus
+gift	pld	2100	997	superior_level	1	Superior 5
+gift	pld	2100	996	one_hour_recast	15	1 Hour Delay
+gift	drk	5	1	def	4	Physical Defense Bonus
+gift	drk	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	drk	10	23	att	15	Attack Bonus
+gift	drk	10	24	ratt	15	Ranged Attack Bonus
+gift	drk	20	68	eva	3	Physical Evasion Bonus
+gift	drk	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	drk	30	25	acc	3	Accuracy Bonus
+gift	drk	30	26	racc	3	Ranged Accuracy Bonus
+gift	drk	45	31	meva	6	Magic Evasion Bonus
+gift	drk	50	997	superior_level	1	Superior 1
+gift	drk	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	drk	60	30	macc	6	Magic Accuracy Bonus
+gift	drk	80	116	dark	5	Dark Magic Skill Bonus
+gift	drk	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	drk	100	997	superior_level	1	Superior 2
+gift	drk	125	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drk	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	drk	150	840	all_wsdmg_all_hits	2	Weapon Skill Damage Bonus
+gift	drk	180	1	def	6	Physical Defense Bonus
+gift	drk	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	drk	210	23	att	23	Attack Bonus
+gift	drk	210	24	ratt	23	Ranged Attack Bonus
+gift	drk	245	68	eva	5	Physical Evasion Bonus
+gift	drk	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	drk	280	25	acc	5	Accuracy Bonus
+gift	drk	280	26	racc	5	Ranged Accuracy Bonus
+gift	drk	320	31	meva	9	Magic Evasion Bonus
+gift	drk	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	drk	360	30	macc	9	Magic Accuracy Bonus
+gift	drk	405	116	dark	8	Dark Magic Skill Bonus
+gift	drk	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	drk	450	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drk	500	840	all_wsdmg_all_hits	2	Weapon Skill Damage Bonus
+gift	drk	500	997	superior_level	1	Superior 3
+gift	drk	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	drk	605	1	def	8	Physical Defense Bonus
+gift	drk	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	drk	660	23	att	30	Attack Bonus
+gift	drk	660	24	ratt	30	Ranged Attack Bonus
+gift	drk	720	68	eva	6	Physical Evasion Bonus
+gift	drk	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	drk	780	25	acc	6	Accuracy Bonus
+gift	drk	780	26	racc	6	Ranged Accuracy Bonus
+gift	drk	845	31	meva	12	Magic Evasion Bonus
+gift	drk	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	drk	910	30	macc	12	Magic Accuracy Bonus
+gift	drk	980	116	dark	10	Dark Magic Skill Bonus
+gift	drk	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	drk	1050	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drk	1125	840	all_wsdmg_all_hits	2	Weapon Skill Damage Bonus
+gift	drk	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	drk	1200	998	dread_spikes_effect	20	Dread Spikes Effect
+gift	drk	1200	997	superior_level	1	Superior 4
+gift	drk	1280	1	def	10	Physical Defense Bonus
+gift	drk	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	drk	1360	23	att	38	Attack Bonus
+gift	drk	1360	24	ratt	38	Ranged Attack Bonus
+gift	drk	1445	68	eva	8	Physical Evasion Bonus
+gift	drk	1530	25	acc	8	Accuracy Bonus
+gift	drk	1530	26	racc	8	Ranged Accuracy Bonus
+gift	drk	1620	31	meva	15	Magic Evasion Bonus
+gift	drk	1710	30	macc	15	Magic Accuracy Bonus
+gift	drk	1805	116	dark	13	Dark Magic Skill Bonus
+gift	drk	1900	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drk	2000	840	all_wsdmg_all_hits	2	Weapon Skill Damage Bonus
+gift	drk	2100	997	superior_level	1	Superior 5
+gift	drk	2100	996	one_hour_recast	15	1 Hour Delay
+gift	bst	5	1	def	10	Physical Defense Bonus
+gift	bst	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	bst	10	23	att	10	Attack Bonus
+gift	bst	10	24	ratt	10	Ranged Attack Bonus
+gift	bst	20	68	eva	5	Physical Evasion Bonus
+gift	bst	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	bst	30	25	acc	5	Accuracy Bonus
+gift	bst	30	26	racc	5	Ranged Accuracy Bonus
+gift	bst	45	31	meva	5	Magic Evasion Bonus
+gift	bst	50	997	superior_level	1	Superior 1
+gift	bst	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	bst	60	30	macc	5	Magic Accuracy Bonus
+gift	bst	80	990	pet_atk_def	15	Familiar Physical Attack and Physical Defense Bonus
+gift	bst	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	bst	100	1052	sic_ready_recast	5	Sic and Ready Recast Time
+gift	bst	100	997	superior_level	1	Superior 2
+gift	bst	125	991	pet_acc_eva	10	Familiar Phys. Acc. and Eva. Bonus
+gift	bst	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	bst	150	903	fencer_tp_bonus	50	Fencer Effect
+gift	bst	180	1	def	15	Physical Defense Bonus
+gift	bst	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	bst	210	23	att	15	Attack Bonus
+gift	bst	210	24	ratt	15	Ranged Attack Bonus
+gift	bst	245	68	eva	8	Physical Evasion Bonus
+gift	bst	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	bst	280	25	acc	8	Accuracy Bonus
+gift	bst	280	26	racc	8	Ranged Accuracy Bonus
+gift	bst	320	31	meva	8	Magic Evasion Bonus
+gift	bst	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	bst	360	30	macc	8	Magic Accuracy Bonus
+gift	bst	405	990	pet_atk_def	23	Familiar Phys. Atk. and Def. Bonus
+gift	bst	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	bst	450	991	pet_acc_eva	15	Familiar Phys. Acc. and Eva. Bonus
+gift	bst	500	903	fencer_tp_bonus	50	Fencer Effect
+gift	bst	500	997	superior_level	1	Superior 3
+gift	bst	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	bst	550	994	pet_attr_bonus	8	Pet Attribute Bonus
+gift	bst	605	1	def	20	Physical Defense Bonus
+gift	bst	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	bst	660	23	att	20	Attack Bonus
+gift	bst	660	24	ratt	20	Ranged Attack Bonus
+gift	bst	720	68	eva	10	Physical Evasion Bonus
+gift	bst	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	bst	780	25	acc	10	Accuracy Bonus
+gift	bst	780	26	racc	10	Ranged Accuracy Bonus
+gift	bst	845	31	meva	10	Magic Evasion Bonus
+gift	bst	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	bst	910	30	macc	10	Magic Accuracy Bonus
+gift	bst	980	990	pet_atk_def	30	Familiar Phys. Atk. and Def. Bonus
+gift	bst	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	bst	1050	991	pet_acc_eva	20	Familiar Phys. Acc. and Eva. Bonus
+gift	bst	1125	903	fencer_tp_bonus	60	Fencer Effect
+gift	bst	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	bst	1200	995	pet_tp_bonus	40	Familiar TP Bonus
+gift	bst	1200	997	superior_level	1	Superior 4
+gift	bst	1280	1	def	25	Physical Defense Bonus
+gift	bst	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	bst	1360	23	att	25	Attack Bonus
+gift	bst	1360	24	ratt	25	Ranged Attack Bonus
+gift	bst	1445	68	eva	13	Physical Evasion Bonus
+gift	bst	1530	25	acc	13	Accuracy Bonus
+gift	bst	1530	26	racc	13	Ranged Accuracy Bonus
+gift	bst	1620	31	meva	13	Magic Evasion Bonus
+gift	bst	1710	30	macc	13	Magic Accuracy Bonus
+gift	bst	1805	990	pet_atk_def	38	Familiar Phys. Atk. and Def. Bonus
+gift	bst	1900	991	pet_acc_eva	25	Familiar Phys. Acc. and Eva. Bonus
+gift	bst	2000	903	fencer_tp_bonus	70	Fencer Effect
+gift	bst	2100	997	superior_level	1	Superior 5
+gift	bst	2100	996	one_hour_recast	15	1 Hour Delay
+gift	brd	5	1	def	3	Physical Defense Bonus
+gift	brd	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	brd	10	68	eva	3	Physical Evasion Bonus
+gift	brd	20	25	acc	2	Accuracy Bonus
+gift	brd	20	26	racc	2	Ranged Accuracy Bonus
+gift	brd	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	brd	30	29	mdef	3	Magic Defense Bonus
+gift	brd	45	31	meva	5	Magic Evasion Bonus
+gift	brd	50	997	superior_level	1	Superior 1
+gift	brd	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	brd	60	30	macc	5	Magic Accuracy Bonus
+gift	brd	80	119	singing	5	Singing Skill Bonus
+gift	brd	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	brd	100	997	superior_level	1	Superior 2
+gift	brd	125	120	string	5	String Instrument Skill Bonus
+gift	brd	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	brd	150	121	wind	5	Wind Instrument Skill Bonus
+gift	brd	180	1	def	5	Physical Defense Bonus
+gift	brd	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	brd	210	68	eva	5	Physical Evasion Bonus
+gift	brd	245	25	acc	5	Accuracy Bonus
+gift	brd	245	26	racc	5	Ranged Accuracy Bonus
+gift	brd	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	brd	280	29	mdef	3	Magic Defense Bonus
+gift	brd	320	31	meva	8	Magic Evasion Bonus
+gift	brd	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	brd	360	30	macc	8	Magic Accuracy Bonus
+gift	brd	405	119	singing	8	Singing Skill Bonus
+gift	brd	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	brd	450	120	string	8	String Instrument Skill Bonus
+gift	brd	500	121	wind	8	Wind Instrument Skill Bonus
+gift	brd	500	997	superior_level	1	Superior 3
+gift	brd	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	brd	550	455	song_spellcasting_time	5	Song Spellcasting Time
+gift	brd	605	1	def	6	Physical Defense Bonus
+gift	brd	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	brd	660	68	eva	6	Physical Evasion Bonus
+gift	brd	720	25	acc	6	Accuracy Bonus
+gift	brd	720	26	racc	6	Ranged Accuracy Bonus
+gift	brd	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	brd	780	29	mdef	4	Magic Defense Bonus
+gift	brd	845	31	meva	10	Magic Evasion Bonus
+gift	brd	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	brd	910	30	macc	10	Magic Accuracy Bonus
+gift	brd	980	119	singing	10	Singing Skill Bonus
+gift	brd	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	brd	1050	120	string	10	String Instrument Skill Bonus
+gift	brd	1125	121	wind	10	Wind Instrument Skill Bonus
+gift	brd	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	brd	1200	454	song_duration_bonus	5	Song Effect Duration
+gift	brd	1200	997	superior_level	1	Superior 4
+gift	brd	1280	1	def	8	Physical Defense Bonus
+gift	brd	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	brd	1360	68	eva	8	Physical Evasion Bonus
+gift	brd	1445	25	acc	8	Accuracy Bonus
+gift	brd	1445	26	racc	8	Ranged Accuracy Bonus
+gift	brd	1530	29	mdef	5	Magic Defense Bonus
+gift	brd	1620	31	meva	13	Magic Evasion Bonus
+gift	brd	1710	30	macc	13	Magic Accuracy Bonus
+gift	brd	1805	119	singing	13	Singing Skill Bonus
+gift	brd	1900	120	string	13	String Instrument Skill Bonus
+gift	brd	2000	121	wind	13	Wind Instrument Skill Bonus
+gift	brd	2100	997	superior_level	1	Superior 5
+gift	brd	2100	996	one_hour_recast	15	1 Hour Delay
+gift	rng	5	1	def	3	Physical Defense Bonus
+gift	rng	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	rng	10	23	att	10	Attack Bonus
+gift	rng	10	24	ratt	10	Ranged Attack Bonus
+gift	rng	20	68	eva	2	Physical Evasion Bonus
+gift	rng	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	rng	30	25	acc	10	Accuracy Bonus
+gift	rng	30	26	racc	10	Ranged Accuracy Bonus
+gift	rng	45	31	meva	5	Magic Evasion Bonus
+gift	rng	50	997	superior_level	1	Superior 1
+gift	rng	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	rng	60	30	macc	5	Magic Accuracy Bonus
+gift	rng	80	944	conserve_tp	3	Conserve TP Effect Bonus
+gift	rng	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	rng	100	423	velocity_snapshot_bonus	5	Velocity Shot Effect
+gift	rng	100	997	superior_level	1	Superior 2
+gift	rng	125	1053	true_shot_effect	2	True Shot Effect
+gift	rng	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	rng	150	1054	dead_aim_effect	2	Dead Aim Effect
+gift	rng	180	1	def	5	Physical Defense Bonus
+gift	rng	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	rng	210	23	att	15	Attack Bonus
+gift	rng	210	24	ratt	15	Ranged Attack Bonus
+gift	rng	245	68	eva	3	Physical Evasion Bonus
+gift	rng	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	rng	280	25	acc	15	Accuracy Bonus
+gift	rng	280	26	racc	15	Ranged Accuracy Bonus
+gift	rng	320	31	meva	8	Magic Evasion Bonus
+gift	rng	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	rng	360	30	macc	8	Magic Accuracy Bonus
+gift	rng	405	944	conserve_tp	3	Conserve TP Effect Bonus
+gift	rng	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	rng	450	1053	true_shot_effect	2	True Shot Effect
+gift	rng	500	1054	dead_aim_effect	2	Dead Aim Effect
+gift	rng	500	997	superior_level	1	Superior 3
+gift	rng	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	rng	550	976	guard_percent	1	Barrage Effect
+gift	rng	605	1	def	6	Physical Defense Bonus
+gift	rng	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	rng	660	23	att	20	Attack Bonus
+gift	rng	660	24	ratt	20	Ranged Attack Bonus
+gift	rng	720	68	eva	4	Physical Evasion Bonus
+gift	rng	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	rng	780	25	acc	20	Accuracy Bonus
+gift	rng	780	26	racc	20	Ranged Accuracy Bonus
+gift	rng	845	31	meva	10	Magic Evasion Bonus
+gift	rng	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	rng	910	30	macc	10	Magic Accuracy Bonus
+gift	rng	980	944	conserve_tp	4	Conserve TP Effect Bonus
+gift	rng	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	rng	1050	1053	true_shot_effect	2	True Shot Effect
+gift	rng	1125	1054	dead_aim_effect	2	Dead Aim Effect
+gift	rng	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	rng	1200	423	velocity_snapshot_bonus	5	Velocity Shot Effect
+gift	rng	1200	997	superior_level	1	Superior 4
+gift	rng	1280	1	def	8	Physical Defense Bonus
+gift	rng	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	rng	1360	23	att	25	Attack Bonus
+gift	rng	1360	24	ratt	25	Ranged Attack Bonus
+gift	rng	1445	68	eva	5	Physical Evasion Bonus
+gift	rng	1530	25	acc	25	Accuracy Bonus
+gift	rng	1530	26	racc	25	Ranged Accuracy Bonus
+gift	rng	1620	31	meva	13	Magic Evasion Bonus
+gift	rng	1710	30	macc	13	Magic Accuracy Bonus
+gift	rng	1805	944	conserve_tp	5	Conserve TP Effect Bonus
+gift	rng	1900	1053	true_shot_effect	2	True Shot Effect
+gift	rng	2000	1054	dead_aim_effect	2	Dead Aim Effect
+gift	rng	2100	997	superior_level	1	Superior 5
+gift	rng	2100	996	one_hour_recast	15	1 Hour Delay
+gift	sam	5	1	def	10	Physical Defense Bonus
+gift	sam	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	sam	10	23	att	10	Attack Bonus
+gift	sam	10	24	ratt	10	Ranged Attack Bonus
+gift	sam	20	68	eva	5	Physical Evasion Bonus
+gift	sam	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	sam	30	25	acc	5	Accuracy Bonus
+gift	sam	30	26	racc	5	Ranged Accuracy Bonus
+gift	sam	45	31	meva	5	Magic Evasion Bonus
+gift	sam	50	997	superior_level	1	Superior 1
+gift	sam	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	sam	60	30	macc	5	Magic Accuracy Bonus
+gift	sam	80	306	zanshin	2	Zanshin Effect Bonus
+gift	sam	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	sam	100	306	zanshin	5	Zanshin Effect
+gift	sam	100	997	superior_level	1	Superior 2
+gift	sam	125	73	storetp	2	Store TP Effect
+gift	sam	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	sam	150	174	skillchainbonus	2	Skillchain Bonus
+gift	sam	180	1	def	15	Physical Defense Bonus
+gift	sam	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	sam	210	23	att	15	Attack Bonus
+gift	sam	210	24	ratt	15	Ranged Attack Bonus
+gift	sam	245	68	eva	8	Physical Evasion Bonus
+gift	sam	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	sam	280	25	acc	8	Accuracy Bonus
+gift	sam	280	26	racc	8	Ranged Accuracy Bonus
+gift	sam	320	31	meva	8	Magic Evasion Bonus
+gift	sam	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	sam	360	30	macc	8	Magic Accuracy Bonus
+gift	sam	405	306	zanshin	2	Zanshin Chance Bonus
+gift	sam	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	sam	450	73	storetp	2	Store TP Effect
+gift	sam	500	174	skillchainbonus	2	Skillchain Bonus
+gift	sam	500	997	superior_level	1	Superior 3
+gift	sam	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	sam	550	1055	third_eye_bonus	1	Third Eye Effect
+gift	sam	605	1	def	20	Physical Defense Bonus
+gift	sam	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	sam	660	23	att	20	Attack Bonus
+gift	sam	660	24	ratt	20	Ranged Attack Bonus
+gift	sam	720	68	eva	10	Physical Evasion Bonus
+gift	sam	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	sam	780	25	acc	10	Accuracy Bonus
+gift	sam	780	26	racc	10	Ranged Accuracy Bonus
+gift	sam	845	31	meva	10	Magic Evasion Bonus
+gift	sam	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	sam	910	30	macc	10	Magic Accuracy Bonus
+gift	sam	980	306	zanshin	3	Zanshin Chance Bonus
+gift	sam	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	sam	1050	73	storetp	2	Store TP Effect
+gift	sam	1125	174	skillchainbonus	2	Skillchain Bonus
+gift	sam	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	sam	1200	306	zanshin	5	Zanshin Effect
+gift	sam	1200	997	superior_level	1	Superior 4
+gift	sam	1280	1	def	25	Physical Defense Bonus
+gift	sam	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	sam	1360	23	att	25	Attack Bonus
+gift	sam	1360	24	ratt	25	Ranged Attack Bonus
+gift	sam	1445	68	eva	13	Physical Evasion Bonus
+gift	sam	1530	25	acc	13	Accuracy Bonus
+gift	sam	1530	26	racc	13	Ranged Accuracy Bonus
+gift	sam	1620	31	meva	13	Magic Evasion Bonus
+gift	sam	1710	30	macc	13	Magic Accuracy Bonus
+gift	sam	1805	306	zanshin	3	Zanshin Chance Bonus
+gift	sam	1900	73	storetp	2	Store TP Effect
+gift	sam	2000	174	skillchainbonus	2	Skillchain Bonus
+gift	sam	2100	997	superior_level	1	Superior 5
+gift	sam	2100	996	one_hour_recast	15	1 Hour Delay
+gift	nin	5	1	def	8	Physical Defense Bonus
+gift	nin	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	nin	10	23	att	10	Attack Bonus
+gift	nin	10	24	ratt	10	Ranged Attack Bonus
+gift	nin	20	68	eva	9	Physical Evasion Bonus
+gift	nin	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	nin	30	25	acc	8	Accuracy Bonus
+gift	nin	30	26	racc	8	Ranged Accuracy Bonus
+gift	nin	45	28	matt	4	Magic Attack Bonus
+gift	nin	50	997	superior_level	1	Superior 1
+gift	nin	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	nin	60	31	meva	7	Magic Evasion Bonus
+gift	nin	80	30	macc	7	Magic Accuracy Bonus
+gift	nin	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	nin	100	997	superior_level	1	Superior 2
+gift	nin	125	118	ninjutsu	5	Ninjutsu Skill Bonus
+gift	nin	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	nin	150	911	daken	2	Daken Effect
+gift	nin	180	1	def	12	Physical Defense Bonus
+gift	nin	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	nin	210	23	att	15	Attack Bonus
+gift	nin	210	24	ratt	15	Ranged Attack Bonus
+gift	nin	245	68	eva	14	Physical Evasion Bonus
+gift	nin	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	nin	280	25	acc	12	Accuracy Bonus
+gift	nin	280	26	racc	12	Ranged Accuracy Bonus
+gift	nin	320	28	matt	6	Magic Attack Bonus
+gift	nin	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	nin	360	31	meva	11	Magic Evasion Bonus
+gift	nin	405	30	macc	11	Magic Accuracy Bonus
+gift	nin	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	nin	450	118	ninjutsu	8	Ninjutsu Skill Bonus
+gift	nin	500	911	daken	3	Daken Effect
+gift	nin	500	997	superior_level	1	Superior 3
+gift	nin	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	nin	550	1000	ninjutsu_duration	10	Ninjutsu Effect Duration
+gift	nin	605	1	def	16	Physical Defense Bonus
+gift	nin	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	nin	660	23	att	20	Attack Bonus
+gift	nin	660	24	ratt	20	Ranged Attack Bonus
+gift	nin	720	68	eva	18	Physical Evasion Bonus
+gift	nin	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	nin	780	25	acc	16	Accuracy Bonus
+gift	nin	780	26	racc	16	Ranged Accuracy Bonus
+gift	nin	845	28	matt	8	Magic Attack Bonus
+gift	nin	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	nin	910	31	meva	14	Magic Evasion Bonus
+gift	nin	980	30	macc	14	Magic Accuracy Bonus
+gift	nin	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	nin	1050	118	ninjutsu	10	Ninjutsu Skill Bonus
+gift	nin	1125	911	daken	4	Daken Effect
+gift	nin	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	nin	1200	840	all_wsdmg_all_hits	5	Weapon Skill Damage Bonus
+gift	nin	1200	997	superior_level	1	Superior 4
+gift	nin	1280	1	def	20	Physical Defense Bonus
+gift	nin	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	nin	1360	23	att	25	Attack Bonus
+gift	nin	1360	24	ratt	25	Ranged Attack Bonus
+gift	nin	1445	68	eva	23	Physical Evasion Bonus
+gift	nin	1530	25	acc	20	Accuracy Bonus
+gift	nin	1530	26	racc	20	Ranged Accuracy Bonus
+gift	nin	1620	28	matt	10	Magic Attack Bonus
+gift	nin	1710	31	meva	18	Magic Evasion Bonus
+gift	nin	1805	30	macc	18	Magic Accuracy Bonus
+gift	nin	1900	118	ninjutsu	13	Ninjutsu Skill Bonus
+gift	nin	2000	911	daken	5	Daken Effect
+gift	nin	2100	997	superior_level	1	Superior 5
+gift	nin	2100	996	one_hour_recast	15	1 Hour Delay
+gift	drg	5	1	def	10	Physical Defense Bonus
+gift	drg	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	drg	5	997	superior_level	1	Superior 2
+gift	drg	10	23	att	10	Attack Bonus
+gift	drg	10	24	ratt	10	Ranged Attack Bonus
+gift	drg	20	68	eva	5	Physical Evasion Bonus
+gift	drg	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	drg	30	25	acc	9	Accuracy Bonus
+gift	drg	30	26	racc	9	Ranged Accuracy Bonus
+gift	drg	45	31	meva	5	Magic Evasion Bonus
+gift	drg	50	997	superior_level	1	Superior 1
+gift	drg	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	drg	60	30	macc	5	Magic Accuracy Bonus
+gift	drg	80	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drg	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	drg	100	1056	wyvern_attribute_da	1	Wyvern Attribute Increase Effect
+gift	drg	125	991	pet_acc_eva	10	Wyvern Phys. Acc. and Eva. Bonus
+gift	drg	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	drg	150	993	pet_macc_meva	10	Wyvern Mag. Acc. and Eva. Bonus
+gift	drg	180	1	def	15	Physical Defense Bonus
+gift	drg	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	drg	210	23	att	15	Attack Bonus
+gift	drg	210	24	ratt	15	Ranged Attack Bonus
+gift	drg	245	68	eva	8	Physical Evasion Bonus
+gift	drg	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	drg	280	25	acc	14	Accuracy Bonus
+gift	drg	280	26	racc	14	Ranged Accuracy Bonus
+gift	drg	320	31	meva	8	Magic Evasion Bonus
+gift	drg	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	drg	360	30	macc	8	Magic Accuracy Bonus
+gift	drg	405	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drg	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	drg	450	991	pet_acc_eva	15	Wyvern Phys. Acc. and Eva. Bonus
+gift	drg	500	993	pet_macc_meva	10	Wyvern Mag. Acc. and Eva. Bonus
+gift	drg	500	997	superior_level	1	Superior 3
+gift	drg	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	drg	550	1057	dragoon_breath_recast	10	Restoring/Smiting Breath Delay
+gift	drg	605	1	def	20	Physical Defense Bonus
+gift	drg	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	drg	660	23	att	20	Attack Bonus
+gift	drg	660	24	ratt	20	Ranged Attack Bonus
+gift	drg	720	68	eva	10	Physical Evasion Bonus
+gift	drg	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	drg	780	25	acc	18	Accuracy Bonus
+gift	drg	780	26	racc	18	Ranged Accuracy Bonus
+gift	drg	845	31	meva	10	Magic Evasion Bonus
+gift	drg	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	drg	910	30	macc	10	Magic Accuracy Bonus
+gift	drg	980	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drg	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	drg	1050	991	pet_acc_eva	20	Wyvern Phys. Acc. and Eva. Bonus
+gift	drg	1125	993	pet_macc_meva	20	Wyvern Mag. Acc. and Eva. Bonus
+gift	drg	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	drg	1200	1056	wyvern_attribute_da	2	Wyvern Attribute Increase Effect
+gift	drg	1200	997	superior_level	1	Superior 4
+gift	drg	1280	1	def	25	Physical Defense Bonus
+gift	drg	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	drg	1360	23	att	25	Attack Bonus
+gift	drg	1360	24	ratt	25	Ranged Attack Bonus
+gift	drg	1445	68	eva	13	Physical Evasion Bonus
+gift	drg	1530	25	acc	23	Accuracy Bonus
+gift	drg	1530	26	racc	23	Ranged Accuracy Bonus
+gift	drg	1620	31	meva	13	Magic Evasion Bonus
+gift	drg	1710	30	macc	13	Magic Accuracy Bonus
+gift	drg	1805	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	drg	1900	991	pet_acc_eva	25	Wyvern Phys. Acc. and Eva. Bonus
+gift	drg	2000	993	pet_macc_meva	25	Wyvern Mag. Acc. and Eva. Bonus
+gift	drg	2100	997	superior_level	1	Superior 5
+gift	drg	2100	996	one_hour_recast	15	1 Hour Delay
+gift	smn	5	29	mdef	3	Magic Defense Bonus
+gift	smn	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	smn	10	31	meva	3	Magic Evasion Bonus
+gift	smn	20	1	def	3	Physical Defense Bonus
+gift	smn	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	smn	30	68	eva	3	Physical Evasion Bonus
+gift	smn	45	990	pet_atk_def	15	Avatar/Spirit Phys. Atk. & Def. Bonus
+gift	smn	50	997	superior_level	1	Superior 1
+gift	smn	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	smn	60	991	pet_acc_eva	10	Avatar/Spirit Phys. Acc. & Eva. Bonus
+gift	smn	80	992	pet_mab_mdb	5	Avatar/Spirit Mag. Atk. & Def. Bonus
+gift	smn	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	smn	100	357	bp_delay	5	Blood Pact Recast Time
+gift	smn	100	997	superior_level	1	Superior 2
+gift	smn	125	993	pet_macc_meva	10	Spirit/Avatar Mag. Acc. & Eva. Bonus
+gift	smn	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	smn	150	117	summoning	5	Summoning Magic Skill Bonus
+gift	smn	180	29	mdef	5	Magic Defense Bonus
+gift	smn	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	smn	210	31	meva	5	Magic Evasion Bonus
+gift	smn	245	1	def	5	Physical Defense Bonus
+gift	smn	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	smn	280	68	eva	5	Physical Evasion Bonus
+gift	smn	320	990	pet_atk_def	23	Avatar/Spirit Phys. Atk. & Def. Bonus
+gift	smn	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	smn	360	991	pet_acc_eva	15	Avatar/Spirit Phys. Acc. & Eva. Bonus
+gift	smn	405	992	pet_mab_mdb	8	Avatar/Spirit Mag. Atk. & Def. Bonus
+gift	smn	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	smn	450	993	pet_macc_meva	15	Avatar/Spirit Mac. Acc. & Eva. Bonus
+gift	smn	500	117	summoning	8	Summoning Magic Skill Bonus
+gift	smn	500	997	superior_level	1	Superior 3
+gift	smn	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	smn	550	958	statusres	1	Avatar's Favor Effect
+gift	smn	605	29	mdef	6	Magic Defense Bonus
+gift	smn	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	smn	660	31	meva	6	Magic Evasion Bonus
+gift	smn	720	1	def	6	Physical Defense Bonus
+gift	smn	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	smn	780	68	eva	6	Physical Evasion Bonus
+gift	smn	845	990	pet_atk_def	30	Avatar/Spirit Phys. Atk. & Def. Bonus
+gift	smn	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	smn	910	991	pet_acc_eva	20	Avatar/Spirit Phys. Acc. & Eva. Bonus
+gift	smn	980	992	pet_mab_mdb	10	Avatar/Spirit Mag. Atk. & Def. Bonus
+gift	smn	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	smn	1050	993	pet_macc_meva	20	Avatar/Spirit Mag. Acc. & Eva. Bonus
+gift	smn	1125	117	summoning	10	Summoning Magic Skill Bonus
+gift	smn	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	smn	1200	357	bp_delay	5	Blood Pact Recast Time
+gift	smn	1200	997	superior_level	1	Superior 4
+gift	smn	1280	29	mdef	8	Magic Defense Bonus
+gift	smn	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	smn	1360	31	meva	8	Magic Evasion Bonus
+gift	smn	1445	1	def	8	Physical Defense Bonus
+gift	smn	1530	68	eva	8	Physical Evasion Bonus
+gift	smn	1620	990	pet_atk_def	38	Avatar/Spirit Phys. Atk. & Def. Bonus
+gift	smn	1710	991	pet_acc_eva	25	Avatar/Spirit Phys. Acc. & Eva. Bonus
+gift	smn	1805	992	pet_mab_mdb	13	Avatar/Spirit Mag. Atk. & Def. Bonus
+gift	smn	1900	993	pet_macc_meva	25	Avatar/Spirit Mag. Acc. & Eva. Bonus
+gift	smn	2000	117	summoning	13	Summoning Magic Skill Bonus
+gift	smn	2100	997	superior_level	1	Superior 5
+gift	smn	2100	996	one_hour_recast	15	1 Hour Delay
+gift	blu	5	1	def	10	Physical Defense Bonus
+gift	blu	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	blu	10	23	att	10	Attack Bonus
+gift	blu	10	24	ratt	10	Ranged Attack Bonus
+gift	blu	20	68	eva	5	Physical Evasion Bonus
+gift	blu	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	blu	30	25	acc	5	Accuracy Bonus
+gift	blu	30	26	racc	5	Ranged Accuracy Bonus
+gift	blu	45	31	meva	5	Magic Defense Bonus
+gift	blu	50	997	superior_level	1	Superior 1
+gift	blu	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	blu	60	28	matt	5	Magic Attack Bonus
+gift	blu	80	31	meva	5	Magic Evasion Bonus
+gift	blu	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	blu	100	997	superior_level	1	Superior 2
+gift	blu	100	1058	blue_job_trait_bonus	1	Job Trait Bonus
+gift	blu	125	30	macc	5	Magic Accuracy Bonus
+gift	blu	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	blu	150	122	blue	5	Blue Magic Skill Bonus
+gift	blu	180	1	def	15	Physical Defense Bonus
+gift	blu	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	blu	210	23	att	15	Attack Bonus
+gift	blu	210	24	ratt	15	Ranged Attack Bonus
+gift	blu	245	68	eva	8	Physical Evasion Bonus
+gift	blu	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	blu	280	25	acc	8	Accuracy Bonus
+gift	blu	280	26	racc	8	Ranged Accuracy Bonus
+gift	blu	320	31	meva	8	Magic Defense Bonus
+gift	blu	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	blu	360	28	matt	8	Magic Attack Bonus
+gift	blu	405	31	meva	8	Magic Evasion Bonus
+gift	blu	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	blu	450	30	macc	8	Magic Accuracy Bonus
+gift	blu	500	997	superior_level	1	Superior 3
+gift	blu	500	122	blue	8	Blue Magic Skill Bonus
+gift	blu	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	blu	550	1059	blue_magic_effect	5	Blue Magic Effect
+gift	blu	605	1	def	20	Physical Defense Bonus
+gift	blu	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	blu	660	23	att	20	Attack Bonus
+gift	blu	660	24	ratt	20	Ranged Attack Bonus
+gift	blu	720	68	eva	10	Physical Evasion Bonus
+gift	blu	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	blu	780	25	acc	10	Accuracy Bonus
+gift	blu	780	26	racc	10	Ranged Accuracy Bonus
+gift	blu	845	31	meva	10	Magic Defense Bonus
+gift	blu	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	blu	910	28	matt	10	Magic Attack Bonus
+gift	blu	980	31	meva	10	Magic Evasion Bonus
+gift	blu	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	blu	1050	30	macc	10	Magic Accuracy Bonus
+gift	blu	1125	122	blue	10	Blue Magic Skill Bonus
+gift	blu	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	blu	1200	997	superior_level	1	Superior 4
+gift	blu	1200	1058	blue_job_trait_bonus	1	Jobs Trait Bonus
+gift	blu	1280	1	def	25	Physical Defense Bonus
+gift	blu	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	blu	1360	23	att	25	Attack Bonus
+gift	blu	1360	24	ratt	25	Ranged Attack Bonus
+gift	blu	1445	68	eva	13	Physical Evasion Bonus
+gift	blu	1530	25	acc	13	Accuracy Bonus
+gift	blu	1530	26	racc	13	Ranged Accuracy Bonus
+gift	blu	1620	31	meva	13	Magic Defense Bonus
+gift	blu	1710	28	matt	13	Magic Attack Bonus
+gift	blu	1805	31	meva	13	Magic Evasion Bonus
+gift	blu	1900	30	macc	13	Magic Accuracy Bonus
+gift	blu	2000	122	blue	13	Blue Magic Skill Bonus
+gift	blu	2100	997	superior_level	1	Superior 5
+gift	blu	2100	996	one_hour_recast	15	1 Hour Delay
+gift	cor	5	1	def	3	Physical Defense Bonus
+gift	cor	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	cor	10	23	att	5	Attack Bonus
+gift	cor	10	24	ratt	5	Ranged Attack Bonus
+gift	cor	20	68	eva	3	Physical Evasion Bonus
+gift	cor	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	cor	30	25	acc	5	Accuracy Bonus
+gift	cor	30	26	racc	5	Ranged Accuracy Bonus
+gift	cor	45	28	matt	2	Magic Attack Bonus
+gift	cor	50	997	superior_level	1	Superior 1
+gift	cor	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	cor	60	30	macc	5	Magic Evasion Bonus
+gift	cor	80	31	meva	5	Magic Accuracy Bonus
+gift	cor	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	cor	100	365	snapshot	5	Snapshot Effect
+gift	cor	100	997	superior_level	1	Superior 2
+gift	cor	125	305	recycle	2	Reduced Ammunition Consumption
+gift	cor	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	cor	150	1053	true_shot_effect	2	True Shot Effect
+gift	cor	180	1	def	5	Physical Defense Bonus
+gift	cor	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	cor	210	23	att	8	Attack Bonus
+gift	cor	210	24	ratt	8	Ranged Attack Bonus
+gift	cor	245	68	eva	5	Physical Evasion Bonus
+gift	cor	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	cor	280	25	acc	8	Accuracy Bonus
+gift	cor	280	26	racc	8	Ranged Accuracy Bonus
+gift	cor	320	28	matt	3	Magic Attack Bonus
+gift	cor	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	cor	360	30	macc	8	Magic Evasion Bonus
+gift	cor	405	31	meva	8	Magic Accuracy Bonus
+gift	cor	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	cor	450	305	recycle	2	Reduced Ammunition Consumption
+gift	cor	500	997	superior_level	1	Superior 3
+gift	cor	500	1053	true_shot_effect	2	True Shot Effect
+gift	cor	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	cor	550	1060	quick_draw_recast	10	Quick Draw Delay
+gift	cor	605	1	def	6	Physical Defense Bonus
+gift	cor	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	cor	660	23	att	10	Attack Bonus
+gift	cor	660	24	ratt	10	Ranged Attack Bonus
+gift	cor	720	68	eva	6	Physical Evasion Bonus
+gift	cor	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	cor	780	25	acc	10	Accuracy Bonus
+gift	cor	780	26	racc	10	Ranged Accuracy Bonus
+gift	cor	845	28	matt	4	Magic Attack Bonus
+gift	cor	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	cor	910	30	macc	10	Magic Evasion Bonus
+gift	cor	980	31	meva	10	Magic Accuracy Bonus
+gift	cor	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	cor	1050	305	recycle	2	Reduced Ammunition Consumption
+gift	cor	1125	1053	true_shot_effect	2	True Shot Effect
+gift	cor	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	cor	1200	997	superior_level	1	Superior 4
+gift	cor	1200	365	snapshot	5	Snapshot Effect
+gift	cor	1280	1	def	8	Physical Defense Bonus
+gift	cor	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	cor	1360	23	att	13	Attack Bonus
+gift	cor	1360	24	ratt	13	Ranged Attack Bonus
+gift	cor	1445	68	eva	8	Physical Evasion Bonus
+gift	cor	1530	25	acc	13	Accuracy Bonus
+gift	cor	1530	26	racc	13	Ranged Accuracy Bonus
+gift	cor	1620	28	matt	5	Magic Attack Bonus
+gift	cor	1710	30	macc	13	Magic Evasion Bonus
+gift	cor	1805	31	meva	13	Magic Accuracy Bonus
+gift	cor	1900	305	recycle	2	Reduced Ammunition Consumption
+gift	cor	2000	1053	true_shot_effect	2	True Shot Effect
+gift	cor	2100	997	superior_level	1	Superior 5
+gift	cor	2100	996	one_hour_recast	15	1 Hour Delay
+gift	pup	5	23	att	6	Attack Bonus
+gift	pup	5	24	ratt	6	Ranged Attack Bonus
+gift	pup	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	pup	10	68	eva	8	Physical Evasion Bonus
+gift	pup	20	25	acc	7	Accuracy Bonus
+gift	pup	20	26	racc	7	Ranged Accuracy Bonus
+gift	pup	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	pup	30	31	meva	5	Magic Evasion Bonus
+gift	pup	45	30	macc	5	Magic Accuracy Bonus
+gift	pup	50	997	superior_level	1	Superior 1
+gift	pup	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	pup	60	990	pet_atk_def	15	Automaton Physical Attack and Defense Bonus
+gift	pup	80	991	pet_acc_eva	10	Automaton Physical Accuracy and Physical Evasion Bonus
+gift	pup	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	pup	100	987	auto_elem_capacity	2	Automaton Elemental Capacity Bonus
+gift	pup	100	997	superior_level	1	Superior 2
+gift	pup	125	992	pet_mab_mdb	5	Automaton Mag. Atk. and Def. Bonus
+gift	pup	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	pup	150	993	pet_macc_meva	10	Automaton Mag. Acc. and Eva. Bonus
+gift	pup	180	23	att	9	Attack Bonus
+gift	pup	180	24	ratt	9	Ranged Attack Bonus
+gift	pup	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	pup	210	68	eva	12	Physical Evasion Bonus
+gift	pup	245	25	acc	11	Accuracy Bonus
+gift	pup	245	26	racc	11	Ranged Accuracy Bonus
+gift	pup	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	pup	280	31	meva	8	Magic Evasion Bonus
+gift	pup	320	30	macc	8	Magic Accuracy Bonus
+gift	pup	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	pup	360	990	pet_atk_def	23	Automaton Phys. Atk. and Def. Bonus
+gift	pup	405	991	pet_acc_eva	15	Automaton Phys. Acc. and Eva. Bonus
+gift	pup	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	pup	450	992	pet_mab_mdb	8	Automaton Mag. Atk. and Def. Bonus
+gift	pup	500	997	superior_level	1	Superior 3
+gift	pup	500	993	pet_macc_meva	15	Automaton Mag. Acc. and Eva. Bonus
+gift	pup	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	pup	550	173	martial_arts	5	Martial Arts Effect
+gift	pup	605	23	att	12	Attack Bonus
+gift	pup	605	24	ratt	12	Ranged Attack Bonus
+gift	pup	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	pup	660	68	eva	16	Physical Evasion Bonus
+gift	pup	720	25	acc	14	Accuracy Bonus
+gift	pup	720	26	racc	14	Ranged Accuracy Bonus
+gift	pup	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	pup	780	31	meva	10	Magic Evasion Bonus
+gift	pup	845	30	macc	10	Magic Accuracy bonus
+gift	pup	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	pup	910	990	pet_atk_def	30	Automation Phys. Atk. and Def. Bonus
+gift	pup	980	991	pet_acc_eva	20	Automation Phys. Acc. and Eva. Bonus
+gift	pup	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	pup	1050	992	pet_mab_mdb	10	Automation Mag. Atk. and Def. Bonus
+gift	pup	1125	993	pet_macc_meva	20	Automation Mag. Acc. and Eva. Bonus
+gift	pup	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	pup	1200	997	superior_level	1	Superior 4
+gift	pup	1200	987	auto_elem_capacity	2	Automation Elemental Capacity Bonus
+gift	pup	1280	23	att	15	Attack Bonus
+gift	pup	1280	24	ratt	15	Ranged Attack Bonus
+gift	pup	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	pup	1360	68	eva	20	Physical Evasion Bonus
+gift	pup	1445	25	acc	18	Accuracy Bonus
+gift	pup	1445	26	racc	18	Ranged Accuracy Bonus
+gift	pup	1530	31	meva	13	Magic Evasion Bonus
+gift	pup	1620	30	macc	13	Magic Accuracy Bonus
+gift	pup	1710	990	pet_atk_def	38	Automaton Phys. Atk. and Def. Bonus
+gift	pup	1805	991	pet_acc_eva	25	Automaton Phys. Acc. and Eva. Bonus
+gift	pup	1900	992	pet_mab_mdb	13	Automaton Mag. Atk. and Def. Bonus
+gift	pup	2000	993	pet_macc_meva	25	Automaton Mag. Acc. and Eva. Bonus
+gift	pup	2100	997	superior_level	1	Superior 5
+gift	pup	2100	996	one_hour_recast	15	1 Hour Delay
+gift	dnc	5	1	def	6	Physical Defense Bonus
+gift	dnc	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	dnc	10	23	att	6	Attack Bonus
+gift	dnc	10	24	ratt	6	Ranged Attack Bonus
+gift	dnc	20	68	eva	9	Physical Evasion Bonus
+gift	dnc	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	dnc	30	25	acc	9	Accuracy Bonus
+gift	dnc	30	26	racc	9	Ranged Accuracy Bonus
+gift	dnc	45	31	meva	5	Magic Evasion Bonus
+gift	dnc	50	997	superior_level	1	Superior 1
+gift	dnc	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	dnc	60	30	macc	5	Magic Accuracy Bonus
+gift	dnc	80	289	subtle_blow	3	"Subtle Blow" Effect Bonus
+gift	dnc	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	dnc	100	997	superior_level	1	Superior 2
+gift	dnc	100	988	max_finishing_move_bonus	2	Maximum Finishing Moves Bonus
+gift	dnc	125	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	dnc	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	dnc	150	174	skillchainbonus	2	Skillchain Bonus
+gift	dnc	180	1	def	9	Physical Defense Bonus
+gift	dnc	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	dnc	210	23	att	9	Attack Bonus
+gift	dnc	210	24	ratt	9	Ranged Attack Bonus
+gift	dnc	245	68	eva	14	Physical Evasion Bonus
+gift	dnc	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	dnc	280	25	acc	14	Accuracy Bonus
+gift	dnc	280	26	racc	14	Ranged Accuracy Bonus
+gift	dnc	320	31	meva	8	Magic Evasion Bonus
+gift	dnc	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	dnc	360	30	macc	8	Magic Accuracy Bonus
+gift	dnc	405	289	subtle_blow	3	"Subtle Blow" Effect Bonus
+gift	dnc	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	dnc	450	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	dnc	500	997	superior_level	1	Superior 3
+gift	dnc	500	174	skillchainbonus	2	Skillchain Bonus
+gift	dnc	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	dnc	550	259	dual_wield	5	Dual Wield Effect
+gift	dnc	605	1	def	12	Physical Defense Bonus
+gift	dnc	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	dnc	660	23	att	12	Attack Bonus
+gift	dnc	660	24	ratt	12	Ranged Attack Bonus
+gift	dnc	720	68	eva	18	Physical Evasion Bonus
+gift	dnc	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	dnc	780	25	acc	18	Accuracy Bonus
+gift	dnc	780	26	racc	18	Ranged Accuracy Bonus
+gift	dnc	845	31	meva	10	Magic Evasion Bonus
+gift	dnc	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	dnc	910	30	macc	10	Magic Accuracy Bonus
+gift	dnc	980	289	subtle_blow	3	"Subtle Blow" Effect Bonus
+gift	dnc	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	dnc	1050	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	dnc	1125	174	skillchainbonus	2	Skillchain Bonus
+gift	dnc	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	dnc	1200	997	superior_level	1	Superior 4
+gift	dnc	1200	988	max_finishing_move_bonus	2	Maximum Finishing Moves Bonus
+gift	dnc	1280	1	def	15	Physical Defense Bonus
+gift	dnc	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	dnc	1360	23	att	15	Attack Bonus
+gift	dnc	1360	24	ratt	15	Ranged Attack Bonus
+gift	dnc	1445	68	eva	23	Physical Evasion Bonus
+gift	dnc	1530	25	acc	23	Accuracy Bonus
+gift	dnc	1530	26	racc	23	Ranged Accuracy Bonus
+gift	dnc	1620	31	meva	13	Magic Evasion Bonus
+gift	dnc	1710	30	macc	13	Magic Accuracy Bonus
+gift	dnc	1805	289	subtle_blow	4	Subtle Blow Effect Bonus
+gift	dnc	1900	421	crit_dmg_increase	2	Critical Damage Bonus
+gift	dnc	2000	174	skillchainbonus	2	Skillchain Bonus
+gift	dnc	2100	997	superior_level	1	Superior 5
+gift	dnc	2100	996	one_hour_recast	15	1 Hour Delay
+gift	sch	5	29	mdef	3	Magic Defense Bonus
+gift	sch	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	sch	10	28	matt	5	Magic Attack Bonus
+gift	sch	20	31	meva	6	Magic Evasion Bonus
+gift	sch	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	sch	30	30	macc	6	Magic Accuracy Bonus
+gift	sch	45	116	dark	5	Dark Magic Skill Bonus
+gift	sch	50	997	superior_level	1	Superior 1
+gift	sch	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	sch	60	113	enhance	5	Enhancing Magic Skill Bonus
+gift	sch	80	115	elem	5	Elemental Magic Skill Bonus
+gift	sch	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	sch	100	997	superior_level	1	Superior 2
+gift	sch	125	112	healing	5	Healing Magic Skill Bonus
+gift	sch	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	sch	150	274	magic_burst_bonus_uncapped	3	Magic Burst Damage Bonus
+gift	sch	180	29	mdef	5	Magic Defense Bonus
+gift	sch	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	sch	210	28	matt	8	Magic Attack Bonus
+gift	sch	245	31	meva	9	Magic Evasion Bonus
+gift	sch	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	sch	280	30	macc	9	Magic Accuracy Bonus
+gift	sch	320	116	dark	8	Dark Magic Skill Bonus
+gift	sch	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	sch	360	113	enhance	8	Enhancing Magic Skill Bonus
+gift	sch	405	115	elem	8	Elemental Magic Skill Bonus
+gift	sch	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	sch	450	112	healing	8	Healing Magic Skill Bonus
+gift	sch	500	997	superior_level	1	Superior 3
+gift	sch	500	274	magic_burst_bonus_uncapped	3	Magic Burst Damage Bonus
+gift	sch	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	sch	550	1159	stratagem_recast	15	Stratagem Recast Time
+gift	sch	605	29	mdef	6	Magic Defense Bonus
+gift	sch	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	sch	660	28	matt	10	Magic Attack Bonus
+gift	sch	720	31	meva	12	Magic Evasion Bonus
+gift	sch	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	sch	780	30	macc	12	Magic Accuracy Bonus
+gift	sch	845	116	dark	10	Dark Magic Skill Bonus
+gift	sch	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	sch	910	113	enhance	10	Enhancing Magic Skill Bonus
+gift	sch	980	115	elem	10	Elemental Magic Skill Bonus
+gift	sch	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	sch	1050	112	healing	10	Healing Magic Skill Bonus
+gift	sch	1125	274	magic_burst_bonus_uncapped	3	Magic Burst Damage Bonus
+gift	sch	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	sch	1200	997	superior_level	1	Superior 4
+gift	sch	1280	29	mdef	8	Magic Defense Bonus
+gift	sch	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	sch	1360	28	matt	13	Magic Attack Bonus
+gift	sch	1445	31	meva	15	Magic Evasion Bonus
+gift	sch	1530	30	macc	15	Magic Accuracy Bonus
+gift	sch	1620	116	dark	13	Dark Magic Skill Bonus
+gift	sch	1710	113	enhance	13	Enhancing Magic Skill Bonus
+gift	sch	1805	115	elem	13	Elemental Magic Skill Bonus
+gift	sch	1900	112	healing	13	Healing Magic Skill Bonus
+gift	sch	2000	274	magic_burst_bonus_uncapped	4	Magic Burst Damage Bonus
+gift	sch	2100	997	superior_level	1	Superior 5
+gift	sch	2100	996	one_hour_recast	15	1 Hour Delay
+gift	geo	5	29	mdef	4	Magic Defense Bonus
+gift	geo	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	geo	10	28	matt	6	Magic Attack Bonus
+gift	geo	20	31	meva	7	Magic Evasion Bonus
+gift	geo	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	geo	30	30	macc	7	Magic Accuracy Bonus
+gift	geo	45	988	max_finishing_move_bonus	5	Geomancy Skill Bonus
+gift	geo	50	997	superior_level	1	Superior 1
+gift	geo	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	geo	60	990	pet_atk_def	5	Handbell Skill Bonus
+gift	geo	80	115	elem	5	Elemental Magic Skill Bonus
+gift	geo	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	geo	100	997	superior_level	1	Superior 2
+gift	geo	125	116	dark	5	Dark Magic Skill Bonus
+gift	geo	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	geo	150	311	magic_damage	3	Magic Damage Bonus
+gift	geo	180	29	mdef	6	Magic Defense Bonus
+gift	geo	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	geo	210	28	matt	9	Magic Attack Bonus
+gift	geo	245	31	meva	11	Magic Evasion Bonus
+gift	geo	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	geo	280	30	macc	11	Magic Accuracy Bonus
+gift	geo	320	988	max_finishing_move_bonus	8	Geomancy Skill Bonus
+gift	geo	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	geo	360	990	pet_atk_def	8	Handbell Skill Bonus
+gift	geo	405	115	elem	8	Elemental Magic Skill Bonus
+gift	geo	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	geo	450	116	dark	8	Dark Magic Skill Bonus
+gift	geo	500	997	superior_level	1	Superior 3
+gift	geo	500	311	magic_damage	3	Magic Damage Bonus
+gift	geo	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	geo	605	29	mdef	8	Magic Defense Bonus
+gift	geo	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	geo	660	28	matt	12	Magic Attack Bonus
+gift	geo	720	31	meva	14	Magic Evasion Bonus
+gift	geo	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	geo	780	30	macc	14	Magic Accuracy Bonus
+gift	geo	845	988	max_finishing_move_bonus	10	Geomancy Skill Bonus
+gift	geo	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	geo	910	990	pet_atk_def	10	Handbell Skill Bonus
+gift	geo	980	115	elem	10	Elemental Magic Skill Bonus
+gift	geo	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	geo	1050	116	dark	10	Dark Magic Skill Bonus
+gift	geo	1125	311	magic_damage	3	Magic Damage Bonus
+gift	geo	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	geo	1200	997	superior_level	1	Superior 4
+gift	geo	1280	29	mdef	10	Magic Defense Bonus
+gift	geo	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	geo	1360	28	matt	15	Magic Attack Bonus
+gift	geo	1445	31	meva	18	Magic Evasion Bonus
+gift	geo	1530	30	macc	18	Magic Accuracy Bonus
+gift	geo	1620	988	max_finishing_move_bonus	13	Geomancy Skill Bonus
+gift	geo	1710	990	pet_atk_def	13	Handbell Skill Bonus
+gift	geo	1805	115	elem	13	Elemental Skill Bonus
+gift	geo	1900	116	dark	13	Dark Magic Skill Bonus
+gift	geo	2000	311	magic_damage	4	Magic Damage Bonus
+gift	geo	2100	997	superior_level	1	Superior 5
+gift	geo	2100	996	one_hour_recast	15	1 Hour Delay
+gift	run	5	1	def	5	Physical Defense Bonus
+gift	run	5	915	capacity_bonus	5	Capacity Point Bonus
+gift	run	10	23	att	7	Attack Bonus
+gift	run	10	24	ratt	7	Ranged Attack Bonus
+gift	run	20	68	eva	8	Physical Evasion Bonus
+gift	run	25	915	capacity_bonus	7	Capacity Point Bonus
+gift	run	30	25	acc	8	Accuracy Bonus
+gift	run	30	26	racc	8	Ranged Accuracy Bonus
+gift	run	45	29	mdef	8	Magic Defense Bonus
+gift	run	50	997	superior_level	1	Superior 1
+gift	run	55	915	capacity_bonus	9	Capacity Point Bonus
+gift	run	60	31	meva	10	Magic Evasion Bonus
+gift	run	80	30	macc	5	Magic Accuracy Bonus
+gift	run	95	915	capacity_bonus	11	Capacity Point Bonus
+gift	run	100	991	pet_acc_eva	10	Enhancing Magic Received Duration
+gift	run	100	997	superior_level	1	Superior 2
+gift	run	125	113	enhance	5	Enhancing Magic Skill Bonus
+gift	run	145	915	capacity_bonus	13	Capacity Point Bonus
+gift	run	150	963	inquartata	2	Inquartata Effect
+gift	run	180	1	def	8	Physical Defense Bonus
+gift	run	205	915	capacity_bonus	15	Capacity Point Bonus
+gift	run	210	23	att	11	Attack Bonus
+gift	run	210	24	ratt	11	Ranged Attack Bonus
+gift	run	245	68	eva	12	Physical Evasion Bonus
+gift	run	275	915	capacity_bonus	17	Capacity Point Bonus
+gift	run	280	25	acc	12	Accuracy Bonus
+gift	run	280	26	racc	12	Ranged Accuracy Bonus
+gift	run	320	29	mdef	12	Magic Defense Bonus
+gift	run	355	915	capacity_bonus	19	Capacity Point Bonus
+gift	run	360	31	meva	15	Magic Evasion Bonus
+gift	run	405	30	macc	8	Magic Accuracy Bonus
+gift	run	445	915	capacity_bonus	21	Capacity Point Bonus
+gift	run	450	113	enhance	8	Enhancing Magic Skill Bonus
+gift	run	500	997	superior_level	1	Superior 3
+gift	run	500	963	inquartata	2	Inquartata Effect
+gift	run	545	915	capacity_bonus	23	Capacity Point Bonus
+gift	run	605	1	def	10	Physical Defense Bonus
+gift	run	655	915	capacity_bonus	25	Capacity Point Bonus
+gift	run	660	23	att	14	Attack Bonus
+gift	run	660	24	ratt	14	Ranged Attack Bonus
+gift	run	720	68	eva	16	Physical Evasion Bonus
+gift	run	775	915	capacity_bonus	27	Capacity Point Bonus
+gift	run	780	25	acc	16	Accuracy Bonus
+gift	run	780	26	racc	16	Ranged Accuracy Bonus
+gift	run	845	29	mdef	16	Magic Defense Bonus
+gift	run	905	915	capacity_bonus	29	Capacity Point Bonus
+gift	run	910	31	meva	20	Magic Evasion Bonus
+gift	run	980	30	macc	10	Magic Accuracy Bonus
+gift	run	1045	915	capacity_bonus	31	Capacity Point Bonus
+gift	run	1050	113	enhance	10	Enhancing Magic Skill Bonus
+gift	run	1125	963	inquartata	2	Inquartata Effect
+gift	run	1195	915	capacity_bonus	33	Capacity Point Bonus
+gift	run	1200	997	superior_level	1	Superior 4
+gift	run	1200	991	pet_acc_eva	10	Enh. Magic Received Duration
+gift	run	1280	1	def	13	Physical Defense Bonus
+gift	run	1355	915	capacity_bonus	35	Capacity Point Bonus
+gift	run	1360	23	att	18	Attack Bonus
+gift	run	1360	24	ratt	18	Ranged Attack Bonus
+gift	run	1445	68	eva	20	Physical Evasion Bonus
+gift	run	1530	25	acc	20	Accuracy Bonus
+gift	run	1530	26	racc	20	Ranged Accuracy Bonus
+gift	run	1620	29	mdef	20	Magic Defense Bonus
+gift	run	1710	31	meva	25	Magic Evasion Bonus
+gift	run	1805	30	macc	13	Magic Accuracy Bonus
+gift	run	1900	113	enhance	13	Enhancing Magic Skill Bonus
+gift	run	2000	963	inquartata	2	Inquartata Effect
+gift	run	2100	997	superior_level	1	Superior 5
+gift	run	2100	996	one_hour_recast	15	1 Hour Delay

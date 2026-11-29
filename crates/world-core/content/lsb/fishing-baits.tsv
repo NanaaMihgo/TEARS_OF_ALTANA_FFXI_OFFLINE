@@ -1,0 +1,52 @@
+# FFXI New Engine: LandSandBoat fishing bait and lures (re878).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/fishing_bait.sql and sql/item_basic.sql.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re878).
+# Derived by <work-dir>/re878/tools/write_fishing.py.
+# world_core::fishing reads it.
+# Columns: id type max_hook losable flags mmm rank_mod name stack sell iflags store
+#   type    0 bait (spent), 1 lure (kept), 2 special.
+#   stack sell iflags  item_basic stackSize, BaseSell and flags (decimal).
+#   store   where the engine keeps it: bag (an engine catalog item), craft
+#           (the crafting satchel: craft-items.tsv knows it) or creel (the
+#           ENGINE fishing creel, world_core::fishing).
+16992	0	1	1	0	0	0	Slice of Bluetail	99	10	2052	craft
+16993	0	1	1	0	0	0	Peeled Crayfish	99	10	2052	craft
+16994	0	1	1	0	0	0	Slice of Moat Carp	99	10	2052	craft
+16995	0	1	1	0	0	0	Rotten Meat	12	10	2052	craft
+16996	0	1	1	0	0	0	Ball of Sardine Paste	99	10	2052	craft
+16997	0	1	1	0	0	0	Ball of Crayfish Paste	99	10	2052	craft
+16998	0	1	1	0	0	0	Ball of Insect Paste	99	5	2052	craft
+16999	0	1	1	0	0	0	Ball of Trout Paste	99	10	2052	craft
+17000	0	1	1	0	0	0	Meatball	99	10	2052	craft
+17001	0	1	1	0	0	0	Giant Shell Bug	12	0	6148	creel
+17002	1	1	1	72	0	0	Robber Rig	1	1560	2052	creel
+17003	0	3	1	32	0	0	Super Scoop	99	1	2052	creel
+17004	1	1	1	0	0	0	Judge Minnow	1	60	2048	creel
+17005	0	1	1	0	0	0	Lufaise Fly	99	27	2052	creel
+17006	0	1	1	0	0	0	Drill Calamary	99	0	30788	creel
+17007	0	1	1	0	0	0	Dwarf Pugil	99	0	30788	creel
+17008	1	1	1	0	1	0	Regular Maze Monger Ball	12	0	30784	creel
+17009	1	1	1	0	1	0	Large Maze Monger Ball	12	0	30784	creel
+17010	0	1	1	0	0	0	Goliath Worm	12	0	30784	bag
+17392	0	1	1	0	0	0	Slice of Sardine	99	57	2052	craft
+17393	0	1	1	0	0	0	Slice of Cod	99	57	2052	craft
+17394	0	1	1	0	0	0	Peeled Lobster	99	59	2052	craft
+17395	0	1	1	0	0	0	Lugworm	99	3	2052	craft
+17396	0	1	1	0	0	0	Little Worm	99	1	2052	craft
+17397	0	1	1	0	0	0	Shell Bug	12	18	2052	craft
+17398	1	1	1	72	0	0	Rogue Rig	1	589	2080	craft
+17399	1	3	1	0	0	0	Sabiki Rig	1	532	2084	craft
+17400	1	1	1	1	0	0	Sinking Minnow	1	172	2080	craft
+17401	1	1	1	0	0	0	Lizard Lure	1	229	2080	craft
+17402	1	1	1	0	0	0	Shrimp Lure	1	191	2080	craft
+17403	1	1	1	0	0	0	Frog Lure	1	100	2080	craft
+17404	1	1	1	0	0	0	Worm Lure	1	120	2084	craft
+17405	1	1	1	16	0	0	Fly Lure	1	120	2084	craft
+17406	1	1	1	0	0	0	Judges Lure	1	50	2048	creel
+17407	1	1	1	0	0	0	Minnow	1	81	2084	craft
+19323	2	1	1	0	1	0	Maze Monger Minnow	1	0	30784	creel
+19324	2	1	1	0	0	0	Dried Squid	1	0	63556	creel
+19325	1	1	1	0	0	0	Judge Fly	1	0	63552	creel
+19326	0	1	1	0	0	0	Sea Dragon Liver	99	0	30784	craft

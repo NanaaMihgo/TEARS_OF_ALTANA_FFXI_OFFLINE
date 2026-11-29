@@ -1,0 +1,4 @@
+FFXI_COP_POLICY 1
+scope Chains-of-Promathia-missions-1-1-1-2-2-1-2-2 Monberaux-Pherimociel-session-speakers Safehold-residents key-items
+requires zilart-policy validated-Safehold-residents Upper-Jeuno Ru'Lude-Gardens
+record COP1-BCF2-require-capability KEY1-Promathia-bits-require-capability stops-at-1-3-until-Spires no-grants

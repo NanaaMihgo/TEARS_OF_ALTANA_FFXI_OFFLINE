@@ -1,0 +1,406 @@
+//! re757: the owned effect-type NPC models of the warp sites (re751): the
+//! Home Point crystal (look 51, `ROM/3/25.DAT`) and the Survival Guide
+//! (look 2433, `ROM/318/32.DAT`). Their looks are type-5 generators, not a
+//! skinned mesh; `original_emote::effect_model` resolves each file's own
+//! binding routine against the owned generator graph (the codec the action
+//! effects cache uses), and [`Presenter`] runs it with the particle
+//! simulation the emotes use, anchored at the site, looping the routine.
+//!
+//! Cache `FFXIEMDL` (private, `FFXI_EFFECT_MODELS`): the bake reads the
+//! owned install; the runtime reads only the cache. No owned bytes are
+//! embedded here.
+use crate::original_emote_particle::{self as px, Draw, Particles, Schedule};
+use crate::rig_probe::SourceFile;
+use std::path::Path;
+use std::sync::Arc;
+use world_core::area::fingerprint;
+
+pub const MAGIC: &[u8; 8] = b"FFXIEMDL";
+pub const VERSION: u32 = 1;
+pub const MAX_BYTES: usize = 64 * 1024 * 1024;
+const HOME_POINT_ROUTINES: [[u8; 4]; 2] = [*b"aper", *b"bind"];
+const GUIDE_ROUTINES: [[u8; 4]; 1] = [*b"main"];
+
+/// What a model stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Site {
+    HomePoint,
+    SurvivalGuide,
+}
+impl Site {
+    pub const ALL: [Self; 2] = [Self::HomePoint, Self::SurvivalGuide];
+    fn code(self) -> u8 {
+        self as u8
+    }
+    fn from_code(c: u8) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.code() == c)
+    }
+    /// The owned look model (LandSandBoat's look word, re751).
+    pub fn look(self) -> u16 {
+        match self {
+            Self::HomePoint => 51,
+            Self::SurvivalGuide => 2433,
+        }
+    }
+    /// The owned model file of the look.
+    pub fn source(self) -> SourceFile {
+        match self {
+            Self::HomePoint => SourceFile {
+                path: "ROM/3/25.DAT",
+                bytes: 77120,
+                sha256: "107a0ac5c7fe7e16868346f68c59bc142f9a2abed9a83b2cdf006ebf6a0ff1c3",
+            },
+            Self::SurvivalGuide => SourceFile {
+                path: "ROM/318/32.DAT",
+                bytes: 140336,
+                sha256: "aff56973fd175d2494ee0f39edd0bced56d50dcf4a6bef7dc426663d48363f82",
+            },
+        }
+    }
+    /// Whether the engine's marker still stands in for part of the look:
+    /// the guide's book generators (`nul1`, `lin1`, `rg01`) use ops the
+    /// particle simulation does not model (create 0x77, update 0x58), so
+    /// its owned glow is drawn around the engine's book. The crystal's
+    /// left-out launches are two sparkle quad sets; its body is whole.
+    pub fn keeps_marker(self) -> bool {
+        matches!(self, Self::SurvivalGuide)
+    }
+    /// The routines presented together (engine-authored choice: the
+    /// crystal's `aper` and `bind` programs, the guide's `main`).
+    pub fn routines(self) -> &'static [[u8; 4]] {
+        match self {
+            Self::HomePoint => &HOME_POINT_ROUTINES,
+            Self::SurvivalGuide => &GUIDE_ROUTINES,
+        }
+    }
+}
+
+/// One cached model.
+#[derive(Clone, Debug)]
+pub struct Model {
+    pub site: Site,
+    pub particles: Arc<Particles>,
+    pub schedule: Arc<Schedule>,
+    /// The routine's length in ticks; the presenter starts it again after.
+    pub length: u16,
+}
+
+/// The cache.
+#[derive(Clone, Debug, Default)]
+pub struct Cache {
+    pub models: Vec<Model>,
+}
+
+impl Cache {
+    pub fn model(&self, site: Site) -> Option<&Model> {
+        self.models.iter().find(|m| m.site == site)
+    }
+}
+
+fn rules() -> u64 {
+    fingerprint(b"effect-models-v1:look51-rom3-25-aper-bind:look2433-rom318-32-main:own-type7-routines:root-points:system-bank-0-0:action-particle-codec")
+}
+
+/// Bake both models from an owned install. Returns the cache and, per
+/// model, the launches the routine has that were left out.
+/// Per model, the launches its routines have that were left out.
+pub type LeftOut = Vec<(Site, Vec<String>)>;
+
+pub fn bake(root: &Path) -> Result<(Cache, LeftOut), String> {
+    let system = crate::original_emote::effect_model::system(root)?;
+    let mut cache = Cache::default();
+    let mut skipped = Vec::new();
+    for site in Site::ALL {
+        let bytes = crate::rig_probe::read_source(root, site.source())?;
+        let r = crate::original_emote::effect_model::resolve(
+            &bytes,
+            Some(system.clone()),
+            site.routines(),
+        )?;
+        skipped.push((site, r.skipped));
+        cache.models.push(Model {
+            site,
+            particles: Arc::new(r.particles),
+            schedule: Arc::new(r.schedule),
+            length: r.length,
+        });
+    }
+    Ok((cache, skipped))
+}
+
+/// Audit: resolve another routine of a site's model file (generators,
+/// visuals, launches and the launches left out).
+pub fn survey(
+    root: &Path,
+    site: Site,
+    routine: [u8; 4],
+) -> Result<(usize, usize, usize, Vec<String>), String> {
+    let system = crate::original_emote::effect_model::system(root)?;
+    let bytes = crate::rig_probe::read_source(root, site.source())?;
+    let r = crate::original_emote::effect_model::resolve(&bytes, Some(system), &[routine])?;
+    Ok((
+        r.particles.generators().len(),
+        r.particles.visuals().len(),
+        r.schedule.launches().len(),
+        r.skipped,
+    ))
+}
+
+/// re763 research: resolve routines of any owned model file (read
+/// unchecked, never cached) into a [`Model`] for a survey: does an NPC
+/// look without a rig record draw with its own routines?
+pub fn survey_file(
+    root: &Path,
+    path: &str,
+    routines: &[[u8; 4]],
+) -> Result<(Model, Vec<String>), String> {
+    let system = crate::original_emote::effect_model::system(root)?;
+    let bytes = std::fs::read(root.join(path)).map_err(|e| format!("{path}: {e}"))?;
+    let r = crate::original_emote::effect_model::resolve(&bytes, Some(system), routines)?;
+    Ok((
+        Model {
+            site: Site::SurvivalGuide,
+            particles: Arc::new(r.particles),
+            schedule: Arc::new(r.schedule),
+            length: r.length,
+        },
+        r.skipped,
+    ))
+}
+
+fn put(out: &mut Vec<u8>, b: &[u8]) {
+    out.extend((b.len() as u32).to_le_bytes());
+    out.extend(b);
+}
+
+pub fn encode(cache: &Cache) -> Result<Vec<u8>, String> {
+    let mut out = MAGIC.to_vec();
+    out.extend(VERSION.to_le_bytes());
+    out.extend(rules().to_le_bytes());
+    out.extend((cache.models.len() as u32).to_le_bytes());
+    for m in &cache.models {
+        out.push(m.site.code());
+        out.extend(m.length.to_le_bytes());
+        let blob = crate::bundle::encode_action_particles(
+            &m.particles,
+            std::slice::from_ref(&*m.schedule),
+        )
+        .map_err(|e| e.to_string())?;
+        put(&mut out, &blob);
+    }
+    let sum = fingerprint(&out);
+    out.extend(sum.to_le_bytes());
+    Ok(out)
+}
+
+pub fn decode(b: &[u8]) -> Result<Cache, String> {
+    let bad = || "Not a private effect model cache (FFXIEMDL).".to_string();
+    if b.len() > MAX_BYTES || b.len() < 32 || &b[..8] != MAGIC {
+        return Err(bad());
+    }
+    let (body, sum) = b.split_at(b.len() - 8);
+    if fingerprint(body).to_le_bytes() != sum {
+        return Err("Effect model cache checksum mismatch.".into());
+    }
+    let u32_at = |at: usize| -> Result<u32, String> {
+        Ok(u32::from_le_bytes(
+            body.get(at..at + 4).ok_or_else(bad)?.try_into().unwrap(),
+        ))
+    };
+    if u32_at(8)? != VERSION || body.get(12..20) != Some(&rules().to_le_bytes()[..]) {
+        return Err("Effect model cache version or rules differ.".into());
+    }
+    let n = u32_at(20)? as usize;
+    if n > Site::ALL.len() {
+        return Err(bad());
+    }
+    let mut at = 24;
+    let mut cache = Cache::default();
+    for _ in 0..n {
+        let site = Site::from_code(*body.get(at).ok_or_else(bad)?).ok_or_else(bad)?;
+        let length = u16::from_le_bytes(
+            body.get(at + 1..at + 3)
+                .ok_or_else(bad)?
+                .try_into()
+                .unwrap(),
+        );
+        let len = u32_at(at + 3)? as usize;
+        let blob = body.get(at + 7..at + 7 + len).ok_or_else(bad)?;
+        at += 7 + len;
+        let (particles, mut schedules) =
+            crate::bundle::decode_action_particles(blob).map_err(|e| e.to_string())?;
+        if schedules.len() != 1 || cache.model(site).is_some() {
+            return Err(bad());
+        }
+        cache.models.push(Model {
+            site,
+            particles: Arc::new(particles),
+            schedule: Arc::new(schedules.remove(0)),
+            length,
+        });
+    }
+    if at != body.len() {
+        return Err(bad());
+    }
+    Ok(cache)
+}
+
+pub fn read(path: &Path) -> Result<Cache, String> {
+    let meta = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if meta.len() as usize > MAX_BYTES {
+        return Err("Effect model cache is too large.".into());
+    }
+    decode(&std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?)
+}
+
+pub fn write(path: &Path, cache: &Cache) -> Result<(), String> {
+    std::fs::write(path, encode(cache)?).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The routine's length the presenter loops at (a routine shorter than a
+/// second still runs for one).
+fn period(model: &Model) -> u32 {
+    u32::from(model.length).max(60)
+}
+
+/// One site's running model: the emotes' particle simulation over the
+/// model's set, anchored at `world` (source frame: the site's engine
+/// matrix converted by the caller). The routine's launches repeat every
+/// period, so the look never runs out. A simulation's clock is 16-bit, so
+/// the presenter starts a fresh one every window (a whole number of
+/// periods, at most about eight minutes); within a window the look is a
+/// pure function of the ticks run since the window began.
+pub struct Presenter {
+    model: Model,
+    seed: u64,
+    simulation: px::Simulation,
+    /// The schedule repeated over the periods queued so far.
+    looped: Schedule,
+    periods: u32,
+    window: u32,
+}
+
+/// The longest window, in ticks.
+const WINDOW: u32 = 30_000;
+
+impl Presenter {
+    pub fn new(model: Model, seed: u64) -> Self {
+        Self {
+            simulation: px::Simulation::new(seed),
+            looped: Schedule::default(),
+            periods: 0,
+            window: 0,
+            seed,
+            model,
+        }
+    }
+    pub fn model(&self) -> &Model {
+        &self.model
+    }
+    /// Run to `tick` ticks since the site appeared, anchored at `world`.
+    pub fn advance_to(&mut self, tick: u32, world: glam::Mat4) {
+        let period = period(&self.model);
+        let span = (WINDOW / period).max(1) * period;
+        let window = tick / span;
+        if window != self.window {
+            self.simulation = px::Simulation::new(self.seed);
+            self.looped = Schedule::default();
+            self.periods = 0;
+            self.window = window;
+        }
+        let local = tick % span;
+        // The repeated launches, one period ahead of the tick. A generator
+        // that keeps one particle alive (the crystal's standing body) is
+        // launched in the first period only: it never runs out.
+        let wanted = (local / period + 1).min(span / period);
+        let generators = self.model.particles.generators();
+        while self.periods < wanted {
+            let base = (self.periods * period) as u16;
+            for l in
+                self.model.schedule.launches.iter().filter(|l| {
+                    self.periods == 0 || !generators[usize::from(l.generator)].keeps_one()
+                })
+            {
+                self.looped.launches.push(px::Launch {
+                    at: base.saturating_add(l.at),
+                    duration: l.duration,
+                    generator: l.generator,
+                });
+            }
+            for (at, g) in &self.model.schedule.stops {
+                self.looped.stops.push((base.saturating_add(*at), *g));
+            }
+            self.periods += 1;
+        }
+        let bones = [glam::Mat4::IDENTITY];
+        let pose = px::Pose {
+            world,
+            bones: &bones,
+            size: 1.,
+            light: None,
+            ground: None,
+        };
+        self.simulation
+            .advance_to(&self.model.particles, &self.looped, local, &pose);
+        self.simulation.drain_sounds();
+    }
+    /// The live particles' draws (source frame).
+    pub fn draws(&self) -> Vec<Draw> {
+        self.simulation.draws(&self.model.particles)
+    }
+    pub fn tick(&self) -> u32 {
+        self.simulation.tick()
+    }
+    pub fn live_particles(&self) -> usize {
+        self.simulation.live_particles()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_cache_round_trips_and_a_damaged_one_is_refused() {
+        let bytes = encode(&Cache::default()).unwrap();
+        assert!(decode(&bytes).unwrap().models.is_empty());
+        let mut bad = bytes.clone();
+        bad[20] ^= 1;
+        assert!(decode(&bad).is_err());
+        assert!(decode(b"FFXIEVNT").is_err());
+        assert_eq!(Site::HomePoint.look(), 51);
+        assert!(!Site::HomePoint.keeps_marker() && Site::SurvivalGuide.keeps_marker());
+    }
+
+    /// Owned data: both models bake, round-trip through the cache and
+    /// present a steady look (the crystal's standing body is launched once).
+    #[test]
+    fn owned_site_models_bake_and_present() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let (cache, _) = bake(Path::new(&root)).unwrap();
+        let again = decode(&encode(&cache).unwrap()).unwrap();
+        for site in Site::ALL {
+            let (a, b) = (cache.model(site).unwrap(), again.model(site).unwrap());
+            assert_eq!(
+                a.particles.generators().len(),
+                b.particles.generators().len()
+            );
+            assert_eq!(*a.schedule, *b.schedule);
+            let mut p = Presenter::new(b.clone(), 1);
+            let mut live = Vec::new();
+            for t in [120, 600, 3600] {
+                p.advance_to(t, glam::Mat4::IDENTITY);
+                live.push(p.draws().len());
+            }
+            assert!(live.iter().all(|n| *n > 0 && *n < 64), "{site:?} {live:?}");
+        }
+        let crystal = cache.model(Site::HomePoint).unwrap();
+        assert!(crystal
+            .particles
+            .visuals()
+            .iter()
+            .any(|v| v.name() == *b"sil "));
+    }
+}

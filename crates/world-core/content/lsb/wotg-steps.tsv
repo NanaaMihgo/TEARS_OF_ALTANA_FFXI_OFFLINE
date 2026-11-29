@@ -1,0 +1,62 @@
+# FFXI New Engine: LandSandBoat's WotG mission steps 21-30 the engine serves (re870;
+# world_core::wotg, checked against its constants by
+# wotg::tests::wotg_steps_table_matches_the_served_constants). Kept apart from
+# story-steps.tsv (whose test lives with Seekers of Adoulin's) so the two stories' rows
+# change independently.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the local re750 clone (not
+# fetched): scripts/missions/wotg/21_Proof_of_Valor.lua .. 30_The_Battle_of_Xarcabard.lua,
+# scripts/missions/wotg/helpers.lua (`meetsMission26Reqs`), scripts/globals/missions.lua
+# (`xi.mission.id.wotg`), scripts/enum/item.lua (item ids), data/zones/*/npcs.yaml
+# (Southern San d'Oria [S]'s knights, Regal_Pawprints_8, Weathered_Gravestone,
+# Rally_Point_Red: ids and positions), scripts/zones/Southern_San_dOria_[S]/IDs.lua (text
+# ids, 29 above the owned table's).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of that data only
+# (values; no code); see docs/research/provenance.md (re870).
+# Columns as story-steps.tsv: log  mission  zone  actor  owned  event  params  option  next
+# reward  note. mission: LandSandBoat's id of the current mission (20 = mission 21).
+# params: `a` the campaign allegiance. option `1`: the answer read back that settles it.
+# ENGINE choices are marked in the note column.
+wotg	20	80	Aissaville	0x010501ed	123	-	-	-	-	signs: status bit 0, 1 signature
+wotg	20	80	Illeuse	0x01050203	115	a,22	-	-	-	signs: bit 1, 1
+wotg	20	80	Andagge	0x010501eb	121	-	-	-	-	signs: bit 2, 1
+wotg	20	80	Daigraffeaux	0x01050201	118	a,19,6,0,0,0,8,0	-	-	-	signs: bit 3, 1
+wotg	20	80	Louxiard	0x010501fb	119	-	-	-	-	signs: bit 4, 1
+wotg	20	80	Machionage	0x010501ff	120	-	-	-	-	signs: bit 5, 1
+wotg	20	80	Elnonde	0x01050202	116	a,23,2964,32747,1073741823,3,10,0	-	-	-	signs: bit 6, 1
+wotg	20	80	Loillie	0x01050200	117	-	-	-	-	signs: bit 7, 1
+wotg	20	80	Remiotte	0x010501e9	124	-	-	-	-	signs: bit 8, 1
+wotg	20	80	Mailleronce	0x0105024b	122	-	-	-	-	signs: bit 9, 1
+wotg	20	80	Farouel	0x010501f2	125	-	1	-	-	quiz: bit 10; tally 3, correct 1,4,8, reply at 9 (ENGINE: a pass gives the full tally 6)
+wotg	20	80	Aurfet	0x010501ea	127	-	1	-	-	quiz: bit 11; tally 2, correct 1,5,7,10, reply at 12 (ENGINE: 6)
+wotg	20	80	Corseihaut	0x010501fc	128	-	1	-	-	quiz: bit 12; tally 0 (ENGINE: 3), correct 2,5,6,11,13,16, reply at 18 (ENGINE: 9)
+wotg	20	80	Vichauxdat	0x010501f0	126	-	1	-	-	quiz: bit 13; tally 3, correct 1,4,6, reply at 9 (ENGINE: 6)
+wotg	20	80	Eumielle	0x010501e7	131	-	-	-	-	Remind bit 0; then 141; trade Angler's Cassoulet (135, 12: bit 14; re906: from Beans Ahoy)
+wotg	20	80	Coucheutand	0x010501e8	132	-	-	-	-	Remind bit 1; then 142
+wotg	20	80	Coucheutand	0x010501e8	136	item	-	-	-	trade Orcish Axe 5, Orc Helmet 10, Orc Pauldron 10, Gold Orcmask 15: bit 15
+wotg	20	80	Hauberliond	0x01050266	130	-	-	-	-	Remind bit 2; then 140; trade 99+ Crossbow Bolts (134, 8 + stacks up to 12: bit 16; re906: satchel item; ENGINE: whole stacks taken)
+wotg	20	80	Sabiliont	0x010501f4	129	-	-	-	-	Remind bit 3; then 139; trade Gysahl Greens (133, 5 + stacks up to 12: bit 17; re906: satchel item; ENGINE: whole stacks taken, else one)
+wotg	20	80	Rongelouts_N_Distaud	0x010501ec	137	-	-	-	-	Remind bit 4; then 143 (once per zone)
+wotg	20	80	Rongelouts_N_Distaud	0x010501ec	144	-	1	-	-	trade Gnole Claw: option 1 bit 18, 35; another: Prog 1
+wotg	20	80	Rongelouts_N_Distaud	0x010501ec	138	80,60	1	-	-	Prog 1: option 1 bit 18, 35; signed: 150 (once per zone)
+wotg	20	80	Raustigne	0x010501ee	-	-	-	-	-	below 20: MUST_GATHER_SIGNATURES 13996 (20), CURRENT_PETITIONS 13997 (count), once per zone
+wotg	20	80	Raustigne	0x010501ee	148	a,count	1	21	by count	Molybdenum Ingot 120, Orichalcum Ingot 100, Angel Skin Orb 81, Square of Foulard 41, Oxblood Orb 30
+wotg	21	136	zone-in	-	17	-	-	22	Aroma Bug	any arrival
+wotg	22	136	Regal_Pawprints_8	0x01088370	20	36,5,1756	-	-	-	status 0 -> 1
+wotg	22	136	Regal_Pawprints_1	0x0108834c	25	136,23,1756,0,0,7995412,0,0	-	-	Aroma Bug	the bug not held, Timer reached
+wotg	22	86	instance	-	-	-	-	-	-	ENGINE: battle at status 1 with the Aroma Bug (spent); won: status 2, setPos -148.078 -61.320 -176.608 32 (136)
+wotg	22	136	zone-in	-	18	-	-	23	Umbra Bug	status 2
+wotg	23	136	Regal_Pawprints_1	0x0108834c	26	136,23,1756	-	-	Umbra Bug	the bug not held, Timer reached
+wotg	23	93	instance	-	-	-	-	-	-	ENGINE: battle with the Umbra Bug (spent); won: status 1, setPos 51.641 -41.230 98.680 0 (136)
+wotg	23	136	zone-in	-	19	-	-	24	-	status 1
+wotg	24	80	Raustigne	0x010501ee	149	a,5,2964,0,0,0,1,4095	-	25	-	complete
+wotg	25	80	Lion_Springs	0x01050280	151	a,0,1,0	-	-	-	meetsMission26Reqs; status 1, setPos 100.801 1 103.211 31
+wotg	25	80	zone-in	-	154	a,0,1756	-	-	-	status 1 -> 2 (update reply option 1), setPos
+wotg	25	80	zone-in	-	155	a,0,1756	-	26	-	status 2
+wotg	26	98	Bulwark_Gate	0x010622c0	9	98,5,0,0,-1611137537,-41990202,3,1	-	27	-	complete
+wotg	27	230	zone-in	-	945	-	-	-	-	from East Ronfaure (101): Prog 1
+wotg	27	233	Halver	0x010e9007	566	233,23,1756,0,0,0,1,1	-	28	-	Prog 1
+wotg	28	105	Weathered_Gravestone	0x01069252	502	105,2,300000,0,0,0,1,22262	-	-	-	status 0 -> 1
+wotg	28	105	Weathered_Gravestone	0x01069252	503	0,23,1753,0,0,0,1,3871	-	29	-	status 1, trade Lilac
+wotg	29	137	zone-in	-	17	-	-	-	-	status 0 -> 1
+wotg	29	137	Rally_Point_Red	0x01089352	18	0,5,0,0,0,0,0,1	-	30	-	status 1

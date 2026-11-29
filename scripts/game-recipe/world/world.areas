@@ -1,0 +1,187 @@
+FFXI_AREAS_V1
+Southern San d'Oria	sandoria.bin	southern-san-doria.area	-	southern-san-doria.presentation	-	southern-san-doria.shop	-
+West Ronfaure	ronfaure.bin	west-ronfaure.area	west-ronfaure.objective	west-ronfaure.presentation	west-ronfaure.loot	west-ronfaure.shop	west-ronfaure.creatures
+East Ronfaure	east-ronfaure.bin	east-ronfaure.area	east-ronfaure.objective	east-ronfaure.presentation	east-ronfaure.loot	east-ronfaure.shop	east-ronfaure.creatures
+La Theine Plateau	latheine-corrected.bin	la-theine-plateau.area	la-theine-plateau.objective	la-theine-plateau.presentation	la-theine-plateau.loot	la-theine-plateau.shop	la-theine-plateau.creatures
+Valkurm Dunes	valkurm-corrected.bin	valkurm-dunes.area	valkurm-dunes.objective	valkurm-dunes.presentation	valkurm-dunes.loot	valkurm-dunes.shop	valkurm-dunes.creatures
+King Ranperre's Tomb	ranperre-tomb.bin	king-ranperres-tomb.area	-	king-ranperres-tomb.presentation	king-ranperres-tomb.loot	-	king-ranperres-tomb.creatures
+Northern San d'Oria	northern-sandoria.bin	northern-san-doria.area	-	northern-san-doria.presentation	-	-	-
+Ghelsba Outpost	ghelsba-outpost.bin	ghelsba-outpost.area	-	ghelsba-outpost.presentation	-	-	ghelsba-outpost.creatures
+Selbina	selbina-corrected.bin	selbina.area	-	selbina.presentation	-	selbina.shop	selbina.creatures
+Ordelle's Caves	rank2-ordelle.bin	ordelles-caves.area	-	ordelles-caves.presentation	ordelles-caves.loot	-	ordelles-caves.creatures
+Jugner Forest	rank2-jugner.bin	jugner-forest.area	jugner-forest.objective	jugner-forest.presentation	jugner-forest.loot	jugner-forest.shop	jugner-forest.creatures
+Davoi	rank2-davoi.bin	davoi.area	-	davoi.presentation	-	-	davoi.creatures
+Chateau d'Oraguille	chateau-play.bin	chateau-doraguille.area	-	chateau-doraguille.presentation	-	-	-
+Metalworks	metalworks-play.bin	metalworks.area	-	metalworks.presentation	-	metalworks.shop	metalworks.creatures
+Windurst Woods	windurst-woods-play.bin	windurst-woods.area	-	windurst-woods.presentation	-	-	windurst-woods.creatures
+Heavens Tower	heavens-tower-play.bin	heavens-tower.area	-	heavens-tower.presentation	-	-	-
+Giddeus	giddeus-play.bin	giddeus.area	-	giddeus.presentation	-	-	giddeus.creatures
+Batallia Downs	batallia-play.bin	batallia-downs.area	batallia-downs.objective	batallia-downs.presentation	batallia-downs.loot	batallia-downs.shop	batallia-downs.creatures
+North Gustaberg	north-gustaberg-play.bin	north-gustaberg.area	north-gustaberg.objective	north-gustaberg.presentation	north-gustaberg.loot	-	north-gustaberg.creatures
+South Gustaberg	south-gustaberg-play.bin	south-gustaberg.area	south-gustaberg.objective	south-gustaberg.presentation	south-gustaberg.loot	-	south-gustaberg.creatures
+Konschtat Highlands	konschtat-play.bin	konschtat-highlands.area	konschtat-highlands.objective	konschtat-highlands.presentation	konschtat-highlands.loot	-	konschtat-highlands.creatures
+Pashhow Marshlands	pashhow-play.bin	pashhow-marshlands.area	pashhow-marshlands.objective	pashhow-marshlands.presentation	pashhow-marshlands.loot	-	pashhow-marshlands.creatures
+Rolanberry Fields	rolanberry-play.bin	rolanberry-fields.area	rolanberry-fields.objective	rolanberry-fields.presentation	rolanberry-fields.loot	-	rolanberry-fields.creatures
+West Sarutabaruta	west-sarutabaruta-play.bin	west-sarutabaruta.area	west-sarutabaruta.objective	west-sarutabaruta.presentation	west-sarutabaruta.loot	-	west-sarutabaruta.creatures
+East Sarutabaruta	east-sarutabaruta-play.bin	east-sarutabaruta.area	east-sarutabaruta.objective	east-sarutabaruta.presentation	east-sarutabaruta.loot	-	east-sarutabaruta.creatures
+Tahrongi Canyon	tahrongi-play.bin	tahrongi-canyon.area	tahrongi-canyon.objective	tahrongi-canyon.presentation	tahrongi-canyon.loot	-	tahrongi-canyon.creatures
+Meriphataud Mountains	meriphataud-play.bin	meriphataud-mountains.area	meriphataud-mountains.objective	meriphataud-mountains.presentation	meriphataud-mountains.loot	meriphataud-mountains.shop	meriphataud-mountains.creatures
+Sauromugue Champaign	sauromugue-play.bin	sauromugue-champaign.area	sauromugue-champaign.objective	sauromugue-champaign.presentation	sauromugue-champaign.loot	sauromugue-champaign.shop	sauromugue-champaign.creatures
+Qufim Island	qufim-play.bin	qufim-island.area	qufim-island.objective	qufim-island.presentation	qufim-island.loot	qufim-island.shop	qufim-island.creatures
+Bastok Markets	bastok-markets-play.bin	bastok-markets.area	-	bastok-markets.presentation	-	-	-
+Port Bastok	port-bastok-play.bin	port-bastok.area	-	port-bastok.presentation	-	-	-
+Windurst Walls	windurst-walls-play.bin	windurst-walls.area	-	windurst-walls.presentation	-	-	windurst-walls.creatures
+Upper Jeuno	upper-jeuno-play.bin	upper-jeuno.area	-	upper-jeuno.presentation	-	upper-jeuno.shop	-
+Lower Jeuno	lower-jeuno-play.bin	lower-jeuno.area	-	lower-jeuno.presentation	-	-	-
+Port Jeuno	port-jeuno-play.bin	port-jeuno.area	-	port-jeuno.presentation	-	-	-
+Windurst Waters	windurst-waters-play.bin	windurst-waters.area	-	windurst-waters.presentation	-	-	windurst-waters.creatures
+Port Windurst	port-windurst-play.bin	port-windurst.area	-	port-windurst.presentation	-	-	port-windurst.creatures
+Palborough Mines	palborough-play.bin	palborough-mines.area	-	palborough-mines.presentation	-	-	palborough-mines.creatures
+Waughroon Shrine	waughroon-play.bin	waughroon-shrine.area	-	waughroon-shrine.presentation	-	-	waughroon-shrine.creatures
+Balga's Dais	balga-play.bin	balgas-dais.area	-	balgas-dais.presentation	-	-	balgas-dais.creatures
+Lower Delkfutt's Tower	delkfutt-lower-raw.bin	lower-delkfutts-tower.area	-	lower-delkfutts-tower.presentation	-	-	lower-delkfutts-tower.creatures
+Middle Delkfutt's Tower	delkfutt-middle-raw.bin	middle-delkfutts-tower.area	-	middle-delkfutts-tower.presentation	-	-	middle-delkfutts-tower.creatures
+Upper Delkfutt's Tower	delkfutt-upper-raw.bin	upper-delkfutts-tower.area	-	upper-delkfutts-tower.presentation	-	-	upper-delkfutts-tower.creatures
+Beadeaux	beadeaux-play.bin	beadeaux.area	-	beadeaux.presentation	-	-	beadeaux.creatures
+Qulun Dome	qulun-play.bin	qulun-dome.area	-	qulun-dome.presentation	-	-	qulun-dome.creatures
+Monastic Cavern	monastic-play.bin	monastic-cavern.area	-	monastic-cavern.presentation	-	-	monastic-cavern.creatures
+Castle Oztroja	oztroja-play.bin	castle-oztroja.area	-	castle-oztroja.presentation	-	-	castle-oztroja.creatures
+Altar Room	altar-play.bin	altar-room.area	-	altar-room.presentation	-	-	-
+Ranguemont Pass	ranguemont-play.bin	ranguemont-pass.area	ranguemont-pass.objective	ranguemont-pass.presentation	ranguemont-pass.loot	ranguemont-pass.shop	ranguemont-pass.creatures
+Beaucedine Glacier	beaucedine-play.bin	beaucedine-glacier.area	beaucedine-glacier.objective	beaucedine-glacier.presentation	beaucedine-glacier.loot	beaucedine-glacier.shop	beaucedine-glacier.creatures
+Fei'Yin	feiyin-play.bin	feiyin.area	-	feiyin.presentation	-	-	feiyin.creatures
+Qu'Bia Arena	qubia-play.bin	qubia-arena.area	-	qubia-arena.presentation	-	-	qubia-arena.creatures
+Xarcabard	xarcabard-play.bin	xarcabard.area	xarcabard.objective	xarcabard.presentation	-	xarcabard.shop	xarcabard.creatures
+Castle Zvahl Baileys	baileys-play.bin	castle-zvahl-baileys.area	castle-zvahl-baileys.objective	castle-zvahl-baileys.presentation	-	castle-zvahl-baileys.shop	castle-zvahl-baileys.creatures
+Castle Zvahl Keep	keep-play.bin	castle-zvahl-keep.area	castle-zvahl-keep.objective	castle-zvahl-keep.presentation	-	castle-zvahl-keep.shop	castle-zvahl-keep.creatures
+Throne Room	throne-play.bin	throne-room.area	-	throne-room.presentation	-	-	throne-room.creatures
+The Eldieme Necropolis	eldieme-play.bin	the-eldieme-necropolis.area	the-eldieme-necropolis.objective	the-eldieme-necropolis.presentation	-	the-eldieme-necropolis.shop	the-eldieme-necropolis.creatures
+Crawlers’ Nest	crawlers-play.bin	crawlers-nest.area	crawlers-nest.objective	crawlers-nest.presentation	crawlers-nest.loot	crawlers-nest.shop	crawlers-nest.creatures
+Garlaige Citadel	garlaige-play.bin	garlaige-citadel.area	garlaige-citadel.objective	garlaige-citadel.presentation	garlaige-citadel.loot	garlaige-citadel.shop	garlaige-citadel.creatures
+Ru'Lude Gardens	rulude-raw.bin	rulude-gardens.area	-	rulude-gardens.presentation	-	-	rulude-gardens.creatures
+Port San d'Oria	port-sandoria-raw.bin	port-san-doria.area	-	port-san-doria.presentation	-	port-san-doria.shop	-
+Bastok Mines	bastok-mines-raw.bin	bastok-mines.area	-	bastok-mines.presentation	-	-	bastok-mines.creatures
+Mhaura	mhaura-raw.bin	mhaura.area	-	mhaura.presentation	-	mhaura.shop	mhaura.creatures
+Buburimu Peninsula	buburimu-raw.bin	buburimu-peninsula.area	buburimu-peninsula.objective	buburimu-peninsula.presentation	buburimu-peninsula.loot	buburimu-peninsula.shop	buburimu-peninsula.creatures
+Zeruhn Mines	zeruhn-raw.bin	zeruhn-mines.area	-	zeruhn-mines.presentation	-	-	zeruhn-mines.creatures
+Korroloka Tunnel	korroloka-raw.bin	korroloka-tunnel.area	korroloka-tunnel.objective	korroloka-tunnel.presentation	korroloka-tunnel.loot	-	korroloka-tunnel.creatures
+Eastern Altepa Desert	east-altepa.bin	eastern-altepa-desert.area	eastern-altepa-desert.objective	eastern-altepa-desert.presentation	eastern-altepa-desert.loot	-	eastern-altepa-desert.creatures
+Western Altepa Desert	west-altepa-sky.bin	western-altepa-desert.area	-	western-altepa-desert.presentation	-	-	western-altepa-desert.creatures
+Fort Ghelsba	fort.bin	fort-ghelsba.area	-	fort-ghelsba.presentation	-	-	fort-ghelsba.creatures
+Yughott Grotto	grotto.bin	yughott-grotto.area	-	yughott-grotto.presentation	-	-	yughott-grotto.creatures
+Horlais Peak	horlais.bin	horlais-peak.area	-	horlais-peak.presentation	-	-	horlais-peak.creatures
+Bostaunieux Oubliette	bostaunieux-raw.bin	bostaunieux-oubliette.area	-	bostaunieux-oubliette.presentation	-	-	bostaunieux-oubliette.creatures
+Quicksand Caves	quicksand.bin	quicksand-caves.area	-	quicksand-caves.presentation	-	-	quicksand-caves.creatures
+Kazham	kazham.bin	kazham.area	-	kazham.presentation	-	-	-
+Yuhtunga Jungle	yuhtunga.bin	yuhtunga-jungle.area	-	yuhtunga-jungle.presentation	yuhtunga-jungle.loot	-	yuhtunga-jungle.creatures
+Yhoator Jungle	yhoator.bin	yhoator-jungle.area	-	yhoator-jungle.presentation	yhoator-jungle.loot	-	yhoator-jungle.creatures
+Temple of Uggalepih	uggalepih.bin	temple-of-uggalepih.area	-	temple-of-uggalepih.presentation	-	-	temple-of-uggalepih.creatures
+Kuftal Tunnel	kuftal.bin	kuftal-tunnel.area	kuftal-tunnel.objective	kuftal-tunnel.presentation	kuftal-tunnel.loot	-	kuftal-tunnel.creatures
+Cape Teriggan	cape-teriggan.bin	cape-teriggan.area	cape-teriggan.objective	cape-teriggan.presentation	cape-teriggan.loot	-	cape-teriggan.creatures
+Valley of Sorrows	valley-of-sorrows.bin	valley-of-sorrows.area	-	valley-of-sorrows.presentation	-	-	valley-of-sorrows.creatures
+Southern San d'Oria [S]	southern-past.bin	southern-san-doria-s.area	-	southern-san-doria-s.presentation	-	-	-
+Jugner Forest [S]	jugner-past.bin	jugner-forest-s.area	jugner-forest-s.objective	jugner-forest-s.presentation	jugner-forest-s.loot	-	jugner-forest-s.creatures
+Pashhow Marshlands [S]	pashhow-past.bin	pashhow-marshlands-s.area	pashhow-marshlands-s.objective	pashhow-marshlands-s.presentation	pashhow-marshlands-s.loot	-	pashhow-marshlands-s.creatures
+Meriphataud Mountains [S]	meriphataud-past.bin	meriphataud-mountains-s.area	meriphataud-mountains-s.objective	meriphataud-mountains-s.presentation	meriphataud-mountains-s.loot	-	meriphataud-mountains-s.creatures
+Norg	norg.bin	norg.area	-	norg.presentation	-	-	-
+Den of Rancor	rancor.bin	den-of-rancor.area	-	den-of-rancor.presentation	-	-	den-of-rancor.creatures
+Chamber of Oracles	oracles.bin	chamber-of-oracles.area	-	chamber-of-oracles.presentation	-	-	-
+Ro'Maeve	romaeve.bin	romaeve.area	-	romaeve.presentation	-	-	romaeve.creatures
+Hall of the Gods	hallgods.bin	hall-of-the-gods.area	-	hall-of-the-gods.presentation	-	-	-
+Ru'Aun Gardens	ruaun.bin	ruaun-gardens.area	-	ruaun-gardens.presentation	-	-	ruaun-gardens.creatures
+The Celestial Nexus	nexus.bin	the-celestial-nexus.area	-	the-celestial-nexus.presentation	-	-	-
+The Sanctuary of Zi'Tah	zitah.bin	the-sanctuary-of-zitah.area	-	the-sanctuary-of-zitah.presentation	-	-	the-sanctuary-of-zitah.creatures
+Promyvion - Holla	holla.bin	promyvion-holla.area	-	promyvion-holla.presentation	-	-	promyvion-holla.creatures
+Promyvion - Dem	dem.bin	promyvion-dem.area	-	promyvion-dem.presentation	-	-	promyvion-dem.creatures
+Promyvion - Mea	mea.bin	promyvion-mea.area	-	promyvion-mea.presentation	-	-	promyvion-mea.creatures
+Behemoth's Dominion	behemoth.bin	behemoths-dominion.area	-	behemoths-dominion.presentation	-	-	behemoths-dominion.creatures
+Stellar Fulcrum	fulcrum.bin	stellar-fulcrum.area	-	stellar-fulcrum.presentation	-	-	-
+La'Loff Amphitheater	laloff.bin	laloff-amphitheater.area	-	laloff-amphitheater.presentation	-	-	-
+Riverne - Site #B01	riverne.bin	riverne-site-b01.area	-	riverne-site-b01.presentation	-	-	riverne-site-b01.creatures
+Tavnazian Safehold	safehold.bin	tavnazian-safehold.area	-	tavnazian-safehold.presentation	-	-	-
+Lufaise Meadows	lufaise.bin	lufaise-meadows.area	-	lufaise-meadows.presentation	-	-	-
+Spire of Holla	spire-holla.bin	spire-of-holla.area	-	spire-of-holla.presentation	-	-	spire-of-holla.creatures
+Spire of Dem	spire-dem.bin	spire-of-dem.area	-	spire-of-dem.presentation	-	-	spire-of-dem.creatures
+Spire of Mea	spire-mea.bin	spire-of-mea.area	-	spire-of-mea.presentation	-	-	spire-of-mea.creatures
+Misareaux Coast	misareaux.bin	misareaux-coast.area	-	misareaux-coast.presentation	-	-	misareaux-coast.creatures
+Phomiuna Aqueducts	phomiuna.bin	phomiuna-aqueducts.area	-	phomiuna-aqueducts.presentation	-	-	phomiuna-aqueducts.creatures
+Riverne - Site #A01	riverne-a01.bin	riverne-site-a01.area	-	riverne-site-a01.presentation	-	-	riverne-site-a01.creatures
+Monarch Linn	monarch-linn.bin	monarch-linn.area	-	monarch-linn.presentation	-	-	monarch-linn.creatures
+Carpenters' Landing	carpenters.bin	carpenters-landing.area	-	carpenters-landing.presentation	-	-	carpenters-landing.creatures
+Attohwa Chasm	attohwa.bin	attohwa-chasm.area	-	attohwa-chasm.presentation	-	-	attohwa-chasm.creatures
+Pso'Xja	psoxja.bin	psoxja.area	-	psoxja.presentation	-	-	psoxja.creatures
+The Shrouded Maw	shrouded-maw.bin	the-shrouded-maw.area	-	the-shrouded-maw.presentation	-	-	the-shrouded-maw.creatures
+Sacrarium	sacrarium.bin	sacrarium.area	-	sacrarium.presentation	-	-	sacrarium.creatures
+Sealion's Den	sealions-den.bin	sealions-den.area	-	sealions-den.presentation	-	-	sealions-den.creatures
+Promyvion - Vahzl	promyvion-vahzl.bin	promyvion-vahzl.area	-	promyvion-vahzl.presentation	-	-	promyvion-vahzl.creatures
+Spire of Vahzl	spire-vahzl.bin	spire-of-vahzl.area	-	spire-of-vahzl.presentation	-	-	spire-of-vahzl.creatures
+Oldton Movalpolos	oldton-movalpolos.bin	oldton-movalpolos.area	-	oldton-movalpolos.presentation	-	-	oldton-movalpolos.creatures
+Newton Movalpolos	newton-movalpolos.bin	newton-movalpolos.area	-	newton-movalpolos.presentation	-	-	newton-movalpolos.creatures
+Mine Shaft #2716	mine-shaft-2716.bin	mine-shaft-2716.area	-	mine-shaft-2716.presentation	-	-	mine-shaft-2716.creatures
+Uleguerand Range	uleguerand-range.bin	uleguerand-range.area	-	uleguerand-range.presentation	-	-	uleguerand-range.creatures
+Bearclaw Pinnacle	bearclaw-pinnacle.bin	bearclaw-pinnacle.area	-	bearclaw-pinnacle.presentation	-	-	bearclaw-pinnacle.creatures
+Boneyard Gully	boneyard-gully.bin	boneyard-gully.area	-	boneyard-gully.presentation	-	-	boneyard-gully.creatures
+Al'Taieu	al-taieu.bin	altaieu.area	-	altaieu.presentation	-	-	-
+Grand Palace of Hu'Xzoi	grand-palace-of-hu-xzoi.bin	grand-palace-of-huxzoi.area	-	grand-palace-of-huxzoi.presentation	-	-	grand-palace-of-huxzoi.creatures
+The Garden of Ru'Hmet	garden-of-ru-hmet.bin	the-garden-of-ruhmet.area	-	the-garden-of-ruhmet.presentation	-	-	the-garden-of-ruhmet.creatures
+Bibiki Bay	bibiki-bay.bin	bibiki-bay.area	-	bibiki-bay.presentation	-	-	bibiki-bay.creatures
+Empyreal Paradox	empyreal-paradox.bin	empyreal-paradox.area	-	empyreal-paradox.presentation	-	-	empyreal-paradox.creatures
+Aht Urhgan Whitegate	whitegate.bin	aht-urhgan-whitegate.area	-	aht-urhgan-whitegate.presentation	-	-	-
+Al Zahbi	alzahbi.bin	al-zahbi.area	-	al-zahbi.presentation	-	-	-
+Wajaom Woodlands	wajaom.bin	wajaom-woodlands.area	-	wajaom-woodlands.presentation	-	-	wajaom-woodlands.creatures
+Bhaflau Thickets	bhaflau.bin	bhaflau-thickets.area	-	bhaflau-thickets.presentation	-	-	bhaflau-thickets.creatures
+Nashmau	nashmau.bin	nashmau.area	-	nashmau.presentation	-	-	-
+Caedarva Mire	caedarva.bin	caedarva-mire.area	-	caedarva-mire.presentation	-	-	caedarva-mire.creatures
+Aydeewa Subterrane	aydeewa.bin	aydeewa-subterrane.area	-	aydeewa-subterrane.presentation	-	-	aydeewa-subterrane.creatures
+Alzadaal Undersea Ruins	alzadaal.bin	alzadaal-undersea-ruins.area	-	alzadaal-undersea-ruins.presentation	-	-	alzadaal-undersea-ruins.creatures
+Arrapago Reef	arrapago.bin	arrapago-reef.area	-	arrapago-reef.presentation	-	-	arrapago-reef.creatures
+Mount Zhayolm	zhayolm.bin	mount-zhayolm.area	-	mount-zhayolm.presentation	-	-	mount-zhayolm.creatures
+Navukgo Execution Chamber	navukgo.bin	navukgo-execution-chamber.area	-	navukgo-execution-chamber.presentation	-	-	navukgo-execution-chamber.creatures
+Jade Sepulcher	jade.bin	jade-sepulcher.area	-	jade-sepulcher.presentation	-	-	jade-sepulcher.creatures
+Periqia	periqia.bin	periqia.area	-	periqia.presentation	-	-	periqia.creatures
+Talacca Cove	talacca.bin	talacca-cove.area	-	talacca-cove.presentation	-	-	talacca-cove.creatures
+Nyzul Isle	nyzul.bin	nyzul-isle.area	-	nyzul-isle.presentation	-	-	nyzul-isle.creatures
+Batallia Downs [S]	batallia-past.bin	batallia-downs-s.area	-	batallia-downs-s.presentation	-	-	batallia-downs-s.creatures
+Rolanberry Fields [S]	rolanberry-past.bin	rolanberry-fields-s.area	-	rolanberry-fields-s.presentation	-	-	rolanberry-fields-s.creatures
+Sauromugue Champaign [S]	sauromugue-past.bin	sauromugue-champaign-s.area	-	sauromugue-champaign-s.presentation	-	-	sauromugue-champaign-s.creatures
+East Ronfaure [S]	east-ronfaure-past.bin	east-ronfaure-s.area	-	east-ronfaure-s.presentation	-	-	east-ronfaure-s.creatures
+Bastok Markets [S]	bastok-markets-past.bin	bastok-markets-s.area	-	bastok-markets-s.presentation	-	-	-
+North Gustaberg [S]	north-gustaberg-past.bin	north-gustaberg-s.area	-	north-gustaberg-s.presentation	-	-	north-gustaberg-s.creatures
+Windurst Waters [S]	windurst-waters-past.bin	windurst-waters-s.area	-	windurst-waters-s.presentation	-	-	-
+West Sarutabaruta [S]	west-sarutabaruta-past.bin	west-sarutabaruta-s.area	-	west-sarutabaruta-s.presentation	-	-	west-sarutabaruta-s.creatures
+Fort Karugo-Narugo [S]	fort-karugo-past.bin	fort-karugo-narugo-s.area	-	fort-karugo-narugo-s.presentation	-	-	fort-karugo-narugo-s.creatures
+Crawlers' Nest [S]	crawlers-nest-past.bin	crawlers-nest-s.area	-	crawlers-nest-s.presentation	-	-	crawlers-nest-s.creatures
+Abyssea - La Theine	abyssea-la-theine.bin	abyssea-la-theine.area	-	abyssea-la-theine.presentation	-	-	abyssea-la-theine.creatures
+Abyssea - Konschtat	abyssea-konschtat.bin	abyssea-konschtat.area	-	abyssea-konschtat.presentation	-	-	abyssea-konschtat.creatures
+Abyssea - Tahrongi	abyssea-tahrongi.bin	abyssea-tahrongi.area	-	abyssea-tahrongi.presentation	-	-	abyssea-tahrongi.creatures
+Vunkerl Inlet [S]	vunkerl-past.bin	vunkerl-inlet-s.area	-	vunkerl-inlet-s.presentation	-	-	vunkerl-inlet-s.creatures
+Grauberg [S]	grauberg-past.bin	grauberg-s.area	-	grauberg-s.presentation	-	-	grauberg-s.creatures
+Garlaige Citadel [S]	garlaige-past.bin	garlaige-citadel-s.area	-	garlaige-citadel-s.presentation	-	-	garlaige-citadel-s.creatures
+The Eldieme Necropolis [S]	eldieme-past.bin	the-eldieme-necropolis-s.area	-	the-eldieme-necropolis-s.presentation	-	-	the-eldieme-necropolis-s.creatures
+Abyssea - Attohwa	abyssea-attohwa.bin	abyssea-attohwa.area	-	abyssea-attohwa.presentation	-	-	abyssea-attohwa.creatures
+Abyssea - Misareaux	abyssea-misareaux.bin	abyssea-misareaux.area	-	abyssea-misareaux.presentation	-	-	abyssea-misareaux.creatures
+Abyssea - Vunkerl	abyssea-vunkerl.bin	abyssea-vunkerl.area	-	abyssea-vunkerl.presentation	-	-	abyssea-vunkerl.creatures
+Abyssea - Altepa	abyssea-altepa.bin	abyssea-altepa.area	-	abyssea-altepa.presentation	-	-	abyssea-altepa.creatures
+Abyssea - Uleguerand	abyssea-uleguerand.bin	abyssea-uleguerand.area	-	abyssea-uleguerand.presentation	-	-	abyssea-uleguerand.creatures
+Abyssea - Grauberg	abyssea-grauberg.bin	abyssea-grauberg.area	-	abyssea-grauberg.presentation	-	-	abyssea-grauberg.creatures
+La Vaule [S]	la-vaule-past.bin	la-vaule-s.area	-	la-vaule-s.presentation	-	-	la-vaule-s.creatures
+Western Adoulin	western-adoulin.bin	western-adoulin.area	-	western-adoulin.presentation	-	-	-
+Eastern Adoulin	eastern-adoulin.bin	eastern-adoulin.area	-	eastern-adoulin.presentation	-	-	-
+Yahse Hunting Grounds	yahse.bin	yahse-hunting-grounds.area	-	yahse-hunting-grounds.presentation	-	-	yahse-hunting-grounds.creatures
+Ceizak Battlegrounds	ceizak.bin	ceizak-battlegrounds.area	-	ceizak-battlegrounds.presentation	-	-	ceizak-battlegrounds.creatures
+Everbloom Hollow	everbloom.bin	everbloom-hollow.area	-	everbloom-hollow.presentation	-	-	-
+Ruhotz Silvermines	ruhotz.bin	ruhotz-silvermines.area	-	ruhotz-silvermines.presentation	-	-	-
+Ghoyu's Reverie	ghoyu.bin	ghoyus-reverie.area	-	ghoyus-reverie.presentation	-	-	-
+Rala Waterways	rala.bin	rala-waterways.area	-	rala-waterways.presentation	-	-	rala-waterways.creatures
+Yorcia Weald	yorcia.bin	yorcia-weald.area	-	yorcia-weald.presentation	-	-	yorcia-weald.creatures
+Cirdas Caverns	cirdas.bin	cirdas-caverns.area	-	cirdas-caverns.presentation	-	-	cirdas-caverns.creatures
+Celennia Memorial Library	celennia.bin	celennia-memorial-library.area	-	celennia-memorial-library.presentation	-	-	-
+Beaucedine Glacier [S]	beaucedine-past.bin	beaucedine-glacier-s.area	-	beaucedine-glacier-s.presentation	-	-	beaucedine-glacier-s.creatures
+Xarcabard [S]	xarcabard-past.bin	xarcabard-s.area	-	xarcabard-s.presentation	-	-	xarcabard-s.creatures
+Rala Waterways [U]	rala-u.bin	rala-waterways-u.area	-	rala-waterways-u.presentation	-	-	-
+Sih Gates	sih-gates.bin	sih-gates.area	-	sih-gates.presentation	-	-	sih-gates.creatures
+Foret de Hennetiel	foret.bin	foret-de-hennetiel.area	-	foret-de-hennetiel.presentation	-	-	foret-de-hennetiel.creatures
+Castle Zvahl Baileys [S]	baileys-past.bin	castle-zvahl-baileys-s.area	-	castle-zvahl-baileys-s.presentation	-	-	castle-zvahl-baileys-s.creatures
+Woh Gates	woh-gates.bin	woh-gates.area	-	woh-gates.presentation	-	-	woh-gates.creatures
+Kamihr Drifts	kamihr.bin	kamihr-drifts.area	-	kamihr-drifts.presentation	-	-	kamihr-drifts.creatures
+Castle Zvahl Keep [S]	keep-past.bin	castle-zvahl-keep-s.area	-	castle-zvahl-keep-s.presentation	-	-	castle-zvahl-keep-s.creatures

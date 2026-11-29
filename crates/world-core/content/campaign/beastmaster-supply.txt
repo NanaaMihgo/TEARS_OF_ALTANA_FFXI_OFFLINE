@@ -1,0 +1,19 @@
+# Offline Valeriano stock/prices and twelve-unit stacks; no retail stock claim.
+FFXI_BEASTMASTER_SUPPLY 1
+supplier 230 0x010e6080 Valeriano
+policy paid-ammo-class no-resale no-damage-or-delay stack12 no-free-items
+# native-id minimum-level job-mask buy stack kind
+supply 17860 23 00000200 200 12 jug
+supply 17861 43 00000200 800 12 jug
+supply 17864 23 00000200 250 12 jug
+supply 17865 43 00000200 1000 12 jug
+supply 17876 23 00000200 400 12 jug
+supply 17877 23 00000200 1200 12 jug
+supply 17016 12 007ffffe 60 12 food
+supply 17017 24 007ffffe 200 12 food
+supply 17018 36 007ffffe 500 12 food
+supply 17019 48 007ffffe 1000 12 food
+supply 17020 60 007ffffe 1800 12 food
+supply 17021 72 007ffffe 3000 12 food
+supply 19251 1 007ffffe 1200 12 food
+supply 19252 1 007ffffe 2000 12 food

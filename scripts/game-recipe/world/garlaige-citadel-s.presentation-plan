@@ -1,0 +1,54 @@
+FFXI_PRESENTATION_PLAN 1
+# Authored actor visuals (asset_cache::area_presentation): id kind scale yaw.
+# creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
+# or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
+# from the baked rig, and the bat and Hume identities from the bundle.
+0x010a4001 creature:ROM/4/103.DAT@owned 1 0
+0x010a4003 creature:ROM/4/104.DAT@owned 1 0
+0x010a4005 creature:ROM/4/103.DAT@owned 1 0
+0x010a4006 creature:ROM/4/104.DAT@owned 1 0
+0x010a4007 creature:ROM/4/104.DAT@owned 1 0
+0x010a4008 creature:ROM/4/103.DAT@owned 1 0
+0x010a400a creature:ROM/4/123.DAT@owned 1 0
+0x010a400c creature:ROM/4/123.DAT@owned 1 0
+0x010a400e creature:ROM/4/123.DAT@owned 1 0
+0x010a400f creature:ROM/4/123.DAT@owned 1 0
+0x010a4013 creature:ROM/4/103.DAT@owned 1 0
+0x010a4014 creature:ROM/4/104.DAT@owned 1 0
+0x010a4015 creature:ROM/4/123.DAT@owned 1 0
+0x010a4016 creature:ROM/4/103.DAT@owned 1 0
+0x010a4017 creature:events/creatures/priest.creature 1 0
+0x010a4018 creature:ROM/6/91.DAT@owned 1 0
+0x010a4019 creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x010a401a creature:ROM/4/116.DAT@owned 1 0
+0x010a401b creature:ROM/4/116.DAT@owned 1 0
+0x010a401c creature:ROM/4/104.DAT@owned 1 0
+0x010a401d creature:ROM/4/103.DAT@owned 1 0
+0x010a401f creature:ROM/4/104.DAT@owned 1 0
+0x010a4020 creature:ROM/4/123.DAT@owned 1 0
+0x010a4021 creature:ROM/4/123.DAT@owned 1 0
+0x010a4022 creature:ROM/4/123.DAT@owned 1 0
+0x010a4023 creature:ROM/4/123.DAT@owned 1 0
+0x010a4024 creature:ROM/4/123.DAT@owned 1 0
+0x010a4025 creature:ROM/4/123.DAT@owned 1 0
+0x010a4026 creature:ROM/4/123.DAT@owned 1 0
+0x010a4027 creature:ROM/4/123.DAT@owned 1 0
+0x010a4029 creature:ROM/6/81.DAT@owned 1 0
+0x010a402a creature:events/creatures/2080-yagudo.creature 1 0
+0x010a402e creature:ROM/4/116.DAT@owned 1 0
+0x010a402f creature:ROM/4/116.DAT@owned 1 0
+0x010a4031 creature:ROM/267/87.DAT@owned 1 0
+0x010a4032 creature:ROM/267/87.DAT@owned 1 0
+0x010a4033 creature:ROM/267/87.DAT@owned 1 0
+0x010a4034 creature:ROM/267/87.DAT@owned 1 0
+0x010a4035 creature:ROM/267/87.DAT@owned 1 0
+0x010a4036 creature:ROM/267/87.DAT@owned 1 0
+0x010a4037 creature:ROM/267/87.DAT@owned 1 0
+0x010a4038 creature:ROM/5/74.DAT@owned-battle-stance 1 0
+0x010a403a creature:ROM/267/87.DAT@owned 1 0
+0x010a403b creature:events/creatures/2080-yagudo.creature 1 0
+0x010a403c creature:ROM/6/81.DAT@owned 1 0
+0x010a4041 creature:events/creatures/priest.creature 1 0
+0x010a4042 creature:ROM/6/91.DAT@owned 1 0
+0x010a4043 creature:ROM/4/116.DAT@owned 1 0
+0x010a4044 creature:ROM/4/116.DAT@owned 1 0

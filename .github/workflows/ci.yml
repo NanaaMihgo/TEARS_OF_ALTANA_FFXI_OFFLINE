@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  leak-check:
+    name: Leak check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nothing private in the tree
+        run: python3 scripts/check-public-tree.py
+
+  check:
+    name: Checks (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # gilrs (gamepad) links libudev at build time through pkg-config.
+      # Vulkan/GL, X11/Wayland and ALSA are loaded at run time, so their
+      # development packages are not needed to build or test.
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
+      # rust-toolchain.toml asks for stable with rustfmt and clippy.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Development tooling tests
+        run: python3 scripts/test-dev-tools.py
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      # Tests that read the game data skip without FFXI_DATA_DIR; GPU tests
+      # skip without an adapter.
+      - name: Test
+        run: cargo test --workspace
+      - name: Build viewer
+        run: cargo build -p viewer
+
+  windows:
+    name: Build and test (Windows, unverified)
+    runs-on: windows-latest
+    # Windows has never been built or tested by the project; a failure here
+    # is reported but does not fail the run.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build viewer
+        run: cargo build -p viewer
+      - name: Test
+        run: cargo test --workspace

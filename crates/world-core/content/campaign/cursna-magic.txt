@@ -1,0 +1,2 @@
+# Client spell/scroll identity and numeric metadata are observed locally. Supplier and price are authored offline.
+spell.cursna|1|20|4628|Cursna|30|180|600|0,0,29,0,0,0|RemoveCurse|1|3000

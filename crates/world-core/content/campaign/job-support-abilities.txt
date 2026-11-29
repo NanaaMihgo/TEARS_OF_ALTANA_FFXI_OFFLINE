@@ -1,0 +1,22 @@
+# WAR/WHM/BLM/RDM ordinary support abilities for the level 1-75 mainline, plus
+# the mutually exclusive Afflatus Solace/Misery stance pair. Every magnitude here
+# is an authored offline approximation; the dictionary pages these rows come from
+# record no potency or accuracy number for these abilities (see
+# docs/LEVEL75_LEDGER.md). A row is gated by main-job level, with a support job
+# applying at the campaign's 37 cap. Merit-gated abilities and the WHM/BLM/RDM
+# two-hours are absent.
+FFXI_JOB_SUPPORT_ABILITIES 1
+record SUP1 revision2 fixed64 WAR-WHM-BLM-RDM-level-gated no-merit no-two-hour
+policy retaliation-percent50 duration1800 answers-one-received-melee-hit
+policy solace-heal-percent25 charge-maximum3 one-charge-per-resolved-heal
+policy misery-per-charge10 spends-every-stored-charge-on-the-next-strike
+policy cura-misery-bonus-one-third-most-recent-player-damage capped-at-player-hp-cap reset-after-cura
+policy elemental-seal-divisor1 spends-itself-on-one-offensive-elemental-cast
+policy composure-divisor-halves-while-active accuracy-and-duration-follow-the-divisor
+policy main-level-gate support-applies-at-37-cap stance-pair-mutually-exclusive
+policy host-ticks pause-freeze travel-retain death-job-change-clear-effects retain-recasts
+ability retaliation WAR 60 recast10800 duration1800
+ability afflatussolace WHM 40 recast3600 duration1800
+ability afflatusmisery WHM 40 recast3600 duration1800
+ability elementalseal BLM 15 recast36000 duration0
+ability composure RDM 50 recast18000 duration1800

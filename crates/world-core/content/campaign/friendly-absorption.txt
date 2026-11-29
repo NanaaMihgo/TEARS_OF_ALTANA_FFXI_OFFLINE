@@ -1,0 +1,7 @@
+FFXI_FRIENDLY_ABSORPTION 1
+record SKN1 revision1 fixed96 seven-actors stable-player-and-companion-identities
+policy shared-damage-barrier after-defense-and-shell before-hp-clamp-and-interruption
+policy physical-spell-special-and-poison no-hp-cost-or-falling-reduction
+policy capacity1-through350 ticks1-through18000 no-overwrite-active-no-refill
+policy expiry-death-dismiss-and-job-change-clear travel-retain pause-freeze
+policy permanent-adoption no-client-grant spell-acquisition-and-potency-separate

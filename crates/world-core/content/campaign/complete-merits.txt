@@ -1,0 +1,12 @@
+# Eleven earned level75 spell allocations; one point each, main-job only.
+row phalanxii RDM trait cost1 value1
+row protectrav WHM trait cost1 value1
+row shellrav WHM trait cost1 value1
+row flareii BLM trait cost1 value1
+row freezeii BLM trait cost1 value1
+row tornadoii BLM trait cost1 value1
+row quakeii BLM trait cost1 value1
+row burstii BLM trait cost1 value1
+row floodii BLM trait cost1 value1
+row bioiii RDM trait cost1 value1
+row blindii RDM trait cost1 value1

@@ -1,0 +1,78 @@
+# Skillchains and magic bursts for the level 1-75 mainline
+# (docs/LEVEL75_LEDGER.md, "Skillchains and magic bursts - 14 rows").
+#
+# THE PAIR TABLE BELOW IS AN AUTHORED APPROXIMATION. It is era-unverified: no
+# owned source in this project records which closing pair produces which chain,
+# so every `pair` line must be rebound to a dated pre-cutoff chart before any
+# retail claim is made about a chain name, an element or a closing pair. The
+# chain names, the level tiers, the elements, the 3-second burst window and the
+# 1.0/1.5/2.0 burst multipliers are engine policy read from here, never retail
+# metadata. No row claims a retail JP name, animation, sound or exact chart
+# position. Light and Darkness carry an element this engine's damaging spells do
+# not have (the six elemental tiers only), so their chain rows exist but no
+# supported spell can burst them.
+#
+# A chain closes on the ordinary weapon-skill path: the closing weapon skill
+# must land inside the authored close window of the previous step, whose token is
+# either a weapon skill or an already-closed chain. The first step of each tier-1
+# chain is a weapon-skill id exactly as the WSK1/WSU1 sources name it; the two
+# steps of every pair are in one weapon family so a single player can close them.
+# A burst is read when the spell lands, so a long cast has to start almost
+# immediately after the closing weapon skill to fit the 3-second window.
+#
+# Columns: chain key | level | element
+#          pair previous-token closing-weapon-skill-id chain
+FFXI_SKILLCHAINS 1
+record SCB1 revision1 fixed64 authored-pairs no-new-rng no-grants
+policy pair-table-era-unverified rebind-to-a-dated-chart-before-any-retail-claim
+policy close-window1800ticks solo-authored burst-window180ticks
+policy gate-level1-1 gate-level2-30 gate-level3-60
+policy burst-percent100-150-200 authored-pending-source
+policy no-new-rng existing-melee-stream-only-if-a-roll-is-needed prefer-none
+chain transfixion 1 light
+chain scission 1 earth
+chain liquefaction 1 fire
+chain impaction 1 lightning
+chain detonation 1 wind
+chain compression 1 water
+chain reverberation 1 water
+chain induration 1 ice
+chain distortion 2 ice
+chain fusion 2 fire
+chain fragmentation 2 lightning
+chain gravitation 2 earth
+chain light 3 light
+chain darkness 3 darkness
+# Tier 1: two weapon skills of one family, either order.
+pair 5 42000 transfixion
+pair 42000 5 transfixion
+pair 23 42001 scission
+pair 42001 23 scission
+pair 48 42003 liquefaction
+pair 42003 48 liquefaction
+pair 64 42004 impaction
+pair 42004 64 impaction
+pair 80 42005 detonation
+pair 42005 80 detonation
+pair 96 42006 compression
+pair 42006 96 compression
+pair 112 42007 reverberation
+pair 42007 112 reverberation
+pair 166 42008 induration
+pair 42008 166 induration
+# Tier 2: an already-closed tier-1 chain plus the next weapon skill. Each tier-2
+# chain closes from its own element's tier-1 chain as well as from another, so a
+# single family can escalate into a burstable window.
+pair transfixion 5 distortion
+pair induration 166 distortion
+pair liquefaction 48 fusion
+pair impaction 64 fusion
+pair compression 96 fragmentation
+pair reverberation 112 fragmentation
+pair scission 23 gravitation
+pair detonation 80 gravitation
+# Tier 3: an already-closed tier-2 chain plus the next weapon skill.
+pair fusion 48 light
+pair fragmentation 96 light
+pair gravitation 23 darkness
+pair distortion 5 darkness

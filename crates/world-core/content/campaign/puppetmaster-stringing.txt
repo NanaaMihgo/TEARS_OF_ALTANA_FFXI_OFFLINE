@@ -1,0 +1,20 @@
+ffxi-offline puppetmaster-stringing 1
+scope earned-independent-offline-adaptation original-Nyzul-Salaheem-Zalsuhm-Mythic-unfinished
+source Southern-San-dOria area230 Endracion actor0x010e6061 quiet-range-LOS-authenticated
+weapon Inferno-Claws native18754 jobs0x00040000 level75 H2H-skill1 damage-bonus15 delay-bonus49 stack1
+weapon-provenance owned-EN-ROM/118/108.DAT-JP-ROM/0/6.DAT exact18754 description-cross-checked-additions15-49 raw-storage18-289 offsets3-240 bounded-two-records-no-scan metadata-not-acquisition-proof
+weapon-cache-provenance target/windower-items.lua-row16289 raw18-289-not-combat-additions native-identity-level-jobs-family-stack-only
+commission mainPUP75 earned-Starter three-AF-quests completed-independent-PUP-trial-report gil15000 exactly-one-owned-weapon
+study points250 actual-paid-master-WS exact-owned-equipped18754 actual-XP-eligible-encounter landed-contact
+credit total1 chain-level1-total2 chain-level2-total3 chain-level3-total5 once-per-master-action monotonic-sourceclock-plus1
+exclude preaccept refused missed no-contact training too-weak pet-closures other-weapons duplicate-contact duplicate-recipient replay
+temporary Ready250 exact-equipped18754 mainPUP75
+inspection actual-source owned-weapon Ready-to-Learned preserve-weapon permanent-mainPUP75-H2H
+recovery owned-count0 gil15000 exactly-one-weapon unfinished-study-reset learned-permission-preserved no-refund
+receipt PSR1 revision1 size128 stage16 points18 last-credit-tick24 issue-serial32 unused-zero absence-all-zero
+issue-serial increments-every-paid-issue-or-recovery exhaustion-refuses-atomically
+stringing native12 six-contacts TP-varying-critical Gravitation-Liquefaction frozen-resolver-coefficients-qualified no-Mythic-Aftermath
+ordinary defeat-travel-Continue preserve-weapon-and-progress history-survives-job-change
+reference https://www.playonline.com/pcd2/topics/ff11eu/detail/3529/detail.html
+reference https://www.playonline.com/pcd2/topics/ff11eu/detail/3647/detail.html
+reference https://www.playonline.com/pcd/verup/ff11us/detail/3668/detail.html

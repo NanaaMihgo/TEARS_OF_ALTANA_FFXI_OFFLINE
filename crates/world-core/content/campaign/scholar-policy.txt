@@ -1,0 +1,4 @@
+FFXI_SCHOLAR_POLICY 1
+scope Light-and-Dark-Arts Stratagems Tabula-Rasa Kaustra Embrava Scholar-traits Scholar-merits Scholar-trial Scholar-artifacts
+requires complete-Scholar-capability Stars-Maat physical-melee control-magic
+record SCH-records-require-capability inert-history-compatible no-grants

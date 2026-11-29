@@ -1,0 +1,676 @@
+//! Front end S4f: offscreen captures of the owned field HUD (`FFXI_UI_HUD`)
+//! over a flat backdrop, for review. Private outputs only.
+//!
+//! `capture_hud <hud-cache> <exclusive-output-dir> [WxH ...]`
+//! Optional `FFXI_UI_ART` and `FFXI_UI_SKIN` use the normal owned menu
+//! glyphs, pointer and window textures for production modal captures;
+//! `FFXI_HUD_DPI` sets the HUD scale (default 1).
+use std::path::Path;
+use ui::field::{
+    ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
+};
+use ui::game::{Hit, Modal, Model, ServiceChoice, Target};
+
+fn font() -> Result<Vec<u8>, String> {
+    // re840: the owned font cache when `FFXI_UI_GAME_FONT` names one.
+    if let Some(bytes) = viewer::game_font::from_env() {
+        return Ok(bytes);
+    }
+    if let Some(p) = std::env::var_os("FFXI_UI_FONT") {
+        return std::fs::read(p).map_err(|e| e.to_string());
+    }
+    std::fs::read("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf").map_err(|e| e.to_string())
+}
+
+fn model(target: bool) -> Model {
+    Model {
+        gil: Some(1234),
+        modal: None,
+        name: "Traveler".into(),
+        job: "Warrior  Lv 12".into(),
+        hp: (88, 240),
+        mp: (31, 40),
+        tp: 1450,
+        exp: Some((300, 2200)),
+        status: "Auto-attack | C Stop".into(),
+        message: Some("The Mad Sheep takes 12 points of damage.".into()),
+        target: target.then(|| Target {
+            name: "Mad Sheep".into(),
+            detail: "Easy prey".into(),
+            hp: Some((30, 100)),
+            hostile: true,
+        }),
+        objective: "Defeat three Mad Sheep in West Ronfaure.".into(),
+        objective_detail: "1/3 defeated".into(),
+        chat: vec![],
+    }
+}
+
+fn state(menu: Option<MenuView>, full: bool) -> FieldState {
+    FieldState {
+        party: vec![
+            Member {
+                name: "Traveler".into(),
+                job: Some(JobLevel { job: 1, level: 12 }),
+                sub: Some(JobLevel { job: 6, level: 6 }),
+                hp: (88, 240),
+                mp: (31, 40),
+                tp: 1450,
+                statuses: Vec::new(),
+            },
+            Member {
+                name: "Curilla".into(),
+                job: Some(JobLevel { job: 7, level: 20 }),
+                sub: None,
+                hp: (300, 310),
+                mp: (60, 80),
+                tp: 300,
+                statuses: vec![2, 11],
+            },
+            Member {
+                name: "Trion the Brave".into(),
+                job: Some(JobLevel { job: 7, level: 75 }),
+                sub: Some(JobLevel { job: 1, level: 37 }),
+                hp: (1834, 2200),
+                mp: (412, 600),
+                tp: 2300,
+                statuses: Vec::new(),
+            },
+        ],
+        statuses: [
+            (40, Some(1700)),
+            (41, Some(1500)),
+            (33, Some(12)),
+            (3, Some(45)),
+            (2, None),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (id, seconds))| Status {
+            id,
+            seconds,
+            faded: i == 2,
+        })
+        .collect(),
+        cast: Some(("Cure".into(), 600)),
+        // re841: the last lines carry the client's text codes: a 1F
+        // message colour, a 1E highlight and the auto-translate brackets.
+        log: (1..=8)
+            .map(|i| format!("Log line {i}: Traveler hits the Mad Sheep for {i} points of damage."))
+            .chain([
+                "\u{E215}Traveler casts Cure. Traveler recovers 30 HP.".to_string(),
+                "To store an item, \u{E105}trade\u{E101} it to me.".to_string(),
+                "(Traveler) \u{E027}Hello!\u{E028} \u{E027}Let's fight!\u{E028}".to_string(),
+                "\u{E21F}Fire res. \u{E01F}+5  Ice \u{E020}+5  Dark \u{E026}-3".to_string(),
+            ])
+            .collect(),
+        full_log: full,
+        menu,
+        event: None,
+        actions: None,
+        items: None,
+    }
+}
+
+/// re821: a bag of engine-labelled rows for the owned item windows.
+fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
+    let rows = [
+        ("Potion", 12),
+        ("Ether", 3),
+        ("Bronze Sword", 1),
+        ("Leather Vest", 1),
+        ("Meat Jerky", 7),
+        ("Distilled Water", 24),
+        ("Flint Stone", 5),
+        ("Arrowwood Log", 2),
+        ("Silk Thread", 1),
+        ("Fire Crystal", 18),
+        ("Ice Crystal", 4),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (label, count))| ui::field::ItemRow {
+        item: None,
+        label: label.into(),
+        count,
+        equipped: i == 2,
+        dim: i == 8,
+        choose: Hit::ChooseItem(i as u32),
+    })
+    .collect();
+    ui::field::ItemView {
+        screen,
+        bag: "Inventory".into(),
+        used: 11,
+        capacity: 30,
+        rows,
+        selected: 1,
+        top: 0,
+        stage: ui::field::ItemStage::Browse,
+        info: Some(ui::field::ItemInfo {
+            item: None,
+            label: "Ether".into(),
+            // re841: owned item text with element icons (version-2 items).
+            lines: vec![
+                "Restores 50 MP.".into(),
+                "\u{E01F}+10 \u{E020}+10 \u{E021}+10 \u{E022}+10".into(),
+                "\u{E023}+10 \u{E024}+10 \u{E025}+10 \u{E026}+10".into(),
+            ],
+        }),
+        slots: (1..=16).map(|i| (None, Hit::ChooseItem(100 + i))).collect(),
+        slot: 1,
+        stats: (Some(31), Some(24)),
+        help: Some("Select an item.".into()),
+        notice: None,
+        hotkeys: String::new(),
+        frame: 2,
+        focus_ticks: 0,
+    }
+}
+
+fn item_modal(equipment: bool) -> Modal {
+    if equipment {
+        Modal::Equipment {
+            slots: Vec::new(),
+            slot: 0,
+            choices: Vec::new(),
+            selected: None,
+            details: Vec::new(),
+            defense: 24,
+            status: String::new(),
+            equip_enabled: false,
+            owner: None,
+        }
+    } else {
+        Modal::Items {
+            bag_capacity: 30,
+            choices: Vec::new(),
+            selected: None,
+            label: String::new(),
+            details: Vec::new(),
+            quantity: 1,
+            owned: 0,
+            use_label: "Use".into(),
+            use_blocker: None,
+            discard_blocker: None,
+            confirmation: None,
+            pending: 0,
+            pending_details: None,
+            collect_enabled: false,
+        }
+    }
+}
+
+fn main() -> Result<(), String> {
+    // re872: `FFXI_UI_FONT_CHOICE=engine` captures with the engine (sharp)
+    // font, as `interface.toml`'s `ui_font = "engine"` does in the viewer.
+    // re908: `engine` is the outline font, `smoothed` the traced one.
+    ui::font::use_text_mode(ui::font::text_mode_named(
+        std::env::var("FFXI_UI_FONT_CHOICE").ok().as_deref(),
+    ));
+    let a: Vec<_> = std::env::args().skip(1).collect();
+    if a.len() < 2 {
+        return Err("capture_hud <hud-cache> <exclusive-output-dir> [WxH ...]".into());
+    }
+    let out = Path::new(&a[1]);
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    if out
+        .canonicalize()
+        .map_err(|e| e.to_string())?
+        .starts_with(&repo)
+    {
+        return Err("Captures must be written outside the repository.".into());
+    }
+    let hud = asset_cache::ui_hud::read(Path::new(&a[0]))?;
+    let art = std::sync::Arc::new(viewer::lobby_art::hud_art(&hud)?);
+    let window_skin = if let Some(path) = std::env::var_os("FFXI_UI_SKIN") {
+        let skin = asset_cache::ui_skin::read(Path::new(&path))?;
+        Some(std::sync::Arc::new(ui::skin::WindowSkin::new(
+            skin.images.map(|image| image.rgba),
+        )?))
+    } else {
+        None
+    };
+    let menu_art = if let Some(path) = std::env::var_os("FFXI_UI_ART") {
+        let art = asset_cache::ui_art::read(Path::new(&path))?;
+        Some(std::sync::Arc::new(ui::art::UiArt::new(
+            art.glyphs,
+            art.pointer,
+        )?))
+    } else {
+        None
+    };
+
+    let sizes: Vec<(u32, u32)> = if a.len() > 2 {
+        a[2..]
+            .iter()
+            .map(|s| {
+                let (w, h) = s.split_once('x').ok_or("size WxH")?;
+                Ok((
+                    w.parse().map_err(|_| "size")?,
+                    h.parse().map_err(|_| "size")?,
+                ))
+            })
+            .collect::<Result<_, String>>()?
+    } else {
+        vec![(1280, 720), (640, 480), (1920, 1080)]
+    };
+    let scenes: [(&str, bool, Option<MenuView>, bool); 6] = [
+        ("field", false, None, false),
+        (
+            "battle",
+            true,
+            Some(MenuView {
+                kind: MenuKind::Attack,
+                focus: 1,
+                disabled: vec![6],
+                frame: 2,
+                pressed: false,
+                hotkeys: "C Disengage: Ready  Space Strike: Ready".into(),
+                focus_ticks: 0,
+            }),
+            false,
+        ),
+        (
+            "command",
+            true,
+            Some(MenuView {
+                kind: MenuKind::Battle,
+                focus: 2,
+                disabled: vec![5],
+                frame: 2,
+                pressed: false,
+                hotkeys: "5 Fast Blade: Unavailable  H Rest: Full HP".into(),
+                focus_ticks: 0,
+            }),
+            false,
+        ),
+        (
+            "menu",
+            false,
+            Some(MenuView {
+                kind: MenuKind::Main,
+                focus: 4,
+                disabled: vec![7, 8, 9, 10],
+                frame: 2,
+                pressed: false,
+                hotkeys: "1 Salve x3: Full HP".into(),
+                focus_ticks: 0,
+            }),
+            false,
+        ),
+        ("fulllog", false, None, true),
+        (
+            "social",
+            false,
+            Some(MenuView {
+                kind: MenuKind::Social,
+                focus: 10,
+                disabled: vec![5, 6, 8, 11],
+                frame: 4,
+                pressed: false,
+                hotkeys: String::new(),
+                focus_ticks: 0,
+            }),
+            false,
+        ),
+    ];
+    // Synthetic state over owned art: these captures prove layout only;
+    // PlayState tests separately exercise authority commands and payment.
+    let mut scenes: Vec<_> = scenes
+        .into_iter()
+        .map(|(name, target, menu, full)| (name, target, menu, full, None, None))
+        .collect();
+    let category = |kind, focus| {
+        Some(MenuView {
+            kind,
+            focus,
+            disabled: if kind == MenuKind::Magic {
+                vec![7, 8]
+            } else {
+                vec![5]
+            },
+            frame: 2,
+            pressed: false,
+            hotkeys: String::new(),
+            focus_ticks: 0,
+        })
+    };
+    scenes.push((
+        "magic-menu",
+        false,
+        category(MenuKind::Magic, 1),
+        false,
+        None,
+        None,
+    ));
+    scenes.push((
+        "abilities-menu",
+        false,
+        category(MenuKind::Abilities, 2),
+        false,
+        None,
+        None,
+    ));
+    let spells: Vec<ActionRow> = [
+        (1, "Cure"),
+        (2, "Cure II"),
+        (3, "Cure III"),
+        (4, "Cure IV"),
+        (5, "Cure V"),
+        (7, "Curaga"),
+        (8, "Curaga II"),
+        (9, "Curaga III"),
+        (10, "Curaga IV"),
+        (12, "Raise"),
+        (13, "Raise II"),
+        (43, "Protect"),
+        (44, "Protect II"),
+        (45, "Protect III"),
+        (46, "Protect IV"),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (id, label))| ActionRow {
+        id,
+        label: label.into(),
+        details: vec![
+            "MP cost and casting time shown from the chosen spell".into(),
+            if i == 2 {
+                "Ready in 8s".into()
+            } else {
+                "Ready".into()
+            },
+        ],
+        blocker: (i == 2).then(|| "Recast is not ready".into()),
+        choose: Hit::ChooseSpell(id),
+        confirm: Hit::CastSpell(id),
+    })
+    .collect();
+    for (name, selected) in [("magic-list", 0), ("magic-recast", 2), ("magic-page2", 12)] {
+        scenes.push((
+            name,
+            false,
+            None,
+            false,
+            Some(ActionList {
+                title: "White Magic".into(),
+                record: "magic",
+                selected,
+                rows: spells.clone(),
+                target: Some("Self".into()),
+            }),
+            None,
+        ));
+    }
+    let abilities: Vec<ActionRow> = [
+        "Provoke",
+        "Berserk",
+        "Defender",
+        "Warcry",
+        "Aggressor",
+        "Retaliation",
+        "Focus",
+        "Dodge",
+        "Chakra",
+        "Boost",
+        "Sneak Attack",
+        "Trick Attack",
+        "Flee",
+        "Hide",
+        "Steal",
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, label)| ActionRow {
+        id: i as u16,
+        label: label.into(),
+        details: vec![
+            "Select an action to see its requirements and recast".into(),
+            if i == 1 {
+                "Ready in 45s".into()
+            } else {
+                "Target: Mad Sheep".into()
+            },
+        ],
+        blocker: match i {
+            0 => Some("Select a hostile target".into()),
+            1 => Some("Recast is not ready".into()),
+            _ => None,
+        },
+        choose: Hit::ChooseAbility(i as u16),
+        confirm: Hit::UseAbility(i as u16),
+    })
+    .collect();
+    for (name, selected) in [
+        ("abilities-target", 0),
+        ("abilities-recast", 1),
+        ("abilities-page2", 12),
+    ] {
+        scenes.push((
+            name,
+            true,
+            None,
+            false,
+            Some(ActionList {
+                title: "Job Abilities".into(),
+                record: "ability",
+                selected,
+                rows: abilities.clone(),
+                target: Some("Mad Sheep".into()),
+            }),
+            None,
+        ));
+    }
+    let emotes = world_core::emote::Kind::ALL
+        .into_iter()
+        .enumerate()
+        .filter(|(_, kind)| !kind.routine())
+        .take(15)
+        .map(|(i, kind)| ActionRow {
+            id: i as u16 + 1,
+            label: kind.label().into(),
+            details: vec!["Untargeted gesture | movement cancels".into()],
+            blocker: None,
+            choose: Hit::ChooseEmote(i as u16 + 1),
+            confirm: Hit::UseEmote(i as u16 + 1),
+        })
+        .collect();
+    scenes.push((
+        "emotes",
+        false,
+        None,
+        false,
+        Some(ActionList {
+            title: "Emotes".into(),
+            record: "ability",
+            selected: 0,
+            rows: emotes,
+            target: None,
+        }),
+        None,
+    ));
+    scenes.push((
+        "dialogue-centered",
+        false,
+        None,
+        false,
+        None,
+        Some(EventWindow {
+            position: (Some(-50), Some(-50)),
+            lines: vec!["A centered event message using percentage placement.".into()],
+            options: vec!["Continue".into()],
+            selected: 0,
+        }),
+    ));
+    // Production modal variants and painter: synthetic values exercise the
+    // actual Config and save-before-title panels, including disabled buttons.
+    // These images are layout evidence, not a save/Continue acceptance run.
+    let config = |audio_available: bool| Modal::Config {
+        selected: if audio_available { 3 } else { 0 },
+        status: if audio_available {
+            "Audio 50% | M mute, F6/F7 volume".into()
+        } else {
+            "Audio unavailable".into()
+        },
+        rows: [
+            "Toggle mute",
+            "Volume down (5%)",
+            "Volume up (5%)",
+            "Movement: Run — toggle",
+            "Camera: zoom in",
+            "Camera: zoom out",
+            "Camera: recenter behind player",
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(id, label)| ServiceChoice {
+            id: id as u8,
+            label: label.into(),
+            blocker: (id < 3 && !audio_available).then(|| "Audio unavailable".into()),
+        })
+        .collect(),
+    };
+    let modal_scenes = vec![
+        ("config", config(true)),
+        ("config-audio-unavailable", config(false)),
+        (
+            "return-title-ready",
+            Modal::ReturnTitle {
+                blocker: None,
+                busy: false,
+                message: None,
+            },
+        ),
+        (
+            "return-title-paid-action",
+            Modal::ReturnTitle {
+                blocker: Some("Resume and finish or cancel the current action first.".into()),
+                busy: false,
+                message: None,
+            },
+        ),
+        (
+            "return-title-saving",
+            Modal::ReturnTitle {
+                blocker: None,
+                busy: true,
+                message: Some("Saving journey… please wait.".into()),
+            },
+        ),
+        (
+            "return-title-save-failed",
+            Modal::ReturnTitle {
+                blocker: None,
+                busy: false,
+                message: Some("Save failed: session remains open. Retry or Esc Resume.".into()),
+            },
+        ),
+        ("inventory", item_modal(false)),
+        ("equipment", item_modal(true)),
+    ];
+    for (w, h) in sizes {
+        let scene_states = scenes
+            .clone()
+            .into_iter()
+            .map(|(name, target, menu, full, actions, event)| {
+                (name, target, menu, full, actions, event, None)
+            })
+            .chain(
+                modal_scenes
+                    .clone()
+                    .into_iter()
+                    .map(|(name, modal)| (name, false, None, false, None, None, Some(modal))),
+            );
+        for (name, target, menu, full, actions, event, modal) in scene_states {
+            let mut g = ui::hud::SceneHud::new(font()?)?;
+            g.set_field_art(Some(art.clone()));
+            g.set_window_skin(window_skin.clone());
+            g.set_ui_art(menu_art.clone());
+            let mut projected = state(menu, full);
+            projected.actions = actions;
+            projected.event = event;
+            if modal.is_some() {
+                projected.cast = None;
+            }
+            // re821: the owned item and equipment windows (labels only; no
+            // owned item records are needed for their frames and grid).
+            let item_screen = match name {
+                "inventory" => Some(ui::field::ItemScreen::Items),
+                "equipment" => Some(ui::field::ItemScreen::Equipment),
+                _ => None,
+            };
+            if let Some(screen) = item_screen {
+                projected.items = Some(item_view(screen));
+            }
+            g.set_field(projected);
+            g.set_gameplay_mode(true);
+            let mut presentation = model(target);
+            presentation.modal = modal.clone();
+            if matches!(modal, Some(Modal::ReturnTitle { .. })) {
+                presentation.status = "Paused".into();
+            }
+            // re821: optional HUD scale (display scale x HUD scale setting).
+            let dpi = std::env::var("FFXI_HUD_DPI")
+                .ok()
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(1.);
+            let canvas = g
+                .update_game(presentation, (w, h), dpi)
+                .ok_or("no canvas")?;
+            // Over a mid-grey backdrop, straight alpha.
+            let mut pixels = Vec::with_capacity(canvas.pixels.len());
+            for p in canvas.pixels.as_chunks::<4>().0 {
+                let a = f32::from(p[3]) / 255.;
+                for (k, bg) in [70., 90., 80.].into_iter().enumerate() {
+                    pixels.push((f32::from(p[k]) * a + bg * (1. - a)).round() as u8);
+                }
+                pixels.push(255);
+            }
+            let frame = renderer::OffscreenFrame {
+                width: w,
+                height: h,
+                bytes_per_row: w * 4,
+                pixels,
+            };
+            let path = out.join(format!("hud-{name}-{w}x{h}.png"));
+            frame.write_png(&path).map_err(|e| e.to_string())?;
+            // Bind readiness to the same production hit map as real pointer
+            // input; a busy save must expose no confirmation or cancellation.
+            let has = |hit| g.modal_hit_center(hit).is_some();
+            match &modal {
+                Some(Modal::Config { rows, .. }) => {
+                    for row in rows {
+                        if has(Hit::ConfigChoice(row.id)) != row.blocker.is_none() {
+                            return Err(format!(
+                                "{name}: Config row {} readiness mismatch",
+                                row.id
+                            ));
+                        }
+                    }
+                    if !has(Hit::ConfigClose) {
+                        return Err(format!("{name}: missing Close"));
+                    }
+                }
+                Some(Modal::ReturnTitle { blocker, busy, .. })
+                    if has(Hit::ReturnTitleConfirm) != (!busy && blocker.is_none())
+                        || has(Hit::ReturnTitleCancel) != !busy =>
+                {
+                    return Err(format!("{name}: title controls readiness mismatch"));
+                }
+                _ => (),
+            }
+
+            println!(
+                "wrote {} ({} visible lines)",
+                path.display(),
+                g.visible_lines().len()
+            );
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,34 @@
+# The six earned merit weapon skills, one unordered row per job
+# (docs/LEVEL75_LEDGER.md, JAB8 batch 2, "Merit weapon skills").
+#
+# EVERY IDENTITY BELOW IS AN AUTHORED PLACEHOLDER AND ERA-UNVERIFIED. This
+# project owns no enumerated merit weapon-skill name table, so no row here
+# asserts a retail name, ordinal, job chart, hit count or coefficient; the ids
+# sit in the reserved own-skill block 42030-42035 beside the twenty shipped
+# unlock rows 42000-42019, and the labels exist only in code. Rebinding a row to
+# an owned name and a dated page is separate work: nothing here may be presented
+# as retail truth.
+#
+# A row is earned one way: one earned merit point spent from the existing merits
+# book at the checked home job station, which sets the row's own bit. There is
+# no new point source and no direct grant. The row's job must be the main job at
+# the earned level cap; a support job never earns one. A learned row is used on
+# the shared weapon-skill damage/accuracy/TP path, so it adds no second combat
+# formula, and it keeps the shared 1000 TP minimum. The six bits and this pack's
+# own adoption live in memory only: no save revision, journal line or frozen
+# extent widens.
+#
+# Columns: skill kind job family id hits tpaxis WSC-stats fTP [bonus]
+FFXI_MERIT_WEAPON_SKILLS 1
+record MWS1 revision1 one-row-per-job earned-not-granted authored-placeholders no-new-rng in-memory-six-bits
+policy own-skill-ids42030-42035 no-retail-names no-retail-ordinals no-retail-job-chart
+policy earned-by-one-earned-merit-at-the-home-job-station no-new-point-source no-direct-grant
+policy main-job-only-at-the-earned-level-cap no-support-row
+policy used-on-the-shared-weapon-skill-damage-accuracy-tp-path tp-minimum1000 no-new-rng
+policy coefficients-authored-offline one-row-per-job no-additional-effects no-skillchain-claim
+skill merit war greataxe 42030 hits2 damageTP STR300 VIT200 fTP1500-1750-2000
+skill merit mnk h2h 42031 hits3 damageTP STR250 DEX250 fTP1250-1500-1750
+skill merit whm club 42032 hits2 accuracyTP MND300 fTP1000 bonus0,10,20
+skill merit blm staff 42033 hits2 damageTP INT300 fTP1500-1750-2000
+skill merit rdm sword 42034 hits3 damageTP DEX250 INT250 fTP1250-1500-1750
+skill merit thf dagger 42035 hits4 accuracyTP DEX300 AGI300 fTP1000 bonus0,10,20

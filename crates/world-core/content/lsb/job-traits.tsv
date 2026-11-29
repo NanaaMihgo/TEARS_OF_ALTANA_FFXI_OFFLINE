@@ -1,0 +1,82 @@
+# FFXI New Engine: LandSandBoat job traits (re788, world_core::retail_traits).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from:
+#   sql/traits.sql (the `traits` table): the rows of the trait families re788
+#   binds (WAR Resist Virus; PLD Resist Sleep, Shield Mastery; BRD Resist
+#   Silence; RNG Resist Poison; SAM Resist Blind; NIN Resist Bind; DRG
+#   Accuracy Bonus; SMN Clear Mind, Resist Slow; COR Resist Paralyze; DNC
+#   Accuracy Bonus, Evasion Bonus, Resist Slow, Subtle Blow; SCH Resist
+#   Silence, Conserve MP, Max MP Boost, Clear Mind) at level 75 or below,
+#   no merit rows, no ABYSSEA/ROV/SOA rows, one row per (trait, job, rank):
+#   the first modifier LandSandBoat lists for it.
+# Columns: job trait level rank traitid modifier value content
+#   job       the job's abbreviation
+#   trait     LandSandBoat's trait name, spaces as underscores
+#   traitid   LandSandBoat's trait id (the client's trait id)
+#   modifier  LandSandBoat's `xi.mod` value the row raises
+#   value     the modifier's value at this rank
+#   content   the content tag (`-`: none)
+job	trait	level	rank	traitid	modifier	value	content
+DRG	accuracy_bonus	30	1	1	25	10	-
+DRG	accuracy_bonus	60	2	1	25	22	TOAU
+DNC	accuracy_bonus	30	1	1	25	10	WOTG
+DNC	accuracy_bonus	60	2	1	25	22	WOTG
+DNC	evasion_bonus	15	1	2	68	10	WOTG
+DNC	evasion_bonus	45	2	2	68	22	WOTG
+DNC	evasion_bonus	75	3	2	68	35	WOTG
+SCH	max_mp_boost	30	1	8	1096	10	WOTG
+SCH	conserve_mp	25	1	13	296	25	WOTG
+SMN	clear_mind	15	1	24	71	3	-
+SMN	clear_mind	30	2	24	71	6	-
+SMN	clear_mind	45	3	24	71	9	-
+SMN	clear_mind	60	4	24	71	12	-
+SMN	clear_mind	70	5	24	71	15	-
+SCH	clear_mind	20	1	24	71	3	WOTG
+SCH	clear_mind	35	2	24	71	6	WOTG
+SCH	clear_mind	50	3	24	71	9	WOTG
+SCH	clear_mind	65	4	24	71	12	WOTG
+PLD	shield_mastery	25	1	25	485	10	TOAU
+PLD	shield_mastery	50	2	25	485	20	TOAU
+PLD	shield_mastery	75	3	25	485	30	TOAU
+PLD	resist_sleep	20	1	48	240	10	-
+PLD	resist_sleep	40	2	48	240	15	-
+PLD	resist_sleep	60	3	48	240	20	-
+PLD	resist_sleep	75	4	48	240	25	-
+RNG	resist_poison	20	1	49	241	10	-
+RNG	resist_poison	40	2	49	241	15	-
+RNG	resist_poison	60	3	49	241	20	-
+COR	resist_paralyze	5	1	50	242	10	TOAU
+COR	resist_paralyze	25	2	50	242	15	TOAU
+COR	resist_paralyze	45	3	50	242	20	TOAU
+COR	resist_paralyze	65	4	50	242	25	TOAU
+SAM	resist_blind	5	1	51	243	10	-
+SAM	resist_blind	25	2	51	243	15	-
+SAM	resist_blind	45	3	51	243	20	-
+SAM	resist_blind	65	4	51	243	25	-
+BRD	resist_silence	5	1	52	244	10	-
+BRD	resist_silence	25	2	52	244	15	-
+BRD	resist_silence	45	3	52	244	20	-
+BRD	resist_silence	65	4	52	244	25	-
+SCH	resist_silence	10	1	52	244	10	WOTG
+SCH	resist_silence	40	2	52	244	15	WOTG
+SCH	resist_silence	70	3	52	244	20	WOTG
+WAR	resist_virus	5	1	54	245	10	-
+WAR	resist_virus	35	2	54	245	15	-
+WAR	resist_virus	55	3	54	245	20	-
+WAR	resist_virus	70	4	54	245	25	-
+NIN	resist_bind	10	1	57	247	10	-
+NIN	resist_bind	30	2	57	247	15	-
+NIN	resist_bind	50	3	57	247	20	-
+NIN	resist_bind	70	4	57	247	25	-
+SMN	resist_slow	20	1	59	250	10	-
+SMN	resist_slow	40	2	59	250	15	-
+SMN	resist_slow	60	3	59	250	20	-
+DNC	resist_slow	20	1	59	250	10	WOTG
+DNC	resist_slow	55	2	59	250	15	WOTG
+DNC	subtle_blow	25	1	67	289	5	WOTG
+DNC	subtle_blow	45	2	67	289	10	WOTG
+DNC	subtle_blow	65	3	67	289	15	WOTG

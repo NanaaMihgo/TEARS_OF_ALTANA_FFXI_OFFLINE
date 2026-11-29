@@ -1,0 +1,5 @@
+# Haste is appended as a separate support-catalog source to retain the exact
+# identity of existing saved support effects. Windower Resources supplies spell
+# identity, MP, cast, recast, duration and job levels; 15% strength and 18,000
+# gil offline shop price are authored policy pending historical formula review.
+spell.haste|1|57|4665|Haste|40|180|1200|0,0,40,0,48,0|AttackSpeed|15|18000|windower-resource

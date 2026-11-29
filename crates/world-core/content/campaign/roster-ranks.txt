@@ -1,0 +1,98 @@
+# Combat-skill grades and stat grades for the jobs outside the encoded six.
+#
+# WHY THIS FILE EXISTS AT ALL. `melee-skills.txt` and `attributes.txt` are
+# fingerprints of their own source text: their identities are stored in saves and in
+# several dependent records (SKX1, DEF1, RSK1, ATS1). Adding fourteen columns to
+# those rows would change every one of those identities and cascade a revision
+# through the whole combat stack for no player-visible reason. So the roster columns
+# live here instead, and the encoded six stay byte-identical.
+#
+# This table is therefore the ONLY place a roster-only job's ranks may come from.
+# An encoded job (WAR MNK WHM BLM RDM THF) must never appear here: its ranks are the
+# frozen ones in `melee-skills.txt`, and duplication would let the two disagree.
+#
+# Nothing here is a retail claim. Grades are authored offline policy, in the same
+# letter scale the encoded table uses (A+ … E, `-` for no native rank).
+#
+# A job with no row is simply not authored yet: `cap` and the stat table answer zero
+# / placeholder for it, so an unauthored job can never be picked up by accident.
+#
+# Columns: ranks <job-key> <skill-key:GRADE>...   (all 17 skill keys, in any order)
+#          stats <job-key> <seven attribute grades, STR DEX VIT AGI INT MND CHR>
+FFXI_ROSTER_RANKS 1
+record RRK1 revision1 roster-columns-only authored-offline no-effect-on-encoded-six
+policy encoded-jobs-forbidden-here frozen-encoded-table-wins
+policy missing-row-means-unavailable never-a-default-grade
+policy grades-use-the-shared-A-plus-through-E-scale no-retail-claim
+# Paladin. Authored offline grades in the shared A+..E scale: sword and shield are
+# its primary families, club and healing magic secondary, everything else weak or
+# absent. Not a retail claim.
+ranks pld h2h:E dagger:E sword:B+ greatsword:- axe:- greataxe:- scythe:- polearm:- club:B- staff:E archery:E marksmanship:E throwing:E guard:E evasion:E shield:A- parry:E
+stats pld C D B E E D D
+# Dark Knight. Authored offline approximations on the frozen shared grade curves:
+# scythe and greatsword lead, axes/sword follow, dagger/club remain secondary.
+# Marksmanship supports the authored crossbow line; evasion/parry are defensive.
+# A dash is deliberately no native skill, never an implicit weakest grade.
+# Attribute grades use the same early calculator approximation as ATS1, with
+# the existing uncertain linear extrapolation above50 explicitly retained.
+ranks drk h2h:- dagger:C sword:B- greatsword:A- axe:B- greataxe:B- scythe:A+ polearm:- club:C staff:- archery:- marksmanship:E throwing:- guard:- evasion:C shield:- parry:E
+stats drk A C C D B G G
+# Ranger. Explicit authored strongest-family policy gives both native ranged
+# families A+ (276 at75), qualifying every authored late ranged WS threshold.
+# This is not a claim about retail ranks. Daggers/axes are secondary melee;
+# evasion/parry remain weaker and no unsupported family is granted by default.
+ranks rng h2h:- dagger:B- sword:D greatsword:- axe:B- greataxe:- scythe:- polearm:- club:E staff:- archery:A+ marksmanship:A+ throwing:C guard:- evasion:D shield:- parry:E
+stats rng D C D A E D E
+# Samurai/Dragoon foundation grades are explicit authored offline approximations.
+# Samurai great katana remains in the unchanged BSK1 table (native A+).
+# Dragoon resource/rank groundwork grants neither selection nor its job toolkit.
+ranks sam h2h:E dagger:E sword:C+ greatsword:- axe:- greataxe:- scythe:- polearm:B club:E staff:E archery:C+ marksmanship:- throwing:C+ guard:- evasion:B+ shield:- parry:A+
+stats sam B C C D E D D
+ranks drg h2h:- dagger:E sword:C+ greatsword:- axe:- greataxe:- scythe:- polearm:A+ club:E staff:B- archery:- marksmanship:- throwing:E guard:- evasion:B shield:- parry:B
+stats drg B D C E E D C
+
+# Beastmaster explicit offline grades; positive families alone grant equipment
+# and earned skills. These are authored grades, not certified retail data.
+ranks bst h2h:- dagger:C+ sword:E greatsword:- axe:A+ greataxe:- scythe:B+ polearm:- club:D staff:C archery:- marksmanship:- throwing:E guard:- evasion:C shield:E parry:C
+stats bst C D C F E E A
+
+# Summoner positive combat/stat grades are explicit authored compatibility policy.
+ranks smn h2h:- dagger:E sword:- greatsword:- axe:- greataxe:- scythe:- polearm:- club:C+ staff:B archery:- marksmanship:- throwing:E guard:- evasion:E shield:- parry:E
+stats smn F F E A B B A
+
+# PUP H2H B+ follows March2010; other grades/stats are explicit authored groundwork.
+ranks pup h2h:B+ dagger:C sword:- greatsword:- axe:- greataxe:- scythe:- polearm:- club:D staff:- archery:- marksmanship:- throwing:C guard:C evasion:B shield:- parry:D
+stats pup C C C E D D D
+
+# Bard candidate grades retain historical qualification from BARD_CENSUS and
+# integration preparation. These are selected offline ranks, not certified
+# preJune2010 retail coefficients. Sword C-minus uses the independent DEF1
+# rational curve; frozen SKL1's nine rank rows/identity stay unchanged.
+# All seven stat grades are explicitly authored offline approximations.
+ranks brd h2h:- dagger:B- sword:C- greatsword:- axe:- greataxe:- scythe:- polearm:- club:D staff:C+ archery:- marksmanship:- throwing:E guard:- evasion:D shield:- parry:E
+stats brd D D D C C D B
+
+# Ninja, Blue Mage, Corsair, Dancer and Scholar: explicit authored offline grades
+# approximating each job's community-documented primary families (Ninja dagger/
+# throwing/evasion/parry; Blue Mage sword/club; Corsair dagger/sword/marksmanship/
+# throwing; Dancer dagger/evasion; Scholar club/staff). Katana remains outside the
+# 17 shared keys. Not certified pre-2010 retail ranks; all five jobs stay gated.
+ranks nin h2h:E dagger:C+ sword:C greatsword:- axe:- greataxe:- scythe:- polearm:- club:E staff:- archery:E marksmanship:C throwing:A- guard:- evasion:A- shield:- parry:A-
+stats nin C B B C D E F
+ranks blu h2h:- dagger:- sword:A+ greatsword:- axe:- greataxe:- scythe:- polearm:- club:B- staff:- archery:- marksmanship:- throwing:- guard:- evasion:C shield:- parry:C
+stats blu B C C C B C C
+ranks cor h2h:- dagger:B+ sword:B greatsword:- axe:- greataxe:- scythe:- polearm:- club:- staff:- archery:- marksmanship:C throwing:B guard:- evasion:C shield:- parry:D
+stats cor C B C B C D C
+ranks dnc h2h:D dagger:A+ sword:D greatsword:- axe:- greataxe:- scythe:- polearm:- club:- staff:- archery:- marksmanship:- throwing:C guard:- evasion:B+ shield:- parry:B
+stats dnc C A C B F E B
+ranks sch h2h:- dagger:D sword:- greatsword:- axe:- greataxe:- scythe:- polearm:- club:C+ staff:C+ archery:- marksmanship:- throwing:D guard:- evasion:D shield:- parry:E
+stats sch F C D C B C B
+
+# re795: Geomancer and Rune Fencer, from LandSandBoat data/skills.yaml (`ranks`)
+# and data/grades.yaml (attribute grades), commit f07e73a8 (GPL-3.0-or-later data,
+# docs/research/provenance.md). LandSandBoat's `a` is the engine's A-; its
+# `c_minus` uses DEF1's C- curve, as Bard's sword does.
+ranks geo h2h:- dagger:C- sword:- greatsword:- axe:- greataxe:- scythe:- polearm:- club:B+ staff:C+ archery:- marksmanship:- throwing:- guard:- evasion:D shield:- parry:E
+stats geo F D D E B B E
+ranks run h2h:- dagger:- sword:A- greatsword:A+ axe:B- greataxe:B scythe:- polearm:- club:C- staff:- archery:- marksmanship:- throwing:- guard:- evasion:B+ shield:- parry:A+
+stats run C D E B D D F

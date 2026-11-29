@@ -1,0 +1,10 @@
+FFXI_ENMITY 1
+record ENV1 revision1 fixed472 header32 targets11x40 actual-actor0-player-1through6-members scene-population-bound
+policy CEcap10000 VEcap10000 decay1VE-per60Hz-tick latest-action-rank-tie no-rng no-fractional-phase
+policy authored-damage-CE2-VE6-per-actual-clamped-HP zero-miss-immune-no-HP-contribution
+policy authored-heal-base1CE-including-zero-plus-CE1-VE3-per-actual-HP existing-eligible-enemy-tables-only caster-distance-less25-LOS
+policy authored-incoming-CE-loss-floor1800-times-actualHP-div-maxHP attacker's-enemy-table-only no-rank-refresh
+policy Provoke-CE1-VE1800 initial-player-pull-CE1 accepted-other-hostile-or-support-effect-base1CE-authored no-attempt-or-feed-replay-attribution
+policy transfer-all-current-live-ally-memberships component-floor25-or50percent remove-exact-credit-player-cap10000 overflow-lost positive-only-player-membership-and-recency empty-valid-pays-no-hate
+policy rank-full-permutation0through6 packed21bits highest-latest membership-independent-of-zero-score remove-last-member-removes-row no-eviction death-dismiss-remove hold-retreat-living-placed-retain travel-escape-playerKO-clear pause-freeze
+evidence original-Kanican2007-PartsI-II-III-IV-VI CEcap-tie-Provoke-decay-anchors generic-HP-coefficients-membership-transfer-rounding-ranges-explicit-authored-not-complete-retail

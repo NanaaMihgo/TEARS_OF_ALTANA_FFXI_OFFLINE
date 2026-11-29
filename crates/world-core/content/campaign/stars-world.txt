@@ -1,0 +1,14 @@
+# Authored rooms and services; owned identity/geometry verified, not retail poses.
+FFXI_STARS_WORLD 1
+policy keep-existing-actors lobby-circle-entry testimony-paid-at-admission checked-return no-refill no-client-coordinates solo-home-range48
+# The outdoor hot-spring slope is disconnected from the battlefield lobby.
+# Use the inspected tunnel approached from Yughott's battlefield exit.
+arena 139 252b522bafc04686 0x0108b223 0x0108b224 -531 -160.251236 -211 -520 -160 -210 -156 25.947510 132 -156 26.666868 135 1.5707964
+arena 144 03e8c227488672ed 0x010902db 0x010902dc -343 -104.73454 -262 -340 -104.30485 -260 4 -1.657361 20 0 -1.750002 20 1.5707964
+arena 146 294e4a17fa8580c9 0x01092241 0x01092242 3 -0.357042 10 5 -0.19167511 10 180 65.310875 198 176 64.181259 190 0
+maat WAR 0x0108b019 -156 25.250616 118
+maat MNK 0x01092019 180 63.456905 175
+maat WHM 0x0109201c 184 63.259029 175
+maat BLM 0x0108b01c -152 25.090384 118
+maat RDM 0x01090022 20 -0.297050 20
+maat THF 0x01090025 24 -0.252374 20

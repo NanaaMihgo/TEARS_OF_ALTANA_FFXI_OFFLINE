@@ -1,0 +1,29 @@
+# FFXI New Engine: LandSandBoat broken fishing rods (re878).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/item_basic.sql.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re878).
+# Derived by <work-dir>/re878/tools/write_fishing.py.
+# world_core::fishing reads it. The items a rod break leaves.
+# Columns: id name stack sell iflags store   (name: item_basic sortname in
+#   title case)
+#   stack sell iflags  item_basic stackSize, BaseSell and flags (decimal).
+#   store   where the engine keeps it: bag (an engine catalog item), craft
+#           (the crafting satchel: craft-items.tsv knows it) or creel (the
+#           ENGINE fishing creel, world_core::fishing).
+472	Bkn. S.H. Rod	1	0	4100	craft
+473	Broken Comp. Rod	1	0	4100	craft
+482	Bkn. Clothespole	1	0	4100	craft
+483	Bkn. Mithran Rod	1	0	4100	craft
+484	Bkn. Taru. Rod	1	0	4100	craft
+485	Bkn. Willow Rod	1	0	4100	craft
+486	Bkn. Yew Rod	1	0	4100	craft
+487	Bkn. Bamboo Rod	1	0	4100	craft
+488	Bkn. Fast. Rod	1	0	4100	craft
+489	Bkn. Lu Rod	1	0	4100	craft
+490	Bkn. Carbon Rod	1	0	4100	craft
+491	Bkn. Glass Rod	1	0	4100	craft
+1832	Bkn. Hume Rod	1	0	4100	craft
+1833	Bkn. Halcyon Rod	1	0	4100	craft
+2526	Bkn. Mmm Rod	1	0	28736	creel
+9091	B. Lu. Rod +1	1	0	61504	craft

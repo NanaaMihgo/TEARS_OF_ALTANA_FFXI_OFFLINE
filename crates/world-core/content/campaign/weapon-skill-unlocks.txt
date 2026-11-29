@@ -1,0 +1,44 @@
+# The ten ordinary second-tier weapon skills and the ten quested weapon skills
+# of the six-job campaign (docs/LEVEL75_LEDGER.md, Workstream C).
+#
+# The only weapon-skill name source this project owns is the 256-ordinal table in
+# slots 10/55701/55733, and it is not enumerated there, so nothing below asserts a
+# retail name, ordinal, quest or NPC: the ids are authored placeholders in the
+# reserved own-skill block 42000-42019, and so are the labels, thresholds, hit
+# counts, WSC/fTP coefficients and the station fee. They are engine policy read
+# here, never retail metadata, and no row claims an additional effect (the engine
+# carries exactly one, Shield Break's authored Ice evasion down).
+#
+# An `ordinary` row is earned by the family's own combat skill, above the shipped
+# WSK1 tier for that family, and holds no state. A `quested` row is earned by one
+# explicit home-job-station step: main job at the earned level cap, the same
+# family skill threshold already earned, and the authored gil fee. Both reuse the
+# existing weapon-skill damage/TP path in crates/world-core/src/weapon_skills.rs.
+#
+# Columns: skill kind family id threshold [fee] hits tpaxis WSC-stats fTP [bonus]
+FFXI_WEAPON_SKILL_UNLOCKS 1
+record WSU1 revision1 earned-not-granted authored-placeholders no-new-rng strict-families
+policy own-skill-ids42000-42019 no-retail-names no-retail-ordinals no-additional-effects
+policy ordinary-earned-by-family-skill above-the-shipped-tier no-state no-fee
+policy quested-earned-at-home-job-station main-job-cap75 skill-threshold-and-authored-fee
+policy coefficients-authored-offline one-row-per-family-and-kind no-new-rng no-direct-grant
+skill ordinary h2h 42000 250 hits3 damageTP STR250 DEX250 fTP1000-1250-1500
+skill ordinary dagger 42001 240 hits4 accuracyTP DEX300 AGI300 fTP1000 bonus0,10,20
+skill ordinary sword 42002 200 hits2 damageTP STR250 fTP1500-1750-2000
+skill ordinary greatsword 42003 200 hits2 damageTP STR350 fTP1500-1750-2000
+skill ordinary axe 42004 200 hits3 damageTP STR300 fTP1000-1250-1500
+skill ordinary greataxe 42005 200 hits2 damageTP STR300 VIT200 fTP1250-1500-1750
+skill ordinary scythe 42006 200 hits2 damageTP STR300 fTP1500-1750-2000
+skill ordinary polearm 42007 200 hits3 damageTP STR300 DEX200 fTP1000-1250-1500
+skill ordinary club 42008 225 hits1 accuracyTP MND300 fTP1000 bonus0,10,20
+skill ordinary staff 42009 200 hits2 damageTP STR200 MND200 fTP1250-1500-1750
+skill quested h2h 42010 250 fee12000 hits4 damageTP STR300 DEX300 fTP1250-1500-1750
+skill quested dagger 42011 240 fee12000 hits5 accuracyTP DEX350 AGI350 fTP1000 bonus0,15,30
+skill quested sword 42012 200 fee12000 hits3 damageTP STR300 fTP1750-2000-2250
+skill quested greatsword 42013 200 fee12000 hits3 damageTP STR400 fTP1750-2000-2250
+skill quested axe 42014 200 fee12000 hits4 damageTP STR350 fTP1250-1500-1750
+skill quested greataxe 42015 200 fee12000 hits3 damageTP STR350 VIT250 fTP1500-1750-2000
+skill quested scythe 42016 200 fee12000 hits3 damageTP STR350 fTP1750-2000-2250
+skill quested polearm 42017 200 fee12000 hits4 damageTP STR350 DEX250 fTP1250-1500-1750
+skill quested club 42018 225 fee12000 hits2 accuracyTP MND350 fTP1000 bonus0,15,30
+skill quested staff 42019 200 fee12000 hits3 damageTP STR250 MND250 fTP1500-1750-2000

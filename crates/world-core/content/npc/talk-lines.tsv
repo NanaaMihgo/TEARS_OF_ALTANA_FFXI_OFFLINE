@@ -1,0 +1,311 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): scripts/zones/*/IDs.lua
+# (the text message numbers of the resident lines).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): the lsb_number column is LandSandBoat's; see NOTICE and
+# docs/research/provenance.md.
+# Modified: each number is paired with the owned client's own message
+# number and line (owned_number, note), which are ENGINE-AUTHORED
+# checks against the owned data (header below).
+#
+# FFXI New Engine (engine-authored), re757: owned message numbers of resident
+# talk lines this install numbers differently from LandSandBoat IDs.lua.
+# Each owned line was checked by asset-cache example resident_talk against
+# the retail line LandSandBoat quotes (v98's events cache, read only).
+# re760: Al Zahbi (48) and Aht Urhgan Whitegate (50) rows, checked the same
+# way against re760's 66-zone events cache (both towns number lines -26).
+# re769: the lines of the default actions and script rules
+# (content/lsb/npc-talk-rules.tsv), checked the same way against v102's
+# events cache (every owned line is the quoted retail line).
+# re783: the lines of the container actions and shared service functions,
+# checked the same way against v106's events cache (67 rows; Baraka's
+# near-match in Port Windurst left out).
+# Columns: zone  lsb_number  owned_number  note (resident: owned line)
+26	10914	10889	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
+26	10922	10897	Nilerouche: Hello, traveler! Please have a look at these fine Tavnazian-built products!
+26	10923	10898	Mazuro-Oozuro: Hidely-howdy-ho! I'll sell you what I've got if you fork over enough dough!
+26	10924	10899	Komalata: Do you need any Tavnazian produce? We don't have much, but find a fine cook and your problems will be solved!
+26	10927	10902	Caiphimonride: Welcome! Thanks to the supplies from Jeuno, I've been able to fix some of the weapons I had in storage!
+26	10929	10904	Melleupaux: Hello! With the arrival of supplies from Jeuno, we are now able to sell some of the items we had stored in these warehouses.
+26	10931	10906	Misseulieu: Greetings, adventurer! I've been given authorization to begin the sale of the old Tavnazian armor we had in storage!
+26	10933	10908	Migran: Please, sir. Even with the aid from Jeuno, I still have trouble feeding my six children...
+26	10934	10909	Eliot: The safehold warehouses used to store a great amount of equipment and supplies. However, now the rooms are almost completely bare...
+26	10935	10910	Ferocious Artisan: I have been assigned to watch over the supplies in these storage rooms, though there is little to watch over...
+26	10936	10911	Senvaleget: If we could only make contact with the mainland... Then, maybe, the day would come when these warehouses are filled with goods from all over Vana'diel.
+26	10937	10912	Maturiri: My job is to keep inventory of these items. However, I have to count really, really slow or I finish in ten minutes!
+26	10940	10915	Suzel: I can send your items to anywhere in Vana'diel!
+48	7639	7613	Kahah Hobichai: Step rrright up to Kahah Hobichai's Blades! We've got everything your battle-thirrrsty heart desires!
+48	7645	7619	Allard: Hey, how ya doin'? Welcome to the armor shop of the Ulthalam Parade's leading star--Allard, in the flesh!
+48	7651	7625	Zafif: Welcome... I'm Zafif, and this is my magic shop... I hope you can find something of use here.
+48	7657	7631	Chayaya: Chayaya's Projectiles! Get your darts and more at Chayaya's Projectiles! Just don't touch the stuff in the high drawers, okay?
+48	7710	7684	Shihu-Danhu: ...Hm? You! Yes, you! What do you think you're staring at, anyway? Go get the Astral Candescence back, and now!
+48	7861	7835	Opococo: No need to wrap your goods. Just hand them over and they're as good as delivered! (I've got to be nice as long as the manager's got his eye on me...)
+48	7865	7839	Dehbi Moshal: Welcome to the Carpenters' Guild!
+48	7867	7841	Ndego: The Blacksmiths' Guild thanks you for your business!
+48	7869	7843	Bornahn: Welcome! We have all your goldsmithing needs right here!
+48	7871	7845	Taten-Bilten: Weave something beautiful with the materials you buy here, okay?
+48	7874	7848	Chocobo: The chocobo appears to be extremely happy.
+50	9291	9265	Gavrie: Remember to take your medicine in small doses... Sometimes you can get a little too much of a good thing!
+50	9292	9266	Malfud: Welcome, welcome! Flavor your meals with Malfud's ingredients!
+50	9293	9267	Rubahah: Flour! Flooour! Corn! Rice and beans! Get your rice and beans here! If you're looking for grain, you've come to the right place!
+50	9294	9268	Mulnith: Drawn in by my shop's irresistible aroma, were you? How would you like some of the Near East's famous skewers to enjoy during your journeys?
+50	9296	9270	Dwago: Buy your goods here...or you'll regret it!
+50	9297	9271	Kulh Amariyo: Some fish to savorrr while you enjoy the sights of Aht Urhgan?
+50	9298	9272	Khaf Jhifanm: How about a souvenir for back home? There's nothing like dried dates to remind you of good times in Al Zahbi!
+50	9300	9274	Bajahb: Good day! If you want to live long, you'll buy your armor here.
+50	9302	9276	Fayeewah: Why not sit back a spell and enjoy the rich aroma and taste of a cup of chai?
+50	9303	9277	Yafaaf: There's nothing like the mature taste and luxurious aroma of coffee... Would you like a cup?
+50	9304	9278	Wahnid: All the fishing gear you'll ever need, here in one place!
+50	9305	9279	Wahraga: Welcome to the Alchemists' Guild. We open ourselves to the hidden secrets of nature in order to create wonders. Are you looking to buy one of them?
+50	9306	9280	Gathweeda: Only members of the Alchemists' Guild have the vision to create such fine products... Would you like to purchase something?
+50	9377	9351	Mariyaam: You have something you want delivered?
+50	13192	13143	Ryo: Ah, please forgive me. My master, Sanraku, whom I respect and revere, has forbidden me from engaging in conversation, as it will disrupt my attunement with nature.
+80	7122	7098	Geltpix: Don't hurt poor Geltpix! Geltpix's just a merchant from Boodlix's Emporium in Jeuno. Kingdom vendors don't like gil, but Boodlix knows true value of new money.
+80	11239	11210	Nembet: If'n ye have goods tae deliver, then Nembet be yer man!
+80	11277	11248	Kilhwch: I advise you distance yourself from Lady Ulla. I know not your intentions, but am inclined to believe they are crooked.
+80	11280	11251	Areuhat: So this is one of these "cities" I've heard so much of, is it? Hmph. Seems to be nothing more than a mass of people crowded into a noisy, confined space.
+80	11289	11260	Achtelle: I go by the name Achtelle. I hail from Adoulin Isle. Word has reached there that the dragoons and their wyverns have long since disappeared from these eastern lands. Tell me, is it true?
+80	11773	11744	Adjutant: I am far too busy to speak with you now. Perhaps I'll have a little time later.
+80	11823	11794	Leonoyne: Hah hah hah! The ringing of steel upon steel! The dripping stench of the battlefield! What could be better than war? The nobles can have their balls, I'll do my dance on the front lines!
+80	11824	11795	Ashmea B Greinner: How dare a baseborn peasant raise his voice to a noble knight!? Begone, before I strike you down myself!
+80	11825	11796	Feldrautte I Rouhent: The Kingdom's defeat at Jugner still stings. To avenge the souls of those lost on that fateful day, we must join hands and take up arms as one.
+80	11826	11797	Yrvaulair S Cousseraux: Not once in the four hundred years since the dawn of the Royal Knights has the Kingdom found itself in such peril. Let us take up our pikes and stand our ground to ensure another four centuries of prosperity!
+80	11828	11799	Laisavie X Berlends: While our holy doctrines specifically prohibit the taking of another life, you need not hesitate on the battlefield. The Church has branded the beastmen enemies of Altana. The purification must begin! It is the will of the Goddess!!!
+80	11829	11800	Noillurie: After years of training in the Far East, I return only to find my nation burning at the hands of the infernal beastman hordes. The heathens shall pay dearly... My work has only just begun.
+80	11830	11801	Mieuseloir B Enchelles: You have the look of a fine warrior. It is a pity you are not one of my Crimson Wolves.
+80	11831	11802	Febrenard C Brunnaut: The eyes of the Goddess are ever upon us. We must remain steadfast against the evils from without, as well as those from within.
+230	7250	7207	Ambrotien: Bring me one of those axes, and your mission will be a success. No running away now; we've a proud country to defend!
+230	7274	7231	Ambrotien: Orcs tend to keep their hostages in tents or small huts. Once you're inside the compound, check them first.
+230	7286	7243	Ambrotien: It's all just a drill, so this should be easy compared to your usual fare. Just follow orders and you'll be fine.
+230	7294	7251	Ambrotien: The scout's name is Zantaviat. He's somewhere in Davoi, but where I cannot say.
+230	7300	7257	Ambrotien: Enter Chateau d'Oraguille. Monarlais Halver is there; he'll explain in person.
+230	7301	7258	Ambrotien: What? You haven't been certified in Bastok and Windurst yet? You may dally, but others are not! Get moving!
+230	7305	7262	Ambrotien: Hurry to Chateau d'Oraguille and give that report to Monarlais Halver!
+230	7310	7267	Ambrotien: The situation in Davoi worsens by the day. This won't be easy, but I can't think of a better adventurer for the job!
+230	7318	7275	Ambrotien: There are people about that know a thing or two about fishing, should you need help finding and choosing your gear.
+230	7324	7281	Ambrotien: Go to Chateau d'Oraguille. Monarlais Halver will tell you all you need to know.
+230	7377	7334	Ambrotien: Princess Claidie's coming-of-age ceremony is about to begin at the cathedral. I must remain at my post, but why don't you attend?
+230	7785	7742	Varchet: Ah, nobody wants to play games of chance these days.
+230	7845	7802	Exoroche: You've some business with me? Sorry, but I'm busy.
+230	7848	7805	Exoroche: Please tell my son that I'll join him as soon as I'm done, so he's to stay right there.
+230	7915	7872	Andecia: To get to King Ranperre's Tomb, head out the Eastgate into East Ronfaure, then make your way south as far as you can go. You should find it before long.
+230	7927	7884	Andecia: I thank you, kind adventurer. His Majesty, the late king, thanks you, too.
+230	8043	8000	Baunise: Nothing to report!
+230	8045	8002	Cahaurme: The trial is difficult, but those who pass may become true knights. Good luck to you.
+230	8046	8003	Cahaurme: I heard you did well. I am sure you'll make an excellent knight.
+230	8048	8005	Baunise: You may not know what to do, but do not fret. You have all the time you need.
+230	8049	8006	Baunise: You've done well. I knew you would from the moment I saw you.
+230	8059	8016	Amaura: Come back when ye've got it all. I'll make a draught to cure the wickedest of colds, I will.
+230	8062	8019	Amaura: Take that medicine over quick as you can now, dearie. Wouldn't want it to go bad.
+230	8157	8114	Shilah: Welcome, weary traveler. Make yourself at home!
+230	8176	8133	Dahjal: Watch this.
+230	8177	8134	Dahjal: I worry for Bastok... Our Hume leaders rely too much on technology.
+230	8178	8135	Mokop-Sankop: To be honest, I'm not fond of San d'Orians. Tall and snooty but misers through and through! May their conquests fall flat!
+230	8179	8136	Mokop-Sankop: What a huge city-witty! San d'Oria towers above the other nations! How can they possibly competaru?
+230	8180	8137	Cheh Raihah: The food arrround here's not bad, but our Windurstian chefs could do better. If they could only get hold of the same ingrrredients!
+230	8181	8138	Cheh Raihah: Nobody tops my trrricks. Stand back if you value your ears and moustaches!
+230	8182	8139	Nalta: San d'Oria owes its victories to the Elvaan.
+230	8210	8167	Malecharisant: You stand before the Westgate. West Ronfaure lies beyond.
+230	8243	8200	Cletae: Why, hello. All our skins are guild-approved.
+230	8244	8201	Kueh Igunahmori: Good day! We have lots in stock today.
+230	8453	8409	Vaquelage: Parcels delivered to rooms anywhere in Vana'diel!
+230	8457	8413	Ferdoulemiont: Hello!
+230	8463	8419	Aveline: Welcome to Raimbroy's Grocery!
+230	8464	8420	Miogique: Looking for something in particular?
+230	10355	10311	Capucine: Hello! You seem to be working very hard. I'm really thankful! But you needn't rush around so fast. Take your time! I can wait if it makes the job easier for you!
+231	11180	11136	Guilberdrier: Who does he think he is, running off when we've piles of work to do! I'll give him a good lashing when he gets back!
+231	11181	11137	Aurege: Gambling is the ruin of many, I tell you...
+231	11187	11143	Guilberdrier: Eh? That gambler, Varchet? Aye, he was just here.
+231	11215	11171	Ailbeche: Oh, Father! Where are you?
+231	11265	11221	Abioleget: All of Altana's children are welcome here.
+231	11266	11222	Pellimie: Is this your first time here? Join us in prayer!
+231	11267	11223	Fittesegat: Paradise is a place without fear, without death!
+231	11268	11224	Maurine: Papsque Shamonde sometimes addresses the city from the balcony, you know. I long for his blessing, if but once!
+231	11269	11225	Prerivon: With each sermon, I take another step closer to Paradise.
+231	11270	11226	Malfine: Truly fortunate are we that words of sacrament are read every day!
+231	11271	11227	Coullene: Goddess above, deliver us to Paradise!
+231	11369	11325	Abeaule: Amaura makes her home on Watchdog Alley. If you can't find her, ask someone along the way. I'll be waiting here!
+231	11371	11327	Abeaule: You've been a great help, again. I don't know how to thank you!
+231	11385	11341	Guilerme: Behold Chateau d'Oraguille, the greatest fortress in the realm!
+231	11386	11342	Bacherume: You stand before Chateau d'Oraguille. If you've no business here, begone!
+231	11389	11345	Phaviane: This is Victory Arch. Beyond lies Southern San d'Oria.
+231	11390	11346	Sochiene: You stand before Victory Arch. Southern San d'Oria is on the other side.
+231	11391	11347	Pepigort: This gate leads to Port San d'Oria.
+231	11392	11348	Rodaillece: This is Ranperre Gate. Fiends lurk in the lands beyond, so take caution!
+231	11405	11361	Galahad: Welcome to the Consulate of Jeuno. I am Galahad, Consul to San d'Oria.
+231	11406	11362	Ishwar: May I assist you?
+231	11407	11363	Arienh: If you have business with Consul Galahad, you'll find him inside.
+231	11408	11364	Emilia: Welcome to the Consulate of Jeuno.
+231	11505	11461	Aurege: A pickpocket, you say? Come to think of it, I did see a scoundrel skulking about...
+231	11507	11463	Guilberdrier: A pickpocket? No, can't say I've seen anyone like that. I'll keep an eye out, though.
+231	11511	11467	Pepigort: A pickpocket? Hey, I wonder if you mean that lady running helter-skelter over there just now...
+231	11512	11468	Gilipese: A pickpocket? I did just see an undignified sort of woman just now. She was running toward Ranperre Gate.
+231	11516	11472	Rodaillece: A pickpocket? Maybe it was that foul-mouthed woman just now. She called me a "spoony bard!" Unthinkable!
+231	11547	11503	Aivedoir: That's funny. I could have sworn she asked me to meet her here...
+231	11548	11504	Capiria: He's late! I do hope he hasn't forgotten.
+231	11549	11505	Bertenont: Stars are more beautiful up close. Don't you agree?
+231	11570	11526	Gilipese: Nothing to report!
+231	11583	11539	Doggomehr: Welcome to the Blacksmiths' Guild shop.
+231	11584	11540	Lucretia: Blacksmiths' Guild shop, at your service!
+231	11651	11607	Cauzeriste: Welcome! San d'Oria Carpenters' Guild shop, at your service.
+231	11667	11623	Boncort: Welcome to the Phoenix Perch!
+231	11674	11630	Justi: Hello!
+231	11682	11638	Chaupire: San d'Orian woodcraft is the finest in the land!
+231	12419	12375	Ailbeche: Oh, when will my father take me fishing...
+232	7423	7379	Avandale: What? A pickpocket? Well, I did see a strange woman run to Northern San d'Oria. But I didn't see her steal anything.
+232	7424	7380	Antreneau: All right, then! I am ready to eat!
+232	7641	7597	Comittie: A pickpocket? No one like that around here.
+232	7645	7601	Meinemelle: Have I seen anyone suspicious? No, not around here. Sorry!
+232	7652	7608	Laucimercen: A pickpocket? No, not round here.
+232	7656	7612	Rielle: Hmm? Someone suspicious? Now that you mention it, I did see a woman dart up the western stair, that way.
+232	7659	7615	Noquerelle: A pickpocket? Now there's a scoundrel unworthy of San d'Oria! It wasn't an Elvaan, was it?
+232	7662	7618	Meuxtajean: Aye, pickpockets will get you if you don't watch yourself.
+232	7665	7621	Marquie: A pickpocket? Things sure have gotten rough around here. You watch yourself.
+232	7667	7623	Crilde: She went down this corridor! Get that rapscallion, quick!
+232	7669	7625	Eaugouint: Hey, that pickpocket just ran that way! Get after her, quick!
+232	7675	7631	Coribalgeant: I'd like to just to take a moogle and-- Ah, pardon me, I was lost in thought. No, I haven't seen anyone suspicious.
+232	7838	7794	Parcarin: Long live King Destin! Huh? Pickpockets? Can't you see I'm in the middle of something here?
+232	7841	7797	Solgierte: Confound them! Give me a sword and... Eh? A pickpocket? Do I look like I hang out with that sort?
+232	7867	7823	Portaure: I'll ask you again once you get your flight privileges back in Jeuno. Best lay low for now.
+232	7889	7845	Answald: A pickpocket!? Whew, my wallet's safe. It takes money to be an adventurer!
+232	7916	7872	Maunadolace: A pickpocket? I would have detained anyone suspicious coming this way.
+232	7932	7888	Albinie: Welcome to my simple shop.
+232	7991	7947	Meinemelle: Now delivering parcels to rooms everywhere!
+232	8165	8112	Gallijaux: What's this? You're helping me brother, are you? Be gone with you, then! Out of my sight!
+232	8177	8124	Joulet: Ah, so you've been helping my brother, have you!? Traitor! Turncoat! Be gone with you!
+232	8550	8497	Eddy: It's my job to look out for suspicious characters coming in on the airships.
+233	6861	6837	Aramaviont: Thanks to your perseverance and commitment to the Kingdom, Lightbringer has been found, and now the Rites of Succession can be carried out.
+233	6863	6839	Milchupain: The Rites of Succession will be carried out soon. At that time, your services will once again be called upon.
+234	10478	10435	Sodragamm: Need something sent to a friend's house? Sending items to your own house? You've come to the right place!
+234	10629	10586	Detzo: Can I borrow it for just a few seconds? I'll give it back, promise! I'll even give you a reward!
+234	10828	10785	Tami: My husband's name is Zelman. You'll find him in the Zeruhn Mines. He's a miner. All right, then, off you go!
+234	10948	10904	Griselda: Good of you to drop by the Bat's Lair Inn! Why don't you try some of our specialty plates?
+234	10949	10905	Neigepance: Hello there. A well-fed chocobo is a happy chocobo!
+234	10954	10910	Maymunah: Welcome to the Alchemists' Guild! Looking for something specific?
+234	10955	10911	Odoba: Welcome to the Alchemists' Guild. How may I help you?
+234	11686	11642	Proud Beard: Would you be interested in a nice suit of adventurer-issue armor? Be careful when you buy, though. We offer no refunds.
+235	7705	7661	Belizieg: Need something sent to a friend's house? Sending items to your own room? You've come to the right place!
+235	7719	7675	Teerth: Welcome to the Goldsmiths' Guild shop. What can I do for you?
+235	7720	7676	Visala: Welcome to the Goldsmiths' Guild shop. How may I help you?
+235	7723	7679	Peritrage: Hey! I've got just the thing for you!
+235	7726	7682	Balthilda: Feeling defenseless of late? Brunhilde's Armory has got you covered!
+235	7731	7687	Harmodios: Add music to your adventuring life! Welcome to Harmodios's.
+235	7732	7688	Carmelide: Ah, welcome, welcome! What might I interest you in?
+235	7733	7689	Raghd: Give a smile to that special someone! Welcome to Carmelide's.
+235	7734	7690	Hortense: Hello there! We have instruments and music sheets at Harmodios's!
+236	6751	6727	Jabbar: Ah, one of our members. Welcome to the Tenshodo shop.
+236	7314	7270	Powhatan: I'm sick and tired of entertaining guests.
+236	7500	7456	Ronan: Do something! Isn't there anything you can do to make him come out of his shell?
+236	7625	7581	Dahjal: You guys must've worked real hard. Bastok is a much nicer place now than when I left it. I wish I could go back to bashing monsters again, like in the old days.
+236	7626	7582	Dahjal: How do you like Bastok? It's my hometown, you know! Sure, there are still some...unsightly elements, but it's still the best city in the world!
+236	7627	7583	Mokop-Sankop: The music store here sells really good instruments! Shh, don't tell the boss...but I'm gonna-wanna sneak off and go there later.
+236	7628	7584	Mokop-Sankop: There are plenty of bards around, but I'm the best harpist in Vana'diel. You don't believe me? Then stay awhile and listen.
+236	7629	7585	Cheh Raihah: The food here's terrrible! C'mon, Windurrrstians, work harder! I miss Windurstian cuisine!
+236	7630	7586	Cheh Raihah: Like to see my new knife trrrick? Good, but keep your distance if you value your various extremities and bodily protrusions!
+236	7631	7587	Nalta: This place...is tiring...
+236	7632	7588	Nalta: ... (I'm a mime.)
+236	7669	7625	Sawyer: Hi, there. For here or to go?
+236	7670	7626	Melloa: Welcome to the Steaming Sheep. Would you like something to drink?
+236	7671	7627	Bartolomeo: Hello. This concourse is for arriving passengers.
+236	7672	7628	Klaus: Hello. This concourse is for departing passengers.
+236	7679	7635	Sugandhi: Traveler! I am sure my wares will prove useful on your journey. Why don't you buy some?
+236	7691	7647	Paujean: Where can you find them? If you're the kind of adventurer I think you are, you should have a pretty good idea. Just don't do anything I wouldn't...heh heh.
+236	8887	8837	Grin: It's my job to look out for suspicious characters coming in on the airships.
+237	8026	8002	Vicious Eye: Hi. This is where blacksmiths buy what they need.
+237	8027	8003	Amulya: Hello. Welcome to the Blacksmiths' Guild shop.
+237	8028	8004	Olaf: We sell items in the Gunpowder Room, too. What do you need?
+237	8029	8005	Nogga: I've got some items you won't find elsewhere!
+237	8030	8006	Tomasa: This is the Craftsmen's Eatery. Make room for the next customer when you're done, all right?
+238	7884	7840	Kopopo: Cooking is as much an art as music and painting are. Can your taste buds appreciate the full value of our works of art?
+238	7889	7845	Chomo Jinjahl: The qualities needed to be a good cook are strong arms, a sense of taste, and devotion.
+238	8959	8915	Shohrun-Tuhrun: Oh, hidey-widey! This is the Federal Magic Reservey-wervey. What can I do for you today-oway?
+238	8963	8919	Taajiji: May I take your order, please...
+238	10706	10662	Dabido-Sorobido: I'm a chef-in-training, don'taru you know? One day I'll be as famous-wamous as that Rycharde character in Mhaura.
+238	11509	11465	Ness Rugetomal: Welcome to the Rarab Tail Hostelry.
+239	7003	6961	Kenono: We can deliver goods to your residence or to the residences of your friends.
+240	11869	11825	Ryan: I have no time for white-livered scum that rely on magic alone. If you're with me then check out these wares from across the high seas.
+240	12738	12694	Kucha Malkobhi: How about a nice suit of adventurer-issue armorrr? Be careful though. We offer no rrrefunds!
+240	12820	12776	Pygmalion: It's my job to look out for suspicious characters coming in on the airships.
+241	6851	6828	Ju Kamja: We can deliver goods to your residence or to the residences of your friends.
+241	7591	7547	Dahjal: Surprising that Bastok, with its mighty Galkan warriors, could end up playing second fiddle to such a happy-go-lucky country as this. I'm looking forward to seeing you guys take the lead again.
+241	7592	7548	Dahjal: Watch it! Keep back from the flames! These ain't magical illusions, you know! Real flames burn people!
+241	7593	7549	Mokop-Sankop: O~h, I left you behind? O~nly to return to you, oh Windurst!? S~o rich, your glory sends me blind,? L~o, praise the Star Sibyl, oh Windurst!?
+241	7594	7550	Mokop-Sankop: Windurst is the besty!? You can forget about the resty!? The air, so fair, has a different smell!? It improves my tone, can't you tell??
+241	7595	7551	Cheh Raihah: It's so verrrdant here and the food is delicious. I can hardly breathe in those other countries. Keep up the good work so I can stay here longerrr!
+241	7596	7552	Cheh Raihah: Want to see my new knife trrrick? But keep your distance, if you value your ears and moustaches as they arrre!
+241	7597	7553	Nalta: There are...so many...bugs here... This country...is...frightening...
+241	7598	7554	Nalta: ...Please...enjoy...
+241	8002	7958	Retto-Marutto: Allo-allo! If you're after boneworking materials, then make sure you buy them herey in Windurst! We're the cheapest in the whole wide worldy!
+241	8004	7960	Shih Tayuun: Oh, that Retto-Marutto... If he keeps carrying on while speaking to the customers, he'll get in trouble with the guildmaster again!
+241	8013	7969	Kuzah Hpirohpon: Sew...I mean..."So," want to get your paws on the top-quality materials as used in the Weaverrrs' Guild?
+241	8015	7971	Meriri: If you're interested in buying some works of art from our Weavers' Guild, then you've come to the right placey-wacey.
+241	8555	8511	Quesse: Welcome to the Windurst Chocobo Stables.
+241	8557	8513	Manyny: Are you in urgent needy-weedy of anything? I have a variety of thingy-wingies you may be interested in.
+241	8562	8518	Wije Tiren: From humble Mithran cold medicines to the legendary Windurstian ambrrrosia of immortality, we have it all...
+243	10287	10258	Ghye Dachanthu: Now offering quick and easy delivery of packages to homes everywhere!
+244	7001	6972	Glyke: Can I help you?
+244	7002	6973	Mejuone: Welcome to the Chocobo Shop.
+244	7003	6974	Antonia: Welcome to Viette's Finest Weapons.
+244	7004	6975	Deadly Minnow: Welcome to Durable Shields.
+244	7005	6976	Areebah: Welcome to M & P's Market.
+244	7031	7002	Leillaine: Hello. Are you feeling all right?
+244	7453	7424	Geebeh: Hah! You're wasting your time!
+244	7461	7432	Geebeh: Just you watch them wither and die.
+244	8100	8071	Koriso-Manriso: Delivering goods to residences everywhere!
+245	7158	7128	Creepstix: Hey, how ya doin'? We got the best junk in town.
+245	7159	7129	Taza: Welcome to Waag-Deeg's Magic Shop.
+245	7160	7130	Chenokih: Welcome to Othon's Garments.
+245	7161	7131	Yoskolo: Welcome to the Merry Minstrel's Meadhouse. What'll it be?
+245	7162	7132	Matoaka: Here at Gems by Kshama, we aim to please.
+245	7165	7135	Rhimonne: Howdy! Thanks for visiting the Chocobo Shop!
+245	7272	7242	Vhana Ehgaklywha: Sorry. I'm busy.
+245	7426	7396	Mertaire: Love... Romance... It's all fake! Cursed women are like measles!
+245	7427	7397	Mertaire: Ugh... Malliebell... This time she's left me forever...
+245	7462	7432	Mertaire: Wait, could he be...? Naw, he couldn't be.
+245	7710	7680	Amalasanda: Welcome to the Tenshodo. You want something, we got it. We got all kinds of special merchandise you won't find anywhere else!
+245	7711	7681	Akamafula: We ain't cheap, but you get what you pay for! Take your time, have a look around, see if there's somethin' you like.
+245	7810	7780	Mesukiki: Now offering quick and easy delivery of packages to residences everywhere!
+246	7044	7014	Leyla: Hello. All goods are duty-free.
+246	7045	7015	Challoux: Good day!
+246	7083	7053	Cumetouflaix: This underground tunnel leads to the island of Qufim. Everyone is advised to stay out. But of course you adventurers never listen.
+246	7100	7070	Tsolag: Have a safe flight!
+246	7101	7071	Saprut: Enjoy your stay in Jeuno!
+246	7408	7375	Veujaie: Delivering goods to residences everywhere!
+248	6679	6654	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
+248	7056	7031	Herminia: Hello there. What can I do for you?
+248	7057	7032	Torapiont: Arm yourself before you step outside.
+248	7058	7033	Dohdjuma: I'm Dohdjuma, and I sell all kinds of things.
+248	7059	7034	Gibol: Welcome to the Weavers' Guild salesroom.
+248	7060	7035	Mendoline: Welcome to the Fishermen's Guild salesroom.
+248	7062	7037	Chutarmire: I have items for those who delve in the black arts!
+248	7610	7585	Wenzel: My independent survey confirms the town entrance as the preferred location from which adventurers send parcels.
+248	7611	7586	Boris: My independent survey confirms the inn as the preferred location from which adventurers send parcels.
+249	6838	6813	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
+249	7185	7160	Graine: Hello there, I'm Graine the armorer. I've got just what you need!
+249	7186	7161	Runito-Monito: Hi! Welcome! I'm Runito-Monito, and weapons is my middle name!
+249	7187	7162	Pikini-Mikini: Hi, I'm Pikini-Mikini, Mhaura's item seller. I've got the wares, so size doesn't matter!
+249	7189	7164	Yabby Tanmikey: Everything you need for your goldsmithing needs!
+249	7190	7165	Kamilah: Welcome to the Blacksmiths' Guild salesroom!
+249	7787	7756	Mauriri: Mauriri is my name, and sending parcels from Mhaura is my game.?
+249	7788	7757	Panoru-Kanoru: Looking for a delivery company that isn't lamey-wame? The quality of my service puts Mauriri to shame!
+250	9983	9958	Kobhi Sarhigamya: We can deliver packages to Mog Houses anywhere in Vana'diel.
+250	9999	9974	Bhoyu Halpatacco: You don't have enough gil.
+250	10045	10020	Pahya Lolohoiv: Nothing in this world is crrreated good or evil. However, evil can arrrise when something exists in a place where it did not originally belong.
+250	10047	10022	Toji Mumosulah: Things meant to live will live. Things meant to die will die when their time has come. However, this does not mean you should cease your strrruggle for life.
+250	10069	10044	Ghemi Sinterilo: Can you really get everything that you want on the mainland?
+250	10071	10046	Nuh Celodehki: When you die, you can't take anything with you, but what fun is life if you don't have anything to live it up with?
+250	10401	10376	Nenepp: Opo-opo!
+250	10616	10585	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
+250	10640	10609	Mamerie: Is there something you require?
+250	10696	10665	Swift: It's my job to look out for suspicious characters coming in on the airships.
+252	10370	10345	Jirokichi: Heh-heh-heh. Feast your eyes on these beauties. You won't find stuff like this anywhere!
+252	10371	10346	Vuliaie: Please, stay and have a look. You may find something you can only buy here.
+252	10372	10347	Achika: Can I interest you in some armor forged in the surrounding regions?
+252	10373	10348	Chiyo: Magic scrolls! Magic scrolls! We've got parchment hot off the sheep!
+252	10374	10349	Spasija: Hiya! I can deliver packages to anybody, anywhere, anytime. What do you say?
+252	10375	10350	Paleille: We can deliver parcels to any residence in Vana'diel.
+252	10569	10537	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
+252	10593	10561	Fouvia: Oi 'av naw business wi' de likes av you.
+252	10602	10570	Fouvia: You don't 'av enough gil. Come back whaen ye do.
+252	10607	10575	Solby-Maholby: Hiya! My name's Solby-Maholby! I'm new here, so they put me on tooty-fruity shop duty. I'll give you a super-duper deal on unwanted items!
+252	10784	10752	Repat: I'm sorry, but that's it for today's game of Lucky Roll. Come by tomorrow, and maybe Lady Luck will be waiting for you!

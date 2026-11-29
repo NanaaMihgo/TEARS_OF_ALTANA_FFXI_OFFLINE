@@ -1,0 +1,44 @@
+# FFXI New Engine: the shared spells past the frozen 208-slot catalog (re801,
+#   world_core::expansion_magic): Shell V, Baramnesia, Baramnesra, Poisonga II,
+#   Aspir II, Crusade, Regen IV and Geomancer's twelve -ra spells.
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/spell_list.sql (`spell_list`: spellid, name, every
+#   non-zero job level byte of `jobs`, element, skill, mpCost, castTime,
+#   recastTime, animation, AOE, validTargets) and sql/item_basic.sql (the
+#   scroll's item id) and scripts/globals/spells/damage_spell.lua (data rows:
+#   PC_POWER) by <work-dir>/re801/py/gen_magic.py.
+# Columns: id name scroll levels element skill mp cast recast animation aoe
+#   targets
+#   levels   job:level pairs (LandSandBoat's job keys).
+#   element  0 none 1 fire 2 ice 3 wind 4 earth 5 thunder 6 water 7 light
+#            8 dark.   skill  34 enhancing 35 enfeebling 36 elemental 37 dark.
+#   cast, recast  milliseconds.   animation  the magic effect file 2800 + n.
+#   aoe      0 single, 1 around the target, 4 around the caster's party.
+#   targets  LandSandBoat validTargets (1 self, 3 self/party, 4 enemy ...).
+#   power    -ra only: PC_POWER of scripts/globals/spells/damage_spell.lua's
+#            data row; ga  the same-element, same-tier -ga spell; gapower its
+#            PC_POWER (the engine scales its own -ga potency by power/gapower).
+id	name	scroll	levels	element	skill	mp	cast	recast	animation	aoe	targets	power	ga	gapower
+52	shell_v	4660	whm:76,rdm:87,sch:90,run:90	7	34	93	2000	6000	52	4	91	0	0	0
+84	baramnesia	4690	rdm:78,run:76	6	34	30	2500	10000	0	4	1	0	0	0
+85	baramnesra	4691	whm:78	6	34	60	5000	10000	0	1	1	0	0	0
+226	poisonga_ii	4834	blm:64,drk:66	6	35	112	2000	10000	226	1	4	0	0	0
+248	aspir_ii	4856	blm:83,drk:78,sch:97,geo:90	8	37	5	3000	75000	248	0	4	0	0	0
+476	crusade	5103	pld:88,run:88	8	34	18	3000	10000	825	0	1	0	0	0
+477	regen_iv	5085	whm:86,sch:79,run:99	7	34	82	2250	24000	140	4	3	0	0	0
+828	fira	4916	geo:40	1	36	93	1500	5000	891	1	4	240	174	120
+829	fira_ii	4917	geo:85	1	36	206	3000	15000	892	1	4	470	175	340
+830	blizzara	4918	geo:45	2	36	108	1500	5000	893	1	4	270	179	160
+831	blizzara_ii	4919	geo:90	2	36	229	3000	15000	894	1	4	510	180	370
+832	aera	4920	geo:35	3	36	79	1500	5000	895	1	4	210	184	100
+833	aera_ii	4921	geo:80	3	36	184	3000	15000	896	1	4	430	185	310
+834	stonera	4922	geo:25	4	36	54	1500	5000	897	1	4	150	189	60
+835	stonera_ii	4923	geo:70	4	36	143	3000	15000	898	1	4	350	190	250
+836	thundara	4924	geo:50	5	36	123	1500	5000	899	1	4	300	194	200
+837	thundara_ii	4925	geo:95	5	36	253	3000	15000	900	1	4	550	195	400
+838	watera	4926	geo:30	6	36	66	1500	5000	901	1	4	180	199	80
+839	watera_ii	4927	geo:75	6	36	163	3000	15000	902	1	4	390	200	280

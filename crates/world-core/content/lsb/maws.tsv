@@ -1,0 +1,36 @@
+# FFXI New Engine: LandSandBoat Cavernous Maw table (re797).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the `pastMaws` data
+# table of scripts/globals/maws.lua (bit slots, cutscene ids, destinations).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that table's values only (no code); see docs/research/provenance.md (re797).
+# Values unchanged (server frame: y is down; rotation 0-255, 0 = +x,
+# increasing toward -z). Every cutscene id was checked against the owned
+# event bank of its zone (re797: the maw entity's own block holds the warp
+# and add events; the "new" event 500 of Batallia Downs, Rolanberry Fields
+# and Sauromugue Champaign is WotG mission 1, Cavernous Maws).
+# world_core::shadowreign reads it.
+# Columns: zone  bit  side  new  add  warp  dest_zone  x  y  z  rot
+#   side    present (the maw of today's zone) or past (its [S] twin)
+#   new     the first-visit event (WotG mission 1), "-" when none
+#   add     the registering event (past maws), "-" when none
+#   warp    the event of a registered maw
+#   dest    where the maw carries a character (server frame)
+105	0	present	500	-	910	84	-51.486	0.371	436.972	128
+110	1	present	500	-	904	91	-196.500	7.999	361.192	225
+120	2	present	500	-	904	98	366.858	8.545	-228.861	95
+104	3	present	-	-	905	82	-116.093	-8.005	-520.041	0
+109	4	present	-	-	905	90	415.945	24.659	25.611	101
+119	5	present	-	-	905	97	595.000	-32.000	279.300	93
+101	6	present	-	-	904	81	322.057	-60.059	503.712	64
+106	7	present	-	-	903	88	469.697	-0.050	478.949	0
+115	8	present	-	-	904	95	2.628	-0.150	-166.562	32
+84	0	past	-	100	101	105	-51.486	0.371	436.972	128
+91	1	past	-	101	102	110	-196.500	7.999	361.192	225
+98	2	past	-	101	102	120	366.858	8.545	-228.861	95
+82	3	past	-	101	102	104	-116.093	-8.005	-520.041	0
+90	4	past	-	100	101	109	415.945	24.659	25.611	101
+97	5	past	-	102	103	119	595.000	-32.000	279.300	93
+81	6	past	-	100	101	101	322.057	-60.059	503.712	64
+88	7	past	-	100	101	106	469.697	-0.050	478.949	0
+95	8	past	-	100	101	115	2.628	-0.150	-166.562	32

@@ -1,0 +1,454 @@
+# FFXI New Engine: authored item -> model table (Gates S4a and S4c, 2026-11-07).
+# ENGINE-AUTHORED CONTENT. The engine is its own server; these links are its
+# own database mapping, keyed by the engine's item IDs (user decision
+# 2026-11-07, superseding the "verified retail join only" policy). Built by
+# scripts/build-item-model-table.py from the owned-model candidate study
+# v64-retail-model-candidates-v3 (client-side assets and public appearance
+# lists used as visual references only) and reviewed.
+# Columns: item  label  slot  bodies  model  basis
+#   slot   head body hands legs feet main sub ranged (drawn) or an
+#          accessory/ammo slot (never drawn).
+#   bodies "all" or one body key; a body row overrides "all" for that body.
+#   model  the slot gear table ordinal of the body family; "none" draws
+#          nothing in the slot; "fallback" keeps the current presentation.
+#   basis  list (explicit-list ordinal) | list+viewer (viewer agrees) |
+#          viewer (viewer lead only) | list-empty (explicit empty entry) |
+#          review:<note> (conflict settled by rendering both) | artifact /
+#          authored (existing engine visuals) | paired (hand-to-hand drawn
+#          on the sub hand too) | invisible:accessory-slot (accessory or
+#          ammunition: the original PC gear tables draw no such slot) |
+#          engine-authored:<confidence>:<evidence> (S4c: chosen by rendering
+#          candidate ordinals of the owned files; confidence high/medium/low;
+#          evidence af-64+2n, toau-af, dancer-m210-f211, scholar-214,
+#          family:<mapped item>, look:<rendered look>; see the build script) |
+#          no-candidate (fallback kept).
+11344	Styrne Byrnie	body	all	41	list
+11346	Vela Justaucorps	body	all	44	list
+12289	Lauan Shield	sub	all	37	viewer
+12290	Maple Shield	sub	all	36	viewer
+12291	Elm Shield	sub	all	39	viewer
+12292	Mahogany Shield	sub	all	40	viewer
+12293	Oak Shield	sub	all	38	viewer
+12294	Leather Shield	sub	all	46	engine-authored:low:look:round-brown-hide-shield
+12299	Aspis	sub	all	41	viewer
+12300	Targe	sub	all	43	viewer
+12301	Buckler	sub	all	44	viewer
+12311	Hoplon	sub	all	35	engine-authored:low:look:round-studded-metal-shield
+12417	Mythril Sallet	head	all	29	list+viewer
+12427	Bascinet	head	all	13	list
+12440	Leather Bandana	head	all	1	list+viewer
+12442	Studded Bandana	head	all	1	list
+12448	Bronze Cap	head	all	15	list+viewer
+12449	Brass Cap	head	all	15	list
+12450	Padded Cap	head	all	14	list+viewer
+12455	Beetle Mask	head	all	16	list
+12467	Wool Cap	head	all	23	list
+12472	Circlet	head	all	20	list+viewer
+12473	Poet's Circlet	head	all	20	list
+12474	Wool Hat	head	all	18	list+viewer
+12476	Silk Hat	head	all	19	list
+12545	Mtl. Breastplate	body	all	29	list
+12568	Leather Vest	body	all	1	list+viewer
+12570	Studded Vest	body	all	1	list
+12576	Bronze Harness	body	all	15	list+viewer
+12577	Brass Harness	body	all	15	list
+12578	Padded Armor	body	all	14	list+viewer
+12583	Beetle Harness	body	all	16	list
+12595	Wool Gambison	body	all	23	list
+12596	Battle Jupon	body	all	24	list+viewer
+12600	Robe	body	all	20	list+viewer
+12601	Linen Robe	body	all	20	list
+12602	Wool Robe	body	all	18	list+viewer
+12604	Silk Coat	body	all	19	list
+12647	Choral Jstcorps	body	all	82	engine-authored:high:af-64+2n
+12673	Mythril Gauntlets	hands	all	29	list+viewer
+12696	Leather Gloves	hands	all	1	list+viewer
+12698	Studded Gloves	hands	all	1	list
+12704	Bronze Mittens	hands	all	15	list+viewer
+12705	Brass Mittens	hands	all	15	list
+12706	Iron Mittens	hands	all	14	list+viewer
+12711	Beetle Mittens	hands	all	16	list
+12723	Wool Bracers	hands	all	23	list
+12728	Cuffs	hands	all	20	list+viewer
+12729	Linen Cuffs	hands	all	20	list
+12730	Wool Cuffs	hands	all	18	list+viewer
+12732	Silk Cuffs	hands	all	19	list
+12801	Mythril Cuisses	legs	all	29	list+viewer
+12824	Leather Trousers	legs	all	1	list+viewer
+12826	Studded Trousers	legs	all	1	list
+12832	Bronze Subligar	legs	all	15	list+viewer
+12833	Brass Subligar	legs	all	15	list
+12835	Beetle Subligar	legs	all	16	list
+12836	Iron Subligar	legs	all	14	list+viewer
+12851	Wool Hose	legs	all	23	list
+12852	Battle Hose	legs	all	24	list+viewer
+12856	Slops	legs	all	20	list+viewer
+12857	Linen Slops	legs	all	20	list
+12858	Wool Slops	legs	all	18	list+viewer
+12860	Silk Slops	legs	all	19	list
+12929	Mythril Leggings	feet	all	29	list+viewer
+12952	Leather Highboots	feet	all	1	list+viewer
+12954	Studded Boots	feet	all	1	list
+12960	Bronze Leggings	feet	all	15	list+viewer
+12961	Brass Leggings	feet	all	15	list
+12962	Leggings	feet	all	14	list+viewer
+12967	Beetle Leggings	feet	all	16	list
+12979	Wool Socks	feet	all	23	list
+12984	Ash Clogs	feet	all	20	list+viewer
+12985	Holly Clogs	feet	all	20	list
+12986	Chestnut Sabots	feet	all	18	list+viewer
+12988	Pigaches	feet	all	19	list
+13075	Feather Collar	neck	all	none	invisible:accessory-slot
+13081	Leather Gorget	neck	all	none	invisible:accessory-slot
+13192	Leather Belt	waist	all	none	invisible:accessory-slot
+13204	Heko Obi	waist	all	none	invisible:accessory-slot
+13282	Saintly Ring	ring-left	all	none	invisible:accessory-slot
+13282	Saintly Ring	ring-right	all	none	invisible:accessory-slot
+13440	Ascetic's Ring	ring-left	all	none	invisible:accessory-slot
+13440	Ascetic's Ring	ring-right	all	none	invisible:accessory-slot
+13475	Hermit's Ring	ring-left	all	none	invisible:accessory-slot
+13475	Hermit's Ring	ring-right	all	none	invisible:accessory-slot
+13583	Cape	back	all	none	invisible:accessory-slot
+13594	Rabbit Mantle	back	all	none	invisible:accessory-slot
+13782	Ninja Chainmail	body	all	88	engine-authored:high:af-64+2n
+13857	Choral Roundlet	head	all	82	engine-authored:high:af-64+2n
+13869	Ninja Hatsuburi	head	all	88	engine-authored:high:af-64+2n
+13970	Choral Cuffs	hands	all	82	engine-authored:high:af-64+2n
+13973	Ninja Tekko	hands	all	88	engine-authored:high:af-64+2n
+13985	Platinum Bangles	hands	all	none	list-empty
+14098	Choral Slippers	feet	all	82	engine-authored:high:af-64+2n
+14101	Ninja Kyahan	feet	all	88	engine-authored:high:af-64+2n
+14223	Choral Cannions	legs	all	82	engine-authored:high:af-64+2n
+14226	Ninja Hakama	legs	all	88	engine-authored:high:af-64+2n
+14288	Clown's Subligar	legs	all	56	list
+14521	Magus Jubbah	body	all	165	engine-authored:high:toau-af
+14522	Corsair's Frac	body	all	167	engine-authored:high:toau-af
+14578	Dancer's Casaque	body	all	210	engine-authored:high:dancer-m210-f211
+14578	Dancer's Casaque	body	hume-female	211	engine-authored:high:dancer-m210-f211
+14578	Dancer's Casaque	body	elvaan-female	211	engine-authored:high:dancer-m210-f211
+14578	Dancer's Casaque	body	tarutaru-female	211	engine-authored:high:dancer-m210-f211
+14578	Dancer's Casaque	body	mithra	211	engine-authored:high:dancer-m210-f211
+14580	Scholar's Gown	body	all	214	engine-authored:high:scholar-214
+14630	Flame Ring	ring-left	all	none	invisible:accessory-slot
+14630	Flame Ring	ring-right	all	none	invisible:accessory-slot
+14632	Aqua Ring	ring-left	all	none	invisible:accessory-slot
+14632	Aqua Ring	ring-right	all	none	invisible:accessory-slot
+14634	Soil Ring	ring-left	all	none	invisible:accessory-slot
+14634	Soil Ring	ring-right	all	none	invisible:accessory-slot
+14636	Breeze Ring	ring-left	all	none	invisible:accessory-slot
+14636	Breeze Ring	ring-right	all	none	invisible:accessory-slot
+14638	Thunder Ring	ring-left	all	none	invisible:accessory-slot
+14638	Thunder Ring	ring-right	all	none	invisible:accessory-slot
+14640	Snow Ring	ring-left	all	none	invisible:accessory-slot
+14640	Snow Ring	ring-right	all	none	invisible:accessory-slot
+14683	Kshama Ring No.4	ring-left	all	none	invisible:accessory-slot
+14683	Kshama Ring No.4	ring-right	all	none	invisible:accessory-slot
+14760	Cunning Earring	ear-left	all	none	invisible:accessory-slot
+14760	Cunning Earring	ear-right	all	none	invisible:accessory-slot
+14804	Harvest Earring	ear-left	all	none	invisible:accessory-slot
+14804	Harvest Earring	ear-right	all	none	invisible:accessory-slot
+14805	Heims Earring	ear-left	all	none	invisible:accessory-slot
+14805	Heims Earring	ear-right	all	none	invisible:accessory-slot
+14928	Magus Bazubands	hands	all	165	engine-authored:high:toau-af
+14929	Corsair's Gants	hands	all	167	engine-authored:high:toau-af
+15002	Dancer's Bangles	hands	all	210	engine-authored:high:dancer-m210-f211
+15002	Dancer's Bangles	hands	hume-female	211	engine-authored:high:dancer-m210-f211
+15002	Dancer's Bangles	hands	elvaan-female	211	engine-authored:high:dancer-m210-f211
+15002	Dancer's Bangles	hands	tarutaru-female	211	engine-authored:high:dancer-m210-f211
+15002	Dancer's Bangles	hands	mithra	211	engine-authored:high:dancer-m210-f211
+15004	Scholar's Bracers	hands	all	214	engine-authored:high:scholar-214
+15265	Magus Keffiyeh	head	all	165	engine-authored:high:toau-af
+15266	Corsair's Tricorne	head	all	167	engine-authored:high:toau-af
+15600	Magus Shalwar	legs	all	165	engine-authored:high:toau-af
+15601	Corsair's Culottes	legs	all	167	engine-authored:high:toau-af
+15659	Dancer's Tights	legs	all	210	engine-authored:high:dancer-m210-f211
+15659	Dancer's Tights	legs	hume-female	211	engine-authored:high:dancer-m210-f211
+15659	Dancer's Tights	legs	elvaan-female	211	engine-authored:high:dancer-m210-f211
+15659	Dancer's Tights	legs	tarutaru-female	211	engine-authored:high:dancer-m210-f211
+15659	Dancer's Tights	legs	mithra	211	engine-authored:high:dancer-m210-f211
+15684	Magus Charuqs	feet	all	165	engine-authored:high:toau-af
+15685	Corsair's Bottes	feet	all	167	engine-authored:high:toau-af
+15746	Dancer's Shoes	feet	all	210	engine-authored:high:dancer-m210-f211
+15746	Dancer's Shoes	feet	hume-female	211	engine-authored:high:dancer-m210-f211
+15746	Dancer's Shoes	feet	elvaan-female	211	engine-authored:high:dancer-m210-f211
+15746	Dancer's Shoes	feet	tarutaru-female	211	engine-authored:high:dancer-m210-f211
+15746	Dancer's Shoes	feet	mithra	211	engine-authored:high:dancer-m210-f211
+15748	Scholar's Loafers	feet	all	214	engine-authored:high:scholar-214
+15836	Smilodon Ring	ring-left	all	none	invisible:accessory-slot
+15836	Smilodon Ring	ring-right	all	none	invisible:accessory-slot
+16138	Dancer's Tiara	head	all	210	engine-authored:high:dancer-m210-f211
+16138	Dancer's Tiara	head	hume-female	211	engine-authored:high:dancer-m210-f211
+16138	Dancer's Tiara	head	elvaan-female	211	engine-authored:high:dancer-m210-f211
+16138	Dancer's Tiara	head	tarutaru-female	211	engine-authored:high:dancer-m210-f211
+16138	Dancer's Tiara	head	mithra	211	engine-authored:high:dancer-m210-f211
+16140	Scholar's M.board	head	all	214	engine-authored:high:scholar-214
+16311	Scholar's Pants	legs	all	214	engine-authored:high:scholar-214
+16385	Cesti	main	all	126	list+viewer
+16385	Cesti	sub	all	126	paired
+16392	Metal Knuckles	main	all	132	list+viewer
+16392	Metal Knuckles	sub	all	132	paired
+16399	Katars	main	all	119	list+viewer
+16399	Katars	sub	all	119	paired
+16407	Brass Baghnakhs	main	all	141	list+viewer
+16407	Brass Baghnakhs	sub	all	141	paired
+16412	Mythril Claws	main	all	124	list
+16412	Mythril Claws	main	mithra	124	review:list-ordinal-matches-other-bodies-125-is-a-curved-blade
+16412	Mythril Claws	sub	all	124	paired
+16412	Mythril Claws	sub	mithra	124	review:list-ordinal-matches-other-bodies-125-is-a-curved-blade
+16419	Patas	main	all	138	list+viewer
+16419	Patas	sub	all	138	paired
+16420	Bone Patas	main	all	139	list+viewer
+16420	Bone Patas	sub	all	139	paired
+16422	Tigerfangs	main	all	139	list
+16422	Tigerfangs	sub	all	139	paired
+16450	Dagger	main	all	166	list+viewer
+16451	Mythril Dagger	main	all	167	list+viewer
+16465	Bronze Knife	main	all	159	list+viewer
+16467	Mythril Knife	main	all	161	list+viewer
+16468	Darksteel Knife	main	all	158	list+viewer
+16469	Cermet Knife	main	all	162	list+viewer
+16482	Onion Dagger	main	all	164	list
+16518	Mythril Degen	main	all	189	list+viewer
+16531	Brass Xiphos	main	all	265	list+viewer
+16534	Onion Sword	main	all	265	list
+16535	Bronze Sword	main	all	268	list+viewer
+16537	Mythril Sword	main	all	271	list+viewer
+16539	Cermet Sword	main	all	273	list+viewer
+16566	Longsword	main	all	251	list+viewer
+16567	Knight's Sword	main	all	252	list
+16567	Knight's Sword	main	mithra	252	review:list-ordinal-matches-other-bodies-269-has-a-gold-guard
+16569	Gold Sword	main	all	250	list+viewer
+16583	Claymore	main	all	66	list+viewer
+16584	Mythril Claymore	main	all	67	list+viewer
+16585	Dst. Claymore	main	all	65	list
+16589	Two-Hand. Sword	main	all	71	list
+16590	Greatsword	main	all	72	list+viewer
+16591	Zweihander	main	all	70	list+viewer
+16640	Bronze Axe	main	all	76	list+viewer
+16643	Battleaxe	main	all	78	list+viewer
+16644	Mythril Axe	main	all	79	list+viewer
+16645	Darksteel Axe	main	all	84	list+viewer
+16650	War Pick	main	all	88	list+viewer
+16652	Darksteel Pick	main	all	87	list+viewer
+16704	Butterfly Axe	main	all	94	list+viewer
+16705	Greataxe	main	all	95	list+viewer
+16706	Heavy Axe	main	all	93	list+viewer
+16724	Heavy Dst. Axe	main	all	93	list
+16729	Berserker's Axe	main	all	93	list
+16766	Paper Knife	main	all	395	engine-authored:low:look:slender-letter-knife
+16768	Bronze Zaghnal	main	all	197	list+viewer
+16769	Brass Zaghnal	main	all	198	list+viewer
+16770	Zaghnal	main	all	199	list+viewer
+16796	Mythril Zaghnal	main	all	200	list+viewer
+16832	Harpoon	main	all	208	list+viewer
+16833	Bronze Spear	main	all	205	list+viewer
+16834	Brass Spear	main	all	206	list+viewer
+16835	Spear	main	all	207	list+viewer
+16836	Halberd	main	all	202	list+viewer
+16839	Partisan	main	all	204	list+viewer
+16842	Golden Spear	main	all	206	list
+17025	Chestnut Club	main	all	109	list+viewer
+17026	Bone Cudgel	main	all	101	list+viewer
+17027	Oak Cudgel	main	all	100	list+viewer
+17037	Darksteel Mace	main	all	103	list+viewer
+17061	Mythril Rod	main	all	223	list+viewer
+17068	Onion Rod	main	all	220	list
+17088	Ash Staff	main	all	292	list+viewer
+17090	Elm Staff	main	all	289	list+viewer
+17096	Holly Pole	main	all	300	list+viewer
+17098	Oak Pole	main	all	301	list+viewer
+17099	Mahogany Pole	main	all	304	list+viewer
+17100	Ebony Pole	main	all	298	list+viewer
+17104	Onion Staff	main	all	291	list
+17152	Shortbow	ranged	all	50	viewer
+17154	Wrapped Bow	ranged	all	43	viewer
+17157	Rapid Bow	ranged	all	38	viewer
+17160	Longbow	ranged	all	37	viewer
+17162	Great Bow	ranged	all	34	viewer
+17164	War Bow	ranged	all	33	viewer
+17216	Light Crossbow	ranged	all	56	viewer
+17218	Zamburak	ranged	all	55	viewer
+17220	Heavy Crossbow	ranged	all	52	viewer
+17257	Bandit's Gun	ranged	all	60	viewer
+17274	Deluxe Carbine	ranged	all	none	list-empty
+17280	Boomerang	ranged	all	25	viewer
+17282	Cmb.Cst. B'merang	ranged	all	none	list-empty
+17286	Rising Sun	ranged	all	26	viewer
+17290	Coarse Boomerang	ranged	all	none	list-empty
+17296	Pebble	ammo	all	none	invisible:accessory-slot
+17298	Tathlum	ammo	all	none	invisible:accessory-slot
+17299	Astragalos	ammo	all	none	invisible:accessory-slot
+17307	Dart	ammo	all	none	invisible:accessory-slot
+17310	Hyo	ammo	all	none	invisible:accessory-slot
+17311	Dart +1	ammo	all	none	invisible:accessory-slot
+17312	Iron Bullet	ammo	all	none	invisible:accessory-slot
+17320	Iron Arrow	ammo	all	none	invisible:accessory-slot
+17321	Silver Arrow	ammo	all	none	invisible:accessory-slot
+17330	Stone Arrow	ammo	all	none	invisible:accessory-slot
+17337	Mythril Bolt	ammo	all	none	invisible:accessory-slot
+17338	Darksteel Bolt	ammo	all	none	invisible:accessory-slot
+17339	Bronze Bolt	ammo	all	none	invisible:accessory-slot
+17340	Bullet	ammo	all	none	invisible:accessory-slot
+17717	Immortal's Scimitar	main	all	375	engine-authored:low:look:pale-curved-scimitar
+18006	Hoplites Harpe	main	all	354	list
+18050	Mandibular Sickle	main	all	350	list+viewer
+18207	Kheten	main	all	97	list+viewer
+18311	Yoshimitsu	main	all	371	engine-authored:low:look:jewelled-dark-katana
+18702	Trump Gun	ranged	all	90	engine-authored:low:look:red-gold-ornate-gun
+18754	Inferno Claws	main	all	121	engine-authored:low:look:gold-edged-claws
+18754	Inferno Claws	sub	all	121	paired
+19203	War Hoop	ranged	all	28	engine-authored:low:look:black-gold-hoop
+40000	Fighter's Axe	main	all	79	artifact
+40001	Fighter's Mask	head	all	64	artifact
+40002	Fighter's Lorica	body	all	64	artifact
+40003	Fighter's Mufflers	hands	all	64	artifact
+40004	Fighter's Cuisses	legs	all	64	artifact
+40005	Fighter's Calligae	feet	all	64	artifact
+40006	Temple Cesti	main	all	130	artifact
+40006	Temple Cesti	sub	all	130	paired
+40007	Temple Crown	head	all	66	artifact
+40008	Temple Cyclas	body	all	66	artifact
+40009	Temple Gloves	hands	all	66	artifact
+40010	Temple Hose	legs	all	66	artifact
+40011	Temple Gaiters	feet	all	66	artifact
+40012	Healer's Hammer	main	all	112	artifact
+40013	Healer's Cap	head	all	68	artifact
+40014	Healer's Briault	body	all	68	artifact
+40015	Healer's Mitts	hands	all	68	artifact
+40016	Healer's Tights	legs	all	68	artifact
+40017	Healer's Duckbills	feet	all	68	artifact
+40018	Wizard's Wand	main	all	220	artifact
+40019	Wizard's Petasos	head	all	70	artifact
+40020	Wizard's Coat	body	all	70	artifact
+40021	Wizard's Gloves	hands	all	70	artifact
+40022	Wizard's Tonban	legs	all	70	artifact
+40023	Wizard's Sabots	feet	all	70	artifact
+40024	Warlock's Sword	main	all	251	artifact
+40025	Warlock's Chapeau	head	all	72	artifact
+40026	Warlock's Tabard	body	all	72	artifact
+40027	Warlock's Gloves	hands	all	72	artifact
+40028	Warlock's Tights	legs	all	72	artifact
+40029	Warlock's Boots	feet	all	72	artifact
+40030	Rogue's Knife	main	all	161	artifact
+40031	Rogue's Bonnet	head	all	74	artifact
+40032	Rogue's Vest	body	all	74	artifact
+40033	Rogue's Armlets	hands	all	74	artifact
+40034	Rogue's Culottes	legs	all	74	artifact
+40035	Rogue's Poulaines	feet	all	74	artifact
+40036	Authored Haste Gear	back	all	none	authored
+40037	Authored Refresh Gear	waist	all	none	authored
+40038	Authored Regain Gear	neck	all	none	authored
+40039	Authored Enmity Gear	ear-left	all	none	authored
+40040	Authored Ranged Ammo	ammo	all	none	invisible:accessory-slot
+40041	Authored Ranged Weapon	ranged	all	33	authored
+40042	Gallant Sword	main	all	288	engine-authored:low:look:silver-longsword
+40043	Gallant Coronet	head	all	76	engine-authored:high:af-64+2n
+40044	Gallant Surcoat	body	all	76	engine-authored:high:af-64+2n
+40045	Gallant Gauntlets	hands	all	76	engine-authored:high:af-64+2n
+40046	Gallant Breeches	legs	all	76	engine-authored:high:af-64+2n
+40047	Gallant Leggings	feet	all	76	engine-authored:high:af-64+2n
+40048	Field Neck 20	neck	all	none	invisible:accessory-slot
+40049	Field Neck 40	neck	all	none	invisible:accessory-slot
+40050	Field Neck 60	neck	all	none	invisible:accessory-slot
+40051	Field Neck 75	neck	all	none	invisible:accessory-slot
+40052	Field Mantle 20	back	all	none	invisible:accessory-slot
+40053	Field Mantle 40	back	all	none	invisible:accessory-slot
+40054	Field Mantle 60	back	all	none	invisible:accessory-slot
+40055	Field Mantle 75	back	all	none	invisible:accessory-slot
+40056	Field Belt 20	waist	all	none	invisible:accessory-slot
+40057	Field Belt 40	waist	all	none	invisible:accessory-slot
+40058	Field Belt 60	waist	all	none	invisible:accessory-slot
+40059	Field Belt 75	waist	all	none	invisible:accessory-slot
+40060	Field Earring 1	ear-left	all	none	invisible:accessory-slot
+40060	Field Earring 1	ear-right	all	none	invisible:accessory-slot
+40061	Field Earring 25	ear-left	all	none	invisible:accessory-slot
+40061	Field Earring 25	ear-right	all	none	invisible:accessory-slot
+40062	Field Earring 50	ear-left	all	none	invisible:accessory-slot
+40062	Field Earring 50	ear-right	all	none	invisible:accessory-slot
+40063	Field Earring 75	ear-left	all	none	invisible:accessory-slot
+40063	Field Earring 75	ear-right	all	none	invisible:accessory-slot
+40064	Field Ring 25	ring-left	all	none	invisible:accessory-slot
+40064	Field Ring 25	ring-right	all	none	invisible:accessory-slot
+40065	Field Ring 50	ring-left	all	none	invisible:accessory-slot
+40065	Field Ring 50	ring-right	all	none	invisible:accessory-slot
+40066	Field Cap 65	head	all	26	engine-authored:low:look:full-scale-armor-set-for-a-65-tier
+40067	Field Coat 65	body	all	26	engine-authored:low:look:full-scale-armor-set-for-a-65-tier
+40068	Field Gloves 65	hands	all	26	engine-authored:low:look:full-scale-armor-set-for-a-65-tier
+40069	Field Trousers 65	legs	all	26	engine-authored:low:look:full-scale-armor-set-for-a-65-tier
+40070	Field Boots 65	feet	all	26	engine-authored:low:look:full-scale-armor-set-for-a-65-tier
+40071	Field Cap 75	head	all	55	engine-authored:low:look:full-blue-gold-ornate-set-for-a-75-tier
+40072	Field Coat 75	body	all	55	engine-authored:low:look:full-blue-gold-ornate-set-for-a-75-tier
+40073	Field Gloves 75	hands	all	55	engine-authored:low:look:full-blue-gold-ornate-set-for-a-75-tier
+40074	Field Trousers 75	legs	all	55	engine-authored:low:look:full-blue-gold-ornate-set-for-a-75-tier
+40075	Field Boots 75	feet	all	55	engine-authored:low:look:full-blue-gold-ornate-set-for-a-75-tier
+40076	Terminal Cesti	main	all	126	engine-authored:medium:family:Cesti
+40076	Terminal Cesti	sub	all	126	paired
+40077	Terminal Dagger	main	all	158	engine-authored:medium:family:Darksteel-Knife
+40078	Terminal Sword	main	all	273	engine-authored:medium:family:Cermet-Sword
+40079	Terminal Great Sword	main	all	67	engine-authored:medium:family:Mythril-Claymore
+40080	Terminal Axe	main	all	84	engine-authored:medium:family:Darksteel-Axe
+40081	Terminal Great Axe	main	all	95	engine-authored:medium:family:Greataxe
+40082	Terminal Scythe	main	all	200	engine-authored:medium:family:Mythril-Zaghnal
+40083	Terminal Polearm	main	all	204	engine-authored:medium:family:Partisan
+40084	Terminal Club	main	all	103	engine-authored:medium:family:Darksteel-Mace
+40085	Terminal Staff	main	all	304	engine-authored:medium:family:Mahogany-Pole
+40086	Terminal Bow	ranged	all	34	engine-authored:medium:family:Great-Bow
+40087	Terminal Crossbow	ranged	all	52	engine-authored:medium:family:Heavy-Crossbow
+40088	Terminal Gun	ranged	all	60	engine-authored:medium:family:Bandit's-Gun
+40089	Terminal Returning	ranged	all	25	engine-authored:medium:family:Boomerang
+40090	Terminal Thrown	ammo	all	none	invisible:accessory-slot
+40091	Terminal Arrow	ammo	all	none	invisible:accessory-slot
+40092	Terminal Bolt	ammo	all	none	invisible:accessory-slot
+40093	Terminal Bullet	ammo	all	none	invisible:accessory-slot
+40094	Terminal Shield	sub	all	57	engine-authored:low:look:ornate-silver-kite-shield
+40100	Initiate Katana	main	all	310	engine-authored:low:look:katana-plain-brown-wrap
+40101	Scout Katana	main	all	312	engine-authored:low:look:katana-brown-wrap
+40102	Adept Katana	main	all	309	engine-authored:low:look:katana-gold-fittings
+40103	Veteran Katana	main	all	311	engine-authored:low:look:katana-silver-guard-blue-wrap
+40104	Master Katana	main	all	313	engine-authored:low:look:katana-serrated-dark
+40105	Initiate Great Katana	main	all	145	engine-authored:low:look:great-katana-plain
+40106	Scout Great Katana	main	all	146	engine-authored:low:look:great-katana-light-blade
+40107	Adept Great Katana	main	all	147	engine-authored:low:look:great-katana-pale-blade
+40108	Veteran Great Katana	main	all	153	engine-authored:low:look:great-katana-gold-guard
+40109	Master Great Katana	main	all	155	engine-authored:low:look:great-katana-ornate-dark-hilt
+40110	Raven Scythe	main	all	372	engine-authored:medium:look:black-scythe
+40111	Chaos Burgeonet	head	all	78	engine-authored:high:af-64+2n
+40112	Chaos Cuirass	body	all	78	engine-authored:high:af-64+2n
+40113	Chaos Gauntlets	hands	all	78	engine-authored:high:af-64+2n
+40114	Chaos Flanchard	legs	all	78	engine-authored:high:af-64+2n
+40115	Chaos Sollerets	feet	all	78	engine-authored:high:af-64+2n
+40116	Sniping Bow	ranged	all	86	engine-authored:low:look:red-black-recurve-bow
+40117	Hunter's Beret	head	all	84	engine-authored:high:af-64+2n
+40118	Hunter's Jerkin	body	all	84	engine-authored:high:af-64+2n
+40119	Hunter's Bracers	hands	all	84	engine-authored:high:af-64+2n
+40120	Hunter's Braccae	legs	all	84	engine-authored:high:af-64+2n
+40121	Hunter's Socks	feet	all	84	engine-authored:high:af-64+2n
+40122	Magoroku	main	all	144	engine-authored:low:look:great-katana-blue-blade
+40123	Myochin Kabuto	head	all	86	engine-authored:high:af-64+2n
+40124	Myochin Domaru	body	all	86	engine-authored:high:af-64+2n
+40125	Myochin Kote	hands	all	86	engine-authored:high:af-64+2n
+40126	Myochin Haidate	legs	all	86	engine-authored:high:af-64+2n
+40127	Myochin Sune-Ate	feet	all	86	engine-authored:high:af-64+2n
+40141	Barbaroi Axe	main	all	85	engine-authored:low:look:gold-engraved-axe
+40142	Beast Helm	head	all	80	engine-authored:high:af-64+2n
+40143	Beast Jackcoat	body	all	80	engine-authored:high:af-64+2n
+40144	Beast Gloves	hands	all	80	engine-authored:high:af-64+2n
+40145	Beast Trousers	legs	all	80	engine-authored:high:af-64+2n
+40146	Beast Gaiters	feet	all	80	engine-authored:high:af-64+2n
+40147	Peregrine	main	all	378	engine-authored:low:look:red-tasselled-lance
+40148	Drachen Armet	head	all	90	engine-authored:high:af-64+2n
+40149	Drachen Mail	body	all	90	engine-authored:high:af-64+2n
+40150	Drachen Finger Gauntlets	hands	all	90	engine-authored:high:af-64+2n
+40151	Drachen Brais	legs	all	90	engine-authored:high:af-64+2n
+40152	Drachen Greaves	feet	all	90	engine-authored:high:af-64+2n
+40153	Kukulcan's Staff	main	all	416	engine-authored:low:look:red-gold-staff
+40154	Evoker's Horn	head	all	92	engine-authored:high:af-64+2n
+40155	Evoker's Doublet	body	all	92	engine-authored:high:af-64+2n
+40156	Evoker's Bracers	hands	all	92	engine-authored:high:af-64+2n
+40157	Evoker's Spats	legs	all	92	engine-authored:high:af-64+2n
+40158	Evoker's Pigaches	feet	all	92	engine-authored:high:af-64+2n
+40159	Puppetry Taj	head	all	169	engine-authored:medium:toau-af
+40160	Puppetry Tobe	body	all	169	engine-authored:medium:toau-af
+40161	Puppetry Dastanas	hands	all	169	engine-authored:medium:toau-af
+40162	Puppetry Churidars	legs	all	169	engine-authored:medium:toau-af
+40163	Puppetry Babouches	feet	all	169	engine-authored:medium:toau-af

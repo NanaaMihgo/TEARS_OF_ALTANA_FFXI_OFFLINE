@@ -1,0 +1,3 @@
+FFXI_ESUNA_SUPPLY 1
+source 1 spell.esuna.mhaura 230 17719424 4703 gil 12000 no-resale authored-offline-price
+policy caster-must-carry-ailment remove-same-ailment-from-self-and-nearby-party one-per-cast fixed-priority-silence-paralyze-poison-blind radius10 line-of-sight

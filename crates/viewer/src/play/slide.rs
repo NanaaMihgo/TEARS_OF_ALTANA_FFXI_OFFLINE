@@ -1,0 +1,249 @@
+//! re728: wall sliding chosen on the presentation side.
+//!
+//! The host moves the player by the original client's rules (step-up 0.5,
+//! glue 0.4, walkable slopes from normal y 0.65, 0.1-unit sweeps with an
+//! x-then-z fallback when the whole step is blocked). That fallback slides
+//! along walls that run with the world axes but stops dead against a wall
+//! at an angle. Rather than change the host's rules (its outcomes feed zone
+//! lines, ranges and saves), the viewer probes them on a copy of the player
+//! and turns the asked direction along the obstruction. The host still
+//! decides every step.
+use glam::{Vec2, Vec3};
+use world_core::collision::{stick_factor, CollisionWorld, Player, RUN_SPEED};
+
+/// The probe looks this far ahead (two host ticks).
+pub const PROBE_SECONDS: f32 = 2. / 60.;
+/// An intent making at least this share of its full progress is left alone.
+pub const FREE_SHARE: f32 = 0.75;
+/// A turned intent must gain at least this share over the straight one ...
+pub const MIN_GAIN: f32 = 0.1;
+/// ... and make at least this share of full progress.
+pub const MIN_SHARE: f32 = 0.15;
+/// Turns tried, nearest first, each to both sides.
+pub const TURNS_DEGREES: [f32; 5] = [15., 30., 45., 60., 75.];
+
+/// The world direction (x, z) a camera-relative intent asks for, the way
+/// the host reads it.
+pub fn world_direction(input: Vec2, yaw: f32) -> Vec2 {
+    let forward = Vec2::new(-yaw.sin(), -yaw.cos());
+    let right = Vec2::new(yaw.cos(), -yaw.sin());
+    (right * input.x + forward * input.y).normalize_or_zero()
+}
+
+/// Progress along `want` in the probe, or `None` when the probe leaves the
+/// ground (a ledge: never steered toward, and never steered away from).
+fn progress(
+    world: &CollisionWorld,
+    player: Player,
+    input: Vec2,
+    yaw: f32,
+    want: Vec2,
+) -> Option<f32> {
+    let mut probe = player;
+    probe.tick_with_stride(world, input, (yaw, 1.), PROBE_SECONDS, &[]);
+    if probe.motion != world_core::falling::Motion::Grounded {
+        return None;
+    }
+    let moved: Vec3 = probe.position - player.position;
+    Some(Vec2::new(moved.x, moved.z).dot(want))
+}
+
+/// The intent to send: `input` itself, or `input` turned along whatever
+/// blocks it (same length, so walking stays walking).
+/// Scale a turned intent so no component exceeds 1: the host refuses any
+/// movement component above 1 ("invalid movement intent"). A turned diagonal
+/// keyboard input (length √2) would otherwise reach ~1.41 on one axis. The
+/// scaled length stays ≥ 1 for run inputs, so the speed step is unchanged;
+/// walk inputs (length ≤ 0.9) never need scaling.
+pub(crate) fn within_intent_box(v: Vec2) -> Vec2 {
+    let m = v.abs().max_element();
+    if m > 1. {
+        v / m
+    } else {
+        v
+    }
+}
+
+pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32) -> Vec2 {
+    let factor = stick_factor(input.length());
+    let want = world_direction(input, yaw);
+    if factor <= 0. || want == Vec2::ZERO {
+        return input;
+    }
+    let full = RUN_SPEED * factor * PROBE_SECONDS;
+    let Some(straight) = progress(world, player, input, yaw, want) else {
+        return input;
+    };
+    if straight >= FREE_SHARE * full {
+        return input;
+    }
+    let mut best = (straight.max(0.), input);
+    for degrees in TURNS_DEGREES {
+        for sign in [1., -1.] {
+            let turned =
+                within_intent_box(Vec2::from_angle(sign * degrees.to_radians()).rotate(input));
+            let Some(gain) = progress(world, player, turned, yaw, want) else {
+                continue;
+            };
+            if gain > best.0 + 1e-4 {
+                best = (gain, turned);
+            }
+        }
+    }
+    if best.0 >= MIN_SHARE * full && best.0 >= straight.max(0.) + MIN_GAIN * full {
+        best.1
+    } else {
+        input
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Vec3Swizzles;
+
+    #[test]
+    fn turned_diagonal_stays_inside_the_host_intent_box_at_run_speed() {
+        let diagonal = Vec2::new(-1., 1.);
+        for degrees in [15f32, 30., 45., 60., 75.] {
+            for sign in [1f32, -1.] {
+                let raw = Vec2::from_angle(sign * degrees.to_radians()).rotate(diagonal);
+                let v = within_intent_box(raw);
+                assert!(v.abs().max_element() <= 1. + 1e-6, "{degrees} {sign}: {v}");
+                assert!(v.length() >= 1. - 1e-6, "run speed kept: {v}");
+            }
+        }
+        let walk = Vec2::new(0.6, 0.6);
+        assert_eq!(within_intent_box(walk), walk);
+    }
+
+    fn quad(a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]) -> [[[f32; 3]; 3]; 2] {
+        [[a, b, c], [a, c, d]]
+    }
+    /// A floor with a tall wall along the line x + z = 4 (45° to the axes).
+    fn diagonal_wall() -> CollisionWorld {
+        let mut tris = quad(
+            [-20., 0., -20.],
+            [-20., 0., 20.],
+            [20., 0., 20.],
+            [20., 0., -20.],
+        )
+        .to_vec();
+        tris.extend(quad(
+            [14., 0., -10.],
+            [14., 4., -10.],
+            [-6., 4., 10.],
+            [-6., 0., 10.],
+        ));
+        CollisionWorld::new(tris)
+    }
+    fn grounded(world: &CollisionWorld, at: Vec3) -> Player {
+        let mut p = Player::new(at);
+        // Settle onto the floor.
+        p.tick_with_stride(world, Vec2::ZERO, (0., 1.), 1. / 60., &[]);
+        p
+    }
+    /// Run the host's own rules for `seconds` with or without the slide.
+    fn run(world: &CollisionWorld, start: Vec3, input: Vec2, yaw: f32, slide: bool) -> Player {
+        let mut p = grounded(world, start);
+        for _ in 0..120 {
+            let asked = if slide {
+                intent(world, p, input, yaw)
+            } else {
+                input
+            };
+            p.tick_with_stride(world, asked, (yaw, 1.), 1. / 60., &[]);
+        }
+        p
+    }
+
+    #[test]
+    fn a_diagonal_wall_slides_instead_of_stopping_dead() {
+        let world = diagonal_wall();
+        // The wanted direction +X−Z·0.3 meets the 45° wall 62° off its
+        // normal: the host's x-then-z fallback only creeps along −Z. Input
+        // in camera space for yaw π (forward = +Z).
+        let yaw = std::f32::consts::PI;
+        let want = Vec2::new(1., -0.3).normalize();
+        // camera space: right = (−1, 0), forward = (0, 1) at yaw π.
+        let input = Vec2::new(-want.x, want.y);
+        assert!((world_direction(input, yaw) - want).length() < 1e-5);
+        let start = Vec3::new(0., 0., 0.);
+        let plain = run(&world, start, input, yaw, false);
+        let slid = run(&world, start, input, yaw, true);
+        // Without the slide the player reaches the wall and creeps; with it
+        // the player runs on along the wall.
+        let plain_far = plain.position.xz().dot(want);
+        let slid_far = slid.position.xz().dot(want);
+        assert!(
+            slid_far > plain_far + 1.,
+            "plain {plain_far} slid {slid_far}"
+        );
+        let along = Vec2::new(1., -1.).normalize();
+        assert!(slid.position.xz().dot(along) > plain.position.xz().dot(along) + 2.);
+        // It stays on the near side of the wall (x + z < 4) and grounded.
+        assert!(slid.position.x + slid.position.z < 4.);
+        assert_eq!(slid.motion, world_core::falling::Motion::Grounded);
+        assert!((slid.position.y).abs() < 1e-4);
+    }
+
+    #[test]
+    fn open_ground_and_straight_into_a_wall_keep_the_intent() {
+        let world = diagonal_wall();
+        let p = grounded(&world, Vec3::new(-5., 0., -5.));
+        // Free running: unchanged.
+        assert_eq!(intent(&world, p, Vec2::Y, 0.), Vec2::Y);
+        // Walking keeps its length when turned.
+        let yaw = std::f32::consts::PI;
+        let near = grounded(&world, Vec3::new(1.6, 0., 1.6));
+        let walk = Vec2::new(-1., 0.6).normalize() * 0.5;
+        let turned = intent(&world, near, walk, yaw);
+        assert!((turned.length() - 0.5).abs() < 1e-5);
+        // Square into the wall (along its normal): both sides gain the same
+        // little, so nothing beats the threshold by much; whichever is
+        // chosen it never passes the wall.
+        let square = Vec2::new(-1., 1.).normalize();
+        let mut q = near;
+        for _ in 0..60 {
+            let asked = intent(&world, q, square, yaw);
+            q.tick_with_stride(&world, asked, (yaw, 1.), 1. / 60., &[]);
+        }
+        assert!(q.position.x + q.position.z < 4.);
+        // Zero and non-finite intents pass through.
+        assert_eq!(intent(&world, p, Vec2::ZERO, 0.), Vec2::ZERO);
+    }
+
+    #[test]
+    fn a_slide_never_steers_off_a_ledge() {
+        // A raised platform at 0 whose edge drops 3 units, with a wall at
+        // 45° meeting the edge: the turn toward the drop is refused.
+        let mut tris = quad(
+            [-10., 0., -10.],
+            [-10., 0., 10.],
+            [0., 0., 10.],
+            [0., 0., -10.],
+        )
+        .to_vec();
+        tris.extend(quad(
+            [0., -3., -10.],
+            [0., -3., 10.],
+            [10., -3., 10.],
+            [10., -3., -10.],
+        ));
+        tris.extend(quad(
+            [0., 0., -10.],
+            [0., -3., -10.],
+            [0., -3., 10.],
+            [0., 0., 10.],
+        ));
+        let world = CollisionWorld::new(tris);
+        let p = grounded(&world, Vec3::new(-0.05, 0., 0.));
+        for (input, yaw) in [(Vec2::new(1., 0.), 0.), (Vec2::new(0.7, 0.7), 0.)] {
+            let asked = intent(&world, p, input, yaw);
+            let mut q = p;
+            q.tick_with_stride(&world, asked, (yaw, 1.), PROBE_SECONDS, &[]);
+            // Either unchanged (the host decides the fall) or a grounded turn.
+            assert!(asked == input || q.motion == world_core::falling::Motion::Grounded);
+        }
+    }
+}

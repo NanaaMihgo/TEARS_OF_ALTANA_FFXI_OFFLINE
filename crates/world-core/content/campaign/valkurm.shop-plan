@@ -1,0 +1,7 @@
+# Offline Field Supplies service; fixed sell values are authored, not retail.
+actor 0x0106728a
+846 0 10
+852 0 12
+856 0 12
+926 0 12
+937 0 12

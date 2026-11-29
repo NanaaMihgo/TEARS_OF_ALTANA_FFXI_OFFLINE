@@ -1,0 +1,41 @@
+# FFXI New Engine: LandSandBoat item rewards of the content the engine serves
+# that older builds do not know (re847, world_core::item_awards).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): scripts/quests/crystalWar/
+# WOTG_SAN_0_Steamed_Rams.lua, WOTG_BAS_0_The_Fighting_Fourth.lua,
+# WOTG_WIN_0_Snake_on_the_Plains.lua (SPRINTERS_SHOES), WOTG_WIN_1_The_Tigress_Stirs.lua
+# (HI_ELIXIR), WOTG_WIN_2_The_Tigress_Strikes.lua (STAR_GLOBE),
+# WOTG_SAN_3_Boy_and_the_Beast.lua (CARBON_FISHING_ROD); scripts/missions/bastok/
+# 9_2_Where_Two_Paths_Converge.lua (BASTOKAN_FLAG), windurst/9_2_Moon_Reading.lua
+# (WINDURSTIAN_FLAG), windurst/6_2_Saintly_Invitation.lua (ASHURA_NECKLACE);
+# toau/06_Easterly_Winds.lua (IMPERIAL_BRONZE_PIECE x10), 07_Westerly_Winds.lua
+# (IMPERIAL_SILVER_PIECE), 17_Guests_of_the_Empire.lua (IMPERIAL_MYTHRIL_PIECE),
+# 24_Foiled_Ambition.lua (IMPERIAL_GOLD_PIECE x5), 32_In_the_Blood.lua
+# (IMPERIAL_GOLD_PIECE); cop/7_1_Chains_and_Bonds.lua (DUCAL_GUARDS_RING),
+# 8_1_Garden_of_Antiquity.lua (TAVNAZIAN_RING), 8_4_Dawn.lua (RAJAS_RING,
+# SATTVA_RING, TAMAS_RING: one, by an event menu); quests/jeuno/Apocalypse_Nigh.lua
+# (STATIC/MAGNETIC/HOLLOW/ETHEREAL_EARRING: one, by an event menu).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re847).
+# items<TAB>count<TAB>kind<TAB>key<TAB>content (kinds and keys as
+# title-awards.tsv; other_nation's key is nation:rank, the engine's
+# other_nations line whose completion is the mission). A row naming several
+# items is a choice: one is given (world_core::item_awards::choose).
+15754	1	crystal_war	9	Steamed Rams
+15754	1	crystal_war	7	The Fighting Fourth
+15754	1	crystal_war	8	Snake on the Plains
+4144	1	crystal_war	17	The Tigress Stirs
+139	1	crystal_war	18	The Tigress Strikes
+17384	1	crystal_war	24	Boy and the Beast
+182	1	other_nation	1:10	Where Two Paths Converge
+183	1	other_nation	2:10	Moon Reading
+13134	1	other_nation	2:6	Saintly Invitation
+2184	10	toau	0	Easterly Winds
+2185	1	toau	0	Westerly Winds
+2186	1	toau	0	Guests of the Empire
+2187	5	toau	0	Foiled Ambition
+2187	1	toau	0	In the Blood
+14657	1	cop	0	Chains and Bonds
+14672	1	cop	0	Garden of Antiquity
+15543,15544,15545	1	cop	0	Dawn
+15962,15963,15964,15965	1	zilart	0	Apocalypse Nigh

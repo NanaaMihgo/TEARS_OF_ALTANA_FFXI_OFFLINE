@@ -1,0 +1,13 @@
+# Before June2010; source-backed identities, explicit authored offline magnitudes.
+# Official20061019 RageWard split60seconds;20080311 Siphon;20091110 Favor55/300/7200 reducedperp;20100323 OdinAlexander75.
+FFXI_SUMMONER 1
+record SMN1 revision1 fixed384 master-paid receipts no-frozen-prefix-changes
+policy nineteen-spells288-through306 no-CaitSith ordinary-avatar-and-spirit-level1 terminal75 main-only-AstralFlow shared7200seconds duration180seconds
+policy native-current-metadata-summon-MP-and-casttime authored-era-adoption no-historical-magnitude-claim
+policy one-slot master-MP-at-admission no-refund no-decode-spawn exact-generation-scene-population independent-Rage-Ward60seconds
+policy authored-perp180tickphase survives-dismiss-travel no-free-first-pulse AstralFlowzero-perp Favor-minus2 no-negative-cost no-offline-ticks
+policy authored-Siphon skill-plus-level bounded-actual-spiritMP no-weather-no-moon-bonus five-minute-recast
+policy authored-Favor300second-recast7200second-duration ramp75seconds nine-live-auras source-range-and-LOS no-stored-recipient-buff
+policy authored-traits MaxMP10percent-at10-plus10-each20 cap40 ClearMind10percent-at15-plus10-each15 cap40 AutoRefresh1MP180ticks-at25
+policy summoning-skill38 separate-earned-counter tenths rankA no-grant actual-paid-successful-summon-and-pact-only preserved-rng
+policy authored-G1 physical-accuracy3 physical-attack2 magic-accuracy3 magic-attack2 cast-minus5percent per-rank G2-extra-rank400TP-bonus capped-actual-resolver

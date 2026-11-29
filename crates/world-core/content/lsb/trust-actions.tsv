@@ -1,0 +1,83 @@
+# FFXI New Engine: LandSandBoat values of the alter-ego actions (re824,
+# world_core::trust_combat).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17):
+#   sql/abilities.sql (recast seconds, CE/VE), sql/spell_list.sql (MP, cast
+#   and recast milliseconds, CE/VE), sql/despoil_effects.sql,
+#   scripts/globals/job_utils/{paladin,samurai,warrior,thief}.lua and
+#   scripts/effects/{sentinel,hasso,meditate,third_eye,retaliation}.lua
+#   (durations and powers), scripts/globals/spells/enfeebling_spell.lua
+#   (enfeeble durations), scripts/actions/mobskills/{grapeshot,royal_bash}.lua
+#   (their stun), scripts/combat/physical_hit_rate.lua (Third Eye),
+#   src/map/utils/battleutils.cpp HandleSpikesDamage (Retaliation's rate).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those data values only (no code); see docs/research/provenance.md (re824).
+# Values unchanged; times in seconds unless the column says ms.
+# Rows:
+#   ability id name duration-s recast-s power sub-power ce ve
+#     sentinel    power: physical damage taken -9000/10000, decaying 800 per
+#                 3 s tick to 5000 (5500 -> 5000); sub-power: enmity +100
+#                 (Paladin main; +50 otherwise)
+#     hasso       power: ability haste 1000/10000; sub-power: accuracy +10
+#     third_eye   anticipates the next physical attack, then wears
+#     meditate    power: TP per 3 s tick for a Samurai main (20 x 10);
+#                 sub-power: otherwise (12 x 10)
+#     retaliation power: counter rate = hit rate / 2 (percent of 100);
+#                 sub-power: the engine's companion hit rate it halves
+#     despoil     power: base steal chance (50 + level - target level);
+#                 duration: the stolen-item debuff's seconds
+#   spell id name mp cast-ms recast-ms duration-s ce ve
+#   despoil item effect power       (despoil_effects.sql; power from
+#                                    thief.lua processDebuff)
+#   debuff effect power             (the random despoil debuffs)
+#   tpmove id name stun-s           (TP moves that stun: the mob skill
+#                                    scripts' mobStatusEffectMove STUN)
+# re830 (same commit, local clone, values only): the songs the alter-ego
+# Bards' gambits name, from sql/spell_list.sql (cast and recast ms, CE/VE,
+# the area radius in tenths of a yalm; every song costs no MP) and
+# scripts/globals/spells/enhancing_song.lua's song table (tier, power base,
+# skill requirement, power cap, divisor x10; the duration is its 120 s).
+# A non-player singer's singing skill counts twice; the power is base +
+# floor((skill - requirement) / divisor) when the skill passes the
+# requirement (no divisor: the base), at most the cap. Ballad: MP per 3 s
+# tick; Minuet: attack; Madrigal: accuracy; March: haste in 1/1024 (as
+# LandSandBoat converts it, power / 1024).
+#   song id name family tier cast-ms recast-ms duration-s power requirement
+#        cap divisor-x10 ce ve radius-x10
+ability	48	sentinel	30	300	9000	100	1	900
+ability	173	hasso	300	60	1000	10	1	300
+ability	62	third_eye	30	60	0	0	1	0
+ability	63	meditate	15	180	200	120	320	0
+ability	226	retaliation	180	180	50	75	1	80
+ability	228	despoil	90	300	50	0	1	300
+spell	112	flash	25	500	45000	12	180	1280
+spell	58	paralyze	6	3000	10000	120	1	176
+spell	56	slow	12	2000	20000	180	1	176
+despoil	644	defense_down	30
+despoil	842	accuracy_down	20
+despoil	881	defense_down	30
+despoil	955	magic_def_down	20
+despoil	2334	magic_atk_down	10
+despoil	4376	attack_down	20
+despoil	4400	slow	1500
+debuff	evasion_down	30
+debuff	defense_down	30
+debuff	accuracy_down	20
+debuff	attack_down	20
+debuff	magic_atk_down	10
+debuff	magic_def_down	20
+debuff	slow	1500
+tpmove	3198	grapeshot	10
+tpmove	3193	royal_bash	4
+song	386	mages_ballad	ballad	1	8000	24000	120	1	0	1	0	11	44	100
+song	387	mages_ballad_ii	ballad	2	8000	24000	120	2	0	2	0	11	44	100
+song	388	mages_ballad_iii	ballad	3	8000	24000	120	3	0	3	0	11	44	100
+song	394	valor_minuet	minuet	1	8000	24000	120	5	50	32	43	11	44	100
+song	395	valor_minuet_ii	minuet	2	8000	24000	120	10	100	64	39	11	44	100
+song	396	valor_minuet_iii	minuet	3	8000	24000	120	24	200	96	35	11	44	100
+song	397	valor_minuet_iv	minuet	4	8000	24000	120	31	300	112	33	11	44	100
+song	398	valor_minuet_v	minuet	5	8000	24000	120	32	500	124	40	11	44	100
+song	399	sword_madrigal	madrigal	1	8000	24000	120	5	85	45	180	11	44	100
+song	400	blade_madrigal	madrigal	2	8000	24000	120	9	130	60	180	11	44	100
+song	419	advancing_march	march	1	8000	24000	120	35	200	108	70	11	44	100
+song	420	victory_march	march	2	8000	24000	120	43	300	163	70	11	44	100

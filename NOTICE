@@ -1,0 +1,71 @@
+Tears of Altana Offline (working name: FFXI New Engine)
+Copyright (c) 2026 Tears of Altana Offline contributors (MIT, see LICENSE).
+
+Licences and credits
+====================
+
+The repository holds material under three licences:
+
+- Engine source code: MIT (LICENSE). This covers every file that does not
+  state another licence.
+
+- Fira Sans Condensed 4.203 (Regular, SemiBold, Medium Italic, SemiBold
+  Italic, Italic), unmodified font files in crates/ui/fonts/ and embedded
+  in the `ui` crate (the "Engine (sharp)" text font and its italic
+  figures).
+  Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica
+  S.A. Fira Sans is a trademark of The Mozilla Corporation.
+  Licensed under the SIL Open Font License, Version 1.1:
+  crates/ui/fonts/OFL.txt.
+
+- World data tables derived from LandSandBoat
+  (https://github.com/LandSandBoat/server), the open-source FFXI server
+  emulator, thanks to the LandSandBoat contributors past and present and
+  the DarkStar Project before them (its source files carry "Copyright (c)
+  2010-2015 Darkstar Dev Teams"). LandSandBoat's source files are licensed
+  under the GNU General Public License, version 3 or (at your option) any
+  later version (GPL-3.0-or-later); the licence text is in
+  LICENSES/GPL-3.0.txt (copied unchanged from LandSandBoat's LICENSE). The
+  derived tables are distributed under the same terms, GPL-3.0-or-later.
+  All were taken from LandSandBoat commit
+  f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17).
+
+  The derived tables are:
+  * every file in crates/world-core/content/lsb/;
+  * crates/world-core/content/npc/lsb-entities.tsv, lsb-floors.tsv,
+    looks.tsv, npc-models.tsv, trust-models.tsv, talk-lines.tsv and
+    warp-network.tsv, and crates/world-core/content/campaign/roster-jobs.txt,
+    which pair LandSandBoat's ids, names, looks, message numbers or grades
+    with engine-authored values;
+  * the LandSandBoat rows or columns, as their headers say, of
+    crates/world-core/content/npc/field-spawns.tsv and field-roam.tsv,
+    crates/world-core/content/campaign/roster-ranks.txt, roster-magic.txt,
+    ability-effects.tsv and monster-skills.tsv, and the LandSandBoat zone
+    music rows of crates/asset-cache/src/zone_music.tsv.
+
+  They are modified from the originals: selected rows and columns of
+  LandSandBoat's YAML, SQL and Lua data were converted to TSV/text, trimmed
+  to what the engine uses, joined with engine-authored values and, where a
+  header says so, corrected. Each file's header names its source, its
+  licence and what was changed. Only data was taken; no LandSandBoat code is
+  part of the engine (docs/research/provenance.md).
+
+What this means for crates and built binaries
+---------------------------------------------
+
+The world-core crate embeds those tables at compile time (include_str!), so
+world-core and every crate that links it (world-host, asset-cache and the
+viewer binary) are combined works that include GPL-3.0-or-later material.
+Their Cargo manifests say `license = "MIT AND GPL-3.0-or-later"`; the other
+crates (engine, renderer, formats, animation, ui, audio) are MIT. A binary
+built from this repository must be distributed, as a whole, under the terms
+of the GNU GPL version 3 or later, including making the corresponding source
+(this repository at the same commit) available to its recipients. The
+MIT-licensed source files stay MIT: they may be reused under the MIT licence
+on their own, without the LandSandBoat-derived data. The distribution as a
+whole is therefore not MIT-only.
+
+No Square Enix assets are included. FINAL FANTASY is a registered
+trademark of Square Enix Holdings Co., Ltd.; this project is not
+affiliated with or endorsed by Square Enix.
+The engine reads the data of a copy of the game the user owns.

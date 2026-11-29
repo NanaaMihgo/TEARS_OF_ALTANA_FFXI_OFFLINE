@@ -1,0 +1,358 @@
+//! re807: quest monsters an event calls up (LandSandBoat's `SpawnMob` from
+//! a quest's event finish), outside every released population.
+//!
+//! Retail spawns Claws of the Griffon's Fingerfilcher Dradzad when the ???
+//! of Jugner Forest [S] plays event 202 (LandSandBoat's
+//! `WOTG_SAN_2_Claws_of_the_Griffon`, read as a reference): he exists only
+//! while he is up, despawns on defeat and when the character leaves.
+//! A released area's population is never grown for him (the catalog line,
+//! the field spawns table and every saved population stay as they are):
+//! the authority adds him to its live population while the quest step
+//! calls him (`authority::crystal_war_actions::summon`) and takes him out
+//! again before a save or a departure (`Authority::dismiss_quest_spawns`),
+//! so no checkpoint ever names him. His spawn point, level range and look
+//! are LandSandBoat's data (`content/lsb/quest-spawns.tsv`, GPL-3.0-or-later); his
+//! identity is the zone's owned entity row (id, row, name); he is drawn with
+//! the owned rig of his look (`asset_cache::monster_models` row
+//! `entity:01052176`). His statistics are the engine's notorious level
+//! profile at the top of LandSandBoat's level range ([`level`]).
+//!
+//! re814: a battlefield's monster is called up the same way: Galarhigg of
+//! WotG mission 7 (La Vaule [S], LandSandBoat's `purple_the_new_black`)
+//! while its battlefield is open ([`Caller::Wings`]); the `quest` column
+//! names a Crystal War quest id or `wotg:<mission id>`.
+//!
+//! re842: the instance battles (`crate::instance_battles`) call up their
+//! monsters the same way: Light in the Darkness's Sapphirine Quadav
+//! (LandSandBoat's Ruhotz Silvermines rows), In a Haze of Glory's Ghoyu's
+//! Reverie Orcs and Goblins and WotG mission 14's Everbloom Hollow
+//! beastmen (ENGINE-AUTHORED spots and levels at owned rows). A row marked
+//! `troop` takes the ordinary field level profile ([`Spawn::troop`]).
+use crate::area::{Actor, Role};
+use glam::Vec3;
+use std::sync::OnceLock;
+
+/// The table (`content/lsb/quest-spawns.tsv`).
+pub const SOURCE: &str = include_str!("../content/lsb/quest-spawns.tsv");
+
+/// Enemy definitions of the quest monsters start here (above the field
+/// level profiles, 7000 + level and 7100 + level).
+const ENEMY_BASE: u32 = 7300;
+/// re842: an instance battle's rank and file (ordinary field level
+/// profiles) at 7200 + level.
+const TROOP_BASE: u32 = 7200;
+
+/// One quest monster.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Spawn {
+    /// Area ordinal.
+    pub zone: u16,
+    /// Owned entity id (LandSandBoat's spawn id).
+    pub id: u32,
+    pub name: String,
+    /// Engine frame (x, -y, z) before grounding.
+    pub at: Vec3,
+    pub levels: (u8, u8),
+    /// The pool's look model (`asset_cache::monster_models`).
+    pub model: u16,
+    /// re814: the quest or mission that calls it.
+    pub caller: Caller,
+    /// re842: an instance battle's rank and file (the ordinary field level
+    /// profile); else the notorious profile.
+    pub troop: bool,
+}
+
+/// re814: what calls a quest monster up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Caller {
+    /// A Crystal War quest (LandSandBoat's `xi.quest.id.crystalWar`).
+    CrystalWar(u8),
+    /// A WotG mission's battlefield (LandSandBoat's `xi.mission.id.wotg`).
+    Wings(u8),
+    /// re861: a Seekers of Adoulin mission's battle (`xi.mission.id.soa`).
+    Adoulin(u8),
+    /// re916: a monster fished up (`crate::fishing::FishMob`): it comes up
+    /// before the angler (its `at` is the cast's, set when it is landed).
+    Fished,
+}
+impl Caller {
+    fn parse(s: &str) -> Option<Self> {
+        if let Some(m) = s.strip_prefix("wotg:") {
+            let m: u8 = m.parse().ok()?;
+            return (m <= crate::wotg::LAST_KNOWN).then_some(Self::Wings(m));
+        }
+        if let Some(m) = s.strip_prefix("soa:") {
+            let m: u8 = m.parse().ok()?;
+            return crate::soa::MISSIONS
+                .contains(&m)
+                .then_some(Self::Adoulin(m));
+        }
+        let q: u8 = s.parse().ok()?;
+        (q <= crate::crystal_war::MAX_ID).then_some(Self::CrystalWar(q))
+    }
+}
+
+impl Spawn {
+    /// The owned name-table row (`id & 0xfff`).
+    pub fn source_row(&self) -> u32 {
+        self.id & 0xfff
+    }
+    /// The engine level: the top of LandSandBoat's range, at most the
+    /// engine's level-75 enemy bound (engine policy; the field spawns of
+    /// the same zones are bound alike).
+    pub fn level(&self) -> u8 {
+        self.levels.1.min(75)
+    }
+    /// Its enemy definition id.
+    pub fn enemy(&self) -> u32 {
+        if self.troop {
+            TROOP_BASE + u32::from(self.level())
+        } else {
+            ENEMY_BASE + u32::from(self.level())
+        }
+    }
+    /// The population actor at `home` (its spot grounded on the collision).
+    pub fn actor(&self, home: Vec3) -> Actor {
+        Actor {
+            id: self.id,
+            source_row: self.source_row(),
+            name: self.name.clone(),
+            home,
+            radius: 0.4,
+            height: 1.9,
+            role: Role::Hostile,
+        }
+    }
+}
+
+/// re835: ENGINE-AUTHORED stands where LandSandBoat's spot lies on a slope
+/// the owned collision does not support under a body of the monster's
+/// size: Cernunnos (LandSandBoat's `(-508.989, 7.048, 288.029)` in Jugner
+/// Forest, on ground falling 0.9 m within a metre) stands on the flat
+/// ground 3.2 m south-east of it, 4.9 m from the Humus-rich Earth (engine
+/// frame, y up).
+fn stand_for(id: u32) -> Option<Vec3> {
+    (id == crate::wotg::CERNUNNOS).then(|| Vec3::new(-507.989, -8.41, 285.029))
+}
+
+fn parse(text: &str) -> Result<Vec<Spawn>, String> {
+    let mut out: Vec<Spawn> = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let bad = || format!("quest spawn table line {}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        // re842: an optional eleventh column marks a troop.
+        let troop = match f.get(10) {
+            None => false,
+            Some(&"troop") => true,
+            Some(_) => return Err(bad()),
+        };
+        if f.len() != 10 && f.len() != 11 {
+            return Err(bad());
+        }
+        let num = |i: usize| f[i].parse::<f32>().map_err(|_| bad());
+        let zone: u16 = f[0].parse().map_err(|_| bad())?;
+        let id: u32 = f[1].parse().map_err(|_| bad())?;
+        let levels: (u8, u8) = (
+            f[6].parse().map_err(|_| bad())?,
+            f[7].parse().map_err(|_| bad())?,
+        );
+        let s = Spawn {
+            zone,
+            id,
+            name: f[2].to_owned(),
+            at: stand_for(id).unwrap_or(Vec3::new(num(3)?, -num(4)?, num(5)?)),
+            levels,
+            model: f[8].parse().map_err(|_| bad())?,
+            caller: Caller::parse(f[9]).ok_or_else(bad)?,
+            troop,
+        };
+        if s.name.is_empty()
+            || id >> 12 != 0x01000 | u32::from(zone)
+            || !s.at.is_finite()
+            || levels.0 == 0
+            || levels.0 > levels.1
+            || levels.1 > 99
+            || out.iter().any(|o| o.id == id)
+        {
+            return Err(bad());
+        }
+        out.push(s);
+    }
+    Ok(out)
+}
+
+/// re916: the fishing monsters (`content/lsb/fishing-mobs.tsv`) as called
+/// monsters: an ordinary one takes the field level profile (a troop), a
+/// notorious one the notorious profile; no spot of their own.
+fn fished() -> impl Iterator<Item = Spawn> {
+    crate::fishing::all_mobs().map(|m| Spawn {
+        zone: m.zone,
+        id: m.id,
+        name: m.name.clone(),
+        at: Vec3::ZERO,
+        levels: m.levels,
+        model: m.model,
+        caller: Caller::Fished,
+        troop: !m.nm,
+    })
+}
+
+/// The parsed table (re916: and the fishing monsters).
+pub fn table() -> Result<&'static [Spawn], String> {
+    static DATA: OnceLock<Result<Vec<Spawn>, String>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let mut out = parse(SOURCE)?;
+        for s in fished() {
+            if s.name.is_empty()
+                || s.id >> 12 != 0x01000 | u32::from(s.zone)
+                || s.levels.0 == 0
+                || s.levels.0 > s.levels.1
+                || s.levels.1 > 99
+                || out.iter().any(|o| o.id == s.id)
+            {
+                return Err(format!("fishing monster {:#010x}", s.id));
+            }
+            out.push(s);
+        }
+        Ok(out)
+    })
+    .as_ref()
+    .map(Vec::as_slice)
+    .map_err(Clone::clone)
+}
+
+/// Quest monster `id`, if it is one.
+pub fn spawn(id: u32) -> Option<&'static Spawn> {
+    table().ok()?.iter().find(|s| s.id == id)
+}
+
+/// The quest monsters of area `zone`.
+pub fn zone_spawns(zone: u16) -> impl Iterator<Item = &'static Spawn> {
+    table()
+        .unwrap_or_default()
+        .iter()
+        .filter(move |s| s.zone == zone)
+}
+
+/// Their enemy definitions and bindings (`enemies::builtin`): the
+/// engine's notorious level profile (`field_spawns::nm_profile`, twice
+/// the experience); re842: a troop the ordinary one (`field_spawns::
+/// profile`, the base experience).
+pub fn enemy_source() -> Result<&'static str, String> {
+    static DATA: OnceLock<Result<String, String>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let mut out = String::from("FFXI_ENEMIES 1\n");
+        for troop in [false, true] {
+            let mut levels: Vec<u8> = table()?
+                .iter()
+                .filter(|s| s.troop == troop)
+                .map(Spawn::level)
+                .collect();
+            levels.sort_unstable();
+            levels.dedup();
+            for level in levels {
+                let base = crate::regional_content::base_exp(level)?;
+                let (id, tag, (hp, damage), exp) = if troop {
+                    (
+                        TROOP_BASE + u32::from(level),
+                        "troop",
+                        crate::field_spawns::profile(level),
+                        base,
+                    )
+                } else {
+                    (
+                        ENEMY_BASE + u32::from(level),
+                        "nm",
+                        crate::field_spawns::nm_profile(level),
+                        (base * 2).min(10_000),
+                    )
+                };
+                out += &format!("enemy {id} 1 quest.{tag}.{level} {level} {hp} {damage} {exp}\n");
+                for s in table()?
+                    .iter()
+                    .filter(|s| s.troop == troop && s.level() == level)
+                {
+                    out += &format!("spawn {} 0x{:08x} {id} 1\n", s.zone, s.id);
+                }
+            }
+        }
+        Ok(out)
+    })
+    .as_ref()
+    .map(String::as_str)
+    .map_err(Clone::clone)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fingerfilcher_dradzad_is_claws_of_the_griffons_jugner_forest_orc() {
+        let s = spawn(crate::crystal_war::FINGERFILCHER_DRADZAD).unwrap();
+        assert_eq!(s.zone, 82);
+        assert_eq!(s.id, 0x0105_2176);
+        assert_eq!(s.source_row(), 0x176);
+        assert_eq!(s.name, "Fingerfilcher Dradzad");
+        assert_eq!(
+            s.caller,
+            Caller::CrystalWar(crate::crystal_war::CLAWS_OF_THE_GRIFFON)
+        );
+        assert_eq!((s.levels, s.level(), s.model), ((62, 65), 65, 2036));
+        assert_eq!(s.at, Vec3::new(63.775, -0.263, 324.493));
+        // Never a field spawn: the released field table stays as it was.
+        assert!(crate::field_spawns::spawn(s.id).is_none());
+        assert_eq!(zone_spawns(82).count(), 2);
+        assert_eq!(zone_spawns(81).count(), 0);
+        let enemy = crate::enemies::builtin().unwrap().actor(s.id).unwrap();
+        assert_eq!(enemy.level, 65);
+        assert_eq!(
+            (enemy.hp, enemy.damage),
+            crate::field_spawns::nm_profile(65)
+        );
+    }
+
+    #[test]
+    fn galarhigg_is_purple_the_new_blacks_la_vaule_dragon() {
+        let s = spawn(crate::wotg::GALARHIGG).unwrap();
+        assert_eq!((s.zone, s.id, s.source_row()), (85, 0x0105_5131, 0x131));
+        assert_eq!(s.name, "Galarhigg");
+        assert_eq!(s.caller, Caller::Wings(crate::wotg::PURPLE_THE_NEW_BLACK));
+        assert_eq!((s.levels, s.level(), s.model), ((65, 65), 65, 420));
+        assert_eq!(s.at, Vec3::new(-449.661, 116.5, 361.521));
+        assert!(crate::field_spawns::spawn(s.id).is_none());
+        assert_eq!(zone_spawns(85).count(), 1);
+        // re809: the notorious profile, so the NM health rate applies.
+        let enemy = crate::enemies::builtin().unwrap().actor(s.id).unwrap();
+        assert_eq!(enemy.level, 65);
+        assert_eq!(
+            (enemy.hp, enemy.damage),
+            crate::field_spawns::nm_profile(65)
+        );
+    }
+
+    #[test]
+    fn the_table_refuses_malformed_rows() {
+        let row = "82\t17113462\tX\t1\t2\t3\t62\t65\t2036\t16";
+        assert_eq!(parse(row).unwrap().len(), 1);
+        assert_eq!(
+            parse("85\t17125681\tX\t1\t2\t3\t65\t65\t420\twotg:6").unwrap()[0].caller,
+            Caller::Wings(6)
+        );
+        for bad in [
+            "85\t17125681\tX\t1\t2\t3\t65\t65\t420\twotg:99",
+            "85\t17125681\tX\t1\t2\t3\t65\t65\t420\twotg:",
+            "82\t17113462\tX\t1\t2\t3\t66\t65\t2036\t16",
+            "81\t17113462\tX\t1\t2\t3\t62\t65\t2036\t16",
+            "82\t17113462\t\t1\t2\t3\t62\t65\t2036\t16",
+            "82\t17113462\tX\t1\t2\t3\t62\t65\t2036\t200",
+            "82\t17113462\tX\t1\t2\t3\t62\t65\t2036",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        assert!(parse(&format!("{row}\n{row}")).is_err());
+    }
+}

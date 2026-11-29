@@ -1,0 +1,341 @@
+# FFXI New Engine: LandSandBoat item_basic rows of the desynthesis and
+# key-item recipe items re876 did not keep (re919).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/item_basic.sql, sql/synth_recipes.sql (ResultName),
+# scripts/data/guild_shops.lua (guild stock) and scripts/enum/item.lua.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re919).
+# Every item craft-desynth.tsv or craft-key-recipes.tsv uses or makes that
+# craft-items.tsv does not list (that table stays as re876 wrote it, so
+# older builds keep reading the .crafts satchel). Columns as
+# craft-items.tsv: item  name  stack  sell  ah  flags  guild  catalog  made
+# (made: a synthesis or key-item recipe makes it). world_core::crafting
+# reads it.
+497	Gigas Socks	12	0	50	4100	0	1	0
+498	Yagudo Necklace	12	0	50	4100	0	1	0
+499	Gigas Necklace	12	0	50	4100	0	1	0
+501	Quadav Helm	12	5	50	4	0	1	0
+507	Goblin Mail	12	0	50	4100	0	1	0
+508	Goblin Helm	12	0	50	4100	0	1	0
+510	Goblin Armor	12	0	50	4100	0	1	0
+511	Goblin Mask	12	0	50	4100	0	1	0
+554	Gold Orcmask	12	1300	0	24660	0	1	0
+596	Quadav Backplate	12	130	50	4	0	1	0
+1119	Tonberry Coat	12	360	50	4	0	1	0
+1162	Tonberry Lantern	12	75	50	4	0	1	0
+1606	Burning Memory	12	0	44	4100	0	0	0
+1607	Bitter Memory	12	0	44	4100	0	0	0
+1608	Fleeting Memory	12	0	44	4100	0	0	0
+1609	Profane Memory	12	0	44	4100	0	0	0
+1610	Strtlng. Memory	12	0	44	4100	0	0	0
+1611	Somber Memory	12	0	44	4100	0	0	0
+1612	Radiant Memory	12	0	44	4100	0	0	0
+1613	Malevolent Mem.	12	0	44	4100	0	0	0
+1625	Moblin Helm	12	0	50	4100	0	0	0
+1631	Moblin Armor	12	0	50	4100	0	0	0
+1632	Moblin Mail	12	0	50	4100	0	0	0
+1639	Corse Robe	12	0	50	4100	0	0	0
+1641	Fire Anima	99	0	44	4100	0	0	1
+1642	Ice Anima	99	0	44	4100	0	0	1
+1643	Wind Anima	99	0	44	4100	0	0	1
+1644	Earth Anima	99	0	44	4100	0	0	1
+1645	Lightning Anima	99	0	44	4100	0	0	1
+1646	Water Anima	99	0	44	4100	0	0	1
+1647	Light Anima	99	0	44	4100	0	0	1
+1648	Dark Anima	99	0	44	4100	0	0	1
+1652	Rice Vinegar	12	50	59	4	1	0	0
+1657	Bundling Twine	99	25	43	4	1	0	0
+1724	Soulflayer Robe	12	0	50	4100	0	0	0
+1776	Spaghetti	12	200	59	4	0	0	1
+2112	Vanilla	12	120	59	4	1	0	0
+2130	Shagreen File	99	27	42	4	0	0	0
+2143	Mandrel	99	25	39	4	1	0	0
+2144	Workshop Anvil	99	25	38	4	1	0	0
+2145	Zephyr Thread	99	25	40	4	1	0	0
+2153	Qiqirn Sandbag	12	0	50	4100	0	0	0
+2160	Troll Pauldron	12	0	50	4100	0	0	0
+2161	Troll Vambrace	12	0	50	4100	0	0	0
+2165	Qutrub Gorget	12	0	50	4100	0	0	0
+2167	Lamian Armlet	12	0	50	4100	0	0	0
+2227	Mamool Ja Collar	12	0	50	4100	0	0	0
+2230	Lam. Fire Cell	12	0	46	4100	0	0	0
+2231	Lam. Water Cell	12	0	46	4100	0	0	0
+2232	Lam. Earth Cell	12	0	46	4100	0	0	0
+2233	Lam. Wind Cell	12	0	46	4100	0	0	0
+2238	Strobe	12	585	61	4	0	1	1
+2239	Tension Spring	12	260	61	4	0	1	1
+2240	Inhibitor	12	397	61	4	0	1	1
+2241	Tension Spring II	12	530	61	4	0	1	1
+2242	Mana Booster	12	397	61	4	0	1	1
+2243	Loudspeaker	12	260	61	4	0	1	1
+2244	Scanner	12	585	61	4	0	1	1
+2245	Loudspeaker II	12	530	61	4	0	1	1
+2246	Accelerator	12	260	61	4	0	1	1
+2247	Scope	12	397	61	4	0	1	1
+2248	Pattern Reader	12	585	61	4	0	1	1
+2249	Accelerator II	12	1118	61	4	0	1	1
+2250	Shock Absorber	12	397	61	4	0	1	1
+2252	Analyzer	12	585	61	4	0	1	1
+2255	Volt Gun	12	397	61	4	0	1	1
+2256	Heat Seeker	12	585	61	4	0	1	1
+2258	Mana Jammer	12	260	61	4	0	1	1
+2259	Heatsink	12	585	61	4	0	1	1
+2260	Stealth Screen	12	397	61	4	0	1	1
+2261	Mana Jammer II	12	530	61	4	0	1	1
+2262	Auto-Repair Kit	12	260	61	4	0	1	1
+2263	Flashbulb	12	585	61	4	0	1	1
+2264	Damage Gauge	12	397	61	4	0	1	1
+2265	Auto-Repair Kit II	12	530	61	4	0	1	1
+2266	Mana Tank	12	260	61	4	0	1	1
+2267	Mana Converter	12	585	61	4	0	1	1
+2268	Mana Conserver	12	397	61	4	0	1	1
+2269	Mana Tank II	12	530	61	4	0	1	1
+2308	Mythril Coil	12	707	39	4	0	0	1
+2309	Homncl. Nerves	12	257	44	4	1	0	0
+2311	Mythril Gear Machine	12	396	39	4	0	0	1
+2334	Poroggo Hat	12	0	50	4100	0	0	0
+2336	Soulflayer Staff	12	0	50	4100	0	0	0
+2355	Ja Jas Chestplt.	12	0	0	12356	0	0	0
+2356	Gurfurlurs Helmet	12	0	0	12356	0	0	0
+2357	Medusas Armlet	12	0	0	12356	0	0	0
+2360	Golden Gear	12	906	39	4	0	0	1
+2409	Flame Holder	12	123	61	4	0	1	1
+2410	Ice Maker	12	123	61	4	0	1	1
+2411	Replicator	12	79	61	4	0	1	1
+2412	Hammermill	12	312	61	4	0	1	1
+2415	Turbo Charger II	12	0	61	4	0	0	1
+2416	Vivi-Valve II	12	1060	61	4	0	0	1
+2504	H. Qdv. Chestplate	12	0	50	4100	0	1	0
+2505	H. Qdv. Backplate	12	0	50	4100	0	1	0
+2510	Orc Helmet	12	0	50	4100	0	1	0
+2511	Orc Pauldron	12	0	50	4100	0	1	0
+2519	Yagudo Osode	12	0	50	4100	0	0	0
+2520	Yagudo Kote	12	0	50	4100	0	1	0
+2542	Goblin Mess Tin	12	0	50	4100	0	1	0
+2543	Goblin Weel	12	0	50	4100	0	1	0
+2545	Lynx Collar	12	0	50	4100	0	0	0
+2652	Gigas Helm	12	0	50	4100	0	0	0
+2653	Gigas Gauntlets	12	0	50	4100	0	0	0
+2702	Buckwheat Flour	12	400	59	4	0	0	0
+2710	Soba Noodles	12	194	59	4	0	0	1
+2853	Malebolge Mand.	12	0	39	4100	0	1	0
+2952	Phial of miasmal counteragent	12	35	33	4	0	0	1
+4665	Haste	1	2500	28	1676	0	1	0
+5148	Squid Sushi	12	301	53	1548	0	0	1
+5149	Sole Sushi	12	950	53	1548	0	0	1
+5150	Tuna Sushi	12	206	53	1548	0	0	1
+5153	Fatty Tuna Sushi	12	825	53	1548	0	0	1
+5162	Squid Sushi +1	12	322	53	1548	0	0	1
+5163	Sole Sushi +1	12	1092	53	1548	0	0	1
+5164	Ground Wasabi	12	519	59	1548	1	0	0
+5176	Bream Sushi	12	150	53	1548	0	0	1
+5177	Bream Sushi +1	12	225	53	1548	0	0	1
+5178	Dorado Sushi	12	441	53	1548	0	0	1
+5179	Dorado Sushi +1	12	661	53	1548	0	0	1
+5188	Peperoncino	12	460	56	1548	0	0	1
+5189	Vongole Rosso	12	620	56	1548	0	0	1
+5190	Carbonara	12	595	56	1548	0	0	1
+5191	Pescatora	12	915	56	1548	0	0	1
+5192	Boscaiola	12	715	56	1548	0	0	1
+5193	Nero di Seppia	12	660	56	1548	0	0	1
+5197	Peperoncino +1	12	575	56	1548	0	0	1
+5198	Vongole Rosso +1	12	1240	56	1548	0	0	1
+5199	Carbonara +1	12	1445	56	1548	0	0	1
+5200	Pescatora +1	12	2440	56	1548	0	0	1
+5201	Boscaiola +1	12	2720	56	1548	0	0	1
+5202	Nero Seppia +1	12	1760	56	1548	0	0	1
+5211	Arrabbiata	12	798	56	1548	0	0	1
+5212	Arrabbiata +1	12	2775	56	1548	0	0	1
+5213	Melanzane	12	200	56	1548	0	0	1
+5214	Melanzane +1	12	450	56	1548	0	0	1
+5215	Tentacle Sushi	12	225	53	1548	0	0	1
+5216	Tentacle Sushi +1	12	273	53	1548	0	0	1
+5219	Ikra Gunkan	12	67	53	1548	0	0	1
+5220	Ikra Gunkan +1	12	696	53	1548	0	0	1
+5236	Shungiku	12	56	59	1548	1	0	0
+5237	Shirataki	12	82	59	1548	0	0	0
+5238	Seafood Stewpot	1	1560	55	1580	0	0	1
+5239	Prm. Sfd. Stewpot	1	2028	55	1580	0	0	1
+5240	Prz. Sfd. Stewpot	1	2496	55	1580	0	0	1
+5327	Potion Drop	12	332	33	1540	0	0	1
+5328	Hi-Potion Drop	12	285	33	1540	0	0	1
+5357	Ether Drop	12	415	33	1540	0	0	1
+5358	Hi-Ether Drop	12	573	33	1540	0	0	1
+5542	Gateau aux Fraises	1	587	57	1580	0	0	1
+5543	Midwinter Dream	1	1175	57	1580	0	0	1
+5544	Crab Stewpot	1	735	55	1580	0	0	1
+5545	Prm. Crab Stewpot	1	1163	55	1580	0	0	1
+5546	Prz. Crab Stewpot	1	1592	55	1580	0	0	1
+5547	Beef Stewpot	1	600	55	1580	0	0	1
+5548	Prm. Beef Stewpot	1	1200	55	1580	0	0	1
+5549	Prz. Beef Stewpot	1	1063	55	1580	0	0	1
+5550	Buche au Chocolat	1	560	57	1580	0	0	1
+5551	Sylvan Excursion	1	1190	57	1580	0	0	1
+5552	Black Pudding	1	1038	57	1580	0	0	1
+5553	Dusky Indulgence	1	1297	57	1580	0	0	1
+5554	Squirrels Delight	1	400	57	1548	0	0	1
+5555	Flurry Courante	1	616	57	1580	0	0	1
+5556	Seraphs Kiss	12	900	57	1548	0	0	1
+5557	Mont Blanc	1	128	57	1580	0	0	1
+5558	Golden Royale	1	132	57	1580	0	0	1
+5559	Mille-Feuille	1	128	57	1580	0	0	1
+5560	Elysian Eclair	1	132	57	1580	0	0	1
+5563	Orobon Meat	12	280	59	1548	0	0	0
+5572	Irmik Helvasi	1	415	57	1580	0	0	1
+5573	Irmik Helvasi +1	1	441	57	1580	0	0	1
+5577	Sutlac	1	300	57	1580	0	0	1
+5578	Sutlac +1	1	375	57	1580	0	0	1
+5611	Angler Stewpot	1	942	55	1580	0	0	1
+5612	Prm. Ang. Stewpot	1	1020	55	1580	0	0	1
+5613	Prz. Ang. Stewpot	1	1245	55	1580	0	0	1
+5614	Konigskuchen	1	540	57	1580	0	0	1
+5615	Uberkuchen	1	100	57	1580	0	0	1
+5616	Lebkuchen House	1	180	57	1580	0	0	1
+5617	Lebkuchen Manse	1	200	57	1580	0	0	1
+5623	Tonno Rosso	12	388	56	1548	0	0	1
+5624	Tonno Rosso +1	12	392	56	1548	0	0	1
+5625	Maple Cake	1	299	57	1580	0	0	1
+5626	Silken Siesta	1	260	57	1580	0	0	1
+5627	Yogurt Cake	1	312	57	1580	0	0	1
+5628	Silken Smile	1	397	57	1580	0	0	1
+5629	Orange Cake	1	265	57	1580	0	0	1
+5630	Silken Squeeze	1	312	57	1580	0	0	1
+5631	Pumpkin Cake	1	254	57	1580	0	0	1
+5633	Chocolate Cake	1	519	57	1580	0	0	1
+5634	Silken Spirit	1	648	57	1580	0	0	1
+5644	Jack-o'-Pie	12	200	57	1548	0	0	1
+5645	Witch Nougat	12	80	57	1548	0	0	1
+5646	Bloody Chocolate	12	200	57	1548	0	0	1
+5653	Cherry Muffin	12	61	57	1548	0	0	1
+5654	Cherry Muffin +1	12	90	57	1548	0	0	1
+5655	Coffee Muffin	12	20	57	1548	0	0	1
+5656	Coff. Muffin +1	12	30	57	1548	0	0	1
+5658	Ortolana	12	274	56	1548	0	0	1
+5659	Ortolana +1	12	342	56	1548	0	0	1
+5663	Salmon Sushi	12	523	53	1548	0	0	1
+5664	Salmon Sushi +1	12	615	53	1548	0	0	1
+5691	Shrimp Sushi	12	457	53	1548	0	0	1
+5692	Shrimp Sushi +1	12	745	53	1548	0	0	1
+5693	Octopus Sushi	12	532	53	1548	0	0	1
+5694	Octopus Sushi +1	12	341	53	1548	0	0	1
+5718	Cream Puff	12	260	57	1548	0	0	1
+5719	Marinara	12	1497	56	1548	0	0	1
+5720	Marinara +1	12	519	56	1548	0	0	1
+5721	Crab Sushi	12	93	53	1548	0	0	1
+5722	Crab Sushi +1	12	165	53	1548	0	0	1
+5727	Zaru Soba	12	400	56	1548	0	0	1
+5728	Zaru Soba +1	12	500	56	1548	0	0	1
+5729	Bavarois	1	420	57	1580	0	0	1
+5730	Bavarois +1	1	440	57	1580	0	0	1
+5745	Cherry Bavarois	1	200	57	1580	0	0	1
+5746	Cherry Bavarois +1	1	945	57	1580	0	0	1
+5779	Cherry Macaron	12	15	57	1548	0	0	1
+5780	Coffee Macaron	12	57	57	1548	0	0	1
+5781	Kitron Macaron	12	120	57	1548	0	0	1
+5782	Sugar Rusk	12	30	57	1548	0	0	1
+5783	Chocolate Rusk	12	90	57	1548	0	0	1
+5784	Coconut Rusk	12	150	57	1548	0	0	1
+5789	Moat Carp	1	0	0	13896	0	0	0
+6063	Fruit Parfait	1	287	57	1580	0	0	1
+6064	Queens Crown	1	426	57	1580	0	0	1
+6219	Warthog Stewpot	1	0	55	1580	0	0	1
+6220	Prm. Wt. Stewpot	1	1380	55	1580	0	0	1
+6221	Prz. Wt. Stewpot	1	2070	55	1580	0	0	1
+6225	C. Coalescence	12	0	57	1548	0	0	1
+6458	Soy Ramen	12	200	56	1548	0	0	1
+6459	Soy Ramen +1	12	479	56	1548	0	0	1
+6460	Miso Ramen	12	200	56	1548	0	0	1
+6461	Miso Ramen +1	12	479	56	1548	0	0	1
+6462	Salt Ramen	12	200	56	1548	0	0	1
+6463	Salt Ramen +1	12	479	56	1548	0	0	1
+6538	Altana's Repast	1	0	52	1580	0	0	1
+6539	Altanas Repast +1	1	0	52	1576	0	0	1
+6540	Altanas Repast +2	1	0	52	1576	0	0	1
+9032	Strobe II	12	585	61	4	0	0	1
+9033	Tension Spring III	12	540	61	4	0	0	1
+9035	Tranquilizer II	12	810	61	4	0	0	1
+9041	Coiler II	12	607	61	4	0	0	1
+9043	Stealth Screen II	12	540	61	4	0	0	1
+9052	Golden Coil	12	850	39	4	0	0	1
+9053	Platinum Gear	12	800	39	4	0	0	1
+9065	Inhibitor II	12	0	61	4	0	0	1
+9066	Amplifier	12	0	61	4	0	0	1
+9067	Repeater	12	0	61	4	0	0	1
+9074	Regulator	12	675	61	4	0	0	1
+9131	Tension Spring IV	12	756	61	4	0	0	1
+9132	Heat Capacitor II	12	742	61	4	0	0	1
+9134	Tranquilizer III	12	700	61	4	0	0	1
+9135	Amplifier II	12	756	61	4	0	0	1
+9145	Orichalcum Gearbox	12	0	39	4	0	0	1
+9196	Ramen Noodles	12	310	59	4	0	0	1
+9200	Wasabi	12	254	59	4	0	0	0
+9201	Bamboo Shoots	12	259	59	4	0	0	0
+9774	Orc Offering	12	933	50	4	0	0	0
+9775	Quadav Offering	12	933	50	4	0	0	0
+9776	Yagudo Offering	12	933	50	4	0	0	0
+9777	Goblin Offering	12	962	50	4	0	0	0
+9880	Tension Spring V	12	0	61	4	0	0	1
+9882	Tranquilizer IV	12	962	61	4	0	0	1
+9885	Magniplug	12	600	61	4	0	0	1
+9886	Magniplug II	12	962	61	4	0	0	1
+9887	Arcanoclutch	12	600	61	4	0	0	1
+9888	Arcanoclutch II	12	962	61	4	0	0	1
+9889	Truesights	12	0	61	4	0	0	1
+12415	Shell Shield	1	111	16	2052	0	0	0
+12434	Genbus Kabuto	1	0	0	63572	0	0	0
+13688	Hi-potion Tank	1	1237	26	3084	0	0	0
+13689	Hi-ether Tank	1	1650	26	3084	0	0	0
+14018	Gigas Bracelets	1	300	19	2052	0	0	0
+14531	Bannaret Mail	1	3965	18	3108	0	0	1
+14541	Taikyoku Kenpogi	1	1321	18	3108	0	0	1
+14957	Aiming Gloves	1	2053	19	3108	0	0	1
+15526	Regen Collar	1	64	22	3108	0	0	1
+15610	Sturdy Trousers	1	138	20	3108	0	0	1
+15611	Sturdy Slacks	1	781	20	3108	0	0	1
+15889	Augmenting Belt	1	86	23	3108	0	0	1
+16078	Blissful Chapeau	1	664	17	3108	0	0	1
+16603	Halo Claymore	1	4686	4	3108	0	0	1
+16613	Spirit Sword	1	4400	3	3108	0	0	1
+16667	Light Axe	1	148	5	2052	0	0	0
+17029	Bouncer Club	1	460	11	2052	0	0	0
+17071	Heat Rod	1	544	11	2052	0	0	0
+17072	Liliths Rod	1	2295	11	2052	0	0	0
+17076	Earth Wand	1	400	11	2052	0	0	0
+17116	Misery Staff	1	447	12	2052	0	0	0
+17291	Flame Boomerang	1	1152	13	2052	0	0	0
+17305	Cluster Arm	12	459	15	2052	0	0	0
+17415	Shellbuster	1	98	11	2052	0	0	0
+17954	Jolt Axe	1	942	5	3108	0	0	1
+17957	Navy Axe	1	3994	5	3108	0	0	1
+18029	Piercing Dagger	1	241	2	3108	0	0	1
+18035	Deathbone Knife	1	825	2	3108	0	0	1
+18067	Keen Zaghnal	1	622	7	3108	0	0	1
+18117	Gimlet Spear	1	250	8	3108	0	0	1
+18122	Broach Lance	1	1300	8	3108	0	0	1
+18427	Hanafubuki	1	2993	9	3108	0	0	1
+18444	Tsurugitachi	1	3362	10	3108	0	0	1
+18488	Assailant's Axe	1	225	6	3108	0	0	1
+18493	Regiment Kheten	1	5104	6	3108	0	0	1
+18586	Flexible Pole	1	2373	12	3108	0	0	1
+18591	Pastoral Staff	1	1087	12	3108	0	0	1
+18747	Smash Cesti	1	713	1	3108	0	0	1
+18755	Noble Himantes	1	1200	1	3108	0	0	1
+18853	Spirit Maul	1	1718	11	3108	0	0	1
+18945	Jet Sickle	1	10230	7	3108	0	0	1
+19009	Brass Grip	1	75	62	2084	0	0	1
+19010	Brass Grip +1	1	100	62	2080	0	0	1
+19013	Mythril Grip	1	1209	62	2084	0	0	1
+19014	Mythril Grip +1	1	1400	62	2080	0	0	1
+19019	Platinum Grip	1	1536	62	2084	0	0	1
+19020	Platinum Grip +1	1	1235	62	2080	0	0	1
+19046	Reaver Grip	1	0	62	2084	0	0	1
+19047	Reaver Grip +1	1	4262	62	2080	0	0	1
+21380	Vanir Battery	1	0	15	2052	0	0	0
+21661	Rune Algol	1	0	4	2052	0	0	0
+21662	Raetic Algol	1	0	4	2080	0	0	1
+21663	Raetic Algol +1	1	0	4	2080	0	0	1
+22204	Nepenthe Grip	1	0	62	2084	0	0	1
+22205	Nepenthe Grip +1	1	0	62	2080	0	0	1
+22206	Gracile Grip	1	0	62	2084	0	0	1
+22207	Gracile Grip +1	1	0	62	2080	0	0	1
+28568	Resolution Ring	1	0	25	3108	0	0	1

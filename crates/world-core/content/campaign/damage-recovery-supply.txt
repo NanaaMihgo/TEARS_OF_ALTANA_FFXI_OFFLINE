@@ -1,0 +1,4 @@
+# Authored NPC alternative on the existing reachable Southern supplier.
+FFXI_DAMAGE_RECOVERY_SUPPLY 1
+source 1 spell.poisona.southern 230 17719424 4622 gil 800 no-resale
+source 1 spell.blindna.southern 230 17719424 4624 gil 1600 no-resale

@@ -1,0 +1,16 @@
+NATIVE_RECIPIENT_PACKETS 1
+policy additive-recipient-grammar save141 journal125 same-payload-extent no-new-policy-grant preserve-PET-PCR-MAAT-Fountain-identities
+aim 0xf201 ranger-normal 0xf120
+aim 0xf202 ranger-eagle-eye 0xf121
+aim 0xf211 samurai1 0xf131
+aim 0xf212 samurai2 0xf132
+aim 0xf213 samurai3 0xf133
+grammar reserved-aim-namespace0xf200-0xf2ff exact-Maat-Ranger-or-Samurai-caster exact-actual-paid-clock Player-or-own-exact-generation-PET no-legacy-retarget
+fountain Honor0x010d0002 Silencega359 Paralyga356 actual-paid-primary-PCR Player-Companion-ownPET native-target-byte0-6 unchanged-costs240tick-cast range20 radius10 duration7200-10800
+secret cone0xf140 Special Unknown area radius8 height3 half-angle45 raw250 real-pose-LOS no-hate-gate
+secret eagle0xf141 Ranged Unknown single raw800 range25 original-impact-time-hate-selection no-new-lock-record
+technique 0xf111 WAR-heavy 0xf112 MNK-flurry 0xf113 THF-piercing Special existing-multiplier-once Unknown
+player-eagle 0xf150 Ranged original-special-channel500percent spent-ammo-recast no-TP-return
+pet-fixed-physical actual-modified-PET-defense original-loadout-physical-damage function then-existing-typed-mitigation-once no-weapon-form-guess
+target living-placed-active-friendly same-scene-population exact-PET-generation snapshot-then-revalidate no-hostilePET no-last-known-center no-Hero-fallback
+history source-event-before-consume captured-recipient-and-action-tag ordinary-action1-Melee preserved legitimate-zero-target-Hero preserved

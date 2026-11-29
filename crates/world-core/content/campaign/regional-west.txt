@@ -1,0 +1,41 @@
+# Checked owned entity-name rows; no raw client resources are distributed.
+# Source names/IDs/rows and fingerprints verified against bounded tables on 2026-10-25.
+# Role, X/Z offsets, bodies, combat stats, drops, gil, objectives and visual proxies are authored offline policy.
+# Offset Y is grounded/cleared by the baker against cached collision; these are not retail spawn placements.
+# Visual keys explicitly select reusable proxies; no retail actor/model join is asserted.
+# Field Manuals offer authored once-per-area, job-bound three-victory local work, not a retail quest claim.
+FFXI_REGIONAL_CONTENT 1
+area 106 combat 6826 0x8685e7a0f87d4fe5 0xb297813519156883 1 10 0x0106a2cd 3 100 150
+actor 106 0x0106a006 6 Huge_Hornet hostile 0 -25 1000 1 48 8 100 40 846 bee
+actor 106 0x0106a00e 14 Tunnel_Worm hostile 0 45 1001 3 78 12 125 120 936 worm
+actor 106 0x0106a012 18 Ding_Bats hostile 35 -55 1002 5 102 14 188 200 922 bat
+actor 106 0x0106a0d3 211 Rock_Lizard hostile 40 -75 1003 8 140 18 275 320 852 lizard
+actor 106 0x0106a0d8 216 Young_Quadav hostile 45 -95 1004 10 170 22 325 400 936 quadav
+actor 106 0x0106a2cd 706 Field_Manual interactable 3 -4 0 0 0 0 0 0 0 anchor
+area 107 combat 6827 0xba208fac3f3a8b02 0xb297813519156883 1 10 0x0106b2b9 3 100 150
+actor 107 0x0106b007 7 Huge_Hornet hostile -15 -20 1005 1 48 8 100 40 846 bee
+actor 107 0x0106b00e 14 Tunnel_Worm hostile -20 -40 1006 3 78 12 125 120 936 worm
+actor 107 0x0106b012 18 Ding_Bats hostile -40 -50 1007 5 102 14 188 200 922 bat
+actor 107 0x0106b0ab 171 Rock_Lizard hostile -40 -80 1008 8 140 18 275 320 852 lizard
+actor 107 0x0106b0bd 189 Young_Quadav hostile -45 -65 1009 10 170 22 325 400 936 quadav
+actor 107 0x0106b2b9 686 Field_Manual interactable -4 -3 0 0 0 0 0 0 0 anchor
+area 108 combat 6828 0x4943a6ade2f6a919 0xb297813519156883 11 20 0x0106c249 3 200 300
+actor 108 0x0106c001 1 Mist_Lizard hostile 0 -25 1010 12 215 23 375 480 852 lizard
+actor 108 0x0106c00d 13 Rock_Eater hostile -5 -45 1011 15 285 29 450 600 936 worm
+actor 108 0x0106c034 52 Huge_Wasp hostile -30 -45 1012 18 360 37 525 720 846 bee
+actor 108 0x0106c058 88 Veteran_Quadav hostile -20 -35 1013 20 420 43 575 800 936 quadav
+actor 108 0x0106c249 575 Field_Manual interactable 0 -6 0 0 0 0 0 0 0 anchor
+area 109 combat 6829 0x115d30c2779b78cf 0xb297813519156883 21 30 0x0106d2a2 3 300 450
+actor 109 0x0106d009 9 Bog_Bunny hostile -25 5 1014 22 460 46 625 880 856 rabbit
+actor 109 0x0106d00d 13 Night_Bats hostile -45 5 1015 25 580 45 663 1000 922 bat
+actor 109 0x0106d005 5 Snipper hostile -35 15 1016 28 700 51 700 1120 936 crab
+# Fixed lower-floor camp spot: cached standing/footprint support at Y=-25;
+# All 21 direct approach samples remain supported, clear of the Manual/Bunny/Bats.
+actor 109 0x0106d038 56 Goobbue hostile -50 8 1017 30 800 54 725 1200 0 goobbue
+actor 109 0x0106d2a2 662 Field_Manual interactable -5 0 0 0 0 0 0 0 0 anchor
+area 110 combat 6830 0xcdd35bf136ed07b2 0xb297813519156883 31 40 0x0106e25a 3 400 600
+actor 110 0x0106e007 7 Death_Wasp hostile 0 -25 1018 32 900 58 750 1280 846 bee
+actor 110 0x0106e00b 11 Moon_Bat hostile 30 -35 1019 35 1050 64 788 1400 891 bat
+actor 110 0x0106e00e 14 Goobbue_Farmer hostile 40 -50 1020 38 1220 68 825 1520 0 goobbue
+actor 110 0x0106e02f 47 Copper_Quadav hostile 40 -75 1021 40 1340 72 850 1600 936 quadav
+actor 110 0x0106e25a 592 Field_Manual interactable -4 -3 0 0 0 0 0 0 0 anchor

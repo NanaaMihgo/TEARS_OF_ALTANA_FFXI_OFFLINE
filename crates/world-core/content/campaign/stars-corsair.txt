@@ -1,0 +1,8 @@
+# Authored COR controller on unchanged verified WAR body; no retail arena certification.
+FFXI_CORSAIR_STARS 1
+trial 17 2332 139 3300 0
+source 17 147 0x01093024 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-COR-controller no-population-mutation
+policy maat-quick-draw-each-think damage100-through-shared-player-damage no-cards
+policy wild-card-once-half-hp used-bit-only concession-rule-unchanged no-double-rewards no-exp-or-resource-grants

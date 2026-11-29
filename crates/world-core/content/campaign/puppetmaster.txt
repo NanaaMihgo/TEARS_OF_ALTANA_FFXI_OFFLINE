@@ -1,0 +1,22 @@
+FFXI_PUPPETMASTER 1
+record PUP1 revision1 fixed1024 separate-PET1280 legacy-profile5-no-earned-history
+policy era immediately-before-June2010 level75 historical-Activate1200s Deactivate60s Retrieve10 Repair15 Overdrive60s
+policy authored capacities frame-head matrices skillcurves combatnumbers spellWSeligibility castcadence burdens oilpotency meritpotency
+policy authored maneuvers3 oldest-replaced duration3600ticks sharedrecast600 activationburden45 gain25 heatsinkgain15 decay1per60 threshold100 overload-excess60-min600-max7200
+policy authored overload-reduces-combat50percent Overdrive-no-overload-while-active attack-defense150percent accuracy-plus30 speed50percent duration3600 no-resource-grant
+policy authored Repair-equipped-oil18731-18733 consumeonce Regen10-20-30-per180ticks duration5400 relative-phase-retained no-instant-heal
+policy authored AI-finite-ownMP TP1000 WS frame-and-earned-skill gated spells head-and-frame-and-earned-skill cure-cleanse-support-enfeeble-elemental-drain-aspir
+policy candidates54 thirteen-proven-presence fortyone-unresolved no-complete-era-census-claim later-eight2011-excluded
+policy no-decode-grants no-travel-heal no-masterMP no-companion-resource-alias generation-scene-population-assembly-bound-paid-actions
+policy authored resources effectivelevelL Harlequin-HP100+11L-MP45+5L Valoredge-HP140+16L-MP0 Sharpshot-HP110+12L-MP0 Stormwaker-HP80+9L-MP80+9L AutoRepair-HPpercent10-15 ManaTank-MPpercent10-20 no-current-resource-grant
+policy authored skillcaps Harlequin3L-2L-2L Valoredge4L-L-0 Sharpshot3L-4L-0 Stormwaker2L-L-4L matching-head-plus-floorLover3 skillaward-completed-eligible-melee-ranged-attempt35percent-completed-spell50percent-onepoint
+policy authored merit mainPUP75-only skillplus2perrank Activate-minus40seconds Repair-minus3seconds FineTuning-ACC-EVA5-MagicDefense2percent Optimization-ATK-DEF-MagicATK5percent-perrank
+policy authored RoleReversal-absolute-currentHP-swap-clamp-living-noMP recast300minus30peradditionalrank Ventriloquy-selected-enemy-CEVE-exactswap recast60minus5peradditionalrank
+policy authored AI single-action-PETchannel melee15tickwindup ranged60tickwindup spells120tickwindup spellcadence1200ticks ManaBooster900 TacticalProcessor-minus120 ManaChanneler-plus300 rangedcadence1200 DrumMagazine600 no-distanceaccuracy-penalty
+policy authored spells Cure30-90-180-360-550plus-skillover3 costs8-24-46-88-135 thresholds0-50-120-200-280 cleanse12 ProtectShell15 Haste40 elemental12 DrainAspir20 ManaConserver90percent ManaChanneler120percent floor-order
+policy authored spellpriority injured-before-cleanse-before-support-before-enfeeble-before-offense HPthreshold65percent-plus-light5-perstack DamageGauge90percentthreshold Soulsoother-cleanse-party Spiritreaver-Drain-belowhalfHP-Aspir-belowthirdMP elemental-maneuver-and-Scanner-selection
+policy authored WS1000TP minimumskill50 second100 third150 Inhibitor-waits1250TP frameHarlequin-Slapstick-Knockout-MagicMortar Valoredge-ChimeraRipper-StringClipper-CannibalBlade Sharpshot-Arcuballista-Daze-ArmorPiercer Stormwaker-Slapstick no-2011WS
+policy authored attachments TensionSpring-Attuner-ATK Accelerator-PatternReader-Replicator-EVA ArmorPlate-Analyzer-Equalizer-Schurzen-DEF-and-reduction Stabilizer-HeatSeeker-TargetMarker-ACC Dynamo-criticalbonus Coiler-extra-strike VoltGun-extra-magic Hammermill-WSstun
+policy authored attachment-actions Strobe-CE1VE1200 Flash-blind ShockAbsorber-Stoneskin100plus25earth Eraser-selfcleanse-consume-maneuvers Converter-HP10percent-toMP Economizer-MP30plus20dark-consume-maneuvers actionclock1800
+policy authored attachment-approximations ReactiveShield-ATK-assistance Replicator-EVA-assistance Analyzer-DEF-and-reduction Equalizer-DEF-and-reduction Schurzen-DEF-assistance no-retail-reflection-shadow-adaptive-analysis-lethal-rescue-formula-claim
+policy authored StealthScreen-outgoingdamageenmity75percent SmokeScreen-Sharpshot-outgoingdamageenmity75percent OpticFiber-doubles-static-attachment-combatbonus ManaJammer-SteamJacket-magicreduction Tranquilizer-resistadjustmentminus10 IceMaker-magicATK FlameHolder-WSdamage TurboCharger-meleecadence

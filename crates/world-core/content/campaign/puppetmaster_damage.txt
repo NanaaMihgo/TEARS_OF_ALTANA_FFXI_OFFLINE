@@ -1,0 +1,28 @@
+FFXI_PUPPETMASTER_DAMAGE 1
+extent PDM1 revision1 fixed1024 header64 actors2x256 tail448zero after-complete132 save133 journal117 command192 UI1498
+policy opt-in prior-PCT earned-Starter quiet-Endracion no-adoption-binding-RNG-resources-clocks-or-history PUP-remains-gated
+policy authored-coefficients-not-preJune2010-formula-proof preserve-all-earlier-SOURCE-identities-and-records no-new-action
+reference https://www.ffxiah.com/item/2414/steam-jacket reproduced-help successive-same-type-damage
+reference https://de.ffxiah.com/item/2414/steam-jacket indexed-only Garuda.Midnightmemory2008-06-13-09:39:40 physical-colibri-and-repeat-FireIII Water-overload-reset-claims-not-durable-verified
+reference https://ffxiclopedia.fandom.com/wiki/Talk%3ASteam_Jacket dated2008-2009-uncertainty physical-coverage-and-element-reset-unsettled
+reference https://www.ffxiah.com/item/2329/smoke-screen reproduced-help accuracy-down-evasion-up indexed2008-Midnightmemory-scaling-not-certified
+reference https://www.ffxiah.com/item/2255/volt-gun/?stack=1 reproduced-help additional-Lightning
+reference https://forum.square-enix.com/ffxi/threads/16436 October28-2011 later-Steam-maximum-Volt-capacity-and-skill-formula-excluded
+policy Steam2414 equipped-Water1-no-overload four-families-Slashing-Piercing-Blunt-includingH2H-Magic-all-elements third-consecutive-packet pre-packet-history
+policy Steam-percent30-35-40-byWater plus3-timesWater-timesOpticMinus1 cap50 after-ordinary-PAX-Analyzer-Equalizer before-Schurzen-finite-pools
+policy Steam-only-positive-actualHP-commit same-family-count-cap3 changed-family1 unknown-unsupported-positive-clears periodic-HPcost-ignore no-miss-interception-fullabsorption-zero-training
+policy Steam-independent-attacker no-source-epoch no-tick-dedup each-true-packet-counts aggregated-multihit-once reset-Water-loss-overload-removal-config-generation-death-deactivation-area-departure no-idle-expiry
+policy Smoke2329 all-compatible-frames Dark0-3 accuracy-minus5timesDark-percent exactly-once-after-final-melee-ranged-conversion-Scope physicalEVA-plus5timesDark-timesOptic no-spellACC no-enmity-substitute keep-StealthScreen
+policy Smoke-fallback-accuracy-private-header32-40 default-adoption-zero unadopted-no-draw actual-Smoke-active-SKLdisabled-roll-only lazy-seed0x50444d3141434331 xorshift64-left13-right7-left17-upper32-mod100-strict-less-than-chance one-draw queries-refusals-no-seed independent-ActorVolt-streams arrival-retire-Continue-preserve
+policy Volt2255 no-flatATK positive-actual-ordinary-melee-HP-only genuine-Coiler-contact-included exact-live-source-and-target no-zero-defense-absorption-ranged-WS-Bash-spell-periodic-retaliation-added-roll
+policy Volt-chance10-20-35-50-byThunder raw1-plusLevel-div10-plus3timesThunder-timesOptic no-maneuver-consumption
+policy Volt-independent-lazy-RNG literal-PDM-Volt-1 fingerprint-owner-tag1Player2Hostile-u32ID-generation-u32-assembly-u64-OR1 xorshift64-left13-right7-left17-upper32-mod100
+policy Volt-bind-no-seed actual-eligible-roll-only Continue-preserves-stream same-generation-area-preserves-RNG-clears-Steam replacement-clears no-adoption-query-refusal-draw
+policy Volt-Magical-Unknown-action2255-roleAdditional actual-Lightning-resistance-immunity-MDEF-Shell-finite-pools-once no-cast-Scanner-Tranquilizer-burst-chain-extraTP-contact-reaction-or-recursion ordinary-damage-enmity
+form authored-npc 0x010ce016 Rojgnoj-Monk Blunt explicit-row-only not-name-derived
+form authored-pup-frame Valoredge-Slashing Harlequin-Sharpshot-Stormwaker-Blunt actual-normal-ranged-Piercing-at-producer
+form authored-pup-action 402Blunt 403Blunt 404MagicLight 405Slashing 406Slashing 407Slashing 408Piercing 409Piercing 410Piercing 468Blunt 469Blunt current-engine-forms-not-native-formula-proof
+form Ready-only-existing-MagicDamage-declaration-MagicalUnknownElement all-other-Ready-Unknown genericPETKind-Unknown
+form actual-weapon-category H2H-Club-Staff-Blunt Dagger-Polearm-Archery-Marksmanship-Piercing Sword-GreatSword-Axe-GreatAxe-Scythe-Katana-GreatKatana-Slashing Throwing-defensives-Unknown mixed-offhand-Unknown-at-producer
+form Spell-existing-skillchains-spell_element-from-actual-effect-metadata explicit-EnspellI-II-six-elements-SpikesFireIceLightning-StunLightning-BioI-II-III-Drain-AspirDark-DiaI-II-III-DiagaLight otherwise-MagicalUnknownElement no-arbitrary-ID-or-name-derived-element
+policy DamageFlavor-Unknown-Physical4-MagicalOptionalElement-BreathOptionalElement-Fixed H2H-SteamBlunt breath-fixed-notMagic unknown-producer-coverage-open native-boss-PET-recipient-gaps-open full-job-trial-toolkit-admission-separate

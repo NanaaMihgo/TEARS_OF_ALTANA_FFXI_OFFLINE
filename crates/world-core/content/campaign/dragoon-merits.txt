@@ -1,0 +1,17 @@
+# Pre-June2010 category names and old G1 recast cuts; shared rank costs authored.
+FFXI_DRAGOON_MERITS 1
+record DGW1 revision1 fixed64 earned-not-granted six-AF-nine-merits-quested-Polearm
+category group1 DRG row-cap5 total-cap10 cost1 level75
+category group2 DRG row-cap5 total-cap10 cost1 level75
+merit 1 ancientcirclerecast Ancient_Circle_Recast
+merit 1 jumprecast Jump_Recast
+merit 1 highjumprecast High_Jump_Recast
+merit 1 superjumprecast Super_Jump_Recast
+merit 1 spiritlinkrecast Spirit_Link_Recast
+merit 2 deepbreathing Deep_Breathing
+merit 2 angon Angon
+merit 2 empathy Empathy
+merit 2 strafe Strafe
+policy shared-earned-pool staged-spend-and-respec independent-group-totals no-free-ranks authored-cost1
+policy old-G1-seconds AncientCircle20 Jump3 HighJump6 SuperJump6 SpiritLink6 per-rank
+policy authored-G2 DeepBreathing900seconds-minus150-extra Angon30seconds-plus15-extra Empathy-one-effect-per-rank Strafe-plus5accuracy-per-rank

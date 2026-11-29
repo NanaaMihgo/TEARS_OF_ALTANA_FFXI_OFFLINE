@@ -1,0 +1,19 @@
+FFXI_BARD_TEMPO 1
+record BTM1 revision1 fixed16384 zero-absent explicit-adoption canonical-little-endian
+layout header64 receipts534x16 used8608 tail7776-zero
+header magic0-8 revision8-u32 adopted12-u8 zero13-16 identity16-u64 zero24-64
+receipt base0-u32 observed4-u32 subject8-u16 native10-u8 March11-u8 hands12-u8 companion-level13-u8 companion-native14-u8 companion-cycle-percent15-u8
+channels PlayerSpell0-208 CompanionSpell208-496 six48 Dark496-507 Reprisal507 Summon508-527 PlayerMelee527 CompanionMelee528-534
+subjects PlayerSpell-native CompanionSpell-paid-native Dark-definition-spell_id Reprisal0 Summon-enum melee0
+companion 0Cure 1Stone 2-28-supported2-28 29Raise 30RaiseII 31Cura 32Curaga 33CuragaII 34CuragaIII 35CuragaIV 36support-aliases 37Stoneskin 38Paralyna 39Silena 40Poisona 41Blindna 42Stona 43Viruna 44Cursna 45Esuna 46Erase 47Sacrifice
+policy capture-native0-43 March0-43 total-min43-native-plus-March no-live-recomputation
+policy spell-paid-max1-floor-base-times-100-minus-total-over100 combined-native-and-March once-only no-casting-speed-change
+policy melee-paid-max30-floor-base-times-100-plus-native-over-100-plus-total frozen-base-pipeline TP-hands-impact15-21-pose30-unchanged
+policy empty-allzero occupied-positive-base observed0-through-base valid-subject magic-hands0 melee-hands1-2 actual-reduction-only
+policy companion-melee-proof-only level1-75 effect-native0-43 capture-native-at-least-effect final-cycle-percent1-255 exact-historical-loadout-native-haste-multiplier-base-and-hands other-channels-zero-proof
+policy capture-empty-channel-only valid-no-reduction-false no-payment-no-receipt no-implicit-adoption
+policy observe-exact-subject unchanged-or-decreasing-actual-clock no-independent-tick no-query-mutation
+policy effective-raw-saturating-sub-base-minus-paid maturity-only-nonpending exact-unchanged-receipt-consumption
+policy pending-includes-ready-released-unsettled zero-observed-retained-while-pending guarded-legacy-clear-before-consume
+policy explicit-retire-reset-replacement depart-clears-only-PlayerMelee retains-spells-and-companion-melee
+scope pure-receipts-no-clock-clear-no-resource-stat-effect-source-job-admission actual-producer-context-and-capability-owned-by-authority

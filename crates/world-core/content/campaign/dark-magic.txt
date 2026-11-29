@@ -1,0 +1,39 @@
+# Pre-June-2010 identities/eligibility; effects, prices and resistance are authored offline.
+# Windower Resources locally retained target/windower-spells.lua supplies IDs,
+# native job levels and MP. Current 0.5s Absorb timing is NOT adopted.
+# Official Dec19,2006 update established 2s Absorb casts:
+# https://www.playonline.com/pcd/update/ff11us/20061219WH3cX1/detail.html
+# Absorb-TP DRK45 introduced July25,2006; October19 made actual enemy TP matter:
+# https://www.playonline.com/pcd/update/ff11eu/200607250AM5Q2/detail.html
+# https://www.playonline.com/pcd/update/ff11us/20061017UJ0a71/detail.html
+# DrainII62/DreadSpikes71 introduced March8,2007, 180s recast/60s duration:
+# https://www.playonline.com/pcd/update/ff11eu/20070308tgD5b1/detail.html
+# Absorb-ACC61 introduced March11,2008. Partial resists shorten Absorb duration:
+# https://www.playonline.com/pcd/update/ff11us/20080311cPxl31/detail.html
+# No AspirII78, Absorb-Attri91, DrainIII99, NetherVoid78 or Trust additions.
+FFXI_DARK_MAGIC 1
+record DKM1 revision1 fixed128 separate-learned-spells
+policy paid-scroll-main-learning native-main-or-effective-support-casting
+policy supplier-area230 actor0x010e6061 Endracion price200-per-native-level
+policy paid-on-start pause-freezes interruption-death-job-travel-retain-recast
+policy dark-seal-on-accepted-dark-cast accuracy25 no-casttime-bonus
+policy transfer-cap5-plus-level-div5-max20 duration90s source-single-target-per-area
+policy different-source-replaces-all-stat-transfers travel-clears-all-stat-transfers
+policy absorb-tp-cap300 consumes-only-actual-enemy-tp
+policy enemy-tp-one-source-per-area cap3000 actual-damage-received60 dealt100 no-miss-gain
+policy enemy-tp-source-change-drops-old-pool travel-death-job-clears no-swap-grant
+policy existing-scripted-enemy-WS-timing-retained spends-real-pool-if-present full-enemy-TP-system-future
+policy drainII-final-damage-heals excess-boosts-maxHP cap-half-base-maxHP duration60s
+policy dread-spikes-post-damage no-lethal-revival no-undead cap-half-base-maxHP duration60s
+# spell sidecar-id owned-id native-level MP cast-ticks recast-ticks scroll-id price
+spell 1 266 43 33 120 3600 40130 8600
+spell 2 267 41 33 120 3600 40131 8200
+spell 3 268 35 33 120 3600 40132 7000
+spell 4 269 37 33 120 3600 40133 7400
+spell 5 270 39 33 120 3600 40134 7800
+spell 6 271 31 33 120 3600 40135 6200
+spell 7 272 33 33 120 3600 40136 6600
+spell 8 275 45 33 120 3600 40137 9000
+spell 9 242 61 33 120 3600 40138 12200
+spell 10 246 62 37 180 10800 40139 12400
+spell 11 277 71 78 180 10800 40140 14200

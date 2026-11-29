@@ -1,0 +1,8 @@
+# Authored DNC controller on unchanged verified WAR body; no retail arena certification.
+FFXI_DANCER_STARS 1
+trial 19 2556 139 3300 0
+source 19 147 0x01093025 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-DNC-controller no-population-mutation
+policy maat-violent-flourish-each-think damage90-through-shared-player-damage no-steps-or-finishing-moves
+policy trance-once-half-hp used-bit-only concession-rule-unchanged no-double-rewards no-exp-or-resource-grants

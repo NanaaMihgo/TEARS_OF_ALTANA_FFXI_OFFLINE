@@ -1,0 +1,8 @@
+# Dated authored guides WAR/RDM/THF and historical player cap tables MNK/WHM/BLM.
+# E199 historical endpoint conflicts with frozen E200; frozen caps retained.
+FFXI_RANGED_SKILLS 1
+skill archery D -- -- -- D C-
+skill marksmanship D -- -- -- -- C+
+skill throwing D E E D F D
+policy RSK1 revision1 fixed64 requires-SKL1-ATS1-MEL1-SKX1-DEF1 zero-new-progress preserve-old-bytes-and-shared-SKL1-stream no-grants
+policy native-and-earned-support-max frozen-old-grades DEF1-independent-C-minus-F-curves activation-positive-HP-damage-training old-target-cap-gain-policy

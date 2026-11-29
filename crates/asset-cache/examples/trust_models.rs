@@ -1,0 +1,63 @@
+//! re823: bake the Trust model shelf (`asset_cache::trust_models`).
+//!
+//! `trust_models bake <owned-root> <NEW dir>` converts every row of the Trust
+//! model table from the owned install (each checked against its authored
+//! fingerprint), writes one `<fingerprint>.creature` per distinct rig and
+//! the manifest `trust.models` (`FFXI_CREATURES_V1`, read lazily by
+//! `creature_registry::Shelf`), and reads the shelf back. The viewer draws
+//! a seated Trust alter ego with its rig
+//! (`FFXI_TRUST_MODELS` = the manifest). Never reads or writes a save,
+//! profile or package.
+use std::io::Write;
+use std::path::Path;
+
+fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let [cmd, owned, out] = args.as_slice() else {
+        return Err("trust_models bake <owned-root> <NEW dir>".into());
+    };
+    if cmd != "bake" {
+        return Err("trust_models bake <owned-root> <NEW dir>".into());
+    }
+    let out = Path::new(out);
+    std::fs::create_dir(out).map_err(|e| format!("{}: must be new: {e}", out.display()))?;
+    let rows = asset_cache::trust_models::table()?;
+    let mut manifest = String::from("FFXI_CREATURES_V1\n");
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bytes = 0u64;
+    for row in &rows {
+        if !seen.insert(row.identity) {
+            continue;
+        }
+        let rig = row.load(Path::new(owned), Path::new("."))?;
+        let file = format!("{:016x}.creature", row.identity);
+        rig.write(&out.join(&file))?;
+        bytes += std::fs::metadata(out.join(&file))
+            .map_err(|e| e.to_string())?
+            .len();
+        manifest += &format!("{:016x}\t{file}\n", row.identity);
+        println!(
+            "RIG\t{}\t{}\t{:?}\t{file}",
+            row.model.unwrap_or(0),
+            row.source,
+            row.export
+        );
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(out.join("trust.models"))
+        .and_then(|mut f| f.write_all(manifest.as_bytes()))
+        .map_err(|e| e.to_string())?;
+    let shelf = asset_cache::creature_registry::Shelf::open(&out.join("trust.models"))?;
+    for identity in shelf.identities().collect::<Vec<_>>() {
+        shelf.get(identity)?.ok_or("shelf rig")?;
+    }
+    println!(
+        "PASS {} models, {} rigs, {bytes} bytes -> {}",
+        rows.len(),
+        seen.len(),
+        out.join("trust.models").display()
+    );
+    Ok(())
+}

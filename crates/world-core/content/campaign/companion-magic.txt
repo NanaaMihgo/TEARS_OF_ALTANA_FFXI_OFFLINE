@@ -1,0 +1,7 @@
+# Authored offline role behavior; owned costs/timing/eligibility/potency sources remain separate.
+FFXI_COMPANION_MAGIC 1
+catalog magic75-revision1-29spells
+policy heal-threshold65 sleep-first cheapest-sufficient-cure strongest-affordable-fallback
+policy offense cheapest-sufficient-kill strongest-affordable-fallback support-reserve-largest-cure-half-mp
+policy independent-recasts paid-start order-interrupt incoming-interrupt leveldrop-interrupt no-free-resources
+policy support-ai protect-shell-regen-refresh-haste party-maintenance one-support-recast-per-caster reserve-largest-cure

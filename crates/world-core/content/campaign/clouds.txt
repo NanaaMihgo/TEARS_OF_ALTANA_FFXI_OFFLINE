@@ -1,0 +1,38 @@
+# Independently authored clue summaries; owned entity IDs verified 2026-10-14.
+# Behavior: BG Wiki / FFXIclopedia Riding on the Clouds; placements/models are authored.
+FFXI_CLOUDS 1
+quest 7 1 jeuno.riding.on.the.clouds 61 70
+policy saved-four-by-eight-v1 seal-chance-one-in-five-v1 normal50-69-exp-positive
+
+0	0	230	6950	0x010e601d	Raminel	A son caring for his unwell mother.	Southern San d'Oria; staged at X -120.0, Y 0.0, Z -59.0
+0	1	230	6950	0x010e601a	Sobane	A woman who values a keen knife.	Southern San d'Oria; staged at X -120.0, Y 0.0, Z -55.0
+0	2	231	6951	0x010e707d	Taurette	A sister dreaming of a royal knighthood.	Northern San d'Oria; staged at X -8.7, Y 0.2, Z -25.9
+0	3	231	6951	0x010e709f	Maloquedil	A young Elvaan with unpleasant breath.	Northern San d'Oria; staged at X -8.7, Y 0.2, Z -19.9
+0	4	232	6952	0x010e8042	Sheridan	A job seeker hoping for gentle employers.	Port San d'Oria; staged at X -10.0, Y 4.0, Z -100.0
+0	5	232	6952	0x010e8010	Fontoumant	The elderly keeper of Consortium warehouses.	Port San d'Oria; staged at X -10.0, Y 4.0, Z -90.0
+0	6	232	6952	0x010e804d	Brifalien	A second knight practicing Nirvana Slash.	Port San d'Oria; staged at X -10.0, Y 4.0, Z -84.0
+0	7	232	6952	0x010e8014	Rugiette	A scroll seller tired of Stone customers.	Port San d'Oria; staged at X -10.0, Y 4.0, Z -80.0
+1	0	234	6954	0x010ea026	Babenn	A pioneer associated with Palborough Mines.	Bastok Mines; staged at X -10.0, Y 0.0, Z -10.0
+1	1	235	6955	0x010eb005	Gwill	A child minding an absent adventurer's house.	Bastok Markets; staged at X -242.4, Y 0.0, Z 74.8
+1	2	235	6955	0x010eb025	Brygid	A girl enthusiastic about robes and subligaria.	Bastok Markets; staged at X -242.4, Y 0.0, Z 78.8
+1	3	236	6956	0x010ec026	Kaede	A younger sister doubting her own talent.	Port Bastok; staged at X 130.0, Y -8.5, Z -12.0
+1	4	236	6956	0x010ec040	Hilda	A widow of a Palborough mining accident.	Port Bastok; staged at X 130.0, Y -8.5, Z -8.0
+1	5	237	6957	0x010ed02d	Naji	Bastok's fifth-ranked entrance guard.	Metalworks; staged at X -13.2, Y 0.0, Z -10.5
+1	6	237	6957	0x010ed02c	Raibaht	A reticent worker nicknamed Silent Mountain.	Metalworks; staged at X -13.2, Y 0.0, Z -6.5
+1	7	237	6957	0x010ed018	Lucius	An advocate for Bastok's magical future.	Metalworks; staged at X -13.2, Y 0.0, Z -0.5
+2	0	238	6958	0x010ee03c	Koko Lihzeh	An especially clever-looking Mithra child.	Windurst Waters; staged at X -58.9, Y 2.7, Z -216.0
+2	1	238	6958	0x010ee054	Naiko-Paneiko	A merchant seeking a catchy sales line.	Windurst Waters; staged at X -58.9, Y 2.8, Z -212.0
+2	2	238	6958	0x010ee02f	Kerutoto	A woman once called an unusual poppet.	Windurst Waters; staged at X -58.9, Y 2.5, Z -200.0
+2	3	239	6959	0x010ef021	Koru-Moru	An expert in upgrading magical dolls.	Windurst Walls; staged at X -0.0, Y 16.8, Z 126.6
+2	4	240	6960	0x010f0058	Shanruru	A child tired of being excluded.	Port Windurst; staged at X 233.4, Y 8.0, Z 178.9
+2	5	241	6961	0x010f1015	Boizo-Naizo	A hat enthusiast easily offended by critics.	Windurst Woods; staged at X 107.6, Y 5.0, Z -51.3
+2	6	241	6961	0x010f1012	Sola Jaab	A woman seeking a delicious frog.	Windurst Woods; staged at X 107.6, Y 5.0, Z -47.3
+2	7	242	6962	0x010f2012	Kupipi	A woman delighted by rolanberry gifts.	Heavens Tower
+3	0	248	6968	0x010f801b	Mathilde	An amnesiac weaver in Selbina.	Selbina; staged at X 11.0, Y 14.7, Z 85.8
+3	1	248	6968	0x010f8027	Vobo	A Galkan child skilled at hiding.	Selbina; staged at X 17.0, Y 14.6, Z 85.8
+3	2	248	6968	0x010f8019	Melyon	A sheep keeper seeking fine wool.	Selbina; staged at X 17.0, Y 14.6, Z 89.8
+3	3	248	6968	0x010f8018	Gabwaleid	Zaldon's knowledgeable fishing pupil.	Selbina; staged at X 17.0, Y 14.6, Z 101.8
+3	4	249	6969	0x010f900c	Celestina	A woman separated from her Selbina fiance.	Mhaura; staged at X -6.0, Y 4.0, Z 92.0
+3	5	249	6969	0x010f9010	Ekokoko	The little mayor of a little town.	Mhaura; staged at X -6.0, Y 4.0, Z 96.0
+3	6	249	6969	0x010f901a	Bihoro-Guhoro	A pirate expert who has met none.	Mhaura; staged at X -6.0, Y 4.0, Z 102.0
+3	7	249	6969	0x010f901f	Jikka-Abukka	A child hoping to work with monsters.	Mhaura; staged at X -6.0, Y 4.0, Z 108.0

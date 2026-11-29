@@ -1,0 +1,12 @@
+FFXI_BARD_ENFEEBLING 1
+scope player-Threnody454-461-Finale462 existing-hostile-life-native-and-PET no-Lullaby-Elegy-native-Bard-AI-or-job-admission
+requires exact-Bard-seven-primitives exact-Requiem-hostile-v1 independent-session-capability no-record-identity-layout-version-or-earned-grant
+policy quote-caster-capture release-bound-target-level-and-casting-element-affinity native-Dark-affinity0 authored-existing-Requiem-accuracy-plus-matching-Threnody one-BFX-percentile replay-even-no-effect
+policy Threnody-matching-affected-element positive-existing-success-threshold-bonus once-before-clamp no-damage-potency-bonus actual-target-world-life-generation legacy-rolls-signs-immunity-Seal-unchanged
+policy typed-elements damage-Enspell-and-elemental-debuffs Light-Dia-Repose-Flash Dark-Bio-Drain-Aspir-Sleep-Blind-Dispel Ice-Bind-Paralyze Earth-Slow Wind-Silence-Gravity Lightning-Stun Dark-hostile-DarkKnight
+policy pact-status-Sleep-Nightmare-StatDrain-Dispel-LunarCry-Dark Slow-Earth Somnolence-Gravity-Dark magical-and-Odin-summon-element unchanged-representative-roll-key
+policy guaranteed-companion-spells-and-reflected-spikes-unchanged no-new-baseline-roll-on-weakening no-claim-new-resistance-consumer
+policy Finale-one-buff nonzero-divisor-success no-extra-removal no-buff-no-training ready-consumed-once actual-pools-preserved
+policy native-dispel-priority-Maat-supplied-roll then-BFX-song no-fabricated-complete-native-buff-row exclude-Reraise-enfeebles-traits-phase-barriers-SP
+policy PET-dispel-lowest-Protect-Shell-Haste-Stoneskin-Regen clear-only-selected-pool-or-Regen-phase no-survivor-reapply no-HP-MP-TP-status-pending-clock-shadow-lease-generation-change
+policy capability-gates-new-shared-player-and-Avatar-Dispel legacy-selectors-absent-exact shared-Dispel-hostile-classification-repair legacy-friendly-paid-receipts-preserved-no-retarget cold-Continue-active-work-needs-policy finished-marks-recasts-removals-inert

@@ -1,0 +1,26 @@
+[package]
+name = "asset-cache"
+version.workspace = true
+edition.workspace = true
+# MIT code; the crate links world-core, so it is GPL-3.0-or-later as a whole (NOTICE).
+license = "MIT AND GPL-3.0-or-later"
+description = "Converts user-supplied retail dat archives into the engine's baked asset cache"
+
+[features]
+lightning-owned-probe = []
+camera-collision-probe = []
+
+[dependencies]
+formats.workspace = true
+engine.workspace = true
+thiserror.workspace = true
+log.workspace = true
+glam.workspace = true
+world-core.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+world-host.workspace = true
+renderer.workspace = true
+wgpu.workspace = true
+env_logger.workspace = true

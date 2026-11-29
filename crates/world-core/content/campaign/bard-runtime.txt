@@ -1,0 +1,16 @@
+FFXI_BARD_RUNTIME 1
+record BRU1 revision1 fixed4096 zero-unadopted independent-not-live
+layout header32 enemy-key48 player1024 enemy1024 reserved1968
+channel songs78-times8 abilities4-times8 pending256 reserved112
+song-clock remaining-u16 paid-u16 relevant-merit-u8 haste-u8 nightingale-u8 reserved-zero
+policy song-clock exact-common-recast-proof starts-at-accepted-zero-MP-zero-TP no-refund
+ability-clock elapsed-u32 captured-rank-u8 cancelled-u8 paid-u8 reserved-zero
+ability SoulVoice main1 recast432000 window10800 shared-special-required-zero
+ability Pianissimo main45 recast900 window3600 consume-next-PartyArea-single-target no-halfcast
+ability Nightingale main75 merit-index5 ranks1-5 recast72000-minus9000-per-extra-rank window3600
+ability Troubadour main75 merit-index6 ranks1-5 recast72000-minus9000-per-extra-rank window3600
+pending origin40 world16 quote64 aim64 remaining-u16 once-only-ready monotonic-global-serial
+policy source-player-and-one-bound-enemy no-overwrite no-enemy-channel-inheritance no-serial-reset
+policy identity-full-Origin independent-merge-may-share-serial-across-distinct-sources allocate-above-both-maxima
+policy travel-cancels-player-pending-only KO-job-change-cancels-player-pending-and-windows keeps-paid-cooldowns
+policy captured-flags-stay-exact no-ordinary-HP-damage-interruption no-resource-or-effect-or-skill-grant

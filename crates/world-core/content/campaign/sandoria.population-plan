@@ -1,0 +1,4 @@
+# Authored Westgate placement; owned entity row128, not a decoded retail spawn.
+0x010e6080 interactable -108 0 -52 0.3 1.8
+# Endracion: checked owned identity; authored Westgate placement for mission 1-1.
+0x010e6061 interactable -114 0 -52 0.3 1.8

@@ -1,0 +1,10 @@
+# Explicit appearance choices. Creature cache is built from owned FFXI assets;
+# its identity does not claim the DAT slot is this retail actor's model binding.
+0x0106503f creature:ece9905b1b42a547 1 0
+0x01065040 creature:ece9905b1b42a547 1 0
+0x01065015 bat 1 0
+0x01065016 bat 1 0
+0x01065272 authored-book 1 0
+0x010650bd creature:12a60d5a4188f71d 1 0
+0x010650f4 creature:12a60d5a4188f71d 1 0
+0x01065143 creature:12a60d5a4188f71d 1 0

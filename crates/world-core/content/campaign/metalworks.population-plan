@@ -1,0 +1,8 @@
+# Journey Abroad: owned consul/Pius/Grohm rows12/26/40.
+# Authored positions on the supported upper floor, not retail coordinate claims.
+0x010ed00c interactable -40 10 20 0.3 1.8
+0x010ed01a interactable -30 10 30 0.3 1.8
+0x010ed028 interactable -20 10 0 0.3 1.8
+# Authored other-nation mission givers (area 237); authored placeholders, not owned rows.
+0x7f000006 interactable -8 -0.5 -14 0.3 1.8
+0x7f00000a interactable 12 0.5 4 0.3 1.8

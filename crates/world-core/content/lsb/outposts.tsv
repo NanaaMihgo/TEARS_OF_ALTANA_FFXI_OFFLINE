@@ -1,0 +1,34 @@
+# FFXI New Engine: Conquest outposts (re751, world_core::warp_network).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table derived from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Frame: LandSandBoat's server frame, copied unchanged. x and z are the
+#   engine's world x and z; the server's y grows downward, so the engine's
+#   height is -y. rot is the server's 0-255 facing (0 faces +x, 64 faces -z;
+#   world_core::warp_network::server_heading converts it).
+# Derived from:
+#   scripts/globals/conquest.lua (the outposts table: zone, level, fee),
+#   scripts/globals/teleports.lua (outpostDestinations: the warp arrival).
+# Columns: region name zone level fee dest_x dest_y dest_z dest_rot dest_zone
+#   region  conquest region (0-18); level = the minimum main level for the warp;
+#           fee = the gil fee when the region is the nation's (allied).
+0	RONFAURE	100	10	100	-437.688	-20.255	-219.227	124	100
+1	ZULKHEIM	103	10	100	148.231	-7.975	93.479	154	103
+2	NORVALLEN	104	15	150	62.03	0.463	-2.025	67	104
+3	GUSTABERG	106	10	100	-580.161	39.578	62.68	89	106
+4	DERFLAND	109	15	150	465.82	23.625	423.164	29	109
+5	SARUTABARUTA	115	10	100	-17.921	-13.335	318.156	254	115
+6	KOLSHUSHU	118	10	100	-480.237	-30.943	58.079	62	118
+7	ARAGONEU	119	15	150	-297.047	16.988	418.026	225	119
+8	FAUREGANDI	111	35	350	-18.69	-60.048	-109.243	100	111
+9	VALDEAUNIA	112	40	400	211.21	-24.016	-207.338	160	112
+10	QUFIM_ISLAND	126	15	150	-243.049	-19.983	306.712	71	126
+11	LITELOR	121	25	250	-37.669	0.419	-141.216	69	121
+12	KUZOTZ	114	30	300	-249.983	7.965	-252.976	122	114
+13	VOLLBOW	113	50	500	-176.36	7.624	-63.58	122	113
+14	ELSHIMO_LOWLANDS	123	25	250	-240.86	-0.031	-388.434	64	123
+15	ELSHIMO_UPLANDS	124	35	350	207.821	-0.128	-86.623	159	124
+16	TULIA	130	70	500	4.0	-54.0	-600.0	192	130
+18	TAVNAZIAN_ARCHIPELAGO	24	30	300	-535.861	-7.149	-53.628	122	24

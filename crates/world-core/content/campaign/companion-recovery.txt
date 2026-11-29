@@ -1,0 +1,7 @@
+# Authored offline AI; spell costs and timing use shared recovery definitions.
+FFXI_COMPANION_RECOVERY 1
+record NPR1 revision1 actors6 single-cast-channel u16-spell-id
+spells 15 17 independent-recasts
+policy assist-only living-placed-targets range-los paid-start no-mp-regeneration
+policy critical-cure35 silence-casters-first paralysis-next ordinary-cure65
+policy silence-blocks paralysis-shared-attempt interruption-retains-cost

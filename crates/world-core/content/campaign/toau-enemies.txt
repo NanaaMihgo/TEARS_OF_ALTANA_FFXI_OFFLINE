@@ -1,0 +1,186 @@
+# Treasures of Aht Urhgan field hostiles (checkpoint 28C). Actor IDs and names
+# are exact rows of each zone's owned entity-name table (slot 6720 + area).
+# Every level, HP, damage, EXP, gil, placement and body below is authored
+# offline, NOT decoded retail stats, spawns, spawn counts or behaviour; the
+# rows reuse the Zilart/Promathia field per-level values (gil = 40 x level).
+# Bodies are owned rigs of the second monster block (Mamool Ja slot 51895,
+# Marid slot 52033, Colibri slot 52015), confirmed by preview.
+FFXI_ENEMIES 1
+# Wajaom Woodlands (51).
+enemy 3600 1 toau.wajaom.mamool.ja.bounder 72 1920 82 4750
+enemy 3601 1 toau.wajaom.marid 70 1870 80 4250
+enemy 3602 1 toau.wajaom.lesser.colibri 68 1820 78 3813
+gil 3600 1 2880
+gil 3601 1 2800
+gil 3602 1 2720
+spawn 51 0x010330fb 3600 1
+spawn 51 0x01033020 3601 1
+spawn 51 0x0103300b 3602 1
+# Bhaflau Thickets (52).
+enemy 3603 1 toau.bhaflau.mamool.ja.stabler 72 1920 82 4750
+enemy 3604 1 toau.bhaflau.mamool.ja.pikeman 72 1920 82 4750
+enemy 3605 1 toau.bhaflau.marid 70 1870 80 4250
+enemy 3606 1 toau.bhaflau.colibri 68 1820 78 3813
+gil 3603 1 2880
+gil 3604 1 2880
+gil 3605 1 2800
+gil 3606 1 2720
+spawn 52 0x010340b2 3603 1
+spawn 52 0x010340bc 3604 1
+spawn 52 0x01034058 3605 1
+spawn 52 0x0103405c 3606 1
+# Checkpoint 28D. Lost Kingdom's battlefield foe Jazaraat (Caedarva Mire 79,
+# row 0x15a) awards no EXP and no gil; body: the Hume stand-in (retail Fomor,
+# no owned Fomor rig confirmed).
+enemy 3620 1 toau.bf.caedarva.jazaraat 75 4200 95 0
+spawn 79 0x0104f15a 3620 1
+# Checkpoint 28D field hostiles (new rows only; authored stats on the
+# Zilart/Promathia field per-level values, gil = 40 x level). Bodies: owned
+# Morbol (slot 1678), Imp (52021), Soulflayer (52070) and Lamia (51935) rigs.
+# Aydeewa Subterrane (68): Great Ameretats (BG-Wiki "Ameretat": Morbol family).
+enemy 3621 1 toau.aydeewa.great.ameretat 70 1870 80 4250
+enemy 3622 1 toau.aydeewa.great.ameretat.b 70 1870 80 4250
+enemy 3623 1 toau.aydeewa.great.ameretat.c 70 1870 80 4250
+gil 3621 1 2800
+gil 3622 1 2800
+gil 3623 1 2800
+spawn 68 0x01044061 3621 1
+spawn 68 0x0104406d 3622 1
+spawn 68 0x0104406e 3623 1
+# Caedarva Mire (79).
+enemy 3624 1 toau.caedarva.heraldic.imp 72 1920 82 4750
+enemy 3625 1 toau.caedarva.soulflayer 72 1920 82 4750
+enemy 3626 1 toau.caedarva.lamia.idolater 72 1920 82 4750
+gil 3624 1 2880
+gil 3625 1 2880
+gil 3626 1 2880
+spawn 79 0x0104f07f 3624 1
+spawn 79 0x0104f161 3625 1
+spawn 79 0x0104f104 3626 1
+# Alzadaal Undersea Ruins (72).
+enemy 3627 1 toau.alzadaal.nepionic.soulflayer 68 1820 78 3813
+gil 3627 1 2720
+spawn 72 0x01048001 3627 1
+# Checkpoint 28E. The Black Coffin's battlefield foe, Arrapago Reef's one
+# owned Ashu Talif crew row (`crew3`, Arrapago Reef 54 row 586), awards no EXP
+# and no gil; body: the Hume stand-in (the owned [cors] humanoid block does
+# not convert).
+enemy 3630 1 toau.bf.arrapago.crew 75 4200 95 0
+spawn 54 0x01036257 3630 1
+# Checkpoint 28E field hostiles of Arrapago Reef (54) (new rows only; the 28D
+# Caedarva field values). Bodies: owned Imp (52021), Lamia (51935), Apkallu
+# (52018), Soulflayer (52070) and Draugar skeleton (52045) rigs.
+enemy 3631 1 toau.arrapago.heraldic.imp 72 1920 82 4750
+enemy 3632 1 toau.arrapago.lamia.idolater 72 1920 82 4750
+enemy 3633 1 toau.arrapago.apkallu 72 1920 82 4750
+enemy 3634 1 toau.arrapago.soulflayer 72 1920 82 4750
+enemy 3635 1 toau.arrapago.draugar.servant 72 1920 82 4750
+gil 3631 1 2880
+gil 3632 1 2880
+gil 3633 1 2880
+gil 3634 1 2880
+gil 3635 1 2880
+spawn 54 0x01036066 3631 1
+spawn 54 0x01036121 3632 1
+spawn 54 0x0103600a 3633 1
+spawn 54 0x010360ef 3634 1
+spawn 54 0x010360ee 3635 1
+# Checkpoint 28F. Shield of Diplomacy's battlefield foe, Khimaira 13
+# (Navukgo Execution Chamber 64 row 40), awards no EXP and no gil; body: the
+# owned Khimaira rig (slot 52100, `ROM/250/64.DAT`, the narrow
+# `creature_cache owned-layered-death` export).
+enemy 3640 1 toau.bf.navukgo.khimaira 75 4200 95 0
+spawn 64 0x01040028 3640 1
+# Checkpoint 28F field hostiles of Mount Zhayolm (61) (new rows only; the
+# 28D/28E field values). Bodies: owned Wamoura (52103), Troll (51999),
+# Cerberus (52088) and Apkallu (52018) rigs. Sarama is a field row of the
+# Cerberus family (BG-Wiki "Mount Zhayolm"); the "Cerberus" row is an NM and
+# is not used.
+enemy 3641 1 toau.zhayolm.wamoura 72 1920 82 4750
+enemy 3642 1 toau.zhayolm.hilltroll.warrior 72 1920 82 4750
+enemy 3643 1 toau.zhayolm.sarama 72 1920 82 4750
+enemy 3644 1 toau.zhayolm.apkallu 72 1920 82 4750
+gil 3641 1 2880
+gil 3642 1 2880
+gil 3643 1 2880
+gil 3644 1 2880
+spawn 61 0x0103d07e 3641 1
+spawn 61 0x0103d059 3642 1
+spawn 61 0x0103d1b0 3643 1
+spawn 61 0x0103d094 3644 1
+# Checkpoint 28G. Battlefield foes (no EXP and no gil): Puppet in Peril's
+# Lancelord Gaheel Ja (Jade Sepulcher 67 row 46; body: the owned Mamool Ja rig,
+# slot 51895 [liza]); Shades of Vengeance's three K23H1-LAMIA (Periqia 56 rows
+# 162-164; the owned Lamia rig, slot 51935); Legacy of the Lost's Gessho and
+# three clone rows also named Gessho (Talacca Cove 57 rows 37-40; the Hume
+# stand-in).
+enemy 3650 1 toau.bf.jade.lancelord.gaheel.ja 75 4000 95 0
+enemy 3651 1 toau.bf.periqia.k23h1.lamia.a 74 2200 88 0
+enemy 3652 1 toau.bf.periqia.k23h1.lamia.b 74 2200 88 0
+enemy 3653 1 toau.bf.periqia.k23h1.lamia.c 74 2200 88 0
+enemy 3654 1 toau.bf.talacca.gessho 75 3600 92 0
+enemy 3655 1 toau.bf.talacca.gessho.clone.a 72 2000 84 0
+enemy 3656 1 toau.bf.talacca.gessho.clone.b 72 2000 84 0
+enemy 3657 1 toau.bf.talacca.gessho.clone.c 72 2000 84 0
+spawn 67 0x0104302e 3650 1
+spawn 56 0x010380a2 3651 1
+spawn 56 0x010380a3 3652 1
+spawn 56 0x010380a4 3653 1
+spawn 57 0x01039025 3654 1
+spawn 57 0x01039026 3655 1
+spawn 57 0x01039027 3656 1
+spawn 57 0x01039028 3657 1
+# Checkpoint 28G field hostiles of Periqia (56) and Talacca Cove (57) (new
+# rows only; the 28D-28F field values). Bodies: the owned armed-skeleton rig
+# (slot 52045, 28E), the Lamia rig (51935) and the Imp rig (52021).
+enemy 3658 1 toau.periqia.qutrub 72 1920 82 4750
+enemy 3659 1 toau.periqia.lamia.toxophilite 72 1920 82 4750
+enemy 3660 1 toau.talacca.imp.bandsman.a 72 1920 82 4750
+enemy 3661 1 toau.talacca.imp.bandsman.b 72 1920 82 4750
+gil 3658 1 2880
+gil 3659 1 2880
+gil 3660 1 2880
+gil 3661 1 2880
+spawn 56 0x01038093 3658 1
+spawn 56 0x01038049 3659 1
+spawn 57 0x01039007 3660 1
+spawn 57 0x01039008 3661 1
+# Checkpoint 28H. Battlefield foes (no EXP and no gil): Path of Darkness's
+# four Imperial Gear, three Imperial Gears (the Hume stand-in: no owned Gears
+# rig is confirmed) and Amnaf (Nyzul Isle 77 rows 526-532 and 525; the owned
+# Soulflayer rig, slot 52070); Nashmeira's Plea's Raubahn and his re-raise,
+# Razfahd (rows 537, 862, 535; the Hume stand-in) and Alexander (row 536; the
+# owned Alexander rig, slot 52129).
+enemy 3670 1 toau.bf.nyzul.imperial.gear.a 72 1800 84 0
+enemy 3671 1 toau.bf.nyzul.imperial.gear.b 72 1800 84 0
+enemy 3672 1 toau.bf.nyzul.imperial.gear.c 72 1800 84 0
+enemy 3673 1 toau.bf.nyzul.imperial.gear.d 72 1800 84 0
+enemy 3674 1 toau.bf.nyzul.imperial.gears.a 73 2200 86 0
+enemy 3675 1 toau.bf.nyzul.imperial.gears.b 73 2200 86 0
+enemy 3676 1 toau.bf.nyzul.imperial.gears.c 73 2200 86 0
+enemy 3677 1 toau.bf.nyzul.amnaf 75 4200 94 0
+enemy 3678 1 toau.bf.nyzul.raubahn 75 3600 94 0
+enemy 3679 1 toau.bf.nyzul.raubahn.reraise 75 3000 94 0
+enemy 3680 1 toau.bf.nyzul.razfahd 75 3800 94 0
+enemy 3681 1 toau.bf.nyzul.alexander 75 5200 96 0
+spawn 77 0x0104d20e 3670 1
+spawn 77 0x0104d20f 3671 1
+spawn 77 0x0104d210 3672 1
+spawn 77 0x0104d211 3673 1
+spawn 77 0x0104d212 3674 1
+spawn 77 0x0104d213 3675 1
+spawn 77 0x0104d214 3676 1
+spawn 77 0x0104d20d 3677 1
+spawn 77 0x0104d219 3678 1
+spawn 77 0x0104d367 3679 1
+spawn 77 0x0104d217 3680 1
+spawn 77 0x0104d218 3681 1
+# Checkpoint 28H field hostiles of Nyzul Isle (77) (new rows only; the
+# 28D-28G field values). Bodies: the owned Soulflayer rig (slot 52070) and the
+# armed-skeleton rig (slot 52045, 28E).
+enemy 3682 1 toau.nyzul.psycheflayer 72 1920 82 4750
+enemy 3683 1 toau.nyzul.draugar 72 1920 82 4750
+gil 3682 1 2880
+gil 3683 1 2880
+spawn 77 0x0104d05d 3682 1
+spawn 77 0x0104d041 3683 1

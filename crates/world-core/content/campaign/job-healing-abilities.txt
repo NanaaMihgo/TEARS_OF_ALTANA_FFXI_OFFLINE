@@ -1,0 +1,11 @@
+# Independent pre-June2010 healing interaction; JAB1/JAB2 source identities stay frozen.
+# Omlette's 2004 WHM guide: WHM15,600s, double next cure/Curaga.
+# Official 2005-02-24 update: Divine Veil makes status removal area-targeted.
+# Firewind's 2009-03-16 firsthand report: interrupted/paralyzed attempts lose the seal.
+FFXI_JOB_HEALING 1
+ability 8 Divine_Seal WHM 15 60 600 self next-healing-spell
+trait Divine_Veil WHM 50 main-only status-removal-area
+policy double-cure-curaga no-regen-no-raise-no-nukes no-resource-refill no-merit-adjustment
+policy consume-eligible-attempt paid-cast-latch interruption-paralysis-no-refund failed-validation-unchanged
+policy host60 pause-freeze travel-retain death-job-change-clear-effects retain-recast permanent-adoption
+policy area-radius10 target-centered living-active-party line-of-sight no-outsiders no-companion-auto-selection

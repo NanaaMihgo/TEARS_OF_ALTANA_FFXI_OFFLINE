@@ -1,0 +1,762 @@
+# Independently authored balance, NOT decoded retail stats, levels or spawns.
+# enemy <stable-id> <revision> <key> <level> <hp> <damage> <base-exp>
+# spawn <area-ordinal> <source-actor-id> <enemy-id> <enemy-revision>
+# affinity <enemy-id> <revision> <element> <resistance-threshold-adjustment>
+FFXI_ENEMIES 1
+ enemy 1 1 ronfaure.rabbit.young 1 48 8 100
+ enemy 2 1 ronfaure.rabbit.grown 2 60 10 100
+spawn 100 0x01064006 1 2
+spawn 100 0x01064007 2 2
+# Added camp: independently authored solo balance; no retail stat fidelity claim.
+ enemy 3 1 ronfaure.bat.young 2 56 8 100
+ enemy 4 1 ronfaure.bat.grown 3 70 10 100
+ enemy 5 1 ronfaure.hare.young 3 78 12 100
+ enemy 6 1 ronfaure.hare.grown 5 102 14 100
+spawn 100 0x01064015 3 2
+spawn 100 0x01064016 4 2
+spawn 100 0x0106403c 5 2
+spawn 100 0x0106403d 6 2
+# East Ronfaure actor IDs are exact owned name rows; levels/stats are reused
+# authored starter profiles, not decoded retail placements or combat values.
+spawn 101 0x01065015 3 2
+spawn 101 0x01065016 4 2
+spawn 101 0x0106503f 5 2
+spawn 101 0x01065040 6 2
+# Level range 8–10 and family names follow East Ronfaure source research;
+# these HP, damage, guaranteed EXP/drop, and exact actor placements are authored.
+ enemy 7 1 ronfaure.bomb.ash 8 140 18 100
+ enemy 8 1 ronfaure.bomb.soot 9 155 20 100
+ enemy 9 1 ronfaure.bomb.flame 10 170 22 100
+spawn 101 0x010650bd 7 2
+spawn 101 0x010650f4 8 2
+spawn 101 0x01065143 9 2
+# Bomb affinities are an explicit offline policy pending a source-backed
+# species-resistance table. Positive values make matching spells more likely
+# to be resisted; negative values make them less likely to be resisted.
+affinity 7 1 fire 15
+affinity 7 1 water -15
+affinity 8 1 fire 15
+affinity 8 1 water -15
+affinity 9 1 fire 15
+affinity 9 1 water -15
+affinity 7 2 fire 15
+affinity 7 2 water -15
+affinity 8 2 fire 15
+affinity 8 2 water -15
+affinity 9 2 fire 15
+affinity 9 2 water -15
+# La Theine Akbaba family; level bands follow published zone references.
+# HP/damage/EXP are offline authored approximations, not decoded retail stats.
+ enemy 10 1 latheine.akbaba.young 9 155 17 100
+ enemy 11 1 latheine.akbaba.mature 11 195 21 100
+ enemy 12 1 latheine.akbaba.veteran 13 235 25 100
+spawn 102 0x0106600d 10 2
+spawn 102 0x0106600e 11 2
+spawn 102 0x01066016 12 2
+# Poison Funguar family and La Theine presence are from published zone
+# references. HP, damage, EXP, placements and candidate rig are authored
+# offline approximations; the owned render candidate is not confirmed as the
+# retail Poison Funguar model.
+ enemy 13 1 latheine.poison.funguar.young 14 265 27 100
+ enemy 14 1 latheine.poison.funguar.mature 15 285 29 100
+ enemy 15 1 latheine.poison.funguar.veteran 16 305 31 100
+spawn 102 0x010660ec 13 2
+spawn 102 0x010660ed 14 2
+spawn 102 0x010660ee 15 2
+# La Theine Grenade names and published 15-17 band are verified; this level-17
+# definition, stats, drop, timing and static position are offline-authored.
+ enemy 16 1 latheine.grenade.veteran 17 330 36 100
+spawn 102 0x0106605d 16 2
+# La Theine Poltergeist names and published 18-20 level band are verified;
+# stats, static positions, timing, and the mossy rig stand-in are authored.
+ enemy 17 1 latheine.poltergeist.young 18 345 38 100
+ enemy 18 1 latheine.poltergeist.veteran 20 405 44 100
+spawn 102 0x0106619b 17 2
+spawn 102 0x0106619c 18 2
+# Valkurm Dunes source-name rows are checked against owned area slot 6823.
+# Published level bands guide placement; these levels are selected within the
+# current offline level-20 cap. HP, damage and EXP remain authored approximations.
+ enemy 19 1 valkurm.sandhare.mature 16 300 30 100
+ enemy 20 1 valkurm.goblin.ambusher 18 360 37 100
+ enemy 21 1 valkurm.hilllizard.mature 19 390 40 100
+ enemy 22 1 valkurm.damselfly.mature 20 420 43 100
+spawn 103 0x01067007 19 2
+spawn 103 0x01067008 19 2
+spawn 103 0x0106700a 20 2
+spawn 103 0x0106700b 20 2
+spawn 103 0x0106708a 21 2
+spawn 103 0x0106708b 21 2
+spawn 103 0x0106701a 22 2
+# Mission 1-1 scouts. Owned actor identities checked; HP/damage/placement
+# and guaranteed mission-only Axe drop are offline authoring choices.
+enemy 23 1 ronfaure.orcish.fodder.scout 3 78 12 100
+enemy 24 1 ronfaure.orcish.fodder.sentry 5 102 14 100
+spawn 100 0x01064046 23 2
+spawn 100 0x01064057 24 2
+# Bat Hunt entrance population. Levels, HP and damage are offline authoring;
+# the owned names and published mission specify Ding Bats, not these stats.
+enemy 25 1 ranperre.dingbat.scout 4 82 12 100
+enemy 26 1 ranperre.dingbat.sentry 5 96 14 100
+spawn 190 0x010be001 25 2
+spawn 190 0x010be002 26 2
+
+# Save the Children group: explicit offline stats; correct owned NPC identities.
+enemy 27 1 ghelsba.fodderchief 10 120 8 0
+enemy 28 1 ghelsba.sureshot 10 90 6 0
+enemy 29 1 ghelsba.strongarm 10 90 6 0
+spawn 140 0x0108c006 27 2
+spawn 140 0x0108c007 28 2
+spawn 140 0x0108c008 29 2
+
+# Elder Memories: verified families/level bands, explicitly authored HP/damage/EXP.
+enemy 30 1 valkurm.snipper.support 18 150 12 100
+enemy 31 1 valkurm.ghoul.support 18 140 15 100
+spawn 103 0x0106702b 30 2
+spawn 103 0x01067022 31 2
+
+# Rank-two travel pack: published family ranges; authored HP/damage/EXP/camps.
+enemy 32 1 ordelle.stinkbat.scout 15 220 24 100
+enemy 33 1 ordelle.stinkbat.sentry 18 300 31 100
+spawn 193 0x010c1006 32 2
+spawn 193 0x010c1007 33 2
+enemy 34 1 jugner.funguar.scout 21 440 44 100
+enemy 35 1 jugner.funguar.sentry 23 480 48 100
+spawn 104 0x01068025 34 2
+spawn 104 0x01068026 35 2
+enemy 36 1 davoi.orcish.fighter.scout 22 460 46 100
+enemy 37 1 davoi.orcish.fighter.sentry 24 500 50 100
+spawn 149 0x01095006 36 2
+spawn 149 0x01095007 37 2
+
+# Journey Abroad battlefield stat approximations. No EXP/reward farming from
+# the documented mission bosses. Dragon TP/spell mechanics remain extensions.
+enemy 38 1 journey.dragon.dark 25 650 35 0
+enemy 39 1 journey.eye.seeker 23 300 22 0
+enemy 40 1 journey.dragon.black 25 650 35 0
+enemy 41 1 journey.eye.searcher 23 300 22 0
+enemy 42 1 giddeus.zhuubuxu 16 240 24 100
+spawn 144 0x01090001 38 2
+spawn 144 0x01090002 39 2
+spawn 146 0x01092001 40 2
+spawn 146 0x01092002 41 2
+spawn 145 0x01091007 42 2
+
+# Connected midgame fields. Species/level ranges documented; individual levels,
+# HP/damage/base EXP, guaranteed drops and positions are authored approximations.
+# Yagudo caster/song kits are not yet modeled; these use common melee rules.
+enemy 43 1 batallia.ba.young 25 580 45 100
+spawn 105 0x010690bc 43 2
+enemy 44 1 batallia.ba.mature 26 620 47 100
+spawn 105 0x010690c5 44 2
+enemy 45 1 batallia.ba.adult 27 660 49 100
+spawn 105 0x010690cf 45 2
+enemy 46 1 batallia.ba.veteran 28 700 51 100
+spawn 105 0x010690e1 46 2
+enemy 47 1 qufim.clipper.young 28 700 50 100
+spawn 126 0x0107e013 47 2
+enemy 48 1 qufim.clipper.mature 29 750 52 100
+spawn 126 0x0107e014 48 2
+enemy 49 1 qufim.clipper.adult 28 700 50 100
+spawn 126 0x0107e015 49 2
+enemy 50 1 qufim.clipper.veteran 29 750 52 100
+spawn 126 0x0107e016 50 2
+enemy 51 1 sauromugue.yagudo.priest.young 26 620 46 100
+spawn 120 0x01078021 51 2
+enemy 52 1 sauromugue.yagudo.priest.mature 28 700 50 100
+spawn 120 0x01078066 52 2
+enemy 53 1 sauromugue.yagudo.theologist.young 29 750 52 100
+spawn 120 0x0107801d 53 2
+enemy 54 1 sauromugue.yagudo.theologist.mature 30 800 54 100
+spawn 120 0x01078062 54 2
+enemy 55 1 sauromugue.yagudo.drummer.young 30 800 54 100
+spawn 120 0x0107801e 55 2
+enemy 56 1 sauromugue.yagudo.drummer.mature 32 900 58 100
+spawn 120 0x01078063 56 2
+enemy 57 1 sauromugue.yagudo.drummer.adult 34 1000 62 100
+spawn 120 0x0107806c 57 2
+enemy 58 1 sauromugue.yagudo.drummer.elder 35 1050 64 100
+spawn 120 0x010780c5 58 2
+enemy 59 1 sauromugue.yagudo.drummer.veteran 36 1100 66 100
+spawn 120 0x010780e6 59 2
+enemy 60 1 sauromugue.yagudo.herald.veteran 36 1100 66 100
+spawn 120 0x0107801c 60 2
+
+# Porphyrion: owned actor, documented tower mission; combat values authored.
+enemy 61 1 delkfutt.porphyrion 30 1600 55 100
+spawn 158 0x0109e02d 61 2
+
+# Magicite pack: verified owned actors and documented levels; HP/damage/gil authored.
+enemy 62 1 beadeaux.devyu 45 2400 80 100
+spawn 147 0x01093111 62 2
+gil 62 1 85
+enemy 63 1 beadeaux.gobhu 42 2000 70 100
+spawn 147 0x010930df 63 2
+gil 63 1 80
+enemy 64 1 meriphataud.coeurl.young 22 450 30 100
+spawn 119 0x0107710a 64 2
+enemy 65 1 meriphataud.coeurl.mature 25 550 36 100
+spawn 119 0x0107710b 65 2
+enemy 66 1 beadeaux.garnet.camp66 37 1160 66 100
+spawn 147 0x01093023 66 2
+gil 66 1 43
+enemy 67 1 beadeaux.garnet.camp67 39 1280 70 100
+spawn 147 0x01093024 67 2
+gil 67 1 49
+enemy 68 1 beadeaux.zircon.camp68 36 1100 64 100
+spawn 147 0x01093025 68 2
+gil 68 1 40
+enemy 69 1 beadeaux.zircon.camp69 38 1220 68 100
+spawn 147 0x01093026 69 2
+gil 69 1 46
+enemy 70 1 beadeaux.elder.camp70 42 1460 76 100
+spawn 147 0x01093105 70 2
+gil 70 1 58
+enemy 71 1 beadeaux.elder.camp71 44 1580 80 100
+spawn 147 0x01093109 71 2
+gil 71 1 64
+enemy 72 1 beadeaux.elder.camp72 46 1700 84 100
+spawn 147 0x01093112 72 2
+gil 72 1 70
+enemy 73 1 beadeaux.iron.camp73 43 1520 78 100
+spawn 147 0x01093106 73 2
+gil 73 1 61
+enemy 74 1 beadeaux.iron.camp74 47 1760 86 100
+spawn 147 0x0109310a 74 2
+gil 74 1 73
+enemy 75 1 beadeaux.spinel.camp75 44 1580 80 100
+spawn 147 0x01093107 75 2
+gil 75 1 64
+enemy 76 1 beadeaux.spinel.camp76 48 1820 88 100
+spawn 147 0x0109310b 76 2
+gil 76 1 76
+enemy 77 1 beadeaux.emerald.camp77 45 1640 82 100
+spawn 147 0x01093108 77 2
+gil 77 1 67
+enemy 78 1 beadeaux.emerald.camp78 47 1760 86 100
+spawn 147 0x0109310c 78 2
+gil 78 1 73
+enemy 79 1 beadeaux.emerald.camp79 49 1880 90 100
+spawn 147 0x01093115 79 2
+gil 79 1 79
+
+# Fei'Yin battlefield candidate. Boss/attendant IDs are owned-name identities.
+# HP/damage/level authored; warrior100HP is documented. No EXP/loot/gil farm.
+# Boss casting, Manafont and timed warrior reinforcements still required.
+enemy 80 1 feiyin.archlich 50 4000 80 0
+enemy 81 1 feiyin.sorcerer 50 800 40 0
+enemy 82 1 feiyin.warrior 50 100 25 0
+spawn 206 0x010ce001 80 2
+spawn 206 0x010ce002 81 2
+spawn 206 0x010ce003 81 2
+spawn 206 0x010ce004 82 2
+spawn 206 0x010ce005 82 2
+spawn 206 0x010ce006 82 2
+spawn 206 0x010ce007 82 2
+
+# The Heir's eleven Orcs are explicitly source-bound. Their offline combat
+# values are authored approximations; no retail level/stat claims are made.
+enemy 153 1 sandoria.heir.opening.orc.01 70 2500 85 0
+enemy 154 1 sandoria.heir.opening.orc.02 70 2500 85 0
+enemy 155 1 sandoria.heir.opening.orc.03 70 2500 85 0
+enemy 156 1 sandoria.heir.opening.orc.04 70 2500 85 0
+enemy 157 1 sandoria.heir.opening.orc.05 70 2500 85 0
+enemy 158 1 sandoria.heir.opening.orc.06 70 2500 85 0
+enemy 159 1 sandoria.heir.opening.orc.07 70 2500 85 0
+enemy 160 1 sandoria.heir.opening.orc.08 70 2500 85 0
+enemy 161 1 sandoria.heir.opening.orc.09 70 2500 85 0
+enemy 162 1 sandoria.heir.opening.orc.10 70 2500 85 0
+enemy 163 1 sandoria.heir.opening.orc.11 70 2500 85 0
+spawn 206 0x010ce019 153 2
+spawn 206 0x010ce01a 154 2
+spawn 206 0x010ce01b 155 2
+spawn 206 0x010ce01c 156 2
+spawn 206 0x010ce01d 157 2
+spawn 206 0x010ce01e 158 2
+spawn 206 0x010ce01f 159 2
+spawn 206 0x010ce020 160 2
+spawn 206 0x010ce021 161 2
+spawn 206 0x010ce022 162 2
+spawn 206 0x010ce023 163 2
+
+# Pack2 paired bird and commander encounters. Stats are provisional offline
+# authoring for campaign combat, not retail values or reward rates.
+enemy 170 1 sandoria.barriers.suparna 72 9000 92 0
+enemy 171 1 sandoria.barriers.fledgling 68 6500 80 0
+spawn 105 0x01069191 170 2
+spawn 105 0x01069192 171 2
+enemy 172 1 sandoria.heir.warlord.rojgnoj 73 9000 100 0
+enemy 173 1 sandoria.heir.left.hand 70 6500 86 0
+enemy 174 1 sandoria.heir.right.hand 70 6500 86 0
+spawn 206 0x010ce016 172 2
+spawn 206 0x010ce017 173 2
+spawn 206 0x010ce018 174 2
+
+# Northern walking pack: source ranges BladeBat4-7/TundraTiger34-37.
+# HP/damage/staging authored; ordinary rewards use unchanged EXP definitions.
+enemy 83 1 ranguemont.blade.young 4 90 12 100
+enemy 84 1 ranguemont.blade.grown 7 140 18 100
+enemy 85 1 beaucedine.tiger.young 34 1000 50 100
+enemy 86 1 beaucedine.tiger.mature 35 1100 54 100
+enemy 87 1 beaucedine.tiger.adult 36 1200 58 100
+enemy 88 1 beaucedine.tiger.old 37 1350 62 100
+spawn 166 0x010a6003 83 2
+spawn 166 0x010a6004 84 2
+spawn 111 0x0106f006 85 2
+spawn 111 0x0106f007 86 2
+spawn 111 0x0106f008 87 2
+spawn 111 0x0106f009 88 2
+
+# Shadow Lord forms: HP10,000/4,000 from mission references; level/damage authored.
+enemy 89 1 shadow.lord.first 65 10000 70 0
+enemy 90 1 shadow.lord.second 65 4000 1 0
+spawn 165 0x010a5001 89 2
+spawn 165 0x010a5002 90 2
+
+# Northern castle pack. Lost Soul42-45; Demon Knight Baileys50-52/Keep52-56.
+# HP/damage/EXP/gil and exact population placements are authored offline values.
+enemy 91 1 xarcabard.soul.young 44 1600 65 100
+gil 91 1 20
+spawn 112 0x01070001 91 2
+enemy 92 1 xarcabard.soul.old 45 1700 68 100
+gil 92 1 20
+spawn 112 0x01070002 92 2
+enemy 93 1 baileys.knight.young 50 2200 75 100
+gil 93 1 80
+spawn 161 0x010a1014 93 2
+enemy 94 1 baileys.knight.old 52 2450 80 100
+gil 94 1 100
+spawn 161 0x010a1016 94 2
+enemy 95 1 keep.knight.young 52 2450 80 100
+gil 95 1 100
+spawn 162 0x010a2007 95 2
+enemy 96 1 keep.knight.old 56 2900 90 100
+gil 96 1 120
+spawn 162 0x010a20bf 96 2
+
+# First limit-break pack: Lich51-55, Exoray51-54, Explosure52-53.
+# HP/damage/base EXP and selected placements are authored. Family abilities pending.
+enemy 97 1 eldieme.lich.young 51 2300 80 100
+spawn 195 0x010c3056 97 2
+enemy 98 1 eldieme.lich.old 55 2700 90 100
+spawn 195 0x010c3059 98 2
+enemy 99 1 crawlers.exoray.young 51 2000 70 100
+spawn 197 0x010c504c 99 2
+enemy 100 1 crawlers.exoray.old 54 2450 84 100
+spawn 197 0x010c504f 100 2
+enemy 101 1 garlaige.explosure.young 52 1800 90 100
+spawn 200 0x010c8063 101 2
+enemy 102 1 garlaige.explosure.old 53 1950 94 100
+spawn 200 0x010c8064 102 2
+gil 97 1 20
+gil 98 1 25
+
+# Boreal guardians: documented level58; HP26000, damage and EXP authored.
+# Five-minute respawn uses existing60Hz ticks. Full NM spells/TP moves pending.
+enemy 103 1 xarcabard.boreal.tiger 58 26000 85 100
+spawn 112 0x010700ec 103 2
+enemy 104 1 xarcabard.boreal.coeurl 58 26000 85 100
+spawn 112 0x010700eb 104 2
+enemy 105 1 xarcabard.boreal.hound 58 26000 85 100
+spawn 112 0x010700ea 105 2
+
+# Crest access camps. Selected levels use published present-day zone ranges;
+# exact HP/damage/EXP/gil and placements are authored. Full job/TP behavior pending.
+enemy 106 1 monastic.zerker.young 54 2500 76 100
+spawn 150 0x0109600f 106 2
+gil 106 1 60
+enemy 107 1 monastic.zerker.old 58 3000 86 100
+spawn 150 0x01096017 107 2
+gil 107 1 80
+enemy 108 1 monastic.dreadnought 69 4200 110 100
+spawn 150 0x01096036 108 2
+gil 108 1 100
+enemy 109 1 qulun.ancient 69 3600 94 100
+spawn 148 0x01094001 109 2
+gil 109 1 80
+enemy 110 1 qulun.ruby 71 5600 120 100
+spawn 148 0x01094009 110 2
+gil 110 1 100
+enemy 111 1 oztroja.prelate 65 3400 96 100
+spawn 151 0x01097180 111 2
+gil 111 1 100
+enemy 112 1 oztroja.high.priest 72 5000 116 100
+spawn 151 0x0109719f 112 2
+gil 112 1 150
+
+# Buburimu: owned Zu actor identities; published20-23 band. Authored offline
+# HP/damage/EXP and placements, reusing the verified bird-family candidate rig.
+enemy 113 1 buburimu.zu.level20 20 405 44 100
+enemy 114 1 buburimu.zu.level22 22 460 46 100
+enemy 115 1 buburimu.zu.level23 23 480 48 100
+spawn 118 0x0107600e 113 2
+spawn 118 0x0107600f 113 2
+spawn 118 0x01076010 114 2
+spawn 118 0x0107601e 114 2
+spawn 118 0x0107601f 115 2
+spawn 118 0x01076020 115 2
+
+# Royal missions: historical level bands; HP/damage remain offline approximations.
+# No EXP or ordinary loot for these mission-only encounters.
+enemy 116 1 royal.sabotender.enamorado 63 15000 100 0
+spawn 125 0x0107d1b5 116 2
+enemy 117 1 royal.corrupted.yorgos 64 7250 110 0
+spawn 190 0x010be1ba 117 2
+enemy 118 1 royal.corrupted.soffeil 63 6000 70 0
+spawn 190 0x010be1bb 118 2
+enemy 119 1 royal.corrupted.ulbrig 63 6000 70 0
+spawn 190 0x010be1bc 119 2
+
+# Shattering Stars: independently authored approximation. Job-specific AI is
+# staged separately; these profiles do not by themselves publish a trial.
+enemy 120 1 stars.maat.war 70 3300 110 0
+spawn 139 0x0108b019 120 2
+enemy 121 1 stars.maat.mnk 70 3500 100 0
+spawn 146 0x01092019 121 2
+enemy 122 1 stars.maat.whm 70 4000 90 0
+spawn 146 0x0109201c 122 2
+enemy 123 1 stars.maat.blm 70 2500 85 0
+spawn 139 0x0108b01c 123 2
+enemy 124 1 stars.maat.rdm 70 3000 100 0
+spawn 144 0x01090022 124 2
+enemy 125 1 stars.maat.thf 70 2800 100 0
+spawn 144 0x01090025 125 2
+# Exact owned Platinum identity and documented64-68 level range; authored stats.
+enemy 126 1 beadeaux.platinum 66 3600 96 100
+spawn 147 0x01093199 126 2
+gil 126 1 80
+
+# Testimony camps: source identities verified; levels/stats/staging approximate.
+enemy 127 1 beadeaux.ancient.testimony 64 3600 100 100
+spawn 147 0x01093189 127 2
+gil 127 1 80
+enemy 128 1 beadeaux.sapphire.testimony 64 3200 94 100
+spawn 147 0x0109319a 128 2
+gil 128 1 80
+
+enemy 129 1 oztroja.flagellant.testimony 70 4500 100 100
+spawn 151 0x0109717f 129 2
+gil 129 1 100
+
+# Horlais approach pack: owned Orc identities, authored level16/22 camps,
+# HP/damage/EXP/gil and placements. Ordinary rewards; not mission bosses.
+enemy 130 1 ghelsba.approach.grunt 16 305 31 100
+gil 130 1 12
+enemy 131 1 ghelsba.approach.fighter 22 460 46 100
+gil 131 1 18
+spawn 141 0x0108d053 130 2
+spawn 141 0x0108d056 130 2
+spawn 141 0x0108d071 131 2
+spawn 142 0x0108e001 130 2
+spawn 142 0x0108e002 130 2
+spawn 142 0x0108e099 131 2
+spawn 142 0x0108e09b 131 2
+
+# Staged rank7 mission boss; no normal admission until the complete mission pack.
+# Approximate16000HP/Hundred Fists context from the2008 player guide. Level67,
+# damage100 and zero ordinary EXP/gil are explicit authored/offline values.
+# The actual named Hundred Fists controller is a separate integration requirement.
+enemy 132 1 sandoria.prestige.marauder 67 16000 100 0
+spawn 100 0x010641c9 132 2
+
+# Secret Weapon authored encounter values, not decoded retail formulas. The
+# contemporary guide observes roughly2000HP warmachines; other values are
+# explicit offline approximations. No ordinary EXP/gil from mission combatants.
+enemy 133 1 sandoria.secret.darokbok 70 5500 95 0
+spawn 139 0x0108b007 133 2
+enemy 134 1 sandoria.secret.jagidbod 70 4500 85 0
+spawn 139 0x0108b008 134 2
+enemy 135 1 sandoria.secret.derakbak 70 4500 95 0
+spawn 139 0x0108b009 135 2
+enemy 136 1 sandoria.secret.reaper.machine 70 2000 65 0
+spawn 139 0x0108b00a 136 2
+enemy 137 1 sandoria.secret.wolf.machine 70 2000 65 0
+spawn 139 0x0108b00b 137 2
+enemy 138 1 sandoria.secret.wyvern 70 1500 50 0
+spawn 139 0x0108b00c 138 2
+
+# Finale8-1: independently authored level/HP/damage, not decoded retail values.
+# Approximate role differentiation; no ordinary EXP/gil for mission enemies.
+enemy 139 1 sandoria.coming.valor 70 6000 95 0
+enemy 140 1 sandoria.coming.honor 70 6000 85 0
+spawn 208 0x010d0001 139 2
+spawn 208 0x010d0002 140 2
+
+# Kazham-pass acquisition subset: owned actors, independently authored combat
+# values and gil. These are not decoded retail levels, formulas or loot rates.
+enemy 141 1 kazham.palborough.copper 23 490 46 100
+enemy 142 1 kazham.giddeus.votary 24 515 48 100
+spawn 143 0x0108f134 141 2
+spawn 145 0x01091191 142 2
+gil 141 1 18
+gil 142 1 20
+
+# Lightbringer approach camps: owned identities and historical family/level
+# ranges; HP/damage/EXP/gil are explicit offline approximations. No beast gil.
+enemy 143 1 jungle.yuhtunga.mandragora.a 24 520 48 100
+enemy 144 1 jungle.yuhtunga.mandragora.b 26 650 53 100
+enemy 145 1 jungle.yuhtunga.smithy 26 620 56 100
+spawn 123 0x0107b008 143 2
+spawn 123 0x0107b009 144 2
+spawn 123 0x0107b00a 145 2
+gil 145 1 22
+
+# Yhoator approach camp; independent offline level/HP/damage/EXP/gil values.
+enemy 146 1 jungle.yhoator.mandragora.a 30 800 60 100
+enemy 147 1 jungle.yhoator.mandragora.b 31 850 62 100
+enemy 148 1 jungle.yhoator.smithy 33 950 68 100
+spawn 124 0x0107c006 146 2
+spawn 124 0x0107c007 147 2
+spawn 124 0x0107c00e 148 2
+gil 148 1 28
+
+# Lightbringer Temple population; selected owned actors, offline authored
+# combat values. Mission dolls grant no ordinary EXP or gil.
+enemy 149 1 temple.prelate.stabber 60 2500 80 100
+spawn 159 0x0109f0c0 149 2
+gil 149 1 55
+enemy 150 1 sandoria.lightbringer.guardian 65 5000 90 0
+spawn 159 0x0109f00e 150 2
+enemy 151 1 sandoria.lightbringer.nio.a 70 6500 95 0
+spawn 159 0x0109f00f 151 2
+enemy 152 1 sandoria.lightbringer.nio.hum 70 6500 95 0
+spawn 159 0x0109f010 152 2
+
+# Pack1 second approach camps: additional source-named actors with offline
+# combat values. Their placements are independently collision-checked.
+enemy 164 1 jungle.yuhtunga.mandragora.c 27 700 56 100
+enemy 165 1 jungle.yuhtunga.mandragora.d 28 740 58 100
+enemy 166 1 jungle.yuhtunga.smithy.b 28 760 60 100
+spawn 123 0x0107b00b 164 2
+spawn 123 0x0107b00c 165 2
+spawn 123 0x0107b00d 166 2
+gil 166 1 24
+enemy 167 1 jungle.yhoator.mandragora.c 32 900 65 100
+enemy 168 1 jungle.yhoator.mandragora.d 33 950 67 100
+enemy 169 1 jungle.yhoator.smithy.b 34 1000 70 100
+spawn 124 0x0107c00b 167 2
+spawn 124 0x0107c00c 168 2
+spawn 124 0x0107c011 169 2
+gil 169 1 30
+
+# Enemy reward revision 2 retains revision 1 for saved battles. For ordinary
+# positive-EXP enemies, equal-level EXP is ceil(one eighth of the documented
+# next-level threshold gap), minimum100. Scripted bosses remain zero. Level
+# delta multiplier remains unchanged; all reward values are authored offline.
+enemy 1 2 ronfaure.rabbit.young 1 48 8 100
+enemy 2 2 ronfaure.rabbit.grown 2 60 10 100
+enemy 3 2 ronfaure.bat.young 2 56 8 100
+enemy 4 2 ronfaure.bat.grown 3 70 10 125
+enemy 5 2 ronfaure.hare.young 3 78 12 125
+enemy 6 2 ronfaure.hare.grown 5 102 14 188
+enemy 7 2 ronfaure.bomb.ash 8 140 18 275
+enemy 8 2 ronfaure.bomb.soot 9 155 20 300
+enemy 9 2 ronfaure.bomb.flame 10 170 22 325
+enemy 10 2 latheine.akbaba.young 9 155 17 300
+enemy 11 2 latheine.akbaba.mature 11 195 21 350
+enemy 12 2 latheine.akbaba.veteran 13 235 25 400
+enemy 13 2 latheine.poison.funguar.young 14 265 27 425
+enemy 14 2 latheine.poison.funguar.mature 15 285 29 450
+enemy 15 2 latheine.poison.funguar.veteran 16 305 31 475
+enemy 16 2 latheine.grenade.veteran 17 330 36 500
+enemy 17 2 latheine.poltergeist.young 18 345 38 525
+enemy 18 2 latheine.poltergeist.veteran 20 405 44 575
+enemy 19 2 valkurm.sandhare.mature 16 300 30 475
+enemy 20 2 valkurm.goblin.ambusher 18 360 37 525
+enemy 21 2 valkurm.hilllizard.mature 19 390 40 550
+enemy 22 2 valkurm.damselfly.mature 20 420 43 575
+enemy 23 2 ronfaure.orcish.fodder.scout 3 78 12 125
+enemy 24 2 ronfaure.orcish.fodder.sentry 5 102 14 188
+enemy 25 2 ranperre.dingbat.scout 4 82 12 157
+enemy 26 2 ranperre.dingbat.sentry 5 96 14 188
+enemy 27 2 ghelsba.fodderchief 10 120 8 0
+enemy 28 2 ghelsba.sureshot 10 90 6 0
+enemy 29 2 ghelsba.strongarm 10 90 6 0
+enemy 30 2 valkurm.snipper.support 18 150 12 525
+enemy 31 2 valkurm.ghoul.support 18 140 15 525
+enemy 32 2 ordelle.stinkbat.scout 15 220 24 450
+enemy 33 2 ordelle.stinkbat.sentry 18 300 31 525
+enemy 34 2 jugner.funguar.scout 21 440 44 600
+enemy 35 2 jugner.funguar.sentry 23 480 48 638
+enemy 36 2 davoi.orcish.fighter.scout 22 460 46 625
+enemy 37 2 davoi.orcish.fighter.sentry 24 500 50 650
+enemy 38 2 journey.dragon.dark 25 650 35 0
+enemy 39 2 journey.eye.seeker 23 300 22 0
+enemy 40 2 journey.dragon.black 25 650 35 0
+enemy 41 2 journey.eye.searcher 23 300 22 0
+enemy 42 2 giddeus.zhuubuxu 16 240 24 475
+enemy 43 2 batallia.ba.young 25 580 45 663
+enemy 44 2 batallia.ba.mature 26 620 47 675
+enemy 45 2 batallia.ba.adult 27 660 49 688
+enemy 46 2 batallia.ba.veteran 28 700 51 700
+enemy 47 2 qufim.clipper.young 28 700 50 700
+enemy 48 2 qufim.clipper.mature 29 750 52 713
+enemy 49 2 qufim.clipper.adult 28 700 50 700
+enemy 50 2 qufim.clipper.veteran 29 750 52 713
+enemy 51 2 sauromugue.yagudo.priest.young 26 620 46 675
+enemy 52 2 sauromugue.yagudo.priest.mature 28 700 50 700
+enemy 53 2 sauromugue.yagudo.theologist.young 29 750 52 713
+enemy 54 2 sauromugue.yagudo.theologist.mature 30 800 54 725
+enemy 55 2 sauromugue.yagudo.drummer.young 30 800 54 725
+enemy 56 2 sauromugue.yagudo.drummer.mature 32 900 58 750
+enemy 57 2 sauromugue.yagudo.drummer.adult 34 1000 62 775
+enemy 58 2 sauromugue.yagudo.drummer.elder 35 1050 64 788
+enemy 59 2 sauromugue.yagudo.drummer.veteran 36 1100 66 800
+enemy 60 2 sauromugue.yagudo.herald.veteran 36 1100 66 800
+enemy 61 2 delkfutt.porphyrion 30 1600 55 725
+enemy 62 2 beadeaux.devyu 45 2400 80 913
+enemy 63 2 beadeaux.gobhu 42 2000 70 875
+enemy 64 2 meriphataud.coeurl.young 22 450 30 625
+enemy 65 2 meriphataud.coeurl.mature 25 550 36 663
+enemy 66 2 beadeaux.garnet.camp66 37 1160 66 813
+enemy 67 2 beadeaux.garnet.camp67 39 1280 70 838
+enemy 68 2 beadeaux.zircon.camp68 36 1100 64 800
+enemy 69 2 beadeaux.zircon.camp69 38 1220 68 825
+enemy 70 2 beadeaux.elder.camp70 42 1460 76 875
+enemy 71 2 beadeaux.elder.camp71 44 1580 80 900
+enemy 72 2 beadeaux.elder.camp72 46 1700 84 925
+enemy 73 2 beadeaux.iron.camp73 43 1520 78 888
+enemy 74 2 beadeaux.iron.camp74 47 1760 86 938
+enemy 75 2 beadeaux.spinel.camp75 44 1580 80 900
+enemy 76 2 beadeaux.spinel.camp76 48 1820 88 950
+enemy 77 2 beadeaux.emerald.camp77 45 1640 82 913
+enemy 78 2 beadeaux.emerald.camp78 47 1760 86 938
+enemy 79 2 beadeaux.emerald.camp79 49 1880 90 963
+enemy 80 2 feiyin.archlich 50 4000 80 0
+enemy 81 2 feiyin.sorcerer 50 800 40 0
+enemy 82 2 feiyin.warrior 50 100 25 0
+enemy 153 2 sandoria.heir.opening.orc.01 70 2500 85 0
+enemy 154 2 sandoria.heir.opening.orc.02 70 2500 85 0
+enemy 155 2 sandoria.heir.opening.orc.03 70 2500 85 0
+enemy 156 2 sandoria.heir.opening.orc.04 70 2500 85 0
+enemy 157 2 sandoria.heir.opening.orc.05 70 2500 85 0
+enemy 158 2 sandoria.heir.opening.orc.06 70 2500 85 0
+enemy 159 2 sandoria.heir.opening.orc.07 70 2500 85 0
+enemy 160 2 sandoria.heir.opening.orc.08 70 2500 85 0
+enemy 161 2 sandoria.heir.opening.orc.09 70 2500 85 0
+enemy 162 2 sandoria.heir.opening.orc.10 70 2500 85 0
+enemy 163 2 sandoria.heir.opening.orc.11 70 2500 85 0
+enemy 170 2 sandoria.barriers.suparna 72 9000 92 0
+enemy 171 2 sandoria.barriers.fledgling 68 6500 80 0
+enemy 172 2 sandoria.heir.warlord.rojgnoj 73 9000 100 0
+enemy 173 2 sandoria.heir.left.hand 70 6500 86 0
+enemy 174 2 sandoria.heir.right.hand 70 6500 86 0
+enemy 83 2 ranguemont.blade.young 4 90 12 157
+enemy 84 2 ranguemont.blade.grown 7 140 18 250
+enemy 85 2 beaucedine.tiger.young 34 1000 50 775
+enemy 86 2 beaucedine.tiger.mature 35 1100 54 788
+enemy 87 2 beaucedine.tiger.adult 36 1200 58 800
+enemy 88 2 beaucedine.tiger.old 37 1350 62 813
+enemy 89 2 shadow.lord.first 65 10000 70 0
+enemy 90 2 shadow.lord.second 65 4000 1 0
+enemy 91 2 xarcabard.soul.young 44 1600 65 900
+enemy 92 2 xarcabard.soul.old 45 1700 68 913
+enemy 93 2 baileys.knight.young 50 2200 75 975
+enemy 94 2 baileys.knight.old 52 2450 80 1150
+enemy 95 2 keep.knight.young 52 2450 80 1150
+enemy 96 2 keep.knight.old 56 2900 90 1750
+enemy 97 2 eldieme.lich.young 51 2300 80 1000
+enemy 98 2 eldieme.lich.old 55 2700 90 1600
+enemy 99 2 crawlers.exoray.young 51 2000 70 1000
+enemy 100 2 crawlers.exoray.old 54 2450 84 1450
+enemy 101 2 garlaige.explosure.young 52 1800 90 1150
+enemy 102 2 garlaige.explosure.old 53 1950 94 1300
+enemy 103 2 xarcabard.boreal.tiger 58 26000 85 2050
+enemy 104 2 xarcabard.boreal.coeurl 58 26000 85 2050
+enemy 105 2 xarcabard.boreal.hound 58 26000 85 2050
+enemy 106 2 monastic.zerker.young 54 2500 76 1450
+enemy 107 2 monastic.zerker.old 58 3000 86 2050
+enemy 108 2 monastic.dreadnought 69 4200 110 4000
+enemy 109 2 qulun.ancient 69 3600 94 4000
+enemy 110 2 qulun.ruby 71 5600 120 4500
+enemy 111 2 oztroja.prelate 65 3400 96 3250
+enemy 112 2 oztroja.high.priest 72 5000 116 4750
+enemy 113 2 buburimu.zu.level20 20 405 44 575
+enemy 114 2 buburimu.zu.level22 22 460 46 625
+enemy 115 2 buburimu.zu.level23 23 480 48 638
+enemy 116 2 royal.sabotender.enamorado 63 15000 100 0
+enemy 117 2 royal.corrupted.yorgos 64 7250 110 0
+enemy 118 2 royal.corrupted.soffeil 63 6000 70 0
+enemy 119 2 royal.corrupted.ulbrig 63 6000 70 0
+enemy 120 2 stars.maat.war 70 3300 110 0
+enemy 121 2 stars.maat.mnk 70 3500 100 0
+enemy 122 2 stars.maat.whm 70 4000 90 0
+enemy 123 2 stars.maat.blm 70 2500 85 0
+enemy 124 2 stars.maat.rdm 70 3000 100 0
+enemy 125 2 stars.maat.thf 70 2800 100 0
+enemy 126 2 beadeaux.platinum 66 3600 96 3438
+enemy 127 2 beadeaux.ancient.testimony 64 3600 100 3063
+enemy 128 2 beadeaux.sapphire.testimony 64 3200 94 3063
+enemy 129 2 oztroja.flagellant.testimony 70 4500 100 4250
+enemy 130 2 ghelsba.approach.grunt 16 305 31 475
+enemy 131 2 ghelsba.approach.fighter 22 460 46 625
+enemy 132 2 sandoria.prestige.marauder 67 16000 100 0
+enemy 133 2 sandoria.secret.darokbok 70 5500 95 0
+enemy 134 2 sandoria.secret.jagidbod 70 4500 85 0
+enemy 135 2 sandoria.secret.derakbak 70 4500 95 0
+enemy 136 2 sandoria.secret.reaper.machine 70 2000 65 0
+enemy 137 2 sandoria.secret.wolf.machine 70 2000 65 0
+enemy 138 2 sandoria.secret.wyvern 70 1500 50 0
+enemy 139 2 sandoria.coming.valor 70 6000 95 0
+enemy 140 2 sandoria.coming.honor 70 6000 85 0
+enemy 141 2 kazham.palborough.copper 23 490 46 638
+enemy 142 2 kazham.giddeus.votary 24 515 48 650
+enemy 143 2 jungle.yuhtunga.mandragora.a 24 520 48 650
+enemy 144 2 jungle.yuhtunga.mandragora.b 26 650 53 675
+enemy 145 2 jungle.yuhtunga.smithy 26 620 56 675
+enemy 146 2 jungle.yhoator.mandragora.a 30 800 60 725
+enemy 147 2 jungle.yhoator.mandragora.b 31 850 62 738
+enemy 148 2 jungle.yhoator.smithy 33 950 68 763
+enemy 149 2 temple.prelate.stabber 60 2500 80 2350
+enemy 150 2 sandoria.lightbringer.guardian 65 5000 90 0
+enemy 151 2 sandoria.lightbringer.nio.a 70 6500 95 0
+enemy 152 2 sandoria.lightbringer.nio.hum 70 6500 95 0
+enemy 164 2 jungle.yuhtunga.mandragora.c 27 700 56 688
+enemy 165 2 jungle.yuhtunga.mandragora.d 28 740 58 700
+enemy 166 2 jungle.yuhtunga.smithy.b 28 760 60 700
+enemy 167 2 jungle.yhoator.mandragora.c 32 900 65 750
+enemy 168 2 jungle.yhoator.mandragora.d 33 950 67 763
+enemy 169 2 jungle.yhoator.smithy.b 34 1000 70 775
+gil 62 2 85
+gil 63 2 80
+gil 66 2 43
+gil 67 2 49
+gil 68 2 40
+gil 69 2 46
+gil 70 2 58
+gil 71 2 64
+gil 72 2 70
+gil 73 2 61
+gil 74 2 73
+gil 75 2 64
+gil 76 2 76
+gil 77 2 67
+gil 78 2 73
+gil 79 2 79
+gil 91 2 20
+gil 92 2 20
+gil 93 2 80
+gil 94 2 100
+gil 95 2 100
+gil 96 2 120
+gil 97 2 20
+gil 98 2 25
+gil 106 2 60
+gil 107 2 80
+gil 108 2 100
+gil 109 2 80
+gil 110 2 100
+gil 111 2 100
+gil 112 2 150
+gil 126 2 80
+gil 127 2 80
+gil 128 2 80
+gil 129 2 100
+gil 130 2 12
+gil 131 2 18
+gil 141 2 18
+gil 142 2 20
+gil 145 2 22
+gil 148 2 28
+gil 149 2 55
+gil 166 2 24
+gil 169 2 30

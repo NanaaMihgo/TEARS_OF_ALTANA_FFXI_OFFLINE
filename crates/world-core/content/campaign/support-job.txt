@@ -1,0 +1,3 @@
+# Stable quest ID3; revision1. Level, area/giver, ordered trades, night hours.
+FFXI_SUPPORT_JOB 1
+quest 3 1 sandoria.elder.memories 18 553c9e55254afb90 0x010f8022 537 538 539 20 4

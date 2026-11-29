@@ -1,0 +1,3 @@
+# Explicit offline alternative to conquest-point exchange; no retail shop claim.
+FFXI_ITEM_SUPPLY 1
+source 1 item.instant-warp.fontoumant 232 17727504 4181 gil 100 no-resale

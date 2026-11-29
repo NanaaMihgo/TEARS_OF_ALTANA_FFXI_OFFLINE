@@ -1,0 +1,11 @@
+# Independent status extension. Frozen FAL1 retains Silence/Paralysis and retries.
+# Poison has three-second host pulses; encounter durations and magnitudes are authored.
+FFXI_FRIENDLY_DAMAGE_AFFLICTIONS 1
+record FEX1 revision1 actors7 fixed128 first-application-permanent-adoption
+poison max-ticks36000 period180 potency1-1000 default1 lethal no-tp no-cast-interrupt wake-sleep blocks-rest
+policy poison-and-regen-net-before-cap raw-poison-wakes-sleep no-dead-recovery
+blind max-ticks36000 accuracy1-255 default10 ordinary-melee-and-physical-weaponskills
+policy stronger-replaces same-potency-extend-max weaker-rejected pulse-phase-retained
+policy host60 pause-freeze travel-retain benched-timers-run death-clear no-offline-ticks
+recovery chakra-poison-blind benediction-all preserve-paid-retry-locks no-resource-refund
+policy no-new-cure-spells-or-ordinary-producer-claimed existing-chakra-hp-approximation-retained

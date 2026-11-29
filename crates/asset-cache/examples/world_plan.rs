@@ -1,0 +1,413 @@
+//! Text plans of the area catalog's row files (`asset_cache::world_plan`).
+//!
+//! `world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv>
+//! <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|->
+//! <loot|-> <shop|->` bakes one catalog row: each named file `<name>` from
+//! the plan `<plan-dir>/<name>-plan`, written as `<out-dir>/<name>` (new
+//! files only). The install is FFXI_DATA_DIR (its entity-name and area-name
+//! tables); the bundle gives the scene, collision and bundled rigs; the
+//! registry (the row's `.creatures`, rigs beside it) the registered rigs.
+//!
+//! `world_plan export <catalog.areas> <package-dir> <world-rigs.tsv>
+//! <event-creatures.tsv> <NEW out-dir> [<area file>...]` writes the plans
+//! of every catalog row (or the rows of the named `.area` files) whose files
+//! are beside the catalog, reading the bundles and registries from the
+//! package, and bakes each plan back in memory: one line per file,
+//! `identical` or `DIFFERS` with the reason. Exit status 1 when any differs.
+use asset_cache::{
+    area_presentation,
+    bundle::ExplorationBundle,
+    creature_registry::Registry,
+    world_plan::{self, Names, Rigs},
+};
+use std::path::{Path, PathBuf};
+use world_core::{area::Definition as Area, collision::CollisionWorld};
+
+fn read(path: &Path) -> Result<Vec<u8>, String> {
+    std::fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))
+}
+fn text(path: &Path) -> Result<String, String> {
+    String::from_utf8(read(path)?).map_err(|_| format!("{} is not UTF-8", path.display()))
+}
+
+fn collision(bundle: &ExplorationBundle) -> CollisionWorld {
+    CollisionWorld::new(
+        bundle
+            .terrain
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|t| t.map(|i| bundle.terrain.vertices[i as usize].position)),
+    )
+}
+
+/// The install's entity-name table of a slot and its area-name table.
+struct Install {
+    root: PathBuf,
+    tables: formats::ftable::FileTables,
+    areas: Vec<u8>,
+}
+impl Install {
+    fn open() -> Result<Self, String> {
+        let root =
+            PathBuf::from(std::env::var_os("FFXI_DATA_DIR").ok_or("FFXI_DATA_DIR required")?)
+                .canonicalize()
+                .map_err(|e| e.to_string())?;
+        let tables = formats::ftable::FileTables::open(&root).map_err(|e| e.to_string())?;
+        let mut install = Self {
+            root,
+            tables,
+            areas: Vec::new(),
+        };
+        install.areas = install.slot(
+            formats::entity_names::AREA_NAME_SLOT,
+            formats::entity_names::AREA_MAX_BYTES,
+        )?;
+        Ok(install)
+    }
+    fn slot(&self, slot: usize, bound: usize) -> Result<Vec<u8>, String> {
+        let found = self
+            .tables
+            .resolve(slot)
+            .ok_or_else(|| format!("the install does not resolve slot {slot}"))?;
+        let bytes = read(&formats::ftable::FileTables::path_for(&self.root, &found))?;
+        if bytes.len() > bound {
+            return Err(format!("slot {slot} exceeds its bound"));
+        }
+        Ok(bytes)
+    }
+    fn entities(&self, slot: u32) -> Result<Vec<u8>, String> {
+        self.slot(slot as usize, formats::entity_names::MAX_BYTES)
+    }
+    /// The entity-name table a population plan names (its `slot`, else the
+    /// zone's own).
+    fn plan_entities(&self, plan: &str) -> Result<Vec<u8>, String> {
+        let word = |key: &str| {
+            plan.lines()
+                .find_map(|l| l.strip_prefix(key))
+                .map(str::trim)
+                .map(str::to_owned)
+        };
+        let slot = match word("slot ") {
+            Some(s) => s.parse().map_err(|_| "plan slot")?,
+            None => {
+                let ordinal: u32 = word("ordinal ")
+                    .ok_or("the plan names no ordinal")?
+                    .parse()
+                    .map_err(|_| "plan ordinal")?;
+                formats::entity_names::zone_slot(ordinal)
+            }
+        };
+        self.entities(slot)
+    }
+}
+
+/// The registered rigs' identities by reference: the rig a reference names
+/// (`Rigs`) must be one the registry lists, whose file it reads and checks.
+struct RigIdentities {
+    by_path: Vec<(PathBuf, u64)>,
+    base: PathBuf,
+}
+impl RigIdentities {
+    fn open(registry: Option<&Path>) -> Result<Self, String> {
+        let Some(registry) = registry else {
+            return Ok(Self {
+                by_path: Vec::new(),
+                base: PathBuf::new(),
+            });
+        };
+        Registry::read(registry)?; // every rig file against its fingerprint
+        let base = registry
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .canonicalize()
+            .map_err(|e| e.to_string())?;
+        let by_path = Registry::references(registry)?
+            .into_iter()
+            .map(|(identity, path)| (path, identity))
+            .collect();
+        Ok(Self { by_path, base })
+    }
+    fn identity(&self, rigs: &Rigs, reference: &str) -> Result<u64, String> {
+        let rel = rigs
+            .path(reference)
+            .ok_or_else(|| format!("no rig row is {reference:?}"))?;
+        let path = self
+            .base
+            .join(rel)
+            .canonicalize()
+            .map_err(|e| format!("rig {rel}: {e}"))?;
+        self.by_path
+            .iter()
+            .find(|(p, _)| *p == path)
+            .map(|(_, i)| *i)
+            .ok_or_else(|| format!("the area's creature registry does not list {rel}"))
+    }
+}
+
+/// One catalog row's files: area, objective, presentation, loot, shop
+/// (`None` for `-`).
+struct Row<'a> {
+    area: &'a str,
+    objective: Option<&'a str>,
+    presentation: Option<&'a str>,
+    loot: Option<&'a str>,
+    shop: Option<&'a str>,
+}
+
+struct Baked {
+    area: Area,
+    files: Vec<(String, Vec<u8>)>,
+}
+
+/// Bake a row from its plans (`plan(name)` gives the plan text of file
+/// `name`).
+fn bake_row(
+    row: &Row,
+    plan: &dyn Fn(&str) -> Result<String, String>,
+    install: &Install,
+    bundle: &ExplorationBundle,
+    world: &CollisionWorld,
+    rigs: &Rigs,
+    registered: &RigIdentities,
+) -> Result<Baked, String> {
+    let area_plan = plan(row.area)?;
+    let entities = install.plan_entities(&area_plan)?;
+    let names = Names {
+        entities: &entities,
+        areas: &install.areas,
+    };
+    let area = world_plan::bake_area(&area_plan, bundle.zone, world, names)
+        .map_err(|e| format!("{}: {e}", row.area))?;
+    let mut files = vec![(row.area.to_owned(), area.encode())];
+    let mut named = |name: Option<&str>,
+                     make: &dyn Fn(&str) -> Result<Vec<u8>, String>|
+     -> Result<(), String> {
+        if let Some(name) = name {
+            let bytes = make(&plan(name)?).map_err(|e| format!("{name}: {e}"))?;
+            files.push((name.to_owned(), bytes));
+        }
+        Ok(())
+    };
+    named(row.objective, &|t| {
+        world_plan::bake_objective(t, &area).map(|d| d.encode())
+    })?;
+    named(row.presentation, &|t| {
+        let def = world_plan::bake_presentation(
+            t,
+            &area,
+            || {
+                bundle
+                    .creature
+                    .as_ref()
+                    .ok_or("the bundle has no selected creature rig")?
+                    .identity()
+            },
+            || bundle.character.identity(),
+            |r| registered.identity(rigs, r),
+        )?;
+        Ok(def.encode())
+    })?;
+    named(row.loot, &|t| {
+        world_plan::bake_loot(t, &area).map(|d| d.encode())
+    })?;
+    named(row.shop, &|t| {
+        world_plan::bake_shop(t, &area).map(|d| d.encode())
+    })?;
+    Ok(Baked { area, files })
+}
+
+fn optional(s: &str) -> Option<&str> {
+    (s != "-").then_some(s)
+}
+
+fn bake(args: &[String]) -> Result<(), String> {
+    let [bundle, plans, out, world_rigs, event_rigs, registry, area, objective, presentation, loot, shop] =
+        args
+    else {
+        return Err(usage());
+    };
+    let install = Install::open()?;
+    let bundle = ExplorationBundle::read(Path::new(bundle))?;
+    let world = collision(&bundle);
+    let rigs = Rigs::parse(&text(Path::new(world_rigs))?, &text(Path::new(event_rigs))?)?;
+    let registered = RigIdentities::open(optional(registry).map(Path::new))?;
+    let row = Row {
+        area,
+        objective: optional(objective),
+        presentation: optional(presentation),
+        loot: optional(loot),
+        shop: optional(shop),
+    };
+    let plans = Path::new(plans);
+    let baked = bake_row(
+        &row,
+        &|name| text(&plans.join(format!("{name}-plan"))),
+        &install,
+        &bundle,
+        &world,
+        &rigs,
+        &registered,
+    )?;
+    let out = Path::new(out);
+    for (name, bytes) in &baked.files {
+        let path = out.join(name);
+        if path.exists() {
+            return Err(format!("{} exists; never overwrite a bake", path.display()));
+        }
+        std::fs::write(&path, bytes).map_err(|e| format!("write {}: {e}", path.display()))?;
+    }
+    println!(
+        "PASS {} area={:016x} actors={} files={}",
+        row.area,
+        baked.area.identity(),
+        baked.area.actors().len(),
+        baked.files.len()
+    );
+    Ok(())
+}
+
+fn export(args: &[String]) -> Result<bool, String> {
+    let [catalog, package, world_rigs, event_rigs, out, only @ ..] = args else {
+        return Err(usage());
+    };
+    let catalog = Path::new(catalog);
+    let dir = catalog.parent().unwrap_or(Path::new("."));
+    let package = Path::new(package);
+    let out = Path::new(out);
+    std::fs::create_dir(out).map_err(|e| format!("{}: must be new: {e}", out.display()))?;
+    let install = Install::open()?;
+    let rigs = Rigs::parse(&text(Path::new(world_rigs))?, &text(Path::new(event_rigs))?)?;
+    let source = text(catalog)?;
+    let (mut identical, mut differs) = (0, 0);
+    for line in source
+        .lines()
+        .skip(1)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let c: Vec<&str> = line.split('\t').collect();
+        if c.len() != 8 {
+            return Err(format!("catalog row has {} columns: {line:?}", c.len()));
+        }
+        if !only.is_empty() && !only.iter().any(|o| o == c[2]) {
+            continue;
+        }
+        let row = Row {
+            area: c[2],
+            objective: optional(c[3]),
+            presentation: optional(c[4]),
+            loot: optional(c[5]),
+            shop: optional(c[6]),
+        };
+        let bundle = ExplorationBundle::read(&package.join(c[1]))?;
+        let world = collision(&bundle);
+        let registry = optional(c[7]).map(|r| package.join(r));
+        let registered = RigIdentities::open(registry.as_deref())?;
+        // The plans of the shipped files.
+        let original = Area::decode(&read(&dir.join(row.area))?)?;
+        let entities = install.entities(original.binding().entity_slot)?;
+        let names = Names {
+            entities: &entities,
+            areas: &install.areas,
+        };
+        let mut plans: Vec<(String, Vec<u8>, String)> = Vec::new();
+        let area_plan = world_plan::export_area(&original, &world, names)
+            .map_err(|e| format!("{}: {e}", row.area))?;
+        plans.push((row.area.into(), original.encode(), area_plan));
+        let side = |name: Option<&str>,
+                    export: &dyn Fn(&[u8]) -> Result<String, String>|
+         -> Result<Option<(String, Vec<u8>, String)>, String> {
+            let Some(name) = name else { return Ok(None) };
+            let bytes = read(&dir.join(name))?;
+            let plan = export(&bytes).map_err(|e| format!("{name}: {e}"))?;
+            Ok(Some((name.to_owned(), bytes, plan)))
+        };
+        plans.extend(side(row.objective, &|b| {
+            Ok(world_plan::export_objective(
+                &world_core::area_objective::Definition::decode(b, &original)?,
+            ))
+        })?);
+        plans.extend(side(row.presentation, &|b| {
+            world_plan::export_presentation(
+                &area_presentation::Definition::decode(b, &original)?,
+                |f| rigs.reference(f).map(str::to_owned),
+            )
+        })?);
+        plans.extend(side(row.loot, &|b| {
+            Ok(world_plan::export_loot(
+                &world_core::area_loot::Definition::decode(b, &original)?,
+            ))
+        })?);
+        plans.extend(side(row.shop, &|b| {
+            world_plan::export_shop(
+                &world_core::area_shop::Definition::decode(b, &original)?,
+                &original,
+            )
+        })?);
+        for (name, _, plan) in &plans {
+            std::fs::write(out.join(format!("{name}-plan")), plan).map_err(|e| e.to_string())?;
+        }
+        // Bake them back.
+        let baked = bake_row(
+            &row,
+            &|name| {
+                plans
+                    .iter()
+                    .find(|p| p.0 == name)
+                    .map(|p| p.2.clone())
+                    .ok_or_else(|| format!("no plan {name}"))
+            },
+            &install,
+            &bundle,
+            &world,
+            &rigs,
+            &registered,
+        );
+        for (name, bytes, _) in &plans {
+            let verdict = match &baked {
+                Err(e) => format!("bake failed: {e}"),
+                Ok(b) => match b.files.iter().find(|f| f.0 == *name) {
+                    Some((_, ours)) if ours == bytes => String::new(),
+                    Some((_, ours)) => {
+                        let at = ours.iter().zip(bytes).position(|(a, b)| a != b);
+                        format!(
+                            "{} bytes vs {}; first difference at {at:?}",
+                            ours.len(),
+                            bytes.len()
+                        )
+                    }
+                    None => "not baked".into(),
+                },
+            };
+            if verdict.is_empty() {
+                identical += 1;
+                println!("identical\t{name}");
+            } else {
+                differs += 1;
+                println!("DIFFERS\t{name}\t{verdict}");
+            }
+        }
+    }
+    println!("{identical} identical, {differs} differ");
+    Ok(differs == 0)
+}
+
+fn usage() -> String {
+    "world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv> <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|-> <loot|-> <shop|-> | export <catalog.areas> <package-dir> <world-rigs.tsv> <event-creatures.tsv> <NEW out-dir> [<area file>...]".into()
+}
+
+fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("bake") => bake(&args[1..]),
+        Some("export") => {
+            if !export(&args[1..])? {
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        _ => Err(usage()),
+    }
+}

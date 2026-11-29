@@ -1,0 +1,8 @@
+# Authored other-nation mission givers for Bastok Mines (area 234).
+# These are AUTHORED placeholder identities in the reserved 0x7f top byte, not
+# owned client rows; see other-nations.txt for the standing disclaimer.
+# Columns: id role x y z radius height
+0x7f000001 interactable -24 0 12 0.3 1.8
+0x7f000004 interactable -12 0 -18 0.3 1.8
+0x7f000007 interactable 6 0 22 0.3 1.8
+0x7f0000f0 interactable -6 0 -4 0.3 1.8

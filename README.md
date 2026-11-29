@@ -1,0 +1,154 @@
+# Tears of Altana Offline
+
+**Tears of Altana Offline** is an offline, single-player reimplementation of the FINAL FANTASY XI client and
+its game world, written from scratch in Rust on `wgpu`. Linux-first. One
+native binary, embedded storage, no Wine/Proton, no database server.
+
+**It ships no game content.** The engine reads the data files of a copy of
+FINAL FANTASY XI that you own and installed yourself (the PlayOnline/Windows
+install is the reference; the Steam install's layout differs and is less
+tested). Without that data it can only show a test cube and run its unit
+tests.
+
+The project was developed under the working name "FFXI New Engine", which
+still appears in some file names, settings-file headers and code comments.
+
+This is a personal project published as a snapshot of the owner's working
+tree. It is not affiliated with or endorsed by Square Enix.
+
+## What it does
+
+The engine reads the client's `.dat` archives (zones, models, motions,
+textures, interface art, event scripts, text, music) with its own
+clean-room readers, and runs its own game rules on top of them: an embedded
+host owns combat, jobs, quests, missions and saves, with no network server.
+The owner's current builds include a title screen, lobby and character
+creation, three nations and later expansion areas, jobs to level 99, story
+missions, Trust alter egos, crafting and fishing, a Classic and a Modern
+interface, keyboard, mouse and gamepad, and optional graphics enhancements.
+What works today and the known gaps: [docs/STATUS.md](docs/STATUS.md) and
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+The whole game is built from this source and your install by one command,
+`scripts/build-game.py` (below): it bakes every area, model, effect, sound
+and interface cache from your data and writes a folder with a launcher. The
+individual tools it runs are described in [docs/TOOLS.md](docs/TOOLS.md).
+
+## Build and run
+
+You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.87 or newer)
+and, on Linux, the usual Vulkan or GL driver and X11/Wayland libraries
+(loaded at run time), plus ALSA for sound.
+
+```sh
+cargo build --release -p viewer
+cargo test --workspace                 # unit tests; GPU tests skip without an adapter
+
+export FFXI_DATA_DIR="/path/to/FINAL FANTASY XI"   # the folder with ROM/, ROM2/, ...
+cargo run --release -p viewer -- --play            # explore an area from your data
+cargo run --release -p viewer -- --cube            # GPU check, needs no game data
+```
+
+Controls, Settings and gameplay notes: [docs/PLAYING.md](docs/PLAYING.md)
+and [docs/SETTINGS.md](docs/SETTINGS.md). The checks every change passes
+and the owned-data tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+Tests that need the game data run only when `FFXI_DATA_DIR` is set; without
+it they skip.
+
+### Build the game
+
+```sh
+python3 scripts/build-game.py --data "/path/to/FINAL FANTASY XI" --out ~/tears-of-altana
+~/tears-of-altana/play.sh
+```
+
+The build took about 35 minutes on a 16-thread desktop with 32 GB of memory
+(`--jobs 3`; the default is 2). It needs about 45 GB free for the game
+folder, up to about 8 GB of memory for the largest single bake, `ffmpeg` for
+music and voices, and the same Rust toolchain as above. It first checks that
+your install's zone files are the ones the engine was made against and stops
+if they are not. It is resumable: run the same command again after an
+interruption or a source update and only the changed parts are rebaked. It
+ends by running the engine's own checks on the result (`play.sh
+--check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/STATUS.md](docs/STATUS.md) | What works, known gaps |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | What is next, the later expansions |
+| [docs/PLAYING.md](docs/PLAYING.md) | Running, controls (keyboard and gamepad), menus and systems |
+| [docs/SETTINGS.md](docs/SETTINGS.md) | The Settings window and its files, graphics options |
+| [docs/CAMPAIGN.md](docs/CAMPAIGN.md) | How the story is run, and how far each storyline goes |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Building, the checks, scripts, environment variables |
+| [docs/TOOLS.md](docs/TOOLS.md) | Bake and audit tools, viewer modes |
+| [docs/content-authoring.md](docs/content-authoring.md) | The content tables and their rules |
+| [docs/research/](docs/research/README.md) | File formats and provenance |
+
+## Workspace
+
+| Crate | Role |
+|---|---|
+| `crates/engine` | ECS, transforms, timing |
+| `crates/renderer` | wgpu device, pipelines, shaders |
+| `crates/viewer` | the engine binary (viewer, play mode, checks) |
+| `crates/formats` | clean-room readers for the client's `.dat` archives |
+| `crates/asset-cache` | baked asset caches made from your data, and the bake tools |
+| `crates/animation` | keyframe and skeletal playback |
+| `crates/ui` | interface: windows, log, menus, hotbar, fonts |
+| `crates/audio` | music and sound effect playback (ALSA) |
+| `crates/world-core` | game rules, content tables, intent protocol, collision |
+| `crates/world-host` | the embedded host: sessions, entry, saves |
+
+## How it was made
+
+The engine code is written for this project; it is not copied from the
+retail client or from server emulators. The owner's own copy of the client
+was studied to describe its behaviour, and the LandSandBoat server emulator
+was used as a reference. Some LandSandBoat data tables are copied (see
+below). The rules: [docs/research/provenance.md](docs/research/provenance.md).
+
+## Contributing
+
+This GitHub repository is a generated snapshot of the owner's working tree,
+not where development happens. Pull requests are welcome as proposals:
+accepted changes are applied upstream and appear in the next snapshot,
+rather than being merged here. Issues are welcome too. CI runs the leak
+check, format, Clippy and the tests on every pull request.
+
+## Licences and credits
+
+- **Engine source code: MIT** ([LICENSE](LICENSE)), for every file that does
+  not state another licence.
+- **Fira Sans Condensed** (in `crates/ui/fonts/`, unmodified): SIL Open Font
+  License 1.1 ([OFL.txt](crates/ui/fonts/OFL.txt)); copyright The Mozilla
+  Foundation and Telefonica S.A. Fira Sans is a trademark of The Mozilla
+  Corporation.
+- **LandSandBoat data tables: GPL-3.0-or-later.** The tables in
+  `crates/world-core/content/lsb/` and the others [NOTICE](NOTICE) lists
+  are derived from LandSandBoat, the open-source FFXI server emulator
+  (https://github.com/LandSandBoat/server). Thanks to the LandSandBoat
+  contributors past and present, and to the DarkStar Project before them.
+  LandSandBoat's source files are licensed under the GNU GPL version 3 or
+  any later version ([LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)). The
+  tables are modified: selected rows and columns were converted to TSV/text,
+  trimmed to what the engine uses and joined with engine-authored values;
+  each file's header names its source commit, its licence and what was
+  changed. No LandSandBoat code is used.
+
+**What that means:** `world-core` compiles those tables into the engine, so
+`world-core` and the crates that link it (`world-host`, `asset-cache`,
+`viewer`) are `MIT AND GPL-3.0-or-later` in their Cargo manifests, and a
+built engine binary is a combined work that contains GPL-3.0-or-later
+material. If you distribute a binary, you must do so under the GNU GPL
+version 3 or later as a whole and make the corresponding source available.
+The other crates are MIT. The MIT-licensed source
+files stay MIT and can be reused on their own, without the LandSandBoat
+data. The project as a whole is therefore not MIT-only. Full details:
+[NOTICE](NOTICE).
+
+No Square Enix assets are included. FINAL FANTASY is a registered trademark
+of Square Enix Holdings Co., Ltd. This project is not affiliated with or
+endorsed by Square Enix.

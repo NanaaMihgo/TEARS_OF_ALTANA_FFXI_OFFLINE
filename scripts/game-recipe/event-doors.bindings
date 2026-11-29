@@ -1,0 +1,20 @@
+# Engine-authored cutscene door bindings for `bake_event_doors <out> <binding>...`
+# (FFXI_DATA_DIR set), one per line: <zone>:<actor id hex>=<door model tag>.
+165:010a50da=_4l2
+237:010ed054=_6lb
+237:010ed055=_6lc
+237:010ed056=_6ld
+237:010ed057=_6le
+237:010ed058=_6lf
+238:010ee0ae=_6m8
+238:010ee0af=_6m9
+238:010ee0b8=_6mi
+238:010ee0b9=_6mj
+239:010ef075=_6n5
+241:010f10cd=_6p7
+241:010f10ce=_6p8
+242:010f2048=_6q3
+243:010f308b=_6r2
+243:010f3091=_6r8
+243:010f3092=_6r9
+245:010f5065=_6th

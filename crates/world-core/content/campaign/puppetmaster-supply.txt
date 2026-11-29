@@ -1,0 +1,10 @@
+# Source-bound Valeriano prices and oil regen values are authored offline policy.
+FFXI_PUPPETMASTER_SUPPLY 1
+supplier 230 0x010e6080 Valeriano
+animator 17859 1 10000 replacement-requires-earned-starter
+animator 17857 71 40000 requires-three-artifact-quests
+oil 18731 15 100 12 10 5400
+oil 18732 30 300 12 20 5400
+oil 18733 50 600 12 30 5400
+attachments 54 ascending-native-bag-ids price1000-plus-index100 stack1 learned-on-consumption
+policy nonprojectile-oil regen-only pulse180ticks no-resale no-free-learning candidates-not-complete-era-census

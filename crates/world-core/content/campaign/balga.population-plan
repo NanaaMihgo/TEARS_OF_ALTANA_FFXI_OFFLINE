@@ -1,0 +1,5 @@
+# Owned Circle573, Black Dragon1 and Searcher2. Offline room assignment authored.
+# A safe native entrance corridor is used; the earlier roof candidate is rejected.
+0x01092241 interactable 5 -0.191675 10 0.1 0.8
+0x01092001 hostile -140 -56.644794 -220 0.3 3
+0x01092002 hostile -134 -56.229645 -220 0.3 1.8

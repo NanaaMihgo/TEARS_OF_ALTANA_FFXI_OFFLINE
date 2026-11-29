@@ -1,0 +1,25 @@
+FFXI_PUPPETMASTER_TRIAL 1
+foundation PPQ1 envelope2048 proof128 no-adoption no-playable-command no-admission-claim
+record PPA1 revision1 fixed128 header16 stage16 cycle20 reserved17-19-and24-127zero default-allzero
+station 230 0x010e6061 Endracion authored-local-alternative
+source 162 0x010a20bf Demon_Knight actual-new-postaccept-victory-only authored-certificate-not-native-drop
+item 2333 Puppetmasters_Testimony exactly-one bag-and-storage-duplicate-guard
+eligibility main-PUP level66 three-completed-PWR-artifact-quest-receipts no-equipment-possession-shortcut
+proof Idle Accepted Ready Issued Spent checked-monotonic-cycle no-Authority-process-local-tick-ordering PWR-durable-state-clock-remains-valid no-RNG
+witness capture-current-cycle-at-new-encounter-admission authenticate-new-Won-transition-living-PUP-correct-scene-source-and-enemyHPzero no-old-Won-polling-or-query-grant
+claim Ready checked-Endracion-range-and-sight clone-Bag-add-one-then-Issued full-bag-or-duplicate-preserves-Ready
+consume Issued actual-single-use-at-future-admission clone-Bag-remove-one-then-Spent no-invitation-or-transport-payment no-refund
+retry fresh-accept-and-victory-after-Spent-or-missing-issued-item no-repeat-claim no-copy-of-old-witness no-cycle-wrap
+policy pure-foundation-only event-authentication-source-return-command-host-save-integration-remain-required no-implicit-policy-skill-resource-cap-or-win-grants PUP-remains-gated
+progress deadline36000ticks concession-remainingHP25percent explicitly-authored-within-qualified20-30percent no-numerical-owner-or-pet-HP-guess
+owner-WS Raging_Fists TP1000-3000 windup45 recovery180 actual-payment-impact-integration-gated
+maneuvers Fire Thunder Light interval600ticks actual-burden-stat-and-timer-integration-gated
+overdrive once threshold-owner-or-petHP-at-most50percent duration1800ticks actual-effect-integration-gated
+exceptional Stun ShockSpikes six-elemental-enfeebles delivery-GATED no-ordinary-PTK51-row-widening no-fake-spikes-substitute
+instance planned-Horlais-derived-filter-all-original-Hostile-actors-retain-original-circles original-population-and-source-identities-immutable independent-fingerprint
+mentor 0xff00e189 virtual-authored-source-row1000 original-WAR-body-supported-pose-and-shape not-native-owned-Shamarhaan-row
+instance-provenance actual-derivation-host-resolver-presentation-CAS-Continue-and-checked-entry-return-integration-still-required not-foundation-delivered
+native-debt Shamarhaan-BastokMarketsF9 NavukgoExecutionChamber DecorativeBronzeGate native-Troll-testimony-source-and-ToAU-route original-artifact-quest-chains actual-Valkeng-appearance-and-exceptional-repertoire
+reference https://www.playonline.com/pcd/update/ff11us/20060725vNusN1/detail.html official-July2006-all-three-artifact-quests-before-new-job-limit-break
+reference https://wikiwiki.jp/ffxi/Verup/060725/Quest qualified-historical-reference-PUP66-solo-no-support-ten-minutes-owner-concession20-30percent-pet-no-respawn-used-testimony-needs-replacement
+reference https://forum.square-enix.com/ffxi/threads/22099?p=298242 official-March2012-three-attempts-per-testimony-later-excluded

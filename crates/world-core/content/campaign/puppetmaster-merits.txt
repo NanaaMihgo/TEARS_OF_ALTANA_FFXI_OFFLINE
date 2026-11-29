@@ -1,0 +1,14 @@
+# Historical category names; costs/caps/effect coefficients are authored offline policy.
+FFXI_PUPPETMASTER_MERITS 1
+category group1 PUP row-cap5 total-cap10 cost1 level75
+category group2 PUP row-cap5 total-cap10 cost1 level75
+merit 1 melee_skill Automaton_Melee_Skill
+merit 1 ranged_skill Automaton_Ranged_Skill
+merit 1 magic_skill Automaton_Magic_Skill
+merit 1 activate Activate_Recast
+merit 1 repair Repair_Recast
+merit 2 role_reversal Role_Reversal
+merit 2 ventriloquy Ventriloquy
+merit 2 fine_tuning Fine-Tuning
+merit 2 optimization Optimization
+policy shared-earned-pool paid-atomic-transactions respec-refunds keep-acquisition-and-clocks

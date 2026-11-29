@@ -1,0 +1,29 @@
+# Paladin capability pack. These are engine IDs, not owned client action IDs.
+# Levels, timings, traits and magnitudes are explicitly authored offline policy.
+# No frozen six-job ability, trait, special or merit source is changed.
+FFXI_PALADIN 1
+record PLD1 revision1 fixed96 player-state no-frozen-identities
+ability 1 Holy_Circle 5 180 600
+ability 2 Shield_Bash 15 0 300
+ability 3 Sentinel 30 30 300
+ability 4 Cover 35 15 300
+ability 5 Rampart 62 30 300
+ability 6 Invincible 1 30 7200
+ability 7 Fealty 75 60 600
+ability 8 Chivalry 75 0 600
+policy main-or-earned-support except-invincible-and-merits-main-only
+policy paid-start host60 pause-freeze travel-retain death-job-change-clear-effects retain-recasts
+policy shieldbash-needs-shield-enemy damage20-plus-level stun120 cover-needs-living-ally
+policy sentinel-half-physical rampart-magic80percent defense110percent invincible-physical-zero
+policy holycircle-undead-physical115percent fealty-status-resistance100percent
+policy chivalry-spends-all-current-tp restores-tenth-tp-capped-missing-mp no-free-empty-use
+policy merits-ranks0-5 group-total10 fealty-duration-plus5seconds-per-extra-rank recasts-minus60seconds-per-extra-rank
+policy ironwill-rampart-interruption-resistance25percent-per-rank guardian-sentinel-enmity-loss-reduction25percent-per-rank cap100
+trait defensebonus 10 30 50 70 percent5-per-tier
+trait resistsleep 20 40 60 75 percent20-per-tier
+trait undeadkiller 5 percent10
+trait shieldmastery 25 50 75 tp10-per-tier
+trait autorefresh 35 mp1-every180ticks
+trait magicdefense 20 40 60 percent5-per-tier
+spell reprisal 97 scroll4715 PLD61 mp24 cast60 duration3600 recast10800 windower-resource-metadata
+policy reprisal-paid-learned pending-cast-once shield-reflect25percent-blocked-damage authored-effect no-auto-block

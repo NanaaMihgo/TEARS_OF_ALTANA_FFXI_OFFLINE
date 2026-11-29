@@ -1,0 +1,1016 @@
+//! Text plans of the area catalog's row files: only the authored fields of an
+//! area's population (`.area`), presentation, objective, loot and shop, and
+//! the bakes that make each binary file from its plan, the owned install and
+//! the row's zone bundle (`world_plan` example; `scripts/game-recipe/world/`).
+//!
+//! What a plan holds and what the bake reads instead:
+//!
+//! * population (`FFXI_AREA_PLAN 1`): the area ordinal, the entity-name slot
+//!   when it is not the zone's own, the explicit spawn, and per actor its id,
+//!   role, X/Z, a floor hint, radius and height, in file order. The bake
+//!   reads each actor's name and source row from the install's entity-name
+//!   table (the id's unique row), its height from the bundle's collision (the
+//!   floor within 0.6 m of the hint, as `area::convert` grounds), the scene
+//!   from the bundle and both source fingerprints from the install's tables.
+//!   `field-spawns` appends the zone's field spawns (`world_core::field_spawns`).
+//! * presentation (`FFXI_PRESENTATION_PLAN 1`): per actor its kind, rig
+//!   reference, scale and yaw. The bundled bat/creature and Hume identities
+//!   come from the bundle, registered rigs' identities from the rig files the
+//!   area's creature registry names.
+//! * objective, loot and shop plans: their whole content. Every population
+//!   identity a file binds to and every checksum is recomputed.
+//!
+//! Two rows of the shipped catalog bind their population to an earlier client
+//! revision's entity-name table; no install can give those fingerprints, so a
+//! plan may pin them (`entity-revision`), mark the actors bound to this
+//! install's table (`current`) and give an actor's row and name when this
+//! install's table no longer holds them (`row=` and `name=`).
+use crate::area_presentation::{self as presentation, Kind};
+use formats::entity_names::{zone_slot, AreaNames, EntityNames};
+use glam::{Vec3, Vec3Swizzles};
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use world_core::{
+    area::{fingerprint, Actor, Binding, Definition as Area, Role},
+    area_loot, area_objective, area_shop,
+    collision::CollisionWorld,
+};
+
+pub const AREA: &str = "FFXI_AREA_PLAN 1";
+pub const PRESENTATION: &str = "FFXI_PRESENTATION_PLAN 1";
+pub const OBJECTIVE: &str = "FFXI_OBJECTIVE_PLAN 1";
+pub const LOOT: &str = "FFXI_LOOT_PLAN 1";
+pub const SHOP: &str = "FFXI_SHOP_PLAN 1";
+/// No plan is larger (a 384-actor population is about 25 KiB).
+pub const MAX_PLAN: usize = 128 * 1024;
+
+/// The install's two name tables a population binds to: the area's
+/// entity-name table (its slot) and the area-name table.
+#[derive(Clone, Copy)]
+pub struct Names<'a> {
+    pub entities: &'a [u8],
+    pub areas: &'a [u8],
+}
+
+fn number(s: &str) -> Result<u32, String> {
+    match s.strip_prefix("0x") {
+        Some(hex) => u32::from_str_radix(hex, 16),
+        None => s.parse(),
+    }
+    .map_err(|e| format!("number {s:?}: {e}"))
+}
+fn hex64(s: &str) -> Result<u64, String> {
+    if s.len() != 16 {
+        return Err(format!("{s:?}: expected 16 hex digits"));
+    }
+    u64::from_str_radix(s, 16).map_err(|e| format!("{s:?}: {e}"))
+}
+fn float(s: &str) -> Result<f32, String> {
+    let v: f32 = s.parse().map_err(|e| format!("number {s:?}: {e}"))?;
+    if !v.is_finite() {
+        return Err(format!("number {s:?} is not finite"));
+    }
+    Ok(v)
+}
+
+/// The plan's lines after its first (which must be `magic`), without blank
+/// lines and `#` comment lines.
+fn lines<'a>(text: &'a str, magic: &str) -> Result<Vec<(usize, &'a str)>, String> {
+    if text.len() > MAX_PLAN {
+        return Err("plan exceeds 128 KiB".into());
+    }
+    let mut all = text.lines().enumerate();
+    match all.next() {
+        Some((_, first)) if first.trim_end() == magic => {}
+        _ => return Err(format!("the plan's first line must be {magic:?}")),
+    }
+    Ok(all
+        .map(|(n, l)| (n + 1, l.trim_end()))
+        .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
+        .collect())
+}
+fn at<T>(line: usize, r: Result<T, String>) -> Result<T, String> {
+    r.map_err(|e| format!("line {line}: {e}"))
+}
+
+// --------------------------------------------------------------------------
+// Population
+
+fn unique<'a>(
+    names: &'a EntityNames<'a>,
+    id: u32,
+) -> Option<&'a formats::entity_names::EntityName<'a>> {
+    let mut rows = names.candidates(id);
+    let row = rows.next()?;
+    (rows.next().is_none() && id > 3 && !row.name_bytes.is_empty()).then_some(row)
+}
+
+/// The floor `area::convert` grounds a placement on: the highest collision
+/// within 0.6 m of the hint.
+fn floor(world: &CollisionWorld, home: Vec3, hint: f32) -> Option<f32> {
+    world
+        .ground(home.xz(), hint + 0.6)
+        .filter(|g| (g.height - hint).abs() <= 0.6)
+        .map(|g| g.height)
+}
+
+/// The shortest floor hint that grounds back on `home.y` (whole metres, then
+/// up to three decimals, then the height itself); `=<y>` when the collision
+/// does not hold the actor's height at all (kept exact, not grounded).
+fn floor_hint(world: &CollisionWorld, home: Vec3) -> String {
+    for decimals in 0..=3 {
+        let hint = format!("{:.*}", decimals, home.y);
+        if hint.parse::<f32>().ok().and_then(|h| floor(world, home, h)) == Some(home.y) {
+            return hint;
+        }
+    }
+    if floor(world, home, home.y) == Some(home.y) {
+        return format!("{}", home.y);
+    }
+    format!("={}", home.y)
+}
+
+fn sources_of(area: &Area, actors: &[Actor]) -> BTreeMap<u32, Binding> {
+    actors
+        .iter()
+        .filter(|a| area.actor_binding(a.id) != area.binding())
+        .map(|a| (a.id, area.actor_binding(a.id)))
+        .collect()
+}
+
+/// How many of the population's actors the plan lists: the rest are the
+/// zone's field spawns (`world_core::field_spawns::extend` of the listed
+/// ones gives the whole population back), or none.
+fn listed(area: &Area) -> Result<usize, String> {
+    let n = area.actors().len();
+    let all = sources_of(area, area.actors());
+    if world_core::field_spawns::zone_spawns(area.binding().area_ordinal)
+        .next()
+        .is_none()
+    {
+        return Ok(n);
+    }
+    for k in 0..n {
+        let base = &area.actors()[..k];
+        let sources = sources_of(area, base);
+        if (k == 0 && area.spawn().is_none()) || sources.len() != all.len() {
+            continue;
+        }
+        let Ok(base) =
+            Area::with_actor_sources(area.binding(), base.to_vec(), area.spawn(), sources)
+        else {
+            continue;
+        };
+        if world_core::field_spawns::extend(&base)?.as_ref() == Some(area) {
+            return Ok(k);
+        }
+    }
+    Ok(n)
+}
+
+/// The population's plan. Fails when a field cannot be written as authored
+/// data (an actor source bound to neither the population's tables nor this
+/// install's).
+pub fn export_area(area: &Area, world: &CollisionWorld, names: Names) -> Result<String, String> {
+    let table = EntityNames::decode(names.entities).map_err(|e| e.to_string())?;
+    let b = area.binding();
+    let current = Binding {
+        entity_source: fingerprint(names.entities),
+        area_source: fingerprint(names.areas),
+        ..b
+    };
+    let mut out = format!("{AREA}\n");
+    out += "# Authored population (world_core::area). The bake reads each actor's name and\n";
+    out += "# source row from the install, its height from the bundle's collision (the floor\n";
+    out += "# within 0.6 m of the hint), the scene and the source fingerprints.\n";
+    let _ = writeln!(out, "ordinal {}", b.area_ordinal);
+    if b.entity_slot != zone_slot(u32::from(b.area_ordinal)) {
+        let _ = writeln!(out, "slot {}", b.entity_slot);
+    }
+    if let Some(s) = area.spawn() {
+        let _ = writeln!(out, "spawn {} {} {}", s.x, s.y, s.z);
+    }
+    if b.entity_source != current.entity_source {
+        let _ = writeln!(out, "entity-revision {:016x}", b.entity_source);
+    }
+    if b.area_source != current.area_source {
+        let _ = writeln!(out, "area-revision {:016x}", b.area_source);
+    }
+    out += "# id role x floor z radius height [current] [row=N name=...]\n";
+    let k = listed(area)?;
+    for a in &area.actors()[..k] {
+        let source = area.actor_binding(a.id);
+        let role = match a.role {
+            Role::Hostile => "hostile",
+            Role::Interactable => "interactable",
+        };
+        let _ = write!(
+            out,
+            "0x{:08x} {role} {} {} {} {} {}",
+            a.id,
+            a.home.x,
+            floor_hint(world, a.home),
+            a.home.z,
+            a.radius,
+            a.height
+        );
+        if source != b {
+            if source != current {
+                return Err(format!(
+                    "actor {:#010x} is bound to a source revision that is neither the population's nor this install's",
+                    a.id
+                ));
+            }
+            out += " current";
+        }
+        let derived = unique(&table, a.id)
+            .is_some_and(|r| r.row as u32 == a.source_row && r.name_bytes == a.name.as_bytes());
+        if !derived {
+            let _ = write!(out, " row={} name={}", a.source_row, a.name);
+        }
+        out.push('\n');
+    }
+    if k < area.actors().len() {
+        out += "field-spawns\n";
+    }
+    Ok(out)
+}
+
+/// Bake a population plan: `scene` is the bundle's zone identity, `world`
+/// its collision.
+pub fn bake_area(
+    text: &str,
+    scene: u64,
+    world: &CollisionWorld,
+    names: Names,
+) -> Result<Area, String> {
+    let table = EntityNames::decode(names.entities).map_err(|e| e.to_string())?;
+    let areas = AreaNames::decode(names.areas).map_err(|e| e.to_string())?;
+    let (mut ordinal, mut slot, mut spawn) = (None, None, None);
+    let (mut entity_revision, mut area_revision, mut grow) = (None, None, false);
+    let mut rows = Vec::new();
+    for (n, line) in lines(text, AREA)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        if grow {
+            return Err(format!("line {n}: field-spawns must be the last line"));
+        }
+        match (f[0], f.len()) {
+            ("ordinal", 2) => ordinal = Some(at(n, number(f[1]))?),
+            ("slot", 2) => slot = Some(at(n, number(f[1]))?),
+            ("spawn", 4) => {
+                spawn = Some(Vec3::new(
+                    at(n, float(f[1]))?,
+                    at(n, float(f[2]))?,
+                    at(n, float(f[3]))?,
+                ))
+            }
+            ("entity-revision", 2) => entity_revision = Some(at(n, hex64(f[1]))?),
+            ("area-revision", 2) => area_revision = Some(at(n, hex64(f[1]))?),
+            ("field-spawns", 1) => grow = true,
+            (_, 7..) => rows.push((n, line)),
+            _ => return Err(format!("line {n}: unknown plan line {line:?}")),
+        }
+    }
+    let ordinal = u16::try_from(ordinal.ok_or("the plan names no ordinal")?)
+        .map_err(|_| "ordinal exceeds u16")?;
+    match table.inferred_area(&areas) {
+        Some(a) if a.ordinal == ordinal => {}
+        _ => return Err("the install's entity-name table is not this area's".into()),
+    }
+    let binding = Binding {
+        scene,
+        area_ordinal: ordinal,
+        entity_slot: slot.unwrap_or(zone_slot(u32::from(ordinal))),
+        entity_source: entity_revision.unwrap_or(fingerprint(names.entities)),
+        area_source: area_revision.unwrap_or(fingerprint(names.areas)),
+    };
+    let current = Binding {
+        entity_source: fingerprint(names.entities),
+        area_source: fingerprint(names.areas),
+        ..binding
+    };
+    let mut actors = Vec::with_capacity(rows.len());
+    let mut sources = BTreeMap::new();
+    for (n, line) in rows {
+        let (head, name) = match line.find(" name=") {
+            Some(i) => (&line[..i], Some(&line[i + 6..])),
+            None => (line, None),
+        };
+        let f: Vec<_> = head.split_whitespace().collect();
+        let id = at(n, number(f[0]))?;
+        let role = match f[1] {
+            "hostile" => Role::Hostile,
+            "interactable" => Role::Interactable,
+            r => return Err(format!("line {n}: unknown role {r:?}")),
+        };
+        let (x, z) = (at(n, float(f[2]))?, at(n, float(f[4]))?);
+        let y = match f[3].strip_prefix('=') {
+            Some(exact) => at(n, float(exact))?,
+            None => {
+                let hint = at(n, float(f[3]))?;
+                floor(world, Vec3::new(x, hint, z), hint)
+                    .ok_or_else(|| format!("line {n}: no floor within 0.6 m of the hint"))?
+            }
+        };
+        let (mut row, mut is_current) = (None, false);
+        for flag in &f[7..] {
+            match flag.split_once('=') {
+                None if *flag == "current" => is_current = true,
+                Some(("row", r)) => row = Some(at(n, number(r))?),
+                _ => return Err(format!("line {n}: unknown actor flag {flag:?}")),
+            }
+        }
+        let (source_row, name) = match (row, name) {
+            (Some(row), Some(name)) => (row, name.to_owned()),
+            (None, None) => {
+                let r = unique(&table, id).ok_or_else(|| {
+                    format!("line {n}: {id:#010x} is not one named row of the install's table")
+                })?;
+                (
+                    r.row as u32,
+                    String::from_utf8(r.name_bytes.to_vec()).map_err(|_| "actor name encoding")?,
+                )
+            }
+            _ => return Err(format!("line {n}: row= and name= go together")),
+        };
+        if is_current {
+            if current == binding {
+                return Err(format!(
+                    "line {n}: `current` needs an entity-revision or area-revision"
+                ));
+            }
+            sources.insert(id, current);
+        }
+        actors.push(Actor {
+            id,
+            source_row,
+            name,
+            home: Vec3::new(x, y, z),
+            radius: at(n, float(f[5]))?,
+            height: at(n, float(f[6]))?,
+            role,
+        });
+    }
+    let mut area = Area::with_actor_sources(binding, actors, spawn, sources)?;
+    if grow {
+        area = world_core::field_spawns::extend(&area)?
+            .ok_or("field-spawns: the zone has no field spawns to add")?;
+    }
+    area.validate_scene(scene, world)?;
+    world_core::landscapes::validate(&area)?;
+    Ok(area)
+}
+
+// --------------------------------------------------------------------------
+// Presentation
+
+/// The creature rigs a presentation may name: a reference, the rig's path in
+/// the package and its fingerprint (`scripts/game-recipe/world-rigs.tsv`, by
+/// `<source>@<export rule>`, and `event-creatures.tsv`, by
+/// `events/creatures/<file>`).
+#[derive(Default)]
+pub struct Rigs {
+    rows: Vec<(String, String, u64)>,
+}
+impl Rigs {
+    pub fn parse(world_rigs: &str, event_rigs: &str) -> Result<Self, String> {
+        let mut rows = Vec::new();
+        for line in world_rigs
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<_> = line.split('\t').collect();
+            if f.len() != 4 {
+                return Err(format!("world rigs: expected 4 columns: {line:?}"));
+            }
+            rows.push((format!("{}@{}", f[2], f[3]), f[1].to_owned(), hex64(f[0])?));
+        }
+        for line in event_rigs
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<_> = line.split('\t').collect();
+            if f[0] == "identity" {
+                continue;
+            }
+            if f.len() < 2 {
+                return Err(format!("event rigs: expected identity and file: {line:?}"));
+            }
+            let path = format!("events/creatures/{}", f[1]);
+            rows.push((path.clone(), path, hex64(f[0])?));
+        }
+        Ok(Self { rows })
+    }
+    /// The reference of the rig with this fingerprint: its world-rigs.tsv row
+    /// when both tables give it (as the area registries name it).
+    pub fn reference(&self, fingerprint: u64) -> Option<&str> {
+        self.rows
+            .iter()
+            .find(|r| r.2 == fingerprint)
+            .map(|r| r.0.as_str())
+    }
+    /// The package path of the rig a reference names.
+    pub fn path(&self, reference: &str) -> Option<&str> {
+        self.rows
+            .iter()
+            .find(|r| r.0 == reference)
+            .map(|r| r.1.as_str())
+    }
+}
+
+fn kind_word(kind: Kind) -> &'static str {
+    match kind {
+        Kind::BundledBat => "bat",
+        Kind::AuthoredBook => "authored-book",
+        Kind::BundledCreature => "creature",
+        Kind::BundledHume => "hume",
+        Kind::BundledHumeAlternate => "hume-alternate",
+        Kind::RegisteredCreature => "creature:",
+        Kind::BundledHumeHostile => "hume-hostile",
+        Kind::RegisteredCreatureNpc => "npc-creature:",
+        Kind::LandscapeAnchor => "landscape",
+    }
+}
+
+/// The presentation's plan; `reference` names a registered rig by its
+/// fingerprint.
+pub fn export_presentation(
+    def: &presentation::Definition,
+    reference: impl Fn(u64) -> Option<String>,
+) -> Result<String, String> {
+    let mut out = format!("{PRESENTATION}\n");
+    out += "# Authored actor visuals (asset_cache::area_presentation): id kind scale yaw.\n";
+    out += "# creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)\n";
+    out += "# or event-creatures.tsv (events/creatures/<file>); the bake reads its identity\n";
+    out += "# from the baked rig, and the bat and Hume identities from the bundle.\n";
+    for b in def.bindings() {
+        let mut kind = kind_word(b.kind).to_owned();
+        if kind.ends_with(':') {
+            kind += &reference(b.model)
+                .ok_or_else(|| format!("no rig row gives fingerprint {:016x}", b.model))?;
+        }
+        let _ = writeln!(out, "0x{:08x} {kind} {} {}", b.id, b.scale, b.yaw);
+    }
+    Ok(out)
+}
+
+/// Bake a presentation plan. `bat` and `hume` give the bundle's creature and
+/// character identities (asked for only when a binding uses them), `rig` the
+/// identity of a referenced rig.
+pub fn bake_presentation(
+    text: &str,
+    area: &Area,
+    bat: impl FnOnce() -> Result<u64, String>,
+    hume: impl FnOnce() -> Result<u64, String>,
+    rig: impl Fn(&str) -> Result<u64, String>,
+) -> Result<presentation::Definition, String> {
+    let mut bindings = Vec::new();
+    for (n, line) in lines(text, PRESENTATION)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        if f.len() != 4 {
+            return Err(format!("line {n}: expected id kind scale yaw"));
+        }
+        let (kind, model) = match f[1] {
+            "bat" => (Kind::BundledBat, 0),
+            "creature" => (Kind::BundledCreature, 0),
+            "authored-book" => (Kind::AuthoredBook, 0),
+            "landscape" => (Kind::LandscapeAnchor, 0),
+            "hume" => (Kind::BundledHume, 0),
+            "hume-alternate" => (Kind::BundledHumeAlternate, 0),
+            "hume-hostile" => (Kind::BundledHumeHostile, 0),
+            k => match k
+                .strip_prefix("creature:")
+                .map(|r| (Kind::RegisteredCreature, r))
+                .or_else(|| {
+                    k.strip_prefix("npc-creature:")
+                        .map(|r| (Kind::RegisteredCreatureNpc, r))
+                }) {
+                Some((kind, reference)) => (kind, at(n, rig(reference))?),
+                None => return Err(format!("line {n}: unknown kind {k:?}")),
+            },
+        };
+        bindings.push(presentation::Binding {
+            id: at(n, number(f[0]))?,
+            kind,
+            model,
+            scale: at(n, float(f[2]))?,
+            yaw: at(n, float(f[3]))?,
+        });
+    }
+    let bat = if bindings
+        .iter()
+        .any(|b| matches!(b.kind, Kind::BundledBat | Kind::BundledCreature))
+    {
+        bat()?
+    } else {
+        0
+    };
+    let hume = if bindings.iter().any(|b| {
+        matches!(
+            b.kind,
+            Kind::BundledHume | Kind::BundledHumeAlternate | Kind::BundledHumeHostile
+        )
+    }) {
+        hume()?
+    } else {
+        0
+    };
+    presentation::Definition::new_with_hume(area, bat, hume, bindings)
+}
+
+// --------------------------------------------------------------------------
+// Objective, loot, shop
+
+pub fn export_objective(def: &area_objective::Definition) -> String {
+    let mut out = format!("{OBJECTIVE}\n");
+    out += "# Authored objective (world_core::area_objective): giver, kills required,\n";
+    out += "# EXP reward, the equipment reward flag and the target actors.\n";
+    let _ = writeln!(out, "giver 0x{:08x}", def.giver());
+    let _ = writeln!(out, "required {}", def.required());
+    let _ = writeln!(out, "reward {}", def.reward());
+    if def.equipment_reward() {
+        out += "equipment-reward\n";
+    }
+    for t in def.targets() {
+        let _ = writeln!(out, "target 0x{t:08x}");
+    }
+    out
+}
+
+pub fn bake_objective(text: &str, area: &Area) -> Result<area_objective::Definition, String> {
+    let (mut giver, mut required, mut reward, mut equipment) = (None, None, None, false);
+    let mut targets = Vec::new();
+    for (n, line) in lines(text, OBJECTIVE)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        match (f[0], f.len()) {
+            ("giver", 2) => giver = Some(at(n, number(f[1]))?),
+            ("required", 2) => {
+                required =
+                    Some(u16::try_from(at(n, number(f[1]))?).map_err(|_| "required exceeds u16")?)
+            }
+            ("reward", 2) => reward = Some(at(n, number(f[1]))?),
+            ("equipment-reward", 1) => equipment = true,
+            ("target", 2) => targets.push(at(n, number(f[1]))?),
+            _ => return Err(format!("line {n}: unknown plan line {line:?}")),
+        }
+    }
+    let def = area_objective::Definition::new(
+        area,
+        giver.ok_or("the plan names no giver")?,
+        targets,
+        required.ok_or("the plan names no required count")?,
+        reward.ok_or("the plan names no reward")?,
+    )?;
+    if equipment {
+        def.with_equipment_reward()
+    } else {
+        Ok(def)
+    }
+}
+
+pub fn export_loot(def: &area_loot::Definition) -> String {
+    let mut out = format!("{LOOT}\n");
+    out += "# Authored drops (world_core::area_loot): actor material-item-id count.\n";
+    for d in def.offers() {
+        let _ = writeln!(out, "0x{:08x} {} {}", d.actor, d.material as u32, d.count);
+    }
+    out
+}
+
+pub fn bake_loot(text: &str, area: &Area) -> Result<area_loot::Definition, String> {
+    let mut offers = Vec::new();
+    for (n, line) in lines(text, LOOT)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        if f.len() != 3 {
+            return Err(format!("line {n}: expected actor material count"));
+        }
+        offers.push(area_loot::Drop {
+            actor: at(n, number(f[0]))?,
+            material: at(n, area_loot::Material::decode(at(n, number(f[1]))?))?,
+            count: u16::try_from(at(n, number(f[2]))?).map_err(|_| "count exceeds u16")?,
+        });
+    }
+    area_loot::Definition::new(area, offers)
+}
+
+/// The rules identity a shop file binds (bytes 24..32).
+fn shop_rules(bytes: &[u8]) -> u64 {
+    u64::from_le_bytes(bytes[24..32].try_into().unwrap())
+}
+
+pub fn export_shop(def: &area_shop::Definition, area: &Area) -> Result<String, String> {
+    let mut out = format!("{SHOP}\n");
+    out += "# Authored shop (world_core::area_shop): the shopkeeper, then item buy sell.\n";
+    out += "# `rules` keeps a historical rules identity the engine still accepts.\n";
+    let _ = writeln!(out, "actor 0x{:08x}", def.actor());
+    let fresh = area_shop::Definition::new(area, def.actor(), def.offers().to_vec())?;
+    let saved = shop_rules(&def.encode());
+    if saved != shop_rules(&fresh.encode()) {
+        let _ = writeln!(out, "rules {saved:016x}");
+    }
+    for o in def.offers() {
+        let _ = writeln!(out, "{} {} {}", o.item as u32, o.buy, o.sell);
+    }
+    Ok(out)
+}
+
+pub fn bake_shop(text: &str, area: &Area) -> Result<area_shop::Definition, String> {
+    let (mut actor, mut rules) = (None, None);
+    let mut offers = Vec::new();
+    for (n, line) in lines(text, SHOP)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        match (f[0], f.len()) {
+            ("actor", 2) => actor = Some(at(n, number(f[1]))?),
+            ("rules", 2) => rules = Some(at(n, hex64(f[1]))?),
+            (_, 3) => offers.push(area_shop::Offer {
+                item: at(n, world_core::inventory::Item::decode(at(n, number(f[0]))?))?,
+                buy: at(n, number(f[1]))?,
+                sell: at(n, number(f[2]))?,
+            }),
+            _ => return Err(format!("line {n}: unknown plan line {line:?}")),
+        }
+    }
+    let def = area_shop::Definition::new(area, actor.ok_or("the plan names no actor")?, offers)?;
+    let Some(rules) = rules else {
+        return Ok(def);
+    };
+    // A historical rules identity: the same offers bound to it, accepted
+    // only as the engine's reader accepts it.
+    let mut bytes = def.encode();
+    bytes[24..32].copy_from_slice(&rules.to_le_bytes());
+    let end = bytes.len() - 8;
+    let check = fingerprint(&bytes[..end]);
+    bytes[end..].copy_from_slice(&check.to_le_bytes());
+    area_shop::Definition::decode(&bytes, area)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entities() -> Vec<u8> {
+        let mut b = Vec::new();
+        for (id, name) in [
+            (0u32, "none"),
+            (0x1003001, "Fixture"),
+            (0x1003002, "Other"),
+            (0x1003003, "Giver"),
+            (0x1003004, "Ambiguous"),
+            (0x1003004, "Alternative"),
+        ] {
+            let mut row = [0; 32];
+            row[..name.len()].copy_from_slice(name.as_bytes());
+            row[28..].copy_from_slice(&id.to_le_bytes());
+            b.extend(row);
+        }
+        b
+    }
+    /// A synthetic indexed area-name envelope (no owned payload), naming
+    /// area 3 as the fixture entities' area.
+    fn areas() -> Vec<u8> {
+        let rows: Vec<Vec<u8>> = (0..298)
+            .map(|i| {
+                let name = match i {
+                    0 => "unknown",
+                    3 => "Fixture zone",
+                    100 => "West Ronfaure",
+                    109 => "Pashhow Marshlands",
+                    110 => "Rolanberry Fields",
+                    133 => "",
+                    297 => "Dynamis - Jeuno [D]",
+                    _ => "Fixture area",
+                };
+                let mut row = vec![0; (41 + name.len()).next_multiple_of(4)];
+                row[..16].copy_from_slice(&[1, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+                row[40..40 + name.len()].copy_from_slice(name.as_bytes());
+                row
+            })
+            .collect();
+        let size: usize = rows.iter().map(Vec::len).sum();
+        let mut b = vec![0; 64 + 298 * 8];
+        b[..8].copy_from_slice(b"d_msg\0\0\0");
+        for (at, value) in [
+            (8, 1u32),
+            (12, 3),
+            (16, 3),
+            (20, (b.len() + size) as u32),
+            (24, 64),
+            (28, 298 * 8),
+            (36, size as u32),
+            (40, 298),
+            (44, 1),
+        ] {
+            b[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        let mut offset = 0;
+        for (i, row) in rows.into_iter().enumerate() {
+            let at = 64 + i * 8;
+            b[at..at + 4].copy_from_slice(&(offset as u32).to_le_bytes());
+            b[at + 4..at + 8].copy_from_slice(&(row.len() as u32).to_le_bytes());
+            offset += row.len();
+            b.extend(row);
+        }
+        b
+    }
+    /// Two floors: the ground at y=0 and a deck at y=3 over x > 0.
+    fn world() -> CollisionWorld {
+        CollisionWorld::new([
+            [[-10., 0., -10.], [-10., 0., 10.], [10., 0., 10.]],
+            [[-10., 0., -10.], [10., 0., 10.], [10., 0., -10.]],
+            [[1., 3., -10.], [1., 3., 10.], [10., 3., 10.]],
+            [[1., 3., -10.], [10., 3., 10.], [10., 3., -10.]],
+        ])
+    }
+    fn actor(id: u32, row: u32, name: &str, home: Vec3, role: Role) -> Actor {
+        Actor {
+            id,
+            source_row: row,
+            name: name.into(),
+            home,
+            radius: 0.3,
+            height: 1.8,
+            role,
+        }
+    }
+    fn population(entities: &[u8], areas: &[u8]) -> Area {
+        Area::new_with_spawn(
+            Binding {
+                scene: 71,
+                area_ordinal: 3,
+                entity_slot: 6723,
+                entity_source: fingerprint(entities),
+                area_source: fingerprint(areas),
+            },
+            vec![
+                actor(
+                    0x1003001,
+                    1,
+                    "Fixture",
+                    Vec3::new(-5., 0., 2.25),
+                    Role::Hostile,
+                ),
+                actor(
+                    0x1003002,
+                    2,
+                    "Other",
+                    Vec3::new(5., 3., -4.125),
+                    Role::Hostile,
+                ),
+                actor(
+                    0x1003003,
+                    3,
+                    "Giver",
+                    Vec3::new(-5., 0., -5.),
+                    Role::Interactable,
+                ),
+            ],
+            Vec3::new(-2., 0., 0.5),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn population_plan_holds_only_authored_fields_and_bakes_back_exactly() {
+        let (e, a) = (entities(), areas());
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let area = population(&e, &a);
+        let plan = export_area(&area, &world(), names).unwrap();
+        // No name, source row, scene or fingerprint in the plan; the deck
+        // actor's floor hint is whole metres.
+        for absent in ["Fixture", "Other", "Giver", "71", "6723"] {
+            assert!(!plan.contains(absent), "{absent} in {plan}");
+        }
+        assert!(
+            plan.contains("0x01003002 hostile 5 3 -4.125 0.3 1.8\n"),
+            "{plan}"
+        );
+        assert!(!plan.contains("revision") && !plan.contains("field-spawns"));
+        let baked = bake_area(&plan, 71, &world(), names).unwrap();
+        assert_eq!(baked.encode(), area.encode());
+        // The floor comes from the collision, the name from the table.
+        let moved = plan.replace("5 3 -4.125", "5 2.5 -4.125");
+        assert_eq!(bake_area(&moved, 71, &world(), names).unwrap(), area);
+        let ground = plan.replace("5 3 -4.125", "5 0.2 -4.125");
+        assert_ne!(bake_area(&ground, 71, &world(), names).unwrap(), area);
+        // Another scene, an id the table does not hold once, a bad first line.
+        assert_ne!(bake_area(&plan, 72, &world(), names).unwrap(), area);
+        assert!(bake_area(
+            &plan.replace("0x01003002", "0x01003004"),
+            71,
+            &world(),
+            names
+        )
+        .is_err());
+        assert!(bake_area(
+            &plan.replacen(AREA, "FFXI_AREA_PLAN 2", 1),
+            71,
+            &world(),
+            names
+        )
+        .is_err());
+        // A changed install table changes the fingerprints, not the plan.
+        let mut other = e.clone();
+        other[32 + 7] = b'2';
+        let names2 = Names {
+            entities: &other,
+            areas: &a,
+        };
+        let rebound = bake_area(&plan, 71, &world(), names2).unwrap();
+        assert_eq!(rebound.actors()[0].name, "Fixture2");
+        assert_ne!(
+            rebound.binding().entity_source,
+            area.binding().entity_source
+        );
+    }
+
+    #[test]
+    fn earlier_revision_sources_and_names_are_pinned() {
+        let (e, a) = (entities(), areas());
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let now = population(&e, &a);
+        // The population bound to an earlier table, where 0x1003001 was
+        // "Old book" at row 9; 0x1003002 joined from this install's table.
+        let old = Binding {
+            entity_source: 0x1234,
+            ..now.binding()
+        };
+        let mut actors = now.actors().to_vec();
+        actors[0].name = "Old book".into();
+        actors[0].source_row = 9;
+        let area = Area::with_actor_sources(
+            old,
+            actors,
+            now.spawn(),
+            [(0x1003002, now.binding())].into_iter().collect(),
+        )
+        .unwrap();
+        assert_eq!(area.encode()[8], 3);
+        let plan = export_area(&area, &world(), names).unwrap();
+        assert!(
+            plan.contains("entity-revision 0000000000001234\n"),
+            "{plan}"
+        );
+        assert!(plan.contains(" row=9 name=Old book\n"), "{plan}");
+        assert!(
+            plan.contains("0x01003002 hostile 5 3 -4.125 0.3 1.8 current\n"),
+            "{plan}"
+        );
+        assert_eq!(
+            bake_area(&plan, 71, &world(), names).unwrap().encode(),
+            area.encode()
+        );
+        // `current` needs a pinned revision.
+        let bare = now.encode();
+        let plan = export_area(&now, &world(), names).unwrap();
+        let marked = plan.replace("-4.125 0.3 1.8\n", "-4.125 0.3 1.8 current\n");
+        assert!(bake_area(&marked, 71, &world(), names).is_err());
+        assert_eq!(
+            bake_area(&plan, 71, &world(), names).unwrap().encode(),
+            bare
+        );
+    }
+
+    #[test]
+    fn exact_heights_off_the_collision_are_kept_exact() {
+        let (e, a) = (entities(), areas());
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let w = world();
+        let area = population(&e, &a);
+        // floor_hint falls back to `=y` when nothing grounds back on it.
+        assert_eq!(floor_hint(&w, Vec3::new(-5., 0.05, 0.)), "=0.05");
+        assert_eq!(floor_hint(&w, Vec3::new(5., 3., 0.)), "3");
+        let plan = export_area(&area, &w, names).unwrap();
+        let exact = plan.replace("-5 0 2.25", "-5 =0 2.25");
+        assert_eq!(bake_area(&exact, 71, &w, names).unwrap(), area);
+    }
+
+    fn rigs() -> Rigs {
+        Rigs::parse(
+            "# comment\n00000000000000aa\tmodels/00000000000000aa.creature\tROM/1/2.DAT\towned\n",
+            "# comment\nidentity\tfile\tkey\texported\n00000000000000bb\tgoblin.creature\tGoblin\tgoblin-1.creature\n",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn presentation_plan_names_rigs_by_recipe_and_takes_identities_from_rigs_and_bundle() {
+        let (e, a) = (entities(), areas());
+        let area = population(&e, &a);
+        let rigs = rigs();
+        let def = presentation::Definition::new_with_hume(
+            &area,
+            0,
+            0x77,
+            vec![
+                presentation::Binding {
+                    id: 0x1003001,
+                    kind: Kind::RegisteredCreature,
+                    model: 0xaa,
+                    scale: 1.25,
+                    yaw: -0.5,
+                },
+                presentation::Binding {
+                    id: 0x1003002,
+                    kind: Kind::RegisteredCreature,
+                    model: 0xbb,
+                    scale: 1.,
+                    yaw: 0.,
+                },
+                presentation::Binding {
+                    id: 0x1003003,
+                    kind: Kind::BundledHume,
+                    model: 0,
+                    scale: 1.,
+                    yaw: std::f32::consts::PI,
+                },
+            ],
+        )
+        .unwrap();
+        let plan = export_presentation(&def, |f| rigs.reference(f).map(str::to_owned)).unwrap();
+        assert!(
+            plan.contains("0x01003001 creature:ROM/1/2.DAT@owned 1.25 -0.5\n"),
+            "{plan}"
+        );
+        assert!(
+            plan.contains("creature:events/creatures/goblin.creature 1 0\n"),
+            "{plan}"
+        );
+        assert!(!plan.contains("aa ") && !plan.contains("77"));
+        let identity = |r: &str| match rigs.path(r) {
+            Some("models/00000000000000aa.creature") => Ok(0xaa),
+            Some("events/creatures/goblin.creature") => Ok(0xbb),
+            _ => Err(format!("no rig {r}")),
+        };
+        let baked = bake_presentation(&plan, &area, || Err("no bat".into()), || Ok(0x77), identity)
+            .unwrap();
+        assert_eq!(baked.encode(), def.encode());
+        // A new bundle character gives a new identity from the same plan.
+        let other = bake_presentation(&plan, &area, || Ok(1), || Ok(0x78), identity).unwrap();
+        assert_eq!(other.hume(), 0x78);
+        assert!(
+            bake_presentation(&plan, &area, || Ok(1), || Ok(0x77), |_| Err("x".into())).is_err()
+        );
+        assert!(export_presentation(&def, |_| None).is_err());
+    }
+
+    #[test]
+    fn objective_loot_and_shop_plans_round_trip_and_rebind() {
+        let (e, a) = (entities(), areas());
+        let area = population(&e, &a);
+        let objective =
+            area_objective::Definition::new(&area, 0x1003003, vec![0x1003002, 0x1003001], 3, 120)
+                .unwrap();
+        let plan = export_objective(&objective);
+        assert_eq!(
+            bake_objective(&plan, &area).unwrap().encode(),
+            objective.encode()
+        );
+        let loot = area_loot::Definition::new(
+            &area,
+            vec![area_loot::Drop {
+                actor: 0x1003001,
+                material: area_loot::Material::RabbitHide,
+                count: 2,
+            }],
+        )
+        .unwrap();
+        let plan = export_loot(&loot);
+        assert_eq!(plan.lines().last(), Some("0x01003001 856 2"));
+        assert_eq!(bake_loot(&plan, &area).unwrap().encode(), loot.encode());
+        let shop = area_shop::Definition::new(
+            &area,
+            0x1003003,
+            vec![area_shop::Offer {
+                item: world_core::inventory::Item::BatWing,
+                buy: 0,
+                sell: 15,
+            }],
+        )
+        .unwrap();
+        let plan = export_shop(&shop, &area).unwrap();
+        assert!(!plan.contains("\nrules "));
+        assert_eq!(bake_shop(&plan, &area).unwrap().encode(), shop.encode());
+        // A population revision rebinds all three without a plan change.
+        let mut actors = area.actors().to_vec();
+        actors[0].home.x = -6.;
+        let moved = Area::new_with_spawn(area.binding(), actors, area.spawn().unwrap()).unwrap();
+        assert_eq!(
+            bake_shop(&plan, &moved).unwrap().population(),
+            moved.identity()
+        );
+        assert!(bake_loot("FFXI_LOOT_PLAN 1\n0x01003003 856 1\n", &area).is_err());
+        assert!(bake_objective("FFXI_OBJECTIVE_PLAN 1\ngiver 0x01003003\n", &area).is_err());
+        // An unknown rules identity is refused by the engine's reader.
+        let pinned = plan.replacen("\nactor", "\nrules 0123456789abcdef\nactor", 1);
+        assert!(bake_shop(&pinned, &area).is_err());
+    }
+}

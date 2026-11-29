@@ -1,0 +1,28 @@
+# Control magic revision3: source-tagged timings, explicit offline potency and prices.
+spell.dia|1|23|4631|Dia|7|60|300|0,0,3,0,1,0|Enfeeble|1|540
+spell.diaii|1|24|4632|Dia II|30|90|360|0,0,36,0,31,0|Enfeeble|2|6480
+spell.diaiii|1|25|4633|Dia III|45|120|420|0,0,0,0,75,0|Enfeeble|5|0|windower-resource
+spell.diaga|1|33|4641|Diaga|12|90|360|0,0,18,0,15,0|Enfeeble|1|3240
+spell.slow|1|56|4664|Slow|15|120|1200|0,0,13,0,13,0|Enfeeble|20|2340
+spell.paralyze|1|58|4666|Paralyze|6|180|600|0,0,4,0,6,0|Enfeeble|20|1080
+spell.silence|1|59|4667|Silence|16|180|600|0,0,15,0,18,0|Enfeeble|1|3240
+spell.gravity|1|216|4824|Gravity|24|90|3600|0,0,0,0,21,0|Enfeeble|50|3780
+spell.poison|1|220|4828|Poison|5|60|300|0,0,0,3,5,0|Enfeeble|1|900
+spell.poisonii|1|221|4829|Poison II|38|60|300|0,0,0,43,46,0|Enfeeble|5|8280
+spell.bio|1|230|4838|Bio|15|90|300|0,0,0,10,10,0|Enfeeble|1|1800
+spell.bioii|1|231|4839|Bio II|36|90|300|0,0,0,35,36,0|Enfeeble|3|6480
+spell.drain|1|245|4853|Drain|21|180|3600|0,0,0,12,0,0|AbsorbHp|100|2160
+spell.aspir|1|247|4855|Aspir|10|180|3600|0,0,0,25,0,0|AbsorbMp|30|4500
+spell.sleep|1|253|4861|Sleep|19|150|1800|0,0,0,20,25,0|Enfeeble|1|4500
+spell.blind|1|254|4862|Blind|5|120|600|0,0,0,4,8,0|Enfeeble|10|1440
+spell.bind|1|258|4866|Bind|8|120|2400|0,0,0,7,11,0|Enfeeble|1|1980
+spell.sleepii|1|259|4867|Sleep II|29|180|1800|0,0,0,41,46,0|Enfeeble|2|8280
+spell.sleepga|1|273|4881|Sleepga|38|180|1800|0,0,0,31,0,0|Enfeeble|1|5580
+spell.sleepgaii|1|274|4882|Sleepga II|58|210|2700|0,0,0,56,0,0|Enfeeble|2|10080
+spell.repose|1|98|4721|Repose|26|180|1800|0,0,48,0,0,0|Enfeeble|1|29700|windower-resource
+spell.dispel|1|260|4868|Dispel|25|180|600|0,0,0,0,32,0|Enfeeble|1|6000
+spell.poisonga|1|225|4833|Poisonga|44|120|600|0,0,0,24,0,0|Enfeeble|1|5000|windower-resource
+spell.stun|1|252|4860|Stun|25|30|2700|0,0,0,45,0,0|Enfeeble|1|8000|windower-resource
+spell.flash|1|112|4720|Flash|25|30|2700|0,0,45,0,0,0|Enfeeble|1|7000|windower-resource
+spell.slowii|1|79|6569|Slow II|45|180|1200|0,0,0,0,75,0|Enfeeble|2|0|windower-resource
+spell.paralyzeii|1|80|6570|Paralyze II|36|180|1200|0,0,0,0,75,0|Enfeeble|30|0|windower-resource

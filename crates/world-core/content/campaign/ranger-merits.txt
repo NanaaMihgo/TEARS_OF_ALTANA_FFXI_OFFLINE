@@ -1,0 +1,11 @@
+# Four earned Group2 allocations. Combat magnitudes belong to ranger.txt.
+FFXI_RANGER_MERITS 1
+category group2 RNG row-cap5 total-cap10 cost1 level75
+merit stealthshot Stealth_Shot
+merit flashyshot Flashy_Shot
+merit snapshot Snapshot
+merit recycle Recycle
+policy stealthshot rank1-unlocks next-paid-shot-enmity-minus20percent-per-rank recast300s-minus60s-per-extra-rank
+policy flashyshot rank1-unlocks next-paid-shot-ignore-positive-level-correction enmity150percent recast1200s-minus150s-per-extra-rank
+policy snapshot earned-main-RNG75 aim-minus2percent-per-rank
+policy recycle earned-main-RNG75 paid-ammo-retain5percent-per-rank saved-SKL1-roll

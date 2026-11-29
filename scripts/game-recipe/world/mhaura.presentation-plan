@@ -1,0 +1,9 @@
+FFXI_PRESENTATION_PLAN 1
+# Authored actor visuals (asset_cache::area_presentation): id kind scale yaw.
+# creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
+# or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
+# from the baked rig, and the bat and Hume identities from the bundle.
+0x010f900c hume-alternate 1 0
+0x010f9010 npc-creature:ROM/3/48.DAT@owned-interactable 1 0
+0x010f901a npc-creature:ROM/3/48.DAT@owned-interactable 1 0
+0x010f901f npc-creature:ROM/3/48.DAT@owned-interactable 1 0

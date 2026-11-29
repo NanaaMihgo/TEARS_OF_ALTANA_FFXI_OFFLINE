@@ -1,0 +1,12 @@
+# Explicit owned model choices; retail actor/model mappings remain unverified.
+# Bat standalone cache must be provided in the private registry.
+0x01064006 creature 1 0
+0x01064007 creature 1 0
+0x010642fd authored-book 1 0
+0x01064015 creature:d94f144da7e8f3d9 1 0
+0x01064016 creature:d94f144da7e8f3d9 1 0
+0x0106403c creature 1 0
+0x0106403d creature 1 0
+# Temporary owned Hume stand-ins; Orc-specific model bindings remain incomplete.
+0x01064046 hume-hostile 1 0
+0x01064057 hume-hostile 1 0

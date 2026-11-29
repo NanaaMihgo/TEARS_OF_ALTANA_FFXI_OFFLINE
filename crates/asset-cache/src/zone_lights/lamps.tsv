@@ -1,0 +1,233 @@
+# re901: the reviewed lamp table (ENGINE-authored). One row per MZB placement
+# name (an identifier): name<TAB>kind<TAB>reason. kind: lamp, torch, brazier,
+# candle, glow (takes the zone's own most used owned colour) or none (reviewed,
+# not a lamp). A name not listed gets no ENGINE light. Evidence from
+# audit_lamp_names over the owned install: placements and zones, the model's
+# size (largest extent times placement scale), placements with an owned light
+# within 3 units, placements with a zone effect generator inside their box
+# (+0.5 units; 5.6 % of all 1,023,375 placements have one). The kinds, the
+# drops and "by name and size only" keeps are judgement on that evidence.
+a2_lamp02_m	lamp	lamp with zone effects: 51 placements in 1 zones, size 5.0, owned light near 0/51, zone effect inside 51/51
+a2_lamp03	lamp	lamp with zone effects: 41 placements in 1 zones, size 1.2, owned light near 0/41, zone effect inside 41/41
+a2_lamp04	lamp	lamp with owned lights and zone effects: 31 placements in 1 zones, size 0.7, owned light near 30/31, zone effect inside 31/31
+a2_lamp05	lamp	lamp by name and size only: 1 placements in 1 zones, size 0.6, owned light near 0/1, zone effect inside 0/1
+ado_blight_h	lamp	lamp with zone effects: 10 placements in 1 zones, size 3.4, owned light near 0/10, zone effect inside 10/10
+ado_blight_m	lamp	lamp with zone effects: 7 placements in 1 zones, size 3.4, owned light near 0/7, zone effect inside 7/7
+ado_lamp01_h	lamp	lamp with zone effects: 5 placements in 1 zones, size 5.0, owned light near 0/5, zone effect inside 4/5
+ado_lamp02_h	lamp	lamp with zone effects: 31 placements in 1 zones, size 5.0, owned light near 0/31, zone effect inside 31/31
+ado_lamp03	lamp	lamp with owned lights and zone effects: 9 placements in 1 zones, size 1.2, owned light near 8/9, zone effect inside 9/9
+ado_lamp04	lamp	lamp with owned lights and zone effects: 8 placements in 1 zones, size 0.7, owned light near 8/8, zone effect inside 8/8
+ado_lamp05	lamp	lamp by name and size only: 10 placements in 1 zones, size 0.6, owned light near 0/10, zone effect inside 0/10
+ado_light01	lamp	lamp with owned lights and zone effects: 16 placements in 2 zones, size 1.0, owned light near 16/16, zone effect inside 16/16
+ado_sanlmp01	lamp	lamp with owned lights and zone effects: 12 placements in 1 zones, size 0.7, owned light near 12/12, zone effect inside 12/12 [re901 addition]
+ar_light01	glow	lamp, some placements with owned lights or zone effects: 98 placements in 2 zones, size 1.3, owned light near 0/98, zone effect inside 4/98 (Hazhalm; light textures (ar_lig0, ba_lig02))
+ar_light02	glow	lamp by name and size only: 10 placements in 1 zones, size 0.7, owned light near 0/10, zone effect inside 0/10 (Hazhalm)
+ata_taimatu	torch	lamp by name and size only (a marker without geometry): 8 placements in 1 zones, size 0.0, owned light near 0/8, zone effect inside 0/8
+atm_lamp01_m	lamp	lamp with zone effects: 416 placements in 1 zones, size 1.5, owned light near 0/416, zone effect inside 416/416
+bas_light1_m	lamp	lamp with owned lights and zone effects: 23 placements in 1 zones, size 1.7, owned light near 22/23, zone effect inside 23/23
+bas_light2	lamp	lamp with zone effects: 2 placements in 1 zones, size 2.9, owned light near 0/2, zone effect inside 2/2
+bas_light_m	lamp	lamp with zone effects: 33 placements in 2 zones, size 4.7, owned light near 0/33, zone effect inside 33/33
+_boss_ramp	lamp	lamp with zone effects: 186 placements in 5 zones, size 3.6, owned light near 89/186, zone effect inside 186/186 [re901 addition]
+broken_candle	candle	lamp by name and size only: 1 placements in 1 zones, size 1.4, owned light near 0/1, zone effect inside 0/1
+_candle	candle	lamp by name and size only: 3 placements in 1 zones, size 0.3, owned light near 0/3, zone effect inside 0/3
+candle_01	candle	lamp with owned lights and zone effects: 4 placements in 1 zones, size 2.3, owned light near 4/4, zone effect inside 4/4
+candle_02	candle	lamp with zone effects: 8 placements in 1 zones, size 0.8, owned light near 2/8, zone effect inside 8/8
+chk_light01	lamp	lamp with zone effects: 94 placements in 1 zones, size 1.8, owned light near 36/94, zone effect inside 94/94
+co_ja1_lamp	lamp	lamp with zone effects: 341 placements in 4 zones, size 1.1, owned light near 26/341, zone effect inside 319/341
+com_rmp_m	lamp	lamp with owned lights and zone effects: 38 placements in 3 zones, size 0.4, owned light near 37/38, zone effect inside 37/38 [re901 addition]
+_cr_k_shoku00	candle	lamp by name and size only: 4 placements in 1 zones, size 2.0, owned light near 0/4, zone effect inside 0/4
+_cr_k_shoku01	candle	lamp by name and size only: 3 placements in 1 zones, size 3.6, owned light near 0/3, zone effect inside 0/3
+_cr_k_shoku02	candle	lamp with zone effects: 10 placements in 1 zones, size 2.1, owned light near 0/10, zone effect inside 10/10
+_cr_k_shoku03	candle	lamp with zone effects: 7 placements in 1 zones, size 2.7, owned light near 0/7, zone effect inside 7/7
+_cr_k_shoku04	candle	lamp with zone effects: 20 placements in 1 zones, size 1.2, owned light near 0/20, zone effect inside 20/20
+cr_ramp_a	lamp	lamp with owned lights and zone effects: 4 placements in 1 zones, size 0.5, owned light near 4/4, zone effect inside 4/4 [re901 addition]
+cr_ramp_b	lamp	lamp with owned lights and zone effects: 12 placements in 1 zones, size 1.0, owned light near 11/12, zone effect inside 12/12 [re901 addition]
+cr_ramp_c	lamp	lamp with zone effects: 53 placements in 1 zones, size 0.9, owned light near 16/53, zone effect inside 53/53 [re901 addition]
+cr_ramp_spt	none	an 11-unit support of the Crawlers' Nest lamps
+cr_ramp_spt2	none	a 4-unit support of the Crawlers' Nest lamps: a zone effect inside 1 of 18 placements
+cr_ramp_spt3	none	a 7.5-unit support of the Crawlers' Nest lamps
+cr_ramp_spt4	none	a 7.5-unit support of the Crawlers' Nest lamps
+davoi_lamp_a	lamp	lamp by name and size only: 18 placements in 1 zones, size 0.7, owned light near 0/18, zone effect inside 0/18
+davoi_lamp_b	lamp	lamp by name and size only: 23 placements in 1 zones, size 4.8, owned light near 0/23, zone effect inside 0/23
+davoi_u_fire	brazier	lamp with zone effects: 8 placements in 1 zones, size 1.8, owned light near 2/8, zone effect inside 8/8
+db02_ramp_a	lamp	lamp with owned lights and zone effects: 30 placements in 1 zones, size 0.5, owned light near 27/30, zone effect inside 30/30 [re901 addition]
+db02_ramp_b	lamp	lamp with zone effects: 118 placements in 1 zones, size 3.1, owned light near 0/118, zone effect inside 118/118 [re901 addition]
+db02_ramp_c	lamp	lamp with zone effects: 71 placements in 1 zones, size 0.8, owned light near 10/71, zone effect inside 71/71 [re901 addition]
+db02_taimatu	torch	lamp with zone effects: 37 placements in 1 zones, size 2.2, owned light near 0/37, zone effect inside 37/37
+fireplace_01	brazier	lamp with zone effects: 4 placements in 1 zones, size 4.9, owned light near 0/4, zone effect inside 4/4
+firewood	brazier	lamp with zone effects: 8 placements in 1 zones, size 0.7, owned light near 0/8, zone effect inside 8/8 [re901 addition]
+fon_light1	lamp	lamp with zone effects: 3 placements in 1 zones, size 2.4, owned light near 0/3, zone effect inside 3/3
+fon_light2	lamp	lamp with zone effects: 4 placements in 1 zones, size 1.3, owned light near 0/4, zone effect inside 4/4
+fu_ramp00	lamp	lamp with zone effects: 3 placements in 1 zones, size 5.5, owned light near 0/3, zone effect inside 3/3 [re901 addition]
+gateh_light	lamp	lamp with owned lights and zone effects: 40 placements in 3 zones, size 1.1, owned light near 22/40, zone effect inside 40/40
+gb_light01	lamp	lamp by name and size only: 29 placements in 2 zones, size 0.8, owned light near 0/29, zone effect inside 0/29
+gb_light02	lamp	lamp with owned lights and zone effects: 377 placements in 3 zones, size 0.8, owned light near 205/377, zone effect inside 375/377
+gld_light	none	a 14-unit Adoulin guild facade
+guard_fire	brazier	lamp with zone effects: 60 placements in 14 zones, size 3.5, owned light near 14/60, zone effect inside 45/60
+h_syoku	none	a 20-unit Upper Jeuno building block (brick, roof, stairs textures)
+h_syoku0	none	a 17-unit Upper Jeuno building block (brick, roof, stairs textures)
+hit_kog_fire	none	a collision shape (hit), no geometry
+jag_k_fire	brazier	lamp with zone effects: 6 placements in 1 zones, size 3.5, owned light near 0/6, zone effect inside 6/6
+jag_k_fire2	brazier	lamp with zone effects: 16 placements in 1 zones, size 3.9, owned light near 0/16, zone effect inside 16/16
+jag_k_fire3	brazier	lamp with zone effects: 2 placements in 1 zones, size 2.4, owned light near 0/2, zone effect inside 2/2
+jag_k_fire_li	brazier	lamp with zone effects: 16 placements in 1 zones, size 1.0, owned light near 0/16, zone effect inside 16/16
+jag_k_fire_li3	brazier	lamp with zone effects: 2 placements in 1 zones, size 0.5, owned light near 0/2, zone effect inside 2/2
+juh_light01_h	lamp	lamp with zone effects: 62 placements in 4 zones, size 1.1, owned light near 0/62, zone effect inside 60/62
+k_candle01	candle	lamp by name and size only: 16 placements in 1 zones, size 0.8, owned light near 0/16, zone effect inside 0/16
+k_lamp5	glow	lamp by name and size only: 35 placements in 5 zones, size 1.0, owned light near 0/35, zone effect inside 0/35 (Promyvion)
+k_lamp6	glow	lamp by name and size only: 20 placements in 5 zones, size 1.0, owned light near 0/20, zone effect inside 0/20 (Promyvion)
+k_lamp7	glow	lamp by name and size only: 10 placements in 4 zones, size 1.0, owned light near 0/10, zone effect inside 0/10 (Promyvion)
+_k_lamp8	glow	lamp by name and size only: 7 placements in 4 zones, size 1.4, owned light near 0/7, zone effect inside 0/7 (Promyvion)
+ka_rmp	lamp	lamp with owned lights and zone effects: 16 placements in 3 zones, size 1.0, owned light near 12/16, zone effect inside 16/16 [re901 addition]
+ka_rmp00	lamp	lamp with owned lights and zone effects: 1 placements in 1 zones, size 1.8, owned light near 1/1, zone effect inside 1/1 [re901 addition]
+ka_rmp01	lamp	lamp with owned lights and zone effects: 8 placements in 1 zones, size 1.0, owned light near 8/8, zone effect inside 8/8 [re901 addition]
+ka_rmp02	lamp	lamp with owned lights and zone effects: 6 placements in 1 zones, size 0.7, owned light near 6/6, zone effect inside 6/6 [re901 addition]
+kan_ramp	lamp	lamp, some placements with owned lights or zone effects: 40 placements in 2 zones, size 1.0, owned light near 0/40, zone effect inside 10/40 [re901 addition]
+kazam_ramp	lamp	lamp with owned lights and zone effects: 4 placements in 1 zones, size 0.7, owned light near 2/4, zone effect inside 2/4 [re901 addition]
+_ken_candle	candle	lamp by name and size only: 5 placements in 1 zones, size 0.3, owned light near 0/5, zone effect inside 0/5
+kog_fire_a_m	brazier	lamp with zone effects: 4 placements in 1 zones, size 5.6, owned light near 0/4, zone effect inside 4/4
+kog_fire_a_r	brazier	lamp by name and size only: 8 placements in 2 zones, size 4.8, owned light near 0/8, zone effect inside 0/8
+kog_fire_a_w	brazier	lamp by name and size only: 4 placements in 1 zones, size 3.7, owned light near 0/4, zone effect inside 0/4
+kog_fire_b_m	none	an 8.4-unit Vunkerl structure: too large for one fire
+kog_fire_b_r	brazier	lamp by name and size only: 8 placements in 2 zones, size 4.5, owned light near 0/8, zone effect inside 0/8
+kog_fire_b_w	brazier	lamp by name and size only: 4 placements in 1 zones, size 4.4, owned light near 0/4, zone effect inside 0/4
+kog_fire_base	none	the stand under the Vunkerl fires (6.7 units): no owned light, no zone effect inside; the fires are kog_fire_*
+kog_fire_c	brazier	lamp with zone effects: 2 placements in 1 zones, size 5.0, owned light near 0/2, zone effect inside 2/2
+kog_fire_c_r	brazier	lamp by name and size only: 23 placements in 2 zones, size 2.5, owned light near 0/23, zone effect inside 0/23
+kog_fire_c_r2	brazier	lamp by name and size only: 3 placements in 1 zones, size 2.5, owned light near 0/3, zone effect inside 0/3
+kog_lump_m	lamp	lamp with zone effects: 60 placements in 2 zones, size 3.8, owned light near 0/60, zone effect inside 34/60 [re901 addition]
+kog_lump_w_m	lamp	lamp by name and size only: 26 placements in 1 zones, size 2.1, owned light near 0/26, zone effect inside 0/26 [re901 addition]
+komo_lamp	lamp	lamp by name and size only: 7 placements in 2 zones, size 0.6, owned light near 0/7, zone effect inside 0/7
+komo_lampr	lamp	lamp by name and size only: 6 placements in 2 zones, size 1.1, owned light near 0/6, zone effect inside 0/6
+lamp	lamp	lamp with owned lights and zone effects: 310 placements in 8 zones, size 0.7, owned light near 171/310, zone effect inside 207/310
+_lamp01	lamp	lamp with zone effects: 57 placements in 3 zones, size 1.4, owned light near 27/57, zone effect inside 57/57
+lamp01	lamp	lamp with owned lights and zone effects: 50 placements in 3 zones, size 1.2, owned light near 32/50, zone effect inside 50/50
+lamp02	lamp	lamp with zone effects: 89 placements in 1 zones, size 0.6, owned light near 24/89, zone effect inside 89/89
+_lamp02	lamp	lamp with zone effects: 101 placements in 3 zones, size 1.1, owned light near 9/101, zone effect inside 101/101
+lamp03	lamp	lamp with zone effects: 15 placements in 3 zones, size 0.7, owned light near 6/15, zone effect inside 15/15
+_lamp04	lamp	lamp with zone effects: 72 placements in 3 zones, size 4.8, owned light near 0/72, zone effect inside 72/72
+lamp1_cho	lamp	lamp with owned lights and zone effects: 16 placements in 1 zones, size 1.3, owned light near 16/16, zone effect inside 16/16
+lamp2	lamp	lamp with zone effects: 85 placements in 3 zones, size 0.9, owned light near 24/85, zone effect inside 85/85
+lamp2_cho	lamp	lamp with zone effects: 26 placements in 1 zones, size 0.8, owned light near 2/26, zone effect inside 26/26
+lamp3	lamp	lamp with owned lights and zone effects: 13 placements in 1 zones, size 0.8, owned light near 8/13, zone effect inside 13/13
+lamp_01	lamp	lamp with owned lights and zone effects: 77 placements in 2 zones, size 0.8, owned light near 54/77, zone effect inside 77/77
+lamp_02	lamp	lamp with owned lights and zone effects: 10 placements in 2 zones, size 3.2, owned light near 10/10, zone effect inside 10/10
+lamp_chu	none	a 10-unit Chocobo Circuit structure (iron and wood textures)
+lamp_dai	lamp	lamp with zone effects: 502 placements in 2 zones, size 0.8, owned light near 154/502, zone effect inside 502/502
+lamp_dai_bos	lamp	lamp with zone effects: 36 placements in 2 zones, size 4.0, owned light near 0/36, zone effect inside 36/36
+lamp_h	lamp	lamp with zone effects: 134 placements in 2 zones, size 2.7, owned light near 32/134, zone effect inside 134/134
+lamp_m	lamp	lamp with zone effects: 80 placements in 2 zones, size 2.7, owned light near 24/80, zone effect inside 80/80
+lamp_rope	none	the rope and fitting a mine lamp hangs from (kanagu texture, 4 units tall): every placement has a lamp placement within 2 units
+lanp	lamp	lamp with owned lights and zone effects: 6 placements in 1 zones, size 0.8, owned light near 6/6, zone effect inside 6/6 [re901 addition]
+lanp2	lamp	lamp with owned lights and zone effects: 16 placements in 1 zones, size 0.9, owned light near 11/16, zone effect inside 11/16 [re901 addition]
+lantan	lamp	lamp with owned lights and zone effects: 6 placements in 1 zones, size 0.5, owned light near 6/6, zone effect inside 6/6
+light	lamp	lamp with owned lights and zone effects: 119 placements in 14 zones, size 0.7, owned light near 83/119, zone effect inside 114/119
+light-base	lamp	lamp with owned lights and zone effects: 9 placements in 1 zones, size 0.8, owned light near 9/9, zone effect inside 9/9
+light-body	lamp	lamp with owned lights and zone effects: 9 placements in 1 zones, size 0.9, owned light near 9/9, zone effect inside 9/9
+light_2	lamp	lamp with owned lights and zone effects: 44 placements in 8 zones, size 0.6, owned light near 44/44, zone effect inside 44/44
+light_3	lamp	lamp with owned lights and zone effects: 8 placements in 4 zones, size 0.6, owned light near 4/8, zone effect inside 8/8
+light_col	none	no geometry (a collision or marker shape): no owned light, no zone effect inside
+light_h	lamp	lamp with zone effects: 14 placements in 1 zones, size 0.5, owned light near 0/14, zone effect inside 14/14
+light_kabe	none	a wall panel (kabe, wall textures): no owned light near any of its 642 placements, no zone effect inside any; gave 321 lights per Outer Ra'Kaznar zone
+light_lf	lamp	lamp with zone effects: 4 placements in 4 zones, size 0.5, owned light near 0/4, zone effect inside 4/4
+light_m	lamp	lamp with zone effects: 38 placements in 4 zones, size 1.1, owned light near 0/38, zone effect inside 38/38
+light_rt	lamp	lamp with zone effects: 4 placements in 4 zones, size 0.5, owned light near 0/4, zone effect inside 4/4
+light_sa	none	a 6.9-unit Bastok Markets fitting, no zone effect: too large for one lamp
+light_saf	lamp	lamp with owned lights and zone effects: 21 placements in 1 zones, size 0.7, owned light near 21/21, zone effect inside 21/21
+light_shita1	none	a 7.6-unit Ra'Kaznar structure (shita, below), wall textures: too large for one lamp
+light_shita2	none	an 11-unit Ra'Kaznar structure, wall textures: too large for one lamp
+light_ue4	none	a 9.5-unit Ra'Kaznar structure (ue, above): too large for one lamp
+_lightami	lamp	lamp with zone effects: 5 placements in 1 zones, size 1.5, owned light near 0/5, zone effect inside 4/5
+lightbase	lamp	lamp with owned lights and zone effects: 12 placements in 2 zones, size 0.8, owned light near 7/12, zone effect inside 12/12
+lightbase01	lamp	lamp with owned lights and zone effects: 12 placements in 8 zones, size 0.6, owned light near 12/12, zone effect inside 12/12
+lightbase02	lamp	lamp with owned lights and zone effects: 32 placements in 8 zones, size 0.9, owned light near 24/32, zone effect inside 32/32
+lightbase02_2	lamp	lamp with owned lights and zone effects: 40 placements in 8 zones, size 0.9, owned light near 40/40, zone effect inside 40/40
+lightbase02_3	lamp	lamp with zone effects: 8 placements in 4 zones, size 0.9, owned light near 0/8, zone effect inside 8/8
+lightbody	lamp	lamp with owned lights and zone effects: 8 placements in 1 zones, size 0.9, owned light near 7/8, zone effect inside 8/8
+_lightnuno	none	the cloth (nuno) of Norg's lantern rig: a part; the lantern is lantan/_lightami
+lightomori	none	the weight (omori) of Norg's lantern rig: a part; the lantern is lantan/_lightami
+lightpole	none	the pole of Norg's lantern rig (6.2 units): a part, no owned light near
+lightpos	lamp	lamp with owned lights (a marker without geometry): 192 placements in 2 zones, size 0.0, owned light near 168/192, zone effect inside 0/192
+lightrope	none	a rope of Norg's lantern rig (5.8 units long): no owned light near, no zone effect inside; its lanterns are lantan and _lightami
+lightrope02	none	a rope of Norg's lantern rig: no owned light near, no zone effect inside
+lock_rantan	lamp	lamp with zone effects: 8 placements in 1 zones, size 2.7, owned light near 0/8, zone effect inside 8/8 [re901 addition]
+lump	lamp	lamp with owned lights and zone effects: 526 placements in 5 zones, size 0.7, owned light near 287/526, zone effect inside 460/526 [re901 addition]
+ma_gyo_taimatsu	torch	lamp with zone effects: 43 placements in 3 zones, size 2.6, owned light near 4/43, zone effect inside 42/43
+mag01_ramp01	lamp	lamp with zone effects: 30 placements in 1 zones, size 1.2, owned light near 8/30, zone effect inside 30/30 [re901 addition]
+me3_light_ten	glow	lamp by name and size only: 117 placements in 1 zones, size 2.9, owned light near 0/117, zone effect inside 0/117 (Ra'Kaznar Inner Court; its model carries a flame texture (me1_flm1))
+nor_kagaribi	brazier	lamp with zone effects: 192 placements in 1 zones, size 1.7, owned light near 72/192, zone effect inside 192/192
+obj_light	lamp	lamp with zone effects: 714 placements in 4 zones, size 0.7, owned light near 142/714, zone effect inside 714/714
+pa_lamp	lamp	lamp with owned lights and zone effects: 16 placements in 3 zones, size 0.7, owned light near 8/16, zone effect inside 16/16
+pa_lamp2	lamp	lamp with owned lights and zone effects: 4 placements in 3 zones, size 0.7, owned light near 4/4, zone effect inside 4/4
+pai_k_rmp00	none	no owned light near and no zone effect inside any of 345 placements (Periqia and the other Assault areas)
+_pai_k_rmp01	none	a zone effect inside only 6 of 110 placements, no owned light near (Assault areas)
+pai_lamp00	lamp	lamp with owned lights and zone effects: 1 placements in 1 zones, size 0.7, owned light near 1/1, zone effect inside 1/1
+plg-light	lamp	lamp with owned lights and zone effects: 2 placements in 1 zones, size 1.4, owned light near 2/2, zone effect inside 2/2
+pol_light_dec_m	lamp	lamp by name and size only: 12 placements in 1 zones, size 2.4, owned light near 0/12, zone effect inside 0/12
+pol_light_m	none	a 13-unit Whitegate/Al Zahbi building part (shiro, door textures)
+r_lig_02d	lamp	lamp, some placements with owned lights or zone effects: 51 placements in 1 zones, size 2.1, owned light near 7/51, zone effect inside 0/51 [re901 addition]
+r_syoku	none	a 17-unit Jeuno building block (brick, ground, wall textures)
+ramp01	lamp	lamp with zone effects: 671 placements in 10 zones, size 1.2, owned light near 288/671, zone effect inside 635/671 [re901 addition]
+ramp02	lamp	lamp, some placements with owned lights or zone effects: 644 placements in 4 zones, size 0.6, owned light near 88/644, zone effect inside 128/644 [re901 addition]
+ramp_a_m	lamp	lamp with zone effects: 351 placements in 4 zones, size 1.1, owned light near 63/351, zone effect inside 337/351 [re901 addition]
+ramp_b_m	lamp	lamp with owned lights and zone effects: 6 placements in 1 zones, size 2.5, owned light near 6/6, zone effect inside 6/6 [re901 addition]
+ramp_c_a	lamp	lamp with zone effects: 4 placements in 1 zones, size 1.8, owned light near 0/4, zone effect inside 4/4 [re901 addition]
+ramp_c_m	lamp	lamp with owned lights and zone effects: 72 placements in 4 zones, size 1.8, owned light near 65/72, zone effect inside 72/72 [re901 addition]
+rampturi	none	the 6.2-unit hanging frame of the Ruhotz and Gusgen mine lamps (tsuri); the lamps are ramp02
+rantan	lamp	lamp with zone effects: 100 placements in 2 zones, size 0.7, owned light near 13/100, zone effect inside 100/100 [re901 addition]
+rm_light	lamp	lamp with zone effects: 28 placements in 1 zones, size 1.1, owned light near 2/28, zone effect inside 28/28
+rm_rmp00	lamp	lamp with zone effects: 10 placements in 1 zones, size 3.6, owned light near 0/10, zone effect inside 10/10 [re901 addition]
+rm_rmp01	lamp	lamp with zone effects: 5 placements in 1 zones, size 2.6, owned light near 2/5, zone effect inside 5/5 [re901 addition]
+ron03_fire	brazier	lamp with zone effects: 36 placements in 1 zones, size 3.9, owned light near 0/36, zone effect inside 36/36
+ryoujikan-light	lamp	lamp with zone effects: 30 placements in 1 zones, size 1.1, owned light near 0/30, zone effect inside 30/30
+ryoujikan-light2	lamp	lamp with zone effects: 10 placements in 1 zones, size 1.1, owned light near 0/10, zone effect inside 10/10
+san_light01	lamp	lamp with zone effects: 81 placements in 4 zones, size 1.2, owned light near 30/81, zone effect inside 81/81
+shokudai01_m	candle	lamp with zone effects: 66 placements in 1 zones, size 4.1, owned light near 0/66, zone effect inside 66/66
+sk_ramp00	lamp	lamp with zone effects: 4 placements in 1 zones, size 0.7, owned light near 0/4, zone effect inside 2/4 [re901 addition]
+sroom_lamp1	lamp	lamp with owned lights and zone effects: 16 placements in 4 zones, size 0.6, owned light near 16/16, zone effect inside 16/16 [re901 addition]
+sv_light01	none	a 9.5-unit Hazhalm structure, no owned light near
+syokudai	candle	lamp by name and size only: 10 placements in 2 zones, size 2.1, owned light near 0/10, zone effect inside 0/10
+syokudai02	candle	lamp with zone effects: 280 placements in 2 zones, size 2.3, owned light near 0/280, zone effect inside 276/280
+syoukudai01	candle	lamp with owned lights and zone effects: 168 placements in 2 zones, size 2.3, owned light near 104/168, zone effect inside 168/168 [re901 addition]
+taimatu	torch	lamp with owned lights and zone effects: 41 placements in 2 zones, size 1.0, owned light near 23/41, zone effect inside 39/41
+takibi	brazier	lamp with zone effects: 10 placements in 4 zones, size 2.0, owned light near 0/10, zone effect inside 10/10 [re901 addition]
+takibi_01	brazier	lamp with zone effects: 59 placements in 12 zones, size 2.0, owned light near 29/59, zone effect inside 55/59 [re901 addition]
+tb_candle_01	candle	lamp with zone effects: 4 placements in 2 zones, size 0.8, owned light near 0/4, zone effect inside 4/4
+tb_candle_03	candle	lamp with zone effects: 4 placements in 2 zones, size 1.7, owned light near 0/4, zone effect inside 4/4
+tb_guard_fire	brazier	lamp with zone effects: 22 placements in 3 zones, size 2.2, owned light near 4/22, zone effect inside 22/22
+tb_rmp_ita	lamp	lamp with zone effects: 12 placements in 2 zones, size 0.9, owned light near 0/12, zone effect inside 12/12 [re901 addition]
+tochi1	torch	lamp with owned lights and zone effects: 165 placements in 2 zones, size 1.2, owned light near 165/165, zone effect inside 165/165 [re901 addition]
+tochi2	torch	lamp with owned lights and zone effects: 26 placements in 2 zones, size 1.4, owned light near 26/26, zone effect inside 26/26 [re901 addition]
+tochi3	torch	lamp with owned lights and zone effects: 322 placements in 2 zones, size 0.4, owned light near 186/322, zone effect inside 186/322 [re901 addition]
+tochi3a	none	no owned light near and no zone effect inside any of its 14 placements
+todai_light_m	none	the South Gustaberg lighthouse (todai), 8.7 units
+tourou	lamp	lamp with zone effects: 40 placements in 2 zones, size 3.5, owned light near 0/40, zone effect inside 40/40
+tourou_a	lamp	lamp with zone effects: 26 placements in 1 zones, size 3.0, owned light near 0/26, zone effect inside 26/26
+tr_fire	torch	lamp with owned lights and zone effects: 44 placements in 3 zones, size 1.0, owned light near 34/44, zone effect inside 44/44
+tr_fire2	torch	lamp with owned lights and zone effects: 117 placements in 3 zones, size 3.7, owned light near 111/117, zone effect inside 117/117
+tr_san_fire	torch	lamp with zone effects: 1 placements in 1 zones, size 3.5, owned light near 0/1, zone effect inside 1/1
+trap2_syoku	candle	lamp with zone effects: 50 placements in 1 zones, size 1.8, owned light near 6/50, zone effect inside 50/50
+trap2_syoku_m	candle	lamp with zone effects: 36 placements in 1 zones, size 1.8, owned light near 6/36, zone effect inside 36/36
+trap5_syoku4	none	a 6.3-unit Oztroja trap frame: too large for one candle, no owned light near
+ts_tourob_m	lamp	lamp with zone effects: 15 placements in 1 zones, size 2.4, owned light near 0/15, zone effect inside 15/15
+ts_tourou_00_h	lamp	lamp by name and size only: 1 placements in 1 zones, size 1.5, owned light near 0/1, zone effect inside 0/1
+ts_tourou_m	lamp	lamp with zone effects: 61 placements in 3 zones, size 2.8, owned light near 0/61, zone effect inside 58/61
+tyubo_rantan	lamp	lamp with zone effects: 7 placements in 1 zones, size 0.7, owned light near 2/7, zone effect inside 5/7 [re901 addition]
+urami_rantan	lamp	lamp with zone effects: 30 placements in 2 zones, size 3.9, owned light near 1/30, zone effect inside 30/30 [re901 addition]
+urami_rantan_l	none	a 7.7-unit lantern frame, too large for one light
+uw_lamp01	lamp	lamp with zone effects: 20 placements in 1 zones, size 0.7, owned light near 0/20, zone effect inside 20/20
+uwa_lamp	lamp	lamp with zone effects: 18 placements in 1 zones, size 5.2, owned light near 0/18, zone effect inside 18/18
+uwa_light	lamp	lamp with owned lights and zone effects: 4 placements in 1 zones, size 1.2, owned light near 4/4, zone effect inside 4/4
+uwa_light2	lamp	lamp with owned lights and zone effects: 26 placements in 1 zones, size 1.1, owned light near 16/26, zone effect inside 25/26
+uwa_light3	lamp	lamp with zone effects: 12 placements in 1 zones, size 0.8, owned light near 3/12, zone effect inside 12/12
+uwa_light4	lamp	lamp with zone effects: 8 placements in 1 zones, size 3.4, owned light near 0/8, zone effect inside 8/8
+uwa_shokdai	candle	lamp with owned lights and zone effects: 9 placements in 1 zones, size 1.0, owned light near 9/9, zone effect inside 9/9 [re901 addition]
+va_k_rmp00	lamp	lamp with zone effects: 24 placements in 1 zones, size 5.5, owned light near 0/24, zone effect inside 24/24 [re901 addition]
+_wi505_akari	lamp	lamp with owned lights and zone effects: 23 placements in 1 zones, size 1.3, owned light near 21/23, zone effect inside 21/23
+wi_k_ramp	lamp	lamp with zone effects: 228 placements in 14 zones, size 0.8, owned light near 0/228, zone effect inside 227/228 [re901 addition]
+wi_k_ramp2	lamp	lamp with zone effects: 6 placements in 3 zones, size 0.4, owned light near 2/6, zone effect inside 6/6 [re901 addition]
+wi_r_ramp	lamp	lamp with owned lights and zone effects: 4 placements in 2 zones, size 0.8, owned light near 4/4, zone effect inside 4/4 [re901 addition]
+xboss_ramp	lamp	lamp with owned lights (a marker without geometry): 133 placements in 3 zones, size 0.0, owned light near 82/133, zone effect inside 0/133 [re901 addition]
+zva_fire01_m	brazier	lamp with zone effects: 8 placements in 2 zones, size 2.3, owned light near 0/8, zone effect inside 8/8
+zva_fire01b	brazier	lamp with zone effects: 36 placements in 2 zones, size 2.3, owned light near 0/36, zone effect inside 36/36
+zva_ramp01	lamp	lamp with zone effects: 24 placements in 3 zones, size 1.2, owned light near 0/24, zone effect inside 24/24 [re901 addition]

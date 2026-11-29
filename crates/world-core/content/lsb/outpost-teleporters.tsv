@@ -1,0 +1,17 @@
+# FFXI New Engine: Outpost teleporters (re751, world_core::warp_network).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table derived from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Frame: LandSandBoat's server frame, copied unchanged. x and z are the
+#   engine's world x and z; the server's y grows downward, so the engine's
+#   height is -y. rot is the server's 0-255 facing (0 faces +x, 64 faces -z;
+#   world_core::warp_network::server_heading converts it).
+# Derived from:
+#   scripts/zones/<zone>/npcs/*.lua calling the conquest teleporter
+#   (nation, event), data/zones/<zone>/npcs.yaml (entity id, position).
+# Columns: zone index name nation event x y z rot
+231	0cd	Jeanvirgaud	SANDORIA	716	109.813	-0.199	-4.881	32
+234	0b3	Conrad	BASTOK	581	94.457	0.625	-66.161	127
+240	0b7	Rottata	WINDURST	552	193.111	-11.999	215.638	196

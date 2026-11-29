@@ -1,0 +1,31 @@
+MIT License
+
+Copyright (c) 2026 Tears of Altana Offline contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Clean-room notice: this project contains no code derived from Square Enix
+software, the DSP/TPXI emulator, or LandSandBoat (GPL-3.0-or-later). Those
+projects are behavioural references only, except that data tables derived from
+LandSandBoat are included under GPL-3.0-or-later, as NOTICE lists. The MIT
+licence above covers the engine's own source files. No game content is
+shipped; the engine consumes data from a copy legally owned by the user. See
+NOTICE and docs/research/provenance.md.

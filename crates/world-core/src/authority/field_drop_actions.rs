@@ -1,0 +1,180 @@
+//! re817: field drops, crystals, the treasure pool and Signet in the
+//! authority (`crate::field_drops`), and the Waypoints' crystal trade.
+use super::*;
+use crate::field_drops as fd;
+
+fn log(state: &mut State, events: Vec<fd::Event>) {
+    for e in events {
+        state
+            .battle
+            .push(state.clock.ticks(), crate::battle::Kind::FieldDrop(e));
+    }
+}
+
+/// Whether Signet holds now.
+pub(super) fn signet(state: &State) -> bool {
+    state
+        .signet_until
+        .is_some_and(|until| state.clock.ticks() < until)
+}
+
+/// The character's nation (0 San d'Oria, 1 Bastok, 2 Windurst) and its
+/// mission rank.
+fn nation_rank(state: &State) -> (u8, u8) {
+    use crate::other_nations::Nation;
+    let other = |n: Nation| (state.other_nations.progress(n).rank() + 1).min(10);
+    match state.career.campaign() {
+        Some(crate::campaign::Campaign::Bastok) => (1, other(Nation::Bastok)),
+        Some(crate::campaign::Campaign::Windurst) => (2, other(Nation::Windurst)),
+        _ => (0, state.nation_mission.rank().clamp(1, 10)),
+    }
+}
+
+/// Bestow the nation's Signet; returns its page.
+fn bestow(state: &mut State) -> String {
+    let (_, rank) = nation_rank(state);
+    let ticks = fd::signet_ticks(rank);
+    state.signet_until = Some(state.clock.ticks() + ticks);
+    let hours = (ticks / (3600 * 60)) as u8;
+    log(state, vec![fd::Event::Signet(hours)]);
+    fd::text::SIGNET.into()
+}
+
+/// A gate or embassy guard of the character's own nation bestows Signet.
+/// `true` when one answered (its resident talk then stays silent).
+pub(super) fn talk(state: &mut State, actor: u32) -> bool {
+    if state.career.campaign().is_none() {
+        return false;
+    }
+    let Some(guard) = fd::guard(actor) else {
+        return false;
+    };
+    if guard.nation != nation_rank(state).0 {
+        return false;
+    }
+    let page = bestow(state);
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
+        npc.pages = vec![page];
+    }
+    true
+}
+
+/// An outpost's Conquest Overseer of the character's nation bestows Signet
+/// as it registers the outpost (ENGINE POLICY: every region allied).
+pub(super) fn overseer(state: &mut State, site: &crate::warp_network::Site) {
+    let crate::warp_network::Role::Overseer(_, nation) = site.role else {
+        return;
+    };
+    if nation != crate::warp_network::Nation::of(state.career.campaign()) {
+        return;
+    }
+    let page = bestow(state);
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == site.id) {
+        npc.pages.push(page);
+    }
+}
+
+/// A won field fight's drops and crystal (`gives_exp`: the kill's EXP is
+/// above zero, the crystal's "not too weak" test).
+pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
+    if state.career.campaign().is_none() {
+        return;
+    }
+    let Some(source) = fd::source(id) else {
+        return;
+    };
+    let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(23)
+        ^ u64::from(id);
+    let mut items = fd::roll(
+        fd::rolls(source.zone, &source.template),
+        state.session_rules,
+        seed,
+    );
+    if fd::influence(source.zone) == fd::Influence::Signet && signet(state) && gives_exp {
+        items.extend(fd::crystal(source.element, state.session_rules, seed));
+    }
+    let now = state.clock.ticks();
+    for item in items {
+        let events = state.treasure.deliver(item, &mut state.inventory, now);
+        log(state, events);
+    }
+}
+
+/// Claim pooled items the bag has room for; lose those that waited too
+/// long.
+pub(super) fn tick(state: &mut State) {
+    if state.treasure.held.is_empty() {
+        return;
+    }
+    let now = state.clock.ticks();
+    let events = state.treasure.tick(&mut state.inventory, now);
+    log(state, events);
+}
+
+/// LandSandBoat's kinetic units for one crystal or cluster
+/// (`crystalTradeValues`).
+pub fn kinetic_value(item: crate::inventory::Item) -> Option<u16> {
+    use crate::inventory::Item;
+    Some(match item {
+        Item::EarthCrystal | Item::FireCrystal | Item::WaterCrystal | Item::WindCrystal => 15,
+        Item::IceCrystal | Item::LightningCrystal => 30,
+        Item::DarkCrystal | Item::LightCrystal => 80,
+        Item::EarthCluster | Item::FireCluster | Item::WaterCluster | Item::WindCluster => 200,
+        Item::IceCluster | Item::LightningCluster => 400,
+        Item::DarkCluster | Item::LightCluster => 1000,
+        _ => return None,
+    })
+}
+
+/// The kinetic units every crystal and cluster carried would charge.
+pub(super) fn carried_units(state: &State) -> u32 {
+    crate::inventory::CRYSTALS
+        .iter()
+        .chain(crate::inventory::CLUSTERS.iter())
+        .map(|i| u32::from(state.inventory.count(*i)) * u32::from(kinetic_value(*i).unwrap_or(0)))
+        .sum()
+}
+
+/// Trade every crystal and cluster carried to a Waypoint (LandSandBoat's
+/// `waypoint.onTrade`): the units charge the stock up to its terminal
+/// volume, the surplus is lost to the aether. Returns the page it shows.
+pub(super) fn trade_crystals(state: &mut State) -> Option<String> {
+    let before = state.soa.kinetic();
+    if before >= crate::soa::KINETIC_CAP {
+        return Some(crate::soa::text::KINETIC_LIMIT.into());
+    }
+    let units = carried_units(state);
+    if units == 0 {
+        return None;
+    }
+    for item in crate::inventory::CRYSTALS
+        .iter()
+        .chain(crate::inventory::CLUSTERS.iter())
+    {
+        let n = state.inventory.count(*item);
+        if n > 0 && !state.inventory.remove(*item, n) {
+            return None;
+        }
+    }
+    let total = u32::from(before) + units;
+    let charged = state
+        .soa
+        .charge_kinetic(units.min(u32::from(u16::MAX)) as u16);
+    let page = if total > u32::from(crate::soa::KINETIC_CAP) {
+        format!(
+            "{} {}",
+            crate::soa::text::KINETIC_TERMINAL,
+            crate::soa::text::KINETIC_SURPLUS.replace(
+                "{n}",
+                &(total - u32::from(crate::soa::KINETIC_CAP)).to_string()
+            )
+        )
+    } else {
+        crate::soa::text::KINETIC_CHARGED
+            .replace("{n}", &charged.to_string())
+            .replace("{s}", if charged == 1 { "" } else { "s" })
+            .replace("{total}", &state.soa.kinetic().to_string())
+    };
+    Some(page)
+}

@@ -1,0 +1,16 @@
+FFXI_STAT_GEAR 1
+# id key level slots jobs DEF STR DEX VIT AGI INT MND CHR buy; no resale unique-owned
+13440 gear.stat.ascetic.s.ring 1 6000 007ffffe 0 0 0 0 0 0 1 0 250 0
+13475 gear.stat.hermit.s.ring 1 6000 007ffffe 0 0 0 0 0 1 0 0 250 0
+13282 gear.stat.saintly.ring 10 6000 007ffffe 0 0 0 0 0 0 2 0 1000 0
+14760 gear.stat.cunning.earring 29 1800 007ffffe 0 0 0 0 0 1 0 0 6000 0
+15836 gear.stat.smilodon.ring 32 6000 007ffffe 0 0 0 0 1 0 0 0 6000 0
+14804 gear.stat.harvest.earring 49 1800 007ffffe 0 0 1 0 1 0 1 0 18000 1
+14805 gear.stat.heims.earring 49 1800 007ffffe 0 1 0 1 0 1 0 1 18000 1
+14683 gear.stat.kshama.ring.no.4 49 6000 007ffffe 3 0 0 3 0 0 0 0 18000 1
+14630 gear.stat.flame.ring 74 6000 007ffffe 3 5 0 0 0 2 -2 0 60000 0
+14632 gear.stat.aqua.ring 74 6000 007ffffe 3 2 -2 0 0 0 5 0 60000 0
+14634 gear.stat.soil.ring 74 6000 007ffffe 3 0 2 5 -2 0 0 0 60000 0
+14636 gear.stat.breeze.ring 74 6000 007ffffe 3 0 0 2 5 -2 0 0 60000 0
+14638 gear.stat.thunder.ring 74 6000 007ffffe 3 0 5 -2 0 0 2 0 60000 0
+14640 gear.stat.snow.ring 74 6000 007ffffe 3 -2 0 0 2 5 0 0 60000 0

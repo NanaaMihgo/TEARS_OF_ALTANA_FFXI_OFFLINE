@@ -1,0 +1,8 @@
+# Stable references extend the existing MED1 item channel, not a second channel.
+FFXI_ADDITIONAL_MEDICINE 1
+record MDX1 revision2 entries16 fixed512 item-id revision fingerprint stocks6 selected7; restore revision1
+policy frozen-MED1-owns-activation-aftercast-and-Echo-stock no-parallel-item-channel
+policy first-ownership-or-transfer-permanent-adoption preserve-timers-and-old-stock
+policy self-only-specific-recovery no-hp-mp-or-retry-refund no-free-supplies
+policy companion-own-stock12 silence-casters poison-all blind-physical holy-water-combat-curse conserve-when-unaffected
+policy legacy-item-timing-approximation activation60 aftercast120 host60 pause-freeze

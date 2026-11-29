@@ -1,0 +1,3 @@
+# Ordinary authored offline source; availability and price are game adaptations.
+FFXI_HOLY_SUPPLY 1
+source 1 spell.holy.mhaura 230 17719424 4629 gil 18000 no-resale authored-offline-price

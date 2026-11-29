@@ -1,0 +1,67 @@
+# FFXI New Engine: Outpost Conquest Overseers (re751, world_core::warp_network).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table derived from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Frame: LandSandBoat's server frame, copied unchanged. x and z are the
+#   engine's world x and z; the server's y grows downward, so the engine's
+#   height is -y. rot is the server's 0-255 facing (0 faces +x, 64 faces -z;
+#   world_core::warp_network::server_heading converts it).
+# Derived from:
+#   scripts/zones/<zone>/npcs/*.lua whose guardType is OUTPOST (region,
+#   nation), data/zones/<zone>/npcs.yaml (entity id, name, position).
+# Columns: region zone index name nation x y z rot
+#   The three overseers of an outpost share one spot (retail shows the
+#   owning nation's).
+0	100	2c5	Doladepaiton, R.K.	SANDORIA	-450.571	-19.807	-219.97	0
+0	100	2c6	Yoshihiro, I.M.	BASTOK	-450.571	-19.807	-219.97	0
+0	100	2c7	Kyanta-Pakyanta, W.W.	WINDURST	-450.571	-19.807	-219.97	0
+1	103	25d	Quanteilleron, R.K.	SANDORIA	139.394	-6.885	100.384	26
+1	103	25e	Tsunashige, I.M.	BASTOK	139.394	-6.885	100.384	26
+1	103	25f	Nyata-Mobuta, W.W.	WINDURST	139.394	-6.885	100.384	26
+2	104	288	Chaplion, R.K.	SANDORIA	60.087	0.398	-11.847	194
+2	104	289	Takamoto, I.M.	BASTOK	60.087	0.398	-11.847	194
+2	104	28a	Bubchu-Bibinchu, W.W.	WINDURST	60.087	0.398	-11.847	194
+3	106	29c	Ennigreaud, R.K.	SANDORIA	-584.687	40.107	54.281	224
+3	106	29d	Shigezane, I.M.	BASTOK	-584.687	40.107	54.281	224
+3	106	29e	Kuuwari-Aori, W.W.	WINDURST	-584.687	40.107	54.281	224
+4	109	286	Mesachedeau, R.K.	SANDORIA	470.843	24.465	415.52	160
+4	109	287	Souun, I.M.	BASTOK	470.843	24.465	415.52	160
+4	109	288	Mokto-Lankto, W.W.	WINDURST	470.843	24.465	415.52	160
+5	115	23e	Naguipeillont, R.K.	SANDORIA	-11.322	-12.459	317.696	122
+5	115	23f	Ryokei, I.M.	BASTOK	-11.322	-12.459	317.696	122
+5	115	240	Roshina-Kuleshuna, W.W.	WINDURST	-11.322	-12.459	317.696	122
+6	118	25e	Bonbavour, R.K.	SANDORIA	-481.164	-31.858	49.188	191
+6	118	25f	Ishin, I.M.	BASTOK	-481.164	-31.858	49.188	191
+6	118	260	Ganemu-Punnemu, W.W.	WINDURST	-481.164	-31.858	49.188	191
+7	119	277	Chegourt, R.K.	SANDORIA	-294.47	16.806	420.117	97
+7	119	278	Akane, I.M.	BASTOK	-294.47	16.806	420.117	97
+7	119	279	Donmo-Boronmo, W.W.	WINDURST	-294.47	16.806	420.117	97
+8	111	159	Parledaire, R.K.	SANDORIA	-24.351	-59.421	-114.215	242
+8	111	15a	Akane, I.M.	BASTOK	-24.351	-59.421	-114.215	242
+8	111	15b	Ryunchi-Pauchi, W.W.	WINDURST	-24.351	-59.421	-114.215	242
+9	112	146	Jeantelas, R.K.	SANDORIA	207.548	-23.795	-203.694	54
+9	112	147	Kaya, I.M.	BASTOK	207.548	-23.795	-203.694	54
+9	112	148	Magumo-Yagimo, W.W.	WINDURST	207.548	-23.795	-203.694	54
+10	126	19a	Pitoire, R.K.	SANDORIA	-245.366	-19.344	299.502	204
+10	126	19b	Sasa, I.M.	BASTOK	-245.366	-19.344	299.502	204
+10	126	19c	Tsonga-Hoponga, W.W.	WINDURST	-245.366	-19.344	299.502	204
+11	121	215	Credaurion, R.K.	SANDORIA	-40.079	0.358	-148.785	189
+11	121	216	Calliope, I.M.	BASTOK	-40.079	0.358	-148.785	189
+11	121	217	Ajimo-Majimo, W.W.	WINDURST	-40.079	0.358	-148.785	189
+12	114	1d3	Eaulevisat, R.K.	SANDORIA	-258.041	8.473	-254.527	248
+12	114	1d4	Lindgard, I.M.	BASTOK	-258.041	8.473	-254.527	248
+12	114	1d5	Variko-Njariko, W.W.	WINDURST	-258.041	8.473	-254.527	248
+13	113	199	Salimardi, R.K.	SANDORIA	-186.831	7.816	-65.848	253
+13	113	19a	Sarmistha, I.M.	BASTOK	-186.831	7.816	-65.848	253
+13	113	19b	Voranbo-Natanbo, W.W.	WINDURST	-186.831	7.816	-65.848	253
+14	123	240	Zorchorevi, R.K.	SANDORIA	-242.487	0.0	-402.772	191
+14	123	241	Mahol, I.M.	BASTOK	-242.487	0.0	-402.772	191
+14	123	242	Uphra-Kophra, W.W.	WINDURST	-242.487	0.0	-402.772	191
+15	124	212	Ilieumort, R.K.	SANDORIA	200.254	0.0	-80.324	33
+15	124	213	Mintoo, I.M.	BASTOK	200.254	0.0	-80.324	33
+15	124	214	Etaj-Pohtaj, W.W.	WINDURST	200.254	0.0	-80.324	33
+18	24	15a	Jemmoquel, R.K.	SANDORIA	-542.418	-6.124	-53.521	54
+18	24	15b	Yoram, I.M.	BASTOK	-542.418	-6.124	-53.521	54
+18	24	15c	Teldo-Moroldo, W.W.	WINDURST	-542.418	-6.124	-53.521	54

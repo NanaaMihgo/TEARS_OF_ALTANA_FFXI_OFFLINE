@@ -1,0 +1,4 @@
+# Item identities/stack sizes audited against owned EN/JP rows. Timing is authored.
+item.antidote|1|4148|Antidote|Poison|12|60|120
+item.eye-drops|1|4150|Eye Drops|Blind|12|60|120
+item.holy-water|1|4154|Holy Water|CombatCurse|12|60|120

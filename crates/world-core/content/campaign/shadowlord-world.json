@@ -1,0 +1,282 @@
+{
+  "format": "ffxi-shadowlord-world-layout-v1",
+  "revision": 1,
+  "notes": "Owned names/landscapes/models; positions, services, stats, gil bounties, objective and transport pairing/cadence are authored offline approximations. No retail drop table or server code imported.",
+  "areas": {
+    "xarcabard": {
+      "ordinal": 112,
+      "slot": 6832,
+      "bundle": "xarcabard-play.bin",
+      "spawn": [
+        570,
+        1.222152,
+        20
+      ],
+      "actors": [
+        [
+          17235969,
+          "hostile",
+          520,
+          -0.299994,
+          20,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17235970,
+          "hostile",
+          530,
+          -0.299997,
+          20,
+          0.3,
+          1.8,
+          "creature:a44c6f60d98e31e8",
+          1
+        ],
+        [
+          17236349,
+          "interactable",
+          560,
+          1.5,
+          20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "a44c6f60d98e31e8": "skeleton-warrior"
+      },
+      "shop": {
+        "actor": 17236349,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            884,
+            0,
+            90
+          ],
+          [
+            861,
+            0,
+            180
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17236349,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17235969,
+          17235970
+        ]
+      }
+    },
+    "baileys": {
+      "ordinal": 161,
+      "slot": 6881,
+      "bundle": "baileys-play.bin",
+      "spawn": [
+        486,
+        -10,
+        -20
+      ],
+      "actors": [
+        [
+          17436692,
+          "hostile",
+          380,
+          12,
+          -20,
+          0.3,
+          2.6,
+          "creature:0e35d41816e67752",
+          1
+        ],
+        [
+          17436694,
+          "hostile",
+          400,
+          12,
+          -20,
+          0.3,
+          2.6,
+          "creature:0e35d41816e67752",
+          1
+        ],
+        [
+          17437017,
+          "interactable",
+          436,
+          12,
+          -20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "0e35d41816e67752": "demon-knight"
+      },
+      "shop": {
+        "actor": 17437017,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            884,
+            0,
+            90
+          ],
+          [
+            861,
+            0,
+            180
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17437017,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17436692,
+          17436694
+        ]
+      }
+    },
+    "keep": {
+      "ordinal": 162,
+      "slot": 6882,
+      "bundle": "keep-play.bin",
+      "spawn": [
+        116,
+        -15.01,
+        20
+      ],
+      "actors": [
+        [
+          17440775,
+          "hostile",
+          20,
+          0,
+          -20,
+          0.3,
+          2.6,
+          "creature:0e35d41816e67752",
+          1
+        ],
+        [
+          17440959,
+          "hostile",
+          40,
+          0,
+          -20,
+          0.3,
+          2.6,
+          "creature:0e35d41816e67752",
+          1
+        ],
+        [
+          17441080,
+          "interactable",
+          68,
+          0,
+          -20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17441018,
+          "interactable",
+          -44,
+          0,
+          -20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17441019,
+          "interactable",
+          -52,
+          0,
+          -20,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17441022,
+          "interactable",
+          -568,
+          70.1,
+          60,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ],
+        [
+          17441023,
+          "interactable",
+          -576,
+          70.1,
+          60,
+          0.3,
+          1.8,
+          "authored-book",
+          1
+        ]
+      ],
+      "models": {
+        "0e35d41816e67752": "demon-knight"
+      },
+      "shop": {
+        "actor": 17441080,
+        "stock": [
+          [
+            2,
+            100,
+            0
+          ],
+          [
+            884,
+            0,
+            90
+          ],
+          [
+            861,
+            0,
+            180
+          ]
+        ]
+      },
+      "objective": {
+        "giver": 17441080,
+        "required": 3,
+        "exp": 900,
+        "actors": [
+          17440775,
+          17440959
+        ]
+      }
+    }
+  }
+}

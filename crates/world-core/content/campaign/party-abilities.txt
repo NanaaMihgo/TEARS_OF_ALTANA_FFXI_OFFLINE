@@ -1,0 +1,10 @@
+FFXI_PARTY_ABILITIES 1
+record EAB1 revision1 fixed96 header32 clocks8 recipients7x8 requires-campaign-MEL1-JAB1 no-grants no-rng-reset
+ability 1 Provoke WAR5 main-support recast1800 CE1 VE1800 authored-range15-LOS
+ability 2 Warcry WAR35 main-support recast18000 duration1800 authored-range15-LOS
+ability 3 Accomplice THF65 main-support recast18000 shared-THF transfer50 authored-range15-LOS
+ability 4 Collaborator THF65 main-support recast3600 shared-THF transfer25 authored-range15-LOS
+policy Warcry-baseATK-plus-floor-baseATK-times-n-div256 n-floor-effective-WARlevel-minus1-div4-plus5 retrospective-authored-interpolant measured2009-WAR37-n14-WAR75-n23 no-INT no-final-damage-multiplier
+policy Warcry-save-castlevel35-through75 retain-stronger-active same-or-stronger-refresh1800 bench-travel-retain KO-clear-buff-not-clocks pause-freeze
+policy valid-empty-transfer-pays paralysis-pays-noeffect admission-failure-no-cost no-extra-RNG no-companion-producers old-JAB1-identities-unchanged
+evidence official20071120-Accomplice official20080311-Collaborator GAMEWatch20080324-timers Macstorm2006-Warcry Ashmada20090320-strength full-curve-radius-stacking-authored-not-retail-proof

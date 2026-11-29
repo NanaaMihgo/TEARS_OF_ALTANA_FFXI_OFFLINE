@@ -1,0 +1,10 @@
+FFXI_OBJECTIVE_PLAN 1
+# Authored objective (world_core::area_objective): giver, kills required,
+# EXP reward, the equipment reward flag and the target actors.
+giver 0x010721f0
+required 3
+reward 470
+target 0x010720ca
+target 0x010720e0
+target 0x01072121
+target 0x01072122

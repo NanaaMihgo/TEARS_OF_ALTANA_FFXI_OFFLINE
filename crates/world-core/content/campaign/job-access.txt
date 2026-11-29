@@ -1,0 +1,39 @@
+# Which jobs a character may select, and why the others may not.
+#
+# Authored offline policy, not retail truth. Completed jobs are enabled; every
+# remaining 1-75 job has a specific reason it cannot be chosen yet, so the panel
+# can say what is missing instead of silently omitting a job. A job is never
+# enabled before its own content exists: ranks, abilities, traits, two-hour ability,
+# Maat trial, artifact chain, merits and equipment masks.
+#
+# Adding a job here is the LAST step of authoring it, never the first.
+#
+# Columns: job <key> <enabled|unavailable> [reason...]
+FFXI_JOB_ACCESS 1
+record JAC1 revision1 authored-offline reason-per-job no-silent-omission
+policy enabled-requires-ranks-resources-magic-abilities-traits-trial-artifacts-merits-registered-equipment
+policy every-roster-job-listed-exactly-once
+job war enabled
+job mnk enabled
+job whm enabled
+job blm enabled
+job rdm enabled
+job thf enabled
+job pld enabled
+job drk enabled
+job bst enabled
+job brd enabled
+job rng enabled
+job sam enabled
+job nin enabled
+job drg enabled
+job smn enabled
+job blu enabled
+job cor enabled
+job pup enabled
+job dnc enabled
+job sch enabled
+# re795: the Seekers of Adoulin jobs. Selectable once the character holds the
+# job station's authored unlock (retail's Adoulin quests wait for phase 7).
+job geo enabled
+job run enabled

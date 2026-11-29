@@ -1,0 +1,12 @@
+# Native consumable pact IDs/stack1; paid ordinary supplier/prices authored.
+FFXI_SUMMONER_SUPPLY 1
+supplier 230 0x010e6080 Valeriano
+policy consumable-pact no-resale no-equipment stack1 no-free-items
+supply 4896 1 00008000 2500 1 pact
+supply 4897 1 00008000 2500 1 pact
+supply 4898 1 00008000 2500 1 pact
+supply 4899 1 00008000 2500 1 pact
+supply 4900 1 00008000 2500 1 pact
+supply 4901 1 00008000 2500 1 pact
+supply 4902 1 00008000 25000 1 pact
+supply 4903 1 00008000 25000 1 pact

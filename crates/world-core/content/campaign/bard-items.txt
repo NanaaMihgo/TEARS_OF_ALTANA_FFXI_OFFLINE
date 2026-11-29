@@ -1,0 +1,110 @@
+# Native100 dictionary only; no suppliers, loot, quests, trial or job admission.
+# Scroll labels use the explicit Item convention Scroll of <native song name>.
+# Gear labels match the verified bounded23 EN/JP report. Fields do not prove
+# original-era acquisition, models, hidden effects or song coefficients.
+FFXI_BARD_ITEMS 1
+scroll 4976 368 7 Scroll_of_Foe_Requiem
+scroll 4977 369 17 Scroll_of_Foe_Requiem_II
+scroll 4978 370 37 Scroll_of_Foe_Requiem_III
+scroll 4979 371 47 Scroll_of_Foe_Requiem_IV
+scroll 4980 372 57 Scroll_of_Foe_Requiem_V
+scroll 4981 373 67 Scroll_of_Foe_Requiem_VI
+scroll 4984 376 27 Scroll_of_Horde_Lullaby
+scroll 4986 378 5 Scroll_of_Army's_Paeon
+scroll 4987 379 15 Scroll_of_Army's_Paeon_II
+scroll 4988 380 35 Scroll_of_Army's_Paeon_III
+scroll 4989 381 45 Scroll_of_Army's_Paeon_IV
+scroll 4990 382 65 Scroll_of_Army's_Paeon_V
+scroll 4994 386 25 Scroll_of_Mage's_Ballad
+scroll 4995 387 55 Scroll_of_Mage's_Ballad_II
+scroll 4997 389 1 Scroll_of_Knight's_Minne
+scroll 4998 390 21 Scroll_of_Knight's_Minne_II
+scroll 4999 391 41 Scroll_of_Knight's_Minne_III
+scroll 5000 392 61 Scroll_of_Knight's_Minne_IV
+scroll 5002 394 3 Scroll_of_Valor_Minuet
+scroll 5003 395 23 Scroll_of_Valor_Minuet_II
+scroll 5004 396 43 Scroll_of_Valor_Minuet_III
+scroll 5005 397 63 Scroll_of_Valor_Minuet_IV
+scroll 5007 399 11 Scroll_of_Sword_Madrigal
+scroll 5008 400 51 Scroll_of_Blade_Madrigal
+scroll 5009 401 31 Scroll_of_Hunter's_Prelude
+scroll 5010 402 71 Scroll_of_Archer's_Prelude
+scroll 5011 403 13 Scroll_of_Sheepfoe_Mambo
+scroll 5012 404 53 Scroll_of_Dragonfoe_Mambo
+scroll 5013 405 33 Scroll_of_Fowl_Aubade
+scroll 5014 406 9 Scroll_of_Herb_Pastoral
+scroll 5016 408 56 Scroll_of_Shining_Fantasia
+scroll 5017 409 19 Scroll_of_Scop's_Operetta
+scroll 5018 410 69 Scroll_of_Puppet's_Operetta
+scroll 5020 412 54 Scroll_of_Gold_Capriccio
+scroll 5022 414 73 Scroll_of_Warding_Round
+scroll 5023 415 49 Scroll_of_Goblin_Gavotte
+scroll 5027 419 29 Scroll_of_Advancing_March
+scroll 5028 420 60 Scroll_of_Victory_March
+scroll 5029 421 39 Scroll_of_Battlefield_Elegy
+scroll 5030 422 59 Scroll_of_Carnage_Elegy
+scroll 5032 424 34 Scroll_of_Sinewy_Etude
+scroll 5033 425 32 Scroll_of_Dextrous_Etude
+scroll 5034 426 30 Scroll_of_Vivacious_Etude
+scroll 5035 427 28 Scroll_of_Quick_Etude
+scroll 5036 428 26 Scroll_of_Learned_Etude
+scroll 5037 429 24 Scroll_of_Spirited_Etude
+scroll 5038 430 22 Scroll_of_Enchanting_Etude
+scroll 5039 431 74 Scroll_of_Herculean_Etude
+scroll 5040 432 72 Scroll_of_Uncanny_Etude
+scroll 5041 433 70 Scroll_of_Vital_Etude
+scroll 5042 434 68 Scroll_of_Swift_Etude
+scroll 5043 435 66 Scroll_of_Sage_Etude
+scroll 5044 436 64 Scroll_of_Logical_Etude
+scroll 5045 437 62 Scroll_of_Bewitching_Etude
+scroll 5046 438 44 Scroll_of_Fire_Carol
+scroll 5047 439 46 Scroll_of_Ice_Carol
+scroll 5048 440 42 Scroll_of_Wind_Carol
+scroll 5049 441 38 Scroll_of_Earth_Carol
+scroll 5050 442 48 Scroll_of_Lightning_Carol
+scroll 5051 443 40 Scroll_of_Water_Carol
+scroll 5052 444 36 Scroll_of_Light_Carol
+scroll 5053 445 50 Scroll_of_Dark_Carol
+scroll 5062 454 20 Scroll_of_Fire_Threnody
+scroll 5063 455 22 Scroll_of_Ice_Threnody
+scroll 5064 456 18 Scroll_of_Wind_Threnody
+scroll 5065 457 14 Scroll_of_Earth_Threnody
+scroll 5066 458 24 Scroll_of_Ltng._Threnody
+scroll 5067 459 16 Scroll_of_Water_Threnody
+scroll 5068 460 10 Scroll_of_Light_Threnody
+scroll 5069 461 12 Scroll_of_Dark_Threnody
+scroll 5070 462 33 Scroll_of_Magic_Finale
+scroll 5071 463 16 Scroll_of_Foe_Lullaby
+scroll 5072 464 71 Scroll_of_Goddess's_Hymnus
+scroll 5073 465 73 Scroll_of_Chocobo_Mazurka
+scroll 5074 466 75 Scroll_of_Maiden's_Virelai
+scroll 5075 467 37 Scroll_of_Raptor_Mazurka
+instrument 17345 Flute
+instrument 17344 Cornette
+instrument 17347 Piccolo
+instrument 17351 Gemshorn
+instrument 17346 Siren_Flute
+instrument 17348 Traversiere
+instrument 17352 Horn
+instrument 17350 Angel's_Flute
+instrument 17361 Crumhorn
+instrument 17362 Shofar
+instrument 17353 Maple_Harp
+instrument 17354 Harp
+instrument 17355 Rose_Harp
+instrument 17356 Lamia_Harp
+instrument 17357 Ebony_Harp
+instrument 17359 Mythic_Harp
+instrument 17364 Cythara_Anglica
+artifact 16766 Paper_Knife
+artifact 13857 Choral_Roundlet
+artifact 12647 Choral_Jstcorps
+artifact 13970 Choral_Cuffs
+artifact 14223 Choral_Cannions
+artifact 14098 Choral_Slippers
+testimony 1435 Bard's_Testimony
+policy native100 scroll76 instrument17 artifact6 testimony1 no407-no416-no468-no469-scrolls
+policy stack1-scrolls-instruments artifact-testimony-global-single-owned instruments-not-global-rare
+policy mainBard-Range-only zero-projectile-damage no-Ammo no-Sub-knife-extension
+policy metadata-no-source-grants compatible-envelope-used-context-required bag30 storage50
+policy armor-attributes-DEF-once weapon-instrument-HP-skill-resistance-evasion-parry-enmity-parent-consumers

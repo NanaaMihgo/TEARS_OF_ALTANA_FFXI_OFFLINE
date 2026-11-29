@@ -1,0 +1,3 @@
+# Authored other-nation mission givers for Windurst Walls (area 239).
+0x7f000104 interactable -14 0 8 0.3 1.8
+0x7f000109 interactable 16 0 -6 0.3 1.8

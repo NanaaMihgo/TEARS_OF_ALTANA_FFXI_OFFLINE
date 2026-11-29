@@ -1,0 +1,9 @@
+FFXI_RACE_ATTRIBUTES 2
+record RAS1 revision1-Hume-Elvaan revision2-Tarutaru-Mithra-Galka fixed64 immutable-race no-resource-refill
+races Hume Elvaan Tarutaru Mithra Galka
+policy frozen-ATS1-calculator-dependency player-only-selected-race-contribution
+policy same-grade-main-earned-support-equipped-signed-modifiers clamp1-through999
+policy disabled-exact-old-Hume no-auto-adoption no-race-switch no-presentation-admission
+policy calculator-accurate-through50 higher-linear-extrapolation-approximate not-retail75-proof
+policy unchanged-authored-job-HP-MP-caps current-HP-MP-TP inventory-skills-RNG-effects-cooldowns-collider
+policy companions-NPCs-Trion-retain-own-frozen-profiles no-player-race-borrowing

@@ -1,0 +1,163 @@
+# FFXI New Engine: LandSandBoat's atma (re810, world_core::abyssea::atma).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the data tables of
+# scripts/globals/abyssea/atma.lua (xi.atma.atmaMods: each atma key item's
+# modifier pairs) and scripts/globals/abyssea.lua (xi.abyssea.mob: the
+# notorious monster whose defeat yields it).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those values only (no code); see docs/research/provenance.md (re810).
+# Derived by <work-dir>/re810/py/gen_atma.py. The `ki` column
+# is ENGINE-AUTHORED from owned data: the owned English key-item table
+# (logical slot 55695) row whose name is the atma's (LandSandBoat's enum
+# names it; the clone carries no key-item ids). Modifier values unchanged
+# (LandSandBoat's scale: HASTE_GEAR and DMG* in 1/100 %, the rest plain).
+# Rows (tab-separated), in key-item order (the atma index LandSandBoat's
+# Atma Infusionist event counts, 1-based, is the row's position):
+#   atma  ki  group  name  mods  sources
+#     mods     NAME=value pairs, ";" separated ("-" none).
+#     sources  zone:notorious monster pairs, ";" separated ("-" none).
+atma	1279	1	Atma of the Lion	TRIPLE_ATTACK=7;DMGPHYS=-1000;THUNDER_MAB=30	132:Hadhayosh
+atma	1280	1	Atma of the Stout Arm	STR=40;ATT=50;RATT=40	132:Briareus
+atma	1281	1	Atma of the Twin Claw	DEF=40;MDEF=20;CHARMRES=20	132:Karkinos
+atma	1282	1	Atma of Allure	MPP=30;MND=30;ENMITY=-30	132:Carabosse
+atma	1283	1	Atma of Eternity	CRITICAL_HIT_EVASION=-20;SLOWRES=30;CURSERES=30	132:Ruminator
+atma	1284	1	Atma of the Heavens	MACC=30;DMGPHYS=-1000;PARALYZERES=30	132:Ovni
+atma	1285	1	Atma of the Baying Moon	ATT=30;MATT=30	132:Lugarhoo
+atma	1286	1	Atma of the Ebon Hoof	HPP=30;SLEEPRES=50	132:Dozing Dorian
+atma	1287	1	Atma of Tremors	DMG=-2000;SILENCERES=40	132:Megamaw Mikey
+atma	1288	1	Atma of the Savage Tiger	AGI=30;DOUBLE_ATTACK=10	132:Megantereon
+atma	1289	1	Atma of the Voracious Violet	STR=50;DOUBLE_ATTACK=10;REGAIN=20	15:Eccentric Eve
+atma	1290	1	Atma of Cloak and Dagger	ACC=40;EVA=40	15:Bloodeye Vileberry
+atma	1291	1	Atma of the Stormbird	ACC=40;THUNDER_MAB=40;REFRESH=5	15:Turul
+atma	1292	1	Atma of the Noxious Fang	SUBTLE_BLOW=40;WATER_MAB=40;POISONRES=40	15:Kukulkan
+atma	1293	1	Atma of Vicissitude	DEF=40;MDEF=20;REGEN=15	15:Fistule
+atma	1294	1	Atma of the Beyond	MATT=30;ICE_MAB=30;LIGHT_MAB=30	15:Hadal Satiator
+atma	1295	1	Atma of Stormbreath	VIT=30;DMGBREATH=-3000	15:Balaur
+atma	1296	1	Atma of Gales	WIND_MAB=30;WIND_MACC=30	15:Alkonost
+atma	1297	1	Atma of Thrashing Tendrils	CHR=30;CRITHITRATE=20	15:Raskovnik
+atma	1298	1	Atma of the Drifter	RATT=30;RACC=40	15:Khalamari
+atma	1299	1	Atma of the Stronghold	ATT=40;DEF=40;REGEN=15	45:Lacovie
+atma	1300	1	Atma of the Harvester	STR=30;DOUBLE_ATTACK=10;SLEEPRES=40	45:Chloris
+atma	1301	1	Atma of Dunes	STORETP=20;SLOWRES=40	45:Glavoid
+atma	1302	1	Atma of the Cosmos	DARK_MAB=40;AMNESIARES=40;SILENCERES=40	45:Iratham
+atma	1303	1	Atma of the Siren Shadow	ATT=40;EVA=40;PARALYZERES=40	45:Usurper
+atma	1304	1	Atma of the Impaler	DOUBLE_ATTACK=20;BINDRES=40;BLINDRES=40	45:Myrmecoleon
+atma	1305	1	Atma of the Adamantine	VIT=20;DEF=40	45:Chukwa
+atma	1306	1	Atma of Calamity	SLOWRES=40;BLINDRES=40	45:Adze
+atma	1307	1	Atma of the Claw	EARTH_MAB=30;EARTH_MACC=40	45:Cuelebre
+atma	1308	1	Atma of Baleful Bones	STR=20;DARK_MACC=40	45:Mictlantecuhtli
+atma	1309	1	Atma of the Clawed Butterfly	FIRE_MACC=40;INT=30	215:Itzpapalotl
+atma	1310	1	Atma of the Desert Worm	MND=20;ACC=40;NULL_MAGICAL_DAMAGE=5	215:Ulhuadshi
+atma	1311	1	Atma of the Undying	MND=40;CONSERVE_MP=10;ICE_MAB=20	215:Titlacauan
+atma	1312	1	Atma of the Impregnable Tower	HPP=30;MACC=40;MATT=40	215:Yaanei
+atma	1313	1	Atma of the Smoldering Sky	ATT=20;MACC=40;FIRE_MAB=30	215:Smok
+atma	1314	1	Atma of the Demonic Skewer	STR=20;TP_BONUS=20;NULL_PHYSICAL_DAMAGE=5;NULL_RANGED_DAMAGE=5	215:Lusca
+atma	1315	1	Atma of the Golden Claw	SKILLCHAINBONUS=20;STR=20	215:Kampe
+atma	1316	1	Atma of the Glutinous Ooze	MND=20;WATER_MACC=20	215:Berstuk
+atma	1317	1	Atma of the Lightning Beast	FASTCAST=20;SPELLINTERRUPT=20	215:Maahes
+atma	1318	1	Atma of the Noxious Bloom	STORETP=20;WALTZ_POTENCY=10	215:Nightshade
+atma	1319	1	Atma of the Gnarled Horn	AGI=50;CRITHITRATE=20;COUNTER=10	216:Sobek
+atma	1320	1	Atma of the Strangling Wind	STR=20;VIT=20;AGI=30	216:Amhuluk
+atma	1321	1	Atma of the Deep Devourer	SUBTLE_BLOW=5;STORETP=5;SONG_SPELLCASTING_TIME=20	216:Cirein-croin
+atma	1322	1	Atma of the Mounted Champion	VIT=50;REGEN=20;ENMITY_LOSS_REDUCTION=-20	216:Kutharei
+atma	1323	1	Atma of the Razed Ruins	DEX=50;CRITHITRATE=30;CRIT_DMG_INCREASE=30	216:Ironclad Pulverizer
+atma	1324	1	Atma of the Bludgeoning Brute	REGAIN=10;THUNDER_MEVA=50;WATER_MEVA=50	216:Tristitia
+atma	1325	1	Atma of the Rapid Reptilian	TRIPLE_ATTACK=5;DMGBREATH=-4000	216:Nehebkau
+atma	1326	1	Atma of the Winged Enigma	HASTE_GEAR=100	216:Avalerion
+atma	1327	1	Atma of the Cradle	VIT=20;DEX=20	216:Karkatakam
+atma	1328	1	Atma of the Untouched	CHR=20;TRIPLE_ATTACK=5	216:Nonno
+atma	1329	1	Atma of the Sanguine Scythe	HPP=20;CRIT_DMG_INCREASE=30;ENMITY=20	217:Bukhis
+atma	1330	1	Atma of the Tusked Terror	FASTCAST=20;WATER_MAB=20;WATER_MACC=20	217:Sedna
+atma	1331	1	Atma of the Minikin Monstrosity	REFRESH=10;INT=50;ENMITY=-20	217:Durinn
+atma	1332	1	Atma of the Would-Be King	REGAIN=100;STORETP=20;TP_BONUS=20	217:Sippoy
+atma	1333	1	Atma of the Blinding Horn	CONSERVE_MP=20;THUNDER_MAB=30;DMGMAGIC=-2000	217:Karkadann
+atma	1334	1	Atma of the Demonic Lash	ATT=40;DOUBLE_ATTACK=10;MAGIC_ABSORB=20	217:Ketea
+atma	1335	1	Atma of Apparitions	EVA=20;WIND_MEVA=50	217:Seps
+atma	1336	1	Atma of the Shimmering Shell	AGI=20;FIRE_MEVA=50	217:Xan
+atma	1337	1	Atma of the Murky Miasma	DARK_MEVA=50;STUNRES=30	217:Chhir Batti
+atma	1338	1	Atma of the Avaricious Ape	HASTE_GEAR=100	217:Hanuman
+atma	1339	1	Atma of the Merciless Matriarch	MACC=50;FASTCAST=20;ENMITY=-50	218:Rani
+atma	1340	1	Atma of the Brother Wolf	MATT=20;MDEF=20;FIRE_MEVA=100	218:Orthrus
+atma	1341	1	Atma of the Earth Wyrm	EARTH_MEVA=100;DMG=-2000;FORCE_EARTH_DWBONUS=1	218:Dragua
+atma	1342	1	Atma of the Ascending One	WIND_MEVA=100;HASTE_GEAR=500;SNAPSHOT=5	218:Bennu
+atma	1343	1	Atma of the Scorpion Queen	STORETP=20;CRITHITRATE=30;BINDRES=50	218:Hedjedjet
+atma	1344	1	Atma of a Thousand Needles	HPP=20;MPP=20;DEX=10	218:Cuijatender
+atma	1345	1	Atma of the Burning Effigy	STR=20;FORCE_FIRE_DWBONUS=1	218:Brulo
+atma	1346	1	Atma of the Smiting Blow	TP_BONUS=50;WSACC=50	218:Ironclad Smiter
+atma	1347	1	Atma of the Lone Wolf	ATT=20;FIRE_MAB=30	218:Amarok
+atma	1348	1	Atma of the Crimson Scale	HASTE_GEAR=300;ENMITY=-20	218:Hazhdiha
+atma	1349	1	Atma of the Scarlet Wing	ELEM=10;FORCE_WIND_DWBONUS=1	218:Ouzelum
+atma	1350	1	Atma of the Raised Tail	ATT=40;EVA=40	218:Shaula
+atma	1351	1	Atma of the Sand Emperor	ACC=40;EVA=40	218:Emperador de Altepa
+atma	1352	1	Atma of the Omnipotent	DEX=50;HASTE_GEAR=1000;ENMITY=20	253:Pantokrator
+atma	1353	1	Atma of the War Lion	DEX=20;THUNDER_MEVA=100;FORCE_LIGHTNING_DWBONUS=1	253:Apademak
+atma	1354	1	Atma of the Frozen Fetters	INT=20;ICE_MEVA=100;FORCE_ICE_DWBONUS=1	253:Isgebind
+atma	1355	1	Atma of the Plaguebringer	REGEN=10;STORETP=20;DOUBLE_ATTACK=7	253:Resheph
+atma	1356	1	Atma of the Shrieking One	DEF=60;MDEF=20;STORETP=20	253:Empousa
+atma	1357	1	Atma of the Holy Mountain	LIGHT_MEVA=100;LIGHT_MACC=50;FORCE_LIGHT_DWBONUS=1	253:Indrik
+atma	1358	1	Atma of the Lake Lurker	MND=20;WATER_MEVA=100;FORCE_WATER_DWBONUS=1	253:Ogopogo
+atma	1359	1	Atma of the Crushing Cudgel	ACC=20;SKILLCHAINDMG=500	253:Ironclad Triturator
+atma	1360	1	Atma of Purgatory	VIT=40;INT=40	253:Dhorme Khimaira
+atma	1361	1	Atma of Blighted Breath	SONG_SPELLCASTING_TIME=40;LIGHT_MACC=40	253:Kur
+atma	1362	1	Atma of the Persistent Predator	STORETP=40;TP_BONUS=10	253:Awahondo
+atma	1363	1	Atma of the Stone God	SUBTLE_BLOW=40;ENMITY=40	253:Blanga
+atma	1364	1	Atma of the Sun Eater	STORETP=40;TP_BONUS=40	253:Yaguarogui
+atma	1365	1	Atma of the Despot	CHR=50;MAGIC_ABSORB=15;TP_BONUS=40	254:Raja
+atma	1366	1	Atma of the Solitary One	TRIPLE_ATTACK=7;DMGBREATH=-2500;ZANSHIN=10	254:Alfard
+atma	1367	1	Atma of the Winged Gloom	DMG=-2500;REGEN=2	254:Azdaja
+atma	1368	1	Atma of the Sea Daughter	REGAIN=50;HASTE_GEAR=-1500;REGEN=30	254:Amphitrite
+atma	1369	1	Atma of the Hateful Stream	-	254:Fuath
+atma	1370	1	Atma of the Foe Flayer	MPP=20;REFRESH=20;FASTCAST=20;MACC=50	254:Fleshflayer Killakriq
+atma	1371	1	Atma of the Endless Nightmare	MND=20;DARK_MEVA=100;FORCE_DARK_DWBONUS=1	254:Maere
+atma	1372	1	Atma of the Sundering Slash	ATT=20;REGAIN=30	254:Ironclad Sunderer
+atma	1373	1	Atma of Entwined Serpents	ATT=20;DOUBLE_ATTACK=15	254:Ningishzida
+atma	1374	1	Atma of the Horned Beast	ACC=60;PETRIFYRES=50	254:Deelgeed
+atma	1375	1	Atma of Aquatic Ardor	ABSORB_DMG_CHANCE=6;MAGIC_ABSORB=6	254:Melo Melo
+atma	1376	1	Atma of the Fallen One	INT=30;MND=30	254:Teugghia
+atma	1377	1	Atma of Fires and Flares	AGI=20;RATT=40	254:Bomblix Flamefinger
+atma	1378	1	Atma of the Apocalypse	TRIPLE_ATTACK=15;RERAISE_III=1;QUICK_MAGIC=10	-
+atma	1655	2	Atma of the Heir	MPP=5;REGAIN=5;LIGHT_MACC=20	-
+atma	1656	2	Atma of the Hero	STR=10;CRIT_DMG_INCREASE=15;REGEN=5	-
+atma	1657	2	Atma of the Full Moon	INT=10;MATT=10;REFRESH=5	-
+atma	1658	2	Atma of Illusions	MND=10;MAGIC_BURST_BONUS_CAPPED=10;DAY_NUKE_BONUS=10	-
+atma	1659	2	Atma of the Banisher	-	-
+atma	1660	2	Atma of the Sellsword	-	-
+atma	1661	2	Atma of a Future Fabulous	-	-
+atma	1662	2	Atma of Camaraderie	-	-
+atma	1663	2	Atma of the Truthseeker	-	-
+atma	1664	2	Atma of the Azure Sky	-	-
+atma	1665	2	Atma of Echoes	-	-
+atma	1666	2	Atma of Dread	-	-
+atma	1667	2	Atma of Ambition	-	-
+atma	1668	2	Atma of the Beast King	-	-
+atma	1669	2	Atma of the Kirin	-	-
+atma	1670	2	Atma of Hell's Guardian	-	-
+atma	1671	2	Atma of Luminous Wings	-	-
+atma	1672	2	Atma of the Dragon Rider	-	-
+atma	1673	2	Atma of the Impenetrable	-	-
+atma	1674	2	Atma of Alpha and Omega	-	-
+atma	1675	2	Atma of the Ultimate	-	-
+atma	1676	2	Atma of the Hybrid Beast	-	-
+atma	1677	2	Atma of the Dark Depths	-	-
+atma	1678	2	Atma of the Zenith	-	-
+atma	1679	2	Atma of Perfect Attendance	-	-
+atma	1680	2	Atma of the Rescuer	-	-
+atma	1681	2	Atma of Nightmares	-	-
+atma	1682	2	Atma of the Einherjar	-	-
+atma	1683	2	Atma of the Illuminator	-	-
+atma	1684	2	Atma of the Bushin	-	-
+atma	1685	2	Atma of the Ace Angler	-	-
+atma	1686	2	Atma of the Master Crafter	-	-
+atma	1687	2	Atma of Ingenuity	-	-
+atma	1688	2	Atma of the Griffon's Claw	-	-
+atma	1689	2	Atma of the Fetching Footpad	-	-
+atma	1690	2	Atma of Undying Loyalty	-	-
+atma	1691	2	Atma of the Royal Lineage	-	-
+atma	1692	2	Atma of the Shattering Star	-	-
+atma	1693	2	Atma of the Cobra Commander	-	-
+atma	1694	2	Atma of Roaring Laughter	-	-
+atma	1695	2	Atma of the Dark Blade	-	-
+atma	1696	2	Atma of the Ducal Guard	-	-
+atma	1697	2	Atma of Harmony	-	-
+atma	1698	2	Atma of Revelations	-	-
+atma	1699	2	Atma of the Savior	-	-

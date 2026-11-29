@@ -1,0 +1,12 @@
+# New families only. Every grade, threshold and WS effect is authored offline
+# policy, not a retail claim. Future jobs remain gated by their own job packs.
+FFXI_BLADE_SKILLS 1
+record BSK1 revision1 fixed32 two-deci-skills no-rng preserve-SKL1-SKX1-DEF1-RSK1
+rank nin katana A-
+rank sam greatkatana A+
+policy native-or-earned-support shared-frozen-cap-curves no-default-grade no-job-access-grant
+policy training-positive-ordinary-hits target-level-cap shared-SKL1-roll50 gain1-5-tenths no-WS-skillups
+ws 42070 Katana_Initiation katana 5 hits1 damageTP STR300 DEX300 fTP1000-1500-2000
+ws 42071 Katana_Adept katana 125 hits2 damageTP STR300 DEX300 fTP1500-1750-2000
+ws 42072 Great_Katana_Initiation greatkatana 5 hits1 damageTP STR500 fTP1500-1750-2000
+ws 42073 Great_Katana_Adept greatkatana 125 hits2 damageTP STR500 fTP1750-2000-2250

@@ -1,0 +1,213 @@
+# The zone bundles: one row per *.bin that world/world.areas names (column 2),
+# baked from the install by world:<bundle> (scripts/game-recipe/world.py).
+# Columns (tab-separated): bundle  DAT  steps
+#   bundle  the file's name in the package
+#   DAT     the zone file, relative to the install
+#   steps   run in order, separated by " ; "; each reads the previous result:
+#     bake-zone [flags]   viewer --bake-zone <install>/<DAT> {out} [flags]
+#                         (--merge-identical-vertices: a visual above the
+#                         bundle's vertex bound is re-indexed losslessly)
+#     water <flags>       bake_zone_water over a one-row catalog naming the
+#                         bundle and its world/ .area file (the area ordinal
+#                         names the zone file): --near-detail splices the near
+#                         level of detail and adds program water where the
+#                         walkable floor is undrawn; --fishing adds the
+#                         client's sea, river and pond surfaces within fishing
+#                         reach (the zones with fishing spots); --solid-rare-cutouts
+#                         draws a surface image's few cutout faces opaque.
+#                         A bundle the tool leaves unchanged is kept as is.
+#     <example> <args>    a cargo example; {in} is the previous result, {out}
+#                         the file it writes, a DAT path is relative to the
+#                         install: add_cure_visuals/add_stone_visuals (the
+#                         Cure and Stone visuals), add_sky/add_water (Altepa's
+#                         sky and East Altepa's water programs), add_creature
+#                         (West Ronfaure's rabbit), bake_paradox_floors,
+#                         bake_cop_water (Lufaise and Misareaux water),
+#                         bake_temple_access (the Temple's Lightbringer doors
+#                         and inclines).
+sandoria.bin	ROM/1/31.DAT	bake-zone
+ronfaure.bin	ROM/0/120.DAT	bake-zone ; water --near-detail ; add_creature {in} {out} rabbit --replace-creature ; water --fishing
+east-ronfaure.bin	ROM/0/121.DAT	bake-zone ; water --near-detail ; water --fishing
+latheine-corrected.bin	ROM/0/115.DAT	bake-zone ; water --near-detail ; water --fishing
+valkurm-corrected.bin	ROM/0/102.DAT	bake-zone ; water --near-detail ; water --fishing
+ranperre-tomb.bin	ROM/1/14.DAT	bake-zone ; water --near-detail
+northern-sandoria.bin	ROM/1/32.DAT	bake-zone ; water --near-detail ; water --fishing
+ghelsba-outpost.bin	ROM/0/95.DAT	bake-zone ; water --fishing
+selbina-corrected.bin	ROM/1/43.DAT	bake-zone ; water --near-detail ; water --fishing
+rank2-ordelle.bin	ROM/0/92.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+rank2-jugner.bin	ROM/0/114.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+rank2-davoi.bin	ROM/0/99.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+chateau-play.bin	ROM/1/33.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+metalworks-play.bin	ROM/1/37.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+windurst-woods-play.bin	ROM/0/81.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+heavens-tower-play.bin	ROM/1/38.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+giddeus-play.bin	ROM/0/104.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+batallia-play.bin	ROM/0/122.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+north-gustaberg-play.bin	ROM/0/123.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+south-gustaberg-play.bin	ROM/0/124.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+konschtat-play.bin	ROM/0/90.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+pashhow-play.bin	ROM/0/125.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+rolanberry-play.bin	ROM/0/126.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+west-sarutabaruta-play.bin	ROM/0/127.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+east-sarutabaruta-play.bin	ROM/1/0.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+tahrongi-play.bin	ROM/1/1.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+meriphataud-play.bin	ROM/0/101.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+sauromugue-play.bin	ROM/1/2.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+qufim-play.bin	ROM/0/58.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+bastok-markets-play.bin	ROM/1/35.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+port-bastok-play.bin	ROM/1/36.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+windurst-walls-play.bin	ROM/0/79.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+upper-jeuno-play.bin	ROM/1/40.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+lower-jeuno-play.bin	ROM/1/41.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+port-jeuno-play.bin	ROM/1/42.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+windurst-waters-play.bin	ROM/0/78.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+port-windurst-play.bin	ROM/0/80.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+palborough-play.bin	ROM/0/88.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+waughroon-play.bin	ROM/0/89.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+balga-play.bin	ROM/0/105.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+delkfutt-lower-raw.bin	ROM/1/13.DAT	bake-zone ; water --fishing
+delkfutt-middle-raw.bin	ROM/0/56.DAT	bake-zone ; water --fishing
+delkfutt-upper-raw.bin	ROM/1/9.DAT	bake-zone ; water --fishing
+beadeaux-play.bin	ROM/0/61.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+qulun-play.bin	ROM/0/62.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+monastic-play.bin	ROM/0/100.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+oztroja-play.bin	ROM/0/63.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+altar-play.bin	ROM/0/64.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+ranguemont-play.bin	ROM/1/10.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+beaucedine-play.bin	ROM/0/72.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+feiyin-play.bin	ROM/1/18.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out} ; water --fishing
+qubia-play.bin	ROM/1/19.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+xarcabard-play.bin	ROM/0/57.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+baileys-play.bin	ROM/0/60.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+keep-play.bin	ROM/0/73.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+throne-play.bin	ROM/0/74.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+eldieme-play.bin	ROM/0/77.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+crawlers-play.bin	ROM/0/76.DAT	bake-zone ; water --near-detail ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+garlaige-play.bin	ROM/1/17.DAT	bake-zone ; add_cure_visuals {in} ROM/10/9.DAT 0x1440 0x1330 {out} ; add_stone_visuals {in} ROM/11/32.DAT 0x1820 0x1930 {out}
+rulude-raw.bin	ROM/1/39.DAT	bake-zone ; water --near-detail
+port-sandoria-raw.bin	ROM/0/113.DAT	bake-zone ; water --near-detail ; water --fishing
+bastok-mines-raw.bin	ROM/1/34.DAT	bake-zone ; water --near-detail ; water --fishing
+mhaura-raw.bin	ROM/1/44.DAT	bake-zone ; water --near-detail ; water --fishing
+buburimu-raw.bin	ROM/0/71.DAT	bake-zone ; water --near-detail ; water --fishing
+zeruhn-raw.bin	ROM/1/11.DAT	bake-zone ; water --fishing
+korroloka-raw.bin	ROM2/0/13.DAT	bake-zone ; water --fishing
+east-altepa.bin	ROM2/0/1.DAT	bake-zone ; water --near-detail ; add_water {in} ROM2/0/1.DAT 0xb2a570 128 1 60 alpha {out} ; add_sky {in} ROM2/0/1.DAT 0x2c6e0 128 multiply alpha {out} ; water --fishing
+west-altepa-sky.bin	ROM2/0/6.DAT	bake-zone ; water --near-detail ; add_sky {in} ROM2/0/6.DAT 0xbfdc00 128 multiply alpha {out} ; water --fishing
+fort.bin	ROM/1/7.DAT	bake-zone
+grotto.bin	ROM/1/8.DAT	bake-zone ; water --fishing
+horlais.bin	ROM/1/6.DAT	bake-zone
+bostaunieux-raw.bin	ROM/0/108.DAT	bake-zone ; water --fishing
+quicksand.bin	ROM2/12/120.DAT	bake-zone ; water --fishing
+kazham.bin	ROM2/0/25.DAT	bake-zone ; water --near-detail ; water --fishing
+yuhtunga.bin	ROM2/0/4.DAT	bake-zone ; water --fishing
+yhoator.bin	ROM2/0/5.DAT	bake-zone ; water --fishing
+uggalepih.bin	ROM2/0/10.DAT	bake-zone ; bake_temple_access {in} {out} ; water --near-detail ; water --fishing
+kuftal.bin	ROM2/0/14.DAT	bake-zone ; water --fishing
+cape-teriggan.bin	ROM2/0/0.DAT	bake-zone ; water --near-detail ; water --fishing
+valley-of-sorrows.bin	ROM2/0/7.DAT	bake-zone ; water --near-detail
+southern-past.bin	ROM5/0/0.DAT	bake-zone ; water --near-detail
+jugner-past.bin	ROM5/0/2.DAT	bake-zone ; water --near-detail
+pashhow-past.bin	ROM5/0/10.DAT	bake-zone ; water --near-detail
+meriphataud-past.bin	ROM5/0/17.DAT	bake-zone ; water --near-detail
+norg.bin	ROM2/0/27.DAT	bake-zone ; water --near-detail ; water --fishing
+rancor.bin	ROM2/12/110.DAT	bake-zone ; water --fishing
+oracles.bin	ROM2/0/11.DAT	bake-zone
+romaeve.bin	ROM2/0/3.DAT	bake-zone ; water --near-detail ; water --fishing
+hallgods.bin	ROM2/21/114.DAT	bake-zone ; water --near-detail
+ruaun.bin	ROM2/12/107.DAT	bake-zone ; water --near-detail ; water --fishing
+nexus.bin	ROM2/12/115.DAT	bake-zone
+zitah.bin	ROM2/0/2.DAT	bake-zone ; water --near-detail ; water --fishing
+holla.bin	ROM3/0/15.DAT	bake-zone ; water --near-detail
+dem.bin	ROM3/0/17.DAT	bake-zone ; water --near-detail
+mea.bin	ROM3/0/19.DAT	bake-zone ; water --near-detail
+behemoth.bin	ROM/1/3.DAT	bake-zone ; water --near-detail
+fulcrum.bin	ROM2/0/16.DAT	bake-zone
+laloff.bin	ROM2/12/114.DAT	bake-zone
+riverne.bin	ROM3/0/28.DAT	bake-zone ; water --near-detail
+safehold.bin	ROM3/0/25.DAT	bake-zone ; water --fishing
+lufaise.bin	ROM3/0/23.DAT	bake-zone ; bake_cop_water --gs lufaise {in} {out} ; water --near-detail ; water --fishing
+spire-holla.bin	ROM3/0/16.DAT	bake-zone
+spire-dem.bin	ROM3/0/18.DAT	bake-zone
+spire-mea.bin	ROM3/0/20.DAT	bake-zone
+misareaux.bin	ROM3/0/24.DAT	bake-zone ; bake_cop_water misareaux {in} {out} ; water --near-detail ; water --fishing
+phomiuna.bin	ROM3/0/26.DAT	bake-zone ; water --fishing
+riverne-a01.bin	ROM3/0/29.DAT	bake-zone ; water --near-detail
+monarch-linn.bin	ROM3/0/30.DAT	bake-zone ; water --near-detail
+carpenters.bin	ROM3/0/1.DAT	bake-zone ; water --near-detail ; water --fishing
+attohwa.bin	ROM3/0/6.DAT	bake-zone ; water --near-detail
+psoxja.bin	ROM3/0/8.DAT	bake-zone
+shrouded-maw.bin	ROM3/0/9.DAT	bake-zone
+sacrarium.bin	ROM3/0/27.DAT	bake-zone
+sealions-den.bin	ROM3/0/31.DAT	bake-zone ; water --near-detail
+promyvion-vahzl.bin	ROM3/0/21.DAT	bake-zone ; water --near-detail
+spire-vahzl.bin	ROM3/0/22.DAT	bake-zone
+oldton-movalpolos.bin	ROM3/0/10.DAT	bake-zone ; water --near-detail ; water --fishing
+newton-movalpolos.bin	ROM3/0/11.DAT	bake-zone ; water --near-detail
+mine-shaft-2716.bin	ROM3/0/12.DAT	bake-zone
+uleguerand-range.bin	ROM3/0/4.DAT	bake-zone ; water --near-detail
+bearclaw-pinnacle.bin	ROM3/0/5.DAT	bake-zone
+boneyard-gully.bin	ROM3/0/7.DAT	bake-zone ; water --near-detail
+al-taieu.bin	ROM3/0/32.DAT	bake-zone ; water --near-detail
+grand-palace-of-hu-xzoi.bin	ROM3/0/33.DAT	bake-zone ; water --near-detail
+garden-of-ru-hmet.bin	ROM3/0/34.DAT	bake-zone --merge-identical-vertices ; water --near-detail
+bibiki-bay.bin	ROM3/0/3.DAT	bake-zone ; water --near-detail ; water --fishing
+empyreal-paradox.bin	ROM3/0/35.DAT	bake-zone ; water --near-detail ; bake_paradox_floors --gs-blend {in} {out}
+whitegate.bin	ROM4/0/3.DAT	bake-zone ; water --near-detail ; water --fishing
+alzahbi.bin	ROM4/0/2.DAT	bake-zone ; water --near-detail ; water --fishing
+wajaom.bin	ROM4/1/99.DAT	bake-zone ; water --near-detail ; water --fishing
+bhaflau.bin	ROM4/7/55.DAT	bake-zone ; water --near-detail ; water --fishing
+nashmau.bin	ROM4/0/6.DAT	bake-zone ; water --near-detail ; water --fishing
+caedarva.bin	ROM4/0/32.DAT	bake-zone ; water --near-detail ; water --fishing
+aydeewa.bin	ROM4/0/21.DAT	bake-zone ; water --fishing
+alzadaal.bin	ROM4/0/25.DAT	bake-zone
+arrapago.bin	ROM4/0/7.DAT	bake-zone ; water --near-detail ; water --fishing
+zhayolm.bin	ROM4/0/14.DAT	bake-zone ; water --near-detail ; water --fishing
+navukgo.bin	ROM4/0/17.DAT	bake-zone ; water --near-detail
+jade.bin	ROM4/0/20.DAT	bake-zone
+periqia.bin	ROM4/0/9.DAT	bake-zone ; water --near-detail
+talacca.bin	ROM4/0/10.DAT	bake-zone ; water --near-detail ; water --fishing
+nyzul.bin	ROM4/0/30.DAT	bake-zone
+batallia-past.bin	ROM5/0/4.DAT	bake-zone ; water --near-detail
+rolanberry-past.bin	ROM5/0/11.DAT	bake-zone ; water --near-detail
+sauromugue-past.bin	ROM5/0/18.DAT	bake-zone ; water --near-detail
+east-ronfaure-past.bin	ROM5/0/1.DAT	bake-zone ; water --near-detail
+bastok-markets-past.bin	ROM5/0/7.DAT	bake-zone ; water --near-detail
+north-gustaberg-past.bin	ROM5/0/8.DAT	bake-zone ; water --near-detail
+windurst-waters-past.bin	ROM5/0/14.DAT	bake-zone ; water --near-detail
+west-sarutabaruta-past.bin	ROM5/0/15.DAT	bake-zone ; water --near-detail
+fort-karugo-past.bin	ROM5/0/16.DAT	bake-zone ; water --near-detail
+crawlers-nest-past.bin	ROM5/0/27.DAT	bake-zone
+abyssea-la-theine.bin	ROM/240/108.DAT	bake-zone ; water --near-detail
+abyssea-konschtat.bin	ROM/240/106.DAT	bake-zone ; water --near-detail
+abyssea-tahrongi.bin	ROM/240/107.DAT	bake-zone ; water --near-detail
+vunkerl-past.bin	ROM5/0/3.DAT	bake-zone ; water --near-detail
+grauberg-past.bin	ROM5/0/9.DAT	bake-zone ; water --near-detail
+garlaige-past.bin	ROM5/0/26.DAT	bake-zone
+eldieme-past.bin	ROM5/0/28.DAT	bake-zone ; water --near-detail
+abyssea-attohwa.bin	ROM/254/7.DAT	bake-zone ; water --near-detail
+abyssea-misareaux.bin	ROM/254/8.DAT	bake-zone ; water --near-detail
+abyssea-vunkerl.bin	ROM/254/9.DAT	bake-zone ; water --near-detail
+abyssea-altepa.bin	ROM/258/110.DAT	bake-zone ; water --near-detail
+abyssea-uleguerand.bin	ROM/258/111.DAT	bake-zone ; water --near-detail
+abyssea-grauberg.bin	ROM/258/112.DAT	bake-zone ; water --near-detail
+la-vaule-past.bin	ROM5/0/5.DAT	bake-zone ; water --near-detail
+western-adoulin.bin	ROM9/0/3.DAT	bake-zone ; water --near-detail
+eastern-adoulin.bin	ROM9/0/4.DAT	bake-zone ; water --near-detail
+yahse.bin	ROM9/0/7.DAT	bake-zone ; water --near-detail
+ceizak.bin	ROM9/0/8.DAT	bake-zone ; water --near-detail
+everbloom.bin	ROM5/0/6.DAT	bake-zone
+ruhotz.bin	ROM5/0/13.DAT	bake-zone ; water --near-detail
+ghoyu.bin	ROM5/0/20.DAT	bake-zone ; water --near-detail
+rala.bin	ROM9/0/5.DAT	bake-zone
+yorcia.bin	ROM9/0/10.DAT	bake-zone
+cirdas.bin	ROM9/0/17.DAT	bake-zone
+celennia.bin	ROM/303/26.DAT	bake-zone
+beaucedine-past.bin	ROM5/0/21.DAT	bake-zone ; water --near-detail
+xarcabard-past.bin	ROM5/0/22.DAT	bake-zone ; water --near-detail
+rala-u.bin	ROM9/0/6.DAT	bake-zone
+sih-gates.bin	ROM9/0/15.DAT	bake-zone
+foret.bin	ROM9/0/9.DAT	bake-zone ; water --near-detail
+baileys-past.bin	ROM5/0/23.DAT	bake-zone
+woh-gates.bin	ROM9/0/20.DAT	bake-zone ; water --near-detail
+kamihr.bin	ROM9/0/14.DAT	bake-zone ; water --near-detail --solid-rare-cutouts
+keep-past.bin	ROM5/0/24.DAT	bake-zone

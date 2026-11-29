@@ -1,0 +1,5 @@
+# Owned mission actors and Orcish Fighters; authored placements and bodies.
+0x010951e5 interactable 215 0.262 -35 0.3 1.8
+0x010951e6 interactable 200 -4 -120 0.1 0.32
+0x01095006 hostile 195 -3.532 -120 0.3 1.8
+0x01095007 hostile 210 -4 -120 0.3 1.8

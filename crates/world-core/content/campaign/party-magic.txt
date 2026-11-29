@@ -1,0 +1,8 @@
+# Immutable party-magic revision4. Client timing and authored recovery potency/supply.
+spell.raise|1|12|4620|Raise|150|900|3600|0,0,25,0,38,0|Raise|1|5000
+spell.raise2|1|13|4621|Raise II|150|840|3600|0,0,56,0,0,0|Raise|25|18000|windower-resource
+spell.curaga|1|7|4615|Curaga|60|270|600|0,0,16,0,0,0|RestorePartyHp|90|2400
+spell.curaga2|1|8|4616|Curaga II|120|285|615|0,0,31,0,0,0|RestorePartyHp|180|6000
+spell.curaga3|1|9|4617|Curaga III|180|300|630|0,0,51,0,0,0|RestorePartyHp|360|12000
+spell.curaga4|1|10|4618|Curaga IV|260|315|645|0,0,71,0,0,0|RestorePartyHp|650|20000
+spell.cura|1|93|4701|Cura|30|180|1800|0,0,40,0,0,0|RestorePartyHp|120|6000|windower-resource

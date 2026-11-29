@@ -1,0 +1,9 @@
+# Independently authored pre-June2010 job-ability references for instant actions.
+# Stable engine IDs continue the timed table (6 follows Dodge). These rows never
+# change the frozen timed JAB1 extent; their timers live in the appended JAB2 block.
+FFXI_JOB_INSTANTS 1
+ability 6 Chakra MNK 35 300 0 0 0 0 self instant heal
+policy instant-no-duration host-ticks pause-freeze travel-retain death-job-change-clear-effects retain-recast
+policy authored-potency quarter-maximum-hit-points offline-approximation no-vit-scaling no-job-point-scaling no-gear-adjustment
+policy ailment-scope poison-blind-unimplemented no-silence-removal no-paralyze-without-artifact preserve-paid-retry-locks no-sleep-wake
+policy player-only vanguard-mnk-no-instant-selection one-per-tick no-companion-instant-cast

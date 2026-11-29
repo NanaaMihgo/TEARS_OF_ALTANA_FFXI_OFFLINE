@@ -1,0 +1,14 @@
+# Additive authored offline Samurai progression, not a retail Tachi chart.
+FFXI_SAMURAI_WEAPON_SKILLS 1
+policy preserve-BSK1-WSK1-WSU1-SCB1-source-identities no-new-proficiency-record
+policy actual-owned-greatkatana actual-earned-skill TP-paid-at-admission shared-physical-resolver
+skill 42074 Great_Katana_Veteran 175 hits1 STR500 fTP1750-2000-2250
+skill 42075 Great_Katana_Master 225 hits1 STR600 fTP2000-2250-2500
+skill 42076 Great_Katana_Quested 250 hits3 STR500 fTP1500-1750-2000
+quest 42076 main-sam75 skill250 fee12000 checked-home-station one-SMW1-bit no-default-grant
+pair ws42072 42073 induration
+pair induration 42074 distortion
+pair distortion 42075 darkness
+pair ws42074 42075 liquefaction
+pair liquefaction 42076 fusion
+pair fusion 42076 light

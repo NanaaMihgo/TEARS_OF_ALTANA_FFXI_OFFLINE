@@ -1,0 +1,7 @@
+# Journey Abroad: owned seam394, levers401/402 and lid403.
+# Explicit offline marker staging; temporary props beside owned refinery machinery.
+# Seam is near the entrance. Lid/upper lever use floor32; lower lever uses floor16.
+0x0108f190 interactable 0 0 58 0.1 0.8
+0x0108f199 interactable 176 31.842306 176 0.1 0.8
+0x0108f197 interactable 184 31.868156 176 0.1 0.8
+0x0108f198 interactable 184 15.890091 184 0.1 0.8

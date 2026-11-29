@@ -1,0 +1,153 @@
+# FFXI New Engine: LandSandBoat story mission steps the engine serves (re855:
+# WotG mission 17, Seekers of Adoulin 2-5-2 to 2-7; re861: WotG 18-20, SoA
+# 2-7-1 to 3-1-1; world_core::wotg,
+# world_core::soa, checked against their constants by their tests).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the local re750
+# clone (not fetched): scripts/missions/wotg/17_Northland_Exposure.lua;
+# scripts/missions/soa/2_5_2_For_Whom_Do_We_Toil.lua, 2_6_0_Aiming_for_Ygnas.lua,
+# 2_6_1_Calamity_in_the_Kitchen.lua, 2_6_2_Arcielas_Promise.lua,
+# 2_7_0_Predators_and_Prey.lua (mission ids, zones, actors, events, event
+# parameters, the finishing option, rewards); scripts/globals/missions.lua
+# (`xi.mission.id`); data/zones/rala_waterways/npcs.yaml (Sluice_Gate_6: id
+# 17834346, position).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (values; no code); see docs/research/provenance.md (re855).
+# Server frame (y is down). actor: the LandSandBoat script name, or zone-in.
+# owned: the engine's owned entity row (the zone's name table; `-` for a
+# zone-in). option: the finishing option that completes the step (`-`: the
+# event's end). The engine's choices (ENGINE: a password the engine plays
+# no text entry for, taken as entered) are marked in the note column.
+# Columns: log  mission  zone  actor  owned  event  params  option  next  reward  note
+wotg	16	136	zone-in	-	13	-	-	17	Shadow Bug	any arrival (onZoneIn)
+soa	23	258	zone-in	-	356	-	-	23	-	status 0 -> 1 (onZoneIn)
+soa	23	258	Sluice_Gate_6	0x01102167	343	-	0	26	Note Detailing Seditious Plans	status 1; ENGINE: the password HGSI taken as entered (option 0)
+soa	23	256	Levil	0x01100090	126	-	-	-	-	reminder
+soa	26	256	Levil	0x01100090	126	-	-	-	-	reminder
+soa	26	257	Ploh_Trishbahk	0x0110108d	1505	257	-	27	-	complete
+soa	27	258	Chalvava	0x0110213d	344	258	1	29	Box of Adoulinian Tomatoes	status 0; another option: status 1
+soa	27	258	Chalvava	0x0110213d	345	258	1	29	Box of Adoulinian Tomatoes	status 1
+soa	29	258	Chalvava	0x0110213d	360	258	-	-	-	once per zone (the engine plays it on each talk)
+soa	29	257	Ploh_Trishbahk	0x0110108d	1506	257,23,2964	-	30	-	complete
+soa	30	256	Levil	0x01100090	126	-	-	-	-	reminder
+soa	30	258	Sluice_Gate_6	0x01102167	352	-	-	31	-	complete
+# Sluice_Gate_6's npcs.yaml spot: -561.522 -7.500 60.003 (rotation 6).
+# re861: WotG missions 18-20 and Seekers of Adoulin 2-7-1 to 3-1-1. SOURCE (the same
+# clone): scripts/missions/wotg/18_Traitor_in_the_Midst.lua, 19_Betrayal_at_Beaucedine.lua,
+# 20_On_Thin_Ice.lua; scripts/missions/soa/2_7_1_Behind_the_Sluices.lua,
+# 2_7_2_The_Leafkin_Monarch.lua, 2_7_3_Yggdrasil.lua, 3_1_0_Return_of_the_Exorcist.lua,
+# 3_1_1_The_Merciless_One.lua; scripts/zones/Rala_Waterways_U/instances/behind_the_sluices.lua
+# and Rala_Waterways/npcs/Antiquated_Sluice_Gate.lua; scripts/globals/instance.lua (25900's
+# entry event 5511); data/zones/beaucedine_glacier_s/npcs.yaml (Regal_Pawprints_1-7: ids
+# 17335117-17335123, positions) and mobs.yaml (Count_Halphas); data/zones/rala_waterways/
+# npcs.yaml (Storage_Container 17834348, Antiquated_Sluice_Gate 17834298); scripts/zones/
+# Eastern_Adoulin/Zone.lua and Western_Adoulin/Zone.lua (trigger area 1). Owned rows: zone
+# 136's table runs one below LandSandBoat's npc ids (Count Halphas, a mob, at its own id);
+# Rala's three below. option `1` on a minigame: its win (LandSandBoat's onEventFinish option
+# 1 with the Timer). A `-` event: no event (LandSandBoat's mission:keyItem / messageSpecial).
+wotg	17	136	Regal_Pawprints_3	0x0108834e	8	-	1	-	-	minigame; status bit 0; requiredTime 20 s (ENGINE: timed from the event's start)
+wotg	17	136	Regal_Pawprints_4	0x0108834f	9	-	1	-	-	minigame; status bit 1; requiredTime 20 s (ENGINE: as above)
+wotg	17	136	Regal_Pawprints_5	0x01088350	10	-	1	-	-	minigame; status bit 2; requiredTime 20 s (ENGINE: as above)
+wotg	17	136	Regal_Pawprints_6	0x01088351	11	-	1	-	-	minigame; status bit 3; requiredTime 0
+wotg	17	136	Regal_Pawprints_7	0x01088352	12	-	1	-	-	minigame; status bit 4; requiredTime 0
+wotg	17	136	Regal_Pawprints_1	0x0108834c	14	136,300,200,100,0,9306117,0,0	-	18	-	status 31
+wotg	18	136	Regal_Pawprints_2	0x0108834d	15	136,300,200,100,0,9306122,0,0	-	-	-	status 0 -> 1
+wotg	18	136	Regal_Pawprints_2	0x0108834d	-	-	-	-	-	status 1: SpawnMob Count_Halphas (17334540), UNWANTED_ATTENTION 8601; up: NOW_IS_NOT_THE_TIME 6411 (engaged) or UNUSUAL_PRESENCE 8603; his death: status 2
+wotg	18	136	Regal_Pawprints_2	0x0108834d	16	0,300,200,100,0,0,0,0	-	-	-	status 2 -> 3; setPos -15.036 -40.355 -219.202 189
+wotg	18	136	zone-in	-	30	-	-	19	-	status 3 (onZoneIn)
+wotg	19	80	Raustigne	0x010501ee	147	allegiance,16,1	-	20	-	complete
+soa	31	258	Storage_Container	0x01102169	-	-	-	-	Waterway Facility Crank	status 0 without it (mission:keyItem); ENGINE: again at status 2 after a lost battle
+soa	31	258	Sluice_Gate_6	0x01102167	-	-	-	-	-	without the crank: PERHAPS_THE_WISEST 8090
+soa	31	258	Sluice_Gate_6	0x01102167	359	258,102	-	-	-	crank held, status 0 -> 1
+soa	31	258	Sluice_Gate_6	0x01102167	361	-	1	-	-	crank held: option 1 -> status 2
+soa	31	258	Antiquated_Sluice_Gate	0x01102137	5511	258,8,0,1,0,0,0,1	-	-	-	status 2: instance 25900 (KEYITEM_LOST: the crank); ENGINE: not played (a menu its server fills by update), the battle in Rala Waterways, won: status 3, setPos -530.6 -5.7 59.9 128
+soa	31	258	zone-in	-	353	-	-	34	-	status 3 (onZoneIn)
+soa	34	257	trigger-area-1	-	1507	-	-	35	-	Yggdrasil's Timer: the next day
+soa	35	256	Levil	0x01100090	129	268,status	1	37	-	imprimaturGate 30 and Timer; another option: status 1
+soa	35	256	Levil	0x01100090	126	238	-	-	-	otherwise
+soa	37	256	trigger-area-1	-	130	256,23,2964	-	38	-	complete
+soa	37	256	Levil	0x01100090	138	-	-	-	-	reminder
+soa	38	256	Levil	0x01100090	138	-	-	-	-	reminder
+soa	38	257	trigger-area-1	-	1509	-	-	39	-	complete
+# Western Adoulin's trigger area 1: registerCuboidTriggerArea(1, 13, 0, 123.518, 28, 0, 173).
+# re871: Seekers of Adoulin 2-7-1's instance and 3-1-2 to 3-3-5. SOURCE (the same clone):
+# scripts/zones/Rala_Waterways/npcs/Antiquated_Sluice_Gate.lua and scripts/globals/instance.lua
+# (25900's 5511, its updates; `content/lsb/event-updates.tsv`), sql/instance_list.sql (25900's
+# entry -153 -5.7 -380 0) and sql/instance_entities.sql, scripts/zones/Rala_Waterways_U/
+# instances/behind_the_sluices.lua and Zone.lua (event 1000), data/zones/rala_waterways_u/
+# mobs.yaml; scripts/missions/soa/3_1_2_A_Curse_from_the_Past.lua to 3_4_0_The_Man_in_Black.lua;
+# data/zones/{eastern_adoulin,western_adoulin,ceizak_battlegrounds}/npcs.yaml (ids, spots);
+# scripts/zones/Foret_de_Hennetiel/Zone.lua (trigger area 1). Owned rows: Adoulin's and
+# Ceizak's tables one below LandSandBoat's ids; Rala Waterways [U]'s as LandSandBoat's.
+# The 5511 row below supersedes re861's (the menu is played now: a later row of the same
+# log, mission, actor and event wins).
+soa	31	258	Antiquated_Sluice_Gate	0x01102137	5511	258,8	8	-	-	status 2: instance 25900's menu, its updates served (843, 4939: 258,8,0,1,0,0,0,1 and 258,8,0,1,0,0,0,8); option 8: entered (KEYITEM_LOST: the crank), into Rala Waterways [U] at -153 -5.7 -380 0
+soa	31	259	zone-in	-	-	-	-	-	-	status 2: the battle (The Keeper 17838147, Mistdagger 17838148, The Briars 17838149 and 17838150; Arciela 17838146 an ally, ENGINE: her Trust 965 as a guest alter ego); all four defeated: status 3
+soa	31	259	instance-complete	-	1000	-	0	-	-	onInstanceComplete; option 0: setPos -530.6 -5.7 59.9 128 (zone 258); lost: setPos -529.361 -7.000 59.988 0
+soa	39	257	Ploh_Trishbahk	0x0110108d	1519	-	-	-	-	status 0-1, Option 0 (then Option 1)
+soa	39	257	Ploh_Trishbahk	0x0110108d	1520	-	-	-	-	status 0-1, Option 1 (oncePerZone; the engine plays it on each talk)
+soa	39	257	Ploh_Trishbahk	0x0110108d	1524	-	-	-	-	status 2
+soa	39	257	Rigobertine	0x011010f1	1521	-	-	-	Eternal Flame	without it: status 1
+soa	39	257	Rigobertine	0x011010f1	1522	-	-	-	-	with it (oncePerZone; the engine plays it on each talk)
+soa	39	257	Behsa_Alehgo	0x011010f3	1523	-	-	-	-	with the Eternal Flame
+soa	39	256	Fontis_Xanira	0x011000a8	-	-	-	-	Vial of Untainted Holy Water	status 1 (mission:keyItem); with the Piece of a Stone Wall: status 2
+soa	39	256	Sunrise_Beacon	0x011000a9	-	-	-	-	Piece of a Stone Wall	status 1 (mission:keyItem); with the vial: status 2
+soa	39	257	Erminold	0x011010e4	1525	-	-	40	Weather Vane Wings	status 2: complete
+soa	39	256	Levil	0x01100090	138	-	-	-	-	reminder
+soa	40	257	Erminold	0x011010e4	1526	-	-	-	-	reminder (replaceDefault)
+soa	40	257	trigger-area-1	-	1510	-	-	41	-	complete: the four key items taken; 3-1-4's Timer the next day
+soa	40	256	Levil	0x01100090	138	-	-	-	-	reminder
+soa	41	256	Levil	0x01100090	131	-	-	42	-	Timer reached (else 138)
+soa	42	256	Levil	0x01100090	140	-	-	-	-	reminder
+soa	42	284	zone-in	-	2	-	2	43	-	its updates served (options 1-4); option 2 completes
+soa	43	256	Levil	0x01100090	132	-	-	44	-	complete; 3-2-2's Timer the next day
+soa	44	261	zone-in	-	20	-	-	45	-	from Western Adoulin, Timer reached
+soa	44	256	Levil	0x01100090	141	-	-	-	-	reminder (to 3-3-4)
+soa	45	284	zone-in	-	3	-	-	46	-	complete
+soa	46	261	Elmric	0x0110521b	23	-	-	47	-	complete
+soa	47	261	Elmric	0x0110521b	24	-	-	-	-	reminder
+soa	47	257	Door_Boarding_House	0x0110108b	1511	-	-	48	-	complete
+soa	48	257	Door_Boarding_House	0x0110108b	1512	-	-	-	-	Option 0 (once)
+soa	48	262	trigger-area-1	-	517	-	-	49	-	complete; registerCylindricalTriggerArea(1, 529.946, 157.579, 17.69)
+soa	49	257	Door_Boarding_House	0x0110108b	1513	-	-	50	1000 EXP, 1000 bayld, Sunshine Cadet	complete; 3-3-5's Timer the next day
+soa	50	256	Levil	0x01100090	133	-	-	51	100 bayld	Timer reached (else 141)
+soa	51	256	Levil	0x01100090	142	-	-	-	-	reminder; re907: Masad's 134 below
+# re907: Seekers of Adoulin 3-4-0 to 3-6-0 (world_core::soa::chapter_three_late). SOURCE as
+# above: scripts/missions/soa/3_4_0_The_Man_in_Black.lua to 3_6_0_Drifting_Northwest.lua;
+# scripts/missions/soa/helpers.lua (the dice game: content/lsb/boom-or-bust.tsv);
+# data/zones/ceizak_battlegrounds/npcs.yaml (Signs_of_a_Struggle: id 17846775, its spot);
+# scripts/zones/Eastern_Adoulin/Zone.lua (trigger area 3: a cube of 4 round -94.478 -0.650
+# -51.173); scripts/enum/title.lua (BOOMY_AND_BUSTY 897). Owned rows: Ceizak's table one below
+# LandSandBoat's. Card: Jailer Teodor (Masad's 153 at once) has no giver in LandSandBoat: not
+# served.
+soa	51	256	Masad	0x01100164	134	0	0	52	-	the dice game (updates dealt by the server); option 0 (won): 153, then 3-4-0 and 3-4-1 complete; another: 3-4-1 with Status = option
+soa	51	256	Masad	0x01100164	153	-	-	-	-	after 134's option 0
+soa	52	256	Masad	0x01100164	134	1	0	53	Boomy and Busty	params: Status (1 first time, 2 after a loss); option 0: 153 completes; option 2: Status 2
+soa	52	256	Levil	0x01100090	142	-	-	-	-	reminder
+soa	53	256	Levil	0x01100090	135	256	-	55	-	complete
+soa	55	256	Levil	0x01100090	143	-	-	-	-	reminder (to 3-5-1)
+soa	55	284	zone-in	-	4	-	-	56	-	complete
+soa	56	257	Ploh_Trishbahk	0x0110108d	1514	-	-	57	-	complete
+soa	57	257	Ploh_Trishbahk	0x0110108d	5063	-	-	-	-	importantOnce
+soa	57	261	Signs_of_a_Struggle	0x011051f6	21	-	-	58	Pristine Hair Ribbon	complete; at 196.960 0.000 78.949 (look 52)
+soa	58	257	trigger-area-1	-	1515	-	-	59	-	complete
+soa	59	257	Ploh_Trishbahk	0x0110108d	1516	-	-	-	-	importantOnce
+soa	59	256	Levil	0x01100090	137	-	-	61	-	complete
+soa	61	256	Levil	0x01100090	144	-	-	-	-	reminder (and 3-6-0)
+soa	61	257	trigger-area-3	-	1517	-	-	62	Tintinnabulum	complete; registerCuboidTriggerArea round -94.478 -0.650 -51.173 4
+soa	62	267	zone-in	-	29	-	-	63	-	Kamihr Drifts (267) zone-in 29 takes the Tintinnabulum (KEYITEM_LOST); re911: served (the area is in the engine)
+# re911: Seekers of Adoulin 3-6-1 to 3-6-3 (world_core::soa::chapter_three_late). SOURCE as
+# above: scripts/missions/soa/3_6_1_Kumhau_the_Flashfrost_Naakual.lua, 3_6_2_Soul_Siphon.lua,
+# 3_6_3_Stonewalled.lua; data/zones/kamihr_drifts/npcs.yaml (Crawling_Cave: id 17871240,
+# Hollowed_Pathway: id 17871244, their spots); scripts/zones/Kamihr_Drifts/DefaultActions.lua.
+# Owned rows: Kamihr Drifts' table three below LandSandBoat's. setPos: the step's passage
+# (world_core::gate_passages).
+soa	63	256	Levil	0x01100090	145	-	-	-	-	Option 0 (once; Option 1 after)
+soa	63	256	Levil	0x01100090	152	-	-	-	-	reminder (and 3-6-2, 3-6-3)
+soa	63	267	Crawling_Cave	0x0110b185	30	-	-	-	-	Status 1; setPos 429.938 0.412 176.818 128 Ceizak Battlegrounds; at -349.302 40.339 -379.790 (look 52)
+soa	63	261	zone-in	-	27	-	-	-	-	Status 1: Status 2; setPos -344.003 40.676 -381.140 12 Kamihr Drifts (its event update not served: the event ends without it)
+soa	63	267	zone-in	-	31	-	-	66	Aureate Ball of Fur	Status 2: complete
+soa	66	267	Hollowed_Pathway	0x0110b189	32	-	0	-	-	option 0: Status 1; setPos 495.312 29.905 379.563 112 Cirdas Caverns; at -215.371 39.025 -446.368 (look 52)
+soa	66	270	zone-in	-	29	-	-	-	-	Status 1: Status 2; setPos -210.208 40.218 -447.346 243 Kamihr Drifts
+soa	66	267	zone-in	-	-	-	-	67	-	Status 2: complete (no event)
+soa	67	270	zone-in	-	30	-	-	69	Soul Siphon	Status 1 (set by Cirdas Caverns [U]'s battle, event 1000): complete; NOT SERVED: Cirdas Caverns [U] (zone 271) is not in the engine

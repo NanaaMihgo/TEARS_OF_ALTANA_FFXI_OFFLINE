@@ -1,0 +1,354 @@
+//! re775: the Mog House room's presentation.
+//!
+//! The host keeps the player at the entrance's street arrival while the
+//! visit is open (`world_core::mog_house`); the room is drawn from its baked
+//! bundle (`FFXI_MOG_HOUSES`) and walked here, on the room's own collision,
+//! as presentation only: the drawn body and the camera follow the room pose
+//! (`event_pose`), the host receives no movement. Talking to the room's
+//! moogle opens its menu: the Mog Safe, the home storage, the job change and
+//! leaving. Leaving also happens by walking back out through the doorway the
+//! player came in by.
+use super::*;
+use ui::game::{Hit, Modal, ServiceChoice};
+use world_core::authority::MogHouseCommand;
+
+/// The room moogle's spot in the room (LandSandBoat's npc_list row at the
+/// room's own origin).
+pub const MOOGLE: Vec3 = Vec3::new(0., 0., 1.5);
+/// Engine policy: the room's arrival, inside its doorway on the side away
+/// from the moogle (the room file carries no arrival marker).
+const ARRIVAL: Vec2 = Vec2::new(0., -3.5);
+/// Engine policy: the moogle answers anywhere in the small room.
+const TALK: f32 = 8.0;
+/// Walking out this far past the arrival leaves the room.
+const DOORWAY: f32 = 1.2;
+const RUN: f32 = 5.0;
+
+/// The drawn room the player stands in.
+pub struct Room {
+    pub collision: Arc<CollisionWorld>,
+    pub position: Vec3,
+    pub heading: f32,
+    arrival: Vec3,
+}
+
+/// The moogle's menu rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    MogSafe,
+    Storage,
+    ChangeJob,
+    Leave,
+}
+pub const ENTRIES: [Entry; 4] = [
+    Entry::MogSafe,
+    Entry::Storage,
+    Entry::ChangeJob,
+    Entry::Leave,
+];
+impl Entry {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::MogSafe => "Mog Safe",
+            Self::Storage => "Storage (home storage)",
+            Self::ChangeJob => "Change job",
+            Self::Leave => "Leave the Mog House",
+        }
+    }
+}
+
+impl Room {
+    /// The room of `model` on its baked collision: the player arrives at
+    /// the engine's arrival spot facing the moogle.
+    pub fn new(model: u16, collision: Arc<CollisionWorld>) -> Result<Self, String> {
+        let arrival = collision
+            .ground(ARRIVAL, 3.)
+            .filter(|g| g.normal.y > 0.7)
+            .map(|g| Vec3::new(ARRIVAL.x, g.height, ARRIVAL.y))
+            .filter(|p| collision.can_stand(*p, 0.3))
+            .or_else(|| collision.spawn_near(ARRIVAL))
+            .ok_or("The Mog House room has no floor")?;
+        let to = MOOGLE - arrival;
+        let _ = model;
+        Ok(Self {
+            collision,
+            position: arrival,
+            heading: to.x.atan2(to.z),
+            arrival,
+        })
+    }
+    /// One presentation step of the room walk: the camera-relative intent
+    /// at the run speed, on the room floor (steps up to 0.6 m), stopped by
+    /// its walls. Returns whether the walk left through the doorway.
+    pub fn walk(&mut self, input: Vec2, yaw: f32, dt: f32) -> bool {
+        if !input.is_finite() || input.length_squared() < 1e-6 || !(0. ..=0.25).contains(&dt) {
+            return false;
+        }
+        let input = input.clamp_length_max(1.);
+        // The camera looks along -(sin yaw, cos yaw): forward is away from it.
+        let forward = Vec2::new(-yaw.sin(), -yaw.cos());
+        let right = Vec2::new(-forward.y, forward.x);
+        let dir = forward * input.y + right * input.x;
+        let step = dir * RUN * dt;
+        let next = Vec2::new(self.position.x, self.position.z) + step;
+        self.heading = dir.x.atan2(dir.y);
+        let Some(ground) = self.collision.ground(next, self.position.y + 0.6) else {
+            return false;
+        };
+        let to = Vec3::new(next.x, ground.height, next.y);
+        if (ground.height - self.position.y).abs() > 0.6
+            || ground.normal.y < 0.7
+            || self
+                .collision
+                .segment_hit(self.position + Vec3::Y * 0.5, to + Vec3::Y * 0.5)
+                .is_some()
+        {
+            return false;
+        }
+        self.position = to;
+        // Back out past the arrival, away from the moogle: out of the door.
+        let away =
+            Vec2::new(self.arrival.x - MOOGLE.x, self.arrival.z - MOOGLE.z).normalize_or_zero();
+        let past = Vec2::new(to.x - self.arrival.x, to.z - self.arrival.z).dot(away);
+        past > DOORWAY
+    }
+    pub fn near_moogle(&self) -> bool {
+        self.position.distance(MOOGLE) <= TALK
+    }
+}
+
+impl PlayState {
+    /// The host's open Mog House visit.
+    pub fn in_mog_house(&self) -> bool {
+        self.mog_house.inside()
+    }
+    /// The drawn room while the visit is open.
+    pub fn room(&self) -> Option<&Room> {
+        self.room.as_ref().filter(|_| self.in_mog_house())
+    }
+    /// The room model the open visit shows.
+    pub fn room_model(&self) -> Option<u16> {
+        self.mog_house.visit.map(|v| v.model)
+    }
+    /// The viewer loaded the room's bundle (`None`: no room to draw; the
+    /// moogle's menu is then offered at once).
+    pub fn set_room(&mut self, room: Option<Room>) {
+        self.room = room;
+        self.event_pose = self.room.as_ref().map(|r| (r.position, r.heading));
+        if self.room.is_none() && self.in_mog_house() {
+            self.room_menu = Some(0);
+        }
+    }
+    /// The visit ended (or never began): the room and its menu go.
+    pub fn clear_room(&mut self) {
+        if self.room.take().is_some() {
+            self.event_pose = None;
+        }
+        self.room_menu = None;
+        if self.storage_menu.is_some_and(|m| m.is_safe()) {
+            self.storage_menu = None;
+            self.inventory_open = false;
+        }
+    }
+    /// Movement inside: the room walk (presentation only). Walking out of
+    /// the doorway leaves.
+    pub(super) fn room_step(&mut self, input: Vec2, dt: f32) {
+        let yaw = self.yaw;
+        let open =
+            self.room_menu.is_some() || self.storage_menu.is_some() || self.career_choice.is_some();
+        let Some(room) = self.room.as_mut() else {
+            return;
+        };
+        if open {
+            return;
+        }
+        let out = room.walk(input, yaw, dt);
+        self.event_pose = Some((room.position, room.heading));
+        if out {
+            self.leave_mog_house();
+        }
+    }
+    /// After a host step: entering through an owned entrance the player's
+    /// movement touched (`before` -> the current feet).
+    pub(super) fn watch_mog_house_entrance(&mut self, before: Vec3) {
+        let after = self.player.position;
+        if self.in_mog_house() || after == before {
+            return;
+        }
+        let Some(zone) = self.area.as_ref().map(|a| a.binding().area_ordinal) else {
+            return;
+        };
+        let hit = self
+            .mog_houses
+            .zone(zone)
+            .find(|e| e.crossed(before, after))
+            .map(|e| e.entrance);
+        if let Some(entrance) = hit {
+            if self.command(Command::MogHouse(MogHouseCommand::Enter(entrance))) {
+                log::info!("Mog House entered through entrance {entrance} of zone {zone}");
+                self.notice = None;
+            } else if let Some(reason) = self.mog_house_enter_blocker(entrance) {
+                log::info!("Mog House entrance {entrance} of zone {zone}: {reason}");
+                self.set_notice(Some(reason.into()));
+            }
+        }
+    }
+    pub fn leave_mog_house(&mut self) -> bool {
+        let left = self.command(Command::MogHouse(MogHouseCommand::Leave));
+        if left {
+            self.clear_room();
+            self.set_notice(Some("You leave the Mog House.".into()));
+        }
+        left
+    }
+    /// Talk inside the room: the moogle in reach opens its menu.
+    pub(super) fn room_talk(&mut self) -> bool {
+        if !self.in_mog_house() {
+            return false;
+        }
+        if self.room().is_none_or(Room::near_moogle) {
+            self.room_menu = Some(0);
+            self.notice = None;
+        } else {
+            self.set_notice(Some("Walk up to the moogle to talk.".into()));
+        }
+        true
+    }
+    fn room_rows(&self) -> Vec<ServiceChoice> {
+        ENTRIES
+            .iter()
+            .enumerate()
+            .map(|(i, e)| ServiceChoice {
+                id: i as u8,
+                label: e.label().into(),
+                blocker: match e {
+                    Entry::Storage => self.storage_access_blocker().map(str::to_owned),
+                    Entry::ChangeJob => self.job_selection_blocker().map(str::to_owned),
+                    _ => None,
+                },
+            })
+            .collect()
+    }
+    pub(super) fn room_modal(&self) -> Option<Modal> {
+        let selected = self.room_menu?;
+        let rows = self.room_rows();
+        let mut lines = vec![
+            "Welcome home, kupo! What would you like to do?".to_owned(),
+            format!(
+                "Mog Safe {}/{} stacks",
+                self.mog_house
+                    .safe
+                    .slots()
+                    .iter()
+                    .filter(|s| s.item.is_some())
+                    .count(),
+                world_core::mog_house::SAFE_SLOTS
+            ),
+        ];
+        if let Some(notice) = &self.notice {
+            lines.insert(0, notice.clone());
+        }
+        Some(Modal::Warp {
+            title: "Moogle".into(),
+            lines,
+            selected: selected.min(rows.len().saturating_sub(1) as u16),
+            rows,
+        })
+    }
+    fn room_action(&mut self, index: usize) -> bool {
+        let Some(entry) = ENTRIES.get(index).copied() else {
+            return false;
+        };
+        if let Some(reason) = self.room_rows()[index].blocker.clone() {
+            self.set_notice(Some(reason));
+            return false;
+        }
+        self.room_menu = None;
+        match entry {
+            Entry::MogSafe => self.open_mog_safe(),
+            Entry::Storage => {
+                self.inventory_open = true;
+                self.open_storage();
+            }
+            Entry::ChangeJob => self.career_choice = Some(0),
+            Entry::Leave => {
+                return self.leave_mog_house();
+            }
+        }
+        true
+    }
+    pub(super) fn room_key(&mut self, key: KeyCode) -> KeyAction {
+        let last = ENTRIES.len() as u16 - 1;
+        let selected = self.room_menu.unwrap_or(0);
+        match key {
+            KeyCode::Escape => {
+                self.room_menu = None;
+                self.notice = None;
+                // Without a drawn room the menu is the room.
+                if self.room().is_none() {
+                    self.room_menu = Some(selected);
+                }
+            }
+            KeyCode::ArrowUp | KeyCode::KeyW => {
+                self.room_menu = Some(selected.min(last).saturating_sub(1));
+            }
+            KeyCode::ArrowDown | KeyCode::KeyS => {
+                self.room_menu = Some((selected + 1).min(last));
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
+                self.room_action(usize::from(selected.min(last)));
+            }
+            _ => {}
+        }
+        KeyAction::Handled
+    }
+    pub(super) fn room_hit(&mut self, shown: &Modal, hit: Hit) -> bool {
+        match hit {
+            Hit::PassageAction(id)
+                if matches!(shown, Modal::Warp { rows, .. }
+                    if rows.iter().any(|r| r.id == id && r.blocker.is_none())) =>
+            {
+                self.room_menu = Some(u16::from(id));
+                self.room_action(usize::from(id))
+            }
+            Hit::PassageClose => self.room_key(KeyCode::Escape) == KeyAction::Handled,
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn floor() -> Arc<CollisionWorld> {
+        Arc::new(CollisionWorld::new([
+            [[-8., 0., -12.], [8., 0., 8.], [8., 0., -12.]],
+            [[-8., 0., -12.], [-8., 0., 8.], [8., 0., 8.]],
+        ]))
+    }
+
+    #[test]
+    fn the_room_walk_stays_on_the_floor_and_leaves_through_the_doorway() {
+        let mut room = Room::new(0x121, floor()).unwrap();
+        assert!((room.position - Vec3::new(0., 0., -3.5)).length() < 0.6);
+        assert!(room.near_moogle());
+        // Camera behind the player looking toward +z (yaw = pi): forward +z.
+        for _ in 0..60 {
+            assert!(!room.walk(Vec2::new(0., 1.), std::f32::consts::PI, 1. / 60.));
+        }
+        assert!(room.near_moogle());
+        // Off the floor's edge the walk stops.
+        for _ in 0..240 {
+            room.walk(Vec2::new(1., 0.), std::f32::consts::PI, 1. / 60.);
+        }
+        assert!(room.position.x.abs() <= 8.);
+        // Back out of the doorway (toward -z, past the arrival).
+        let mut out = false;
+        for _ in 0..240 {
+            room.position.x = 0.;
+            out |= room.walk(Vec2::new(0., -1.), std::f32::consts::PI, 1. / 60.);
+        }
+        assert!(out);
+    }
+}

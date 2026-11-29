@@ -1,0 +1,160 @@
+{
+  "format": "ffxi-appointment-layout-v1",
+  "revision": 1,
+  "areas": {
+    "rulude": {
+      "ordinal": 243,
+      "slot": 6963,
+      "spawn": [
+        0,
+        0,
+        -100
+      ],
+      "actors": [
+        [
+          17772545,
+          "interactable",
+          -34,
+          -8.99992,
+          -44,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17772684,
+          "interactable",
+          -30,
+          -8.99992,
+          -52,
+          0.3,
+          1,
+          "authored-book"
+        ]
+      ]
+    },
+    "delkfutt-lower": {
+      "ordinal": 184,
+      "slot": 6904,
+      "spawn": [
+        460,
+        0,
+        -99
+      ],
+      "actors": [
+        [
+          17531156,
+          "interactable",
+          420,
+          -3.7e-05,
+          20,
+          0.3,
+          1,
+          "authored-book"
+        ],
+        [
+          17531159,
+          "interactable",
+          620,
+          -24,
+          100,
+          0.3,
+          1,
+          "authored-book"
+        ]
+      ]
+    },
+    "delkfutt-middle": {
+      "ordinal": 157,
+      "slot": 6877,
+      "spawn": [
+        -28,
+        48.023483,
+        84
+      ],
+      "actors": []
+    },
+    "delkfutt-upper": {
+      "ordinal": 158,
+      "slot": 6878,
+      "spawn": [
+        -364,
+        144.023483,
+        92
+      ],
+      "actors": [
+        [
+          17424429,
+          "hostile",
+          -280,
+          143.424179,
+          20,
+          0.3,
+          3,
+          "creature:ab5bc096ba9f5da9"
+        ],
+        [
+          17424549,
+          "interactable",
+          -312,
+          144,
+          20,
+          0.3,
+          1,
+          "authored-book"
+        ]
+      ]
+    },
+    "chateau": {
+      "ordinal": 233,
+      "slot": 6953,
+      "spawn": [
+        -0.1,
+        0,
+        -9.79
+      ],
+      "actors": [
+        [
+          17731591,
+          "interactable",
+          5,
+          0,
+          5,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17731624,
+          "interactable",
+          -5,
+          0,
+          5,
+          0.1,
+          0.32,
+          "authored-book"
+        ],
+        [
+          17731598,
+          "interactable",
+          -15,
+          0,
+          5,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17731628,
+          "interactable",
+          10,
+          0,
+          5,
+          0.3,
+          1,
+          "authored-book"
+        ]
+      ]
+    }
+  }
+}

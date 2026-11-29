@@ -1,0 +1,60 @@
+# FFXI New Engine: LandSandBoat guild key items (re919).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/globals/hobbies/crafting/guild_points.lua
+# (guildKeyItemTable) and data/enums/key_item.yaml.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re919).
+# Per guild (0 Fishing .. 8 Cooking, LandSandBoat xi.guild) the key items
+# a guild sells for guild points from a craft rank. world_core::crafting
+# reads it.
+# Columns: guild  key_item  rank  guild_points  name (LandSandBoat enum)
+0	1976	3	30000	Frog Fishing
+0	1977	8	95000	Serpent Rumors
+0	1978	9	115000	Mooching
+0	1979	9	20000	Anglers Almanac
+1	1984	3	40000	Wood Purification
+1	1985	3	40000	Wood Ensorcellment
+1	1986	3	10000	Lumberjack
+1	1987	3	10000	Boltmaker
+1	1988	9	20000	Way of the Carpenter
+2	1992	3	40000	Metal Purification
+2	1993	3	40000	Metal Ensorcellment
+2	1994	3	10000	Chainwork
+2	1995	3	10000	Sheeting
+2	1996	9	20000	Way of the Blacksmith
+3	2000	3	40000	Gold Purification
+3	2001	3	40000	Gold Ensorcellment
+3	1994	3	10000	Chainwork
+3	1995	3	10000	Sheeting
+3	2002	3	10000	Clockmaking
+3	2003	9	20000	Way of the Goldsmith
+4	2008	3	40000	Cloth Purification
+4	2009	3	40000	Cloth Ensorcellment
+4	2010	3	10000	Spinning
+4	2011	3	10000	Fletching
+4	2012	9	20000	Way of the Weaver
+5	2016	3	40000	Leather Purification
+5	2017	3	40000	Leather Ensorcellment
+5	2018	3	10000	Tanning
+5	2019	9	20000	Way of the Tanner
+6	2024	3	40000	Bone Purification
+6	2025	3	40000	Bone Ensorcellment
+6	2026	3	10000	Filing
+6	2027	9	20000	Way of the Boneworker
+7	2032	3	20000	Anima Synthesis
+7	2033	3	40000	Alchemic Purification
+7	2034	3	40000	Alchemic Ensorcellment
+7	2035	3	10000	Trituration
+7	2036	3	20000	Concoction
+7	2037	3	10000	Iatrochemistry
+7	2039	9	20000	Way of the Alchemist
+8	2040	3	30000	Raw Fish Handling
+8	2041	3	30000	Noodle Kneading
+8	2042	3	8000	Patissier
+8	2043	3	30000	Stewpot Mastery
+8	2044	9	20000	Way of the Culinarian
+# Rank 255: no guild sells it (the guild is the craft of the first
+# recipe that needs it).
+7	1982	255	0	Alchemists Argentum Tome
+7	2038	255	0	Miasmal Counteragent Recipe
+8	2046	255	0	Culinarians Aurum Tome

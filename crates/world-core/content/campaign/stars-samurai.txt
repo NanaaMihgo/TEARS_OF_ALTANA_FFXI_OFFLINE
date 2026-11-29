@@ -1,0 +1,9 @@
+# Explicit authored SAM staging on the unchanged, verified WAR body/profile.
+FFXI_SAMURAI_STARS 1
+trial 12 1437 139 3300 0
+source 12 151 0x01097180 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-SAM-controller no-population-mutation
+policy meikyo-once-half-hp TP3000 three-paid1000-WS aim45ticks repeat180ticks range4-los no-refund no-spells
+policy physical-weapon-skill-damage not-normal-melee no-Blood-Weapon-or-Dread-Spikes ordinary-arena-melee-retained
+policy preserve-six-PLD-DRK-RNG-records no-exp-or-resource-grants

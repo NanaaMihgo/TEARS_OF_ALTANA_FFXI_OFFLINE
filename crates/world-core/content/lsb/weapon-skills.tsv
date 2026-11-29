@@ -1,0 +1,235 @@
+# FFXI New Engine: LandSandBoat weapon skills of the level-75 era (re784,
+#   world_core::retail_weapon_skills).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from:
+#   data/weapon_skills.yaml (id, skill, level, jobs, main_job_only, unlock,
+#     animation, skillchain, aoe radius) and, for the numbers, the `params`
+#   table of each scripts/actions/weaponskills/<key>.lua as set before its
+#   USE_ADOULIN_WEAPON_SKILL_CHANGES block (the pre-2013 values): numHits,
+#   ftpMod, *_wsc, accVaries, critVaries, atkVaries, ele, dStat, the
+#   resolver it calls and its added effect (effectId, power, duration, the
+#   chance roll). Names are the owned client's (ROM name table, row = id).
+# Era: every row LandSandBoat gives a skill level up to 250, plus the
+#   level-75 relic and mythic weapon skills, which need their weapon (re784);
+#   re791 appends the 28 rows at skill 290-357 for levels 76-99 (Abyssea's
+#   290/300 rows and the 357 merit rows, gate `merit`: main job only, opened
+#   by the skill; no merit point is spent and their WSC is one merit's, 17%,
+#   from `player:getMerit(..) * 0.17`). Empyrean rows are out.
+# Columns:
+#   id         the weapon-skill id (the client's id, the owned name row)
+#   name       the owned name
+#   skill      the combat skill
+#   level      the combat-skill level that opens it (0: weapon-gated)
+#   jobs       the jobs that may use it (LandSandBoat's list, 20 jobs)
+#   main       1: main job only
+#   gate       skill / quest / relic / mythic / merit
+#   unlock     LandSandBoat's unlock key (`-`: none)
+#   animation  the per-race category-3 bank the server sends
+#   kind       physical / magical / ranged / special (own resolver)
+#   hits       hits (a magical row: 1)
+#   ftp        fTP at 1000/2000/3000 TP, in thousandths
+#   wsc        stat modifiers, per mille (STR300 = 30%)
+#   acc        accuracy bonus at 1000/2000/3000 TP, accuracy points (`-`)
+#   crit       critical-hit rate at 1000/2000/3000 TP, per mille (`-`)
+#   atk        attack multiplier at 1000/2000/3000 TP, thousandths (`-`)
+#   element    a magical row's element (or a physical row's gorget element)
+#   dstat      a magical row's own dSTAT (`-`: INT)
+#   chains     skillchain properties, in order
+#   radius     area radius in yalms (0: single target)
+#   effect     the added effect (LandSandBoat's effect name, `-`: none)
+#   power      its power
+#   duration   seconds at 1000/2000/3000 TP
+#   chance     percent at 1000/2000/3000 TP (`always`: no chance roll)
+id	name	skill	level	jobs	main	gate	unlock	animation	kind	hits	ftp	wsc	acc	crit	atk	element	dstat	chains	radius	effect	power	duration	chance
+1	Combo	hand_to_hand	5	war,mnk,thf,nin,pup,dnc	0	skill	-	16	physical	3	1000/1500/2000	STR200,DEX200	-	-	-	-	-	impaction	0	-	-	-	-
+2	Shoulder Tackle	hand_to_hand	40	war,mnk,thf,nin,pup,dnc	0	skill	-	17	physical	2	1000/1000/1000	VIT300	-	-	-	-	-	reverberation,impaction	0	stun	1	2/4/6	always
+3	One Inch Punch	hand_to_hand	75	mnk,pup	0	skill	-	18	physical	2	1000/1000/1000	VIT400	-	-	-	-	-	compression	0	-	-	-	-
+4	Backhand Blow	hand_to_hand	100	war,mnk,thf,nin,pup,dnc	0	skill	-	19	physical	2	1000/1000/1000	STR300,DEX300	-	300/600/800	-	-	-	detonation	0	-	-	-	-
+5	Raging Fists	hand_to_hand	125	mnk,pup	0	skill	-	20	physical	5	1000/1500/2000	STR200,DEX200	-	-	-	-	-	impaction	0	-	-	-	-
+6	Spinning Attack	hand_to_hand	150	war,mnk,thf,nin,pup,dnc	0	skill	-	21	physical	2	1000/1000/1000	STR350	-	-	-	-	-	liquefaction,impaction	4	-	-	-	-
+7	Howling Fist	hand_to_hand	200	mnk,pup	1	skill	-	22	physical	2	2500/2750/3000	STR200,VIT500	-	-	1500/1500/1500	-	-	transfixion,impaction	0	-	-	-	-
+8	Dragon Kick	hand_to_hand	225	mnk,pup	1	skill	-	23	physical	2	2000/2500/3500	STR500,VIT500	-	-	-	-	-	fragmentation	0	-	-	-	-
+9	Asuran Fists	hand_to_hand	250	mnk,pup	1	quest	asuran_fists	24	physical	8	1000/1000/1000	STR100,VIT100	0/33/96	-	-	-	-	gravitation,liquefaction	0	-	-	-	-
+10	Final Heaven	hand_to_hand	0		1	relic	-	25	physical	2	3000/3000/3000	VIT600	-	-	-	-	-	light,fusion	0	-	-	-	-
+11	Ascetic's Fury	hand_to_hand	0	mnk	1	mythic	ascetics_fury	26	physical	2	1000/1000/1000	STR500,VIT500	-	100/200/400	1500/1500/1500	-	-	fusion,transfixion	0	-	-	-	-
+12	Stringing Pummel	hand_to_hand	0	pup	1	mythic	stringing_pummel	27	physical	6	750/750/750	STR320,VIT320	-	100/220/360	-	-	-	gravitation,liquefaction	0	-	-	-	-
+16	Wasp Sting	dagger	5	war,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,cor,pup,dnc,sch	0	skill	-	31	physical	1	1000/1000/1000	none	-	-	-	-	-	scission	0	poison	1	90/112/135	always
+17	Viper Bite	dagger	100	rdm,thf,brd,rng,nin,dnc	0	skill	-	32	physical	1	1000/1000/1000	none	-	-	2000/2000/2000	-	-	scission	0	poison	3	90/112/180	always
+18	Shadowstitch	dagger	70	war,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,cor,pup,dnc,sch	0	skill	-	33	physical	1	1000/1000/1000	CHR300	-	-	-	-	-	reverberation	0	bind	1	10/15/20	33/66/100
+19	Gust Slash	dagger	40	war,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,cor,pup,dnc,sch	0	skill	-	34	magical	1	1000/2000/2500	DEX200,INT200	-	-	-	wind	int	detonation	0	-	-	-	-
+20	Cyclone	dagger	125	rdm,thf,brd,rng,nin,dnc	0	skill	-	35	magical	1	1000/2375/2875	DEX300,INT250	-	-	-	wind	int	detonation,impaction	10	-	-	-	-
+21	Energy Steal	dagger	150	war,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,cor,pup,dnc,sch	0	skill	-	36	special	1	1000/1000/1000	none	-	-	-	-	-	-	0	-	-	-	-
+22	Energy Drain	dagger	175	rdm,thf,brd,rng,nin,dnc	0	skill	-	37	special	1	1000/1000/1000	none	-	-	-	-	-	-	0	-	-	-	-
+23	Dancing Edge	dagger	200	thf,dnc	1	skill	-	38	physical	5	1188/1188/1188	DEX300,CHR400	0/40/100	-	-	-	-	scission,detonation	0	-	-	-	-
+24	Shark Bite	dagger	225	thf,dnc	1	skill	-	39	physical	2	2000/2500/3000	DEX500	-	-	-	-	-	fragmentation	0	-	-	-	-
+25	Evisceration	dagger	230	war,rdm,thf,bst,brd,rng,nin,cor,dnc	1	quest	evisceration	40	physical	5	1000/1000/1000	DEX300	-	100/240/480	-	-	-	gravitation,transfixion	0	-	-	-	-
+26	Mercy Stroke	dagger	0		1	relic	-	41	physical	1	3000/3000/3000	STR600	-	-	-	-	-	darkness,gravitation	0	-	-	-	-
+27	Mandalic Stab	dagger	0	thf	1	mythic	mandalic_stab	42	physical	1	2000/2130/2500	DEX300	-	-	1660/1660/1660	-	-	fusion,compression	0	-	-	-	-
+28	Mordant Rime	dagger	0	brd	1	mythic	mordant_rime	43	physical	2	3000/3000/3000	DEX300,CHR500	-	-	-	-	-	fragmentation,distortion	0	weight	25	60/60/60	33/66/100
+29	Pyrrhic Kleos	dagger	0	dnc	1	mythic	pyrrhic_kleos	44	physical	4	1500/1500/1500	STR200,DEX300	-	-	-	-	-	distortion,scission	0	evasion_down	10	60/120/180	always
+32	Fast Blade	sword	5	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	1	physical	2	1000/1500/2000	STR200,DEX200	-	-	-	-	-	scission	0	-	-	-	-
+33	Burning Blade	sword	30	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	2	magical	1	1000/2000/2500	STR200,INT200	-	-	-	fire	-	liquefaction	0	-	-	-	-
+34	Red Lotus Blade	sword	50	war,rdm,pld,drk,blu	0	skill	-	3	magical	1	1000/2380/3000	STR300,INT200	-	-	-	fire	-	liquefaction,detonation	0	-	-	-	-
+35	Flat Blade	sword	75	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	6	physical	1	1000/1000/1000	STR300	-	-	-	-	-	impaction	0	stun	1	4/4/4	33/66/100
+36	Shining Blade	sword	100	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	4	magical	1	1000/2000/2500	STR200,MND200	-	-	-	light	-	scission	0	-	-	-	-
+37	Seraph Blade	sword	125	war,rdm,pld,drk,blu	0	skill	-	5	magical	1	1000/2500/3000	STR300,MND300	-	-	-	light	-	scission	0	-	-	-	-
+38	Circle Blade	sword	150	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	7	physical	1	1000/1000/1000	STR350	-	-	-	-	-	reverberation,impaction	4	-	-	-	-
+39	Spirits Within	sword	175	war,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,blu,cor,dnc	0	skill	-	8	special	1	125/188/469	none	-	-	-	-	-	-	0	-	-	-	-
+40	Vorpal Blade	sword	200	war,rdm,pld,drk,blu	0	skill	-	9	physical	4	1000/1000/1000	STR300	-	100/300/500	-	-	-	scission,impaction	0	-	-	-	-
+41	Swift Blade	sword	225	pld	1	skill	-	10	physical	3	1500/1500/1500	STR300,MND300	0/40/120	-	-	-	-	gravitation	0	-	-	-	-
+42	Savage Blade	sword	240	war,rdm,pld,drk,blu,cor	1	quest	savage_blade	11	physical	2	1000/1750/3500	STR300,MND500	-	-	-	-	-	fragmentation,scission	0	-	-	-	-
+43	Knights of Round	sword	0		1	relic	-	12	physical	1	3000/3000/3000	STR400,MND400	-	-	-	-	-	light,fusion	0	-	-	-	-
+44	Death Blossom	sword	0	rdm	1	mythic	death_blossom	13	physical	3	1125/1125/1125	STR300,MND500	-	-	-	-	-	fragmentation,distortion	0	magic_evasion_down	10	60/60/60	always
+45	Atonement	sword	0	pld	1	mythic	atonement	14	physical	2	1000/1250/1500	STR400,VIT500	-	-	-	-	-	fusion,reverberation	0	-	-	-	-
+46	Expiacion	sword	0	blu	1	mythic	expiacion	15	physical	2	1500/2000/2500	STR300,INT300	-	-	-	-	-	distortion,scission	0	-	-	-	-
+48	Hard Slash	great_sword	5	war,pld,drk	0	skill	-	106	physical	1	1500/1750/2000	STR300	-	-	-	-	-	scission	0	-	-	-	-
+49	Power Slash	great_sword	30	war,pld,drk	0	skill	-	107	physical	1	1000/1000/1000	STR200,VIT200	-	200/400/600	-	-	-	transfixion	0	-	-	-	-
+50	Frostbite	great_sword	70	war,pld,drk	0	skill	-	108	magical	1	1000/2000/2500	STR200,INT200	-	-	-	ice	-	induration	0	-	-	-	-
+51	Freezebite	great_sword	100	war,pld,drk	0	skill	-	109	magical	1	1000/1500/3000	STR300,INT300	-	-	-	ice	-	induration,detonation	0	-	-	-	-
+52	Shockwave	great_sword	150	war,pld,drk	0	skill	-	110	physical	1	1000/1000/1000	STR300,MND300	-	-	-	-	-	reverberation	10	sleep_i	1	60/120/180	always
+53	Crescent Moon	great_sword	175	war,pld,drk	0	skill	-	111	physical	1	1000/1750/2500	STR350	-	-	-	-	-	scission	0	-	-	-	-
+54	Sickle Moon	great_sword	200	pld,drk	1	skill	-	112	physical	2	1500/2000/2750	STR200,AGI200	-	-	-	-	-	scission,impaction	0	-	-	-	-
+55	Spinning Slash	great_sword	225	pld,drk	1	skill	-	113	physical	1	2500/3000/3500	STR300,INT300	-	-	1500/1500/1500	-	-	fragmentation	0	-	-	-	-
+56	Ground Strike	great_sword	250	war,pld,drk	0	quest	ground_strike	114	physical	1	1500/1750/3000	STR500,INT500	-	-	1750/1750/1750	-	-	fragmentation,distortion	0	-	-	-	-
+57	Scourge	great_sword	0		1	relic	-	115	physical	1	3000/3000/3000	MND400,CHR400	-	-	-	-	-	light,fusion	0	-	-	-	-
+64	Raging Axe	axe	5	war,drk,bst,rng	0	skill	-	46	physical	2	1000/1500/2000	STR300	-	-	-	-	-	detonation,impaction	0	-	-	-	-
+65	Smash Axe	axe	40	war,drk,bst,rng	0	skill	-	47	physical	1	1000/1000/1000	STR300	-	-	-	-	-	induration,reverberation	0	stun	1	2/4/6	always
+66	Gale Axe	axe	70	war,drk,bst,rng	0	skill	-	48	physical	1	1000/1000/1000	STR300	-	-	-	-	-	detonation	0	choke	5	60/60/60	always
+67	Avalanche Axe	axe	100	war,drk,bst,rng	0	skill	-	49	physical	1	1500/2000/2500	STR300	-	-	-	-	-	scission,impaction	0	-	-	-	-
+68	Spinning Axe	axe	150	war,drk,bst	0	skill	-	50	physical	1	2000/2500/3000	STR350	-	-	-	-	-	liquefaction,scission,impaction	0	-	-	-	-
+69	Rampage	axe	175	war,drk,bst,rng	0	skill	-	51	physical	5	500/500/500	STR300	-	100/200/400	-	-	-	scission	0	-	-	-	-
+70	Calamity	axe	200	war,bst	1	skill	-	52	physical	1	1000/1500/4000	STR320,VIT320	-	-	-	-	-	scission,impaction	0	-	-	-	-
+71	Mistral Axe	axe	225	war,bst	1	skill	-	53	physical	1	2500/3000/3500	STR500	-	-	-	-	-	fusion	0	-	-	-	-
+72	Decimation	axe	240	war,drk,bst,rng	1	quest	decimation	54	physical	3	1250/1250/1250	STR500	35/70/120	-	-	-	-	fusion,reverberation	0	-	-	-	-
+73	Onslaught	axe	0		1	relic	-	55	physical	1	2750/2750/2750	DEX600	-	-	-	-	-	darkness,gravitation	0	accuracy_down	30	120/120/120	always
+74	Primal Rend	axe	0	bst	1	mythic	primal_rend	56	magical	1	3062/4250/4750	CHR300	-	-	-	light	chr	gravitation,reverberation	0	-	-	-	-
+80	Shield Break	great_axe	5	war,drk	0	skill	-	91	physical	1	1000/1000/1000	STR200,VIT200	-	-	-	-	-	impaction	0	evasion_down	40	180/360/540	always
+81	Iron Tempest	great_axe	40	war,drk	0	skill	-	92	physical	1	1000/1000/1000	STR300	-	-	1000/2000/3500	-	-	scission	0	-	-	-	-
+82	Sturmwind	great_axe	70	war,drk	0	skill	-	93	physical	2	1000/1000/1000	STR300	-	-	1000/2000/3500	-	-	reverberation,scission	0	-	-	-	-
+83	Armor Break	great_axe	100	war,drk	0	skill	-	94	physical	1	1000/1000/1000	STR200,VIT200	-	-	-	-	-	impaction	0	defense_down	25	180/360/540	always
+84	Keen Edge	great_axe	150	war,drk	0	skill	-	95	physical	1	1000/1000/1000	STR350	-	300/600/900	-	-	-	compression	0	-	-	-	-
+85	Weapon Break	great_axe	175	war,drk	0	skill	-	96	physical	1	1000/1000/1000	STR320,VIT320	-	-	-	-	-	impaction	0	attack_down	25	180/360/540	always
+86	Raging Rush	great_axe	200	war	1	skill	-	97	physical	3	1000/1000/1000	STR350	-	100/300/500	-	-	-	induration,reverberation	0	-	-	-	-
+87	Full Break	great_axe	225	war	1	skill	-	98	physical	1	1000/1000/1000	STR500,VIT500	-	-	-	-	-	distortion	0	-	-	-	-
+88	Steel Cyclone	great_axe	240	war,drk	1	quest	steel_cyclone	99	physical	1	1500/1750/3000	STR500,VIT500	-	-	1500/1500/1500	-	-	distortion,detonation	0	-	-	-	-
+89	Metatron Torment	great_axe	0		1	relic	-	100	physical	1	2750/2750/2750	STR600	-	-	-	-	-	light,fusion	0	defense_down	19	120/120/120	always
+90	King's Justice	great_axe	0	war	1	mythic	kings_justice	101	physical	3	1000/1250/1500	STR500	-	-	-	-	-	fragmentation,scission	0	-	-	-	-
+96	Slice	scythe	5	war,blm,drk,bst	0	skill	-	61	physical	1	1000/1500/2000	STR300	-	-	-	-	-	scission	0	-	-	-	-
+97	Dark Harvest	scythe	30	war,blm,drk,bst	0	skill	-	62	magical	1	1000/2000/2500	STR200,INT200	-	-	-	dark	-	reverberation	0	-	-	-	-
+98	Shadow of Death	scythe	70	war,drk	0	skill	-	63	magical	1	1000/2500/3000	STR300,INT300	-	-	-	dark	-	induration,reverberation	0	-	-	-	-
+99	Nightmare Scythe	scythe	100	war,blm,drk,bst	0	skill	-	64	physical	1	1000/1000/1000	STR300,MND300	-	-	-	-	-	compression,scission	0	blindness	20	60/120/180	always
+100	Spinning Scythe	scythe	125	war,blm,drk,bst	0	skill	-	65	physical	1	1000/1000/1000	STR300	-	-	-	-	-	reverberation,scission	4	-	-	-	-
+101	Vorpal Scythe	scythe	150	war,blm,drk,bst	0	skill	-	66	physical	1	1000/1000/1000	STR350	-	300/600/900	-	-	-	transfixion,scission	0	-	-	-	-
+102	Guillotine	scythe	200	drk	1	skill	-	67	physical	4	875/875/875	STR250,MND250	-	-	-	-	-	induration	0	silence	1	60/90/120	always
+103	Cross Reaper	scythe	225	drk	1	skill	-	68	physical	2	2000/2250/2500	STR300,MND300	-	-	-	-	-	distortion	0	-	-	-	-
+104	Spiral Hell	scythe	240	war,drk,bst	1	quest	spiral_hell	69	physical	1	1375/1875/3625	STR500,INT500	-	-	-	-	-	distortion,scission	0	-	-	-	-
+105	Catastrophe	scythe	0		1	relic	-	70	physical	1	2750/2750/2750	AGI400,INT400	-	-	-	-	-	darkness,gravitation	0	-	-	-	-
+106	Insurgency	scythe	0	drk	1	mythic	insurgency	71	physical	4	500/750/1000	STR200,INT200	-	-	-	-	-	fusion,compression	0	-	-	-	-
+112	Double Thrust	polearm	5	war,pld,sam,drg	0	skill	-	121	physical	2	1000/1500/2000	STR300	-	-	-	-	-	transfixion	0	-	-	-	-
+113	Thunder Thrust	polearm	30	war,pld,sam,drg	0	skill	-	122	magical	1	1500/2000/2500	STR200,INT200	-	-	-	thunder	-	transfixion,impaction	0	-	-	-	-
+114	Raiden Thrust	polearm	70	war,pld,drg	0	skill	-	123	magical	1	1000/2000/3000	STR300,INT300	-	-	-	thunder	-	transfixion,impaction	0	-	-	-	-
+115	Leg Sweep	polearm	100	war,pld,sam,drg	0	skill	-	124	physical	1	1000/1000/1000	STR300	-	-	-	-	-	impaction	0	stun	1	4/4/4	33/66/100
+116	Penta Thrust	polearm	150	war,pld,sam,drg	0	skill	-	125	physical	5	1000/1000/1000	STR200,DEX200	0/30/60	-	875/875/875	-	-	compression	0	-	-	-	-
+117	Vorpal Thrust	polearm	175	war,pld,sam,drg	0	skill	-	126	physical	1	1000/1000/1000	STR200,AGI200	-	300/600/900	-	-	-	reverberation,transfixion	0	-	-	-	-
+118	Skewer	polearm	200	drg	1	skill	-	127	physical	3	1000/1000/1000	STR350	-	100/300/500	-	-	-	transfixion,impaction	0	-	-	-	-
+119	Wheeling Thrust	polearm	225	drg	1	skill	-	128	physical	1	1750/1750/1750	STR350	-	-	-	-	-	fusion	0	-	-	-	-
+120	Impulse Drive	polearm	240	war,sam,drg	1	quest	impulse_drive	129	physical	2	1000/1500/2500	STR500	-	-	-	-	-	gravitation,induration	0	-	-	-	-
+121	Geirskogul	polearm	0		1	relic	-	130	physical	1	3000/3000/3000	AGI600	-	-	-	-	-	light,distortion	0	-	-	-	-
+122	Drakesbane	polearm	0	drg	1	mythic	drakesbane	131	physical	4	1000/1000/1000	STR500	-	100/200/300	812/812/812	-	-	fusion,transfixion	0	-	-	-	-
+128	Blade: Rin	katana	5	nin	0	skill	-	151	physical	1	1000/1000/1000	STR200,DEX200	-	300/600/900	-	-	-	transfixion	0	-	-	-	-
+129	Blade: Retsu	katana	30	nin	0	skill	-	152	physical	2	1000/1000/1000	STR200,DEX200	-	-	-	-	-	scission	0	paralysis	30	30/60/120	always
+130	Blade: Teki	katana	70	nin	0	skill	-	153	physical	1	500/750/1000	STR200,INT200	-	-	-	water	-	reverberation	0	-	-	-	-
+131	Blade: To	katana	100	nin	0	skill	-	154	physical	1	500/750/1000	STR300,INT300	-	-	-	ice	-	induration,detonation	0	-	-	-	-
+132	Blade: Chi	katana	150	nin	0	skill	-	155	physical	2	500/750/1000	STR200,INT200	-	-	-	earth	-	transfixion,impaction	0	-	-	-	-
+133	Blade: Ei	katana	175	nin	0	skill	-	156	magical	1	1000/1500/2000	STR300,INT300	-	-	-	dark	-	compression	0	-	-	-	-
+134	Blade: Jin	katana	200	nin	1	skill	-	157	physical	3	1000/1000/1000	STR300,DEX300	-	100/200/400	-	-	-	detonation,impaction	0	-	-	-	-
+135	Blade: Ten	katana	225	nin	1	skill	-	158	physical	1	2500/2750/3000	STR300,DEX300	-	-	-	-	-	gravitation	0	-	-	-	-
+136	Blade: Ku	katana	250	nin	1	quest	blade_ku	159	physical	5	1000/1000/1000	STR100,DEX100	30/60/90	-	-	-	-	gravitation,transfixion	0	-	-	-	-
+137	Blade: Metsu	katana	0		1	relic	-	160	physical	1	3000/3000/3000	DEX600	-	-	-	-	-	darkness,fragmentation	0	paralysis	10	60/60/60	always
+138	Blade: Kamu	katana	0	nin	1	mythic	blade_kamu	161	physical	1	1000/1000/1000	STR500,INT500	-	-	1300/1300/1300	-	-	fragmentation,compression	0	accuracy_down	10	60/120/180	always
+144	Tachi: Enpi	great_katana	5	sam,nin	0	skill	-	166	physical	2	1000/1500/2000	STR300	-	-	-	-	-	transfixion,scission	0	-	-	-	-
+145	Tachi: Hobaku	great_katana	30	sam,nin	0	skill	-	167	physical	1	1000/1000/1000	STR300	-	-	-	-	-	induration	0	stun	1	3/3/3	33/66/100
+146	Tachi: Goten	great_katana	70	sam,nin	0	skill	-	168	physical	1	500/750/1000	STR300	-	-	-	thunder	-	transfixion,impaction	0	-	-	-	-
+147	Tachi: Kagero	great_katana	100	sam,nin	0	skill	-	169	physical	1	500/750/1000	STR500	-	-	-	fire	-	liquefaction	0	-	-	-	-
+148	Tachi: Jinpu	great_katana	150	sam,nin	0	skill	-	170	physical	2	500/750/1000	STR400	-	-	-	wind	-	scission,detonation	0	-	-	-	-
+149	Tachi: Koki	great_katana	175	sam,nin	0	skill	-	171	physical	1	500/750/1000	STR500,MND300	-	-	-	light	-	reverberation,impaction	0	-	-	-	-
+150	Tachi: Yukikaze	great_katana	200	sam	1	skill	-	172	physical	1	1562/1875/2500	STR750	-	-	1330/1330/1330	-	-	induration,detonation	0	blindness	25	60/60/60	always
+151	Tachi: Gekko	great_katana	225	sam	1	skill	-	173	physical	1	1562/1875/2500	STR750	-	-	2000/2000/2000	-	-	distortion,reverberation	0	silence	1	45/45/45	always
+152	Tachi: Kasha	great_katana	250	sam	1	quest	tachi_kasha	174	physical	1	1562/1875/2500	STR750	-	-	1500/1500/1500	-	-	fusion,compression	0	paralysis	25	60/60/60	always
+153	Tachi: Kaiten	great_katana	0		1	relic	-	175	physical	1	3000/3000/3000	STR600	-	-	-	-	-	light,fragmentation	0	-	-	-	-
+154	Tachi: Rana	great_katana	0	sam	1	mythic	tachi_rana	176	physical	3	1000/1000/1000	STR350	10/25/40	-	-	-	-	gravitation,induration	0	-	-	-	-
+160	Shining Strike	club	5	war,mnk,whm,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,blu,pup,sch	0	skill	-	76	magical	1	1000/1750/2500	STR200,MND200	-	-	-	light	-	impaction	0	-	-	-	-
+161	Seraph Strike	club	40	war,whm,pld,drk,sam,blu	0	skill	-	77	magical	1	1000/2000/3000	STR300,MND300	-	-	-	light	-	impaction	0	-	-	-	-
+162	Brainshaker	club	70	war,mnk,whm,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,blu,pup,sch	0	skill	-	78	physical	1	1000/1000/1000	STR300	-	-	-	-	-	reverberation	0	stun	1	2/4/6	always
+163	Starlight	club	100	war,mnk,whm,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,blu,pup,sch	0	skill	-	79	special	1	1000/1000/1000	none	-	-	-	-	-	-	0	-	-	-	-
+164	Moonlight	club	125	war,whm,pld,drk,sam,blu	0	skill	-	80	special	1	1000/1000/1000	none	-	-	-	-	-	-	6	-	-	-	-
+165	Skullbreaker	club	150	war,mnk,whm,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,blu,pup,sch	0	skill	-	81	physical	1	1000/1000/1000	STR300	-	-	-	-	-	induration,reverberation	0	int_down	10	140/140/140	always
+166	True Strike	club	175	war,mnk,whm,blm,rdm,thf,pld,drk,bst,brd,rng,sam,nin,drg,smn,blu,pup,sch	0	skill	-	82	physical	1	1000/1000/1000	STR500	-50/10/50	1000/1000/1000	2000/2000/2000	-	-	detonation,impaction	0	-	-	-	-
+167	Judgment	club	200	war,whm,pld,drk,sam,blu	0	skill	-	83	physical	1	2000/2500/4000	STR320,MND320	-	-	-	-	-	impaction	0	-	-	-	-
+168	Hexa Strike	club	220	whm	1	skill	-	84	physical	6	1000/1000/1000	STR200,MND200	-	50/100/250	-	-	-	fusion	0	-	-	-	-
+169	Black Halo	club	230	war,mnk,whm,blm,pld,smn,blu,sch	1	quest	black_halo	85	physical	2	1500/2500/3000	STR300,MND500	-	-	-	-	-	fragmentation,compression	0	-	-	-	-
+170	Randgrith	club	0		1	relic	-	86	physical	1	2750/2750/2750	STR400,MND400	-	-	-	-	-	light,fragmentation	0	evasion_down	32	120/120/120	always
+171	Mystic Boon	club	0	whm	1	mythic	mystic_boon	87	physical	1	1000/1500/2000	STR300,MND500	-	-	-	-	-	-	0	-	-	-	-
+176	Heavy Swing	staff	5	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	136	physical	1	1000/1250/2250	STR300	-	-	-	-	-	impaction	0	-	-	-	-
+177	Rock Crusher	staff	40	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	137	magical	1	1000/2000/2500	STR200,INT200	-	-	-	earth	int	impaction	0	-	-	-	-
+178	Earth Crusher	staff	70	war,mnk,whm,pld	0	skill	-	138	magical	1	1000/2312/3625	STR300,INT300	-	-	-	earth	int	detonation,impaction	10	-	-	-	-
+179	Starburst	staff	100	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	139	magical	1	1000/2000/2500	none	-	-	-	light	int	compression,reverberation	0	-	-	-	-
+180	Sunburst	staff	150	war,mnk,whm,pld	0	skill	-	140	magical	1	1000/2500/4000	none	-	-	-	light	int	compression,reverberation	0	-	-	-	-
+181	Shell Crusher	staff	175	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	141	physical	1	1000/1000/1000	STR350	-	-	-	-	-	detonation	0	defense_down	25	180/360/540	always
+182	Full Swing	staff	200	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	142	physical	1	1000/3000/5000	STR500	-	-	-	-	-	liquefaction,impaction	0	-	-	-	-
+183	Spirit Taker	staff	215	war,mnk,whm,blm,pld,brd,drg,smn,sch	0	skill	-	143	physical	1	1000/1500/2000	INT500,MND500	-	-	-	-	-	-	0	-	-	-	-
+184	Retribution	staff	230	war,mnk,whm,blm,pld,brd,drg,smn,sch	1	quest	retribution	144	physical	1	2000/2550/3000	STR300,MND500	-	-	1500/1500/1500	-	-	gravitation,reverberation	0	-	-	-	-
+185	Gate of Tartarus	staff	0		1	relic	-	145	physical	1	3000/3000/3000	CHR600	-	-	-	-	-	darkness,distortion	0	attack_down	18	120/120/120	always
+186	Vidohunir	staff	0	blm	1	mythic	vidohunir	146	magical	1	1750/1750/1750	INT300	-	-	-	dark	int	fragmentation,distortion	0	magic_def_down	10	60/120/180	always
+187	Garland of Bliss	staff	0	smn	1	mythic	garland_of_bliss	147	magical	1	2000/2000/2000	MND400	-	-	-	light	mnd	fusion,reverberation	0	defense_down	12	60/120/180	always
+188	Omniscience	staff	0	sch	1	mythic	omniscience	148	magical	1	2000/2000/2000	MND300	-	-	-	dark	mnd	gravitation,transfixion	0	magic_atk_down	10	60/120/180	always
+192	Flaming Arrow	archery	5	rng	0	skill	-	191	ranged	1	500/750/1000	STR160,AGI250	-	-	-	fire	-	liquefaction,transfixion	0	-	-	-	-
+193	Piercing Arrow	archery	40	rng	0	skill	-	192	ranged	1	1000/1000/1000	STR160,AGI250	-	-	-	-	-	reverberation,transfixion	0	-	-	-	-
+194	Dulling Arrow	archery	80	rng	0	skill	-	193	ranged	1	1000/1000/1000	STR160,AGI250	-	100/300/500	-	-	-	liquefaction,transfixion	0	-	-	-	-
+196	Sidewinder	archery	175	rng	0	skill	-	195	ranged	1	5000/5000/5000	STR160,AGI250	-50/-10/30	-	-	-	-	reverberation,transfixion,detonation	0	-	-	-	-
+197	Blast Arrow	archery	200	rng	1	skill	-	219	ranged	1	2000/2000/2000	STR160,AGI250	0/60/100	-	-	-	-	induration,transfixion	0	-	-	-	-
+198	Arching Arrow	archery	225	rng	1	skill	-	220	ranged	1	3500/3500/3500	STR160,AGI250	-	100/300/500	-	-	-	fusion	0	-	-	-	-
+199	Empyreal Arrow	archery	250	rng	1	quest	empyreal_arrow	221	ranged	1	1500/2000/2500	STR160,AGI250	-	-	2000/2000/2000	-	-	fusion,transfixion	0	-	-	-	-
+200	Namas Arrow	archery	0		1	relic	-	225	ranged	1	2750/2750/2750	STR400,AGI400	-	-	-	-	-	light,distortion	0	-	-	-	-
+208	Hot Shot	marksmanship	5	rng,cor	0	skill	-	196	ranged	1	500/750/1000	AGI300	-	-	-	fire	-	liquefaction,transfixion	0	-	-	-	-
+209	Split Shot	marksmanship	40	rng,cor	0	skill	-	197	ranged	1	1000/1000/1000	AGI300	-	-	-	-	-	reverberation,transfixion	0	-	-	-	-
+210	Sniper Shot	marksmanship	80	rng,cor	0	skill	-	198	ranged	1	1000/1000/1000	AGI300	-	-	-	-	-	liquefaction,transfixion	0	int_down	10	140/140/140	always
+212	Slug Shot	marksmanship	175	rng,cor	0	skill	-	200	ranged	1	5000/5000/5000	AGI300	-50/-10/30	-	-	-	-	reverberation,transfixion,detonation	0	-	-	-	-
+213	Blast Shot	marksmanship	200	rng	1	skill	-	222	ranged	1	2000/2000/2000	AGI300	0/60/100	-	-	-	-	induration,transfixion	0	-	-	-	-
+214	Heavy Shot	marksmanship	225	rng	1	skill	-	223	ranged	1	3500/3500/3500	AGI300	-	100/300/500	-	-	-	fusion	0	-	-	-	-
+215	Detonator	marksmanship	250	rng,cor	1	quest	detonator	224	ranged	1	1500/2000/2500	AGI300	-	-	2000/2000/2000	-	-	fusion,transfixion	0	-	-	-	-
+216	Coronach	marksmanship	0		1	relic	-	226	ranged	1	3000/3000/3000	DEX400,AGI400	-	-	-	-	-	darkness,fragmentation	0	-	-	-	-
+217	Trueflight	marksmanship	0	rng	1	mythic	trueflight	227	magical	1	3891/4391/4891	AGI1000	-	-	-	light	agi	fragmentation,scission	0	-	-	-	-
+218	Leaden Salute	marksmanship	0	cor	1	mythic	leaden_salute	228	magical	1	4000/4250/4750	AGI300	-	-	-	dark	agi	gravitation,transfixion	0	-	-	-	-
+13	Tornado Kick	hand_to_hand	300	mnk,pup	0	skill	-	28	physical	3	2250/2750/3500	STR320,VIT320	-	-	-	-	-	induration,detonation,impaction	0	-	-	-	-
+15	Shijin Spiral	hand_to_hand	357	mnk,pup	1	merit	shijin_spiral	30	physical	5	1062/1062/1062	DEX170	-	-	1050/1050/1050	-	-	fusion,reverberation	0	plague	5	18/21/24	always
+30	Aeolian Edge	dagger	290	rdm,thf,brd,rng,nin,dnc	0	skill	-	45	magical	1	2000/3000/4000	DEX280,INT280	-	-	-	wind	-	scission,detonation,impaction	10	-	-	-	-
+47	Sanguine Blade	sword	300	war,rdm,pld,drk,blu	0	skill	-	230	magical	1	2750/2750/2750	STR300,MND500	-	-	-	dark	-	-	0	-	-	-	-
+58	Herculean Slash	great_sword	290	war,pld,drk	0	skill	-	116	magical	1	3500/3500/3500	VIT600	-	-	-	ice	-	induration,detonation,impaction	0	paralysis	30	60/120/180	always
+60	Resolution	great_sword	357	war,pld,drk	1	merit	resolution	118	physical	5	719/844/969	STR170	-	-	850/850/850	-	-	fragmentation,scission	0	-	-	-	-
+75	Bora Axe	axe	290	war,drk,bst	0	skill	-	57	physical	1	1000/1000/1000	DEX600	-	-	3500/3500/3500	-	-	scission,detonation	0	bind	1	20/20/20	33/66/100
+77	Ruinator	axe	357	war,drk,bst,rng	1	merit	ruinator	59	physical	4	1000/1000/1000	STR170	20/40/70	-	1100/1100/1100	-	-	distortion,detonation	0	-	-	-	-
+91	Fell Cleave	great_axe	300	war,drk	0	skill	-	102	physical	1	2000/2000/2000	STR600	-	-	-	-	-	scission,detonation,impaction	4	-	-	-	-
+93	Upheaval	great_axe	357	war,drk	1	merit	upheaval	104	physical	4	1000/3500/6500	VIT170	-	-	-	-	-	fusion,compression	0	-	-	-	-
+107	Infernal Scythe	scythe	300	war,drk	0	skill	-	72	magical	1	3500/3500/3500	STR300,INT300	-	-	-	dark	-	compression,reverberation	0	attack_down	25	180/360/540	always
+109	Entropy	scythe	357	war,drk,bst	1	merit	entropy	74	physical	4	750/1250/2000	INT170	-	-	-	-	-	gravitation,reverberation	0	-	-	-	-
+123	Sonic Thrust	polearm	300	war,pld,drg	0	skill	-	132	physical	1	3000/3250/3500	STR300,DEX300	-	-	-	-	-	transfixion,scission	0	-	-	-	-
+125	Stardiver	polearm	357	war,sam,drg	1	merit	stardiver	134	physical	4	750/1250/1750	STR170	-	-	-	dark	-	gravitation,transfixion	0	crit_hit_evasion_down	5	60/60/60	always
+139	Blade: Yu	katana	290	nin	1	skill	-	162	magical	1	2250/2250/2250	DEX280,INT280	-	-	-	water	-	reverberation,scission	0	poison	10	90/180/270	always
+141	Blade: Shun	katana	357	nin	1	merit	blade_shun	164	physical	5	688/688/688	DEX170	-	-	-	-	-	fusion,impaction	0	-	-	-	-
+155	Tachi: Ageha	great_katana	300	sam,nin	0	skill	-	177	physical	1	2625/2625/2625	CHR500	-	-	-	-	-	compression,scission	0	defense_down	25	60/120/180	always
+157	Tachi: Shoha	great_katana	357	sam	1	merit	tachi_shoha	179	physical	2	1375/2156/2656	STR170	-	-	1375/1375/1375	-	-	fragmentation,compression	0	-	-	-	-
+172	Flash Nova	club	290	war,whm,pld,drk,sam,blu	0	skill	-	88	magical	1	3000/3000/3000	STR300,MND300	-	-	-	light	-	induration,reverberation	0	-	-	-	-
+174	Realmrazer	club	357	war,mnk,whm,blm,pld,smn,blu,sch	1	merit	realmrazer	90	physical	7	594/594/594	MND170	20/40/70	-	-	-	-	fusion,impaction	0	-	-	-	-
+189	Cataclysm	staff	290	war,mnk,whm,pld	0	skill	-	231	magical	1	2750/4000/5000	STR300,INT300	-	-	-	dark	-	compression,reverberation	10	-	-	-	-
+191	Shattersoul	staff	357	war,mnk,whm,blm,pld,brd,drg,smn,sch	1	merit	shattersoul	239	physical	4	1375/1375/1375	INT170	-	-	-	-	-	gravitation,induration	0	magic_def_down	10	120/120/120	always
+201	Refulgent Arrow	archery	290	rng	0	skill	-	232	ranged	1	3000/4250/5000	STR600	-	-	-	-	-	reverberation,transfixion	0	-	-	-	-
+203	Apex Arrow	archery	357	rng,sam	1	merit	apex_arrow	240	ranged	1	3000/3000/3000	AGI170	-	-	-	-	-	fragmentation,transfixion	0	-	-	-	-
+219	Numbing Shot	marksmanship	290	rng,cor	0	skill	-	229	ranged	1	3000/3000/3000	AGI600	-	-	-	-	-	induration,detonation,impaction	0	paralysis	30	60/191/257	always
+221	Last Stand	marksmanship	357	thf,rng,cor	1	merit	last_stand	241	ranged	2	2000/2125/2250	AGI170	-	-	-	-	-	fusion,reverberation	0	-	-	-	-
+224	Exenterator	dagger	357	war,rdm,thf,bst,brd,rng,nin,cor,dnc	1	merit	exenterator	238	physical	4	1000/1000/1000	AGI170	-	-	-	-	-	fragmentation,scission	0	accuracy_down	20	90/135/180	always
+226	Requiescat	sword	357	war,rdm,pld,drk,sam,blu,cor	1	merit	requiescat	237	physical	5	1000/1000/1000	MND170	-	-	800/900/1000	-	-	gravitation,scission	0	-	-	-	-

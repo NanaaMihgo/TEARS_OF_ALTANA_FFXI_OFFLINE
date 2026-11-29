@@ -1,0 +1,1108 @@
+//! Checked identity ingest into a small scene-bound population sidecar. Retail
+//! name tables never imply a live spawn; callers explicitly choose every actor
+//! and author its placement, role and body dimensions.
+use formats::entity_names::{AreaNames, EntityNames};
+use glam::{Vec3, Vec3Swizzles};
+use std::{fs::File, io::Read, path::Path};
+use world_core::{
+    area::{fingerprint, Actor, Binding, Definition, Role},
+    collision::CollisionWorld,
+};
+
+/// Caller asserts the independently established scene/area association. The
+/// checked name table must agree; names alone never identify terrain geometry.
+#[derive(Clone, Copy, Debug)]
+pub struct SourceBinding {
+    pub scene: u64,
+    pub area_ordinal: u16,
+    pub entity_slot: u32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Placement {
+    pub id: u32,
+    /// X/Z is exact. Y selects support within 0.6m, never a distant/top floor.
+    pub home: Vec3,
+    pub radius: f32,
+    pub height: f32,
+    pub role: Role,
+}
+
+/// Full source comparison, also useful when inspecting an existing sidecar.
+pub fn verify_sources(
+    definition: &Definition,
+    entity_bytes: &[u8],
+    area_bytes: &[u8],
+) -> Result<(), String> {
+    let binding = definition.binding();
+    if fingerprint(entity_bytes) != binding.entity_source
+        || fingerprint(area_bytes) != binding.area_source
+    {
+        return Err("Area source fingerprint mismatch.".into());
+    }
+    let names = EntityNames::decode(entity_bytes).map_err(|e| e.to_string())?;
+    let areas = AreaNames::decode(area_bytes).map_err(|e| e.to_string())?;
+    let area = names
+        .inferred_area(&areas)
+        .ok_or("Unresolved source area association.")?;
+    if area.ordinal != binding.area_ordinal {
+        return Err("Area source association mismatch.".into());
+    }
+    for actor in definition.actors() {
+        let row = unique_candidate(&names, actor.id)?;
+        if row.row != actor.source_row as usize || row.name_bytes != actor.name.as_bytes() {
+            return Err("Area actor differs from its unique source row.".into());
+        }
+    }
+    Ok(())
+}
+
+fn unique_candidate<'a, 'b>(
+    names: &'a EntityNames<'b>,
+    id: u32,
+) -> Result<&'a formats::entity_names::EntityName<'b>, String> {
+    let mut matches = names.candidates(id);
+    let row = matches.next().ok_or("Unknown area actor ID.")?;
+    if matches.next().is_some() || id <= 3 || row.name_bytes.is_empty() {
+        return Err("Ambiguous, reserved or unlabeled area actor ID.".into());
+    }
+    Ok(row)
+}
+
+pub fn convert(
+    source: SourceBinding,
+    entity_bytes: &[u8],
+    area_bytes: &[u8],
+    placements: &[Placement],
+    world: &CollisionWorld,
+) -> Result<Definition, String> {
+    convert_with_spawn(source, entity_bytes, area_bytes, placements, world, None)
+}
+
+pub fn convert_with_spawn(
+    source: SourceBinding,
+    entity_bytes: &[u8],
+    area_bytes: &[u8],
+    placements: &[Placement],
+    world: &CollisionWorld,
+    spawn: Option<Vec3>,
+) -> Result<Definition, String> {
+    if (placements.is_empty() && spawn.is_none()) || placements.len() > world_core::area::MAX_ACTORS
+    {
+        return Err("Area placement count exceeds bounds.".into());
+    }
+    let names = EntityNames::decode(entity_bytes).map_err(|e| e.to_string())?;
+    let areas = AreaNames::decode(area_bytes).map_err(|e| e.to_string())?;
+    let area = names
+        .inferred_area(&areas)
+        .ok_or("Unresolved source area association.")?;
+    if area.ordinal != source.area_ordinal {
+        return Err(
+            "Selected source names disagree with the asserted scene/area association.".into(),
+        );
+    }
+    let mut actors = Vec::with_capacity(placements.len());
+    for placement in placements {
+        let row = unique_candidate(&names, placement.id)?;
+        if !placement.home.is_finite() || placement.home.abs().max_element() > 1_000_000. {
+            return Err("Invalid authored actor placement.".into());
+        }
+        let ground = world
+            .ground(placement.home.xz(), placement.home.y + 0.6)
+            .filter(|g| (g.height - placement.home.y).abs() <= 0.6)
+            .ok_or("Authored actor placement has no nearby support.")?;
+        actors.push(Actor {
+            id: row.id,
+            source_row: row.row as u32,
+            name: String::from_utf8(row.name_bytes.to_vec()).map_err(|_| "Actor encoding")?,
+            home: Vec3::new(placement.home.x, ground.height, placement.home.z),
+            radius: placement.radius,
+            height: placement.height,
+            role: placement.role,
+        });
+    }
+    let binding = Binding {
+        scene: source.scene,
+        area_ordinal: area.ordinal,
+        entity_slot: source.entity_slot,
+        entity_source: fingerprint(entity_bytes),
+        area_source: fingerprint(area_bytes),
+    };
+    let definition = match spawn {
+        Some(spawn) => Definition::new_with_spawn(binding, actors, spawn),
+        None => Definition::new(binding, actors),
+    }?;
+    definition.validate_scene(source.scene, world)?;
+    verify_sources(&definition, entity_bytes, area_bytes)?;
+    Ok(definition)
+}
+
+pub fn read(path: &Path) -> Result<Definition, String> {
+    let mut bytes = Vec::new();
+    File::open(path)
+        .map_err(|e| format!("Open area definition: {e}"))?
+        .take(world_core::area::MAX_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Read bounded area definition: {e}"))?;
+    Definition::decode(&bytes)
+}
+
+/// Publish complete bytes exclusively; an existing path is never overwritten.
+/// Temp/output must be in the same directory. Caller chooses a private cache
+/// location outside the owned installation and repository.
+pub fn write(path: &Path, definition: &Definition) -> Result<(), String> {
+    write_payload(path, &definition.encode())
+}
+
+pub(crate) fn write_payload(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    #[cfg(unix)]
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::{
+        fs,
+        fs::OpenOptions,
+        io::Write,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let name = path
+        .file_name()
+        .ok_or("Area cache needs a filename.")?
+        .to_string_lossy();
+    let temp = path.with_file_name(format!(
+        ".{name}.{}-{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options
+        .open(&temp)
+        .map_err(|e| format!("Create private area temporary file: {e}"))?;
+    let result = (|| -> std::io::Result<()> {
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::hard_link(&temp, path)?;
+        Ok(())
+    })();
+    drop(file);
+    let _ = fs::remove_file(&temp);
+    result.map_err(|e| format!("Write area cache {}: {e}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn entities() -> Vec<u8> {
+        let mut b = Vec::new();
+        for (id, name) in [
+            (0u32, "none"),
+            (0x106e001, "Fixture"),
+            (0x106e002, "Other"),
+            (0x106e003, "Ambiguous"),
+            (0x106e003, "Alternative"),
+            (0x106e004, ""),
+        ] {
+            let mut row = [0; 32];
+            row[..name.len()].copy_from_slice(name.as_bytes());
+            row[28..].copy_from_slice(&id.to_le_bytes());
+            b.extend(row);
+        }
+        b
+    }
+    fn areas() -> Vec<u8> {
+        // Synthetic indexed message envelope; no owned payload fixture.
+        let rows: Vec<Vec<u8>> = (0..298)
+            .map(|i| {
+                let name = match i {
+                    0 => "unknown",
+                    100 => "West Ronfaure",
+                    109 => "Pashhow Marshlands",
+                    110 => "Rolanberry Fields",
+                    133 => "",
+                    297 => "Dynamis - Jeuno [D]",
+                    _ => "Fixture area",
+                };
+                let mut row = vec![0; (41 + name.len()).next_multiple_of(4)];
+                row[..16].copy_from_slice(&[1, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+                row[40..40 + name.len()].copy_from_slice(name.as_bytes());
+                row
+            })
+            .collect();
+        let size: usize = rows.iter().map(Vec::len).sum();
+        let mut b = vec![0; 64 + 298 * 8];
+        b[..8].copy_from_slice(b"d_msg\0\0\0");
+        for (at, value) in [
+            (8, 1u32),
+            (12, 3),
+            (16, 3),
+            (20, (b.len() + size) as u32),
+            (24, 64),
+            (28, 298 * 8),
+            (36, size as u32),
+            (40, 298),
+            (44, 1),
+        ] {
+            b[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        let mut offset = 0;
+        for (i, row) in rows.into_iter().enumerate() {
+            let at = 64 + i * 8;
+            b[at..at + 4].copy_from_slice(&(offset as u32).to_le_bytes());
+            b[at + 4..at + 8].copy_from_slice(&(row.len() as u32).to_le_bytes());
+            offset += row.len();
+            b.extend(row);
+        }
+        b
+    }
+    fn floor() -> CollisionWorld {
+        CollisionWorld::new([
+            [[-10., 0., -10.], [-10., 0., 10.], [10., 0., 10.]],
+            [[-10., 0., -10.], [10., 0., 10.], [10., 0., -10.]],
+        ])
+    }
+    fn source() -> SourceBinding {
+        SourceBinding {
+            scene: 71,
+            area_ordinal: 110,
+            entity_slot: 6830,
+        }
+    }
+    fn placement(id: u32) -> Placement {
+        Placement {
+            id,
+            home: Vec3::new(2., 0.2, 3.),
+            radius: 0.3,
+            height: 1.8,
+            role: Role::Hostile,
+        }
+    }
+    #[test]
+    fn ingest_retains_unique_source_identity_and_explicit_authored_policy() {
+        let e = entities();
+        let a = areas();
+        let d = convert(source(), &e, &a, &[placement(0x106e001)], &floor()).unwrap();
+        assert_eq!(d.binding().area_ordinal, 110);
+        assert_eq!(d.actors()[0].source_row, 1);
+        assert_eq!(d.actors()[0].home, Vec3::new(2., 0., 3.));
+        assert_eq!(d.actors()[0].name, "Fixture");
+        let wrong = SourceBinding {
+            area_ordinal: 109,
+            ..source()
+        };
+        assert!(convert(wrong, &e, &a, &[placement(0x106e001)], &floor()).is_err());
+        let copy = Definition::decode(&d.encode()).unwrap();
+        verify_sources(&copy, &e, &a).unwrap();
+        let mut changed = e.clone();
+        changed[32] = b'X';
+        assert!(verify_sources(&copy, &changed, &a).is_err());
+        let mut actors = d.actors().to_vec();
+        actors[0].source_row = 2;
+        let forged = Definition::new(d.binding(), actors).unwrap();
+        assert!(verify_sources(&forged, &e, &a).is_err());
+    }
+    #[test]
+    fn absent_ambiguous_empty_zero_and_unresolved_ids_do_not_spawn() {
+        let e = entities();
+        let a = areas();
+        for id in [0, 0x106e003, 0x106e004, 0x106e005] {
+            assert!(convert(source(), &e, &a, &[placement(id)], &floor()).is_err());
+        }
+        let mut mixed = e.clone();
+        mixed[60..64].copy_from_slice(&0x106d001u32.to_le_bytes());
+        assert!(convert(source(), &mixed, &a, &[placement(0x106d001)], &floor()).is_err());
+        for mut p in [placement(0x106e001); 3].into_iter().enumerate() {
+            match p.0 {
+                0 => p.1.home.y = 10.,
+                1 => p.1.home.x = 100.,
+                _ => p.1.home.z = f32::NAN,
+            }
+            assert!(convert(source(), &e, &a, &[p.1], &floor()).is_err());
+        }
+    }
+    #[test]
+    fn exclusive_file_roundtrip_preserves_existing_output_and_rejects_oversize() {
+        let d = convert(
+            source(),
+            &entities(),
+            &areas(),
+            &[placement(0x106e001)],
+            &floor(),
+        )
+        .unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "ffxi-area-test-{}-{}.bin",
+            std::process::id(),
+            d.identity()
+        ));
+        let _ = std::fs::remove_file(&path);
+        write(&path, &d).unwrap();
+        assert_eq!(read(&path).unwrap(), d);
+        assert!(write(&path, &d).is_err());
+        assert_eq!(read(&path).unwrap(), d);
+        std::fs::write(&path, vec![0; world_core::area::MAX_BYTES + 1]).unwrap();
+        assert!(read(&path).is_err());
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod town_vendor_owned_tests {
+    use formats::entity_names::{
+        AreaNames, EntityNames, AREA_MAX_BYTES, AREA_NAME_SLOT, MAX_BYTES,
+    };
+
+    /// re705/re707: every town shopkeeper (`content/npc/town-shops.tsv`) is
+    /// the unique owned row of its id in its zone's entity-name table, under
+    /// the same name. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn town_vendors_are_owned_entity_rows() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize, bound: usize| {
+            let path = formats::ftable::FileTables::path_for(root, &tables.resolve(slot).unwrap());
+            let bytes = std::fs::read(path).unwrap();
+            assert!(bytes.len() <= bound);
+            bytes
+        };
+        let area_bytes = read(AREA_NAME_SLOT, AREA_MAX_BYTES);
+        let areas = AreaNames::decode(&area_bytes).unwrap();
+        for v in world_core::town_vendors::vendors() {
+            let bytes = read(
+                formats::entity_names::zone_slot(u32::from(v.zone)) as usize,
+                MAX_BYTES,
+            );
+            let names = EntityNames::decode(&bytes).unwrap();
+            assert_eq!(
+                names.inferred_area(&areas).unwrap().ordinal,
+                v.zone,
+                "{}",
+                v.name
+            );
+            let rows: Vec<_> = names.candidates(v.id).collect();
+            assert_eq!(rows.len(), 1, "{}", v.name);
+            assert_eq!(rows[0].name_bytes, v.name.as_bytes(), "{}", v.name);
+        }
+    }
+
+    /// re797: every maw's own block in its zone's owned event script holds
+    /// the maw's warp event and, for a past maw, its add event; the "new"
+    /// event 500 of Batallia Downs, Rolanberry Fields and Sauromugue
+    /// Champaign (WotG mission 1) is in its zone's script. Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn maw_events_are_in_their_owned_blocks() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut checked = 0;
+        for maw in world_core::shadowreign::maws() {
+            let slot = formats::event::script_file_id(u32::from(maw.zone)) as usize;
+            let Some(found) = tables.resolve(slot) else {
+                continue;
+            };
+            let bytes = std::fs::read(formats::ftable::FileTables::path_for(root, &found)).unwrap();
+            let script = formats::event::script::ScriptFile::parse(&bytes).unwrap();
+            let block = script
+                .block(maw.id)
+                .unwrap_or_else(|| panic!("{:#010x}", maw.id));
+            let exact = |event: u16| block.entries.iter().any(|e| e.id == event);
+            assert!(exact(maw.warp), "{} warp {}", maw.zone, maw.warp);
+            if let Some(add) = maw.add {
+                assert!(exact(add), "{} add {add}", maw.zone);
+            }
+            if let Some(new) = maw.new {
+                assert!(
+                    script.joining(new).next().is_some(),
+                    "{} new {new}",
+                    maw.zone
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked >= 12, "{checked}");
+    }
+
+    /// re803: every Abyssea maw, service NPC and Veridical Conflux of
+    /// `abyssea.tsv` is its zone's owned entity of that name, and its own
+    /// event block holds its event (the maws' 218/107/100 and 200, the
+    /// surveyor's 2001 ..., the confluxes' 2132-2139); Joachim's quest events
+    /// 324-327 are in Port Jeuno's script. Returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn abyssea_sites_are_owned_entities_with_their_owned_events() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut sites: Vec<(u16, u32, String, u16)> = Vec::new();
+        for m in world_core::abyssea::maws() {
+            sites.push((m.zone, m.id, "Cavernous Maw".into(), m.event));
+        }
+        for s in world_core::abyssea::services() {
+            sites.push((s.zone, s.id, s.name.into(), s.event));
+        }
+        for c in world_core::abyssea::confluxes() {
+            sites.push((
+                c.zone,
+                c.id,
+                format!("Veridical Conflux #{:02}", c.n),
+                c.event,
+            ));
+        }
+        for (zone, id, name, event) in &sites {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(*zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(*id).collect();
+            assert_eq!(owned.len(), 1, "{id:#010x}");
+            assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            let script = formats::event::script::ScriptFile::parse(&read(
+                formats::event::script_file_id(u32::from(*zone)) as usize,
+            ))
+            .unwrap();
+            let block = script
+                .block(*id)
+                .unwrap_or_else(|| panic!("{id:#010x} has no event block"));
+            assert!(
+                block.entries.iter().any(|e| e.id == *event),
+                "{zone} {name} {event}"
+            );
+        }
+        // re810: 18 maws, 36 service NPCs and 75 confluxes.
+        assert_eq!(sites.len(), 129);
+        let jeuno = formats::event::script::ScriptFile::parse(&read(
+            formats::event::script_file_id(u32::from(world_core::abyssea::PORT_JEUNO)) as usize,
+        ))
+        .unwrap();
+        for event in [324u16, 325, 326, 327] {
+            assert!(jeuno.joining(event).next().is_some(), "246 {event}");
+        }
+    }
+
+    /// re750: every LandSandBoat row the engine places (`lsb_npcs::rows`,
+    /// after the owned-id map `content/npc/lsb-entities.tsv`) is the owned
+    /// row of its id in its zone's entity-name table, under the same name;
+    /// every Cavernous Maw `shadowreign` stands is too. Zones without an
+    /// owned name table are skipped. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn lsb_rows_are_owned_entity_rows() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut by_zone: std::collections::BTreeMap<u16, Vec<&world_core::lsb_npcs::Row>> =
+            Default::default();
+        for r in world_core::lsb_npcs::rows() {
+            by_zone.entry(r.zone).or_default().push(r);
+        }
+        let (mut checked, mut zones) = (0, 0);
+        for (zone, rows) in by_zone {
+            let Some(found) =
+                tables.resolve(formats::entity_names::zone_slot(u32::from(zone)) as usize)
+            else {
+                continue;
+            };
+            let bytes = std::fs::read(formats::ftable::FileTables::path_for(root, &found)).unwrap();
+            let Ok(names) = EntityNames::decode(&bytes) else {
+                continue;
+            };
+            zones += 1;
+            for r in rows {
+                let owned: Vec<_> = names.candidates(r.id).collect();
+                assert_eq!(owned.len(), 1, "{:#010x} {}", r.id, r.name);
+                assert_eq!(owned[0].name_bytes, r.name.as_bytes(), "{:#010x}", r.id);
+                checked += 1;
+            }
+        }
+        assert!(
+            zones >= 30 && checked > 3000,
+            "{zones} zones, {checked} rows"
+        );
+        // re797: every maw of the table (today's and the [S] twins) is its
+        // zone's owned "Cavernous Maw" row.
+        for maw in world_core::shadowreign::maws() {
+            let bytes = std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::entity_names::zone_slot(u32::from(maw.zone)) as usize)
+                    .unwrap(),
+            ))
+            .unwrap();
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(maw.id).collect();
+            assert_eq!(owned.len(), 1, "{:#010x}", maw.id);
+            assert_eq!(owned[0].name_bytes, b"Cavernous Maw", "{:#010x}", maw.id);
+        }
+    }
+
+    /// re752: every field spawn (`world_core::field_spawns`, LandSandBoat's
+    /// and the spread) is the owned row of its id in its zone's entity-name
+    /// table, under its name and source row, and its home is floor of the
+    /// zone's owned collision (the terrain mesh of the zone's DAT, under the
+    /// scene's own rule): ground within 0.3 m below the feet, where the
+    /// motion rules let its body stand. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn field_spawns_are_owned_rows_on_owned_floor() {
+        use glam::{Vec2, Vec3Swizzles};
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let spawns = world_core::field_spawns::table().unwrap();
+        let mut zones: Vec<u16> = spawns.iter().map(|s| s.zone).collect();
+        zones.dedup();
+        let (mut checked, mut failures) = (0, Vec::new());
+        for zone in zones {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            for s in world_core::field_spawns::zone_spawns(zone) {
+                let rows: Vec<_> = names.candidates(s.id).collect();
+                assert_eq!(rows.len(), 1, "{:#010x} {}", s.id, s.name);
+                assert_eq!(rows[0].name_bytes, s.name.as_bytes(), "{:#010x}", s.id);
+                assert_eq!(rows[0].row as u32, s.source_row, "{:#010x}", s.id);
+                let ground = world.ground(Vec2::new(s.home.x, s.home.z), s.home.y + 0.3);
+                if !ground.is_some_and(|g| (g.height - s.home.y).abs() <= 0.3)
+                    || !world_core::area_motion::stands(&world, s.radius, s.height, s.home)
+                {
+                    failures.push(format!(
+                        "{zone} {:#010x} {} {:?}",
+                        s.id,
+                        s.name,
+                        s.home.xz()
+                    ));
+                }
+                checked += 1;
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} of {checked}: {failures:?}",
+            failures.len()
+        );
+        assert!(checked > 1000, "{checked}");
+    }
+
+    /// re707/re710: every authored shop spot stands on the zone's owned
+    /// collision (the terrain mesh the play files carry): floor within
+    /// 0.3 m, a body fits there and has head room. Its authored customer spot
+    /// is standable floor at the same level (0.3 m), within the authority's
+    /// talk/buy range (2.5 m) and in its sight line (the collision segment
+    /// 1 m over both feet, as `shop_range_blocker` tests it), the shopkeeper
+    /// faces it (within 35 degrees), and it lies on the zone's walkable
+    /// network (walked backwards from it over the faces and steps the player
+    /// controller takes, normal.y >= 0.65, rises up to 0.5 m and drops up to
+    /// 1 m, 2,000 cells (500 m² of floor) reach it, so it is
+    /// not a closed pocket: the upstairs shops are reached by their stair
+    /// ramps). In the zone's drawn mesh as the client draws it there (the
+    /// placed models with the sub-area the client's box follow has loaded
+    /// there, `zone::entered_sub_area`, `zone::drawn_mesh`; where the boxes do
+    /// not decide it, both with no interior and with every interior loaded,
+    /// re718), neither body stands inside
+    /// a drawn shape, and a
+    /// `counter` shopkeeper has a level drawn counter between itself and the
+    /// customer (`town_vendors::across_counter`); an `open` one has nothing
+    /// drawn in between. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn town_vendor_spots_stand_on_owned_collision_within_reach() {
+        use glam::{Vec2, Vec3};
+        use world_core::town_vendors as tv;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let literal = std::fs::read(root.join("ROM/0/75.DAT")).unwrap();
+        let calibration = std::fs::read(root.join("ROM/0/126.DAT")).unwrap();
+        let mut zones: Vec<u16> = tv::vendors()
+            .iter()
+            .filter(|v| v.spot.is_some())
+            .map(|v| v.zone)
+            .collect();
+        zones.sort_unstable();
+        zones.dedup();
+        let (mut checked, mut counters) = (0, 0);
+        let mut failures: Vec<String> = Vec::new();
+        macro_rules! check {
+            ($cond:expr, $($fmt:tt)+) => {
+                let held: bool = $cond;
+                if !held {
+                    failures.push(format!($($fmt)+));
+                }
+            };
+        }
+        for zone in zones {
+            let bytes = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&bytes).unwrap();
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            // The drawn world as the client draws it at each shop (re718): the
+            // zone's model with the sub-area the client's own box follow has
+            // loaded there (`zone::entered_sub_area`). Where the boxes do not
+            // decide it (open floor: the slot keeps whatever was entered
+            // last), the shop must hold both with no interior and with every
+            // interior loaded (every stand-in hidden). One world per set of
+            // loaded areas.
+            let boxes = formats::sub_area::zone_boxes(&bytes).unwrap();
+            let mut areas: Vec<u16> = boxes.iter().map(|b| b.area).filter(|a| *a != 0).collect();
+            areas.sort_unstable();
+            areas.dedup();
+            let loaded = |s: &tv::Spot| -> Vec<Vec<u16>> {
+                let c = world
+                    .ground(s.customer, s.position.y + 0.3)
+                    .map_or(Vec3::new(s.customer.x, s.position.y, s.customer.y), |g| {
+                        Vec3::new(s.customer.x, g.height, s.customer.y)
+                    });
+                match crate::zone::entered_sub_area(&boxes, &world, c, 20_000) {
+                    Some(area) => vec![area.into_iter().collect()],
+                    None => vec![Vec::new(), areas.clone()],
+                }
+            };
+            let mut drawn_worlds = std::collections::HashMap::new();
+            for set in tv::area_vendors(zone)
+                .filter_map(|v| v.spot.as_ref().map(loaded))
+                .flatten()
+            {
+                drawn_worlds.entry(set.clone()).or_insert_with(|| {
+                    let files: Vec<(u16, Vec<u8>)> = set
+                        .iter()
+                        .map(|a| (*a, read(formats::event::sub_area_file(*a) as usize)))
+                        .collect();
+                    let subs: Vec<(u16, &[u8])> =
+                        files.iter().map(|(a, f)| (*a, f.as_slice())).collect();
+                    let mesh =
+                        crate::zone::drawn_mesh(&bytes, &literal, &calibration, &subs).unwrap();
+                    tv::drawn_world(
+                        mesh.indices
+                            .as_chunks::<3>()
+                            .0
+                            .iter()
+                            .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+                    )
+                });
+            }
+            let walk = |from: Vec3, limit: usize| -> usize {
+                let key = |p: Vec2| ((p.x * 2.).round() as i32, (p.y * 2.).round() as i32);
+                let mut seen = std::collections::HashSet::new();
+                let start = Vec2::new((from.x * 2.).round() / 2., (from.z * 2.).round() / 2.);
+                seen.insert(key(start));
+                let mut todo = std::collections::VecDeque::from([(start, from.y)]);
+                while let Some((p, h)) = todo.pop_front() {
+                    if seen.len() >= limit {
+                        break;
+                    }
+                    for n in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
+                        let q = p + n * 0.5;
+                        if seen.contains(&key(q)) {
+                            continue;
+                        }
+                        // Walked backwards: from q the player reaches this
+                        // cell by a rise of at most 0.5 m or a drop of at
+                        // most 1 m.
+                        let Some(g) = world.ground(q, h + 1.0) else {
+                            continue;
+                        };
+                        if g.height < h - 0.5
+                            || g.normal.y < 0.65
+                            || !world.can_stand(Vec3::new(q.x, g.height, q.y), 0.3)
+                        {
+                            continue;
+                        }
+                        seen.insert(key(q));
+                        todo.push_back((q, g.height));
+                    }
+                }
+                seen.len()
+            };
+            for v in tv::area_vendors(zone) {
+                let Some(spot) = v.spot else {
+                    continue;
+                };
+                check!(
+                    tv::spot_stands(&world, &spot),
+                    "{} does not stand at {:?}",
+                    v.name,
+                    spot.position
+                );
+                // The feet on the collision floor (within 0.3 m of the
+                // authored height, as `spot_stands` holds).
+                let p = world
+                    .ground(
+                        Vec2::new(spot.position.x, spot.position.z),
+                        spot.position.y + 0.3,
+                    )
+                    .map_or(spot.position, |g| {
+                        Vec3::new(spot.position.x, g.height, spot.position.z)
+                    });
+                let Some(g) = world.ground(spot.customer, p.y + 0.3) else {
+                    failures.push(format!("{}: no floor for the customer", v.name));
+                    continue;
+                };
+                let c = Vec3::new(spot.customer.x, g.height, spot.customer.y);
+                check!(
+                    (c.y - p.y).abs() <= 0.3 && g.normal.y > 0.85 && world.can_stand(c, 0.3),
+                    "{}: the customer cannot stand at {c:?}",
+                    v.name
+                );
+                check!(c.distance(p) <= 2.5, "{}: customer out of range", v.name);
+                check!(
+                    world.segment_hit(p + Vec3::Y, c + Vec3::Y).is_none(),
+                    "{}: customer out of sight",
+                    v.name
+                );
+                let to = c - p;
+                let facing = Vec2::new(spot.heading.sin(), spot.heading.cos());
+                check!(
+                    facing.dot(Vec2::new(to.x, to.z).normalize()) >= 35f32.to_radians().cos(),
+                    "{} does not face the customer",
+                    v.name
+                );
+                for set in loaded(&spot) {
+                    let drawn = &drawn_worlds[&set];
+                    check!(
+                        tv::drawn_clear(drawn, p, 0.3) && tv::drawn_clear(drawn, c, 0.3),
+                        "{}: a body stands inside a drawn shape (areas {set:?})",
+                        v.name
+                    );
+                    if spot.behind_counter {
+                        check!(
+                            tv::across_counter(drawn, p, c),
+                            "{}: no drawn counter before the customer (areas {set:?})",
+                            v.name
+                        );
+                    } else {
+                        let n = (to.length() / 0.1).ceil() as usize;
+                        check!(
+                            (1..n).all(|k| {
+                                let q = p + to * (k as f32 / n as f32);
+                                tv::drawn_rise(drawn, Vec3::new(q.x, p.y, q.z)).is_none()
+                            }),
+                            "{}: something drawn stands before the customer (areas {set:?})",
+                            v.name
+                        );
+                    }
+                }
+                if spot.behind_counter {
+                    counters += 1;
+                }
+                let reached = walk(c, 2000);
+                check!(
+                    reached >= 2000,
+                    "{}: the customer spot {c:?} reaches only {reached} cells",
+                    v.name
+                );
+                checked += 1;
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+        // re718: all 53 have a spot (Whitegate's three at their stalls), 52
+        // behind a drawn counter (Croumangue keeps his owned pose).
+        assert_eq!(
+            checked,
+            tv::vendors().iter().filter(|v| v.spot.is_some()).count()
+        );
+        assert!(
+            checked >= 53 && counters >= 52,
+            "{checked} spots, {counters} counters"
+        );
+    }
+}
+
+#[cfg(test)]
+mod warp_network_owned_tests {
+    //! re751: the teleport sites, arrivals, area names and menu text
+    //! (`world_core::warp_network`) against the owned data. Each returns early
+    //! without FFXI_DATA_DIR. The drawn-mesh clearance of every arrival is
+    //! the `warp_survey check drawn` attestation (too slow for a test: it
+    //! builds every zone's drawn mesh).
+    use formats::entity_names::{AreaNames, EntityNames, AREA_NAME_SLOT};
+    use world_core::warp_network as wn;
+
+    fn owned() -> Option<(std::path::PathBuf, formats::ftable::FileTables)> {
+        let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+        let tables = formats::ftable::FileTables::open(&root).unwrap();
+        Some((root, tables))
+    }
+    fn read(root: &std::path::Path, tables: &formats::ftable::FileTables, slot: usize) -> Vec<u8> {
+        std::fs::read(formats::ftable::FileTables::path_for(
+            root,
+            &tables.resolve(slot).unwrap(),
+        ))
+        .unwrap()
+    }
+
+    /// Every site of a carried area is the unique owned row of its id in its
+    /// zone's entity-name table, under the same name.
+    #[test]
+    fn warp_sites_are_owned_entity_rows() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        let mut checked = 0;
+        for s in wn::sites().iter().filter(|s| wn::carried(s.at.zone)) {
+            let bytes = read(
+                &root,
+                &tables,
+                formats::entity_names::zone_slot(u32::from(s.at.zone)) as usize,
+            );
+            let names = EntityNames::decode(&bytes).unwrap();
+            let rows: Vec<_> = names.candidates(s.id).collect();
+            assert_eq!(rows.len(), 1, "{} {:08x}", s.name, s.id);
+            assert_eq!(rows[0].name_bytes, s.name.as_bytes(), "{:08x}", s.id);
+            checked += 1;
+        }
+        assert!(checked >= 200, "{checked}");
+    }
+
+    /// Every site of a carried area has walkable floor under it on the
+    /// zone's owned collision (within 1.5 m) and every arrival stands there
+    /// (`warp_network::arrival`: floor within 0.3 m, a 0.3 m body, head room).
+    #[test]
+    fn warp_sites_and_arrivals_stand_on_owned_collision() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        let mut zones: Vec<u16> = wn::sites()
+            .iter()
+            .map(|s| s.at.zone)
+            .chain(wn::destinations().iter().map(|d| d.arrival.zone))
+            .filter(|z| wn::carried(*z))
+            .collect();
+        zones.sort_unstable();
+        zones.dedup();
+        let (mut sites, mut arrivals) = (0, 0);
+        let mut failures = Vec::new();
+        for zone in zones {
+            let bytes = read(&root, &tables, formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&bytes).unwrap();
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            for s in wn::sites().iter().filter(|s| s.at.zone == zone) {
+                if wn::site_floor(&world, s.at).is_none() {
+                    failures.push(format!("{zone} site {}", s.name));
+                }
+                sites += 1;
+            }
+            for d in wn::destinations().iter().filter(|d| d.arrival.zone == zone) {
+                if wn::warp_arrival(&world, d).is_none() {
+                    failures.push(format!(
+                        "{zone} arrival {} (index {:#x})",
+                        d.label, d.key.index
+                    ));
+                }
+                arrivals += 1;
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+        assert!(sites >= 200 && arrivals >= 180, "{sites} {arrivals}");
+    }
+
+    /// re906: the Bastok route's undrawn quest markers stand on the zone's
+    /// owned collision (as `authority::crystal_war_actions::markers` places
+    /// them: floor within 2 m of the spot), or they would not be placed.
+    #[test]
+    fn the_bastok_route_markers_stand_on_owned_collision() {
+        use world_core::crystal_war::{Actor, ROWS};
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        let mut failures = Vec::new();
+        let mut checked = 0;
+        for r in ROWS.iter().filter(|r| {
+            matches!(
+                r.actor,
+                Actor::Sarcophagus
+                    | Actor::RedAxe
+                    | Actor::Monument
+                    | Actor::StonehousedAdit
+                    | Actor::SolitaryAnt
+                    | Actor::VunkerlQuestMarker
+                    | Actor::BeastmanEnsign
+                    | Actor::Hoarfang
+            )
+        }) {
+            let at = r.marker.unwrap();
+            let bytes = read(
+                &root,
+                &tables,
+                formats::ftable::zone_slot(u32::from(r.zone)),
+            );
+            let mesh = crate::zone::terrain_mesh(&bytes).unwrap();
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            let g = world.ground(glam::Vec2::new(at[0], at[2]), at[1] + 2.);
+            if !g.is_some_and(|g| (g.height - at[1]).abs() <= 2.) {
+                failures.push(format!(
+                    "{} {:?} ground {:?}",
+                    r.name,
+                    at,
+                    g.map(|g| g.height)
+                ));
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 8);
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// The menu area names are the owned area-name table's.
+    #[test]
+    fn warp_area_names_are_owned() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        let bytes = read(&root, &tables, AREA_NAME_SLOT);
+        let areas = AreaNames::decode(&bytes).unwrap();
+        let mut n = 0;
+        for d in wn::destinations() {
+            let name = wn::area_name(d.arrival.zone).unwrap();
+            assert_eq!(
+                areas.get(d.arrival.zone),
+                Some(name.as_bytes()),
+                "{}",
+                d.label
+            );
+            n += 1;
+        }
+        assert!(n >= 200);
+    }
+
+    /// re871: every row of the area-name table (the warp menus' and the
+    /// event text's area names) is the owned area-name table's name.
+    #[test]
+    fn every_area_name_row_is_owned() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        let bytes = read(&root, &tables, AREA_NAME_SLOT);
+        let areas = AreaNames::decode(&bytes).unwrap();
+        let mut n = 0;
+        for line in wn::AREA_NAMES_SOURCE
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (zone, name) = line.split_once('\t').unwrap();
+            let zone: u16 = zone.parse().unwrap();
+            assert_eq!(
+                areas.get(zone).map(String::from_utf8_lossy),
+                Some(name.into()),
+                "{zone}"
+            );
+            n += 1;
+        }
+        assert!(n >= 160, "{n}");
+    }
+
+    /// re907: every undrawn Seekers of Adoulin chapter-3 talk target (re871's
+    /// and re907's Signs of a Struggle) is the unique owned row of its id in
+    /// its zone's entity-name table, under its name.
+    #[test]
+    fn soa_chapter_three_actors_are_owned_rows() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        use world_core::soa::{chapter_three, chapter_three_late};
+        for (zone, id, name, _) in chapter_three::ACTORS
+            .iter()
+            .chain(chapter_three_late::ACTORS.iter())
+        {
+            let bytes = read(
+                &root,
+                &tables,
+                formats::entity_names::zone_slot(u32::from(*zone)) as usize,
+            );
+            let names = EntityNames::decode(&bytes).unwrap();
+            let rows: Vec<_> = names.candidates(*id).collect();
+            assert_eq!(rows.len(), 1, "{id:#010x} {name}");
+            assert_eq!(rows[0].name_bytes, name.as_bytes(), "{id:#010x}");
+        }
+    }
+
+    /// The menu text is the owned event text (or one of its options).
+    #[test]
+    fn warp_menu_text_is_owned_event_text() {
+        let Some((root, tables)) = owned() else {
+            return;
+        };
+        use formats::event::text;
+        for (zone, message, expected) in wn::text::OWNED {
+            let slot = formats::event::message_file_id_english(zone) as usize;
+            let bytes = read(&root, &tables, slot);
+            let file = text::MessageFile::parse(&bytes).unwrap();
+            let page = text::format(
+                &text::tokens(file.get(message).unwrap()).unwrap(),
+                &text::Context::default(),
+            );
+            let joined = page
+                .pages
+                .iter()
+                .map(|p| p.0.trim_end_matches('\n'))
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(
+                joined == expected || page.options.iter().any(|o| o == expected),
+                "{zone}/{message}: {joined:?} {:?}",
+                page.options
+            );
+        }
+    }
+}

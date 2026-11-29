@@ -1,0 +1,28 @@
+# FFXI New Engine: the models of the Peculiar Glint scenes' cast, re924.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/castle_zvahl_baileys_s/npcs.yaml
+# (render.look of the `standard` and `door` entities that Castle Zvahl Baileys [S] events 2, 14 and 15 name;
+# a door look is written `door`).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of that data only (no code); see
+# docs/research/provenance.md (re924). Derived by <work-dir>/re924/extract_event_models.py.
+# Values unchanged; the id is the OWNED entity of the same name at the nearest index (the re750
+# rule: this install numbers these one below LandSandBoat), as event-looks.tsv (re915).
+# world_core::lsb_npcs::event_model reads it: such an actor draws with its own owned rig (an
+# `entity:` row of asset_cache monster_models.tsv) or, for the invisible marker looks 50 and 52,
+# or a door look, without a body; never as a copy of the player.
+# Columns: owned_id  lsb_id  name  model
+0108a298	0108a298	Iron Bar Gate	door
+0108a29a	0108a29a	Iron Bar Gate	door
+0108a2ae	0108a2af	Lilisette	2279
+0108a2bf	0108a2c0	Count Bifrons	741
+0108a2c0	0108a2c1	Shadow Lord	2172
+0108a2c5	0108a2c6	???	52
+0108a2ee	0108a2ef	Bukadaemon1	740
+0108a2ef	0108a2f0	Demon Suppressor	740
+0108a2f0	0108a2f1	Demon Befouler	752
+0108a2f1	0108a2f2	Bukadaemon4	752
+0108a2f2	0108a2f3	Bukadaemon5	755
+0108a2f3	0108a2f4	Bukadaemon6	755
+0108a2f4	0108a2f5	???	50
+0108a2f5	0108a2f6	02	50
+0108a2f6	0108a2f7	03	50

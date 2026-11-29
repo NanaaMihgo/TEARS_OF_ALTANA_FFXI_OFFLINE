@@ -1,0 +1,12 @@
+[package]
+name = "ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "UI framework: chat log, menus, hotbar, nameplates"
+
+[dependencies]
+log.workspace = true
+ab_glyph = "0.2.32"
+# re910: the bundled font's GPOS kerning (ab_glyph reads only a `kern` table).
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std", "opentype-layout"] }

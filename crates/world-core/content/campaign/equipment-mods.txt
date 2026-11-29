@@ -1,0 +1,38 @@
+# Effect and ranged endgame equipment modifiers (docs/LEVEL75_LEDGER.md,
+# JAB8 batch 2, "Effect and ranged endgame equipment").
+#
+# EVERY IDENTITY BELOW IS AN AUTHORED PLACEHOLDER AND ERA-UNVERIFIED. This
+# project owns no enumerated endgame item rows, so no row here asserts a retail
+# item name, item id or acquisition path; the ids sit in the reserved own-item
+# block 40036-40041, immediately above the artifact-chain placeholders
+# 40000-40035. Rebinding a row to an owned name and a dated page is separate
+# work: nothing here may be presented as retail truth.
+#
+# Ordinary acquisition is the authored level 70-75 vendor stock in endgame-gear.txt
+# (four rows on the armorer, two on the weapon vendor, authored prices, no resale).
+# A row is a real consumer only through an existing term: haste scales the
+# existing hasted cast completion and melee cadence, refresh/regain add to the
+# existing support resource pulse, enmity scales the existing actual
+# damage/heal enmity, and the ranged rows are ordinary launcher/ammunition
+# records on the existing ranged shot path. Equipping the authored item is the
+# only way a row applies. The table is content; the fixed EQG1 record reports
+# which rows the current loadout activates and is not a save revision or a
+# frozen extent.
+#
+# Columns: mod kind slot item level jobs magnitude damage delay stack ranged-kind
+# Magnitude is the effect amount for the four armor rows; the two ranged rows
+# carry their authored DMG in the damage column and a range-kind token.
+FFXI_EQUIPMENT_MODS 1
+record EQG1 revision1 fixed32 six-authored-modifiers in-memory-only no-save-extent
+policy own-item-block40036-40041 authored-placeholders era-unverified no-retail-name-claim
+policy level70-75 job-mask0x7ffffe authored-offline authored-endgame-vendor-stock-no-resale
+policy haste-scales-existing-hasted-cast-term-and-melee-cadence
+policy refresh-regain-add-to-existing-support-resource-pulse
+policy enmity-scales-existing-actual-damage-and-heal-enmity
+policy ranged-ammo-weapon-are-ordinary-records-on-the-existing-shot-path
+mod haste back 40036 70 7ffffe 15 0 0 1 none
+mod refresh waist 40037 70 7ffffe 3 0 0 1 none
+mod regain neck 40038 70 7ffffe 3 0 0 1 none
+mod enmity earleft 40039 70 7ffffe 10 0 0 1 none
+mod ranged.ammo ammo 40040 70 7ffffe 0 40 120 99 arrow
+mod ranged.weapon range 40041 70 7ffffe 0 60 360 1 bow

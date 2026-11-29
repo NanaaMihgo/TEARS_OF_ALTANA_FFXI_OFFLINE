@@ -1,0 +1,17 @@
+# Authored offline progression for future Ninja/Samurai packs. Item IDs, names,
+# DMG, delay, levels, masks and prices are placeholders, not retail metadata.
+# Katana NIN mask00002000; great katana SAM mask00001000. Single wield only.
+# id family level job-mask damage delay buy
+FFXI_BLADE_GEAR 1
+supplier 244 17776714
+policy five-tiers-per-family no-resale no-hidden-effects no-job-access-grant
+40100 katana 1 00002000 4 227 410
+40101 katana 15 00002000 10 227 3250
+40102 katana 30 00002000 18 227 10800
+40103 katana 50 00002000 28 227 27800
+40104 katana 70 00002000 38 227 52800
+40105 greatkatana 1 00001000 7 450 710
+40106 greatkatana 15 00001000 18 450 4050
+40107 greatkatana 30 00001000 32 450 12200
+40108 greatkatana 50 00001000 48 450 29800
+40109 greatkatana 70 00001000 65 450 55500

@@ -1,0 +1,139 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): sql/mob_pools.sql
+# (the alter egos' pool look model ids, through content/lsb/trusts.tsv).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): the model column and the names in the note column are
+# LandSandBoat's; see NOTICE and docs/research/provenance.md.
+# Modified: each look is bound to an owned model file, export rule and
+# converted fingerprint, which are ENGINE-AUTHORED (header below).
+#
+# FFXI New Engine: Trust alter-ego model table (re823). world_core::trust::MODELS,
+# asset_cache::trust_models.
+# Which owned model a Trust alter ego draws: its LandSandBoat pool look is the
+# client's model id in the alter-ego range (3000-3499: file slot = id + 96907
+# through the owned slot tables, formats::ftable::model_slot, read from the
+# owned client's model-slot routine). ENGINE-AUTHORED conversion metadata over
+# owned data: each row names the owned DAT, the export rule the probe accepted
+# (asset_cache::creature), and the converted fingerprint the bake checks.
+# Rows came from `monster_models probe` over every model of
+# content/lsb/trusts.tsv (<work-dir>/re823/probe-trust.txt);
+# left out (no owned rig the converter accepts): 3012 ROM/309/32.DAT; 3075 ROM/309/95.DAT; 3100 ROM/309/120.DAT; 3120 -; 3121 -.
+# Columns (the monster model table's): name family model source export scale
+#   identity confidence note
+trust-model:296	trust	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	medium	re823: LandSandBoat trust look 296: Abenzio (959); owned rig owned, 61 bones
+trust-model:3000	trust	3000	ROM/309/20.DAT	owned-layered	1.00	331fd18e785978fb	medium	re823: LandSandBoat trust look 3000: Shantotto (896); owned rig owned-layered, 93 bones
+trust-model:3001	trust	3001	ROM/309/21.DAT	owned-layered	1.00	f1b5bdf93c6020ed	medium	re823: LandSandBoat trust look 3001: Naji (897); owned rig owned-layered, 94 bones
+trust-model:3002	trust	3002	ROM/309/22.DAT	owned-layered	1.00	177dd14d45980105	medium	re823: LandSandBoat trust look 3002: Kupipi (898); owned rig owned-layered, 93 bones
+trust-model:3003	trust	3003	ROM/309/23.DAT	owned-layered	1.00	51758003d12a43ab	medium	re823: LandSandBoat trust look 3003: Excenmille (899); owned rig owned-layered, 99 bones
+trust-model:3004	trust	3004	ROM/309/24.DAT	owned-layered	1.00	81136dbbfd231843	medium	re823: LandSandBoat trust look 3004: Ayame (900); owned rig owned-layered, 97 bones
+trust-model:3005	trust	3005	ROM/309/25.DAT	owned-layered	1.00	9fd599e3de66502d	medium	re823: LandSandBoat trust look 3005: Nanaa Mihgo (901); owned rig owned-layered, 108 bones
+trust-model:3006	trust	3006	ROM/309/26.DAT	owned-layered	1.00	e1629fd565db6bdc	medium	re823: LandSandBoat trust look 3006: Curilla (902); owned rig owned-layered, 99 bones
+trust-model:3007	trust	3007	ROM/309/27.DAT	owned	1.00	c6e6048978e71822	medium	re823: LandSandBoat trust look 3007: Volker (903); owned rig owned, 94 bones
+trust-model:3008	trust	3008	ROM/309/28.DAT	owned	1.00	83d24bfa6f821f68	medium	re823: LandSandBoat trust look 3008: Ajido-Marujido (904); owned rig owned, 93 bones
+trust-model:3009	trust	3009	ROM/309/29.DAT	owned	1.00	acf4b7a52944a878	medium	re823: LandSandBoat trust look 3009: Trion (905); owned rig owned, 99 bones
+trust-model:3010	trust	3010	ROM/309/30.DAT	owned	1.00	6329c49ffbcdf7be	medium	re823: LandSandBoat trust look 3010: Zeid (906); owned rig owned, 107 bones
+trust-model:3011	trust	3011	ROM/309/31.DAT	owned	1.00	4b405be027382b4d	medium	re823: LandSandBoat trust look 3011: Lion (907); owned rig owned, 95 bones
+trust-model:3013	trust	3013	ROM/309/33.DAT	owned-layered	1.00	4fc233c62a805e84	medium	re823: LandSandBoat trust look 3013: Mihli Aliapoh (909); owned rig owned-layered, 108 bones
+trust-model:3014	trust	3014	ROM/309/34.DAT	owned-layered	1.00	fe1a9a2420dc8c14	medium	re823: LandSandBoat trust look 3014: Valaineral (910); owned rig owned-layered, 99 bones
+trust-model:3015	trust	3015	ROM/309/35.DAT	owned-layered	1.00	350c4f3cc83b8db4	medium	re823: LandSandBoat trust look 3015: Joachim (911); owned rig owned-layered, 94 bones
+trust-model:3016	trust	3016	ROM/309/36.DAT	owned-layered	1.00	546c775c09f8eda2	medium	re823: LandSandBoat trust look 3016: Naja Salaheem (912); owned rig owned-layered, 108 bones
+trust-model:3017	trust	3017	ROM/309/37.DAT	owned	1.00	d3c4e70769e602d9	medium	re823: LandSandBoat trust look 3017: Prishe (913); owned rig owned, 97 bones
+trust-model:3018	trust	3018	ROM/309/38.DAT	owned-layered	1.00	49a1554c12e2d4b5	medium	re823: LandSandBoat trust look 3018: Ulmia (914); owned rig owned-layered, 99 bones
+trust-model:3019	trust	3019	ROM/309/39.DAT	owned-layered	1.00	d0e39a160986d17b	medium	re823: LandSandBoat trust look 3019: Shikaree Z (915); owned rig owned-layered, 108 bones
+trust-model:3020	trust	3020	ROM/309/40.DAT	owned-layered	1.00	ad937c276cd0abba	medium	re823: LandSandBoat trust look 3020: Cherukiki (916); owned rig owned-layered, 93 bones
+trust-model:3021	trust	3021	ROM/309/41.DAT	owned-layered	1.00	8cef40a37dfe156a	medium	re823: LandSandBoat trust look 3021: Iron Eater (917); owned rig owned-layered, 107 bones
+trust-model:3022	trust	3022	ROM/309/42.DAT	owned	1.00	df1d00ac645f7595	medium	re823: LandSandBoat trust look 3022: Gessho (918); owned rig owned, 75 bones
+trust-model:3023	trust	3023	ROM/309/43.DAT	owned-layered	1.00	657d3129bd080c8a	medium	re823: LandSandBoat trust look 3023: Gadalar (919); owned rig owned-layered, 94 bones
+trust-model:3024	trust	3024	ROM/309/44.DAT	owned-layered	1.00	dbb3901d0379d79e	medium	re823: LandSandBoat trust look 3024: Rainemard (920); owned rig owned-layered, 99 bones
+trust-model:3025	trust	3025	ROM/309/45.DAT	owned-layered	1.00	7884881535e2b730	medium	re823: LandSandBoat trust look 3025: Ingrid (921); owned rig owned-layered, 97 bones
+trust-model:3026	trust	3026	ROM/309/46.DAT	owned	1.00	a297ad8fe1fc975d	medium	re823: LandSandBoat trust look 3026: Lehko Habhoka (922); owned rig owned, 117 bones
+trust-model:3027	trust	3027	ROM/309/47.DAT	owned	1.00	b1550d7ba66ff3ca	medium	re823: LandSandBoat trust look 3027: Nashmeira (923); owned rig owned, 92 bones
+trust-model:3028	trust	3028	ROM/309/48.DAT	owned-layered	1.00	a251061f459809fc	medium	re823: LandSandBoat trust look 3028: Zazarg (924); owned rig owned-layered, 107 bones
+trust-model:3029	trust	3029	ROM/309/49.DAT	owned	1.00	4fa847d8d7d232ab	medium	re823: LandSandBoat trust look 3029: Ovjang (925); owned rig owned, 67 bones
+trust-model:3030	trust	3030	ROM/309/50.DAT	owned	1.00	849ba172f7c37bf9	medium	re823: LandSandBoat trust look 3030: Mnejing (926); owned rig owned, 67 bones
+trust-model:3031	trust	3031	ROM/309/51.DAT	owned-interactable	1.00	ceece21486d58557	medium	re823: LandSandBoat trust look 3031: Sakura (927); owned rig owned-interactable, 55 bones
+trust-model:3032	trust	3032	ROM/309/52.DAT	owned-interactable	1.00	0fd14b71be6867f4	medium	re823: LandSandBoat trust look 3032: Luzaf (928); owned rig owned-interactable, 99 bones
+trust-model:3033	trust	3033	ROM/309/53.DAT	owned-layered	1.00	457e34758c856b21	medium	re823: LandSandBoat trust look 3033: Najelith (929); owned rig owned-layered, 97 bones
+trust-model:3034	trust	3034	ROM/309/54.DAT	owned-interactable	1.00	f59b60d0606e474e	medium	re823: LandSandBoat trust look 3034: Aldo (930); owned rig owned-interactable, 94 bones
+trust-model:3035	trust	3035	ROM/309/55.DAT	owned-npc	1.00	12383960b7a26543	medium	re823: LandSandBoat trust look 3035: Moogle (931); owned rig owned-npc, 47 bones
+trust-model:3036	trust	3036	ROM/309/56.DAT	owned	1.00	7c625101fde6fd86	medium	re823: LandSandBoat trust look 3036: Fablinix (932); owned rig owned, 56 bones
+trust-model:3037	trust	3037	ROM/309/57.DAT	owned	1.00	a940b6ea0cc6c6e9	medium	re823: LandSandBoat trust look 3037: Maat (933); owned rig owned, 80 bones
+trust-model:3038	trust	3038	ROM/309/58.DAT	owned-layered	1.00	72f51fc84e85bb21	medium	re823: LandSandBoat trust look 3038: D.Shantotto (934); owned rig owned-layered, 93 bones
+trust-model:3039	trust	3039	ROM/309/59.DAT	owned-interactable	1.00	99e126343001dfc7	medium	re823: LandSandBoat trust look 3039: Star Sibyl (935); owned rig owned-interactable, 80 bones
+trust-model:3040	trust	3040	ROM/309/60.DAT	owned-layered	1.00	9a5ca55968743f55	medium	re823: LandSandBoat trust look 3040: Karaha-Baruha (936); owned rig owned-layered, 93 bones
+trust-model:3041	trust	3041	ROM/309/61.DAT	owned-hidden-defeat	1.00	bc466b88cd0d0113	medium	re823: LandSandBoat trust look 3041: Cid (937); owned rig owned-hidden-defeat, 94 bones
+trust-model:3042	trust	3042	ROM/309/62.DAT	owned-hidden-defeat	1.00	64656c7d91b32873	medium	re823: LandSandBoat trust look 3042: Gilgamesh (938); owned rig owned-hidden-defeat, 94 bones
+trust-model:3043	trust	3043	ROM/309/63.DAT	owned-layered	1.00	c29738e09cb62b37	medium	re823: LandSandBoat trust look 3043: Areuhat (939); owned rig owned-layered, 99 bones
+trust-model:3044	trust	3044	ROM/309/64.DAT	owned-hidden-defeat	1.00	f20f7aa717726a53	medium	re823: LandSandBoat trust look 3044: Semih Lafihna (940); owned rig owned-hidden-defeat, 108 bones
+trust-model:3045	trust	3045	ROM/309/65.DAT	owned-layered	1.00	bcf1464dd61d05e8	medium	re823: LandSandBoat trust look 3045: Elivira (941); owned rig owned-layered, 97 bones
+trust-model:3046	trust	3046	ROM/309/66.DAT	owned-layered	1.00	bc027fa3e457a748	medium	re823: LandSandBoat trust look 3046: Noillurie (942); owned rig owned-layered, 99 bones
+trust-model:3047	trust	3047	ROM/309/67.DAT	owned-layered	1.00	1cf34c12b4fda7ad	medium	re823: LandSandBoat trust look 3047: Lhu Mhakaracca (943); owned rig owned-layered, 108 bones
+trust-model:3048	trust	3048	ROM/309/68.DAT	owned-layered	1.00	59f5bf5e06c63902	medium	re823: LandSandBoat trust look 3048: Ferreous Coffin (944); owned rig owned-layered, 107 bones
+trust-model:3049	trust	3049	ROM/309/69.DAT	owned	1.00	852e444a0be574d1	medium	re823: LandSandBoat trust look 3049: Lilisette (945); owned rig owned, 116 bones
+trust-model:3050	trust	3050	ROM/309/70.DAT	owned-layered	1.00	0200a4525a469eed	medium	re823: LandSandBoat trust look 3050: Mumor (946); owned rig owned-layered, 97 bones
+trust-model:3051	trust	3051	ROM/309/71.DAT	owned-layered	1.00	c4e1b1f455f3937c	medium	re823: LandSandBoat trust look 3051: Uka Totlihn (947); owned rig owned-layered, 108 bones
+trust-model:3052	trust	3052	ROM/309/72.DAT	owned	1.00	5617f0ab756d0f55	medium	re823: LandSandBoat trust look 3052: Excenmille [S] (1004); owned rig owned, 94 bones
+trust-model:3053	trust	3053	ROM/309/73.DAT	owned-layered	1.00	470590e391bfb09e	medium	re823: LandSandBoat trust look 3053: Klara (948); owned rig owned-layered, 97 bones
+trust-model:3054	trust	3054	ROM/309/74.DAT	owned-layered	1.00	c5664c895b3dde76	medium	re823: LandSandBoat trust look 3054: Romaa Mihgo (949); owned rig owned-layered, 108 bones
+trust-model:3055	trust	3055	ROM/309/75.DAT	owned-interactable	1.00	41fc66726cf3adc0	medium	re823: LandSandBoat trust look 3055: Kuyin Hathdenna (950); owned rig owned-interactable, 78 bones
+trust-model:3056	trust	3056	ROM/309/76.DAT	owned-layered	1.00	799757522f840f57	medium	re823: LandSandBoat trust look 3056: Rahal (951); owned rig owned-layered, 99 bones
+trust-model:3057	trust	3057	ROM/309/77.DAT	owned-layered	1.00	a459f0f4e694fe36	medium	re823: LandSandBoat trust look 3057: Koru-Moru (952); owned rig owned-layered, 93 bones
+trust-model:3058	trust	3058	ROM/309/78.DAT	owned-layered	1.00	531b807d0c70bf06	medium	re823: LandSandBoat trust look 3058: Pieuje (UC) (953); owned rig owned-layered, 99 bones
+trust-model:3059	trust	3059	ROM/309/79.DAT	owned-layered	1.00	d5c527e94b12f505	medium	re823: LandSandBoat trust look 3059: Flaviria (UC) (957); owned rig owned-layered, 99 bones
+trust-model:3060	trust	3060	ROM/309/80.DAT	owned-layered	1.00	5335426b321d3f73	medium	re823: LandSandBoat trust look 3060: Invincible Shld (UC) (954); owned rig owned-layered, 107 bones
+trust-model:3061	trust	3061	ROM/309/81.DAT	owned-layered	1.00	87c6076682e6b62c	medium	re823: LandSandBoat trust look 3061: Apururu (UC) (955); owned rig owned-layered, 93 bones
+trust-model:3062	trust	3062	ROM/309/82.DAT	owned-layered	1.00	33a884fd67c293d6	medium	re823: LandSandBoat trust look 3062: Jakoh Wahcondalo (UC) (956); owned rig owned-layered, 108 bones
+trust-model:3063	trust	3063	ROM/309/83.DAT	owned-layered	1.00	cefdaeb4be6a6a78	medium	re823: LandSandBoat trust look 3063: Ayame (UC) (1005); owned rig owned-layered, 97 bones
+trust-model:3064	trust	3064	ROM/309/84.DAT	owned	1.00	1657e7cad971a018	medium	re823: LandSandBoat trust look 3064: Maat (UC) (1006); owned rig owned, 80 bones
+trust-model:3065	trust	3065	ROM/309/85.DAT	owned-interactable	1.00	9789f64ea966a7fb	medium	re823: LandSandBoat trust look 3065: Aldo (UC) (1007); owned rig owned-interactable, 94 bones
+trust-model:3066	trust	3066	ROM/309/86.DAT	owned-layered	1.00	91ad2d184dd0749f	medium	re823: LandSandBoat trust look 3066: Naja Salaheem (UC) (1008); owned rig owned-layered, 108 bones
+trust-model:3067	trust	3067	ROM/309/87.DAT	owned	1.00	58975c630956672d	medium	re823: LandSandBoat trust look 3067: Babban (958); owned rig owned, 33 bones
+trust-model:3069	trust	3069	ROM/309/89.DAT	owned-layered	1.00	487bc3386db16af9	medium	re823: LandSandBoat trust look 3069: Rughadjeen (960); owned rig owned-layered, 99 bones
+trust-model:3070	trust	3070	ROM/309/90.DAT	owned-layered	1.00	60cc13af0ce60eed	medium	re823: LandSandBoat trust look 3070: Kukki-Chebukki (961); owned rig owned-layered, 93 bones
+trust-model:3071	trust	3071	ROM/309/91.DAT	owned-layered	1.00	36f35b141e0ce54d	medium	re823: LandSandBoat trust look 3071: Margret (962); owned rig owned-layered, 97 bones
+trust-model:3072	trust	3072	ROM/309/92.DAT	owned	1.00	3fe21af8d4d155c3	medium	re823: LandSandBoat trust look 3072: Chacharoon (963); owned rig owned, 81 bones
+trust-model:3073	trust	3073	ROM/309/93.DAT	owned-layered	1.00	851b04e5ee50d8f4	medium	re823: LandSandBoat trust look 3073: Lhe Lhangavo (964); owned rig owned-layered, 108 bones
+trust-model:3074	trust	3074	ROM/309/94.DAT	owned	1.00	4a8dcabd05ebcacc	medium	re823: LandSandBoat trust look 3074: Arciela (965); owned rig owned, 119 bones
+trust-model:3076	trust	3076	ROM/309/96.DAT	owned-layered	1.00	470c7544211c6fd9	medium	re823: LandSandBoat trust look 3076: Qultada (967); owned rig owned-layered, 99 bones
+trust-model:3077	trust	3077	ROM/309/97.DAT	owned-layered	1.00	0c50aba6c75a127d	medium	re823: LandSandBoat trust look 3077: Adelheid (968); owned rig owned-layered, 97 bones
+trust-model:3078	trust	3078	ROM/309/98.DAT	owned-layered	1.00	e6af08c2ed7bcb83	medium	re823: LandSandBoat trust look 3078: Amchuchu (969); owned rig owned-layered, 93 bones
+trust-model:3079	trust	3079	ROM/309/99.DAT	owned-interactable	1.00	0fb9d1f9fbc793d7	medium	re823: LandSandBoat trust look 3079: Brygid (970); owned rig owned-interactable, 68 bones
+trust-model:3080	trust	3080	ROM/309/100.DAT	owned-layered	1.00	460255c3f006761f	medium	re823: LandSandBoat trust look 3080: Mildaurion (971); owned rig owned-layered, 97 bones
+trust-model:3081	trust	3081	ROM/309/101.DAT	owned	1.00	d6f2d3e697f99455	medium	re823: LandSandBoat trust look 3081: Lion II (1009); owned rig owned, 95 bones
+trust-model:3082	trust	3082	ROM/309/102.DAT	owned	1.00	500a01975c11b506	medium	re823: LandSandBoat trust look 3082: Prishe II (1011); owned rig owned, 97 bones
+trust-model:3083	trust	3083	ROM/309/103.DAT	owned	1.00	dc63fa93adaedb8c	medium	re823: LandSandBoat trust look 3083: Nashmeira II (1012); owned rig owned, 92 bones
+trust-model:3084	trust	3084	ROM/309/104.DAT	owned	1.00	e14a3a9e5b69ffad	medium	re823: LandSandBoat trust look 3084: Lilisette II (1013); owned rig owned, 116 bones
+trust-model:3085	trust	3085	ROM/309/105.DAT	owned	1.00	76b1a239e1ad332d	medium	re823: LandSandBoat trust look 3085: Arciela II (1017); owned rig owned, 119 bones
+trust-model:3086	trust	3086	ROM/309/106.DAT	owned	1.00	389cc9190cfbbbc7	medium	re823: LandSandBoat trust look 3086: Zeid II (1010); owned rig owned, 107 bones
+trust-model:3087	trust	3087	ROM/309/107.DAT	owned-layered	1.00	ea29f0330ff023a6	medium	re823: LandSandBoat trust look 3087: Halver (972); owned rig owned-layered, 99 bones
+trust-model:3088	trust	3088	ROM/309/108.DAT	owned-layered	1.00	ada12598b89e750e	medium	re823: LandSandBoat trust look 3088: Rongelouts (973); owned rig owned-layered, 99 bones
+trust-model:3089	trust	3089	ROM/309/109.DAT	owned-layered	1.00	3c28a88915f57298	medium	re823: LandSandBoat trust look 3089: Leonoyne (974); owned rig owned-layered, 99 bones
+trust-model:3090	trust	3090	ROM/309/110.DAT	owned-interactable	1.00	537e24cdf269e1af	medium	re823: LandSandBoat trust look 3090: Maximilian (975); owned rig owned-interactable, 94 bones
+trust-model:3091	trust	3091	ROM/309/111.DAT	owned-layered	1.00	690eccb98510f732	medium	re823: LandSandBoat trust look 3091: Kayeel-Payeel (976); owned rig owned-layered, 93 bones
+trust-model:3092	trust	3092	ROM/309/112.DAT	owned-layered	1.00	7d02e1b0f85de4cc	medium	re823: LandSandBoat trust look 3092: Robel-Akbel (977); owned rig owned-layered, 93 bones
+trust-model:3093	trust	3093	ROM/309/113.DAT	owned-npc	1.00	87fd9a748ad15a2e	medium	re823: LandSandBoat trust look 3093: Kupofried (978); owned rig owned-npc, 47 bones
+trust-model:3094	trust	3094	ROM/309/114.DAT	owned-hidden-defeat	1.00	d87dbe35366d4948	medium	re823: LandSandBoat trust look 3094: Selh'teus (979); owned rig owned-hidden-defeat, 116 bones
+trust-model:3095	trust	3095	ROM/309/115.DAT	owned-layered	1.00	68433a395d5be729	medium	re823: LandSandBoat trust look 3095: Yoran-Oran (UC) (980); owned rig owned-layered, 93 bones
+trust-model:3096	trust	3096	ROM/309/116.DAT	owned-layered	1.00	9ee01b4dd963c821	medium	re823: LandSandBoat trust look 3096: Sylvie (UC) (981); owned rig owned-layered, 97 bones
+trust-model:3097	trust	3097	ROM/309/117.DAT	owned-hidden-defeat	1.00	7a047a63d04174ff	medium	re823: LandSandBoat trust look 3097: Tenzen II (1014); owned rig owned-hidden-defeat, 94 bones
+trust-model:3098	trust	3098	ROM/309/118.DAT	owned-layered	1.00	88f62413e3a1bd7e	medium	re823: LandSandBoat trust look 3098: Abquhbah (982); owned rig owned-layered, 94 bones
+trust-model:3099	trust	3099	ROM/309/119.DAT	owned-hidden-defeat	1.00	bbe1098aa590959c	medium	re823: LandSandBoat trust look 3099: Balamor (983); owned rig owned-hidden-defeat, 116 bones
+trust-model:3101	trust	3101	ROM/309/121.DAT	owned	1.00	b67e8816f840ea72	medium	re823: LandSandBoat trust look 3101: Rosulatia (985); owned rig owned, 114 bones
+trust-model:3102	trust	3102	ROM/309/122.DAT	owned-layered	1.00	085cb232fa7c7de2	medium	re823: LandSandBoat trust look 3102: Ingrid II (1016); owned rig owned-layered, 97 bones
+trust-model:3103	trust	3103	ROM/309/123.DAT	owned-hidden-defeat	1.00	2292c3c751925547	medium	re823: LandSandBoat trust look 3103: Teodor (986); owned rig owned-hidden-defeat, 119 bones
+trust-model:3104	trust	3104	ROM/309/124.DAT	owned	1.00	c08a473044792413	medium	re823: LandSandBoat trust look 3104: Mumor II (1015); owned rig owned, 97 bones
+trust-model:3105	trust	3105	ROM/309/125.DAT	owned	1.00	ee288ad47c94988d	medium	re823: LandSandBoat trust look 3105: Ullegore (987); owned rig owned, 106 bones
+trust-model:3106	trust	3106	ROM/309/126.DAT	owned-layered	1.00	2b3d72ee37560762	medium	re823: LandSandBoat trust look 3106: Makki-Chebukki (988); owned rig owned-layered, 93 bones
+trust-model:3107	trust	3107	ROM/309/127.DAT	owned	1.00	037ae4b7032c94c3	medium	re823: LandSandBoat trust look 3107: King Of Hearts (989); owned rig owned, 43 bones
+trust-model:3108	trust	3108	ROM/310/0.DAT	owned-hidden-defeat	1.00	d08ac5d18834fe33	medium	re823: LandSandBoat trust look 3108: Morimar (990); owned rig owned-hidden-defeat, 107 bones
+trust-model:3109	trust	3109	ROM/310/1.DAT	owned-hidden-defeat	1.00	9a65125036e3018d	medium	re823: LandSandBoat trust look 3109: Darrcuiln (991); owned rig owned-hidden-defeat, 116 bones
+trust-model:3110	trust	3110	ROM/310/2.DAT	owned-hidden-defeat	1.00	2ac81fdc81dc571a	medium	re823: LandSandBoat trust look 3110: Shantotto II (1019); owned rig owned-hidden-defeat, 108 bones
+trust-model:3111	trust	3111	ROM/310/3.DAT	owned	1.00	3c136d6b26941708	medium	re823: LandSandBoat trust look 3111: Iroha (997); owned rig owned, 119 bones
+trust-model:3112	trust	3112	ROM/310/4.DAT	owned	1.00	6c04a1ca651cb8c5	medium	re823: LandSandBoat trust look 3112: Iroha II (1018); owned rig owned, 119 bones
+trust-model:3113	trust	3113	ROM/310/5.DAT	owned	1.00	cb44744eee8cfbaf	medium	re823: LandSandBoat trust look 3113: Ark HM (992); owned rig owned, 94 bones
+trust-model:3114	trust	3114	ROM/310/6.DAT	owned	1.00	d447de261c216d98	medium	re823: LandSandBoat trust look 3114: Ark EV (993); owned rig owned, 99 bones
+trust-model:3115	trust	3115	ROM/310/7.DAT	owned	1.00	531a0b725c7037a1	medium	re823: LandSandBoat trust look 3115: Ark MR (994); owned rig owned, 108 bones
+trust-model:3116	trust	3116	ROM/310/8.DAT	owned	1.00	ed3bfd3272081dd5	medium	re823: LandSandBoat trust look 3116: Ark TT (995); owned rig owned, 93 bones
+trust-model:3117	trust	3117	ROM/310/9.DAT	owned	1.00	b4510bdf5510a7d2	medium	re823: LandSandBoat trust look 3117: Ark GK (996); owned rig owned, 107 bones
+trust-model:3118	trust	3118	ROM/310/10.DAT	owned	1.00	db25bcb7750bd6bf	medium	re823: LandSandBoat trust look 3118: Ygnas (998); owned rig owned, 80 bones
+trust-model:3119	trust	3119	ROM/310/11.DAT	owned-interactable	1.00	e9fe1bae7bda43c1	medium	re823: LandSandBoat trust look 3119: Cornelia (1002); owned rig owned-interactable, 84 bones

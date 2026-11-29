@@ -1,0 +1,19 @@
+# Categories: https://www.playonline.com/ff11eu/guide/development/census/09/4.html
+# Reward reduction verified March2008. Other magnitudes and point costs are authored.
+FFXI_BEASTMASTER_MERITS 1
+record BSW1 revision1 fixed64 earned-not-granted six-AF-nine-merits-quested-Axe
+category group1 BST row-cap5 total-cap10 cost1 level75
+category group2 BST row-cap5 total-cap10 cost1 level75
+merit 1 killereffects Killer_Effects
+merit 1 rewardrecast Reward_Recast
+merit 1 callbeastrecast Call_Beast_Recast
+merit 1 sicrecast Sic_Recast
+merit 1 tamerecast Tame_Recast
+merit 2 feralhowl Feral_Howl
+merit 2 killerinstinct Killer_Instinct
+merit 2 beastaffinity Beast_Affinity
+merit 2 beasthealer Beast_Healer
+policy shared-earned-pool staged-spend-and-respec independent-group-totals no-free-ranks
+policy verified-Mar2008-Reward-minus3seconds-per-rank other-G1-magnitudes-authored
+policy authored-G1-Killer-plus1percent CallBeast-minus10seconds SicReady-minus2seconds Tame-minus20seconds
+policy pre2012-FeralHowl-KillerInstinct900seconds extra-ranks-minus150seconds BeastAffinity-plus2cap max75 BeastHealer-plus1regen-per-rank

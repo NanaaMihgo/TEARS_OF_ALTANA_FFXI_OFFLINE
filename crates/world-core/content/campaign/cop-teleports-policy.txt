@@ -1,0 +1,5 @@
+FFXI_COP_TELEPORTS_POLICY 1
+scope Chains-of-Promathia-chapter-8 talk-triggered-host-teleports Sueleen Auroral-Updraft Crystalline-Field Particle-Gate Gate-of-the-Gods session-actors
+requires cop-policy Chains-of-Promathia-chapter-8-catalog
+passages ChapterEightPassage-rows host-only refused-on-foot gates-7-5-8-1-8-2-unchanged
+record no-save-format-change no-population-change no-grants

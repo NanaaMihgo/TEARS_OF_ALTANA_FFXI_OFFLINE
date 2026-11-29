@@ -1,0 +1,8 @@
+# Offline starter supplies; stock, prices and Westgate location are authored.
+# Valeriano retail stock/conquest conditions are not implemented.
+actor 0x010e6080
+856 0 20
+2 5 0
+16465 40 0
+16535 40 0
+17088 40 0

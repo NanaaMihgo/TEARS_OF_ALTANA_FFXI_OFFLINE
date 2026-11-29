@@ -1,0 +1,7 @@
+# Offline shop offers authored for this campaign; not retail seller or price claims.
+# Erase scroll item 4751 is provisional community-roster identity, not owned-client certified.
+FFXI_STATUS_RECOVERY_SUPPLY 1
+source 1 spell.stona.southern 230 17719424 4626 gil 4000 no-resale
+source 1 spell.viruna.southern 230 17719424 4627 gil 4800 no-resale
+source 1 spell.erase.mhaura 230 17797132 4751 gil 16000 no-resale authored-offline-price
+policy erase-single-target priority-silence-paralyze-poison-blind-petrify-virus-curse

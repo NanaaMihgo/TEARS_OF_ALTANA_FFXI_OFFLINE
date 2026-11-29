@@ -1,0 +1,10 @@
+# Authored offline DRK trial, distinct job controller on retained verified BLM body.
+# This is not a claim about the retail job/location association or retail combat values.
+# The unique normal-kill testimony source is the existing Demon Knight in Zvahl Keep.
+FFXI_DARK_KNIGHT_STARS 1
+trial 8 1433 139 2500 650
+source 8 162 0x010a20bf kill 5
+maat 0x0108b01c -152 25.090384 118
+policy reuse-existing-BLM-arena-body-and-profile independent-DRK-controller no-population-mutation
+policy bloodweapon-once-half-hp actual-landed-physical-healing1800ticks paid-Drain-Aspir-FireII
+policy preserve-six-job-STAR1-and-Paladin-revision2 no-exp-or-resource-grants

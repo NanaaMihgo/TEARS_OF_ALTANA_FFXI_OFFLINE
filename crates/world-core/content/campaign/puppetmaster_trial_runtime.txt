@@ -1,0 +1,18 @@
+FFXI_ENEMIES 1
+# PPR1 independent authored offline mentor policy; not retail Shamarhaan statistics.
+# record PPR1 fixed256 rev1 flag5 zero6..8 identity8 rng16 zero24..256
+# RNG seed0x50555052554e3031 xorshift64-13-7-17 upper32 draw-mod100-below50
+# RNG only-positive-actual-Lightning-retaliation no-miss-absorb-immune-ranged-spell-recursion-draw
+# owner Hume-PUP70 HandToHand paired contacts15,21 pair380 prehaste TP100-outgoing60-incoming
+# owner stats reuse-authored-WAR-trial-starting-balance HP3300 damage110 not-retail-statistics
+# owner WS RagingFists five-native-contacts actual-paid-TP actual-defense actual-recipient range4
+# PET exceptional range20 supported-placement-radii2-and4 no-attachment-or-merit-grants
+# Valkeng profile38 Harlequin-head-frame level70 configuredHP870 MP395 no-attachments-no-merits no-respawn
+# actual-generation-bound-maneuvers Overdrive-no-refill genuine120tick-Stun PTE-ShockSpikes18000-power12
+# source-only combat adapter no-ordinary-transport-or-job-admission no-field-rewards
+# unknown policies need a new versioned extension; PPQ/PPI/PTE/PTK/PET/PFX remain frozen
+# exceptional action receipts Boss-and-real-PET-clock-concordance actual-PET-MP-on-cloned-State
+# outcome living-owner-concession25percent defeat-priority deadline36000 no-pet-only-win
+# terminal-inside clear-effects cancel-no-refund keep-PET-generation checked-exit-required
+enemy 20001 1 authored.pup.mentor 70 3300 110 0
+spawn 139 0xff00e189 20001 1

@@ -1,0 +1,33 @@
+FFXI_FAMILY_WEAPONS 1
+# Owned bilingual absolute DMG/delay only. Exact plain descriptions; no unknown effects.
+# id key level jobs damage delay family buy. Authored Coumuna supply, no resale.
+16583 weapon.family.claymore 10 00400182 22 444 4 3200
+16589 weapon.family.two.handed.sword 20 00400182 35 456 4 7500
+16584 weapon.family.mythril.claymore 36 00400182 46 444 4 17560
+16590 weapon.family.greatsword 41 00400182 55 456 4 22310
+16585 weapon.family.darksteel.claymore 54 00400182 71 489 4 36260
+16591 weapon.family.zweihander 60 00400182 76 456 4 43600
+16640 weapon.family.bronze.axe 1 00400b02 8 276 5 810
+16643 weapon.family.battleaxe 20 00400b02 20 276 5 6000
+16650 weapon.family.war.pick 31 00400302 26 312 5 12210
+16644 weapon.family.mythril.axe 37 00400b02 29 276 5 16590
+16645 weapon.family.darksteel.axe 56 00400b02 42 289 5 35560
+16652 weapon.family.darksteel.pick 62 00400302 43 312 5 42740
+16704 weapon.family.butterfly.axe 5 00400102 19 504 6 2150
+16705 weapon.family.greataxe 12 00400102 30 504 6 4440
+16706 weapon.family.heavy.axe 34 00400102 52 504 6 16760
+18207 weapon.family.kheten 44 00000102 63 504 6 25660
+16724 weapon.family.heavy.darksteel.axe 59 00400102 85 529 6 43310
+16729 weapon.family.berserkers.axe 69 00400102 95 504 6 57110
+16768 weapon.family.bronze.zaghnal 1 00000302 14 480 7 1410
+16769 weapon.family.brass.zaghnal 10 00000302 25 480 7 3500
+16770 weapon.family.zaghnal 20 00000302 35 480 7 7500
+16796 weapon.family.mythril.zaghnal 42 00000302 58 480 7 23440
+18050 weapon.family.mandibular.sickle 46 00000312 67 501 7 27860
+16832 weapon.family.harpoon 1 00005082 8 396 8 810
+16833 weapon.family.bronze.spear 7 00005082 16 396 8 2090
+16834 weapon.family.brass.spear 14 00005082 25 396 8 4460
+16835 weapon.family.spear 24 00005082 34 396 8 9160
+16836 weapon.family.halberd 36 00005082 42 396 8 17160
+16839 weapon.family.partisan 57 00005082 64 416 8 38890
+16842 weapon.family.golden.spear 65 00005082 66 396 8 48850

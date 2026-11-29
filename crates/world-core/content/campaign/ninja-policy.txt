@@ -1,0 +1,4 @@
+FFXI_NINJA_POLICY 1
+scope Utsusemi-shadows ninjutsu-catalog stances Dual-Wield Ninja-merits Ninja-trial Ninja-artifacts Ninja-tools
+requires complete-Ninja-capability Stars-Maat physical-melee control-magic
+record NIN1-requires-capability inert-history-compatible no-grants

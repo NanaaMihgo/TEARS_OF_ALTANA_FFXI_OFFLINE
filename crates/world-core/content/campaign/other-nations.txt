@@ -1,0 +1,89 @@
+# Authored mission chains for Bastok and Windurst. For a San d'Oria campaign
+# character these are the other-nation consulate chains (enlist with a consulate
+# clerk first); for a Bastok or Windurst campaign character the matching chain is
+# that campaign's own nation mission line, served from creation.
+#
+# THIS TABLE IS AUTHORED OFFLINE POLICY, NOT RETAIL TRUTH. Every mission below is a
+# deliberately "close but not perfect" reconstruction: the rank order, the giver
+# identity, the objective text and the reward are authored engine content. Nothing
+# here asserts a retail mission name, dialogue line, cutscene, prerequisite tree or
+# exact reward.
+#
+# Why a separate record rather than the San d'Oria one: `nation_mission::Progress`
+# carries twelve bespoke per-mission flag groups for one nation. Reusing it for two
+# more nations would either bloat that struct or fork it. Instead this pack keeps a
+# deliberately schema-stable state — nation, rank, stage, active — so AUTHORING MORE
+# OR DIFFERENT MISSIONS LATER CANNOT ORPHAN A SAVE. The stored record holds no
+# mission key at all, only a rank number, which is why editing this file never
+# changes the save identity.
+#
+# A rank's flow is uniform, which is what makes twenty ranks affordable:
+#   accept  -> talk to the rank's giver
+#   stage 0 -> the giver's opening objective (visit/kill/trade as authored below)
+#   stage 1 -> return to the giver (turn in the item when one is authored)
+#   complete-> rank advances, reward pays once
+#
+# Fields: mission <nation> <rank> <key> <scene-hex> <giver-hex> <item|-> <gil>
+#         <target-scene-hex> <objective...>
+#
+# `target-scene` is where the rank's objective is actually carried out: the stage
+# advances when the character travels there, so a rank is never two clicks on the
+# same NPC. `scene` is where the giver stands; the two always differ.
+#
+# Enlistment is its own authored step, not part of a rank: a consulate actor in each
+# nation's capital enlists the character before any rank is offered.
+# `scene` and `giver` are owned client identities taken from the verified landscape
+# and population content already in this repository. An identity that cannot be
+# audited offline is never invented here: a rank with no verified giver is simply
+# not authored yet, and the content gate refuses to offer it.
+FFXI_OTHER_NATIONS 1
+record ONM1 revision1 schema-stable no-mission-key-in-record authored-offline
+policy no-retail-names no-retail-dialogue no-cutscenes no-exact-reward-claim
+policy ranks1-10-one-row-each-per-nation no-rank-skipping no-direct-grant
+policy state-is-nation-rank-stage-active only-content-edits-never-change-identity
+policy reward-paid-once-at-completion-at-the-giver
+policy unavailable-giver-means-unavailable-mission
+
+# --- Bastok ---------------------------------------------------------------
+# No authored rank requires a material yet. `item` is supported (see
+# `other_nations::deliver`), but every farmable material is gated behind the
+# extended loot policy and loot validation is AREA-bound: a Bastok rank that asked
+# for an item would need an authored enemy and drop table for that area ordinal,
+# and none exists. Authored Bastok drops are future content, not a silently
+# invented table.
+# Givers in the owned placeholder block 0x7f0000xx. Bastok has only three owned
+# actor rows in this repository (the San d'Oria consular staff in Metalworks) and
+# they already carry Journey Abroad content, so no owned Bastok mission giver can
+# be audited offline. These identities are AUTHORED and must be rebound to an
+# owned row before anything here is presented as retail truth.
+mission bastok 1 bastok.mines.errand 0xb719ea50f241525e 0x7f000001 - 500 0x661a45b82e2cbb74 Report to the Bastok Mines foreman and hear out the complaint about the lower shaft.
+mission bastok 2 bastok.port.foundry 0x661a45b82e2cbb74 0x7f000002 - 800 0xe1a49c5ea96709b8 Carry the foundry request down to the Port Bastok dockmaster before the ore boat sails.
+mission bastok 3 bastok.markets.ledger 0xe1a49c5ea96709b8 0x7f000003 - 1200 0x3746dc82fd448003 Deliver the consul's ledger through the Bastok Markets and take the receipt back.
+mission bastok 4 bastok.mines.shaft 0xb719ea50f241525e 0x7f000004 - 1600 0xe1a49c5ea96709b8 Inspect the sealed lower shaft in the Bastok Mines and report what the foreman found.
+mission bastok 5 bastok.port.samples 0x661a45b82e2cbb74 0x7f000005 - 2000 0xb719ea50f241525e Inspect the Port Bastok shipment manifest and report the shortfall to the consul.
+mission bastok 6 bastok.metalworks.audit 0x3746dc82fd448003 0x7f000006 - 2500 0x661a45b82e2cbb74 Audit the Metalworks foundry books and carry the discrepancy back to the consul.
+mission bastok 7 bastok.mines.council 0xb719ea50f241525e 0x7f000007 - 3000 0x3746dc82fd448003 Sit the Mines council hearing and record the foremen's decision on the lower shaft.
+mission bastok 8 bastok.port.manifest 0x661a45b82e2cbb74 0x7f000008 - 3500 0xe1a49c5ea96709b8 Reconcile the Port Bastok cargo manifest against the foundry receipts.
+mission bastok 9 bastok.markets.levy 0xe1a49c5ea96709b8 0x7f000009 - 4000 0xb719ea50f241525e Collect the Markets levy tally and return the sealed total to the consul.
+mission bastok 10 bastok.metalworks.seal 0x3746dc82fd448003 0x7f00000a - 5000 0xe1a49c5ea96709b8 Witness the Metalworks seal and accept the consul's citation for the completed chain.
+
+# --- Windurst -------------------------------------------------------------
+# Same authored placeholder policy as Bastok, in the Windurst sub-block
+# 0x7f0001xx. Owned Windurst actor rows in this repository are the consul rows used
+# by Journey Abroad, which already carry that content.
+# Scene identities are the verified Windurst landscapes: Waters 238
+# 0x3ac6b9183c1a0c75, Walls 239 0x3452d978469f9ab1, Port 240
+# 0x6fe162ddb570a3c9, Woods 241 0xb282724e22d97505, Heavens Tower 242
+# 0x663cdef31c570459. (An earlier revision of this table named the Heavens
+# Tower and Jeuno landscapes under Windurst labels; the record holds no scene,
+# so the correction never changes a save.)
+mission windurst 1 windurst.waters.petition 0x3ac6b9183c1a0c75 0x7f000101 - 600 0x6fe162ddb570a3c9 Take the petitioners' list through Windurst Waters and return it countersigned.
+mission windurst 2 windurst.port.tide 0x6fe162ddb570a3c9 0x7f000102 - 900 0xb282724e22d97505 Read the tide gauges at Port Windurst and report which berths the spring tide will take.
+mission windurst 3 windurst.woods.grove 0xb282724e22d97505 0x7f000103 - 1300 0x3452d978469f9ab1 Walk the Windurst Woods grove boundary and bring back the elders' marker count.
+mission windurst 4 windurst.walls.archive 0x3452d978469f9ab1 0x7f000104 - 1700 0x663cdef31c570459 Search the Windurst Walls archive for the missing star chart and report the shelf mark.
+mission windurst 5 windurst.tower.audience 0x663cdef31c570459 0x7f000105 - 2100 0x3ac6b9183c1a0c75 Attend the Heavens Tower audience and carry the Star Sibyl's reply back to the consulate.
+mission windurst 6 windurst.waters.ledger 0x3ac6b9183c1a0c75 0x7f000106 - 2600 0xb282724e22d97505 Balance the Waters consulate ledger against the archive receipts and return the sealed copy.
+mission windurst 7 windurst.port.customs 0x6fe162ddb570a3c9 0x7f000107 - 3100 0x3452d978469f9ab1 Clear the Port Windurst customs dispute and file the ruling with the harbourmaster.
+mission windurst 8 windurst.woods.covenant 0xb282724e22d97505 0x7f000108 - 3600 0x663cdef31c570459 Witness the Woods covenant renewal and return the elders' sealed assent.
+mission windurst 9 windurst.walls.delegation 0x3452d978469f9ab1 0x7f000109 - 4200 0x6fe162ddb570a3c9 Escort the Walls delegation petition and record the consulate's answer.
+mission windurst 10 windurst.tower.citation 0x663cdef31c570459 0x7f00010a - 5200 0x3ac6b9183c1a0c75 Attend the final Heavens Tower audience and accept the Star Sibyl's citation for the completed chain.

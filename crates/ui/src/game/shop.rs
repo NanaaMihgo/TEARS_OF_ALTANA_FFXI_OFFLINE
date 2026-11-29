@@ -1,0 +1,265 @@
+//! Field supply menu painted with the common owned FFXI frame, font and hand.
+use super::*;
+impl GameHud {
+    pub(super) fn shop(&mut self, m: &Model, screen: (u32, u32), d: f32) {
+        let Some(Modal::Shop {
+            title,
+            sell,
+            choices,
+            details,
+            selected,
+            quantity,
+            gil,
+            total,
+            blocker,
+            confirmation,
+            category,
+            ..
+        }) = &m.modal
+        else {
+            return;
+        };
+        self.dialogue = None;
+        self.page = 0;
+        self.pages = 1;
+        let x = (screen.0 as f32 / d - 616.) / 2.;
+        let y = (screen.1 as f32 / d - 436.) / 2.;
+        let window = rect(x, y, 616., 436., d, screen);
+        self.bounds.push(window);
+        self.frame(window, d);
+        let gold = [236, 216, 149];
+        let white = [235, 239, 251];
+        let muted = [168, 185, 214];
+        self.text(
+            title,
+            rect(x + 16., y + 12., 390., 27., d, screen),
+            20. * d,
+            gold,
+            1,
+        );
+        self.text(
+            &format!("{gil} gil"),
+            rect(x + 444., y + 15., 156., 22., d, screen),
+            15. * d,
+            gold,
+            1,
+        );
+        self.text(
+            details,
+            // re841: two rows (a ranged weapon's line is wider than one in the
+            // client's font).
+            rect(x + 16., y + 40., 584., 36., d, screen),
+            13. * d,
+            muted,
+            2,
+        );
+        let active = confirmation.is_none();
+        for (label, mode, left) in [("Buy", false, 16.), ("Sell", true, 136.)] {
+            self.item_confirm_button(
+                (label, *sell == mode),
+                rect(x + left, y + 76., 110., 30., d, screen),
+                Hit::ShopTab(mode),
+                active,
+                d,
+            );
+        }
+        // re811: the Auction House's category bar beside the tabs.
+        if let Some(category) = category {
+            self.button(
+                "<",
+                rect(x + 262., y + 76., 40., 30., d, screen),
+                Hit::ShopCategory(false),
+                active,
+                d,
+            );
+            self.text(
+                category,
+                rect(x + 310., y + 80., 238., 24., d, screen),
+                15. * d,
+                gold,
+                1,
+            );
+            self.button(
+                ">",
+                rect(x + 560., y + 76., 40., 30., d, screen),
+                Hit::ShopCategory(true),
+                active,
+                d,
+            );
+        }
+        self.frame(rect(x + 12., y + 118., 326., 220., d, screen), d);
+        self.frame(rect(x + 350., y + 118., 254., 220., d, screen), d);
+        let current = choices
+            .iter()
+            .position(|o| Some(o.id) == *selected)
+            .unwrap_or(0);
+        let start = current / 7 * 7;
+        if choices.is_empty() {
+            self.text(
+                "No items available",
+                rect(x + 24., y + 130., 300., 25., d, screen),
+                14. * d,
+                muted,
+                1,
+            );
+        }
+        for (i, o) in choices.iter().skip(start).take(7).enumerate() {
+            let r = rect(x + 22., y + 126. + i as f32 * 26., 306., 25., d, screen);
+            // re841: the name on the left and the price right-aligned, as
+            // the client's shop list; a name wider than its share is cut
+            // with the client's ellipsis.
+            let price = format!("{} gil", o.unit);
+            let size = 13. * d;
+            let price_w = self.font.scaled(size).width(&price).ceil() as u32;
+            let inner = r.w.saturating_sub((38. * d) as u32);
+            let name_w = inner.saturating_sub(price_w + (8. * d) as u32);
+            let name = self.fit_ellipsis(&o.label, name_w as f32, size);
+            self.item_confirm_button(
+                (&name, Some(o.id) == *selected),
+                r,
+                Hit::ShopChoose(o.id),
+                active,
+                d,
+            );
+            self.text(
+                &price,
+                Rect {
+                    x: r.x + (30. * d) as u32 + inner - price_w,
+                    y: r.y + (5. * d) as u32,
+                    w: price_w + 1,
+                    h: r.h.saturating_sub((6. * d) as u32),
+                },
+                size,
+                if active {
+                    [239, 230, 183]
+                } else {
+                    [151, 158, 176]
+                },
+                1,
+            );
+        }
+        if choices.len() > 7 {
+            self.button(
+                "Prev",
+                rect(x + 22., y + 311., 84., 23., d, screen),
+                Hit::ShopChoose(choices[start.saturating_sub(7)].id),
+                active && start > 0,
+                d,
+            );
+            self.text(
+                &format!("{}/{}", start / 7 + 1, choices.len().div_ceil(7)),
+                rect(x + 132., y + 314., 72., 20., d, screen),
+                12. * d,
+                muted,
+                1,
+            );
+            self.button(
+                "Next",
+                rect(x + 238., y + 311., 90., 23., d, screen),
+                Hit::ShopChoose(choices[(start + 7).min(choices.len() - 1)].id),
+                active && start + 7 < choices.len(),
+                d,
+            );
+        }
+        let choice = choices.iter().find(|o| Some(o.id) == *selected);
+        for (i, line) in [
+            choice.map_or("Select an item".into(), |o| o.label.clone()),
+            choice.map_or(String::new(), |o| format!("Owned: {}", o.owned)),
+            format!("Quantity: {quantity}"),
+            format!("Total: {total} gil"),
+            blocker.clone().unwrap_or("Ready".into()),
+        ]
+        .iter()
+        .enumerate()
+        {
+            self.text(
+                line,
+                rect(x + 364., y + 130. + i as f32 * 29., 226., 26., d, screen),
+                14. * d,
+                if i == 3 { gold } else { white },
+                1,
+            );
+        }
+        self.button(
+            "-",
+            rect(x + 366., y + 282., 60., 30., d, screen),
+            Hit::ShopQuantity(false),
+            active && *quantity > 1,
+            d,
+        );
+        self.button(
+            "+",
+            rect(x + 438., y + 282., 60., 30., d, screen),
+            Hit::ShopQuantity(true),
+            active && *quantity < 99,
+            d,
+        );
+        if let Some(c) = confirmation {
+            self.text(
+                &format!(
+                    "{} {} x{} for {} gil?",
+                    if *sell { "Sell" } else { "Buy" },
+                    c.label,
+                    c.count,
+                    c.total
+                ),
+                rect(x + 16., y + 349., 584., 23., d, screen),
+                14. * d,
+                gold,
+                1,
+            );
+            self.item_confirm_button(
+                ("Cancel", !c.yes),
+                rect(x + 280., y + 379., 140., 30., d, screen),
+                Hit::ShopCancel,
+                true,
+                d,
+            );
+            self.item_confirm_button(
+                (if *sell { "Sell" } else { "Buy" }, c.yes),
+                rect(x + 430., y + 379., 170., 30., d, screen),
+                Hit::ShopConfirm,
+                c.blocker.is_none(),
+                d,
+            );
+        } else {
+            self.text(
+                if category.is_some() {
+                    "Arrows Select/Quantity | Tab Buy/Sell | PgUp/PgDn Category"
+                } else {
+                    "Arrows Select/Quantity | Tab Buy/Sell"
+                },
+                rect(x + 16., y + 349., 584., 22., d, screen),
+                12. * d,
+                muted,
+                1,
+            );
+            self.button(
+                if *sell { "Sell..." } else { "Buy..." },
+                rect(x + 16., y + 379., 120., 30., d, screen),
+                Hit::ShopTrade,
+                blocker.is_none(),
+                d,
+            );
+            self.button(
+                "Close",
+                rect(x + 480., y + 379., 120., 30., d, screen),
+                Hit::ShopClose,
+                true,
+                d,
+            );
+        }
+        self.text(
+            if confirmation.is_some() {
+                "Arrows Choose | Enter Confirm | Esc Cancel"
+            } else {
+                "Enter Review | Esc Close"
+            },
+            rect(x + 16., y + 413., 584., 19., d, screen),
+            11. * d,
+            muted,
+            1,
+        );
+        self.heights = (window.y + window.h, 0);
+    }
+}

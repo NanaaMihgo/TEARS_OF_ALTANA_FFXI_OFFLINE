@@ -1,0 +1,10 @@
+FFXI_BARD_CONTEXT 1
+policy standalone-records BKN1 BRU1 BFX1 exact-codecs unchanged-layouts-identities
+policy conditional-use record-used-or-native-holdings zero-absent-no-new-predecessor-restrictions
+policy adoption-all-three-or-none used-requires-SanDoria-encounter-career holdings-require-adoption global-AF-testimony-ownership
+policy current-world native-hostilepet-keys enemy-caster-binding pending-world-tuple require-nonzero-scene-population
+policy player-pending learned-natural-song captured-main-matches-current captured-level-at-most-effective support-voice-only
+policy finished-origin-retention no-current-caster-life-or-world-demand no-current-gear-skill-rank-recomputation
+policy character-equality runtime-adopted-player-channel effects-adopted-friendly-recovery-character-harmful11-18-including-playerpet excludes-world-and-counters
+policy merge-monotonic-max-runtime-serial-effects-epoch-draw separate-from-character-equality
+scope pure-validation no-current-HP-life-LOS-collision-equipment-source-or-job-admission-proof no-grants

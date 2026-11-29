@@ -1,0 +1,22 @@
+# Appended ranged capability. Names, IDs, thresholds and coefficients below are
+# authored offline policy, not retail WS ordinals, effects or acquisition.
+FFXI_RANGED_WEAPON_SKILLS 1
+record RWS1 revision1 fixed32 aiming-mode-and-spent-tp no-frozen-WSK1-identity-change
+ws 42060 Bow_Initiate archery 5 200 200 1200-1500-1800 0-0-0
+ws 42061 Bow_Adept archery 40 250 250 1400-1700-2000 0-0-0
+ws 42062 Bow_Precision archery 100 100 400 1500-1500-1500 10-20-30
+ws 42063 Bow_Veteran archery 175 300 400 1800-2200-2600 0-0-0
+ws 42064 Bow_Master archery 200 350 450 2100-2600-3100 0-0-0
+ws 42065 Shot_Initiate marksmanship 5 200 200 1200-1500-1800 0-0-0
+ws 42066 Shot_Adept marksmanship 40 250 250 1400-1700-2000 0-0-0
+ws 42067 Shot_Precision marksmanship 100 100 400 1500-1500-1500 10-20-30
+ws 42068 Shot_Veteran marksmanship 175 300 400 1800-2200-2600 0-0-0
+ws 42069 Shot_Master marksmanship 225 350 450 2100-2600-3100 0-0-0
+policy derived-current-earned-family-skill native-main-or-earned-support no-learned-bits no-fee
+policy one-hit one-compatible-ammo-and-all-current-TP-at-admission minimum1000 maximum3000 no-refunds-on-cancel
+policy RCH1-owns-target-scene-paid-shot-start-heading-windup-aftershot-recovery RWS1-only-while-aiming clear-at-release-cancel-or-arrival
+policy release-current-ranged-stats base-max0-launcher-ammo-DMG-plus-fSTR2-plus-floor-STR-WSC-plus-floor-AGI-WSC then-fTP-linear1000-3000
+policy ordinary-ranged-distance-ratio-hit-Shield-critical-fuzz-draw-order no-melee-Guard-Parry no-throwing-WS
+policy positive-landed-WS-one-normal-delay-TP-return no-ordinary-shot-TP-or-skill-gain geometry-immunity-cancel-draw-no-RNG
+policy release-existing-Savagery-then-WarriorsCharge-once completed-miss-or-immunity-consumes-charge cancelled-aim-retains-charge
+policy appended-capability-supersedes-frozen-no-rangedWS-line old-WSK1-and-RCH1-records-stay-readable

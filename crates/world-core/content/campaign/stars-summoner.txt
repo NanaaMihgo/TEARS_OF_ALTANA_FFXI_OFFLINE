@@ -1,0 +1,8 @@
+# Authored SMN controller on unchanged verified WAR body; no retail arena certification.
+FFXI_SUMMONER_STARS 1
+trial 15 1440 139 3300 800
+source 15 150 0x01096036 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-SMN-controller no-population-mutation
+policy one-hostile-Garuda-level66 finite-master-MP800 separate-rage-ward60seconds actual-PET1-resources no-pet-defeat-owner-victory
+policy astral-flow-once-half-hp paid-pacts no-NPC-resummon no-double-rewards no-exp-or-resource-grants

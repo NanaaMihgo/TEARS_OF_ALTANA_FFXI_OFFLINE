@@ -1,0 +1,15 @@
+[package]
+name = "world-host"
+version.workspace = true
+edition.workspace = true
+# MIT code; the crate links world-core, so it is GPL-3.0-or-later as a whole (NOTICE).
+license = "MIT AND GPL-3.0-or-later"
+description = "Embedded character sessions and own file-backed world persistence"
+
+[dependencies]
+world-core.workspace = true
+log.workspace = true
+glam.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

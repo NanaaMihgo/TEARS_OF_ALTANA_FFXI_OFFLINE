@@ -1,0 +1,15 @@
+FFXI_BARD_EFFECTS 1
+record BFX1 revision1 fixed24576 standalone zero-unadopted identity-music-and-policy canonical-little-endian zero-padding
+layout header64 friendly7x272 native11x272 harmful20x576 recovery7x48 used16816
+policy harmful-native0-10 character11-17 playerpet18 hostilepet19 explicit-retire monotonic-epoch no-generation-reuse
+policy source-channel-replay-watermarks player-enemy retained-through-expiry-dispel-KO retired-with-life monotonic-release-per-channel
+policy beneficial-two-slots voice-one-success-clears-other exact-ID-lock-at7200ticks weaker-power-refused stronger-or-longer-refresh shortest-remaining-distinct-replacement stable-slot-ties
+policy distinct-tiers-stack Mazurka-exclusive weaker-Mazurka-refused successful-same-ID-refresh-preserves-pulse-decay
+policy hostile-independent-Requiem-Lullaby-Elegy-Threnody weaker-Requiem-Elegy-tiers-refused Lullaby-no-refresh alternate-Threnody-replaces same-family-refresh-preserves-phase resist-duration-divisor1-2-4
+policy resources-relative180 decay-relative600 refresh-phase-anchors-exact-elapsed-power no-bank-ineligible-pulses expiry-boundary-pulse actual-hp-mp-consumer-required native-Paeon-heal no-native-MP-grant
+policy modifiers-saturating-sums haste-cap43 ailment-cap95 enmity-cap50 movement-strongest attributes-STR-DEX-VIT-AGI-INT-MND-CHR
+policy KO-latch-Hymnus-origin-grade-before-clear recovery-survives-retire single-consumption explicit-clear-removes-credit no-forged-Reraise
+policy charm-move-empty-destination-exact-effects-phases-watermarks no-buff-transfer atomic-capacity-refusal
+policy RNG-splitmix64-counter maximum-u64-refuses zero-chance-no-draw chance0-100 no-read-or-tick-roll
+policy character-merge-friendly-buffs-recovery-character-harmful world-retains-native-hostilepet max-epoch-draw no-implicit-live-adoption
+scope no-HP-MP-stat-movement-enmity-revival-PET-authority no-job-admission no-live-save-layout-change

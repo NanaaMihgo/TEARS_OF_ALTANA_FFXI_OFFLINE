@@ -1,0 +1,360 @@
+# Chains of Promathia battlefield opponents (checkpoint 27C). Actor IDs and
+# names are exact first rows of each Spire's owned per-arena set (slot 6720 +
+# area). Levels, HP and damage are authored offline (roughly the Zilart
+# battlefield values for a level-70 foe), NOT decoded retail stats; like every
+# battlefield foe they award no EXP and no gil, only the mission step and its
+# key items. Each is presented on the owned Empty rig (monster model 1111) as
+# a labelled stand-in: which Empty variant is which boss is not decoded.
+FFXI_ENEMIES 1
+# Spire of Holla (17): Wreaker.
+enemy 3300 1 cop.bf.spire.holla.wreaker 70 3200 86 0
+spawn 17 0x01011001 3300 1
+# Spire of Dem (19): Progenerator.
+enemy 3301 1 cop.bf.spire.dem.progenerator 70 3400 84 0
+spawn 19 0x01013001 3301 1
+# Spire of Mea (21): Delver.
+enemy 3302 1 cop.bf.spire.mea.delver 70 3300 88 0
+spawn 21 0x01015001 3302 1
+# Chapter 2 (checkpoint 27D). Owned identities and names from each zone's own
+# name table (slot 6720 + area). Every level, HP, damage, EXP, gil, placement
+# and body below is authored offline, NOT decoded retail stats, spawns or
+# behaviour; field rows reuse the Zilart field per-level values (gil = 40 x
+# level), and the battlefield row awards no EXP and no gil.
+# Monarch Linn (31): 2-5 Ancient Vows, the first per-arena triple of
+# Mammet-19 Epsilon on the Hume stand-in (no Mammet rig is confirmed).
+enemy 3303 1 cop.bf.linn.mammet.epsilon 70 2400 84 0
+spawn 31 0x0101f001 3303 1
+spawn 31 0x0101f002 3303 1
+spawn 31 0x0101f003 3303 1
+# Misareaux Coast (25): Gigas and Orcs on the cached family rigs, Fomors on
+# the Hume stand-in.
+enemy 3320 1 cop.misareaux.gigas.braver 68 1820 78 3813
+enemy 3321 1 cop.misareaux.gigas.martialist 70 1870 80 4250
+enemy 3322 1 cop.misareaux.orcish.soldier 65 1745 75 3250
+enemy 3323 1 cop.misareaux.fomor 68 1820 78 3813
+gil 3320 1 2720
+gil 3321 1 2800
+gil 3322 1 2600
+gil 3323 1 2720
+spawn 25 0x01019057 3320 1
+spawn 25 0x01019058 3321 1
+spawn 25 0x0101905a 3322 1
+spawn 25 0x0101905b 3322 1
+spawn 25 0x01019034 3323 1
+spawn 25 0x01019035 3323 1
+# Phomiuna Aqueducts (27): the Minotaur (field NM) and Fomors on the Hume
+# stand-in, Canal Bats on the cached bat rig.
+enemy 3330 1 cop.phomiuna.minotaur 72 1920 82 4750
+enemy 3331 1 cop.phomiuna.fomor 70 1870 80 4250
+enemy 3332 1 cop.phomiuna.canal.bats 65 1745 75 3250
+gil 3330 1 2880
+gil 3331 1 2800
+gil 3332 1 2600
+spawn 27 0x0101b051 3330 1
+spawn 27 0x0101b05e 3331 1
+spawn 27 0x0101b05f 3331 1
+spawn 27 0x0101b019 3332 1
+# Riverne - Site #A01 (30): Firedrakes on the cached wyvern rig (a drake
+# family stand-in; no drake rig is decoded).
+enemy 3340 1 cop.riverne.firedrake 72 1920 82 4750
+gil 3340 1 2880
+spawn 30 0x0101e043 3340 1
+spawn 30 0x0101e044 3340 1
+# Chapter 3 (checkpoint 27E). Owned identities and names from each zone's own
+# name table (slot 6720 + area). Every level, HP, damage, EXP, gil, placement
+# and body below is authored offline, NOT decoded retail stats, spawns or
+# behaviour; field rows reuse the Zilart field per-level values (gil = 40 x
+# level), and the battlefield rows award no EXP and no gil.
+# 3-3 The Road Forks: Overgrown Ivy (Carpenters' Landing, 2) on the cached
+# Treant rig and Lioumere (Attohwa Chasm, 7) on the Hume stand-in, each fought
+# in its own zone.
+enemy 3350 1 cop.bf.forks.overgrown.ivy 70 2600 84 0
+spawn 2 0x0100212d 3350 1
+enemy 3351 1 cop.bf.forks.lioumere 70 2600 84 0
+spawn 7 0x0100708f 3351 1
+# 3-5 Darkness Named: Diabolos (The Shrouded Maw, 10), row 1 of its owned
+# table, on the owned Diabolos rig.
+enemy 3352 1 cop.bf.maw.diabolos 75 3600 90 0
+spawn 10 0x0100a001 3352 1
+# Carpenters' Landing (2): Marsh Funguars and a Forest Tiger on cached rigs.
+enemy 3360 1 cop.carpenters.marsh.funguar 65 1745 75 3250
+enemy 3361 1 cop.carpenters.forest.tiger 68 1820 78 3813
+gil 3360 1 2600
+gil 3361 1 2720
+spawn 2 0x0100205b 3360 1
+spawn 2 0x0100205c 3360 1
+spawn 2 0x01002066 3361 1
+# Attohwa Chasm (7): a Coeurl, a Goblin and a Tomb Warrior (skeleton rig).
+enemy 3370 1 cop.attohwa.coeurl 70 1870 80 4250
+enemy 3371 1 cop.attohwa.goblin.smithy 68 1820 78 3813
+enemy 3372 1 cop.attohwa.tomb.warrior 70 1870 80 4250
+gil 3370 1 2800
+gil 3371 1 2720
+gil 3372 1 2800
+spawn 7 0x01007015 3370 1
+spawn 7 0x01007019 3371 1
+spawn 7 0x01007103 3372 1
+# Pso'Xja (9): a Labyrinth Lizard, a Dire Bat, a Cryptonberry Stalker
+# (tonberry rig) and a Goblin Bandit. Its Gargoyles are omitted: the owned
+# `ston` rig is blocked (texture record not A1/81).
+enemy 3380 1 cop.psoxja.labyrinth.lizard 70 1870 80 4250
+enemy 3381 1 cop.psoxja.dire.bat 68 1820 78 3813
+enemy 3382 1 cop.psoxja.cryptonberry.stalker 72 1920 82 4750
+enemy 3383 1 cop.psoxja.goblin.bandit 70 1870 80 4250
+gil 3380 1 2800
+gil 3381 1 2720
+gil 3382 1 2880
+gil 3383 1 2800
+spawn 9 0x01009071 3380 1
+spawn 9 0x01009044 3381 1
+spawn 9 0x01009029 3382 1
+spawn 9 0x01009042 3383 1
+# Chapter 4 (checkpoint 27F). Owned identities and names from each zone's own
+# name table (slot 6720 + area). Every level, HP, damage, EXP, gil, placement
+# and body below is authored offline, NOT decoded retail stats, spawns or
+# behaviour; field rows reuse the Zilart field per-level values (gil = 40 x
+# level), and the battlefield rows award no EXP and no gil.
+# 4-2 The Savage: Ouryu (Monarch Linn, 31), row 10 of its owned table, on the
+# cached Dragon family rig.
+enemy 3353 1 cop.bf.linn.ouryu 75 3800 92 0
+spawn 31 0x0101f00a 3353 1
+# 4-3 The Secrets of Worship: Old Professor Mariselle and her two pupils
+# (Sacrarium, 28) on the Hume stand-in, fought in their classroom.
+enemy 3354 1 cop.bf.sacrarium.mariselle 72 2600 86 0
+enemy 3355 1 cop.bf.sacrarium.pupil 70 1600 78 0
+spawn 28 0x0101c042 3354 1
+spawn 28 0x0101c043 3355 1
+spawn 28 0x0101c044 3355 1
+# Sacrarium (28): Liches (skeleton-mage rig), a Gazer (ahriman rig) and a
+# Fomor Paladin (Hume stand-in).
+enemy 3390 1 cop.sacrarium.lich 70 1870 80 4250
+enemy 3391 1 cop.sacrarium.gazer 68 1820 78 3813
+enemy 3392 1 cop.sacrarium.fomor.paladin 72 1920 82 4750
+gil 3390 1 2800
+gil 3391 1 2720
+gil 3392 1 2880
+spawn 28 0x0101c00b 3390 1
+spawn 28 0x0101c00d 3390 1
+spawn 28 0x0101c001 3391 1
+spawn 28 0x0101c041 3392 1
+# Chapter 5 (checkpoint 27G). Owned identities and names from each zone's own
+# name table (slot 6720 + area). Every level, HP, damage, EXP, gil, placement
+# and body below is authored offline, NOT decoded retail stats, spawns or
+# behaviour; field rows reuse the Zilart field per-level values (gil = 40 x
+# level), and the battlefield rows award no EXP and no gil. All stand on the
+# owned Empty rig (one variant stands in for every Empty kind).
+# 5-2 Desires of Emptiness (Spire of Vahzl, 23): Procreator, Cumulator and
+# Agonizer, the first per-arena set (rows 2, 7 and 1), fought in that order.
+enemy 3356 1 cop.bf.spire.vahzl.procreator 72 3400 86 0
+enemy 3357 1 cop.bf.spire.vahzl.cumulator 72 3500 88 0
+enemy 3358 1 cop.bf.spire.vahzl.agonizer 73 3600 90 0
+spawn 23 0x01017002 3356 1
+spawn 23 0x01017007 3357 1
+spawn 23 0x01017001 3358 1
+# Promyvion - Vahzl (22): a Wanderer, a Weeper and a Thinker.
+enemy 3400 1 cop.vahzl.wanderer 70 1870 80 4250
+enemy 3401 1 cop.vahzl.weeper 70 1870 80 4250
+enemy 3402 1 cop.vahzl.thinker 72 1920 82 4750
+gil 3400 1 2800
+gil 3401 1 2800
+gil 3402 1 2880
+spawn 22 0x01016006 3400 1
+spawn 22 0x01016008 3401 1
+spawn 22 0x0101602f 3402 1
+# 5-3 Three Paths, Louverance's path (checkpoint 27H). Owned identities and
+# names from each zone's own name table (slot 6720 + area). Every level, HP,
+# damage, EXP, gil, placement and body below is authored offline, NOT decoded
+# retail stats, spawns or behaviour; field rows reuse the Zilart field
+# per-level values (gil = 40 x level), and the battlefield rows award no EXP
+# and no gil. Moblins stand on the owned moblin rig (`mova`, monster model 982,
+# with its own atm5 attack motion as the strike), Goblins on the cached goblin
+# rig and bats on the cached bat rig.
+# A Century of Hardship (Mine Shaft #2716, 13): Movamuq, Chekochuk,
+# Trikotrak, Swipostik and Bugbby, the first per-arena set (rows 1-5).
+enemy 3410 1 cop.bf.shaft.movamuq 70 2200 82 0
+enemy 3411 1 cop.bf.shaft.chekochuk 70 2200 82 0
+enemy 3412 1 cop.bf.shaft.trikotrak 70 2200 82 0
+enemy 3413 1 cop.bf.shaft.swipostik 70 2200 82 0
+enemy 3414 1 cop.bf.shaft.bugbby 72 2800 86 0
+spawn 13 0x0100d001 3410 1
+spawn 13 0x0100d002 3411 1
+spawn 13 0x0100d003 3412 1
+spawn 13 0x0100d004 3413 1
+spawn 13 0x0100d005 3414 1
+# Oldton Movalpolos (11): a Moblin Pickman, a Goblin Craftsman and Dark Bats.
+enemy 3420 1 cop.oldton.moblin.pickman 68 1820 78 3813
+enemy 3421 1 cop.oldton.goblin.craftsman 68 1820 78 3813
+enemy 3422 1 cop.oldton.dark.bats 68 1820 78 3813
+gil 3420 1 2720
+gil 3421 1 2720
+gil 3422 1 2720
+spawn 11 0x0100b009 3420 1
+spawn 11 0x0100b007 3421 1
+spawn 11 0x0100b006 3422 1
+# Newton Movalpolos (12): a Moblin Workman, a Goblin Foreman and a Dire Bat.
+enemy 3430 1 cop.newton.moblin.workman 70 1870 80 4250
+enemy 3431 1 cop.newton.goblin.foreman 70 1870 80 4250
+enemy 3432 1 cop.newton.dire.bat 68 1820 78 3813
+gil 3430 1 2800
+gil 3431 1 2800
+gil 3432 1 2720
+spawn 12 0x0100c010 3430 1
+spawn 12 0x0100c001 3431 1
+spawn 12 0x0100c019 3432 1
+# 5-3 Three Paths, Ulmia's path (checkpoint 27H2). Owned identities and names
+# from each zone's own name table (slot 6720 + area). Every level, HP, damage,
+# EXP, gil, placement and body below is authored offline, NOT decoded retail
+# stats, spawns or behaviour; field rows reuse the Zilart field per-level
+# values (gil = 40 x level), and the battlefield rows award no EXP and no gil.
+# Every 5-3 foe below is on a STAND-IN rig cached before 27H2: Snoll Tzar
+# and the field Snoll on the cached bomb rig, the Shikaree hunters on the
+# Hume stand-in, Shikaree Z's Wyvern on the cached wyvern rig and the rabbit
+# and the hare on the cached rabbit rig. No model of these foes is identified.
+# Flames for the Dead (Bearclaw Pinnacle, 6): Snoll Tzar (row 1).
+enemy 3440 1 cop.bf.bearclaw.snoll.tzar 72 3600 90 0
+spawn 6 0x01006001 3440 1
+# Head Wind (Boneyard Gully, 8): Shikaree Z, Y and X and their pets, the
+# first per-arena set (rows 1-5).
+enemy 3450 1 cop.bf.boneyard.shikaree.z 70 2200 84 0
+enemy 3451 1 cop.bf.boneyard.shikaree.y 70 2200 86 0
+enemy 3452 1 cop.bf.boneyard.shikaree.x 70 2200 84 0
+enemy 3453 1 cop.bf.boneyard.shikaree.z.wyvern 66 1400 72 0
+enemy 3454 1 cop.bf.boneyard.shikaree.x.rabbit 66 1400 70 0
+spawn 8 0x01008001 3450 1
+spawn 8 0x01008002 3451 1
+spawn 8 0x01008003 3452 1
+spawn 8 0x01008004 3453 1
+spawn 8 0x01008005 3454 1
+# Uleguerand Range (5): a Variable Hare (row 1, cached rabbit rig), an
+# Uleguerand Tiger (row 4, cached tiger rig) and a Snoll (row 22, cached bomb
+# rig), all family stand-ins.
+enemy 3460 1 cop.uleguerand.variable.hare 68 1820 78 3813
+enemy 3461 1 cop.uleguerand.tiger 70 1870 80 4250
+enemy 3462 1 cop.uleguerand.snoll 70 1870 80 4250
+gil 3460 1 2720
+gil 3461 1 2800
+gil 3462 1 2800
+spawn 5 0x01005001 3460 1
+spawn 5 0x01005004 3461 1
+spawn 5 0x01005016 3462 1
+# Chapters 6 and 7 (checkpoint 27I). Owned identities and names from each
+# zone's own name table (slot 6720 + area). Every level, HP, damage,
+# placement and body below is authored offline, NOT decoded retail stats,
+# spawns or behaviour; like every battlefield foe they award no EXP and no
+# gil. Bodies: the Mammets and Boggelmann on the Hume stand-in, the Warders
+# on the cached doll rig (construct-family STAND-IN), the Cryptonberries on
+# the cached tonberry rig and Tenzen on his owned rig. Omega and Ultima were
+# on the doll rig until 27P and now use their owned rigs (monster models
+# 1077 and 1076, owned image names p_omega* and ultima*).
+# One to be Feared (Sealion's Den, 32): Mammet-22 Zeta x5 (rows 1-5), Omega
+# (row 6) and Ultima (row 7), fought in that order of waves.
+enemy 3470 1 cop.bf.den.mammet.zeta 72 2200 86 0
+enemy 3471 1 cop.bf.den.omega 75 5200 96 0
+enemy 3472 1 cop.bf.den.ultima 75 6000 100 0
+spawn 32 0x01020001 3470 1
+spawn 32 0x01020002 3470 1
+spawn 32 0x01020003 3470 1
+spawn 32 0x01020004 3470 1
+spawn 32 0x01020005 3470 1
+spawn 32 0x01020006 3471 1
+spawn 32 0x01020007 3472 1
+# The Warrior's Path (Sealion's Den, 32): Tenzen (row 22).
+enemy 3473 1 cop.bf.den.tenzen 72 4600 94 0
+spawn 32 0x01020016 3473 1
+# A Place to Return (Misareaux Coast, 25): the three Warders (rows 277-279).
+enemy 3474 1 cop.bf.misareaux.warder 70 2000 84 0
+spawn 25 0x01019115 3474 1
+spawn 25 0x01019116 3474 1
+spawn 25 0x01019117 3474 1
+# Calm Before the Storm: Boggelmann (Misareaux Coast row 281) and the
+# Cryptonberry Executor and three Assassins (Carpenters' Landing, 2, rows
+# 302-305).
+enemy 3475 1 cop.bf.misareaux.boggelmann 72 3600 92 0
+enemy 3476 1 cop.bf.carpenters.cryptonberry.executor 72 2800 92 0
+enemy 3477 1 cop.bf.carpenters.cryptonberry.assassin 70 1800 84 0
+spawn 25 0x01019119 3475 1
+spawn 2 0x0100212e 3476 1
+spawn 2 0x0100212f 3477 1
+spawn 2 0x01002130 3477 1
+spawn 2 0x01002131 3477 1
+# Chapter 8 (checkpoint 27J). Owned identities and names from each zone's
+# own name table (slot 6720 + area). Every level, HP, damage, EXP, gil,
+# placement and body below is authored offline, NOT decoded retail stats,
+# spawns or behaviour; field rows reuse the Zilart field per-level values
+# (gil = 40 x level) and the battlefield rows award no EXP and no gil.
+# Bodies: the Aern on the Hume stand-in, the Zdei on the cached doll rig
+# (construct-family STAND-INS) and Ix'ghrah on the owned Ghrah rig.
+# Garden of Antiquity (Al'Taieu, 33): three Ru'aern trios (rows 445-453).
+enemy 3480 1 cop.bf.altaieu.ruaern 72 2400 86 0
+spawn 33 0x010211bd 3480 1
+spawn 33 0x010211be 3480 1
+spawn 33 0x010211bf 3480 1
+spawn 33 0x010211c0 3480 1
+spawn 33 0x010211c1 3480 1
+spawn 33 0x010211c2 3480 1
+spawn 33 0x010211c3 3480 1
+spawn 33 0x010211c4 3480 1
+spawn 33 0x010211c5 3480 1
+# A Fate Decided (Grand Palace of Hu'Xzoi, 34): Ix'ghrah (row 333).
+enemy 3481 1 cop.bf.huxzoi.ixghrah 75 5400 96 0
+spawn 34 0x0102214d 3481 1
+# When Angels Fall (The Garden of Ru'Hmet, 35): the Burning Circle's two
+# larger (rows 435-436) and two smaller (rows 437-438) Ix'zdei.
+enemy 3482 1 cop.bf.ruhmet.ixzdei.greater 75 3200 92 0
+enemy 3483 1 cop.bf.ruhmet.ixzdei.lesser 74 2600 94 0
+spawn 35 0x010231b3 3482 1
+spawn 35 0x010231b4 3482 1
+spawn 35 0x010231b5 3483 1
+spawn 35 0x010231b6 3483 1
+# Field: Al'Taieu's Ul'aern (rows 1-2), Hu'Xzoi's Eo'aern (row 83) and
+# Eo'zdei (row 2), Ru'Hmet's Aw'aern (row 13) and Aw'zdei (row 93).
+enemy 3490 1 cop.altaieu.ulaern 70 1870 80 4250
+enemy 3491 1 cop.huxzoi.eoaern 72 1920 82 4750
+enemy 3492 1 cop.huxzoi.eozdei 72 1920 82 4750
+enemy 3493 1 cop.ruhmet.awaern 74 1980 84 5250
+enemy 3494 1 cop.ruhmet.awzdei 74 1980 84 5250
+gil 3490 1 2800
+gil 3491 1 2880
+gil 3492 1 2880
+gil 3493 1 2960
+gil 3494 1 2960
+spawn 33 0x01021001 3490 1
+spawn 33 0x01021002 3490 1
+spawn 34 0x01022053 3491 1
+spawn 34 0x01022002 3492 1
+spawn 35 0x0102300d 3493 1
+spawn 35 0x0102305d 3494 1
+# Bibiki Bay (checkpoint 27L). Owned identity and name from Bibiki Bay's own
+# name table (slot 6724, row 258). Level, HP, damage, placement and body are
+# authored offline, NOT decoded retail stats, spawns or behaviour; like every
+# battlefield foe Dalham awards no EXP and no gil. Body: the cached Sea Monk
+# rig (models/sea-monk.creature, a family STAND-IN).
+# Calm Before the Storm (Bibiki Bay, 4): Dalham (row 258).
+enemy 3495 1 cop.bf.bibiki.dalham 72 3800 92 0
+spawn 4 0x01004102 3495 1
+# Pso'Xja (9) field gargoyles (27O): owned "Gargoyle" rows 1-4 on the owned
+# ston rigs; authored levels with the Zilart field values for EXP and gil.
+enemy 3496 1 cop.psoxja.gargoyle.a 70 1870 80 4250
+enemy 3497 1 cop.psoxja.gargoyle.b 70 1870 80 4250
+enemy 3498 1 cop.psoxja.gargoyle.c 71 1890 81 4500
+enemy 3499 1 cop.psoxja.gargoyle.d 71 1890 81 4500
+gil 3496 1 2800
+gil 3497 1 2800
+gil 3498 1 2840
+gil 3499 1 2840
+spawn 9 0x01009001 3496 1
+spawn 9 0x01009002 3497 1
+spawn 9 0x01009003 3498 1
+spawn 9 0x01009004 3499 1
+# The Enduring Tumult of War (Pso'Xja, 9): Nunyunuwi (row 281), on the owned
+# golem rig. A battlefield foe: no EXP and no gil.
+enemy 3500 1 cop.bf.psoxja.nunyunuwi 72 3800 92 0
+spawn 9 0x01009119 3500 1
+# Dawn (Empyreal Paradox, 36; 27Q): Promathia (row 1 of the zone's owned name
+# table, slot 6756, the first arena's row), on the owned prox rig (monster
+# model 1072, owned image names proma*; it has no death clip and is hidden on
+# defeat). Level, HP, damage and placement are authored offline, NOT decoded
+# retail stats; BG-Wiki's two forms are one fight here. A battlefield foe: no
+# EXP and no gil.
+enemy 3501 1 cop.bf.paradox.promathia 75 7000 102 0
+spawn 36 0x01024001 3501 1

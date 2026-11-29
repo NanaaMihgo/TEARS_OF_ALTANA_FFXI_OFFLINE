@@ -1,0 +1,242 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the npc_list of
+# data/zones/*/npcs.yaml (the `standard` look model ids and NPC names).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): the model column and the names in the note column are
+# LandSandBoat's; see NOTICE and docs/research/provenance.md.
+# Modified: each look is bound to an owned model file, export rule and
+# converted fingerprint, which are ENGINE-AUTHORED (header below).
+#
+# FFXI New Engine: town NPC model table (re756). world_core::lsb_npcs::MODELS,
+# asset_cache::npc_models.
+# Which owned model a LandSandBoat npc_list row with a `standard` look draws:
+# its look field is the client's model id (file id = 1300 + model through the
+# owned slot tables, as for monsters: moogle 82, chocobo 86, the Elvaan shop
+# owners' fixed models 141/142). ENGINE-AUTHORED conversion metadata over
+# owned data: each row names the owned DAT, the explicit export rule
+# (owned-interactable, owned-npc: asset_cache::creature, idle and move only;
+# strike and death are idle aliases), and the converted fingerprint the bake
+# checks. Rows came from `monster_models probe` over every standard model of
+# served npc_list rows (<work-dir>/re756/probe-std.txt); left out:
+# rigs under 10 bones (doors, chests, counters, markers), files without a rig
+# record, and the Home Point (51) and Survival Guide (2433) models.
+# re819: one of those small rigs is drawn, for the engine's Waypoint site
+# actors only (world_core::lsb_npcs::SITE_MODELS, never a town row): the
+# Waypoint (2420, LandSandBoat's look of all 53 Waypoints and Proto-Waypoints,
+# 5 bones). The Geomagnetic Founts' and Ergon Locus ??? markers' look (52) and
+# the Yahse Wildflower's (50) are the invisible marker body every LandSandBoat
+# ??? uses (a single 3 mm black triangle on a 2-bone `toum` rig): those
+# markers draw no body (world_core::lsb_npcs::invisible_marker).
+# re828: the other engine site and marker actors take their LandSandBoat looks
+# too (SITE_MODELS): the Survival Guides (2433), the Veridical Confluxes
+# (2402), the Cavernous Maws (2323, 2324, 2325), Rholont (2260) and the Runes
+# of Release and Transfer (1508, 1509); fingerprints from `monster_models
+# probe` (<work-dir>/re828).
+# Columns (the monster model table's): name family model source export scale
+#   identity confidence note
+npc-model:62	npc	62	ROM/3/36.DAT	owned-npc	1.00	af9e74c8ed433487	medium	re756: LandSandBoat npc_list standard look 62 (Kam'lanaut); owned rig owned-npc, 118 bones
+npc-model:63	npc	63	ROM/3/37.DAT	owned-interactable	1.00	484520670325f810	medium	re756: LandSandBoat npc_list standard look 63 (Cid); owned rig owned-interactable, 65 bones
+npc-model:64	npc	64	ROM/3/38.DAT	owned-npc	1.00	7f0d7ecdfe6aa019	medium	re756: LandSandBoat npc_list standard look 64 (Trion); owned rig owned-npc, 99 bones
+npc-model:69	npc	69	ROM/3/43.DAT	owned-interactable	1.00	3cf9eda236ea91a8	medium	re756: LandSandBoat npc_list standard look 69 (Curilla); owned rig owned-interactable, 99 bones
+npc-model:72	npc	72	ROM/3/46.DAT	owned-interactable	1.00	69eed59c3649e7ce	medium	re756: LandSandBoat npc_list standard look 72 (Gumbah); owned rig owned-interactable, 58 bones
+npc-model:76	npc	76	ROM/3/50.DAT	owned-npc	1.00	cb695a41682f8370	medium	re756: LandSandBoat npc_list standard look 76 (Perih Vashai); owned rig owned-npc, 108 bones
+npc-model:77	npc	77	ROM/3/51.DAT	owned-interactable	1.00	0d215dd8d621dc81	medium	re756: LandSandBoat npc_list standard look 77 (Spare One, Spare Two, Spare Three); owned rig owned-interactable, 43 bones
+npc-model:82	npc	82	ROM/3/56.DAT	owned-interactable	1.00	33cd88a0674ab9cd	medium	re756: LandSandBoat npc_list standard look 82 (Moogle, Porter Moogle, Ephemeral Moogle); owned rig owned-interactable, 38 bones
+npc-model:83	npc	83	ROM/3/57.DAT	owned-npc	1.00	c488df5a0cf0e639	medium	re756: LandSandBoat npc_list standard look 83 (Mawl'gofaur, Kareh'ayollio); owned rig owned-npc, 94 bones
+npc-model:85	npc	85	ROM/3/59.DAT	owned-interactable	1.00	566b6d7101aea110	medium	re756: LandSandBoat npc_list standard look 85 (Wondrix, Geltpix, Blingbrix); owned rig owned-interactable, 56 bones
+npc-model:86	npc	86	ROM/3/60.DAT	owned-interactable	1.00	750552c8c07192aa	medium	re756: LandSandBoat npc_list standard look 86 (Chocobo); owned rig owned-interactable, 58 bones
+npc-model:87	npc	87	ROM/3/61.DAT	owned-interactable	1.00	90fa76da28810dfc	medium	re756: LandSandBoat npc_list standard look 87 (Chocobo); owned rig owned-interactable, 58 bones
+npc-model:89	npc	89	ROM/3/63.DAT	owned-interactable	1.00	3e3335cb7ce44f70	medium	re756: LandSandBoat npc_list standard look 89 (Chocobo); owned rig owned-interactable, 58 bones
+npc-model:90	npc	90	ROM/3/64.DAT	owned-interactable	1.00	0a892dc5d9bc1e6c	medium	re756: LandSandBoat npc_list standard look 90 (Umberto, Sigiswald, Helmfried); owned rig owned-interactable, 79 bones
+npc-model:91	npc	91	ROM/3/65.DAT	owned-interactable	1.00	559de4c2562575a3	medium	re756: LandSandBoat npc_list standard look 91 (Helmut); owned rig owned-interactable, 79 bones
+npc-model:92	npc	92	ROM/3/66.DAT	owned-interactable	1.00	deeeda7cd1ee4c60	medium	re756: LandSandBoat npc_list standard look 92 (Domhnall, Turlough, Vestelo); owned rig owned-interactable, 79 bones
+npc-model:93	npc	93	ROM/3/67.DAT	owned-interactable	1.00	93938d0439e5aaf5	medium	re756: LandSandBoat npc_list standard look 93 (Gameem, Balakaf, Sanraku); owned rig owned-interactable, 79 bones
+npc-model:94	npc	94	ROM/3/68.DAT	owned-interactable	1.00	1bb85343f8f9cd66	medium	re756: LandSandBoat npc_list standard look 94 (Phara, Hinda); owned rig owned-interactable, 79 bones
+npc-model:95	npc	95	ROM/3/69.DAT	owned-interactable	1.00	b5e1f3f59cec1e0b	medium	re756: LandSandBoat npc_list standard look 95 (Malene, Vera); owned rig owned-interactable, 79 bones
+npc-model:96	npc	96	ROM/3/70.DAT	owned-interactable	1.00	779e283aa1a34d9f	medium	re756: LandSandBoat npc_list standard look 96 (Kokila, Svana, Chiyo); owned rig owned-interactable, 79 bones
+npc-model:97	npc	97	ROM/3/71.DAT	owned-interactable	1.00	ea691d566dc0ee75	medium	re756: LandSandBoat npc_list standard look 97 (Romilda, Ramona); owned rig owned-interactable, 79 bones
+npc-model:98	npc	98	ROM/3/72.DAT	owned-interactable	1.00	a2311d099445e82d	medium	re756: LandSandBoat npc_list standard look 98 (Zubyahn, Mes-Test, Teerth); owned rig owned-interactable, 65 bones
+npc-model:99	npc	99	ROM/3/73.DAT	owned-interactable	1.00	5cda2d8e3fe1932f	medium	re756: LandSandBoat npc_list standard look 99 (Dominec, Ciqala, Gordias); owned rig owned-interactable, 65 bones
+npc-model:100	npc	100	ROM/3/74.DAT	owned-interactable	1.00	cf98c48cd6fb20e7	medium	re756: LandSandBoat npc_list standard look 100 (Klaas, Migran, Maik); owned rig owned-interactable, 65 bones
+npc-model:101	npc	101	ROM/3/75.DAT	owned-interactable	1.00	c78c628bfd3ba594	medium	re756: LandSandBoat npc_list standard look 101 (Shuvo, Galvin, Chetak); owned rig owned-interactable, 65 bones
+npc-model:102	npc	102	ROM/3/76.DAT	owned-npc	1.00	c3e52b47b3132deb	medium	re756: LandSandBoat npc_list standard look 102 (Odeya, Maymunah, Ilita); owned rig owned-npc, 78 bones
+npc-model:103	npc	103	ROM/3/77.DAT	owned-npc	1.00	d5debb73d60b4deb	medium	re756: LandSandBoat npc_list standard look 103 (Mjoll, Yaya, Take); owned rig owned-npc, 78 bones
+npc-model:104	npc	104	ROM/3/78.DAT	owned-npc	1.00	489df9c7bde187f2	medium	re756: LandSandBoat npc_list standard look 104 (Griselda, Tomasa, Areebah); owned rig owned-npc, 78 bones
+npc-model:105	npc	105	ROM/3/79.DAT	owned-npc	1.00	cd7dade0cdc7915c	medium	re756: LandSandBoat npc_list standard look 105 (Jonette, Wobke, Raghd); owned rig owned-npc, 78 bones
+npc-model:106	npc	106	ROM/3/80.DAT	owned-interactable	1.00	12bb882fb6c83d1d	medium	re756: LandSandBoat npc_list standard look 106 (Lavinia, Melek); owned rig owned-interactable, 77 bones
+npc-model:107	npc	107	ROM/3/81.DAT	owned-interactable	1.00	c2c45136880a4c42	medium	re756: LandSandBoat npc_list standard look 107 (Franziska, Matoaka, Achika); owned rig owned-interactable, 77 bones
+npc-model:108	npc	108	ROM/3/82.DAT	owned-interactable	1.00	f66df9f75fcac89e	medium	re756: LandSandBoat npc_list standard look 108 (Visala); owned rig owned-interactable, 77 bones
+npc-model:109	npc	109	ROM/3/83.DAT	owned-interactable	1.00	362f5fbdf1853891	medium	re756: LandSandBoat npc_list standard look 109 (Zabirego-Hajigo, Pattel-Bacchel); owned rig owned-interactable, 93 bones
+npc-model:110	npc	110	ROM/3/84.DAT	owned-npc	1.00	faad00cf0b2330c8	medium	re756: LandSandBoat npc_list standard look 110 (Offa, Blayne, Krieger); owned rig owned-npc, 94 bones
+npc-model:111	npc	111	ROM/3/85.DAT	owned-npc	1.00	c86f899731454ee7	medium	re756: LandSandBoat npc_list standard look 111 (Tilian, Indiran, Cothric); owned rig owned-npc, 94 bones
+npc-model:114	npc	114	ROM/3/88.DAT	owned-interactable	1.00	6cce9c78a4a0c63b	medium	re756: LandSandBoat npc_list standard look 114 (Bunta, Rex, Paytah); owned rig owned-interactable, 68 bones
+npc-model:118	npc	118	ROM/3/92.DAT	owned-interactable	1.00	7672f9367f79311c	medium	re756: LandSandBoat npc_list standard look 118 (Odilia, Orithyia); owned rig owned-interactable, 68 bones
+npc-model:119	npc	119	ROM/3/93.DAT	owned-interactable	1.00	34b71fdbc55d4f99	medium	re756: LandSandBoat npc_list standard look 119 (Kaede); owned rig owned-interactable, 68 bones
+npc-model:126	npc	126	ROM/3/100.DAT	owned-interactable	1.00	3613e5b06d09cfcc	medium	re756: LandSandBoat npc_list standard look 126 (Maat, Degenhard); owned rig owned-interactable, 79 bones
+npc-model:127	npc	127	ROM/3/101.DAT	owned-interactable	1.00	18290a447d5cf6b9	medium	re756: LandSandBoat npc_list standard look 127 (Fatimah); owned rig owned-interactable, 97 bones
+npc-model:128	npc	128	ROM/3/102.DAT	owned-interactable	1.00	d37434ab603c24d3	medium	re756: LandSandBoat npc_list standard look 128 (Pawkrix); owned rig owned-interactable, 56 bones
+npc-model:129	npc	129	ROM/3/103.DAT	owned-interactable	1.00	750552c8c07192aa	medium	re756: LandSandBoat npc_list standard look 129 (Chocobo); owned rig owned-interactable, 58 bones
+npc-model:130	npc	130	ROM/3/104.DAT	owned-interactable	1.00	81b1834fb323bbec	medium	re756: LandSandBoat npc_list standard look 130 (Miageau, Abioleget, Pagisalis); owned rig owned-interactable, 71 bones
+npc-model:131	npc	131	ROM/3/105.DAT	owned-npc	1.00	7ebbb94193d36723	medium	re756: LandSandBoat npc_list standard look 131 (Arnau); owned rig owned-npc, 71 bones
+npc-model:134	npc	134	ROM/3/108.DAT	owned-interactable	1.00	8c6c94980b183a33	medium	re756: LandSandBoat npc_list standard look 134 (Chasalvige, Olbergieut, Eperdur); owned rig owned-interactable, 71 bones
+npc-model:135	npc	135	ROM/3/109.DAT	owned-interactable	1.00	a6d1f0fbb30b95b3	medium	re756: LandSandBoat npc_list standard look 135 (Halaviabeau); owned rig owned-interactable, 71 bones
+npc-model:138	npc	138	ROM/3/112.DAT	owned-npc	1.00	e99febc0e2c24680	medium	re756: LandSandBoat npc_list standard look 138 (Raimbroy, Abeaule, Gulemont); owned rig owned-npc, 62 bones
+npc-model:139	npc	139	ROM/3/113.DAT	owned-npc	1.00	5e0261738766d14f	medium	re756: LandSandBoat npc_list standard look 139 (Geuselibel, Thierride, Radeivepart); owned rig owned-npc, 62 bones
+npc-model:140	npc	140	ROM/3/114.DAT	owned-npc	1.00	ec3132d790120ee3	medium	re756: LandSandBoat npc_list standard look 140 (Balasiel, Fontoumant, Cherlodeau); owned rig owned-npc, 62 bones
+npc-model:141	npc	141	ROM/3/115.DAT	owned-npc	1.00	d60f4faa3eb11a05	medium	re756: LandSandBoat npc_list standard look 141 (Estiliphire, Sujyahn, Rosel); owned rig owned-npc, 62 bones
+npc-model:142	npc	142	ROM/3/116.DAT	owned-npc	1.00	b5aa465d8855f541	medium	re756: LandSandBoat npc_list standard look 142 (Corua, Taumila, Elesca); owned rig owned-npc, 69 bones
+npc-model:143	npc	143	ROM/3/117.DAT	owned-npc	1.00	59c8ef472eb2c5c3	medium	re756: LandSandBoat npc_list standard look 143 (Risunela, Nenne, Maleme); owned rig owned-npc, 69 bones
+npc-model:144	npc	144	ROM/3/118.DAT	owned-npc	1.00	b089ed2091978ba0	medium	re756: LandSandBoat npc_list standard look 144 (Havillione, Amaura, Maugie); owned rig owned-npc, 69 bones
+npc-model:146	npc	146	ROM/3/120.DAT	owned-interactable	1.00	99c05eaf6bbbe556	medium	re756: LandSandBoat npc_list standard look 146 (Ominous Cloud, Goraow, Gimb); owned rig owned-interactable, 107 bones
+npc-model:148	npc	148	ROM/3/122.DAT	owned-npc	1.00	61448f96ea0c577b	medium	re756: LandSandBoat npc_list standard look 148 (Drangord); owned rig owned-npc, 81 bones
+npc-model:150	npc	150	ROM/3/124.DAT	owned-interactable	1.00	275b1bbeda751494	medium	re756: LandSandBoat npc_list standard look 150 (Mukunda, Manilam); owned rig owned-interactable, 94 bones
+npc-model:151	npc	151	ROM/3/125.DAT	owned-interactable	1.00	6a774f48a0249eae	medium	re756: LandSandBoat npc_list standard look 151 (Angelica); owned rig owned-interactable, 97 bones
+npc-model:152	npc	152	ROM/3/126.DAT	owned-interactable	1.00	12c25e08d76970e2	medium	re756: LandSandBoat npc_list standard look 152 (Ulrich); owned rig owned-interactable, 94 bones
+npc-model:153	npc	153	ROM/3/127.DAT	owned-interactable	1.00	9317787bec3e1e77	medium	re756: LandSandBoat npc_list standard look 153 (Mariadok, Souren, Abelard); owned rig owned-interactable, 79 bones
+npc-model:154	npc	154	ROM/4/0.DAT	owned-interactable	1.00	7daa4e27034a4d53	medium	re756: LandSandBoat npc_list standard look 154 (Jeanparmand, Clais, Clautaire); owned rig owned-interactable, 68 bones
+npc-model:155	npc	155	ROM/4/1.DAT	owned-npc	1.00	772dcbe2e86c06eb	medium	re756: LandSandBoat npc_list standard look 155 (Exoroche, Ailbeche, Meldivon); owned rig owned-npc, 68 bones
+npc-model:158	npc	158	ROM/4/4.DAT	owned-npc	1.00	82a203b38d2e7de3	medium	re756: LandSandBoat npc_list standard look 158 (Amajal, Moreche); owned rig owned-npc, 68 bones
+npc-model:162	npc	162	ROM/4/8.DAT	owned-interactable	1.00	cc888c31e837b895	medium	re756: LandSandBoat npc_list standard look 162 (Upital-Lupital, Renten-Tonten, Tosuka-Porika); owned rig owned-interactable, 93 bones
+npc-model:164	npc	164	ROM/4/10.DAT	owned-interactable	1.00	5c1a98a741d904c2	medium	re756: LandSandBoat npc_list standard look 164 (Apururu); owned rig owned-interactable, 93 bones
+npc-model:166	npc	166	ROM/4/12.DAT	owned-npc	1.00	1564739ce8f1beb0	medium	re756: LandSandBoat npc_list standard look 166 (Kopol-Rapol, Kotan-Moritan, Aora-Uora); owned rig owned-npc, 64 bones
+npc-model:167	npc	167	ROM/4/13.DAT	owned-npc	1.00	4c8af0673fb9c60b	medium	re756: LandSandBoat npc_list standard look 167 (Ampiro-Mapiro, Uricca-Koricca, Kohlo-Lakolo); owned rig owned-npc, 64 bones
+npc-model:168	npc	168	ROM/4/14.DAT	owned-npc	1.00	6be25e8b970ae4db	medium	re756: LandSandBoat npc_list standard look 168 (Iruki-Waraki, Mashuu-Ajuu, Foi-Mui); owned rig owned-npc, 64 bones
+npc-model:170	npc	170	ROM/4/16.DAT	owned-npc	1.00	48bc4706039fcbbd	medium	re756: LandSandBoat npc_list standard look 170 (Hobibi, Mimomo, Arukoko); owned rig owned-npc, 64 bones
+npc-model:171	npc	171	ROM/4/17.DAT	owned-npc	1.00	6992ea1a22af2ffd	medium	re756: LandSandBoat npc_list standard look 171 (Parukoko, Kirarara); owned rig owned-npc, 64 bones
+npc-model:172	npc	172	ROM/4/18.DAT	owned-npc	1.00	853ae77f68e89cf4	medium	re756: LandSandBoat npc_list standard look 172 (Rukuku, Akkeke, Majiji); owned rig owned-npc, 64 bones
+npc-model:173	npc	173	ROM/4/19.DAT	owned-npc	1.00	aad498d9f7434f63	medium	re756: LandSandBoat npc_list standard look 173 (Pichichi); owned rig owned-npc, 64 bones
+npc-model:178	npc	178	ROM/4/24.DAT	owned-interactable	1.00	585457202aa398c0	medium	re756: LandSandBoat npc_list standard look 178 (Dehlner, Diegai); owned rig owned-interactable, 56 bones
+npc-model:179	npc	179	ROM/4/25.DAT	owned-interactable	1.00	93c75adf084c37f2	medium	re756: LandSandBoat npc_list standard look 179 (Bozz, Vobo); owned rig owned-interactable, 56 bones
+npc-model:180	npc	180	ROM/4/26.DAT	owned-interactable	1.00	b6c25dd9a900b549	medium	re756: LandSandBoat npc_list standard look 180 (Pagdako, Gonija, Gabwaleid); owned rig owned-interactable, 56 bones
+npc-model:181	npc	181	ROM/4/27.DAT	owned-interactable	1.00	6c9cd50d131cf945	medium	re756: LandSandBoat npc_list standard look 181 (Vaghron, Sitting Ram, Jozhud); owned rig owned-interactable, 56 bones
+npc-model:182	npc	182	ROM/4/28.DAT	owned-npc	1.00	6f623a17972d5059	medium	re756: LandSandBoat npc_list standard look 182 (Ahkk Jharcham, Kocco Ehllek, Koko Lihzeh); owned rig owned-npc, 68 bones
+npc-model:200	npc	200	ROM/4/46.DAT	owned-interactable	1.00	de4a4bbf3a2eec31	medium	re756: LandSandBoat npc_list standard look 200 (Jacodaut); owned rig owned-interactable, 99 bones
+npc-model:201	npc	201	ROM/4/47.DAT	owned-interactable	1.00	cef9a601d600bc81	medium	re756: LandSandBoat npc_list standard look 201 (Amarefice); owned rig owned-interactable, 99 bones
+npc-model:202	npc	202	ROM/4/48.DAT	owned-interactable	1.00	994fb3ec30c8f943	medium	re756: LandSandBoat npc_list standard look 202 (Orechiniel); owned rig owned-interactable, 99 bones
+npc-model:203	npc	203	ROM/4/49.DAT	owned-interactable	1.00	3b56f8677f3131c8	medium	re756: LandSandBoat npc_list standard look 203 (Greubaque); owned rig owned-interactable, 99 bones
+npc-model:204	npc	204	ROM/4/50.DAT	owned-interactable	1.00	4647bc08b88c85b9	medium	re756: LandSandBoat npc_list standard look 204 (Ramua); owned rig owned-interactable, 99 bones
+npc-model:205	npc	205	ROM/4/51.DAT	owned-interactable	1.00	b2fc276a16679475	medium	re756: LandSandBoat npc_list standard look 205 (Nalta); owned rig owned-interactable, 99 bones
+npc-model:206	npc	206	ROM/4/52.DAT	owned-interactable	1.00	0aad145e3141c314	medium	re756: LandSandBoat npc_list standard look 206 (Sariale, Mairee, Fephita); owned rig owned-interactable, 99 bones
+npc-model:207	npc	207	ROM/4/53.DAT	owned-npc	1.00	d6b3791c0421de9b	medium	re756: LandSandBoat npc_list standard look 207 (Ulycille); owned rig owned-npc, 69 bones
+npc-model:208	npc	208	ROM/4/54.DAT	owned-interactable	1.00	d6823ab14b220333	medium	re756: LandSandBoat npc_list standard look 208 (Terude-Harude); owned rig owned-interactable, 93 bones
+npc-model:209	npc	209	ROM/4/55.DAT	owned-interactable	1.00	5b8797752b89a95a	medium	re756: LandSandBoat npc_list standard look 209 (Pinok-Morok); owned rig owned-interactable, 93 bones
+npc-model:210	npc	210	ROM/4/56.DAT	owned-interactable	1.00	702667630a600e64	medium	re756: LandSandBoat npc_list standard look 210 (Kipo-Opo); owned rig owned-interactable, 93 bones
+npc-model:211	npc	211	ROM/4/57.DAT	owned-interactable	1.00	3f752ea70cf778c6	medium	re756: LandSandBoat npc_list standard look 211 (Erabu-Fumulubu); owned rig owned-interactable, 93 bones
+npc-model:212	npc	212	ROM/4/58.DAT	owned-interactable	1.00	cb3ea164359960fa	medium	re756: LandSandBoat npc_list standard look 212 (Nikkoko); owned rig owned-interactable, 93 bones
+npc-model:213	npc	213	ROM/4/59.DAT	owned-interactable	1.00	9e26e255d5438478	medium	re756: LandSandBoat npc_list standard look 213 (Ronana); owned rig owned-interactable, 93 bones
+npc-model:214	npc	214	ROM/4/60.DAT	owned-interactable	1.00	0c1f6f3971265d81	medium	re756: LandSandBoat npc_list standard look 214 (Wise Owl); owned rig owned-interactable, 107 bones
+npc-model:215	npc	215	ROM/4/61.DAT	owned-interactable	1.00	d67ccf0ab864cf4f	medium	re756: LandSandBoat npc_list standard look 215 (Degong); owned rig owned-interactable, 107 bones
+npc-model:216	npc	216	ROM/4/62.DAT	owned-interactable	1.00	794e8d454865af47	medium	re756: LandSandBoat npc_list standard look 216 (Dahjal); owned rig owned-interactable, 107 bones
+npc-model:217	npc	217	ROM/4/63.DAT	owned-npc	1.00	89c2408ca4d7d973	medium	re756: LandSandBoat npc_list standard look 217 (Tek Lengyon); owned rig owned-npc, 108 bones
+npc-model:218	npc	218	ROM/4/64.DAT	owned-npc	1.00	74b64e2c6804d8c1	medium	re756: LandSandBoat npc_list standard look 218 (Lih Pituu); owned rig owned-npc, 108 bones
+npc-model:219	npc	219	ROM/4/65.DAT	owned-npc	1.00	042ebd2c1c14f812	medium	re756: LandSandBoat npc_list standard look 219 (Kyaa Taali); owned rig owned-npc, 108 bones
+npc-model:220	npc	220	ROM/4/66.DAT	owned-npc	1.00	ab373944ec7d8f46	medium	re756: LandSandBoat npc_list standard look 220 (Cheh Raihah); owned rig owned-npc, 108 bones
+npc-model:221	npc	221	ROM/4/67.DAT	owned-npc	1.00	a9baeb06c9f04e0e	medium	re756: LandSandBoat npc_list standard look 221 (Mhe Quryobhi); owned rig owned-npc, 108 bones
+npc-model:222	npc	222	ROM/4/68.DAT	owned-interactable	1.00	380d7957399202db	medium	re756: LandSandBoat npc_list standard look 222 (Hugues, Abbudin); owned rig owned-interactable, 94 bones
+npc-model:224	npc	224	ROM/4/70.DAT	owned-interactable	1.00	82360c494443bca8	medium	re756: LandSandBoat npc_list standard look 224 (Wulfnoth); owned rig owned-interactable, 94 bones
+npc-model:225	npc	225	ROM/4/71.DAT	owned-interactable	1.00	a2a2fb999db20fa6	medium	re756: LandSandBoat npc_list standard look 225 (Hakeem); owned rig owned-interactable, 94 bones
+npc-model:226	npc	226	ROM/4/72.DAT	owned-interactable	1.00	40ff86744d8bce5c	medium	re756: LandSandBoat npc_list standard look 226 (Titus); owned rig owned-interactable, 94 bones
+npc-model:227	npc	227	ROM/4/73.DAT	owned-interactable	1.00	d69c7f1852f4a200	medium	re756: LandSandBoat npc_list standard look 227 (Ulrike); owned rig owned-interactable, 97 bones
+npc-model:228	npc	228	ROM/4/74.DAT	owned-interactable	1.00	72b4f3b6f50f7b34	medium	re756: LandSandBoat npc_list standard look 228 (Anillah); owned rig owned-interactable, 97 bones
+npc-model:229	npc	229	ROM/4/75.DAT	owned-interactable	1.00	3f627d90c251c85c	medium	re756: LandSandBoat npc_list standard look 229 (Sieglinde); owned rig owned-interactable, 97 bones
+npc-model:231	npc	231	ROM/4/77.DAT	owned-interactable	1.00	b84abba37bd9ac5e	medium	re756: LandSandBoat npc_list standard look 231 (Azima); owned rig owned-interactable, 79 bones
+npc-model:232	npc	232	ROM/4/78.DAT	owned-interactable	1.00	960e37fc755fe282	medium	re756: LandSandBoat npc_list standard look 232 (Panja-Nanja, Chamaja-Tamaja, Solby-Maholby); owned rig owned-interactable, 93 bones
+npc-model:233	npc	233	ROM/4/79.DAT	owned-interactable	1.00	c46a39ffc653e88e	medium	re756: LandSandBoat npc_list standard look 233 (Kaaya Majiad, Haah Chakaila, Puo Rhen); owned rig owned-interactable, 108 bones
+npc-model:234	npc	234	ROM/4/80.DAT	owned-interactable	1.00	771d64b5f9410170	medium	re756: LandSandBoat npc_list standard look 234 (Sheia Pohrichamaha, Wau Kaatapoh, Mheca Khetashipah); owned rig owned-interactable, 108 bones
+npc-model:244	npc	244	ROM/4/90.DAT	owned-interactable	1.00	833049755c6a8620	medium	re756: LandSandBoat npc_list standard look 244 (Moari-Kaaori); owned rig owned-interactable, 93 bones
+npc-model:245	npc	245	ROM/4/91.DAT	owned-interactable	1.00	bc4fd96b31c29277	medium	re756: LandSandBoat npc_list standard look 245 (Kerutoto); owned rig owned-interactable, 93 bones
+npc-model:246	npc	246	ROM/4/92.DAT	owned-interactable	1.00	b9ceaa1e0bccc088	medium	re756: LandSandBoat npc_list standard look 246 (Ozzmo-Mazmo, Hariga-Origa); owned rig owned-interactable, 93 bones
+npc-model:247	npc	247	ROM/4/93.DAT	owned-interactable	1.00	7879009152856623	medium	re756: LandSandBoat npc_list standard look 247 (Serukoko, Sohdede); owned rig owned-interactable, 93 bones
+npc-model:248	npc	248	ROM/4/94.DAT	owned-interactable	1.00	dfd9d46d394302d4	medium	re756: LandSandBoat npc_list standard look 248 (Luuh Koplehn, Thali Mhobrum); owned rig owned-interactable, 108 bones
+npc-model:250	npc	250	ROM/4/96.DAT	owned-interactable	1.00	f124f3dce3010395	medium	re756: LandSandBoat npc_list standard look 250 (Nanaa Mihgo); owned rig owned-interactable, 108 bones
+npc-model:251	npc	251	ROM/4/97.DAT	owned-interactable	1.00	5482c5c27e5b9d84	medium	re756: LandSandBoat npc_list standard look 251 (Chawo Shipeynyo); owned rig owned-interactable, 108 bones
+npc-model:252	npc	252	ROM/4/98.DAT	owned-interactable	1.00	dff56584172a787d	medium	re756: LandSandBoat npc_list standard look 252 (Ten of Hearts, Four of Hearts, Six of Hearts); owned rig owned-interactable, 43 bones
+npc-model:253	npc	253	ROM/4/99.DAT	owned-interactable	1.00	0d215dd8d621dc81	medium	re756: LandSandBoat npc_list standard look 253 (Blank Card); owned rig owned-interactable, 43 bones
+npc-model:254	npc	254	ROM/4/100.DAT	owned-interactable	1.00	948a1d44bf272c87	medium	re756: LandSandBoat npc_list standard look 254 (Gavrie, Drahbah, Kazween); owned rig owned-interactable, 65 bones
+npc-model:255	npc	255	ROM/4/101.DAT	owned-interactable	1.00	02b4bfaf678d8fc6	medium	re756: LandSandBoat npc_list standard look 255 (Mulnith, Ullasa, Pius); owned rig owned-interactable, 65 bones
+npc-model:268	npc	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	re756: LandSandBoat npc_list standard look 268 (Kyokyo, Shasha); owned rig owned, 52 bones
+npc-model:302	npc	302	ROM/95/68.DAT	owned	1.00	76f4091263518528	medium	re756: LandSandBoat npc_list standard look 302 (Ake, Ome, Magian MoogleHood); owned rig owned, 33 bones
+npc-model:332	npc	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	re756: LandSandBoat npc_list standard look 332 (Dhahih, Dhakih, Dhahah); owned rig owned, 62 bones
+npc-model:340	npc	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	re756: LandSandBoat npc_list standard look 340 (Mee, Baa, Breeding Monster); owned rig owned, 66 bones
+npc-model:380	npc	380	ROM/5/42.DAT	owned	1.00	b26df6a9d6ac2095	medium	re756: LandSandBoat npc_list standard look 380 (Samantha); owned rig owned, 85 bones
+npc-model:416	npc	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	re756: LandSandBoat npc_list standard look 416 (Lulupp, Kukupp, Mumupp); owned rig owned, 68 bones
+npc-model:428	npc	428	ROM/172/73.DAT	owned	1.00	9f9743ef6061f1f4	medium	re756: LandSandBoat npc_list standard look 428 (??? Warmachine); owned rig owned, 37 bones
+npc-model:801	npc	801	ROM/7/82.DAT	owned-interactable	1.00	edba8ae87ef2e6e6	medium	re756: LandSandBoat npc_list standard look 801 (Nijaom, Jarafah, Jabbar); owned rig owned-interactable, 65 bones
+npc-model:803	npc	803	ROM/7/84.DAT	owned-interactable	1.00	5fc726f2f6fedda4	medium	re756: LandSandBoat npc_list standard look 803 (Morjean, Vainrachault); owned rig owned-interactable, 99 bones
+npc-model:806	npc	806	ROM/7/87.DAT	owned-interactable	1.00	8c0d7439a59fa0f5	medium	re756: LandSandBoat npc_list standard look 806 (Monberaux); owned rig owned-interactable, 99 bones
+npc-model:807	npc	807	ROM/7/88.DAT	owned-interactable	1.00	a711df9736427f57	medium	re756: LandSandBoat npc_list standard look 807 (Ludiault); owned rig owned-interactable, 99 bones
+npc-model:808	npc	808	ROM/7/89.DAT	owned-interactable	1.00	a7d4e683913d53b1	medium	re756: LandSandBoat npc_list standard look 808 (Audia); owned rig owned-interactable, 99 bones
+npc-model:809	npc	809	ROM/7/90.DAT	owned-interactable	1.00	8e545a25ea34fa0f	medium	re756: LandSandBoat npc_list standard look 809 (Aligi-Kufongi, Koyol-Futenol, Tamba-Namba); owned rig owned-interactable, 93 bones
+npc-model:810	npc	810	ROM/7/91.DAT	owned-npc	1.00	e92bb5940f53d6c7	medium	re756: LandSandBoat npc_list standard look 810 (Bhio Fehriata, Cattah Pamjah, Styi Palneh); owned rig owned-npc, 108 bones
+npc-model:811	npc	811	ROM/7/92.DAT	owned-npc	1.00	5b1496ac6eab5246	medium	re756: LandSandBoat npc_list standard look 811 (Hinaree, Ilumida); owned rig owned-npc, 69 bones
+npc-model:818	npc	818	ROM/7/99.DAT	owned-interactable	1.00	088757da00483553	medium	re756: LandSandBoat npc_list standard look 818 (Cha Lebagta); owned rig owned-interactable, 108 bones
+npc-model:819	npc	819	ROM/7/100.DAT	owned-interactable	1.00	0d215dd8d621dc81	medium	re756: LandSandBoat npc_list standard look 819 (Spare Zero); owned rig owned-interactable, 43 bones
+npc-model:820	npc	820	ROM/7/101.DAT	owned-interactable	1.00	9a95999cdbf3dac0	medium	re756: LandSandBoat npc_list standard look 820 (Kipopo); owned rig owned-interactable, 93 bones
+npc-model:821	npc	821	ROM/7/102.DAT	owned-interactable	1.00	0d215dd8d621dc81	medium	re756: LandSandBoat npc_list standard look 821 (Blank Card); owned rig owned-interactable, 43 bones
+npc-model:822	npc	822	ROM/7/103.DAT	owned-interactable	1.00	d36ced4b8702e7ec	medium	re756: LandSandBoat npc_list standard look 822 (Yohra-Ora, Janta-Jonta); owned rig owned-interactable, 64 bones
+npc-model:823	npc	823	ROM/7/104.DAT	owned-interactable	1.00	a1584d844cfd8c78	medium	re756: LandSandBoat npc_list standard look 823 (Hororo, Myumimi); owned rig owned-interactable, 64 bones
+npc-model:824	npc	824	ROM/7/105.DAT	owned-interactable	1.00	a5fd5c970fe229a6	medium	re756: LandSandBoat npc_list standard look 824 (Hae Jakkya, Gioh Ajihri); owned rig owned-interactable, 108 bones
+npc-model:825	npc	825	ROM/7/106.DAT	owned-interactable	1.00	b7d776aea8b4f191	medium	re756: LandSandBoat npc_list standard look 825 (Wani Casdohry); owned rig owned-interactable, 108 bones
+npc-model:826	npc	826	ROM/7/107.DAT	owned-interactable	1.00	39bca38908ee1852	medium	re756: LandSandBoat npc_list standard look 826 (Illu Bohjaa); owned rig owned-interactable, 108 bones
+npc-model:832	npc	832	ROM/7/113.DAT	owned-interactable	1.00	b7017edb5326568e	medium	re756: LandSandBoat npc_list standard look 832 (Beadurinc); owned rig owned-interactable, 94 bones
+npc-model:835	npc	835	ROM/7/116.DAT	owned-npc	1.00	91d4571f342ef4fd	medium	re756: LandSandBoat npc_list standard look 835 (Kurando, Baldric, Griffyth); owned rig owned-npc, 94 bones
+npc-model:836	npc	836	ROM/7/117.DAT	owned-npc	1.00	6c44cefe949205b4	medium	re756: LandSandBoat npc_list standard look 836 (Nazar, Louis, Eddy); owned rig owned-npc, 94 bones
+npc-model:837	npc	837	ROM/7/118.DAT	owned-npc	1.00	2f72a487e421515c	medium	re756: LandSandBoat npc_list standard look 837 (Mydon, Ferghus, Edigey); owned rig owned-npc, 94 bones
+npc-model:838	npc	838	ROM/7/119.DAT	owned-npc	1.00	760954a361ae5c59	medium	re756: LandSandBoat npc_list standard look 838 (Kedhareshvar); owned rig owned-npc, 94 bones
+npc-model:839	npc	839	ROM/7/120.DAT	owned-interactable	1.00	26be9225bb56b49d	medium	re756: LandSandBoat npc_list standard look 839 (Mokop-Sankop); owned rig owned-interactable, 93 bones
+npc-model:840	npc	840	ROM/7/121.DAT	owned-interactable	1.00	bca7480468e47be1	medium	re756: LandSandBoat npc_list standard look 840 (Jack of Hearts, Jack of Clubs, Jack of Spades); owned rig owned-interactable, 43 bones
+npc-model:841	npc	841	ROM/7/122.DAT	owned-interactable	1.00	24ab17d7997fc49c	medium	re756: LandSandBoat npc_list standard look 841 (Nouveil, Rauteinot); owned rig owned-interactable, 71 bones
+npc-model:848	npc	848	ROM/8/1.DAT	owned-interactable	1.00	4d57569c84c1f763	medium	re756: LandSandBoat npc_list standard look 848 (Zaranf, Kachada, Imasuke); owned rig owned-interactable, 79 bones
+npc-model:849	npc	849	ROM/8/2.DAT	owned-interactable	1.00	9c6e3f50ea3dcf5b	medium	re756: LandSandBoat npc_list standard look 849 (Hamnahb, Qiji, Akta); owned rig owned-interactable, 79 bones
+npc-model:854	npc	854	ROM/8/7.DAT	owned-interactable	1.00	b33bd9b470a7b362	medium	re756: LandSandBoat npc_list standard look 854 (Nudara, Tsugumi, Trystol); owned rig owned-interactable, 79 bones
+npc-model:855	npc	855	ROM/8/8.DAT	owned-interactable	1.00	332e7527e7952f66	medium	re756: LandSandBoat npc_list standard look 855 (Tete, Momiji, Lola); owned rig owned-interactable, 79 bones
+npc-model:860	npc	860	ROM/8/13.DAT	owned-interactable	1.00	26bb4a3fc4c52512	medium	re756: LandSandBoat npc_list standard look 860 (Sinon, Eburacon, Garridan); owned rig owned-interactable, 65 bones
+npc-model:861	npc	861	ROM/8/14.DAT	owned-interactable	1.00	aa0fa305c07bb062	medium	re756: LandSandBoat npc_list standard look 861 (Yazan); owned rig owned-interactable, 65 bones
+npc-model:863	npc	863	ROM/8/16.DAT	owned-interactable	1.00	c44fbcf64d95e5cd	medium	re756: LandSandBoat npc_list standard look 863 (Derrick); owned rig owned-interactable, 65 bones
+npc-model:864	npc	864	ROM/8/17.DAT	owned-interactable	1.00	c7423fefd929f743	medium	re756: LandSandBoat npc_list standard look 864 (Olaf, Flapano); owned rig owned-interactable, 65 bones
+npc-model:865	npc	865	ROM/8/18.DAT	owned-interactable	1.00	dce15c06ad6b9937	medium	re756: LandSandBoat npc_list standard look 865 (Wahid, Salim, Josef); owned rig owned-interactable, 65 bones
+npc-model:866	npc	866	ROM/8/19.DAT	owned-interactable	1.00	c12beba2cf8f4aa8	medium	re756: LandSandBoat npc_list standard look 866 (Keenan, Agapito, Melvort); owned rig owned-interactable, 65 bones
+npc-model:867	npc	867	ROM/8/20.DAT	owned-interactable	1.00	2e88b487f3f2df5d	medium	re756: LandSandBoat npc_list standard look 867 (Galahad, Powhatan, Venika); owned rig owned-interactable, 65 bones
+npc-model:868	npc	868	ROM/8/21.DAT	owned-interactable	1.00	569504884ffe7c78	medium	re756: LandSandBoat npc_list standard look 868 (Thirkell, Horatius, Greebly); owned rig owned-interactable, 65 bones
+npc-model:869	npc	869	ROM/8/22.DAT	owned-interactable	1.00	8c3eddc059a48a06	medium	re756: LandSandBoat npc_list standard look 869 (Scotwick, Helaku, Tanguy); owned rig owned-interactable, 65 bones
+npc-model:873	npc	873	ROM/8/26.DAT	owned-npc	1.00	d343fd037e0a146c	medium	re756: LandSandBoat npc_list standard look 873 (Elysia, Tami, Amulya); owned rig owned-npc, 78 bones
+npc-model:874	npc	874	ROM/8/27.DAT	owned-npc	1.00	5a0ea14aaf89cc23	medium	re756: LandSandBoat npc_list standard look 874 (Evelyn, Constance, Pudith); owned rig owned-npc, 78 bones
+npc-model:875	npc	875	ROM/8/28.DAT	owned-npc	1.00	c4d5b7f15154c986	medium	re756: LandSandBoat npc_list standard look 875 (Mushayra, Samia, Nogga); owned rig owned-npc, 78 bones
+npc-model:876	npc	876	ROM/8/29.DAT	owned-npc	1.00	10bce944188294f3	medium	re756: LandSandBoat npc_list standard look 876 (Danaaba, Tafeesa, Johanna); owned rig owned-npc, 78 bones
+npc-model:877	npc	877	ROM/8/30.DAT	owned-npc	1.00	4e2121f1b76a2d83	medium	re756: LandSandBoat npc_list standard look 877 (Mariyaam, Aquillina); owned rig owned-npc, 78 bones
+npc-model:878	npc	878	ROM/8/31.DAT	owned-npc	1.00	3e747bfdafb1e1a6	medium	re756: LandSandBoat npc_list standard look 878 (Benita, Brita, Leis); owned rig owned-npc, 78 bones
+npc-model:879	npc	879	ROM/8/32.DAT	owned-interactable	1.00	2e2a17b6d1be6e33	medium	re756: LandSandBoat npc_list standard look 879 (Hilda); owned rig owned-interactable, 77 bones
+npc-model:880	npc	880	ROM/8/33.DAT	owned-interactable	1.00	a6cf560b88cb8361	medium	re756: LandSandBoat npc_list standard look 880 (Hortense, Darcia); owned rig owned-interactable, 77 bones
+npc-model:881	npc	881	ROM/8/34.DAT	owned-interactable	1.00	4a457e4e29007f68	medium	re756: LandSandBoat npc_list standard look 881 (Salimah, Glyke); owned rig owned-interactable, 77 bones
+npc-model:954	npc	954	ROM/8/107.DAT	owned-interactable	1.00	a027aae19d751c2f	medium	re756: LandSandBoat npc_list standard look 954 (Detzo, Geebeh); owned rig owned-interactable, 56 bones
+npc-model:955	npc	955	ROM/8/108.DAT	owned-interactable	1.00	098bc0fe015ed83c	medium	re756: LandSandBoat npc_list standard look 955 (Folzen, Buntz, Merleg); owned rig owned-interactable, 56 bones
+npc-model:956	npc	956	ROM/8/109.DAT	owned-interactable	1.00	df17523c9e27853b	medium	re756: LandSandBoat npc_list standard look 956 (Gwill); owned rig owned-interactable, 56 bones
+npc-model:963	npc	963	ROM/156/120.DAT	owned-npc	1.00	c4571a6194c9e614	medium	re756: LandSandBoat npc_list standard look 963 (Skill Help Test, Congee-Toyangee, Dayaka-Botanyuka); owned rig owned-npc, 93 bones
+npc-model:964	npc	964	ROM/156/121.DAT	owned-npc	1.00	4907e93f81d5cd05	medium	re756: LandSandBoat npc_list standard look 964 (Copuwawa, Jayleilei); owned rig owned-npc, 93 bones
+npc-model:971	npc	971	ROM/97/88.DAT	owned-npc	1.00	09e1e3b6aaf4718c	medium	re756: LandSandBoat npc_list standard look 971 (???); owned rig owned-npc, 99 bones
+npc-model:973	npc	973	ROM/119/80.DAT	owned-npc	1.00	c22a4b4af851316a	medium	re756: LandSandBoat npc_list standard look 973 (Latteaune, Prillaure, Iluprassa); owned rig owned-npc, 99 bones
+npc-model:974	npc	974	ROM/119/81.DAT	owned-npc	1.00	3963e61c77906581	medium	re756: LandSandBoat npc_list standard look 974 (Jovial Rat, Zidalf, Gevarg); owned rig owned-npc, 107 bones
+npc-model:981	npc	981	ROM/142/102.DAT	owned-interactable	1.00	31061f836eda02e6	medium	re756: LandSandBoat npc_list standard look 981 (Nomad Moogle, Explorer Moogle, Bonanza Moogle); owned rig owned-interactable, 38 bones
+npc-model:982	npc	982	ROM/146/109.DAT	owned-interactable	1.00	af28478e6cd8093f	medium	re756: LandSandBoat npc_list standard look 982 (Duplidoc); owned rig owned-interactable, 56 bones
+npc-model:983	npc	983	ROM/146/110.DAT	owned-interactable	1.00	521d2d7386198ee5	medium	re756: LandSandBoat npc_list standard look 983 (Vendavoq, Bagnobrok, Prestapiq); owned rig owned-interactable, 56 bones
+npc-model:998	npc	998	ROM/165/88.DAT	owned	1.00	3612b47c9f1941d5	medium	re756: LandSandBoat npc_list standard look 998 (Petrino, Valkeng, Automaton); owned rig owned, 67 bones
+npc-model:1315	npc	1315	ROM/162/48.DAT	owned-npc	1.00	1bb126faf40f533b	medium	re756: LandSandBoat npc_list standard look 1315 (Laughing Bison); owned rig owned-npc, 84 bones
+npc-model:1418	npc	1418	ROM2/23/71.DAT	owned-interactable	1.00	31061f836eda02e6	medium	re756: LandSandBoat npc_list standard look 1418 (Nomad Moogle); owned rig owned-interactable, 38 bones
+npc-model:1421	npc	1421	ROM2/0/52.DAT	owned-npc	1.00	1f528645290b9b98	medium	re756: LandSandBoat npc_list standard look 1421 (Jakoh Wahcondalo); owned rig owned-npc, 108 bones
+npc-model:1423	npc	1423	ROM2/16/10.DAT	owned-interactable	1.00	30d8b565a4bc7680	medium	re756: LandSandBoat npc_list standard look 1423 (Gilgamesh); owned rig owned-interactable, 61 bones
+npc-model:1435	npc	1435	ROM2/16/22.DAT	owned-interactable	1.00	278f72ba706a12b2	medium	re756: LandSandBoat npc_list standard look 1435 (Mhebi Juhbily); owned rig owned-interactable, 108 bones
+npc-model:1436	npc	1436	ROM2/16/23.DAT	owned-interactable	1.00	a6d35416e51cdf99	medium	re756: LandSandBoat npc_list standard look 1436 (Etteh Sulaej); owned rig owned-interactable, 108 bones
+npc-model:1448	npc	1448	ROM3/3/96.DAT	owned-npc	1.00	bc9e1f2ec6270b9d	medium	re756: LandSandBoat npc_list standard look 1448 (Despachiaire); owned rig owned-npc, 62 bones
+npc-model:1449	npc	1449	ROM3/3/97.DAT	owned-npc	1.00	8c4228543df22107	medium	re756: LandSandBoat npc_list standard look 1449 (Caiphimonride, Resauchamet); owned rig owned-npc, 62 bones
+npc-model:1450	npc	1450	ROM3/3/98.DAT	owned-npc	1.00	0376ef79906296d9	medium	re756: LandSandBoat npc_list standard look 1450 (Equette); owned rig owned-npc, 69 bones
+npc-model:1454	npc	1454	ROM3/5/109.DAT	owned-npc	1.00	9ac3c6365d01c7d0	medium	re756: LandSandBoat npc_list standard look 1454 (Nery); owned rig owned-npc, 79 bones
+npc-model:1460	npc	1460	ROM3/5/115.DAT	owned-npc	1.00	29f5234525e801ac	medium	re756: LandSandBoat npc_list standard look 1460 (Komalata); owned rig owned-npc, 78 bones
+npc-model:1508	npc	1508	ROM4/1/108.DAT	owned-npc	1.00	6009cb92e2b27b8a	medium	re828: LandSandBoat npcs.yaml standard look 1508 (Rune of Release); owned rig owned-npc, 2 bones, 1 part
+npc-model:1509	npc	1509	ROM4/1/109.DAT	owned-npc	1.00	7167c674093f8a1a	medium	re828: LandSandBoat npcs.yaml standard look 1509 (Rune of Transfer); owned rig owned-npc, 4 bones, 1 part
+npc-model:2260	npc	2260	ROM5/8/31.DAT	owned-interactable	1.00	5bd7a3c3145f79f1	medium	re828: LandSandBoat npcs.yaml standard look 2260 (Rholont); owned rig owned-interactable, 94 bones, 8 parts
+npc-model:2323	npc	2323	ROM/191/4.DAT	owned-npc	1.00	169323ca06fb9f09	medium	re828: LandSandBoat npcs.yaml standard look 2323 (Cavernous Maw); owned rig owned-npc, 20 bones, 2 parts
+npc-model:2324	npc	2324	ROM/191/5.DAT	owned-npc	1.00	af84674216af0a4b	medium	re828: LandSandBoat npcs.yaml standard look 2324 (Cavernous Maw); owned rig owned-npc, 20 bones, 2 parts
+npc-model:2325	npc	2325	ROM/250/54.DAT	owned-npc	1.00	f82b7c74b9502560	medium	re828: LandSandBoat npcs.yaml standard look 2325 (Cavernous Maw); owned rig owned-npc, 38 bones, 3 parts
+npc-model:2402	npc	2402	ROM/240/111.DAT	owned-npc	1.00	b5bec64a7c7e1170	medium	re828: LandSandBoat npcs.yaml standard look 2402 (Veridical Conflux); owned rig owned-npc, 13 bones, 8 parts
+npc-model:2420	npc	2420	ROM/288/107.DAT	owned-npc	1.00	0161d3b0041612cf	medium	re819: LandSandBoat npcs.yaml standard look 2420 (Waypoint, Proto-Waypoint); owned rig owned-npc, 5 bones, 4 parts, 3 textures (later model slot 51795 + 920)
+npc-model:2433	npc	2433	ROM/308/91.DAT	owned-npc	1.00	48c9c9d41123cc7f	medium	re828: LandSandBoat npcs.yaml standard look 2433 (Survival Guide); owned rig owned-npc, 36 bones, 3 parts

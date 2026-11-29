@@ -1,0 +1,17 @@
+# Native identity/level/slot and Peregrine61/492; plain DEF is authored.
+FFXI_DRAGOON_GEAR 1
+policy items40147-40152 drg-only-mask00004000 no-resale no-hidden-effects
+weapon 40147 42 00004000 61 492
+armor 40148 60 0010 00004000 20
+armor 40149 58 0020 00004000 40
+armor 40150 56 0040 00004000 15
+armor 40151 52 0080 00004000 25
+armor 40152 54 0100 00004000 12
+# Additive positive-family permissions preserve frozen Wave B rows and suppliers.
+allow 40077 dagger 000000f2
+allow 40078 sword 000000e2
+allow 40083 polearm 00000002
+allow 40084 club 000000fe
+allow 40085 staff 0000009e
+allow 40089 returning 000000fe
+allow 40090 thrown 000000fe

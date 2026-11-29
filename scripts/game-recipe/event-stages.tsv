@@ -1,0 +1,11 @@
+# Event-only stages (FFXI_EVENT_STAGES): areas a certified cutscene switches to (op 0x34) that are
+# not in the walkable area catalog. One row per stage; the builder makes, in events/:
+#   <bundle>  with `viewer --bake-zone <install>/<source> <bundle>` (FFXI_DATA_DIR set);
+#   <area>    with `area_content bake <bundle> <area ordinal> <entity slot> <plan> <area> --spawn <x> <y> <z>`
+#             (FFXI_DATA_DIR set), where <plan> is an empty population plan (comment lines only):
+#             a stage draws its landscape only and has no area actors;
+#   event.stages = the line FFXI_EVENT_STAGES_V1, then <name><TAB><bundle><TAB><area> per row in this order.
+# entity slot = 6720 + area ordinal (the zone's owned name table); spawn = engine coordinates.
+name	bundle	area	source	area_ordinal	entity_slot	spawn_x	spawn_y	spawn_z
+Toraimarai Canal	toraimarai-n5.bin	toraimarai-n5.area	ROM/0/65.DAT	169	6889	142	-13	-20
+Inner Horutoto Ruins	inner-horutoto-n6.bin	inner-horutoto-n6.area	ROM/0/112.DAT	192	6912	-228	0	104

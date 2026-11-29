@@ -1,0 +1,12 @@
+# Valkurm Dunes level-16-to-20 starter camp, near the La Theine approach.
+# Source actor IDs are owned-name checked; species joins, placements, stats,
+# respawns, and body dimensions are authored offline approximations.
+# id role x y z radius height
+0x01067007 hostile 730.690 -0.163 443.270 0.3 1.2
+0x01067008 hostile 740.690 0.490 443.270 0.3 1.2
+0x0106700a hostile 750.690 -0.029 443.270 0.3 1.2
+0x0106700b hostile 780.690 0.327 443.270 0.3 1.2
+0x0106708a hostile 790.690 -0.098 443.270 0.3 1.2
+0x0106708b hostile 800.690 0.207 443.270 0.3 1.2
+0x0106701a hostile 750.690 9.432 473.270 0.3 1.2
+0x0106728a interactable 766.690 1.434 434.270 0.1 0.32

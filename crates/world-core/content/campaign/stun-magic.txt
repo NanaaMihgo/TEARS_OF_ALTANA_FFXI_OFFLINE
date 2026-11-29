@@ -1,0 +1,19 @@
+# FFXI_STUN 1
+# Spell identity, BLM level, MP and timing follow Windower Resources.
+# The fixed duration and action-pause behavior below are bounded offline policy.
+spell=Stun
+spell_id=252
+scroll_item_id=4860
+main_job=Black Mage
+main_job_level=45
+mp_cost=25
+cast_ticks=30
+recast_ticks=2700
+duration_ticks=120
+effect=interrupt-current-enemy-cast-and-pause-enemy-actions
+seller=Celestina
+seller_area=Mhaura
+price_gil=8000
+price_policy=authored-offline
+timing_source=https://github.com/Windower/Resources/blob/master/resources_data/spells.lua
+scroll_source=https://www.ffxidb.com/items/4860

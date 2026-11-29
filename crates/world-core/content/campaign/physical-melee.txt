@@ -1,0 +1,16 @@
+FFXI_PHYSICAL_MELEE 1
+record MEL1 revision1 fixed64 requires-ATS1-SKL1 no-resource-or-skill-grants old-rules-retained-until-home-adoption
+policy shared-player-companion-enemy-primary-secondary-Maat-Trion-recipient ordinary-and-existing-weaponskill-hits
+policy attack8-plus-effective-weapon-skill-plus-floor-STR-half staff-three-quarters defense8-plus-level-plus-floor-VIT-half-plus-armor-and-Protect
+policy accuracy-skill200-then-nine-tenths-plus-floor-DEX-half staff-three-quarters evasion-effective-skill-plus-floor-AGI-half
+policy hit75 difference-half positive-level-penalty2 clamp20-95 per-hand saved-SKL1-stream no-damage-random-roll-on-miss-range-immunity-or-cancel
+policy weapon-owned-DMG H2H-floor-skill11-div100-plus3-plus-owned-bonus H2H-rank-bonus-plus3-div9 no-free-level-damage
+policy fSTR-piecewise-dSTR truncate4 offsets4-6-7-8-9-10-12-13 bounds-rank-negative-rank0-minus1-through-rank-plus8
+policy cRatio-attack-div-defense positive-defender-level-penalty50-per1000 cap2000 staff2250
+policy pDIF-bounds-classic-piecewise uniform-integer-sampling-authored distribution-not-certified fuzz1000-through1050
+policy critical-base5 dDEX0-through6-zero 7-through13-one 14-through19-two 20-through29-three 30-through39-four 40-through50-diff-minus35 cap20 pDIF-plus1000-cap3000 MightyStrikes-guaranteed
+policy abilities-adjust-attack-defense-accuracy-evasion stats-before-ratio Dia-defense-down Bio-attack-down Blind-Slow-saved-controls no-double-defense-multipliers
+policy bracing-after-damage absorption-after-bracing-before-hp-clamp actual-hp-damage-interrupts-and-TP pause-freeze travel-retain
+policy companion-starting-weapon-profile retained-cadence capped-skill enemy-Hume-job-profile-and-authored-weapon-damage Trion-authored-stats
+policy existing-four-weaponskills-shared-fSTR-pDIF-and-hit-checks authored-TP-scaling-retained exact-WSC-fTP-remaining
+policy base-attributes-above50-approximate npc-profiles-distribution-H2H-rank-negative-fSTR-rounding-and-level-correction-adaptations full-traits-ranged-guards-and-merits-remaining

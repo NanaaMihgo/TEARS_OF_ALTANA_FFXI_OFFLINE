@@ -1,0 +1,9 @@
+# Native names/levels/weapon family retained; new IDs/armor plain DEF are authored.
+FFXI_SAMURAI_GEAR 1
+policy items40122-40127 sam-only-mask00001000 no-resale no-hidden-effects
+weapon 40122 42 00001000 56 450
+armor 40123 60 0010 00001000 20
+armor 40124 58 0020 00001000 40
+armor 40125 56 0040 00001000 15
+armor 40126 54 0080 00001000 30
+armor 40127 52 0100 00001000 12

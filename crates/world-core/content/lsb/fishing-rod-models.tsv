@@ -1,0 +1,31 @@
+# FFXI New Engine: LandSandBoat fishing rod models (re882).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/item_equipment.sql
+# (the MId column of every fishing-rods.tsv row).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re882).
+# Derived by <work-dir>/re882/tools/write_rod_models.py.
+# world_core::fishing::rod_model reads it; the rod's owned model is the
+# client's fishing table entry of the body plus this model (asset-cache
+# fishing_motions).
+# Columns: id model name
+17011	13	Ebisu Fishing Rod
+17012	11	Judges Rod
+17013	12	Goldfish Basket
+17014	8	Hume Fishing Rod
+17015	1	Halcyon Rod
+17380	0	Mithran Fishing Rod
+17381	1	Composite Fishing Rod
+17382	2	Single Hook Fishing Rod
+17383	3	Clothespole
+17384	4	Carbon Fishing Rod
+17385	5	Glass Fiber Fishing Rod
+17386	11	Lu Shang's Fishing Rod
+17387	6	Tarutaru Fishing Rod
+17388	8	Fastwater Fishing Rod
+17389	7	Bamboo Fishing Rod
+17390	9	Yew Fishing Rod
+17391	10	Willow Fishing Rod
+19319	1	Maze Monger Fishing Rod
+19320	14	Lu Shang's Fishing Rod +1
+19321	15	Ebisu Fishing Rod +1

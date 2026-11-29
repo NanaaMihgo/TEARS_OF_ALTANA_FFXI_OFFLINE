@@ -1,0 +1,65 @@
+# Tools
+
+The engine reads the owned install directly for development, but the full
+game runs from **caches** baked from it: converted zones, models, motions,
+event scripts, interface art, music and sound. Caches are your own
+converted data; keep them outside the repository and never distribute
+them. Every tool writes only to a new output path and never overwrites.
+
+## Bake and audit examples
+
+`crates/asset-cache/examples/` holds about 290 examples, run as
+
+```sh
+FFXI_DATA_DIR="/path/to/FINAL FANTASY XI" \
+  cargo run --release -p asset-cache --example <name> -- <arguments>
+```
+
+Each file's header comment gives its arguments and the cache it writes.
+The main groups:
+
+| Group | Examples (some) |
+|---|---|
+| Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_music`, `ui_sounds`, `ui_titles` |
+| Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
+| World | `bake_zone_lines`, `bake_field_doors`, `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses` |
+| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions` |
+| Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
+| Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*` |
+
+Many bakes also have a `check` mode that validates a cache they wrote.
+
+## Viewer modes
+
+`viewer --help` lists every mode. The main ones:
+
+| Mode | What it does |
+|---|---|
+| `--play [ZONE.DAT]` | Explore one zone straight from the install |
+| `--zone ZONE.DAT`, `--textures FILE.DAT` | Orbit a decoded zone; browse a file's textures |
+| `--bake BUNDLE`, `--bake-zone ZONE.DAT BUNDLE` | Write a self-contained area bundle; `--self-contained BUNDLE` plays it without the install |
+| `--areas CATALOG` | Play an area catalog (the game with travel between areas) |
+| `--check-catalog`, `--check-areas`, `--check-content CATALOG` | Check a catalog and its caches without a window |
+| `--verify-*` | Automated play routes that capture frames into a new output folder and report PASS or FAIL |
+| `--check-bundle BUNDLE` | Validate a bundle without a display |
+
+`scripts/build-game.py` runs these tools in order to build the complete
+game (title, lobby, every area and cache together, with a launcher); its
+recipe, one row or step per output file, is in `scripts/game-recipe/`.
+`--list` prints the steps, `--only STEP,...` rebuilds some of them and
+`--force STEP,...` redoes them even when they are up to date.
+
+The area catalog's row files (each area's population, actor visuals,
+objective, loot and shop) are not in the source tree: it holds their text
+plans, `scripts/game-recipe/world/<file>-plan`, which keep only the authored
+fields (actor ids, roles, positions, bodies, visual choices, rewards, drops
+and prices). `world_plan bake` (an `asset-cache` example) makes each file
+from its plan, your install's name tables and the area's freshly baked zone
+bundle and rigs; `world_plan export` writes plans from baked files and checks
+that they bake back byte for byte.
+
+## Music
+
+`FFXI_BGM_FILE` selects an owned BGW music file for `--play` and `--bake`;
+the cached front end and areas pick their own tracks. M mutes, F6/F7 change
+the volume.

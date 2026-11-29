@@ -1,0 +1,4 @@
+FFXI_CORSAIR_POLICY 1
+scope Phantom-Roll Quick-Draw cards Random-Deal Snake-Eye Fold Wild-Card Corsair-merits Corsair-trial Corsair-artifacts
+requires complete-Corsair-capability Stars-Maat physical-melee control-magic
+record COR-records-require-capability inert-history-compatible no-grants

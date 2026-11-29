@@ -1,0 +1,4 @@
+# Pre-June2010 observations; Omlette's 2004 WHM guide agrees with these timings.
+# Explicit offline prices; earlier recovery-magic.txt rows remain frozen.
+spell.poisona|1|14|4622|Poisona|8|60|300|0,0,6,0,0,0|RemovePoison|1|800
+spell.blindna|1|16|4624|Blindna|16|180|600|0,0,14,0,0,0|RemoveBlind|1|1600

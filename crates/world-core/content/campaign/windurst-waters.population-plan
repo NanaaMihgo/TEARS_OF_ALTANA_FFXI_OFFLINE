@@ -1,0 +1,4 @@
+# Authored other-nation mission givers for Windurst Waters (area 238).
+0x7f000101 interactable -20 0 14 0.3 1.8
+0x7f000106 interactable 10 0 -12 0.3 1.8
+0x7f0001f0 interactable -6 0 -4 0.3 1.8

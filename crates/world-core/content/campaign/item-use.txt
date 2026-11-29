@@ -1,0 +1,6 @@
+# Instant Warp reference activation10s. Movement cancellation and immunity to
+# ordinary damage interruption are explicit interim policies, not audited formulas.
+FFXI_ITEM_USE 1
+item 4181 1 item.instant-warp 600 home-point
+policy host60 pause-freeze save-channel reserve-carried-item pay-on-committed-arrival
+policy movement-death-sleep-cancel no-damage-interruption no-refill retain-paid-costs

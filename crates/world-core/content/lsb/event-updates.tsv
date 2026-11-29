@@ -1,0 +1,25 @@
+# FFXI New Engine: the event update replies the engine serves (re871;
+# world_core::event_updates, engine::event::EventUpdate). An owned event's
+# script sends an update request (op 0x43) with zone work 0x1001 as its
+# option; the server answers with eight parameters the client writes over
+# zone work 0x1002..0x1009. The engine is the server: a row is the reply to
+# one option of one event.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), the local re750
+# clone (not fetched): scripts/zones/Rala_Waterways/npcs/Antiquated_Sluice_Gate.lua
+# (5511's onEventUpdate: options 843 and 4939, updateEvent(258, 8, 0, 1, 0,
+# 0, 0, 1) and (258, 8, 0, 1, 0, 0, 0, 8)); scripts/missions/soa/
+# 3_2_0_The_Princesss_Dilemma.lua (Celennia Memorial Library 2's
+# onEventUpdate: options 1-4).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (values; no code); see docs/research/provenance.md (re871).
+# ENGINE rows are marked in the note column.
+# Columns: zone  event  option  p1  p2  p3  p4  p5  p6  p7  p8  note
+258	5511	843	258	8	0	1	0	0	0	1	instance entry: Behind the Sluices (the owned menu 8023's row 4)
+258	5511	4939	258	8	0	1	0	0	0	8	instance entry: the request that waits for the instance (p8 8: entered)
+284	2	1	0	0	1756	0	0	0	0	0	The Princess's Dilemma
+284	2	2	3	0	1756	0	0	0	0	0	The Princess's Dilemma
+284	2	3	5	1	1756	0	0	0	0	0	The Princess's Dilemma
+284	2	4	0	511900	1756	0	0	0	0	0	The Princess's Dilemma
+137	22	13	0	23	1756	0	0	0	0	2	re906: Prelude to a Storm (31_Prelude_to_a_Storm.lua onEventUpdate: option 13, updateEvent(0, 23, 1756, 0, 0, 0, 0, 2))
+138	14	5	138	23	1756	0	0	0	0	0	re906: Into the Beast's Maw (33_Into_the_Beasts_Maw.lua onEventUpdate: option 5, updateEvent(138, 23, 1756, 0, 0, 0, 0, 0))

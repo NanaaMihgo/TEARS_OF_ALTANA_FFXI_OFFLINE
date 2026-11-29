@@ -1,0 +1,6 @@
+FFXI_TOAU_POLICY 1
+scope Treasures-of-Aht-Urhgan-28A Aht-Urhgan-Whitegate Al-Zahbi spawn-only Mhaura-Whitegate-ferry session-actors Dieh-Yamilsiah Tazhaal
+requires Aht-Urhgan-Whitegate-and-Al-Zahbi-spawn-only one-Mhaura
+eligible nation-campaign-career
+passages Ferry-rows host-only refused-on-foot Whitegate-Al-Zahbi-walking
+record no-save-format-change no-population-change no-grants no-missions

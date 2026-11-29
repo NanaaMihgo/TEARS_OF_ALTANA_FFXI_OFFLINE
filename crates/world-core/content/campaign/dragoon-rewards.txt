@@ -1,0 +1,9 @@
+# Authored offline acquisition routes; native identities/levels/slots checked separately.
+FFXI_DRAGOON_ARTIFACTS 1
+record DGW1 revision1 fixed64 independent-of-ART1 earned-not-granted
+piece main 40147 42 quest 230 0x010e6061 Endracion none polearm 0 61 492
+piece head 40148 60 coffer 143 0x0108f190 Mythril_Seam palborough none 20 0 0
+piece body 40149 58 encounter 162 0x010a2007 Demon_Knight none none 40 0 0
+piece hands 40150 56 coffer 143 0x0108f199 Refiner_Lid palborough none 15 0 0
+piece legs 40151 52 encounter 195 0x010c3059 Lich none none 25 0 0
+piece feet 40152 54 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 12 0 0

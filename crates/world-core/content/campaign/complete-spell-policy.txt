@@ -1,0 +1,25 @@
+FFXI_COMPLETE_SPELL_POLICY_V1
+Scope: all 208 learnable spells for the six implemented jobs through level 75.
+Acquisition: 72 new paid scrolls at Port Fontoumant; 11 new earned main-job level75 merits.
+Travel: entire offline party; preserves resources, recasts, inventory and progress.
+Anchors: visit destination area to register; registration persists across travel and saves.
+Holla=102 Dem=108 Mea=117 Altep=114 Yhoat=124 Vahzl=112
+RecallJugner=82 RecallPashh=90 RecallMeriph=97 Retrace=80
+Warp and WarpII: fixed Southern San d'Oria home (230), including same-zone return.
+Escape: explicit supported dungeon-to-exterior table in spell_travel.rs.
+Travel requires grounded, living, nonfighting caster outside special battlefields.
+Past destinations: owned landscapes with authored safe arrival and present/past return crossings; no Wings missions or population claim.
+Bars: one element and one status bar per actor; matching elemental damage reduced25%, matching status duration halved.
+Phalanx: flat physical mitigation 5+level/3. Reraise: local revival on R with quarter resource caps and timed weakness.
+Protectra/Shellra: same defensive channel as Protect/Shell, party within10m and line of sight.
+Stealth: Invisible/Sneak share authored hostile-detection suppression; Deodorize halves detection radius.
+Auspice:10% damage-enmity reduction; Misery adds10 accuracy and10 resisted light damage without Enspell. Enemy TP is not simulated.
+Ancient: authored direct potency, shared resistance/seal/burst/MAB,30s matching-element resistance weakness.
+BioIII:15 initial base damage,15 damage each3s,15% enemy attack reduction; supersedes lower Dia/Bio.
+Elemental debuffs:5 damage each3s plus stat effects; opposed elements reject/replace; damage wakes sleep.
+Burn lowers elemental resistance5; Shock all spell resistance5; Frost accuracy10; Choke evasion10; Rasp defense15; Drown attack15.
+BlindII: accuracy reduction30, supersedes Blind.
+Spikes: ordinary physical-hit retaliation, Blaze10/Ice8/Shock12; Ice applies brief Paralyze, Shock brief Stun.
+RaiseIII: fallen companion revival with shorter weakness; Tractor moves a fallen companion to caster.
+Potencies, durations, stat substitutions, prices, routes and gates are explicit offline design, not retail formula parity.
+Companion automatic spell selection and bespoke spell visual effects are not expanded by this family pack.

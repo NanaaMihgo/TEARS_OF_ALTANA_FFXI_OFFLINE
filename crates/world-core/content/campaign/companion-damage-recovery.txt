@@ -1,0 +1,7 @@
+# Authored companion priority over the same paid spell and ability channels.
+FFXI_COMPANION_DAMAGE_RECOVERY 1
+record NPR1 revision2 same96bytes old-two-recasts-retained new-two-recasts-packed10bits
+policy first-eligible-attempt-permanent-adoption living-placed-assist shared-mp-and-recasts
+policy critical-cure35 silence-casters paralysis poison blind-melee ordinary-cure65
+policy poison-and-blind-main-WHM-levels no-item-or-mp-grants preserve-paid-retry-locks
+policy shared-divine-seal-veil target-centered-radius10 line-of-sight no-outsiders

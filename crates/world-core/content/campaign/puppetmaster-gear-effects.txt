@@ -1,0 +1,20 @@
+PGE1 gear-master-completion1 explicitly-authored offline policy
+record PGE1 fixed128 revision1 identity8 adopted16 generation20 captures24x3x8 rest48 started50 reserved-zero absent-all-zero
+requires campaign-SanDoria earned-Starter adopted-PTK quiet-authenticated-Endracion adoption-no-grants-no-refill no-current-job-history-gate
+provenance owned-current-EN-JP-helps exact-native15267,14523,14930,15602,15686,17859,17858,17857 qualitative-and-printed-numbers-not-all-preJune2010-coefficients
+artifact existing-bag40159,40160,40161,40162,40163 native15267,14523,14930,15602,15686 levels60,58,56,52,54 earned-items-only real-eligible-equipped-current-main-PUP
+head DEF15 HP10 DEX3 MND3 automaton-rest-plus3HP3MP
+body DEF36 HP12 Accuracy5 automaton-flat-frame-HPMP Harlequin20:20 Valoredge24:0 Sharpshot18:0 Stormwaker16:24
+hands DEF12 HP13 AGI3 admitted-maneuver-captured-attribute1 retained-after-unequip overload-threshold105
+legs DEF25 HP11 CHR3 own-automaton-Cure-I-V-live-impact105percent-floor physical-injury-spell-interrupt25percent-without15percent-with
+feet DEF11 HP9 STR3 Lightning-resistance10 paid-Repair-instant-one-cleanse Petrify,Curse,Plague,Virus,Silence,Paralyze,Blind,Poison,Bind,Slow
+animator17859 level1 unchanged-control-no-stats turbo17858 level40 masterDEX2 animator-plus-one17857 level71 masterDEX4
+animator-plus-one-flat-frame-HPMP Harlequin50:50 Valoredge60:0 Sharpshot45:0 Stormwaker40:60
+pet-caps flat-frame-before-original-attachment-floor Optic-double-original-difference-floor no-refill live-swap-downward-clamp hostile-no-player-gear
+maneuver FireSTR IceINT WindAGI EarthVIT ThunderDEX WaterMND LightCHR Darknone base-floor-effective-level-div15-plus1 captured-hands1 multiset-exact-element-time-generation no-retroactive-capture
+rest living-placed-Follow-own-automaton actual-owner-Rest same-scene20m-LOS no-encounter-or-paid-action baseline10HP12MP first1200 subsequent600 live-ticks no-TP pause-freezes travel-resets disk-preserves
+injury positive-direct-physical-nonretaliation-no-KO actual-authenticated-paid-spell only-one-saved-SKL1-draw no-refund preserve-paid-recovery unconditional-hard-status-death
+repair retain-frozen-oil10,20,30 pulse180 duration5400 no-initial-HP no-new-repair-receipt
+shoulder native2 frozen-one-contact-damage-TP-properties-PTK-identity positive-living-primary-contact saved-SKL1-once chance30,60,90 interpolated-effectiveTP1000,2000,3000 duration120 no-second-resist
+lightning full-accuracy-threshold-minus10-once legacy-event-identity-additional10percent-half-tier no-generic-damage-reduction
+compatibility absence-exact-old-policy PUP-PWR-PTK-PWA-identities-frozen no-fresh-PUP1-grant masterHP-before-weakness-and-curse

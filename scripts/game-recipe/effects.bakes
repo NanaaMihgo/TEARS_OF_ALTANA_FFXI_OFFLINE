@@ -1,0 +1,43 @@
+# Effects, motions, lights and weather caches: one bake per output, from the game
+# install and the repo's tables (no earlier package file is read).
+# Columns (tab-separated): output  env  tool  arguments
+#   output     the file's path in the package
+#   env        FFXI_DATA_DIR: the tool reads the install from FFXI_DATA_DIR; - : it does not
+#   tool       a `cargo build --release -p asset-cache --example <tool>` example
+#   arguments  {install} = the game install, {out} = the output file (it must not
+#              exist), {pkg} = the package root (an input baked by an earlier row)
+# Rows are in dependency order: ui/action.motions reads ui/actions.effects and
+# ui/monster.skill.motions reads ui/monster.skill.motions.tp (the TP-move clips
+# alone, an intermediate (marked ~) that is not shipped); every other
+# row is independent of the rest.
+# Derivation of the action groups: the main action cache holds the job abilities
+# except the Geomancer's and Rune Fencer's (`classic-abilities`), every weapon skill
+# (`weaponskills`), the spells learnable by level 30 (`spells:30`; 59 and 64 do not
+# resolve in the install and are reported SKIPPED) and the monster TP moves for
+# race 1 (`races:1 monsterskills`). The extra cache holds the Geomancer's and Rune
+# Fencer's abilities (`expansion`), the Indi-/Geo- spells and Foil (`geomancy`) and
+# the alter egos' TP moves for race 1 (`races:1 trustskills`; animation 3460 has no
+# file in the install's file table and is reported UNOWNED). `races:` applies to the
+# groups after it.
+# The battle caches are merged by key, first wins, in the launcher's order: combat,
+# defense, battle, ranged, species, readies.
+# world.weather takes the area ids of crates/world-core/content/weather/zone-weather.tsv
+# (column 1, in file order): {zone-weather-areas}.
+ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
+ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills
+ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {out}
+ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
+ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
+ui/battle.effects	-	bake_battle_effects	{install} {out} creatures pcs
+ui/ranged.effects	-	bake_battle_effects	{install} {out} ranged
+ui/species.effects	-	bake_battle_effects	{install} {out} species
+ui/readies.effects	-	bake_battle_effects	{install} {out} readies
+~ui/monster.skill.motions.tp	FFXI_DATA_DIR	monster_skill_motions	{out}
+ui/monster.skill.motions	FFXI_DATA_DIR	monster_skill_motions	{out} --reactions {pkg}/ui/monster.skill.motions.tp
+ui/effect.models	-	effect_models	bake {install} {out}
+ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
+ui/cast.motions	-	cast_motions	bake {install} {out}
+ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
+ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
+ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
+ui/world.weather	-	weather	bake {install} {out} {zone-weather-areas}

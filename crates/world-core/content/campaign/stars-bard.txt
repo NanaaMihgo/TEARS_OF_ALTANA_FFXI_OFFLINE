@@ -1,0 +1,8 @@
+# Authored BRD controller on unchanged verified WAR body; no retail arena certification.
+FFXI_BARD_STARS 1
+trial 10 1435 139 3300 0
+source 10 149 0x01095006 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-BRD-controller no-population-mutation
+policy enemy-songs-through-shared-runtime songs-cost-no-MP foe-requiem-on-player magic-finale-on-player-songs
+policy self-valor-minuet-raises-own-melee-by-inverse-defense-rule no-double-rewards no-exp-or-resource-grants

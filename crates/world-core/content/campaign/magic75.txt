@@ -1,0 +1,32 @@
+# Immutable magic75 revision 1. Owned client: identity, MP, 60Hz timing, six-job levels.
+# Potency and offline shop prices are authored approximations. Elemental timing predates July 2013.
+# key|revision|spell|scroll|label|mp|cast_ticks|recast_ticks|WAR,MNK,WHM,BLM,RDM,THF|effect|potency|buy_gil
+spell.cure|1|1|4609|Cure|8|120|300|0,0,1,0,3,0|RestoreHp|30|60
+spell.cureii|1|2|4610|Cure II|24|135|330|0,0,11,0,14,0|RestoreHp|90|1320
+spell.cureiii|1|3|4611|Cure III|46|150|360|0,0,21,0,26,0|RestoreHp|180|3780
+spell.cureiv|1|4|4612|Cure IV|88|150|480|0,0,41,0,48,0|RestoreHp|360|9840
+spell.curev|1|5|4613|Cure V|135|150|600|0,0,61,0,0,0|RestoreHp|650|18300
+spell.fire|1|144|4752|Fire|24|135|615|0,0,0,13,19,0|FireDamage|55|780
+spell.fireii|1|145|4753|Fire II|68|255|1110|0,0,0,38,50,0|FireDamage|125|4560
+spell.fireiii|1|146|4754|Fire III|113|360|1590|0,0,0,62,71,0|FireDamage|290|11160
+spell.fireiv|1|147|4755|Fire IV|157|480|2085|0,0,0,73,0,0|FireDamage|570|17520
+spell.blizzard|1|149|4757|Blizzard|30|150|690|0,0,0,17,24,0|IceDamage|65|1020
+spell.blizzardii|1|150|4758|Blizzard II|77|270|1185|0,0,0,42,55,0|IceDamage|140|5040
+spell.blizzardiii|1|151|4759|Blizzard III|120|375|1665|0,0,0,64,73,0|IceDamage|320|11520
+spell.blizzardiv|1|152|4760|Blizzard IV|164|495|2160|0,0,0,74,0,0|IceDamage|610|17760
+spell.aero|1|154|4762|Aero|18|120|540|0,0,0,9,14,0|WindDamage|45|540
+spell.aeroii|1|155|4763|Aero II|59|225|1020|0,0,0,34,45,0|WindDamage|110|4080
+spell.aeroiii|1|156|4764|Aero III|106|345|1515|0,0,0,59,69,0|WindDamage|260|10620
+spell.aeroiv|1|157|4765|Aero IV|150|450|1995|0,0,0,72,0,0|WindDamage|530|17280
+spell.stone|1|159|4767|Stone|9|90|390|0,0,0,1,4,0|EarthDamage|15|60
+spell.stoneii|1|160|4768|Stone II|43|195|870|0,0,0,26,35,0|EarthDamage|80|3120
+spell.stoneiii|1|161|4769|Stone III|92|315|1350|0,0,0,51,65,0|EarthDamage|200|9180
+spell.stoneiv|1|162|4770|Stone IV|138|420|1845|0,0,0,68,0,0|EarthDamage|450|16320
+spell.thunder|1|164|4772|Thunder|37|180|780|0,0,0,21,29,0|LightningDamage|75|1260
+spell.thunderii|1|165|4773|Thunder II|86|285|1260|0,0,0,46,60,0|LightningDamage|155|5520
+spell.thunderiii|1|166|4774|Thunder III|128|405|1755|0,0,0,66,75,0|LightningDamage|350|11880
+spell.thunderiv|1|167|4775|Thunder IV|171|510|2235|0,0,0,75,0,0|LightningDamage|650|18000
+spell.water|1|169|4777|Water|13|105|465|0,0,0,5,9,0|WaterDamage|30|300
+spell.waterii|1|170|4778|Water II|51|210|945|0,0,0,30,40,0|WaterDamage|95|3600
+spell.wateriii|1|171|4779|Water III|98|330|1440|0,0,0,55,67,0|WaterDamage|230|9900
+spell.wateriv|1|172|4780|Water IV|144|435|1920|0,0,0,70,0,0|WaterDamage|490|16800

@@ -1,0 +1,182 @@
+# FFXI New Engine: LandSandBoat fishing areas (re878).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), sql/fishing_area.sql.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md (re878).
+# Derived by <work-dir>/re878/tools/write_fishing.py.
+# world_core::fishing reads it. Areas of the zones fishing-zones.tsv keeps,
+# checked in area order (the first that holds the player).
+# Columns: zone area bound height radius cx cy cz poly name
+#   bound   0 the whole zone, 1 a cylinder (centre, radius, height), 2 a
+#           polygon (poly: x:y:z vertices; height about cy).
+#   Coordinates are LandSandBoat's server frame: x and z are the engine's
+#   world x and z, y grows downward (the engine's height is -y).
+1	1	0	0	0	0	0	0	-	Whole Zone
+2	1	1	20	150	172.25	-2	-475.286	-	South Landing
+2	2	1	20	60	-101.576	0	-484.401	-	Other Waterside South
+2	3	1	20	60	-221.249	0	-283.157	-	Other Waterside Center
+2	4	1	20	20	-179.219	1	-131.611	-	Other Waterside North
+2	5	1	20	80	-164.099	0	59.123	-	Central Landing
+2	6	1	20	150	-332.92	-2	564.747	-	North Landing
+3	1	0	0	0	0	0	0	-	Dhalmel Rock
+3	2	0	0	0	0	0	0	-	Maliyakaleya Reef
+3	3	0	0	0	0	0	0	-	Purgonorgo Isle
+4	1	2	20	0	0	0	0	-440:0:-860;-260:0:-860;-260:0:-980;-450:0:-980	PI - South Beach
+4	2	1	20	150	-360	0	-390	-	PI - North Beach
+4	3	1	20	150	-660	0	-680	-	PI - West Beach
+4	4	1	20	150	-110	0	-640	-	PI - East Beach
+4	5	1	50	40	309	-10	186	-	BB - South Seaside
+4	6	0	0	0	0	0	0	-	BB - Other Seaside
+11	1	0	0	0	0	0	0	-	Whole Zone
+24	1	1	20	50	96	-5	28	-	Leremieu Lagoon
+24	2	1	20	60	0	0	-320	-	Seaside
+24	3	0	0	0	0	0	0	-	Rafeloux River
+25	1	1	20	62	-192	-15	640	-	Cascade Edellaine
+25	2	1	20	100	700	0	-535	-	Seaside
+25	3	0	0	0	0	0	0	-	Rafeloux River
+26	1	0	0	0	0	0	0	-	Whole Zone
+27	1	0	0	0	0	0	0	-	Whole Zone
+46	1	0	0	0	0	0	0	-	Whole Zone
+47	1	0	0	0	0	0	0	-	Whole Zone
+48	1	0	0	0	0	0	0	-	Whole Zone
+50	1	0	0	0	0	0	0	-	Whole Zone
+51	1	0	0	0	0	0	0	-	Whole Zone
+52	1	0	0	0	0	0	0	-	Whole Zone
+53	1	0	0	0	0	0	0	-	Whole Zone
+54	1	0	0	0	0	0	0	-	Whole Zone
+57	1	0	0	0	0	0	0	-	Whole Zone
+58	1	0	0	0	0	0	0	-	Whole Zone
+59	1	0	0	0	0	0	0	-	Whole Zone
+61	1	0	0	0	0	0	0	-	Whole Zone
+65	1	1	20	60	-103	11	-65	-	Pond
+65	2	0	0	0	0	0	0	-	Other Waterside
+68	1	0	0	0	0	0	0	-	Whole Zone
+79	1	0	0	0	0	0	0	-	Whole Zone
+100	1	0	0	0	0	0	0	-	Knightwell
+101	1	0	0	0	0	0	0	-	Whole Zone
+102	1	0	0	0	0	0	0	-	Whole Zone
+103	1	0	0	0	0	0	0	-	Whole Zone
+103	2	0	0	0	0	0	0	-	Whole Zone
+104	1	1	20	20	300	1	-179.833	-	Crystalwater Spring
+104	2	1	20	31	19.458	3	334.528	-	Lake Mechieume - Mouth
+104	3	2	20	0	0	5	0	-171.792:0:598.376;139.312:0:583.303;141.869:0:322.515;-176.356:0:326.886	Lake Mechieume - Main
+104	4	1	20	22	-496.682	9	298.057	-	Maidens Spring
+104	5	0	0	0	0	0	0	-	River
+105	1	1	20	200	291.891	7	198.639	-	North Seaside
+105	2	1	20	150	102.172	8	-489.808	-	South Seaside
+106	1	1	20	27	-230.433	96	462	-	Basin of Waterfall
+106	2	0	0	0	0	0	0	-	River
+107	1	1	20	150	-485.042	44	-415.916	-	Hot Springs
+107	2	0	0	0	0	0	0	-	Seaside
+109	1	0	0	0	0	0	0	-	Whole Zone
+110	1	1	20	20	-538.75	-14	-179.103	-	Small Fountain 1
+110	2	1	20	70	-670.355	-21	-175.25	-	Fountain of Promises
+110	3	1	20	60	-721.715	-26	-423.003	-	Fountain of Partings
+110	4	1	20	20	257.238	-30	-258.576	-	Small Fountain 2
+111	1	1	20	150	435	-1	-92	-	Seaside
+111	2	0	0	0	0	0	0	-	Ponds
+113	1	0	0	0	0	0	0	-	Whole Zone
+114	1	0	0	0	0	0	0	-	Whole Zone
+115	1	1	20	25	110	-1	-200	-	Pond
+115	2	0	0	0	0	0	0	-	Seaside
+116	1	2	20	0	0	9	0	-28.3:0:-680.86;-12.1:0:-712.99;-95.1:0:-718.31;-134.25:0:-663.89;-131.11:0:-642.65	Seaside
+116	2	1	20	25	-144.69	-5	-360.58	-	Other Waterside (south)
+116	3	1	20	25	-237.236	-1	-224.762	-	Other Waterside (west)
+116	4	2	50	0	0	-12	0	-59.27:0:-61.77;-334.78:0:-62.2;-326.67:0:729.7;534.48:0:728.89;538:0:-251.35;-54.22:0:-204.03	Other Waterside (rivers)
+116	5	2	20	0	0	-1	0	-360:0:-204;-360:0:-75;-255.44:0:-75;-235.95:0:-115.16;-74.11:0:-115.58;-81.45:0:-170.54;-248.83:0:-169.08;-263.1:0:-198.81	Lake Tepokalipuka
+118	1	0	0	0	0	0	0	-	Whole Zone
+118	2	0	0	0	0	0	0	-	Brigands Chart Quest
+120	1	0	0	0	0	0	0	-	Whole Zone
+121	1	0	0	0	0	0	0	-	Whole Zone
+122	1	0	0	0	0	0	0	-	Whole Zone
+123	1	1	20	15	380	21	296	-	Northeast Pond
+123	2	1	20	32	428	20	278	-	Gremini Falls
+123	3	1	20	15	-340	16	-456	-	Southwest Pond
+123	4	1	20	28	-458	17	-446	-	Southwest Waterfall - South
+123	5	1	20	45	-446	17	-379	-	Southwest Waterfall - North
+123	6	0	0	0	0	0	0	-	Other Waterside
+124	1	1	20	33	332	3.5	-514	-	Front of Temple - East Side
+124	2	1	20	32	275	3.5	-514	-	Front of Temple - West Side
+124	3	1	20	20	539	0	-420	-	Teardrop Spring
+124	4	1	10	10	106	9	-577	-	Underground Pool 1
+124	5	1	20	20	219	-1	60	-	Bloodlet Spring
+124	6	1	10	10	-496	9	-186	-	Underground Pool 3
+124	7	0	0	0	0	0	0	-	Underground Pool 2
+125	1	1	20	50	-640	2	-313	-	Oasis of Hubol
+125	2	0	0	0	0	0	0	-	Central Spring
+126	1	1	20	80	-100	-21	390	-	Northwest Seaside
+126	2	1	20	90	15	-19	-83	-	Southwest Seaside
+126	3	0	0	0	0	0	0	-	Other Seaside
+130	1	0	0	0	0	0	0	-	Whole Zone
+140	1	1	20	12	-174.165	-21	414.486	-	Pond North
+140	2	1	20	15	-215.293	-10	25.168	-	Pond South
+140	3	0	0	0	0	0	0	-	River
+142	1	0	0	0	0	0	0	-	Whole Zone
+143	1	0	0	0	0	0	0	-	Whole Zone
+145	1	1	20	15	224.758	-2	-296.078	-	Giddeus Spring
+145	2	1	20	15	-254.81	-2	-255.62	-	Pond - West
+145	3	1	20	20	-100	1.5	-140	-	Pond - North
+145	4	0	0	0	0	0	0	-	Misc Puddles
+149	1	1	20	10	180.24	3	-384.46	-	Basin of a Waterfall
+149	2	1	20	20	382.24	0	-180.41	-	Wailing Pond
+149	3	1	20	50	198.75	2	-107.22	-	Pond
+149	4	0	0	0	0	0	0	-	Other Waterside
+151	1	1	10	15	-80	24	-40	-	PLD AF Fishing Spot
+151	2	0	0	0	0	0	0	-	Whole Zone
+153	1	1	20	27	45	-18	-173	-	Waterfall Basin
+153	2	1	20	20	-244	10	-278	-	Waterfall Basin - Hidden
+153	3	0	0	0	0	0	0	-	Other Waterside
+154	1	0	0	0	0	0	0	-	Whole Zone
+157	1	0	0	0	0	0	0	-	Whole Zone
+158	1	0	0	0	0	0	0	-	Whole Zone
+159	1	0	0	0	0	0	0	-	Whole Zone
+160	1	1	20	20	175	17	176	-	Pool E-8
+160	2	1	20	20	-24	17	-216	-	Pool F-11
+160	3	0	0	0	0	0	0	-	Misc Water
+166	1	0	0	0	0	0	0	-	Whole Zone
+167	1	0	0	0	0	0	0	-	Whole Zone
+172	1	1	20	20	-100.31	-1	20.168	-	River
+172	2	0	0	0	0	0	0	-	Pool
+173	1	2	20	0	0	-2	0	-72:0:150;-45:0:150;-45:0:-52;-72:0:-52	Salt Water
+173	2	0	0	0	0	0	0	-	Fresh Water
+174	1	0	0	0	0	0	0	-	Whole Zone
+176	1	1	20	20	26.6	10	182	-	Other Seaside
+176	2	1	20	22	100	10	-19	-	Pond Under a Bridge
+176	3	1	20	20	-306	21	-62	-	Interior of Hidden Door - Mythril
+176	4	1	20	20	-256	51	-345	-	Interior of Hidden Door - Gold
+176	5	0	0	0	0	0	0	-	Misc Puddles
+178	1	0	0	0	0	0	0	-	Whole Zone
+184	1	0	0	0	0	0	0	-	Whole Zone
+191	1	0	0	0	0	0	0	-	Whole Zone
+193	1	0	0	0	0	0	0	-	Whole Zone
+196	1	1	20	12	-136.705	-59	-99.459	-	Pool Upper West
+196	2	1	20	12	216.119	-59	-100.126	-	Pool Upper East
+196	3	1	20	12	176.517	-39	-19.909	-	Pool Lower East
+196	4	1	20	25	-80.224	-27	446.559	-	Interior Pool West
+196	5	1	20	25	39.236	-11	446.13	-	Interior Pool Center
+196	6	1	20	25	120.311	-19	446.192	-	Interior Pool East
+204	1	0	0	0	0	0	0	-	Whole Zone
+208	1	0	0	0	0	0	0	-	Whole Zone
+213	1	0	0	0	0	0	0	-	Whole Zone
+220	1	0	0	0	0	0	0	-	Whole Zone
+221	1	0	0	0	0	0	0	-	Whole Zone
+227	1	0	0	0	0	0	0	-	Whole Zone
+228	1	0	0	0	0	0	0	-	Whole Zone
+231	1	0	0	0	0	0	0	-	Whole Zone
+232	1	0	0	0	0	0	0	-	Whole Zone
+234	1	0	0	0	0	0	0	-	Whole Zone
+235	1	2	20	0	0	-6	0	-266.366:0:-30.5481;-9.8074:0:-26.5344;-7.5481:0:-118.593;-132.644:0:-119.732;-185.563:0:-94.3557;-216.813:0:-96.579;-227.638:0:-116.85;-248.343:0:-119.637;-269.124:0:-109.913	North Side
+235	2	0	0	0	0	-6	0	-	South Side
+236	1	0	0	0	0	0	0	-	Whole Zone
+238	1	0	0	0	0	0	0	-	Whole Zone
+239	1	0	0	0	0	0	0	-	Whole Zone
+240	1	0	0	0	0	0	0	-	Whole Zone
+241	1	0	0	0	0	0	0	-	Whole Zone
+242	1	0	0	0	0	0	0	-	Whole Zone
+245	1	0	0	0	0	0	0	-	Whole Zone
+246	1	0	0	0	0	0	0	-	Whole Zone
+247	1	0	0	0	0	0	0	-	Whole Zone
+248	1	0	0	0	0	0	0	-	Whole Zone
+249	1	0	0	0	0	0	0	-	Whole Zone
+250	1	0	0	0	0	0	0	-	Whole Zone
+252	1	0	0	0	0	0	0	-	Whole Zone

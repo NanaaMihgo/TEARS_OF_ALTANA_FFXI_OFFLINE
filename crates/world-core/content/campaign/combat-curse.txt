@@ -1,0 +1,5 @@
+# Explicit authored offline enemy policy; no pre-2010 Curse potency/producer source is claimed.
+FFXI_COMBAT_CURSE 1
+policy authored-offline challenge-only castle-zvahl-keep-demon-knight-successful-hit
+policy proc-percent 20 duration-ticks 900 healing-received-percent 50
+actors player companion-roster-1-through-6 tick-at-60hz pause-freeze travel-retain death-clear

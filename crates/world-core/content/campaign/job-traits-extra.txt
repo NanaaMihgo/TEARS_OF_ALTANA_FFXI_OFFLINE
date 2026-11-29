@@ -1,0 +1,64 @@
+# WHM/BLM/RDM/THF ordinary job traits for the level 1-75 mainline, plus the
+# Petrify and Gravity statuses their resistance traits need. Every magnitude here
+# is an authored offline approximation; the dictionary pages these rows come from
+# record no number for these families (see docs/LEVEL75_LEDGER.md). Tiers are
+# gated by main-job level; a support job applies at the campaign's 37 cap. Nothing
+# here covers merit-gated families, THF Assassin/AuraSteal/Ambush/Radar or MNK
+# KickAttacks; each needs a subsystem the engine does not have.
+FFXI_JOB_TRAITS_EXTRA 1
+record TRT2 revision1 fixed64 WHM-BLM-RDM-THF-level-gated no-merit no-kick no-detection
+policy highest-tier-per-family-by-main-level support-applies-at-37-cap no-duplicate-no-out-of-range
+policy magicatk-scales-player-cast-potency magicdef-reduces-incoming-enemy-magic clearmind-scales-rest-and-idle-mp
+policy autoregen-periodic-hp-pulse conservermp-chance-to-halve-cast-cost elementalcelerity-and-fastcast-shorten-casting
+policy evasionbonus-scales-player-evasion gilfinder-scales-victory-gil treasurescavenger-and-treasurehunterii-change-loot-roll
+policy tripleattack-saved-stream-third-hit
+policy petrify enemy-chance15 duration900 stops-action resistpetrify-reduces
+policy gravity enemy-chance20 duration1800 halves-movement-and-attack resistgravity-reduces
+tier magicatk BLM 10 rank1 percent10
+tier magicatk BLM 30 rank2 percent15
+tier magicatk BLM 50 rank3 percent20
+tier magicatk BLM 70 rank4 percent25
+tier magicatk RDM 20 rank1 percent10
+tier magicatk RDM 40 rank2 percent15
+tier magicdef_bonus WHM 10 rank1 percent10
+tier magicdef_bonus WHM 30 rank2 percent15
+tier magicdef_bonus WHM 50 rank3 percent20
+tier magicdef_bonus WHM 70 rank4 percent25
+tier magicdef_bonus RDM 25 rank1 percent10
+tier magicdef_bonus RDM 45 rank2 percent15
+tier clearmind WHM 20 rank1 percent20
+tier clearmind WHM 35 rank2 percent40
+tier clearmind WHM 50 rank3 percent60
+tier clearmind WHM 65 rank4 percent80
+tier clearmind BLM 15 rank1 percent20
+tier clearmind BLM 30 rank2 percent40
+tier clearmind BLM 45 rank3 percent60
+tier clearmind BLM 60 rank4 percent80
+tier clearmind BLM 75 rank5 percent100
+tier clearmind RDM 31 rank1 percent20
+tier clearmind RDM 53 rank2 percent40
+tier clearmind RDM 75 rank3 percent60
+tier autoregen WHM 25 rank1 value2
+tier conservermp BLM 20 rank1 chance25
+tier elementalcelerity BLM 50 rank1 percent10
+tier elementalcelerity BLM 60 rank2 percent15
+tier elementalcelerity BLM 70 rank3 percent20
+tier fastcast RDM 15 rank1 percent10
+tier fastcast RDM 35 rank2 percent15
+tier fastcast RDM 55 rank3 percent20
+tier evasionbonus THF 10 rank1 percent10
+tier evasionbonus THF 30 rank2 percent15
+tier evasionbonus THF 50 rank3 percent20
+tier evasionbonus THF 70 rank4 percent25
+tier gilfinder THF 5 rank1 percent25
+tier treasurescavenger THF 15 rank1 chance25
+tier treasurehunterii THF 45 rank1 percent25
+tier resistpetrify RDM 10 rank1 percent25
+tier resistpetrify RDM 30 rank2 percent50
+tier resistpetrify RDM 50 rank3 percent75
+tier resistpetrify RDM 70 rank4 percent100
+tier resistgravity THF 20 rank1 percent25
+tier resistgravity THF 40 rank2 percent50
+tier resistgravity THF 66 rank3 percent75
+tier resistgravity THF 75 rank4 percent100
+tier tripleattack THF 55 rank1 chance10

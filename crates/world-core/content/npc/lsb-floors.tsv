@@ -1,0 +1,28 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the npc_list of
+# data/zones/*/npcs.yaml (through content/lsb/npc-list.tsv).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): the id and name columns are LandSandBoat's entity ids and names;
+# see NOTICE and docs/research/provenance.md.
+# Modified: 19 selected rows; the height and evidence columns are
+# ENGINE-AUTHORED from the owned client's drawn floors (header below).
+#
+# FFXI New Engine: drawn floors of LandSandBoat town rows (re750).
+# ENGINE-AUTHORED from owned data: a row whose retail height stands on a
+# drawn dais, stage or deck that the zone's walkable collision lacks (the
+# collision ground lies 0.4-1.2 m under it). The height is the owned drawn
+# mesh's floor at the row (every sub-area interior loaded), found by
+# `town_npc_placements` (re750). world_core::lsb_npcs::stand reads it.
+# Columns: id  height  name  evidence
+010e702b	-11.002	Mevreauche	owned drawn floor of zone 231 at the row; collision ground -1.00 m under it
+010e7043	2.600	Kasaroro	owned drawn floor of zone 231 at the row; collision ground -0.60 m under it
+010e7045	2.600	Heruze-Moruze	owned drawn floor of zone 231 at the row; collision ground -0.60 m under it
+010e70eb	-11.002	Macuillie	owned drawn floor of zone 231 at the row; collision ground -1.00 m under it
+010f801d	7.913	Tilala	owned drawn floor of zone 248 at the row; collision ground -0.62 m under it
+010ec041	-1.908	Rajesh	owned drawn floor of zone 236 at the row; collision ground -0.49 m under it
+010f9007	16.625	Runito-Monito	owned drawn floor of zone 249 at the row; collision ground -0.62 m under it
+010f900e	16.625	Mololo	owned drawn floor of zone 249 at the row; collision ground -0.62 m under it
+010fa039	12.078	Khaffi Salponoihz	owned drawn floor of zone 250 at the row; collision ground -0.60 m under it
+010fa03d	12.083	Kyun Magopiteh	owned drawn floor of zone 250 at the row; collision ground -0.60 m under it
+01032101	6.500	Qutiba	owned drawn floor of zone 50 at the row; collision ground -0.50 m under it
+01032102	6.500	Ulamaal	owned drawn floor of zone 50 at the row; collision ground -0.50 m under it

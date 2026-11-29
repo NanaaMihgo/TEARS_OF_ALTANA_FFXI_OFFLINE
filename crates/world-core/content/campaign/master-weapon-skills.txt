@@ -1,0 +1,41 @@
+# The ten cap-tier ("master") weapon skills of the six-job campaign.
+#
+# This project owns only a 256-ordinal weapon-skill name table, and it is not
+# enumerated in the files available offline, so nothing below asserts a retail
+# name, ordinal, quest or NPC. The ids sit in the reserved own-skill block
+# 42050-42059 beside the twenty unlock rows (42000-42019), the six merit rows
+# (42030-42035) and the four legacy rows (42040-42043). The labels, thresholds,
+# hit counts, WSC/fTP coefficients are authored engine policy, never retail
+# metadata, and no row claims an additional effect.
+#
+# A master row is DERIVED and holds no state at all. It is earned the moment the
+# family's own combat skill reaches its authored threshold, exactly like an
+# `ordinary` unlock row: there is no fee, no station step, no earned bit, no new
+# record and therefore no save or journal revision. The table sits outside the
+# frozen WSK1 identity, which reads only its own eight source-bound rows, so no
+# save or journal byte moves when this table changes.
+#
+# Thresholds are authored just under the primary job's level-75 family cap so
+# that every row is actually reachable, and each one is strictly above the same
+# family's ordinary unlock threshold so it is a real next step:
+#   h2h 270/276   dagger 265/269   sword 245/250   greatsword 250/256
+#   axe 265/269   greataxe 270/276 scythe 250/256  polearm 235/240
+#   club 250/256  staff 235/240
+#
+# Columns: skill family id threshold hits tpaxis WSC-stats fTP
+FFXI_MASTER_WEAPON_SKILLS 1
+record MST1 revision1 derived-not-granted authored-placeholders no-state no-new-rng
+policy own-skill-ids42050-42059 no-retail-names no-retail-ordinals no-additional-effects
+policy derived-earned-by-family-skill no-fee no-station-step no-book-bit no-save-revision
+policy thresholds-below-the-primary-job-level75-family-cap-and-above-the-ordinary-tier
+policy coefficients-authored-offline one-row-per-family no-new-rng no-direct-or-resource-grant
+skill master h2h 42050 270 hits5 damageTP STR320 DEX320 fTP1250-1750-2250
+skill master dagger 42051 265 hits5 accuracyTP DEX350 AGI350 fTP1000 bonus0,15,30
+skill master sword 42052 245 hits4 damageTP STR300 fTP1750-2000-2500
+skill master greatsword 42053 250 hits3 damageTP STR400 fTP2000-2250-2500
+skill master axe 42054 265 hits4 damageTP STR350 fTP1500-1750-2000
+skill master greataxe 42055 270 hits3 damageTP STR350 VIT250 fTP1750-2000-2500
+skill master scythe 42056 250 hits4 damageTP STR350 fTP1750-2000-2250
+skill master polearm 42057 235 hits4 damageTP STR350 DEX250 fTP1500-1750-2000
+skill master club 42058 250 hits3 accuracyTP MND350 fTP1000 bonus0,15,30
+skill master staff 42059 235 hits3 damageTP STR250 MND250 fTP1750-2000-2500

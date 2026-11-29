@@ -1,0 +1,58 @@
+# Bounded authored offline gear additions; no owned/retail item, stats or price claim.
+# Earlier owned catalogs and saved identities remain unchanged. Ordinary paid
+# sources: Coumuna (Upper Jeuno244) for weapons/ranged; Graegham (Selbina248)
+# for armor/accessories. No resale. Ammo prices are per unit. Launchers/other
+# armor allow one copy; the six ear/ring rows explicitly allow two owned copies.
+# The stack column is the ammo stack or equipment ownership limit, respectively.
+# row item key level jobs kind slots DEF DMG delay stack shield STR DEX VIT AGI INT MND CHR buy
+FFXI_GEAR_EXTENSIONS 1
+policy own-items40048-40094 authored-offline no-resale source-bound-paid-stock
+supplier weapons 244 17776714
+supplier armor 248 17793038
+row 40048 gear.ext.field.neck20 20 001ffffe armor 0200 1 0 0 1 0 1 0 0 0 0 1 0 3200
+row 40049 gear.ext.field.neck40 40 001ffffe armor 0200 2 0 0 1 0 2 0 0 0 0 2 0 12800
+row 40050 gear.ext.field.neck60 60 001ffffe armor 0200 3 0 0 1 0 3 0 0 0 0 3 0 28800
+row 40051 gear.ext.field.neck75 75 001ffffe armor 0200 4 0 0 1 0 4 0 0 0 0 4 0 45000
+row 40052 gear.ext.field.mantle20 20 001ffffe armor 8000 1 0 0 1 0 0 0 1 0 1 0 0 3200
+row 40053 gear.ext.field.mantle40 40 001ffffe armor 8000 2 0 0 1 0 0 0 2 0 2 0 0 12800
+row 40054 gear.ext.field.mantle60 60 001ffffe armor 8000 3 0 0 1 0 0 0 3 0 3 0 0 28800
+row 40055 gear.ext.field.mantle75 75 001ffffe armor 8000 4 0 0 1 0 0 0 4 0 4 0 0 45000
+row 40056 gear.ext.field.belt20 20 001ffffe armor 0400 1 0 0 1 0 0 1 0 1 0 0 0 3200
+row 40057 gear.ext.field.belt40 40 001ffffe armor 0400 2 0 0 1 0 0 2 0 2 0 0 0 12800
+row 40058 gear.ext.field.belt60 60 001ffffe armor 0400 3 0 0 1 0 0 3 0 3 0 0 0 28800
+row 40059 gear.ext.field.belt75 75 001ffffe armor 0400 4 0 0 1 0 0 4 0 4 0 0 0 45000
+row 40060 gear.ext.field.earring1 1 001ffffe armor 1800 0 0 0 2 0 0 0 0 0 1 1 0 250
+row 40061 gear.ext.field.earring25 25 001ffffe armor 1800 0 0 0 2 0 0 0 0 0 2 2 0 6250
+row 40062 gear.ext.field.earring50 50 001ffffe armor 1800 0 0 0 2 0 0 0 0 0 3 3 0 25000
+row 40063 gear.ext.field.earring75 75 001ffffe armor 1800 0 0 0 2 0 0 0 0 0 4 4 0 56250
+row 40064 gear.ext.field.ring25 25 001ffffe armor 6000 0 0 0 2 0 2 0 2 0 0 0 0 6250
+row 40065 gear.ext.field.ring50 50 001ffffe armor 6000 0 0 0 2 0 3 0 3 0 0 0 0 25000
+row 40066 gear.ext.field.cap65 65 001ffffe armor 0010 20 0 0 1 0 0 0 1 0 0 1 0 35800
+row 40067 gear.ext.field.coat65 65 001ffffe armor 0020 39 0 0 1 0 0 0 1 0 0 1 0 37700
+row 40068 gear.ext.field.gloves65 65 001ffffe armor 0040 12 0 0 1 0 0 0 1 0 0 1 0 35000
+row 40069 gear.ext.field.trousers65 65 001ffffe armor 0080 28 0 0 1 0 0 0 1 0 0 1 0 36600
+row 40070 gear.ext.field.boots65 65 001ffffe armor 0100 11 0 0 1 0 0 0 1 0 0 1 0 34900
+row 40071 gear.ext.field.cap75 75 001ffffe armor 0010 23 0 0 1 0 0 0 2 0 0 2 0 47300
+row 40072 gear.ext.field.coat75 75 001ffffe armor 0020 43 0 0 1 0 0 0 2 0 0 2 0 49300
+row 40073 gear.ext.field.gloves75 75 001ffffe armor 0040 15 0 0 1 0 0 0 2 0 0 2 0 46500
+row 40074 gear.ext.field.trousers75 75 001ffffe armor 0080 31 0 0 1 0 0 0 2 0 0 2 0 48100
+row 40075 gear.ext.field.boots75 75 001ffffe armor 0100 14 0 0 1 0 0 0 2 0 0 2 0 46400
+row 40076 gear.ext.terminal.h2h 75 000000c6 h2h 0001 0 22 96 1 0 0 0 0 0 0 0 0 101000
+row 40077 gear.ext.terminal.dagger 75 000000f2 dagger 0001 0 36 186 1 0 0 0 0 0 0 0 0 108000
+row 40078 gear.ext.terminal.sword 75 000000e2 sword 0001 0 43 240 1 0 0 0 0 0 0 0 0 111500
+row 40079 gear.ext.terminal.greatsword 75 00000002 greatsword 0001 0 90 456 1 0 0 0 0 0 0 0 0 135000
+row 40080 gear.ext.terminal.axe 75 00000002 axe 0001 0 50 288 1 0 0 0 0 0 0 0 0 115000
+row 40081 gear.ext.terminal.greataxe 75 00000002 greataxe 0001 0 105 504 1 0 0 0 0 0 0 0 0 142500
+row 40082 gear.ext.terminal.scythe 75 00000012 scythe 0001 0 90 501 1 0 0 0 0 0 0 0 0 135000
+row 40083 gear.ext.terminal.polearm 75 00000002 polearm 0001 0 78 396 1 0 0 0 0 0 0 0 0 129000
+row 40084 gear.ext.terminal.club 75 000000fe club 0001 0 42 315 1 0 0 0 0 0 0 0 0 111000
+row 40085 gear.ext.terminal.staff 75 0000009e staff 0001 0 65 402 1 0 0 0 0 0 0 0 0 122500
+row 40086 gear.ext.terminal.bow 75 000000e2 Bow 0004 0 72 360 1 0 0 0 0 0 0 0 0 126000
+row 40087 gear.ext.terminal.crossbow 75 000000c2 Crossbow 0004 0 48 288 1 0 0 0 0 0 0 0 0 114000
+row 40088 gear.ext.terminal.gun 75 000000c2 Gun 0004 0 56 600 1 0 0 0 0 0 0 0 0 118000
+row 40089 gear.ext.terminal.returning 75 000000fe Returning 0004 0 40 294 1 0 0 0 0 0 0 0 0 110000
+row 40090 gear.ext.terminal.thrown 75 000000fe Thrown 0008 0 40 276 99 0 0 0 0 0 0 0 0 120
+row 40091 gear.ext.terminal.arrow 75 000000e2 Arrow 0008 0 50 120 99 0 0 0 0 0 0 0 0 150
+row 40092 gear.ext.terminal.bolt 75 000000c2 Bolt 0008 0 62 192 99 0 0 0 0 0 0 0 0 186
+row 40093 gear.ext.terminal.bullet 75 000000c2 Bullet 0008 0 68 240 99 0 0 0 0 0 0 0 0 204
+row 40094 gear.ext.terminal.shield 75 000000ea armor 0002 16 0 0 1 2 0 0 2 0 0 2 0 70000

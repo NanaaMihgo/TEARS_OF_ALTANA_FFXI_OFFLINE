@@ -1,0 +1,4 @@
+# F-7 La Theine approach: owned Ruillont and Stink Bats; authored staging.
+0x010c11aa interactable -100 -0.5 650 0.3 1.8
+0x010c1006 hostile -100 -0.5 640 0.3 1.2
+0x010c1007 hostile -100 -0.5 630 0.3 1.2

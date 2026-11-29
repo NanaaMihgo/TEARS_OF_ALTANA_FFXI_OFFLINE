@@ -1,0 +1,1080 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the npc_list of
+# data/zones/*/npcs.yaml (through content/lsb/npc-list.tsv).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code): the lsb_id and name columns are LandSandBoat's entity ids and
+# names; see NOTICE and docs/research/provenance.md.
+# Modified: only rows whose owned id differs are listed; the owned_id and
+# how columns are ENGINE-AUTHORED from the owned client (header below).
+#
+# FFXI New Engine: owned entity ids of the LandSandBoat npc_list rows (re750).
+# ENGINE-AUTHORED from owned data: content/lsb/npc-list.tsv is keyed by
+# LandSandBoat's entity ids, which follow the current retail client; this
+# install's owned entity-name tables (each zone's DAT, read by
+# `town_shop_survey names`) sometimes number the same entity differently.
+# A row whose id names the same entity in the owned table is not listed and
+# keeps its id. Listed rows: the owned row of that zone with the row's name
+# at the nearest index (unique at that distance, within 8 indices or the
+# zone's only row of that name), or "-" (no such owned row: never placed).
+# re797: "owned-event-block:N" rows are the owned maw entity whose own
+# event block holds the maw's warp event N (the same-named row LandSandBoat's
+# id falls on is another maw of the zone).
+# Built by <work-dir>/re750/scripts/match_ids.py; checked by
+# asset_cache::area's owned test (every placed row is its owned name).
+# re816: the rows of zones 256 and later re-matched against their own
+# owned name tables (the Adoulin block, slot 86235 + zone; re750 read
+# slot 6720 + zone there, another table) by <work-dir>/re816/
+# py/adoulin_ids.py, the same rule.
+# Columns: lsb_id  owned_id  name  how
+# re802: Rotih Moalghett (96) and Kalsu-Kalasu (171, the zone's only
+# row of that name) by owned name.
+# re806: Leadavox (83), Gebhardt and Roderich (88), Randecque (164) and
+# Turbulent Storm (175, the zone's only row of that name) by owned name.
+# re842: Diordinne (164) and Yeggha Dolashi (258) by owned name.
+0100f22c	0100f22b	Cavernous Maw	owned-name-nearest-index:-1
+0101a0b8	0101a0b7	Ombelotte	owned-name-nearest-index:-1
+0101a0b9	0101a0b8	Survival Guide	owned-name-nearest-index:-1
+01020087	01020084	Airship Door	owned-name-nearest-index:-3
+010200a6	010200a5	Jovial Rat	owned-name-nearest-index:-1
+010200a9	010200a8	Sueleen	owned-name-nearest-index:-1
+010200c1	010200c0	Resume Point	owned-name-nearest-index:-1
+0102d229	0102d228	Cavernous Maw	owned-name-nearest-index:-1
+01030193	-	A	dropped:no-owned-row
+01030194	-	B	dropped:no-owned-row
+01030195	-	C	dropped:no-owned-row
+01030196	-	mateki	dropped:no-owned-row
+010301b4	0103019b	Shield_master	owned-name-nearest-index:-25
+010301bd	010301a4	Door	owned-name-nearest-index:-25
+010301d7	-	Moogle	dropped:ambiguous
+010301d9	-	???	dropped:ambiguous
+010301db	-	Moogle	dropped:ambiguous
+010301dc	010301c3	Symphonic Curator	owned-name-nearest-index:-25
+010301dd	010301c4	Saraware_test	owned-name-nearest-index:-25
+010301de	010301c5	Chayaya	owned-name-nearest-index:-25
+010301df	010301c6	Allard	owned-name-nearest-index:-25
+010301e0	010301c7	Kahah Hobichai	owned-name-nearest-index:-25
+010301e1	010301c8	Zafif	owned-name-nearest-index:-25
+010301e2	010301c9	Numaaf	owned-name-nearest-index:-25
+010301e3	010301ca	Taten-Bilten	owned-name-nearest-index:-25
+010301e4	010301cb	Bornahn	owned-name-nearest-index:-25
+010301e5	010301cc	Ndego	owned-name-nearest-index:-25
+010301e6	010301cd	Dehbi Moshal	owned-name-nearest-index:-25
+010301e7	010301ce	Nudahaal	owned-name-nearest-index:-25
+010301e8	010301cf	Zwaluh	owned-name-nearest-index:-25
+010301e9	010301d0	Gidappa	owned-name-nearest-index:-25
+010301ea	010301d1	Rajaaha	owned-name-nearest-index:-25
+010301eb	010301d2	Macici	owned-name-nearest-index:-25
+010301ec	010301d3	Yudi Yolhbi	owned-name-nearest-index:-25
+010301ed	010301d4	Goyuyu	owned-name-nearest-index:-25
+010301ee	010301d5	Sojan-Tamjan	owned-name-nearest-index:-25
+010301ef	010301d6	Yando-Memondo	owned-name-nearest-index:-25
+010301f0	010301d7	Mabebe	owned-name-nearest-index:-25
+010301f1	010301d8	Opococo	owned-name-nearest-index:-25
+010301f2	010301d9	Djinabaha	owned-name-nearest-index:-25
+010301f3	010301da	Dabigo	owned-name-nearest-index:-25
+010301f4	010301db	Chochoroon	owned-name-nearest-index:-25
+010301f5	010301dc	Rughadjeen	owned-name-nearest-index:-25
+010301f6	010301dd	Gadalar	owned-name-nearest-index:-25
+010301f7	010301de	Mihli Aliapoh	owned-name-nearest-index:-25
+010301f8	-	Zazarg	dropped:ambiguous
+010301f9	010301e0	Najelith	owned-name-nearest-index:-25
+010301fa	010301e1	Yayaroon	owned-name-nearest-index:-25
+010301fb	010301e2	Dahaaba	owned-name-nearest-index:-25
+010301fc	010301e3	Chocobo	owned-name-nearest-index:-25
+010301fd	010301e4	Shihu-Danhu	owned-name-nearest-index:-25
+010301fe	010301e5	Suldiran	owned-name-nearest-index:-25
+010301ff	010301e6	Biyaada	owned-name-nearest-index:-25
+01030200	010301e7	Shayadar	owned-name-nearest-index:-25
+01030201	010301e8	Iphaaf	owned-name-nearest-index:-25
+01030202	010301e9	Talhaal	owned-name-nearest-index:-25
+01030203	010301ea	Gaweesh	owned-name-nearest-index:-25
+01030204	-	???	dropped:ambiguous
+01030228	0103020f	Goblin Footprint	owned-name-nearest-index:-25
+0103022b	01030212	Home Point #3	owned-name-nearest-index:-25
+0103022c	01030213	Home Point #4	owned-name-nearest-index:-25
+0103022d	01030214	Home Point #5	owned-name-nearest-index:-25
+0103022e	01030215	Krujaal	owned-name-nearest-index:-25
+0103022f	01030216	Gajaad	owned-name-nearest-index:-25
+01030230	01030217	Falzuuk	owned-name-nearest-index:-25
+01030231	01030218	Famatar	owned-name-nearest-index:-25
+01030233	-	Escape Route	dropped:no-owned-row
+01030234	0103021a	Gameem	owned-name-nearest-index:-26
+01030235	0103021b	Salaifa	owned-name-nearest-index:-26
+01030236	0103021c	Ugahar	owned-name-nearest-index:-26
+01030237	0103021d	Eumoa-Tajimoa	owned-name-nearest-index:-26
+01030238	0103021e	Truffle	owned-name-nearest-index:-26
+01030239	0103021f	Najaaj	owned-name-nearest-index:-26
+0103023a	01030220	Sujyahn	owned-name-nearest-index:-26
+0103023b	01030221	Talruf	owned-name-nearest-index:-26
+0103023c	01030222	Gadaana	owned-name-nearest-index:-26
+0103023d	01030223	Hadibal	owned-name-nearest-index:-26
+0103023e	01030224	Zwiyaam	owned-name-nearest-index:-26
+0103023f	01030225	Danaaba	owned-name-nearest-index:-26
+01030240	01030226	Devonte	owned-name-nearest-index:-26
+01030241	01030227	Banjanu	owned-name-nearest-index:-26
+01030242	01030228	Bjibar	owned-name-nearest-index:-26
+01030243	01030229	Dahaeel	owned-name-nearest-index:-26
+01030246	-	Voidwatch Purveyor	dropped:ambiguous
+01030247	-	Voidwatch Purveyor	dropped:ambiguous
+01032270	0103226f	Wondrix	owned-name-nearest-index:-1
+01032271	01032270	Treasure Coffer	owned-name-nearest-index:-1
+01032273	01032274	Survival Guide	owned-name-nearest-index:+1
+01032274	01032275	Resume Point	owned-name-nearest-index:+1
+010460c4	010460c3	Bonanza Moogle	owned-name-nearest-index:-1
+010460c5	010460c4	Dealer Moogle	owned-name-nearest-index:-1
+010460c6	-	Dealer Moogle	dropped:no-owned-row
+010460ca	010460c6	Gate: Chocobo Circuit	owned-name-nearest-index:-4
+010460cb	010460c5	Gate: Chocobo Circuit	owned-name-nearest-index:-6
+010460cc	010460ca	Michaela	owned-name-nearest-index:-2
+010460cd	010460cb	Adrian	owned-name-nearest-index:-2
+010460ce	010460cc	Cyril	owned-name-nearest-index:-2
+010460cf	010460ce	Synergy Engineer	owned-name-nearest-index:-1
+010460d0	010460cd	Synergy Engineer	owned-name-nearest-index:-3
+010460d3	010460d0	Synergy Furnace	owned-name-nearest-index:-3
+010460d4	010460cf	Synergy Furnace	owned-name-nearest-index:-5
+010460d5	010460d3	Synergy Enthusiast	owned-name-nearest-index:-2
+010460d6	010460d4	Greeter Moogle	owned-name-nearest-index:-2
+010460db	-	Mandragora Assistant	dropped:no-owned-row
+010471e8	010471e7	Gate: The Pit	owned-name-nearest-index:-1
+010471ec	010471e8	Cage Fence	owned-name-nearest-index:-4
+010471ed	010471ec	Skill Help Test	owned-name-nearest-index:-1
+010471ee	010471ed	Shoukansho Debug	owned-name-nearest-index:-1
+010471ef	010471ee	Shoukansho Sakusei	owned-name-nearest-index:-1
+010471f0	010471ef	Zandjarl	owned-name-nearest-index:-1
+010471f1	010471f0	Walzharn	owned-name-nearest-index:-1
+010471f2	010471f1	Hamgahn	owned-name-nearest-index:-1
+010471f3	010471f2	Djiahlm	owned-name-nearest-index:-1
+010471f4	010471f3	Wahrouzam	owned-name-nearest-index:-1
+010471f5	010471f4	Zhayard	owned-name-nearest-index:-1
+010471f6	010471f5	Sazahlam	owned-name-nearest-index:-1
+010471f7	010471f6	Ghadjuyan	owned-name-nearest-index:-1
+010471f8	010471f7	Habhayam	owned-name-nearest-index:-1
+010471f9	010471f8	Garawham	owned-name-nearest-index:-1
+010471fa	010471f9	Bebo Jhatabia	owned-name-nearest-index:-1
+010471fb	010471fa	Ghasherd	owned-name-nearest-index:-1
+010471fc	010471fb	Masya Rhaliduva	owned-name-nearest-index:-1
+010471fd	010471fc	Rhamurya	owned-name-nearest-index:-1
+010471fe	010471fd	Saco Alyahka	owned-name-nearest-index:-1
+010471ff	010471fe	Yassham	owned-name-nearest-index:-1
+01047200	010471ff	Vyki Parabuji	owned-name-nearest-index:-1
+01047201	01047200	Kanawawa	owned-name-nearest-index:-1
+01047202	01047201	Kumumu	owned-name-nearest-index:-1
+01047203	01047202	Nalpupu	owned-name-nearest-index:-1
+01047204	01047203	Niwawa	owned-name-nearest-index:-1
+01047206	01047205	Kaheema	owned-name-nearest-index:-1
+01047207	01047206	Abhrem	owned-name-nearest-index:-1
+01047208	01047207	Kadjayhal	owned-name-nearest-index:-1
+0104720a	01047209	Rayeewa	owned-name-nearest-index:-1
+0104720b	0104720a	Idjham	owned-name-nearest-index:-1
+0104720c	0104720b	Ghalizham	owned-name-nearest-index:-1
+0104720e	0104720d	Tadeewa	owned-name-nearest-index:-1
+0104720f	0104720e	Biwhal	owned-name-nearest-index:-1
+01047210	0104720f	Wharoub	owned-name-nearest-index:-1
+01047212	01047211	Salyadh	owned-name-nearest-index:-1
+01047213	01047212	Whashai	owned-name-nearest-index:-1
+01047214	01047213	Zhashdi	owned-name-nearest-index:-1
+01050188	01050187	Infomation	owned-name-nearest-index:-1
+01050189	01050188	Infomation2	owned-name-nearest-index:-1
+0105018a	01050189	Valaineral R Davilles	owned-name-nearest-index:-1
+0105018b	0105018a	Leonoyne	owned-name-nearest-index:-1
+0105018c	0105018b	Ashmea B Greinner	owned-name-nearest-index:-1
+0105018d	0105018c	Feldrautte I Rouhent	owned-name-nearest-index:-1
+0105018e	0105018d	Yrvaulair S Cousseraux	owned-name-nearest-index:-1
+0105018f	0105018e	Cerane I Virgaut	owned-name-nearest-index:-1
+01050190	0105018f	Laisavie X Berlends	owned-name-nearest-index:-1
+01050191	01050190	Noillurie	owned-name-nearest-index:-1
+01050192	01050191	Mieuseloir B Enchelles	owned-name-nearest-index:-1
+01050193	01050192	Febrenard C Brunnaut	owned-name-nearest-index:-1
+010501a1	010501a0	Saphiriance, T.K.	owned-name-nearest-index:-1
+010501a2	010501a1	Kilian, I.M.	owned-name-nearest-index:-1
+010501a3	010501a2	Elkum-Norkum, C.C.	owned-name-nearest-index:-1
+010501a8	010501a7	Giles, C.A.	owned-name-nearest-index:-1
+010501a9	010501a8	Scarlette, C.A.	owned-name-nearest-index:-1
+010501aa	010501a9	Exoroche	owned-name-nearest-index:-1
+010501ac	010501ab	Thierride	owned-name-nearest-index:-1
+010501bd	010501bc	Eauvague, T.K.	owned-name-nearest-index:-1
+010501d3	010501d2	Palardaifault V Draffles	owned-name-nearest-index:-1
+010501d4	010501d3	Rasdinice	owned-name-nearest-index:-1
+010501d5	010501d4	OPS-Debug	owned-name-nearest-index:-1
+010501d6	010501d5	Fiaudie	owned-name-nearest-index:-1
+010501d7	010501d6	Quartermaster	owned-name-nearest-index:-1
+010501d8	010501d7	Adjutant	owned-name-nearest-index:-1
+010501d9	010501d8	Gomi-Hiroi	owned-name-nearest-index:-1
+010501de	010501d9	Suspicious Object	owned-name-nearest-index:-5
+010501df	010501de	Zidalf	owned-name-nearest-index:-1
+010501e0	010501df	Home Point #1	owned-name-nearest-index:-1
+010501e5	010501e4	Nembet	owned-name-nearest-index:-1
+010501e6	010501e5	Wyatt	owned-name-nearest-index:-1
+010501e7	010501e6	Mainchelite	owned-name-nearest-index:-1
+010501e8	010501e7	Eumielle	owned-name-nearest-index:-1
+010501e9	010501e8	Coucheutand	owned-name-nearest-index:-1
+010501ea	010501e9	Remiotte	owned-name-nearest-index:-1
+010501eb	010501ea	Aurfet	owned-name-nearest-index:-1
+010501ec	010501eb	Andagge	owned-name-nearest-index:-1
+010501ed	010501ec	Rongelouts N Distaud	owned-name-nearest-index:-1
+010501ee	010501ed	Aissaville	owned-name-nearest-index:-1
+010501ef	010501ee	Raustigne	owned-name-nearest-index:-1
+010501f0	010501ef	Ysayle	owned-name-nearest-index:-1
+010501f1	010501f0	Vichauxdat	owned-name-nearest-index:-1
+010501f2	010501f1	Berengein	owned-name-nearest-index:-1
+010501f3	010501f2	Farouel	owned-name-nearest-index:-1
+010501f4	010501f3	Touttaures	owned-name-nearest-index:-1
+010501f5	010501f4	Sabiliont	owned-name-nearest-index:-1
+010501fb	010501fa	Orcish Captive	owned-name-nearest-index:-1
+010501fc	010501fb	Louxiard	owned-name-nearest-index:-1
+010501fd	010501fc	Corseihaut	owned-name-nearest-index:-1
+010501fe	010501fd	Autouria	owned-name-nearest-index:-1
+010501ff	010501fe	Contie	owned-name-nearest-index:-1
+01050200	010501ff	Machionage	owned-name-nearest-index:-1
+01050201	01050200	Loillie	owned-name-nearest-index:-1
+01050202	01050201	Daigraffeaux	owned-name-nearest-index:-1
+01050203	01050202	Elnonde	owned-name-nearest-index:-1
+01050204	01050203	Illeuse	owned-name-nearest-index:-1
+01050205	01050204	Geltpix	owned-name-nearest-index:-1
+01050206	01050205	Tamba-Namba	owned-name-nearest-index:-1
+01050207	01050206	Rholont	owned-name-nearest-index:-1
+01050212	01050211	Riautte	owned-name-nearest-index:-1
+01050213	01050212	Piscariaux	owned-name-nearest-index:-1
+01050214	01050213	test3	owned-name-nearest-index:-1
+01050215	01050214	test4	owned-name-nearest-index:-1
+01050216	01050215	???	owned-name-nearest-index:-1
+0105021d	0105021c	Tree Hollow	owned-name-nearest-index:-1
+0105021e	0105021d	Well	owned-name-nearest-index:-1
+01050239	01050238	??? Warmachine	owned-name-nearest-index:-1
+01050249	01050248	Houilloumie	owned-name-nearest-index:-1
+0105024a	01050249	Chauxnatte	owned-name-nearest-index:-1
+0105024c	0105024b	Mailleronce	owned-name-nearest-index:-1
+01050250	0105024f	Alfred	owned-name-nearest-index:-1
+0105025a	01050259	Door:House	owned-name-nearest-index:-1
+01050267	01050266	Hauberliond	owned-name-nearest-index:-1
+01050268	01050267	Voucheramme	owned-name-nearest-index:-1
+01050269	01050268	Moogle	owned-name-nearest-index:-1
+0105026e	0105026d	Symphonic Curator	owned-name-nearest-index:-1
+0105026f	0105026e	Miliart, T.K.	owned-name-nearest-index:-1
+01050279	01050278	Crochepallade	owned-name-nearest-index:-1
+0105027a	01050279	Dilgeur	owned-name-nearest-index:-1
+01050280	0105027f	Renadile	owned-name-nearest-index:-1
+01050281	01050280	Door:"Lion Springs"	owned-name-nearest-index:-1
+010502c7	010502c6	Nichais	owned-name-nearest-index:-1
+010502f0	010502ef	Thirkell	owned-name-nearest-index:-1
+0105031e	0105031d	Hunt Registry	owned-name-nearest-index:-1
+0105031f	0105031e	Atmacite Refiner	owned-name-nearest-index:-1
+01050320	0105031f	Voidwatch Officer	owned-name-nearest-index:-1
+01050321	01050320	Voidwatch Purveyor	owned-name-nearest-index:-1
+01050322	01050321	Porter Moogle	owned-name-nearest-index:-1
+01051312	01051311	Cavernous Maw	owned-name-nearest-index:-1
+01052329	01052328	Cavernous Maw	owned-name-nearest-index:-1
+01053303	01053302	Leadavox	owned-name-nearest-index:-1
+01054355	01054354	Cavernous Maw	owned-name-nearest-index:-1
+01057189	01057188	Infomation	owned-name-nearest-index:-1
+0105718a	01057189	Infomation2	owned-name-nearest-index:-1
+0105718b	0105718a	Bartholomaus Krueger	owned-name-nearest-index:-1
+0105718c	0105718b	Maximilian Berger	owned-name-nearest-index:-1
+0105718d	0105718c	Ludwig Eichberg	owned-name-nearest-index:-1
+0105718e	0105718d	Elivira Gogol	owned-name-nearest-index:-1
+0105718f	0105718e	Kurt	owned-name-nearest-index:-1
+01057190	0105718f	Invincible Shield	owned-name-nearest-index:-1
+01057191	01057190	Adelheid Sturm	owned-name-nearest-index:-1
+01057192	01057191	Sonia	owned-name-nearest-index:-1
+01057193	01057192	Striking Bull	owned-name-nearest-index:-1
+01057194	01057193	Else	owned-name-nearest-index:-1
+010571a2	010571a1	Hostarfaux, T.K.	owned-name-nearest-index:-1
+010571a3	010571a2	Waldemar, I.M.	owned-name-nearest-index:-1
+010571a4	010571a3	Ralka-Haralka, C.C.	owned-name-nearest-index:-1
+010571a9	010571a8	Cordell, C.A.	owned-name-nearest-index:-1
+010571aa	010571a9	Narkissa, C.A.	owned-name-nearest-index:-1
+010571c6	010571c5	Zazarg	owned-name-nearest-index:-1
+010571ce	010571cd	Angry Bull	owned-name-nearest-index:-1
+010571cf	010571ce	Adelbrecht	owned-name-nearest-index:-1
+010571d0	010571cf	Adelinde	owned-name-nearest-index:-1
+010571d1	010571d0	Engelhart	owned-name-nearest-index:-1
+010571d2	010571d1	Offa	owned-name-nearest-index:-1
+010571d3	010571d2	Matthias	owned-name-nearest-index:-1
+010571d4	010571d3	Pagdako	owned-name-nearest-index:-1
+010571d5	010571d4	Nudara	owned-name-nearest-index:-1
+010571d6	010571d5	Biggorf	owned-name-nearest-index:-1
+010571d7	010571d6	Gentle Tiger	owned-name-nearest-index:-1
+010571d8	010571d7	Raginmund	owned-name-nearest-index:-1
+010571d9	010571d8	Friedhold	owned-name-nearest-index:-1
+010571da	010571d9	Drangord	owned-name-nearest-index:-1
+010571db	010571da	Bottomless Gorge	owned-name-nearest-index:-1
+010571de	010571dd	Wilhelmina	owned-name-nearest-index:-1
+010571df	010571de	Scarred Shark	owned-name-nearest-index:-1
+010571e2	010571e1	Clemens	owned-name-nearest-index:-1
+010571e3	010571e2	Helmfried	owned-name-nearest-index:-1
+010571e4	010571e3	Kasper	owned-name-nearest-index:-1
+010571e5	010571e4	Eleonore	owned-name-nearest-index:-1
+010571e6	010571e5	Paul	owned-name-nearest-index:-1
+010571e7	010571e6	Benjamin	owned-name-nearest-index:-1
+010571e8	010571e7	Rolf	owned-name-nearest-index:-1
+010571e9	010571e8	Magdalena	owned-name-nearest-index:-1
+010571ea	010571e9	Christoph	owned-name-nearest-index:-1
+010571eb	010571ea	Dunbaff	owned-name-nearest-index:-1
+010571ec	010571eb	Rusted Musket	owned-name-nearest-index:-1
+010571ed	010571ec	Laurentia	owned-name-nearest-index:-1
+010571fb	010571fa	Red Canyon	owned-name-nearest-index:-1
+010571fc	010571fb	Blingbrix	owned-name-nearest-index:-1
+010571fd	010571fc	Heumila	owned-name-nearest-index:-1
+010571fe	010571fd	Home Point #1	owned-name-nearest-index:-1
+01057203	01057202	Weldon	owned-name-nearest-index:-1
+01057204	01057203	Karlotte	owned-name-nearest-index:-1
+01057205	01057204	Isabella	owned-name-nearest-index:-1
+01057206	01057205	OPS-Debug	owned-name-nearest-index:-1
+01057207	01057206	Hieronymus	owned-name-nearest-index:-1
+01057208	01057207	Quartermaster	owned-name-nearest-index:-1
+0105720a	01057209	Adjutant	owned-name-nearest-index:-1
+0105720b	0105720a	Aurelius	owned-name-nearest-index:-1
+0105720c	0105720b	Gomi-Hiroi	owned-name-nearest-index:-1
+01057211	0105720c	Suspicious Object	owned-name-nearest-index:-5
+01057212	01057211	Bhio Fehriata	owned-name-nearest-index:-1
+01057213	01057212	Moogle	owned-name-nearest-index:-1
+01057218	01057217	Symphonic Curator	owned-name-nearest-index:-1
+0105721c	0105721b	Fridolin	owned-name-nearest-index:-1
+0105721d	0105721c	Melina	owned-name-nearest-index:-1
+0105721f	0105721e	Minna	owned-name-nearest-index:-1
+01057220	0105721f	Annabelle	owned-name-nearest-index:-1
+01057227	01057226	Loussaire	owned-name-nearest-index:-1
+01057233	01057232	Millard, I.M.	owned-name-nearest-index:-1
+0105723d	0105723c	Hinrich	owned-name-nearest-index:-1
+0105723e	0105723d	Blatherix	owned-name-nearest-index:-1
+01057249	01057248	Silke	owned-name-nearest-index:-1
+0105724a	01057249	Wahid	owned-name-nearest-index:-1
+0105724e	0105724d	Mariette	owned-name-nearest-index:-1
+0105724f	0105724e	Roaring Badger	owned-name-nearest-index:-1
+01057255	01057254	Jagaris	owned-name-nearest-index:-1
+010572a3	010572a2	Radford	owned-name-nearest-index:-1
+010572b0	010572af	Keenan	owned-name-nearest-index:-1
+010572c4	010572c3	Hunt Registry	owned-name-nearest-index:-1
+010572c5	010572c4	Atmacite Refiner	owned-name-nearest-index:-1
+010572c6	010572c5	Voidwatch Officer	owned-name-nearest-index:-1
+010572c7	010572c6	Voidwatch Purveyor	owned-name-nearest-index:-1
+010572c8	010572c7	Porter Moogle	owned-name-nearest-index:-1
+01058323	01058322	Cavernous Maw	owned-name-nearest-index:-1
+01058329	01058328	Gebhardt	owned-name-nearest-index:-1
+0105832a	01058329	Roderich	owned-name-nearest-index:-1
+0105a2d0	0105a2cf	Cavernous Maw	owned-name-nearest-index:-1
+0105b319	0105b318	Cavernous Maw	owned-name-nearest-index:-1
+0105e19a	0105e199	Infomation	owned-name-nearest-index:-1
+0105e19b	0105e19a	Infomation2	owned-name-nearest-index:-1
+0105e19c	0105e19b	Kayeel-Payeel	owned-name-nearest-index:-1
+0105e19d	0105e19c	Gariri	owned-name-nearest-index:-1
+0105e19e	0105e19d	Zolku-Azolku	owned-name-nearest-index:-1
+0105e19f	0105e19e	Lhu Mhakaracca	owned-name-nearest-index:-1
+0105e1a0	0105e19f	Haja Zhwan	owned-name-nearest-index:-1
+0105e1a1	0105e1a0	Zonpa-Zippa	owned-name-nearest-index:-1
+0105e1a2	0105e1a1	Nyumomo	owned-name-nearest-index:-1
+0105e1a3	0105e1a2	Mikhe Aryohcha	owned-name-nearest-index:-1
+0105e1a4	0105e1a3	Vhino Delkahngo	owned-name-nearest-index:-1
+0105e1a5	0105e1a4	Lutete	owned-name-nearest-index:-1
+0105e1b3	0105e1b2	Dynause, T.K.	owned-name-nearest-index:-1
+0105e1b4	0105e1b3	Luise, I.M.	owned-name-nearest-index:-1
+0105e1b5	0105e1b4	Soimin-Oimin, C.C.	owned-name-nearest-index:-1
+0105e1ba	0105e1b9	Myron, C.A.	owned-name-nearest-index:-1
+0105e1bb	0105e1ba	Wenonah, C.A.	owned-name-nearest-index:-1
+0105e1bc	0105e1bb	Hampu-Kampu	owned-name-nearest-index:-1
+0105e1bd	0105e1bc	Door:Acolyte hostel	owned-name-nearest-index:-1
+0105e1c1	0105e1c0	???	owned-name-nearest-index:-1
+0105e1c2	0105e1c1	Ponono	owned-name-nearest-index:-1
+0105e1ca	0105e1c9	Ransnana	owned-name-nearest-index:-1
+0105e1cb	0105e1ca	Upital-Lupital	owned-name-nearest-index:-1
+0105e1cc	0105e1cb	Ozzmo-Mazmo	owned-name-nearest-index:-1
+0105e1ce	0105e1cd	Door:Optistery	owned-name-nearest-index:-1
+0105e1d0	0105e1ce	Door:Rhinostery	owned-name-nearest-index:-2
+0105e1d1	0105e1d0	Door:Acolyte Hostel	owned-name-nearest-index:-1
+0105e1d3	0105e1d2	Ajen-Myoojen	owned-name-nearest-index:-1
+0105e1d4	0105e1d3	Gevarg	owned-name-nearest-index:-1
+0105e1d5	0105e1d4	Home Point #1	owned-name-nearest-index:-1
+0105e1da	0105e1d9	Chays-Ratays	owned-name-nearest-index:-1
+0105e1db	0105e1da	Koton-Llaton	owned-name-nearest-index:-1
+0105e1dc	0105e1db	Kristen	owned-name-nearest-index:-1
+0105e1dd	0105e1dc	Pebul-Tabul	owned-name-nearest-index:-1
+0105e1de	0105e1dd	Ranpi-Monpi	owned-name-nearest-index:-1
+0105e1df	0105e1de	Ragyaya	owned-name-nearest-index:-1
+0105e1e0	0105e1df	Eih Lhogotan	owned-name-nearest-index:-1
+0105e1e1	0105e1e0	Ekki-Mokki	owned-name-nearest-index:-1
+0105e1e2	0105e1e1	Aystise	owned-name-nearest-index:-1
+0105e1e3	0105e1e2	Rakh Mhappyoh	owned-name-nearest-index:-1
+0105e1e4	0105e1e3	Aihn Sowlmirih	owned-name-nearest-index:-1
+0105e1e5	0105e1e4	Chioh Remhrll	owned-name-nearest-index:-1
+0105e1e6	0105e1e5	Corbrere	owned-name-nearest-index:-1
+0105e1e7	0105e1e6	Rohn Ehlbalna	owned-name-nearest-index:-1
+0105e1e8	0105e1e7	Nhel Urhahn	owned-name-nearest-index:-1
+0105e1e9	0105e1e8	Sahnn Dhansett	owned-name-nearest-index:-1
+0105e1ea	0105e1e9	Mearuru	owned-name-nearest-index:-1
+0105e1eb	0105e1ea	Pelsey-Holsey	owned-name-nearest-index:-1
+0105e1ec	0105e1eb	Prucco-Lurucco	owned-name-nearest-index:-1
+0105e1ed	0105e1ec	Renten-Tonten	owned-name-nearest-index:-1
+0105e1ee	0105e1ed	Kopol-Rapol	owned-name-nearest-index:-1
+0105e1ef	0105e1ee	Ampiro-Mapiro	owned-name-nearest-index:-1
+0105e1f0	0105e1ef	Ranna-Brunna	owned-name-nearest-index:-1
+0105e1f1	0105e1f0	Narito-Pettito	owned-name-nearest-index:-1
+0105e1f2	0105e1f1	Pahpe Rauulih	owned-name-nearest-index:-1
+0105e1f3	0105e1f2	Khea Mhyyih	owned-name-nearest-index:-1
+0105e1f4	0105e1f3	Rakih Lyhall	owned-name-nearest-index:-1
+0105e1f5	0105e1f4	Tohs Jhannih	owned-name-nearest-index:-1
+0105e1f6	0105e1f5	Kleh Engyumoh	owned-name-nearest-index:-1
+0105e1f7	0105e1f6	Amfafa	owned-name-nearest-index:-1
+0105e1f8	0105e1f7	Churacoco	owned-name-nearest-index:-1
+0105e1f9	0105e1f8	Ruirara	owned-name-nearest-index:-1
+0105e1fa	0105e1f9	Parukoko	owned-name-nearest-index:-1
+0105e1fb	0105e1fa	Uricca-Koricca	owned-name-nearest-index:-1
+0105e1fc	0105e1fb	Tahl Mhioguch	owned-name-nearest-index:-1
+0105e1fe	0105e1fd	Miah Riyuh	owned-name-nearest-index:-1
+0105e1ff	0105e1fe	Dhea Prandoleh	owned-name-nearest-index:-1
+0105e200	0105e1ff	Kocco Ehllek	owned-name-nearest-index:-1
+0105e208	0105e207	Romaa Mihgo	owned-name-nearest-index:-1
+0105e24f	0105e24e	Yassi-Possi	owned-name-nearest-index:-1
+0105e250	0105e24f	Pelftrix	owned-name-nearest-index:-1
+0105e251	0105e250	Kuron-Makaron	owned-name-nearest-index:-1
+0105e252	0105e251	OPS-Debug	owned-name-nearest-index:-1
+0105e253	0105e252	Emhi Tchaoryo	owned-name-nearest-index:-1
+0105e254	0105e253	Kolin-Olin	owned-name-nearest-index:-1
+0105e256	0105e255	Adjutant	owned-name-nearest-index:-1
+0105e257	0105e256	Quartermaster	owned-name-nearest-index:-1
+0105e258	0105e257	Gomi-Hiroi	owned-name-nearest-index:-1
+0105e25d	0105e258	Suspicious Object	owned-name-nearest-index:-5
+0105e25e	0105e25d	Cattah Pamjah	owned-name-nearest-index:-1
+0105e261	0105e260	Mhoti Pyiahrs	owned-name-nearest-index:-1
+0105e262	0105e261	Yasmina	owned-name-nearest-index:-1
+0105e264	0105e263	Pettette	owned-name-nearest-index:-1
+0105e265	0105e264	Llewellyn	owned-name-nearest-index:-1
+0105e26c	0105e26b	Moogle	owned-name-nearest-index:-1
+0105e271	0105e270	Symphonic Curator	owned-name-nearest-index:-1
+0105e272	0105e271	Mindala-Andola, C.C.	owned-name-nearest-index:-1
+0105e27c	0105e27b	Dallus-Mallus	owned-name-nearest-index:-1
+0105e27d	0105e27c	Ezura-Romazura	owned-name-nearest-index:-1
+0105e27e	0105e27d	Pelpopo	owned-name-nearest-index:-1
+0105e27f	0105e27e	Pukori-Totokori	owned-name-nearest-index:-1
+0105e285	0105e284	Pihra Rhebenslo	owned-name-nearest-index:-1
+0105e2a2	0105e2a1	Velda-Galda	owned-name-nearest-index:-1
+0105e2a7	0105e2a6	Scotwick	owned-name-nearest-index:-1
+0105e30a	0105e309	Hunt Registry	owned-name-nearest-index:-1
+0105e30b	0105e30a	Atmacite Refiner	owned-name-nearest-index:-1
+0105e30c	0105e30b	Voidwatch Officer	owned-name-nearest-index:-1
+0105e30d	0105e30c	Voidwatch Purveyor	owned-name-nearest-index:-1
+0105e30e	0105e30d	Porter Moogle	owned-name-nearest-index:-1
+0105e310	0105e30f	Shuvo	owned-name-nearest-index:-1
+0105f34a	0105f349	Cavernous Maw	owned-name-nearest-index:-1
+010602ce	010602cd	Rotih Moalghett	owned-name-nearest-index:-1
+01061314	01061313	Cavernous Maw	owned-name-nearest-index:-1
+010622ce	010622cd	Cavernous Maw	owned-name-nearest-index:-1
+01065268	01065267	Cavernous Maw	owned-name-nearest-index:-1
+01066293	01066292	Cavernous Maw	owned-name-nearest-index:-1
+0106729c	0106729b	Cavernous Maw	owned-name-nearest-index:-1
+010682ae	010682ad	Cavernous Maw	owned-name-nearest-index:-1
+010682df	010682de	Cavernous Maw	owned-name-nearest-index:-1
+01069230	01069229	Cavernous Maw	owned-event-block:910 (re797)
+0106a2c8	0106a2c7	Cavernous Maw	owned-name-nearest-index:-1
+0106a2cd	0106a2cc	Cavernous Maw	owned-name-nearest-index:-1
+0106b2c8	0106b2c7	Cavernous Maw	owned-name-nearest-index:-1
+0106c23a	0106c239	Cavernous Maw	owned-name-nearest-index:-1
+0106d2a2	0106d2a1	Cavernous Maw	owned-name-nearest-index:-1
+0106e24c	0106e248	Cavernous Maw	owned-event-block:904 (re797)
+0107017b	01070176	Cavernous Maw	owned-name-nearest-index:-5
+01073258	01073252	Cavernous Maw	owned-name-nearest-index:-6
+01075275	01075274	Cavernous Maw	owned-name-nearest-index:-1
+0107629d	0107629c	Cavernous Maw	owned-name-nearest-index:-1
+0107728e	0107728d	Cavernous Maw	owned-name-nearest-index:-1
+010781fc	010781f8	Cavernous Maw	owned-name-nearest-index:-4
+010842d1	010842d0	Cavernous Maw	owned-name-nearest-index:-1
+010a4213	010a4212	Randecque	owned-name-nearest-index:-1
+010a421a	010a4219	Diordinne	owned-name-nearest-index:-1
+010ab2c3	010ab1f3	Kalsu-Kalasu	owned-name-nearest-index:-208
+010af2cb	010af2c4	Turbulent Storm	owned-name-nearest-index:-7
+010d728b	010d728a	Cavernous Maw	owned-name-nearest-index:-1
+010d8303	010d8302	Cavernous Maw	owned-name-nearest-index:-1
+010d92b0	010d92af	Cavernous Maw	owned-name-nearest-index:-1
+010da247	010da246	Cavernous Maw	owned-name-nearest-index:-1
+010e615b	010e615e	Urbiolaine	owned-name-nearest-index:+3
+010e6166	010e6169	Moogle	owned-name-nearest-index:+3
+010e6167	010e616a	Moogle	owned-name-nearest-index:+3
+010e6168	010e616c	Valentione Single	owned-name-nearest-index:+4
+010e6169	010e616d	Valentione Single	owned-name-nearest-index:+4
+010e616a	010e616e	Valentione Single	owned-name-nearest-index:+4
+010e616c	010e616f	Niscoliette	owned-name-nearest-index:+3
+010e6197	010e619a	Moogle	owned-name-nearest-index:+3
+010e6198	010e619b	Moogle	owned-name-nearest-index:+3
+010e61a6	010e61aa	Moogle	owned-name-nearest-index:+4
+010e61a7	-	Moogle	dropped:ambiguous
+010e61aa	-	Erudite Moogle	dropped:no-owned-row
+010e61d4	-	Treasure Coffer	dropped:ambiguous
+010e61fa	-	Estiliphire	dropped:ambiguous
+010e620f	010e6212	Moogle	owned-name-nearest-index:+3
+010e621d	-	Mandragora Assistant	dropped:no-owned-row
+010e6268	-	Moogle	dropped:ambiguous
+010e6269	-	Moogle	dropped:ambiguous
+010e626a	-	Estiliphire	dropped:ambiguous
+010e62b1	010e625b	Gondebaud	owned-name-nearest-index:-86
+010e62b2	-	Mystic Retriever	dropped:no-owned-row
+010e62cc	010e6274	Ephemeral Moogle	owned-name-nearest-index:-88
+010e62cd	010e6275	Wolden-Bolden	owned-name-nearest-index:-88
+010e62ce	-	Enigmatic Footprints #1	dropped:no-owned-row
+010e62cf	-	Enigmatic Footprints #2	dropped:no-owned-row
+010e62d1	-	A.M.A.N. Validator	dropped:no-owned-row
+010e62d2	-	A.M.A.N. Liaison	dropped:no-owned-row
+010e62d3	-	Repairer Moogle	dropped:no-owned-row
+010e62d5	-	Tales' Beginning	dropped:no-owned-row
+010e71ac	-	Phantom gems Box	dropped:no-owned-row
+010e71b0	010e71ae	Survival Guide	owned-name-nearest-index:-2
+010e71c8	010e71c7	Ephemeral Moogle	owned-name-nearest-index:-1
+010e71c9	010e71c6	Ephemeral Moogle	owned-name-nearest-index:-3
+010e71ca	010e71c8	Luren	owned-name-nearest-index:-2
+010e71cb	010e71c9	Ore Guzzler	owned-name-nearest-index:-2
+010e71cc	-	A.M.A.N. Liaison	dropped:no-owned-row
+010e71cd	-	Linkshell Concierge	dropped:no-owned-row
+010e71ce	-	Chat Manual	dropped:no-owned-row
+010e71d1	-	Tales' Beginning	dropped:no-owned-row
+010e8085	010e8086	Raqtibahl	owned-name-nearest-index:+1
+010e8086	-	Festive Moogle	dropped:ambiguous
+010e808a	-	Dealer Moogle	dropped:no-owned-row
+010e808c	010e808a	Synergy Engineer	owned-name-nearest-index:-2
+010e8090	010e808c	Synergy Furnace	owned-name-nearest-index:-4
+010e8091	010e8090	Synergy Enthusiast	owned-name-nearest-index:-1
+010e8092	010e8091	Habitox	owned-name-nearest-index:-1
+010e8093	010e8092	Treasure Coffer	owned-name-nearest-index:-1
+010e8094	010e8093	Moogle	owned-name-nearest-index:-1
+010e80a5	010e80a4	Gilburt	owned-name-nearest-index:-1
+010e80a6	010e80a5	Ivan	owned-name-nearest-index:-1
+010e80a7	010e80a6	Greeter Moogle	owned-name-nearest-index:-1
+010e80a8	010e80a7	Mog Dinghy	owned-name-nearest-index:-1
+010e80a9	010e80a8	Skipper Moogle	owned-name-nearest-index:-1
+010e80c3	010e80c1	Curio Vendor Moogle	owned-name-nearest-index:-2
+010e80c4	-	A.M.A.N. Liaison	dropped:no-owned-row
+010e80c6	-	Tales' Beginning	dropped:no-owned-row
+010e80c7	-	Ancestry Moogle	dropped:no-owned-row
+010e80c9	-	Previous Race	dropped:no-owned-row
+010e907a	-	Curator Moogle	dropped:no-owned-row
+010ea10f	-	Mandragora Assistant	dropped:no-owned-row
+010ea13b	010ea10e	Christina	owned-name-nearest-index:-45
+010ea142	-	Moogle	dropped:ambiguous
+010ea143	-	Moogle	dropped:ambiguous
+010ea144	-	Moogle	dropped:ambiguous
+010ea145	-	Moogle	dropped:ambiguous
+010ea146	-	Moogle	dropped:ambiguous
+010ea165	010ea137	Survival Guide	owned-name-nearest-index:-46
+010ea17d	010ea14f	Ephemeral Moogle	owned-name-nearest-index:-46
+010ea17e	010ea150	Yek Falimeygo	owned-name-nearest-index:-46
+010ea17f	-	Enigmatic Footprints #1	dropped:no-owned-row
+010ea180	-	Enigmatic Footprints #2	dropped:no-owned-row
+010ea185	-	A.M.A.N. Liaison	dropped:no-owned-row
+010ea186	-	Linkshell Concierge	dropped:no-owned-row
+010ea187	-	Chat Manual	dropped:no-owned-row
+010ea189	-	Tales' Beginning	dropped:no-owned-row
+010eb0b6	010eb0b9	Igsli	owned-name-nearest-index:+3
+010eb0c1	010eb0c4	Bunta	owned-name-nearest-index:+3
+010eb0c2	010eb0c5	Moogle	owned-name-nearest-index:+3
+010eb0c3	010eb0c6	Moogle	owned-name-nearest-index:+3
+010eb0c4	010eb0c8	Valentione Single	owned-name-nearest-index:+4
+010eb0c5	010eb0c9	Valentione Single	owned-name-nearest-index:+4
+010eb0c6	010eb0ca	Valentione Single	owned-name-nearest-index:+4
+010eb0e4	010eb0e7	Moogle	owned-name-nearest-index:+3
+010eb0e5	010eb0e8	Moogle	owned-name-nearest-index:+3
+010eb0f3	010eb0f7	Moogle	owned-name-nearest-index:+4
+010eb0f4	-	Moogle	dropped:ambiguous
+010eb0f7	-	Erudite Moogle	dropped:no-owned-row
+010eb121	-	Treasure Coffer	dropped:ambiguous
+010eb128	010eb12a	Moogle	owned-name-nearest-index:+2
+010eb129	010eb100	Prince Yahiko	owned-name-nearest-index:-41
+010eb12a	010eb101	Princess Amdina	owned-name-nearest-index:-41
+010eb12b	010eb102	Hiltrude	owned-name-nearest-index:-41
+010eb153	-	Moogle	dropped:ambiguous
+010eb165	010eb13c	Selma	owned-name-nearest-index:-41
+010eb166	010eb13d	Pretty Heart	owned-name-nearest-index:-41
+010eb167	010eb13e	Brian	owned-name-nearest-index:-41
+010eb189	-	Moogle	dropped:ambiguous
+010eb18a	-	Moogle	dropped:ambiguous
+010eb18b	-	Moogle	dropped:ambiguous
+010eb198	-	???	dropped:ambiguous
+010eb1b1	010eb187	Ephemeral Moogle	owned-name-nearest-index:-42
+010eb1b2	010eb188	Puyutete	owned-name-nearest-index:-42
+010eb1b3	-	A.M.A.N. Validator	dropped:no-owned-row
+010eb1b6	-	A.M.A.N. Liaison	dropped:no-owned-row
+010eb1b7	-	Repairer Moogle	dropped:no-owned-row
+010eb1b9	-	Tales' Beginning	dropped:no-owned-row
+010ec0a8	010ec0a9	Gwinar	owned-name-nearest-index:+1
+010ec0a9	010ec0ab	Game Table	owned-name-nearest-index:+2
+010ec0ab	010ec0ac	Festive Moogle	owned-name-nearest-index:+1
+010ec0af	-	Dealer Moogle	dropped:no-owned-row
+010ec0b1	010ec0af	Synergy Engineer	owned-name-nearest-index:-2
+010ec0b5	010ec0b1	Synergy Furnace	owned-name-nearest-index:-4
+010ec0b6	010ec0b5	Synergy Enthusiast	owned-name-nearest-index:-1
+010ec0b7	010ec0b6	Erich	owned-name-nearest-index:-1
+010ec0b8	010ec0b7	Ernst	owned-name-nearest-index:-1
+010ec0b9	010ec0b8	Voidwatch Purveyor	owned-name-nearest-index:-1
+010ec0ba	010ec0b9	Moogle	owned-name-nearest-index:-1
+010ec0bb	010ec0ba	Ake	owned-name-nearest-index:-1
+010ec0bc	010ec0bb	Ome	owned-name-nearest-index:-1
+010ec0ee	010ec0ed	Klaas	owned-name-nearest-index:-1
+010ec0fd	010ec0fc	Moogle	owned-name-nearest-index:-1
+010ec11b	010ec11a	Klaas	owned-name-nearest-index:-1
+010ec136	010ec135	Suspicious Galka	owned-name-nearest-index:-1
+010ec137	010ec136	Odyssean Passage	owned-name-nearest-index:-1
+010ec138	010ec137	Raving Opossum	owned-name-nearest-index:-1
+010ec139	-	Phantom gems Box	dropped:no-owned-row
+010ec13a	010ec138	Greeter Moogle	owned-name-nearest-index:-2
+010ec13b	010ec139	Mog Dinghy	owned-name-nearest-index:-2
+010ec13c	010ec13a	Skipper Moogle	owned-name-nearest-index:-2
+010ec13d	010ec13b	Clarion Star	owned-name-nearest-index:-2
+010ec13e	-	Mystic Retriever	dropped:no-owned-row
+010ec158	010ec154	Curio Vendor Moogle	owned-name-nearest-index:-4
+010ec160	-	Ruenda	dropped:no-owned-row
+010ec16c	-	A.M.A.N. Liaison	dropped:no-owned-row
+010ec16e	-	Tales' Beginning	dropped:no-owned-row
+010ec16f	-	Ancestry Moogle	dropped:no-owned-row
+010ec171	-	Previous Race	dropped:no-owned-row
+010ed073	-	Givorj	dropped:no-owned-row
+010ed07b	010ed07a	Lorena	owned-name-nearest-index:-1
+010ed07c	010ed07b	Viresefilant	owned-name-nearest-index:-1
+010ed07d	010ed07c	Matabe	owned-name-nearest-index:-1
+010ed07e	010ed07d	Invincible Shield	owned-name-nearest-index:-1
+010ed07f	010ed07e	Udine A.M.A.N.	owned-name-nearest-index:-1
+010ed0a4	010ed0a3	Vladinek	owned-name-nearest-index:-1
+010ed0ab	010ed0aa	Takiyah	owned-name-nearest-index:-1
+010ed0b1	010ed0b0	Nabima-Hyonbima	owned-name-nearest-index:-1
+010ed0bf	010ed0be	???	owned-name-nearest-index:-1
+010ed0c0	010ed0bf	Small Switch	owned-name-nearest-index:-1
+010ed0c1	010ed0c0	Medium Switch	owned-name-nearest-index:-1
+010ed0c2	010ed0c1	Large Switch	owned-name-nearest-index:-1
+010ed0c5	010ed0c4	Helga	owned-name-nearest-index:-1
+010ed0c6	010ed0c5	Leonhardt	owned-name-nearest-index:-1
+010ed0c9	010ed0c8	Hildolf	owned-name-nearest-index:-1
+010ed0ca	010ed0c9	Cloud Walker	owned-name-nearest-index:-1
+010ed0cb	010ed0ca	Matrimonial Coffer	owned-name-nearest-index:-1
+010ed0cc	010ed0cb	Celebratory Chest	owned-name-nearest-index:-1
+010ed0cd	010ed0cc	Synergy Furnace	owned-name-nearest-index:-1
+010ed0d6	010ed0d5	Home Point #1	owned-name-nearest-index:-1
+010ed0d7	010ed0d6	Home Point #2	owned-name-nearest-index:-1
+010ed0e4	010ed0e2	Esvin	owned-name-nearest-index:-2
+010ed0e6	-	Smithy Moogle	dropped:no-owned-row
+010ed0e7	-	Curator Moogle	dropped:no-owned-row
+010ee16c	010ee170	Moogle	owned-name-nearest-index:+4
+010ee16d	-	Erudite Moogle	dropped:no-owned-row
+010ee19c	-	Moogle	dropped:ambiguous
+010ee19d	010ee171	Prince Yahiko	owned-name-nearest-index:-44
+010ee19e	010ee172	Princess Amdina	owned-name-nearest-index:-44
+010ee19f	010ee173	Mihn Rhettorah	owned-name-nearest-index:-44
+010ee1b5	010ee189	Bikho Ronpotteh	owned-name-nearest-index:-44
+010ee1b6	010ee18a	Guwanana	owned-name-nearest-index:-44
+010ee1b7	010ee18b	Roger	owned-name-nearest-index:-44
+010ee1c2	010ee196	Atagei-Portagei	owned-name-nearest-index:-44
+010ee1d7	-	Moogle	dropped:ambiguous
+010ee1d8	-	Moogle	dropped:ambiguous
+010ee1d9	-	Moogle	dropped:ambiguous
+010ee1e1	-	Moogle	dropped:ambiguous
+010ee1e2	-	Moogle	dropped:ambiguous
+010ee1e3	-	Moogle	dropped:ambiguous
+010ee1fe	010ee1d1	Ephemeral Moogle	owned-name-nearest-index:-45
+010ee1ff	010ee1d2	Isanie	owned-name-nearest-index:-45
+010ee20e	-	A.M.A.N. Liaison	dropped:no-owned-row
+010ee210	-	Tales' Beginning	dropped:no-owned-row
+010ef0b8	010ef0ba	Synergy Engineer	owned-name-nearest-index:+2
+010ef0ba	010ef0be	Synergy Furnace	owned-name-nearest-index:+4
+010ef0be	010ef0bf	Synergy Enthusiast	owned-name-nearest-index:+1
+010ef0bf	010ef0c0	Arbitrix	owned-name-nearest-index:+1
+010ef0c0	010ef0c1	Treasure Coffer	owned-name-nearest-index:+1
+010ef0c2	010ef0c4	Moogle	owned-name-nearest-index:+2
+010ef0e3	-	Mandragora Assistant	dropped:no-owned-row
+010ef135	010ef109	Greeter Moogle	owned-name-nearest-index:-44
+010ef153	-	Enigmatic Footprints #1	dropped:no-owned-row
+010ef154	-	Enigmatic Footprints #2	dropped:no-owned-row
+010ef15c	-	A.M.A.N. Liaison	dropped:no-owned-row
+010ef15d	-	Linkshell Concierge	dropped:no-owned-row
+010ef15e	-	Chat Manual	dropped:no-owned-row
+010ef160	-	Tales' Beginning	dropped:no-owned-row
+010ef161	-	Ancestry Moogle	dropped:no-owned-row
+010ef163	-	Previous Race	dropped:no-owned-row
+010f00c5	010f00c4	Bonanza Moogle	owned-name-nearest-index:-1
+010f00c6	010f00c5	Dealer Moogle	owned-name-nearest-index:-1
+010f00c7	-	Dealer Moogle	dropped:no-owned-row
+010f00c8	010f00c6	Hunt Registry	owned-name-nearest-index:-2
+010f00c9	010f00c8	Synergy Engineer	owned-name-nearest-index:-1
+010f00ca	010f00c7	Synergy Engineer	owned-name-nearest-index:-3
+010f00cd	010f00ca	Synergy Furnace	owned-name-nearest-index:-3
+010f00ce	010f00c9	Synergy Furnace	owned-name-nearest-index:-5
+010f00cf	010f00cd	Synergy Enthusiast	owned-name-nearest-index:-2
+010f00d0	010f00ce	Fabricius	owned-name-nearest-index:-2
+010f00d1	010f00cf	Willis	owned-name-nearest-index:-2
+010f00d2	010f00d0	Porter Moogle	owned-name-nearest-index:-2
+010f00d4	010f00d2	Voidwatch Purveyor	owned-name-nearest-index:-2
+010f00d5	010f00d3	Pyru-Copyru	owned-name-nearest-index:-2
+010f00d6	010f00d4	Ake	owned-name-nearest-index:-2
+010f00d7	010f00d5	Ome	owned-name-nearest-index:-2
+010f00f9	010f00f7	Suspicious Tarutaru	owned-name-nearest-index:-2
+010f00fa	010f00f8	Odyssean Passage	owned-name-nearest-index:-2
+010f00fb	010f00f9	Mimble-Pimble	owned-name-nearest-index:-2
+010f00fc	-	Phantom gems Box	dropped:no-owned-row
+010f00fd	010f00fa	Mog Dinghy	owned-name-nearest-index:-3
+010f00fe	010f00fb	Skipper Moogle	owned-name-nearest-index:-3
+010f0101	010f00fd	Survival Guide	owned-name-nearest-index:-4
+010f0119	010f0115	Curio Vendor Moogle	owned-name-nearest-index:-4
+010f011e	-	A.M.A.N. Liaison	dropped:no-owned-row
+010f0120	-	Tales' Beginning	dropped:no-owned-row
+010f1100	010f1103	Teldro-Kesdrodo	owned-name-nearest-index:+3
+010f1101	010f1104	Yonolala	owned-name-nearest-index:+3
+010f1108	010f110b	Sevah Kummekihn	owned-name-nearest-index:+3
+010f110d	010f1110	Moogle	owned-name-nearest-index:+3
+010f110e	010f1111	Moogle	owned-name-nearest-index:+3
+010f110f	010f1113	Valentione Single	owned-name-nearest-index:+4
+010f1110	010f1114	Valentione Single	owned-name-nearest-index:+4
+010f1111	010f1115	Valentione Single	owned-name-nearest-index:+4
+010f1113	010f1116	Chabobo	owned-name-nearest-index:+3
+010f113a	010f113d	Moogle	owned-name-nearest-index:+3
+010f114a	010f114d	Moogle	owned-name-nearest-index:+3
+010f1156	010f1159	Moogle	owned-name-nearest-index:+3
+010f1157	010f115a	Moogle	owned-name-nearest-index:+3
+010f115c	010f115f	Congee-Toyangee	owned-name-nearest-index:+3
+010f115d	010f1160	Copuwawa	owned-name-nearest-index:+3
+010f115e	010f1161	Dayaka-Botanyuka	owned-name-nearest-index:+3
+010f115f	010f1162	Jayleilei	owned-name-nearest-index:+3
+010f1171	010f1174	Rokor-Makor	owned-name-nearest-index:+3
+010f1181	010f1184	Moogle	owned-name-nearest-index:+3
+010f1199	010f119c	Moogle	owned-name-nearest-index:+3
+010f119a	010f119d	Moogle	owned-name-nearest-index:+3
+010f119b	010f119e	Rokor-Makor	owned-name-nearest-index:+3
+010f11ba	010f11bd	Wetata	owned-name-nearest-index:+3
+010f11bb	-	Mystic Retriever	dropped:no-owned-row
+010f11d8	010f11da	Ephemeral Moogle	owned-name-nearest-index:+2
+010f11da	010f11db	Julissois	owned-name-nearest-index:+1
+010f11db	010f11dc	Tergil	owned-name-nearest-index:+1
+010f11dc	-	A.M.A.N. Validator	dropped:no-owned-row
+010f11de	-	A.M.A.N. Liaison	dropped:no-owned-row
+010f11df	-	Repairer Moogle	dropped:no-owned-row
+010f11e1	-	Tales' Beginning	dropped:no-owned-row
+010f207f	-	Curator Moogle	dropped:no-owned-row
+010f30f1	-	Chacharoon	dropped:no-owned-row
+010f30f5	-	Mandragora Assistant	dropped:no-owned-row
+010f3121	010f30f1	Artisan Moogle	owned-name-nearest-index:-48
+010f3124	010f30f4	Fabien	owned-name-nearest-index:-48
+010f3125	010f30f5	Vincent	owned-name-nearest-index:-48
+010f3126	010f30f6	Voidwatch Purveyor	owned-name-nearest-index:-48
+010f312b	010f30fb	Anastase	owned-name-nearest-index:-48
+010f312c	010f30fc	Proto-Waypoint	owned-name-nearest-index:-48
+010f312d	010f30fd	Home Point #1	owned-name-nearest-index:-48
+010f312e	010f30fe	Home Point #2	owned-name-nearest-index:-48
+010f312f	010f30ff	Home Point #3	owned-name-nearest-index:-48
+010f3134	010f3103	Jamal	owned-name-nearest-index:-49
+010f3135	010f3104	Marjory	owned-name-nearest-index:-49
+010f3136	-	Syndella	dropped:no-owned-row
+010f3137	010f3105	Survival Guide	owned-name-nearest-index:-50
+010f3139	010f310b	Resume Point	owned-name-nearest-index:-46
+010f3140	010f3112	Mystic Retriever	owned-name-nearest-index:-46
+010f3141	-	???	dropped:ambiguous
+010f3144	-	Enigmatic Footprints #1	dropped:no-owned-row
+010f3145	-	Enigmatic Footprints #2	dropped:no-owned-row
+010f4100	010f40ff	Mapitoto	owned-name-nearest-index:-1
+010f4101	010f4100	Raptor	owned-name-nearest-index:-1
+010f4106	-	Elijah	dropped:no-owned-row
+010f5112	-	Cafe Maid	dropped:no-owned-row
+010f5113	010f5112	Samantha	owned-name-nearest-index:-1
+010f5114	010f5113	Vestelo	owned-name-nearest-index:-1
+010f5116	010f5115	Olero-Velero	owned-name-nearest-index:-1
+010f5117	010f5116	Raneutimiore	owned-name-nearest-index:-1
+010f5118	010f5117	Fhara Mashuhba	owned-name-nearest-index:-1
+010f5119	010f5118	Festering Wound	owned-name-nearest-index:-1
+010f511a	010f5119	Flasco-Rasco	owned-name-nearest-index:-1
+010f5150	-	Tales' Beginning	dropped:no-owned-row
+010f609e	-	Shami's Coffer	dropped:no-owned-row
+010f609f	-	Shami's Crate	dropped:no-owned-row
+010f60a0	-	Shami's Chest	dropped:no-owned-row
+010f60aa	010f60a6	Mystic Retriever	owned-name-nearest-index:-4
+010f60ab	010f60a7	Mewk Chorosap	owned-name-nearest-index:-4
+010f60ac	010f60a8	Synthesis Focuser II	owned-name-nearest-index:-4
+010f60b1	-	Munitions Moogle	dropped:no-owned-row
+010f60b3	-	Tales' Beginning	dropped:no-owned-row
+010f7064	-	Mandragora Assistant	dropped:no-owned-row
+010f7093	010f7065	Survival Guide	owned-name-nearest-index:-46
+010f7094	-	Veridical Conflux	dropped:no-owned-row
+010f7097	-	???	dropped:ambiguous
+010f8078	010f8077	Helina	owned-name-nearest-index:-1
+010f807a	010f8079	Esteban	owned-name-nearest-index:-1
+010f807d	010f807c	Pacomart	owned-name-nearest-index:-1
+010f807e	-	Veridical Conflux	dropped:no-owned-row
+010f9093	010f9092	Marilionne	owned-name-nearest-index:-1
+010f9096	010f9095	Tonasav	owned-name-nearest-index:-1
+010f9097	010f9096	Ambuscade Tome	owned-name-nearest-index:-1
+010f9099	-	Layer Reserve	dropped:no-owned-row
+010f909a	010f9099	Gorpa-Masorpa	owned-name-nearest-index:-1
+010f909b	010f909a	Debug Book	owned-name-nearest-index:-1
+010f909d	-	Mandragora Assistant	dropped:no-owned-row
+010f90c9	-	Coordinator Moogle	dropped:no-owned-row
+010fa08e	010fa08d	Survival Guide	owned-name-nearest-index:-1
+010fc084	010fc083	Survival Guide	owned-name-nearest-index:-1
+010fc08e	010fc08d	Nolan	owned-name-nearest-index:-1
+010fc08f	010fc08e	Oseem	owned-name-nearest-index:-1
+010fc090	-	Zurim	dropped:no-owned-row
+010fc092	-	Tales' Beginning	dropped:no-owned-row
+010fd247	010fd246	Cavernous Maw	owned-name-nearest-index:-1
+010fe26b	010fe26a	Cavernous Maw	owned-name-nearest-index:-1
+010ff011	010ff00d	Cavernous Maw	owned-name-nearest-index:-4
+01100069	01100068	Gehlvik	owned-name-nearest-index:-1
+0110006a	01100069	Ivoh Haalameb	owned-name-nearest-index:-1
+01100074	01100073	Home Point #1	owned-name-nearest-index:-1
+01100075	01100074	Home Point #2	owned-name-nearest-index:-1
+01100079	01100078	Debadle-Levadle	owned-name-nearest-index:-1
+0110007f	01100079	Auction Counter	owned-name-nearest-index:-6
+01100080	0110007f	Gemmerick	owned-name-nearest-index:-1
+01100081	01100080	Moogle	owned-name-nearest-index:-1
+01100086	01100085	Symphonic Curator	owned-name-nearest-index:-1
+0110008a	01100089	Sylvie	owned-name-nearest-index:-1
+01100090	0110008f	Brenton	owned-name-nearest-index:-1
+01100091	01100090	Levil	owned-name-nearest-index:-1
+011000a9	011000a8	Fontis Xanira	owned-name-nearest-index:-1
+011000aa	011000a9	Sunrise Beacon	owned-name-nearest-index:-1
+011000ad	011000ac	Port Storage	owned-name-nearest-index:-1
+011000b4	011000b3	Alienor	owned-name-nearest-index:-1
+011000bd	-	Waypoint	dropped:ambiguous
+011000be	011000bd	Dewalt	owned-name-nearest-index:-1
+011000bf	011000be	Barenngo	owned-name-nearest-index:-1
+011000c3	011000c2	Door:Svenja's Manor	owned-name-nearest-index:-1
+011000c4	011000c3	Door:Hospital	owned-name-nearest-index:-1
+011000c7	011000c6	Bilp	owned-name-nearest-index:-1
+011000c8	011000c7	Eamonn	owned-name-nearest-index:-1
+011000c9	011000c8	Pagnelle	owned-name-nearest-index:-1
+011000cf	011000ce	Gontrain	owned-name-nearest-index:-1
+011000d8	011000d7	Peladi Shalmohr	owned-name-nearest-index:-1
+011000d9	011000d8	Mischief Marker	owned-name-nearest-index:-1
+011000dc	011000db	Minnifi Delqabba	owned-name-nearest-index:-1
+011000e7	011000e6	Door: Depository	owned-name-nearest-index:-1
+011000e8	011000e7	Sauce Barrel	owned-name-nearest-index:-1
+011000ec	011000eb	Amchuchu's Laboratory	owned-name-nearest-index:-1
+011000f0	011000ef	Contemplation Site	owned-name-nearest-index:-1
+011000fa	011000f9	Volgoi	owned-name-nearest-index:-1
+011000fb	011000fa	Rising Solstice	owned-name-nearest-index:-1
+011000fc	011000fb	Ruth	owned-name-nearest-index:-1
+011000fd	011000fc	Berstrogus	owned-name-nearest-index:-1
+011000fe	011000fd	Zaoso	owned-name-nearest-index:-1
+011000ff	011000fe	Nikkhail	owned-name-nearest-index:-1
+01100100	011000ff	Oka Qhantari	owned-name-nearest-index:-1
+01100101	01100100	Orenna	owned-name-nearest-index:-1
+01100102	01100101	Mosil-Nosil	owned-name-nearest-index:-1
+01100103	01100102	Behff Oibbah	owned-name-nearest-index:-1
+01100104	01100103	Flapano	owned-name-nearest-index:-1
+01100105	01100104	Lollano	owned-name-nearest-index:-1
+01100106	01100105	Fervent Horizon	owned-name-nearest-index:-1
+01100107	01100106	Ribbolian	owned-name-nearest-index:-1
+01100108	01100107	Clemmar	owned-name-nearest-index:-1
+01100109	01100108	Vaulois	owned-name-nearest-index:-1
+0110010a	01100109	Orfbis	owned-name-nearest-index:-1
+0110010b	0110010a	Mastan	owned-name-nearest-index:-1
+0110010c	0110010b	Shipilolo	owned-name-nearest-index:-1
+0110010d	0110010c	Chanteillie	owned-name-nearest-index:-1
+0110010e	0110010d	Terwok	owned-name-nearest-index:-1
+0110010f	0110010e	Nylene	owned-name-nearest-index:-1
+01100110	0110010f	Quam Jitahr	owned-name-nearest-index:-1
+01100111	01100110	Charutata	owned-name-nearest-index:-1
+01100112	01100111	Phileem	owned-name-nearest-index:-1
+01100113	01100112	Marjoirelle	owned-name-nearest-index:-1
+01100114	01100113	Virsaint	owned-name-nearest-index:-1
+01100115	01100114	Grevan	owned-name-nearest-index:-1
+01100116	01100115	Gorad	owned-name-nearest-index:-1
+01100117	01100116	Merleg	owned-name-nearest-index:-1
+01100118	01100117	Noan	owned-name-nearest-index:-1
+01100119	01100118	Clautaire	owned-name-nearest-index:-1
+0110011a	01100119	Dangueubert	owned-name-nearest-index:-1
+0110011b	0110011a	Defliaa	owned-name-nearest-index:-1
+0110011c	0110011b	Ansegusele	owned-name-nearest-index:-1
+0110011d	0110011c	Tevigogo	owned-name-nearest-index:-1
+0110011e	0110011d	Safrick	owned-name-nearest-index:-1
+0110011f	0110011e	Andrival	owned-name-nearest-index:-1
+01100120	0110011f	Westerly Breeze	owned-name-nearest-index:-1
+01100121	01100120	Coltrone	owned-name-nearest-index:-1
+01100122	01100121	Neivaig	owned-name-nearest-index:-1
+01100123	01100122	Nargoht	owned-name-nearest-index:-1
+01100124	01100123	Kongramm	owned-name-nearest-index:-1
+01100125	01100124	Katya	owned-name-nearest-index:-1
+01100126	01100125	Jorin	owned-name-nearest-index:-1
+01100127	01100126	Ledericus	owned-name-nearest-index:-1
+01100128	01100127	Ishvad	owned-name-nearest-index:-1
+01100129	01100128	Eukalline	owned-name-nearest-index:-1
+0110012a	01100129	Delionna	owned-name-nearest-index:-1
+0110012b	0110012a	Preterig	owned-name-nearest-index:-1
+0110012c	0110012b	Hujette	owned-name-nearest-index:-1
+0110012d	0110012c	Kanil	owned-name-nearest-index:-1
+0110012e	0110012d	Theophylacte	owned-name-nearest-index:-1
+0110012f	0110012e	Illi-Milli	owned-name-nearest-index:-1
+01100130	0110012f	Aindemont	owned-name-nearest-index:-1
+01100131	01100130	Kipligg	owned-name-nearest-index:-1
+01100132	01100131	Herchambaut	owned-name-nearest-index:-1
+01100133	01100132	Brenna	owned-name-nearest-index:-1
+01100136	01100135	Berghent	owned-name-nearest-index:-1
+01100137	01100136	Wescolina	owned-name-nearest-index:-1
+01100138	01100137	Eternal Flame	owned-name-nearest-index:-1
+0110013a	01100139	Duberasson	owned-name-nearest-index:-1
+0110013f	0110013e	Octavernost	owned-name-nearest-index:-1
+01100140	0110013f	Runic Overflow	owned-name-nearest-index:-1
+01100141	01100140	Gaddiux	owned-name-nearest-index:-1
+01100142	01100141	Inconspicuous Barrel	owned-name-nearest-index:-1
+0110014a	01100149	Polished Pebble	owned-name-nearest-index:-1
+0110014b	0110014a	Louisareaux	owned-name-nearest-index:-1
+01100151	01100150	Floralie	owned-name-nearest-index:-1
+01100152	01100151	Sebohl Reccohta	owned-name-nearest-index:-1
+01100153	01100152	Zenicca	owned-name-nearest-index:-1
+01100154	01100153	Kithvalio	owned-name-nearest-index:-1
+01100155	01100154	Auscanard	owned-name-nearest-index:-1
+01100156	01100155	Jausephiane	owned-name-nearest-index:-1
+01100157	01100156	Farso-Dafarso	owned-name-nearest-index:-1
+01100158	01100157	Rispa-Merispa	owned-name-nearest-index:-1
+01100159	01100158	Micah	owned-name-nearest-index:-1
+0110015a	01100159	Cefantia	owned-name-nearest-index:-1
+0110015b	0110015a	Ugtoor	owned-name-nearest-index:-1
+0110015c	0110015b	Wortherton	owned-name-nearest-index:-1
+0110015d	0110015c	Ceciliotte	owned-name-nearest-index:-1
+0110015e	0110015d	Rienne	owned-name-nearest-index:-1
+0110015f	0110015e	Heemo-Weemo	owned-name-nearest-index:-1
+01100160	0110015f	Divainy-Gamainy	owned-name-nearest-index:-1
+01100161	01100160	Benjamien	owned-name-nearest-index:-1
+01100162	01100161	Ornery Dhole	owned-name-nearest-index:-1
+01100163	01100162	Forri-Porri	owned-name-nearest-index:-1
+01100164	01100163	Detrovio	owned-name-nearest-index:-1
+01100165	01100164	Masad	owned-name-nearest-index:-1
+01100166	01100165	Kerney	owned-name-nearest-index:-1
+01100167	01100166	Bastingart	owned-name-nearest-index:-1
+01100168	01100167	Iscandelle	owned-name-nearest-index:-1
+01100169	01100168	Etienne	owned-name-nearest-index:-1
+0110016b	0110016a	Lalla-Dalla	owned-name-nearest-index:-1
+0110016c	0110016b	Olivaine	owned-name-nearest-index:-1
+0110016d	0110016c	Ravoignac	owned-name-nearest-index:-1
+01100174	01100173	Fleuricette	owned-name-nearest-index:-1
+0110017c	0110017b	Porter Moogle	owned-name-nearest-index:-1
+0110017e	0110017d	Macera	owned-name-nearest-index:-1
+0110017f	0110017e	Delivery Specialist	owned-name-nearest-index:-1
+01100180	0110017f	Prah Janimhar	owned-name-nearest-index:-1
+01100181	01100180	Rewardox	owned-name-nearest-index:-1
+01100183	01100185	Nunaarl Bthtrogg	owned-name-nearest-index:+2
+0110018a	-	Repairer Moogle	dropped:no-owned-row
+01101057	01101056	Maudilyonne	owned-name-nearest-index:-1
+01101058	01101057	Home Point #1	owned-name-nearest-index:-1
+01101059	01101058	Home Point #2	owned-name-nearest-index:-1
+01101069	01101065	Auction Counter	owned-name-nearest-index:-4
+0110106a	01101069	Terianne	owned-name-nearest-index:-1
+0110106b	0110106a	Moogle	owned-name-nearest-index:-1
+0110106d	0110106c	???	owned-name-nearest-index:-1
+01101070	0110106f	Symphonic Curator	owned-name-nearest-index:-1
+01101074	01101073	Octavien	owned-name-nearest-index:-1
+01101075	01101074	Dimmian	owned-name-nearest-index:-1
+0110107b	0110107a	Sharuru	owned-name-nearest-index:-1
+0110107c	0110107b	Felmsy	owned-name-nearest-index:-1
+0110107d	0110107c	Pudith	owned-name-nearest-index:-1
+0110107e	0110107d	Yocile	owned-name-nearest-index:-1
+01101087	-	Waypoint	dropped:ambiguous
+0110108c	0110108b	Door: Boarding House	owned-name-nearest-index:-1
+0110108d	0110108c	Iyvah Halohm	owned-name-nearest-index:-1
+0110108e	0110108d	Ploh Trishbahk	owned-name-nearest-index:-1
+011010b6	011010b5	Audibert	owned-name-nearest-index:-1
+011010b7	011010b6	Corpo-Vorpo	owned-name-nearest-index:-1
+011010bd	011010bc	Door:Research Chamber	owned-name-nearest-index:-1
+011010c3	011010c2	Roskin	owned-name-nearest-index:-1
+011010c6	011010c5	Finnigor	owned-name-nearest-index:-1
+011010c7	011010c6	Wegellion	owned-name-nearest-index:-1
+011010c8	011010c7	Palomel	owned-name-nearest-index:-1
+011010ca	011010c8	???	owned-name-nearest-index:-2
+011010cc	011010cb	Boffin	owned-name-nearest-index:-1
+011010cd	011010cc	Huss	owned-name-nearest-index:-1
+011010ce	011010cd	Vastran	owned-name-nearest-index:-1
+011010cf	011010ce	Irate Destrier	owned-name-nearest-index:-1
+011010d0	011010cf	Celine	owned-name-nearest-index:-1
+011010d1	011010d0	Alphonserme	owned-name-nearest-index:-1
+011010d2	011010d1	Ndah Tolohjin	owned-name-nearest-index:-1
+011010d3	011010d2	Jozhud	owned-name-nearest-index:-1
+011010d4	011010d3	Fostaig	owned-name-nearest-index:-1
+011010d5	011010d4	Garembert	owned-name-nearest-index:-1
+011010d6	011010d5	Eppel-Treppel	owned-name-nearest-index:-1
+011010d7	011010d6	Oscairn	owned-name-nearest-index:-1
+011010d8	011010d7	Cunegonde	owned-name-nearest-index:-1
+011010d9	011010d8	Risen Hackles	owned-name-nearest-index:-1
+011010da	011010d9	Addled Fetters	owned-name-nearest-index:-1
+011010db	011010da	Ysadel	owned-name-nearest-index:-1
+011010dc	011010db	Lamaron	owned-name-nearest-index:-1
+011010dd	011010dc	Tallula	owned-name-nearest-index:-1
+011010de	011010dd	Jampiaire	owned-name-nearest-index:-1
+011010df	011010de	Stavalian	owned-name-nearest-index:-1
+011010e0	011010df	Bernegeois	owned-name-nearest-index:-1
+011010e1	011010e0	Malgrom	owned-name-nearest-index:-1
+011010e2	011010e1	Melvort	owned-name-nearest-index:-1
+011010e3	011010e2	Uhlstar	owned-name-nearest-index:-1
+011010e4	011010e3	Penthus	owned-name-nearest-index:-1
+011010e5	011010e4	Erminold	owned-name-nearest-index:-1
+011010e6	011010e5	Glowing Hearth	owned-name-nearest-index:-1
+011010e7	011010e6	Krepol	owned-name-nearest-index:-1
+011010e8	011010e7	Nhili Uvolep	owned-name-nearest-index:-1
+011010e9	011010e8	Oingo-Zoingo	owned-name-nearest-index:-1
+011010ea	011010e9	Chumli-Mojumli	owned-name-nearest-index:-1
+011010eb	011010ea	Zalk	owned-name-nearest-index:-1
+011010ec	011010eb	Old Bellows	owned-name-nearest-index:-1
+011010ed	011010ec	Dalish	owned-name-nearest-index:-1
+011010ee	011010ed	Chelidoine	owned-name-nearest-index:-1
+011010ef	011010ee	Amaury	owned-name-nearest-index:-1
+011010f0	011010ef	Laetitia	owned-name-nearest-index:-1
+011010f1	011010f0	Neviyak	owned-name-nearest-index:-1
+011010f2	011010f1	Rigobertine	owned-name-nearest-index:-1
+011010f3	011010f2	Zaffeld	owned-name-nearest-index:-1
+011010f4	011010f3	Behsa Alehgo	owned-name-nearest-index:-1
+011010f5	011010f4	Adelise	owned-name-nearest-index:-1
+011010f8	011010f7	Lhaiso Neftereh	owned-name-nearest-index:-1
+011010ff	011010fe	Runje Desaali	owned-name-nearest-index:-1
+01101100	011010ff	Geosuke	owned-name-nearest-index:-1
+01101105	01101104	Greebly	owned-name-nearest-index:-1
+01101107	01101106	Estelle	owned-name-nearest-index:-1
+0110110c	0110110b	???	owned-name-nearest-index:-1
+0110111d	0110111c	Malulu	owned-name-nearest-index:-1
+0110111e	0110111d	Jaded Hawk	owned-name-nearest-index:-1
+0110111f	0110111e	Vesca	owned-name-nearest-index:-1
+01101120	0110111f	Craggy Bluff	owned-name-nearest-index:-1
+01101121	01101120	Reffen-Geppen	owned-name-nearest-index:-1
+01101122	01101121	Ujlei Zelekko	owned-name-nearest-index:-1
+01101123	01101122	Sifa Alani	owned-name-nearest-index:-1
+01101124	01101123	Fariska Lokhmi	owned-name-nearest-index:-1
+01101125	01101124	Soppopo	owned-name-nearest-index:-1
+01101126	01101125	Chamulele	owned-name-nearest-index:-1
+01101127	01101126	Xavinien	owned-name-nearest-index:-1
+01101128	01101127	Patient Snake	owned-name-nearest-index:-1
+01101129	01101128	Inthius	owned-name-nearest-index:-1
+0110112a	01101129	Quiri-Aliri	owned-name-nearest-index:-1
+0110112b	0110112a	Winrix	owned-name-nearest-index:-1
+0110112d	0110112c	Oston	owned-name-nearest-index:-1
+0110112e	0110112d	Lola	owned-name-nearest-index:-1
+0110112f	0110112e	Anomaly Expert	owned-name-nearest-index:-1
+01101130	0110112f	Delivery Specialist	owned-name-nearest-index:-1
+01101131	01101133	Bheva Grantih	owned-name-nearest-index:+2
+01101133	01101135	Survival Guide	owned-name-nearest-index:+2
+01101135	-	Mandragora Assistant	dropped:no-owned-row
+01102149	01102146	Yeggha Dolashi	owned-name-nearest-index:-3
+0111801d	0111801c	Green Thumb Moogle	owned-name-nearest-index:-1
+0111801f	0111801d	Mog Dinghy	owned-name-nearest-index:-2
+01118020	0111801f	Garden Furrow	owned-name-nearest-index:-1
+01118021	01118020	Garden Furrow #2	owned-name-nearest-index:-1
+01118022	01118021	Garden Furrow #3	owned-name-nearest-index:-1
+01118024	01118022	Arboreal Grove	owned-name-nearest-index:-2
+01118026	01118024	Arboreal Grove #2	owned-name-nearest-index:-2
+01118028	01118026	Arboreal Grove #3	owned-name-nearest-index:-2
+0111802a	01118028	Arboreal Grove #4	owned-name-nearest-index:-2
+0111802c	0111802a	Mineral Vein	owned-name-nearest-index:-2
+0111802e	0111802c	Mineral Vein #2	owned-name-nearest-index:-2
+01118030	0111802e	Mineral Vein #3	owned-name-nearest-index:-2
+01118032	01118030	Mineral Vein #4	owned-name-nearest-index:-2
+01118033	01118032	Pond Dredger	owned-name-nearest-index:-1
+01118035	01118034	Coastal Fishing Net	owned-name-nearest-index:-1
+01118036	01118035	Flotsam	owned-name-nearest-index:-1
+0111804f	0111804e	Debug Moogle	owned-name-nearest-index:-1
+01118057	01118056	Kuyin Hathdenna	owned-name-nearest-index:-1
+01118058	01118057	Susuroon	owned-name-nearest-index:-1
+0111806a	01118069	Kuyin Hathdenna	owned-name-nearest-index:-1
+0111806b	0111806a	Susuroon	owned-name-nearest-index:-1
+0111806c	0111806b	Yeestog	owned-name-nearest-index:-1
+0111806e	0111806d	Crabauble	owned-name-nearest-index:-1
+01118070	0111806f	Goblin Footprint	owned-name-nearest-index:-1
+01118071	01118070	Crabauble	owned-name-nearest-index:-1
+01118072	01118071	Garden Strongbox	owned-name-nearest-index:-1
+01118073	01118072	Bulging Crate	owned-name-nearest-index:-1
+0111807d	0111807c	Porter Moogle	owned-name-nearest-index:-1
+01118085	-	???	dropped:no-owned-row
+01118086	-	???	dropped:no-owned-row
+01118087	01118080	Chacharoon	owned-name-nearest-index:-7
+01118088	-	Chacharoon	dropped:ambiguous
+01118089	01118081	Breeding Monster	owned-name-nearest-index:-8
+0111808a	01118082	Breeding Monster01	owned-name-nearest-index:-8
+0111808b	01118083	Breeding Monster02	owned-name-nearest-index:-8
+0111808c	01118084	Breeding Monster03	owned-name-nearest-index:-8
+0111808d	01118085	Breeding Monster00	owned-name-nearest-index:-8
+0111808e	01118086	Ephemeral Moogle	owned-name-nearest-index:-8
+01118090	-	Mandragora Assistant	dropped:no-owned-row

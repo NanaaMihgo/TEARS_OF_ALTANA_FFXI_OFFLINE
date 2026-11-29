@@ -1,0 +1,42 @@
+FFXI_PUPPETMASTER_FEEDBACK 1
+record PFD1 revision1 fixed4096 header64 actors2x384 cells32x96 tail192zero after-complete130
+policy opt-in-command190 UI1496 prior-PAX earned-Starter quiet-Endracion no-grants no-RNG-seed PUP-gated
+reference current-reference-not-pre2010-property-proof static-resources-only no-third-party-runtime
+reference https://raw.githubusercontent.com/Windower/Resources/41511d02af285acb76aa3ce74e2fae21d1cbb4e0/resources_data/weapon_skills.lua
+sha256 weapon_skills 832362968936678b01a1f32e0d59c12ec4a9568230b88c7bcea67dddd6c40f8d
+reference https://raw.githubusercontent.com/Windower/Resources/5f22f380618a15b9895d3151f8be62539a2a20ed/resources_data/monster_abilities.lua
+sha256 monster_abilities 7a71a08be6f5e78a2ebf98cec5ea049e1917d8583c6e77b202eebdcb26b99d95
+reference https://www.playonline.com/ff11us/guide/development/vt/extra/03-1.html
+reference https://www.playonline.com/ff11us/guide/development/vt/extra/03-2.html
+reference https://www.playonline.com/ff11us/guide/development/vt/extra/03-3.html
+reference https://aperiodic.net/pip/archives/Video_Games/FFXI/skillchains/
+policy canonical27-transitions first-match opener-priority-outer closer-priority-inner Light-Darkness-terminal
+policy native-properties-ordered-a-b-c pet-identities-separate-from-master no-ID-aliases
+master reference12 5 23 48 64 80 96 112 166 42040 42041 42042 42043
+master authored-empty53 42000-42019 42030-42035 42050-42076 known-empty-distinct-unknown preserve-usable-rows
+policy selected-WS-gates-authored 402:0 403:145 404:225 405:0 406:0 407:150 408:0 409:150 410:245 468:245
+policy mage-frames-Harlequin-Stormwaker 402 403 404 Valoredge405-407-468 Sharpshot408-410
+policy maneuver-preference-authored 402:Thunder 403:Wind 404:Light 405:Fire 406:Thunder 407:Dark 408:Fire 409:Thunder 410:Dark 468:Light
+policy WS-all-TP1000-3000 windup60 recovery240 hits3-1-1-1-1-1-1-3-1-3 actual-independent-rolls
+policy WS-power-linear100-150-200percent first-power3x Clipper-Piercer4x divide-real-hits Mortar-magical-currentHP-half-at1000 Cannibal-heals-actualHPdamage
+policy WS-own-PFD-receipt no-fake-PUP1-payment captured-Fire0-3-Optic1-2 no-post-consumption-recheck
+policy ready-decision120 Processor-max15-60-divided1plusIce burden-all-elements1-cap1000 actual-ready-evaluation-only no-direct-overload no-old-recast-shortcut
+policy Scanner-Ice authored-shared-cast-threshold-clamp0-95-resist-threshold-plus-earnedSkill-minus-currentCap-div5-minus-actual-elemental-adjustment Tranquilizer-authored10timesOptic actual-resistance-skill-threshold75 eligible-affordable-fallback no-absorbance-noncaster-omniscience
+policy later2011-Protect-Shell-Haste-excluded full-spell-census-separate preserve-existing-other-costs-clocks
+policy gradual-observation-engaged-ticks-cap3600 accuracy-evasion-min-observed-div120-10times1plusmaneuvers-timesOptic target-bound reset-on-change-retire-travel
+policy feedback4 miss defended-intercepted absorbed-landedzero positiveHP no-unknown-as-miss
+policy Attuner-attack-TargetMarker-accuracy-percent min25-leveldifference-times2plusmaneuvers-timesOptic actual-higher-level-pair melee-ranged preserve-immunity
+policy remove-adopted-flat-HeatSeeker-PatternReader-Attuner-TargetMarker-Coiler-bonuses
+policy Coiler3-10-20-30percent Optic-double-cap60 ordinary-melee-only proc-before-independent-two-attempts can-proc-after-first-miss stop-source-death-target-retire no-retarget
+policy Inhibitor-StoreTP5-10-15-20 Optic-double outgoing-floor-once ordinary100 WS-first100-later10 landedzero-eligible no-miss-defended-intercepted no-incoming-scaling
+policy Inhibitor-own-master900TP hold-WS-only compatible-master-opening-minage180 no-invented-timeout-bypass
+policy target32-no-eviction paid-keys-pinned monotonically-allocated-epoch nonzero-start1-on-adoption no-population-or-reference-revision-as-spawn-generation
+policy opening-age0-close600 minimum-age180 steps-max8 following-close-max180-600minus60timesstepsminus1 burst180
+policy chain-damage-tier50-75-100percent actual-closingHP burst130-150-170percent real-resistance-mitigation-immunity-once no-chain-TP-recursion-retaliation
+policy burst-element-sets CompressionDark DistortionIceWater FusionFireLight FragmentationWindThunder GravitationEarthDark LightFireWindThunderLight DarknessIceEarthWaterDark
+policy actual-landed-completion-only landedzero-opens no-query-payment-discovery legacy-live-windows-disabled-only-when-adopted preserve-legacy-discoveries
+policy arrival-preserves-generation-config-decision-clock-next_epoch-discoveries clears-keys-windows-observations-channels-hostile no-refund no-refill no-reseed
+policy historical-source-retirement-may-remain-in-live-target-window coordination-requires-current-exact-master-Key
+policy full-job-toolkit-trial-gear-owned-presentation-packaging-and-human-earned-admission-remain-unfinished
+policy spell-burst-only no-magical-WS-burst Drain-Aspir-Bio-BioII-BioIII-Dark selected-direct-HP-MP-components-only no-periodic-boost
+policy normalized-elemental-threshold negative-NPC-catalog-resistance positive-control-PET-weakness same-Scanner-and-actual-PUP-cast new-WS-chain-resistance-once

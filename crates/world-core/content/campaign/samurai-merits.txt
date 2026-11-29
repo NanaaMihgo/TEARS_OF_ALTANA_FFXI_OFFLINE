@@ -1,0 +1,11 @@
+# Pre2010 category names; combat magnitudes are authored in samurai.txt.
+FFXI_SAMURAI_MERITS 1
+category group2 SAM row-cap5 total-cap10 cost1 level75
+merit shikikoyo Shikikoyo
+merit bladebash Blade_Bash
+merit ikishoten Ikishoten
+merit overwhelm Overwhelm
+policy shikikoyo rank1-unlocks actual-TP-transfer-to-live-party-member
+policy bladebash rank1-unlocks paid-physical-bash-and-stun
+policy ikishoten earned-main-SAM75 actual-Zanshin-hit-TP-only
+policy overwhelm earned-main-SAM75 frontal-melee-weapon-skill-only

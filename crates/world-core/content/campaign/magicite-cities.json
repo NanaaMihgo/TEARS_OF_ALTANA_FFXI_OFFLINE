@@ -1,0 +1,224 @@
+{
+  "format": "ffxi-magicite-city-layout-v1",
+  "revision": 1,
+  "staging": "Authored public-area positions and Hume appearances; not retail placement or race/model assertions. Stronghold connections are still required.",
+  "areas": {
+    "rulude": {
+      "ordinal": 243,
+      "slot": 6963,
+      "bundle": "rulude-raw.bin",
+      "before": "rulude-appointment.area",
+      "spawn": [
+        0,
+        0,
+        -100
+      ],
+      "actors": [
+        [
+          17772545,
+          "interactable",
+          -34,
+          -8.99992,
+          -44,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17772684,
+          "interactable",
+          -30,
+          -8.99992,
+          -52,
+          0.3,
+          1,
+          "authored-book"
+        ],
+        [
+          17772690,
+          "interactable",
+          -34,
+          -8.99992,
+          -56,
+          0.3,
+          1,
+          "authored-book"
+        ]
+      ]
+    },
+    "upper-jeuno": {
+      "ordinal": 244,
+      "slot": 6964,
+      "bundle": "upper-jeuno-play.bin",
+      "before": "upper-jeuno-midgame.area",
+      "spawn": [
+        -104.79,
+        -2.4e-05,
+        184.55
+      ],
+      "actors": [
+        [
+          17776714,
+          "interactable",
+          -95,
+          -8.9e-05,
+          178,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17776659,
+          "interactable",
+          -95,
+          7e-06,
+          174,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17776672,
+          "interactable",
+          -86,
+          -7.5e-05,
+          178,
+          0.3,
+          1.8,
+          "hume"
+        ]
+      ],
+      "shop": {
+        "actor": 17776714,
+        "stock": [
+          [
+            16392,
+            1200,
+            120
+          ],
+          [
+            16399,
+            15488,
+            1500
+          ],
+          [
+            16451,
+            1500,
+            150
+          ],
+          [
+            16467,
+            14560,
+            1400
+          ],
+          [
+            16518,
+            31000,
+            3000
+          ],
+          [
+            16566,
+            1000,
+            100
+          ],
+          [
+            17025,
+            800,
+            80
+          ],
+          [
+            17061,
+            6256,
+            600
+          ],
+          [
+            17090,
+            1500,
+            150
+          ],
+          [
+            17098,
+            37440,
+            3700
+          ]
+        ]
+      }
+    },
+    "lower-jeuno": {
+      "ordinal": 245,
+      "slot": 6965,
+      "bundle": "lower-jeuno-play.bin",
+      "before": "lower-jeuno.area",
+      "spawn": [
+        -109.89,
+        3.9e-05,
+        -178.82
+      ],
+      "actors": [
+        [
+          17780742,
+          "interactable",
+          -104,
+          2.3e-05,
+          -172,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17780743,
+          "interactable",
+          -100,
+          2.1e-05,
+          -172,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17780750,
+          "interactable",
+          -96,
+          1.9e-05,
+          -172,
+          0.3,
+          1.8,
+          "hume"
+        ],
+        [
+          17780761,
+          "interactable",
+          -92,
+          1.7e-05,
+          -172,
+          0.3,
+          1.8,
+          "hume"
+        ]
+      ]
+    },
+    "port-bastok": {
+      "ordinal": 236,
+      "slot": 6956,
+      "bundle": "port-bastok-play.bin",
+      "before": "port-bastok.area",
+      "spawn": [
+        140,
+        -8.272103,
+        -2.01
+      ],
+      "actors": [
+        [
+          17743883,
+          "interactable",
+          134,
+          -8.49999,
+          -2,
+          0.3,
+          1.8,
+          "hume"
+        ]
+      ]
+    }
+  }
+}

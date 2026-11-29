@@ -1,0 +1,9 @@
+# Explicit offline identities and jobs; no retail Trust association is asserted.
+FFXI_COMPANIONS 1
+member 1 1 sandoria.vanguard 2 0
+member 2 1 sandoria.guardian 1 16534
+member 3 1 sandoria.healer 3 17068
+member 4 1 sandoria.mage 4 17104
+member 5 1 sandoria.scout 6 16482
+member 6 1 sandoria.support 5 16534
+policy shared-target-v1 provoke-level5-recast1800-threat300 cure-threshold65 rest-hp10-mp1

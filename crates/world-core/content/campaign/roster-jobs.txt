@@ -1,0 +1,84 @@
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): data/grades.yaml
+# (the Geomancer and Rune Fencer HP and MP grades).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). The Geomancer and Rune Fencer rows
+# follow those grades (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the grades are expressed on this table's engine scale by
+# reusing engine rows of the same grade; every value is ENGINE-AUTHORED
+# (header below).
+#
+# Per-job combat and resource rows for the jobs outside the encoded six.
+#
+# WHY NOT WIDEN THE ENCODED TABLES. `resources.rs` and `job_content.rs` hold their
+# rows as fixed six-job arrays whose identity is a fingerprint of the source text, and
+# those fingerprints are stored. Fourteen more rows in place would move them. This
+# file is the roster counterpart and has its own identity, so authoring a job here
+# cannot disturb an encoded job.
+#
+# EVERY VALUE IS AUTHORED OFFLINE POLICY, not a retail claim. `hp`/`mp` are the level
+# 1 caps and `hp-grow`/`mp-grow` the per-level additions, matching the encoded table's
+# shape so the same formula applies. `unarmed` and `blade` mirror the encoded MELEE
+# row: base damage without a weapon and with the job's ordinary weapon.
+#
+# A job with no row here is unavailable: the resource caps stay the documented
+# placeholder and melee refuses it, so an unauthored job can never fight.
+#
+# Columns: job <key> hp <n> hp-grow <n> mp <n> mp-grow <n> unarmed <n> blade <n|->
+FFXI_ROSTER_JOBS 1
+record RJB1 revision1 authored-offline roster-only no-encoded-job-rows
+policy one-row-per-roster-job never-grades-an-encoded-job
+policy hp-mp-and-melee-are-authored-approximations no-retail-claim
+job pld hp 100 hp-grow 10 mp 30 mp-grow 3 unarmed 8 blade 14
+# Dark Knight's authored resource and fallback melee profile. These are offline
+# approximations rather than retail growth data. Actual equipped weapon damage
+# comes from the existing owned-weapon physical system, not this fallback row.
+job drk hp 100 hp-grow 8 mp 25 mp-grow 2 unarmed 8 blade 16
+# Ranger's native MP stays zero. Ranged power uses actual launcher/ammunition
+# damage; this row supplies authored HP growth and ordinary melee fallback only.
+job rng hp 100 hp-grow 7 mp 0 mp-grow 0 unarmed 8 blade 12
+# Samurai's native MP is zero; equipped two-handed weapons supply actual damage.
+# Dragoon is resource/melee groundwork only: its job availability remains gated.
+# Both growth profiles below are authored offline approximations.
+job sam hp 100 hp-grow 9 mp 0 mp-grow 0 unarmed 8 blade 16
+job drg hp 100 hp-grow 9 mp 0 mp-grow 0 unarmed 8 blade 16
+
+# Beastmaster: authored native HP/melee growth; no native MP is granted.
+job bst hp 100 hp-grow 8 mp 0 mp-grow 0 unarmed 8 blade 14
+
+# Summoner base resources are authored offline; the complete job gate stays separate.
+job smn hp 100 hp-grow 4 mp 40 mp-grow 5 unarmed 6 blade 8
+
+# Puppetmaster authored resource groundwork; automaton MP belongs to PET, not master.
+job pup hp 100 hp-grow 7 mp 0 mp-grow 0 unarmed 8 blade 12
+
+# Bard authored offline resource/melee groundwork. No native MP, free equipment
+# or job admission; the complete job gate remains separate and unavailable.
+job brd hp 100 hp-grow 7 mp 0 mp-grow 0 unarmed 6 blade 10
+
+# Ninja authored offline resource/melee groundwork. Native MP is zero (ninjutsu
+# consume tools, not MP). No free equipment or job admission; the gate is separate.
+job nin hp 100 hp-grow 8 mp 0 mp-grow 0 unarmed 8 blade 14
+
+# Blue Mage authored offline resource/melee groundwork. No free equipment or
+# job admission; the gate is separate.
+job blu hp 100 hp-grow 8 mp 30 mp-grow 5 unarmed 8 blade 14
+
+# Corsair authored offline resource/melee groundwork. No free equipment or
+# job admission; the gate is separate.
+job cor hp 100 hp-grow 8 mp 0 mp-grow 0 unarmed 8 blade 14
+
+# Dancer authored offline resource/melee groundwork. No free equipment or
+# job admission; the gate is separate.
+job dnc hp 100 hp-grow 8 mp 0 mp-grow 0 unarmed 8 blade 14
+
+# Scholar authored offline resource/melee groundwork. No free equipment or
+# job admission; the gate is separate.
+job sch hp 100 hp-grow 6 mp 40 mp-grow 5 unarmed 6 blade 8
+
+# re795: Geomancer (HP grade D, MP grade C) and Rune Fencer (HP B, MP F) from
+# LandSandBoat data/grades.yaml, on this table's authored scale: each row is
+# the existing row of a job with the same grades (RDM's D/D shape with
+# Scholar's mage melee for GEO; Samurai's B HP with Dark Knight's F MP for
+# RUN, and the great sword's melee).
+job geo hp 100 hp-grow 6 mp 40 mp-grow 4 unarmed 6 blade 8
+job run hp 100 hp-grow 9 mp 25 mp-grow 2 unarmed 8 blade 16

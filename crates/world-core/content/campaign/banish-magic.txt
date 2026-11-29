@@ -1,0 +1,7 @@
+# Banish I–III use owned client identity/cost/timing/level observations.
+# Potency and Mhaura prices are authored offline approximations.
+spell.banish|1|28|4636|Banish|15|120|900|0,0,5,0,0,0|LightDamage|30|600
+spell.banishii|1|29|4637|Banish II|57|150|1800|0,0,30,0,0,0|LightDamage|110|4200
+spell.banishiii|1|30|4638|Banish III|96|180|2700|0,0,65,0,0,0|LightDamage|230|12600
+spell.banishga|1|38|4646|Banishga|41|165|900|0,0,15,0,0,0|LightDamage|60|4000|windower-resource
+spell.banishgaii|1|39|4647|Banishga II|120|270|1800|0,0,40,0,0,0|LightDamage|180|12000|windower-resource

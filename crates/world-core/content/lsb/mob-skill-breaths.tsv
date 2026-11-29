@@ -1,0 +1,21 @@
+# FFXI New Engine: LandSandBoat mob skill breath damage (re778, world_core::monster_skills).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from:
+#   scripts/actions/mobskills/<script>.lua: the literal params of each
+#   script's xi.mobskills.mobBreathMove call (percentMultipier, damageCap,
+#   element), for the breaths of the engine's monster skill families'
+#   lists (lizard 174, funguar 116). mobBreathMove's base damage is the
+#   user's current HP times the multiplier (scripts/globals/mobskills.lua).
+# Columns:
+#   script      the skill's script name (mob-skills.tsv's name column)
+#   multiplier  percentMultipier
+#   cap         damageCap
+#   element     xi.element name, lower case
+script	multiplier	cap	element
+dark_spore	0.25	600	dark
+plague_breath	0.0625	500	water
+silence_gas	0.25	800	dark

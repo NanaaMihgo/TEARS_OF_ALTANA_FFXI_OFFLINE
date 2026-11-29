@@ -1,0 +1,86 @@
+{
+  "format": "ffxi-shadowlord-preparation-v1",
+  "revision": 1,
+  "sources": {
+    "xarcabard": [
+      112,
+      "ROM/0/57.DAT",
+      "437e817dc1e85fd4"
+    ],
+    "baileys": [
+      161,
+      "ROM/0/60.DAT",
+      "a53d8dc40d16c5ce"
+    ],
+    "keep": [
+      162,
+      "ROM/0/73.DAT",
+      "274d398973d8dfb2"
+    ],
+    "throne": [
+      165,
+      "ROM/0/74.DAT",
+      "26b5c1741d6a90be"
+    ]
+  },
+  "throne": {
+    "bundle": "throne-raw.bin",
+    "ordinal": 165,
+    "slot": 6885,
+    "spawn": [
+      0,
+      0,
+      20
+    ],
+    "actors": [
+      [
+        17453057,
+        "hostile",
+        0,
+        0,
+        -10,
+        0.45,
+        3.8,
+        "creature:7d2cca8c9740738a",
+        1,
+        0
+      ],
+      [
+        17453058,
+        "hostile",
+        8,
+        0,
+        -10,
+        0.45,
+        3.8,
+        "creature:31e454f7cfe29dca",
+        1,
+        0
+      ],
+      [
+        17453273,
+        "interactable",
+        2,
+        0,
+        16,
+        0.3,
+        1.8,
+        "authored-book",
+        1,
+        0
+      ]
+    ],
+    "models": {
+      "7d2cca8c9740738a": [
+        "ROM/7/80.DAT",
+        "shadow-first.creature",
+        "dft0"
+      ],
+      "31e454f7cfe29dca": [
+        "ROM/7/81.DAT",
+        "shadow-second.creature",
+        "dft0"
+      ]
+    }
+  }
+}

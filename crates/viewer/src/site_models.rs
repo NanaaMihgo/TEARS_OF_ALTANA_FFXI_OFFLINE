@@ -1,0 +1,149 @@
+//! re757: the warp sites' owned effect-type models (re751's sites): a Home
+//! Point crystal and a Survival Guide are drawn by their owned models from
+//! the private cache `FFXI_EFFECT_MODELS` (`asset_cache::effect_models`)
+//! instead of the engine's crystal marker (a guide's owned glow is drawn
+//! around the engine's book: `Site::keeps_marker`). Each site within
+//! [`RANGE`] of the player runs its model's presenter (the emotes' particle
+//! simulation, anchored at the site, its routine looping) from the host
+//! clock tick it came into range at, and is drawn through a particle pool
+//! of its own (the additive glow and alpha layers keep their owned blends).
+//! Without the cache every site keeps its marker, as before re757.
+//! Presentation only.
+use crate::particle_pool::ParticlePool;
+use crate::play::PlayState;
+use asset_cache::effect_models::{Cache, Presenter, Site};
+use asset_cache::original_emote_effect::presentation;
+use glam::{Mat4, Vec3};
+use renderer::mesh::MeshRenderer;
+use std::sync::Arc;
+
+/// How near the player a site's model runs and is drawn (the town
+/// residents' draw range).
+pub const RANGE: f32 = crate::play::RESIDENT_RANGE;
+
+struct Running {
+    id: u32,
+    presenter: Presenter,
+    pool: ParticlePool,
+    start: u64,
+}
+
+#[derive(Default)]
+pub struct SiteModels {
+    cache: Option<Option<Arc<Cache>>>,
+    running: Vec<Running>,
+}
+
+/// The model kind of actor `id` of the player's area, when it is a Home
+/// Point or a Survival Guide.
+pub fn site_of(state: &PlayState, id: u32) -> Option<Site> {
+    let zone = state.area.as_ref()?.binding().area_ordinal;
+    match world_core::warp_network::site_for(zone, id)?.role {
+        world_core::warp_network::Role::HomePoint(_) => Some(Site::HomePoint),
+        world_core::warp_network::Role::SurvivalGuide(_) => Some(Site::SurvivalGuide),
+        _ => None,
+    }
+}
+
+impl SiteModels {
+    fn cache(&mut self) -> Option<&Arc<Cache>> {
+        self.cache
+            .get_or_insert_with(|| {
+                let path = std::env::var_os("FFXI_EFFECT_MODELS")?;
+                match asset_cache::effect_models::read(std::path::Path::new(&path)) {
+                    Ok(cache) => {
+                        log::info!("effect models: {} owned site models", cache.models.len());
+                        Some(Arc::new(cache))
+                    }
+                    Err(error) => {
+                        log::warn!("effect models unavailable: {error}");
+                        None
+                    }
+                }
+            })
+            .as_ref()
+    }
+
+    /// Whether site actor `id` is drawn by its owned model (its marker is
+    /// then not drawn).
+    pub fn replaces(&mut self, state: &PlayState, id: u32) -> bool {
+        site_of(state, id).is_some_and(|site| {
+            !site.keeps_marker() && self.cache().is_some_and(|c| c.model(site).is_some())
+        })
+    }
+
+    /// Advance every site near the player to host tick `ticks` and pose its
+    /// particles' renderers, seen from `eye`.
+    pub fn renderers(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        state: &PlayState,
+        eye: Vec3,
+        ticks: u64,
+    ) -> Result<Vec<&mut MeshRenderer>, String> {
+        let Some(cache) = self.cache().cloned() else {
+            return Ok(Vec::new());
+        };
+        let near: Vec<(u32, Site, Mat4)> = state
+            .npcs
+            .iter()
+            .filter(|n| n.position.distance_squared(state.player.position) <= RANGE * RANGE)
+            .filter_map(|n| {
+                Some((
+                    n.id,
+                    site_of(state, n.id)?,
+                    crate::play::npc_model(state, n),
+                ))
+            })
+            .collect();
+        self.running
+            .retain(|r| near.iter().any(|(id, ..)| *id == r.id));
+        for (id, site, _) in &near {
+            if self.running.iter().any(|r| r.id == *id) {
+                continue;
+            }
+            let Some(model) = cache.model(*site) else {
+                continue;
+            };
+            self.running.push(Running {
+                id: *id,
+                presenter: Presenter::new(model.clone(), u64::from(*id)),
+                // re887: a site's crystal glow is a local light.
+                pool: ParticlePool::with_light(renderer::lighting::LightKind::Local),
+                start: ticks,
+            });
+        }
+        let mut out = Vec::new();
+        for r in &mut self.running {
+            let Some((_, _, actor)) = near.iter().find(|(id, ..)| *id == r.id) else {
+                continue;
+            };
+            // The site's frame in source coordinates (Y down), as the
+            // emotes anchor theirs; the draws come back to the site's
+            // engine frame, then the world.
+            let world = presentation().inverse() * *actor * presentation();
+            let tick = ticks.saturating_sub(r.start).min(u64::from(u32::MAX)) as u32;
+            r.presenter.advance_to(tick, world);
+            let back = *actor * presentation() * world.inverse();
+            let draws: Vec<_> = r
+                .presenter
+                .draws()
+                .into_iter()
+                .filter_map(|mut d| {
+                    d.matrix = back * d.matrix;
+                    d.matrix.is_finite().then_some(d)
+                })
+                .collect();
+            let visuals = r.presenter.model().particles.visuals();
+            out.extend(r.pool.update(device, queue, format, visuals, &draws, eye)?);
+        }
+        Ok(out)
+    }
+
+    /// Forget every running site (a new scene).
+    pub fn clear(&mut self) {
+        self.running.clear();
+    }
+}

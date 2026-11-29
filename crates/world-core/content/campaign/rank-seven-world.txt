@@ -1,0 +1,12 @@
+# Authored staging from private owned collision surveys, not decoded NPC poses.
+FFXI_RANK7_WORLD 1
+policy authored-poses source-owned-identities normal-walking-loads sewer-npc-descent one-way-ledge no-remote-travel no-refill
+castle-arrival 43 -3.75 21
+prison-arrival 100 31 110
+sewer-lid -18 18 18
+sewer-attendant -14 18 20
+lower-arrival -20 -1.133 20
+ledge-arrival -738 38.54738 20
+cache-home -740 38.361 20
+marauder-home -728 38 20
+ledge-bounds -745 -688 12 28 37.5 43

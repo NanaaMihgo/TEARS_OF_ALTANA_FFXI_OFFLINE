@@ -1,0 +1,292 @@
+# FFXI_ZONE_WEATHER_V1
+# Engine-authored zone weather table (re725). Weather never reaches a save or
+# an event outcome; from re764 the authority reads the same schedule for the
+# field monsters that come out only in their element's weather.
+#
+# Which weathers an area has is the set of weather folders its own owned zone
+# file defines (the client's per-area weather presentations: the `weather`
+# example's folder census over the PlayOnline install, alternate `*1` folders
+# left out). Only the folder tags are listed here; no owned bytes.
+#
+# re924: areas 256 and up read their zone file at FTABLE slot 83635 + area
+# (`formats::ftable::zone_slot`, re816); the rows of 272, 273 and 288-292 had
+# been taken from the files at 100 + area (other zones' files) and are now
+# the census of their own (`weather census`; `weather bake` refuses a cache
+# that disagrees with this table).
+#
+# How often each weather comes up is authored by the engine: the original
+# server's probabilities, forecasts and epoch are not known and are not
+# claimed. Each tag has a base weight (world_core::zone_weather::BASE_WEIGHTS);
+# a row may override one with `tag:weight` (0 removes it). No emulator or
+# server data is used (docs/RESUME_EXPANSION_PARITY.md).
+#
+# The schedule: Vana'diel time is cut into 3-hour slots (25,920 host ticks,
+# 7.2 real minutes); each slot's weather is a deterministic weighted pick
+# from hash(area, slot), and the first 30 game minutes of a slot blend from
+# the previous slot's weather.
+#
+# area ordinal<TAB>weather tags
+1	clod fine mist rain suny thdr
+2	clod fine mist rain suny thdr
+3	clod fine mist suny
+4	clod fine mist suny
+5	bliz clod fine mist snow suny
+6	fine suny
+7	clod dust fine mist suny wind
+8	clod dust fine mist suny wind
+9	bliz clod fogd mist snow
+10	bliz clod dark fogd mist snow
+11	clod dust fine mist suny thdr
+12	clod dust fine mist suny thdr
+13	clod dust fine mist suny thdr
+14	suny
+15	suny
+16	clod fine mist suny
+17	clod fine mist suny
+18	clod fine mist suny
+19	clod fine mist suny
+20	clod fine mist suny
+21	clod fine mist suny
+22	clod fine mist suny
+23	clod fine mist suny
+24	clod fogd mist suny thdr wind
+25	clod fogd mist suny thdr wind
+26	clod fogd mist suny thdr wind
+27	clod fogd mist suny thdr wind
+28	clod fogd mist suny thdr wind
+29	clod fine stom suny thdr
+30	clod fine stom suny thdr
+31	clod fine stom suny thdr
+32	clod fine fogd mist rain squl suny thdr wind
+33	clod fine mist suny
+34	clod fine mist suny
+35	clod fine mist suny
+36	clod fine mist suny
+37	ligt
+38	dark
+39	dark
+40	dark
+41	dark
+42	dark
+43	suny
+44	suny
+45	suny
+46	clod fine mist rain suny thdr
+47	clod fine mist rain suny thdr
+48	clod mist suny wind
+49	clod fine mist suny
+50	clod mist suny wind
+51	clod mist suny wind
+52	clod mist suny wind
+53	clod mist suny
+54	clod fogd mist snow suny
+55	clod fogd mist snow suny
+56	clod fogd mist rain suny thdr
+57	clod fogd mist snow suny
+58	clod mist suny thdr wind
+59	clod mist suny thdr wind
+60	dark suny
+61	clod dryw dust mist suny
+62	clod dryw dust mist suny
+63	clod dryw dust mist suny
+64	clod dryw dust mist suny
+65	clod mist suny wind
+66	clod mist suny wind
+67	clod mist suny wind
+68	clod mist suny wind
+69	clod fogd mist rain suny thdr
+70	clod dryw fine heat mist rain squl stom suny wind
+71	clod mist suny wind
+72	squl suny
+73	clod dryw dust mist suny
+74	clod fogd mist rain suny thdr
+75	clod mist suny wind
+76	clod fogd mist rain suny thdr
+77	aura suny
+78	dark
+79	clod fogd mist rain suny thdr
+80	clod fine mist suny
+81	clod fine mist suny
+82	clod fine mist rain suny thdr
+83	bolt clod fine fogd mist suny wind
+84	clod dust fine mist snow suny
+85	clod fine mist rain suny thdr
+86	clod fine mist rain suny wind
+87	clod fine mist suny
+88	clod fine mist suny
+89	clod fine mist suny thdr wind
+90	clod fine mist rain suny thdr
+91	clod dryw fine mist rain suny
+92	clod fine mist rain suny thdr
+93	clod dust fine mist suny thdr
+94	clod fine mist suny
+95	clod fine mist suny
+96	clod dust fine mist suny wind
+97	clod dryw dust fine suny
+98	clod dust fine suny thdr
+99	clod dryw dust fine suny
+100	clod fine mist suny
+101	clod fine mist suny
+102	clod fine mist rain suny wind
+103	clod dryw dust fine mist suny
+104	clod fine mist rain suny thdr
+105	clod dust fine mist snow suny
+106	clod fine mist suny
+107	clod fine mist suny
+108	clod dust fine mist suny thdr
+109	clod fine mist rain suny thdr
+110	clod dryw fine mist rain suny
+111	bliz clod fogd mist snow
+112	clod dark fogd mist snow
+113	clod dryw fine mist stom suny wind
+114	dryw dust fine heat sand suny
+115	clod fine mist suny
+116	clod fine mist suny
+117	clod dust fine mist suny wind
+118	clod fine mist rain squl suny wind
+119	clod dryw dust fine suny
+120	clod dust fine suny thdr
+121	bolt clod fine mist rain suny thdr
+122	bolt clod fine mist rain suny thdr
+123	clod dryw fine heat mist rain squl suny
+124	clod dryw fine heat mist rain squl suny
+125	dryw dust fine heat sand suny
+126	aura clod fine ligt mist suny thdr
+127	aura clod fine ligt mist suny thdr
+128	clod dryw fine mist stom suny wind
+129	clod dust fine mist rain suny wind
+130	aura fine suny wind
+131	clod fine mist suny
+132	suny
+133	suny
+134	dark
+135	dark
+136	bliz clod fogd mist snow
+137	clod dark fogd mist snow
+138	clod dark fogd mist snow
+139	clod fine mist suny
+140	clod fine mist suny
+141	clod fine mist suny
+142	clod fine mist suny
+143	clod fine mist suny
+144	clod fine mist suny
+145	clod fine mist suny
+146	clod fine mist suny
+147	clod fine mist rain suny thdr
+148	clod fine mist rain suny thdr
+149	clod fine mist rain suny thdr
+150	clod fine mist rain suny thdr
+151	clod dryw dust fine suny
+152	clod dryw dust fine suny
+153	bolt clod fine mist rain suny thdr
+154	bolt clod fine mist rain suny thdr
+155	clod dark fogd mist snow
+156	clod dark fogd mist snow
+157	aura clod fine ligt mist suny thdr
+158	aura clod fine ligt mist suny thdr
+159	clod dryw fine heat mist rain squl suny
+160	clod dryw fine heat mist rain squl suny
+161	clod dark fogd mist snow
+162	clod dark fogd mist snow
+163	clod dryw fine heat mist rain squl suny
+164	clod dust fine suny thdr
+165	clod dark fogd mist snow
+166	bliz clod fogd mist snow
+167	clod fine mist suny
+168	dryw dust fine heat sand suny
+169	clod fine mist suny
+170	clod fine mist suny
+171	clod dryw fine mist rain suny
+172	clod fine mist suny
+173	clod fine mist rain suny thdr
+174	clod dryw fine mist stom suny wind
+175	clod dust fine mist snow suny
+176	clod fine mist rain suny thdr
+177	aura fine suny wind
+178	aura fine suny wind
+179	aura clod fine mist suny thdr
+180	aura fine suny wind
+181	aura fine suny wind
+182	dark
+183	clod fine mist suny
+184	aura clod fine ligt mist suny thdr
+185	dark
+186	dark
+187	dark
+188	dark
+189	clod fine mist suny
+190	clod fine mist suny
+191	clod fine mist suny
+192	clod fine mist suny
+193	clod fine mist rain suny wind
+194	clod fine mist suny
+195	clod dust fine mist snow suny
+196	clod dust fine mist suny thdr
+197	clod dryw fine mist rain suny
+198	clod dust fine mist suny wind
+199	clod fine mist suny
+200	clod dust fine suny thdr
+201	stom
+202	bolt
+203	bliz
+204	bliz clod fogd mist snow
+205	clod dryw fine heat mist rain squl suny
+206	bliz clod fogd mist snow
+207	heat
+208	dryw dust fine heat sand suny
+209	sand
+210	clod fine mist suny
+211	squl
+212	clod dryw dust fine mist suny
+213	clod fine mist rain squl suny wind
+214	clod fine mist suny
+215	suny
+216	suny
+217	suny
+218	suny
+219	clod fine mist suny
+220	clod fine mist rain suny thdr
+221	clod fine mist rain suny thdr
+222	suny
+223	suny
+224	suny
+225	suny
+226	suny
+227	clod fine mist rain suny thdr
+228	clod fine mist rain suny thdr
+230	clod fine mist suny
+231	clod fine mist suny
+232	clod fine mist suny
+233	clod fine mist suny
+234	clod fine mist suny
+235	clod fine mist suny
+236	clod fine mist suny
+237	clod fine mist suny
+238	clod fine mist suny
+239	clod fine mist suny
+240	clod fine mist suny
+241	clod fine mist suny
+242	clod fine mist suny
+243	clod fine mist suny
+244	clod fine mist suny
+245	clod fine mist suny
+246	clod fine mist suny
+247	dryw dust fine heat sand suny
+248	clod dryw dust fine mist suny
+249	clod fine mist rain squl suny wind
+250	clod fine mist suny
+251	bolt clod fine mist rain suny thdr
+252	clod fine mist rain suny thdr
+253	suny
+254	suny
+255	suny
+256	clod fine mist suny
+257	clod fine mist suny
+258	clod fine mist suny
+272	clod mist rain suny thdr
+273	aura bliz clod snow suny
+288	suny
+289	suny
+290	clod suny
+291	clod dark fine fogd mist rain suny thdr
+292	clod fine mist rain suny thdr

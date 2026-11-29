@@ -1,0 +1,8 @@
+# Authored BLU controller on unchanged verified WAR body; no retail arena certification.
+FFXI_BLUE_STARS 1
+trial 16 2331 139 3300 0
+source 16 147 0x01093023 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-BLU-controller no-population-mutation
+policy maat-physical-blue-magic-strike-each-think damage120-through-shared-player-damage no-MP
+policy azure-lore-once-half-hp doubles-strikes-30s concession-rule-unchanged no-double-rewards no-exp-or-resource-grants

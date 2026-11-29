@@ -1,0 +1,8 @@
+# Authored BST staging on the unchanged verified WAR body; not retail arena certification.
+FFXI_BEASTMASTER_STARS 1
+trial 9 1434 139 3300 0
+source 9 114 0x01072122 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-BST-controller no-population-mutation
+policy one-hostile-pet-level66 actual-PET1-resources no-pet-defeat-owner-victory no-double-rewards
+policy owner-defeat-clears-pet paid-player-jugs-and-SP-retained no-exp-or-resource-grants

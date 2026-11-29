@@ -1,0 +1,71 @@
+# FFXI New Engine: Geomancer and Rune Fencer job traits (re795,
+#   world_core::expansion_jobs).
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/traits.sql (the `traits` table): every row of jobs 21
+#   (GEO) and 22 (RUN) at levels 1-99, merit rows left out, one row per
+#   (trait, job, rank): the first modifier LandSandBoat lists for it.
+# Columns: job trait level rank traitid modifier value content
+#   job       the job's abbreviation
+#   trait     LandSandBoat's trait name, spaces as underscores
+#   traitid   LandSandBoat's trait id (the client's trait id)
+#   modifier  LandSandBoat's `xi.mod` value the row raises
+#   value     the modifier's value at this rank
+#   content   the content tag
+job	trait	level	rank	traitid	modifier	value	content
+RUN	accuracy_bonus	50	1	1	25	10	SOA
+RUN	accuracy_bonus	70	2	1	25	22	SOA
+RUN	accuracy_bonus	90	3	1	25	35	SOA
+RUN	magic_def_bonus	10	1	6	29	10	SOA
+RUN	magic_def_bonus	30	2	6	29	12	SOA
+RUN	magic_def_bonus	50	3	6	29	14	SOA
+RUN	magic_def_bonus	70	4	6	29	16	SOA
+RUN	magic_def_bonus	76	5	6	29	18	SOA
+RUN	magic_def_bonus	91	6	6	29	20	SOA
+RUN	magic_def_bonus	99	7	6	29	22	SOA
+RUN	max_hp_boost	20	1	7	1095	30	SOA
+RUN	max_hp_boost	40	2	7	1095	60	SOA
+RUN	max_hp_boost	60	3	7	1095	120	SOA
+RUN	max_hp_boost	80	4	7	1095	180	SOA
+RUN	max_hp_boost	99	5	7	1095	240	SOA
+GEO	max_mp_boost	30	1	8	1096	10	SOA
+GEO	max_mp_boost	60	2	8	1096	20	SOA
+GEO	max_mp_boost	90	3	8	1096	40	SOA
+RUN	auto_regen	35	1	9	370	1	SOA
+RUN	auto_regen	65	2	9	370	2	SOA
+RUN	auto_regen	95	3	9	370	3	SOA
+GEO	conserve_mp	10	1	13	296	25	SOA
+GEO	conserve_mp	25	2	13	296	28	SOA
+GEO	conserve_mp	40	3	13	296	31	SOA
+GEO	conserve_mp	55	4	13	296	34	SOA
+GEO	conserve_mp	70	5	13	296	37	SOA
+GEO	conserve_mp	85	6	13	296	40	SOA
+GEO	conserve_mp	99	7	13	296	43	SOA
+GEO	clear_mind	20	1	24	71	3	SOA
+GEO	clear_mind	40	2	24	71	6	SOA
+GEO	clear_mind	60	3	24	71	9	SOA
+GEO	clear_mind	80	4	24	71	12	SOA
+GEO	clear_mind	99	5	24	71	15	SOA
+RUN	tactical_parry	40	1	100	486	20	ABYSSEA
+RUN	tactical_parry	60	2	100	486	30	ABYSSEA
+RUN	tactical_parry	85	3	100	486	40	ABYSSEA
+GEO	elemental_celerity	55	1	112	901	10	SOA
+GEO	elemental_celerity	75	2	112	901	15	SOA
+GEO	elemental_celerity	95	3	112	901	20	SOA
+GEO	cardinal_chant	25	1	116	959	1	SOA
+GEO	cardinal_chant	45	2	116	959	2	SOA
+GEO	cardinal_chant	65	3	116	959	3	SOA
+GEO	cardinal_chant	85	4	116	959	4	SOA
+RUN	tenacity	5	1	117	240	5	SOA
+RUN	tenacity	25	2	117	240	7	SOA
+RUN	tenacity	45	3	117	240	9	SOA
+RUN	tenacity	75	4	117	240	11	SOA
+RUN	tenacity	80	5	117	240	13	SOA
+RUN	tenacity	95	6	117	240	15	SOA
+RUN	inquartata	15	1	118	963	5	SOA
+RUN	inquartata	45	2	118	963	7	SOA
+RUN	inquartata	75	3	118	963	9	SOA
+RUN	inquartata	90	4	118	963	11	SOA

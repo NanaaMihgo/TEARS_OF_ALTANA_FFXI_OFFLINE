@@ -1,0 +1,9 @@
+FFXI_ENHANCING_PROGRESSION 1
+record ENH1 revision1 fixed256 player-skill six-npc-skills six-npc-stoneskin-recasts-and-cast-envelopes
+skill enhancing tenths0-through2560 main-or-selected-subjob-cap WHM-C+ BLM-E RDM-B+
+policy initial-zero no-free-cap successful-support-or-stoneskin-cast-gain10 up-to-active-cap authored-learning-rate
+policy shared-paid-channel self-only no-overwrite cancellation-no-refund pause-freeze travel-retain no-offline-recharge
+policy npc-critical-cure-and-status-removal-first self-stoneskin-before-offense assist-combat-only own-mp-reserve
+policy mind-approx base10 plus-job-level-times-rate100 WAR50 MNK55 WHM80 BLM55 RDM70 THF45 selected-sub-level-div3
+policy potency floor-skill-div3-plus-mind x-lt80-x x-through130-two-x-minus60 else-three-x-minus190 cap350
+policy full-race-equipment-mind-and-gear-bonuses-incomplete no-fixed-potency-placeholder

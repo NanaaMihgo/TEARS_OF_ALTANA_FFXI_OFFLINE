@@ -1,0 +1,10 @@
+[package]
+name = "formats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Clean-room readers for Square Enix FFXI client data formats (.dat archives)"
+
+[dependencies]
+thiserror.workspace = true
+log.workspace = true

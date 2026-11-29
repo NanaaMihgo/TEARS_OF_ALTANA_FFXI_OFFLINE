@@ -1,0 +1,319 @@
+# FFXI New Engine: monster TP moves (re717). world_core::monster_skills.
+# Which TP moves a family uses, what each does, its strength and how often a
+# family picks it are SERVER data the client files do not hold; this table is
+# ENGINE-AUTHORED (the engine is its own server). re753: it is now checked
+# against LandSandBoat's mob skill tables (content/lsb/mob-skills.tsv,
+# mob-skill-lists.tsv, mob-skill-list-templates.tsv; GPL-3.0-or-later data;
+# world_core::lsb_battle): an `lsb` row gives the LandSandBoat skill list of a
+# family's species, and every picked move of such a family is a skill of that
+# list with LandSandBoat's animation. What is OWNED is checked by the owned
+# tests:
+#   - the move's English name: owned name table slot 55701 (ROM/181/72.DAT),
+#     row 1792 + id ("Foot Kick" is row 1793, id 1);
+#   - its presentation: the monster TP effect file 3900 + animation
+#     (SPEC-presentation-3 §1.1, category 11), whose own motion clips are
+#     bound to that family's skeleton (the bone count of every own clip equals
+#     the family model's skeleton) and whose `main` runs the move;
+#   - the family: the model the engine's monster model table renders the
+#     species with (asset_cache::monster_models) and its skeleton tag.
+# The join from a move name to its effect file is engine-authored: the
+# owned effect files run in the owned name order family by family (the
+# animation id is the move id plus an offset that only grows: rabbit 0,
+# mandragora 6, funguar 8, bee 15, lizard 25, bat 30, bird 33, crab 48), and a
+# file's program shape fits the move (a target reaction op 0x25 on damaging
+# moves, none on buffs; Final Sting's file asks for the bee's own death
+# clips). `basis` says how strong each row's join is.
+# What a move does is public lore (descriptions of the moves' effects, cited
+# `lore:`); the numbers are engine balance (docs/RE_COMPLETION_PROGRAM.md
+# re717), not retail values.
+#
+# family   <family> <model> <skeleton tag> <bones>
+#          the family's representative owned monster model (file 1300 +
+#          model), its skeleton chunk tag and bone count.
+# lsb      <family> <LandSandBoat skill list>
+#          re753: the list LandSandBoat's mob templates give the family's
+#          species (checked per species where LandSandBoat names it).
+# species  <owned zone name> <family>
+#          an ordinary field species that uses the family's moves (named
+#          monsters keep their scripted behaviour and are not listed).
+# move     <family> <id> <animation> <kind> <percent> <effect> <seconds>
+#          <potency> <area> <weight> <basis> <name> <lore>
+#   id        OWNED mob-skill id: name row 1792 + id in slot 55701.
+#             re748: `spell:<n>` instead names the move by the owned spell
+#             name row n of slot 55702 (ROM/181/73.DAT). The mob-skill name
+#             table holds no beastman move (its rows from mob skill 692 on are
+#             `#nnn` placeholders); the moves' names are owned only as the
+#             blue magic spells of the same name (Goblin Rush 666, Bomb Toss
+#             626, Frypan 628, Battle Dance 620, Feather Storm 638).
+#             re753: `lsb:<n>` names a move with no owned name row by
+#             LandSandBoat's mob skill n (its English name).
+#   animation ENGINE-AUTHORED: effect file 3900 + animation (re748: from
+#             0x200 on 49647 + animation, the client's second base).
+#   kind      physical: one ordinary melee hit of the monster (the engine's
+#             physical rules, accuracy included) scaled by percent;
+#             magical: the creature's authored damage scaled by percent and
+#             the existing enemy-spell level correction; it always lands;
+#             heal: the monster restores percent of its maximum HP;
+#             re753: buff: used on itself; enfeeble: no damage, the effect
+#             only. re768: selfdestruct: the creature's magical damage rules
+#             on a base of the user's remaining HP / 3 (LandSandBoat's
+#             bomb_toss_suicide), then the user dies. re778: breath:<cap>:
+#             the user's remaining HP times percent basis points (1/10000),
+#             at most cap (LandSandBoat's mobBreathMove, no level
+#             correction); gaze: an enfeeble whose effect lands only on a
+#             target facing the monster within 45 degrees that the monster
+#             faces within 45 degrees (LandSandBoat's mobGazeMove).
+#   effect    none, poison, paralyze, blind, silence (the player/companion
+#             afflictions the engine already has), drain (the monster
+#             recovers the HP it deals). re765 (session-only statuses,
+#             world_core::monster_skills::Statuses; values from
+#             LandSandBoat's scripts, content/lsb/mob-skill-effects.tsv,
+#             basis `lsb-effect`): stun (the recipient cannot act), bind
+#             (cannot move), dexdown (potency DEX points off); on a buff
+#             move, the monster's own defense (Defense Boost: its physical
+#             defense up potency %) or warcry (its attack up potency %).
+#             re768: sleep (cannot act; damage wakes), disease (the trait
+#             pack's Virus, else session-only: healing halved), strdown,
+#             vitdown, agidown, intdown, mnddown, chrdown (potency points off
+#             the attribute), attackdown and defensedown (potency % off),
+#             evasiondown (potency evasion points off); on a buff move evasion
+#             (Evasion Boost: its evasion up potency points). re778:
+#             petrify (cannot act; the trait pack's petrification when
+#             adopted); on a buff move shell (magic damage it takes down
+#             potency %) and stoneskin (absorbs potency points of damage).
+#   seconds   the affliction's duration; potency: poison HP per tick or
+#             blind accuracy (0 = the engine default). re778: lvl10 is a
+#             tenth of the user's level, at least 1.
+#   area      0: the monster's target only; n: also every party member
+#             within n yalms of the monster. re778: cn: within n yalms in
+#             the monster's 90-degree front cone (LandSandBoat's aoe 4).
+#   weight    the share of the family's picks. re753: 0 names and joins a
+#             move of another LandSandBoat list of the family's kind (its
+#             notorious monsters'): presented if used, never picked.
+FFXI_MONSTER_SKILLS 1
+family	rabbit	268	usa	52
+family	bee	272	k_be	30
+family	funguar	376	mico	31
+family	mandragora	300	mame	33
+family	lizard	328	liza	49
+family	crab	356	kani	48
+family	bat	257	bat	12
+family	bats	260	bat2	91
+family	bird	336	bigb	84
+family	goblin	487	gob_	56
+family	orc	616	ork	95
+family	quadav	644	kame	63
+family	yagudo	580	yagu	75
+# re753: LandSandBoat's skill lists of the families' species. The bird
+# family has none: LandSandBoat gives Zu and Ba list 55 (Helldive, Wing
+# Cutter), the Suparna list 125 (the engine's three moves).
+lsb	rabbit	206
+lsb	bee	48
+lsb	funguar	116
+lsb	mandragora	178
+lsb	lizard	174
+lsb	crab	77
+lsb	bat	46
+lsb	bats	47
+lsb	goblin	133
+lsb	orc	189
+lsb	quadav	202
+lsb	yagudo	270
+species	Wild Rabbit	rabbit
+species	Forest Hare	rabbit
+species	Sand Hare	rabbit
+species	Savanna Rarab	rabbit
+species	Canyon Rarab	rabbit
+species	Beach Bunny	rabbit
+species	Bog Bunny	rabbit
+species	Variable Hare	rabbit
+species	Bumblebee	bee
+species	Huge Hornet	bee
+species	Huge Wasp	bee
+species	Killer Bee	bee
+species	Death Wasp	bee
+species	Poison Funguar	funguar
+species	Jugner Funguar	funguar
+species	Marsh Funguar	funguar
+species	Mandragora	mandragora
+species	Tiny Mandragora	mandragora
+species	Yuhtunga Mandragora	mandragora
+species	Yhoator Mandragora	mandragora
+species	Pygmaioi	mandragora
+species	Hill Lizard	lizard
+species	Sand Lizard	lizard
+species	Rock Lizard	lizard
+species	Mist Lizard	lizard
+species	Labyrinth Lizard	lizard
+species	Snipper	crab
+species	River Crab	crab
+species	Robber Crab	crab
+species	Clipper	crab
+species	Moon Bat	bat
+species	Blade Bat	bat
+species	Dire Bat	bat
+species	Ding Bats	bats
+species	Stink Bats	bats
+species	Night Bats	bats
+species	Seeker Bats	bats
+species	Canal Bats	bats
+species	Dark Bats	bats
+species	Akbaba	bird
+species	Zu	bird
+species	Ba	bird
+species	Suparna	bird
+species	Suparna Fledgling	bird
+move	rabbit	1	1	physical	150	none	0	0	0	3	bones	Foot Kick	lore: a kick at one target, physical damage
+move	rabbit	2	2	magical	100	blind	30	0	0	2	bones	Dust Cloud	lore: a cloud of dust, earth damage and Blind
+move	rabbit	3	3	physical	125	none	0	0	8	2	bones	Whirl Claws	lore: spinning claws, physical damage around the rabbit
+move	bee	63	78	physical	150	poison	30	2	0	3	bones	Sharp Sting	lore: a sting, physical damage and Poison
+move	bee	64	79	heal	12	none	0	0	0	1	bones	Pollen	lore: the bee restores its own HP
+move	funguar	44	52	physical	150	none	0	0	0	2	position LIKELY	Frogkick	lore: a kick at one target, physical damage
+move	funguar	46	54	magical	100	poison	45	2	0	2	bones LIKELY	Queasyshroom	lore: spores, damage and Poison
+move	funguar	47	55	magical	100	paralyze	30	0	0	2	bones LIKELY	Numbshroom	lore: spores, damage and Paralysis
+move	funguar	48	56	magical	110	disease	720	0	0	1	bones lsb-effect LIKELY	Shakeshroom	lore: spores, damage and Disease
+move	funguar	45	53	enfeeble	100	paralyze	180	0	0	1	lsb lsb-effect	Spore	lore: a cloud of spores, Paralysis
+# re778: the funguar's breaths (LandSandBoat's mobBreathMove, content/lsb/
+# mob-skill-breaths.tsv): a quarter of its remaining HP as dark damage in a
+# cone in front of it, and Silence or Blind (their durations and powers
+# from the scripts, content/lsb/mob-skill-effects.tsv).
+move	funguar	49	58	breath:800	2500	silence	15	0	c17	1	lsb lsb-effect	Silence Gas	lore: a cloud of dark spores in front of the funguar, dark damage and Silence
+move	funguar	50	59	breath:600	2500	blind	90	30	c17	1	lsb lsb-effect	Dark Spore	lore: a torrent of black spores in front of the funguar, dark damage and Blind
+move	mandragora	38	44	physical	150	none	0	0	0	3	position LIKELY	Head Butt	lore: a head butt, physical damage (its Stun is not expressed)
+move	mandragora	40	46	physical	125	vitdown	120	10	0	2	bones lsb-effect LIKELY	Wild Oats	lore: a barrage of seeds, physical damage and VIT Down
+move	mandragora	42	49	physical	125	poison	30	1	0	2	lsb bones	Leaf Dagger	lore: a slashing leaf, physical damage and Poison
+move	mandragora	39	45	enfeeble	100	sleep	15	0	8	1	lsb lsb-effect	Dream Flower	lore: a sleep-inducing scent around the mandragora, Sleep
+move	mandragora	43	50	enfeeble	100	mnddown	180	10	8	1	lsb lsb-effect	Scream	lore: a piercing scream around the mandragora, MND Down
+move	lizard	86	110	physical	150	stun	4	0	0	3	lsb bones lsb-effect	Tail Blow	lore: a tail swipe, physical damage and Stun
+move	lizard	87	111	magical	125	none	0	0	0	2	lsb bones	Fireball	lore: a ball of flame, fire damage
+move	lizard	88	112	physical	150	none	0	0	0	2	lsb bones	Blockhead	lore: a head charge, physical damage
+move	lizard	92	116	enfeeble	100	evasiondown	180	40	8	1	lsb lsb-effect	Infrasonics	lore: a low-frequency cry, Evasion Down
+move	lizard	93	117	buff	100	evasion	60	25	0	1	lsb lsb-effect	Secretion	lore: a slick secretion, Evasion Boost
+# re778: Brain Crush (a blow and Silence), Baleful Gaze (a gaze: it
+# petrifies only a target facing the lizard; facing away avoids it) and
+# Plaguebreath (the owned name; LandSandBoat's plague_breath: a sixteenth of the lizard's remaining HP as water damage in
+# a cone, and Poison of a tenth of its level, at least 1, per tick).
+move	lizard	89	113	physical	125	silence	30	0	0	2	lsb bones lsb-effect	Brain Crush	lore: a head blow at one target, physical damage and Silence
+move	lizard	90	114	gaze	100	petrify	60	0	0	1	lsb lsb-effect	Baleful Gaze	lore: a petrifying gaze, Petrification on a target that meets it
+move	lizard	91	115	breath:500	625	poison	45	lvl10	c10	1	lsb bones lsb-effect	Plaguebreath	lore: a foul breath in front of the lizard, water damage and Poison
+move	crab	138	186	magical	100	strdown	180	10	8	2	bones lsb-effect LIKELY	Bubble Shower	lore: bubbles around the crab, water damage and STR Down
+move	crab	140	188	physical	175	none	0	0	0	3	position LIKELY	Big Scissors	lore: a pincer cut, physical damage
+move	crab	141	189	buff	100	defense	60	100	0	1	lsb lsb-effect	Scissor Guard	lore: the crab guards with its pincers, Defense Boost
+# re778: Bubble Curtain (Shell: LandSandBoat's power 5000 of 10000, magic
+# damage taken halved) and Metallic Body (Stoneskin absorbing 25 points).
+move	crab	139	187	buff	100	shell	180	50	0	1	lsb bones lsb-effect	Bubble Curtain	lore: a curtain of bubbles, magic damage taken halved (Shell)
+move	crab	142	192	buff	100	stoneskin	300	25	0	1	lsb lsb-effect	Metallic Body	lore: the crab hardens its shell, Stoneskin
+move	bat	108	138	magical	100	drain	0	0	0	1	position LIKELY	Blood Drain	lore: drains HP from one target
+move	bat	106	136	enfeeble	100	evasiondown	180	25	8	1	lsb lsb-effect	Ultrasonics	lore: an ultrasonic screech, Evasion Down
+move	bats	109	139	physical	200	none	0	0	0	1	bones LIKELY	Jet Stream	lore: a rush of several bats, physical damage
+# re768: LandSandBoat gives the trio (list 47) Sonic Boom (animation 137,
+# Attack Down), but the clips of its owned effect file 4037 are bound to the
+# single bat's 12-bone skeleton, not the trio's: not expressed. re778
+# rechecked it: file 4037 holds one clip, `wz11`, of 12 bones; the trio's
+# skeleton `bat2` has 91 (its Jet Stream file 4039 binds: `wz05`/`wz15`/
+# `wz25`, 91 bones each), so the clip cannot bind to the trio's body.
+move	bird	110	143	magical	100	blind	30	0	0	2	bones LIKELY	Blind Vortex	lore: a whirlwind, wind damage and Blind
+move	bird	112	145	physical	175	stun	4	0	0	3	bones lsb-effect LIKELY	Dread Dive	lore: a dive at one target, physical damage and Stun
+move	bird	114	147	magical	110	none	0	0	8	2	bones LIKELY	Stormwind	lore: a gale around the bird, wind damage
+move	bird	113	146	buff	100	evasion	180	25	0	1	lsb-effect LIKELY	Feather Barrier	lore: the bird ruffles its feathers, Evasion Boost
+# re748: the beastmen. Their effect files are named by owned texture groups
+# (`ability_banks slots` over 3900-4411 and 50159-51182): goblin 4234
+# "gob_rush", 4235 "gob_bmok" / 4236 "gob_bmng" (a bomb that works, one that
+# fails), 50390 "gob_pan" with the frying-pan texture "hf_fpan"; orc 50387
+# "ork_danc"; quadav 4256 "km_head"; yagudo 4261 "yag_hane" (hane, feathers).
+# The names are the owned spell rows of the same name (`spell:`) or, for the
+# quadav's Head Butt, the owned mob-skill row 38. Named beastmen (Muckvix,
+# Fickblix, Zhuu Buxu, the clan and Go'Bhu/De'Vyu notorious monsters) keep
+# their scripted behaviour and are not listed.
+species	Goblin Thug	goblin
+species	Goblin Ambusher	goblin
+species	Goblin Robber	goblin
+species	Goblin Poacher	goblin
+species	Goblin Reaper	goblin
+species	Goblin Trader	goblin
+species	Goblin Bandit	goblin
+species	Goblin Smithy	goblin
+species	Goblin Craftsman	goblin
+species	Goblin Foreman	goblin
+species	Goblin Bombardier	goblin
+species	Goblin Field Doctor	goblin
+species	Goblin Paratrooper	goblin
+species	Goblin Picket	goblin
+species	Orcish Fodder	orc
+species	Orcish Grunt	orc
+species	Orcish Fighter	orc
+species	Orcish Bowshooter	orc
+species	Orcish Zerker	orc
+species	Orcish Trooper	orc
+species	Orcish Dreadnought	orc
+species	Young Quadav	quadav
+species	Copper Quadav	quadav
+species	Veteran Quadav	quadav
+species	Silver Quadav	quadav
+species	Iron Quadav	quadav
+species	Garnet Quadav	quadav
+species	Ruby Quadav	quadav
+species	Elder Quadav	quadav
+species	Emerald Quadav	quadav
+species	Spinel Quadav	quadav
+species	Zircon Quadav	quadav
+species	Sapphire Quadav	quadav
+species	Platinum Quadav	quadav
+species	Ancient Quadav	quadav
+species	Yagudo Initiate	yagudo
+species	Yagudo Acolyte	yagudo
+species	Yagudo Mendicant	yagudo
+species	Yagudo Scribe	yagudo
+species	Yagudo Persecutor	yagudo
+species	Yagudo Votary	yagudo
+species	Yagudo Drummer	yagudo
+species	Yagudo Chanter	yagudo
+species	Yagudo Herald	yagudo
+species	Yagudo Priest	yagudo
+species	Yagudo Theologist	yagudo
+species	Yagudo Flagellant	yagudo
+species	Yagudo High Priest	yagudo
+species	Yagudo Prelate	yagudo
+species	Yagudo Knight Templar	yagudo
+species	Yagudo Prioress	yagudo
+species	Yagudo Sentinel	yagudo
+# re753: the beastmen's moves from LandSandBoat's lists (goblin 133, orc 189,
+# quadav 202, yagudo 270; every ordinary beastman species of the table takes
+# its family's list), joined to the owned effect files by texture group: orc
+# 4249 "ork_axe" (a thrown axe), 4250 "ork_shol" (shoulder), 4251 "ork_jump",
+# 4252 "ork_gud" (guard), 4253 "ork_aba" (abareru, to rampage), 4254 "worc"
+# (warcry); quadav 4255 "kam_nage" (kame, turtle; nageru, to throw), 4256
+# "km_head", 4257 "kam_bash", 4258 "km_gurd"; yagudo 4261 "yag_hane", 4262
+# "yag_kick", 4263 "yag_gurd", 4264 "yag_spin"; goblin 50391 "gob_kmok"
+# (kemuri, smoke; ok, the bomb that works), 50393 "gob_hiok" (hi, fire),
+# 50395 "gob_paok" (paralysis). re748's Battle Dance (740, 50387 "ork_danc")
+# was LandSandBoat's Fanatic Dance, a Dynamis notorious monster's; Battle
+# Dance is 353. Frypan, Smokebomb, Crispy Candle and Paralysis Shower are on
+# LandSandBoat's Goblin_NM list 1172 only (weight 0). Not expressed: the
+# self-destructing Bomb Toss (336, "gob_bmng"; re768: expressed, kind
+# selfdestruct, weight 1). re765: the stuns, Bind, DEX
+# Down, Defense Boost and Warcry are expressed (LandSandBoat's durations at
+# 1000 TP, the shortest of a random range; `lsb-effect`).
+move	goblin	spell:666	334	physical	175	none	0	0	0	3	lsb tag	Goblin Rush	lore: a rush of blows at one target, physical damage
+move	goblin	spell:626	335	magical	125	none	0	0	0	2	lsb tag	Bomb Toss	lore: a thrown bomb, fire damage
+move	goblin	spell:628	743	physical	150	stun	4	0	0	0	lsb tag lsb-effect	Frypan	lore: a blow with a frying pan, physical damage and Stun
+move	goblin	lsb:1082	744	enfeeble	100	blind	120	0	0	0	lsb tag	Smokebomb	lore: a smoke bomb, Blind
+move	goblin	lsb:1084	746	magical	125	none	0	0	0	0	lsb tag	Crispy Candle	lore: a burning candle bomb, fire damage
+move	goblin	lsb:1086	748	enfeeble	100	paralyze	120	0	0	0	lsb tag	Paralysis Shower	lore: a shower of paralysing powder, Paralysis
+move	goblin	lsb:592	336	selfdestruct	100	none	0	0	8	1	lsb tag	Bomb Toss	lore: a bomb that goes off in the goblin's hands, fire damage around it, and the goblin dies
+move	orc	lsb:605	349	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Aerial Wheel	lore: a thrown axe, physical damage and Stun
+move	orc	lsb:606	350	physical	150	none	0	0	0	2	lsb tag	Shoulder Attack	lore: a shoulder charge, physical damage
+move	orc	lsb:607	351	physical	150	bind	30	0	0	2	lsb tag lsb-effect	Slam Dunk	lore: a leaping slam, physical damage and Bind
+move	orc	lsb:608	352	buff	100	defense	600	25	0	1	lsb tag lsb-effect	Arm Block	lore: the orc guards with its arms, Defense Boost
+move	orc	spell:620	353	physical	125	dexdown	180	10	8	2	lsb tag lsb-effect	Battle Dance	lore: a wild dance, physical damage around the orc and DEX Down
+move	orc	lsb:766	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore: a war cry, Warcry (attack up)
+move	quadav	lsb:611	355	physical	150	none	0	0	0	2	lsb tag	Ore Toss	lore: a thrown stone, physical damage
+move	quadav	38	356	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Head Butt	lore: a head butt, physical damage and Stun
+move	quadav	lsb:613	357	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Shell Bash	lore: a blow with the shell, physical damage and Stun
+move	quadav	lsb:614	358	buff	100	defense	600	25	0	1	lsb tag lsb-effect	Shell Guard	lore: the quadav draws into its shell, Defense Boost
+move	quadav	lsb:762	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore: a war cry, Warcry (attack up)
+move	yagudo	spell:638	361	physical	125	poison	45	3	0	2	lsb tag	Feather Storm	lore: a storm of feathers at one target, physical damage and Poison
+move	yagudo	lsb:618	362	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Double Kick	lore: two kicks, physical damage and Stun
+move	yagudo	lsb:619	363	buff	100	defense	600	25	0	1	lsb tag lsb-effect	Parry	lore: the yagudo parries, Defense Boost
+move	yagudo	lsb:620	364	physical	125	stun	8	0	8	2	lsb tag lsb-effect	Sweep	lore: a spinning sweep, physical damage around the yagudo and Stun
+move	yagudo	lsb:764	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore: a war cry, Warcry (attack up)

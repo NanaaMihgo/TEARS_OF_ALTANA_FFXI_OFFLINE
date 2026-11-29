@@ -1,0 +1,7 @@
+# Owned identity/stack; use/recovery clocks are explicit offline timing approximations.
+FFXI_MEDICINE 1
+item 4151 1 item.echo-drops silence self stack12 activation60 aftercast120
+policy host60 pause-freeze reserve-until-completion paralysis-consumes-at-attempt
+policy movement-death-sleep-order-cancel-retains-item damage-does-not-cancel
+policy companion-own-stock12 transfer-nearby10-out-of-combat no-free-resupply
+record MED1 revision1 actors7 stock6 global-travel-retain

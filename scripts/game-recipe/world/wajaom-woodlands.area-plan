@@ -1,0 +1,10 @@
+FFXI_AREA_PLAN 1
+# Authored population (world_core::area). The bake reads each actor's name and
+# source row from the install, its height from the bundle's collision (the floor
+# within 0.6 m of the hint), the scene and the source fingerprints.
+ordinal 51
+spawn 1.3333308 15.5 -61.333298
+# id role x floor z radius height [current] [row=N name=...]
+0x010330fb hostile -30 16 -88 0.3 1.8
+0x01033020 hostile 30 16 40 0.3 1.8
+0x0103300b hostile -8 16 -80 0.3 1.8

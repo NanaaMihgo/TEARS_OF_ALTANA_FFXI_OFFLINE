@@ -1,0 +1,10 @@
+# Offline Field Manual supply service. Sell price is an authored convenience.
+# <item ID> <buy gil (0 unavailable)> <sell gil (0 unavailable)>
+actor 0x010662a1
+847 0 12
+4374 0 25
+928 0 50
+2 5 0
+16465 40 0
+16535 40 0
+17088 40 0

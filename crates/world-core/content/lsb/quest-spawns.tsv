@@ -1,0 +1,138 @@
+# FFXI New Engine: LandSandBoat's scripted quest monsters (re807).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/*/mobs.yaml
+# (the spawn rows of `spawn: type: [scripted]` templates and their pools).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code); see docs/research/provenance.md (re807).
+# Rows copied by hand from the re750 clone: the spawn id, its position (server
+# frame: y is down), its level range and its pool's look model. The quest id
+# is LandSandBoat's `xi.quest.id.crystalWar`, or (re814) `wotg:<mission id>`
+# for a WotG battlefield's monster (`xi.mission.id.wotg`; Galarhigg of arena 1
+# of `purple_the_new_black`, the first of its three ids; re835: Cernunnos of
+# mission 10, data/zones/jugner_forest/mobs.yaml, called by its Humus-rich
+# Earth). world_core::quest_spawns
+# reads it; the engine level is the top of the range, at most 75 (engine policy).
+# re842: an eleventh column `troop` marks an instance battle's rank and file
+# (the engine's ordinary field level profile, not the notorious one); the
+# quest `19` rows are Light in the Darkness's Ruhotz Silvermines instance
+# (data/zones/ruhotz_silvermines/mobs.yaml, its `light_in_the_darkness`
+# spawns: positions, levels and look as LandSandBoat's).
+# Columns: zone  id  name  x  y  z  level_min  level_max  model  quest  [troop]
+82	17113462	Fingerfilcher Dradzad	63.775	0.263	324.493	62	65	2036	16
+82	17113464	Cobraclaw Buchzvotch	2.195	-0.066	-293.161	78	85	1046	25
+85	17125681	Galarhigg	-449.661	-116.500	361.521	65	65	420	wotg:6
+104	17203677	Cernunnos	-508.989	7.048	288.029	80	80	388	wotg:9
+93	17158192	Sapphirine Quadav	-40.590	-0.500	40.919	60	60	671	19	troop
+93	17158193	Sapphirine Quadav	-37.190	0.672	39.170	60	60	671	19	troop
+93	17158194	Sapphirine Quadav	-37.700	0.616	42.935	60	60	671	19	troop
+93	17158195	Sapphirine Quadav	-26.250	0.518	52.725	60	60	671	19	troop
+93	17158196	Sapphirine Quadav	-20.310	0.524	48.925	60	60	671	19	troop
+93	17158197	Sapphirine Quadav	-31.860	0.150	52.442	60	60	671	19	troop
+93	17158198	Sapphirine Quadav	-6.331	0.656	44.578	60	60	671	19	troop
+93	17158199	Sapphirine Quadav	-9.359	0.618	44.141	60	60	671	19	troop
+93	17158200	Sapphirine Quadav	-1.472	0.500	36.907	60	60	671	19	troop
+93	17158201	Sapphire Quadav	-7.613	0.455	35.833	60	60	671	19
+# re842: ENGINE-AUTHORED rows (not LandSandBoat data; user decision
+# 2026-11-23): In a Haze of Glory's Ghoyu's Reverie battle (quest 38) and
+# WotG mission 14's Everbloom Hollow battle (`wotg:13`). LandSandBoat lists
+# these owned rows without a position or a script (`TODO ... implementation
+# of the instance`); their ids, names and looks are its rows (the zones'
+# own name tables agree), the spots are on each bundle's owned floor near
+# the instance's entry, the levels are the engine's choice for the content.
+129	17305718	Orcish Footsoldier	-2.333	-10.070	-5.333	70	72	2037	38	troop
+129	17305715	Orcish Hexspinner	3.667	-9.720	-5.333	70	72	637	38	troop
+129	17305716	Goblin Poisoner	-2.333	-10.310	-11.333	70	72	1383	38	troop
+129	17305722	Orcish Footsoldier	-14.333	-10.330	-23.333	70	72	2037	38	troop
+129	17305719	Orcish Hexspinner	-20.333	-10.400	-29.333	70	72	637	38	troop
+129	17305720	Goblin Poisoner	-20.333	-10.220	-35.333	70	72	1383	38	troop
+86	17129572	Orcish Gladiator	-29.483	0.690	24.834	73	75	2049	wotg:13	troop
+86	17129573	Orcish Gladiator	-21.483	1.470	24.834	73	75	2049	wotg:13	troop
+86	17129576	Nickel Quadav	-13.483	0.470	24.834	73	75	651	wotg:13	troop
+86	17129577	Nickel Quadav	-5.483	0.720	24.834	73	75	651	wotg:13	troop
+86	17129581	Yagudo Missionary	10.517	1.210	24.834	73	75	2080	wotg:13	troop
+86	17129582	Yagudo Missionary	18.517	0.890	24.834	73	75	2080	wotg:13	troop
+86	17129580	Ruby Quadav	26.517	0.280	24.834	75	75	670	wotg:13
+86	17129585	Yagudo Abbot	34.517	0.760	24.834	75	75	606	wotg:13
+# re847: The Price of Valor's Madthrasher Zradbodd (data/zones/vunkerl_inlet_s/mobs.yaml,
+# LandSandBoat's scripted spawn 17117560: position, levels and look as LandSandBoat's) and
+# ENGINE-AUTHORED Bonds That Never Die's Everbloom Hollow battle (quest 45: owned rows One-eyed
+# Gwajboj, two Orcish Gladiators and an Orcish Hexspinner, which LandSandBoat lists without a
+# position; spots: WotG 14's battle's own (the two never run together); levels 70-73, the leader 73 notorious;
+# looks the zone's Orc rows' own (Gwajboj LandSandBoat's Orc look 637)).
+83	17117560	Madthrasher Zradbodd	-326.091	-39.638	-700.062	70	75	637	44
+86	17129570	One-eyed Gwajboj	-29.483	0.690	24.834	73	73	637	45
+86	17129586	Orcish Gladiator	-21.483	1.470	24.834	70	72	2049	45	troop
+86	17129587	Orcish Gladiator	-13.483	0.470	24.834	70	72	2049	45	troop
+86	17129589	Orcish Hexspinner	-5.483	0.720	24.834	70	72	637	45	troop
+# re861: WotG mission 19's Count Halphas (data/zones/beaucedine_glacier_s/mobs.yaml,
+# LandSandBoat's scripted spawn 17334540 and its Count_Halphas look 2219; LandSandBoat's
+# level [1, 1] is a placeholder: ENGINE-AUTHORED level 75, the notorious profile), called
+# by the second Regal Pawprints (`wotg:18`).
+136	17334540	Count Halphas	-20.189	-41.394	-213.315	75	75	2219	wotg:18
+# re871: Seekers of Adoulin 2-7-1's sluice battle (`soa:31`, LandSandBoat's `xi.mission.id.soa`;
+# re861's ENGINE-AUTHORED stand-ins in Rala Waterways replaced): LandSandBoat's
+# `behind_the_sluices` (25900) foes in Rala Waterways [U] (data/zones/rala_waterways_u/mobs.yaml:
+# The Keeper 17838147, Mistdagger 17838148, The Briars 17838149 (Elvaan) and 17838150 (Galka),
+# their spots; the zone's owned table numbers them as LandSandBoat does), drawn with their
+# LandSandBoat `equipped` looks (`world_core::soa::FOE_LOOKS`; model column 0: no monster rig).
+# ENGINE-AUTHORED levels 74-75 (troop; LandSandBoat's 108-110 are past the engine's cap).
+259	17838147	The Keeper	-108.000	-6.267	-348.000	75	75	0	soa:31	troop
+259	17838148	Mistdagger	-111.000	-6.265	-351.000	74	74	0	soa:31	troop
+259	17838149	The Briars	-114.000	-6.267	-348.000	74	74	0	soa:31	troop
+259	17838150	The Briars	-108.000	-6.301	-354.000	74	74	0	soa:31	troop
+# re870: ENGINE-AUTHORED WotG missions 23 and 24's instance battles (LandSandBoat finishes an
+# event 10000 in Everbloom Hollow and Ruhotz Silvermines with no instance or monsters): three
+# Orcish Veterans (`wotg:22`; data/zones/everbloom_hollow/mobs.yaml rows 17129545-17129547,
+# their template's look 2037) at WotG 14's battle's first spots, and three Darksteel Quadav
+# (`wotg:23`; data/zones/ruhotz_silvermines/mobs.yaml rows 17158216-17158218, look 656) at
+# Light in the Darkness's first spots (the battles never run together); levels 73-75 (troop).
+86	17129545	Orcish Veteran	-29.483	0.690	24.834	73	75	2037	wotg:22	troop
+86	17129546	Orcish Veteran	-21.483	1.470	24.834	73	75	2037	wotg:22	troop
+86	17129547	Orcish Veteran	-13.483	0.470	24.834	73	75	2037	wotg:22	troop
+93	17158216	Darksteel Quadav	-40.590	-0.500	40.919	73	75	656	wotg:23	troop
+93	17158217	Darksteel Quadav	-37.190	0.672	39.170	73	75	656	wotg:23	troop
+93	17158218	Darksteel Quadav	-37.700	0.616	42.935	73	75	656	wotg:23	troop
+# re870: Songbirds in a Snowstorm's Orcish Bloodletter (data/zones/beaucedine_glacier_s/mobs.yaml,
+# LandSandBoat's scripted spawn 17334549: its position; level [150, 150] at the engine's bound 75,
+# the notorious profile; ENGINE look 1046, Cobraclaw Buchzvotch's Orc rig, as its own look 1047
+# is not in the event creature registry), called by the Compressed Snow (quest 51); and
+# ENGINE-AUTHORED Blood of Heroes' Ghoyu's Reverie battle (quest 52; LandSandBoat finishes an
+# event 10000 there with no instance or monsters): two Orcish Hexspinners and an Orcish
+# Footsoldier at the zone's own owned rows (LandSandBoat's rows without a position), standing at
+# In a Haze of Glory's first spots (the two never run together), levels 73-75 (troop).
+136	17334549	Orcish Bloodletter	45.556	-0.520	-365.973	75	75	1046	51
+129	17305723	Orcish Hexspinner	-2.333	-10.070	-5.333	73	75	637	52	troop
+129	17305726	Orcish Footsoldier	3.667	-9.720	-5.333	73	75	2037	52	troop
+129	17305727	Orcish Hexspinner	-2.333	-10.310	-11.333	73	75	637	52	troop
+# re906: ENGINE-AUTHORED instance battles (LandSandBoat finishes an event 10000 in each
+# zone with no instance or monsters): Fire in the Hole (quest 36; Ruhotz Silvermines rows
+# 17158211-17158213 Iron_Quadav, data/zones/ruhotz_silvermines/mobs.yaml; ENGINE look 656, the
+# Darksteel Quadav rig, as its own 653 is not in the creature registry) at Light in the
+# Darkness's first spots; Honor Under Fire (quest 43; Everbloom Hollow rows 17129571 and
+# 17129574 Orcish_Gladiator_past, 17129575 Orcish_Hexspinner_past, their looks 2049 and 637)
+# and What Price Loyalty (quest 50; rows 17129540-17129542 Orcish_Trooper_past, ENGINE look
+# 2037 for its 2042) at WotG 14's battle's first spots; WotG missions 31 (`wotg:30`; Ghoyu's
+# Reverie rows 17305647-17305649 Yagudo_Priest_past, ENGINE look 2080 for its 583) and 32
+# (`wotg:31`; rows 17305695, 17305698, 17305701 Nickel_Quadav, look 651) at In a Haze of
+# Glory's first spots (the battles of one zone never run together); levels 73-75 (troop).
+93	17158211	Iron Quadav	-40.590	-0.500	40.919	73	75	656	36	troop
+93	17158212	Iron Quadav	-37.190	0.672	39.170	73	75	656	36	troop
+93	17158213	Iron Quadav	-37.700	0.616	42.935	73	75	656	36	troop
+86	17129571	Orcish Gladiator	-29.483	0.690	24.834	73	75	2049	43	troop
+86	17129574	Orcish Gladiator	-21.483	1.470	24.834	73	75	2049	43	troop
+86	17129575	Orcish Hexspinner	-13.483	0.470	24.834	73	75	637	43	troop
+86	17129540	Orcish Trooper	-29.483	0.690	24.834	73	75	2037	50	troop
+86	17129541	Orcish Trooper	-21.483	1.470	24.834	73	75	2037	50	troop
+86	17129542	Orcish Trooper	-13.483	0.470	24.834	73	75	2037	50	troop
+129	17305647	Yagudo Priest	-2.333	-10.070	-5.333	73	75	2080	wotg:30	troop
+129	17305648	Yagudo Priest	3.667	-9.720	-5.333	73	75	2080	wotg:30	troop
+129	17305649	Yagudo Priest	-2.333	-10.310	-11.333	73	75	2080	wotg:30	troop
+129	17305695	Nickel Quadav	-2.333	-10.070	-5.333	73	75	651	wotg:31	troop
+129	17305698	Nickel Quadav	3.667	-9.720	-5.333	73	75	651	wotg:31	troop
+129	17305701	Nickel Quadav	-2.333	-10.310	-11.333	73	75	651	wotg:31	troop
+# re906: ENGINE-AUTHORED WotG mission 33's Ghoyu's Reverie battle (`wotg:32`; LandSandBoat finishes an event
+# 10000 there with no instance): Ghoyu's Reverie rows 17305650-17305652 Yagudo_Theologist (data/zones/ghoyus_reverie/mobs.yaml),
+# ENGINE look 2080 (the Yagudo Missionary rig), at In a Haze of Glory's first spots; levels 73-75 (troop).
+129	17305650	Yagudo Theologist	-2.333	-10.070	-5.333	73	75	2080	wotg:32	troop
+129	17305651	Yagudo Theologist	3.667	-9.720	-5.333	73	75	2080	wotg:32	troop
+129	17305652	Yagudo Theologist	-2.333	-10.310	-11.333	73	75	2080	wotg:32	troop

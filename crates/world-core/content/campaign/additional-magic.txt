@@ -1,0 +1,5 @@
+# Frozen extension contract. Spell definitions have their own stable references.
+FFXI_ADDITIONAL_MAGIC 1
+policy legacy62-knowledge-and-recasts-retained extension-owns-single-cast-channel
+policy host60 paid-start interrupt-retains-cost pause-freeze no-offline-recharge
+record XMB1 entries192 stable-spell-id revision fingerprint learned recast

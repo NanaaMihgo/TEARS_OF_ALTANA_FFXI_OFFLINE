@@ -1,0 +1,56 @@
+# Owned bilingual FTABLE76/7 metadata. Authored offline Selbina supply/prices; no resale.
+# Plain DEF or unconditional signed seven attributes only. No hidden/latent/resource effects.
+# Foundational leveling selection; does not complete75 gear, artifact, visuals or original acquisition.
+FFXI_PROGRESSION_ARMOR 1
+12449 gear.progression.brass.cap 11 0010 004b77e6 5 0 0 0 0 0 0 0 367
+12577 gear.progression.brass.harness 11 0020 004b77e6 10 0 0 0 0 0 0 0 734
+12705 gear.progression.brass.mittens 11 0040 004b77e6 3 0 0 0 0 0 0 0 317
+12833 gear.progression.brass.subligar 11 0080 004b77e6 7 0 0 0 0 0 0 0 417
+12961 gear.progression.brass.leggings 11 0100 004b77e6 3 0 0 0 0 0 0 0 317
+12473 gear.progression.poets.circlet 12 0010 007f8d7c 5 0 0 0 0 0 0 0 413
+12601 gear.progression.linen.robe 12 0020 007f8d7c 10 0 0 0 0 0 0 0 826
+12729 gear.progression.linen.cuffs 12 0040 007f8d7c 3 0 0 0 0 0 0 0 363
+12857 gear.progression.linen.slops 12 0080 007f8d7c 7 0 0 0 0 0 0 0 463
+12985 gear.progression.holly.clogs 12 0100 007f8d7c 3 0 0 0 0 0 0 0 363
+12455 gear.progression.beetle.mask 21 0010 004b77e6 9 0 0 0 0 0 0 0 1107
+12583 gear.progression.beetle.harness 21 0020 004b77e6 17 0 0 0 0 0 0 0 2189
+12711 gear.progression.beetle.mittens 21 0040 004b77e6 6 0 0 0 0 0 0 0 1032
+12835 gear.progression.beetle.subligar 21 0080 004b77e6 12 0 0 0 0 0 0 0 1182
+12967 gear.progression.beetle.leggings 21 0100 004b77e6 5 0 0 0 0 0 0 0 1007
+12474 gear.progression.wool.hat 28 0010 007f8d7c 9 0 0 0 0 0 0 0 1793
+12602 gear.progression.wool.robe 28 0020 007f8d7c 18 0 0 0 0 0 0 0 3586
+12730 gear.progression.wool.cuffs 28 0040 007f8d7c 6 0 0 0 0 0 0 0 1718
+12858 gear.progression.wool.slops 28 0080 007f8d7c 13 0 0 0 0 0 0 0 1893
+12986 gear.progression.chestnut.sabots 28 0100 007f8d7c 5 0 0 0 0 0 0 0 1693
+12450 gear.progression.padded.cap 35 0010 004b77e6 12 0 0 0 0 0 0 0 2750
+12578 gear.progression.padded.armor 35 0020 004b77e6 24 0 0 0 0 0 0 0 5500
+12706 gear.progression.iron.mittens 35 0040 004b77e6 8 0 0 0 0 0 0 0 2650
+12836 gear.progression.iron.subligar 35 0080 004b77e6 17 0 0 0 0 0 0 0 2875
+12962 gear.progression.leggings 35 0100 004b77e6 7 0 0 0 0 0 0 0 2625
+12442 gear.progression.studded.bandana 30 0010 004b7fe2 11 0 0 0 0 0 0 0 2075
+12570 gear.progression.studded.vest 30 0020 004b7fe2 22 0 0 0 0 0 0 0 4150
+12698 gear.progression.studded.gloves 30 0040 004b7fe2 7 0 0 0 0 0 0 0 1975
+12826 gear.progression.studded.trousers 30 0080 004b7fe2 16 0 0 0 0 0 0 0 2200
+12954 gear.progression.studded.boots 30 0100 004b7fe2 6 0 0 0 0 0 0 0 1950
+12417 gear.progression.mythril.sallet 49 0010 00000182 20 0 0 0 0 0 0 0 5302
+12545 gear.progression.mythril.breastplate 49 0020 00000182 39 0 0 0 0 0 0 0 10579
+12673 gear.progression.mythril.gauntlets 49 0040 00000182 13 0 0 0 0 0 0 0 5127
+12801 gear.progression.mythril.cuisses 49 0080 00000182 28 0 0 0 0 0 0 0 5502
+12929 gear.progression.mythril.leggings 49 0100 00000182 11 0 0 0 0 0 0 0 5077
+12467 gear.progression.wool.cap 48 0010 006fc6ec 16 0 0 0 0 0 0 0 5008
+12595 gear.progression.wool.gambison 48 0020 006fc6ec 31 0 0 0 0 0 0 0 9991
+12723 gear.progression.wool.bracers 48 0040 006fc6ec 10 0 0 0 0 0 0 0 4858
+12851 gear.progression.wool.hose 48 0080 006fc6ec 22 0 0 0 0 0 0 0 5158
+12979 gear.progression.wool.socks 48 0100 006fc6ec 9 0 0 0 0 0 0 0 4833
+12476 gear.progression.silk.hat 53 0010 007f8d7c 17 0 0 0 0 0 0 0 6043
+12604 gear.progression.silk.coat 53 0020 007f8d7c 33 0 0 0 0 0 0 0 12061
+12732 gear.progression.silk.cuffs 53 0040 007f8d7c 11 0 0 0 0 0 0 0 5893
+12860 gear.progression.silk.slops 53 0080 007f8d7c 23 0 0 0 0 0 0 0 6193
+12988 gear.progression.pigaches 53 0100 007f8d7c 9 0 0 0 0 0 0 0 5843
+12427 gear.progression.bascinet 59 0010 00003382 23 0 0 0 0 0 0 0 7537
+12596 gear.progression.battle.jupon 65 0020 006fc6ec 36 0 1 0 0 0 0 0 17800
+12852 gear.progression.battle.hose 61 0080 006fc6ec 25 0 0 0 1 0 0 0 8067
+13985 gear.progression.platinum.bangles 70 0040 007f8d7c 14 0 0 0 0 0 0 0 10150
+14288 gear.progression.clowns.subligar 70 0080 004b77e6 29 0 0 0 0 0 0 4 10525
+11344 gear.progression.styrne.byrnie 62 0020 00003382 42 2 0 2 0 0 0 0 16426
+11346 gear.progression.vela.justaucorps 62 0020 00318438 34 0 0 0 0 2 2 2 16226

@@ -1,0 +1,5 @@
+# Authored controller; actor identity and observed HP/threshold have separate evidence.
+FFXI_RANK7_COMBAT 1
+action 1 1 enemy.marauder.hundred-fists 100 0x010641c9 threshold-percent50 shared-mnk-special once-per-attempt
+policy host-ticks pause-freeze activation-requires-can-act paid-recast retain-on-restart no-player-resource-reset death-or-withdraw-retire
+policy ordinary-melee-cycle shared-hundred-fists-quarter-delay no-generic-damage-button

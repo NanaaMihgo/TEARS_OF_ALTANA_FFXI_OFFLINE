@@ -1,0 +1,55 @@
+# Story and campaign
+
+The engine is its own server: it decides which step of a mission or quest
+you are on and which cutscene plays next, and it plays the cutscenes from
+the event scripts and dialogue of your own install. Event scripts are
+baked into a private events cache (`events` example, `FFXI_EVENTS`); no
+dialogue or script bytes are in the repository.
+
+## How a story step works
+
+- **Steps** are host state in the save, kept by the modules of
+  `crates/world-core/src/` (`nation_mission`, `sandoria_events`,
+  `nation_events`, `zilart_missions`, `cop_missions`, `toau_missions`,
+  `crystal_war`, `wotg`, `soa`, `abyssea`, `coalition`, `quests`). Which
+  event a step plays, its parameters and what it grants come from the
+  original event banks and, since the emulator data was allowed, from
+  LandSandBoat's mission and quest scripts read as data
+  (`content/lsb/story-steps.tsv`, `wotg-steps.tsv`, `soa.tsv`, ...).
+- **Cutscenes** run on the engine's event interpreter. A scene is
+  *certified* when the viewer can run it headless to its end with every
+  actor, message and placement resolved (`--verify-event`,
+  `--verify-mission`); about 700 scenes are certified.
+- **Battlefields and instances** are areas entered by an event, with their
+  opponents called up as quest monsters.
+- **Gates.** Retail prerequisites are kept: the [S] areas open at Wings of
+  the Goddess mission 1 at a Cavernous Maw; WotG and SoA missions wait for
+  their nation quests and imprimaturs.
+
+## Storylines
+
+| Storyline | State |
+|---|---|
+| Nation missions | San d'Oria 1-1 to 9-2 on the original events; the early Bastok and Windurst ranks |
+| Rise of the Zilart | On the original events where the step is in the event's own zone; battlefields with their opponents |
+| Chains of Promathia | The chapters with their areas, teleports and battles; the steps are engine-authored, not yet on the original events |
+| Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |
+| Wings of the Goddess | Missions 1-36, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
+| Seekers of Adoulin | 1-1 to 3-6-2, Waypoints, Children of the Rune, Dances with Luopans |
+| Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights |
+| Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |
+
+## Engine-authored content
+
+Where the original story depends on something neither the install nor
+LandSandBoat holds, the engine adds its own, marked ENGINE-AUTHORED:
+
+- **Coalition Assignments** (`world_core::coalition`): ten completed
+  assignments meet Seekers of Adoulin 1-6's imprimatur gate.
+- The battles of some instances (Ghoyu's Reverie, Everbloom Hollow) at the
+  original rows.
+- Text stand-ins for the few events missing from the install's banks.
+
+Progress beyond what older builds can read is kept in sidecar files beside
+the save (for example `.coalition`, `.crafts`, `.fishing`), which older
+builds leave alone.

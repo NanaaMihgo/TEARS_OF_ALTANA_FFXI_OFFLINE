@@ -1,0 +1,7 @@
+# Zones whose owned door models `bake_field_doors <out> <zone>...` bakes (FFXI_DATA_DIR set).
+# One inclusive range <first>-<last> or a single zone per line; the builder expands them in order.
+1-228
+230-258
+272
+273
+288-292

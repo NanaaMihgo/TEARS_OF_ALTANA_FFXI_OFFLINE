@@ -1,0 +1,65 @@
+# World steps other groups depend on
+
+A contract between the world group (the area catalog and its zone bundles) and
+the groups that read it. The builder (`scripts/build-game.py`) fails a step
+whose dep has no record in `DIR/.build/` with `needs <step>`, so these names
+must exist exactly as written once the world group lands.
+
+## `world:catalog`
+
+One step (or the last step of the world group, depending on all the others)
+whose finished outputs, in the package root, are:
+
+- `world.areas` (the catalog `play.sh` opens), `rank-ten.connections`,
+  `jungle.connections`;
+- every row file the catalog names (`*.area`, `*.creatures`, `*.presentation`,
+  and the rest), and the zone bundles (`*.bin`) they name;
+- `models/` and `models-field/` (the rigs the `*.creatures` files name; real
+  folders, not symlinks).
+
+Among the bundles, `ui/title.scenery` names six by their top-level file names
+(relative to `ui/`): `rulude-raw.bin`, `latheine-corrected.bin`,
+`windurst-woods-play.bin`, `ronfaure.bin`, `whitegate.bin`, `romaeve.bin`. If the
+world group names them differently, change column 2 of
+`scripts/game-recipe/title.scenery`.
+
+Steps that depend on it:
+
+| Step | Reads |
+|---|---|
+| `frontend:ui/zone.lines` | `world.areas`, `rank-ten.connections`, the bundles |
+| `frontend:ui/title.scenery` | the six bundles above (checked to exist) |
+| `events:events/scenes.providers` | `world.areas` and its rows (run with cwd = the package) |
+| `certify:events/strict-scenes.txt` | everything above, plus `models/`, `models-field/` |
+
+The world group may depend on the event rigs: 214 rows of the catalog's
+`*.creatures` files name `events/creatures/<file>`; that folder is step
+`events:events/creatures/`.
+
+## The world group's side (`scripts/game-recipe/world.py`)
+
+- `world:areas`: copies the catalog text from `scripts/game-recipe/world/`
+  into the package root: `world.areas` and the two `.connections` files. Row
+  files are named after their area (`west-ronfaure.area`, ...); the bundle
+  column keeps the `.bin` names (the six above are unchanged).
+- `world:rigs`: bakes the 333 world rigs (`world-rigs.tsv`) into `models/`
+  (one folder; there is no `models-field/` any more, each rig is
+  `models/<fingerprint>.creature`) and writes the 152 `<area>.creatures`
+  registries (`world-creatures.tsv`). A rig the events group bakes is named by
+  its `events/creatures/<file>` path from `event-creatures.tsv` (153 registry
+  rows, 27 rigs), so this step depends on `events:events/creatures/`.
+- `world:<bundle>` (186 steps, one per `.bin` in column 2 of `world.areas`):
+  the bundle baked from its zone file by the steps in `world-bundles.tsv`
+  (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a
+  failed or changed bundle is redone alone. Intermediates live under
+  `DIR/.build/intermediate/bundles/<bundle>/` and are removed when the step ends.
+- `world:bundles`: no files; done when every `world:<bundle>` is.
+- `world:<area>` (186 steps, one per catalog row, named after its `.area`
+  file): bakes the row's `.area`, `.objective`, `.presentation`, `.loot` and
+  `.shop` (columns 3-7) with `world_plan bake` from their text plans
+  `scripts/game-recipe/world/<file>-plan`, the install's entity-name and
+  area-name tables, the row's bundle (scene, collision, bundled rigs) and the
+  rigs the row's `.creatures` registry names. Needs `world:<bundle>` and
+  `world:rigs`. The plans hold only authored fields (`asset_cache::world_plan`);
+  `world_plan export` writes them from baked files and checks the round trip.
+- `world:catalog`: no files of its own; done when the steps above are.

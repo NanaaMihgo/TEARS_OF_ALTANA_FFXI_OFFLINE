@@ -1,0 +1,5 @@
+# Authored offline mission flow; owned actor identities verified separately.
+FFXI_ROYAL_MISSIONS 1
+policy rank6-epilogue-required full-three-skeleton-battle decipher7200-host-ticks atomic40000gil garden-chalvatot-readable-event field-attempt54000-no-transport needles1000-split-living-los-range10-period1800-low30percent900 royal-casters2-paid tomb-H8-guard-radius2-height4.2 inner-entry-92/-9/60 outer-latch-73.5/-7.5/60 permanent-earned-door-access
+1|1|sandoria.leautes.last.wishes|Leaute's Last Wishes|The Shadow Lord epilogue|Dreamrose; Piece of paper
+2|1|sandoria.ranperres.final.rest|Ranperre's Final Rest|Leaute's Last Wishes|Ancient San d'Orian book; Rank7;40000gil

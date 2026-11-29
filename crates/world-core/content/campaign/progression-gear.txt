@@ -1,0 +1,17 @@
+# Explicit offline NPC alternatives. Existing placements/routes stay unchanged.
+# Preserve every predecessor offer; new equipment is purchased, never granted.
+FFXI_PROGRESSION_GEAR 1
+supplier weapons 244 17776714
+supplier armor 248 17793038
+stock 17776714 16392 1200 120
+stock 17776714 16399 15488 1500
+stock 17776714 16451 1500 150
+stock 17776714 16467 14560 1400
+stock 17776714 16518 31000 3000
+stock 17776714 16566 1000 100
+stock 17776714 17025 800 80
+stock 17776714 17061 6256 600
+stock 17776714 17090 1500 150
+stock 17776714 17098 37440 3700
+stock 17793038 4528 300 0
+policy new-stock no-resale complete-exclusive-suppliers adopted-MEL1-ATS1-EQP1 no-grants no-refill preserve-old-identities

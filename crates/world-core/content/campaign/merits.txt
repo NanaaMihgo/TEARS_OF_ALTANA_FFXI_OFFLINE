@@ -1,0 +1,61 @@
+# Earned-merit pool and the Group-2 rows every earlier batch deferred.
+# Everything here is authored offline policy: the dictionary pages these rows come
+# from record no point rate, no cap and no potency number (see
+# docs/LEVEL75_LEDGER.md), so the rate, caps, costs and every magnitude below are
+# engine policy, not retail truth. Points are earned only by ordinary level-75
+# play: the main job must have reached the level-75 cap and the cap in force must
+# be that cap, so the level-50 campaign cap banks nothing. Nothing is granted by a
+# command, a job change or a level.
+FFXI_MERITS 1
+record MRT1 revision1 group2-and-group1 earned-not-granted no-retail-numbers
+policy points-per-post-cap-exp10000 pool-cap30 per-row-cost1 residual-kept-in-partial
+policy spend-at-home-job-station main-job-only respec-refunds-current-job
+policy group-two-level75 earned-only-by-main75-play level50-cap-earns-nothing
+policy group-one-evasion-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-evasion cap4 plus1-evasion-skill-per-rank authored-values shared-across-main-jobs
+policy group-one-hp-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-hp cap8 plus10-maximum-hp-per-rank authored-values shared-across-main-jobs
+policy group-one-mp-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-mp cap8 plus10-maximum-mp-per-rank authored-values shared-across-main-jobs
+policy group-one-enhancing-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-enhancing cap8 plus3-enhancing-skill-per-rank player-stoneskin-only authored-values shared-across-main-jobs
+policy group-one-enfeebling-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-enfeebling cap8 plus2-resist-percent-per-rank player-enfeebling-spells-only authored-values shared-across-main-jobs
+policy group-one-elemental-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-elemental cap8 plus2-magic-attack-percent-per-rank elemental-player-spells-only authored-values shared-across-main-jobs
+policy group-one-healing-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-healing cap8 plus2-healing-potency-percent-per-rank player-direct-heals-only authored-values shared-across-main-jobs
+policy group-one-divine-level75 earned-only-by-main75-play home-job-station shared-earned-pool
+policy group-one-divine cap8 plus2-magic-attack-percent-per-rank player-banish-holy-only authored-values shared-across-main-jobs
+policy one-allocation-per-row no-free-grants no-new-rng
+policy recipient-debuff-shared-field feint-and-aurasteal-share-evasion-down
+policy group-two-diaiii RDM-only earned-main75-point-allocation-authorizes-dia-iii authored-offline-effect
+policy group-two-slowii RDM-only earned-main75-point-allocation-authorizes-slow-ii authored-offline-effect
+policy group-two-paralyzeii RDM-only earned-main75-point-allocation-authorizes-paralyze-ii authored-offline-effect
+# Official category existence: the Dec. 13, 2005 update lists HP/MP and
+# Attributes. The first general HP/MP category uses authored offline bounds.
+policy general-attributes-category max-8-ranks +1-STR-per-rank authored-values
+policy general-vitality-category max-8-ranks +1-VIT-per-rank chakra-2-HP-per-VIT authored-values
+policy general-dexterity-category max-8-ranks +1-DEX-per-rank melee-accuracy-and-critical-hit-effects use-shared-attribute-path authored-values
+policy general-secondary-attributes max-8-ranks +1-AGI-INT-MND-CHR-per-rank AGI-evasion-ranged-accuracy INT-one-percent-magic-attack-per-eight-INT-merit-ranks MND-Stoneskin-ChiBlast CHR-DancingEdge-WSC authored-values
+category group2 WAR cap4
+category group2 MNK cap4
+category group2 WHM cap2
+category group2 THF cap3
+category group2 RDM cap3
+row warriorscharge WAR ability recast300 cost1 percent30
+row tomahawk WAR ability recast180 cost1 value150
+row savagery WAR trait cost1 percent15
+row aggressiveaim WAR trait cost1 accuracy15
+row mantra MNK ability recast300 duration1800 cost1 percent25
+row formlessstrikes MNK ability recast600 duration1800 cost1 accuracy15
+row invigorate MNK trait cost1 percent25
+row penance MNK trait cost1 percent25
+row martyr WHM ability recast600 cost1 percent20 hp-cost10
+row devotion WHM ability recast600 cost1 value60 mp-price30
+row assassinscharge THF ability recast300 cost1 percent50
+row feint THF ability recast120 duration900 cost1 percent40
+row aurasteal THF trait duration600 cost1 percent40
+row diaiii RDM trait cost1 value1
+row slowii RDM trait cost1 value1
+row paralyzeii RDM trait cost1 value1

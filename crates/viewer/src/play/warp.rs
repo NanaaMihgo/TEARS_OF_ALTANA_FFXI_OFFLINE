@@ -1,0 +1,118 @@
+//! re751: the Home Point, Survival Guide and outpost teleporter menus,
+//! projected from the authority's `State::warp_menu` while a site's dialogue
+//! is open. A chosen row is one `Command::Warp`; the host then carries the
+//! warp out (the world loading screen shows the arrival).
+use super::*;
+use ui::game::{Hit, Modal, ServiceChoice};
+use world_core::warp_network::{Choice, Menu};
+
+impl PlayState {
+    fn warp_rows(menu: &Menu) -> Vec<ServiceChoice> {
+        menu.entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| ServiceChoice {
+                id: i.min(255) as u8,
+                label: e.label.clone(),
+                blocker: e.blocker.clone(),
+            })
+            .collect()
+    }
+    pub(super) fn warp_modal(&self) -> Option<Modal> {
+        let menu = self.warp_menu()?;
+        let rows = Self::warp_rows(&menu);
+        let mut lines = menu.lines.clone();
+        if let Some(notice) = &self.notice {
+            lines.insert(0, notice.clone());
+        }
+        Some(Modal::Warp {
+            title: menu.title,
+            lines,
+            selected: self.warp_selected.min(rows.len().saturating_sub(1) as u16),
+            rows,
+        })
+    }
+    fn warp_action(&mut self, index: usize) -> bool {
+        let Some(menu) = self.warp_menu() else {
+            return false;
+        };
+        let Some(entry) = menu.entries.get(index) else {
+            return false;
+        };
+        if let Some(reason) = &entry.blocker {
+            self.set_notice(Some(reason.clone()));
+            return false;
+        }
+        let choice = entry.choice;
+        let label = entry.label.clone();
+        let changed = self.command(Command::Warp(choice));
+        let notice = Some(if changed {
+            self.warp_selected = 0;
+            match choice {
+                Choice::SetHome => world_core::warp_network::text::SET_DONE.into(),
+                Choice::Go(key) if key.network == world_core::warp_network::Network::Outpost => {
+                    world_core::warp_network::text::OUTPOST_JOURNEY.into()
+                }
+                Choice::Go(_) => format!("Teleporting to {label}."),
+                // re803: the authority's own page names what it did.
+                Choice::Abyssea(_) => label,
+                // re817: the crystal trade: the new stock line.
+                Choice::Kinetic => self
+                    .warp_menu()
+                    .and_then(|m| m.lines.last().cloned())
+                    .unwrap_or(label),
+                // re839: a coalition desk row: the row taken.
+                Choice::Coalition(_) => label,
+            }
+        } else {
+            self.warp_blocker(choice)
+                .unwrap_or_else(|| "Stop moving, then choose again.".into())
+        });
+        self.set_notice(notice);
+        changed
+    }
+    pub(super) fn warp_key(&mut self, key: KeyCode) -> KeyAction {
+        let count = self.warp_menu().map_or(0, |m| m.entries.len()) as u16;
+        let last = count.saturating_sub(1);
+        match key {
+            KeyCode::Escape => {
+                self.warp_selected = 0;
+                self.notice = None;
+                self.close_dialogue();
+            }
+            KeyCode::ArrowUp | KeyCode::KeyW => {
+                self.warp_selected = self.warp_selected.min(last).saturating_sub(1);
+            }
+            KeyCode::ArrowDown | KeyCode::KeyS => {
+                self.warp_selected = (self.warp_selected + 1).min(last);
+            }
+            KeyCode::PageUp => {
+                self.warp_selected = self
+                    .warp_selected
+                    .min(last)
+                    .saturating_sub(ui::game::WARP_ROWS as u16);
+            }
+            KeyCode::PageDown => {
+                self.warp_selected = (self.warp_selected + ui::game::WARP_ROWS as u16).min(last);
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
+                self.warp_action(usize::from(self.warp_selected.min(last)));
+            }
+            _ => {}
+        }
+        KeyAction::Handled
+    }
+    pub(super) fn warp_hit(&mut self, shown: &Modal, hit: Hit) -> bool {
+        match hit {
+            Hit::PassageAction(id)
+                if matches!(shown, Modal::Warp { rows, .. }
+                    if rows.iter().any(|r| r.id == id && r.blocker.is_none())) =>
+            {
+                self.warp_selected = u16::from(id);
+                self.warp_action(usize::from(id))
+            }
+            Hit::PassageClose => self.warp_key(KeyCode::Escape) == KeyAction::Handled,
+            _ => false,
+        }
+    }
+}

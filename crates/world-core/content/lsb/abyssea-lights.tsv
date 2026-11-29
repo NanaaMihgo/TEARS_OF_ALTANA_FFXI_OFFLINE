@@ -1,0 +1,478 @@
+# FFXI New Engine: LandSandBoat's Abyssea lights (re810, world_core::abyssea_atma).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the data tables of
+# scripts/globals/abyssea/lights.lua (lightInfo, the magical weapon skills,
+# the names with their own drop rates), scripts/globals/abyssea.lua
+# (lightData: each light's cap and highest message tier) and
+# settings/default/main.lua (ABYSSEA_LIGHTS_DROP_RATE).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those values only (no code); see docs/research/provenance.md (re810).
+# Derived by <work-dir>/re810/py/gen_lights.py; values unchanged.
+# Rows (tab-separated):
+#   rate     percent          the drop chance of a light (the setting).
+#   cap      light cap tier   a light's cap and its highest message tier
+#                             (PEARL GOLDEN SILVERY EBON AZURE RUBY AMBER).
+#   magic-ws id...            weapon skills whose killing blow counts as a
+#                             magical weapon skill (amber); any other
+#                             weapon skill is physical (ruby).
+#   pearl-2  name             pearlescent light at 2 % (others: half rate).
+#   azure-100 name            azure light always (100 %).
+#   light    zone name azure pearl ruby amber
+#                             the amount a defeat by magic (azure), a melee
+#                             or ranged blow (pearl), a physical weapon
+#                             skill (ruby) or a magical one (amber) gives;
+#                             100 and 50 are LandSandBoat's random amounts.
+rate	80
+cap	PEARL	230	2
+cap	GOLDEN	200	2
+cap	SILVERY	200	2
+cap	EBON	200	2
+cap	AZURE	255	4
+cap	RUBY	255	4
+cap	AMBER	255	4
+magic-ws	19	20	30	33	34	36	37	47	50	51	58	74	76	97	98	107	113	114	130	131	132	133	139	146	147	148	149	160	161	172	177	178	179	180	186	187	188	189	192	208	217	218	220
+pearl-2	Ab xzomit
+pearl-2	Gneiss Leech
+pearl-2	Highland Treant
+pearl-2	Irate Sheep
+pearl-2	Luison
+azure-100	Cluckatrice
+azure-100	Pachypodium
+azure-100	Gully Clionid
+azure-100	Amuckatrice
+azure-100	Camelopardalis
+light	15	Ab xzomit	8	5	16	8
+light	15	Cryptonberry Occultist	16	5	16	16
+light	15	Dapifer Imp	16	5	16	16
+light	15	Deep Eye	8	5	8	8
+light	15	Dybbuk	8	5	8	8
+light	15	Ephemeral Clionid	100	5	16	16
+light	15	Ephemeral Limule	16	5	100	0
+light	15	Gneiss Leech	8	5	8	8
+light	15	Gunge Slug	8	5	16	8
+light	15	Hoary Ragwort	8	5	8	8
+light	15	Highland Rafflesia	8	5	16	8
+light	15	Highland Treant	8	5	8	16
+light	15	Ley Clionid	8	5	8	8
+light	15	Licorice	8	5	8	16
+light	15	Mesa Wivre	16	5	8	8
+light	15	Morboling	16	5	8	8
+light	15	Qaitu	16	5	16	8
+light	15	Razorback	8	5	8	8
+light	15	Shadow Funguar	8	5	8	0
+light	15	Shadow Lizard	8	5	8	0
+light	15	Sods Limule	8	5	8	8
+light	15	Tonberry Bedeviler	16	5	8	16
+light	15	Trotting Sapling	8	5	0	8
+light	15	Viridis Wyvern	8	5	16	16
+light	15	Ypotryll	8	5	16	16
+light	15	Alkonost	16	16	16	16
+light	15	Arimaspi	16	16	16	16
+light	15	Ashtaerh the Gallvexed	16	16	16	16
+light	15	Bakka	16	16	16	16
+light	15	Balaur	16	16	16	16
+light	15	Bloodeye Vileberry	16	16	16	16
+light	15	Bloodguzzler	16	16	16	16
+light	15	Bombadeel	16	16	16	16
+light	15	Clingy Clare	16	16	16	16
+light	15	Eccentric Eve	16	16	16	16
+light	15	Fistule	16	16	16	16
+light	15	Fear Gorta	16	16	16	16
+light	15	Gangly Gean	16	16	16	16
+light	15	Guimauve	16	16	16	16
+light	15	Hexenpilz	16	16	16	16
+light	15	Keratyrannos	16	16	16	16
+light	15	Khalamari	16	16	16	16
+light	15	Kukulkan	16	16	16	16
+light	15	Lentor	16	16	16	16
+light	15	Pavan	8	5	16	100
+light	15	Raskovnik	16	16	16	16
+light	15	Sarcophilus	16	16	16	16
+light	15	Siranpa-Kamuy	16	16	16	16
+light	15	Tonberry Lieje	16	16	16	16
+light	15	Turul	16	16	16	16
+light	15	Meanderer	16	16	16	16
+light	15	Depths Digester	16	16	16	16
+light	15	Hadal Satiator	16	16	16	16
+light	132	Angler Tiger	8	5	8	8
+light	132	Bathyal Gigas	8	5	8	8
+light	132	Black Merino	8	5	8	8
+light	132	Brae Opo Opo	8	5	8	8
+light	132	Cankercap	8	5	8	8
+light	132	Crapaudy	8	5	8	8
+light	132	Crepuscule Puk	8	5	8	8
+light	132	Demersal Gigas	8	5	8	8
+light	132	Ephemeral Clionid	100	5	16	16
+light	132	Ephemeral Limule	16	5	100	8
+light	132	Farfadet	8	5	8	8
+light	132	Geier	8	5	8	8
+light	132	Gigadaphnia	8	5	8	8
+light	132	Great Wasp	8	5	8	8
+light	132	Hadal Gigas	8	5	8	8
+light	132	Hammering Ram	8	5	8	8
+light	132	Irate Sheep	8	5	8	8
+light	132	Luison	8	5	8	8
+light	132	Plateau Glider	8	5	8	8
+light	132	Plateau Hare	8	5	8	8
+light	132	Poroggo Seducteur	8	5	8	8
+light	132	Psychopomp	8	5	8	8
+light	132	Rock Grinder	8	5	8	8
+light	132	Sentinel Crab	8	5	8	8
+light	132	Veld Clionid	8	5	8	8
+light	132	Akash	50	5	16	100
+light	132	Adamastor	16	16	16	16
+light	132	Baba Yaga	16	16	16	16
+light	132	Briareus	16	16	16	16
+light	132	Carabosse	16	16	16	16
+light	132	Chasmic Hornet	16	16	16	16
+light	132	Dozing Dorian	16	16	16	16
+light	132	Grandgousier	16	16	16	16
+light	132	Hadhayosh	16	16	16	16
+light	132	Irrlicht	16	16	16	16
+light	132	Karkinos	16	16	16	16
+light	132	Keesha Poppo	16	16	16	16
+light	132	La Theine Liege	16	16	16	16
+light	132	Lugarhoo	16	16	16	16
+light	132	Mangy-tailed Marvin	16	16	16	16
+light	132	Megamaw Mikey	16	16	16	16
+light	132	Megantereon	16	16	16	16
+light	132	Nahn	16	16	16	16
+light	132	Ovni	16	16	16	16
+light	132	Nguruvilu	16	16	16	16
+light	132	Pantagruel	16	16	16	16
+light	132	Piasa	16	16	16	16
+light	132	Poroggo Dom Juan	16	16	16	16
+light	132	Toppling Tuber	16	16	16	16
+light	132	Trudging Thomas	16	16	16	16
+light	132	Meditator	16	16	16	16
+light	132	Brooder	16	16	16	16
+light	132	Ruminator	16	16	16	16
+light	45	Beholder	8	5	0	0
+light	45	Canyon Eft	8	5	0	0
+light	45	Canyon Scorpion	8	5	8	0
+light	45	Blood Bat	8	5	8	0
+light	45	Bog Body	8	5	8	0
+light	45	Caoineag	8	5	8	0
+light	45	Cluckatrice	8	5	8	0
+light	45	Hieracosphinx	8	5	8	0
+light	45	Jaguarundi	8	5	8	0
+light	45	Lamenter	8	5	8	0
+light	45	Naul	8	5	8	8
+light	45	Nematocera	8	5	8	0
+light	45	Pachypodium	8	5	0	0
+light	45	Thalassinon	8	5	8	8
+light	45	Vermes Carnium	8	5	8	8
+light	45	Wiederganger	8	5	8	0
+light	45	Gully Clionid	8	5	0	0
+light	45	Gulch Limule	8	5	0	0
+light	45	Ephemeral Clionid	100	5	16	16
+light	45	Ephemeral Limule	16	5	100	16
+light	45	Sturdy Pyxis	8	5	0	0
+light	45	Bhumi	16	5	16	100
+light	45	Abas	16	16	16	16
+light	45	Adze	16	16	16	16
+light	45	Alectryon	16	16	16	16
+light	45	Cannered Noz	16	16	16	16
+light	45	Chloris	16	16	16	16
+light	45	Chukwa	16	16	16	16
+light	45	Cuelebre	16	16	16	16
+light	45	Gancanagh	16	16	16	16
+light	45	Glavoid	16	16	16	16
+light	45	Hedetet	16	16	16	16
+light	45	Halimede	16	16	16	16
+light	45	Iratham	16	16	16	16
+light	45	Lachrymater	16	16	16	16
+light	45	Lacovie	16	16	16	16
+light	45	Manananggal	16	16	16	16
+light	45	Mictlantecuhtli	16	16	16	16
+light	45	Minhocao	16	16	16	16
+light	45	Muscaliet	16	16	16	16
+light	45	Myrmecoleon	16	16	16	16
+light	45	Ophanim	16	16	16	16
+light	45	Quetzalli	16	16	16	16
+light	45	Rubicund Adenium	16	16	16	16
+light	45	Tefenet	16	16	16	16
+light	45	Treble Noctules	16	16	16	16
+light	45	Vetehinen	16	16	16	16
+light	45	Hungerer	16	16	16	16
+light	45	Yearner	16	16	16	16
+light	45	Usurper	16	16	16	16
+light	216	Abyssobugard	8	5	8	16
+light	216	Atrociraptor	8	5	8	8
+light	216	Ancient Orobon	0	5	16	8
+light	216	Squib	0	5	8	8
+light	216	Coastal Colibri	8	5	0	8
+light	216	Frigatebird	8	5	8	8
+light	216	Slasher	8	5	8	8
+light	216	Overking Apkallu	0	5	0	16
+light	216	Buzzfly	8	5	8	8
+light	216	Gasher	8	5	8	8
+light	216	Maritime Peiste	16	5	8	8
+light	216	Escarp Murex	8	5	0	8
+light	216	Ephemeral Murex	100	5	16	16
+light	216	Protoamoeban	8	5	8	8
+light	216	Ephemeral Amoeban	16	5	50	16
+light	216	Orapodium	8	5	8	0
+light	216	Gore Bats	0	5	8	8
+light	216	Observer	8	5	8	8
+light	216	Dynamo Cluster	0	5	8	8
+light	216	Boartrap	8	5	8	0
+light	216	Limestone Hare	8	5	8	0
+light	216	Shore Spider	8	5	0	8
+light	216	Dusk Lizard	8	5	8	8
+light	216	Abyssic Cluster	16	5	16	16
+light	216	Amhuluk	16	5	16	16
+light	216	Asanbosam	16	5	16	16
+light	216	Athamas	16	5	16	16
+light	216	Avalerion	16	5	16	16
+light	216	Cep-Kamuy	16	5	16	16
+light	216	Cirein-croin	16	5	16	16
+light	216	Flame Skimmer	16	5	16	16
+light	216	Funereal Apkallu	16	5	16	16
+light	216	Gukumatz	16	5	16	16
+light	216	Heqet	16	5	16	16
+light	216	Ironclad Observer	16	5	16	16
+light	216	Ironclad Pulverizer	16	5	16	16
+light	216	Ironclad Severer	16	5	16	16
+light	216	Jala	16	5	16	128
+light	216	Karkatakam	16	5	16	16
+light	216	Manohra	16	5	16	16
+light	216	Minax Bugard	16	5	16	16
+light	216	Nehebkau	16	5	16	16
+light	216	Nonno	16	5	16	16
+light	216	Npfundlwa	16	5	16	16
+light	216	Sirrush	16	5	16	16
+light	216	Sobek	16	5	16	16
+light	216	Tuskertrap	16	5	16	16
+light	216	Mi'ghrah	16	16	16	16
+light	216	Mx'ghrah	16	16	16	16
+light	216	Tristitia	16	16	16	16
+light	217	Aestutaur	8	5	8	0
+light	217	Blademaw Pugil	8	5	8	0
+light	217	Clammy Imp	0	5	8	8
+light	217	Coccinelle	8	5	8	8
+light	217	Devegetator	0	5	8	0
+light	217	Gruesome Gargouille	0	5	8	0
+light	217	Helter-skelter	8	5	8	8
+light	217	Jasconius	8	5	8	0
+light	217	Peapuk	8	5	8	8
+light	217	Pneumaflayer	8	5	8	8
+light	217	Russet Rarab	8	5	8	0
+light	217	Shewriwhile	8	5	8	8
+light	217	Slough Bats	8	5	0	8
+light	217	Speltercap	8	5	8	8
+light	217	Spitting Spider	8	5	8	8
+light	217	Wily Opo-opo	0	5	8	8
+light	217	Slaughterous Smilodon	8	5	0	8
+light	217	Morose Marid	0	5	8	0
+light	217	River Murex	8	5	0	8
+light	217	Ephemeral Murex	16	5	16	16
+light	217	Stream Amoeban	8	5	8	0
+light	217	Ephemeral Amoeban	16	5	16	16
+light	217	Armillaria	16	5	16	16
+light	217	Ayravata	16	5	16	16
+light	217	Bukhis	16	5	16	16
+light	217	Chhir Batti	16	5	16	16
+light	217	Div-e Sepid	16	5	16	16
+light	217	Durinn	16	5	16	16
+light	217	Dvalinn	16	5	16	16
+light	217	Fulmotondro	16	5	16	16
+light	217	Gnawtooth Gary	16	5	16	16
+light	217	Hanuman	16	5	16	16
+light	217	Hrosshvalur	16	5	16	16
+light	217	Iktomi	16	5	16	16
+light	217	Iku-Turso	16	5	16	16
+light	217	Ironclad Executioner	16	5	16	16
+light	217	Kadraeth the Hatespawn	16	5	16	16
+light	217	Karkadann	16	5	16	16
+light	217	Khalkotaur	16	5	16	16
+light	217	Lord Varney	16	5	16	16
+light	217	Pascerpot	16	5	16	16
+light	217	Quasimodo	16	5	16	16
+light	217	Rakshas	16	5	16	16
+light	217	Seps	16	5	16	16
+light	217	Sedna	16	5	16	16
+light	217	Sippoy	16	5	16	16
+light	217	Xan	16	5	16	16
+light	217	Vu'zdei	16	16	16	16
+light	217	Hm'Zdei	16	16	16	16
+light	217	Ketea	16	16	16	16
+light	215	Amuckatrice	8	5	8	8
+light	215	Gullycampa	8	5	8	8
+light	215	Hannequet	8	5	8	8
+light	215	Chasm Coeurl	8	5	8	8
+light	215	Ignis Eruca	8	5	8	8
+light	215	Entozoon	0	5	8	8
+light	215	Murrain Chigoe	8	5	0	8
+light	215	Inugami	8	5	8	8
+light	215	Rift Treant	0	5	0	16
+light	215	Defile Scorpion	0	5	8	8
+light	215	Terminus Eft	8	5	8	0
+light	215	Schnitter	8	5	8	8
+light	215	Rift Dragon	8	5	16	0
+light	215	Decayed Flesh	8	5	8	8
+light	215	Treacle Slug	0	5	8	8
+light	215	Rock Murex	8	5	0	8
+light	215	Ephemeral Murex	16	5	16	16
+light	215	Crevice Amoeban	8	5	8	0
+light	215	Ephemeral Amoeban	16	5	16	16
+light	215	Myriadeyes	0	5	8	8
+light	215	Spuk	8	5	8	0
+light	215	Aggressor Antlion	16	5	16	16
+light	215	Amun	16	5	16	16
+light	215	Berstuk	16	5	16	16
+light	215	Blazing Eruca	16	5	16	16
+light	215	Drekavac	16	5	16	16
+light	215	Gaizkin	16	5	16	16
+light	215	Gieremund	16	5	16	16
+light	215	Granite Borer	16	5	16	16
+light	215	Ironclad Cleaver	16	5	16	16
+light	215	Itzpapalotl	16	5	16	16
+light	215	Kampe	16	5	16	16
+light	215	Kharon	16	5	16	16
+light	215	Maahes	16	5	16	16
+light	215	Mielikki	16	5	16	16
+light	215	Nightshade	16	5	16	16
+light	215	Pallid Percy	16	5	16	16
+light	215	Smok	16	5	16	16
+light	215	Svarbhanu	16	5	16	16
+light	215	Tejas	16	5	16	16
+light	215	Titlacauan	16	5	16	16
+light	215	Tunga	16	5	16	16
+light	215	Ulhuadshi	16	5	16	16
+light	215	Warbler	16	5	16	16
+light	215	Wherwetrice	16	5	16	16
+light	215	Whiro	16	5	16	16
+light	215	Yaanei	16	5	16	16
+light	215	At'euvhi	16	16	16	16
+light	215	Es'euvhi	16	16	16	16
+light	215	Lusca	16	16	16	16
+light	254	Baelfyr	16	5	16	16
+light	254	Byrgen	16	5	16	16
+light	254	Deimobugard	8	5	8	8
+light	254	Faunus Wyvern	8	5	8	8
+light	254	Gefyrst	16	5	16	16
+light	254	Glade Wivre	8	5	8	8
+light	254	Glen Crab	8	5	8	8
+light	254	Goblin Meatgrinder	8	5	8	0
+light	254	Goblin Plunderer	0	5	8	8
+light	254	Hillock Murex	8	5	8	8
+light	254	Knoll Clionid	100	5	8	16
+light	254	Monitor	8	5	8	8
+light	254	Peak Pugil	8	5	0	8
+light	254	Pond Amoeban	8	5	8	8
+light	254	Putrid Peapuk	8	5	0	8
+light	254	Seelie	0	5	8	8
+light	254	Sensenmann	8	5	8	8
+light	254	Sinister Seidel	8	5	8	8
+light	254	Stream Limule	8	5	8	8
+light	254	Stygian Djinn	0	5	8	8
+light	254	Ungeweder	16	5	16	16
+light	254	Unseelie	8	5	8	8
+light	254	Alfard	16	5	16	16
+light	254	Amphitrite	16	5	16	16
+light	254	Assailer Chariot	16	5	16	16
+light	254	Azdaja	16	5	16	16
+light	254	Bomblix Flamefinger	16	5	16	16
+light	254	Burstrox Powderpate	16	5	16	16
+light	254	Deelgeed	16	5	16	16
+light	254	Fleshflayer Killakriq	16	5	16	16
+light	254	Fuath	16	5	16	16
+light	254	Ika-Roa	16	5	16	16
+light	254	Ironclad Sunderer	16	5	16	16
+light	254	Jaculus	16	5	16	16
+light	254	Lorelei	16	5	16	16
+light	254	Melo Melo	16	5	16	16
+light	254	Minaruja	16	5	16	16
+light	254	Ningishzida	16	5	16	16
+light	254	Raja	16	5	16	16
+light	254	Rencounter Chariot	16	5	16	16
+light	254	Teekesselchen	16	5	16	16
+light	254	Teugghia	16	5	16	16
+light	254	Xibalba	16	5	16	16
+light	253	Adasaurus	0	5	8	8
+light	253	Benumbed Vodoriga	0	5	8	8
+light	253	Bluffalo	8	5	8	8
+light	253	Ectozoon	8	5	8	8
+light	253	Ermit Imp	8	5	8	0
+light	253	Floe Amoeban	8	5	8	8
+light	253	Hoarmite	8	5	8	8
+light	253	Iceberg Murex	8	5	0	8
+light	253	Mechanical Menace	8	5	8	8
+light	253	Olyphant	8	5	8	8
+light	253	Sierra Tiger	8	5	8	8
+light	253	Snowflake	8	5	0	8
+light	253	Spectator	8	5	8	0
+light	253	Sub-Zero Gear	8	5	8	8
+light	253	Svelldrake	8	5	8	8
+light	253	Verglas Golem	8	5	8	8
+light	253	Anemic Aloysius	16	5	16	16
+light	253	Audumbla	16	5	16	16
+light	253	Apademak	16	5	16	16
+light	253	Awahondo	16	5	16	16
+light	253	Blanga	16	5	16	16
+light	253	Chillwing Hwitti	16	5	16	16
+light	253	Dhorme Khimaira	16	5	16	16
+light	253	Empousa	16	5	16	16
+light	253	Impervious Chariot	16	5	16	16
+light	253	Indrik	16	5	16	16
+light	253	Ironclad Triturator	16	5	16	16
+light	253	Isgebind	16	5	16	16
+light	253	Koghatu	16	5	16	16
+light	253	Kur	16	5	16	16
+light	253	Pantokrator	16	5	16	16
+light	253	Refitted Chariot	16	5	16	16
+light	253	Resheph	16	5	16	16
+light	253	Sisyphus	16	5	16	16
+light	253	Upas-Kamuy	16	5	16	16
+light	253	Veri Selen	16	5	16	16
+light	253	Yaguarogui	16	5	16	16
+light	253	Ice Elemental	16	16	16	16
+light	253	Water Elemental	16	16	16	16
+light	253	Chione	16	16	16	16
+light	253	Ogopogo	16	16	16	16
+light	218	Akrab	8	5	8	8
+light	218	Arid Limule	16	5	100	8
+light	218	Barrens Treant	8	5	8	8
+light	218	Bonfire	8	5	8	8
+light	218	Camelopardalis	5	5	8	8
+light	218	Desert Clionid	8	5	8	8
+light	218	Desert Puk	8	5	8	8
+light	218	Dune Cockatrice	8	5	8	8
+light	218	Dune Manticore	5	5	8	8
+light	218	Ergdrake	8	5	8	8
+light	218	Fear Dearg	8	5	8	8
+light	218	Gastornis	8	5	8	8
+light	218	Manigordo	8	5	8	8
+light	218	Nannakola	8	5	8	8
+light	218	Oasis Amoeban	5	5	8	8
+light	218	Sand Murex	8	0	8	8
+light	218	Sand Sweeper	8	5	8	8
+light	218	Surveyor	8	5	8	8
+light	218	Badlands Crab	8	5	8	8
+light	218	Sand Pugil	8	5	8	8
+light	218	Amarok	16	5	16	16
+light	218	Ansherekh	16	5	16	16
+light	218	Battlerigged Chariot	16	5	16	16
+light	218	Bennu	16	5	16	16
+light	218	Bugul Noz	16	5	16	16
+light	218	Chickcharney	16	5	16	16
+light	218	Cuijatender	16	5	16	16
+light	218	Dragua	16	5	16	16
+light	218	Emperador de Altepa	16	5	16	16
+light	218	Hazhdiha	16	5	16	16
+light	218	Hedjedjet	16	5	16	16
+light	218	Ironclad Smiter	16	5	16	16
+light	218	Long-Barreled Chariot	16	5	16	16
+light	218	Orthrus	16	5	16	16
+light	218	Ouzelum	16	5	16	16
+light	218	Rani	16	5	16	16
+light	218	Sharabha	16	5	16	16
+light	218	Shaula	16	5	16	16
+light	218	Tablilla	16	5	16	16
+light	218	Vadleany	16	5	16	16
+light	218	Waugyl	16	5	16	16
+light	218	Earth Elemental	16	16	16	16
+light	218	Fire Elemental	16	16	16	16
+light	218	Koios	16	16	16	16
+light	218	Brulo	16	16	16	16

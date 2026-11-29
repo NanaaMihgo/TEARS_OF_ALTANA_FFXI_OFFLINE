@@ -1,0 +1,6 @@
+# Owned Hut Door row289 and three mission Orc rows6/7/8. Positions are authored
+# beside the observed owned hut, with an outdoor encounter adaptation.
+0x0108c126 interactable -160 10 74 0.1 0.8
+0x0108c006 hostile -154 10 74 0.3 1.8
+0x0108c007 hostile -154 10 80 0.3 1.8
+0x0108c008 hostile -150 10 80 0.3 1.8

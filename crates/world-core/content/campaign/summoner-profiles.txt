@@ -1,0 +1,20 @@
+# Source-backed summon identities; authored finite stats and ordinary attack timing.
+FFXI_SUMMONER_PROFILES 1
+profile 20 FireSpirit 80 6 100 8 5 240
+profile 21 IceSpirit 80 6 100 8 5 240
+profile 22 AirSpirit 80 6 100 8 5 240
+profile 23 EarthSpirit 80 6 100 8 5 240
+profile 24 ThunderSpirit 80 6 100 8 5 240
+profile 25 WaterSpirit 80 6 100 8 5 240
+profile 26 LightSpirit 80 6 100 8 5 240
+profile 27 DarkSpirit 80 6 100 8 5 240
+profile 28 Fenrir 100 8 80 6 8 240
+profile 29 Ifrit 100 8 80 6 8 240
+profile 30 Titan 110 9 80 6 7 240
+profile 31 Leviathan 100 8 80 6 8 240
+profile 32 Garuda 90 7 80 6 8 240
+profile 33 Shiva 90 7 80 6 8 240
+profile 34 Ramuh 90 7 80 6 8 240
+profile 35 Diabolos 100 8 80 6 8 240
+profile 36 Odin 100 8 0 0 0 240
+profile 37 Alexander 100 8 0 0 0 240

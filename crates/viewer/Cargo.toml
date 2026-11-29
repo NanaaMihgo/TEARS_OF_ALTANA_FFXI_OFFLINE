@@ -1,0 +1,37 @@
+[package]
+name = "viewer"
+version.workspace = true
+edition.workspace = true
+# MIT code; the crate links world-core, so it is GPL-3.0-or-later as a whole (NOTICE).
+license = "MIT AND GPL-3.0-or-later"
+description = "Asset/model/zone viewer and Phase-0 rotating cube demo"
+
+[features]
+lightning-owned-probe = ["asset-cache/lightning-owned-probe", "renderer/lightning-owned-probe"]
+
+[[example]]
+name = "lightning_surface_probe"
+required-features = ["lightning-owned-probe"]
+
+[dependencies]
+engine.workspace = true
+world-core.workspace = true
+renderer.workspace = true
+asset-cache.workspace = true
+formats.workspace = true
+ui.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+bytemuck.workspace = true
+glam.workspace = true
+pollster.workspace = true
+raw-window-handle.workspace = true
+env_logger.workspace = true
+log.workspace = true
+audio.workspace = true
+world-host.workspace = true
+gilrs.workspace = true
+
+# re886: the local time offset for the character select's "Saved" time.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

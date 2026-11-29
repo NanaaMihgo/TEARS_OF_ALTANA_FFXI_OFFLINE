@@ -1,0 +1,10 @@
+# Authored Ranger controller on a retained verified WAR body; not a retail arena association claim.
+# Native testimony1436. Unique existing Qulun Ancient Quadav source, independently authored kill policy.
+FFXI_RANGER_STARS 1
+trial 11 1436 139 3300 0
+source 11 148 0x01094001 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-RNG-controller no-population-mutation
+policy quiver24 paid-aim60ticks repeat180ticks shot80 eagleeye320 once-half-hp range20-los no-refund no-spells
+policy ranged-damage-is-not-melee no-Dread-Spikes-reflection ordinary-arena-melee-retained
+policy preserve-six-PLD-DRK-records no-exp-or-resource-grants

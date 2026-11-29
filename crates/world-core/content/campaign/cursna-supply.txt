@@ -1,0 +1,3 @@
+# Authored offline Valeriano offer; no retail seller or price claim.
+FFXI_CURSNA_SUPPLY 1
+source 1 spell.cursna.southern 230 17719424 4628 gil 3000 no-resale

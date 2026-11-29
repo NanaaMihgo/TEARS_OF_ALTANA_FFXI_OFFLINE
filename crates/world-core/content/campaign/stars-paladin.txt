@@ -1,0 +1,13 @@
+# Independently authored offline PLD trial extension. This does not alter STAR1.
+# Testimony id1432 is provisional pending an owned item audit. The existing
+# Beadeaux Platinum Quadav supplies it on kills; THF uses Steal on that actor.
+# PLD reuses the retained WAR actor/profile in Horlais; Stars progress chooses
+# its independent PLD controller. No actor/population identity is changed.
+# Encounter values, concession and rotation are authored policy.
+FFXI_PALADIN_STARS 1
+trial 7 1432 139 3300 600
+source 7 147 0x01093199 kill 5
+maat 0x0108b019 -156 25.250616 118
+policy reuse-existing-WAR-arena-body-and-profile independent-PLD-controller no-population-mutation
+policy invincible-once-half-hp physical-only1800ticks paid-CureIV-ProtectIV-ShellIV-Holy
+policy preserve-six-job-STAR1-and-MAAT1-identities no-exp-or-resource-grants

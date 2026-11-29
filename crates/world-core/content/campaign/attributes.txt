@@ -1,0 +1,26 @@
+FFXI_ATTRIBUTES 1
+record ATS1 revision1 fixed64 Hume-current-appearance-only no-resource-refill
+stats STR DEX VIT AGI INT MND CHR
+grade A 5 10
+grade B 4 9
+grade C 4 8
+grade D 3 7
+grade E 3 6
+grade F 2 5
+grade G 2 4
+race Hume D D D D D D D
+race Elvaan B E C F F B D
+race Tarutaru F D E C A E D
+race Mithra E A E B D E F
+race Galka C D A E E D F
+job WAR A C D C F F E
+job MNK C B A F G D E
+job WHM D F D E E A C
+job BLM F C F C A E D
+job RDM D D E E C C D
+job THF D A D B C G G
+policy grade-base-plus-floor-scale20-times-level-minus1 floor-each-contribution support-half-selected-earned-level solo-support-suppressed
+policy primary-calculator-accurate-through50 higher-level-linear-extrapolation-uncertain mark-approx no-hp-mp-rule-change
+policy total-base-plus-equipped-signed-modifiers clamp1-through999 equipped-copies-only old-equipment-identities-retained
+policy current-player-and-companions-Hume-stat-profile race-data-not-presentation-support no-gear-grant no-old-save-auto-adoption
+policy stoneskin-completion-mind Chakra-two-times-vitality before-hp-cap full-physical-and-other-magic-consumers-incomplete

@@ -1,0 +1,23 @@
+# MNK hand-to-hand closure for the level 1-75 mainline: the two KickAttacks
+# ranks, Footwork's slower hand-to-hand stance, and the six MartialArts delay
+# tiers. Every magnitude here is an authored offline approximation; the
+# dictionary pages these rows come from record no kick rate, delay or potency
+# number for these families (see docs/LEVEL75_LEDGER.md). KickAttacks and
+# Footwork are main-job only; a support Monk contributes at the campaign's 37
+# cap, which reaches the MartialArts tiers up to the level-31 rank. The frozen
+# TRT1/TRT2 trait sources stay untouched and keep their no-kick records.
+FFXI_MNK_TOOLKIT 1
+record MHH1 revision1 fixed64 MNK-level-gated no-merit no-two-hour no-detection
+policy kick-attacks-extra-unarmed-strike own-saved-roll hand-to-hand-only higher-at-rank2
+policy footwork-delay-ticks96 footwork-kick-percent50 stance-duration1800 main-only-level65
+policy martial-arts-reduction levels1-16-31-46-61-75 matches-campaign-timing
+policy main-level-gate support-applies-at-37-cap footwork-and-kicks-main-only
+tier kickattacks MNK 51 rank1 chance20
+tier kickattacks MNK 71 rank2 chance30
+tier martialarts MNK 1 rank1 delay80
+tier martialarts MNK 16 rank2 delay100
+tier martialarts MNK 31 rank3 delay120
+tier martialarts MNK 46 rank4 delay140
+tier martialarts MNK 61 rank5 delay160
+tier martialarts MNK 75 rank6 delay180
+ability footwork MNK 65 recast18000 duration1800

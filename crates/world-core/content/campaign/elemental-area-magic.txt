@@ -1,0 +1,21 @@
+# Elemental area magic I-III. Owned numeric/name/scroll audit: 2026-10-23.
+# Retains pre-July-2013 MP and cast/recast observations selected by the level75 ledger.
+# Potency, 20m cast range, 10m radius, full damage per engaged target and supplier prices are authored offline policy.
+spell.firaga|1|174|4782|Firaga|71|210|915|0,0,0,28,0,0|FireDamage|95|3360
+spell.firagaii|1|175|4783|Firaga II|158|315|1395|0,0,0,53,0,0|FireDamage|215|12720
+spell.firagaiii|1|176|4784|Firaga III|277|435|1890|0,0,0,69,0,0|FireDamage|435|24840
+spell.blizzaga|1|179|4787|Blizzaga|82|225|990|0,0,0,32,0,0|IceDamage|100|3840
+spell.blizzagaii|1|180|4788|Blizzaga II|175|330|1470|0,0,0,57,0,0|IceDamage|220|13680
+spell.blizzagaiii|1|181|4789|Blizzaga III|299|450|1965|0,0,0,71,0,0|IceDamage|440|25560
+spell.aeroga|1|184|4792|Aeroga|57|180|810|0,0,0,23,0,0|WindDamage|90|2760
+spell.aerogaii|1|185|4793|Aeroga II|138|300|1305|0,0,0,48,0,0|WindDamage|210|11520
+spell.aerogaiii|1|186|4794|Aeroga III|252|405|1785|0,0,0,67,0,0|WindDamage|430|24120
+spell.stonega|1|189|4797|Stonega|37|150|660|0,0,0,15,0,0|EarthDamage|80|1800
+spell.stonegaii|1|190|4798|Stonega II|109|255|1140|0,0,0,40,0,0|EarthDamage|200|9600
+spell.stonegaiii|1|191|4799|Stonega III|211|375|1635|0,0,0,63,0,0|EarthDamage|420|22680
+spell.thundaga|1|194|4802|Thundaga|95|240|1065|0,0,0,36,0,0|LightningDamage|105|4320
+spell.thundagaii|1|195|4803|Thundaga II|193|360|1560|0,0,0,61,0,0|LightningDamage|225|14640
+spell.thundagaiii|1|196|4804|Thundaga III|322|465|2040|0,0,0,73,0,0|LightningDamage|445|26280
+spell.waterga|1|199|4807|Waterga|47|165|735|0,0,0,19,0,0|WaterDamage|85|2280
+spell.watergaii|1|200|4808|Waterga II|123|270|1215|0,0,0,44,0,0|WaterDamage|205|10560
+spell.watergaiii|1|201|4809|Waterga III|231|390|1710|0,0,0,65,0,0|WaterDamage|425|23400

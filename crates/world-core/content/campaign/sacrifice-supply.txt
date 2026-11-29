@@ -1,0 +1,4 @@
+# Offline acquisition convenience; scroll identity 4702 is source-matched.
+FFXI_SACRIFICE_SUPPLY 1
+source 1 spell.sacrifice.mhaura 230 17719424 4702 gil 18000 no-resale authored-offline-price
+policy transfer-one-supported-ailment-to-player solace-transfers-up-to-two-distinct-supported-ailments priority-silence-paralyze-poison-blind-petrify-virus-curse keep-stronger-recipient-effect-preserve-duration

@@ -1,0 +1,13 @@
+# Authored offline Paladin artifact route, not retail names, metadata or acquisition.
+# Source actors already exist in the verified campaign populations. One sword and
+# five armor pieces; armor requires the earned sword. Coffers consume ordinary
+# Palborough/Giddeus chest keys. Every reward is once-only and non-resalable.
+# piece slot item level route area-ordinal actor source key family DEF DMG delay
+FFXI_PALADIN_ARTIFACTS 1
+record PRW1 revision1 fixed32 independent-of-ART1 earned-not-granted
+piece main 40042 50 quest 230 0x010e6061 Endracion none sword 0 34 240
+piece head 40043 52 coffer 143 0x0108f190 Mythril_Seam palborough none 19 0 0
+piece body 40044 58 encounter 141 0x0108d071 Orcish_Fighter none none 38 0 0
+piece hands 40045 54 coffer 143 0x0108f199 Refiner_Lid palborough none 15 0 0
+piece legs 40046 56 encounter 112 0x010700ea Boreal_Hound none none 29 0 0
+piece feet 40047 60 coffer 145 0x010911c7 Uu_Zhoumo giddeus none 13 0 0
