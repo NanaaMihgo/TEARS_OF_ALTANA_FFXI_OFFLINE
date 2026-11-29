@@ -295,9 +295,10 @@ impl App {
         let saves = self.saves();
         let real_name = real_name(&build);
         let result = (|| {
-            build.runnable()?;
-            let backup = saves.prepare_for_play(&real_name, SystemTime::now())?;
+            // The command first: nothing is backed up or recorded for a
+            // build that cannot start.
             let inv = build.play(&saves.dir)?;
+            let backup = saves.prepare_for_play(&real_name, SystemTime::now())?;
             let game = tasks::start_game(
                 &inv,
                 build.name.clone(),
