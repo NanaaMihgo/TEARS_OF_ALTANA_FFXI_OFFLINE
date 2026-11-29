@@ -2,10 +2,34 @@
 
 ## Building and testing
 
-You need the Rust toolchain from `rust-toolchain.toml` (Rust 1.87 or newer)
+You need the Rust toolchain from `rust-toolchain.toml` (Rust 1.89 or newer)
 and Python 3 for the helper scripts. On Linux the viewer loads Vulkan or
 GL, X11 or Wayland and ALSA at run time; no extra packages are needed to
 build or test.
+
+Windows (x86_64, MSVC toolchain) builds and runs the tests in CI
+(`.github/workflows/windows.yml`: weekly, on request and on every push to a
+branch named `windows-*`; it uploads the release `viewer.exe` as the
+artifact `viewer-windows`) but has not been play-tested. Sound goes
+through WASAPI there. To check the Windows build from Linux without a
+Windows linker:
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+```
+
+The CI `viewer.exe` can be tried under Wine (untested): download the
+`viewer-windows` artifact from the workflow run, unzip it, and run
+`wine viewer.exe --cube` (a GPU check without game data; Wine passes
+Vulkan through to the host driver) or, with `FFXI_DATA_DIR` set to the
+install as Wine sees it (`Z:\` and the Linux path), `wine viewer.exe --play`. `FFXI_AUDIO_DEVICE=null` skips the
+sound device.
+
+The game builder (`scripts/build-game.py`) and the scene certifier
+(`scripts/certify-scenes.py`) are standard-library Python and need no
+shell; `python scripts/test-build-game.py` checks the builder on either
+system.
 
 The check every change must pass:
 
@@ -22,7 +46,7 @@ run only when `FFXI_DATA_DIR` is set and skip otherwise; run them with
 only `FFXI_DATA_DIR` set and no other `FFXI_` variable. GPU tests skip when
 no adapter is available (one headless device is shared per test process).
 CI (`.github/workflows/ci.yml`) runs the data-free checks on every push
-to `main` and on pull requests.
+to `main` and on pull requests; the Windows build is separate (above).
 
 `world-host`'s tests are built with `opt-level = 2`; the dev profile keeps
 no debug info and builds incrementally.
@@ -74,10 +98,10 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | Variable | Meaning |
 |---|---|
 | `FFXI_DATA_DIR` | The owned install (`.../FINAL FANTASY XI`); enables owned-data tests |
-| `FFXI_SAVE_DIR` | The save root (saves, `settings.toml`, `interface.toml`) |
+| `FFXI_SAVE_DIR` | The save root (saves, `settings.toml`, `interface.toml`); without it `%LOCALAPPDATA%\ffxi-new-engine\saves` on Windows |
 | `FFXI_EVENTS` | A baked events cache; enables cutscenes |
 | `FFXI_BGM_FILE` | An owned BGW music file for `--play` / `--bake` |
-| `FFXI_AUDIO_DEVICE` | ALSA device (default `default`) |
+| `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device) |
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
 
