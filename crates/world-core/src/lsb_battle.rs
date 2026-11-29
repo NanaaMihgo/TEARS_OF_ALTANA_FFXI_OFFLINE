@@ -40,6 +40,8 @@ pub struct MobSkill {
     pub name: &'static str,
     /// 0 single target, 1 around the user, 2 around the target, 4 conal.
     pub aoe: u8,
+    /// The radius of an area move (`aoe` 1 or 2), as the table writes it.
+    pub radius: &'static str,
     pub distance: &'static str,
     /// LandSandBoat's valid targets (1 self, 4 enemy).
     pub targets: u16,
@@ -131,6 +133,7 @@ fn parse() -> Result<Tables, String> {
             animation: num(f[1])?,
             name: f[2],
             aoe: num(f[3])?,
+            radius: f[4],
             distance: f[5],
             targets: num(f[8])?,
             prepare_ms: num(f[7])?,

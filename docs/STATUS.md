@@ -26,8 +26,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   level 99 through the limit-break quests, merits and job points. Melee,
   ranged attacks, magic, weapon skills with skillchains and magic bursts,
   job abilities, two-hour abilities, Corsair rolls, songs, pets, luopans
-  and runes, with their effects and sounds. Monster TP moves for thirteen
-  families (the beastmen and the common early species) and monster spells;
+  and runes, with their effects and sounds. Monster TP moves for every
+  family LandSandBoat gives a skill list (thirteen families with their own
+  animations and effects, the rest from its data) and monster spells;
   criticals, parries, blocks, added effects, spikes and counters.
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
@@ -94,7 +95,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   and Rune Fencer have theirs), as are relic, mythic and empyrean weapons
   and their weapon skills, and many job point gifts have no effect yet.
 - **Items.** No food; of the medicines, no potions or ethers.
-- **Monsters.** Most monster families use no TP moves yet. About half of
+- **Monsters.** Outside thirteen families, TP moves show in the log and
+  in their results but play no animation or effect yet, their strength is
+  the engine's estimate from LandSandBoat's data, and a status the engine
+  does not have (Slow, Terror, Curse, Doom and others) is left out. Only
+  field and quest monsters use them; a mission battlefield's opponents
+  outside the thirteen families still use none. About
+  half of
   the areas (the Promathia and Aht Urhgan fields among them) have only the
   monsters their missions need. A few species have no model the converter
   accepts, some

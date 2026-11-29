@@ -26,7 +26,23 @@ fn family(state: &State, id: u32) -> Option<&'static str> {
     if actor.role != crate::area::Role::Hostile {
         return None;
     }
-    ms::table().family_of(&actor.name)
+    let family = ms::table().family_of(&actor.name)?;
+    // A derived family (LandSandBoat's list) is for the field's own
+    // monsters and the quest monsters called up into it; a mission's
+    // authored battlefield opponents keep their authored behaviour.
+    if ms::derived::is(family)
+        && crate::field_spawns::spawn(id).is_none()
+        && crate::quest_spawns::spawn(id).is_none()
+    {
+        return None;
+    }
+    Some(family)
+}
+
+/// The family of `id` when it is a derived one (tests).
+#[cfg(test)]
+pub(super) fn derived_family(state: &State, id: u32) -> Option<&'static str> {
+    family(state, id).filter(|f| ms::derived::is(f))
 }
 
 /// Scripted encounter bodies keep their authored behaviour.

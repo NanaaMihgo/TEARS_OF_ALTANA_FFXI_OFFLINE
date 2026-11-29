@@ -317,6 +317,33 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
+        // `derivedskills` binds the TP moves of the families the engine's
+        // table does not author (world_core::monster_skills::derived:
+        // LandSandBoat's lists), as `monsterskills`, each animation once and
+        // none the authored table already binds. Bake with `races:1`. An
+        // animation without a file in the install, or whose file does not
+        // bake, is reported and left out (the move then plays no effect).
+        // Not part of the game recipe: the 790 effects come to about 650
+        // MB, more than the viewer's combined action caches may hold, so a
+        // derived move plays without its effect until the caches load by
+        // need.
+        if arg == "derivedskills" {
+            let table = world_core::monster_skills::table();
+            let mut animations: Vec<u16> =
+                table.derived_moves().iter().map(|m| m.animation).collect();
+            animations.sort_unstable();
+            animations.dedup();
+            for a in animations {
+                if table.moves.iter().any(|m| m.animation == a) {
+                    continue;
+                }
+                let key = (world_core::monster_skills::CATEGORY, a);
+                bindings.push((key.0, a, a));
+                unowned_ok.insert(key);
+                tolerated.insert(key);
+            }
+            continue;
+        }
         if arg == "casts" {
             for family in action_effects::CastFamily::ALL {
                 bindings.push((action_effects::CAST_CATEGORY, family as u16, family as u16));

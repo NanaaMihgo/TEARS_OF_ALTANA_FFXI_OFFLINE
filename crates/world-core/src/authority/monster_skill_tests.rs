@@ -16,6 +16,11 @@ fn send(h: &mut Authority, command: Command) -> bool {
 }
 
 fn field(name: &str) -> Authority {
+    field_with(RABBIT, name)
+}
+
+/// The same field with the monster under entity id `id`.
+fn field_with(id: u32, name: &str) -> Authority {
     let area = std::sync::Arc::new(
         Definition::new(
             Binding {
@@ -26,7 +31,7 @@ fn field(name: &str) -> Authority {
                 area_source: 92,
             },
             vec![Actor {
-                id: RABBIT,
+                id,
                 source_row: 1,
                 name: name.into(),
                 home: Vec3::new(4., 0., 0.),
@@ -52,7 +57,7 @@ fn field(name: &str) -> Authority {
     cp.career = crate::jobs::Career::start_timed(crate::jobs::Job::Warrior).unwrap();
     cp.magic.mana = crate::resources::caps(cp.career).mp;
     h.restore(cp).unwrap();
-    assert!(send(&mut h, Command::SelectTarget(Some(RABBIT))));
+    assert!(send(&mut h, Command::SelectTarget(Some(id))));
     assert!(send(&mut h, Command::Engage));
     h
 }
@@ -654,4 +659,50 @@ fn companion_statuses_are_listed_by_owned_id() {
     )));
     h.state.monster_statuses.expire(now + 120);
     assert!(h.state.friendly_status_ids(1).is_empty());
+}
+
+/// A species the authored table does not hold uses a move of the family
+/// LandSandBoat's skill list gives it (`monster_skills::derived`): a
+/// Forest Tiger at its threshold spends its TP on one of list 242's moves.
+#[test]
+fn a_species_outside_the_authored_table_uses_a_derived_move() {
+    let family = crate::monster_skills::table()
+        .family_of("Forest Tiger")
+        .unwrap();
+    assert_eq!(family, "lsb:242");
+    // Jugner Forest's own Forest Tiger (a field spawn's entity id).
+    const TIGER: u32 = 0x0106_8041;
+    assert!(crate::field_spawns::spawn(TIGER).is_some());
+    // The same species as a mission's authored opponent keeps its
+    // authored behaviour: no derived family.
+    let authored = field("Forest Tiger");
+    assert!(super::monster_skill_actions::derived_family(&authored.state, RABBIT).is_none());
+    for seed in 0..6u64 {
+        let mut h = field_with(TIGER, "Forest Tiger");
+        h.state.health.hp = 999.min(h.state.resource_caps().hp);
+        for _ in 0..seed {
+            h.advance(1. / 60.).unwrap();
+        }
+        h.state
+            .monster_tp
+            .credit(TIGER, crate::monster_skills::THRESHOLD);
+        let mut used = false;
+        for _ in 0..1800 {
+            h.advance(1. / 60.).unwrap();
+            if h.state.monster_tp.uses(TIGER) == 1 {
+                used = true;
+                break;
+            }
+        }
+        assert!(used, "the tiger never used its TP (seed {seed})");
+        assert!(h.state.monster_tp.amount(TIGER) < crate::monster_skills::THRESHOLD);
+        // A damaging move's result names a move of the tiger's family.
+        for (skill, _) in moves(&h) {
+            assert_eq!(skill.definition().family, family);
+            assert_eq!(
+                skill.definition().basis,
+                crate::monster_skills::derived::BASIS
+            );
+        }
+    }
 }

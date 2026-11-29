@@ -12,6 +12,8 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const SOURCE: &str = include_str!("../content/campaign/monster-skills.tsv");
+#[path = "monster_skills_derived.rs"]
+pub mod derived;
 /// The client action category of a monster TP move (SPEC-presentation-3).
 pub const CATEGORY: u8 = 11;
 /// Owned monster TP effect files are 3900 + animation (animation < 512).
@@ -407,7 +409,12 @@ pub struct Readying {
 pub struct Skill(u16);
 impl Skill {
     pub fn definition(self) -> &'static Move {
-        &table().moves[usize::from(self.0)]
+        let t = table();
+        let i = usize::from(self.0);
+        // Past the authored moves: the derived families' (`derived`).
+        t.moves
+            .get(i)
+            .unwrap_or_else(|| &t.derived.moves[i - t.moves.len()])
     }
     pub fn name(self) -> &'static str {
         self.definition().name
@@ -479,6 +486,10 @@ pub struct Table {
     /// re753: (family, LandSandBoat skill list): the list LandSandBoat gives
     /// the family's species (`lsb_battle`), checked by test.
     pub lsb_lists: Vec<(&'static str, u16)>,
+    /// The families the table does not author, from LandSandBoat's skill
+    /// lists ([`derived`]). `families`, `species` and `moves` stay the
+    /// authored ones (the bakes and checks read them).
+    derived: derived::Derived,
 }
 impl Table {
     pub fn family_of(&self, species: &str) -> Option<&'static str> {
@@ -486,15 +497,32 @@ impl Table {
             .iter()
             .find(|(name, _)| *name == species)
             .map(|(_, family)| *family)
+            .or_else(|| self.derived.species.get(species).copied())
     }
     /// The family's moves, as skills.
     pub fn skills(&self, family: &str) -> Vec<Skill> {
         self.moves
             .iter()
+            .chain(&self.derived.moves)
             .enumerate()
             .filter(|(_, m)| m.family == family)
             .map(|(i, _)| Skill(i as u16))
             .collect()
+    }
+    /// The derived moves (LandSandBoat's lists of the families the table
+    /// does not author).
+    pub fn derived_moves(&self) -> &[Move] {
+        &self.derived.moves
+    }
+    /// The derived families' names.
+    pub fn derived_families(&self) -> Vec<&'static str> {
+        let mut out: Vec<&'static str> = self.derived.moves.iter().map(|m| m.family).collect();
+        out.dedup();
+        out
+    }
+    /// How many species take a derived family.
+    pub fn derived_species(&self) -> usize {
+        self.derived.species.len()
     }
 }
 
@@ -510,6 +538,10 @@ fn parse(source: &'static str) -> Result<Table, String> {
         species: Vec::new(),
         moves: Vec::new(),
         lsb_lists: Vec::new(),
+        derived: derived::Derived {
+            species: std::collections::BTreeMap::new(),
+            moves: Vec::new(),
+        },
     };
     for line in lines {
         let f: Vec<&'static str> = line.split('\t').collect();
@@ -652,6 +684,10 @@ fn parse(source: &'static str) -> Result<Table, String> {
             .any(|m| m.family == f.name && m.weight > 0)
     }) {
         return Err("monster skills family without moves".into());
+    }
+    table.derived = derived::build(&table.species)?;
+    if table.moves.len() + table.derived.moves.len() > usize::from(u16::MAX) {
+        return Err("too many monster skills".into());
     }
     Ok(table)
 }
