@@ -5999,6 +5999,9 @@ impl App {
             let held = |k: KeyCode| f32::from(u8::from(self.keys.contains(&k) && !locked));
             // re719 Settings: the Tab / sub-target order.
             state.auto_target = self.settings.controls.auto_target;
+            // Settings: which of the two orders applies, and how far it reaches.
+            state.target_system = self.settings.controls.target_system;
+            state.target_range = self.settings.controls.target_range.units();
             // re693 Settings: camera speed and inversion (1, 1 by default).
             let (yaw_scale, height_scale) = self.settings.controls.camera_axes();
             // re743: the right stick adds to the arrows, within their range.

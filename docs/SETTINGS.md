@@ -22,8 +22,10 @@ default saves folder; see [PLAYING.md](PLAYING.md)):
 
 Rules for compatibility with older builds: a new `settings.toml` key is
 written only when it is not at its default, as a `#! key = value` line that
-older builds read as a comment. A missing or unreadable file means the
-defaults.
+older builds read as a comment. `target_system` and `target_range` are always
+written in that form: a file that names the target system is the only one that
+takes the modern order, so a new file has to name it. A missing or unreadable
+file means the defaults.
 
 ```toml
 version = 1
@@ -57,7 +59,9 @@ camera_speed = 100
 invert_x = false
 invert_y = false
 mouse_sensitivity = 100
-auto_target = "any_direction"   # any_direction | in_view
+auto_target = "any_direction"   # any_direction | in_view (Classic below)
+#! target_system = "modern"     # modern | classic; see Controls below
+#! target_range = "standard"    # close | standard | original
 auto_recentre = true
 camera_smoothing = 100          # 0 (snap) .. 200
 field_of_view = 57              # 45 .. 75 degrees
@@ -125,9 +129,37 @@ the game clock.
 ## Controls
 
 Key bindings for the movement, camera and target actions (with conflict
-detection), camera speed, invert X/Y, mouse sensitivity, auto-target (any
-direction or in view only), auto-recentre, camera smoothing, field of view,
-and the gamepad's stick deadzone and invert Y.
+detection), camera speed, invert X/Y, mouse sensitivity, target system,
+auto-target, auto-recentre, camera smoothing, field of view, and the
+gamepad's stick deadzone and invert Y.
+
+The target system (`target_system`) picks how Tab and the `<st>` sub-target
+cursor choose among the actors in range, and the target range
+(`target_range`) how far those actors may stand: `close` 12 units,
+`standard` 25 (the default) or `original` the 50 units the game's own actions
+use, which is what the engine offered before the setting existed. Anything
+beyond the reach is not offered at all. The range only decides what Tab and
+`<st>` offer; a target already taken stays taken out to the 50 units, so it
+does not drop while you close on it, and name plates stay clickable at the
+range they are drawn.
+
+The orders:
+
+- Modern (the default for a new file) takes the closest actor in front of
+  you. Each candidate costs its distance plus a penalty for how far off the
+  middle of the view it stands: 15 units at right angles, and 25 more once
+  past the camera (engine-authored figures). An actor beside or behind you is
+  therefore only taken when it is nearer by more than that. Nothing is
+  dropped: Tab still reaches all round, and behind the camera always comes
+  last.
+- Classic uses Auto-target: "Any direction" takes the nearest all round the
+  player, "In view only" the original's nearest in front and then left to
+  right across the view. Auto-target is greyed out while Modern is chosen, and
+  keeps its value for when Classic returns.
+
+A settings file written before these exist has neither line: it reads Classic
+and Standard. The first keeps a save made before them on the Tab it had; the
+second is the engine's own reach, so say so when a trial is handed over.
 
 ## Gameplay
 
