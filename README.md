@@ -84,6 +84,10 @@ interruption or a source update and only the changed parts are rebaked. It
 ends by running the engine's own checks on the result (`play.sh
 --check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).
 
+The launcher (`cargo build --release -p launcher`) does all of this in one
+window: it builds and updates the game, checks it, starts it, switches
+between builds and backs up the saves. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+
 ## Documentation
 
 | Document | What it covers |
@@ -92,6 +96,7 @@ ends by running the engine's own checks on the result (`play.sh
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What is next, the later expansions |
 | [docs/PLAYING.md](docs/PLAYING.md) | Running, controls (keyboard and gamepad), menus and systems |
 | [docs/SETTINGS.md](docs/SETTINGS.md) | The Settings window and its files, graphics options |
+| [docs/LAUNCHER.md](docs/LAUNCHER.md) | The launcher app, launch.json, saves backups |
 | [docs/CAMPAIGN.md](docs/CAMPAIGN.md) | How the story is run, and how far each storyline goes |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Building, the checks, scripts, environment variables |
 | [docs/TOOLS.md](docs/TOOLS.md) | Bake and audit tools, viewer modes |

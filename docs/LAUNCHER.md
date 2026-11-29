@@ -1,0 +1,160 @@
+# The launcher
+
+`tears-of-altana-launcher` is one window for playing Tears of Altana
+Offline on Linux and Windows. It starts and checks the game, builds or
+updates it from your FINAL FANTASY XI install, switches between builds,
+and backs up your saves.
+
+```sh
+cargo build --release -p launcher
+target/release/tears-of-altana-launcher          # tears-of-altana-launcher.exe on Windows
+```
+
+The first start asks for four folders. You can change them later in
+Settings.
+
+- **Builds folder.** Built games live here, one folder each.
+- **FINAL FANTASY XI folder.** The install the game is built from.
+- **Source tree.** This repository. It holds `scripts/build-game.py`.
+- **Saves folder.** By default this is the engine's own folder (see below).
+
+## Screens
+
+- **Play.** Play starts the current build. The game runs on its own, and
+  its output goes to `last-game.log` in the logs folder. If the game ends
+  with an error, the launcher shows the last lines of that log. Check runs
+  the build's checks (`catalog`, `content`, `event-inputs`) one after
+  another, each with an empty saves folder of its own. It shows progress
+  and ends with "N passed, M known gaps, F failures". The reports go to
+  `checks/<build>/` in the logs folder.
+- **Build / update.** Runs `scripts/build-game.py` from the source tree
+  into `<builds folder>/<build name>`. It streams the output and shows
+  progress step by step. Cancel stops the builder and everything it
+  started. Running it again resumes or updates the build. The launcher
+  also says when the source tree has moved on since a build was made: it
+  compares the commit in the build's `.build/build.json` with the
+  checkout's `HEAD`. The builder needs Rust, Python 3 and ffmpeg (see the
+  README).
+- **Builds.** Lists the builds in the builds folder. "Make current" picks
+  the build that Play and Check use.
+- **Saves.** Shows the characters in the saves folder and the backups.
+  "Back up now" makes a backup by hand.
+- **Settings.** Every folder, the Python command and the temporary space
+  for the builder. Each folder has an "Open" button.
+
+## Saves and backups
+
+Every build plays from the same saves folder, and saves are never copied
+between builds. The file `saves.last-build`, beside the saves folder,
+names the build that last played them. Before the first Play of a
+different build, the launcher copies the whole saves folder to
+`saves-backups/<UTC time>Z-before-<build>/`. It compares the copy file by
+file before it starts the game. A newer build may upgrade the saves, and
+an older build may then refuse them; to go back, restore one of these
+backups.
+
+The engine's default saves folder is
+`$XDG_DATA_HOME/ffxi-new-engine/saves` (`~/.local/share/...`) on Linux and
+`%LOCALAPPDATA%\ffxi-new-engine\saves` on Windows. The launcher passes the
+chosen folder to the game as `FFXI_SAVE_DIR`.
+
+## Settings file
+
+The launcher keeps its settings in `launcher.toml`:
+
+- Linux: `$XDG_CONFIG_HOME/tears-of-altana-offline/` (default `~/.config`);
+- Windows: `%APPDATA%\tears-of-altana-offline\`.
+
+`--config FILE` uses another file. The keys are:
+
+```toml
+builds_dir = "/games/tears-of-altana/builds"   # the builds folder
+current_build = "tears-of-altana"              # a folder name in builds_dir
+source_dir = "/src/tears-of-altana-offline"    # the source tree
+data_dir = "/games/FINAL FANTASY XI"           # the FINAL FANTASY XI folder
+saves_dir = "/games/tears-of-altana/saves"     # default: the engine's folder
+build_name = "tears-of-altana"                 # the folder a new build gets
+log_dir = "..."                                # default: $XDG_STATE_HOME/tears-of-altana-offline
+temp_dir = "..."                               # TMPDIR for the builder
+python = "python3"                             # "python" on Windows
+jobs = 2                                       # builder steps run at once
+current_link = "/games/tears-of-altana/current"   # optional, see below
+```
+
+**A link to the current build.** Some setups keep a symbolic link that
+names the current build. The launcher keeps such a link in step:
+choosing a build also re-points the link. The link is either the one
+`current_link` names or, without that key, the only link in the parent
+of `builds_dir` that points at one of the builds. With no `current_build`
+set, the build the link names is the current one. Re-pointing a link
+works only on Linux.
+
+## Builds and launch.json
+
+A build made by `scripts/build-game.py` contains a `launch.json`. This file
+is the one description of how the game starts. The builder copies it from
+`scripts/game-recipe/launch.json` and generates `play.sh` from it, so both
+files always agree:
+
+```json
+{ "format": 1, "engine": "engine", "saves_env": "FFXI_SAVE_DIR",
+  "env": { "FFXI_CAMPAIGN": "sandoria",
+           "FFXI_ZONE_LINES": "{build}/ui/zone.lines",
+           "FFXI_BATTLE_EFFECTS": ["{build}/ui/combat.effects", "{build}/ui/defense.effects"] },
+  "args": ["--areas", "{build}/world.areas", "--connections", "{build}/rank-ten.connections"],
+  "checks": { "content": ["--check-content", "{build}/world.areas"] } }
+```
+
+- `engine` is `engine.exe` in a build made on Windows.
+- A value that begins with `{build}/` is a path inside the build folder.
+- A list is a path list, joined with `:` on Linux and `;` on Windows (the
+  engine reads it with `std::env::split_paths`).
+- `saves_env` names the variable that receives the saves folder.
+- `checks` maps each check name to its engine arguments. `play.sh
+  --check-<name>` runs the same check.
+
+The launcher resolves the build folder without symbolic links before it
+starts the engine, because the engine refuses some files reached through
+a symlinked folder. `play.sh` does the same with `cd -P`.
+
+The launcher can still use two older layouts. On Windows, both must be
+rebuilt.
+
+- A build made before `launch.json` existed (`play.sh`, `engine` and
+  `.build/build.json`) starts through its `play.sh`.
+- The older layout with `play-wave-e.sh` and `manifest.json` starts
+  through `play-wave-e.sh`. It offers only the `content` check.
+
+## Installing on Linux
+
+```sh
+install -Dm755 target/release/tears-of-altana-launcher ~/.local/bin/tears-of-altana-launcher
+~/.local/bin/tears-of-altana-launcher --install-desktop
+```
+
+`--install-desktop` writes `~/.local/share/applications/tears-of-altana-launcher.desktop`
+with the launcher's full path, and installs the icon into the user's icon
+theme. `crates/launcher/linux/tears-of-altana-launcher.desktop` is the
+template, for a manual install with the launcher on `PATH`.
+
+## Windows
+
+The release build of `tears-of-altana-launcher.exe` opens no console
+window. Pin it to Start or make a shortcut to it. The builder runs with
+`python` (set `python` in the settings to use `py` instead). Builds that
+predate `launch.json` start through shell scripts, so they cannot run on
+Windows.
+
+## Testing the launcher
+
+These options are for testing the launcher itself:
+
+- `--screen NAME` opens on a screen: `play`, `build`, `builds`, `saves` or
+  `settings`.
+- `--first-run` shows the first-run screen.
+- `--action check|play|build` presses that button once the window is up.
+- `--stop-game-after S` stops a game that `--action play` started, after S
+  seconds.
+- `--screenshot PNG` saves the window as a PNG once nothing is running,
+  then quits. Add `--screenshot-at S` to take the picture S seconds after
+  start instead.
