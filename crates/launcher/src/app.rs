@@ -139,13 +139,18 @@ pub struct App {
     characters: Option<Characters>,
     debug: Debug,
     frames: u32,
+    /// The folder fields' width this frame, from the page width.
+    field_width: f32,
+    /// Scroll the check results into view on the next frame.
+    reveal_results: bool,
+    idle_frames: u32,
     started: Instant,
     shot_requested: bool,
     action_done: bool,
 }
 
 const MAX_LINES: usize = 400;
-/// Width of the folder fields.
+/// Widest folder field; narrower when the window is (see `App::field_width`).
 const FIELD_WIDTH: f32 = 440.0;
 
 impl App {
@@ -181,6 +186,9 @@ impl App {
             characters: None,
             debug,
             frames: 0,
+            field_width: FIELD_WIDTH,
+            reveal_results: false,
+            idle_frames: 0,
             started: Instant::now(),
             shot_requested: false,
             action_done: false,
@@ -496,6 +504,7 @@ impl App {
         }
         if let Some(outcome) = finished {
             self.running = None;
+            self.reveal_results = matches!(outcome, Outcome::Checked { .. });
             self.outcome = Some(outcome);
             self.refresh();
         }
@@ -865,7 +874,7 @@ impl App {
             _ => return,
         };
         let mut cancel = false;
-        theme::panel().show(ui, |ui| {
+        let panel = theme::panel().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 theme::subtitle(ui, &title);
@@ -972,6 +981,10 @@ impl App {
                 }
             }
         });
+        // A check that just ended scrolls its results into view once.
+        if std::mem::take(&mut self.reveal_results) {
+            ui.scroll_to_rect(panel.response.rect, Some(Align::Min));
+        }
         if cancel {
             if let Some(Running::Check { task, .. }) = &self.running {
                 task.cancel();
@@ -980,7 +993,6 @@ impl App {
     }
 
     fn screen_build(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        theme::title(ui, "Build / update the game");
         self.notice(ui);
         let idle = self.running.is_none();
         // While building (and after), the progress comes first.
@@ -1162,7 +1174,6 @@ impl App {
     }
 
     fn screen_builds(&mut self, ui: &mut egui::Ui) {
-        theme::title(ui, "Builds");
         self.notice(ui);
         let current = self.current().map(|b| b.name.clone());
         let idle = self.running.is_none() && !matches!(self.game, Some(GameState::Running(..)));
@@ -1198,10 +1209,8 @@ impl App {
             if self.builds.is_empty() {
                 theme::muted(ui, "No builds here yet.");
             }
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, true])
-                .max_height(ui.available_height() - 20.0)
-                .show(ui, |ui| {
+            {
+                {
                     for build in self.builds.iter().rev() {
                         let is_current = current.as_deref() == Some(build.name.as_str());
                         theme::card().show(ui, |ui| {
@@ -1270,7 +1279,8 @@ impl App {
                         });
                         ui.add_space(6.0);
                     }
-                });
+                }
+            }
         });
         if let Some(name) = choose {
             self.select_build(&name);
@@ -1278,7 +1288,6 @@ impl App {
     }
 
     fn screen_saves(&mut self, ui: &mut egui::Ui) {
-        theme::title(ui, "Saves");
         self.notice(ui);
         let saves = self.saves();
         let mut backup = false;
@@ -1377,7 +1386,7 @@ impl App {
         let edit = ui
             .add_enabled_ui(enabled, |ui| {
                 ui.add_sized(
-                    [FIELD_WIDTH, 30.0],
+                    [self.field_width, 30.0],
                     egui::TextEdit::singleline(&mut text)
                         .hint_text(hint)
                         .align(egui::Align2::LEFT_CENTER),
@@ -1425,7 +1434,6 @@ impl App {
     }
 
     fn screen_settings(&mut self, ui: &mut egui::Ui) {
-        theme::title(ui, "Settings");
         self.notice(ui);
         let idle = self.running.is_none();
         theme::panel().show(ui, |ui| {
@@ -1441,7 +1449,7 @@ impl App {
                 let mut py = self.draft.python.clone().unwrap_or_default();
                 if ui
                     .add_sized(
-                        [FIELD_WIDTH, 30.0],
+                        [self.field_width, 30.0],
                         egui::TextEdit::singleline(&mut py)
                             .hint_text(Config::default().python())
                             .align(egui::Align2::LEFT_CENTER),
@@ -1472,6 +1480,7 @@ impl App {
             ui.set_width(ui.available_width());
             theme::subtitle(ui, "Folders");
             let saves = self.saves();
+            let field_width = self.field_width;
             let rows = [
                 ("Settings file", self.config_path.clone()),
                 ("Saves", saves.dir.clone()),
@@ -1484,7 +1493,7 @@ impl App {
                     for (label, path) in rows {
                         ui.label(label);
                         ui.add_sized(
-                            [FIELD_WIDTH, 24.0],
+                            [field_width, 24.0],
                             egui::Label::new(
                                 RichText::new(path.display().to_string()).color(theme::MUTED),
                             )
@@ -1580,7 +1589,15 @@ impl App {
         let waiting_for_action = self.debug.action.is_some() && !self.action_done;
         let due = match self.debug.screenshot_at {
             Some(at) => self.started.elapsed().as_secs_f32() >= at,
-            None => self.frames >= 6 && !busy && !waiting_for_action,
+            // A few idle frames first, so scrolling and layout settle.
+            None => {
+                if busy || waiting_for_action {
+                    self.idle_frames = 0;
+                } else {
+                    self.idle_frames += 1;
+                }
+                self.frames >= 6 && self.idle_frames >= 4
+            }
         };
         if due && !self.shot_requested {
             self.shot_requested = true;
@@ -1623,8 +1640,16 @@ impl eframe::App for App {
         self.background(ui);
         let full = ui.max_rect();
         if self.first_run {
+            // Panel margins, the label column and the Browse button.
+            self.field_width =
+                (full.width().min(820.0) - 48.0 - 44.0 - 330.0).clamp(150.0, FIELD_WIDTH);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(full.shrink(24.0)));
-            egui::ScrollArea::vertical().show(&mut child, |ui| self.first_run_screen(ui));
+            egui::ScrollArea::vertical()
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+                .show(&mut child, |ui| {
+                    self.first_run_screen(ui);
+                    ui.add_space(12.0);
+                });
         } else {
             let side = Rect::from_min_size(
                 full.min + vec2(18.0, 18.0),
@@ -1641,15 +1666,34 @@ impl eframe::App for App {
                 Pos2::new(side.right() + 22.0, full.top() + 18.0),
                 full.max - vec2(22.0, 18.0),
             );
+            self.field_width = (main.width() - 16.0 - 44.0 - 330.0).clamp(150.0, FIELD_WIDTH);
             let mut main_ui = ui.new_child(egui::UiBuilder::new().max_rect(main));
+            // The page title stays put; the page body scrolls, with a
+            // visible scroll bar, whenever it is taller than the window.
+            let title = match self.screen {
+                Screen::Play => None,
+                Screen::Build => Some("Build / update the game"),
+                Screen::Builds => Some("Builds"),
+                Screen::Saves => Some("Saves"),
+                Screen::Settings => Some("Settings"),
+            };
+            if let Some(t) = title {
+                theme::title(&mut main_ui, t);
+            }
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
-                .show(&mut main_ui, |ui| match self.screen {
-                    Screen::Play => self.screen_play(ui, &ctx),
-                    Screen::Build => self.screen_build(ui, &ctx),
-                    Screen::Builds => self.screen_builds(ui),
-                    Screen::Saves => self.screen_saves(ui),
-                    Screen::Settings => self.screen_settings(ui),
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+                .show(&mut main_ui, |ui| {
+                    // Room for the scroll bar beside the panels.
+                    ui.set_max_width(ui.available_width() - 16.0);
+                    match self.screen {
+                        Screen::Play => self.screen_play(ui, &ctx),
+                        Screen::Build => self.screen_build(ui, &ctx),
+                        Screen::Builds => self.screen_builds(ui),
+                        Screen::Saves => self.screen_saves(ui),
+                        Screen::Settings => self.screen_settings(ui),
+                    }
+                    ui.add_space(12.0);
                 });
         }
         if let Some(picker) = &mut self.picker {

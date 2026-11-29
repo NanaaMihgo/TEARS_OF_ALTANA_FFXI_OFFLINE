@@ -152,6 +152,7 @@ These options are for testing the launcher itself:
 - `--screen NAME` opens on a screen: `play`, `build`, `builds`, `saves` or
   `settings`.
 - `--first-run` shows the first-run screen.
+- `--window-size WxH` opens the window at that size (default 1180x760).
 - `--action check|play|build` presses that button once the window is up.
 - `--stop-game-after S` stops a game that `--action play` started, after S
   seconds.

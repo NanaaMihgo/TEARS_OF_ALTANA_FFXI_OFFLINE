@@ -37,6 +37,7 @@ Debug options (used to test the launcher itself):
     --screenshot-at SECONDS      take it that long after start instead
     --action check|play|build    press that button once the window is up
     --stop-game-after SECONDS    with --action play: stop the game again
+    --window-size WxH            open the window at this size (default 1180x760)
     --first-run                  show the first-run screen";
 
 fn main() {
@@ -44,6 +45,7 @@ fn main() {
     let mut config_path = None;
     let mut screen = app::Screen::Play;
     let mut debug = app::Debug::default();
+    let mut window_size: [f32; 2] = [1180.0, 760.0];
     while let Some(arg) = args.next() {
         let arg = arg.to_string_lossy().into_owned();
         let mut value = || {
@@ -74,6 +76,14 @@ fn main() {
                         .unwrap_or_else(|_| usage("--screenshot-at takes seconds")),
                 );
             }
+            "--window-size" => {
+                let v = value();
+                let size = v
+                    .split_once('x')
+                    .and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))
+                    .unwrap_or_else(|| usage("--window-size takes WIDTHxHEIGHT"));
+                window_size = size;
+            }
             "--first-run" => debug.first_run = true,
             "--install-desktop" => {
                 match desktop::run() {
@@ -101,7 +111,7 @@ fn main() {
     let viewport = eframe::egui::ViewportBuilder::default()
         .with_title("Tears of Altana Offline")
         .with_app_id("tears-of-altana-launcher")
-        .with_inner_size([1180.0, 760.0])
+        .with_inner_size(window_size)
         .with_min_inner_size([900.0, 600.0])
         .with_icon(logo::icon());
     let options = eframe::NativeOptions {

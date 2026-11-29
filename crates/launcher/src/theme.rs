@@ -72,6 +72,10 @@ pub fn install(ctx: &egui::Context) {
         style.spacing.item_spacing = vec2(10.0, 8.0);
         style.spacing.button_padding = vec2(14.0, 7.0);
         style.spacing.interact_size.y = 30.0;
+        // Solid, always-drawn scroll bars: a long page never ends silently
+        // at the bottom of the window.
+        style.spacing.scroll = egui::style::ScrollStyle::solid();
+        style.spacing.scroll.bar_width = 10.0;
         let v = &mut style.visuals;
         v.dark_mode = true;
         v.override_text_color = Some(TEXT);
