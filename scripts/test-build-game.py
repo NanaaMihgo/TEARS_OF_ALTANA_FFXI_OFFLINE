@@ -57,7 +57,7 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.runs, [['free.txt']])
         self.assertEqual(self.run_all(['world:catalog']), {})
         self.assertEqual(self.run_all(['lines', 'later', 'free']), {})
-        self.assertEqual((self.ctx.out / 'zone.lines').read_text(), 'l')
+        self.assertEqual((self.ctx.out / 'zone.lines').read_text(encoding='utf-8'), 'l')
 
     def test_undefined_dep_fails_the_step_not_the_build(self):
         bg.step('scenes', 'events', ['scenes.providers'], self.writer({'scenes.providers': 's'}),
@@ -70,9 +70,9 @@ class Runner(unittest.TestCase):
         files = {'models/a.creature': '1', 'models/sub/b.creature': '22', 'models/models.list': '3'}
         bg.step('models', 'actors', ['models/'], lambda ctx, stage: self.writer(files)(ctx, stage))
         self.assertEqual(self.run_all(['models']), {})
-        record = json.loads((self.ctx.state / 'models.json').read_text())
+        record = json.loads((self.ctx.state / 'models.json').read_text(encoding='utf-8'))
         self.assertEqual(sorted(record['files']), sorted(files))
-        self.assertEqual((self.ctx.out / 'models/sub/b.creature').read_text(), '22')
+        self.assertEqual((self.ctx.out / 'models/sub/b.creature').read_text(encoding='utf-8'), '22')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(bg.run_step(self.ctx, bg.STEPS['models']), 'up to date')
         del files['models/a.creature']
@@ -122,7 +122,7 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             counts = bg.compare_files(self.ctx, ref)
         self.assertEqual(counts, {'identical': 1, 'differs': 1, 'new': 1, 'missing': 1})
-        rows = (self.ctx.state / 'compare.tsv').read_text().splitlines()
+        rows = (self.ctx.state / 'compare.tsv').read_text(encoding='utf-8').splitlines()
         self.assertEqual([r.split('\t')[:2] for r in rows[1:]],
                          [['a.txt', 'identical'], ['b.txt', 'differs'], ['c.txt', 'new'], ['d.txt', 'missing']])
 
@@ -184,9 +184,9 @@ class Bundles(unittest.TestCase):
         stage.mkdir()
         bg.STEPS[name].run(ctx, stage)
         bundle = name[len('world:'):]
-        self.assertEqual((stage / bundle).read_text(), 'raw+add_cure_visuals+add_stone_visuals')
+        self.assertEqual((stage / bundle).read_text(encoding='utf-8'), 'raw+add_cure_visuals+add_stone_visuals')
         self.assertFalse((ctx.state / 'intermediate' / 'bundles' / bundle).exists())
-        lines = log.read_text().splitlines()
+        lines = log.read_text(encoding='utf-8').splitlines()
         calls = [l.split()[0] for l in lines[:-1]]
         self.assertEqual(calls, ['viewer', 'add_cure_visuals', 'add_stone_visuals', 'bake_zone_water'])
         self.assertIn('--fishing', lines[-2])
@@ -210,7 +210,7 @@ class Bundles(unittest.TestCase):
                                      'west-ronfaure.shop'])
         self.assertIn('scripts/game-recipe/world/west-ronfaure.area-plan', s.inputs)
         s.run(ctx, stage)
-        words = json.loads(log.read_text())
+        words = json.loads(log.read_text(encoding='utf-8'))
         self.assertEqual(words[0], 'bake')
         self.assertEqual(words[1:4], [str(ctx.out / 'ronfaure.bin'), str(bg.RECIPE / 'world'), str(stage)])
         self.assertEqual(words[6:], [str(ctx.out / 'west-ronfaure.creatures'), 'west-ronfaure.area',
@@ -222,7 +222,7 @@ class Bundles(unittest.TestCase):
                                        'southern-san-doria.shop'])
 
     def test_every_catalog_bundle_has_one_step(self):
-        catalog = (bg.RECIPE / 'world' / 'world.areas').read_text().splitlines()[1:]
+        catalog = (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
         named = {l.split('\t')[1] for l in catalog if l and not l.startswith('#')}
         steps = {n[len('world:'):] for n, s in bg.STEPS.items() if s.group == 'world' and n.endswith('.bin')}
         self.assertEqual(steps, named)
@@ -231,7 +231,7 @@ class Bundles(unittest.TestCase):
         self.assertIn('world:bundles', bg.STEPS['world:catalog'].deps)
 
     def test_every_catalog_row_has_one_step_and_world_holds_only_plans(self):
-        catalog = [l.split('\t') for l in (bg.RECIPE / 'world' / 'world.areas').read_text().splitlines()[1:]
+        catalog = [l.split('\t') for l in (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
                    if l and not l.startswith('#')]
         rows = {f'world:{r[2]}' for r in catalog}
         self.assertEqual(len(rows), 186)
@@ -301,11 +301,11 @@ for m, dat in ((257, 'ROM/1/2.DAT'), (258, 'ROM2/3/4.DAT')):
         stage = self.root / 'stage'
         stage.mkdir()
         bg.STEPS['actors:mog/'].run(ctx, stage)
-        calls = log.read_text().splitlines()
+        calls = log.read_text(encoding='utf-8').splitlines()
         self.assertEqual(calls[1:], [
             f'viewer --bake-zone {ctx.data}/ROM/1/2.DAT {stage / "mog" / "rooms/mh-257.bin"}',
             f'viewer --bake-zone {ctx.data}/ROM2/3/4.DAT {stage / "mog" / "rooms/mh-258.bin"}'])
-        self.assertEqual((stage / 'mog/rooms/mh-258.bin').read_text(), 'room')
+        self.assertEqual((stage / 'mog/rooms/mh-258.bin').read_text(encoding='utf-8'), 'room')
         self.assertFalse((stage / 'mog/bake-rooms.sh').exists())
 
     def test_certification_runs_the_python_certifier_with_path_lists(self):
@@ -378,13 +378,13 @@ else:
             cs.main(['-P', '2', '--data-dir', str(root / 'data'), '--viewer', str(viewer),
                      '--out', str(root / 'out'), str(root / 'bake'), str(root / 'pkg')])
         self.assertEqual(said.getvalue(), 'certified 4 of 5\n')
-        rows = [l.split('\t') for l in (root / 'out' / 'results.tsv').read_text().splitlines()]
+        rows = [l.split('\t') for l in (root / 'out' / 'results.tsv').read_text(encoding='utf-8').splitlines()]
         self.assertEqual([(r[0], r[1], r[2], r[3]) for r in rows],
                          [('12', '5', '0', 'PASS scene'), ('4', '300', '0', 'PASS scene'),
                           ('9', '1', '101', 'why'), ('100', '20', '0', 'PASS scene'),
                           ('100', '3', '0', 'PASS scene')])
-        self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(), '4/300\n12/5\n100/3\n100/20\n')
-        self.assertEqual(len((root / 'out' / 'timings.tsv').read_text().splitlines()), 5)
+        self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(encoding='utf-8'), '4/300\n12/5\n100/3\n100/20\n')
+        self.assertEqual(len((root / 'out' / 'timings.tsv').read_text(encoding='utf-8').splitlines()), 5)
         self.assertFalse((root / 'out' / 'runs' / '12-5-saves').exists())
 
 
