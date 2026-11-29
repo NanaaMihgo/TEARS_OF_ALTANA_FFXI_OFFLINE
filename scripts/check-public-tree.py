@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a checked-out public tree for things that must not be published.
+"""Check the source tree for things that must not be published.
 
     python3 scripts/check-public-tree.py [ROOT]
 
@@ -19,8 +19,7 @@ and exits 1 listing each finding:
 - binary files other than the bundled fonts in crates/ui/fonts/ and the
   project logo, docs/logo.png.
 
-Generic shapes only, standard library only. The exporter that makes the
-tree keeps its own, stricter list.
+Generic shapes only, standard library only.
 """
 import re
 import sys

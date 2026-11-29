@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** About 170 areas from the original data with their zone lines,
+- **World.** 186 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -55,6 +55,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   skill limit in Settings > Gameplay.
 - **Saves.** File saves in one folder; each newer build upgrades older
   saves, keeping a backup.
+- **Building and launching.** One command builds the whole game from the
+  source and your install, and a launcher app plays, checks, builds and
+  switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
 
 ## Known gaps
 
@@ -81,7 +84,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   distant name plates can overlap; the target window cuts long names.
 - **Audio.** Zone music is chosen by the engine (the original server
   sends it); ambience and spatial sound are incomplete.
-- **Platform.** Linux is the only tested platform. Peak memory is about
+- **Platform.** Linux is the only tested platform. The Windows port
+  (engine, builder and launcher) has not been built or played on a real
+  Windows machine. Peak memory is about
   3 to 5 GB in the densest areas under a software renderer.
 
 Engine-authored stand-ins (marked ENGINE or ENGINE-AUTHORED in the code

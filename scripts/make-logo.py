@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the Tears of Altana Offline wordmark as a transparent PNG.
 
-    python3 scripts/make-logo.py Cinzel.ttf docs/public/logo.png
+    python3 scripts/make-logo.py Cinzel.ttf docs/logo.png
 
 An original wordmark: a tall faceted crystal over the title in Cinzel, gold
 with a dark rim so it reads on light and dark backgrounds. Cinzel (SIL Open Font

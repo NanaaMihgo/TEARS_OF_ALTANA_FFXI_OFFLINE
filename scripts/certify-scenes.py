@@ -6,8 +6,7 @@ scenes only) and timings.tsv (per-scene wall seconds) into the output dir.
 
 Usage: scripts/certify-scenes.py [options] <bake dir> <package dir>
   -P N               viewer runs at a time (default $CERTIFY_P, else 8; the
-                     measured best on the 16-core/30 GB build machine, see
-                     docs/DEVELOPMENT.md "Release gate")
+                     measured best on a 16-core/30 GB machine)
   --viewer PATH      viewer executable (default $VIEWER, else
                      <bake dir>/viewer, else target/release/viewer)
   --avatars PATH     avatar registry (default $AVATARS, else

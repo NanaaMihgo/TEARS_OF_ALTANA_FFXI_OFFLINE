@@ -7,7 +7,7 @@
   <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/rust-1.95%2B-orange?logo=rust" alt="Rust 1.95+">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
-  <img src="https://img.shields.io/badge/Windows-builds%20in%20CI%2C%20not%20play--tested-lightgrey" alt="Windows: builds in CI, not play-tested">
+  <img src="https://img.shields.io/badge/Windows-experimental%2C%20untested-lightgrey" alt="Windows: experimental, untested">
 </p>
 
 # Tears of Altana Offline
@@ -25,8 +25,8 @@ tests.
 The project was developed under the working name "FFXI New Engine", which
 still appears in some file names, settings-file headers and code comments.
 
-This is a personal project published as a snapshot of the owner's working
-tree. It is not affiliated with or endorsed by Square Enix.
+This is a personal project. It is not affiliated with or endorsed by Square
+Enix.
 
 ## What it does
 
@@ -34,7 +34,7 @@ The engine reads the client's `.dat` archives (zones, models, motions,
 textures, interface art, event scripts, text, music) with its own
 clean-room readers, and runs its own game rules on top of them: an embedded
 host owns combat, jobs, quests, missions and saves, with no network server.
-The owner's current builds include a title screen, lobby and character
+A built game includes a title screen, lobby and character
 creation, three nations and later expansion areas, jobs to level 99, story
 missions, Trust alter egos, crafting and fishing, a Classic and a Modern
 interface, keyboard, mouse and gamepad, and optional graphics enhancements.
@@ -52,12 +52,13 @@ You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.95 or newer)
 and, on Linux, the usual Vulkan or GL driver and X11/Wayland libraries
 (loaded at run time), plus ALSA for sound.
 
-**Windows builds in CI but has not been play-tested.** It needs the MSVC
-Rust toolchain (`stable-x86_64-pc-windows-msvc`, with the Visual Studio C++
-build tools rustup asks for), Python 3.10 or newer and `ffmpeg.exe` on
-`PATH` for the game builder; sound goes through WASAPI and the graphics
-through Direct3D 12 or Vulkan. The commands below are the same (`python`
-instead of `python3`).
+**Windows is experimental and untested.** The code is ported and passes
+Clippy for the Windows target, but it has not yet been built or played on a
+real Windows machine. It needs the MSVC Rust toolchain
+(`stable-x86_64-pc-windows-msvc`, with the Visual Studio C++ build tools
+rustup asks for), Python 3.10 or newer and `ffmpeg.exe` on `PATH` for the
+game builder; sound goes through WASAPI and the graphics through Direct3D 12
+or Vulkan. The commands below are the same (`python` instead of `python3`).
 
 ```sh
 cargo build --release -p viewer
@@ -100,7 +101,6 @@ between builds and backs up the saves. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
 On Windows the builder runs without a shell and the folder's engine is
 `engine.exe`. The builder's closing checks go through `play.sh`, which needs
 bash, so they are skipped there; run Check from the launcher instead.
-Windows is built in CI but not yet play-tested.
 
 ## Documentation
 
@@ -116,6 +116,7 @@ Windows is built in CI but not yet play-tested.
 | [docs/TOOLS.md](docs/TOOLS.md) | Bake and audit tools, viewer modes |
 | [docs/content-authoring.md](docs/content-authoring.md) | The content tables and their rules |
 | [docs/research/](docs/research/README.md) | File formats and provenance |
+| [CLAUDE.md](CLAUDE.md) | Orientation and rules for AI coding assistants and new contributors |
 
 ## Workspace
 
@@ -131,6 +132,7 @@ Windows is built in CI but not yet play-tested.
 | `crates/audio` | music and sound effect playback (ALSA; WASAPI on Windows) |
 | `crates/world-core` | game rules, content tables, intent protocol, collision |
 | `crates/world-host` | the embedded host: sessions, entry, saves |
+| `crates/launcher` | the launcher app: play, check, build, switch builds, back up saves |
 
 ## How it was made
 
@@ -142,11 +144,13 @@ below). The rules: [docs/research/provenance.md](docs/research/provenance.md).
 
 ## Contributing
 
-This GitHub repository is a generated snapshot of the owner's working tree,
-not where development happens. Pull requests are welcome as proposals:
-accepted changes are applied upstream and appear in the next snapshot,
-rather than being merged here. Issues are welcome too. CI runs the leak
-check, format, Clippy and the tests on every pull request.
+Development happens in this repository, on `main`. Issues and pull requests
+are welcome. CI runs the leak check, format, Clippy and the tests on every
+pull request; [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the same checks
+to run locally and the rules for changes (clean room, no game data in the
+tree, labelled engine-authored content). [CLAUDE.md](CLAUDE.md) is a short
+guide to the code base for AI coding assistants; it is a quick orientation
+for people too.
 
 ## Licences and credits
 

@@ -46,8 +46,10 @@ Many bakes also have a `check` mode that validates a cache they wrote.
 `scripts/build-game.py` runs these tools in order to build the complete
 game (title, lobby, every area and cache together, with a launcher); its
 recipe, one row or step per output file, is in `scripts/game-recipe/`.
-`--list` prints the steps, `--only STEP,...` rebuilds some of them and
-`--force STEP,...` redoes them even when they are up to date.
+`--list` prints the steps, `--only STEP,...` rebuilds some of them,
+`--force STEP,...` redoes them even when they are up to date, `--jobs N`
+sets how many steps run at once (default 2) and `--check-only` runs just
+the closing checks on a finished build.
 
 The area catalog's row files (each area's population, actor visuals,
 objective, loot and shop) are not in the source tree: it holds their text

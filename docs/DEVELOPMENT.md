@@ -7,11 +7,12 @@ and Python 3 for the helper scripts. On Linux the viewer loads Vulkan or
 GL, X11 or Wayland and ALSA at run time; no extra packages are needed to
 build or test.
 
-Windows (x86_64, MSVC toolchain) builds and runs the tests in CI
+Windows (x86_64, MSVC toolchain) is experimental: the port passes Clippy
+for the Windows target, but it has not yet been built or played on a real
+Windows machine. A separate workflow builds and tests it
 (`.github/workflows/windows.yml`: weekly, on request and on every push to a
 branch named `windows-*`; it uploads the release `viewer.exe` as the
-artifact `viewer-windows`) but has not been play-tested. Sound goes
-through WASAPI there. To check the Windows build from Linux without a
+artifact `viewer-windows`). Sound goes through WASAPI there. To check the Windows build from Linux without a
 Windows linker:
 
 ```sh
@@ -46,7 +47,19 @@ run only when `FFXI_DATA_DIR` is set and skip otherwise; run them with
 only `FFXI_DATA_DIR` set and no other `FFXI_` variable. GPU tests skip when
 no adapter is available (one headless device is shared per test process).
 CI (`.github/workflows/ci.yml`) runs the data-free checks on every push
-to `main` and on pull requests; the Windows build is separate (above).
+to `main` and on pull requests: one lint job (the leak check, the scripts'
+tests, format, Clippy) and four test jobs (`world-core`'s unit tests in
+three shards, and every other test). The Windows build is separate (above).
+Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches the
+Linux engine and launcher to a GitHub release.
+
+Before you commit, run the leak check too. It refuses local paths, private
+files, keys, e-mail addresses and unexpected binary files anywhere in the
+tree:
+
+```sh
+python3 scripts/check-public-tree.py
+```
 
 `world-host`'s tests are built with `opt-level = 2`; the dev profile keeps
 no debug info and builds incrementally.
@@ -59,6 +72,11 @@ no debug info and builds incrementally.
 | `scripts/parallel-tests.py` | Builds every test target once, then runs all test binaries at once (same tests, shorter wall time) |
 | `scripts/build-cache.py` | Reports or trims rebuildable compiler caches under `target/` within a size budget |
 | `scripts/test-dev-tools.py` | The scripts' own tests |
+| `scripts/build-game.py`, `scripts/game-recipe/` | Builds the whole game from the source and your install ([TOOLS.md](TOOLS.md)); `scripts/test-build-game.py` tests it without game data |
+| `scripts/certify-scenes.py` | Runs every cutscene candidate through the viewer and lists the ones that pass (the builder's `certify` step) |
+| `scripts/check-public-tree.py` | The leak check (above) |
+| `scripts/ci-test-shard.py --crate NAME --shard I/N` | Runs one share of a crate's unit tests; CI uses it to split `world-core` |
+| `scripts/make-logo.py` | Renders `docs/logo.png` (needs Pillow and the Cinzel font) |
 | `scripts/build-item-model-table.py`, `audit-retail-model-candidates.py`, `audit-wardrobe-eligibility.py` | Authoring and audit tools for the item model table (`content/wardrobe/`), run over your own data |
 
 ## Workspace layout
@@ -68,10 +86,11 @@ no debug info and builds incrementally.
 | `formats` | Clean-room readers for the client's files ([research/README.md](research/README.md)) |
 | `asset-cache` | Converts owned data into baked caches; bake and audit examples ([TOOLS.md](TOOLS.md)) |
 | `engine`, `renderer`, `animation` | ECS and timing, the wgpu renderer, skeletal playback |
-| `ui`, `audio` | Interface drawing and fonts; music and sound through ALSA |
+| `ui`, `audio` | Interface drawing and fonts; music and sound through ALSA (WASAPI on Windows) |
 | `world-core` | Game rules, content tables, the intent protocol, collision |
 | `world-host` | The embedded single-player host: sessions, entry, saves |
 | `viewer` | The binary: front end, play, the check and verify modes |
+| `launcher` | The launcher app (egui): play, check, build, switch builds, back up saves ([LAUNCHER.md](LAUNCHER.md)) |
 
 The viewer only presents: it sends intents to the host, and the host owns
 every rule, the world state and the saves. The host ticks at a fixed 60 Hz.

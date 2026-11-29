@@ -26,11 +26,14 @@ state and gaps: [STATUS.md](STATUS.md).
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas.
-3. **Fishing and crafting.** Monsters and chests on the line, fatigue, the
-   original float and sounds; the synthesis animation and desynthesis.
+3. **Fishing and crafting.** Chests on the line, contests and the original
+   float; water data for the zones that still allow a cast anywhere; the
+   synthesis animation and crystal effect.
 4. **Interface polish.** Name plates at a distance, long names in the
    target window, rotating the character select model.
 5. **Performance.** Lower memory on modest hardware.
+6. **Windows.** A first real build and play test of the engine, the builder
+   and the launcher; audio ambience and spatial sound on both systems.
 
 ## The later expansions and levels 76-99
 

@@ -24,10 +24,10 @@ README has the requirements, the tools it runs are in [TOOLS.md](TOOLS.md)). Sav
 `FFXI_SAVE_DIR`, or by default `$XDG_DATA_HOME/ffxi-new-engine/saves`
 (`~/.local/share/ffxi-new-engine/saves`).
 
-Windows builds in CI but has not been play-tested: the builder runs there
+Windows is experimental and untested. The builder is written to run there
 (`python scripts\build-game.py ...`, with `ffmpeg.exe` on `PATH`) and the
-folder's engine is `engine.exe`, but `play.sh` needs bash and there is no
-Windows launcher yet. Without `FFXI_SAVE_DIR` the saves go to
+folder's engine is `engine.exe`; `play.sh` needs bash, so start the game
+from the launcher. Without `FFXI_SAVE_DIR` the saves go to
 `%LOCALAPPDATA%\ffxi-new-engine\saves`.
 
 The title's Select Character lists up to eight characters of the saves
@@ -51,6 +51,7 @@ choose, Enter plays, Esc goes back. Config on the title opens Settings.
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Synthesis, Config...) |
 | Esc | Close the open window, else the game menu (save, Return to Title, exit) |
 | I | Inventory |
+| N | Party window |
 | H | Rest |
 | T | Type a chat line or command (`/wave`, `/fish`, ...) |
 | F1 | Controls panel |
