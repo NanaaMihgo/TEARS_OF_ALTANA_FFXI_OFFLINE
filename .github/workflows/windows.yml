@@ -1,30 +1,53 @@
 name: windows
 
-# Windows has never been built or tested by the project and does not build
-# yet (the save folder lock is Unix-only), so this runs weekly and on
-# request instead of on every push, and its result does not affect ci.
+# The Windows build: the release viewer (uploaded as the workflow artifact
+# viewer-windows), the test suite and the builder's own tests. Windows builds
+# here but has not been play-tested, so this runs weekly, on request and on
+# pushes to branches named windows-*, and its result does not affect ci.
 
 on:
+  push:
+    branches: ['windows-*']
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  # A fresh runner gains nothing from incremental compilation.
   CARGO_INCREMENTAL: 0
 
 jobs:
   windows:
-    name: Build and test (Windows, unverified)
+    name: Build and test (Windows, not play-tested)
     runs-on: windows-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Builder tests
+        run: python scripts/test-build-game.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build viewer
-        run: cargo build -p viewer
+      - name: Build the release viewer
+        run: cargo build --release -p viewer
+      - name: Upload the viewer
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-windows
+          path: target/release/viewer.exe
+          if-no-files-found: error
+      # Tests that read the game data skip without FFXI_DATA_DIR; GPU tests
+      # skip without an adapter. --no-fail-fast reports every failing test
+      # binary, not only the first.
       - name: Test
-        run: cargo test --workspace --lib --bins --tests
+        run: cargo test --workspace --lib --bins --tests --no-fail-fast
