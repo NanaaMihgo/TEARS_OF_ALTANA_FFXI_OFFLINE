@@ -1,7 +1,8 @@
 # Tears of Altana Offline: LandSandBoat quests of several steps carried as data (world_core::quest_log).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/jeuno/Chocobos_Wounds.lua,
-# Save_My_Son.lua and Path_of_the_Beastmaster.lua (each quest's log and id, its
+# Save_My_Son.lua, Path_of_the_Beastmaster.lua and Lakeside_Minuet.lua and
+# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
 # of each step that moves it on), scripts/globals/quests.lua and scripts/enum
 # (ids), settings/default/main.lua (ADVANCED_JOB_LEVEL 30).
@@ -13,7 +14,10 @@
 # feedings are left out and every feeding takes one grass; Save My Son's
 # Beast Whistle (item 13110) is not an item the engine has and is left out;
 # Chocobo's Wounds' last event (64) does not run to its end in the engine's
-# event player and is not played (`-`).
+# event player and is not played (`-`); Luck of the Draw's Corsair Die (item
+# 5493) is not an item the engine has and its passing key item (the Forgotten
+# Hexagun) is not kept; Lakeside Minuet's passing Stardust Pebble is not kept,
+# and its key item is the one its script hands out at the end.
 # Rows: a `quest` row, then its `step` rows in order. The first step begins the
 # quest and the last completes it.
 #   quest  log  id  name  level  fame(area:level|-)  after(log:id ...|-)  gil
@@ -35,3 +39,16 @@ step	126	Nightflowers	0	-	night
 step	245	_6t2	163	-	any
 quest	3	19	Path of the Beastmaster	30	-	3:5	0	3	30	213	-	1746
 step	244	Brutus	70	-	any
+quest	3	95	Lakeside Minuet	30	-	-	0	3	30	541	-	1756
+step	244	Laila	10111	-	any
+step	244	Rhea_Myuliah	10113	-	any
+step	230	Valderotaux	888	-	any
+step	244	Rhea_Myuliah	10115	-	any
+step	82	Glowing_Pebbles	100	-	any
+step	244	Laila	10118	-	any
+quest	6	6	Luck of the Draw	30	-	-	0	-	0	442	-	1754
+step	50	Ratihb	547	-	any
+step	50	Mafwahb	548	-	any
+step	54	qm6	211	-	any
+step	57	qm1	2	-	any
+step	57	_1l0	3	-	any
