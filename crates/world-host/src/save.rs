@@ -632,6 +632,7 @@ pub struct SnapshotData {
     pub angling: world_core::fishing::Angling,
     /// The meal the character is under (kept beside the save, `.meal`).
     pub meal: world_core::meals::Meal,
+    pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
     /// re775: MOG1 (save156), default when unused.
@@ -4922,6 +4923,7 @@ impl Snapshot {
             fishing: Default::default(),
             angling: Default::default(),
             meal: Default::default(),
+            quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
             paladin: Default::default(),
@@ -8591,6 +8593,7 @@ pub(crate) mod tests {
             fishing: Default::default(),
             angling: Default::default(),
             meal: Default::default(),
+            quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
             paladin: Default::default(),

@@ -1658,3 +1658,49 @@ fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
     drop(character);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// The quest ledger (`world_core::quest_log`) rides beside the save in
+/// `.questlog`: Continue gives it back, and without the sidecar the
+/// character has no fame and no quests begun.
+#[test]
+fn the_quest_ledger_rides_beside_the_save() {
+    let root = temp_root("questlog");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    let mut ledger = world_core::quest_log::Ledger::default();
+    let quest = world_core::quest_log::quest(1, 39).unwrap();
+    ledger.accept(quest);
+    assert!(ledger.collect(560));
+    ledger.add_fame(1, 130);
+    cp.data_mut().quest_log = ledger;
+    host.restore(cp).unwrap();
+    host.save(&store, camera()).unwrap();
+    let path = host.character_save_path().unwrap().to_owned();
+    let side = crate::quest_log::path(&path);
+    assert!(side.exists());
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().quest_log, ledger);
+    assert_eq!(host.state().quest_log.fame_level(1), 3);
+    drop(host);
+    drop(entry);
+    // Without the sidecar: a character who has begun nothing.
+    fs::remove_file(&side).unwrap();
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert!(host.state().quest_log.is_default());
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}

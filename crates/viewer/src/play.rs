@@ -4849,6 +4849,15 @@ impl PlayState {
                 pages.push((def.title.clone(), body));
             }
         }
+        // Fame and the carried LandSandBoat quests (`world_core::quest_log`).
+        pages.extend(world_core::quest_log::pages(&self.quest_log, |item| {
+            match world_core::inventory::Item::decode(u32::from(item)) {
+                Ok(i) if world_core::crafting::item(item).is_none_or(|c| c.catalog) => {
+                    self.inventory.count(i)
+                }
+                _ => self.crafts.satchel_for(item).count(item),
+            }
+        }));
         if self.career.support().used() {
             let level = self
                 .career
@@ -5673,6 +5682,7 @@ impl PlayState {
             fishing: self.fishing,
             angling: self.angling,
             meal: self.meal,
+            quest_log: self.quest_log,
             trust: self.trust,
             mog_house: self.mog_house,
             fire_witness,
@@ -5841,6 +5851,7 @@ impl PlayState {
                     fishing: snapshot.fishing,
                     angling: snapshot.angling,
                     meal: snapshot.meal,
+                    quest_log: snapshot.quest_log,
                     trust: snapshot.trust,
                     mog_house: snapshot.mog_house,
                     fire_witness: snapshot.fire_witness.clone(),

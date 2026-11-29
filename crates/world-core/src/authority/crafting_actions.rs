@@ -110,7 +110,7 @@ impl State {
             _ => self.crafts.satchel_for_mut(id).remove(id, count),
         }
     }
-    fn craft_give(&mut self, id: u16, count: u16) -> bool {
+    pub(crate) fn craft_give(&mut self, id: u16, count: u16) -> bool {
         match crate::inventory::Item::decode(u32::from(id)) {
             Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => {
                 self.inventory.add(item, count)

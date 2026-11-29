@@ -88,10 +88,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Rhapsodies of Vana'diel and the three add-on scenarios (A Crystalline
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
-- **Quests.** The town quests of the original are not in: residents speak
-  as they do to a new character, and fame is not kept. The engine's own
-  routes stand in for the advanced job, artifact armor, avatar and
-  weapon-skill quests.
+- **Quests.** Fame and a quest log are kept, and residents' lines follow
+  them, but only nine of the original town quests can be played: the ones
+  where talking to a resident begins the quest and bringing that resident
+  a fixed set of items completes it (seven in Bastok, one in Jeuno, one in
+  Aht Urhgan; two of them hand out a map). There is no trade
+  window: talking while holding the items hands them over. A quest's
+  experience reward is not given, a map obtained this way changes nothing
+  on the map screen yet, and none of this has been played by a person. Every
+  other town quest is still missing, and the engine's own routes stand in
+  for the advanced job, artifact armor, avatar and weapon-skill quests.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

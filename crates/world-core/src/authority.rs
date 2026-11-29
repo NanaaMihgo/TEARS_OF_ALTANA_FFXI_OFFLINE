@@ -87,6 +87,7 @@ mod abyssea_tests;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;
+mod quest_log_actions;
 mod soa_actions;
 // re839: Coalition Assignments (engine-authored).
 mod coalition_actions;
@@ -254,6 +255,7 @@ fn resident_facts(state: &State, actor: u32, serial: u64) -> crate::lsb_talk::Fa
             .filter(|i| crate::jobs::SpellId::new(*i).is_ok_and(|id| state.career.knows(id)))
             .collect(),
         mog_house: state.mog_house.inside(),
+        quest_log: state.quest_log,
         // re847: the titles held (the title changers' menus).
         titles: crate::titles::shown(&state.titles, &titles_done(state)),
     }
@@ -596,6 +598,9 @@ pub struct State {
     /// The meal the character is under (`crate::meals`; kept beside the
     /// save, `world_host::meals`).
     pub meal: crate::meals::Meal,
+    /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
+    /// beside the save, `world_host::quest_log`).
+    pub quest_log: crate::quest_log::Ledger,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -9919,6 +9924,9 @@ pub struct CheckpointData {
     pub angling: crate::fishing::Angling,
     /// The meal the character is under (kept beside the save).
     pub meal: crate::meals::Meal,
+    /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
+    /// beside the save, `world_host::quest_log`).
+    pub quest_log: crate::quest_log::Ledger,
     /// re823: Trust progress and called alter egos (TRU1).
     pub trust: crate::trust::Record,
     /// re775: the Mog Safe and an open Mog House visit (MOG1).
@@ -11256,6 +11264,7 @@ impl Authority {
                 fishing_session: Default::default(),
                 angling: Default::default(),
                 meal: Default::default(),
+                quest_log: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -21043,6 +21052,8 @@ impl Authority {
                     || coalition_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet.
                     || field_drop_actions::talk(state, actor)
+                    // A carried LandSandBoat quest's resident.
+                    || quest_log_actions::talk(state, actor)
             });
             // re816: a Waypoint of Adoulin or its frontier.
             if let Some(actor) = nearest {
@@ -23013,6 +23024,7 @@ impl Authority {
             fishing: self.state.fishing,
             angling: self.state.angling,
             meal: self.state.meal,
+            quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
             fire_witness: {
@@ -24468,6 +24480,7 @@ impl Authority {
         // re916: known fishing attire.
         checkpoint.angling.validate()?;
         checkpoint.meal.validate()?;
+        checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
             checkpoint.career,
@@ -24852,6 +24865,7 @@ impl Authority {
         self.state.fishing_session = Default::default();
         self.state.angling = checkpoint.angling;
         self.state.meal = checkpoint.meal;
+        self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry

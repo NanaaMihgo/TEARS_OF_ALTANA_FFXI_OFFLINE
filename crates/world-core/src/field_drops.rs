@@ -284,6 +284,15 @@ fn mix(mut z: u64) -> u64 {
 
 /// The items `rolls` yield for `seed` at the session's rates.
 pub fn roll(rolls: &[Roll], rules: crate::session_rules::Rules, seed: u64) -> Vec<Item> {
+    chosen(rolls, rules, seed)
+        .into_iter()
+        .filter_map(|id| Item::decode(u32::from(id)).ok())
+        .collect()
+}
+
+/// The retail item numbers `rolls` yield for `seed`, whether or not the
+/// engine has the item (`crate::quest_log` keeps a quest's own).
+pub fn chosen(rolls: &[Roll], rules: crate::session_rules::Rules, seed: u64) -> Vec<u16> {
     let mut out = Vec::new();
     for (i, r) in rolls.iter().enumerate() {
         let draw = mix(seed ^ (i as u64 + 1).wrapping_mul(0xa076_1d64_78bd_642f));
@@ -300,11 +309,8 @@ pub fn roll(rolls: &[Roll], rules: crate::session_rules::Rules, seed: u64) -> Ve
                 false
             }
         });
-        if let Some(item) = chosen
-            .filter(|(id, _)| *id != 0)
-            .and_then(|(id, _)| Item::decode(u32::from(*id)).ok())
-        {
-            out.push(item);
+        if let Some((id, _)) = chosen.filter(|(id, _)| *id != 0) {
+            out.push(*id);
         }
     }
     out

@@ -1,0 +1,28 @@
+# Tears of Altana Offline: LandSandBoat quests carried as data (world_core::quest_log).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/**/*.lua (each
+# quest's log and id, its `reward` table, the NPC and event that begin it, its
+# begin conditions, the items its NPC takes and the event that completes it),
+# scripts/globals/quests.lua (ids) and scripts/enum (zone, item, title, key
+# item, fame area and quest log numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# data only: numbers, NPC names and each quest's conditions written as data
+# (no Lua code); see NOTICE and docs/research/provenance.md.
+# Modified: only quests of one shape are kept: talking to one NPC begins the
+# quest (fame, level and earlier quests the only conditions), and handing one
+# NPC a fixed set of items completes it; every traded and rewarded item is an
+# item the engine carries, both NPCs are residents of npc-list.tsv, and the
+# quest keeps no other state. The name is LandSandBoat's id in title case.
+# Columns: log  id  name  begin_zone  begin_npc  begin_event  end_zone  end_npc
+#          end_event  fame(area:level|-)  level  trade(item x count ...)
+#          repeatable  gil  fame_area|-  fame_points  exp  title|-  item|-
+#          key_item|-  after(log:id ...|-)
+1	4	The Quadavs Curse	236	Corann	80	236	Corann	81	-	0	596x1	0	0	1	120	0	-	12832	-	-
+1	20	Rivals	234	Detzo	93	234	Detzo	94	1:3	0	12417x1	0	0	1	30	0	91	13089	-	-
+1	32	Vengeful Wrath	234	Goraow	106	234	Goraow	107	1:3	0	501x1	1	900	1	30	0	95	-	-	-
+1	38	The Bare Bones	235	Degenhard	256	235	Degenhard	258	-	0	880x1	0	0	1	60	2000	-	-	392	-
+1	39	Minesweeper	234	Gerbaum	108	234	Gerbaum	109	-	0	560x3	1	150	1	8	0	98	-	-	-
+1	40	The Darksmith	237	Mighty_Fist	565	237	Mighty_Fist	566	1:3	0	645x2	1	8000	1	5	0	-	-	-	-
+1	46	Bite the Dust	236	Yazan	191	236	Yazan	193	1:2	0	1015x1	1	350	1	8	0	108	-	-	-
+3	25	The Antique Collector	246	Imasuke	13	246	Imasuke	15	3:2	0	16631x1	0	2000	3	30	2000	161	-	410	-
+6	0	Keeping Notes	50	Ahkk_Jharcham	9	50	Ahkk_Jharcham	11	-	0	917x1 929x1	0	0	-	0	0	-	-	-	-

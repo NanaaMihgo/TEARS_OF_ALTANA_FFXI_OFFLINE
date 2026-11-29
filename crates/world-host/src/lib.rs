@@ -34,6 +34,7 @@ pub mod population_migration;
 pub mod presentation;
 mod presentation_host;
 mod quest_answers;
+pub mod quest_log;
 mod reentry;
 pub mod roster;
 pub mod save;
@@ -2881,6 +2882,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         fishing: state.fishing,
         angling: state.angling,
         meal: state.meal,
+        quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
         fire_witness,
@@ -3043,6 +3045,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         fishing: state.fishing,
         angling: state.angling,
         meal: state.meal,
+        quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
         fire_witness,
@@ -3203,6 +3206,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         fishing: snapshot.fishing,
         angling: snapshot.angling,
         meal: snapshot.meal,
+        quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,
         fire_witness,

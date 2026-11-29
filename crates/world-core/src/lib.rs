@@ -177,6 +177,7 @@ pub mod ninja_runtime;
 pub mod ninja_shadows;
 pub mod ninja_supply;
 pub mod other_nations;
+pub mod quest_log;
 pub mod quests;
 pub mod roster_jobs;
 pub mod roster_magic;

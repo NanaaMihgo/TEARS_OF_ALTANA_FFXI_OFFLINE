@@ -1,0 +1,14 @@
+# Tears of Altana Offline: names of the quest items and quest key items of quests.tsv (world_core::quest_log).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/item_basic.sql (an item's
+# sort name) and scripts/enum/key_item.lua (a key item's enum name).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only the traded items the engine has no item for and the key
+# items quests.tsv rewards; names in title case.
+# Columns: kind(item|key)  id  name
+item	560	Zeruhn Soot
+item	1015	Sand Bat Fang
+item	16631	Kaiser Sword
+key	392	Map of the Dangruf Wadi
+key	410	Map of Delkfutts Tower

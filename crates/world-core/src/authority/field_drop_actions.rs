@@ -94,6 +94,8 @@ pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
     if fd::influence(source.zone) == fd::Influence::Signet && signet(state) && gives_exp {
         items.extend(fd::crystal(source.element, state.session_rules, seed));
     }
+    // An accepted quest's own items go to the quest pouch.
+    super::quest_log_actions::drops(state, fd::rolls(source.zone, &source.template), seed);
     let now = state.clock.ticks();
     for item in items {
         let events = state.treasure.deliver(item, &mut state.inventory, now);

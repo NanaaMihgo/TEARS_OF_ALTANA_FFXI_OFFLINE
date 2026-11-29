@@ -60,5 +60,5 @@ LandSandBoat holds, the engine adds its own, marked ENGINE-AUTHORED:
 - Text stand-ins for the few events missing from the install's banks.
 
 Progress beyond what older builds can read is kept in sidecar files beside
-the save (for example `.coalition`, `.crafts`, `.fishing`), which older
+the save (for example `.coalition`, `.crafts`, `.fishing`, `.questlog`), which older
 builds leave alone.

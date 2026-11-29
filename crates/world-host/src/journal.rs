@@ -4550,6 +4550,7 @@ impl Journal {
         world.fishing = outgoing.fishing;
         // The meal is the character's: it lasts across areas.
         world.meal = outgoing.meal;
+        world.quest_log = outgoing.quest_log;
         // re823: Trust progress and the called alter egos (who leave once the
         // character stands in another area).
         world.trust = outgoing.trust;
@@ -6486,6 +6487,7 @@ struct Character {
     fishing: world_core::fishing::Record,
     angling: world_core::fishing::Angling,
     meal: world_core::meals::Meal,
+    quest_log: world_core::quest_log::Ledger,
     trust: world_core::trust::Record,
     mog_safe: world_core::storage::Storage,
     paladin: world_core::paladin::State,
@@ -6609,6 +6611,7 @@ fn character(s: &Snapshot) -> Character {
         fishing: s.fishing,
         angling: s.angling,
         meal: s.meal,
+        quest_log: s.quest_log,
         trust: s.trust,
         mog_safe: s.mog_house.safe,
         paladin: s.paladin,
@@ -15035,6 +15038,7 @@ mod tests {
             fishing: Default::default(),
             angling: Default::default(),
             meal: Default::default(),
+            quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
             fire_witness: Default::default(),

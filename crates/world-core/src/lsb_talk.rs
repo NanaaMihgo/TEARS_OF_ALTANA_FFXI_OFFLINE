@@ -609,6 +609,8 @@ pub struct Facts {
     pub mog_house: bool,
     /// re847: the titles held (`crate::titles::shown`).
     pub titles: crate::titles::Titles,
+    /// Fame and quest statuses (`crate::quest_log`).
+    pub quest_log: crate::quest_log::Ledger,
 }
 
 /// A new character's current mission of a log LandSandBoat keeps and the
@@ -682,7 +684,21 @@ pub fn eval(e: &Expr, facts: &Facts) -> Value {
         Expr::Nil => Nil,
         Expr::Str(s) => Str(s),
         Expr::Fact(f, args) => match f {
-            Fact::Quest | Fact::CharVar | Fact::LocalVar | Fact::FamePoints => Num(0.),
+            // The quest ledger (`crate::quest_log`): a quest the engine
+            // does not carry reads as a new character's.
+            Fact::Quest => match (arg(args, 0), arg(args, 1)) {
+                (Some(log), Some(id)) if (0..256).contains(&log) && (0..65536).contains(&id) => {
+                    Num(f64::from(facts.quest_log.status(log as u8, id as u16) as u8))
+                }
+                _ => Num(0.),
+            },
+            Fact::FamePoints => match arg(args, 0) {
+                Some(area) if (0..256).contains(&area) => {
+                    Num(f64::from(facts.quest_log.fame_points(area as u8)))
+                }
+                _ => Num(0.),
+            },
+            Fact::CharVar | Fact::LocalVar => Num(0.),
             // re783: the San d'Oria log's status inside a mission is not
             // kept in LandSandBoat's terms (unknown); a new character's is 0.
             Fact::MissionStatus => match arg(args, 0) {
@@ -701,7 +717,16 @@ pub fn eval(e: &Expr, facts: &Facts) -> Value {
             Fact::SkillRank | Fact::SkillLevel | Fact::Currency => Num(0.),
             Fact::Effect => Bool(false),
             Fact::MogHouse => Bool(facts.mog_house),
-            Fact::QuestDone | Fact::NeedZone => Bool(false),
+            Fact::QuestDone => match (arg(args, 0), arg(args, 1)) {
+                (Some(log), Some(id)) if (0..256).contains(&log) && (0..65536).contains(&id) => {
+                    Bool(
+                        facts.quest_log.status(log as u8, id as u16)
+                            == crate::quest_log::Status::Completed,
+                    )
+                }
+                _ => Bool(false),
+            },
+            Fact::NeedZone => Bool(false),
             // re847: a title held (the title changers' masks).
             Fact::Title => match arg(args, 0) {
                 Some(id) => Bool(u16::try_from(id).is_ok_and(|id| facts.titles.has(id))),
@@ -728,8 +753,13 @@ pub fn eval(e: &Expr, facts: &Facts) -> Value {
                 _ => Unknown,
             },
             Fact::Nation => Num(f64::from(facts.nation)),
-            // LandSandBoat's fame level of no fame.
-            Fact::Fame => Num(1.),
+            // The fame level of the area (1 with no fame).
+            Fact::Fame => match arg(args, 0) {
+                Some(area) if (0..256).contains(&area) => {
+                    Num(f64::from(facts.quest_log.fame_level(area as u8)))
+                }
+                _ => Num(1.),
+            },
             Fact::Job => Num(f64::from(facts.job)),
             Fact::Level => Num(f64::from(facts.level)),
             Fact::Gil => Num(f64::from(facts.gil)),

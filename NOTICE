@@ -32,8 +32,10 @@ The repository holds material under three licences:
   later version (GPL-3.0-or-later); the licence text is in
   LICENSES/GPL-3.0.txt (copied unchanged from LandSandBoat's LICENSE). The
   derived tables are distributed under the same terms, GPL-3.0-or-later.
-  All were taken from LandSandBoat commit
-  f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17).
+  They were taken from LandSandBoat commit
+  f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), except the tables
+  whose headers name commit 8b86eb22dfce75f4883a133f148a729abe9c16f4
+  (2026-06-29). Each table's header names its commit.
 
   The derived tables are:
   * every file in crates/world-core/content/lsb/;

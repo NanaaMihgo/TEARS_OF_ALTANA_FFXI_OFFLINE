@@ -75,6 +75,7 @@ fn main() -> Result<(), String> {
         fishing: saved.fishing,
         angling: saved.angling,
         meal: saved.meal,
+        quest_log: saved.quest_log,
         trust: saved.trust,
         mog_house: saved.mog_house,
         fire_witness: saved.fire_witness.clone(),
