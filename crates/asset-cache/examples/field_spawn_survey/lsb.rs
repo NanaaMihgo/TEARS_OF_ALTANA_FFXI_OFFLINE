@@ -156,7 +156,14 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// position). One revision for both tasks (one package). re911: the same
 /// unreleased revision 17 also adds Castle Zvahl Keep [S], Kamihr Drifts
 /// and Woh Gates (new areas).
-pub const REVISION_ZONES: &[u16] = &[136, 137, 138, 262, 268, 155, 267, 273];
+/// Revision 18: the Promathia and Aht Urhgan fields and dungeons, The
+/// Sanctuary of Zi'Tah, Behemoth's Dominion, Ru'Aun Gardens, the Den of
+/// Rancor, Castle Zvahl and Beadeaux [S] (in the catalog with their mission
+/// actors only, or none).
+pub const REVISION_ZONES: &[u16] = &[
+    2, 4, 5, 7, 9, 11, 12, 16, 18, 20, 22, 24, 25, 27, 28, 30, 51, 52, 54, 61, 68, 72, 79, 92, 121,
+    127, 130, 160, 161, 162,
+];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

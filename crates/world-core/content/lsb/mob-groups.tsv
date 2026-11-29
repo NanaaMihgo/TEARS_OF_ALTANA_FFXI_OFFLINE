@@ -2531,3 +2531,960 @@
 273	Velkk_Mindmelter	5218	600	0	0	-	-	-	0	Velkk Mindmelter
 273	Velkk_Tearlicker	5219	600	0	0	-	-	-	0	Velkk Tearlicker
 273	Wheezing_Acuex	4752	600	0	0	-	-	-	0	Wheezing Acuex
+# The Promathia and Aht Urhgan fields and dungeons, The Sanctuary of Zi'Tah, Behemoth's Dominion, Ru'Aun Gardens,
+# the Den of Rancor, Castle Zvahl and Beadeaux [S] (zones 2-35, 51-79, 92, 121-162) added by the same extractor,
+# appended after every earlier row (unchanged; a row LandSandBoat shares keeps its earlier row).
+2	Battrap	371	300	0	0	-	-	-	0	Battrap
+2	Beady_Beetle	382	300	0	0	-	-	-	0	Beady Beetle
+2	Birdtrap	421	300	0	0	-	-	-	0	Birdtrap
+2	Bulldog_Bats	575	300	2	0	-	-	-	0	Bulldog Bats
+2	Digger_Wasp	1036	300	0	0	-	-	-	0	Digger Wasp
+2	Diving_Beetle	1065	300	0	0	-	-	-	0	Diving Beetle
+2	Flytrap	1375	300	0	0	-	-	-	0	Flytrap
+2	Forest_Tiger	1406	300	0	0	-	-	-	0	Forest Tiger
+2	Fosse_Pugil	1409	300	0	0	-	-	-	0	Fosse Pugil
+2	Ghoul_blm	1518	300	1	0	-	-	-	0	Ghoul blm
+2	Ghoul_war	1517	300	1	0	-	-	-	0	Ghoul war
+2	Glide_Bomb	1622	300	8	0	-	-	-	0	Glide Bomb
+2	Land_Pugil	2373	300	0	0	-	-	-	0	Land Pugil
+2	Marsh_Funguar	5135	300	0	0	-	-	-	0	Marsh Funguar
+2	Orcish_Cursemaker	3004	300	0	0	-	-	-	0	Orcish Cursemaker
+2	Orcish_Fighter	3009	300	0	0	-	-	-	0	Orcish Fighter
+2	Orcish_Grunt	3017	300	0	0	-	-	-	0	Orcish Grunt
+2	Orcish_Neckchopper	3023	300	0	0	-	-	-	0	Orcish Neckchopper
+2	Orcish_Serjeant	3032	300	0	0	-	-	-	0	Orcish Serjeant
+2	Orcish_Stonechucker	3033	300	0	0	-	-	-	0	Orcish Stonechucker
+2	Orctrap	3047	300	0	2	-	-	-	3000	Orctrap
+2	Poison_Funguar_Carpenters	3160	300	0	0	-	-	-	0	Poison_Funguar
+2	Sabertooth_Tiger_CL_BD	3424	300	0	0	-	-	-	0	Sabertooth_Tiger
+2	Shrieker_Carpenters_Landing	3614	300	0	0	-	-	-	0	Shrieker
+2	Specter_Bat	3724	300	2	0	-	-	-	0	Specter Bat
+2	Spider_Wasp	3728	300	0	0	-	-	-	0	Spider Wasp
+2	Spinous_Pugil	3733	300	0	0	-	-	-	0	Spinous Pugil
+2	Spunkie_Carpenters_Landing	3747	300	8	0	-	-	-	0	Spunkie_CL
+2	Stag_Beetle	3752	300	0	0	-	-	-	0	Stag Beetle
+2	Tempest_Tigon	4528	3600	0	2	-	-	wotg	3000	Tempest Tigon
+2	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+2	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+2	Wendigo_war	4319	300	1	0	-	-	-	0	Wendigo war
+2	Wight_blm	6570	300	1	0	-	-	-	0	Wight blm
+2	Will-o-the-Wisp_Carpenters_Landi	7337	300	8	0	-	-	-	0	Will-o-the-Wisp
+4	Alraune	97	300	0	0	-	-	-	0	Alraune
+4	Catoblepas	660	300	0	0	-	-	-	0	Catoblepas
+4	Coastal_Opo-opo	751	300	0	0	-	-	-	0	Coastal Opo-opo
+4	Coralline_Uragnite	793	300	0	0	-	-	-	0	Coralline Uragnite
+4	Eft	1181	300	0	0	-	-	-	0	Eft
+4	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+4	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+4	Hobgoblin_Animalier	1970	300	0	0	-	-	-	0	Hobgoblin Animalier
+4	Hobgoblin_Fascinator	1975	300	0	0	-	-	-	0	Hobgoblin Fascinator
+4	Hobgoblin_Martialist	1976	300	0	0	-	-	-	0	Hobgoblin Martialist
+4	Hobgoblin_Venerer	1982	300	0	0	-	-	-	0	Hobgoblin Venerer
+4	Ignis_Fatuus_Bibiki_Bay	7338	300	8	0	-	-	-	0	Ignis_Fatuus
+4	Intulo	2083	300	0	2	-	-	-	4400	Intulo
+4	Island_Rarab	2107	300	0	0	-	-	-	0	Island Rarab
+4	Jagil	2128	300	0	0	-	-	-	0	Jagil
+4	Kraken	2286	300	0	0	-	-	-	0	Kraken
+4	Marine_Dhalmel	2565	300	0	0	-	-	-	0	Marine Dhalmel
+4	Raven	3330	300	0	0	-	-	-	0	Raven
+4	Serra	3551	300	0	2	-	-	-	4400	Serra
+4	Shankha	5875	5400	0	2	-	-	wotg	4800	Shankha
+4	Splacknuck	5762	300	0	2	-	-	wotg	7720	Splacknuck
+4	Tartarus_Eft	3848	300	0	0	-	-	-	0	Tartarus Eft
+4	Teine_Sith	3860	300	8	0	-	-	-	0	Teine Sith
+4	Toucan	3980	300	0	0	-	-	-	0	Toucan
+4	Tragopan	3984	300	0	0	-	-	-	0	Tragopan
+4	Tropical_Rarab	4040	300	0	0	-	-	-	0	Tropical Rarab
+4	Viscous_Clot	4240	300	0	0	-	-	-	0	Viscous Clot
+5	Agloolik	62	300	0	0	-	-	-	0	Agloolik
+5	Akselloak	79	300	0	0	-	-	-	0	Akselloak
+5	Bonnacon	500	300	0	2	-	-	-	8800	Bonnacon
+5	Brontotaur	537	300	0	0	-	-	-	0	Brontotaur
+5	Buffalo	553	300	0	0	-	-	-	0	Buffalo
+5	Cwn_Annwn	875	300	1	0	-	-	-	0	Cwn Annwn
+5	Doom_Mage	1083	300	0	0	-	-	-	0	Doom Mage
+5	Doom_Soldier	1085	300	0	0	-	-	-	0	Doom Soldier
+5	Dread_Demon_UR	1115	300	0	0	-	-	-	0	Dread Demon UR
+5	Esbat	1257	300	0	0	-	-	-	0	Esbat
+5	Fachan	1278	300	0	0	-	-	-	0	Fachan
+5	Frost_Flambeau	6096	7200	0	2	-	-	wotg	8000	Frost Flambeau
+5	Giant_Buffalo	1525	300	0	0	-	-	-	0	Giant Buffalo
+5	Glacier_Eater	1618	300	0	0	-	-	-	0	Glacier Eater
+5	Gore_Demon_UR	1767	300	0	0	-	-	-	0	Gore Demon UR
+5	Ice_Elemental	2043	300	4	0	-	-	-	0	Ice Elemental
+5	Judicator_Demon_UR	2164	300	0	0	-	-	-	0	Judicator Demon UR
+5	Kindred_Black_Mage_UR	6617	300	0	0	-	-	-	0	Kindred Black Mage UR
+5	Kindred_Dark_Knight_UR	6619	300	0	0	-	-	-	0	Kindred Dark Knight UR
+5	Kindred_Summoner_UR	6628	300	0	0	-	-	-	0	Kindred Summoner UR
+5	Kindred_Warrior_UR	6631	300	0	0	-	-	-	0	Kindred Warrior UR
+5	King_Buffalo	2256	300	0	0	-	-	-	0	King Buffalo
+5	Magnotaur	5861	300	0	2	-	-	wotg	0	Magnotaur
+5	Mindgazer	2669	300	0	0	-	-	-	0	Mindgazer
+5	Molech	2721	300	0	0	-	-	-	0	Molech
+5	Morozko	2750	300	0	0	-	-	-	0	Morozko
+5	Mountain_Worm	2761	300	0	0	-	-	-	0	Mountain Worm
+5	Mountain_Worm_NM	6095	75600	0	2	-	-	-	6000	Mountain Worm NM
+5	Nightmare_Bats_Uleguerand_Range	7353	300	0	0	-	-	-	0	Nightmare_Bats
+5	Nival_Raptor	2892	300	0	0	-	-	-	0	Nival Raptor
+5	Phasma	3130	300	1	0	-	-	-	0	Phasma
+5	Polar_Hare	3168	300	0	0	-	-	-	0	Polar Hare
+5	Skvader	5860	300	0	2	-	-	wotg	0	Skvader
+5	Smolenkos	3679	300	0	0	-	-	-	0	Smolenkos
+5	Snoll	3683	300	0	0	-	-	-	0	Snoll
+5	Srei_Ap	3749	300	1	0	-	-	-	0	Srei Ap
+5	Stygian_Demon_UR	3801	300	0	0	-	-	-	0	Stygian Demon UR
+5	Succubus_Bats_Uleguerand_Range	7351	300	0	0	-	-	-	0	Succubus_Bats
+5	Tyrannotaur	4068	300	0	0	-	-	-	0	Tyrannotaur
+5	Uleguerand_Tiger	4079	300	0	0	-	-	-	0	Uleguerand Tiger
+5	Variable_Hare	4204	300	0	0	-	-	-	0	Variable Hare
+7	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+7	Ambusher_Antlion	104	300	0	2	-	-	-	0	Ambusher Antlion
+7	Arch_Corse	225	300	1	0	-	-	-	0	Arch Corse
+7	Attohwa_Coeurl	281	300	0	0	-	-	-	0	Attohwa Coeurl
+7	Bane_Lizard	337	300	0	0	-	-	-	0	Bane Lizard
+7	Bifrons_Attohwa_Chasm	7339	300	8	0	-	-	-	0	Bifrons
+7	Burrow_Antlion	586	300	0	0	-	-	-	0	Burrow Antlion
+7	Cave_Antlion	662	300	0	0	-	-	-	0	Cave Antlion
+7	Chasm_Lizard	702	300	0	0	-	-	-	0	Chasm Lizard
+7	Citipati	733	300	0	2	-	-	-	8000	Citipati
+7	Corse	801	300	1	0	-	-	-	0	Corse
+7	Cutlass_Scorpion_AC	871	300	0	0	-	-	-	0	Cutlass Scorpion AC
+7	Doom_Scorpion	1084	300	0	0	-	-	-	0	Doom Scorpion
+7	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+7	Flesh_Eater_AC	1369	300	0	0	-	-	-	0	Flesh Eater AC
+7	Gallinipper_AC	1454	300	0	0	-	-	-	0	Gallinipper AC
+7	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+7	Goblin_Pathfinder	1694	300	0	0	-	-	-	0	Goblin Pathfinder
+7	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+7	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+7	Goblin_Robber	1709	300	0	0	-	-	-	0	Goblin Robber
+7	Goblin_Shaman	1710	300	0	0	-	-	-	0	Goblin Shaman
+7	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+7	Goblin_Trader	1741	300	0	0	-	-	-	0	Goblin Trader
+7	Hecteyes_AC	6388	300	0	0	-	-	-	0	Hecteyes AC
+7	Hunter_Antlion	2010	300	0	0	-	-	-	0	Hunter Antlion
+7	Lich	2407	300	1	0	-	-	-	0	Lich
+7	Master_Coeurl	2585	300	0	0	-	-	-	0	Master Coeurl
+7	Monarch_Ogrefly	2732	300	0	0	-	-	-	0	Monarch Ogrefly
+7	Mummy	2770	300	1	0	-	-	-	0	Mummy
+7	Ogrefly	2953	300	0	0	-	-	-	0	Ogrefly
+7	Pit_Antlion	3141	300	0	0	-	-	-	0	Pit Antlion
+7	Sand_Lizard	3456	300	0	0	-	-	-	0	Sand Lizard
+7	Sargas	5424	7200	0	2	-	-	wotg	10000	Sargas
+7	Sekhmet	5537	3600	0	2	-	-	wotg	5000	Sekhmet
+7	Tomb_Mage	3943	300	1	0	-	-	-	0	Tomb Mage
+7	Tomb_Warrior	3944	300	1	0	-	-	-	0	Tomb Warrior
+7	Tracer_Antlion	3982	300	0	0	-	-	-	0	Tracer Antlion
+7	Tracker_Antlion	3983	300	0	0	-	-	-	0	Tracker Antlion
+7	Trench_Antlion	3996	300	0	0	-	-	-	0	Trench Antlion
+7	Tulwar_Scorpion	4048	300	0	0	-	-	-	0	Tulwar Scorpion
+7	Will-o-the-Wykes	4346	300	8	0	-	-	-	0	Will-o-the-Wykes
+7	Xolotl	4396	1	1	2	-	-	-	20000	Xolotl
+9	Avalanche	292	960	0	0	-	-	-	0	Avalanche
+9	Blubber_Eyes_PX	6386	960	0	0	-	-	-	0	Blubber Eyes PX
+9	Camazotz_PX	614	960	0	0	-	-	-	0	Camazotz PX
+9	Cryptonberry_Cutter	849	960	0	0	-	-	-	0	Cryptonberry Cutter
+9	Cryptonberry_Harrier	852	960	0	0	-	-	-	0	Cryptonberry Harrier
+9	Cryptonberry_Plaguer	854	960	0	0	-	-	-	0	Cryptonberry Plaguer
+9	Cryptonberry_Stalker	856	960	0	0	-	-	-	0	Cryptonberry Stalker
+9	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+9	Demonic_Millstone	975	960	0	0	-	-	-	0	Demonic Millstone
+9	Dire_Bat_PsoXja	7318	960	0	0	-	-	-	0	Dire_Bat
+9	Diremite	1040	900	0	0	-	-	-	0	Diremite
+9	Diremite_Assaulter	1041	900	0	0	-	-	-	0	Diremite Assaulter
+9	Diremite_Dominator	1042	900	0	0	-	-	-	0	Diremite Dominator
+9	Diremite_Stalker	1043	900	0	0	-	-	-	0	Diremite Stalker
+9	Frost_Lizard	1432	960	0	0	-	-	-	0	Frost Lizard
+9	Gargoyle_1463	1463	960	0	0	-	-	-	0	Gargoyle
+9	Gazer_PX	6387	900	0	0	-	-	-	0	Gazer PX
+9	Goblin_Alchemist	1634	960	0	0	-	-	-	0	Goblin Alchemist
+9	Goblin_Bandit	1637	960	0	0	-	-	-	0	Goblin Bandit
+9	Goblin_Bouncer	1641	960	0	0	-	-	-	0	Goblin Bouncer
+9	Goblin_Enchanter	1654	960	0	0	-	-	-	0	Goblin Enchanter
+9	Goblin_Hunter	1677	960	0	0	-	-	-	0	Goblin Hunter
+9	Goblin_Jeweler	1679	960	0	0	-	-	-	0	Goblin Jeweler
+9	Goblin_Mercenary	1687	960	0	0	-	-	-	0	Goblin Mercenary
+9	Goblin_Veterinarian	1742	960	0	0	-	-	-	0	Goblin Veterinarian
+9	Gyre-Carlin_PX	6963	900	0	2	-	-	-	4883	Gyre-Carlin
+9	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+9	Labyrinth_Lizard_PX	5548	960	0	0	-	-	-	0	Labyrinth_Lizard
+9	Magic_Millstone	2479	960	0	0	-	-	-	0	Magic Millstone
+9	Maledict_Millstone	2495	960	0	0	-	-	-	0	Maledict Millstone
+9	Maze_Lizard	5547	900	0	0	-	-	-	0	Maze Lizard
+9	Million_Eyes_PX	6389	960	0	0	-	-	-	0	Million Eyes PX
+9	Morozko	2750	960	0	0	-	-	-	0	Morozko
+9	Purgatory_Bat_PsoXja	7329	960	0	0	-	-	-	0	Purgatory_Bat
+9	Snoll	3683	960	0	0	-	-	-	0	Snoll
+9	Snow_Lizard	3689	960	0	0	-	-	-	0	Snow Lizard
+9	Snowball	3685	900	0	0	-	-	-	0	Snowball
+9	Thousand_Eyes_PX	3900	960	0	0	-	-	-	0	Thousand Eyes PX
+9	Vampire_Bat_PsoXja	7335	960	0	0	-	-	-	0	Vampire_Bat
+11	Ancient_Bomb	121	720	0	0	-	-	-	0	Ancient Bomb
+11	Bugbear_Bondman	560	840	0	0	-	-	-	0	Bugbear Bondman
+11	Bugbear_Bondman_noroam	560	840	0	0	-	-	-	0	Bugbear Bondman noroam
+11	Bugbear_Muscleman	563	5700	0	2	-	-	wotg	4700	Bugbear Muscleman
+11	Bugbear_Servingman	565	720	0	0	-	-	-	0	Bugbear Servingman
+11	Bugbear_Strongman	566	840	0	2	-	-	-	5000	Bugbear Strongman
+11	Dark_Bats_Oldton_Movalpolos	7342	720	0	0	-	-	-	0	Dark_Bats
+11	Earth_Elemental	1160	900	4	0	-	-	-	0	Earth Elemental
+11	Goblin_Craftsman	1647	720	0	0	-	-	-	0	Goblin Craftsman
+11	Goblin_Doorman	1650	840	0	0	-	-	-	0	Goblin Doorman
+11	Goblin_Freelance	1663	840	0	0	-	-	-	0	Goblin Freelance
+11	Goblin_Gutterman	1673	720	0	0	-	-	-	0	Goblin Gutterman
+11	Goblin_Hammerman	1674	720	0	0	-	-	-	0	Goblin Hammerman
+11	Goblin_Leadman	1682	720	0	0	-	-	-	0	Goblin Leadman
+11	Goblin_Oilman	1691	840	0	0	-	-	-	0	Goblin Oilman
+11	Goblin_Shovelman	1712	840	0	0	-	-	-	0	Goblin Shovelman
+11	Goblin_Tollman	1739	840	0	0	-	-	-	0	Goblin Tollman
+11	Moblin_Ashman	2685	840	0	0	-	-	-	0	Moblin Ashman
+11	Moblin_Chapman	2687	720	0	0	-	-	-	0	Moblin Chapman
+11	Moblin_Coalman	2689	840	0	0	-	-	-	0	Moblin Coalman
+11	Moblin_Gasman	2694	840	0	0	-	-	-	0	Moblin Gasman
+11	Moblin_Gurneyman	2696	840	0	0	-	-	-	0	Moblin Gurneyman
+11	Moblin_Pickman	2698	720	0	0	-	-	-	0	Moblin Pickman
+11	Moblin_Pikeman	2699	840	0	0	-	-	-	0	Moblin Pikeman
+11	Moblin_Ragman	2700	720	0	0	-	-	-	0	Moblin Ragman
+11	Moblin_Repairman	2701	840	0	0	-	-	-	0	Moblin Repairman
+11	Moblin_Rodman	2703	840	0	0	-	-	-	0	Moblin Rodman
+11	Moblin_Witchman	2708	720	0	0	-	-	-	0	Moblin Witchman
+11	Stirge_Oldton_Movalpolos	7330	720	0	0	-	-	-	0	Stirge
+11	Thunder_Elemental	3912	900	4	0	-	-	-	0	Thunder Elemental
+12	Bugbear_Deathsman	561	960	0	0	-	-	-	0	Bugbear Deathsman
+12	Bugbear_Trashman	567	960	0	0	-	-	-	0	Bugbear Trashman
+12	Bugbear_Watchman	568	960	0	0	-	-	-	0	Bugbear Watchman
+12	Dire_Bat_Newton_Movalpolos	7317	960	0	0	-	-	-	0	Dire_Bat
+12	Earth_Elemental	1160	960	4	0	-	-	-	0	Earth Elemental
+12	Goblin_Fireman	1658	960	0	0	-	-	-	0	Goblin Fireman
+12	Goblin_Foreman	1661	960	0	0	-	-	-	0	Goblin Foreman
+12	Goblin_Hangman	1675	960	0	0	-	-	-	0	Goblin Hangman
+12	Goblin_Headman	1676	960	0	0	-	-	-	0	Goblin Headman
+12	Goblin_Junkman	1680	960	0	0	-	-	-	0	Goblin Junkman
+12	Goblin_Lengthman	1684	960	0	0	-	-	-	0	Goblin Lengthman
+12	Goblin_Marksman	1685	960	0	0	-	-	-	0	Goblin Marksman
+12	Goblin_Packman	1692	960	0	0	-	-	-	0	Goblin Packman
+12	Goblin_Swordsman	1719	960	0	0	-	-	-	0	Goblin Swordsman
+12	Moblin_Aidman	2684	960	0	0	-	-	-	0	Moblin Aidman
+12	Moblin_Draftsman	2690	960	0	0	-	-	-	0	Moblin Draftsman
+12	Moblin_Engineman	2692	960	0	0	-	-	-	0	Moblin Engineman
+12	Moblin_Groundman	2695	960	0	0	-	-	-	0	Moblin Groundman
+12	Moblin_Roadman	2702	960	0	0	-	-	-	0	Moblin Roadman
+12	Moblin_Scalpelman	2704	960	0	0	-	-	-	0	Moblin Scalpelman
+12	Moblin_Tankman	2705	960	0	0	-	-	-	0	Moblin Tankman
+12	Moblin_Topsman	2706	960	0	0	-	-	-	0	Moblin Topsman
+12	Moblin_Workman	2709	960	0	0	-	-	-	0	Moblin Workman
+12	Moblin_Yardman	2710	960	0	0	-	-	-	0	Moblin Yardman
+12	Nightmare_Bats_Newton_Movalpolos	7352	960	0	0	-	-	-	0	Nightmare_Bats
+12	Purgatory_Bat_Newton_Movapolos	7328	960	0	0	-	-	-	0	Purgatory_Bat
+12	Succubus_Bats_Newton_Movalpolos	7350	960	0	0	-	-	-	0	Succubus_Bats
+12	Swashstox_Beadblinker	3824	960	0	2	-	-	-	6650	Swashstox Beadblinker
+12	Sword_Sorcerer_Solisoq	6718	3600	0	2	-	-	wotg	14000	Sword Sorcerer Solisoq
+12	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+16	Cerebrator	681	14400	0	2	-	-	-	3000	Cerebrator
+16	Seether_Prom	3634	720	0	0	-	-	-	0	Seether Prom
+16	Thinker_PH	3897	600	0	0	-	-	-	0	Thinker
+16	Thinker_PH_2	3897	720	0	0	-	-	-	0	Thinker
+16	Wanderer_PV	6651	600	0	0	-	-	-	0	Wanderer
+16	Wanderer_PV_2	6651	720	0	0	-	-	-	0	Wanderer
+16	Weeper_PH	4331	600	0	0	-	-	-	0	Weeper
+16	Weeper_PH_2	4331	720	0	0	-	-	-	0	Weeper
+18	Gorger_PD	1768	600	0	0	-	-	-	0	Gorger
+18	Gorger_PD_2	1768	720	0	0	-	-	-	0	Gorger
+18	Memory_Receptacle_PD	6645	300	0	2	-	-	-	2300	Memory_Receptacle
+18	Satiator	3483	14400	0	2	-	-	-	3000	Satiator
+18	Seether_Prom	3634	720	0	0	-	-	-	0	Seether Prom
+18	Wanderer_PV	6651	600	0	0	-	-	-	0	Wanderer
+18	Wanderer_PV_2	6651	720	0	0	-	-	-	0	Wanderer
+18	Weeper_PV	6652	600	0	0	-	-	-	0	Weeper
+18	Weeper_PV_2	6652	720	0	0	-	-	-	0	Weeper
+20	Coveter	820	14400	0	2	-	-	-	3000	Coveter
+20	Craver_PM	830	600	0	0	-	-	-	0	Craver
+20	Craver_PM_2	830	720	0	0	-	-	-	0	Craver
+20	Memory_Receptacle_PM	6646	300	0	2	-	-	-	2300	Memory_Receptacle
+20	Seether_Prom	3634	720	0	0	-	-	-	0	Seether Prom
+20	Wanderer_PV	6651	600	0	0	-	-	-	0	Wanderer
+20	Wanderer_PV_2	6651	720	0	0	-	-	-	0	Wanderer
+20	Weeper_PV	6652	600	0	0	-	-	-	0	Weeper
+20	Weeper_PV_2	6652	720	0	0	-	-	-	0	Weeper
+22	Craver_PV	6643	960	0	0	-	-	-	0	Craver
+22	Gorger_PV	6644	960	0	0	-	-	-	0	Gorger
+22	Memory_Receptacle_PV	6647	300	0	2	-	-	-	5200	Memory_Receptacle
+22	Seether_PV	6648	960	0	0	-	-	-	0	Seether
+22	Thinker_PV	6649	960	0	0	-	-	-	0	Thinker
+22	Wanderer_Large	7290	960	0	0	-	-	-	0	Wanderer
+22	Weeper_Large	7291	960	0	0	-	-	-	0	Weeper
+24	Abraxas	20	300	0	0	-	-	-	0	Abraxas
+24	Acrophies	40	300	0	0	-	-	-	0	Acrophies
+24	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+24	Atomic_Cluster	277	300	8	0	-	-	-	0	Atomic Cluster
+24	Bugard	557	300	0	0	-	-	-	0	Bugard
+24	Cluster	749	300	8	0	-	-	-	0	Cluster
+24	Crimson_Knight_Crab	839	300	0	0	-	-	-	0	Crimson Knight Crab
+24	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+24	Death_Jacket_LM_MC	940	300	0	0	-	-	-	0	Death Jacket LM MC
+24	Flockbock	4689	3600	0	2	-	-	wotg	17000	Flockbock
+24	Fomor_Bard_LM	6515	300	1	0	-	-	-	0	Fomor Bard LM
+24	Fomor_Beastmaster_LM	6517	300	1	0	-	-	-	0	Fomor Beastmaster LM
+24	Fomor_Black_Mage_LM	6519	300	1	0	-	-	-	0	Fomor Black Mage LM
+24	Fomor_Dark_Knight_LM	6520	300	1	0	-	-	-	0	Fomor Dark Knight LM
+24	Fomor_Dragoon_LM	6521	300	1	0	-	-	-	0	Fomor Dragoon LM
+24	Fomor_Monk_LM	6522	300	1	0	-	-	-	0	Fomor Monk LM
+24	Fomor_Ninja	1386	300	1	0	-	-	-	0	Fomor Ninja
+24	Fomor_Paladin_LM	6523	300	1	0	-	-	-	0	Fomor Paladin LM
+24	Fomor_Ranger	1388	300	1	0	-	-	-	0	Fomor Ranger
+24	Fomor_Ranger_Large	7284	300	1	0	-	-	-	0	Fomor_Ranger
+24	Fomor_Red_Mage_LM	6525	300	1	0	-	-	-	0	Fomor Red Mage LM
+24	Fomor_Samurai	1390	300	1	0	-	-	-	0	Fomor Samurai
+24	Fomor_Summoner	1391	300	1	0	-	-	-	0	Fomor Summoner
+24	Fomor_Thief	1397	300	1	0	-	-	-	0	Fomor Thief
+24	Fomor_Warrior	1398	300	1	0	-	-	-	0	Fomor Warrior
+24	Gigantobugard	1549	300	0	0	-	-	-	0	Gigantobugard
+24	Gigas_Braver	1553	300	0	0	-	-	-	0	Gigas Braver
+24	Gigas_Catapulter	1555	300	0	0	-	-	-	0	Gigas Catapulter
+24	Gigas_Fighter	1559	300	0	0	-	-	-	0	Gigas Fighter
+24	Gigas_Martialist	1573	300	0	0	-	-	-	0	Gigas Martialist
+24	Gigas_Slinger	1583	300	0	0	-	-	-	0	Gigas Slinger
+24	Gigas_Warwolf	1599	300	0	0	-	-	-	0	Gigas Warwolf
+24	Gigas_Wrestler	1600	300	0	0	-	-	-	0	Gigas Wrestler
+24	Leshachikha	2392	300	0	0	-	-	-	0	Leshachikha
+24	Leshy	2394	300	0	0	-	-	-	0	Leshy
+24	Megalobugard	2608	300	0	2	-	-	-	5500	Megalobugard
+24	Miner_Bee	2672	300	0	0	-	-	-	0	Miner Bee
+24	Orcish_Beastrider_LM	6269	300	0	0	-	-	-	0	Orcish Beastrider LM
+24	Orcish_Bowshooter_LM	6276	300	0	0	-	-	-	0	Orcish Bowshooter LM
+24	Orcish_Brawler_LM	6271	300	0	0	-	-	-	0	Orcish Brawler LM
+24	Orcish_Footsoldier_LM	6278	300	0	0	-	-	-	0	Orcish Footsoldier LM
+24	Orcish_Gladiator_Lufaise	3052	300	0	0	-	-	-	0	Orcish_Gladiator
+24	Orcish_Impaler_LM	6273	300	0	0	-	-	-	0	Orcish Impaler LM
+24	Orcish_Nightraider_LM	6270	300	0	0	-	-	-	0	Orcish Nightraider LM
+24	Orcish_Stonelauncher	3034	300	0	0	-	-	-	0	Orcish Stonelauncher
+24	Orcish_Trooper	3039	300	0	0	-	-	-	0	Orcish Trooper
+24	Tavnazian_Ram	3853	300	0	0	-	-	-	0	Tavnazian Ram
+24	Tavnazian_Sheep	3854	300	0	0	-	-	-	0	Tavnazian Sheep
+24	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+24	Vampire_Bat_Lufaise_Meadows	7332	300	0	0	-	-	-	0	Vampire_Bat
+24	Wingrats_Lufaise_Meadows	7343	300	0	0	-	-	-	0	Wingrats
+25	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+25	Atomic_Cluster	277	300	8	0	-	-	-	0	Atomic Cluster
+25	Bigclaw_noaggro_MC	4814	300	0	0	-	-	-	0	Bigclaw
+25	Bugard	557	300	0	0	-	-	-	0	Bugard
+25	Crimson_Knight_Crab	839	300	0	0	-	-	-	0	Crimson Knight Crab
+25	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+25	Death_Jacket_LM_MC	940	300	0	0	-	-	-	0	Death Jacket LM MC
+25	Diatryma_MC	1035	300	0	0	-	-	-	0	Diatryma
+25	Fomor_Bard	1380	300	1	0	-	-	-	0	Fomor Bard
+25	Fomor_Black_Mage	1382	300	1	0	-	-	-	0	Fomor Black Mage
+25	Fomor_Dark_Knight	1383	300	1	0	-	-	-	0	Fomor Dark Knight
+25	Fomor_Dragoon	1384	300	1	0	-	-	-	0	Fomor Dragoon
+25	Fomor_Monk	1385	300	1	0	-	-	-	0	Fomor Monk
+25	Fomor_Ninja	1386	300	1	0	-	-	-	0	Fomor Ninja
+25	Fomor_Paladin	1387	300	1	0	-	-	-	0	Fomor Paladin
+25	Fomor_Ranger	1388	300	1	0	-	-	-	0	Fomor Ranger
+25	Fomor_Ranger_Large	7284	300	1	0	-	-	-	0	Fomor_Ranger
+25	Fomor_Red_Mage	1389	300	1	0	-	-	-	0	Fomor Red Mage
+25	Fomor_Samurai	1390	300	1	0	-	-	-	0	Fomor Samurai
+25	Fomor_Summoner	1391	300	1	0	-	-	-	0	Fomor Summoner
+25	Fomor_Thief	1397	300	1	0	-	-	-	0	Fomor Thief
+25	Fomor_Warrior	1398	300	1	0	-	-	-	0	Fomor Warrior
+25	Gigantobugard	1549	300	0	0	-	-	-	0	Gigantobugard
+25	Gigas_Braver	1553	300	0	0	-	-	-	0	Gigas Braver
+25	Gigas_Catapulter	1555	300	0	0	-	-	-	0	Gigas Catapulter
+25	Gigas_Martialist	1573	300	0	0	-	-	-	0	Gigas Martialist
+25	Gigas_Warwolf	1599	300	0	0	-	-	-	0	Gigas Warwolf
+25	Goaftrap	5877	5400	0	2	-	-	wotg	5500	Goaftrap
+25	Makara	2491	300	0	0	-	-	-	0	Makara
+25	Mantrap	2556	300	0	0	-	-	-	0	Mantrap
+25	Miner_Bee	2672	300	0	0	-	-	-	0	Miner Bee
+25	Odqan	2945	7200	0	2	-	-	-	4900	Odqan
+25	Okyupete	5773	300	0	2	-	-	wotg	5550	Okyupete
+25	Orcish_Bowshooter_MC	6277	300	0	0	-	-	-	0	Orcish Bowshooter MC
+25	Orcish_Footsoldier_MC	6279	300	0	0	-	-	-	0	Orcish Footsoldier MC
+25	Orcish_Gladiator_MC	6281	300	0	0	-	-	-	0	Orcish Gladiator MC
+25	Orcish_Stonelauncher	3034	300	0	0	-	-	-	0	Orcish Stonelauncher
+25	Orcish_Trooper_MC	6283	300	0	0	-	-	-	0	Orcish Trooper MC
+25	Overgrown_Rose_MC	3112	300	0	0	-	-	-	0	Overgrown_Rose
+25	Tavnazian_Sheep	3854	300	0	0	-	-	-	0	Tavnazian Sheep
+25	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+25	Upyri	4105	86400	0	2	-	-	-	5000	Upyri
+25	Vampire_Bat_Misareaux_Coast	7333	300	0	0	-	-	-	0	Vampire_Bat
+25	Wingrats_Misareaux_Coast	7344	300	0	0	-	-	-	0	Wingrats
+27	Addled_Tumor	49	720	0	0	-	-	-	0	Addled Tumor
+27	Air_Elemental	71	960	4	0	-	-	-	0	Air Elemental
+27	Big_Jaw_noaggro	6026	720	0	0	-	-	-	0	Big_Jaw
+27	Canal_Bats_PA	5129	840	0	0	-	-	-	0	Canal Bats PA
+27	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+27	Diremite	1040	840	0	0	-	-	-	0	Diremite
+27	Fomor_Bard	1380	840	0	0	-	-	-	0	Fomor Bard
+27	Fomor_Beastmaster	1381	840	0	0	-	-	-	0	Fomor Beastmaster
+27	Fomor_Black_Mage	1382	840	0	0	-	-	-	0	Fomor Black Mage
+27	Fomor_Dark_Knight	1383	840	0	0	-	-	-	0	Fomor Dark Knight
+27	Fomor_Dragoon	1384	840	0	0	-	-	-	0	Fomor Dragoon
+27	Fomor_Monk	1385	840	0	0	-	-	-	0	Fomor Monk
+27	Fomor_Ninja	1386	840	0	0	-	-	-	0	Fomor Ninja
+27	Fomor_Paladin	1387	840	0	0	-	-	-	0	Fomor Paladin
+27	Fomor_Ranger	1388	840	0	0	-	-	-	0	Fomor Ranger
+27	Fomor_Ranger_Large	7284	840	0	0	-	-	-	0	Fomor_Ranger
+27	Fomor_Red_Mage	1389	840	0	0	-	-	-	0	Fomor Red Mage
+27	Fomor_Samurai	1390	840	0	0	-	-	-	0	Fomor Samurai
+27	Fomor_Summoner	1391	840	0	0	-	-	-	0	Fomor Summoner
+27	Fomor_Thief	1397	840	0	0	-	-	-	0	Fomor Thief
+27	Fomor_Warrior	1398	840	0	0	-	-	-	0	Fomor Warrior
+27	Foul_Meat	1412	840	0	0	-	-	-	0	Foul Meat
+27	Gloop	1624	720	0	0	-	-	-	0	Gloop
+27	Hell_Bat_Phomiuna_Aqueducts	7326	840	0	0	-	-	-	0	Hell_Bat
+27	Makara_PA	5131	840	0	0	-	-	-	0	Makara
+27	Oil_Spill	2958	840	0	0	-	-	-	0	Oil Spill
+27	Stegotaur_PA	3770	840	0	0	-	-	-	0	Stegotaur PA
+27	Taurus	3852	720	0	0	-	-	-	0	Taurus
+27	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+27	Tres_Duendes	3997	86400	0	2	-	-	-	5000	Tres Duendes
+27	Vampire_Bat_Phomiuna_Aqueducts	7334	720	0	0	-	-	-	0	Vampire_Bat
+28	Air_Elemental	71	960	4	0	-	-	-	0	Air Elemental
+28	Blubber_Eyes	476	960	0	0	-	-	-	0	Blubber_Eyes_PX
+28	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+28	Fomor_Bard	1380	960	0	0	-	-	-	0	Fomor Bard
+28	Fomor_Beastmaster	1381	960	0	0	-	-	-	0	Fomor Beastmaster
+28	Fomor_Black_Mage	1382	960	0	0	-	-	-	0	Fomor Black Mage
+28	Fomor_Dark_Knight	1383	960	0	0	-	-	-	0	Fomor Dark Knight
+28	Fomor_Dragoon	1384	960	0	0	-	-	-	0	Fomor Dragoon
+28	Fomor_Monk	1385	960	0	0	-	-	-	0	Fomor Monk
+28	Fomor_Ninja	1386	960	0	0	-	-	-	0	Fomor Ninja
+28	Fomor_Paladin	1387	960	0	0	-	-	-	0	Fomor Paladin
+28	Fomor_Ranger	1388	960	0	0	-	-	-	0	Fomor Ranger
+28	Fomor_Ranger_Large	7284	960	0	0	-	-	-	0	Fomor_Ranger
+28	Fomor_Red_Mage	1389	960	0	0	-	-	-	0	Fomor Red Mage
+28	Fomor_Samurai	1390	960	0	0	-	-	-	0	Fomor Samurai
+28	Fomor_Summoner	1391	960	0	0	-	-	-	0	Fomor Summoner
+28	Fomor_Thief	1397	960	0	0	-	-	-	0	Fomor Thief
+28	Fomor_Warrior	1398	960	0	0	-	-	-	0	Fomor Warrior
+28	Gazer	1481	840	0	0	-	-	-	0	Gazer
+28	Greater_Gaylas_Sacrarium	7346	840	0	0	-	-	-	0	Greater_Gaylas
+28	Lich	2407	960	0	0	-	-	-	0	Lich
+28	Mummy	2770	960	0	0	-	-	-	0	Mummy
+28	Stegotaur_S	6638	840	0	0	-	-	-	0	Stegotaur S
+28	Teratotaur	3880	960	0	0	-	-	-	0	Teratotaur
+28	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+28	Utukku_S	4112	960	0	0	-	-	-	0	Utukku S
+29	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+29	Boroka	513	86400	0	2	-	-	-	9000	Boroka
+29	Ignidrake	2051	300	0	0	-	-	-	0	Ignidrake
+29	Imdugud	2060	300	0	2	-	-	-	5000	Imdugud
+29	Lesser_Roc	2399	300	0	0	-	-	-	2100	Lesser Roc
+29	Lunantishee	2452	300	0	0	-	-	-	0	Lunantishee
+29	Nimbus_Hippogryph	2882	300	0	0	-	-	-	0	Nimbus Hippogryph
+29	Nitro_Cluster	2891	960	0	0	-	-	-	0	Nitro Cluster
+29	Pyrodrake	3242	300	0	0	-	-	-	0	Pyrodrake
+29	Strato_Hippogryph	3783	300	0	0	-	-	-	0	Strato Hippogryph
+29	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+30	Aiatar	68	300	0	2	-	-	-	5200	Aiatar
+30	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+30	Atomic_Cluster	277	300	0	0	-	-	-	0	Atomic Cluster
+30	Carmine_Dobsonfly	641	86400	0	2	-	-	-	1300	Carmine Dobsonfly
+30	Cloud_Hippogryph	747	300	0	0	-	-	-	0	Cloud Hippogryph
+30	Firedrake	1340	300	0	0	-	-	-	0	Firedrake
+30	Flamedrake	1355	300	0	0	-	-	-	0	Flamedrake
+30	Hawker	1901	300	0	0	-	-	-	0	Hawker
+30	Hawkertrap_RSA	6962	300	0	0	-	-	-	0	Hawkertrap
+30	Hippogryph	1960	720	0	0	-	-	-	0	Hippogryph
+30	Riverne_Vulture	3370	300	0	0	-	-	-	0	Riverne Vulture
+30	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+33	Aweuvhi	299	600	0	0	-	-	-	0	Aweuvhi
+33	Omaern_blm	6206	300	0	0	-	-	-	0	Omaern blm
+33	Omaern_brd	6212	300	0	0	-	-	-	0	Omaern brd
+33	Omaern_bst	6211	300	0	0	-	-	-	0	Omaern bst
+33	Omaern_drg	6216	300	0	0	-	-	-	0	Omaern drg
+33	Omaern_drk	6210	300	0	0	-	-	-	0	Omaern drk
+33	Omaern_mnk	6204	300	0	0	-	-	-	0	Omaern mnk
+33	Omaern_nin	6215	300	0	0	-	-	-	0	Omaern nin
+33	Omaern_pld	6209	300	0	0	-	-	-	0	Omaern pld
+33	Omaern_rdm	6207	300	0	0	-	-	-	0	Omaern rdm
+33	Omaern_rng	6213	300	0	0	-	-	-	0	Omaern rng
+33	Omaern_sam	6214	300	0	0	-	-	-	0	Omaern sam
+33	Omaern_smn	6217	300	0	0	-	-	-	0	Omaern smn
+33	Omaern_thf	6208	300	0	0	-	-	-	0	Omaern thf
+33	Omaern_war	6203	300	0	0	-	-	-	0	Omaern war
+33	Omaern_whm	6205	300	0	0	-	-	-	0	Omaern whm
+33	Omhpemde	2976	300	0	0	-	-	-	0	Omhpemde
+33	Omhpemde_nodive	7033	300	0	0	-	-	-	0	Omhpemde
+33	Omphuabo	2977	300	0	0	-	-	-	0	Omphuabo
+33	Omxzomit_2978	2978	300	0	0	-	-	-	0	Omxzomit
+33	Omxzomit_7094	7094	300	0	0	-	-	-	0	Omxzomit
+33	Omyovra	2979	3600	0	2	-	-	-	18000	Omyovra
+33	Ulaern_blm	6191	300	0	0	-	-	-	0	Ulaern blm
+33	Ulaern_brd	6197	300	0	0	-	-	-	0	Ulaern brd
+33	Ulaern_bst	6196	300	0	0	-	-	-	0	Ulaern bst
+33	Ulaern_drg	6201	300	0	0	-	-	-	0	Ulaern drg
+33	Ulaern_drk	6195	300	0	0	-	-	-	0	Ulaern drk
+33	Ulaern_mnk	6189	300	0	0	-	-	-	0	Ulaern mnk
+33	Ulaern_nin	6200	300	0	0	-	-	-	0	Ulaern nin
+33	Ulaern_pld	6194	300	0	0	-	-	-	0	Ulaern pld
+33	Ulaern_rdm	6192	300	0	0	-	-	-	0	Ulaern rdm
+33	Ulaern_rng	6198	300	0	0	-	-	-	0	Ulaern rng
+33	Ulaern_sam	6199	300	0	0	-	-	-	0	Ulaern sam
+33	Ulaern_smn	6202	300	0	0	-	-	-	0	Ulaern smn
+33	Ulaern_thf	6193	300	0	0	-	-	-	0	Ulaern thf
+33	Ulaern_war	6188	300	0	0	-	-	-	0	Ulaern war
+33	Ulaern_whm	6190	300	0	0	-	-	-	0	Ulaern whm
+33	Ulhpemde	4086	300	0	0	-	-	-	0	Ulhpemde
+33	Ulphuabo	4087	300	0	0	-	-	-	0	Ulphuabo
+33	Ulxzomit_2615	2615	300	0	0	-	-	-	0	Ulxzomit
+33	Ulxzomit_4088	4088	300	0	0	-	-	-	0	Ulxzomit
+33	Ulyovra	4089	3600	0	2	-	-	-	15000	Ulyovra
+34	Eoeuvhi	1240	960	0	0	-	-	-	0	Eoeuvhi
+34	Eoeuvhi_closed	7093	960	0	0	-	-	-	0	Eoeuvhi
+34	Eoghrah	1241	960	0	0	-	-	-	0	Eoghrah
+34	Eozdei	1242	960	0	0	-	-	-	0	Eozdei
+34	Eozdei_Left	7095	960	0	0	-	-	-	0	Eozdei
+34	Indoor_aern_blm	6176	960	0	0	-	-	-	0	Indoor aern blm
+34	Indoor_aern_brd	6182	960	0	0	-	-	-	0	Indoor aern brd
+34	Indoor_aern_bst	6181	960	0	0	-	-	-	0	Indoor aern bst
+34	Indoor_aern_drg	6186	960	0	0	-	-	-	0	Indoor aern drg
+34	Indoor_aern_drk	6180	960	0	0	-	-	-	0	Indoor aern drk
+34	Indoor_aern_mnk	6174	960	0	0	-	-	-	0	Indoor aern mnk
+34	Indoor_aern_nin	6185	960	0	0	-	-	-	0	Indoor aern nin
+34	Indoor_aern_pld	6179	960	0	0	-	-	-	0	Indoor aern pld
+34	Indoor_aern_rdm	6177	960	0	0	-	-	-	0	Indoor aern rdm
+34	Indoor_aern_rng	6183	960	0	0	-	-	-	0	Indoor aern rng
+34	Indoor_aern_sam	6184	960	0	0	-	-	-	0	Indoor aern sam
+34	Indoor_aern_smn	6187	960	0	0	-	-	-	0	Indoor aern smn
+34	Indoor_aern_thf	6178	960	0	0	-	-	-	0	Indoor aern thf
+34	Indoor_aern_war	6173	960	0	0	-	-	-	0	Indoor aern war
+34	Indoor_aern_whm	6175	960	0	0	-	-	-	0	Indoor aern whm
+35	Aweuvhi	299	960	0	0	-	-	-	0	Aweuvhi
+35	Aweuvhi_closed	7092	960	0	0	-	-	-	0	Aweuvhi
+35	Awghrah	300	960	0	0	-	-	-	0	Awghrah
+35	Awzdei	301	960	0	0	-	-	-	0	Awzdei
+35	Awzdei_Fast	7097	960	0	0	-	-	-	0	Awzdei
+35	Awzdei_Left	7096	960	0	0	-	-	-	0	Awzdei
+35	Awzdei_LeftFast	7098	960	0	0	-	-	-	0	Awzdei
+35	Indoor_aern_blm	6176	960	0	0	-	-	-	0	Indoor aern blm
+35	Indoor_aern_brd	6182	960	0	0	-	-	-	0	Indoor aern brd
+35	Indoor_aern_bst	6181	960	0	0	-	-	-	0	Indoor aern bst
+35	Indoor_aern_drg	6186	960	0	0	-	-	-	0	Indoor aern drg
+35	Indoor_aern_drk	6180	960	0	0	-	-	-	0	Indoor aern drk
+35	Indoor_aern_mnk	6174	960	0	0	-	-	-	0	Indoor aern mnk
+35	Indoor_aern_nin	6185	960	0	0	-	-	-	0	Indoor aern nin
+35	Indoor_aern_pld	6179	960	0	0	-	-	-	0	Indoor aern pld
+35	Indoor_aern_rdm	6177	960	0	0	-	-	-	0	Indoor aern rdm
+35	Indoor_aern_rng	6183	960	0	0	-	-	-	0	Indoor aern rng
+35	Indoor_aern_sam	6184	960	0	0	-	-	-	0	Indoor aern sam
+35	Indoor_aern_smn	6187	960	0	0	-	-	-	0	Indoor aern smn
+35	Indoor_aern_thf	6178	960	0	0	-	-	-	0	Indoor aern thf
+35	Indoor_aern_war	6173	960	0	0	-	-	-	0	Indoor aern war
+35	Indoor_aern_whm	6175	960	0	0	-	-	-	0	Indoor aern whm
+35	Qnzdei	3272	960	0	2	-	-	-	0	Qnzdei
+51	Aht_Urhgan_Attercop	67	300	0	0	-	-	-	0	Aht Urhgan Attercop
+51	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+51	Ameretat	106	300	0	0	-	-	-	0	Ameretat
+51	Carmine_Eruca	642	300	0	0	-	-	-	0	Carmine Eruca
+51	Colorful_Treant	768	300	0	0	-	-	-	0	Colorful Treant
+51	Defoliate_Treant	958	300	0	0	-	-	-	0	Defoliate Treant
+51	Fomor_Bard_WW_BT	6516	300	1	0	-	-	-	0	Fomor Bard WW BT
+51	Fomor_Beastmaster_WW_BT	6518	300	1	0	-	-	-	0	Fomor Beastmaster WW BT
+51	Fomor_Paladin_WW_BT	6524	300	1	0	-	-	-	0	Fomor Paladin WW BT
+51	Fomor_Thief	4650	300	1	0	-	-	-	0	Fomor Thief
+51	Gharial	5863	7200	0	2	-	-	wotg	16000	Gharial
+51	Great_Ameretat	1809	300	0	0	-	-	-	0	Great Ameretat
+51	Haunt	1900	300	1	0	-	-	-	0	Haunt
+51	Hydra	2018	172800	0	2	-	-	-	75000	Hydra
+51	Jaded_Jody	2123	300	0	2	-	-	-	14000	Jaded Jody
+51	Lesser_Colibri	2396	300	0	0	-	-	-	0	Lesser Colibri
+51	Mamool_Ja_Bounder	2508	300	0	0	-	-	-	0	Mamool Ja Bounder
+51	Mamool_Ja_Mimicker	2526	300	0	0	-	-	-	0	Mamool Ja Mimicker
+51	Mamool_Ja_Savant	2533	300	0	0	-	-	-	0	Mamool Ja Savant
+51	Mamool_Ja_Sophist	2534	300	0	0	-	-	-	0	Mamool Ja Sophist
+51	Mamool_Ja_Zenist	2545	300	0	0	-	-	-	0	Mamool Ja Zenist
+51	Marid	2562	300	0	0	-	-	-	0	Marid
+51	Puk_WW	3223	300	0	0	-	-	-	0	Puk WW
+51	Red_Kisser	3343	300	0	0	-	-	-	0	Red Kisser
+51	Soldier_Pephredo	3698	300	0	0	-	-	-	0	Soldier Pephredo
+51	Treant_Sapling_WW_BT	3991	300	0	0	-	-	-	0	Treant Sapling WW BT
+51	Wajaom_Tiger	4275	300	0	0	-	-	-	0	Wajaom Tiger
+51	Woodland_Runner	4360	300	0	0	-	-	-	0	Woodland Runner
+51	Woodtroll_Dark_Knight	4364	300	0	0	-	-	-	0	Woodtroll Dark Knight
+51	Woodtroll_Monk	4367	300	0	0	-	-	-	0	Woodtroll Monk
+51	Woodtroll_Ranger	4368	300	0	0	-	-	-	0	Woodtroll Ranger
+51	Woodtroll_Warrior	4369	300	0	0	-	-	-	0	Woodtroll Warrior
+51	Worker_Pephredo	4376	300	0	0	-	-	-	0	Worker Pephredo
+51	Zoraal_Jas_Pkuucha	4518	300	0	2	-	-	-	8300	Zoraal Jas Pkuucha
+52	Aht_Urhgan_Attercop	67	300	0	0	-	-	-	0	Aht Urhgan Attercop
+52	Air_Elemental	71	300	4	0	-	-	-	0	Air Elemental
+52	Ameretat	106	300	0	0	-	-	-	0	Ameretat
+52	Colibri	765	300	0	0	-	-	-	0	Colibri
+52	Colorful_Treant	768	300	0	0	-	-	-	0	Colorful Treant
+52	Date_Eruca	923	300	0	0	-	-	-	0	Date Eruca
+52	Emergent_Elm	1208	300	0	2	-	-	-	14000	Emergent Elm
+52	Fomor_Bard_WW_BT	6516	300	1	0	-	-	-	0	Fomor Bard WW BT
+52	Fomor_Beastmaster_WW_BT	6518	300	1	0	-	-	-	0	Fomor Beastmaster WW BT
+52	Fomor_Paladin_WW_BT	6524	300	1	0	-	-	-	0	Fomor Paladin WW BT
+52	Fomor_Thief	4650	300	1	0	-	-	-	0	Fomor Thief
+52	Harvestman	5137	7200	0	2	-	-	wotg	10000	Harvestman
+52	Haunt	1900	300	1	0	-	-	-	0	Haunt
+52	Incubus_Bats_BT	2073	300	2	0	-	-	-	0	Incubus Bats BT
+52	Lesser_Colibri	2396	300	0	0	-	-	-	0	Lesser Colibri
+52	Mahishasura	5139	300	0	2	-	-	wotg	15000	Mahishasura
+52	Mamool_Ja_Blusterer	2507	300	0	0	-	-	-	0	Mamool Ja Blusterer
+52	Mamool_Ja_Infiltrator	2522	300	0	0	-	-	-	0	Mamool Ja Infiltrator
+52	Mamool_Ja_Lurker	2523	300	0	0	-	-	-	0	Mamool Ja Lurker
+52	Mamool_Ja_Mimer	2525	300	0	0	-	-	-	0	Mamool Ja Mimer
+52	Mamool_Ja_Philosopher	2528	300	0	0	-	-	-	0	Mamool Ja Philosopher
+52	Mamool_Ja_Pikeman	2529	300	0	0	-	-	-	0	Mamool Ja Pikeman
+52	Mamool_Ja_Stabler	2537	300	0	0	-	-	-	0	Mamool Ja Stabler
+52	Marid	2562	300	0	0	-	-	-	0	Marid
+52	Nis_Puk	5140	300	0	2	-	-	wotg	13000	Nis Puk
+52	Olden_Treant	2961	300	0	0	-	-	-	0	Olden Treant
+52	Red_Kisser	3343	300	0	0	-	-	-	0	Red Kisser
+52	Sea_Puk_BT	3525	300	0	0	-	-	-	0	Sea Puk BT
+52	Skoffin	3652	300	0	0	-	-	-	0	Skoffin
+52	Treant_Sapling_WW_BT	3991	300	0	0	-	-	-	0	Treant Sapling WW BT
+52	Troll_Sabreur	4027	300	0	0	-	-	-	0	Troll Sabreur
+52	Troll_Shieldbearer	4029	300	0	0	-	-	-	0	Troll Shieldbearer
+52	Troll_Surveillant	4034	300	0	0	-	-	-	0	Troll Surveillant
+52	Wajaom_Tiger	4275	300	0	0	-	-	-	0	Wajaom Tiger
+54	Arrapago_Apkallu	253	960	0	0	-	-	-	0	Arrapago Apkallu
+54	Ashakku	258	960	0	0	-	-	-	0	Ashakku
+54	Bhoot	404	960	0	0	-	-	-	0	Bhoot
+54	Bloody_Bones	465	960	0	2	-	-	-	13000	Bloody Bones
+54	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+54	Draugar_Servant_blm	5195	960	0	0	-	-	-	0	Draugar_Servant
+54	Draugar_Servant_drg	5196	960	0	0	-	-	-	0	Draugar_Servant
+54	Draugar_Servant_drk	1111	960	0	0	-	-	-	0	Draugar_Servant
+54	Draugar_Servant_thf	5197	960	0	0	-	-	-	0	Draugar_Servant
+54	Emperor_Apkallu	1211	960	0	0	-	-	-	0	Emperor Apkallu
+54	Ephramadian_Shade_cor	5205	960	0	0	-	-	-	0	Ephramadian_Shade
+54	Ephramadian_Shade_mnk	5203	960	0	0	-	-	-	0	Ephramadian_Shade
+54	Ephramadian_Shade_rdm	5202	960	0	0	-	-	-	0	Ephramadian_Shade
+54	Ephramadian_Shade_rng	5204	960	0	0	-	-	-	0	Ephramadian_Shade
+54	Euryale	5892	7200	0	2	-	-	wotg	20000	Euryale
+54	Fallen_Imperial_Trooper	1285	960	0	0	-	-	-	0	Fallen Imperial Trooper
+54	Fallen_Imperial_Wizard	1286	960	0	0	-	-	-	0	Fallen Imperial Wizard
+54	Fallen_Volunteer	1292	960	0	0	-	-	-	0	Fallen Volunteer
+54	Heraldic_Imp	1933	960	0	0	-	-	-	0	Heraldic Imp
+54	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+54	Jnun_AR	2154	960	0	0	-	-	-	0	Jnun AR
+54	Lahama	2318	960	0	0	-	-	-	0	Lahama
+54	Lamia_Bellydancer	2324	960	0	0	-	-	-	0	Lamia Bellydancer
+54	Lamia_Dancer	2328	960	0	0	-	-	-	0	Lamia Dancer
+54	Lamia_Dartist	2329	960	0	0	-	-	-	0	Lamia Dartist
+54	Lamia_Deathdancer	2330	960	0	0	-	-	-	0	Lamia Deathdancer
+54	Lamia_Fatedealer	2332	960	0	0	-	-	-	0	Lamia Fatedealer
+54	Lamia_Graverobber	2334	960	0	0	-	-	-	0	Lamia Graverobber
+54	Lamia_Idolater_blm	6748	960	0	0	-	-	-	0	Lamia_Idolater
+54	Lamia_Idolater_drk	2335	960	0	0	-	-	-	0	Lamia_Idolater
+54	Lamia_Necromancer_AR	2338	960	0	0	-	-	-	0	Lamia_Necromancer
+54	Lamia_No19	2345	0	0	2	-	-	-	9500	Lamia No19
+54	Lamia_Toxophilite_AR	2361	960	0	0	-	-	-	0	Lamia_Toxophilite
+54	Lamie_Bellydancer	2362	960	0	0	-	-	-	0	Lamie Bellydancer
+54	Lamie_Deathdancer	2363	960	0	0	-	-	-	0	Lamie Deathdancer
+54	Lamie_Necromancer	2364	960	0	0	-	-	-	0	Lamie Necromancer
+54	Lamie_No7	2365	259200	0	2	-	-	-	0	Lamie No7
+54	Lamie_No9	2367	259200	0	2	-	-	-	0	Lamie No9
+54	Lamie_Toxophilite	2368	960	0	0	-	-	-	0	Lamie Toxophilite
+54	Medusa	2606	259200	0	2	-	-	-	55000	Medusa
+54	Merrow_Bladedancer	2617	960	0	0	-	-	-	0	Merrow Bladedancer
+54	Merrow_Chantress	2619	960	0	0	-	-	-	0	Merrow Chantress
+54	Merrow_Icedancer	2620	960	0	0	-	-	-	0	Merrow Icedancer
+54	Merrow_Kabukidancer_2621	2621	960	0	0	-	-	-	0	Merrow_Kabukidancer
+54	Merrow_No5	2625	259200	0	2	-	-	-	0	Merrow No5
+54	Merrow_Shadowdancer	2627	960	0	0	-	-	-	0	Merrow Shadowdancer
+54	Merrow_Songstress	2629	960	0	0	-	-	-	0	Merrow Songstress
+54	Merrow_Typhoondancer_Large	7169	960	0	0	-	-	-	0	Merrow_Typhoondancer
+54	Merrow_Wavedancer	2631	960	0	0	-	-	-	0	Merrow Wavedancer
+54	Naraka_Bat	5326	960	0	0	-	-	-	0	Naraka Bat
+54	Nipper	2890	960	0	0	-	-	-	0	Nipper
+54	Nix_Bladedancer	2893	960	0	0	-	-	-	0	Nix Bladedancer
+54	Nix_Songstress	2894	960	0	0	-	-	-	0	Nix Songstress
+54	Nix_Typhoondancer	2895	960	0	0	-	-	-	0	Nix Typhoondancer
+54	Nix_Wavedancer	2896	960	0	0	-	-	-	0	Nix Wavedancer
+54	Phasma	3130	960	0	0	-	-	-	0	Phasma
+54	Purgatory_Bat_Arrapago	7327	960	0	0	-	-	-	0	Purgatory_Bat
+54	Qiqirn_Trailer	3265	960	0	0	-	-	-	0	Qiqirn Trailer
+54	Qiqirn_Treasure_Hunter	3267	960	0	0	-	-	-	0	Qiqirn Treasure Hunter
+54	Qutrub_blm	6747	960	0	0	-	-	-	0	Qutrub
+54	Qutrub_drk	3294	960	0	0	-	-	-	0	Qutrub
+54	Reserve_Draugar_AR_blm	3355	960	0	0	-	-	-	0	Reserve_Draugar
+54	Reserve_Draugar_AR_drg	5194	960	0	0	-	-	-	0	Reserve_Draugar
+54	Reserve_Draugar_AR_drk	5193	960	0	0	-	-	-	0	Reserve_Draugar
+54	Reserve_Draugar_AR_thf	5192	960	0	0	-	-	-	0	Reserve_Draugar
+54	Seneschal_Imp_AR	6749	960	0	0	-	-	-	0	Seneschal_Imp
+54	Soulflayer	3704	960	0	0	-	-	-	0	Soulflayer
+61	Assassin_Fly	271	300	0	0	-	-	-	0	Assassin Fly
+61	Assassin_Fly_Large	7287	300	0	0	-	-	-	0	Assassin_Fly
+61	Cerberus	680	172800	0	2	-	-	-	50000	Cerberus
+61	Chary_Apkallu	5190	0	0	2	-	-	wotg	0	Chary Apkallu
+61	Dahak	894	1800	0	0	-	-	-	0	Dahak
+61	Earth_Elemental	1160	300	4	0	-	-	-	0	Earth Elemental
+61	Ebony_Pudding	1170	300	0	0	-	-	-	0	Ebony Pudding
+61	Energetic_Eruca	1215	300	0	2	-	-	-	13000	Energetic Eruca
+61	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+61	Hilltroll_Dark_Knight	1946	300	0	0	-	-	-	0	Hilltroll Dark Knight
+61	Hilltroll_Monk	1949	300	0	0	-	-	-	0	Hilltroll Monk
+61	Hilltroll_Paladin	1950	300	0	0	-	-	-	0	Hilltroll Paladin
+61	Hilltroll_Puppetmaster	1951	300	0	0	-	-	-	0	Hilltroll Puppetmaster
+61	Hilltroll_Ranger	1952	300	0	0	-	-	-	0	Hilltroll Ranger
+61	Hilltroll_Red_Mage	1953	300	0	0	-	-	-	0	Hilltroll Red Mage
+61	Hilltroll_Warrior	1954	300	0	0	-	-	-	0	Hilltroll Warrior
+61	Ignamoth	5843	300	0	2	-	-	wotg	0	Ignamoth
+61	King_Apkallu	2253	300	0	0	-	-	-	0	King Apkallu
+61	Magmatic_Eruca	2485	300	0	0	-	-	-	0	Magmatic Eruca
+61	Mountain_Clot	2758	300	0	0	-	-	-	0	Mountain Clot
+61	Phasma	3130	300	1	0	-	-	-	0	Phasma
+61	Sicklemoon_Jagil	3616	300	0	0	-	-	-	0	Sicklemoon Jagil
+61	Sweeping_Cluster	3825	300	0	0	-	-	-	0	Sweeping Cluster
+61	Volcanic_Leech	4247	300	0	0	-	-	-	0	Volcanic Leech
+61	Wamoura	4280	300	0	0	-	-	-	0	Wamoura
+61	Wamoura_Prince	4282	300	0	0	-	-	-	0	Wamoura Prince
+61	Wootzshell	4371	300	0	0	-	-	-	0	Wootzshell
+61	Zhayolm_Apkallu	4501	300	0	0	-	-	-	0	Zhayolm Apkallu
+68	Air_Elemental	71	960	4	0	-	-	-	0	Air Elemental
+68	Aydeewa_Diremite	307	960	0	0	-	-	-	0	Aydeewa Diremite
+68	Bluestreak_Gyugyuroon	477	960	0	2	-	-	-	12000	Bluestreak Gyugyuroon
+68	Cave_Tiger	667	960	0	0	-	-	-	0	Cave Tiger
+68	Defoliator	959	960	0	0	-	-	-	0	Defoliator
+68	Fossorial_Flea	1411	960	0	0	-	-	-	0	Fossorial Flea
+68	Great_Ameretat	1809	960	0	0	-	-	-	0	Great Ameretat
+68	Lizardtrap	5188	7200	0	2	-	-	wotg	10000	Lizardtrap
+68	Mold_Eater	2720	960	0	0	-	-	-	0	Mold Eater
+68	Mycohopper	2782	960	0	0	-	-	-	0	Mycohopper
+68	Phlebotomic_Slug	3131	960	0	0	-	-	-	0	Phlebotomic Slug
+68	Puktrap	3224	960	0	0	-	-	-	0	Puktrap
+68	Qiqirn_Archaeologist	3245	960	0	0	-	-	-	0	Qiqirn Archaeologist
+68	Qiqirn_Enterpriser	3252	960	0	0	-	-	-	0	Qiqirn Enterpriser
+68	Qiqirn_Lieuter	3256	960	0	0	-	-	-	0	Qiqirn Lieuter
+68	Qiqirn_Mosstrooper	3261	960	0	0	-	-	-	0	Qiqirn Mosstrooper
+68	Slime_Mold	3670	960	0	0	-	-	-	0	Slime Mold
+68	Treant_Sapling_AS_CM	6354	960	0	0	-	-	-	0	Treant Sapling AS CM
+72	Boompadu	504	7200	0	2	-	-	wotg	0	Boompadu
+72	Cookieduster_Lipiroon	783	300	0	2	-	-	wotg	15000	Cookieduster Lipiroon
+72	Oupire	3069	14400	0	2	-	-	wotg	0	Oupire
+72	Qiqirn_Goldsmith	3254	300	0	0	-	-	-	0	Qiqirn Goldsmith
+72	Qiqirn_Poulterer	3263	300	0	0	-	-	-	0	Qiqirn Poulterer
+79	Caedarva_Leech	603	300	0	0	-	-	-	0	Caedarva Leech
+79	Chigoe_Small	7188	300	0	0	-	-	-	0	Chigoe
+79	Dark_Elemental	913	300	4	0	-	-	-	0	Dark Elemental
+79	Draugar_Servant_blm	5195	960	0	0	-	-	-	0	Draugar_Servant
+79	Draugar_Servant_drg	5196	960	0	0	-	-	-	0	Draugar_Servant
+79	Draugar_Servant_drk	1111	960	0	0	-	-	-	0	Draugar_Servant
+79	Draugar_Servant_thf	5197	960	0	0	-	-	-	0	Draugar_Servant
+79	Elder_Treant	1193	300	0	0	-	-	-	0	Elder Treant
+79	Ephramadian_Shade_cor	5205	960	0	0	-	-	-	0	Ephramadian_Shade
+79	Ephramadian_Shade_mnk	5203	960	0	0	-	-	-	0	Ephramadian_Shade
+79	Ephramadian_Shade_rdm	5202	960	0	0	-	-	-	0	Ephramadian_Shade
+79	Ephramadian_Shade_rng	5204	960	0	0	-	-	-	0	Ephramadian_Shade
+79	Guard_Bhoot	1833	300	0	0	-	-	-	0	Guard Bhoot
+79	Guard_Skeleton_blm	1835	300	1	0	-	-	-	0	Guard Skeleton blm
+79	Guard_Skeleton_war	6554	300	1	0	-	-	-	0	Guard Skeleton war
+79	Heraldic_Imp_CM	6636	300	0	0	-	-	-	0	Heraldic Imp CM
+79	Jnun_CM	6483	300	0	0	-	-	-	0	Jnun CM
+79	Lamia_Chaukidar	2326	300	0	0	-	-	-	0	Lamia Chaukidar
+79	Lamia_Fatedealer	2332	300	0	0	-	-	-	0	Lamia Fatedealer
+79	Lamia_Idolater_blm	6748	300	0	0	-	-	-	0	Lamia_Idolater
+79	Lamia_Idolater_drk	2335	300	0	0	-	-	-	0	Lamia_Idolater
+79	Lamia_Necromancer_CM	6672	300	0	0	-	-	-	0	Lamia_Necromancer
+79	Lamia_Toxophilite_CM	6674	300	0	0	-	-	-	0	Lamia_Toxophilite
+79	Marsh_Murre	2580	300	0	0	-	-	-	0	Marsh Murre
+79	Mature_Treant	2587	300	0	0	-	-	-	0	Mature Treant
+79	Mosshorn	2753	300	0	0	-	-	-	0	Mosshorn
+79	Oil_Slick_CM	2957	300	0	0	-	-	-	0	Oil Slick CM
+79	Orderly_Imp	3049	300	0	0	-	-	-	0	Orderly Imp
+79	Peallaidh	3109	300	0	2	-	-	-	14400	Peallaidh
+79	Puktrap	3224	300	0	0	-	-	-	0	Puktrap
+79	Qiqirn_Mireguide	3260	960	0	0	-	-	-	0	Qiqirn Mireguide
+79	Qiqirn_Rock_Hound	3264	960	0	0	-	-	-	0	Qiqirn Rock Hound
+79	Reserve_Draugar_CM_blm	6575	960	0	0	-	-	-	0	Reserve_Draugar
+79	Reserve_Draugar_CM_thf	6576	960	0	0	-	-	-	0	Reserve_Draugar
+79	Soulflayer	3704	300	0	0	-	-	-	0	Soulflayer
+79	Spongilla_Fly	3738	300	0	0	-	-	-	0	Spongilla Fly
+79	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+79	Treant_Sapling_AS_CM	6354	300	0	0	-	-	-	0	Treant Sapling AS CM
+79	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+79	Wild_Karakul	4342	300	0	0	-	-	-	0	Wild Karakul
+92	Adaman_Quadav_past	5553	960	0	0	-	-	-	0	Adaman_Quadav
+92	Ancient_Quadav_past	6233	960	0	0	-	-	-	0	Ancient Quadav past
+92	BaTho_Mercifulheart	377	960	0	2	-	-	-	0	BaTho Mercifulheart
+92	Baetyl_Quadav_BS	324	960	0	0	-	-	-	0	Baetyl Quadav BS
+92	Blifnix_Oilycheeks	450	18000	0	2	-	-	-	0	Blifnix Oilycheeks
+92	Bres	528	36000	0	2	-	-	-	0	Bres
+92	Chatoyant_Quadav_BS	703	960	0	0	-	-	-	0	Chatoyant Quadav BS
+92	DaDha_Hundredmask	928	960	0	2	-	-	-	0	DaDha Hundredmask
+92	DiZho_Spongeshell	1069	18000	0	2	-	-	-	0	DiZho Spongeshell
+92	Doyen_Quadav	1094	960	0	0	-	-	-	0	Doyen Quadav
+92	EaTho_Cruelheart_past	6068	960	0	2	-	-	-	0	EaTho_Cruelheart
+92	Edible_Slug	1175	960	0	0	-	-	-	0	Edible Slug
+92	Electrumcap	1195	960	0	0	-	-	-	0	Electrumcap
+92	Ferroalloy_Quadav	1325	960	0	0	-	-	-	0	Ferroalloy Quadav
+92	GaLhu_Nevermolt	1485	18000	0	2	-	-	-	0	GaLhu Nevermolt
+92	Gold_Quadav	1753	960	0	0	-	-	-	0	Gold Quadav
+92	Iron_Quadav_BS	6247	960	0	0	-	-	-	0	Iron Quadav BS
+92	Magnes_Quadav_BS	6254	960	0	0	-	-	-	0	Magnes Quadav BS
+92	Meteor_Quadav	2644	960	0	0	-	-	-	0	Meteor Quadav
+92	MuNhi_Thimbletail	2779	18000	0	2	-	-	-	0	MuNhi Thimbletail
+92	Observant_Zekka	2932	18000	0	2	-	-	-	0	Observant Zekka
+92	Pitchy_Pudding	3140	960	0	0	-	-	-	0	Pitchy Pudding
+92	Platinum_Quadav_BS	6234	960	0	0	-	-	-	0	Platinum Quadav BS
+92	RaDha_Scarscute	3337	18000	0	2	-	-	-	0	RaDha Scarscute
+92	Seneschal_Imp_BS	6637	960	0	0	-	-	-	0	Seneschal Imp BS
+92	Star_Ruby_Quadav_BS	3757	960	0	0	-	-	-	0	Star Ruby Quadav BS
+92	Steel_Quadav_BS	6248	960	0	0	-	-	-	0	Steel Quadav BS
+92	Thunder_Elemental	3912	960	4	0	-	-	-	0	Thunder Elemental
+92	VaGho_Bloodbasked	4208	18000	0	2	-	-	-	0	VaGho Bloodbasked
+92	Vajra_Quadav	4120	960	0	0	-	-	-	0	Vajra Quadav
+92	Virulent_Peiste	4238	960	0	0	-	-	-	0	Virulent Peiste
+92	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
+121	Ancient_Bat	120	300	2	0	-	-	-	0	Ancient Bat
+121	Bastet	6841	7200	0	2	-	-	wotg	6000	Bastet
+121	Elusive_Edwin	1203	7200	0	2	-	-	wotg	3200	Elusive Edwin
+121	Goblin_Furrier	1665	300	0	0	-	-	-	0	Goblin Furrier
+121	Goblin_Gambler	1666	300	0	0	-	-	-	0	Goblin Gambler
+121	Goblin_Leecher	1683	300	0	0	-	-	-	0	Goblin Leecher
+121	Goblin_Mugger	1690	300	0	0	-	-	-	0	Goblin Mugger
+121	Goblin_Poacher	1701	300	0	0	-	-	-	0	Goblin Poacher
+121	Goblin_Reaper	1705	300	0	0	-	-	-	0	Goblin Reaper
+121	Goblin_Robber_SoZ	6669	300	0	0	-	-	-	0	Goblin Robber SoZ
+121	Goblin_Smithy	1715	300	0	0	-	-	-	0	Goblin Smithy
+121	Goblin_Trader	1741	300	0	0	-	-	-	0	Goblin Trader
+121	Goobbue_Gardener	1758	300	0	0	-	-	-	0	Goobbue Gardener
+121	Goobbue_Parasite	1760	300	0	0	-	-	-	0	Goobbue Parasite
+121	Hell_Hound	1926	300	1	0	-	-	-	0	Hell Hound
+121	Huwasi	4572	7200	0	2	-	-	wotg	6500	Huwasi
+121	Keeper_of_Halidom	2203	300	0	2	-	-	-	6300	Keeper of Halidom
+121	Lesser_Gaylas	2397	300	2	0	-	-	-	0	Lesser Gaylas
+121	Lost_Soul_blm	2442	300	1	0	-	-	-	0	Lost Soul blm
+121	Master_Coeurl	2585	300	0	0	-	-	-	0	Master Coeurl
+121	Myxomycete	2796	300	0	0	-	-	-	0	Myxomycete
+121	Ogrefly	2953	300	0	0	-	-	-	0	Ogrefly
+121	Puroboros	3232	300	8	0	-	-	-	0	Puroboros
+121	Revenant_SoZ_ENS_FY	3358	300	0	0	-	-	-	0	Revenant SoZ ENS FY
+121	Rock_Golem	3379	300	0	0	-	-	-	0	Rock Golem
+121	Rot_Prowler	3398	300	1	0	-	-	-	0	Rot Prowler
+121	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+121	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+127	Bhuta	407	300	1	0	-	-	-	0	Bhuta
+127	Demonic_Weapon	980	300	0	0	-	-	-	0	Demonic Weapon
+127	Greater_Gayla	1803	300	0	0	-	-	-	0	Greater Gayla
+127	Lesser_Gaylas	2397	300	0	0	-	-	-	0	Lesser Gaylas
+127	Light_Elemental	2413	300	4	0	-	-	-	0	Light Elemental
+127	Lost_Soul_blm	2442	300	1	0	-	-	-	0	Lost Soul blm
+127	Lost_Soul_war	6558	300	1	0	-	-	-	0	Lost Soul war
+127	Master_Coeurl	2585	900	0	0	-	-	-	0	Master Coeurl
+127	Thunder_Elemental	3912	300	4	0	-	-	-	0	Thunder Elemental
+130	Air_Elemental	71	300	0	0	-	-	-	0	Air Elemental
+130	Dark_Elemental	913	300	0	0	-	-	-	0	Dark Elemental
+130	Earth_Elemental	1160	300	0	0	-	-	-	0	Earth Elemental
+130	Fire_Elemental	1341	300	0	0	-	-	-	0	Fire Elemental
+130	Flamingo	1360	300	0	0	-	-	-	0	Flamingo
+130	Groundskeeper_1827	1827	300	0	0	-	-	-	0	Groundskeeper
+130	Ice_Elemental	2043	300	0	0	-	-	-	0	Ice Elemental
+130	Light_Elemental	2413	300	0	0	-	-	-	0	Light Elemental
+130	Sprinkler	3744	300	0	0	-	-	-	0	Sprinkler
+130	Thunder_Elemental	3912	300	0	0	-	-	-	0	Thunder Elemental
+130	Water_Elemental	4309	300	0	0	-	-	-	0	Water Elemental
+160	Bifrons_Den_of_Rancor	6585	300	0	0	-	-	-	0	Bifrons_DoR
+160	Bistre-hearted_Malberry	424	300	0	2	-	-	-	7400	Bistre-hearted Malberry
+160	Bullbeggar	574	300	0	0	-	-	-	0	Bullbeggar
+160	Carmine-tailed_Janberry	640	300	0	2	-	-	-	16300	Carmine-tailed Janberry
+160	Cave_Worm_DoR	6414	300	0	0	-	-	-	0	Cave Worm DoR
+160	Celeste-eyed_Tozberry	669	300	0	2	-	-	-	7300	Celeste-eyed Tozberry
+160	Cutlass_Scorpion_DR	6333	300	0	0	-	-	-	0	Cutlass Scorpion DR
+160	Demonic_Pugil	976	300	0	0	-	-	-	0	Demonic Pugil
+160	Den_Scorpion	1000	300	0	0	-	-	-	0	Den Scorpion
+160	Dire_Bat	1044	300	0	0	-	-	-	0	Dire Bat
+160	Doom_Toad	1086	300	0	0	-	-	-	0	Doom Toad
+160	Fire_Elemental	1341	300	4	0	-	-	-	0	Fire Elemental
+160	Friar_Rush	1425	300	0	2	-	-	-	8600	Friar Rush
+160	Million_Eyes_DR	2662	300	0	0	-	-	-	0	Million Eyes DR
+160	Mousse_DoR_PMS	6409	300	0	0	-	-	-	0	Mousse DoR PMS
+160	Ogama	2948	300	0	2	-	-	-	20000	Ogama
+160	Puck	3217	300	0	0	-	-	-	0	Puck
+160	Sozu_Bliberry	3711	21600	0	2	-	-	-	7100	Sozu Bliberry
+160	Succubus_Bats	3806	300	0	0	-	-	-	0	Succubus Bats
+160	Tawny-fingered_Mugberry	3855	300	0	2	-	-	-	5700	Tawny-fingered Mugberry
+160	Tonberry_Beleaguerer	3949	300	0	0	-	-	-	0	Tonberry Beleaguerer
+160	Tonberry_Decapitator	3953	1260	0	2	-	-	-	4200	Tonberry Decapitator
+160	Tonberry_Imprecator	3959	300	0	0	-	-	-	0	Tonberry Imprecator
+160	Tonberry_Pontifex	3964	86400	0	2	-	-	-	4100	Tonberry Pontifex
+160	Tonberry_Slasher	3967	300	0	0	-	-	-	0	Tonberry Slasher
+160	Tonberry_Tracker	3972	1560	0	2	-	-	-	4200	Tonberry Tracker
+160	Tonberry_Trailer	3973	300	0	0	-	-	-	0	Tonberry Trailer
+160	Tormentor	3977	300	0	0	-	-	-	0	Tormentor
+160	Water_Elemental	4309	300	4	0	-	-	-	0	Water Elemental
+161	Abyssal_Demon	22	960	0	0	-	-	-	0	Abyssal Demon
+161	Ahriman	65	960	0	0	-	-	-	0	Ahriman
+161	Arch_Demon	226	960	0	0	-	-	-	0	Arch Demon
+161	Blood_Demon	472	960	0	0	-	-	-	0	Blood Demon
+161	Dark_Elemental	913	960	4	0	-	-	-	0	Dark Elemental
+161	Demon_Chancellor	984	960	0	0	-	-	-	0	Demon Chancellor
+161	Demon_Commander	985	960	0	0	-	-	-	0	Demon Commander
+161	Demon_General	986	960	0	0	-	-	-	0	Demon General
+161	Demon_Knight	988	960	0	0	-	-	-	0	Demon Knight
+161	Demon_Magistrate	989	960	0	0	-	-	-	0	Demon Magistrate
+161	Demon_Pawn	991	960	0	0	-	-	-	0	Demon Pawn
+161	Demon_Warlock	995	960	0	0	-	-	-	0	Demon Warlock
+161	Demon_Wizard	997	960	0	0	-	-	-	0	Demon Wizard
+161	Doom_Demon	1081	960	0	0	-	-	-	0	Doom Demon
+161	Dread_Demon_CZB	6612	960	0	0	-	-	-	0	Dread Demon CZB
+161	Elder_Quadav	1192	960	0	0	-	-	-	0	Elder Quadav
+161	Emerald_Quadav	1207	960	0	0	-	-	-	0	Emerald Quadav
+161	Evil_Eye	1264	960	0	0	-	-	-	0	Evil Eye
+161	Goblin_Poacher	1701	960	0	0	-	-	-	0	Goblin Poacher
+161	Goblin_Reaper	1705	960	0	0	-	-	-	0	Goblin Reaper
+161	Goblin_Robber	1709	960	0	0	-	-	-	0	Goblin Robber
+161	Goblin_Trader	1741	960	0	0	-	-	-	0	Goblin Trader
+161	Gore_Demon_CZB	6613	960	0	0	-	-	-	0	Gore Demon CZB
+161	Ice_Elemental	2043	960	4	0	-	-	-	0	Ice Elemental
+161	Iron_Quadav	2102	960	0	0	-	-	-	0	Iron Quadav
+161	Judicator_Demon_CZB	6614	960	0	0	-	-	-	0	Judicator Demon CZB
+161	Marquis_Naberius	5890	3600	0	2	-	-	wotg	6000	Marquis Naberius
+161	Marquis_Sabnock	5763	960	0	2	-	-	wotg	9500	Marquis Sabnock
+161	Morbid_Eye	2738	960	0	0	-	-	-	0	Morbid Eye
+161	Orcish_Bowshooter	2997	960	0	0	-	-	-	0	Orcish Bowshooter
+161	Orcish_Footsoldier	3014	960	0	0	-	-	-	0	Orcish Footsoldier
+161	Orcish_Gladiator	3015	960	0	0	-	-	-	0	Orcish Gladiator
+161	Orcish_Trooper	3039	960	0	0	-	-	-	0	Orcish Trooper
+161	Spinel_Quadav	3731	960	0	0	-	-	-	0	Spinel Quadav
+161	Stygian_Demon_CZB	6634	960	0	0	-	-	-	0	Stygian Demon CZB
+161	Yagudo_Conquistador	4413	960	0	0	-	-	-	0	Yagudo Conquistador
+161	Yagudo_Lutenist	4431	960	0	0	-	-	-	0	Yagudo Lutenist
+161	Yagudo_Prior	4445	960	0	0	-	-	-	0	Yagudo Prior
+161	Yagudo_Zealot	4461	960	0	0	-	-	-	0	Yagudo Zealot
+162	Baron_Vapula	349	960	0	2	-	-	-	7300	Baron Vapula
+162	Baronet_Romwe	346	960	0	2	-	-	-	8100	Baronet Romwe
+162	Count_Bifrons	812	960	0	2	-	-	-	7800	Count Bifrons
+162	Deadly_Iris	932	960	0	0	-	-	-	0	Deadly Iris
+162	Demon_Knight	988	960	0	0	-	-	-	0	Demon Knight
+162	Demon_Pawn	991	960	0	0	-	-	-	0	Demon Pawn
+162	Demon_Warlock	995	960	0	0	-	-	-	0	Demon Warlock
+162	Demon_Wizard	997	960	0	0	-	-	-	0	Demon Wizard
+162	Elder_Quadav	1192	960	0	0	-	-	-	0	Elder Quadav
+162	Emerald_Quadav	1207	960	0	0	-	-	-	0	Emerald Quadav
+162	Evil_Eye	1264	960	0	0	-	-	-	0	Evil Eye
+162	Goblin_Bouncer	1641	960	0	0	-	-	-	0	Goblin Bouncer
+162	Goblin_Enchanter	1654	960	0	0	-	-	-	0	Goblin Enchanter
+162	Goblin_Hunter	1677	960	0	0	-	-	-	0	Goblin Hunter
+162	Goblin_Poacher	1701	960	0	0	-	-	-	0	Goblin Poacher
+162	Goblin_Reaper	1705	960	0	0	-	-	-	0	Goblin Reaper
+162	Goblin_Robber	1709	960	0	0	-	-	-	0	Goblin Robber
+162	Goblin_Trader	1741	960	0	0	-	-	-	0	Goblin Trader
+162	Gold_Quadav	1753	960	0	0	-	-	-	0	Gold Quadav
+162	Iron_Quadav	2102	960	0	0	-	-	-	0	Iron Quadav
+162	Morbid_Eye	2738	960	0	0	-	-	-	0	Morbid Eye
+162	Mythril_Quadav	2795	960	0	0	-	-	-	0	Mythril Quadav
+162	Orcish_Bowshooter	2997	960	0	0	-	-	-	0	Orcish Bowshooter
+162	Orcish_Footsoldier	3014	960	0	0	-	-	-	0	Orcish Footsoldier
+162	Orcish_Gladiator	3015	960	0	0	-	-	-	0	Orcish Gladiator
+162	Orcish_Predator	3029	960	0	0	-	-	-	0	Orcish Predator
+162	Orcish_Trooper	3039	960	0	0	-	-	-	0	Orcish Trooper
+162	Orcish_Veteran	3041	960	0	0	-	-	-	0	Orcish Veteran
+162	Orcish_Warchief	3043	960	0	0	-	-	-	0	Orcish Warchief
+162	Orcish_Zerker	3046	960	0	0	-	-	-	0	Orcish Zerker
+162	Spinel_Quadav	3731	960	0	0	-	-	-	0	Spinel Quadav
+162	Steel_Quadav	3769	960	0	0	-	-	-	0	Steel Quadav
+162	Topaz_Quadav	3974	960	0	0	-	-	-	0	Topaz Quadav
+162	Viscount_Morax	4239	960	0	2	-	-	-	6700	Viscount Morax
+162	Yagudo_Abbot	4404	960	0	0	-	-	-	0	Yagudo Abbot
+162	Yagudo_Chanter	4410	960	0	0	-	-	-	0	Yagudo Chanter
+162	Yagudo_Conquistador	4413	960	0	0	-	-	-	0	Yagudo Conquistador
+162	Yagudo_Inquisitor	4427	960	0	0	-	-	-	0	Yagudo Inquisitor
+162	Yagudo_Lutenist	4431	960	0	0	-	-	-	0	Yagudo Lutenist
+162	Yagudo_Prior	4445	960	0	0	-	-	-	0	Yagudo Prior
+162	Yagudo_Sentinel	4450	960	0	0	-	-	-	0	Yagudo Sentinel
+162	Yagudo_Zealot	4461	960	0	0	-	-	-	0	Yagudo Zealot

@@ -99,7 +99,7 @@ Stellar Fulcrum	fulcrum.bin	stellar-fulcrum.area	-	stellar-fulcrum.presentation	
 La'Loff Amphitheater	laloff.bin	laloff-amphitheater.area	-	laloff-amphitheater.presentation	-	-	-
 Riverne - Site #B01	riverne.bin	riverne-site-b01.area	-	riverne-site-b01.presentation	-	-	riverne-site-b01.creatures
 Tavnazian Safehold	safehold.bin	tavnazian-safehold.area	-	tavnazian-safehold.presentation	-	-	-
-Lufaise Meadows	lufaise.bin	lufaise-meadows.area	-	lufaise-meadows.presentation	-	-	-
+Lufaise Meadows	lufaise.bin	lufaise-meadows.area	-	lufaise-meadows.presentation	-	-	lufaise-meadows.creatures
 Spire of Holla	spire-holla.bin	spire-of-holla.area	-	spire-of-holla.presentation	-	-	spire-of-holla.creatures
 Spire of Dem	spire-dem.bin	spire-of-dem.area	-	spire-of-dem.presentation	-	-	spire-of-dem.creatures
 Spire of Mea	spire-mea.bin	spire-of-mea.area	-	spire-of-mea.presentation	-	-	spire-of-mea.creatures
@@ -186,5 +186,5 @@ Woh Gates	woh-gates.bin	woh-gates.area	-	woh-gates.presentation	-	-	woh-gates.cr
 Kamihr Drifts	kamihr.bin	kamihr-drifts.area	-	kamihr-drifts.presentation	-	-	kamihr-drifts.creatures
 Castle Zvahl Keep [S]	keep-past.bin	castle-zvahl-keep-s.area	-	castle-zvahl-keep-s.presentation	-	-	castle-zvahl-keep-s.creatures
 Throne Room [S]	throne-past.bin	throne-room-s.area	-	throne-room-s.presentation	-	-	-
-Beadeaux [S]	beadeaux-past.bin	beadeaux-s.area	-	beadeaux-s.presentation	-	-	-
+Beadeaux [S]	beadeaux-past.bin	beadeaux-s.area	-	beadeaux-s.presentation	-	-	beadeaux-s.creatures
 Cirdas Caverns [U]	cirdas-u.bin	cirdas-caverns-u.area	-	cirdas-caverns-u.presentation	-	-	-

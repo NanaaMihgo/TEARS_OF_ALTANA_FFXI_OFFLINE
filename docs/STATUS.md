@@ -57,7 +57,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   health, movement speed, respawn time, monster aggression and the craft
   skill limit in Settings > Gameplay.
 - **Saves.** File saves in one folder; each newer build upgrades older
-  saves, keeping a backup.
+  saves, keeping a backup. When a build adds monsters to an area, the
+  records saved in that area are grown at start-up, before a character is
+  chosen.
 - **Building and launching.** One command builds the whole game from the
   source and your install, and a launcher app plays, checks, builds and
   switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
@@ -100,10 +102,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the engine's estimate from LandSandBoat's data, and a status the engine
   does not have (Slow, Terror, Curse, Doom and others) is left out. Only
   field and quest monsters use them; a mission battlefield's opponents
-  outside the thirteen families still use none. About
-  half of
-  the areas (the Promathia and Aht Urhgan fields among them) have only the
-  monsters their missions need. A few species have no model the converter
+  outside the thirteen families still use none. The Promathia and Aht
+  Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
+  other mission areas now hold LandSandBoat's field monsters, but not the
+  species whose models do not convert yet (about 650 spawns, most of them
+  Aht Urhgan's), and Al'Taieu, the Grand Palace of Hu'Xzoi, The Garden of
+  Ru'Hmet and Riverne - Site #B01 still hold their mission actors only.
+  A few species have no model the converter
   accepts, some
   new species play their TP moves without body motions, and some frontier
   areas have more spawns than the per-area bound. Seekers of Adoulin

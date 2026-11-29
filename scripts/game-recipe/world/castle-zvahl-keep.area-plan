@@ -12,3 +12,4 @@ spawn 116 -15.01 20
 0x010a20fb interactable -52 0 -20 0.3 1.8
 0x010a20fe interactable -568 70 60 0.3 1.8
 0x010a20ff interactable -576 70 60 0.3 1.8
+field-spawns

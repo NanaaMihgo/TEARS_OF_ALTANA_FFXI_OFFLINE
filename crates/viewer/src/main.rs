@@ -7027,6 +7027,13 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
+        // Saved area records that predate an area's field spawns are grown
+        // before any character is listed (`viewer::field_growth`).
+        if let Some(menu) = &self.worlds {
+            for line in viewer::field_growth::upgrade(&self.save_root(), &menu.choices) {
+                log::info!("{line}");
+            }
+        }
         let mut front =
             frontend::FrontEnd::new(frontend::summary(&self.save_root(), &self.front_areas));
         front.set_settings(self.settings.clone(), self.settings_notice.take());

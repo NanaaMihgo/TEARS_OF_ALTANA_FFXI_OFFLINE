@@ -8,3 +8,4 @@ spawn 41.333294 -8 293.33347
 0x0101e0ee interactable 116 -8 368 0.3 1.8
 0x0101e043 hostile 40 0 400 0.3 1.8
 0x0101e044 hostile 70 -0 390 0.3 1.8
+field-spawns

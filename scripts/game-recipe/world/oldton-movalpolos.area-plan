@@ -10,3 +10,4 @@ spawn -340 7.875 428
 0x0100b009 hostile -302 0 252 0.3 1.8
 0x0100b007 hostile -302 0 204 0.3 1.8
 0x0100b006 hostile -260 0 168 0.3 1.8
+field-spawns

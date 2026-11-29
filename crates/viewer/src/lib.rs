@@ -7,6 +7,7 @@ pub mod dynamic_lighting;
 pub mod event_placement;
 pub mod event_stages;
 pub mod field_doors;
+pub mod field_growth;
 pub mod frontend;
 pub mod game_font;
 pub mod hud_layout;

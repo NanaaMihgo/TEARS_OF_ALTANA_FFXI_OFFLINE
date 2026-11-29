@@ -2396,11 +2396,13 @@ mod tests {
             assert!(interactables(z.area).is_empty());
             assert!(battlefield_foes(z.area).is_empty());
             validate_population(&population(z)).unwrap();
-            // Any actor, a moved spawn or a foreign binding is refused.
+            // Any actor, a moved spawn or a foreign binding is refused (a
+            // name no field spawn of these zones carries: the Promyvions'
+            // own first row is a Wanderer).
             let actor = Actor {
                 id: 0x01000000 | (u32::from(z.area) << 12) | 1,
                 source_row: 1,
-                name: "Wanderer".into(),
+                name: "Stranger".into(),
                 home: z.spawn + Vec3::X * 20.,
                 radius: 0.3,
                 height: 1.8,

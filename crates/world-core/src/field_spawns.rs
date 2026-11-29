@@ -211,8 +211,12 @@ pub struct Spawn {
 /// (gigas, kindred, taurus, corpselight, ruszor, gargouille, imp,
 /// amphiptere and dragon; both populations grow); re904's share of 17,
 /// the spawns of Foret de Hennetiel and Sih Gates (in the catalog since
-/// re871 without monsters; their populations grow).
-pub const REVISION: u8 = 17;
+/// re871 without monsters; their populations grow). 18: the spawns of the
+/// areas the mission packs had left with their mission actors only (the
+/// Promathia and Aht Urhgan fields and dungeons, The Sanctuary of Zi'Tah,
+/// Behemoth's Dominion, Ru'Aun Gardens, the Den of Rancor and Castle
+/// Zvahl) and of Beadeaux [S]; their populations grow.
+pub const REVISION: u8 = 18;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -661,7 +665,10 @@ pub fn enemy_sources() -> Result<&'static [String], String> {
                     continue;
                 }
                 let k = chunks.len() as u32;
-                if k > 3 {
+                // Revision 18 (3,868 more level-75 rows): up to three more
+                // (`.5` to `.7`: 8600, 9000 and 9400 + level; 100 more
+                // notorious).
+                if k > 6 {
                     return Err("One field level exceeds its enemy packets".into());
                 }
                 let (overflow_id, head) = overflow(k);
@@ -734,6 +741,32 @@ pub fn validate_expansion(before: &Definition, after: &Definition) -> Result<(),
         Some(expected) if &expected == after => Ok(()),
         _ => Err("Field spawn expansion differs from the authored field spawns".into()),
     }
+}
+
+/// The population without its zone's field spawns: the authored rows a
+/// mission pack checks (`promathia_zones`, `aht_urhgan_zones`), every other
+/// actor, source, entry and binding exact. A population holding none is
+/// returned as it is.
+pub fn base(area: &Definition) -> Result<Definition, String> {
+    let kept: Vec<Actor> = area
+        .actors()
+        .iter()
+        .filter(|a| !is_field_spawn(area, a.id))
+        .cloned()
+        .collect();
+    if kept.len() == area.actors().len() {
+        return Ok(area.clone());
+    }
+    let sources = kept
+        .iter()
+        .filter(|a| area.actor_binding(a.id) != area.binding())
+        .map(|a| (a.id, area.actor_binding(a.id)))
+        .collect();
+    Definition::with_actor_sources(area.binding(), kept, area.spawn(), sources)
+}
+/// [`base`] of every population.
+pub fn bases(areas: &[Definition]) -> Result<Vec<Definition>, String> {
+    areas.iter().map(base).collect()
 }
 
 /// Whether this hostile is one of its zone's field spawns.
@@ -857,6 +890,114 @@ mod quest_spawn_tests {
             "Errand Imp",
         ] {
             assert!(named(138, name), "{name}");
+        }
+    }
+
+    /// Revision 18 populates the areas the mission packs had left with their
+    /// mission actors only, and Beadeaux [S]: LandSandBoat's spawns of every
+    /// species with an owned rig, each in its own zone; no earlier row
+    /// changes. The Sea areas, Riverne - Site #B01 (a Zilart arena) and
+    /// the spawn-only towns and battlefields stay as they were.
+    #[test]
+    fn revision_eighteen_populates_the_mission_areas_and_beadeaux_s() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 18).collect();
+        assert_eq!(rows.len(), 5953);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        let zones: std::collections::BTreeSet<u16> = rows.iter().map(|s| s.zone).collect();
+        assert_eq!(zones.len(), 30);
+        for (zone, count) in [
+            (2u16, 287usize),
+            (4, 182),
+            (5, 312),
+            (7, 280),
+            (9, 307),
+            (11, 165),
+            (12, 173),
+            (16, 135),
+            (18, 124),
+            (20, 66),
+            (22, 106),
+            (24, 190),
+            (25, 198),
+            (27, 123),
+            (28, 62),
+            (30, 172),
+            (51, 256),
+            (52, 155),
+            (54, 197),
+            (61, 251),
+            (68, 293),
+            (72, 27),
+            (79, 255),
+            (92, 284),
+            (121, 295),
+            (127, 32),
+            (130, 239),
+            (160, 305),
+            (161, 256),
+            (162, 226),
+        ] {
+            assert_eq!(by_zone(zone), count, "{zone}");
+            assert!(crate::warp_network::carried(zone), "{zone}");
+        }
+        for zone in [29u16, 33, 34, 35] {
+            assert_eq!(by_zone(zone), 0, "{zone}");
+        }
+        // Every row is LandSandBoat's (a fixed point or a region spawn).
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        // No zone of an earlier revision gains a row.
+        assert!(t
+            .iter()
+            .filter(|s| s.revision < 18)
+            .all(|s| !zones.contains(&s.zone)));
+        let named = |zone: u16, name: &str| rows.iter().any(|s| s.zone == zone && s.name == name);
+        for (zone, name) in [
+            (16u16, "Wanderer"),
+            (92, "Ancient Quadav"),
+            (130, "Sprinkler"),
+            (161, "Demon Pawn"),
+            (162, "Demon Pawn"),
+        ] {
+            assert!(named(zone, name), "{zone} {name}");
+        }
+    }
+
+    /// A population grown by its field spawns gives its authored rows back
+    /// (`base`), which is what the mission packs check; one without field
+    /// spawns is returned as it is.
+    #[test]
+    fn the_base_of_a_grown_population_is_its_authored_rows() {
+        use crate::area::Binding;
+        for zone in [25u16, 51, 121, 161] {
+            let binding = Binding {
+                scene: crate::warp_network::scene(zone).unwrap(),
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
+                entity_source: 71,
+                area_source: 72,
+            };
+            let authored = Actor {
+                id: 0x0100_0000 | (u32::from(zone) << 12) | 0x3fe,
+                source_row: 0x3fe,
+                name: "Mission Actor".into(),
+                home: glam::Vec3::new(4000., 0., 4000.),
+                radius: 0.3,
+                height: 1.8,
+                role: Role::Hostile,
+            };
+            let before =
+                Definition::new_with_spawn(binding, vec![authored], glam::Vec3::ZERO).unwrap();
+            assert_eq!(base(&before).unwrap(), before);
+            let grown = extend(&before).unwrap().unwrap();
+            assert!(grown.actors().len() > before.actors().len());
+            assert_eq!(base(&grown).unwrap(), before);
+            assert_eq!(
+                bases(&[grown.clone(), before.clone()]).unwrap(),
+                [before.clone(), before]
+            );
         }
     }
 

@@ -4,4 +4,31 @@ FFXI_PRESENTATION_PLAN 1
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
 0x01048001 creature:ROM/249/65.DAT@owned 1 0
+0x01048002 creature:ROM/258/91.DAT@owned 1 0
+0x01048003 creature:ROM/258/91.DAT@owned 1 0
+0x01048005 creature:ROM/258/95.DAT@owned 1 0
+0x01048006 creature:ROM/258/91.DAT@owned 1 0
+0x01048007 creature:ROM/258/91.DAT@owned 1 0
+0x01048008 creature:ROM/258/91.DAT@owned 1 0
+0x0104800a creature:ROM/258/91.DAT@owned 1 0
+0x0104800c creature:ROM/258/91.DAT@owned 1 0
+0x0104800e creature:ROM/258/91.DAT@owned 1 0
+0x01048010 creature:ROM/258/91.DAT@owned 1 0
+0x01048012 creature:ROM/258/91.DAT@owned 1 0
+0x01048013 creature:ROM/258/91.DAT@owned 1 0
+0x01048014 creature:ROM/258/91.DAT@owned 1 0
+0x01048016 creature:ROM/258/91.DAT@owned 1 0
+0x01048017 creature:ROM/258/91.DAT@owned 1 0
+0x01048018 creature:ROM/258/91.DAT@owned 1 0
+0x0104801a creature:ROM/258/91.DAT@owned 1 0
+0x0104801c creature:ROM/258/91.DAT@owned 1 0
+0x0104801e creature:ROM/258/91.DAT@owned 1 0
+0x0104801f creature:ROM/258/91.DAT@owned 1 0
+0x01048021 creature:ROM/258/91.DAT@owned 1 0
+0x01048023 creature:ROM/258/91.DAT@owned 1 0
+0x01048025 creature:ROM/258/91.DAT@owned 1 0
+0x01048026 creature:ROM/258/91.DAT@owned 1 0
+0x01048027 creature:ROM/258/91.DAT@owned 1 0
+0x01048028 creature:ROM/258/91.DAT@owned 1 0
+0x0104802a creature:ROM/239/69.DAT@owned 1 0
 0x0104806a authored-book 1 0

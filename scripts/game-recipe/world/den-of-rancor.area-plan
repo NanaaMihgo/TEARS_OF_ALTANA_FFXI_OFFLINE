@@ -12,3 +12,4 @@ spawn 119.333 -16 -19.333
 0x010a01ea interactable 132 -16 -20 0.3 1.8
 0x010a01ab hostile 144 -16 -102 0.3 1.8
 0x010a01aa hostile 150 -16 -99 0.3 1.8
+field-spawns

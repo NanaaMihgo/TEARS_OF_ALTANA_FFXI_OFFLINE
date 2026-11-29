@@ -3,5 +3,37 @@ FFXI_PRESENTATION_PLAN 1
 # creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
+0x0107f001 creature:ROM/4/104.DAT@owned 1 0
+0x0107f002 creature:ROM/4/104.DAT@owned 1 0
+0x0107f003 creature:ROM/4/104.DAT@owned 1 0
+0x0107f004 creature:ROM/172/68.DAT@owned 1 0
+0x0107f005 creature:ROM/172/68.DAT@owned 1 0
+0x0107f006 creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0107f007 creature:ROM/5/77.DAT@owned-battle-stance 1 0
+0x0107f008 creature:ROM/5/84.DAT@owned 1 0
+0x0107f009 creature:ROM/5/84.DAT@owned 1 0
+0x0107f00a creature:ROM/249/51.DAT@owned 1 0
+0x0107f00b creature:ROM/249/51.DAT@owned 1 0
+0x0107f00c creature:ROM/249/51.DAT@owned 1 0
+0x0107f00d creature:ROM/249/51.DAT@owned 1 0
+0x0107f00e creature:ROM/5/84.DAT@owned 1 0
+0x0107f00f creature:ROM/5/84.DAT@owned 1 0
+0x0107f010 creature:ROM/4/104.DAT@owned 1 0
+0x0107f011 creature:ROM/4/104.DAT@owned 1 0
+0x0107f012 creature:ROM/172/68.DAT@owned 1 0
+0x0107f013 creature:ROM/172/68.DAT@owned 1 0
+0x0107f014 creature:ROM/4/104.DAT@owned 1 0
+0x0107f015 creature:ROM/4/104.DAT@owned 1 0
+0x0107f016 creature:ROM/172/68.DAT@owned 1 0
+0x0107f017 creature:ROM/172/68.DAT@owned 1 0
 0x0107f018 creature:ROM/5/35.DAT@owned 1 0
+0x0107f019 creature:ROM/5/36.DAT@owned 1 0
+0x0107f01a creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0107f01b creature:ROM/5/77.DAT@owned-battle-stance 1 0
 0x0107f01c creature:ROM/5/35.DAT@owned 1 0
+0x0107f01d creature:ROM/5/36.DAT@owned 1 0
+0x0107f01e creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0107f022 creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0107f023 creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0107f024 creature:ROM/5/77.DAT@owned-battle-stance 1 0
+0x0107f025 creature:ROM/5/77.DAT@owned-battle-stance 1 0

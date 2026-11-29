@@ -298,6 +298,8 @@ pub fn acid_source(area: u16, actor: u32) -> bool {
 /// identity, row, name and authored placement, bound to the zone's own
 /// table.
 pub fn validate_population(area: &crate::area::Definition, zone: Zone) -> Result<(), String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let area = &crate::field_spawns::base(area)?;
     let residents = residents(zone.area);
     let hostiles = field_hostiles(zone.area)
         .iter()
@@ -338,6 +340,8 @@ pub fn validate_population(area: &crate::area::Definition, zone: Zone) -> Result
 /// its exact population beside the 28C shape (`validate_chapter_one`), an
 /// error for anything in between.
 pub fn validate_chapter_two(populations: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let populations = &crate::field_spawns::bases(populations)?;
     let mut found = 0;
     for z in ZONES {
         let hosts = populations

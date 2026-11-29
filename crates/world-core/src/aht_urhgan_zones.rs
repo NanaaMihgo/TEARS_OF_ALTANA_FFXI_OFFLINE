@@ -138,6 +138,8 @@ pub fn zone_by_scene(scene: u64) -> Option<Zone> {
 /// owned name table, with the authored spawn: spawn-only, or (Aht Urhgan
 /// Whitegate only) exactly its mission residents.
 pub fn validate_population(area: &crate::area::Definition) -> Result<(), String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let area = &crate::field_spawns::base(area)?;
     let binding = area.binding();
     let zone = zone(binding.area_ordinal).ok_or("Area is not an admitted Aht Urhgan zone")?;
     if binding.scene != zone.scene
@@ -207,6 +209,9 @@ fn validate_residents(area: &crate::area::Definition, zone: Zone) -> Result<(), 
 /// Whether `area` is Aht Urhgan Whitegate with its mission residents placed
 /// (the shape the Treasures of Aht Urhgan missions require, 28B).
 pub fn whitegate_residents_placed(area: &crate::area::Definition) -> bool {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let stripped = crate::field_spawns::base(area);
+    let area = stripped.as_ref().unwrap_or(area);
     area.binding().area_ordinal == AHT_URHGAN_WHITEGATE.area
         && !area.actors().is_empty()
         && validate_population(area).is_ok()
@@ -216,6 +221,8 @@ pub fn whitegate_residents_placed(area: &crate::area::Definition) -> bool {
 /// 28B mission residents in its one Whitegate. `Ok(false)` for the
 /// spawn-only Whitegate or a catalog without the zones.
 pub fn missions_in(populations: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let populations = &crate::field_spawns::bases(populations)?;
     if !validate_catalog(populations)? {
         return Ok(false);
     }
@@ -229,6 +236,8 @@ pub fn missions_in(populations: &[crate::area::Definition]) -> Result<bool, Stri
 /// 28B residents) and Mhaura exactly once. `Ok(false)`
 /// when it carries neither zone; a partial shape is refused.
 pub fn validate_catalog(populations: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let populations = &crate::field_spawns::bases(populations)?;
     let mut found = 0;
     for z in ZONES {
         let hosts = populations
@@ -780,6 +789,8 @@ fn validate_chapter_one_population(
 /// Sentries), `Ok(true)` with both exactly once in their exact populations
 /// beside the 28A/28B shape, an error for anything in between.
 pub fn validate_chapter_one(populations: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let populations = &crate::field_spawns::bases(populations)?;
     let mut found = 0;
     for z in CHAPTER_ONE_ZONES {
         let hosts = populations

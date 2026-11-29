@@ -1224,6 +1224,9 @@ fn base_hostiles(area: u16) -> Vec<Hostile> {
 }
 /// Whether `area` is a [`LATE_ZONES`] zone in its extended (27I) shape.
 pub fn is_late_shape(area: &crate::area::Definition) -> bool {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let stripped = crate::field_spawns::base(area);
+    let area = stripped.as_ref().unwrap_or(area);
     let a = area.binding().area_ordinal;
     LATE_ZONES.iter().any(|z| z.area == a)
         && area.actors().len()
@@ -1238,6 +1241,8 @@ pub fn is_late_shape(area: &crate::area::Definition) -> bool {
 /// all three present once each and extended (each validated exactly), an
 /// error for anything in between.
 pub fn validate_late(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut extended = 0;
     for zone in LATE_ZONES {
         match areas
@@ -1491,6 +1496,8 @@ pub const DAWN_FOES: [Hostile; 1] = [on(
 /// `Ok(true)` with it holding exactly Promathia, an error if it is listed
 /// twice.
 pub fn validate_paradox(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     match areas
         .iter()
         .filter(|a| a.binding().area_ordinal == EMPYREAL_PARADOX.area)
@@ -1524,6 +1531,9 @@ pub fn psoxja_opponents(area: u16) -> &'static [Hostile] {
 /// Whether `area` is Pso'Xja in its extended (27O) shape: its 27E field
 /// hostiles, the gargoyles and Nunyunuwi.
 pub fn is_psoxja_shape(area: &crate::area::Definition) -> bool {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let stripped = crate::field_spawns::base(area);
+    let area = stripped.as_ref().unwrap_or(area);
     let a = area.binding().area_ordinal;
     a == PSOXJA.area
         && area.actors().len()
@@ -1534,6 +1544,8 @@ pub fn is_psoxja_shape(area: &crate::area::Definition) -> bool {
 /// and earlier, where Nunyunuwi stays an authored outcome), `Ok(true)` with
 /// it once and extended (validated exactly), an error if it is listed twice.
 pub fn validate_psoxja(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     match areas
         .iter()
         .filter(|a| a.binding().area_ordinal == PSOXJA.area)
@@ -2287,6 +2299,8 @@ pub fn enemy_source() -> &'static str {
 /// exactly one of each holding exactly its boss, an error for anything in
 /// between (a 1-3 battlefield could then never be won).
 pub fn validate_spires(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in SPIRE_ZONES {
         match areas
@@ -2318,6 +2332,8 @@ pub fn validate_spires(areas: &[crate::area::Definition]) -> Result<bool, String
 /// `Ok(true)` with exactly one of each holding exactly its authored
 /// population, an error for anything in between.
 pub fn validate_chapter_two(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in CHAPTER_TWO_ZONES {
         match areas
@@ -2349,6 +2365,8 @@ pub fn validate_chapter_two(areas: &[crate::area::Definition]) -> Result<bool, S
 /// `Ok(true)` with exactly one of each holding exactly its authored
 /// population, an error for anything in between.
 pub fn validate_chapter_three(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in CHAPTER_THREE_ZONES {
         match areas
@@ -2381,6 +2399,8 @@ pub fn validate_chapter_three(areas: &[crate::area::Definition]) -> Result<bool,
 /// authored populations and Monarch Linn holding Ouryu beside its Mammets,
 /// an error for anything in between (The Savage could then never be won).
 pub fn validate_chapter_four(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in CHAPTER_FOUR_ZONES {
         match areas
@@ -2417,6 +2437,8 @@ pub fn validate_chapter_four(areas: &[crate::area::Definition]) -> Result<bool, 
 /// populations, an error for anything in between (Desires of Emptiness could
 /// then never be won).
 pub fn validate_chapter_five(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in CHAPTER_FIVE_ZONES {
         match areas
@@ -2449,6 +2471,8 @@ pub fn validate_chapter_five(areas: &[crate::area::Definition]) -> Result<bool, 
 /// authored populations, an error for anything in between (A Century of
 /// Hardship could then never be won).
 pub fn validate_louverance(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in LOUVERANCE_ZONES {
         match areas
@@ -2481,6 +2505,8 @@ pub fn validate_louverance(areas: &[crate::area::Definition]) -> Result<bool, St
 /// three holding exactly their authored populations, an error for anything
 /// in between (Head Wind or Flames for the Dead could then never be won).
 pub fn validate_ulmia(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in ULMIA_ZONES {
         match areas
@@ -2513,6 +2539,8 @@ pub fn validate_ulmia(areas: &[crate::area::Definition]) -> Result<bool, String>
 /// populations, an error for anything in between (a chapter 8 fight could
 /// then never be won).
 pub fn validate_chapter_eight(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     let mut present = 0;
     for zone in CHAPTER_EIGHT_ZONES {
         match areas
@@ -2544,6 +2572,8 @@ pub fn validate_chapter_eight(areas: &[crate::area::Definition]) -> Result<bool,
 /// Boggelmann and the Cryptonberries), `Ok(true)` with it holding exactly its
 /// authored population, an error if it is listed twice.
 pub fn validate_bibiki(areas: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let areas = &crate::field_spawns::bases(areas)?;
     match areas
         .iter()
         .filter(|a| a.binding().area_ordinal == BIBIKI_BAY.area)
@@ -2565,6 +2595,8 @@ pub fn validate_bibiki(areas: &[crate::area::Definition]) -> Result<bool, String
 /// exactly its battlefield opponents; another chapter 2 zone exactly its
 /// mission resident and field hostiles.
 pub fn validate_population(area: &crate::area::Definition) -> Result<(), String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let area = &crate::field_spawns::base(area)?;
     let binding = area.binding();
     let zone = zone(binding.area_ordinal).ok_or("Area is not an admitted Promathia zone")?;
     if binding.scene != zone.scene
@@ -2872,6 +2904,9 @@ fn validate_residents(area: &crate::area::Definition, zone: Zone) -> Result<(), 
 /// Whether `area` is the Safehold with its mission residents placed (the
 /// shape the Chains of Promathia policy requires).
 pub fn safehold_residents_placed(area: &crate::area::Definition) -> bool {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let stripped = crate::field_spawns::base(area);
+    let area = stripped.as_ref().unwrap_or(area);
     area.binding().area_ordinal == TAVNAZIAN_SAFEHOLD.area
         && !area.actors().is_empty()
         && validate_population(area).is_ok()

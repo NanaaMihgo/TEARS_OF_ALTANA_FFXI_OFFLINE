@@ -275,6 +275,8 @@ pub fn battlefield_foes(area: u16) -> impl Iterator<Item = &'static Hostile> {
 /// identity, row, name and authored placement, bound to the zone's own
 /// table.
 pub fn validate_population(area: &crate::area::Definition, zone: Zone) -> Result<(), String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let area = &crate::field_spawns::base(area)?;
     let expected = residents(zone.area)
         .iter()
         .map(|r| (r.id, r.row, r.name, r.home, crate::area::Role::Interactable))
@@ -316,6 +318,8 @@ pub fn validate_population(area: &crate::area::Definition, zone: Zone) -> Result
 /// in its exact population beside the 28G shape (`validate_chapter_five`),
 /// an error for anything else.
 pub fn validate_chapter_six(populations: &[crate::area::Definition]) -> Result<bool, String> {
+    // Beside the pack's own rows a zone may hold its field spawns.
+    let populations = &crate::field_spawns::bases(populations)?;
     let mut found = 0;
     for z in ZONES {
         let hosts = populations

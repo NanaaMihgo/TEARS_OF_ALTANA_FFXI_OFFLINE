@@ -455,8 +455,8 @@ mod tests {
         // re860: 49 more (Beaucedine Glacier [S], Xarcabard [S]); re904: 51
         // more (Foret de Hennetiel, Sih Gates); re905: 39 more (Castle Zvahl
         // Baileys [S]); re911: 84 more (Castle Zvahl Keep [S], Kamihr
-        // Drifts, Woh Gates).
-        assert_eq!(t.len(), 2474);
+        // Drifts, Woh Gates); revision 18's zones: 954 more.
+        assert_eq!(t.len(), 3428);
         let orc = orc();
         assert!(orc.aggressive && orc.links && !orc.true_detection);
         assert_eq!(orc.detects, SIGHT | SCENT);

@@ -1556,3 +1556,105 @@ fn the_dusk_entry_rides_after_the_nation_entry() {
     assert!(!w.darkness_battle_entered(&keys));
     let _ = fs::remove_dir_all(&root);
 }
+
+/// A save made in an area before its field spawns were added (field spawn
+/// revision 18: here The Sanctuary of Zi'Tah, spawn-only before) is refused
+/// by the grown area as it is; the journal's field spawn upgrade (which the
+/// viewer runs at start-up, `viewer::field_growth`) grows the record, and
+/// Continue then enters the grown area with the character as it was. A
+/// second upgrade changes nothing.
+#[test]
+fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
+    let zone = 121u16;
+    let scene = wn::scene(zone).unwrap();
+    let entry = Vec3::new(0., -500., 0.);
+    let binding = Binding {
+        scene,
+        area_ordinal: zone,
+        entity_slot: 6720 + u32::from(zone),
+        entity_source: 91,
+        area_source: 97,
+    };
+    let before = Definition::new_with_spawn(binding, vec![], entry).unwrap();
+    let after = world_core::field_spawns::extend(&before).unwrap().unwrap();
+    assert!(after.actors().len() > 200);
+    let pad = |c: Vec3, r: f32| {
+        [
+            [
+                [c.x - r, c.y, c.z - r],
+                [c.x + r, c.y, c.z + r],
+                [c.x + r, c.y, c.z - r],
+            ],
+            [
+                [c.x - r, c.y, c.z - r],
+                [c.x - r, c.y, c.z + r],
+                [c.x + r, c.y, c.z + r],
+            ],
+        ]
+    };
+    let floor = || {
+        let mut t = Vec::new();
+        t.extend(pad(entry, 20.));
+        for a in after.actors() {
+            t.extend(pad(a.home, 1.));
+        }
+        CollisionWorld::new(t)
+    };
+    let area = |d: &Definition| {
+        Authority::new_area(floor(), Vec2::ZERO, scene, Arc::new(d.clone())).unwrap()
+    };
+    let root = temp_root("field18-continue");
+    let store = save::SaveStore::new(&root, scene);
+    let mut character = CharacterEntry::load(&root);
+    let mut host = Host::new(area(&before), character.gate(), store.clone());
+    character
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&character, Some(Campaign::SanDoria))
+        .unwrap();
+    let held = host.state().career;
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(character);
+    // As it is, the grown area refuses the record.
+    let mut character = CharacterEntry::load(&root);
+    let mut host = Host::new(area(&after), character.gate(), store.clone());
+    assert!(host.continue_character(&mut character).is_err());
+    drop(host);
+    let profile = character.view().profiles[0].clone();
+    drop(character);
+    // The upgrade: the record is exactly the area without its field spawns.
+    assert_eq!(world_core::field_spawns::base(&after).unwrap(), before);
+    let collision = floor().for_scene(scene);
+    let change = crate::population_migration::Change {
+        expansion: Some(crate::population_migration::Expansion::FieldSpawns),
+        before: &before,
+        after: &after,
+        collision: &collision,
+        objective: None,
+        loot: None,
+        shop: None,
+    };
+    let journals = crate::journal::Store::new(&root, &profile).unwrap();
+    let saved = journals.load().unwrap().unwrap();
+    assert_eq!(saved.population_identity(scene), Some(before.identity()));
+    assert!(journals
+        .upgrade_field_spawns(saved.revision(), std::slice::from_ref(&change))
+        .unwrap());
+    let grown = journals.load().unwrap().unwrap();
+    assert_eq!(grown.population_identity(scene), Some(after.identity()));
+    assert!(!journals
+        .upgrade_field_spawns(grown.revision(), std::slice::from_ref(&change))
+        .unwrap());
+    let mut character = CharacterEntry::load(&root);
+    let mut host = Host::new(area(&after), character.gate(), store.clone());
+    host.continue_character(&mut character).unwrap();
+    assert_eq!(host.state().career, held);
+    assert_eq!(
+        host.state().area.as_ref().unwrap().identity(),
+        after.identity()
+    );
+    drop(host);
+    drop(character);
+    let _ = fs::remove_dir_all(&root);
+}

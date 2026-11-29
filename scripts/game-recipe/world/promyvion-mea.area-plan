@@ -7,3 +7,4 @@ spawn -22.667 0 12.667
 # id role x floor z radius height [current] [row=N name=...]
 0x0101400d hostile -60 0 40 0.3 1.8
 0x0101403a hostile -30 0 50 0.3 1.8
+field-spawns
