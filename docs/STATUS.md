@@ -105,7 +105,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   remains as another way. Quests of several steps can be carried too
   (talking to residents in order, examining a door or a spot, handing
   items over, a step only at night): so far the original quests
-  that lead to eleven jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
+  that lead to twelve jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
   of the Beastmaster), Bard (The Old Monument, A Minstrel in Despair, Path
   of the Bard), Corsair (Luck of the Draw), Dancer (Lakeside Minuet),
   Puppetmaster (No Strings Attached), Ranger (The Fanged One), Ninja
@@ -114,7 +114,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   count with any weapon, as the engine has no Chaosbringer) and Samurai
   (Forge Your Destiny: its halves in a fixed order, and without the
   Mumeito, which the engine has no item for) and Scholar (A Little
-  Knowledge: its last step does not ask for a two-hour ability). They are simplified: a quest's monster stands at its
+  Knowledge: its last step does not ask for a two-hour ability) and Blue
+  Mage (An Empty Vessel: the divination's answers are not read, and the
+  item asked for is always the Dangruf Stone, taken at its spot in the
+  wadi). They are simplified: a quest's monster stands at its
   spot while it is wanted instead of being called there, the Ninja quest
   has one leech where the original has three, the Ranger's Necklace is
   left out, there are no waits (the
@@ -122,9 +125,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Die (the engine has no such items), the key items passed along inside a
   quest are not kept, the automaton's chosen name is not applied, and one
   event is left unplayed because it does not end in the engine's event
-  player. The other three jobs' quests are not carried: Dragoon's needs
-  a battlefield, Summoner's seven kinds of weather, and Blue Mage's asks
-  for one of three items the engine has no item for. Every quest event
+  player. The other two jobs' quests are not carried: Dragoon's needs
+  a battlefield and Summoner's seven kinds of weather. Every quest event
   was run to its end without a window; none was watched. Every
   other town quest is still missing, the advanced jobs need no quest (all
   are open from the start), and the engine's own routes stand in for the

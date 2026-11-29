@@ -397,11 +397,12 @@ pub(super) fn arrive(state: &mut State) {
     let Some(chain) = state.quest_log.chain_arrival(zone) else {
         return;
     };
-    let event = chain.steps[state.quest_log.steps_done(chain)].event;
+    let step = &chain.steps[state.quest_log.steps_done(chain)];
     move_on(state, chain, "Your quest moves on as you arrive (F4).");
-    if let Some(event) = event {
+    if let Some(event) = step.event {
         let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
-        state.maw_event = Some((zone, event, serial, None));
+        let params = (step.params != [0; 8]).then_some(step.params);
+        state.maw_event = Some((zone, event, serial, params));
     }
 }
 
@@ -856,7 +857,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 17);
+        assert_eq!(ql::chains().len(), 18);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

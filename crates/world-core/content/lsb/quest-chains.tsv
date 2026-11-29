@@ -3,7 +3,9 @@
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/jeuno/Chocobos_Wounds.lua,
 # Save_My_Son.lua, Path_of_the_Beastmaster.lua, Lakeside_Minuet.lua,
 # The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua,
-# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
+# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua, No_Strings_Attached.lua and
+# An_Empty_Vessel.lua (and scripts/zones/Dangruf_Wadi/npcs/qm2.lua, the ??? that
+# gives the Dangruf Stone),
 # scripts/quests/windurst/The_Fanged_One.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
@@ -48,7 +50,8 @@
 #          tiger is fought (LandSandBoat's dies of age); Ayame and Kaede has
 #          one leech, not three; the Ranger's Necklace (item 13117) is not
 #          an item the engine has; the key items passed along are not kept.
-#   arrive zone  event|-: a step that is arriving in the zone (its event plays).
+#   arrive zone  event|-  [params]: a step that is arriving in the zone (its
+#          event plays).
 #   kills  count: a step that is this many defeats of any monster.
 #          ENGINE-AUTHORED for Blade of Darkness: LandSandBoat counts the
 #          defeats made with the Chaosbringer its first event hands over (not
@@ -65,6 +68,11 @@
 # (forty-eight rolanberries for four sheets of vellum); the last step does not
 # ask for a two-hour ability to be active; the Grimoire key item is not kept
 # (the engine hands a Scholar its grimoire itself).
+# An Empty Vessel: Waoud's divination is played but its answers are not read;
+# of the three items he may ask for the engine asks for the Dangruf Stone, taken
+# at its ??? in Dangruf Wadi (in any weather) as a step; the stone is handed to
+# Waoud (LandSandBoat's is shown and carried on); there is no day's wait; and
+# arriving anywhere in Aydeewa Subterrane ends the quest.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -168,3 +176,10 @@ step	171	Tucker	11	4365x48	any
 gift	2550x4
 step	175	Erlene	12	2550x12	any
 step	175	Erlene	14	-	any
+quest	6	5	An Empty Vessel	30	-	-	0	-	0	441	-	1753
+step	50	Waoud	60	-	any
+step	50	Waoud	65	-	any	0,0,0,0,0,0,3
+step	191	qm2	110	-	any
+gift	553x1
+step	50	Waoud	67	553x1	any	553
+arrive	68	3	553

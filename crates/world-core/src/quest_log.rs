@@ -463,7 +463,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 step.gifts
                     .extend(gifts.into_iter().map(|(i, c)| (i as u16, c.max(1) as u16)));
             }
-            ("arrive", 3) | ("kills", 2) => {
+            ("arrive", 3) | ("arrive", 4) | ("kills", 2) => {
                 let arrive = f[0] == "arrive";
                 let step = Step {
                     zone: if arrive { num(f[1], 65535)? as u16 } else { 0 },
@@ -476,7 +476,15 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     trade: Vec::new(),
                     night: false,
                     monster: None,
-                    params: [0; 8],
+                    params: {
+                        let mut p = [0i32; 8];
+                        if let Some(list) = f.get(3).filter(|_| arrive) {
+                            for (slot, v) in p.iter_mut().zip(list.split(',')) {
+                                *slot = v.parse().map_err(|_| at("parameter"))?;
+                            }
+                        }
+                        p
+                    },
                     gifts: Vec::new(),
                     arrive,
                     kills: if arrive {
