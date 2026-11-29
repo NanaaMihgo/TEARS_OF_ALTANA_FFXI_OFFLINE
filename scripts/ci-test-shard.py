@@ -3,11 +3,12 @@
 
     scripts/ci-test-shard.py --crate world-core --shard 2/3 [-- cargo args]
 
-Builds the crate's library tests, lists them, keeps the tests whose name
-hashes to this shard (a stable FNV-1a hash, so the split is the same on
-every machine and only moves when tests are added or renamed), and runs
-exactly those with the standard test runner. Every test lands in exactly
-one shard. Extra arguments after `--` go to `cargo test` (e.g. `--config`).
+Builds the crate's library tests, lists them, deals them out round-robin
+in name order (so the slow tests of one module spread over every shard),
+and runs this shard's tests with the standard test runner in one
+invocation, so all cores stay busy until the shard is done. Every test
+lands in exactly one shard. Extra arguments after `--` go to `cargo test`
+(e.g. `--config`).
 """
 import argparse
 import json
@@ -17,18 +18,6 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-# Exact-name filters are passed on the command line; keep each run's
-# argument list well under the kernel's limit by running in batches.
-BATCH = 600
-
-
-def fnv1a(text):
-    h = 0xcbf29ce484222325
-    for b in text.encode():
-        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
-    return h
-
-
 def test_binary(crate, cargo_args):
     """Build the crate's lib tests and return the test executable's path."""
     out = subprocess.run(
@@ -66,18 +55,15 @@ def main():
 
     binary = test_binary(args.crate, args.cargo_args)
     names = list_tests(binary)
-    mine = [t for t in names if fnv1a(t) % n == i - 1]
+    mine = sorted(names)[i - 1::n]
     print(f'{args.crate}: shard {i}/{n} runs {len(mine)} of {len(names)} tests', flush=True)
     # The test runner's working directory, as `cargo test` would set it.
     cwd = ROOT / 'crates' / args.crate
     env = dict(os.environ, CARGO_MANIFEST_DIR=str(cwd),
                RUST_BACKTRACE=os.environ.get('RUST_BACKTRACE', '1'))
-    failed = False
-    for start in range(0, len(mine), BATCH):
-        batch = mine[start:start + BATCH]
-        rc = subprocess.run([binary, '--exact', *batch], cwd=cwd, env=env).returncode
-        failed |= rc != 0
-    sys.exit(1 if failed else 0)
+    # Exact-name filters on one command line: about 100 KB for a third of
+    # world-core, far below the kernel's argument limit.
+    sys.exit(subprocess.run([binary, '--exact', *mine], cwd=cwd, env=env).returncode)
 
 
 if __name__ == '__main__':
