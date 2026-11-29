@@ -5,7 +5,8 @@
 # The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua,
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
 # scripts/quests/windurst/The_Fanged_One.lua,
-# scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua and
+# scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
+# scripts/quests/outlands/Forge_Your_Destiny.lua and
 # scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
 # A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
@@ -34,7 +35,9 @@
 # quest and the last completes it.
 #   quest  log  id  name  level  fame(area:level|-)  after(log:id ...|-)  gil
 #          fame_area|-  fame_points  title|-  item|-  key_item|-
-#   step   zone  target  event|-  trade(item x count|-)  when(any|night)
+#   step   zone  target  event|-  trade(item x count|-)  when(any|night)  [params]
+#          params: up to eight event parameters (the item numbers its lines name).
+#   gift   item x count ...: items the step before it hands over.
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
 #   hunt   zone  monster_name  monster_id: a step that is the defeat of a
@@ -50,6 +53,13 @@
 #          defeats made with the Chaosbringer its first event hands over (not
 #          an item the engine has) and asks for arrival from one neighbouring
 #          area; the engine counts every defeat and any arrival.
+# Forge Your Destiny: its two halves (the steel, the branch) are asked for in a
+# fixed order; the smith's and the carpenter's first hand-outs are taken (their
+# paid replacements are left out); the two monsters stand while wanted; the
+# wait before the sword is left out; and the Mumeito (item 17809) is not an
+# item the engine has. The steel, sprig and branch ride in the quest pouch.
+# The Guardian Treant is the one that already stands in the engine's Sanctuary
+# (content/campaign/zilart-enemies.txt), not a quest-spawns.tsv row.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -127,3 +137,18 @@ step	234	Gumbah	99	-	any
 arrive	172	130
 kills	100
 arrive	147	121
+quest	5	129	Forge Your Destiny	30	-	-	0	5	30	193	-	1749
+step	252	Jaucribaix	25	-	any	1153,1152
+step	252	Aeka	44	-	any	1152,1151
+gift	1151x1
+step	108	qm2	-	1151x1	any
+hunt	108	Forger	17219999
+gift	1152x1
+step	252	Ranemaud	40	-	any	1153,1198
+gift	1198x1
+step	121	qm2	-	1021x1	any
+hunt	121	Guardian_Treant	17272838
+step	121	qm2	-	1198x1	any
+gift	1153x1
+step	252	Jaucribaix	27	1152x1 1153x1	any
+step	252	Jaucribaix	29	-	any	17809

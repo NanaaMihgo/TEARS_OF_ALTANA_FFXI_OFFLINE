@@ -20625,6 +20625,13 @@ impl Authority {
 
     fn interact(&mut self) -> Result<bool, String> {
         let state = self.state.as_mut();
+        // What the log and the event channel held before this interaction:
+        // a quest-log quest answers only when no story or mission did.
+        let before = (
+            state.battle.entries().len(),
+            state.battle.entries().back().map(|e| (e.tick, e.kind)),
+            state.maw_event,
+        );
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
         let talkable = state
@@ -21053,8 +21060,15 @@ impl Authority {
                     || coalition_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet.
                     || field_drop_actions::talk(state, actor)
-                    // A carried LandSandBoat quest's resident.
-                    || quest_log_actions::talk(state, actor)
+                    // A carried LandSandBoat quest's resident or point,
+                    // unless a story or mission step just answered here.
+                    || (before
+                        == (
+                            state.battle.entries().len(),
+                            state.battle.entries().back().map(|e| (e.tick, e.kind)),
+                            state.maw_event,
+                        )
+                        && quest_log_actions::talk(state, actor))
             });
             // re816: a Waypoint of Adoulin or its frontier.
             if let Some(actor) = nearest {

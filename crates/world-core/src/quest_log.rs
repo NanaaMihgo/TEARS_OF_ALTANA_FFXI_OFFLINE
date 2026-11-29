@@ -236,6 +236,10 @@ pub struct Step {
     /// A step that is a monster's defeat (`crate::quest_spawns`): the
     /// monster stands at its spot while this step is next.
     pub monster: Option<u32>,
+    /// The event's parameters (item numbers its lines name).
+    pub params: [i32; 8],
+    /// Items handed to the character when the step is done.
+    pub gifts: Vec<(u16, u16)>,
     /// A step that is arriving in the step's zone.
     pub arrive: bool,
     /// A step that is this many defeats of any monster (0: not one).
@@ -389,7 +393,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 out.push(chain);
             }
-            ("step", 6) => {
+            ("step", 6) | ("step", 7) => {
                 let step = Step {
                     zone: num(f[1], 65535)? as u16,
                     target: f[2].replace('_', " "),
@@ -404,6 +408,20 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         _ => return Err(at("when")),
                     },
                     monster: None,
+                    params: {
+                        let mut p = [0i32; 8];
+                        if let Some(list) = f.get(6).filter(|s| **s != "-") {
+                            let values: Vec<&str> = list.split(',').collect();
+                            if values.len() > 8 {
+                                return Err(at("at most eight parameters"));
+                            }
+                            for (slot, v) in p.iter_mut().zip(values) {
+                                *slot = v.parse().map_err(|_| at("parameter"))?;
+                            }
+                        }
+                        p
+                    },
+                    gifts: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -421,6 +439,8 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     trade: Vec::new(),
                     night: false,
                     monster: Some(num(f[3], u32::MAX)?),
+                    params: [0; 8],
+                    gifts: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -430,6 +450,18 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("hunt row"));
                 }
                 chain.steps.push(step);
+            }
+            ("gift", 2) => {
+                let gifts = pairs(f[1], 'x')?;
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .ok_or_else(|| at("a gift before a step"))?;
+                if gifts.is_empty() {
+                    return Err(at("gift row"));
+                }
+                step.gifts
+                    .extend(gifts.into_iter().map(|(i, c)| (i as u16, c.max(1) as u16)));
             }
             ("arrive", 3) | ("kills", 2) => {
                 let arrive = f[0] == "arrive";
@@ -444,6 +476,8 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     trade: Vec::new(),
                     night: false,
                     monster: None,
+                    params: [0; 8],
+                    gifts: Vec::new(),
                     arrive,
                     kills: if arrive {
                         0
@@ -491,7 +525,21 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 .flat_map(|s| &s.trade)
                 .any(|(t, _)| *t == i)
         };
-        let given = |i: u16| out.iter().any(|c| c.item == Some(i));
+        let given = |i: u16| {
+            out.iter().any(|c| {
+                c.item == Some(i) || c.steps.iter().flat_map(|s| &s.gifts).any(|(g, _)| *g == i)
+            })
+        };
+        if c.steps
+            .iter()
+            .flat_map(|s| &s.gifts)
+            .any(|(i, _)| !holdable(*i) && !taken(*i))
+        {
+            return Err(format!(
+                "quest-chains.tsv: {} hands out an unknown item",
+                c.name
+            ));
+        }
         if c.item.is_some_and(|i| !holdable(i) && !taken(i)) {
             return Err(format!(
                 "quest-chains.tsv: {} rewards an unknown item",
@@ -713,7 +761,13 @@ pub fn pouch_item(item: u16) -> bool {
         && (table()
             .iter()
             .any(|q| q.trade.iter().any(|(i, _)| *i == item))
-            || chains().iter().any(|c| c.item == Some(item)))
+            || chains().iter().any(|c| {
+                c.item == Some(item)
+                    || c.steps
+                        .iter()
+                        .flat_map(|s| &s.gifts)
+                        .any(|(g, _)| *g == item)
+            }))
 }
 
 /// Whether the engine has an item for `item` (the bag's or the satchel's).

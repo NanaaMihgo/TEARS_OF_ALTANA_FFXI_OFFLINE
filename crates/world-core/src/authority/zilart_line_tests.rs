@@ -499,7 +499,16 @@ fn zilart_line_runs_from_mission_four_to_the_last_verse() {
             .entries()
             .iter()
             .rev()
-            .find(|e| !e.kind.is_award())
+            // The repeated talk may begin a quest-log quest of the speaker's
+            // (Jaucribaix's Forge Your Destiny): not the mission's line.
+            .find(|e| {
+                !e.kind.is_award()
+                    && !matches!(
+                        e.kind,
+                        crate::battle::Kind::QuestAccepted(c)
+                            if crate::quest_log::name_by_code(c).is_some()
+                    )
+            })
             .unwrap()
             .kind
             .line();

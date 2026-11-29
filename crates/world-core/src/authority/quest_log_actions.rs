@@ -15,14 +15,15 @@ fn held(state: &State, item: u16) -> u16 {
 }
 
 fn play(state: &mut State, zone: u16, actor: u32, event: u16) {
+    play_with(state, zone, actor, event, [0; 8]);
+}
+
+fn play_with(state: &mut State, zone: u16, actor: u32, event: u16, params: [i32; 8]) {
     let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
     state.resident_talk = Some(Cue {
         zone,
         actor,
-        show: Show::Event {
-            event,
-            params: [0; 8],
-        },
+        show: Show::Event { event, params },
         serial,
     });
 }
@@ -283,6 +284,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 state.craft_take(*item, *count);
             }
         }
+        give(state, &step.gifts);
         let completed = state.quest_log.advance(chain);
         if begins {
             state.battle.push(now, Kind::QuestAccepted(chain.code()));
@@ -305,7 +307,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             );
         }
         match step.event {
-            Some(event) => play(state, zone, actor, event),
+            Some(event) => play_with(state, zone, actor, event, step.params),
             // A step without an event of its own still says so.
             None if !completed => state.battle.push(
                 now,
@@ -339,11 +341,31 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
         .collect()
 }
 
+/// Hand a step's items over: the pouch's, or the bag's and satchel's (one
+/// that does not fit waits in no pool: it is lost, and the log says so).
+fn give(state: &mut State, gifts: &[(u16, u16)]) {
+    for (item, count) in gifts {
+        let given = if ql::pouch_item(*item) {
+            (0..*count).all(|_| state.quest_log.collect(*item))
+        } else {
+            state.craft_give(*item, *count)
+        };
+        if !given {
+            state.battle.push(
+                state.clock.ticks(),
+                Kind::LimitBreakEvent("A quest's item did not fit and was lost."),
+            );
+        }
+    }
+}
+
 /// A step of `chain` done away from a resident (a defeat, an arrival): the
 /// quest moves on, and a quest that ends there gives its gil and title (a
 /// rewarded item needs a resident's step; `parse_chains` sees to it).
 fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> bool {
     let now = state.clock.ticks();
+    let gifts = chain.steps[state.quest_log.steps_done(chain)].gifts.clone();
+    give(state, &gifts);
     let completed = state.quest_log.advance(chain);
     state.battle.push(now, Kind::LimitBreakEvent(line));
     if completed {
@@ -679,7 +701,11 @@ mod tests {
         // Every hunt names a monster of its own quest and zone.
         for c in ql::chains() {
             for s in c.steps.iter().filter(|s| s.monster.is_some()) {
-                let m = crate::quest_spawns::spawn(s.monster.unwrap()).unwrap();
+                // The Guardian Treant already stands in its area.
+                let Some(m) = crate::quest_spawns::spawn(s.monster.unwrap()) else {
+                    assert_eq!(s.monster, Some(0x0107_9006));
+                    continue;
+                };
                 assert_eq!((m.zone, m.caller), (s.zone, Caller::Quest(c.log, c.id)));
                 assert_eq!(m.name, s.target);
             }
@@ -756,6 +782,47 @@ mod tests {
         );
     }
 
+    /// Forge Your Destiny (Outlands 129): the steel and the branch are
+    /// handed out, carried in the pouch and handed in.
+    #[test]
+    fn a_step_hands_out_items_the_next_steps_take() {
+        let forge = ql::chain(5, 129).unwrap();
+        assert_eq!(forge.steps[1].gifts, vec![(1151, 1)]);
+        assert_eq!(forge.steps[0].params[..2], [1153, 1152]);
+        assert!(ql::pouch_item(1151) && ql::pouch_item(1153) && !ql::pouch_item(1021));
+        let mut h = host(252);
+        let (jaucribaix, aeka) = (resident(252, "Jaucribaix"), resident(252, "Aeka"));
+        h.state.quest_log.advance(forge);
+        assert!(talk(&mut h.state, aeka));
+        assert_eq!(h.state.quest_log.pouch(1151), 1);
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Event { event: 44, params } if params[..2] == [1152, 1151]
+        ));
+        // The ??? of Konschtat takes the steel; the Forger yields the bomb steel.
+        let l = &mut h.state.quest_log;
+        l.spend_pouch(1151, 1);
+        assert!(!l.advance(forge));
+        defeated(&mut h.state, forge.steps[3].monster.unwrap());
+        assert_eq!(h.state.quest_log.pouch(1152), 1);
+        assert_eq!(h.state.quest_log.steps_done(forge), 4);
+        // To the last hand-in: both made items go.
+        let l = &mut h.state.quest_log;
+        for _ in 4..8 {
+            assert!(!l.advance(forge));
+        }
+        assert!(l.collect(1153));
+        assert!(talk(&mut h.state, jaucribaix));
+        assert_eq!(
+            (h.state.quest_log.pouch(1152), h.state.quest_log.pouch(1153)),
+            (0, 0)
+        );
+        assert!(talk(&mut h.state, jaucribaix));
+        assert_eq!(h.state.quest_log.status(5, 129), ql::Status::Completed);
+        assert!(h.state.quest_log.has_key(1749) && h.state.titles.has(193));
+        h.state.quest_log.validate().unwrap();
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -789,7 +856,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 15);
+        assert_eq!(ql::chains().len(), 16);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is
