@@ -208,7 +208,7 @@ impl PlayState {
             Candidate::Npc(id) => self
                 .npcs
                 .iter()
-                .find(|n| n.id == id && self.npc_visible(id) && self.lock_visible(n))
+                .find(|n| n.id == id && self.npc_visible(id) && self.within(n, self.target_range))
                 .map(|n| n.position),
         }
     }

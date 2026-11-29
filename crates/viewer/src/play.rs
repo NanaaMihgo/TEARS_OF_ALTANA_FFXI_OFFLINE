@@ -6425,7 +6425,7 @@ impl PlayState {
             || !self
                 .npcs
                 .iter()
-                .any(|npc| npc.id == id && self.npc_visible(id) && self.lock_visible(npc))
+                .any(|npc| npc.id == id && self.npc_visible(id) && self.selectable(npc))
         {
             return false;
         }
@@ -6441,11 +6441,19 @@ impl PlayState {
         npc.position.distance_squared(self.player.position) <= range * range
             && world_core::interaction::in_sight(&self.collision, self.player.position, npc)
     }
-    /// A target the lock keeps: the authority's range, 50 units, whatever the
-    /// Tab reach is set to (a target taken close stays taken while it backs
-    /// off, and a name plate stays clickable at the range it is drawn).
-    fn lock_visible(&self, npc: &Npc) -> bool {
+    /// A name plate that may be clicked to select its actor: the authority's
+    /// targeting range, 50 units, whatever the Tab reach is set to. A plate
+    /// clicked past the lock's reach selects the actor without the camera
+    /// holding it ([`Self::refresh_camera_lock`] releases the lock there).
+    fn selectable(&self, npc: &Npc) -> bool {
         self.within(npc, world_core::authority::TARGET_RANGE)
+    }
+    /// A target the camera lock holds: the same reach Tab offers, so a target
+    /// the player can no longer pick is one the lock lets go. Walking past it
+    /// releases the lock; the selected target stays selected until it is
+    /// cleared (Backspace) or another is taken.
+    fn lock_reach(&self, npc: &Npc) -> bool {
+        self.within(npc, self.target_range)
     }
     pub fn cycle_target(&mut self, reverse: bool, repeat: bool) -> KeyAction {
         if repeat {
@@ -6535,11 +6543,13 @@ impl PlayState {
             self.camera_lock = None;
         }
     }
+    /// Keep the camera lock on its target while it is in reach: turn the view
+    /// onto it, or let it go when it leaves the reach ([`Self::lock_reach`]).
     fn refresh_camera_lock(&mut self) {
         let target = self.camera_lock.and_then(|id| {
             self.npcs
                 .iter()
-                .find(|npc| npc.id == id && self.npc_visible(npc.id) && self.lock_visible(npc))
+                .find(|npc| npc.id == id && self.npc_visible(npc.id) && self.lock_reach(npc))
                 .map(|npc| npc.position)
         });
         if let Some(target) = target {
@@ -6903,7 +6913,7 @@ impl PlayState {
         let npc = self
             .npcs
             .iter()
-            .find(|npc| npc.id == id && self.npc_visible(id) && self.lock_visible(npc))?;
+            .find(|npc| npc.id == id && self.npc_visible(id) && self.lock_reach(npc))?;
         Some(target_view::Aim::between(
             self.drawn_position(),
             self.npc_drawn_position(npc),
@@ -12813,6 +12823,23 @@ mod tests {
         );
     }
 
+    /// Back away from `from` until the player is `to` units out. The camera
+    /// lock keeps the view on the target, so the input is backwards in view
+    /// space; walking towards a point behind the player would steer by the
+    /// locked yaw and go nowhere.
+    fn back_away(play: &mut PlayState, from: Vec3, to: f32) {
+        for _ in 0..1800 {
+            if from.distance(play.player.position) >= to {
+                return;
+            }
+            play.update(Vec2::new(0., -1.), 1. / 60.);
+        }
+        panic!(
+            "could not back {to} units off: player={:?}",
+            play.player.position
+        );
+    }
+
     fn lock_test_floor(wall: bool) -> MeshData {
         let mut mesh = MeshData::new();
         for t in [
@@ -13468,7 +13495,7 @@ mod tests {
         let nearest = play
             .npcs
             .iter()
-            .filter(|n| play.npc_visible(n.id) && play.lock_visible(n))
+            .filter(|n| play.npc_visible(n.id) && play.selectable(n))
             .min_by(|a, b| {
                 a.position
                     .distance_squared(play.player.position)
@@ -13817,6 +13844,56 @@ mod tests {
     /// re895: Tab framing a target and clearing it turn the drawn view
     /// from where it was without a step, settle on the exact lock framing
     /// in about 0.2 s, and do so alike at 30, 60, 144 and 240 fps.
+    /// The lock holds while the target is in reach and lets go once it is not:
+    /// walking away from a locked actor releases it at the Target range, and
+    /// the selected target stays selected until it is cleared.
+    #[test]
+    fn walking_out_of_reach_releases_the_lock_but_keeps_the_target() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        play.target_system = targeting::TargetSystem::Classic;
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        walk_to(&mut play, scout, 3.);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, Some(SCOUT));
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        // Backing off inside the reach keeps the lock ...
+        let reach = play.target_range;
+        back_away(&mut play, scout, reach - 2.);
+        assert!(scout.distance(play.player.position) < reach);
+        assert_eq!(play.locked_npc(), Some(SCOUT), "the lock holds in reach");
+        // ... and walking past it lets the lock go.
+        back_away(&mut play, scout, reach + 3.);
+        assert!(scout.distance(play.player.position) > reach);
+        assert_eq!(play.locked_npc(), None, "the lock releases past the reach");
+        assert_eq!(
+            play.selected_target,
+            Some(SCOUT),
+            "the target stays selected until it is cleared"
+        );
+        // Clearing it is still Backspace's job.
+        play.key(KeyCode::Backspace, false);
+        assert_eq!(play.selected_target, None);
+    }
+
+    /// Where the lock lets go is the Target range setting: standing at the
+    /// same spot, Standard holds the target and Close has already released it.
+    #[test]
+    fn the_lock_release_follows_the_target_range_setting() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        play.target_system = targeting::TargetSystem::Classic;
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        walk_to(&mut play, scout, 3.);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        // Stand 20 units off: inside Standard (25), outside Close (12).
+        play.target_range = viewer::settings::TargetRange::Standard.units();
+        back_away(&mut play, scout, 20.);
+        assert_eq!(play.locked_npc(), Some(SCOUT), "Standard holds at 20 units");
+        play.target_range = viewer::settings::TargetRange::Close.units();
+        play.update(Vec2::ZERO, 1. / 60.);
+        assert_eq!(play.locked_npc(), None, "Close lets go at 20 units");
+    }
+
     #[test]
     fn selecting_and_clearing_a_lock_turn_the_drawn_view_without_a_step() {
         let mut settled = Vec::new();
@@ -13889,10 +13966,10 @@ mod tests {
             position: play.player.position + Vec3::X * x,
             pages: vec![],
         };
-        assert!(play.lock_visible(&candidate(2.)));
-        assert!(!play.lock_visible(&candidate(10.)));
+        assert!(play.selectable(&candidate(2.)));
+        assert!(!play.selectable(&candidate(10.)));
         // The original client targets within 50 units.
-        assert!(!play.lock_visible(&candidate(51.)));
+        assert!(!play.selectable(&candidate(51.)));
         let guide = play.npcs.iter().find(|n| n.id == GUIDE).unwrap().position;
         walk_to(&mut play, guide, 1.2);
         assert!(play.interact());

@@ -138,10 +138,14 @@ cursor choose among the actors in range, and the target range
 (`target_range`) how far those actors may stand: `close` 12 units,
 `standard` 25 (the default) or `original` the 50 units the game's own actions
 use, which is what the engine offered before the setting existed. Anything
-beyond the reach is not offered at all. The range only decides what Tab and
-`<st>` offer; a target already taken stays taken out to the 50 units, so it
-does not drop while you close on it, and name plates stay clickable at the
-range they are drawn.
+beyond the reach is not offered at all.
+
+The reach is also how far the camera lock holds: keep a target and walk out
+past the reach and the lock lets go, while the target stays selected until it
+is cleared (Backspace) or another is taken — so a locked opponent that runs
+off releases the view, but you do not lose the target by drifting. A name
+plate may still be clicked out to the 50 units the game's actions use, which
+selects the actor without the camera holding it.
 
 The orders:
 
