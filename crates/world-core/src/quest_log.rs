@@ -417,7 +417,16 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 c.name
             ));
         }
-        if c.item.is_some_and(|i| crate::crafting::item(i).is_none()) {
+        // An item the engine has no item for is kept in the pouch: one
+        // quest must reward it and another take it.
+        let taken = |i: u16| {
+            out.iter()
+                .flat_map(|c| &c.steps)
+                .flat_map(|s| &s.trade)
+                .any(|(t, _)| *t == i)
+        };
+        let given = |i: u16| out.iter().any(|c| c.item == Some(i));
+        if c.item.is_some_and(|i| !holdable(i) && !taken(i)) {
             return Err(format!(
                 "quest-chains.tsv: {} rewards an unknown item",
                 c.name
@@ -426,7 +435,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         if c.steps
             .iter()
             .flat_map(|s| &s.trade)
-            .any(|(i, _)| crate::crafting::item(*i).is_none())
+            .any(|(i, _)| !holdable(*i) && !given(*i))
         {
             return Err(format!(
                 "quest-chains.tsv: {} takes an unknown item",
@@ -634,10 +643,16 @@ pub fn quest(log: u8, id: u16) -> Option<&'static Quest> {
 /// Whether `item` is kept in the pouch: a carried quest takes it and the
 /// engine has no item for it.
 pub fn pouch_item(item: u16) -> bool {
-    crate::crafting::item(item).is_none()
-        && table()
+    !holdable(item)
+        && (table()
             .iter()
             .any(|q| q.trade.iter().any(|(i, _)| *i == item))
+            || chains().iter().any(|c| c.item == Some(item)))
+}
+
+/// Whether the engine has an item for `item` (the bag's or the satchel's).
+fn holdable(item: u16) -> bool {
+    crate::crafting::item(item).is_some() || crate::inventory::Item::decode(u32::from(item)).is_ok()
 }
 
 /// The names of the pouch items and quest key items (data only).
@@ -1067,6 +1082,10 @@ impl Ledger {
             _ => false,
         }
     }
+    /// Take `count` of pouch item `item` (a quest step's hand-over).
+    pub fn spend_pouch(&mut self, item: u16, count: u16) {
+        self.spend(item, count);
+    }
     fn spend(&mut self, item: u16, count: u16) {
         if let Some(slot) = self
             .pouch
@@ -1232,14 +1251,14 @@ mod tests {
             }
             assert_eq!(by_code(q.code()), Some(q));
             for (item, _) in &q.trade {
-                assert!(crate::crafting::item(*item).is_some() || pouch_item(*item));
+                assert!(holdable(*item) || pouch_item(*item));
             }
         }
         // Minesweeper (Bastok 39): three pinches of soot, repeatable.
         let q = quest(1, 39).unwrap();
         assert_eq!((q.name.as_str(), q.repeatable), ("Minesweeper", true));
         assert_eq!(q.trade, vec![(560, 3)]);
-        assert!(pouch_item(560) && !pouch_item(880));
+        assert!(pouch_item(16631) && pouch_item(634) && !pouch_item(560) && !pouch_item(880));
         assert!(by_code(7).is_none());
         // A row out of order, or with a missing column, is refused.
         let rows: Vec<&str> = SOURCE.lines().filter(|l| !l.starts_with('#')).collect();
@@ -1276,18 +1295,23 @@ mod tests {
         let q = quest(1, 39).unwrap();
         let mut l = Ledger::default();
         assert_eq!(l.begin_blocker(q, 1), None);
-        assert!(!l.wants(560), "not accepted yet");
         l.accept(q);
         assert_eq!(l.begin_blocker(q, 1), Some("already begun"));
-        assert!(l.open(q) && l.wants(560));
-        for _ in 0..3 {
-            assert!(l.collect(560));
-        }
-        assert!(!l.wants(560));
-        assert_eq!(l.pouch(560), 3);
+        // Its soot is a bag item: nothing of it goes to the pouch.
+        assert!(l.open(q) && !l.wants(560));
         assert!(l.complete(q), "the first time");
         assert_eq!(l.status(1, 39), Status::Completed);
-        assert_eq!((l.pouch(560), l.fame_points(1)), (0, 8));
+        assert_eq!(l.fame_points(1), 8);
+        // The Antique Collector's sword has no engine item: the pouch
+        // keeps the one it asks for.
+        let collector = quest(3, 25).unwrap();
+        assert!(!l.wants(16631), "not accepted yet");
+        l.accept(collector);
+        assert!(l.wants(16631) && l.collect(16631));
+        assert!(!l.wants(16631));
+        assert_eq!(l.pouch(16631), 1);
+        assert!(l.complete(collector) && l.has_key(410));
+        assert_eq!(l.pouch(16631), 0);
         assert!(l.open(q), "repeatable");
         assert!(!l.complete(q));
         assert_eq!(l.fame_points(1), 16);
@@ -1296,6 +1320,7 @@ mod tests {
         assert_eq!(l.begin_blocker(rivals, 75), Some("fame"));
         l.add_fame(1, 225);
         assert_eq!(l.begin_blocker(rivals, 75), None);
+        l.take_key(410);
         // The Bare Bones hands out its key item once.
         let bones = quest(1, 38).unwrap();
         l.accept(bones);
@@ -1309,8 +1334,7 @@ mod tests {
         assert!(pages(&l, |_| 0).is_empty());
         let q = quest(1, 39).unwrap();
         l.accept(q);
-        l.collect(560);
-        let p = pages(&l, |_| 0);
+        let p = pages(&l, |item| u16::from(item == 560));
         assert_eq!(p.len(), 2);
         assert_eq!(p[0].0, "Fame");
         assert!(p[0].1.contains("Bastok: level 1"));

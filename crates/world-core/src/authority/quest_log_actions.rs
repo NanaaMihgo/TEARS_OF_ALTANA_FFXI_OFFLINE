@@ -252,7 +252,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         if step.zone != zone
             || step.target != name
             || (step.night && !ql::night(minute))
-            || step.trade.iter().any(|(i, c)| state.craft_held(*i) < *c)
+            || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
         {
             continue;
         }
@@ -260,7 +260,12 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         let last = state.quest_log.steps_done(chain) + 1 >= chain.steps.len();
         // The rewarded item must fit before anything is taken.
         if let Some(item) = chain.item.filter(|_| last) {
-            if !state.craft_give(item, 1) {
+            let given = if ql::pouch_item(item) {
+                state.quest_log.collect(item)
+            } else {
+                state.craft_give(item, 1)
+            };
+            if !given {
                 state.battle.push(
                     now,
                     Kind::LimitBreakEvent("Make room for the quest's reward first."),
@@ -269,7 +274,11 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             }
         }
         for (item, count) in &step.trade {
-            state.craft_take(*item, *count);
+            if ql::pouch_item(*item) {
+                state.quest_log.spend_pouch(*item, *count);
+            } else {
+                state.craft_take(*item, *count);
+            }
         }
         let completed = state.quest_log.advance(chain);
         if begins {
@@ -589,34 +598,70 @@ mod tests {
         );
     }
 
-    /// Minesweeper (Bastok 39): its soot is a quest drop kept in the pouch,
-    /// and the quest repeats.
+    /// The Old Monument's Poetic Parchment has no engine item: the pouch
+    /// keeps it until A Minstrel in Despair hands it to Mertaire.
+    #[test]
+    fn a_quests_reward_another_quest_takes_rides_in_the_pouch() {
+        let old = ql::chain(3, 11).unwrap();
+        let minstrel = ql::chain(3, 12).unwrap();
+        assert_eq!(
+            (old.item, minstrel.steps[0].trade.clone()),
+            (Some(634), vec![(634, 1)])
+        );
+        assert!(ql::pouch_item(634));
+        let mut h = host(245);
+        let mertaire = resident(245, "Mertaire");
+        assert!(!talk(&mut h.state, mertaire), "level 1: nothing begins");
+        // The Old Monument done by its steps; its last step's reward.
+        let l = &mut h.state.quest_log;
+        assert!(!l.advance(old) && !l.advance(old));
+        assert!(l.advance(old));
+        assert!(!talk(&mut h.state, mertaire), "no parchment");
+        assert!(h.state.quest_log.collect(634));
+        let gil = h.state.wallet.gil();
+        assert!(talk(&mut h.state, mertaire));
+        assert_eq!(h.state.quest_log.status(3, 12), ql::Status::Completed);
+        assert_eq!(h.state.quest_log.pouch(634), 0);
+        assert_eq!(h.state.wallet.gil(), gil + 2100);
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Event { event: 101, .. }
+        ));
+        // Path of the Bard is then open at the Song Runes of Valkurm.
+        let bard = ql::chain(3, 20).unwrap();
+        let step = h.state.quest_log.next_step(bard, 1).unwrap();
+        assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
+        assert_eq!(ql::chains().len(), 9);
+    }
+
+    /// The Antique Collector (Jeuno 25): its sword has no engine item and is
+    /// kept in the pouch from a drop. Minesweeper (Bastok 39) repeats.
     #[test]
     fn an_accepted_quests_drop_fills_the_pouch_and_a_repeatable_quest_repeats() {
         let mut h = host(234);
         let gerbaum = resident(234, "Gerbaum");
-        let soot = [crate::field_drops::Roll {
+        let sword = [crate::field_drops::Roll {
             rate: 1000,
-            items: vec![(560, 1)],
+            items: vec![(16631, 1)],
         }];
-        drops(&mut h.state, &soot, 1);
-        assert_eq!(h.state.quest_log.pouch(560), 0, "not accepted yet");
-        assert!(talk(&mut h.state, gerbaum));
+        drops(&mut h.state, &sword, 1);
+        assert_eq!(h.state.quest_log.pouch(16631), 0, "not accepted yet");
+        h.state.quest_log.accept(ql::quest(3, 25).unwrap());
         for seed in 0..5 {
-            drops(&mut h.state, &soot, seed);
+            drops(&mut h.state, &sword, seed);
         }
-        assert_eq!(h.state.quest_log.pouch(560), 3, "only what is asked");
-        let gil = h.state.wallet.gil();
+        assert_eq!(h.state.quest_log.pouch(16631), 1, "only what is asked");
+        // Minesweeper: three pinches of soot from the bag, twice.
         assert!(talk(&mut h.state, gerbaum));
-        assert_eq!(h.state.quest_log.pouch(560), 0);
+        assert!(!talk(&mut h.state, gerbaum), "no soot");
+        let gil = h.state.wallet.gil();
+        assert!(h.state.craft_give(560, 3));
+        assert!(talk(&mut h.state, gerbaum));
+        assert_eq!(h.state.craft_held(560), 0);
         assert_eq!(h.state.wallet.gil(), gil + 150);
         assert_eq!(h.state.quest_log.fame_points(1), 8);
         assert!(h.state.titles.has(98));
-        // Again, with three more.
-        for seed in 0..3 {
-            drops(&mut h.state, &soot, seed);
-        }
-        assert_eq!(h.state.quest_log.pouch(560), 3);
+        assert!(h.state.craft_give(560, 3));
         assert!(talk(&mut h.state, gerbaum));
         assert_eq!(h.state.wallet.gil(), gil + 300);
         assert_eq!(h.state.quest_log.fame_points(1), 16);

@@ -1,8 +1,9 @@
 # Tears of Altana Offline: LandSandBoat quests of several steps carried as data (world_core::quest_log).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/quests/jeuno/Chocobos_Wounds.lua,
-# Save_My_Son.lua, Path_of_the_Beastmaster.lua and Lakeside_Minuet.lua and
-# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua (each quest's log and id, its
+# Save_My_Son.lua, Path_of_the_Beastmaster.lua, Lakeside_Minuet.lua,
+# The_Old_Monument.lua, A_Minstrel_In_Despair.lua and Path_of_the_Bard.lua and
+# scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
 # of each step that moves it on), scripts/globals/quests.lua and scripts/enum
 # (ids), settings/default/main.lua (ADVANCED_JOB_LEVEL 30).
@@ -17,7 +18,14 @@
 # event player and is not played (`-`); Luck of the Draw's Corsair Die (item
 # 5493) is not an item the engine has and its passing key item (the Forgotten
 # Hexagun) is not kept; Lakeside Minuet's passing Stardust Pebble is not kept,
-# and its key item is the one its script hands out at the end.
+# and its key item is the one its script hands out at the end; A Minstrel in
+# Despair is the handing over of The Old Monument's Poetic Parchment (its own
+# way to write another at the Song Runes is left out); No Strings Attached's
+# day of waiting and passing Antique Automaton are left out, and its Animator
+# is not given (the engine hands a Puppetmaster its Animator itself), nor is
+# the automaton's name chosen in its last event applied.
+# An item the engine has no item for that one quest rewards and another takes
+# (the Poetic Parchment, 634) is kept in the quest pouch.
 # Rows: a `quest` row, then its `step` rows in order. The first step begins the
 # quest and the last completes it.
 #   quest  log  id  name  level  fame(area:level|-)  after(log:id ...|-)  gil
@@ -52,3 +60,18 @@ step	50	Mafwahb	548	-	any
 step	54	qm6	211	-	any
 step	57	qm1	2	-	any
 step	57	_1l0	3	-	any
+quest	3	11	The Old Monument	30	-	-	0	-	0	155	634	-
+step	245	Mertaire	102	-	any
+step	118	Song_Runes	0	-	any
+step	118	Song_Runes	2	917x1	any
+quest	3	12	A Minstrel in Despair	0	-	3:11	2100	3	30	-	-	-
+step	245	Mertaire	101	634x1	any
+quest	3	20	Path of the Bard	0	-	3:12	3000	3	30	214	-	1747
+step	103	Song_Runes	2	-	any
+quest	6	7	No Strings Attached	30	-	-	0	-	0	443	-	1755
+step	50	Iruki-Waraki	260	-	any
+step	50	Ghatsad	262	-	any
+step	54	qm10	214	-	any
+step	50	Ghatsad	264	-	any
+step	50	Ghatsad	265	-	any
+step	50	Iruki-Waraki	266	-	any

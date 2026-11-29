@@ -104,13 +104,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   skill, as the engine's paid step at the job station does. That paid step
   remains as another way. Quests of several steps can be carried too
   (talking to residents in order, examining a door or a spot, handing
-  items over, a step only at night): so far the three that lead to
-  Beastmaster in the original (Chocobo's Wounds, Save My Son, Path of the
-  Beastmaster), Corsair's Luck of the Draw and Dancer's Lakeside Minuet.
-  They are simplified: no waits between the chocobo's feedings, no Beast
-  Whistle or Corsair Die (the engine has no such items), the key items
-  passed along inside a quest are not kept, and one event is left unplayed
-  because it does not end in the engine's event player. Every quest event was run to its end
+  items over, a step only at night): so far the original quests
+  that lead to five jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
+  of the Beastmaster), Bard (The Old Monument, A Minstrel in Despair, Path
+  of the Bard), Corsair (Luck of the Draw), Dancer (Lakeside Minuet) and
+  Puppetmaster (No Strings Attached). They are simplified: no waits (the
+  chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
+  Die (the engine has no such items), the key items passed along inside a
+  quest are not kept, the automaton's chosen name is not applied, and one
+  event is left unplayed because it does not end in the engine's event
+  player. The other nine jobs' quests (a fight, a battlefield or a count
+  of kills in each) are not carried. Every quest event was run to its end
   without a window; none was watched. Every
   other town quest is still missing, the advanced jobs need no quest (all
   are open from the start), and the engine's own routes stand in for the
