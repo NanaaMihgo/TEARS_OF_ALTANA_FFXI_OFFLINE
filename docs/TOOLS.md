@@ -43,6 +43,11 @@ Many bakes also have a `check` mode that validates a cache they wrote.
 | `--verify-*` | Automated play routes that capture frames into a new output folder and report PASS or FAIL |
 | `--check-bundle BUNDLE` | Validate a bundle without a display |
 
+`--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
+captures every N-th frame (a film strip of the scene, for looking at staging
+and motion), and `FFXI_VERIFY_EVENT_SKIP_AT=TICK` answers "Skip this
+cutscene?" with Yes at that event tick.
+
 `scripts/build-game.py` runs these tools in order to build the complete
 game (title, lobby, every area and cache together, with a launcher); its
 recipe, one row or step per output file, is in `scripts/game-recipe/`.

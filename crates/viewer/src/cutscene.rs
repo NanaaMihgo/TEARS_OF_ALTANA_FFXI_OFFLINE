@@ -296,6 +296,23 @@ pub fn play_camera(state: &crate::play::PlayState, aspect: f32) -> CameraView {
     }
 }
 
+/// The original post (LandSandBoat's npc_list row, on this area's ground)
+/// of a cast member the area draws more than 1.5 m away from it.
+fn original_post(
+    collision: &world_core::collision::CollisionWorld,
+    id: u32,
+    drawn_at: Vec3,
+) -> Option<(Vec3, f32)> {
+    let post = world_core::lsb_npcs::stand(collision, id)?;
+    let away = Vec2::new(post.x, post.z).distance(Vec2::new(drawn_at.x, drawn_at.z));
+    (away > 1.5).then(|| {
+        (
+            post,
+            world_core::lsb_npcs::row(id).map_or(0., |r| r.heading),
+        )
+    })
+}
+
 impl Cutscene {
     /// Start `request` for the player in `state` (named `name`, female
     /// or not, with the event parameters the engine sends as the server).
@@ -388,17 +405,26 @@ impl Cutscene {
                 continue;
             }
             match known {
-                Some(npc) if drawn => actors.push(Actor {
-                    id,
-                    name,
-                    position: npc.position,
-                    heading: crate::play::npc_model(state, npc)
+                Some(npc) if drawn => {
+                    let drawn_heading = crate::play::npc_model(state, npc)
                         .to_scale_rotation_translation()
                         .1
                         .to_euler(glam::EulerRot::YXZ)
-                        .0,
-                    spawned: false,
-                }),
+                        .0;
+                    // An event's cameras and marks are written for the cast's
+                    // original posts. An actor the area's plan stands
+                    // somewhere else (an engine-authored placement) plays the
+                    // event at its original post, and returns afterwards.
+                    let (position, heading) = original_post(&state.collision, id, npc.position)
+                        .unwrap_or((npc.position, drawn_heading));
+                    actors.push(Actor {
+                        id,
+                        name,
+                        position,
+                        heading,
+                        spawned: false,
+                    })
+                }
                 _ => {
                     if known.is_none() {
                         missing_initial_state.insert(id);
@@ -581,6 +607,17 @@ impl Cutscene {
     /// re695: whether Esc offers to skip this event (the player's settings).
     pub fn offer_skip(&mut self, offered: bool) {
         self.skip_offered = offered;
+    }
+    /// Ask "Skip this cutscene?" as Escape does, when the settings offer a
+    /// skip and nothing is asked or skipped already.
+    pub fn ask_skip(&mut self) {
+        if self.skip_offered
+            && self.skip == skip::Skip::Off
+            && self.player.choice().is_none()
+            && !self.player.finished()
+        {
+            self.skip = skip::Skip::Prompt { yes: true };
+        }
     }
     /// re695: a skip is fast-forwarding the event now (nothing is presented).
     pub fn skipping(&self) -> bool {

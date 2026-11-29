@@ -1723,6 +1723,9 @@ struct App {
     /// (events never use them; see `State::town_residents`).
     parked_residents: Vec<SceneNpc>,
     cutscene: Option<cutscene::Cutscene>,
+    /// The window's close button was pressed during a cutscene: the game
+    /// menu opens once the event has ended.
+    close_after_event: bool,
     /// re699: the field conversation page whose NPC last spoke.
     field_speech: field_speech::FieldSpeech,
     area_effects: Option<area_effects::AreaEffects>,
@@ -3987,6 +3990,7 @@ impl App {
             site_models: Default::default(),
             parked_residents: Vec::new(),
             cutscene: None,
+            close_after_event: false,
             field_speech: Default::default(),
             area_effects: area_effects::AreaEffects::from_environment(),
             battle_fx: effects::battle::BattleEffects::from_environment(),
@@ -4773,6 +4777,15 @@ impl App {
             return play::KeyAction::Handled;
         }
         if matches!(&self.mode, Some(Mode::Play { session, .. }) if session.playing) {
+            // An event owns every key and waits while the game is paused, so
+            // the game menu must not open over it: it could not be closed
+            // and the event (or a skip of it) would never end. Offer the
+            // skip instead and open the menu when the event has ended.
+            if let Some(cutscene) = &mut self.cutscene {
+                self.close_after_event = true;
+                cutscene.ask_skip();
+                return play::KeyAction::Handled;
+            }
             if let Some(pending) = &self.loading {
                 pending.job.cancel();
             }
@@ -7765,6 +7778,7 @@ impl App {
         self.arrival = None;
         self.event_request = None;
         self.cutscene = None;
+        self.close_after_event = false;
         self.parked_residents.clear();
         if let Some(effects) = &mut self.area_effects {
             effects.retire(self.bgm.as_ref());
@@ -7945,6 +7959,13 @@ impl ApplicationHandler for App {
         if self.take_saved_exit() {
             event_loop.exit();
             return;
+        }
+        if self.close_after_event && self.cutscene.is_none() {
+            self.close_after_event = false;
+            if self.request_close() == play::KeyAction::Exit {
+                event_loop.exit();
+                return;
+            }
         }
         self.poll_world();
         self.poll_arrival();
@@ -10377,6 +10398,15 @@ fn verify_event(
     let mut cast_shown = std::collections::BTreeSet::new();
     // Gate N3: an area the catalog lacks is drawn under a fade, as in play.
     let mut switch_failed: Option<u16> = None;
+    // FFXI_EVENT_CHECK_EVERY=<n>: also capture every n-th frame (a film strip
+    // of the whole scene, for looking at staging and motion).
+    let every = std::env::var("FFXI_EVENT_CHECK_EVERY")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+        .filter(|n| *n > 0);
+    let mut skip_at = std::env::var("FFXI_VERIFY_EVENT_SKIP_AT")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok());
     while !cut.finished() {
         if let Some(area) = cut.area_switch() {
             if event_scene.as_ref().is_none_or(|(a, _)| *a != area) && switch_failed != Some(area) {
@@ -10395,6 +10425,15 @@ fn verify_event(
                     }
                 }
             }
+        }
+        // FFXI_VERIFY_EVENT_SKIP_AT=<tick>: answer "Skip this cutscene?" with
+        // Yes at that event tick, as a player would (a test of the skip path).
+        if let Some(at) = skip_at.filter(|at| cut.player.clock() >= *at) {
+            skip_at = None;
+            cut.offer_skip(true);
+            cut.key(KeyCode::Escape, false, false);
+            cut.key(KeyCode::Enter, false, false);
+            println!("verify: skip requested at tick {at:.0}, frame {frames}");
         }
         cut.step(&prepared.state, dt);
         // Op 0x38's hide and tint bits (SPEC-event-host-state §2), counted
@@ -10523,7 +10562,9 @@ fn verify_event(
             && door_moved != door_taken_at
             && door_moved == door_take_frame + 70 * door_takes;
         let sub_area_take = !fast && sub_area_take_at.is_some_and(|f| frames >= f);
-        let take = if door_take {
+        let take = if every.is_some_and(|n| !fast && frames.is_multiple_of(n)) {
+            Some("every".to_string())
+        } else if door_take {
             door_takes += 1;
             door_taken_at = door_moved;
             Some(format!("door{door_takes}"))
