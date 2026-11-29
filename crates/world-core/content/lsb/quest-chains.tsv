@@ -6,7 +6,8 @@
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua and No_Strings_Attached.lua,
 # scripts/quests/windurst/The_Fanged_One.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
-# scripts/quests/outlands/Forge_Your_Destiny.lua and
+# scripts/quests/outlands/Forge_Your_Destiny.lua,
+# scripts/quests/crystalWar/A_Little_Knowledge.lua and
 # scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
 # A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
@@ -60,6 +61,10 @@
 # item the engine has. The steel, sprig and branch ride in the quest pouch.
 # The Guardian Treant is the one that already stands in the engine's Sanctuary
 # (content/campaign/zilart-enemies.txt), not a quest-spawns.tsv row.
+# A Little Knowledge: Tucker's three exchanges are each made at their fullest
+# (forty-eight rolanberries for four sheets of vellum); the last step does not
+# ask for a two-hour ability to be active; the Grimoire key item is not kept
+# (the engine hands a Scholar its grimoire itself).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -152,3 +157,14 @@ step	121	qm2	-	1198x1	any
 gift	1153x1
 step	252	Jaucribaix	27	1152x1 1153x1	any
 step	252	Jaucribaix	29	-	any	17809
+quest	7	6	A Little Knowledge	30	-	-	0	-	0	535	-	1757
+step	175	Erlene	10	-	any	1
+step	171	Tucker	6	-	any
+step	171	Tucker	8	4365x48	any
+gift	2550x4
+step	171	Tucker	10	4365x48	any
+gift	2550x4
+step	171	Tucker	11	4365x48	any
+gift	2550x4
+step	175	Erlene	12	2550x12	any
+step	175	Erlene	14	-	any

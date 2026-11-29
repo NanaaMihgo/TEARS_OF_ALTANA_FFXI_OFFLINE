@@ -26,6 +26,9 @@
 # 2-4-1: Yeggha Dolashi (Rala Waterways).
 # One non-city row added for the weapon-skill quest Souls in Shadow: Novalmauge (Bostaunieux
 # Oubliette), from LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/npc_list.sql.
+# Two non-city rows added for the Scholar's quest A Little Knowledge: Tucker (Crawlers' Nest [S]) and
+# Erlene (The Eldieme Necropolis [S]), from LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4,
+# sql/npc_list.sql.
 0100f22c	15	22c	Cavernous Maw	159.943	-72.109	-839.986	128	abyssea	standard	2325	0	0	0	0	0	0	0	0	0	0
 0101a002	26	002	Latteaune	-16.426	-27.889	109.626	239	cop	standard	973	0	0	0	0	0	0	0	0	0	0
 0101a009	26	009	Despachiaire	111.209	-40.015	-85.481	234	cop	standard	1448	0	0	0	0	0	0	0	0	0	0
@@ -895,7 +898,9 @@
 010a421a	164	21a	Diordinne	-107.785	0.000	193.665	249	wotg	equipped	0	3	9	4108	8204	12300	16396	20492	24827	28699	0
 010a7107	167	107	Novalmauge	30.431	-24.019	19.843	255	-	equipped	0	3	0	4099	8195	12291	16407	20503	24576	28672	0
 010ab2c3	171	2c3	Kalsu-Kalasu	304.768	-33.519	-19.168	42	wotg	equipped	0	5	12	4096	8211	12307	16403	20499	24868	28672	0
+010ab2c4	171	2c4	Tucker	216.763	-32.441	-20.239	0	wotg	standard	867	0	0	0	0	0	0	0	0	0	0
 010af2cb	175	2cb	Turbulent Storm	422.461	-48.000	-47.308	64	wotg	equipped	0	8	6	4098	8194	12310	16386	20495	24658	28705	0
+010af2cc	175	2cc	Erlene	376.936	-39.999	17.914	2	wotg	equipped	0	2	15	4310	8406	12502	16598	20694	24576	28672	0
 010d728b	215	28b	Cavernous Maw	-133.197	20.242	-181.658	128	abyssea	standard	2325	0	0	0	0	0	0	0	0	0	0
 010d8303	216	303	Cavernous Maw	676.070	-16.063	318.999	119	abyssea	standard	2325	0	0	0	0	0	0	0	0	0	0
 010d92b0	217	2b0	Cavernous Maw	-360.000	-46.750	700.000	0	abyssea	standard	2325	0	0	0	0	0	0	0	0	0	0
