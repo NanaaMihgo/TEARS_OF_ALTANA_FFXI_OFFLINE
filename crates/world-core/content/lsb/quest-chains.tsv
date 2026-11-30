@@ -180,6 +180,10 @@
 # scripts/quests/bastok/A_Foremans_Best_Friend.lua,
 # scripts/quests/bastok/Fallen_Comrades.lua,
 # scripts/zones/Windurst_Woods/npcs/Gioh_Ajihri.lua,
+# scripts/quests/sandoria/Starting_a_Flame.lua,
+# scripts/quests/sandoria/The_Merchants_Bidding.lua,
+# scripts/quests/sandoria/Warding_Vampires.lua,
+# scripts/quests/windurst/Teachers_Pet.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -494,6 +498,8 @@
 # An item a step takes that the engine has no item for, but that a field
 # monster drops (content/lsb/mob-drops.tsv), rides in the quest pouch: it
 # drops while the quest is under way and a step still wants it.
+# More town quests generated from LandSandBoat's scripts; a section that serves
+# a quest "begun or done" is read as the quest under way.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1512,3 +1518,15 @@ step	234	Pavvke	92	13116x1	any
 quest	2	62	Twinstone Bonding	0	2:2	-	900	2	80	42	17154	-
 step	241	Gioh_Ajihri	487	-	any
 step	241	Gioh_Ajihri	490	13360x1	any
+quest	0	77	Starting a Flame	0	-	-	0	-	0	-	-	-
+step	230	Legata	37	-	any
+step	230	Legata	36	768x4	any
+quest	0	69	The Merchants Bidding	0	-	-	0	-	0	-	-	-
+step	230	Parvipon	90	-	any
+step	230	Parvipon	89	856x3	any
+quest	0	79	Warding Vampires	0	-	-	0	-	0	43	-	-
+step	231	Maloquedil	24	-	any
+step	231	Maloquedil	23	1018x2	any
+quest	2	28	Teachers Pet	0	-	-	0	2	8	-	-	-
+step	238	Moreno-Toeno	438	-	any
+step	238	Moreno-Toeno	440	847x1 4368x1	any
