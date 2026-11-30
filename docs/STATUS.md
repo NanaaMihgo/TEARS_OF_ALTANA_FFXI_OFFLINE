@@ -105,7 +105,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   remains as another way. Quests of several steps can be carried too
   (talking to residents in order, examining a door or a spot, handing
   items over, a step only at night): so far the original quests
-  that lead to thirteen jobs: Beastmaster (Chocobo's Wounds, Save My Son, Path
+  that lead to all fourteen advanced jobs: Beastmaster (Chocobo's Wounds,
+  Save My Son, Path
   of the Beastmaster), Bard (The Old Monument, A Minstrel in Despair, Path
   of the Bard), Corsair (Luck of the Draw), Dancer (Lakeside Minuet),
   Puppetmaster (No Strings Attached), Ranger (The Fanged One), Ninja
@@ -118,7 +119,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Mage (An Empty Vessel: the divination's answers are not read, and the
   item asked for is always the Dangruf Stone, taken at its spot in the
   wadi) and Dragoon (The Holy Crest: its battlefield is not entered; the
-  battlefield's dragon stands in Ghelsba Outpost while wanted). They are simplified: a quest's monster stands at its
+  battlefield's dragon stands in Ghelsba Outpost while wanted) and
+  Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
+  own weather, and each colour's scene plays without its count). They are simplified: a quest's monster stands at its
   spot while it is wanted instead of being called there, the Ninja quest
   has one leech where the original has three, the Ranger's Necklace is
   left out, there are no waits (the
@@ -126,8 +129,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Die (the engine has no such items), the key items passed along inside a
   quest are not kept, the automaton's chosen name is not applied, and one
   event is left unplayed because it does not end in the engine's event
-  player. Summoner's quest is not carried: it asks for seven kinds
-  of weather. Every quest event
+  player. Every quest event
   was run to its end without a window; none was watched. Every
   other town quest is still missing, the advanced jobs need no quest (all
   are open from the start), and the engine's own routes stand in for the

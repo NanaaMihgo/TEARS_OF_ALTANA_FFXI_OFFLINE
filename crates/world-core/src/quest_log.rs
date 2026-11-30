@@ -240,6 +240,9 @@ pub struct Step {
     pub params: [i32; 8],
     /// Items handed to the character when the step is done.
     pub gifts: Vec<(u16, u16)>,
+    /// A step that is seeing every colour of the weather: the areas whose
+    /// arrival shows one (area, its event), with `trade`'s first item held.
+    pub rainbow: Vec<(u16, u16)>,
     /// A step that is arriving in the step's zone.
     pub arrive: bool,
     /// A step that is this many defeats of any monster (0: not one).
@@ -422,6 +425,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         p
                     },
                     gifts: Vec::new(),
+                    rainbow: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -441,6 +445,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     monster: Some(num(f[3], u32::MAX)?),
                     params: [0; 8],
                     gifts: Vec::new(),
+                    rainbow: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -448,6 +453,33 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 // The first step begins the quest at a resident or point.
                 if f[2].is_empty() || chain.steps.is_empty() {
                     return Err(at("hunt row"));
+                }
+                chain.steps.push(step);
+            }
+            ("rainbow", 3) => {
+                let held = pairs(f[1], 'x')?;
+                let step = Step {
+                    zone: 0,
+                    target: String::new(),
+                    event: None,
+                    trade: held
+                        .into_iter()
+                        .map(|(i, c)| (i as u16, c.max(1) as u16))
+                        .collect(),
+                    night: false,
+                    monster: None,
+                    params: [0; 8],
+                    gifts: Vec::new(),
+                    rainbow: pairs(f[2], ':')?
+                        .into_iter()
+                        .map(|(z, e)| (z as u16, e as u16))
+                        .collect(),
+                    arrive: false,
+                    kills: 0,
+                };
+                let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
+                if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
+                    return Err(at("rainbow row"));
                 }
                 chain.steps.push(step);
             }
@@ -486,6 +518,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         p
                     },
                     gifts: Vec::new(),
+                    rainbow: Vec::new(),
                     arrive,
                     kills: if arrive {
                         0
@@ -584,6 +617,20 @@ pub fn chains() -> &'static [Chain] {
 
 pub fn chain(log: u8, id: u16) -> Option<&'static Chain> {
     chains().iter().find(|c| (c.log, c.id) == (log, id))
+}
+
+/// The colours of the rainbow step: the six elements' weathers and clear
+/// skies.
+pub const RAINBOW: u8 = 7;
+
+/// The rainbow colour of weather id `weather` (`crate::zone_weather`): its
+/// element's (fire, ice, wind, earth, thunder, water), 6 under clear or
+/// sunny skies, none under clouds, mist, light or dark.
+pub fn colour(weather: u8) -> Option<u8> {
+    match crate::zone_weather::TAGS.get(usize::from(weather))? {
+        b"fine" | b"suny" => Some(6),
+        _ => crate::zone_weather::element(weather).filter(|e| *e < 6),
+    }
 }
 
 /// Whether Vana'diel minute-of-day `minute` is night for a step (21:30 to
@@ -922,6 +969,14 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                             crate::warp_network::area_name(step.zone).unwrap_or("its area"),
                         );
                     }
+                    if !step.rainbow.is_empty() {
+                        body = format!(
+                            "Active\n\nNext: carry {} into the fields under every weather: {} / {} colours seen",
+                            step.trade.first().map_or_else(String::new, |(i, _)| item_name(*i)),
+                            ledger.count(c).count_ones(),
+                            RAINBOW
+                        );
+                    }
                     if step.kills > 0 {
                         body = format!(
                             "Active\n\nNext: defeat monsters: {} / {}",
@@ -1148,6 +1203,39 @@ impl Ledger {
                     .get(self.steps_done(c))
                     .is_some_and(|s| s.arrive && s.zone == zone)
         })
+    }
+    /// Arriving in `zone` under the weather colour `colour` (0-6) while a
+    /// quest's next step is the rainbow and this colour is new to it: the
+    /// colour is kept. Returns the quest, the area's event and whether all
+    /// seven are now seen (the caller moves the quest on).
+    pub fn see_colour(&mut self, zone: u16, colour: u8) -> Option<(&'static Chain, u16, bool)> {
+        if colour >= RAINBOW {
+            return None;
+        }
+        for c in chains() {
+            if self.status(c.log, c.id) != Status::Accepted {
+                continue;
+            }
+            let Some(step) = c.steps.get(self.steps_done(c)) else {
+                continue;
+            };
+            let Some((_, event)) = step.rainbow.iter().find(|(z, _)| *z == zone) else {
+                continue;
+            };
+            let Some(i) = self
+                .chains
+                .iter()
+                .position(|(k, s)| *s > 0 && *k == c.key())
+            else {
+                continue;
+            };
+            if self.counts[i] >> colour & 1 == 1 {
+                continue;
+            }
+            self.counts[i] |= 1 << colour;
+            return Some((c, *event, self.counts[i] == (1 << RAINBOW) - 1));
+        }
+        None
     }
     /// A monster fell: each quest whose next step is a count of defeats
     /// counts it. Returns the quests whose count is now full (the caller

@@ -253,6 +253,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         if step.monster.is_some()
             || step.arrive
             || step.kills > 0
+            || !step.rainbow.is_empty()
             || step.zone != zone
             || step.target != name
             || (step.night && !ql::night(minute))
@@ -388,12 +389,52 @@ fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> 
     completed
 }
 
+/// Arriving in a field under a weather colour a rainbow step has not seen,
+/// with the step's item held: the colour is kept and the area's event plays.
+fn rainbow(state: &mut State, zone: u16) {
+    let now = state.clock.ticks();
+    let Some(colour) = crate::zone_weather::table()
+        .id_at(zone, now)
+        .and_then(ql::colour)
+    else {
+        return;
+    };
+    // The item is asked of the quest whose step would count.
+    let level = crate::melee_skills::career_level(state.career);
+    let holds = ql::chains().iter().any(|c| {
+        state.quest_log.status(c.log, c.id) == ql::Status::Accepted
+            && state.quest_log.next_step(c, level).is_some_and(|s| {
+                !s.rainbow.is_empty() && s.trade.iter().all(|(i, n)| held(state, *i) >= *n)
+            })
+    });
+    if !holds {
+        return;
+    }
+    let Some((chain, event, all)) = state.quest_log.see_colour(zone, colour) else {
+        return;
+    };
+    state.battle.push(
+        now,
+        Kind::LimitBreakEvent("The weather shows your quest a new colour (F4)."),
+    );
+    let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+    state.maw_event = Some((zone, event, serial, None));
+    if all {
+        move_on(
+            state,
+            chain,
+            "You have seen every colour of the rainbow (F4).",
+        );
+    }
+}
+
 /// Arriving in an area: a quest whose next step is arriving here moves on
 /// and plays the step's event.
 pub(super) fn arrive(state: &mut State) {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return;
     };
+    rainbow(state, zone);
     let Some(chain) = state.quest_log.chain_arrival(zone) else {
         return;
     };
@@ -605,11 +646,9 @@ mod tests {
         );
         // Every step names a resident or a point of its zone.
         for c in ql::chains() {
-            for s in c
-                .steps
-                .iter()
-                .filter(|s| s.monster.is_none() && !s.arrive && s.kills == 0)
-            {
+            for s in c.steps.iter().filter(|s| {
+                s.monster.is_none() && !s.arrive && s.kills == 0 && s.rainbow.is_empty()
+            }) {
                 assert!(
                     crate::lsb_npcs::rows()
                         .iter()
@@ -824,6 +863,56 @@ mod tests {
         h.state.quest_log.validate().unwrap();
     }
 
+    /// I Can Hear a Rainbow (Windurst 75): seven weather colours seen on
+    /// arrival with the ruby held.
+    #[test]
+    fn the_rainbow_step_keeps_each_weather_colour_once() {
+        let rainbow = ql::chain(2, 75).unwrap();
+        assert_eq!(rainbow.steps[1].rainbow.len(), 25);
+        assert_eq!(rainbow.steps[0].gifts, vec![(1125, 1)], "shown, not taken");
+        // Clear skies are a colour; clouds and mist are none.
+        let id = |tag: &[u8; 4]| crate::zone_weather::id_of(tag).unwrap();
+        assert_eq!(ql::colour(id(b"suny")), Some(6));
+        assert_eq!(ql::colour(id(b"rain")), Some(5));
+        assert_eq!(ql::colour(id(b"clod")), None);
+        assert_eq!(ql::colour(id(b"aura")), None);
+        // The engine's own weather brings every colour to some listed area.
+        for colour in 0..ql::RAINBOW {
+            assert!(
+                rainbow.steps[1].rainbow.iter().any(|(zone, _)| {
+                    crate::zone_weather::table()
+                        .weathers(*zone)
+                        .is_some_and(|w| w.iter().any(|(id, _)| ql::colour(*id) == Some(colour)))
+                }),
+                "colour {colour}"
+            );
+        }
+        let mut l = ql::Ledger::default();
+        assert!(l.see_colour(107, 0).is_none(), "not begun");
+        l.advance(rainbow);
+        assert!(l.see_colour(230, 0).is_none(), "a town shows none");
+        assert_eq!(
+            l.see_colour(107, 0).map(|(_, e, all)| (e, all)),
+            Some((901, false))
+        );
+        assert!(l.see_colour(107, 0).is_none(), "once");
+        for colour in 1..6 {
+            assert_eq!(l.see_colour(100, colour).map(|r| r.2), Some(false));
+        }
+        assert_eq!(l.count(rainbow).count_ones(), 6);
+        let bytes = l.encode();
+        assert_eq!(ql::Ledger::decode(&bytes).unwrap(), l);
+        assert_eq!(
+            l.see_colour(102, 6).map(|(_, e, all)| (e, all)),
+            Some((123, true))
+        );
+        // The arrival hook: without the ruby nothing is seen.
+        let mut h = host(107);
+        h.state.quest_log.advance(rainbow);
+        arrive(&mut h.state);
+        assert_eq!(h.state.quest_log.count(rainbow), 0);
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -857,7 +946,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 19);
+        assert_eq!(ql::chains().len(), 20);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

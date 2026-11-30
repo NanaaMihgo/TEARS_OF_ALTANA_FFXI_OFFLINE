@@ -6,7 +6,7 @@
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua, No_Strings_Attached.lua and
 # An_Empty_Vessel.lua (and scripts/zones/Dangruf_Wadi/npcs/qm2.lua, the ??? that
 # gives the Dangruf Stone),
-# scripts/quests/windurst/The_Fanged_One.lua,
+# scripts/quests/windurst/The_Fanged_One.lua and SMN_I_Can_Hear_a_Rainbow.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
@@ -57,6 +57,12 @@
 #   arrive zone  event|-  [params]: a step that is arriving in the zone (its
 #          event plays).
 #   kills  count: a step that is this many defeats of any monster.
+#   rainbow item x count  area:event ...: a step that is arriving in these areas
+#          under each of the seven weather colours (the six elements' weathers
+#          and clear skies) with the item held; each new colour plays the area's
+#          event. ENGINE-AUTHORED for I Can Hear a Rainbow: the weather is the
+#          engine's own (world_core::zone_weather); the event is played without
+#          its count of colours; the ruby is shown, not taken, at the door.
 #          ENGINE-AUTHORED for Blade of Darkness: LandSandBoat counts the
 #          defeats made with the Chaosbringer its first event hands over (not
 #          an item the engine has) and asks for arrival from one neighbouring
@@ -201,3 +207,8 @@ step	231	Morjean	62	-	any
 step	119	qm1	56	1159x1	any
 step	233	Rahal	60	-	any
 hunt	140	Cyranuce_M_Cutauleon	17350928
+quest	2	75	I Can Hear a Rainbow	30	-	-	0	2	30	190	-	1752
+step	239	_6n2	384	1125x1	any	0,1125
+gift	1125x1
+rainbow	1125x1	100:51 101:21 106:244 107:901 115:48 116:50 102:123 108:104 117:35 103:3 118:3 104:15 105:901 109:13 110:2 119:31 120:3 111:114 112:9 123:11 124:2 121:2 114:2 125:2 113:2
+step	102	qm3	124	1125x1	any
