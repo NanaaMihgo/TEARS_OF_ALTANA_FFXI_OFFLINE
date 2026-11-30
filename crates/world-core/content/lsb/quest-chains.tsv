@@ -194,6 +194,7 @@
 # scripts/quests/bastok/Groceries.lua and Altanas_Sorrow.lua,
 # scripts/quests/windurst/Glyph_Hanger.lua, Early_Bird_Catches_the_Bookworm.lua and Chasing_Tales.lua,
 # scripts/quests/windurst/A_Smudge_on_Ones_Record.lua,
+# scripts/quests/windurst/Water_Way_to_Go.lua, Say_It_With_Flowers.lua and Blast_from_the_Past.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -537,6 +538,12 @@
 # Glyph Hanger, Early Bird Catches the Bookworm and Chasing Tales (written by
 # hand from their scripts; ENGINE-AUTHORED): the notes, notifications and
 # books that pass between their NPCs are not kept as key items.
+# Water Way to Go, Say It With Flowers and Blast from the Past (written by hand
+# from their scripts; ENGINE-AUTHORED): Water Way to Go does not ask for
+# Overnight Delivery (not carried); the canteen and its water, and the cactus,
+# are handed on from step to step; Say It With Flowers is its first outcome
+# (the cactus for the iron sword), without its flower shop; Ichorous Ire stands
+# while wanted and yields the shell stone.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1651,3 +1658,21 @@ step	238	Furakku-Norakku	410	-	any
 quest	2	12	A Smudge On Ones Record	0	2:4	2:13	5000	2	120	-	-	411
 step	238	Hariga-Origa	413	-	any
 step	238	Hariga-Origa	417	637x1 4382x1	any
+quest	2	16	Water Way to Go	0	2:3	-	900	2	40	-	-	-
+step	238	Ohbiru-Dohbiru	352	-	any	0,4351
+gift	504x1
+step	145	Giddeus_Spring	55	504x1	any
+gift	4351x1
+step	238	Ohbiru-Dohbiru	355	4351x1	any	900
+quest	2	50	Say It With Flowers	0	2:2	-	0	2	30	-	16536	-
+step	238	Moari-Kaaori	514	-	any
+step	117	Tahrongi_Cacti	-	-	any
+gift	950x1
+step	238	Moari-Kaaori	520	950x1	any
+quest	2	11	Blast from the Past	0	2:3	2:10	0	2	30	138	17030	-
+step	239	Koru-Moru	214	-	any
+step	240	Tokaka	318	-	any
+step	239	Yoran-Oran	221	-	any
+hunt	198	Ichorous_Ire	17588225
+gift	16511x1
+step	239	Koru-Moru	224	16511x1	any
