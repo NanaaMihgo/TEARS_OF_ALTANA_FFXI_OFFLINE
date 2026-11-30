@@ -142,6 +142,15 @@
 # scripts/zones/Port_Windurst/npcs/Tohopka.lua,
 # scripts/zones/West_Sarutabaruta/npcs/Twinkle_Tree.lua,
 # scripts/zones/Windurst_Woods/npcs/Wani_Casdohry.lua,
+# scripts/zones/Western_Adoulin/npcs/Flapano.lua,
+# scripts/zones/Bastok_Markets/npcs/Lamepaue.lua,
+# scripts/zones/Bastok_Markets/npcs/Umberto.lua,
+# scripts/zones/Bastok_Markets_[S]/npcs/Raginmund.lua,
+# scripts/zones/Metalworks/npcs/Ferghus.lua,
+# scripts/zones/Metalworks/npcs/Leonhardt.lua,
+# scripts/zones/La_Theine_Plateau/npcs/Faurbellant.lua,
+# scripts/zones/Northern_San_dOria/npcs/Olbergieut.lua,
+# scripts/zones/Windurst_Woods/npcs/Illu_Bohjaa.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -419,6 +428,10 @@
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Too Many Chefs).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1308,3 +1321,20 @@ step	238	Ranpi-Monpi	267	-	any
 quest	2	52	Something Fishy	0	-	-	0	2	60	-	-	-
 step	240	Tokaka	208	-	any
 step	240	Tokaka	210	4360x1	any
+quest	9	74	Exotic Delicacies	0	-	-	0	-	0	-	5975	-
+step	256	Flapano	2860	-	any
+step	256	Flapano	2861	5954x2	any
+quest	1	86	Too Many Chefs	0	-	-	0	1	30	-	-	-
+step	237	Ferghus	946	-	any
+step	237	Leonhardt	948	-	any
+step	87	Raginmund	112	-	any
+step	237	Leonhardt	950	2527x1	any
+step	237	Ferghus	947	-	any
+step	235	Umberto	473	-	any
+quest	0	18	Gates to Paradise	0	0:2	-	0	0	30	52	-	-
+step	231	Olbergieut	619	-	any
+step	102	Faurbellant	-	-	any
+step	231	Olbergieut	620	-	any
+quest	2	39	Creepy Crawlies	0	-	-	600	-	0	116	-	-
+step	241	Illu_Bohjaa	333	-	any
+step	241	Illu_Bohjaa	335	816x3	any
