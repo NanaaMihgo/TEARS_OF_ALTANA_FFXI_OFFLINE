@@ -192,6 +192,8 @@
 # The_Vicasques_Sermon.lua,
 # scripts/quests/sandoria/A_Taste_for_Meat.lua, The_Dismayed_Customer.lua and Exit_the_Gambler.lua,
 # scripts/quests/bastok/Groceries.lua and Altanas_Sorrow.lua,
+# scripts/quests/windurst/Glyph_Hanger.lua, Early_Bird_Catches_the_Bookworm.lua and Chasing_Tales.lua,
+# scripts/quests/windurst/A_Smudge_on_Ones_Record.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -532,6 +534,9 @@
 # of meat jerky and the Rabbit Mantle); Altana's Sorrow's bucket of paint and
 # letter are not kept as key items, and its scroll of Teleport-Dem is not an
 # item the engine has.
+# Glyph Hanger, Early Bird Catches the Bookworm and Chasing Tales (written by
+# hand from their scripts; ENGINE-AUTHORED): the notes, notifications and
+# books that pass between their NPCs are not kept as key items.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1627,3 +1632,22 @@ step	234	Virnage	141	-	any
 step	200	qm1	-	-	any
 step	234	Virnage	143	-	any
 step	231	Eperdur	679	-	any
+quest	2	30	Glyph Hanger	0	-	-	0	2	120	-	-	393
+step	238	Hariga-Origa	381	-	any
+step	115	Ipupu	47	-	any
+step	238	Hariga-Origa	385	-	any
+quest	2	20	Early Bird Catches the Bookworm	0	2:2	2:30	1500	2	120	117	-	-
+step	238	Tosuka-Porika	387	-	any
+step	238	Furakku-Norakku	389	-	any
+step	238	Orn	395	-	any
+step	145	Quu_Bokye	58	750x1	any
+step	238	Orn	398	-	any
+step	238	Furakku-Norakku	400	-	any
+quest	2	13	Chasing Tales	0	2:3	2:20	2800	2	120	117	-	-
+step	238	Tosuka-Porika	403	-	any
+step	238	Furakku-Norakku	404	-	any
+step	230	Hae_Jakhya	611	-	any
+step	238	Furakku-Norakku	410	-	any
+quest	2	12	A Smudge On Ones Record	0	2:4	2:13	5000	2	120	-	-	411
+step	238	Hariga-Origa	413	-	any
+step	238	Hariga-Origa	417	637x1 4382x1	any
