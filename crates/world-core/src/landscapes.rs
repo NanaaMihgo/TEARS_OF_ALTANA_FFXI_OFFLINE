@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 203] = [
+pub const VERIFIED: [Landscape; 207] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1296,6 +1296,29 @@ pub const VERIFIED: [Landscape; 203] = [
         scene: LABYRINTH_OF_ONZOZO_SCENE,
         source: "ROM2/12/122.DAT",
     },
+    // The Cloisters of Tremors, Gales, Storms and Frost (Summoner's artifact
+    // quests): each its zone's own file (FTABLE slot 100 + zone), a plain
+    // bake, linked to its neighbours by its owned zone lines.
+    Landscape {
+        area: CLOISTER_OF_TREMORS,
+        scene: CLOISTER_OF_TREMORS_SCENE,
+        source: "ROM2/0/22.DAT",
+    },
+    Landscape {
+        area: CLOISTER_OF_GALES,
+        scene: CLOISTER_OF_GALES_SCENE,
+        source: "ROM2/0/17.DAT",
+    },
+    Landscape {
+        area: CLOISTER_OF_STORMS,
+        scene: CLOISTER_OF_STORMS_SCENE,
+        source: "ROM2/0/18.DAT",
+    },
+    Landscape {
+        area: CLOISTER_OF_FROST,
+        scene: CLOISTER_OF_FROST_SCENE,
+        source: "ROM2/0/19.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1635,6 +1658,16 @@ pub const IFRITS_CAULDRON: u16 = 205;
 pub const IFRITS_CAULDRON_SCENE: u64 = 0x549b8d0843c38d6f;
 pub const LABYRINTH_OF_ONZOZO: u16 = 213;
 pub const LABYRINTH_OF_ONZOZO_SCENE: u64 = 0x2d1148a99915709b;
+/// The four Cloisters Summoner's artifact quests are fought in.
+pub const CLOISTER_AREAS: usize = 4;
+pub const CLOISTER_OF_TREMORS: u16 = 209;
+pub const CLOISTER_OF_TREMORS_SCENE: u64 = 0xb28b6152a22d29ff;
+pub const CLOISTER_OF_GALES: u16 = 201;
+pub const CLOISTER_OF_GALES_SCENE: u64 = 0xd46aa6f54f858612;
+pub const CLOISTER_OF_STORMS: u16 = 202;
+pub const CLOISTER_OF_STORMS_SCENE: u64 = 0xaefa570d7e2552db;
+pub const CLOISTER_OF_FROST: u16 = 203;
+pub const CLOISTER_OF_FROST_SCENE: u64 = 0x7703144a291cddc7;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1667,7 +1700,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 203);
+        assert_eq!(VERIFIED.len(), 207);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2065,6 +2098,7 @@ mod tests {
                 + FRONTIER_AREAS
                 + GATE_STORY_AREAS
                 + DUNGEON_AREAS
+                + CLOISTER_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

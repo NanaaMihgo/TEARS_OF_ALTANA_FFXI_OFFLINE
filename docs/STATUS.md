@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 203 areas from the original data with their zone lines,
+- **World.** 207 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -146,18 +146,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
   Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
-  job's own set the same way: all three of Paladin, Dark Knight, Beastmaster,
-  Bard, Ranger, Samurai, Ninja, Dragoon, Blue Mage and Dancer; Puppetmaster
-  (its set pays by quest once the starter automaton is owned; its third
-  quest's Valkeng stands where Talacca Cove is entered and is drawn with
-  the doll's body); the first two of Corsair; and Scholar's second (its first, On Sabbatical, is
-  carried without its schema). Where a quest's monster was called by
-  trading an item, it stands while wanted instead; Samurai's third and
-  Blue Mage's second have one standing monster in place of a battlefield
-  (a Gaki by Waughroon Shrine's Burning Circle, an Immortal Flan where the
-  Navukgo Execution Chamber is entered). Not carried: Summoner's three (the first is fought in an area that is not
-  built), Scholar's third, and Corsair's third (fought aboard a ship that is
-  not built); the rest of
+  job's own set the same way: all three of every advanced job from Paladin to
+  Dancer except Corsair, which has its first two (Puppetmaster's set pays
+  by quest once the starter automaton is owned); and Scholar's second (its
+  first, On Sabbatical, is carried without its schema). Where a quest's
+  monster was called by trading an item, it stands while wanted instead.
+  Where a quest ends in a battlefield, one of the battlefield's monsters
+  stands while wanted outside it: a Gaki by Waughroon Shrine's Burning
+  Circle, an Immortal Flan and Valkeng (drawn with the doll's body) where
+  the Navukgo Execution Chamber and Talacca Cove are entered, and
+  Summoner's four just inside the Cloisters of Tremors, Frost, Storms and
+  Gales, which are in the catalog for them. Not carried: Scholar's third
+  (LandSandBoat has no script for it) and Corsair's third (fought aboard a
+  ship that is not built); the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a
@@ -170,8 +171,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   pass the build's checks but have not been played: their doors, levers
   and inner gates are not set up, they have no treasure chests, notorious
   monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
-  empty. Not built yet: the avatars'
-  Cloisters, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
+  empty. The Cloisters of Tremors, Gales, Storms and Frost are in the
+  catalog, linked by their zone lines, with no avatar fights (only the
+  monsters of Summoner's artifact quests stand in them); they have not
+  passed a build's checks yet. Not built yet: the Cloisters of Flames
+  and Tides, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
   Mamook, the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Most spells, job
   abilities and traits learned from level 76 to 99 are missing (Geomancer

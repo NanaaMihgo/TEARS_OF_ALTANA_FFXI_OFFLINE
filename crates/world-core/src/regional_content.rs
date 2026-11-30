@@ -692,7 +692,7 @@ mod tests {
         // The quest log's hunts: the old tiger at 20, the leech at 32, the
         // Forger at 33 and the artifact quests' monsters at each level of
         // theirs that no other called monster has (41 to 64).
-        assert_eq!(quest.len(), 28 + fished.len());
+        assert_eq!(quest.len(), 29 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

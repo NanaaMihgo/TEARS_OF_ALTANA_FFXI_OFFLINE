@@ -74,6 +74,12 @@
 # scripts/quests/windurst/THF_AF2_As_Thick_as_Thieves.lua and THF_AF3_Hitting_the_Marquisate.lua,
 # scripts/quests/ahtUrhgan/PUP_AF3_Puppetmaster_Blues.lua (and scripts/battlefields/Talacca_Cove/
 # puppetmaster_blues.lua for its monster),
+# scripts/quests/windurst/SMN_AF1_The_Puppet_Master.lua, Summoner's Class Reunion and Carbuncle
+# Debacle (scripts/zones/Windurst_Walls/npcs/_6n2.lua, Koru-Moru.lua and Shantotto.lua,
+# Windurst_Waters/npcs/Fuepepe.lua and Furakku-Norakku.lua, Northern_San_dOria/npcs/Gulmama.lua,
+# Mhaura/npcs/Ripapa.lua, Rabao/npcs/Agado-Pugado.lua) and their battlefields' monsters
+# (scripts/battlefields/Cloister_of_Tremors/puppet_master.lua, Cloister_of_Frost/class_reunion.lua,
+# Cloister_of_Storms/carbuncle_debacle.lua, Cloister_of_Gales/carbuncle_debacle.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -302,6 +308,11 @@
 # on the owned floor), not inside a battlefield. Valkeng's own automaton body
 # (LandSandBoat look model 1977) is assembled from parts and has no single rig
 # the engine converts, so it is drawn with the doll rig (model 304).
+# Summoner's quests (ENGINE-AUTHORED): each battlefield is one of its monsters
+# (Galgalim, a Dryad, a Lightning Gremlin, Ogmios), standing while wanted just
+# inside its Cloister's entrance (spots chosen on the owned floor), not inside
+# a battlefield; the pendulums that open the battlefields and Class Reunion's
+# four astragaloi are left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -955,3 +966,34 @@ step	235	Shamarhaan	439	-	any
 step	50	Iruki-Waraki	784	-	any
 step	53	Sajhra	291	-	any
 step	50	Iruki-Waraki	786	-	any
+quest	2	81	The Puppet Master	40	-	-	0	2	20	-	-	-
+job	15
+artifact	15
+step	239	_6n2	402	-	any
+step	236	Juroro	256	-	any
+hunt	209	Galgalim	17633284
+step	236	Juroro	258	-	any
+step	239	Koru-Moru	404	-	any
+quest	2	82	Class Reunion	50	-	2:81	0	-	0	-	-	-
+job	15
+artifact	15	5
+step	239	_6n2	413	-	any
+step	239	Koru-Moru	412	-	any
+step	239	Koru-Moru	407	-	any
+step	238	Fuepepe	817	-	any
+step	238	Furakku-Norakku	816	-	any
+step	239	Shantotto	409	-	any
+step	231	Gulmama	713	-	any
+hunt	203	Dryad	17608708
+step	239	Koru-Moru	410	-	any
+quest	2	83	Carbuncle Debacle	50	-	2:82	0	2	60	203	-	-
+job	15
+artifact	15	2
+step	239	_6n2	415	-	any
+step	239	Koru-Moru	416	-	any
+step	249	Ripapa	10022	-	any
+hunt	202	Lightning_Gremlin	17604612
+step	239	Koru-Moru	417	-	any
+step	247	Agado-Pugado	86	-	any
+hunt	201	Ogmios	17600516
+step	239	Koru-Moru	419	-	any

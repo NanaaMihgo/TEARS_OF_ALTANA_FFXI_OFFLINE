@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 61] = [
+const ZONES: [(u16, &str, &str, Entry); 65] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -528,6 +528,33 @@ const ZONES: [(u16, &str, &str, Entry); 61] = [
         "Rabao",
         "rabao",
         ZoneLine([-20.052, 6.074, -122.408], 192),
+    ),
+    // The four Cloisters of Summoner's artifact quests: each at the
+    // arrival of a neighbour's zone line (LandSandBoat's `zonelines.sql`),
+    // linked by its owned zone lines.
+    (
+        land::CLOISTER_OF_TREMORS,
+        "Cloister of Tremors",
+        "tremors",
+        ZoneLine([-580.383, -0.820, -563.956], 192),
+    ),
+    (
+        land::CLOISTER_OF_GALES,
+        "Cloister of Gales",
+        "gales",
+        ZoneLine([-399.541, -1.697, -420.000], 0),
+    ),
+    (
+        land::CLOISTER_OF_STORMS,
+        "Cloister of Storms",
+        "storms",
+        ZoneLine([517.957, -18.013, 540.045], 0),
+    ),
+    (
+        land::CLOISTER_OF_FROST,
+        "Cloister of Frost",
+        "frost",
+        ZoneLine([499.993, -1.696, 523.343], 192),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
