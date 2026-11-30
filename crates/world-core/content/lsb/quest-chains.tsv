@@ -109,6 +109,11 @@
 # scripts/quests/windurst/Star_Struck.lua,
 # scripts/quests/otherAreas/RQ1_Rycharde_the_Chef.lua,
 # scripts/quests/sandoria/Tigers_Teeth.lua,
+# scripts/quests/bastok/Father_Figure.lua,
+# scripts/quests/bastok/The_Return_of_the_Adventurer.lua,
+# scripts/quests/sandoria/A_Purchase_of_Arms.lua,
+# scripts/quests/sandoria/Atellounes_Lament.lua,
+# scripts/quests/sandoria/Trouble_at_the_Sluice.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -367,6 +372,10 @@
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Atellounes Lament).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1171,3 +1180,21 @@ step	249	Rycharde	74	4359x2	any
 quest	0	23	Tigers Teeth	0	0:3	-	2100	-	30	61	-	-
 step	230	Taumila	574	-	any
 step	230	Taumila	572	884x3	any
+quest	1	29	Father Figure	0	1:2	1:13	2200	1	120	-	-	-
+step	235	Michea	240	-	any
+step	235	Michea	241	744x1	any
+quest	1	30	The Return of the Adventurer	0	1:3	1:29	0	1	80	93	12498	-
+step	235	Gwill	242	-	any
+step	235	Gwill	243	628x1	any
+quest	0	27	A Purchase of Arms	0	0:2	0:4	0	-	0	73	17090	-
+step	230	Helbort	594	-	any
+step	104	Alexius	5	-	any
+step	230	Helbort	607	-	any
+quest	0	114	Atellounes Lament	0	0:2	7:10	0	0	30	-	-	-
+step	230	Atelloune	890	-	any
+step	230	Atelloune	891	2506x1	any
+quest	0	68	Trouble At the Sluice	0	0:3	0:61	0	-	0	-	16706	-
+step	231	Belgidiveau	57	-	any
+step	167	Novalmauge	15	-	any
+step	167	Novalmauge	17	959x1	any
+step	231	Belgidiveau	56	-	any
