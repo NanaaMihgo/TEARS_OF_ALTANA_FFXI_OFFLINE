@@ -188,6 +188,8 @@
 # scripts/quests/bastok/Stardust.lua and The_Sirens_Tear.lua (and scripts/zones/Valkurm_Dunes/npcs/
 # qm1.lua, North_Gustaberg/npcs/qm1.lua: the ??? that hand over the sunsand and the tear),
 # scripts/quests/bastok/A_Ladys_Heart.lua and scripts/quests/windurst/Flower_Child.lua,
+# scripts/quests/sandoria/A_Sentrys_Peril.lua, Waters_of_the_Cheval.lua and
+# The_Vicasques_Sermon.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -512,6 +514,12 @@
 # flower's trade) without its opening scene, which does not run to its end in
 # the engine's event player; only the flower that completes it is taken (the
 # lines for the other twenty flowers are left out).
+# A Sentry's Peril, Waters of the Cheval and The Vicasque's Sermon (written by
+# hand from their scripts; ENGINE-AUTHORED): the ointment and its case, the
+# waterskin and its water, and the pod of blue peas are handed on from step to
+# step and ride in the quest pouch; Nouveil's 10 gil and Abioleget's 70 gil are
+# not asked; the Cheval River fills the skin without a scene; Waters of the
+# Cheval's Wing Pendant is not an item the engine has and is left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1568,3 +1576,22 @@ step	236	Valah_Molkot	160	957x1	any	0,236,2
 quest	2	65	Flower Child	0	-	-	0	2	120	-	-	-
 step	239	Ojha_Rhawash	-	-	any
 step	239	Ojha_Rhawash	10000	956x1	any	0,239,2
+quest	0	0	A Sentrys Peril	0	-	-	0	0	30	59	12832	-
+step	230	Glenne	510	-	any
+gift	600x1
+step	100	Aaveleon	100	600x1	any
+gift	601x1
+step	230	Glenne	513	601x1	any
+quest	0	1	Waters of the Cheval	0	-	-	0	0	30	63	-	-
+step	231	Miageau	504	-	any
+step	231	Nouveil	571	-	any
+gift	602x1
+step	101	Cheval_River	-	602x1	any
+gift	603x1
+step	231	Miageau	515	603x1	any
+quest	0	9	The Vicasques Sermon	0	-	0:1	0	0	30	68	13465	-
+step	231	Abioleget	589	-	any
+step	231	Abioleget	591	-	any
+gift	618x1
+step	101	Andelain	19	618x1	any
+step	231	Abioleget	600	-	any

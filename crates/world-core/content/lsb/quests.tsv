@@ -13,6 +13,8 @@
 # NPC a fixed set of items completes it; every traded and rewarded item is an
 # item the engine carries, both NPCs are residents of npc-list.tsv, and the
 # quest keeps no other state. The name is LandSandBoat's id in title case.
+# The Sweetest Things is written by hand (its opening lines before the offer
+# are left out).
 # ENGINE-AUTHORED: The Rumor's Scroll of Drain and Mean Machine's Scroll of Warp
 # are not items the engine has and are left out (the quests pay their fame).
 # Columns: log  id  name  begin_zone  begin_npc  begin_event  end_zone  end_npc
@@ -20,6 +22,7 @@
 #          repeatable  gil  fame_area|-  fame_points  exp  title|-  item|-
 #          key_item|-  after(log:id ...|-)
 0	5	The Seamstress	230	Hanaa_Punaa	528	230	Hanaa_Punaa	530	-	0	505x3	1	0	0	30	0	65	12696	-	-
+0	8	The Sweetest Things	230	Raimbroy	533	230	Raimbroy	535	0:2	0	4370x5	1	400	0	30	0	55	-	-	-
 0	15	Lizard Skins	230	Hanaa_Punaa	559	230	Hanaa_Punaa	561	0:2	0	852x3	1	0	0	30	0	70	12697	-	0:5
 0	61	The Rumor	167	Novalmauge	13	167	Novalmauge	12	0:3	10	930x1	0	0	-	0	0	-	-	-	-
 0	62	Her Majestys Garden	233	Chalvatot	84	233	Chalvatot	83	0:4	0	533x1	0	0	-	0	0	-	-	390	-
