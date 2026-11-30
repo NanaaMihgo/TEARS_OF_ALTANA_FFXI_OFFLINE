@@ -45,6 +45,35 @@ state and gaps: [STATUS.md](STATUS.md).
 6. **Performance.** Lower memory on modest hardware.
 7. **Windows.** A first real build and play test of the engine, the builder
    and the launcher; audio ambience and spatial sound on both systems.
+8. **macOS.** Not started; nothing has been built or run on a Mac. The
+   plan, in order:
+   1. *Compile.* Add the `aarch64-apple-darwin` and `x86_64-apple-darwin`
+      targets to a Clippy check like the Windows one, and fix what it finds.
+      The Unix code paths (file locks, signals, `libc`) should carry over;
+      the pieces written for Linux only are the `/proc` checks in the bake
+      tools' output guards, which already fall back elsewhere.
+   2. *Sound.* The audio crate has ALSA and WASAPI backends and plays to no
+      device on any other system. A Core Audio backend is the one piece of
+      new platform code the port needs.
+   3. *Window and graphics.* The renderer is `wgpu`, which draws through
+      Metal on macOS, and the window is `winit`; both support macOS, but
+      the shaders, the surface formats and the retina scale factor have
+      never been exercised there. The launcher's `eframe` is built with the
+      X11 and Wayland features only and needs its macOS windowing enabled.
+   4. *Folders.* Saves, settings and logs follow the XDG folders on Linux
+      and `%LOCALAPPDATA%` on Windows; macOS should use
+      `~/Library/Application Support`, with a test for each.
+   5. *The game data.* The builder reads a Windows install of the game;
+      on a Mac that means pointing `--data` at an install copied from a PC
+      or made under a compatibility layer. The scripts are standard-library
+      Python and should run unchanged; `play.sh` generation needs a macOS
+      check.
+   6. *Packaging.* An `.app` bundle for the launcher (the Linux desktop
+      entry has no macOS counterpart yet), unsigned at first.
+   7. *CI and a first play.* A `macos.yml` workflow that builds and tests
+      on a GitHub macOS runner, as `windows.yml` does, then a play test on
+      real hardware. Until that has happened the documents must keep saying
+      macOS is unverified.
 
 ## The later expansions and levels 76-99
 
