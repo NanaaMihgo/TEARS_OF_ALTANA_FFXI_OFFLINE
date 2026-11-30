@@ -838,3 +838,4 @@ entity:010d1004	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	G
 entity:010cb004	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Dryad, the monster of a quest of several steps (quest:2:82; world_core::quest_log); LandSandBoat pool look model 392
 entity:010ca004	evil_weapon	468	ROM/5/101.DAT	owned	1.00	ef270d7807c20aa6	medium	Lightning Gremlin, the monster of a quest of several steps (quest:2:83; world_core::quest_log); LandSandBoat pool look model 468
 entity:010c9004	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Ogmios, the monster of a quest of several steps (quest:2:83; world_core::quest_log); LandSandBoat pool look model 402
+entity:010361b2	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Bukki, the monster of a quest of several steps (quest:6:16; world_core::quest_log); LandSandBoat pool look model 1726

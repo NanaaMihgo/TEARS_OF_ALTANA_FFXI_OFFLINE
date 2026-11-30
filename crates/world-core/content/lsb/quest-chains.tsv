@@ -82,6 +82,18 @@
 # Cloister_of_Storms/carbuncle_debacle.lua, Cloister_of_Gales/carbuncle_debacle.lua),
 # scripts/quests/ahtUrhgan/COR_AF3_Against_All_Odds.lua,
 # (Scholar's Seeing Blood-red has no LandSandBoat script: only its number, scripts/globals/quests.lua),
+# scripts/quests/adoulin/Transporting.lua,
+# scripts/quests/ahtUrhgan/Cook-a-roon.lua,
+# scripts/quests/ahtUrhgan/Fear_of_the_Dark_2.lua,
+# scripts/quests/ahtUrhgan/The_Die_is_Cast.lua,
+# scripts/quests/bastok/Forever_to_Hold.lua,
+# scripts/quests/bastok/Out_of_Ones_Shell.lua,
+# scripts/quests/bastok/Till_Death_Do_Us_Part.lua,
+# scripts/quests/crystalWar/Seeing_Spots.lua,
+# scripts/quests/jeuno/Northward.lua,
+# scripts/quests/otherAreas/Missionary_Moblin.lua,
+# scripts/quests/sandoria/Father_and_Son.lua,
+# scripts/quests/windurst/Making_Amends.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -329,6 +341,10 @@
 # search of Grauberg and the fight in the Ruhotz Silvermines (not an area the
 # engine has) are left out; arriving in Grauberg [S] stands for them. Its level
 # and its place after Downward Helix follow the other third artifact quests.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (The Die Is Cast, Out of Ones Shell).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1027,3 +1043,49 @@ step	175	Erlene	32	-	any
 step	175	Erlene	33	-	any
 arrive	89	-
 step	175	Erlene	34	-	any
+quest	9	82	Transporting	0	15:2	-	0	15	30	-	-	-
+step	256	Vaulois	2590	-	any
+step	256	Kongramm	2592	-	any
+step	258	qm_sluice_gate_6	2802	-	any
+step	256	Vaulois	2591	-	any
+quest	6	15	Cook a Roon	0	-	-	0	-	0	-	-	-
+step	53	Ququroon	241	-	any
+step	53	Ququroon	243	5455x1 5453x1 5136x1 5456x1 5454x1	any
+quest	6	14	Fear of the Dark Ii	0	-	-	200	-	0	440	-	-
+step	48	Suldiran	14	-	any
+step	48	Suldiran	16	2163x2	any
+quest	6	16	The Die Is Cast	0	-	-	0	-	0	-	-	-
+step	50	Ratihb	591	-	any
+step	50	Ekhu_Pesshyadha	592	-	any
+step	53	Jijiroon	245	-	any
+step	54	qm9	212	-	any
+hunt	54	Bukki	16998834
+step	54	qm9	213	-	any
+step	50	Ratihb	593	-	any
+quest	1	17	Forever to Hold	0	1:2	-	300	1	80	89	-	-
+step	236	Qiji	123	-	any
+step	236	Romilda	125	12497x1	any
+step	236	Qiji	126	-	any
+quest	1	5	Out of Ones Shell	0	1:2	1:4	0	1	120	82	-	-
+step	236	Ronan	82	-	any
+step	236	Ronan	84	17397x3	any
+step	236	Ronan	86	-	any
+quest	1	18	Till Death Do Us Part	0	-	1:17	2000	1	160	90	-	-
+step	236	Romilda	128	-	any
+step	236	Romilda	129	12721x1	any
+quest	7	10	Seeing Spots	0	-	-	3000	-	0	540	-	-
+step	80	Wyatt	2	-	any
+step	80	Wyatt	4	2506x4	any
+quest	3	24	Northward	0	3:4	-	2000	3	30	148	-	412
+step	243	Radeivepart	159	-	any
+step	243	Radeivepart	61	16522x1	any
+quest	4	103	Missionary Moblin	0	-	-	4000	-	0	-	-	-
+step	11	Koblakiq	7	-	any
+step	11	Koblakiq	9	1686x1	any
+quest	0	4	Father and Son	0	-	-	0	0	30	64	17391	-
+step	231	Ailbeche	508	-	any
+step	230	Exoroche	542	-	any
+step	231	Ailbeche	509	-	any
+quest	2	3	Making Amends	0	2:2	-	0	2	75	122	-	-
+step	240	Hakkuru-Rinkuru	274	-	any
+step	240	Hakkuru-Rinkuru	277	937x1	any
