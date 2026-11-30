@@ -840,3 +840,4 @@ entity:010ca004	evil_weapon	468	ROM/5/101.DAT	owned	1.00	ef270d7807c20aa6	medium
 entity:010c9004	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Ogmios, the monster of a quest of several steps (quest:2:83; world_core::quest_log); LandSandBoat pool look model 402
 entity:010361b2	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Bukki, the monster of a quest of several steps (quest:6:16; world_core::quest_log); LandSandBoat pool look model 1726
 entity:010180fe	orc	626	ROM/6/108.DAT	owned	1.00	3ea3a1f1fb9602c5	medium	Splinterspine Grukjuk, the monster of a quest of several steps (quest:4:64; world_core::quest_log); LandSandBoat pool look model 626
+entity:010180ff	orc	630	ROM/6/112.DAT	owned	1.00	a7c6e1f02a774d83	medium	Blackbone Frazdiz, the monster of a quest of several steps (quest:4:66; world_core::quest_log); LandSandBoat pool look model 630

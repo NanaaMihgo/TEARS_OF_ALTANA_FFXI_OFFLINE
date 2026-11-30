@@ -155,6 +155,25 @@
 # scripts/quests/windurst/Acting_in_Good_Faith.lua,
 # scripts/quests/bastok/Cids_Secret.lua and Love_and_Ice.lua, scripts/quests/windurst/Curses_Foiled_Again_2.lua,
 # scripts/quests/bastok/The_Usual.lua,
+# scripts/quests/bastok/Faded_Promises.lua,
+# scripts/quests/bastok/The_Wisdom_of_Elders.lua,
+# scripts/quests/crystalWar/Lost_in_Translocation.lua,
+# scripts/quests/jeuno/Chocobo_on_the_Loose.lua,
+# scripts/quests/otherAreas/A_Bitter_Past.lua,
+# scripts/quests/outlands/The_Missing_Piece.lua,
+# scripts/quests/sandoria/Distant_Loyalties.lua,
+# scripts/quests/windurst/Curses_Foiled_A_Golem.lua,
+# scripts/zones/Vunkerl_Inlet_[S]/npcs/qm4.lua,
+# scripts/zones/Windurst_Waters_[S]/npcs/Kocco_Ehllek.lua,
+# scripts/zones/Windurst_Waters_[S]/npcs/Rohn_Ehlbalna.lua,
+# scripts/zones/Selbina/npcs/Melyon.lua,
+# scripts/zones/Inner_Horutoto_Ruins/npcs/_5ca.lua,
+# scripts/zones/Port_Windurst/npcs/Yujuju.lua,
+# scripts/zones/Windurst_Walls/npcs/Hiwon-Biwon.lua,
+# scripts/zones/Windurst_Waters/npcs/Kyume-Romeh.lua,
+# scripts/zones/Windurst_Waters/npcs/Naiko-Paneiko.lua,
+# scripts/zones/Windurst_Woods/npcs/Umumu.lua,
+# scripts/zones/Windurst_Waters/npcs/Mashuu-Ajuu.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -449,6 +468,17 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (The Usual).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Faded Promises, The Wisdom of Elders, Chocobo On the Loose, A Bitter Past, The Missing Piece, Curses Foiled a Golem).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Redeeming Rocks, Reap What You Sow).
+# Generated town quests, from here on (ENGINE-AUTHORED): where a script allows
+# its steps in any order, they are taken in the script's order; a spot walked
+# into is an arrival in its area.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1383,3 +1413,66 @@ step	236	Hilda	134	-	any
 step	236	Hilda	135	4386x1	any
 step	237	Raibaht	510	-	any
 step	236	Hilda	136	-	any
+quest	1	73	Faded Promises	20	1:4	-	0	1	10	288	-	-
+job	13
+step	237	Romualdo	802	-	any
+step	237	Ayame	803	-	any
+step	237	Ayame	804	-	any
+step	237	Alois	805	-	any
+quest	1	36	The Wisdom of Elders	0	-	-	0	1	120	-	-	-
+step	236	Benita	174	-	any
+step	236	Benita	176	928x1	any
+quest	7	0	Lost in Translocation	0	-	-	2000	-	0	-	-	1881
+step	84	Thorben	103	-	any
+step	175	Erik	3	-	any
+step	175	Gravestone	4	-	any
+step	175	Sarcophagus_map_quest	5	-	any
+step	84	Thorben	107	-	any
+quest	3	92	Chocobo On the Loose	20	-	-	0	-	0	-	-	-
+step	244	Brutus	10093	-	any
+step	102	Chocobo_Tracks	209	-	any
+step	230	Hantileon	-	-	any
+step	244	Brutus	10095	-	any
+step	244	Brutus	10100	-	any
+step	244	Brutus	10109	-	any
+quest	4	66	A Bitter Past	0	-	-	0	-	0	-	-	-
+step	26	Frescheque	151	-	any
+step	26	Raminey	152	-	any
+step	26	Equette	153	-	any
+hunt	24	Blackbone_Frazdiz	16875775
+step	24	qm_bitter_past	-	-	any
+step	26	Frescheque	154	-	any
+quest	5	193	The Missing Piece	10	4:4	-	0	-	0	-	-	-
+step	247	Alfesar	6	-	any
+step	208	qm5	-	-	any
+step	247	Alfesar	8	-	any
+step	231	Charlaimagnat	703	-	any
+step	231	Charlaimagnat	705	-	any
+quest	0	74	Distant Loyalties	0	0:4	-	0	0	30	-	13585	-
+step	230	Femitte	663	-	any
+step	235	Michea	315	-	any
+step	235	Michea	317	653x1	any
+step	235	Michea	318	-	any
+step	230	Femitte	665	-	any
+quest	2	63	Curses Foiled a Golem	10	2:4	2:33	0	2	120	47	-	-
+step	239	Shantotto	340	-	any
+step	111	Torino-Samarino	104	-	any
+step	204	_no4	14	-	any
+step	239	Shantotto	342	-	any
+quest	7	4	Redeeming Rocks	0	-	-	0	-	0	-	-	-
+step	94	Kocco_Ehllek	108	-	any
+step	94	Rohn_Ehlbalna	114	-	any
+step	94	Kocco_Ehllek	109	-	any
+step	83	qm4	-	-	any
+step	94	Kocco_Ehllek	110	-	any
+step	94	Kocco_Ehllek	111	-	any
+quest	4	18	Only the Best	0	-	-	100	1	10	-	-	-
+step	248	Melyon	60	-	any
+step	248	Melyon	62	4366x5	any
+quest	2	37	Making Headlines	0	-	-	560	-	0	126	-	-
+step	238	Naiko-Paneiko	665	-	any
+step	241	Umumu	381	-	any
+step	238	Naiko-Paneiko	674	-	any
+quest	2	29	Reap What You Sow	0	-	-	0	2	75	-	-	-
+step	238	Mashuu-Ajuu	463	-	any
+step	238	Mashuu-Ajuu	475	4565x1	any
