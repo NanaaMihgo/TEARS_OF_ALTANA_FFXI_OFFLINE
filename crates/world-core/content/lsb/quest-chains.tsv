@@ -185,6 +185,8 @@
 # scripts/quests/sandoria/Warding_Vampires.lua,
 # scripts/quests/windurst/Teachers_Pet.lua,
 # scripts/quests/ahtUrhgan/Rat_Race.lua,
+# scripts/quests/bastok/Stardust.lua and The_Sirens_Tear.lua (and scripts/zones/Valkurm_Dunes/npcs/
+# qm1.lua, North_Gustaberg/npcs/qm1.lua: the ??? that hand over the sunsand and the tear),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -472,9 +474,8 @@
 # engine has no item for are left out (Acting in Good Faith).
 # Cid's Secret, Love and Ice and Curses Foiled Again 2 (written by hand from
 # their scripts; ENGINE-AUTHORED): Hilda asks for no Rolanberry (874 CE), an
-# item the engine cannot supply; Love and Ice does not ask for The Siren's Tear
-# (not carried) or the carrier pigeon's letter; Hiwon-Biwon's lock of hair
-# rides in the quest pouch.
+# item the engine cannot supply; Love and Ice does not ask for the carrier
+# pigeon's letter; Hiwon-Biwon's lock of hair rides in the quest pouch.
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
@@ -501,6 +502,10 @@
 # drops while the quest is under way and a step still wants it.
 # More town quests generated from LandSandBoat's scripts; a section that serves
 # a quest "begun or done" is read as the quest under way.
+# Stardust and The Siren's Tear (written by hand from their scripts;
+# ENGINE-AUTHORED): the ??? of Valkurm Dunes and of North Gustaberg hand the
+# pinch of sunsand and the tear over as a step of the quest (LandSandBoat: to
+# anyone, once per visit), and the tear's ??? stays at its first spot.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1421,7 +1426,7 @@ step	237	Cid	507	-	any
 step	236	Hilda	132	-	any
 step	236	Hilda	133	-	any
 step	237	Cid	509	-	any
-quest	1	43	Love and Ice	0	1:5	-	0	1	120	102	17356	-
+quest	1	43	Love and Ice	0	1:5	1:0	0	1	120	102	17356	-
 step	236	Carmelo	185	-	any
 step	111	Mirror_Pond_1	100	-	any
 step	236	Carmelo	186	-	any
@@ -1540,3 +1545,14 @@ step	53	Ququroon	310	5455x1 5453x1 5136x1 5456x1 5454x1	any
 gift	5595x1
 step	53	Kyokyoroon	311	5595x1	any
 step	53	Kakkaroon	312	-	any
+quest	1	24	Stardust	0	1:2	-	300	1	110	-	-	-
+step	237	Baldric	554	-	any
+step	103	qm1	-	-	any
+gift	503x1
+step	237	Baldric	555	503x1	any
+quest	1	0	The Sirens Tear	0	-	-	150	1	120	99	-	-
+step	234	Wahid	81	-	any
+step	236	Carmelo	6	-	any
+step	106	qm1	-	-	any
+gift	576x1
+step	234	Wahid	82	576x1	any
