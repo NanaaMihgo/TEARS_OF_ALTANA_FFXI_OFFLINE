@@ -45,6 +45,10 @@
 # Eastern_Altepa_Desert/npcs/qm.lua and mobs/Decurio_I-III.lua, Port_San_dOria/npcs/Ceraulian.lua,
 # Bastok_Markets/npcs/Ardea.lua, West_Ronfaure/npcs/Esca.lua, Batallia_Downs/npcs/qm2.lua and
 # mobs/Sturmtiger.lua),
+# Puppetmaster's The Wayward Automaton and Operation Teatime (scripts/zones/Aht_Urhgan_Whitegate/npcs/
+# Iruki-Waraki.lua, Nashmau/npcs/Dnegan.lua, Caedarva_Mire/npcs/qm9.lua, qm10.lua and
+# mobs/Caedarva_Toad.lua), scripts/quests/jeuno/DNC_AF1_The_Unfinished_Waltz.lua,
+# DNC_AF2_The_Road_to_Divadom.lua and DNC_AF3_Comeback_Queen.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -219,6 +223,13 @@
 # wanted; Chasing Quotas' gold hairpin and its day of waiting are left out, and
 # the look at Batallia Downs' ??? after Sturmtiger (that ??? is an actor of a
 # Promathia mission here).
+# Puppetmaster's quests (ENGINE-AUTHORED): the toad stands while wanted;
+# Operation Teatime's sleeping potion and chai are left out. Dancer's quests:
+# the hippogryph stands while wanted after the ???'s scene; the block of Yagudo
+# glue and the days of waiting are left out; Comeback Queen's four scenes on
+# entering Upper Jeuno are its first one, and Laila then ends the quest;
+# its event 10151 does not run to its end in the engine's event player and is
+# not played (`-`).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -676,3 +687,46 @@ step	235	Ardea	264	-	any
 step	100	Esca	137	-	any
 hunt	105	Sturmtiger	17207696
 step	232	Ceraulian	15	-	any
+quest	6	27	The Wayward Automaton	40	-	-	0	-	0	-	-	-
+job	18
+artifact	18
+step	50	Iruki-Waraki	774	-	any
+step	53	Dnegan	289	-	any
+hunt	79	Caedarva_Toad	17101145
+step	79	qm9	14	-	any
+step	50	Iruki-Waraki	776	-	any
+quest	6	28	Operation Teatime	50	-	6:27	0	-	0	-	-	-
+job	18
+artifact	18	5
+step	50	Iruki-Waraki	778	-	any
+step	50	Iruki-Waraki	780	-	any
+step	53	Dnegan	290	-	any
+step	79	qm10	15	-	any
+quest	3	96	The Unfinished Waltz	40	-	-	0	-	0	586	-	-
+job	19
+artifact	19
+step	244	Laila	10129	-	any
+step	244	Rhea Myuliah	10131	-	any
+step	89	qm1	12	-	any
+hunt	89	Migratory_Hippogryph	17142108
+step	89	qm1	13	-	any
+step	244	Laila	10133	-	any
+quest	3	97	The Road to Divadom	50	-	3:96	0	-	0	587	-	-
+job	19
+artifact	19	5
+step	244	Laila	10136	-	any
+step	244	Laila	10137	-	any
+arrive	82	105
+step	82	Glowing_Pebbles	106	-	any
+step	82	Glowing_Pebbles	107	-	any
+step	244	Laila	10170	-	any
+quest	3	98	Comeback Queen	50	-	3:97	0	-	0	588	-	-
+job	19
+artifact	19	3
+step	244	Laila	10143	-	any
+step	244	Laila	10144	-	any
+step	244	Rhea Myuliah	10145	-	any
+step	244	Laila	10147	-	any
+step	244	Laila	-	-	any
+arrive	244	10208
+step	244	Laila	10154	-	any

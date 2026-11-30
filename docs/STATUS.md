@@ -147,7 +147,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Black Mage and Red Mage hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
   job's own set the same way: Dark Knight's three (Dark Legacy, Dark
-  Puppet, Blade of Evil), Ranger's three (Sin Hunting, Fire and Brimstone,
+  Puppet, Blade of Evil), Dancer's three (The Unfinished Waltz, The Road to
+  Divadom, Comeback Queen), Puppetmaster's first two (The Wayward Automaton,
+  Operation Teatime; its set pays by quest once the starter automaton is
+  owned), Ranger's three (Sin Hunting, Fire and Brimstone,
   Unbridled Passion), Samurai's first two (The Sacred Katana, Yomi
   Okuri), Beastmaster's first two (Wings of Gold, Scattered into Shadow),
   Corsair's first two (Equipped for All Occasions, Navigating the Unfriendly
