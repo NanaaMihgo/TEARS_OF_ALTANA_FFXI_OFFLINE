@@ -15,7 +15,9 @@
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua and
 # RDM_AF2_Enveloped_in_Darkness.lua,
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
-# scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua),
+# scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua)
+# and Recollections' (Chumimi.lua, Castle_Zvahl_Keep/npcs/_4i5.lua; sql/mob_droplist.sql
+# for the cellar key),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -140,6 +142,9 @@
 # treasure chest (the engine has none); the engine takes it from a crawler
 # defeated there. The half minute between burying and digging up is left out,
 # and the passing key items are not kept.
+# Recollections: the Whine Cellar Key drops from the demons of Castle Zvahl
+# Baileys in LandSandBoat; the engine takes it from one defeated there and
+# keeps it in the quest pouch. The Foe Finder is not kept.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -375,3 +380,12 @@ step	231	Pagisalis	37	828x1	any
 fell	197	Crawler
 step	197	qm8	4	-	any
 step	197	qm8	5	-	any
+quest	2	67	Recollections	50	-	2:66	0	2	40	-	-	-
+job	4
+artifact	4	6
+step	242	Chumimi	270	-	any	0,1105
+step	242	Chumimi	271	1105x1	any	0,520
+fell	161	Demon
+gift	1106x1
+step	162	_4i5	8	1106x1	any	1106,0,1106
+step	242	Chumimi	275	-	any
