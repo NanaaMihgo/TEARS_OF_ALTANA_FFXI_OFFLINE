@@ -71,6 +71,7 @@
 # scripts/quests/ahtUrhgan/BLU_AF2_Omens.lua (and scripts/battlefields/Navukgo_Execution_Chamber/
 # omens.lua for its monster),
 # scripts/quests/ahtUrhgan/BLU_AF3_Transformations.lua,
+# scripts/quests/windurst/THF_AF2_As_Thick_as_Thieves.lua and THF_AF3_Hitting_the_Marquisate.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -286,6 +287,14 @@
 # scene, at an unnamed spot, is left out and Waoud ends it; the divination fees
 # are not taken, and its scene at the Imperial Whitegate (an actor of an Aht
 # Urhgan mission here) is left out.
+# Thief's As Thick as Thieves (ENGINE-AUTHORED): its two halves are taken in
+# the order written here; Climbpix Highrise and Gambilox Wanderling stand while
+# wanted at their ???s (LandSandBoat's own spots for them are elsewhere);
+# the grapnel and the three goblins' dice games of Dangruf Wadi (and
+# their items) are left out. Hitting the Marquisate: the four quake grenades,
+# the lump of coal and the pickaxe are left out; the Chandelier stands while
+# wanted, before the six spots of Garlaige Citadel instead of after them; the
+# six spots are steps in their order.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -901,3 +910,30 @@ step	50	Waoud	723	-	any
 arrive	72	2
 hunt	72	Nepionic_Soulflayer	17072129
 step	50	Waoud	-	-	any
+quest	2	70	As Thick as Thieves	50	-	2:69	0	-	0	-	-	-
+job	6
+artifact	6	2
+step	241	Nanaa_Mihgo	504	-	any
+hunt	120	Climbpix_Highrise	17269107
+step	120	qm2	2	-	any
+step	245	Sniggnix	10023	-	any
+hunt	106	Gambilox_Wanderling	17211848
+step	106	qm2	200	-	any
+step	245	Sniggnix	10026	-	any
+step	241	Nanaa_Mihgo	508	-	any
+quest	2	71	Hitting the Marquisate	50	-	2:70	0	-	0	221	-	-
+job	6
+artifact	6	6
+step	241	Nanaa_Mihgo	512	-	any
+step	245	Yatniel	10029	-	any
+step	249	Hagain	10003	-	any
+hunt	200	Chandelier	17596533
+step	249	Hagain	10005	-	any
+step	200	qm6	50	-	any
+step	200	qm5	51	-	any
+step	200	qm12	52	-	any
+step	200	qm13	53	-	any
+step	200	qm10	54	-	any
+step	200	qm9	55	-	any
+step	200	qm15	56	-	any
+step	102	qm2	119	-	any

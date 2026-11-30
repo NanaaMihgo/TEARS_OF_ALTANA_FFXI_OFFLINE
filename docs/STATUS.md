@@ -144,7 +144,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   chain (a stand-in item, not the original's) once that chain's level and
   other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
   Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
-  Black Mage and Red Mage hand out a piece of armor of the job's set the same way,
+  Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
   job's own set the same way: all three of Paladin, Dark Knight, Beastmaster,
   Bard, Ranger, Samurai, Ninja, Dragoon, Blue Mage and Dancer; the first
@@ -154,8 +154,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   trading an item, it stands while wanted instead; Samurai's third and
   Blue Mage's second have one standing monster in place of a battlefield
   (a Gaki by Waughroon Shrine's Burning Circle, an Immortal Flan where the
-  Navukgo Execution Chamber is entered). Not carried: Thief's second and
-  third, Summoner's three (the first is fought in an area that is not
+  Navukgo Execution Chamber is entered). Not carried: Summoner's three (the first is fought in an area that is not
   built), Scholar's third, Corsair's third (fought aboard a ship that is
   not built) and Puppetmaster's third (its automaton foe has no single
   rig the engine can convert); the rest of
