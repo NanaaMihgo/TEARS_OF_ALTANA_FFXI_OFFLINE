@@ -94,6 +94,19 @@
 # scripts/quests/otherAreas/Missionary_Moblin.lua,
 # scripts/quests/sandoria/Father_and_Son.lua,
 # scripts/quests/windurst/Making_Amends.lua,
+# scripts/quests/bastok/Beadeaux_Smog.lua,
+# scripts/quests/bastok/Beauty_and_the_Galka.lua,
+# scripts/quests/bastok/Hearts_of_Mythril.lua,
+# scripts/quests/bastok/Past_Perfect.lua,
+# scripts/quests/bastok/The_Elevenths_Hour.lua,
+# scripts/quests/crystalWar/The_Dawn_of_Delectability.lua,
+# scripts/quests/crystalWar/The_Flipside_of_Things.lua,
+# scripts/quests/otherAreas/A_Hard_Days_Knight.lua,
+# scripts/quests/outlands/Stop_Your_Whining.lua,
+# scripts/quests/outlands/The_Sahagins_Stash.lua,
+# scripts/quests/sandoria/The_Generals_Secret.lua,
+# scripts/quests/windurst/Curses_Foiled_Again_1.lua,
+# scripts/quests/windurst/Star_Struck.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -345,6 +358,10 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (The Die Is Cast, Out of Ones Shell).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (The Elevenths Hour, The Dawn of Delectability, Stop Your Whining, The Sahagins Stash, The Generals Secret, Star Struck).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1089,3 +1106,57 @@ step	231	Ailbeche	509	-	any
 quest	2	3	Making Amends	0	2:2	-	0	2	75	122	-	-
 step	240	Hakkuru-Rinkuru	274	-	any
 step	240	Hakkuru-Rinkuru	277	937x1	any
+quest	1	33	Beadeaux Smog	0	1:4	-	0	1	30	94	-	-
+step	237	High_Bear	731	-	any
+step	147	qm1	-	-	any
+step	237	High_Bear	732	-	any
+quest	1	1	Beauty and the Galka	0	-	-	0	1	75	-	16465	-
+step	236	Talib	2	-	any
+step	236	Talib	3	642x1	any
+step	234	Parraggoh	10	-	any
+quest	1	6	Hearts of Mythril	0	-	-	0	1	80	84	12840	-
+step	234	Elki	41	-	any
+step	106	Monument	11	-	any
+step	234	Elki	42	-	any
+quest	1	23	Past Perfect	0	1:2	-	0	1	110	-	12560	-
+step	236	Evi	130	-	any
+step	108	qm1	-	-	any
+step	236	Evi	131	-	any
+quest	1	7	The Elevenths Hour	0	1:3	1:6	0	1	30	85	-	-
+step	234	Elki	-	-	any
+step	143	Old_Toolbox	23	-	any
+step	234	Elki	44	-	any
+step	234	Babenn	45	-	any
+quest	7	5	The Dawn of Delectability	0	-	-	0	-	0	-	-	-
+step	94	Ranpi-Monpi	117	-	any
+step	238	Ranpi-Monpi	978	-	any
+step	238	Ranpi-Monpi	983	5660x1 5661x1 5662x1 5473x1	any
+step	238	Ranpi-Monpi	980	-	any
+step	94	Ranpi-Monpi	118	-	any
+step	238	Ranpi-Monpi	981	-	any
+quest	7	11	The Flipside of Things	0	-	-	2000	-	0	-	-	-
+step	164	Rarcasmeault	6	-	any
+step	164	_qm2	7	-	any
+step	164	Rarcasmeault	9	-	any
+quest	4	64	A Hard Days Knight	0	-	-	2100	-	0	339	-	-
+step	26	Quelveuiat	119	-	any
+hunt	24	Splinterspine_Grukjuk	16875774
+step	26	Quelveuiat	121	-	any
+quest	5	132	Stop Your Whining	10	5:4	-	0	5	75	261	-	-
+step	252	Washu	21	-	any
+step	124	qm2	-	-	any
+step	252	Washu	23	-	any
+quest	5	136	The Sahagins Stash	5	5:4	-	0	5	75	269	-	-
+step	252	Laisrean	33	-	any
+step	176	qm2	1	-	any
+step	252	Laisrean	35	-	any
+quest	0	60	The Generals Secret	0	0:2	-	0	0	30	-	-	-
+step	233	Curilla	55	-	any
+step	139	Hot_Springs	-	-	any
+step	233	Curilla	54	-	any
+quest	2	32	Curses Foiled Again 1	0	-	-	0	2	80	-	17081	-
+step	239	Shantotto	171	-	any
+step	239	Shantotto	173	880x2 928x1	any
+quest	2	10	Star Struck	0	-	-	0	2	20	-	-	-
+step	239	Koru-Moru	197	-	any
+step	239	Koru-Moru	211	582x1	any
