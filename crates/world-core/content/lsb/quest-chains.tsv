@@ -68,6 +68,9 @@
 # Davoi/npcs/Village_Well.lua, Jugner_Forest/Zone.lua),
 # scripts/quests/outlands/SAM_AF3_A_Thief_in_Norg.lua (and scripts/battlefields/Waughroon_Shrine/
 # thief_in_norg.lua for its monster),
+# scripts/quests/ahtUrhgan/BLU_AF2_Omens.lua (and scripts/battlefields/Navukgo_Execution_Chamber/
+# omens.lua for its monster),
+# scripts/quests/ahtUrhgan/BLU_AF3_Transformations.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -272,6 +275,17 @@
 # Samurai's A Thief in Norg (ENGINE-AUTHORED): its battlefield is one Gaki that
 # stands by Waughroon Shrine's Burning Circle while wanted (LandSandBoat: three,
 # inside the circle's battlefield); the spool of gold thread is left out.
+# Blue Mage's Omens (ENGINE-AUTHORED): its battlefield is one Immortal Flan
+# that stands while wanted where the engine's Navukgo Execution Chamber is
+# entered (a spot chosen on the owned floor), not inside a battlefield; the
+# divination fees and its scene at an unnamed spot of the Aydeewa Subterrane
+# are left out.
+# Blue Mage's Transformations (ENGINE-AUTHORED): the first of its scenes in the
+# Alzadaal Undersea Ruins plays on arriving there; its Nepionic Soulflayer is
+# the one that already stands on the engine's north terrace there; its last
+# scene, at an unnamed spot, is left out and Waoud ends it; the divination fees
+# are not taken, and its scene at the Imperial Whitegate (an actor of an Aht
+# Urhgan mission here) is left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -871,3 +885,19 @@ hunt	144	Gaki	17367059
 step	252	Jaucribaix	160	-	any
 step	252	Jaucribaix	162	-	any
 step	252	Jaucribaix	164	-	any
+quest	6	22	Omens	50	-	6:21	0	-	0	486	-	-
+job	16
+artifact	16	6
+step	50	Waoud	710	-	any
+hunt	64	Immortal_Flan	17039374
+step	50	Waoud	712	-	any
+step	50	Lathuya	714	-	any
+step	50	Lathuya	716	-	any
+quest	6	23	Transformations	50	-	6:22	0	-	0	487	-	-
+job	16
+artifact	16	2
+step	50	Waoud	720	-	any
+step	50	Waoud	723	-	any
+arrive	72	2
+hunt	72	Nepionic_Soulflayer	17072129
+step	50	Waoud	-	-	any

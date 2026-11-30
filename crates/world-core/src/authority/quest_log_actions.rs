@@ -946,8 +946,12 @@ mod tests {
             for s in c.steps.iter().filter(|s| s.monster.is_some() && !s.fell) {
                 // The Guardian Treant already stands in its area.
                 let Some(m) = crate::quest_spawns::spawn(s.monster.unwrap()) else {
-                    // ... and Purpleflash Brukdok in the engine's Davoi.
-                    assert!(matches!(s.monster, Some(0x0107_9006 | 0x0109_51c1)));
+                    // ... and Purpleflash Brukdok in the engine's Davoi, and the
+                    // Nepionic Soulflayer in its Alzadaal Undersea Ruins.
+                    assert!(matches!(
+                        s.monster,
+                        Some(0x0107_9006 | 0x0109_51c1 | 0x0104_8001)
+                    ));
                     continue;
                 };
                 assert_eq!((m.zone, m.caller), (s.zone, Caller::Quest(c.log, c.id)));
@@ -1470,7 +1474,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 70);
+        assert_eq!(ql::chains().len(), 72);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

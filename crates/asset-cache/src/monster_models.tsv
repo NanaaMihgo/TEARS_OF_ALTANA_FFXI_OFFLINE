@@ -829,3 +829,4 @@ entity:0107c1a9	sahagin	1327	ROM/159/31.DAT	owned	1.00	29be05c8d47eced4	medium	K
 entity:0107c1aa	sahagin	1338	ROM/159/32.DAT	owned	1.00	bfbd072fdc733478	medium	Kappa Biwa, the monster of a quest of several steps (quest:5:145; world_core::quest_log); LandSandBoat pool look model 1338
 entity:010c5129	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Dreadbug, the monster of a quest of several steps (quest:0:91; world_core::quest_log); LandSandBoat pool look model 396
 entity:01090013	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Gaki, the monster of a quest of several steps (quest:5:142; world_core::quest_log); LandSandBoat pool look model 743
+entity:0104000e	flan	1799	ROM/310/37.DAT	owned-hidden-defeat	1.00	95e8f71095414759	medium	Immortal Flan, the monster of a quest of several steps (quest:6:22; world_core::quest_log); LandSandBoat pool look model 1799
