@@ -66,6 +66,8 @@
 # Southern_San_dOria/npcs/Exoroche.lua, Vemalpeau.lua, Najjar.lua and Ullasa.lua,
 # Crawlers_Nest/npcs/qm9.lua, Selbina/npcs/Zaldon.lua, Chateau_dOraguille/npcs/_6h0.lua,
 # Davoi/npcs/Village_Well.lua, Jugner_Forest/Zone.lua),
+# scripts/quests/outlands/SAM_AF3_A_Thief_in_Norg.lua (and scripts/battlefields/Waughroon_Shrine/
+# thief_in_norg.lua for its monster),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -267,6 +269,9 @@
 # the two Orcs called at Davoi's well and their well weight are left out (the
 # well hands the confession over), and its scene in Jugner Forest plays on
 # arriving there.
+# Samurai's A Thief in Norg (ENGINE-AUTHORED): its battlefield is one Gaki that
+# stands by Waughroon Shrine's Burning Circle while wanted (LandSandBoat: three,
+# inside the circle's battlefield); the spool of gold thread is left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -853,3 +858,16 @@ step	149	Village_Well	113	-	any
 step	231	Ailbeche	59	-	any
 arrive	104	14
 step	233	_6h0	89	-	any
+quest	5	142	A Thief in Norg	50	-	5:141	0	5	60	200	-	-
+job	12
+artifact	12	2
+step	252	Jaucribaix	158	-	any
+step	246	Sanosuke	304	-	any
+step	249	Phoochuchu	301	-	any
+step	234	_6i8	186	-	any
+arrive	144	2
+step	252	Jaucribaix	166	-	any
+hunt	144	Gaki	17367059
+step	252	Jaucribaix	160	-	any
+step	252	Jaucribaix	162	-	any
+step	252	Jaucribaix	164	-	any
