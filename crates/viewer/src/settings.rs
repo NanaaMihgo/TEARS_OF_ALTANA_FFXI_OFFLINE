@@ -1617,7 +1617,7 @@ pub struct RulesSettings {
     /// comment.
     pub craft_limit: world_core::crafting::CraftLimit,
     /// Whether an advanced job must be earned by its original quest
-    /// (`world_core::quest_log`; off: every job is open).
+    /// (`world_core::quest_log`; on by default, off: every job is open).
     pub job_quests: bool,
     /// Whether the F2 map of an area that has a map of its own needs that
     /// map (`world_core::map_vendors`; off: every area's map shows).
@@ -1657,7 +1657,8 @@ impl Default for RulesSettings {
             retail_shops: true,
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::None,
-            job_quests: false,
+            // On, as in the original game: an advanced job is earned.
+            job_quests: true,
             owned_maps: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
@@ -2037,10 +2038,10 @@ pub fn serialize(s: &Settings) -> String {
             r.craft_limit.id()
         ));
     }
-    // Likewise the job quests, when on.
-    if r.job_quests {
+    // Likewise the job quests, when off (on is the default: no line).
+    if !r.job_quests {
         out.push_str(&format!(
-            "# advanced jobs need their original quests (true | false); older builds read the next line as a comment.\n{JOB_QUESTS_DIRECTIVE} = true\n"
+            "# advanced jobs need their original quests (true | false, default true); older builds read the next line as a comment.\n{JOB_QUESTS_DIRECTIVE} = false\n"
         ));
     }
     // Likewise the owned maps, when on.
@@ -2684,7 +2685,7 @@ mod tests {
             retail_shops: false,
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::Retail,
-            job_quests: true,
+            job_quests: false,
             owned_maps: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
@@ -2894,7 +2895,9 @@ mod tests {
         assert!(d.aggression);
         assert_eq!(
             d.session_rules(),
-            world_core::session_rules::Rules::DEFAULT.with_aggression(true)
+            world_core::session_rules::Rules::DEFAULT
+                .with_aggression(true)
+                .with_job_quests(true)
         );
         assert_eq!(d.difficulty(), Difficulty::Normal);
         // A file written before re754 has no [rules] and loads the defaults.
@@ -2947,7 +2950,7 @@ mod tests {
                 retail_shops: true,
                 auction_house: true,
                 craft_limit: world_core::crafting::CraftLimit::None,
-                job_quests: false,
+                job_quests: true,
                 owned_maps: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }

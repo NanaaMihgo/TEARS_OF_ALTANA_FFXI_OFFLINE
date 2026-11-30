@@ -203,6 +203,10 @@ enum Row {
     CraftLimit,
     /// re916.
     FishingLimit,
+    /// Advanced jobs behind their original quests (`world_core::quest_log`).
+    JobQuests,
+    /// An area's own map needed for its F2 map (`world_core::map_vendors`).
+    OwnedMaps,
     Defaults,
 }
 
@@ -295,6 +299,8 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::AuctionHouse,
             Row::CraftLimit,
             Row::FishingLimit,
+            Row::JobQuests,
+            Row::OwnedMaps,
             Row::Defaults,
         ],
         Page::Interface => vec![
@@ -797,6 +803,8 @@ impl Menu {
             Row::Respawn => s.rules.respawn = step(s.rules.respawn, RESPAWN_RANGE, forward),
             Row::SkillUps => s.rules.skill_ups = rate_step(s.rules.skill_ups, forward),
             Row::Aggression => s.rules.aggression = !s.rules.aggression,
+            Row::JobQuests => s.rules.job_quests = !s.rules.job_quests,
+            Row::OwnedMaps => s.rules.owned_maps = !s.rules.owned_maps,
             Row::RetailShops => s.rules.retail_shops = !s.rules.retail_shops,
             Row::AuctionHouse => s.rules.auction_house = !s.rules.auction_house,
             Row::CraftLimit => {
@@ -1011,6 +1019,8 @@ impl Menu {
             Row::AuctionHouse => "Auction House".into(),
             Row::CraftLimit => "Craft skill limit".into(),
             Row::FishingLimit => "Fishing daily limit".into(),
+            Row::JobQuests => "Job quests".into(),
+            Row::OwnedMaps => "Maps must be owned".into(),
             Row::Defaults => format!("Restore {} defaults", self.page.label()),
         }
     }
@@ -1144,6 +1154,8 @@ impl Menu {
             Row::AuctionHouse => on(s.rules.auction_house),
             Row::CraftLimit => s.rules.craft_limit.short_label().into(),
             Row::FishingLimit => s.rules.fishing_limit.short_label().into(),
+            Row::JobQuests => on(s.rules.job_quests),
+            Row::OwnedMaps => on(s.rules.owned_maps),
             Row::Defaults => String::new(),
         }
     }
@@ -1357,6 +1369,14 @@ impl Menu {
             }
             Row::SkillUps => {
                 "Applies now. How often and how much combat skills rise (capped by your job and level), and how often crafts rise (capped by guild rank)."
+                    .into()
+            }
+            Row::JobQuests => {
+                "Applies now. An advanced job is chosen only after its original quest (F4 lists quests). A job you already have experience in is kept. Off: every job is open."
+                    .into()
+            }
+            Row::OwnedMaps => {
+                "Applies now. The F2 map of an area that has a map of its own (most dungeons) shows only once you hold that map. Map vendors sell them."
                     .into()
             }
             Row::Aggression => {
@@ -2304,13 +2324,15 @@ mod tests {
         assert_eq!(value(&m, "Craft skill limit"), "Retail (40 past 70)");
         // Restore puts back today's rates (aggression on, services on, both
         // HP rates 1x, no craft limit, re916: no fishing limit) and leaves
-        // the other pages alone.
-        m.select(15);
+        // the other pages alone. Job quests are on again.
+        m.select(17);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().rules, RulesSettings::default());
         assert_eq!(
             m.settings().rules.session_rules(),
-            world_core::session_rules::Rules::DEFAULT.with_aggression(true)
+            world_core::session_rules::Rules::DEFAULT
+                .with_aggression(true)
+                .with_job_quests(true)
         );
         assert_eq!(*m.settings(), Settings::default());
     }

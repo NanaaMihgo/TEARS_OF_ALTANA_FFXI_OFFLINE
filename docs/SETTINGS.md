@@ -95,7 +95,7 @@ respawn = 100                   # 25 .. 100: the share of a respawn wait kept
 skill_ups = 100                 # 50 .. 1000
 aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
-#! job_quests = true            # advanced jobs need their original quests (default: off, the line absent)
+#! job_quests = false           # advanced jobs open without their original quests (default: needed, the line absent)
 #! owned_maps = true            # an area with a map of its own shows its F2 map only once that map is held (default: off)
 ```
 
@@ -175,6 +175,12 @@ stay certain), gil, skill-ups, enemy damage and health, notorious monster
 health, movement speed, respawn time, monster aggression, and the craft
 skill limit (None: every craft to 110; Retail: the original shared limit
 past 70).
+
+**Job quests** (on by default) makes each advanced job wait for its original
+quest; a job a character already has experience in is kept, and off opens
+every job. **Maps must be owned** (off by default) shows the F2 map of an
+area that has a map of its own name, which is most dungeons, only once that
+map is held.
 
 ## Interface
 

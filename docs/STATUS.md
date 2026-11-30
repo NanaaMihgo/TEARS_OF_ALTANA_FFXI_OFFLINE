@@ -148,10 +148,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   without its coffer's key. Thief's second and third artifact
   quests and those of the advanced jobs are not carried; the rest of
   artifact armor is still earned by the engine's own routes. Every other
-  town quest is still missing, the advanced jobs are
-  open from the start unless the `job_quests` setting is turned on (then
-  each needs its original quest, and a job a character already has is
-  kept), and the engine's own routes
+  town quest is still missing, an advanced job
+  needs its original quest unless the Job quests setting is turned off (a
+  job a character already has experience in is kept), and the engine's own routes
   stand in for the avatar quests.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai

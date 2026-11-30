@@ -114,6 +114,10 @@ Settings > Controls has the stick deadzone and invert Y.
   fame with that town, which other quests need. The journal (F4) has a
   Fame page and a page for each quest you have begun, with what it still
   needs. Only twelve quests work this way so far (see STATUS).
+- **Advanced jobs.** Paladin, Dark Knight and the other advanced jobs are
+  earned by their original quests (the journal lists the steps); a job a
+  character already has experience in is kept. Settings > Gameplay > Job
+  quests turns this off and opens every job.
 - **Maps.** The map vendors of the towns sell area maps through their
   original menu. A map is a key item listed on the journal's Fame page; the
   F2 map does not need one unless the `owned_maps` setting is on (see
