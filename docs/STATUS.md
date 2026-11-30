@@ -130,10 +130,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quest are not kept, the automaton's chosen name is not applied, and one
   event is left unplayed because it does not end in the engine's event
   player. Every quest event
-  was run to its end without a window; none was watched. Every
-  other town quest is still missing, the advanced jobs need no quest (all
-  are open from the start), and the engine's own routes stand in for the
-  artifact armor and avatar quests.
+  was run to its end without a window; none was watched. The first artifact
+  quests of Warrior, Monk and Red Mage (The Doorman, Ghosts of the Past,
+  The Crimson Trial) are carried too: each begins on its own job at level
+  40 and its last step hands out the weapon of the engine's own artifact
+  chain (a stand-in item, not the original's) once that chain's level and
+  other rules allow; until then the last step waits. Every other artifact
+  quest, and all artifact armor, is still earned by the engine's own
+  routes. Every other town quest is still missing, the advanced jobs need
+  no quest (all are open from the start), and the engine's own routes
+  stand in for the avatar quests.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

@@ -665,6 +665,39 @@ pub fn claim(
     Ok(Some(step.item))
 }
 
+/// A chain's weapon earned by its job's original artifact quest
+/// (`crate::quest_log`, a quest of several steps with an `artifact` row):
+/// the one other way a piece is earned. It keeps every gate of [`blocker`]
+/// (the chain's own main job, the piece's level, the campaign pack, the
+/// expanded inventory, once only) and replaces only the authored route's
+/// place: the quest's last step is the evidence. Only the weapon; the armor
+/// keeps its coffers and encounters.
+pub fn claim_by_quest(
+    career: Career,
+    bag: &mut Bag,
+    book: &mut Book,
+    chain: Chain,
+) -> Result<Option<Item>, String> {
+    validate_definition()?;
+    let step = step(chain, Piece::Weapon);
+    if book.claimed(chain, Piece::Weapon) {
+        return Ok(None);
+    }
+    if let Some(reason) = blocker(career, *bag, *book, chain, Piece::Weapon) {
+        return Err(reason.into());
+    }
+    let mut next = *bag;
+    if !next.add(step.item, 1) {
+        return Err("No inventory space for the earned artifact piece".into());
+    }
+    let mut earned = *book;
+    earned.set(chain, Piece::Weapon);
+    earned.validate()?;
+    *bag = next;
+    *book = earned;
+    Ok(Some(step.item))
+}
+
 /// The earned pieces. This is the module's own record; nothing here is written to
 /// a save yet.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -918,6 +951,41 @@ mod tests {
         assert_eq!(decoded.stacks, bag.stacks);
         assert_eq!(decoded.loadout, bag.loadout);
         assert_eq!(Book::decode(&book.encode()).unwrap(), book);
+    }
+
+    /// The original artifact quest's route (`claim_by_quest`): the weapon
+    /// only, once, under the chain's own gates.
+    #[test]
+    fn the_quest_route_earns_the_weapon_once_under_the_same_gates() {
+        for chain in [Chain::Warrior, Chain::Monk, Chain::RedMage] {
+            let weapon = step(chain, Piece::Weapon);
+            // Below the piece's level, or on another job: refused, unchanged.
+            for career in [
+                earned_career(chain.job(), weapon.level - 1),
+                earned_career(Job::WhiteMage, 75),
+            ] {
+                let (mut bag, mut book) = (owned_bag(career), Book::default());
+                let before = (bag, book);
+                assert!(claim_by_quest(career, &mut bag, &mut book, chain).is_err());
+                assert_eq!((bag, book), before);
+            }
+            let career = earned_career(chain.job(), weapon.level);
+            let (mut bag, mut book) = (owned_bag(career), Book::default());
+            assert_eq!(
+                claim_by_quest(career, &mut bag, &mut book, chain).unwrap(),
+                Some(weapon.item)
+            );
+            assert!(book.claimed(chain, Piece::Weapon) && bag.count(weapon.item) == 1);
+            // Once: a second quest claim, or the authored route after it, is a no-op.
+            let before = (bag, book);
+            assert_eq!(
+                claim_by_quest(career, &mut bag, &mut book, chain).unwrap(),
+                None
+            );
+            assert_eq!((bag, book), before);
+            // The armor still needs its own routes.
+            assert!(!book.claimed(chain, Piece::Head));
+        }
     }
 
     #[test]

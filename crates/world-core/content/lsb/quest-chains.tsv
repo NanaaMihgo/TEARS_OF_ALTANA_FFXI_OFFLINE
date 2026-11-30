@@ -7,7 +7,9 @@
 # An_Empty_Vessel.lua (and scripts/zones/Dangruf_Wadi/npcs/qm2.lua, the ??? that
 # gives the Dangruf Stone),
 # scripts/quests/windurst/The_Fanged_One.lua and SMN_I_Can_Hear_a_Rainbow.lua,
-# scripts/quests/bastok/Ayame_and_Kaede.lua and Blade_of_Darkness.lua,
+# scripts/quests/bastok/Ayame_and_Kaede.lua, Blade_of_Darkness.lua,
+# WAR_AF1_The_Doorman.lua and MNK_AF1_Ghosts_of_the_Past.lua,
+# scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -42,6 +44,14 @@
 # quest and the last completes it.
 #   quest  log  id  name  level  fame(area:level|-)  after(log:id ...|-)  gil
 #          fame_area|-  fame_points  title|-  item|-  key_item|-
+#   job    n: the main job the quest asks for (retail number); after its quest row.
+#   artifact  chain: ENGINE-AUTHORED. The quest's last step hands out the weapon
+#          of this engine artifact chain (content/campaign/artifact-chains.txt: 1
+#          Warrior, 2 Monk, 5 Red Mage) in place of LandSandBoat's reward item
+#          (the Razor Axe, the Beat Cesti, the Fencing Degen: not items the engine
+#          has), under that chain's own gates; until they are met the last step
+#          waits. The first artifact quests begin at level 40 (LandSandBoat's
+#          AF1_QUEST_LEVEL).
 #   step   zone  target  event|-  trade(item x count|-)  when(any|night)  [params]
 #          params: up to eight event parameters (the item numbers its lines name).
 #   gift   item x count ...: items the step before it hands over.
@@ -87,6 +97,11 @@
 # of the battlefield stands at its spot in Ghelsba Outpost while it is the next
 # step, alone, and its defeat ends the quest. One Excavation Point of the maze
 # gives the egg. The Dragon Curse Remedy is not kept and the wyvern is not named.
+# The Doorman: the two Orcs stand while wanted, one after the other, and the
+# day's wait and the passing key items are left out. Ghosts of the Past: the
+# ghost stands while wanted and yields the pendant. The Crimson Trial: the Orc
+# is the one that already stands in the engine's Davoi (content/campaign/
+# nation-enemies.txt) and yields the storage key; the passing key item is not kept.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -212,3 +227,28 @@ step	239	_6n2	384	1125x1	any	0,1125
 gift	1125x1
 rainbow	1125x1	100:51 101:21 106:244 107:901 115:48 116:50 102:123 108:104 117:35 103:3 118:3 104:15 105:901 109:13 110:2 119:31 120:3 111:114 112:9 123:11 124:2 121:2 114:2 125:2 113:2
 step	102	qm3	124	1125x1	any
+quest	1	54	The Doorman	40	-	-	0	1	30	-	-	-
+job	1
+artifact	1
+step	234	Phara	151	-	any
+hunt	149	Gavotvut	17387965
+hunt	149	Barakbok	17387966
+step	149	Hide_Flap_1	110	-	any
+step	234	Phara	152	-	any
+step	234	Phara	153	-	any
+step	237	Naji	750	-	any
+quest	1	51	Ghosts of the Past	40	-	-	0	1	20	-	-	-
+job	2
+artifact	2
+step	236	Oggbi	231	-	any
+hunt	196	Wandering_Ghost	17580337
+gift	13122x1
+step	236	Oggbi	232	13122x1	any
+quest	0	84	The Crimson Trial	40	-	-	0	0	30	-	-	-
+job	5
+artifact	5
+step	230	Sharzalion	70	-	any
+hunt	149	Purpleflash_Brukdok	17387969
+gift	1103x1
+step	149	Storage_Hole	-	1103x1	any
+step	230	Sharzalion	75	-	any

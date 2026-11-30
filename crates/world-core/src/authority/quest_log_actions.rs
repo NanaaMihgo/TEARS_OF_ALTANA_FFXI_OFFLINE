@@ -263,6 +263,37 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         }
         let begins = state.quest_log.status(chain.log, chain.id) == ql::Status::Available;
         let last = state.quest_log.steps_done(chain) + 1 >= chain.steps.len();
+        // A quest for one job begins only on that job.
+        if begins
+            && chain
+                .job
+                .is_some_and(|job| state.career.main().map(|j| j as u8) != Some(job))
+        {
+            continue;
+        }
+        // An artifact quest's last step hands out the engine's own piece:
+        // it waits until the artifact module's gates let it be earned.
+        let artifact = chain
+            .artifact
+            .filter(|_| last)
+            .and_then(|c| crate::artifact_chains::Chain::decode(c).ok())
+            .filter(|c| {
+                !state
+                    .artifacts
+                    .claimed(*c, crate::artifact_chains::Piece::Weapon)
+            });
+        if let Some(c) = artifact {
+            if let Some(reason) = crate::artifact_chains::blocker(
+                state.career,
+                state.inventory,
+                state.artifacts,
+                c,
+                crate::artifact_chains::Piece::Weapon,
+            ) {
+                state.battle.push(now, Kind::LimitBreakEvent(reason));
+                return true;
+            }
+        }
         // The rewarded item must fit before anything is taken.
         if let Some(item) = chain.item.filter(|_| last) {
             let given = if ql::pouch_item(item) {
@@ -276,6 +307,33 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                     Kind::LimitBreakEvent("Make room for the quest's reward first."),
                 );
                 return true;
+            }
+        }
+        if let Some(c) = artifact {
+            let earned = crate::artifact_chains::claim_by_quest(
+                state.career,
+                &mut state.inventory,
+                &mut state.artifacts,
+                c,
+            );
+            match earned {
+                Ok(Some(_)) => state.battle.push(
+                    now,
+                    Kind::Artifact {
+                        chain: c,
+                        piece: crate::artifact_chains::Piece::Weapon,
+                        earned: true,
+                    },
+                ),
+                Ok(None) => {}
+                // The gates were checked above; a full bag is the rest.
+                Err(_) => {
+                    state.battle.push(
+                        now,
+                        Kind::LimitBreakEvent("Make room for the quest's reward first."),
+                    );
+                    return true;
+                }
             }
         }
         for (item, count) in &step.trade {
@@ -743,7 +801,8 @@ mod tests {
             for s in c.steps.iter().filter(|s| s.monster.is_some()) {
                 // The Guardian Treant already stands in its area.
                 let Some(m) = crate::quest_spawns::spawn(s.monster.unwrap()) else {
-                    assert_eq!(s.monster, Some(0x0107_9006));
+                    // ... and Purpleflash Brukdok in the engine's Davoi.
+                    assert!(matches!(s.monster, Some(0x0107_9006 | 0x0109_51c1)));
                     continue;
                 };
                 assert_eq!((m.zone, m.caller), (s.zone, Caller::Quest(c.log, c.id)));
@@ -913,6 +972,60 @@ mod tests {
         assert_eq!(h.state.quest_log.count(rainbow), 0);
     }
 
+    /// Ghosts of the Past (Bastok 51), Monk's first artifact quest: it
+    /// begins only on a Monk, and its last step waits for the artifact
+    /// module's own gates before it hands the chain's weapon out.
+    #[test]
+    fn an_artifact_quest_is_job_bound_and_waits_for_the_chains_gates() {
+        use crate::artifact_chains::{Chain, Piece};
+        let ghosts = ql::chain(1, 51).unwrap();
+        assert_eq!(
+            (ghosts.job, ghosts.artifact, ghosts.level),
+            (Some(2), Some(2), 40)
+        );
+        let doorman = ql::chain(1, 54).unwrap();
+        assert_eq!((doorman.job, doorman.artifact), (Some(1), Some(1)));
+        assert_eq!(ql::chain(0, 84).unwrap().artifact, Some(5));
+        let mut h = host(236);
+        let oggbi = resident(236, "Oggbi");
+        // No main job in this fixture: the quest does not begin.
+        assert!(h.state.career.main().is_none());
+        assert_eq!(
+            h.state.quest_log.next_step(ghosts, 40).unwrap().target,
+            "Oggbi"
+        );
+        assert!(!chain_talk(&mut h.state, 236, "Oggbi", oggbi));
+        assert_eq!(h.state.quest_log.status(1, 51), ql::Status::Available);
+        // Begun and hunted by its steps: the pendant is in the pouch.
+        h.state.quest_log.advance(ghosts);
+        defeated(&mut h.state, ghosts.steps[1].monster.unwrap());
+        assert_eq!(h.state.quest_log.pouch(13122), 1);
+        // The last step: the chain's gates refuse (no Monk here), nothing
+        // is taken and the quest waits.
+        assert!(chain_talk(&mut h.state, 236, "Oggbi", oggbi));
+        assert_eq!(h.state.quest_log.status(1, 51), ql::Status::Accepted);
+        assert_eq!(h.state.quest_log.pouch(13122), 1);
+        assert!(!h.state.artifacts.claimed(Chain::Monk, Piece::Weapon));
+        assert!(crate::artifact_chains::blocker(
+            h.state.career,
+            h.state.inventory,
+            h.state.artifacts,
+            Chain::Monk,
+            Piece::Weapon
+        )
+        .is_some());
+        // The quest route keeps the module's gates.
+        let (mut bag, mut book) = (h.state.inventory, h.state.artifacts);
+        assert!(crate::artifact_chains::claim_by_quest(
+            h.state.career,
+            &mut bag,
+            &mut book,
+            Chain::Monk
+        )
+        .is_err());
+        assert_eq!((bag, book), (h.state.inventory, h.state.artifacts));
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -946,7 +1059,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 20);
+        assert_eq!(ql::chains().len(), 23);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

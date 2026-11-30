@@ -263,6 +263,11 @@ pub struct Chain {
     pub title: Option<u16>,
     pub item: Option<u16>,
     pub key_item: Option<u16>,
+    /// The main job it asks for (retail number).
+    pub job: Option<u8>,
+    /// The artifact chain (`crate::artifact_chains::Chain`) whose weapon
+    /// its last step hands out.
+    pub artifact: Option<u8>,
     pub steps: Vec<Step>,
 }
 
@@ -382,6 +387,8 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     title: opt(f[10], 65535)?.map(|v| v as u16),
                     item: opt(f[11], 65535)?.map(|v| v as u16),
                     key_item: opt(f[12], u32::from(MAX_KEY_ITEM))?.map(|v| v as u16),
+                    job: None,
+                    artifact: None,
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -483,6 +490,20 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 chain.steps.push(step);
             }
+            ("job", 2) | ("artifact", 2) => {
+                let value = num(f[1], 255)? as u8;
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty())
+                    .ok_or_else(|| at("a job or artifact row after its quest row"))?;
+                if f[0] == "job" {
+                    chain.job = Some(value);
+                } else {
+                    crate::artifact_chains::Chain::decode(value)
+                        .map_err(|_| at("artifact chain"))?;
+                    chain.artifact = Some(value);
+                }
+            }
             ("gift", 2) => {
                 let gifts = pairs(f[1], 'x')?;
                 let step = out
@@ -541,7 +562,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
     }
     // A rewarded item is handed over at a resident or point.
     if out.iter().any(|c| {
-        c.item.is_some()
+        (c.item.is_some() || c.artifact.is_some())
             && c.steps
                 .last()
                 .is_some_and(|s| s.monster.is_some() || s.arrive || s.kills > 0)
