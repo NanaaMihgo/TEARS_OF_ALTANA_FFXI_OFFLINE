@@ -118,6 +118,22 @@
 # scripts/quests/bastok/The_Signpost_Marks_the_Spot.lua,
 # scripts/quests/sandoria/Black_Tiger_Skins.lua,
 # scripts/quests/sandoria/The_Medicine_Woman.lua,
+# scripts/zones/Eastern_Adoulin/npcs/Octavien.lua,
+# scripts/zones/Yahse_Hunting_Grounds/npcs/Yahse_Wildflower.lua,
+# scripts/zones/Western_Adoulin/npcs/Jorin.lua,
+# scripts/zones/Western_Adoulin/npcs/Shipilolo.lua,
+# scripts/zones/Mhaura/npcs/Vera.lua,
+# scripts/zones/Selbina/npcs/Isacio.lua,
+# scripts/zones/Mhaura/npcs/Vera.lua,
+# scripts/zones/Selbina/npcs/Isacio.lua,
+# scripts/zones/Norg/npcs/Keal.lua,
+# scripts/zones/Sea_Serpent_Grotto/npcs/qm3.lua,
+# scripts/zones/Port_San_dOria/npcs/Vounebariont.lua,
+# scripts/zones/Northern_San_dOria/npcs/Pagisalis.lua,
+# scripts/zones/Windurst_Waters/npcs/Maysoon.lua,
+# scripts/zones/Windurst_Woods/npcs/Tapoh_Lihzeh.lua,
+# scripts/zones/Port_Windurst/npcs/Tohopka.lua,
+# scripts/zones/West_Sarutabaruta/npcs/Twinkle_Tree.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -388,6 +404,10 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (Black Tiger Skins).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Its Not Your Vault, Undying Flames).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1232,3 +1252,35 @@ step	231	Abeaule	613	-	any
 step	230	Amaura	636	-	any
 step	230	Amaura	637	920x1 642x1 846x1	any
 step	231	Abeaule	614	-	any
+quest	9	119	Children of the Rune	30	-	-	0	-	0	-	-	-
+step	257	Octavien	23	-	any
+step	260	Yahse_Wildflower	-	-	any
+step	257	Octavien	26	-	any
+quest	9	77	The Old Man and the Harpoon	0	-	-	0	15	30	-	-	-
+step	256	Jorin	2540	-	any
+step	256	Shipilolo	2543	-	any
+step	256	Jorin	2542	-	any
+quest	4	24	Elder Memories	0	-	-	0	-	0	-	-	-
+step	248	Isacio	111	-	any
+step	248	Isacio	117	539x1	any
+quest	4	10	The Old Lady	0	-	-	0	-	0	-	-	-
+step	249	Vera	131	-	any
+step	249	Vera	135	542x1	any
+step	249	Vera	136	541x1	any
+step	249	Vera	137	540x1	any
+quest	5	137	Its Not Your Vault	0	5:3	-	0	5	50	-	-	-
+step	252	Keal	36	-	any
+step	176	qm3	-	-	any
+step	252	Keal	38	-	any
+quest	0	117	Thick Shells	0	0:2	-	750	0	30	71	-	-
+step	232	Vounebariont	516	-	any
+step	232	Vounebariont	514	889x5	any
+quest	0	26	Undying Flames	0	-	-	0	0	30	62	-	-
+step	231	Pagisalis	562	-	any
+step	231	Pagisalis	563	913x2	any
+quest	2	51	Hoist the Jelly Roger	0	-	-	0	2	30	-	-	-
+step	238	Maysoon	10000	-	any
+step	238	Maysoon	10001	4508x1	any
+quest	2	60	Paying Lip Service	0	-	-	200	2	60	140	-	-
+step	241	Tapoh_Lihzeh	477	-	any
+step	241	Tapoh_Lihzeh	479	912x3	any
