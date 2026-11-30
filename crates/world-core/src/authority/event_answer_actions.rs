@@ -40,7 +40,7 @@ pub(super) fn answer(
     let resident = state.resident_talk.map(|c| c.serial);
     let Some(pending) = state.event_answer.take_if(|p| {
         (p.zone, p.event) == (zone, event)
-            && if p.otherwise == Otherwise::TitleChanger {
+            && if matches!(p.otherwise, Otherwise::TitleChanger | Otherwise::MapVendor) {
                 Some(p.serial) == resident
             } else {
                 Some(p.serial) == serial
@@ -103,6 +103,13 @@ pub(super) fn answer(
         Otherwise::TitleChanger => {
             if played {
                 change_title(state, pending.actor, event, option);
+            }
+        }
+        Otherwise::MapVendor => {
+            // One answer per confirmed purchase; the menu stays open (the
+            // pending answer is kept) until an answer that buys nothing.
+            if played && super::quest_log_actions::buy_map(state, option) {
+                state.event_answer = Some(pending);
             }
         }
         Otherwise::Pawprint(p) => {

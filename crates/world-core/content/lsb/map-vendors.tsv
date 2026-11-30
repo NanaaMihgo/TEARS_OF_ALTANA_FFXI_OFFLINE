@@ -1,0 +1,94 @@
+# Tears of Altana Offline: LandSandBoat's map vendors and the maps they sell (world_core::map_vendors).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/globals/maps.lua (each
+# vendor's menu event; each map's menu number, key item and price) and
+# scripts/enum/key_item.lua (key item numbers); the vendors' zones are their
+# rows of content/lsb/npc-list.tsv.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# data only (no Lua code); see NOTICE and docs/research/provenance.md.
+# Modified: converted to rows.
+# Rows: vendor  zone  npc  event   |   map  menu_number  key_item  price
+vendor	247	Ashu_Bolkhomo	1006
+vendor	231	Elesca	567
+vendor	235	Karine	210
+vendor	248	Lombaria	500
+vendor	249	Ludwig	500
+vendor	240	Mhoji_Roccoruh	10000
+vendor	241	Pehki_Machumaht	10000
+vendor	245	Promurouve	10000
+vendor	236	Rex	115
+vendor	50	Riyadahf	563
+vendor	244	Rusese	10000
+vendor	230	Violitte	595
+map	0	385	200
+map	1	386	200
+map	2	387	200
+map	3	388	600
+map	4	397	600
+map	5	404	600
+map	6	405	3000
+map	7	429	3000
+map	8	395	200
+map	9	406	600
+map	10	407	600
+map	11	408	600
+map	12	409	3000
+map	13	399	600
+map	14	415	3000
+map	15	430	3000
+map	16	389	3000
+map	17	400	3000
+map	18	402	3000
+map	19	413	3000
+map	20	390	3000
+map	21	391	600
+map	22	392	600
+map	23	393	600
+map	24	394	3000
+map	25	396	3000
+map	26	398	600
+map	27	401	3000
+map	28	403	3000
+map	29	410	3000
+map	30	411	3000
+map	31	412	3000
+map	32	414	3000
+map	33	416	3000
+map	34	417	3000
+map	35	418	3000
+map	36	419	3000
+map	37	420	3000
+map	38	421	3000
+map	39	422	3000
+map	40	423	3000
+map	41	424	3000
+map	42	425	3000
+map	43	426	3000
+map	44	427	3000
+map	45	428	3000
+map	46	431	3000
+map	47	432	3000
+map	48	433	3000
+map	49	434	3000
+map	50	435	3000
+map	51	440	3000
+map	52	441	3000
+map	53	442	3000
+map	54	443	3000
+map	55	444	3000
+map	56	445	3000
+map	57	446	3000
+map	58	1856	600
+map	59	1857	3000
+map	60	1858	3000
+map	61	1859	3000
+map	62	1860	3000
+map	63	1861	3000
+map	64	1862	3000
+map	65	1863	3000
+map	66	1864	3000
+map	67	1865	3000
+map	68	1874	3000
+map	69	1879	30000
+map	70	1881	30000
+map	71	1883	30000

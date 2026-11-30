@@ -80,6 +80,27 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(row) = crate::lsb_npcs::row(actor).filter(|r| r.zone == zone) else {
         return false;
     };
+    // A map vendor's menu.
+    if let Some(vendor) = crate::map_vendors::vendor(row.zone, row.name) {
+        // The maps held: the ledger's, and the engine's own Map of Norg.
+        let (ledger, norg) = (
+            state.quest_log,
+            state.key_items.has(crate::key_items::KeyItem::MapOfNorg),
+        );
+        let params = crate::map_vendors::masks(|key| {
+            ledger.has_key(key) || (norg && key == crate::map_vendors::MAP_OF_NORG)
+        });
+        play_with(state, row.zone, actor, vendor.event, params);
+        state.event_answer = Some(crate::event_answer::Pending {
+            zone: row.zone,
+            event: vendor.event,
+            serial: state.resident_talk.map_or(0, |c| c.serial),
+            actor,
+            keeps: crate::event_answer::Keeps::IsNot(i32::MIN),
+            otherwise: crate::event_answer::Otherwise::MapVendor,
+        });
+        return true;
+    }
     let here = |at: &(u16, String, u16)| at.0 == row.zone && at.1 == row.name;
     // Hand in first: an open quest whose items are held.
     for quest in ql::table().iter().filter(|q| here(&q.end)) {
@@ -398,6 +419,28 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
                 })
         })
         .collect()
+}
+
+/// A map vendor's answer `option`: a confirmed purchase is paid and the map
+/// kept as a key item. Returns whether the answer was a purchase (bought or
+/// refused), so the menu stays open for the next.
+pub(super) fn buy_map(state: &mut State, option: i32) -> bool {
+    let Some(map) = crate::map_vendors::purchase(option) else {
+        return false;
+    };
+    let now = state.clock.ticks();
+    let norg = map.key_item == crate::map_vendors::MAP_OF_NORG
+        && state.key_items.has(crate::key_items::KeyItem::MapOfNorg);
+    let line = if norg || state.quest_log.has_key(map.key_item) {
+        "You already hold that map."
+    } else if !state.wallet.debit(map.price) {
+        "You do not have enough gil for that map."
+    } else {
+        state.quest_log.buy_key(map.key_item);
+        "You buy a map (F4 lists your key items)."
+    };
+    state.battle.push(now, Kind::LimitBreakEvent(line));
+    true
 }
 
 /// Hand a step's items over: the pouch's, or the bag's and satchel's (one
@@ -887,7 +930,8 @@ mod tests {
     fn a_step_hands_out_items_the_next_steps_take() {
         let forge = ql::chain(5, 129).unwrap();
         assert_eq!(forge.steps[1].gifts, vec![(1151, 1)]);
-        assert_eq!(forge.steps[0].params[..2], [1153, 1152]);
+        assert_eq!(forge.steps[0].params[..3], [1153, 1152, 1153]);
+        assert!(ql::message_items().contains(&1152) && ql::message_items().contains(&17809));
         assert!(ql::pouch_item(1151) && ql::pouch_item(1153) && !ql::pouch_item(1021));
         let mut h = host(252);
         let (jaucribaix, aeka) = (resident(252, "Jaucribaix"), resident(252, "Aeka"));
@@ -896,7 +940,7 @@ mod tests {
         assert_eq!(h.state.quest_log.pouch(1151), 1);
         assert!(matches!(
             h.state.resident_talk.unwrap().show,
-            Show::Event { event: 44, params } if params[..2] == [1152, 1151]
+            Show::Event { event: 44, params } if params[..3] == [1152, 1151, 1152]
         ));
         // The ??? of Konschtat takes the steel; the Forger yields the bomb steel.
         let l = &mut h.state.quest_log;
@@ -1024,6 +1068,47 @@ mod tests {
         )
         .is_err());
         assert_eq!((bag, book), (h.state.inventory, h.state.artifacts));
+    }
+
+    /// Elesca of Port San d'Oria sells maps through her owned menu: its
+    /// masks hide the maps held, and each confirmed purchase is an answer.
+    #[test]
+    fn a_map_vendor_sells_maps_as_key_items() {
+        use crate::authority::event_answer_actions::answer;
+        let mut h = host(231);
+        let elesca = resident(231, "Elesca");
+        assert!(talk(&mut h.state, elesca));
+        let cue = h.state.resident_talk.unwrap();
+        assert!(matches!(cue.show, Show::Event { event: 567, params } if params[..3] == [0, 0, 0]));
+        assert!(h.state.event_answer.is_some());
+        // No gil: the purchase is refused, the menu stays open.
+        let gil = h.state.wallet.gil();
+        assert_eq!(gil, 0);
+        assert!(answer(&mut h.state, 231, 567, true, 1, 0));
+        assert!(!h.state.quest_log.has_key(385) && h.state.event_answer.is_some());
+        // With gil: the San d'Oria area map (number 0, 200 gil).
+        assert!(h.state.wallet.credit(1000));
+        assert!(answer(&mut h.state, 231, 567, true, 1, 0));
+        assert!(h.state.quest_log.has_key(385));
+        assert_eq!(h.state.wallet.gil(), 800);
+        // Again: already held, nothing paid.
+        assert!(answer(&mut h.state, 231, 567, true, 1, 0));
+        assert_eq!(h.state.wallet.gil(), 800);
+        // Map 3 (the Jeuno area, 600 gil), then the menu closes.
+        assert!(answer(&mut h.state, 231, 567, true, 3 << 16 | 1, 0));
+        assert_eq!(h.state.wallet.gil(), 200);
+        assert!(answer(&mut h.state, 231, 567, true, 0, 0));
+        assert!(h.state.event_answer.is_none());
+        assert!(!answer(&mut h.state, 231, 567, true, 1, 0), "closed");
+        // The next visit's masks hide both.
+        assert!(talk(&mut h.state, elesca));
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Event { params, .. } if params[0] == 0b1001
+        ));
+        assert!(ql::pages(&h.state.quest_log, |_| 0)[0]
+            .1
+            .contains("Map of the San Doria Area"));
     }
 
     /// The Old Monument's Poetic Parchment has no engine item: the pouch

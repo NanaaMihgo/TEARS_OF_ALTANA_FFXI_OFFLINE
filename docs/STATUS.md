@@ -94,8 +94,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade
   window: talking while holding the items hands them over. A quest's
-  experience reward is not given, a map obtained this way changes nothing
-  on the map screen yet, and none of this has been played by a person.
+  experience reward is not given, a map changes nothing on the map
+  screen (the engine draws its own map of every area), and none of this
+  has been played by a person. The twelve map vendors sell their maps
+  through their original menu, as key items; the purchases of a visit are
+  settled when the menu closes.
   The fourteen weapon-skill quests run from their original
   resident to their original monster and back (Old Wounds for Savage
   Blade, and so on), simplified: there is no weapon of trials to wear in,

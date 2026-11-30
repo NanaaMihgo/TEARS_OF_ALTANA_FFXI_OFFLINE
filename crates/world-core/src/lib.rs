@@ -101,6 +101,7 @@ pub mod item_use;
 pub mod kazham;
 pub mod kept_gear;
 pub mod kept_uses;
+pub mod map_vendors;
 pub mod meals;
 pub mod medicine;
 pub mod nation_events;

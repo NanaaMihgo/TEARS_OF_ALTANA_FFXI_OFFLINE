@@ -59,6 +59,10 @@ pub enum Otherwise {
     /// title chosen; it is made current and its cost paid. The pending
     /// answer's serial is the resident talk's, not the maw channel's.
     TitleChanger,
+    /// A map vendor's menu (`crate::map_vendors`): each answer is one
+    /// confirmed purchase (an event update's option); an answer that buys
+    /// nothing closes the menu. Named on the resident channel.
+    MapVendor,
     /// re861: a Regal Pawprints minigame (WotG mission 18): the answer
     /// wins its status bit when the event ran long enough
     /// (`crate::wotg::Pawprint::wins`); the talk applied nothing.

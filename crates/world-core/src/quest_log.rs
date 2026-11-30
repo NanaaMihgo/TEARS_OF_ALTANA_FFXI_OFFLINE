@@ -654,6 +654,22 @@ pub fn colour(weather: u8) -> Option<u8> {
     }
 }
 
+/// The items the quests' events name through their parameters (the events
+/// cache keeps their owned names): a step's parameters that are item
+/// numbers (256 and up; smaller values are counts and options).
+pub fn message_items() -> Vec<u32> {
+    let mut out: Vec<u32> = chains()
+        .iter()
+        .flat_map(|c| &c.steps)
+        .flat_map(|s| s.params)
+        .filter_map(|p| u32::try_from(p).ok())
+        .filter(|p| (256..65536).contains(p))
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// Whether Vana'diel minute-of-day `minute` is night for a step (21:30 to
 /// 5:40, LandSandBoat's Save My Son).
 pub fn night(minute: u32) -> bool {
@@ -1294,6 +1310,10 @@ impl Ledger {
             .iter()
             .position(|(k, s)| *s > 0 && *k == chain.key())
             .map_or(0, |i| self.counts[i])
+    }
+    /// A key item bought (a map of `crate::map_vendors`).
+    pub fn buy_key(&mut self, key: u16) {
+        self.grant_key(key);
     }
     fn take_key(&mut self, key: u16) {
         if key <= MAX_KEY_ITEM {

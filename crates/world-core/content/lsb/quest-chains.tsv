@@ -54,6 +54,9 @@
 #          AF1_QUEST_LEVEL).
 #   step   zone  target  event|-  trade(item x count|-)  when(any|night)  [params]
 #          params: up to eight event parameters (the item numbers its lines name).
+#          ENGINE-AUTHORED: where LandSandBoat passes an item first, it is
+#          repeated third, where the engine's event text reads it (checked on
+#          the owned Norg 25, 29, 40 and 44 with `event_run`).
 #   gift   item x count ...: items the step before it hands over.
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
@@ -180,20 +183,20 @@ arrive	172	130
 kills	100
 arrive	147	121
 quest	5	129	Forge Your Destiny	30	-	-	0	5	30	193	-	1749
-step	252	Jaucribaix	25	-	any	1153,1152
-step	252	Aeka	44	-	any	1152,1151
+step	252	Jaucribaix	25	-	any	1153,1152,1153
+step	252	Aeka	44	-	any	1152,1151,1152
 gift	1151x1
 step	108	qm2	-	1151x1	any
 hunt	108	Forger	17219999
 gift	1152x1
-step	252	Ranemaud	40	-	any	1153,1198
+step	252	Ranemaud	40	-	any	1153,1198,1153
 gift	1198x1
 step	121	qm2	-	1021x1	any
 hunt	121	Guardian_Treant	17272838
 step	121	qm2	-	1198x1	any
 gift	1153x1
 step	252	Jaucribaix	27	1152x1 1153x1	any
-step	252	Jaucribaix	29	-	any	17809
+step	252	Jaucribaix	29	-	any	17809,0,17809
 quest	7	6	A Little Knowledge	30	-	-	0	-	0	535	-	1757
 step	175	Erlene	10	-	any	1
 step	171	Tucker	6	-	any
@@ -210,8 +213,8 @@ step	50	Waoud	60	-	any
 step	50	Waoud	65	-	any	0,0,0,0,0,0,3
 step	191	qm2	110	-	any
 gift	553x1
-step	50	Waoud	67	553x1	any	553
-arrive	68	3	553
+step	50	Waoud	67	553x1	any	553,0,553
+arrive	68	3	553,0,553
 quest	0	93	The Holy Crest	30	-	-	0	0	30	192	-	-
 step	232	Arminibit	24	-	any
 step	167	Novalmauge	6	-	any

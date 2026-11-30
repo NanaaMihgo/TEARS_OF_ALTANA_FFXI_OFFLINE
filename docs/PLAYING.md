@@ -114,6 +114,9 @@ Settings > Controls has the stick deadzone and invert Y.
   fame with that town, which other quests need. The journal (F4) has a
   Fame page and a page for each quest you have begun, with what it still
   needs. Only twelve quests work this way so far (see STATUS).
+- **Maps.** The map vendors of the towns sell area maps through their
+  original menu. A map is a key item listed on the journal's Fame page; the
+  F2 map does not need one.
 - **Weapon-skill quests.** At the level cap, with enough skill in a weapon,
   the weapon's master (Curilla for swords, Iron Eater for great axes, and
   so on) hands you a map to the Annals of Truth. Defeat the monster that

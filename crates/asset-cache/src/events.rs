@@ -619,10 +619,13 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
         }
     }
     // Gate N1: also the items the owned mission events name.
+    // And the items the quest log's events name (`world_core::quest_log`).
+    let quest_items = world_core::quest_log::message_items();
     for &id in world_core::opening::MESSAGE_ITEMS
         .iter()
         .chain(world_core::nation_events::MESSAGE_ITEMS)
         .chain(world_core::sandoria_events::MESSAGE_ITEMS)
+        .chain(&quest_items)
     {
         // Gate N2: ids from 4096 are usable items (their own table).
         let kind = formats::item_record::Kind::of(id);
@@ -651,11 +654,16 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
     // re781: the key items the owned mission events name, from the owned
     // key-item table, in the item table under `text::KEY_ITEM` + id (and
     // `KEY_ITEM_WITH_ARTICLE` + id after the article its row names).
-    let keys = world_core::sandoria_events::MESSAGE_KEY_ITEMS;
+    // The maps the vendors' menus name (`world_core::map_vendors`).
+    let keys: Vec<u32> = world_core::sandoria_events::MESSAGE_KEY_ITEMS
+        .iter()
+        .copied()
+        .chain(world_core::map_vendors::key_items())
+        .collect();
     if !keys.is_empty() {
         let bytes = read(formats::key_item::SLOT as u32)?.ok_or("no owned key-item table")?;
         let table = formats::key_item::decode(&bytes).map_err(|e| e.to_string())?;
-        for &id in keys {
+        for id in keys {
             let Some(row) = table.iter().find(|k| k.id == id) else {
                 log::warn!("key item {id}: no owned name");
                 continue;

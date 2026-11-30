@@ -5505,6 +5505,26 @@ impl App {
             }
             // re828: an offer's answer (zone work 0x1001) goes back to the
             // host, which keeps or replaces what the talk applied.
+            // A map vendor's menu (`world_core::map_vendors`): each purchase
+            // the player confirmed was an event update; each goes back as an
+            // answer before the closing one.
+            if state.awaits_answer(ended.request.zone, ended.request.event)
+                && u16::try_from(ended.request.zone)
+                    .is_ok_and(|z| world_core::map_vendors::menu(z, ended.request.event))
+            {
+                for option in ended.player.updates_sent() {
+                    if world_core::map_vendors::purchase(*option).is_some() {
+                        state.event_answer(
+                            ended.request.zone,
+                            ended.request.event,
+                            true,
+                            *option,
+                            0,
+                        );
+                    }
+                }
+                state.event_answer(ended.request.zone, ended.request.event, true, 0, 0);
+            }
             if state.awaits_answer(ended.request.zone, ended.request.event) {
                 let option = ended.player.zone_work(1);
                 log::info!(

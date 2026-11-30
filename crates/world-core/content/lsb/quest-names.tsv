@@ -5,7 +5,7 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
 # Modified: only the traded items the engine has no item for, the key items of
-# the weapon-skill quests (343-345) and the key
+# the weapon-skill quests (343-345), the maps of map-vendors.tsv and the key
 # items quests.tsv rewards; names in title case.
 # Columns: kind(item|key)  id  name
 item	560	Zeruhn Soot
@@ -42,3 +42,72 @@ key	1749	Job Gesture: Samurai
 key	1757	Job Gesture: Scholar
 key	1753	Job Gesture: Blue Mage
 key	1752	Job Gesture: Summoner
+key	385	Map of the San Doria Area
+key	386	Map of the Bastok Area
+key	387	Map of the Windurst Area
+key	388	Map of the Jeuno Area
+key	397	Map of Ordelles Caves
+key	404	Map of Ghelsba
+key	405	Map of Davoi
+key	429	Map of Carpenters Landing
+key	395	Map of the Zeruhn Mines
+key	406	Map of the Palborough Mines
+key	407	Map of Beadeaux
+key	408	Map of Giddeus
+key	409	Map of Castle Oztroja
+key	399	Map of the Maze of Shakhrami
+key	415	Map of the Litelor Region
+key	430	Map of Bibiki Bay
+key	389	Map of Qufim Island
+key	400	Map of the Eldieme Necropolis
+key	402	Map of the Garlaige Citadel
+key	413	Map of the Elshimo Regions
+key	391	Map of King Ranperres Tomb
+key	393	Map of the Horutoto Ruins
+key	394	Map of Bostaunieux Oubliette
+key	396	Map of the Toraimarai Canal
+key	398	Map of the Gusgen Mines
+key	401	Map of the Crawlers Nest
+key	403	Map of the Ranguemont Pass
+key	411	Map of Feiyin
+key	412	Map of Castle Zvahl
+key	414	Map of the Kuzotz Region
+key	416	Map of the Ruaun Gardens
+key	417	Map of Norg
+key	418	Map of Temple of Uggalepih
+key	419	Map of the Den of Rancor
+key	420	Map of the Korroloka Tunnel
+key	421	Map of the Kuftal Tunnel
+key	422	Map of the Boyahda Tree
+key	423	Map of Velugannon Palace
+key	424	Map of Ifrits Cauldron
+key	425	Map of the Quicksand Caves
+key	426	Map of Sea Serpent Grotto
+key	427	Map of the Vollbow Region
+key	428	Map of Labyrinth of Onzozo
+key	431	Map of the Uleguerand Range
+key	432	Map of the Attohwa Chasm
+key	433	Map of Psoxja
+key	434	Map of Oldton Movalpolos
+key	435	Map of Newton Movalpolos
+key	440	Map of Tavnazia
+key	441	Map of the Aqueducts
+key	442	Map of the Sacrarium
+key	443	Map of Cape Riverne
+key	444	Map of Altaieu
+key	445	Map of Huxzoi
+key	446	Map of Ruhmet
+key	1856	Map of Al Zahbi
+key	1857	Map of Nashmau
+key	1858	Map of Wajaom Woodlands
+key	1859	Map of Caedarva Mire
+key	1860	Map of Mount Zhayolm
+key	1861	Map of Aydeewa Subterrane
+key	1862	Map of Mamook
+key	1863	Map of Halvung
+key	1864	Map of Arrapago Reef
+key	1865	Map of Alzadaal Ruins
+key	1874	Map of Bhaflau Thickets
+key	1879	Map of Vunkerl Inlet
+key	1881	Map of Grauberg
+key	1883	Map of Fort Karugo Narugo

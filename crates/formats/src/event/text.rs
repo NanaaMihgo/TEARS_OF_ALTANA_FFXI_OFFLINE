@@ -543,13 +543,20 @@ impl Context {
         };
         u16::try_from(self.slot(n)?).ok()
     }
+    /// Numeric parameter `n` of a number, item or key-item segment: the
+    /// same slots as a title's ([`Self::slot`]). A long menu's rows name
+    /// their key items and prices through slots 8 and up (the map vendors'
+    /// sixteen rows a page: owned Port San d'Oria 567).
+    fn number(&self, n: u8) -> Option<i32> {
+        self.slot(u16::from(n))
+    }
     fn item(&self, slot: u8) -> Option<&(String, bool)> {
-        let id = *self.numbers.get(slot as usize)?;
+        let id = self.number(slot)?;
         self.items.get(&id)
     }
     /// re781: the key item named through parameter `slot`.
     fn key_item(&self, slot: u8, article: bool) -> Option<&(String, bool)> {
-        let id = *self.numbers.get(slot as usize)?;
+        let id = self.number(slot)?;
         if !(0..KEY_ITEM_IDS).contains(&id) {
             return None;
         }
@@ -564,7 +571,8 @@ impl Context {
     fn key_item_slot(&self, slot: u8, flags: &[u8], article: bool) -> u8 {
         flags
             .first()
-            .filter(|f| (0x81..=0x87).contains(*f))
+            // Parameters 1-7, and 8-32 of a long menu's rows.
+            .filter(|f| (0x81..=0xA0).contains(*f))
             .map(|f| f - 0x80)
             .filter(|n| self.key_item(*n, article).is_some())
             .unwrap_or(slot)
@@ -704,11 +712,11 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             Token::PlayerName => push(&ctx.player, &mut page, &mut option, in_choice),
             Token::SpeakerName => push(&ctx.speaker, &mut page, &mut option, in_choice),
             Token::Number(n) => {
-                let v = ctx.numbers.get(*n as usize).copied().unwrap_or(0);
+                let v = ctx.number(*n).unwrap_or(0);
                 push(&v.to_string(), &mut page, &mut option, in_choice)
             }
             Token::Pick { slot, options } => {
-                let v = ctx.numbers.get(*slot as usize).copied().unwrap_or(0);
+                let v = ctx.number(*slot).unwrap_or(0);
                 let s = options
                     .get(v.max(0) as usize)
                     .or(options.first())
