@@ -91,6 +91,9 @@ pub struct Rules {
     /// Whether an advanced job must be earned by its original quest
     /// (`crate::quest_log`; off by default: every job is open).
     job_quests: bool,
+    /// Whether the local map of an area that has a map of its own is shown
+    /// only once that map is held (`crate::map_vendors`; off by default).
+    owned_maps: bool,
 }
 impl Default for Rules {
     fn default() -> Self {
@@ -118,6 +121,7 @@ impl Rules {
         craft_limit: crate::crafting::CraftLimit::None,
         fishing_limit: crate::fishing::FatigueLimit::None,
         job_quests: false,
+        owned_maps: false,
     };
     /// The host's validation: each requested percent clamped to its range.
     /// Enemy and notorious monster HP stay 1x ([`Rules::with_hp`]).
@@ -146,6 +150,7 @@ impl Rules {
             craft_limit: crate::crafting::CraftLimit::None,
             fishing_limit: crate::fishing::FatigueLimit::None,
             job_quests: false,
+            owned_maps: false,
         }
     }
     /// re809: these rules with ordinary enemy and notorious monster HP
@@ -223,6 +228,17 @@ impl Rules {
         .with_craft_limit(self.craft_limit)
         .with_fishing_limit(self.fishing_limit)
         .with_job_quests(self.job_quests)
+        .with_owned_maps(self.owned_maps)
+    }
+    /// These rules with an area's own map needed for its local map, or not.
+    pub fn with_owned_maps(self, on: bool) -> Self {
+        Self {
+            owned_maps: on,
+            ..self
+        }
+    }
+    pub fn owned_maps(self) -> bool {
+        self.owned_maps
     }
     /// These rules with the advanced jobs behind their original quests, or
     /// open.

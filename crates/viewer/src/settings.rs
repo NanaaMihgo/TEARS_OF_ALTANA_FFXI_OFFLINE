@@ -1619,6 +1619,9 @@ pub struct RulesSettings {
     /// Whether an advanced job must be earned by its original quest
     /// (`world_core::quest_log`; off: every job is open).
     pub job_quests: bool,
+    /// Whether the F2 map of an area that has a map of its own needs that
+    /// map (`world_core::map_vendors`; off: every area's map shows).
+    pub owned_maps: bool,
     /// re916: the fishing daily limit (None by default). Written as the
     /// [`FISHING_LIMIT_DIRECTIVE`] line, which older builds read as a
     /// comment.
@@ -1636,6 +1639,8 @@ pub const CRAFT_LIMIT_DIRECTIVE: &str = "#! craft_limit";
 /// The job quests' line in `settings.toml`, a directive like the craft
 /// limit's: written only when on, and a comment to older builds.
 pub const JOB_QUESTS_DIRECTIVE: &str = "#! job_quests";
+/// The owned maps' line, a directive like the job quests'.
+pub const OWNED_MAPS_DIRECTIVE: &str = "#! owned_maps";
 impl Default for RulesSettings {
     fn default() -> Self {
         Self {
@@ -1653,6 +1658,7 @@ impl Default for RulesSettings {
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::None,
             job_quests: false,
+            owned_maps: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
     }
@@ -1675,6 +1681,7 @@ impl RulesSettings {
         .with_craft_limit(self.craft_limit)
         .with_fishing_limit(self.fishing_limit)
         .with_job_quests(self.job_quests)
+        .with_owned_maps(self.owned_maps)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -2036,6 +2043,12 @@ pub fn serialize(s: &Settings) -> String {
             "# advanced jobs need their original quests (true | false); older builds read the next line as a comment.\n{JOB_QUESTS_DIRECTIVE} = true\n"
         ));
     }
+    // Likewise the owned maps, when on.
+    if r.owned_maps {
+        out.push_str(&format!(
+            "# an area's own map is needed for its F2 map (true | false); older builds read the next line as a comment.\n{OWNED_MAPS_DIRECTIVE} = true\n"
+        ));
+    }
     // re916: likewise the fishing daily limit.
     if r.fishing_limit != world_core::fishing::FatigueLimit::None {
         out.push_str(&format!(
@@ -2199,6 +2212,23 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     rest.trim()
                 )
             })?;
+            continue;
+        }
+        // The owned maps' directive line (a comment to older builds).
+        if let Some(rest) = raw.trim().strip_prefix(OWNED_MAPS_DIRECTIVE) {
+            if section != "rules" {
+                return Err(format!("line {line_no}: owned_maps outside [rules]"));
+            }
+            s.rules.owned_maps = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") => true,
+                Some("false") => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: owned_maps = {} is not a valid value",
+                        rest.trim()
+                    ))
+                }
+            };
             continue;
         }
         // The job quests' directive line (a comment to older builds).
@@ -2655,6 +2685,7 @@ mod tests {
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::Retail,
             job_quests: true,
+            owned_maps: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
         let text = serialize(&s);
@@ -2917,6 +2948,7 @@ mod tests {
                 auction_house: true,
                 craft_limit: world_core::crafting::CraftLimit::None,
                 job_quests: false,
+                owned_maps: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }
         );

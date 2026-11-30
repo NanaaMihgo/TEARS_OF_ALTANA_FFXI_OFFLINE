@@ -96,6 +96,7 @@ skill_ups = 100                 # 50 .. 1000
 aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
 #! job_quests = true            # advanced jobs need their original quests (default: off, the line absent)
+#! owned_maps = true            # an area with a map of its own shows its F2 map only once that map is held (default: off)
 ```
 
 `interface.toml` keys: `interface_style` (classic | modern), `field_panels`,

@@ -2940,11 +2940,36 @@ impl App {
     }
     /// Whether the terrain map is open (re837: per field presentation).
     fn map_shown(&self) -> bool {
-        if self.retail_field() {
+        let open = if self.retail_field() {
             self.map_open
         } else {
             self.show_map
+        };
+        open && !self.map_withheld()
+    }
+    /// With the owned maps setting on, the local map of an area that has a
+    /// map of its own is withheld until that map is held
+    /// (`world_core::map_vendors`).
+    fn map_withheld(&self) -> bool {
+        if !self.settings.rules.owned_maps {
+            return false;
         }
+        let Some(Mode::Play { state, .. }) = &self.mode else {
+            return false;
+        };
+        let norg = state
+            .key_items
+            .has(world_core::key_items::KeyItem::MapOfNorg);
+        state
+            .area
+            .as_ref()
+            .map(|a| a.binding().area_ordinal)
+            .is_some_and(|zone| {
+                world_core::map_vendors::withheld(zone, |key| {
+                    state.quest_log.has_key(key)
+                        || (norg && key == world_core::map_vendors::MAP_OF_NORG)
+                })
+            })
     }
     /// re693: interactive launches read and write the player's settings;
     /// every verification target and offline mode keeps the defaults.

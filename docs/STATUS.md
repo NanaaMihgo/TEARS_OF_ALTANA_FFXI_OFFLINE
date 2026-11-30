@@ -95,7 +95,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   three of them hand out a map). There is no trade
   window: talking while holding the items hands them over. A quest's
   experience reward is not given, a map changes nothing on the map
-  screen (the engine draws its own map of every area), and none of this
+  screen unless the `owned_maps` setting is turned on: then the F2 map of
+  an area that has a map of its own name (most dungeons and beastmen
+  strongholds) shows only once that map is held; areas under a regional
+  map, and the minimap, are not affected, and none of this
   has been played by a person. The twelve map vendors sell their maps
   through their original menu, as key items; the purchases of a visit are
   settled when the menu closes.

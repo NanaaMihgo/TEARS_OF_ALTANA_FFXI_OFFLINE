@@ -126,6 +126,49 @@ pub fn purchase(option: i32) -> Option<&'static Map> {
     table().maps.get(usize::try_from(option >> 16).ok()?)
 }
 
+/// The map of area `zone`, when a map bears that area's own name ("Map of
+/// the Dangruf Wadi" for Dangruf Wadi). ENGINE-AUTHORED from the two names
+/// (the map's LandSandBoat name, the area's owned name): a regional map
+/// (the San d'Oria area, the Kuzotz region ...) names no single area, so the
+/// areas it covers have none here.
+pub fn map_of(zone: u16) -> Option<&'static Map> {
+    static BY_ZONE: OnceLock<std::collections::BTreeMap<u16, usize>> = OnceLock::new();
+    let by_zone = BY_ZONE.get_or_init(|| {
+        let plain = |s: &str| {
+            s.to_lowercase()
+                .replace("the ", "")
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .collect::<String>()
+        };
+        let maps: Vec<(String, usize)> = table()
+            .maps
+            .iter()
+            .enumerate()
+            .filter_map(|(i, m)| {
+                let name = crate::quest_log::key_item_name(m.key_item);
+                name.strip_prefix("Map of ").map(|n| (plain(n), i))
+            })
+            .collect();
+        (0..512u16)
+            .filter_map(|zone| {
+                let area = plain(crate::warp_network::area_name(zone)?);
+                maps.iter()
+                    .find(|(n, _)| *n == area)
+                    .map(|(_, i)| (zone, *i))
+            })
+            .collect()
+    });
+    by_zone.get(&zone).map(|i| &table().maps[*i])
+}
+
+/// With the session's owned maps on (`session_rules::Rules::owned_maps`),
+/// whether the local map of `zone` is withheld: the area has a map of its
+/// own and `held` does not hold it.
+pub fn withheld(zone: u16, held: impl Fn(u16) -> bool) -> bool {
+    map_of(zone).is_some_and(|m| !held(m.key_item))
+}
+
 /// The key items the menus name (the events cache keeps their names).
 pub fn key_items() -> impl Iterator<Item = u32> {
     table().maps.iter().map(|m| u32::from(m.key_item))
@@ -170,5 +213,15 @@ mod tests {
         assert_eq!(purchase(72 << 16 | 1), None);
         assert_eq!(purchase(-1), None);
         assert!(parse("map\t1\t385\t200\n").is_err());
+        // An area with a map of its own name: Dangruf Wadi (191, key 392),
+        // Davoi (149), the Maze of Shakhrami (198). A field under a
+        // regional map has none.
+        assert_eq!(map_of(191).map(|m| m.key_item), Some(392));
+        assert!(map_of(149).is_some() && map_of(198).is_some());
+        assert_eq!(map_of(100), None, "West Ronfaure: the San d'Oria area map");
+        assert!(withheld(191, |_| false) && !withheld(191, |k| k == 392));
+        assert!(!withheld(100, |_| false));
+        let own = (0..512u16).filter(|z| map_of(*z).is_some()).count();
+        assert!(own >= 30, "{own}");
     }
 }
