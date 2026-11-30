@@ -10,6 +10,8 @@
 # scripts/quests/bastok/Ayame_and_Kaede.lua, Blade_of_Darkness.lua,
 # WAR_AF1_The_Doorman.lua and MNK_AF1_Ghosts_of_the_Past.lua,
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
+# scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
+# scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -47,8 +49,9 @@
 #   job    n: the main job the quest asks for (retail number); after its quest row.
 #   artifact  chain: ENGINE-AUTHORED. The quest's last step hands out the weapon
 #          of this engine artifact chain (content/campaign/artifact-chains.txt: 1
-#          Warrior, 2 Monk, 5 Red Mage) in place of LandSandBoat's reward item
-#          (the Razor Axe, the Beat Cesti, the Fencing Degen: not items the engine
+#          Warrior, 2 Monk, 3 White Mage, 4 Black Mage, 5 Red Mage) in place of
+#          LandSandBoat's reward item (the Razor Axe, the Beat Cesti, the Blessed
+#          Hammer, the Casting Wand, the Fencing Degen: not items the engine
 #          has), under that chain's own gates; until they are met the last step
 #          waits. The first artifact quests begin at level 40 (LandSandBoat's
 #          AF1_QUEST_LEVEL).
@@ -105,6 +108,11 @@
 # ghost stands while wanted and yields the pendant. The Crimson Trial: the Orc
 # is the one that already stands in the engine's Davoi (content/campaign/
 # nation-enemies.txt) and yields the storage key; the passing key item is not kept.
+# Messenger from Beyond: the ghost stands while wanted and yields the pass.
+# The Three Magi: the ??? of Xarcabard is examined without the Faded Crystal
+# LandSandBoat asks for there (not an item the engine has); the elemental
+# stands while wanted and yields the glowstone; the supporter's title chosen in
+# the first event is not given.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -255,3 +263,18 @@ hunt	149	Purpleflash_Brukdok	17387969
 gift	1103x1
 step	149	Storage_Hole	-	1103x1	any
 step	230	Sharzalion	75	-	any
+quest	0	87	Messenger from Beyond	40	-	-	0	0	20	-	-	-
+job	3
+artifact	3
+step	231	Narcheral	689	-	any
+hunt	103	Marchelute	17199566
+gift	1096x1
+step	231	Narcheral	690	1096x1	any
+quest	2	66	The Three Magi	40	-	-	0	2	20	-	-	-
+job	4
+artifact	4
+step	242	Chumimi	260	-	any	0,613,0,0,0,1104
+step	112	qm1	-	-	any
+hunt	112	Chaos_Elemental	17236201
+gift	1104x1
+step	242	Chumimi	269	1104x1	any

@@ -786,3 +786,5 @@ entity:0108c110	wyvern	318	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Cyra
 entity:010951bd	orc	613	ROM/6/95.DAT	owned	1.00	072529797d58346d	medium	Gavotvut, the monster of a quest of several steps (quest:1:54; world_core::quest_log); LandSandBoat pool look model 613
 entity:010951be	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Barakbok, the monster of a quest of several steps (quest:1:54; world_core::quest_log); LandSandBoat pool look model 614
 entity:010c4131	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Wandering Ghost, the monster of a quest of several steps (quest:1:51; world_core::quest_log); LandSandBoat pool look model 368
+entity:010671ce	shadow	543	ROM/6/44.DAT	owned-layered	1.00	fe7ceb100c6097a6	medium	Marchelute, the monster of a quest of several steps (quest:0:87; world_core::quest_log); LandSandBoat pool look model 543
+entity:010700e9	elemental	442	ROM/5/77.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Chaos Elemental, the monster of a quest of several steps (quest:2:66; world_core::quest_log); LandSandBoat pool look model 442
