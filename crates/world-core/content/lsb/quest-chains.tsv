@@ -107,6 +107,8 @@
 # scripts/quests/sandoria/The_Generals_Secret.lua,
 # scripts/quests/windurst/Curses_Foiled_Again_1.lua,
 # scripts/quests/windurst/Star_Struck.lua,
+# scripts/quests/otherAreas/RQ1_Rycharde_the_Chef.lua,
+# scripts/quests/sandoria/Tigers_Teeth.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -362,6 +364,9 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (The Elevenths Hour, The Dawn of Delectability, Stop Your Whining, The Sahagins Stash, The Generals Secret, Star Struck).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1160,3 +1165,9 @@ step	239	Shantotto	173	880x2 928x1	any
 quest	2	10	Star Struck	0	-	-	0	2	20	-	-	-
 step	239	Koru-Moru	197	-	any
 step	239	Koru-Moru	211	582x1	any
+quest	4	0	Rycharde the Chef	0	-	-	1500	2	120	181	-	-
+step	249	Rycharde	70	-	any
+step	249	Rycharde	74	4359x2	any
+quest	0	23	Tigers Teeth	0	0:3	-	2100	-	30	61	-	-
+step	230	Taumila	574	-	any
+step	230	Taumila	572	884x3	any
