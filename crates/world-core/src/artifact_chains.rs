@@ -597,10 +597,12 @@ pub fn blocker(
         return Some("This artifact piece is already owned");
     }
     if step.key.is_some_and(|key| bag.count(key) == 0) {
-        return Some("The authored chest key is not owned");
+        return Some(NO_KEY);
     }
     None
 }
+
+const NO_KEY: &str = "The authored chest key is not owned";
 
 /// Why this live world evidence cannot earn this piece, without mutating.
 pub fn live_blocker(step: &Step, live: Live<'_>) -> Option<&'static str> {
@@ -665,25 +667,39 @@ pub fn claim(
     Ok(Some(step.item))
 }
 
-/// A chain's weapon earned by its job's original artifact quest
+/// Why an original artifact quest cannot hand `piece` out yet: every gate of
+/// [`blocker`] but the authored chest key (the quest stands in for the
+/// coffer).
+pub fn quest_blocker(
+    career: Career,
+    bag: Bag,
+    book: Book,
+    chain: Chain,
+    piece: Piece,
+) -> Option<&'static str> {
+    blocker(career, bag, book, chain, piece).filter(|r| *r != NO_KEY)
+}
+
+/// A chain's piece earned by its job's original artifact quest
 /// (`crate::quest_log`, a quest of several steps with an `artifact` row):
-/// the one other way a piece is earned. It keeps every gate of [`blocker`]
+/// the one other way a piece is earned. It keeps the gates of [`blocker`]
 /// (the chain's own main job, the piece's level, the campaign pack, the
-/// expanded inventory, once only) and replaces only the authored route's
-/// place: the quest's last step is the evidence. Only the weapon; the armor
-/// keeps its coffers and encounters.
+/// expanded inventory, the weapon first, once only) and replaces only the
+/// authored route's place and chest key: the quest's last step is the
+/// evidence.
 pub fn claim_by_quest(
     career: Career,
     bag: &mut Bag,
     book: &mut Book,
     chain: Chain,
+    piece: Piece,
 ) -> Result<Option<Item>, String> {
     validate_definition()?;
-    let step = step(chain, Piece::Weapon);
-    if book.claimed(chain, Piece::Weapon) {
+    let step = step(chain, piece);
+    if book.claimed(chain, piece) {
         return Ok(None);
     }
-    if let Some(reason) = blocker(career, *bag, *book, chain, Piece::Weapon) {
+    if let Some(reason) = quest_blocker(career, *bag, *book, chain, piece) {
         return Err(reason.into());
     }
     let mut next = *bag;
@@ -691,7 +707,7 @@ pub fn claim_by_quest(
         return Err("No inventory space for the earned artifact piece".into());
     }
     let mut earned = *book;
-    earned.set(chain, Piece::Weapon);
+    earned.set(chain, piece);
     earned.validate()?;
     *bag = next;
     *book = earned;
@@ -966,25 +982,38 @@ mod tests {
             ] {
                 let (mut bag, mut book) = (owned_bag(career), Book::default());
                 let before = (bag, book);
-                assert!(claim_by_quest(career, &mut bag, &mut book, chain).is_err());
+                assert!(claim_by_quest(career, &mut bag, &mut book, chain, Piece::Weapon).is_err());
                 assert_eq!((bag, book), before);
             }
             let career = earned_career(chain.job(), weapon.level);
             let (mut bag, mut book) = (owned_bag(career), Book::default());
             assert_eq!(
-                claim_by_quest(career, &mut bag, &mut book, chain).unwrap(),
+                claim_by_quest(career, &mut bag, &mut book, chain, Piece::Weapon).unwrap(),
                 Some(weapon.item)
             );
             assert!(book.claimed(chain, Piece::Weapon) && bag.count(weapon.item) == 1);
             // Once: a second quest claim, or the authored route after it, is a no-op.
             let before = (bag, book);
             assert_eq!(
-                claim_by_quest(career, &mut bag, &mut book, chain).unwrap(),
+                claim_by_quest(career, &mut bag, &mut book, chain, Piece::Weapon).unwrap(),
                 None
             );
             assert_eq!((bag, book), before);
-            // The armor still needs its own routes.
-            assert!(!book.claimed(chain, Piece::Head));
+            // An armor piece by quest: after the weapon, at its own level,
+            // without its coffer's key.
+            let feet = step(chain, Piece::Feet);
+            let career = earned_career(chain.job(), feet.level.max(weapon.level));
+            let none = Book::default();
+            let mut fresh = owned_bag(career);
+            assert!(
+                claim_by_quest(career, &mut fresh, &mut none.clone(), chain, Piece::Feet).is_err(),
+                "weapon first"
+            );
+            assert_eq!(
+                claim_by_quest(career, &mut bag, &mut book, chain, Piece::Feet).unwrap(),
+                Some(feet.item)
+            );
+            assert!(book.claimed(chain, Piece::Feet) && !book.claimed(chain, Piece::Head));
         }
     }
 

@@ -295,27 +295,13 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         }
         // An artifact quest's last step hands out the engine's own piece:
         // it waits until the artifact module's gates let it be earned.
-        let artifact = chain
-            .artifact
-            .filter(|_| last)
-            .and_then(|c| crate::artifact_chains::Chain::decode(c).ok())
-            .filter(|c| {
-                !state
-                    .artifacts
-                    .claimed(*c, crate::artifact_chains::Piece::Weapon)
-            });
-        if let Some(c) = artifact {
-            if let Some(reason) = crate::artifact_chains::blocker(
-                state.career,
-                state.inventory,
-                state.artifacts,
-                c,
-                crate::artifact_chains::Piece::Weapon,
-            ) {
+        let artifact = match artifact_gate(state, chain, last) {
+            Ok(a) => a,
+            Err(reason) => {
                 state.battle.push(now, Kind::LimitBreakEvent(reason));
                 return true;
             }
-        }
+        };
         // The rewarded item must fit before anything is taken.
         if let Some(item) = chain.item.filter(|_| last) {
             let given = if ql::pouch_item(item) {
@@ -331,31 +317,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 return true;
             }
         }
-        if let Some(c) = artifact {
-            let earned = crate::artifact_chains::claim_by_quest(
-                state.career,
-                &mut state.inventory,
-                &mut state.artifacts,
-                c,
-            );
-            match earned {
-                Ok(Some(_)) => state.battle.push(
-                    now,
-                    Kind::Artifact {
-                        chain: c,
-                        piece: crate::artifact_chains::Piece::Weapon,
-                        earned: true,
-                    },
-                ),
-                Ok(None) => {}
-                // The gates were checked above; a full bag is the rest.
-                Err(_) => {
-                    state.battle.push(
-                        now,
-                        Kind::LimitBreakEvent("Make room for the quest's reward first."),
-                    );
-                    return true;
-                }
+        if let Some((c, piece)) = artifact {
+            if !claim_artifact(state, c, piece) {
+                return true;
             }
         }
         for (item, count) in &step.trade {
@@ -462,6 +426,68 @@ fn give(state: &mut State, gifts: &[(u16, u16)]) {
     }
 }
 
+/// The artifact piece the last step of `chain` hands out, if it is not
+/// earned yet; `Err` with the artifact module's reason while its gates
+/// refuse (the step then waits).
+fn artifact_gate(
+    state: &State,
+    chain: &ql::Chain,
+    last: bool,
+) -> Result<Option<(crate::artifact_chains::Chain, crate::artifact_chains::Piece)>, &'static str> {
+    use crate::artifact_chains as ac;
+    let Some(c) = chain.artifact.filter(|_| last) else {
+        return Ok(None);
+    };
+    let (Ok(c), Ok(piece)) = (
+        ac::Chain::decode(c),
+        ac::Piece::decode(chain.artifact_piece),
+    ) else {
+        return Ok(None);
+    };
+    if state.artifacts.claimed(c, piece) {
+        return Ok(None);
+    }
+    match ac::quest_blocker(state.career, state.inventory, state.artifacts, c, piece) {
+        Some(reason) => Err(reason),
+        None => Ok(Some((c, piece))),
+    }
+}
+
+/// Hand the artifact piece out; `false` (with a log line) when the bag has
+/// no room.
+fn claim_artifact(
+    state: &mut State,
+    chain: crate::artifact_chains::Chain,
+    piece: crate::artifact_chains::Piece,
+) -> bool {
+    let now = state.clock.ticks();
+    match crate::artifact_chains::claim_by_quest(
+        state.career,
+        &mut state.inventory,
+        &mut state.artifacts,
+        chain,
+        piece,
+    ) {
+        Ok(Some(_)) => state.battle.push(
+            now,
+            Kind::Artifact {
+                chain,
+                piece,
+                earned: true,
+            },
+        ),
+        Ok(None) => {}
+        Err(_) => {
+            state.battle.push(
+                now,
+                Kind::LimitBreakEvent("Make room for the quest's reward first."),
+            );
+            return false;
+        }
+    }
+    true
+}
+
 /// A step of `chain` done away from a resident (a defeat, an arrival): the
 /// quest moves on, and a quest that ends there gives its gil and title (a
 /// rewarded item needs a resident's step; `parse_chains` sees to it).
@@ -540,7 +566,23 @@ pub(super) fn arrive(state: &mut State) {
     let Some(chain) = state.quest_log.chain_arrival(zone) else {
         return;
     };
-    let step = &chain.steps[state.quest_log.steps_done(chain)];
+    let done = state.quest_log.steps_done(chain);
+    let step = &chain.steps[done];
+    // An artifact quest that ends on this arrival waits for the gates.
+    match artifact_gate(state, chain, done + 1 >= chain.steps.len()) {
+        Ok(Some((c, piece))) => {
+            if !claim_artifact(state, c, piece) {
+                return;
+            }
+        }
+        Ok(None) => {}
+        Err(reason) => {
+            state
+                .battle
+                .push(state.clock.ticks(), Kind::LimitBreakEvent(reason));
+            return;
+        }
+    }
     move_on(state, chain, "Your quest moves on as you arrive (F4).");
     if let Some(event) = step.event {
         let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
@@ -1075,7 +1117,8 @@ mod tests {
             h.state.career,
             &mut bag,
             &mut book,
-            Chain::Monk
+            Chain::Monk,
+            Piece::Weapon
         )
         .is_err());
         assert_eq!((bag, book), (h.state.inventory, h.state.artifacts));
@@ -1268,7 +1311,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 26);
+        assert_eq!(ql::chains().len(), 28);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

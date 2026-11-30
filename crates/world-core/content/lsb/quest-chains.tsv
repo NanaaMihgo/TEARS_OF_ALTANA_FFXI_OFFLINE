@@ -9,7 +9,8 @@
 # scripts/quests/windurst/The_Fanged_One.lua, SMN_I_Can_Hear_a_Rainbow.lua and
 # THF_AF1_The_Tenshodo_Showdown.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua, Blade_of_Darkness.lua,
-# WAR_AF1_The_Doorman.lua and MNK_AF1_Ghosts_of_the_Past.lua,
+# WAR_AF1_The_Doorman.lua, WAR_AF2_The_Talekeepers_Truth.lua,
+# WAR_AF3_The_Talekeepers_Gift.lua and MNK_AF1_Ghosts_of_the_Past.lua,
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua),
@@ -51,7 +52,10 @@
 #   unlocks  n: the advanced job (retail number) the quest opens in LandSandBoat
 #          (`unlockJob`). The engine reads it only with the session's job quests
 #          setting on (off by default: every job is open).
-#   artifact  chain: ENGINE-AUTHORED. The quest's last step hands out the weapon
+#   artifact  chain  [piece]: ENGINE-AUTHORED. The quest's last step hands out
+#          the weapon (or piece: 2 head, 3 body, 4 hands, 5 legs, 6 feet; the
+#          second and third quests begin at level 50, LandSandBoat's
+#          AF2_QUEST_LEVEL and AF3_QUEST_LEVEL)
 #          of this engine artifact chain (content/campaign/artifact-chains.txt: 1
 #          Warrior, 2 Monk, 3 White Mage, 4 Black Mage, 5 Red Mage, 6 Thief) in
 #          place of LandSandBoat's reward item (the Razor Axe, the Beat Cesti, the
@@ -124,6 +128,9 @@
 # LandSandBoat asks for there (not an item the engine has); the elemental
 # stands while wanted and yields the glowstone; the supporter's title chosen in
 # the first event is not given.
+# The Talekeeper's Truth and The Talekeeper's Gift: the monsters stand while
+# wanted (the Quadav yields the egg), the day's waits are left out, and the Gift
+# ends on arriving in Qufim Island from anywhere.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -313,3 +320,24 @@ fell	147	Quadav
 gift	4569x1
 step	248	Elfriede	10004	4569x1	any	0,184,4569
 step	245	Harnek	10022	-	any
+quest	1	55	The Talekeepers Truth	50	-	1:54	0	1	40	-	-	-
+job	1
+artifact	1	6
+step	234	Phara	154	-	any
+step	234	Deidogg	160	-	any
+step	234	Deidogg	161	-	any
+hunt	143	Ni'Ghu_Nestfender	17363318
+gift	1101x1
+step	234	Deidogg	162	1101x1	any
+step	234	Deidogg	164	1099x1	any
+step	234	Deidogg	165	-	any
+quest	1	56	The Talekeepers Gift	50	-	1:55	0	1	60	218	-	-
+job	1
+artifact	1	3
+step	234	Deidogg	170	-	any
+step	234	Detzo	171	-	any
+step	234	Deidogg	172	4394x1	any
+hunt	127	Picklix_Longindex	17297446
+hunt	127	Moxnix_Nightgoggle	17297447
+hunt	127	Doglix_Muttsnout	17297448
+arrive	126	100

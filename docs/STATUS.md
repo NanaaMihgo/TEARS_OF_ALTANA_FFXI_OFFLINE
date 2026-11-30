@@ -140,8 +140,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   40 and its last step hands out the weapon of the engine's own artifact
   chain (a stand-in item, not the original's) once that chain's level and
   other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
-  Beadeaux, not stolen. The second and third artifact quests and those of
-  the advanced jobs are not carried; all
+  Beadeaux, not stolen. Warrior's second and third quests (The
+  Talekeeper's Truth, The Talekeeper's Gift) hand out its chain's feet and
+  body the same way, without their coffer's key. The other jobs' second
+  and third artifact quests and those of the advanced jobs are not
+  carried; the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, the advanced jobs are
   open from the start unless the `job_quests` setting is turned on (then

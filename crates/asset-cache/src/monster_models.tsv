@@ -788,3 +788,7 @@ entity:010951be	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Barakbok
 entity:010c4131	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Wandering Ghost, the monster of a quest of several steps (quest:1:51; world_core::quest_log); LandSandBoat pool look model 368
 entity:010671ce	shadow	543	ROM/6/44.DAT	owned-layered	1.00	fe7ceb100c6097a6	medium	Marchelute, the monster of a quest of several steps (quest:0:87; world_core::quest_log); LandSandBoat pool look model 543
 entity:010700e9	elemental	442	ROM/5/77.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Chaos Elemental, the monster of a quest of several steps (quest:2:66; world_core::quest_log); LandSandBoat pool look model 442
+entity:0108f176	quadav	644	ROM/6/119.DAT	owned	1.00	5baa5487ae3ea495	high	Ni'Ghu Nestfender, the monster of a quest of several steps (quest:1:55; world_core::quest_log); LandSandBoat pool look model 644
+entity:0107f026	goblin	505	ROM/6/10.DAT	owned	1.00	dae86ca66aafc98f	medium	Picklix Longindex, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 505
+entity:0107f027	goblin	499	ROM/6/4.DAT	owned	1.00	48eaf45f6c16a73a	medium	Moxnix Nightgoggle, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 499
+entity:0107f028	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	high	Doglix Muttsnout, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 484

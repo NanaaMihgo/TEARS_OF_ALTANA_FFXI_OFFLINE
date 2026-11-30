@@ -274,6 +274,8 @@ pub struct Chain {
     /// The artifact chain (`crate::artifact_chains::Chain`) whose weapon
     /// its last step hands out.
     pub artifact: Option<u8>,
+    /// Which piece of it (`crate::artifact_chains::Piece`; 1 the weapon).
+    pub artifact_piece: u8,
     pub steps: Vec<Step>,
 }
 
@@ -396,6 +398,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     job: None,
                     unlocks: None,
                     artifact: None,
+                    artifact_piece: 1,
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -500,7 +503,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 chain.steps.push(step);
             }
-            ("job", 2) | ("artifact", 2) | ("unlocks", 2) => {
+            ("job", 2) | ("artifact", 2) | ("artifact", 3) | ("unlocks", 2) => {
                 let value = num(f[1], 255)? as u8;
                 let chain = out
                     .last_mut()
@@ -514,6 +517,12 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     crate::artifact_chains::Chain::decode(value)
                         .map_err(|_| at("artifact chain"))?;
                     chain.artifact = Some(value);
+                    if let Some(piece) = f.get(2) {
+                        let piece = num(piece, 255)? as u8;
+                        crate::artifact_chains::Piece::decode(piece)
+                            .map_err(|_| at("artifact piece"))?;
+                        chain.artifact_piece = piece;
+                    }
                 }
             }
             ("fell", 3) => {
@@ -596,10 +605,14 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
     }
     // A rewarded item is handed over at a resident or point.
     if out.iter().any(|c| {
-        (c.item.is_some() || c.artifact.is_some())
+        (c.item.is_some()
             && c.steps
                 .last()
-                .is_some_and(|s| s.monster.is_some() || s.arrive || s.kills > 0)
+                .is_some_and(|s| s.monster.is_some() || s.arrive || s.kills > 0))
+            || (c.artifact.is_some()
+                && c.steps
+                    .last()
+                    .is_some_and(|s| s.monster.is_some() || s.fell || s.kills > 0))
     }) {
         return Err("quest-chains.tsv: a rewarded item needs a last step at a resident".into());
     }
