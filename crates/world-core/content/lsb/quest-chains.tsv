@@ -175,6 +175,8 @@
 # scripts/zones/Windurst_Woods/npcs/Umumu.lua,
 # scripts/zones/Windurst_Waters/npcs/Mashuu-Ajuu.lua,
 # scripts/quests/outlands/A_Question_of_Taste.lua,
+# scripts/quests/bastok/Breaking_Stones.lua,
+# scripts/quests/otherAreas/The_Rescue.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -480,6 +482,9 @@
 # Generated town quests, from here on (ENGINE-AUTHORED): where a script allows
 # its steps in any order, they are taken in the script's order; a spot walked
 # into is an arrival in its area.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps.
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps.
@@ -1485,3 +1490,10 @@ step	250	Etteh_Sulaej	44	-	any
 hunt	159	Trompe_L'Oeil	17428487
 step	250	Etteh_Sulaej	47	-	any
 step	250	Etteh_Sulaej	50	-	any
+quest	1	10	Breaking Stones	0	1:2	-	400	1	30	-	-	-
+step	235	Horatius	100	-	any
+step	235	Horatius	101	553x1	any
+quest	4	23	The Rescue	0	4:1	-	5000	4	30	180	-	403
+step	248	Thunder_Hawk	80	-	any
+step	147	_43b	1000	495x1	any
+step	248	Thunder_Hawk	81	-	any
