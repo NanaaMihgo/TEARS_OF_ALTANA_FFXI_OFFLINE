@@ -80,6 +80,8 @@
 # Mhaura/npcs/Ripapa.lua, Rabao/npcs/Agado-Pugado.lua) and their battlefields' monsters
 # (scripts/battlefields/Cloister_of_Tremors/puppet_master.lua, Cloister_of_Frost/class_reunion.lua,
 # Cloister_of_Storms/carbuncle_debacle.lua, Cloister_of_Gales/carbuncle_debacle.lua),
+# scripts/quests/ahtUrhgan/COR_AF3_Against_All_Odds.lua,
+# (Scholar's Seeing Blood-red has no LandSandBoat script: only its number, scripts/globals/quests.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -313,6 +315,20 @@
 # inside its Cloister's entrance (spots chosen on the owned floor), not inside
 # a battlefield; the pendulums that open the battlefields and Class Reunion's
 # four astragaloi are left out.
+# Corsair's Against All Odds (ENGINE-AUTHORED): its fight is aboard the Ashu
+# Talif, an area the engine does not have, and is left out; Ratihb begins it
+# (LandSandBoat: a spot of Whitegate walked into), his second scene follows
+# without the wait, the scene at Arrapago Reef's Cutter (an actor of an Aht
+# Urhgan mission here) is left out, and arriving in Arrapago Reef plays the
+# scene LandSandBoat plays on returning from the ship and ends the quest.
+# Scholar's Seeing Blood-red: ENGINE-AUTHORED throughout. LandSandBoat has no
+# script for it, so its steps are read from the owned client's own events of
+# Erlene in The Eldieme Necropolis [S] (events 29, 32, 33 and 34, run with
+# `event_run`): she opens the matter, reads a sealed letter, sends the scholar
+# to Grauberg and is relieved at the return. Where the letter is found, the
+# search of Grauberg and the fight in the Ruhotz Silvermines (not an area the
+# engine has) are left out; arriving in Grauberg [S] stands for them. Its level
+# and its place after Downward Helix follow the other third artifact quests.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -997,3 +1013,17 @@ step	239	Koru-Moru	417	-	any
 step	247	Agado-Pugado	86	-	any
 hunt	201	Ogmios	17600516
 step	239	Koru-Moru	419	-	any
+quest	6	26	Against All Odds	50	-	6:25	0	-	0	488	-	-
+job	17
+artifact	17	2
+step	50	Ratihb	797	-	any
+step	50	Ratihb	798	-	any
+arrive	54	238
+quest	7	34	Seeing Blood-red	50	-	7:33	0	-	0	-	-	-
+job	20
+artifact	20	3
+step	175	Erlene	29	-	any
+step	175	Erlene	32	-	any
+step	175	Erlene	33	-	any
+arrive	89	-
+step	175	Erlene	34	-	any

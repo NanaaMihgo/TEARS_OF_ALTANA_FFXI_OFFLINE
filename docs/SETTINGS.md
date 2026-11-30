@@ -96,7 +96,7 @@ skill_ups = 100                 # 50 .. 1000
 aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
 #! job_quests = false           # advanced jobs open without their original quests (default: needed, the line absent)
-#! owned_maps = true            # an area with a map of its own shows its F2 map only once that map is held (default: off)
+#! owned_maps = true            # an area's F2 map shows only once its own or its region's map is held (default: off)
 ```
 
 `interface.toml` keys: `interface_style` (classic | modern), `field_panels`,
@@ -179,8 +179,9 @@ past 70).
 **Job quests** (on by default) makes each advanced job wait for its original
 quest; a job a character already has experience in is kept, and off opens
 every job. **Maps must be owned** (off by default) shows the F2 map of an
-area that has a map of its own name, which is most dungeons, only once that
-map is held.
+area only once its map is held: the map of its own name (most dungeons) or
+the regional map of its conquest region (the engine's own rule). Towns are
+never withheld.
 
 ## Interface
 

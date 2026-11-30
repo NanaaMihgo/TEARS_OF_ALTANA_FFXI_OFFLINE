@@ -1376,7 +1376,7 @@ impl Menu {
                     .into()
             }
             Row::OwnedMaps => {
-                "Applies now. The F2 map of an area that has a map of its own (most dungeons) shows only once you hold that map. Map vendors sell them."
+                "Applies now. The F2 map of an area shows only once you hold its map: its own (most dungeons) or its region's. Towns always show. Map vendors sell them."
                     .into()
             }
             Row::Aggression => {

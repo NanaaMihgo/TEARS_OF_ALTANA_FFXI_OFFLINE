@@ -96,9 +96,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   window: talking while holding the items hands them over. A quest's
   experience reward is not given, a map changes nothing on the map
   screen unless the `owned_maps` setting is turned on: then the F2 map of
-  an area that has a map of its own name (most dungeons and beastmen
-  strongholds) shows only once that map is held; areas under a regional
-  map, and the minimap, are not affected, and none of this
+  an area shows only once its map is held: the map of its own name (most
+  dungeons and beastmen strongholds), or else the regional map of its
+  conquest region (the engine's own rule: the San d'Oria area map for
+  Ronfaure, the Kuzotz region's for its areas, and so on). Towns and the
+  minimap are not affected, the Jeuno area map therefore gates nothing, and
+  none of this
   has been played by a person. The twelve map vendors sell their maps
   through their original menu, as key items; the purchases of a visit are
   settled when the menu closes.
@@ -147,18 +150,20 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
   job's own set the same way: all three of every advanced job from Paladin to
-  Dancer except Corsair, which has its first two (Puppetmaster's set pays
-  by quest once the starter automaton is owned); and Scholar's second (its
-  first, On Sabbatical, is carried without its schema). Where a quest's
+  Scholar (Puppetmaster's set pays by quest once the starter automaton is
+  owned; Scholar's first, On Sabbatical, is carried without its schema, and
+  its set has no weapon). Where a quest's
   monster was called by trading an item, it stands while wanted instead.
   Where a quest ends in a battlefield, one of the battlefield's monsters
   stands while wanted outside it: a Gaki by Waughroon Shrine's Burning
   Circle, an Immortal Flan and Valkeng (drawn with the doll's body) where
   the Navukgo Execution Chamber and Talacca Cove are entered, and
   Summoner's four just inside the Cloisters of Tremors, Frost, Storms and
-  Gales, which are in the catalog for them. Not carried: Scholar's third
-  (LandSandBoat has no script for it) and Corsair's third (fought aboard a
-  ship that is not built); the rest of
+  Gales, which are in the catalog for them. Two are thin: Corsair's third leaves out its
+  fight aboard the Ashu Talif (not an area the engine has), and Scholar's
+  third, which LandSandBoat has no script for, is four of Erlene's own
+  scenes and an arrival in Grauberg [S], without its search or its fight;
+  the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a

@@ -91,8 +91,8 @@ pub struct Rules {
     /// Whether an advanced job must be earned by its original quest
     /// (`crate::quest_log`; off by default: every job is open).
     job_quests: bool,
-    /// Whether the local map of an area that has a map of its own is shown
-    /// only once that map is held (`crate::map_vendors`; off by default).
+    /// Whether the local map of an area that has a map (its own or its
+    /// region's) is shown only once that map is held (`crate::map_vendors`; off by default).
     owned_maps: bool,
 }
 impl Default for Rules {

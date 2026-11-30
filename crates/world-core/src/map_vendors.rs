@@ -126,11 +126,28 @@ pub fn purchase(option: i32) -> Option<&'static Map> {
     table().maps.get(usize::try_from(option >> 16).ok()?)
 }
 
-/// The map of area `zone`, when a map bears that area's own name ("Map of
-/// the Dangruf Wadi" for Dangruf Wadi). ENGINE-AUTHORED from the two names
-/// (the map's LandSandBoat name, the area's owned name): a regional map
-/// (the San d'Oria area, the Kuzotz region ...) names no single area, so the
-/// areas it covers have none here.
+/// The conquest regions (LandSandBoat's `region.yaml` numbers, read from
+/// `field_drops::region`) each regional map covers. ENGINE-AUTHORED: neither
+/// LandSandBoat nor a table the engine reads says which areas a regional map
+/// shows, so each covers the areas of the regions it is named for that have
+/// no map of their own name. The towns (the nations' and Jeuno's own
+/// regions) are left out: a town's map is always shown, so the Jeuno area
+/// map withholds nothing.
+pub const REGIONAL: [(u16, &[u8]); 8] = [
+    (385, &[0]),      // the San d'Oria area: Ronfaure
+    (386, &[3]),      // the Bastok area: Gustaberg
+    (387, &[5]),      // the Windurst area: Sarutabaruta
+    (390, &[8, 9]),   // the Northlands: Fauregandi, Valdeaunia
+    (415, &[11]),     // the Li'Telor region
+    (414, &[12]),     // the Kuzotz region
+    (427, &[13]),     // the Vollbow region
+    (413, &[14, 15]), // the Elshimo regions: Lowlands, Uplands
+];
+
+/// The map of area `zone`: the map that bears the area's own name ("Map of
+/// the Dangruf Wadi" for Dangruf Wadi; ENGINE-AUTHORED from the two names,
+/// the map's LandSandBoat name and the area's owned name), or else the
+/// regional map of its conquest region ([`REGIONAL`]).
 pub fn map_of(zone: u16) -> Option<&'static Map> {
     static BY_ZONE: OnceLock<std::collections::BTreeMap<u16, usize>> = OnceLock::new();
     let by_zone = BY_ZONE.get_or_init(|| {
@@ -159,12 +176,16 @@ pub fn map_of(zone: u16) -> Option<&'static Map> {
             })
             .collect()
     });
-    by_zone.get(&zone).map(|i| &table().maps[*i])
+    by_zone.get(&zone).map(|i| &table().maps[*i]).or_else(|| {
+        let region = crate::field_drops::region(zone);
+        let key = REGIONAL.iter().find(|(_, r)| r.contains(&region))?.0;
+        table().maps.iter().find(|m| m.key_item == key)
+    })
 }
 
 /// With the session's owned maps on (`session_rules::Rules::owned_maps`),
-/// whether the local map of `zone` is withheld: the area has a map of its
-/// own and `held` does not hold it.
+/// whether the local map of `zone` is withheld: the area has a map (its
+/// own or its region's, [`map_of`]) and `held` does not hold it.
 pub fn withheld(zone: u16, held: impl Fn(u16) -> bool) -> bool {
     map_of(zone).is_some_and(|m| !held(m.key_item))
 }
@@ -214,13 +235,22 @@ mod tests {
         assert_eq!(purchase(-1), None);
         assert!(parse("map\t1\t385\t200\n").is_err());
         // An area with a map of its own name: Dangruf Wadi (191, key 392),
-        // Davoi (149), the Maze of Shakhrami (198). A field under a
-        // regional map has none.
+        // Davoi (149), the Maze of Shakhrami (198).
         assert_eq!(map_of(191).map(|m| m.key_item), Some(392));
         assert!(map_of(149).is_some() && map_of(198).is_some());
-        assert_eq!(map_of(100), None, "West Ronfaure: the San d'Oria area map");
+        // A field under a regional map: West Ronfaure (the San d'Oria
+        // area), Xarcabard (the Northlands), Yuhtunga Jungle (Elshimo).
+        assert_eq!(map_of(100).map(|m| m.key_item), Some(385));
+        assert_eq!(map_of(112).map(|m| m.key_item), Some(390));
+        assert_eq!(map_of(123).map(|m| m.key_item), Some(413));
+        // Every regional map is one the vendors sell; a town has none.
+        for (key, _) in REGIONAL {
+            assert!(table().maps.iter().any(|m| m.key_item == key), "{key}");
+        }
+        assert_eq!(map_of(230), None, "Southern San d'Oria");
+        assert_eq!(map_of(245), None, "Lower Jeuno");
         assert!(withheld(191, |_| false) && !withheld(191, |k| k == 392));
-        assert!(!withheld(100, |_| false));
+        assert!(withheld(100, |_| false) && !withheld(100, |k| k == 385));
         let own = (0..512u16).filter(|z| map_of(*z).is_some()).count();
         assert!(own >= 30, "{own}");
     }
