@@ -145,8 +145,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
   Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
   Black Mage and Red Mage hand out a piece of armor of the job's set the same way,
-  without its coffer's key. Thief's second and third artifact
-  quests and those of the advanced jobs are not carried; the rest of
+  without its coffer's key. Dark Knight's three (Dark
+  Legacy, Dark Puppet, Blade of Evil) pay from Dark Knight's own set the
+  same way. Thief's second and third artifact quests and those of the
+  other advanced jobs are not carried; the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a

@@ -84,6 +84,7 @@ mod abyssea_actions;
 #[cfg(test)]
 #[path = "authority/abyssea_tests.rs"]
 mod abyssea_tests;
+mod artifact_quest_actions;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;

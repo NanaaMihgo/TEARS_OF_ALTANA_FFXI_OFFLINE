@@ -799,3 +799,8 @@ entity:010a904c	elemental	443	ROM/5/78.DAT	owned-battle-stance	1.00	7b143471f4d8
 entity:010cc031	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Miser Murphy, the monster of a quest of several steps (quest:0:86; world_core::quest_log); LandSandBoat pool look model 368
 entity:010c80e3	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Guardian Statue, the monster of a quest of several steps (quest:0:86; world_core::quest_log); LandSandBoat pool look model 304
 entity:010cc024	shadow	552	ROM/6/53.DAT	owned-layered	1.00	4f3fd4aaa7703a30	medium	Altedour I Tavnazia, the monster of a quest of several steps (quest:0:89; world_core::quest_log); LandSandBoat pool look model 552
+entity:010911bb	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	Vaa Huja the Erudite, the monster of a quest of several steps (quest:1:57; world_core::quest_log); LandSandBoat pool look model 584
+entity:010c1187	evil_weapon	461	ROM/5/94.DAT	owned	1.00	78b6f0fe7536ebf1	medium	Gerwitz's Axe, the monster of a quest of several steps (quest:1:58; world_core::quest_log); LandSandBoat pool look model 461
+entity:010c1188	evil_weapon	455	ROM/5/88.DAT	owned	1.00	854f2f255f59ed64	medium	Gerwitz's Sword, the monster of a quest of several steps (quest:1:58; world_core::quest_log); LandSandBoat pool look model 455
+entity:010c1189	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Gerwitz's Soul, the monster of a quest of several steps (quest:1:58; world_core::quest_log); LandSandBoat pool look model 368
+entity:0109d155	evil_weapon	476	ROM/5/109.DAT	owned	1.00	1f0ba7f50e624091	medium	Gerwitz's Scythe, the monster of a quest of several steps (quest:1:59; world_core::quest_log); LandSandBoat pool look model 476

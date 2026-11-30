@@ -281,6 +281,28 @@ impl Book {
         }
         Ok(false)
     }
+    /// Marks `p` earned by its original quest (`crate::quest_log`, an
+    /// `artifact` row): the one other way a piece is earned. A quest piece
+    /// (weapon, legs, head) closes its engine quest too, in the engine's
+    /// order; `false` when it is already earned or out of order.
+    pub fn earn_by_quest(&mut self, p: Piece) -> bool {
+        if self.claimed(p) || !self.starter_earned() {
+            return false;
+        }
+        let mut next = *self;
+        if let Some(i) = quest_index(p) {
+            if i > 0 && next.quests[i - 1] != 3 {
+                return false;
+            }
+            next.quests[i] = 3;
+        }
+        next.claimed |= 1 << (p as u8 - 1);
+        if next.validate().is_err() {
+            return false;
+        }
+        *self = next;
+        true
+    }
     pub fn claim(&mut self, p: Piece) -> Result<bool, String> {
         self.validate()?;
         if self.claimed(p) {

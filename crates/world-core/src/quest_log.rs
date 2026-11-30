@@ -271,8 +271,10 @@ pub struct Chain {
     /// The advanced job (retail number) this quest opens in the original
     /// (`crate::session_rules::Rules::job_quests`).
     pub unlocks: Option<u8>,
-    /// The artifact chain (`crate::artifact_chains::Chain`) whose weapon
-    /// its last step hands out.
+    /// The job whose artifact set this quest pays from: a starting job's
+    /// chain (1-6, `crate::artifact_chains::Chain`) or an advanced job (7-20,
+    /// its own gear module).
+    /// Its last step hands a piece of that set out.
     pub artifact: Option<u8>,
     /// Which piece of it (`crate::artifact_chains::Piece`; 1 the weapon).
     pub artifact_piece: u8,
@@ -514,8 +516,11 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 } else if f[0] == "unlocks" {
                     chain.unlocks = Some(value);
                 } else {
-                    crate::artifact_chains::Chain::decode(value)
-                        .map_err(|_| at("artifact chain"))?;
+                    // A starting job's chain (1-6) or an advanced job with
+                    // a set of its own (Paladin 7 to Scholar 20).
+                    if !(1..=20).contains(&value) {
+                        return Err(at("artifact chain"));
+                    }
                     chain.artifact = Some(value);
                     if let Some(piece) = f.get(2) {
                         let piece = num(piece, 255)? as u8;
@@ -591,8 +596,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     },
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
-                // The first step begins the quest at a resident or point.
-                if chain.steps.is_empty() {
+                // The first step begins the quest at a resident or point,
+                // or by arriving in an area (never by a count of defeats).
+                if chain.steps.is_empty() && !arrive {
                     return Err(at("first step"));
                 }
                 chain.steps.push(step);

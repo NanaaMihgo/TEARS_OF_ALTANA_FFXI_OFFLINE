@@ -26,6 +26,8 @@
 # for the cellar key) and The Root of the Problem's (Chumimi.lua,
 # Windurst_Walls/npcs/Koru-Moru.lua, Toraimarai_Canal/npcs/qm9.lua, qm10.lua, qm11.lua,
 # Toraimarai_Canal/mobs/Magic_Sludge.lua),
+# scripts/quests/bastok/DRK_AF1_Dark_Legacy.lua, DRK_AF2_Dark_Puppet.lua and
+# DRK_AF3_Blade_of_Evil.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -92,7 +94,11 @@
 #          one leech, not three; the Ranger's Necklace (item 13117) is not
 #          an item the engine has; the key items passed along are not kept.
 #   arrive zone  event|-  [params]: a step that is arriving in the zone (its
-#          event plays).
+#          event plays). A quest whose first row is an `arrive` row begins
+#          there, on its job and at its level.
+#   artifact also takes an advanced job's number (7 Paladin to 20 Scholar):
+#          ENGINE-AUTHORED, the piece is then that job's own engine set's
+#          (its gear module), under the gates its authored route keeps.
 #   kills  count: a step that is this many defeats of any monster.
 #   fell   zone  name: a step that is the defeat of any monster of the zone whose
 #          name holds this one. ENGINE-AUTHORED for The Tenshodo Showdown: the
@@ -162,6 +168,11 @@
 # of Moccasins (item 12995, not an item the engine has); the engine asks for the
 # holy water only. Pieuje's Decision: Fei'Yin's scene plays on arriving there
 # from anywhere; the knight stands while wanted and yields the mask.
+# Dark Knight's quests (ENGINE-AUTHORED): their monsters stand while wanted
+# instead of being called with a Yagudo cherry, a darksteel ingot, each other's
+# weapon or a vial of Quadav mage blood; Blade of Evil begins on arriving in
+# Beadeaux from anywhere and ends at the ??? of Middle Delkfutt's Tower in place
+# of the spot beside it.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -446,3 +457,27 @@ step	204	qm1	-	1098x1	any
 hunt	204	Altedour_I_Tavnazia	17612836
 gift	13842x1
 step	231	Narcheral	692	13842x1	any
+quest	1	57	Dark Legacy	40	-	-	0	1	20	-	-	-
+job	8
+artifact	8
+step	237	Raibaht	751	-	any
+step	237	Mighty Fist	752	-	any
+step	238	Cochal-Monchal	697	-	any
+hunt	145	Vaa_Huja_the_Erudite	17371579
+step	145	qm1	-	-	any
+step	237	Raibaht	755	-	any
+quest	1	58	Dark Puppet	50	-	1:57	0	1	40	-	-	-
+job	8
+artifact	8	6
+step	237	Cid	760	-	any
+arrive	193	10
+hunt	193	Gerwitz's_Axe	17568135
+hunt	193	Gerwitz's_Sword	17568136
+hunt	193	Gerwitz's_Soul	17568137
+arrive	102	122
+quest	1	59	Blade of Evil	50	-	1:58	0	1	60	198	-	-
+job	8
+artifact	8	2
+arrive	147	122
+hunt	157	Gerwitz's_Scythe	17420629
+step	157	qm1	14	-	any

@@ -426,30 +426,41 @@ fn give(state: &mut State, gifts: &[(u16, u16)]) {
     }
 }
 
-/// The artifact piece the last step of `chain` hands out, if it is not
-/// earned yet; `Err` with the artifact module's reason while its gates
-/// refuse (the step then waits).
+/// The artifact piece the last step of `chain` hands out (the job and the
+/// piece), if it is not earned yet; `Err` with the artifact module's reason
+/// while its gates refuse (the step then waits).
 fn artifact_gate(
     state: &State,
     chain: &ql::Chain,
     last: bool,
-) -> Result<Option<(crate::artifact_chains::Chain, crate::artifact_chains::Piece)>, &'static str> {
+) -> Result<Option<(crate::jobs::Job, crate::artifact_chains::Piece)>, &'static str> {
     use crate::artifact_chains as ac;
     let Some(c) = chain.artifact.filter(|_| last) else {
         return Ok(None);
     };
-    let (Ok(c), Ok(piece)) = (
-        ac::Chain::decode(c),
+    let (Ok(job), Ok(piece)) = (
+        crate::jobs::Job::decode(c),
         ac::Piece::decode(chain.artifact_piece),
     ) else {
         return Ok(None);
     };
-    if state.artifacts.claimed(c, piece) {
+    // A starting job's chain.
+    if let Ok(c) = ac::Chain::decode(c) {
+        if state.artifacts.claimed(c, piece) {
+            return Ok(None);
+        }
+        return match ac::quest_blocker(state.career, state.inventory, state.artifacts, c, piece) {
+            Some(reason) => Err(reason),
+            None => Ok(Some((job, piece))),
+        };
+    }
+    // An advanced job's own set.
+    if super::artifact_quest_actions::claimed(state, job, piece) {
         return Ok(None);
     }
-    match ac::quest_blocker(state.career, state.inventory, state.artifacts, c, piece) {
+    match super::artifact_quest_actions::blocker(state, job, piece) {
         Some(reason) => Err(reason),
-        None => Ok(Some((c, piece))),
+        None => Ok(Some((job, piece))),
     }
 }
 
@@ -457,10 +468,29 @@ fn artifact_gate(
 /// no room.
 fn claim_artifact(
     state: &mut State,
-    chain: crate::artifact_chains::Chain,
+    job: crate::jobs::Job,
     piece: crate::artifact_chains::Piece,
 ) -> bool {
     let now = state.clock.ticks();
+    let Ok(chain) = crate::artifact_chains::Chain::decode(job as u8) else {
+        return match super::artifact_quest_actions::claim(state, job, piece) {
+            Ok(Some(_)) => {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent("Earned a piece of your job's artifact set."),
+                );
+                true
+            }
+            Ok(None) => true,
+            Err(_) => {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent("Make room for the quest's reward first."),
+                );
+                false
+            }
+        };
+    };
     match crate::artifact_chains::claim_by_quest(
         state.career,
         &mut state.inventory,
@@ -563,11 +593,30 @@ pub(super) fn arrive(state: &mut State) {
         return;
     };
     rainbow(state, zone);
-    let Some(chain) = state.quest_log.chain_arrival(zone) else {
+    // A quest under way whose next step is arriving here, or one that
+    // begins by arriving here (on its job, at its level).
+    let level = crate::melee_skills::career_level(state.career);
+    let begun = || {
+        ql::chains().iter().find(|c| {
+            state.quest_log.status(c.log, c.id) == ql::Status::Available
+                && c.steps[0].arrive
+                && c.steps[0].zone == zone
+                && c.job
+                    .is_none_or(|job| state.career.main().map(|j| j as u8) == Some(job))
+                && state.quest_log.next_step(c, level).is_some()
+        })
+    };
+    let Some(chain) = state.quest_log.chain_arrival(zone).or_else(begun) else {
         return;
     };
+    let begins = state.quest_log.status(chain.log, chain.id) == ql::Status::Available;
     let done = state.quest_log.steps_done(chain);
     let step = &chain.steps[done];
+    if begins {
+        state
+            .battle
+            .push(state.clock.ticks(), Kind::QuestAccepted(chain.code()));
+    }
     // An artifact quest that ends on this arrival waits for the gates.
     match artifact_gate(state, chain, done + 1 >= chain.steps.len()) {
         Ok(Some((c, piece))) => {
@@ -1124,6 +1173,116 @@ mod tests {
         assert_eq!((bag, book), (h.state.inventory, h.state.artifacts));
     }
 
+    /// A career on `job` at `level`, as each job's own artifact tests build it.
+    fn career(job: crate::jobs::Job, level: u8) -> crate::jobs::Career {
+        use crate::jobs::Career;
+        let mut c =
+            Career::start_campaign_encounters(job, crate::campaign::Campaign::SanDoria).unwrap();
+        let rules = crate::job_content::rules_for(c).unwrap();
+        let curve = crate::campaign::progression().unwrap();
+        c.award(curve.threshold(15).unwrap(), rules).unwrap();
+        for unlock in [
+            Career::unlock_first_limit_break,
+            Career::unlock_mountains,
+            Career::unlock_crests,
+            Career::unlock_clouds,
+            Career::unlock_stars,
+        ] {
+            unlock(&mut c).unwrap();
+        }
+        let rules = crate::job_content::rules_for(c).unwrap();
+        c.award(
+            curve.threshold(level).unwrap().saturating_sub(c.xp_of(job)),
+            rules,
+        )
+        .unwrap();
+        c
+    }
+
+    /// An advanced job's artifact quest pays from that job's own engine set
+    /// (`artifact_quest_actions`): on its job and level only, once, the
+    /// weapon first where the set asks it, and in each job's own record.
+    #[test]
+    fn an_advanced_jobs_artifact_quest_pays_from_its_own_set() {
+        use crate::artifact_chains::Piece;
+        use crate::authority::artifact_quest_actions as aq;
+        use crate::jobs::Job;
+        let jobs = [
+            Job::Paladin,
+            Job::DarkKnight,
+            Job::Beastmaster,
+            Job::Bard,
+            Job::Ranger,
+            Job::Samurai,
+            Job::Ninja,
+            Job::Dragoon,
+            Job::Summoner,
+            Job::BlueMage,
+            Job::Corsair,
+            Job::Puppetmaster,
+            Job::Dancer,
+            Job::Scholar,
+        ];
+        for job in jobs {
+            let mut h = host(236);
+            let c = career(job, 75);
+            let mut bag = crate::inventory::Bag::default();
+            bag.enable_loadout(c, crate::journey::Journey::Available)
+                .unwrap();
+            // Without the job nothing is earned.
+            let any = Piece::EVERY
+                .into_iter()
+                .find(|p| aq::piece(job, *p).is_some())
+                .unwrap();
+            assert!(aq::blocker(&h.state, job, any).is_some(), "{job:?}");
+            h.state.career = c;
+            h.state.inventory = bag;
+            if job == Job::Puppetmaster {
+                h.state
+                    .puppetmaster_rewards
+                    .acquire_component(crate::puppetmaster_rewards::Component::Starter)
+                    .unwrap();
+            }
+            // The engine's order: the weapon, then (Puppetmaster's quest
+            // pieces) the legs and the head, then the rest.
+            let order = [
+                Piece::Weapon,
+                Piece::Legs,
+                Piece::Head,
+                Piece::Body,
+                Piece::Hands,
+                Piece::Feet,
+            ];
+            let mut earned = 0;
+            for part in order {
+                let Some((item, _)) = aq::piece(job, part) else {
+                    assert_eq!((job, part), (Job::Scholar, Piece::Weapon));
+                    continue;
+                };
+                let before = h.state.inventory.count(item);
+                assert_eq!(aq::blocker(&h.state, job, part), None, "{job:?} {part:?}");
+                assert_eq!(aq::claim(&mut h.state, job, part), Ok(Some(item)));
+                assert_eq!(h.state.inventory.count(item), before + 1);
+                assert!(aq::claimed(&h.state, job, part));
+                // Once only.
+                assert_eq!(aq::claim(&mut h.state, job, part), Ok(None));
+                assert_eq!(h.state.inventory.count(item), before + 1);
+                earned += 1;
+            }
+            assert!(earned >= 5, "{job:?}");
+        }
+        // Dark Knight's three quests name its scythe, its feet and its head.
+        for (id, piece) in [(57, 1), (58, 6), (59, 2)] {
+            let q = ql::chain(1, id).unwrap();
+            assert_eq!(
+                (q.job, q.artifact, q.artifact_piece),
+                (Some(8), Some(8), piece)
+            );
+        }
+        // Blade of Evil begins on arriving in Beadeaux.
+        assert!(ql::chain(1, 59).unwrap().steps[0].arrive);
+    }
+
     /// Elesca of Port San d'Oria sells maps through her owned menu: its
     /// masks hide the maps held, and each confirmed purchase is an answer.
     #[test]
@@ -1311,7 +1470,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 36);
+        assert_eq!(ql::chains().len(), 39);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

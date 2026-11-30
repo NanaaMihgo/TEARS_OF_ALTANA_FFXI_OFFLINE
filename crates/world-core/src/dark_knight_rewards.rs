@@ -455,6 +455,16 @@ impl State {
     pub fn claimed(self, piece: Piece) -> bool {
         self.claimed & (1 << (piece as u8 - 1)) != 0
     }
+    /// Marks `piece` earned by its original quest (`crate::quest_log`, an
+    /// `artifact` row): the one other way a piece is earned. `false` when
+    /// it already is, or when the weapon is not earned first.
+    pub fn earn_by_quest(&mut self, piece: Piece) -> bool {
+        if self.claimed(piece) || piece != Piece::Weapon && !self.claimed(Piece::Weapon) {
+            return false;
+        }
+        self.claimed |= 1 << (piece as u8 - 1);
+        true
+    }
     pub fn count(self) -> u32 {
         self.claimed.count_ones()
     }
