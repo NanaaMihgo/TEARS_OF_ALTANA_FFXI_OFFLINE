@@ -10,7 +10,8 @@
 # THF_AF1_The_Tenshodo_Showdown.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua, Blade_of_Darkness.lua,
 # WAR_AF1_The_Doorman.lua, WAR_AF2_The_Talekeepers_Truth.lua,
-# WAR_AF3_The_Talekeepers_Gift.lua and MNK_AF1_Ghosts_of_the_Past.lua,
+# WAR_AF3_The_Talekeepers_Gift.lua, MNK_AF1_Ghosts_of_the_Past.lua,
+# MNK_AF2_The_First_Meeting.lua and MNK_AF3_True_Strength.lua,
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua),
@@ -131,6 +132,9 @@
 # The Talekeeper's Truth and The Talekeeper's Gift: the monsters stand while
 # wanted (the Quadav yields the egg), the day's waits are left out, and the Gift
 # ends on arriving in Qufim Island from anywhere.
+# The First Meeting: Fei'Yin's scene plays on arriving there from anywhere, the
+# two Orcs stand while wanted, and the passing key items are not kept. True
+# Strength: the Yagudo stands while wanted and yields the feather.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -341,3 +345,20 @@ hunt	127	Picklix_Longindex	17297446
 hunt	127	Moxnix_Nightgoggle	17297447
 hunt	127	Doglix_Muttsnout	17297448
 arrive	126	100
+quest	1	52	The First Meeting	50	-	1:51	0	1	40	-	-	-
+job	2
+artifact	2	6
+step	236	Oggbi	233	-	any
+arrive	204	16
+hunt	149	Bilopdop	17387967
+hunt	149	Deloknok	17387968
+step	149	Hide_Flap_2	108	-	any
+step	236	Oggbi	234	-	any
+quest	1	53	True Strength	50	-	1:52	0	1	60	219	-	-
+job	2
+artifact	2	5
+step	237	Ayame	748	-	any
+step	151	qm_truestrength	-	4558x1	any
+hunt	151	Huu_Xalmo_the_Savage	17396140
+gift	1100x1
+step	237	Ayame	749	1100x1	any

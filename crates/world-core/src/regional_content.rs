@@ -690,9 +690,9 @@ mod tests {
         fished.sort_unstable();
         fished.dedup();
         // The quest log's hunts: the old tiger at 20, the leech at 32, the
-        // Forger at 33 and the artifact quests' monsters at 41, 42, 43, 45, 53
-        // and 58.
-        assert_eq!(quest.len(), 17 + fished.len());
+        // Forger at 33 and the artifact quests' monsters at 41, 42, 43, 45, 53,
+        // 55, 58 and 63.
+        assert_eq!(quest.len(), 19 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

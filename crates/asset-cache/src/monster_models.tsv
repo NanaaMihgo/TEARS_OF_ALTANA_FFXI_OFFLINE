@@ -792,3 +792,6 @@ entity:0108f176	quadav	644	ROM/6/119.DAT	owned	1.00	5baa5487ae3ea495	high	Ni'Ghu
 entity:0107f026	goblin	505	ROM/6/10.DAT	owned	1.00	dae86ca66aafc98f	medium	Picklix Longindex, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 505
 entity:0107f027	goblin	499	ROM/6/4.DAT	owned	1.00	48eaf45f6c16a73a	medium	Moxnix Nightgoggle, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 499
 entity:0107f028	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	high	Doglix Muttsnout, the monster of a quest of several steps (quest:1:56; world_core::quest_log); LandSandBoat pool look model 484
+entity:010951bf	orc	624	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Bilopdop, the monster of a quest of several steps (quest:1:52; world_core::quest_log); LandSandBoat pool look model 624
+entity:010951c0	orc	1015	ROM/9/18.DAT	owned	1.00	1b969789a6fbfe80	medium	Deloknok, the monster of a quest of several steps (quest:1:52; world_core::quest_log); LandSandBoat pool look model 1015
+entity:010971ac	yagudo	590	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Huu Xalmo the Savage, the monster of a quest of several steps (quest:1:53; world_core::quest_log); LandSandBoat pool look model 590
