@@ -804,3 +804,10 @@ entity:010c1187	evil_weapon	461	ROM/5/94.DAT	owned	1.00	78b6f0fe7536ebf1	medium	
 entity:010c1188	evil_weapon	455	ROM/5/88.DAT	owned	1.00	854f2f255f59ed64	medium	Gerwitz's Sword, the monster of a quest of several steps (quest:1:58; world_core::quest_log); LandSandBoat pool look model 455
 entity:010c1189	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Gerwitz's Soul, the monster of a quest of several steps (quest:1:58; world_core::quest_log); LandSandBoat pool look model 368
 entity:0109d155	evil_weapon	476	ROM/5/109.DAT	owned	1.00	1f0ba7f50e624091	medium	Gerwitz's Scythe, the monster of a quest of several steps (quest:1:59; world_core::quest_log); LandSandBoat pool look model 476
+entity:010791c5	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Isonade, the monster of a quest of several steps (quest:5:140; world_core::quest_log); LandSandBoat pool look model 348
+entity:010d50c4	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	high	Ubume, the monster of a quest of several steps (quest:5:141; world_core::quest_log); LandSandBoat pool look model 336
+entity:010671cf	shadow	552	ROM/6/53.DAT	owned-layered	1.00	4f3fd4aaa7703a30	medium	Doman, the monster of a quest of several steps (quest:5:141; world_core::quest_log); LandSandBoat pool look model 552
+entity:010671d0	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Onryo, the monster of a quest of several steps (quest:5:141; world_core::quest_log); LandSandBoat pool look model 368
+entity:010c1186	elemental	439	ROM/5/74.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Polevik, the monster of a quest of several steps (quest:0:90; world_core::quest_log); LandSandBoat pool look model 439
+entity:010cc149	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Dabotz's Ghost, the monster of a quest of several steps (quest:3:61; world_core::quest_log); LandSandBoat pool look model 368
+entity:010a609d	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Tros, the monster of a quest of several steps (quest:3:63; world_core::quest_log); LandSandBoat pool look model 352

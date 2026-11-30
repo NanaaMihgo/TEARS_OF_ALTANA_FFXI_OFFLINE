@@ -44,3 +44,13 @@
 204	010cc1be	qm1	???	-53.000	-16.000	38.000	LandSandBoat 010cc1be
 145	010911d5	qm1	???	-61.200	-3.726	-448.098	LandSandBoat 010911d7
 157	0109d177	qm1	???	86.890	-79.614	80.634	LandSandBoat 0109d178
+121	01079232	qm3	???	-418.884	1.272	48.382	LandSandBoat 01079233
+213	010d50ed	qm2	???	-179.259	9.325	-58.013	LandSandBoat 010d50ee
+103	01067272	qm3	???	-770.695	-4.000	192.426	LandSandBoat 01067273
+193	010c11af	Stalagmite	Stalagmite	-49.445	-1.067	5.157	LandSandBoat 010c11b0
+157	0109d184	Treasure_Chest	Treasure Chest	-339.909	-127.601	20.816	LandSandBoat 0109d185; the spot is the first of scripts/globals/treasure.lua
+204	010cc1bf	Underground_Pool_1	Underground Pool	9.951	0.000	250.012	LandSandBoat 010cc1bf
+204	010cc1c0	Underground_Pool_2	Underground Pool	-170.055	0.000	249.937	LandSandBoat 010cc1c0
+204	010cc1c1	Underground_Pool_3	Underground Pool	9.755	0.000	30.264	LandSandBoat 010cc1c1
+151	010971ae	Tebhi	Tebhi	-136.000	24.000	-21.000	LandSandBoat 010971ae
+166	010a60c1	Waters_of_Oblivion	Waters of Oblivion	-287.717	-45.002	211.928	LandSandBoat 010a60c3

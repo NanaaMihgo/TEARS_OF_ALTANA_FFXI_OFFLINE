@@ -28,6 +28,10 @@
 # Toraimarai_Canal/mobs/Magic_Sludge.lua),
 # scripts/quests/bastok/DRK_AF1_Dark_Legacy.lua, DRK_AF2_Dark_Puppet.lua and
 # DRK_AF3_Blade_of_Evil.lua,
+# scripts/quests/outlands/SAM_AF1_The_Sacred_Katana.lua and SAM_AF2_Yomi_Okuri.lua,
+# scripts/quests/sandoria/Sharpening_the_Sword.lua, scripts/quests/jeuno/Wings_of_Gold.lua,
+# Scattered_into_Shadow.lua and Painful_Memory.lua (and scripts/globals/treasure.lua for
+# the first listed spot of Middle Delkfutt's Tower's chest),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -173,6 +177,17 @@
 # weapon or a vial of Quadav mage blood; Blade of Evil begins on arriving in
 # Beadeaux from anywhere and ends at the ??? of Middle Delkfutt's Tower in place
 # of the spot beside it.
+# Samurai's quests (ENGINE-AUTHORED): The Sacred Katana's Mumeito (bought for
+# 30,000 gil and handed back) and sack of fish bait are left out, and Yomi
+# Okuri's four foods for Washu; their monsters stand while wanted, and the ???
+# of Valkurm Dunes answers at any hour (LandSandBoat: 18:00 to 5:00).
+# Paladin's Sharpening the Sword: LandSandBoat also asks for the title of Father
+# and Son, a quest the engine does not carry. Beastmaster's Wings of Gold
+# (ENGINE-AUTHORED): the chest of Middle Delkfutt's Tower stands at the first of
+# its listed spots and opens without a key; Scattered into Shadow: the three
+# pools are numbered, the ghost stands while wanted, and Tebhi asks for no beast
+# collar (it came from a chest of Castle Oztroja). Bard's Painful Memory: Tros
+# stands while wanted.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -481,3 +496,55 @@ artifact	8	2
 arrive	147	122
 hunt	157	Gerwitz's_Scythe	17420629
 step	157	qm1	14	-	any
+quest	5	140	The Sacred Katana	40	-	5:129	0	5	20	-	-	-
+job	12
+artifact	12
+step	252	Jaucribaix	139	-	any
+hunt	121	Isonade	17273285
+step	121	qm3	-	-	any
+step	252	Jaucribaix	141	-	any
+quest	5	141	Yomi Okuri	50	-	5:140	0	5	40	-	-	-
+job	12
+artifact	12	6
+step	252	Jaucribaix	146	-	any
+step	252	Washu	148	-	any
+step	213	qm2	0	-	any
+hunt	213	Ubume	17649860
+step	213	qm2	1	-	any
+step	252	Jaucribaix	152	-	any
+step	252	Jaucribaix	154	-	any
+step	103	qm3	10	-	any
+hunt	103	Doman	17199567
+hunt	103	Onryo	17199568
+step	103	qm3	11	-	any
+step	252	Jaucribaix	156	-	any
+quest	0	90	Sharpening the Sword	40	-	-	0	-	0	-	-	-
+job	7
+artifact	7
+step	231	Ailbeche	45	-	any
+hunt	193	Polevik	17568134
+step	193	Stalagmite	-	-	any
+step	231	Ailbeche	44	-	any
+quest	3	60	Wings of Gold	40	-	3:19	0	3	20	-	-	-
+job	9
+artifact	9
+step	244	Brutus	139	-	any
+step	157	Treasure_Chest	-	-	any
+step	244	Brutus	138	-	any
+quest	3	61	Scattered into Shadow	50	-	3:60	0	3	30	-	-	-
+job	9
+artifact	9	6
+step	244	Brutus	141	-	any
+step	204	Underground_Pool_1	20	-	any
+step	204	Underground_Pool_3	21	-	any
+hunt	204	Dabotz's_Ghost	17613129
+step	204	Underground_Pool_2	18	-	any
+step	244	Brutus	144	-	any
+step	151	Tebhi	-	-	any
+step	244	Brutus	135	-	any
+quest	3	63	Painful Memory	40	-	3:20	0	-	0	-	-	-
+job	10
+artifact	10
+step	245	Mertaire	138	-	any
+hunt	166	Tros	17457309
+step	166	Waters_of_Oblivion	8	-	any
