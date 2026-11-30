@@ -187,6 +187,7 @@
 # scripts/quests/ahtUrhgan/Rat_Race.lua,
 # scripts/quests/bastok/Stardust.lua and The_Sirens_Tear.lua (and scripts/zones/Valkurm_Dunes/npcs/
 # qm1.lua, North_Gustaberg/npcs/qm1.lua: the ??? that hand over the sunsand and the tear),
+# scripts/quests/bastok/A_Ladys_Heart.lua and scripts/quests/windurst/Flower_Child.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -506,6 +507,11 @@
 # ENGINE-AUTHORED): the ??? of Valkurm Dunes and of North Gustaberg hand the
 # pinch of sunsand and the tear over as a step of the quest (LandSandBoat: to
 # anyone, once per visit), and the tear's ??? stays at its first spot.
+# A Lady's Heart and Flower Child (written by hand from their scripts;
+# ENGINE-AUTHORED): talking begins each (LandSandBoat begins it with the
+# flower's trade) without its opening scene, which does not run to its end in
+# the engine's event player; only the flower that completes it is taken (the
+# lines for the other twenty flowers are left out).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1556,3 +1562,9 @@ step	236	Carmelo	6	-	any
 step	106	qm1	-	-	any
 gift	576x1
 step	234	Wahid	82	576x1	any
+quest	1	50	A Ladys Heart	0	-	-	0	1	120	-	-	-
+step	236	Valah_Molkot	-	-	any
+step	236	Valah_Molkot	160	957x1	any	0,236,2
+quest	2	65	Flower Child	0	-	-	0	2	120	-	-	-
+step	239	Ojha_Rhawash	-	-	any
+step	239	Ojha_Rhawash	10000	956x1	any	0,239,2
