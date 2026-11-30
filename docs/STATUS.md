@@ -173,8 +173,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
   empty. The Cloisters of Tremors, Gales, Storms and Frost are in the
   catalog, linked by their zone lines, with no avatar fights (only the
-  monsters of Summoner's artifact quests stand in them); they have not
-  passed a build's checks yet. Not built yet: the Cloisters of Flames
+  monsters of Summoner's artifact quests stand in them); they pass
+  the build's checks but have not been played. Not built yet: the Cloisters of Flames
   and Tides, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
   Mamook, the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Most spells, job
