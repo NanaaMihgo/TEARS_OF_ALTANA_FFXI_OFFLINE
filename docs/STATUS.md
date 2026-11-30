@@ -146,16 +146,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
   Black Mage and Red Mage hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
-  job's own set the same way: all three of Dark Knight, Ranger, Beastmaster,
-  Bard, Dragoon and Dancer; the first two of Samurai, Corsair and
-  Puppetmaster (its set pays by quest once the starter automaton is owned);
-  the first of Paladin, Ninja and Blue Mage; and Scholar's second (its
+  job's own set the same way: all three of Paladin, Dark Knight, Beastmaster,
+  Bard, Ranger, Ninja, Dragoon and Dancer; the first two of Samurai,
+  Corsair and Puppetmaster (its set pays by quest once the starter
+  automaton is owned); the first of Blue Mage; and Scholar's second (its
   first, On Sabbatical, is carried without its schema). Where a quest's monster was called by trading an item, it
-  stands while wanted instead. Not carried: Thief's second and third, Paladin's and Ninja's second
-  and third, Summoner's three, Scholar's third, Blue Mage's second and
-  third, and the third of Samurai, Corsair and Puppetmaster (several end in
-  a battlefield; Blue Mage's third needs a monster an Aht Urhgan mission
-  already owns); the rest of
+  stands while wanted instead. Not carried: Thief's second and third, Summoner's three, Scholar's
+  third, Blue Mage's second and third, and the third of Samurai, Corsair
+  and Puppetmaster (several end in a battlefield; Blue Mage's third needs
+  a monster an Aht Urhgan mission already owns); the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a

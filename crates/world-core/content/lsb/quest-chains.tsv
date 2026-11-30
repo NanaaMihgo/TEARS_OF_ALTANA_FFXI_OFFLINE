@@ -59,6 +59,13 @@
 # Port_San_dOria/npcs/Ceraulian.lua, Kuftal_Tunnel/npcs/Treasure_Coffer.lua,
 # Southern_San_dOria/npcs/Balasiel.lua, Temple_of_Uggalepih/npcs/qm15.lua and its two mobs;
 # scripts/globals/treasure.lua for the first listed spot of Kuftal Tunnel's coffer),
+# Ninja's I'll Take the Big Box and True Will (scripts/zones/Norg/npcs/Ryoma.lua,
+# Port_Bastok/npcs/Ensetsu.lua, Rabao/npcs/Leodarion.lua, Selbina/Zone.lua,
+# Yhoator_Jungle/npcs/qm3.lua and its three Kappa, Kuftal_Tunnel/npcs/Treasure_Coffer.lua),
+# Paladin's A Boy's Dream and Under Oath (scripts/zones/Northern_San_dOria/npcs/Ailbeche.lua,
+# Southern_San_dOria/npcs/Exoroche.lua, Vemalpeau.lua, Najjar.lua and Ullasa.lua,
+# Crawlers_Nest/npcs/qm9.lua, Selbina/npcs/Zaldon.lua, Chateau_dOraguille/npcs/_6h0.lua,
+# Davoi/npcs/Village_Well.lua, Jugner_Forest/Zone.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -250,6 +257,16 @@
 # Dragoon's Knight Stalker (ENGINE-AUTHORED): the coffer of Kuftal Tunnel
 # stands at the first of its listed spots and opens without a key; the two
 # knights stand while wanted.
+# Ninja's I'll Take the Big Box (ENGINE-AUTHORED): the oak pole and the day of
+# waiting are left out, and so is Enagakure, fought aboard the ferry to Selbina
+# (the engine has no ferry); arriving in Selbina with the staff ends it. True
+# Will: the three Kappa stand while wanted, and Kuftal Tunnel's coffer is the
+# one Knight Stalker opens.
+# Paladin's A Boy's Dream (ENGINE-AUTHORED): the Dreadbug stands while wanted;
+# its giant shell bug and the fished Odontotyrannus are left out. Under Oath:
+# the two Orcs called at Davoi's well and their well weight are left out (the
+# well hands the confession over), and its scene in Jugner Forest plays on
+# arriving there.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -790,3 +807,49 @@ step	233	Rahal	110	-	any
 hunt	159	Cleuvarion_M_Resoaix	17428807
 hunt	159	Rompaulion_S_Citalle	17428808
 step	159	qm15	67	-	any
+quest	5	144	Ill Take the Big Box	50	-	5:143	0	5	0	-	-	-
+job	13
+artifact	13	5
+step	252	Ryoma	135	-	any
+step	236	Ensetsu	264	-	any
+step	247	Leodarion	90	-	any
+step	247	Leodarion	92	-	any
+step	247	Leodarion	94	-	any
+arrive	248	1101
+quest	5	145	True Will	50	-	5:144	0	5	0	202	-	-
+job	13
+artifact	13	3
+step	252	Ryoma	136	-	any
+hunt	124	Kappa_Akuso	17285544
+hunt	124	Kappa_Bonze	17285545
+hunt	124	Kappa_Biwa	17285546
+step	124	qm3	-	-	any
+step	252	Ryoma	137	-	any
+step	247	Leodarion	97	-	any
+step	174	Treasure_Coffer	-	-	any
+step	247	Leodarion	99	-	any
+quest	0	91	A Boys Dream	50	-	0:90	0	0	40	-	-	-
+job	7
+artifact	7	6
+step	231	Ailbeche	41	-	any
+step	230	Exoroche	50	-	any
+hunt	197	Dreadbug	17584425
+step	231	Ailbeche	15	-	any
+step	231	Ailbeche	47	-	any
+step	248	Zaldon	85	-	any
+step	231	Ailbeche	25	-	any
+step	230	Exoroche	32	-	any
+step	233	_6h0	88	-	any
+quest	0	92	Under Oath	50	-	0:91	0	0	60	195	-	-
+job	7
+artifact	7	3
+step	233	_6h0	90	-	any
+step	230	Vemalpeau	7	-	any
+step	230	Najjar	16	-	any
+step	230	Ullasa	40	-	any
+step	230	Vemalpeau	5	-	any
+step	230	Exoroche	77	-	any
+step	149	Village_Well	113	-	any
+step	231	Ailbeche	59	-	any
+arrive	104	14
+step	233	_6h0	89	-	any

@@ -83,3 +83,6 @@
 195	010c31ca	Sarcophagus_1	Sarcophagus	-411.929	6.500	502.976	LandSandBoat 010c31cb
 159	0109f17e	qm15	???	-60.173	-0.937	5.107	LandSandBoat 0109f17e
 174	010ae180	Treasure_Coffer	Treasure Coffer	103.708	-11.326	208.367	LandSandBoat 010ae181; the spot is the first of scripts/globals/treasure.lua
+124	0107c233	qm3	???	203.332	0.000	82.045	LandSandBoat 0107c234
+233	010e9028	_6h0	Door:Prince Royal's Rm	-38.000	-4.951	75.444	LandSandBoat 010e9028
+149	010951fa	Village_Well	Village Well	-33.000	4.000	-217.000	LandSandBoat 010951fb
