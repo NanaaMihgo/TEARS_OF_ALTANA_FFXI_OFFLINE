@@ -55,6 +55,10 @@
 # Monastic_Cavern/npcs/Altar.lua),
 # Beastmaster's A New Dawn (scripts/zones/Lower_Jeuno/npcs/_6t2.lua, Upper_Jeuno/npcs/Osker.lua,
 # The_Eldieme_Necropolis/npcs/Sarcophagus.lua and mobs/Sturm.lua),
+# Dragoon's Knight Stalker (scripts/zones/Chateau_dOraguille/npcs/Rahal.lua,
+# Port_San_dOria/npcs/Ceraulian.lua, Kuftal_Tunnel/npcs/Treasure_Coffer.lua,
+# Southern_San_dOria/npcs/Balasiel.lua, Temple_of_Uggalepih/npcs/qm15.lua and its two mobs;
+# scripts/globals/treasure.lua for the first listed spot of Kuftal Tunnel's coffer),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -243,6 +247,9 @@
 # Beastmaster's A New Dawn (ENGINE-AUTHORED): the piece of mahogany lumber is
 # left out; Sturm stands alone while wanted (LandSandBoat calls it with Taifun
 # and Trombe at the first sarcophagus).
+# Dragoon's Knight Stalker (ENGINE-AUTHORED): the coffer of Kuftal Tunnel
+# stands at the first of its listed spots and opens without a key; the two
+# knights stand while wanted.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -771,3 +778,15 @@ step	244	Osker	146	-	any
 step	244	Osker	148	-	any
 hunt	195	Sturm	17576267
 step	195	Sarcophagus_1	45	-	any
+quest	0	96	Knight Stalker	50	-	0:95	0	0	60	201	-	-
+job	14
+artifact	14	2
+step	233	Rahal	121	-	any
+step	232	Ceraulian	19	-	any
+step	174	Treasure_Coffer	-	-	any
+step	233	Rahal	78	-	any
+step	230	Balasiel	63	-	any
+step	233	Rahal	110	-	any
+hunt	159	Cleuvarion_M_Resoaix	17428807
+hunt	159	Rompaulion_S_Citalle	17428808
+step	159	qm15	67	-	any

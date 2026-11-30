@@ -822,3 +822,5 @@ entity:0105915c	hippogryph	2241	ROM5/9/47.DAT	owned	1.00	ac4cdde44c592388	medium
 entity:010c3148	skeleton	1146	ROM/9/106.DAT	owned	1.00	66d955a78b53ec72	medium	Yum Kimil, the monster of a quest of several steps (quest:3:64; world_core::quest_log); LandSandBoat pool look model 1146
 entity:010960bc	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Bugaboo, the monster of a quest of several steps (quest:3:65; world_core::quest_log); LandSandBoat pool look model 368
 entity:010c314b	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Sturm, the monster of a quest of several steps (quest:3:62; world_core::quest_log); LandSandBoat pool look model 364
+entity:0109f147	shadow	538	ROM/6/39.DAT	owned-layered	1.00	262fddb08a25598c	medium	Cleuvarion M Resoaix, the monster of a quest of several steps (quest:0:96; world_core::quest_log); LandSandBoat pool look model 538
+entity:0109f148	shadow	546	ROM/6/47.DAT	owned-layered	1.00	f636c5fa58ad3531	medium	Rompaulion S Citalle, the monster of a quest of several steps (quest:0:96; world_core::quest_log); LandSandBoat pool look model 546

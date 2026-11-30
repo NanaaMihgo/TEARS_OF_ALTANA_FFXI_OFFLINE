@@ -81,3 +81,5 @@
 112	01070156	Perennial_Snow	Perennial Snow	339.142	0.191	-379.418	LandSandBoat 0107015b
 150	010960db	Altar	Altar	109.081	-3.256	-145.501	LandSandBoat 010960dd
 195	010c31ca	Sarcophagus_1	Sarcophagus	-411.929	6.500	502.976	LandSandBoat 010c31cb
+159	0109f17e	qm15	???	-60.173	-0.937	5.107	LandSandBoat 0109f17e
+174	010ae180	Treasure_Coffer	Treasure Coffer	103.708	-11.326	208.367	LandSandBoat 010ae181; the spot is the first of scripts/globals/treasure.lua
