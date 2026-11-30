@@ -39,6 +39,12 @@
 # Perih_Vashai.lua, Ranguemont_Pass/npcs/Perchond.lua, Jugner_Forest/npcs/Alexius.lua and qm2.lua,
 # The_Eldieme_Necropolis/Zone.lua and npcs/Gravestone.lua, Mhaura/npcs/Koh_Lenbalalako.lua,
 # Xarcabard/Zone.lua, npcs/qm6.lua and qm7.lua, mobs/Koenigstiger.lua),
+# Ninja's Twenty in Pirate Years (scripts/zones/Norg/npcs/Ryoma.lua, Port_Bastok/npcs/Kagetora.lua
+# and Ensetsu.lua, Eastern_Altepa_Desert/npcs/qm2.lua and mobs/Tsuchigumo.lua),
+# Dragoon's A Craftsman's Work and Chasing Quotas (scripts/zones/Northern_San_dOria/npcs/Miaux.lua,
+# Eastern_Altepa_Desert/npcs/qm.lua and mobs/Decurio_I-III.lua, Port_San_dOria/npcs/Ceraulian.lua,
+# Bastok_Markets/npcs/Ardea.lua, West_Ronfaure/npcs/Esca.lua, Batallia_Downs/npcs/qm2.lua and
+# mobs/Sturmtiger.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -206,6 +212,13 @@
 # and the gold earring their NPCs ask for are left out; Koenigstiger stands
 # while wanted after the ???'s scene; the 99 ice arrows of Xarcabard's ??? are
 # not given.
+# Ninja's Twenty in Pirate Years (ENGINE-AUTHORED): the two Tsuchigumo stand
+# while wanted; its two katana (Anju and Zushio) are the engine's own Ninja
+# weapon.
+# Dragoon's quests (ENGINE-AUTHORED): Decurio I-III and Sturmtiger stand while
+# wanted; Chasing Quotas' gold hairpin and its day of waiting are left out, and
+# the look at Batallia Downs' ??? after Sturmtiger (that ??? is an actor of a
+# Promathia mission here).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -635,3 +648,31 @@ hunt	112	Koenigstiger	17236205
 step	112	qm6	6	-	any	0,13360
 step	112	qm6	7	-	any
 step	241	Perih Vashai	546	-	any	0,14099
+quest	5	143	Twenty in Pirate Years	40	-	-	0	5	30	-	-	-
+job	13
+artifact	13
+step	252	Ryoma	133	-	any
+step	236	Kagetora	261	-	any
+step	236	Ensetsu	262	-	any
+hunt	114	Tsuchigumo	17244524
+hunt	114	Tsuchigumo	17244525
+step	114	qm2	-	-	any
+step	252	Ryoma	134	-	any
+quest	0	94	A Craftsmans Work	40	-	-	0	0	20	-	-	-
+job	14
+artifact	14
+step	231	Miaux	73	-	any
+hunt	114	Decurio_I-III	17244523
+step	114	qm	-	-	any
+step	231	Miaux	70	-	any
+quest	0	95	Chasing Quotas	50	-	0:94	0	0	40	-	-	-
+job	14
+artifact	14	5
+step	232	Ceraulian	18	-	any
+step	232	Ceraulian	17	-	any
+step	232	Ceraulian	7	-	any
+step	231	Miaux	67	-	any
+step	235	Ardea	264	-	any
+step	100	Esca	137	-	any
+hunt	105	Sturmtiger	17207696
+step	232	Ceraulian	15	-	any

@@ -151,8 +151,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Unbridled Passion), Samurai's first two (The Sacred Katana, Yomi
   Okuri), Beastmaster's first two (Wings of Gold, Scattered into Shadow),
   Corsair's first two (Equipped for All Occasions, Navigating the Unfriendly
-  Seas), Paladin's first (Sharpening the Sword), Bard's first (Painful
-  Memory), Blue Mage's first (Beginnings) and Scholar's second (Downward
+  Seas), Dragoon's first two (A Craftsman's Work, Chasing Quotas), Paladin's first
+  (Sharpening the Sword), Bard's first (Painful Memory), Ninja's first
+  (Twenty in Pirate Years), Blue Mage's first (Beginnings) and Scholar's second (Downward
   Helix; its first, On Sabbatical, is carried without its schema). Where a quest's monster was called by trading an item, it
   stands while wanted instead. Thief's second and third artifact quests
   and the other advanced-job artifact quests are not carried; the rest of

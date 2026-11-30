@@ -813,3 +813,7 @@ entity:010cc149	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Dabotz's
 entity:010a609d	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Tros, the monster of a quest of several steps (quest:3:63; world_core::quest_log); LandSandBoat pool look model 352
 entity:010c61e2	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	medium	Lost Soul, the monster of a quest of several steps (quest:6:24; world_core::quest_log); LandSandBoat pool look model 572
 entity:010700ed	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Koenigstiger, the monster of a quest of several steps (quest:2:74; world_core::quest_log); LandSandBoat pool look model 308
+entity:0107216c	spider	310	ROM/119/72.DAT	owned	1.00	a0a7c66d4a2aa1e3	medium	Tsuchigumo, the monster of a quest of several steps (quest:5:143; world_core::quest_log); LandSandBoat pool look model 310
+entity:0107216d	spider	310	ROM/119/72.DAT	owned	1.00	a0a7c66d4a2aa1e3	medium	Tsuchigumo, the monster of a quest of several steps (quest:5:143; world_core::quest_log); LandSandBoat pool look model 310
+entity:0107216b	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Decurio I-III, the monster of a quest of several steps (quest:0:94; world_core::quest_log); LandSandBoat pool look model 1263
+entity:01069190	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Sturmtiger, the monster of a quest of several steps (quest:0:95; world_core::quest_log); LandSandBoat pool look model 308
