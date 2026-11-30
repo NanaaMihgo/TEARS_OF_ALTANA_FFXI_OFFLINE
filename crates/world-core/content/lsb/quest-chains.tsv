@@ -174,6 +174,7 @@
 # scripts/zones/Windurst_Waters/npcs/Naiko-Paneiko.lua,
 # scripts/zones/Windurst_Woods/npcs/Umumu.lua,
 # scripts/zones/Windurst_Waters/npcs/Mashuu-Ajuu.lua,
+# scripts/quests/outlands/A_Question_of_Taste.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -479,6 +480,9 @@
 # Generated town quests, from here on (ENGINE-AUTHORED): where a script allows
 # its steps in any order, they are taken in the script's order; a spot walked
 # into is an arrival in its area.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1476,3 +1480,8 @@ step	238	Naiko-Paneiko	674	-	any
 quest	2	29	Reap What You Sow	0	-	-	0	2	75	-	-	-
 step	238	Mashuu-Ajuu	463	-	any
 step	238	Mashuu-Ajuu	475	4565x1	any
+quest	5	3	A Question of Taste	0	2:6	-	3000	-	0	-	-	-
+step	250	Etteh_Sulaej	44	-	any
+hunt	159	Trompe_L'Oeil	17428487
+step	250	Etteh_Sulaej	47	-	any
+step	250	Etteh_Sulaej	50	-	any
