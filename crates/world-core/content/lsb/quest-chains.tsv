@@ -12,7 +12,8 @@
 # WAR_AF1_The_Doorman.lua, WAR_AF2_The_Talekeepers_Truth.lua,
 # WAR_AF3_The_Talekeepers_Gift.lua, MNK_AF1_Ghosts_of_the_Past.lua,
 # MNK_AF2_The_First_Meeting.lua and MNK_AF3_True_Strength.lua,
-# scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
+# scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua and
+# RDM_AF2_Enveloped_in_Darkness.lua,
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
@@ -135,6 +136,10 @@
 # The First Meeting: Fei'Yin's scene plays on arriving there from anywhere, the
 # two Orcs stand while wanted, and the passing key items are not kept. True
 # Strength: the Yagudo stands while wanted and yields the feather.
+# Enveloped in Darkness: LandSandBoat's crawler blood comes from the nest's
+# treasure chest (the engine has none); the engine takes it from a crawler
+# defeated there. The half minute between burying and digging up is left out,
+# and the passing key items are not kept.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -362,3 +367,11 @@ step	151	qm_truestrength	-	4558x1	any
 hunt	151	Huu_Xalmo_the_Savage	17396140
 gift	1100x1
 step	237	Ayame	749	1100x1	any
+quest	0	85	Enveloped in Darkness	50	-	0:84	0	0	30	-	-	-
+job	5
+artifact	5	6
+step	233	Curilla	94	-	any
+step	231	Pagisalis	37	828x1	any
+fell	197	Crawler
+step	197	qm8	4	-	any
+step	197	qm8	5	-	any
