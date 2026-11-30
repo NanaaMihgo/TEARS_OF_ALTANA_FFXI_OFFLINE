@@ -17,7 +17,9 @@
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua)
 # and Recollections' (Chumimi.lua, Castle_Zvahl_Keep/npcs/_4i5.lua; sql/mob_droplist.sql
-# for the cellar key),
+# for the cellar key) and The Root of the Problem's (Chumimi.lua,
+# Windurst_Walls/npcs/Koru-Moru.lua, Toraimarai_Canal/npcs/qm9.lua, qm10.lua, qm11.lua,
+# Toraimarai_Canal/mobs/Magic_Sludge.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -145,6 +147,9 @@
 # Recollections: the Whine Cellar Key drops from the demons of Castle Zvahl
 # Baileys in LandSandBoat; the engine takes it from one defeated there and
 # keeps it in the quest pouch. The Foe Finder is not kept.
+# The Root of the Problem: the canal's three ??? are examined in a fixed order
+# and without the two-hour ability LandSandBoat asks for at them; the sludge
+# stands while wanted. The Sluice Surveyor is not kept.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -389,3 +394,15 @@ fell	161	Demon
 gift	1106x1
 step	162	_4i5	8	1106x1	any	1106,0,1106
 step	242	Chumimi	275	-	any
+quest	2	68	The Root of the Problem	50	-	2:67	0	-	0	222	-	-
+job	4
+artifact	4	2
+step	242	Chumimi	276	-	any	0,829
+step	239	Koru-Moru	349	829x1	any
+step	169	qm9	42	-	any
+step	169	qm10	47	-	any
+step	169	qm11	48	-	any
+hunt	169	Magic_Sludge	17469516
+step	169	qm11	55	-	any
+step	242	Chumimi	279	-	any
+step	242	Chumimi	281	-	any
