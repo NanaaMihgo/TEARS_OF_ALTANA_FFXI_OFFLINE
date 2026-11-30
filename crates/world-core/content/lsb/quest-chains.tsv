@@ -72,6 +72,8 @@
 # omens.lua for its monster),
 # scripts/quests/ahtUrhgan/BLU_AF3_Transformations.lua,
 # scripts/quests/windurst/THF_AF2_As_Thick_as_Thieves.lua and THF_AF3_Hitting_the_Marquisate.lua,
+# scripts/quests/ahtUrhgan/PUP_AF3_Puppetmaster_Blues.lua (and scripts/battlefields/Talacca_Cove/
+# puppetmaster_blues.lua for its monster),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -295,6 +297,11 @@
 # the lump of coal and the pickaxe are left out; the Chandelier stands while
 # wanted, before the six spots of Garlaige Citadel instead of after them; the
 # six spots are steps in their order.
+# Puppetmaster Blues (ENGINE-AUTHORED): its battlefield is one Valkeng that
+# stands while wanted where the engine's Talacca Cove is entered (a spot chosen
+# on the owned floor), not inside a battlefield. Valkeng's own automaton body
+# (LandSandBoat look model 1977) is assembled from parts and has no single rig
+# the engine converts, so it is drawn with the doll rig (model 304).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -937,3 +944,14 @@ step	200	qm10	54	-	any
 step	200	qm9	55	-	any
 step	200	qm15	56	-	any
 step	102	qm2	119	-	any
+quest	6	29	Puppetmaster Blues	50	-	6:28	0	-	0	489	-	-
+job	18
+artifact	18	2
+step	50	Iruki-Waraki	782	-	any
+step	235	Shamarhaan	437	-	any
+step	61	qm8	-	-	any
+hunt	57	Valkeng	17010719
+step	235	Shamarhaan	439	-	any
+step	50	Iruki-Waraki	784	-	any
+step	53	Sajhra	291	-	any
+step	50	Iruki-Waraki	786	-	any
