@@ -113,7 +113,7 @@ Settings > Controls has the stick deadzone and invert Y.
   to hand the items over and take the reward. Finishing quests raises your
   fame with that town, which other quests need. The journal (F4) has a
   Fame page and a page for each quest you have begun, with what it still
-  needs. Only twelve quests work this way so far (see STATUS).
+  needs. Only fourteen quests work this way so far (see STATUS).
 - **Advanced jobs.** Paladin, Dark Knight and the other advanced jobs are
   earned by their original quests (the journal lists the steps); a job a
   character already has experience in is kept. Settings > Gameplay > Job
