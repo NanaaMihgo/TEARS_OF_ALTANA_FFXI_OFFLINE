@@ -274,6 +274,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         if step.monster.is_some()
             || step.arrive
             || step.kills > 0
+            || step.fell
             || !step.rainbow.is_empty()
             || step.zone != zone
             || step.target != name
@@ -554,6 +555,16 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     if let Some(chain) = state.quest_log.chain_hunts(id) {
         move_on(state, chain, "A quest moves on with this victory (F4).");
     }
+    // A step that is the defeat of a monster of a kind (by its name).
+    let named = state.area.as_ref().and_then(|a| {
+        a.actor(id)
+            .map(|actor| (a.binding().area_ordinal, actor.name.clone()))
+    });
+    if let Some((zone, name)) = named {
+        for chain in state.quest_log.chain_fells(zone, &name) {
+            move_on(state, chain, "A quest moves on with this victory (F4).");
+        }
+    }
     // A step that is a count of defeats.
     for chain in state.quest_log.count_defeat() {
         move_on(
@@ -748,7 +759,7 @@ mod tests {
         // Every step names a resident or a point of its zone.
         for c in ql::chains() {
             for s in c.steps.iter().filter(|s| {
-                s.monster.is_none() && !s.arrive && s.kills == 0 && s.rainbow.is_empty()
+                s.monster.is_none() && !s.fell && !s.arrive && s.kills == 0 && s.rainbow.is_empty()
             }) {
                 assert!(
                     crate::lsb_npcs::rows()
@@ -841,7 +852,7 @@ mod tests {
         assert_eq!(spawn.caller, Caller::Quest(2, 31));
         // Every hunt names a monster of its own quest and zone.
         for c in ql::chains() {
-            for s in c.steps.iter().filter(|s| s.monster.is_some()) {
+            for s in c.steps.iter().filter(|s| s.monster.is_some() && !s.fell) {
                 // The Guardian Treant already stands in its area.
                 let Some(m) = crate::quest_spawns::spawn(s.monster.unwrap()) else {
                     // ... and Purpleflash Brukdok in the engine's Davoi.
@@ -1111,6 +1122,66 @@ mod tests {
             .contains("Map of the San Doria Area"));
     }
 
+    /// The Tenshodo Showdown (Windurst 69): a Quadav of Beadeaux yields the
+    /// stew Elfriede asks for.
+    #[test]
+    fn a_defeat_of_a_kind_of_monster_is_a_step() {
+        let showdown = ql::chain(2, 69).unwrap();
+        assert_eq!((showdown.job, showdown.artifact), (Some(6), Some(6)));
+        assert!(showdown.steps[3].fell && showdown.steps[3].gifts == vec![(4569, 1)]);
+        assert!(ql::pouch_item(4569));
+        const QUADAV: u32 = 0x0109_3010;
+        const LEECH: u32 = 0x0109_3011;
+        let scene = crate::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == 147)
+            .unwrap()
+            .scene;
+        let actor = |id: u32, name: &str| crate::area::Actor {
+            id,
+            source_row: id & 0xfff,
+            name: name.into(),
+            home: Vec3::new(8. + (id & 0xf) as f32 * 6., 0., 8.),
+            radius: 0.3,
+            height: 1.8,
+            role: crate::area::Role::Interactable,
+        };
+        let area = std::sync::Arc::new(
+            crate::area::Definition::new_with_spawn(
+                crate::area::Binding {
+                    scene,
+                    area_ordinal: 147,
+                    entity_slot: 6964,
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                vec![actor(QUADAV, "Bronze Quadav"), actor(LEECH, "Marsh Leech")],
+                Vec3::new(0., 0., 1.5),
+            )
+            .unwrap(),
+        );
+        let mut h = Authority::new_area(
+            CollisionWorld::new([
+                [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+                [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+            ]),
+            Vec2::new(0., 1.5),
+            scene,
+            area,
+        )
+        .unwrap();
+        for _ in 0..3 {
+            h.state.quest_log.advance(showdown);
+        }
+        defeated(&mut h.state, LEECH);
+        assert_eq!(h.state.quest_log.steps_done(showdown), 3, "not a Quadav");
+        defeated(&mut h.state, QUADAV);
+        assert_eq!(h.state.quest_log.steps_done(showdown), 4);
+        assert_eq!(h.state.quest_log.pouch(4569), 1);
+        defeated(&mut h.state, QUADAV);
+        assert_eq!(h.state.quest_log.pouch(4569), 1, "once");
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
@@ -1144,7 +1215,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 25);
+        assert_eq!(ql::chains().len(), 26);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

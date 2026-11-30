@@ -134,14 +134,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   event is left unplayed because it does not end in the engine's event
   player. Every quest event
   was run to its end without a window; none was watched. The first artifact
-  quests of Warrior, Monk, White Mage, Black Mage and Red Mage (The
-  Doorman, Ghosts of the Past, Messenger from Beyond, The Three Magi, The
-  Crimson Trial) are carried too: each begins on its own job at level
+  quests of the six starting jobs (The Doorman, Ghosts of the Past,
+  Messenger from Beyond, The Three Magi, The Crimson Trial, The Tenshodo
+  Showdown) are carried too: each begins on its own job at level
   40 and its last step hands out the weapon of the engine's own artifact
   chain (a stand-in item, not the original's) once that chain's level and
-  other rules allow; until then the last step waits. Thief's first quest is not carried (it asks for a
-  Bowl of Quadav Stew, which the engine has no item for), nor are the
-  second and third artifact quests or those of the advanced jobs; all
+  other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
+  Beadeaux, not stolen. The second and third artifact quests and those of
+  the advanced jobs are not carried; all
   artifact armor is still earned by the engine's own routes. Every other town quest is still missing, the advanced jobs need
   no quest (all are open from the start), and the engine's own routes
   stand in for the avatar quests.

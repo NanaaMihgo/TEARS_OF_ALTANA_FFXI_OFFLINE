@@ -243,6 +243,9 @@ pub struct Step {
     /// A step that is seeing every colour of the weather: the areas whose
     /// arrival shows one (area, its event), with `trade`'s first item held.
     pub rainbow: Vec<(u16, u16)>,
+    /// A step that is the defeat of any monster of the step's zone whose
+    /// name holds the step's target.
+    pub fell: bool,
     /// A step that is arriving in the step's zone.
     pub arrive: bool,
     /// A step that is this many defeats of any monster (0: not one).
@@ -433,6 +436,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     },
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    fell: false,
                     arrive: false,
                     kills: 0,
                 };
@@ -453,6 +457,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     params: [0; 8],
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    fell: false,
                     arrive: false,
                     kills: 0,
                 };
@@ -481,6 +486,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         .into_iter()
                         .map(|(z, e)| (z as u16, e as u16))
                         .collect(),
+                    fell: false,
                     arrive: false,
                     kills: 0,
                 };
@@ -503,6 +509,27 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         .map_err(|_| at("artifact chain"))?;
                     chain.artifact = Some(value);
                 }
+            }
+            ("fell", 3) => {
+                let step = Step {
+                    zone: num(f[1], 65535)? as u16,
+                    target: f[2].replace('_', " "),
+                    event: None,
+                    trade: Vec::new(),
+                    night: false,
+                    monster: None,
+                    params: [0; 8],
+                    gifts: Vec::new(),
+                    rainbow: Vec::new(),
+                    fell: true,
+                    arrive: false,
+                    kills: 0,
+                };
+                let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
+                if f[2].is_empty() || chain.steps.is_empty() {
+                    return Err(at("fell row"));
+                }
+                chain.steps.push(step);
             }
             ("gift", 2) => {
                 let gifts = pairs(f[1], 'x')?;
@@ -540,6 +567,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     },
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    fell: false,
                     arrive,
                     kills: if arrive {
                         0
@@ -1021,7 +1049,7 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                             step.kills
                         );
                     }
-                    if step.monster.is_some() {
+                    if step.monster.is_some() || step.fell {
                         body = format!(
                             "Active\n\nNext: defeat {shown} in {}",
                             crate::warp_network::area_name(step.zone).unwrap_or("its area"),
@@ -1339,6 +1367,19 @@ impl Ledger {
         self.status(log, id) == Status::Accepted
             && self.has_key(MAP_TO_THE_ANNALS)
             && !self.has_key(ANNALS_OF_TRUTH)
+    }
+    /// The quests whose next step is the defeat of a monster named `name`
+    /// in `zone`.
+    pub fn chain_fells(&self, zone: u16, name: &str) -> Vec<&'static Chain> {
+        chains()
+            .iter()
+            .filter(|c| {
+                self.status(c.log, c.id) == Status::Accepted
+                    && c.steps
+                        .get(self.steps_done(c))
+                        .is_some_and(|s| s.fell && s.zone == zone && name.contains(&s.target))
+            })
+            .collect()
     }
     /// Whether quest monster `monster` is the next step of a quest of
     /// several steps under way.

@@ -6,7 +6,8 @@
 # scripts/quests/ahtUrhgan/Luck_of_the_Draw.lua, No_Strings_Attached.lua and
 # An_Empty_Vessel.lua (and scripts/zones/Dangruf_Wadi/npcs/qm2.lua, the ??? that
 # gives the Dangruf Stone),
-# scripts/quests/windurst/The_Fanged_One.lua and SMN_I_Can_Hear_a_Rainbow.lua,
+# scripts/quests/windurst/The_Fanged_One.lua, SMN_I_Can_Hear_a_Rainbow.lua and
+# THF_AF1_The_Tenshodo_Showdown.lua,
 # scripts/quests/bastok/Ayame_and_Kaede.lua, Blade_of_Darkness.lua,
 # WAR_AF1_The_Doorman.lua and MNK_AF1_Ghosts_of_the_Past.lua,
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua,
@@ -49,9 +50,10 @@
 #   job    n: the main job the quest asks for (retail number); after its quest row.
 #   artifact  chain: ENGINE-AUTHORED. The quest's last step hands out the weapon
 #          of this engine artifact chain (content/campaign/artifact-chains.txt: 1
-#          Warrior, 2 Monk, 3 White Mage, 4 Black Mage, 5 Red Mage) in place of
-#          LandSandBoat's reward item (the Razor Axe, the Beat Cesti, the Blessed
-#          Hammer, the Casting Wand, the Fencing Degen: not items the engine
+#          Warrior, 2 Monk, 3 White Mage, 4 Black Mage, 5 Red Mage, 6 Thief) in
+#          place of LandSandBoat's reward item (the Razor Axe, the Beat Cesti, the
+#          Blessed Hammer, the Casting Wand, the Fencing Degen, the Marauder's
+#          Knife: not items the engine
 #          has), under that chain's own gates; until they are met the last step
 #          waits. The first artifact quests begin at level 40 (LandSandBoat's
 #          AF1_QUEST_LEVEL).
@@ -73,6 +75,12 @@
 #   arrive zone  event|-  [params]: a step that is arriving in the zone (its
 #          event plays).
 #   kills  count: a step that is this many defeats of any monster.
+#   fell   zone  name: a step that is the defeat of any monster of the zone whose
+#          name holds this one. ENGINE-AUTHORED for The Tenshodo Showdown: the
+#          Bowl of Quadav Stew is stolen from the Quadav of Beadeaux in
+#          LandSandBoat (sql/mob_droplist.sql); the engine takes it from one
+#          defeated there, and keeps it in the quest pouch. The passing letter
+#          and envelopes are not kept.
 #   rainbow item x count  area:event ...: a step that is arriving in these areas
 #          under each of the seven weather colours (the six elements' weathers
 #          and clear skies) with the item held; each new colour plays the area's
@@ -278,3 +286,13 @@ step	112	qm1	-	-	any
 hunt	112	Chaos_Elemental	17236201
 gift	1104x1
 step	242	Chumimi	269	1104x1	any
+quest	2	69	The Tenshodo Showdown	40	-	-	0	2	30	-	-	-
+job	6
+artifact	6
+step	241	Nanaa_Mihgo	496	-	any
+step	245	Harnek	10021	-	any	0,183,184
+step	248	Elfriede	10002	-	any	0,184,4569
+fell	147	Quadav
+gift	4569x1
+step	248	Elfriede	10004	4569x1	any	0,184,4569
+step	245	Harnek	10022	-	any
