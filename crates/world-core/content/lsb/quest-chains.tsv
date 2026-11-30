@@ -190,6 +190,8 @@
 # scripts/quests/bastok/A_Ladys_Heart.lua and scripts/quests/windurst/Flower_Child.lua,
 # scripts/quests/sandoria/A_Sentrys_Peril.lua, Waters_of_the_Cheval.lua and
 # The_Vicasques_Sermon.lua,
+# scripts/quests/sandoria/A_Taste_for_Meat.lua, The_Dismayed_Customer.lua and Exit_the_Gambler.lua,
+# scripts/quests/bastok/Groceries.lua and Altanas_Sorrow.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -520,6 +522,16 @@
 # step and ride in the quest pouch; Nouveil's 10 gil and Abioleget's 70 gil are
 # not asked; the Cheval River fills the skin without a scene; Waters of the
 # Cheval's Wing Pendant is not an item the engine has and is left out.
+# A Taste for Meat, The Dismayed Customer and Exit the Gambler (written by hand
+# from their scripts; ENGINE-AUTHORED): the grilled hare Antreneau offers after
+# A Taste for Meat is left out; Gulemont's document is always at the first of
+# West Ronfaure's three ??? (LandSandBoat picks one at random); Exit the
+# Gambler is Aurege, a game with Varchet and Aurege again.
+# Groceries and Altana's Sorrow (written by hand from their scripts;
+# ENGINE-AUTHORED): Groceries is its outcome for a note left unread (the strip
+# of meat jerky and the Rabbit Mantle); Altana's Sorrow's bucket of paint and
+# letter are not kept as key items, and its scroll of Teleport-Dem is not an
+# item the engine has.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1595,3 +1607,23 @@ step	231	Abioleget	591	-	any
 gift	618x1
 step	101	Andelain	19	618x1	any
 step	231	Abioleget	600	-	any
+quest	0	100	A Taste for Meat	0	-	-	150	0	30	56	-	-
+step	232	Antreneau	527	-	any
+step	232	Thierride	528	4358x5	any
+quest	0	6	The Dismayed Customer	0	-	0:100	560	0	30	66	-	-
+step	232	Gulemont	605	-	any
+step	100	qm1	-	-	any
+step	232	Gulemont	607	-	any
+quest	0	101	Exit the Gambler	0	-	-	0	-	0	51	-	391
+step	231	Aurege	521	-	any
+step	230	Varchet	638	-	any
+step	231	Aurege	516	-	any
+quest	1	37	Groceries	0	-	-	0	1	75	-	13594	-
+step	234	Tami	110	-	any
+step	172	Zelman	162	-	any
+step	234	Tami	113	4376x1	any
+quest	1	49	Altanas Sorrow	0	1:4	-	0	1	30	49	-	-
+step	234	Virnage	141	-	any
+step	200	qm1	-	-	any
+step	234	Virnage	143	-	any
+step	231	Eperdur	679	-	any
