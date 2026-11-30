@@ -146,20 +146,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
   Black Mage and Red Mage hand out a piece of armor of the job's set the same way,
   without its coffer's key. Of the advanced jobs, these pay from the
-  job's own set the same way: Dark Knight's three (Dark Legacy, Dark
-  Puppet, Blade of Evil), Dancer's three (The Unfinished Waltz, The Road to
-  Divadom, Comeback Queen), Puppetmaster's first two (The Wayward Automaton,
-  Operation Teatime; its set pays by quest once the starter automaton is
-  owned), Ranger's three (Sin Hunting, Fire and Brimstone,
-  Unbridled Passion), Samurai's first two (The Sacred Katana, Yomi
-  Okuri), Beastmaster's first two (Wings of Gold, Scattered into Shadow),
-  Corsair's first two (Equipped for All Occasions, Navigating the Unfriendly
-  Seas), Dragoon's first two (A Craftsman's Work, Chasing Quotas), Paladin's first
-  (Sharpening the Sword), Bard's first (Painful Memory), Ninja's first
-  (Twenty in Pirate Years), Blue Mage's first (Beginnings) and Scholar's second (Downward
-  Helix; its first, On Sabbatical, is carried without its schema). Where a quest's monster was called by trading an item, it
-  stands while wanted instead. Thief's second and third artifact quests
-  and the other advanced-job artifact quests are not carried; the rest of
+  job's own set the same way: all three of Dark Knight, Ranger, Beastmaster,
+  Bard and Dancer; the first two of Samurai, Corsair, Dragoon and
+  Puppetmaster (its set pays by quest once the starter automaton is owned);
+  the first of Paladin, Ninja and Blue Mage; and Scholar's second (its
+  first, On Sabbatical, is carried without its schema). Where a quest's monster was called by trading an item, it
+  stands while wanted instead. Not carried: Thief's second and third, Paladin's and Ninja's second
+  and third, Summoner's three, Scholar's third, Blue Mage's second and
+  third, and the third of Samurai, Corsair, Dragoon and Puppetmaster
+  (several end in a battlefield); the rest of
   artifact armor is still earned by the engine's own routes. Every other
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a

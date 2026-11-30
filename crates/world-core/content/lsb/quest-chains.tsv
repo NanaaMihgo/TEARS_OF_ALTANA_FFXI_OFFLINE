@@ -49,6 +49,12 @@
 # Iruki-Waraki.lua, Nashmau/npcs/Dnegan.lua, Caedarva_Mire/npcs/qm9.lua, qm10.lua and
 # mobs/Caedarva_Toad.lua), scripts/quests/jeuno/DNC_AF1_The_Unfinished_Waltz.lua,
 # DNC_AF2_The_Road_to_Divadom.lua and DNC_AF3_Comeback_Queen.lua,
+# Bard's The Requiem and The Circle of Time (scripts/zones/Lower_Jeuno/npcs/Bki_Tbujhja.lua and
+# Mertaire.lua, The_Eldieme_Necropolis/npcs/Sarcophagus.lua, Port_Jeuno/npcs/Imasuke.lua,
+# Xarcabard/npcs/Perennial_Snow.lua, Chateau_dOraguille/npcs/Chalvatot.lua,
+# Monastic_Cavern/npcs/Altar.lua),
+# Beastmaster's A New Dawn (scripts/zones/Lower_Jeuno/npcs/_6t2.lua, Upper_Jeuno/npcs/Osker.lua,
+# The_Eldieme_Necropolis/npcs/Sarcophagus.lua and mobs/Sturm.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -230,6 +236,13 @@
 # entering Upper Jeuno are its first one, and Laila then ends the quest;
 # its event 10151 does not run to its end in the engine's event player and is
 # not played (`-`).
+# Bard's quests (ENGINE-AUTHORED): The Requiem's flask of holy water is left
+# out, its sarcophagus is always the one Yum Kimil stands by (LandSandBoat picks
+# one of five at random) and Yum Kimil is one, not three; Bugaboo stands while
+# wanted; the minute's wait at the Perennial Snow is left out.
+# Beastmaster's A New Dawn (ENGINE-AUTHORED): the piece of mahogany lumber is
+# left out; Sturm stands alone while wanted (LandSandBoat calls it with Taifun
+# and Trombe at the first sarcophagus).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -730,3 +743,31 @@ step	244	Laila	10147	-	any
 step	244	Laila	-	-	any
 arrive	244	10208
 step	244	Laila	10154	-	any
+quest	3	64	The Requiem	50	-	3:63	0	3	30	-	-	-
+job	10
+artifact	10	6
+step	245	Bki Tbujhja	145	-	any
+step	245	Bki Tbujhja	151	-	any
+hunt	195	Yum_Kimil	17576264
+step	195	Sarcophagus	46	-	any
+step	245	Bki Tbujhja	150	-	any
+quest	3	65	The Circle of Time	50	-	3:64	0	-	0	199	-	-
+job	10
+artifact	10	3
+step	245	Mertaire	139	-	any
+step	246	Imasuke	30	-	any
+step	112	Perennial_Snow	3	-	any
+step	112	Perennial_Snow	2	-	any
+step	246	Imasuke	33	-	any
+step	233	Chalvatot	99	-	any
+hunt	150	Bugaboo	17391804
+step	150	Altar	3	-	any
+step	233	Chalvatot	96	-	any
+quest	3	62	A New Dawn	50	-	3:61	0	-	0	196	-	-
+job	9
+artifact	9	5
+step	245	_6t2	5	-	any
+step	244	Osker	146	-	any
+step	244	Osker	148	-	any
+hunt	195	Sturm	17576267
+step	195	Sarcophagus_1	45	-	any
