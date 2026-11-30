@@ -13,7 +13,10 @@
 # WAR_AF3_The_Talekeepers_Gift.lua, MNK_AF1_Ghosts_of_the_Past.lua,
 # MNK_AF2_The_First_Meeting.lua and MNK_AF3_True_Strength.lua,
 # scripts/quests/sandoria/RDM_AF1_The_Crimson_Trial.lua and
-# RDM_AF2_Enveloped_in_Darkness.lua,
+# RDM_AF2_Enveloped_in_Darkness.lua, Peace for the Spirit's NPC scripts
+# (scripts/zones/Chateau_dOraguille/npcs/Curilla.lua, Southern_San_dOria/npcs/
+# Sharzalion.lua and Daggao.lua, FeiYin/npcs/Dry_Fountain.lua and Zone.lua,
+# Garlaige_Citadel/npcs/Oaken_Box.lua, Northern_San_dOria/Zone.lua),
 # scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua)
 # and Recollections' (Chumimi.lua, Castle_Zvahl_Keep/npcs/_4i5.lua; sql/mob_droplist.sql
@@ -150,6 +153,8 @@
 # The Root of the Problem: the canal's three ??? are examined in a fixed order
 # and without the two-hour ability LandSandBoat asks for at them; the sludge
 # stands while wanted. The Sluice Surveyor is not kept.
+# Peace for the Spirit: the two monsters stand while wanted and yield the coin
+# and the nail puller; its last scene plays on arriving in Northern San d'Oria.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -406,3 +411,17 @@ hunt	169	Magic_Sludge	17469516
 step	169	qm11	55	-	any
 step	242	Chumimi	279	-	any
 step	242	Chumimi	281	-	any
+quest	0	86	Peace for the Spirit	50	-	0:85	0	0	60	220	-	-
+job	5
+artifact	5	2
+step	233	Curilla	109	-	any
+step	230	Sharzalion	64	-	any
+hunt	204	Miser_Murphy	17612849
+gift	1093x1
+step	204	Dry_Fountain	17	1093x1	any
+step	230	Sharzalion	66	-	any
+step	230	Daggao	72	-	any
+hunt	200	Guardian_Statue	17596643
+gift	1094x1
+step	200	Oaken_Box	14	1094x1	any
+arrive	231	49

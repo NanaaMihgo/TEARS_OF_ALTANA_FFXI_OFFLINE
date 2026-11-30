@@ -146,8 +146,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Beadeaux, not stolen. The second and third quests of Warrior (The
   Talekeeper's Truth, The Talekeeper's Gift) and Monk (The First Meeting,
   True Strength) and the second quests of Red Mage (Enveloped in Darkness)
-  and Black Mage (Recollections) and Black Mage's third (The Root of the
-  Problem) hand out a piece of armor of the job's set the same way,
+  and Black Mage (Recollections) and the third quests of Black Mage (The
+  Root of the Problem) and Red Mage (Peace for the Spirit) hand out a piece of armor of the job's set the same way,
   without its coffer's key. The other jobs' second and third artifact
   quests and those of the advanced jobs are not carried; the rest of
   artifact armor is still earned by the engine's own routes. Every other
