@@ -187,6 +187,21 @@ pub fn templates() -> impl Iterator<Item = &'static (u16, String)> {
     table().keys()
 }
 
+/// Whether any field monster's rolls can yield retail item `item` (a quest
+/// may then ask for it: `crate::quest_log` keeps it in the pouch).
+pub fn yields(item: u16) -> bool {
+    static SEEN: OnceLock<std::collections::HashSet<u16>> = OnceLock::new();
+    SEEN.get_or_init(|| {
+        table()
+            .values()
+            .flatten()
+            .flat_map(|r| r.items.iter().map(|(id, _)| *id))
+            .filter(|id| *id != 0)
+            .collect()
+    })
+    .contains(&item)
+}
+
 /// A zone's conquest region (255 when LandSandBoat lists none).
 pub fn region(zone: u16) -> u8 {
     static T: OnceLock<HashMap<u16, u8>> = OnceLock::new();

@@ -664,7 +664,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         if c.steps
             .iter()
             .flat_map(|s| &s.trade)
-            .any(|(i, _)| !holdable(*i) && !given(*i))
+            .any(|(i, _)| !holdable(*i) && !given(*i) && !crate::field_drops::yields(*i))
         {
             return Err(format!(
                 "quest-chains.tsv: {} takes an unknown item",
@@ -905,8 +905,9 @@ pub fn quest(log: u8, id: u16) -> Option<&'static Quest> {
         .map(|i| &t[i])
 }
 
-/// Whether `item` is kept in the pouch: a carried quest takes it and the
-/// engine has no item for it.
+/// Whether `item` is kept in the pouch: a carried quest takes it (or
+/// hands it on) and the engine has no item for it. A quest of several
+/// steps may take one a field monster drops (`field_drops::yields`).
 pub fn pouch_item(item: u16) -> bool {
     !holdable(item)
         && (table()
@@ -914,10 +915,10 @@ pub fn pouch_item(item: u16) -> bool {
             .any(|q| q.trade.iter().any(|(i, _)| *i == item))
             || chains().iter().any(|c| {
                 c.item == Some(item)
-                    || c.steps
-                        .iter()
-                        .flat_map(|s| &s.gifts)
-                        .any(|(g, _)| *g == item)
+                    || c.steps.iter().any(|s| {
+                        s.gifts.iter().any(|(g, _)| *g == item)
+                            || s.trade.iter().any(|(t, _)| *t == item)
+                    })
             }))
 }
 
@@ -1463,12 +1464,20 @@ impl Ledger {
     /// wants pouch item `item`.
     pub fn wants(&self, item: u16) -> bool {
         pouch_item(item)
-            && table().iter().any(|q| {
+            && (table().iter().any(|q| {
                 self.open(q)
                     && q.trade
                         .iter()
                         .any(|(i, c)| *i == item && self.pouch(item) < *c)
-            })
+            }) || chains().iter().any(|c| {
+                // A quest of several steps under way: a step still to
+                // come takes it.
+                self.status(c.log, c.id) == Status::Accepted
+                    && c.steps[self.steps_done(c).min(c.steps.len())..]
+                        .iter()
+                        .flat_map(|s| &s.trade)
+                        .any(|(i, n)| *i == item && self.pouch(item) < *n)
+            }))
     }
     /// Put one `item` in the pouch; `false` when it is full.
     pub fn collect(&mut self, item: u16) -> bool {

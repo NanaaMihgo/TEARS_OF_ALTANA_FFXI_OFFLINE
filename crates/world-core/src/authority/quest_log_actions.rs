@@ -1287,6 +1287,35 @@ mod tests {
         assert!(ql::chain(1, 59).unwrap().steps[0].arrive);
     }
 
+    /// A quest of several steps may take an item the engine has no item for
+    /// when a field monster drops it: Fallen Comrades' silver name tag (13116)
+    /// rides in the pouch, is wanted only while the quest is under way and its
+    /// step is still to come, and has a name for the journal.
+    #[test]
+    fn a_dropped_item_of_a_quest_of_several_steps_rides_in_the_pouch() {
+        let rescue = ql::chain(1, 19).unwrap();
+        let (step, item) = rescue
+            .steps
+            .iter()
+            .enumerate()
+            .find_map(|(i, s)| s.trade.first().map(|(item, _)| (i, *item)))
+            .unwrap();
+        assert_eq!(item, 13116);
+        assert!(ql::pouch_item(item) && crate::field_drops::yields(item));
+        assert!(!ql::item_name(item).is_empty());
+        let mut h = host(234);
+        let l = &mut h.state.quest_log;
+        assert!(!l.wants(item), "not begun");
+        for _ in 0..step {
+            l.advance(rescue);
+        }
+        assert!(l.wants(item));
+        assert!(l.collect(item));
+        assert!(!l.wants(item), "one is enough");
+        // An item nothing drops is still refused by the table.
+        assert!(!crate::field_drops::yields(550));
+    }
+
     /// Elesca of Port San d'Oria sells maps through her owned menu: its
     /// masks hide the maps held, and each confirmed purchase is an answer.
     #[test]
@@ -1474,7 +1503,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 154);
+        assert_eq!(ql::chains().len(), 157);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

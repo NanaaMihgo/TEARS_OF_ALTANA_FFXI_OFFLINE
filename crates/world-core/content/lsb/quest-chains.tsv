@@ -177,6 +177,9 @@
 # scripts/quests/outlands/A_Question_of_Taste.lua,
 # scripts/quests/bastok/Breaking_Stones.lua,
 # scripts/quests/otherAreas/The_Rescue.lua,
+# scripts/quests/bastok/A_Foremans_Best_Friend.lua,
+# scripts/quests/bastok/Fallen_Comrades.lua,
+# scripts/zones/Windurst_Woods/npcs/Gioh_Ajihri.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -488,6 +491,9 @@
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps.
+# An item a step takes that the engine has no item for, but that a field
+# monster drops (content/lsb/mob-drops.tsv), rides in the quest pouch: it
+# drops while the quest is under way and a step still wants it.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1497,3 +1503,12 @@ quest	4	23	The Rescue	0	4:1	-	5000	4	30	180	-	403
 step	248	Thunder_Hawk	80	-	any
 step	147	_43b	1000	495x1	any
 step	248	Thunder_Hawk	81	-	any
+quest	1	9	A Foremans Best Friend	0	-	-	0	1	60	-	-	-
+step	236	Gudav	110	-	any
+step	236	Gudav	112	13096x1	any
+quest	1	19	Fallen Comrades	0	1:2	-	550	1	8	-	-	-
+step	234	Pavvke	90	-	any
+step	234	Pavvke	92	13116x1	any
+quest	2	62	Twinstone Bonding	0	2:2	-	900	2	80	42	17154	-
+step	241	Gioh_Ajihri	487	-	any
+step	241	Gioh_Ajihri	490	13360x1	any
