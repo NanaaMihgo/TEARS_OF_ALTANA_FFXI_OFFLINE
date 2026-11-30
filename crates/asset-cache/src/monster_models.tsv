@@ -811,3 +811,4 @@ entity:010671d0	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Onryo, t
 entity:010c1186	elemental	439	ROM/5/74.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Polevik, the monster of a quest of several steps (quest:0:90; world_core::quest_log); LandSandBoat pool look model 439
 entity:010cc149	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Dabotz's Ghost, the monster of a quest of several steps (quest:3:61; world_core::quest_log); LandSandBoat pool look model 368
 entity:010a609d	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Tros, the monster of a quest of several steps (quest:3:63; world_core::quest_log); LandSandBoat pool look model 352
+entity:010c61e2	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	medium	Lost Soul, the monster of a quest of several steps (quest:6:24; world_core::quest_log); LandSandBoat pool look model 572

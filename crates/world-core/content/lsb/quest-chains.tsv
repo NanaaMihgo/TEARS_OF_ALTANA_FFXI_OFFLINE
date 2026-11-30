@@ -32,6 +32,9 @@
 # scripts/quests/sandoria/Sharpening_the_Sword.lua, scripts/quests/jeuno/Wings_of_Gold.lua,
 # Scattered_into_Shadow.lua and Painful_Memory.lua (and scripts/globals/treasure.lua for
 # the first listed spot of Middle Delkfutt's Tower's chest),
+# scripts/quests/ahtUrhgan/BLU_AF1_Beginnings.lua, COR_AF1_Equipped_for_All_Occasions.lua and
+# COR_AF2_Navigating_the_Unfriendly_Seas.lua, scripts/quests/crystalWar/SCH_AF1_On_Sabbatical.lua
+# and SCH_AF2_Downward_Helix.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -188,6 +191,13 @@
 # pools are numbered, the ghost stands while wanted, and Tebhi asks for no beast
 # collar (it came from a chest of Castle Oztroja). Bard's Painful Memory: Tros
 # stands while wanted.
+# Blue Mage's Beginnings (ENGINE-AUTHORED): the five brands are taken in the
+# order written here (LandSandBoat: any order), without the Aht Urhgan mission
+# and the days of waiting it asks for. Corsair's quests: the Lost Soul stands
+# while wanted; the Hydrogauge handed to Leleroon is left out, and with
+# it the step at the Leypoint of Wajaom Woodlands (an actor of an Aht Urhgan
+# mission here), and the waits. Scholar's On Sabbatical rewards a schema the engine
+# has no item for; its two arrivals count from anywhere.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -548,3 +558,42 @@ artifact	10
 step	245	Mertaire	138	-	any
 hunt	166	Tros	17457309
 step	166	Waters_of_Oblivion	8	-	any
+quest	6	21	Beginnings	40	-	6:5	0	-	0	-	-	-
+job	16
+artifact	16
+step	50	Waoud	705	-	any
+step	54	Meyaada	10	-	any
+step	52	Daswil	8	-	any
+step	79	Nahshib	10	-	any
+step	79	Nareema	12	-	any
+step	61	Waudeen	10	-	any
+step	50	Waoud	707	-	any
+quest	6	24	Equipped for All Occasions	40	-	-	0	-	0	-	-	-
+job	17
+artifact	17
+step	54	qm6	228	-	any
+hunt	198	Lost_Soul	17588706
+step	198	_5i0	66	-	any
+step	54	qm6	231	-	any
+step	50	Ratihb	772	-	any
+quest	6	25	Navigating the Unfriendly Seas	50	-	6:24	0	-	0	-	-	-
+job	17
+artifact	17	5
+step	54	qm6	232	-	any
+step	53	Leleroon	283	-	any
+step	54	qm6	233	-	any
+quest	7	32	On Sabbatical	40	-	-	0	-	0	-	-	-
+job	20
+step	175	Erlene	18	-	any
+step	87	Gentle Tiger	46	-	any
+step	90	Indescript_Markings	2	-	any
+step	175	Erlene	20	-	any
+quest	7	33	Downward Helix	50	-	7:32	0	-	0	-	-	-
+job	20
+artifact	20	4
+step	175	Erlene	23	-	any
+arrive	80	65
+step	175	Erlene	25	-	any
+arrive	98	3
+step	98	Indescript_Markings	4	-	any
+step	175	Erlene	27	-	any

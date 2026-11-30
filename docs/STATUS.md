@@ -149,8 +149,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   job's own set the same way: Dark Knight's three (Dark Legacy, Dark
   Puppet, Blade of Evil), Samurai's first two (The Sacred Katana, Yomi
   Okuri), Beastmaster's first two (Wings of Gold, Scattered into Shadow),
-  Paladin's first (Sharpening the Sword) and Bard's first (Painful
-  Memory). Where a quest's monster was called by trading an item, it
+  Corsair's first two (Equipped for All Occasions, Navigating the Unfriendly
+  Seas), Paladin's first (Sharpening the Sword), Bard's first (Painful
+  Memory), Blue Mage's first (Beginnings) and Scholar's second (Downward
+  Helix; its first, On Sabbatical, is carried without its schema). Where a quest's monster was called by trading an item, it
   stands while wanted instead. Thief's second and third artifact quests
   and the other advanced-job artifact quests are not carried; the rest of
   artifact armor is still earned by the engine's own routes. Every other
