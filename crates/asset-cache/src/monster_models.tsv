@@ -798,3 +798,4 @@ entity:010971ac	yagudo	590	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Huu X
 entity:010a904c	elemental	443	ROM/5/78.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Magic Sludge, the monster of a quest of several steps (quest:2:68; world_core::quest_log); LandSandBoat pool look model 443
 entity:010cc031	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	Miser Murphy, the monster of a quest of several steps (quest:0:86; world_core::quest_log); LandSandBoat pool look model 368
 entity:010c80e3	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Guardian Statue, the monster of a quest of several steps (quest:0:86; world_core::quest_log); LandSandBoat pool look model 304
+entity:010cc024	shadow	552	ROM/6/53.DAT	owned-layered	1.00	4f3fd4aaa7703a30	medium	Altedour I Tavnazia, the monster of a quest of several steps (quest:0:89; world_core::quest_log); LandSandBoat pool look model 552

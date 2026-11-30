@@ -17,7 +17,10 @@
 # (scripts/zones/Chateau_dOraguille/npcs/Curilla.lua, Southern_San_dOria/npcs/
 # Sharzalion.lua and Daggao.lua, FeiYin/npcs/Dry_Fountain.lua and Zone.lua,
 # Garlaige_Citadel/npcs/Oaken_Box.lua, Northern_San_dOria/Zone.lua),
-# scripts/quests/sandoria/Messenger_From_Beyond.lua, The Three Magi's NPC
+# scripts/quests/sandoria/Messenger_From_Beyond.lua and
+# Prelude_of_Black_and_White.lua, Pieuje's Decision's NPC scripts
+# (scripts/zones/Chateau_dOraguille/npcs/_6h1.lua, FeiYin/Zone.lua and npcs/qm1.lua,
+# Northern_San_dOria/npcs/Narcheral.lua), The Three Magi's NPC
 # scripts (scripts/zones/Heavens_Tower/npcs/Chumimi.lua, Xarcabard/npcs/qm1.lua)
 # and Recollections' (Chumimi.lua, Castle_Zvahl_Keep/npcs/_4i5.lua; sql/mob_droplist.sql
 # for the cellar key) and The Root of the Problem's (Chumimi.lua,
@@ -155,6 +158,10 @@
 # stands while wanted. The Sluice Surveyor is not kept.
 # Peace for the Spirit: the two monsters stand while wanted and yield the coin
 # and the nail puller; its last scene plays on arriving in Northern San d'Oria.
+# Prelude of Black and White: LandSandBoat asks for the holy water and a pair
+# of Moccasins (item 12995, not an item the engine has); the engine asks for the
+# holy water only. Pieuje's Decision: Fei'Yin's scene plays on arriving there
+# from anywhere; the knight stands while wanted and yields the mask.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -425,3 +432,17 @@ hunt	200	Guardian_Statue	17596643
 gift	1094x1
 step	200	Oaken_Box	14	1094x1	any
 arrive	231	49
+quest	0	88	Prelude of Black and White	50	-	0:87	0	0	40	-	-	-
+job	3
+artifact	3	6
+step	233	_6h1	551	-	any
+step	231	Narcheral	691	1097x1	any
+quest	0	89	Pieujes Decision	50	-	0:88	0	0	60	223	-	-
+job	3
+artifact	3	3
+step	233	_6h1	552	-	any
+arrive	204	19
+step	204	qm1	-	1098x1	any
+hunt	204	Altedour_I_Tavnazia	17612836
+gift	13842x1
+step	231	Narcheral	692	13842x1	any
