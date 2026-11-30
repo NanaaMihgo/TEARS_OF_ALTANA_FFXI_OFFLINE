@@ -19,6 +19,8 @@
 #          end_event  fame(area:level|-)  level  trade(item x count ...)
 #          repeatable  gil  fame_area|-  fame_points  exp  title|-  item|-
 #          key_item|-  after(log:id ...|-)
+0	5	The Seamstress	230	Hanaa_Punaa	528	230	Hanaa_Punaa	530	-	0	505x3	1	0	0	30	0	65	12696	-	-
+0	15	Lizard Skins	230	Hanaa_Punaa	559	230	Hanaa_Punaa	561	0:2	0	852x3	1	0	0	30	0	70	12697	-	0:5
 0	61	The Rumor	167	Novalmauge	13	167	Novalmauge	12	0:3	10	930x1	0	0	-	0	0	-	-	-	-
 0	62	Her Majestys Garden	233	Chalvatot	84	233	Chalvatot	83	0:4	0	533x1	0	0	-	0	0	-	-	390	-
 0	80	Sleepless Nights	230	Paouala	85	230	Paouala	84	0:2	0	4527x1	0	5000	-	0	0	44	-	-	-

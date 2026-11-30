@@ -114,6 +114,10 @@
 # scripts/quests/sandoria/A_Purchase_of_Arms.lua,
 # scripts/quests/sandoria/Atellounes_Lament.lua,
 # scripts/quests/sandoria/Trouble_at_the_Sluice.lua,
+# scripts/quests/bastok/Mom_the_Adventurer.lua, scripts/quests/sandoria/The_Trader_in_the_Forest.lua,
+# scripts/quests/bastok/The_Signpost_Marks_the_Spot.lua,
+# scripts/quests/sandoria/Black_Tiger_Skins.lua,
+# scripts/quests/sandoria/The_Medicine_Woman.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -376,6 +380,14 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (Atellounes Lament).
+# Mom the Adventurer and The Trader in the Forest (written by hand from their
+# scripts; ENGINE-AUTHORED): Mom the Adventurer pays its larger gil and its fire
+# crystal is not handed out; the Trader's supplies order rides in the quest
+# pouch, and Phairet hands the batagreens over for it without the 50 gil.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Black Tiger Skins).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1198,3 +1210,25 @@ step	231	Belgidiveau	57	-	any
 step	167	Novalmauge	15	-	any
 step	167	Novalmauge	17	959x1	any
 step	231	Belgidiveau	56	-	any
+quest	1	21	Mom the Adventurer	0	-	-	200	1	20	92	-	-
+step	235	Nbu_Latteh	230	-	any
+step	234	Roh_Latteh	95	13454x1	any
+step	235	Nbu_Latteh	233	-	any
+quest	0	7	The Trader in the Forest	0	-	-	0	0	30	67	12600	-
+step	231	Abeaule	524	-	any
+gift	592x1
+step	100	Phairet	124	592x1	any
+gift	4367x1
+step	231	Abeaule	525	4367x1	any
+quest	1	22	The Signpost Marks the Spot	0	1:2	1:21	0	1	50	96	12601	-
+step	235	Nbu_Latteh	235	-	any
+step	108	Signpost	-	-	any
+step	234	Roh_Latteh	96	-	any
+quest	0	31	Black Tiger Skins	0	0:3	0:15	0	0	30	75	-	-
+step	230	Hanaa_Punaa	576	-	any
+step	230	Hanaa_Punaa	577	861x3	any
+quest	0	30	The Medicine Woman	0	0:3	0:7	2100	0	30	74	-	-
+step	231	Abeaule	613	-	any
+step	230	Amaura	636	-	any
+step	230	Amaura	637	920x1 642x1 846x1	any
+step	231	Abeaule	614	-	any
