@@ -153,6 +153,8 @@
 # scripts/zones/Windurst_Woods/npcs/Illu_Bohjaa.lua,
 # scripts/quests/sandoria/Rosel_the_Armorer.lua,
 # scripts/quests/windurst/Acting_in_Good_Faith.lua,
+# scripts/quests/bastok/Cids_Secret.lua and Love_and_Ice.lua, scripts/quests/windurst/Curses_Foiled_Again_2.lua,
+# scripts/quests/bastok/The_Usual.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -438,6 +440,15 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (Acting in Good Faith).
+# Cid's Secret, Love and Ice and Curses Foiled Again 2 (written by hand from
+# their scripts; ENGINE-AUTHORED): Hilda asks for no Rolanberry (874 CE), an
+# item the engine cannot supply; Love and Ice does not ask for The Siren's Tear
+# (not carried) or the carrier pigeon's letter; Hiwon-Biwon's lock of hair
+# rides in the quest pouch.
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (The Usual).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1353,3 +1364,22 @@ step	238	Gantineux	10019	-	any
 step	195	qm1	50	-	any
 step	238	Gantineux	10021	-	any
 step	231	Eperdur	680	-	any
+quest	1	26	Cids Secret	0	1:4	-	0	1	30	-	13570	-
+step	237	Cid	507	-	any
+step	236	Hilda	132	-	any
+step	236	Hilda	133	-	any
+step	237	Cid	509	-	any
+quest	1	43	Love and Ice	0	1:5	-	0	1	120	102	17356	-
+step	236	Carmelo	185	-	any
+step	111	Mirror_Pond_1	100	-	any
+step	236	Carmelo	186	-	any
+quest	2	33	Curses Foiled Again 2	0	2:2	2:32	0	2	90	135	17116	-
+step	239	Shantotto	180	-	any
+step	239	Hiwon-Biwon	182	-	any
+gift	552x1
+step	239	Shantotto	183	17316x2 940x1 552x1	any
+quest	1	27	The Usual	0	1:5	1:26	0	1	30	105	-	-
+step	236	Hilda	134	-	any
+step	236	Hilda	135	4386x1	any
+step	237	Raibaht	510	-	any
+step	236	Hilda	136	-	any
