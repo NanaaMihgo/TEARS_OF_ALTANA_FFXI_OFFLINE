@@ -88,6 +88,9 @@ pub struct Rules {
     craft_limit: crate::crafting::CraftLimit,
     /// re916: the fishing daily limit (none by default).
     fishing_limit: crate::fishing::FatigueLimit,
+    /// Whether an advanced job must be earned by its original quest
+    /// (`crate::quest_log`; off by default: every job is open).
+    job_quests: bool,
 }
 impl Default for Rules {
     fn default() -> Self {
@@ -114,6 +117,7 @@ impl Rules {
         auction_house: true,
         craft_limit: crate::crafting::CraftLimit::None,
         fishing_limit: crate::fishing::FatigueLimit::None,
+        job_quests: false,
     };
     /// The host's validation: each requested percent clamped to its range.
     /// Enemy and notorious monster HP stay 1x ([`Rules::with_hp`]).
@@ -141,6 +145,7 @@ impl Rules {
             auction_house: true,
             craft_limit: crate::crafting::CraftLimit::None,
             fishing_limit: crate::fishing::FatigueLimit::None,
+            job_quests: false,
         }
     }
     /// re809: these rules with ordinary enemy and notorious monster HP
@@ -217,6 +222,19 @@ impl Rules {
         .with_services(self.retail_shops, self.auction_house)
         .with_craft_limit(self.craft_limit)
         .with_fishing_limit(self.fishing_limit)
+        .with_job_quests(self.job_quests)
+    }
+    /// These rules with the advanced jobs behind their original quests, or
+    /// open.
+    pub fn with_job_quests(self, on: bool) -> Self {
+        Self {
+            job_quests: on,
+            ..self
+        }
+    }
+    /// Whether an advanced job must be earned by its original quest.
+    pub fn job_quests(self) -> bool {
+        self.job_quests
     }
     pub fn is_default(self) -> bool {
         self == Self::DEFAULT

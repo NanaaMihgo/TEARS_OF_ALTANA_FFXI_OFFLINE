@@ -142,8 +142,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
   Beadeaux, not stolen. The second and third artifact quests and those of
   the advanced jobs are not carried; all
-  artifact armor is still earned by the engine's own routes. Every other town quest is still missing, the advanced jobs need
-  no quest (all are open from the start), and the engine's own routes
+  artifact armor is still earned by the engine's own routes. Every other
+  town quest is still missing, the advanced jobs are
+  open from the start unless the `job_quests` setting is turned on (then
+  each needs its original quest, and a job a character already has is
+  kept), and the engine's own routes
   stand in for the avatar quests.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai

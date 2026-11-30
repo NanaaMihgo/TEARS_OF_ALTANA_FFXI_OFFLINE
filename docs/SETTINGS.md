@@ -95,6 +95,7 @@ respawn = 100                   # 25 .. 100: the share of a respawn wait kept
 skill_ups = 100                 # 50 .. 1000
 aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
+#! job_quests = true            # advanced jobs need their original quests (default: off, the line absent)
 ```
 
 `interface.toml` keys: `interface_style` (classic | modern), `field_panels`,

@@ -1616,6 +1616,9 @@ pub struct RulesSettings {
     /// [`CRAFT_LIMIT_DIRECTIVE`] line, which builds before re877 read as a
     /// comment.
     pub craft_limit: world_core::crafting::CraftLimit,
+    /// Whether an advanced job must be earned by its original quest
+    /// (`world_core::quest_log`; off: every job is open).
+    pub job_quests: bool,
     /// re916: the fishing daily limit (None by default). Written as the
     /// [`FISHING_LIMIT_DIRECTIVE`] line, which older builds read as a
     /// comment.
@@ -1630,6 +1633,9 @@ pub const FISHING_LIMIT_DIRECTIVE: &str = "#! fishing_limit";
 /// when the limit is not the default (a default file stays byte-identical
 /// to v126's).
 pub const CRAFT_LIMIT_DIRECTIVE: &str = "#! craft_limit";
+/// The job quests' line in `settings.toml`, a directive like the craft
+/// limit's: written only when on, and a comment to older builds.
+pub const JOB_QUESTS_DIRECTIVE: &str = "#! job_quests";
 impl Default for RulesSettings {
     fn default() -> Self {
         Self {
@@ -1646,6 +1652,7 @@ impl Default for RulesSettings {
             retail_shops: true,
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::None,
+            job_quests: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
     }
@@ -1667,6 +1674,7 @@ impl RulesSettings {
         .with_services(self.retail_shops, self.auction_house)
         .with_craft_limit(self.craft_limit)
         .with_fishing_limit(self.fishing_limit)
+        .with_job_quests(self.job_quests)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -2022,6 +2030,12 @@ pub fn serialize(s: &Settings) -> String {
             r.craft_limit.id()
         ));
     }
+    // Likewise the job quests, when on.
+    if r.job_quests {
+        out.push_str(&format!(
+            "# advanced jobs need their original quests (true | false); older builds read the next line as a comment.\n{JOB_QUESTS_DIRECTIVE} = true\n"
+        ));
+    }
     // re916: likewise the fishing daily limit.
     if r.fishing_limit != world_core::fishing::FatigueLimit::None {
         out.push_str(&format!(
@@ -2185,6 +2199,23 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     rest.trim()
                 )
             })?;
+            continue;
+        }
+        // The job quests' directive line (a comment to older builds).
+        if let Some(rest) = raw.trim().strip_prefix(JOB_QUESTS_DIRECTIVE) {
+            if section != "rules" {
+                return Err(format!("line {line_no}: job_quests outside [rules]"));
+            }
+            s.rules.job_quests = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") => true,
+                Some("false") => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: job_quests = {} is not a valid value",
+                        rest.trim()
+                    ))
+                }
+            };
             continue;
         }
         // re877: the craft skill limit's directive line (a comment to
@@ -2623,6 +2654,7 @@ mod tests {
             retail_shops: false,
             auction_house: true,
             craft_limit: world_core::crafting::CraftLimit::Retail,
+            job_quests: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
         let text = serialize(&s);
@@ -2884,6 +2916,7 @@ mod tests {
                 retail_shops: true,
                 auction_house: true,
                 craft_limit: world_core::crafting::CraftLimit::None,
+                job_quests: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }
         );

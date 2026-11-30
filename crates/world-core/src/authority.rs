@@ -2595,7 +2595,24 @@ impl State {
                     .then(|| self.job_catalog_blocker(job))
                     .flatten()
             })
+            .or_else(|| self.job_quest_blocker(job))
             .or_else(|| self.job_selection_blocker())
+    }
+    /// With the session's job quests on (`session_rules::Rules::job_quests`;
+    /// off by default), an advanced job is chosen only once its original
+    /// quest is done (`crate::quest_log::job_quest`). ENGINE-AUTHORED: a
+    /// character who already has the job (its main job, or any experience
+    /// or level in it) keeps it.
+    pub fn job_quest_blocker(&self, job: crate::jobs::Job) -> Option<&'static str> {
+        if !self.session_rules.job_quests() {
+            return None;
+        }
+        let quest = crate::quest_log::job_quest(job as u8)?;
+        let has = self.career.main() == Some(job) || self.career.xp_of(job) > 0;
+        (!has && self.quest_log.status(quest.log, quest.id) != crate::quest_log::Status::Completed)
+            .then_some(
+                "This job is earned by its quest (the job quests setting is on; F4 lists quests)",
+            )
     }
     /// NEW main/support admission of a job whose consumers are catalog
     /// policies: the selected catalog must turn on that job's complete policy

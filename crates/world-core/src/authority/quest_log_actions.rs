@@ -1182,6 +1182,59 @@ mod tests {
         assert_eq!(h.state.quest_log.pouch(4569), 1, "once");
     }
 
+    /// With the session's job quests on, an advanced job waits for its
+    /// original quest; off (the default), every job is open as before.
+    #[test]
+    fn the_job_quests_setting_puts_advanced_jobs_behind_their_quests() {
+        use crate::jobs::Job;
+        // Every advanced job has its quest in the table.
+        for job in [
+            Job::Paladin,
+            Job::DarkKnight,
+            Job::Beastmaster,
+            Job::Bard,
+            Job::Ranger,
+            Job::Samurai,
+            Job::Ninja,
+            Job::Dragoon,
+            Job::Summoner,
+            Job::BlueMage,
+            Job::Corsair,
+            Job::Puppetmaster,
+            Job::Dancer,
+            Job::Scholar,
+        ] {
+            assert!(ql::job_quest(job as u8).is_some(), "{job:?}");
+        }
+        assert!(ql::job_quest(Job::Warrior as u8).is_none());
+        assert_eq!(
+            ql::job_quest(Job::Beastmaster as u8).unwrap().name,
+            "Path of the Beastmaster"
+        );
+        let mut h = host(244);
+        assert!(!h.state.session_rules.job_quests(), "off by default");
+        assert_eq!(h.state.job_quest_blocker(Job::Beastmaster), None);
+        h.state.session_rules = h.state.session_rules.with_job_quests(true);
+        assert!(h.state.job_quest_blocker(Job::Beastmaster).is_some());
+        assert_eq!(
+            h.state.job_quest_blocker(Job::Warrior),
+            None,
+            "a starting job"
+        );
+        // The quest done: the job is open.
+        let l = &mut h.state.quest_log;
+        for c in [ql::chain(3, 4).unwrap(), ql::chain(3, 5).unwrap()] {
+            while !l.advance(c) {}
+        }
+        assert!(
+            h.state.job_quest_blocker(Job::Beastmaster).is_some(),
+            "not yet"
+        );
+        assert!(h.state.quest_log.advance(ql::chain(3, 19).unwrap()));
+        assert_eq!(h.state.job_quest_blocker(Job::Beastmaster), None);
+        assert!(h.state.job_quest_blocker(Job::Bard).is_some());
+    }
+
     /// The Old Monument's Poetic Parchment has no engine item: the pouch
     /// keeps it until A Minstrel in Despair hands it to Mertaire.
     #[test]
