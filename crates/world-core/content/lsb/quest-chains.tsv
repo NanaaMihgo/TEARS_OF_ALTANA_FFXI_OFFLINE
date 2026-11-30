@@ -151,6 +151,8 @@
 # scripts/zones/La_Theine_Plateau/npcs/Faurbellant.lua,
 # scripts/zones/Northern_San_dOria/npcs/Olbergieut.lua,
 # scripts/zones/Windurst_Woods/npcs/Illu_Bohjaa.lua,
+# scripts/quests/sandoria/Rosel_the_Armorer.lua,
+# scripts/quests/windurst/Acting_in_Good_Faith.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -432,6 +434,10 @@
 # is its steps in the order of its progress counter; a monster called at a spot
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (Too Many Chefs).
+# Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
+# is its steps in the order of its progress counter; a monster called at a spot
+# stands while wanted; lines an NPC only repeats are not steps; rewards the
+# engine has no item for are left out (Acting in Good Faith).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1338,3 +1344,12 @@ step	231	Olbergieut	620	-	any
 quest	2	39	Creepy Crawlies	0	-	-	600	-	0	116	-	-
 step	241	Illu_Bohjaa	333	-	any
 step	241	Illu_Bohjaa	335	816x3	any
+quest	0	2	Rosel the Armorer	0	-	-	0	-	0	54	-	-
+step	230	Rosel	523	-	any
+step	231	Guilerme	507	-	any
+step	230	Rosel	527	-	any
+quest	2	64	Acting in Good Faith	10	2:4	-	0	2	30	50	-	-
+step	238	Gantineux	10019	-	any
+step	195	qm1	50	-	any
+step	238	Gantineux	10021	-	any
+step	231	Eperdur	680	-	any
