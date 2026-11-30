@@ -1503,7 +1503,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 161);
+        assert_eq!(ql::chains().len(), 162);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

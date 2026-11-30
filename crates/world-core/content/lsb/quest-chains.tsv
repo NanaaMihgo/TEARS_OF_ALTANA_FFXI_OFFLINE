@@ -184,6 +184,7 @@
 # scripts/quests/sandoria/The_Merchants_Bidding.lua,
 # scripts/quests/sandoria/Warding_Vampires.lua,
 # scripts/quests/windurst/Teachers_Pet.lua,
+# scripts/quests/ahtUrhgan/Rat_Race.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1530,3 +1531,12 @@ step	231	Maloquedil	23	1018x2	any
 quest	2	28	Teachers Pet	0	-	-	0	2	8	-	-	-
 step	238	Moreno-Toeno	438	-	any
 step	238	Moreno-Toeno	440	847x1 4368x1	any
+quest	6	66	Rat Race	0	-	-	0	-	0	-	-	-
+step	53	Kakkaroon	308	-	any
+step	50	Nadee_Periyaha	849	-	any
+step	50	Cacaroon	850	2184x1	any
+step	53	Ququroon	309	-	any
+step	53	Ququroon	310	5455x1 5453x1 5136x1 5456x1 5454x1	any
+gift	5595x1
+step	53	Kyokyoroon	311	5595x1	any
+step	53	Kakkaroon	312	-	any
