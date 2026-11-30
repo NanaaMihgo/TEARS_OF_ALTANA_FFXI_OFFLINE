@@ -17,7 +17,10 @@ const MAX_MANIFEST: usize = 16 * 1024;
 /// re789: 128 (was 64): the event registry holds 65 rigs with the Zilart
 /// event cast and battlefield opponents (about 46 MB, inside the unchanged
 /// 128 MiB budget). An older engine refuses a registry above 64.
-pub const MAX_MODELS: usize = 128;
+/// 256 (was 128): the event registry holds 135 rigs with the quest log's
+/// monsters (about 85 MB, inside the unchanged 128 MiB budget). An older
+/// engine refuses a registry above 128.
+pub const MAX_MODELS: usize = 256;
 const MAX_TOTAL: usize = 128 * 1024 * 1024;
 /// re756: the town NPC model shelf (`npc.models`): one rig per owned NPC
 /// model the engine draws, read only when a town shows that model.
