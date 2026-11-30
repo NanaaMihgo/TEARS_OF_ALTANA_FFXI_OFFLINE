@@ -35,6 +35,10 @@
 # scripts/quests/ahtUrhgan/BLU_AF1_Beginnings.lua, COR_AF1_Equipped_for_All_Occasions.lua and
 # COR_AF2_Navigating_the_Unfriendly_Seas.lua, scripts/quests/crystalWar/SCH_AF1_On_Sabbatical.lua
 # and SCH_AF2_Downward_Helix.lua,
+# Ranger's Sin Hunting, Fire and Brimstone and Unbridled Passion (scripts/zones/Windurst_Woods/npcs/
+# Perih_Vashai.lua, Ranguemont_Pass/npcs/Perchond.lua, Jugner_Forest/npcs/Alexius.lua and qm2.lua,
+# The_Eldieme_Necropolis/Zone.lua and npcs/Gravestone.lua, Mhaura/npcs/Koh_Lenbalalako.lua,
+# Xarcabard/Zone.lua, npcs/qm6.lua and qm7.lua, mobs/Koenigstiger.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -198,6 +202,10 @@
 # it the step at the Leypoint of Wajaom Woodlands (an actor of an Aht Urhgan
 # mission here), and the waits. Scholar's On Sabbatical rewards a schema the engine
 # has no item for; its two arrivals count from anywhere.
+# Ranger's quests (ENGINE-AUTHORED): the pinch of glittersand, the old earring
+# and the gold earring their NPCs ask for are left out; Koenigstiger stands
+# while wanted after the ???'s scene; the 99 ice arrows of Xarcabard's ??? are
+# not given.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -597,3 +605,33 @@ step	175	Erlene	25	-	any
 arrive	98	3
 step	98	Indescript_Markings	4	-	any
 step	175	Erlene	27	-	any
+quest	2	72	Sin Hunting	40	-	-	0	-	0	-	-	-
+job	11
+artifact	11
+step	241	Perih Vashai	523	-	any
+step	166	Perchond	3	-	any	0,1107
+step	166	Perchond	5	-	any
+step	104	Alexius	10	-	any
+step	104	qm2	13	-	any	0,1107
+step	241	Perih Vashai	527	-	any
+quest	2	73	Fire and Brimstone	50	-	2:72	0	-	0	-	-	-
+job	11
+artifact	11	2
+step	241	Perih Vashai	531	-	any
+step	249	Koh Lenbalalako	10007	-	any
+arrive	195	4
+step	195	Gravestone	5	-	any
+step	241	Perih Vashai	535	-	any	0,13360,1113
+step	241	Perih Vashai	537	-	any	0,13360
+quest	2	74	Unbridled Passion	50	-	2:73	0	-	0	-	-	-
+job	11
+artifact	11	6
+step	241	Perih Vashai	541	-	any	0,13360
+step	249	Koh Lenbalalako	10009	-	any	0,13360,13315
+step	249	Koh Lenbalalako	10011	-	any
+arrive	112	4
+step	112	qm7	8	-	any
+hunt	112	Koenigstiger	17236205
+step	112	qm6	6	-	any	0,13360
+step	112	qm6	7	-	any
+step	241	Perih Vashai	546	-	any	0,14099
