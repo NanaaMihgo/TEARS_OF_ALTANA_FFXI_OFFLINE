@@ -871,3 +871,5 @@ entity:010a1124	bomb	280	ROM/172/71.DAT	owned	1.00	12a60d5a4188f71d	medium	Dark 
 entity:01002139	orc	624	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Bullheaded Grosvez, the monster of a quest of several steps (quest:4:77; world_core::quest_log); LandSandBoat pool look model 624
 entity:010a0006	bomb	280	ROM/172/71.DAT	owned	1.00	12a60d5a4188f71d	medium	Rancor Torch, the monster of a quest of several steps (quest:5:4; world_core::quest_log); LandSandBoat pool look model 280
 entity:0104f15c	lamiae	1865	ROM4/13/4.DAT	owned	1.00	95190bb22f6a5314	medium	Lamia No.27, the monster of a quest of several steps (quest:6:64; world_core::quest_log); LandSandBoat pool look model 1865
+entity:0100b0b8	bugbear	1355	ROM3/5/97.DAT	owned	1.00	aa7b44958d559c12	medium	Bugallug, the monster of a quest of several steps (quest:1:77; world_core::quest_log); LandSandBoat pool look model 1355
+entity:010a1126	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Marquis Andrealphus, the monster of a quest of several steps (quest:4:105; world_core::quest_log); LandSandBoat pool look model 741

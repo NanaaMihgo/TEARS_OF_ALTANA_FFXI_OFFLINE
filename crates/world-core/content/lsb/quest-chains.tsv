@@ -315,6 +315,19 @@
 # scripts/zones/Windurst_Woods/npcs/Soni-Muni.lua and Gottah_Maporushanoh.lua,
 # scripts/quests/windurst/Toraimarai_Turmoil.lua, scripts/zones/Windurst_Waters/npcs/Leepe-Hoppe.lua,
 # scripts/zones/Windurst_Woods/npcs/Apururu.lua, scripts/zones/Lower_Jeuno/npcs/Panta-Putta.lua,
+# scripts/quests/sandoria/The_Setting_Sun.lua, scripts/zones/Port_San_dOria/npcs/Antreneau.lua,
+# scripts/zones/Uleguerand_Range/npcs/qm_moblin_hotrok.lua, scripts/zones/Southern_San_dOria/npcs/Diary.lua,
+# scripts/quests/bastok/The_Cold_Light_of_Day.lua, scripts/quests/bastok/Fear_of_Flying.lua,
+# scripts/quests/bastok/Silence_of_the_Rams.lua, scripts/quests/bastok/Out_of_the_Depths.lua,
+# scripts/quests/bastok/A_Question_of_Faith.lua,
+# scripts/zones/Lower_Jeuno/npcs/Vola.lua and _6tc.lua (read, not carried),
+# scripts/quests/otherAreas/The_Sand_Charm.lua,
+# scripts/zones/Mhaura/npcs/Nereus.lua and scripts/zones/Gusgen_Mines/npcs/Clay.lua,
+# scripts/quests/otherAreas/Better_The_Demon_You_Know.lua,
+# scripts/zones/Castle_Zvahl_Baileys/IDs.lua (MARQUIS_ANDREALPUS),
+# scripts/quests/otherAreas/The_Gift.lua, The_Real_Gift.lua, Under_the_Sea.lua,
+# scripts/quests/otherAreas/Bombs_Away.lua, scripts/quests/outlands/Open_Sesame.lua,
+# scripts/zones/Rabao/npcs/Irmilant.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1328,6 +1341,139 @@
 # (13596) is no item the engine has and is left out; LandSandBoat adds 30
 # Windurst fame at Apururu's scene and 30 Jeuno fame at Panta-Putta's, and the
 # row keeps the Jeuno 30.
+# Every event was run with event_run against the build's events.cache and ends
+# (PASS).
+# The Setting Sun, Over the Hills and Far Away, The Cold Light of Day, Fear of Flying,
+# Silence of the Rams, Out of the Depths and A Question of Faith
+# (written by hand from their scripts; ENGINE-AUTHORED): the quest items they
+# take -- the Engraved Key (535), the Moblin Hotrok (1729), the Steam Clock (550),
+# the Silkworm Egg (4526), the Lumbering Horn (910), the Rampaging Horn (911) and
+# the Pinch of Hoary Bomb Ash (1669) -- are items the engine has a row for and
+# nothing else in it supplies, so the engine's Auction House quest-supply rule
+# sells them at any level whatever their EX or RARE flag, and a trade takes them
+# from the bag. No monster is hunted for them.
+# Reminder and post-completion scenes are left out and named here: The Setting
+# Sun's 655 and 659 (and its zone-out-before-talking-again flag), Over the Hills'
+# Antreneau 726 and 727, The Cold Light of Day's Malene reminder (102 again) and
+# Gwill's optional scene 103, Fear of Flying's 172 and 173, Silence of the Rams'
+# Paujean reminder message, Out of the Depths' Ayame 860, Ravorara 308 and 311 and
+# Brakobrik's KILLING_BOMBS message, A Question of Faith's Virnage 242.
+# The Setting Sun, The Cold Light of Day, Fear of Flying and Silence of the Rams
+# are each an accepting scene and a trade at one person (as Tuning In was in the
+# previous slice): the trade of a bought item is the quest.
+# The Setting Sun pays its 10,000 gil and no fame, as LandSandBoat does; it asks
+# San d'Oria fame 5 and Blackmail (0:71), carried.
+# Over the Hills and Far Away: LandSandBoat's Antreneau offers it only after A
+# Taste for Meat (0:100) and The Medicine Woman (0:30), both carried, at San
+# d'Oria fame 8, and only once the player has read page four of the Diary in
+# Southern San d'Oria (char var DiaryPage, read across the Diary's scenes 639, 640,
+# 641 and 722) and A Taste for Meat's after-scene flag is clear; the table cannot
+# ask a char var, so the Diary condition and the flag are dropped and the quest
+# opens on the two quests and fame 8. The ??? in Uleguerand Range
+# (qm_moblin_hotrok) is no resident and is written as a point. Its scene 10
+# chooses its words by the Chains of Promathia mission Louverance and the
+# Companion of Louverance titles; the row uses LandSandBoat's branch for a
+# player with neither (params 0,1729,431,1,0,0,0). It pays its 2,000 gil and the
+# Map of the Uleguerand Range (key item 431); its 2,000 experience points are not
+# paid (the row has no experience column).
+# The Cold Light of Day asks no fame and pays 500 gil and 30 Bastok fame.
+# Fear of Flying asks Bastok fame 3 and pays 30 Bastok fame and the title Airship
+# Denouncer (97); its Black Silk Neckerchief (13113) is no item the engine has and
+# is left out.
+# Silence of the Rams asks Norg fame 2 and pays 125 Bastok fame and the title
+# Purple Belt (106); its Purple Belt (13201) is no item the engine has and is left
+# out.
+# Out of the Depths keeps the whole of LandSandBoat's loop in its script's order:
+# Ayame's scene, Ravorara's 307, Brakobrik's scene 2, then one, two, three and four
+# ash traded to Brakobrik (scene 4) each followed by Ravorara's scene 309, then one
+# ash more for the nametag and Ravorara's last 309, and Pavvke's 238. The Dusty
+# Tome, Pointed Jug, Cracked Club, Peeling Hairpin and Old Nametag (key items 597
+# to 601) only carry progress between Brakobrik and Ravorara and are not kept
+# (their ids stay as Ravorara's scene parameters). The script lets the player
+# choose the order of the four rounds; the row uses one to four. Ravorara's 100,
+# 200, 300 and 400 gil for the four key items (1,000 in all) are not paid: the row
+# pays only the quest's 1,200 gil, 80 Bastok fame and the title Trash Collector
+# (346). It asks Bastok fame 3.
+# A Question of Faith follows Out of the Depths at Bastok fame 4. Rakorok's
+# trigger calls Bugallug, who stands while wanted and is written as a hunt; the
+# Dawn Talisman (key item 610) only carries progress and is not kept. It pays
+# 3,000 gil and 50 Bastok fame.
+# Fistful of Fury (3:41) and Beat Around the Bushin (3:67) are not carried: the
+# Morbolger Vine (1013), the Adamantoise Egg (1525), the Wyrm Beard (1526) and the
+# Behemoth Tongue (1527) have no supply in the engine.
+# Every event was run with event_run against the build's events.cache and ends
+# (PASS).
+# The Sand Charm, A Potters Preference, Better the Demon You Know, The Gift,
+# The Real Gift, Bombs Away, Open Sesame and The Immortal Lu Shang
+# (written by hand from their scripts; ENGINE-AUTHORED): the quest items they
+# take -- the Sand Charm (13095), the Dish of Gusgen Clay (569) and the Demon
+# Pen (1653), the Cluster Core (1667) and the Tremorstone (2796) -- are items the
+# engine has a row for and nothing else in it
+# supplies, so the engine's Auction House quest-supply rule sells them at any
+# level whatever their EX or RARE flag, and a trade takes them from the bag.
+# The Sand Charm begins at Blandine's first scene (125) and keeps the chain the
+# script walks before Celestina's accepting scene: Zexu (123), Blandine again
+# (124), Celestina (126). Blandine's rule that her scenes play only on the town
+# side of Mhaura (not in the docking area) is not kept, nor is the
+# FISHING_ENABLE server setting the quest is gated on. It pays its 2,000 gil, 30
+# Windurst fame (LandSandBoat's default when no amount is given) and the Map of
+# Bostaunieux Oubliette (key item 394); its 2,000 experience points are not
+# kept (a quest row pays no experience). Blandine's post-completion scenes (128,
+# 129) are left out.
+# A Potters Preference begins at Nereus's accepting scene (111); Clay in Gusgen
+# Mines (a point: it has no row among the engine's residents) plays no scene
+# and hands over one Dish of Gusgen Clay, written as a step with no event and a
+# gift; the Auction House also sells the dish. It pays 2,160 gil and 120
+# Windurst fame. Its repeat (eight game days after completion, scene 112, the
+# QuestAPotterPrefeRepeat_var flag) is not kept: the quest is done once.
+# Nereus's reminder (114), wait (115) and default (110) scenes are left out.
+# Better the Demon You Know follows For the Birds (4:104); LandSandBoat's rule
+# that the player zone once after For the Birds is dropped. Koblakiq has no row
+# among the engine's residents and is written as a point. The one-minute wait
+# after the Demon Pen trade (Koblakiq's scene 23) is dropped: scene 24 follows
+# at once. In LandSandBoat, examining the ??? (qm2) in Castle Zvahl Baileys
+# calls Marquis Andrealphus and four retainers (two Demon Bannerets and two
+# Demon Secretaries); here the Marquis stands while the quest wants him and his
+# defeat is the hunt step, the four retainers are not placed, and his level 76
+# is held to the engine's level cap of 75. Zeelozok's Earplug (key item 634),
+# which the ??? gives after the fight and the last scene takes away, only
+# tracks progress and is not kept: the ??? step plays no scene. The reward, the
+# Goblin Grenade (18180), is no item the engine has and is left out, so the
+# quest pays nothing but its completion. Koblakiq's reminders (21, 23, 25) and
+# post-completion scene (27) are left out.
+# The Gift, The Real Gift, Bombs Away, Open Sesame and The Immortal Lu Shang are
+# each an accepting scene and an item trade at the same person. Their other
+# traded items are engine items: the Danceshroom (4375), the Shall Shell (4484),
+# the Broken Lu Shang's Fishing Rod (489), the Meteorite (582) and the Light
+# Crystal (4102) are sold at the Auction House, and the Piece of Ancient Lumber
+# (720) is an engine item with a synthesis row.
+# The Gift is gated in LandSandBoat on Under the Sea (4:17) completed and The
+# Sand Charm (4:8) accepted; a quest row asks only for completed quests, so it
+# follows both completed. The Real Gift asks both completed, as its script does;
+# neither script makes The Real Gift wait for The Gift and neither row does. Both
+# scripts' FISHING_ENABLE gate is not kept. The Gift pays 30 Selbina/Rabao fame
+# (LandSandBoat's default) and the title Savior of Love; its Sleep Dagger (16497)
+# is no item the engine has and is left out. The Real Gift pays the Glass Fiber
+# Fishing Rod (17385), 30 Selbina/Rabao fame and the title The Love Doctor.
+# Oswald's reminders (71, 74) and post-completion scenes (76, 78) are left out.
+# Bombs Away takes two Cluster Cores at Buffalostalker Dodzbraz (a point: he has
+# no row among the engine's residents). LandSandBoat lets the trade be repeated
+# after completion; that repeat is not kept. Its reward, the Chunk of Shumeyo
+# Salt (5267), is no item the engine has and is left out, so the quest pays
+# nothing but its completion. The reminder (7) is left out.
+# Open Sesame's Lokpix (a point: no resident row) takes a Tremorstone with any
+# of a Meteorite, a Soil Gem or twelve Soil Geodes; a step names one trade, so
+# the row asks the first, the Meteorite, and the other two choices are not
+# kept. It pays 30 Selbina/Rabao fame and the Loadstone (key item 2051). The
+# reminder (21), the wrong-trade scene (23) and the post-completion scene (24)
+# are left out.
+# The Immortal Lu Shang: Irmilant offers it in LandSandBoat only while the player
+# holds a Broken Lu Shang's Fishing Rod (a rod breaks into one while fishing);
+# a row cannot ask for a held item, so the offer is open to all and the rod is
+# asked at the trade, with the Piece of Ancient Lumber and a Light Crystal. It
+# pays Lu Shang's Fishing Rod (17386), 60 Selbina/Rabao fame and the title The
+# Immortal Fisher Lu Shang. LandSandBoat lets the trade be repeated after
+# completion; that repeat is not kept.
 # Every event was run with event_run against the build's events.cache and ends
 # (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
@@ -3399,3 +3545,73 @@ quest	3	8	The Kind Cardian	0	-	3:18	0	3	30	146	-	-
 step	241	Apururu	392	-	any
 step	241	Apururu	397	969x1	any
 step	245	Panta-Putta	35	-	any
+quest	0	72	The Setting Sun	0	0:5	0:71	10000	-	0	-	-	-
+step	231	Vamorcote	654	-	any	535,535
+step	231	Vamorcote	658	535x1	any
+quest	0	112	Over the Hills and Far Away	0	0:8	0:100 0:30	2000	-	0	-	-	431
+step	232	Antreneau	725	-	any
+step	5	qm_moblin_hotrok	10	1729x1	any	0,1729,431,1,0,0,0
+quest	1	11	The Cold Light of Day	0	-	-	500	1	30	-	-	-
+step	235	Malene	102	-	any
+step	235	Malene	104	550x1	any
+quest	1	35	Fear of Flying	0	1:3	-	0	1	30	97	-	-
+step	236	Kurando	170	-	any
+step	236	Kurando	171	4526x1	any
+quest	1	48	Silence of the Rams	0	5:2	-	0	1	125	106	-	-
+step	236	Paujean	195	-	any
+step	236	Paujean	196	910x1 911x1	any
+quest	1	75	Out of the Depths	0	1:3	-	1200	1	80	346	-	-
+step	237	Ayame	859	-	any
+step	236	Ravorara	307	-	any
+step	11	Brakobrik	2	-	any	0,1669
+step	11	Brakobrik	4	1669x1	any	0,0,1
+step	236	Ravorara	309	-	any	0,1,0,597
+step	11	Brakobrik	4	1669x2	any	0,0,2
+step	236	Ravorara	309	-	any	0,2,0,598
+step	11	Brakobrik	4	1669x3	any	0,0,3
+step	236	Ravorara	309	-	any	0,3,0,599
+step	11	Brakobrik	4	1669x4	any	0,0,4
+step	236	Ravorara	309	-	any	0,4,0,600
+step	11	Brakobrik	4	1669x1	any	5,4,1,1,0
+step	236	Ravorara	309	-	any	0,5,0,601
+step	234	Pavvke	238	-	any
+quest	1	77	A Question of Faith	0	1:4	1:75	3000	1	50	-	-	-
+step	237	Ayame	875	-	any
+step	234	Virnage	239	-	any	0,610
+step	11	Rakorok	-	-	any
+hunt	11	Bugallug	16822456
+step	11	Rakorok	6	-	any	11,610
+step	234	Virnage	241	-	any
+quest	4	8	The Sand Charm	0	2:2	-	2000	2	30	-	-	394
+step	249	Blandine	125	-	any
+step	249	Zexu	123	-	any
+step	249	Blandine	124	-	any
+step	249	Celestina	126	-	any	13095
+step	249	Celestina	127	13095x1	any	0,13095
+quest	4	9	A Potters Preference	0	2:6	-	2160	2	120	-	-	-
+step	249	Nereus	111	-	any	569
+step	196	Clay	-	-	any
+gift	569x1
+step	249	Nereus	113	569x1	any
+quest	4	105	Better the Demon You Know	0	-	4:104	0	-	0	-	-	-
+step	11	Koblakiq	20	-	any	0,1653
+step	11	Koblakiq	22	1653x1	any
+step	11	Koblakiq	24	-	any
+hunt	161	Marquis_Andrealphus	17436966
+step	161	qm2	-	-	any
+step	11	Koblakiq	26	-	any
+quest	4	21	The Gift	0	-	4:17 4:8	0	4	30	179	-	-
+step	248	Oswald	70	-	any	4375
+step	248	Oswald	72	4375x1	any	0,4375
+quest	4	22	The Real Gift	0	-	4:17 4:8	0	4	30	178	17385	-
+step	248	Oswald	73	-	any	4484
+step	248	Oswald	75	4484x1	any
+quest	4	96	Bombs Away	0	-	-	0	-	0	-	-	-
+step	5	Buffalostalker_Dodzbraz	6	-	any
+step	5	Buffalostalker_Dodzbraz	8	1667x2	any
+quest	5	165	Open Sesame	0	-	-	0	4	30	-	-	2051
+step	114	Lokpix	20	-	any
+step	114	Lokpix	22	582x1 2796x1	any
+quest	5	196	The Immortal Lu Shang	0	-	-	0	4	60	265	17386	-
+step	247	Irmilant	77	-	any
+step	247	Irmilant	78	720x1 489x1 4102x1	any
