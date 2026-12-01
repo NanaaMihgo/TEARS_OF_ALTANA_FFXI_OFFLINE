@@ -80,6 +80,18 @@ pub struct Request {
     pub mission: bool,
     /// Captured with this request, never looked up from a later host scene.
     pub mission_receipt: Option<u64>,
+    /// The event file the event is read from when it is not `zone`'s own: a
+    /// second event table of `zone` (`formats::event::SECOND_TABLES`). The
+    /// event still plays in `zone`, with its entities.
+    pub table: Option<u32>,
+}
+
+impl Request {
+    /// The event file number: `table`, or the zone. The events cache keys
+    /// a second table by its file number.
+    pub fn file(&self) -> u32 {
+        self.table.unwrap_or(self.zone)
+    }
 }
 
 type RoutineCache = std::collections::HashMap<
@@ -328,18 +340,19 @@ impl Cutscene {
         spawn: &mut dyn FnMut(u32) -> Result<crate::SceneNpc, String>,
         own_body: Option<&crate::avatar::Playback>,
     ) -> Result<Self, String> {
-        let zone = events
-            .zone(request.zone)
-            .ok_or(format!("zone {} is not in the event cache", request.zone))?;
+        let zone = events.zone(request.file()).ok_or(format!(
+            "event file {} is not in the event cache",
+            request.file()
+        ))?;
         // Packaged play certifies scenes individually; an uncertified scene
         // keeps the non-strict path rather than refusing (and aborting) it.
-        let certified = event_motion::strict_scene(request.zone, request.event)?;
+        let certified = event_motion::strict_scene(request.file(), request.event)?;
         let mut named_host = if certified {
             event_motion::Host::environment()?
         } else {
             log::info!(
                 "event {}/{} is not in the certified strict scene list; non-strict named motion",
-                request.zone,
+                request.file(),
                 request.event
             );
             None

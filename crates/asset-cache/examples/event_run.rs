@@ -4,6 +4,10 @@
 //! pages, the camera shots, the opcodes executed and the notes, and fails
 //! when the event does not end within the frame limit.
 //!
+//! The zone argument is an event file number: a zone, or a zone's second
+//! event table (`formats::event::SECOND_TABLES`; `1000` runs Aht Urhgan
+//! Whitegate's second table as Whitegate's events).
+//!
 //! Gate E2: also prints every event motion a script starts (actor, motion
 //! file, routine, whether the cache holds it and the body its clips fit),
 //! emotes, area switches and clock/weather overrides. An opening runs with

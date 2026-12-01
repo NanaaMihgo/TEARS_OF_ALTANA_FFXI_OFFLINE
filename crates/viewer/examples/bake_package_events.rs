@@ -127,7 +127,8 @@ fn main() -> Result<(), String> {
     let scenes: Vec<Scene> =
         asset_cache::original_emote::event_motion::catalog::supported_scenes(&events, &[])
             .into_iter()
-            .filter(|s| zones.contains(&s.zone))
+            // A second event table's scene plays in its zone (Whitegate's 1000).
+            .filter(|s| zones.contains(&formats::event::table_zone(s.zone)))
             .collect();
     let mut candidates = Vec::new();
     let mut reasons = std::collections::BTreeMap::<String, usize>::new();

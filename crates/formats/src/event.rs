@@ -22,6 +22,28 @@ pub const PLAYER_ACTOR: u32 = 0x7FFF_FFF0;
 /// Actor reference: the owner of the running script.
 pub const OWNER_ACTOR: u32 = 0x7FFF_FFF8;
 
+/// A zone's second event table: event file number `file` holds more events
+/// of zone `zone` (its blocks drive that zone's entities, and its messages
+/// are their dialogue). Aht Urhgan Whitegate (50) has one: file number 1000
+/// (script slot 57881, English messages slot 57945, by [`script_file_id`]
+/// and [`message_file_id_english`]). Derived from the owned data: that
+/// script's blocks are Whitegate entities (`0x01032nnn`), and Whitegate's
+/// own script lists the same mission event ids (3000 and up) only as empty
+/// entries, while the second table holds their code. The server names the
+/// table with the event's text-table argument (LandSandBoat sends 0 for
+/// these Whitegate events; behaviour reference only).
+pub const SECOND_TABLES: [(u32, u32); 1] = [(1000, 50)];
+
+/// The zone whose entities and areas an event file number's events use:
+/// the zone itself, or the zone a second event table belongs to
+/// ([`SECOND_TABLES`]).
+pub fn table_zone(file: u32) -> u32 {
+    SECOND_TABLES
+        .iter()
+        .find(|(f, _)| *f == file)
+        .map_or(file, |(_, zone)| *zone)
+}
+
 /// The FTABLE slot of a zone's event script file (the same for all
 /// languages).
 pub fn script_file_id(zone: u32) -> u32 {

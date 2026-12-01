@@ -393,6 +393,11 @@ pub(super) fn choose_ring(state: &mut State, ring: crate::inventory::Item) -> Re
     state
         .battle
         .push(now, crate::battle::Kind::AhtUrhganItem(ring));
+    // The completed step's owned event (Whitegate's second table).
+    if let Some(cue) = crate::aht_urhgan_events::completed(crate::mission_line::THE_EMPRESS_CROWNED)
+    {
+        sandoria_event_actions::play(state, cue);
+    }
     Ok(())
 }
 

@@ -84,6 +84,7 @@ mod tests {
             params: None,
             mission: true,
             mission_receipt: None,
+            table: None,
         }
     }
     #[test]

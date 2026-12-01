@@ -450,7 +450,8 @@ impl Cache {
                 z.zone,
                 Zone {
                     data: ZoneData {
-                        zone: z.zone,
+                        // A second event table runs as its own zone's events.
+                        zone: event::table_zone(z.zone),
                         script: Arc::new(script),
                         messages: Arc::new(messages),
                         effects: effects.clone(),
@@ -584,7 +585,8 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
             .ok_or(format!("zone {zone}: no event script file"))?;
         let messages = read(event::message_file_id_english(zone))?
             .ok_or(format!("zone {zone}: no event message file"))?;
-        let names = read(names_slot(zone))?.unwrap_or_default();
+        // A second event table drives its zone's entities: their names.
+        let names = read(names_slot(event::table_zone(zone)))?.unwrap_or_default();
         let parsed = script::ScriptFile::parse(&script).map_err(|e| format!("zone {zone}: {e}"))?;
         text::MessageFile::parse(&messages).map_err(|e| format!("zone {zone}: {e}"))?;
         wanted.extend(referenced_effects(&parsed));
@@ -903,6 +905,45 @@ mod tests {
         assert!(lazy.routine(32712 + 21, *b"sl00", 99).is_some());
         assert_eq!(lazy.motions.iter().count(), events.motions.len());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Aht Urhgan Whitegate's second event table (event file 1000,
+    /// `formats::event::SECOND_TABLES`): every entity block in it is a
+    /// Whitegate entity, it loads as Whitegate's events with Whitegate's
+    /// names, and it holds the code of mission events Whitegate's own table
+    /// lists only as empty entries (Naja Salaheem's 3000).
+    #[test]
+    fn owned_whitegate_second_table_runs_as_whitegate() {
+        assert_eq!(event::table_zone(1000), 50);
+        assert_eq!(event::table_zone(50), 50);
+        assert_eq!(event::script_file_id(1000), 57881);
+        assert_eq!(event::message_file_id_english(1000), 57945);
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            return;
+        };
+        let cache = bake(Path::new(&root), &[50, 1000]).unwrap();
+        let events = Cache::decode(&cache.encode()).unwrap().load().unwrap();
+        let own = events.zone(50).unwrap();
+        let second = events.zone(1000).unwrap();
+        assert_eq!(second.data.zone, 50);
+        assert_eq!(own.data.zone, 50);
+        assert_eq!(second.names, own.names);
+        assert!(second.names.values().any(|n| n == "Naja Salaheem"));
+        let entities: Vec<u32> = second
+            .data
+            .script
+            .blocks
+            .iter()
+            .map(|b| b.actor)
+            .filter(|a| a >> 24 == 1)
+            .collect();
+        assert!(entities.len() > 100, "{}", entities.len());
+        assert!(entities.iter().all(|a| (a >> 12) & 0xfff == 50));
+        // Event 3000 (Land of Sacred Serpents): Naja Salaheem (0x0103208C)
+        // takes part in the second table's scene. (That Whitegate's own
+        // entry ends at once is checked with `event_run`.)
+        assert!(second.data.participants(3000).contains(&0x0103_208C));
     }
 
     #[test]

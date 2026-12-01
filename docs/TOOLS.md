@@ -21,7 +21,7 @@ The main groups:
 | Group | Examples (some) |
 |---|---|
 | Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_music`, `ui_sounds`, `ui_titles` |
-| Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
+| Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`; a zone may also be a zone's second event table, such as `1000` for Aht Urhgan Whitegate), `event_run` (one event to its end), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
 | World | `bake_zone_lines`, `bake_field_doors`, `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses` |
 | Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions` |
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |

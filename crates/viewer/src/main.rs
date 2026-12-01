@@ -5342,6 +5342,7 @@ impl App {
                         params: None,
                         mission: false,
                         mission_receipt: None,
+                        table: None,
                     });
                 }
                 _ => {}
@@ -5366,6 +5367,7 @@ impl App {
                     params: Some(cue.params),
                     mission: awaited,
                     mission_receipt: state.windurst_charge_receipt(cue),
+                    table: None,
                 });
             } else if awaited {
                 state.mission_event_result(state.windurst_charge_receipt(cue), false, 0);
@@ -5389,6 +5391,7 @@ impl App {
                         params,
                         mission: false,
                         mission_receipt: None,
+                        table: None,
                     });
                 } else if state.awaits_answer(zone.into(), event) {
                     // re828: an offer that cannot play keeps its outcome.
@@ -5406,7 +5409,7 @@ impl App {
                 if self
                     .events
                     .as_ref()
-                    .is_some_and(|e| e.zone(cue.zone.into()).is_some())
+                    .is_some_and(|e| e.zone(cue.file().into()).is_some())
                 {
                     self.event_request = Some(cutscene::Request {
                         zone: cue.zone.into(),
@@ -5415,6 +5418,8 @@ impl App {
                         params: Some(cue.params),
                         mission: awaited,
                         mission_receipt: None,
+                        // A second event table's event (Whitegate's 1000).
+                        table: cue.table.map(u32::from),
                     });
                 } else if awaited {
                     state.mission_event_result(None, false, 0);
@@ -5444,6 +5449,7 @@ impl App {
                                 params: Some(params),
                                 mission: false,
                                 mission_receipt: None,
+                                table: None,
                             });
                         }
                     }
@@ -5657,7 +5663,7 @@ impl App {
             let ctx = ctx.ok_or("GPU context unavailable")?;
             let body = body.ok_or("no character body for event actors")?;
             let name = events
-                .zone(request.zone)
+                .zone(request.file())
                 .and_then(|z| z.names.get(&id))
                 .map(String::as_str)
                 .unwrap_or("");
@@ -10363,6 +10369,7 @@ fn verify_event(
             params: custom.map(|c| c.1),
             mission: false,
             mission_receipt: None,
+            table: None,
         },
         &prepared.state,
         &area_npcs,
@@ -11822,6 +11829,7 @@ fn play_event_option(
             params: None,
             mission: false,
             mission_receipt: None,
+            table: None,
         });
     }
     Ok((args, request))
@@ -15157,6 +15165,7 @@ mod tests {
             params: None,
             mission: true,
             mission_receipt: None,
+            table: None,
         });
         app.mission_cues = Some(999);
         app.event_scene_failed = Some(169);

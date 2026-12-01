@@ -180,6 +180,17 @@ pub struct Cue {
     pub confirms: Option<Offered>,
     /// Presentation plays each serial once.
     pub serial: u64,
+    /// The event file the event is in, when it is not `zone`'s own: a
+    /// second event table of that zone (`formats::event::SECOND_TABLES`,
+    /// Aht Urhgan Whitegate's 1000).
+    pub table: Option<u16>,
+}
+
+impl Cue {
+    /// The event file number the event is read from: `table`, or the zone.
+    pub fn file(self) -> u16 {
+        self.table.unwrap_or(self.zone)
+    }
 }
 
 pub(crate) const fn cue(zone: u16, event: u16, params: [i32; 8]) -> Cue {
@@ -190,6 +201,15 @@ pub(crate) const fn cue(zone: u16, event: u16, params: [i32; 8]) -> Cue {
         outcome: Outcome::Always,
         confirms: None,
         serial: 0,
+        table: None,
+    }
+}
+
+/// [`cue`] for an event of `zone`'s second event table `table`.
+pub(crate) const fn table_cue(zone: u16, table: u16, event: u16, params: [i32; 8]) -> Cue {
+    Cue {
+        table: Some(table),
+        ..cue(zone, event, params)
     }
 }
 

@@ -84,10 +84,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   original event when their speaker completes them, five battlefields when
   they are entered and ten when they are won (not the Promyvions and
   Spires, the visits to the three nations, Three Paths, Darkness Named or
-  Dawn). Treasures of Aht Urhgan: fifteen steps, four battlefields on
-  entry and two on the win; most of Naja Salaheem's and the other
-  Whitegate events stay in the engine's text, because they read a second
-  message table the cutscene player does not take yet. Some nation
+  Dawn). Treasures of Aht Urhgan: thirty-one steps, four battlefields on
+  entry and two on the win, Naja Salaheem's scenes included (they are in
+  Whitegate's second event table, which the events cache now bakes); not
+  the fights in Periqia, Talacca Cove and on Nyzul Isle, nor seven
+  Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
   mission objectives still use a stand-in place or opponent: a monster the
   player would lure out is not placed (any monster of the Gusgen Mines or
   Ifrit's Cauldron stands for it), and Windurst's first two missions are

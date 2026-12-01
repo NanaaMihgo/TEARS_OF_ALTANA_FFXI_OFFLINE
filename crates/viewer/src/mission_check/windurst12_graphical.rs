@@ -912,6 +912,7 @@ fn event_case(
             params: Some(cue.params),
             mission: true,
             mission_receipt: receipt,
+            table: None,
         },
         &p.state,
         &picture.npcs,
