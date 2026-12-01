@@ -197,6 +197,8 @@
 # scripts/quests/windurst/Water_Way_to_Go.lua, Say_It_With_Flowers.lua and Blast_from_the_Past.lua,
 # scripts/quests/windurst/Food_for_Thought.lua and Overnight_Delivery.lua,
 # scripts/quests/jeuno/Your_Crystal_Ball.lua,
+# scripts/quests/jeuno/A_Candlelight_Vigil.lua and A_Clock_Most_Delicate.lua, The Wonder Magic Set
+# (scripts/zones/Lower_Jeuno/npcs/Panta-Putta.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -252,6 +254,8 @@
 #          ENGINE-AUTHORED: where LandSandBoat passes an item first, it is
 #          repeated third, where the engine's event text reads it (checked on
 #          the owned Norg 25, 29, 40 and 44 with `event_run`).
+#   needs  key_item: the step before it happens only while this quest key item
+#          is held (another carried quest's reward; it is kept).
 #   gift   item x count ...: items the step before it hands over.
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
@@ -555,6 +559,12 @@
 # Your Crystal Ball (written by hand from its script; ENGINE-AUTHORED): the
 # minute's wait at Rockwell is left out; the divination sphere is handed on to
 # the last step.
+# A Candlelight Vigil, A Clock Most Delicate and The Wonder Magic Set (written
+# by hand; ENGINE-AUTHORED): each ends only while the key item of the quest it
+# sends for is held (Candle Making's holy candle, Deal with Tenshodo's clock
+# tower oil, Child's Play's wonder magic set); the key item is kept
+# (LandSandBoat takes it). The Flower Necklace and the Engineer's Gloves are
+# not items the engine has and are left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1710,3 +1720,15 @@ step	198	Rockwell	-	557x1	any
 step	198	Rockwell	52	-	any
 gift	556x1
 step	245	Kurou-Morou	196	556x1	any
+quest	3	6	A Candlelight Vigil	0	3:4	-	0	3	30	147	-	-
+step	244	Ilumida	192	-	any
+step	244	Ilumida	194	-	any
+needs	50
+quest	3	2	A Clock Most Delicate	0	3:2	-	1200	3	30	150	-	-
+step	244	_6s2	118	-	any
+step	244	_6s2	202	-	any
+needs	19
+quest	3	7	The Wonder Magic Set	0	3:4	-	0	3	30	153	13328	-
+step	245	Panta-Putta	77	-	any
+step	245	Panta-Putta	33	-	any
+needs	113

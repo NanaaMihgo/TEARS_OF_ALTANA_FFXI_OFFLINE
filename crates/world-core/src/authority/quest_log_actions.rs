@@ -280,6 +280,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             || step.target != name
             || (step.night && !ql::night(minute))
             || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
+            || step.needs_key.is_some_and(|k| !state.quest_log.has_key(k))
         {
             continue;
         }
@@ -1316,6 +1317,28 @@ mod tests {
         assert!(!crate::field_drops::yields(550));
     }
 
+    /// A step may ask for another quest's key item: A Candlelight Vigil
+    /// (Jeuno 6) ends at Ilumida only while Candle Making's holy candle
+    /// (key item 50) is held, and the candle is kept.
+    #[test]
+    fn a_step_may_need_another_quests_key_item() {
+        let vigil = ql::chain(3, 6).unwrap();
+        assert_eq!(vigil.steps[1].needs_key, Some(50));
+        assert_eq!(ql::quest(3, 22).unwrap().key_item, Some(50));
+        let mut h = host(244);
+        let ilumida = resident(244, "Ilumida");
+        h.state.quest_log.add_fame(3, 2000);
+        assert!(chain_talk(&mut h.state, 244, "Ilumida", ilumida));
+        assert_eq!(h.state.quest_log.status(3, 6), ql::Status::Accepted);
+        // Without the candle the last step does not happen.
+        assert!(!chain_talk(&mut h.state, 244, "Ilumida", ilumida));
+        assert_eq!(h.state.quest_log.status(3, 6), ql::Status::Accepted);
+        h.state.quest_log.buy_key(50);
+        assert!(chain_talk(&mut h.state, 244, "Ilumida", ilumida));
+        assert_eq!(h.state.quest_log.status(3, 6), ql::Status::Completed);
+        assert!(h.state.quest_log.has_key(50), "kept");
+    }
+
     /// Elesca of Port San d'Oria sells maps through her owned menu: its
     /// masks hide the maps held, and each confirmed purchase is an answer.
     #[test]
@@ -1503,7 +1526,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 184);
+        assert_eq!(ql::chains().len(), 187);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

@@ -232,6 +232,9 @@ pub struct Step {
     /// The event the step plays (`None`: none is played).
     pub event: Option<u16>,
     pub trade: Vec<(u16, u16)>,
+    /// A quest key item the step asks for (`needs` row): another quest's
+    /// reward, held and kept.
+    pub needs_key: Option<u16>,
     pub night: bool,
     /// A step that is a monster's defeat (`crate::quest_spawns`): the
     /// monster stands at its spot while this step is next.
@@ -446,6 +449,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     fell: false,
+                    needs_key: None,
                     arrive: false,
                     kills: 0,
                 };
@@ -467,6 +471,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     fell: false,
+                    needs_key: None,
                     arrive: false,
                     kills: 0,
                 };
@@ -496,6 +501,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         .map(|(z, e)| (z as u16, e as u16))
                         .collect(),
                     fell: false,
+                    needs_key: None,
                     arrive: false,
                     kills: 0,
                 };
@@ -542,6 +548,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     fell: true,
+                    needs_key: None,
                     arrive: false,
                     kills: 0,
                 };
@@ -550,6 +557,17 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("fell row"));
                 }
                 chain.steps.push(step);
+            }
+            ("needs", 2) => {
+                let key = num(f[1], u32::from(MAX_KEY_ITEM))? as u16;
+                let step = out
+                    .last_mut()
+                    .filter(|c| c.steps.len() > 1)
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .ok_or_else(|| at("needs after a later step at a resident or point"))?;
+                // The key item is another carried quest's reward.
+                step.needs_key = Some(key);
             }
             ("gift", 2) => {
                 let gifts = pairs(f[1], 'x')?;
@@ -588,6 +606,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     fell: false,
+                    needs_key: None,
                     arrive,
                     kills: if arrive {
                         0
@@ -629,6 +648,16 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         {
             return Err(format!(
                 "quest-chains.tsv: {} needs a quest not carried",
+                c.name
+            ));
+        }
+        // A key item a step asks for is the reward of a carried quest.
+        if c.steps.iter().filter_map(|s| s.needs_key).any(|k| {
+            !out.iter().any(|o| o.key_item == Some(k))
+                && !table().iter().any(|q| q.key_item == Some(k))
+        }) {
+            return Err(format!(
+                "quest-chains.tsv: {} needs a key item no carried quest rewards",
                 c.name
             ));
         }
@@ -1089,6 +1118,9 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                     }
                     if step.night {
                         body.push_str(", at night");
+                    }
+                    if let Some(key) = step.needs_key {
+                        body.push_str(&format!(", holding {}", key_item_name(key)));
                     }
                     for (item, count) in &step.trade {
                         body.push_str(&format!(
