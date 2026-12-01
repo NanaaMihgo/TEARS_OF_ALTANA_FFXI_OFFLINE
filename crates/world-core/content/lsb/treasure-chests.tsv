@@ -1,0 +1,500 @@
+# Tears of Altana Offline: the treasure chests and coffers (world_core::treasure).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/globals/treasure.lua
+# (keyTable, levelTable, mapTable, posTable and lootTable), scripts/enum/item.lua,
+# key_item.lua and zone.lua (names to numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only the zones the engine builds (world_core::landscapes::VERIFIED)
+# whose key is an item the engine carries and its monsters drop
+# (content/lsb/mob-drops.tsv). The id column is ENGINE-AUTHORED from the owned
+# client: the zone's one entity row named "Treasure Chest" or "Treasure Coffer"
+# (LandSandBoat's own id differs in most of these zones).
+# Left out: the zones whose key the engine does not carry (Dangruf Wadi, the
+# Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, the Castle Zvahl zones,
+# the Den of Rancor, the Boyahda Tree, Ifrit's Cauldron, the Sea Serpent Grotto,
+# the Labyrinth of Onzozo, Toraimarai Canal, Ru'Aun Gardens, Ve'Lugannon Palace,
+# the Sacrarium, the Movalpolos zones and Pso'Xja); Thief's Tools, Living Keys
+# and Skeleton Keys; failed openings, traps, mimics and illusions; artifact
+# armour and other quests' rewards from a chest.
+# Rows:
+#   container  zone  kind  id(hex)  key  level  map
+#     kind   chest or coffer; key the item that opens it; level LandSandBoat's
+#            treasure level (it sets the gil); map the key item the first
+#            opening gives instead of loot ("-": none).
+#   spot  zone  kind  x  y  z
+#     a place LandSandBoat puts the container (server frame: y is down).
+#   loot  zone  kind  item  weight
+#     a reward's chance per mille; item 0 is gil. The weights sum to 1000.
+container	141	chest	0108d104	1024	20	-
+spot	141	chest	62.583	-61.584	21.578
+spot	141	chest	177.589	-84.118	47.830
+spot	141	chest	114.363	-45.114	104.614
+spot	141	chest	165.383	-32.000	139.055
+spot	141	chest	143.690	-45.584	-102.603
+loot	141	chest	0	725
+loot	141	chest	16702	225
+loot	141	chest	814	10
+loot	141	chest	800	10
+loot	141	chest	795	10
+loot	141	chest	807	10
+loot	141	chest	806	10
+container	142	chest	0108e0cc	1024	20	-
+spot	142	chest	143.385	-12.362	132.887
+spot	142	chest	363.764	-24.250	167.509
+spot	142	chest	216.953	-12.468	49.284
+spot	142	chest	63.413	-0.081	11.611
+spot	142	chest	12.770	-0.383	36.825
+spot	142	chest	-12.144	-0.206	-63.396
+spot	142	chest	-151.230	-0.359	-21.489
+loot	142	chest	0	725
+loot	142	chest	16702	225
+loot	142	chest	814	10
+loot	142	chest	800	10
+loot	142	chest	795	10
+loot	142	chest	807	10
+loot	142	chest	806	10
+container	143	chest	0108f1ab	1025	20	-
+spot	143	chest	250.037	-32.069	174.156
+spot	143	chest	241.950	-31.769	59.927
+spot	143	chest	259.068	-31.625	-71.901
+spot	143	chest	219.331	-31.595	4.665
+spot	143	chest	216.795	-31.527	-71.373
+spot	143	chest	262.397	-32.202	87.518
+spot	143	chest	179.993	-31.956	93.280
+spot	143	chest	139.909	-31.957	146.845
+spot	143	chest	99.115	-32.000	83.067
+spot	143	chest	21.141	-31.944	81.473
+spot	143	chest	59.776	-31.592	5.373
+spot	143	chest	99.917	-32.000	-41.557
+loot	143	chest	0	720
+loot	143	chest	17291	220
+loot	143	chest	814	10
+loot	143	chest	800	10
+loot	143	chest	809	10
+loot	143	chest	795	10
+loot	143	chest	807	10
+loot	143	chest	806	10
+container	145	chest	010911d8	1026	20	-
+spot	145	chest	-158.563	0.999	-226.058
+spot	145	chest	-103.777	-0.900	-254.271
+spot	145	chest	-242.625	0.935	-185.404
+spot	145	chest	-267.030	-2.156	-263.207
+spot	145	chest	-23.626	0.982	-105.747
+spot	145	chest	63.712	-0.900	-254.442
+spot	145	chest	125.386	-3.168	-259.326
+spot	145	chest	100.137	1.387	-230.499
+spot	145	chest	113.058	1.000	-224.402
+spot	145	chest	182.259	0.915	-230.619
+spot	145	chest	213.192	-2.309	-299.255
+loot	145	chest	0	720
+loot	145	chest	13365	220
+loot	145	chest	814	10
+loot	145	chest	800	10
+loot	145	chest	809	10
+loot	145	chest	795	10
+loot	145	chest	807	10
+loot	145	chest	806	10
+container	147	chest	01093202	1034	40	-
+spot	147	chest	81.814	-3.250	1.523
+spot	147	chest	122.451	-2.468	132.482
+spot	147	chest	159.081	-3.275	78.207
+spot	147	chest	150.931	-2.969	30.893
+spot	147	chest	252.520	-3.000	-56.725
+spot	147	chest	161.465	-3.000	-58.075
+spot	147	chest	274.491	-3.249	45.577
+spot	147	chest	272.330	-3.338	125.156
+spot	147	chest	170.554	-3.000	174.293
+spot	147	chest	107.592	-3.000	215.188
+spot	147	chest	82.216	-3.196	117.415
+spot	147	chest	22.898	-2.981	84.606
+loot	147	chest	0	720
+loot	147	chest	13230	220
+loot	147	chest	811	10
+loot	147	chest	790	10
+loot	147	chest	808	10
+loot	147	chest	796	10
+loot	147	chest	815	10
+loot	147	chest	798	10
+container	147	coffer	01093203	1043	60	-
+spot	147	coffer	216.974	39.702	68.790
+spot	147	coffer	369.956	24.075	59.954
+spot	147	coffer	414.430	23.859	91.361
+spot	147	coffer	380.187	24.019	150.749
+spot	147	coffer	330.943	24.244	99.591
+spot	147	coffer	256.112	39.805	149.514
+spot	147	coffer	187.398	39.999	95.752
+spot	147	coffer	170.601	39.831	25.066
+loot	147	coffer	0	705
+loot	147	coffer	4820	205
+loot	147	coffer	791	10
+loot	147	coffer	801	10
+loot	147	coffer	810	10
+loot	147	coffer	784	10
+loot	147	coffer	802	10
+loot	147	coffer	797	10
+loot	147	coffer	788	10
+loot	147	coffer	803	10
+loot	147	coffer	805	10
+container	149	chest	010951fb	1033	40	-
+spot	149	chest	235.907	3.629	-251.378
+spot	149	chest	290.556	2.731	-291.040
+spot	149	chest	297.370	3.250	-219.350
+spot	149	chest	327.747	3.500	-190.758
+spot	149	chest	165.449	-0.632	-267.748
+spot	149	chest	115.242	-0.546	-252.004
+spot	149	chest	65.686	0.628	-347.556
+spot	149	chest	63.105	-2.659	-191.565
+spot	149	chest	-109.608	2.693	50.392
+spot	149	chest	-59.329	-0.672	10.691
+spot	149	chest	-59.163	-0.459	69.200
+spot	149	chest	-14.535	0.583	-67.930
+loot	149	chest	0	470
+loot	149	chest	13515	450
+loot	149	chest	811	10
+loot	149	chest	790	10
+loot	149	chest	808	10
+loot	149	chest	796	10
+loot	149	chest	799	10
+loot	149	chest	788	10
+loot	149	chest	815	10
+loot	149	chest	798	10
+container	150	coffer	010960e9	1042	60	-
+spot	150	coffer	9.376	-1.345	-223.188
+spot	150	coffer	106.335	-0.829	-106.411
+spot	150	coffer	60.765	-0.333	-93.267
+spot	150	coffer	12.823	-0.390	-144.714
+spot	150	coffer	37.379	-0.687	-146.255
+spot	150	coffer	22.771	-1.363	-130.966
+spot	150	coffer	17.613	-1.386	-91.632
+spot	150	coffer	-65.136	-0.739	-142.362
+spot	150	coffer	-68.553	-1.002	-186.570
+spot	150	coffer	-21.343	-0.797	-177.934
+loot	150	coffer	0	720
+loot	150	coffer	13398	220
+loot	150	coffer	801	10
+loot	150	coffer	810	10
+loot	150	coffer	784	10
+loot	150	coffer	802	10
+loot	150	coffer	797	10
+loot	150	coffer	803	10
+container	151	chest	010971f2	1035	40	-
+spot	151	chest	7.378	-16.293	-193.590
+spot	151	chest	-52.531	24.218	-12.087
+spot	151	chest	-79.345	23.731	-39.930
+spot	151	chest	-107.048	24.218	-67.696
+spot	151	chest	113.076	-16.326	-85.606
+spot	151	chest	50.230	-16.000	-186.078
+spot	151	chest	66.460	-4.285	-140.403
+spot	151	chest	-167.569	-16.293	193.410
+spot	151	chest	-274.293	-16.285	193.509
+spot	151	chest	-206.721	-16.000	85.103
+spot	151	chest	-213.101	-4.285	139.820
+spot	151	chest	-102.026	-52.000	180.448
+spot	151	chest	-19.589	-15.750	-15.309
+loot	151	chest	0	710
+loot	151	chest	13840	210
+loot	151	chest	811	10
+loot	151	chest	790	10
+loot	151	chest	808	10
+loot	151	chest	796	10
+loot	151	chest	788	10
+loot	151	chest	807	10
+loot	151	chest	815	10
+loot	151	chest	798	10
+container	151	coffer	010971f3	1044	60	-
+spot	151	coffer	-102.723	-60.000	-222.555
+spot	151	coffer	-266.089	-15.750	-20.133
+spot	151	coffer	-262.641	-20.000	-60.291
+spot	151	coffer	-144.194	-39.729	-15.149
+spot	151	coffer	-80.274	-40.203	-80.277
+spot	151	coffer	-15.114	-39.745	-134.880
+spot	151	coffer	-13.623	-39.834	-184.540
+spot	151	coffer	-60.369	-71.750	-146.231
+spot	151	coffer	-139.729	-71.750	-53.252
+spot	151	coffer	-100.197	-72.511	-13.141
+loot	151	coffer	0	710
+loot	151	coffer	14670	210
+loot	151	coffer	791	10
+loot	151	coffer	801	10
+loot	151	coffer	810	10
+loot	151	coffer	784	10
+loot	151	coffer	802	10
+loot	151	coffer	797	10
+loot	151	coffer	803	10
+loot	151	coffer	805	10
+container	157	chest	0109d184	1036	35	-
+spot	157	chest	-339.909	-127.601	20.816
+spot	157	chest	-420.058	-127.601	99.913
+spot	157	chest	-398.356	-127.424	20.397
+spot	157	chest	-499.848	-127.601	20.397
+spot	157	chest	-359.633	-111.424	-39.286
+spot	157	chest	-416.369	-112.000	62.454
+spot	157	chest	-425.616	-111.424	-0.879
+spot	157	chest	-504.196	-112.000	55.353
+loot	157	chest	0	715
+loot	157	chest	16674	215
+loot	157	chest	814	10
+loot	157	chest	800	10
+loot	157	chest	809	10
+loot	157	chest	795	10
+loot	157	chest	796	10
+loot	157	chest	799	10
+loot	157	chest	806	10
+container	158	chest	0109e0b3	1036	35	-
+spot	158	chest	-380.060	-143.601	20.603
+spot	158	chest	-333.356	-144.016	-0.481
+spot	158	chest	-250.738	-144.019	72.633
+spot	158	chest	-220.087	-143.601	19.370
+loot	158	chest	0	715
+loot	158	chest	16674	215
+loot	158	chest	814	10
+loot	158	chest	800	10
+loot	158	chest	809	10
+loot	158	chest	795	10
+loot	158	chest	796	10
+loot	158	chest	799	10
+loot	158	chest	806	10
+container	159	coffer	0109f20f	1049	60	418
+spot	159	coffer	-219.944	-0.800	30.638
+spot	159	coffer	-130.001	0.000	32.935
+spot	159	coffer	-220.044	0.000	-19.961
+spot	159	coffer	-99.999	0.000	-15.989
+spot	159	coffer	-122.910	-0.079	-30.315
+spot	159	coffer	-149.978	0.000	-46.935
+spot	159	coffer	-126.637	-0.951	-86.835
+spot	159	coffer	-49.102	0.453	-100.020
+spot	159	coffer	20.002	-2.011	-143.061
+spot	159	coffer	-65.184	0.022	27.081
+loot	159	coffer	0	940
+loot	159	coffer	801	10
+loot	159	coffer	810	10
+loot	159	coffer	802	10
+loot	159	coffer	797	10
+loot	159	coffer	803	10
+loot	159	coffer	805	10
+container	174	coffer	010ae180	1051	60	421
+spot	174	coffer	103.708	-11.326	208.367
+spot	174	coffer	127.993	-11.318	96.500
+spot	174	coffer	126.990	-1.319	49.802
+spot	174	coffer	154.813	-10.473	-68.138
+spot	174	coffer	41.657	-11.623	29.949
+spot	174	coffer	15.489	-11.354	8.337
+spot	174	coffer	-10.184	-1.373	127.082
+spot	174	coffer	26.277	-1.554	134.207
+spot	174	coffer	-15.217	-1.907	51.530
+spot	174	coffer	-92.888	-0.282	2.676
+spot	174	coffer	-14.067	-11.940	-132.941
+spot	174	coffer	-25.934	-11.000	-142.247
+spot	174	coffer	-27.946	-21.825	-183.709
+loot	174	coffer	0	920
+loot	174	coffer	791	10
+loot	174	coffer	801	10
+loot	174	coffer	810	10
+loot	174	coffer	784	10
+loot	174	coffer	802	10
+loot	174	coffer	797	10
+loot	174	coffer	803	10
+loot	174	coffer	805	10
+container	190	chest	010be1f3	1027	15	-
+spot	190	chest	150.304	0.000	245.834
+spot	190	chest	150.304	0.000	193.493
+spot	190	chest	236.549	-0.210	149.944
+spot	190	chest	203.316	0.000	140.128
+spot	190	chest	203.316	0.000	129.619
+spot	190	chest	203.316	0.000	119.546
+spot	190	chest	213.959	0.000	129.619
+spot	190	chest	236.549	-0.169	109.991
+spot	190	chest	150.702	0.000	85.374
+spot	190	chest	150.702	0.000	33.969
+spot	190	chest	-19.585	6.630	14.74
+spot	190	chest	-118.680	9.000	60.010
+spot	190	chest	-56.994	7.359	155.155
+spot	190	chest	-40.195	-0.008	-130.093
+loot	190	chest	0	540
+loot	190	chest	12799	400
+loot	190	chest	814	10
+loot	190	chest	800	10
+loot	190	chest	809	10
+loot	190	chest	795	10
+loot	190	chest	807	10
+loot	190	chest	806	10
+container	193	chest	010c11c0	1030	30	-
+spot	193	chest	-111.515	27.986	-90.305
+spot	193	chest	-109.446	-0.021	-90.724
+spot	193	chest	-108.188	28.338	-29.797
+spot	193	chest	-168.397	28.112	-28.818
+spot	193	chest	-32.101	-0.040	-90.118
+spot	193	chest	-50.539	27.989	-88.427
+spot	193	chest	-51.511	28.085	-28.593
+spot	193	chest	-15.960	28.372	-31.662
+spot	193	chest	10.390	28.396	-30.526
+spot	193	chest	8.064	27.984	-90.003
+spot	193	chest	-98.103	-27.613	-285.174
+spot	193	chest	-140.193	0.546	176.329
+spot	193	chest	-112.788	-0.035	230.281
+spot	193	chest	-169.325	0.008	231.696
+spot	193	chest	-167.160	0.068	289.223
+loot	193	chest	0	695
+loot	193	chest	13222	225
+loot	193	chest	814	10
+loot	193	chest	800	10
+loot	193	chest	809	10
+loot	193	chest	795	10
+loot	193	chest	796	10
+loot	193	chest	799	10
+loot	193	chest	807	10
+loot	193	chest	806	10
+container	195	chest	010c31a4	1039	50	-
+spot	195	chest	171.927	-7.999	20.008
+spot	195	chest	261.094	-33.250	100.014
+spot	195	chest	98.908	-33.250	100.046
+spot	195	chest	98.894	-33.250	-60.000
+spot	195	chest	260.965	-33.250	-59.905
+spot	195	chest	179.926	-32.000	-51.239
+spot	195	chest	251.208	-32.000	20.054
+spot	195	chest	-518.830	-8.000	500.082
+spot	195	chest	-411.948	8.000	499.879
+spot	195	chest	-438.279	0.350	304.854
+loot	195	chest	0	720
+loot	195	chest	16771	220
+loot	195	chest	811	10
+loot	195	chest	790	10
+loot	195	chest	808	10
+loot	195	chest	796	10
+loot	195	chest	799	10
+loot	195	chest	815	10
+container	195	coffer	010c31a5	1046	60	-
+spot	195	coffer	159.011	-27.999	161.005
+spot	195	coffer	179.864	-32.000	91.100
+spot	195	coffer	108.749	-32.000	19.951
+spot	195	coffer	39.264	-28.000	-0.712
+spot	195	coffer	174.753	-0.418	-100.369
+spot	195	coffer	299.967	0.000	69.413
+spot	195	coffer	300.082	0.000	-29.448
+spot	195	coffer	188.319	-0.590	128.702
+spot	195	coffer	-386.548	-3.000	335.046
+loot	195	coffer	0	725
+loot	195	coffer	4175	225
+loot	195	coffer	801	10
+loot	195	coffer	810	10
+loot	195	coffer	802	10
+loot	195	coffer	797	10
+loot	195	coffer	803	10
+container	197	chest	010c515b	1040	50	-
+spot	197	chest	39.767	-0.178	-313.865
+spot	197	chest	98.913	-1.981	-344.437
+spot	197	chest	-7.115	-0.562	-382.455
+spot	197	chest	9.410	-0.930	-418.559
+spot	197	chest	-93.078	-0.276	-393.625
+spot	197	chest	-57.575	-0.238	-279.965
+spot	197	chest	24.264	-0.439	165.450
+spot	197	chest	11.445	-0.168	211.587
+spot	197	chest	54.721	-0.346	233.897
+spot	197	chest	35.373	-0.586	264.295
+spot	197	chest	-15.799	-0.464	245.820
+spot	197	chest	-32.961	-0.351	294.132
+spot	197	chest	-89.586	-9.624	95.296
+loot	197	chest	0	710
+loot	197	chest	16710	210
+loot	197	chest	811	10
+loot	197	chest	790	10
+loot	197	chest	808	10
+loot	197	chest	796	10
+loot	197	chest	799	10
+loot	197	chest	788	10
+loot	197	chest	815	10
+loot	197	chest	798	10
+container	197	coffer	010c515c	1045	55	-
+spot	197	coffer	-95.676	-0.436	205.557
+spot	197	coffer	-103.267	-1.766	-392.964
+spot	197	coffer	-185.774	-0.282	-379.022
+spot	197	coffer	-45.265	-0.477	224.265
+spot	197	coffer	-113.889	-0.449	255.583
+spot	197	coffer	-129.480	-0.945	378.933
+spot	197	coffer	-150.126	-0.904	341.438
+loot	197	coffer	0	720
+loot	197	coffer	4173	220
+loot	197	coffer	791	10
+loot	197	coffer	801	10
+loot	197	coffer	784	10
+loot	197	coffer	797	10
+loot	197	coffer	803	10
+loot	197	coffer	805	10
+container	200	chest	010c818c	1041	50	-
+spot	200	chest	-163.053	0.000	351.988
+spot	200	chest	-352.798	15.602	266.998
+spot	200	chest	-84.561	5.269	139.762
+spot	200	chest	-62.448	0.000	88.577
+spot	200	chest	-122.826	0.000	112.010
+spot	200	chest	-220.049	0.000	167.949
+spot	200	chest	14.274	6.000	214.198
+spot	200	chest	-7.949	-0.143	296.822
+spot	200	chest	-88.405	4.784	299.916
+spot	200	chest	-142.400	0.000	328.437
+loot	200	chest	0	710
+loot	200	chest	13723	210
+loot	200	chest	811	10
+loot	200	chest	790	10
+loot	200	chest	808	10
+loot	200	chest	796	10
+loot	200	chest	799	10
+loot	200	chest	788	10
+loot	200	chest	815	10
+loot	200	chest	798	10
+container	200	coffer	010c818d	1047	60	-
+spot	200	coffer	9.831	5.781	10.208
+spot	200	coffer	-20.193	5.144	85.064
+spot	200	coffer	100.057	-3.250	103.200
+spot	200	coffer	-183.168	-3.250	59.951
+spot	200	coffer	-127.756	0.000	379.906
+spot	200	coffer	-20.570	-3.250	296.848
+spot	200	coffer	20.042	-9.250	376.955
+loot	200	coffer	0	705
+loot	200	coffer	13977	235
+loot	200	coffer	801	20
+loot	200	coffer	784	20
+loot	200	coffer	802	20
+container	204	chest	010cc1ba	1037	45	-
+spot	204	chest	170.680	-24.000	210.826
+spot	204	chest	172.161	-24.006	-88.152
+spot	204	chest	210.956	-24.000	-31.915
+spot	204	chest	112.361	-24.008	-52.220
+spot	204	chest	136.771	-24.000	43.430
+spot	204	chest	102.932	-24.000	76.664
+spot	204	chest	170.954	-24.000	131.078
+spot	204	chest	28.788	-16.000	108.641
+spot	204	chest	-8.153	-16.000	61.675
+spot	204	chest	-45.479	-16.009	93.216
+spot	204	chest	-116.587	-16.000	29.954
+spot	204	chest	-164.008	-16.003	95.594
+spot	204	chest	-190.058	-16.000	3.435
+spot	204	chest	-95.248	-16.005	164.285
+loot	204	chest	0	710
+loot	204	chest	13231	210
+loot	204	chest	811	10
+loot	204	chest	790	10
+loot	204	chest	808	10
+loot	204	chest	796	10
+loot	204	chest	799	10
+loot	204	chest	788	10
+loot	204	chest	815	10
+loot	204	chest	798	10
+container	208	coffer	010d022b	1054	55	425
+spot	208	coffer	613.598	-6.057	-680.984
+spot	208	coffer	540.553	-16.920	-770.118
+spot	208	coffer	429.401	-16.890	-739.502
+spot	208	coffer	495.848	-10.863	-827.019
+spot	208	coffer	629.929	-16.899	-820.711
+spot	208	coffer	740.357	-16.877	-789.623
+spot	208	coffer	826.074	-11.118	-733.808
+spot	208	coffer	867.442	1.146	-708.477
+spot	208	coffer	865.615	1.942	-622.742
+spot	208	coffer	677.287	3.220	-581.735
+loot	208	coffer	0	940
+loot	208	coffer	791	10
+loot	208	coffer	801	10
+loot	208	coffer	810	10
+loot	208	coffer	784	10
+loot	208	coffer	797	10
+loot	208	coffer	803	10

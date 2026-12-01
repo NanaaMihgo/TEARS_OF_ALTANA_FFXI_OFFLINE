@@ -90,6 +90,8 @@ mod field_drop_actions;
 mod field_drop_tests;
 mod quest_log_actions;
 mod soa_actions;
+/// Treasure chests and coffers (`crate::treasure`).
+mod treasure_actions;
 // re839: Coalition Assignments (engine-authored).
 mod coalition_actions;
 // re842: the story instances' battles.
@@ -672,6 +674,9 @@ pub struct State {
     /// re769: the alternating residents (`lsb_talk::Script::alternates`)
     /// whose next talk is their script's turn; transient, never saved.
     pub resident_turns: Vec<u32>,
+    /// The treasure chests and coffers opened in this area and the tick
+    /// each is closed again (`crate::treasure`); transient, never saved.
+    pub treasure_empty: Vec<(u32, u64)>,
     /// re750: the town residents `new_area` added from `lsb_npcs` (not the
     /// population, shopkeepers or mission NPCs). Presentation keeps them
     /// out of events (an event that names one spawns its own actor, as
@@ -11011,6 +11016,8 @@ impl Authority {
             .chain(trust_actions::markers(&collision, zone))
             .chain(soa_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
+            // The zone's treasure chest and coffer (`crate::treasure`).
+            .chain(treasure_actions::markers(&collision, zone))
         {
             if npcs.len() + 8 >= crate::lsb_npcs::MAX_AREA_NPCS {
                 break;
@@ -11309,6 +11316,7 @@ impl Authority {
                 sandoria_pending: None,
                 resident_talk: None,
                 resident_turns: Vec::new(),
+                treasure_empty: Vec::new(),
                 town_residents: Vec::new(),
                 event_placement: None,
                 paladin: Default::default(),
@@ -21078,6 +21086,8 @@ impl Authority {
                     || coalition_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet.
                     || field_drop_actions::talk(state, actor)
+                    // A treasure chest or coffer (`crate::treasure`).
+                    || treasure_actions::open(state, actor)
                     // A carried LandSandBoat quest's resident or point,
                     // unless a story or mission step just answered here.
                     || (before

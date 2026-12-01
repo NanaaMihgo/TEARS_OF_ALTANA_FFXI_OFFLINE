@@ -293,6 +293,13 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 .flatten()
                 .map(|_| SessionKind::Object)
         })
+        // The treasure chests and coffers (`crate::treasure`): objects.
+        .or_else(|| {
+            (!registered(id))
+                .then(|| crate::treasure::container(b.area_ordinal, id))
+                .flatten()
+                .map(|_| SessionKind::Object)
+        })
 }
 
 #[cfg(test)]

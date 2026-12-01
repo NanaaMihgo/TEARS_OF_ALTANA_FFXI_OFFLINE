@@ -22,6 +22,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   drops and crystals. Town residents placed with their own models and gear,
   most of them talking with the original lines; shops, guilds, the Mog
   House and a single-player Auction House.
+- **Treasure.** The treasure chests and coffers of nineteen dungeons and
+  strongholds (24 in all: Fort Ghelsba and Yughott Grotto, Palborough
+  Mines, Giddeus, Beadeaux, Davoi, the Monastic Cavern, Castle Oztroja,
+  the Middle and Upper Delkfutt's Tower, the Temple of Uggalepih, Kuftal
+  Tunnel, King Ranperre's Tomb, Ordelle's Caves, the Eldieme Necropolis,
+  the Crawlers' Nest, Garlaige Citadel, Fei'Yin and the Quicksand Caves),
+  from LandSandBoat's data. Examining one while holding the zone's key,
+  which its monsters drop, uses the key and gives gil or an item (or the
+  map a few coffers hold); it is empty for three minutes after.
 - **Jobs and combat.** 22 jobs (Geomancer and Rune Fencer included) to
   level 99 through the limit-break quests, merits and job points. Melee,
   ranged attacks, magic, weapon skills with skillchains and magic bursts,
@@ -188,6 +197,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   needs its original quest unless the Job quests setting is turned off (a
   job a character already has experience in is kept), and the engine's own routes
   stand in for the avatar pacts (Waking the Beast is not carried).
+- **Treasure.** A chest or coffer is not drawn (it is examined where it
+  stands, like a quest's ???) and stays at one of its original places
+  instead of moving after each opening; leaving the area closes an empty
+  one again. Opening always succeeds: there are no Thief's Tools, Living
+  or Skeleton Keys, failures, traps, mimics or illusions, and no artifact
+  armor or other quest items from chests. The zones whose key the engine
+  does not carry yet (among them the dungeons added last, the Castle Zvahl
+  zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
+  Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

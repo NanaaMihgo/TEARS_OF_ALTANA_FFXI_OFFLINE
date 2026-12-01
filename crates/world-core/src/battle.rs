@@ -825,6 +825,9 @@ pub enum Kind {
         mp: u16,
         removed: u8,
     },
+    /// An item found in a treasure chest or coffer (`crate::treasure`):
+    /// a bag item or a crafting item.
+    TreasureFound(u16),
 }
 impl Kind {
     /// re847: a reward line (a title earned, an item reward given or
@@ -1480,6 +1483,11 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                     format!("You use the {name}: {removed} effect(s) removed.")
                 }
             }
+            Self::TreasureFound(item) => format!(
+                "Obtained: {}.",
+                crate::inventory::Item::decode(u32::from(item))
+                    .map_or_else(|_| crate::crafting::item_name(item), |i| i.label().to_owned())
+            ),
             Self::CraftSupply { item, count, gil, bought } => format!(
                 "You {} {count} {} for {gil} gil.",
                 if bought { "buy" } else { "sell" },

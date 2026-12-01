@@ -500,7 +500,8 @@ mod town_vendor_owned_tests {
     /// owned name table are skipped. Returns early without FFXI_DATA_DIR.
     /// Every point of the quests of several steps
     /// (`world_core::quest_log::points`) and every quest-log quest's
-    /// monster is the unique owned row of its id, under its name.
+    /// monster is the unique owned row of its id, under its name; so is
+    /// every treasure chest and coffer (`world_core::treasure`).
     #[test]
     fn quest_points_and_monsters_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
@@ -526,6 +527,28 @@ mod town_vendor_owned_tests {
             if matches!(s.caller, world_core::quest_spawns::Caller::Quest(..)) {
                 assert_eq!(named(s.zone, s.id), vec![s.name.clone()], "{:#010x}", s.id);
             }
+        }
+        // Every treasure chest and coffer (`world_core::treasure`) is the
+        // unique owned row of its id under its kind's name, and the only
+        // row of that name in its zone.
+        for c in world_core::treasure::table() {
+            assert_eq!(
+                named(c.zone, c.id),
+                vec![c.kind.name().to_owned()],
+                "{:#010x}",
+                c.id
+            );
+            let found = tables
+                .resolve(formats::entity_names::zone_slot(u32::from(c.zone)) as usize)
+                .unwrap();
+            let bytes = std::fs::read(formats::ftable::FileTables::path_for(root, &found)).unwrap();
+            let names = EntityNames::decode(&bytes).unwrap();
+            let same = names
+                .rows()
+                .iter()
+                .filter(|r| r.name_bytes == c.kind.name().as_bytes())
+                .count();
+            assert_eq!(same, 1, "zone {}", c.zone);
         }
     }
 
@@ -649,6 +672,47 @@ mod town_vendor_owned_tests {
             failures.len()
         );
         assert!(checked > 1000, "{checked}");
+    }
+
+    /// Every treasure chest and coffer (`world_core::treasure`) has a place
+    /// of LandSandBoat's with floor on its zone's owned collision (the
+    /// terrain mesh under the scene's rule), so its marker stands in the
+    /// area. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn treasure_containers_stand_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut missing = Vec::new();
+        for c in world_core::treasure::table() {
+            let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::ftable::zone_slot(u32::from(c.zone)))
+                    .unwrap(),
+            ))
+            .unwrap();
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == c.zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            if c.stand(&world).is_none() {
+                missing.push((c.zone, c.kind));
+            }
+        }
+        assert!(missing.is_empty(), "{missing:?}");
     }
 
     /// re707/re710: every authored shop spot stands on the zone's owned
