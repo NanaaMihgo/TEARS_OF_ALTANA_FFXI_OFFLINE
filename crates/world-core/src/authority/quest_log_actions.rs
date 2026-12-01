@@ -291,6 +291,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             || (step.night && !ql::night(minute))
             || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
             || !worn(state, &step.worn)
+            || state.wallet.gil() < step.pay
             || step.needs_key.is_some_and(|k| !state.quest_log.has_key(k))
         {
             continue;
@@ -340,6 +341,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             } else {
                 state.fish_take(*item, *count);
             }
+        }
+        if step.pay > 0 && !state.wallet.debit(step.pay) {
+            return true;
         }
         give(state, &step.gifts);
         let completed = state.quest_log.advance(chain);
@@ -1416,6 +1420,29 @@ mod tests {
         assert!(h.state.quest_log.has_key(50), "kept");
     }
 
+    /// A step may take gil (the `pay` row): Gullible's Travels (Outlands 8)
+    /// ends at Magriffon only once 20,000 gil is held, and takes it.
+    #[test]
+    fn a_step_may_take_gil() {
+        let travels = ql::chain(5, 8).unwrap();
+        assert_eq!(travels.steps[1].pay, 20_000);
+        let mut h = host(250);
+        let magriffon = resident(250, "Magriffon");
+        h.state.quest_log.add_fame(2, u16::MAX);
+        assert!(chain_talk(&mut h.state, 250, "Magriffon", magriffon));
+        assert_eq!(h.state.quest_log.status(5, 8), ql::Status::Accepted);
+        // Short of the sum the last step does not happen, and nothing is taken.
+        assert!(h.state.wallet.credit(19_999));
+        assert!(!chain_talk(&mut h.state, 250, "Magriffon", magriffon));
+        assert_eq!(h.state.quest_log.status(5, 8), ql::Status::Accepted);
+        assert_eq!(h.state.wallet.gil(), 19_999);
+        assert!(h.state.wallet.credit(1_001));
+        assert!(chain_talk(&mut h.state, 250, "Magriffon", magriffon));
+        assert_eq!(h.state.quest_log.status(5, 8), ql::Status::Completed);
+        assert_eq!(h.state.wallet.gil(), 1_000);
+        assert!(h.state.titles.has(285), "Gullible's Travels");
+    }
+
     /// Elesca of Port San d'Oria sells maps through her owned menu: its
     /// masks hide the maps held, and each confirmed purchase is an answer.
     #[test]
@@ -1603,7 +1630,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 348);
+        assert_eq!(ql::chains().len(), 365);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

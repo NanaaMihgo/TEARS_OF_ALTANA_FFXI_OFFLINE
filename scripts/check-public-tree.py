@@ -68,6 +68,8 @@ def files(root):
             if entry.is_dir() and not entry.is_symlink():
                 if (entry.name in SKIP_DIRS and here == root) or entry.name == '__pycache__':
                     continue
+                if (entry / '.git').is_file():
+                    continue    # a nested linked worktree: its own checkout, checked on its own
                 yield entry, True
                 stack.append(entry)
             elif entry.name == '.git' and here == root:

@@ -89,14 +89,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (282 of about
+  them, but few of the original town quests can be played yet (299 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out). Fourteen are the ones
   where talking to a resident begins the quest and bringing that resident
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade
-  window: talking while holding the items hands them over, and a fish is
+  window: talking while holding the items (or the gil a step asks for) hands them over, and a fish is
   taken from the fishing creel, where the engine keeps every catch.
   The Auction House also sells the quest items the engine has no other
   source for, at its own price rule (engine policy, not retail). A quest's
@@ -165,7 +165,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Circle, an Immortal Flan and Valkeng (drawn with the doll's body) where
   the Navukgo Execution Chamber and Talacca Cove are entered, and
   Summoner's four just inside the Cloisters of Tremors, Frost, Storms and
-  Gales, which are in the catalog for them. Two are thin: Corsair's third leaves out its
+  Gales, which are in the catalog for them. The avatar trials of those four
+  Cloisters (Trial by Earth, Wind, Lightning and Ice and their Trial-Size
+  versions) are carried the same way: the prime stands at that spot while
+  wanted, with no level cap or time limit; the full trials pay only their
+  gil choice, as the engine has none of the other rewards. Two are thin: Corsair's third leaves out its
   fight aboard the Ashu Talif (not an area the engine has), and Scholar's
   third, which LandSandBoat has no script for, is four of Erlene's own
   scenes and an arrival in Grauberg [S], without its search or its fight;
@@ -174,7 +178,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a
   job a character already has experience in is kept), and the engine's own routes
-  stand in for the avatar quests.
+  stand in for the avatar pacts (the trials of Fire and Water, whose
+  Cloisters are not built, and Waking the Beast are not carried).
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -183,8 +188,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   and inner gates are not set up, they have no treasure chests, notorious
   monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
   empty. The Cloisters of Tremors, Gales, Storms and Frost are in the
-  catalog, linked by their zone lines, with no avatar fights (only the
-  monsters of Summoner's artifact quests stand in them); they pass
+  catalog, linked by their zone lines, with no battlefields (the
+  monsters of Summoner's artifact quests and the avatar trials' primes
+  stand in them while wanted); they pass
   the build's checks but have not been played. Not built yet: the Cloisters of Flames
   and Tides, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
   Mamook, the later Adoulin frontier, the ferries and airships.

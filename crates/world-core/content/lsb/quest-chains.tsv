@@ -328,6 +328,21 @@
 # scripts/quests/otherAreas/The_Gift.lua, The_Real_Gift.lua, Under_the_Sea.lua,
 # scripts/quests/otherAreas/Bombs_Away.lua, scripts/quests/outlands/Open_Sesame.lua,
 # scripts/zones/Rabao/npcs/Irmilant.lua,
+# scripts/zones/Windurst_Waters/npcs/Leepe-Hoppe.lua, scripts/zones/Kazham/npcs/Jakoh_Wahcondalo.lua,
+# scripts/zones/Kazham/npcs/Romaa_Mihgo.lua, scripts/zones/Yuhtunga_Jungle/npcs/qm2.lua,
+# scripts/zones/Yuhtunga_Jungle/mobs/Nasus.lua, scripts/zones/Norg/npcs/Comitiolus.lua,
+# scripts/zones/Beaucedine_Glacier/npcs/Torino-Samarino.lua,
+# scripts/quests/jeuno/Ducal_Hospitality.lua, scripts/quests/jeuno/A_Chocobos_Tale.lua,
+# scripts/quests/sandoria/Spice_Gals.lua, scripts/quests/otherAreas/Secrets_of_Ovens_Lost.lua,
+# scripts/quests/otherAreas/Elderly_Pursuits.lua, scripts/quests/otherAreas/In_Search_of_the_Truth.lua,
+# scripts/quests/bastok/Trial_by_Earth.lua and Trial_Size_Trial_by_Earth.lua,
+# scripts/zones/Rabao/npcs/Agado-Pugado.lua and Rahi_Fohlatti.lua,
+# scripts/zones/Mhaura/npcs/Ripapa.lua and Lacia.lua,
+# scripts/zones/Northern_San_dOria/npcs/Gulmama.lua and Castilchat.lua,
+# scripts/battlefields/Cloister_of_Tremors/trial_by_earth.lua and trial-size_trial_by_earth.lua,
+# scripts/battlefields/Cloister_of_Gales/trial_by_wind.lua and trial-size_trial_by_wind.lua,
+# scripts/battlefields/Cloister_of_Storms/trial_by_lightning.lua and trial-size_trial_by_lightning.lua,
+# scripts/battlefields/Cloister_of_Frost/trial_by_ice.lua and trial-size_trial_by_ice.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -390,6 +405,9 @@
 #          not LandSandBoat's named slot (each piece of gear has one slot, so the
 #          two readings agree); a piece the engine has no armor row for cannot be
 #          asked for.
+#   pay    gil: the step before it happens only while this much gil is held,
+#          and takes it. ENGINE-AUTHORED: LandSandBoat takes gil through the
+#          trade window, which the engine does not have.
 #   gift   item x count ...: items the step before it hands over.
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
@@ -1201,6 +1219,19 @@
 # equipped items rather than as LandSandBoat's body and leg slots (each of
 # the two fits one slot, so the two readings agree); the opening scene (310)
 # is not repeated while the gear is missing, the resident's own talk plays.
+# Gullible's Travels and Even More Gullible's Travels (written by hand from
+# Magriffon's and the Blue Rafflesias' scripts; ENGINE-AUTHORED): Magriffon
+# asks a random 10,000 to 30,000 gil in LandSandBoat; here he asks 20,000, the
+# middle of that range, and the engine's `pay` row takes it; the sequel's
+# 35,000 is LandSandBoat's own. His wait for the player to leave the area
+# between the two quests is not kept. The sequel's three Blue Rafflesias of
+# Yuhtunga Jungle are points named by their order (Blue_Rafflesia_1 to _3,
+# LandSandBoat's offsets 0 to 2) and are visited in that order; the Jars of
+# Rafflesia Nectar they hand over and the Treasure Map (key item 256) that
+# the 35,000 gil buys are not kept (nothing carried takes them), and the
+# sequel's title is earned at its completion rather than at the hand-over.
+# The flowers' repeat after completion is not kept. Every event was run with
+# event_run against the build's events.cache and ends (PASS).
 # Flyers for Regine (written by hand from its scripts; ENGINE-AUTHORED): the Magicmart
 # Flyer (item 532) is not an item the engine has, so event 510's fifteen flyers (one
 # plus fourteen, as the script gives them) are the gift row of the first step and the
@@ -1476,6 +1507,130 @@
 # completion; that repeat is not kept.
 # Every event was run with event_run against the build's events.cache and ends
 # (PASS).
+# Tuning Out, Ducal Hospitality, A Chocobos Tale, Spice Gals, Secrets of Ovens Lost,
+# Elderly Pursuits and In Search of the Truth (written by hand from their scripts;
+# ENGINE-AUTHORED): LandSandBoat opens each of them (or a quest it follows) on a
+# mission's progress, which a quest row cannot ask (it names quests and fame only), so
+# the mission gate is dropped, as the table already does for Go Go Gobmuffin, Bronze
+# Ribbon, Tuning In and Toraimarai Turmoil. Each quest begins at a person's scene.
+# Tuning Out follows Tuning In (2:90), which LandSandBoat gates on the Chains of
+# Promathia mission Distant Beliefs (dropped there). The TuningOut_Progress counter
+# becomes the steps in order: Leepe-Hoppe (888), Jakoh Wahcondalo (293), Romaa Mihgo
+# (295), the ??? (qm2) in Yuhtunga Jungle (28), the Nasus fight, the ??? again (29),
+# Romaa Mihgo (297), Comitiolus in Norg (207, taking Habaneros, Black Curry and a
+# Mutton Tortilla), Torino-Samarino in Beaucedine Glacier (207) and Leepe-Hoppe (897).
+# Jakoh Wahcondalo, Romaa Mihgo, the ??? and Torino-Samarino have no row among the
+# engine's residents and are written as points. LandSandBoat's ??? calls five Nasus
+# and wants all five killed by the player who called them, with a fifteen-minute
+# cooldown; here only the first Nasus is placed, it stands while the quest wants it,
+# its defeat is the hunt step, and the cooldown is dropped. Torino-Samarino pays 6,000
+# gil at his scene; the row pays it at completion. The Cache-Nez (15180) is no item
+# the engine has and is left out; the quest pays the title Friend of the Helmed.
+# Reminder scenes (889, 294, 296, 298, 206, 208 in Norg, 208 in Beaucedine) are left
+# out.
+# Ducal Hospitality: the Chains of Promathia gate (A Vessel Without a Captain
+# completed) is dropped; Jeuno fame 4 is kept. LandSandBoat picks one of five item
+# sets at random; the first set is used (Counterfeit Gil, Goblin Bread, Goblin Doll,
+# Goblin Mushpot, Goblin Pie), its scene parameters naming that set, and the Warriors
+# Path flag (parameter 0) is 0. The repeat after completion is not kept. Reminder
+# (10059) and post-completion (10060) scenes are left out. It pays 4,000 gil, 50 Jeuno
+# fame and the title Ducal Dupe.
+# A Chocobos Tale: the Chains of Promathia gate (A Vessel Without a Captain completed)
+# is dropped. Steps follow the script's Prog counter: Nevela (10015), Wobke (245), the
+# Outpost Gate in Pashhow Marshlands (21, then 22 taking three Bottles of Warding Oil),
+# Wobke (247), the Badshah fight, the ??? (qm_chocobotale) in Batallia Downs, Nevela
+# (10017). The Outpost Gate and the ??? are points. LandSandBoat's ??? calls five
+# Badshah (any one's defeat counts); here only the first is placed and stands while
+# the quest wants it, its defeat the hunt step. The Silver Comet's Collar key item the
+# ??? gives only tracks progress and is not kept: that step plays no scene. Reminders
+# (10016, 246, 248) and the post-completion scene (10018) are left out. It pays 5,200
+# gil, 30 Jeuno fame and the title Chocobo Love Guru.
+# Spice Gals: the Chains of Promathia gate (Ancient Vows completed) is dropped. Rouva
+# (724), the ??? (qm_rivernewort, a point) in Riverne - Site #A01, Rouva (725). The
+# Rivernewort key item only tracks progress and is not kept; the script also accepts
+# the ??? in Site #B01, not kept (the first spot is used). The repeat after each
+# conquest tally (726, 727) is not kept. Miratete's Memoirs (4247) is no item the
+# engine has and is left out; it pays 40 San d'Oria fame.
+# Secrets of Ovens Lost follows Spice Gals (its only gate; the mission gate falls with
+# Spice Gals'): Despachiaire (505), Jonette (506, accepting), the ??? (qm_tavnazian_
+# cookbook, a point) in the Sacrarium (the script also accepts the one in Phomiuna
+# Aqueducts, not kept), Jonette (508). The Tavnazian Cookbook key item only tracks
+# progress and is not kept. The repeat after the conquest tally (507) is not kept.
+# Miratete's Memoirs (4247) is left out (no engine item); no fame (the script names
+# none).
+# Elderly Pursuits follows Secrets of Ovens Lost: Despachiaire (517), Rouva (747), the
+# ??? (qm_para, a point) in Carpenters Landing calls Para, Para's defeat, the ??? again
+# (no scene), Rouva (748), Despachiaire (518). Only the first Para is placed (the
+# script needs only the original one killed) and it stands while the quest wants it;
+# its defeat is the hunt step. The rule that zoning before examining the ??? undoes the
+# kill is dropped. The Antique Amulet and Cathedral Medallion key items only track
+# progress and are not kept. The Elegant Ribbon (15196) is no engine item and is left
+# out.
+# In Search of the Truth: the Chains of Promathia gate (past Darkness Named) is dropped.
+# Tressia (544), then Raminey (549), Zadant (551), Fouagine (553) and Noam (555) in the
+# script's order (it takes them in any order), Tressia (557), Tressia (565), the first
+# ??? of the trail (qm1, a point, no scene: it gives the Shaded Cruse), the last ??? of
+# the trail (qm5, a point, 558), Tressia (562) and Ondieulix (559). The three ??? in
+# between (qm2 to qm4) only print a message in LandSandBoat and are left out to keep
+# the step count down; the Shaded Cruse (key item 718) only tracks progress and is not
+# kept. LandSandBoat completes the quest at 558 and hands the reward at Ondieulix's
+# 559; the row completes at 559. Mengrenaux's and Chemioue's optional scenes (560, 561)
+# and the reminders (556, 566) are left out. The Gramary Cape (15470) is no engine item
+# and is left out.
+# Every trade item is supplied: Counterfeit Gil and Bottles of Warding Oil drop from
+# monsters and have auction rows; Goblin Bread, Goblin Doll, Goblin Mushpot, Goblin
+# Pie, Habaneros, Black Curry and Mutton Tortilla are engine items the shops, crafts or
+# Auction House supply. Every event was run with event_run against the build's
+# events.cache and ends (PASS).
+# The avatar trials of the four Cloisters the engine builds: Trial by Earth, Trial by
+# Wind, Trial by Lightning, Trial by Ice and their Trial-Size versions (written by hand
+# from their scripts; ENGINE-AUTHORED). Like the Summoner's quests, each battlefield is
+# its one monster, the trial's prime (Titan, Garuda, Ramuh or Shiva Prime; LandSandBoat's
+# first-arena spawn of the trial's own mob, level 60, or level 20 for the Trial-Size
+# prime), standing while wanted just inside its Cloister's entrance, at the spot on the
+# owned floor the Summoner quest's monster of that Cloister uses (Galgalim, Ogmios, the
+# Lightning Gremlin, the Dryad); its defeat is the hunt step. The battlefield itself, its
+# level cap (20 for the Trial-Size versions: not enforced), its time limit (30 or 15
+# minutes), its party size and its protocrystal are left out.
+# Trial by Earth, Wind, Lightning and Ice: the accepting scene (Juroro 249, Agado-Pugado
+# 66, Ripapa 10016, Gulmama 706) asks only for the area's fame (Bastok 6, Selbina/Rabao
+# 5, Windurst 6, San d'Oria 6), as the scripts do. The Tuning Fork key item it hands
+# out (329, 331, 333, 332) opens the battlefield and only tracks progress here; the
+# Whisper key item the win pays (321, 323, 325, 324) is taken back by the closing scene
+# in exchange for the reward, so neither is kept and the hunt is followed directly by
+# the closing scene (Juroro 252, Agado-Pugado 69, Ripapa 10019, Gulmama 709). That
+# scene offers a choice of the avatar's weapon, an elemental belt, an elemental ring, a
+# crafting item, 10,000 gil or the avatar's pact. None of the four items is an item the
+# engine has (Titan's Cudgel 17438, Earth Belt 13244, Earth Ring 13563, Dose of Desert
+# Light 1205; Garuda's Dagger 17627, Wind Belt 13243, Wind Ring 13562, Bottle of Bubbly
+# Water 1202; Ramuh's Staff 17531, Lightning Belt 13245, Lightning Ring 13564, Elder
+# Branch 1206; Shiva's Claws 17492, Ice Belt 13242, Ice Ring 13561, Bottle of Rust B
+# Gone 1207) and the pact (the avatar's summoning spell) is not kept, so the quest pays
+# the gil choice, 10,000 gil, with 30 fame and the Heir of the Great Earth/Wind/
+# Lightning/Ice title. The closing scene is a choice menu whose default pick never
+# ends in event_run (its Yes/Wait! confirmation loops back), so, as for Unlisted
+# Qualities, the closing step carries no event: the talk itself ends the quest. Trial by Earth pays its
+# title at the battlefield's win in LandSandBoat, here at completion. The reminders
+# (250, 67, 10017, 707), the new-fork scenes after a lost fight (284, 107, 10024, 718)
+# and the repeat of the quest after a Japanese day (the TrialBy*_date / Timer
+# variables) are left out: each trial is done once. Juroro's optional Puppet Master
+# parameters on scene 249 are not sent.
+# Trial-Size Trial by Earth, Wind, Lightning and Ice: summoner only (main job 15) and
+# level 20, with the area's fame level 2, as the scripts ask. The accepting scene (Ferrol
+# 297, Rahi Fohlatti 108, Lacia 10025, Castilchat 733) hands over the Mini Tuning Fork
+# (1547, 1546, 1548, 1545), written as a gift; the engine has no item for it, so it is
+# kept in the pouch until the next step takes it. Trading it back to the same person
+# plays the scene that, in LandSandBoat, sends the player to the Cloister (298, 109,
+# 10026, 734); the teleport is not kept, the player walks there. In LandSandBoat the
+# quest ends inside the Cloister at the battlefield's win; a quest's last row here must
+# be a scene, so after the hunt the person's own after-completion scene (Ferrol 300,
+# Rahi Fohlatti 111, Lacia 10028, Castilchat 736) closes it. It pays 30 fame of the
+# area (Bastok, Selbina/Rabao, Windurst, San d'Oria); its Scroll of Instant Warp (4181)
+# is no item the engine has and is left out, and the avatar's pact is not kept. The
+# reminders (251, 68, 10018, 708) and the new-fork scenes (301, 112, 10029, 737) are left
+# out.
+# Every event was run with event_run against the build's events.cache with the row's
+# parameters and ends (PASS); the four closing reward scenes are not played (above).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3615,3 +3770,110 @@ step	114	Lokpix	22	582x1 2796x1	any
 quest	5	196	The Immortal Lu Shang	0	-	-	0	4	60	265	17386	-
 step	247	Irmilant	77	-	any
 step	247	Irmilant	78	720x1 489x1 4102x1	any
+quest	5	8	Gullibles Travels	0	2:6	-	0	2	30	285	-	-
+step	250	Magriffon	144	-	any	0,20000
+step	250	Magriffon	146	-	any
+pay	20000
+quest	5	9	Even More Gullibles Travels	0	2:7	5:8	0	2	30	286	-	-
+step	250	Magriffon	148	-	any	0,256,0,0,35000
+step	250	Magriffon	150	-	any	0,256
+pay	35000
+step	123	Blue_Rafflesia_1	21	-	any
+step	123	Blue_Rafflesia_2	22	-	any
+step	123	Blue_Rafflesia_3	23	-	any
+step	250	Magriffon	152	-	any	0,1144,256
+quest	2	91	Tuning Out	0	-	2:90	6000	-	0	338	-	-
+step	238	Leepe-Hoppe	888	-	any
+step	250	Jakoh_Wahcondalo	293	-	any
+step	250	Romaa_Mihgo	295	-	any
+step	123	qm2	28	-	any
+hunt	123	Nasus	17281491
+step	123	qm2	29	-	any
+step	250	Romaa_Mihgo	297	-	any	0,1695,4297,4506
+step	252	Comitiolus	207	1695x1 4297x1 4506x1	any	0,1695
+step	111	Torino-Samarino	207	-	any
+step	238	Leepe-Hoppe	897	-	any
+quest	3	68	Ducal Hospitality	0	3:4	-	4000	3	50	340	-	-
+step	243	Taillegeas	10057	-	any	0,1708,4458,1239,4543,4539,0
+step	243	Taillegeas	10058	1708x1 4458x1 1239x1 4543x1 4539x1	any	0,0,0,0,0,0,0
+quest	3	72	A Chocobos Tale	0	-	-	5200	3	30	344	-	-
+step	244	Nevela	10015	-	any
+step	234	Wobke	245	-	any
+step	109	Outpost_Gate	21	-	any	0,1685
+step	109	Outpost_Gate	22	1685x3	any
+step	234	Wobke	247	-	any	0,1685
+hunt	105	Badshah	17207699
+step	105	qm_chocobotale	-	-	any
+step	244	Nevela	10017	-	any
+quest	0	110	Spice Gals	0	-	-	0	0	40	-	-	-
+step	230	Rouva	724	-	any
+step	30	qm_rivernewort	-	-	any
+step	230	Rouva	725	-	any
+quest	4	73	Secrets of Ovens Lost	0	-	0:110	0	-	0	-	-	-
+step	26	Despachiaire	505	-	any
+step	26	Jonette	506	-	any
+step	28	qm_tavnazian_cookbook	-	-	any
+step	26	Jonette	508	-	any
+quest	4	75	Elderly Pursuits	0	-	4:73	0	-	0	-	-	-
+step	26	Despachiaire	517	-	any
+step	230	Rouva	747	-	any
+hunt	2	Para	16785716
+step	2	qm_para	-	-	any
+step	230	Rouva	748	-	any
+step	26	Despachiaire	518	-	any
+quest	4	80	In Search of the Truth	0	-	-	0	-	0	-	-	-
+step	26	Tressia	544	-	any	0,718
+step	26	Raminey	549	-	any
+step	26	Zadant	551	-	any
+step	26	Fouagine	553	-	any
+step	26	Noam	555	-	any
+step	26	Tressia	557	-	any
+step	26	Tressia	565	-	any
+step	26	qm1_in_search_of_truth	-	-	any
+step	26	qm5_in_search_of_truth	558	-	any	0,718
+step	26	Tressia	562	-	any
+step	26	Ondieulix	559	-	any
+quest	1	61	Trial by Earth	0	1:6	-	10000	1	30	275	-	-
+step	236	Juroro	249	-	any	0,329
+hunt	209	Titan_Prime	17633281
+step	236	Juroro	-	-	any
+quest	1	72	Trial Size Trial by Earth	20	1:2	-	0	1	30	-	-	-
+job	15
+step	236	Ferrol	297	-	any	0,1547,1,20
+gift	1547x1
+step	236	Ferrol	298	1547x1	any	0,1547,1,20
+hunt	209	Titan_Prime	17633287
+step	236	Ferrol	300	-	any
+quest	5	194	Trial by Wind	0	4:5	-	10000	4	30	277	-	-
+step	247	Agado-Pugado	66	-	any	0,331
+hunt	201	Garuda_Prime	17600513
+step	247	Agado-Pugado	-	-	any
+quest	5	197	Trial Size Trial by Wind	20	4:2	-	0	4	30	-	-	-
+job	15
+step	247	Rahi_Fohlatti	108	-	any	0,1546,3,20
+gift	1546x1
+step	247	Rahi_Fohlatti	109	1546x1	any	0,1546,3,20
+hunt	201	Garuda_Prime	17600519
+step	247	Rahi_Fohlatti	111	-	any
+quest	4	27	Trial by Lightning	0	2:6	-	10000	2	30	279	-	-
+step	249	Ripapa	10016	-	any	0,333
+hunt	202	Ramuh_Prime	17604609
+step	249	Ripapa	-	-	any
+quest	4	28	Trial Size Trial by Lightning	20	2:2	-	0	2	30	-	-	-
+job	15
+step	249	Lacia	10025	-	any	0,1548,5,20
+gift	1548x1
+step	249	Lacia	10026	1548x1	any	0,1548,5,20
+hunt	202	Ramuh_Prime	17604618
+step	249	Lacia	10028	-	any
+quest	0	59	Trial by Ice	0	0:6	-	10000	0	30	278	-	-
+step	231	Gulmama	706	-	any	0,332
+hunt	203	Shiva_Prime	17608705
+step	231	Gulmama	-	-	any
+quest	0	107	Trial Size Trial by Ice	20	0:2	-	0	0	30	-	-	-
+job	15
+step	231	Castilchat	733	-	any	0,1545,4,20
+gift	1545x1
+step	231	Castilchat	734	1545x1	any	0,1545,4,20
+hunt	203	Shiva_Prime	17608726
+step	231	Castilchat	736	-	any

@@ -239,6 +239,9 @@ pub struct Step {
     /// the item anywhere it can be equipped rather than LandSandBoat's one
     /// named slot.
     pub worn: Vec<u16>,
+    /// Gil the step takes (`pay` row): ENGINE-AUTHORED, a hand-over of
+    /// money where LandSandBoat's trade window takes gil.
+    pub pay: u32,
     pub night: bool,
     /// A step that is a monster's defeat (`crate::quest_spawns`): the
     /// monster stands at its spot while this step is next.
@@ -455,6 +458,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
+                    pay: 0,
                     arrive: false,
                     kills: 0,
                 };
@@ -478,6 +482,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
+                    pay: 0,
                     arrive: false,
                     kills: 0,
                 };
@@ -509,6 +514,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
+                    pay: 0,
                     arrive: false,
                     kills: 0,
                 };
@@ -557,6 +563,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     fell: true,
                     needs_key: None,
                     worn: Vec::new(),
+                    pay: 0,
                     arrive: false,
                     kills: 0,
                 };
@@ -576,6 +583,16 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     .ok_or_else(|| at("needs after a later step at a resident or point"))?;
                 // The key item is another carried quest's reward.
                 step.needs_key = Some(key);
+            }
+            ("pay", 2) => {
+                let gil = num(f[1], crate::currency::MAX_GIL)?;
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .filter(|s| s.pay == 0 && gil > 0)
+                    .ok_or_else(|| at("pay after a step at a resident or point"))?;
+                step.pay = gil;
             }
             ("worn", 2) => {
                 let step = out
@@ -634,6 +651,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
+                    pay: 0,
                     arrive,
                     kills: if arrive {
                         0
@@ -1182,6 +1200,9 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                     }
                     if let Some(key) = step.needs_key {
                         body.push_str(&format!(", holding {}", key_item_name(key)));
+                    }
+                    if step.pay > 0 {
+                        body.push_str(&format!(", with {} gil", step.pay));
                     }
                     for item in &step.worn {
                         body.push_str(&format!(", wearing {}", item_name(*item)));
