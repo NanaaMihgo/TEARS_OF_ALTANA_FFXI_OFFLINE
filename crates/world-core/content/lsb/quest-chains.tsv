@@ -895,9 +895,10 @@
 # Kohlo-Lakolo's next scene in LandSandBoat (Crying Over Onions' 449); it is paid
 # as Onion Rings' reward instead, so Crying Over Onions begins at his 496. Crying
 # Over Onions' scene with Nanaa Mihgo (598) is optional there and gates nothing, so
-# it is left out; the Star Spinel (1149) Honoi-Gomoi takes and the Star Necklace
-# (13136) he hands over are no items the engine has or drops, so his trade and the
-# necklace are left out and his scenes play on their own. Wild Card's
+# it is left out. The Star Spinel (1149) Honoi-Gomoi takes drops from a Spelunking
+# Sabotender of the Quicksand Caves and rides in the pouch; the Star Necklace
+# (13136) he hands over is no item the engine has, so only the necklace is left
+# out. Wild Card's
 # 8,000 gil, paid at the second House of the Hero
 # scene, are paid as the quest's gil. The Justice Badge (13093) and the Promise
 # Badge (13135) are not items the engine has and are left out; the Scroll of Blaze
@@ -2710,7 +2711,7 @@ step	239	_6n2	289	-	any
 quest	2	76	Crying Over Onions	5	2:5	2:42	0	2	120	-	-	-
 step	240	Kohlo-Lakolo	496	-	any
 step	238	Honoi-Gomoi	774	-	any	0,1149
-step	238	Honoi-Gomoi	775	-	any	0,1149
+step	238	Honoi-Gomoi	775	1149x1	any	0,1149
 step	240	Kohlo-Lakolo	497	-	any
 step	238	Honoi-Gomoi	776	-	any
 quest	2	77	Wild Card	5	2:5	2:76	8000	2	10	260	-	-
