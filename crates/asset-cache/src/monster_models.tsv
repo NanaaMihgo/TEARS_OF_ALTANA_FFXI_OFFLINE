@@ -843,3 +843,23 @@ entity:010180fe	orc	626	ROM/6/108.DAT	owned	1.00	3ea3a1f1fb9602c5	medium	Splinte
 entity:010180ff	orc	630	ROM/6/112.DAT	owned	1.00	a7c6e1f02a774d83	medium	Blackbone Frazdiz, the monster of a quest of several steps (quest:4:66; world_core::quest_log); LandSandBoat pool look model 630
 entity:0109f007	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Trompe L'Oeil, the monster of a quest of several steps (quest:5:3; world_core::quest_log); LandSandBoat pool look model 432
 entity:010c6001	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Ichorous Ire, the monster of a quest of several steps (quest:2:11; world_core::quest_log); LandSandBoat pool look model 292
+entity:010340d1	chigoe	1747	ROM/216/1.DAT	owned-hidden-defeat	1.00	0ea31bd072473274	medium	Plague Chigoe, the monster of a quest of several steps (quest:6:60; world_core::quest_log); LandSandBoat pool look model 1747
+entity:010c4132	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Pudding, the monster of a quest of several steps (quest:1:65; world_core::quest_log); LandSandBoat pool look model 292
+entity:010c4133	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Pudding, the monster of a quest of several steps (quest:1:65; world_core::quest_log); LandSandBoat pool look model 292
+entity:0101d098	goblin	700	ROM/261/44.DAT	owned	1.00	3b05ab72cfce40a2	medium	Spell Spitter Spilospok, the monster of a quest of several steps (quest:4:69; world_core::quest_log); LandSandBoat pool look model 700
+entity:0101d099	goblin	688	ROM3/7/72.DAT	owned	1.00	761f7f3361ef9ff3	medium	Chemical Cook Chemachiq, the monster of a quest of several steps (quest:4:69; world_core::quest_log); LandSandBoat pool look model 688
+entity:0101d09a	goblin	687	ROM3/7/71.DAT	owned	1.00	f96c9492723000dc	medium	Book Browser Bokabraq, the monster of a quest of several steps (quest:4:69; world_core::quest_log); LandSandBoat pool look model 687
+entity:010931c8	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	Magnes Quadav, the monster of a quest of several steps (quest:4:104; world_core::quest_log); LandSandBoat pool look model 661
+entity:010931ca	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	Magnes Quadav, the monster of a quest of several steps (quest:4:104; world_core::quest_log); LandSandBoat pool look model 661
+entity:010931c9	quadav	651	ROM/6/126.DAT	owned	1.00	f5242725ebb0149d	medium	Nickel Quadav, the monster of a quest of several steps (quest:4:104; world_core::quest_log); LandSandBoat pool look model 651
+entity:010931cb	quadav	651	ROM/6/126.DAT	owned	1.00	f5242725ebb0149d	medium	Nickel Quadav, the monster of a quest of several steps (quest:4:104; world_core::quest_log); LandSandBoat pool look model 651
+entity:010b01c6	sea_monk	353	ROM/5/26.DAT	owned	1.00	15e52b2f74eda55f	medium	Glyryvilu, the monster of a quest of several steps (quest:5:149; world_core::quest_log); LandSandBoat pool look model 353
+entity:010c3001	skeleton	576	ROM/6/66.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Lich C Magnus, the monster of a quest of several steps (quest:2:17; world_core::quest_log); LandSandBoat pool look model 576
+entity:0100406f	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01004070	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01004071	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01004072	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01004073	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01004074	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
+entity:01018101	flytrap	1345	ROM/152/123.DAT	owned	1.00	6639e9a911ac3d57	medium	Baumesel, the monster of a quest of several steps (quest:4:74; world_core::quest_log); LandSandBoat pool look model 1345
+entity:01019118	crab	357	ROM/5/28.DAT	owned	1.00	4cfb46bb92e13d14	medium	Bloody Coffin, the monster of a quest of several steps (quest:4:67; world_core::quest_log); LandSandBoat pool look model 357

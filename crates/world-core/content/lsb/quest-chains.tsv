@@ -201,6 +201,49 @@
 # (scripts/zones/Lower_Jeuno/npcs/Panta-Putta.lua),
 # scripts/quests/jeuno/Save_the_Clock_Tower.lua and The_Clockmaster.lua,
 # scripts/quests/jeuno/Tenshodo_Membership.lua,
+# scripts/quests/ahtUrhgan/Delivering_the_Goods.lua, Vanishing_Act.lua, A_Taste_of_Honey.lua,
+# Such_Sweet_Sorrow.lua and The_Prankster.lua,
+# scripts/quests/ahtUrhgan/Got_It_All.lua, Three_Men_and_a_Closet.lua, Led_Astray.lua,
+# Arts_and_Crafts.lua and What_Friends_Are_For.lua,
+# scripts/quests/bastok/Shady_Business.lua, A_Flash_in_the_Pan.lua, Gourmet.lua,
+# Smoke_on_the_Mountain.lua and Stamp_Hunt.lua,
+# scripts/quests/bastok/The_Curse_Collector.lua, Wish_Upon_a_Star.lua, A_Test_of_True_Love.lua and
+# Lovers_in_the_Dusk.lua (scripts/globals/treasure.lua for the first listed spot of each chest),
+# scripts/quests/bastok/Blade_of_Death.lua, Eco-Warrior's NPC scripts (scripts/zones/Port_Bastok/npcs/
+# Raifa.lua, Gusgen_Mines/npcs/Degga.lua and qm5.lua, Gusgen_Mines/mobs/Pudding.lua),
+# scripts/quests/jeuno/Crest_of_Davoi.lua, Save_My_Sister.lua and Pretty_Little_Things.lua,
+# Never to Return's NPC script (scripts/zones/Lower_Jeuno/npcs/Kurou-Morou.lua),
+# scripts/quests/otherAreas/Go_Go_Gobmuffin.lua and For_The_Birds.lua, Orlando's Antiques'
+# NPC script (scripts/zones/Mhaura/npcs/Orlando.lua),
+# Black Market, Everyone's Grudge, Don't Forget the Antidote, Greetings to the Guardian and
+# An Undying Pledge (scripts/zones/Norg/npcs/Muzaffar.lua, Magephaud.lua and Stray_Cloud.lua,
+# Norg/Zone.lua, Rabao/npcs/Edigey.lua, Kazham/npcs/Hari_Pakhroib.lua,
+# Ifrits_Cauldron/npcs/Altar_of_Ashes.lua, Sea_Serpent_Grotto/npcs/qm5.lua and
+# mobs/Glyryvilu.lua),
+# scripts/quests/outlands/You_Call_That_a_Knife.lua and Like_Shining_Leggings.lua,
+# scripts/quests/sandoria/Grave_Concerns.lua, The_Brugaire_Consortium.lua and The_Pickpocket.lua,
+# Healing the Land's NPC scripts (scripts/zones/Northern_San_dOria/npcs/Eperdur.lua, Gusgen_Mines/npcs/qm3.lua),
+# Hat in Hand's and A Feather in One's Cap's NPC scripts (scripts/zones/Windurst_Waters/npcs/
+# Baren-Moren.lua, Machitata.lua, Honoi-Gomoi.lua, Kenapa-Keppa.lua, Clais.lua, Kyume-Romeh.lua,
+# Tosuka-Porika.lua, Pechiru-Mashiru.lua and Bondada.lua), In a Pickle's (Windurst_Waters/npcs/
+# Chamama.lua), Mandragora Mad's (Windurst_Walls/npcs/Yoran-Oran.lua), The Postman Always KOs
+# Twice's (Windurst_Walls/npcs/Ambrosius.lua) and To Bee or Not to Bee's (Windurst_Walls/npcs/
+# Zayhi-Bauhi.lua),
+# Making Amens' and Wonder Wands' NPC scripts (scripts/zones/Port_Windurst/npcs/Kuroido-Moido.lua
+# and Hakkuru-Rinkuru.lua, Garlaige_Citadel/npcs/Mashira.lua), The All New C-2000's, A Greeting
+# Cardian's, Legendary Plan B's and The All New C-3000's (Windurst_Woods/npcs/Kopuro-Popuro.lua,
+# Kororo.lua and Spare_One.lua, Buburimu_Peninsula/npcs/Five_of_Spades.lua),
+# scripts/quests/windurst/Rock_Racketeer.lua (and scripts/zones/Palborough_Mines/npcs/
+# Mythril_Seam.lua), Chocobilious' NPC scripts (scripts/zones/Windurst_Woods/npcs/Kuoh_Rhel.lua
+# and Tapoh_Lihzeh.lua), scripts/quests/windurst/In_a_Stew.lua and Blue_Ribbon_Blues.lua,
+# scripts/quests/windurst/One_Good_Deed.lua, Can Cardians Cry's NPC script (scripts/zones/
+# Windurst_Woods/npcs/Apururu.lua) and Wondering Minstrel's (Windurst_Waters/npcs/Jatan-Paratan.lua,
+# Lower_Jeuno/npcs/Ruslan.lua),
+# scripts/quests/otherAreas/Unforgiven.lua, Petals_for_Parelbriaux.lua, The_Call_of_the_Sea.lua,
+# X_Marks_The_Spot.lua and Confessions_of_a_Bellmaker.lua,
+# scripts/quests/sandoria/Grimy_Signposts.lua, Fear_of_the_Dark.lua, Blackmail.lua and
+# A_Timely_Visit.lua, To Cure a Cough's NPC scripts (scripts/zones/Southern_San_dOria/npcs/
+# Nenne.lua, Amaura.lua and Diary.lua, Davoi/npcs/qm1.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -576,6 +619,179 @@
 # the route by a Tenshodo Invite is left out, the application form is not kept
 # as a key item, and the invite it also rewards is not given. The Clockmaster's
 # Time Hammer is not an item the engine has.
+# Delivering the Goods, Vanishing Act, A Taste of Honey, Such Sweet Sorrow and The Prankster
+# (written by hand from their scripts; ENGINE-AUTHORED): the waits between the first three
+# are dropped, and Qutiba is the one asked (LandSandBoat: Qutiba or Ulamaal). Scenes begun
+# by a trigger area are left out: Vanishing Act's event 44, The Prankster's events 2 and 3.
+# Vanishing Act's berry is cut at the first listed harvesting point with a sickle, which
+# the trade takes (LandSandBoat: any point; the Rainbow Berry key item is not kept). A
+# Taste of Honey's three pots come from three hives, the second to fourth listed
+# (LandSandBoat: any hive, each once a day). Such Sweet Sorrow's two scenes on arrival
+# are reached on foot (LandSandBoat moves the player to Caedarva Mire and back). The
+# Plague Chigoe stands while wanted (LandSandBoat: called by the first scene at the ???).
+# Rewards the engine does not have are left out: three Imperial bronze pieces, an Imperial
+# silver piece, Irmik Helvasi, the Merrow No. 17 Locket.
+# Got It All, Three Men and a Closet, Led Astray, Arts and Crafts and What Friends Are For
+# (written by hand from their scripts; ENGINE-AUTHORED): scenes begun by a trigger area are
+# left out (Got It All's event 526, Led Astray's 809 and 813, and What Friends Are For's
+# opening scene in Aydeewa Subterrane, so that quest begins at Tsetseroon). Waits are
+# dropped. Led Astray's two witnesses and Arts and Crafts' seven are visited in the order
+# written here (LandSandBoat: any order). What Friends Are For asks for the tin ore and the
+# cobalt jellyfish (retail: a fished item, which the engine has) and always gives the map
+# (LandSandBoat: by the choice at the ???, else a bronze piece). Key items that only track
+# progress are not kept. Rewards the engine does not have are left out: the Bibiki
+# Seashell, an Imperial bronze piece, two Imperial silver pieces.
+# Five Bastok quests (written by hand from their scripts; ENGINE-AUTHORED): Shady Business and A
+# Flash in the Pan are done once (LandSandBoat lets them be repeated, the second after a wait of
+# fifteen minutes). Gourmet is the sleepshroom handed over at night (LandSandBoat takes it from 18:00
+# to 6:00, the engine's night is 21:30 to 5:40), with that trade's 200 gil and its fame of 30 added to
+# the quest's 30; the treant bulb, the wild onion and the lesser reward of a wrong hour are left out,
+# and it is done once. Smoke on the Mountain: the meat laid on the fire and the sausage taken from it
+# are one step, without the minute of waiting; the 25 fame of the first time is added to the quest's
+# 5, and it is done once. Stamp Hunt: the seven stamps are asked for in a fixed order (LandSandBoat
+# takes them in any); the passing stamp sheet is not kept.
+# Four more Bastok quests (written by hand from their scripts; ENGINE-AUTHORED): The Curse
+# Collector: the first of Beadeaux's Mutes and the first of its Afflictors are asked for in that
+# order (LandSandBoat takes them in either), and the Afflictor is examined (LandSandBoat's curse
+# falls on walking near any of the six); the passing cursepaper is not kept. Wish Upon a Star: the
+# first of Yuhtunga Jungle's logging points yields the fallen star at the first hatchet (in
+# LandSandBoat any logging point of the two jungles); Enu takes the star at night (LandSandBoat's
+# 20:00 to 4:00, the engine's 21:30 to 5:40) under any sky (LandSandBoat asks for clear weather);
+# its four bags of cactus stems (item 1236) are not an item the engine has. A Test of True Love:
+# the three pages come from the chests of Castle Zvahl Baileys, Sea Serpent Grotto and the
+# Labyrinth of Onzozo in that order; each chest stands at the first of its listed spots and opens
+# without a key (the engine has no chest keys; Castle Zvahl Keep's chest, the other place of the
+# first page, is left out); the pages are not kept and the leaving of the area before the last
+# event is left out. Lovers in the Dusk: the ??? answers at any hour (LandSandBoat's only at dusk,
+# 17:00 to 18:00, an hour the engine's steps cannot ask for); the passing Chanson de Liberte is not
+# kept and the Siren Flute (item 17346) is not an item the engine has.
+# Blade of Death (written by hand; ENGINE-AUTHORED): as for Blade of Darkness, LandSandBoat counts
+# 200 defeats made with the Chaosbringer its second event hands over (not an item the engine has),
+# asks for arrival in Zeruhn Mines from Palborough Mines and takes the sword at the ??? of Gusgen
+# Mines; the engine counts every defeat and any arrival, and the ??? takes nothing. The passing
+# Letter from Zeid is not kept and the Deathbringer (item 16637) is not an item the engine has.
+# Eco Warrior (written by hand; ENGINE-AUTHORED): Degga's ointment does not hold the level to 25
+# (LandSandBoat's two Puddings are called at the ??? only under that level restriction and must
+# fall under it); the two Puddings stand while wanted; the passing Indigested Ore is not kept; the
+# quest is done once (LandSandBoat offers it again after each conquest tally and shares it with the
+# other two nations' Eco-Warrior, one at a time); the Dragon Chronicles (item 4198) are not an item
+# the engine has.
+# Crest of Davoi, Save My Sister, Pretty Little Things and Never to Return (written by hand
+# from their scripts; ENGINE-AUTHORED): Crest of Davoi and Save My Sister do not ask for the
+# Silver Bell (LandSandBoat: a key item of the rank 4 mission, not carried here). Save My
+# Sister's four braziers are lit in the script's order; a brazier lit out of turn putting the
+# lantern out, and the lantern key items, are not kept. Pretty Little Things is its one
+# scene, the yellow rock traded (LandSandBoat: any talk or trade opens it; its other trades
+# and the Mog House exit it unlocks are not kept). Never to Return's three fortunes are read
+# one after another without the game day between them, each with the first fortune (1).
+# Go Go Gobmuffin, For the Birds and Orlandos Antiques (written by hand from their scripts;
+# ENGINE-AUTHORED): Go Go Gobmuffin does not ask for its Chains of Promathia mission; its
+# three goblins stand while wanted and fall in the order of LandSandBoat's ids
+# (LandSandBoat: they appear when the player steps through a spatial displacement, and all
+# three must fall in one visit); its experience points are left out. Orlando's Antiques
+# does not ask for the chocobo licence and takes only eight beastcoins for 600 gil, the
+# first of his eleven offers whose item the engine has; its repeats are not kept. For the
+# Birds' four Quadav stand while wanted and fall in the order of LandSandBoat's ids
+# (LandSandBoat: called by examining Ge'Fhu Yagudoeye, who takes the Glittering Fragment,
+# and all four must fall in one visit); the waits between its scenes are dropped, and its
+# reward, the Jaguar Mantle, is an item the engine does not have.
+# Black Market, Everyones Grudge, Dont Forget the Antidote, Greetings to the Guardian and An
+# Undying Pledge (written by hand from their NPC scripts; ENGINE-AUTHORED): none keeps its
+# repeats. Black Market is its first outcome, four northern furs (the pottery and mummy
+# outcomes and the scene that follows are left out). Everyone's Grudge does not ask for a
+# tonberry already slain. Don't Forget the Antidote's reward, the Dotanuki, and An Undying
+# Pledge's, the Light Buckler, are items the engine does not have. The Altar of Ashes plays
+# no event (LandSandBoat: a message). An Undying Pledge leaves out the scene at Norg's
+# gate (event 226, begun by a trigger area); Glyryvilu stands while wanted (LandSandBoat:
+# called at the ???), and the Caliginous Blade is not kept. Norg has two residents named
+# Stray Cloud; LandSandBoat gives both the same script. Norg's events are passed their item
+# first and again third (the table's rule for parameters).
+# You Call That a Knife and Like Shining Leggings (written by hand from their scripts;
+# ENGINE-AUTHORED): both begin with an item that retail only yields to fishing (the
+# sandfish, the rusty leggings), which the engine has as items. You Call That a Knife
+# gets the knife for the tonberry board (the chef's four cooks, called when anything else
+# is traded, are left out); Nonberry's Knife is not kept. Like Shining Leggings takes the
+# ten leggings in one trade (LandSandBoat: also a few at a time); its reward, the scroll of
+# Dokumori: Ichi, is an item the engine does not have.
+# Grave Concerns, The Brugaire Consortium and The Pickpocket (written by hand
+# from their scripts; ENGINE-AUTHORED): the skins, parcels, button and glasses
+# are handed on from step to step. Grave Concerns is its first ending (the skin
+# of well water changed at the tombstone for the tomb guard's waterskin, without
+# a scene there); losing the skin, the well and the second ending are left out.
+# The Brugaire Consortium's 100 gil for a lost parcel is left out. The
+# Pickpocket's townsfolk hints and Miene's second button are left out, and its
+# Light Axe (item 16667) is not an item the engine has. Healing the Land (written
+# by hand from its NPC scripts; ENGINE-AUTHORED): the seal of banishing is not
+# kept as a key item, and its scroll of Teleport-Holla (item 4730) is not an
+# item the engine has and is left out.
+# Hat in Hand, A Feather in One's Cap, In a Pickle, Mandragora Mad, The Postman
+# Always KOs Twice and To Bee or Not to Bee (written by hand from their NPC
+# scripts; ENGINE-AUTHORED): Hat in Hand is its full outcome, the hat shown to all
+# eight in the order written here (LandSandBoat: any order and any number, paid by
+# the count; Bondada last as there); the new model hat is not kept as a key item
+# and the Windshear Hat (item 12543) is not an item the engine has. A Feather in
+# One's Cap, In a Pickle, Mandragora Mad and The Postman Always KOs Twice are done
+# once (LandSandBoat lets each be repeated for gil). In a Pickle is always
+# offered and its first smooth stone is always the right one (LandSandBoat: by
+# chance). Mandragora Mad is its cornette outcome (200 gil; LandSandBoat takes any
+# of five items for different pay) and The Postman Always KOs Twice its torn
+# epistle outcome (50 gil; LandSandBoat takes any of four letters). To Bee or
+# Not to Bee is five pots of honey handed over one at a time.
+# Making Amens, Wonder Wands, The All New C-2000, A Greeting Cardian, Legendary
+# Plan B and The All New C-3000 (written by hand from their NPC scripts;
+# ENGINE-AUTHORED): Making Amens' broken wand is not kept as a key item. Wonder
+# Wands' New Moon Armlets (item 12750) and Legendary Plan B's Scentless Armlets
+# (item 12749) are not items the engine has and are left out; the two wands
+# Hakkuru-Rinkuru hands back afterwards are left out. A Greeting Cardian's
+# minute's wait before Kororo's second scene is left out. The All New C-3000 is
+# done once (LandSandBoat lets it be repeated) and pays no fame (its script
+# names 10 fame without a fame area, which LandSandBoat does not apply). The zone-out waits between the
+# quests of each series are left out.
+# Rock Racketeer, Chocobilious, In a Stew and Blue Ribbon Blues (written by hand
+# from their scripts; ENGINE-AUTHORED): Rock Racketeer's sharp gray stone is not
+# kept as a key item, Ardea's 10 gil are not paid, and one pickaxe at the first
+# mythril seam always yields the sharp stone (LandSandBoat: 47 in 100 at any
+# seam, the pickaxe breaking otherwise); its 2,100 gil are paid as the reward.
+# Chocobilious pays no fame (its script names 220 fame without a fame area,
+# which LandSandBoat does not apply). In a Stew is done once (LandSandBoat lets
+# it be repeated after each conquest tally), does not look at A Crisis in the
+# Making, and its special stew is not kept as a key item. Blue Ribbon Blues
+# begins at Kerutoto's first scene (LandSandBoat enters it in the log when the
+# first ribbon is handed in); the minute's wait before the second ribbon is
+# left out; the ribbons are handed on from step to step; Lich C Magnus stands
+# while wanted; its 3,600 gil, paid for the first ribbon there, are paid as the
+# reward, and the blue ribbon found at the bones is kept.
+# One Good Deed, Can Cardians Cry and Wondering Minstrel (written by hand from
+# their scripts; ENGINE-AUTHORED): One Good Deed's six Peerifool are one, who
+# stands while wanted; the deed is not kept as a key item, the scene on
+# arriving in Boneyard Gully is its step there, and its 2,000 experience points
+# are not paid. Can Cardians Cry pays its 5,000 gil and no fame, as its script
+# does. Wondering Minstrel is always offered at Jatan-Paratan (LandSandBoat: by
+# chance, one talk in two), and its Faerie Piccolo (item 17349) is not an item
+# the engine has and is left out.
+# Unforgiven, Petals for Parelbriaux, The Call of the Sea, X Marks the Spot and Confessions
+# of a Bellmaker (written by hand from their scripts; ENGINE-AUTHORED): none asks for its
+# Chains of Promathia mission (not carried here), and the experience points of Unforgiven
+# are left out. Unforgiven ends at Pradiulot's scene (its two later scenes are not kept).
+# Baumesel, Bloody Coffin and the Arcane Phantasm stand while wanted (LandSandBoat: called
+# at the ???, Baumesel only in fog, the phantasm at the monument); the key items they lead
+# to are not kept. X Marks the Spot's Tavnazian liver, an item the engine does not have, is
+# not asked for: Odeya's second scene follows her first. Leporaitceau's side scene of The
+# Call of the Sea is left out. The rewards the engine does not have are left out: Powerful
+# Rope, Memento Muffler, Minstrel's Dagger. The Arcane Phantasm's model (568, LandSandBoat
+# family Fomor) is new to the engine.
+# Grimy Signposts, Fear of the Dark, To Cure a Cough, Blackmail and A Timely Visit
+# (written by hand from their scripts; ENGINE-AUTHORED): Grimy Signposts' four
+# signposts are cleaned in a fixed order (LandSandBoat: any order). Fear of the
+# Dark is done once (LandSandBoat lets it be repeated). To Cure a Cough begins at
+# Nenne's scene (LandSandBoat enters it in the log at Amaura's, and also lets it
+# begin from the diary upstairs, which is left out); the thyme moss and the cough
+# medicine are not kept as key items. Blackmail does not ask for rank 3, its
+# suspicious envelope is not kept as a key item, and it is done once (LandSandBoat
+# lets the floor plans be handed in again). A Timely Visit: Giollemitte B Feroun
+# stands while wanted, by day as by night, without the Skeleton Esquire called
+# beside him and without the wait before the ???; its Medieval Collar (item
+# 13163) is not an item the engine has and is left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1773,3 +1989,324 @@ quest	3	17	Tenshodo Membership	0	3:3	-	0	-	0	-	-	118
 step	245	Ghebi_Damomohe	106	-	any
 step	236	Jabbar	151	-	any
 step	245	Ghebi_Damomohe	107	-	any
+quest	6	61	Delivering the Goods	0	-	-	0	-	0	-	-	-
+step	50	Fochacha	39	-	any
+step	50	Qutiba	40	-	any
+step	50	Fochacha	41	-	any
+quest	6	62	Vanishing Act	0	-	6:61	0	-	0	-	-	-
+step	50	Qutiba	42	-	any
+step	50	Fochacha	43	-	any
+step	51	Harvesting_Point	507	1020x1	any	-776
+step	50	Qutiba	45	-	any
+quest	6	12	A Taste of Honey	0	-	6:62	0	-	0	-	-	-
+step	50	Qutiba	579	-	any
+step	51	Pephredo_Hive_1	-	-	any
+gift	5562x1
+step	51	Pephredo_Hive_2	-	-	any
+gift	5562x1
+step	51	Pephredo_Hive_3	-	-	any
+gift	5562x1
+step	50	Qutiba	580	5562x3	any
+quest	6	13	Such Sweet Sorrow	0	-	-	0	-	0	-	-	-
+step	50	Dabhuh	582	-	any
+arrive	79	29
+arrive	50	956
+step	50	Dabhuh	583	2146x1	any
+quest	6	60	The Prankster	0	-	-	0	-	0	-	-	1859
+step	50	Ahaadah	1	-	any
+step	52	qm3	1	-	any
+hunt	52	Plague_Chigoe	16990417
+step	52	qm3	2	-	any
+quest	6	1	Arts and Crafts	0	-	-	0	-	0	-	-	-
+step	50	Hadahda	508	-	any
+step	50	Mhasbaf	510	-	any
+step	50	Mathlouq	511	-	any
+step	50	Zabahf	512	-	any
+step	50	Ekhu_Pesshyadha	513	-	any
+step	50	Qutiba	514	-	any
+step	50	Balakaf	515	-	any
+step	50	Matifa	516	-	any
+step	50	Hadahda	517	-	any
+gift	5577x1
+step	50	Hadahda	573	5577x1	any
+quest	6	19	What Friends Are For	0	-	-	0	-	0	-	-	1861
+step	53	Tsetseroon	16	-	any
+step	53	Tsetseroon	18	641x1 4443x1	any
+step	68	qm9	8	-	any
+step	53	Tsetseroon	20	-	any
+quest	1	8	Shady Business	0	-	1:1	350	5	80	-	-	-
+step	236	Talib	90	-	any
+step	236	Talib	91	642x4	any
+quest	1	14	A Flash in the Pan	0	-	-	100	1	75	-	-	-
+step	235	Aquillina	217	-	any
+step	235	Aquillina	219	768x4	any
+quest	1	12	Gourmet	0	-	-	200	1	60	86	-	-
+step	235	Salimah	200	-	any
+step	235	Salimah	201	4374x1	night	4374
+quest	1	15	Smoke on the Mountain	0	-	-	300	1	30	87	-	-
+step	237	Hungry_Wolf	428	-	any
+step	107	qm2	-	4372x1	any
+gift	4395x1
+step	237	Hungry_Wolf	429	4395x1	any
+quest	1	16	Stamp Hunt	0	-	-	0	1	50	88	13081	-
+step	235	Arawn	225	-	any
+step	235	Pavel	227	-	any
+step	234	Deadly_Spider	86	-	any
+step	234	Tall_Mountain	85	-	any
+step	237	Elayne	725	-	any
+step	237	Romualdo	726	-	any
+step	236	Ehrhard	121	-	any
+step	236	Latifah	120	-	any
+step	235	Arawn	226	-	any
+quest	1	34	The Curse Collector	0	1:4	-	0	1	30	-	16387	-
+step	235	Zon-Fobun	251	-	any
+step	147	The_Mute	-	-	any
+step	147	The_Afflictor	-	-	any
+step	235	Zon-Fobun	252	-	any
+quest	1	64	Wish Upon a Star	0	1:5	-	0	1	50	-	-	-
+step	235	Zacc	329	-	any
+step	235	Malene	330	-	any
+step	235	Enu	332	-	any
+step	123	Logging_Point	205	1021x1	any	1192
+gift	1192x1
+step	235	Enu	334	1192x1	night
+quest	1	62	A Test of True Love	0	1:6	1:43	10000	1	120	-	-	-
+step	236	Carmelo	270	-	any
+step	161	Treasure_Chest	-	-	any
+step	176	Treasure_Chest	-	-	any
+step	213	Treasure_Chest	-	-	any
+step	236	Carmelo	272	-	any
+step	236	Carmelo	274	-	any
+quest	1	63	Lovers in the Dusk	0	1:6	1:62	0	1	120	-	-	-
+step	236	Carmelo	275	-	any
+step	121	qm4	204	-	any
+quest	1	47	Blade of Death	0	1:3	1:28	0	1	30	109	-	-
+step	234	Gumbah	130	-	any
+arrive	172	131
+kills	200
+step	196	qm2	10	-	any
+quest	1	65	Eco Warrior	0	1:1	-	5000	1	80	291	-	-
+step	236	Raifa	278	-	any
+step	196	Degga	13	-	any
+hunt	196	Pudding	17580338
+hunt	196	Pudding	17580339
+step	196	qm5	-	-	any
+step	196	Degga	16	-	any
+step	236	Raifa	282	-	any
+quest	3	0	Crest of Davoi	0	-	-	0	3	30	-	-	21
+step	244	Baudin	174	-	any
+step	244	Baudin	171	4377x1	any
+quest	3	1	Save My Sister	0	3:4	3:0	3000	-	0	149	17041	-
+step	244	Mailloquetat	159	-	any
+step	244	Baudin	105	-	any
+step	243	Neraf-Najiruf	98	-	any
+step	195	Brazier_1	44	-	any
+step	195	Brazier_2	44	-	any
+step	195	Brazier_3	44	-	any
+step	195	Brazier_4	44	-	any
+step	244	Baudin	107	-	any
+quest	3	43	Pretty Little Things	0	-	-	0	3	30	-	-	-
+step	246	Zona_Shodhun	10023	771x1	any	1,246,2,1,0,1,5,1
+quest	3	14	Never to Return	0	3:5	3:9	1200	3	30	-	13477	-
+step	245	Kurou-Morou	204	-	any	1
+step	245	Kurou-Morou	204	-	any	1
+step	245	Kurou-Morou	204	-	any	1
+step	245	Kurou-Morou	202	-	any
+step	245	Kurou-Morou	203	12507x1	any
+quest	4	69	Go Go Gobmuffin	0	-	-	2000	-	0	-	-	443
+step	26	Epinolle	232	-	any
+hunt	29	Spell_Spitter_Spilospok	16896152
+hunt	29	Chemical_Cook_Chemachiq	16896153
+hunt	29	Book_Browser_Bokabraq	16896154
+step	26	Epinolle	234	-	any
+quest	4	7	Orlandos Antiques	0	2:2	-	600	2	10	-	-	-
+step	249	Orlando	101	-	any
+step	249	Orlando	102	656x8	any	600,656
+quest	4	104	For the Birds	0	-	4:103	0	-	0	-	-	-
+step	11	Koblakiq	14	-	any	0,1663
+step	151	Daa_Bola_the_Seer	87	1663x1	any
+step	11	Koblakiq	16	-	any	0,632
+hunt	147	Magnes_Quadav	17379784
+hunt	147	Nickel_Quadav	17379785
+hunt	147	Magnes_Quadav	17379786
+hunt	147	Nickel_Quadav	17379787
+step	147	GeFhu_Yagudoeye	124	-	any
+step	11	Koblakiq	18	-	any
+quest	5	130	Black Market	0	-	-	1500	5	40	271	-	-
+step	252	Muzaffar	15	-	any
+step	252	Muzaffar	17	1199x4	any	1199,1199,1199
+quest	5	134	Everyones Grudge	0	5:2	-	0	5	80	268	-	291
+step	252	Magephaud	116	-	any	748,0,748
+step	252	Magephaud	118	748x3	any	748,0,748
+quest	5	192	Dont Forget the Antidote	0	4:4	-	0	4	60	262	-	-
+step	247	Edigey	2	-	any	0,1209
+step	247	Edigey	4	1209x1	any	0,1209
+quest	5	2	Greetings to the Guardian	0	2:7	-	5000	2	100	259	-	-
+step	250	Hari_Pakhroib	68	-	any	4596,4596,4596
+step	205	Altar_of_Ashes	-	4596x1	any
+step	250	Hari_Pakhroib	71	-	any
+quest	5	149	An Undying Pledge	0	5:4	-	0	5	50	-	-	-
+step	252	Stray_Cloud	225	-	any
+hunt	176	Glyryvilu	17498566
+step	176	qm5	18	-	any
+step	252	Stray_Cloud	227	-	any
+quest	5	6	You Call That a Knife	0	2:6	-	7200	2	75	273	-	-
+step	250	Mhebi_Juhbily	127	4291x1	any	0,4291
+step	250	_6y9	128	-	any
+step	250	Vah_Keshura	130	-	any
+step	159	Chef_Nonberry	27	1145x1	any
+step	250	Mhebi_Juhbily	133	-	any
+quest	5	139	Like Shining Leggings	0	5:3	-	0	5	100	267	-	-
+step	252	Heizo	127	-	any
+step	252	Heizo	129	14117x10	any
+quest	0	11	Grave Concerns	0	0:1	-	560	0	30	57	-	-
+step	230	Andecia	540	-	any
+step	230	Andecia	541	-	any
+gift	567x1
+step	190	Tombstone_Upper	-	567x1	any
+gift	547x1
+step	230	Andecia	558	547x1	any
+quest	0	12	The Brugaire Consortium	0	-	-	0	0	30	58	12289	-
+step	232	Fontoumant	509	-	any
+gift	593x1
+step	232	Regine	535	593x1	any
+step	232	Fontoumant	511	-	any
+gift	594x1
+step	232	Apstaule	540	594x1	any
+step	232	Fontoumant	512	-	any
+gift	595x1
+step	232	Thierride	539	595x1	any
+step	232	Fontoumant	515	-	any
+quest	0	3	The Pickpocket	0	-	-	0	0	30	60	-	-
+step	232	Miene	502	-	any
+step	232	Altiret	547	-	any
+step	232	Miene	549	-	any
+gift	578x1
+step	100	Esca	121	578x1	any
+gift	579x1
+step	232	Altiret	550	579x1	any
+quest	0	82	Healing the Land	10	0:4	-	0	0	30	48	-	-
+step	231	Eperdur	681	-	any
+step	196	qm3	-	-	any
+step	231	Eperdur	683	-	any
+quest	2	0	Hat in Hand	0	-	-	500	2	75	-	-	-
+step	238	Baren-Moren	48	-	any
+step	238	Machitata	58	-	any
+step	238	Honoi-Gomoi	59	-	any
+step	238	Kenapa-Keppa	56	-	any
+step	238	Clais	57	-	any
+step	238	Kyume-Romeh	60	-	any
+step	238	Tosuka-Porika	55	-	any
+step	238	Pechiru-Mashiru	54	-	any
+step	238	Bondada	61	-	any
+step	238	Baren-Moren	52	-	any	80
+quest	2	1	A Feather in Ones Cap	0	2:3	2:0	1500	2	75	-	-	-
+step	238	Baren-Moren	75	-	any	0,842
+step	238	Baren-Moren	79	842x3	any	1500
+quest	2	5	In a Pickle	0	-	-	200	2	75	-	12505	-
+step	238	Chamama	654	-	any	0,4444
+step	238	Chamama	659	583x1	any
+quest	2	34	Mandragora Mad	0	-	-	200	2	10	-	-	-
+step	239	Yoran-Oran	249	-	any
+step	239	Yoran-Oran	251	17344x1	any	200
+quest	2	19	The Postman Always KOs Twice	0	-	-	50	2	80	-	-	-
+step	239	Ambrosius	48	-	any
+step	239	Ambrosius	52	584x1	any	50
+quest	2	35	To Bee or Not to Bee	0	2:2	2:19	0	2	30	-	-	-
+step	239	Zayhi-Bauhi	64	-	any
+step	239	Zayhi-Bauhi	69	4370x1	any
+step	239	Zayhi-Bauhi	70	4370x1	any
+step	239	Zayhi-Bauhi	73	4370x1	any
+step	239	Zayhi-Bauhi	74	4370x1	any
+step	239	Zayhi-Bauhi	75	4370x1	any
+quest	2	8	Making Amens	0	2:4	2:3	6000	2	150	124	-	-
+step	240	Kuroido-Moido	280	-	any
+step	200	Mashira	11	-	any	0
+step	240	Kuroido-Moido	284	-	any	6000
+quest	2	48	Wonder Wands	0	2:5	2:8	4800	2	150	127	-	-
+step	240	Hakkuru-Rinkuru	259	-	any
+step	240	Hakkuru-Rinkuru	265	17091x1 17061x1 17053x1	any	0,17091,17061,17053
+quest	2	24	The All New C 2000	0	-	-	200	2	80	136	-	-
+step	241	Kopuro-Popuro	285	-	any	0,856,846,4368
+step	241	Kopuro-Popuro	292	846x1 856x1 4368x1	any	200
+quest	2	43	A Greeting Cardian	0	2:3	2:24	0	2	30	-	13330	-
+step	241	Kororo	296	-	any
+step	241	Spare_One	295	-	any
+step	241	Kororo	298	-	any
+step	118	Five_of_Spades	1	-	any
+step	241	Kororo	303	-	any
+quest	2	44	Legendary Plan B	0	2:3	2:43	700	-	0	-	-	-
+step	241	Kopuro-Popuro	308	-	any	0,529,940,858
+step	241	Kopuro-Popuro	314	529x1 858x1 940x1	any	0,529,940,858
+quest	2	18	The All New C 3000	0	2:4	2:44	600	-	0	-	-	-
+step	241	Kopuro-Popuro	655	-	any	0,889,939
+step	241	Kopuro-Popuro	657	889x1 939x1	any	0,889,939
+quest	2	26	Rock Racketeer	0	2:3	2:25	2100	2	40	-	-	-
+step	241	Nanaa_Mihgo	93	-	any
+step	235	Ardea	261	-	any
+step	241	Nanaa_Mihgo	98	-	any
+step	241	Varun	100	-	any
+step	143	Mythril_Seam	51	605x1	any	12,598
+gift	598x1
+step	241	Varun	102	598x1	any	2100
+quest	2	27	Chocobilious	0	2:2	-	1500	-	0	-	-	-
+step	241	Kuoh_Rhel	224	-	any
+step	241	Tapoh_Lihzeh	227	-	any	0,938
+step	241	Tapoh_Lihzeh	229	938x1	any	0,938
+step	241	Kuoh_Rhel	231	-	any
+quest	2	45	In a Stew	0	2:2	2:27	900	-	0	-	-	-
+step	241	Kuoh_Rhel	235	-	any
+step	238	Ranpi-Monpi	554	-	any	0,4373
+step	238	Ranpi-Monpi	556	4373x3	any
+step	241	Kuoh_Rhel	239	-	any
+quest	2	92	One Good Deed	0	2:5	-	3200	-	0	343	-	432
+step	240	Chipmy-Popmy	594	-	any
+hunt	4	Peerifool	16793711
+step	4	qm_deed	34	-	any
+step	240	Chipmy-Popmy	595	-	any	0,614
+arrive	8	8
+step	240	Chipmy-Popmy	597	-	any
+quest	2	47	Can Cardians Cry	0	2:5	2:18	5000	-	0	-	-	-
+step	241	Apururu	319	-	any	0,20000
+step	241	Apururu	325	551x1	any	0,20000,5000
+quest	2	6	Wondering Minstrel	0	2:5	-	0	2	75	139	-	-
+step	238	Jatan-Paratan	634	-	any
+step	245	Ruslan	10009	-	any	0,718
+step	238	Jatan-Paratan	638	718x1	any
+quest	4	72	Unforgiven	0	-	-	0	-	0	-	-	440
+step	26	Elysia	200	-	any
+step	26	qm_unforgiven	-	-	any
+step	26	Elysia	202	-	any
+step	26	Pradiulot	204	-	any
+quest	4	74	Petals for Parelbriaux	0	-	-	0	-	0	397	-	-
+step	26	Chemioue	512	-	any
+step	26	Parelbriaux	513	-	any
+step	26	Ondieulix	514	-	any
+hunt	24	Baumesel	16875777
+step	24	qm_baumesel	115	-	any
+step	26	Ondieulix	516	-	any
+quest	4	67	The Call of the Sea	0	-	-	0	-	0	-	-	-
+step	26	Equette	170	-	any
+step	26	Anteurephiaux	172	-	any
+hunt	25	Bloody_Coffin	16879896
+step	25	qm_bloody_coffin	-	-	any
+step	26	Anteurephiaux	173	-	any
+step	26	Equette	174	-	any
+quest	0	66	Grimy Signposts	0	0:2	-	1500	-	0	-	-	-
+step	230	Maugie	45	-	any
+step	104	Signpost_1	9	-	any	1
+step	104	Signpost_2	8	-	any	1
+step	104	Signpost_3	7	-	any	1
+step	104	Signpost_4	6	-	any	1
+step	230	Maugie	44	-	any
+quest	0	20	To Cure a Cough	0	-	0:30	0	0	30	53	-	155
+step	230	Nenne	538	-	any
+step	230	Amaura	645	-	any
+step	149	qm1	-	-	any
+step	230	Amaura	646	-	any
+step	230	Nenne	647	-	any
+quest	0	71	Blackmail	0	0:3	-	900	-	0	-	-	-
+step	231	Dauperiat	643	-	any
+step	233	Halver	549	-	any
+step	231	Dauperiat	646	-	any	0,530
+step	231	Dauperiat	648	530x1	any	0,530

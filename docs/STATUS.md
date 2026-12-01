@@ -89,7 +89,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (139 of about
+  them, but few of the original town quests can be played yet (199 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out). Fourteen are the ones

@@ -148,3 +148,46 @@
 117	01075247	Tahrongi_Cacti	Tahrongi Cacti	-308.721	7.477	264.454	LandSandBoat 01075248
 198	010c6215	Rockwell	Rockwell	-19.484	-14.145	180.103	LandSandBoat 010c6216
 244	010f4064	_6s2	Door:House	-81.578	-2.749	107.533	LandSandBoat 010f4064
+51	01033265	Harvesting_Point	Harvesting Point	-587.328	-17.999	-202.011	LandSandBoat 01033279
+51	0103325a	Pephredo_Hive_1	Pephredo Hive	159.032	-28.676	297.545	LandSandBoat 0103326e
+51	0103325b	Pephredo_Hive_2	Pephredo Hive	240.466	-18.009	93.044	LandSandBoat 0103326f
+51	0103325c	Pephredo_Hive_3	Pephredo Hive	242.834	-18.487	77.614	LandSandBoat 01033270
+52	01034184	qm3	???	460.166	-14.926	256.214	LandSandBoat 010341ae
+53	01035029	Tsetseroon	Tsetseroon	-13.014	-6.000	68.971	LandSandBoat 01035029
+68	01044294	qm9	???	-405.888	6.514	-440.237	LandSandBoat 01044299
+107	0106b2cc	qm2	???	461.841	-21.515	-580.105	LandSandBoat 0106b2cd
+147	010931df	The_Mute	The Mute	-165.165	-2.666	-73.967	LandSandBoat 010931e0
+147	010931d9	The_Afflictor	The Afflictor	-163.105	-0.847	-137.390	LandSandBoat 010931da
+123	0107b25d	Logging_Point	Logging Point	-219.063	1.344	-140.994	LandSandBoat 0107b25e
+121	01079233	qm4	???	23.058	0.483	94.635	LandSandBoat 01079234
+161	010a1145	Treasure_Chest	Treasure Chest	110.041	-20.002	106.811	LandSandBoat 010a1146; the spot is the first of scripts/globals/treasure.lua
+176	010b0201	Treasure_Chest	Treasure Chest	189.673	18.999	30.161	LandSandBoat 010b0202; the spot is the first of scripts/globals/treasure.lua
+213	010d50ec	Treasure_Chest	Treasure Chest	50.829	3.684	-27.560	LandSandBoat 010d50ed; the spot is the first of scripts/globals/treasure.lua
+196	010c4152	qm2	???	210.118	-59.223	-101.762	LandSandBoat 010c4153
+196	010c4177	qm5	???	22.796	-61.156	-19.687	LandSandBoat 010c4178
+196	010c4176	Degga	Degga	40.224	-68.105	-257.831	LandSandBoat 010c4177
+195	010c3197	Brazier_1	Brazier	99.925	-35.000	-60.071	LandSandBoat 010c3198
+195	010c3198	Brazier_2	Brazier	260.171	-35.000	99.895	LandSandBoat 010c3199
+195	010c3199	Brazier_3	Brazier	99.972	-35.000	100.164	LandSandBoat 010c319a
+195	010c319a	Brazier_4	Brazier	259.918	-35.000	-59.899	LandSandBoat 010c319b
+151	010971f6	Daa_Bola_the_Seer	Daa Bola the Seer	-157.978	-17.179	193.458	LandSandBoat 010971f7
+147	01093214	GeFhu_Yagudoeye	Ge'Fhu Yagudoeye	-91.354	-3.251	-127.831	LandSandBoat 01093215
+205	010cd138	Altar_of_Ashes	Altar of Ashes	16.344	0.000	-58.580	LandSandBoat 010cd139
+176	010b021d	qm5	???	135.064	-9.620	220.883	LandSandBoat 010b021e
+250	010fa041	_6y9	Shed	39.062	-12.212	-167.334	LandSandBoat 010fa041
+159	0109f1c3	Chef_Nonberry	Chef Nonberry	-135.225	0.000	-92.232	LandSandBoat 0109f1c4
+190	010be1d9	Tombstone_Upper	Tombstone	1.000	-1.419	-103.608	LandSandBoat 010be215
+196	010c4174	qm3	???	-167.857	0.955	312.760	LandSandBoat 010c4175
+200	010c8158	Mashira	Mashira	142.965	-6.000	139.096	LandSandBoat 010c8159
+118	01076252	Five_of_Spades	Five of Spades	-478.100	-32.120	47.394	LandSandBoat 01076253
+241	010f100f	Nanaa_Mihgo	Nanaa Mihgo	26.965	1.999	-34.939	LandSandBoat 010f100f
+143	0108f190	Mythril_Seam	Mythril Seam	-70.175	-9.499	173.270	LandSandBoat 0108f194
+4	01004151	qm_deed	???	-321.699	-2.739	-735.332	LandSandBoat 01004198
+26	0101a049	qm_unforgiven	???	110.291	-40.850	-53.039	LandSandBoat 0101a049
+24	01018172	qm_baumesel	???	-210.470	-16.165	288.909	LandSandBoat 01018173
+25	01019163	qm_bloody_coffin	???	641.281	0.273	-516.568	LandSandBoat 01019164
+104	01068260	Signpost_1	Signpost	-73.420	2.196	100.557	LandSandBoat 01068261
+104	01068261	Signpost_2	Signpost	-260.203	0.022	-23.192	LandSandBoat 01068262
+104	01068262	Signpost_3	Signpost	-457.750	2.425	-416.052	LandSandBoat 01068263
+104	01068263	Signpost_4	Signpost	301.398	0.197	418.863	LandSandBoat 01068264
+149	010951eb	qm1	???	-115.830	-0.427	-184.289	LandSandBoat 010951ec
