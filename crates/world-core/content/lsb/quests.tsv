@@ -15,6 +15,9 @@
 # quest keeps no other state. The name is LandSandBoat's id in title case.
 # The Sweetest Things is written by hand (its opening lines before the offer
 # are left out).
+# Candle Making, Child's Play and Deal with Tenshodo are written by hand;
+# ENGINE-AUTHORED: each may be begun without the quest that sends for it
+# (A Candlelight Vigil, The Wonder Magic Set, A Clock Most Delicate).
 # ENGINE-AUTHORED: The Rumor's Scroll of Drain and Mean Machine's Scroll of Warp
 # are not items the engine has and are left out (the quests pay their fame).
 # Columns: log  id  name  begin_zone  begin_npc  begin_event  end_zone  end_npc
@@ -38,5 +41,8 @@
 1	40	The Darksmith	237	Mighty_Fist	565	237	Mighty_Fist	566	1:3	0	645x2	1	8000	1	5	0	-	-	-	-
 1	46	Bite the Dust	236	Yazan	191	236	Yazan	193	1:2	0	1015x1	1	350	1	8	0	108	-	-	-
 2	25	Mihgos Amigo	241	Nanaa_Mihgo	80	241	Nanaa_Mihgo	88	-	0	498x4	1	200	5	60	0	115	-	-	-
+3	22	Candle Making	244	Rouliette	36	244	Rouliette	37	-	0	531x1	0	0	3	30	0	159	-	50	-
+3	23	Childs Play	246	Karl	0	246	Karl	1	-	0	776x1	0	0	3	30	0	160	-	113	-
 3	25	The Antique Collector	246	Imasuke	13	246	Imasuke	15	3:2	0	16631x1	0	2000	3	30	2000	161	-	410	-
+3	26	Deal with Tenshodo	245	Garnev	167	245	Garnev	166	-	0	554x1	0	0	3	30	0	162	-	19	-
 6	0	Keeping Notes	50	Ahkk_Jharcham	9	50	Ahkk_Jharcham	11	-	0	917x1 929x1	0	0	-	0	0	-	-	-	-

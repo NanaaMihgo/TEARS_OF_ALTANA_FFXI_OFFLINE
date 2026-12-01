@@ -1669,7 +1669,7 @@ mod tests {
     #[test]
     fn the_table_parses_and_names_residents_of_the_npc_list() {
         let t = table();
-        assert_eq!(t.len(), 19);
+        assert_eq!(t.len(), 22);
         for q in t {
             for (zone, npc, _) in [&q.begin, &q.end] {
                 assert!(
@@ -1683,6 +1683,12 @@ mod tests {
             assert_eq!(by_code(q.code()), Some(q));
             for (item, _) in &q.trade {
                 assert!(holdable(*item) || pouch_item(*item));
+                // ... and one the engine has no item for must drop somewhere.
+                assert!(
+                    holdable(*item) || crate::field_drops::yields(*item),
+                    "{} takes item {item}, which nothing yields",
+                    q.name
+                );
             }
         }
         // Minesweeper (Bastok 39): three pinches of soot, repeatable.
