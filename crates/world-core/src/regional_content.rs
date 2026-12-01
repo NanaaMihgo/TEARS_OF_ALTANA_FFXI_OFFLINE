@@ -690,9 +690,10 @@ mod tests {
         fished.sort_unstable();
         fished.dedup();
         // The quest log's hunts: the old tiger at 20, the leech at 32, the
-        // Forger at 33 and the artifact quests' monsters at each level of
-        // theirs that no other called monster has (41 to 64).
-        assert_eq!(quest.len(), 32 + fished.len());
+        // Forger at 33, the Wyrmfly of Eco-Warrior at 30 and the artifact
+        // quests' monsters at each level of theirs that no other called
+        // monster has (41 to 64, with Borghertz's Dark Spark at 55).
+        assert_eq!(quest.len(), 34 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

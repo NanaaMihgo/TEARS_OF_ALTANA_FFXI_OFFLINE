@@ -244,6 +244,36 @@
 # scripts/quests/sandoria/Grimy_Signposts.lua, Fear_of_the_Dark.lua, Blackmail.lua and
 # A_Timely_Visit.lua, To Cure a Cough's NPC scripts (scripts/zones/Southern_San_dOria/npcs/
 # Nenne.lua, Amaura.lua and Diary.lua, Davoi/npcs/qm1.lua),
+# scripts/quests/sandoria/A_Job_for_the_Consortium.lua,
+# scripts/zones/Northern_San_dOria/npcs/Eperdur.lua,
+# scripts/zones/FeiYin/npcs/Treasure_Chest.lua and scripts/globals/treasure.lua (the chest's spots),
+# scripts/zones/Southern_San_dOria/npcs/Norejaie.lua,
+# scripts/zones/Ordelles_Caves/npcs/Rojaireaut.lua and Ordelles_Caves/npcs/qm7.lua,
+# scripts/quests/sandoria/Signed_in_Blood.lua and scripts/globals/treasure.lua (the chest's spots),
+# scripts/quests/bastok/Drachenfall.lua,
+# scripts/quests/windurst/SOB1_Truth_Justice_and_the_Onion_Way.lua, SOB2_Know_Ones_Onions.lua,
+# SOB3_Inspectors_Gadget.lua, SOB4_Onion_Rings.lua, SOB5_Crying_Over_Onions.lua, SOB6_Wild_Card.lua and
+# SOB7_The_Promise.lua,
+# scripts/zones/Windurst_Waters/npcs/Naiko-Paneiko.lua (Scooped), scripts/quests/windurst/
+# Let_Sleeping_Dogs_Lie.lua, scripts/zones/Port_Windurst/npcs/Sigismund.lua and West_Sarutabaruta/npcs/
+# Twinkle_Tree.lua (To Catch a Falling Star) and scripts/zones/Windurst_Waters/npcs/Lumomo.lua,
+# Maze_of_Shakhrami/npcs/Ahko_Mhalijikhari.lua and qm2.lua, Maze_of_Shakhrami/mobs/Wyrmfly.lua
+# (Eco-Warrior),
+# scripts/quests/jeuno/The_Gobbiebag_Part_I.lua, The_Gobbiebag_Part_II.lua,
+# The_Gobbiebag_Part_III.lua and The_Gobbiebag_Part_IV.lua with the GobbiebagQuest class of
+# scripts/quests/jeuno/helpers.lua, and scripts/quests/jeuno/Mysteries_of_Beadeaux_I.lua and
+# Mysteries_of_Beadeaux_II.lua,
+# scripts/quests/jeuno/helpers.lua (the BorghertzQuests class they all are) and
+# scripts/quests/jeuno/Borghertzs_Warring_Hands.lua, Borghertzs_Striking_Hands.lua,
+# Borghertzs_Healing_Hands.lua, Borghertzs_Sorcerous_Hands.lua,
+# Borghertzs_Vermillion_Hands.lua, Borghertzs_Sneaky_Hands.lua, Borghertzs_Stalwart_Hands.lua,
+# Borghertzs_Shadowy_Hands.lua,
+# scripts/quests/jeuno/helpers.lua (the BorghertzQuests class they all are) and
+# scripts/quests/jeuno/Borghertzs_Wild_Hands.lua, Borghertzs_Harmonious_Hands.lua,
+# Borghertzs_Chasing_Hands.lua, Borghertzs_Loyal_Hands.lua, Borghertzs_Lurking_Hands.lua,
+# Borghertzs_Dragon_Hands.lua, Borghertzs_Calling_Hands.lua,
+# scripts/quests/jeuno/The_Gobbiebag_Part_V.lua with the GobbiebagQuest class of
+# scripts/quests/jeuno/Unlisted_Qualities.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -792,6 +822,148 @@
 # stands while wanted, by day as by night, without the Skeleton Esquire called
 # beside him and without the wait before the ???; its Medieval Collar (item
 # 13163) is not an item the engine has and is left out.
+# A Job for the Consortium (written by hand from its script; ENGINE-AUTHORED): it does
+# not ask for the Tenshodo members card (the key item of a Tenshodo quest not carried
+# here) nor for Norg fame 1 (a row names one fame, San d'Oria's); the Port Jeuno customs
+# clear the package (LandSandBoat may confiscate it at random by day, which closes the
+# airship until JST midnight, left out); the airship travel itself is not kept (the
+# three dockets are reached on foot); the Brugaire goods key item is not kept; the
+# opening single-time dialogue at Portaure (event 571) is not kept.
+# Sorcery of the North (written by hand from its NPC scripts; ENGINE-AUTHORED): the
+# Fei'Yin treasure chest stands at the first of LandSandBoat's chest spots and opens
+# without a key (the engine has no chest keys); the Feiyin magic tome, and its removal,
+# are not kept; the standard dialogue after Healing the Land (event 684) and the leaving
+# of the area before it are not kept; its scroll of Teleport-Vahzl (item 4747) is not an
+# item the engine has and is left out.
+# Eco Warrior (written by hand from its NPC scripts; ENGINE-AUTHORED): Rojaireaut's
+# ointment does not hold the level to 25 (LandSandBoat calls the Necroplasm at the ???
+# only under that level restriction, and it must fall under it); the Necroplasm stands
+# while wanted; the passing Indigested Stalagmite is not kept; the quest is done once
+# (LandSandBoat offers it again after each conquest tally and shares it with the other
+# nations' Eco-Warrior, one at a time); the Dragon Chronicles (item 4198) are not an item
+# the engine has.
+# Signed in Blood (written by hand from its script; ENGINE-AUTHORED): the Ordelle's
+# Caves treasure chest stands at the first of LandSandBoat's chest spots and opens
+# without a key (the engine has no chest keys), and it gives no torn out pages (they are
+# not kept); the leaving of Southern San d'Oria before Sobane's last scene (event 737) is
+# not kept; its Cunning Earring (item 14760) is not an item the engine has and is left
+# out.
+# Drachenfall (written by hand from its script; ENGINE-AUTHORED): Black Mud's second event (102),
+# which only hands a fresh brass canteen to a player who lost the first, is left out -- the first
+# step gives the canteen. The brass canteen (493) and the canteen of Drachenfall water (492) are not
+# items the engine has, so each is the gift of the step that hands it over and is traded away at the
+# next step, as LandSandBoat gives and takes the same two items. The waterfall base plays no event
+# (its script only takes the canteen and hands the water over), so that step has no event.
+# Truth, Justice and the Onion Way, Know One's Onions, Inspector's Gadget, Onion
+# Rings, Crying Over Onions, Wild Card and The Promise, the Star Onion Brigade in
+# one file (written by hand from their scripts; ENGINE-AUTHORED): the chain is the
+# in-time branch of each script. LandSandBoat branches on the player's Windurst
+# rank (under 3 for Know One's Onions' first scene, under 9 for Wild Card's and The
+# Promise's); the rank is not asked and the early scenes are used (391, 386, 513).
+# The key items that only track progress are not kept: the fake moustache (95), the
+# old ring (130), the joker card (264) and the invisible man sticker (271). The old
+# ring of Onion Rings is fetched at Castle Oztroja's door _47d, an object whose
+# LandSandBoat row shows no name, which the point table does not take; the fetch is
+# left out and that quest runs from Kohlo-Lakolo's scene to the House of the Hero's.
+# Wild Card's Toraimarai Canal coffer is entered without its coffer key (1057), no
+# item the engine has or drops; the coffer plays no event (its script only hands the
+# joker card over). The Bouncer Club (17029) is handed over at
+# Kohlo-Lakolo's next scene in LandSandBoat (Crying Over Onions' 449); it is paid
+# as Onion Rings' reward instead, so Crying Over Onions begins at his 496. Crying
+# Over Onions' scene with Nanaa Mihgo (598) is optional there and gates nothing, so
+# it is left out; the Star Spinel (1149) Honoi-Gomoi takes and the Star Necklace
+# (13136) he hands over are no items the engine has or drops, so his trade and the
+# necklace are left out and his scenes play on their own. Wild Card's
+# 8,000 gil, paid at the second House of the Hero
+# scene, are paid as the quest's gil. The Justice Badge (13093) and the Promise
+# Badge (13135) are not items the engine has and are left out; the Scroll of Blaze
+# Spikes (4857) is a shop item of the engine's stock rather than a craft item. Each
+# quest is done once (LandSandBoat lets Inspector's Gadget and the last three be
+# repeated).
+# Scooped, Let Sleeping Dogs Lie, To Catch a Falling Star and Eco-Warrior (written by
+# hand from their scripts; ENGINE-AUTHORED): Scooped is done once (LandSandBoat lets
+# the bronze box be handed in again). Let Sleeping Dogs Lie trades a remedy (4155) at
+# Paku-Nakku rather than the blazing peppers (1102), which are no item the engine has
+# or drops, and follows the remedy's scenes (Pechiru-Mashiru's 495 with 0,4155,1102,0);
+# its Hypno Staff (17117) is not an item the engine has and is left out. To Catch a
+# Falling Star's Twinkle Tree plays no event (its script only takes the pugil scales
+# and hands the tear over), and its tear is asked for at night (LandSandBoat: Vana'diel
+# hours 0 to 3, which the step's night is not exactly); its Fish Scale Shield (12316)
+# is a fishing catch of the engine's fishing tables rather than a craft item.
+# Eco-Warrior: Ahko's ointment (a level-25 restriction effect the engine has not) is
+# left out and the three Wyrmflies stand while wanted; the indigested meat (474) is
+# not kept; the Dragon Chronicles (4198) are not an item the engine has and are left
+# out, and the quest is done once (LandSandBoat lets it be repeated after a conquest
+# tally); qm2 plays no event either (it only calls the flies out, then hands the meat
+# over).
+# The Gobbiebag Parts I to IV, Mysteries of Beadeaux I and II (written by hand from their
+# scripts; ENGINE-AUTHORED): the Gobbiebag quests' reward, five more inventory slots (and as
+# many for the mog satchel), is not a thing the engine has, so they keep only their fame and
+# their item trade, and the container size each part demands (exactly 30, 35, 40 and 45 slots)
+# is not checked. The Bowl of Goblin Stew (item 4094) that stands in for a part's four items
+# is left out. Mysteries of Beadeaux I's start wants the Silver Bell, the key item of a rank 4
+# mission the engine does not carry, so the quest begins on the talk (as Crest of Davoi does).
+# Mysteries of Beadeaux II is begun by Mysteries of Beadeaux I's own event in LandSandBoat,
+# one event flagging both. Both quests are left out: the Quadav Charm (495) and the
+# Quadav Augury Shell (494) they trade are items the engine lists but nothing supplies
+# (LandSandBoat gives them to Beadeaux's notorious Quadavs, which the engine does not
+# place).
+# The Rescue keeps its door scene without the Quadav Charm (495) traded there, for the
+# same reason, and its Trader's Sack key item is not kept. Rat Race keeps the fish it
+# trades but not the Imperial Bronze Piece (2184), which the engine lists and nothing
+# supplies.
+# Borghertz's Warring, Borghertz's Striking, Borghertz's Healing, Borghertz's Sorcerous,
+# Borghertz's Vermillion, Borghertz's Sneaky, Borghertz's Stalwart, Borghertz's Shadowy Hands
+# (written by hand from the shared BorghertzQuests script; ENGINE-AUTHORED): every one is the
+# same errand, so every one is written the same way. The coffer key the Old Gauntlets come out
+# of (that zone's own coffer key) is an item the engine has no item for, so the coffer is only
+# examined, and the first spot of that zone's coffers is the one point written. The Old
+# Gauntlets and the Shadow Flames are progress key items and are not kept. The thousand gil
+# Yin Pocanakhu asks for is not a step the engine can charge. Deadly Minnow and Yin Pocanakhu
+# are written for every quest although LandSandBoat skips them once any other Borghertz quest
+# is done, and the engine does not stop a second Borghertz quest of another job being taken at
+# once. The artifact quest each of them names must be completed here, where LandSandBoat asks
+# only that it be taken. Dark Spark is one monster of the engine's spawned-monster table and
+# that table names the one quest calling him, so only Borghertz's Warring Hands fights him
+# (torch, the fight, torch again); the other quests examine the torch once and the fight is
+# left out. The last step hands the job's own artifact hands piece (LandSandBoat's Fighter's
+# Mufflers and the rest are items the engine has no item for), and that piece's level and
+# weapon-first gates are the engine's, not the quest's.
+# Borghertz's Wild, Borghertz's Harmonious, Borghertz's Chasing, Borghertz's Loyal,
+# Borghertz's Lurking, Borghertz's Dragon, Borghertz's Calling Hands (written by hand from the
+# shared BorghertzQuests script; ENGINE-AUTHORED): every one is the same errand, so every one
+# is written the same way. The coffer key the Old Gauntlets come out of (that zone's own
+# coffer key) is an item the engine has no item for, so the coffer is only examined, and the
+# first spot of that zone's coffers is the one point written. The Old Gauntlets and the Shadow
+# Flames are progress key items and are not kept. The thousand gil Yin Pocanakhu asks for is
+# not a step the engine can charge. Deadly Minnow and Yin Pocanakhu are written for every
+# quest although LandSandBoat skips them once any other Borghertz quest is done, and the
+# engine does not stop a second Borghertz quest of another job being taken at once. The
+# artifact quest each of them names must be completed here, where LandSandBoat asks only that
+# it be taken. Dark Spark is one monster of the engine's spawned-monster table and that table
+# names the one quest calling him (Borghertz's Warring Hands, in log3a-2.py), so none of these
+# fights him: they examine the torch once and the fight is left out. The last step hands the
+# job's own artifact hands piece (LandSandBoat's Fighter's Mufflers and the rest are items the
+# engine has no item for), and that piece's level and weapon-first gates are the engine's, not
+# the quest's.
+# The Gobbiebag Part V (written by hand from its script and the GobbiebagQuest class of
+# scripts/quests/jeuno/helpers.lua; ENGINE-AUTHORED): its reward, five more inventory slots
+# (and as many for the mog satchel), is not a thing the engine has, so it keeps only its fame,
+# its title and its item trade, and the container size it demands (exactly 50 slots) is not
+# checked. The Bowl of Goblin Stew 880 (item 4094) that stands in for its four items is left
+# out. It follows The Gobbiebag Part IV, which is written in the sibling file log3a-1.py
+# (3:30). The rest of the line is not carried: Part VI's four items (Shakudo Ingot 1738,
+# Square of Ballon Cloth 1739, Iolite 1740, High Quality Eft Skin 1741) are items the engine
+# has no row for, and Parts VII to X each ask for the part before them.
+# Unlisted Qualities (written by hand from its script; ENGINE-AUTHORED): Akta, Kuah Dakonsa
+# and Red Ghost, who tell the player the height, face and personality of the person being
+# described, are spoken to in the script's own order although the script allows any order, and
+# Bheem's flavour event while that is going on (10037) is left out. Three events are choice
+# menus the cache never finishes (Luto Mewrilah's 10031, which picks the name, Akta's 10103
+# and Red Ghost's 320), so those three steps carry no event. The reward, an Adventuring Fellow
+# made from that description and a Silver Ingot, is not carried: the engine has no fellow, and
+# LandSandBoat's own completion of the quest (Luto Mewrilah 10032) is commented out, so here
+# the last talk ends the quest and nothing is handed over.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1799,7 +1971,7 @@ step	235	Horatius	100	-	any
 step	235	Horatius	101	553x1	any
 quest	4	23	The Rescue	0	4:1	-	5000	4	30	180	-	403
 step	248	Thunder_Hawk	80	-	any
-step	147	_43b	1000	495x1	any
+step	147	_43b	1000	-	any
 step	248	Thunder_Hawk	81	-	any
 quest	1	9	A Foremans Best Friend	0	-	-	0	1	60	-	-	-
 step	236	Gudav	110	-	any
@@ -1825,7 +1997,7 @@ step	238	Moreno-Toeno	440	847x1 4368x1	any
 quest	6	66	Rat Race	0	-	-	0	-	0	-	-	-
 step	53	Kakkaroon	308	-	any
 step	50	Nadee_Periyaha	849	-	any
-step	50	Cacaroon	850	2184x1	any
+step	50	Cacaroon	850	-	any
 step	53	Ququroon	309	-	any
 step	53	Ququroon	310	5455x1 5453x1 5136x1 5456x1 5454x1	any
 gift	5595x1
@@ -2310,3 +2482,277 @@ step	231	Dauperiat	643	-	any
 step	233	Halver	549	-	any
 step	231	Dauperiat	646	-	any	0,530
 step	231	Dauperiat	648	530x1	any	0,530
+quest	0	67	A Job for the Consortium	0	0:5	-	1000	5	30	-	-	-
+step	232	Portaure	651	-	any
+step	246	Haubijoux	54	-	any
+step	245	Yin_Pocanakhu	219	-	any
+step	232	Portaure	653	-	any
+quest	0	83	Sorcery of the North	0	-	0:82	0	0	30	-	-	-
+step	231	Eperdur	685	-	any
+step	204	Treasure_Chest	-	-	any
+step	231	Eperdur	687	-	any
+quest	0	97	Eco Warrior	0	0:1	-	5000	0	80	290	-	-
+step	230	Norejaie	677	-	any
+step	193	Rojaireaut	51	-	any
+hunt	193	Necroplasm	17568138
+step	193	qm7	-	-	any
+step	193	Rojaireaut	54	-	any
+step	230	Norejaie	681	-	any
+quest	0	108	Signed in Blood	0	0:3	-	3500	-	0	-	-	-
+step	230	Sobane	732	-	any
+step	230	Sobane	734	1662x1	any
+step	248	Abelard	1104	-	any
+step	193	Treasure_Chest	-	-	any
+step	248	Abelard	1106	-	any
+step	230	Sobane	736	-	any
+quest	1	31	Drachenfall	0	1:2	-	2000	1	120	104	-	-
+step	234	Black_Mud	101	-	any
+gift	493x1
+step	106	Waterfall_Base	-	493x1	any
+gift	492x1
+step	234	Black_Mud	103	492x1	any
+quest	2	36	Truth Justice and the Onion Way	0	-	-	0	2	10	120	-	-
+step	240	Kohlo-Lakolo	368	-	any
+step	240	Kohlo-Lakolo	378	4444x1	any	0,4444,13093
+quest	2	40	Know Ones Onions	5	-	2:36	0	2	10	125	4857	-
+step	240	Kohlo-Lakolo	391	-	any	0,4387
+step	240	Kohlo-Lakolo	398	4387x4	any	0,4387
+step	239	_6n2	288	-	any	0,4387
+step	240	Kohlo-Lakolo	400	-	any
+quest	2	41	Inspectors Gadget	5	2:2	2:40	0	2	10	123	13204	-
+step	240	Kohlo-Lakolo	413	-	any
+step	240	Pichichi	415	-	any	0,95
+step	238	Chamama	551	-	any	0,95
+step	238	Chamama	552	834x4	any
+step	240	Kohlo-Lakolo	421	-	any
+quest	2	42	Onion Rings	5	2:3	2:41	0	2	10	121	17029	-
+step	240	Kohlo-Lakolo	429	-	any
+step	239	_6n2	289	-	any
+quest	2	76	Crying Over Onions	5	2:5	2:42	0	2	120	-	-	-
+step	240	Kohlo-Lakolo	496	-	any
+step	238	Honoi-Gomoi	774	-	any	0,1149
+step	238	Honoi-Gomoi	775	-	any	0,1149
+step	240	Kohlo-Lakolo	497	-	any
+step	238	Honoi-Gomoi	776	-	any
+quest	2	77	Wild Card	5	2:5	2:76	8000	2	10	260	-	-
+step	238	Honoi-Gomoi	780	-	any
+step	240	Kohlo-Lakolo	545	-	any
+step	239	_6n2	386	-	any
+step	169	Treasure_Coffer	-	-	any
+step	239	_6n2	387	-	any	0,264
+step	238	Honoi-Gomoi	782	-	any
+quest	2	78	The Promise	5	2:5	2:77	0	-	0	-	-	-
+step	240	Kohlo-Lakolo	513	-	any	0,271
+step	238	Chamama	797	-	any	0,1148,271
+step	238	Chamama	799	1148x1	any	0,0,271
+step	240	Kohlo-Lakolo	522	-	any	0,271
+quest	2	46	Let Sleeping Dogs Lie	0	2:4	-	0	-	0	-	-	-
+step	238	Paku-Nakku	481	-	any
+step	240	Maabu-Sonbu	319	-	any	0,4155,1102,1020
+step	238	Paku-Nakku	494	4155x1	any
+step	238	Pechiru-Mashiru	495	-	any	0,4155,1102,0
+step	238	Paku-Nakku	499	-	any
+step	238	Pechiru-Mashiru	497	-	any
+quest	2	53	To Catch a Falling Star	0	-	-	0	2	75	-	-	-
+step	240	Sigismund	196	-	any	0,546
+step	115	Twinkle_Tree	-	868x1	night
+gift	546x1
+step	240	Sigismund	199	546x1	any
+quest	2	84	Eco Warrior	0	2:1	-	5000	2	80	292	-	-
+step	238	Lumomo	818	-	any
+step	198	qm2	-	-	any
+hunt	198	Wyrmfly	17588701
+hunt	198	Wyrmfly	17588702
+hunt	198	Wyrmfly	17588703
+step	198	qm2	-	-	any
+step	198	Ahko_Mhalijikhari	65	-	any
+step	238	Lumomo	822	-	any
+quest	3	27	The Gobbiebag Part I	0	3:1	-	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	848x1 652x1 826x1 788x1	any
+quest	3	28	The Gobbiebag Part II	0	3:1	3:27	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	851x1 653x1 827x1 798x1	any
+quest	3	29	The Gobbiebag Part III	0	3:1	3:28	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	855x1 745x1 828x1 797x1	any
+quest	3	30	The Gobbiebag Part IV	0	3:1	3:29	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	931x1 654x1 829x1 808x1	any
+quest	3	44	Borghertzs Warring Hands	50	-	1:55	0	-	0	-	-	-
+job	1
+artifact	1	4
+step	244	Guslam	155	-	any
+step	195	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+hunt	161	Dark_Spark	17436964
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	45	Borghertzs Striking Hands	50	-	1:52	0	-	0	-	-	-
+job	2
+artifact	2	4
+step	244	Guslam	155	-	any
+step	197	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	46	Borghertzs Healing Hands	50	-	0:88	0	-	0	-	-	-
+job	3
+artifact	3	4
+step	244	Guslam	155	-	any
+step	147	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	47	Borghertzs Sorcerous Hands	50	-	2:67	0	-	0	-	-	-
+job	4
+artifact	4	4
+step	244	Guslam	155	-	any
+step	200	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	48	Borghertzs Vermillion Hands	50	-	0:85	0	-	0	-	-	-
+job	5
+artifact	5	4
+step	244	Guslam	155	-	any
+step	195	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	49	Borghertzs Sneaky Hands	50	-	2:70	0	-	0	-	-	-
+job	6
+artifact	6	4
+step	244	Guslam	155	-	any
+step	150	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	50	Borghertzs Stalwart Hands	50	-	0:91	0	-	0	-	-	-
+job	7
+artifact	7	4
+step	244	Guslam	155	-	any
+step	195	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	51	Borghertzs Shadowy Hands	50	-	1:58	0	-	0	-	-	-
+job	8
+artifact	8	4
+step	244	Guslam	155	-	any
+step	195	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	52	Borghertzs Wild Hands	50	-	3:61	0	-	0	-	-	-
+job	9
+artifact	9	4
+step	244	Guslam	155	-	any
+step	197	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	53	Borghertzs Harmonious Hands	50	-	3:64	0	-	0	-	-	-
+job	10
+artifact	10	4
+step	244	Guslam	155	-	any
+step	161	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	54	Borghertzs Chasing Hands	50	-	2:73	0	-	0	-	-	-
+job	11
+artifact	11	4
+step	244	Guslam	155	-	any
+step	200	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	55	Borghertzs Loyal Hands	50	-	5:141	0	-	0	-	-	-
+job	12
+artifact	12	4
+step	244	Guslam	155	-	any
+step	174	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	56	Borghertzs Lurking Hands	50	-	5:144	0	-	0	-	-	-
+job	13
+artifact	13	4
+step	244	Guslam	155	-	any
+step	205	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	57	Borghertzs Dragon Hands	50	-	0:95	0	-	0	-	-	-
+job	14
+artifact	14	4
+step	244	Guslam	155	-	any
+step	153	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	58	Borghertzs Calling Hands	50	-	2:82	0	-	0	-	-	-
+job	15
+artifact	15	4
+step	244	Guslam	155	-	any
+step	176	Treasure_Coffer	-	-	any
+step	244	Guslam	26	-	any
+step	244	Deadly_Minnow	24	-	any
+step	245	Yin_Pocanakhu	220	-	any
+step	246	qm1	20	-	any
+step	161	Torch	-	-	any
+step	246	qm1	48	-	any
+quest	3	74	The Gobbiebag Part V	0	3:3	3:30	0	3	30	170	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	1634x1 1635x1 1636x1 1637x1	any
+quest	3	77	Unlisted Qualities	0	-	-	0	-	0	-	-	-
+step	244	Luto_Mewrilah	-	-	any
+step	243	Akta	-	-	any
+step	245	Kuah_Dakonsa	20000	-	any
+step	246	Red_Ghost	-	-	any
+step	244	Bheem	10171	-	any
+step	244	Luto_Mewrilah	10032	-	any

@@ -191,3 +191,29 @@
 104	01068262	Signpost_3	Signpost	-457.750	2.425	-416.052	LandSandBoat 01068263
 104	01068263	Signpost_4	Signpost	301.398	0.197	418.863	LandSandBoat 01068264
 149	010951eb	qm1	???	-115.830	-0.427	-184.289	LandSandBoat 010951ec
+245	010f500c	Yin_Pocanakhu	Yin Pocanakhu	35.263	4.118	-46.082	LandSandBoat 010f500c
+204	010cc1ba	Treasure_Chest	Treasure Chest	170.68	-24.0	210.826	LandSandBoat 010cc1ba
+193	010c11b4	Rojaireaut	Rojaireaut	-91.781	0.455	587.944	LandSandBoat 010c11b5
+193	010c11b5	qm7	???	-90.000	30.000	156.000	LandSandBoat 010c11b6
+193	010c11c0	Treasure_Chest	Treasure Chest	-111.515	27.986	-90.305	LandSandBoat 010c11c1
+234	010ea03b	Black_Mud	Black Mud	59.707	6.999	-1.088	LandSandBoat 010ea03b
+106	0106a28f	Waterfall_Base	Waterfall Base	-217.594	98.644	464.722	LandSandBoat 0106a290
+169	010a918b	Treasure_Coffer	Treasure Coffer	219.993	16.003	-49.049	LandSandBoat 010a918c
+115	01073229	Twinkle_Tree	Twinkle Tree	156.003	-40.753	333.742	LandSandBoat 0107322f
+198	010c6217	Ahko_Mhalijikhari	Ahko Mhalijikhari	-344.617	-11.226	-166.233	LandSandBoat 010c6218
+198	010c6218	qm2	???	140.910	9.247	-222.219	LandSandBoat 010c6219
+195	010c31a5	Treasure_Coffer	Treasure Coffer	159.011	-27.999	161.005	LandSandBoat 010c31a6; the spot is the first of scripts/globals/treasure.lua
+197	010c515c	Treasure_Coffer	Treasure Coffer	-95.676	-0.436	205.557	LandSandBoat 010c515d; the spot is the first of scripts/globals/treasure.lua
+147	01093203	Treasure_Coffer	Treasure Coffer	216.974	39.702	68.79	LandSandBoat 01093204; the spot is the first of scripts/globals/treasure.lua
+200	010c818d	Treasure_Coffer	Treasure Coffer	9.831	5.781	10.208	LandSandBoat 010c818e; the spot is the first of scripts/globals/treasure.lua
+150	010960e9	Treasure_Coffer	Treasure Coffer	9.376	-1.345	-223.188	LandSandBoat 010960eb; the spot is the first of scripts/globals/treasure.lua
+161	010a113a	Torch	Torch	61.467	-26.199	24.040	LandSandBoat 010a113b; the torch of the zone four that the quest script names
+244	010f4038	Deadly_Minnow	Deadly Minnow	-1.501	1.299	36.031	LandSandBoat 010f4038
+246	010f6047	qm1	???	-52.733	6.069	-6.593	LandSandBoat 010f6047
+161	010a1146	Treasure_Coffer	Treasure Coffer	-72.899	0.137	19.549	LandSandBoat 010a1147; the spot is the first of scripts/globals/treasure.lua
+205	010cd148	Treasure_Coffer	Treasure Coffer	190.735	-0.191	-30.485	LandSandBoat 010cd149; the spot is the first of scripts/globals/treasure.lua
+153	010991ea	Treasure_Coffer	Treasure Coffer	28.477	6.335	145.925	LandSandBoat 010991ee; the spot is the first of scripts/globals/treasure.lua
+176	010b0202	Treasure_Coffer	Treasure Coffer	-184.862	17.989	-108.86	LandSandBoat 010b0203; the spot is the first of scripts/globals/treasure.lua
+244	010f408c	Luto_Mewrilah	Luto Mewrilah	-55.378	-0.301	44.873	LandSandBoat 010f408c
+245	010f5036	Kuah_Dakonsa	Kuah Dakonsa	-42.733	0.000	-65.881	LandSandBoat 010f5036
+246	010f6044	Red_Ghost	Red Ghost	-96.481	0.000	-3.332	LandSandBoat 010f6044

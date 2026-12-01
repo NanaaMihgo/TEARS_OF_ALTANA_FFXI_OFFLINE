@@ -863,3 +863,8 @@ entity:01004073	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Pe
 entity:01004074	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Peerifool, the monster of a quest of several steps (quest:2:92; world_core::quest_log); LandSandBoat pool look model 301
 entity:01018101	flytrap	1345	ROM/152/123.DAT	owned	1.00	6639e9a911ac3d57	medium	Baumesel, the monster of a quest of several steps (quest:4:74; world_core::quest_log); LandSandBoat pool look model 1345
 entity:01019118	crab	357	ROM/5/28.DAT	owned	1.00	4cfb46bb92e13d14	medium	Bloody Coffin, the monster of a quest of several steps (quest:4:67; world_core::quest_log); LandSandBoat pool look model 357
+entity:010c118a	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Necroplasm, the monster of a quest of several steps (quest:0:97; world_core::quest_log); LandSandBoat pool look model 320
+entity:010c61dd	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	high	Wyrmfly, the monster of a quest of several steps (quest:2:84; world_core::quest_log); LandSandBoat pool look model 448
+entity:010c61de	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	high	Wyrmfly, the monster of a quest of several steps (quest:2:84; world_core::quest_log); LandSandBoat pool look model 448
+entity:010c61df	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	high	Wyrmfly, the monster of a quest of several steps (quest:2:84; world_core::quest_log); LandSandBoat pool look model 448
+entity:010a1124	bomb	280	ROM/172/71.DAT	owned	1.00	12a60d5a4188f71d	medium	Dark Spark, the monster of a quest of several steps (quest:3:44; world_core::quest_log); LandSandBoat pool look model 280
