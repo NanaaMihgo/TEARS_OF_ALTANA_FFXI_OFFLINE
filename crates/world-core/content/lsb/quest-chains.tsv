@@ -300,6 +300,7 @@
 # scripts/quests/crystalWar/Her_Memories_Of_Malign_Maladies.lua,
 # scripts/quests/bastok/Buckets_of_Gold.lua and Teak_Me_to_the_Stars.lua,
 # scripts/quests/otherAreas/Under_the_Sea.lua and Recycling_Rods.lua,
+# scripts/quests/bastok/Brygid_the_Stylist.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -357,6 +358,11 @@
 #          the owned Norg 25, 29, 40 and 44 with `event_run`).
 #   needs  key_item: the step before it happens only while this quest key item
 #          is held (another carried quest's reward; it is kept).
+#   worn   item [item ...]: the step before it happens only while every one of
+#          these items is equipped. ENGINE-AUTHORED: the item anywhere it fits,
+#          not LandSandBoat's named slot (each piece of gear has one slot, so the
+#          two readings agree); a piece the engine has no armor row for cannot be
+#          asked for.
 #   gift   item x count ...: items the step before it hands over.
 #          target: a resident of npc-list.tsv or a point of quest-points.tsv
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
@@ -1162,6 +1168,12 @@
 # the Sand Charm that LandSandBoat's completed section mentions. The carried
 # Fishing is not asked for beyond the trade itself. All four events were run
 # with event_run against the build's events.cache: every one ends (PASS).
+# Brygid the Stylist (written by hand from its script; ENGINE-AUTHORED): its
+# completing scene (311) plays only while a Robe (12600) and a Bronze
+# Subligar (12832) are worn, which the engine's `worn` row asks for as
+# equipped items rather than as LandSandBoat's body and leg slots (each of
+# the two fits one slot, so the two readings agree); the opening scene (310)
+# is not repeated while the gear is missing, the resident's own talk plays.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3107,3 +3119,7 @@ step	248	Oswald	37	-	any
 quest	4	30	Recycling Rods	0	-	-	1500	-	0	-	-	-
 step	249	Keshab-Menjab	313	-	any
 step	249	Keshab-Menjab	317	1668x1	any
+quest	1	44	Brygid the Stylist	0	-	-	0	1	30	103	12720	-
+step	235	Brygid	310	-	any
+step	235	Brygid	311	-	any
+worn	12600 12832

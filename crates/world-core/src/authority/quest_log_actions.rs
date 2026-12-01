@@ -16,6 +16,14 @@ fn held(state: &State, item: u16) -> u16 {
     }
 }
 
+/// Whether every item the step asks to be worn is equipped (`worn` row).
+fn worn(state: &State, items: &[u16]) -> bool {
+    items.iter().all(|i| {
+        crate::inventory::Item::decode(u32::from(*i))
+            .is_ok_and(|item| state.inventory.equipped_count(item) > 0)
+    })
+}
+
 fn play(state: &mut State, zone: u16, actor: u32, event: u16) {
     play_with(state, zone, actor, event, [0; 8]);
 }
@@ -282,6 +290,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             || step.target != name
             || (step.night && !ql::night(minute))
             || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
+            || !worn(state, &step.worn)
             || step.needs_key.is_some_and(|k| !state.quest_log.has_key(k))
         {
             continue;
@@ -793,6 +802,52 @@ mod tests {
         assert_eq!(h.state.quest_log.status(1, 41), ql::Status::Completed);
         assert_eq!(h.state.fishing.creel.count(90), 0, "the trade took them");
         assert!(h.state.titles.has(83), "Bucket Fisher");
+    }
+
+    /// Brygid the Stylist (Bastok 44): the completing scene plays only while
+    /// a Robe and a Bronze Subligar are worn (the `worn` row, ENGINE-AUTHORED
+    /// as "equipped" rather than LandSandBoat's body and leg slots).
+    #[test]
+    fn a_step_may_ask_for_an_item_to_be_worn() {
+        use crate::inventory::Item;
+        use crate::loadout::Slot;
+        let mut h = host(235);
+        let brygid = resident(235, "Brygid");
+        assert!(talk(&mut h.state, brygid));
+        assert_eq!(h.state.quest_log.status(1, 44), ql::Status::Accepted);
+        // In his own clothes the resident only speaks.
+        assert!(!talk(&mut h.state, brygid));
+        assert_eq!(h.state.quest_log.status(1, 44), ql::Status::Accepted);
+        // The loadout needs a campaign career (`Bag::expand`) and the two
+        // pieces are level 3.
+        let mut career = crate::jobs::Career::start_campaign(
+            crate::jobs::Job::RedMage,
+            crate::campaign::Campaign::SanDoria,
+        )
+        .unwrap();
+        let rules = crate::job_content::rules_for(career).unwrap();
+        career.award(400, rules).unwrap();
+        assert!(h
+            .state
+            .inventory
+            .enable_loadout(career, crate::journey::Journey::Available)
+            .unwrap());
+        assert!(h.state.inventory.add(Item::Robe, 1));
+        assert!(h.state.inventory.add(Item::BronzeSubligar, 1));
+        assert!(h
+            .state
+            .inventory
+            .equip_slot(Slot::Body, Some(Item::Robe), career));
+        // One of the two is not enough.
+        assert!(!talk(&mut h.state, brygid));
+        assert!(h
+            .state
+            .inventory
+            .equip_slot(Slot::Legs, Some(Item::BronzeSubligar), career));
+        assert!(talk(&mut h.state, brygid));
+        assert_eq!(h.state.quest_log.status(1, 44), ql::Status::Completed);
+        assert_eq!(h.state.craft_held(12720), 1, "the Gloves");
+        assert!(h.state.titles.has(103), "Brygid Approved");
     }
 
     /// Old Wounds (San d'Oria 102): Curilla hands out the guide and the
@@ -1548,7 +1603,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 317);
+        assert_eq!(ql::chains().len(), 318);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

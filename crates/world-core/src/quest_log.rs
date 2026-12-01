@@ -235,6 +235,10 @@ pub struct Step {
     /// A quest key item the step asks for (`needs` row): another quest's
     /// reward, held and kept.
     pub needs_key: Option<u16>,
+    /// Items the character must be wearing (`worn` row): ENGINE-AUTHORED,
+    /// the item anywhere it can be equipped rather than LandSandBoat's one
+    /// named slot.
+    pub worn: Vec<u16>,
     pub night: bool,
     /// A step that is a monster's defeat (`crate::quest_spawns`): the
     /// monster stands at its spot while this step is next.
@@ -450,6 +454,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     rainbow: Vec::new(),
                     fell: false,
                     needs_key: None,
+                    worn: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -472,6 +477,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     rainbow: Vec::new(),
                     fell: false,
                     needs_key: None,
+                    worn: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -502,6 +508,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         .collect(),
                     fell: false,
                     needs_key: None,
+                    worn: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -549,6 +556,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     rainbow: Vec::new(),
                     fell: true,
                     needs_key: None,
+                    worn: Vec::new(),
                     arrive: false,
                     kills: 0,
                 };
@@ -568,6 +576,24 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     .ok_or_else(|| at("needs after a later step at a resident or point"))?;
                 // The key item is another carried quest's reward.
                 step.needs_key = Some(key);
+            }
+            ("worn", 2) => {
+                let step = out
+                    .last_mut()
+                    .filter(|c| c.steps.len() > 1)
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .ok_or_else(|| at("worn after a later step at a resident or point"))?;
+                for item in f[1].split_whitespace() {
+                    let item = num(item, u32::from(u16::MAX))? as u16;
+                    if crate::inventory::Item::decode(u32::from(item)).is_err() {
+                        return Err(format!("quest-chains.tsv: {item} cannot be worn"));
+                    }
+                    step.worn.push(item);
+                }
+                if step.worn.is_empty() {
+                    return Err(at("worn row"));
+                }
             }
             ("gift", 2) => {
                 let gifts = pairs(f[1], 'x')?;
@@ -607,6 +633,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     rainbow: Vec::new(),
                     fell: false,
                     needs_key: None,
+                    worn: Vec::new(),
                     arrive,
                     kills: if arrive {
                         0
@@ -1124,6 +1151,9 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                     }
                     if let Some(key) = step.needs_key {
                         body.push_str(&format!(", holding {}", key_item_name(key)));
+                    }
+                    for item in &step.worn {
+                        body.push_str(&format!(", wearing {}", item_name(*item)));
                     }
                     for (item, count) in &step.trade {
                         body.push_str(&format!(
