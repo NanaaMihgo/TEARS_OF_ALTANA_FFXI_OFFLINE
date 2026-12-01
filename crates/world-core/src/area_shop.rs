@@ -108,6 +108,17 @@ fn historical_rules_match(version: u32, saved: u64) -> bool {
         // predates Dia III's control-catalog addition; offer rows are unchanged.
         || version == 29 && saved == 0xbda1_5b43_f096_7baa
 }
+/// Whether the engine refuses an item in a shop's offers: the treasury key,
+/// the two Beadeaux quest items (the quest pouch keeps them), and the
+/// engine's own training placeholders. `lsb_shops`' quest-supply rule asks
+/// this before it lists an item, so the two can never disagree.
+pub fn refused_item(item: Item) -> bool {
+    matches!(
+        item,
+        Item::DelkfuttKey | Item::QuadavCharm | Item::QuadavAuguryShell
+    ) || matches!(item, Item::TrailToken | Item::TrainingBlade)
+}
+
 impl Definition {
     pub fn new(area: &Area, actor: u32, offers: Vec<Offer>) -> Result<Self, String> {
         Self::checked(area, actor, offers, false, None)
@@ -226,11 +237,7 @@ impl Definition {
             || offers.len() > limit
             || offers.windows(2).any(|w| w[0].item == w[1].item)
             || offers.iter().any(|o| {
-                matches!(
-                    o.item,
-                    Item::DelkfuttKey | Item::QuadavCharm | Item::QuadavAuguryShell
-                ) || o.item == Item::TrailToken
-                    || o.item == Item::TrainingBlade
+                refused_item(o.item)
                     || (o.buy == 0 && o.sell == 0)
                     || o.item == Item::CrystalBass && o.sell != 0
                     || o.buy > crate::currency::MAX_GIL

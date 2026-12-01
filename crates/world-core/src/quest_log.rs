@@ -962,6 +962,37 @@ pub fn quest(log: u8, id: u16) -> Option<&'static Quest> {
         .map(|i| &t[i])
 }
 
+/// Every item id a carried quest's step takes (`quest-chains.tsv` steps and
+/// `quests.tsv` trades), in no order.
+pub fn traded_items() -> &'static std::collections::HashSet<u16> {
+    static SET: OnceLock<std::collections::HashSet<u16>> = OnceLock::new();
+    SET.get_or_init(|| {
+        chains()
+            .iter()
+            .flat_map(|c| &c.steps)
+            .flat_map(|s| &s.trade)
+            .map(|(i, _)| *i)
+            .chain(table().iter().flat_map(|q| &q.trade).map(|(i, _)| *i))
+            .collect()
+    })
+}
+
+/// Every item id a carried quest hands over (a reward or a gift).
+pub fn given_items() -> &'static std::collections::HashSet<u16> {
+    static SET: OnceLock<std::collections::HashSet<u16>> = OnceLock::new();
+    SET.get_or_init(|| {
+        chains()
+            .iter()
+            .flat_map(|c| {
+                c.item
+                    .into_iter()
+                    .chain(c.steps.iter().flat_map(|s| s.gifts.iter().map(|(i, _)| *i)))
+            })
+            .chain(table().iter().filter_map(|q| q.item))
+            .collect()
+    })
+}
+
 /// Whether `item` is kept in the pouch: a carried quest takes it (or
 /// hands it on) and the engine has no item for it. A quest of several
 /// steps may take one a field monster drops (`field_drops::yields`).

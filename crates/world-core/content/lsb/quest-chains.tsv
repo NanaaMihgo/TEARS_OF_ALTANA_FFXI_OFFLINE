@@ -309,6 +309,8 @@
 # scripts/zones/Windurst_Waters/npcs/Maysoon.lua and scripts/zones/Upper_Jeuno/npcs/Monberaux.lua,
 # scripts/quests/sandoria/Growing_Flowers.lua, scripts/zones/Selbina/npcs/Vuntar.lua
 # and scripts/quests/jeuno/The_Gobbiebag_Part_VI.lua (with its helpers.lua),
+# scripts/quests/jeuno/Mysteries_of_Beadeaux_I.lua and _II.lua, scripts/quests/otherAreas/The_Rescue.lua,
+# scripts/zones/Selbina/npcs/Romeo.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1259,6 +1261,17 @@
 # checked, as in Parts I to V, and the Bowl of Goblin Stew that stands in for the
 # four items is left out). Every event was run with event_run against the build's
 # events.cache and ends (PASS).
+# Donate to Recycling (written by hand from its script; ENGINE-AUTHORED): it takes
+# five Onion Daggers (16482), which LandSandBoat gives a Red Mage as starting gear
+# and the engine has no other source for; the engine's quest-supply rule now sells
+# them at the Auction House (item_basic's BaseSell is 0, so they cost the auction's
+# minimum) and the trade takes them from the bag. Its Wastebasket reward is left
+# out (the engine has no such item). The Quadav Charm (495) and Quadav Augury Shell
+# (494) keep Mysteries of Beadeaux I and II out: the shop layer refuses both items
+# (area_shop::refused_item), so the quest-supply rule may not sell them, and the
+# notorious Quadavs LandSandBoat gives them to are not placed. The Rescue's door
+# scene stays without its charm trade for the same reason. Every event was run
+# with event_run against the build's events.cache and ends (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3297,3 +3310,6 @@ step	248	Vuntar	52	4529x1	any
 quest	3	75	The Gobbiebag Part VI	0	3:3	3:74	0	3	30	-	-	-
 step	245	Bluffnix	43	-	any
 step	245	Bluffnix	73	1738x1 1739x1 1740x1 1741x1	any
+quest	4	16	Donate to Recycling	0	-	-	0	4	30	176	-	-
+step	248	Romeo	20	-	any
+step	248	Romeo	21	16482x5	any

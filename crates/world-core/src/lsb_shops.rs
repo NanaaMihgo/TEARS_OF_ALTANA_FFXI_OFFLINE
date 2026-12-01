@@ -55,6 +55,13 @@
 //!   sell-only rows go first, then the lowest-level ones.
 //! - Categories: item_basic's aH, the retail Auction House categories
 //!   ([`category`]), browsed by group in the shop window.
+//! - re9xx (engine policy): the quest items the engine has no other source
+//!   for. A carried quest may take an item that no shop, synthesis, field or
+//!   fishing drop, auction row or other quest supplies; the Auction House
+//!   sells exactly those, at the same price formula and at any level,
+//!   whatever their EX or RARE flag says, except the items the shop layer
+//!   refuses (`area_shop::refused_item`). This is the engine's own answer for
+//!   a single player, not retail behaviour.
 //! - Buying: [`AUCTION_BUY_FACTOR`] times BaseSell (at least
 //!   [`AUCTION_MIN_PRICE`] gil), or the lowest town shop price where a shop
 //!   sells the item for less.
@@ -345,13 +352,79 @@ pub fn is_auction_counter(id: u32) -> bool {
 }
 
 /// The Auction House's offers (engine policy, see the module notes).
+/// ENGINE POLICY (re9xx): the quest items the engine has no other source for.
+///
+/// A carried quest's trade names items a player may have no way to get: the
+/// engine carries the item (it is a bag item) but no shop, synthesis, field
+/// or fishing drop, auction row or other quest hands it over. The Auction
+/// House sells exactly those, at [`AUCTION_BUY_FACTOR`] times item_basic's
+/// BaseSell (at least [`AUCTION_MIN_PRICE`] gil, so an item with a BaseSell
+/// of 0 costs the minimum), whatever its EX or RARE flag says, and at any
+/// level. This is the engine's own answer for a single player with no other
+/// source; it is not retail behaviour, and the module notes say so.
+fn quest_supplies() -> &'static [Offer] {
+    static OFFERS: OnceLock<Vec<Offer>> = OnceLock::new();
+    OFFERS.get_or_init(|| {
+        let given = crate::quest_log::given_items();
+        let mut v: Vec<Offer> = crate::quest_log::traded_items()
+            .iter()
+            .copied()
+            .filter(|id| !given.contains(id))
+            .filter_map(|id| Item::decode(u32::from(id)).ok())
+            .filter(|item| !item.kept_beside())
+            .filter(|item| !crate::area_shop::refused_item(*item))
+            .filter_map(|item| {
+                let row = auction_row(item)?;
+                if row.value.auctionable() {
+                    return None;
+                }
+                if supplied_elsewhere(item, id_of(item)) {
+                    return None;
+                }
+                let buy = row
+                    .value
+                    .sell
+                    .saturating_mul(AUCTION_BUY_FACTOR)
+                    .max(AUCTION_MIN_PRICE);
+                let sell = row.value.sell.saturating_mul(AUCTION_SELL_FACTOR).min(buy);
+                Some(Offer { item, buy, sell })
+            })
+            .collect();
+        v.sort_by_key(|o| o.item as u32);
+        v.dedup_by_key(|o| o.item);
+        v
+    })
+}
+
+/// Whether the engine has some other source for `item` besides the auction's
+/// quest-supply rule: a town shop, a synthesis recipe, a field or fishing
+/// monster's drop, or a fishing catch.
+fn supplied_elsewhere(item: Item, id: u16) -> bool {
+    shops()
+        .iter()
+        .flat_map(|s| &s.offers)
+        .any(|o| o.item == item)
+        || crate::field_drops::yields(id)
+        || crate::fishing::item(id).is_some()
+        || crate::crafting::item(id).is_some_and(|i| i.made)
+}
+
+fn id_of(item: Item) -> u16 {
+    item as u16
+}
+
+/// Whether `item` is sold by [`quest_supplies`].
+pub fn quest_supply(item: Item) -> bool {
+    quest_supplies().iter().any(|o| o.item == item)
+}
+
 pub fn auction() -> &'static [Offer] {
     static OFFERS: OnceLock<Vec<Offer>> = OnceLock::new();
     OFFERS.get_or_init(|| {
         // re811: every engine item item_basic has (auction-items.tsv; re775
         // read item-values.tsv, which lacks the Cure and Stone scrolls
         // and the items added since).
-        auction_rows()
+        let mut v: Vec<Offer> = auction_rows()
             .iter()
             .filter(|r| r.category != 0)
             .map(|r| &r.value)
@@ -383,8 +456,13 @@ pub fn auction() -> &'static [Offer] {
                     sell,
                 })
             })
-            .take(AUCTION_MAX_OFFERS)
-            .collect()
+            .take(AUCTION_MAX_OFFERS.saturating_sub(quest_supplies().len()))
+            .collect();
+        // The quest supplies join the list in item order, with room kept for
+        // them under the cap.
+        v.extend_from_slice(quest_supplies());
+        v.sort_by_key(|o| o.item as u32);
+        v
     })
 }
 
@@ -606,6 +684,9 @@ pub fn price_band(sell: u32) -> u8 {
 /// re811 (engine policy): the main-job level at which `job` may buy `item`
 /// at the Auction House, or `None` when that job never may (module notes).
 pub fn auction_level(item: Item, job: Option<Job>) -> Option<u8> {
+    if quest_supply(item) {
+        return Some(1);
+    }
     let row = auction_row(item)?;
     if row.category == 0 {
         return None;
@@ -757,6 +838,18 @@ mod tests {
         assert!(ah.len() > 100 && ah.len() <= AUCTION_MAX_OFFERS);
         for o in ah {
             let v = &auction_row(o.item).unwrap().value;
+            if quest_supply(o.item) {
+                // ENGINE POLICY: an EX or RARE quest item the engine has no
+                // other source for, sold at the same formula.
+                assert_eq!(
+                    o.buy,
+                    v.sell
+                        .saturating_mul(AUCTION_BUY_FACTOR)
+                        .max(AUCTION_MIN_PRICE)
+                );
+                assert!(o.sell <= o.buy);
+                continue;
+            }
             assert!(v.auctionable());
             assert!(o.buy >= AUCTION_MIN_PRICE.min(o.buy) && o.sell <= o.buy);
             assert!(o.sell <= v.sell * AUCTION_SELL_FACTOR);
@@ -801,6 +894,10 @@ mod tests {
             }
         }
         for o in auction() {
+            if quest_supply(o.item) {
+                // ENGINE POLICY: a quest supply may have no retail category.
+                continue;
+            }
             let (group, name) = item_category(o.item).expect("an auction category");
             assert!(Group::ALL.contains(&group) && !name.is_empty());
         }
@@ -819,6 +916,29 @@ mod tests {
     /// re9xx: the eight quest items LandSandBoat lets on the Auction House
     /// are stocked by the engine's own rule (a category, a BaseSell, no EX
     /// or RARE flag), so a quest that takes them can be met.
+    /// re9xx: the quest-supply rule lists exactly the items a carried quest
+    /// takes that nothing else supplies, and nothing that is supplied.
+    #[test]
+    fn quest_supplies_are_the_unsourced_quest_items_only() {
+        assert!(quest_supply(Item::OnionDagger), "Donate to Recycling");
+        // A supplied item is not a quest supply.
+        assert!(!quest_supply(Item::Marguerite));
+        assert!(!quest_supply(Item::Rolanberry881));
+        assert!(!quest_supply(Item::PhalanxScroll));
+        // The shop layer refuses these two (the quest pouch keeps them), so
+        // the rule may not list them either.
+        assert!(!quest_supply(Item::QuadavCharm));
+        assert!(!quest_supply(Item::QuadavAuguryShell));
+        // At any level, from the first.
+        assert_eq!(
+            auction_level(Item::OnionDagger, Some(Job::Warrior)),
+            Some(1)
+        );
+        assert!(auction_stock(Some(Job::Warrior), 1)
+            .iter()
+            .any(|o| o.item == Item::OnionDagger && o.buy > 0));
+    }
+
     #[test]
     fn auction_stocks_the_quest_items_of_the_carried_trades() {
         for (item, buy, level) in [
@@ -861,7 +981,8 @@ mod tests {
                         o.item
                     );
                     let row = auction_row(o.item).unwrap();
-                    if o.buy > 0 {
+                    // A quest supply is sold to any job at any level (policy).
+                    if o.buy > 0 && !quest_supply(o.item) {
                         if let Some((need, jobs)) = row.equip {
                             assert!(need <= level && jobs & 1 << (job as u8 - 1) != 0);
                         }
@@ -891,6 +1012,7 @@ mod tests {
         // Without a main job only level-1 goods anyone uses are sold.
         assert!(buyable(None, 1)
             .iter()
+            .filter(|o| !quest_supply(o.item))
             .all(|o| auction_row(o.item).unwrap().equip.is_none()
                 && auction_row(o.item).unwrap().learn.is_empty()));
     }
@@ -931,6 +1053,12 @@ mod tests {
         let mut refused = 0;
         for v in auction_rows().iter().map(|r| r.value) {
             if v.ex() || v.rare() || !v.auctionable() {
+                // The exception is the engine's quest-supply rule: an item a
+                // carried quest takes that nothing else supplies.
+                if quest_supply(v.item) {
+                    assert!(listed.contains(&(v.item as u32)), "{:?}", v.item);
+                    continue;
+                }
                 assert!(!listed.contains(&(v.item as u32)), "{:?}", v.item);
                 refused += 1;
             }
@@ -939,6 +1067,7 @@ mod tests {
         for job in Job::ROSTER {
             assert!(auction_stock(Some(job), 99)
                 .iter()
+                .filter(|o| !quest_supply(o.item))
                 .all(|o| auction_row(o.item).unwrap().value.auctionable()));
         }
     }
