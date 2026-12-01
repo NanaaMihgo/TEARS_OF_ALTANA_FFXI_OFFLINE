@@ -20,7 +20,9 @@
 //! four more: Norg ↔ Sea Serpent Grotto, The Sanctuary of Zi'Tah ↔ Dragon's
 //! Aery, Oldton Movalpolos ↔ Gusgen Mines and Attohwa Chasm ↔ Maze of
 //! Shakhrami; and, with the Cloister of Tides, Den of Rancor ↔ Cloister of
-//! Tides.
+//! Tides; and, with Halvung and Mamook, Halvung ↔ Wajaom Woodlands, Bhaflau
+//! Thickets, Aydeewa Subterrane and Mount Zhayolm, and Mamook ↔ Wajaom
+//! Woodlands and Bhaflau Thickets.
 //!
 //! **Identity.** A passage here is its directed pair of areas. Unlike the
 //! other typed passages, its geometry is not authored in source: the
@@ -102,6 +104,20 @@ pub enum Passage {
     // Rancor; open walks.
     RancorToTides,
     TidesToRancor,
+    // Halvung and Mamook, whose owned zone lines lead to the Aht Urhgan
+    // zones; open walks.
+    WajaomToHalvung,
+    HalvungToWajaom,
+    BhaflauToHalvung,
+    HalvungToBhaflau,
+    AydeewaToHalvung,
+    HalvungToAydeewa,
+    ZhayolmToHalvung,
+    HalvungToZhayolm,
+    WajaomToMamook,
+    MamookToWajaom,
+    BhaflauToMamook,
+    MamookToBhaflau,
 }
 
 /// Area ordinals of the passages' ends.
@@ -111,7 +127,7 @@ pub const MERIPHATAUD_MOUNTAINS: u16 = 119;
 pub const YHOATOR_JUNGLE: u16 = 124;
 
 impl Passage {
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 42] = [
         Self::NorthernToCarpenters,
         Self::CarpentersToNorthern,
         Self::GustabergToOldton,
@@ -142,6 +158,18 @@ impl Passage {
         Self::ShakhramiToAttohwa,
         Self::RancorToTides,
         Self::TidesToRancor,
+        Self::WajaomToHalvung,
+        Self::HalvungToWajaom,
+        Self::BhaflauToHalvung,
+        Self::HalvungToBhaflau,
+        Self::AydeewaToHalvung,
+        Self::HalvungToAydeewa,
+        Self::ZhayolmToHalvung,
+        Self::HalvungToZhayolm,
+        Self::WajaomToMamook,
+        Self::MamookToWajaom,
+        Self::BhaflauToMamook,
+        Self::MamookToBhaflau,
     ];
     /// (source, destination) area ordinals.
     pub fn areas(self) -> (u16, u16) {
@@ -162,6 +190,12 @@ impl Passage {
             Self::OldtonToGusgen => (l::OLDTON_MOVALPOLOS, l::GUSGEN_MINES),
             Self::AttohwaToShakhrami => (l::ATTOHWA_CHASM, l::MAZE_OF_SHAKHRAMI),
             Self::RancorToTides => (l::DEN_OF_RANCOR, l::CLOISTER_OF_TIDES),
+            Self::WajaomToHalvung => (l::WAJAOM_WOODLANDS, l::HALVUNG),
+            Self::BhaflauToHalvung => (l::BHAFLAU_THICKETS, l::HALVUNG),
+            Self::AydeewaToHalvung => (l::AYDEEWA_SUBTERRANE, l::HALVUNG),
+            Self::ZhayolmToHalvung => (l::MOUNT_ZHAYOLM, l::HALVUNG),
+            Self::WajaomToMamook => (l::WAJAOM_WOODLANDS, l::MAMOOK),
+            Self::BhaflauToMamook => (l::BHAFLAU_THICKETS, l::MAMOOK),
             back => {
                 let (s, d) = back.reverse().areas();
                 (d, s)
@@ -234,6 +268,22 @@ impl Passage {
             Self::ShakhramiToAttohwa => &["z5i4"],
             Self::RancorToTides => &["z4gc", "z4ge"],
             Self::TidesToRancor => &["z5v0", "z5v2"],
+            Self::WajaomToHalvung => &["z1fo"],
+            Self::HalvungToWajaom => &["z1q0"],
+            Self::BhaflauToHalvung => &["z1gc", "z1ge"],
+            Self::HalvungToBhaflau => &["z1q4", "z1q6"],
+            Self::AydeewaToHalvung => &["z1wo"],
+            Self::HalvungToAydeewa => &["z1q2"],
+            Self::ZhayolmToHalvung => &[
+                "z1p0", "z1p2", "z1p4", "z1p6", "z1p8", "z1pa", "z1pc", "z1pe", "z1pg",
+            ],
+            Self::HalvungToZhayolm => &[
+                "z1q8", "z1qa", "z1qc", "z1qe", "z1qg", "z1qi", "z1qk", "z1qm", "z1qo",
+            ],
+            Self::WajaomToMamook => &["z1fq", "z1fs", "z1fu"],
+            Self::MamookToWajaom => &["z1t0", "z1t2", "z1t4"],
+            Self::BhaflauToMamook => &["z1g8", "z1ga"],
+            Self::MamookToBhaflau => &["z1t6", "z1t8"],
         }
     }
     /// The existing typed passage whose gate this one keeps: the same
@@ -311,9 +361,9 @@ mod tests {
             assert!(!seen.contains(&p.areas()));
             seen.push(p.areas());
         }
-        // 48 client lines in all.
+        // 84 client lines in all.
         let lines: usize = Passage::ALL.iter().map(|p| p.client_lines().len()).sum();
-        assert_eq!(lines, 48);
+        assert_eq!(lines, 84);
         // The typed ends are the zone modules' own zones.
         use crate::{toau_chapter_five as t5, toau_chapter_two as t2};
         for (p, zone) in [

@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 209] = [
+pub const VERIFIED: [Landscape; 212] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1331,6 +1331,24 @@ pub const VERIFIED: [Landscape; 209] = [
         scene: CLOISTER_OF_TIDES_SCENE,
         source: "ROM2/0/23.DAT",
     },
+    // Halvung, Mamook and Castle Oztroja [S]: plain areas with no
+    // population, each its zone's own file, linked to its neighbours by its
+    // owned zone lines.
+    Landscape {
+        area: HALVUNG,
+        scene: HALVUNG_SCENE,
+        source: "ROM4/0/15.DAT",
+    },
+    Landscape {
+        area: MAMOOK,
+        scene: MAMOOK_SCENE,
+        source: "ROM4/0/18.DAT",
+    },
+    Landscape {
+        area: CASTLE_OZTROJA_S,
+        scene: CASTLE_OZTROJA_S_SCENE,
+        source: "ROM5/0/19.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1685,6 +1703,14 @@ pub const CLOISTER_OF_FLAMES: u16 = 207;
 pub const CLOISTER_OF_FLAMES_SCENE: u64 = 0xb22f370cadeba902;
 pub const CLOISTER_OF_TIDES: u16 = 211;
 pub const CLOISTER_OF_TIDES_SCENE: u64 = 0xf518ea05d3f7a18f;
+/// Halvung, Mamook and Castle Oztroja [S], plain areas with no population.
+pub const PLAIN_AREAS: usize = 3;
+pub const HALVUNG: u16 = 62;
+pub const HALVUNG_SCENE: u64 = 0xf43e296c3b294345;
+pub const MAMOOK: u16 = 65;
+pub const MAMOOK_SCENE: u64 = 0x5b462da2d4977666;
+pub const CASTLE_OZTROJA_S: u16 = 99;
+pub const CASTLE_OZTROJA_S_SCENE: u64 = 0x03a60e2026e21ab1;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1717,7 +1743,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 209);
+        assert_eq!(VERIFIED.len(), 212);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2116,6 +2142,7 @@ mod tests {
                 + GATE_STORY_AREAS
                 + DUNGEON_AREAS
                 + CLOISTER_AREAS
+                + PLAIN_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

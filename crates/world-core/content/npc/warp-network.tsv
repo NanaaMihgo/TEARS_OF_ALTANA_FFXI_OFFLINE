@@ -231,3 +231,6 @@ guide	49	entity	045	owned entity-name table of this client: "Survival Guide" is 
 guide	58	entity	22c	owned entity-name table of this client: "Survival Guide" is row 22c (LandSandBoat 22d)
 guide	63	entity	183	owned entity-name table of this client: "Survival Guide" is row 183 (LandSandBoat 184)
 hp	95	entity	17b	owned entity-name table of this client: "Home Point #1" is row 17b (LandSandBoat 17c)
+# Halvung and Mamook (in the catalog as plain areas).
+guide	73	entity	23c	owned entity-name table of this client (Halvung): "Survival Guide" is row 23c (LandSandBoat 23d)
+guide	71	entity	25a	owned entity-name table of this client (Mamook): "Survival Guide" is row 25a (LandSandBoat 25b)

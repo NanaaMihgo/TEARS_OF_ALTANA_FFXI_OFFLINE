@@ -307,7 +307,7 @@ class Bundles(unittest.TestCase):
         named = {l.split('\t')[1] for l in catalog if l and not l.startswith('#')}
         steps = {n[len('world:'):] for n, s in bg.STEPS.items() if s.group == 'world' and n.endswith('.bin')}
         self.assertEqual(steps, named)
-        self.assertEqual(len(steps), 209)
+        self.assertEqual(len(steps), 212)
         self.assertEqual(set(bg.STEPS['world:bundles'].deps), {f'world:{b}' for b in named})
         self.assertIn('world:bundles', bg.STEPS['world:catalog'].deps)
 
@@ -315,12 +315,12 @@ class Bundles(unittest.TestCase):
         catalog = [l.split('\t') for l in (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
                    if l and not l.startswith('#')]
         rows = {f'world:{r[2]}' for r in catalog}
-        self.assertEqual(len(rows), 209)
+        self.assertEqual(len(rows), 212)
         self.assertTrue(rows <= set(bg.STEPS['world:catalog'].deps))
         files = {p.name for p in (bg.RECIPE / 'world').iterdir()}
         planned = {f'{n}-plan' for r in catalog for n in r[2:7] if n != '-'}
         self.assertEqual(files - planned, {'world.areas', 'rank-ten.connections', 'jungle.connections'})
-        self.assertEqual(len(planned), 508)
+        self.assertEqual(len(planned), 514)
         self.assertEqual(bg.STEPS['world:areas'].outputs,
                          ['world.areas', 'jungle.connections', 'rank-ten.connections'])
 

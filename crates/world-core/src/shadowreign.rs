@@ -112,6 +112,8 @@ pub fn present_of(zone: u16) -> Option<u16> {
         // Throne Room [S]: Throne Room. Beadeaux [S]: Beadeaux.
         156 => 165,
         92 => 147,
+        // Castle Oztroja [S]: Castle Oztroja.
+        99 => 151,
         _ => return None,
     })
 }

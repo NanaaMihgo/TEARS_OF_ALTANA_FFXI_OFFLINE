@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 67] = [
+const ZONES: [(u16, &str, &str, Entry); 70] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -569,6 +569,27 @@ const ZONES: [(u16, &str, &str, Entry); 67] = [
         "Cloister of Tides",
         "tides",
         ZoneLine([564.776, 34.297, 500.819], 0),
+    ),
+    // Halvung and Mamook at the arrival of Wajaom Woodlands' lines, and
+    // Castle Oztroja [S] at Meriphataud Mountains [S]'s; linked by their
+    // owned zone lines.
+    (
+        land::HALVUNG,
+        "Halvung",
+        "halvung",
+        ZoneLine([119.515, -32.000, -379.987], 128),
+    ),
+    (
+        land::MAMOOK,
+        "Mamook",
+        "mamook",
+        ZoneLine([397.473, -32.284, -219.999], 128),
+    ),
+    (
+        land::CASTLE_OZTROJA_S,
+        "Castle Oztroja [S]",
+        "oztroja-past",
+        ZoneLine([-239.447, -1.813, -19.980], 0),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
