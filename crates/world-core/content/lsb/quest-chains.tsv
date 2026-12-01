@@ -305,6 +305,8 @@
 # scripts/zones/Port_San_dOria/npcs/Regine.lua,
 # scripts/quests/jeuno/Community_Service.lua,
 # scripts/quests/otherAreas/An_Explorers_Footsteps.lua,
+# scripts/zones/Lower_Jeuno/npcs/Naruru.lua, Panta-Putta.lua and Teigero-Bangero.lua,
+# scripts/zones/Windurst_Waters/npcs/Maysoon.lua and scripts/zones/Upper_Jeuno/npcs/Monberaux.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1223,6 +1225,24 @@
 # monument steps play no event (LandSandBoat's trade only hands the tablet over), so they
 # are written `-`; the two scenes at Abelard, 40 (accept) and 47 (the seventeenth tablet,
 # which also gives the Map of the Crawlers Nest), end PASS in the events cache.
+# Cook's Pride and The Lost Cardian, the Jeuno cardian pair whose logic lives in the
+# zone NPC scripts (written by hand from those scripts; ENGINE-AUTHORED). Cook's Pride
+# asks for The Wonder Magic Set (3:7), which is carried. Its middle errand is its own
+# quest in LandSandBoat, Hoist the Jelly, Roger (2:51, carried): Maysoon's two scenes
+# are written here as well, so Cook's Pride stands on its own instead of asking for
+# 2:51 (which itself asks for Cook's Pride to be accepted). The Super Soup Pot key
+# item that LandSandBoat checks before Naruru's last scene is not kept (the steps
+# follow in order), and neither is the CooksPrideVar that picks Naruru's long scene
+# (189) over the short one (188). Cooks Pride keeps its gil (3000), its Mythril Ring
+# (13446) and its title. The Lost Cardian follows The Wonder Magic Set (3:7) and
+# Cook's Pride (3:16, this file), as LandSandBoat's gates do; the theLostCardianVar
+# that orders its three scenes is not kept, the script's order is used
+# (Teigero-Bangero 29, then Panta-Putta 30, then Monberaux 33; LandSandBoat never
+# accepts it in a script, so the engine begins it at Teigero-Bangero's scene).
+# Monberaux's introduction scenes (109, 28) and Naruru's between-quest scenes
+# (31, 71) are not kept. The Lost Cardian keeps its gil (2100), its Two of Swords key
+# item (58) and its title; it starts The Kind Cardian (3:8) in LandSandBoat, which is
+# not carried (its Ten of Cups card, item 969, is supplied by nothing).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3243,3 +3263,12 @@ gift	570x1
 step	120	Stone_Monument	-	-	any
 gift	570x1
 step	248	Abelard	47	570x17	any
+quest	3	16	Cooks Pride	0	-	3:7	3000	3	30	157	13446	-
+step	245	Naruru	189	-	any
+step	238	Maysoon	10000	-	any
+step	238	Maysoon	10001	4508x1	any
+step	245	Naruru	187	-	any
+quest	3	18	The Lost Cardian	0	-	3:7 3:16	2100	3	30	158	-	58
+step	245	Teigero-Bangero	29	-	any
+step	245	Panta-Putta	30	-	any
+step	244	Monberaux	33	-	any
