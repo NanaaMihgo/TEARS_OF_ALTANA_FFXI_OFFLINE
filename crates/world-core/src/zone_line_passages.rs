@@ -19,7 +19,8 @@
 //! and, with the original and Zilart dungeons that joined the catalog later,
 //! four more: Norg ↔ Sea Serpent Grotto, The Sanctuary of Zi'Tah ↔ Dragon's
 //! Aery, Oldton Movalpolos ↔ Gusgen Mines and Attohwa Chasm ↔ Maze of
-//! Shakhrami.
+//! Shakhrami; and, with the Cloister of Tides, Den of Rancor ↔ Cloister of
+//! Tides.
 //!
 //! **Identity.** A passage here is its directed pair of areas. Unlike the
 //! other typed passages, its geometry is not authored in source: the
@@ -97,6 +98,10 @@ pub enum Passage {
     GusgenToOldton,
     AttohwaToShakhrami,
     ShakhramiToAttohwa,
+    // The Cloister of Tides, whose owned zone lines lead to the Den of
+    // Rancor; open walks.
+    RancorToTides,
+    TidesToRancor,
 }
 
 /// Area ordinals of the passages' ends.
@@ -106,7 +111,7 @@ pub const MERIPHATAUD_MOUNTAINS: u16 = 119;
 pub const YHOATOR_JUNGLE: u16 = 124;
 
 impl Passage {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 30] = [
         Self::NorthernToCarpenters,
         Self::CarpentersToNorthern,
         Self::GustabergToOldton,
@@ -135,6 +140,8 @@ impl Passage {
         Self::GusgenToOldton,
         Self::AttohwaToShakhrami,
         Self::ShakhramiToAttohwa,
+        Self::RancorToTides,
+        Self::TidesToRancor,
     ];
     /// (source, destination) area ordinals.
     pub fn areas(self) -> (u16, u16) {
@@ -154,6 +161,7 @@ impl Passage {
             Self::ZitahToAery => (l::SANCTUARY_OF_ZITAH, l::DRAGONS_AERY),
             Self::OldtonToGusgen => (l::OLDTON_MOVALPOLOS, l::GUSGEN_MINES),
             Self::AttohwaToShakhrami => (l::ATTOHWA_CHASM, l::MAZE_OF_SHAKHRAMI),
+            Self::RancorToTides => (l::DEN_OF_RANCOR, l::CLOISTER_OF_TIDES),
             back => {
                 let (s, d) = back.reverse().areas();
                 (d, s)
@@ -224,6 +232,8 @@ impl Passage {
             Self::GusgenToOldton => &["z5g2"],
             Self::AttohwaToShakhrami => &["z070"],
             Self::ShakhramiToAttohwa => &["z5i4"],
+            Self::RancorToTides => &["z4gc", "z4ge"],
+            Self::TidesToRancor => &["z5v0", "z5v2"],
         }
     }
     /// The existing typed passage whose gate this one keeps: the same
@@ -301,9 +311,9 @@ mod tests {
             assert!(!seen.contains(&p.areas()));
             seen.push(p.areas());
         }
-        // 36 client lines in all.
+        // 48 client lines in all.
         let lines: usize = Passage::ALL.iter().map(|p| p.client_lines().len()).sum();
-        assert_eq!(lines, 44);
+        assert_eq!(lines, 48);
         // The typed ends are the zone modules' own zones.
         use crate::{toau_chapter_five as t5, toau_chapter_two as t2};
         for (p, zone) in [

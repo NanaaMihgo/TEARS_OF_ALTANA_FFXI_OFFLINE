@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 207 areas from the original data with their zone lines,
+- **World.** 209 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -199,9 +199,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   catalog, linked by their zone lines, with no battlefields (the
   monsters of Summoner's artifact quests and the avatar trials' primes
   stand in them while wanted); they pass
-  the build's checks but have not been played. Not built yet: the Cloisters of Flames
-  and Tides, Ve'Lugannon Palace and the Shrine of Ru'Avitau, Halvung and
-  Mamook, the later Adoulin frontier, the ferries and airships.
+  the build's checks but have not been played. The Cloisters of Flames and
+  Tides are in the catalog the same way, linked to Ifrit's Cauldron and
+  the Den of Rancor, with no avatar fights; no build has checked them yet
+  and they have not been played. Not built yet: Ve'Lugannon Palace and the
+  Shrine of Ru'Avitau, Halvung and Mamook, the later Adoulin frontier, the
+  ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Most spells, job
   abilities and traits learned from level 76 to 99 are missing (Geomancer
   and Rune Fencer have theirs), as are relic, mythic and empyrean weapons

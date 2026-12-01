@@ -48,13 +48,13 @@ The world group may depend on the event rigs: 214 rows of the catalog's
   registries (`world-creatures.tsv`). A rig the events group bakes is named by
   its `events/creatures/<file>` path from `event-creatures.tsv` (153 registry
   rows, 27 rigs), so this step depends on `events:events/creatures/`.
-- `world:<bundle>` (207 steps, one per `.bin` in column 2 of `world.areas`):
+- `world:<bundle>` (209 steps, one per `.bin` in column 2 of `world.areas`):
   the bundle baked from its zone file by the steps in `world-bundles.tsv`
   (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a
   failed or changed bundle is redone alone. Intermediates live under
   `DIR/.build/intermediate/bundles/<bundle>/` and are removed when the step ends.
 - `world:bundles`: no files; done when every `world:<bundle>` is.
-- `world:<area>` (207 steps, one per catalog row, named after its `.area`
+- `world:<area>` (209 steps, one per catalog row, named after its `.area`
   file): bakes the row's `.area`, `.objective`, `.presentation`, `.loot` and
   `.shop` (columns 3-7) with `world_plan bake` from their text plans
   `scripts/game-recipe/world/<file>-plan`, the install's entity-name and

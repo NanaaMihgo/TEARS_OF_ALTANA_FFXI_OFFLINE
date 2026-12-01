@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 65] = [
+const ZONES: [(u16, &str, &str, Entry); 67] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -556,6 +556,20 @@ const ZONES: [(u16, &str, &str, Entry); 65] = [
         "frost",
         ZoneLine([499.993, -1.696, 523.343], 192),
     ),
+    // The Cloisters of Flames and Tides, as the four above: Ifrit's
+    // Cauldron's and the Den of Rancor's lines lead in.
+    (
+        land::CLOISTER_OF_FLAMES,
+        "Cloister of Flames",
+        "flames",
+        ZoneLine([-698.729, -1.045, -646.659], 192),
+    ),
+    (
+        land::CLOISTER_OF_TIDES,
+        "Cloister of Tides",
+        "tides",
+        ZoneLine([564.776, 34.297, 500.819], 0),
+    ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
 /// whose LandSandBoat start is a placeholder (`world_core::soa`'s
@@ -912,14 +926,35 @@ fn main() -> Result<(), String> {
         // Bastok Markets [S]; West Sarutabaruta [S] and Windurst Waters [S])
         // is reached through its maw.
         let missing = graph.inaccessible_from(world_host::connections::SANDORIA_CITY, &scenes)?;
-        if missing != before {
+        // A new area whose only walking links lead to an area reached only
+        // by service (the Cloisters of Flames and Tides, beside Ifrit's
+        // Cauldron and the Den of Rancor) joins that area's island: it must
+        // walk there and back.
+        let mut joined = Vec::new();
+        for scene in missing.iter().filter(|s| !before.contains(s)) {
+            let mut island = false;
+            for &area in &before {
+                if !graph.inaccessible_from(area, &scenes)?.contains(scene) {
+                    island = true;
+                    break;
+                }
+            }
+            if !island {
+                joined.clear();
+                break;
+            }
+            joined.push(*scene);
+        }
+        let expected = before.iter().chain(&joined).copied().collect::<Vec<_>>();
+        if missing.len() != expected.len() || !missing.iter().all(|s| expected.contains(s)) {
             return Err(format!(
                 "Catalog areas lack outward/return access: {missing:x?} (predecessor: {before:x?})"
             ));
         }
         println!(
-            "PASS walking access: the new areas reach San d'Oria and back (on foot or through a maw; {} predecessor areas reached only by service)",
-            before.len()
+            "PASS walking access: the new areas reach San d'Oria and back (on foot or through a maw; {} predecessor areas reached only by service, and {} new areas walk to and from them)",
+            before.len(),
+            joined.len()
         );
     } else {
         println!("WARN no links: the reach check is skipped (zone-line candidate stage)");

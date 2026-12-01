@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 207] = [
+pub const VERIFIED: [Landscape; 209] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1319,6 +1319,18 @@ pub const VERIFIED: [Landscape; 207] = [
         scene: CLOISTER_OF_FROST_SCENE,
         source: "ROM2/0/19.DAT",
     },
+    // The Cloisters of Flames and Tides (the Trial by Fire and Trial by
+    // Water quests), as the four above.
+    Landscape {
+        area: CLOISTER_OF_FLAMES,
+        scene: CLOISTER_OF_FLAMES_SCENE,
+        source: "ROM2/0/21.DAT",
+    },
+    Landscape {
+        area: CLOISTER_OF_TIDES,
+        scene: CLOISTER_OF_TIDES_SCENE,
+        source: "ROM2/0/23.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1658,8 +1670,9 @@ pub const IFRITS_CAULDRON: u16 = 205;
 pub const IFRITS_CAULDRON_SCENE: u64 = 0x549b8d0843c38d6f;
 pub const LABYRINTH_OF_ONZOZO: u16 = 213;
 pub const LABYRINTH_OF_ONZOZO_SCENE: u64 = 0x2d1148a99915709b;
-/// The four Cloisters Summoner's artifact quests are fought in.
-pub const CLOISTER_AREAS: usize = 4;
+/// The six Cloisters of the avatars: the four Summoner's artifact quests
+/// are fought in, then Flames and Tides.
+pub const CLOISTER_AREAS: usize = 6;
 pub const CLOISTER_OF_TREMORS: u16 = 209;
 pub const CLOISTER_OF_TREMORS_SCENE: u64 = 0xb28b6152a22d29ff;
 pub const CLOISTER_OF_GALES: u16 = 201;
@@ -1668,6 +1681,10 @@ pub const CLOISTER_OF_STORMS: u16 = 202;
 pub const CLOISTER_OF_STORMS_SCENE: u64 = 0xaefa570d7e2552db;
 pub const CLOISTER_OF_FROST: u16 = 203;
 pub const CLOISTER_OF_FROST_SCENE: u64 = 0x7703144a291cddc7;
+pub const CLOISTER_OF_FLAMES: u16 = 207;
+pub const CLOISTER_OF_FLAMES_SCENE: u64 = 0xb22f370cadeba902;
+pub const CLOISTER_OF_TIDES: u16 = 211;
+pub const CLOISTER_OF_TIDES_SCENE: u64 = 0xf518ea05d3f7a18f;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1700,7 +1717,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 207);
+        assert_eq!(VERIFIED.len(), 209);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
