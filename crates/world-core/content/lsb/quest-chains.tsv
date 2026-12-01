@@ -307,6 +307,8 @@
 # scripts/quests/otherAreas/An_Explorers_Footsteps.lua,
 # scripts/zones/Lower_Jeuno/npcs/Naruru.lua, Panta-Putta.lua and Teigero-Bangero.lua,
 # scripts/zones/Windurst_Waters/npcs/Maysoon.lua and scripts/zones/Upper_Jeuno/npcs/Monberaux.lua,
+# scripts/quests/sandoria/Growing_Flowers.lua, scripts/zones/Selbina/npcs/Vuntar.lua
+# and scripts/quests/jeuno/The_Gobbiebag_Part_VI.lua (with its helpers.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1243,6 +1245,20 @@
 # (31, 71) are not kept. The Lost Cardian keeps its gil (2100), its Two of Swords key
 # item (58) and its title; it starts The Kind Cardian (3:8) in LandSandBoat, which is
 # not carried (its Ten of Cups card, item 969, is supplied by nothing).
+# Growing Flowers, Cargo and The Gobbiebag Part VI (written by hand from their
+# scripts; ENGINE-AUTHORED): the Marguerite (958), the three Cingular
+# Rolanberries (4529-4531) and the four Gobbiebag goods (1738-1741) had no engine
+# item row; they are now catalog items whose item_basic row lands on the engine's
+# Auction House under its own rule, and a trade takes them from the bag. Growing
+# Flowers completes on the Marguerite rather than on any of LandSandBoat's other
+# twenty flowers (the first of its list), and its mog-house exit flag is not
+# kept. Cargo begins at level 20 and pays 800 gil for the first of its three
+# berries (LandSandBoat pays 2,000 or 3,000 for the other two) and its day-long
+# re-buy timer is not kept; it is the one trade. The Gobbiebag Part VI keeps only
+# its fame and its item trade (the container size it demands, 55 slots, is not
+# checked, as in Parts I to V, and the Bowl of Goblin Stew that stands in for the
+# four items is left out). Every event was run with event_run against the build's
+# events.cache and ends (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3272,3 +3288,12 @@ quest	3	18	The Lost Cardian	0	-	3:7 3:16	2100	3	30	158	-	58
 step	245	Teigero-Bangero	29	-	any
 step	245	Panta-Putta	30	-	any
 step	244	Monberaux	33	-	any
+quest	0	58	Growing Flowers	0	-	-	0	0	120	-	-	-
+step	231	Kuu_Mohzolhi	605	-	any
+step	231	Kuu_Mohzolhi	605	958x1	any
+quest	4	20	Cargo	20	-	-	800	4	30	-	-	-
+step	248	Vuntar	50	-	any
+step	248	Vuntar	52	4529x1	any
+quest	3	75	The Gobbiebag Part VI	0	3:3	3:74	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	1738x1 1739x1 1740x1 1741x1	any

@@ -28,6 +28,10 @@
 #   slot    item_equipment slot bits, "-" if none.
 #   learn   a scroll's spell (spell_list row = item_basic subid): the job
 #           levels that learn it, "job:level" comma separated; "-" if none.
+# re9xx: the eight quest items whose trades the quest table asks for (Marguerite,
+# the Gobbiebag Part VI goods and the Cingular Rolanberries), added from the
+# same item_basic tables; the engine stocks them on the Auction House under
+# its own rule (not EX or RARE, a category, a BaseSell above 0).
 # re817: 495 items added from the same table (world_core::inventory::drop_items):
 # the field drop items, the crystals and clusters, and the Plate of
 # Indi-Poison (Dances with Luopans' reward).
@@ -196,6 +200,7 @@
 953	treant_bulb	12	40	MYSTERY_BOX	44	-	-	-	-
 954	magic_pot_shard	12	640	MYSTERY_BOX	44	-	-	-	-
 955	golem_shard	12	1040	MYSTERY_BOX	44	-	-	-	-
+958	marguerite	12	29	MYSTERY_BOX	44	-	-	-	-
 959	dahlia	12	30	MYSTERY_BOX	44	-	-	-	-
 1012	nue_fang	1	1300	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
 1014	dodo_skin	1	1300	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
@@ -347,6 +352,10 @@
 1708	handful_of_counterfeit_gil	1	382	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX	0	-	-	-	-
 1709	naphille_pochette	1	520	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX	0	-	-	-	-
 1710	copy_of_fernans_diaries	1	160	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX	0	-	-	-	-
+1738	shakudo_ingot	12	300	MYSTERY_BOX	38	-	-	-	-
+1739	balloon_cloth	12	300	MYSTERY_BOX	40	-	-	-	-
+1740	iolite	12	300	MYSTERY_BOX	39	-	-	-	-
+1741	h.q._eft_skin	12	300	MYSTERY_BOX	41	-	-	-	-
 1817	cactus_arm	12	200	MYSTERY_BOX	43	-	-	-	-
 1836	marble_slab	12	1000	MYSTERY_BOX	39	-	-	-	-
 1844	square_of_spectral_goldenrod	12	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
@@ -653,6 +662,9 @@
 4518	strip_of_sheep_jerky	12	42	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	52	-	-	-	-
 4527	jug_of_marys_milk	12	129	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
 4528	crystal_bass	12	0	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC,NOSALE	51	-	-	-	-
+4529	rolanberry_881	12	24	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
+4530	rolanberry_874	12	24	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
+4531	rolanberry_864	12	24	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
 4570	bird_egg	12	14	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
 4596	bunch_of_wild_pamamas	1	15	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-
 4597	wild_melon	1	20	MYSTERY_BOX,MOG_GARDEN,CANUSE,CANTRADENPC	59	-	-	-	-

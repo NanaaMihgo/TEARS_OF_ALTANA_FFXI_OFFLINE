@@ -816,6 +816,31 @@ mod tests {
         assert_eq!(item_category(Item::CureScroll).unwrap().0, Group::Scrolls);
     }
 
+    /// re9xx: the eight quest items LandSandBoat lets on the Auction House
+    /// are stocked by the engine's own rule (a category, a BaseSell, no EX
+    /// or RARE flag), so a quest that takes them can be met.
+    #[test]
+    fn auction_stocks_the_quest_items_of_the_carried_trades() {
+        for (item, buy, level) in [
+            (Item::Marguerite, 116, 1),
+            (Item::ShakudoIngot, 1200, 20),
+            (Item::SquareOfBallonCloth, 1200, 20),
+            (Item::Iolite, 1200, 20),
+            (Item::HighQualityEftSkin, 1200, 20),
+            (Item::Rolanberry881, 96, 1),
+            (Item::Rolanberry874, 96, 1),
+            (Item::Rolanberry864, 96, 1),
+        ] {
+            let offer = auction()
+                .iter()
+                .find(|o| o.item == item)
+                .unwrap_or_else(|| panic!("{item:?} is not stocked"));
+            assert_eq!(offer.buy, buy, "{item:?}");
+            assert_eq!(auction_level(item, None), Some(level), "{item:?}");
+            assert!(offer.sell > 0, "{item:?}");
+        }
+    }
+
     #[test]
     fn auction_stock_is_what_the_main_job_may_use_at_its_level() {
         for job in Job::ROSTER {
