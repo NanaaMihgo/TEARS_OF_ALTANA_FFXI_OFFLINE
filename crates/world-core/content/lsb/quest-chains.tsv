@@ -195,6 +195,7 @@
 # scripts/quests/windurst/Glyph_Hanger.lua, Early_Bird_Catches_the_Bookworm.lua and Chasing_Tales.lua,
 # scripts/quests/windurst/A_Smudge_on_Ones_Record.lua,
 # scripts/quests/windurst/Water_Way_to_Go.lua, Say_It_With_Flowers.lua and Blast_from_the_Past.lua,
+# scripts/quests/windurst/Food_for_Thought.lua and Overnight_Delivery.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -539,11 +540,17 @@
 # hand from their scripts; ENGINE-AUTHORED): the notes, notifications and
 # books that pass between their NPCs are not kept as key items.
 # Water Way to Go, Say It With Flowers and Blast from the Past (written by hand
-# from their scripts; ENGINE-AUTHORED): Water Way to Go does not ask for
-# Overnight Delivery (not carried); the canteen and its water, and the cactus,
+# from their scripts; ENGINE-AUTHORED): the canteen and its water, and the cactus,
 # are handed on from step to step; Say It With Flowers is its first outcome
 # (the cactus for the iron sword), without its flower shop; Ichorous Ire stands
 # while wanted and yields the shell stone.
+# Food for Thought and Overnight Delivery (written by hand from their scripts;
+# ENGINE-AUTHORED): Food for Thought begins at Ohbiru-Dohbiru and its three
+# orders are taken in the order written here (LandSandBoat: any order, begun at
+# Kerutoto), its gil paid at the end, and Ohbiru-Dohbiru's order is without
+# its cup of Windurstian tea (not an item the engine has); Overnight Delivery's small bag is not
+# kept as a key item and its deadline is left out (Kotan-Purutan still hands
+# it over only at night); its Power Gi is not an item the engine has.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1658,7 +1665,7 @@ step	238	Furakku-Norakku	410	-	any
 quest	2	12	A Smudge On Ones Record	0	2:4	2:13	5000	2	120	-	-	411
 step	238	Hariga-Origa	413	-	any
 step	238	Hariga-Origa	417	637x1 4382x1	any
-quest	2	16	Water Way to Go	0	2:3	-	900	2	40	-	-	-
+quest	2	16	Water Way to Go	0	2:3	2:15	900	2	40	-	-	-
 step	238	Ohbiru-Dohbiru	352	-	any	0,4351
 gift	504x1
 step	145	Giddeus_Spring	55	504x1	any
@@ -1676,3 +1683,20 @@ step	239	Yoran-Oran	221	-	any
 hunt	198	Ichorous_Ire	17588225
 gift	16511x1
 step	239	Koru-Moru	224	16511x1	any
+quest	2	15	Overnight Delivery	0	2:2	2:14	0	2	100	-	-	-
+step	238	Kenapa-Keppa	336	-	any
+step	238	Kenapa-Keppa	337	-	any
+step	238	Kenapa-Keppa	338	-	any
+step	238	Kenapa-Keppa	339	-	any
+step	249	Kotan-Purutan	141	-	night
+step	238	Kenapa-Keppa	348	-	any
+quest	2	14	Food for Thought	0	-	-	1000	2	100	132	-	-
+step	238	Ohbiru-Dohbiru	308	-	any
+step	238	Kerutoto	313	-	any	0,4371
+step	238	Ohbiru-Dohbiru	316	-	any	0,4493,624,4408
+step	238	Ohbiru-Dohbiru	322	624x1 4408x1	any	440
+step	238	Kerutoto	332	4371x1	any	440
+step	238	Kenapa-Keppa	318	-	any
+step	238	Kenapa-Keppa	319	-	any
+step	238	Kenapa-Keppa	320	-	any	0,4409
+step	238	Kenapa-Keppa	327	4409x1	any	120
