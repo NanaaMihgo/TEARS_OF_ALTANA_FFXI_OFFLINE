@@ -199,6 +199,8 @@
 # scripts/quests/jeuno/Your_Crystal_Ball.lua,
 # scripts/quests/jeuno/A_Candlelight_Vigil.lua and A_Clock_Most_Delicate.lua, The Wonder Magic Set
 # (scripts/zones/Lower_Jeuno/npcs/Panta-Putta.lua),
+# scripts/quests/jeuno/Save_the_Clock_Tower.lua and The_Clockmaster.lua,
+# scripts/quests/jeuno/Tenshodo_Membership.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -565,6 +567,15 @@
 # tower oil, Child's Play's wonder magic set); the key item is kept
 # (LandSandBoat takes it). The Flower Necklace and the Engineer's Gloves are
 # not items the engine has and are left out.
+# Save the Clock Tower and The Clockmaster (written by hand from their scripts;
+# ENGINE-AUTHORED): the petition's ten signers are visited in the order written
+# here (LandSandBoat: any order), each handing the petition back; The
+# Clockmaster is its one scene at the clock tower door.
+# Tenshodo Membership (written by hand from its script; ENGINE-AUTHORED): it is
+# its application route (Ghebi Damomohe, Jabbar of Port Bastok, Ghebi Damomohe);
+# the route by a Tenshodo Invite is left out, the application form is not kept
+# as a key item, and the invite it also rewards is not given. The Clockmaster's
+# Time Hammer is not an item the engine has.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -1732,3 +1743,33 @@ quest	3	7	The Wonder Magic Set	0	3:4	-	0	3	30	153	13328	-
 step	245	Panta-Putta	77	-	any
 step	245	Panta-Putta	33	-	any
 needs	113
+quest	3	3	Save the Clock Tower	0	3:5	3:2	0	3	30	151	-	-
+step	245	Derrick	230	-	any	8,10
+gift	555x1
+step	246	Pitantimand	64	555x1	any	9
+gift	555x1
+step	245	Teigero-Bangero	74	555x1	any	8
+gift	555x1
+step	245	Zauko	50	555x1	any	7
+gift	555x1
+step	244	Baudin	177	555x1	any	6
+gift	555x1
+step	244	Collet	115	555x1	any	5
+gift	555x1
+step	244	Constance	180	555x1	any	4
+gift	555x1
+step	244	Monberaux	91	555x1	any	3
+gift	555x1
+step	244	Souren	182	555x1	any	2
+gift	555x1
+step	244	Zuber	126	555x1	any	1
+gift	555x1
+step	243	Radeivepart	160	555x1	any	0
+gift	555x1
+step	245	Derrick	231	555x1	any
+quest	3	21	The Clockmaster	0	3:5	3:3	0	3	30	141	-	-
+step	244	_6s2	152	-	any
+quest	3	17	Tenshodo Membership	0	3:3	-	0	-	0	-	-	118
+step	245	Ghebi_Damomohe	106	-	any
+step	236	Jabbar	151	-	any
+step	245	Ghebi_Damomohe	107	-	any
