@@ -53,6 +53,14 @@ fn mission_params(scene: Scene) -> [i32; 8] {
     {
         return params;
     }
+    // A Chains of Promathia scene runs with the parameters the host sends
+    // (a San d'Orian's, where the nation changes them).
+    if let Some((_, _, params)) = world_core::promathia_events::scenes()
+        .into_iter()
+        .find(|(z, e, _)| u32::from(*z) == scene.zone && *e == scene.event)
+    {
+        return params;
+    }
     // re797: a maw scene runs with the parameters the host sends (mission
     // 1's event 500 takes the maw's bit slot).
     if let Some((_, _, params)) = world_core::shadowreign::scenes()

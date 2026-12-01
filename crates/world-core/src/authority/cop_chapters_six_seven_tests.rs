@@ -858,3 +858,85 @@ fn chapters_six_and_seven_need_the_policy_the_r11_catalog_and_agreeing_records()
         assert!(Reach::ALL.battlefield(i));
     }
 }
+
+/// Chapters 6 and 7 name their owned events: the Marble Bridge door, the
+/// Warders' win, Mathilde, One to be Feared on entry and on its win, the
+/// Walnut Door, the door again and Cid; each in the zone the step is played
+/// in. The record is the line's own.
+#[test]
+fn chapters_six_and_seven_play_their_owned_events() {
+    use crate::promathia_events as pe;
+    let last = |h: &Authority| {
+        let c = h.state.sandoria_event.unwrap();
+        assert_eq!(
+            c.zone,
+            h.state.area.as_ref().unwrap().binding().area_ordinal,
+            "played in its own zone"
+        );
+        (c.zone, c.event)
+    };
+    let mut h = at_six_one();
+    stage(
+        &mut h,
+        Place::MarbleBridge,
+        MARBLE_BRIDGE_DOOR.id,
+        FOR_WHOM_THE_VERSE,
+        true,
+    );
+    assert_eq!(last(&h), (pe::UPPER_JEUNO, 10011));
+    place_to_return(&mut h);
+    assert_eq!(last(&h), (pe::MISAREAUX, 10));
+    stage(
+        &mut h,
+        Place::Selbina,
+        MATHILDES_SON.id,
+        ml::MORE_QUESTIONS,
+        false,
+    );
+    assert_eq!(last(&h), (pe::SELBINA, 10005));
+    open(&mut h, Place::Den, FEARED_ENTRANCE.id, FEARED_BATTLEFIELD);
+    assert_eq!(last(&h), (pe::SEALIONS_DEN, 31));
+    let entered = h.state.sandoria_event.unwrap().serial;
+    for id in MAMMETS {
+        fight(&mut h, id);
+    }
+    fight(&mut h, OMEGA);
+    assert_eq!(
+        h.state.sandoria_event.unwrap().serial,
+        entered,
+        "a defeat that does not win names nothing"
+    );
+    fight(&mut h, ULTIMA);
+    assert_eq!(last(&h), (pe::SEALIONS_DEN, 33));
+    stage(
+        &mut h,
+        Place::Safehold,
+        WALNUT_DOOR.id,
+        ml::CHAINS_AND_BONDS,
+        true,
+    );
+    assert_eq!(last(&h), (pe::SAFEHOLD, 115));
+    stage(
+        &mut h,
+        Place::MarbleBridge,
+        MARBLE_BRIDGE_DOOR.id,
+        ml::FLAMES_IN_THE_DARKNESS,
+        true,
+    );
+    assert_eq!(last(&h), (pe::UPPER_JEUNO, 10012));
+    stage(
+        &mut h,
+        Place::Metalworks,
+        CID.id,
+        ml::FIRE_IN_THE_EYES,
+        false,
+    );
+    assert_eq!(last(&h), (pe::METALWORKS, 890));
+    // The same record as the line's own walk.
+    let mut plain = at_six_one();
+    into_feared(&mut plain);
+    feared_to_seven_three(&mut plain);
+    assert_eq!(h.state.cop, plain.state.cop);
+    assert_eq!(h.state.key_items, plain.state.key_items);
+    assert_eq!(h.state.cop_battlefields, plain.state.cop_battlefields);
+}

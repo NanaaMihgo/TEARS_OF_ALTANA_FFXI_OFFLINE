@@ -93,6 +93,13 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
             event,
         });
     }
+    // The Chains of Promathia line's owned events.
+    for (zone, event, _) in world_core::promathia_events::scenes() {
+        out.insert(Scene {
+            zone: u32::from(zone),
+            event,
+        });
+    }
     // re797: the Cavernous Maws' owned events (WotG mission 1, the add and
     // warp events) of the maw pairs the catalog carries on both sides.
     // re803: and Abyssea's (its maws, Conflux Surveyors, Veridical

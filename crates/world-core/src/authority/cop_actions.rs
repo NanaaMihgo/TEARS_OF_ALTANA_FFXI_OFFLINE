@@ -749,7 +749,16 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
         state.clock.ticks(),
         crate::battle::Kind::PromathiaMission(stage.step),
     );
+    // The completed step's owned event, if retail plays one there.
+    if let Some(cue) = crate::promathia_events::completed(stage.step, who(state)) {
+        sandoria_event_actions::play(state, cue);
+    }
     Ok(true)
+}
+
+/// What the Promathia events take from the player (`promathia_events::Who`).
+fn who(state: &State) -> crate::promathia_events::Who {
+    crate::promathia_events::Who::of(state.career.campaign(), state.nation_mission)
 }
 
 /// Open Promathia battlefield `index`: only with its zones in the catalog,
@@ -780,6 +789,10 @@ fn enter(state: &mut State, index: usize) -> Result<bool, String> {
     }
     state.cop_battlefields = fields;
     push_battlefield(state, index, crate::battlefield::Event::Entered);
+    // An entrance's owned pre-battle event (an arena's on arrival).
+    if let Some(cue) = crate::promathia_events::entered(index) {
+        sandoria_event_actions::play(state, cue);
+    }
     Ok(true)
 }
 
@@ -935,6 +948,10 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
                 crate::battle::Kind::PromathiaMission(step)
             },
         );
+    }
+    // The won battlefield's owned event, if retail plays one there.
+    if let Some(cue) = crate::promathia_events::won(index, completes, who(state)) {
+        sandoria_event_actions::play(state, cue);
     }
     Ok(())
 }

@@ -682,3 +682,59 @@ fn chapter_two_needs_the_policy_and_its_catalog() {
     assert!(on.state.cop_chapter_two);
     assert!(fixture(true, true).with_cop_chapter_two(true).is_err());
 }
+
+/// Each talk that completes a step names its owned event once, in the
+/// speaker's zone (`promathia_events::completed`); a repeat talk names
+/// none; the Spires name none; Ancient Vows names Riverne A01's 30/100 on
+/// entry and nothing on its win. The record, key items and battlefields are
+/// those of the line's own walk.
+#[test]
+fn promathia_steps_play_their_owned_events_once() {
+    use crate::promathia_events as pe;
+    let seen = |h: &Authority| h.state.sandoria_event.map(|c| (c.zone, c.event, c.serial));
+    let talk = |h: &mut Authority, at: Place, x: f32, step: u8| {
+        place(h, at);
+        let before = seen(h).map_or(0, |s| s.2);
+        assert!(talk_at(h, x));
+        assert_eq!(h.state.cop.completed(), step + 1);
+        let who = pe::Who::of(h.state.career.campaign(), h.state.nation_mission);
+        let c = pe::completed(step, who).unwrap();
+        let (zone, event, serial) = seen(h).unwrap();
+        assert_eq!((zone, event), (c.zone, c.event), "{step}");
+        assert_eq!(zone, area(h), "{step}: in the speaker's zone");
+        assert_eq!(serial, before + 1, "{step}");
+        // A repeat talk completes nothing and names nothing.
+        assert!(talk_at(h, x));
+        assert_eq!(seen(h).unwrap().2, serial, "{step}");
+    };
+    let mut h = fixture(true, true);
+    talk(&mut h, Place::Jeuno, 1., 0);
+    talk(&mut h, Place::Rulude, 1., 1);
+    let serial = seen(&h).unwrap().2;
+    for i in [2, 0, 1] {
+        spire(&mut h, i);
+    }
+    assert_eq!(h.state.cop.completed(), 3);
+    assert_eq!(seen(&h).unwrap().2, serial, "the Spires name none");
+    talk(&mut h, Place::Safehold, 1., 3);
+    talk(&mut h, Place::Safehold, -1., 4);
+    talk(&mut h, Place::Phomiuna, 1., 5);
+    talk(&mut h, Place::Misareaux, 1., 6);
+    // The same record as the line's own walk.
+    let plain = through_two_four();
+    assert_eq!(h.state.cop, plain.state.cop);
+    assert_eq!(h.state.key_items, plain.state.key_items);
+    assert_eq!(h.state.cop_battlefields, plain.state.cop_battlefields);
+    let serial = seen(&h).unwrap().2;
+    into_linn(&mut h);
+    let (zone, event, entered) = seen(&h).unwrap();
+    assert_eq!((zone, event), (pe::RIVERNE_A01, 100));
+    assert_eq!(entered, serial + 1);
+    for m in pz::LINN_FOES.map(|m| m.id) {
+        fight(&mut h, m);
+    }
+    assert_eq!(h.state.cop.completed(), 8);
+    assert_eq!(seen(&h).unwrap().2, entered, "the win names none");
+    let cp = h.checkpoint();
+    assert_eq!(cold(&cp, Place::Linn).checkpoint(), cp);
+}

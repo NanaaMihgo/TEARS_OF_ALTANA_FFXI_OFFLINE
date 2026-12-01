@@ -77,9 +77,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   for the quests after it). Missions 46 to 54 also need the Walk of
   Echoes, which is not built. Seekers of Adoulin stops before 3-6-4,
   Salvation. Some scenes still have actors without a look or model.
-  Chains of Promathia and Treasures of Aht Urhgan are complete but told
-  in the engine's own text, not yet on the original cutscenes; Rise of the
-  Zilart plays the original cutscene on some steps only. Some nation
+  Treasures of Aht Urhgan is complete but told in the engine's own text,
+  not yet on the original cutscenes. Rise of the Zilart plays the original
+  cutscene on some steps only, and so does Chains of Promathia: sixteen
+  steps play the original event when their speaker completes them, five
+  battlefields when they are entered and ten when they are won, where the
+  engine plays the step in the zone the original plays it in; the rest
+  (the Promyvions and Spires, the visits to the three nations, Three
+  Paths, Darkness Named, Dawn) stay in the engine's text. Some nation
   mission objectives still use a stand-in place or opponent: a monster the
   player would lure out is not placed (any monster of the Gusgen Mines or
   Ifrit's Cauldron stands for it), and Windurst's first two missions are

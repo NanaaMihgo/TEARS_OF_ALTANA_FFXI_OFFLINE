@@ -108,6 +108,7 @@ pub mod nation_events;
 pub mod norg;
 pub mod npc_look;
 pub mod opening;
+pub mod promathia_events;
 pub mod promathia_zones;
 pub mod qubia_challenge;
 pub mod rune_fencer;
