@@ -274,6 +274,18 @@
 # Borghertzs_Dragon_Hands.lua, Borghertzs_Calling_Hands.lua,
 # scripts/quests/jeuno/The_Gobbiebag_Part_V.lua with the GobbiebagQuest class of
 # scripts/quests/jeuno/Unlisted_Qualities.lua,
+# scripts/quests/otherAreas/RQ2_Way_of_the_Cook.lua, RQ3_Unending_Chase.lua,
+# RQ4_His_Name_is_Valgeir.lua, RQ5_Expertise.lua, RQ6_The_Clue.lua and
+# RQ7_The_Basics.lua,
+# scripts/quests/otherAreas/Its_Raining_Mannequins.lua and Behind_the_Smile.lua, and
+# scripts/zones/Selbina/npcs/Romeo.lua,
+# scripts/quests/otherAreas/Give_a_Moogle_a_Break.lua, The_Moogles_Picnic.lua and
+# Moogles_in_the_Wild.lua,
+# scripts/quests/outlands/Everyones_Grudging.lua (with A_Question_of_Taste.lua, the
+# quest it follows, and Den_of_Rancor/mobs/Rancor_Torch.lua),
+# scripts/quests/outlands/Chasing_Dreams.lua,
+# scripts/quests/ahtUrhgan/Olduum.lua,
+# scripts/quests/ahtUrhgan/Not_Meant_to_Be.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -964,6 +976,81 @@
 # made from that description and a Silver Ingot, is not carried: the engine has no fellow, and
 # LandSandBoat's own completion of the quest (Luto Mewrilah 10032) is commented out, so here
 # the last talk ends the quest and nothing is handed over.
+# The Way of the Cook chain of Mhaura (the six quests Rycharde the Chef starts; written
+# by hand from their scripts; ENGINE-AUTHORED): the waits between them (two to eight
+# Vana'diel days) are dropped, and so is Way of the Cook's three-hour limit, of which
+# only the on-time ending (1500 gil) is kept. His Name is Valgeir's Aragoneu Pizza is a
+# key item that only tracks the delivery, so its steps simply follow in order, and
+# Felisa's optional free ride is left out. Expertise's Land Crab Bisque is that same
+# kind of key item and its twenty-four-hour wait is dropped. The Clue's decline path
+# and its 'that is not enough eggs' scene are left out, and so is The Basics' optional
+# ferry. The rewards the engine has no item for are left out: the Tableware Set and the
+# Tea Set. The experience points of His Name is Valgeir and of The Basics are not kept.
+# All six ask for Windurst fame, as their scripts do.
+# Its Raining Mannequins and Behind the Smile (written by hand from their scripts;
+# ENGINE-AUTHORED): Donate to Recycling is left out, because it takes five Onion Daggers
+# (or five Onion Knives, Swords, Rods or Staves) and the engine gives those out only as a
+# Red Mage's starting weapon, so the trade cannot be met; it is the quest's one action.
+# Its Raining Mannequins' handover wants the five mannequin pieces
+# (1601 to 1605), items the engine does not have and no monster drops, so that trade is
+# left out and the handover scene it opens is kept as the step it is; the minute-long
+# wait before the last scene is dropped, and so is the mannequin the quest hands out,
+# which differs by race. Behind the Smile's Bullheaded Grosvez stands at the ??? while
+# it is wanted (LandSandBoat spawns it when the ??? is examined), and its red oil is a
+# key item that only tracks progress, so the steps follow in order; its Mannequin Pumps
+# reward is an item the engine does not have. The ??? and the monsters of Carpenters'
+# Landing are of a zone this build bakes no events for, but its steps play no event.
+# The three Mog House quests (written by hand from their scripts; ENGINE-AUTHORED): each
+# runs only in the Mog House of the player's own nation and asks for that nation's fame;
+# here all three are played at a Moogle of Southern San d'Oria (zone 230) and ask for San
+# d'Oria's fame, 3, 5 and 7. What their scripts want of the Mog House itself is not kept:
+# a bed placed a minute earlier, and leaving the house and coming back between the first
+# scene and the next talk. The minute-long wait between the trade and the last scene is
+# dropped too. Their reward is ten more mog safe slots (and as many for the second mog
+# safe), which the engine has no notion of, so only their titles are kept.
+# Everyones Grudging (written by hand from its script; ENGINE-AUTHORED): the opening
+# step does not ask for the Den of Rancor's curse (LandSandBoat's rancorCurse, set at
+# the Altar of Rancor), which the engine has no state for; it asks for A Question of
+# Taste and Windurst fame 7 instead. The Rancor Torch is called in the Den of Rancor by
+# lighting the lanterns with a Rancor Flame; it is written as a hunt row, the monster
+# standing while that step is next. Etteh Sulaej's and Romaa Mihgo's lines while the
+# quest runs are hints, not steps. LandSandBoat gives the title when the quest begins,
+# the engine when it ends. Every event ends in this build.
+# Like a Shining Subligar (written by hand from its script; ENGINE-AUTHORED): the ten
+# rusty subligars go in one trade (LandSandBoat also takes a few at a time and keeps
+# the count in a variable); Heiji's progress line (event 124) is not a step. Its
+# reward is the scroll of Kurayami: Ichi, which the engine has (a ninjutsu scroll).
+# Chasing Dreams (written by hand from its script; ENGINE-AUTHORED): LandSandBoat has
+# the character touch all four Giant Clams of the Korroloka Tunnel, each once, with
+# Washu's Flask held, to fill it; the clams only count the flask's level, so they are
+# one step at the first clam and play no event (LandSandBoat: a message). Washu's
+# Flask, the Flask of Clam Water and the Storeroom Key are progress key items and are
+# not kept: the steps simply follow in order. The arrival in Lufaise Meadows plays
+# event 4 in LandSandBoat (on zoning in); that event does not finish in this build
+# (event_run: "not finished"), so the step is written with no event. The five Eastern
+# Gems go in one trade (LandSandBoat wants exactly five; they drop from the Stream
+# Sahagin). Zoriboh's other lines, Kagetora's 324 and Patient Wheel's 326 and 327 are
+# hints, not steps. LandSandBoat notes a Chains of Promathia prerequisite it cannot
+# name; none is modelled. Its reward, the Venerer Ring, is an item the engine does not
+# have.
+# Olduum (written by hand from its script; ENGINE-AUTHORED): the pickaxe is dug in at one
+# of the three Excavation Sites of Aydeewa Subterrane (LandSandBoat: any of them, again
+# and again until one gives a cell); the first listed is used, and the throw is dropped,
+# so the trade always gives a cell. The three electric cells and Dkhaayas Research
+# Journal are progress key items and are not kept. Neither ring the quest deals in is an
+# item the engine has: the Lightning Band is a gift of the third step, which the Wajaom
+# Leypoint then takes at its event 2, and the Olduum Ring that event gives is named in
+# this note only. The quest therefore completes at that exchange, where LandSandBoat
+# completes it when Dkhaaya takes the cell and hands the band over (a completed quest
+# may still be talked to at the Leypoint there).
+# Not Meant to Be (written by hand from its script; ENGINE-AUTHORED): the ??? of Caedarva
+# Mire calls two notorious monsters, Lamia No.27 and Moshdahn; only Lamia No.27 is
+# written, because this client's own model for it (1652) and Moshdahn's (1733, a qutrub)
+# are ones the engine's rig converter refuses, and it stands with the lamiae model 1865
+# (LandSandBoat's Medusa) as a stand-in. One kill is therefore enough for the chain,
+# where LandSandBoat waits for both before the ??? gives its last scene. The reward,
+# three Imperial gold pieces, is an item the engine does not have. Fhe Maksojha is not a
+# resident, so she is a point.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -2756,3 +2843,86 @@ step	245	Kuah_Dakonsa	20000	-	any
 step	246	Red_Ghost	-	-	any
 step	244	Bheem	10171	-	any
 step	244	Luto_Mewrilah	10032	-	any
+quest	4	1	Way of the Cook	0	2:3	4:0	1500	2	120	182	-	-
+step	249	Rycharde	76	-	any	0,912,4359
+step	249	Rycharde	80	4359x1 912x1	any
+quest	4	2	Unending Chase	0	2:3	4:1	2100	2	120	183	-	-
+step	249	Rycharde	82	-	any	0,4448
+step	249	Rycharde	83	4448x1	any
+quest	4	3	His Name is Valgeir	0	2:3	4:2	2000	2	120	-	-	396
+step	249	Rycharde	86	-	any
+step	248	Valgeir	100	-	any
+step	249	Rycharde	88	-	any
+quest	4	4	Expertise	0	2:3	4:3	0	-	0	184	-	-
+step	249	Take	61	-	any
+step	248	Valgeir	102	-	any	0,4447,4400
+step	248	Valgeir	103	4447x1 4400x1	any
+step	248	Valgeir	105	-	any
+step	249	Take	62	-	any	0,132
+quest	4	5	The Clue	0	2:5	4:4	3000	2	120	185	-	-
+step	249	Rycharde	90	-	any	0,4357
+step	249	Rycharde	92	4357x4	any
+quest	4	6	The Basics	0	2:5	4:5	0	2	120	186	-	-
+step	249	Rycharde	94	-	any
+step	248	Valgeir	106	-	any
+gift	4436x1
+step	249	Rycharde	96	4436x1	any
+quest	4	29	Its Raining Mannequins	0	-	-	0	-	0	-	-	-
+step	249	Fyi_Chalmwoh	305	-	any
+step	248	Ramona	1103	-	any
+step	231	Cheupirudaux	759	-	any
+step	249	Fyi_Chalmwoh	309	-	any
+step	249	Fyi_Chalmwoh	311	-	any
+quest	4	77	Behind the Smile	0	-	4:29	0	-	0	-	-	-
+step	26	Enaremand	533	-	any
+step	249	Fyi_Chalmwoh	320	-	any
+step	2	qm_behind_the_smile	-	-	any
+hunt	2	Bullheaded_Grosvez	16785721
+step	2	qm_behind_the_smile	-	-	any
+step	26	Enaremand	534	-	any
+quest	4	100	Give a Moogle a Break	0	0:3	-	0	-	0	216	-	-
+step	230	Moogle	30005	-	any	0,0,0,5,0,17161,13457
+step	230	Moogle	30007	17161x1 13457x1	any
+step	230	Moogle	30008	-	any
+quest	4	101	The Moogles Picnic	0	0:5	4:100	0	-	0	217	-	-
+step	230	Moogle	30009	-	any	0,0,0,4,0,17402,615
+step	230	Moogle	30011	17402x1 615x1	any
+step	230	Moogle	30012	-	any
+quest	4	102	Moogles in the Wild	0	0:7	4:101	0	-	0	224	-	-
+step	230	Moogle	30013	-	any	0,0,0,6,0,13593,12474
+step	230	Moogle	30015	13593x1 12474x1	any
+step	230	Moogle	30016	-	any
+quest	5	4	Everyones Grudging	0	2:7	5:3	11000	-	0	258	-	-
+step	250	Jakoh_Wahcondalo	107	-	any	0,1139
+hunt	160	Rancor_Torch	17432582
+step	250	Jakoh_Wahcondalo	110	-	any	0,1139
+quest	5	138	Like a Shining Subligar	0	5:3	-	0	5	100	266	4955	-
+step	252	Heiji	123	-	any
+step	252	Heiji	125	14242x10	any
+quest	5	199	Chasing Dreams	0	-	-	4000	4	30	-	-	-
+step	247	Rudolfo	117	-	any
+step	247	Zoriboh	119	-	any
+step	252	Sohyon	209	-	any
+step	252	Washu	221	-	any
+step	173	_4t0	-	-	any
+step	252	Sohyon	210	-	any
+step	252	Gimb	211	-	any	0,4164
+step	236	Kagetora	322	-	any	0,1664
+step	236	Patient_Wheel	323	1664x5	any
+step	248	Abelard	1108	-	any
+arrive	24	-
+step	247	Zoriboh	121	-	any
+quest	6	2	Olduum	0	-	-	0	-	0	-	-	-
+step	50	Dkhaaya	4	-	any
+step	68	Excavation_Site	0	605x1	any
+step	50	Dkhaaya	6	-	any
+gift	2217x1
+step	51	Leypoint	2	2217x1	any
+quest	6	64	Not Meant to Be	0	-	-	0	-	0	-	-	-
+step	53	Fhe_Maksojha	293	-	any
+step	79	qm12	16	-	any
+step	53	Fhe_Maksojha	294	-	any
+step	79	qm12	17	-	any
+hunt	79	Lamia No.27	17101148
+step	79	qm12	18	-	any
+step	53	Fhe_Maksojha	297	-	any
