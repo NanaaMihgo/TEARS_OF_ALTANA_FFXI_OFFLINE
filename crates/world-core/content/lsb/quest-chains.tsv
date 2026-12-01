@@ -286,6 +286,18 @@
 # scripts/quests/outlands/Chasing_Dreams.lua,
 # scripts/quests/ahtUrhgan/Olduum.lua,
 # scripts/quests/ahtUrhgan/Not_Meant_to_Be.lua,
+# scripts/quests/crystalWar/Message_on_the_Winds.lua,
+# scripts/quests/crystalWar/The_Weekly_Adventurer.lua,
+# scripts/quests/crystalWar/Hammering_Hearts.lua,
+# scripts/zones/Crawlers_Nest_[S]/npcs/Rodeupansat.lua,
+# scripts/zones/Vunkerl_Inlet_[S]/npcs/qm6.lua,
+# scripts/quests/crystalWar/The_Fumbling_Friar.lua,
+# scripts/zones/Fort_Karugo-Narugo_[S]/npcs/Pecca-Pocca.lua,
+# scripts/zones/The_Eldieme_Necropolis_[S]/npcs/Heptachiond.lua,
+# scripts/zones/Windurst_Waters_[S]/npcs/Hampu-Kampu.lua,
+# scripts/zones/Windurst_Waters_[S]/npcs/Door_Acolyte_Hostel_up.lua,
+# scripts/zones/Southern_San_dOria/npcs/Kipopo.lua,
+# scripts/quests/crystalWar/Her_Memories_Of_Malign_Maladies.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1051,6 +1063,86 @@
 # where LandSandBoat waits for both before the ??? gives its last scene. The reward,
 # three Imperial gold pieces, is an item the engine does not have. Fhe Maksojha is not a
 # resident, so she is a point.
+# Message on the Winds, The Weekly Adventurer and Hammering Hearts (written by
+# hand from their scripts; ENGINE-AUTHORED): each is its steps in the script's
+# order. Message on the Winds keeps Romualdo's first talk in the Metalworks
+# (952), which LandSandBoat only marks on (the quest enters the log one step
+# early, at his second talk in Batallia Downs [S] 109 in the original); the two
+# post-quest cutscenes (Metalworks 953, Grauberg [S] 6) are not steps, and the
+# title Windtalker they end with is the quest's title here. Its reward, the
+# Smart Grenade, is an item the engine has no inventory entry for: left out. The
+# Weekly Adventurer's quiz at Rakula-Motakula (91/3) is one step; the engine
+# counts the step whatever is answered in it, where LandSandBoat needs the right
+# answers (4-4-5). The scoop-dedicated linkpearl is a progress key item and is
+# not kept; the quest's 2000 gil and Map of Fort Karugo Narugo are rewards, its
+# 2000 experience is not given (the engine gives none). Hammering Hearts hands
+# the Heavy Quadav Chestplate and Backplate over as one step (both drop in the
+# engine); the "zone out and back" between the trade and the last cutscene is
+# dropped (the last cutscene is played at once, LandSandBoat's event 42 where
+# 44 is the after-zone variant), and its Trainee Hammer reward is not an item
+# the engine has: left out.
+# Evil at the Inlet, The Fumbling Friar and Requiem for the Departed (written by
+# hand from their scripts; ENGINE-AUTHORED): each is its steps in the script's
+# order. All three open in LandSandBoat only while the character holds the
+# Bronze Ribbon of Service of a campaign allegiance; the engine has no campaign
+# allegiance, so only the main level 30 is asked for (the ribbon is not a key
+# item of these specs). Their progress key items (the Evil Warding Seal, the
+# Ornate Package, the Sheaf of Handmade Incense) only carry the quest between
+# its steps: they are not kept, so the ??? that hands one out is a step with no
+# event (the step after it simply follows). Their rewards are LandSandBoat's
+# Scroll of Recall: Jugner, Pashhow and Meriphataud, and none of the three is an
+# item the engine's inventory knows (they are no crafting or drop item): each
+# quest rewards none (the quest still completes at its last event).
+# Say It with a Handbag (from the three resident scripts) and the three Her
+# Memories sub-quests of Her Memories: Homecoming Queen (from its script); all four
+# written by hand; ENGINE-AUTHORED: each is its steps in the script's order, and
+# every event in them was run with event_run against the build's events.cache: all
+# of them end (PASS). Say It with a Handbag's two progress key items (the Torn
+# Patches of Leather, 1052, Kipopo's 908 and 910 need it, and the Repaired Handbag,
+# 1053) are not kept, so the step that follows them simply follows in order; the
+# "zone out and back" Kipopo asks for before her 912 is dropped and 912 (the
+# variant that hands the bag over, where 911 is the same talk without it) is the
+# step; her 909 is the talk that stands between the request and the trade and changes
+# nothing in LandSandBoat, kept because it is a step of the dialogue. Its reward,
+# the Trainee's Needle (19110), is not an item the engine has: the quest rewards
+# none. The trade is the three crafting items Laminated Ram Leather (2012), Sheep
+# Leather (850) and Silk Thread (816), all in craft-items.tsv. The three Her
+# Memories sub-quests are begun inside Her Memories: Homecoming Queen (7:64) while
+# the WOTG mission Her Memories is current, a mission the engine's WOTG list does
+# not reach (it stops at Adieu, Lilisette); that gate is dropped and each sub-quest
+# stands on its own first step. Their reward is a memory fragment key item, the
+# mission's own counter, not kept; the same three events also complete 7:64 in
+# LandSandBoat, and 7:64 is not carried (it has no step of its own), so that
+# completion is not represented. The colon of LandSandBoat's names ("Her Memories:
+# Old Bean") is dropped to keep the name to letters and spaces. The Grave
+# Resolve's steps are the script's: Halver's 571, the Weathered Gravestone's look (5)
+# and its Lilac trade (6), which completes the quest.
+# Of Malign Maladies (written by hand from its script; ENGINE-AUTHORED): it is its
+# steps in the script's order, and every event in it ran with event_run against the
+# build's events.cache and ended (PASS). It opens during the WOTG mission Her
+# Memories, which the engine's WOTG list does not reach (it stops at Adieu,
+# Lilisette); that gate is dropped, as Bronze Ribbon was in log7a. Operation Cupid,
+# Carnelian Footfalls and Azure Footfalls are left out: each *begins* on arriving
+# in a [S] zone (84, 80 and 87), and with its Her Memories gate gone it would open
+# a late quest's cutscene by itself in the middle of the early WotG missions, so it
+# is not a step the engine should take unasked. Carnelian Footfalls also asks campaign allegiance 1 (San d'Oria) and Azure
+# Footfalls allegiance 2 (Bastok); the engine has no campaign allegiance, so both
+# are dropped (as the Bronze Ribbon of Service gate was in log7a). Their rewards
+# are memory fragment key items, the mission's own counter: not kept. The progress
+# key items the quests carry between steps are not kept either: Operation Cupid's
+# Pot of Martial Relish (1603) is handed over by Leadavox's trade (4) and taken by
+# the gate's 13, and Of Malign Maladies' Fey Stone (1607) is handed out by the Fey
+# Blossoms' 32 and used by Raustigne's 169; those steps still play their event,
+# they just do not check the item. Operation Cupid's two arrival steps are the
+# zone-in triggers from Jugner Forest [S] (23, which begins it) and Rolanberry
+# Fields [S] (24, which completes it); its trade is the three crafting items Rice
+# Vinegar (1652), Holy Basil (1590) and Ground Wasabi (5164), all in the engine's
+# crafting tables. Carnelian Footfalls' three ??? (qm3, qm4 and qm5 in East
+# Ronfaure [S]) come in any order in LandSandBoat and must all be seen before
+# Mainchelite's 172 (her Option bits 0 to 2); they are written in the script's
+# order. Of Malign Maladies' trade is the Philosopher's Stone (942, a crafting
+# item); the day's wait at the Fey Blossoms is dropped and 32, the event that
+# gives the stone, is used where 31 is the same place a day early.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -2926,3 +3018,57 @@ step	79	qm12	17	-	any
 hunt	79	Lamia No.27	17101148
 step	79	qm12	18	-	any
 step	53	Fhe_Maksojha	297	-	any
+quest	7	1	Message on the Winds	20	-	-	0	-	0	539	-	-
+step	237	Romualdo	952	-	any
+step	84	Romualdo	109	-	any
+step	89	Childerich	1	-	any
+step	89	qm3	3	-	any
+step	89	Childerich	4	-	any
+step	84	Romualdo	111	-	any
+quest	7	2	The Weekly Adventurer	0	-	-	2000	-	0	-	-	1883
+step	171	Naiko-Paneiko	16	-	any
+step	91	Rakula-Motakula	3	-	any
+step	171	Naiko-Paneiko	19	-	any
+quest	7	14	Hammering Hearts	0	-	-	0	-	0	-	-	-
+step	87	Scarred_Shark	40	-	any
+step	87	Scarred_Shark	41	2504x1 2505x1	any
+step	87	Scarred_Shark	42	-	any
+quest	7	21	Evil at the Inlet	30	-	-	0	-	0	-	-	-
+step	171	Rodeupansat	107	-	any
+step	83	qm6	112	-	any
+step	171	Rodeupansat	109	-	any
+quest	7	22	The Fumbling Friar	30	-	-	0	-	0	-	-	-
+step	164	Fondactiont	26	-	any
+step	89	qm2	-	-	any
+step	164	Fondactiont	28	-	any
+quest	7	23	Requiem for the Departed	30	-	-	0	-	0	-	-	-
+step	175	Heptachiond	105	-	any
+step	96	Pecca-Pocca	234	-	any
+step	175	Heptachiond	107	-	any
+quest	7	41	Say It with a Handbag	0	-	-	0	-	0	-	-	-
+step	94	Hampu-Kampu	169	-	any
+step	94	Door_Acolyte_Hostel_up	171	-	any
+step	94	Hampu-Kampu	172	-	any
+step	230	Kipopo	908	-	any
+step	230	Kipopo	909	-	any
+step	230	Kipopo	910	2012x1 850x1 816x1	any
+step	230	Kipopo	912	-	any
+step	94	Hampu-Kampu	174	-	any
+quest	7	65	Her Memories Old Bean	0	-	-	0	-	0	-	-	-
+step	232	Thierride	792	-	any
+step	230	Amaura	958	-	any	650067949,0,5,0,156286100,100000,4095,131073
+step	232	Thierride	793	-	any
+quest	7	66	Her Memories The Faux Pas	0	-	-	0	-	0	-	-	-
+step	231	Abioleget	869	-	any
+step	231	Bertenont	870	-	any
+quest	7	67	Her Memories The Grave Resolve	0	-	-	0	-	0	-	-	-
+step	233	Halver	571	-	any	65,23,2964,100000,233714167,0,1,0
+step	105	Weathered_Gravestone	5	-	any	105,0,0,0,43,0,558716,0
+step	105	Weathered_Gravestone	6	956x1	any	119,300,200,100,0,0,558716,0
+quest	7	72	Her Memories Of Malign Maladies	0	-	-	0	-	0	-	-	-
+step	230	Amaura	955	-	any	649992904,0,0,0,156286100,19935,0,4
+step	244	Monberaux	10190	-	any	244,1,40,0,62914449,41076209,4095,131105
+step	238	Library_book3	1017	-	any	650060514,0,0,0,110,6312479,4095,128
+step	89	Fey_Blossoms	30	942x1	any	89,23,2964,56,0,6029313,0,0
+step	89	Fey_Blossoms	32	-	any	89,6,0,56,0,6029328,0,0
+step	80	Raustigne	169	-	any	80,23,1756,0,67108863,85453257,3903,131140
