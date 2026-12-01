@@ -240,12 +240,35 @@ pub enum Spell {
     ThundaraII = 837,
     Watera = 838,
     WateraII = 839,
+    // The level 76-99 tiers of the engine's existing families.
+    CureVI = 6,
+    CuragaV = 11,
+    HolyII = 22,
+    ProtectV = 47,
+    FireV = 148,
+    BlizzardV = 153,
+    AeroV = 158,
+    StoneV = 163,
+    ThunderV = 168,
+    WaterV = 173,
+    RefreshII = 473,
+    CuraII = 474,
+    CuraIII = 475,
+    Firaja = 496,
+    Blizzaja = 497,
+    Aeroja = 498,
+    Stoneja = 499,
+    Thundaja = 500,
+    Waterja = 501,
+    RegenV = 504,
 }
 impl Spell {
     pub fn elemental_attack(self) -> bool {
         crate::complete_magic::ancient(self)
             || self.elemental_area()
             || self.ra()
+            || crate::expansion_magic::ja(self)
+            || crate::expansion_magic::nuke(self) && self != Self::HolyII
             || matches!(
                 self,
                 Self::Fire
@@ -278,7 +301,10 @@ impl Spell {
         crate::elemental_area_magic::SPELLS.contains(&self)
     }
     pub fn area_damage(self) -> bool {
-        self.elemental_area() || self.ra() || matches!(self, Self::Banishga | Self::BanishgaII)
+        self.elemental_area()
+            || self.ra()
+            || crate::expansion_magic::ja(self)
+            || matches!(self, Self::Banishga | Self::BanishgaII)
     }
     /// re801: a Geomancer -ra spell (centred on the target).
     pub fn ra(self) -> bool {
@@ -293,6 +319,7 @@ impl Spell {
                 | Self::Banishga
                 | Self::BanishgaII
                 | Self::Holy
+                | Self::HolyII
         )
     }
     /// Immutable legacy enumeration; wider content must use State::spells.
@@ -708,17 +735,17 @@ impl Spell {
     /// identities); these spells keep their knowledge, recasts, effects and
     /// in-flight cast in their own expansion_magic record, keyed by spell id,
     /// so a later spell joins this list without another migration.
-    pub const EXPANSION: [Self; 19] = crate::expansion_magic::SPELLS;
+    pub const EXPANSION: [Self; 39] = crate::expansion_magic::SPELLS;
     /// The whole learned-spell catalog once additional magic is adopted: the
     /// frozen 208 slots, then the expansion spells.
-    pub const SHARED: [Self; 227] = {
-        let mut v = [Self::Cure; 227];
+    pub const SHARED: [Self; 247] = {
+        let mut v = [Self::Cure; 247];
         let mut i = 0;
         while i < 208 {
             v[i] = Self::EXTENDED[i];
             i += 1;
         }
-        while i < 227 {
+        while i < 247 {
             v[i] = Self::EXPANSION[i - 208];
             i += 1;
         }
@@ -923,6 +950,26 @@ impl Spell {
             837 => Ok(Self::ThundaraII),
             838 => Ok(Self::Watera),
             839 => Ok(Self::WateraII),
+            6 => Ok(Self::CureVI),
+            11 => Ok(Self::CuragaV),
+            22 => Ok(Self::HolyII),
+            47 => Ok(Self::ProtectV),
+            148 => Ok(Self::FireV),
+            153 => Ok(Self::BlizzardV),
+            158 => Ok(Self::AeroV),
+            163 => Ok(Self::StoneV),
+            168 => Ok(Self::ThunderV),
+            173 => Ok(Self::WaterV),
+            473 => Ok(Self::RefreshII),
+            474 => Ok(Self::CuraII),
+            475 => Ok(Self::CuraIII),
+            496 => Ok(Self::Firaja),
+            497 => Ok(Self::Blizzaja),
+            498 => Ok(Self::Aeroja),
+            499 => Ok(Self::Stoneja),
+            500 => Ok(Self::Thundaja),
+            501 => Ok(Self::Waterja),
+            504 => Ok(Self::RegenV),
             21 => Ok(Self::Holy),
             28 => Ok(Self::Banish),
             29 => Ok(Self::BanishII),
@@ -1294,6 +1341,27 @@ pub enum Scroll {
     ThundaraII = 4925,
     Watera = 4926,
     WateraII = 4927,
+    // The level 76-99 tiers' scrolls.
+    CureVI = 4614,
+    CuragaV = 4619,
+    HolyII = 4630,
+    ProtectV = 4655,
+    FireV = 4756,
+    BlizzardV = 4761,
+    AeroV = 4766,
+    StoneV = 4771,
+    ThunderV = 4776,
+    WaterV = 4781,
+    RefreshII = 4850,
+    CuraII = 5082,
+    CuraIII = 5083,
+    Firaja = 4890,
+    Blizzaja = 4891,
+    Aeroja = 4892,
+    Stoneja = 4893,
+    Thundaja = 4894,
+    Waterja = 4895,
+    RegenV = 5086,
 }
 impl Scroll {
     pub fn item(self) -> crate::inventory::Item {
@@ -1422,6 +1490,26 @@ impl Scroll {
             4925 => Ok(Self::ThundaraII),
             4926 => Ok(Self::Watera),
             4927 => Ok(Self::WateraII),
+            4614 => Ok(Self::CureVI),
+            4619 => Ok(Self::CuragaV),
+            4630 => Ok(Self::HolyII),
+            4655 => Ok(Self::ProtectV),
+            4756 => Ok(Self::FireV),
+            4761 => Ok(Self::BlizzardV),
+            4766 => Ok(Self::AeroV),
+            4771 => Ok(Self::StoneV),
+            4776 => Ok(Self::ThunderV),
+            4781 => Ok(Self::WaterV),
+            4850 => Ok(Self::RefreshII),
+            5082 => Ok(Self::CuraII),
+            5083 => Ok(Self::CuraIII),
+            4890 => Ok(Self::Firaja),
+            4891 => Ok(Self::Blizzaja),
+            4892 => Ok(Self::Aeroja),
+            4893 => Ok(Self::Stoneja),
+            4894 => Ok(Self::Thundaja),
+            4895 => Ok(Self::Waterja),
+            5086 => Ok(Self::RegenV),
             4646 => Ok(Self::Banishga),
             4647 => Ok(Self::BanishgaII),
             4703 => Ok(Self::Esuna),
@@ -1656,6 +1744,26 @@ impl Scroll {
             Self::ThundaraII => Spell::ThundaraII,
             Self::Watera => Spell::Watera,
             Self::WateraII => Spell::WateraII,
+            Self::CureVI => Spell::CureVI,
+            Self::CuragaV => Spell::CuragaV,
+            Self::HolyII => Spell::HolyII,
+            Self::ProtectV => Spell::ProtectV,
+            Self::FireV => Spell::FireV,
+            Self::BlizzardV => Spell::BlizzardV,
+            Self::AeroV => Spell::AeroV,
+            Self::StoneV => Spell::StoneV,
+            Self::ThunderV => Spell::ThunderV,
+            Self::WaterV => Spell::WaterV,
+            Self::RefreshII => Spell::RefreshII,
+            Self::CuraII => Spell::CuraII,
+            Self::CuraIII => Spell::CuraIII,
+            Self::Firaja => Spell::Firaja,
+            Self::Blizzaja => Spell::Blizzaja,
+            Self::Aeroja => Spell::Aeroja,
+            Self::Stoneja => Spell::Stoneja,
+            Self::Thundaja => Spell::Thundaja,
+            Self::Waterja => Spell::Waterja,
+            Self::RegenV => Spell::RegenV,
             Self::Banishga => Spell::Banishga,
             Self::BanishgaII => Spell::BanishgaII,
             Self::Esuna => Spell::Esuna,
@@ -1956,8 +2064,9 @@ mod tests {
     fn real_ids_learning_boundaries_and_timing_sources_are_explicit() {
         assert_eq!(Spell::decode(1).unwrap(), Spell::Cure);
         assert_eq!(Scroll::decode(4767).unwrap().spell(), Spell::Stone);
-        // re801: 226 (Poisonga II) joined the expansion catalog.
-        for id in [0, 227, 148, u16::MAX] {
+        // re801: 226 (Poisonga II) joined the expansion catalog; 148 (Fire V)
+        // joined it with the level 76-99 tiers.
+        for id in [0, 227, 505, u16::MAX] {
             assert!(Spell::decode(id).is_err());
         }
         assert!(Scroll::decode(4).is_err());

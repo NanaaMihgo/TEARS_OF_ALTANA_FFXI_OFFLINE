@@ -460,3 +460,112 @@ fn scholar_clear_mind_trait_reaches_the_shared_rest_mp_bonus() {
     assert_eq!(super::rest_mp_bonus(&low.state), 0);
     assert_eq!(super::rest_mp_bonus(&high.state), 4);
 }
+
+/// A main Scholar above 75: the level limit opened through every Beyond
+/// quest, then the level-99 progression (the re801 fixture's way).
+fn scholar_99(level: u8) -> Authority {
+    let base = bard_actions::tests::hostile_fixture(75, true, true, true);
+    let mut cp = base.checkpoint();
+    let mut career = cp.career;
+    let rules = |c| crate::job_content::rules_for(c).unwrap();
+    let context = crate::jobs::ChangeContext {
+        alive: true,
+        at_job_change_location: true,
+        ..Default::default()
+    };
+    assert!(career
+        .change_main(crate::jobs::Job::Scholar, context, rules(career))
+        .unwrap());
+    for q in crate::limit_break::beyond::QUESTS {
+        career.unlock_beyond(q.to).unwrap();
+    }
+    let xp = crate::campaign::progression_99()
+        .unwrap()
+        .threshold(level)
+        .unwrap();
+    career.award(xp, rules(career)).unwrap();
+    assert_eq!(crate::melee_skills::career_level(career), level);
+    cp.career = career;
+    cp.health.hp = crate::resources::caps(career).hp;
+    let mut h = bard_actions::tests::hostile_fixture(75, true, true, true);
+    h.state.scholar_available = true;
+    h.restore(cp).unwrap();
+    h.state.magic.mana = h.state.resource_caps().mp;
+    h
+}
+
+#[test]
+fn helix_ii_needs_scholar_99_and_lands_with_its_own_numbers() {
+    use crate::scholar::{self as sch, HELIX_II};
+    let pyro_ii = HELIX_II + 3;
+    assert_eq!(sch::HELIX[pyro_ii].0, 888);
+    // At 98 Helix II is refused and nothing is paid; tier I still casts.
+    let mut h = scholar_99(98);
+    assert!(send(&mut h, Command::SelectTarget(Some(0x0107c006))));
+    assert!(send(&mut h, Command::Engage));
+    assert!(send(&mut h, Command::SetAutoAttack(false)));
+    let mp = h.state.magic.mana;
+    assert!(!send(&mut h, Command::CastHelix(pyro_ii as u8)));
+    assert_eq!(h.state.magic.mana, mp);
+    assert!(send(&mut h, Command::CastHelix(3)));
+    assert_eq!(h.state.magic.mana, mp - sch::helix_mp(98));
+    // At 99 it casts, paying its own MP, and its DoT carries Helix II's
+    // per-tick damage (divided by the shared draw's 1, 2 or 4).
+    let mut h = scholar_99(99);
+    assert!(send(&mut h, Command::SelectTarget(Some(0x0107c006))));
+    assert!(send(&mut h, Command::Engage));
+    assert!(send(&mut h, Command::SetAutoAttack(false)));
+    let mp = h.state.magic.mana;
+    assert!(mp >= sch::helix_mp_of(pyro_ii, 99));
+    assert!(send(&mut h, Command::CastHelix(pyro_ii as u8)));
+    assert_eq!(h.state.magic.mana, mp - sch::helix_mp_of(pyro_ii, 99));
+    assert!(sch::helix_mp_of(pyro_ii, 99) > sch::helix_mp(99));
+    for attempt in 0..8 {
+        if attempt > 0 {
+            while h.state.scholar_state.helix_recast() > 0 {
+                h.advance(1. / 60.).unwrap();
+            }
+            h.state.magic.mana = h.state.resource_caps().mp;
+            assert!(send(&mut h, Command::CastHelix(pyro_ii as u8)));
+        }
+        for _ in 0..=sch::HELIX_CASTING {
+            h.advance(1. / 60.).unwrap();
+        }
+        if h.state.scholar_state.dot().is_some() {
+            break;
+        }
+    }
+    let dot = h.state.scholar_state.dot().expect("a Helix II landed");
+    assert_eq!(usize::from(dot.index), pyro_ii);
+    let per = |d: u16| (sch::helix_dot_of(pyro_ii, 99) / d).max(1);
+    assert!([1, 2, 4].map(per).contains(&dot.per), "{}", dot.per);
+    let tier_one = |d: u16| (sch::helix_dot(99) / d).max(1);
+    assert!(![1, 2, 4].map(tier_one).contains(&dot.per));
+    let hit = h
+        .state
+        .battle
+        .entries()
+        .iter()
+        .rev()
+        .find_map(|e| match e.kind {
+            crate::battle::Kind::HelixHit {
+                native: 888,
+                amount,
+                dot: false,
+            } => Some(amount),
+            _ => None,
+        })
+        .expect("the Helix II hit");
+    assert!(hit > 0 && hit <= sch::helix_potency_of(pyro_ii, 99));
+    // The Helix II DoT survives a checkpoint round trip.
+    let cp = h.checkpoint();
+    let mut cold = bard_actions::tests::hostile_fixture(75, true, true, true);
+    cold.state.scholar_available = true;
+    cold.restore(cp.clone()).unwrap();
+    assert_eq!(cold.checkpoint(), cp);
+    let r = Request {
+        sequence: 4,
+        command: Command::CastHelix(pyro_ii as u8),
+    };
+    assert_eq!(Request::decode(&r.encode().unwrap()).unwrap(), r);
+}

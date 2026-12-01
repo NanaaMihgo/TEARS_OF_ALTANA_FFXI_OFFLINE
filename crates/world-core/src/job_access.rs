@@ -381,7 +381,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
                 use crate::scholar_gear as gear;
                 result.magic &= crate::roster_magic::spells_for(job).len() == 65;
                 result.abilities =
-                    crate::scholar::HELIX.len() == 9 && crate::scholar::TABULA_RECAST == 7200 * 60;
+                    crate::scholar::HELIX.len() == 17 && crate::scholar::TABULA_RECAST == 7200 * 60;
                 result.traits = tiers_ok(&crate::scholar::CLEAR_MIND_TIERS);
                 result.trial = shared_trial && stars::validate_scholar_definition().is_ok();
                 // Scholar's era set has no artifact weapon (five pieces).

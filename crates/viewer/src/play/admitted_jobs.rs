@@ -384,21 +384,10 @@ fn catalogue(job: Job) -> Vec<Row> {
                     ),
                 );
             }
-            const NAMES: [&str; 9] = [
-                "Geohelix",
-                "Hydrohelix",
-                "Anemohelix",
-                "Pyrohelix",
-                "Cryohelix",
-                "Ionohelix",
-                "Noctohelix",
-                "Luminohelix",
-                "Kaustra",
-            ];
             for (i, (_, level, _)) in s::HELIX.into_iter().enumerate() {
                 add(
-                    7020 + i as u16,
-                    NAMES[i].into(),
+                    helix_menu_id(i),
+                    s::helix_name(i).into(),
                     Command::CastHelix(i as u8),
                     format!("SCH {level} | engaged target | MP paid on cast start"),
                 );
@@ -596,6 +585,7 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
         7001 => Command::UseArts(s::Arts::Dark),
         7010..=7013 => Command::UseStratagem(*s::Stratagem::ALL.get((id - 7010) as usize)?),
         7020..=7028 => Command::CastHelix((id - 7020) as u8),
+        7040..=7047 => Command::CastHelix((id - 7040) as u8 + s::HELIX_II as u8),
         7030 => Command::UseTabulaRasa,
         7031 => Command::CastEmbrava,
         7032 => Command::UseScholarAbility(s::Ability::ModusVeritas),
@@ -618,12 +608,22 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
         _ => return None,
     })
 }
+/// Menu id of a `HELIX` row: 7020-7028 for the tier-I rows and Kaustra,
+/// 7040-7047 for Helix II (7030-7032 are already Tabula Rasa, Embrava and
+/// Modus Veritas).
+fn helix_menu_id(index: usize) -> u16 {
+    if index < world_core::scholar::HELIX_II {
+        7020 + index as u16
+    } else {
+        7040 + (index - world_core::scholar::HELIX_II) as u16
+    }
+}
 /// Native category: 4 Ninjutsu, 6 Blue Magic, 1 White, 2 Black.
 pub(super) fn magic_category(id: u16) -> Option<usize> {
     match id {
         3000..=3032 => Some(4),
         4000..=4106 => Some(6),
-        7020..=7028 => Some(2),
+        7020..=7028 | 7040..=7047 => Some(2),
         7031 => Some(1),
         // re796: Geomancy and Foil in the White Magic list.
         9000..=9059 | 9100 => Some(1),

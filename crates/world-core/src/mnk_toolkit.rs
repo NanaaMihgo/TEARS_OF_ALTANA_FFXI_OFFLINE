@@ -283,7 +283,45 @@ fn parse_body(text: &str) -> Result<Rows, String> {
 
 fn rows() -> &'static Rows {
     static ROWS: std::sync::OnceLock<Rows> = std::sync::OnceLock::new();
-    ROWS.get_or_init(|| parse_body(SOURCE).expect("validated MNK toolkit"))
+    ROWS.get_or_init(|| {
+        let mut rows = parse_body(SOURCE).expect("validated MNK toolkit");
+        let post75 = post75_tiers(&rows.tiers);
+        rows.tiers.extend(post75);
+        rows
+    })
+}
+
+/// Kick Attacks above 75: the authored level-75 chance continued by the
+/// retail rise (`post75::continue_trait`; the source text, and so the
+/// identity, is unchanged). Martial Arts is not continued: its delay feeds
+/// the round cadences the saved-round validators admit.
+fn post75_tiers(frozen: &[Tier]) -> Vec<Tier> {
+    let Some(last) = frozen
+        .iter()
+        .filter(|t| t.trait_ == Trait::KickAttacks)
+        .max_by_key(|t| t.rank)
+    else {
+        return Vec::new();
+    };
+    let Effect::Chance(base) = last.effect else {
+        return Vec::new();
+    };
+    crate::post75::continue_trait(
+        crate::post75_traits::id::KICK_ATTACKS,
+        last.job,
+        last.rank,
+        u32::from(base),
+        100,
+    )
+    .into_iter()
+    .map(|(level, rank, value)| Tier {
+        trait_: Trait::KickAttacks,
+        job: last.job,
+        level,
+        rank,
+        effect: Effect::Chance(value as u8),
+    })
+    .collect()
 }
 
 pub fn tiers() -> &'static [Tier] {
@@ -607,10 +645,23 @@ mod tests {
         c
     }
 
+    /// Levels 76-99: Kick Attacks 30% x14/12 at 76 (75 holds).
+    #[test]
+    fn kick_attacks_continue_above_seventy_five() {
+        let mnk = |l| kick_chance(crate::post75_traits::career_at(Job::Monk, l));
+        assert_eq!([mnk(75), mnk(76), mnk(99)], [30, 35, 35]);
+        assert_eq!(
+            earned_for(Trait::KickAttacks, Job::Monk, 76, None).map(|t| t.rank),
+            Some(3)
+        );
+    }
+
     #[test]
     fn definition_is_strict_and_matches_the_policy() {
         validate_definition().unwrap();
-        assert_eq!(tiers().len(), 8);
+        // Eight authored rows, plus Kick Attacks III at 76.
+        assert_eq!(tiers().iter().filter(|t| t.level <= 75).count(), 8);
+        assert_eq!(tiers().len(), 9);
         assert_eq!(Trait::KickAttacks.job(), Job::Monk);
         assert!(!Trait::KickAttacks.support_applies());
         assert!(Trait::MartialArts.support_applies());

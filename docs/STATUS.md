@@ -228,10 +228,26 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   them yet and they have not been played. Not built yet: Ve'Lugannon
   Palace and the Shrine of Ru'Avitau, the later Adoulin frontier, the
   ferries and airships.
-- **Jobs.** The jobs are complete to the level-75 kit. Most spells, job
-  abilities and traits learned from level 76 to 99 are missing (Geomancer
-  and Rune Fencer have theirs), as are relic, mythic and empyrean weapons
-  and their weapon skills, and many job point gifts have no effect yet.
+- **Jobs.** The jobs are complete to the level-75 kit. Of the spells
+  learned from level 76 to 99, those of a family the engine already has
+  work with their own strength: Cure VI, Curaga V, Cura II and III, Holy
+  II, the tier V nukes, the six -ja spells, Protect V, Regen V and Refresh
+  II, the eight Helix II (Scholar 99, an engine-authored rise), and the
+  lower tiers other jobs reach past 75 (Red Mage's tier IV nukes, Raise II,
+  Regen II, Dark Knight's tier III nukes, Scholar's Raise III and Reraise
+  III). The scrolls of the new tiers have no source in the world yet (no
+  shop sells them and nothing drops them), so they are not learnable in
+  play until one is added. Still
+  missing: the Bard songs past 75 (their saved records need a new revision
+  first), Blue Magic, the new ninjutsu, and spells with no family yet
+  (Boost/Gain, Temper, Gravity II, Break, Addle, Distract and Frazzle,
+  Dispelga, Arise, Impact, Meteor, Comet, Haste II, Drain III and others).
+  Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
+  table's value; those of families the engine lacks (critical attack and
+  defence bonus, damage limit, tactical parry and guard, skillchain and
+  magic burst bonus and others) do not. Most job abilities learned past 75
+  (Geomancer and Rune Fencer have theirs), relic, mythic and empyrean
+  weapons and their weapon skills, and many job point gifts are missing.
 - **Items.** Food and potions exist only as crafted items in the
   crafting satchel: no shop sells them yet, and a meal shows no status
   icon. Of a food's effects, ranged attack and accuracy, HP and MP

@@ -355,8 +355,10 @@ mod tests {
             definition(Spell::ThunderIV).required_level(Job::BlackMage),
             Some(75)
         );
-        assert!(Spell::decode(6).is_err());
-        assert!(Spell::decode(148).is_err());
+        // Cure VI (6) and Fire V (148) are the level 76-99 tiers now
+        // (expansion_magic), outside this batch.
+        assert!(!crate::complete_magic::contains(Spell::CureVI));
+        assert!(Spell::FireV.expansion() && Spell::decode(505).is_err());
     }
     #[test]
     fn elemental_resistance_uses_stable_saved_clock_spell_target_key() {

@@ -253,12 +253,28 @@ impl Effects {
         let base = self.buffs[usize::from(target)][slot]
             .spell
             .map_or(0, |s| entry(s).potency);
-        // The strongest of one effect counts: Shell V and Regen IV beside the
-        // support book's Shell / Regen.
+        // The strongest of one effect counts: Shell V, Regen IV/V, Protect V
+        // and Refresh II beside the support book's Shell / Regen / Protect /
+        // Refresh.
         let overlay = self.overlay[usize::from(target)];
+        let tier = |slot: usize, spell: Spell| {
+            if overlay[slot] > 0 {
+                crate::expansion_magic::entry(spell).potency
+            } else {
+                0
+            }
+        };
         match slot {
+            0 => base.max(tier(4, Spell::ProtectV)),
             1 if overlay[0] > 0 => base.max(crate::expansion_magic::SHELL_V_POWER),
-            2 if overlay[1] > 0 => base.max(crate::expansion_magic::REGEN_IV_POWER),
+            2 => base
+                .max(if overlay[1] > 0 {
+                    crate::expansion_magic::REGEN_IV_POWER
+                } else {
+                    0
+                })
+                .max(tier(5, Spell::RegenV)),
+            3 => base.max(tier(6, Spell::RefreshII)),
             _ => base,
         }
     }
@@ -387,6 +403,16 @@ impl Effects {
             if row[1] > 0 && tick.is_multiple_of(180) {
                 pulses[t].0 = pulses[t].0.max(crate::expansion_magic::REGEN_IV_POWER);
             }
+            if row[5] > 0 && tick.is_multiple_of(180) {
+                pulses[t].0 = pulses[t]
+                    .0
+                    .max(crate::expansion_magic::entry(Spell::RegenV).potency);
+            }
+            if row[6] > 0 && tick.is_multiple_of(180) {
+                pulses[t].1 = pulses[t]
+                    .1
+                    .max(crate::expansion_magic::entry(Spell::RefreshII).potency);
+            }
             for timer in row.iter_mut() {
                 *timer = timer.saturating_sub(1);
             }
@@ -397,7 +423,11 @@ impl Effects {
         ((u32::from(amount) * (1024 - u32::from(self.power(target, 1)))) / 1024) as u16
     }
     pub fn validate(self) -> Result<(), String> {
-        for row in self.overlay {
+        for (t, row) in self.overlay.into_iter().enumerate() {
+            // Crusade is the caster's alone (the record keeps no companion's).
+            if t != 0 && row[crate::expansion_magic::SELF_SLOT] != 0 {
+                return Err("Crusade belongs to the caster alone".into());
+            }
             for (slot, timer) in row.into_iter().enumerate() {
                 let bound = crate::expansion_magic::SPELLS
                     .into_iter()

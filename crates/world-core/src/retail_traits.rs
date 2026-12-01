@@ -213,12 +213,22 @@ pub fn rank_at(job: Job, level: u8, t: Trait) -> u8 {
 }
 
 /// The table's value of the highest rank of `t` `job` holds at `level`.
+/// Above 75 the retail tiers of `content/lsb/traits-99.tsv` continue the
+/// ladder with their own value (`post75_traits`; nothing at or below 75
+/// moves).
 pub fn value_at(job: Job, level: u8, t: Trait) -> u16 {
-    rows()
+    let to_75 = rows()
         .iter()
         .filter(|r| r.job == job && r.trait_ == t && r.level <= level)
         .max_by_key(|r| r.rank)
-        .map_or(0, |r| r.value)
+        .map_or(0, |r| r.value);
+    crate::post75::trait_rows()
+        .iter()
+        .filter(|r| r.job == job && r.name == t.key() && r.level <= level)
+        .max_by_key(|r| r.rank)
+        .map_or(to_75, |r| {
+            to_75.max(r.value.clamp(0, i32::from(u16::MAX)) as u16)
+        })
 }
 
 /// The (job, level) pairs a career's traits count from: the main job at
@@ -345,6 +355,27 @@ mod tests {
         assert_eq!(crate::samurai::identity(), 6_334_866_317_229_993_472);
         assert_eq!(crate::dragoon::identity(), 9_660_190_835_958_089_524);
         assert_eq!(crate::summoner::identity(), 8_911_502_470_502_202_995);
+    }
+
+    /// Above 75 the ladder continues with `traits-99.tsv`'s values; 75 holds.
+    #[test]
+    fn retail_tiers_continue_above_seventy_five() {
+        for (job, t, l, at75, now) in [
+            (Job::Bard, Trait::ResistSilence, 81, 25, 30),
+            (Job::Scholar, Trait::ResistSilence, 81, 20, 25),
+            (Job::Ninja, Trait::ResistBind, 90, 25, 30),
+            (Job::Corsair, Trait::ResistParalyze, 81, 25, 30),
+            (Job::Dancer, Trait::AccuracyBonus, 76, 22, 35),
+            (Job::Dancer, Trait::EvasionBonus, 86, 35, 48),
+            (Job::Scholar, Trait::MaxMpBoost, 88, 10, 20),
+            (Job::Dragoon, Trait::AccuracyBonus, 76, 22, 35),
+        ] {
+            assert_eq!(value_at(job, 75, t), at75, "{job:?} {t:?}");
+            assert_eq!(value_at(job, l - 1, t), at75, "{job:?} {t:?}");
+            assert_eq!(value_at(job, l, t), now, "{job:?} {t:?}");
+            assert_eq!(value_at(job, 99, t), now, "{job:?} {t:?}");
+        }
+        assert_eq!(crate::dragoon::accuracy_bonus_for(99), 35);
     }
 
     #[test]

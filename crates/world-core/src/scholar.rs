@@ -203,7 +203,10 @@ pub const EMBRAVA_MP: u16 = 50;
 /// Authored Tabula Rasa: a 60 s window on the shared two-hour special.
 pub const TABULA_WINDOW: u16 = 60 * 60;
 pub const TABULA_RECAST: u32 = 2 * 60 * 60 * 60;
-pub const HELIX: [(u16, u8, u8); 9] = [
+/// Rows 9-16 are Helix II (natives 885-892 at SCH 99, as in
+/// `content/lsb/spells-99.tsv`), appended so the indices a saved Scholar
+/// record or intent holds keep their meaning.
+pub const HELIX: [(u16, u8, u8); 17] = [
     (278, 18, 3),
     (279, 20, 5),
     (280, 22, 2),
@@ -213,7 +216,65 @@ pub const HELIX: [(u16, u8, u8); 9] = [
     (284, 30, 7),
     (285, 32, 6),
     (502, 5, 7),
+    (885, 99, 3),
+    (886, 99, 5),
+    (887, 99, 2),
+    (888, 99, 0),
+    (889, 99, 1),
+    (890, 99, 4),
+    (891, 99, 7),
+    (892, 99, 6),
 ];
+/// The first Helix II row of `HELIX`.
+pub const HELIX_II: usize = 9;
+const HELIX_NAMES: [&str; 17] = [
+    "Geohelix",
+    "Hydrohelix",
+    "Anemohelix",
+    "Pyrohelix",
+    "Cryohelix",
+    "Ionohelix",
+    "Noctohelix",
+    "Luminohelix",
+    "Kaustra",
+    "Geohelix II",
+    "Hydrohelix II",
+    "Anemohelix II",
+    "Pyrohelix II",
+    "Cryohelix II",
+    "Ionohelix II",
+    "Noctohelix II",
+    "Luminohelix II",
+];
+/// The display name of a `HELIX` row.
+pub fn helix_name(index: usize) -> &'static str {
+    HELIX_NAMES.get(index).copied().unwrap_or("Helix")
+}
+/// ENGINE-AUTHORED tier scale. The engine's Helix numbers are authored by SCH
+/// level with no tier term, so Helix II takes them times LandSandBoat's own
+/// tier II / tier I ratios: MP 78/26 (spell_list) and player base power
+/// 75/31 (damage_spell; LandSandBoat's Helix DoT power follows the hit, so the
+/// per-tick damage takes the same ratio). Casting time and the shared Helix
+/// recast stay the engine's.
+pub const HELIX_II_MP: (u16, u16) = (78, 26);
+pub const HELIX_II_POWER: (u16, u16) = (75, 31);
+fn tier_scaled(index: usize, value: u16, (num, den): (u16, u16)) -> u16 {
+    if (HELIX_II..HELIX.len()).contains(&index) {
+        (u32::from(value) * u32::from(num) / u32::from(den)) as u16
+    } else {
+        value
+    }
+}
+/// MP, initial potency and per-tick damage of `HELIX[index]` at a SCH level.
+pub fn helix_mp_of(index: usize, level: u8) -> u16 {
+    tier_scaled(index, helix_mp(level), HELIX_II_MP)
+}
+pub fn helix_potency_of(index: usize, level: u8) -> u16 {
+    tier_scaled(index, helix_potency(level), HELIX_II_POWER)
+}
+pub fn helix_dot_of(index: usize, level: u8) -> u16 {
+    tier_scaled(index, helix_dot(level), HELIX_II_POWER)
+}
 pub const HELIX_CASTING: u16 = 2 * 60;
 pub const HELIX_RECAST: u16 = 10 * 60;
 pub const HELIX_DOT_DURATION: u16 = 30 * 60;
@@ -639,14 +700,31 @@ fn main_tier(c: crate::jobs::Career, job: crate::jobs::Job, tiers: &[(u8, u8)]) 
 }
 /// Scholar Clear Mind trait (authored tiers 20/35/50/65: +1..+4 MP per
 /// resting pulse), main Scholar only; consumed by the shared rest MP bonus.
+/// Above 75 continued by the retail rise (`post75_traits::scaled`).
 pub fn clear_mind(c: crate::jobs::Career) -> u8 {
-    main_tier(c, crate::jobs::Job::Scholar, &CLEAR_MIND_TIERS)
+    crate::post75_traits::scaled_percent(
+        crate::post75_traits::id::CLEAR_MIND,
+        crate::jobs::Job::Scholar,
+        crate::melee_skills::career_level(c),
+        main_tier(c, crate::jobs::Job::Scholar, &CLEAR_MIND_TIERS),
+    )
 }
 pub const CLEAR_MIND_TIERS: [(u8, u8); 4] = [(20, 1), (35, 2), (50, 3), (65, 4)];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: Clear Mind +4 x15/12 at 76 and x18/12 at 96 (75 holds).
+    #[test]
+    fn clear_mind_continues_above_seventy_five() {
+        let sch = |l| {
+            clear_mind(crate::post75_traits::career_at(
+                crate::jobs::Job::Scholar,
+                l,
+            ))
+        };
+        assert_eq!([sch(75), sch(76), sch(95), sch(96)], [4, 5, 5, 6]);
+    }
     #[test]
     fn arts_discount_their_school_tax_the_other_and_round_trip() {
         assert_eq!(WHITE.len() + BLACK.len(), 65);
@@ -698,5 +776,50 @@ mod tests {
         }
         assert_eq!(fired, u32::from(HELIX_DOT_DURATION / HELIX_DOT_PERIOD));
         assert!(st.dot().is_none());
+    }
+
+    #[test]
+    fn helix_ii_rows_follow_the_level_99_table_and_scale_the_tier_one_numbers() {
+        use crate::jobs::Job;
+        // Each Helix II row is its tier-I row's element at the table's level.
+        for i in 0..8 {
+            let (one, two) = (HELIX[i], HELIX[HELIX_II + i]);
+            assert_eq!(two.0, 885 + i as u16);
+            assert_eq!(two.2, one.2, "{}", helix_name(HELIX_II + i));
+            assert_eq!(
+                Some(two.1),
+                crate::post75::spell_level(two.0, Job::Scholar),
+                "{}",
+                helix_name(HELIX_II + i)
+            );
+            assert_eq!(helix_name(HELIX_II + i), format!("{} II", helix_name(i)));
+        }
+        // Tier I and Kaustra keep the authored numbers at every level.
+        for level in 1..=99 {
+            for i in 0..HELIX_II {
+                assert_eq!(helix_mp_of(i, level), helix_mp(level));
+                assert_eq!(helix_potency_of(i, level), helix_potency(level));
+                assert_eq!(helix_dot_of(i, level), helix_dot(level));
+            }
+        }
+        // Helix II at 99: authored 69 MP / 218 hit / 29 per tick, times the
+        // LandSandBoat tier ratios (78/26 and 75/31).
+        let ii = HELIX_II + 3;
+        assert_eq!(helix_mp_of(ii, 99), 69 * 3);
+        assert_eq!(helix_potency_of(ii, 99), 218 * 75 / 31);
+        assert_eq!(helix_dot_of(ii, 99), 29 * 75 / 31);
+        assert!(helix_potency_of(ii, 99) > helix_potency_of(3, 99));
+        // A Helix II pending and on a target round-trips in the same record.
+        let mut st = State::default();
+        assert!(st.begin_helix(HELIX.len() - 1));
+        assert!(!st.begin_helix(HELIX.len()));
+        assert_eq!(State::decode(&st.encode().unwrap()).unwrap(), st);
+        st.set_dot(HelixDot {
+            index: (HELIX.len() - 1) as u8,
+            target: 9,
+            per: helix_dot_of(HELIX.len() - 1, 99),
+            remaining: HELIX_DOT_DURATION,
+        });
+        assert_eq!(State::decode(&st.encode().unwrap()).unwrap(), st);
     }
 }

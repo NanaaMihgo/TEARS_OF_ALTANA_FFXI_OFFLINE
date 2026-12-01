@@ -621,14 +621,31 @@ fn main_tier(c: crate::jobs::Career, job: crate::jobs::Job, tiers: &[(u8, u8)]) 
 /// Dancer Subtle Blow trait, main Dancer only; consumed by the shared player
 /// subtle blow. re788: the retail tiers (LandSandBoat's `traits`: 25/45/65,
 /// +5/+10/+15; the engine had 5/25/45/65 at 5/10/15/20).
+/// Above 75 the retail tier's own value (+20 at 86).
 pub fn subtle_blow(c: crate::jobs::Career) -> u8 {
-    main_tier(c, crate::jobs::Job::Dancer, &SUBTLE_BLOW_TIERS)
+    let to_75 = main_tier(c, crate::jobs::Job::Dancer, &SUBTLE_BLOW_TIERS);
+    if to_75 == 0 {
+        return 0;
+    }
+    crate::post75_traits::retail_or(
+        crate::post75_traits::id::SUBTLE_BLOW,
+        crate::jobs::Job::Dancer,
+        crate::melee_skills::career_level(c),
+        to_75.into(),
+    )
+    .min(100) as u8
 }
 pub const SUBTLE_BLOW_TIERS: [(u8, u8); 3] = [(25, 5), (45, 10), (65, 15)];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: Subtle Blow 15 -> the table's 20 at 86 (75 holds).
+    #[test]
+    fn subtle_blow_continues_above_seventy_five() {
+        let dnc = |l| subtle_blow(crate::post75_traits::career_at(crate::jobs::Job::Dancer, l));
+        assert_eq!([dnc(75), dnc(85), dnc(86), dnc(99)], [15, 15, 20, 20]);
+    }
     #[test]
     fn waltz_table_and_recast_codec() {
         for w in Waltz::ALL {

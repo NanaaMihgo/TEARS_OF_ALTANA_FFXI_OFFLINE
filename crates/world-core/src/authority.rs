@@ -134,6 +134,8 @@ mod native_retirement_actions;
 mod owned_victory_tests;
 #[cfg(test)]
 mod portable_state_tests;
+#[cfg(test)]
+mod post75_spell_tests;
 pub use ambient_actions::{retire_ambient_checkpoint, validate_ambient_checkpoint};
 pub use bard_actions::BardTarget;
 pub use bard_hostile_actions::retire_bard_hostile_checkpoint;
@@ -4394,7 +4396,7 @@ impl State {
         {
             return Some("Choose a fallen companion");
         }
-        if spell == crate::spellbook::Spell::Cura && friend.is_some() {
+        if crate::expansion_magic::cura(spell) && friend.is_some() {
             return Some("Cura is centered on you");
         }
         if spell == crate::spellbook::Spell::Esuna && friend.is_some() {
@@ -4539,6 +4541,9 @@ impl State {
                 | crate::spellbook::Spell::CuragaIII
                 | crate::spellbook::Spell::CuragaIV
                 | crate::spellbook::Spell::Cura
+                | crate::spellbook::Spell::CuragaV
+                | crate::spellbook::Spell::CuraII
+                | crate::spellbook::Spell::CuraIII
         ) {
             let center = self.friendly_position(friend).unwrap();
             let candidates = std::iter::once(None).chain(self.career.party().members().map(Some));
@@ -18495,7 +18500,9 @@ impl Authority {
                     .is_some_and(|o| !dragoon_actions::npc_targetable(state, o.npc_id()))
                 {
                     false
-                } else if cast.spell.expansion() && !cast.spell.ra() {
+                } else if cast.spell.expansion()
+                    && crate::expansion_magic::resolves_itself(cast.spell)
+                {
                     expansion_spells::resolve(state, cast)?
                 } else if crate::complete_magic::contains(cast.spell) {
                     complete_spells::resolve(state, cast)?
@@ -29332,7 +29339,7 @@ fn apply_area_damage_spell(
         || state.player.position.distance(center)
             > if cast.spell.ra() {
                 crate::expansion_magic::RA_RANGE
-            } else if cast.spell.elemental_area() {
+            } else if cast.spell.elemental_area() || crate::expansion_magic::ja(cast.spell) {
                 crate::elemental_area_magic::CAST_RANGE
             } else {
                 crate::party_magic::AREA_RADIUS
@@ -29396,7 +29403,10 @@ fn apply_area_damage_spell(
                     crate::pets::Target::Enemy(id),
                     cast.spell,
                 )
-                + if cast.spell.elemental_area() || cast.spell.ra() {
+                + if cast.spell.elemental_area()
+                    || cast.spell.ra()
+                    || crate::expansion_magic::ja(cast.spell)
+                {
                     i16::from(state.mixed.control.elemental_resistance_bonus(
                         &state.battle_group.controls,
                         id,
@@ -30162,7 +30172,7 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
         }
         return raised;
     }
-    let center_target = if cast.spell == crate::spellbook::Spell::Cura {
+    let center_target = if crate::expansion_magic::cura(cast.spell) {
         None
     } else {
         cast.friend
@@ -30177,6 +30187,9 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
             | crate::spellbook::Spell::CuragaIII
             | crate::spellbook::Spell::CuragaIV
             | crate::spellbook::Spell::Cura
+            | crate::spellbook::Spell::CuragaV
+            | crate::spellbook::Spell::CuraII
+            | crate::spellbook::Spell::CuraIII
     ) {
         std::iter::once(None)
             .chain(state.career.party().members().map(Some))
@@ -30200,7 +30213,7 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                             .is_none()
                 })
         });
-    let base_potency = if cast.spell == crate::spellbook::Spell::Cura {
+    let base_potency = if crate::expansion_magic::cura(cast.spell) {
         state
             .support_abilities
             .cura_potency(state.real_magic.potency(cast.spell))

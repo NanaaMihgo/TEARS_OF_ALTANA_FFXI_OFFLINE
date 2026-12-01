@@ -15,6 +15,23 @@
 //! potencies are the engine's own scale (documented per spell in [`entry`]).
 //! Learned from scrolls, as retail; available once additional magic is
 //! adopted (the shared catalog's own gate).
+//!
+//! The level 76-99 tiers of the engine's existing families (Cure VI, Curaga
+//! V, Cura II/III, Holy II, the tier V nukes, the -ja spells, Protect V,
+//! Regen V and Refresh II) behave as their family's lower tier does, with
+//! their own potency: the lower tier's engine potency scaled by
+//! LandSandBoat's own rise between the two tiers (the table's `power` /
+//! `gapower`). The nukes, Holy II and the -ja spells take the shared damage
+//! paths, the cures the shared party healing path; Protect V, Regen V and
+//! Refresh II keep their timers in this record's overlay as Shell V does.
+//!
+//! The record has two revisions. Revision 1 keys up to [`MAX_SPELLS`]
+//! learned spells by id and four overlay timers per actor; it is written
+//! whenever it can hold the state, so a save without the new tiers keeps its
+//! layout. Revision 2 (more than [`MAX_SPELLS`] learned spells, or a Protect
+//! V, Regen V or Refresh II timer) keeps knowledge as a bitset and recasts
+//! in [`SPELLS`] order, and every overlay timer in three bytes (Crusade's
+//! for the caster only).
 use crate::{
     campaign_magic::Entry,
     jobs::Job,
@@ -23,8 +40,9 @@ use crate::{
 use std::sync::OnceLock;
 
 pub const SOURCE: &str = include_str!("../content/lsb/expansion-magic.tsv");
-/// Append-only. The record is keyed by spell id, so the order is not saved.
-pub const SPELLS: [Spell; 19] = [
+/// Append-only. Revision 1 of the record is keyed by spell id; revision 2
+/// stores knowledge and recasts in this order, so it never changes.
+pub const SPELLS: [Spell; 39] = [
     Spell::ShellV,
     Spell::Baramnesia,
     Spell::Baramnesra,
@@ -44,6 +62,27 @@ pub const SPELLS: [Spell; 19] = [
     Spell::ThundaraII,
     Spell::Watera,
     Spell::WateraII,
+    // The level 76-99 tiers of the existing families.
+    Spell::CureVI,
+    Spell::CuragaV,
+    Spell::HolyII,
+    Spell::ProtectV,
+    Spell::FireV,
+    Spell::BlizzardV,
+    Spell::AeroV,
+    Spell::StoneV,
+    Spell::ThunderV,
+    Spell::WaterV,
+    Spell::RefreshII,
+    Spell::CuraII,
+    Spell::CuraIII,
+    Spell::Firaja,
+    Spell::Blizzaja,
+    Spell::Aeroja,
+    Spell::Stoneja,
+    Spell::Thundaja,
+    Spell::Waterja,
+    Spell::RegenV,
 ];
 const TICKS: u32 = 60;
 /// Engine Shell V: 300/1024 magic damage taken off (retail -29%); Shell IV is
@@ -79,11 +118,39 @@ pub enum Kind {
     Poison,
     /// A Geomancer -ra spell centred on the target.
     Ra,
+    /// Protect V on the party within 10 m.
+    Protect,
+    /// Refresh II on the caster or one party member.
+    Refresh,
+    /// Cure VI, Curaga V, Cura II and Cura III: the shared party healing
+    /// path, as Cure V, Curaga IV and Cura.
+    Heal,
+    /// A single-target nuke: the tier V elemental spells and Holy II take
+    /// the shared single-target damage path, as their tier IV / Holy.
+    Nuke,
+    /// A -ja spell: the shared area-damage path around the target, as -ga.
+    Ja,
 }
 pub fn kind(spell: Spell) -> Kind {
     match spell {
         Spell::ShellV => Kind::Shell,
-        Spell::RegenIV => Kind::Regen,
+        Spell::RegenIV | Spell::RegenV => Kind::Regen,
+        Spell::ProtectV => Kind::Protect,
+        Spell::RefreshII => Kind::Refresh,
+        Spell::CureVI | Spell::CuragaV | Spell::CuraII | Spell::CuraIII => Kind::Heal,
+        Spell::HolyII
+        | Spell::FireV
+        | Spell::BlizzardV
+        | Spell::AeroV
+        | Spell::StoneV
+        | Spell::ThunderV
+        | Spell::WaterV => Kind::Nuke,
+        Spell::Firaja
+        | Spell::Blizzaja
+        | Spell::Aeroja
+        | Spell::Stoneja
+        | Spell::Thundaja
+        | Spell::Waterja => Kind::Ja,
         Spell::Crusade => Kind::Crusade,
         Spell::Baramnesia | Spell::Baramnesra => Kind::Bar,
         Spell::AspirII => Kind::Aspir,
@@ -94,12 +161,46 @@ pub fn kind(spell: Spell) -> Kind {
 pub fn friendly(spell: Spell) -> bool {
     matches!(
         kind(spell),
-        Kind::Shell | Kind::Regen | Kind::Crusade | Kind::Bar
+        Kind::Shell
+            | Kind::Regen
+            | Kind::Crusade
+            | Kind::Bar
+            | Kind::Protect
+            | Kind::Refresh
+            | Kind::Heal
     )
 }
+/// Whether the spell resolves in `authority::expansion_spells` (its own
+/// effects); the others take the shared healing and damage paths.
+pub fn resolves_itself(spell: Spell) -> bool {
+    !matches!(kind(spell), Kind::Ra | Kind::Heal | Kind::Nuke | Kind::Ja)
+}
+/// A -ja spell (the shared area-damage path, as -ga).
+pub fn ja(spell: Spell) -> bool {
+    spell.expansion() && kind(spell) == Kind::Ja
+}
+/// A tier V nuke or Holy II (the shared single-target damage path).
+pub fn nuke(spell: Spell) -> bool {
+    spell.expansion() && kind(spell) == Kind::Nuke
+}
+/// Cure VI, Curaga V, Cura II or Cura III (the shared healing path).
+pub fn heal(spell: Spell) -> bool {
+    spell.expansion() && kind(spell) == Kind::Heal
+}
+/// Cura, Cura II or Cura III: centred on the caster, with Cura's misery bonus.
+pub fn cura(spell: Spell) -> bool {
+    matches!(spell, Spell::Cura | Spell::CuraII | Spell::CuraIII)
+}
 /// The overlay slot in `support_magic::Effects` that holds this spell's
-/// timer (Shell V, Regen IV, Crusade, Baramnesia/Baramnesra).
+/// timer: Shell V 0, Regen IV 1, Crusade 2, Baramnesia/Baramnesra 3,
+/// Protect V 4, Regen V 5, Refresh II 6.
 pub fn overlay(spell: Spell) -> Option<usize> {
+    match spell {
+        Spell::ProtectV => return Some(4),
+        Spell::RegenV => return Some(5),
+        Spell::RefreshII => return Some(6),
+        _ => {}
+    }
     match kind(spell) {
         Kind::Shell => Some(0),
         Kind::Regen => Some(1),
@@ -108,20 +209,34 @@ pub fn overlay(spell: Spell) -> Option<usize> {
         _ => None,
     }
 }
-/// Duration in ticks of an overlay effect.
+/// The overlay slot only the caster holds (Crusade).
+pub const SELF_SLOT: usize = 2;
+/// The overlay slots revision 1 of the record holds.
+pub const OVERLAY_V1: usize = 4;
+/// Duration in ticks of an overlay effect (Protect V as the Protect family,
+/// 1800 s; Regen V 60 s and Refresh II 150 s as LandSandBoat's).
 pub fn duration(spell: Spell) -> u32 {
     match kind(spell) {
-        Kind::Shell => 1800 * TICKS,
+        Kind::Shell | Kind::Protect => 1800 * TICKS,
         Kind::Regen => 60 * TICKS,
         Kind::Crusade => 300 * TICKS,
         Kind::Bar => 480 * TICKS,
+        Kind::Refresh => 150 * TICKS,
         _ => 0,
     }
 }
-/// Whether the spell reaches the caster's party (Shell V, Regen IV and
-/// Baramnesra: LandSandBoat AOE 4 / party target) or only the caster.
+/// Whether the spell reaches the caster's party (Shell V, Regen IV,
+/// Baramnesra, Protect V and Regen V: LandSandBoat AOE 4 / party target).
 pub fn party_area(spell: Spell) -> bool {
-    matches!(spell, Spell::ShellV | Spell::RegenIV | Spell::Baramnesra)
+    matches!(
+        spell,
+        Spell::ShellV | Spell::RegenIV | Spell::Baramnesra | Spell::ProtectV | Spell::RegenV
+    )
+}
+/// Whether the spell reaches only the caster (Crusade, Baramnesia); the
+/// others outside [`party_area`] take the chosen party member (Refresh II).
+pub fn self_only(spell: Spell) -> bool {
+    matches!(spell, Spell::Crusade | Spell::Baramnesia)
 }
 
 #[derive(Clone, Debug)]
@@ -226,9 +341,14 @@ fn effect(spell: Spell) -> Effect {
     match kind(spell) {
         Kind::Shell => Effect::MagicDefense,
         Kind::Regen => Effect::Regeneration,
+        Kind::Protect => Effect::Defense,
+        Kind::Refresh => Effect::Refresh,
+        Kind::Heal if spell == Spell::CureVI => Effect::RestoreHp,
+        Kind::Heal => Effect::RestorePartyHp,
         Kind::Aspir => Effect::AbsorbMp,
         Kind::Crusade | Kind::Bar | Kind::Poison => Effect::Enfeeble,
-        Kind::Ra => match row(spell).element {
+        Kind::Nuke if row(spell).element == 7 => Effect::LightDamage,
+        Kind::Ra | Kind::Nuke | Kind::Ja => match row(spell).element {
             1 => Effect::FireDamage,
             2 => Effect::IceDamage,
             3 => Effect::WindDamage,
@@ -239,7 +359,8 @@ fn effect(spell: Spell) -> Effect {
     }
 }
 /// Gil at the LandSandBoat shop that stocks the scroll (Ledericus for the
-/// -ra spells; Poisonga II has no LandSandBoat vendor: 0).
+/// -ra spells; Poisonga II and the level 76-99 tiers have no LandSandBoat
+/// vendor: 0).
 pub fn price(spell: Spell) -> u32 {
     match spell {
         Spell::ShellV => 135_945,
@@ -264,6 +385,23 @@ pub fn price(spell: Spell) -> u32 {
 }
 fn potency(spell: Spell) -> u16 {
     let r = row(spell);
+    if r.ga != 0 && kind(spell) != Kind::Ra {
+        // A level 76-99 tier: the engine's lower tier x LandSandBoat's rise.
+        let lower = Spell::decode(r.ga).expect("lower tier reference");
+        let base = if lower.expansion() {
+            potency(lower)
+        } else if lower.support() {
+            crate::support_magic::entry(lower).potency
+        } else if crate::party_magic::catalog()
+            .iter()
+            .any(|e| e.definition.spell == lower)
+        {
+            crate::party_magic::potency(lower)
+        } else {
+            crate::campaign_magic::entry(lower).potency
+        };
+        return (u32::from(base) * u32::from(r.power) / u32::from(r.ga_power.max(1))) as u16;
+    }
     match kind(spell) {
         Kind::Shell => SHELL_V_POWER,
         Kind::Regen => REGEN_IV_POWER,
@@ -274,6 +412,8 @@ fn potency(spell: Spell) -> u16 {
         Kind::Aspir => crate::control_magic::entry(Spell::Aspir).potency * 5 / 3,
         // Poisonga's tier (LandSandBoat: power 1 for both, 120 s against 90 s).
         Kind::Poison => crate::control_magic::entry(Spell::Poisonga).potency,
+        // Every level 76-99 tier names its lower tier (above).
+        Kind::Protect | Kind::Refresh | Kind::Heal | Kind::Nuke | Kind::Ja => 0,
         // The engine's same-element, same-tier -ga potency x LandSandBoat's
         // PC_POWER ratio (Fira 240 against Firaga 120 ...).
         Kind::Ra => {
@@ -367,24 +507,78 @@ pub fn identity() -> u64 {
     *ID.get_or_init(|| table_identity(SOURCE))
 }
 pub fn predecessors() -> &'static [u64] {
-    &[]
+    // re801's nineteen-spell table, before the level 76-99 tiers joined.
+    &[0xa541_1af5_2c1b_8a1e]
 }
 
 /// The saved record: magic `XSP1`, revision, table identity, learned spells
-/// with their recasts (keyed by id, up to [`MAX_SPELLS`]), the in-flight
-/// cast of an expansion spell, and the effect overlay timers of the party.
+/// with their recasts, the in-flight cast of an expansion spell, and the
+/// effect overlay timers of the party.
+///
+/// Revision 1: the learned spells keyed by id (up to [`MAX_SPELLS`], sorted)
+/// and four `u32` overlay timers per actor. Revision 2: a `u64` knowledge
+/// bitset in [`SPELLS`] order at byte 16, one `u16` recast per [`SPELLS`]
+/// slot from [`ENTRIES_AT`] (up to [`SLOTS`]), and the [`OVERLAY`] timers in
+/// three bytes each (slot by slot, every actor, but only the caster's for
+/// [`SELF_SLOT`]). The cast fields sit at [`CAST_AT`] in both.
 pub const RECORD_SIZE: usize = 320;
 pub const MAX_SPELLS: usize = 32;
 pub const ENTRIES_AT: usize = 32;
 pub const CAST_AT: usize = ENTRIES_AT + MAX_SPELLS * 4;
 pub const EFFECTS_AT: usize = CAST_AT + 16;
-pub const OVERLAY: usize = 4;
+/// The overlay slots (Shell V, Regen IV, Crusade, Baramnesia/Baramnesra,
+/// Protect V, Regen V, Refresh II).
+pub const OVERLAY: usize = 7;
 pub const ACTORS: usize = 7;
+/// Revision 2's knowledge capacity (the bitset and the recast words).
+pub const SLOTS: usize = 64;
+const _: () = assert!(SPELLS.len() <= SLOTS && ENTRIES_AT + SLOTS * 2 <= CAST_AT);
+/// The end of revision 1's overlay (every byte after it is zero).
+pub const EFFECTS_V1_END: usize = EFFECTS_AT + ACTORS * OVERLAY_V1 * 4;
+/// The end of revision 2's overlay (every byte after it is zero).
+pub const EFFECTS_V2_END: usize = EFFECTS_AT + ((OVERLAY - 1) * ACTORS + 1) * 3;
+const _: () = assert!(EFFECTS_V2_END <= RECORD_SIZE);
+/// The largest overlay timer revision 2 holds.
+pub const TIMER_V2_MAX: u32 = 0x00ff_ffff;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// Where revision 2 keeps actor `t`'s timer of overlay `slot` (`None` for a
+/// companion's [`SELF_SLOT`]).
+pub fn overlay_v2_at(t: usize, slot: usize) -> Option<usize> {
+    if slot == SELF_SLOT && t != 0 {
+        return None;
+    }
+    let before = (0..slot)
+        .map(|s| if s == SELF_SLOT { 1 } else { ACTORS })
+        .sum::<usize>();
+    let within = if slot == SELF_SLOT { 0 } else { t };
+    Some(EFFECTS_AT + (before + within) * 3)
+}
+
+/// The record revision a learned book needs (1 when revision 1 holds it).
+pub fn revision_for(book: Book, overlay: &[[u32; OVERLAY]; ACTORS]) -> u32 {
+    if book.learned().count() <= MAX_SPELLS
+        && overlay
+            .iter()
+            .all(|row| row[OVERLAY_V1..].iter().all(|t| *t == 0))
+    {
+        1
+    } else {
+        2
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Book {
-    learned: u32,
+    learned: u64,
     recasts: [u16; SPELLS.len()],
+}
+impl Default for Book {
+    fn default() -> Self {
+        Self {
+            learned: 0,
+            recasts: [0; SPELLS.len()],
+        }
+    }
 }
 fn slot(spell: Spell) -> Option<usize> {
     SPELLS.iter().position(|s| *s == spell)
@@ -433,11 +627,21 @@ impl Book {
         }
         Ok(())
     }
-    /// Writes the header and the learned entries (sorted by id).
-    pub(crate) fn encode_into(self, b: &mut [u8; RECORD_SIZE]) {
+    /// Writes the header and the learned spells in `revision`'s layout
+    /// (revision 1: entries sorted by id; revision 2: bitset and recasts in
+    /// [`SPELLS`] order).
+    pub(crate) fn encode_into(self, b: &mut [u8; RECORD_SIZE], revision: u32) {
         b[..4].copy_from_slice(b"XSP1");
-        b[4..8].copy_from_slice(&1u32.to_le_bytes());
+        b[4..8].copy_from_slice(&revision.to_le_bytes());
         b[8..16].copy_from_slice(&identity().to_le_bytes());
+        if revision == 2 {
+            b[16..24].copy_from_slice(&self.learned.to_le_bytes());
+            for (i, r) in self.recasts.into_iter().enumerate() {
+                let at = ENTRIES_AT + i * 2;
+                b[at..at + 2].copy_from_slice(&r.to_le_bytes());
+            }
+            return;
+        }
         let mut learned: Vec<Spell> = self.learned().collect();
         learned.sort_unstable_by_key(|s| *s as u16);
         b[16..20].copy_from_slice(&(learned.len() as u32).to_le_bytes());
@@ -447,16 +651,43 @@ impl Book {
             b[at + 2..at + 4].copy_from_slice(&self.remaining(s).to_le_bytes());
         }
     }
+    /// The record's revision (1 or 2), or an error for any other.
+    pub fn revision(b: &[u8]) -> Result<u32, String> {
+        if b.len() != RECORD_SIZE || &b[..4] != b"XSP1" {
+            return Err("Unknown expansion spell record revision; preserve save".into());
+        }
+        match u32::from_le_bytes(b[4..8].try_into().unwrap()) {
+            r @ (1 | 2) => Ok(r),
+            _ => Err("Unknown expansion spell record revision; preserve save".into()),
+        }
+    }
     pub(crate) fn decode_from(b: &[u8]) -> Result<Self, String> {
-        if b.len() != RECORD_SIZE
-            || &b[..4] != b"XSP1"
-            || b[4..8] != 1u32.to_le_bytes()
-            || {
-                let id = u64::from_le_bytes(b[8..16].try_into().unwrap());
-                id != identity() && !predecessors().contains(&id)
+        let revision = Self::revision(b)?;
+        let id = u64::from_le_bytes(b[8..16].try_into().unwrap());
+        if id != identity() && !predecessors().contains(&id) {
+            return Err("Unknown expansion spell record revision; preserve save".into());
+        }
+        if revision == 2 {
+            if b[24..ENTRIES_AT].iter().any(|v| *v != 0)
+                || b[ENTRIES_AT + SPELLS.len() * 2..CAST_AT]
+                    .iter()
+                    .any(|v| *v != 0)
+            {
+                return Err("Unknown expansion spell record revision; preserve save".into());
             }
-            || b[20..ENTRIES_AT].iter().any(|v| *v != 0)
-        {
+            let learned = u64::from_le_bytes(b[16..24].try_into().unwrap());
+            let mut book = Self {
+                learned,
+                ..Self::default()
+            };
+            for (i, r) in book.recasts.iter_mut().enumerate() {
+                let at = ENTRIES_AT + i * 2;
+                *r = u16::from_le_bytes(b[at..at + 2].try_into().unwrap());
+            }
+            book.validate()?;
+            return Ok(book);
+        }
+        if b[20..ENTRIES_AT].iter().any(|v| *v != 0) {
             return Err("Unknown expansion spell record revision; preserve save".into());
         }
         let count = u32::from_le_bytes(b[16..20].try_into().unwrap()) as usize;
@@ -493,7 +724,7 @@ mod tests {
     use super::*;
     #[test]
     fn the_table_matches_the_catalog_and_landsandboat_levels() {
-        assert_eq!(rows().len(), 19);
+        assert_eq!(rows().len(), 39);
         assert_eq!(Job::ROSTER[20], Job::Geomancer);
         assert_eq!(Job::ROSTER[21], Job::RuneFencer);
         assert_eq!(level(Spell::ShellV, Job::RuneFencer), Some(90));
@@ -525,7 +756,7 @@ mod tests {
         assert!(book.learn(Spell::ShellV));
         book.set_recast(Spell::Watera, 12);
         let mut b = [0u8; RECORD_SIZE];
-        book.encode_into(&mut b);
+        book.encode_into(&mut b, 1);
         assert_eq!(u16::from_le_bytes([b[32], b[33]]), 52);
         assert_eq!(u16::from_le_bytes([b[36], b[37]]), 838);
         assert_eq!(Book::decode_from(&b).unwrap(), book);
@@ -541,5 +772,103 @@ mod tests {
         let mut bad = b;
         bad[16] = 1; // a trailing entry
         assert!(Book::decode_from(&bad).is_err());
+    }
+    #[test]
+    fn revision_two_holds_every_spell_and_the_new_overlay() {
+        let mut book = Book::default();
+        for s in SPELLS {
+            book.learn(s);
+        }
+        book.set_recast(Spell::RegenV, 7);
+        let mut overlay = [[0u32; OVERLAY]; ACTORS];
+        assert_eq!(revision_for(book, &overlay), 2, "39 spells > 32 entries");
+        let mut b = [0u8; RECORD_SIZE];
+        book.encode_into(&mut b, 2);
+        assert_eq!(Book::revision(&b), Ok(2));
+        assert_eq!(Book::decode_from(&b).unwrap(), book);
+        let mut bad = b;
+        bad[16 + 7] |= 0x80; // knowledge past the table
+        assert!(Book::decode_from(&bad).is_err());
+        let mut bad = b;
+        bad[4] = 3;
+        assert!(Book::revision(&bad).is_err());
+        // A Protect V timer alone needs revision 2; Shell V does not.
+        let mut few = Book::default();
+        few.learn(Spell::ShellV);
+        overlay[0][0] = duration(Spell::ShellV);
+        assert_eq!(revision_for(few, &overlay), 1);
+        overlay[3][4] = duration(Spell::ProtectV);
+        assert_eq!(revision_for(few, &overlay), 2);
+        // The revision 2 overlay slots never overlap and fit the record.
+        let mut seen = std::collections::BTreeSet::new();
+        for t in 0..ACTORS {
+            for slot in 0..OVERLAY {
+                if let Some(at) = overlay_v2_at(t, slot) {
+                    assert!(seen.insert(at) && at + 3 <= EFFECTS_V2_END);
+                }
+            }
+        }
+        assert_eq!(seen.len(), (OVERLAY - 1) * ACTORS + 1);
+        assert!(SPELLS.iter().all(|s| duration(*s) <= TIMER_V2_MAX));
+    }
+    #[test]
+    fn the_level_76_99_tiers_scale_their_lower_tier_by_landsandboats_rise() {
+        let scaled = |lower: u16, power: u32, from: u32| (u32::from(lower) * power / from) as u16;
+        let campaign = |s| crate::campaign_magic::entry(s).potency;
+        assert_eq!(
+            entry(Spell::FireV).potency,
+            scaled(campaign(Spell::FireIV), 785, 472)
+        );
+        assert_eq!(
+            entry(Spell::CureVI).potency,
+            scaled(campaign(Spell::CureV), 1010, 780)
+        );
+        assert_eq!(
+            entry(Spell::CuragaV).potency,
+            scaled(crate::party_magic::potency(Spell::CuragaIV), 600, 450)
+        );
+        assert_eq!(
+            entry(Spell::CuraIII).potency,
+            scaled(crate::party_magic::potency(Spell::Cura), 340, 65)
+        );
+        assert_eq!(entry(Spell::HolyII).potency, campaign(Spell::Holy) * 2);
+        assert_eq!(
+            entry(Spell::Firaja).potency,
+            scaled(campaign(Spell::FiragaIII), 902, 589)
+        );
+        assert_eq!(
+            entry(Spell::ProtectV).potency,
+            scaled(
+                crate::support_magic::entry(Spell::ProtectIV).potency,
+                220,
+                140
+            )
+        );
+        assert_eq!(entry(Spell::RefreshII).potency, 6);
+        assert_eq!(entry(Spell::RegenV).potency, 40);
+        // Each tier is stronger than the one below it, and its family's.
+        for (high, low) in [
+            (Spell::BlizzardV, Spell::BlizzardIV),
+            (Spell::AeroV, Spell::AeroIV),
+            (Spell::StoneV, Spell::StoneIV),
+            (Spell::ThunderV, Spell::ThunderIV),
+            (Spell::WaterV, Spell::WaterIV),
+            (Spell::Thundaja, Spell::ThundagaIII),
+            (Spell::Waterja, Spell::WatergaIII),
+        ] {
+            assert!(entry(high).potency > campaign(low), "{high:?}");
+            assert_eq!(
+                definition(high).effect,
+                campaign_def(low).effect,
+                "{high:?}"
+            );
+        }
+        assert!(Spell::Waterja.area_damage() && !friendly(Spell::FireV));
+        assert!(friendly(Spell::CureVI) && !resolves_itself(Spell::CureVI));
+        assert!(resolves_itself(Spell::ProtectV) && party_area(Spell::ProtectV));
+        assert!(!party_area(Spell::RefreshII) && !self_only(Spell::RefreshII));
+    }
+    fn campaign_def(s: Spell) -> &'static Definition {
+        crate::campaign_magic::definition(s)
     }
 }

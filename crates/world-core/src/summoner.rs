@@ -1,5 +1,6 @@
 //! Pre-June2010 summoning controls and paid master receipts. Magnitudes are
 //! explicit offline policies; no decode, dismissal or travel grants resources.
+use crate::post75_traits::{self, id};
 use crate::{
     jobs::{Career, Job},
     pets,
@@ -295,26 +296,32 @@ pub fn skill_cap(level: u8) -> u16 {
         crate::melee_skills::grade_cap("A", level)
     }
 }
+/// Above 75 each family here continues its level-75 magnitude by the retail
+/// rise (`post75_traits::scaled`).
 pub fn max_mp_percent(level: u8) -> u16 {
-    match level {
+    let base = match level {
         0..=9 => 0,
         10..=29 => 10,
         30..=49 => 20,
         50..=69 => 30,
         _ => 40,
-    }
+    };
+    post75_traits::scaled(id::MAX_MP_BOOST, Job::Summoner, level, base, 100) as u16
 }
 /// Authored 10% per tier at the retail levels; re788 adds the fifth tier at
 /// 70 (LandSandBoat's `traits`: Clear Mind V).
 pub fn clear_mind_percent(level: u8) -> u16 {
-    10 * u16::from(crate::retail_traits::rank_at(
-        crate::jobs::Job::Summoner,
-        level,
-        crate::retail_traits::Trait::ClearMind,
-    ))
+    let base = 10
+        * u16::from(crate::retail_traits::rank_at(
+            crate::jobs::Job::Summoner,
+            level,
+            crate::retail_traits::Trait::ClearMind,
+        ));
+    post75_traits::scaled(id::CLEAR_MIND, Job::Summoner, level, base.into(), 100) as u16
 }
 pub fn auto_refresh(level: u8) -> u16 {
-    u16::from(level >= 25)
+    let base = u16::from(level >= 25);
+    post75_traits::scaled(id::AUTO_REFRESH, Job::Summoner, level, base.into(), 50) as u16
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UseContext {
@@ -654,7 +661,8 @@ impl State {
         self.refresh_phase -= 1;
         if self.refresh_phase == 0 {
             self.refresh_phase = PULSE;
-            1
+            // 1 MP to 89; Auto Refresh II (90) doubles it.
+            auto_refresh(native_level(c))
         } else {
             0
         }
@@ -1332,6 +1340,28 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        // Max MP Boost 40% x80/60 at 76, x100/60 at 96.
+        let mp = max_mp_percent;
+        assert_eq!([mp(75), mp(76), mp(95), mp(96)], [40, 53, 53, 66]);
+        // Clear Mind 50% x18/15 at 91; Auto Refresh 1 -> 2 MP at 90.
+        let cm = clear_mind_percent;
+        assert_eq!([cm(75), cm(90), cm(91)], [50, 50, 60]);
+        assert_eq!(
+            [auto_refresh(75), auto_refresh(89), auto_refresh(90)],
+            [1, 1, 2]
+        );
+        let pulse = |l| {
+            let c = post75_traits::career_at(Job::Summoner, l);
+            let mut s = State::default();
+            (0..PULSE).map(|_| s.refresh_pulse(c, true)).sum::<u16>()
+        };
+        assert_eq!([pulse(89), pulse(90)], [1, 2]);
+        let c = post75_traits::career_at(Job::Summoner, 96);
+        assert_eq!(max_mp_percent(native_level(c)), 66);
+    }
     fn career(level: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(Job::Summoner, crate::campaign::Campaign::SanDoria)

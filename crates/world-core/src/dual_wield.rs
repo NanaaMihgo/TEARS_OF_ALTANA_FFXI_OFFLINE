@@ -7,7 +7,9 @@
 //! certified pre-2010 values: Ninja learns Dual Wield I/II/III/IV at levels
 //! 10/25/45/65 (10/15/25/30% delay reduction), as main or support job. The
 //! offhand strike reuses the round's main-hand damage. Ninja stays gated, so
-//! ordinary careers never reach this.
+//! ordinary careers never reach this below 76. Above 75 the main job's
+//! LandSandBoat tiers (`content/lsb/traits-99.tsv`) apply: Ninja V at 85,
+//! Thief 83/90/98 and Dancer 80.
 use crate::{
     inventory::{Bag, Item},
     jobs::{Career, Job},
@@ -44,7 +46,19 @@ pub fn reduction(career: Career) -> u16 {
         .flatten()
         .filter(|(job, _)| *job == Job::Ninja)
         .map_or(0, |(_, level)| level);
-    level_reduction(main.max(sub))
+    let ninja = level_reduction(main.max(sub));
+    // Above 75 the main job's retail tier (LandSandBoat's own values, as the
+    // ranks above): Ninja's fifth, and Thief's and Dancer's, which the
+    // engine first grants there.
+    match career.main() {
+        Some(job) => crate::post75_traits::retail_or(
+            crate::post75_traits::id::DUAL_WIELD,
+            job,
+            crate::melee_skills::career_level(career),
+            ninja,
+        ),
+        None => ninja,
+    }
 }
 
 /// A one-handed, non-hand-to-hand melee weapon (structural; no job check).
@@ -79,6 +93,24 @@ pub fn cycle(career: Career, bag: Bag) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: Ninja's fifth rank, and Thief's and Dancer's ranks,
+    /// at the table's levels and values (75 holds).
+    #[test]
+    fn dual_wield_continues_above_seventy_five() {
+        let at = |job, l| reduction(crate::post75_traits::career_at(job, l));
+        let nin = |l| at(Job::Ninja, l);
+        assert_eq!([nin(75), nin(84), nin(85)], [30, 30, 35]);
+        let thf = |l| at(Job::Thief, l);
+        assert_eq!(
+            [thf(75), thf(82), thf(83), thf(90), thf(98)],
+            [0, 0, 10, 15, 25]
+        );
+        let dnc = |l| at(Job::Dancer, l);
+        assert_eq!([dnc(79), dnc(80)], [0, 30]);
+        assert_eq!(at(Job::Warrior, 99), 0);
+        let thief = crate::post75_traits::career_at(Job::Thief, 83);
+        assert!(sub_allowed(thief, Item::BronzeKnife));
+    }
     #[test]
     fn dual_wield_ranks_and_structural_offhand_weapons() {
         assert_eq!(level_reduction(9), 0);

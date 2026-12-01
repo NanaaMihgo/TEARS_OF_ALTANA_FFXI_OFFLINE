@@ -1338,13 +1338,15 @@ impl State {
     /// knowledge, recasts, an expansion spell's cast fields (the additional
     /// record then holds an idle cast) and the party's effect overlay.
     pub fn encode_expansion(self) -> Result<[u8; crate::expansion_magic::RECORD_SIZE], String> {
-        use crate::expansion_magic::{CAST_AT, EFFECTS_AT, RECORD_SIZE};
+        use crate::expansion_magic::{CAST_AT, EFFECTS_AT, OVERLAY_V1, RECORD_SIZE};
         self.validate()?;
         let mut b = [0; RECORD_SIZE];
         if !self.expansion_used() {
             return Ok(b);
         }
-        self.expansion.encode_into(&mut b);
+        let rows = self.effects.overlay_rows();
+        let revision = crate::expansion_magic::revision_for(self.expansion, &rows);
+        self.expansion.encode_into(&mut b, revision);
         if self.spell.is_some_and(Spell::expansion) {
             b[CAST_AT] = self.event as u8;
             b[CAST_AT + 1] = u8::from(self.free);
@@ -1358,30 +1360,43 @@ impl State {
             b[CAST_AT + 12..CAST_AT + 16]
                 .copy_from_slice(&self.target.map_or(0, Opponent::area_id).to_le_bytes());
         }
-        for (t, row) in self.effects.overlay_rows().into_iter().enumerate() {
+        for (t, row) in rows.into_iter().enumerate() {
             for (slot, timer) in row.into_iter().enumerate() {
-                let at = EFFECTS_AT + (t * crate::expansion_magic::OVERLAY + slot) * 4;
-                b[at..at + 4].copy_from_slice(&timer.to_le_bytes());
+                if revision == 1 {
+                    if slot < OVERLAY_V1 {
+                        let at = EFFECTS_AT + (t * OVERLAY_V1 + slot) * 4;
+                        b[at..at + 4].copy_from_slice(&timer.to_le_bytes());
+                    }
+                } else if let Some(at) = crate::expansion_magic::overlay_v2_at(t, slot) {
+                    b[at..at + 3].copy_from_slice(&timer.to_le_bytes()[..3]);
+                }
             }
         }
         Ok(b)
     }
     pub fn decode_expansion(mut prefix: Self, b: &[u8]) -> Result<Self, String> {
-        use crate::expansion_magic::{ACTORS, CAST_AT, EFFECTS_AT, OVERLAY, RECORD_SIZE};
+        use crate::expansion_magic::{
+            Book, CAST_AT, EFFECTS_AT, EFFECTS_V1_END, EFFECTS_V2_END, OVERLAY, OVERLAY_V1,
+            RECORD_SIZE,
+        };
         if b.len() != RECORD_SIZE {
             return Err("Invalid expansion spell record length".into());
         }
         if b.iter().all(|v| *v == 0) {
             return Ok(prefix);
         }
-        let book = crate::expansion_magic::Book::decode_from(b)?;
+        let revision = Book::revision(b)?;
+        let book = Book::decode_from(b)?;
+        let end = if revision == 1 {
+            EFFECTS_V1_END
+        } else {
+            EFFECTS_V2_END
+        };
         if !prefix.additional.enabled()
             || prefix.expansion.used()
             || prefix.effects.overlay_used()
             || b[CAST_AT + 9..CAST_AT + 12].iter().any(|v| *v != 0)
-            || b[EFFECTS_AT + ACTORS * OVERLAY * 4..]
-                .iter()
-                .any(|v| *v != 0)
+            || b[end..].iter().any(|v| *v != 0)
         {
             return Err("Conflicting expansion spell owner; preserve save".into());
         }
@@ -1389,8 +1404,14 @@ impl State {
         let mut rows = [[0u32; OVERLAY]; 7];
         for (t, row) in rows.iter_mut().enumerate() {
             for (slot, timer) in row.iter_mut().enumerate() {
-                let at = EFFECTS_AT + (t * OVERLAY + slot) * 4;
-                *timer = u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+                if revision == 1 {
+                    if slot < OVERLAY_V1 {
+                        let at = EFFECTS_AT + (t * OVERLAY_V1 + slot) * 4;
+                        *timer = u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+                    }
+                } else if let Some(at) = crate::expansion_magic::overlay_v2_at(t, slot) {
+                    *timer = u32::from_le_bytes([b[at], b[at + 1], b[at + 2], 0]);
+                }
             }
         }
         prefix.effects.set_overlay_rows(rows);

@@ -5,6 +5,7 @@
 //! Auto Refresh pulse. The authority gates both Invincible and the six original
 //! specials against both paid timers, so changing jobs cannot bypass payment.
 use crate::jobs::{Career, Job};
+use crate::post75_traits::{self, id};
 
 pub const SOURCE: &str = include_str!("../content/campaign/paladin.txt");
 pub const RECORD_SIZE: usize = 96;
@@ -652,31 +653,47 @@ fn tiers(c: Career, levels: &[u8]) -> u16 {
 pub fn defense_bonus(c: Career) -> u16 {
     defense_bonus_for(Job::Paladin, level(c, false))
 }
+/// Authored 5% per tier to 75; above 75 continued by the retail rise
+/// (`post75_traits::scaled`).
 pub fn defense_bonus_for(job: Job, level: u8) -> u16 {
     if job == Job::Paladin {
-        [10, 30, 50, 70].into_iter().filter(|l| level >= *l).count() as u16 * 5
+        let base = [10, 30, 50, 70].into_iter().filter(|l| level >= *l).count() as u32 * 5;
+        post75_traits::scaled(id::DEFENSE_BONUS, job, level, base, 100) as u16
     } else {
         0
     }
 }
-/// re788: retail levels (LandSandBoat 20/40/60/75), the authored 20% per tier.
+/// re788: retail levels (LandSandBoat 20/40/60/75), the authored 20% per tier;
+/// above 75 continued by the retail rise.
 pub fn sleep_resistance(c: Career) -> u8 {
     let levels =
         crate::retail_traits::levels(Job::Paladin, crate::retail_traits::Trait::ResistSleep);
-    (tiers(c, &levels) * 20) as u8
+    let base = (tiers(c, &levels) * 20) as u8;
+    post75_traits::scaled_percent(id::RESIST_SLEEP, Job::Paladin, level(c, false), base)
 }
 pub fn undead_killer(c: Career) -> u8 {
     if level(c, false) >= 5 {
-        10
+        post75_traits::scaled_percent(id::UNDEAD_KILLER, Job::Paladin, level(c, false), 10)
     } else {
         0
     }
 }
-/// re788: retail levels (LandSandBoat 25/50/75), the authored 10 TP per tier.
+/// re788: retail levels (LandSandBoat 25/50/75), the authored 10 TP per tier
+/// (LandSandBoat's own values). Above 75 the main job's retail tier applies:
+/// Paladin's fourth, and Warrior's and Red Mage's, which arrive above 75.
 pub fn shield_mastery_tp(c: Career) -> u16 {
     let levels =
         crate::retail_traits::levels(Job::Paladin, crate::retail_traits::Trait::ShieldMastery);
-    tiers(c, &levels) * 10
+    let native = tiers(c, &levels) * 10;
+    match c.main() {
+        Some(job) => post75_traits::retail_or(
+            id::SHIELD_MASTERY,
+            job,
+            crate::melee_skills::career_level(c),
+            native,
+        ),
+        None => native,
+    }
 }
 pub fn auto_refresh(c: Career) -> u16 {
     u16::from(level(c, false) >= 35)
@@ -713,6 +730,34 @@ mod tests {
             ready: true,
             ..Default::default()
         }
+    }
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        let at = |job, l| crate::post75_traits::career_at(job, l);
+        let pld = |l| at(Job::Paladin, l);
+        // Defense Bonus: authored 20% at 75, x60/48 at 76, x72/48 at 91.
+        assert_eq!(defense_bonus(pld(75)), 20);
+        assert_eq!(defense_bonus(pld(76)), 25);
+        assert_eq!(defense_bonus(pld(90)), 25);
+        assert_eq!(defense_bonus(pld(91)), 30);
+        // Resist Sleep: 80% at 75, x30/25 at 81.
+        assert_eq!(sleep_resistance(pld(80)), 80);
+        assert_eq!(sleep_resistance(pld(81)), 96);
+        // Undead Killer: 10% to 85, x10/8 at 86.
+        assert_eq!(undead_killer(pld(85)), 10);
+        assert_eq!(undead_killer(pld(86)), 12);
+        // Shield Mastery: 30 TP at 75, the table's 40 at 96.
+        assert_eq!(shield_mastery_tp(pld(95)), 30);
+        assert_eq!(shield_mastery_tp(pld(96)), 40);
+        // Warrior (80/87/94) and Red Mage (87/97) gain it above 75.
+        let war = |l| shield_mastery_tp(at(Job::Warrior, l));
+        assert_eq!(
+            [war(75), war(79), war(80), war(87), war(94)],
+            [0, 0, 10, 20, 30]
+        );
+        let rdm = |l| shield_mastery_tp(at(Job::RedMage, l));
+        assert_eq!([rdm(86), rdm(87), rdm(97)], [0, 10, 20]);
     }
     #[test]
     fn catalog_is_bound_and_preserves_engine_identifiers() {

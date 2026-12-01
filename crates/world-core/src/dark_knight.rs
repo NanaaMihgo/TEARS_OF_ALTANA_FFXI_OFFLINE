@@ -5,6 +5,7 @@
 //! nonzero physical impact, and pass actual damage to Blood Weapon. Neither a
 //! preview nor a refused request spends HP. Paid timers survive effect cleanup.
 use crate::jobs::{Career, Job};
+use crate::post75_traits::{self, id};
 
 pub const SOURCE: &str = include_str!("../content/campaign/dark-knight.txt");
 pub const RECORD_SIZE: usize = 96;
@@ -701,36 +702,40 @@ fn eye_max_hp(base: u16) -> u16 {
 }
 
 /// Flat points, not a percentage. The consumer chooses max(main, support) once.
+/// Above 75 the retail tiers (LandSandBoat's own values, as these) apply.
 pub fn attack_bonus_for(job: Job, level: u8) -> u16 {
     if job != Job::DarkKnight {
         return 0;
     }
-    [(10, 10), (30, 22), (50, 35), (70, 48)]
+    let to_75 = [(10, 10), (30, 22), (50, 35), (70, 48)]
         .into_iter()
         .filter(|(minimum, _)| level >= *minimum)
         .map(|(_, bonus)| bonus)
         .max()
-        .unwrap_or(0)
+        .unwrap_or(0);
+    post75_traits::retail_or(id::ATTACK_BONUS, job, level, to_75)
 }
 pub fn attack_bonus(c: Career) -> u16 {
     attack_bonus_for(Job::DarkKnight, level(c, false))
 }
+/// The authored 20% per tier; above 75 continued by the retail rise.
 pub fn paralysis_resistance_for(job: Job, level: u8) -> u8 {
     if job != Job::DarkKnight {
         return 0;
     }
-    [20, 40, 60, 75]
+    let base = [20, 40, 60, 75]
         .into_iter()
         .filter(|minimum| level >= *minimum)
         .count() as u8
-        * 20
+        * 20;
+    post75_traits::scaled_percent(id::RESIST_PARALYZE, job, level, base)
 }
 pub fn paralysis_resistance(c: Career) -> u8 {
     paralysis_resistance_for(Job::DarkKnight, level(c, false))
 }
 pub fn arcana_killer_for(job: Job, level: u8) -> u8 {
     if job == Job::DarkKnight && level >= 25 {
-        10
+        post75_traits::scaled_percent(id::ARCANA_KILLER, job, level, 10)
     } else {
         0
     }
@@ -742,6 +747,25 @@ pub fn arcana_killer(c: Career) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        let drk = Job::DarkKnight;
+        let atk = |l| attack_bonus_for(drk, l);
+        assert_eq!(
+            [atk(75), atk(76), atk(83), atk(91), atk(99)],
+            [48, 60, 72, 84, 96]
+        );
+        assert_eq!(attack_bonus(post75_traits::career_at(drk, 99)), 96);
+        assert_eq!(paralysis_resistance_for(drk, 80), 80);
+        assert_eq!(paralysis_resistance_for(drk, 81), 96);
+        assert_eq!(paralysis_resistance(post75_traits::career_at(drk, 81)), 96);
+        assert_eq!(arcana_killer_for(drk, 85), 10);
+        assert_eq!(arcana_killer_for(drk, 86), 12);
+        assert_eq!(arcana_killer(post75_traits::career_at(drk, 99)), 12);
+        assert_eq!(attack_bonus_for(Job::Warrior, 99), 0);
+    }
 
     fn career(job: Job, level: u8) -> Career {
         let mut career =

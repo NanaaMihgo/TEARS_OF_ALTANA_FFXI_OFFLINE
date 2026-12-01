@@ -13,7 +13,7 @@ use crate::spellbook::{Scroll, Spell};
 
 /// The re796 fixture's `job` at `level` up to 99 (the level limit opened
 /// through every Beyond quest, the re794 way).
-fn expansion_99(job: Job, level: u8) -> Authority {
+pub(super) fn expansion_99(job: Job, level: u8) -> Authority {
     if level <= 75 {
         return expansion_at(job, level, None);
     }
@@ -48,7 +48,7 @@ fn expansion_99(job: Job, level: u8) -> Authority {
 
 /// Adopts additional magic (the shared catalog's gate) as the existing
 /// additional-magic fixtures do.
-fn with_additional(h: &mut Authority) {
+pub(super) fn with_additional(h: &mut Authority) {
     h.state.absorption_available = true;
     h.state.additional_available = true;
     let career = h.state.career;
@@ -58,7 +58,7 @@ fn with_additional(h: &mut Authority) {
     assert!(h.state.real_magic.additional_enabled());
 }
 
-fn learn(h: &mut Authority, scroll: Scroll) {
+pub(super) fn learn(h: &mut Authority, scroll: Scroll) {
     assert!(h.state.inventory.add(scroll.item(), 1));
     let journey = h.state.journey;
     let mut career = h.state.career;
@@ -70,7 +70,7 @@ fn learn(h: &mut Authority, scroll: Scroll) {
     h.state.career = career;
 }
 
-fn cast_real(h: &mut Authority, spell: Spell) {
+pub(super) fn cast_real(h: &mut Authority, spell: Spell) {
     assert_eq!(h.state.real_spell_blocker(spell), None, "{spell:?}");
     assert!(send(h, Command::CastReal(spell)), "{spell:?}");
     wait(h, u64::from(spell.definition().casting_ticks) + 2);

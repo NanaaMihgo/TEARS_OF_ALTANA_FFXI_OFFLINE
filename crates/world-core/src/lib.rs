@@ -272,6 +272,7 @@ pub mod support_job;
 
 pub mod party_battle;
 pub mod post75;
+pub mod post75_traits;
 /// re823: Trust alter egos and character companions (TRU1).
 pub mod trust;
 pub mod trust_combat;

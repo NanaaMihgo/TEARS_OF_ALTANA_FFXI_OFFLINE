@@ -1,5 +1,6 @@
 //! Authored pre-June2010 Beastmaster. Authority owns actual supplies, geometry,
 //! paid random draws and impacts. These records never grant a pet or resources.
+use crate::post75_traits::{self, id};
 use crate::{
     enemies::Reference,
     jobs::{Career, Job},
@@ -2276,28 +2277,31 @@ fn pet_cleanse(pet: pets::State, mask: u16) -> u16 {
     .fold(0, |m, s| m | 1 << s as u8)
 }
 pub fn killer(c: Career, m: Merits, family: Family) -> u8 {
-    let threshold = match family {
-        Family::Vermin => 10,
-        Family::Bird => 20,
-        Family::Amorph => 30,
-        Family::Lizard => 40,
-        Family::Aquan => 50,
-        Family::Plantoid => 60,
-        Family::Beast => 70,
+    let (threshold, trait_id) = match family {
+        Family::Vermin => (10, id::VERMIN_KILLER),
+        Family::Bird => (20, id::BIRD_KILLER),
+        Family::Amorph => (30, id::AMORPH_KILLER),
+        Family::Lizard => (40, id::LIZARD_KILLER),
+        Family::Aquan => (50, id::AQUAN_KILLER),
+        Family::Plantoid => (60, id::PLANTOID_KILLER),
+        Family::Beast => (70, id::BEAST_KILLER),
         Family::None => return 0,
     };
-    if native_level(c) >= threshold {
-        5 + earned_merits(c, m).killer_effects
+    let level = native_level(c);
+    if level >= threshold {
+        // The authored 5% continued above 75 by the retail rise; the merits
+        // add on top.
+        post75_traits::scaled_percent(trait_id, Job::Beastmaster, level, 5)
+            + earned_merits(c, m).killer_effects
     } else {
         0
     }
 }
+/// The authored 20% per tier; above 75 continued by the retail rise.
 pub fn slow_resistance(c: Career) -> u8 {
-    [15, 35, 55, 75]
-        .into_iter()
-        .filter(|n| native_level(c) >= *n)
-        .count() as u8
-        * 20
+    let level = native_level(c);
+    let base = [15, 35, 55, 75].into_iter().filter(|n| level >= *n).count() as u8 * 20;
+    post75_traits::scaled_percent(id::RESIST_SLOW, Job::Beastmaster, level, base)
 }
 pub fn wide_scan(c: Career) -> f32 {
     let n = [1, 20, 40, 60]
@@ -2369,6 +2373,28 @@ fn decode_target(b: &[u8]) -> Result<Target, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        let bst = |l| post75_traits::career_at(Job::Beastmaster, l);
+        let none = Merits::default();
+        for (family, level) in [
+            (Family::Vermin, 76),
+            (Family::Bird, 79),
+            (Family::Amorph, 82),
+            (Family::Lizard, 85),
+            (Family::Aquan, 88),
+            (Family::Plantoid, 91),
+            (Family::Beast, 94),
+        ] {
+            // The authored 5% x10/8 (the merits still add on top).
+            assert_eq!(killer(bst(75), none, family), 5, "{family:?}");
+            assert_eq!(killer(bst(level - 1), none, family), 5, "{family:?}");
+            assert_eq!(killer(bst(level), none, family), 6, "{family:?}");
+        }
+        assert_eq!(slow_resistance(bst(80)), 80);
+        assert_eq!(slow_resistance(bst(81)), 96);
+    }
     fn career(level: u8) -> Career {
         let mut c = Career::start_campaign_encounters(
             Job::Beastmaster,

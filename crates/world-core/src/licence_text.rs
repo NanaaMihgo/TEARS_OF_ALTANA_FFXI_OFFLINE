@@ -131,7 +131,7 @@ mod tests {
             (
                 crate::expansion_magic::SOURCE,
                 crate::expansion_magic::identity(),
-                0xa5411af52c1b8a1e,
+                0x5eca1a9af381b873,
             ),
         ];
         for (source, identity, stored) in pinned {

@@ -1,5 +1,6 @@
 //! Pre-June2010 Dragoon contracts. Runtime owns geometry, actual resource
 //! debits, combat draws and completion tokens. These records grant no wyvern.
+use crate::post75_traits::{self, id};
 use crate::{
     jobs::{Career, Job},
     pets::{self, Kind, Owner, Recipient, Target},
@@ -308,9 +309,10 @@ pub fn mode(c: Career) -> Mode {
 pub fn attack_bonus(c: Career) -> u16 {
     attack_bonus_for(native_level(c))
 }
+/// LandSandBoat's +10 at 10; above 75 its tier's own value (+22 at 91).
 pub fn attack_bonus_for(level: u8) -> u16 {
     if level >= 10 {
-        10
+        post75_traits::retail_or(id::ATTACK_BONUS, crate::jobs::Job::Dragoon, level, 10)
     } else {
         0
     }
@@ -328,8 +330,10 @@ pub fn accuracy_bonus_for(level: u8) -> u16 {
     )
 }
 pub fn dragon_killer(c: Career) -> u8 {
-    if native_level(c) >= 25 {
-        10
+    let level = native_level(c);
+    if level >= 25 {
+        // The authored 10% continued above 75 by the retail rise.
+        post75_traits::scaled_percent(id::DRAGON_KILLER, crate::jobs::Job::Dragoon, level, 10)
     } else {
         0
     }
@@ -1557,6 +1561,16 @@ fn get64(b: &[u8], i: usize) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        let drg = |l| post75_traits::career_at(crate::jobs::Job::Dragoon, l);
+        let atk = |l| attack_bonus(drg(l));
+        assert_eq!([atk(75), atk(90), atk(91)], [10, 10, 22]);
+        let acc = |l| accuracy_bonus(drg(l));
+        assert_eq!([acc(75), acc(76)], [22, 35]);
+        assert_eq!([dragon_killer(drg(85)), dragon_killer(drg(86))], [10, 12]);
+    }
     fn career(level: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(Job::Dragoon, crate::campaign::Campaign::SanDoria)

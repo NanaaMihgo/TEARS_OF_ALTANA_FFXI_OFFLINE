@@ -1,8 +1,12 @@
 //! re801: the shared spells past the frozen 208 slots (`expansion_magic`).
-//! Shell V, Regen IV and Baramnesra reach the caster's party within 10 m;
-//! Crusade and Baramnesia the caster. Aspir II drains the engaged target's
-//! MP; Poisonga II poisons the target and the enemies within 10 m of it. The
-//! -ra spells take the shared area-damage path (`apply_area_damage_spell`).
+//! Shell V, Regen IV, Baramnesra, Protect V and Regen V reach the caster's
+//! party within 10 m; Crusade and Baramnesia the caster; Refresh II the
+//! chosen party member within the 20 m cast range. Aspir II drains the
+//! engaged target's MP; Poisonga II poisons the target and the enemies
+//! within 10 m of it. The -ra and -ja spells take the shared area-damage path
+//! (`apply_area_damage_spell`), the tier V nukes and Holy II the shared
+//! single-target damage path, Cure VI, Curaga V and Cura II/III the shared
+//! party healing path (`apply_party_spell`).
 use super::*;
 use crate::expansion_magic::{self as xm, Kind};
 use crate::spellbook::Spell;
@@ -10,14 +14,17 @@ use crate::spellbook::Spell;
 pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String> {
     let s = cast.spell;
     match xm::kind(s) {
-        Kind::Shell | Kind::Regen | Kind::Crusade | Kind::Bar => Ok(friendly(state, s)),
+        Kind::Shell | Kind::Regen | Kind::Crusade | Kind::Bar | Kind::Protect | Kind::Refresh => {
+            Ok(friendly(state, s, cast.friend))
+        }
         Kind::Aspir => aspir(state, cast),
         Kind::Poison => poison(state, cast),
-        Kind::Ra => Ok(false),
+        // The shared healing and damage paths resolve these.
+        Kind::Ra | Kind::Heal | Kind::Nuke | Kind::Ja => Ok(false),
     }
 }
 
-fn friendly(state: &mut State, s: Spell) -> bool {
+fn friendly(state: &mut State, s: Spell, cast_friend: Option<crate::party::Member>) -> bool {
     if state.health.hp == 0 {
         return false;
     }
@@ -26,8 +33,16 @@ fn friendly(state: &mut State, s: Spell) -> bool {
         std::iter::once(None)
             .chain(state.career.party().members().map(Some))
             .collect()
-    } else {
+    } else if xm::self_only(s) {
         vec![None]
+    } else {
+        // Refresh II: the chosen party member (or the caster).
+        vec![cast_friend]
+    };
+    let reach = if xm::party_area(s) || xm::self_only(s) {
+        10.
+    } else {
+        crate::party_magic::CAST_RANGE
     };
     let mut changed = false;
     for m in targets {
@@ -38,7 +53,7 @@ fn friendly(state: &mut State, s: Spell) -> bool {
         let Some(p) = state.friendly_position(m) else {
             continue;
         };
-        if p.distance(center) > 10.
+        if p.distance(center) > reach
             || state
                 .collision
                 .segment_hit(center + Vec3::Y, p + Vec3::Y)

@@ -1,5 +1,6 @@
 //! Authored offline pre-2010 Samurai. Authority owns real TP, accepted costs,
 //! geometry, actual impacts and saved randomness; decoding never grants TP.
+use crate::post75_traits::{self, id};
 use crate::{
     jobs::{Career, Job},
     party::Member,
@@ -940,36 +941,45 @@ impl State {
 fn scale(n: u16, p: u16) -> u16 {
     (u32::from(n) * u32::from(p) / 100).min(u32::from(u16::MAX)) as u16
 }
+/// Above 75 every family here continues its level-75 magnitude by the retail
+/// rise (`post75_traits::scaled`; Store TP's is LandSandBoat's own 25).
 pub fn store_tp(c: Career) -> u8 {
-    [(10, 10), (30, 15), (50, 20), (70, 25)]
+    let level = level(c, false);
+    let base = [(10, 10), (30, 15), (50, 20), (70, 25)]
         .into_iter()
-        .filter(|(l, _)| level(c, false) >= *l)
+        .filter(|(l, _)| level >= *l)
         .map(|(_, v)| v)
         .max()
-        .unwrap_or(0)
+        .unwrap_or(0);
+    post75_traits::scaled_percent(id::STORE_TP, Job::Samurai, level, base)
 }
 pub fn zanshin(c: Career) -> u8 {
-    [(20, 20), (35, 30), (50, 40), (75, 50)]
+    let level = level(c, false);
+    let base = [(20, 20), (35, 30), (50, 40), (75, 50)]
         .into_iter()
-        .filter(|(l, _)| level(c, false) >= *l)
+        .filter(|(l, _)| level >= *l)
         .map(|(_, v)| v)
         .max()
-        .unwrap_or(0)
+        .unwrap_or(0);
+    post75_traits::scaled_percent(id::ZANSHIN, Job::Samurai, level, base)
 }
 pub fn demon_killer(c: Career) -> u8 {
-    if level(c, false) >= 25 {
-        10
+    let level = level(c, false);
+    if level >= 25 {
+        post75_traits::scaled_percent(id::DEMON_KILLER, Job::Samurai, level, 10)
     } else {
         0
     }
 }
 /// re788: retail levels (LandSandBoat 5/25/45/65), the authored 20% per tier.
 pub fn blind_resistance(c: Career) -> u8 {
-    crate::retail_traits::levels(Job::Samurai, crate::retail_traits::Trait::ResistBlind)
+    let level = level(c, false);
+    let base = crate::retail_traits::levels(Job::Samurai, crate::retail_traits::Trait::ResistBlind)
         .into_iter()
-        .filter(|l| level(c, false) >= *l)
+        .filter(|l| level >= *l)
         .count() as u8
-        * 20
+        * 20;
+    post75_traits::scaled_percent(id::RESIST_BLIND, Job::Samurai, level, base)
 }
 pub fn ikishoten(c: Career, m: Merits) -> u16 {
     if level(c, true) >= 75 && m.validate().is_ok() {
@@ -1008,6 +1018,26 @@ pub fn native_level(c: Career) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Levels 76-99: the retail tiers continue the families (75 holds).
+    #[test]
+    fn trait_tiers_continue_above_seventy_five() {
+        let sam = |l| post75_traits::career_at(Job::Samurai, l);
+        // Resist Blind 80% x30/25 at 81; Demon Killer 10% x10/8 at 86.
+        assert_eq!(
+            [blind_resistance(sam(80)), blind_resistance(sam(81))],
+            [80, 96]
+        );
+        assert_eq!([demon_killer(sam(85)), demon_killer(sam(86))], [10, 12]);
+        // Store TP 25 -> the table's 30 at 90; Zanshin 50% x50/45 at 95.
+        assert_eq!(
+            [store_tp(sam(75)), store_tp(sam(89)), store_tp(sam(90))],
+            [25, 25, 30]
+        );
+        assert_eq!(
+            [zanshin(sam(75)), zanshin(sam(94)), zanshin(sam(95))],
+            [50, 50, 55]
+        );
+    }
     fn career(level: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(Job::Samurai, crate::campaign::Campaign::SanDoria)

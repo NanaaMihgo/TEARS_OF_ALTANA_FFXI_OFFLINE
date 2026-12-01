@@ -142,7 +142,7 @@ impl Authority {
             return false;
         };
         let career_level = crate::melee_skills::career_level(s.career);
-        let mp = crate::scholar::helix_mp(career_level);
+        let mp = crate::scholar::helix_mp_of(usize::from(index), career_level);
         if !s.scholar_available
             || s.career.main() != Some(crate::jobs::Job::Scholar)
             || career_level < level
@@ -332,7 +332,7 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
     enmity_action(s, id, 0);
     let mut amount = 0;
     // Helix merit (authored +2% potency per rank).
-    let potency = (u32::from(crate::scholar::helix_potency(level))
+    let potency = (u32::from(crate::scholar::helix_potency_of(index, level))
         * u32::from(100 + s.scholar_state.helix_bonus().1)
         / 100) as u16;
     // Kaustra: authored double Helix potency and per-tick damage.
@@ -354,7 +354,8 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
             s.scholar_state.set_dot(crate::scholar::HelixDot {
                 index: index as u8,
                 target: id,
-                per: (factor * crate::scholar::helix_dot(level) / u16::from(divisor)).max(1),
+                per: (factor * crate::scholar::helix_dot_of(index, level) / u16::from(divisor))
+                    .max(1),
                 remaining: crate::scholar::HELIX_DOT_DURATION,
             });
         }
@@ -551,7 +552,7 @@ impl State {
                     && !moving
                     && !helix_blocked(self)
                     && self.combat_target().is_some()
-                    && self.magic.mana >= s::helix_mp(level)
+                    && self.magic.mana >= s::helix_mp_of(usize::from(i), level)
                     && clocks.begin_helix(usize::from(i))
             }
             Command::UseTabulaRasa => !helix_blocked(self) && self.shared_special_recast() == 0,
