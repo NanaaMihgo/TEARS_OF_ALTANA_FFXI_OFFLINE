@@ -625,6 +625,7 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
         .iter()
         .chain(world_core::nation_events::MESSAGE_ITEMS)
         .chain(world_core::sandoria_events::MESSAGE_ITEMS)
+        .chain(world_core::promathia_events::MESSAGE_ITEMS)
         .chain(&quest_items)
     {
         // Gate N2: ids from 4096 are usable items (their own table).

@@ -76,6 +76,8 @@ pub const ZONES: &[u16] = &[
 /// The item The Calm Before the Storm's Storage Compartment event names
 /// (the Ducal Guard's Ring, an owned item id).
 const DUCAL_GUARDS_RING: i32 = 14657;
+/// Item names the events cache bakes for these events' messages.
+pub const MESSAGE_ITEMS: &[u32] = &[DUCAL_GUARDS_RING as u32];
 
 /// What a few events take from the player, as the server sends it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

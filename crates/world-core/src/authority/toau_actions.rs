@@ -478,6 +478,10 @@ fn battlefield_device(state: &mut State, scene: u64, actor: u32) -> Option<bool>
     }
     state.aht_battlefields = fields;
     push_battlefield(state, index, crate::battlefield::Event::Entered);
+    // The device's owned pre-battle event, if retail plays one there.
+    if let Some(cue) = crate::aht_urhgan_events::entered(index) {
+        sandoria_event_actions::play(state, cue);
+    }
     Some(true)
 }
 
@@ -614,6 +618,10 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
         state.clock.ticks(),
         crate::battle::Kind::AhtUrhganMission(step),
     );
+    // The won battlefield's owned event, if retail plays one there.
+    if let Some(cue) = crate::aht_urhgan_events::won(index) {
+        sandoria_event_actions::play(state, cue);
+    }
     Ok(())
 }
 
@@ -716,6 +724,10 @@ pub(super) fn mission_talk(state: &mut State, actor: u32) -> Result<bool, String
             state.clock.ticks(),
             crate::battle::Kind::AhtUrhganItem(crate::toau_missions::CROWN),
         );
+    }
+    // The completed step's owned event, if retail plays one there.
+    if let Some(cue) = crate::aht_urhgan_events::completed(stage.step) {
+        sandoria_event_actions::play(state, cue);
     }
     Ok(true)
 }

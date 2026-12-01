@@ -94,7 +94,10 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
         });
     }
     // The Chains of Promathia line's owned events.
-    for (zone, event, _) in world_core::promathia_events::scenes() {
+    for (zone, event, _) in world_core::promathia_events::scenes()
+        .into_iter()
+        .chain(world_core::aht_urhgan_events::scenes())
+    {
         out.insert(Scene {
             zone: u32::from(zone),
             event,

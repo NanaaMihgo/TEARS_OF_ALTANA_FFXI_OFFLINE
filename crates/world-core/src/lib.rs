@@ -37,6 +37,7 @@ pub mod abyssea;
 /// re810: Abyssea's atma and lights.
 pub mod abyssea_atma;
 pub mod aggro;
+pub mod aht_urhgan_events;
 pub mod ambient_combat;
 pub mod bard_artifacts;
 pub mod bard_rewards;

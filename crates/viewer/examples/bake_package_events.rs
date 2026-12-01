@@ -55,8 +55,10 @@ fn mission_params(scene: Scene) -> [i32; 8] {
     }
     // A Chains of Promathia scene runs with the parameters the host sends
     // (a San d'Orian's, where the nation changes them).
+    // And a Treasures of Aht Urhgan scene.
     if let Some((_, _, params)) = world_core::promathia_events::scenes()
         .into_iter()
+        .chain(world_core::aht_urhgan_events::scenes())
         .find(|(z, e, _)| u32::from(*z) == scene.zone && *e == scene.event)
     {
         return params;

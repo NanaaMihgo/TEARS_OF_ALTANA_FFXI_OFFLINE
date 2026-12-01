@@ -359,6 +359,61 @@ fn aht_urhgan_walk_from_mission_one_to_the_black_coffin_with_jazaraat_real() {
         .contains("beyond Undersea Scouting"));
 }
 
+/// Missions 1 to 14 name their owned events once, in the zone the step is
+/// played in (`aht_urhgan_events`): Daswil, Halver, the Ru'Lude palace,
+/// Pyopyoroon, and Jazaraat's Headstone on entry and on the win; every
+/// other step names none. The record is the line's own.
+#[test]
+fn aht_urhgan_steps_play_their_owned_events_once() {
+    use crate::aht_urhgan_events as ae;
+    let seen = |h: &Authority| h.state.sandoria_event.map(|c| (c.zone, c.event, c.serial));
+    let here = |h: &Authority| h.state.area.as_ref().unwrap().binding().area_ordinal;
+    let mut h = fixture(true);
+    let talk = |h: &mut Authority, scene: u64, actor: u32| {
+        let step = h.state.aht.completed();
+        let before = seen(h).map_or(0, |s| s.2);
+        talk_to(h, scene, actor);
+        assert_eq!(h.state.aht.completed(), step + 1);
+        match ae::completed(step) {
+            Some(c) => {
+                let (zone, event, serial) = seen(h).unwrap();
+                assert_eq!((zone, event), (c.zone, c.event), "{step}");
+                assert_eq!(zone, here(h), "{step}: in the speaker's zone");
+                assert_eq!(serial, before + 1, "{step}");
+            }
+            None => assert_eq!(seen(h).map_or(0, |s| s.2), before, "{step}"),
+        }
+    };
+    for step in 0..ml::UNDERSEA_SCOUTING {
+        let s = tm::stage(step).unwrap();
+        talk(&mut h, s.scene, s.actor);
+    }
+    talk(&mut h, tm::ALZADAAL_SCENE, tm::UNDERSEA_SPEAKER);
+    talk(&mut h, tm::WHITEGATE_SCENE, tm::NAJA_SALAHEEM);
+    talk(&mut h, tm::WHITEGATE_SCENE, tm::NAJA_SALAHEEM);
+    hunt(&mut h);
+    talk(&mut h, tm::NASHMAU_SCENE, tm::PYOPYOROON);
+    assert_eq!(seen(&h).map(|s| (s.0, s.1)), Some((ae::NASHMAU, 279)));
+    let serial = seen(&h).unwrap().2;
+    assert!(headstone(&mut h));
+    assert_eq!(seen(&h), Some((ae::CAEDARVA, 8, serial + 1)));
+    assert!(headstone(&mut h), "a second examine opens nothing");
+    assert_eq!(seen(&h).unwrap().2, serial + 1);
+    fight(&mut h, JAZARAAT);
+    assert_eq!(seen(&h), Some((ae::CAEDARVA, 9, serial + 2)));
+    talk(&mut h, tm::WHITEGATE_SCENE, tm::NAJA_SALAHEEM);
+    // The same record as the line's own walk.
+    let mut plain = fixture(true);
+    to_lost_kingdom(&mut plain);
+    place(&mut plain, tm::CAEDARVA_SCENE);
+    assert!(headstone(&mut plain));
+    fight(&mut plain, JAZARAAT);
+    talk_to(&mut plain, tm::WHITEGATE_SCENE, tm::NAJA_SALAHEEM);
+    assert_eq!(h.state.aht, plain.state.aht);
+    assert_eq!(h.state.key_items, plain.state.key_items);
+    assert_eq!(h.state.aht_battlefields, plain.state.aht_battlefields);
+}
+
 #[test]
 fn jazaraat_lost_by_knockout_and_by_time_then_won() {
     let mut h = fixture(true);
