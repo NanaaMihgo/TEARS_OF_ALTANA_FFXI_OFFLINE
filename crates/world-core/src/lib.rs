@@ -136,6 +136,8 @@ pub mod roles;
 pub mod shadow_battle;
 
 pub mod health;
+// Harvesting, excavation, logging and mining points.
+pub mod helm;
 
 pub mod rival;
 

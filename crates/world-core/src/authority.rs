@@ -88,6 +88,7 @@ mod artifact_quest_actions;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;
+mod helm_actions;
 mod quest_log_actions;
 mod soa_actions;
 /// Treasure chests and coffers (`crate::treasure`).
@@ -673,6 +674,10 @@ pub struct State {
     /// (`lsb_talk`): presentation plays its owned event or shows its owned
     /// line once per serial; transient, never saved.
     pub resident_talk: Option<crate::lsb_talk::Cue>,
+    /// The current zone's harvesting, excavation, logging and mining
+    /// points (`crate::helm::Field`); transient, never saved: each arrival
+    /// places them afresh.
+    pub helm: crate::helm::Field,
     /// re769: the alternating residents (`lsb_talk::Script::alternates`)
     /// whose next talk is their script's turn; transient, never saved.
     pub resident_turns: Vec<u32>,
@@ -6897,6 +6902,9 @@ impl State {
         if pet_actions::suppressed(self, id) {
             return false;
         }
+        if let Some(visible) = helm_actions::visible(self, id) {
+            return visible;
+        }
         if let Some(visible) = zilart_actions::opponent_visible(self, id) {
             return visible;
         }
@@ -11013,6 +11021,9 @@ impl Authority {
             });
         }
 
+        // The zone's harvesting, excavation, logging and mining points
+        // (`helm`), placed where their spots stand on this collision.
+        let helm = helm_actions::field(&collision, zone);
         // re802: the Crystal War quest markers of this zone
         // (`crystal_war`), undrawn talk targets at their retail spots.
         for marker in crystal_war_actions::markers(&collision, zone)
@@ -11023,6 +11034,7 @@ impl Authority {
             .chain(quest_log_actions::markers(&collision, zone))
             // The zone's treasure chest and coffer (`crate::treasure`).
             .chain(treasure_actions::markers(&collision, zone))
+            .chain(helm_actions::markers(&helm))
         {
             if npcs.len() + 8 >= crate::lsb_npcs::MAX_AREA_NPCS {
                 break;
@@ -11091,6 +11103,7 @@ impl Authority {
         // warp site (re797: `warp_network::Role::Maw`, placed above).
         let mut result = Self::build(collision, spawn, npcs, bodies, None, Some(definition))?;
         result.state.town_residents = residents;
+        result.state.helm = helm;
         result.refresh_vendor_shops();
         result.refresh_task_pages();
         result.state.area_motion.validate_scene(
@@ -11320,6 +11333,7 @@ impl Authority {
                 sandoria_event: None,
                 sandoria_pending: None,
                 resident_talk: None,
+                helm: Default::default(),
                 resident_turns: Vec::new(),
                 treasure_empty: Vec::new(),
                 town_residents: Vec::new(),
@@ -21104,6 +21118,8 @@ impl Authority {
                             state.maw_event,
                         )
                         && quest_log_actions::talk(state, actor))
+                    // A harvesting, excavation, logging or mining point.
+                    || helm_actions::examine(state, actor)
             });
             // re816: a Waypoint of Adoulin or its frontier.
             if let Some(actor) = nearest {

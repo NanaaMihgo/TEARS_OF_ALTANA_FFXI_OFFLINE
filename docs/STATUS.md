@@ -56,6 +56,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   eaten for their attribute, HP, MP, attack, defense, accuracy and evasion
   bonuses, and potions, ethers, the Remedy and the Panacea are used, from
   the crafting satchel.
+- **Gathering points.** Harvesting, excavation, logging and mining points
+  in 34 zones (LandSandBoat's points and drop tables, only the items the
+  engine has). Examine a point holding its tool (a Pickaxe, sold in town
+  shops; a Hatchet, sold by the crafting supplies; a Sickle, made by
+  synthesis): half the uses find an item, a third break the tool, and a
+  point moves to another spot after four finds and comes back two minutes
+  later. Without the tool, a point only says which one it wants.
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
@@ -276,6 +283,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Fishing and crafting.** No chests on the line or contests; the float is
   an engine mark; zones without baked water data allow a cast anywhere.
   No synthesis animation or crystal effect.
+- **Gathering points.** No HELM skills or ranks, daily fatigue limits,
+  gathering gear, gathering cutscenes or emotes, or quest and mission steps
+  that hook a gathering result. Yuhtunga's and Yhoator's harvesting points
+  (rain only) are left out, as are Pashhow Marshlands', Abyssea -
+  Grauberg's and Yahse's, and the points of zones the engine does not
+  build. Points are placed afresh at each arrival; their state is not
+  saved. Not play tested.
 - **Interface.** The character select model cannot be rotated by dragging;
   distant name plates can overlap; the target window cuts long names.
 - **Audio.** Zone music is chosen by the engine (the original server

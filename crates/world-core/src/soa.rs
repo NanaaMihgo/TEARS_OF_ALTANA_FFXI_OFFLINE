@@ -2393,7 +2393,8 @@ impl Record {
     }
     /// re839: a Harvesting Point of Yahse Hunting Grounds at `Prog` 3: the
     /// Blightberry (ENGINE-AUTHORED: LandSandBoat harvests it with a sickle;
-    /// the engine has no gathering, so examining the point gives it).
+    /// the engine's gathering points (`crate::helm`) leave Yahse out, so
+    /// examining the point gives it).
     pub fn harvest(&mut self) -> Option<&'static str> {
         if (self.flavors, self.flavors_prog) != (ACCEPTED, 3) || self.xflags2 & BLIGHTBERRY != 0 {
             return None;

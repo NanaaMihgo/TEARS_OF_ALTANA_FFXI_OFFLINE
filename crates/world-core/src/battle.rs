@@ -816,6 +816,8 @@ pub enum Kind {
     },
     /// re878: a fishing line (`crate::fishing::Event`).
     Fishing(crate::fishing::Event),
+    /// A harvesting, excavation, logging or mining line (`crate::helm::Event`).
+    Helm(crate::helm::Event),
     /// A satchel item eaten or drunk (`crate::meals`): a food (`ate`), or
     /// a medicine with what it restored and how many effects it removed.
     SatchelUsed {
@@ -1473,6 +1475,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 craft.label()
             ),
             Self::Fishing(event) => event.line(),
+            Self::Helm(event) => event.line(),
             Self::SatchelUsed { item, ate, hp, mp, removed } => {
                 let name = crate::crafting::item_name(item);
                 if ate {

@@ -552,6 +552,72 @@ mod town_vendor_owned_tests {
         }
     }
 
+    /// Every harvesting, excavation, logging and mining point
+    /// (`world_core::helm`) is the unique owned row of its id, under its
+    /// kind's shown name, and each area places points on the zone's owned
+    /// collision (the terrain mesh, under the scene's rule) at its spots.
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn helm_points_are_owned_entity_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut zones: Vec<u16> = world_core::helm::areas().iter().map(|a| a.zone).collect();
+        zones.sort_unstable();
+        zones.dedup();
+        let (mut rows, mut placed) = (0, 0);
+        let mut bare = Vec::new();
+        for zone in zones {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            for a in world_core::helm::areas().iter().filter(|a| a.zone == zone) {
+                for id in &a.points {
+                    let owned: Vec<_> = names.candidates(*id).collect();
+                    assert_eq!(owned.len(), 1, "{id:#010x}");
+                    assert_eq!(owned[0].name_bytes, a.kind.shown().as_bytes(), "{id:#010x}");
+                    rows += 1;
+                }
+            }
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap()
+                .scene;
+            world = world.for_scene(scene);
+            let field = world_core::helm::Field::new(zone, |s| world_core::helm::floor(&world, s));
+            for a in world_core::helm::areas().iter().filter(|a| a.zone == zone) {
+                let n = field.points().iter().filter(|p| p.kind == a.kind).count();
+                if n == 0 {
+                    bare.push((zone, a.kind));
+                }
+                placed += n;
+            }
+        }
+        assert_eq!(rows, 197);
+        // 184 of the 197 stand on the terrain mesh (the rest have fewer
+        // standable spots than points).
+        assert!(bare.is_empty(), "{bare:?}");
+        assert!(placed >= 180, "{placed}");
+    }
+
     #[test]
     fn lsb_rows_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
