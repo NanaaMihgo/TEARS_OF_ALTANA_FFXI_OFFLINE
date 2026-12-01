@@ -10,7 +10,9 @@ fn held(state: &State, item: u16) -> u16 {
     if ql::pouch_item(item) {
         state.quest_log.pouch(item)
     } else {
-        state.craft_held(item)
+        // The bag, the satchel, or the fishing creel (re878: a fish is
+        // kept nowhere else).
+        state.fish_held(item)
     }
 }
 
@@ -46,7 +48,7 @@ fn complete(state: &mut State, quest: &Quest) -> bool {
     }
     for (item, count) in &quest.trade {
         if !ql::pouch_item(*item) {
-            state.craft_take(*item, *count);
+            state.fish_take(*item, *count);
         }
     }
     state.quest_log.complete(quest);
@@ -308,7 +310,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             let given = if ql::pouch_item(item) {
                 state.quest_log.collect(item)
             } else {
-                state.craft_give(item, 1)
+                state.fish_give(item, 1)
             };
             if !given {
                 state.battle.push(
@@ -327,7 +329,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             if ql::pouch_item(*item) {
                 state.quest_log.spend_pouch(*item, *count);
             } else {
-                state.craft_take(*item, *count);
+                state.fish_take(*item, *count);
             }
         }
         give(state, &step.gifts);
@@ -416,7 +418,7 @@ fn give(state: &mut State, gifts: &[(u16, u16)]) {
         let given = if ql::pouch_item(*item) {
             (0..*count).all(|_| state.quest_log.collect(*item))
         } else {
-            state.craft_give(*item, *count)
+            state.fish_give(*item, *count)
         };
         if !given {
             state.battle.push(
@@ -771,6 +773,26 @@ mod tests {
         // A resident of another zone, or no resident, is not a quest's.
         assert!(!talk(&mut h.state, resident(234, "Detzo")));
         assert!(!talk(&mut h.state, 7));
+    }
+
+    /// Buckets of Gold (Bastok 41): five Rusty Buckets come from the
+    /// fishing creel, which is the only place the engine keeps a fish
+    /// (re878). The trade is met and spent there.
+    #[test]
+    fn a_trade_may_be_met_from_the_fishing_creel() {
+        let mut h = host(235);
+        let foss = resident(235, "Foss");
+        assert!(talk(&mut h.state, foss));
+        assert_eq!(h.state.quest_log.status(1, 41), ql::Status::Accepted);
+        // Four are not five: the resident speaks instead of completing.
+        assert!(h.state.fishing.creel.add(90, 4));
+        assert!(!talk(&mut h.state, foss));
+        assert_eq!(h.state.quest_log.status(1, 41), ql::Status::Accepted);
+        assert!(h.state.fishing.creel.add(90, 1));
+        assert!(talk(&mut h.state, foss));
+        assert_eq!(h.state.quest_log.status(1, 41), ql::Status::Completed);
+        assert_eq!(h.state.fishing.creel.count(90), 0, "the trade took them");
+        assert!(h.state.titles.has(83), "Bucket Fisher");
     }
 
     /// Old Wounds (San d'Oria 102): Curilla hands out the guide and the
@@ -1526,7 +1548,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 313);
+        assert_eq!(ql::chains().len(), 317);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

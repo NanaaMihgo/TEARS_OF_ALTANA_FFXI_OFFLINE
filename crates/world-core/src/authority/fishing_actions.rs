@@ -212,22 +212,23 @@ impl State {
             _ => self.craft_held(id),
         }
     }
-    fn fish_give(&mut self, id: u16, count: u16) -> bool {
+    pub(crate) fn fish_give(&mut self, id: u16, count: u16) -> bool {
         match fish::item(id).map(|i| i.store) {
             Some(Store::Creel) => self.fishing.creel.add(id, count),
             Some(Store::Bag) => crate::inventory::Item::decode(u32::from(id))
                 .is_ok_and(|item| self.inventory.add(item, count)),
             Some(Store::Craft) => self.crafts.satchel.add(id, count),
-            None => false,
+            // Not a fishing item: the bag or the satchel, as before.
+            None => self.craft_give(id, count),
         }
     }
-    fn fish_take(&mut self, id: u16, count: u16) -> bool {
+    pub(crate) fn fish_take(&mut self, id: u16, count: u16) -> bool {
         match fish::item(id).map(|i| i.store) {
             Some(Store::Creel) => self.fishing.creel.remove(id, count),
             Some(Store::Bag) => crate::inventory::Item::decode(u32::from(id))
                 .is_ok_and(|item| self.inventory.remove(item, count)),
             Some(Store::Craft) => self.crafts.satchel.remove(id, count),
-            None => false,
+            None => self.craft_take(id, count),
         }
     }
     /// The equipped rod and bait, still held.

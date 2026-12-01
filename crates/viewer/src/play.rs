@@ -4858,6 +4858,10 @@ impl PlayState {
         }
         // Fame and the carried LandSandBoat quests (`world_core::quest_log`).
         pages.extend(world_core::quest_log::pages(&self.quest_log, |item| {
+            // re878: a fish is kept in the creel, not in the bag.
+            if world_core::fishing::creel_item(item) {
+                return self.fishing.creel.count(item);
+            }
             match world_core::inventory::Item::decode(u32::from(item)) {
                 Ok(i) if world_core::crafting::item(item).is_none_or(|c| c.catalog) => {
                     self.inventory.count(i)

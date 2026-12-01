@@ -187,14 +187,17 @@ pub fn templates() -> impl Iterator<Item = &'static (u16, String)> {
     table().keys()
 }
 
-/// Whether any field monster's rolls can yield retail item `item` (a quest
-/// may then ask for it: `crate::quest_log` keeps it in the pouch).
+/// Whether any engine monster's rolls can yield retail item `item` (a quest
+/// may then ask for it: `crate::quest_log` keeps it in the pouch). re922: a
+/// fishing monster's rolls count too.
 pub fn yields(item: u16) -> bool {
     static SEEN: OnceLock<std::collections::HashSet<u16>> = OnceLock::new();
     SEEN.get_or_init(|| {
+        let fished = fished().rolls.values().flatten();
         table()
             .values()
             .flatten()
+            .chain(fished)
             .flat_map(|r| r.items.iter().map(|(id, _)| *id))
             .filter(|id| *id != 0)
             .collect()
@@ -495,6 +498,14 @@ mod tests {
             }
         }
         assert!(carried > 3000, "{carried}");
+    }
+
+    /// re922: a fishing monster's drop counts for a quest's pouch item.
+    #[test]
+    fn a_fished_monsters_drop_is_a_yield() {
+        assert!(yields(1727), "the Garhada Teak Lumber of a fished Fishtrap");
+        assert!(yields(1668), "the Clean Snap Rod of a fished Lancet Jagil");
+        assert!(!yields(0));
     }
 
     /// re922 (v135: fished-up monsters dropped nothing): every fishing

@@ -298,6 +298,8 @@
 # scripts/zones/Windurst_Waters_[S]/npcs/Door_Acolyte_Hostel_up.lua,
 # scripts/zones/Southern_San_dOria/npcs/Kipopo.lua,
 # scripts/quests/crystalWar/Her_Memories_Of_Malign_Maladies.lua,
+# scripts/quests/bastok/Buckets_of_Gold.lua and Teak_Me_to_the_Stars.lua,
+# scripts/quests/otherAreas/Under_the_Sea.lua and Recycling_Rods.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1144,6 +1146,22 @@
 # order. Of Malign Maladies' trade is the Philosopher's Stone (942, a crafting
 # item); the day's wait at the Fey Blossoms is dropped and 32, the event that
 # gives the stone, is used where 31 is the same place a day early.
+# Buckets of Gold, Teak Me to the Stars, Under the Sea and Recycling Rods (written
+# by hand from their scripts; ENGINE-AUTHORED): each is its steps in the script's
+# order. A trade may be met from the fishing creel (this engine keeps a fish
+# nowhere else) or from the quest pouch (an item a carried quest takes that no
+# engine item table holds rides there when a monster drops it): Buckets of Gold
+# takes five Rusty Buckets (90) from the creel, Under the Sea one Fat Greedie
+# (4501) from the creel, Teak Me to the Stars the Garhada Teak Lumber (1727) a
+# fished Fishtrap drops and Recycling Rods the Clean Snap Rod (1668) a fished
+# Lancet Jagil drops, both into the pouch. Buckets of Gold is done once
+# (LandSandBoat pays 8 fame for every later trade of five). Under the Sea's
+# Zaldon finds the ring on the first Fat Greedie rather than on a 20% roll, and
+# the Etched Ring key item it hands over is not kept, so his find scene (35) is
+# followed by Oswald's closing scene (37) directly; the quest does not ask for
+# the Sand Charm that LandSandBoat's completed section mentions. The carried
+# Fishing is not asked for beyond the trade itself. All four events were run
+# with event_run against the build's events.cache: every one ends (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3073,3 +3091,19 @@ step	238	Library_book3	1017	-	any	650060514,0,0,0,110,6312479,4095,128
 step	89	Fey_Blossoms	30	942x1	any	89,23,2964,56,0,6029313,0,0
 step	89	Fey_Blossoms	32	-	any	89,6,0,56,0,6029328,0,0
 step	80	Raustigne	169	-	any	80,23,1756,0,67108863,85453257,3903,131140
+quest	1	41	Buckets of Gold	0	-	-	300	1	8	83	-	-
+step	235	Foss	271	-	any
+step	235	Foss	272	90x5	any
+quest	1	79	Teak Me to the Stars	0	1:3	-	2100	1	30	-	-	-
+step	237	Raibaht	864	-	any
+step	237	Raibaht	865	1727x1	any
+quest	4	17	Under the Sea	0	4:2	-	0	4	0	177	13335	-
+step	248	Yaya	31	-	any
+step	248	Oswald	32	-	any
+step	248	Jimaida	33	-	any
+step	248	Zaldon	34	-	any
+step	248	Zaldon	35	4501x1	any
+step	248	Oswald	37	-	any
+quest	4	30	Recycling Rods	0	-	-	1500	-	0	-	-	-
+step	249	Keshab-Menjab	313	-	any
+step	249	Keshab-Menjab	317	1668x1	any

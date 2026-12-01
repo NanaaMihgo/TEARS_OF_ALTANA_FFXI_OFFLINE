@@ -690,11 +690,12 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 c.name
             ));
         }
-        if c.steps
-            .iter()
-            .flat_map(|s| &s.trade)
-            .any(|(i, _)| !holdable(*i) && !given(*i) && !crate::field_drops::yields(*i))
-        {
+        if c.steps.iter().flat_map(|s| &s.trade).any(|(i, _)| {
+            !holdable(*i)
+                && !given(*i)
+                && !crate::field_drops::yields(*i)
+                && !crate::fishing::creel_item(*i)
+        }) {
             return Err(format!(
                 "quest-chains.tsv: {} takes an unknown item",
                 c.name
@@ -937,8 +938,10 @@ pub fn quest(log: u8, id: u16) -> Option<&'static Quest> {
 /// Whether `item` is kept in the pouch: a carried quest takes it (or
 /// hands it on) and the engine has no item for it. A quest of several
 /// steps may take one a field monster drops (`field_drops::yields`).
+/// A fishing item is never a pouch item: the creel keeps it (`re878`).
 pub fn pouch_item(item: u16) -> bool {
     !holdable(item)
+        && !crate::fishing::creel_item(item)
         && (table()
             .iter()
             .any(|q| q.trade.iter().any(|(i, _)| *i == item))
