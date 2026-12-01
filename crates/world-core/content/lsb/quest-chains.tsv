@@ -343,6 +343,12 @@
 # scripts/battlefields/Cloister_of_Gales/trial_by_wind.lua and trial-size_trial_by_wind.lua,
 # scripts/battlefields/Cloister_of_Storms/trial_by_lightning.lua and trial-size_trial_by_lightning.lua,
 # scripts/battlefields/Cloister_of_Frost/trial_by_ice.lua and trial-size_trial_by_ice.lua,
+# scripts/zones/Kazham/npcs/Ronta-Onta.lua and Dodmos.lua,
+# scripts/zones/Norg/npcs/Edal-Tahdal.lua and Verctissa.lua,
+# scripts/battlefields/Cloister_of_Flames/trial_by_fire.lua and trial-size_trial_by_fire.lua,
+# scripts/battlefields/Cloister_of_Tides/trial_by_water.lua and trial-size_trial_by_water.lua,
+# scripts/quests/ahtUrhgan/Two_Horn_the_Savage.lua, Saga_of_the_Skyserpent.lua and
+# The_Prince_and_the_Hopper.lua, scripts/quests/crystalWar/The_Lost_Book.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1625,12 +1631,78 @@
 # quest ends inside the Cloister at the battlefield's win; a quest's last row here must
 # be a scene, so after the hunt the person's own after-completion scene (Ferrol 300,
 # Rahi Fohlatti 111, Lacia 10028, Castilchat 736) closes it. It pays 30 fame of the
-# area (Bastok, Selbina/Rabao, Windurst, San d'Oria); its Scroll of Instant Warp (4181)
-# is no item the engine has and is left out, and the avatar's pact is not kept. The
+# area (Bastok, Selbina/Rabao, Windurst, San d'Oria) and its Scroll of Instant Warp
+# (4181, an item the engine has); the avatar's pact is not kept. The
 # reminders (251, 68, 10018, 708) and the new-fork scenes (301, 112, 10029, 737) are left
 # out.
 # Every event was run with event_run against the build's events.cache with the row's
 # parameters and ends (PASS); the four closing reward scenes are not played (above).
+# Trial by Fire, Trial by Water and their Trial-Size versions (written by hand from
+# their scripts; ENGINE-AUTHORED), as the four other avatar trials: each battlefield
+# is its one monster, the trial's prime (Ifrit or Leviathan Prime; LandSandBoat's
+# first-arena spawn of the trial's own mob, level 60, or level 20 for the Trial-Size
+# prime), standing while wanted; its defeat is the hunt step. These two Cloisters have
+# no Summoner quest monster whose spot could be shared, so the prime stands at a spot
+# chosen near the entrance arrival: about 6 yalms from the area's arrival spot (on the
+# owned floor), on the way to LandSandBoat's Ramblix spot of that Cloister. The
+# battlefield itself, its level cap (20 for the Trial-Size versions: not enforced),
+# its time limit (30 or 15 minutes), its party size and its protocrystal are left out.
+# Trial by Fire and Trial by Water: the accepting scene (Ronta-Onta 270, Edal-Tahdal
+# 109) asks only for the area's fame (Windurst 6, Norg 4), as the scripts do. The
+# Tuning Fork key item it hands out (328, 330) opens the battlefield and only tracks
+# progress here; the Whisper key item the win pays (320, 322) is taken back by the
+# closing scene in exchange for the reward, so neither is kept and the hunt is followed
+# directly by the closing scene (Ronta-Onta 273, Edal-Tahdal 112). That scene offers a
+# choice of the avatar's weapon, an elemental belt, an elemental ring, a crafting item,
+# 10,000 gil or the avatar's pact. None of the four items is an item the engine has
+# (Ifrit's Blade 17665, Fire Belt 13241, Fire Ring 13560, Egil's Torch 1203; Leviathan's
+# Rod 17439, Water Belt 13246, Water Ring 13565, Eye of Nept 1204) and the pact is not
+# kept, so the quest pays the gil choice, 10,000 gil, with 30 fame (Windurst, Norg) and
+# the Heir of the Great Fire/Water title. The closing scene is a choice menu whose
+# default pick never ends in event_run, so the closing step carries no event: the talk
+# itself ends the quest. The titles are paid at the battlefield's win in LandSandBoat,
+# here at completion. The reminders (271, 110), the new-fork scenes after a lost fight
+# (285, 190) and the repeat after a Japanese day are left out: each trial is done once.
+# Trial-Size Trial by Fire and Water: summoner only (main job 15) and level 20, with the
+# area's fame level 2 (Windurst, Norg), as the scripts ask. The accepting scene (Dodmos
+# 286, Verctissa 199) hands over the Mini Tuning Fork (1544, 1549), written as a gift;
+# the engine has no item for it, so it is kept in the pouch until the next step takes
+# it. Trading it back plays the scene that, in LandSandBoat, sends the player to the
+# Cloister (287, 200); the teleport is not kept, the player walks there. In LandSandBoat
+# the quest ends inside the Cloister at the battlefield's win; a quest's last row here
+# must be a scene, so after the hunt the person's own after-completion scene (Dodmos
+# 289, Verctissa 202) closes it. It pays 30 fame (Windurst, Norg) and the Scroll of
+# Instant Warp (4181, an item the engine has); the avatar's pact is not kept. The
+# reminders (272, 111) and the new-fork scenes (290, 203) are left out.
+# Saga of the Skyserpent (written by hand from its script; ENGINE-AUTHORED): Fari-Wari's
+# request (823), the ??? of Halvung (qm7) that hands out the Lilac Ribbon key item (a
+# progress key item, not kept: the step has no event), Fari-Wari's 953, arriving in
+# Wajaom Woodlands (12), and Fari-Wari's 825, which completes it. Fari-Wari's 953 and
+# Wajaom's 13 teleport the player in LandSandBoat; the teleports are not kept, the player
+# walks. Wajaom's 13, which LandSandBoat plays at once after 12, is left out (an arrival
+# row plays one scene). The wait of a game day before 825, the reminders (829, 833,
+# Biyaada's 278 and 279) and its 1,000 Imperial Standing are left out. It pays the
+# Imperial Gold Piece (2187) and the Skyserpent Aggrandizer title.
+# The Prince and the Hopper (written by hand from its script; ENGINE-AUTHORED): Maudaal's
+# 889, arriving in Wajaom Woodlands (513; LandSandBoat plays it only on arriving within
+# a small box at the zone's eastern edge, here on any arrival), Toad's Footprint 2's 222,
+# arriving in Wajaom again (20), arriving back in Mamook (227), Toad's Footprint 1's 223,
+# the defeat of Poroggo Casanova, Toad's Footprint 1's 225 and Maudaal's 890. The
+# teleports of 222 and 20 are not kept: the player walks between Mamook and Wajaom. Of
+# the six frogs Toad's Footprint 1 calls only Poroggo Casanova is fought (its defeat is
+# what LandSandBoat counts; it despawns the five others). Its reward, Chanoix's Gorget
+# (16270), is not an item the engine has: the quest rewards none.
+# The Lost Book (written by hand from its script; ENGINE-AUTHORED): its steps in the
+# script's order. It opens in LandSandBoat only while the Bronze Ribbon of Service is
+# held; the engine has no campaign allegiance, so only the main level 30 is asked for
+# (as for Evil at the Inlet). The Leather-bound Book and the Lynx Pelt are progress key
+# items, not kept: the ??? of Castle Oztroja [S] (_qm0) that hands out the pelt is a
+# step with no event. The wait of a game day before the Optistery door's 147 and the
+# optional lines (148, 150, Quu Bokye's 64) are left out. The Mythril Beastcoin (749)
+# and the Sheet of Vellum (2550) are crafting items. It pays the Scroll of Retrace (4873).
+# Every event was run with event_run (the build's events.cache; Mamook's against a cache
+# baked from the install) and ends (PASS); the two closing reward scenes are not played
+# (above).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3837,7 +3909,7 @@ quest	1	61	Trial by Earth	0	1:6	-	10000	1	30	275	-	-
 step	236	Juroro	249	-	any	0,329
 hunt	209	Titan_Prime	17633281
 step	236	Juroro	-	-	any
-quest	1	72	Trial Size Trial by Earth	20	1:2	-	0	1	30	-	-	-
+quest	1	72	Trial Size Trial by Earth	20	1:2	-	0	1	30	-	4181	-
 job	15
 step	236	Ferrol	297	-	any	0,1547,1,20
 gift	1547x1
@@ -3848,7 +3920,7 @@ quest	5	194	Trial by Wind	0	4:5	-	10000	4	30	277	-	-
 step	247	Agado-Pugado	66	-	any	0,331
 hunt	201	Garuda_Prime	17600513
 step	247	Agado-Pugado	-	-	any
-quest	5	197	Trial Size Trial by Wind	20	4:2	-	0	4	30	-	-	-
+quest	5	197	Trial Size Trial by Wind	20	4:2	-	0	4	30	-	4181	-
 job	15
 step	247	Rahi_Fohlatti	108	-	any	0,1546,3,20
 gift	1546x1
@@ -3859,7 +3931,7 @@ quest	4	27	Trial by Lightning	0	2:6	-	10000	2	30	279	-	-
 step	249	Ripapa	10016	-	any	0,333
 hunt	202	Ramuh_Prime	17604609
 step	249	Ripapa	-	-	any
-quest	4	28	Trial Size Trial by Lightning	20	2:2	-	0	2	30	-	-	-
+quest	4	28	Trial Size Trial by Lightning	20	2:2	-	0	2	30	-	4181	-
 job	15
 step	249	Lacia	10025	-	any	0,1548,5,20
 gift	1548x1
@@ -3870,10 +3942,56 @@ quest	0	59	Trial by Ice	0	0:6	-	10000	0	30	278	-	-
 step	231	Gulmama	706	-	any	0,332
 hunt	203	Shiva_Prime	17608705
 step	231	Gulmama	-	-	any
-quest	0	107	Trial Size Trial by Ice	20	0:2	-	0	0	30	-	-	-
+quest	0	107	Trial Size Trial by Ice	20	0:2	-	0	0	30	-	4181	-
 job	15
 step	231	Castilchat	733	-	any	0,1545,4,20
 gift	1545x1
 step	231	Castilchat	734	1545x1	any	0,1545,4,20
 hunt	203	Shiva_Prime	17608726
 step	231	Castilchat	736	-	any
+quest	5	12	Trial by Fire	0	2:6	-	10000	2	30	274	-	-
+step	250	Ronta-Onta	270	-	any	0,328
+hunt	207	Ifrit_Prime	17625089
+step	250	Ronta-Onta	-	-	any
+quest	5	15	Trial Size Trial by Fire	20	2:2	-	0	2	30	-	4181	-
+job	15
+step	250	Dodmos	286	-	any	0,1544,0,20
+gift	1544x1
+step	250	Dodmos	287	1544x1	any	0,1544,0,20
+hunt	207	Ifrit_Prime	17625092
+step	250	Dodmos	289	-	any
+quest	5	133	Trial by Water	0	5:4	-	10000	5	30	276	-	-
+step	252	Edal-Tahdal	109	-	any	0,330
+hunt	211	Leviathan_Prime	17641473
+step	252	Edal-Tahdal	-	-	any
+quest	5	148	Trial Size Trial by Water	20	5:2	-	0	5	30	-	4181	-
+job	15
+step	252	Verctissa	199	-	any	0,1549,2,20
+gift	1549x1
+step	252	Verctissa	200	1549x1	any	0,1549,2,20
+hunt	211	Leviathan_Prime	17641476
+step	252	Verctissa	202	-	any
+quest	6	43	Saga of the Skyserpent	0	-	-	0	-	0	501	2187	-
+step	50	Fari-Wari	823	-	any
+step	62	qm7	-	-	any
+step	50	Fari-Wari	953	-	any
+arrive	51	12
+step	50	Fari-Wari	825	-	any
+quest	6	67	The Prince and the Hopper	0	-	-	0	-	0	-	-	-
+step	50	Maudaal	889	-	any
+arrive	51	513
+step	65	Toads_Footprint2	222	-	any
+arrive	51	20
+arrive	65	227
+step	65	Toads_Footprint1	223	-	any
+hunt	65	Poroggo_Casanova	17043881
+step	65	Toads_Footprint1	225	-	any
+step	50	Maudaal	890	-	any
+quest	7	26	The Lost Book	30	-	-	0	-	0	-	4873	-
+step	94	Door_Rhinostery_South	143	-	any
+step	145	Quu_Bokye	65	749x1	any
+step	94	Door_Rhinostery_South	144	-	any
+step	94	Door_Optistery	145	-	any
+step	99	_qm0	-	-	any
+step	94	Door_Optistery	146	2550x1	any
+step	94	Door_Optistery	147	-	any

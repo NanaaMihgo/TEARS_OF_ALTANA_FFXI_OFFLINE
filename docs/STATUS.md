@@ -97,7 +97,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
   The Voracious Resurgence is newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (299 of about
+  them, but few of the original town quests can be played yet (306 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out). Fourteen are the ones
@@ -173,10 +173,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Circle, an Immortal Flan and Valkeng (drawn with the doll's body) where
   the Navukgo Execution Chamber and Talacca Cove are entered, and
   Summoner's four just inside the Cloisters of Tremors, Frost, Storms and
-  Gales, which are in the catalog for them. The avatar trials of those four
-  Cloisters (Trial by Earth, Wind, Lightning and Ice and their Trial-Size
-  versions) are carried the same way: the prime stands at that spot while
-  wanted, with no level cap or time limit; the full trials pay only their
+  Gales, which are in the catalog for them. The six avatar trials (Trial
+  by Fire, Earth, Water, Wind, Lightning and Ice and their Trial-Size
+  versions) are carried the same way: the prime stands just inside its
+  Cloister's entrance while wanted, with no level cap or time limit; the full trials pay only their
   gil choice, as the engine has none of the other rewards. Two are thin: Corsair's third leaves out its
   fight aboard the Ashu Talif (not an area the engine has), and Scholar's
   third, which LandSandBoat has no script for, is four of Erlene's own
@@ -186,8 +186,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   town quest is still missing, an advanced job
   needs its original quest unless the Job quests setting is turned off (a
   job a character already has experience in is kept), and the engine's own routes
-  stand in for the avatar pacts (the trials of Fire and Water, whose
-  Cloisters are not built, and Waking the Beast are not carried).
+  stand in for the avatar pacts (Waking the Beast is not carried).
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -201,10 +200,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   stand in them while wanted); they pass
   the build's checks but have not been played. The Cloisters of Flames and
   Tides are in the catalog the same way, linked to Ifrit's Cauldron and
-  the Den of Rancor, with no avatar fights; no build has checked them yet
+  the Den of Rancor, with only their trials' primes; no build has checked them yet
   and they have not been played. Halvung, Mamook and Castle Oztroja [S]
-  are in the catalog with no monsters, people or quests (only the warp
-  points of Halvung and Mamook stand in them), linked to their neighbours
+  are in the catalog with no field monsters or people (only the warp
+  points of Halvung and Mamook, and the spots and monsters of the few
+  quests carried there, stand in them), linked to their neighbours
   by their zone lines; no build has checked
   them yet and they have not been played. Not built yet: Ve'Lugannon
   Palace and the Shrine of Ru'Avitau, the later Adoulin frontier, the
