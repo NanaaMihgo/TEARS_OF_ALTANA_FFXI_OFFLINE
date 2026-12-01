@@ -301,6 +301,10 @@
 # scripts/quests/bastok/Buckets_of_Gold.lua and Teak_Me_to_the_Stars.lua,
 # scripts/quests/otherAreas/Under_the_Sea.lua and Recycling_Rods.lua,
 # scripts/quests/bastok/Brygid_the_Stylist.lua,
+# scripts/quests/flyers_for_regine.lua (npcData: the fifteen delivery targets) and
+# scripts/zones/Port_San_dOria/npcs/Regine.lua,
+# scripts/quests/jeuno/Community_Service.lua,
+# scripts/quests/otherAreas/An_Explorers_Footsteps.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1174,6 +1178,51 @@
 # equipped items rather than as LandSandBoat's body and leg slots (each of
 # the two fits one slot, so the two readings agree); the opening scene (310)
 # is not repeated while the gear is missing, the resident's own talk plays.
+# Flyers for Regine (written by hand from its scripts; ENGINE-AUTHORED): the Magicmart
+# Flyer (item 532) is not an item the engine has, so event 510's fifteen flyers (one
+# plus fourteen, as the script gives them) are the gift row of the first step and the
+# engine's pouch holds them; each delivery then takes one, the way a flyer is handed
+# over. Regine's ten-gil rebuy of a single flyer is not kept: the fifteen given cover
+# the fifteen deliveries. The fifteen delivery steps play no event (LandSandBoat's
+# trade only prints FLYER_ACCEPTED and the resident's own line), so they are written
+# `-`; only 510 (accept) and 603 (all fifteen delivered) are scenes and both end PASS
+# in the events cache. The deliveries follow the script's table order: the five in
+# Port San d'Oria, then Northern San d'Oria's five, then Southern San d'Oria's five.
+# Left out: the trigger areas' approach messages (FFR_LOOKS_CURIOUSLY), and Cletae in
+# Southern San d'Oria, whose only part is to refuse a flyer (a message, not a step).
+# Community Service (written by hand from its script; ENGINE-AUTHORED): the twelve
+# Lower Jeuno streetlamps are not residents but objects, so each is a point of
+# quest-points.tsv at its LandSandBoat spot and a step; every one of the twelve has a
+# client row (shown name 'Streetlamp'), so none was dropped. The times the script
+# keeps are dropped: the offer only stands between 18:00 and 23:00, the lamps must be
+# lit before 1:00 of the same night, one player per night may flag it, and the lamps
+# go out at 5:00; every step here happens at any hour. The lamps are lit in the
+# script's own order (_l00 to _l11) and each keeps its own scene (120 to 131), played
+# without LandSandBoat's parameters (the lamp's lit state and its index); the step
+# counts whatever is answered, as the engine does with every scene. The Lamp Lighters
+# Membership Card (key item 706, which the script gives only if the player answers
+# 'yes' in event 117) is not kept. LandSandBoat lets the quest be run again on later
+# nights; an engine chain is one-time. Events 116, 117 and 120 to 131 all end PASS in
+# the events cache.
+# An Explorer's Footsteps (written by hand from its script; ENGINE-AUTHORED): the
+# seventeen Stone Monuments are objects, so each is a point of quest-points.tsv at its
+# LandSandBoat spot and a step; every one of the seventeen has a client row (shown name
+# 'Stone Monument'), so none was dropped. The Clay Tablet (570) is not an item the
+# engine has, so each monument step is the gift row that hands one over and Abelard's
+# last step takes all seventeen at once; his seventeen return trips are collapsed into
+# that one step because a chain never goes back to an earlier step. The Lump of
+# Selbina Clay (571) is left out: the engine has no item for it either, and every
+# monument step still means the monument it stands for (LandSandBoat: Abelard hands
+# out one lump, a monument takes it and gives a tablet, Abelard takes the tablet and
+# hands out the next lump). Abelard asks for the first monument not yet delivered, in
+# the script's table order, so that is the order written. The gil he pays for each
+# tablet (800, 1000, 3000 or 10000 by the monument's zone) is not kept: a chain pays
+# one amount at its end, and this quest pays none. Left out: his clue scenes 43 and 49,
+# the 'already traded' scene 45, the 'another monument' scene 46 and scene 41 (a tablet
+# handed in before the last one: all seventeen go in at once in scene 47 instead). The
+# monument steps play no event (LandSandBoat's trade only hands the tablet over), so they
+# are written `-`; the two scenes at Abelard, 40 (accept) and 47 (the seventeenth tablet,
+# which also gives the Map of the Crawlers Nest), end PASS in the events cache.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3123,3 +3172,74 @@ quest	1	44	Brygid the Stylist	0	-	-	0	1	30	103	12720	-
 step	235	Brygid	310	-	any
 step	235	Brygid	311	-	any
 worn	12600 12832
+quest	0	16	Flyers for Regine	0	-	-	440	-	0	77	-	-
+step	232	Regine	510	-	any
+gift	532x15
+step	232	Answald	-	532x1	any
+step	232	Prietta	-	532x1	any
+step	232	Miene	-	532x1	any
+step	232	Portaure	-	532x1	any
+step	232	Auvare	-	532x1	any
+step	231	Coullene	-	532x1	any
+step	231	Guilberdrier	-	532x1	any
+step	231	Boncort	-	532x1	any
+step	231	Capiria	-	532x1	any
+step	231	Villion	-	532x1	any
+step	230	Blendare	-	532x1	any
+step	230	Rosel	-	532x1	any
+step	230	Maugie	-	532x1	any
+step	230	Adaunel	-	532x1	any
+step	230	Leuveret	-	532x1	any
+step	232	Regine	603	-	any
+quest	3	15	Community Service	0	-	-	0	3	30	143	-	-
+step	245	Zauko	116	-	any
+step	245	_l00	120	-	any
+step	245	_l01	121	-	any
+step	245	_l02	122	-	any
+step	245	_l03	123	-	any
+step	245	_l04	124	-	any
+step	245	_l05	125	-	any
+step	245	_l06	126	-	any
+step	245	_l07	127	-	any
+step	245	_l08	128	-	any
+step	245	_l09	129	-	any
+step	245	_l10	130	-	any
+step	245	_l11	131	-	any
+step	245	Zauko	117	-	any
+quest	4	19	An Explorers Footsteps	0	-	-	0	-	0	-	-	401
+step	248	Abelard	40	-	any
+step	100	Stone_Monument	-	-	any
+gift	570x1
+step	101	Stone_Monument	-	-	any
+gift	570x1
+step	102	Stone_Monument	-	-	any
+gift	570x1
+step	103	Stone_Monument	-	-	any
+gift	570x1
+step	104	Stone_Monument	-	-	any
+gift	570x1
+step	105	Stone_Monument	-	-	any
+gift	570x1
+step	106	Stone_Monument	-	-	any
+gift	570x1
+step	107	Stone_Monument	-	-	any
+gift	570x1
+step	108	Stone_Monument	-	-	any
+gift	570x1
+step	109	Stone_Monument	-	-	any
+gift	570x1
+step	110	Stone_Monument	-	-	any
+gift	570x1
+step	115	Stone_Monument	-	-	any
+gift	570x1
+step	116	Stone_Monument	-	-	any
+gift	570x1
+step	117	Stone_Monument	-	-	any
+gift	570x1
+step	118	Stone_Monument	-	-	any
+gift	570x1
+step	119	Stone_Monument	-	-	any
+gift	570x1
+step	120	Stone_Monument	-	-	any
+gift	570x1
+step	248	Abelard	47	570x17	any
