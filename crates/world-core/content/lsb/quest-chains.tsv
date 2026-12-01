@@ -311,6 +311,10 @@
 # and scripts/quests/jeuno/The_Gobbiebag_Part_VI.lua (with its helpers.lua),
 # scripts/quests/jeuno/Mysteries_of_Beadeaux_I.lua and _II.lua, scripts/quests/otherAreas/The_Rescue.lua,
 # scripts/zones/Selbina/npcs/Romeo.lua,
+# scripts/quests/windurst/Making_the_Grade.lua, scripts/quests/windurst/All_At_Sea.lua,
+# scripts/zones/Windurst_Woods/npcs/Soni-Muni.lua and Gottah_Maporushanoh.lua,
+# scripts/quests/windurst/Toraimarai_Turmoil.lua, scripts/zones/Windurst_Waters/npcs/Leepe-Hoppe.lua,
+# scripts/zones/Windurst_Woods/npcs/Apururu.lua, scripts/zones/Lower_Jeuno/npcs/Panta-Putta.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1272,6 +1276,60 @@
 # notorious Quadavs LandSandBoat gives them to are not placed. The Rescue's door
 # scene stays without its charm trade for the same reason. Every event was run
 # with event_run against the build's events.cache and ends (PASS).
+# Making the Grade, All at Sea, The Amazin Scorpio, Toraimarai Turmoil, Tuning In
+# and The Kind Cardian
+# (written by hand from their scripts; ENGINE-AUTHORED): the quest items they
+# take -- the Pile of Answer Sheets (544), the Scorpion Stinger (1017), the
+# Starmite Shell (906), the Magicked Steel Ingot (1696), the Piece of Spruce
+# Lumber (1697), the Extra-Fine File (1698) and the Ten of Cups (969) -- are items
+# the engine has a row for and nothing else in it supplies, so the engine's
+# Auction House quest-supply rule sells them at any level whatever their EX or
+# RARE flag, and a trade takes them from the bag. The Ripped Cap (591) is not
+# bought but fished: it is a catch of the engine's fishing tables and the creel
+# keeps it.
+# Each quest keeps the one mid-quest scene its accepting scene sends it on
+# (Chomoro-Kyotoro's 454, Gottah Maporushanoh's 483, Leepe-Hoppe's 790): those
+# scenes are LandSandBoat's dialogue only, but without them the quest is one
+# person twice. Every other scene the scripts play in passing is left out and
+# named here: the ten teachers' single scenes of Making the Grade (444 to 453),
+# Toraimarai Turmoil's two Windurst Walls scenes (Polikal-Ramikal's 391 and
+# Yoran-Oran's 392), All at Sea's Odilia (294), its intro scene (291) and its
+# post-completion scenes (293, 296, 297), and every reminder and post-completion
+# scene (Making the Grade's 443, 456, 457, 461, 286, 287, 459; Toraimarai
+# Turmoil's 786 and 795; Tuning In's 885; The Amazin Scorpio's 482, 485, 486).
+# Making the Grade begins at Fuepepe's accepting scene; its Tattered Test Sheet
+# (key item 125) only tracks progress and is not kept; its two Pile of Answer
+# Sheets are handed over, one at Fuepepe's and one at Koru-Moru's, and its
+# condition that Let Sleeping Dogs Lie be unaccepted is not one the table can
+# ask. It pays its Windurst fame and its Scroll of Aspir (4855) and no gil.
+# All at Sea hands the Ripped Cap over twice (Paytah's, then Baren-Moren's, as
+# LandSandBoat does); Baren-Moren gives the Sailor's Cap (590) and the Dhalmel
+# Mantle (13588) for four Dhalmel Hides, and the Sailor's Cap -- no item the
+# engine has -- is traded away at Paytah's last scene, so it rides in the pouch;
+# LandSandBoat's guard that the cap not be held already is not kept. It pays the
+# Leather Ring (13469) and no fame.
+# The Amazin Scorpio's Gottah Maporushanoh has no row among the engine's
+# residents (LandSandBoat has one) and is written as a point; the quest pays its
+# 1,500 gil, its 80 Windurst fame and its title.
+# Toraimarai Turmoil is gated in LandSandBoat on completing Blue Ribbon Blues
+# (2:17), which is not carried (its notes are in quest-chains.tsv but its quest
+# row has been in no commit of that file), so the gate is dropped and the quest
+# opens on Windurst fame 6 alone: the row asks Windurst fame 6 and nothing of
+# Blue Ribbon Blues. Its Rhinostery Certificate (key item 267) only tracks
+# progress and is not kept, and its repeat completion (three more Starmite
+# Shells for 4,500 gil and 50 more fame) is not kept: the quest is done once.
+# Tuning In is gated in LandSandBoat on the Chains of Promathia mission Distant
+# Beliefs, which a quest row cannot ask (it names quests and fame only), so the
+# gate is dropped and the quest opens on Windurst fame 4 alone.
+# The Kind Cardian is begun in LandSandBoat by The Lost Cardian's completion
+# (Monberaux's scene 34, which belongs to 3:18), so it follows 3:18 here and
+# begins at Apururu's first scene; the Two of Swords (key item 58) that Apururu's
+# trade deletes is not taken away (the engine keeps key items); its Green Cape
+# (13596) is no item the engine has and is left out; LandSandBoat adds 30
+# Windurst fame at Apururu's scene and 30 Jeuno fame at Panta-Putta's, and the
+# row keeps the Jeuno 30.
+# Every event was run with event_run against the build's events.cache and ends
+# (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3313,3 +3371,31 @@ step	245	Bluffnix	73	1738x1 1739x1 1740x1 1741x1	any
 quest	4	16	Donate to Recycling	0	-	-	0	4	30	176	-	-
 step	248	Romeo	20	-	any
 step	248	Romeo	21	16482x5	any
+quest	2	4	Making the Grade	0	2:3	2:28	0	2	75	-	4855	-
+step	238	Fuepepe	442	-	any
+step	238	Chomoro-Kyotoro	454	-	any
+step	238	Fuepepe	455	544x1	any
+step	239	Koru-Moru	285	544x1	any
+step	238	Chomoro-Kyotoro	460	-	any
+step	238	Fuepepe	458	-	any
+quest	2	23	All at Sea	0	2:3	-	0	-	0	-	13469	-
+step	240	Paytah	292	591x1	any
+step	238	Baren-Moren	547	591x1	any	0,857
+step	238	Baren-Moren	549	857x4	any
+gift	590x1 13588x1
+step	240	Paytah	295	590x1	any
+quest	2	61	The Amazin Scorpio	0	2:2	-	1500	2	80	41	-	-
+step	241	Soni-Muni	481	-	any	0,0,1017
+step	241	Gottah_Maporushanoh	483	-	any
+step	241	Soni-Muni	484	1017x1	any
+quest	2	80	Toraimarai Turmoil	0	2:6	-	4500	2	100	171	-	-
+step	238	Ohbiru-Dohbiru	785	-	any	4500,267,906
+step	238	Leepe-Hoppe	790	-	any	0,267
+step	238	Ohbiru-Dohbiru	791	906x3	any
+quest	2	90	Tuning In	0	2:4	-	4000	-	0	337	-	-
+step	238	Leepe-Hoppe	884	-	any	0,1696,1697,1698
+step	238	Leepe-Hoppe	886	1696x1 1697x1 1698x1	any
+quest	3	8	The Kind Cardian	0	-	3:18	0	3	30	146	-	-
+step	241	Apururu	392	-	any
+step	241	Apururu	397	969x1	any
+step	245	Panta-Putta	35	-	any

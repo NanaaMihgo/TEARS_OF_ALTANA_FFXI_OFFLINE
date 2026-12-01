@@ -1037,7 +1037,7 @@ mod tests {
         // Cards for a Corsair, automaton parts for a Puppetmaster only.
         let card = auction()
             .iter()
-            .find(|o| auction_row(o.item).unwrap().category == 36)
+            .find(|o| auction_row(o.item).unwrap().category == 36 && !quest_supply(o.item))
             .unwrap()
             .item;
         assert!(auction_level(card, Some(Job::Corsair)).is_some());
