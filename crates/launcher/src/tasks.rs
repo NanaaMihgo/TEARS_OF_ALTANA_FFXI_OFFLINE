@@ -367,10 +367,13 @@ mod tests {
     use crate::testdir::TestDir;
     use std::time::{Duration, Instant};
 
+    /// Collect a task's messages until it exits. The cap only bounds a
+    /// failure: the spawned shell can take a while to start when the whole
+    /// suite runs at once, and a shorter wait was seen to return empty.
     fn drain(task: &Task) -> Vec<Msg> {
         let mut out = Vec::new();
         let start = Instant::now();
-        while start.elapsed() < Duration::from_secs(20) {
+        while start.elapsed() < Duration::from_secs(120) {
             match task.rx.recv_timeout(Duration::from_millis(100)) {
                 Ok(m) => {
                     let end = matches!(m, Msg::Exit(_) | Msg::Error(_));
