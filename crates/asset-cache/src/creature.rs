@@ -96,6 +96,160 @@ pub enum AssembledRule {
     DeathOverlay,
 }
 
+/// ENGINE-AUTHORED clip choices that fit a hostile rig the four-slot cache
+/// cannot otherwise present, written after an export's name in the monster
+/// and rig tables (`owned-hidden-defeat+surfaced`, `owned+strike-at30`).
+/// Each picks clips the owned file already holds; nothing is blended or
+/// invented, and the export's own rule then runs on the chosen clips.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Fit {
+    /// `+strike-<tag>`: the owned clip that fills the Strike slot of a rig
+    /// with no `at00`: one of its own full-rig attack clips (`at10`,
+    /// `at30`, `atb0`: the Euvhi, the per-job Aern, the Detector), or its
+    /// battle stance `btl0` when every attack is a partial layer (the
+    /// Yovra's ten-bone `at?5` clips), which presents no swing.
+    pub strike: Option<[u8; 4]>,
+    /// `+surfaced`: a burrowing rig whose `idl0`, `run0`, `wlk0` and `btl0`
+    /// hold its body under the ground (the Phuabo 1154 and Hpemde 1151: in
+    /// the owned file their first idle pose lies wholly below the origin,
+    /// while their strike and death clips stand above it). Idle, Move and
+    /// the battle stance come from the same file's first numbered stance
+    /// set instead (`1dl0`, `1un0` else `1lk0`, `1tl0`: the set's number in
+    /// place of the tag's first letter), the surfaced body their
+    /// non-burrowing kin (1155, 1152) use as their own `idl0` and `run0`.
+    /// Measured at conversion: refused unless the owned `idl0` lies wholly
+    /// below the origin and `1dl0` does not. The rig never burrows.
+    pub surfaced: bool,
+}
+
+impl Fit {
+    /// Split a table's export column into the export name and its fit.
+    pub fn split(column: &str) -> Option<(&str, Fit)> {
+        let mut parts = column.split('+');
+        let name = parts.next().filter(|n| !n.is_empty())?;
+        let mut fit = Fit::default();
+        for part in parts {
+            if part == "surfaced" && !fit.surfaced {
+                fit.surfaced = true;
+                continue;
+            }
+            let tag: [u8; 4] = part.strip_prefix("strike-")?.as_bytes().try_into().ok()?;
+            if fit.strike.is_some() || !Self::strike_tag(tag) {
+                return None;
+            }
+            fit.strike = Some(tag);
+        }
+        Some((name, fit))
+    }
+    /// The column's suffix (`+surfaced+strike-at10`), empty for no fit.
+    pub fn suffix(self) -> String {
+        let mut out = String::new();
+        if self.surfaced {
+            out.push_str("+surfaced");
+        }
+        if let Some(tag) = self.strike {
+            out.push_str("+strike-");
+            out.push_str(&String::from_utf8_lossy(&tag));
+        }
+        out
+    }
+    pub fn is_empty(self) -> bool {
+        self == Fit::default()
+    }
+    /// An attack clip's tag (`at` and two ASCII alphanumerics, not `at00`)
+    /// or the battle stance `btl0`.
+    fn strike_tag(tag: [u8; 4]) -> bool {
+        tag == *b"btl0"
+            || (tag[..2] == *b"at"
+                && tag[2..].iter().all(u8::is_ascii_alphanumeric)
+                && tag != *b"at00")
+    }
+    /// Apply the fit to a rig's owned clips before its export's rule.
+    fn apply(
+        self,
+        clips: &mut Vec<formats::motion::Motion>,
+        skeleton: &formats::skeleton::Skeleton,
+        parts: &[formats::skinned::CharacterMesh],
+    ) -> Result<(), CharacterError> {
+        let bones = skeleton.bones.len();
+        let one = |clips: &[formats::motion::Motion], tag: [u8; 4]| {
+            let found: Vec<_> = clips.iter().filter(|c| c.tag == tag).collect();
+            (found.len() == 1 && found[0].bones.len() == bones).then(|| found[0].clone())
+        };
+        if self.surfaced {
+            let top = |clip: &formats::motion::Motion| -> Result<f32, CharacterError> {
+                let pose = crate::character::sample_creature_pose(skeleton, &[clip], 0., true)?;
+                crate::character::pose_mesh(parts, &pose)?
+                    .bounds()
+                    .map(|b| b.max[1])
+                    .ok_or(CharacterError::Invalid("creature has no mesh"))
+            };
+            let burrowed = one(clips, *b"idl0").ok_or(CharacterError::Invalid(
+                "surfaced fit needs one full-rig idl0",
+            ))?;
+            let idle = one(clips, *b"1dl0").ok_or(CharacterError::Invalid(
+                "surfaced fit needs one full-rig 1dl0",
+            ))?;
+            if top(&burrowed)? >= 0. || top(&idle)? <= 0. {
+                return Err(CharacterError::Invalid(
+                    "surfaced fit needs a burrowed idl0 and a surfaced 1dl0",
+                ));
+            }
+            let mut set = vec![idle];
+            match (one(clips, *b"1un0"), one(clips, *b"1lk0")) {
+                (Some(run), walk) => set.extend([Some(run), walk].into_iter().flatten()),
+                (None, Some(walk)) => set.push(walk),
+                (None, None) => {
+                    return Err(CharacterError::Invalid(
+                        "surfaced fit needs a full-rig 1un0 or 1lk0",
+                    ))
+                }
+            }
+            set.extend(one(clips, *b"1tl0"));
+            clips.retain(|c| ![*b"idl0", *b"run0", *b"wlk0", *b"btl0"].contains(&c.tag));
+            for mut clip in set {
+                clip.tag[0] = match &clip.tag[1..] {
+                    b"dl0" => b'i',
+                    b"un0" => b'r',
+                    b"lk0" => b'w',
+                    _ => b'b',
+                };
+                clips.push(clip);
+            }
+        }
+        if let Some(tag) = self.strike {
+            if clips.iter().any(|c| c.tag == *b"at00") {
+                return Err(CharacterError::Invalid(
+                    "strike fit conflicts with an owned at00",
+                ));
+            }
+            let mut strike = one(clips, tag).ok_or(CharacterError::Invalid(
+                "strike fit needs one full-rig clip of its tag",
+            ))?;
+            strike.tag = *b"at00";
+            clips.push(strike);
+        }
+        Ok(())
+    }
+}
+
+/// The one rig of an owned creature file. A file may repeat its skeleton
+/// record: the Zdei and Jailer of Temperance files (models 1157, 1158) hold
+/// two `tote` records with identical bones, one before their mesh records
+/// and one before their motions, so they are one rig, drawn with the first.
+/// Refused when the file holds no skeleton or two that differ.
+fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterError> {
+    let mut skeletons = formats::skeleton::collect(bytes)?;
+    if skeletons.is_empty()
+        || skeletons
+            .iter()
+            .any(|s| s.bones != skeletons[0].bones || s.tag != skeletons[0].tag)
+    {
+        return Err(CharacterError::Invalid("expected one owned creature rig"));
+    }
+    Ok(skeletons.remove(0))
+}
+
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
 pub struct Creature {
     pub(crate) character: AnimatedCharacter,
@@ -198,13 +352,10 @@ impl Creature {
             ));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
+        let skeleton = single_rig(&bytes)?;
         Self::assemble_candidate(
             &bytes,
-            skeletons.remove(0),
+            skeleton,
             None,
             false,
             false,
@@ -230,18 +381,8 @@ impl Creature {
             return Err(CharacterError::Invalid("owned creature path or size"));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
-        Self::assemble_candidate(
-            &bytes,
-            skeletons.remove(0),
-            None,
-            false,
-            false,
-            Defeat::HiddenIdle,
-        )
+        let skeleton = single_rig(&bytes)?;
+        Self::assemble_candidate(&bytes, skeleton, None, false, false, Defeat::HiddenIdle)
     }
     /// Explicit hostile export for an owned beastman body that carries its
     /// own death, idle and move tracks and exactly one `atm*` attack variant
@@ -261,18 +402,8 @@ impl Creature {
             return Err(CharacterError::Invalid("owned creature path or size"));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
-        Self::assemble_candidate(
-            &bytes,
-            skeletons.remove(0),
-            None,
-            false,
-            false,
-            Defeat::AttackVariant,
-        )
+        let skeleton = single_rig(&bytes)?;
+        Self::assemble_candidate(&bytes, skeleton, None, false, false, Defeat::AttackVariant)
     }
     /// Explicit hostile export for an owned rig whose `ded0` already covers
     /// every bone and whose `ded1` is an overlay layer, not a complement: the
@@ -298,18 +429,8 @@ impl Creature {
             return Err(CharacterError::Invalid("owned creature path or size"));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
-        Self::assemble_candidate(
-            &bytes,
-            skeletons.remove(0),
-            None,
-            false,
-            false,
-            Defeat::LayeredDeath,
-        )
+        let skeleton = single_rig(&bytes)?;
+        Self::assemble_candidate(&bytes, skeleton, None, false, false, Defeat::LayeredDeath)
     }
     /// Explicit hostile export for an owned rig that never walks: it carries
     /// its own idle, strike and death tracks but no `run0`/`wlk0` (the worm
@@ -327,18 +448,8 @@ impl Creature {
             return Err(CharacterError::Invalid("owned creature path or size"));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
-        Self::assemble_candidate(
-            &bytes,
-            skeletons.remove(0),
-            None,
-            false,
-            false,
-            Defeat::Stationary,
-        )
+        let skeleton = single_rig(&bytes)?;
+        Self::assemble_candidate(&bytes, skeleton, None, false, false, Defeat::Stationary)
     }
     /// Explicit friendly NPC export. Its owned idle/run layers cover the full
     /// rig; stationary aliases satisfy the cache's unused strike/death slots.
@@ -426,7 +537,26 @@ impl Creature {
         let (bytes, skeleton) = Self::read_one_rig(root, relative)?;
         Self::assemble_candidate(&bytes, skeleton, None, false, false, Defeat::DeathOverlay)
     }
-    /// An owned DAT under `root` (bounded size) holding exactly one rig.
+    /// An ordinary owned hostile export (`owned`, `owned-stationary` or
+    /// `owned-hidden-defeat`: `rule` names it) with an ENGINE-AUTHORED
+    /// [`Fit`] applied to the rig's clips first. An empty fit gives exactly
+    /// that export's rig.
+    pub fn load_owned_fitted(
+        root: &std::path::Path,
+        relative: &std::path::Path,
+        rule: AssembledRule,
+        fit: Fit,
+    ) -> Result<Self, CharacterError> {
+        let defeat = match rule {
+            AssembledRule::Owned => Defeat::Clip,
+            AssembledRule::Stationary => Defeat::Stationary,
+            AssembledRule::HiddenDefeat => Defeat::HiddenIdle,
+            _ => return Err(CharacterError::Invalid("export takes no fit")),
+        };
+        let (bytes, skeleton) = Self::read_one_rig(root, relative)?;
+        Self::assemble_with(&bytes, None, skeleton, None, false, false, defeat, fit)
+    }
+    /// An owned DAT under `root` (bounded size) holding one rig.
     fn read_one_rig(
         root: &std::path::Path,
         relative: &std::path::Path,
@@ -439,11 +569,7 @@ impl Creature {
             return Err(CharacterError::Invalid("owned creature path or size"));
         }
         let bytes = std::fs::read(path)?;
-        let mut skeletons = formats::skeleton::collect(&bytes)?;
-        if skeletons.len() != 1 {
-            return Err(CharacterError::Invalid("expected one owned creature rig"));
-        }
-        let skeleton = skeletons.remove(0);
+        let skeleton = single_rig(&bytes)?;
         Ok((bytes, skeleton))
     }
     fn load_candidate(
@@ -531,7 +657,16 @@ impl Creature {
             AssembledRule::BattleStance => Defeat::BattleStance,
             AssembledRule::DeathOverlay => Defeat::DeathOverlay,
         };
-        Self::assemble_with(&bytes, Some(&look), skeleton, None, false, false, defeat)
+        Self::assemble_with(
+            &bytes,
+            Some(&look),
+            skeleton,
+            None,
+            false,
+            false,
+            defeat,
+            Fit::default(),
+        )
     }
     /// An owned DAT under the canonical `root` (bounded size).
     fn read_owned(
@@ -562,6 +697,7 @@ impl Creature {
             complementary_death,
             interactable,
             defeat,
+            Fit::default(),
         )
     }
     /// `bytes` gives the rig, the clips, parts and images; `look` (an
@@ -575,6 +711,7 @@ impl Creature {
         complementary_death: bool,
         interactable: bool,
         defeat: Defeat,
+        fit: Fit,
     ) -> Result<Self, CharacterError> {
         let bones = skeleton.bones.len();
         if expected_bones.is_some_and(|expected| expected != bones) {
@@ -597,6 +734,7 @@ impl Creature {
             return Err(CharacterError::Invalid("creature has no mesh"));
         }
         let mut clips = formats::motion::collect(bytes)?;
+        fit.apply(&mut clips, &skeleton, &parts)?;
         if defeat == Defeat::MammetDeath {
             if clips.iter().any(|c| c.tag == *b"ded0") {
                 return Err(CharacterError::Invalid("Mammet alias conflicts with ded0"));

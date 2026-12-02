@@ -14,6 +14,12 @@
 //! * `clips <owned-root> <relative DAT>` lists one owned DAT's motion clips.
 //! * `tracks <owned-root> <relative DAT> <tag>` prints one clip's channels
 //!   per bone (Gate F1 diagnostic).
+//! * `layout <owned-root> <relative DAT>` lists one owned DAT's skeleton,
+//!   mesh and motion records in file order (a file with two skeletons).
+//! * `probe <owned-root> <model>...` tries every export, then the
+//!   ENGINE-AUTHORED fits (`asset_cache::creature::Fit`), on a monster
+//!   model's owned file and prints the first that converts with a body above
+//!   the floor, its fingerprint and the vertical span of its four poses.
 //! * `scan <dir-or-creature>…` poses every converted model through its four
 //!   presentation clips and flags stretched meshes for review (Gate F1).
 //! * `event-missing <catalog> <event-registry>` (re724) lists every hostile
@@ -36,7 +42,7 @@ use std::{
 };
 use world_core::area::Role;
 
-const USAGE: &str = "monster_models survey <catalog> | bake <owned-root> <catalog> <new-catalog-name> [-suffix] | check <catalog> | clips <owned-root> <relative DAT> | tracks <owned-root> <relative DAT> <tag> | scan <dir-or-creature>... | event-missing <catalog> <event-registry> | event-rigs <owned-root> <catalog> <event-registry> <NEW dir> | probe <owned-root> <model>...";
+const USAGE: &str = "monster_models survey <catalog> | bake <owned-root> <catalog> <new-catalog-name> [-suffix] | check <catalog> | clips <owned-root> <relative DAT> | tracks <owned-root> <relative DAT> <tag> | scan <dir-or-creature>... | event-missing <catalog> <event-registry> | event-rigs <owned-root> <catalog> <event-registry> <NEW dir> | probe <owned-root> <model>... | layout <owned-root> <relative DAT>";
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -54,6 +60,7 @@ fn main() -> Result<(), String> {
         ["check", catalog] => check(Path::new(catalog)),
         ["clips", root, relative] => clips(Path::new(root), relative),
         ["meshes", root, relative] => meshes(Path::new(root), relative),
+        ["layout", root, relative] => layout(Path::new(root), relative),
         ["tracks", root, relative, tag] => tracks(Path::new(root), relative, tag),
         ["scan", dirs @ ..] if !dirs.is_empty() => scan(dirs),
         ["event-missing", catalog, registry] => {
@@ -523,9 +530,10 @@ fn probe(owned: &Path, models: &[&str]) -> Result<(), String> {
                     match export.load(&root, Path::new(&relative)) {
                         Ok(c) => {
                             println!(
-                                "PROBE\t{model}\t{relative}\t{}\t{:016x}\tbase={base} {base_file}\tparts={parts}\ttextures={textures}",
+                                "PROBE\t{model}\t{relative}\t{}\t{:016x}\tbase={base} {base_file}\tparts={parts}\ttextures={textures}\t{}",
                                 export.name(),
                                 c.identity()?,
+                                idle_span(&c)?,
                             );
                             done = true;
                             break;
@@ -544,12 +552,94 @@ fn probe(owned: &Path, models: &[&str]) -> Result<(), String> {
             Ok(None) => {}
             Err(e) => errors.push(format!("assembled: {e}")),
         }
-        for (export, load) in attempts {
-            match load(&root, Path::new(&relative)) {
+        // ENGINE-AUTHORED fits (`asset_cache::creature::Fit`), tried after
+        // the plain hostile exports and before the friendly ones: the
+        // surfaced stance set of a burrowing rig, and for a rig with no
+        // `at00` the first full-rig `at?0` clip in tag order, else its
+        // battle stance `btl0` when it has attack clips but none covers the
+        // rig.
+        let clips = formats::motion::collect(&bytes).unwrap_or_default();
+        let bones = formats::skeleton::collect(&bytes)
+            .ok()
+            .and_then(|r| r.first().map(|s| s.bones.len()));
+        let full = |tag: &[u8]| {
+            clips
+                .iter()
+                .any(|c| c.tag == tag && Some(c.bones.len()) == bones)
+        };
+        let has_at00 = clips.iter().any(|c| c.tag == *b"at00");
+        let mut attack: Vec<[u8; 4]> = clips
+            .iter()
+            .map(|c| c.tag)
+            .filter(|t| t[..2] == *b"at" && t[3] == b'0' && full(t))
+            .collect();
+        attack.sort();
+        let strike = if has_at00 {
+            None
+        } else if let Some(first) = attack.first() {
+            Some(*first)
+        } else if clips.iter().any(|c| c.tag[..2] == *b"at") && full(b"btl0") {
+            Some(*b"btl0")
+        } else {
+            None
+        };
+        let mut fits = vec![asset_cache::creature::Fit {
+            strike: None,
+            surfaced: true,
+        }];
+        if strike.is_some() {
+            fits.push(asset_cache::creature::Fit {
+                strike,
+                surfaced: false,
+            });
+            fits.push(asset_cache::creature::Fit {
+                strike,
+                surfaced: true,
+            });
+        }
+        let below = |c: &Creature| -> bool {
+            c.mesh(asset_cache::creature::Motion::Idle, 0.)
+                .ok()
+                .and_then(|m| m.bounds())
+                .is_some_and(|b| b.max[1] < 0.)
+        };
+        let mut tries: Vec<(String, Result<Creature, String>)> = Vec::new();
+        let plain = |export: &str, load: Load| {
+            (
+                export.to_string(),
+                load(&root, Path::new(&relative)).map_err(|e| e.to_string()),
+            )
+        };
+        for (export, load) in attempts.into_iter().take(6) {
+            tries.push(plain(export, load));
+        }
+        for export in [
+            monster_models::Export::Owned,
+            monster_models::Export::OwnedStationary,
+            monster_models::Export::OwnedHiddenDefeat,
+        ] {
+            for fit in &fits {
+                tries.push((
+                    format!("{}{}", export.name(), fit.suffix()),
+                    export
+                        .load_fitted(&root, Path::new(&relative), *fit)
+                        .map_err(|e| e.to_string()),
+                ));
+            }
+        }
+        for (export, load) in attempts.into_iter().skip(6) {
+            tries.push(plain(export, load));
+        }
+        for (export, loaded) in tries {
+            match loaded {
+                Ok(c) if below(&c) => {
+                    errors.push(format!("{export}: idle pose wholly below the origin"))
+                }
                 Ok(c) => {
                     println!(
-                        "PROBE\t{model}\t{relative}\t{export}\t{:016x}\trigs={rigs:?}\tparts={parts}\ttextures={textures}\tclips={}",
+                        "PROBE\t{model}\t{relative}\t{export}\t{:016x}\trigs={rigs:?}\tparts={parts}\ttextures={textures}\t{}\tclips={}",
                         c.identity()?,
+                        idle_span(&c)?,
                         tags.join(",")
                     );
                     done = true;
@@ -724,6 +814,91 @@ fn meshes(root: &Path, relative: &str) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// One owned DAT's skeleton, mesh and motion records in file order (offset,
+/// kind, tag, size), so a file holding two skeletons shows which records
+/// follow which.
+fn layout(root: &Path, relative: &str) -> Result<(), String> {
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let path = root
+        .join(relative)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !path.starts_with(&root) {
+        return Err("Owned DAT path".into());
+    }
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    let mut rows = Vec::new();
+    let skeletons = formats::skeleton::collect(&bytes).map_err(|e| e.to_string())?;
+    for (i, s) in skeletons.iter().enumerate() {
+        let bones: Vec<String> = s
+            .bones
+            .iter()
+            .map(|b| format!("{}:{:?}", b.parent, b.translation))
+            .collect();
+        rows.push((
+            s.record_offset,
+            format!(
+                "skeleton#{i}\t{}\tbones={}\tsame-as-first={}\theader={:#x}\ttail={}\t{}",
+                String::from_utf8_lossy(&s.tag),
+                s.bones.len(),
+                s.bones == skeletons[0].bones,
+                s.header_word,
+                s.opaque_tail_len,
+                bones[..bones.len().min(4)].join(" ")
+            ),
+        ));
+    }
+    for m in formats::skinned::collect(&bytes).map_err(|e| e.to_string())? {
+        let top = m.bone_palette.iter().max().copied().unwrap_or(0);
+        rows.push((
+            m.record_offset,
+            format!(
+                "mesh\t{}\tvertices={}\tfaces={}\tpalette={} max={top}",
+                String::from_utf8_lossy(&m.tag),
+                m.vertices.len(),
+                m.faces.len(),
+                m.bone_palette.len()
+            ),
+        ));
+    }
+    for c in formats::motion::collect(&bytes).map_err(|e| e.to_string())? {
+        let top = c.bones.iter().map(|b| b.bone_index).max().unwrap_or(0);
+        rows.push((
+            c.record_offset,
+            format!(
+                "motion\t{}\tbones={} max={top}",
+                String::from_utf8_lossy(&c.tag),
+                c.bones.len()
+            ),
+        ));
+    }
+    rows.sort_by_key(|r| r.0);
+    for (offset, row) in rows {
+        println!("{offset:#09x}\t{row}");
+    }
+    Ok(())
+}
+
+/// The vertical span of a converted rig's four presentation poses at their
+/// first frame (`idle_y=min..max` first): a body wholly below 0 stands under
+/// the floor.
+fn idle_span(c: &asset_cache::creature::Creature) -> Result<String, String> {
+    use asset_cache::creature::Motion;
+    let mut spans = Vec::new();
+    for (name, motion) in [
+        ("idle", Motion::Idle),
+        ("move", Motion::Move),
+        ("strike", Motion::Strike),
+        ("downed", Motion::Downed),
+    ] {
+        let mesh = c.mesh(motion, 0.).map_err(|e| e.to_string())?;
+        spans.push(mesh.bounds().map_or(format!("{name}_y=empty"), |b| {
+            format!("{name}_y={:.2}..{:.2}", b.min[1], b.max[1])
+        }));
+    }
+    Ok(spans.join(" "))
 }
 
 fn clips(root: &Path, relative: &str) -> Result<(), String> {

@@ -467,8 +467,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   capped at 75, with the timed notorious monsters Zipacna and Faust; the
   Ornamental and Mystic Weapons on their own owned models, new in the
   monster model table); saves made there are grown at start-up. The
-  Detectors, Defenders and Mother Globe (models 314 and 315, whose owned
-  file converts only as an NPC rig) are not placed. The three Sky areas'
+  Detectors, Defenders and Mother Globe (models 314 and 315, one owned
+  file) are not placed; their look now converts as a hostile rig (see
+  below). The three Sky areas'
   field monsters drop their LandSandBoat drop lists. Ru'Aun Gardens has
   held its field monsters since revision 18; revision 22 adds its lottery
   notorious monster Despot with its sixteen placeholder Groundskeepers
@@ -479,15 +480,27 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   its mission actors only, takes 225 of LandSandBoat's spawns (its Aern and
   Xzomit), and the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet add
   their Aern (92 and 63) to their Ghrah; saves made there are grown at
-  start-up. Every Aern is drawn on one owned Aern look (1367): LandSandBoat
-  gives each job its own look, but those files have no strike clip the
-  engine reads (an engine-authored choice). Not placed (about 560 spawns):
-  the Euvhi (model 526, no strike clip), Zdei and Qn'zdei (1157, a file
-  with two skeletons) and the timed Yovra (1148), which convert only as
-  friendly rigs, and the Phuabo and Hpemde (1154, 1151), whose converted
-  bodies lie wholly below their rig's origin (under the floor), which the
-  area check refuses. The Sea's placed monsters drop their LandSandBoat
-  drop lists (their organs, chips and tissue are bag items). The
+  start-up. Every Aern is drawn on one owned Aern look (1367), an
+  engine-authored choice: LandSandBoat gives each job its own look
+  (1368-1377), whose files have no `at00` strike. Not placed (about 560
+  spawns): the Euvhi, Zdei and Qn'zdei, Yovra, Phuabo and Hpemde. Their
+  looks now convert as hostile rigs (monster model table rows
+  `lsb-model:<model>`), with engine-authored fits that pick clips the
+  owned files hold (`asset_cache::creature::Fit`):
+  - The Phuabo and Hpemde (1154, 1151) burrow: in their files the idle
+    and move bodies lie under the ground. They take the same files' surfaced
+    stance (`1dl0`, `1un0`) and never burrow. The surfaced Hpemde is exactly
+    the Qn'hpemde's rig (1152).
+  - The Euvhi (526), the per-job Aern (1368-1377) and the spheres (314, 315)
+    have no `at00`; each strikes with its own first full-rig attack clip.
+  - The Yovra (1148, 1149) attack only with ten-bone layers; they strike
+    with their battle stance (no swing) and never walk.
+  - The Zdei and Jailer of Temperance files (1157, 1158) hold two identical
+    skeleton records; they are drawn on the first.
+
+  The Euvhi, Zdei and Hpemde have no death clip the engine reads (`dd00`),
+  so they vanish when defeated. The Sea's placed monsters drop their
+  LandSandBoat drop lists (their organs, chips and tissue are bag items). The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no
@@ -565,11 +578,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   idle despawn, Brigandish Blade's 1 % invulnerability and the Curtana
   ???'s sixteen moving spots are not carried. Seiryu is not reached: his
   Gem of the East drops from Steam Cleaner, whom the Detectors call, and
-  his Springstone from Mother Globe, and neither the Detectors nor Mother
-  Globe (models 314 and 315) converts as a monster. So Kirin, whose ???
-  takes all four seals, is not reached either; their ??? are not placed.
+  his Springstone from Mother Globe. Their looks convert as hostile rigs
+  (the Detectors and Mother Globe 314 and 315 with a strike fit; Steam
+  Cleaner is LandSandBoat look 412, already a row), but neither the
+  Detectors nor Mother Globe is placed and their calls are not scripted.
+  So Kirin, whose ??? takes all four seals, is not reached either; their
+  ??? are not placed.
   The Sea's three areas hold their field monsters (not the Euvhi, Zdei,
-  Yovra, Phuabo or Hpemde) with their drop lists, and one Jailer can be
+  Yovra, Phuabo or Hpemde, whose looks now convert but are not placed)
+  with their drop lists, and one Jailer can be
   reached (`world_core::sea`; LandSandBoat's ??? scripts, drop lists and
   spawn rows; not played):
   - Jailer of Justice (Al'Taieu): the Second Virtue from Jailer of
@@ -589,13 +606,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   The ??? work as the Sky's (no trade window) and stay at one spot each;
   the called Aern are drawn on the Aern look 1367, and the Jailers' and
   the Ix'aern's fight scripts (pets, charms, reraises) are not carried.
-  Not reached: Jailer of Hope (his First Virtue drops from Jailer of
-  Temperance, a lottery on the Zdei, and he needs a Phuabo organ; his own
-  look is the Phuabo's), Jailer of Prudence (Jailer of Faith needs a
-  Euvhi organ, and Prudence a Hpemde organ and a Deed of Sensibility from
-  the Garden's other Ix'aern, a lottery on the Aw'aern that is not
-  carried), so Jailer of Love and Absolute Virtue; their ??? are not
-  placed.
+  Not reached (every Jailer's look now converts, but the Zdei, Euvhi,
+  Phuabo, Hpemde and Yovra are not placed): Jailer of Hope (his First
+  Virtue drops from Jailer of Temperance, a lottery on the Zdei, and he
+  needs a Phuabo organ; his own look is the Phuabo's), Jailer of Prudence
+  (Jailer of Faith needs a Euvhi organ, and Prudence a Hpemde organ and a
+  Deed of Sensibility from the Garden's other Ix'aern, a lottery on the
+  Aw'aern that is not carried), so Jailer of Love and Absolute Virtue;
+  their ??? are not placed.
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

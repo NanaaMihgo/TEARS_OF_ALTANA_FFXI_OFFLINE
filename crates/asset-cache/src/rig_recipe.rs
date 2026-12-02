@@ -14,8 +14,11 @@
 //! fixed bundled candidates, whose source column must be `-`. An
 //! `assembled-<rule>` row's source is an assembled look's own file, drawn on
 //! the rig of the base model it names (`Creature::load_owned_assembled`, as
-//! `monster_models` exports it).
-use crate::creature::{AssembledRule, Creature};
+//! `monster_models` exports it). An `owned`, `owned-stationary` or
+//! `owned-hidden-defeat` export may carry an ENGINE-AUTHORED fit after its
+//! name (`owned-hidden-defeat+surfaced`, `owned+strike-at30`:
+//! [`crate::creature::Fit`]).
+use crate::creature::{AssembledRule, Creature, Fit};
 use std::path::Path;
 
 /// One export rule of [`Creature`]'s owned loaders.
@@ -95,6 +98,28 @@ impl Mode {
         Mode::ALL.into_iter().find(|m| m.name() == name)
     }
 
+    /// The exports that take a [`Fit`].
+    pub fn fits(self) -> bool {
+        matches!(
+            self,
+            Mode::Owned | Mode::OwnedStationary | Mode::OwnedHiddenDefeat
+        )
+    }
+
+    /// Convert `source` with this rule and an ENGINE-AUTHORED fit (an empty
+    /// fit is [`Mode::convert`]).
+    pub fn convert_fitted(self, owned: &Path, source: &str, fit: Fit) -> Result<Creature, String> {
+        let rule = match self {
+            _ if fit.is_empty() => return self.convert(owned, source),
+            Mode::Owned => AssembledRule::Owned,
+            Mode::OwnedStationary => AssembledRule::Stationary,
+            Mode::OwnedHiddenDefeat => AssembledRule::HiddenDefeat,
+            _ => return Err(format!("{source} ({}): export takes no fit", self.name())),
+        };
+        Creature::load_owned_fitted(owned, Path::new(source), rule, fit)
+            .map_err(|e| format!("{source} ({}{}): {e}", self.name(), fit.suffix()))
+    }
+
     /// The fixed candidates take no source file.
     pub fn fixed(self) -> bool {
         matches!(self, Mode::Bat | Mode::Wasp | Mode::Rabbit)
@@ -131,19 +156,22 @@ pub struct Row {
     pub path: String,
     pub source: String,
     pub mode: Mode,
+    /// ENGINE-AUTHORED clip choices written after the export's name.
+    pub fit: Fit,
 }
 
 impl Row {
     /// Convert the row's source and check the recorded fingerprint.
     pub fn bake(&self, owned: &Path) -> Result<Creature, String> {
-        let creature = self.mode.convert(owned, &self.source)?;
+        let creature = self.mode.convert_fitted(owned, &self.source, self.fit)?;
         let identity = creature.identity()?;
         if identity != self.identity {
             return Err(format!(
-                "{}: {} ({}) now converts to {identity:016x}, the recipe records {:016x}",
+                "{}: {} ({}{}) now converts to {identity:016x}, the recipe records {:016x}",
                 self.path,
                 self.source,
                 self.mode.name(),
+                self.fit.suffix(),
                 self.identity
             ));
         }
@@ -181,7 +209,10 @@ pub fn parse(text: &str) -> Result<Vec<Row>, String> {
             .ok()
             .filter(|i| hash.len() == 16 && *i != 0)
             .ok_or_else(|| bad("fingerprint must be 16 hex digits, not zero"))?;
-        let mode = Mode::parse(mode).ok_or_else(|| bad("unknown export"))?;
+        let (mode, fit) = Fit::split(mode)
+            .and_then(|(name, fit)| Some((Mode::parse(name)?, fit)))
+            .filter(|(mode, fit)| fit.is_empty() || mode.fits())
+            .ok_or_else(|| bad("unknown export"))?;
         if !valid_path(path) {
             return Err(bad("path must be a plain relative .creature path"));
         }
@@ -205,6 +236,7 @@ pub fn parse(text: &str) -> Result<Vec<Row>, String> {
             path: (*path).into(),
             source: (*source).into(),
             mode,
+            fit,
         });
     }
     Ok(rows)
@@ -228,10 +260,16 @@ mod tests {
             "# comment\n\
              0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned\n\
              00000000000000f0\tmodels/b.creature\t-\tbat\n\
-             00000000000000f1\tmodels/c.creature\tROM4/8/3.DAT\tassembled-hidden-defeat\n",
+             00000000000000f1\tmodels/c.creature\tROM4/8/3.DAT\tassembled-hidden-defeat\n\
+             00000000000000f2\tmodels/d.creature\tROM/1/3.DAT\towned-hidden-defeat+surfaced+strike-at10\n",
         )
         .unwrap();
-        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.len(), 4);
+        assert!(rows[2].fit.is_empty());
+        assert_eq!(rows[3].mode, Mode::OwnedHiddenDefeat);
+        assert!(rows[3].fit.surfaced);
+        assert_eq!(rows[3].fit.strike, Some(*b"at10"));
+        assert_eq!(rows[3].fit.suffix(), "+surfaced+strike-at10");
         assert_eq!(rows[0].mode, Mode::Owned);
         assert_eq!(rows[1].identity, 0xf0);
         assert_eq!(rows[1].source, "-");
@@ -257,6 +295,17 @@ mod tests {
             "0000000000000001\tmodels/a.creature\tROM/4/103.DAT\tbat\n",
             "0000000000000001\tmodels/a.creature\t../x.DAT\towned\n",
             "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\n",
+            // Fits: only after the three ordinary exports, each once, with
+            // an attack or battle-stance tag other than at00.
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned-npc+surfaced\n",
+            "0000000000000001\tmodels/a.creature\tROM4/8/3.DAT\tassembled-owned+strike-at10\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+strike-at00\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+strike-idl0\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+strike-at1\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+surfaced+surfaced\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+strike-at10+strike-at20\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+lift\n",
+            "0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned+\n",
         ] {
             assert!(parse(text).is_err(), "{text:?}");
         }
@@ -271,6 +320,7 @@ mod tests {
             path: "models/a.creature".into(),
             source: "ROM/1/2.DAT".into(),
             mode: Mode::Owned,
+            fit: Fit::default(),
         };
         assert!(row.bake(&dir).is_err());
         std::fs::remove_dir_all(&dir).unwrap();

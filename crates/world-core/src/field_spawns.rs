@@ -1294,10 +1294,9 @@ mod quest_spawn_tests {
     /// Revision 23 gives the Sea its other species: Al'Taieu (33), until
     /// then without field monsters, its Aern and Xzomit, and the Grand
     /// Palace of Hu'Xzoi (34) and The Garden of Ru'Hmet (35) their Aern,
-    /// after their revision 20 Ghrah. The Euvhi, Zdei and Yovra (models 526,
-    /// 1157 and 1148 convert only as friendly rigs) and the Phuabo and
-    /// Hpemde (1154 and 1151, whose bodies lie below their origin) stay out;
-    /// no other zone gains a row.
+    /// after their revision 20 Ghrah. The Euvhi, Zdei, Yovra, Phuabo and
+    /// Hpemde (models 526, 1157, 1148, 1154 and 1151, whose looks did not
+    /// convert as hostile rigs then) stay out; no other zone gains a row.
     #[test]
     fn revision_twenty_three_populates_the_sea() {
         let t = table().unwrap();

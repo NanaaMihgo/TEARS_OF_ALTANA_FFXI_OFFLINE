@@ -40,6 +40,22 @@ else from its base model's. The world rig recipe
 (`scripts/game-recipe/world-rigs.tsv`, `bake_rigs`) takes the same
 `assembled-*` exports, with the look's own file as the source.
 
+When no plain hostile export fits, the probe tries the engine-authored
+fits (`asset_cache::creature::Fit`), written after the export's name in
+both tables and taken by `owned`, `owned-stationary` and
+`owned-hidden-defeat`:
+
+- `+surfaced`: for a burrowing rig whose first idle pose lies wholly below
+  its origin. Idle and move come from the file's surfaced `1dl0` and `1un0`.
+- `+strike-<tag>`: for a rig with no `at00`. It strikes with its first
+  full-rig `at?0` clip, or with its battle stance `btl0` when every attack
+  clip is a partial layer.
+
+The probe never offers a rig whose idle pose stands under the floor. Each
+line ends with the vertical span of the four poses (`idle_y=...`).
+`monster_models layout <install> <DAT>` lists a file's skeleton, mesh and
+motion records in file order.
+
 ## Viewer modes
 
 `viewer --help` lists every mode. The main ones:

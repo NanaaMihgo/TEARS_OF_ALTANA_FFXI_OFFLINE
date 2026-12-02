@@ -10,7 +10,7 @@
 //! every actor of that species in every area renders with the same model.
 //! Explicit `entity:xxxxxxxx` rows bind event-only non-PC participants without
 //! treating a generic name such as `01` as a species in every zone.
-use crate::creature::{AssembledRule, Creature};
+use crate::creature::{AssembledRule, Creature, Fit};
 use std::path::Path;
 
 pub const SOURCE: &str = include_str!("monster_models.tsv");
@@ -127,6 +127,35 @@ impl Export {
             .chain(ASSEMBLED_RULES.map(Self::Assembled))
             .find(|e| e.name() == name)
     }
+    /// Convert an owned model file under `owned` by this export with an
+    /// ENGINE-AUTHORED [`Fit`] (`owned`, `owned-stationary` and
+    /// `owned-hidden-defeat` take one); an empty fit is [`Export::load`].
+    pub fn load_fitted(
+        self,
+        owned: &Path,
+        source: &Path,
+        fit: Fit,
+    ) -> Result<Creature, crate::character::CharacterError> {
+        let rule = match self {
+            _ if fit.is_empty() => return self.load(owned, source),
+            Self::Owned => AssembledRule::Owned,
+            Self::OwnedStationary => AssembledRule::Stationary,
+            Self::OwnedHiddenDefeat => AssembledRule::HiddenDefeat,
+            _ => {
+                return Err(crate::character::CharacterError::Invalid(
+                    "export takes no fit",
+                ))
+            }
+        };
+        Creature::load_owned_fitted(owned, source, rule, fit)
+    }
+    /// Whether this export takes a [`Fit`].
+    pub fn fits(self) -> bool {
+        matches!(
+            self,
+            Self::Owned | Self::OwnedStationary | Self::OwnedHiddenDefeat
+        )
+    }
     /// Convert an owned model file under `owned` by this export (not
     /// [`Export::Cache`], which reads a package file).
     pub fn load(
@@ -167,6 +196,9 @@ pub struct Row {
     pub model: Option<u16>,
     pub source: String,
     pub export: Export,
+    /// ENGINE-AUTHORED clip choices after the export's name (`+surfaced`,
+    /// `+strike-<tag>`); empty for most rows.
+    pub fit: Fit,
     pub scale: f32,
     pub identity: u64,
     pub confidence: Confidence,
@@ -187,7 +219,7 @@ impl Row {
         let source = Path::new(&self.source);
         let creature = match self.export {
             Export::Cache => return checked(Creature::read(&catalog_dir.join(source))?, self),
-            export => export.load(owned, source),
+            export => export.load_fitted(owned, source, self.fit),
         }
         .map_err(|e| format!("{}: {e}", self.name))?;
         checked(creature, self)
@@ -270,7 +302,10 @@ pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
         if f.len() != 9 || f.iter().any(|s| s.is_empty()) {
             return Err(bad("expected 9 non-empty tab-separated fields"));
         }
-        let export = Export::parse(f[4]).ok_or_else(|| bad("unknown export"))?;
+        let (export, fit) = Fit::split(f[4])
+            .and_then(|(name, fit)| Some((Export::parse(name)?, fit)))
+            .filter(|(export, fit)| fit.is_empty() || export.fits())
+            .ok_or_else(|| bad("unknown export"))?;
         let model = match (f[2], export) {
             ("-", Export::Cache) => None,
             (m, export) if export != Export::Cache => {
@@ -306,6 +341,7 @@ pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
             model,
             source: f[3].into(),
             export,
+            fit,
             scale,
             identity,
             confidence,
@@ -975,5 +1011,115 @@ mod tests {
         assert!(parse(&format!("{ok}{ok}")).is_err());
         let clash = "B\tf\t1\tROM/1/1.DAT\towned\t1.00\t0000000000000002\thigh\tn\n";
         assert!(parse(&format!("{ok}{clash}")).is_err());
+        // A fit follows only the three ordinary hostile exports.
+        let fitted = "A\tf\t1\tROM/1/1.DAT\towned-hidden-defeat+surfaced+strike-at10\t1.00\t0000000000000001\thigh\tn\n";
+        let row = &parse(fitted).unwrap()[0];
+        assert_eq!(row.export, Export::OwnedHiddenDefeat);
+        assert_eq!(
+            row.fit,
+            Fit {
+                strike: Some(*b"at10"),
+                surfaced: true
+            }
+        );
+        for bad in [
+            "A\tf\t1\tROM/1/1.DAT\towned-npc+strike-at10\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\tassembled-owned+surfaced\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\towned+strike-at00\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\towned+strike-ded0\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t1\tROM/1/1.DAT\towned+lift\t1.00\t0000000000000001\thigh\tn",
+            "A\tf\t-\tROM/1/1.DAT\tcache+surfaced\t1.00\t0000000000000001\thigh\tn",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    /// The Sea's other looks and the Sky's spheres convert as hostile rigs
+    /// with their ENGINE-AUTHORED fits: the burrowing Phuabo and Hpemde on
+    /// their surfaced stance (the Hpemde's exactly its non-burrowing kin's
+    /// rig), the strike-less Euvhi, Aern, spheres and Yovra on one of their
+    /// own clips, and the Zdei files with two identical skeleton records.
+    #[test]
+    fn sea_and_sky_looks_convert_with_their_fits() {
+        let rows = table().unwrap();
+        let fit = |m: u16| lookup(&rows, &format!("lsb-model:{m}")).unwrap();
+        for m in [1154u16, 1151] {
+            assert!(fit(m).fit.surfaced, "{m}");
+        }
+        assert_eq!(fit(1151).identity, fit(1152).identity);
+        assert_eq!(fit(526).fit.strike, Some(*b"at10"));
+        assert_eq!(fit(1148).fit.strike, Some(*b"btl0"));
+        assert_eq!(fit(1148).export, Export::OwnedStationary);
+        assert_eq!(fit(314).identity, fit(315).identity);
+        for m in 1368u16..=1377 {
+            assert!(fit(m).fit.strike.is_some(), "{m}");
+            assert_eq!(fit(m).family, "aern");
+        }
+        for m in [1157u16, 1158] {
+            assert!(fit(m).fit.is_empty() && fit(m).export.hidden_defeat());
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let models = [
+            1154u16, 1155, 1151, 1152, 526, 1157, 1158, 1148, 1149, 1368, 1369, 1370, 1371, 1372,
+            1373, 1374, 1375, 1376, 1377, 314, 315,
+        ];
+        let top = |c: &Creature, motion| c.mesh(motion, 0.).unwrap().bounds().unwrap().max[1];
+        for m in models {
+            let row = fit(m);
+            let file = tables
+                .resolve(formats::ftable::model_slot(m) as usize)
+                .unwrap();
+            assert_eq!(file.relative_path(), row.source, "{m}");
+            let rig = row.load(root, Path::new(".")).unwrap();
+            assert!(row.export.hostile(), "{m}");
+            // The area check's label height (the idle pose's top, scaled,
+            // plus 0.2) lies in 0.2..=32, and every pose stands above the
+            // floor.
+            let label = top(&rig, crate::creature::Motion::Idle) * row.scale + 0.2;
+            assert!(label > 0.2 && label <= 32., "{m} {label}");
+            for motion in [
+                crate::creature::Motion::Idle,
+                crate::creature::Motion::Move,
+                crate::creature::Motion::Strike,
+                crate::creature::Motion::Downed,
+            ] {
+                assert!(top(&rig, motion) > 0., "{m} {motion:?}");
+            }
+        }
+        let source = |m: u16| Path::new(&fit(m).source).to_path_buf();
+        // Without their fit the burrowing rigs stand under the floor, and a
+        // rig that does not burrow, or has its own at00, refuses the fit.
+        let plain = Creature::load_owned_candidate(root, &source(1154)).unwrap();
+        assert!(top(&plain, crate::creature::Motion::Idle) < 0.);
+        let surfaced = Fit {
+            strike: None,
+            surfaced: true,
+        };
+        assert!(Export::Owned
+            .load_fitted(root, &source(1155), surfaced)
+            .is_err());
+        let strike = Fit {
+            strike: Some(*b"at10"),
+            surfaced: false,
+        };
+        assert!(Export::Owned
+            .load_fitted(root, &source(1155), strike)
+            .is_err());
+        // The strike-less rigs refuse the plain hostile export.
+        for m in [526u16, 1368, 314] {
+            assert!(
+                Creature::load_owned_candidate(root, &source(m)).is_err(),
+                "{m}"
+            );
+        }
+        // The Zdei file holds two skeleton records with identical bones.
+        let bytes = std::fs::read(root.join(source(1157))).unwrap();
+        let skeletons = formats::skeleton::collect(&bytes).unwrap();
+        assert_eq!(skeletons.len(), 2);
+        assert_eq!(skeletons[0].bones, skeletons[1].bones);
     }
 }

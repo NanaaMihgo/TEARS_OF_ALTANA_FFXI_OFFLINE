@@ -35,13 +35,13 @@
 //! Left out (their ??? are not placed): **Jailer of Hope** (the Deed of
 //! Placidity, the First Virtue from Jailer of Temperance, a lottery on the
 //! palace's Eo'zdei, and a high-quality Phuabo organ: the Zdei and Phuabo
-//! are not placed, and his own look is the Phuabo's, 1154, whose body lies
-//! below its rig's origin); **Jailer of Prudence** (the Third Virtue from
+//! are not placed; his own look is the Phuabo's, 1154); **Jailer of
+//! Prudence** (the Third Virtue from
 //! Jailer of Faith, called with a high-quality Euvhi organ, a Deed of
 //! Sensibility from the Garden's other Ix'aern, a lottery on the Aw'aern,
 //! and a high-quality Hpemde organ: the Euvhi and Hpemde are not placed);
 //! so **Jailer of Love**, whose ??? takes the Fourth, Fifth and Sixth
-//! Virtues (his look 1148 converts only as an NPC rig), and **Absolute
+//! Virtues (his look is the Yovra's, 1148), and **Absolute
 //! Virtue**, whom his fall calls one time in four.
 //!
 //! ENGINE readings:
