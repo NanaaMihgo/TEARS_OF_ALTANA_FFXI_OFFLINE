@@ -1070,6 +1070,10 @@ lsb-model:2353	goblin	2353	ROM6/0/14.DAT	owned	1.00	3069d2159a195d1b	medium	Land
 lsb-model:2354	orc	2354	ROM6/0/15.DAT	owned	1.00	3d03c40cae0ac30e	medium	LandSandBoat pool look model 2354 (orc; Seed Orc, A Crystalline Prophecy); owned 95-bone rig converted with its own idle, move, strike and death clips
 lsb-model:2355	quadav	2355	ROM6/0/16.DAT	owned	1.00	460f06ec68f1cf9a	medium	LandSandBoat pool look model 2355 (quadav; Seed Quadav, A Crystalline Prophecy); owned 63-bone rig converted with its own idle, move, strike and death clips
 lsb-model:2356	yagudo	2356	ROM6/0/17.DAT	owned	1.00	6ae9e040029d0d9a	medium	LandSandBoat pool look model 2356 (yagudo; Seed Yagudo, A Crystalline Prophecy); owned 75-bone rig converted with its own idle, move, strike and death clips
+# The Sky's weapons (LandSandBoat pool look models 477 and 482: mob_pools Ornamental_Weapon, Mystic_Weapon of
+# Ve'Lugannon Palace), field spawn revision 21: each the model's own owned file, converted by monster_models probe.
+lsb-model:477	evil_weapon	477	ROM/5/110.DAT	owned	1.00	6ec5cc3633733022	medium	LandSandBoat pool look model 477 (evil_weapon; Ornamental Weapon); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:482	evil_weapon	482	ROM/5/115.DAT	owned	1.00	1f410aed4b710b7d	medium	LandSandBoat pool look model 482 (evil_weapon; Mystic Weapon); owned 75-bone rig converted with its own idle, move, strike and death clips
 entity:010cf016	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Ifrit Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 793
 entity:010d3016	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Leviathan Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 795
 entity:010c9019	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Garuda Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 796

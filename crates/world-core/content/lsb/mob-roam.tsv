@@ -3823,3 +3823,33 @@
 213	Torama	0	-	60	1	-	thunder
 213	Water_Elemental	0	-	10	4	-	water
 213	Wyvern	0	-	60	6	-	water
+# The Sky: Ve'Lugannon Palace and The Shrine of Ru'Avitau (zones 177, 178), field spawn revision 21,
+# added by the same extractor, appended after every earlier row (unchanged; a row LandSandBoat shares keeps
+# its earlier row).
+177	Air_Elemental	0	-	10	4	-	wind
+177	Detector	0	-	60	1	-	thunder
+177	Dustbuster	0	-	60	1	-	light
+177	Earth_Elemental	0	-	10	4	-	earth
+177	Enkidu	0	-	60	1	-	light
+177	Fire_Elemental	0	-	10	4	-	fire
+177	Ice_Elemental	0	-	10	4	-	ice
+177	Mystic_Weapon	0	-	45	4	-	wind
+177	Ornamental_Weapon	0	-	45	4	-	wind
+177	Thunder_Elemental	0	-	10	4	-	thunder
+177	Water_Elemental	0	-	10	4	-	water
+177	Zipacna	0	-	60	1	-	light
+178	Air_Elemental	0	-	10	4	-	wind
+178	Aura_Butler	0	-	60	1	-	ice
+178	Aura_Pot	0	-	60	1	-	light
+178	Aura_Statue	0	-	60	1	-	light
+178	Aura_Weapon	0	-	45	4	-	wind
+178	Dark_Elemental	0	-	10	4	-	dark
+178	Decorative_Weapon	0	-	45	4	-	wind
+178	Defender	0	-	60	1	-	thunder
+178	Earth_Elemental	0	-	10	4	-	earth
+178	Faust	256	-	60	1	-	ice
+178	Fire_Elemental	0	-	10	4	-	fire
+178	Ice_Elemental	0	-	10	4	-	ice
+178	Mother_Globe	0	-	60	1	-	thunder
+178	Thunder_Elemental	0	-	10	4	-	thunder
+178	Water_Elemental	0	-	10	4	-	water

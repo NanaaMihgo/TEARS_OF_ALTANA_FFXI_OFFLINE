@@ -181,7 +181,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 20: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 21: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -222,8 +222,10 @@ pub struct Spawn {
 /// Gustav Tunnel and the Labyrinth of Onzozo). 20: the spawns of the
 /// species whose looks are assembled on a base model's rig (the Mamool Ja,
 /// Lamiae, Merrows, Trolls and Qutrubs of Aht Urhgan and the Ghrah), which
-/// revision 18 left out; their zones' populations grow again.
-pub const REVISION: u8 = 20;
+/// revision 18 left out; their zones' populations grow again. 21: the Sky,
+/// Ve'Lugannon Palace and The Shrine of Ru'Avitau (new in the catalog
+/// without monsters; Ru'Aun Gardens has held its spawns since 18).
+pub const REVISION: u8 = 21;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1041,6 +1043,64 @@ mod quest_spawn_tests {
             "Hilltroll Monk",
             "Hilltroll Puppetmaster",
         ] {
+            assert!(t.iter().all(|s| s.name != name), "{name}");
+        }
+    }
+
+    /// Revision 21 populates the Sky areas new in the catalog, Ve'Lugannon
+    /// Palace (177) and The Shrine of Ru'Avitau (178), with LandSandBoat's
+    /// spawns of every species whose look converts (the Ornamental and
+    /// Mystic Weapons on their own models 477 and 482); the Detectors,
+    /// Defenders and Mother Globe (models 314 and 315) stay out. Ru'Aun
+    /// Gardens keeps its revision 18 rows; no other zone gains one.
+    #[test]
+    fn revision_twenty_one_populates_the_sky() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 21).collect();
+        assert_eq!(rows.len(), 491);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!(by_zone(177), 219);
+        assert_eq!(by_zone(178), 272);
+        assert_eq!(by_zone(177) + by_zone(178), rows.len());
+        for zone in [177u16, 178] {
+            let all: Vec<_> = zone_spawns(zone).collect();
+            assert_eq!(all.len(), by_zone(zone), "{zone}");
+            assert!(all.len() + 16 <= crate::area::MAX_ACTORS, "{zone}");
+            assert!(crate::warp_network::carried(zone), "{zone}");
+        }
+        assert_eq!(zone_spawns(130).count(), 239);
+        assert!(zone_spawns(130).all(|s| s.revision == 18));
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        // Levels are LandSandBoat's, bound at 75 as every field spawn's.
+        assert!(rows.iter().all(|s| (1..=75).contains(&s.level)));
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        for (zone, name, count) in [
+            (177u16, "Dustbuster", 76usize),
+            (177, "Enkidu", 38),
+            (177, "Ornamental Weapon", 31),
+            (177, "Mystic Weapon", 29),
+            (178, "Aura Weapon", 68),
+            (178, "Decorative Weapon", 53),
+            (178, "Aura Butler", 47),
+            (178, "Aura Statue", 44),
+            (178, "Aura Pot", 31),
+        ] {
+            assert_eq!(named(zone, name), count, "{zone} {name}");
+        }
+        // The two timed notorious monsters whose looks convert.
+        let nm: Vec<_> = rows
+            .iter()
+            .filter(|s| s.condition.notorious())
+            .map(|s| (s.zone, s.name.as_str()))
+            .collect();
+        assert_eq!(nm, [(177, "Zipacna"), (178, "Faust")]);
+        for name in ["Detector", "Defender", "Mother Globe"] {
             assert!(t.iter().all(|s| s.name != name), "{name}");
         }
     }

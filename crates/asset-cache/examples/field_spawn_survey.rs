@@ -163,6 +163,10 @@ const ZONES: &[(u16, u8, u8)] = &[
     (205, 60, 75),
     (212, 40, 75),
     (213, 45, 75),
+    // Revision 21: the Sky, Ve'Lugannon Palace and The Shrine of Ru'Avitau
+    // (LandSandBoat covers both; the bands are the fallback's).
+    (177, 70, 75),
+    (178, 70, 75),
     (90, 20, 35),
     (97, 25, 40),
     (100, 1, 8),
@@ -631,7 +635,7 @@ fn main() -> Result<(), String> {
 #   revision the table revision that added the row (1 re749/re752, 2 re756,\n\
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,\n\
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,\n\
-#            16 re860, 17 re904, re905, re911, then 18, 19 and 20;\n\
+#            16 re860, 17 re904, re905, re911, then 18 to 21;\n\
 #            a zone grows in revision order; released rows never change).\n\
 #   condition (re764) - always; nm a notorious monster (its own respawn);\n\
 #            nm:<placeholder>:<chance> a slot's lottery NM (respawn = the slot's\n\
@@ -778,8 +782,11 @@ fn main() -> Result<(), String> {
             }
             summary.push(format!("{ordinal}\t{}\tno lsb ({stats:?})", row.name));
             // Revision 20 adds by model, LandSandBoat's spawns only: a zone
-            // it leaves empty gains no engine-authored rows either.
-            if !lsb::REVISION_MODELS.is_empty() {
+            // it leaves empty gains no engine-authored rows either; nor
+            // (revision 21) does a zone outside the revision's zones.
+            if !lsb::REVISION_MODELS.is_empty()
+                || (!lsb::REVISION_ZONES.is_empty() && !lsb::REVISION_ZONES.contains(&ordinal))
+            {
                 continue;
             }
         }

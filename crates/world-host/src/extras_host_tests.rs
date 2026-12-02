@@ -1577,6 +1577,16 @@ fn a_save_made_at_revision_nineteen_continues_in_the_area_revision_twenty_grew()
     grown_record_continues(51, 19, "field20-continue");
 }
 
+/// Field spawn revision 21 gives The Shrine of Ru'Avitau its first field
+/// monsters: a save made there at revision 20 holds the area without them
+/// (`field_spawns::upto`, here `base`), and the same upgrade grows it.
+#[test]
+fn a_save_made_at_revision_twenty_continues_in_the_sky_revision_twenty_one_filled() {
+    let empty = world_core::field_spawns::zone_spawns(178).all(|s| s.revision == 21);
+    assert!(empty);
+    grown_record_continues(178, 20, "field21-continue");
+}
+
 /// Save a character in `zone` as field spawn revision `saved_at` left it,
 /// grow the record by the journal's field spawn upgrade and continue in the
 /// area every revision fills.

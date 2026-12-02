@@ -2664,3 +2664,20 @@
 6590	Spunkie_GM	bomb	46	bomb	standard	280
 7072	Magicked_Bones_dagger	skeleton	419	skeleton	standard	1096
 7355	Blade_Bat_Inner_Horutoto	bat	173	bat	standard	256
+# The Sky: Ve'Lugannon Palace and The Shrine of Ru'Avitau (zones 177, 178), field spawn revision 21,
+# added by the same extractor, appended after every earlier row (unchanged; a row LandSandBoat shares keeps
+# its earlier row).
+286	Aura_Butler	doll	60	doll	standard	304
+288	Aura_Pot	magic_pot	69	magic_pot	standard	412
+289	Aura_Statue	golem	63	golem	standard	432
+290	Aura_Weapon	evil_weapon	62	evil_weapon	standard	451
+946	Decorative_Weapon	evil_weapon	62	evil_weapon	standard	451
+955	Defender	spheroid	74	spheroid	standard	315
+1013	Detector	spheroid	74	spheroid	standard	314
+1144	Dustbuster	magic_pot	69	magic_pot	standard	412
+1234	Enkidu	golem	63	golem	standard	432
+1306	Faust	doll	60	doll	standard	304
+2755	Mother_Globe	spheroid	74	spheroid	standard	315
+2792	Mystic_Weapon	evil_weapon	62	evil_weapon	standard	482
+3056	Ornamental_Weapon	evil_weapon	62	evil_weapon	standard	477
+4504	Zipacna	golem	63	golem	standard	432

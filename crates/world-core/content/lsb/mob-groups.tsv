@@ -3826,3 +3826,33 @@
 213	Torama	3976	300	0	0	-	-	-	0	Torama
 213	Water_Elemental	4309	960	4	0	-	-	-	0	Water Elemental
 213	Wyvern	4389	300	0	0	-	-	-	0	Wyvern
+# The Sky: Ve'Lugannon Palace and The Shrine of Ru'Avitau (zones 177, 178), field spawn revision 21,
+# added by the same extractor, appended after every earlier row (unchanged; a row LandSandBoat shares keeps
+# its earlier row).
+177	Air_Elemental	71	300	0	0	-	-	-	0	Air Elemental
+177	Detector	1013	300	0	0	-	-	-	500	Detector
+177	Dustbuster	1144	300	0	0	-	-	-	0	Dustbuster
+177	Earth_Elemental	1160	300	0	0	-	-	-	0	Earth Elemental
+177	Enkidu	1234	300	0	0	-	-	-	0	Enkidu
+177	Fire_Elemental	1341	300	0	0	-	-	-	0	Fire Elemental
+177	Ice_Elemental	2043	300	0	0	-	-	-	0	Ice Elemental
+177	Mystic_Weapon	2792	1200	0	0	-	-	-	0	Mystic Weapon
+177	Ornamental_Weapon	3056	1200	0	0	-	-	-	0	Ornamental Weapon
+177	Thunder_Elemental	3912	300	0	0	-	-	-	0	Thunder Elemental
+177	Water_Elemental	4309	300	0	0	-	-	-	0	Water Elemental
+177	Zipacna	4504	10800	0	2	-	-	-	10000	Zipacna
+178	Air_Elemental	71	300	0	0	-	-	-	0	Air Elemental
+178	Aura_Butler	286	300	0	0	-	-	-	0	Aura Butler
+178	Aura_Pot	288	300	0	0	-	-	-	0	Aura Pot
+178	Aura_Statue	289	300	0	0	-	-	-	0	Aura Statue
+178	Aura_Weapon	290	300	0	0	-	-	-	0	Aura Weapon
+178	Dark_Elemental	913	300	0	0	-	-	-	0	Dark Elemental
+178	Decorative_Weapon	946	300	0	0	-	-	-	0	Decorative Weapon
+178	Defender	955	300	0	0	-	-	-	500	Defender
+178	Earth_Elemental	1160	300	0	0	-	-	-	0	Earth Elemental
+178	Faust	1306	10800	0	2	-	-	-	16000	Faust
+178	Fire_Elemental	1341	300	0	0	-	-	-	0	Fire Elemental
+178	Ice_Elemental	2043	300	0	0	-	-	-	0	Ice Elemental
+178	Mother_Globe	2755	10800	0	2	-	-	-	12000	Mother Globe
+178	Thunder_Elemental	3912	300	0	0	-	-	-	0	Thunder Elemental
+178	Water_Elemental	4309	300	0	0	-	-	-	0	Water Elemental

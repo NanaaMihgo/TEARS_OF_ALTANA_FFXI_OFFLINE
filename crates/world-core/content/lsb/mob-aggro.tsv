@@ -36,6 +36,7 @@
 # re911: zones 155 (Castle Zvahl Keep [S]), 267 (Kamihr Drifts) and 273 (Woh Gates) added by the same extractor; every earlier row unchanged.
 # The Promathia and Aht Urhgan fields and dungeons, The Sanctuary of Zi'Tah, Behemoth's Dominion, Ru'Aun Gardens, the Den of Rancor, Castle Zvahl and Beadeaux [S] added by the same extractor; every earlier row unchanged.
 # The original and Zilart dungeons new in the catalog added by the same extractor; every earlier row unchanged.
+# The Sky: Ve'Lugannon Palace and The Shrine of Ru'Avitau (zones 177, 178) added by the same extractor; every earlier row unchanged.
 2	Battrap	0	0	0	0x002	0x000	-	-	-	-	-	-	-	142
 2	Beady_Beetle	0	1	0	0x101	0x000	-	-	-	-	-	-	-	182
 2	Birdtrap	0	0	0	0x002	0x000	-	-	-	-	-	-	-	142
@@ -2942,6 +2943,33 @@
 176	Wuur_the_Sandcomber	1	1	0	0x002	0x000	-	-	-	-	-	-	-	68
 176	Yarr_the_Pearleyed	1	1	0	0x002	0x000	-	-	-	-	-	-	-	68
 176	Zuug_the_Shoreleaper	1	1	0	0x002	0x000	-	-	-	-	-	-	-	68
+177	Air_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Detector	1	0	0	0x022	0x000	-	-	-	-	-	1	-	34
+177	Dustbuster	1	0	0	0x020	0x000	-	-	-	-	-	-	-	31
+177	Earth_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Enkidu	1	0	0	0x021	0x000	4	-	-	-	-	-	-	28
+177	Fire_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Ice_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Mystic_Weapon	1	0	0	0x022	0x000	-	-	-	-	-	-	-	27
+177	Ornamental_Weapon	1	0	0	0x022	0x000	-	-	-	-	-	-	-	27
+177	Thunder_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Water_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+177	Zipacna	1	0	0	0x021	0x000	30	-	-	-	-	-	-	28
+178	Air_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Aura_Butler	1	0	0	0x020	0x000	-	-	-	-	-	-	-	26
+178	Aura_Pot	1	0	0	0x020	0x000	-	-	-	-	-	-	-	31
+178	Aura_Statue	1	0	0	0x021	0x000	4	-	-	-	-	-	-	28
+178	Aura_Weapon	1	0	0	0x022	0x000	-	-	-	-	-	-	-	27
+178	Dark_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Decorative_Weapon	1	0	0	0x022	0x000	-	-	-	-	-	-	-	27
+178	Defender	1	0	0	0x022	0x000	-	-	-	-	-	1	-	34
+178	Earth_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Faust	1	0	0	0x020	0x000	30	-	-	-	-	-	-	26
+178	Fire_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Ice_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Mother_Globe	1	0	0	0x022	0x000	-	-	-	-	-	1	-	34
+178	Thunder_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
+178	Water_Elemental	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
 184	Ancient_Bat_LDT_MoS	1	0	0	0x002	0x000	-	-	-	-	-	-	-	77
 184	Bogy_LDT	1	0	0	0x006	0x000	-	-	-	-	-	-	-	173
 184	Chaos_Idol	1	0	0	0x020	0x000	-	-	-	-	-	-	-	26

@@ -363,12 +363,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quests carried there, stand in them), linked to their neighbours
   by their zone lines; no build has checked
   them yet and they have not been played. Ve'Lugannon Palace and the
-  Shrine of Ru'Avitau, the start of the Sky, are in the catalog the same
-  way with no monsters, people or chests (only the Shrine's Home Point
-  stands in them), linked to Ru'Aun Gardens by
-  their zone lines (the Shrine's lines to and from The Celestial Nexus are
-  left out: the Nexus keeps only its Zilart passages to and from Ru'Aun
-  Gardens); no build has checked them yet and they have not been played.
+  Shrine of Ru'Avitau, the start of the Sky, are in the catalog with
+  their field monsters (field spawn revision 21) but no people, chests,
+  doors or ??? (only the Shrine's Home Point stands there), linked to
+  Ru'Aun Gardens by their zone lines (the Shrine's lines to and from The
+  Celestial Nexus are left out: the Nexus keeps only its Zilart passages
+  to and from Ru'Aun Gardens); `viewer --check-areas` passes them over a
+  staged catalog, no full build has checked them yet and they have not
+  been played.
   Not built yet: the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Of the spells
   learned from level 76 to 99, those of a family the engine already has
@@ -453,7 +455,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Thickets, Arrapago Reef, Mount Zhayolm and Caedarva Mire, 16 Bog Bodies
   in Abyssea - Tahrongi and 217 Ghrah in the Grand Palace of Hu'Xzoi and
   The Garden of Ru'Hmet; saves made in those areas are grown at start-up.
-  Halvung and Mamook, new in the catalog, have no field monsters yet. The
+  Halvung and Mamook, new in the catalog, have no field monsters yet.
+  Field spawn revision 21 places the Sky's: 219 in Ve'Lugannon Palace
+  and 272 in The Shrine of Ru'Avitau (LandSandBoat's spawns, levels
+  capped at 75, with the timed notorious monsters Zipacna and Faust; the
+  Ornamental and Mystic Weapons on their own owned models, new in the
+  monster model table); saves made there are grown at start-up. The
+  Detectors, Defenders and Mother Globe (models 314 and 315, whose owned
+  file converts only as an NPC rig) are not placed, and the new zones'
+  monsters drop nothing yet (no drop lists for them). Ru'Aun Gardens has
+  held its field monsters since revision 18; its notorious monsters are
+  not placed. The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no
@@ -465,7 +477,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   frontier monsters are capped at level 75 for now.
 - **Endgame.** The level-75 endgame (Dynamis, Limbus, Sky, Sea, Einherjar,
   Salvage) and the level-99 endgame (item levels, Escha, Ambuscade) are
-  mostly missing. Master levels are not planned (neither the install nor
+  mostly missing. The Sky's three areas and their field monsters are in
+  the catalog, but not its gods: no ??? calls Genbu, Seiryu, Byakko,
+  Suzaku or Kirin, and their pop items (the gems, the seasonal stones,
+  the seals) are not items the engine carries yet. Master levels are not planned (neither the install nor
   LandSandBoat has them).
 - **Fishing and crafting.** No chests on the line or contests; the float is
   an engine mark; zones without baked water data allow a cast anywhere.

@@ -5,3 +5,4 @@ FFXI_AREA_PLAN 1
 ordinal 178
 spawn 351.996 1.75 -160.002
 # id role x floor z radius height [current] [row=N name=...]
+field-spawns
