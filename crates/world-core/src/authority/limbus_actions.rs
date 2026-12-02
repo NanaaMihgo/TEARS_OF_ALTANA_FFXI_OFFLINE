@@ -6,17 +6,19 @@
 //! her sets her page, and her menu's one row buys the Cosmo-Cleanse. The
 //! cards and the Cosmo-Cleanse are key items of the quest ledger.
 //!
-//! A sector's entry vortex is a menu site too
+//! A sector's entry vortex or module is a menu site too
 //! (`warp_network::Role::LimbusEntry`): its rows enter its sectors, each
-//! while the Cosmo-Cleanse and the sector's card are held; both are spent,
-//! the run opens (`State::limbus_run`, session state) and the character is
-//! carried to the first floor. The run's monsters join the population as
-//! quest monsters once nothing fights (`Authority::settle_limbus`); their
-//! falls open the gates and show the crates; the gates' boxes carry the
-//! character up a floor; the crates (undrawn session objects, examined)
-//! extend the time, restore HP and MP or pay their loot; the clock, the
-//! character's fall or the loot crate end the run, and the character is put
-//! out at the sector's exit.
+//! while the Cosmo-Cleanse, one of the sector's cards and its chips are
+//! held; they are spent, the run opens (`State::limbus_run`, session state)
+//! and the character is carried to the first floor. The run's monsters join
+//! the population as quest monsters once nothing fights
+//! (`Authority::settle_limbus`), a late group's once a fall calls it; their
+//! falls open the gates and show the crates (at their place, their drawn
+//! spot or the falling monster's); the gates' boxes carry the character up
+//! a floor; the crates (undrawn session objects, examined) extend the time,
+//! restore HP and MP or pay their loot; the clock, the character's fall or
+//! the loot crate end the run, and the character is put out at the
+//! sector's exit.
 use super::*;
 use crate::limbus as lb;
 use crate::limbus_sectors as ls;
@@ -50,21 +52,48 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     }
 }
 
+/// `at` (engine frame) set on the floor under it (within 2.5 m), else on
+/// the nearest floor within 4 m (`limbus_sectors::nudges`).
+fn floor_at(collision: &CollisionWorld, at: Vec3) -> Option<Vec3> {
+    ls::nudges().find_map(|d| {
+        let xz = Vec2::new(at.x + d.x, at.z + d.y);
+        let g = collision.ground(xz, at.y + 2.)?;
+        ((g.height - at.y).abs() <= 2.5).then(|| Vec3::new(xz.x, g.height, xz.y))
+    })
+}
+
+/// Where sector monster `id` stands as it is called: its place, on floor
+/// (`floor_at`).
+pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
+    let (sector, m) = ls::mob(id)?;
+    floor_at(
+        &state.collision,
+        ls::engine(ls::sectors()[sector].mobs[m].at),
+    )
+}
+
 /// The crates of `zone` where their place has floor on this collision:
 /// undrawn session objects (`crate::limbus_sectors::markers`).
 pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
     ls::markers(zone)
         .filter_map(|c| {
-            let at = ls::engine(c.at);
-            let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
-            ((g.height - at.y).abs() <= 2.5).then(|| Npc {
+            Some(Npc {
                 id: c.id,
                 name: "Armoury Crate".into(),
-                position: Vec3::new(at.x, g.height, at.z),
+                position: floor_at(collision, ls::engine(c.at))?,
                 pages: vec![lb::text::SEALED.into()],
             })
         })
         .collect()
+}
+
+/// Crate `id` stands at `at` (engine frame) as it shows, on the floor
+/// under it when there is one.
+fn place_crate(state: &mut State, id: u32, at: Vec3) {
+    let at = floor_at(&state.collision, at).unwrap_or(at);
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == id) {
+        npc.position = at;
+    }
 }
 
 /// Whether Limbus monster `id` stands: one of the open run's, not fallen.
@@ -110,11 +139,14 @@ fn entry_reason(state: &State, entry: u8, index: usize) -> Option<String> {
     if !state.quest_log.has_key(lb::COSMO_CLEANSE) {
         return Some("Requires the Cosmo-Cleanse".into());
     }
-    if !state.quest_log.has_key(s.card) {
-        return Some(format!(
-            "Requires the {}",
-            crate::quest_log::key_item_name(s.card)
-        ));
+    if !s.cards.iter().any(|c| state.quest_log.has_key(*c)) {
+        return Some(format!("Requires the {}", s.card_label()));
+    }
+    for chip in &s.chips {
+        let item = crate::inventory::Item::decode(u32::from(*chip)).ok()?;
+        if state.inventory.count(item) == 0 {
+            return Some(format!("Requires a {}", item.label()));
+        }
     }
     if state.limbus_run.is_some() || super::bcnm_actions::busy(state) {
         return Some("You cannot enter now".into());
@@ -136,12 +168,18 @@ impl State {
                 .map(|i| {
                     let s = &ls::sectors()[i];
                     let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
+                    let chips: String = s
+                        .chips
+                        .iter()
+                        .filter_map(|c| crate::inventory::Item::decode(u32::from(*c)).ok())
+                        .map(|c| format!(", {}", c.label()))
+                        .collect();
                     wn::Entry {
                         choice,
                         label: format!(
-                            "{} | {} | {} minutes (Earth time)",
+                            "{} | {}{chips} | {} minutes (Earth time)",
                             s.name,
-                            crate::quest_log::key_item_name(s.card),
+                            s.card_label(),
                             s.minutes
                         ),
                         fee: 0,
@@ -152,7 +190,7 @@ impl State {
             return Some(wn::Menu {
                 site: site.id,
                 title: format!("{} | {}", wn::zone_label(site.at.zone), site.name),
-                lines: vec![lb::text::ENTRY.into()],
+                lines: vec![lb::text::entry(&e.name).into()],
                 entries,
             });
         }
@@ -217,7 +255,7 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
             lb::text::NOT_YET
         }
         wn::Role::LimbusVendor => lb::text::SAGHEERA,
-        wn::Role::LimbusEntry(_) => lb::text::ENTRY,
+        wn::Role::LimbusEntry(_) => lb::text::entry(site.name),
         _ => return false,
     };
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == site.id) {
@@ -226,9 +264,10 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
     true
 }
 
-/// Enter sector `index`: spend the Cosmo-Cleanse and its card, open the run
-/// and carry the character to its first floor. `false` (nothing spent) when
-/// the first floor has no standable spot.
+/// Enter sector `index`: spend the Cosmo-Cleanse, its card (the first of its
+/// cards held) and its chips, open the run, set its crates at their own
+/// places and carry the character to its first floor. `false` (nothing
+/// spent) when the first floor has no standable spot.
 fn enter(state: &mut State, index: usize) -> bool {
     let Some(sector) = ls::sector(index) else {
         return false;
@@ -246,13 +285,33 @@ fn enter(state: &mut State, index: usize) -> bool {
     if !state.quest_log.spend_key(lb::COSMO_CLEANSE) {
         return false;
     }
-    if !state.quest_log.spend_key(sector.card) {
+    let Some(card) = sector
+        .cards
+        .iter()
+        .copied()
+        .find(|c| state.quest_log.has_key(*c))
+    else {
+        state.quest_log.give_key(lb::COSMO_CLEANSE);
+        return false;
+    };
+    let chips: Vec<crate::inventory::Item> = sector
+        .chips
+        .iter()
+        .filter_map(|c| crate::inventory::Item::decode(u32::from(*c)).ok())
+        .collect();
+    if chips.iter().any(|c| state.inventory.count(*c) == 0) || !state.quest_log.spend_key(card) {
         state.quest_log.give_key(lb::COSMO_CLEANSE);
         return false;
     }
+    for chip in chips {
+        state.inventory.remove(chip, 1);
+    }
+    for c in &sector.crates {
+        place_crate(state, c.id, ls::engine(c.at));
+    }
     state.limbus_run = Some(run);
     state.move_battlefield_player(pose, face);
-    log_sector(state, ls::Event::Entered(index as u8));
+    log_sector(state, ls::Event::Entered(index as u8, card));
     true
 }
 
@@ -297,9 +356,24 @@ pub(super) fn sector_defeated(state: &mut State, id: u32) -> bool {
     if !run.up(id) {
         return false;
     }
-    let events = run.defeat(id);
+    // Where it fell (its pose, else its spot).
+    let fallen = Some(state.area_actor_position(id))
+        .filter(|p| p.is_finite())
+        .or_else(|| {
+            let s = run.definition();
+            s.mob_index(id).map(|i| ls::engine(s.mobs[i].at))
+        })
+        .unwrap_or(state.player.position);
+    let fall = run.defeat(id);
     state.limbus_run = Some(run);
-    for e in events {
+    for (crate_id, place) in fall.shown {
+        let at = match place {
+            ls::Place::At(at) => ls::engine(at),
+            ls::Place::Fallen => fallen,
+        };
+        place_crate(state, crate_id, at);
+    }
+    for e in fall.events {
         log_sector(state, e);
     }
     let coin = run

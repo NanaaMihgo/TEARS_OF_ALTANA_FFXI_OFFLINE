@@ -1355,12 +1355,15 @@ mod town_vendor_owned_tests {
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
     /// unique owned row of its id under its name and its spot has floor on
-    /// the zone's owned collision (under the scene's rule); every crate is an
-    /// owned Armoury Crate row with floor under it (as the authority places
-    /// its marker: within 2.5 m); every floor's arrival and both exits have a
-    /// standable spot by the authority's search (the spot, else rings of 2
-    /// to 8 m: floor within 0.6 m, a 0.3 m body), and every gate's box has
-    /// floor. Returns early without FFXI_DATA_DIR.
+    /// the zone's owned collision (under the scene's rule, within 2.5 m, at
+    /// the place or within 4 m of it as the authority sets it:
+    /// `limbus_sectors::nudges`); every crate is an owned Armoury Crate row
+    /// with floor under it the same way, and so is every spot a crate may be
+    /// drawn to; every floor's arrival and both exits have a standable spot
+    /// by the authority's search (the floor under the place, then the spot,
+    /// else rings of 2 to 8 m: floor within 0.6 m, a 0.3 m body), and every
+    /// gate's box has floor within its height band; every entry is its owned
+    /// row. Returns early without FFXI_DATA_DIR.
     #[test]
     fn limbus_sectors_stand_on_owned_rows_and_floor() {
         use world_core::limbus_sectors as ls;
@@ -1401,8 +1404,20 @@ mod town_vendor_owned_tests {
                     .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
                     .filter(|g| (g.height - at.y).abs() <= reach)
             };
+            // A monster's or crate's place, or the nearest floor within 4 m
+            // (`limbus_sectors::nudges`, as the authority sets them).
+            let placed = |at: glam::Vec3, reach: f32| {
+                ls::nudges().any(|d| ground(at + glam::Vec3::new(d.x, 0., d.y), reach).is_some())
+            };
+            // A gate's box: floor within its height band.
+            let gate_floor = |at: glam::Vec3| {
+                world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + ls::GATE_BAND)
+                    .is_some_and(|g| (g.height - at.y).abs() <= ls::GATE_BAND)
+            };
             let stands = |at: glam::Vec3| {
-                let Some(g) = ground(at, 2.) else {
+                // The authority sets the place on the floor under it.
+                let Some(g) = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.) else {
                     return false;
                 };
                 let at = glam::Vec3::new(at.x, g.height, at.z);
@@ -1427,7 +1442,7 @@ mod town_vendor_owned_tests {
                 let owned: Vec<_> = names.candidates(m.id).collect();
                 assert_eq!(owned.len(), 1, "{:#010x}", m.id);
                 assert_eq!(owned[0].name_bytes, m.name.as_bytes(), "{:#010x}", m.id);
-                if ground(ls::engine(m.at), 3.).is_none() {
+                if !placed(ls::engine(m.at), 2.5) {
                     failures.push(format!("{} monster {:#010x}", s.key, m.id));
                 }
                 mobs += 1;
@@ -1436,7 +1451,7 @@ mod town_vendor_owned_tests {
                 let owned: Vec<_> = names.candidates(c.id).collect();
                 assert_eq!(owned.len(), 1, "{:#010x}", c.id);
                 assert_eq!(owned[0].name_bytes, b"Armoury Crate", "{:#010x}", c.id);
-                if ground(ls::engine(c.at), 2.5).is_none() {
+                if !placed(ls::engine(c.at), 2.5) {
                     failures.push(format!("{} crate {:#010x}", s.key, c.id));
                 }
                 crates += 1;
@@ -1446,7 +1461,7 @@ mod town_vendor_owned_tests {
                     failures.push(format!("{} floor {f} arrival", s.key));
                 }
                 if let Some((_, g)) = s.gate(f) {
-                    if ground(g, 2.).is_none() {
+                    if !gate_floor(g) {
                         failures.push(format!("{} floor {f} gate", s.key));
                     }
                 }
@@ -1458,9 +1473,24 @@ mod town_vendor_owned_tests {
                 }
                 places += 1;
             }
+            for (i, at) in s.spots.iter().enumerate() {
+                if !placed(ls::engine(*at), 2.5) {
+                    failures.push(format!("{} spot {i}", s.key));
+                }
+                places += 1;
+            }
+        }
+        // Each entry is the owned row of its id under its name.
+        for e in ls::entries() {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(e.zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(e.id).collect();
+            assert_eq!(owned.len(), 1, "{:#010x}", e.id);
+            assert_eq!(owned[0].name_bytes, e.name.as_bytes(), "{:#010x}", e.id);
         }
         assert!(failures.is_empty(), "{failures:#?}");
-        assert_eq!((mobs, crates, places), (34, 21, 7));
+        // NW, SE, NE and Central Apollyon and Temenos's Northern Tower.
+        assert_eq!((mobs, crates, places), (170, 72, 38));
     }
 
     #[test]

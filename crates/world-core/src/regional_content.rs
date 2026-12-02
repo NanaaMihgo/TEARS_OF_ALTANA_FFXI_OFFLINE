@@ -680,8 +680,9 @@ mod tests {
             crate::enemies::Catalog::parse(crate::quest_spawns::enemy_source().unwrap()).unwrap();
         // re871: the sluice foes' troop at 74. re916: and the fishing
         // monsters' levels (troops, notorious ones) the others do not use;
-        // and the orb battlefields' monsters' (`crate::bcnm`) and the Assault
-        // missions' (`crate::assault`) likewise.
+        // and the orb battlefields' monsters' (`crate::bcnm`), the Assault
+        // missions' (`crate::assault`) and Limbus's sectors'
+        // (`crate::limbus_sectors`: Temenos's pets at 72 and 74) likewise.
         let table = crate::quest_spawns::table().unwrap();
         let added = |c: crate::quest_spawns::Caller| {
             matches!(
@@ -689,6 +690,7 @@ mod tests {
                 crate::quest_spawns::Caller::Fished
                     | crate::quest_spawns::Caller::Orb(_)
                     | crate::quest_spawns::Caller::Assault(_)
+                    | crate::quest_spawns::Caller::Limbus
             )
         };
         let mut fished: Vec<(bool, u8)> = table

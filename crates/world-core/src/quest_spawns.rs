@@ -41,7 +41,8 @@
 //! (`crate::abyssea_nms`).
 //!
 //! Limbus's sectors' monsters ([`Caller::Limbus`], `crate::limbus_sectors`):
-//! every monster of a sector stands while its run is open.
+//! every monster of a sector stands while its run is open (a late group's
+//! once a fall calls it).
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;

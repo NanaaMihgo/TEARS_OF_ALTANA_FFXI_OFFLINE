@@ -191,6 +191,8 @@ impl Authority {
                 crate::quest_spawns::Caller::Abyssea => {
                     super::abyssea_nm_actions::spot(state, s.id)
                 }
+                // A Limbus sector's on the floor at its place.
+                crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
                 _ => None,
             }
             .unwrap_or(s.at);

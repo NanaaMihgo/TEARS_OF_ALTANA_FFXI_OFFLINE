@@ -793,8 +793,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   uses a trigger box round each aureole and a yes/no event; here the
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
-  NPC id shift; its ids are this client's). Temenos holds no people or
-  monsters; Apollyon holds NW Apollyon's sector.
+  NPC id shift; its ids are this client's). Temenos holds its Northern
+  Tower; Apollyon holds NW, SE, NE and Central Apollyon.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
     when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
@@ -824,7 +824,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     1 to 4 one member drawn at entry from the boss's escort (Bardha,
     Mountain Buffalo, Apollyon Scavenger, Gorynich) opens the floor's gate
     as it falls, and walking into the gate's 7 by 7 box carries the
-    character up a floor; the boss's fall shows the floor's item crate.
+    character up a floor; the boss's fall shows the floor's item crate
+    where the boss fell (`xi.limbus.spawnFrom`).
     The twelve time crates (5 minutes each) and four recovery crates (HP
     and MP restored) stand from the entry. Kaiser Behemoth's fall shows
     the loot crate; opening it pays its loot (Ancient Beastcoins, rivets,
@@ -840,35 +841,99 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     so each floor is entered at its far end from its gate (a teleport pad
     of the owned floor); a monster LandSandBoat walks along a path stands
     at the path's first point; the crates are always-present objects
-    examined to open (sealed until shown, empty once opened), and an item
-    crate stands at its own place beside the floor's gate instead of its
-    boss's; no trade window or event plays.
+    examined to open (sealed until shown, empty once opened), moved to
+    their place as they show; no trade window or event plays.
     Not carried: the patrol paths, the bosses' empowerment (attack and
     accuracy until their escort falls) and the groups' resistance mods,
     the wipe's three-minute wait (a fall loses the run at once), the
     recovery crate's recast reset, the Sentinel Column's time display and
     chip trades, the sector's cutscenes.
 
+  - **SE Apollyon** (`se_apollyon.lua`, the same table). Apollyon's east
+    inner Swirling Vortex offers it with the Cosmo-Cleanse and the Black
+    Card; 30 minutes, 10 more for each time crate. Its 36 monsters of four
+    floors stand from the entry. Ghost Clot's fall opens floor 1's gate,
+    Tieholtsodi's floor 2's, Grave Digger's floor 3's. On each of floors 1
+    to 3 the second, fourth and eighth fall of the boss's troop (Metalloid
+    Amoeba, Adamantshell, Inhumer) shows the floor's time, recovery and
+    item crate: floor 1's where that amoeba fell, floor 2's at their own
+    places, floor 3's at three distinct places drawn at entry from the
+    script's six. Evil Armory's fall shows the loot crate (Ancient
+    Beastcoins, materials, the Smalt Chip, sometimes the Metal Chip).
+    Not carried: Evil Armory's untargetable start and its damage
+    reduction, which each Flying Spear's fall lowers (it can be fought
+    from the start, at full strength), and the groups' mods.
+  - **NE Apollyon** (`ne_apollyon.lua`). The east vortex offers it with
+    the Cosmo-Cleanse and the Black Card; 30 minutes, 5 more a time crate;
+    its twelve time crates and four recovery crates stand from the entry.
+    Floor 1's three bosses (Barometz, Borametz, Goobbue Harvester) are
+    shuffled at entry: the first drawn shows the item crate where it falls,
+    the second opens the gate. Floor 2's Bialozar Boss shows its item
+    crate where it falls; the member drawn of Bialozar and the two Thiazi
+    opens the gate and calls floor 3's Apollyon Sweeper and its four
+    Apollyon Cleaners, which stand only from then (LandSandBoat adds two
+    more sets for 7 and 13 players; one character meets the first). The
+    sweeper opens floor 3's gate; the large cleaner shows the item crate
+    where it falls. One drawn of Hyperion, Okeanos and Cronos opens floor
+    4's gate, Kerkopes Boss shows its item crate; the eight Troglodyte
+    Dhalmels' last fall shows the loot crate (the Smoky Chip, sometimes
+    the Metal Chip). Not carried: the groups' nested mods (Hyperion's,
+    Okeanos's and Cronos's immunities, the sphinxes' resistances), their
+    roaming.
+  - **Central Apollyon** (`central_apollyon.lua`). The east vortex offers
+    it with the Cosmo-Cleanse, the Red or the Black Card and the Smalt,
+    Smoky, Charcoal and Magenta Chips, all spent (the chips traded at
+    the vortex); 30 minutes. Proto-Omega stands on its one floor; its
+    fall shows the loot crate (Ancient Beastcoins, Omega's parts; Omega's
+    Heart rarely). LandSandBoat offers it at the west vortex too; here
+    only at the east one, with the east exits. Not carried: the Gunpods
+    Proto-Omega's skill calls. The Charcoal Chip is SW Apollyon's, which
+    is not carried, so in play Central Apollyon cannot be entered yet.
+  - **Temenos's Northern Tower** (`temenos_northern_tower.lua`). Temenos's
+    Matter Diffusion Module (at its entrance) offers it with the
+    Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
+    crate. Its 48 monsters of seven floors stand from the entry (the
+    Telchines's Wyvern, the Kindred's and Tonberry's elementals and
+    avatars as monsters of their own). On floors 1 to 6 the first fall of
+    the floor's vortex group (Moblin Dustman, Kari, the Telchines Monks
+    and Dragoon, Kindred Black Mage, the Praetorian Guards, the
+    Cryptonberry Abductors and Designators) opens the gate (its trigger
+    area round the floor's elevator pad), and the last fall of its crate
+    group shows an item, a time and a recovery crate, linked: opening one
+    empties the other two. The goblins' last fall on floor 7 shows the
+    loot crate (the Ivory Chip, sometimes the Metal Chip). Both a win and
+    a loss put the character out at the loss's place (LandSandBoat's 2020
+    setPos at the entrance; its win event places nothing either commit
+    holds: ENGINE-AUTHORED). Two of its places (Thrym's and Goblin
+    Warlord's, with the crates beside them) sit over a gap of the owned
+    collision; the engine stands them on the floor within 4 m.
+  - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
+    and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
+    materials). Where each floor of these sectors is entered is, as in NW
+    Apollyon, the floor's far end from its gate (ENGINE-AUTHORED); its
+    trigger boxes are LandSandBoat's Zone.lua trigger areas.
+
   Not reached, and why:
-  - **The other sectors.** SW, SE and NE Apollyon, Central and CS
-    Apollyon, Temenos's three towers and its central floors are not
-    carried. Each is a script whose rules the engine's sector table does
-    not hold yet: SW draws its floor 1 gate by the entering party's races,
-    moves its Jidra to shuffled spots, calls their adds as each falls and
-    hides a vortex among mimic crates; SE shows its crates on the second,
-    fourth and eighth fall at the falling monster's place and shuffles floor
-    3's crate places; NE shuffles its first bosses and nests its groups;
-    Central and CS Apollyon and Temenos's central floors also ask chips
-    traded at the vortex; Temenos's towers call groups that do not stand
-    from the entry (`spawned = false`) and enter at the Matter Diffusion
-    Module, which the engine does not place. Their monsters' looks are not
-    probed either.
+  - **The other sectors.** SW and CS Apollyon, Temenos's Eastern and
+    Western Towers and its central floors are not carried. Each holds
+    rules the sector table does not: SW draws its floor 1 gate by the
+    entering party's race and floor 4's loot crate by the day's element
+    at an event, moves its Jidra to shuffled spots and calls their adds
+    where each falls, and hides a vortex among four mimic crates that
+    turn into crates or a monster when examined; CS Apollyon's bosses call
+    their supports from their combat ticks and aggro by a timer; the
+    Eastern and Western Towers shuffle each floor's crate kinds, and a
+    mystic crate calls an avatar, locks the floor's crates and despawns
+    its monsters; Temenos's central floors ask chips at the module and
+    spawn or set up their monsters by script. Their monsters' looks are
+    not probed.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy
     rows remain in its `mob_spawn_points.sql` as comments until commit
     4779c07f (2026-05-23); all 613 of their ids and names match this
-    client's entity table. NW Apollyon's 34 are carried with their sector.
+    client's entity table. NW, SE, NE and Central Apollyon's and the
+    Northern Tower's 170 are carried with their sectors.
   - **The units.** Temenos and Apollyon units are not in LandSandBoat's
     legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
     materials), so there is nothing to carry.

@@ -34,10 +34,11 @@
 //!   trusted real-time clock). ENGINE-AUTHORED: her owned
 //!   menu event (310) is not played; she is a menu site
 //!   (`warp_network::Role::LimbusVendor`) whose one row buys it.
-//! - **The sectors** are `crate::limbus_sectors` (NW Apollyon). Not served
-//!   (documented gaps, `docs/STATUS.md`): the other sectors, whose scripts
-//!   hold rules that module's table does not (race checks, shuffled spots
-//!   and bosses, mimics, scripted spawns, chips traded at the entry).
+//! - **The sectors** are `crate::limbus_sectors` (NW, SE, NE and Central
+//!   Apollyon and Temenos's Northern Tower). Not served (documented gaps,
+//!   `docs/STATUS.md`): the other sectors, whose scripts hold rules that
+//!   module's table does not (race checks, mimics, shuffled crate kinds,
+//!   bosses' scripted spawns).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -63,6 +64,17 @@ pub mod text {
     /// A sector's entry vortex (`crate::limbus_sectors`).
     pub const ENTRY: &str =
         "A swirling vortex. A thin slot waits for a card polished with the Cosmo-Cleanse.";
+    /// Temenos's entry, its Matter Diffusion Module.
+    pub const MODULE: &str =
+        "A Matter Diffusion Module. A thin slot waits for a card polished with the Cosmo-Cleanse.";
+    /// The page of the entry named `name`.
+    pub fn entry(name: &str) -> &'static str {
+        if name == "Matter Diffusion Module" {
+            MODULE
+        } else {
+            ENTRY
+        }
+    }
     /// An Armoury Crate not shown yet, and one opened.
     pub const SEALED: &str = "An Armoury Crate. It will not open.";
     pub const EMPTY: &str = "The Armoury Crate is empty.";

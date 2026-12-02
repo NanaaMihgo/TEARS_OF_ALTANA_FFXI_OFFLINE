@@ -2,48 +2,73 @@
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16, the last before its
 # "NPC ID shifts"; every id below is the owned client's):
-# scripts/battlefields/Apollyon/nw_apollyon.lua (the sector's key items, time
-# limit, time extension, groups, their deaths' gates and crates, the paths'
-# first points, the loot tables), scripts/globals/limbus.lua and
-# scripts/globals/battlefield.lua (xi.loot.weight), scripts/zones/Apollyon/IDs.lua
-# (NW_APOLLYON: the portal, crate and monster ids), sql/mob_spawn_points.sql
-# (ids, names, positions), sql/mob_groups.sql and sql/mob_pools.sql (levels,
-# the pool's look model and its NOTORIOUS type bit), sql/mob_droplist.sql (the
-# Ancient Beastcoin each group drops), sql/npc_list.sql (the entrance, portal
+# scripts/battlefields/Apollyon/nw_apollyon.lua, se_apollyon.lua,
+# ne_apollyon.lua, central_apollyon.lua and
+# scripts/battlefields/Temenos/temenos_northern_tower.lua (each sector's key
+# items, chips, time limit, time extension, groups, their falls' gates,
+# crates and calls, the crates shown at entry, SE Apollyon's floor-three
+# crate places, the linked crates, the paths' first points, the loot
+# tables), scripts/globals/limbus.lua and scripts/globals/battlefield.lua
+# (xi.loot.weight), scripts/zones/Apollyon/IDs.lua and
+# scripts/zones/Temenos/IDs.lua (the portal, crate, linked crate and monster
+# ids), scripts/zones/Apollyon/Zone.lua and scripts/zones/Temenos/Zone.lua
+# (the floors' trigger areas), sql/bcnm_battlefield.sql (each sector's
+# monsters), sql/mob_spawn_points.sql (ids, names, positions),
+# sql/mob_groups.sql and sql/mob_pools.sql (levels, the pool's look model
+# and its NOTORIOUS type bit), sql/mob_droplist.sql (the Ancient Beastcoin
+# each group drops), sql/npc_list.sql (the entrances, portals, elevator pads
 # and crate places), scripts/enum/item.lua (item names to numbers); and
-# scripts/zones/Apollyon/Zone.lua and bcnms/nw_apollyon.lua at commit
-# 0390545cc8 (2020) for where a sector puts a character out (its event 32001
-# west exit, and its loss's setPos).
+# scripts/zones/Apollyon/Zone.lua, scripts/zones/Temenos/Zone.lua and
+# bcnms/*.lua at commit 0390545cc8 (2020) for where a sector puts a
+# character out (Apollyon's event 32001 west and east exits, and each
+# loss's setPos).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: only NW Apollyon (the other sectors' scripts hold scripted
-# spawns, mimics and race checks the engine does not carry: docs/STATUS.md).
+# Modified: NW, SE and NE Apollyon, Central Apollyon (offered at the east
+# vortex only) and Temenos's Northern Tower; SW and CS Apollyon, Temenos's
+# Eastern and Western Towers and its central floors are not carried (race
+# checks, mimics, scripted spawns, shuffled crate kinds: docs/STATUS.md).
+# Only the monsters one character meets are rows: NE Apollyon's second and
+# third sweeper sets (LandSandBoat adds them for 7 and 13 players) and
+# Central Apollyon's Gunpods (Proto-Omega's skill calls them) are not.
+# A script that shuffles a group and marks its first members is a group's
+# draws (random, random2, ...); a count-based crate (`if count == n`) is a
+# count rule; spawnFrom is a `drop` rule.
 # ENGINE-AUTHORED: every `floor` row's arrival (where a sector's entry and its
 # floor teleports put a character is the client's event, which neither
 # LandSandBoat's data nor the engine holds: here the floor's far end from its
-# gate, a teleport pad of the owned floor); a monster LandSandBoat walks along a
+# gate, a spot of the owned floor); a monster LandSandBoat walks along a
 # path stands at the path's first point (`at` path; the engine has no patrol
-# path); the group rows name only what the engine carries of the script (the
-# bosses' empowerment, the mods and the mob mods are not carried).
+# path); Temenos's win exit (its event 32001 has no setPos in either commit:
+# here its loss's place); the group rows name only what the engine carries of
+# the script (the bosses' empowerment, the mods, the mob mods and the pets'
+# calls are not carried).
 # Rows (tab-separated; server frame: y is down; rotation 0-255, 0 = +x):
 #   entry   zone  id(hex)  name  x  y  z  rot
-#           an entry vortex (sql/npc_list.sql): where it stands.
-#   sector  key  zone  entry(hex)  minutes  extend  card  name
-#           entry the owned Swirling Vortex row that offers it; minutes the
-#           time limit; extend the minutes a time crate adds; card the card
-#           key item asked and spent with the Cosmo-Cleanse.
+#           an entry vortex or module (sql/npc_list.sql): where it stands.
+#   sector  key  zone  entry(hex)  minutes  extend  cards  name
+#           entry the owned entry row that offers it; minutes the time
+#           limit; extend the minutes a time crate adds; cards the card key
+#           items it takes (comma-separated: any one), spent with the
+#           Cosmo-Cleanse.
+#   chip    key  item
+#           an item traded (spent) at the entry (requiredItems).
 #   exit    key  kind  x  y  z
-#           where the character is put out: kind win (its event 32001's west
+#           where the character is put out: kind win (its event 32001's
 #           exit) or lose (its loss).
 #   floor   key  floor  x  y  z  gate(hex|-)  gx  gy  gz
 #           arrival on the floor (ENGINE-AUTHORED), and the floor's gate: the
-#           portal entity (LandSandBoat's PORTAL[floor]) and its place, the
-#           middle of its 7 by 7 trigger box (`-` on the last floor).
+#           portal entity (LandSandBoat's PORTAL[floor]) and the middle of
+#           its trigger area (`-` on the last floor).
 #   group   key  group  event  action  arg
-#           what a fall of the group's monsters does: event death (each fall),
-#           random (the fall of the one monster drawn at entry) or all (the
-#           last fall); action gate (open floor arg's gate) or crate (show
-#           crate arg).
+#           what a fall of the group's monsters does: event death (each
+#           fall), random (the fall of the member drawn at entry; random2
+#           to random4 draw further, distinct members), all (the last fall)
+#           or a number n (the nth fall); action gate (open floor arg's
+#           gate), crate (show crate arg at its place), drop (show crate arg
+#           at the falling monster's place) or call (group arg stands).
+#   late    key  group
+#           a group that does not stand from the entry (a call stands it).
 #   mob     key  floor  group  id(hex)  name  x  y  z  at  level_min  level_max
 #           model  kind  coin
 #           at spawn (its spawn point) or path (its path's first point); model
@@ -51,11 +76,18 @@
 #           group's Ancient Beastcoin drop rate in thousandths.
 #   crate   key  id(hex)  kind  x  y  z  start
 #           an Armoury Crate: kind item, time, recover or loot; start shown
-#           or hidden at entry.
+#           (from the entry), hidden, or spot (hidden; its place drawn at
+#           entry from the sector's spots, one each).
+#   spot    key  x  y  z
+#           a place a spot crate may be drawn to.
+#   link    key  id(hex)...
+#           linked crates: opening one empties the others.
 #   loot    key  crate(hex)  group  rolls  item  weight
 #           a crate's loot group (rolled `rolls` times, one row by weight a
 #           roll); item 0 is nothing.
 entry	38	01026162	Swirling Vortex	-600.000	-0.500	-600.000	0
+entry	38	01026163	Swirling Vortex	600.000	-0.500	-600.000	0
+entry	37	010251a4	Matter Diffusion Module	580.000	-2.375	104.000	0
 sector	nw	38	01026162	30	5	350	NW Apollyon
 exit	nw	win	-646.000	0.000	-616.000
 exit	nw	lose	-668.000	0.100	-666.000
@@ -64,13 +96,13 @@ floor	nw	2	-292.000	0.000	172.000	0102616b	-280.000	0.000	360.000
 floor	nw	3	-342.000	0.000	456.000	0102616c	-240.000	0.000	520.000
 floor	nw	4	-630.000	0.000	492.000	01026168	-520.000	0.000	640.000
 floor	nw	5	-536.000	0.000	174.000	-	0	0	0
-group	nw	1	death	crate	01026046
+group	nw	1	death	drop	01026046
 group	nw	2	random	gate	1
-group	nw	3	death	crate	01026053
+group	nw	3	death	drop	01026053
 group	nw	4	random	gate	2
-group	nw	5	death	crate	01026060
+group	nw	5	death	drop	01026060
 group	nw	6	random	gate	3
-group	nw	7	death	crate	0102606d
+group	nw	7	death	drop	0102606d
 group	nw	8	random	gate	4
 group	nw	9	death	crate	01026078
 mob	nw	1	1	01026049	Pluto	-458.000	0.000	46.000	path	80	80	320	troop	300
@@ -198,3 +230,510 @@ loot	nw	01026078	3	1	2661	30
 loot	nw	01026078	4	1	1988	50
 loot	nw	01026078	5	1	0	100
 loot	nw	01026078	5	1	2127	10
+sector	se	38	01026163	30	10	351	SE Apollyon
+exit	se	win	638.099	0.000	-610.997
+exit	se	lose	643.000	0.100	-600.000
+floor	se	1	470.000	0.000	-630.000	01026177	400.000	0.000	-520.000
+floor	se	2	174.000	0.000	-632.000	01026176	120.000	0.000	-440.000
+floor	se	3	430.000	0.000	-390.000	01026179	280.000	0.000	-280.000
+floor	se	4	616.000	0.000	-404.000	-	0	0	0
+group	se	1	death	gate	1
+group	se	2	2	drop	0102607d
+group	se	2	4	drop	0102607e
+group	se	2	8	drop	0102607f
+group	se	3	death	gate	2
+group	se	4	2	crate	0102608b
+group	se	4	4	crate	0102608c
+group	se	4	8	crate	0102608d
+group	se	5	death	gate	3
+group	se	6	2	crate	01026099
+group	se	6	4	crate	0102609a
+group	se	6	8	crate	0102609b
+group	se	7	all	crate	010260a7
+mob	se	1	1	01026080	Ghost Clot	400.000	-1.000	-520.000	spawn	82	83	294	nm	300
+mob	se	1	2	01026081	Metalloid Amoeba	438.000	-0.500	-566.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026082	Metalloid Amoeba	449.000	-0.500	-590.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026083	Metalloid Amoeba	361.000	-0.500	-546.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026084	Metalloid Amoeba	388.000	-0.500	-508.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026085	Metalloid Amoeba	412.000	-0.500	-550.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026086	Metalloid Amoeba	424.000	-0.500	-542.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026087	Metalloid Amoeba	365.000	-0.500	-595.000	spawn	80	80	292	troop	300
+mob	se	1	2	01026088	Metalloid Amoeba	366.000	-0.500	-586.000	spawn	80	80	292	troop	300
+mob	se	2	3	0102608e	Tieholtsodi	151.000	0.000	-528.000	path	80	81	352	troop	300
+mob	se	2	4	0102608f	Adamantshell	138.000	-2.000	-496.000	path	78	78	356	troop	500
+mob	se	2	4	01026090	Adamantshell	139.000	-2.000	-496.000	path	78	78	356	troop	500
+mob	se	2	4	01026091	Adamantshell	129.000	0.000	-504.000	path	78	78	356	troop	500
+mob	se	2	4	01026092	Adamantshell	183.000	0.000	-554.000	path	78	78	356	troop	500
+mob	se	2	4	01026093	Adamantshell	185.000	0.000	-535.000	path	78	78	356	troop	500
+mob	se	2	4	01026094	Adamantshell	195.000	0.000	-446.000	path	78	78	356	troop	500
+mob	se	2	4	01026095	Adamantshell	212.000	0.000	-441.000	path	78	78	356	troop	500
+mob	se	2	4	01026096	Adamantshell	190.000	0.000	-436.000	path	78	78	356	troop	500
+mob	se	3	5	0102609c	Grave Digger	280.000	-1.000	-280.000	spawn	85	85	1363	nm	700
+mob	se	3	6	0102609d	Inhumer	376.960	-0.410	-338.770	spawn	80	80	564	troop	700
+mob	se	3	6	0102609e	Inhumer	364.660	-0.720	-305.010	spawn	80	80	564	troop	700
+mob	se	3	6	0102609f	Inhumer	338.890	-1.990	-293.840	spawn	80	80	564	troop	700
+mob	se	3	6	010260a0	Inhumer	331.200	-0.580	-314.420	spawn	80	80	564	troop	700
+mob	se	3	6	010260a1	Inhumer	348.770	-2.070	-286.200	spawn	80	80	564	troop	700
+mob	se	3	6	010260a2	Inhumer	321.020	-0.480	-311.870	spawn	80	80	564	troop	700
+mob	se	3	6	010260a3	Inhumer	316.580	-0.500	-330.860	spawn	80	80	564	troop	700
+mob	se	3	6	010260a4	Inhumer	322.070	-0.420	-311.690	spawn	80	80	564	troop	700
+mob	se	4	7	010260a8	Evil Armory	520.000	-1.000	-320.000	spawn	81	82	478	nm	800
+mob	se	4	8	010260a9	Flying Spear	505.000	0.000	-305.000	path	78	78	423	nm	1000
+mob	se	4	8	010260aa	Flying Spear	558.000	0.000	-348.000	path	78	78	423	nm	1000
+mob	se	4	8	010260ab	Flying Spear	619.000	0.000	-337.000	path	78	78	423	nm	1000
+mob	se	4	8	010260ac	Flying Spear	600.000	0.000	-381.000	path	78	78	423	nm	1000
+mob	se	4	8	010260ad	Flying Spear	541.000	0.000	-368.000	path	78	78	423	nm	1000
+mob	se	4	8	010260ae	Flying Spear	560.000	0.000	-346.000	path	78	78	423	nm	1000
+mob	se	4	8	010260af	Flying Spear	616.000	0.000	-380.000	path	78	78	423	nm	1000
+mob	se	4	8	010260b0	Flying Spear	577.000	0.000	-367.000	path	78	78	423	nm	1000
+crate	se	0102607f	item	404.000	-0.500	-534.000	hidden
+crate	se	0102608d	item	118.000	-0.500	-530.000	hidden
+crate	se	0102609b	item	310.000	-0.500	-334.000	spot
+crate	se	0102607d	time	404.000	-0.500	-532.000	hidden
+crate	se	0102608b	time	121.000	-0.500	-530.000	hidden
+crate	se	01026099	time	356.000	-0.500	-275.000	spot
+crate	se	0102607e	recover	402.000	-0.500	-532.000	hidden
+crate	se	0102608c	recover	124.000	-0.500	-530.000	hidden
+crate	se	0102609a	recover	368.000	-0.500	-276.000	spot
+crate	se	010260a7	loot	520.000	-1.000	-320.000	hidden
+spot	se	366.000	-0.500	-313.000
+spot	se	313.021	0.000	-317.754
+spot	se	376.097	0.000	-259.382
+spot	se	321.552	0.000	-293.187
+spot	se	337.399	-0.388	-313.442
+spot	se	354.661	-0.072	-273.424
+loot	se	0102607f	1	5	1875	50
+loot	se	0102607f	2	1	0	50
+loot	se	0102607f	2	1	1875	50
+loot	se	0102607f	3	1	1935	50
+loot	se	0102607f	3	1	1953	50
+loot	se	0102607f	3	1	1955	50
+loot	se	0102607f	3	1	2657	50
+loot	se	0102607f	4	1	0	100
+loot	se	0102607f	4	1	1931	30
+loot	se	0102607f	4	1	1935	30
+loot	se	0102607f	4	1	1949	30
+loot	se	0102607f	4	1	2659	30
+loot	se	0102607f	5	1	0	50
+loot	se	0102607f	5	1	1875	50
+loot	se	0102608d	1	5	1875	50
+loot	se	0102608d	2	1	0	50
+loot	se	0102608d	2	1	1875	50
+loot	se	0102608d	3	1	1933	50
+loot	se	0102608d	3	1	1939	50
+loot	se	0102608d	3	1	1949	50
+loot	se	0102608d	3	1	2717	50
+loot	se	0102608d	4	1	0	100
+loot	se	0102608d	4	1	1939	30
+loot	se	0102608d	4	1	1943	30
+loot	se	0102608d	4	1	1955	30
+loot	se	0102608d	4	1	2657	30
+loot	se	0102608d	5	1	0	50
+loot	se	0102608d	5	1	1875	50
+loot	se	0102609b	1	5	1875	50
+loot	se	0102609b	2	2	0	50
+loot	se	0102609b	2	2	1875	50
+loot	se	0102609b	3	1	1931	50
+loot	se	0102609b	3	1	1937	50
+loot	se	0102609b	3	1	1959	50
+loot	se	0102609b	3	1	2715	50
+loot	se	0102609b	4	1	0	100
+loot	se	0102609b	4	1	1941	30
+loot	se	0102609b	4	1	1945	30
+loot	se	0102609b	4	1	1951	30
+loot	se	0102609b	4	1	2661	30
+loot	se	0102609b	5	1	0	100
+loot	se	0102609b	5	1	1937	30
+loot	se	0102609b	5	1	1947	30
+loot	se	0102609b	5	1	1957	30
+loot	se	0102609b	5	1	2717	30
+loot	se	0102609b	6	2	0	100
+loot	se	0102609b	6	2	646	10
+loot	se	0102609b	6	2	1633	10
+loot	se	0102609b	6	2	664	10
+loot	se	0102609b	6	2	645	10
+loot	se	0102609b	6	2	1311	10
+loot	se	0102609b	6	2	1681	10
+loot	se	0102609b	6	2	821	10
+loot	se	0102609b	6	2	1883	10
+loot	se	010260a7	1	5	1875	50
+loot	se	010260a7	2	1	1941	50
+loot	se	010260a7	2	1	1943	50
+loot	se	010260a7	2	1	1957	50
+loot	se	010260a7	2	1	2661	50
+loot	se	010260a7	3	1	1945	50
+loot	se	010260a7	3	1	1947	50
+loot	se	010260a7	3	1	1951	50
+loot	se	010260a7	3	1	2659	50
+loot	se	010260a7	4	1	0	100
+loot	se	010260a7	4	1	1933	30
+loot	se	010260a7	4	1	1953	30
+loot	se	010260a7	4	1	1959	30
+loot	se	010260a7	4	1	2715	30
+loot	se	010260a7	5	1	1909	50
+loot	se	010260a7	6	1	0	100
+loot	se	010260a7	6	1	2127	10
+sector	ne	38	01026163	30	5	351	NE Apollyon
+exit	ne	win	638.099	0.000	-610.997
+exit	ne	lose	643.000	0.100	-600.000
+floor	ne	1	442.000	0.000	-94.000	01026173	400.000	0.000	80.000
+floor	ne	2	294.000	0.000	168.000	01026172	280.000	0.000	360.000
+floor	ne	3	392.000	0.000	494.000	01026171	240.000	0.000	520.000
+floor	ne	4	630.000	0.000	490.000	01026175	520.000	0.000	640.000
+floor	ne	5	534.000	0.000	168.000	-	0	0	0
+group	ne	1	random	gate	1
+group	ne	1	random2	drop	010260b1
+group	ne	3	death	drop	010260c3
+group	ne	5	random	gate	2
+group	ne	5	random	call	6
+group	ne	5	random	call	7
+group	ne	5	random	call	8
+group	ne	6	random	gate	3
+group	ne	7	random	drop	010260d4
+group	ne	9	random	gate	4
+group	ne	10	death	drop	010260e8
+group	ne	12	all	crate	010260f8
+late	ne	6
+late	ne	7
+late	ne	8
+mob	ne	1	1	010260b4	Goobbue Harvester	425.000	0.000	22.000	path	78	78	296	nm	300
+mob	ne	1	1	010260bf	Barometz	467.168	-0.500	11.415	spawn	70	70	300	troop	300
+mob	ne	1	1	010260c0	Borametz	450.915	-0.500	31.892	spawn	70	70	301	troop	300
+mob	ne	1	2	010260b5	Barometz	465.548	-0.500	13.832	spawn	70	70	300	troop	300
+mob	ne	1	2	010260b6	Borametz	448.197	-0.500	30.825	spawn	70	70	301	troop	300
+mob	ne	1	2	010260b7	Barometz	459.392	-0.501	13.353	spawn	70	70	300	troop	300
+mob	ne	1	2	010260b8	Borametz	437.342	-0.500	23.941	spawn	70	70	301	troop	300
+mob	ne	1	2	010260b9	Barometz	469.541	-0.500	-23.776	spawn	70	70	300	troop	300
+mob	ne	1	2	010260ba	Borametz	480.411	-0.501	37.913	spawn	70	70	301	troop	300
+mob	ne	1	2	010260bb	Barometz	470.248	-0.500	21.134	spawn	70	70	300	troop	300
+mob	ne	1	2	010260bc	Borametz	486.132	-0.501	34.731	spawn	70	70	301	troop	300
+mob	ne	1	2	010260c1	Barometz	471.000	-0.500	20.668	spawn	70	70	300	troop	300
+mob	ne	1	2	010260c2	Borametz	464.472	-0.500	38.638	spawn	70	70	301	troop	300
+mob	ne	2	3	010260c9	Bialozar	350.000	-0.500	245.000	spawn	78	80	336	troop	400
+mob	ne	2	4	010260ca	Cornu	319.000	-0.500	359.000	spawn	78	78	445	troop	400
+mob	ne	2	4	010260cb	Cornu	313.000	-0.500	359.000	spawn	78	78	445	troop	400
+mob	ne	2	4	010260cc	Cornu	370.000	-0.500	321.000	spawn	78	78	445	troop	400
+mob	ne	2	4	010260cd	Cornu	364.000	-0.559	321.000	spawn	78	78	445	troop	400
+mob	ne	2	4	010260ce	Sirin	405.000	-0.500	283.000	spawn	78	78	444	troop	1000
+mob	ne	2	4	010260cf	Sirin	405.000	-0.500	277.000	spawn	78	78	444	troop	1000
+mob	ne	2	4	010260d0	Sirin	350.000	-0.500	242.000	spawn	78	78	444	troop	1000
+mob	ne	2	4	010260d1	Sirin	350.000	-0.500	248.000	spawn	78	78	444	troop	1000
+mob	ne	2	5	010260c6	Thiazi	316.000	-0.500	359.000	spawn	78	80	336	troop	400
+mob	ne	2	5	010260c7	Thiazi	367.000	-0.500	321.000	spawn	78	80	336	troop	400
+mob	ne	2	5	010260c8	Bialozar	405.000	-0.500	280.000	spawn	78	80	336	troop	400
+mob	ne	3	6	010260d9	Apollyon Sweeper	284.000	-0.500	553.000	spawn	80	80	304	nm	500
+mob	ne	3	7	010260da	Apollyon Cleaner	289.210	-0.500	562.470	spawn	78	78	412	troop	500
+mob	ne	3	8	010260db	Apollyon Cleaner	277.075	-0.495	557.767	spawn	78	78	412	troop	500
+mob	ne	3	8	010260dc	Apollyon Cleaner	278.794	-0.407	532.062	spawn	78	78	412	troop	500
+mob	ne	3	8	010260dd	Apollyon Cleaner	294.102	-0.500	557.373	spawn	78	78	412	troop	500
+mob	ne	4	9	010260eb	Hyperion	585.930	-0.490	548.100	spawn	80	82	640	troop	800
+mob	ne	4	9	010260ec	Okeanos	571.950	-0.390	596.660	spawn	80	82	640	troop	800
+mob	ne	4	9	010260ed	Cronos	584.380	-0.500	564.400	spawn	80	82	640	troop	800
+mob	ne	4	10	010260ee	Kerkopes	556.840	-0.500	577.200	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260ef	Kerkopes	560.200	-0.380	555.060	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f0	Kerkopes	565.390	-0.420	553.910	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f1	Kerkopes	590.590	-0.500	534.610	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f2	Kerkopes	565.790	-0.500	561.870	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f3	Kerkopes	558.580	-0.480	531.790	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f4	Kerkopes	584.880	-0.500	596.530	spawn	80	80	416	troop	1000
+mob	ne	4	11	010260f5	Kerkopes	595.740	-0.390	553.030	spawn	80	80	416	troop	1000
+mob	ne	5	12	010260fb	Troglodyte Dhalmel	525.000	-0.500	315.000	path	78	78	332	nm	1000
+mob	ne	5	12	010260fc	Troglodyte Dhalmel	550.000	-0.500	310.000	path	78	78	332	nm	1000
+mob	ne	5	12	010260fd	Troglodyte Dhalmel	580.000	-0.500	300.000	path	78	78	332	nm	1000
+mob	ne	5	12	010260fe	Troglodyte Dhalmel	588.000	-0.500	285.000	path	78	78	332	nm	1000
+mob	ne	5	12	010260ff	Troglodyte Dhalmel	585.000	-0.500	265.000	path	78	78	332	nm	1000
+mob	ne	5	12	01026100	Troglodyte Dhalmel	565.000	-0.500	250.000	path	78	78	332	nm	1000
+mob	ne	5	12	01026101	Troglodyte Dhalmel	540.000	-0.500	260.000	path	78	78	332	nm	1000
+mob	ne	5	12	01026102	Troglodyte Dhalmel	530.000	-0.500	280.000	path	78	78	332	nm	1000
+mob	ne	5	13	010260f9	Criosphinx	555.000	-0.500	347.000	spawn	79	80	402	troop	1000
+mob	ne	5	13	010260fa	Hieracosphinx	565.000	-0.500	347.000	spawn	79	80	402	troop	1000
+crate	ne	010260b1	item	460.000	-0.500	23.000	hidden
+crate	ne	010260c3	item	287.000	-0.550	360.000	hidden
+crate	ne	010260d4	item	285.051	-0.500	556.355	hidden
+crate	ne	010260e8	item	582.915	-0.491	581.733	hidden
+crate	ne	010260b2	time	455.000	-0.550	30.000	shown
+crate	ne	010260b3	time	480.000	-0.500	-40.000	shown
+crate	ne	010260be	time	455.000	-0.550	17.000	shown
+crate	ne	010260c4	time	316.000	-0.500	361.000	shown
+crate	ne	010260d2	time	407.000	-0.500	280.000	shown
+crate	ne	010260d3	time	352.000	-0.500	245.000	shown
+crate	ne	010260d5	time	307.000	-0.500	534.000	shown
+crate	ne	010260d7	time	356.000	-0.620	550.000	shown
+crate	ne	010260d8	time	211.000	-0.500	555.000	shown
+crate	ne	010260e9	time	594.000	-0.691	525.000	shown
+crate	ne	010260f6	time	567.000	-0.607	566.000	shown
+crate	ne	010260f7	time	557.000	-0.500	644.000	shown
+crate	ne	010260bd	recover	470.000	-0.500	30.000	shown
+crate	ne	010260c5	recover	369.000	-0.500	323.000	shown
+crate	ne	010260d6	recover	367.000	-0.790	536.000	shown
+crate	ne	010260ea	recover	597.000	-0.610	587.000	shown
+crate	ne	010260f8	loot	560.000	-1.000	360.000	hidden
+loot	ne	010260b1	1	2	1875	50
+loot	ne	010260b1	2	1	0	50
+loot	ne	010260b1	2	1	1875	50
+loot	ne	010260b1	3	1	1939	50
+loot	ne	010260b1	3	1	1951	50
+loot	ne	010260b1	3	1	1959	50
+loot	ne	010260b1	3	1	2715	50
+loot	ne	010260b1	4	1	0	100
+loot	ne	010260b1	4	1	1945	30
+loot	ne	010260b1	4	1	1947	30
+loot	ne	010260b1	4	1	1953	30
+loot	ne	010260b1	4	1	2717	30
+loot	ne	010260b1	5	1	0	50
+loot	ne	010260b1	5	1	1875	50
+loot	ne	010260c3	1	3	1875	50
+loot	ne	010260c3	2	1	0	50
+loot	ne	010260c3	2	1	1875	50
+loot	ne	010260c3	3	1	1931	50
+loot	ne	010260c3	3	1	1947	50
+loot	ne	010260c3	3	1	1953	50
+loot	ne	010260c3	3	1	2657	50
+loot	ne	010260c3	4	1	0	100
+loot	ne	010260c3	4	1	1933	30
+loot	ne	010260c3	4	1	1951	30
+loot	ne	010260c3	4	1	1949	30
+loot	ne	010260c3	4	1	2659	30
+loot	ne	010260c3	5	1	0	50
+loot	ne	010260c3	5	1	1875	50
+loot	ne	010260d4	1	4	1875	50
+loot	ne	010260d4	2	1	0	50
+loot	ne	010260d4	2	1	1875	50
+loot	ne	010260d4	3	1	1935	50
+loot	ne	010260d4	3	1	1941	50
+loot	ne	010260d4	3	1	1957	50
+loot	ne	010260d4	3	1	2717	50
+loot	ne	010260d4	4	1	0	100
+loot	ne	010260d4	4	1	1939	30
+loot	ne	010260d4	4	1	1943	30
+loot	ne	010260d4	4	1	1959	30
+loot	ne	010260d4	4	1	2661	30
+loot	ne	010260d4	5	2	0	100
+loot	ne	010260d4	5	2	646	10
+loot	ne	010260d4	5	2	1633	10
+loot	ne	010260d4	5	2	664	10
+loot	ne	010260d4	5	2	645	10
+loot	ne	010260d4	5	2	1311	10
+loot	ne	010260d4	5	2	1681	10
+loot	ne	010260d4	5	2	821	10
+loot	ne	010260d4	5	2	1883	10
+loot	ne	010260e8	1	5	1875	50
+loot	ne	010260e8	2	2	0	50
+loot	ne	010260e8	2	2	1875	50
+loot	ne	010260e8	3	1	1937	50
+loot	ne	010260e8	3	1	1945	50
+loot	ne	010260e8	3	1	1955	50
+loot	ne	010260e8	3	1	2661	50
+loot	ne	010260e8	4	1	0	100
+loot	ne	010260e8	4	1	1931	30
+loot	ne	010260e8	4	1	1941	30
+loot	ne	010260e8	4	1	1957	30
+loot	ne	010260e8	4	1	2715	30
+loot	ne	010260f8	1	6	1875	50
+loot	ne	010260f8	2	1	1933	50
+loot	ne	010260f8	2	1	1943	50
+loot	ne	010260f8	2	1	1949	50
+loot	ne	010260f8	2	1	2659	50
+loot	ne	010260f8	3	1	0	100
+loot	ne	010260f8	3	1	1935	30
+loot	ne	010260f8	3	1	1937	30
+loot	ne	010260f8	3	1	1955	30
+loot	ne	010260f8	3	1	2657	30
+loot	ne	010260f8	4	1	1910	50
+loot	ne	010260f8	5	1	0	100
+loot	ne	010260f8	5	1	2127	10
+sector	tn	37	010251a4	30	15	349	Temenos Northern Tower
+exit	tn	win	580.000	-1.500	4.452
+exit	tn	lose	580.000	-1.500	4.452
+floor	tn	1	380.000	74.000	476.000	010251ad	340.000	74.000	376.000
+floor	tn	2	184.000	-82.000	498.000	010251ae	220.000	-80.000	376.000
+floor	tn	3	60.000	74.000	396.000	010251af	20.000	74.000	376.000
+floor	tn	4	-140.000	-80.000	436.000	010251b0	-100.000	-80.000	376.000
+floor	tn	5	-268.000	80.000	432.000	010251b1	-300.000	80.000	376.000
+floor	tn	6	-460.000	-80.000	396.000	010251b2	-420.000	-80.000	376.000
+floor	tn	7	-580.000	80.000	394.000	-	0	0	0
+group	tn	1	1	gate	1
+group	tn	2	all	crate	01025002
+group	tn	2	all	crate	01025003
+group	tn	2	all	crate	01025001
+group	tn	3	1	gate	2
+group	tn	4	all	crate	0102500b
+group	tn	4	all	crate	0102500c
+group	tn	4	all	crate	0102500a
+group	tn	5	1	gate	3
+group	tn	7	all	crate	01025012
+group	tn	7	all	crate	01025013
+group	tn	7	all	crate	01025011
+group	tn	8	1	gate	4
+group	tn	9	all	crate	0102501b
+group	tn	9	all	crate	0102501c
+group	tn	9	all	crate	0102501a
+group	tn	11	1	gate	5
+group	tn	11	all	crate	01025027
+group	tn	11	all	crate	01025028
+group	tn	11	all	crate	01025026
+group	tn	12	1	gate	6
+group	tn	14	all	crate	0102502e
+group	tn	14	all	crate	0102502f
+group	tn	14	all	crate	0102502d
+group	tn	15	all	crate	0102503e
+mob	tn	1	1	01025006	Moblin Dustman	340.000	68.000	436.000	path	77	78	696	troop	300
+mob	tn	1	1	01025007	Moblin Dustman	344.000	68.000	460.000	path	77	78	696	troop	300
+mob	tn	1	1	01025008	Moblin Dustman	370.000	74.000	432.000	path	77	78	696	troop	300
+mob	tn	1	1	01025009	Moblin Dustman	374.000	74.000	408.000	path	77	78	696	troop	300
+mob	tn	1	2	01025004	Goblin Slaughterman	330.000	69.500	470.000	spawn	78	80	700	nm	300
+mob	tn	1	2	01025005	Goblin Slaughterman	390.000	73.500	420.000	spawn	78	80	700	nm	300
+mob	tn	2	3	01025010	Kari	186.000	-82.000	464.000	path	77	78	642	troop	500
+mob	tn	2	4	0102500d	Skadi	194.000	-81.000	480.000	spawn	77	80	709	troop	500
+mob	tn	2	4	0102500e	Thrym	200.000	-81.000	480.000	spawn	77	80	640	troop	500
+mob	tn	2	4	0102500f	Beli	206.000	-81.000	480.000	spawn	77	80	711	troop	500
+mob	tn	3	5	01025016	Telchines Dragoon	30.000	80.000	419.500	path	77	78	1312	troop	300
+mob	tn	3	5	01025018	Telchines Monk	30.000	80.000	420.500	path	77	78	1299	troop	300
+mob	tn	3	5	01025019	Telchines Monk	70.000	80.000	420.500	path	77	78	1299	troop	300
+mob	tn	3	6	01025017	Telchines's Wyvern	45.470	79.913	420.334	spawn	74	74	24	troop	0
+mob	tn	3	7	01025014	Telchines Bard	20.000	79.500	430.000	spawn	78	80	1338	troop	300
+mob	tn	3	7	01025015	Telchines White Mage	60.000	79.500	430.000	spawn	78	80	1327	troop	300
+mob	tn	4	8	01025022	Kindred Black Mage	-92.000	-80.000	427.000	path	77	78	741	troop	500
+mob	tn	4	8	01025023	Kindred Black Mage	-92.000	-80.000	430.000	path	77	78	741	troop	500
+mob	tn	4	8	01025024	Kindred Black Mage	-148.000	-80.000	410.000	path	77	78	741	troop	500
+mob	tn	4	8	01025025	Kindred Black Mage	-148.000	-80.000	413.000	path	77	78	741	troop	500
+mob	tn	4	9	0102501d	Kindred Warrior	-120.000	-80.500	420.000	spawn	78	80	742	troop	500
+mob	tn	4	9	0102501e	Kindred Dark Knight	-124.000	-80.500	420.000	spawn	78	80	743	troop	500
+mob	tn	4	9	0102501f	Kindred Summoner	-116.000	-80.500	420.000	spawn	78	80	744	troop	500
+mob	tn	4	10	01025020	Kindred's Elemental	-116.000	-80.500	420.000	spawn	75	75	15	troop	0
+mob	tn	4	10	01025021	Kindred's Avatar	-128.000	-80.500	420.000	spawn	78	78	791	troop	0
+mob	tn	5	11	01025029	Praetorian Guard CCXX	-248.000	79.500	408.000	spawn	78	80	1263	nm	400
+mob	tn	5	11	0102502a	Praetorian Guard LXXIII	-248.000	79.500	432.000	spawn	78	80	1281	nm	400
+mob	tn	5	11	0102502b	Praetorian Guard CXLVIII	-312.000	79.500	432.000	spawn	78	80	1276	nm	400
+mob	tn	5	11	0102502c	Praetorian Guard CCCXI	-312.000	79.500	408.000	spawn	78	80	1297	nm	400
+mob	tn	6	12	01025032	Cryptonberry Abductor	-456.000	-80.000	420.500	path	77	78	1185	troop	500
+mob	tn	6	12	01025033	Cryptonberry Designator	-424.000	-80.000	419.500	path	77	78	1187	troop	500
+mob	tn	6	12	01025036	Cryptonberry Abductor	-460.500	-80.000	416.000	path	77	78	1185	troop	500
+mob	tn	6	12	01025037	Cryptonberry Designator	-459.500	-80.000	416.000	path	77	78	1187	troop	500
+mob	tn	6	12	0102503a	Cryptonberry Abductor	-419.500	-80.000	416.000	path	77	78	1185	troop	500
+mob	tn	6	12	0102503b	Cryptonberry Designator	-420.500	-80.000	416.000	path	77	78	1187	troop	500
+mob	tn	6	13	01025034	Tonberry's Elemental	-456.000	-80.500	420.500	spawn	72	72	8	troop	0
+mob	tn	6	13	01025035	Tonberry's Avatar	-456.000	-80.500	420.500	spawn	75	75	791	troop	0
+mob	tn	6	13	01025038	Tonberry's Elemental	-459.500	-80.000	416.000	spawn	72	72	8	troop	0
+mob	tn	6	13	01025039	Tonberry's Avatar	-459.500	-80.000	416.000	spawn	75	75	791	troop	0
+mob	tn	6	13	0102503c	Tonberry's Elemental	-420.500	-80.000	416.000	spawn	72	72	8	troop	0
+mob	tn	6	13	0102503d	Tonberry's Avatar	-420.500	-80.000	416.000	spawn	75	75	791	troop	0
+mob	tn	6	14	01025030	Cryptonberry Charmer	-470.000	-78.500	430.000	spawn	78	80	1186	troop	500
+mob	tn	6	14	01025031	Cryptonberry Skulker	-410.000	-78.500	430.000	spawn	78	80	1189	troop	500
+mob	tn	7	15	0102503f	Goblin Warlord	-600.000	85.000	440.000	spawn	78	80	501	nm	500
+mob	tn	7	15	01025040	Goblin Fencer	-596.000	85.000	440.000	spawn	78	80	504	nm	500
+mob	tn	7	15	01025041	Goblin Theurgist	-600.000	85.000	436.000	spawn	78	80	494	nm	500
+mob	tn	7	15	01025042	Goblin Fencer	-604.000	85.000	440.000	spawn	78	80	504	nm	500
+mob	tn	7	15	01025043	Goblin Theurgist	-600.000	85.000	444.000	spawn	78	80	494	nm	500
+crate	tn	01025002	item	328.000	69.500	464.000	hidden
+crate	tn	0102500b	item	198.000	-81.500	480.000	hidden
+crate	tn	01025012	item	20.000	79.500	432.000	hidden
+crate	tn	0102501b	item	-120.000	-80.500	422.000	hidden
+crate	tn	01025027	item	-280.000	73.550	420.000	hidden
+crate	tn	0102502e	item	-468.000	-78.500	428.000	hidden
+crate	tn	01025003	time	336.000	69.500	472.000	hidden
+crate	tn	0102500c	time	202.000	-81.500	480.000	hidden
+crate	tn	01025013	time	20.000	79.500	436.000	hidden
+crate	tn	0102501c	time	-120.000	-80.500	418.000	hidden
+crate	tn	01025028	time	-276.000	73.500	420.000	hidden
+crate	tn	0102502f	time	-466.000	-78.500	430.000	hidden
+crate	tn	01025001	recover	332.000	69.500	468.000	hidden
+crate	tn	0102500a	recover	200.000	-81.000	480.000	hidden
+crate	tn	01025011	recover	20.000	79.500	428.000	hidden
+crate	tn	0102501a	recover	-120.000	-80.500	420.000	hidden
+crate	tn	01025026	recover	-284.000	73.500	420.000	hidden
+crate	tn	0102502d	recover	-470.000	-78.500	426.000	hidden
+crate	tn	0102503e	loot	-600.000	85.000	440.000	hidden
+link	tn	01025001	01025002	01025003
+link	tn	0102500a	0102500b	0102500c
+link	tn	01025011	01025012	01025013
+link	tn	0102501a	0102501b	0102501c
+link	tn	01025026	01025027	01025028
+link	tn	0102502d	0102502e	0102502f
+loot	tn	01025002	1	5	1875	50
+loot	tn	01025002	2	2	0	50
+loot	tn	01025002	2	2	1875	50
+loot	tn	01025002	3	1	0	100
+loot	tn	01025002	3	1	1934	30
+loot	tn	01025002	3	1	1936	30
+loot	tn	01025002	3	1	1954	30
+loot	tn	01025002	3	1	2714	30
+loot	tn	0102500b	1	5	1875	50
+loot	tn	0102500b	2	2	0	50
+loot	tn	0102500b	2	2	1875	50
+loot	tn	0102500b	3	1	0	100
+loot	tn	0102500b	3	1	1930	30
+loot	tn	0102500b	3	1	1938	30
+loot	tn	0102500b	3	1	1946	30
+loot	tn	0102500b	3	1	2660	30
+loot	tn	0102500b	4	1	0	100
+loot	tn	0102500b	4	1	1942	30
+loot	tn	0102500b	4	1	1950	30
+loot	tn	0102500b	4	1	1958	30
+loot	tn	0102500b	4	1	2716	30
+loot	tn	01025012	1	5	1875	50
+loot	tn	01025012	2	2	0	50
+loot	tn	01025012	2	2	1875	50
+loot	tn	01025012	3	1	1934	50
+loot	tn	01025012	3	1	1942	50
+loot	tn	01025012	3	1	1950	50
+loot	tn	01025012	3	1	2716	50
+loot	tn	0102501b	1	5	1875	50
+loot	tn	0102501b	2	2	0	50
+loot	tn	0102501b	2	2	1875	50
+loot	tn	0102501b	3	1	1936	50
+loot	tn	0102501b	3	1	1938	50
+loot	tn	0102501b	3	1	1958	50
+loot	tn	0102501b	3	1	2660	50
+loot	tn	01025027	1	5	1875	50
+loot	tn	01025027	2	2	0	50
+loot	tn	01025027	2	2	1875	50
+loot	tn	01025027	3	1	1930	50
+loot	tn	01025027	3	1	1946	50
+loot	tn	01025027	3	1	1956	50
+loot	tn	01025027	3	1	2656	50
+loot	tn	0102502e	1	5	1875	50
+loot	tn	0102502e	2	2	0	50
+loot	tn	0102502e	2	2	1875	50
+loot	tn	0102502e	3	1	1940	50
+loot	tn	0102502e	3	1	1944	50
+loot	tn	0102502e	3	1	1948	50
+loot	tn	0102502e	3	1	2714	50
+loot	tn	0102502e	4	1	0	100
+loot	tn	0102502e	4	1	1932	30
+loot	tn	0102502e	4	1	1950	30
+loot	tn	0102502e	4	1	1956	30
+loot	tn	0102502e	4	1	2658	30
+loot	tn	0102503e	1	5	1875	50
+loot	tn	0102503e	2	2	0	50
+loot	tn	0102503e	2	2	1875	50
+loot	tn	0102503e	3	1	1932	50
+loot	tn	0102503e	3	1	1952	50
+loot	tn	0102503e	3	1	1954	50
+loot	tn	0102503e	3	1	2658	50
+loot	tn	0102503e	4	1	0	100
+loot	tn	0102503e	4	1	1940	30
+loot	tn	0102503e	4	1	1944	30
+loot	tn	0102503e	4	1	1948	30
+loot	tn	0102503e	4	1	2656	30
+loot	tn	0102503e	5	1	1904	50
+loot	tn	0102503e	6	1	0	100
+loot	tn	0102503e	6	1	2127	10
+sector	ca	38	01026163	30	0	350,351	Central Apollyon
+chip	ca	1909
+chip	ca	1910
+chip	ca	1987
+chip	ca	1988
+exit	ca	win	638.099	0.000	-610.997
+exit	ca	lose	643.000	0.100	-600.000
+floor	ca	1	-72.000	0.000	92.000	-	0	0	0
+group	ca	1	death	crate	01026103
+mob	ca	1	1	01026104	Proto-Omega	0.000	-0.500	138.000	spawn	85	85	1079	nm	0
+crate	ca	01026103	loot	0.000	-0.500	138.000	hidden
+loot	ca	01026103	1	5	1875	50
+loot	ca	01026103	2	2	1925	50
+loot	ca	01026103	2	2	1927	30
+loot	ca	01026103	2	2	1928	30
+loot	ca	01026103	2	2	1929	30
+loot	ca	01026103	3	1	0	140
+loot	ca	01026103	3	1	1926	50

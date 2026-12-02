@@ -1744,7 +1744,7 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
         // The authority sets Sagheera's page when she is spoken to.
         Role::LimbusVendor => crate::limbus::text::SAGHEERA.into(),
         // And an entry vortex's (`limbus_actions`).
-        Role::LimbusEntry(_) => crate::limbus::text::ENTRY.into(),
+        Role::LimbusEntry(_) => crate::limbus::text::entry(site.name).into(),
     }]
 }
 

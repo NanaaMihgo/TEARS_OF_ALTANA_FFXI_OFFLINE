@@ -1419,3 +1419,153 @@ entity:01026079	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kai
 entity:0102607a	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
 entity:0102607b	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
 entity:0102607c	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
+# Limbus's SE, NE and Central Apollyon and Temenos's Northern Tower (world_core::limbus_sectors; quest_spawns caller
+# `Limbus`): lsb-model rows for the looks no row held yet (each as monster_models probe converts it), then each
+# sector monster by its entity id.
+lsb-model:8	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	LandSandBoat pool look model 8 (elemental; Tonberry's Elemental); owned 15-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:15	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	LandSandBoat pool look model 15 (elemental; Kindred's Elemental); owned 15-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:24	wyvern	24	ROM/97/74.DAT	owned	1.00	2d5ab591e3a5b664	medium	LandSandBoat pool look model 24 (wyvern; Telchines's Wyvern); owned 71-bone rig
+lsb-model:423	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	LandSandBoat pool look model 423 (evil_weapon; Flying Spear); owned 75-bone rig
+lsb-model:501	goblin	501	ROM/6/6.DAT	owned	1.00	6b687767d16a2aba	medium	LandSandBoat pool look model 501 (goblin; Goblin Warlord); owned 56-bone rig
+lsb-model:791	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	LandSandBoat pool look model 791 (avatar; Kindred's Avatar, Tonberry's Avatar); owned 65-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:1079	omega	1079	ROM/259/13.DAT	owned	1.00	64953b95a8f7eacc	medium	LandSandBoat pool look model 1079 (omega; Proto-Omega); owned 115-bone rig
+lsb-model:1185	tonberry	1185	ROM/151/127.DAT	owned	1.00	5bd388166205a659	medium	LandSandBoat pool look model 1185 (tonberry; Cryptonberry Abductor); owned 64-bone rig
+lsb-model:1186	tonberry	1186	ROM/152/0.DAT	owned	1.00	4427f0d2b195a603	medium	LandSandBoat pool look model 1186 (tonberry; Cryptonberry Charmer); owned 64-bone rig
+lsb-model:1187	tonberry	1187	ROM/152/1.DAT	owned	1.00	76b2d3aa65579a6c	medium	LandSandBoat pool look model 1187 (tonberry; Cryptonberry Designator); owned 64-bone rig
+lsb-model:1189	tonberry	1189	ROM/152/2.DAT	owned	1.00	837f8801c0bcf47a	medium	LandSandBoat pool look model 1189 (tonberry; Cryptonberry Skulker); owned 64-bone rig
+entity:01026080	slime	294	ROM/150/3.DAT	owned	1.00	5fd2d2380e774836	medium	Ghost Clot, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 294
+entity:01026081	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026082	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026083	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026084	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026085	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026086	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026087	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:01026088	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Metalloid Amoeba, SE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:0102608e	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Tieholtsodi, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 352
+entity:0102608f	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026090	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026091	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026092	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026093	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026094	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026095	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:01026096	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Adamantshell, SE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 356
+entity:0102609c	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Grave Digger, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1363
+entity:0102609d	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:0102609e	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:0102609f	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a0	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a1	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a2	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a3	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a4	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Inhumer, SE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:010260a8	evil_weapon	478	ROM/5/111.DAT	owned	1.00	b10914dd96226b54	medium	Evil Armory, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 478
+entity:010260a9	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260aa	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260ab	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260ac	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260ad	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260ae	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260af	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260b0	evil_weapon	423	ROM/148/65.DAT	owned	1.00	e3d4be7f898172da	medium	Flying Spear, SE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 423
+entity:010260b4	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	medium	Goobbue Harvester, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 296
+entity:010260bf	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260c0	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260b5	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260b6	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260b7	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260b8	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260b9	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260ba	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260bb	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260bc	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260c1	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Barometz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010260c2	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Borametz, NE Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 301
+entity:010260c9	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Bialozar, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 336
+entity:010260ca	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Cornu, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 445
+entity:010260cb	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Cornu, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 445
+entity:010260cc	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Cornu, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 445
+entity:010260cd	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Cornu, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 445
+entity:010260ce	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Sirin, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010260cf	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Sirin, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010260d0	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Sirin, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010260d1	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Sirin, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010260c6	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Thiazi, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 336
+entity:010260c7	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Thiazi, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 336
+entity:010260c8	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Bialozar, NE Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 336
+entity:010260d9	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Apollyon Sweeper, NE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 304
+entity:010260da	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Apollyon Cleaner, NE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 412
+entity:010260db	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Apollyon Cleaner, NE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 412
+entity:010260dc	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Apollyon Cleaner, NE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 412
+entity:010260dd	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Apollyon Cleaner, NE Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 412
+entity:010260eb	gigas	640	ROM/97/82.DAT	owned	1.00	476080f7ed869213	medium	Hyperion, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 640
+entity:010260ec	gigas	640	ROM/97/82.DAT	owned	1.00	476080f7ed869213	medium	Okeanos, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 640
+entity:010260ed	gigas	640	ROM/97/82.DAT	owned	1.00	476080f7ed869213	medium	Cronos, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 640
+entity:010260ee	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260ef	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f0	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f1	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f2	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f3	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f4	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260f5	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Kerkopes, NE Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:010260fb	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:010260fc	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:010260fd	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:010260fe	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:010260ff	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:01026100	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:01026101	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:01026102	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Troglodyte Dhalmel, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 332
+entity:010260f9	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Criosphinx, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 402
+entity:010260fa	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Hieracosphinx, NE Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 402
+entity:01025006	goblin	696	ROM/165/115.DAT	owned	1.00	0041cdec85666f25	medium	Moblin Dustman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 696
+entity:01025007	goblin	696	ROM/165/115.DAT	owned	1.00	0041cdec85666f25	medium	Moblin Dustman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 696
+entity:01025008	goblin	696	ROM/165/115.DAT	owned	1.00	0041cdec85666f25	medium	Moblin Dustman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 696
+entity:01025009	goblin	696	ROM/165/115.DAT	owned	1.00	0041cdec85666f25	medium	Moblin Dustman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 696
+entity:01025004	goblin	700	ROM/261/44.DAT	owned	1.00	3b05ab72cfce40a2	medium	Goblin Slaughterman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 700
+entity:01025005	goblin	700	ROM/261/44.DAT	owned	1.00	3b05ab72cfce40a2	medium	Goblin Slaughterman, Temenos's Northern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 700
+entity:01025010	gigas	642	ROM/97/84.DAT	owned	1.00	b72864242e24d03d	medium	Kari, Temenos's Northern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 642
+entity:0102500d	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Skadi, Temenos's Northern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 709
+entity:0102500e	gigas	640	ROM/97/82.DAT	owned	1.00	476080f7ed869213	medium	Thrym, Temenos's Northern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 640
+entity:0102500f	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Beli, Temenos's Northern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 711
+entity:01025016	sahagin	1312	ROM/159/30.DAT	owned	1.00	25e1a51d15d647b4	medium	Telchines Dragoon, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1312
+entity:01025018	sahagin	1299	ROM/157/123.DAT	owned	1.00	11de7315b05a42b8	medium	Telchines Monk, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1299
+entity:01025019	sahagin	1299	ROM/157/123.DAT	owned	1.00	11de7315b05a42b8	medium	Telchines Monk, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1299
+entity:01025017	wyvern	24	ROM/97/74.DAT	owned	1.00	2d5ab591e3a5b664	medium	Telchines's Wyvern, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 24
+entity:01025014	sahagin	1338	ROM/159/32.DAT	owned	1.00	bfbd072fdc733478	medium	Telchines Bard, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1338
+entity:01025015	sahagin	1327	ROM/159/31.DAT	owned	1.00	29be05c8d47eced4	medium	Telchines White Mage, Temenos's Northern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1327
+entity:01025022	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Kindred Black Mage, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 741
+entity:01025023	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Kindred Black Mage, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 741
+entity:01025024	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Kindred Black Mage, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 741
+entity:01025025	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Kindred Black Mage, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 741
+entity:0102501d	demon	742	ROM/7/66.DAT	owned	1.00	5de8ec9d98cccad1	medium	Kindred Warrior, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 742
+entity:0102501e	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Kindred Dark Knight, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 743
+entity:0102501f	demon	744	ROM/7/68.DAT	owned	1.00	72d902b1348c9169	medium	Kindred Summoner, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 744
+entity:01025020	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Kindred's Elemental, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:01025021	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Kindred's Avatar, Temenos's Northern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01025029	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Praetorian Guard CCXX, Temenos's Northern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 1263
+entity:0102502a	antica	1281	ROM/159/28.DAT	owned	1.00	3a80c92bcc67e664	medium	Praetorian Guard LXXIII, Temenos's Northern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 1281
+entity:0102502b	antica	1276	ROM/159/27.DAT	owned	1.00	5b1a5a1d99d0e293	medium	Praetorian Guard CXLVIII, Temenos's Northern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 1276
+entity:0102502c	antica	1297	ROM/159/29.DAT	owned	1.00	9460475bcfe1ab7b	medium	Praetorian Guard CCCXI, Temenos's Northern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 1297
+entity:01025032	tonberry	1185	ROM/151/127.DAT	owned	1.00	5bd388166205a659	medium	Cryptonberry Abductor, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1185
+entity:01025033	tonberry	1187	ROM/152/1.DAT	owned	1.00	76b2d3aa65579a6c	medium	Cryptonberry Designator, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1187
+entity:01025036	tonberry	1185	ROM/151/127.DAT	owned	1.00	5bd388166205a659	medium	Cryptonberry Abductor, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1185
+entity:01025037	tonberry	1187	ROM/152/1.DAT	owned	1.00	76b2d3aa65579a6c	medium	Cryptonberry Designator, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1187
+entity:0102503a	tonberry	1185	ROM/151/127.DAT	owned	1.00	5bd388166205a659	medium	Cryptonberry Abductor, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1185
+entity:0102503b	tonberry	1187	ROM/152/1.DAT	owned	1.00	76b2d3aa65579a6c	medium	Cryptonberry Designator, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1187
+entity:01025034	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Tonberry's Elemental, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:01025035	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Tonberry's Avatar, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01025038	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Tonberry's Elemental, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:01025039	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Tonberry's Avatar, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:0102503c	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Tonberry's Elemental, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102503d	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Tonberry's Avatar, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01025030	tonberry	1186	ROM/152/0.DAT	owned	1.00	4427f0d2b195a603	medium	Cryptonberry Charmer, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1186
+entity:01025031	tonberry	1189	ROM/152/2.DAT	owned	1.00	837f8801c0bcf47a	medium	Cryptonberry Skulker, Temenos's Northern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 1189
+entity:0102503f	goblin	501	ROM/6/6.DAT	owned	1.00	6b687767d16a2aba	medium	Goblin Warlord, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 501
+entity:01025040	goblin	504	ROM/6/9.DAT	owned	1.00	d64b1c02d73a52e1	medium	Goblin Fencer, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 504
+entity:01025041	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Theurgist, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 494
+entity:01025042	goblin	504	ROM/6/9.DAT	owned	1.00	d64b1c02d73a52e1	medium	Goblin Fencer, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 504
+entity:01025043	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Theurgist, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 494
+entity:01026104	omega	1079	ROM/259/13.DAT	owned	1.00	64953b95a8f7eacc	medium	Proto-Omega, Central Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1079
