@@ -170,8 +170,9 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// has held its LandSandBoat spawns since revision 18). Revision 23: the
 /// Sea, Al'Taieu, the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet
 /// (their species matched by `lsb_mobs::OWNED_NAMES`; the palace's and the
-/// garden's Ghrah have been placed since revision 20).
-pub const REVISION_ZONES: &[u16] = &[33, 34, 35];
+/// garden's Ghrah have been placed since revision 20). Revision 24: the
+/// ten original Dynamis areas (new in the catalog).
+pub const REVISION_ZONES: &[u16] = &[39, 40, 41, 42, 134, 135, 185, 186, 187, 188];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

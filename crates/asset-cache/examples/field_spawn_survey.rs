@@ -167,6 +167,18 @@ const ZONES: &[(u16, u8, u8)] = &[
     // (LandSandBoat covers both; the bands are the fallback's).
     (177, 70, 75),
     (178, 70, 75),
+    // Revision 24: the ten original Dynamis areas (LandSandBoat covers
+    // each; the bands are the fallback's).
+    (39, 70, 75),
+    (40, 70, 75),
+    (41, 70, 75),
+    (42, 70, 75),
+    (134, 70, 75),
+    (135, 70, 75),
+    (185, 70, 75),
+    (186, 70, 75),
+    (187, 70, 75),
+    (188, 70, 75),
     (90, 20, 35),
     (97, 25, 40),
     (100, 1, 8),
@@ -642,7 +654,7 @@ fn main() -> Result<(), String> {
 #   revision the table revision that added the row (1 re749/re752, 2 re756,\n\
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,\n\
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,\n\
-#            16 re860, 17 re904, re905, re911, then 18 to 23;\n\
+#            16 re860, 17 re904, re905, re911, then 18 to 24;\n\
 #            a zone grows in revision order; released rows never change).\n\
 #   condition (re764) - always; nm a notorious monster (its own respawn);\n\
 #            nm:<placeholder>[+<count>]:<chance> a lottery NM (respawn = the slot's\n\

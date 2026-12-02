@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 23: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 24: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -239,8 +239,10 @@ pub struct Spawn {
 /// event monsters, which no survey revision took); written by hand at
 /// LandSandBoat's points on the owned floor, not by the survey. 23: the
 /// Sea's other species (Al'Taieu, until then without field monsters, and
-/// the Aern of the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet).
-pub const REVISION: u8 = 23;
+/// the Aern of the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet). 24:
+/// the ten original Dynamis areas (`crate::dynamis`; new in the catalog
+/// without monsters).
+pub const REVISION: u8 = 24;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -719,8 +721,10 @@ pub fn enemy_sources() -> Result<&'static [String], String> {
                 let k = chunks.len() as u32;
                 // Revision 18 (3,868 more level-75 rows): up to three more
                 // (`.5` to `.7`: 8600, 9000 and 9400 + level; 100 more
-                // notorious).
-                if k > 6 {
+                // notorious). Revision 24 (the Dynamis areas' 1,978 rows,
+                // all of level 75): up to four more (`.8` to `.11`: 9800,
+                // 10200, 10600 and 11000 + level).
+                if k > 10 {
                     return Err("One field level exceeds its enemy packets".into());
                 }
                 let (overflow_id, head) = overflow(k);
@@ -1096,6 +1100,52 @@ mod quest_spawn_tests {
     /// Mystic Weapons on their own models 477 and 482); the Detectors,
     /// Defenders and Mother Globe (models 314 and 315) stay out. Ru'Aun
     /// Gardens keeps its revision 18 rows; no other zone gains one.
+    #[test]
+    fn revision_twenty_four_populates_the_dynamis_areas() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 24).collect();
+        assert_eq!(rows.len(), 1978);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        for (zone, count) in [
+            (185u16, 132usize),
+            (186, 130),
+            (187, 230),
+            (188, 102),
+            (134, 195),
+            (135, 283),
+            (39, 285),
+            (40, 286),
+            (41, 275),
+            (42, 60),
+        ] {
+            assert!(crate::dynamis::is_dynamis(zone));
+            assert_eq!(by_zone(zone), count, "{zone}");
+            assert_eq!(zone_spawns(zone).count(), count, "{zone}");
+            assert!(count + 16 <= crate::area::MAX_ACTORS, "{zone}");
+            assert!(crate::warp_network::carried(zone), "{zone}");
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        // LandSandBoat's levels (75 and above), bound at 75.
+        assert!(rows.iter().all(|s| s.level == 75));
+        // No other zone gains a row.
+        assert!(rows.iter().all(|s| crate::dynamis::is_dynamis(s.zone)));
+        // The timed notorious monsters whose looks convert, among them two of
+        // Dynamis - San d'Oria's orc notorious monsters.
+        let nm = |zone: u16, name: &str| {
+            rows.iter()
+                .any(|s| s.zone == zone && s.name == name && s.condition.notorious())
+        };
+        assert!(nm(185, "Reapertongue Gadgquok"));
+        assert!(nm(187, "Haa Pevi the Stentorian"));
+        // The statues (LandSandBoat `scripted` spawns) are not placed.
+        assert!(rows.iter().all(|s| !s.name.ends_with("Effigy")
+            && !s.name.ends_with("Icon")
+            && !s.name.ends_with("Statue")
+            && !s.name.ends_with("Prototype")));
+    }
+
     #[test]
     fn revision_twenty_one_populates_the_sky() {
         let t = table().unwrap();

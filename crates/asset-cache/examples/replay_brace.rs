@@ -78,6 +78,7 @@ fn main() -> Result<(), String> {
         conquest: saved.conquest,
         acp: saved.acp,
         post75_abilities: saved.post75_abilities,
+        dynamis: saved.dynamis,
         amk: saved.amk,
         asa: saved.asa,
         quest_log: saved.quest_log,

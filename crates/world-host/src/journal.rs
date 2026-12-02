@@ -4553,6 +4553,7 @@ impl Journal {
         world.conquest = outgoing.conquest;
         world.acp = outgoing.acp;
         world.post75_abilities = outgoing.post75_abilities;
+        world.dynamis = outgoing.dynamis;
         world.amk = outgoing.amk;
         world.asa = outgoing.asa;
         world.quest_log = outgoing.quest_log;
@@ -6498,6 +6499,9 @@ struct Character {
     /// (`world_core::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     post75_abilities: world_core::post75_abilities::Record,
+    /// Dynamis progress (`world_core::dynamis`; kept beside the save,
+    /// `world_host::dynamis`).
+    dynamis: world_core::dynamis::Record,
     amk: world_core::amk::Record,
     asa: world_core::asa::Record,
     quest_log: world_core::quest_log::Ledger,
@@ -6627,6 +6631,7 @@ fn character(s: &Snapshot) -> Character {
         conquest: s.conquest,
         acp: s.acp,
         post75_abilities: s.post75_abilities,
+        dynamis: s.dynamis,
         amk: s.amk,
         asa: s.asa,
         quest_log: s.quest_log,
@@ -15059,6 +15064,7 @@ mod tests {
             conquest: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),

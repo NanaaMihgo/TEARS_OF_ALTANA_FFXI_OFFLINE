@@ -457,8 +457,9 @@ mod tests {
         // Baileys [S]); re911: 84 more (Castle Zvahl Keep [S], Kamihr
         // Drifts, Woh Gates); revision 18's zones: 954 more.
         // Revision 19: 335 more; revision 21 (the Sky): 27 more; revision
-        // 22: Despot and its placeholder Groundskeepers, 2 more.
-        assert_eq!(t.len(), 3792);
+        // 22: Despot and its placeholder Groundskeepers, 2 more; revision 24
+        // (the Dynamis areas): 750 more.
+        assert_eq!(t.len(), 4542);
         let orc = orc();
         assert!(orc.aggressive && orc.links && !orc.true_detection);
         assert_eq!(orc.detects, SIGHT | SCENT);

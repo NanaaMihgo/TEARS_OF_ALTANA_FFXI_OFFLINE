@@ -88,6 +88,9 @@ mod acp_actions;
 mod sky_actions;
 // The Sea's Jailers: their ??? and called monsters (`crate::sea`).
 mod sea_actions;
+// Dynamis: its entry, hour, ejection, hourglass and currency
+// (`crate::dynamis`).
+mod dynamis_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -583,6 +586,13 @@ pub struct State {
     /// (`crate::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     pub post75_abilities: crate::post75_abilities::Record,
+    /// Dynamis progress: the unlock, the Vial of Shrouded Sand, the
+    /// Prismatic Hourglass, the areas visited and won (`crate::dynamis`;
+    /// kept beside the save, `world_host::dynamis`).
+    pub dynamis: crate::dynamis::Record,
+    /// The hour in Dynamis (an entry taken, or the visit under way);
+    /// session only, never saved.
+    pub dynamis_visit: Option<crate::dynamis::Visit>,
     /// The field Goblin of A Crystalline Prophecy a ??? has called up and
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
@@ -9882,6 +9892,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
                 Network::Abyssea => 5,
                 // re816: a Waypoint's warp.
                 Network::Waypoint => 7,
+                // Dynamis's entries and ways out.
+                Network::Dynamis => 12,
             },
             key.index,
         ),
@@ -9895,6 +9907,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Regime(code) => (10, code),
         // A conquest guard's row or a warp paid in conquest points.
         Choice::Conquest(code) => (11, code),
+        // A goblin's Prismatic Hourglass.
+        Choice::Dynamis(action) => (13, action),
     }
 }
 fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice, String> {
@@ -9921,6 +9935,8 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         4 => Network::Maw,
         5 => Network::Abyssea,
         7 => Network::Waypoint,
+        12 => Network::Dynamis,
+        13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
         6 if crate::abyssea::ACTIONS.contains(&index) || crate::abyssea_atma::action(index) => {
             return Ok(Choice::Abyssea(index))
@@ -10117,6 +10133,8 @@ pub struct CheckpointData {
     /// (`crate::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     pub post75_abilities: crate::post75_abilities::Record,
+    /// Dynamis progress (kept beside the save, `world_host::dynamis`).
+    pub dynamis: crate::dynamis::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save).
     pub amk: crate::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save).
@@ -10387,6 +10405,8 @@ impl Authority {
         let mut next = self.with_session_rules(previous.session_rules);
         next.state.conquest = previous.conquest;
         chocobo_actions::carry(next.state.as_mut(), previous);
+        // Dynamis: an entry taken, or the hour under way, goes along.
+        next.state.as_mut().dynamis_visit = previous.dynamis_visit;
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11450,6 +11470,8 @@ impl Authority {
                 conquest: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
+                dynamis: Default::default(),
+                dynamis_visit: None,
                 acp_called: None,
                 acp_fight: None,
                 acp_glow: Default::default(),
@@ -15531,6 +15553,8 @@ impl Authority {
             state.clock.tick();
             // re803: the Abyssea visit's clock and Port Jeuno's arrival event.
             abyssea_actions::tick(state);
+            // Dynamis: the hour, the ejection and Xarcabard's unlock.
+            dynamis_actions::tick(state);
             state.puppetmaster_auxiliary.tick();
             if state.health.hp == 0 || state.player_action_blocked() {
                 state.kazham.cancel();
@@ -21468,6 +21492,8 @@ impl Authority {
             // re803: Abyssea's maws, confluxes, service NPCs and Joachim.
             if let Some(actor) = nearest.filter(|_| state.career.campaign().is_some()) {
                 abyssea_actions::examine(state, actor);
+                // Dynamis's entry NPCs, Somnial Thresholds and goblins.
+                dynamis_actions::examine(state, actor);
             }
             // re757: a town resident shows its owned event or line.
             if let (Some(actor), Some(zone)) = (
@@ -23431,6 +23457,7 @@ impl Authority {
             conquest: self.state.conquest,
             acp: self.state.acp,
             post75_abilities: self.state.post75_abilities,
+            dynamis: self.state.dynamis,
             amk: self.state.amk,
             asa: self.state.asa,
             quest_log: self.state.quest_log,
@@ -24904,6 +24931,7 @@ impl Authority {
         checkpoint.conquest.validate()?;
         checkpoint.acp.validate()?;
         checkpoint.post75_abilities.validate()?;
+        checkpoint.dynamis.validate()?;
         checkpoint.amk.validate()?;
         checkpoint.asa.validate()?;
         checkpoint.quest_log.validate()?;
@@ -25294,6 +25322,8 @@ impl Authority {
         self.state.conquest = checkpoint.conquest;
         self.state.acp = checkpoint.acp;
         self.state.post75_abilities = checkpoint.post75_abilities;
+        self.state.dynamis = checkpoint.dynamis;
+        self.state.dynamis_visit = None;
         self.state.acp_called = None;
         self.state.acp_fight = None;
         self.state.acp_glow = Default::default();
@@ -29006,6 +29036,8 @@ fn award_owned_round(
         // The Sea: an Aw'aern may stir the Garden's ???; a called monster
         // falls (`crate::sea`).
         sea_actions::defeated(state, id);
+        // Dynamis: a beastman's ancient currency.
+        dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
     }

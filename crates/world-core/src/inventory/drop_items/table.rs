@@ -17,6 +17,8 @@
 //! The Sea's items (`crate::sea`) were added the same way: the organs, chips
 //! and tissue its field monsters drop and the Virtues, Deeds and Vices of
 //! the Jailers' chains.
+//!
+//! Dynamis's ancient currency (`crate::dynamis`) was added the same way.
 use crate::inventory::Item;
 
 /// (item, owned name, stack, rare), sorted by id.
@@ -255,6 +257,15 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::OblationAbjuration, "Obl. Abjuration", 1, false),
     (Item::DriedMugwort, "Dried Mugwort", 12, false),
     (Item::LacquerTreeLog, "Lacquer Tree Log", 12, false),
+    (Item::TukukuWhiteshell, "T. Whiteshell", 99, false),
+    (Item::LungoNangoJadeshell, "L. Jadeshell", 99, false),
+    (Item::RimilalaStripeshell, "R. Stripeshell", 99, false),
+    (Item::OrdelleBronzepiece, "O. Bronzepiece", 99, false),
+    (Item::MontiontSilverpiece, "M. Silverpiece", 99, false),
+    (Item::RanperreGoldpiece, "R. Goldpiece", 99, false),
+    (Item::OneByneBill, "1 Byne Bill", 99, false),
+    (Item::OneHundredByneBill, "100 Byne Bill", 99, false),
+    (Item::TenThousandByneBill, "10,000 Byne Bill", 99, false),
     (Item::Granite, "Granite", 12, false),
     (Item::HQScpShell, "H.Q. Scp. Shell", 12, false),
     (Item::XhifhutStrings, "Xhifhut Strings", 1, true),

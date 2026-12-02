@@ -65,6 +65,10 @@ impl State {
         if matches!(site.role, wn::Role::Waypoint(_)) {
             return self.soa_menu(site);
         }
+        // Dynamis's entry NPCs, Somnial Thresholds and goblins.
+        if dynamis_site(site) {
+            return self.dynamis_menu(site);
+        }
         // re839: a coalition's assignment desk.
         if matches!(site.role, wn::Role::Coalition(_)) {
             return self.coalition_menu(site);
@@ -140,6 +144,9 @@ impl State {
         if matches!(site.role, wn::Role::Waypoint(_)) {
             return self.soa_blocker(site, choice);
         }
+        if dynamis_site(site) {
+            return self.dynamis_blocker(site, choice);
+        }
         if matches!(site.role, wn::Role::Coalition(_)) {
             return self.coalition_blocker(site, choice);
         }
@@ -178,6 +185,10 @@ pub(super) fn touch(state: &mut State, id: u32) {
                 | wn::Role::Waypoint(_)
                 // re839: and a coalition desk's (`coalition_actions`).
                 | wn::Role::Coalition(_)
+                // And Dynamis's sites' (`dynamis_actions`).
+                | wn::Role::DynamisEntry(_)
+                | wn::Role::DynamisThreshold(_)
+                | wn::Role::DynamisVendor(_)
                 // A conquest guard's is its talk's (`field_drop_actions`).
                 | wn::Role::Guard(_)
         )
@@ -340,6 +351,9 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if matches!(site.role, wn::Role::Waypoint(_)) {
         return super::soa_actions::choose(state, site, choice);
     }
+    if dynamis_site(site) {
+        return super::dynamis_actions::choose(state, site, choice);
+    }
     // re839: a coalition's assignment desk.
     if matches!(site.role, wn::Role::Coalition(_)) {
         return super::coalition_actions::choose(state, site, choice);
@@ -394,6 +408,7 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
             state.moving = false;
         }
         wn::Choice::Abyssea(_)
+        | wn::Choice::Dynamis(_)
         | wn::Choice::Kinetic
         | wn::Choice::Coalition(_)
         | wn::Choice::Regime(_)
@@ -456,4 +471,12 @@ impl Authority {
             Ok(next)
         })
     }
+}
+
+/// Whether `site` is one of Dynamis's (`dynamis_actions`).
+fn dynamis_site(site: &wn::Site) -> bool {
+    matches!(
+        site.role,
+        wn::Role::DynamisEntry(_) | wn::Role::DynamisThreshold(_) | wn::Role::DynamisVendor(_)
+    )
 }

@@ -3862,3 +3862,756 @@
 # commit by the same rules, after every earlier row (unchanged).
 130	Despot	1012	0	32	2	-	-	-	13500	Despot
 130	Groundskeeper_5128	5128	300	0	32	-	-	-	0	Groundskeeper
+# Dynamis: zones 39-42, 134, 135 and 185-188 (the ten original Dynamis areas) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+39	Fairy_Ring	1281	900	0	2	-	-	-	20000	Fairy Ring
+39	Nantina	2807	900	0	2	-	-	-	20000	Nantina
+39	Nightmare_Fly	2852	300	0	0	-	-	-	5000	Nightmare Fly
+39	Nightmare_Fly_HI	6328	300	0	0	-	-	-	5000	Nightmare Fly HI
+39	Nightmare_Flytrap	5109	300	0	0	-	-	-	5000	Nightmare Flytrap
+39	Nightmare_Flytrap_HI	6342	300	0	0	-	-	-	5000	Nightmare Flytrap HI
+39	Nightmare_Funguar	5107	300	0	0	-	-	-	5000	Nightmare Funguar
+39	Nightmare_Funguar_HI	6346	300	0	0	-	-	-	5000	Nightmare Funguar HI
+39	Nightmare_Goobbue	5110	300	0	0	-	-	-	5000	Nightmare Goobbue
+39	Nightmare_Goobbue_HI	6347	300	0	0	-	-	-	5000	Nightmare Goobbue HI
+39	Nightmare_Hippogryph	2854	300	0	0	-	-	-	5000	Nightmare Hippogryph
+39	Nightmare_Hippogryph_HI	6480	300	0	0	-	-	-	5000	Nightmare Hippogryph HI
+39	Nightmare_Manticore	2860	300	0	0	-	-	-	5000	Nightmare Manticore
+39	Nightmare_Manticore_HI	5351	300	0	0	-	-	-	5000	Nightmare Manticore HI
+39	Nightmare_Sabotender	2865	300	0	0	-	-	-	5000	Nightmare Sabotender
+39	Nightmare_Sabotender_HI	4931	300	0	0	-	-	-	5000	Nightmare Sabotender HI
+39	Nightmare_Sheep	2867	300	0	0	-	-	-	5000	Nightmare Sheep
+39	Nightmare_Sheep_HI	5360	300	0	0	-	-	-	5000	Nightmare Sheep HI
+39	Nightmare_Treant	5108	300	0	0	-	-	-	5000	Nightmare Treant
+39	Nightmare_Treant_HI	6359	300	0	0	-	-	-	5000	Nightmare Treant HI
+39	Stcemqestcint	3760	900	0	2	-	-	-	20000	Stcemqestcint
+39	Vanguard_Alchemist	4133	300	0	0	-	-	-	4000	Vanguard Alchemist
+39	Vanguard_Alchemist_Large	7255	300	0	0	-	-	-	4000	Vanguard_Alchemist
+39	Vanguard_Ambusher	4134	300	0	0	-	-	-	4000	Vanguard Ambusher
+39	Vanguard_Ambusher_Large	7249	300	0	0	-	-	-	4000	Vanguard_Ambusher
+39	Vanguard_Amputator	4135	300	0	0	-	-	-	4000	Vanguard Amputator
+39	Vanguard_Amputator_Large	7220	300	0	0	-	-	-	4000	Vanguard_Amputator
+39	Vanguard_Armorer	4136	300	0	0	-	-	-	4000	Vanguard Armorer
+39	Vanguard_Armorer_Large	7246	300	0	0	-	-	-	4000	Vanguard_Armorer
+39	Vanguard_Assassin	4137	300	0	0	-	-	-	4000	Vanguard Assassin
+39	Vanguard_Assassin_Large	7229	300	0	0	-	-	-	4000	Vanguard_Assassin
+39	Vanguard_Backstabber	4138	300	0	0	-	-	-	4000	Vanguard Backstabber
+39	Vanguard_Backstabber_Large	7216	300	0	0	-	-	-	4000	Vanguard_Backstabber
+39	Vanguard_Beasttender	4139	300	0	0	-	-	-	4000	Vanguard Beasttender
+39	Vanguard_Beasttender_Large	7201	300	0	0	-	-	-	4000	Vanguard_Beasttender
+39	Vanguard_Bugler	4140	300	0	0	-	-	-	4000	Vanguard Bugler
+39	Vanguard_Bugler_Large	7227	300	0	0	-	-	-	4000	Vanguard_Bugler
+39	Vanguard_Chanter	4141	300	0	0	-	-	-	4000	Vanguard Chanter
+39	Vanguard_Chanter_2	4141	300	0	0	-	-	-	4000	Vanguard_Chanter
+39	Vanguard_Constable	4142	300	0	0	-	-	-	4000	Vanguard Constable
+39	Vanguard_Constable_Large	7205	300	0	0	-	-	-	4000	Vanguard_Constable
+39	Vanguard_Defender	4143	300	0	0	-	-	-	4000	Vanguard Defender
+39	Vanguard_Defender_Large	7200	300	0	0	-	-	-	4000	Vanguard_Defender
+39	Vanguard_Dollmaster	4144	300	0	0	-	-	-	4000	Vanguard Dollmaster
+39	Vanguard_Dollmaster_Large	7223	300	0	0	-	-	-	4000	Vanguard_Dollmaster
+39	Vanguard_Dragontamer	4649	300	0	0	-	-	-	4000	Vanguard Dragontamer
+39	Vanguard_Dragontamer_Large	7254	300	0	0	-	-	-	4000	Vanguard_Dragontamer
+39	Vanguard_Drakekeeper	4146	300	0	0	-	-	-	4000	Vanguard Drakekeeper
+39	Vanguard_Drakekeeper_Large	7208	300	0	0	-	-	-	4000	Vanguard_Drakekeeper
+39	Vanguard_Enchanter	4147	300	0	0	-	-	-	4000	Vanguard Enchanter
+39	Vanguard_Enchanter_Large	7244	300	0	0	-	-	-	4000	Vanguard_Enchanter
+39	Vanguard_Exemplar	4148	300	0	0	-	-	-	4000	Vanguard Exemplar
+39	Vanguard_Exemplar_Large	7233	300	0	0	-	-	-	4000	Vanguard_Exemplar
+39	Vanguard_Footsoldier_2	4150	300	0	0	-	-	-	4000	Vanguard_Footsoldier
+39	Vanguard_Footsoldier_Large	7214	300	0	0	-	-	-	4000	Vanguard_Footsoldier
+39	Vanguard_Grappler	4151	300	0	0	-	-	-	4000	Vanguard Grappler
+39	Vanguard_Grappler_Large	7217	300	0	0	-	-	-	4000	Vanguard_Grappler
+39	Vanguard_Gutslasher	4152	300	0	0	-	-	-	4000	Vanguard Gutslasher
+39	Vanguard_Gutslasher_2	4152	300	0	0	-	-	-	4000	Vanguard_Gutslasher
+39	Vanguard_Hatamoto	4153	300	0	0	-	-	-	4000	Vanguard Hatamoto
+39	Vanguard_Hatamoto_Large	7206	300	0	0	-	-	-	4000	Vanguard_Hatamoto
+39	Vanguard_Hawker	4154	300	0	0	-	-	-	4000	Vanguard Hawker
+39	Vanguard_Hawker_Large	7225	300	0	0	-	-	-	4000	Vanguard_Hawker
+39	Vanguard_Hitman	4155	300	0	0	-	-	-	4000	Vanguard Hitman
+39	Vanguard_Hitman_Large	7252	300	0	0	-	-	-	4000	Vanguard_Hitman
+39	Vanguard_Impaler	4156	300	0	0	-	-	-	4000	Vanguard Impaler
+39	Vanguard_Impaler_2	4156	300	0	0	-	-	-	4000	Vanguard_Impaler
+39	Vanguard_Inciter	4157	300	0	0	-	-	-	4000	Vanguard Inciter
+39	Vanguard_Inciter_Large	7236	300	0	0	-	-	-	4000	Vanguard_Inciter
+39	Vanguard_Kusa	4158	300	0	0	-	-	-	4000	Vanguard Kusa
+39	Vanguard_Kusa_Large	7207	300	0	0	-	-	-	4000	Vanguard_Kusa
+39	Vanguard_Liberator	4159	300	0	0	-	-	-	4000	Vanguard Liberator
+39	Vanguard_Liberator_Large	7232	300	0	0	-	-	-	4000	Vanguard_Liberator
+39	Vanguard_Maestro	4160	300	0	0	-	-	-	4000	Vanguard Maestro
+39	Vanguard_Maestro_Large	7248	300	0	0	-	-	-	4000	Vanguard_Maestro
+39	Vanguard_Mason	4161	300	0	0	-	-	-	4000	Vanguard Mason
+39	Vanguard_Mason_Large	7210	300	0	0	-	-	-	4000	Vanguard_Mason
+39	Vanguard_Mesmerizer	4162	300	0	0	-	-	-	4000	Vanguard Mesmerizer
+39	Vanguard_Mesmerizer_Large	7224	300	0	0	-	-	-	4000	Vanguard_Mesmerizer
+39	Vanguard_Militant	4163	300	0	0	-	-	-	4000	Vanguard Militant
+39	Vanguard_Militant_Large	7199	300	0	0	-	-	-	4000	Vanguard_Militant
+39	Vanguard_Minstrel	4164	300	0	0	-	-	-	4000	Vanguard Minstrel
+39	Vanguard_Minstrel_Large	7209	300	0	0	-	-	-	4000	Vanguard_Minstrel
+39	Vanguard_Neckchopper	4165	300	0	0	-	-	-	4000	Vanguard Neckchopper
+39	Vanguard_Neckchopper_Large	7213	300	0	0	-	-	-	4000	Vanguard_Neckchopper
+39	Vanguard_Necromancer	4166	300	0	0	-	-	-	4000	Vanguard Necromancer
+39	Vanguard_Necromancer_Large	7250	300	0	0	-	-	-	4000	Vanguard_Necromancer
+39	Vanguard_Ogresoother	4167	300	0	0	-	-	-	4000	Vanguard Ogresoother
+39	Vanguard_Ogresoother_Large	7234	300	0	0	-	-	-	4000	Vanguard_Ogresoother
+39	Vanguard_Oracle	4168	300	0	0	-	-	-	4000	Vanguard Oracle
+39	Vanguard_Oracle_2	4168	300	0	0	-	-	-	4000	Vanguard_Oracle
+39	Vanguard_Partisan	4169	300	0	0	-	-	-	4000	Vanguard Partisan
+39	Vanguard_Partisan_Large	7239	300	0	0	-	-	-	4000	Vanguard_Partisan
+39	Vanguard_Pathfinder	4170	300	0	0	-	-	-	4000	Vanguard Pathfinder
+39	Vanguard_Pathfinder_Large	7257	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+39	Vanguard_Persecutor	4171	300	0	0	-	-	-	4000	Vanguard Persecutor
+39	Vanguard_Persecutor_Large	7242	300	0	0	-	-	-	4000	Vanguard_Persecutor
+39	Vanguard_Pillager	4172	300	0	0	-	-	-	4000	Vanguard Pillager
+39	Vanguard_Pillager_Large	7226	300	0	0	-	-	-	4000	Vanguard_Pillager
+39	Vanguard_Pitfighter	4173	300	0	0	-	-	-	4000	Vanguard Pitfighter
+39	Vanguard_Pitfighter_Large	7253	300	0	0	-	-	-	4000	Vanguard_Pitfighter
+39	Vanguard_Predator	4174	300	0	0	-	-	-	4000	Vanguard Predator
+39	Vanguard_Predator_Large	7222	300	0	0	-	-	-	4000	Vanguard_Predator
+39	Vanguard_Prelate	4175	300	0	0	-	-	-	4000	Vanguard Prelate
+39	Vanguard_Prelate_Large	7238	300	0	0	-	-	-	4000	Vanguard_Prelate
+39	Vanguard_Priest	4176	300	0	0	-	-	-	4000	Vanguard Priest
+39	Vanguard_Priest_Large	7235	300	0	0	-	-	-	4000	Vanguard_Priest
+39	Vanguard_Protector	4177	300	0	0	-	-	-	4000	Vanguard Protector
+39	Vanguard_Protector_Large	7198	300	0	0	-	-	-	4000	Vanguard_Protector
+39	Vanguard_Purloiner	4178	300	0	0	-	-	-	4000	Vanguard Purloiner
+39	Vanguard_Purloiner_Large	7203	300	0	0	-	-	-	4000	Vanguard_Purloiner
+39	Vanguard_Ronin	4179	300	0	0	-	-	-	4000	Vanguard Ronin
+39	Vanguard_Ronin_Large	7251	300	0	0	-	-	-	4000	Vanguard_Ronin
+39	Vanguard_Salvager	4180	300	0	0	-	-	-	4000	Vanguard Salvager
+39	Vanguard_Salvager_Large	7240	300	0	0	-	-	-	4000	Vanguard_Salvager
+39	Vanguard_Sentinel	4181	300	0	0	-	-	-	4000	Vanguard Sentinel
+39	Vanguard_Sentinel_Large	7228	300	0	0	-	-	-	4000	Vanguard_Sentinel
+39	Vanguard_Shaman	4182	300	0	0	-	-	-	4000	Vanguard Shaman
+39	Vanguard_Shaman_Large	7247	300	0	0	-	-	-	4000	Vanguard_Shaman
+39	Vanguard_Skirmisher	4183	300	0	0	-	-	-	4000	Vanguard Skirmisher
+39	Vanguard_Skirmisher_2	4183	300	0	0	-	-	-	4000	Vanguard_Skirmisher
+39	Vanguard_Smithy	4184	300	0	0	-	-	-	4000	Vanguard Smithy
+39	Vanguard_Smithy_Large	7243	300	0	0	-	-	-	4000	Vanguard_Smithy
+39	Vanguard_Thaumaturge	4191	300	0	0	-	-	-	4000	Vanguard Thaumaturge
+39	Vanguard_Thaumaturge_Large	7202	300	0	0	-	-	-	4000	Vanguard_Thaumaturge
+39	Vanguard_Tinkerer	4192	300	0	0	-	-	-	4000	Vanguard Tinkerer
+39	Vanguard_Tinkerer_Large	7256	300	0	0	-	-	-	4000	Vanguard_Tinkerer
+39	Vanguard_Trooper	4193	300	0	0	-	-	-	4000	Vanguard Trooper
+39	Vanguard_Trooper_Large	7212	300	0	0	-	-	-	4000	Vanguard_Trooper
+39	Vanguard_Undertaker	4194	300	0	0	-	-	-	4000	Vanguard Undertaker
+39	Vanguard_Undertaker_Large	7211	300	0	0	-	-	-	4000	Vanguard_Undertaker
+39	Vanguard_Vexer	4195	300	0	0	-	-	-	4000	Vanguard Vexer
+39	Vanguard_Vexer_Large	7215	300	0	0	-	-	-	4000	Vanguard_Vexer
+39	Vanguard_Vigilante	4196	300	0	0	-	-	-	4000	Vanguard Vigilante
+39	Vanguard_Vigilante_Large	7204	300	0	0	-	-	-	4000	Vanguard_Vigilante
+39	Vanguard_Vindicator	4197	300	0	0	-	-	-	4000	Vanguard Vindicator
+39	Vanguard_Vindicator_Large	7197	300	0	0	-	-	-	4000	Vanguard_Vindicator
+39	Vanguard_Visionary	4198	300	0	0	-	-	-	4000	Vanguard Visionary
+39	Vanguard_Visionary_2	4198	300	0	0	-	-	-	4000	Vanguard_Visionary
+39	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
+39	Vanguard_Welldigger_Large	7245	300	0	0	-	-	-	4000	Vanguard_Welldigger
+40	Aitvaras	73	900	0	2	-	-	-	15000	Aitvaras
+40	Alklha	85	900	0	2	-	-	-	15000	Alklha
+40	Barong	347	900	0	2	-	-	-	15000	Barong
+40	Nightmare_Bunny	2844	300	0	0	-	-	-	5000	Nightmare Bunny
+40	Nightmare_Bunny_HI	5353	300	0	0	-	-	-	5000	Nightmare Bunny HI
+40	Nightmare_Crab	2847	300	0	0	-	-	-	5000	Nightmare Crab
+40	Nightmare_Crab_HI	6362	300	0	0	-	-	-	5000	Nightmare Crab HI
+40	Nightmare_Crawler	2848	300	0	0	-	-	-	5000	Nightmare Crawler
+40	Nightmare_Crawler_HI	6321	300	0	0	-	-	-	5000	Nightmare Crawler HI
+40	Nightmare_Dhalmel_2	2849	300	0	0	-	-	-	5000	Nightmare_Dhalmel
+40	Nightmare_Dhalmel_Small	7258	300	0	0	-	-	-	5000	Nightmare_Dhalmel
+40	Nightmare_Eft	2851	300	0	0	-	-	-	5000	Nightmare Eft
+40	Nightmare_Eft_HI	5638	300	0	0	-	-	-	5000	Nightmare Eft HI
+40	Nightmare_Mandragora	2859	300	0	0	-	-	-	5000	Nightmare Mandragora
+40	Nightmare_Mandragora_HI	6348	300	0	0	-	-	-	5000	Nightmare Mandragora HI
+40	Nightmare_Raven	2863	300	0	0	-	-	-	5000	Nightmare Raven
+40	Nightmare_Raven_HI	6448	300	0	0	-	-	-	5000	Nightmare Raven HI
+40	Nightmare_Scorpion	2866	300	0	0	-	-	-	5000	Nightmare Scorpion
+40	Nightmare_Scorpion_HI	6330	300	0	0	-	-	-	5000	Nightmare Scorpion HI
+40	Nightmare_Uragnite	2872	300	0	0	-	-	-	5000	Nightmare Uragnite
+40	Nightmare_Uragnite_HI	6380	300	0	0	-	-	-	5000	Nightmare Uragnite HI
+40	Stihi	3773	900	0	2	-	-	-	15000	Stihi
+40	Vanguard_Alchemist	4133	300	0	0	-	-	-	4000	Vanguard Alchemist
+40	Vanguard_Alchemist_Large	7255	300	0	0	-	-	-	4000	Vanguard_Alchemist
+40	Vanguard_Ambusher	4134	300	0	0	-	-	-	4000	Vanguard Ambusher
+40	Vanguard_Ambusher_Large	7249	300	0	0	-	-	-	4000	Vanguard_Ambusher
+40	Vanguard_Amputator	4135	300	0	0	-	-	-	4000	Vanguard Amputator
+40	Vanguard_Amputator_Large	7220	300	0	0	-	-	-	4000	Vanguard_Amputator
+40	Vanguard_Armorer	4136	300	0	0	-	-	-	4000	Vanguard Armorer
+40	Vanguard_Armorer_Large	7246	300	0	0	-	-	-	4000	Vanguard_Armorer
+40	Vanguard_Assassin	4137	300	0	0	-	-	-	4000	Vanguard Assassin
+40	Vanguard_Assassin_Large	7229	300	0	0	-	-	-	4000	Vanguard_Assassin
+40	Vanguard_Backstabber	4138	300	0	0	-	-	-	4000	Vanguard Backstabber
+40	Vanguard_Backstabber_Large	7216	300	0	0	-	-	-	4000	Vanguard_Backstabber
+40	Vanguard_Beasttender	4139	300	0	0	-	-	-	4000	Vanguard Beasttender
+40	Vanguard_Beasttender_Large	7201	300	0	0	-	-	-	4000	Vanguard_Beasttender
+40	Vanguard_Bugler	4140	300	0	0	-	-	-	4000	Vanguard Bugler
+40	Vanguard_Bugler_Large	7227	300	0	0	-	-	-	4000	Vanguard_Bugler
+40	Vanguard_Chanter	4141	300	0	0	-	-	-	4000	Vanguard Chanter
+40	Vanguard_Chanter_Large	7237	300	0	0	-	-	-	4000	Vanguard_Chanter
+40	Vanguard_Constable	4142	300	0	0	-	-	-	4000	Vanguard Constable
+40	Vanguard_Constable_Large	7205	300	0	0	-	-	-	4000	Vanguard_Constable
+40	Vanguard_Defender	4143	300	0	0	-	-	-	4000	Vanguard Defender
+40	Vanguard_Defender_Large	7200	300	0	0	-	-	-	4000	Vanguard_Defender
+40	Vanguard_Dollmaster	4144	300	0	0	-	-	-	4000	Vanguard Dollmaster
+40	Vanguard_Dollmaster_Large	7223	300	0	0	-	-	-	4000	Vanguard_Dollmaster
+40	Vanguard_Dragontamer_2	4649	300	0	0	-	-	-	4000	Vanguard_Dragontamer
+40	Vanguard_Dragontamer_Large	7254	300	0	0	-	-	-	4000	Vanguard_Dragontamer
+40	Vanguard_Drakekeeper	4146	300	0	0	-	-	-	4000	Vanguard Drakekeeper
+40	Vanguard_Drakekeeper_Large	7208	300	0	0	-	-	-	4000	Vanguard_Drakekeeper
+40	Vanguard_Enchanter	4147	300	0	0	-	-	-	4000	Vanguard Enchanter
+40	Vanguard_Enchanter_Large	7244	300	0	0	-	-	-	4000	Vanguard_Enchanter
+40	Vanguard_Exemplar	4148	300	0	0	-	-	-	4000	Vanguard Exemplar
+40	Vanguard_Exemplar_Large	7233	300	0	0	-	-	-	4000	Vanguard_Exemplar
+40	Vanguard_Footsoldier	4150	300	0	0	-	-	-	4000	Vanguard Footsoldier
+40	Vanguard_Footsoldier_Large	7214	300	0	0	-	-	-	4000	Vanguard_Footsoldier
+40	Vanguard_Grappler	4151	300	0	0	-	-	-	4000	Vanguard Grappler
+40	Vanguard_Grappler_Large	7217	300	0	0	-	-	-	4000	Vanguard_Grappler
+40	Vanguard_Gutslasher	4152	300	0	0	-	-	-	4000	Vanguard Gutslasher
+40	Vanguard_Gutslasher_Large	7219	300	0	0	-	-	-	4000	Vanguard_Gutslasher
+40	Vanguard_Hatamoto	4153	300	0	0	-	-	-	4000	Vanguard Hatamoto
+40	Vanguard_Hatamoto_Large	7206	300	0	0	-	-	-	4000	Vanguard_Hatamoto
+40	Vanguard_Hawker	4154	300	0	0	-	-	-	4000	Vanguard Hawker
+40	Vanguard_Hawker_Large	7225	300	0	0	-	-	-	4000	Vanguard_Hawker
+40	Vanguard_Hitman	4155	300	0	0	-	-	-	4000	Vanguard Hitman
+40	Vanguard_Hitman_Large	7252	300	0	0	-	-	-	4000	Vanguard_Hitman
+40	Vanguard_Impaler	4156	300	0	0	-	-	-	4000	Vanguard Impaler
+40	Vanguard_Impaler_Large	7221	300	0	0	-	-	-	4000	Vanguard_Impaler
+40	Vanguard_Inciter	4157	300	0	0	-	-	-	4000	Vanguard Inciter
+40	Vanguard_Inciter_Large	7236	300	0	0	-	-	-	4000	Vanguard_Inciter
+40	Vanguard_Kusa	4158	300	0	0	-	-	-	4000	Vanguard Kusa
+40	Vanguard_Kusa_Large	7207	300	0	0	-	-	-	4000	Vanguard_Kusa
+40	Vanguard_Liberator	4159	300	0	0	-	-	-	4000	Vanguard Liberator
+40	Vanguard_Liberator_Large	7232	300	0	0	-	-	-	4000	Vanguard_Liberator
+40	Vanguard_Maestro	4160	300	0	0	-	-	-	4000	Vanguard Maestro
+40	Vanguard_Maestro_Large	7248	300	0	0	-	-	-	4000	Vanguard_Maestro
+40	Vanguard_Mason	4161	300	0	0	-	-	-	4000	Vanguard Mason
+40	Vanguard_Mason_Large	7210	300	0	0	-	-	-	4000	Vanguard_Mason
+40	Vanguard_Mesmerizer	4162	300	0	0	-	-	-	4000	Vanguard Mesmerizer
+40	Vanguard_Mesmerizer_Large	7224	300	0	0	-	-	-	4000	Vanguard_Mesmerizer
+40	Vanguard_Militant	4163	300	0	0	-	-	-	4000	Vanguard Militant
+40	Vanguard_Militant_Large	7199	300	0	0	-	-	-	4000	Vanguard_Militant
+40	Vanguard_Minstrel	4164	300	0	0	-	-	-	4000	Vanguard Minstrel
+40	Vanguard_Minstrel_Large	7209	300	0	0	-	-	-	4000	Vanguard_Minstrel
+40	Vanguard_Neckchopper	4165	300	0	0	-	-	-	4000	Vanguard Neckchopper
+40	Vanguard_Neckchopper_Large	7213	300	0	0	-	-	-	4000	Vanguard_Neckchopper
+40	Vanguard_Necromancer	4166	300	0	0	-	-	-	4000	Vanguard Necromancer
+40	Vanguard_Necromancer_Large	7250	300	0	0	-	-	-	4000	Vanguard_Necromancer
+40	Vanguard_Ogresoother	4167	300	0	0	-	-	-	4000	Vanguard Ogresoother
+40	Vanguard_Ogresoother_Large	7234	300	0	0	-	-	-	4000	Vanguard_Ogresoother
+40	Vanguard_Oracle	4168	300	0	0	-	-	-	4000	Vanguard Oracle
+40	Vanguard_Oracle_2	4168	300	0	0	-	-	-	4000	Vanguard_Oracle
+40	Vanguard_Partisan	4169	300	0	0	-	-	-	4000	Vanguard Partisan
+40	Vanguard_Partisan_Large	7239	300	0	0	-	-	-	4000	Vanguard_Partisan
+40	Vanguard_Pathfinder	4170	300	0	0	-	-	-	4000	Vanguard Pathfinder
+40	Vanguard_Pathfinder_Large	7257	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+40	Vanguard_Persecutor	4171	300	0	0	-	-	-	4000	Vanguard Persecutor
+40	Vanguard_Persecutor_Large	7242	300	0	0	-	-	-	4000	Vanguard_Persecutor
+40	Vanguard_Pillager	4172	300	0	0	-	-	-	4000	Vanguard Pillager
+40	Vanguard_Pillager_Large	7226	300	0	0	-	-	-	4000	Vanguard_Pillager
+40	Vanguard_Pitfighter	4173	300	0	0	-	-	-	4000	Vanguard Pitfighter
+40	Vanguard_Pitfighter_Large	7253	300	0	0	-	-	-	4000	Vanguard_Pitfighter
+40	Vanguard_Predator	4174	300	0	0	-	-	-	4000	Vanguard Predator
+40	Vanguard_Predator_Large	7222	300	0	0	-	-	-	4000	Vanguard_Predator
+40	Vanguard_Prelate	4175	300	0	0	-	-	-	4000	Vanguard Prelate
+40	Vanguard_Prelate_Large	7238	300	0	0	-	-	-	4000	Vanguard_Prelate
+40	Vanguard_Priest	4176	300	0	0	-	-	-	4000	Vanguard Priest
+40	Vanguard_Priest_Large	7235	300	0	0	-	-	-	4000	Vanguard_Priest
+40	Vanguard_Protector	4177	300	0	0	-	-	-	4000	Vanguard Protector
+40	Vanguard_Protector_Large	7198	300	0	0	-	-	-	4000	Vanguard_Protector
+40	Vanguard_Purloiner	4178	300	0	0	-	-	-	4000	Vanguard Purloiner
+40	Vanguard_Purloiner_Large	7203	300	0	0	-	-	-	4000	Vanguard_Purloiner
+40	Vanguard_Ronin	4179	300	0	0	-	-	-	4000	Vanguard Ronin
+40	Vanguard_Ronin_Large	7251	300	0	0	-	-	-	4000	Vanguard_Ronin
+40	Vanguard_Salvager	4180	300	0	0	-	-	-	4000	Vanguard Salvager
+40	Vanguard_Salvager_Large	7240	300	0	0	-	-	-	4000	Vanguard_Salvager
+40	Vanguard_Sentinel	4181	300	0	0	-	-	-	4000	Vanguard Sentinel
+40	Vanguard_Sentinel_Large	7228	300	0	0	-	-	-	4000	Vanguard_Sentinel
+40	Vanguard_Shaman	4182	300	0	0	-	-	-	4000	Vanguard Shaman
+40	Vanguard_Shaman_Large	7247	300	0	0	-	-	-	4000	Vanguard_Shaman
+40	Vanguard_Skirmisher	4183	300	0	0	-	-	-	4000	Vanguard Skirmisher
+40	Vanguard_Skirmisher_Large	7230	300	0	0	-	-	-	4000	Vanguard_Skirmisher
+40	Vanguard_Smithy	4184	300	0	0	-	-	-	4000	Vanguard Smithy
+40	Vanguard_Smithy_Large	7243	300	0	0	-	-	-	4000	Vanguard_Smithy
+40	Vanguard_Thaumaturge	4191	300	0	0	-	-	-	4000	Vanguard Thaumaturge
+40	Vanguard_Thaumaturge_Large	7202	300	0	0	-	-	-	4000	Vanguard_Thaumaturge
+40	Vanguard_Tinkerer	4192	300	0	0	-	-	-	4000	Vanguard Tinkerer
+40	Vanguard_Tinkerer_Large	7256	300	0	0	-	-	-	4000	Vanguard_Tinkerer
+40	Vanguard_Trooper	4193	300	0	0	-	-	-	4000	Vanguard Trooper
+40	Vanguard_Trooper_Large	7212	300	0	0	-	-	-	4000	Vanguard_Trooper
+40	Vanguard_Undertaker	4194	300	0	0	-	-	-	4000	Vanguard Undertaker
+40	Vanguard_Undertaker_Large	7211	300	0	0	-	-	-	4000	Vanguard_Undertaker
+40	Vanguard_Vexer	4195	300	0	0	-	-	-	4000	Vanguard Vexer
+40	Vanguard_Vexer_Large	7215	300	0	0	-	-	-	4000	Vanguard_Vexer
+40	Vanguard_Vigilante	4196	300	0	0	-	-	-	4000	Vanguard Vigilante
+40	Vanguard_Vigilante_Large	7204	300	0	0	-	-	-	4000	Vanguard_Vigilante
+40	Vanguard_Vindicator	4197	300	0	0	-	-	-	4000	Vanguard Vindicator
+40	Vanguard_Vindicator_Large	7197	300	0	0	-	-	-	4000	Vanguard_Vindicator
+40	Vanguard_Visionary	4198	300	0	0	-	-	-	4000	Vanguard Visionary
+40	Vanguard_Visionary_Large	7231	300	0	0	-	-	-	4000	Vanguard_Visionary
+40	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
+40	Vanguard_Welldigger_Large	7245	300	0	0	-	-	-	4000	Vanguard_Welldigger
+41	Nightmare_Diremite	2850	300	0	0	-	-	-	5000	Nightmare Diremite
+41	Nightmare_Diremite_HI	6322	300	0	0	-	-	-	5000	Nightmare Diremite HI
+41	Nightmare_Gaylas	2853	300	0	0	-	-	-	5000	Nightmare Gaylas
+41	Nightmare_Gaylas_HI	6433	300	0	0	-	-	-	5000	Nightmare Gaylas HI
+41	Nightmare_Kraken	2856	300	0	0	-	-	-	5000	Nightmare Kraken
+41	Nightmare_Kraken_HI	6376	300	0	0	-	-	-	5000	Nightmare Kraken HI
+41	Nightmare_Raptor	2862	300	0	0	-	-	-	5000	Nightmare Raptor
+41	Nightmare_Raptor_HI	5647	300	0	0	-	-	-	5000	Nightmare Raptor HI
+41	Nightmare_Roc	2864	300	0	0	-	-	-	5000	Nightmare Roc
+41	Nightmare_Roc_HI	6481	300	0	0	-	-	-	5000	Nightmare Roc HI
+41	Nightmare_Snoll	2868	300	0	0	-	-	-	5000	Nightmare Snoll
+41	Nightmare_Snoll_HI	6602	300	0	0	-	-	-	5000	Nightmare Snoll HI
+41	Nightmare_Stirge	2869	300	0	0	-	-	-	5000	Nightmare Stirge
+41	Nightmare_Stirge_HI	6470	300	0	0	-	-	-	5000	Nightmare Stirge HI
+41	Nightmare_Tiger	2871	300	0	0	-	-	-	5000	Nightmare Tiger
+41	Nightmare_Tiger_HI	5361	300	0	0	-	-	-	5000	Nightmare Tiger HI
+41	Nightmare_Weapon	2874	300	0	0	-	-	-	5000	Nightmare Weapon
+41	Nightmare_Weapon_HI	6593	300	0	0	-	-	-	5000	Nightmare Weapon HI
+41	Scolopendra	3502	900	0	2	-	-	-	20000	Scolopendra
+41	Stringes	3791	900	0	2	-	-	-	20000	Stringes
+41	Suttung	3814	900	0	2	-	-	-	20000	Suttung
+41	Vanguard_Alchemist	4133	300	0	0	-	-	-	4000	Vanguard Alchemist
+41	Vanguard_Alchemist_2	4133	300	0	0	-	-	-	4000	Vanguard_Alchemist
+41	Vanguard_Ambusher	4134	300	0	0	-	-	-	4000	Vanguard Ambusher
+41	Vanguard_Ambusher_2	4134	300	0	0	-	-	-	4000	Vanguard_Ambusher
+41	Vanguard_Amputator	4135	300	0	0	-	-	-	4000	Vanguard Amputator
+41	Vanguard_Amputator_Large	7220	300	0	0	-	-	-	4000	Vanguard_Amputator
+41	Vanguard_Armorer	4136	300	0	0	-	-	-	4000	Vanguard Armorer
+41	Vanguard_Armorer_2	4136	300	0	0	-	-	-	4000	Vanguard_Armorer
+41	Vanguard_Assassin	4137	300	0	0	-	-	-	4000	Vanguard Assassin
+41	Vanguard_Assassin_Large	7229	300	0	0	-	-	-	4000	Vanguard_Assassin
+41	Vanguard_Backstabber	4138	300	0	0	-	-	-	4000	Vanguard Backstabber
+41	Vanguard_Backstabber_Large	7216	300	0	0	-	-	-	4000	Vanguard_Backstabber
+41	Vanguard_Beasttender	4139	300	0	0	-	-	-	4000	Vanguard Beasttender
+41	Vanguard_Beasttender_Large	7201	300	0	0	-	-	-	4000	Vanguard_Beasttender
+41	Vanguard_Bugler	4140	300	0	0	-	-	-	4000	Vanguard Bugler
+41	Vanguard_Bugler_Large	7227	300	0	0	-	-	-	4000	Vanguard_Bugler
+41	Vanguard_Chanter	4141	300	0	0	-	-	-	4000	Vanguard Chanter
+41	Vanguard_Chanter_Large	7237	300	0	0	-	-	-	4000	Vanguard_Chanter
+41	Vanguard_Constable	4142	300	0	0	-	-	-	4000	Vanguard Constable
+41	Vanguard_Constable_Large	7205	300	0	0	-	-	-	4000	Vanguard_Constable
+41	Vanguard_Defender	4143	300	0	0	-	-	-	4000	Vanguard Defender
+41	Vanguard_Defender_Large	7200	300	0	0	-	-	-	4000	Vanguard_Defender
+41	Vanguard_Dollmaster	4144	300	0	0	-	-	-	4000	Vanguard Dollmaster
+41	Vanguard_Dollmaster_Large	7223	300	0	0	-	-	-	4000	Vanguard_Dollmaster
+41	Vanguard_Dragontamer	4649	300	0	0	-	-	-	4000	Vanguard Dragontamer
+41	Vanguard_Dragontamer_Large	7254	300	0	0	-	-	-	4000	Vanguard_Dragontamer
+41	Vanguard_Drakekeeper	4146	300	0	0	-	-	-	4000	Vanguard Drakekeeper
+41	Vanguard_Drakekeeper_Large	7208	300	0	0	-	-	-	4000	Vanguard_Drakekeeper
+41	Vanguard_Enchanter	4147	300	0	0	-	-	-	4000	Vanguard Enchanter
+41	Vanguard_Enchanter_2	4147	300	0	0	-	-	-	4000	Vanguard_Enchanter
+41	Vanguard_Exemplar	4148	300	0	0	-	-	-	4000	Vanguard Exemplar
+41	Vanguard_Exemplar_2	4148	300	0	0	-	-	-	4000	Vanguard_Exemplar
+41	Vanguard_Footsoldier	4150	300	0	0	-	-	-	4000	Vanguard Footsoldier
+41	Vanguard_Footsoldier_Large	7214	300	0	0	-	-	-	4000	Vanguard_Footsoldier
+41	Vanguard_Grappler	4151	300	0	0	-	-	-	4000	Vanguard Grappler
+41	Vanguard_Grappler_Large	7217	300	0	0	-	-	-	4000	Vanguard_Grappler
+41	Vanguard_Gutslasher	4152	300	0	0	-	-	-	4000	Vanguard Gutslasher
+41	Vanguard_Gutslasher_Large	7219	300	0	0	-	-	-	4000	Vanguard_Gutslasher
+41	Vanguard_Hatamoto	4153	300	0	0	-	-	-	4000	Vanguard Hatamoto
+41	Vanguard_Hatamoto_Large	7206	300	0	0	-	-	-	4000	Vanguard_Hatamoto
+41	Vanguard_Hawker	4154	300	0	0	-	-	-	4000	Vanguard Hawker
+41	Vanguard_Hawker_Large	7225	300	0	0	-	-	-	4000	Vanguard_Hawker
+41	Vanguard_Hitman	4155	300	0	0	-	-	-	4000	Vanguard Hitman
+41	Vanguard_Hitman_Large	7252	300	0	0	-	-	-	4000	Vanguard_Hitman
+41	Vanguard_Impaler	4156	300	0	0	-	-	-	4000	Vanguard Impaler
+41	Vanguard_Impaler_Large	7221	300	0	0	-	-	-	4000	Vanguard_Impaler
+41	Vanguard_Inciter	4157	300	0	0	-	-	-	4000	Vanguard Inciter
+41	Vanguard_Inciter_2	4157	300	0	0	-	-	-	4000	Vanguard_Inciter
+41	Vanguard_Kusa	4158	300	0	0	-	-	-	4000	Vanguard Kusa
+41	Vanguard_Kusa_Large	7207	300	0	0	-	-	-	4000	Vanguard_Kusa
+41	Vanguard_Liberator	4159	300	0	0	-	-	-	4000	Vanguard Liberator
+41	Vanguard_Liberator_Large	7232	300	0	0	-	-	-	4000	Vanguard_Liberator
+41	Vanguard_Maestro	4160	300	0	0	-	-	-	4000	Vanguard Maestro
+41	Vanguard_Maestro_Large	7248	300	0	0	-	-	-	4000	Vanguard_Maestro
+41	Vanguard_Mason	4161	300	0	0	-	-	-	4000	Vanguard Mason
+41	Vanguard_Mason_Large	7210	300	0	0	-	-	-	4000	Vanguard_Mason
+41	Vanguard_Mesmerizer	4162	300	0	0	-	-	-	4000	Vanguard Mesmerizer
+41	Vanguard_Mesmerizer_Large	7224	300	0	0	-	-	-	4000	Vanguard_Mesmerizer
+41	Vanguard_Militant	4163	300	0	0	-	-	-	4000	Vanguard Militant
+41	Vanguard_Militant_Large	7199	300	0	0	-	-	-	4000	Vanguard_Militant
+41	Vanguard_Minstrel	4164	300	0	0	-	-	-	4000	Vanguard Minstrel
+41	Vanguard_Minstrel_Large	7209	300	0	0	-	-	-	4000	Vanguard_Minstrel
+41	Vanguard_Neckchopper	4165	300	0	0	-	-	-	4000	Vanguard Neckchopper
+41	Vanguard_Neckchopper_Large	7213	300	0	0	-	-	-	4000	Vanguard_Neckchopper
+41	Vanguard_Necromancer	4166	300	0	0	-	-	-	4000	Vanguard Necromancer
+41	Vanguard_Necromancer_Large	7250	300	0	0	-	-	-	4000	Vanguard_Necromancer
+41	Vanguard_Ogresoother	4167	300	0	0	-	-	-	4000	Vanguard Ogresoother
+41	Vanguard_Ogresoother_Large	7234	300	0	0	-	-	-	4000	Vanguard_Ogresoother
+41	Vanguard_Oracle	4168	300	0	0	-	-	-	4000	Vanguard Oracle
+41	Vanguard_Oracle_Large	7241	300	0	0	-	-	-	4000	Vanguard_Oracle
+41	Vanguard_Partisan	4169	300	0	0	-	-	-	4000	Vanguard Partisan
+41	Vanguard_Partisan_Large	7239	300	0	0	-	-	-	4000	Vanguard_Partisan
+41	Vanguard_Pathfinder	4170	300	0	0	-	-	-	4000	Vanguard Pathfinder
+41	Vanguard_Pathfinder_2	4170	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+41	Vanguard_Pathfinder_Large	7257	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+41	Vanguard_Persecutor	4171	300	0	0	-	-	-	4000	Vanguard Persecutor
+41	Vanguard_Persecutor_Large	7242	300	0	0	-	-	-	4000	Vanguard_Persecutor
+41	Vanguard_Pillager	4172	300	0	0	-	-	-	4000	Vanguard Pillager
+41	Vanguard_Pillager_Large	7226	300	0	0	-	-	-	4000	Vanguard_Pillager
+41	Vanguard_Pitfighter	4173	300	0	0	-	-	-	4000	Vanguard Pitfighter
+41	Vanguard_Pitfighter_Large	7253	300	0	0	-	-	-	4000	Vanguard_Pitfighter
+41	Vanguard_Predator	4174	300	0	0	-	-	-	4000	Vanguard Predator
+41	Vanguard_Predator_Large	7222	300	0	0	-	-	-	4000	Vanguard_Predator
+41	Vanguard_Prelate	4175	300	0	0	-	-	-	4000	Vanguard Prelate
+41	Vanguard_Prelate_Large	7238	300	0	0	-	-	-	4000	Vanguard_Prelate
+41	Vanguard_Priest	4176	300	0	0	-	-	-	4000	Vanguard Priest
+41	Vanguard_Priest_Large	7235	300	0	0	-	-	-	4000	Vanguard_Priest
+41	Vanguard_Protector	4177	300	0	0	-	-	-	4000	Vanguard Protector
+41	Vanguard_Protector_Large	7198	300	0	0	-	-	-	4000	Vanguard_Protector
+41	Vanguard_Purloiner	4178	300	0	0	-	-	-	4000	Vanguard Purloiner
+41	Vanguard_Purloiner_Large	7203	300	0	0	-	-	-	4000	Vanguard_Purloiner
+41	Vanguard_Ronin	4179	300	0	0	-	-	-	4000	Vanguard Ronin
+41	Vanguard_Ronin_Large	7251	300	0	0	-	-	-	4000	Vanguard_Ronin
+41	Vanguard_Salvager	4180	300	0	0	-	-	-	4000	Vanguard Salvager
+41	Vanguard_Salvager_Large	7240	300	0	0	-	-	-	4000	Vanguard_Salvager
+41	Vanguard_Sentinel	4181	300	0	0	-	-	-	4000	Vanguard Sentinel
+41	Vanguard_Sentinel_2	4181	300	0	0	-	-	-	4000	Vanguard_Sentinel
+41	Vanguard_Shaman	4182	300	0	0	-	-	-	4000	Vanguard Shaman
+41	Vanguard_Shaman_Large	7247	300	0	0	-	-	-	4000	Vanguard_Shaman
+41	Vanguard_Skirmisher	4183	300	0	0	-	-	-	4000	Vanguard Skirmisher
+41	Vanguard_Skirmisher_2	4183	300	0	0	-	-	-	4000	Vanguard_Skirmisher
+41	Vanguard_Smithy	4184	300	0	0	-	-	-	4000	Vanguard Smithy
+41	Vanguard_Smithy_Large	7243	300	0	0	-	-	-	4000	Vanguard_Smithy
+41	Vanguard_Thaumaturge	4191	300	0	0	-	-	-	4000	Vanguard Thaumaturge
+41	Vanguard_Thaumaturge_Large	7202	300	0	0	-	-	-	4000	Vanguard_Thaumaturge
+41	Vanguard_Tinkerer	4192	300	0	0	-	-	-	4000	Vanguard Tinkerer
+41	Vanguard_Tinkerer_2	4192	300	0	0	-	-	-	4000	Vanguard_Tinkerer
+41	Vanguard_Trooper	4193	300	0	0	-	-	-	4000	Vanguard Trooper
+41	Vanguard_Trooper_Large	7212	300	0	0	-	-	-	4000	Vanguard_Trooper
+41	Vanguard_Undertaker	4194	300	0	0	-	-	-	4000	Vanguard Undertaker
+41	Vanguard_Undertaker_Large	7211	300	0	0	-	-	-	4000	Vanguard_Undertaker
+41	Vanguard_Vexer	4195	300	0	0	-	-	-	4000	Vanguard Vexer
+41	Vanguard_Vexer_Large	7215	300	0	0	-	-	-	4000	Vanguard_Vexer
+41	Vanguard_Vigilante	4196	300	0	0	-	-	-	4000	Vanguard Vigilante
+41	Vanguard_Vigilante_Large	7204	300	0	0	-	-	-	4000	Vanguard_Vigilante
+41	Vanguard_Vindicator	4197	300	0	0	-	-	-	4000	Vanguard Vindicator
+41	Vanguard_Vindicator_Large	7197	300	0	0	-	-	-	4000	Vanguard_Vindicator
+41	Vanguard_Visionary	4198	300	0	0	-	-	-	4000	Vanguard Visionary
+41	Vanguard_Visionary_Large	7231	300	0	0	-	-	-	4000	Vanguard_Visionary
+41	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
+41	Vanguard_Welldigger_2	4199	300	0	0	-	-	-	4000	Vanguard_Welldigger
+42	Hydra_Bard	2019	300	0	0	-	-	-	5500	Hydra Bard
+42	Hydra_Beastmaster	2020	300	0	0	-	-	-	5500	Hydra Beastmaster
+42	Hydra_Black_Mage	2021	300	0	0	-	-	-	5500	Hydra Black Mage
+42	Hydra_Dark_Knight	2022	300	0	0	-	-	-	5500	Hydra Dark Knight
+42	Hydra_Dragoon	2023	300	0	0	-	-	-	5500	Hydra Dragoon
+42	Hydra_Monk	2024	300	0	0	-	-	-	5500	Hydra Monk
+42	Hydra_Ninja	2025	300	0	0	-	-	-	5500	Hydra Ninja
+42	Hydra_Paladin	2026	300	0	0	-	-	-	5500	Hydra Paladin
+42	Hydra_Ranger	2027	300	0	0	-	-	-	5500	Hydra Ranger
+42	Hydra_Red_Mage	2028	300	0	0	-	-	-	5500	Hydra Red Mage
+42	Hydra_Samurai	2029	300	0	0	-	-	-	5500	Hydra Samurai
+42	Hydra_Summoner	2030	300	0	0	-	-	-	5500	Hydra Summoner
+42	Hydra_Thief	2034	300	0	0	-	-	-	5500	Hydra Thief
+42	Hydra_Warrior	2035	300	0	0	-	-	-	5500	Hydra Warrior
+42	Hydra_White_Mage	2036	300	0	0	-	-	-	5500	Hydra White Mage
+42	Kindred_Bard	2232	300	0	0	-	-	-	5500	Kindred Bard
+42	Kindred_Beastmaster	2233	300	0	0	-	-	-	5500	Kindred Beastmaster
+42	Kindred_Black_Mage	2234	300	0	0	-	-	-	5500	Kindred Black Mage
+42	Kindred_Dark_Knight	2235	300	0	0	-	-	-	5500	Kindred Dark Knight
+42	Kindred_Dragoon	2236	300	0	0	-	-	-	5500	Kindred Dragoon
+42	Kindred_Monk	2237	300	0	0	-	-	-	5500	Kindred Monk
+42	Kindred_Ninja	2238	300	0	0	-	-	-	5500	Kindred Ninja
+42	Kindred_Paladin	2239	300	0	0	-	-	-	5500	Kindred Paladin
+42	Kindred_Ranger	2240	300	0	0	-	-	-	5500	Kindred Ranger
+42	Kindred_Red_Mage	2241	300	0	0	-	-	-	5500	Kindred Red Mage
+42	Kindred_Samurai	2242	300	0	0	-	-	-	5500	Kindred Samurai
+42	Kindred_Summoner	2243	300	0	0	-	-	-	5500	Kindred Summoner
+42	Kindred_Thief	2248	300	0	0	-	-	-	5500	Kindred Thief
+42	Kindred_Warrior	2249	300	0	0	-	-	-	5500	Kindred Warrior
+42	Kindred_White_Mage	2250	300	0	0	-	-	-	5500	Kindred White Mage
+42	Nightmare_Bugard	2843	300	0	0	-	-	-	5000	Nightmare Bugard
+42	Nightmare_Cluster	2845	300	0	0	-	-	-	5000	Nightmare Cluster
+42	Nightmare_Hornet	2855	300	0	0	-	-	-	5000	Nightmare Hornet
+42	Nightmare_Leech	2857	300	0	0	-	-	-	5000	Nightmare Leech
+42	Nightmare_Makara	2858	300	0	0	-	-	-	5000	Nightmare Makara
+42	Nightmare_Taurus	2870	300	0	0	-	-	-	10000	Nightmare Taurus
+42	Nightmare_Worm	2875	300	0	0	-	-	-	5000	Nightmare Worm
+134	Hydra_Bard	2019	300	0	0	-	-	-	5500	Hydra Bard
+134	Hydra_Bard_HI	6486	300	0	0	-	-	-	5500	Hydra Bard HI
+134	Hydra_Beastmaster	2020	300	0	0	-	-	-	5500	Hydra Beastmaster
+134	Hydra_Beastmaster_HI	6487	300	0	0	-	-	-	5500	Hydra Beastmaster HI
+134	Hydra_Black_Mage	2021	300	0	0	-	-	-	5500	Hydra Black Mage
+134	Hydra_Black_Mage_HI	6488	300	0	0	-	-	-	5500	Hydra Black Mage HI
+134	Hydra_Dark_Knight	2022	300	0	0	-	-	-	5500	Hydra Dark Knight
+134	Hydra_Dark_Knight_HI	6489	300	0	0	-	-	-	5500	Hydra Dark Knight HI
+134	Hydra_Dragoon	2023	300	0	0	-	-	-	5500	Hydra Dragoon
+134	Hydra_Dragoon_HI	6490	300	0	0	-	-	-	5500	Hydra Dragoon HI
+134	Hydra_Monk	2024	300	0	0	-	-	-	5500	Hydra Monk
+134	Hydra_Monk_HI	6491	300	0	0	-	-	-	5500	Hydra Monk HI
+134	Hydra_Ninja	2025	300	0	0	-	-	-	5500	Hydra Ninja
+134	Hydra_Ninja_HI	6492	300	0	0	-	-	-	5500	Hydra Ninja HI
+134	Hydra_Paladin	2026	300	0	0	-	-	-	5500	Hydra Paladin
+134	Hydra_Paladin_HI	6493	300	0	0	-	-	-	5500	Hydra Paladin HI
+134	Hydra_Ranger	2027	300	0	0	-	-	-	5500	Hydra Ranger
+134	Hydra_Ranger_HI	6494	300	0	0	-	-	-	5500	Hydra Ranger HI
+134	Hydra_Red_Mage	2028	300	0	0	-	-	-	5500	Hydra Red Mage
+134	Hydra_Red_Mage_HI	6495	300	0	0	-	-	-	5500	Hydra Red Mage HI
+134	Hydra_Samurai	2029	300	0	0	-	-	-	5500	Hydra Samurai
+134	Hydra_Samurai_HI	6496	300	0	0	-	-	-	5500	Hydra Samurai HI
+134	Hydra_Summoner	2030	300	0	0	-	-	-	5500	Hydra Summoner
+134	Hydra_Summoner_HI	6497	300	0	0	-	-	-	5500	Hydra Summoner HI
+134	Hydra_Thief	2034	300	0	0	-	-	-	5500	Hydra Thief
+134	Hydra_Thief_HI	6498	300	0	0	-	-	-	5500	Hydra Thief HI
+134	Hydra_Warrior	2035	300	0	0	-	-	-	5500	Hydra Warrior
+134	Hydra_Warrior_HI	6499	300	0	0	-	-	-	5500	Hydra Warrior HI
+134	Hydra_White_Mage	2036	300	0	0	-	-	-	5500	Hydra White Mage
+134	Hydra_White_Mage_HI	6500	300	0	0	-	-	-	5500	Hydra White Mage HI
+134	Vanguard_Alchemist	4133	300	0	0	-	-	-	4000	Vanguard Alchemist
+134	Vanguard_Ambusher	4134	300	0	0	-	-	-	4000	Vanguard Ambusher
+134	Vanguard_Amputator	4135	300	0	0	-	-	-	4000	Vanguard Amputator
+134	Vanguard_Armorer	4136	300	0	0	-	-	-	4000	Vanguard Armorer
+134	Vanguard_Assassin	4137	300	0	0	-	-	-	4000	Vanguard Assassin
+134	Vanguard_Backstabber	4138	300	0	0	-	-	-	4000	Vanguard Backstabber
+134	Vanguard_Beasttender	4139	300	0	0	-	-	-	4000	Vanguard Beasttender
+134	Vanguard_Bugler	4140	300	0	0	-	-	-	4000	Vanguard Bugler
+134	Vanguard_Chanter	4141	300	0	0	-	-	-	4000	Vanguard Chanter
+134	Vanguard_Constable	4142	300	0	0	-	-	-	4000	Vanguard Constable
+134	Vanguard_Defender	4143	300	0	0	-	-	-	4000	Vanguard Defender
+134	Vanguard_Dollmaster	4144	300	0	0	-	-	-	4000	Vanguard Dollmaster
+134	Vanguard_Dragontamer	4649	300	0	0	-	-	-	4000	Vanguard Dragontamer
+134	Vanguard_Drakekeeper	4146	300	0	0	-	-	-	4000	Vanguard Drakekeeper
+134	Vanguard_Enchanter	4147	300	0	0	-	-	-	4000	Vanguard Enchanter
+134	Vanguard_Exemplar	4148	300	0	0	-	-	-	4000	Vanguard Exemplar
+134	Vanguard_Footsoldier	4150	300	0	0	-	-	-	4000	Vanguard Footsoldier
+134	Vanguard_Grappler	4151	300	0	0	-	-	-	4000	Vanguard Grappler
+134	Vanguard_Gutslasher	4152	300	0	0	-	-	-	4000	Vanguard Gutslasher
+134	Vanguard_Hatamoto	4153	300	0	0	-	-	-	4000	Vanguard Hatamoto
+134	Vanguard_Hawker	4154	300	0	0	-	-	-	4000	Vanguard Hawker
+134	Vanguard_Hitman	4155	300	0	0	-	-	-	4000	Vanguard Hitman
+134	Vanguard_Impaler	4156	300	0	0	-	-	-	4000	Vanguard Impaler
+134	Vanguard_Inciter	4157	300	0	0	-	-	-	4000	Vanguard Inciter
+134	Vanguard_Kusa	4158	300	0	0	-	-	-	4000	Vanguard Kusa
+134	Vanguard_Liberator	4159	300	0	0	-	-	-	4000	Vanguard Liberator
+134	Vanguard_Maestro	4160	300	0	0	-	-	-	4000	Vanguard Maestro
+134	Vanguard_Mason	4161	300	0	0	-	-	-	4000	Vanguard Mason
+134	Vanguard_Mesmerizer	4162	300	0	0	-	-	-	4000	Vanguard Mesmerizer
+134	Vanguard_Militant	4163	300	0	0	-	-	-	4000	Vanguard Militant
+134	Vanguard_Minstrel	4164	300	0	0	-	-	-	4000	Vanguard Minstrel
+134	Vanguard_Neckchopper	4165	300	0	0	-	-	-	4000	Vanguard Neckchopper
+134	Vanguard_Necromancer	4166	300	0	0	-	-	-	4000	Vanguard Necromancer
+134	Vanguard_Ogresoother	4167	300	0	0	-	-	-	4000	Vanguard Ogresoother
+134	Vanguard_Oracle	4168	300	0	0	-	-	-	4000	Vanguard Oracle
+134	Vanguard_Partisan	4169	300	0	0	-	-	-	4000	Vanguard Partisan
+134	Vanguard_Pathfinder	4170	300	0	0	-	-	-	4000	Vanguard Pathfinder
+134	Vanguard_Persecutor	4171	300	0	0	-	-	-	4000	Vanguard Persecutor
+134	Vanguard_Pillager	4172	300	0	0	-	-	-	4000	Vanguard Pillager
+134	Vanguard_Pitfighter	4173	300	0	0	-	-	-	4000	Vanguard Pitfighter
+134	Vanguard_Predator	4174	300	0	0	-	-	-	4000	Vanguard Predator
+134	Vanguard_Prelate	4175	300	0	0	-	-	-	4000	Vanguard Prelate
+134	Vanguard_Priest	4176	300	0	0	-	-	-	4000	Vanguard Priest
+134	Vanguard_Protector	4177	300	0	0	-	-	-	4000	Vanguard Protector
+134	Vanguard_Purloiner	4178	300	0	0	-	-	-	4000	Vanguard Purloiner
+134	Vanguard_Ronin	4179	300	0	0	-	-	-	4000	Vanguard Ronin
+134	Vanguard_Salvager	4180	300	0	0	-	-	-	4000	Vanguard Salvager
+134	Vanguard_Sentinel	4181	300	0	0	-	-	-	4000	Vanguard Sentinel
+134	Vanguard_Shaman	4182	300	0	0	-	-	-	4000	Vanguard Shaman
+134	Vanguard_Skirmisher	4183	300	0	0	-	-	-	4000	Vanguard Skirmisher
+134	Vanguard_Smithy	4184	300	0	0	-	-	-	4000	Vanguard Smithy
+134	Vanguard_Thaumaturge	4191	300	0	0	-	-	-	4000	Vanguard Thaumaturge
+134	Vanguard_Tinkerer	4192	300	0	0	-	-	-	4000	Vanguard Tinkerer
+134	Vanguard_Trooper	4193	300	0	0	-	-	-	4000	Vanguard Trooper
+134	Vanguard_Undertaker	4194	300	0	0	-	-	-	4000	Vanguard Undertaker
+134	Vanguard_Vexer	4195	300	0	0	-	-	-	4000	Vanguard Vexer
+134	Vanguard_Vigilante	4196	300	0	0	-	-	-	4000	Vanguard Vigilante
+134	Vanguard_Vindicator	4197	300	0	0	-	-	-	4000	Vanguard Vindicator
+134	Vanguard_Visionary	4198	300	0	0	-	-	-	4000	Vanguard Visionary
+134	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
+135	Kindred_Bard	2232	300	0	0	-	-	-	5500	Kindred Bard
+135	Kindred_Bard_HI	6615	300	0	0	-	-	-	5500	Kindred Bard HI
+135	Kindred_Beastmaster	2233	300	0	0	-	-	-	5500	Kindred Beastmaster
+135	Kindred_Beastmaster_HI	6616	300	0	0	-	-	-	5500	Kindred Beastmaster HI
+135	Kindred_Black_Mage	2234	300	0	0	-	-	-	5500	Kindred Black Mage
+135	Kindred_Black_Mage_HI	6618	300	0	0	-	-	-	5500	Kindred Black Mage HI
+135	Kindred_Dark_Knight	2235	300	0	0	-	-	-	5500	Kindred Dark Knight
+135	Kindred_Dark_Knight_HI	6620	300	0	0	-	-	-	5500	Kindred Dark Knight HI
+135	Kindred_Dragoon	2236	300	0	0	-	-	-	5500	Kindred Dragoon
+135	Kindred_Dragoon_HI	6621	300	0	0	-	-	-	5500	Kindred Dragoon HI
+135	Kindred_Monk	2237	300	0	0	-	-	-	5500	Kindred Monk
+135	Kindred_Monk_HI	6622	300	0	0	-	-	-	5500	Kindred Monk HI
+135	Kindred_Ninja	2238	300	0	0	-	-	-	5500	Kindred Ninja
+135	Kindred_Ninja_HI	6623	300	0	0	-	-	-	5500	Kindred Ninja HI
+135	Kindred_Paladin	2239	300	0	0	-	-	-	5500	Kindred Paladin
+135	Kindred_Paladin_HI	6624	300	0	0	-	-	-	5500	Kindred Paladin HI
+135	Kindred_Ranger	2240	300	0	0	-	-	-	5500	Kindred Ranger
+135	Kindred_Ranger_HI	6625	300	0	0	-	-	-	5500	Kindred Ranger HI
+135	Kindred_Red_Mage	2241	300	0	0	-	-	-	5500	Kindred Red Mage
+135	Kindred_Red_Mage_HI	6626	300	0	0	-	-	-	5500	Kindred Red Mage HI
+135	Kindred_Samurai	2242	300	0	0	-	-	-	5500	Kindred Samurai
+135	Kindred_Samurai_HI	6627	300	0	0	-	-	-	5500	Kindred Samurai HI
+135	Kindred_Summoner	2243	300	0	0	-	-	-	5500	Kindred Summoner
+135	Kindred_Summoner_HI	6629	300	0	0	-	-	-	5500	Kindred Summoner HI
+135	Kindred_Thief	2248	300	0	0	-	-	-	5500	Kindred Thief
+135	Kindred_Thief_HI	6630	300	0	0	-	-	-	5500	Kindred Thief HI
+135	Kindred_Warrior	2249	300	0	0	-	-	-	5500	Kindred Warrior
+135	Kindred_Warrior_HI	6632	300	0	0	-	-	-	5500	Kindred Warrior HI
+135	Kindred_White_Mage	2250	300	0	0	-	-	-	5500	Kindred White Mage
+135	Kindred_White_Mage_HI	6633	300	0	0	-	-	-	5500	Kindred White Mage HI
+135	Satellite_Claymores	3467	300	0	2	-	-	-	4000	Satellite Claymores
+135	Satellite_Daggers	3468	300	0	2	-	-	-	4000	Satellite Daggers
+135	Satellite_Great_Axes	3469	300	0	2	-	-	-	4000	Satellite Great Axes
+135	Satellite_Guns	3470	300	0	2	-	-	-	4000	Satellite Guns
+135	Satellite_Hammers	3471	300	0	2	-	-	-	4000	Satellite Hammers
+135	Satellite_Horns	3472	300	0	2	-	-	-	4000	Satellite Horns
+135	Satellite_Knuckles	3473	300	0	2	-	-	-	4000	Satellite Knuckles
+135	Satellite_Kunai	3474	300	0	2	-	-	-	4000	Satellite Kunai
+135	Satellite_Longbows	3475	300	0	2	-	-	-	4000	Satellite Longbows
+135	Satellite_Longswords	3476	300	0	2	-	-	-	4000	Satellite Longswords
+135	Satellite_Scythes	3477	300	0	2	-	-	-	4000	Satellite Scythes
+135	Satellite_Shield	3478	300	0	2	-	-	-	4000	Satellite Shield
+135	Satellite_Spears	3479	300	0	2	-	-	-	4000	Satellite Spears
+135	Satellite_Staves	3480	300	0	2	-	-	-	4000	Satellite Staves
+135	Satellite_Tabars	3481	300	0	2	-	-	-	4000	Satellite Tabars
+135	Satellite_Tachi	3482	300	0	2	-	-	-	4000	Satellite Tachi
+135	Vanguard_Dragon	4145	300	0	0	-	-	-	30000	Vanguard Dragon
+185	Reapertongue_Gadgquok	3340	900	0	2	-	-	-	8000	Reapertongue Gadgquok
+185	Vanguard_Amputator	4135	300	0	0	-	-	-	4000	Vanguard Amputator
+185	Vanguard_Amputator_2	4135	300	0	0	-	-	-	4000	Vanguard_Amputator
+185	Vanguard_Backstabber	4138	300	0	0	-	-	-	4000	Vanguard Backstabber
+185	Vanguard_Backstabber_2	4138	300	0	0	-	-	-	4000	Vanguard_Backstabber
+185	Vanguard_Bugler	4140	300	0	0	-	-	-	4000	Vanguard Bugler
+185	Vanguard_Bugler_2	4140	300	0	0	-	-	-	4000	Vanguard_Bugler
+185	Vanguard_Dollmaster	4144	300	0	0	-	-	-	4000	Vanguard Dollmaster
+185	Vanguard_Dollmaster_2	4144	300	0	0	-	-	-	4000	Vanguard_Dollmaster
+185	Vanguard_Footsoldier	4150	300	0	0	-	-	-	4000	Vanguard Footsoldier
+185	Vanguard_Footsoldier_2	4150	300	0	0	-	-	-	4000	Vanguard_Footsoldier
+185	Vanguard_Grappler	4151	300	0	0	-	-	-	4000	Vanguard Grappler
+185	Vanguard_Grappler_2	4151	300	0	0	-	-	-	4000	Vanguard_Grappler
+185	Vanguard_Gutslasher	4152	300	0	0	-	-	-	4000	Vanguard Gutslasher
+185	Vanguard_Gutslasher_2	4152	300	0	0	-	-	-	4000	Vanguard_Gutslasher
+185	Vanguard_Hawker	4154	300	0	0	-	-	-	4000	Vanguard Hawker
+185	Vanguard_Hawker_2	4154	300	0	0	-	-	-	4000	Vanguard_Hawker
+185	Vanguard_Impaler	4156	300	0	0	-	-	-	4000	Vanguard Impaler
+185	Vanguard_Impaler_2	4156	300	0	0	-	-	-	4000	Vanguard_Impaler
+185	Vanguard_Mesmerizer	4162	300	0	0	-	-	-	4000	Vanguard Mesmerizer
+185	Vanguard_Mesmerizer_2	4162	300	0	0	-	-	-	4000	Vanguard_Mesmerizer
+185	Vanguard_Neckchopper	4165	300	0	0	-	-	-	4000	Vanguard Neckchopper
+185	Vanguard_Neckchopper_2	4165	300	0	0	-	-	-	4000	Vanguard_Neckchopper
+185	Vanguard_Pillager	4172	300	0	0	-	-	-	4000	Vanguard Pillager
+185	Vanguard_Pillager_2	4172	300	0	0	-	-	-	4000	Vanguard_Pillager
+185	Vanguard_Predator	4174	300	0	0	-	-	-	4000	Vanguard Predator
+185	Vanguard_Predator_2	4174	300	0	0	-	-	-	4000	Vanguard_Predator
+185	Vanguard_Trooper	4193	300	0	0	-	-	-	4000	Vanguard Trooper
+185	Vanguard_Trooper_2	4193	300	0	0	-	-	-	4000	Vanguard_Trooper
+185	Vanguard_Vexer	4195	300	0	0	-	-	-	4000	Vanguard Vexer
+185	Vanguard_Vexer_2	4195	300	0	0	-	-	-	4000	Vanguard_Vexer
+185	Voidstreaker_Butchnotch	4243	900	0	2	-	-	-	8000	Voidstreaker Butchnotch
+185	Wyrmgnasher_Bjakdek	4387	900	0	2	-	-	-	8000	Wyrmgnasher Bjakdek
+186	GiPha_Manameister	1614	900	0	2	-	-	-	8000	GiPha Manameister
+186	GuNhi_Noondozer	1859	1200	0	2	-	-	-	8000	GuNhi Noondozer
+186	KoDho_Cannonball	2285	900	0	2	-	-	-	8000	KoDho Cannonball
+186	Vanguard_Beasttender	4139	300	0	0	-	-	-	4000	Vanguard Beasttender
+186	Vanguard_Beasttender_Large	7201	300	0	0	-	-	-	4000	Vanguard_Beasttender
+186	Vanguard_Constable	4142	300	0	0	-	-	-	4000	Vanguard Constable
+186	Vanguard_Constable_Large	7205	300	0	0	-	-	-	4000	Vanguard_Constable
+186	Vanguard_Defender	4143	300	0	0	-	-	-	4000	Vanguard Defender
+186	Vanguard_Defender_Large	7200	300	0	0	-	-	-	4000	Vanguard_Defender
+186	Vanguard_Drakekeeper	4146	300	0	0	-	-	-	4000	Vanguard Drakekeeper
+186	Vanguard_Drakekeeper_Large	7208	300	0	0	-	-	-	4000	Vanguard_Drakekeeper
+186	Vanguard_Hatamoto	4153	300	0	0	-	-	-	4000	Vanguard Hatamoto
+186	Vanguard_Hatamoto_Large	7206	300	0	0	-	-	-	4000	Vanguard_Hatamoto
+186	Vanguard_Kusa	4158	300	0	0	-	-	-	4000	Vanguard Kusa
+186	Vanguard_Kusa_Large	7207	300	0	0	-	-	-	4000	Vanguard_Kusa
+186	Vanguard_Mason	4161	300	0	0	-	-	-	4000	Vanguard Mason
+186	Vanguard_Mason_Large	7210	300	0	0	-	-	-	4000	Vanguard_Mason
+186	Vanguard_Militant	4163	300	0	0	-	-	-	4000	Vanguard Militant
+186	Vanguard_Militant_Large	7199	300	0	0	-	-	-	4000	Vanguard_Militant
+186	Vanguard_Minstrel	4164	300	0	0	-	-	-	4000	Vanguard Minstrel
+186	Vanguard_Minstrel_Large	7209	300	0	0	-	-	-	4000	Vanguard_Minstrel
+186	Vanguard_Protector	4177	300	0	0	-	-	-	4000	Vanguard Protector
+186	Vanguard_Protector_Large	7198	300	0	0	-	-	-	4000	Vanguard_Protector
+186	Vanguard_Purloiner	4178	300	0	0	-	-	-	4000	Vanguard Purloiner
+186	Vanguard_Purloiner_Large	7203	300	0	0	-	-	-	4000	Vanguard_Purloiner
+186	Vanguard_Thaumaturge	4191	300	0	0	-	-	-	4000	Vanguard Thaumaturge
+186	Vanguard_Thaumaturge_Large	7202	300	0	0	-	-	-	4000	Vanguard_Thaumaturge
+186	Vanguard_Undertaker	4194	300	0	0	-	-	-	4000	Vanguard Undertaker
+186	Vanguard_Undertaker_Large	7211	300	0	0	-	-	-	4000	Vanguard_Undertaker
+186	Vanguard_Vigilante	4196	300	0	0	-	-	-	4000	Vanguard Vigilante
+186	Vanguard_Vigilante_Large	7204	300	0	0	-	-	-	4000	Vanguard_Vigilante
+186	Vanguard_Vindicator	4197	300	0	0	-	-	-	4000	Vanguard Vindicator
+186	Vanguard_Vindicator_Large	7197	300	0	0	-	-	-	4000	Vanguard_Vindicator
+186	ZeVho_Fallsplitter	4499	900	0	2	-	-	-	8000	ZeVho Fallsplitter
+187	Haa_Pevi_the_Stentorian	1864	900	0	2	-	-	-	8000	Haa Pevi the Stentorian
+187	Loo_Hepe_the_Eyepiercer	2437	900	0	2	-	-	-	8000	Loo Hepe the Eyepiercer
+187	Vanguard_Assassin	4137	300	0	0	-	-	-	4000	Vanguard Assassin
+187	Vanguard_Assassin_2	4137	300	0	0	-	-	-	4000	Vanguard_Assassin
+187	Vanguard_Assassin_Large	7229	300	0	0	-	-	-	4000	Vanguard_Assassin
+187	Vanguard_Chanter	4141	300	0	0	-	-	-	4000	Vanguard Chanter
+187	Vanguard_Chanter_2	4141	300	0	0	-	-	-	4000	Vanguard_Chanter
+187	Vanguard_Chanter_Large	7237	300	0	0	-	-	-	4000	Vanguard_Chanter
+187	Vanguard_Exemplar	4148	300	0	0	-	-	-	4000	Vanguard Exemplar
+187	Vanguard_Exemplar_Large	7233	300	0	0	-	-	-	4000	Vanguard_Exemplar
+187	Vanguard_Inciter	4157	300	0	0	-	-	-	4000	Vanguard Inciter
+187	Vanguard_Inciter_Large	7236	300	0	0	-	-	-	4000	Vanguard_Inciter
+187	Vanguard_Liberator	4159	300	0	0	-	-	-	4000	Vanguard Liberator
+187	Vanguard_Liberator_2	4159	300	0	0	-	-	-	4000	Vanguard_Liberator
+187	Vanguard_Liberator_Large	7232	300	0	0	-	-	-	4000	Vanguard_Liberator
+187	Vanguard_Ogresoother	4167	300	0	0	-	-	-	4000	Vanguard Ogresoother
+187	Vanguard_Ogresoother_Large	7234	300	0	0	-	-	-	4000	Vanguard_Ogresoother
+187	Vanguard_Oracle	4168	300	0	0	-	-	-	4000	Vanguard Oracle
+187	Vanguard_Oracle_Large	7241	300	0	0	-	-	-	4000	Vanguard_Oracle
+187	Vanguard_Partisan	4169	300	0	0	-	-	-	4000	Vanguard Partisan
+187	Vanguard_Partisan_2	4169	300	0	0	-	-	-	4000	Vanguard_Partisan
+187	Vanguard_Partisan_Large	7239	300	0	0	-	-	-	4000	Vanguard_Partisan
+187	Vanguard_Persecutor	4171	300	0	0	-	-	-	4000	Vanguard Persecutor
+187	Vanguard_Persecutor_2	4171	300	0	0	-	-	-	4000	Vanguard_Persecutor
+187	Vanguard_Persecutor_Large	7242	300	0	0	-	-	-	4000	Vanguard_Persecutor
+187	Vanguard_Prelate	4175	300	0	0	-	-	-	4000	Vanguard Prelate
+187	Vanguard_Prelate_2	4175	300	0	0	-	-	-	4000	Vanguard_Prelate
+187	Vanguard_Prelate_Large	7238	300	0	0	-	-	-	4000	Vanguard_Prelate
+187	Vanguard_Priest	4176	300	0	0	-	-	-	4000	Vanguard Priest
+187	Vanguard_Priest_2	4176	300	0	0	-	-	-	4000	Vanguard_Priest
+187	Vanguard_Priest_Large	7235	300	0	0	-	-	-	4000	Vanguard_Priest
+187	Vanguard_Salvager	4180	300	0	0	-	-	-	4000	Vanguard Salvager
+187	Vanguard_Salvager_2	4180	300	0	0	-	-	-	4000	Vanguard_Salvager
+187	Vanguard_Salvager_Large	7240	300	0	0	-	-	-	4000	Vanguard_Salvager
+187	Vanguard_Sentinel	4181	300	0	0	-	-	-	4000	Vanguard Sentinel
+187	Vanguard_Sentinel_2	4181	300	0	0	-	-	-	4000	Vanguard_Sentinel
+187	Vanguard_Sentinel_Large	7228	300	0	0	-	-	-	4000	Vanguard_Sentinel
+187	Vanguard_Skirmisher	4183	300	0	0	-	-	-	4000	Vanguard Skirmisher
+187	Vanguard_Skirmisher_2	4183	300	0	0	-	-	-	4000	Vanguard_Skirmisher
+187	Vanguard_Skirmisher_Large	7230	300	0	0	-	-	-	4000	Vanguard_Skirmisher
+187	Vanguard_Visionary	4198	300	0	0	-	-	-	4000	Vanguard Visionary
+187	Vanguard_Visionary_2	4198	300	0	0	-	-	-	4000	Vanguard_Visionary
+187	Vanguard_Visionary_Large	7231	300	0	0	-	-	-	4000	Vanguard_Visionary
+187	Wuu_Qoho_the_Razorclaw	4384	900	0	2	-	-	-	8000	Wuu Qoho the Razorclaw
+187	Xoo_Kaza_the_Solemn	4399	900	0	2	-	-	-	8000	Xoo Kaza the Solemn
+188	Vanguard_Alchemist	4133	300	0	0	-	-	-	4000	Vanguard Alchemist
+188	Vanguard_Alchemist_2	4133	300	0	0	-	-	-	4000	Vanguard_Alchemist
+188	Vanguard_Alchemist_Large	7255	300	0	0	-	-	-	4000	Vanguard_Alchemist
+188	Vanguard_Ambusher	4134	300	0	0	-	-	-	4000	Vanguard Ambusher
+188	Vanguard_Ambusher_Large	7249	300	0	0	-	-	-	4000	Vanguard_Ambusher
+188	Vanguard_Armorer	4136	300	0	0	-	-	-	4000	Vanguard Armorer
+188	Vanguard_Armorer_2	4136	300	0	0	-	-	-	4000	Vanguard_Armorer
+188	Vanguard_Armorer_Large	7246	300	0	0	-	-	-	4000	Vanguard_Armorer
+188	Vanguard_Dragontamer	4649	300	0	0	-	-	-	0	Vanguard Dragontamer
+188	Vanguard_Dragontamer_2	4649	300	0	0	-	-	-	0	Vanguard_Dragontamer
+188	Vanguard_Dragontamer_Large	7254	300	0	0	-	-	-	0	Vanguard_Dragontamer
+188	Vanguard_Enchanter	4147	300	0	0	-	-	-	4000	Vanguard Enchanter
+188	Vanguard_Enchanter_2	4147	300	0	0	-	-	-	4000	Vanguard_Enchanter
+188	Vanguard_Enchanter_Large	7244	300	0	0	-	-	-	4000	Vanguard_Enchanter
+188	Vanguard_Hitman	4155	300	0	0	-	-	-	4000	Vanguard Hitman
+188	Vanguard_Hitman_Large	7252	300	0	0	-	-	-	4000	Vanguard_Hitman
+188	Vanguard_Maestro	4160	300	0	0	-	-	-	4000	Vanguard Maestro
+188	Vanguard_Maestro_2	4160	300	0	0	-	-	-	4000	Vanguard_Maestro
+188	Vanguard_Maestro_Large	7248	300	0	0	-	-	-	4000	Vanguard_Maestro
+188	Vanguard_Necromancer	4166	300	0	0	-	-	-	4000	Vanguard Necromancer
+188	Vanguard_Necromancer_Large	7250	300	0	0	-	-	-	4000	Vanguard_Necromancer
+188	Vanguard_Pathfinder	4170	300	0	0	-	-	-	4000	Vanguard Pathfinder
+188	Vanguard_Pathfinder_2	4170	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+188	Vanguard_Pathfinder_Large	7257	300	0	0	-	-	-	4000	Vanguard_Pathfinder
+188	Vanguard_Pitfighter	4173	300	0	0	-	-	-	4000	Vanguard Pitfighter
+188	Vanguard_Pitfighter_Large	7253	300	0	0	-	-	-	4000	Vanguard_Pitfighter
+188	Vanguard_Ronin	4179	300	0	0	-	-	-	4000	Vanguard Ronin
+188	Vanguard_Ronin_2	4179	300	0	0	-	-	-	4000	Vanguard_Ronin
+188	Vanguard_Ronin_Large	7251	300	0	0	-	-	-	4000	Vanguard_Ronin
+188	Vanguard_Shaman	4182	300	0	0	-	-	-	4000	Vanguard Shaman
+188	Vanguard_Shaman_2	4182	300	0	0	-	-	-	4000	Vanguard_Shaman
+188	Vanguard_Shaman_Large	7247	300	0	0	-	-	-	4000	Vanguard_Shaman
+188	Vanguard_Smithy	4184	300	0	0	-	-	-	4000	Vanguard Smithy
+188	Vanguard_Smithy_Large	7243	300	0	0	-	-	-	4000	Vanguard_Smithy
+188	Vanguard_Tinkerer	4192	300	0	0	-	-	-	4000	Vanguard Tinkerer
+188	Vanguard_Tinkerer_2	4192	300	0	0	-	-	-	4000	Vanguard_Tinkerer
+188	Vanguard_Tinkerer_Large	7256	300	0	0	-	-	-	4000	Vanguard_Tinkerer
+188	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
+188	Vanguard_Welldigger_Large	7245	300	0	0	-	-	-	4000	Vanguard_Welldigger

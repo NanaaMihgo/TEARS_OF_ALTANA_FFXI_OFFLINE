@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 214 areas from the original data with their zone lines,
+- **World.** 224 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -372,7 +372,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Celestial Nexus are left out: the Nexus keeps only its Zilart passages
   to and from Ru'Aun Gardens); `viewer --check-areas` passes them over a
   staged catalog, no full build has checked them yet and they have not
-  been played.
+  been played. The ten original Dynamis areas (San d'Oria, Bastok,
+  Windurst, Jeuno, Beaucedine, Xarcabard, Valkurm, Buburimu, Qufim and
+  Tavnazia) are in the catalog with their field monsters (field spawn
+  revision 24) and no people, reached only through their entry markings
+  (see Endgame); `viewer --check-areas` passes them over a staged
+  catalog, no full build has checked them yet and they have not been
+  played.
   Not built yet: the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Of the spells
   learned from level 76 to 99, those of a family the engine already has
@@ -493,7 +499,51 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   frontier monsters are capped at level 75 for now.
 - **Endgame.** The level-75 endgame (Dynamis, Limbus, Sky, Sea, Einherjar,
   Salvage) and the level-99 endgame (item levels, Escha, Ambuscade) are
-  mostly missing. The Sky's three areas and their field monsters are in
+  mostly missing. Dynamis (`world_core::dynamis`, LandSandBoat's
+  `globals/dynamis.lua` as a behaviour reference, its entry, exit and time
+  tables as data; not played):
+  - Entry follows LandSandBoat's Prismatic Hourglass flow (a key item
+    kept for good; its Timeless and Perpetual Hourglass items only appear
+    as a refund and event parameters, and are not served): arriving in
+    Xarcabard at nation
+    rank 6 and main level 65 opens the way, a nation city's Trail Markings
+    then hand over the Vial of Shrouded Sand, and Lootblox (Davoi),
+    Haggleblix (Beadeaux) or Antiqix (Castle Oztroja) sells the Prismatic
+    Hourglass for 50,000 gil from a menu (they stand as figures). With the
+    hourglass and main level 65, an area's Trail Markings or Hieroglyphics
+    carry you in at LandSandBoat's entry point. The progress (the unlock,
+    the vial, the hourglass, the areas visited and won) is kept beside the
+    save in a `.dynamis` sidecar; older saves load with none.
+  - Inside, 60 minutes run, with LandSandBoat's warnings at 10 and 5
+    minutes, 1 minute, 30 and 10 seconds; when they run out you are sent
+    out to the area's exit point, and the Somnial Threshold sends you out
+    at any time. The hour is not saved: a game saved inside continues
+    outside.
+  - The areas hold LandSandBoat's ordinary spawns whose looks convert
+    (1,978 in all: the Vanguard beastmen, the Nightmare monsters, the
+    Kindred and some notorious monsters), capped at level 75 as every
+    field monster, and in the area's spawn bound. Ten new looks were
+    added (orc, yagudo and goblin Vanguards and two Kindred models); the
+    Vanguards on models 1051, 1052, 1089 and 1090 and the Nightmare Cluster
+    have no model the converter accepts and the Hydra fomors are equipped
+    looks, so they are left out. A beastman or Kindred defeated there may
+    drop its family's ancient currency (Ordelle bronzepieces from orcs, one
+    byne bills from quadav, Tukuku whiteshells from yagudo, one of the
+    three from goblins and Kindred) at LandSandBoat's base rate (10 %, a notorious monster's
+    hundred piece at 0.5 %); the nine currency items are bag items.
+  - Not carried: the cutscenes (the vial, the first visit, the victory,
+    the ejection), the wait between entries (no trusted real-time clock),
+    the support job restriction, the time extensions and refill statues
+    and every other statue (LandSandBoat spawns them by script; there is
+    no statue that spawns a group in its data), the Treasure Hunter and
+    weakness procs, the monsters' other drops, the megabosses and Dynamis
+    Lords (all scripted or traded-for spawns), so the lords' key items
+    are never won and Beaucedine, Xarcabard and Tavnazia, which ask for
+    them, stay closed; Valkurm, Buburimu and Qufim ask Chains of
+    Promathia 3-5 done. The relic exchange, the goblins' currency
+    exchange and shops and the Dynamis maps are not served.
+
+  The Sky's three areas and their field monsters are in
   the catalog, and three of its five gods can be reached (`world_core::sky`;
   LandSandBoat's ??? scripts, drop lists and spawn rows; not played):
   - Genbu: the Gem of the North from Zipacna (Ve'Lugannon Palace) and the

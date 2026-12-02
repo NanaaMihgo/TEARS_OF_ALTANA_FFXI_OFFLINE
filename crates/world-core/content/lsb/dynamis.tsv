@@ -1,0 +1,113 @@
+# FFXI New Engine: LandSandBoat Dynamis entry, exit and time table.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17): the data tables of
+# scripts/globals/dynamis.lua (entryInfo: csBit, enterPos; dynaInfo: ejectPos;
+# the Prismatic Hourglass price and the level of settings/default/main.lua),
+# scripts/zones/Dynamis-*/IDs.lua (mob.TIME_EXTENSION) and
+# data/zones/*/npcs.yaml (the positions of the Trail Markings, the
+# Hieroglyphics, the Somnial Thresholds and the three goblins of the
+# hourglass, Lootblox, Haggleblix and Antiqix).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those values only (no code); see docs/research/provenance.md. Values
+# unchanged (server frame: y is down; rotation 0-255, 0 = +x, increasing
+# toward -z), except the `owned` column, which is ENGINE-AUTHORED from owned
+# data: the entity id whose row of the zone's owned entity-name table (slot
+# 6720 + zone) carries the NPC's name (checked by asset_cache::area's owned
+# test). The install numbers most of them one below LandSandBoat's id; the
+# Trail Markings of Beaucedine Glacier (LandSandBoat 0106f172) and Xarcabard
+# (0107026d) and the Hieroglyphics of Qufim Island (0107e1c3) are the only
+# rows of that name in their zones' tables. world_core::dynamis reads it.
+# ENGINE-AUTHORED correction (the owned collision, asset_cache::area's owned
+# test `warp_sites_and_arrivals_stand_on_owned_collision`): Xarcabard's
+# Trail Markings stand at (571, -0.3, -272), on the owned floor 2 m from
+# LandSandBoat's (572.933, -2.023, -273.348), which has no owned floor under
+# it (Dynamis - Xarcabard's ejection point stands 2.5 m from the new spot).
+# Rows (tab-separated), by kind:
+#   entry    zone  owned  x  y  z  rot  dynamis  bit  ex  ey  ez  erot  page
+#            an entry NPC (Trail Markings or Hieroglyphics) of `zone`, where
+#            it stands, the Dynamis area it leads into, the area's bit
+#            (entryInfo.csBit), where it places a character (enterPos) and
+#            what examining it says otherwise (the zone's
+#            DYNA_NPC_DEFAULT_MESSAGE, as scripts/zones/*/IDs.lua quotes it).
+#   eject    dynamis  owned  x  y  z  dest  ex  ey  ez  erot
+#            the area's Somnial Threshold (owned id and place) and where a
+#            character leaving or ejected is sent (dynaInfo.ejectPos).
+#   vendor   zone  owned  name  x  y  z  rot
+#            a goblin that sells the Prismatic Hourglass.
+#   time     dynamis  minutes  lsb_id[,lsb_id...]
+#            a time extension: its granule (row order: crimson, azure, amber,
+#            alabaster, obsidian), the minutes it adds and the
+#            LandSandBoat ids of the monsters of its group.
+entry	230	010e60f0	137.208	-2.121	122.202	137	185	1	161.838	-2.000	161.673	93	There is an unusual arrangement of branches here.
+entry	234	010ea076	98.655	0.996	-66.299	254	186	2	116.482	0.994	-72.121	128	There is an unusual arrangement of pebbles here.
+entry	239	010ef092	-217.534	-0.363	-92.010	68	187	3	-221.988	1.000	-120.184	0	The strands of grass here have been tied together.
+entry	243	010f3055	34.945	9.000	-49.667	111	188	4	48.930	10.002	-71.032	195	There is an unusual arrangement of leaves on the ground.
+entry	111	0106f169	-279.424	-40.059	-415.980	57	134	5	-284.751	-39.923	-422.948	235	There is an unusual arrangement of branches here.
+entry	112	01070168	571.000	-0.300	-272.000	179	135	6	569.312	-0.098	-270.158	90	There is a symbol carved into the rock here.
+entry	103	0106727e	115.965	-10.015	133.359	181	39	7	100	-8	131	47	There is a strange symbol drawn here. A haunting chill sweeps through you as you gaze upon it...
+entry	118	01076286	164.238	0.464	-175.149	215	40	8	155	-1	-169	170	There is a strange symbol drawn here. A haunting chill sweeps through you as you gaze upon it...
+entry	126	0107e1bc	14.622	-20.532	163.894	170	41	9	-19	-17	104	253	There is a strange symbol drawn here. A haunting chill sweeps through you as you gaze upon it...
+entry	26	0101a09c	3.674	-7.278	-27.856	0	42	10	0.1	-7	-21	190	There is a strange symbol drawn here. A haunting chill sweeps through you as you gaze upon it...
+eject	185	010b90f6	150.000	-2.000	152.000	230	161.000	-2.000	161.000	94
+eject	186	010ba0f9	118.000	0.996	-56.000	234	112.000	0.994	-72.000	127
+eject	187	010bb136	-226.000	-0.250	-125.000	239	-217.000	1.000	-119.000	94
+eject	188	010bc0f4	55.000	10.000	-74.000	243	48.930	10.002	-71.032	195
+eject	134	010862cf	-262.000	-40.913	-414.000	111	-284.751	-39.923	-422.948	235
+eject	135	0108725b	560.000	-0.870	-290.000	112	569.312	-0.098	-270.158	90
+eject	39	01027270	125.000	-7.689	110.000	103	119	-9	131	52
+eject	40	0102826b	158.000	0.899	-178.000	118	154	-1	-170	190
+eject	41	010291e5	-19.000	-17.300	104.000	126	18	-19	162	240
+eject	42	0102a093	0.000	-7.787	-22.000	26	0	-7	-23	195
+vendor	149	01095203	Lootblox	218.073	0.018	-20.746	155
+vendor	147	01093205	Haggleblix	-255.847	1.595	106.485	100
+vendor	151	010971f8	Antiqix	-207.835	0.249	-25.498	165
+time	185	10	17535026
+time	185	10	17535057
+time	185	10	17535139
+time	185	15	17535131
+time	185	15	17535128
+time	186	10	17539142
+time	186	10	17539148
+time	186	10	17539149
+time	186	15	17539253
+time	186	15	17539306
+time	187	10	17543258
+time	187	10	17543342
+time	187	10	17543372
+time	187	15	17543446
+time	187	15	17543259
+time	188	10	17547301,17547302,17547303
+time	188	10	17547389
+time	188	10	17547390
+time	188	15	17547420
+time	188	15	17547467
+time	134	10	17326207
+time	134	10	17326279
+time	134	10	17326353
+time	134	10	17326468
+time	134	20	17326742,17326748,17326754,17326760,17326765,17326771
+time	135	10	17330531
+time	135	10	17330532
+time	135	10	17330533
+time	135	10	17330534
+time	135	20	17330535
+time	39	10	16937214
+time	39	10	16937239
+time	39	10	16937264
+time	39	10	16937289
+time	39	20	16937500,16937525,16937550,16937575
+time	40	10	16941121,16941138
+time	40	10	16941156,16941174
+time	40	10	16941193,16941211
+time	40	10	16941071,16941086,16941101
+time	40	20	16941384,16941398,16941414,16941428,16941443,16941458,16941474,16941488
+time	41	10	16945163,16945173,16945183
+time	41	10	16945193,16945203,16945213
+time	41	10	16945223,16945233,16945243
+time	41	10	16945253,16945263,16945273
+time	41	20	16945480,16945491,16945500,16945509,16945530,16945539,16945548,16945568,16945578,16945588,16945608,16945618,16945628
+time	42	10	16949272
+time	42	10	16949292
+time	42	10	16949306
+time	42	10	16949325
+time	42	20	16949380

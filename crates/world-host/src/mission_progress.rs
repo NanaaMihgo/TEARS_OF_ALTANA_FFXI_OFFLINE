@@ -174,6 +174,8 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::acp::write(main, bytes, records.iter().copied());
     // The level 76-99 abilities' recasts.
     crate::post75_abilities::write(main, bytes, records.iter().copied());
+    // Dynamis progress.
+    crate::dynamis::write(main, bytes, records.iter().copied());
     // A Moogle Kupo d'Etat.
     crate::amk::write(main, bytes, records.iter().copied());
     // A Shantotto Ascension.
@@ -230,6 +232,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::acp::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The level 76-99 abilities' recasts.
     crate::post75_abilities::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // Dynamis progress.
+    crate::dynamis::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // A Moogle Kupo d'Etat.
     crate::amk::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // A Shantotto Ascension.

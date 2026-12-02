@@ -1359,6 +1359,8 @@ impl Graph {
             // re839: the instances' doors, the Enigmatic Devices and Yorcia
             // Weald's Home Point back.
             .chain(world_core::gate_passages::reach())
+            // Dynamis: each entry NPC into its area, and each area's way out.
+            .chain(world_core::dynamis::reach())
             .filter_map(|(zone, destination)| {
                 let from = world_core::warp_network::scene(zone)?;
                 let to = world_core::warp_network::scene(destination)?;

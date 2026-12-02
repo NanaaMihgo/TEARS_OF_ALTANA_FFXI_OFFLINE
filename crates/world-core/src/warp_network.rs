@@ -150,6 +150,9 @@ pub enum Network {
     /// Waypoint's unlock slot, `soa::Waypoint::unlock`; [`ONWARD`]: Onward
     /// to Adoulin's passage from Lower Jeuno).
     Waypoint,
+    /// Dynamis's passages (`crate::dynamis`; index: `dynamis::ENTRIES` +
+    /// the entry NPC's row, `dynamis::EJECTS` + the area's way-out row).
+    Dynamis,
 }
 
 /// re816: Onward to Adoulin's passage key index (Lower Jeuno's Waypoint to
@@ -235,6 +238,14 @@ pub enum Role {
     /// d'Oria, 1 Bastok, 2 Windurst): Signet and the conquest stock
     /// (`conquest`).
     Guard(u8),
+    /// A Dynamis entry NPC, Trail Markings or Hieroglyphics (its row of
+    /// `dynamis::entries`).
+    DynamisEntry(u8),
+    /// A Dynamis area's Somnial Threshold (its row of `dynamis::ejects`).
+    DynamisThreshold(u8),
+    /// A goblin that sells the Prismatic Hourglass (its row of
+    /// `dynamis::vendors`).
+    DynamisVendor(u8),
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -806,6 +817,69 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // Dynamis: the entry NPCs and their passages, the Somnial Thresholds
+    // and the ways out, the goblins of the hourglass (`crate::dynamis`).
+    for (i, e) in crate::dynamis::entries().iter().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "dynamis entry table")?;
+        sites.push(Site {
+            role: Role::DynamisEntry(i),
+            id: e.id,
+            name: e.name(),
+            at: Point {
+                zone: e.zone,
+                position: e.position,
+                heading: e.heading,
+            },
+        });
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Dynamis,
+                index: crate::dynamis::ENTRIES + i,
+            },
+            label: zone_label(e.dynamis),
+            arrival: e.arrival,
+            group: 0,
+            fee: 0,
+            level: crate::dynamis::LEVEL,
+        });
+    }
+    for (i, e) in crate::dynamis::ejects().iter().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "dynamis eject table")?;
+        sites.push(Site {
+            role: Role::DynamisThreshold(i),
+            id: e.id,
+            name: "Somnial Threshold",
+            at: Point {
+                zone: e.dynamis,
+                position: e.position,
+                heading: 0.,
+            },
+        });
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Dynamis,
+                index: crate::dynamis::EJECTS + i,
+            },
+            label: zone_label(e.arrival.zone),
+            arrival: e.arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
+    for (i, v) in crate::dynamis::vendors().iter().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "dynamis vendor table")?;
+        sites.push(Site {
+            role: Role::DynamisVendor(i),
+            id: v.id,
+            name: v.name,
+            at: Point {
+                zone: v.zone,
+                position: v.position,
+                heading: v.heading,
+            },
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,
@@ -1047,7 +1121,7 @@ impl Book {
             Network::Outpost => key.index < 32 && self.outposts & (1 << key.index) != 0,
             // The maws register in WTG1 (`crate::wotg`), never here; re803:
             // Abyssea's confluxes in AYS1 (`crate::abyssea`).
-            Network::Maw | Network::Abyssea | Network::Waypoint => false,
+            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => false,
         }
     }
     /// Register a destination; `true` when it was new. Only a destination of
@@ -1060,7 +1134,7 @@ impl Book {
             Network::HomePoint => self.home_points |= 1u128 << key.index,
             Network::SurvivalGuide => self.guides |= 1u128 << key.index,
             Network::Outpost => self.outposts |= 1 << key.index,
-            Network::Maw | Network::Abyssea | Network::Waypoint => return false,
+            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => return false,
         }
         true
     }
@@ -1085,7 +1159,7 @@ impl Book {
             Network::HomePoint => self.home_points.count_ones(),
             Network::SurvivalGuide => self.guides.count_ones(),
             Network::Outpost => self.outposts.count_ones(),
-            Network::Maw | Network::Abyssea | Network::Waypoint => 0,
+            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => 0,
         }
     }
     /// Registrations only grow: a later record holds every earlier one.
@@ -1184,6 +1258,9 @@ pub enum Choice {
     /// guard's stock row; `conquest::WARP` + region, an outpost teleporter's
     /// warp paid in conquest points.
     Conquest(u8),
+    /// A Dynamis row (`dynamis_actions`): `dynamis::BUY_HOURGLASS` buys the
+    /// Prismatic Hourglass from a goblin.
+    Dynamis(u8),
 }
 
 /// One menu row.
@@ -1260,6 +1337,17 @@ pub fn fee(site: &Site, key: Key) -> Option<u32> {
         (Role::Conflux(_), Network::Abyssea) => 0,
         // re816: a Waypoint warp costs kinetic units, not gil.
         (Role::Waypoint(_), Network::Waypoint) => 0,
+        // Dynamis's passages are free (the hourglass is the key).
+        (Role::DynamisEntry(i), Network::Dynamis)
+            if crate::dynamis::ENTRIES.checked_add(i) == Some(key.index) =>
+        {
+            0
+        }
+        (Role::DynamisThreshold(i), Network::Dynamis)
+            if crate::dynamis::EJECTS.checked_add(i) == Some(key.index) =>
+        {
+            0
+        }
         _ => return None,
     })
 }
@@ -1272,11 +1360,13 @@ fn network_of(role: Role) -> Option<Network> {
         Role::Maw(_) => Some(Network::Maw),
         Role::AbysseaMaw(_) | Role::Conflux(_) => Some(Network::Abyssea),
         Role::Waypoint(_) => Some(Network::Waypoint),
+        Role::DynamisEntry(_) | Role::DynamisThreshold(_) => Some(Network::Dynamis),
         Role::Overseer(..)
         | Role::AbysseaService(_)
         | Role::Coalition(_)
         | Role::Regime
-        | Role::Guard(_) => None,
+        | Role::Guard(_)
+        | Role::DynamisVendor(_) => None,
     }
 }
 
@@ -1304,6 +1394,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Coalition(_) => Some("Speak with a Task Delegator".into()),
         Choice::Regime(_) => Some("Examine a Field Manual or Grounds Tome".into()),
         Choice::Conquest(_) => Some("Speak with a conquest guard or an outpost teleporter".into()),
+        Choice::Dynamis(_) => Some("Speak with a goblin of the hourglass".into()),
         Choice::Go(key) => {
             if network_of(site.role) != Some(key.network) {
                 return Some("This site does not offer that warp".into());
@@ -1401,10 +1492,14 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
             (Network::Maw, _) => text::MAW_DRAW,
             (Network::Abyssea, _) => text::MAW_DRAW,
             (Network::Waypoint, _) => crate::soa::text::WAYPOINT,
+            (Network::Dynamis, _) => crate::dynamis::text::THRESHOLD,
         }
         .replace('\n', " "),
     );
-    if !matches!(network, Network::Maw | Network::Abyssea | Network::Waypoint) {
+    if !matches!(
+        network,
+        Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis
+    ) {
         lines.push(format!(
             "{} | {} gil on hand",
             match network {
@@ -1449,7 +1544,10 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::Waypoint(_)
         | Role::Coalition(_)
         | Role::Regime
-        | Role::Guard(_) => None,
+        | Role::Guard(_)
+        | Role::DynamisEntry(_)
+        | Role::DynamisThreshold(_)
+        | Role::DynamisVendor(_) => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1488,6 +1586,14 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
         // ENGINE-AUTHORED: a conquest guard's page (the authority sets it
         // when the guard is spoken to, `conquest`).
         Role::Guard(_) => crate::conquest::text::OVERSEER.into(),
+        // The authority sets the Dynamis sites' pages when they are
+        // examined (`dynamis_actions`).
+        Role::DynamisEntry(i) => crate::dynamis::entries()
+            .get(usize::from(i))
+            .map_or("", |e| e.page)
+            .into(),
+        Role::DynamisThreshold(_) => crate::dynamis::text::THRESHOLD.into(),
+        Role::DynamisVendor(_) => crate::dynamis::text::VENDOR.into(),
     }]
 }
 

@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 214] = [
+pub const VERIFIED: [Landscape; 224] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1361,6 +1361,58 @@ pub const VERIFIED: [Landscape; 214] = [
         area: SHRINE_OF_RUAVITAU,
         scene: SHRINE_OF_RUAVITAU_SCENE,
         source: "ROM2/12/113.DAT",
+    }, // The ten original Dynamis areas (`crate::dynamis`): entered only
+    // through their entry NPCs and left through the Somnial Threshold or
+    // the ejection (warp sites, no walking links).
+    Landscape {
+        area: DYNAMIS_SAN_DORIA,
+        scene: DYNAMIS_SAN_DORIA_SCENE,
+        source: "ROM2/12/116.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_BASTOK,
+        scene: DYNAMIS_BASTOK_SCENE,
+        source: "ROM2/12/117.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_WINDURST,
+        scene: DYNAMIS_WINDURST_SCENE,
+        source: "ROM2/12/118.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_JEUNO,
+        scene: DYNAMIS_JEUNO_SCENE,
+        source: "ROM2/12/119.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_BEAUCEDINE,
+        scene: DYNAMIS_BEAUCEDINE_SCENE,
+        source: "ROM2/12/108.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_XARCABARD,
+        scene: DYNAMIS_XARCABARD_SCENE,
+        source: "ROM2/12/109.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_VALKURM,
+        scene: DYNAMIS_VALKURM_SCENE,
+        source: "ROM3/5/2.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_BUBURIMU,
+        scene: DYNAMIS_BUBURIMU_SCENE,
+        source: "ROM3/5/3.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_QUFIM,
+        scene: DYNAMIS_QUFIM_SCENE,
+        source: "ROM3/5/4.DAT",
+    },
+    Landscape {
+        area: DYNAMIS_TAVNAZIA,
+        scene: DYNAMIS_TAVNAZIA_SCENE,
+        source: "ROM3/5/5.DAT",
     },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
@@ -1729,6 +1781,28 @@ pub const VELUGANNON_PALACE: u16 = 177;
 pub const VELUGANNON_PALACE_SCENE: u64 = 0x37d9de8b61c0946c;
 pub const SHRINE_OF_RUAVITAU: u16 = 178;
 pub const SHRINE_OF_RUAVITAU_SCENE: u64 = 0x8fc59f5f0eff73b7;
+/// The ten original Dynamis areas (`crate::dynamis`).
+pub const DYNAMIS_AREAS: usize = 10;
+pub const DYNAMIS_SAN_DORIA: u16 = 185;
+pub const DYNAMIS_SAN_DORIA_SCENE: u64 = 0xd7a661f6a7997ef6;
+pub const DYNAMIS_BASTOK: u16 = 186;
+pub const DYNAMIS_BASTOK_SCENE: u64 = 0x5c15991e7a4df432;
+pub const DYNAMIS_WINDURST: u16 = 187;
+pub const DYNAMIS_WINDURST_SCENE: u64 = 0x7b48559195003d1c;
+pub const DYNAMIS_JEUNO: u16 = 188;
+pub const DYNAMIS_JEUNO_SCENE: u64 = 0xbf25a22c2bb51e89;
+pub const DYNAMIS_BEAUCEDINE: u16 = 134;
+pub const DYNAMIS_BEAUCEDINE_SCENE: u64 = 0xbd106f50fa8adf03;
+pub const DYNAMIS_XARCABARD: u16 = 135;
+pub const DYNAMIS_XARCABARD_SCENE: u64 = 0x32e33610e34493ce;
+pub const DYNAMIS_VALKURM: u16 = 39;
+pub const DYNAMIS_VALKURM_SCENE: u64 = 0xdd669a00b8fcc268;
+pub const DYNAMIS_BUBURIMU: u16 = 40;
+pub const DYNAMIS_BUBURIMU_SCENE: u64 = 0xe8f5fe24d2001f4a;
+pub const DYNAMIS_QUFIM: u16 = 41;
+pub const DYNAMIS_QUFIM_SCENE: u64 = 0x74909721efc8aa98;
+pub const DYNAMIS_TAVNAZIA: u16 = 42;
+pub const DYNAMIS_TAVNAZIA_SCENE: u64 = 0xc131a18b99595d3e;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1761,7 +1835,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 214);
+        assert_eq!(VERIFIED.len(), 224);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2161,6 +2235,7 @@ mod tests {
                 + DUNGEON_AREAS
                 + CLOISTER_AREAS
                 + PLAIN_AREAS
+                + DYNAMIS_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

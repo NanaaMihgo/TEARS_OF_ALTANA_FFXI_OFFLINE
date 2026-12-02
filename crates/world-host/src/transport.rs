@@ -4223,6 +4223,7 @@ mod tests {
                 conquest: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
+                dynamis: Default::default(),
                 amk: Default::default(),
                 asa: Default::default(),
                 quest_log: Default::default(),

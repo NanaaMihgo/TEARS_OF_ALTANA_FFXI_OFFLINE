@@ -667,8 +667,10 @@ mod tests {
         // re810: plus the level-75 overflow definition (7475); re839: and
         // its second (7875); re905: and its third (8275), for re904's and
         // re905's revision 17; revision 18: and a fourth (8675); revision
-        // 21 (the Sky's 428 level-75 rows): and a fifth (9075).
-        assert_eq!(field, levels.len() + 5);
+        // 21 (the Sky's 428 level-75 rows): and a fifth (9075); revision 24
+        // (the Dynamis areas' 1,978 level-75 rows): and a sixth and seventh
+        // (9475, 9875).
+        assert_eq!(field, levels.len() + 7);
         // re807: the quest monsters an event calls up (Fingerfilcher
         // Dradzad at 65, Cobraclaw Buchzvotch at 75); re842: the instance
         // battles' leaders (60, 75) and troops (60, 72, 75); re847:

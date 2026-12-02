@@ -313,8 +313,10 @@ impl Catalog {
             .any(|s| self.spawns.iter().any(|old| old.actor == s.actor))
             || self.definitions.len() + addition.definitions.len() > 1024
             // re756: the merged catalog holds every field spawn (5,080) beside
-            // the authored packets; one packet stays at most 4,096.
-            || self.spawns.len() + addition.spawns.len() > 32 * 1024
+            // the authored packets; one packet stays at most 4,096. Field
+            // spawn revision 24 (the Dynamis areas) takes the field spawns
+            // past 32,768, so the merged bound is 48 Ki.
+            || self.spawns.len() + addition.spawns.len() > 48 * 1024
         {
             return Err("Regional enemies overlap published definitions/spawns".into());
         }

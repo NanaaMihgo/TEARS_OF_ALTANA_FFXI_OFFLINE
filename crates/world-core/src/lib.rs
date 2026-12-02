@@ -47,6 +47,8 @@ pub mod bard_artifacts;
 pub mod bard_rewards;
 pub mod captured_recovery;
 pub mod collision;
+/// Dynamis: entry, the hour, the ejection, the hourglass and the currency.
+pub mod dynamis;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;

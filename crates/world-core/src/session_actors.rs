@@ -200,14 +200,19 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 | crate::warp_network::Role::Conflux(_)
                 | crate::warp_network::Role::Waypoint(_)
                 // A Field Manual or Grounds Tome.
-                | crate::warp_network::Role::Regime => SessionKind::Object,
+                | crate::warp_network::Role::Regime
+                // Dynamis's entry NPCs and Somnial Thresholds.
+                | crate::warp_network::Role::DynamisEntry(_)
+                | crate::warp_network::Role::DynamisThreshold(_) => SessionKind::Object,
                 crate::warp_network::Role::Overseer(..)
                 | crate::warp_network::Role::Teleporter(_)
                 | crate::warp_network::Role::AbysseaService(_)
                 // re839: a coalition's Task Delegator.
                 | crate::warp_network::Role::Coalition(_)
                 // A nation's gate or embassy guard (`conquest`).
-                | crate::warp_network::Role::Guard(_) => SessionKind::Figure,
+                | crate::warp_network::Role::Guard(_)
+                // A goblin of the hourglass (Dynamis).
+                | crate::warp_network::Role::DynamisVendor(_) => SessionKind::Figure,
             })
         })
         // re750: the towns' resident NPCs (`lsb_npcs::area_npcs`), which

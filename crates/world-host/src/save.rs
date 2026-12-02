@@ -642,6 +642,9 @@ pub struct SnapshotData {
     /// (`world_core::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     pub post75_abilities: world_core::post75_abilities::Record,
+    /// Dynamis progress (`world_core::dynamis`; kept beside the save,
+    /// `world_host::dynamis`).
+    pub dynamis: world_core::dynamis::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save, `crate::amk`).
     pub amk: world_core::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save, `crate::asa`).
@@ -4940,6 +4943,7 @@ impl Snapshot {
             conquest: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),
@@ -8615,6 +8619,7 @@ pub(crate) mod tests {
             conquest: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),

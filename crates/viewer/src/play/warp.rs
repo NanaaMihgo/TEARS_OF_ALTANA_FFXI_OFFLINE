@@ -67,6 +67,8 @@ impl PlayState {
                 Choice::Regime(_) => label,
                 // A conquest guard's row or a warp paid in conquest points.
                 Choice::Conquest(_) => label,
+                // A goblin's Prismatic Hourglass (Dynamis).
+                Choice::Dynamis(_) => label,
             }
         } else {
             self.warp_blocker(choice)

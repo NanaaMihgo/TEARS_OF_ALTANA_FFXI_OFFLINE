@@ -1450,6 +1450,16 @@ pub enum Item {
     LibationAbjuration = 1441,
     OblationAbjuration = 1442,
     Diorite = 2388,
+    /// Dynamis's ancient currency (`crate::dynamis`; LandSandBoat item ids).
+    TukukuWhiteshell = 1449,
+    LungoNangoJadeshell = 1450,
+    RimilalaStripeshell = 1451,
+    OrdelleBronzepiece = 1452,
+    MontiontSilverpiece = 1453,
+    RanperreGoldpiece = 1454,
+    OneByneBill = 1455,
+    OneHundredByneBill = 1456,
+    TenThousandByneBill = 1457,
     /// Carried as Brigandish Blade's call only: the engine has no weapon
     /// definition for it, so it is not equipped.
     Curtana = 16575,

@@ -96,12 +96,16 @@ enum Entry {
     /// re814: an area with no warp site: the arrival of the zone line that
     /// leads in (server frame x, y, z and rotation).
     ZoneLine([f32; 3], u8),
+    /// A Dynamis area: where its entry NPC places a character
+    /// (`world_core::dynamis`, LandSandBoat's `enterPos`), lowered onto the
+    /// floor below as a zone line's arrival.
+    Dynamis,
 }
-use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
+use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 72] = [
+const ZONES: [(u16, &str, &str, Entry); 82] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -605,6 +609,68 @@ const ZONES: [(u16, &str, &str, Entry); 72] = [
         "ruavitau",
         ZoneLine([351.996, -3.398, -160.002], 128),
     ),
+    // The ten original Dynamis areas at their entry NPCs' arrivals; no
+    // walking links (warp sites only).
+    (
+        land::DYNAMIS_SAN_DORIA,
+        "Dynamis - San d'Oria",
+        "dynamis-sandoria",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_BASTOK,
+        "Dynamis - Bastok",
+        "dynamis-bastok",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_WINDURST,
+        "Dynamis - Windurst",
+        "dynamis-windurst",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_JEUNO,
+        "Dynamis - Jeuno",
+        "dynamis-jeuno",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_BEAUCEDINE,
+        "Dynamis - Beaucedine",
+        "dynamis-beaucedine",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_XARCABARD,
+        "Dynamis - Xarcabard",
+        "dynamis-xarcabard",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_VALKURM,
+        "Dynamis - Valkurm",
+        "dynamis-valkurm",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_BUBURIMU,
+        "Dynamis - Buburimu",
+        "dynamis-buburimu",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_QUFIM,
+        "Dynamis - Qufim",
+        "dynamis-qufim",
+        Dynamis,
+    ),
+    (
+        land::DYNAMIS_TAVNAZIA,
+        "Dynamis - Tavnazia",
+        "dynamis-tavnazia",
+        Dynamis,
+    ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
 /// whose LandSandBoat start is a placeholder (`world_core::soa`'s
@@ -845,18 +911,31 @@ fn main() -> Result<(), String> {
                     .ok_or(format!("{name}: the warp arrival does not stand"))?;
                 (spawn, format!("warp arrival {}", site.label))
             }
-            ZoneLine(at, rot) => {
+            ZoneLine(..) | Dynamis => {
+                let (at, rot) = match bit {
+                    ZoneLine(at, rot) => (at, rot),
+                    _ => {
+                        let e = world_core::dynamis::entry_into(*ordinal)
+                            .ok_or("Missing Dynamis entry")?;
+                        let p = e.arrival.position;
+                        ([p.x, -p.y, p.z], dynamis_rot(e))
+                    }
+                };
                 // re814: the zone line's own arrival, on owned floor.
                 // ENGINE-AUTHORED: LandSandBoat's point stands 2.25 m above
                 // the owned floor of La Vaule [S] (0.0 there), beyond the
                 // arrival's 1.5 m step, so the point is lowered onto the
                 // floor straight below it (within 3 m).
+                // A Dynamis entry's point may stand up to the warp arrival's
+                // 1.5 m step below its floor (Dynamis - Tavnazia's, 0.79 m),
+                // as `warp_network::arrival` takes it at run time.
                 let mut point =
                     world_core::warp_network::server_point(*ordinal, at[0], at[1], at[2], rot);
+                let step = if bit == Dynamis { 1.5 } else { 0.5 };
                 let below = w
                     .ground(
                         Vec2::new(point.position.x, point.position.z),
-                        point.position.y + 0.5,
+                        point.position.y + step,
                     )
                     .filter(|g| point.position.y - g.height <= 3. && g.normal.y > 0.7)
                     .ok_or(format!("{name}: the zone line arrival has no floor"))?;
@@ -1030,4 +1109,14 @@ fn main() -> Result<(), String> {
         graph.services().len()
     );
     Ok(())
+}
+
+/// The server facing of a Dynamis entry's arrival (its table row).
+fn dynamis_rot(e: &world_core::dynamis::Entry) -> u8 {
+    (0..=255u8)
+        .find(|r| {
+            let h = world_core::warp_network::server_heading(*r);
+            (h - e.arrival.heading).abs() < 1e-4
+        })
+        .unwrap_or(0)
 }

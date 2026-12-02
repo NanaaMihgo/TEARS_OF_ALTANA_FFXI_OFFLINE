@@ -28,6 +28,9 @@
 # The Sea's items (world_core::sea): the organs, chips and tissue its field monsters drop
 # and the Virtues, Deeds and Vices of the Jailers' chains, added from item_basic at the
 # same commit.
+# Dynamis's ancient currency (world_core::dynamis: the whiteshells, bronzepieces
+# and byne bills, singles, hundreds and ten-thousands) added from item_basic at
+# the same commit.
 129	imperial_standard	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE
 181	san_dorian_flag	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE
 494	quadav_augury_shell	1	79	MYSTERY_BOX,NOAUCTION,NODELIVERY,RARE
@@ -330,6 +333,15 @@
 1442	oblation_abjuration	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX
 1443	pinch_of_dried_mugwort	12	700	MYSTERY_BOX
 1446	lacquer_tree_log	12	3500	MYSTERY_BOX
+1449	tukuku_whiteshell	99	0	MYSTERY_BOX,NOSALE
+1450	lungo-nango_jadeshell	99	0	MYSTERY_BOX,NOSALE
+1451	rimilala_stripeshell	99	0	NOSALE
+1452	ordelle_bronzepiece	99	0	MYSTERY_BOX,NOSALE
+1453	montiont_silverpiece	99	0	MYSTERY_BOX,NOSALE
+1454	ranperre_goldpiece	99	0	NOSALE
+1455	one_byne_bill	99	0	MYSTERY_BOX,NOSALE
+1456	one_hundred_byne_bill	99	0	MYSTERY_BOX,NOSALE
+1457	ten_thousand_byne_bill	99	0	NOSALE
 1465	slab_of_granite	12	2650	MYSTERY_BOX
 1473	high-quality_scorpion_shell	12	3420	MYSTERY_BOX
 1476	bag_of_xhifhut_strings	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE
