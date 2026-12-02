@@ -832,6 +832,17 @@ pub enum Kind {
     TreasureFound(u16),
     /// An orb battlefield's event (`crate::bcnm`).
     OrbBattlefield(crate::bcnm::Event),
+    /// A defeat counted toward the training regime (`crate::regimes`): the
+    /// slot's new count and what it needs.
+    RegimeProgress {
+        killed: u8,
+        needed: u8,
+    },
+    /// The training regime is complete: the experience it gave (its gil
+    /// follows as `EnemyGil`).
+    RegimeComplete {
+        exp: u32,
+    },
 }
 impl Kind {
     /// re847: a reward line (a title earned, an item reward given or
@@ -1489,6 +1500,13 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 }
             }
             Self::OrbBattlefield(event) => event.line(),
+            Self::RegimeProgress { killed, needed } => {
+                format!("Training regime: {killed}/{needed} defeated.")
+            }
+            Self::RegimeComplete { exp: 0 } => "Training regime complete!".into(),
+            Self::RegimeComplete { exp } => {
+                format!("Training regime complete! You gain {exp} experience points.")
+            }
             Self::TreasureFound(item) => format!(
                 "Obtained: {}.",
                 crate::inventory::Item::decode(u32::from(item))

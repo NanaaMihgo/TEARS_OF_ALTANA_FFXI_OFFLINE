@@ -1,0 +1,771 @@
+# Tears of Altana Offline: Fields and Grounds of Valor training regimes (world_core::regimes).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/globals/regimes.lua
+# (regimeInfo: each zone's pages), the xi.regime.checkRegime lines of
+# scripts/zones/*/mobs/*.lua (which monster counts toward which regime and
+# slot), sql/npc_list.sql (the Field_Manual and Grounds_Tome rows) and
+# scripts/enum/zone.lua (names to numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: only the zones the engine builds (world_core::landscapes::VERIFIED);
+# a slot's monsters cut to the names the engine's field monsters of the zone
+# carry (content/npc/field-spawns.tsv), and a page dropped when a slot keeps
+# none (28 pages: one in South Gustaberg and one in the Western Altepa Desert,
+# the rest the deeper Grounds pages of the dungeons). Pages keep their
+# LandSandBoat number. Monster names are spelled with spaces. The book id
+# column is ENGINE-AUTHORED from the owned client: a zone's books in id order
+# are its owned entity rows named "Field Manual" or "Grounds Tome" in id order
+# (LandSandBoat's ids are off by a few rows in most zones; its places are
+# kept).
+# Left out: tabs and everything bought with them (field support, ciphers),
+# repeating regimes, the daily limit on the gil, the Grounds' prowesses and
+# repeat bonus, elite training, the Rhapsody in White discount, and the
+# regime zones the engine does not build.
+# Rows:
+#   book  zone  fields|grounds  id(hex)  x  y  z  rot
+#     a Field Manual or Grounds Tome (server frame: y is down; rot 0-255).
+#   page  zone  page  regime  low  high  reward
+#     a page: its number, LandSandBoat's regime id, the level range and the
+#     reward (gil, and as much experience).
+#   target  regime  count  name|name...
+#     one slot of the page above: how many to defeat and the monsters that
+#     count (up to four slots a page).
+book	100	fields	010642dc	-163.752	-60.000	295.530	217
+book	100	fields	010642dd	-450.649	-19.800	-223.387	126
+page	100	1	1	1	6	270
+target	1	6	Carrion Worm|Tunnel Worm
+page	100	2	2	2	6	285
+target	2	6	Forest Hare
+page	100	3	3	4	7	300
+target	3	5	Scarab Beetle
+target	3	1	Forest Funguar
+page	100	4	4	4	8	315
+target	4	4	Orcish Fodder|Orcish Grappler|Orcish Mesmerizer
+target	4	2	Scarab Beetle
+page	100	5	56	4	8	330
+target	56	6	Wild Sheep
+target	56	1	Goblin Digger|Goblin Weaver
+book	101	fields	01065272	84.802	-59.906	240.052	162
+book	101	fields	01065273	283.348	-16.548	-255.910	183
+page	101	1	64	1	5	270
+target	64	6	Pugil
+page	101	2	65	2	5	285
+target	65	6	Carrion Worm
+page	101	3	66	2	6	300
+target	66	7	Forest Hare
+page	101	4	67	3	6	315
+target	67	4	Orcish Fodder|Orcish Grappler|Orcish Mesmerizer
+target	67	2	Forest Funguar
+page	101	5	68	4	8	330
+target	68	4	Wild Sheep
+target	68	2	Scarab Beetle
+book	102	fields	010662a1	-576.994	-4.033	661.371	148
+book	102	fields	010662a2	437.557	23.999	3.054	63
+page	102	1	5	8	12	330
+target	5	3	Strolling Sapling
+target	5	3	Huge Wasp
+page	102	2	69	11	13	360
+target	69	3	Mad Sheep
+target	69	5	Akbaba
+page	102	3	6	12	13	390
+target	6	8	Grass Funguar
+page	102	4	70	11	14	420
+target	70	5	Mad Sheep
+target	70	3	Thickshell
+page	102	5	71	10	15	450
+target	71	5	Acro Bat|Gale Bats|Plague Bats|Poison Bat
+target	71	3	Grass Funguar|Poison Funguar|Tumbling Truffle
+book	103	fields	0106728a	133.164	-7.463	96.594	149
+book	103	fields	0106728b	754.167	-8.858	388.238	122
+book	103	fields	0106728c	905.900	-0.638	-410.649	142
+page	103	1	7	15	19	475
+target	7	7	Hill Lizard
+target	7	1	Sand Hare
+page	103	2	8	15	22	500
+target	8	6	Snipper
+target	8	2	Hill Lizard
+page	103	3	9	18	23	525
+target	9	5	Damselfly
+target	9	3	Snipper
+page	103	4	10	20	23	550
+target	10	4	Brutal Sheep
+target	10	4	Damselfly
+page	103	5	57	22	25	575
+target	57	4	Thread Leech
+target	57	2	Goblin Ambusher|Goblin Bounty Hunter|Goblin Butcher|Goblin Digger|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Tinkerer
+book	104	fields	010682ae	65.273	0.398	-14.112	60
+book	104	fields	010682af	-560.862	-0.444	-445.029	0
+page	104	1	58	15	18	480
+target	58	8	Wandering Sapling
+target	58	2	Screamer
+page	104	2	11	21	22	540
+target	11	9	Forest Leech
+page	104	3	12	21	23	570
+target	12	8	Stag Beetle
+target	12	1	Forest Leech
+page	104	4	13	22	25	600
+target	13	7	Jugner Funguar
+target	13	2	Stag Beetle
+page	104	5	14	24	25	630
+target	14	6	Jugner Funguar
+target	14	3	Forest Tiger
+book	105	fields	0106923c	-413.391	-9.197	-227.871	159
+book	105	fields	0106923d	438.355	8.932	-141.327	180
+page	105	1	72	23	26	630
+target	72	5	Stalking Sapling
+target	72	2	May Fly
+page	105	2	73	23	28	650
+target	73	5	Stalking Sapling
+target	73	2	Ba
+page	105	3	15	25	28	670
+target	15	4	May Fly
+target	15	3	Ba
+page	105	4	74	26	32	700
+target	74	5	Sabertooth Tiger
+target	74	2	Goblin Bounty Hunter|Goblin Digger|Goblin Furrier|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Pathfinder|Goblin Shaman|Goblin Smithy
+target	74	2	Orcish Beastrider|Orcish Brawler|Orcish Cursemaker|Orcish Fighter|Orcish Impaler|Orcish Nightraider|Orcish Serjeant
+page	105	5	75	31	32	730
+target	75	9	Sabertooth Tiger
+book	106	fields	0106a2cd	625.019	-1.045	316.154	56
+book	106	fields	0106a2ce	-596.486	40.213	57.049	28
+book	106	fields	0106a2cf	166.759	-0.438	693.964	255
+page	106	1	16	1	6	270
+target	16	6	Stone Eater|Tunnel Worm
+page	106	2	17	3	6	285
+target	17	6	Maneating Hornet
+page	106	3	18	3	7	300
+target	18	5	Vulture
+target	18	1	Walking Sapling
+page	106	4	19	3	8	315
+target	19	4	Amber Quadav|Amethyst Quadav|Young Quadav
+target	19	2	Rock Lizard
+page	106	5	59	3	8	330
+target	59	3	Amber Quadav|Amethyst Quadav|Young Quadav
+target	59	4	Ornery Sheep
+book	107	fields	0106b2b9	550.415	-0.933	-315.455	196
+book	107	fields	0106b2ba	49.825	-0.411	-457.071	234
+page	107	1	76	1	6	270
+target	76	6	Huge Hornet|Maneating Hornet
+page	107	2	77	2	5	285
+target	77	7	Stone Eater
+page	107	3	78	3	6	300
+target	78	3	Vulture
+target	78	3	Walking Sapling
+page	107	4	79	3	6	315
+target	79	7	Goblin Digger|Goblin Thug|Goblin Weaver
+book	108	fields	0106c249	-285.839	-48.539	-421.089	105
+book	108	fields	0106c24a	203.023	23.999	283.554	61
+page	108	1	81	8	11	340
+target	81	4	Strolling Sapling
+target	81	2	Huge Wasp
+page	108	2	82	9	12	360
+target	82	4	Huge Wasp
+target	82	2	Highlander Lizard|Mist Lizard
+page	108	3	20	10	12	330
+target	20	3	Rock Eater
+target	20	3	Highlander Lizard|Mist Lizard
+page	108	4	83	9	15	380
+target	83	6	Amber Quadav|Amethyst Quadav|Greater Quadav|Onyx Quadav|Veteran Quadav|Young Quadav
+page	108	5	84	12	14	400
+target	84	2	Goblin Ambusher
+target	84	2	Goblin Tinkerer
+target	84	2	Goblin Butcher
+book	109	fields	0106d2a2	477.439	24.648	419.927	29
+book	109	fields	0106d2a3	-536.418	24.999	-632.179	247
+page	109	1	21	20	21	540
+target	21	9	Gadfly
+page	109	2	22	20	22	570
+target	22	8	Thread Leech
+target	22	1	Gadfly
+page	109	3	23	21	23	600
+target	23	7	Carnivorous Crawler
+target	23	2	Thread Leech
+page	109	4	24	22	25	630
+target	24	6	Marsh Funguar
+target	24	3	Carnivorous Crawler
+page	109	5	60	22	25	660
+target	60	5	Brass Quadav|Copper Quadav|Greater Quadav|Old Quadav|Onyx Quadav|Veteran Quadav
+target	60	4	Marsh Funguar
+target	60	1	Goobbue|Jolly Green
+book	110	fields	0106e25a	-93.268	-1.614	-903.464	166
+book	110	fields	0106e25b	200.404	24.256	489.175	114
+page	110	1	85	25	26	670
+target	85	5	Death Wasp
+target	85	2	Poison Leech
+page	110	2	25	25	28	690
+target	25	4	Death Wasp
+target	25	3	Berry Grub
+page	110	3	86	26	32	710
+target	86	6	Berry Grub
+target	86	2	Goblin Digger|Goblin Furrier|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Pathfinder
+page	110	4	87	27	33	740
+target	87	6	Berry Grub
+target	87	2	Brass Quadav|Bronze Quadav|Copper Quadav|Old Quadav|Silver Quadav|Zircon Quadav
+page	110	5	88	36	37	800
+target	88	5	Ochu
+book	111	fields	0106f19a	-25.207	-59.324	-123.423	34
+book	111	fields	0106f19b	105.000	-20.250	146.000	192
+book	111	fields	0106f19c	254.000	-0.250	-15.000	128
+book	111	fields	0106f19d	-335.000	-100.250	146.000	192
+page	111	1	46	34	38	810
+target	46	9	Tundra Tiger
+target	46	2	Goblin Furrier|Goblin Pathfinder|Goblin Poacher|Goblin Reaper|Goblin Robber|Goblin Shaman|Goblin Smithy|Goblin Trader
+page	111	2	47	34	39	855
+target	47	8	Tundra Tiger
+target	47	3	Living Statue
+page	111	3	48	37	42	900
+target	48	7	Bat Eye
+target	48	4	Living Statue
+page	111	4	49	37	43	945
+target	49	6	Goblin Furrier|Goblin Pathfinder|Goblin Poacher|Goblin Reaper|Goblin Robber|Goblin Shaman|Goblin Smithy|Goblin Trader
+target	49	4	Bat Eye
+target	49	1	Living Statue
+page	111	5	50	40	43	990
+target	50	5	Cold Gigas|Rime Gigas|Sleet Gigas|Snow Gigas
+target	50	4	Goblin Furrier|Goblin Pathfinder|Goblin Poacher|Goblin Reaper|Goblin Robber|Goblin Shaman|Goblin Smithy|Goblin Trader
+target	50	2	Bat Eye
+book	112	fields	0107017d	200.884	-23.895	-205.316	177
+book	112	fields	0107017e	571.209	-1.108	-262.822	157
+page	112	1	51	42	46	900
+target	51	9	Lost Soul
+target	51	3	Etemmu
+page	112	2	52	42	45	950
+target	52	8	Lost Soul
+target	52	4	Cursed Weapon
+page	112	3	53	42	48	1000
+target	53	7	Evil Eye
+target	53	4	Lost Soul
+target	53	1	Cursed Weapon
+page	112	4	54	42	48	1050
+target	54	6	Blizzard Gigas|Frost Gigas|Graupel Gigas|Hail Gigas
+target	54	4	Evil Eye
+target	54	2	Lost Soul
+page	112	5	55	45	52	1100
+target	55	5	Demon Knight|Demon Pawn|Demon Warlock|Demon Wizard
+target	55	4	Blizzard Gigas|Frost Gigas|Graupel Gigas|Hail Gigas
+target	55	3	Evil Eye
+book	113	fields	010711c8	-187.696	8.078	-70.850	129
+book	113	fields	010711c9	198.843	-0.253	377.029	70
+page	113	1	104	62	66	1300
+target	104	4	Beach Bunny
+target	104	4	Sand Lizard
+page	113	2	105	64	68	1320
+target	105	4	Robber Crab
+target	105	5	Goblin Alchemist|Goblin Bandit|Goblin Mercenary|Goblin Shepherd
+page	113	3	106	64	69	1340
+target	106	4	Robber Crab
+target	106	5	Velociraptor
+page	113	4	107	66	74	1390
+target	107	7	Velociraptor
+target	107	3	Sand Cockatrice
+page	113	5	108	71	79	1450
+target	108	4	Sand Cockatrice
+target	108	5	Greater Manticore
+book	114	fields	010721f0	472.690	-1.165	-63.307	66
+book	114	fields	010721f1	-259.317	8.527	-260.421	149
+book	114	fields	010721f2	-64.828	3.949	232.528	120
+page	114	1	109	30	34	810
+target	109	10	Giant Spider
+page	114	2	110	35	40	830
+target	110	3	Antican Auxiliarius
+target	110	1	Antican Faber
+target	110	7	Sand Beetle
+page	114	3	111	35	44	870
+target	111	3	Antican Funditor
+target	111	1	Antican Faber
+target	111	7	Desert Dhalmel
+page	114	4	112	44	49	950
+target	112	5	Antican Decurio
+target	112	2	Antican Sagittarius
+target	112	2	Antican Speculator
+target	112	1	Lesser Manticore
+page	114	5	113	45	49	970
+target	113	3	Goblin Poacher
+target	113	3	Goblin Robber
+target	113	2	Goblin Reaper
+target	113	1	Lesser Manticore
+book	115	fields	01073253	289.632	-4.864	-5.926	78
+book	115	fields	01073254	147.968	-0.647	-313.836	227
+book	115	fields	01073255	-9.975	-12.375	322.987	0
+page	115	1	26	1	5	270
+target	26	6	Mandragora|Tiny Mandragora
+page	115	2	27	2	5	285
+target	27	6	Savanna Rarab
+page	115	3	28	3	8	300
+target	28	5	Crawler
+target	28	1	Carrion Crow
+page	115	4	29	4	8	315
+target	29	4	Yagudo Acolyte|Yagudo Initiate|Yagudo Scribe
+target	29	2	Crawler
+page	115	5	61	4	8	330
+target	61	4	Yagudo Acolyte|Yagudo Initiate|Yagudo Scribe
+target	61	2	Bumblebee|Giant Bee
+book	116	fields	010742cb	-108.115	-4.649	-526.442	103
+book	116	fields	010742cc	-400.403	-25.063	608.558	189
+book	116	fields	010742cd	384.000	-13.250	94.000	0
+page	116	1	89	1	6	270
+target	89	6	Mandragora|Tiny Mandragora
+page	116	2	90	1	8	285
+target	90	6	Bumblebee|Giant Bee
+page	116	3	91	2	6	300
+target	91	6	Savanna Rarab
+page	116	4	92	3	6	315
+target	92	4	River Crab
+target	92	2	Crawler
+page	116	5	93	3	6	330
+target	93	4	Carrion Crow
+target	93	3	Crawler
+book	117	fields	01075276	-88.305	46.963	-720.889	126
+book	117	fields	01075277	117.676	39.999	358.262	253
+book	117	fields	01075278	319.094	-16.983	-88.081	56
+page	117	1	30	7	12	330
+target	30	3	Strolling Sapling
+target	30	3	Killer Bee
+page	117	2	31	11	13	450
+target	31	8	Akbaba
+page	117	3	94	7	11	315
+target	94	4	Canyon Rarab
+target	94	2	Pygmaioi
+page	117	4	95	8	12	370
+target	95	3	Pygmaioi
+target	95	3	Killer Bee
+page	117	5	96	12	16	475
+target	96	3	Canyon Crawler
+target	96	4	Wild Dhalmel
+book	118	fields	01076292	-474.500	-32.206	47.284	61
+book	118	fields	01076293	147.125	-1.017	-185.507	117
+page	118	1	32	15	19	475
+target	32	7	Sylvestre
+target	32	1	Mighty Rarab
+page	118	2	33	15	23	500
+target	33	6	Carnivorous Crawler
+target	33	2	Sylvestre
+page	118	3	34	20	24	525
+target	34	5	Bull Dhalmel
+target	34	3	Carnivorous Crawler
+page	118	4	35	21	24	550
+target	35	4	Poison Leech
+target	35	4	Bull Dhalmel
+page	118	5	62	22	27	575
+target	62	4	Shoal Pugil
+target	62	3	Goblin Ambusher|Goblin Bounty Hunter|Goblin Butcher|Goblin Digger|Goblin Mugger|Goblin Tinkerer
+book	119	fields	0107728e	-298.685	17.047	425.156	219
+book	119	fields	0107728f	-124.532	-25.108	-590.308	213
+book	119	fields	01077290	609.155	-33.182	256.742	242
+page	119	1	36	20	21	540
+target	36	9	Crane Fly
+page	119	2	37	20	22	570
+target	37	8	Hill Lizard
+target	37	1	Crane Fly
+page	119	3	38	21	23	600
+target	38	7	Stag Beetle
+target	38	2	Hill Lizard
+page	119	4	39	22	25	630
+target	39	6	Daggerclaw Dracos|Raptor
+target	39	3	Stag Beetle
+page	119	5	63	25	27	660
+target	63	3	Coeurl|Patripatan
+target	63	5	Boggart
+book	120	fields	0107820f	472.422	-8.864	-440.169	125
+book	120	fields	01078210	-458.391	0.918	359.792	227
+page	120	1	40	25	28	690
+target	40	4	Hill Lizard
+target	40	3	Diving Beetle
+page	120	2	97	26	32	710
+target	97	4	Sauromugue Skink
+target	97	4	Goblin Bounty Hunter|Goblin Digger|Goblin Furrier|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Pathfinder|Goblin Shaman|Goblin Smithy
+page	120	3	98	26	34	710
+target	98	2	Champaign Coeurl
+target	98	5	Goblin Bounty Hunter|Goblin Digger|Goblin Furrier|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Pathfinder|Goblin Shaman|Goblin Smithy
+page	120	4	99	27	33	730
+target	99	3	Sauromugue Skink
+target	99	5	Yagudo Herald|Yagudo Interrogator|Yagudo Oracle|Yagudo Priest|Yagudo Theologist|Yagudo Votary
+page	120	5	100	36	38	770
+target	100	5	Tabar Beak
+target	100	3	Blighting Brand|Evil Weapon
+book	123	fields	0107b278	-224.526	-0.298	497.211	42
+book	123	fields	0107b279	-236.903	0.000	-403.785	64
+book	123	fields	0107b27a	-457.094	8.102	-38.796	243
+book	123	fields	0107b27b	380.648	20.113	348.324	12
+page	123	1	124	30	35	820
+target	124	4	Yuhtunga Mandragora
+target	124	5	Ivory Lizard
+page	123	2	125	32	37	840
+target	125	7	Death Jacket
+target	125	4	Goblin Digger|Goblin Furrier|Goblin Poacher|Goblin Reaper|Goblin Robber|Goblin Smithy
+page	123	3	126	34	36	860
+target	126	10	Mischievous Micholas|Young Opo-opo
+page	123	4	127	34	38	880
+target	127	4	Creek Sahagin|Stream Sahagin
+target	127	6	Makara
+page	123	5	128	34	41	920
+target	128	4	Mischievous Micholas|Young Opo-opo
+target	128	6	Soldier Crawler
+book	124	fields	0107c245	194.933	0.000	-83.997	157
+book	124	fields	0107c246	-280.777	0.267	-152.416	50
+book	124	fields	0107c247	-272.773	6.644	142.934	193
+page	124	1	129	35	39	840
+target	129	3	White Lizard
+target	129	6	Goblin Bouncer|Goblin Digger|Goblin Hunter|Goblin Pathfinder|Goblin Poacher|Goblin Reaper|Goblin Robber|Goblin Shaman|Goblin Smithy|Goblin Trader
+page	124	2	130	35	40	880
+target	130	3	Yhoator Mandragora
+target	130	6	Yhoator Wasp
+page	124	3	131	40	44	920
+target	131	10	Young Opo-opo
+page	124	4	132	40	46	940
+target	132	7	Worker Crawler
+target	132	3	Young Opo-opo
+page	124	5	133	45	49	1000
+target	133	10	Hoar-knuckled Rimberry|Tonberry Chopper|Tonberry Creeper|Tonberry Hexer|Tonberry Jinxer|Tonberry Shadower
+book	125	fields	0107d246	446.106	-1.824	353.842	189
+book	125	fields	0107d247	-216.138	-11.805	102.130	41
+book	125	fields	0107d248	-113.032	-2.101	-474.046	65
+page	125	1	134	40	45	920
+target	134	7	Desert Spider
+target	134	3	Antican Essedarius
+page	125	3	136	47	53	1020
+target	136	10	Desert Beetle
+target	136	1	Cactuar
+page	125	4	137	51	56	1080
+target	137	2	Goblin Bouncer|Goblin Digger|Goblin Enchanter|Goblin Hunter|Goblin Welldigger
+target	137	8	Tulwar Scorpion
+page	125	5	138	54	58	1140
+target	138	4	Antican Secutor
+target	138	6	Antican Lanista
+book	126	fields	0107e1d4	-257.517	-20.000	299.657	65
+book	126	fields	0107e1d5	179.180	-20.791	-25.059	56
+page	126	1	41	26	29	630
+target	41	9	Clipper
+target	41	1	Land Worm
+page	126	2	42	26	29	665
+target	42	8	Clipper
+target	42	2	Seeker Bats
+page	126	3	43	28	29	700
+target	43	7	Greater Pugil
+target	43	3	Clipper
+page	126	4	44	28	30	735
+target	44	6	Giant Ascetic|Giant Hunter|Giant Ranger|Giant Trapper
+target	44	4	Greater Pugil
+page	126	5	45	28	34	770
+target	45	5	Acrophies
+target	45	4	Giant Ascetic|Giant Hunter|Giant Ranger|Giant Trapper
+target	45	1	Greater Pugil
+book	128	fields	0108005b	-160.565	-8.283	23.096	192
+book	128	fields	0108005c	136.458	-8.431	-76.994	139
+page	128	1	139	66	72	1220
+target	139	5	Velociraptor
+target	139	2	Peryton
+page	128	2	140	66	74	1260
+target	140	5	Velociraptor
+target	140	1	Valley Manticore
+page	128	3	141	69	74	1300
+target	141	4	Peryton
+target	141	1	Valley Manticore
+book	157	grounds	0109d187	16.856	-48.000	-41.302	123
+book	157	grounds	0109d188	16.367	-76.125	-40.372	129
+book	157	grounds	0109d189	-491.117	-105.999	90.364	154
+book	157	grounds	0109d18a	-495.262	-128.000	-37.750	127
+page	157	1	782	25	34	1090
+target	782	4	Goblin Furrier|Goblin Pathfinder|Goblin Shaman|Goblin Smithy
+target	782	3	Big Bat|Mold Bats|Stirge|Tower Bats
+page	157	2	783	25	34	1090
+target	783	4	Giant Gatekeeper|Giant Guard|Giant Lobber|Giant Sentry|Gigas Jailer|Gigas Kettlemaster|Gigas Quarrier|Gigas Wallwatcher
+target	783	3	Big Bat|Mold Bats|Stirge|Tower Bats
+page	157	3	784	30	34	1290
+target	784	4	Goblin Furrier|Goblin Pathfinder|Goblin Shaman|Goblin Smithy
+target	784	4	Giant Gatekeeper|Giant Guard|Giant Lobber|Giant Sentry|Gigas Jailer|Gigas Kettlemaster|Gigas Quarrier|Gigas Wallwatcher
+book	158	grounds	0109e0b4	-344.454	-144.003	75.322	10
+book	158	grounds	0109e0b5	272.758	19.024	29.514	229
+book	158	grounds	0109e0b6	-358.745	-175.455	-44.257	155
+page	158	1	785	34	35	1010
+target	785	6	Gigas Bonecutter|Gigas Spirekeeper|Gigas Stonemason|Gigas Torturer
+page	158	2	786	62	69	1520
+target	786	2	Jotunn Wallkeeper
+target	786	2	Jotunn Gatekeeper
+target	786	2	Dire Bat|Incubus Bats
+page	158	3	787	62	69	1520
+target	787	2	Jotunn Hallkeeper
+target	787	2	Jotunn Wildkeeper
+target	787	2	Dire Bat|Incubus Bats
+page	158	4	788	65	69	1540
+target	788	2	Jotunn Gatekeeper
+target	788	2	Jotunn Hallkeeper
+target	788	2	Demonic Doll|Magic Urn
+page	158	5	789	65	69	1540
+target	789	2	Jotunn Wildkeeper
+target	789	2	Jotunn Wallkeeper
+target	789	2	Demonic Doll|Magic Urn
+book	159	grounds	0109f224	197.657	0.000	23.259	192
+book	159	grounds	0109f225	-78.932	-7.999	57.224	61
+book	159	grounds	0109f226	223.304	-8.000	282.430	4
+book	159	grounds	0109f227	417.000	2.499	226.294	122
+book	159	grounds	0109f228	-69.000	-9.000	-97.000	192
+page	159	1	790	51	57	1450
+target	790	3	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	790	3	Temple Bee|Wespe
+page	159	2	791	51	57	1450
+target	791	4	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	791	2	Rumble Crawler
+page	159	3	792	51	57	1450
+target	792	4	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	792	2	Temple Opo-opo
+page	159	4	793	61	63	1630
+target	793	3	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	793	3	Temple Bee
+page	159	5	794	61	67	1650
+target	794	3	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	794	3	Hover Tank
+page	159	6	795	61	68	1660
+target	795	3	Tonberry Cutter|Tonberry Dismayer|Tonberry Harrier|Tonberry Maledictor|Tonberry Pursuer|Tonberry Stabber|Tonberry Stalker
+target	795	3	Iron Maiden
+book	166	grounds	010a60e3	-143.397	3.595	-278.222	128
+book	166	grounds	010a60e4	280.874	-66.553	263.703	192
+book	166	grounds	010a60e5	-55.851	-6.072	-62.168	0
+page	166	1	602	3	5	270
+target	602	4	Wind Bats
+target	602	1	Blade Bat
+page	166	2	603	25	30	930
+target	603	5	Seeker Bats
+target	603	1	Ooze
+page	166	3	604	26	30	860
+target	604	4	Goblin Mugger
+target	604	2	Goblin Gambler
+page	166	4	605	26	30	860
+target	605	4	Goblin Leecher
+target	605	2	Goblin Gambler
+page	166	5	606	30	34	970
+target	606	4	Stirge
+target	606	2	Hecteyes
+book	167	grounds	010a7150	-27.954	0.020	25.377	128
+book	167	grounds	010a7151	-59.703	-0.033	-256.162	227
+book	167	grounds	010a7152	-156.500	15.999	-216.500	192
+page	167	1	610	52	54	1110
+target	610	5	Dark Aspic
+page	167	2	611	52	59	1320
+target	611	4	Funnel Bats
+target	611	2	Werebat
+page	167	3	612	56	63	1430
+target	612	5	Garm|Hecatomb Hound
+target	612	1	Haunt
+page	167	4	613	65	68	2050
+target	613	9	Bloodsucker
+book	172	grounds	010ac078	-15.043	0.000	6.814	192
+page	172	1	626	1	3	90
+target	626	3	Ding Bats
+page	172	2	627	2	4	110
+target	627	3	River Crab
+book	173	grounds	010ad1b7	441.765	-30.894	183.887	190
+book	173	grounds	010ad1b8	210.305	-1.698	69.487	71
+book	173	grounds	010ad1b9	-107.908	-1.790	52.335	177
+book	173	grounds	010ad1ba	-343.546	-5.490	144.155	126
+page	173	1	727	20	26	780
+target	727	2	Land Worm
+target	727	4	Seeker Bats
+page	173	2	728	22	30	870
+target	728	3	Seeker Bats
+target	728	3	Combat
+page	173	3	729	23	31	950
+target	729	4	Huge Spider
+target	729	2	Jelly
+page	173	4	730	28	31	980
+target	730	6	Thread Leech
+page	173	5	731	29	33	930
+target	731	3	Clipper
+target	731	3	Greater Pugil
+page	173	6	732	30	33	770
+target	732	4	Bogy
+page	173	7	733	35	37	1030
+target	733	6	Gigas Foreman|Gigas Stonecarrier|Gigas Stonegrinder|Gigas Stonemason
+book	174	grounds	010ae195	-19.600	-20.931	-228.814	229
+book	174	grounds	010ae196	25.676	-11.612	9.125	13
+book	174	grounds	010ae197	161.163	9.049	15.612	48
+book	174	grounds	010ae198	40.706	-10.796	255.839	78
+page	174	1	735	60	64	1440
+target	735	3	Robber Crab
+target	735	3	Sand Lizard
+page	174	2	736	60	66	1480
+target	736	5	Robber Crab
+target	736	1	Haunt
+page	174	3	737	60	66	1380
+target	737	3	Cave Worm
+target	737	3	Recluse Spider
+page	174	4	738	60	67	1550
+target	738	4	Robber Crab
+target	738	2	Sabotender Sediendo
+page	174	5	739	63	69	1410
+target	739	3	Kuftal Digger
+target	739	3	Recluse Spider
+page	174	6	740	65	69	1540
+target	740	3	Deinonychus
+target	740	3	Goblin Alchemist|Goblin Bandit|Goblin Mercenary|Goblin Tamer
+page	174	7	741	77	80	1660
+target	741	3	Ovinnik
+target	741	3	Greater Cockatrice
+book	184	grounds	010b8160	455.941	0.012	-50.598	144
+book	184	grounds	010b8161	496.026	-16.000	62.892	124
+book	184	grounds	010b8162	543.405	-32.000	46.965	1
+page	184	1	777	25	30	900
+target	777	3	Ancient Bat|Seeker Bats
+target	777	3	Goblin Gambler|Goblin Leecher|Goblin Mugger
+page	184	2	778	25	30	900
+target	778	3	Ancient Bat|Seeker Bats
+target	778	3	Giant Gatekeeper|Giant Guard|Giant Lobber|Giant Sentry|Gigas Butcher|Gigas Hallwatcher|Gigas Punisher|Gigas Sculptor
+page	184	3	779	25	30	930
+target	779	3	Ancient Bat|Seeker Bats
+target	779	3	Chaos Idol
+page	184	4	780	25	32	980
+target	780	4	Ancient Bat|Seeker Bats
+target	780	2	Bogy
+page	184	5	781	25	35	940
+target	781	4	Ancient Bat|Seeker Bats
+target	781	2	Magic Pot|Magic Urn
+book	190	grounds	010be1ff	-118.980	0.000	251.677	0
+book	190	grounds	010be200	62.232	6.750	289.100	0
+book	190	grounds	010be201	38.000	2.999	-27.000	0
+book	190	grounds	010be202	-97.621	6.406	-136.834	192
+page	190	1	631	3	8	380
+target	631	3	Mouse Bat
+target	631	3	Goblin Ambusher|Goblin Butcher|Goblin Gambler|Goblin Leecher|Goblin Mugger|Goblin Thug|Goblin Tinkerer|Goblin Weaver
+page	190	2	632	5	11	420
+target	632	4	Stone Eater
+target	632	2	Wind Bats
+page	190	3	633	12	16	610
+target	633	2	Goblin Ambusher
+target	633	2	Goblin Tinkerer
+target	633	2	Goblin Butcher
+page	190	4	634	14	17	590
+target	634	3	Plague Bats
+target	634	3	Rock Eater
+page	190	5	635	21	23	864
+target	635	2	Goblin Mugger
+target	635	2	Goblin Leecher
+target	635	2	Goblin Gambler
+book	193	grounds	010c11cc	-99.632	0.084	657.560	134
+book	193	grounds	010c11cd	-47.656	28.859	-25.299	134
+page	193	1	655	18	21	730
+target	655	3	Stalking Sapling
+target	655	3	Thread Leech
+page	193	2	656	21	27	840
+target	656	4	Fly Agaric
+target	656	2	Shrieker
+page	193	4	658	23	26	850
+target	658	3	Seeker Bats
+target	658	3	Vorpal Bunny
+page	193	5	659	26	28	950
+target	659	4	Ancient Bat
+target	659	2	Jelly
+page	193	6	660	29	34	830
+target	660	4	Goliath Beetle
+target	660	1	Stroper
+book	195	grounds	010c31ed	418.000	-51.249	-95.000	128
+book	195	grounds	010c31ee	381.883	-34.283	-306.046	154
+book	195	grounds	010c31ef	216.062	-28.941	259.727	247
+book	195	grounds	010c31f0	-475.000	-16.750	538.000	64
+page	195	1	671	42	46	950
+target	671	6	Fallen Knight|Lich|Lost Soul|Mummy|Tomb Mage|Tomb Warrior
+page	195	2	672	46	49	1030
+target	672	6	Dark Stalker|Ka|Shade|Spriggan
+page	195	3	673	51	54	1300
+target	673	4	Dark Stalker|Ka|Shade|Spriggan
+target	673	2	Azer
+page	195	4	674	50	55	1340
+target	674	5	Lich
+target	674	1	Blood Soul
+page	195	5	675	53	56	1330
+target	675	3	Tomb Wolf
+target	675	3	Fallen Knight|Lich|Lost Soul|Mummy|Tomb Mage|Tomb Warrior
+page	195	6	676	60	63	1470
+target	676	3	Tomb Warrior
+target	676	3	Tomb Mage
+book	197	grounds	010c5170	352.497	-32.817	-24.485	56
+book	197	grounds	010c5171	68.859	-0.874	383.272	177
+page	197	1	687	40	44	1160
+target	687	3	Worker Crawler
+target	687	3	Death Jacket
+page	197	2	688	45	49	1230
+target	688	3	Soldier Crawler
+target	688	3	Nest Beetle
+page	197	3	689	49	52	1280
+target	689	3	Labyrinth Lizard
+target	689	3	Witch Hazel
+page	197	4	690	50	54	1300
+target	690	4	Exoray
+target	690	2	Hornfly
+page	197	5	691	53	58	1340
+target	691	2	Rumble Crawler
+target	691	2	Wespe
+target	691	2	Dragonfly
+page	197	6	692	59	63	1470
+target	692	3	Helm Beetle
+target	692	3	Knight Crawler
+book	200	grounds	010c81b8	-377.000	-6.118	363.500	0
+book	200	grounds	010c81b9	23.000	-12.107	404.500	0
+book	200	grounds	010c81ba	-297.000	17.999	322.450	0
+page	200	1	703	40	43	1160
+target	703	4	Wingrats
+target	703	2	Fallen Evacuee|Fallen Officer
+page	200	2	704	40	44	1160
+target	704	4	Siege Bat
+target	704	2	Borer Beetle
+page	200	3	705	46	49	1240
+target	705	2	Demonic Weapon|Over Weapon|Vault Weapon
+target	705	4	Citadel Bats
+page	200	4	706	51	55	1310
+target	706	4	Funnel Bats
+target	706	2	Explosure
+page	200	5	707	52	58	1330
+target	707	3	Droma
+target	707	3	Chamber Beetle
+page	200	6	708	59	62	1270
+target	708	2	Over Weapon
+target	708	2	Vault Weapon
+target	708	1	Wraith
+book	204	grounds	010cc1d3	-181.841	-24.027	-173.313	150
+book	204	grounds	010cc1d4	103.500	0.060	253.500	0
+page	204	1	711	40	43	1180
+target	711	4	Vampire Bat
+target	711	2	Drone
+page	204	2	712	43	46	1240
+target	712	4	Shadow|Specter
+target	712	2	Ore Golem
+page	204	3	713	50	55	1310
+target	713	5	Underworld Bats
+target	713	1	Talos
+page	204	4	714	50	56	1310
+target	714	4	Underworld Bats
+target	714	2	Droma
+page	204	5	715	50	58	1340
+target	715	5	Underworld Bats
+target	715	1	Colossus
+page	204	6	716	59	63	1470
+target	716	3	Killing Weapon
+target	716	3	Hellish Weapon
+book	208	grounds	010d024a	939.298	-8.000	-296.668	191
+book	208	grounds	010d024b	696.739	-24.000	-699.603	125
+book	208	grounds	010d024c	-354.967	0.000	863.316	191
+book	208	grounds	010d024d	176.547	-8.000	-159.999	120
+book	208	grounds	010d024e	-743.408	-8.000	-558.954	128
+book	208	grounds	010d024f	-904.736	16.432	-277.684	123
+page	208	1	812	51	55	1310
+target	812	3	Sand Spider
+target	812	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	2	813	51	58	1360
+target	813	3	Helm Beetle
+target	813	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	3	814	51	59	1230
+target	814	3	Sand Digger|Sand Eater
+target	814	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	4	815	52	59	1480
+target	815	7	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	5	816	52	59	1470
+target	816	3	Sabotender Bailaor|Spelunking Sabotender
+target	816	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	6	817	56	59	1360
+target	817	3	Sand Lizard
+target	817	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	7	818	62	65	1570
+target	818	3	Girtab
+target	818	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII
+page	208	8	819	65	69	1540
+target	819	3	Sand Tarantula
+target	819	3	Antican Aedilis|Antican Antesignanus|Antican Hastatus|Antican Princeps|Antican Quaestor|Antican Signifer|Antican Triarius|Sagittarius X-XIII

@@ -69,6 +69,10 @@ impl State {
         if matches!(site.role, wn::Role::Coalition(_)) {
             return self.coalition_menu(site);
         }
+        // A Field Manual or Grounds Tome.
+        if site.role == wn::Role::Regime {
+            return self.regime_menu(site);
+        }
         if let wn::Role::Maw(n) = site.role {
             if !self.maw_open(n) && self.warp_request.is_none_or(|r| r.site != site.id) {
                 return None;
@@ -121,6 +125,9 @@ impl State {
         }
         if matches!(site.role, wn::Role::Coalition(_)) {
             return self.coalition_blocker(site, choice);
+        }
+        if site.role == wn::Role::Regime {
+            return self.regime_blocker(site, choice);
         }
         let gate = |zone| self.warp_gate(zone);
         let maw = |n| self.maw_open(n);
@@ -314,6 +321,10 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if matches!(site.role, wn::Role::Coalition(_)) {
         return super::coalition_actions::choose(state, site, choice);
     }
+    // A Field Manual or Grounds Tome.
+    if site.role == wn::Role::Regime {
+        return super::regime_actions::choose(state, site, choice);
+    }
     match choice {
         wn::Choice::SetHome => {
             let wn::Role::HomePoint(hp) = site.role else {
@@ -355,9 +366,10 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
             });
             state.moving = false;
         }
-        wn::Choice::Abyssea(_) | wn::Choice::Kinetic | wn::Choice::Coalition(_) => {
-            return Ok(false)
-        }
+        wn::Choice::Abyssea(_)
+        | wn::Choice::Kinetic
+        | wn::Choice::Coalition(_)
+        | wn::Choice::Regime(_) => return Ok(false),
     }
     state.conversation.close();
     Ok(true)

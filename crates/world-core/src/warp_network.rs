@@ -224,6 +224,9 @@ pub enum Role {
     /// re839: a coalition's Task Delegator, its assignment desk
     /// (`coalition::Coalition` as u8; ENGINE-AUTHORED assignments).
     Coalition(u8),
+    /// A Field Manual or Grounds Tome: its zone's training regimes
+    /// (`regimes`).
+    Regime,
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -382,7 +385,7 @@ pub fn area_name(zone: u16) -> Option<&'static str> {
     })
 }
 
-fn zone_label(zone: u16) -> String {
+pub fn zone_label(zone: u16) -> String {
     area_name(zone)
         .or_else(|| crate::campaign::town_name(zone))
         .map(str::to_owned)
@@ -751,6 +754,15 @@ fn build() -> Result<Tables, String> {
                 position: r.position,
                 heading: r.heading,
             },
+        });
+    }
+    // The Field Manuals and Grounds Tomes (`regimes`, LandSandBoat's rows).
+    for b in crate::regimes::books() {
+        sites.push(Site {
+            role: Role::Regime,
+            id: b.id,
+            name: b.kind.book(),
+            at: server_point(b.zone, b.at[0], b.at[1], b.at[2], b.rot),
         });
     }
     destinations.push(Destination {
@@ -1124,6 +1136,9 @@ pub enum Choice {
     /// undertakes it, `coalition::REPORT` reports, `coalition::CANCEL`
     /// cancels).
     Coalition(u8),
+    /// A Field Manual or Grounds Tome row (`regimes`): a page number takes
+    /// that page's regime, `regimes::CANCEL` ends the active one.
+    Regime(u8),
 }
 
 /// One menu row.
@@ -1212,7 +1227,7 @@ fn network_of(role: Role) -> Option<Network> {
         Role::Maw(_) => Some(Network::Maw),
         Role::AbysseaMaw(_) | Role::Conflux(_) => Some(Network::Abyssea),
         Role::Waypoint(_) => Some(Network::Waypoint),
-        Role::Overseer(..) | Role::AbysseaService(_) | Role::Coalition(_) => None,
+        Role::Overseer(..) | Role::AbysseaService(_) | Role::Coalition(_) | Role::Regime => None,
     }
 }
 
@@ -1238,6 +1253,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Abyssea(_) => Some("Speak with a Conflux Surveyor or Veridical Conflux".into()),
         Choice::Kinetic => Some("Trade crystals to a Waypoint".into()),
         Choice::Coalition(_) => Some("Speak with a Task Delegator".into()),
+        Choice::Regime(_) => Some("Examine a Field Manual or Grounds Tome".into()),
         Choice::Go(key) => {
             if network_of(site.role) != Some(key.network) {
                 return Some("This site does not offer that warp".into());
@@ -1381,7 +1397,8 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::Conflux(_)
         | Role::AbysseaService(_)
         | Role::Waypoint(_)
-        | Role::Coalition(_) => None,
+        | Role::Coalition(_)
+        | Role::Regime => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1415,6 +1432,8 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
                 .get(usize::from(c))
                 .map_or("", |c| c.name()),
         ),
+        // ENGINE-AUTHORED: a book's page (`regimes`).
+        Role::Regime => crate::regimes::BOOK_PAGE.into(),
     }]
 }
 

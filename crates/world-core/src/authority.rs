@@ -92,6 +92,8 @@ mod field_drop_actions;
 mod field_drop_tests;
 mod helm_actions;
 mod quest_log_actions;
+/// Fields and Grounds of Valor (`crate::regimes`).
+mod regime_actions;
 mod soa_actions;
 /// Treasure chests and coffers (`crate::treasure`).
 mod treasure_actions;
@@ -692,6 +694,9 @@ pub struct State {
     /// The treasure chests and coffers opened in this area and the tick
     /// each is closed again (`crate::treasure`); transient, never saved.
     pub treasure_empty: Vec<(u32, u64)>,
+    /// The training regime under way (`crate::regimes`); transient, never
+    /// saved: leaving the area ends it.
+    pub regime: Option<crate::regimes::Active>,
     /// re750: the town residents `new_area` added from `lsb_npcs` (not the
     /// population, shopkeepers or mission NPCs). Presentation keeps them
     /// out of events (an event that names one spawns its own actor, as
@@ -9760,6 +9765,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Kinetic => (8, 0),
         // re839: a coalition desk row.
         Choice::Coalition(code) => (9, code),
+        // A Field Manual or Grounds Tome row.
+        Choice::Regime(code) => (10, code),
     }
 }
 fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice, String> {
@@ -9774,6 +9781,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         {
             return Ok(Choice::Coalition(index))
         }
+        10 if index <= crate::regimes::MAX_PAGES => return Ok(Choice::Regime(index)),
         1 => Network::HomePoint,
         2 => Network::SurvivalGuide,
         3 => Network::Outpost,
@@ -11346,6 +11354,7 @@ impl Authority {
                 helm: Default::default(),
                 resident_turns: Vec::new(),
                 treasure_empty: Vec::new(),
+                regime: None,
                 town_residents: Vec::new(),
                 event_placement: None,
                 paladin: Default::default(),
@@ -28587,6 +28596,8 @@ fn award_owned_round(
         quest_log_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
         coalition_actions::defeat(state, id);
+        // The training regime under way counts it (`crate::regimes`).
+        regime_actions::defeat(state, round.reward() > 0, id);
     }
     if let Some(definition) = state.area_objective_def.as_ref() {
         if state.area_objective.victory(

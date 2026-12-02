@@ -501,7 +501,8 @@ mod town_vendor_owned_tests {
     /// Every point of the quests of several steps
     /// (`world_core::quest_log::points`) and every quest-log quest's
     /// monster is the unique owned row of its id, under its name; so is
-    /// every treasure chest and coffer (`world_core::treasure`).
+    /// every treasure chest and coffer (`world_core::treasure`) and every
+    /// Field Manual and Grounds Tome (`world_core::regimes`).
     #[test]
     fn quest_points_and_monsters_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
@@ -550,6 +551,71 @@ mod town_vendor_owned_tests {
                 .count();
             assert_eq!(same, 1, "zone {}", c.zone);
         }
+        // Every Field Manual and Grounds Tome (`world_core::regimes`).
+        for b in world_core::regimes::books() {
+            assert_eq!(
+                named(b.zone, b.id),
+                vec![b.kind.book().to_owned()],
+                "{:#010x}",
+                b.id
+            );
+        }
+    }
+
+    /// Every zone with training regimes (`world_core::regimes`) has a book
+    /// that stands on its owned collision (the terrain mesh under the
+    /// scene's rule) where the warp-site rule places it, so its pages can be
+    /// read. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn regime_books_stand_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let zones: std::collections::BTreeSet<u16> = world_core::regimes::books()
+            .iter()
+            .map(|b| b.zone)
+            .collect();
+        let mut missing = Vec::new();
+        let mut standing = 0;
+        for zone in zones {
+            let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::ftable::zone_slot(u32::from(zone)))
+                    .unwrap(),
+            ))
+            .unwrap();
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let stands = world_core::regimes::books()
+                .iter()
+                .filter(|b| b.zone == zone)
+                .filter(|b| {
+                    let site = world_core::warp_network::site_for(zone, b.id).unwrap();
+                    world_core::warp_network::site_floor(&world, site.at).is_some()
+                })
+                .count();
+            standing += stands;
+            if stands == 0 {
+                missing.push(zone);
+            }
+        }
+        assert!(missing.is_empty(), "{missing:?}");
+        assert!(standing > 0);
     }
 
     /// Every harvesting, excavation, logging and mining point

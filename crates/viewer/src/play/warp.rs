@@ -63,6 +63,8 @@ impl PlayState {
                     .unwrap_or(label),
                 // re839: a coalition desk row: the row taken.
                 Choice::Coalition(_) => label,
+                // A training regime's page or its cancellation.
+                Choice::Regime(_) => label,
             }
         } else {
             self.warp_blocker(choice)

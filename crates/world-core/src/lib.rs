@@ -184,6 +184,7 @@ pub mod ninja_supply;
 pub mod other_nations;
 pub mod quest_log;
 pub mod quests;
+pub mod regimes;
 pub mod roster_jobs;
 pub mod roster_magic;
 pub mod roster_ranks;

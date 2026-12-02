@@ -73,6 +73,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   synthesis): half the uses find an item, a third break the tool, and a
   point moves to another spot after four finds and comes back two minutes
   later. Without the tool, a point only says which one it wants.
+- **Fields and Grounds of Valor.** The Field Manuals of 26 outdoor zones
+  and the Grounds Tomes of 16 dungeons (118 books, 212 pages), from
+  LandSandBoat's data. Examining a book lists its pages; choosing one takes
+  up its training regime (one at a time; another page replaces it, and the
+  book can cancel it). Defeating the listed monsters of that zone, when
+  they give experience, counts toward it; the last defeat pays the page's
+  gil and as much experience (none when the main job is more than fifteen
+  levels below the page).
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
@@ -317,6 +325,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Grauberg's and Yahse's, and the points of zones the engine does not
   build. Points are placed afresh at each arrival; their state is not
   saved. Not play tested.
+- **Fields and Grounds of Valor.** The book's pages are an engine menu,
+  not the original book event, and a book is drawn as the engine's book
+  marker; a Field Manual that already gives an engine camp's field
+  practice keeps that and offers no regimes. A regime is not saved:
+  leaving the area ends it. No tabs or what they buy (field support,
+  ciphers), no repeating regimes, no daily limit on the gil, no Grounds prowesses or repeat bonus, no elite training. The
+  pages whose monsters the engine does not place are left out (28, mostly
+  the deeper Grounds pages), as are the regime zones the engine does not
+  build. Not played.
 - **Interface.** The character select model cannot be rotated by dragging;
   distant name plates can overlap; the target window cuts long names.
 - **Audio.** Zone music is chosen by the engine (the original server

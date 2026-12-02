@@ -198,7 +198,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 | crate::warp_network::Role::Maw(_)
                 | crate::warp_network::Role::AbysseaMaw(_)
                 | crate::warp_network::Role::Conflux(_)
-                | crate::warp_network::Role::Waypoint(_) => SessionKind::Object,
+                | crate::warp_network::Role::Waypoint(_)
+                // A Field Manual or Grounds Tome.
+                | crate::warp_network::Role::Regime => SessionKind::Object,
                 crate::warp_network::Role::Overseer(..)
                 | crate::warp_network::Role::Teleporter(_)
                 | crate::warp_network::Role::AbysseaService(_)
