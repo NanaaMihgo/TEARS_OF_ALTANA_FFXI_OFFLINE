@@ -28,6 +28,9 @@
 //! Reverie Orcs and Goblins and WotG mission 14's Everbloom Hollow
 //! beastmen (ENGINE-AUTHORED spots and levels at owned rows). A row marked
 //! `troop` takes the ordinary field level profile ([`Spawn::troop`]).
+//!
+//! The Sky's notorious monsters (`sky`, [`Caller::Sky`]): the gods, the
+//! Ollas, Ullikummi and Brigandish Blade, called by their ??? (`crate::sky`).
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -89,9 +92,15 @@ pub enum Caller {
     /// A Shantotto Ascension mission's fight (`crate::asa`, LandSandBoat's
     /// `xi.mission.id.asa`): up while its protocrystal has called it.
     Shantotto(u8),
+    /// A notorious monster of the Sky (`crate::sky`): up while its ??? (or
+    /// the Olla before it) has called it.
+    Sky,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
+        if s == "sky" {
+            return Some(Self::Sky);
+        }
         if let Some(m) = s.strip_prefix("asa:") {
             let m: u8 = m.parse().ok()?;
             return (m == crate::asa::SUGAR_COATED_DIRECTIVE).then_some(Self::Shantotto(m));

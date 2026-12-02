@@ -338,3 +338,17 @@
 209	17633305	Titan Prime	-580.400	1.098	-556.000	40	40	794	asa:3
 211	17641494	Leviathan Prime	570.300	36.443	498.500	40	40	795	asa:3
 65	17043871	Mamool Ja	-260.382	5.07	-142.875	75	83	1609	quest:6:17
+# The Sky (`sky`, world_core::sky): the notorious monsters a ??? calls when it is
+# examined holding its items (data/zones/ruaun_gardens, velugannon_palace and
+# the_shrine_of_ruavitau/mobs.yaml at commit f07e73a8: spawn ids, spots, level
+# ranges and their templates' look models; the ??? are their npcs.yaml rows):
+# the gods Genbu, Byakko and Suzaku, Brigandish Blade, Ullikummi and the three
+# Ollas (Olla Media and Olla Grande each called by the one before's fall).
+130	17309980	Genbu	261.868	-70.219	526.413	88	90	407	sky
+130	17309982	Byakko	-419.403	-70.200	410.956	88	90	309	sky
+130	17309983	Suzaku	-520.836	-70.220	-271.516	88	90	337	sky
+177	17502568	Brigandish Blade	-1.000	-1.000	-283.000	82	84	451	sky
+178	17506418	Ullikummi	739.000	-99.000	-581.000	85	87	432	sky
+178	17506667	Olla Pequena	854.619	-0.099	98.345	82	83	412	sky
+178	17506668	Olla Media	851.000	-1.000	92.000	84	84	412	sky
+178	17506669	Olla Grande	851.000	-1.000	92.000	85	85	412	sky

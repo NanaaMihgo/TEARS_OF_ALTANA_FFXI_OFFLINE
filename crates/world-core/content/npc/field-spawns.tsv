@@ -19,10 +19,10 @@ FFXI_FIELD_SPAWNS 4
 #   revision the table revision that added the row (1 re749/re752, 2 re756,
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,
-#            16 re860, 17 re904, re905, re911, then 18 to 21;
+#            16 re860, 17 re904, re905, re911, then 18 to 22;
 #            a zone grows in revision order; released rows never change).
 #   condition (re764) - always; nm a notorious monster (its own respawn);
-#            nm:<placeholder>:<chance> a slot's lottery NM (respawn = the slot's
+#            nm:<placeholder>[+<count>]:<chance> a lottery NM (respawn = the slot's
 #            cooldown); weather:<element> up only in its element's weather;
 #            (re802) quest:<id> called up by Crystal War quest <id> only.
 100	0x01064008	8	Wild Rabbit	1	-355.41174	49.824833	305.96497	0.3	1	lsb-region	3	60	4-18	0x01064008	1	-
@@ -30457,3 +30457,24 @@ FFXI_FIELD_SPAWNS 4
 178	0x010b2152	338	Aura Statue	75	8.994219	-0.23017693	-0.46933746	0.9	3.6	lsb-region	42	300	-	0x010b2152	21	-
 178	0x010b2154	340	Aura Statue	75	1.5828094	-0.018189106	-11.230519	0.9	3.6	lsb-region	43	300	-	0x010b2154	21	-
 178	0x010b2155	341	Aura Statue	75	-8.011528	-47.97995	9.8113785	0.9	3.6	lsb-region	43	300	-	0x010b2155	21	-
+# Revision 22: Ru'Aun Gardens' Despot, the lottery notorious monster of its LandSandBoat script (world_core::sky:
+# chance 5 per placeholder respawn, cooldown 7200 s), and its sixteen placeholder Groundskeepers (LandSandBoat event
+# monsters at fixed points); written by hand at LandSandBoat's points on the owned floor (the survey takes neither);
+# every earlier row unchanged.
+130	0x010820f2	242	Groundskeeper	75	20.239	41.229095	-340.048	0.4	1.5	lsb	0	300	-	0x010820f2	22	-
+130	0x010820f3	243	Groundskeeper	75	20.239	42.429092	-324.024	0.4	1.5	lsb	0	300	-	0x010820f3	22	-
+130	0x010820f4	244	Groundskeeper	75	20.239	42.429092	-315.955	0.4	1.5	lsb	0	300	-	0x010820f4	22	-
+130	0x010820f5	245	Groundskeeper	75	20.239	42.429092	-307.985	0.4	1.5	lsb	0	300	-	0x010820f5	22	-
+130	0x010820f6	246	Groundskeeper	75	20.239	43.629093	-292.006	0.4	1.5	lsb	0	300	-	0x010820f6	22	-
+130	0x010820f7	247	Groundskeeper	75	20.239	43.629093	-284.072	0.4	1.5	lsb	0	300	-	0x010820f7	22	-
+130	0x010820f8	248	Groundskeeper	75	20.239	43.629093	-276.01	0.4	1.5	lsb	0	300	-	0x010820f8	22	-
+130	0x010820f9	249	Groundskeeper	75	20.239	44.829094	-259.976	0.4	1.5	lsb	0	300	-	0x010820f9	22	-
+130	0x010820fa	250	Groundskeeper	75	-20.312	41.229095	-339.929	0.4	1.5	lsb	0	300	-	0x010820fa	22	-
+130	0x010820fb	251	Groundskeeper	75	-20.239	42.429092	-324.024	0.4	1.5	lsb	0	300	-	0x010820fb	22	-
+130	0x010820fc	252	Groundskeeper	75	-20.239	42.429092	-315.955	0.4	1.5	lsb	0	300	-	0x010820fc	22	-
+130	0x010820fd	253	Groundskeeper	75	-20.239	42.429092	-307.985	0.4	1.5	lsb	0	300	-	0x010820fd	22	-
+130	0x010820fe	254	Groundskeeper	75	-20.239	43.629093	-292.006	0.4	1.5	lsb	0	300	-	0x010820fe	22	-
+130	0x010820ff	255	Groundskeeper	75	-20.239	43.629093	-284.072	0.4	1.5	lsb	0	300	-	0x010820ff	22	-
+130	0x01082100	256	Groundskeeper	75	-20.239	43.629093	-276.01	0.4	1.5	lsb	0	300	-	0x01082100	22	-
+130	0x01082101	257	Groundskeeper	75	-20.239	44.829094	-259.976	0.4	1.5	lsb	0	300	-	0x01082101	22	-
+130	0x01082102	258	Despot	75	-0.1	42.40097	-291	0.4	1.5	lsb	0	7200	-	0x01082102	22	nm:0x010820f2+16:5

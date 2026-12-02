@@ -143,20 +143,42 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ u64::from(state.progression.wins).rotate_left(23)
         ^ u64::from(id);
-    let mut items = fd::roll(
-        fd::rolls(source.zone, &source.template),
-        state.session_rules,
-        seed,
-    );
+    let rolls = fd::rolls(source.zone, &source.template);
+    // A bag item to the bag (or the treasure pool); a crafting item the bag
+    // does not hold to the satchel; the rest the engine does not carry.
+    let mut items = Vec::new();
+    let mut satchel = Vec::new();
+    let mut left_out = 0u8;
+    for drop in fd::chosen(rolls, state.session_rules, seed) {
+        if let Ok(item) = crate::inventory::Item::decode(u32::from(drop)) {
+            items.push(item);
+        } else if crate::crafting::item(drop).is_some() && !state.quest_log.wants(drop) {
+            satchel.push(drop);
+        } else if !state.quest_log.wants(drop) {
+            left_out = left_out.saturating_add(1);
+        }
+    }
     if fd::influence(source.zone) == fd::Influence::Signet && signet(state) && gives_exp {
         items.extend(fd::crystal(source.element, state.session_rules, seed));
     }
     // An accepted quest's own items go to the quest pouch.
-    super::quest_log_actions::drops(state, fd::rolls(source.zone, &source.template), seed);
+    super::quest_log_actions::drops(state, rolls, seed);
     let now = state.clock.ticks();
     for item in items {
         let events = state.treasure.deliver(item, &mut state.inventory, now);
         log(state, events);
+    }
+    for drop in satchel {
+        if state.craft_give(drop, 1) {
+            state
+                .battle
+                .push(now, crate::battle::Kind::TreasureFound(drop));
+        }
+    }
+    // A Sky notorious monster's loot the engine does not carry (its gear)
+    // is counted (`crate::sky`).
+    if left_out > 0 && crate::sky::CALLED.contains(&id) {
+        super::sky_actions::log(state, crate::sky::Log::LeftOut(left_out));
     }
 }
 

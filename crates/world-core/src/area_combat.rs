@@ -156,15 +156,19 @@ impl Population {
     pub(crate) fn draw_lotteries(&mut self, before: &Self, seed: u64) {
         for index in 0..self.count {
             let id = self.records[index].id;
-            let Some((placeholder, chance)) = crate::field_spawns::lottery(id) else {
+            let Some((_, chance)) = crate::field_spawns::lottery(id) else {
                 continue;
             };
-            if self.records[index].remaining != LOTTERY_WAIT
-                || before.remaining(placeholder) != Some(1)
-                || self.remaining(placeholder) != Some(0)
-            {
+            if self.records[index].remaining != LOTTERY_WAIT {
                 continue;
             }
+            // Revision 22: a script's lottery draws on any of its
+            // placeholders' respawns (a slot's has one).
+            let Some(placeholder) = crate::field_spawns::lottery_placeholders(id)
+                .find(|p| before.remaining(*p) == Some(1) && self.remaining(*p) == Some(0))
+            else {
+                continue;
+            };
             let mut x = seed ^ u64::from(id).rotate_left(32) ^ u64::from(placeholder);
             x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
             x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);

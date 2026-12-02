@@ -453,6 +453,8 @@ pub enum Kind {
     Moogle(crate::amk::Log),
     /// A Shantotto Ascension's line (`crate::asa`).
     Ascension(crate::asa::Log),
+    /// The Sky gods' ??? and called monsters (`crate::sky`).
+    Sky(crate::sky::Log),
     /// re846: a title earned (`crate::titles`; the viewer names it from
     /// the owned title table when it has one).
     TitleEarned(u16),
@@ -1048,6 +1050,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::TitleChanged(id) => format!("Your title is now {}.", crate::titles::fallback_name(id)),
             Self::Moogle(log) => log.text(),
             Self::Ascension(log) => log.text(),
+            Self::Sky(log) => log.text(),
             Self::WingsMission(id) => {
                 let name = crate::wotg::mission_name(id).unwrap_or("Wings of the Goddess");
                 let keys = if id == crate::wotg::CAVERNOUS_MAWS { " Key item obtained: Pure White Feather." } else { "" };

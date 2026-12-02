@@ -358,7 +358,7 @@ struct Placed {
     lsb: Option<u32>,
     /// The table revision that added the row (a released row keeps its own).
     revision: u8,
-    /// re764: the condition column ("-", "nm", "nm:<placeholder>:<chance>",
+    /// re764: the condition column ("-", "nm", "nm:<placeholder>[+<count>]:<chance>",
     /// "weather:<element>").
     condition: String,
 }
@@ -371,8 +371,15 @@ fn condition_text(c: world_core::field_spawns::Condition) -> String {
         Condition::Notorious => "nm".into(),
         Condition::Lottery {
             placeholder,
+            count: 1,
             chance,
         } => format!("nm:0x{placeholder:08x}:{chance}"),
+        // Revision 22: a script's lottery over consecutive placeholders.
+        Condition::Lottery {
+            placeholder,
+            count,
+            chance,
+        } => format!("nm:0x{placeholder:08x}+{count}:{chance}"),
         Condition::Weather(e) => {
             format!("weather:{}", world_core::lsb_mobs::ELEMENTS[usize::from(e)])
         }
@@ -635,10 +642,10 @@ fn main() -> Result<(), String> {
 #   revision the table revision that added the row (1 re749/re752, 2 re756,\n\
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,\n\
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,\n\
-#            16 re860, 17 re904, re905, re911, then 18 to 21;\n\
+#            16 re860, 17 re904, re905, re911, then 18 to 22;\n\
 #            a zone grows in revision order; released rows never change).\n\
 #   condition (re764) - always; nm a notorious monster (its own respawn);\n\
-#            nm:<placeholder>:<chance> a slot's lottery NM (respawn = the slot's\n\
+#            nm:<placeholder>[+<count>]:<chance> a lottery NM (respawn = the slot's\n\
 #            cooldown); weather:<element> up only in its element's weather;\n\
 #            (re802) quest:<id> called up by Crystal War quest <id> only.\n",
     );

@@ -3853,3 +3853,9 @@
 178	Mother_Globe	0	-	60	1	-	thunder
 178	Thunder_Elemental	0	-	10	4	-	thunder
 178	Water_Elemental	0	-	10	4	-	water
+# Field spawn revision 22 (world_core::sky): Ru'Aun Gardens' Despot, a lottery notorious
+# monster of its script (spawn type lottery without slot data), and its sixteen
+# placeholder Groundskeepers (event monsters, Groundskeeper_5128), added from the same
+# commit by the same rules, after every earlier row (unchanged).
+130	Despot	0	-	60	1	-	ice
+130	Groundskeeper_5128	0	-	60	1	-	ice

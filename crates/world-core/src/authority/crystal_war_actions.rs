@@ -55,6 +55,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             // A Shantotto Ascension's Cloister prime, while its
             // protocrystal has called it and its fall is wanted.
             Caller::Shantotto(_) => super::asa_actions::prime_up(state, id),
+            // The Sky's notorious monsters, while called and standing.
+            Caller::Sky => super::sky_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -181,6 +183,7 @@ impl Authority {
                 || crate::bcnm::of(s.id).is_some()
                 || crate::amk::cardian(s.id).is_some()
                 || crate::acp::Foe::of(s.id).is_some()
+                || crate::sky::CALLED.contains(&s.id)
             {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;

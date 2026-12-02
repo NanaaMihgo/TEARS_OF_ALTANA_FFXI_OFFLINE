@@ -1090,3 +1090,14 @@ entity:010ce12a	orc	2354	ROM6/0/15.DAT	owned	1.00	3d03c40cae0ac30e	medium	Seed O
 entity:010ce12b	quadav	2355	ROM6/0/16.DAT	owned	1.00	460f06ec68f1cf9a	medium	Seed Quadav, a monster of A Crystalline Prophecy (acp:6; world_core::acp); LandSandBoat pool look model 2355 (the rig of row lsb-model:2355)
 entity:010ce12c	yagudo	2356	ROM6/0/17.DAT	owned	1.00	6ae9e040029d0d9a	medium	Seed Yagudo, a monster of A Crystalline Prophecy (acp:6; world_core::acp); LandSandBoat pool look model 2356 (the rig of row lsb-model:2356)
 entity:010ce12d	goblin	2353	ROM6/0/14.DAT	owned	1.00	3069d2159a195d1b	medium	Seed Goblin, a monster of A Crystalline Prophecy (acp:6; world_core::acp); LandSandBoat pool look model 2353 (the rig of row lsb-model:2353)
+# The Sky's called notorious monsters (world_core::sky; quest_spawns caller `sky`): each by its entity id, with the rig of its
+# LandSandBoat pool look model (monster_models probe 309, 407, 337, 451: each the model's own owned file with its own idle,
+# move, strike and death clips; 432 and 412 as the lsb-model rows).
+entity:0108211c	adamantoise	407	ROM/149/115.DAT	owned	1.00	8f73698b6eaa84d1	medium	Genbu, a god of the Sky called at his ??? in Ru'Aun Gardens (world_core::sky); LandSandBoat pool look model 407
+entity:0108211e	tiger	309	ROM/5/4.DAT	owned	1.00	89a1503362545843	medium	Byakko, a god of the Sky called at his ??? in Ru'Aun Gardens (world_core::sky); LandSandBoat pool look model 309
+entity:0108211f	bird	337	ROM/5/18.DAT	owned	1.00	e1afe764837b1b71	medium	Suzaku, a god of the Sky called at his ??? in Ru'Aun Gardens (world_core::sky); LandSandBoat pool look model 337
+entity:010b1168	evil_weapon	451	ROM/5/84.DAT	owned	1.00	aff9fc1db94f4214	medium	Brigandish Blade, called with Curtana in Ve'Lugannon Palace (world_core::sky); LandSandBoat pool look model 451 (the rig of row lsb-model:451)
+entity:010b2072	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Ullikummi, called with Diorite in The Shrine of Ru'Avitau (world_core::sky); LandSandBoat pool look model 432 (the rig of row lsb-model:432)
+entity:010b216b	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Pequena, called with Ro'Maeve Water in The Shrine of Ru'Avitau (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
+entity:010b216c	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Media, called by Olla Pequena's fall (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
+entity:010b216d	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Grande, called by Olla Media's fall (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)

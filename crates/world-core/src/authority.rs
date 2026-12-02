@@ -84,6 +84,8 @@ mod nation_route_tests;
 // re803: Abyssea's maws, visit clock, surveyor, confluxes and cruor.
 mod abyssea_actions;
 mod acp_actions;
+// The Sky gods' ??? and called monsters (`crate::sky`).
+mod sky_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -605,6 +607,9 @@ pub struct State {
     /// fallen (`crate::asa::CLOISTERS`); session only, cleared on a
     /// restore.
     pub asa_called: Option<u32>,
+    /// The Sky's called monsters and Curtana's ??? (`crate::sky`); session
+    /// only: an arrival or a restore sends the called monsters away.
+    pub sky: crate::sky::Session,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -11188,6 +11193,8 @@ impl Authority {
             .chain(amk_actions::markers(&collision, zone))
             // A Shantotto Ascension's Trodden Snow and protocrystals.
             .chain(asa_actions::markers(&collision, zone))
+            // The Sky's ??? (`crate::sky`).
+            .chain(sky_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11445,6 +11452,7 @@ impl Authority {
                 amk_dig_at: None,
                 asa: Default::default(),
                 asa_called: None,
+                sky: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -15143,6 +15151,8 @@ impl Authority {
         // A Crystalline Prophecy's ended fight (and the Seed battlefield's
         // way out).
         self.settle_acp_fight();
+        // The Sky's calls (an Olla's fall calls the next).
+        self.settle_sky();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -21405,6 +21415,8 @@ impl Authority {
                     || amk_actions::talk(state, actor)
                     // A Shantotto Ascension step (`crate::asa`).
                     || asa_actions::talk(state, actor)
+                    // The Sky's ??? (`crate::sky`).
+                    || sky_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23605,6 +23617,8 @@ impl Authority {
         self.state.acp_glow = Default::default();
         // Nor A Shantotto Ascension's called prime.
         self.state.asa_called = None;
+        // Nor the Sky's called monsters.
+        self.state.sky.arrive();
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -25272,6 +25286,7 @@ impl Authority {
         self.state.amk = checkpoint.amk;
         self.state.asa = checkpoint.asa;
         self.state.asa_called = None;
+        self.state.sky.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -25347,6 +25362,8 @@ impl Authority {
         quest_log_actions::arrive(self.state.as_mut());
         // A Crystalline Prophecy's arrival (`crate::acp`).
         acp_actions::arrive(self.state.as_mut());
+        // The Sky's called monsters stayed behind (`crate::sky`).
+        sky_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -28967,6 +28984,8 @@ fn award_owned_round(
         amk_actions::defeat(state, id);
         // A Shantotto Ascension: a Cloister prime (`crate::asa`).
         asa_actions::defeated(state, id);
+        // The Sky: a called monster falls; an Olla's fall calls the next.
+        sky_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
     }

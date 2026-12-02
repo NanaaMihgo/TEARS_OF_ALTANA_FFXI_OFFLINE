@@ -556,7 +556,8 @@ mod tests {
             .iter()
             .filter(|r| crate::treasure::carried(r.item))
             .count();
-        assert_eq!((rows.len(), carried), (1599, 1233));
+        // The Sky gods' items (`crate::sky`) brought four rows in.
+        assert_eq!((rows.len(), carried), (1599, 1237));
     }
 
     #[test]

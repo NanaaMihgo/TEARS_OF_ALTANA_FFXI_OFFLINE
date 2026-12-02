@@ -703,6 +703,94 @@ mod town_vendor_owned_tests {
         }
     }
 
+    /// The Sky (`world_core::sky`): each ??? the engine places is the unique
+    /// owned row of its id named "???" and stands on its zone's owned
+    /// collision (within `sky::FLOOR_REACH` of its spot); each monster a ???
+    /// calls is the owned row of its id under its quest spawn name, with
+    /// floor as near its spot (the authority stands it at the nearest spot
+    /// that bears it); Despot and its placeholders (field spawn revision
+    /// 22) are their owned rows on the owned floor. Returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn sky_markers_and_called_monsters_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::sky;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        for zone in [
+            sky::RUAUN_GARDENS,
+            sky::VELUGANNON_PALACE,
+            sky::SHRINE_OF_RUAVITAU,
+        ] {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            // Field spawn revision 22 (Despot and its placeholders, written
+            // by hand): each is the owned row of its id under its name and
+            // stands exactly on the owned floor at LandSandBoat's point.
+            for s in world_core::field_spawns::zone_spawns(zone).filter(|s| s.revision == 22) {
+                let owned: Vec<_> = names.candidates(s.id).collect();
+                assert_eq!(owned.len(), 1, "{:#010x}", s.id);
+                assert_eq!(owned[0].name_bytes, s.name.as_bytes(), "{:#010x}", s.id);
+                let g = world.ground(glam::Vec2::new(s.home.x, s.home.z), s.home.y + 0.5);
+                assert!(
+                    g.is_some_and(|g| (g.height - s.home.y).abs() < 0.01),
+                    "{:#010x}: {:?}",
+                    s.id,
+                    g.map(|g| g.height)
+                );
+                checked += 1;
+            }
+            let mut rows: Vec<(u32, String, glam::Vec3)> = sky::markers(zone)
+                .map(|(id, at)| (id, "???".to_owned(), glam::Vec3::new(at[0], -at[1], at[2])))
+                .collect();
+            for s in world_core::quest_spawns::zone_spawns(zone)
+                .filter(|s| s.caller == world_core::quest_spawns::Caller::Sky)
+            {
+                rows.push((s.id, s.name.clone(), s.at));
+            }
+            for (id, name, at) in rows {
+                let owned: Vec<_> = names.candidates(id).collect();
+                assert_eq!(owned.len(), 1, "{id:#010x}");
+                assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                assert!(
+                    g.is_some_and(|g| (g.height - at.y).abs() <= sky::FLOOR_REACH),
+                    "zone {zone} {name} {id:#010x}: {:?}",
+                    g.map(|g| g.height)
+                );
+                checked += 1;
+            }
+        }
+        // Seven ???, eight called monsters, Despot and his sixteen
+        // placeholders.
+        assert_eq!(checked, 32);
+    }
+
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
     /// the unique owned row of its id under its name, and every marker
     /// stands on its zone's owned collision as the authority places it

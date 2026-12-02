@@ -8,6 +8,11 @@
 //! item, its owned English name (the owned item table's name, which the
 //! item windows match), its LandSandBoat stack size (item_basic stackSize)
 //! and whether item_basic flags it RARE (one owned copy).
+//!
+//! The Sky gods' items (`crate::sky`) were added to it by hand in the same
+//! form: the gems, stones and seals, Diorite, Ro'Maeve Water, Curtana (a
+//! weapon in item_basic, carried here only as Brigandish Blade's call) and
+//! the abjurations the Sky's notorious monsters drop.
 use crate::inventory::Item;
 
 /// (item, owned name, stack, rare), sorted by id.
@@ -205,6 +210,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::ManticoreHair, "Manticore Hair", 12, false),
     (Item::DollShard, "Doll Shard", 12, false),
     (Item::HQCrabShell, "H.Q. Crab Shell", 12, false),
+    (Item::RoMaeveWater, "Ro'Maeve Water", 1, true),
     (Item::NorthernFur, "Northern Fur", 1, false),
     (Item::EasternPottery, "Eastern Pottery", 1, false),
     (Item::DesertVenom, "Desert Venom", 1, true),
@@ -220,7 +226,29 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::CheviotCloth, "Cheviot Cloth", 12, false),
     (Item::FlaurosWhisker, "Flauros Whisker", 12, false),
     (Item::BurningHktkEye, "Burning Hktk. Eye", 12, false),
+    (Item::DryadicAbjurationHands, "D.Abjuration: Hn.", 1, true),
+    (Item::DryadicAbjurationLegs, "D.Abjuration: Lg.", 1, true),
+    (Item::EarthenAbjurationHead, "E.Abjuration: Hd.", 1, true),
+    (Item::EarthenAbjurationFeet, "E.Abjuration: Ft.", 1, true),
+    (Item::AquarianAbjurationHead, "A.Abjuration: Hd.", 1, true),
+    (Item::AquarianAbjurationHands, "A.Abjuration: Hn.", 1, true),
+    (Item::AquarianAbjurationLegs, "A.Abjuration: Lg.", 1, true),
+    (Item::MartialAbjurationHands, "M.Abjuration: Hn.", 1, true),
+    (Item::WyrmalAbjurationFeet, "W.Abjuration: Ft.", 1, true),
+    (Item::NeptunalAbjurationHands, "N.Abjuration: Hn.", 1, true),
+    (Item::NeptunalAbjurationFeet, "N.Abjuration: Ft.", 1, true),
+    (Item::SealOfGenbu, "Seal of Genbu", 1, true),
+    (Item::SealOfByakko, "Seal of Byakko", 1, true),
+    (Item::SealOfSuzaku, "Seal of Suzaku", 1, true),
     (Item::Illuminink, "Illuminink", 1, false),
+    (Item::GemOfTheSouth, "Gem of the South", 1, true),
+    (Item::Summerstone, "Summerstone", 1, true),
+    (Item::GemOfTheWest, "Gem of the West", 1, true),
+    (Item::Autumnstone, "Autumnstone", 1, true),
+    (Item::GemOfTheNorth, "Gem of the North", 1, true),
+    (Item::Winterstone, "Winterstone", 1, true),
+    (Item::LibationAbjuration, "Lib. Abjuration", 1, false),
+    (Item::OblationAbjuration, "Obl. Abjuration", 1, false),
     (Item::DriedMugwort, "Dried Mugwort", 12, false),
     (Item::LacquerTreeLog, "Lacquer Tree Log", 12, false),
     (Item::Granite, "Granite", 12, false),
@@ -281,6 +309,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::MoldyBuckler, "Moldy Buckler", 1, true),
     (Item::HoaryBattleHorn, "Hoary Battle Horn", 1, true),
     (Item::FlickeringLantern, "Flickering Lantern", 1, true),
+    (Item::Diorite, "Diorite", 1, true),
     (Item::ForbiddenKey, "Forbidden Key", 99, false),
     (Item::HQdvChestplate, "H. Qdv. Chestplate", 12, false),
     (Item::HQdvBackplate, "H. Qdv. Backplate", 12, false),
@@ -507,4 +536,5 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::CYggShardII, "C. Ygg. Shard II", 1, true),
     (Item::CYggShardIV, "C. Ygg. Shard IV", 1, true),
     (Item::IndiPoison, "Indi-Poison", 1, true),
+    (Item::Curtana, "Curtana", 1, true),
 ];

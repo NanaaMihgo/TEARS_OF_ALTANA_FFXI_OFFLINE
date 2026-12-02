@@ -3827,3 +3827,9 @@
 273	Velkk_Mindmelter	1	1	0	0x101	0x000	-	-	-	-	-	-	-	73
 273	Velkk_Tearlicker	1	1	0	0x101	0x000	-	-	-	-	-	-	-	73
 273	Wheezing_Acuex	0	1	0	0x002	0x000	-	-	-	-	-	-	-	1
+# Field spawn revision 22 (world_core::sky): Ru'Aun Gardens' Despot, a lottery notorious
+# monster of its script (spawn type lottery without slot data), and its sixteen
+# placeholder Groundskeepers (event monsters, Groundskeeper_5128), added from the same
+# commit by the same rules, after every earlier row (unchanged).
+130	Despot	1	0	0	0x020	0x000	-	-	-	-	-	-	-	26
+130	Groundskeeper_5128	1	0	0	0x020	0x000	-	-	-	-	-	-	-	26

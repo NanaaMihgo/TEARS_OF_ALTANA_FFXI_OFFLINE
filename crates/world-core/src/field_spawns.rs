@@ -58,7 +58,10 @@
 //! ordinary member, respawns, then takes the slot with that chance per
 //! respawn; its respawn column is the slot's cooldown after its defeat;
 //! `area_combat` holds and draws it, the authority hides the placeholder
-//! while it is up) or `weather:<element>` (an elemental that is up only
+//! while it is up; revision 22: `nm:<first>+<count>:<chance>`, a script's
+//! lottery over `count` consecutive placeholders, any of whose respawns
+//! draws it, all hidden while it is up) or `weather:<element>` (an
+//! elemental that is up only
 //! while its zone's weather, `zone_weather`, brings its element). Rows of
 //! revisions 1 and 2 carry none. A field spawn's roaming follows its
 //! LandSandBoat template ([`roam`]).
@@ -134,8 +137,14 @@ pub enum Condition {
     Notorious,
     /// A slot's lottery notorious monster: up only once it has taken the
     /// slot from its `placeholder` (`chance` percent per placeholder
-    /// respawn, after its cooldown).
-    Lottery { placeholder: u32, chance: u8 },
+    /// respawn, after its cooldown). Revision 22: a script's lottery
+    /// (LandSandBoat's `phList`) draws from `count` placeholders, the
+    /// consecutive ids from `placeholder` (`nm:<first>+<count>:<chance>`).
+    Lottery {
+        placeholder: u32,
+        count: u8,
+        chance: u8,
+    },
     /// Up only while its zone's weather brings this element
     /// (`lsb_mobs::ELEMENTS` index).
     Weather(u8),
@@ -181,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 21: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 22: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -224,8 +233,12 @@ pub struct Spawn {
 /// Lamiae, Merrows, Trolls and Qutrubs of Aht Urhgan and the Ghrah), which
 /// revision 18 left out; their zones' populations grow again. 21: the Sky,
 /// Ve'Lugannon Palace and The Shrine of Ru'Avitau (new in the catalog
-/// without monsters; Ru'Aun Gardens has held its spawns since 18).
-pub const REVISION: u8 = 21;
+/// without monsters; Ru'Aun Gardens has held its spawns since 18). 22:
+/// Ru'Aun Gardens' Despot, the lottery notorious monster of its script
+/// (`crate::sky`), and its sixteen placeholder Groundskeepers (LandSandBoat
+/// event monsters, which no survey revision took); written by hand at
+/// LandSandBoat's points on the owned floor, not by the survey.
+pub const REVISION: u8 = 22;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -327,13 +340,26 @@ pub fn parse(source: &str) -> Result<Vec<Spawn>, String> {
                     } else {
                         let mut p = c.split(':');
                         match (p.next(), p.next(), p.next(), p.next()) {
-                            (Some("nm"), Some(ph), Some(chance), None) => Condition::Lottery {
-                                placeholder: int(ph)?,
-                                chance: u8::try_from(int(chance)?)
-                                    .ok()
-                                    .filter(|c| (1..=100).contains(c))
-                                    .ok_or("Field spawn lottery chance")?,
-                            },
+                            (Some("nm"), Some(ph), Some(chance), None) => {
+                                let (ph, count) = match ph.split_once('+') {
+                                    None => (ph, 1),
+                                    Some((ph, n)) => (
+                                        ph,
+                                        u8::try_from(int(n)?)
+                                            .ok()
+                                            .filter(|n| *n >= 2)
+                                            .ok_or("Field spawn lottery placeholders")?,
+                                    ),
+                                };
+                                Condition::Lottery {
+                                    placeholder: int(ph)?,
+                                    count,
+                                    chance: u8::try_from(int(chance)?)
+                                        .ok()
+                                        .filter(|c| (1..=100).contains(c))
+                                        .ok_or("Field spawn lottery chance")?,
+                                }
+                            }
                             _ => return Err(format!("Field spawn condition: {line}")),
                         }
                     }
@@ -371,7 +397,7 @@ pub fn parse(source: &str) -> Result<Vec<Spawn>, String> {
     // at most one lottery.
     let mut placeholders = std::collections::BTreeSet::new();
     for s in &out {
-        if let Condition::Lottery { placeholder, .. } = s.condition {
+        for placeholder in placeholders_of(s.condition) {
             if !out.iter().any(|p| {
                 p.id == placeholder && p.zone == s.zone && p.condition == Condition::Always
             }) || !placeholders.insert(placeholder)
@@ -433,16 +459,34 @@ pub fn dormant_row(s: &Spawn, clock: crate::clock::WorldClock) -> bool {
     }
 }
 
-/// re764: the lottery of field spawn `id` (a slot's NM): its placeholder
-/// and chance.
+/// re764: the lottery of field spawn `id` (a slot's NM): its (first)
+/// placeholder and chance.
 pub fn lottery(id: u32) -> Option<(u32, u8)> {
     match spawn(id)?.condition {
         Condition::Lottery {
             placeholder,
             chance,
+            ..
         } => Some((placeholder, chance)),
         _ => None,
     }
+}
+
+/// The placeholders a lottery condition draws from (none for any other).
+fn placeholders_of(condition: Condition) -> impl Iterator<Item = u32> {
+    let (first, count) = match condition {
+        Condition::Lottery {
+            placeholder, count, ..
+        } => (placeholder, u32::from(count)),
+        _ => (0, 0),
+    };
+    (0..count).map(move |i| first + i)
+}
+
+/// Revision 22: every placeholder of lottery NM `id` (one for a slot's
+/// lottery; a script's lottery draws from several).
+pub fn lottery_placeholders(id: u32) -> impl Iterator<Item = u32> {
+    placeholders_of(spawn(id).map_or(Condition::Always, |s| s.condition))
 }
 
 /// re764: the lottery NM whose placeholder is field spawn `id`.
@@ -453,10 +497,7 @@ pub fn lottery_of_placeholder(id: u32) -> Option<u32> {
             table()
                 .unwrap_or(&[])
                 .iter()
-                .filter_map(|s| match s.condition {
-                    Condition::Lottery { placeholder, .. } => Some((placeholder, s.id)),
-                    _ => None,
-                })
+                .flat_map(|s| placeholders_of(s.condition).map(move |p| (p, s.id)))
                 .collect()
         })
         .get(&id)
@@ -1068,8 +1109,9 @@ mod quest_spawn_tests {
             assert!(all.len() + 16 <= crate::area::MAX_ACTORS, "{zone}");
             assert!(crate::warp_network::carried(zone), "{zone}");
         }
-        assert_eq!(zone_spawns(130).count(), 239);
-        assert!(zone_spawns(130).all(|s| s.revision == 18));
+        // (Revision 22 adds Despot and its placeholders.)
+        assert_eq!(zone_spawns(130).filter(|s| s.revision < 22).count(), 239);
+        assert!(zone_spawns(130).all(|s| s.revision == 18 || s.revision == 22));
         assert!(rows
             .iter()
             .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
@@ -1103,6 +1145,98 @@ mod quest_spawn_tests {
         for name in ["Detector", "Defender", "Mother Globe"] {
             assert!(t.iter().all(|s| s.name != name), "{name}");
         }
+    }
+
+    /// Revision 22 gives Ru'Aun Gardens Despot, the lottery notorious
+    /// monster of its LandSandBoat script, drawn from its sixteen
+    /// placeholder Groundskeepers (consecutive ids before it), and nothing
+    /// else to any zone.
+    #[test]
+    fn revision_twenty_two_places_despot_on_its_sixteen_placeholders() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 22).collect();
+        assert_eq!(rows.len(), 17);
+        assert!(rows.iter().all(|s| s.zone == crate::sky::RUAUN_GARDENS));
+        let despot = spawn(crate::sky::DESPOT).unwrap();
+        assert_eq!((despot.name.as_str(), despot.level), ("Despot", 75));
+        assert_eq!(
+            despot.condition,
+            Condition::Lottery {
+                placeholder: crate::sky::DESPOT - 16,
+                count: 16,
+                chance: crate::sky::DESPOT_CHANCE
+            }
+        );
+        assert_eq!(despot.respawn, crate::sky::DESPOT_COOLDOWN);
+        let phs: Vec<u32> = lottery_placeholders(despot.id).collect();
+        assert_eq!(phs.len(), 16);
+        for ph in phs {
+            let p = spawn(ph).unwrap();
+            assert_eq!((p.name.as_str(), p.revision), ("Groundskeeper", 22));
+            assert_eq!(lottery_of_placeholder(ph), Some(despot.id));
+        }
+        assert_eq!(zone_spawns(130).count(), 256);
+        assert!(zone_spawns(130).count() + 16 <= crate::area::MAX_ACTORS);
+        // A slot's lottery keeps its one placeholder.
+        let jack = spawn(0x0106_4127).unwrap();
+        assert_eq!(
+            lottery_placeholders(jack.id).collect::<Vec<_>>(),
+            [0x0106_4126]
+        );
+        // The table refuses a lottery over a single counted placeholder, and
+        // one whose placeholders are not its zone's ordinary rows.
+        let ok = "FFXI_FIELD_SPAWNS 4\n130\t0x010820f2\t242\tGroundskeeper\t75\t20\t41\t-340\t0.4\t1.5\tlsb\t0\t300\t-\t0x010820f2\t22\t-\n\
+                  130\t0x010820f3\t243\tGroundskeeper\t75\t20\t42\t-324\t0.4\t1.5\tlsb\t0\t300\t-\t0x010820f3\t22\t-\n";
+        let nm = |c: &str| {
+            format!("{ok}130\t0x01082102\t258\tDespot\t75\t0\t42\t-291\t0.4\t1.5\tlsb\t0\t7200\t-\t0x01082102\t22\t{c}\n")
+        };
+        assert!(parse(&nm("nm:0x010820f2+2:5")).is_ok());
+        assert!(parse(&nm("nm:0x010820f2+1:5")).is_err());
+        assert!(parse(&nm("nm:0x010820f2+3:5")).is_err());
+    }
+
+    /// Revision 22's script lottery: any of Despot's placeholders whose
+    /// respawn completes draws it (a slot's lottery only its one).
+    #[test]
+    fn a_script_lottery_draws_on_any_placeholders_respawn() {
+        use crate::area_combat::{Population, LOTTERY_WAIT};
+        use crate::practice::{Opponent, Outcome, Round};
+        let nm = spawn(crate::sky::DESPOT).unwrap();
+        let mut actors: Vec<_> = lottery_placeholders(nm.id)
+            .map(|p| actor(spawn(p).unwrap()))
+            .collect();
+        actors.push(actor(nm));
+        let binding = crate::area::Binding {
+            scene: 71,
+            area_ordinal: nm.zone,
+            entity_slot: 6830,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let area = Definition::new_with_spawn(binding, actors, Vec3::ZERO).unwrap();
+        let tick = |p: &mut Population, seed: u64| {
+            let before = *p;
+            p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+            p.draw_lotteries(&before, seed);
+        };
+        // Defeat the last placeholder; run its respawn to its last tick.
+        let last = nm.id - 1;
+        let mut p = Population::new(&area);
+        assert_eq!(p.remaining(nm.id), Some(LOTTERY_WAIT));
+        let mut won = Round::for_opponent(Opponent::Area(last), 100);
+        won.finish(Outcome::Won);
+        p.resolve(Some(won));
+        while p.remaining(last) != Some(1) {
+            tick(&mut p, 7);
+        }
+        let mut ups = 0u32;
+        for seed in 0..2000u64 {
+            let mut q = p;
+            tick(&mut q, seed * 7919);
+            ups += u32::from(q.lottery_up(nm.id));
+        }
+        // About 5 % (100 of 2000).
+        assert!(ups.abs_diff(100) <= 43, "{ups}");
     }
 
     /// A population grown by its field spawns gives its authored rows back
@@ -1483,9 +1617,31 @@ mod tests {
                     assert!(t.notorious(l) && t.lottery(l).is_none(), "{id:#010x}");
                     assert_eq!(s.respawn, nm_respawn(t.respawn(l)));
                 }
+                // Revision 22: a script's lottery (Despot's sixteen
+                // placeholders, `crate::sky`): its chance and cooldown are
+                // the script's.
+                Condition::Lottery {
+                    placeholder,
+                    count,
+                    chance,
+                } if count > 1 => {
+                    assert!(t.notorious(l) && t.lottery(l).is_none(), "{id:#010x}");
+                    assert_eq!(s.id, crate::sky::DESPOT);
+                    assert_eq!(
+                        (placeholder, count, chance),
+                        (crate::sky::DESPOT - 16, 16, crate::sky::DESPOT_CHANCE)
+                    );
+                    assert_eq!(s.respawn, crate::sky::DESPOT_COOLDOWN);
+                    for ph in lottery_placeholders(s.id) {
+                        let p = spawn(ph).unwrap();
+                        assert_eq!((p.condition, p.zone), (Condition::Always, s.zone));
+                        assert_eq!(lottery_of_placeholder(ph), Some(s.id));
+                    }
+                }
                 Condition::Lottery {
                     placeholder,
                     chance,
+                    ..
                 } => {
                     let lot = t.lottery(l).unwrap();
                     assert!(t.notorious(l), "{id:#010x}");

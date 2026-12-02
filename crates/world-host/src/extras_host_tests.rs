@@ -1587,6 +1587,18 @@ fn a_save_made_at_revision_twenty_continues_in_the_sky_revision_twenty_one_fille
     grown_record_continues(178, 20, "field21-continue");
 }
 
+/// Field spawn revision 22 gives Ru'Aun Gardens Despot and its sixteen
+/// placeholder Groundskeepers: a save made there at revision 21 holds the
+/// area without them (`field_spawns::upto`), and the same upgrade grows it.
+#[test]
+fn a_save_made_at_revision_twenty_one_continues_in_ruaun_gardens_with_despot() {
+    let added = world_core::field_spawns::zone_spawns(130)
+        .filter(|s| s.revision == 22)
+        .count();
+    assert_eq!(added, 17);
+    grown_record_continues(130, 21, "field22-continue");
+}
+
 /// Save a character in `zone` as field spawn revision `saved_at` left it,
 /// grow the record by the journal's field spawn upgrade and continue in the
 /// area every revision fills.

@@ -19,7 +19,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Population.** Field monsters at LandSandBoat's spawn points with their
   levels, respawn times, hours, roaming, aggression by sight and sound and
   linking; Notorious Monsters (lottery, timed, weather and quest-spawned);
-  drops and crystals. Town residents placed with their own models and gear,
+  drops (bag items to the bag, crafting materials the bag does not hold to
+  the satchel) and crystals. Town residents placed with their own models and gear,
   most of them talking with the original lines; shops, guilds, the Mog
   House and a single-player Auction House.
 - **Treasure.** The treasure chests and coffers of nineteen dungeons and
@@ -329,7 +330,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   moves, pets or phases; only LandSandBoat's first battlefield area is
   used, the fight is not saved (a restore or leaving the area ends it,
   the orb stays spent), no Armoury Crate is drawn, and loot the engine
-  does not carry (366 of 1,599 item rows) is left out. Not carried: the
+  does not carry (362 of 1,599 item rows) is left out. Not carried: the
   Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs), and 3, 2, 1...,
   The Final Bout, Royal Jelly, Treasure and Tribulations, An Awful
   Autopsy, Factory Rejects, Undying Promise, Let Sleeping Dogs Die and Die
@@ -364,8 +365,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   by their zone lines; no build has checked
   them yet and they have not been played. Ve'Lugannon Palace and the
   Shrine of Ru'Avitau, the start of the Sky, are in the catalog with
-  their field monsters (field spawn revision 21) but no people, chests,
-  doors or ??? (only the Shrine's Home Point stands there), linked to
+  their field monsters (field spawn revision 21) but no people, chests or
+  doors (only the Shrine's Home Point and the ??? of the Sky gods' chains
+  stand there), linked to
   Ru'Aun Gardens by their zone lines (the Shrine's lines to and from The
   Celestial Nexus are left out: the Nexus keeps only its Zilart passages
   to and from Ru'Aun Gardens); `viewer --check-areas` passes them over a
@@ -462,10 +464,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ornamental and Mystic Weapons on their own owned models, new in the
   monster model table); saves made there are grown at start-up. The
   Detectors, Defenders and Mother Globe (models 314 and 315, whose owned
-  file converts only as an NPC rig) are not placed, and the new zones'
-  monsters drop nothing yet (no drop lists for them). Ru'Aun Gardens has
-  held its field monsters since revision 18; its notorious monsters are
-  not placed. The
+  file converts only as an NPC rig) are not placed. The three Sky areas'
+  field monsters drop their LandSandBoat drop lists. Ru'Aun Gardens has
+  held its field monsters since revision 18; revision 22 adds its lottery
+  notorious monster Despot with its sixteen placeholder Groundskeepers
+  (any placeholder's respawn draws him at 5 %, at most once per two
+  hours; all sixteen stay down while he is up, where LandSandBoat holds
+  only the one he replaced), and saves made there are grown at start-up.
+  The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no
@@ -478,10 +484,32 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Endgame.** The level-75 endgame (Dynamis, Limbus, Sky, Sea, Einherjar,
   Salvage) and the level-99 endgame (item levels, Escha, Ambuscade) are
   mostly missing. The Sky's three areas and their field monsters are in
-  the catalog, but not its gods: no ??? calls Genbu, Seiryu, Byakko,
-  Suzaku or Kirin, and their pop items (the gems, the seasonal stones,
-  the seals) are not items the engine carries yet. Master levels are not planned (neither the install nor
-  LandSandBoat has them).
+  the catalog, and three of its five gods can be reached (`world_core::sky`;
+  LandSandBoat's ??? scripts, drop lists and spawn rows; not played):
+  - Genbu: the Gem of the North from Zipacna (Ve'Lugannon Palace) and the
+    Winterstone from Olla Grande, the last of the Shrine's three Ollas,
+    whose ??? takes Ro'Maeve Water (an Aura Pot drop).
+  - Byakko: the Gem of the West from Despot (Ru'Aun Gardens) and the
+    Autumnstone from Ullikummi, whose ??? in the Shrine takes Diorite (an
+    Aura Statue drop).
+  - Suzaku: the Gem of the South from Brigandish Blade, whose ??? in the
+    palace takes Curtana (the palace's other ??? gives it when it is not
+    held, then hides for two or three hours), and the Summerstone from
+    Faust (the Shrine).
+
+  Holding a ???'s items and examining it hands them over and calls its
+  monster (no trade window); each god drops its seal and its LandSandBoat
+  drop list. Items the engine does not carry (the gods' and notorious
+  monsters' weapons and armour) are left out, and the battle log counts
+  them. Called monsters stand until defeated or the area is left; their
+  idle despawn, Brigandish Blade's 1 % invulnerability and the Curtana
+  ???'s sixteen moving spots are not carried. Seiryu is not reached: his
+  Gem of the East drops from Steam Cleaner, whom the Detectors call, and
+  his Springstone from Mother Globe, and neither the Detectors nor Mother
+  Globe (models 314 and 315) converts as a monster. So Kirin, whose ???
+  takes all four seals, is not reached either; their ??? are not placed.
+  Master levels are not planned (neither the install nor LandSandBoat has
+  them).
 - **Fishing and crafting.** No chests on the line or contests; the float is
   an engine mark; zones without baked water data allow a cast anywhere.
   No synthesis animation or crystal effect.

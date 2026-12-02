@@ -322,7 +322,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
             (!registered(id)
                 && (crate::acp::actor(b.area_ordinal, id)
                     || crate::amk::placed_marker(b.area_ordinal, id)
-                    || crate::asa::actor(b.area_ordinal, id)))
+                    || crate::asa::actor(b.area_ordinal, id)
+                    // The Sky's ??? (`crate::sky`).
+                    || crate::sky::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)
         })
 }
@@ -382,6 +384,16 @@ mod tests {
                 .iter()
                 .map(|c| (c.zone, c.protocrystal)),
         );
+        // The Sky's ??? (Ru'Aun Gardens, Ve'Lugannon Palace, The Shrine of
+        // Ru'Avitau).
+        for zone in [
+            crate::sky::RUAUN_GARDENS,
+            crate::sky::VELUGANNON_PALACE,
+            crate::sky::SHRINE_OF_RUAVITAU,
+        ] {
+            markers.extend(crate::sky::markers(zone).map(|(id, _)| (zone, id)));
+        }
+        assert_eq!(markers.iter().filter(|(z, _)| *z == 130).count(), 3);
         for (zone, id) in markers {
             let area = empty(zone);
             assert_eq!(
