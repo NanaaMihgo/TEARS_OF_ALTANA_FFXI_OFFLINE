@@ -81,6 +81,7 @@ fn main() -> Result<(), String> {
         dynamis: saved.dynamis,
         amk: saved.amk,
         asa: saved.asa,
+        rov: saved.rov,
         quest_log: saved.quest_log,
         trust: saved.trust,
         mog_house: saved.mog_house,

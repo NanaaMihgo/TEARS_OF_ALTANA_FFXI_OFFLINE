@@ -1684,6 +1684,11 @@ pub enum Item {
     HQWivreHide = 3268,
     UnseelieEye = 3272,
     CeladonYggrete = 3960,
+    /// Rhapsodies of Vana'diel's Set Free (`crate::rov`; LandSandBoat item
+    /// ids): the items Abelard and Ekokoko take (outside the owned item
+    /// tables the windows bake).
+    BeePollen = 9082,
+    MandraDewdrop = 9083,
     FireCrystal = 4096,
     IceCrystal = 4097,
     WindCrystal = 4098,
@@ -2970,6 +2975,9 @@ impl Item {
             883 => Ok(Self::BehemothHorn),
             10157 => Ok(Self::CipherSemih),
             10158 => Ok(Self::CipherHalver),
+            // Rhapsodies of Vana'diel's Set Free items.
+            9082 => Ok(Self::BeePollen),
+            9083 => Ok(Self::MandraDewdrop),
 
             // re817: the field drop items and the crystals.
             _ => drop_items::decode(id).ok_or_else(|| "Unknown inventory item.".into()),
@@ -4062,6 +4070,8 @@ impl Item {
             Self::Hatchet => "Hatchet",
             Self::BehemothHorn => "Behemoth Horn",
             Self::CipherSemih => "Cipher: Semih",
+            Self::BeePollen => "Bee Pollen",
+            Self::MandraDewdrop => "Mandragora Dewdrop",
             Self::CipherHalver => "Cipher: Halver",
             // re817: the owned names of the field drop items.
             _ => drop_items::label(self),
@@ -4438,6 +4448,9 @@ impl Bag {
                 | Item::VileElixir
                 | Item::VileElixirPlusOne => 1,
                 Item::ParanaShield => 2,
+                // Rhapsodies of Vana'diel's Set Free items (item_basic
+                // stackSize).
+                Item::BeePollen | Item::MandraDewdrop => 12,
                 // re817: a drop item's LandSandBoat stack (one copy when RARE).
                 _ => drop_items::drop_item(item).map_or(99, |d| if d.rare { 1 } else { d.stack }),
             }

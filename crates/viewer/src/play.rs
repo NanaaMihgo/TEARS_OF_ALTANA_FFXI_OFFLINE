@@ -4881,6 +4881,10 @@ impl PlayState {
         if let Some(page) = world_core::asa::journal(self.asa, &self.quest_log) {
             pages.push(page);
         }
+        // Rhapsodies of Vana'diel (`world_core::rov`).
+        if let Some(page) = world_core::rov::journal(self.rov) {
+            pages.push(page);
+        }
         if self.career.support().used() {
             let level = self
                 .career
@@ -5711,6 +5715,7 @@ impl PlayState {
             dynamis: self.dynamis,
             amk: self.amk,
             asa: self.asa,
+            rov: self.rov,
             quest_log: self.quest_log,
             trust: self.trust,
             mog_house: self.mog_house,
@@ -5886,6 +5891,7 @@ impl PlayState {
                     dynamis: snapshot.dynamis,
                     amk: snapshot.amk,
                     asa: snapshot.asa,
+                    rov: snapshot.rov,
                     quest_log: snapshot.quest_log,
                     trust: snapshot.trust,
                     mog_house: snapshot.mog_house,

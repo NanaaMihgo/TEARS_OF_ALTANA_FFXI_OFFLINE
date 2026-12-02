@@ -330,6 +330,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 && (crate::acp::actor(b.area_ordinal, id)
                     || crate::amk::placed_marker(b.area_ordinal, id)
                     || crate::asa::actor(b.area_ordinal, id)
+                    // Rhapsodies of Vana'diel's door, telepoints,
+                    // Confluence and ??? (`crate::rov`).
+                    || crate::rov::marker(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).
@@ -390,6 +393,14 @@ mod tests {
                 .map(|(id, _)| (crate::amk::QUICKSAND_CAVES, *id)),
         );
         markers.push((crate::asa::QUFIM_ISLAND, crate::asa::TRODDEN_SNOW));
+        // Rhapsodies of Vana'diel's (`crate::rov`).
+        for zone in crate::rov::zones() {
+            markers.extend(
+                crate::rov::markers(zone)
+                    .iter()
+                    .map(|(id, _, _)| (zone, *id)),
+            );
+        }
         markers.extend(
             crate::asa::CLOISTERS
                 .iter()

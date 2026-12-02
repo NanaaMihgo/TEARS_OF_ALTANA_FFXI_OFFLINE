@@ -453,6 +453,8 @@ pub enum Kind {
     Moogle(crate::amk::Log),
     /// A Shantotto Ascension's line (`crate::asa`).
     Ascension(crate::asa::Log),
+    /// Rhapsodies of Vana'diel's line (`crate::rov`).
+    Rhapsodies(crate::rov::Log),
     /// The Sky gods' ??? and called monsters (`crate::sky`).
     Sky(crate::sky::Log),
     /// The Sea's ??? and called monsters (`crate::sea`).
@@ -1057,6 +1059,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::TitleChanged(id) => format!("Your title is now {}.", crate::titles::fallback_name(id)),
             Self::Moogle(log) => log.text(),
             Self::Ascension(log) => log.text(),
+            Self::Rhapsodies(log) => log.text(),
             Self::Sky(log) => log.text(),
             Self::Sea(log) => log.text(),
             Self::AbysseaNm(log) => log.text(),

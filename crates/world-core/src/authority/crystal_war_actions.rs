@@ -55,6 +55,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             // A Shantotto Ascension's Cloister prime, while its
             // protocrystal has called it and its fall is wanted.
             Caller::Shantotto(_) => super::asa_actions::prime_up(state, id),
+            // Rhapsodies of Vana'diel's Ophiotaurus or Siren, while its ???
+            // has called it and its fall is wanted.
+            Caller::Rhapsodies(_) => super::rov_actions::up(state, id),
             // The Sky's notorious monsters, while called and standing.
             Caller::Sky => super::sky_actions::up(state, id),
             // The Sea's notorious monsters, while called and standing.

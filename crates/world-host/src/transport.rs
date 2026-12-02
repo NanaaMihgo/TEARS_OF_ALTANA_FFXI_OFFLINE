@@ -4226,6 +4226,7 @@ mod tests {
                 dynamis: Default::default(),
                 amk: Default::default(),
                 asa: Default::default(),
+                rov: Default::default(),
                 quest_log: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),

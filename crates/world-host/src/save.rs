@@ -649,6 +649,8 @@ pub struct SnapshotData {
     pub amk: world_core::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save, `crate::asa`).
     pub asa: world_core::asa::Record,
+    /// Rhapsodies of Vana'diel's record (kept beside the save, `crate::rov`).
+    pub rov: world_core::rov::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -4946,6 +4948,7 @@ impl Snapshot {
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
+            rov: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8622,6 +8625,7 @@ pub(crate) mod tests {
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
+            rov: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

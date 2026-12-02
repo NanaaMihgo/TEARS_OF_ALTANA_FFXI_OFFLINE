@@ -1340,3 +1340,7 @@ entity:010fe1cb	bishop	2399	ROM/258/124.DAT	owned	1.00	ee8dfb525768e60a	medium	R
 entity:010fe1cc	hydra	1797	ROM/259/3.DAT	owned	1.00	33482b3bff926f8b	medium	Alfard, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1797
 entity:010fe1cd	black_wyrm	611	ROM/146/70.DAT	owned	1.00	1fb399254b6a9836	medium	Azdaja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 611
 entity:010fe1ce	uragnite	1362	ROM/259/16.DAT	owned	1.00	e44b869838559127	medium	Amphitrite, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1362
+# Rhapsodies of Vana'diel's Ophiotaurus (world_core::rov; quest_spawns caller `rov:8`), by his entity id, with the rig of
+# his LandSandBoat pool look model (monster_models probe 2922: the model's own owned file with its own idle, move, strike
+# and death clips). Siren (pool look 2610) has no row: no export converts her file.
+entity:0107e162	ophiotaurus	2922	ROM/328/85.DAT	owned	1.00	4c4a18be393daa4d	medium	Ophiotaurus, called at Qufim Island's Undulating Confluence (world_core::rov); LandSandBoat pool look model 2922

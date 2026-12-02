@@ -580,6 +580,8 @@ impl Authority {
             || self.state.acp_fight.is_some_and(|f| !f.ended)
             // A Shantotto Ascension's called prime.
             || self.state.asa_called.is_some()
+            // Rhapsodies of Vana'diel's called monster.
+            || self.state.rov_called.is_some()
             || self.state.instance_battle.is_some()
             || self.state.orb_battle.is_some_and(|b| b.open_fight())
             || self.state.amk_fight.is_some_and(|f| !f.ended)

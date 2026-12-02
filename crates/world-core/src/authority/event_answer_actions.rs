@@ -192,6 +192,26 @@ pub(super) fn answer(
                 }
             }
         }
+        Otherwise::Rhapsodies {
+            record,
+            ledger,
+            lines,
+            to_norg,
+        } => {
+            if keep {
+                for line in lines {
+                    state
+                        .battle
+                        .push(state.clock.ticks(), crate::battle::Kind::Rhapsodies(line));
+                }
+                if to_norg {
+                    super::rov_actions::to_norg(state);
+                }
+            } else {
+                state.rov = *record;
+                state.quest_log = *ledger;
+            }
+        }
         // re906.
         Otherwise::FollowUp {
             zone,

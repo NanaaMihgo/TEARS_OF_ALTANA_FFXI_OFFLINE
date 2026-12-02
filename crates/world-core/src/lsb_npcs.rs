@@ -446,6 +446,9 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
             // the rest of LandSandBoat's Abyssea content is not served.
             && (served(r.content)
                 || r.id == crate::abyssea::JOACHIM
+                // Pacomart (Selbina), Rhapsodies of Vana'diel's The
+                // Beginning (LandSandBoat files him as `tvr`).
+                || r.id == crate::rov::PACOMART
                 // re823: the nation Trust quest givers (Gondebaud, Clarion
                 // Star, Wetata; LandSandBoat files them as trust_quests).
                 || r.content == Some("trust_quests")

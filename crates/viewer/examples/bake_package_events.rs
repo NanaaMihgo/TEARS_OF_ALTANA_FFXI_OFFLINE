@@ -63,6 +63,8 @@ fn mission_params(scene: Scene) -> [i32; 8] {
         .chain(world_core::acp::scenes())
         // A Shantotto Ascension's scenes.
         .chain(world_core::asa::scenes())
+        // Rhapsodies of Vana'diel's scenes.
+        .chain(world_core::rov::scenes())
         .find(|(z, e, _)| u32::from(*z) == scene.zone && *e == scene.event)
     {
         return params;

@@ -103,6 +103,9 @@ pub enum Caller {
     /// A Shantotto Ascension mission's fight (`crate::asa`, LandSandBoat's
     /// `xi.mission.id.asa`): up while its protocrystal has called it.
     Shantotto(u8),
+    /// A Rhapsodies of Vana'diel mission's monster (`crate::rov`, the line's
+    /// step index): up while its ??? has called it and its fall is wanted.
+    Rhapsodies(u8),
     /// A notorious monster of the Sky (`crate::sky`): up while its ??? (or
     /// the Olla before it) has called it.
     Sky,
@@ -123,6 +126,11 @@ impl Caller {
         }
         if s == "abyssea" {
             return Some(Self::Abyssea);
+        }
+        if let Some(m) = s.strip_prefix("rov:") {
+            let m: u8 = m.parse().ok()?;
+            return matches!(m, crate::rov::LIONS_ROAR | crate::rov::LOST_AVATAR)
+                .then_some(Self::Rhapsodies(m));
         }
         if let Some(m) = s.strip_prefix("asa:") {
             let m: u8 = m.parse().ok()?;

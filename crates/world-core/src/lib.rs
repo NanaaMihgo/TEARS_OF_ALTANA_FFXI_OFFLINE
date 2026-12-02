@@ -149,6 +149,8 @@ pub mod ranged_skills;
 pub mod magic;
 
 pub mod roles;
+/// Rhapsodies of Vana'diel (missions 1-1 to 2-16).
+pub mod rov;
 pub mod shadow_battle;
 
 pub mod health;

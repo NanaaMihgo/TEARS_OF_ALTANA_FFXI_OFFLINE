@@ -4556,6 +4556,7 @@ impl Journal {
         world.dynamis = outgoing.dynamis;
         world.amk = outgoing.amk;
         world.asa = outgoing.asa;
+        world.rov = outgoing.rov;
         world.quest_log = outgoing.quest_log;
         // re823: Trust progress and the called alter egos (who leave once the
         // character stands in another area).
@@ -6504,6 +6505,7 @@ struct Character {
     dynamis: world_core::dynamis::Record,
     amk: world_core::amk::Record,
     asa: world_core::asa::Record,
+    rov: world_core::rov::Record,
     quest_log: world_core::quest_log::Ledger,
     trust: world_core::trust::Record,
     mog_safe: world_core::storage::Storage,
@@ -6634,6 +6636,7 @@ fn character(s: &Snapshot) -> Character {
         dynamis: s.dynamis,
         amk: s.amk,
         asa: s.asa,
+        rov: s.rov,
         quest_log: s.quest_log,
         trust: s.trust,
         mog_safe: s.mog_house.safe,
@@ -15067,6 +15070,7 @@ mod tests {
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
+            rov: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

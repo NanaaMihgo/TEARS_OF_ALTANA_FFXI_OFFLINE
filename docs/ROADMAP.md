@@ -26,8 +26,9 @@ state and gaps: [STATUS.md](STATUS.md).
    Quite There; Seekers of Adoulin from 4-3 (The Gates, whose fight
    LandSandBoat does not script) and the later frontier areas; A Moogle Kupo d'Etat from mission 10 (Roar!, which
    LandSandBoat has no script for); A Shantotto Ascension from mission 5
-   (Enemy of the Empire (I) needs the Soultrapper and soul plates); scene
-   actors that still lack a look.
+   (Enemy of the Empire (I) needs the Soultrapper and soul plates);
+   Rhapsodies of Vana'diel from 2-17 (Sacrifice, in the Walk of Echoes)
+   and Escha - Zi'Tah; scene actors that still lack a look.
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas. The newest dungeons and Rabao: a play
@@ -92,7 +93,7 @@ early phases are done:
 | 5 | Wings of the Goddess and the [S] world | Missions 1-37 and most [S] areas; the rest in progress |
 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 4-2-4 |
-| 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
+| 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Rhapsodies 1-1 to 2-16; 2-17 needs the Walk of Echoes; TVR needs a newer reference install |
 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs the Soultrapper and soul plates) |
 | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 

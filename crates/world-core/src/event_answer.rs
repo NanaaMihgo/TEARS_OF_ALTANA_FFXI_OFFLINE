@@ -118,6 +118,16 @@ pub enum Otherwise {
         gil: u32,
         lines: Vec<crate::amk::Log>,
     },
+    /// A Rhapsodies of Vana'diel step settled by its event's answer
+    /// (`crate::rov`): another answer brings back the record and the key
+    /// items before the talk. The kept outcome's lines wait for the answer,
+    /// and The Beginning's kept answer sends the character to Norg.
+    Rhapsodies {
+        record: Box<crate::rov::Record>,
+        ledger: Box<crate::quest_log::Ledger>,
+        lines: Vec<crate::rov::Log>,
+        to_norg: bool,
+    },
 }
 
 /// An offer event waiting for its answer.

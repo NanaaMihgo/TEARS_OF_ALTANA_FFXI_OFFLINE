@@ -71,6 +71,8 @@ mod toau_actions;
 mod amk_actions;
 // A Shantotto Ascension (`crate::asa`).
 mod asa_actions;
+// Rhapsodies of Vana'diel (`crate::rov`).
+mod rov_actions;
 #[cfg(test)]
 mod town_vendor_tests;
 mod warp_actions;
@@ -628,6 +630,12 @@ pub struct State {
     /// fallen (`crate::asa::CLOISTERS`); session only, cleared on a
     /// restore.
     pub asa_called: Option<u32>,
+    /// Rhapsodies of Vana'diel (`crate::rov`): the line's record, kept
+    /// beside the save (`world_host::rov`).
+    pub rov: crate::rov::Record,
+    /// The monster the line's ??? has called and that has not yet fallen
+    /// (Ophiotaurus, Siren); session only, cleared on a restore.
+    pub rov_called: Option<u32>,
     /// The Sky's called monsters and Curtana's ??? (`crate::sky`); session
     /// only: an arrival or a restore sends the called monsters away.
     pub sky: crate::sky::Session,
@@ -10154,6 +10162,8 @@ pub struct CheckpointData {
     pub amk: crate::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save).
     pub asa: crate::asa::Record,
+    /// Rhapsodies of Vana'diel's record (kept beside the save).
+    pub rov: crate::rov::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11233,6 +11243,8 @@ impl Authority {
             .chain(amk_actions::markers(&collision, zone))
             // A Shantotto Ascension's Trodden Snow and protocrystals.
             .chain(asa_actions::markers(&collision, zone))
+            // Rhapsodies of Vana'diel's door, telepoints, Confluence and ???.
+            .chain(rov_actions::markers(&collision, zone))
             // The Sky's ??? (`crate::sky`).
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
@@ -11280,6 +11292,7 @@ impl Authority {
                 || wotg_actions::actor(zone, r.id)
                 || amk_actions::actor(zone, r.id)
                 || asa_actions::actor(zone, r.id)
+                || rov_actions::actor(zone, r.id)
                 || soa_actions::actor(zone, r.id)
                 // re823: a Trust quest giver or teacher answers.
                 || crate::trust::npc(zone, r.name)
@@ -11498,6 +11511,8 @@ impl Authority {
                 amk_dig_at: None,
                 asa: Default::default(),
                 asa_called: None,
+                rov: Default::default(),
+                rov_called: None,
                 sky: Default::default(),
                 sea: Default::default(),
                 abyssea_nms: Default::default(),
@@ -15236,6 +15251,9 @@ impl Authority {
             soa_actions::locus_tick(state);
             // re835: The Heirloom's trigger area.
             soa_actions::area_tick(state);
+            // Rhapsodies of Vana'diel's trigger areas (Ru'Lude Gardens,
+            // Whitegate).
+            rov_actions::area_tick(state);
             // re839: a held coalition survey or frontline support.
             coalition_actions::tick(state);
             // re842: an instance battle's clock and the character's fall.
@@ -21037,6 +21055,9 @@ impl Authority {
             state.battle.entries().back().map(|e| (e.tick, e.kind)),
             state.maw_event,
         );
+        // And the mission channel (a Treasures of Aht Urhgan step's scene):
+        // a Rhapsodies of Vana'diel step answers only when none did.
+        let sandoria_before = state.sandoria_event.map(|c| c.serial);
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
         let talkable = state
@@ -21472,6 +21493,16 @@ impl Authority {
                     || amk_actions::talk(state, actor)
                     // A Shantotto Ascension step (`crate::asa`).
                     || asa_actions::talk(state, actor)
+                    // A Rhapsodies of Vana'diel step (`crate::rov`), unless
+                    // another line's step just answered here.
+                    || (before
+                        == (
+                            state.battle.entries().len(),
+                            state.battle.entries().back().map(|e| (e.tick, e.kind)),
+                            state.maw_event,
+                        )
+                        && sandoria_before == state.sandoria_event.map(|c| c.serial)
+                        && rov_actions::talk(state, actor))
                     // The Sky's ??? (`crate::sky`).
                     || sky_actions::talk(state, actor)
                     // The Sea's ??? (`crate::sea`).
@@ -23487,6 +23518,7 @@ impl Authority {
             dynamis: self.state.dynamis,
             amk: self.state.amk,
             asa: self.state.asa,
+            rov: self.state.rov,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -23683,6 +23715,8 @@ impl Authority {
         self.state.acp_glow = Default::default();
         // Nor A Shantotto Ascension's called prime.
         self.state.asa_called = None;
+        // Nor Rhapsodies of Vana'diel's called monster.
+        self.state.rov_called = None;
         // Nor the Sky's called monsters.
         self.state.sky.arrive();
         // Nor the Sea's.
@@ -24963,6 +24997,7 @@ impl Authority {
         checkpoint.dynamis.validate()?;
         checkpoint.amk.validate()?;
         checkpoint.asa.validate()?;
+        checkpoint.rov.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25359,6 +25394,8 @@ impl Authority {
         self.state.amk = checkpoint.amk;
         self.state.asa = checkpoint.asa;
         self.state.asa_called = None;
+        self.state.rov = checkpoint.rov;
+        self.state.rov_called = None;
         self.state.sky.arrive();
         self.state.sea.arrive();
         self.state.abyssea_nms.arrive();
@@ -29063,6 +29100,8 @@ fn award_owned_round(
         amk_actions::defeat(state, id);
         // A Shantotto Ascension: a Cloister prime (`crate::asa`).
         asa_actions::defeated(state, id);
+        // Rhapsodies of Vana'diel: Ophiotaurus or Siren (`crate::rov`).
+        rov_actions::defeated(state, id);
         // The Sky: a called monster falls; an Olla's fall calls the next.
         sky_actions::defeated(state, id);
         // The Sea: an Aw'aern may stir the Garden's ???; a called monster

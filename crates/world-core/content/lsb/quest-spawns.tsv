@@ -519,3 +519,10 @@
 254	17818045	Teekesselchen	320.000	48.000	644.000	75	75	413	abyssea
 254	17818043	Teugghia	-68.305	-6.750	657.159	75	75	2031	abyssea
 254	17818047	Xibalba	-487.734	-168.265	211.894	75	75	564	abyssea
+# Rhapsodies of Vana'diel's monsters (`rov:<step>`, world_core::rov): Ophiotaurus of The Lion's
+# Roar (step 8) and Siren of The Lost Avatar (step 15), called by Qufim Island's Undulating
+# Confluence and the Yuhtunga Jungle's ??? (sql/mob_spawn_points.sql of the local clone at commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: spawn ids, spots and levels; sql/mob_pools.sql pools
+# 6169 and 6170: looks 2922 and 2610).
+126	17293666	Ophiotaurus	-198.531	-20.027	75.318	43	43	2922	rov:8
+123	17281547	Siren	-406.471	16.683	-378.071	80	80	2610	rov:15

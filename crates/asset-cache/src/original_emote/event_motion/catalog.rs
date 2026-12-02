@@ -101,6 +101,8 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
         .chain(world_core::acp::scenes())
         // A Shantotto Ascension's scenes.
         .chain(world_core::asa::scenes())
+        // Rhapsodies of Vana'diel's scenes.
+        .chain(world_core::rov::scenes())
     {
         out.insert(Scene {
             zone: u32::from(zone),

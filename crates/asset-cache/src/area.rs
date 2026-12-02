@@ -1118,6 +1118,95 @@ mod town_vendor_owned_tests {
         );
     }
 
+    /// Rhapsodies of Vana'diel (`world_core::rov`): every speaker, marker
+    /// and monster is the unique owned row of its id under its name, and
+    /// every marker (the Oaken Door, the telepoints, the Confluence, the
+    /// ???) and monster spot stands on its zone's owned collision as the
+    /// authority places it (within 2 m of its spot). Returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn rhapsodies_speakers_are_owned_rows_and_markers_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::rov as r;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut rows: Vec<(u16, u32, &str, Option<glam::Vec3>)> = vec![
+            (r::SELBINA, r::NAILLINA, "Naillina", None),
+            (r::SELBINA, r::ABELARD, "Abelard", None),
+            (r::SELBINA, r::PACOMART, "Pacomart", None),
+            (r::MHAURA, r::NUMI_ADALIGO, "Numi Adaligo", None),
+            (r::MHAURA, r::EKOKOKO, "Ekokoko", None),
+            (r::MHAURA, r::TONASAV, "Tonasav", None),
+            (r::NORG, r::HEILLAL, "Heillal", None),
+            (
+                r::UPPER_JEUNO,
+                r::MARBLE_BRIDGE_DOOR,
+                "Door:\"Marble Bridge\"",
+                None,
+            ),
+            (
+                r::AHT_URHGAN_WHITEGATE,
+                r::IMPERIAL_WHITEGATE,
+                "Imperial Whitegate",
+                None,
+            ),
+            (r::AHT_URHGAN_WHITEGATE, r::NADEEY, "Nadeey", None),
+        ];
+        for zone in r::zones() {
+            for (id, name, at) in r::markers(zone) {
+                rows.push((zone, id, name, Some(at)));
+            }
+        }
+        for (id, name) in [(r::OPHIOTAURUS, "Ophiotaurus"), (r::SIREN, "Siren")] {
+            let s = world_core::quest_spawns::spawn(id).unwrap();
+            rows.push((s.zone, id, name, Some(s.at)));
+        }
+        assert_eq!(rows.len(), 10 + 1 + 3 + 1 + 1 + 1 + 6 + 2);
+        let mut misses = Vec::new();
+        for (zone, id, name, at) in rows {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(id).collect();
+            assert_eq!(owned.len(), 1, "{id:#010x}");
+            assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            let Some(at) = at else {
+                continue;
+            };
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+            if !g.is_some_and(|g| (g.height - at.y).abs() <= 2.) {
+                misses.push((zone, id, at, g.map(|g| g.height)));
+            }
+        }
+        assert!(
+            misses.is_empty(),
+            "markers off the owned floor: {misses:x?}"
+        );
+    }
+
     /// Every harvesting, excavation, logging and mining point
     /// (`world_core::helm`) is the unique owned row of its id, under its
     /// kind's shown name, and each area places points on the zone's owned

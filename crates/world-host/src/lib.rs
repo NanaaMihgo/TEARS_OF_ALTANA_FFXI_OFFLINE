@@ -49,6 +49,8 @@ mod quest_answers;
 pub mod quest_log;
 mod reentry;
 pub mod roster;
+/// Rhapsodies of Vana'diel's record kept beside a save.
+pub mod rov;
 pub mod save;
 mod spell_travel;
 pub mod transport;
@@ -2587,6 +2589,15 @@ impl Host {
             },
         )?;
         destination.restore(checkpoint(&(incoming)))?;
+        // What the event channels held before the arrival scenes: Rhapsodies
+        // of Vana'diel's arrival waits while another line's plays.
+        let channels = |d: &Authority| {
+            (
+                d.state().maw_event.map(|m| m.2),
+                d.state().sandoria_event.map(|c| c.serial),
+            )
+        };
+        let quiet = channels(&destination);
         // re800: WotG mission 3's arrival event (Southern San d'Oria [S]
         // from East Ronfaure [S]).
         destination.wings_arrival(left);
@@ -2604,6 +2615,13 @@ impl Host {
         // (the Hall of the Gods from Ro'Maeve, Lower Delkfutt's Tower from
         // Qufim Island).
         destination.acp_arrival(left);
+        // Rhapsodies of Vana'diel's arrival scenes (the nation towns, Selbina
+        // and Mhaura, Lower Delkfutt's Tower from Qufim Island, Port Jeuno,
+        // Whitegate, Alzadaal, The Shrouded Maw, Southern San d'Oria [S]),
+        // unless another line's scene plays.
+        if channels(&destination) == quiet {
+            destination.rov_arrival(left);
+        }
         if paused {
             destination.receive(
                 &world_core::authority::Request {
@@ -2910,6 +2928,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         dynamis: state.dynamis,
         amk: state.amk,
         asa: state.asa,
+        rov: state.rov,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3079,6 +3098,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         dynamis: state.dynamis,
         amk: state.amk,
         asa: state.asa,
+        rov: state.rov,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3246,6 +3266,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         dynamis: snapshot.dynamis,
         amk: snapshot.amk,
         asa: snapshot.asa,
+        rov: snapshot.rov,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

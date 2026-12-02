@@ -62,7 +62,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
-  4-2-4, Coalition Assignments, Abyssea's first nine areas, the limit
+  4-2-4, Rhapsodies of Vana'diel to 2-16, Coalition Assignments,
+  Abyssea's first nine areas, the limit
   breaks, the Crystal War quests, A Crystalline Prophecy's first
   nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
   Ascension's first four. Battlefields and
@@ -296,8 +297,39 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Snow play its scene and pay 3,000 to 50,000 gil. The key items are the
   retail ones, in the quest log. Every scene plays its original event in
   its own zone. Not played.
-  Rhapsodies of Vana'diel is not started; The Voracious Resurgence is
-  newer than the reference install.
+  Rhapsodies of Vana'diel plays 1-1 to 2-16 (LandSandBoat's scripts) and
+  stops at 2-17, Sacrifice: its steps (and 2-18's) are in the Walk of
+  Echoes, which is not built. It begins on arriving in a nation town at
+  level 3 and takes the Selbina or the Mhaura path. Every scene plays its
+  original event in its own zone, Whitegate's (165 to 169) from its second
+  event table, except these, which are engine lines: the Shattered
+  Telepoints' The Path Untraveled scenes (they repeat their question on
+  the default answer), and Eddies of Despair I's arrival in Escha -
+  Zi'Tah, which is not in the catalog (the mission completes as the
+  Undulating Confluence's scene ends). The Beginning's answer sends the
+  character to Norg's Home Point (LandSandBoat: Norg's own entry). Set
+  Free's three Clumps of Bee Pollen (La Theine's and Konschtat's Huge
+  Wasps) or Mandragora Dewdrops (Tahrongi's Pygmaioi) are handed over by
+  speaking to Abelard or Ekokoko while they are held. Ophiotaurus (Qufim
+  Island) and Siren (Yuhtunga Jungle, level 75, the engine's bound) are
+  called by the Confluence and the ??? as quest monsters, without their
+  fight scripts; Siren has no body (no export converts her model, 2610),
+  so she is fought unseen. Ru'Lude Gardens' and Whitegate's trigger
+  areas are checked on the ground plane. Arrivals by a warp count as the
+  reference's zone-ins. The missions ask the other lines as the
+  reference does: nation rank 6 for Fate's Call, Chains of Promathia's A
+  Vessel Without a Captain for Crashing Waves, Treasures of Aht Urhgan's
+  Royal Puppeteer for Ever Forward, and Tenzen, Prishe, Aphmau, Lilisette
+  or Cait Sith present (not away on their own line's missions). Not
+  given: the six alter ego ciphers (Lion II, Zeid II, Tenzen II, Prishe
+  II, Nashmeira II, Lilisette II; the engine has neither the items nor
+  those alter egos), Set Free's Copper A.M.A.N. Voucher (given in place
+  of Gilgamesh's Introductory Letter when support jobs are unlocked) and
+  the update replies of 51, 165, 183 and 399 (their values are passed as
+  the scenes' parameters). The Boarding Permit is not asked: reaching
+  Whitegate stands for it. The key items are the retail ones, in the
+  quest log. Not played. The Voracious Resurgence is newer than the
+  reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
   them, but few of the original town quests can be played yet (317 of about
   450; the count grows as the reference's scripts are turned into step

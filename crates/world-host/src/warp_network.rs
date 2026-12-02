@@ -207,6 +207,13 @@ impl Host {
             .area
             .as_ref()
             .map(|a| a.binding().area_ordinal);
+        let channels = |d: &Authority| {
+            (
+                d.state().maw_event.map(|m| m.2),
+                d.state().sandoria_event.map(|c| c.serial),
+            )
+        };
+        let quiet = channels(&destination);
         destination.soa_arrival(left);
         // re842: a story instance's passage (`gate_passages`) is a zone-in
         // for the quests and missions too (retail's `onZoneIn` and the
@@ -218,6 +225,12 @@ impl Host {
         {
             destination.wings_arrival(left);
             destination.crystal_war_arrival(left);
+        }
+        // Rhapsodies of Vana'diel's arrival scenes hold for a warp too (The
+        // Beginning's passage into Norg, a Home Point into a nation town or
+        // Port Jeuno), unless another line's scene plays.
+        if channels(&destination) == quiet {
+            destination.rov_arrival(left);
         }
         self.authority = destination.with_session(self.authority.state());
         self.storage = Some(store);

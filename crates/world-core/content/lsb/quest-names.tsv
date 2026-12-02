@@ -379,3 +379,11 @@ key	1529	Warped Chariot Plate
 key	1530	Venomous Hydra Fang
 key	1531	Vacant Bugard Eye
 key	1532	Variegated Uragnite Shell
+# The key items of Rhapsodies of Vana'diel (world_core::rov), from the same key_item.lua.
+key	2825	Gilgameshs Introductory Letter
+key	2837	Reisenjima Sanctorium Orb
+key	2843	Lightsworm
+key	2884	Rhapsody in White
+key	2885	Rhapsody in Umber
+key	2886	Rhapsody in Azure
+key	2887	Rhapsody in Crimson
