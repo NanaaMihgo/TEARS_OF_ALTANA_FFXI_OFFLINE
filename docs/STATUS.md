@@ -467,9 +467,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   capped at 75, with the timed notorious monsters Zipacna and Faust; the
   Ornamental and Mystic Weapons on their own owned models, new in the
   monster model table); saves made there are grown at start-up. The
-  Detectors, Defenders and Mother Globe (models 314 and 315, one owned
-  file) are not placed; their look now converts as a hostile rig (see
-  below). The three Sky areas'
+  three Sky areas'
   field monsters drop their LandSandBoat drop lists. Ru'Aun Gardens has
   held its field monsters since revision 18; revision 22 adds its lottery
   notorious monster Despot with its sixteen placeholder Groundskeepers
@@ -480,13 +478,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   its mission actors only, takes 225 of LandSandBoat's spawns (its Aern and
   Xzomit), and the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet add
   their Aern (92 and 63) to their Ghrah; saves made there are grown at
-  start-up. Every Aern is drawn on one owned Aern look (1367), an
+  start-up. Every field Aern is drawn on one owned Aern look (1367), an
   engine-authored choice: LandSandBoat gives each job its own look
-  (1368-1377), whose files have no `at00` strike. Not placed (about 560
-  spawns): the Euvhi, Zdei and Qn'zdei, Yovra, Phuabo and Hpemde. Their
-  looks now convert as hostile rigs (monster model table rows
-  `lsb-model:<model>`), with engine-authored fits that pick clips the
-  owned files hold (`asset_cache::creature::Fit`):
+  (1368-1377), whose files have no `at00` strike (they now convert with a
+  strike fit, below; the field Aern have not been moved to them).
+  Field spawn revision 25 places the species whose looks convert since
+  their engine-authored fits: 78 Phuabo, Hpemde and Yovra (the Yovra
+  timed notorious monsters) in Al'Taieu, 101 Euvhi and Zdei in the Grand
+  Palace of Hu'Xzoi, 116 Euvhi, Zdei and Qn'zdei (timed) in The Garden of
+  Ru'Hmet, 64 Detectors (and one more Enkidu) in Ve'Lugannon Palace and 16
+  Defenders and Mother Globe (timed) in The Shrine of Ru'Avitau, by the
+  same survey (every earlier row unchanged); saves made in those five
+  areas are grown at start-up. The survey's bound of 288 ordinary spawns
+  an area leaves out 121 of Al'Taieu's LandSandBoat spawns (among them its
+  nine Aw'euvhi), 122 of the Garden's and 14 of the Shrine's Defenders; a
+  few more have no owned floor. The looks convert as hostile
+  rigs (monster model table rows `lsb-model:<model>`), with engine-authored
+  fits that pick clips the owned files hold (`asset_cache::creature::Fit`):
   - The Phuabo and Hpemde (1154, 1151) burrow: in their files the idle
     and move bodies lie under the ground. They take the same files' surfaced
     stance (`1dl0`, `1un0`) and never burrow. The surfaced Hpemde is exactly
@@ -575,8 +583,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     are battlefields in LandSandBoat that ask the Cosmo-Cleanse (Sagheera,
     Port Jeuno) and a White, Red or Black Card, both consumed on entry, and
     chips for the central ones. The cards drop only from Al'Taieu's
-    Aw'euvhi, which are not placed yet (their look now converts, but no
-    field spawn revision places the Euvhi), so no sector could be entered;
+    Aw'euvhi, which are not placed yet (field spawn revision 25 places the
+    palace's and the Garden's Euvhi, but Al'Taieu's nine fall outside the
+    survey's bound of 288 ordinary spawns), so no sector could be entered;
     the Cosmo-Cleanse is therefore not sold either. Where a sector's entry places a character is the client's
     event, which neither LandSandBoat's data nor the engine holds, so the
     sectors' time limits (15 to 60 minutes) and ejection are not carried.
@@ -592,7 +601,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     no LandSandBoat drop list of a field monster holds them.
 
   The Sky's three areas and their field monsters are in
-  the catalog, and three of its five gods can be reached (`world_core::sky`;
+  the catalog, and its five gods can be reached (`world_core::sky`;
   LandSandBoat's ??? scripts, drop lists and spawn rows; not played):
   - Genbu: the Gem of the North from Zipacna (Ve'Lugannon Palace) and the
     Winterstone from Olla Grande, the last of the Shrine's three Ollas,
@@ -604,6 +613,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     palace takes Curtana (the palace's other ??? gives it when it is not
     held, then hides for two or three hours), and the Summerstone from
     Faust (the Shrine).
+  - Seiryu: the Gem of the East from Steam Cleaner, whom eight of the
+    palace's Detectors may call, and the Springstone from Mother Globe
+    (the Shrine's timed notorious monster). The engine has no pet calls:
+    the fall of one of the eight draws its five calls at once (one in ten
+    each is Steam Cleaner, so about two falls in five call him, at the
+    Detector's spot), and he then rests two to four hours (session state).
+  - Kirin: the Shrine's ??? takes the four gods' seals.
 
   Holding a ???'s items and examining it hands them over and calls its
   monster (no trade window); each god drops its seal and its LandSandBoat
@@ -611,19 +627,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   monsters' weapons and armour) are left out, and the battle log counts
   them. Called monsters stand until defeated or the area is left; their
   idle despawn, Brigandish Blade's 1 % invulnerability and the Curtana
-  ???'s sixteen moving spots are not carried. Seiryu is not reached: his
-  Gem of the East drops from Steam Cleaner, whom the Detectors call, and
-  his Springstone from Mother Globe. Their looks convert as hostile rigs
-  (the Detectors and Mother Globe 314 and 315 with a strike fit; Steam
-  Cleaner is LandSandBoat look 412, already a row), but neither the
-  Detectors nor Mother Globe is placed and their calls are not scripted.
-  So Kirin, whose ??? takes all four seals, is not reached either; their
-  ??? are not placed.
-  The Sea's three areas hold their field monsters (not the Euvhi, Zdei,
-  Yovra, Phuabo or Hpemde, whose looks now convert but are not placed)
-  with their drop lists, and one Jailer can be
-  reached (`world_core::sea`; LandSandBoat's ??? scripts, drop lists and
-  spawn rows; not played):
+  ???'s sixteen moving spots are not carried, nor the Detectors'
+  Caretakers, Mother Globe's Slave Globes or Kirin's fight (the gods he
+  calls).
+  The Sea's three areas hold their field monsters with their drop lists,
+  and every Jailer and Absolute Virtue can be reached (`world_core::sea`;
+  LandSandBoat's ??? and monster scripts, drop lists and spawn rows; not
+  played):
   - Jailer of Justice (Al'Taieu): the Second Virtue from Jailer of
     Fortitude, whose ??? in The Garden of Ru'Hmet takes twelve Ghrah M
     chips (Ghrah drops); a Deed of Moderation from the Garden's Ix'aern,
@@ -637,18 +647,31 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     100 % by the organs handed over. The bag holds one copy of a
     one-stack drop item, so in play one organ is held and he comes alone,
     dropping it a third of the time.
+  - Jailer of Hope (Al'Taieu): the First Virtue from Jailer of Temperance,
+    whom one of the palace's five still Eo'zdei holds (drawn anew every
+    fifteen minutes; that Eo'zdei's fall calls him at its spot, at most
+    once in fifteen minutes after his fall); a Deed of Placidity; and a
+    high-quality Phuabo organ (Al'Taieu's Phuabo). He drops the Fifth
+    Virtue.
+  - Jailer of Prudence (Al'Taieu, two of him): the Third Virtue from
+    Jailer of Faith, whose ??? in the Garden takes a high-quality Euvhi
+    organ (the Garden's Aw'euvhi); a Deed of Sensibility from the Garden's
+    dragoon Ix'aern, whom one of twelve Aw'aern holds (drawn once, kept
+    until he comes; that Aw'aern's fall calls him at its group's spot);
+    and a high-quality Hpemde organ (Al'Taieu's Hpemde). Only the second
+    to fall drops the Sixth Virtue.
+  - Jailer of Love (Al'Taieu): the Fourth, Fifth and Sixth Virtues. His
+    fall calls Absolute Virtue one time in four, at his spot; Absolute
+    Virtue drops the Sins.
 
-  The ??? work as the Sky's (no trade window) and stay at one spot each;
-  the called Aern are drawn on the Aern look 1367, and the Jailers' and
-  the Ix'aern's fight scripts (pets, charms, reraises) are not carried.
-  Not reached (every Jailer's look now converts, but the Zdei, Euvhi,
-  Phuabo, Hpemde and Yovra are not placed): Jailer of Hope (his First
-  Virtue drops from Jailer of Temperance, a lottery on the Zdei, and he
-  needs a Phuabo organ; his own look is the Phuabo's), Jailer of Prudence
-  (Jailer of Faith needs a Euvhi organ, and Prudence a Hpemde organ and a
-  Deed of Sensibility from the Garden's other Ix'aern, a lottery on the
-  Aw'aern that is not carried), so Jailer of Love and Absolute Virtue;
-  their ??? are not placed.
+  The ??? work as the Sky's (no trade window) and stay at one spot each
+  (LandSandBoat moves the Garden's among four or five); the placeholders'
+  draws are session state, drawn anew on an arrival or a restore. The
+  called field-look Aern are drawn on the Aern look 1367; the dragoon
+  Ix'aern and Absolute Virtue on their own Aern looks (1376, 1378). The
+  Jailers', the Ix'aern's and Absolute Virtue's fight scripts (pets,
+  minions, forms, charms, reraises, the second Jailer of Prudence's rage)
+  are not carried.
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

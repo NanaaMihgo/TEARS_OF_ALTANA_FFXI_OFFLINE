@@ -786,9 +786,9 @@ mod town_vendor_owned_tests {
                 checked += 1;
             }
         }
-        // Seven ???, eight called monsters, Despot and his sixteen
+        // Nine ???, eleven called monsters, Despot and his sixteen
         // placeholders.
-        assert_eq!(checked, 32);
+        assert_eq!(checked, 37);
     }
 
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique
@@ -838,6 +838,17 @@ mod town_vendor_owned_tests {
             {
                 rows.push((s.id, s.name.clone(), s.at));
             }
+            // The dragoon Ix'aern's four spots bear him too.
+            if zone == sea::GARDEN {
+                for [x, y, z] in sea::DRG_SPOTS {
+                    let g = world.ground(glam::Vec2::new(x, z), -y + 2.);
+                    assert!(
+                        g.is_some_and(|g| (g.height + y).abs() <= sea::FLOOR_REACH),
+                        "{x} {z}: {:?}",
+                        g.map(|g| g.height)
+                    );
+                }
+            }
             for (id, name, at) in rows {
                 let owned: Vec<_> = names.candidates(id).collect();
                 assert_eq!(owned.len(), 1, "{id:#010x}");
@@ -851,8 +862,8 @@ mod town_vendor_owned_tests {
                 checked += 1;
             }
         }
-        // Four ???, ten called monsters.
-        assert_eq!(checked, 14);
+        // Eight ???, eighteen called monsters.
+        assert_eq!(checked, 26);
     }
 
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is

@@ -402,7 +402,7 @@ mod tests {
         ] {
             markers.extend(crate::sky::markers(zone).map(|(id, _)| (zone, id)));
         }
-        assert_eq!(markers.iter().filter(|(z, _)| *z == 130).count(), 3);
+        assert_eq!(markers.iter().filter(|(z, _)| *z == 130).count(), 4);
         // The Sea's ??? (Al'Taieu, the Grand Palace of Hu'Xzoi, The Garden
         // of Ru'Hmet).
         for zone in [

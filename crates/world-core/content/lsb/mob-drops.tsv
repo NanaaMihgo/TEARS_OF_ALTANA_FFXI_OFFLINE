@@ -5748,3 +5748,115 @@
 35	Jailer_of_Fortitude	0	1000	1853:1000
 35	Jailer_of_Fortitude	1	1000	18222:1000
 35	Jailer_of_Fortitude	2	100	15511:1000
+# Field spawn revision 25 and the rest of the Sea's chains and Seiryu and Kirin (world_core::sea,
+# world_core::sky): the templates of the revision 25 field spawns (the Sea's Phuabo, Hpemde,
+# Yovra, Euvhi and Zdei, Ve'Lugannon Palace's Detectors, The Shrine of Ru'Avitau's Mother Globe;
+# LandSandBoat gives the Defenders and Qn'zdei none) and of the monsters the ??? and the falls
+# call (the Jailers of Temperance, Hope, Faith, Prudence and Love, Absolute Virtue, the
+# Garden's dragoon Ix'aern keyed by his template Ixaern_drg, Steam Cleaner, Seiryu, Kirin),
+# from LandSandBoat's sql/mob_droplist.sql at commit 8b86eb22df (each spawn's group's dropid):
+# a row of its own is a roll of its own (rate = itemRate); a group is one roll (rate =
+# groupRate, its items weighted by itemRate, item 0 the rest); steal and despoil rows are left
+# out.
+33	Absolute_Virtue	0	1000	1916:1000
+33	Absolute_Virtue	1	1000	1917:1000
+33	Absolute_Virtue	2	1000	1918:1000
+33	Absolute_Virtue	3	150	1919:1000
+33	Absolute_Virtue	4	150	1914:1000
+33	Absolute_Virtue	5	150	1913:1000
+33	Absolute_Virtue	6	50	1915:1000
+33	Jailer_of_Hope	0	1000	1847:1000
+33	Jailer_of_Hope	1	1000	17595:1000
+33	Jailer_of_Hope	2	100	15509:1000
+33	Jailer_of_Love	0	1000	18100:1000
+33	Jailer_of_Love	1	150	1911:1000
+33	Jailer_of_Love	2	150	1912:1000
+33	Jailer_of_Love	3	150	15514:1000
+33	Jailer_of_Prudence	0	1000	1849:1000
+33	Jailer_of_Prudence	1	1000	18397:1000
+33	Jailer_of_Prudence	2	100	15510:1000
+33	Omhpemde	0	100	1871:1000
+33	Omhpemde	1	100	1787:1000
+33	Omhpemde	2	10	1783:1000
+33	Omhpemde	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+33	Omhpemde_nodive	0	100	1871:1000
+33	Omhpemde_nodive	1	100	1787:1000
+33	Omhpemde_nodive	2	10	1783:1000
+33	Omhpemde_nodive	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+33	Omphuabo	0	240	1784:1000
+33	Omphuabo	1	100	1784:1000
+33	Omphuabo	2	50	1783:1000
+33	Omphuabo	3	10	1852:1000
+33	Omyovra	0	1000	1788:1000
+33	Omyovra	1	50	1788:1000
+33	Omyovra	2	50	1783:1000
+33	Omyovra	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+33	Ulhpemde	0	50	1871:1000
+33	Ulhpemde	1	50	1787:1000
+33	Ulhpemde	2	10	1783:1000
+33	Ulhpemde	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+33	Ulphuabo	0	100	1784:1000
+33	Ulphuabo	1	50	1784:1000
+33	Ulphuabo	2	50	1852:1000
+33	Ulphuabo	3	10	1783:1000
+33	Ulyovra	0	240	1788:1000
+33	Ulyovra	1	50	1783:1000
+33	Ulyovra	2	100	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+34	Eoeuvhi	0	50	1783:1000
+34	Eoeuvhi	1	10	1818:1000
+34	Eoeuvhi	2	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+34	Eoeuvhi_closed	0	50	1783:1000
+34	Eoeuvhi_closed	1	10	1818:1000
+34	Eoeuvhi_closed	2	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+34	Eozdei	0	100	1819:1000
+34	Eozdei_Left	0	100	1819:1000
+34	Jailer_of_Temperance	0	1000	1850:1000
+34	Jailer_of_Temperance	1	1000	17948:1000
+34	Jailer_of_Temperance	2	100	15513:1000
+35	Aweuvhi	0	50	1818:1000
+35	Aweuvhi	1	50	1899:1000
+35	Aweuvhi	2	50	1783:1000
+35	Aweuvhi	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+35	Aweuvhi_closed	0	50	1818:1000
+35	Aweuvhi_closed	1	50	1899:1000
+35	Aweuvhi_closed	2	50	1783:1000
+35	Aweuvhi_closed	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125
+35	Awzdei	0	100	1819:1000
+35	Awzdei_Fast	0	100	1819:1000
+35	Awzdei_Left	0	100	1819:1000
+35	Awzdei_LeftFast	0	100	1819:1000
+35	Ixaern_drg	0	1000	1870:850,1903:150
+35	Jailer_of_Faith	0	1000	1856:1000
+35	Jailer_of_Faith	1	1000	18360:1000
+35	Jailer_of_Faith	2	100	15512:1000
+130	Seiryu	0	1000	1405:1000
+130	Seiryu	1	150	1405:1000
+130	Seiryu	2	1000	18162:1000
+130	Seiryu	3	150	17659:1000
+130	Seiryu	4	150	12690:1000
+130	Seiryu	5	100	903:1000
+130	Seiryu	6	100	1133:1000
+130	Seiryu	7	100	4272:1000
+130	Seiryu	8	10	836:1000
+130	Seiryu	9	10	837:1000
+130	Seiryu	10	10	4486:1000
+130	Seiryu	11	1000	1336:310,1314:230,1327:230,1329:230
+130	Seiryu	12	100	1336:310,1314:230,1327:230,1329:230
+177	Detector	0	50	1060:1000
+177	Steam_Cleaner	0	1000	1418:1000
+177	Steam_Cleaner	1	150	1418:1000
+177	Steam_Cleaner	2	150	1441:1000
+177	Steam_Cleaner	3	100	17511:1000
+177	Steam_Cleaner	4	50	1445:1000
+178	Kirin	0	150	17567:1000
+178	Kirin	1	150	12562:1000
+178	Kirin	2	100	4748:1000
+178	Kirin	3	100	4818:1000
+178	Kirin	4	150	658:300,747:300,831:400
+178	Kirin	5	150	658:300,747:300,831:400
+178	Kirin	6	150	1315:400,1337:300,1340:300
+178	Kirin	7	150	1315:400,1337:300,1340:300
+178	Mother_Globe	0	1000	1419:1000
+178	Mother_Globe	1	150	1419:1000
+178	Mother_Globe	2	150	1441:1000
+178	Mother_Globe	3	100	17774:1000

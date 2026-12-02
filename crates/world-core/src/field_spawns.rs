@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 24: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 25: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -241,8 +241,11 @@ pub struct Spawn {
 /// Sea's other species (Al'Taieu, until then without field monsters, and
 /// the Aern of the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet). 24:
 /// the ten original Dynamis areas (`crate::dynamis`; new in the catalog
-/// without monsters).
-pub const REVISION: u8 = 24;
+/// without monsters). 25: the Sea's species whose looks convert since
+/// their engine-authored fits (`asset_cache::creature::Fit`): the Phuabo,
+/// Hpemde, Euvhi, Zdei and Yovra of Al'Taieu, the Grand Palace of Hu'Xzoi
+/// and The Garden of Ru'Hmet (their populations grow).
+pub const REVISION: u8 = 25;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1156,8 +1159,13 @@ mod quest_spawn_tests {
         assert_eq!(by_zone(178), 272);
         assert_eq!(by_zone(177) + by_zone(178), rows.len());
         for zone in [177u16, 178] {
+            // (Revision 25 grows them again.)
             let all: Vec<_> = zone_spawns(zone).collect();
-            assert_eq!(all.len(), by_zone(zone), "{zone}");
+            assert_eq!(
+                all.iter().filter(|s| s.revision == 21).count(),
+                by_zone(zone),
+                "{zone}"
+            );
             assert!(all.len() + 16 <= crate::area::MAX_ACTORS, "{zone}");
             assert!(crate::warp_network::carried(zone), "{zone}");
         }
@@ -1194,8 +1202,9 @@ mod quest_spawn_tests {
             .map(|s| (s.zone, s.name.as_str()))
             .collect();
         assert_eq!(nm, [(177, "Zipacna"), (178, "Faust")]);
+        // (Revision 25 places these.)
         for name in ["Detector", "Defender", "Mother Globe"] {
-            assert!(t.iter().all(|s| s.name != name), "{name}");
+            assert!(rows.iter().all(|s| s.name != name), "{name}");
         }
     }
 
@@ -1304,13 +1313,17 @@ mod quest_spawn_tests {
         assert_eq!(rows.len(), 380);
         let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
         assert_eq!((by_zone(33), by_zone(34), by_zone(35)), (225, 92, 63));
-        assert!(zone_spawns(33).all(|s| s.revision == 23));
+        // Revision 25 grows them again.
+        assert!(zone_spawns(33).all(|s| s.revision == 23 || s.revision == 25));
         for (zone, ghrah) in [(34u16, 93usize), (35, 124)] {
             assert_eq!(
                 zone_spawns(zone).filter(|s| s.revision == 20).count(),
                 ghrah
             );
-            assert_eq!(zone_spawns(zone).count(), ghrah + by_zone(zone));
+            assert_eq!(
+                zone_spawns(zone).filter(|s| s.revision <= 23).count(),
+                ghrah + by_zone(zone)
+            );
         }
         for zone in [33u16, 34, 35] {
             assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
@@ -1346,7 +1359,68 @@ mod quest_spawn_tests {
             "Om'phuabo",
             "Om'hpemde",
         ] {
-            assert!(t.iter().all(|s| s.name != name), "{name}");
+            assert!(rows.iter().all(|s| s.name != name), "{name}");
+        }
+    }
+
+    /// Revision 25 places the species whose looks convert since their
+    /// engine-authored fits (`asset_cache::creature::Fit`): the Sea's
+    /// Phuabo, Hpemde and Yovra (Al'Taieu), Euvhi and Zdei (the Grand Palace
+    /// of Hu'Xzoi and The Garden of Ru'Hmet), Ve'Lugannon Palace's Detectors
+    /// and The Shrine of Ru'Avitau's Defenders and Mother Globe. Every
+    /// earlier row of the five zones stays; no other zone gains one.
+    #[test]
+    fn revision_twenty_five_places_the_sea_and_sky_species_the_fits_rig() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 25).collect();
+        assert_eq!(rows.len(), 377);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!(
+            [33u16, 34, 35, 177, 178].map(by_zone),
+            [78, 101, 116, 65, 17]
+        );
+        assert_eq!(
+            by_zone(33) + by_zone(34) + by_zone(35) + by_zone(177) + by_zone(178),
+            rows.len()
+        );
+        for zone in [33u16, 34, 35, 177, 178] {
+            assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        assert!(rows.iter().all(|s| (1..=75).contains(&s.level)));
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        for (zone, name, count) in [
+            (33u16, "Om'phuabo", 23usize),
+            (33, "Ul'phuabo", 10),
+            (33, "Om'hpemde", 19),
+            (33, "Ul'hpemde", 11),
+            (33, "Om'yovra", 13),
+            (33, "Ul'yovra", 2),
+            (34, "Eo'euvhi", 53),
+            (34, "Eo'zdei", 48),
+            (35, "Aw'euvhi", 68),
+            (35, "Aw'zdei", 32),
+            (35, "Qn'zdei", 16),
+            (177, "Detector", 64),
+            // An ordinary Enkidu the earlier survey found no floor for.
+            (177, "Enkidu", 1),
+            (178, "Defender", 16),
+            (178, "Mother Globe", 1),
+        ] {
+            assert_eq!(named(zone, name), count, "{zone} {name}");
+        }
+        // The Yovra, the Qn'zdei and Mother Globe are LandSandBoat's timed
+        // notorious monsters.
+        for s in &rows {
+            let timed =
+                ["Om'yovra", "Ul'yovra", "Qn'zdei", "Mother Globe"].contains(&s.name.as_str());
+            assert_eq!(s.condition.notorious(), timed, "{}", s.name);
         }
     }
 

@@ -373,3 +373,25 @@
 34	16916815	Ix'aern	460.000	0.000	540.000	83	83	1367	sea
 34	16916816	Qn'aern	460.000	0.000	536.000	80	80	1375	sea
 34	16916817	Qn'aern	460.000	0.000	544.000	80	80	1377	sea
+# The rest of the Sea's chains (`sea`, world_core::sea) and Seiryu and Kirin (`sky`,
+# world_core::sky): LandSandBoat's sql/mob_spawn_points.sql, mob_groups.sql and
+# mob_pools.sql at commit 8b86eb22df (spawn ids, level ranges, their pools' look models;
+# the ??? are sql/npc_list.sql rows). Jailer of Hope and Jailer of Faith stand at
+# their ???'s spot (`popFromQM`); the two Jailers of Prudence, Jailer of Love,
+# Seiryu, Kirin at their own rows. Jailer of Temperance stands at the spot of the
+# Eo'zdei that held him and the dragoon Ix'aern at his group's spot, Steam Cleaner
+# at the Detector's that called him: their rows hold the first such spot
+# (Temperance: his script's `spawnPoints`). Absolute Virtue stands where Jailer of
+# Love stood (LandSandBoat's `setSpawn` to his position): his row holds Jailer of
+# Love's (ENGINE-AUTHORED, as the engine's Jailer of Love stands at his row).
+34	16916814	Jailer of Temperance	-426.739	-0.500	687.728	85	85	1158	sea
+35	16921021	Jailer of Faith	-580.000	0.000	-645.000	85	85	526	sea
+35	16921022	Ix'aern	-520.000	5.000	-520.000	82	87	1376	sea
+33	16912838	Jailer of Hope	-693.430	-1.696	-62.040	85	85	1154	sea
+33	16912846	Jailer of Prudence	706.114	-1.021	24.110	85	85	1152	sea
+33	16912847	Jailer of Prudence	709.324	-1.289	22.126	85	85	1152	sea
+33	16912848	Jailer of Love	437.760	-1.643	-598.571	90	90	1148	sea
+33	16912876	Absolute Virtue	437.760	-1.643	-598.571	92	92	1378	sea
+177	17502569	Steam Cleaner	317.000	-1.000	361.000	81	83	412	sky
+130	17309981	Seiryu	580.835	-70.220	-84.529	88	90	399	sky
+178	17506670	Kirin	-90.377	32.575	5.507	92	92	403	sky

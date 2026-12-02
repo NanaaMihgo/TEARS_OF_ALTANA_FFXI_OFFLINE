@@ -42,7 +42,7 @@ The world group may depend on the event rigs: 214 rows of the catalog's
   into the package root: `world.areas` and the two `.connections` files. Row
   files are named after their area (`west-ronfaure.area`, ...); the bundle
   column keeps the `.bin` names (the six above are unchanged).
-- `world:rigs`: bakes the 477 world rigs (`world-rigs.tsv`) into `models/`
+- `world:rigs`: bakes the 483 world rigs (`world-rigs.tsv`) into `models/`
   (one folder; there is no `models-field/` any more, each rig is
   `models/<fingerprint>.creature`) and writes the 179 `<area>.creatures`
   registries (`world-creatures.tsv`). A rig the events group bakes is named by

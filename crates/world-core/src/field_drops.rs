@@ -288,9 +288,12 @@ pub fn source(id: u32) -> Option<Source> {
             element: 0,
         });
     }
+    // A called monster whose name another of its zone shares keeps its
+    // LandSandBoat template (the Garden's dragoon Ix'aern).
+    let template = crate::sea::template(id).map_or_else(|| q.name.replace(' ', "_"), str::to_owned);
     Some(Source {
         zone: q.zone,
-        template: q.name.replace(' ', "_"),
+        template,
         element: 0,
     })
 }

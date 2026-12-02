@@ -6,8 +6,11 @@
 //! `VeLugannon_Palace` and `The_Shrine_of_RuAvitau` `npcs/qm*.lua` and their
 //! monster scripts (GPL-3.0-or-later; read as a reference, never copied).
 //! The data taken from them, re-expressed here: which items each ??? takes,
-//! which monster it calls, the ??? ids and spots (`data/zones/*/npcs.yaml`)
-//! and Curtana's ??? hiding for two or three hours. The called monsters'
+//! which monster it calls, the ??? ids and spots (`data/zones/*/npcs.yaml`;
+//! Seiryu's and Kirin's from `sql/npc_list.sql` at commit 8b86eb22),
+//! Curtana's ??? hiding for two or three hours, the eight Detectors that
+//! may call Steam Cleaner (`Detector.lua`), their one chance in ten per
+//! call and Steam Cleaner's two to four hours of rest. The called monsters'
 //! spawn rows are `content/lsb/quest-spawns.tsv` (caller `sky`), their drop
 //! lists `content/lsb/mob-drops.tsv` (paid by `crate::field_drops` as any
 //! field monster's).
@@ -30,11 +33,11 @@
 //!   held (then it hides for two or three hours); the Summerstone from Faust
 //!   (the Shrine's timed notorious monster, a field spawn).
 //!
-//! Left out: **Seiryu** (its Gem of the East drops from Steam Cleaner,
-//! whom the Detectors call, and its Springstone from Mother Globe: neither
-//! the Detectors nor Mother Globe, models 314 and 315, convert as a monster
-//! rig) and so **Kirin** (its ??? takes the four gods' seals; Seiryu's seal
-//! cannot be had). Their ??? are not placed.
+//! - **Seiryu** (`qm2`): the Gem of the East and the Springstone. The gem
+//!   drops from Steam Cleaner, whom eight of Ve'Lugannon Palace's Detectors
+//!   ([`DETECTORS`], field spawns) may call; the Springstone from Mother
+//!   Globe (the Shrine's timed notorious monster, a field spawn).
+//! - **Kirin** (the Shrine's ??? `qm2`): the four gods' seals.
 //!
 //! ENGINE readings:
 //! - There is no trade window: examining a ??? while holding its items
@@ -52,6 +55,14 @@
 //!   one of sixteen spots each time); its hiding time is session state.
 //! - Brigandish Blade can be defeated outright (LandSandBoat's fight makes
 //!   it unkillable at 1 % until an added effect lands).
+//! - A Detector calls its pets in a fight (up to five, a Caretaker or, one
+//!   time in ten for the eight, Steam Cleaner); the engine has no pet calls,
+//!   so the fall of one of the eight draws its five calls at once: Steam
+//!   Cleaner comes at its spot when one of them is his (about two falls in
+//!   five), unless he stands or rests (two to four hours after his fall,
+//!   session state). The Caretakers are not carried.
+//! - Kirin's fight (the gods he calls, his astral flow) and the Slave Globes
+//!   Mother Globe calls are not carried.
 //! - The lines the ??? and the calls write are engine text.
 use glam::Vec3;
 
@@ -63,8 +74,11 @@ pub const SHRINE_OF_RUAVITAU: u16 = 178;
 /// The items (LandSandBoat item ids).
 pub const ROMAEVE_WATER: u16 = 1195;
 pub const SEAL_OF_GENBU: u16 = 1404;
+pub const SEAL_OF_SEIRYU: u16 = 1405;
 pub const SEAL_OF_BYAKKO: u16 = 1406;
 pub const SEAL_OF_SUZAKU: u16 = 1407;
+pub const GEM_OF_THE_EAST: u16 = 1418;
+pub const SPRINGSTONE: u16 = 1419;
 pub const GEM_OF_THE_SOUTH: u16 = 1420;
 pub const SUMMERSTONE: u16 = 1421;
 pub const GEM_OF_THE_WEST: u16 = 1422;
@@ -78,6 +92,21 @@ pub const CURTANA: u16 = 16575;
 pub const GENBU: u32 = 17_309_980;
 pub const BYAKKO: u32 = 17_309_982;
 pub const SUZAKU: u32 = 17_309_983;
+pub const SEIRYU: u32 = 17_309_981;
+pub const KIRIN: u32 = 17_506_670;
+/// Steam Cleaner, whom the Detectors call.
+pub const STEAM_CLEANER: u32 = 17_502_569;
+/// The eight Detectors that may call Steam Cleaner (LandSandBoat's
+/// `detectorPHTable`: `STEAM_CLEANER - 26` to `- 12`, every second id).
+pub const DETECTORS: [u32; 8] = [
+    17_502_543, 17_502_545, 17_502_547, 17_502_549, 17_502_551, 17_502_553, 17_502_555, 17_502_557,
+];
+/// A Detector's calls in one fight, and one in this many is Steam Cleaner.
+pub const DETECTOR_CALLS: u32 = 5;
+pub const STEAM_CLEANER_ODDS: u64 = 10;
+/// The Shrine's timed notorious monster that drops the Springstone (a
+/// field spawn).
+pub const MOTHER_GLOBE: u32 = 17_506_396;
 /// Ru'Aun Gardens' lottery notorious monster (a field spawn, revision 22):
 /// LandSandBoat's `Despot.lua` draws it from the sixteen placeholder
 /// Groundskeepers before it (ids `DESPOT - 16` to `DESPOT - 1`), at
@@ -97,7 +126,7 @@ pub const OLLA_GRANDE: u32 = 17_506_669;
 pub const FAUST: u32 = 17_506_370;
 
 /// Every monster a ??? (or an Olla's fall) calls, in [`Session`] bit order.
-pub const CALLED: [u32; 8] = [
+pub const CALLED: [u32; 11] = [
     GENBU,
     BYAKKO,
     SUZAKU,
@@ -106,6 +135,9 @@ pub const CALLED: [u32; 8] = [
     OLLA_PEQUENA,
     OLLA_MEDIA,
     OLLA_GRANDE,
+    SEIRYU,
+    KIRIN,
+    STEAM_CLEANER,
 ];
 
 /// The Ollas, each called by the fall of the one before.
@@ -148,7 +180,7 @@ impl Altar {
 /// 0x01082130-0x01082133, `qm1` to `qm4`) are the owned table's four ???
 /// before its Treasure Caskets, 0x0108212e-0x01082131, taken in the same
 /// order (the owned table has no row at LandSandBoat's 0x0108212d).
-pub const ALTARS: [Altar; 6] = [
+pub const ALTARS: [Altar; 8] = [
     Altar {
         zone: RUAUN_GARDENS,
         id: 0x0108_212e,
@@ -190,6 +222,25 @@ pub const ALTARS: [Altar; 6] = [
         at: [740.000, -99.924, -580.000],
         takes: &[DIORITE],
         calls: ULLIKUMMI,
+    },
+    Altar {
+        zone: RUAUN_GARDENS,
+        id: 0x0108_212f,
+        at: [569.416, -70.019, -82.270],
+        takes: &[GEM_OF_THE_EAST, SPRINGSTONE],
+        calls: SEIRYU,
+    },
+    Altar {
+        zone: SHRINE_OF_RUAVITAU,
+        id: 17_506_693,
+        at: [-79.066, 32.574, 0.000],
+        takes: &[
+            SEAL_OF_GENBU,
+            SEAL_OF_BYAKKO,
+            SEAL_OF_SEIRYU,
+            SEAL_OF_SUZAKU,
+        ],
+        calls: KIRIN,
     },
 ];
 
@@ -289,16 +340,21 @@ pub enum Examined {
 }
 
 /// The session's calls (never saved: an arrival or a restore clears the
-/// called monsters; Curtana's ??? stays hidden through an arrival).
+/// called monsters; Curtana's ??? stays hidden and Steam Cleaner rests
+/// through an arrival).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Session {
     /// Bits in [`CALLED`] order: called and not yet defeated.
-    called: u8,
+    called: u16,
     /// The tick Curtana's ??? answers again.
     curtana_back: u64,
+    /// The tick before which Steam Cleaner cannot come again.
+    steam_back: u64,
+    /// The Detector that called him.
+    steam_from: u32,
 }
 
-fn bit(monster: u32) -> Option<u8> {
+fn bit(monster: u32) -> Option<u16> {
     CALLED.iter().position(|m| *m == monster).map(|i| 1 << i)
 }
 
@@ -311,7 +367,8 @@ impl Session {
     pub fn called(self) -> impl Iterator<Item = u32> {
         CALLED.into_iter().filter(move |m| self.up(*m))
     }
-    /// An arrival sends every called monster away.
+    /// An arrival sends every called monster away (Steam Cleaner's rest and
+    /// Curtana's hiding hold).
     pub fn arrive(&mut self) {
         self.called = 0;
     }
@@ -359,14 +416,42 @@ impl Session {
     pub fn hide_curtana(&mut self, back: u64) {
         self.curtana_back = back;
     }
-    /// A defeated monster: no longer called; an Olla's fall calls the next
-    /// (returned).
-    pub fn defeated(&mut self, monster: u32) -> Option<u32> {
+    /// A field monster `monster` of `zone` fell at tick `now` (uniform draw
+    /// `draw`): one of the eight [`DETECTORS`] calls Steam Cleaner (returned)
+    /// when one of its [`DETECTOR_CALLS`] calls, each one time in
+    /// [`STEAM_CLEANER_ODDS`], is his, unless he stands or rests.
+    pub fn rose(&mut self, zone: u16, monster: u32, now: u64, draw: u64) -> Option<u32> {
+        if zone != VELUGANNON_PALACE
+            || !DETECTORS.contains(&monster)
+            || self.up(STEAM_CLEANER)
+            || now < self.steam_back
+            || !(0..DETECTOR_CALLS).any(|k| (draw >> (12 * k)).is_multiple_of(STEAM_CLEANER_ODDS))
+        {
+            return None;
+        }
+        self.steam_from = monster;
+        self.called |= bit(STEAM_CLEANER)?;
+        Some(STEAM_CLEANER)
+    }
+    /// Where a monster a fall called stands (engine frame): Steam Cleaner at
+    /// the Detector's spot; `None` for the others (their quest spawn rows).
+    pub fn spot(self, monster: u32) -> Option<Vec3> {
+        (monster == STEAM_CLEANER)
+            .then(|| crate::field_spawns::spawn(self.steam_from).map(|s| s.home))
+            .flatten()
+    }
+    /// A defeated monster at tick `now` (uniform draw `draw`): no longer
+    /// called; an Olla's fall calls the next (returned); Steam Cleaner rests
+    /// two to four hours.
+    pub fn defeated(&mut self, monster: u32, now: u64, draw: u64) -> Option<u32> {
         let b = bit(monster)?;
         if self.called & b == 0 {
             return None;
         }
         self.called &= !b;
+        if monster == STEAM_CLEANER {
+            self.steam_back = now + 2 * HOUR_TICKS + draw % (2 * HOUR_TICKS + 1);
+        }
         let next = OLLAS
             .iter()
             .position(|m| *m == monster)
@@ -408,7 +493,10 @@ mod tests {
                 "Ullikummi",
                 "Olla Pequena",
                 "Olla Media",
-                "Olla Grande"
+                "Olla Grande",
+                "Seiryu",
+                "Kirin",
+                "Steam Cleaner"
             ]
         );
         // The gods at the top of LandSandBoat's range, bound at 75.
@@ -416,12 +504,18 @@ mod tests {
         assert_eq!(spawn(GENBU).unwrap().model, 407);
         assert_eq!(spawn(BYAKKO).unwrap().model, 309);
         assert_eq!(spawn(SUZAKU).unwrap().model, 337);
-        // Seiryu (17309981) and Kirin (17506670) are not called.
-        assert!(spawn(17_309_981).is_none());
-        assert!(spawn(17_506_670).is_none());
+        assert_eq!(spawn(SEIRYU).unwrap().model, 399);
+        assert_eq!(spawn(KIRIN).unwrap().model, 403);
+        assert_eq!(spawn(STEAM_CLEANER).unwrap().model, 412);
+        assert_eq!(spawn(STEAM_CLEANER).unwrap().caller, Caller::Sky);
         // The field notorious monsters that drop the gems and stones.
-        for nm in [ZIPACNA, FAUST, DESPOT] {
+        for nm in [ZIPACNA, FAUST, DESPOT, MOTHER_GLOBE] {
             assert!(crate::field_spawns::spawn(nm).is_some(), "{nm}");
+        }
+        // The eight Detectors are field spawns of the palace.
+        for id in DETECTORS {
+            let s = crate::field_spawns::spawn(id).unwrap();
+            assert_eq!((s.zone, s.name.as_str()), (VELUGANNON_PALACE, "Detector"));
         }
     }
 
@@ -441,6 +535,9 @@ mod tests {
             WINTERSTONE,
             DIORITE,
             CURTANA,
+            SEAL_OF_SEIRYU,
+            GEM_OF_THE_EAST,
+            SPRINGSTONE,
         ] {
             let i = Item::decode(u32::from(item)).unwrap();
             let d = crate::inventory::drop_item(i).unwrap();
@@ -475,6 +572,10 @@ mod tests {
         assert_eq!(gives(130, "Genbu", SEAL_OF_GENBU), Some(1000));
         assert_eq!(gives(130, "Byakko", SEAL_OF_BYAKKO), Some(1000));
         assert_eq!(gives(130, "Suzaku", SEAL_OF_SUZAKU), Some(1000));
+        assert_eq!(gives(177, "Steam_Cleaner", GEM_OF_THE_EAST), Some(1000));
+        assert_eq!(gives(178, "Mother_Globe", SPRINGSTONE), Some(1000));
+        assert_eq!(gives(130, "Seiryu", SEAL_OF_SEIRYU), Some(1000));
+        assert!(!rolls(178, "Kirin").is_empty());
         // Olla Pequena and Olla Media drop nothing.
         assert!(rolls(178, "Olla_Pequena").is_empty());
         assert!(rolls(178, "Olla_Media").is_empty());
@@ -503,7 +604,7 @@ mod tests {
             s.examine(VELUGANNON_PALACE, genbu.id, &both, 0, 0),
             Examined::Nothing
         );
-        assert_eq!(s.defeated(GENBU), None);
+        assert_eq!(s.defeated(GENBU, 0, 0), None);
         assert!(!s.up(GENBU));
         assert_eq!(
             s.examine(RUAUN_GARDENS, genbu.id, &both, 0, 0),
@@ -523,17 +624,17 @@ mod tests {
             Examined::Calls(&ALTARS[4])
         );
         assert_eq!(s.called().collect::<Vec<_>>(), [OLLA_PEQUENA]);
-        assert_eq!(s.defeated(OLLA_PEQUENA), Some(OLLA_MEDIA));
+        assert_eq!(s.defeated(OLLA_PEQUENA, 0, 0), Some(OLLA_MEDIA));
         // While the chain stands the ??? answers nothing.
         assert_eq!(
             s.examine(SHRINE_OF_RUAVITAU, qm.id, &water, 0, 0),
             Examined::Nothing
         );
-        assert_eq!(s.defeated(OLLA_MEDIA), Some(OLLA_GRANDE));
-        assert_eq!(s.defeated(OLLA_GRANDE), None);
+        assert_eq!(s.defeated(OLLA_MEDIA, 0, 0), Some(OLLA_GRANDE));
+        assert_eq!(s.defeated(OLLA_GRANDE, 0, 0), None);
         assert_eq!(s.called().count(), 0);
         // A monster never called is not "defeated".
-        assert_eq!(s.defeated(OLLA_MEDIA), None);
+        assert_eq!(s.defeated(OLLA_MEDIA, 0, 0), None);
     }
 
     #[test]
@@ -572,14 +673,87 @@ mod tests {
 
     #[test]
     fn the_placed_markers_are_the_altars_and_curtanas() {
-        assert_eq!(markers(RUAUN_GARDENS).count(), 3);
+        assert_eq!(markers(RUAUN_GARDENS).count(), 4);
         assert_eq!(markers(VELUGANNON_PALACE).count(), 2);
-        assert_eq!(markers(SHRINE_OF_RUAVITAU).count(), 2);
+        assert_eq!(markers(SHRINE_OF_RUAVITAU).count(), 3);
         assert_eq!(markers(126).count(), 0);
         assert!(actor(VELUGANNON_PALACE, CURTANA_QM));
         assert!(!actor(RUAUN_GARDENS, CURTANA_QM));
-        // Seiryu's (0x0108212f) and Kirin's (17506693) ??? are not placed.
-        assert!(!actor(RUAUN_GARDENS, 0x0108_212f));
-        assert!(!actor(SHRINE_OF_RUAVITAU, 17_506_693));
+        // Seiryu's (0x0108212f) and Kirin's (17506693) ???.
+        assert!(actor(RUAUN_GARDENS, 0x0108_212f));
+        assert!(actor(SHRINE_OF_RUAVITAU, 17_506_693));
+    }
+
+    #[test]
+    fn seiryu_takes_the_gem_and_the_stone_and_kirin_the_four_seals() {
+        let mut s = Session::default();
+        let seiryu = ALTARS[6];
+        assert_eq!(
+            s.examine(RUAUN_GARDENS, seiryu.id, holding(&[GEM_OF_THE_EAST]), 0, 0),
+            Examined::Nothing
+        );
+        let both = holding(&[GEM_OF_THE_EAST, SPRINGSTONE]);
+        assert_eq!(
+            s.examine(RUAUN_GARDENS, seiryu.id, &both, 0, 0),
+            Examined::Calls(&ALTARS[6])
+        );
+        assert!(s.up(SEIRYU));
+        let kirin = ALTARS[7];
+        let three = holding(&[SEAL_OF_GENBU, SEAL_OF_BYAKKO, SEAL_OF_SUZAKU]);
+        assert_eq!(
+            s.examine(SHRINE_OF_RUAVITAU, kirin.id, &three, 0, 0),
+            Examined::Nothing
+        );
+        let four = holding(&[
+            SEAL_OF_GENBU,
+            SEAL_OF_BYAKKO,
+            SEAL_OF_SEIRYU,
+            SEAL_OF_SUZAKU,
+        ]);
+        assert_eq!(
+            s.examine(SHRINE_OF_RUAVITAU, kirin.id, &four, 0, 0),
+            Examined::Calls(&ALTARS[7])
+        );
+        assert!(s.up(KIRIN));
+    }
+
+    #[test]
+    fn eight_detectors_may_call_steam_cleaner_who_then_rests() {
+        // About two falls in five call him (1 - 0.9^5).
+        let calls = (0..10_000u64)
+            .filter(|n| {
+                let mut s = Session::default();
+                let draw = n.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+                s.rose(VELUGANNON_PALACE, DETECTORS[0], 0, draw).is_some()
+            })
+            .count();
+        assert!(calls.abs_diff(4095) < 300, "{calls}");
+        let mut s = Session::default();
+        // Another Detector, or another zone, never calls him.
+        assert_eq!(s.rose(VELUGANNON_PALACE, DETECTORS[0] + 1, 0, 0), None);
+        assert_eq!(s.rose(SHRINE_OF_RUAVITAU, DETECTORS[0], 0, 0), None);
+        assert_eq!(
+            s.rose(VELUGANNON_PALACE, DETECTORS[3], 0, 0),
+            Some(STEAM_CLEANER)
+        );
+        let home = crate::field_spawns::spawn(DETECTORS[3]).unwrap().home;
+        assert_eq!(s.spot(STEAM_CLEANER), Some(home));
+        assert_eq!(s.rose(VELUGANNON_PALACE, DETECTORS[4], 0, 0), None);
+        // He rests two hours at least, four at most.
+        s.defeated(STEAM_CLEANER, 100, 0);
+        assert_eq!(
+            s.rose(VELUGANNON_PALACE, DETECTORS[4], 99 + 2 * HOUR_TICKS, 0),
+            None
+        );
+        s.arrive();
+        assert_eq!(
+            s.rose(VELUGANNON_PALACE, DETECTORS[4], 100 + 2 * HOUR_TICKS, 0),
+            Some(STEAM_CLEANER)
+        );
+        s.defeated(STEAM_CLEANER, 0, 2 * HOUR_TICKS);
+        assert_eq!(
+            s.rose(VELUGANNON_PALACE, DETECTORS[4], 4 * HOUR_TICKS - 1, 0),
+            None
+        );
     }
 }

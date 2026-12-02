@@ -137,6 +137,10 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     }
     let gives_exp = exp > 0;
     conquest_points(state, exp);
+    // The first Jailer of Prudence to fall pays nothing (`crate::sea`).
+    if super::sea_actions::withholds(state, id) {
+        return;
+    }
     let Some(source) = fd::source(id) else {
         return;
     };

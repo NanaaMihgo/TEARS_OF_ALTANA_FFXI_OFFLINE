@@ -172,11 +172,20 @@ impl Authority {
                 added.push(actor);
                 continue;
             }
+            // A monster a fall called stands where that fall puts it (the
+            // Sea's Jailer of Temperance and dragoon Ix'aern, the Sky's
+            // Steam Cleaner), else at its row.
+            let at = match s.caller {
+                crate::quest_spawns::Caller::Sea => super::sea_actions::spot(state, s.id),
+                crate::quest_spawns::Caller::Sky => super::sky_actions::spot(state, s.id),
+                _ => None,
+            }
+            .unwrap_or(s.at);
             let g = state
                 .collision
-                .ground(Vec2::new(s.at.x, s.at.z), s.at.y + 2.)
+                .ground(Vec2::new(at.x, at.z), at.y + 2.)
                 .ok_or("Quest monster spot has no owned floor")?;
-            let mut actor = s.actor(Vec3::new(s.at.x, g.height, s.at.z));
+            let mut actor = s.actor(Vec3::new(at.x, g.height, at.z));
             // re842: an instance battle's monster on uneven owned floor
             // stands at the nearest spot that bears its body
             // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on

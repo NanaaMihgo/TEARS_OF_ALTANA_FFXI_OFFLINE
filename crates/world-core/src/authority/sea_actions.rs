@@ -4,8 +4,11 @@
 //! `crate::quest_spawns`, caller `sea`) and the Garden's animosity. The
 //! calls are session state (`State::sea`): an arrival or a restore sends
 //! the called monsters away. A called monster's loot is its LandSandBoat
-//! drop list, paid as any field monster's (`field_drop_actions::defeat`);
-//! the palace Ix'aern's Deed is drawn here (`crate::sea::placidity`).
+//! drop list, paid as any field monster's (`field_drop_actions::defeat`;
+//! the first Jailer of Prudence to fall pays nothing); the palace Ix'aern's
+//! Deed is drawn here (`crate::sea::placidity`). The Eo'zdei and Aw'aern
+//! that hold Jailer of Temperance and the dragoon Ix'aern are field spawns
+//! whose fall calls them (`crate::sea::Session::rose`).
 use super::*;
 use crate::sea::{self, Examined, Log};
 
@@ -77,21 +80,48 @@ pub(super) fn up(state: &State, id: u32) -> bool {
     state.sea.up(id)
 }
 
+/// Where a monster a fall called stands (engine frame): Jailer of
+/// Temperance at his placeholder's spot, the dragoon Ix'aern at his
+/// group's; `None` for the others (their quest spawn rows).
+pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
+    state.sea.spot(id)
+}
+
+/// Whether called monster `id`'s fall pays nothing (the first Jailer of
+/// Prudence to fall).
+pub(super) fn withholds(state: &State, id: u32) -> bool {
+    state.sea.withholds(id)
+}
+
 /// A defeated monster: an Aw'aern of the Garden's group may stir the
-/// animosity; a called monster is no longer called (Jailer of Fortitude's
-/// and the palace Ix'aern's fall sends the others away), and the palace
-/// Ix'aern draws his Deed.
+/// animosity; an Eo'zdei or Aw'aern that held Jailer of Temperance or the
+/// dragoon Ix'aern calls him; a called monster is no longer called (Jailer
+/// of Fortitude's and the palace Ix'aern's fall sends the others away,
+/// Jailer of Love's may call Absolute Virtue), and the palace Ix'aern draws
+/// his Deed.
 pub(super) fn defeated(state: &mut State, id: u32) {
     let now = state.clock.ticks();
     let d = draw(state, id);
+    let Some(zone) = zone(state) else {
+        return;
+    };
     let mut session = state.sea;
-    if zone(state) == Some(sea::GARDEN) && session.stir(id, now, d) {
+    if zone == sea::GARDEN && session.stir(id, now, d) {
         state.sea = session;
         log(state, Log::Animosity);
         return;
     }
-    let organs = session.defeated(id);
+    if let Some(m) = session.rose(zone, id, now, d) {
+        state.sea = session;
+        log(state, Log::Called(m));
+        return;
+    }
+    let before = session;
+    let organs = session.defeated(id, now, d >> 7);
     state.sea = session;
+    for m in session.called().filter(|m| !before.up(*m)) {
+        log(state, Log::Called(m));
+    }
     if let Some(item) = organs
         .and_then(|n| sea::placidity(n, d >> 3))
         .and_then(|i| crate::inventory::Item::decode(u32::from(i)).ok())
@@ -165,6 +195,16 @@ mod tests {
         let mut floors: Vec<Vec3> = sea::markers(zone)
             .map(|(_, a)| Vec3::new(a[0], -a[1], a[2]))
             .collect();
+        // Jailer of Temperance and the dragoon Ix'aern stand where a fall
+        // calls them.
+        if zone == sea::GRAND_PALACE {
+            floors.extend(
+                sea::TEMPERANCE_PLACEHOLDERS.map(|p| crate::field_spawns::spawn(p).unwrap().home),
+            );
+        }
+        if zone == sea::GARDEN {
+            floors.extend(sea::DRG_SPOTS.map(|[x, y, z]| Vec3::new(x, -y, z)));
+        }
         let near = floors.clone();
         floors.extend(
             crate::quest_spawns::zone_spawns(zone)
@@ -300,9 +340,10 @@ mod tests {
                 "{template}"
             );
         }
-        // Every placed field monster of the Sea has its drop list.
+        // Every placed field monster of the Sea has its drop list (but the
+        // Qn'zdei, to which LandSandBoat gives none).
         for zone in [sea::AL_TAIEU, sea::GRAND_PALACE, sea::GARDEN] {
-            for s in crate::field_spawns::zone_spawns(zone) {
+            for s in crate::field_spawns::zone_spawns(zone).filter(|s| s.name != "Qn'zdei") {
                 let src = crate::field_drops::source(s.id).unwrap();
                 assert!(!rolls(src.zone, &src.template).is_empty(), "{}", s.name);
             }
@@ -497,6 +538,177 @@ mod tests {
         // One organ: the Ix'aern alone.
         assert_eq!(palace.state.sea.called().count(), 1);
         defeat(&mut palace, sea::IXAERN_MNK);
+    }
+
+    /// Where called monster `id` stands in the population.
+    fn standing(h: &Authority, id: u32) -> Vec3 {
+        h.state.npcs.iter().find(|n| n.id == id).unwrap().position
+    }
+
+    /// Jailer of Hope end to end: the palace's still Eo'zdei until one
+    /// calls Jailer of Temperance (his First Virtue); a high-quality Aern
+    /// organ calling the palace's Ix'aern until he drops a Deed of
+    /// Placidity; a high-quality Phuabo organ from Al'Taieu's Phuabo; Jailer
+    /// of Hope at his ??? and his Fifth Virtue.
+    #[test]
+    fn jailer_of_hope_is_reached_from_temperance_the_palace_ixaern_and_the_phuabo() {
+        let mut palace = host(sea::GRAND_PALACE);
+        certain(&mut palace);
+        let mut wins = 0u32;
+        // Each of the five in turn: one of them holds him.
+        let mut k = 0;
+        while !up(&palace.state, sea::JAILER_OF_TEMPERANCE) {
+            let ph = sea::TEMPERANCE_PLACEHOLDERS[k % 5];
+            let state = palace.state.as_mut();
+            wins += 1;
+            state.progression.wins = wins;
+            defeated(state, ph);
+            k += 1;
+            assert!(k < 100);
+        }
+        let from = sea::TEMPERANCE_PLACEHOLDERS[(k - 1) % 5];
+        palace.summon_quest_spawns().unwrap();
+        let home = crate::field_spawns::spawn(from).unwrap().home;
+        let at = standing(&palace, sea::JAILER_OF_TEMPERANCE);
+        assert!(Vec2::new(at.x - home.x, at.z - home.z).length() < 3.);
+        defeat(&mut palace, sea::JAILER_OF_TEMPERANCE);
+        assert_eq!(held(&palace, sea::FIRST_VIRTUE), 1);
+        // The palace's Ix'aern until his Deed of Placidity.
+        while held(&palace, sea::DEED_OF_PLACIDITY) == 0 {
+            hunt(
+                &mut palace,
+                field(sea::GRAND_PALACE, "Indoor_aern"),
+                sea::HQ_AERN_ORGAN,
+                1,
+            );
+            assert!(talk(palace.state.as_mut(), sea::ALTARS[3].id));
+            palace.summon_quest_spawns().unwrap();
+            wins += 1;
+            palace.state.as_mut().progression.wins = wins;
+            defeat(&mut palace, sea::IXAERN_MNK);
+            assert!(wins < 2000);
+        }
+        let mut altaieu = host(sea::AL_TAIEU);
+        certain(&mut altaieu);
+        walk(&palace, &mut altaieu);
+        hunt(
+            &mut altaieu,
+            field(sea::AL_TAIEU, "Ulphuabo"),
+            sea::HQ_PHUABO_ORGAN,
+            1,
+        );
+        let qm = sea::ALTARS[4].id;
+        assert!(placed(&altaieu, qm));
+        assert!(talk(altaieu.state.as_mut(), qm));
+        for item in [
+            sea::FIRST_VIRTUE,
+            sea::DEED_OF_PLACIDITY,
+            sea::HQ_PHUABO_ORGAN,
+        ] {
+            assert_eq!(held(&altaieu, item), 0, "{item}");
+        }
+        altaieu.summon_quest_spawns().unwrap();
+        defeat(&mut altaieu, sea::JAILER_OF_HOPE);
+        assert_eq!(held(&altaieu, sea::FIFTH_VIRTUE), 1);
+    }
+
+    /// Jailer of Prudence end to end: a high-quality Euvhi organ (the
+    /// Garden's Aw'euvhi) calling Jailer of Faith (his Third Virtue); the
+    /// Aw'aern until one calls the dragoon Ix'aern, until he drops a Deed of
+    /// Sensibility; a high-quality Hpemde organ (Al'Taieu's Hpemde); the two
+    /// Jailers of Prudence at their ???, the second to fall dropping the
+    /// Sixth Virtue.
+    #[test]
+    fn jailer_of_prudence_is_reached_from_faith_the_dragoon_ixaern_and_the_hpemde() {
+        let mut garden = host(sea::GARDEN);
+        certain(&mut garden);
+        hunt(
+            &mut garden,
+            field(sea::GARDEN, "Aweuvhi"),
+            sea::HQ_EUVHI_ORGAN,
+            1,
+        );
+        let faith = sea::ALTARS[7].id;
+        assert!(placed(&garden, faith));
+        assert!(talk(garden.state.as_mut(), faith));
+        assert_eq!(held(&garden, sea::HQ_EUVHI_ORGAN), 0);
+        garden.summon_quest_spawns().unwrap();
+        defeat(&mut garden, sea::JAILER_OF_FAITH);
+        assert_eq!(held(&garden, sea::THIRD_VIRTUE), 1);
+        let mut wins = 0u32;
+        while held(&garden, sea::DEED_OF_SENSIBILITY) == 0 {
+            // Every Aw'aern of the four groups falls in turn.
+            let mut k = 0usize;
+            while !up(&garden.state, sea::IXAERN_DRG) {
+                let ph = sea::DRG_GROUPS[k % 4] + (k / 4 % 3) as u32;
+                let state = garden.state.as_mut();
+                wins += 1;
+                state.progression.wins = wins;
+                defeated(state, ph);
+                k += 1;
+                assert!(k < 200);
+            }
+            garden.summon_quest_spawns().unwrap();
+            let at = standing(&garden, sea::IXAERN_DRG);
+            assert!(sea::DRG_SPOTS
+                .iter()
+                .any(|[x, _, z]| Vec2::new(at.x - x, at.z - z).length() < 3.));
+            wins += 1;
+            garden.state.as_mut().progression.wins = wins;
+            defeat(&mut garden, sea::IXAERN_DRG);
+            assert!(wins < 5000);
+        }
+        let mut altaieu = host(sea::AL_TAIEU);
+        certain(&mut altaieu);
+        walk(&garden, &mut altaieu);
+        hunt(
+            &mut altaieu,
+            field(sea::AL_TAIEU, "Omhpemde"),
+            sea::HQ_HPEMDE_ORGAN,
+            1,
+        );
+        let qm = sea::ALTARS[5].id;
+        assert!(placed(&altaieu, qm));
+        assert!(talk(altaieu.state.as_mut(), qm));
+        altaieu.summon_quest_spawns().unwrap();
+        let [first, second] = sea::JAILER_OF_PRUDENCE;
+        defeat(&mut altaieu, first);
+        assert_eq!(held(&altaieu, sea::SIXTH_VIRTUE), 0);
+        assert!(altaieu.state.quest_spawn_present(second));
+        defeat(&mut altaieu, second);
+        assert_eq!(held(&altaieu, sea::SIXTH_VIRTUE), 1);
+    }
+
+    /// Jailer of Love takes the Fourth, Fifth and Sixth Virtues (the
+    /// chains above win them); his fall calls Absolute Virtue one time in
+    /// four, who drops his Sins.
+    #[test]
+    fn the_three_virtues_call_jailer_of_love_whose_fall_may_call_absolute_virtue() {
+        let mut h = host(sea::AL_TAIEU);
+        certain(&mut h);
+        let qm = sea::ALTARS[6].id;
+        assert!(placed(&h, qm));
+        let mut wins = 0u32;
+        while !up(&h.state, sea::ABSOLUTE_VIRTUE) {
+            for item in [sea::FOURTH_VIRTUE, sea::FIFTH_VIRTUE, sea::SIXTH_VIRTUE] {
+                give(&mut h, item, 1);
+            }
+            assert!(talk(h.state.as_mut(), qm));
+            h.summon_quest_spawns().unwrap();
+            wins += 1;
+            h.state.as_mut().progression.wins = wins;
+            defeat(&mut h, sea::JAILER_OF_LOVE);
+            assert!(wins < 100);
+        }
+        // While he stands the ??? answers nothing.
+        for item in [sea::FOURTH_VIRTUE, sea::FIFTH_VIRTUE, sea::SIXTH_VIRTUE] {
+            give(&mut h, item, 1);
+        }
+        assert!(!talk(h.state.as_mut(), qm));
+        assert!(h.state.quest_spawn_present(sea::ABSOLUTE_VIRTUE));
+        defeat(&mut h, sea::ABSOLUTE_VIRTUE);
+        assert_eq!(h.state.inventory.count(Item::SinOfInsolence), 1);
+        assert_eq!(h.state.sea.called().count(), 0);
     }
 
     #[test]

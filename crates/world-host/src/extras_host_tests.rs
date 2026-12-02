@@ -1582,7 +1582,7 @@ fn a_save_made_at_revision_nineteen_continues_in_the_area_revision_twenty_grew()
 /// (`field_spawns::upto`, here `base`), and the same upgrade grows it.
 #[test]
 fn a_save_made_at_revision_twenty_continues_in_the_sky_revision_twenty_one_filled() {
-    let empty = world_core::field_spawns::zone_spawns(178).all(|s| s.revision == 21);
+    let empty = world_core::field_spawns::zone_spawns(178).all(|s| s.revision >= 21);
     assert!(empty);
     grown_record_continues(178, 20, "field21-continue");
 }
@@ -1604,9 +1604,22 @@ fn a_save_made_at_revision_twenty_one_continues_in_ruaun_gardens_with_despot() {
 /// upgrade grows it.
 #[test]
 fn a_save_made_at_revision_twenty_two_continues_in_the_sea_revision_twenty_three_filled() {
-    let empty = world_core::field_spawns::zone_spawns(33).all(|s| s.revision == 23);
+    let empty = world_core::field_spawns::zone_spawns(33).all(|s| s.revision >= 23);
     assert!(empty);
     grown_record_continues(33, 22, "field23-continue");
+}
+
+/// Field spawn revision 25 grows the Sea's three areas and the Sky's two
+/// palaces again (the Phuabo, Hpemde, Yovra, Euvhi, Zdei, Detectors,
+/// Defenders and Mother Globe): saves made there at revision 24 are grown
+/// by the same upgrade.
+#[test]
+fn a_save_made_at_revision_twenty_four_continues_in_the_areas_revision_twenty_five_grew() {
+    for zone in [33u16, 34, 35, 177, 178] {
+        let grew = world_core::field_spawns::zone_spawns(zone).any(|s| s.revision == 25);
+        assert!(grew, "{zone}");
+        grown_record_continues(zone, 24, &format!("field25-continue-{zone}"));
+    }
 }
 
 /// Save a character in `zone` as field spawn revision `saved_at` left it,

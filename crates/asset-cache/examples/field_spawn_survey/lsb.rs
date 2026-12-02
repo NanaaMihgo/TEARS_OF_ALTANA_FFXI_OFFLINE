@@ -171,8 +171,12 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// Sea, Al'Taieu, the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet
 /// (their species matched by `lsb_mobs::OWNED_NAMES`; the palace's and the
 /// garden's Ghrah have been placed since revision 20). Revision 24: the
-/// ten original Dynamis areas (new in the catalog).
-pub const REVISION_ZONES: &[u16] = &[39, 40, 41, 42, 134, 135, 185, 186, 187, 188];
+/// ten original Dynamis areas (new in the catalog). Revision 25: the Sea
+/// and the Sky's two palaces again, for the species whose looks now
+/// convert (`asset_cache::creature::Fit`: the Sea's Phuabo, Hpemde, Euvhi,
+/// Zdei and Yovra, Ve'Lugannon Palace's Detectors, The Shrine of
+/// Ru'Avitau's Defenders and Mother Globe), every earlier row kept.
+pub const REVISION_ZONES: &[u16] = &[33, 34, 35, 177, 178];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

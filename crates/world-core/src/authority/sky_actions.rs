@@ -82,10 +82,34 @@ pub(super) fn up(state: &State, id: u32) -> bool {
     state.sky.up(id)
 }
 
-/// A defeated monster: no longer called; an Olla's fall calls the next.
+/// A uniform draw for `id` at this tick and win count.
+fn draw(state: &State, id: u32) -> u64 {
+    let mut x = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(29)
+        ^ u64::from(id).rotate_left(41);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
+}
+
+/// Where a monster a fall called stands (engine frame): Steam Cleaner at
+/// the Detector's spot; `None` for the others.
+pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
+    state.sky.spot(id)
+}
+
+/// A defeated monster: one of the eight Detectors may call Steam Cleaner;
+/// a called monster is no longer called; an Olla's fall calls the next.
 pub(super) fn defeated(state: &mut State, id: u32) {
+    let now = state.clock.ticks();
+    let d = draw(state, id);
     let mut session = state.sky;
-    if let Some(next) = session.defeated(id) {
+    if let Some(m) = zone(state).and_then(|z| session.rose(z, id, now, d)) {
+        state.sky = session;
+        log(state, Log::Called(m));
+        return;
+    }
+    if let Some(next) = session.defeated(id, now, d) {
         log(state, Log::Called(next));
     }
     state.sky = session;
@@ -162,6 +186,10 @@ mod tests {
         let mut floors: Vec<Vec3> = sky::markers(zone)
             .map(|(_, a)| Vec3::new(a[0], -a[1], a[2]))
             .collect();
+        // Steam Cleaner stands at a Detector's spot.
+        if zone == sky::VELUGANNON_PALACE {
+            floors.extend(sky::DETECTORS.map(|d| crate::field_spawns::spawn(d).unwrap().home));
+        }
         // A called monster near a ??? stands on the ???'s floor.
         let near = floors.clone();
         floors.extend(
@@ -504,6 +532,83 @@ mod tests {
         let mut gardens = host(sky::RUAUN_GARDENS);
         certain(&mut gardens);
         hunt(&mut gardens, sky::GENBU, claw as u16);
+    }
+
+    /// Seiryu end to end: a Detector's fall calling Steam Cleaner and his
+    /// Gem of the East (Ve'Lugannon Palace), Mother Globe's Springstone (the
+    /// Shrine), Seiryu at his ??? (Ru'Aun Gardens) and his seal; then Kirin
+    /// at the Shrine's ??? with the four seals.
+    #[test]
+    fn seiryu_is_reached_from_steam_cleaner_and_mother_globe_and_kirin_from_the_seals() {
+        let mut palace = host(sky::VELUGANNON_PALACE);
+        certain(&mut palace);
+        let detector = sky::DETECTORS[5];
+        let mut wins = 0u32;
+        while !up(&palace.state, sky::STEAM_CLEANER) {
+            let state = palace.state.as_mut();
+            wins += 1;
+            state.progression.wins = wins;
+            defeated(state, detector);
+            assert!(wins < 100);
+        }
+        palace.summon_quest_spawns().unwrap();
+        // He stands at the Detector's spot.
+        let at = palace
+            .state
+            .npcs
+            .iter()
+            .find(|n| n.id == sky::STEAM_CLEANER)
+            .unwrap()
+            .position;
+        let home = crate::field_spawns::spawn(detector).unwrap().home;
+        assert!(
+            Vec2::new(at.x - home.x, at.z - home.z).length() < 3.,
+            "{at:?}"
+        );
+        defeat(&mut palace, sky::STEAM_CLEANER);
+        assert_eq!(held(&palace, sky::GEM_OF_THE_EAST), 1);
+        // He rests: another fall of the eight does not call him.
+        for w in 0..50 {
+            let state = palace.state.as_mut();
+            state.progression.wins = 1000 + w;
+            defeated(state, detector);
+        }
+        assert!(!up(&palace.state, sky::STEAM_CLEANER));
+        let mut shrine = host(sky::SHRINE_OF_RUAVITAU);
+        certain(&mut shrine);
+        walk(&palace, &mut shrine);
+        hunt(&mut shrine, sky::MOTHER_GLOBE, sky::SPRINGSTONE);
+        let mut gardens = host(sky::RUAUN_GARDENS);
+        certain(&mut gardens);
+        walk(&shrine, &mut gardens);
+        assert!(placed(&gardens, sky::ALTARS[6].id));
+        assert!(talk(gardens.state.as_mut(), sky::ALTARS[6].id));
+        assert_eq!(held(&gardens, sky::GEM_OF_THE_EAST), 0);
+        assert_eq!(held(&gardens, sky::SPRINGSTONE), 0);
+        gardens.summon_quest_spawns().unwrap();
+        defeat(&mut gardens, sky::SEIRYU);
+        assert_eq!(held(&gardens, sky::SEAL_OF_SEIRYU), 1);
+        // Kirin: the other three gods' seals as their own tests win them.
+        let mut shrine = host(sky::SHRINE_OF_RUAVITAU);
+        certain(&mut shrine);
+        walk(&gardens, &mut shrine);
+        assert!(placed(&shrine, sky::ALTARS[7].id));
+        assert!(!talk(shrine.state.as_mut(), sky::ALTARS[7].id));
+        for seal in [sky::SEAL_OF_GENBU, sky::SEAL_OF_BYAKKO, sky::SEAL_OF_SUZAKU] {
+            give(&mut shrine, seal);
+        }
+        assert!(talk(shrine.state.as_mut(), sky::ALTARS[7].id));
+        for seal in [
+            sky::SEAL_OF_GENBU,
+            sky::SEAL_OF_BYAKKO,
+            sky::SEAL_OF_SEIRYU,
+            sky::SEAL_OF_SUZAKU,
+        ] {
+            assert_eq!(held(&shrine, seal), 0);
+        }
+        shrine.summon_quest_spawns().unwrap();
+        defeat(&mut shrine, sky::KIRIN);
+        assert!(!up(&shrine.state, sky::KIRIN));
     }
 
     #[test]
