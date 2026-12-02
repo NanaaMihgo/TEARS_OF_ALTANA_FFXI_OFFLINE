@@ -57,6 +57,8 @@ pub mod native_owners;
 pub mod native_tp;
 pub mod quest_spawns;
 pub mod reentry;
+/// The Sea's Jailers: their ??? and called monsters.
+pub mod sea;
 /// The Sky gods' ??? and called monsters.
 pub mod sky;
 pub mod stoneskin;

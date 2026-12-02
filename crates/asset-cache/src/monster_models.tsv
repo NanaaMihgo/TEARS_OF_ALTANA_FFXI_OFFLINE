@@ -1106,3 +1106,18 @@ entity:010b2072	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Ulliku
 entity:010b216b	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Pequena, called with Ro'Maeve Water in The Shrine of Ru'Avitau (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
 entity:010b216c	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Media, called by Olla Pequena's fall (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
 entity:010b216d	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Olla Grande, called by Olla Media's fall (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
+# The Sea's called notorious monsters (world_core::sea; quest_spawns caller `sea`): each by its entity id. Jailer of Justice's
+# look 529 is its own owned file, which monster_models probe converts with the Xzomit rig's identity (lsb-model:528); Jailer of
+# Fortitude's and the Kf'ghrah's look 1169 is an assembled Ghrah look on base 1160, with lsb-model:1161's identity. The Aern
+# looks other than 1367 (1374, 1375, 1377) convert only as interactable rigs (no strike clip): every called Aern is drawn on
+# the owned Aern rig 1367, as the Sea's field Aern are (an ENGINE-AUTHORED choice).
+entity:010211c7	xzomit	529	ROM/258/44.DAT	owned	1.00	46e501c50580dc6e	medium	Jailer of Justice, called at its ??? in Al'Taieu (world_core::sea); LandSandBoat pool look model 529
+entity:010231b7	ghrah	1169	ROM/258/63.DAT	assembled-hidden-defeat	1.00	e5319c0e86393fb9	medium	Jailer of Fortitude, called at its ??? in The Garden of Ru'Hmet (world_core::sea); LandSandBoat pool look model 1169 (assembled on base 1160)
+entity:010231b8	ghrah	1169	ROM/258/63.DAT	assembled-hidden-defeat	1.00	e5319c0e86393fb9	medium	Kf'ghrah (Kfghrah_whm), called with Jailer of Fortitude (world_core::sea); LandSandBoat pool look model 1169 (assembled on base 1160)
+entity:010231b9	ghrah	1169	ROM/258/63.DAT	assembled-hidden-defeat	1.00	e5319c0e86393fb9	medium	Kf'ghrah (Kfghrah_blm), called with Jailer of Fortitude (world_core::sea); LandSandBoat pool look model 1169 (assembled on base 1160)
+entity:010231ba	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Ix'aern (Ixaern_drk), called at its ??? in The Garden of Ru'Hmet (world_core::sea); ENGINE-AUTHORED: drawn on Aern look 1367 (LandSandBoat's look 1375 has no strike clip)
+entity:010231bb	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Qn'aern (Qnaern_rng), called with the Garden's Ix'aern (world_core::sea); ENGINE-AUTHORED: drawn on Aern look 1367 (LandSandBoat's look 1374 has no strike clip)
+entity:010231bc	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Qn'aern (Qnaern_rng), called with the Garden's Ix'aern (world_core::sea); ENGINE-AUTHORED: drawn on Aern look 1367 (LandSandBoat's look 1374 has no strike clip)
+entity:0102214f	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Ix'aern (Ixaern_mnk), called at its ??? in the Grand Palace of Hu'Xzoi (world_core::sea); LandSandBoat pool look model 1367
+entity:01022150	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Qn'aern (Qnaern_rdm), called with the palace's Ix'aern (world_core::sea); ENGINE-AUTHORED: drawn on Aern look 1367 (LandSandBoat's look 1375 has no strike clip)
+entity:01022151	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Qn'aern (Qnaern_whm), called with the palace's Ix'aern (world_core::sea); ENGINE-AUTHORED: drawn on Aern look 1367 (LandSandBoat's look 1377 has no strike clip)

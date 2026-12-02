@@ -180,6 +180,21 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     if left_out > 0 && crate::sky::CALLED.contains(&id) {
         super::sky_actions::log(state, crate::sky::Log::LeftOut(left_out));
     }
+    // And a Sea notorious monster's (`crate::sea`).
+    if left_out > 0 && crate::sea::CALLED.contains(&id) {
+        super::sea_actions::log(state, crate::sea::Log::LeftOut(left_out));
+    }
+}
+
+/// A scripted drop (outside the drop lists) to the bag or the treasure
+/// pool, as a field drop goes (campaign play only, as the field drops).
+pub(super) fn pay(state: &mut State, item: crate::inventory::Item) {
+    if state.career.campaign().is_none() {
+        return;
+    }
+    let now = state.clock.ticks();
+    let events = state.treasure.deliver(item, &mut state.inventory, now);
+    log(state, events);
 }
 
 /// Claim pooled items the bag has room for; lose those that waited too

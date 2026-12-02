@@ -86,6 +86,8 @@ mod abyssea_actions;
 mod acp_actions;
 // The Sky gods' ??? and called monsters (`crate::sky`).
 mod sky_actions;
+// The Sea's Jailers: their ??? and called monsters (`crate::sea`).
+mod sea_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -610,6 +612,9 @@ pub struct State {
     /// The Sky's called monsters and Curtana's ??? (`crate::sky`); session
     /// only: an arrival or a restore sends the called monsters away.
     pub sky: crate::sky::Session,
+    /// The Sea's called monsters and the Garden's animosity
+    /// (`crate::sea`); session only: an arrival or a restore clears them.
+    pub sea: crate::sea::Session,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -11195,6 +11200,8 @@ impl Authority {
             .chain(asa_actions::markers(&collision, zone))
             // The Sky's ??? (`crate::sky`).
             .chain(sky_actions::markers(&collision, zone))
+            // The Sea's ??? (`crate::sea`).
+            .chain(sea_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11453,6 +11460,7 @@ impl Authority {
                 asa: Default::default(),
                 asa_called: None,
                 sky: Default::default(),
+                sea: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -15153,6 +15161,8 @@ impl Authority {
         self.settle_acp_fight();
         // The Sky's calls (an Olla's fall calls the next).
         self.settle_sky();
+        // The Sea's calls.
+        self.settle_sea();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -21417,6 +21427,8 @@ impl Authority {
                     || asa_actions::talk(state, actor)
                     // The Sky's ??? (`crate::sky`).
                     || sky_actions::talk(state, actor)
+                    // The Sea's ??? (`crate::sea`).
+                    || sea_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23619,6 +23631,8 @@ impl Authority {
         self.state.asa_called = None;
         // Nor the Sky's called monsters.
         self.state.sky.arrive();
+        // Nor the Sea's.
+        self.state.sea.arrive();
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -25287,6 +25301,7 @@ impl Authority {
         self.state.asa = checkpoint.asa;
         self.state.asa_called = None;
         self.state.sky.arrive();
+        self.state.sea.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -25364,6 +25379,8 @@ impl Authority {
         acp_actions::arrive(self.state.as_mut());
         // The Sky's called monsters stayed behind (`crate::sky`).
         sky_actions::arrive(self.state.as_mut());
+        // And the Sea's (`crate::sea`).
+        sea_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -28986,6 +29003,9 @@ fn award_owned_round(
         asa_actions::defeated(state, id);
         // The Sky: a called monster falls; an Olla's fall calls the next.
         sky_actions::defeated(state, id);
+        // The Sea: an Aw'aern may stir the Garden's ???; a called monster
+        // falls (`crate::sea`).
+        sea_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
     }

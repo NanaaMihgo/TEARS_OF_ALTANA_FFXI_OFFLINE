@@ -13,6 +13,10 @@
 //! form: the gems, stones and seals, Diorite, Ro'Maeve Water, Curtana (a
 //! weapon in item_basic, carried here only as Brigandish Blade's call) and
 //! the abjurations the Sky's notorious monsters drop.
+//!
+//! The Sea's items (`crate::sea`) were added the same way: the organs, chips
+//! and tissue its field monsters drop and the Virtues, Deeds and Vices of
+//! the Jailers' chains.
 use crate::inventory::Item;
 
 /// (item, owned name, stack, rare), sorted by id.
@@ -292,11 +296,24 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::CounterfeitGil, "Counterfeit Gil", 1, false),
     (Item::NaphillePochette, "Naphille Pochette", 1, false),
     (Item::FernansDiaries, "Fernan's Diaries", 1, false),
+    (Item::LuminianTissue, "Luminian Tissue", 12, false),
+    (Item::XzomitOrgan, "Xzomit Organ", 12, false),
+    (Item::AernOrgan, "Aern Organ", 12, false),
     (Item::CactusArm, "Cactus Arm", 12, false),
+    (Item::LuminionChip, "Luminion Chip", 12, false),
     (Item::Marble, "Marble", 12, false),
     (Item::SpectGoldenrod, "Spect. Goldenrod", 12, false),
+    (Item::FourthVirtue, "Fourth Virtue", 1, false),
+    (Item::DeedOfPlacidity, "Deed of Placidity", 1, false),
+    (Item::SecondVirtue, "Second Virtue", 1, false),
+    (Item::DeedOfModeration, "Deed of Moder.", 1, false),
+    (Item::HQXzomitOrgan, "H.Q. Xzomit Organ", 1, false),
+    (Item::GhrahMChip, "Ghrah M Chip", 12, false),
     (Item::Silica, "Silica", 12, false),
     (Item::FreshBlood, "Fresh Blood", 1, true),
+    (Item::HQAernOrgan, "H.Q. Aern Organ", 1, false),
+    (Item::ViceOfAntipathy, "Vice of Antipathy", 1, true),
+    (Item::ViceOfAvarice, "Vice of Avarice", 1, true),
     (Item::AnticanAcid, "Antican Acid", 12, false),
     (Item::SkullLocust, "Skull Locust", 12, false),
     (Item::KingLocust, "King Locust", 12, false),

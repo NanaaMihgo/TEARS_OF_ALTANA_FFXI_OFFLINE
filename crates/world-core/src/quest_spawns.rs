@@ -31,6 +31,10 @@
 //!
 //! The Sky's notorious monsters (`sky`, [`Caller::Sky`]): the gods, the
 //! Ollas, Ullikummi and Brigandish Blade, called by their ??? (`crate::sky`).
+//!
+//! The Sea's notorious monsters (`sea`, [`Caller::Sea`]): Jailer of
+//! Justice, Jailer of Fortitude and his Kf'ghrah, and the two Ix'aern and
+//! their Qn'aern, called by their ??? (`crate::sea`).
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -95,11 +99,17 @@ pub enum Caller {
     /// A notorious monster of the Sky (`crate::sky`): up while its ??? (or
     /// the Olla before it) has called it.
     Sky,
+    /// A notorious monster of the Sea (`crate::sea`): up while its ??? has
+    /// called it.
+    Sea,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
         if s == "sky" {
             return Some(Self::Sky);
+        }
+        if s == "sea" {
+            return Some(Self::Sea);
         }
         if let Some(m) = s.strip_prefix("asa:") {
             let m: u8 = m.parse().ok()?;

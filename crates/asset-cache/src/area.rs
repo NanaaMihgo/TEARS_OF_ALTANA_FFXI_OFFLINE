@@ -791,6 +791,70 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 32);
     }
 
+    /// The Sea (`world_core::sea`): each ??? the engine places is the unique
+    /// owned row of its id named "???" and stands on its zone's owned
+    /// collision (within `sea::FLOOR_REACH` of its spot); each monster a ???
+    /// calls is the owned row of its id under its quest spawn name, with
+    /// floor at its spot. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn sea_markers_and_called_monsters_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::sea;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        for zone in [sea::AL_TAIEU, sea::GRAND_PALACE, sea::GARDEN] {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let mut rows: Vec<(u32, String, glam::Vec3)> = sea::markers(zone)
+                .map(|(id, at)| (id, "???".to_owned(), glam::Vec3::new(at[0], -at[1], at[2])))
+                .collect();
+            for s in world_core::quest_spawns::zone_spawns(zone)
+                .filter(|s| s.caller == world_core::quest_spawns::Caller::Sea)
+            {
+                rows.push((s.id, s.name.clone(), s.at));
+            }
+            for (id, name, at) in rows {
+                let owned: Vec<_> = names.candidates(id).collect();
+                assert_eq!(owned.len(), 1, "{id:#010x}");
+                assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                assert!(
+                    g.is_some_and(|g| (g.height - at.y).abs() <= sea::FLOOR_REACH),
+                    "zone {zone} {name} {id:#010x}: {:?}",
+                    g.map(|g| g.height)
+                );
+                checked += 1;
+            }
+        }
+        // Four ???, ten called monsters.
+        assert_eq!(checked, 14);
+    }
+
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
     /// the unique owned row of its id under its name, and every marker
     /// stands on its zone's owned collision as the authority places it

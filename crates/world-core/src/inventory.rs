@@ -1453,6 +1453,22 @@ pub enum Item {
     /// Carried as Brigandish Blade's call only: the engine has no weapon
     /// definition for it, so it is not equipped.
     Curtana = 16575,
+    /// The Sea's items (`crate::sea`; LandSandBoat item ids): the organs,
+    /// chips and tissue its field monsters drop, and the Virtues, Deeds and
+    /// Vices of the Jailers' chains.
+    LuminianTissue = 1783,
+    XzomitOrgan = 1785,
+    AernOrgan = 1786,
+    LuminionChip = 1819,
+    FourthVirtue = 1848,
+    DeedOfPlacidity = 1851,
+    SecondVirtue = 1853,
+    DeedOfModeration = 1854,
+    HQXzomitOrgan = 1855,
+    GhrahMChip = 1872,
+    HQAernOrgan = 1900,
+    ViceOfAntipathy = 1901,
+    ViceOfAvarice = 1902,
     OrcArmorPlate = 2757,
     QuadavBackscale = 2758,
     YagudoCaulk = 2759,

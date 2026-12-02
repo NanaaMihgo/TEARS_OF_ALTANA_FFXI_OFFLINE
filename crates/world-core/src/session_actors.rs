@@ -324,7 +324,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::amk::placed_marker(b.area_ordinal, id)
                     || crate::asa::actor(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
-                    || crate::sky::actor(b.area_ordinal, id)))
+                    || crate::sky::actor(b.area_ordinal, id)
+                    // The Sea's ??? (`crate::sea`).
+                    || crate::sea::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)
         })
 }
@@ -394,6 +396,15 @@ mod tests {
             markers.extend(crate::sky::markers(zone).map(|(id, _)| (zone, id)));
         }
         assert_eq!(markers.iter().filter(|(z, _)| *z == 130).count(), 3);
+        // The Sea's ??? (Al'Taieu, the Grand Palace of Hu'Xzoi, The Garden
+        // of Ru'Hmet).
+        for zone in [
+            crate::sea::AL_TAIEU,
+            crate::sea::GRAND_PALACE,
+            crate::sea::GARDEN,
+        ] {
+            markers.extend(crate::sea::markers(zone).map(|(id, _)| (zone, id)));
+        }
         for (zone, id) in markers {
             let area = empty(zone);
             assert_eq!(

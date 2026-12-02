@@ -45,6 +45,9 @@
 # The Sky gods' items (world_core::sky): the gems, stones and seals, Diorite, the
 # flask of Ro'Maeve spring water, Curtana and the abjurations the Sky's notorious
 # monsters drop, added from item_basic at the same commit.
+# The Sea's items (world_core::sea): the organs, chips and tissue its field monsters drop
+# and the Virtues, Deeds and Vices of the Jailers' chains, added from item_basic at the
+# same commit.
 129	imperial_standard	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 181	san_dorian_flag	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 489	broken_lu_shangs_fishing_rod	1	0	MYSTERY_BOX,NOSALE	47	-	-	-	-
@@ -412,11 +415,24 @@
 1739	balloon_cloth	12	300	MYSTERY_BOX	40	-	-	-	-
 1740	iolite	12	300	MYSTERY_BOX	39	-	-	-	-
 1741	h.q._eft_skin	12	300	MYSTERY_BOX	41	-	-	-	-
+1783	sample_of_luminian_tissue	12	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
+1785	xzomit_organ	12	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
+1786	aern_organ	12	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
 1817	cactus_arm	12	200	MYSTERY_BOX	43	-	-	-	-
+1819	luminion_chip	12	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
 1836	marble_slab	12	1000	MYSTERY_BOX	39	-	-	-	-
 1844	square_of_spectral_goldenrod	12	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1848	fourth_virtue	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1851	deed_of_placidity	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1853	second_virtue	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1854	deed_of_moderation	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1855	high-quality_xzomit_organ	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1872	ghrah_m_chip	12	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
 1888	sack_of_silica	12	258	MYSTERY_BOX	44	-	-	-	-
 1898	vial_of_fresh_blood	1	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,RARE	0	-	-	-	-
+1900	high-quality_aern_organ	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+1901	vice_of_antipathy	1	0	CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1902	vice_of_avarice	1	0	CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1980	jar_of_antican_acid	12	700	MYSTERY_BOX	50	-	-	-	-
 1981	skull_locust	12	10	MYSTERY_BOX	59	-	-	-	-
 1982	king_locust	12	20	MYSTERY_BOX	59	-	-	-	-

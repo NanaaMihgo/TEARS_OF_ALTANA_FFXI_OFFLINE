@@ -480,8 +480,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   with two skeletons) and the timed Yovra (1148), which convert only as
   friendly rigs, and the Phuabo and Hpemde (1154, 1151), whose converted
   bodies lie wholly below their rig's origin (under the floor), which the
-  area check refuses. The Sea's monsters drop nothing yet (LandSandBoat's
-  drop lists for them are not copied). The
+  area check refuses. The Sea's placed monsters drop their LandSandBoat
+  drop lists (their organs, chips and tissue are bag items). The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no
@@ -519,10 +519,33 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Globe (models 314 and 315) converts as a monster. So Kirin, whose ???
   takes all four seals, is not reached either; their ??? are not placed.
   The Sea's three areas hold their field monsters (not the Euvhi, Zdei,
-  Yovra, Phuabo or Hpemde), but no Jailer: no ??? calls the Jailers or
-  Absolute Virtue, their pop items (the Virtues, the Deeds and the
-  high-quality organs) are not items the engine carries, and the Sea's
-  monsters have no drop lists yet.
+  Yovra, Phuabo or Hpemde) with their drop lists, and one Jailer can be
+  reached (`world_core::sea`; LandSandBoat's ??? scripts, drop lists and
+  spawn rows; not played):
+  - Jailer of Justice (Al'Taieu): the Second Virtue from Jailer of
+    Fortitude, whose ??? in The Garden of Ru'Hmet takes twelve Ghrah M
+    chips (Ghrah drops); a Deed of Moderation from the Garden's Ix'aern,
+    whose ??? answers a character an Aw'aern of the group beside it has
+    stirred to animosity (one fall in eight, for ten minutes); and a
+    high-quality Xzomit organ from Al'Taieu's Xzomit. He drops the Fourth
+    Virtue.
+  - The palace's Ix'aern (Grand Palace of Hu'Xzoi): one to three
+    high-quality Aern organs (Eo'aern drops) call him and a Qn'aern for
+    each organ past the first; he drops a Deed of Placidity at 33, 66 or
+    100 % by the organs handed over. The bag holds one copy of a
+    one-stack drop item, so in play one organ is held and he comes alone,
+    dropping it a third of the time.
+
+  The ??? work as the Sky's (no trade window) and stay at one spot each;
+  the called Aern are drawn on the Aern look 1367, and the Jailers' and
+  the Ix'aern's fight scripts (pets, charms, reraises) are not carried.
+  Not reached: Jailer of Hope (his First Virtue drops from Jailer of
+  Temperance, a lottery on the Zdei, and he needs a Phuabo organ; his own
+  look is the Phuabo's), Jailer of Prudence (Jailer of Faith needs a
+  Euvhi organ, and Prudence a Hpemde organ and a Deed of Sensibility from
+  the Garden's other Ix'aern, a lottery on the Aw'aern that is not
+  carried), so Jailer of Love and Absolute Virtue; their ??? are not
+  placed.
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is
