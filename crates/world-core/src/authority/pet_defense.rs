@@ -347,9 +347,7 @@ pub(super) fn settle_player_melee_hits(
         samurai_normal_tp(
             (
                 &mut state.tactical,
-                state
-                    .corsair_roll
-                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
             ),
             state.samurai,
             state.career,
@@ -765,9 +763,7 @@ pub(super) fn npc_physical_impact(
             samurai_normal_tp(
                 (
                     &mut state.tactical,
-                    state
-                        .corsair_roll
-                        .strength(crate::corsair_rolls::Effect::StoreTp),
+                    store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                 ),
                 state.samurai,
                 state.career,
@@ -871,9 +867,7 @@ pub(super) fn defense_contact(
         }
         if recipient == Recipient::Player && skill == Skill::Shield {
             if !state.samurai.active(crate::samurai::Ability::MeikyoShisui) {
-                state
-                    .tactical
-                    .weapon_skill_return(crate::paladin::shield_mastery_tp(state.career));
+                state.tactical.weapon_skill_return(shield_mastery_tp(state));
             }
             let reflected = state.paladin.shield_reflection(outcome.shield_blocked);
             let _ = hurt_source(state, current, reflected, Recipient::Player, true)?;
@@ -956,7 +950,20 @@ pub(super) fn physical_reactions(
                 crate::job_traits::chance(state.career, crate::job_traits::Trait::Counter)
             } else {
                 0
-            };
+            }
+            // Gated Avenger's Roll and the Counter gifts (main job at 99).
+            .saturating_add(
+                state
+                    .corsair_roll
+                    .strength(crate::corsair_rolls::Effect::Counter),
+            )
+            .saturating_add(
+                state
+                    .merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::COUNTER, state.career)
+                    .min(100) as u8,
+            );
             if modern
                 && state.pets.hostile().alive()
                 && counter > 0

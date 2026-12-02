@@ -657,7 +657,12 @@ impl Authority {
         };
         let mut paid_mask: u8 = 0;
         if let Some(item) = shot.consume {
-            let recycle = crate::ranger::recycle_chance(s.career, merits);
+            let recycle = crate::ranger::recycle_chance(s.career, merits).saturating_add(
+                s.merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::RECYCLE, s.career)
+                    .min(100) as u8,
+            );
             for index in 0..shots {
                 if recycle == 0 || !s.tactical.skills.roll(recycle) {
                     paid_mask |= 1 << index;
@@ -1200,8 +1205,7 @@ pub(super) fn tick_pet_projectile(
             samurai_normal_tp(
                 (
                     &mut s.tactical,
-                    s.corsair_roll
-                        .strength(crate::corsair_rolls::Effect::StoreTp),
+                    store_tp_bonus(&s.corsair_roll, &s.merits, s.career),
                 ),
                 s.samurai,
                 s.career,

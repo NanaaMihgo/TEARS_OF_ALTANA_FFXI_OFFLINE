@@ -177,14 +177,20 @@ fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     } else {
         None
     };
+    // The Singing, String and Wind skill gifts (main job at 99).
+    let gift = |m| s.merits.job_points.gift_bonus(m, s.career);
     let instrument_skill = instrument
         .and_then(crate::bard_gear::instrument)
         .map_or(0, |r| match r.kind {
             InstrumentKind::Wind => {
-                s.bard_knowledge.effective(s.career, Skill::Wind) / 10 + gear.wind
+                s.bard_knowledge.effective(s.career, Skill::Wind) / 10
+                    + gear.wind
+                    + gift(crate::job_points::modifier::WIND)
             }
             InstrumentKind::String => {
-                s.bard_knowledge.effective(s.career, Skill::String) / 10 + gear.string
+                s.bard_knowledge.effective(s.career, Skill::String) / 10
+                    + gear.string
+                    + gift(crate::job_points::modifier::STRING)
             }
         });
     let (soul_voice, nightingale, troubadour, pianissimo) =
@@ -192,8 +198,10 @@ fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     Ok(Capture {
         main_bard: s.career.main() == Some(Job::Bard),
         level,
-        singing: (s.bard_knowledge.effective(s.career, Skill::Singing) / 10 + gear.singing)
-            .min(500),
+        singing: (s.bard_knowledge.effective(s.career, Skill::Singing) / 10
+            + gear.singing
+            + gift(crate::job_points::modifier::SINGING))
+        .min(500),
         instrument_skill: instrument_skill.min(500),
         instrument,
         charisma: s

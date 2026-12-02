@@ -10,14 +10,20 @@ pub enum Waltz {
     CuringWaltzIII,
     /// re788: Curing Waltz IV (LandSandBoat's `abilities` 193, DNC 70).
     CuringWaltzIV,
+    /// Level 76-99: Divine Waltz II (LandSandBoat's `abilities` 262, DNC 78).
+    DivineWaltzII,
+    /// Level 76-99: Curing Waltz V (LandSandBoat's `abilities` 311, DNC 87).
+    CuringWaltzV,
 }
 impl Waltz {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::CuringWaltz,
         Self::DivineWaltz,
         Self::CuringWaltzII,
         Self::CuringWaltzIII,
         Self::CuringWaltzIV,
+        Self::DivineWaltzII,
+        Self::CuringWaltzV,
     ];
     pub fn code(self) -> u8 {
         self as u8 + 1
@@ -32,6 +38,8 @@ impl Waltz {
             Self::CuringWaltzII => 30,
             Self::CuringWaltzIII => 45,
             Self::CuringWaltzIV => 70,
+            Self::DivineWaltzII => 78,
+            Self::CuringWaltzV => 87,
         }
     }
     /// The client's ability id (LandSandBoat's `abilities`).
@@ -42,6 +50,8 @@ impl Waltz {
             Self::CuringWaltzII => 191,
             Self::CuringWaltzIII => 192,
             Self::CuringWaltzIV => 193,
+            Self::DivineWaltzII => 262,
+            Self::CuringWaltzV => 311,
         }
     }
     /// Authored TP cost on the 0..3000 scale.
@@ -53,9 +63,13 @@ impl Waltz {
             Self::CuringWaltzIII => 500,
             // re788: retail's 65% (650 on this scale).
             Self::CuringWaltzIV => 650,
+            // LandSandBoat's 80% for both.
+            Self::DivineWaltzII | Self::CuringWaltzV => 800,
         }
     }
-    /// Authored self-heal potency.
+    /// Authored self-heal potency. The tiers past 75 scale the engine's lower
+    /// tier by LandSandBoat's rise in base (ENGINE-AUTHORED): Divine Waltz II
+    /// 120 x 270/60, Curing Waltz V 450 x 600/450.
     pub fn potency(self) -> u16 {
         match self {
             Self::CuringWaltz => 80,
@@ -63,6 +77,8 @@ impl Waltz {
             Self::CuringWaltzII => 180,
             Self::CuringWaltzIII => 320,
             Self::CuringWaltzIV => 450,
+            Self::DivineWaltzII => 540,
+            Self::CuringWaltzV => 600,
         }
     }
     pub fn label(self) -> &'static str {
@@ -72,6 +88,8 @@ impl Waltz {
             Self::CuringWaltzII => "Curing Waltz II",
             Self::CuringWaltzIII => "Curing Waltz III",
             Self::CuringWaltzIV => "Curing Waltz IV",
+            Self::DivineWaltzII => "Divine Waltz II",
+            Self::CuringWaltzV => "Curing Waltz V",
         }
     }
 }

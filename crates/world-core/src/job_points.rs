@@ -57,8 +57,28 @@ pub mod modifier {
     pub const CRITICAL_HIT_RATE: u16 = 165;
     pub const DOUBLE_ATTACK: u16 = 288;
     pub const CAPACITY_BONUS: u16 = 915;
+    pub const STORE_TP: u16 = 73;
+    pub const GUARD: u16 = 107;
+    pub const ENHANCING: u16 = 113;
+    pub const SINGING: u16 = 119;
+    pub const STRING: u16 = 120;
+    pub const WIND: u16 = 121;
+    pub const FAST_CAST: u16 = 170;
+    pub const SKILLCHAIN_BONUS: u16 = 174;
+    pub const SUBTLE_BLOW: u16 = 289;
+    pub const COUNTER: u16 = 291;
+    pub const TRIPLE_ATTACK: u16 = 302;
+    pub const RECYCLE: u16 = 305;
+    pub const ZANSHIN: u16 = 306;
+    pub const MAGIC_DAMAGE: u16 = 311;
+    pub const CURE_POTENCY: u16 = 374;
+    pub const SHIELD_MASTERY_TP: u16 = 485;
+    pub const CURE_CAST_TIME: u16 = 519;
+    pub const ELEMENTAL_CELERITY: u16 = 901;
+    pub const PET_ATTACK_DEFENSE: u16 = 990;
+    pub const PET_ACCURACY_EVASION: u16 = 991;
     /// Every gift modifier with an engine consumer.
-    pub const APPLIED: [u16; 12] = [
+    pub const APPLIED: [u16; 32] = [
         DEFENSE,
         ATTACK,
         RANGED_ATTACK,
@@ -71,6 +91,26 @@ pub mod modifier {
         CRITICAL_HIT_RATE,
         DOUBLE_ATTACK,
         CAPACITY_BONUS,
+        STORE_TP,
+        GUARD,
+        ENHANCING,
+        SINGING,
+        STRING,
+        WIND,
+        FAST_CAST,
+        SKILLCHAIN_BONUS,
+        SUBTLE_BLOW,
+        COUNTER,
+        TRIPLE_ATTACK,
+        RECYCLE,
+        ZANSHIN,
+        MAGIC_DAMAGE,
+        CURE_POTENCY,
+        SHIELD_MASTERY_TP,
+        CURE_CAST_TIME,
+        ELEMENTAL_CELERITY,
+        PET_ATTACK_DEFENSE,
+        PET_ACCURACY_EVASION,
     ];
 }
 

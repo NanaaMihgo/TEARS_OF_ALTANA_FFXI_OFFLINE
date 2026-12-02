@@ -346,6 +346,13 @@ pub(super) fn tick(s: &mut State) {
         let cap = s.resource_caps().hp;
         s.health.hp = s.health.hp.saturating_add(u16::from(regen)).min(cap);
     }
+    // Tactician's Roll: its strength in TP on the same pulse.
+    let regain = s
+        .corsair_roll
+        .strength(crate::corsair_rolls::Effect::Regain);
+    if regain > 0 && s.health.hp > 0 && s.clock.ticks().is_multiple_of(REFRESH_PERIOD) {
+        s.tactical.weapon_skill_return(u16::from(regain));
+    }
     s.corsair_roll.tick();
 }
 

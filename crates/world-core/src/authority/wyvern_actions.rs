@@ -565,9 +565,7 @@ pub(super) fn maat_event(state: &mut State, event: crate::maat::Event) -> Result
                 samurai_normal_tp(
                     (
                         &mut state.tactical,
-                        state
-                            .corsair_roll
-                            .strength(crate::corsair_rolls::Effect::StoreTp),
+                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                     ),
                     state.samurai,
                     state.career,

@@ -382,9 +382,31 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
   table's value; those of families the engine lacks (critical attack and
   defence bonus, damage limit, tactical parry and guard, skillchain and
-  magic burst bonus and others) do not. Most job abilities learned past 75
-  (Geomancer and Rune Fencer have theirs), relic, mythic and empyrean
-  weapons and their weapon skills, and many job point gifts are missing.
+  magic burst bonus and others) do not. Of the job abilities learned past
+  75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
+  Curing Waltz V (the waltz path, potency an engine-authored rise over the
+  lower tier), and Corsair has Bolter's, Caster's, Tactician's, Allies' and
+  Avenger's Rolls with LandSandBoat's powers (movement speed, Fast Cast, TP
+  every 3 s, skillchain damage, Counter; no bust penalty, like the older
+  rolls). The rest are missing: most need a status or system the engine
+  lacks (Mana Wall, Impetus, Sacrosanctity, Palisade, Saboteur's potency,
+  the new blood pacts LandSandBoat gives no numbers for, Courser's,
+  Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
+  others), and a few whose family exists (Spirit and Soul Jump, the wyvern
+  breaths and Steady Wing, Mana Cede, Holy Mist, Tactical Switch, Cooldown,
+  Enmity Douse, Manawell, Spontaneity, Double and Triple Shot, Crooked
+  Cards, Hagakure, Nether Void, Marcato, Blood Rage) wait for their job's
+  saved record to gain room for the recast. Job point gifts apply for the
+  main job at 99 where the engine models the stat: attack, defence,
+  accuracy, evasion, magic attack, defence and accuracy, critical hit rate,
+  double and triple attack, counter, subtle blow, Store TP, zanshin,
+  recycle, Fast Cast, healing cast time, Elemental Celerity, cure potency,
+  magic damage, skillchain damage, Shield Mastery, guarding, enhancing,
+  singing and instrument skill, and the pets' accuracy, evasion, attack and
+  defence. The others (magic evasion, the two-hour recast, critical damage,
+  the magic skills the engine does not model, magic burst, enspell damage,
+  superior level and the rest) are not applied. Relic, mythic and empyrean
+  weapons and their weapon skills are missing.
 - **Items.** Food and potions exist only as crafted items in the
   crafting satchel: no shop sells them yet, and a meal shows no status
   icon. Of a food's effects, ranged attack and accuracy, HP and MP

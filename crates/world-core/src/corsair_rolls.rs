@@ -8,6 +8,16 @@
 //! sit at 18 and 19 and the table is not in level order. The per-number
 //! effect values, duration, recast and bust rules are authored offline
 //! policy. Corsair stays gated.
+//!
+//! Levels 76-99: Bolter's, Caster's, Tactician's, Allies' and Avenger's Rolls
+//! join at indices 20-24 with LandSandBoat's levels, lucky and unlucky
+//! numbers and per-number powers (`job_utils/corsair.lua`), applied where the
+//! engine already models the stat (movement stride, Fast Cast, the 3 s TP
+//! pulse, skillchain damage, Counter). Like the older rows they have no bust
+//! penalty. Courser's (LandSandBoat leaves Snapshot unquantified),
+//! Blitzer's (a new delay stage the saved melee cycles do not know),
+//! Miser's (no Save TP) and Companion's (no pet regain or regen modifier)
+//! stay data only.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
@@ -33,6 +43,16 @@ pub enum Effect {
     Regen,
     /// re788: Scholar's Roll: percentage points of Conserve MP chance.
     ConserveMp,
+    /// Bolter's Roll: percent movement speed.
+    MovementSpeed,
+    /// Caster's Roll: percentage points of Fast Cast.
+    FastCast,
+    /// Tactician's Roll: TP every 3 s (0..3000 scale).
+    Regain,
+    /// Allies' Roll: percent skillchain damage.
+    SkillchainBonus,
+    /// Avenger's Roll: percentage points of Counter chance.
+    Counter,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +62,9 @@ pub struct Roll {
     pub lucky: u8,
     pub unlucky: u8,
     pub effect: Effect,
+    /// LandSandBoat's power for each total 1..=11 (the rows past 75);
+    /// `None` keeps the authored [`strength`] rule.
+    pub powers: Option<[u8; 11]>,
 }
 const fn roll(name: &'static str, level: u8, lucky: u8, unlucky: u8, effect: Effect) -> Roll {
     Roll {
@@ -50,12 +73,29 @@ const fn roll(name: &'static str, level: u8, lucky: u8, unlucky: u8, effect: Eff
         lucky,
         unlucky,
         effect,
+        powers: None,
+    }
+}
+const fn retail(
+    name: &'static str,
+    level: u8,
+    (lucky, unlucky): (u8, u8),
+    effect: Effect,
+    powers: [u8; 11],
+) -> Roll {
+    Roll {
+        name,
+        level,
+        lucky,
+        unlucky,
+        effect,
+        powers: Some(powers),
     }
 }
 /// The rolls in saved-index order (not level order: see the module note).
 /// Names are the owned client's ability names; `ability` is the client's
 /// ability id (LandSandBoat's `abilities` id).
-pub const ROLLS: [Roll; 20] = [
+pub const ROLLS: [Roll; 25] = [
     roll("Ninja Roll", 8, 4, 8, Effect::Evasion),
     roll("Hunter's Roll", 11, 4, 8, Effect::Accuracy),
     roll("Chaos Roll", 14, 4, 8, Effect::Attack),
@@ -76,15 +116,50 @@ pub const ROLLS: [Roll; 20] = [
     roll("Corsair's Roll", 5, 5, 9, Effect::Experience),
     roll("Dancer's Roll", 61, 3, 7, Effect::Regen),
     roll("Scholar's Roll", 64, 2, 6, Effect::ConserveMp),
+    retail(
+        "Bolter's Roll",
+        76,
+        (3, 9),
+        Effect::MovementSpeed,
+        [6, 6, 16, 8, 8, 10, 10, 12, 4, 14, 20],
+    ),
+    retail(
+        "Caster's Roll",
+        79,
+        (2, 7),
+        Effect::FastCast,
+        [6, 15, 7, 8, 9, 10, 5, 11, 12, 13, 20],
+    ),
+    retail(
+        "Tactician's Roll",
+        86,
+        (5, 8),
+        Effect::Regain,
+        [10, 10, 10, 10, 30, 10, 10, 0, 20, 20, 40],
+    ),
+    retail(
+        "Allies' Roll",
+        89,
+        (3, 10),
+        Effect::SkillchainBonus,
+        [2, 3, 20, 5, 7, 9, 11, 13, 15, 1, 25],
+    ),
+    retail(
+        "Avenger's Roll",
+        97,
+        (4, 8),
+        Effect::Counter,
+        [2, 2, 3, 12, 4, 5, 6, 1, 7, 9, 18],
+    ),
 ];
 /// The client ability id of each `ROLLS` row (LandSandBoat's `abilities`).
-pub const ABILITY_IDS: [u16; 20] = [
+pub const ABILITY_IDS: [u16; 25] = [
     110, 108, 105, 113, 100, 115, 107, 99, 106, 109, 104, 112, 103, 102, 98, 111, 101, 114, 116,
-    117,
+    117, 118, 119, 122, 302, 305,
 ];
 /// re788: the `ROLLS` indices in level order (the menus list them so).
-pub fn by_level() -> [usize; 20] {
-    let mut out: [usize; 20] = std::array::from_fn(|i| i);
+pub fn by_level() -> [usize; 25] {
+    let mut out: [usize; 25] = std::array::from_fn(|i| i);
     out.sort_by_key(|i| ROLLS[*i].level);
     out
 }
@@ -92,7 +167,8 @@ pub fn by_level() -> [usize; 20] {
 pub fn validate_definition() -> Result<(), String> {
     for (i, r) in ROLLS.iter().enumerate() {
         if r.level == 0
-            || r.level > 75
+            || r.level > crate::post75::MAX_LEVEL
+            || (r.level > 75) != r.powers.is_some()
             || !(1..=11).contains(&r.lucky)
             || !(1..=11).contains(&r.unlucky)
             || r.lucky == r.unlucky
@@ -109,7 +185,14 @@ pub fn validate_definition() -> Result<(), String> {
 
 /// Authored effect strength for a total: the total itself, doubled on the
 /// lucky number, one on the unlucky number, zero on a bust (above 11).
+/// A row past 75 takes LandSandBoat's power for the total instead.
 pub fn strength(r: &Roll, total: u8) -> u8 {
+    if let Some(powers) = r.powers {
+        return match total {
+            1..=11 => powers[usize::from(total - 1)],
+            _ => 0,
+        };
+    }
     match total {
         0 | 12.. => 0,
         t if t == r.lucky => t * 2,
@@ -561,7 +644,10 @@ mod tests {
         let order: Vec<u8> = by_level().iter().map(|i| ROLLS[*i].level).collect();
         assert_eq!(
             order,
-            [5, 8, 11, 14, 17, 20, 23, 26, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64]
+            [
+                5, 8, 11, 14, 17, 20, 23, 26, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64, 76,
+                79, 86, 89, 97
+            ]
         );
     }
     #[test]

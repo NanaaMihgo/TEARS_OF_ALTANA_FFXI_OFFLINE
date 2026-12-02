@@ -84,9 +84,7 @@ fn strike(
     samurai_normal_tp(
         (
             &mut state.tactical,
-            state
-                .corsair_roll
-                .strength(crate::corsair_rolls::Effect::StoreTp),
+            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
         ),
         state.samurai,
         state.career,
@@ -191,7 +189,13 @@ pub(super) fn resolve(
             state,
             recipient,
             trigger,
-            crate::samurai::zanshin(state.career),
+            crate::samurai::zanshin(state.career).saturating_add(
+                state
+                    .merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
+                    .min(100) as u8,
+            ),
             true,
         )?;
     }

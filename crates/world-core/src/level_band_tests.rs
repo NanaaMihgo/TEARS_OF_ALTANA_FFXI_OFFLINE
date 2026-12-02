@@ -327,7 +327,8 @@ const PINNED_ONE_TO_FIFTY: u64 = RE788_PINNED_ONE_TO_FIFTY;
 fn re788_one_to_fifty_fingerprint() -> u64 {
     let mut b = Vec::new();
     for l in 1..=50u8 {
-        for r in crate::corsair_rolls::ROLLS {
+        // The rows re788 pinned (the rolls past 75 add nothing below 76).
+        for r in crate::corsair_rolls::ROLLS.iter().filter(|r| r.level <= 75) {
             b.push(u8::from(r.level <= l));
         }
         for row in crate::retail_traits::rows() {

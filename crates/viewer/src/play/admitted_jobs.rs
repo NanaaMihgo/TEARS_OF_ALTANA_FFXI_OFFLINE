@@ -185,7 +185,7 @@ fn catalogue(job: Job) -> Vec<Row> {
             for i in c::by_level() {
                 let row = &c::ROLLS[i];
                 add(
-                    5000 + i as u16,
+                    c_roll_menu(i),
                     row.name.into(),
                     Command::PhantomRoll(i as u8),
                     format!(
@@ -555,6 +555,11 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
             c::ROLLS.get((id - 5000) as usize)?;
             Command::PhantomRoll((id - 5000) as u8)
         }
+        // The rolls past 75 (saved indices 20 and up).
+        5070..=5079 => {
+            c::ROLLS.get((id - 5070 + 20) as usize)?;
+            Command::PhantomRoll((id - 5070 + 20) as u8)
+        }
         5020..=5027 => Command::QuickDraw((id - 5020) as u8),
         5030..=5034 => *[
             Command::DoubleUp,
@@ -572,7 +577,7 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
         5050..=5054 => Command::SpendCorsairMerit(*c::Merit::ALL.get((id - 5050) as usize)?),
         5059 => Command::RespecCorsairMerits,
         5060..=5069 => Command::ClaimCorsairArtifact(*Piece::EVERY.get((id - 5060) as usize)?),
-        6000..=6004 => Command::UseWaltz(*d::Waltz::ALL.get((id - 6000) as usize)?),
+        6000..=6006 => Command::UseWaltz(*d::Waltz::ALL.get((id - 6000) as usize)?),
         6010..=6013 => Command::UseSamba(*d::Samba::ALL.get((id - 6010) as usize)?),
         6020..=6021 => Command::UseStep(*d::Step::ALL.get((id - 6020) as usize)?),
         6030..=6032 => Command::UseFlourish(*d::Flourish::ALL.get((id - 6030) as usize)?),
@@ -616,6 +621,15 @@ fn helix_menu_id(index: usize) -> u16 {
         7020 + index as u16
     } else {
         7040 + (index - world_core::scholar::HELIX_II) as u16
+    }
+}
+/// Menu id of a `ROLLS` row: 5000-5019 for the saved indices 0-19, 5070-5079
+/// for the rolls past 75 (5020-5069 are Quick Draw and the Corsair menus).
+fn c_roll_menu(index: usize) -> u16 {
+    if index < 20 {
+        5000 + index as u16
+    } else {
+        5070 + (index - 20) as u16
     }
 }
 /// Native category: 4 Ninjutsu, 6 Blue Magic, 1 White, 2 Black.

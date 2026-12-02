@@ -1315,8 +1315,7 @@ pub(super) fn packet_v2_area(
                         samurai_normal_tp(
                             (
                                 &mut s.tactical,
-                                s.corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                                store_tp_bonus(&s.corsair_roll, &s.merits, s.career),
                             ),
                             s.samurai,
                             s.career,

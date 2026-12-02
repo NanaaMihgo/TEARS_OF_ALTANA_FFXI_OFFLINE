@@ -172,6 +172,11 @@ Corsair's Roll	114	114	self	lsb	re788: LandSandBoat sends 114 (action type 6), t
 Puppet Roll	115	115	self	lsb	re788: LandSandBoat sends 115 (action type 6), the roll's own effect file 4412 + 115
 Dancer's Roll	116	116	self	lsb	re788: LandSandBoat sends 116 (action type 6), the roll's own effect file 4412 + 116
 Scholar's Roll	117	117	self	lsb	re788: LandSandBoat sends 117 (action type 6), the roll's own effect file 4412 + 117
+Bolter's Roll	118	118	self	lsb	Levels 76-99: LandSandBoat sends 118 (action type 6), the roll's own effect file 4412 + 118
+Caster's Roll	119	119	self	lsb	Levels 76-99: LandSandBoat sends 119 (action type 6), the roll's own effect file 4412 + 119
+Tactician's Roll	122	122	self	lsb	Levels 76-99: LandSandBoat sends 122 (action type 6), the roll's own effect file 4412 + 122
+Allies' Roll	302	138	self	lsb	Levels 76-99: LandSandBoat sends 138 (action type 6), the roll's own effect file 4412 + 138
+Avenger's Roll	305	266	self	lsb	Levels 76-99: LandSandBoat sends 266 (action type 6), the roll's own effect file 4412 + 266
 Rapture	217	174	self	lsb	re788: LandSandBoat sends 174 (action type 6)
 Ebullience	221	179	self	lsb	re788: LandSandBoat sends 179 (action type 6)
 Modus Veritas	214	188	enemy	lsb	re788: LandSandBoat sends 188 (action type 6) on the Helix's target

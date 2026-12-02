@@ -1095,7 +1095,15 @@ fn profile(
                 .tactical
                 .skills
                 .effective(s.career, skill)
-                .saturating_add(s.merits.retail.skill_bonus(skill as u8, s.career));
+                .saturating_add(s.merits.retail.skill_bonus(skill as u8, s.career))
+                // The Guarding Skill gifts (MNK; main job at 99).
+                .saturating_add(if skill == Skill::Guard {
+                    s.merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::GUARD, s.career)
+                } else {
+                    0
+                });
             if skill == Skill::Parry && melee_skills::active_cap(s.career, skill) > 0 {
                 base.saturating_add(
                     crate::bard_equipment::master(

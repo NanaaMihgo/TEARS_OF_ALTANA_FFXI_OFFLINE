@@ -151,6 +151,8 @@ mod owned_victory_tests;
 #[cfg(test)]
 mod portable_state_tests;
 #[cfg(test)]
+mod post75_ability_tests;
+#[cfg(test)]
 mod post75_spell_tests;
 pub use ambient_actions::{retire_ambient_checkpoint, validate_ambient_checkpoint};
 pub use bard_actions::BardTarget;
@@ -6505,6 +6507,17 @@ impl State {
         } else {
             0
         };
+        // The Magic Damage gifts (BLM, GEO; main job at 99) add to an attack
+        // spell's base damage before the magic attack scale.
+        let base = if spell.elemental_attack() || spell.divine_attack() {
+            base.saturating_add(
+                self.merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::MAGIC_DAMAGE, self.career),
+            )
+        } else {
+            base
+        };
         let out = crate::job_traits_extra::scale_up(
             base,
             self.magic_atk_bonus_percent()
@@ -6530,9 +6543,15 @@ impl State {
     /// re788: an armed Rapture multiplies a white healing spell by 1.5.
     pub fn spell_healing_potency(&self, spell: crate::spellbook::Spell, base: u16) -> u16 {
         if spell.healing() {
+            // The Cure Potency gifts (WHM; main job at 99) add their
+            // percent to the Group-1 merit's.
             let base = crate::job_traits_extra::scale_up(
                 base,
-                u16::from(self.group1_merits.healing_potency_bonus()),
+                u16::from(self.group1_merits.healing_potency_bonus()).saturating_add(
+                    self.merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::CURE_POTENCY, self.career),
+                ),
             );
             let rapture = scholar_actions::potency_percent(self, spell as u16, true);
             (u32::from(base) * u32::from(rapture) / 100).min(u32::from(u16::MAX)) as u16
@@ -13852,8 +13871,7 @@ impl Authority {
                         samurai_normal_tp(
                             (
                                 &mut next.tactical,
-                                next.corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                                store_tp_bonus(&next.corsair_roll, &next.merits, next.career),
                             ),
                             next.samurai,
                             next.career,
@@ -15701,9 +15719,28 @@ impl Authority {
                 // threshold; the stored cast phase and recast stay valid.
                 let cast_percent = if state.party_battle.traits_extra.enabled() {
                     state.real_magic.cast().map_or(100, |cast| {
-                        let fast = crate::job_traits_extra::fast_cast_percent(state.career);
+                        // The Fast Cast (RDM), Healing Magic Cast Time (WHM)
+                        // and Elemental Celerity (BLM) gifts add their
+                        // percent to the traits' (main job at 99).
+                        let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
+                        let fast = crate::job_traits_extra::fast_cast_percent(state.career)
+                            .saturating_add(gift(crate::job_points::modifier::FAST_CAST))
+                            // Gated Caster's Roll.
+                            .saturating_add(u16::from(
+                                state
+                                    .corsair_roll
+                                    .strength(crate::corsair_rolls::Effect::FastCast),
+                            ))
+                            .saturating_add(if cast.spell.healing() {
+                                gift(crate::job_points::modifier::CURE_CAST_TIME)
+                            } else {
+                                0
+                            });
                         let celerity = if !cast.friendly() && !cast.spell.healing() {
                             crate::job_traits_extra::elemental_celerity_percent(state.career)
+                                .saturating_add(gift(
+                                    crate::job_points::modifier::ELEMENTAL_CELERITY,
+                                ))
                         } else {
                             0
                         };
@@ -15875,6 +15912,13 @@ impl Authority {
                         if state.dancer_state.jig_active() {
                             stride *= crate::dancer::JIG_STRIDE;
                         }
+                        // Gated Bolter's Roll: its strength in percent.
+                        stride *= 1.
+                            + f32::from(
+                                state
+                                    .corsair_roll
+                                    .strength(crate::corsair_rolls::Effect::MovementSpeed),
+                            ) / 100.;
                         if riding {
                             1.
                         } else {
@@ -17175,9 +17219,7 @@ impl Authority {
                 samurai_normal_tp(
                     (
                         &mut state.tactical,
-                        state
-                            .corsair_roll
-                            .strength(crate::corsair_rolls::Effect::StoreTp),
+                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                     ),
                     state.samurai,
                     state.career,
@@ -17904,7 +17946,14 @@ impl Authority {
                         dark_reflected.push((round.opponent, reflected));
                     }
                 }
-                let zanshin = crate::samurai::zanshin(state.career);
+                // The Zanshin gifts (SAM; main job at 99) add their chance.
+                let zanshin = crate::samurai::zanshin(state.career).saturating_add(
+                    state
+                        .merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
+                        .min(100) as u8,
+                );
                 if reactive_targetable
                     && player_pet_target.is_none()
                     && strikes[0].is_some_and(|s| s.amount == 0)
@@ -17957,8 +18006,22 @@ impl Authority {
                             .gift_bonus(crate::job_points::modifier::DOUBLE_ATTACK, state.career)
                             .min(100) as u8,
                     );
-                    let counter = counter.saturating_add(merit("counter_rate"));
-                    let triple = triple.saturating_add(merit("triple_attack_rate"));
+                    // The Counter Effect (MNK) and Triple Attack (THF) gifts
+                    // add their chance the same way (main job at 99).
+                    let gift =
+                        |m: u16| state.merits.job_points.gift_bonus(m, state.career).min(100) as u8;
+                    let counter = counter
+                        .saturating_add(merit("counter_rate"))
+                        // Gated Avenger's Roll.
+                        .saturating_add(
+                            state
+                                .corsair_roll
+                                .strength(crate::corsair_rolls::Effect::Counter),
+                        )
+                        .saturating_add(gift(crate::job_points::modifier::COUNTER));
+                    let triple = triple
+                        .saturating_add(merit("triple_attack_rate"))
+                        .saturating_add(gift(crate::job_points::modifier::TRIPLE_ATTACK));
                     // Gated Fighter's Roll adds its strength to Double Attack.
                     let double = double
                         .saturating_add(summoner_ifrit_chance)
@@ -18105,9 +18168,7 @@ impl Authority {
                         samurai_normal_tp(
                             (
                                 &mut state.tactical,
-                                state
-                                    .corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                             ),
                             state.samurai,
                             state.career,
@@ -18375,9 +18436,7 @@ impl Authority {
                     samurai_normal_tp(
                         (
                             &mut state.tactical,
-                            state
-                                .corsair_roll
-                                .strength(crate::corsair_rolls::Effect::StoreTp),
+                            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                         ),
                         state.samurai,
                         state.career,
@@ -19696,11 +19755,17 @@ impl Authority {
                 // re784: a retail close deals the chain's own damage, the
                 // closing skill's damage x LandSandBoat's level multiplier.
                 let damage = if retail.is_some() {
-                    let percent = crate::retail_weapon_skills::chain_damage_percent(
+                    // The Skillchain Bonus gifts (SAM, DNC; main job at
+                    // 99) raise the chain's damage by their percent.
+                    let percent = u32::from(crate::retail_weapon_skills::chain_damage_percent(
                         crate::skillchains::level(chain),
                         continued,
-                    );
-                    let amount = (u32::from(feedback_actual) * u32::from(percent) / 100)
+                    )) * (100
+                        + u32::from(next.merits.job_points.gift_bonus(crate::job_points::modifier::SKILLCHAIN_BONUS, next.career))
+                        // Gated Allies' Roll.
+                        + u32::from(next.corsair_roll.strength(crate::corsair_rolls::Effect::SkillchainBonus)))
+                        / 100;
+                    let amount = (u32::from(feedback_actual) * percent / 100)
                         .min(u32::from(u16::MAX)) as u16;
                     let dealt = next
                         .practice
@@ -19845,7 +19910,14 @@ impl Authority {
         };
         let mut paid_mask = 0u8;
         if let Some(item) = shot.consume {
-            let recycle = crate::ranger::recycle_chance(staged.career, merits);
+            // The Recycle gifts (COR; main job at 99) add their chance.
+            let recycle = crate::ranger::recycle_chance(staged.career, merits).saturating_add(
+                staged
+                    .merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::RECYCLE, staged.career)
+                    .min(100) as u8,
+            );
             for index in 0..shots {
                 if recycle == 0 || !staged.tactical.skills.roll(recycle) {
                     paid_mask |= 1 << index;
@@ -26520,6 +26592,13 @@ pub(super) fn player_subtle_blow(state: &State) -> u16 {
         ))
         // Gated Ninja Subtle Blow merit and Dancer Subtle Blow trait.
         .saturating_add(state.ninja_runtime.merits().subtle_blow())
+        // The Subtle Blow gifts (MNK, DNC; main job at 99).
+        .saturating_add(
+            state
+                .merits
+                .job_points
+                .gift_bonus(crate::job_points::modifier::SUBTLE_BLOW, state.career),
+        )
         .saturating_add(if state.dancer_available {
             u16::from(crate::dancer::subtle_blow(state.career))
         } else {
@@ -26889,9 +26968,7 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
     samurai_normal_tp(
         (
             &mut state.tactical,
-            state
-                .corsair_roll
-                .strength(crate::corsair_rolls::Effect::StoreTp),
+            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
         ),
         state.samurai,
         state.career,
@@ -26959,6 +27036,31 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
         award_control_secondary(state, round)?;
     }
     Ok(())
+}
+/// The Store TP percent added to the earned trait on a normal hit: a gated
+/// Samurai Roll's strength and the Store TP gifts (main job at 99).
+pub(super) fn store_tp_bonus(
+    roll: &crate::corsair_rolls::Runtime,
+    merits: &crate::merits::Book,
+    career: crate::jobs::Career,
+) -> u8 {
+    roll.strength(crate::corsair_rolls::Effect::StoreTp)
+        .saturating_add(
+            merits
+                .job_points
+                .gift_bonus(crate::job_points::modifier::STORE_TP, career)
+                .min(100) as u8,
+        )
+}
+/// Paladin's Shield Mastery TP on a block plus the Shield Mastery gifts
+/// (main job at 99).
+pub(super) fn shield_mastery_tp(state: &State) -> u16 {
+    crate::paladin::shield_mastery_tp(state.career).saturating_add(
+        state
+            .merits
+            .job_points
+            .gift_bonus(crate::job_points::modifier::SHIELD_MASTERY_TP, state.career),
+    )
 }
 fn samurai_normal_tp(
     // The TP record and a gated Samurai Roll's strength, added to the Store
@@ -27218,9 +27320,7 @@ fn settle_paladin_blocks(
             continue;
         }
         if !state.samurai.active(crate::samurai::Ability::MeikyoShisui) {
-            state
-                .tactical
-                .weapon_skill_return(crate::paladin::shield_mastery_tp(state.career));
+            state.tactical.weapon_skill_return(shield_mastery_tp(state));
         }
         let reflected = at_impact.shield_reflection(blocked);
         if reflected == 0 {
@@ -27879,9 +27979,7 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                     samurai_normal_tp(
                         (
                             &mut state.tactical,
-                            state
-                                .corsair_roll
-                                .strength(crate::corsair_rolls::Effect::StoreTp),
+                            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                         ),
                         state.samurai,
                         state.career,
@@ -27926,9 +28024,7 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                         samurai_normal_tp(
                             (
                                 &mut state.tactical,
-                                state
-                                    .corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                             ),
                             state.samurai,
                             state.career,
@@ -29196,9 +29292,7 @@ fn tick_projectile_with_damage(
             samurai_normal_tp(
                 (
                     &mut state.tactical,
-                    state
-                        .corsair_roll
-                        .strength(crate::corsair_rolls::Effect::StoreTp),
+                    store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                 ),
                 state.samurai,
                 state.career,
@@ -30230,7 +30324,14 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                 .party_battle
                 .enhancing
                 .player_skill(state.career)
-                .saturating_add(state.group1_merits.enhancing_skill_bonus()),
+                .saturating_add(state.group1_merits.enhancing_skill_bonus())
+                // The Enhancing Magic Skill gifts (RDM, SCH, RUN; main job at 99).
+                .saturating_add(
+                    state
+                        .merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::ENHANCING, state.career),
+                ),
             if state.party_battle.attributes.enabled() {
                 state
                     .player_attributes()
@@ -30638,9 +30739,7 @@ fn apply_enemy_magic_event(state: &mut State, event: crate::battle_magic::Event)
                 samurai_normal_tp(
                     (
                         &mut state.tactical,
-                        state
-                            .corsair_roll
-                            .strength(crate::corsair_rolls::Effect::StoreTp),
+                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                     ),
                     state.samurai,
                     state.career,
@@ -30719,9 +30818,7 @@ fn apply_thousand_needles_from(state: &mut State, source: Option<crate::practice
         samurai_normal_tp(
             (
                 &mut state.tactical,
-                state
-                    .corsair_roll
-                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
             ),
             state.samurai,
             state.career,
@@ -30794,9 +30891,7 @@ fn apply_shadow_move(
         samurai_normal_tp(
             (
                 &mut state.tactical,
-                state
-                    .corsair_roll
-                    .strength(crate::corsair_rolls::Effect::StoreTp),
+                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
             ),
             state.samurai,
             state.career,

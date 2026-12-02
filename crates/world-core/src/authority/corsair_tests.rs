@@ -109,8 +109,9 @@ fn phantom_roll_needs_the_policy_job_and_level() {
     }
     .encode()
     .unwrap();
-    // re788: twenty rows; index 20 is the first unknown one.
-    bad[20] = 20;
+    // re788: twenty rows; levels 76-99 add five, so index 25 is the first
+    // unknown one.
+    bad[20] = 25;
     assert!(Request::decode(&bad).is_err());
 }
 

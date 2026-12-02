@@ -341,7 +341,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
                 use crate::corsair_gear as gear;
                 result.magic &= crate::roster_magic::spells_for(job).is_empty();
                 result.abilities = crate::corsair_rolls::validate_definition().is_ok()
-                    && crate::corsair_rolls::ROLLS.len() == 20
+                    && crate::corsair_rolls::ROLLS.len() == 25
                     && crate::corsair_cards::CARDS.len() == 8
                     && crate::corsair_rolls::WILD_CARD_RECAST == 7200 * 60;
                 result.traits =
@@ -360,7 +360,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
             Job::Dancer => {
                 use crate::dancer_gear as gear;
                 result.magic &= crate::roster_magic::spells_for(job).is_empty();
-                result.abilities = crate::dancer::Waltz::ALL.len() == 5
+                result.abilities = crate::dancer::Waltz::ALL.len() == 7
                     && crate::dancer::Samba::ALL.len() == 4
                     && crate::dancer::Step::ALL.len() == 2
                     && crate::dancer::Flourish::ALL.len() == 3

@@ -627,6 +627,18 @@ pub(super) fn fighter_without_smoke_accuracy(
                     state.summoner_rewards.merits(),
                 ));
         }
+        if pet.owner() == Some(Owner::Player) {
+            // The pet gifts of the main job at 99 (BST familiar, DRG wyvern,
+            // SMN avatar, PUP automaton): physical accuracy and evasion,
+            // attack and defence.
+            let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
+            let acc_eva = gift(crate::job_points::modifier::PET_ACCURACY_EVASION);
+            let atk_def = gift(crate::job_points::modifier::PET_ATTACK_DEFENSE);
+            f.accuracy = f.accuracy.saturating_add(acc_eva);
+            f.evasion = f.evasion.saturating_add(acc_eva);
+            f.attack = f.attack.saturating_add(atk_def);
+            f.defense = f.defense.saturating_add(atk_def);
+        }
         let mut f = state.summoner_wards.pet_fighter(pet, f);
         if let Some(r) = pet.recipient() {
             f.accuracy = state.circuits_accuracy(Target::Friendly(r), f.accuracy);
@@ -1745,9 +1757,7 @@ fn impact(
                 samurai_normal_tp(
                     (
                         &mut state.tactical,
-                        state
-                            .corsair_roll
-                            .strength(crate::corsair_rolls::Effect::StoreTp),
+                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
                     ),
                     state.samurai,
                     state.career,
