@@ -204,8 +204,10 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 // Dynamis's entry NPCs and Somnial Thresholds.
                 | crate::warp_network::Role::DynamisEntry(_)
                 | crate::warp_network::Role::DynamisThreshold(_)
-                // Limbus's Swirling Vortexes and Radiant Aureoles.
-                | crate::warp_network::Role::LimbusPassage(_) => SessionKind::Object,
+                // Limbus's Swirling Vortexes and Radiant Aureoles, and its
+                // sectors' entry vortexes.
+                | crate::warp_network::Role::LimbusPassage(_)
+                | crate::warp_network::Role::LimbusEntry(_) => SessionKind::Object,
                 crate::warp_network::Role::Overseer(..)
                 | crate::warp_network::Role::Teleporter(_)
                 | crate::warp_network::Role::AbysseaService(_)
@@ -345,6 +347,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).
                     || crate::sea::actor(b.area_ordinal, id)
+                    // Limbus's sectors' Armoury Crates
+                    // (`crate::limbus_sectors`).
+                    || crate::limbus_sectors::actor(b.area_ordinal, id)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || crate::abyssea_nms::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)

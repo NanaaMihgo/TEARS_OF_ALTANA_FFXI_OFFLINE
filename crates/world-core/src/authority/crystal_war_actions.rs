@@ -66,6 +66,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Abyssea => super::abyssea_nm_actions::up(state, id),
             // An Assault mission's monsters, while it is under way.
             Caller::Assault(_) => super::assault_actions::up(state, id),
+            // A Limbus sector's monsters, while its run is open.
+            Caller::Limbus => super::limbus_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -208,6 +210,7 @@ impl Authority {
                 || crate::sky::CALLED.contains(&s.id)
                 || crate::sea::CALLED.contains(&s.id)
                 || s.caller == crate::quest_spawns::Caller::Abyssea
+                || s.caller == crate::quest_spawns::Caller::Limbus
             {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;
@@ -512,6 +515,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     // An Assault mission's monster counts for its objective.
     if crate::assault::of(npc).is_some() {
         return super::assault_actions::defeated(state, npc);
+    }
+    // A Limbus sector's monster counts for its run.
+    if crate::limbus_sectors::mob(npc).is_some() {
+        return super::limbus_actions::sector_defeated(state, npc);
     }
     // re814: a battlefield's monster counts for its mission instead.
     if npc == crate::wotg::GALARHIGG {

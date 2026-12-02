@@ -1380,3 +1380,42 @@ entity:0104500c	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	m
 entity:0104500d	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:0104500e	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:0104500f	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
+# Limbus's NW Apollyon (world_core::limbus_sectors; quest_spawns caller `Limbus`): lsb-model rows for the looks no
+# row held yet (each as monster_models probe converts it), then each sector monster by its entity id.
+lsb-model:400	adamantoise	400	ROM/136/13.DAT	owned	1.00	a9840f149428f8b2	medium	LandSandBoat pool look model 400 (adamantoise; Millenary Mossback); owned 42-bone rig
+lsb-model:783	wyrm	783	ROM/172/74.DAT	owned	1.00	d94ac9f200cdc407	medium	LandSandBoat pool look model 783 (wyrm; Cynoprosopi); owned 106-bone rig
+lsb-model:404	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	LandSandBoat pool look model 404 (behemoth; Kaiser Behemoth, Kronprinz Behemoth); owned 87-bone rig
+entity:01026049	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Pluto, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 320
+entity:0102604a	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:0102604b	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:0102604c	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:0102604d	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:0102604e	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:0102604f	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:01026050	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Bardha, NW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:01026056	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Zlatorog, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 344
+entity:01026057	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:01026058	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:01026059	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:0102605a	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:0102605b	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:0102605c	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:0102605d	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Mountain Buffalo, NW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 1357
+entity:01026063	adamantoise	400	ROM/136/13.DAT	owned	1.00	a9840f149428f8b2	medium	Millenary Mossback, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 400
+entity:01026064	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026065	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026066	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026067	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026068	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026069	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:0102606a	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Apollyon Scavenger, NW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 1351
+entity:01026070	wyrm	783	ROM/172/74.DAT	owned	1.00	d94ac9f200cdc407	medium	Cynoprosopi, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 783
+entity:01026071	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Gorynich, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 398
+entity:01026072	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Gorynich, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 398
+entity:01026073	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Gorynich, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 398
+entity:01026074	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Gorynich, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 398
+entity:01026075	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Gorynich, NW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 398
+entity:01026079	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kaiser Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
+entity:0102607a	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
+entity:0102607b	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404
+entity:0102607c	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Kronprinz Behemoth, NW Apollyon floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 404

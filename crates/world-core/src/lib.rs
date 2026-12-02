@@ -63,6 +63,8 @@ pub mod interaction;
 pub mod level99_areas;
 /// Limbus: Temenos and Apollyon and the ways in and out.
 pub mod limbus;
+/// Limbus's sectors: their floors, gates, crates and monsters.
+pub mod limbus_sectors;
 pub mod mixed_native;
 pub mod native_owners;
 pub mod native_tp;

@@ -264,6 +264,9 @@ pub enum Role {
     LimbusPassage(u8),
     /// Sagheera (Port Jeuno), who sells the Cosmo-Cleanse (`limbus`).
     LimbusVendor,
+    /// A Limbus sector's entry vortex (its row of
+    /// `limbus_sectors::entries`): its menu offers the sectors.
+    LimbusEntry(u8),
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -933,6 +936,16 @@ fn build() -> Result<Tables, String> {
             at,
         });
     }
+    // Limbus's sectors' entry vortexes (`crate::limbus_sectors`).
+    for (i, e) in crate::limbus_sectors::entries().iter().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "limbus entry table")?;
+        sites.push(Site {
+            role: Role::LimbusEntry(i),
+            id: e.id,
+            name: e.name.as_str(),
+            at: server_point(e.zone, e.at[0], e.at[1], e.at[2], e.rot),
+        });
+    }
     // The level-99 areas' ways and mission points (`crate::level99_areas`).
     let level99 = crate::level99_areas::ways()
         .iter()
@@ -1478,7 +1491,8 @@ fn network_of(role: Role) -> Option<Network> {
         | Role::Regime
         | Role::Guard(_)
         | Role::DynamisVendor(_)
-        | Role::LimbusVendor => None,
+        | Role::LimbusVendor
+        | Role::LimbusEntry(_) => None,
     }
 }
 
@@ -1675,7 +1689,8 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::DynamisThreshold(_)
         | Role::DynamisVendor(_)
         | Role::LimbusPassage(_)
-        | Role::LimbusVendor => None,
+        | Role::LimbusVendor
+        | Role::LimbusEntry(_) => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1728,6 +1743,8 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
             .into(),
         // The authority sets Sagheera's page when she is spoken to.
         Role::LimbusVendor => crate::limbus::text::SAGHEERA.into(),
+        // And an entry vortex's (`limbus_actions`).
+        Role::LimbusEntry(_) => crate::limbus::text::ENTRY.into(),
     }]
 }
 

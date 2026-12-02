@@ -134,31 +134,41 @@ impl Fight {
     /// One win's loot from `seed`, in group order (nothing rolled is left
     /// out).
     pub fn roll(&self, seed: u64) -> Vec<Prize> {
-        let mut out = Vec::new();
-        let mut n = 0u64;
-        for g in &self.loot {
-            let total: u32 = g.rows.iter().map(|r| u32::from(r.weight)).sum();
-            for _ in 0..g.rolls {
-                n += 1;
-                let roll = (mix(seed ^ n.wrapping_mul(0x2545_f491_4f6c_dd1d)) % u64::from(total))
-                    as u32
-                    + 1;
-                let mut sum = 0;
-                let Some(row) = g.rows.iter().find(|r| {
-                    sum += u32::from(r.weight);
-                    roll <= sum
-                }) else {
-                    continue;
-                };
-                match row.item {
-                    0 => {}
-                    GIL => out.push(Prize::Gil(row.amount)),
-                    item => out.push(Prize::Item(item)),
-                }
+        roll_groups(&self.loot, seed)
+    }
+}
+
+/// Loot groups `groups` rolled from `seed`, in group order: each group its
+/// number of times, one row by weight a roll (LandSandBoat's
+/// `handleLootRolls`); nothing rolled is left out. Limbus's crates
+/// (`crate::limbus_sectors`) roll theirs the same way.
+pub fn roll_groups(groups: &[Group], seed: u64) -> Vec<Prize> {
+    let mut out = Vec::new();
+    let mut n = 0u64;
+    for g in groups {
+        let total: u32 = g.rows.iter().map(|r| u32::from(r.weight)).sum();
+        if total == 0 {
+            continue;
+        }
+        for _ in 0..g.rolls {
+            n += 1;
+            let roll =
+                (mix(seed ^ n.wrapping_mul(0x2545_f491_4f6c_dd1d)) % u64::from(total)) as u32 + 1;
+            let mut sum = 0;
+            let Some(row) = g.rows.iter().find(|r| {
+                sum += u32::from(r.weight);
+                roll <= sum
+            }) else {
+                continue;
+            };
+            match row.item {
+                0 => {}
+                GIL => out.push(Prize::Gil(row.amount)),
+                item => out.push(Prize::Item(item)),
             }
         }
-        out
     }
+    out
 }
 
 /// What a win gives.

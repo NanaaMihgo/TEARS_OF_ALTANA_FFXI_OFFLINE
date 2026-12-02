@@ -27,6 +27,9 @@
 //!
 //! Abyssea's pop items (`crate::abyssea_nms`) were added the same way: the
 //! items the ??? of six Abyssea areas take that the table lacked.
+//!
+//! Limbus's Ancient Beastcoin, chips and crate materials
+//! (`crate::limbus_sectors`) were added the same way.
 use crate::inventory::Item;
 
 /// (item, owned name, stack, rare), sorted by id.
@@ -348,6 +351,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::DeedOfSensibility, "Deed of Sensib.", 1, false),
     (Item::HQHpemdeOrgan, "H.Q. Hpemde Org.", 1, false),
     (Item::GhrahMChip, "Ghrah M Chip", 12, false),
+    (Item::AncientBeastcoin, "Anct. Beastcoin", 99, false),
     (Item::Silica, "Silica", 12, false),
     (Item::FreshBlood, "Fresh Blood", 1, true),
     (Item::HQEuvhiOrgan, "H.Q. Euvhi Organ", 1, false),
@@ -364,15 +368,32 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::SinOfInsolence, "Sin of Insolence", 1, true),
     (Item::SinOfInfatuation, "Sin of Infatuation", 1, true),
     (Item::SinOfIntemperance, "Sin of Intemper.", 1, true),
+    (Item::ArgyroRivet, "Argyro Rivet", 12, false),
+    (Item::AncientBrassIngot, "Ancient Brass", 12, false),
+    (Item::BenedictYarn, "Benedict Yarn", 12, false),
+    (Item::DiabolicYarn, "Diabolic Yarn", 12, false),
+    (Item::CardinalCloth, "Cardinal Cloth", 12, false),
+    (Item::LightFilament, "Light Filament", 12, false),
+    (Item::WhiteRivet, "White Rivet", 12, false),
+    (Item::BlackRivet, "Black Rivet", 12, false),
+    (Item::FetidLanolin, "Fetid Lanolin", 12, false),
+    (Item::BrownDoeskin, "Brown Doeskin", 12, false),
+    (Item::CharcoalCotton, "Charcoal Cotton", 12, false),
+    (Item::Kurogane, "Kurogane", 12, false),
+    (Item::EbonyLacquer, "Ebony Lacquer", 12, false),
+    (Item::BlueRivet, "Blue Rivet", 12, false),
+    (Item::AstralLeather, "Astral Leather", 12, false),
     (Item::AnticanAcid, "Antican Acid", 12, false),
     (Item::SkullLocust, "Skull Locust", 12, false),
     (Item::KingLocust, "King Locust", 12, false),
     (Item::MushrmLocust, "Mushrm. Locust", 12, false),
     (Item::SnappingMole, "Snapping Mole", 12, false),
     (Item::HelmetMole, "Helmet Mole", 12, false),
+    (Item::MagentaChip, "Magenta Chip", 1, true),
     (Item::BirdBlood, "Bird Blood", 12, false),
     (Item::Loam, "Loam", 12, false),
     (Item::OvinnikHide, "Ovinnik Hide", 12, false),
+    (Item::MetalChip, "Metal Chip", 1, true),
     (Item::MoldyBuckler, "Moldy Buckler", 1, true),
     (Item::HoaryBattleHorn, "Hoary Battle Horn", 1, true),
     (Item::FlickeringLantern, "Flickering Lantern", 1, true),
@@ -404,8 +425,13 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::Item108KnotQuipu, "108-Knot Quipu", 1, true),
     (Item::GnolePellets, "Gnole Pellets", 1, true),
     (Item::DorterKey, "Dorter Key", 1, false),
+    (Item::FlameshunCloth, "Flameshun Cloth", 12, false),
+    (Item::CanvasToile, "Canvas Toile", 12, false),
+    (Item::CorduroyCloth, "Corduroy Cloth", 12, false),
     (Item::BeechStrongbox, "Beech Strongbox", 1, true),
     (Item::WillowStrongbox, "Willow Strongbox", 1, true),
+    (Item::GoldStud, "Gold Stud", 12, false),
+    (Item::ElectrumStud, "Electrum Stud", 12, false),
     (Item::CernunnosBulb, "Cernunnos Bulb", 1, true),
     (Item::SeedspallLux, "Seedspall Lux", 1, true),
     (Item::SeedspallLuna, "Seedspall Luna", 1, true),

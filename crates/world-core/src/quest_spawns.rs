@@ -39,6 +39,9 @@
 //! Abyssea's notorious monsters (`abyssea`, [`Caller::Abyssea`]): those the
 //! ??? of six Abyssea areas call with their pop items or key items
 //! (`crate::abyssea_nms`).
+//!
+//! Limbus's sectors' monsters ([`Caller::Limbus`], `crate::limbus_sectors`):
+//! every monster of a sector stands while its run is open.
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -118,6 +121,9 @@ pub enum Caller {
     /// An Assault mission's monster (`crate::assault`, the mission's
     /// number): up while the mission is under way.
     Assault(u8),
+    /// A monster of a Limbus sector (`crate::limbus_sectors`): up while its
+    /// sector's run is open and it has not fallen.
+    Limbus,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -281,7 +287,8 @@ fn fished() -> impl Iterator<Item = Spawn> {
 }
 
 /// The parsed table (re916: and the fishing monsters; and the orb
-/// battlefields' monsters, `crate::bcnm`).
+/// battlefields' monsters, `crate::bcnm`; and Limbus's sectors' monsters,
+/// `crate::limbus_sectors`).
 pub fn table() -> Result<&'static [Spawn], String> {
     static DATA: OnceLock<Result<Vec<Spawn>, String>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -289,6 +296,7 @@ pub fn table() -> Result<&'static [Spawn], String> {
         for s in fished()
             .chain(crate::bcnm::spawns())
             .chain(crate::assault::spawns())
+            .chain(crate::limbus_sectors::spawns())
         {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)
@@ -297,7 +305,10 @@ pub fn table() -> Result<&'static [Spawn], String> {
                 || s.levels.1 > MAX_LEVEL
                 || out.iter().any(|o| o.id == s.id)
             {
-                return Err(format!("fishing or battlefield monster {:#010x}", s.id));
+                return Err(format!(
+                    "fishing, battlefield or Limbus monster {:#010x}",
+                    s.id
+                ));
             }
             out.push(s);
         }

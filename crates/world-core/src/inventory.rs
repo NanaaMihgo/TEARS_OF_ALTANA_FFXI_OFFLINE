@@ -1711,6 +1711,32 @@ pub enum Item {
     HQWivreHide = 3268,
     UnseelieEye = 3272,
     CeladonYggrete = 3960,
+    /// Limbus's crate loot and Ancient Beastcoins (`crate::limbus_sectors`;
+    /// LandSandBoat item ids): the coins, chips and materials of its sectors'
+    /// crates and monsters.
+    AncientBeastcoin = 1875,
+    ArgyroRivet = 1931,
+    AncientBrassIngot = 1933,
+    BenedictYarn = 1935,
+    DiabolicYarn = 1937,
+    CardinalCloth = 1939,
+    LightFilament = 1941,
+    WhiteRivet = 1943,
+    BlackRivet = 1945,
+    FetidLanolin = 1947,
+    BrownDoeskin = 1949,
+    CharcoalCotton = 1951,
+    Kurogane = 1953,
+    EbonyLacquer = 1955,
+    BlueRivet = 1957,
+    AstralLeather = 1959,
+    MagentaChip = 1988,
+    MetalChip = 2127,
+    FlameshunCloth = 2657,
+    CanvasToile = 2659,
+    CorduroyCloth = 2661,
+    GoldStud = 2715,
+    ElectrumStud = 2717,
     /// Rhapsodies of Vana'diel's Set Free (`crate::rov`; LandSandBoat item
     /// ids): the items Abelard and Ekokoko take (outside the owned item
     /// tables the windows bake).

@@ -69,7 +69,7 @@ impl PlayState {
                 Choice::Conquest(_) => label,
                 // A goblin's Prismatic Hourglass (Dynamis).
                 Choice::Dynamis(_) => label,
-                // Sagheera's Cosmo-Cleanse (Limbus).
+                // Sagheera's Cosmo-Cleanse and the sectors' entries (Limbus).
                 Choice::Limbus(_) => label,
             }
         } else {

@@ -29,21 +29,15 @@
 //!   reached 8-1 Garden of Antiquity, only while it is not held, for 15,000
 //!   gil (LandSandBoat's `COSMO_CLEANSE_BASE_COST`; 1,000 with the
 //!   Rhapsody in Mauve). LandSandBoat also waits twenty hours (one with the
-//!   Rhapsody in Mauve) after the last entry into a sector; no sector can be
-//!   entered here, so that wait never applies. ENGINE-AUTHORED: her owned
+//!   Rhapsody in Mauve) after the last entry into a sector; as Dynamis's
+//!   wait between entries, that wait is not carried (the rules hold no
+//!   trusted real-time clock). ENGINE-AUTHORED: her owned
 //!   menu event (310) is not played; she is a menu site
 //!   (`warp_network::Role::LimbusVendor`) whose one row buys it.
-//! - **Not served (documented gaps, `docs/STATUS.md`):** the sectors
-//!   themselves (Temenos's towers and central floors at its Matter
-//!   Diffusion Module, Apollyon's quarters at its inner Swirling Vortexes).
-//!   LandSandBoat registers each as a battlefield that asks the Cosmo-Cleanse
-//!   and a card key item (both consumed on entry) and, for the central ones,
-//!   chips. Where a sector's entry places a character is the client's
-//!   event, which neither LandSandBoat's data nor the engine holds; and each
-//!   sector's floors, the monsters whose falls open its gates, its crates
-//!   (randomly item, time or recovery) and their loot (the chips, Ancient
-//!   Beastcoins and units) are its battlefield script's, so no sector can
-//!   be entered yet.
+//! - **The sectors** are `crate::limbus_sectors` (NW Apollyon). Not served
+//!   (documented gaps, `docs/STATUS.md`): the other sectors, whose scripts
+//!   hold rules that module's table does not (race checks, shuffled spots
+//!   and bosses, mimics, scripted spawns, chips traded at the entry).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -66,6 +60,12 @@ pub mod text {
     pub const SAGHEERA: &str =
         "Sagheera: Those who would enter Limbus must first be cleansed. I can see to that, for a price.";
     pub const NOT_YET: &str = "Sagheera has nothing for you yet.";
+    /// A sector's entry vortex (`crate::limbus_sectors`).
+    pub const ENTRY: &str =
+        "A swirling vortex. A thin slot waits for a card polished with the Cosmo-Cleanse.";
+    /// An Armoury Crate not shown yet, and one opened.
+    pub const SEALED: &str = "An Armoury Crate. It will not open.";
+    pub const EMPTY: &str = "The Armoury Crate is empty.";
 }
 
 /// Limbus's key items (LandSandBoat's `xi.ki` numbers, the quest ledger's
@@ -118,6 +118,8 @@ pub enum Log {
     Obtained(u16),
     /// The Cosmo-Cleanse bought for this much gil.
     Paid(u32),
+    /// A sector's line (`crate::limbus_sectors`).
+    Sector(crate::limbus_sectors::Event),
 }
 
 impl Log {
@@ -128,6 +130,7 @@ impl Log {
                 crate::quest_log::key_item_name(key)
             ),
             Self::Paid(gil) => format!("You pay {gil} gil."),
+            Self::Sector(e) => e.line(),
         }
     }
 }

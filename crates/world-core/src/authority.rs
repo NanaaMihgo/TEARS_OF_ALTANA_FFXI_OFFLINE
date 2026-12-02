@@ -102,6 +102,9 @@ mod abyssea_nm_actions;
 mod assault_actions;
 mod dynamis_actions;
 mod limbus_actions;
+#[cfg(test)]
+#[path = "authority/limbus_sector_tests.rs"]
+mod limbus_sector_tests;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -776,6 +779,10 @@ pub struct State {
     /// The open orb battlefield (`crate::bcnm`); session only, never saved:
     /// a restore and a new area end it (its orb stays spent).
     pub orb_battle: Option<crate::bcnm::Battle>,
+    /// The Limbus sector under way (`crate::limbus_sectors`); session only,
+    /// never saved: a restore and a new area end it (its card and the
+    /// Cosmo-Cleanse stay spent).
+    pub limbus_run: Option<crate::limbus_sectors::Run>,
     /// The orb battlefield entered last in this session (`crate::bcnm`'s
     /// table index); the next entry at that arena takes the next fight.
     pub orb_last: Option<u8>,
@@ -9981,7 +9988,10 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         15 => Network::Level99,
         17 => Network::Assault,
         13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
-        16 if crate::limbus::ACTIONS.contains(&index) => return Ok(Choice::Limbus(index)),
+        // Sagheera's Cosmo-Cleanse and the sectors' entries.
+        16 if crate::limbus::ACTIONS.contains(&index) || crate::limbus_sectors::action(index) => {
+            return Ok(Choice::Limbus(index))
+        }
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
         6 if crate::abyssea::ACTIONS.contains(&index) || crate::abyssea_atma::action(index) => {
             return Ok(Choice::Abyssea(index))
@@ -11281,6 +11291,8 @@ impl Authority {
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
             .chain(sea_actions::markers(&collision, zone))
+            // Limbus's sectors' Armoury Crates (`crate::limbus_sectors`).
+            .chain(limbus_actions::markers(&collision, zone))
             // Abyssea's ??? (`crate::abyssea_nms`).
             .chain(abyssea_nm_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
@@ -11608,6 +11620,7 @@ impl Authority {
                 halphas: None,
                 instance_battle: None,
                 orb_battle: None,
+                limbus_run: None,
                 orb_last: None,
                 seal_cooldown: 0,
                 ride: None,
@@ -15243,6 +15256,9 @@ impl Authority {
         self.resume_instance_battle();
         // An ended orb battlefield closes and carries the character out.
         self.settle_orb_battle();
+        // A Limbus sector's monsters stand; an ended one carries the
+        // character out.
+        self.settle_limbus();
         // A Moogle Kupo d'Etat's ended Cardian confrontation.
         self.settle_moogle_fight();
         // A Crystalline Prophecy's ended fight (and the Seed battlefield's
@@ -15294,6 +15310,8 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            // A Limbus sector's clock, gates and the character's fall.
+            limbus_actions::tick(state);
             // A Moogle Kupo d'Etat's Cardian confrontation.
             amk_actions::tick(state);
             // A Crystalline Prophecy's fights and the Mark of Seed's glow.
@@ -21545,6 +21563,8 @@ impl Authority {
                     || sky_actions::talk(state, actor)
                     // The Sea's ??? (`crate::sea`).
                     || sea_actions::talk(state, actor)
+                    // A Limbus sector's Armoury Crate (`crate::limbus_sectors`).
+                    || limbus_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
@@ -23771,6 +23791,8 @@ impl Authority {
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
         self.state.orb_battle = None;
+        // Nor a Limbus sector (its card and Cosmo-Cleanse stay spent).
+        self.state.limbus_run = None;
         // re796: auras, the luopan and runes are session-only.
         self.state.expansion = Default::default();
         // re774: a restored session starts a fresh aggression grace.
@@ -28745,6 +28767,7 @@ fn award_owned_round(
                 ^ u64::from(state.progression.wins).rotate_left(41)
                 ^ u64::from(npc).rotate_left(7);
             let beastmen = crate::bcnm::of(npc).is_none()
+                && crate::limbus_sectors::mob(npc).is_none()
                 && crate::seals::beastmen_seal(
                     state.session_rules,
                     definition.level,

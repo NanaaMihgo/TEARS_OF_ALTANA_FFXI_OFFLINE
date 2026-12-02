@@ -793,8 +793,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   uses a trigger box round each aureole and a yes/no event; here the
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
-  NPC id shift; its ids are this client's). The two areas hold no people
-  or monsters.
+  NPC id shift; its ids are this client's). Temenos holds no people or
+  monsters; Apollyon holds NW Apollyon's sector.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
     when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
@@ -804,35 +804,74 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     for 15,000 gil (1,000 with the Rhapsody in Mauve), as LandSandBoat's
     `Sagheera.lua`. Her owned menu event is not played: she is a menu site
     whose one row buys it (an engine choice). LandSandBoat also waits
-    twenty hours after the last sector entry; no sector can be entered
-    here, so that wait never applies. Her other services (Ancient
-    Beastcoin storage, the chip exchange, the artifact and relic upgrades)
-    are not served.
+    twenty hours after the last sector entry before selling another; as
+    Dynamis's wait between entries, that wait is not carried (no trusted
+    real-time clock in the rules). Her other services (Ancient Beastcoin
+    storage, the chip exchange, the artifact and relic upgrades) are not
+    served.
+  - **NW Apollyon** (`world_core::limbus_sectors`; LandSandBoat's
+    `nw_apollyon.lua` and its Limbus battlefield at the 2024-03-16 commit
+    whose ids are this client's, read as a behaviour reference; its spawn
+    rows, crates, portals, levels, looks, drop rates and loot as data in
+    `content/lsb/limbus-sectors.tsv`). Apollyon's west inner Swirling
+    Vortex offers it while the Cosmo-Cleanse and the Red Card are held;
+    both are spent on entry. Inside, 30 minutes run with LandSandBoat's
+    battlefield warnings (10 and 5 minutes, 1 minute, 30 and 10 seconds);
+    at the end the character is put out at the sector's loss exit. All
+    34 monsters of its five floors stand from the entry (a battlefield's
+    groups spawn with it), at the top of their levels bound to 75; each
+    may drop an Ancient Beastcoin at its group's drop-list rate. On floors
+    1 to 4 one member drawn at entry from the boss's escort (Bardha,
+    Mountain Buffalo, Apollyon Scavenger, Gorynich) opens the floor's gate
+    as it falls, and walking into the gate's 7 by 7 box carries the
+    character up a floor; the boss's fall shows the floor's item crate.
+    The twelve time crates (5 minutes each) and four recovery crates (HP
+    and MP restored) stand from the entry. Kaiser Behemoth's fall shows
+    the loot crate; opening it pays its loot (Ancient Beastcoins, rivets,
+    cloths, the Magenta Chip and sometimes the Metal Chip) and wins the
+    sector, and 5 seconds later the character is put out at the win exit
+    (LandSandBoat's 2020 scripts' setPos after the win event and the
+    loss). Each crate opens once and pays as LandSandBoat rolls it; its
+    loot and the coins are bag items (23 added). The run is session state:
+    a restore, a new area or the character's fall ends it (the keys stay
+    spent), and a character standing in the sector without a run is put
+    out at the loss exit. Engine choices (ENGINE-AUTHORED): where the
+    entry and the floor teleports put a character is the client's event,
+    so each floor is entered at its far end from its gate (a teleport pad
+    of the owned floor); a monster LandSandBoat walks along a path stands
+    at the path's first point; the crates are always-present objects
+    examined to open (sealed until shown, empty once opened), and an item
+    crate stands at its own place beside the floor's gate instead of its
+    boss's; no trade window or event plays.
+    Not carried: the patrol paths, the bosses' empowerment (attack and
+    accuracy until their escort falls) and the groups' resistance mods,
+    the wipe's three-minute wait (a fall loses the run at once), the
+    recovery crate's recast reset, the Sentinel Column's time display and
+    chip trades, the sector's cutscenes.
 
   Not reached, and why:
-  - **The sectors.** Temenos's towers and central floors (its Matter
-    Diffusion Module) and Apollyon's quarters (its inner Swirling Vortexes)
-    are battlefields in LandSandBoat that ask the Cosmo-Cleanse and a
-    White, Red or Black Card, both consumed on entry, and chips for the
-    central ones. Each sector is its own script: floors whose gates open
-    when chosen monsters fall, crates spawned by falls whose kind (items,
-    time or recovery) is shuffled per floor, patrol paths, and per-floor
-    loot tables. None of that is carried yet, so no sector can be entered
-    and the cards and the Cosmo-Cleanse are only held. Where a sector's
-    entry places a character is the client's event, which neither
-    LandSandBoat's data nor the engine holds (an engine-authored spot would
-    be needed), so the sectors' time limits (15 to 60 minutes) and
-    ejection are not carried either.
+  - **The other sectors.** SW, SE and NE Apollyon, Central and CS
+    Apollyon, Temenos's three towers and its central floors are not
+    carried. Each is a script whose rules the engine's sector table does
+    not hold yet: SW draws its floor 1 gate by the entering party's races,
+    moves its Jidra to shuffled spots, calls their adds as each falls and
+    hides a vortex among mimic crates; SE shows its crates on the second,
+    fourth and eighth fall at the falling monster's place and shuffles floor
+    3's crate places; NE shuffles its first bosses and nests its groups;
+    Central and CS Apollyon and Temenos's central floors also ask chips
+    traded at the vortex; Temenos's towers call groups that do not stand
+    from the entry (`spawned = false`) and enter at the Matter Diffusion
+    Module, which the engine does not place. Their monsters' looks are not
+    probed either.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy
     rows remain in its `mob_spawn_points.sql` as comments until commit
     4779c07f (2026-05-23); all 613 of their ids and names match this
-    client's entity table, but each floor's monsters are spawned by the
-    battlefield scripts as its gate opens, so they wait on the sectors.
-  - **The drops.** The chips, Ancient Beastcoins and Temenos and Apollyon
-    units come from the sectors' crates and bosses (battlefield scripts);
-    no LandSandBoat drop list of a field monster holds them.
+    client's entity table. NW Apollyon's 34 are carried with their sector.
+  - **The units.** Temenos and Apollyon units are not in LandSandBoat's
+    legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
+    materials), so there is nothing to carry.
 
   Assault (`world_core::assault`; LandSandBoat's `globals/assault/`
   scripts, the commanders', Rytaal's and the staging point's scripts and

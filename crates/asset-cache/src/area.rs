@@ -1353,6 +1353,116 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 125);
     }
 
+    /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
+    /// unique owned row of its id under its name and its spot has floor on
+    /// the zone's owned collision (under the scene's rule); every crate is an
+    /// owned Armoury Crate row with floor under it (as the authority places
+    /// its marker: within 2.5 m); every floor's arrival and both exits have a
+    /// standable spot by the authority's search (the spot, else rings of 2
+    /// to 8 m: floor within 0.6 m, a 0.3 m body), and every gate's box has
+    /// floor. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn limbus_sectors_stand_on_owned_rows_and_floor() {
+        use world_core::limbus_sectors as ls;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let (mut mobs, mut crates, mut places) = (0, 0, 0);
+        let mut failures = Vec::new();
+        for s in ls::sectors() {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(s.zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(s.zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == s.zone)
+                .unwrap()
+                .scene;
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene);
+            let ground = |at: glam::Vec3, reach: f32| {
+                world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                    .filter(|g| (g.height - at.y).abs() <= reach)
+            };
+            let stands = |at: glam::Vec3| {
+                let Some(g) = ground(at, 2.) else {
+                    return false;
+                };
+                let at = glam::Vec3::new(at.x, g.height, at.z);
+                std::iter::once(glam::Vec3::ZERO)
+                    .chain([2f32, 4., 6., 8.].into_iter().flat_map(|r| {
+                        (0..16).map(move |b| {
+                            let a = b as f32 * std::f32::consts::TAU / 16.;
+                            glam::Vec3::new(a.cos(), 0., a.sin()) * r
+                        })
+                    }))
+                    .any(|o| {
+                        let p = at + o;
+                        world
+                            .ground(glam::Vec2::new(p.x, p.z), p.y + 0.6)
+                            .is_some_and(|g| {
+                                (g.height - p.y).abs() <= 0.6
+                                    && world.can_stand(glam::Vec3::new(p.x, g.height, p.z), 0.3)
+                            })
+                    })
+            };
+            for m in &s.mobs {
+                let owned: Vec<_> = names.candidates(m.id).collect();
+                assert_eq!(owned.len(), 1, "{:#010x}", m.id);
+                assert_eq!(owned[0].name_bytes, m.name.as_bytes(), "{:#010x}", m.id);
+                if ground(ls::engine(m.at), 3.).is_none() {
+                    failures.push(format!("{} monster {:#010x}", s.key, m.id));
+                }
+                mobs += 1;
+            }
+            for c in &s.crates {
+                let owned: Vec<_> = names.candidates(c.id).collect();
+                assert_eq!(owned.len(), 1, "{:#010x}", c.id);
+                assert_eq!(owned[0].name_bytes, b"Armoury Crate", "{:#010x}", c.id);
+                if ground(ls::engine(c.at), 2.5).is_none() {
+                    failures.push(format!("{} crate {:#010x}", s.key, c.id));
+                }
+                crates += 1;
+            }
+            for f in 1..=s.floors.len() as u8 {
+                if !stands(s.arrival(f).unwrap()) {
+                    failures.push(format!("{} floor {f} arrival", s.key));
+                }
+                if let Some((_, g)) = s.gate(f) {
+                    if ground(g, 2.).is_none() {
+                        failures.push(format!("{} floor {f} gate", s.key));
+                    }
+                }
+                places += 1;
+            }
+            for (kind, at) in [("win", s.win), ("lose", s.lose)] {
+                if !stands(ls::engine(at)) {
+                    failures.push(format!("{} {kind} exit", s.key));
+                }
+                places += 1;
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+        assert_eq!((mobs, crates, places), (34, 21, 7));
+    }
+
     #[test]
     fn lsb_rows_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {

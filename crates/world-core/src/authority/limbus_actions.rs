@@ -1,11 +1,25 @@
-//! Limbus in the authority (`crate::limbus`): the cards Al'Taieu's
-//! Aw'euvhi give as they fall, and Sagheera's Cosmo-Cleanse.
+//! Limbus in the authority (`crate::limbus`, `crate::limbus_sectors`): the
+//! cards Al'Taieu's Aw'euvhi give as they fall, Sagheera's Cosmo-Cleanse and
+//! the sectors.
 //!
 //! Sagheera is a menu site (`warp_network::Role::LimbusVendor`): speaking to
 //! her sets her page, and her menu's one row buys the Cosmo-Cleanse. The
 //! cards and the Cosmo-Cleanse are key items of the quest ledger.
+//!
+//! A sector's entry vortex is a menu site too
+//! (`warp_network::Role::LimbusEntry`): its rows enter its sectors, each
+//! while the Cosmo-Cleanse and the sector's card are held; both are spent,
+//! the run opens (`State::limbus_run`, session state) and the character is
+//! carried to the first floor. The run's monsters join the population as
+//! quest monsters once nothing fights (`Authority::settle_limbus`); their
+//! falls open the gates and show the crates; the gates' boxes carry the
+//! character up a floor; the crates (undrawn session objects, examined)
+//! extend the time, restore HP and MP or pay their loot; the clock, the
+//! character's fall or the loot crate end the run, and the character is put
+//! out at the sector's exit.
 use super::*;
 use crate::limbus as lb;
+use crate::limbus_sectors as ls;
 use crate::warp_network as wn;
 
 fn zone_of(state: &State) -> Option<u16> {
@@ -16,6 +30,10 @@ fn log(state: &mut State, line: lb::Log) {
     state
         .battle
         .push(state.clock.ticks(), crate::battle::Kind::Limbus(line));
+}
+
+fn log_sector(state: &mut State, event: ls::Event) {
+    log(state, lb::Log::Sector(event));
 }
 
 /// A defeated monster: an Aw'euvhi of Al'Taieu gives its card when it is
@@ -32,14 +50,112 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     }
 }
 
+/// The crates of `zone` where their place has floor on this collision:
+/// undrawn session objects (`crate::limbus_sectors::markers`).
+pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
+    ls::markers(zone)
+        .filter_map(|c| {
+            let at = ls::engine(c.at);
+            let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
+            ((g.height - at.y).abs() <= 2.5).then(|| Npc {
+                id: c.id,
+                name: "Armoury Crate".into(),
+                position: Vec3::new(at.x, g.height, at.z),
+                pages: vec![lb::text::SEALED.into()],
+            })
+        })
+        .collect()
+}
+
+/// Whether Limbus monster `id` stands: one of the open run's, not fallen.
+pub(super) fn up(state: &State, id: u32) -> bool {
+    state.limbus_run.is_some_and(|r| r.up(id))
+}
+
+/// A supported spot near `at` (engine frame): `at` itself, else rings of
+/// 2 to 8 m round it (ENGINE-AUTHORED, as a battlefield's placement).
+fn stand(state: &State, at: Vec3) -> Option<Vec3> {
+    let g = state.collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
+    let at = Vec3::new(at.x, g.height, at.z);
+    state.supported_battlefield_pose(at).or_else(|| {
+        [2f32, 4., 6., 8.].into_iter().find_map(|r| {
+            (0..16).find_map(|b| {
+                let a = b as f32 * std::f32::consts::TAU / 16.;
+                state.supported_battlefield_pose(at + Vec3::new(a.cos(), 0., a.sin()) * r)
+            })
+        })
+    })
+}
+
+/// Where floor `floor` of `sector` puts the character, and what it faces
+/// (the floor's gate, or on the last floor its loot crate).
+fn floor_pose(state: &State, sector: &ls::Sector, floor: u8) -> Option<(Vec3, Vec3)> {
+    let at = stand(state, sector.arrival(floor)?)?;
+    let face = sector.gate(floor).map(|(_, g)| g).or_else(|| {
+        sector
+            .crates
+            .iter()
+            .find(|c| c.kind == ls::CrateKind::Loot)
+            .map(|c| ls::engine(c.at))
+    })?;
+    Some((at, face))
+}
+
+/// Why sector `index` cannot be entered at entry `entry` now.
+fn entry_reason(state: &State, entry: u8, index: usize) -> Option<String> {
+    let e = ls::entries().get(usize::from(entry))?;
+    let Some(s) = ls::sector(index).filter(|s| s.zone == e.zone && s.entry == e.id) else {
+        return Some("This site does not offer that".into());
+    };
+    if !state.quest_log.has_key(lb::COSMO_CLEANSE) {
+        return Some("Requires the Cosmo-Cleanse".into());
+    }
+    if !state.quest_log.has_key(s.card) {
+        return Some(format!(
+            "Requires the {}",
+            crate::quest_log::key_item_name(s.card)
+        ));
+    }
+    if state.limbus_run.is_some() || super::bcnm_actions::busy(state) {
+        return Some("You cannot enter now".into());
+    }
+    None
+}
+
 impl State {
     fn cosmo_cleanse_mauve(&self) -> bool {
         self.quest_log.has_key(lb::RHAPSODY_IN_MAUVE)
     }
 
     /// Sagheera's menu: the Cosmo-Cleanse, once Chains of Promathia has
-    /// reached Garden of Antiquity.
+    /// reached Garden of Antiquity. An entry vortex's: its sectors.
     pub fn limbus_menu(&self, site: &wn::Site) -> Option<wn::Menu> {
+        if let wn::Role::LimbusEntry(entry) = site.role {
+            let e = ls::entries().get(usize::from(entry))?;
+            let entries: Vec<wn::Entry> = ls::at_entry(e.zone, e.id)
+                .map(|i| {
+                    let s = &ls::sectors()[i];
+                    let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
+                    wn::Entry {
+                        choice,
+                        label: format!(
+                            "{} | {} | {} minutes (Earth time)",
+                            s.name,
+                            crate::quest_log::key_item_name(s.card),
+                            s.minutes
+                        ),
+                        fee: 0,
+                        blocker: self.limbus_blocker(site, choice),
+                    }
+                })
+                .collect();
+            return Some(wn::Menu {
+                site: site.id,
+                title: format!("{} | {}", wn::zone_label(site.at.zone), site.name),
+                lines: vec![lb::text::ENTRY.into()],
+                entries,
+            });
+        }
         if site.role != wn::Role::LimbusVendor
             || self.cop.completed() < crate::mission_line::GARDEN_OF_ANTIQUITY
         {
@@ -77,27 +193,66 @@ impl State {
                     self.cosmo_cleanse_mauve(),
                 )
             }
+            (wn::Role::LimbusEntry(entry), wn::Choice::Limbus(action)) if action >= ls::ENTER => {
+                entry_reason(self, entry, usize::from(action - ls::ENTER))
+            }
             _ => Some("This site does not offer that".into()),
         }
     }
 }
 
-/// Speaking to Sagheera: her page. `true` when `actor` is she.
+/// Speaking to Sagheera, or examining an entry vortex: its page. `true` when
+/// `actor` is one of them.
 pub(super) fn examine(state: &mut State, actor: u32) -> bool {
     let Some(zone) = zone_of(state) else {
         return false;
     };
-    let Some(site) = wn::site_for(zone, actor).filter(|s| s.role == wn::Role::LimbusVendor) else {
+    let Some(site) = wn::site_for(zone, actor) else {
         return false;
     };
-    let page = if state.cop.completed() < crate::mission_line::GARDEN_OF_ANTIQUITY {
-        lb::text::NOT_YET
-    } else {
-        lb::text::SAGHEERA
+    let page = match site.role {
+        wn::Role::LimbusVendor
+            if state.cop.completed() < crate::mission_line::GARDEN_OF_ANTIQUITY =>
+        {
+            lb::text::NOT_YET
+        }
+        wn::Role::LimbusVendor => lb::text::SAGHEERA,
+        wn::Role::LimbusEntry(_) => lb::text::ENTRY,
+        _ => return false,
     };
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == site.id) {
         npc.pages = vec![page.into()];
     }
+    true
+}
+
+/// Enter sector `index`: spend the Cosmo-Cleanse and its card, open the run
+/// and carry the character to its first floor. `false` (nothing spent) when
+/// the first floor has no standable spot.
+fn enter(state: &mut State, index: usize) -> bool {
+    let Some(sector) = ls::sector(index) else {
+        return false;
+    };
+    let Some((pose, face)) = floor_pose(state, sector, 1) else {
+        log_sector(state, ls::Event::NoFloor);
+        return false;
+    };
+    let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(31)
+        ^ u64::from(sector.entry);
+    let Some(run) = ls::Run::open(index, seed) else {
+        return false;
+    };
+    if !state.quest_log.spend_key(lb::COSMO_CLEANSE) {
+        return false;
+    }
+    if !state.quest_log.spend_key(sector.card) {
+        state.quest_log.give_key(lb::COSMO_CLEANSE);
+        return false;
+    }
+    state.limbus_run = Some(run);
+    state.move_battlefield_player(pose, face);
+    log_sector(state, ls::Event::Entered(index as u8));
     true
 }
 
@@ -120,10 +275,247 @@ pub(super) fn choose(
             log(state, lb::Log::Paid(price));
             log(state, lb::Log::Obtained(lb::COSMO_CLEANSE));
         }
+        (wn::Role::LimbusEntry(_), wn::Choice::Limbus(action)) if action >= ls::ENTER => {
+            if !enter(state, usize::from(action - ls::ENTER)) {
+                return Ok(false);
+            }
+        }
         _ => return Ok(false),
     }
     state.conversation.close();
     Ok(true)
+}
+
+/// A sector's monster fell: it counts once for the run, its group's rules
+/// fire (gates, crates), and it may drop an Ancient Beastcoin at its
+/// group's rate (campaign play only, as the field drops). `true` when it
+/// counted.
+pub(super) fn sector_defeated(state: &mut State, id: u32) -> bool {
+    let Some(mut run) = state.limbus_run else {
+        return false;
+    };
+    if !run.up(id) {
+        return false;
+    }
+    let events = run.defeat(id);
+    state.limbus_run = Some(run);
+    for e in events {
+        log_sector(state, e);
+    }
+    let coin = run
+        .definition()
+        .mob_index(id)
+        .map_or(0, |i| run.definition().mobs[i].coin);
+    let roll = (state.clock.ticks().wrapping_mul(0xd1b5_4a32_d192_ed03)
+        ^ u64::from(state.progression.wins).rotate_left(17)
+        ^ u64::from(id).rotate_left(43))
+        % 1000;
+    if state.career.campaign().is_some() && roll < u64::from(coin) {
+        pay_item(state, crate::inventory::Item::AncientBeastcoin as u16);
+    }
+    true
+}
+
+/// One item of a crate or a drop: a bag item to the bag (or the treasure
+/// pool), a crafting item the bag does not hold to the satchel. `false` when
+/// the engine does not carry it.
+fn pay_item(state: &mut State, item: u16) -> bool {
+    let now = state.clock.ticks();
+    if !crate::treasure::carried(item) {
+        return false;
+    }
+    match crate::inventory::Item::decode(u32::from(item)) {
+        Ok(bag) if crate::crafting::item(item).is_none_or(|i| i.catalog) => {
+            let events = state.treasure.deliver(bag, &mut state.inventory, now);
+            for e in events {
+                state.battle.push(now, crate::battle::Kind::FieldDrop(e));
+            }
+        }
+        _ => {
+            if state.craft_give(item, 1) {
+                state
+                    .battle
+                    .push(now, crate::battle::Kind::TreasureFound(item));
+            }
+        }
+    }
+    true
+}
+
+/// A crate's loot groups rolled and paid.
+fn pay_loot(state: &mut State, groups: &[crate::bcnm::Group], crate_id: u32) {
+    let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(29)
+        ^ u64::from(crate_id);
+    let mut left_out = 0u8;
+    for prize in crate::bcnm::roll_groups(groups, seed) {
+        match prize {
+            crate::bcnm::Prize::Item(item) => {
+                if !pay_item(state, item) {
+                    left_out = left_out.saturating_add(1);
+                }
+            }
+            crate::bcnm::Prize::Gil(amount) => {
+                let received = state.wallet.credit(amount);
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::EnemyGil { amount, received },
+                );
+            }
+        }
+    }
+    if left_out > 0 {
+        log_sector(state, ls::Event::LeftOut(left_out));
+    }
+}
+
+fn crate_page(state: &mut State, actor: u32, page: &str) {
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
+        npc.pages = vec![page.into()];
+    }
+}
+
+/// Examine `actor`: an Armoury Crate of a sector. A crate of the open run's
+/// sector that has shown opens once (a time crate extends the run, a
+/// recovery crate restores HP and MP, an item or loot crate pays its loot,
+/// the loot crate wins the sector); any other is sealed, an opened one
+/// empty. `true` when `actor` is a crate.
+pub(super) fn talk(state: &mut State, actor: u32) -> bool {
+    let Some(zone) = zone_of(state) else {
+        return false;
+    };
+    let Some((sector, _)) = ls::crate_of(zone, actor) else {
+        return false;
+    };
+    let Some(mut run) = state.limbus_run.filter(|r| usize::from(r.sector) == sector) else {
+        crate_page(state, actor, lb::text::SEALED);
+        return true;
+    };
+    let opened = run.open_crate(actor);
+    state.limbus_run = Some(run);
+    match opened {
+        ls::Opened::Sealed => crate_page(state, actor, lb::text::SEALED),
+        ls::Opened::Empty => crate_page(state, actor, lb::text::EMPTY),
+        ls::Opened::Time(minutes) => {
+            crate_page(state, actor, lb::text::EMPTY);
+            log_sector(state, ls::Event::Extended(minutes, run.minutes_left()));
+        }
+        ls::Opened::Recover => {
+            crate_page(state, actor, lb::text::EMPTY);
+            let caps = state.resource_caps();
+            if state.health.hp > 0 {
+                state.health.hp = caps.hp;
+                state.health.resting = None;
+                state.magic.mana = caps.mp;
+            }
+            log_sector(state, ls::Event::Recovered);
+        }
+        ls::Opened::Item(groups) => {
+            crate_page(state, actor, lb::text::EMPTY);
+            pay_loot(state, groups, actor);
+        }
+        ls::Opened::Loot(groups) => {
+            crate_page(state, actor, lb::text::EMPTY);
+            pay_loot(state, groups, actor);
+            log_sector(state, ls::Event::Won(run.sector));
+        }
+    }
+    true
+}
+
+/// Each authority tick: the run's clock and warnings, the character's fall,
+/// and an open gate's box carrying the character up a floor. Without a run,
+/// a character standing in a sector is put out at its loss exit (a game
+/// saved inside, ENGINE-AUTHORED as Dynamis's hour).
+pub(super) fn tick(state: &mut State) {
+    let Some(zone) = zone_of(state) else {
+        return;
+    };
+    if !lb::is_limbus(zone) {
+        state.limbus_run = None;
+        return;
+    }
+    let Some(mut run) = state.limbus_run else {
+        if state.health.hp == 0 || state.conversation.is_open() {
+            return;
+        }
+        let at = state.player.position;
+        let Some(sector) = ls::sectors().iter().find(|s| s.zone == zone && s.holds(at)) else {
+            return;
+        };
+        if let Some(pose) = stand(state, ls::engine(sector.lose)) {
+            let face = ls::entries()
+                .iter()
+                .find(|e| e.id == sector.entry)
+                .map_or(pose + Vec3::Z, |e| ls::engine(e.at));
+            state.move_battlefield_player(pose, face);
+        }
+        return;
+    };
+    let mut events = Vec::new();
+    if state.health.hp == 0 {
+        events.extend(run.fall());
+    }
+    events.extend(run.tick());
+    if let Some(next) = run.at_gate(state.player.position) {
+        if !super::bcnm_actions::fighting(state) {
+            if let Some((pose, face)) = floor_pose(state, run.definition(), next) {
+                run.arrive(next);
+                state.move_battlefield_player(pose, face);
+                events.push(ls::Event::Floor(next));
+            }
+        }
+    }
+    state.limbus_run = Some(run);
+    for e in events {
+        log_sector(state, e);
+    }
+}
+
+impl Authority {
+    /// The open run's monsters join the population once nothing fights
+    /// (after the entry, and again after a save dismissed them); an ended
+    /// run's way out, once nothing fights: its monsters leave and a standing
+    /// character is put out at the sector's exit.
+    pub(super) fn settle_limbus(&mut self) {
+        let state = self.state.as_ref();
+        let Some(run) = state.limbus_run else {
+            return;
+        };
+        if super::bcnm_actions::fighting(state) || state.conversation.is_open() {
+            return;
+        }
+        if run.open_run() {
+            let missing = run
+                .definition()
+                .mobs
+                .iter()
+                .any(|m| run.up(m.id) && !state.quest_spawn_present(m.id));
+            // A call that fails (a spot that bears no body) is not tried
+            // again this run.
+            if missing && !run.stranded && self.summon_quest_spawns().is_err() {
+                if let Some(r) = self.state.as_mut().limbus_run.as_mut() {
+                    r.stranded = true;
+                }
+            }
+            return;
+        }
+        if !run.out_due() || self.dismiss_quest_spawns().is_err() {
+            return;
+        }
+        let state = self.state.as_mut();
+        state.limbus_run = None;
+        if state.health.hp == 0 {
+            return;
+        }
+        if let Some(pose) = stand(state, run.exit()) {
+            let face = ls::entries()
+                .iter()
+                .find(|e| e.id == run.definition().entry)
+                .map_or(pose + Vec3::Z, |e| ls::engine(e.at));
+            state.move_battlefield_player(pose, face);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,200 @@
+# Tears of Altana Offline: Limbus's sectors (world_core::limbus_sectors).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16, the last before its
+# "NPC ID shifts"; every id below is the owned client's):
+# scripts/battlefields/Apollyon/nw_apollyon.lua (the sector's key items, time
+# limit, time extension, groups, their deaths' gates and crates, the paths'
+# first points, the loot tables), scripts/globals/limbus.lua and
+# scripts/globals/battlefield.lua (xi.loot.weight), scripts/zones/Apollyon/IDs.lua
+# (NW_APOLLYON: the portal, crate and monster ids), sql/mob_spawn_points.sql
+# (ids, names, positions), sql/mob_groups.sql and sql/mob_pools.sql (levels,
+# the pool's look model and its NOTORIOUS type bit), sql/mob_droplist.sql (the
+# Ancient Beastcoin each group drops), sql/npc_list.sql (the entrance, portal
+# and crate places), scripts/enum/item.lua (item names to numbers); and
+# scripts/zones/Apollyon/Zone.lua and bcnms/nw_apollyon.lua at commit
+# 0390545cc8 (2020) for where a sector puts a character out (its event 32001
+# west exit, and its loss's setPos).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only NW Apollyon (the other sectors' scripts hold scripted
+# spawns, mimics and race checks the engine does not carry: docs/STATUS.md).
+# ENGINE-AUTHORED: every `floor` row's arrival (where a sector's entry and its
+# floor teleports put a character is the client's event, which neither
+# LandSandBoat's data nor the engine holds: here the floor's far end from its
+# gate, a teleport pad of the owned floor); a monster LandSandBoat walks along a
+# path stands at the path's first point (`at` path; the engine has no patrol
+# path); the group rows name only what the engine carries of the script (the
+# bosses' empowerment, the mods and the mob mods are not carried).
+# Rows (tab-separated; server frame: y is down; rotation 0-255, 0 = +x):
+#   entry   zone  id(hex)  name  x  y  z  rot
+#           an entry vortex (sql/npc_list.sql): where it stands.
+#   sector  key  zone  entry(hex)  minutes  extend  card  name
+#           entry the owned Swirling Vortex row that offers it; minutes the
+#           time limit; extend the minutes a time crate adds; card the card
+#           key item asked and spent with the Cosmo-Cleanse.
+#   exit    key  kind  x  y  z
+#           where the character is put out: kind win (its event 32001's west
+#           exit) or lose (its loss).
+#   floor   key  floor  x  y  z  gate(hex|-)  gx  gy  gz
+#           arrival on the floor (ENGINE-AUTHORED), and the floor's gate: the
+#           portal entity (LandSandBoat's PORTAL[floor]) and its place, the
+#           middle of its 7 by 7 trigger box (`-` on the last floor).
+#   group   key  group  event  action  arg
+#           what a fall of the group's monsters does: event death (each fall),
+#           random (the fall of the one monster drawn at entry) or all (the
+#           last fall); action gate (open floor arg's gate) or crate (show
+#           crate arg).
+#   mob     key  floor  group  id(hex)  name  x  y  z  at  level_min  level_max
+#           model  kind  coin
+#           at spawn (its spawn point) or path (its path's first point); model
+#           the pool's look model; kind nm (NOTORIOUS) or troop; coin the
+#           group's Ancient Beastcoin drop rate in thousandths.
+#   crate   key  id(hex)  kind  x  y  z  start
+#           an Armoury Crate: kind item, time, recover or loot; start shown
+#           or hidden at entry.
+#   loot    key  crate(hex)  group  rolls  item  weight
+#           a crate's loot group (rolled `rolls` times, one row by weight a
+#           roll); item 0 is nothing.
+entry	38	01026162	Swirling Vortex	-600.000	-0.500	-600.000	0
+sector	nw	38	01026162	30	5	350	NW Apollyon
+exit	nw	win	-646.000	0.000	-616.000
+exit	nw	lose	-668.000	0.100	-666.000
+floor	nw	1	-438.000	0.000	-84.000	0102616a	-400.000	0.000	80.000
+floor	nw	2	-292.000	0.000	172.000	0102616b	-280.000	0.000	360.000
+floor	nw	3	-342.000	0.000	456.000	0102616c	-240.000	0.000	520.000
+floor	nw	4	-630.000	0.000	492.000	01026168	-520.000	0.000	640.000
+floor	nw	5	-536.000	0.000	174.000	-	0	0	0
+group	nw	1	death	crate	01026046
+group	nw	2	random	gate	1
+group	nw	3	death	crate	01026053
+group	nw	4	random	gate	2
+group	nw	5	death	crate	01026060
+group	nw	6	random	gate	3
+group	nw	7	death	crate	0102606d
+group	nw	8	random	gate	4
+group	nw	9	death	crate	01026078
+mob	nw	1	1	01026049	Pluto	-458.000	0.000	46.000	path	80	80	320	troop	300
+mob	nw	1	2	0102604a	Bardha	-418.000	0.000	36.000	path	75	77	368	troop	300
+mob	nw	1	2	0102604b	Bardha	-410.000	0.000	68.000	path	75	77	368	troop	300
+mob	nw	1	2	0102604c	Bardha	-456.000	0.000	24.000	path	75	77	368	troop	300
+mob	nw	1	2	0102604d	Bardha	-502.000	0.000	30.000	path	75	77	368	troop	300
+mob	nw	1	2	0102604e	Bardha	-448.000	0.000	22.000	path	75	77	368	troop	300
+mob	nw	1	2	0102604f	Bardha	-429.000	0.000	-28.000	path	75	77	368	troop	300
+mob	nw	1	2	01026050	Bardha	-460.000	0.000	55.000	path	75	77	368	troop	300
+mob	nw	2	3	01026056	Zlatorog	-384.000	0.000	268.000	path	80	80	344	troop	400
+mob	nw	2	4	01026057	Mountain Buffalo	-306.000	0.000	317.000	path	75	77	1357	nm	400
+mob	nw	2	4	01026058	Mountain Buffalo	-329.000	0.000	283.000	path	75	77	1357	nm	400
+mob	nw	2	4	01026059	Mountain Buffalo	-334.000	0.000	222.000	path	75	77	1357	nm	400
+mob	nw	2	4	0102605a	Mountain Buffalo	-334.000	0.000	233.000	path	75	77	1357	nm	400
+mob	nw	2	4	0102605b	Mountain Buffalo	-315.000	0.000	233.000	path	75	77	1357	nm	400
+mob	nw	2	4	0102605c	Mountain Buffalo	-366.000	0.000	235.000	path	75	77	1357	nm	400
+mob	nw	2	4	0102605d	Mountain Buffalo	-307.000	0.000	287.000	path	75	77	1357	nm	400
+mob	nw	3	5	01026063	Millenary Mossback	-318.000	-0.500	595.000	spawn	80	80	400	troop	500
+mob	nw	3	6	01026064	Apollyon Scavenger	-252.000	0.000	530.000	path	75	77	1351	nm	500
+mob	nw	3	6	01026065	Apollyon Scavenger	-310.000	0.000	485.000	path	75	77	1351	nm	500
+mob	nw	3	6	01026066	Apollyon Scavenger	-300.000	-2.280	537.000	spawn	75	77	1351	nm	500
+mob	nw	3	6	01026067	Apollyon Scavenger	-332.000	0.000	553.000	path	75	77	1351	nm	500
+mob	nw	3	6	01026068	Apollyon Scavenger	-324.000	0.000	590.000	path	75	77	1351	nm	500
+mob	nw	3	6	01026069	Apollyon Scavenger	-323.000	0.000	514.000	path	75	77	1351	nm	500
+mob	nw	3	6	0102606a	Apollyon Scavenger	-308.000	0.000	494.000	path	75	77	1351	nm	500
+mob	nw	4	7	01026070	Cynoprosopi	-603.724	-0.726	552.088	spawn	85	85	783	troop	500
+mob	nw	4	8	01026071	Gorynich	-567.000	0.000	603.000	path	79	79	398	troop	1000
+mob	nw	4	8	01026072	Gorynich	-548.000	0.000	581.000	path	79	79	398	troop	1000
+mob	nw	4	8	01026073	Gorynich	-615.000	0.000	531.000	path	79	79	398	troop	1000
+mob	nw	4	8	01026074	Gorynich	-600.000	0.000	523.000	path	79	79	398	troop	1000
+mob	nw	4	8	01026075	Gorynich	-555.000	0.000	614.000	path	79	79	398	troop	1000
+mob	nw	5	9	01026079	Kaiser Behemoth	-533.384	0.000	317.332	path	85	85	404	nm	800
+mob	nw	5	10	0102607a	Kronprinz Behemoth	-566.000	-0.480	237.000	spawn	78	78	404	nm	1000
+mob	nw	5	10	0102607b	Kronprinz Behemoth	-600.000	-0.410	260.000	spawn	78	78	404	nm	1000
+mob	nw	5	10	0102607c	Kronprinz Behemoth	-533.000	-0.454	247.000	spawn	78	78	404	nm	1000
+crate	nw	01026046	item	-400.000	-0.550	73.000	hidden
+crate	nw	01026053	item	-286.000	-0.600	360.000	hidden
+crate	nw	01026060	item	-247.000	-0.550	520.000	hidden
+crate	nw	0102606d	item	-527.000	-0.550	640.000	hidden
+crate	nw	01026047	time	-460.000	-0.500	24.000	shown
+crate	nw	01026051	time	-444.000	-0.500	-19.000	shown
+crate	nw	01026052	time	-474.000	-0.500	26.000	shown
+crate	nw	01026054	time	-338.000	-1.220	267.000	shown
+crate	nw	0102605e	time	-372.000	-1.230	302.000	shown
+crate	nw	0102605f	time	-378.000	-0.500	271.000	shown
+crate	nw	01026061	time	-298.000	-2.230	539.000	shown
+crate	nw	0102606b	time	-212.000	-0.500	548.000	shown
+crate	nw	0102606c	time	-323.000	-0.500	614.000	shown
+crate	nw	0102606e	time	-600.000	-0.500	605.000	shown
+crate	nw	0102606f	time	-538.000	-0.380	543.000	shown
+crate	nw	01026076	time	-609.000	-0.500	589.000	shown
+crate	nw	01026048	recover	-462.000	-0.530	6.000	shown
+crate	nw	01026055	recover	-321.000	-0.500	222.000	shown
+crate	nw	01026062	recover	-343.000	-0.664	556.000	shown
+crate	nw	01026077	recover	-564.000	-0.700	573.000	shown
+crate	nw	01026078	loot	-560.000	-1.000	360.000	hidden
+loot	nw	01026046	1	2	1875	50
+loot	nw	01026046	2	1	0	50
+loot	nw	01026046	2	1	1875	50
+loot	nw	01026046	3	1	1931	50
+loot	nw	01026046	3	1	1941	50
+loot	nw	01026046	3	1	1949	50
+loot	nw	01026046	3	1	2657	50
+loot	nw	01026046	4	1	0	100
+loot	nw	01026046	4	1	1937	30
+loot	nw	01026046	4	1	1945	30
+loot	nw	01026046	4	1	1959	30
+loot	nw	01026046	4	1	2715	30
+loot	nw	01026053	1	3	1875	50
+loot	nw	01026053	2	1	1935	50
+loot	nw	01026053	2	1	1937	50
+loot	nw	01026053	2	1	1955	50
+loot	nw	01026053	2	1	2659	50
+loot	nw	01026053	3	1	0	100
+loot	nw	01026053	3	1	1933	30
+loot	nw	01026053	3	1	1943	30
+loot	nw	01026053	3	1	1957	30
+loot	nw	01026053	3	1	2717	30
+loot	nw	01026060	1	4	1875	50
+loot	nw	01026060	2	1	0	50
+loot	nw	01026060	2	1	1875	50
+loot	nw	01026060	3	1	1933	50
+loot	nw	01026060	3	1	1951	50
+loot	nw	01026060	3	1	1957	50
+loot	nw	01026060	3	1	2661	50
+loot	nw	01026060	4	1	0	100
+loot	nw	01026060	4	1	1935	30
+loot	nw	01026060	4	1	1941	30
+loot	nw	01026060	4	1	1949	30
+loot	nw	01026060	4	1	2659	30
+loot	nw	01026060	5	2	0	100
+loot	nw	01026060	5	2	646	10
+loot	nw	01026060	5	2	1633	10
+loot	nw	01026060	5	2	664	10
+loot	nw	01026060	5	2	645	10
+loot	nw	01026060	5	2	1311	10
+loot	nw	01026060	5	2	1681	10
+loot	nw	01026060	5	2	821	10
+loot	nw	01026060	5	2	1883	10
+loot	nw	01026060	6	1	0	50
+loot	nw	01026060	6	1	1875	50
+loot	nw	0102606d	1	5	1875	50
+loot	nw	0102606d	2	2	0	50
+loot	nw	0102606d	2	2	1875	50
+loot	nw	0102606d	3	1	1939	50
+loot	nw	0102606d	3	1	1947	50
+loot	nw	0102606d	3	1	1953	50
+loot	nw	0102606d	3	1	2717	50
+loot	nw	0102606d	4	1	0	100
+loot	nw	0102606d	4	1	1931	30
+loot	nw	0102606d	4	1	1955	30
+loot	nw	0102606d	4	1	1951	30
+loot	nw	0102606d	4	1	2657	30
+loot	nw	01026078	1	6	1875	50
+loot	nw	01026078	2	1	1943	50
+loot	nw	01026078	2	1	1945	50
+loot	nw	01026078	2	1	1959	50
+loot	nw	01026078	2	1	2715	50
+loot	nw	01026078	3	1	0	100
+loot	nw	01026078	3	1	1939	30
+loot	nw	01026078	3	1	1947	30
+loot	nw	01026078	3	1	1953	30
+loot	nw	01026078	3	1	2661	30
+loot	nw	01026078	4	1	1988	50
+loot	nw	01026078	5	1	0	100
+loot	nw	01026078	5	1	2127	10

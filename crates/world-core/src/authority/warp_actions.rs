@@ -70,7 +70,7 @@ impl State {
             return self.dynamis_menu(site);
         }
         // Sagheera's Cosmo-Cleanse (`limbus`).
-        if site.role == wn::Role::LimbusVendor {
+        if matches!(site.role, wn::Role::LimbusVendor | wn::Role::LimbusEntry(_)) {
             return self.limbus_menu(site);
         }
         // re839: a coalition's assignment desk.
@@ -151,7 +151,7 @@ impl State {
         if dynamis_site(site) {
             return self.dynamis_blocker(site, choice);
         }
-        if site.role == wn::Role::LimbusVendor {
+        if matches!(site.role, wn::Role::LimbusVendor | wn::Role::LimbusEntry(_)) {
             return self.limbus_blocker(site, choice);
         }
         if matches!(site.role, wn::Role::Coalition(_)) {
@@ -196,8 +196,9 @@ pub(super) fn touch(state: &mut State, id: u32) {
                 | wn::Role::DynamisEntry(_)
                 | wn::Role::DynamisThreshold(_)
                 | wn::Role::DynamisVendor(_)
-                // And Sagheera's (`limbus_actions`).
+                // And Sagheera's and the sectors' entries' (`limbus_actions`).
                 | wn::Role::LimbusVendor
+                | wn::Role::LimbusEntry(_)
                 // A conquest guard's is its talk's (`field_drop_actions`).
                 | wn::Role::Guard(_)
         )
@@ -363,7 +364,7 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if dynamis_site(site) {
         return super::dynamis_actions::choose(state, site, choice);
     }
-    if site.role == wn::Role::LimbusVendor {
+    if matches!(site.role, wn::Role::LimbusVendor | wn::Role::LimbusEntry(_)) {
         return super::limbus_actions::choose(state, site, choice);
     }
     // re839: a coalition's assignment desk.
