@@ -57,7 +57,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   criticals, parries, blocks, added effects, spikes and counters.
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
-  companions, which you can equip from the Party window.
+  companions, which you can equip from the Party window. Three alter egos
+  at once; four with Rhapsody in White and five with Rhapsody in Crimson
+  (Rhapsodies of Vana'diel's key items), as LandSandBoat counts them.
+  Ciphers come from San d'Oria 2-3 (Halver, Semih Lafihna), Rhapsodies of
+  Vana'diel (Lion II at 1-11, Zeid II at 1-17, Tenzen II at 2-2, Prishe II
+  at 2-3, Nashmeira II at 2-7, Lilisette II at 2-16), Abquhbah in
+  Whitegate (after Immortal Sentries, with the Rhapsodies at Ever Forward)
+  and the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
+  conquest points each); trading one to Gondebaud, Clarion Star or Wetata
+  teaches its alter ego. Shantotto teaches hers after Curses, Foiled... a
+  Golem!? once Kupipi, Nanaa Mihgo, Ajido-Marujido, Excenmille, Curilla,
+  Trion, Ayame, Naji and Volker are learned; Rigobertine teaches Ingrid
+  after Seekers of Adoulin's The Merciless One.
 - **Story.** About 700 cutscenes play to their end on the original event
   scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
@@ -112,11 +124,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
   Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
   rest), never changed by a tally. Your nation's guards and outpost
-  Conquest Overseers sell LandSandBoat's conquest stock for points (100 of
-  its 183 rows: the items the engine has; most of the gear goes into the
-  crafting satchel, where it cannot be equipped), and the outpost
-  teleporters also warp to a registered outpost for a tenth of its gil fee
-  in points.
+  Conquest Overseers sell LandSandBoat's conquest stock for points (103 of
+  its 183 rows: the items the engine has, three Trust ciphers among them;
+  most of the gear goes into the crafting satchel, where it cannot be
+  equipped), and the outpost teleporters also warp to a registered
+  outpost for a tenth of its gil fee in points.
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
@@ -320,10 +332,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   reference does: nation rank 6 for Fate's Call, Chains of Promathia's A
   Vessel Without a Captain for Crashing Waves, Treasures of Aht Urhgan's
   Royal Puppeteer for Ever Forward, and Tenzen, Prishe, Aphmau, Lilisette
-  or Cait Sith present (not away on their own line's missions). Not
-  given: the six alter ego ciphers (Lion II, Zeid II, Tenzen II, Prishe
-  II, Nashmeira II, Lilisette II; the engine has neither the items nor
-  those alter egos), Set Free's Copper A.M.A.N. Voucher (given in place
+  or Cait Sith present (not away on their own line's missions). The six
+  alter ego ciphers are given as their missions complete, to a character
+  who has begun a Trust quest; one the bag cannot take then, or owed from
+  before the first Trust quest, is handed over by the next Trust giver
+  spoken to (ENGINE: LandSandBoat holds the mission until the item fits).
+  Not given: Set Free's Copper A.M.A.N. Voucher (given in place
   of Gilgamesh's Introductory Letter when support jobs are unlocked) and
   the update replies of 51, 165, 183 and 399 (their values are passed as
   the scenes' parameters). The Boarding Permit is not asked: reaching
@@ -852,12 +866,29 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   sieges); crystal drops and outpost warp fees still treat every region as
   allied. The guards' stock and the warps are an engine menu, not the
   original event's shop; Signet's event offers "set my home point here",
-  which the engine does not do. Left out: the 83 stock rows whose items the
-  engine lacks, buying from another nation's guards, the titles a ranked
-  purchase grants, the experience bands' weekly limit and recharge, crystal
+  which the engine does not do. Left out: the 80 stock rows whose items the
+  engine lacks (Tenzen's cipher among them: his alter ego has no owned
+  model the converter accepts), buying from another nation's guards, the
+  titles a ranked purchase grants, the experience bands' weekly limit and recharge, crystal
   donations, supply runs, garrisons, expeditionary forces, guard-delivered
   missions, the outpost vendors, Besieged and Campaign links and
   conquest-based shop prices. Not played.
+- **Trust.** 28 alter egos can be learned (the nine nation quest and
+  teacher ones, Trion, Maat, Cherukiki, Shikaree Z, Nashmeira, Ingrid,
+  Shantotto, and the ciphers of Halver, Semih Lafihna, Abquhbah, Rahal,
+  Kukki-Chebukki, Makki-Chebukki and the six of Rhapsodies of Vana'diel);
+  the other 94 of LandSandBoat's 122 are not
+  (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
+  source and blocker). Missing sources: the Festive Moogle and login
+  campaigns, Records of Eminence, sparks, assault points, allied notes,
+  bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
+  teachers are doors the engine does not decode), Tenzen (no owned rig
+  converts his model) and the 33 LandSandBoat gives no source. The hidden
+  quests' teachers teach as their scene starts (LandSandBoat's answer 2
+  is not waited for; Shantotto's 529 and Rigobertine's 5062 end on it by
+  default). A save holding one of the newer ciphers, or with a fourth or
+  fifth alter ego out, cannot be read by builds from before them. Not
+  played.
 - **Interface.** The character select model cannot be rotated by dragging;
   distant name plates can overlap; the target window cuts long names.
 - **Audio.** Zone music is chosen by the engine (the original server

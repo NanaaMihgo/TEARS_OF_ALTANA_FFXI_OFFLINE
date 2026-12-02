@@ -433,7 +433,16 @@ mod tests {
     #[test]
     fn the_stock_parses_and_every_item_is_carried() {
         let s = stock();
-        assert_eq!(s.len(), 100);
+        assert_eq!(s.len(), 103);
+        // The Trust ciphers of Rahal, Kukki-Chebukki and Makki-Chebukki:
+        // every guard, 1000 points, into the bag; each teaches its alter
+        // ego when traded (`crate::trust::CIPHERS`).
+        for item in [10139, 10146, 10180] {
+            let o = s.iter().find(|o| o.item == item).unwrap();
+            assert!(o.nation.is_none() && o.bag() && o.cp == 1000);
+            let i = crate::inventory::Item::decode(u32::from(item)).unwrap();
+            assert!(crate::trust::cipher(i).is_some());
+        }
         // The Scroll of Instant Warp goes into the bag; Royal Archer's
         // Longbow, a crafting item, into the crafting satchel.
         assert!(s

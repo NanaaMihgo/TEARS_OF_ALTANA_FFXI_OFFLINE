@@ -1119,6 +1119,21 @@ pub enum Item {
     /// a Trust giver to learn the alter ego.
     CipherSemih = 10157,
     CipherHalver = 10158,
+    /// The alter ego ciphers Rhapsodies of Vana'diel hands over (retail
+    /// item ids; LandSandBoat's rov mission rewards, `crate::rov::CIPHERS`)
+    /// and Abquhbah's (LandSandBoat's Trust_Abquhbah).
+    CipherLionII = 10159,
+    CipherZeidII = 10160,
+    CipherTenzenII = 10167,
+    CipherPrisheII = 10168,
+    CipherAbquhbah = 10169,
+    CipherNashmeiraII = 10170,
+    CipherLilisetteII = 10171,
+    /// The alter ego ciphers the conquest guards sell for conquest points
+    /// (LandSandBoat's overseer stock, `content/lsb/conquest-stock.tsv`).
+    CipherRahal = 10139,
+    CipherKukki = 10146,
+    CipherMakki = 10180,
     /// re817: the field drop items and the crystals (retail item ids;
     /// generated list, `drop_items`).
     GigasSocks = 497,
@@ -2975,6 +2990,16 @@ impl Item {
             883 => Ok(Self::BehemothHorn),
             10157 => Ok(Self::CipherSemih),
             10158 => Ok(Self::CipherHalver),
+            10159 => Ok(Self::CipherLionII),
+            10160 => Ok(Self::CipherZeidII),
+            10167 => Ok(Self::CipherTenzenII),
+            10168 => Ok(Self::CipherPrisheII),
+            10169 => Ok(Self::CipherAbquhbah),
+            10170 => Ok(Self::CipherNashmeiraII),
+            10171 => Ok(Self::CipherLilisetteII),
+            10139 => Ok(Self::CipherRahal),
+            10146 => Ok(Self::CipherKukki),
+            10180 => Ok(Self::CipherMakki),
             // Rhapsodies of Vana'diel's Set Free items.
             9082 => Ok(Self::BeePollen),
             9083 => Ok(Self::MandraDewdrop),
@@ -4073,6 +4098,16 @@ impl Item {
             Self::BeePollen => "Bee Pollen",
             Self::MandraDewdrop => "Mandragora Dewdrop",
             Self::CipherHalver => "Cipher: Halver",
+            Self::CipherLionII => "Cipher: Lion II",
+            Self::CipherZeidII => "Cipher: Zeid II",
+            Self::CipherTenzenII => "Cipher: Tenzen II",
+            Self::CipherPrisheII => "Cipher: Prishe II",
+            Self::CipherAbquhbah => "Cipher: Abquhbah",
+            Self::CipherNashmeiraII => "Cipher: Nashmeira II",
+            Self::CipherLilisetteII => "Cipher: Lilisette II",
+            Self::CipherRahal => "Cipher: Rahal",
+            Self::CipherKukki => "Cipher: Kukki",
+            Self::CipherMakki => "Cipher: Makki",
             // re817: the owned names of the field drop items.
             _ => drop_items::label(self),
         }
@@ -4382,6 +4417,16 @@ impl Bag {
                             | Item::CrabApron
                             | Item::CipherSemih
                             | Item::CipherHalver
+                            | Item::CipherLionII
+                            | Item::CipherZeidII
+                            | Item::CipherTenzenII
+                            | Item::CipherPrisheII
+                            | Item::CipherAbquhbah
+                            | Item::CipherNashmeiraII
+                            | Item::CipherLilisetteII
+                            | Item::CipherRahal
+                            | Item::CipherKukki
+                            | Item::CipherMakki
                     ) && stack.count != 1
                     {
                         return Err("Orcish Axe is a single mission item.".into());
@@ -4425,6 +4470,16 @@ impl Bag {
                 | Item::TenshodoInvite
                 | Item::CipherSemih
                 | Item::CipherHalver
+                | Item::CipherLionII
+                | Item::CipherZeidII
+                | Item::CipherTenzenII
+                | Item::CipherPrisheII
+                | Item::CipherAbquhbah
+                | Item::CipherNashmeiraII
+                | Item::CipherLilisetteII
+                | Item::CipherRahal
+                | Item::CipherKukki
+                | Item::CipherMakki
                 | Item::Elixir
                 | Item::FullmetalBullet
                 | Item::JeunoanFlag => 1,

@@ -207,6 +207,7 @@ pub(super) fn answer(
                 if to_norg {
                     super::rov_actions::to_norg(state);
                 }
+                super::trust_actions::rov_ciphers(state);
             } else {
                 state.rov = *record;
                 state.quest_log = *ledger;

@@ -151,6 +151,7 @@ fn apply(
     for line in beat.log {
         log(state, line);
     }
+    super::trust_actions::rov_ciphers(state);
 }
 
 /// The Beginning's kept answer: a warp to Norg's first Home Point (no fee).
@@ -185,6 +186,7 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     for line in lines {
         log(state, line);
     }
+    super::trust_actions::rov_ciphers(state);
 }
 
 /// Whether the called monster `id` stands.

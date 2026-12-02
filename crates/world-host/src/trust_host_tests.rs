@@ -419,6 +419,83 @@ fn trust_cipher_trade_teaches_its_alter_ego_at_a_giver() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// The Rhapsodies of Vana'diel, Abquhbah and conquest ciphers are bag items a save
+/// keeps through Save/Continue, and each one traded at a giver teaches its
+/// alter ego (Bastok's Clarion Star, 437).
+#[test]
+fn trust_rhapsodies_ciphers_save_and_trade() {
+    use world_core::inventory::Item;
+    let ciphers = [
+        (Item::CipherLionII, 1009),
+        (Item::CipherZeidII, 1010),
+        (Item::CipherPrisheII, 1011),
+        (Item::CipherNashmeiraII, 1012),
+        (Item::CipherLilisetteII, 1013),
+        (Item::CipherTenzenII, 1014),
+        (Item::CipherAbquhbah, 982),
+        (Item::CipherRahal, 951),
+        (Item::CipherKukki, 961),
+        (Item::CipherMakki, 988),
+    ];
+    let root = temp_root("rov-cipher");
+    let store = |z| save::SaveStore::new(&root, scene(z));
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(town(236, "Clarion Star"), entry.gate(), store(236));
+    entry
+        .create_with_starting_job("Rhapsode".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    entry
+        .enter_with_starting_job("Rhapsode".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::Bastok))
+        .unwrap();
+    level(&mut host, 10);
+    let mut cp = host.checkpoint();
+    {
+        let d = cp.data_mut();
+        d.trust.quests[1] = Status::Completed;
+        for (item, _) in ciphers {
+            assert!(d.inventory.add(item, 1));
+        }
+    }
+    host.restore(cp).unwrap();
+    host.save(&store(236), camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(town(236, "Clarion Star"), entry.gate(), store(236));
+    host.continue_character(&mut entry).unwrap();
+    for (item, _) in ciphers {
+        assert_eq!(host.state().inventory.count(item), 1, "{item:?} kept");
+    }
+    let clarion = npc(236, "Clarion Star");
+    for _ in ciphers {
+        let at = host
+            .state()
+            .npcs
+            .iter()
+            .find(|n| n.id == clarion)
+            .unwrap()
+            .position;
+        let mut cp = host.checkpoint();
+        cp.position = at + Vec3::new(0.8, 0., 0.);
+        host.restore(cp).unwrap();
+        assert!(send(&mut host, Command::Interact));
+        let (c, event) = host.state().cipher_trade().expect("a cipher to trade");
+        assert_eq!(event, 437);
+        assert!(send(&mut host, Command::Trust(TrustIntent::TradeCipher)));
+        assert!(host.state().trust.learned(c.spell));
+        assert_eq!(host.state().inventory.count(c.item), 0);
+        assert!(send(&mut host, Command::CloseDialogue));
+    }
+    for (_, spell) in ciphers {
+        assert!(host.state().trust.learned(spell), "{spell}");
+    }
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// re830: a Trust's call recast survives zoning, a checkpoint restore and
 /// Save/Continue (TRU1 carries it after byte 204's count), counting down
 /// from where it stood; a save without running recasts keeps the re823

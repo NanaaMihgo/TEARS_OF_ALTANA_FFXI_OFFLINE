@@ -8,6 +8,8 @@
 # Derived by <work-dir>/re811/tools/write_auction.py.
 # re816: the Sowilo Claymore (20781) added from the same tables.
 # re824: the Halver and Semih ciphers (10157, 10158) added from the same tables.
+# The Rhapsodies of Vana'diel, Abquhbah and conquest ciphers (10159, 10160,
+# 10167-10171, 10139, 10146, 10180) added from the same tables.
 # Every item of the engine's catalog (world_core::inventory::Item) that
 # item_basic has: not the engine's own placeholders 1-5 nor its authored
 # ids from 40000. world_core::lsb_shops reads it (the Auction House's stock,
@@ -1502,6 +1504,16 @@
 28347	runeist_bottes	1	0	NOAUCTION,CANEQUIP,NOSALE,NODELIVERY,EX,RARE	0	99	200000	256	-
 10157	cipher_of_semihs_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10158	cipher_of_halvers_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10159	cipher_of_lions_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10160	cipher_of_zeids_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10167	cipher_of_tenzens_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10168	cipher_of_prishes_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10169	cipher_of_abquhbahs_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10170	cipher_of_nashmeiras_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10171	cipher_of_lilisettes_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10139	cipher_of_rahals_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10146	cipher_of_kukkis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10180	cipher_of_makkis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 4614	scroll_of_cure_vi	1	6670	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:80
 4619	scroll_of_curaga_v	1	6365	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:91
 4630	scroll_of_holy_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:95,7:99

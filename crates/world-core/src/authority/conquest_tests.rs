@@ -200,10 +200,17 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     let (mut h, arpevion) = at_arpevion();
     let site = wn::site_for(230, arpevion).unwrap();
     // Row 0: the common Scroll of Instant Warp (10 points, the bag); row 1:
+    // the common Cipher: Rahal (1,000, the bag); after the common rows,
     // San d'Oria's Royal Archer's Longbow (1,000, rank 1, the satchel).
     let warp = cq::offer(0, 0).unwrap();
     assert_eq!((warp.item, warp.cp), (4181, 10));
-    let bow = cq::offer(0, 1).unwrap();
+    let cipher = cq::offer(0, 1).unwrap();
+    assert_eq!((cipher.item, cipher.cp, cipher.nation), (10139, 1000, None));
+    let bow_code = cq::offers(0)
+        .iter()
+        .position(|o| o.nation.is_some())
+        .unwrap() as u8;
+    let bow = cq::offer(0, bow_code).unwrap();
     assert_eq!((bow.item, bow.cp, bow.rank), (17167, 1000, Some(1)));
     let menu = h.state.guard_menu(site).unwrap();
     assert_eq!(menu.entries.len(), cq::offers(0).len());
@@ -212,7 +219,9 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
         menu.entries[0].blocker.as_deref(),
         Some("Requires 10 conquest points")
     );
-    assert!(menu.entries[1].label.contains("(crafting satchel)"));
+    assert!(menu.entries[usize::from(bow_code)]
+        .label
+        .contains("(crafting satchel)"));
     // Not enough points: refused, nothing spent or given.
     let state = h.state.as_mut();
     state.conquest.credit(0, 9);
@@ -230,7 +239,7 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
         state.inventory.count(crate::inventory::Item::InstantWarp),
         1
     );
-    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(bow_code)).unwrap());
     assert_eq!(state.conquest.points(0), 0);
     assert_eq!(state.craft_held(17167), 1);
     // A row above the character's rank is refused.
@@ -247,6 +256,20 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     );
     assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(ranked)).unwrap());
     assert_eq!(state.conquest.points(0), 100_000);
+    // The cipher: once into the bag; a second does not fit and costs
+    // nothing.
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert_eq!(state.conquest.points(0), 99_000);
+    assert_eq!(
+        state.inventory.count(crate::inventory::Item::CipherRahal),
+        1
+    );
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert_eq!(state.conquest.points(0), 99_000);
+    assert_eq!(
+        state.inventory.count(crate::inventory::Item::CipherRahal),
+        1
+    );
     assert!(events(&h).contains(&cq::Event::Bought { item: 4181, cp: 10 }));
     // Another nation's guard sells nothing to a San d'Orian.
     let yevgeny = resident("Yevgeny, I.M.");

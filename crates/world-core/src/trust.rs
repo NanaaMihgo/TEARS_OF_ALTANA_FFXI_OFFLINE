@@ -10,8 +10,9 @@
 //! Mihgo, Ajido-Marujido) teach theirs. Calling a Trust follows
 //! LandSandBoat's `xi.trust.canCast`: the spell is learned, the area admits
 //! alter egos (the zone table's `trust` flag), nothing has enmity on you, a
-//! party holds at most six, three alter egos at most (the Rhapsody key items
-//! that allow four and five do not exist here), the same Trust once; it
+//! party holds at most six, three alter egos at most (four with Rhapsodies
+//! of Vana'diel's Rhapsody in White, five with Rhapsody in Crimson too:
+//! [`call_limit`]), the same Trust once; it
 //! costs no MP, casts for the spell's own time and recasts for its own
 //! time. Alter egos leave when you change areas, when they fall, or when you
 //! release them.
@@ -59,6 +60,19 @@ pub const FIRST_SPELL: u16 = 896;
 pub const SPELLS: u16 = 128;
 /// Three alter egos at once (four and five need the Rhapsody key items).
 pub const MAX_CALLED: usize = 3;
+/// The most alter egos a record may hold called: five, with Rhapsodies of
+/// Vana'diel's Rhapsody in White and Rhapsody in Crimson ([`call_limit`]).
+pub const MAX_CALLED_ROV: usize = 5;
+/// How many alter egos may be out at once (LandSandBoat's `xi.trust.canCast`):
+/// three; four with the key item Rhapsody in White; five with Rhapsody in
+/// Crimson as well.
+pub fn call_limit(white: bool, crimson: bool) -> usize {
+    match (white, crimson) {
+        (false, _) => MAX_CALLED,
+        (true, false) => MAX_CALLED + 1,
+        (true, true) => MAX_CALLED_ROV,
+    }
+}
 pub const RECORD_SIZE: usize = 208;
 /// re830: the call recasts a checkpoint keeps (LandSandBoat keeps a spell's
 /// recast with the character; retail recasts survive zoning and logging
@@ -449,7 +463,20 @@ pub enum Requires {
     PromathiaThreePaths,
     /// Treasures of Aht Urhgan: The Empress Crowned completed.
     AhtUrhganEmpress,
+    /// Seekers of Adoulin: The Merciless One completed (Ingrid).
+    AdoulinMercilessOne,
+    /// Windurst's quest Curses, Foiled... a Golem!? completed and the nine
+    /// alter egos of the three nations' quests and teachers learned
+    /// (Shantotto: [`SHANTOTTO_AFTER`]).
+    CursesFoiledAGolem,
+    /// Treasures of Aht Urhgan: Immortal Sentries completed, and Rhapsodies
+    /// of Vana'diel at Ever Forward or later (Abquhbah's cipher).
+    AbquhbahCipher,
 }
+/// The alter egos Trust: Shantotto asks for (LandSandBoat's
+/// Trust_Shantotto `requiredTrusts`): Kupipi, Nanaa Mihgo, Ajido-Marujido,
+/// Excenmille, Curilla, Trion, Ayame, Naji, Volker.
+pub const SHANTOTTO_AFTER: [u16; 9] = [898, 901, 904, 899, 902, 905, 900, 897, 903];
 /// re830: a hidden Trust quest's teacher.
 #[derive(Clone, Copy, Debug)]
 pub struct Hidden {
@@ -460,8 +487,16 @@ pub struct Hidden {
     pub requires: Requires,
     /// A nation's permit asked for (Shikaree Z: Windurst's), else any.
     pub permit: Option<crate::campaign::Campaign>,
+    /// The event's parameters (LandSandBoat's; Abquhbah's third, the
+    /// nation, is the character's).
+    pub params: [i32; 8],
+    /// The event file the event is in when it is not the zone's own
+    /// (Whitegate's second table).
+    pub table: Option<u16>,
+    /// The cipher handed over in place of teaching the alter ego.
+    pub cipher: Option<crate::inventory::Item>,
 }
-pub const HIDDEN: [Hidden; 4] = [
+pub const HIDDEN: [Hidden; 7] = [
     Hidden {
         zone: 243,
         npc: "Maat",
@@ -469,6 +504,9 @@ pub const HIDDEN: [Hidden; 4] = [
         spell: 933,
         requires: Requires::MaatWins(6),
         permit: None,
+        params: [0; 8],
+        table: None,
+        cipher: None,
     },
     Hidden {
         zone: 243,
@@ -477,6 +515,9 @@ pub const HIDDEN: [Hidden; 4] = [
         spell: 916,
         requires: Requires::PromathiaChainsToWarrior,
         permit: None,
+        params: [0; 8],
+        table: None,
+        cipher: None,
     },
     Hidden {
         zone: 241,
@@ -485,6 +526,9 @@ pub const HIDDEN: [Hidden; 4] = [
         spell: 915,
         requires: Requires::PromathiaThreePaths,
         permit: Some(crate::campaign::Campaign::Windurst),
+        params: [0; 8],
+        table: None,
+        cipher: None,
     },
     Hidden {
         zone: 50,
@@ -493,6 +537,48 @@ pub const HIDDEN: [Hidden; 4] = [
         spell: 923,
         requires: Requires::AhtUrhganEmpress,
         permit: None,
+        params: [0; 8],
+        table: None,
+        cipher: None,
+    },
+    // Trust: Ingrid (Rigobertine, Eastern Adoulin; LandSandBoat's captured
+    // parameters).
+    Hidden {
+        zone: 257,
+        npc: "Rigobertine",
+        event: 5062,
+        spell: 921,
+        requires: Requires::AdoulinMercilessOne,
+        permit: None,
+        params: [257, 0, 0, 255, 255, 4352, 1, 0],
+        table: None,
+        cipher: None,
+    },
+    // Trust: Shantotto (Windurst Walls; the Trust memories 0, the eighth
+    // parameter 1).
+    Hidden {
+        zone: 239,
+        npc: "Shantotto",
+        event: 529,
+        spell: 896,
+        requires: Requires::CursesFoiledAGolem,
+        permit: Some(crate::campaign::Campaign::Windurst),
+        params: [0, 0, 0, 0, 0, 0, 0, 1],
+        table: None,
+        cipher: None,
+    },
+    // Abquhbah (Aht Urhgan Whitegate) hands over his cipher; 170 is in
+    // Whitegate's second event table (LandSandBoat's `text_table = 0`).
+    Hidden {
+        zone: 50,
+        npc: "Abquhbah",
+        event: 170,
+        spell: 982,
+        requires: Requires::AbquhbahCipher,
+        permit: None,
+        params: [0, 1, 0, 0, 0, 0, 0, 0],
+        table: Some(crate::aht_urhgan_events::SECOND_TABLE),
+        cipher: Some(crate::inventory::Item::CipherAbquhbah),
     },
 ];
 
@@ -505,9 +591,12 @@ pub struct Cipher {
     pub flags: u8,
 }
 /// The ciphers an in-engine retail path hands over: Halver's (San d'Oria
-/// 2-3, Halver's 233/505 at the mission's start) and Semih Lafihna's (its
-/// Windurst leg, Kupipi's 242/238).
-pub const CIPHERS: [Cipher; 2] = [
+/// 2-3, Halver's 233/505 at the mission's start), Semih Lafihna's (its
+/// Windurst leg, Kupipi's 242/238), the six of Rhapsodies of Vana'diel
+/// (`crate::rov::CIPHERS`), Abquhbah's ([`HIDDEN`]) and the three the
+/// conquest guards sell (`crate::conquest::stock`). LandSandBoat's
+/// `item_basic` subids: every one's flags are 0.
+pub const CIPHERS: [Cipher; 12] = [
     Cipher {
         item: crate::inventory::Item::CipherHalver,
         spell: 972,
@@ -516,6 +605,56 @@ pub const CIPHERS: [Cipher; 2] = [
     Cipher {
         item: crate::inventory::Item::CipherSemih,
         spell: 940,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherLionII,
+        spell: 1009,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherZeidII,
+        spell: 1010,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherPrisheII,
+        spell: 1011,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherNashmeiraII,
+        spell: 1012,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherLilisetteII,
+        spell: 1013,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherTenzenII,
+        spell: 1014,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherAbquhbah,
+        spell: 982,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherRahal,
+        spell: 951,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherKukki,
+        spell: 961,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherMakki,
+        spell: 988,
         flags: 0,
     },
 ];
@@ -867,7 +1006,7 @@ impl Record {
                 return Err("Invalid Trust quest progress".into());
             }
         }
-        if self.called() > MAX_CALLED {
+        if self.called() > MAX_CALLED_ROV {
             return Err("Too many alter egos called".into());
         }
         for s in self.seats {

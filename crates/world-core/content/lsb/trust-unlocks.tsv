@@ -12,7 +12,7 @@
 # The last column is the ENGINE's status (engine-authored, not LandSandBoat):
 # `engine:` an in-engine retail path teaches it; `blocked:` why not yet.
 # Rows: spell name how(quest | cipher <item>) sources status
-896	Shantotto	quest	quests/hiddenQuests/Trust_Shantotto	blocked: "Curses, Foiled Again!" 1/2 and "Curses, Foiled A-Golem!?" are not engine quests (the nine first Trusts are obtainable)
+896	Shantotto	quest	quests/hiddenQuests/Trust_Shantotto	engine: Shantotto (Windurst Walls) after Curses, Foiled... a Golem!? and the nine nation alter egos, Windurst permit
 897	Naji	quest	quests/bastok/Trust_Bastok	engine: nation quest / teacher (re823)
 898	Kupipi	quest	zones/Heavens_Tower/npcs/Kupipi	engine: nation quest / teacher (re823)
 899	Excenmille	quest	zones/Northern_San_dOria/npcs/Excenmille	engine: nation quest / teacher (re823)
@@ -24,7 +24,7 @@
 905	Trion	quest	zones/Chateau_dOraguille/npcs/_6h0	engine: the Prince Royal's door, rank 6 (re824)
 906	Zeid	cipher 10112	Festive Moogle (campaign event)	blocked: no source in the engine
 907	Lion	cipher 10113	Festive Moogle (campaign event)	blocked: no source in the engine
-908	Tenzen	cipher 10114	conquest points; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
+908	Tenzen	cipher 10114	conquest points; Records of Eminence objective; Festive Moogle (campaign event)	blocked: his model (3012) has no owned rig the converter accepts, so the conquest guards do not sell his cipher
 909	Mihli Aliapoh	cipher 10115	Besieged imperial standing; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
 910	Valaineral	cipher 10116	Campaign allied notes; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
 911	Joachim	cipher 10117	Abyssea cruor (Cruor Prospector); Records of Eminence objective; Festive Moogle (campaign event)	blocked: the Cruor Prospector sells only the Lunar Abyssite (cruor is tracked; no cipher row)
@@ -37,7 +37,7 @@
 918	Gessho	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 919	Gadalar	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 920	Rainemard	cipher 10119	Shanene (Batallia Downs [S])	blocked: no source in the engine
-921	Ingrid	quest	quests/hiddenQuests/Trust_Ingrid	blocked: Seekers of Adoulin stops at 1-6 (The Merciless One is not in the engine)
+921	Ingrid	quest	quests/hiddenQuests/Trust_Ingrid	engine: Rigobertine (Eastern Adoulin) after SoA The Merciless One
 922	Lehko Habhoka	cipher 10120	Festive Moogle (campaign event); login campaign	blocked: no source in the engine
 923	Nashmeira	quest	quests/hiddenQuests/Trust_Nashmeira	engine: Imperial Whitegate, ToAU The Empress Crowned done (re830)
 924	Zazarg	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
@@ -67,7 +67,7 @@
 948	Klara	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 949	Romaa Mihgo	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 950	Kuyin Hathdenna	cipher 10141	Festive Moogle (campaign event)	blocked: no source in the engine
-951	Rahal	cipher 10139	conquest points; Festive Moogle (campaign event)	blocked: no source in the engine
+951	Rahal	cipher 10139	conquest points; Festive Moogle (campaign event)	engine: Cipher: Rahal from a conquest guard (1000 conquest points)
 952	Koru-Moru	cipher 10140	Fields of Valor / Grounds of Tome tabs; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
 953	Pieuje (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 954	Invincible Shld (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
@@ -77,7 +77,7 @@
 958	Babban	cipher 10143	Festive Moogle (campaign event)	blocked: no source in the engine
 959	Abenzio	cipher 10144	Festive Moogle (campaign event)	blocked: no source in the engine
 960	Rughadjeen	cipher 10145	Festive Moogle (campaign event)	blocked: no source in the engine
-961	Kukki-Chebukki	cipher 10146	conquest points; Festive Moogle (campaign event)	blocked: no source in the engine
+961	Kukki-Chebukki	cipher 10146	conquest points; Festive Moogle (campaign event)	engine: Cipher: Kukki from a conquest guard (1000 conquest points)
 962	Margret	cipher 10147	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: no source in the engine
 963	Chacharoon	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 964	Lhe Lhangavo	cipher 10150	Festive Moogle (campaign event)	blocked: no source in the engine
@@ -98,13 +98,13 @@
 979	Selh'teus	cipher 10173	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 980	Yoran-Oran (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 981	Sylvie (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-982	Abquhbah	cipher 10169	hidden quest Trust_Abquhbah	blocked: no source in the engine
+982	Abquhbah	cipher 10169	hidden quest Trust_Abquhbah	engine: Cipher: Abquhbah from Abquhbah (Whitegate), ToAU Immortal Sentries done, RoV at Ever Forward or later
 983	Balamor	cipher 10172	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 984	August	cipher 10175	Festive Moogle (campaign event)	blocked: no source in the engine
 985	Rosulatia	cipher 10176	Festive Moogle (campaign event)	blocked: no source in the engine
 986	Teodor	cipher 10179	Festive Moogle (campaign event)	blocked: no source in the engine
 987	Ullegore	cipher 10178	Festive Moogle (campaign event)	blocked: no source in the engine
-988	Makki-Chebukki	cipher 10180	conquest points; Festive Moogle (campaign event)	blocked: no source in the engine
+988	Makki-Chebukki	cipher 10180	conquest points; Festive Moogle (campaign event)	engine: Cipher: Makki from a conquest guard (1000 conquest points)
 989	King Of Hearts	cipher 10181	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
 990	Morimar	cipher 10182	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: no source in the engine
 991	Darrcuiln	cipher 10183	Festive Moogle (campaign event)	blocked: no source in the engine
@@ -123,12 +123,12 @@
 1006	Maat (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 1007	Aldo (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 1008	Naja Salaheem (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-1009	Lion II	cipher 10159	mission rov 1_11_A_Land_After_Time	blocked: no source in the engine
-1010	Zeid II	cipher 10160	mission rov 1_17_Volto_Oscuro; hidden quest Trust_Zeid_II	blocked: no source in the engine
-1011	Prishe II	cipher 10168	mission rov 2_03_Call_to_Serve	blocked: no source in the engine
-1012	Nashmeira II	cipher 10170	mission rov 2_07_Ever_Forward; mission rov 2_09_Aphmaus_Light	blocked: no source in the engine
-1013	Lilisette II	cipher 10171	mission rov 2_16_Ganged_Up_On	blocked: no source in the engine
-1014	Tenzen II	cipher 10167	mission rov 2_02_Crashing_Waves	blocked: no source in the engine
+1009	Lion II	cipher 10159	mission rov 1_11_A_Land_After_Time	engine: Cipher: Lion II at RoV A Land After Time
+1010	Zeid II	cipher 10160	mission rov 1_17_Volto_Oscuro; hidden quest Trust_Zeid_II	engine: Cipher: Zeid II at RoV Volto Oscuro
+1011	Prishe II	cipher 10168	mission rov 2_03_Call_to_Serve	engine: Cipher: Prishe II at RoV Call to Serve
+1012	Nashmeira II	cipher 10170	mission rov 2_07_Ever_Forward; mission rov 2_09_Aphmaus_Light	engine: Cipher: Nashmeira II at RoV Ever Forward
+1013	Lilisette II	cipher 10171	mission rov 2_16_Ganged_Up_On	engine: Cipher: Lilisette II at RoV Ganged Up On
+1014	Tenzen II	cipher 10167	mission rov 2_02_Crashing_Waves	engine: Cipher: Tenzen II at RoV Crashing Waves
 1015	Mumor II	cipher 10177	Festive Moogle (campaign event)	blocked: no source in the engine
 1016	Ingrid II	cipher 10174	Festive Moogle (campaign event)	blocked: no source in the engine
 1017	Arciela II	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)

@@ -129,6 +129,10 @@ Settings > Controls has the stick deadzone and invert Y.
   weapon skill. Paying at your home job station still works too.
 - **Party.** From level 5 a nation's Trust quest gives the first Trust
   spell; more alter egos come from the original Trust quests and ciphers.
+  Trade a cipher to a Trust giver (Gondebaud, Clarion Star or
+  Wetata) to learn its alter ego. Three alter egos can be out at once;
+  Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in
+  Crimson five.
   Once you hold a Trust permit, your other characters can join as
   companions in a role you pick. The Party window (N) equips a character
   companion from its own bag and save; alter egos keep their own gear.

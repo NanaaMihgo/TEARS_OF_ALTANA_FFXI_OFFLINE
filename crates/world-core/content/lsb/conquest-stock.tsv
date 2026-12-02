@@ -8,9 +8,13 @@
 # Modified: converted to rows; only the items the engine has are kept: an
 # item of its catalog (world_core::inventory::Item, it goes into the bag) or
 # a crafting item (world_core::crafting, it goes into the crafting satchel
-# and cannot be equipped). 100 of LandSandBoat's 183 rows are kept; the 83
-# left out are 12 common rows, 27 San d'Oria, 22 Bastok and 22 Windurst
-# rows (items the engine does not carry).
+# and cannot be equipped). 103 of LandSandBoat's 183 rows are kept; the 80
+# left out are 9 common rows, 27 San d'Oria, 22 Bastok and 22 Windurst
+# rows (items the engine does not carry). The three Trust cipher rows
+# (32938, 32939, 32942) were checked against commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17) of the same table;
+# the cipher of Tenzen (32937) is left out: his alter ego's model has no
+# owned rig the converter accepts.
 # Columns: nation  option  item  cp  level  rank  place
 #   nation  common (every nation's guards) or 0 San d'Oria, 1 Bastok,
 #           2 Windurst.
@@ -21,6 +25,9 @@
 #   place   the nation's conquest standing it needs: 1 first, 2 first or
 #           second ("-" none).
 common	32929	4181	10	1	-	-
+common	32938	10139	1000	1	-	-
+common	32939	10146	1000	1	-	-
+common	32942	10180	1000	1	-	-
 0	32768	17167	1000	10	1	-
 0	32769	16544	1000	10	1	-
 0	32770	12510	1000	10	1	-

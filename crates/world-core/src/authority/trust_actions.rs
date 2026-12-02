@@ -240,8 +240,18 @@ impl State {
         if self.career.party().members().count() >= crate::party::MAX_MEMBERS {
             return Some("Your party is full");
         }
-        if self.trust.called() >= trust::MAX_CALLED {
-            return Some("You cannot call more than three alter egos");
+        // Four with Rhapsody in White, five with Rhapsody in Crimson too
+        // (Rhapsodies of Vana'diel's key items, kept in the quest log).
+        let limit = trust::call_limit(
+            self.quest_log.has_key(crate::rov::RHAPSODY_IN_WHITE),
+            self.quest_log.has_key(crate::rov::RHAPSODY_IN_CRIMSON),
+        );
+        if self.trust.called() >= limit {
+            return Some(match limit {
+                3 => "You cannot call more than three alter egos",
+                4 => "You cannot call more than four alter egos",
+                _ => "You cannot call more than five alter egos",
+            });
         }
         if self.trust_recast(calling) > 0 {
             return Some("That alter ego cannot be called yet");
@@ -860,6 +870,11 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     else {
         return false;
     };
+    // A Trust giver also hands over the Rhapsodies of Vana'diel ciphers
+    // still owed (`rov_ciphers`), before its own step.
+    if trust::cipher_event(zone, &name).is_some() {
+        rov_ciphers(state);
+    }
     let rank3 = i32::from(state.nation_rank() >= 3);
     let params = [0, 0, 0, 0, 0, 0, 0, rank3];
     let mut record = state.trust;
@@ -953,8 +968,11 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         }
     }
     // re830: the hidden Trust quests the engine's progress records can
-    // answer (Maat, Cherukiki, Shikaree Z, Nashmeira).
+    // answer (Maat, Cherukiki, Shikaree Z, Nashmeira; Ingrid, Shantotto and
+    // Abquhbah's cipher).
     let mut params = params;
+    let mut table = None;
+    let mut cipher = None;
     if step.is_none() {
         for t in trust::HIDDEN {
             if (zone, name.as_str()) != (t.zone, t.npc) || record.learned(t.spell) {
@@ -964,13 +982,25 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 Some(n) => record.status(n) == Status::Completed,
                 None => record.permit(),
             };
-            if permitted && hidden_met(state, t.requires) {
+            if !permitted || !hidden_met(state, t.requires) {
+                continue;
+            }
+            params = t.params;
+            table = t.table;
+            if let Some(item) = t.cipher {
+                // LandSandBoat's Trust_Abquhbah: the cipher, unless it is
+                // held (the nation as the third parameter).
+                if held(state, item) {
+                    continue;
+                }
+                params[2] = state.career.campaign().map_or(0, |c| c as i32 - 1);
+                cipher = Some(item);
+            } else {
                 record.learn(t.spell);
                 events.push(Event::Learned(t.spell));
-                params = [0; 8];
-                step = Some(t.event);
-                break;
             }
+            step = Some(t.event);
+            break;
         }
     }
     let Some(event) = step else {
@@ -979,8 +1009,21 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     if record.validate().is_err() {
         return false;
     }
+    if let Some(item) = cipher {
+        if !state.inventory.add(item, 1) {
+            log(state, [Event::Refused(CIPHER_NO_ROOM)]);
+            return true;
+        }
+        events.push(Event::Obtained(item));
+    }
     state.trust = record;
-    play(state, zone, event, params);
+    match table {
+        Some(table) => super::sandoria_event_actions::play(
+            state,
+            crate::sandoria_events::table_cue(zone, table, event, params),
+        ),
+        None => play(state, zone, event, params),
+    }
     log(state, events);
     if let Some(card) = offer {
         super::event_answer_actions::expect(
@@ -1014,6 +1057,58 @@ pub(super) fn hidden_met(state: &State, requires: trust::Requires) -> bool {
                 && cop != ml::A_FATE_DECIDED
         }
         trust::Requires::AhtUrhganEmpress => state.aht.completed() > ml::THE_EMPRESS_CROWNED,
+        trust::Requires::AdoulinMercilessOne => state.soa.mission() > crate::soa::THE_MERCILESS_ONE,
+        trust::Requires::CursesFoiledAGolem => {
+            state
+                .quest_log
+                .status(CURSES_FOILED_A_GOLEM.0, CURSES_FOILED_A_GOLEM.1)
+                == crate::quest_log::Status::Completed
+                && trust::SHANTOTTO_AFTER
+                    .iter()
+                    .all(|s| state.trust.learned(*s))
+        }
+        trust::Requires::AbquhbahCipher => {
+            state.aht.completed() > ml::IMMORTAL_SENTRIES
+                && state.rov.mission() >= crate::rov::EVER_FORWARD
+        }
+    }
+}
+
+/// Windurst's quest Curses, Foiled... a Golem!? (quest log 2, id 63;
+/// `content/lsb/quest-chains.tsv`).
+pub(super) const CURSES_FOILED_A_GOLEM: (u8, u16) = (2, 63);
+
+/// ENGINE-AUTHORED: the line when the bag has no room for a cipher.
+pub(super) const CIPHER_NO_ROOM: &str =
+    "You cannot carry the cipher. Make room in your bag and come back.";
+
+/// Whether `item` is in the bag or the Mog House storage.
+fn held(state: &State, item: crate::inventory::Item) -> bool {
+    state.inventory.count(item) > 0 || state.storage.count(item) > 0
+}
+
+/// The Rhapsodies of Vana'diel ciphers (`crate::rov::CIPHERS`) whose mission
+/// is done, whose alter ego is not learned and which are neither in the bag
+/// nor in storage, handed over (LandSandBoat gives each as its mission's
+/// reward). Like San d'Oria 2-3's, a cipher only joins a save that already
+/// holds Trust progress (TRU1). ENGINE: a cipher the bag cannot take then
+/// (or before the first Trust quest) waits; speaking to a Trust giver
+/// (Gondebaud, Clarion Star, Wetata) hands it over (LandSandBoat's own
+/// stopgap is Norg's door for Zeid II's).
+pub(super) fn rov_ciphers(state: &mut State) {
+    if !state.trust.used() {
+        return;
+    }
+    for item in crate::rov::owed_ciphers(state.rov) {
+        let Some(c) = trust::cipher(item) else {
+            continue;
+        };
+        if state.trust.learned(c.spell) || held(state, item) {
+            continue;
+        }
+        if state.inventory.add(item, 1) {
+            log(state, [Event::Obtained(item)]);
+        }
     }
 }
 
@@ -1986,17 +2081,308 @@ mod tests {
         // re830: LandSandBoat's hidden Trust quests the engine's progress
         // records answer: each teacher is a Trust NPC of its zone and
         // teaches the named alter ego; a fresh character meets none.
-        for (t, name) in trust::HIDDEN
-            .iter()
-            .zip(["Maat", "Cherukiki", "Shikaree Z", "Nashmeira"])
-        {
+        let names = [
+            "Maat",
+            "Cherukiki",
+            "Shikaree Z",
+            "Nashmeira",
+            "Ingrid",
+            "Shantotto",
+            "Abquhbah",
+        ];
+        assert_eq!(trust::HIDDEN.len(), names.len());
+        for (t, name) in trust::HIDDEN.iter().zip(names) {
             assert_eq!(trust::get(t.spell).unwrap().name, name);
             assert!(trust::npc(t.zone, t.npc));
+            if let Some(item) = t.cipher {
+                assert_eq!(trust::cipher(item).map(|c| c.spell), Some(t.spell));
+            }
         }
         let h = crate::steal::tests::authority_fixture();
         for t in trust::HIDDEN {
             assert!(!hidden_met(&h.state, t.requires), "{}", t.npc);
         }
+    }
+
+    /// A Windurst Warrior at level 10 in `zone` on a flat floor around the
+    /// resident `name` (LandSandBoat's spot), holding the Windurst permit:
+    /// the authority and the resident's id.
+    fn beside(zone: u16, name: &str) -> (Authority, u32) {
+        let row = crate::lsb_npcs::area_npcs(zone)
+            .find(|r| r.name == name)
+            .unwrap_or_else(|| panic!("{name} in {zone}"));
+        let p = row.position;
+        let scene = crate::warp_network::scene(zone).unwrap();
+        let definition = std::sync::Arc::new(
+            crate::area::Definition::new_with_spawn(
+                crate::area::Binding {
+                    scene,
+                    area_ordinal: zone,
+                    entity_slot: 6720 + u32::from(zone),
+                    entity_source: 91,
+                    area_source: 97,
+                },
+                vec![],
+                p,
+            )
+            .unwrap(),
+        );
+        let (x, y, z, r) = (p.x, p.y, p.z, 12.);
+        let mut h = Authority::new_area(
+            CollisionWorld::new([
+                [[x - r, y, z - r], [x + r, y, z + r], [x + r, y, z - r]],
+                [[x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]],
+            ]),
+            Vec2::new(p.x, p.z),
+            scene,
+            definition,
+        )
+        .unwrap();
+        let state = h.state.as_mut();
+        let mut c = crate::jobs::Career::start_campaign_encounters(
+            Job::Warrior,
+            crate::campaign::Campaign::Windurst,
+        )
+        .unwrap();
+        let rules = crate::job_content::rules_for(c).unwrap();
+        c.award(
+            crate::campaign::progression()
+                .unwrap()
+                .threshold(10)
+                .unwrap(),
+            rules,
+        )
+        .unwrap();
+        state.career = c;
+        state.trust.quests[2] = Status::Completed;
+        assert!(
+            state.npcs.iter().any(|n| n.id == row.id),
+            "{name} stands in {zone}"
+        );
+        (h, row.id)
+    }
+
+    /// The event `talk` played on the maw channel, or on the mission
+    /// channel with its table.
+    fn played(h: &Authority) -> Option<(u16, Option<u16>, u16, [i32; 8])> {
+        h.state
+            .sandoria_event
+            .map(|c| (c.zone, c.table, c.event, c.params))
+            .or_else(|| {
+                h.state
+                    .maw_event
+                    .map(|(z, e, _, p)| (z, None, e, p.unwrap_or([0; 8])))
+            })
+    }
+
+    /// LandSandBoat's Trust_Shantotto: Curses, Foiled... a Golem!? done and
+    /// the nine nation alter egos learned, Shantotto's 529 teaches her (the
+    /// eighth parameter 1); before either, she does not answer for Trust.
+    #[test]
+    fn shantotto_teaches_after_her_golem_quest_and_the_nine_alter_egos() {
+        let (mut h, shantotto) = beside(239, "Shantotto");
+        assert!(
+            crate::quest_log::chain(CURSES_FOILED_A_GOLEM.0, CURSES_FOILED_A_GOLEM.1).is_some()
+        );
+        assert!(!talk(h.state.as_mut(), shantotto));
+        for s in trust::SHANTOTTO_AFTER {
+            h.state.as_mut().trust.learn(s);
+        }
+        assert!(!talk(h.state.as_mut(), shantotto), "the quest not done");
+        h.state.as_mut().quest_log.mark(
+            CURSES_FOILED_A_GOLEM.0,
+            CURSES_FOILED_A_GOLEM.1,
+            crate::quest_log::Status::Completed,
+        );
+        assert!(talk(h.state.as_mut(), shantotto));
+        assert_eq!(played(&h), Some((239, None, 529, [0, 0, 0, 0, 0, 0, 0, 1])));
+        assert!(h.state.trust.learned(896));
+        assert!(lines(&h).iter().any(|l| l == "You learn Trust: Shantotto!"));
+        assert!(!talk(h.state.as_mut(), shantotto), "learned");
+    }
+
+    /// LandSandBoat's Trust_Ingrid: Rigobertine's 5062 after The Merciless
+    /// One.
+    #[test]
+    fn rigobertine_teaches_ingrid_after_the_merciless_one() {
+        let (mut h, rigobertine) = beside(257, "Rigobertine");
+        h.state.as_mut().soa = crate::soa::Record::coalition_seed(10)
+            .unwrap()
+            .mission_step_seed(crate::soa::THE_MERCILESS_ONE)
+            .unwrap();
+        assert!(!talk(h.state.as_mut(), rigobertine));
+        h.state.as_mut().soa = crate::soa::Record::coalition_seed(10)
+            .unwrap()
+            .mission_step_seed(crate::soa::A_CURSE_FROM_THE_PAST)
+            .unwrap();
+        assert!(talk(h.state.as_mut(), rigobertine));
+        assert_eq!(
+            played(&h),
+            Some((257, None, 5062, [257, 0, 0, 255, 255, 4352, 1, 0]))
+        );
+        assert!(h.state.trust.learned(921));
+    }
+
+    /// LandSandBoat's Trust_Abquhbah: after Immortal Sentries and with
+    /// Rhapsodies of Vana'diel at Ever Forward, Abquhbah's 170 (Whitegate's
+    /// second table) hands over his cipher, once; it is traded at a giver.
+    #[test]
+    fn abquhbah_hands_over_his_cipher() {
+        use crate::inventory::Item;
+        let (mut h, abquhbah) = beside(50, "Abquhbah");
+        assert!(!talk(h.state.as_mut(), abquhbah));
+        let mut aht = crate::mission_line::AhtUrhganProgress::default();
+        let mut keys = crate::key_items::KeyItems::default();
+        let fields = crate::battlefield::Ledger::default();
+        while aht.completed() <= crate::mission_line::IMMORTAL_SENTRIES {
+            assert!(aht.complete(&mut keys, &fields).unwrap());
+        }
+        h.state.as_mut().aht = aht;
+        assert!(
+            !talk(h.state.as_mut(), abquhbah),
+            "the line before Ever Forward"
+        );
+        h.state.as_mut().rov = crate::rov::Record::at(crate::rov::EVER_FORWARD, 1);
+        assert!(talk(h.state.as_mut(), abquhbah));
+        assert_eq!(
+            played(&h),
+            Some((
+                50,
+                Some(crate::aht_urhgan_events::SECOND_TABLE),
+                170,
+                [0, 1, 2, 0, 0, 0, 0, 0]
+            ))
+        );
+        assert_eq!(h.state.inventory.count(Item::CipherAbquhbah), 1);
+        assert!(!h.state.trust.learned(982), "taught by the trade");
+        assert!(lines(&h).iter().any(|l| l == "Obtained: Cipher: Abquhbah."));
+        assert!(!talk(h.state.as_mut(), abquhbah), "held");
+    }
+
+    /// The Rhapsodies key items raise the alter-ego limit (LandSandBoat's
+    /// `xi.trust.canCast`): three, four with Rhapsody in White, five with
+    /// Rhapsody in Crimson too.
+    #[test]
+    fn rhapsody_key_items_allow_a_fourth_and_fifth_alter_ego() {
+        assert_eq!(trust::call_limit(false, false), 3);
+        assert_eq!(trust::call_limit(false, true), 3);
+        assert_eq!(trust::call_limit(true, false), 4);
+        assert_eq!(trust::call_limit(true, true), 5);
+        let mut h = crate::steal::tests::authority_fixture();
+        let mut cp = h.checkpoint();
+        {
+            let d = cp.data_mut();
+            let rules = crate::job_content::rules_for(d.career).unwrap();
+            let job = d.career.main().unwrap();
+            let xp = crate::campaign::progression()
+                .unwrap()
+                .threshold(50)
+                .unwrap()
+                .saturating_sub(d.career.xp_of(job));
+            d.career.award(xp, rules).unwrap();
+            d.inventory.reconcile_loadout(d.career);
+            d.trust.quests[0] = Status::Completed;
+            for s in [899, 902, 897, 898, 901] {
+                d.trust.learn(s);
+            }
+        }
+        h.restore(cp).unwrap();
+        let call = |h: &mut Authority, s: u16| {
+            let ok = send(h, Command::Trust(Intent::Call(s)));
+            for _ in 0..140 {
+                h.advance(1. / 60.).unwrap();
+            }
+            ok && h.state().trust.seat_of(s).is_some()
+        };
+        for s in [899, 902, 897] {
+            assert!(call(&mut h, s), "{s} {:?}", lines(&h));
+        }
+        assert!(!call(&mut h, 898), "a fourth needs Rhapsody in White");
+        assert!(lines(&h)
+            .iter()
+            .any(|l| l == "You cannot call more than three alter egos"));
+        h.state
+            .as_mut()
+            .quest_log
+            .give_key(crate::rov::RHAPSODY_IN_WHITE);
+        assert!(call(&mut h, 898), "{:?}", lines(&h));
+        assert!(!call(&mut h, 901), "a fifth needs Rhapsody in Crimson");
+        h.state
+            .as_mut()
+            .quest_log
+            .give_key(crate::rov::RHAPSODY_IN_CRIMSON);
+        assert!(call(&mut h, 901), "{:?}", lines(&h));
+        assert_eq!(h.state().trust.called(), 5);
+        assert!(h.state().trust.validate().is_ok());
+        // The party is full: the player and five.
+        assert_eq!(
+            h.state().career.party().members().count(),
+            crate::party::MAX_MEMBERS
+        );
+    }
+
+    /// The Rhapsodies ciphers: owed once their mission is done, handed over
+    /// to a character with Trust progress, never twice nor once learned.
+    #[test]
+    fn rhapsodies_ciphers_are_handed_over_once() {
+        use crate::inventory::Item;
+        for (id, item) in [
+            (10159, Item::CipherLionII),
+            (10160, Item::CipherZeidII),
+            (10167, Item::CipherTenzenII),
+            (10168, Item::CipherPrisheII),
+            (10169, Item::CipherAbquhbah),
+            (10170, Item::CipherNashmeiraII),
+            (10171, Item::CipherLilisetteII),
+        ] {
+            assert_eq!(Item::decode(id).unwrap(), item);
+            assert_eq!(item as u32, id);
+            assert!(trust::cipher(item).is_some());
+        }
+        let mut h = crate::steal::tests::authority_fixture();
+        let state = h.state.as_mut();
+        state.rov = crate::rov::Record::at(crate::rov::CALL_TO_SERVE, 1);
+        rov_ciphers(state);
+        assert_eq!(state.inventory.count(Item::CipherLionII), 0, "no TRU1");
+        state.trust.quests[0] = Status::Completed;
+        state.trust.learn(1010);
+        rov_ciphers(state);
+        rov_ciphers(state);
+        assert_eq!(state.inventory.count(Item::CipherLionII), 1);
+        assert_eq!(state.inventory.count(Item::CipherTenzenII), 1);
+        assert_eq!(state.inventory.count(Item::CipherZeidII), 0, "learned");
+        assert_eq!(state.inventory.count(Item::CipherPrisheII), 0, "not yet");
+        let owed: Vec<_> =
+            crate::rov::owed_ciphers(crate::rov::Record::at(crate::rov::STOP, 1)).collect();
+        assert_eq!(owed.len(), 6);
+    }
+
+    /// A cipher still owed (the line done before Trust began) is handed
+    /// over when a Trust giver is spoken to, and traded to the same giver
+    /// teaches its alter ego (LandSandBoat's onTradeCipher, event 862 with
+    /// the cipher's item).
+    #[test]
+    fn a_trust_giver_hands_over_an_owed_cipher_and_takes_it() {
+        use crate::inventory::Item;
+        let (mut h, wetata) = beside(241, "Wetata");
+        h.state.as_mut().rov = crate::rov::Record::at(crate::rov::FATES_CALL, 1);
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.conversation.npc_id(), Some(wetata));
+        assert_eq!(h.state.inventory.count(Item::CipherLionII), 1);
+        assert!(lines(&h).iter().any(|l| l == "Obtained: Cipher: Lion II."));
+        let (c, event) = h.state.cipher_trade().expect("Lion II to trade");
+        assert_eq!((c.item, c.spell, event), (Item::CipherLionII, 1009, 862));
+        assert!(send(&mut h, Command::Trust(Intent::TradeCipher)));
+        assert!(h.state.trust.learned(1009));
+        assert_eq!(h.state.inventory.count(Item::CipherLionII), 0);
+        assert_eq!(
+            played(&h).map(|p| (p.2, p.3[3])),
+            Some((862, Item::CipherLionII as i32))
+        );
+        // Learned: never handed over again.
+        assert!(send(&mut h, Command::CloseDialogue));
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.inventory.count(Item::CipherLionII), 0);
     }
 
     #[test]

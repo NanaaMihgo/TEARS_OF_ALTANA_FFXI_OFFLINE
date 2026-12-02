@@ -270,6 +270,20 @@ fn the_telepoints_answer() {
     let mut h = at(t.zone, t.at, r::LAND_AFTER_TIME, 1);
     assert_eq!(talk_event(&mut h, t.id), Some((102, 15)));
     assert!(h.state.quest_log.has_key(r::RHAPSODY_IN_UMBER));
+    // No Trust progress yet: Lion II's cipher waits for a Trust giver.
+    let lion = crate::inventory::Item::CipherLionII;
+    assert_eq!(h.state.inventory.count(lion), 0);
+    // With Trust progress, the completion hands it over.
+    let mut h = at(t.zone, t.at, r::LAND_AFTER_TIME, 1);
+    h.state.as_mut().trust.quests[0] = crate::trust::Status::Completed;
+    assert_eq!(talk_event(&mut h, t.id), Some((102, 15)));
+    assert_eq!(h.state.inventory.count(lion), 1);
+    assert!(h
+        .state
+        .battle
+        .entries()
+        .iter()
+        .any(|e| e.kind.line() == "Obtained: Cipher: Lion II."));
 }
 
 /// Ru'Lude Gardens' trigger area: before Chains of Promathia's A Vessel

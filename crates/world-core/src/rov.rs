@@ -85,9 +85,10 @@
 //!   set (`crate::quest_log`) like the other add-on lines'; the line's place
 //!   is the [`Record`].
 //! - The alter ego ciphers the line hands out (Lion II, Zeid II, Tenzen II,
-//!   Prishe II, Nashmeira II, Lilisette II) and Set Free's Copper A.M.A.N.
-//!   Voucher are not given: the engine has neither the items nor those
-//!   alter egos.
+//!   Prishe II, Nashmeira II, Lilisette II; [`CIPHERS`]) are given as the
+//!   mission completes (`authority::trust_actions::rov_ciphers`); one the
+//!   bag cannot take waits for a Trust giver. Set Free's Copper A.M.A.N.
+//!   Voucher is not given.
 //! - There is no trade window: speaking to Abelard or Ekokoko while holding
 //!   three of the items hands them over.
 //! - The Shattered Telepoints' The Path Untraveled scenes (3, 14 and 41)
@@ -626,6 +627,26 @@ fn eighth(v: i32) -> Option<[i32; 8]> {
 fn inside(area: ([f32; 2], [f32; 2]), x: f32, z: f32) -> bool {
     let ([x0, z0], [x1, z1]) = area;
     (x0..=x1).contains(&x) && (z0..=z1).contains(&z)
+}
+
+/// The alter ego ciphers the line hands out (LandSandBoat's rov mission
+/// rewards): the mission whose completion gives each. LandSandBoat gives
+/// Nashmeira II's at Ever Forward or Aphmau's Light, whichever completes
+/// first.
+pub const CIPHERS: [(u8, crate::inventory::Item); 6] = [
+    (LAND_AFTER_TIME, crate::inventory::Item::CipherLionII),
+    (VOLTO_OSCURO, crate::inventory::Item::CipherZeidII),
+    (CRASHING_WAVES, crate::inventory::Item::CipherTenzenII),
+    (CALL_TO_SERVE, crate::inventory::Item::CipherPrisheII),
+    (EVER_FORWARD, crate::inventory::Item::CipherNashmeiraII),
+    (GANGED_UP_ON, crate::inventory::Item::CipherLilisetteII),
+];
+/// The ciphers whose mission `record` has completed.
+pub fn owed_ciphers(record: Record) -> impl Iterator<Item = crate::inventory::Item> {
+    CIPHERS
+        .into_iter()
+        .filter(move |(m, _)| record.mission > *m)
+        .map(|(_, item)| item)
 }
 
 pub const RECORD_SIZE: usize = 16;
