@@ -262,3 +262,5 @@ Cloister of Tides	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_sett
 Halvung	0	0	115	139	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 139); owned BGW tracks, decoded at bake
 Mamook	0	0	115	139	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 139); owned BGW tracks, decoded at bake
 Castle Oztroja [S]	44	44	115	216	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 44, solo battle 115, party battle 216); owned BGW tracks, decoded at bake
+Ve'Lugannon Palace	207	207	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 207, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
+The Shrine of Ru'Avitau	207	207	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 207, solo battle 115, party battle 192); owned BGW tracks, decoded at bake

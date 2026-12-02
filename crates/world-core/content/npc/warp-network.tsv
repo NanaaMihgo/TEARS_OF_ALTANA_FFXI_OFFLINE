@@ -234,3 +234,5 @@ hp	95	entity	17b	owned entity-name table of this client: "Home Point #1" is row 
 # Halvung and Mamook (in the catalog as plain areas).
 guide	73	entity	23c	owned entity-name table of this client (Halvung): "Survival Guide" is row 23c (LandSandBoat 23d)
 guide	71	entity	25a	owned entity-name table of this client (Mamook): "Survival Guide" is row 25a (LandSandBoat 25b)
+# The Shrine of Ru'Avitau (in the catalog as a plain area).
+hp	72	entity	211	owned entity-name table of this client (The Shrine of Ru'Avitau): "Home Point #1" is row 211 (LandSandBoat 212)

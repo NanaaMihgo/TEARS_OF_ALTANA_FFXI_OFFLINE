@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 212 areas from the original data with their zone lines,
+- **World.** 214 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -362,9 +362,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   points of Halvung and Mamook, and the spots and monsters of the few
   quests carried there, stand in them), linked to their neighbours
   by their zone lines; no build has checked
-  them yet and they have not been played. Not built yet: Ve'Lugannon
-  Palace and the Shrine of Ru'Avitau, the later Adoulin frontier, the
-  ferries and airships.
+  them yet and they have not been played. Ve'Lugannon Palace and the
+  Shrine of Ru'Avitau, the start of the Sky, are in the catalog the same
+  way with no monsters, people or chests (only the Shrine's Home Point
+  stands in them), linked to Ru'Aun Gardens by
+  their zone lines (the Shrine's lines to and from The Celestial Nexus are
+  left out: the Nexus keeps only its Zilart passages to and from Ru'Aun
+  Gardens); no build has checked them yet and they have not been played.
+  Not built yet: the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Of the spells
   learned from level 76 to 99, those of a family the engine already has
   work with their own strength: Cure VI, Curaga V, Cura II and III, Holy

@@ -22,7 +22,11 @@
 //! Shakhrami; and, with the Cloister of Tides, Den of Rancor ↔ Cloister of
 //! Tides; and, with Halvung and Mamook, Halvung ↔ Wajaom Woodlands, Bhaflau
 //! Thickets, Aydeewa Subterrane and Mount Zhayolm, and Mamook ↔ Wajaom
-//! Woodlands and Bhaflau Thickets.
+//! Woodlands and Bhaflau Thickets; and, with Ve'Lugannon Palace and the
+//! Shrine of Ru'Avitau, Ru'Aun Gardens ↔ Ve'Lugannon Palace and ↔ The Shrine
+//! of Ru'Avitau. (The Shrine's owned lines to and from The Celestial Nexus
+//! are left out: the Nexus keeps only its Zilart passages to and from
+//! Ru'Aun Gardens.)
 //!
 //! **Identity.** A passage here is its directed pair of areas. Unlike the
 //! other typed passages, its geometry is not authored in source: the
@@ -118,6 +122,12 @@ pub enum Passage {
     MamookToWajaom,
     BhaflauToMamook,
     MamookToBhaflau,
+    // Ve'Lugannon Palace and the Shrine of Ru'Avitau, whose owned zone lines
+    // lead to Ru'Aun Gardens; open walks.
+    RuAunToPalace,
+    PalaceToRuAun,
+    RuAunToShrine,
+    ShrineToRuAun,
 }
 
 /// Area ordinals of the passages' ends.
@@ -127,7 +137,7 @@ pub const MERIPHATAUD_MOUNTAINS: u16 = 119;
 pub const YHOATOR_JUNGLE: u16 = 124;
 
 impl Passage {
-    pub const ALL: [Self; 42] = [
+    pub const ALL: [Self; 46] = [
         Self::NorthernToCarpenters,
         Self::CarpentersToNorthern,
         Self::GustabergToOldton,
@@ -170,6 +180,10 @@ impl Passage {
         Self::MamookToWajaom,
         Self::BhaflauToMamook,
         Self::MamookToBhaflau,
+        Self::RuAunToPalace,
+        Self::PalaceToRuAun,
+        Self::RuAunToShrine,
+        Self::ShrineToRuAun,
     ];
     /// (source, destination) area ordinals.
     pub fn areas(self) -> (u16, u16) {
@@ -196,6 +210,8 @@ impl Passage {
             Self::ZhayolmToHalvung => (l::MOUNT_ZHAYOLM, l::HALVUNG),
             Self::WajaomToMamook => (l::WAJAOM_WOODLANDS, l::MAMOOK),
             Self::BhaflauToMamook => (l::BHAFLAU_THICKETS, l::MAMOOK),
+            Self::RuAunToPalace => (l::RU_AUN_GARDENS, l::VELUGANNON_PALACE),
+            Self::RuAunToShrine => (l::RU_AUN_GARDENS, l::SHRINE_OF_RUAVITAU),
             back => {
                 let (s, d) = back.reverse().areas();
                 (d, s)
@@ -284,6 +300,14 @@ impl Passage {
             Self::MamookToWajaom => &["z1t0", "z1t2", "z1t4"],
             Self::BhaflauToMamook => &["z1g8", "z1ga"],
             Self::MamookToBhaflau => &["z1t6", "z1t8"],
+            Self::RuAunToPalace => &[
+                "z3m6", "z3m8", "z3ma", "z3me", "z3mg", "z3mk", "z3mm", "z3mq", "z3ms", "z3mw",
+            ],
+            Self::PalaceToRuAun => &[
+                "z4x0", "z4x2", "z4x4", "z4x6", "z4x8", "z4xa", "z4xc", "z4xe", "z4xg", "z4xi",
+            ],
+            Self::RuAunToShrine => &["z3m0", "z3m2", "z3m4", "z3mc", "z3mi", "z3mo", "z3mu"],
+            Self::ShrineToRuAun => &["z4y0", "z4y2", "z4y4", "z4y6", "z4y8", "z4ya", "z4yc"],
         }
     }
     /// The existing typed passage whose gate this one keeps: the same
@@ -361,9 +385,9 @@ mod tests {
             assert!(!seen.contains(&p.areas()));
             seen.push(p.areas());
         }
-        // 84 client lines in all.
+        // 118 client lines in all.
         let lines: usize = Passage::ALL.iter().map(|p| p.client_lines().len()).sum();
-        assert_eq!(lines, 84);
+        assert_eq!(lines, 118);
         // The typed ends are the zone modules' own zones.
         use crate::{toau_chapter_five as t5, toau_chapter_two as t2};
         for (p, zone) in [

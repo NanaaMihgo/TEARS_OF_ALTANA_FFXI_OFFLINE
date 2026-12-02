@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 212] = [
+pub const VERIFIED: [Landscape; 214] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1349,6 +1349,19 @@ pub const VERIFIED: [Landscape; 212] = [
         scene: CASTLE_OZTROJA_S_SCENE,
         source: "ROM5/0/19.DAT",
     },
+    // Ve'Lugannon Palace and the Shrine of Ru'Avitau, the Sky's inner
+    // areas: plain areas as the three above, linked to Ru'Aun Gardens by
+    // their owned zone lines.
+    Landscape {
+        area: VELUGANNON_PALACE,
+        scene: VELUGANNON_PALACE_SCENE,
+        source: "ROM2/12/112.DAT",
+    },
+    Landscape {
+        area: SHRINE_OF_RUAVITAU,
+        scene: SHRINE_OF_RUAVITAU_SCENE,
+        source: "ROM2/12/113.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1703,14 +1716,19 @@ pub const CLOISTER_OF_FLAMES: u16 = 207;
 pub const CLOISTER_OF_FLAMES_SCENE: u64 = 0xb22f370cadeba902;
 pub const CLOISTER_OF_TIDES: u16 = 211;
 pub const CLOISTER_OF_TIDES_SCENE: u64 = 0xf518ea05d3f7a18f;
-/// Halvung, Mamook and Castle Oztroja [S], plain areas with no population.
-pub const PLAIN_AREAS: usize = 3;
+/// Halvung, Mamook, Castle Oztroja [S], Ve'Lugannon Palace and the Shrine
+/// of Ru'Avitau, plain areas with no population.
+pub const PLAIN_AREAS: usize = 5;
 pub const HALVUNG: u16 = 62;
 pub const HALVUNG_SCENE: u64 = 0xf43e296c3b294345;
 pub const MAMOOK: u16 = 65;
 pub const MAMOOK_SCENE: u64 = 0x5b462da2d4977666;
 pub const CASTLE_OZTROJA_S: u16 = 99;
 pub const CASTLE_OZTROJA_S_SCENE: u64 = 0x03a60e2026e21ab1;
+pub const VELUGANNON_PALACE: u16 = 177;
+pub const VELUGANNON_PALACE_SCENE: u64 = 0x37d9de8b61c0946c;
+pub const SHRINE_OF_RUAVITAU: u16 = 178;
+pub const SHRINE_OF_RUAVITAU_SCENE: u64 = 0x8fc59f5f0eff73b7;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1743,7 +1761,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 212);
+        assert_eq!(VERIFIED.len(), 214);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();

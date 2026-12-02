@@ -101,7 +101,7 @@ use Entry::{Abyssea, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 70] = [
+const ZONES: [(u16, &str, &str, Entry); 72] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -590,6 +590,20 @@ const ZONES: [(u16, &str, &str, Entry); 70] = [
         "Castle Oztroja [S]",
         "oztroja-past",
         ZoneLine([-239.447, -1.813, -19.980], 0),
+    ),
+    // Ve'Lugannon Palace and the Shrine of Ru'Avitau at the arrival of Ru'Aun
+    // Gardens' lines (z3ma, z3mc); linked by their owned zone lines.
+    (
+        land::VELUGANNON_PALACE,
+        "Ve'Lugannon Palace",
+        "velugannon",
+        ZoneLine([359.501, -25.752, -260.017], 0),
+    ),
+    (
+        land::SHRINE_OF_RUAVITAU,
+        "The Shrine of Ru'Avitau",
+        "ruavitau",
+        ZoneLine([351.996, -3.398, -160.002], 128),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
