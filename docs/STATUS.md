@@ -163,9 +163,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ruins. Abyssea has the first two quests of its story.
   A Crystalline Prophecy plays its first three missions and stops at the
   fourth, Gatherer of Light (II): its confrontation is with five Seed
-  Mandragoras whose look has no converted rig in the engine's monster
-  table (LandSandBoat only stubs that fight), and the later missions'
-  Seed beastmen have the same kind of look. Missions 10 to 12 have no
+  Mandragoras (LandSandBoat only stubs that fight). The Seed Mandragoras'
+  and the later missions' Seed beastmen's looks now have rigs in the
+  engine's monster table, but the fights are not written. Missions 10 to 12 have no
   script in LandSandBoat. The line's first scene does not send its event
   update (it plays as for a character with Verena and the Star Sibyl
   present); the Viridian Key and the other add-on keys are not given.
@@ -266,7 +266,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   monster was called by trading an item, it stands while wanted instead.
   Where a quest ends in a battlefield, one of the battlefield's monsters
   stands while wanted outside it: a Gaki by Waughroon Shrine's Burning
-  Circle, an Immortal Flan and Valkeng (drawn with the doll's body) where
+  Circle, an Immortal Flan and Valkeng (on his own automaton body) where
   the Navukgo Execution Chamber and Talacca Cove are entered, and
   Summoner's four just inside the Cloisters of Tremors, Frost, Storms and
   Gales, which are in the catalog for them. The six avatar trials (Trial
@@ -367,11 +367,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   outside the thirteen families still use none. The Promathia and Aht
   Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
   other mission areas now hold LandSandBoat's field monsters, but not the
-  species whose models do not convert yet (about 650 spawns, most of them
-  Aht Urhgan's), and Al'Taieu, the Grand Palace of Hu'Xzoi, The Garden of
-  Ru'Hmet and Riverne - Site #B01 still hold their mission actors only.
-  A few species have no model the converter
-  accepts, some
+  species whose models did not convert when they were placed (about 650
+  spawns, most of them Aht Urhgan's), and Al'Taieu, the Grand Palace of
+  Hu'Xzoi, The Garden of Ru'Hmet and Riverne - Site #B01 still hold their
+  mission actors only. Assembled looks now convert: a model file with
+  parts but no rig of its own (the Mamool Ja, Lamiae, Merrows, Trolls and
+  Qutrubs, the Ghrah and the automatons) is drawn on the rig of the base
+  model it names, with the base's motions; the monster model table holds
+  31 such field species, the Mamool Ja's own look and A Crystalline
+  Prophecy's five Seed monsters. Their field spawns (about 220 in the Aht
+  Urhgan areas, 217 Ghrah in the Grand Palace of Hu'Xzoi and The Garden of
+  Ru'Hmet) are not placed yet: that needs a new field spawn revision. The
+  Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
+  reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
+  the Gargouilles do. Two assembled looks stand on NPC bases with no
+  strike or death clip and do not convert (Mamool Ja Infiltrators and
+  Zenists, Hilltroll Monks and Puppetmasters; 16 spawns). A few other
+  species have no model the converter accepts, some
   new species play their TP moves without body motions, and some frontier
   areas have more spawns than the per-area bound. Seekers of Adoulin
   frontier monsters are capped at level 75 for now.

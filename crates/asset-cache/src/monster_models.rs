@@ -10,7 +10,7 @@
 //! every actor of that species in every area renders with the same model.
 //! Explicit `entity:xxxxxxxx` rows bind event-only non-PC participants without
 //! treating a generic name such as `01` as a species in every zone.
-use crate::creature::Creature;
+use crate::creature::{AssembledRule, Creature};
 use std::path::Path;
 
 pub const SOURCE: &str = include_str!("monster_models.tsv");
@@ -40,9 +40,25 @@ pub enum Export {
     /// re778: a hostile rig whose `ded1` is a death overlay of its corpse
     /// layer (`Creature::load_owned_death_overlay`: the gnat).
     OwnedDeathOverlay,
+    /// An assembled look (`Creature::load_owned_assembled`): the source is
+    /// an owned part file with no rig of its own, drawn on the rig of the
+    /// base model its `init` routine names, with that base file's clips
+    /// chosen by the rule (`assembled-owned`, `assembled-hidden-defeat`,
+    /// ...: the ordinary export of the same name, applied to the base).
+    Assembled(AssembledRule),
     /// An existing converted cache in the package (path relative to the catalog).
     Cache,
 }
+
+/// The rules an assembled look can take, in the order the probe tries them.
+pub const ASSEMBLED_RULES: [AssembledRule; 6] = [
+    AssembledRule::Owned,
+    AssembledRule::Stationary,
+    AssembledRule::HiddenDefeat,
+    AssembledRule::Layered,
+    AssembledRule::BattleStance,
+    AssembledRule::DeathOverlay,
+];
 
 impl Export {
     /// re767: an export that presents a hostile combatant (its own strike
@@ -56,7 +72,83 @@ impl Export {
                 | Self::OwnedLayered
                 | Self::OwnedBattleStance
                 | Self::OwnedDeathOverlay
+                | Self::Assembled(_)
         )
+    }
+    /// A rig that never walks (its Move is its idle).
+    pub fn stationary(self) -> bool {
+        matches!(
+            self,
+            Self::OwnedStationary | Self::Assembled(AssembledRule::Stationary)
+        )
+    }
+    /// A rig without a death clip: the defeated actor is hidden.
+    pub fn hidden_defeat(self) -> bool {
+        matches!(
+            self,
+            Self::OwnedHiddenDefeat | Self::Assembled(AssembledRule::HiddenDefeat)
+        )
+    }
+    /// The table's name of this export.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Owned => "owned",
+            Self::OwnedStationary => "owned-stationary",
+            Self::OwnedHiddenDefeat => "owned-hidden-defeat",
+            Self::OwnedInteractable => "owned-interactable",
+            Self::OwnedMammet => "owned-mammet",
+            Self::OwnedNpc => "owned-npc",
+            Self::OwnedLayered => "owned-layered",
+            Self::OwnedBattleStance => "owned-battle-stance",
+            Self::OwnedDeathOverlay => "owned-death-overlay",
+            Self::Assembled(AssembledRule::Owned) => "assembled-owned",
+            Self::Assembled(AssembledRule::Stationary) => "assembled-stationary",
+            Self::Assembled(AssembledRule::HiddenDefeat) => "assembled-hidden-defeat",
+            Self::Assembled(AssembledRule::Layered) => "assembled-layered",
+            Self::Assembled(AssembledRule::BattleStance) => "assembled-battle-stance",
+            Self::Assembled(AssembledRule::DeathOverlay) => "assembled-death-overlay",
+            Self::Cache => "cache",
+        }
+    }
+    fn parse(name: &str) -> Option<Self> {
+        let all = [
+            Self::Owned,
+            Self::OwnedStationary,
+            Self::OwnedHiddenDefeat,
+            Self::OwnedInteractable,
+            Self::OwnedMammet,
+            Self::OwnedNpc,
+            Self::OwnedLayered,
+            Self::OwnedBattleStance,
+            Self::OwnedDeathOverlay,
+            Self::Cache,
+        ];
+        all.into_iter()
+            .chain(ASSEMBLED_RULES.map(Self::Assembled))
+            .find(|e| e.name() == name)
+    }
+    /// Convert an owned model file under `owned` by this export (not
+    /// [`Export::Cache`], which reads a package file).
+    pub fn load(
+        self,
+        owned: &Path,
+        source: &Path,
+    ) -> Result<Creature, crate::character::CharacterError> {
+        match self {
+            Self::Owned => Creature::load_owned_candidate(owned, source),
+            Self::OwnedStationary => Creature::load_owned_stationary(owned, source),
+            Self::OwnedHiddenDefeat => Creature::load_owned_hidden_defeat(owned, source),
+            Self::OwnedInteractable => Creature::load_owned_interactable(owned, source),
+            Self::OwnedMammet => Creature::load_owned_mammet(owned, source),
+            Self::OwnedNpc => Creature::load_owned_npc(owned, source),
+            Self::OwnedLayered => Creature::load_owned_layered(owned, source),
+            Self::OwnedBattleStance => Creature::load_owned_battle_stance(owned, source),
+            Self::OwnedDeathOverlay => Creature::load_owned_death_overlay(owned, source),
+            Self::Assembled(rule) => Creature::load_owned_assembled(owned, source, rule),
+            Self::Cache => Err(crate::character::CharacterError::Invalid(
+                "a package cache is not an owned export",
+            )),
+        }
     }
 }
 
@@ -94,16 +186,8 @@ impl Row {
     pub fn load(&self, owned: &Path, catalog_dir: &Path) -> Result<Creature, String> {
         let source = Path::new(&self.source);
         let creature = match self.export {
-            Export::Owned => Creature::load_owned_candidate(owned, source),
-            Export::OwnedStationary => Creature::load_owned_stationary(owned, source),
-            Export::OwnedHiddenDefeat => Creature::load_owned_hidden_defeat(owned, source),
-            Export::OwnedInteractable => Creature::load_owned_interactable(owned, source),
-            Export::OwnedMammet => Creature::load_owned_mammet(owned, source),
-            Export::OwnedNpc => Creature::load_owned_npc(owned, source),
-            Export::OwnedLayered => Creature::load_owned_layered(owned, source),
-            Export::OwnedBattleStance => Creature::load_owned_battle_stance(owned, source),
-            Export::OwnedDeathOverlay => Creature::load_owned_death_overlay(owned, source),
             Export::Cache => return checked(Creature::read(&catalog_dir.join(source))?, self),
+            export => export.load(owned, source),
         }
         .map_err(|e| format!("{}: {e}", self.name))?;
         checked(creature, self)
@@ -186,33 +270,12 @@ pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
         if f.len() != 9 || f.iter().any(|s| s.is_empty()) {
             return Err(bad("expected 9 non-empty tab-separated fields"));
         }
-        let export = match f[4] {
-            "owned" => Export::Owned,
-            "owned-stationary" => Export::OwnedStationary,
-            "owned-hidden-defeat" => Export::OwnedHiddenDefeat,
-            "owned-interactable" => Export::OwnedInteractable,
-            "owned-mammet" => Export::OwnedMammet,
-            "owned-npc" => Export::OwnedNpc,
-            "owned-layered" => Export::OwnedLayered,
-            "owned-battle-stance" => Export::OwnedBattleStance,
-            "owned-death-overlay" => Export::OwnedDeathOverlay,
-            "cache" => Export::Cache,
-            _ => return Err(bad("unknown export")),
-        };
+        let export = Export::parse(f[4]).ok_or_else(|| bad("unknown export"))?;
         let model = match (f[2], export) {
             ("-", Export::Cache) => None,
-            (
-                m,
-                Export::Owned
-                | Export::OwnedStationary
-                | Export::OwnedHiddenDefeat
-                | Export::OwnedInteractable
-                | Export::OwnedMammet
-                | Export::OwnedNpc
-                | Export::OwnedLayered
-                | Export::OwnedBattleStance
-                | Export::OwnedDeathOverlay,
-            ) => Some(m.parse::<u16>().map_err(|_| bad("model id"))?),
+            (m, export) if export != Export::Cache => {
+                Some(m.parse::<u16>().map_err(|_| bad("model id"))?)
+            }
             _ => return Err(bad("model id / export mismatch")),
         };
         let scale: f32 = f[5].parse().map_err(|_| bad("scale"))?;
@@ -789,6 +852,109 @@ mod tests {
                     .iter()
                     .flat_map(|v| v.position)
                     .all(f32::is_finite));
+            }
+        }
+    }
+    /// Assembled looks (`formats::assembly`): a part file with no rig of its
+    /// own converts on the rig of the base model its `init` routine names,
+    /// with the base's clips by the row's rule and the parts of both files.
+    #[test]
+    fn assembled_looks_convert_on_their_base_rigs() {
+        use crate::creature::{AssembledRule, Motion};
+        let rows = table().unwrap();
+        let hidden = Export::Assembled(AssembledRule::HiddenDefeat);
+        let owned = Export::Assembled(AssembledRule::Owned);
+        // (row, base model, export): Mamool Ja, Lamiae, Merrows, Trolls,
+        // Qutrubs, the ghrah and Valkeng's automaton.
+        let looks = [
+            ("lsb-model:1609", 1600u16, hidden),
+            ("lsb-model:1603", 1600, hidden),
+            ("lsb-model:1618", 1601, hidden),
+            ("lsb-model:1626", 1625, hidden),
+            ("lsb-model:1653", 1641, hidden),
+            ("lsb-model:1668", 1665, hidden),
+            ("lsb-model:1685", 1680, owned),
+            ("lsb-model:1707", 1705, owned),
+            ("lsb-model:1733", 1732, owned),
+            ("lsb-model:1161", 1160, hidden),
+            ("entity:0103901f", 1976, owned),
+        ];
+        for (name, _, export) in looks {
+            let row = lookup(&rows, name).unwrap();
+            assert_eq!(row.export, export, "{name}");
+            assert!(row.export.hostile(), "{name}");
+            assert_eq!(row.export.hidden_defeat(), export == hidden, "{name}");
+            assert!(!row.export.stationary(), "{name}");
+        }
+        assert_eq!(Export::parse("assembled-hidden-defeat"), Some(hidden));
+        assert_eq!(Export::parse(hidden.name()), Some(hidden));
+        assert_eq!(Export::parse("assembled"), None);
+        // Valkeng is drawn on his own automaton look, not the doll's rig.
+        assert_eq!(lookup(&rows, "entity:0103901f").unwrap().model, Some(1977));
+        // A Crystalline Prophecy's Seed monsters are ordinary owned rigs.
+        for m in 2352u16..=2356 {
+            let row = lookup(&rows, &format!("lsb-model:{m}")).unwrap();
+            assert_eq!(row.export, Export::Owned, "{m}");
+        }
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let file = |model: u16| {
+            tables
+                .resolve(formats::ftable::model_slot(model) as usize)
+                .unwrap()
+                .relative_path()
+        };
+        for (name, base, _) in looks {
+            let row = lookup(&rows, name).unwrap();
+            assert_eq!(row.source, file(row.model.unwrap()), "{name}");
+            let (found, base_file) = Creature::assembled_base(root, Path::new(&row.source))
+                .unwrap()
+                .unwrap_or_else(|| panic!("{name} is not assembled"));
+            assert_eq!((found, base_file.as_str()), (base, file(base).as_str()));
+            let rig = row.load(root, Path::new(".")).unwrap();
+            // The base's skeleton, and the parts of both files (an
+            // automaton's base holds none, the ghrah's look none).
+            let skeletons =
+                formats::skeleton::collect(&std::fs::read(root.join(&base_file)).unwrap()).unwrap();
+            assert_eq!(rig.bone_count(), skeletons[0].bones.len(), "{name}");
+            let parts = |path: &str| {
+                formats::skinned::collect(&std::fs::read(root.join(path)).unwrap())
+                    .unwrap()
+                    .len()
+            };
+            let look_parts = parts(&row.source);
+            assert_eq!(
+                rig.character.parts_len(),
+                parts(&base_file) + look_parts,
+                "{name}"
+            );
+            assert_eq!(look_parts == 0, name == "lsb-model:1161", "{name}");
+            for motion in [Motion::Idle, Motion::Move, Motion::Strike, Motion::Downed] {
+                let mesh = rig.mesh(motion, 0.).unwrap();
+                assert!(!mesh.is_empty(), "{name} {motion:?}");
+            }
+        }
+        for m in 2352u16..=2356 {
+            let row = lookup(&rows, &format!("lsb-model:{m}")).unwrap();
+            assert_eq!(row.source, file(m));
+            row.load(root, Path::new(".")).unwrap();
+        }
+        // An ordinary model file is not an assembled look; the two looks on
+        // NPC bases (no strike or death clip) take no hostile rule.
+        assert!(Creature::assembled_base(root, Path::new(&file(1600)))
+            .unwrap()
+            .is_none());
+        for m in [1619u16, 1712] {
+            for rule in ASSEMBLED_RULES {
+                assert!(
+                    Export::Assembled(rule)
+                        .load(root, Path::new(&file(m)))
+                        .is_err(),
+                    "{m} {rule:?}"
+                );
             }
         }
     }

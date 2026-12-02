@@ -77,6 +77,25 @@ impl Motion {
     }
 }
 
+/// The clip rule for an assembled look's base rig
+/// (`Creature::load_owned_assembled`): the hostile exports of an ordinary
+/// owned rig, applied to the base model's file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssembledRule {
+    /// The base rig's own idle, run, strike and death clips.
+    Owned,
+    /// A base rig that never walks; Move is its owned idle.
+    Stationary,
+    /// A base rig without a death clip; the defeated actor is hidden.
+    HiddenDefeat,
+    /// A base body split into three PC-style bone layers.
+    Layered,
+    /// A base rig with no strike clip; its battle stance is the strike.
+    BattleStance,
+    /// A base rig whose `ded1` is a death overlay of its corpse layer.
+    DeathOverlay,
+}
+
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
 pub struct Creature {
     pub(crate) character: AnimatedCharacter,
@@ -452,8 +471,105 @@ impl Creature {
             Defeat::Clip,
         )
     }
+    /// An assembled look's base model: the model id its owned part file
+    /// names (`formats::assembly`) and that model's owned file, or `None`
+    /// for an ordinary model file (one with a rig of its own or no base).
+    /// Refused when the part file carries motion clips of its own.
+    pub fn assembled_base(
+        root: &std::path::Path,
+        relative: &std::path::Path,
+    ) -> Result<Option<(u16, String)>, CharacterError> {
+        let root = root.canonicalize()?;
+        let bytes = Self::read_owned(&root, relative)?;
+        Self::base_of(&root, &bytes)
+    }
+    fn base_of(
+        root: &std::path::Path,
+        look: &[u8],
+    ) -> Result<Option<(u16, String)>, CharacterError> {
+        if !formats::skeleton::collect(look)?.is_empty() {
+            return Ok(None);
+        }
+        let Some(base) = formats::assembly::base_model(look)? else {
+            return Ok(None);
+        };
+        if !formats::motion::collect(look)?.is_empty() {
+            return Err(CharacterError::Invalid(
+                "assembled look carries motion clips of its own",
+            ));
+        }
+        let tables = formats::ftable::FileTables::open(root)?;
+        let file = tables
+            .resolve(formats::ftable::model_slot(base) as usize)
+            .ok_or(CharacterError::Invalid(
+                "assembled look's base model has no file",
+            ))?;
+        Ok(Some((base, file.relative_path())))
+    }
+    /// An assembled look (`formats::assembly`): an owned part file with no
+    /// rig of its own, drawn on the rig of the base model its `init`
+    /// routine names. The skeleton and every motion clip are the base
+    /// file's, chosen by `rule` exactly as for that file alone; the parts
+    /// and images are the base file's and the part file's together. Refused
+    /// when the part file names no base, when the base file holds no single
+    /// rig, or when a part of the look repeats a part name of its base.
+    pub fn load_owned_assembled(
+        root: &std::path::Path,
+        relative: &std::path::Path,
+        rule: AssembledRule,
+    ) -> Result<Self, CharacterError> {
+        let root = root.canonicalize()?;
+        let look = Self::read_owned(&root, relative)?;
+        let (_, base) =
+            Self::base_of(&root, &look)?.ok_or(CharacterError::Invalid("not an assembled look"))?;
+        let (bytes, skeleton) = Self::read_one_rig(&root, std::path::Path::new(&base))?;
+        let defeat = match rule {
+            AssembledRule::Owned => Defeat::Clip,
+            AssembledRule::Stationary => Defeat::Stationary,
+            AssembledRule::HiddenDefeat => Defeat::HiddenIdle,
+            AssembledRule::Layered => Defeat::Layered,
+            AssembledRule::BattleStance => Defeat::BattleStance,
+            AssembledRule::DeathOverlay => Defeat::DeathOverlay,
+        };
+        Self::assemble_with(&bytes, Some(&look), skeleton, None, false, false, defeat)
+    }
+    /// An owned DAT under the canonical `root` (bounded size).
+    fn read_owned(
+        root: &std::path::Path,
+        relative: &std::path::Path,
+    ) -> Result<Vec<u8>, CharacterError> {
+        let path = root.join(relative).canonicalize()?;
+        if !path.starts_with(root)
+            || !(64..=16 * 1024 * 1024).contains(&std::fs::metadata(&path)?.len())
+        {
+            return Err(CharacterError::Invalid("owned creature path or size"));
+        }
+        Ok(std::fs::read(path)?)
+    }
     fn assemble_candidate(
         bytes: &[u8],
+        skeleton: formats::skeleton::Skeleton,
+        expected_bones: Option<usize>,
+        complementary_death: bool,
+        interactable: bool,
+        defeat: Defeat,
+    ) -> Result<Self, CharacterError> {
+        Self::assemble_with(
+            bytes,
+            None,
+            skeleton,
+            expected_bones,
+            complementary_death,
+            interactable,
+            defeat,
+        )
+    }
+    /// `bytes` gives the rig, the clips, parts and images; `look` (an
+    /// assembled look's part file) adds its parts and images.
+    #[allow(clippy::too_many_arguments)]
+    fn assemble_with(
+        bytes: &[u8],
+        look: Option<&[u8]>,
         skeleton: formats::skeleton::Skeleton,
         expected_bones: Option<usize>,
         complementary_death: bool,
@@ -464,7 +580,19 @@ impl Creature {
         if expected_bones.is_some_and(|expected| expected != bones) {
             return Err(CharacterError::Invalid("expected observed creature rig"));
         }
-        let parts = formats::skinned::collect(bytes)?;
+        let mut parts = formats::skinned::collect(bytes)?;
+        if let Some(look) = look {
+            let added = formats::skinned::collect(look)?;
+            if added
+                .iter()
+                .any(|part| parts.iter().any(|base| base.tag == part.tag))
+            {
+                return Err(CharacterError::Invalid(
+                    "assembled look repeats a part of its base",
+                ));
+            }
+            parts.extend(added);
+        }
         if parts.is_empty() {
             return Err(CharacterError::Invalid("creature has no mesh"));
         }
@@ -654,7 +782,11 @@ impl Creature {
             merge_complementary(&mut clips[death[0]], &extra, bones)?;
         }
         let mut images = Vec::new();
-        for texture in formats::texture::textures(bytes)? {
+        let mut textures = formats::texture::textures(bytes)?;
+        if let Some(look) = look {
+            textures.extend(formats::texture::textures(look)?);
+        }
+        for texture in textures {
             let image = engine::surface::RgbaImage {
                 width: texture.width,
                 height: texture.height,

@@ -514,6 +514,36 @@ fn probe(owned: &Path, models: &[&str]) -> Result<(), String> {
         ];
         let mut errors = Vec::new();
         let mut done = false;
+        // An assembled look (a part file with no rig of its own) is tried
+        // on the base model its `init` routine names.
+        match Creature::assembled_base(&root, Path::new(&relative)) {
+            Ok(Some((base, base_file))) => {
+                for rule in monster_models::ASSEMBLED_RULES {
+                    let export = monster_models::Export::Assembled(rule);
+                    match export.load(&root, Path::new(&relative)) {
+                        Ok(c) => {
+                            println!(
+                                "PROBE\t{model}\t{relative}\t{}\t{:016x}\tbase={base} {base_file}\tparts={parts}\ttextures={textures}",
+                                export.name(),
+                                c.identity()?,
+                            );
+                            done = true;
+                            break;
+                        }
+                        Err(e) => errors.push(format!("{}: {e}", export.name())),
+                    }
+                }
+                if !done {
+                    println!(
+                        "FAIL\t{model}\t{relative}\tbase={base} {base_file}\t{}",
+                        errors.join("; ")
+                    );
+                }
+                continue;
+            }
+            Ok(None) => {}
+            Err(e) => errors.push(format!("assembled: {e}")),
+        }
         for (export, load) in attempts {
             match load(&root, Path::new(&relative)) {
                 Ok(c) => {

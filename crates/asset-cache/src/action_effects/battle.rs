@@ -333,7 +333,31 @@ pub fn bake(root: &Path, owner: Owner, routine: usize) -> Result<(Entry, Vec<Ski
             // holds its `ati*`, `damg`, `dead` ... (slot 1300 + id there is
             // an effect layer without them, and without a skeleton).
             let bytes = owned.load(formats::ftable::model_slot(model))?;
-            (bytes.clone(), bytes, Vec::new())
+            // An assembled look (`formats::assembly`) has no rig of its
+            // own: its base model's file is the actor's model file (rig and
+            // semantic points). The routine is the look file's when it
+            // holds one of that name (the Trolls' and Qutrubs'), else the
+            // base file's (the Mamool Ja's, Lamiae's and automatons').
+            let base = if formats::skeleton::collect(&bytes)
+                .map_err(|e| e.to_string())?
+                .is_empty()
+            {
+                formats::assembly::base_model(&bytes).map_err(|e| e.to_string())?
+            } else {
+                None
+            };
+            match base {
+                Some(base) => {
+                    let movement = owned.load(formats::ftable::model_slot(base))?;
+                    let holds = formats::rom::walk_chunks(&bytes)
+                        .map_err(|e| e.to_string())?
+                        .iter()
+                        .any(|r| r.declared & 0x7f == 7 && r.tag == name);
+                    let own = if holds { bytes } else { movement.clone() };
+                    (own, movement, Vec::new())
+                }
+                None => (bytes.clone(), bytes, Vec::new()),
+            }
         }
         Owner::Pc(race, weapon) => {
             // re723: a PC's counter is its battle file's, as its swings.
@@ -696,6 +720,21 @@ mod tests {
             assert_eq!(creature_model(identity), Some(model));
         }
         assert_eq!(creature_model(0xece9905b1b42a547), Some(268));
+    }
+    /// Assembled looks (`formats::assembly`) take their rig's semantic
+    /// points from their base model's file, and each routine from the look's
+    /// own file (a Troll's, a Qutrub's) or else the base's (a Mamool Ja's, a
+    /// Lamia's, an automaton's).
+    #[test]
+    fn assembled_looks_have_their_battle_routines() {
+        let Some(root) = owned_root() else { return };
+        for model in [1609u16, 1653, 1685, 1733, 1977] {
+            for routine in [SWING[0], DAMAGE, HIT, DEATH] {
+                let (entry, _) = bake(&root, Owner::Creature(model), routine)
+                    .unwrap_or_else(|e| panic!("{model} {routine}: {e}"));
+                assert!(!entry.points.is_empty(), "{model}");
+            }
+        }
     }
     /// re765: re756's LandSandBoat species (the `species` bake set) own
     /// their melee routines: the swing with its voice, the target's pain

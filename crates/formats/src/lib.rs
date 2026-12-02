@@ -15,6 +15,7 @@
 //! - `TextureContainer.dat`-style files — DXT/DDS texture containers
 
 pub mod armor;
+pub mod assembly;
 pub mod audio;
 pub mod battle_message;
 pub mod bgw;

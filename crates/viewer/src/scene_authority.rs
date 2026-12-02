@@ -45,7 +45,7 @@ fn stationary(id: u32, name: &str) -> bool {
         name,
         asset_cache::monster_models::field_model(id),
     )
-    .is_some_and(|r| r.export == asset_cache::monster_models::Export::OwnedStationary)
+    .is_some_and(|r| r.export.stationary())
 }
 
 /// re749: `FFXI_FIELD_ROAM=1` (session configuration, never save data):

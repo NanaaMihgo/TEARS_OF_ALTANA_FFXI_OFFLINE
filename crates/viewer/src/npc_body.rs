@@ -373,7 +373,7 @@ pub fn hide_defeated(id: u32, name: &str) -> bool {
         name,
         asset_cache::monster_models::field_model(id),
     )
-    .is_some_and(|r| r.export == asset_cache::monster_models::Export::OwnedHiddenDefeat)
+    .is_some_and(|r| r.export.hidden_defeat())
 }
 
 /// Optional bounded motion/primary-alpha sidecar. Missing or invalid data

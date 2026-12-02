@@ -584,9 +584,9 @@
 # six spots are steps in their order.
 # Puppetmaster Blues (ENGINE-AUTHORED): its battlefield is one Valkeng that
 # stands while wanted where the engine's Talacca Cove is entered (a spot chosen
-# on the owned floor), not inside a battlefield. Valkeng's own automaton body
-# (LandSandBoat look model 1977) is assembled from parts and has no single rig
-# the engine converts, so it is drawn with the doll rig (model 304).
+# on the owned floor), not inside a battlefield. Valkeng is drawn with its own
+# automaton body (LandSandBoat look model 1977, an assembled look: the
+# Harlequin head and frame on the Harlequin rig, base model 1976).
 # Summoner's quests (ENGINE-AUTHORED): each battlefield is one of its monsters
 # (Galgalim, a Dryad, a Lightning Gremlin, Ogmios), standing while wanted just
 # inside its Cloister's entrance (spots chosen on the owned floor), not inside

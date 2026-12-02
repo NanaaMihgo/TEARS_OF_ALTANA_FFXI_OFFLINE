@@ -29,6 +29,15 @@ The main groups:
 
 Many bakes also have a `check` mode that validates a cache they wrote.
 
+`monster_models probe <install> <model>...` tries each export on a monster
+model and prints the one that converts with its fingerprint, the value a
+row of `crates/asset-cache/src/monster_models.tsv` records. A model whose
+file has parts but no rig of its own (an assembled look, such as the
+Mamool Ja's 1609) is tried with the `assembled-*` exports on the rig of
+the base model its file names, and the line shows that base.
+`bake_battle_effects` reads such a look's routines from its own file, or
+else from its base model's.
+
 ## Viewer modes
 
 `viewer --help` lists every mode. The main ones:
