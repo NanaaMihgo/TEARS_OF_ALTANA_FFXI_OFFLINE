@@ -1362,3 +1362,4 @@ lsb-model:2943	lucani	2943	ROM/345/111.DAT	owned	1.00	4a7ac01d5e7d1593	medium	La
 lsb-model:2945	mantid	2945	ROM/349/10.DAT	owned	1.00	4562fb3141826184	medium	LandSandBoat pool look model 2945 (mantid; Territorial Mantis); owned 61-bone rig
 lsb-model:2946	naraka	2946	ROM/349/11.DAT	owned	1.00	c156a7477ccb36dd	medium	LandSandBoat pool look model 2946 (naraka; Perfervid Naraka); owned 118-bone rig
 lsb-model:1811	poroggo	1811	ROM4/12/109.DAT	owned	1.00	0e365300c9334e99	medium	LandSandBoat pool look model 1811 (poroggo; Wretched Poroggo); owned 98-bone rig
+entity:010aa002	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	Fenrir Prime, the monster of a quest of several steps (quest:2:9; world_core::quest_log); LandSandBoat pool look model 792

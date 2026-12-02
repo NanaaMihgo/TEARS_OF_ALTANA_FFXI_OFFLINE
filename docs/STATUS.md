@@ -355,7 +355,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quest log. Not played. The Voracious Resurgence is newer than the
   reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (317 of about
+  them, but few of the original town quests can be played yet (324 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out; ten of Abyssea's twenty carried quests are counted,
@@ -482,7 +482,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   pass the build's checks but have not been played: their doors, levers
   and inner gates are not set up, they have no treasure chests, notorious
   monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
-  empty. The Cloisters of Tremors, Gales, Storms and Frost are in the
+  empty (The Moonlit Path's Fenrir Prime stands there while wanted, not
+  yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
   catalog, linked by their zone lines, with no battlefields (the
   monsters of Summoner's artifact quests and the avatar trials' primes
   stand in them while wanted); they pass

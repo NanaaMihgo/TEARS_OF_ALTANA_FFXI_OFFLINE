@@ -1648,7 +1648,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 393);
+        assert_eq!(ql::chains().len(), 400);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is
@@ -1687,5 +1687,154 @@ mod tests {
         let mut other = host(234);
         other.restore(cp).unwrap();
         assert_eq!(other.state.quest_log, h.state.quest_log);
+    }
+
+    /// Marks completed every quest of the table but `keep` (a person who
+    /// begins several quests then begins the one under test).
+    fn others_done(s: &mut State, keep: &[(u8, u16)]) {
+        for c in ql::chains() {
+            if !keep.contains(&(c.log, c.id)) {
+                s.quest_log.mark(c.log, c.id, ql::Status::Completed);
+            }
+        }
+    }
+
+    /// The serpent generals (Aht Urhgan 44-46): Ode to the Serpents begins
+    /// after Saga of the Skyserpent; When the Bow Breaks and Fist of the
+    /// People begin only while it is under way (`begun`), and Fari-Wari
+    /// closes it once both are completed (`tally`). Their items come from
+    /// the Auction House's quest-supply rule.
+    #[test]
+    fn the_serpent_generals_count_two_quests_begun_under_the_ode() {
+        use crate::inventory::Item;
+        let mut h = host(238);
+        let s = &mut h.state;
+        let fari = resident(50, "Fari-Wari");
+        let gaweesh = resident(48, "Gaweesh");
+        let talhaal = resident(48, "Talhaal");
+        let tower = ql::points()
+            .iter()
+            .find(|p| p.zone == 51 && p.name == "Giwahb Watchtower")
+            .unwrap()
+            .id;
+        let leypoint = ql::points()
+            .iter()
+            .find(|p| p.zone == 51 && p.name == "Leypoint")
+            .unwrap()
+            .id;
+        for item in [
+            Item::RustyMedal,
+            Item::FrayedArrow,
+            Item::TuftOfColorfulHair,
+        ] {
+            assert!(crate::lsb_shops::quest_supply(item), "{item:?}");
+        }
+        // The other quests these people begin are out of the way.
+        others_done(s, &[(6, 44), (6, 45), (6, 46), (6, 47), (6, 48)]);
+        // Gaweesh and Talhaal have nothing to begin before the Ode.
+        assert!(!chain_talk(s, 48, "Gaweesh", gaweesh));
+        assert!(!chain_talk(s, 48, "Talhaal", talhaal));
+        assert!(chain_talk(s, 50, "Fari-Wari", fari));
+        assert_eq!(s.quest_log.status(6, 44), ql::Status::Accepted);
+        assert!(!chain_talk(s, 50, "Fari-Wari", fari), "neither general yet");
+        assert!(chain_talk(s, 48, "Gaweesh", gaweesh));
+        assert!(chain_talk(s, 48, "Talhaal", talhaal));
+        assert_eq!(
+            (s.quest_log.status(6, 45), s.quest_log.status(6, 46)),
+            (ql::Status::Accepted, ql::Status::Accepted)
+        );
+        // Fari-Wari's scene of the Fist comes before the Leypoint.
+        assert!(s.craft_give(2461, 1) && s.craft_give(2462, 1));
+        assert!(!chain_talk(s, 51, "Leypoint", leypoint));
+        assert!(chain_talk(s, 50, "Fari-Wari", fari));
+        assert_eq!(s.quest_log.status(6, 44), ql::Status::Accepted);
+        assert!(chain_talk(s, 51, "Giwahb Watchtower", tower));
+        assert_eq!(s.quest_log.status(6, 45), ql::Status::Completed);
+        assert!(!chain_talk(s, 50, "Fari-Wari", fari), "one of two");
+        assert!(chain_talk(s, 51, "Leypoint", leypoint));
+        assert_eq!(s.quest_log.status(6, 46), ql::Status::Completed);
+        assert_eq!((s.craft_held(2461), s.craft_held(2462)), (0, 0));
+        assert!(s.titles.has(507) && s.titles.has(508));
+        assert!(chain_talk(s, 50, "Fari-Wari", fari));
+        assert_eq!(s.quest_log.status(6, 44), ql::Status::Completed);
+        assert_eq!(s.craft_held(2187), 1, "Imperial Gold Piece");
+        // Soothing Waters follows; its Fari-Wari steps play no scene (they
+        // are on Whitegate's second table).
+        assert!(chain_talk(s, 50, "Fari-Wari", fari));
+        assert_eq!(s.quest_log.status(6, 47), ql::Status::Accepted);
+        assert!(s
+            .resident_talk
+            .is_none_or(|c| !matches!(c.show, Show::Event { event: 894, .. })));
+        // Embers of His Past's Mount Zhayolm steps wait for dusk.
+        let embers = ql::chain(6, 48).unwrap();
+        assert!(embers.steps[1].arrive && embers.steps[2].dusk);
+        assert_eq!(embers.steps[5].gifts, vec![(2729, 1)]);
+        assert_eq!(embers.steps[6].trade, vec![(2729, 1)]);
+    }
+
+    /// The Moonlit Path (Windurst 9): Leepe-Hoppe's second scene waits for
+    /// the six avatar trials (`tally`), then Fenrir Prime stands in Full
+    /// Moon Fountain until defeated, and the last talk pays the gil choice.
+    #[test]
+    fn the_moonlit_path_waits_for_the_six_trials_and_fenrir() {
+        use crate::quest_spawns::Caller;
+        let moonlit = ql::chain(2, 9).unwrap();
+        let fenrir = moonlit.steps[2].monster.unwrap();
+        let spawn = crate::quest_spawns::spawn(fenrir).unwrap();
+        assert_eq!(
+            (spawn.zone, spawn.name.as_str(), spawn.caller),
+            (170, "Fenrir Prime", Caller::Quest(2, 9))
+        );
+        let mut h = host(238);
+        let leepe = resident(238, "Leepe-Hoppe");
+        let s = &mut h.state;
+        let trials = [(5, 12), (1, 61), (5, 133), (5, 194), (0, 59), (4, 27)];
+        let mut keep = trials.to_vec();
+        keep.push((2, 9));
+        others_done(s, &keep);
+        assert!(!chain_talk(s, 238, "Leepe-Hoppe", leepe), "fame");
+        s.quest_log.add_fame(2, u16::MAX);
+        assert!(chain_talk(s, 238, "Leepe-Hoppe", leepe));
+        assert_eq!(s.quest_log.status(2, 9), ql::Status::Accepted);
+        for (log, id) in &trials[..5] {
+            s.quest_log.mark(*log, *id, ql::Status::Completed);
+            assert!(!chain_talk(s, 238, "Leepe-Hoppe", leepe), "five of six");
+        }
+        s.quest_log.mark(4, 27, ql::Status::Completed);
+        assert!(chain_talk(s, 238, "Leepe-Hoppe", leepe));
+        assert_eq!(s.quest_log.chain_hunts(fenrir), Some(moonlit));
+        assert!(!chain_talk(s, 238, "Leepe-Hoppe", leepe), "Fenrir stands");
+        defeated(s, fenrir);
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 238, "Leepe-Hoppe", leepe));
+        assert_eq!(s.quest_log.status(2, 9), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil + 15_000);
+        assert!(s.titles.has(287), "Heir of the New Moon");
+    }
+
+    /// Fistful of Fury (Jeuno 41): Vola takes a Nue Fang, a Morbolger Vine
+    /// and a Dodo Skin; the vine comes from the quest-supply rule.
+    #[test]
+    fn fistful_of_fury_takes_three_notorious_monsters_items() {
+        let mut h = host(238);
+        let vola = resident(245, "Vola");
+        let s = &mut h.state;
+        assert!(crate::lsb_shops::quest_supply(
+            crate::inventory::Item::MorbolgerVine
+        ));
+        s.quest_log.add_fame(5, u16::MAX);
+        assert!(
+            !chain_talk(s, 245, "Vola", vola),
+            "needs Silence of the Rams"
+        );
+        s.quest_log.mark(1, 48, ql::Status::Completed);
+        assert!(chain_talk(s, 245, "Vola", vola));
+        assert_eq!(s.quest_log.status(3, 41), ql::Status::Accepted);
+        assert!(s.craft_give(1012, 1) && s.craft_give(1013, 1));
+        assert!(!chain_talk(s, 245, "Vola", vola), "two of three");
+        assert!(s.craft_give(1014, 1));
+        assert!(chain_talk(s, 245, "Vola", vola));
+        assert_eq!(s.quest_log.status(3, 41), ql::Status::Completed);
+        assert!(s.titles.has(163), "Brown Belt");
     }
 }

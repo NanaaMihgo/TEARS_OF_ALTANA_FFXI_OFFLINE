@@ -350,6 +350,11 @@
 # scripts/quests/ahtUrhgan/Two_Horn_the_Savage.lua, Saga_of_the_Skyserpent.lua and
 # The_Prince_and_the_Hopper.lua, scripts/quests/crystalWar/The_Lost_Book.lua,
 # scripts/quests/ahtUrhgan/Two_Horn_the_Savage.lua,
+# scripts/quests/ahtUrhgan/Ode_to_the_Serpents.lua, When_the_Bow_Breaks.lua,
+# Fist_of_the_People.lua, Soothing_Waters.lua and Embers_of_His_Past.lua,
+# The Moonlit Path's NPC script (scripts/zones/Windurst_Waters/npcs/Leepe-Hoppe.lua) and its
+# battlefield's monster (scripts/battlefields/Full_Moon_Fountain/moonlit_path.lua),
+# Fistful of Fury's NPC script (scripts/zones/Lower_Jeuno/npcs/Vola.lua),
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1742,6 +1747,61 @@
 # Death and Rebirth's script does. A quest flagged on another's completion is accepted
 # here when its first step is taken. Every event was run with event_run (the build's
 # events.cache) and ends (PASS).
+# The serpent generals of Aht Urhgan after Saga of the Skyserpent (written by hand from
+# their scripts; ENGINE-AUTHORED). Ode to the Serpents: Fari-Wari's 882 begins it; his 883
+# completes it once When the Bow Breaks and Fist of the People are both completed (a tally
+# row; his reminder 891 is left out); Biyaada's Letter (a key item that only tracks
+# progress) is not kept. When the Bow Breaks and Fist of the People begin only while Ode
+# to the Serpents is under way (a begun row): Gaweesh's 280, then the Frayed Arrow (2462)
+# traded at the Giwahb Watchtower (512); Talhaal's 282, Fari-Wari's 884, then the Rusty
+# Medal (2461) traded at the Leypoint (511). Soothing Waters: Fari-Wari, Eunheem and Nadeey
+# (894, 895, 896), Mihli Aliapoh's 289, the Tuft of Colorful Hair (2463) traded at the ???
+# of Aydeewa Subterrane (qm10, 34) and Fari-Wari (897). Embers of His Past: Fari-Wari
+# (916), arriving in Wajaom Woodlands (16), the Sprightly Footsteps (15) and the Withered
+# Petals (16) of Mount Zhayolm at dusk, the Hydrangea (2729) traded to Fari-Wari (918),
+# arriving in Wajaom again (18), which hands the Hydrangea back, the Hydrangea traded at
+# the Withered Petals at dusk (17) and Fari-Wari (920). Fari-Wari's, Eunheem's and
+# Nadeey's scenes of these quests (894-897, 916, 918, 920) are on Whitegate's second event
+# table (LandSandBoat's text_table 0), which a quest step cannot name, so those steps play
+# no scene: the talk is the step. LandSandBoat plays Wajaom's 17 and 19 at once after 16
+# and 18 (it puts the player back into the zone) and Mount Zhayolm's 18 at once after 17;
+# an arrival or a step plays one scene, so 17, 19 and Zhayolm's 18 are left out. The
+# teleports to Wajaom and back to Whitegate are not kept: the player walks. LandSandBoat's
+# dusk is 18:00 to 6:59; the table's dusk is 18:00 to 5:00. The 500 Imperial Standing of
+# each of the four last quests and Embers' Mercenary Camp Entry Slip are left out (the
+# engine keeps no Imperial Standing; the slip is no item it has). The four quest items
+# (Frayed Arrow, Rusty Medal, Tuft of Colorful Hair, Hydrangea) are catalog items stocked
+# by the Auction House's quest-supply rule; in LandSandBoat the first three drop from
+# Aht Urhgan Attercops, Wajaom Tigers and Mount Zhayolm monsters, whose drop lists the
+# engine does not carry yet. Ode, Soothing Waters and Embers pay the Imperial Gold Piece
+# (2187); the titles are the scripts' (Galeserpent Guardian, Stoneserpent Shocktrooper,
+# Springserpent Sentry, Flameserpent Facilitator).
+# The Moonlit Path (written by hand from Leepe-Hoppe's script; ENGINE-AUTHORED): Leepe-Hoppe's
+# 842 begins it; his 844 follows once the six avatar trials (Trial by Fire, Earth, Water,
+# Wind, Ice and Lightning) are completed (a tally row: the trials here keep no Whisper key
+# items, so their completion stands for the six whispers; the Moon Bauble and Whisper of
+# the Moon key items only track progress and are not kept). The Full Moon Fountain
+# battlefield is its monster, Fenrir Prime (LandSandBoat's second-arena spawn and look; the
+# first-arena id is the Fenrir of the Windurst mission Moon Reading; level 80 capped at the
+# engine's 75), standing while wanted about six yalms from the
+# area's arrival spot toward the Moon Spiral; its defeat is the hunt step. The battlefield,
+# its time limit, party size and its two other arenas are left out. LandSandBoat asks for
+# San d'Oria and Bastok fame 6 and Norg fame 4 besides Windurst fame 6; a quest row holds
+# one fame condition, so only Windurst's is asked. The closing scene (846) is a choice of
+# Fenrir's items, 15,000 gil or the pact; none of the items is an engine item and the pact
+# is not kept, so the quest pays the gil choice with 30 Windurst fame and the Heir of the
+# New Moon title. Its default pick never ends in event_run, so, as for the avatar trials,
+# the closing step carries no event. The repeat fights after a Japanese day, the reminders
+# (843, 845) and the Dark Mana Orb of a Windurst rank 10 character are left out.
+# Every other event was run with event_run against the build's events.cache and ends.
+# Fistful of Fury (written by hand from Vola's script; ENGINE-AUTHORED): Vola's 216 begins
+# it once Silence of the Rams is completed, at Norg fame 3; the Nue Fang, the Morbolger Vine
+# and the Dodo Skin traded to her complete it (213). The Morbolger Vine (1013) is a catalog
+# item stocked by the Auction House's quest-supply rule (in LandSandBoat a notorious
+# monster drops it, which the engine does not place). It pays 125 Norg fame and the Brown
+# Belt title; the Brown Belt itself (13202) is no item the engine has and is left out, which
+# also leaves Beat Around the Bushin (its last trade) uncarried. Vola's reminder (215) is
+# left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -4137,3 +4197,45 @@ step	246	Joachim	343	-	any
 tally	9	8:163 8:164 8:165 8:172 8:173 8:174 8:176 8:177 8:178
 arrive	251	7
 dusk
+quest	6	44	Ode to the Serpents	0	-	6:43	0	-	0	-	2187	-
+step	50	Fari-Wari	882	-	any
+step	50	Fari-Wari	883	-	any
+tally	2	6:45 6:46
+quest	6	45	When the Bow Breaks	0	-	-	0	-	0	507	-	-
+begun	6:44
+step	48	Gaweesh	280	-	any
+step	51	Giwahb_Watchtower	512	2462x1	any
+quest	6	46	Fist of the People	0	-	-	0	-	0	508	-	-
+begun	6:44
+step	48	Talhaal	282	-	any
+step	50	Fari-Wari	884	-	any
+step	51	Leypoint	511	2461x1	any
+quest	6	47	Soothing Waters	0	-	6:44	0	-	0	532	2187	-
+step	50	Fari-Wari	-	-	any
+step	50	Eunheem	-	-	any
+step	50	Nadeey	-	-	any
+step	48	Mihli_Aliapoh	289	-	any
+step	68	qm10	34	2463x1	any
+step	50	Fari-Wari	-	-	any
+quest	6	48	Embers of His Past	0	-	6:47	0	-	0	603	2187	-
+step	50	Fari-Wari	-	-	any
+arrive	51	16
+step	61	Sprightly_Footsteps	15	-	any
+dusk
+step	61	Withered_Petals	16	-	any
+dusk
+step	50	Fari-Wari	-	2729x1	any
+arrive	51	18
+gift	2729x1
+step	61	Withered_Petals	17	2729x1	any
+dusk
+step	50	Fari-Wari	-	-	any
+quest	2	9	The Moonlit Path	0	2:6	-	15000	2	30	287	-	-
+step	238	Leepe-Hoppe	842	-	any	0,1125
+step	238	Leepe-Hoppe	844	-	any	0,1125,334
+tally	6	5:12 1:61 5:133 5:194 0:59 4:27
+hunt	170	Fenrir_Prime	17473538
+step	238	Leepe-Hoppe	-	-	any
+quest	3	41	Fistful of Fury	0	5:3	1:48	0	5	125	163	-	-
+step	245	Vola	216	-	any
+step	245	Vola	213	1012x1 1013x1 1014x1	any

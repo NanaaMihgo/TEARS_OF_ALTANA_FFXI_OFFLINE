@@ -60,6 +60,10 @@
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # Rhapsodies of Vana'diel's Set Free items (9082, 9083; world_core::rov) added from item_basic
 # at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
+# The serpent generals' quest items and Fistful of Fury's Morbolger Vine (Rusty Medal,
+# Frayed Arrow, Tuft of Colorful Hair, Hydrangea, Morbolger Vine: 2461-2463, 2729, 1013;
+# world_core::quest_log) added from item_basic at LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 129	imperial_standard	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 181	san_dorian_flag	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 489	broken_lu_shangs_fishing_rod	1	0	MYSTERY_BOX,NOSALE	47	-	-	-	-
@@ -237,6 +241,7 @@
 959	dahlia	12	30	MYSTERY_BOX	44	-	-	-	-
 969	ten_of_cups_card	1	589	MYSTERY_BOX,RARE	36	-	-	-	-
 1012	nue_fang	1	1300	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
+1013	morbolger_vine	1	1300	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
 1014	dodo_skin	1	1300	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
 1015	sand_bat_fang	12	78	MYSTERY_BOX	42	-	-	-	-
 1016	remi_shell	12	10	MYSTERY_BOX	42	-	-	-	-
@@ -563,6 +568,9 @@
 2412	hammermill	12	312	MYSTERY_BOX	61	-	-	-	-
 2413	coiler	12	519	MYSTERY_BOX	61	-	-	-	-
 2414	steam_jacket	12	519	MYSTERY_BOX	61	-	-	-	-
+2461	rusty_medal	1	318	MYSTERY_BOX,RARE	46	-	-	-	-
+2462	frayed_arrow	1	308	MYSTERY_BOX,RARE	46	-	-	-	-
+2463	tuft_of_colorful_hair	1	266	MYSTERY_BOX,RARE	46	-	-	-	-
 2490	forbidden_key	99	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
 2504	heavy_quadav_chestplate	12	0	MYSTERY_BOX,NOSALE	50	-	-	-	-
 2505	heavy_quadav_backplate	12	0	MYSTERY_BOX,NOSALE	50	-	-	-	-
@@ -598,6 +606,7 @@
 2680	beech_strongbox	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 2685	willow_strongbox	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 2728	cernunnos_bulb	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+2729	hydrangea	12	25	MYSTERY_BOX	44	-	-	-	-
 2740	seedspall_lux	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 2741	seedspall_luna	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 2742	seedspall_astrum	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
