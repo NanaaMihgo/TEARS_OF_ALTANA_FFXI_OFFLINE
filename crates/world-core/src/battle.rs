@@ -459,6 +459,8 @@ pub enum Kind {
     Sky(crate::sky::Log),
     /// The Sea's ??? and called monsters (`crate::sea`).
     Sea(crate::sea::Log),
+    /// Limbus: the cards and the Cosmo-Cleanse (`crate::limbus`).
+    Limbus(crate::limbus::Log),
     /// Abyssea's ??? and called notorious monsters (`crate::abyssea_nms`).
     AbysseaNm(crate::abyssea_nms::Log),
     /// Dynamis: the unlock, the hourglass, the hour and the ejection
@@ -1062,6 +1064,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Rhapsodies(log) => log.text(),
             Self::Sky(log) => log.text(),
             Self::Sea(log) => log.text(),
+            Self::Limbus(log) => log.text(),
             Self::AbysseaNm(log) => log.text(),
             Self::Dynamis(event) => event.text(),
             Self::WingsMission(id) => {

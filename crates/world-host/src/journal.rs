@@ -120,6 +120,11 @@ const _: () = assert!(ADOULIN_JOURNAL_VERSION != crate::presentation::JOURNAL_VE
 /// beside them. Builds before re823 refuse it.
 const TRUST_JOURNAL_VERSION: u32 = 148;
 const _: () = assert!(TRUST_JOURNAL_VERSION != crate::presentation::JOURNAL_VERSION);
+/// Field spawn revision 28: conditional journal149 introduces AXT2 save167
+/// records (a population above 384 actors) and permits every older frame
+/// beside them. Builds before revision 28 refuse it.
+const WIDE_AREA_JOURNAL_VERSION: u32 = 149;
+const _: () = assert!(WIDE_AREA_JOURNAL_VERSION != crate::presentation::JOURNAL_VERSION);
 const _: () = assert!(WINDURST_CHARGE_JOURNAL_VERSION != crate::presentation::JOURNAL_VERSION);
 const _: () = assert!(WINDURST_EXPERIMENT_JOURNAL_VERSION != crate::presentation::JOURNAL_VERSION);
 const MIXED_MAX_BYTES: usize = HEADER
@@ -4895,6 +4900,12 @@ impl Journal {
             .chain(self.active_instance.iter().map(Box::as_ref))
             .any(|record| record.trust.used())
     }
+    fn wide_area_used(&self) -> bool {
+        self.records
+            .iter()
+            .chain(self.active_instance.iter().map(Box::as_ref))
+            .any(|record| record.actors_extended2())
+    }
     fn expansion_spells_used(&self) -> bool {
         self.records
             .iter()
@@ -4956,7 +4967,9 @@ impl Journal {
         }
         let mut bytes = vec![0; HEADER];
         bytes[..8].copy_from_slice(MAGIC);
-        let version = if self.trust_used() {
+        let version = if self.wide_area_used() {
+            WIDE_AREA_JOURNAL_VERSION
+        } else if self.trust_used() {
             TRUST_JOURNAL_VERSION
         } else if self.soa_used() {
             ADOULIN_JOURNAL_VERSION
@@ -5018,7 +5031,8 @@ impl Journal {
         Ok(bytes)
     }
     fn decode_mixed(bytes: &[u8]) -> Result<Self, String> {
-        let tru = bytes.len() >= 12 && bytes[8..12] == TRUST_JOURNAL_VERSION.to_le_bytes();
+        let wide = bytes.len() >= 12 && bytes[8..12] == WIDE_AREA_JOURNAL_VERSION.to_le_bytes();
+        let tru = wide || bytes.len() >= 12 && bytes[8..12] == TRUST_JOURNAL_VERSION.to_le_bytes();
         let soa = tru || bytes.len() >= 12 && bytes[8..12] == ADOULIN_JOURNAL_VERSION.to_le_bytes();
         let aya = soa || bytes.len() >= 12 && bytes[8..12] == ATMA_JOURNAL_VERSION.to_le_bytes();
         let ays = aya || bytes.len() >= 12 && bytes[8..12] == ABYSSEA_JOURNAL_VERSION.to_le_bytes();
@@ -5079,6 +5093,7 @@ impl Journal {
                     || aya && v == crate::save::ATMA_SAVE_VERSION
                     || soa && v == crate::save::ADOULIN_SAVE_VERSION
                     || tru && v == crate::save::TRUST_SAVE_VERSION
+                    || wide && v == crate::save::WIDE_AREA_SAVE_VERSION
             }) {
                 return Err("Journal129 requires save144 or save145 records".into());
             }
@@ -5992,7 +6007,8 @@ impl Journal {
                 || bytes[8..12] == ABYSSEA_JOURNAL_VERSION.to_le_bytes()
                 || bytes[8..12] == ATMA_JOURNAL_VERSION.to_le_bytes()
                 || bytes[8..12] == ADOULIN_JOURNAL_VERSION.to_le_bytes()
-                || bytes[8..12] == TRUST_JOURNAL_VERSION.to_le_bytes())
+                || bytes[8..12] == TRUST_JOURNAL_VERSION.to_le_bytes()
+                || bytes[8..12] == WIDE_AREA_JOURNAL_VERSION.to_le_bytes())
         {
             return Self::decode_mixed(bytes);
         }
@@ -19724,6 +19740,9 @@ mod regional_migration_tests;
 #[cfg(test)]
 #[path = "retail_merit_save_tests.rs"]
 mod retail_merit_save_tests;
+#[cfg(test)]
+#[path = "wide_area_save_tests.rs"]
+mod wide_area_save_tests;
 #[cfg(test)]
 #[path = "wings_save_tests.rs"]
 mod wings_save_tests;

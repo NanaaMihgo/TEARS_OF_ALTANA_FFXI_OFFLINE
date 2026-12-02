@@ -1737,6 +1737,20 @@ fn a_save_made_at_revision_twenty_six_continues_in_the_level99_areas_revision_tw
     }
 }
 
+/// Field spawn revision 28 grows Al'Taieu, The Garden of Ru'Hmet and The
+/// Shrine of Ru'Avitau by the spawns the old bound left out: saves made
+/// there at revision 27 are grown by the same upgrade. Al'Taieu's and the
+/// Garden's grown populations pass AXT1's 384 rows, so their grown records
+/// are save167s (AXT2) in a journal149.
+#[test]
+fn a_save_made_at_revision_twenty_seven_continues_in_the_areas_revision_twenty_eight_grew() {
+    for zone in [33u16, 35, 178] {
+        let grew = world_core::field_spawns::zone_spawns(zone).any(|s| s.revision == 28);
+        assert!(grew, "{zone}");
+        grown_record_continues(zone, 27, &format!("field28-continue-{zone}"));
+    }
+}
+
 /// Save a character in `zone` as field spawn revision `saved_at` left it,
 /// grow the record by the journal's field spawn upgrade and continue in the
 /// area every revision fills.

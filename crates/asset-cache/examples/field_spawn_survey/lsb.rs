@@ -122,8 +122,12 @@ pub fn region_roam(t: &Tables, regions: &Regions, lsb: u32, home: Vec3) -> Optio
 
 /// The most ordinary spawns a zone gains from LandSandBoat (re752: 64;
 /// re756: 96; re772: 288, bounded by the area's actor room under the
-/// 384-actor bound, `world_core::area::MAX_ACTORS`).
-pub const MAX_ADDED: usize = 288;
+/// 384-actor bound, `world_core::area::MAX_ACTORS`). Revision 28: 448, under
+/// the 512-actor bound (64 short of it, as 288 was 96 short of 384: the
+/// area's own actors, its conditional spawns and the room the authority
+/// keeps for called monsters); only the revision's zones gain rows, so no
+/// earlier zone's released rows change.
+pub const MAX_ADDED: usize = 448;
 
 /// re778: when not empty, the models whose spawns the current revision
 /// adds, and only theirs (revision 6: the gnat 2012, rigged by the
@@ -181,8 +185,11 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// monsters whose drops call the ???' notorious monsters,
 /// `world_core::abyssea_nms`), every earlier row kept. Revision 27: the
 /// level-99 areas Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima (new in the
-/// catalog; `world_core::level99_areas`).
-pub const REVISION_ZONES: &[u16] = &[288, 289, 291];
+/// catalog; `world_core::level99_areas`). Revision 28: Al'Taieu, The Garden
+/// of Ru'Hmet and The Shrine of Ru'Avitau again, for the spawns the bound of
+/// 288 ordinary spawns left out (the bound is 448 now, under the 512-actor
+/// area bound), every earlier row kept.
+pub const REVISION_ZONES: &[u16] = &[33, 35, 178];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

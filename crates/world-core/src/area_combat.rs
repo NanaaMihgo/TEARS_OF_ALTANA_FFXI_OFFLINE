@@ -68,8 +68,12 @@ pub const LOTTERY_WAIT: u32 = 1;
 /// The frozen inline extent (the first [`crate::area::LEGACY_ACTORS`] rows).
 pub const RECORD_SIZE: usize = 16 + crate::area::LEGACY_ACTORS * 8;
 /// re772: the rows beyond the inline ones, carried by the actor extension
-/// record (`crate::actor_extension`) of save155.
-pub const OVERFLOW_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::LEGACY_ACTORS) * 8;
+/// record (`crate::actor_extension`) of save155, up to
+/// [`crate::area::EXTENSION_ACTORS`].
+pub const OVERFLOW_SIZE: usize = (crate::area::EXTENSION_ACTORS - crate::area::LEGACY_ACTORS) * 8;
+/// Field spawn revision 28: the rows beyond [`crate::area::EXTENSION_ACTORS`],
+/// carried by the second actor extension record (AXT2) of save167.
+pub const OVERFLOW2_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::EXTENSION_ACTORS) * 8;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Record {
@@ -435,25 +439,42 @@ impl Population {
     /// [`Self::extended`]).
     pub fn encode_overflow(&self) -> [u8; OVERFLOW_SIZE] {
         let mut bytes = [0; OVERFLOW_SIZE];
+        self.encode_rows(crate::area::LEGACY_ACTORS, &mut bytes);
+        bytes
+    }
+    /// Revision 28: whether this population needs the second actor extension
+    /// record (more rows than AXT1 reaches).
+    pub fn extended2(&self) -> bool {
+        self.count > crate::area::EXTENSION_ACTORS
+    }
+    /// Revision 28: the rows beyond AXT1 (all zero unless [`Self::extended2`]).
+    pub fn encode_overflow2(&self) -> [u8; OVERFLOW2_SIZE] {
+        let mut bytes = [0; OVERFLOW2_SIZE];
+        self.encode_rows(crate::area::EXTENSION_ACTORS, &mut bytes);
+        bytes
+    }
+    fn encode_rows(&self, from: usize, bytes: &mut [u8]) {
         if self.enabled {
-            let rows = self.records[..self.count]
-                .iter()
-                .skip(crate::area::LEGACY_ACTORS);
+            let rows = self.records[..self.count].iter().skip(from);
             for (record, row) in rows.zip(bytes.as_chunks_mut::<8>().0) {
                 row[..4].copy_from_slice(&record.id.to_le_bytes());
                 row[4..8].copy_from_slice(&record.remaining.to_le_bytes());
             }
         }
-        bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         Self::decode_extended(bytes, None)
     }
     /// re772: the inline record and, for a population above the inline
     /// bound, its overflow rows (from the actor extension record). An
-    /// overflow given for a smaller population must be all zero.
+    /// overflow given for a smaller population must be all zero. Revision
+    /// 28: the overflow is AXT1's rows, or AXT1's and then AXT2's.
     pub fn decode_extended(bytes: &[u8], overflow: Option<&[u8]>) -> Result<Self, String> {
-        if bytes.len() != RECORD_SIZE || overflow.is_some_and(|o| o.len() != OVERFLOW_SIZE) {
+        if bytes.len() != RECORD_SIZE
+            || overflow.is_some_and(|o| {
+                o.len() != OVERFLOW_SIZE && o.len() != OVERFLOW_SIZE + OVERFLOW2_SIZE
+            })
+        {
             return Err("Invalid area population record extent.".into());
         }
         if bytes == [0; RECORD_SIZE] {
@@ -470,6 +491,13 @@ impl Population {
             && overflow.is_some_and(|o| o.iter().any(|b| *b != 0))
         {
             return Err("Area population overflow beyond its count.".into());
+        }
+        if count > crate::area::EXTENSION_ACTORS
+            && overflow.is_none_or(|o| o.len() != OVERFLOW_SIZE + OVERFLOW2_SIZE)
+        {
+            return Err(
+                "This area population needs its second actor extension record (save167).".into(),
+            );
         }
         if (&bytes[..4] != b"APC1" && &bytes[..4] != b"APC2")
             || bytes[6..8] != [0; 2]

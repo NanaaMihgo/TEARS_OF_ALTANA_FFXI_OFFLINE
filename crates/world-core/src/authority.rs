@@ -98,6 +98,7 @@ mod abyssea_nm_actions;
 // Dynamis: its entry, hour, ejection, hourglass and currency
 // (`crate::dynamis`).
 mod dynamis_actions;
+mod limbus_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -9935,6 +9936,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Conquest(code) => (11, code),
         // A goblin's Prismatic Hourglass.
         Choice::Dynamis(action) => (13, action),
+        // Sagheera's Cosmo-Cleanse.
+        Choice::Limbus(action) => (16, action),
     }
 }
 fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice, String> {
@@ -9965,6 +9968,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         14 => Network::Limbus,
         15 => Network::Level99,
         13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
+        16 if crate::limbus::ACTIONS.contains(&index) => return Ok(Choice::Limbus(index)),
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
         6 if crate::abyssea::ACTIONS.contains(&index) || crate::abyssea_atma::action(index) => {
             return Ok(Choice::Abyssea(index))
@@ -21563,6 +21567,8 @@ impl Authority {
                 abyssea_actions::examine(state, actor);
                 // Dynamis's entry NPCs, Somnial Thresholds and goblins.
                 dynamis_actions::examine(state, actor);
+                // Sagheera (`crate::limbus`).
+                limbus_actions::examine(state, actor);
             }
             // re757: a town resident shows its owned event or line.
             if let (Some(actor), Some(zone)) = (
@@ -29118,6 +29124,8 @@ fn award_owned_round(
         // The Sea: an Aw'aern may stir the Garden's ???; a called monster
         // falls (`crate::sea`).
         sea_actions::defeated(state, id);
+        // Limbus: an Aw'euvhi of Al'Taieu gives its card (`crate::limbus`).
+        limbus_actions::defeated(state, id);
         // Abyssea: a called notorious monster falls (`crate::abyssea_nms`).
         abyssea_nm_actions::defeated(state, id);
         // Dynamis: a beastman's ancient currency.

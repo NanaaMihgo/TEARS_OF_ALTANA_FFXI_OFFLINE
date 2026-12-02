@@ -12,11 +12,23 @@ use std::collections::{BTreeMap, BTreeSet};
 /// extents; the rest go to the actor extension record (AXT1, save155,
 /// `crate::actor_extension`), written only for a population above the old
 /// bound, so every save of a smaller population keeps its exact bytes.
-pub const MAX_ACTORS: usize = 384;
+///
+/// Field spawn revision 28: 512 (was 384), so the Sea's areas hold every
+/// LandSandBoat spawn of theirs the survey places (Al'Taieu's and The Garden
+/// of Ru'Hmet's populations pass 420 actors). The rows beyond
+/// [`EXTENSION_ACTORS`] go to a second actor extension record (AXT2,
+/// save167), written only for a population above 384, so every save of a
+/// smaller population keeps its exact version and bytes.
+pub const MAX_ACTORS: usize = 512;
 /// The frozen inline row count of the per-actor save records (APC, AMO,
 /// SCL) and of the Fire witness (FWI1) — the area bound before re772.
 pub const LEGACY_ACTORS: usize = 128;
+/// The rows the first actor extension record (AXT1, save155) carries up to:
+/// the area bound from re772 until field spawn revision 28. AXT1's extent is
+/// frozen at it; AXT2 (save167) carries the rows beyond.
+pub const EXTENSION_ACTORS: usize = 384;
 /// re772: 64 KiB (was 32; 384 rows of 64 bytes plus their source rows).
+/// Revision 28's 512 rows and source rows fit too (about 45 KiB).
 pub const MAX_BYTES: usize = 64 * 1024;
 const HEADER: usize = 48;
 const ROW: usize = 64;

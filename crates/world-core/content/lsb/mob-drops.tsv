@@ -6322,3 +6322,12 @@
 254	Melo_Melo	2	100	11708:1000
 254	Melo_Melo	3	100	1889:1000
 254	Melo_Melo	4	50	1618:1000
+# Field spawn revision 28 (the Sea's spawns the bound of 288 left out): the new template of
+# Al'Taieu's Aw'euvhi, from LandSandBoat's sql/mob_droplist.sql at commit 8b86eb22df by the
+# same rule (each spawn's group's dropid), after every earlier row (unchanged). The other new
+# rows' templates had their lists; LandSandBoat gives the Defenders none. The cards the
+# Aw'euvhi give are key items (world_core::limbus), not drops.
+33	Aweuvhi	0	50	1818:1000
+33	Aweuvhi	1	50	1899:1000
+33	Aweuvhi	2	50	1783:1000
+33	Aweuvhi	3	50	4104:125,4105:125,4106:125,4107:125,4108:125,4109:125,4110:125,4111:125

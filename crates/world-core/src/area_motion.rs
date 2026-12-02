@@ -16,7 +16,10 @@ use std::collections::BTreeMap;
 pub const RECORD_SIZE: usize = 16 + crate::area::LEGACY_ACTORS * 32;
 /// re772: the poses beyond the inline ones, carried by the actor extension
 /// record (`crate::actor_extension`) of save155.
-pub const OVERFLOW_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::LEGACY_ACTORS) * 32;
+pub const OVERFLOW_SIZE: usize = (crate::area::EXTENSION_ACTORS - crate::area::LEGACY_ACTORS) * 32;
+/// Field spawn revision 28: the poses beyond [`crate::area::EXTENSION_ACTORS`]
+/// (the second actor extension record, AXT2, of save167).
+pub const OVERFLOW2_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::EXTENSION_ACTORS) * 32;
 pub const SPEED: f32 = 2.8;
 const STOP: f32 = 1.7;
 const RETURN_EPS: f32 = 0.001;
@@ -880,24 +883,42 @@ impl Motion {
     /// [`Self::extended`]).
     pub fn encode_overflow(&self) -> [u8; OVERFLOW_SIZE] {
         let mut bytes = [0; OVERFLOW_SIZE];
+        self.encode_rows(crate::area::LEGACY_ACTORS, &mut bytes);
+        bytes
+    }
+    /// Revision 28: whether these poses need the second actor extension
+    /// record (more poses than AXT1 reaches).
+    pub fn extended2(&self) -> bool {
+        self.count > crate::area::EXTENSION_ACTORS
+    }
+    /// Revision 28: the poses beyond AXT1 (all zero unless
+    /// [`Self::extended2`]).
+    pub fn encode_overflow2(&self) -> [u8; OVERFLOW2_SIZE] {
+        let mut bytes = [0; OVERFLOW2_SIZE];
+        self.encode_rows(crate::area::EXTENSION_ACTORS, &mut bytes);
+        bytes
+    }
+    fn encode_rows(&self, from: usize, bytes: &mut [u8]) {
         if self.enabled {
-            let poses = self.poses[..self.count]
-                .iter()
-                .skip(crate::area::LEGACY_ACTORS);
+            let poses = self.poses[..self.count].iter().skip(from);
             for (p, row) in poses.zip(bytes.as_chunks_mut::<32>().0) {
                 encode_pose(p, row);
             }
         }
-        bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         Self::decode_extended(bytes, None)
     }
     /// re772: the inline record and, above the inline bound, its overflow
     /// poses (from the actor extension record); an overflow given for a
-    /// smaller record must be all zero.
+    /// smaller record must be all zero. Revision 28: the overflow is AXT1's
+    /// poses, or AXT1's and then AXT2's.
     pub fn decode_extended(bytes: &[u8], overflow: Option<&[u8]>) -> Result<Self, String> {
-        if bytes.len() != RECORD_SIZE || overflow.is_some_and(|o| o.len() != OVERFLOW_SIZE) {
+        if bytes.len() != RECORD_SIZE
+            || overflow.is_some_and(|o| {
+                o.len() != OVERFLOW_SIZE && o.len() != OVERFLOW_SIZE + OVERFLOW2_SIZE
+            })
+        {
             return Err("Invalid area motion extent".into());
         }
         let overflow_used = overflow.is_some_and(|o| o.iter().any(|b| *b != 0));
@@ -913,6 +934,13 @@ impl Motion {
         }
         if count <= crate::area::LEGACY_ACTORS && overflow_used {
             return Err("Area motion overflow beyond its count".into());
+        }
+        if count > crate::area::EXTENSION_ACTORS
+            && overflow.is_none_or(|o| o.len() != OVERFLOW_SIZE + OVERFLOW2_SIZE)
+        {
+            return Err(
+                "These area poses need their second actor extension record (save167)".into(),
+            );
         }
         let extended = &bytes[..4] == b"AMO2";
         if (!extended && &bytes[..4] != b"AMO1")

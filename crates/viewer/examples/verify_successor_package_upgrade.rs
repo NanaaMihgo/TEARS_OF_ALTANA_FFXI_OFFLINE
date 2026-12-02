@@ -1845,6 +1845,9 @@ fn expected_journal(save: u32, journal_max: u32) -> u32 {
     } else if save == 165 {
         // re823: save166 (TRU1) pairs with journal148.
         journal_max.min(147)
+    } else if save == 166 {
+        // Field spawn revision 28: save167 (AXT2) pairs with journal149.
+        journal_max.min(148)
     } else {
         journal_max
     }
@@ -1934,6 +1937,11 @@ enum Tail {
     /// Trust: Excenmille and Trust: Curilla learned (TRU1); the AYS1, AYA1
     /// and SOA1 slots zero.
     Trust,
+    /// save167 (field spawn revision 28): a character in an area whose
+    /// population is above AXT1's 384 rows (the second actor extension
+    /// record, AXT2), in the candidate's active catalog (Al'Taieu or The
+    /// Garden of Ru'Hmet); the TRU1 slot zero.
+    WideArea,
 }
 // Every compiled save format after 141 has one fixture. save150-152 cannot be
 // WRITTEN by packaged play (the launcher sets neither FFXI_ACTION_EFFECTS nor
@@ -1947,7 +1955,7 @@ enum Tail {
 // FFXI_WINDURST_ORBS the orb capability is never selected.
 // save161 has two fixtures (re808): re802's Windurst-only bytes and re806's
 // San d'Oria/Bastok bytes in the same record.
-const FORMAT_FIXTURES: [(u32, Tail); 26] = [
+const FORMAT_FIXTURES: [(u32, Tail); 27] = [
     (142, Tail::Bard),
     (143, Tail::BardTempo),
     (144, Tail::Ambient),
@@ -1974,6 +1982,7 @@ const FORMAT_FIXTURES: [(u32, Tail); 26] = [
     (164, Tail::Atma),
     (165, Tail::Adoulin),
     (166, Tail::Trust),
+    (167, Tail::WideArea),
 ];
 
 /// Seeded prior Windurst history through the production state machines only:
@@ -2185,7 +2194,7 @@ fn seed_tail(cp: &mut Checkpoint, tail: Tail, scene: u64) -> Result<(), String> 
             require(cp.warp_book.set_home(0), "Seeded set home point")?;
         }
         // The area's own population selects save155; nothing is seeded.
-        Tail::ActorExtension => {}
+        Tail::ActorExtension | Tail::WideArea => {}
         Tail::ExpansionJobs => {
             if !cp
                 .career
@@ -2465,6 +2474,26 @@ fn dense_area(candidate: &Path) -> Result<(PathBuf, u16), String> {
     ))
 }
 
+/// Field spawn revision 28: an area of the candidate's active catalog whose
+/// population is above AXT1's 384 rows (for the save167 fixture).
+fn wide_area(candidate: &Path) -> Result<(PathBuf, u16), String> {
+    let catalog = active(candidate);
+    for choice in area_catalog::read(&catalog)? {
+        let Some(paths) = choice.area_paths() else {
+            continue;
+        };
+        let area = asset_cache::area::read(Path::new(&paths.population))?;
+        if area.actors().len() > world_core::area::EXTENSION_ACTORS {
+            return Ok((catalog, area.binding().area_ordinal));
+        }
+    }
+    Err(format!(
+        "No area of {} holds more than {} actors for the save167 fixture",
+        catalog.display(),
+        world_core::area::EXTENSION_ACTORS
+    ))
+}
+
 /// One natural save`target` / journal fixture: written by the production save
 /// path, replayed through the PACKAGED upgrade binaries (which must leave it
 /// byte-exact) and cold-Continued twice in the candidate's own Content, or —
@@ -2484,6 +2513,8 @@ fn format_case(
 ) -> Result<String, String> {
     let (catalog, ordinal) = if matches!(tail, Tail::ActorExtension) {
         dense_area(candidate)?
+    } else if matches!(tail, Tail::WideArea) {
+        wide_area(candidate)?
     } else {
         (active(candidate), 230)
     };
@@ -2591,7 +2622,7 @@ fn format_case(
             journal_version(journal.path())?
         ),
     )?;
-    let field_area = matches!(tail, Tail::ActorExtension);
+    let field_area = matches!(tail, Tail::ActorExtension | Tail::WideArea);
     current_upgrades_unchanged(
         candidate,
         root,
@@ -4583,7 +4614,7 @@ mod tests {
         assert_eq!(
             versions,
             (142..=161)
-                .chain([161, 162, 163, 164, 165, 166])
+                .chain([161, 162, 163, 164, 165, 166, 167])
                 .collect::<Vec<_>>()
         );
         let dirs: std::collections::BTreeSet<_> = FORMAT_FIXTURES
@@ -4592,12 +4623,15 @@ mod tests {
             .collect();
         assert_eq!(dirs.len(), FORMAT_FIXTURES.len(), "one directory each");
         let journal_max = source_max(JOURNAL_SOURCE, "JOURNAL_VERSION").unwrap();
-        assert_eq!(source_max(SAVE_SOURCE, "SAVE_VERSION").unwrap(), 166);
+        assert_eq!(source_max(SAVE_SOURCE, "SAVE_VERSION").unwrap(), 167);
         assert_eq!(
-            (150..=166)
+            (150..=167)
                 .map(|s| expected_journal(s, journal_max))
                 .collect::<Vec<_>>(),
-            [132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148]
+            [
+                132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147,
+                148, 149
+            ]
         );
     }
     /// re808: the save161 fixtures' logs: the Windurst one keeps re802's

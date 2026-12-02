@@ -394,3 +394,9 @@ key	2884	Rhapsody in White
 key	2885	Rhapsody in Umber
 key	2886	Rhapsody in Azure
 key	2887	Rhapsody in Crimson
+# Limbus's key items (world_core::limbus), from the same key_item.lua: the cards Al'Taieu's
+# Aw'euvhi give and the Cosmo-Cleanse Sagheera sells (named as the client names it).
+key	349	White Card
+key	350	Red Card
+key	351	Black Card
+key	734	Cosmo-Cleanse

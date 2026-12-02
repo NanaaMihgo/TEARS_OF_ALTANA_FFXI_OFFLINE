@@ -214,7 +214,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 // A nation's gate or embassy guard (`conquest`).
                 | crate::warp_network::Role::Guard(_)
                 // A goblin of the hourglass (Dynamis).
-                | crate::warp_network::Role::DynamisVendor(_) => SessionKind::Figure,
+                | crate::warp_network::Role::DynamisVendor(_)
+                // Sagheera (Limbus's Cosmo-Cleanse).
+                | crate::warp_network::Role::LimbusVendor => SessionKind::Figure,
             })
         })
         // re750: the towns' resident NPCs (`lsb_npcs::area_npcs`), which

@@ -12,7 +12,13 @@ pub const BOOK_SIZE: usize = 128;
 pub const CLAIMS_SIZE: usize = 32 + crate::area::LEGACY_ACTORS * 8;
 /// re772: the claim rows beyond the inline ones, carried by the actor
 /// extension record (`crate::actor_extension`) of save155.
-pub const CLAIMS_OVERFLOW_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::LEGACY_ACTORS) * 8;
+pub const CLAIMS_OVERFLOW_SIZE: usize =
+    (crate::area::EXTENSION_ACTORS - crate::area::LEGACY_ACTORS) * 8;
+/// Field spawn revision 28: the claim rows beyond
+/// [`crate::area::EXTENSION_ACTORS`] (the second actor extension record,
+/// AXT2, of save167).
+pub const CLAIMS_OVERFLOW2_SIZE: usize =
+    (crate::area::MAX_ACTORS - crate::area::EXTENSION_ACTORS) * 8;
 pub const RECAST: u32 = 300 * 60;
 pub const RANGE: f32 = 4.4;
 pub const MENU_ID: u8 = 128;
@@ -318,17 +324,31 @@ impl Claims {
     /// [`Self::extended`]).
     pub fn encode_overflow(&self) -> [u8; CLAIMS_OVERFLOW_SIZE] {
         let mut b = [0; CLAIMS_OVERFLOW_SIZE];
+        self.encode_rows(crate::area::LEGACY_ACTORS, &mut b);
+        b
+    }
+    /// Revision 28: whether these claims need the second actor extension
+    /// record (more rows than AXT1 reaches).
+    pub fn extended2(&self) -> bool {
+        self.count > crate::area::EXTENSION_ACTORS
+    }
+    /// Revision 28: the claim rows beyond AXT1 (all zero unless
+    /// [`Self::extended2`]).
+    pub fn encode_overflow2(&self) -> [u8; CLAIMS_OVERFLOW2_SIZE] {
+        let mut b = [0; CLAIMS_OVERFLOW2_SIZE];
+        self.encode_rows(crate::area::EXTENSION_ACTORS, &mut b);
+        b
+    }
+    fn encode_rows(&self, from: usize, b: &mut [u8]) {
         if self.population != 0 {
-            for (i, r) in self.rows[..self.count]
-                .iter()
-                .skip(crate::area::LEGACY_ACTORS)
-                .enumerate()
-            {
+            for (i, r) in self.rows[..self.count].iter().skip(from).enumerate() {
+                if i * 8 >= b.len() {
+                    break;
+                }
                 b[i * 8..i * 8 + 4].copy_from_slice(&r.id.to_le_bytes());
                 b[i * 8 + 4] = r.flags;
             }
         }
-        b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         Self::decode_extended(b, None)
@@ -336,8 +356,12 @@ impl Claims {
     /// re772: the inline record and, above the inline bound, its overflow
     /// rows (from the actor extension record); an overflow given for a
     /// smaller record must be all zero.
+    /// Revision 28: the overflow is AXT1's rows, or AXT1's and then AXT2's.
     pub fn decode_extended(b: &[u8], overflow: Option<&[u8]>) -> Result<Self, String> {
-        if b.len() != CLAIMS_SIZE || overflow.is_some_and(|o| o.len() != CLAIMS_OVERFLOW_SIZE) {
+        let wide = CLAIMS_OVERFLOW_SIZE + CLAIMS_OVERFLOW2_SIZE;
+        if b.len() != CLAIMS_SIZE
+            || overflow.is_some_and(|o| o.len() != CLAIMS_OVERFLOW_SIZE && o.len() != wide)
+        {
             return Err("Invalid Steal claims extent".into());
         }
         let overflow_used = overflow.is_some_and(|o| o.iter().any(|n| *n != 0));
@@ -354,6 +378,7 @@ impl Claims {
         if count > crate::area::MAX_ACTORS
             || count > crate::area::LEGACY_ACTORS && overflow.is_none()
             || count <= crate::area::LEGACY_ACTORS && overflow_used
+            || count > crate::area::EXTENSION_ACTORS && overflow.is_none_or(|o| o.len() != wide)
         {
             return Err("Unbounded Steal claims".into());
         }
@@ -380,7 +405,10 @@ impl Claims {
                 .any(|r| r.id == 0 || ![0, 1, 3].contains(&r.flags))
             || s.rows[..count].windows(2).any(|r| r[0].id >= r[1].id)
             || s.encode() != b
-            || overflow.is_some_and(|o| s.encode_overflow() != o)
+            || overflow.is_some_and(|o| {
+                s.encode_overflow() != o[..CLAIMS_OVERFLOW_SIZE]
+                    || o.len() == wide && s.encode_overflow2() != o[CLAIMS_OVERFLOW_SIZE..]
+            })
         {
             return Err("Malformed Steal claims/order/reserved bytes".into());
         }

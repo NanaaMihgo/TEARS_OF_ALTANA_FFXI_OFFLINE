@@ -257,6 +257,8 @@ pub enum Role {
     /// A Limbus passage: Al'Taieu's Swirling Vortexes into Apollyon and
     /// Apollyon's Radiant Aureoles back (its row of `limbus::passages`).
     LimbusPassage(u8),
+    /// Sagheera (Port Jeuno), who sells the Cosmo-Cleanse (`limbus`).
+    LimbusVendor,
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -917,6 +919,15 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // Sagheera, who sells the Cosmo-Cleanse (`crate::limbus`).
+    if let Some((id, name, at)) = crate::limbus::vendor() {
+        sites.push(Site {
+            role: Role::LimbusVendor,
+            id,
+            name,
+            at,
+        });
+    }
     // The level-99 areas' ways and mission points (`crate::level99_areas`).
     let level99 = crate::level99_areas::ways()
         .iter()
@@ -1332,6 +1343,9 @@ pub enum Choice {
     /// A Dynamis row (`dynamis_actions`): `dynamis::BUY_HOURGLASS` buys the
     /// Prismatic Hourglass from a goblin.
     Dynamis(u8),
+    /// A Limbus row (`limbus_actions`): `limbus::BUY_COSMO_CLEANSE` buys the
+    /// Cosmo-Cleanse from Sagheera.
+    Limbus(u8),
 }
 
 /// One menu row.
@@ -1440,7 +1454,8 @@ fn network_of(role: Role) -> Option<Network> {
         | Role::Coalition(_)
         | Role::Regime
         | Role::Guard(_)
-        | Role::DynamisVendor(_) => None,
+        | Role::DynamisVendor(_)
+        | Role::LimbusVendor => None,
     }
 }
 
@@ -1471,6 +1486,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Regime(_) => Some("Examine a Field Manual or Grounds Tome".into()),
         Choice::Conquest(_) => Some("Speak with a conquest guard or an outpost teleporter".into()),
         Choice::Dynamis(_) => Some("Speak with a goblin of the hourglass".into()),
+        Choice::Limbus(_) => Some("Speak with Sagheera".into()),
         Choice::Go(key) => {
             if network_of(site.role) != Some(key.network) {
                 return Some("This site does not offer that warp".into());
@@ -1634,7 +1650,8 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::DynamisEntry(_)
         | Role::DynamisThreshold(_)
         | Role::DynamisVendor(_)
-        | Role::LimbusPassage(_) => None,
+        | Role::LimbusPassage(_)
+        | Role::LimbusVendor => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1685,6 +1702,8 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
             .get(usize::from(i))
             .map_or("", |p| p.page())
             .into(),
+        // The authority sets Sagheera's page when she is spoken to.
+        Role::LimbusVendor => crate::limbus::text::SAGHEERA.into(),
     }]
 }
 

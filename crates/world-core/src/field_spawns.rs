@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 27: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 28: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -252,8 +252,13 @@ pub struct Spawn {
 /// Ru'Aun and Reisenjima (`crate::level99_areas`; new in the catalog without
 /// monsters); LandSandBoat's levels (50 to 126) are bound at 75 as every
 /// field spawn's, and those of 70 and above follow a character past 75
-/// (`crate::post75::scaled_level`).
-pub const REVISION: u8 = 27;
+/// (`crate::post75::scaled_level`). 28: the spawns of Al'Taieu, The
+/// Garden of Ru'Hmet and The Shrine of Ru'Avitau that the survey's bound of
+/// 288 ordinary spawns an area left out (among them Al'Taieu's nine
+/// Aw'euvhi, whose falls give Limbus's cards, `crate::limbus`); the area
+/// bound is 512 actors now (`crate::area::MAX_ACTORS`) and the survey's
+/// ordinary bound 448. Their populations grow.
+pub const REVISION: u8 = 28;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1354,8 +1359,8 @@ mod quest_spawn_tests {
         assert_eq!(rows.len(), 380);
         let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
         assert_eq!((by_zone(33), by_zone(34), by_zone(35)), (225, 92, 63));
-        // Revision 25 grows them again.
-        assert!(zone_spawns(33).all(|s| s.revision == 23 || s.revision == 25));
+        // Revisions 25 and 28 grow them again.
+        assert!(zone_spawns(33).all(|s| [23, 25, 28].contains(&s.revision)));
         for (zone, ghrah) in [(34u16, 93usize), (35, 124)] {
             assert_eq!(
                 zone_spawns(zone).filter(|s| s.revision == 20).count(),
@@ -1462,6 +1467,59 @@ mod quest_spawn_tests {
             let timed =
                 ["Om'yovra", "Ul'yovra", "Qn'zdei", "Mother Globe"].contains(&s.name.as_str());
             assert_eq!(s.condition.notorious(), timed, "{}", s.name);
+        }
+    }
+
+    /// Revision 28 places the Sea's and the Shrine's spawns the survey's old
+    /// bound of 288 ordinary spawns an area left out (the area bound is 512
+    /// now, the survey's ordinary bound 448): Al'Taieu's nine Aw'euvhi (the
+    /// Limbus cards, `crate::limbus`), Phuabo and Hpemde, The Garden of
+    /// Ru'Hmet's Euvhi and Zdei and fourteen more Defenders in The Shrine of
+    /// Ru'Avitau. Every earlier row of the three zones stays; no other zone
+    /// gains one; the grown populations pass AXT1's 384 rows.
+    #[test]
+    fn revision_twenty_eight_places_what_the_old_bound_left_out() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 28).collect();
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!([33u16, 35, 178].map(by_zone), [119, 116, 14]);
+        assert_eq!(by_zone(33) + by_zone(35) + by_zone(178), rows.len());
+        for zone in [33u16, 35, 178] {
+            let all = zone_spawns(zone).count();
+            assert!(all + 16 <= crate::area::MAX_ACTORS, "{zone}");
+            let ordinary = zone_spawns(zone)
+                .filter(|s| s.condition == Condition::Always)
+                .count();
+            assert!(ordinary <= 448, "{zone}");
+        }
+        assert!(zone_spawns(33).count() > crate::area::EXTENSION_ACTORS);
+        assert!(zone_spawns(35).count() > crate::area::EXTENSION_ACTORS);
+        assert!(rows.iter().all(|s| s.lsb.is_some()
+            && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)
+            && (1..=75).contains(&s.level)
+            && s.condition == Condition::Always));
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        for (zone, name, count) in [
+            (33u16, "Aw'euvhi", 9usize),
+            (33, "Om'hpemde", 59),
+            (33, "Ul'hpemde", 18),
+            (33, "Om'phuabo", 33),
+            (35, "Aw'euvhi", 47),
+            (35, "Aw'zdei", 69),
+            (178, "Defender", 14),
+        ] {
+            assert_eq!(named(zone, name), count, "{zone} {name}");
+        }
+        // Al'Taieu's nine Aw'euvhi stand on their LandSandBoat ids, every
+        // second one from 0x010211ab.
+        for k in 0..9u32 {
+            let s = spawn(0x0102_11ab + 2 * k).unwrap();
+            assert_eq!((s.zone, s.name.as_str(), s.revision), (33, "Aw'euvhi", 28));
+            assert_eq!(s.lsb, Some(s.id));
         }
     }
 

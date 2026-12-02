@@ -655,10 +655,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ru'Hmet, 64 Detectors (and one more Enkidu) in Ve'Lugannon Palace and 16
   Defenders and Mother Globe (timed) in The Shrine of Ru'Avitau, by the
   same survey (every earlier row unchanged); saves made in those five
-  areas are grown at start-up. The survey's bound of 288 ordinary spawns
-  an area leaves out 121 of Al'Taieu's LandSandBoat spawns (among them its
-  nine Aw'euvhi), 122 of the Garden's and 14 of the Shrine's Defenders; a
-  few more have no owned floor. The looks convert as hostile
+  areas are grown at start-up. Field spawn revision 28 places what the
+  survey's old bound of 288 ordinary spawns an area left out: 119 in
+  Al'Taieu (its nine Aw'euvhi, 33 Om'phuabo and 77 Hpemde), 116 Euvhi and
+  Zdei in The Garden of Ru'Hmet and 14 Defenders in The Shrine of
+  Ru'Avitau (every earlier row unchanged; saves made there are grown at
+  start-up). The bound came from the area's actor bound of 384; the area
+  bound is now 512 actors and the survey's ordinary bound 448. Al'Taieu
+  (436 actors) and the Garden (426) pass 384: the per-actor save rows
+  beyond 384 go to a second actor extension record (AXT2, save167 in a
+  journal149), written only for such a population, so every other save
+  keeps its version and bytes, and a build before revision 28 refuses
+  such a save. Four of Al'Taieu's and the Garden's LandSandBoat spawns
+  have no owned entity row and five no owned floor. The looks convert as hostile
   rigs (monster model table rows `lsb-model:<model>`), with engine-authored
   fits that pick clips the owned files hold (`asset_cache::creature::Fit`):
   - The Phuabo and Hpemde (1154, 1151) burrow: in their files the idle
@@ -785,18 +794,35 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
   NPC id shift; its ids are this client's). The two areas hold no people
-  or monsters. Not reached, and why:
+  or monsters.
+  - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
+    give the White, Red or Black Card as they fall, three of them each,
+    when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
+    items of the quest ledger.
+  - **The Cosmo-Cleanse.** Sagheera (Port Jeuno) sells it once Chains of
+    Promathia has reached 8-1 Garden of Antiquity, while it is not held,
+    for 15,000 gil (1,000 with the Rhapsody in Mauve), as LandSandBoat's
+    `Sagheera.lua`. Her owned menu event is not played: she is a menu site
+    whose one row buys it (an engine choice). LandSandBoat also waits
+    twenty hours after the last sector entry; no sector can be entered
+    here, so that wait never applies. Her other services (Ancient
+    Beastcoin storage, the chip exchange, the artifact and relic upgrades)
+    are not served.
+
+  Not reached, and why:
   - **The sectors.** Temenos's towers and central floors (its Matter
     Diffusion Module) and Apollyon's quarters (its inner Swirling Vortexes)
-    are battlefields in LandSandBoat that ask the Cosmo-Cleanse (Sagheera,
-    Port Jeuno) and a White, Red or Black Card, both consumed on entry, and
-    chips for the central ones. The cards drop only from Al'Taieu's
-    Aw'euvhi, which are not placed yet (field spawn revision 25 places the
-    palace's and the Garden's Euvhi, but Al'Taieu's nine fall outside the
-    survey's bound of 288 ordinary spawns), so no sector could be entered;
-    the Cosmo-Cleanse is therefore not sold either. Where a sector's entry places a character is the client's
-    event, which neither LandSandBoat's data nor the engine holds, so the
-    sectors' time limits (15 to 60 minutes) and ejection are not carried.
+    are battlefields in LandSandBoat that ask the Cosmo-Cleanse and a
+    White, Red or Black Card, both consumed on entry, and chips for the
+    central ones. Each sector is its own script: floors whose gates open
+    when chosen monsters fall, crates spawned by falls whose kind (items,
+    time or recovery) is shuffled per floor, patrol paths, and per-floor
+    loot tables. None of that is carried yet, so no sector can be entered
+    and the cards and the Cosmo-Cleanse are only held. Where a sector's
+    entry places a character is the client's event, which neither
+    LandSandBoat's data nor the engine holds (an engine-authored spot would
+    be needed), so the sectors' time limits (15 to 60 minutes) and
+    ejection are not carried either.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy

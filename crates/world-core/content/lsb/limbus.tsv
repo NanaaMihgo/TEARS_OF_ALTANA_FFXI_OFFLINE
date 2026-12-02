@@ -22,7 +22,23 @@
 #   passage  zone  owned  name  x  y  z  rot  dest  dx  dy  dz  drot
 #            a site of `zone` (where it stands) and where it places a
 #            character in `dest`.
+#   card     zone  owned  key
+#            a monster of `zone` whose fall gives key item `key` (when it is
+#            not held): scripts/zones/AlTaieu/mobs/Aweuvhi.lua at commit
+#            8b86eb22df (EUVHIS_OFFSET + 0, 2, 4 the White Card 349; + 6, 8,
+#            10 the Red Card 350; + 12, 14, 16 the Black Card 351;
+#            EUVHIS_OFFSET is the first Aweuvhi of sql/mob_spawn_points.sql,
+#            16912811), the owned ids of the field spawn table's Aw'euvhi.
 passage	33	0102120c	Swirling Vortex	-562.000	-1.000	444.000	0	38	-668.000	0.100	-666.000	209
 passage	33	0102120d	Swirling Vortex	556.000	-1.000	442.000	0	38	643.000	0.100	-600.000	124
 passage	38	0102617a	Radiant Aureole	-640.000	-1.000	-640.000	0	33	-561.000	0.000	443.000	242
 passage	38	0102617b	Radiant Aureole	640.000	-1.000	-640.000	0	33	557.000	-1.000	441.000	128
+card	33	010211ab	349
+card	33	010211ad	349
+card	33	010211af	349
+card	33	010211b1	350
+card	33	010211b3	350
+card	33	010211b5	350
+card	33	010211b7	351
+card	33	010211b9	351
+card	33	010211bb	351

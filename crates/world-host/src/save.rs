@@ -413,6 +413,14 @@ const _: () = assert!(ADOULIN_SAVE_VERSION != crate::presentation::SAVE_VERSION)
 /// are read (and so `MIXED_SAVE_MAX` keeps room for them), never written.
 pub(crate) const TRUST_SAVE_VERSION: u32 = 166;
 const _: () = assert!(TRUST_SAVE_VERSION != crate::presentation::SAVE_VERSION);
+/// Field spawn revision 28: a population above AXT1's 384 rows
+/// (`area::EXTENSION_ACTORS`; the area bound is now 512) appends the second
+/// actor extension record (AXT2, `world_core::actor_extension`) after the
+/// complete save166 tail, whose TRU1 slot is then all zero when Trust is
+/// unused. Every smaller population keeps its predecessor version and bytes;
+/// builds before revision 28 refuse a save167 (an unknown tail version).
+pub(crate) const WIDE_AREA_SAVE_VERSION: u32 = 167;
+const _: () = assert!(WIDE_AREA_SAVE_VERSION != crate::presentation::SAVE_VERSION);
 pub(crate) const EXPANSION_SPELLS_TAIL: usize =
     world_core::expansion_magic::RECORD_SIZE + world_core::expansion_gear::RECORD_SIZE;
 pub(crate) const MIXED_SAVE_MAX: usize = AMBIENT_SIZE
@@ -447,6 +455,7 @@ pub(crate) const MIXED_SAVE_MAX: usize = AMBIENT_SIZE
     + world_core::soa::RECORD_SIZE
     + world_core::trust::RECORD_SIZE
     + world_core::trust::MAX_RECASTS * world_core::trust::RECAST_ENTRY
+    + world_core::actor_extension::RECORD2_SIZE
     + 4
     + world_core::authority::MIXED_NATIVE_MAX_ENVELOPE;
 static TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -2142,6 +2151,10 @@ impl Snapshot {
     pub(crate) fn actors_extended(&self) -> bool {
         world_core::actor_extension::used(&self.area_combat, &self.area_motion, &self.steal_claims)
     }
+    /// Revision 28: a population above AXT1's bound needs save167 (AXT2).
+    pub(crate) fn actors_extended2(&self) -> bool {
+        world_core::actor_extension::used2(&self.area_combat, &self.area_motion, &self.steal_claims)
+    }
     /// Used Treasures of Aht Urhgan progress or battlefields (AHT1/BCF4) need
     /// save149 (28B).
     pub(crate) fn aht_urhgan_format(&self) -> bool {
@@ -3829,8 +3842,12 @@ impl Snapshot {
             .validate(self.other_nations, &self.key_items)?;
         self.windurst_charge
             .validate_records(self.other_nations, &self.key_items)?;
+        // Revision 28: save167 (AXT2) always carries the TRU1 slot (all zero
+        // when Trust is unused).
+        let wide = self.actors_extended2();
+        let used_tru = self.trust.used();
         // re823: save166 (TRU1) always carries the AYS1, AYA1 and SOA1 slots.
-        let tru = self.trust.used();
+        let tru = wide || used_tru;
         // re816: save165 (SOA1) always carries the AYS1 and AYA1 slots.
         let soa = tru || self.soa.used();
         // re810: save164 (AYA1) always carries the AYS1 slot.
@@ -3866,7 +3883,9 @@ impl Snapshot {
         let promathia = aht || self.promathia_format();
         let ninja = promathia || self.ninja_format();
         let bard = ninja || self.bard_rewards.used();
-        let version = if tru {
+        let version = if wide {
+            WIDE_AREA_SAVE_VERSION
+        } else if tru {
             TRUST_SAVE_VERSION
         } else if soa {
             ADOULIN_SAVE_VERSION
@@ -4029,7 +4048,9 @@ impl Snapshot {
         if soa {
             out.extend_from_slice(&self.soa.encode());
         }
-        if tru {
+        if tru && !used_tru {
+            out.extend_from_slice(&[0; world_core::trust::RECORD_SIZE]);
+        } else if tru {
             let resources = self.party_battle.seat_resources();
             if RE830_RECASTS.with(std::cell::Cell::get) {
                 // re830's layout, only to check a save it wrote is canonical.
@@ -4041,6 +4062,13 @@ impl Snapshot {
                 // sidecar (`crate::trust_recasts`), never into the save.
                 out.extend_from_slice(&self.trust.encode_with(resources));
             }
+        }
+        if wide {
+            out.extend_from_slice(&world_core::actor_extension::encode2(
+                &self.area_combat,
+                &self.area_motion,
+                &self.steal_claims,
+            ));
         }
         out.extend_from_slice(&(envelope.len() as u32).to_le_bytes());
         out.extend_from_slice(&envelope);
@@ -4054,10 +4082,17 @@ impl Snapshot {
             return Err("invalid or incomplete tail save".into());
         }
         let version = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
+        // Revision 28: save167 is save166's tail and AXT2.
+        let wide = version == WIDE_AREA_SAVE_VERSION;
+        let wide_size = if wide {
+            world_core::actor_extension::RECORD2_SIZE
+        } else {
+            0
+        };
         // re823: save166 is save165's tail and TRU1.
-        let tru = version == TRUST_SAVE_VERSION;
+        let tru = wide || version == TRUST_SAVE_VERSION;
         let tru_size = if tru {
-            world_core::trust::RECORD_SIZE
+            world_core::trust::RECORD_SIZE + wide_size
         } else {
             0
         };
@@ -4179,7 +4214,8 @@ impl Snapshot {
             | ABYSSEA_SAVE_VERSION
             | ATMA_SAVE_VERSION
             | ADOULIN_SAVE_VERSION
-            | TRUST_SAVE_VERSION => 2 * line,
+            | TRUST_SAVE_VERSION
+            | WIDE_AREA_SAVE_VERSION => 2 * line,
             PROMATHIA_SAVE_VERSION => line,
             _ => 0,
         };
@@ -4208,7 +4244,8 @@ impl Snapshot {
                 | ABYSSEA_SAVE_VERSION
                 | ATMA_SAVE_VERSION
                 | ADOULIN_SAVE_VERSION
-                | TRUST_SAVE_VERSION => {
+                | TRUST_SAVE_VERSION
+                | WIDE_AREA_SAVE_VERSION => {
                     world_core::bard_rewards::RECORD_SIZE
                         + world_core::ninja_shadows::RECORD_SIZE
                         + world_core::ninja_runtime::RECORD_SIZE
@@ -4231,7 +4268,7 @@ impl Snapshot {
         }
         let at = body + rewards;
         // re830: TRU1's recast entries sit between TRU1 and the envelope.
-        let recasts = if tru {
+        let recasts = if tru && !wide {
             world_core::trust::Record::recast_bytes(&bytes[at - tru_size..at])?
         } else {
             0
@@ -4249,7 +4286,13 @@ impl Snapshot {
         let check = fingerprint(&legacy);
         legacy.extend_from_slice(&check.to_le_bytes());
         let axt = &bytes[at - mog_size - actor_size..at - mog_size];
-        let overflow = if actors && !(mog && axt.iter().all(|b| *b == 0)) {
+        let overflow = if wide {
+            // Revision 28: AXT2 last, after TRU1.
+            Some(world_core::actor_extension::Overflow::split2(
+                axt,
+                &bytes[at - wide_size..at],
+            )?)
+        } else if actors && !(mog && axt.iter().all(|b| *b == 0)) {
             Some(world_core::actor_extension::Overflow::split(axt)?)
         } else {
             None
@@ -4285,6 +4328,7 @@ impl Snapshot {
                 ATMA_SAVE_VERSION,
                 ADOULIN_SAVE_VERSION,
                 TRUST_SAVE_VERSION,
+                WIDE_AREA_SAVE_VERSION,
             ]
             .contains(&version)
             {
@@ -4405,9 +4449,14 @@ impl Snapshot {
             // re823: TRU1 last (an unused TRU1 is refused); SOA1 may then be
             // all zero.
             let tru_start = at - tru_size;
-            if tru {
-                let (trust, resources) =
-                    world_core::trust::Record::decode_full(&bytes[tru_start..at], &bytes[at..env])?;
+            let tru_end = at - wide_size;
+            // Revision 28: a save167's TRU1 slot is all zero when Trust is
+            // unused.
+            if tru && !(wide && bytes[tru_start..tru_end].iter().all(|b| *b == 0)) {
+                let (trust, resources) = world_core::trust::Record::decode_full(
+                    &bytes[tru_start..tru_end],
+                    &bytes[at..env],
+                )?;
                 snapshot.trust = trust;
                 if !snapshot.trust.used() {
                     return Err("noncanonical Trust tail save".into());
@@ -4470,7 +4519,7 @@ impl Snapshot {
     /// whose legacy body this is (the rows beyond the inline 128).
     fn decode_with(
         bytes: &[u8],
-        overflow: Option<world_core::actor_extension::Overflow<'_>>,
+        overflow: Option<world_core::actor_extension::Overflow>,
         expansion: Option<&[u8]>,
     ) -> Result<Self, String> {
         if bytes.len() >= 12
@@ -4494,7 +4543,8 @@ impl Snapshot {
                 || bytes[8..12] == ABYSSEA_SAVE_VERSION.to_le_bytes()
                 || bytes[8..12] == ATMA_SAVE_VERSION.to_le_bytes()
                 || bytes[8..12] == ADOULIN_SAVE_VERSION.to_le_bytes()
-                || bytes[8..12] == TRUST_SAVE_VERSION.to_le_bytes())
+                || bytes[8..12] == TRUST_SAVE_VERSION.to_le_bytes()
+                || bytes[8..12] == WIDE_AREA_SAVE_VERSION.to_le_bytes())
         {
             return Self::decode_mixed_save(bytes);
         }
@@ -4922,7 +4972,7 @@ impl Snapshot {
             area_motion: if version >= 34 {
                 world_core::area_motion::Motion::decode_extended(
                     &bytes[OBJECTIVE_SIZE - 8..MOTION_SIZE - 8],
-                    overflow.map(|o| o.motion),
+                    overflow.as_ref().map(|o| o.motion.as_slice()),
                 )?
             } else {
                 Default::default()
@@ -5043,7 +5093,7 @@ impl Snapshot {
             area_combat: if version >= 31 {
                 world_core::area_combat::Population::decode_extended(
                     &bytes[AREA_SIZE..ENCOUNTER_SIZE - 8],
-                    overflow.map(|o| o.combat),
+                    overflow.as_ref().map(|o| o.combat.as_slice()),
                 )?
             } else {
                 Default::default()
@@ -5528,7 +5578,7 @@ impl Snapshot {
             snapshot.steal = world_core::steal::Book::decode(&bytes[STARS_SIZE - 8..end])?;
             snapshot.steal_claims = world_core::steal::Claims::decode_extended(
                 &bytes[end..STEAL_SIZE - 8],
-                overflow.map(|o| o.claims),
+                overflow.as_ref().map(|o| o.claims.as_slice()),
             )?;
         }
         if version >= 71 {
