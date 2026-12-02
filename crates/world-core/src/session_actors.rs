@@ -877,6 +877,9 @@ mod tests {
                 // never a session actor (`presentation_kind` is `None`);
                 // the viewer streams its entity row's rig.
                 "crystal_war_actions.rs:summon_quest_spawns",
+                // A Limbus mimic's disguise, put back at a sector's entry:
+                // an object (`limbus_sectors::actor`) until it wakes.
+                "limbus_actions.rs:place_disguise",
                 // Pore is a figure in East; the Outer Gate and six gizmos
                 // are objects. Exact area and population precedence below.
                 "windurst_charge_actions.rs:configure_windurst_charge",

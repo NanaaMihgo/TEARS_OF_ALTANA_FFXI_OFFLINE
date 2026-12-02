@@ -18,7 +18,9 @@
 //! a floor; the crates (undrawn session objects, examined) extend the time,
 //! restore HP and MP or pay their loot; the clock, the character's fall or
 //! the loot crate end the run, and the character is put out at the
-//! sector's exit.
+//! sector's exit. A mimic stands disguised as an Armoury Crate (a session
+//! object at its place) until examined: then it leaves for its crate, or
+//! wakes and joins the population as a monster.
 use super::*;
 use crate::limbus as lb;
 use crate::limbus_sectors as ls;
@@ -62,29 +64,55 @@ fn floor_at(collision: &CollisionWorld, at: Vec3) -> Option<Vec3> {
     })
 }
 
-/// Where sector monster `id` stands as it is called: its place, on floor
+/// Where sector monster `id` stands as it is called: its place in the open
+/// run (its row's, its drawn post or where its adder fell), on floor
 /// (`floor_at`).
 pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
     let (sector, m) = ls::mob(id)?;
-    floor_at(
-        &state.collision,
-        ls::engine(ls::sectors()[sector].mobs[m].at),
-    )
+    let at = state
+        .limbus_run
+        .filter(|r| usize::from(r.sector) == sector)
+        .and_then(|r| r.place_of(id))
+        .unwrap_or(ls::sectors()[sector].mobs[m].at);
+    floor_at(&state.collision, ls::engine(at))
 }
 
-/// The crates of `zone` where their place has floor on this collision:
-/// undrawn session objects (`crate::limbus_sectors::markers`).
+/// The crates and mimics' disguises of `zone` where their place has floor
+/// on this collision: undrawn session objects
+/// (`crate::limbus_sectors::markers`, `crate::limbus_sectors::mimics`).
 pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
     ls::markers(zone)
-        .filter_map(|c| {
+        .map(|c| (c.id, c.at))
+        .chain(ls::mimics(zone).map(|m| (m.id, m.at)))
+        .filter_map(|(id, at)| {
             Some(Npc {
-                id: c.id,
+                id,
                 name: "Armoury Crate".into(),
-                position: floor_at(collision, ls::engine(c.at))?,
+                position: floor_at(collision, ls::engine(at))?,
                 pages: vec![lb::text::SEALED.into()],
             })
         })
         .collect()
+}
+
+/// A mimic's disguise stands at `at` (engine frame), on the floor under it
+/// when there is one.
+fn place_disguise(state: &mut State, id: u32, at: Vec3) {
+    let at = floor_at(&state.collision, at).unwrap_or(at);
+    match state.npcs.iter_mut().find(|n| n.id == id) {
+        Some(npc) => npc.position = at,
+        None => state.npcs.push(Npc {
+            id,
+            name: "Armoury Crate".into(),
+            position: at,
+            pages: vec![lb::text::SEALED.into()],
+        }),
+    }
+}
+
+/// The Vana'diel weekday (0 Firesday .. 7 Darksday), as the helm's.
+fn weekday(state: &State) -> u8 {
+    (state.clock.ticks() / (crate::clock::TICKS_PER_MINUTE * 1440) % 8) as u8
 }
 
 /// Crate `id` stands at `at` (engine frame) as it shows, on the floor
@@ -279,7 +307,13 @@ fn enter(state: &mut State, index: usize) -> bool {
     let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ u64::from(state.progression.wins).rotate_left(31)
         ^ u64::from(sector.entry);
-    let Some(run) = ls::Run::open(index, seed) else {
+    // The character's race (Hume when the engine draws none other).
+    let race = state
+        .party_battle
+        .race_attributes
+        .race()
+        .unwrap_or(crate::attributes::Race::Hume);
+    let Some(run) = ls::Run::open_as(index, seed, race) else {
         return false;
     };
     if !state.quest_log.spend_key(lb::COSMO_CLEANSE) {
@@ -308,6 +342,13 @@ fn enter(state: &mut State, index: usize) -> bool {
     }
     for c in &sector.crates {
         place_crate(state, c.id, ls::engine(c.at));
+    }
+    // The mimics stand disguised again (a woken one left with the last
+    // run's monsters, a swapped one with its crate).
+    for m in sector.mobs.iter().filter(|m| m.mimic) {
+        if !state.quest_spawn_present(m.id) {
+            place_disguise(state, m.id, ls::engine(m.at));
+        }
     }
     state.limbus_run = Some(run);
     state.move_battlefield_player(pose, face);
@@ -364,7 +405,7 @@ pub(super) fn sector_defeated(state: &mut State, id: u32) -> bool {
             s.mob_index(id).map(|i| ls::engine(s.mobs[i].at))
         })
         .unwrap_or(state.player.position);
-    let fall = run.defeat(id);
+    let fall = run.defeat_at(id, Some([fallen.x, -fallen.y, fallen.z]));
     state.limbus_run = Some(run);
     for (crate_id, place) in fall.shown {
         let at = match place {
@@ -458,6 +499,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(zone) = zone_of(state) else {
         return false;
     };
+    if let Some((sector, _)) = ls::mimic_of(zone, actor) {
+        return examine_mimic(state, sector, actor);
+    }
     let Some((sector, _)) = ls::crate_of(zone, actor) else {
         return false;
     };
@@ -492,6 +536,35 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             crate_page(state, actor, lb::text::EMPTY);
             pay_loot(state, groups, actor);
             log_sector(state, ls::Event::Won(run.sector));
+        }
+    }
+    true
+}
+
+/// Examine mimic `actor` of `sector`'s disguise: in the open run, the drawn
+/// one leaves and its crate shows where it stood; any other wakes and the
+/// disguise leaves (the monster joins the population as the run settles).
+/// Without a run the disguise is sealed. `false` when it is no disguise (a
+/// woken mimic is a monster).
+fn examine_mimic(state: &mut State, sector: usize, actor: u32) -> bool {
+    let Some(mut run) = state.limbus_run.filter(|r| usize::from(r.sector) == sector) else {
+        crate_page(state, actor, lb::text::SEALED);
+        return true;
+    };
+    if !run.disguised(actor) {
+        return false;
+    }
+    let examined = run.examine(actor);
+    state.limbus_run = Some(run);
+    match examined {
+        ls::Examined::Sealed => return false,
+        ls::Examined::Swap(crate_id, at) => {
+            state.npcs.retain(|n| n.id != actor);
+            place_crate(state, crate_id, ls::engine(at));
+        }
+        ls::Examined::Woke => {
+            state.npcs.retain(|n| n.id != actor);
+            log_sector(state, ls::Event::Mimic);
         }
     }
     true
@@ -534,7 +607,7 @@ pub(super) fn tick(state: &mut State) {
     if let Some(next) = run.at_gate(state.player.position) {
         if !super::bcnm_actions::fighting(state) {
             if let Some((pose, face)) = floor_pose(state, run.definition(), next) {
-                run.arrive(next);
+                run.arrive(next, weekday(state));
                 state.move_battlefield_player(pose, face);
                 events.push(ls::Event::Floor(next));
             }

@@ -91,7 +91,7 @@ impl Definition {
     /// re809: whether this is a notorious monster's definition: the placed
     /// field NMs' and lottery NMs' level profiles (`field.nm.*`,
     /// `field_spawns::enemy_sources`) and the quest monsters an event calls
-    /// up (`quest.nm.*`, `quest_spawns::enemy_source`). The session's
+    /// up (`quest.nm.*`, `quest_spawns::enemy_sources`). The session's
     /// notorious monster HP rate scales these; every other definition
     /// (battlefield and mission bosses included, which the catalog does not
     /// mark notorious) takes the enemy HP rate.
@@ -390,9 +390,13 @@ pub fn builtin() -> Result<&'static Catalog, String> {
             .extend(Catalog::parse(crate::zilart_zones::enemy_source())?)?
             .extend(Catalog::parse(crate::promathia_zones::enemy_source())?)?
             .extend(Catalog::parse(crate::aht_urhgan_zones::enemy_source())?)?
-            .extend(Catalog::parse(crate::nation_events::enemy_source())?)?
+            .extend(Catalog::parse(crate::nation_events::enemy_source())?)
             // re807: the quest monsters an event calls up.
-            .extend(Catalog::parse(crate::quest_spawns::enemy_source()?)?)
+            .and_then(|catalog| {
+                crate::quest_spawns::enemy_sources()?
+                    .iter()
+                    .try_fold(catalog, |c, source| c.extend(Catalog::parse(source)?))
+            })
             .and_then(|catalog| {
                 // re749: the field spawns' level profiles and bindings.
                 crate::field_spawns::enemy_sources()?

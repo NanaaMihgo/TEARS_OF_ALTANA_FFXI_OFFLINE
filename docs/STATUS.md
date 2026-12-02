@@ -794,7 +794,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
   NPC id shift; its ids are this client's). Temenos holds its Northern
-  Tower; Apollyon holds NW, SE, NE and Central Apollyon.
+  and Western Towers; Apollyon holds NW, SW, SE, NE and Central Apollyon.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
     when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
@@ -849,6 +849,37 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     recovery crate's recast reset, the Sentinel Column's time display and
     chip trades, the sector's cutscenes.
 
+  - **SW Apollyon** (`sw_apollyon.lua`, the same table). The west inner
+    Swirling Vortex offers it beside NW Apollyon, with the Cosmo-Cleanse
+    and the Red Card; 30 minutes, 10 more for a time crate; its exits are
+    NW's. Floor 1's ten Fir Bholg stand in five pairs (thief, paladin,
+    samurai, red mage, black mage), and only the pair of the entering
+    character's race counts (Elvaan, Galka, Hume, Mithra, Tarutaru, as
+    LandSandBoat's `initiatorRace`): its member drawn at entry opens the
+    gate as it falls, its last fall shows an item, a time and a recovery
+    crate, linked (opening one empties the others). The character's race
+    is its race attributes' race, a Hume while none is adopted. Floor 2's
+    seven Jidra and the Jidra boss stand at eight places drawn at entry
+    from the script's eight; each Jidra's fall adds its own Arboricole
+    (or the Apollyon Sapling) where it fell, beside its body; the adds'
+    last fall shows the floor's three linked crates and the boss's fall
+    opens the gate. Floor 3's ten Armoury Crates are mimics, standing as
+    crate objects: examined, the first three drawn at entry leave for the
+    floor's time, item and recovery crates where they stood, the others
+    wake and fight, and the fourth drawn one's fall opens the gate. The
+    first arrival on floor 4 takes the day's element (LandSandBoat takes
+    it at the third floor's teleport event); of the eight elemental trios,
+    the last fall of the day's element's trio shows the loot crate
+    (Ancient Beastcoins, materials, the Charcoal Chip, sometimes the Metal
+    Chip). Engine choices (ENGINE-AUTHORED): the floors' arrivals mirror
+    SE Apollyon's across the zone's middle (SW's layout is SE's mirrored);
+    floor 3's crates stand sealed beside its gate until a mimic's swap
+    moves them (LandSandBoat parks them off the floor); the Fir Bholg's
+    looks (LandSandBoat's 1012 to 1040) name small files with no rig the
+    engine converts, so they are drawn on the Corse rig of SE Apollyon's
+    Grave Digger. Not carried: the elementals' patrols, superlink and
+    party links, the Jidra's roam limit, the mimics' draw-in.
+
   - **SE Apollyon** (`se_apollyon.lua`, the same table). Apollyon's east
     inner Swirling Vortex offers it with the Cosmo-Cleanse and the Black
     Card; 30 minutes, 10 more for each time crate. Its 36 monsters of four
@@ -887,8 +918,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     fall shows the loot crate (Ancient Beastcoins, Omega's parts; Omega's
     Heart rarely). LandSandBoat offers it at the west vortex too; here
     only at the east one, with the east exits. Not carried: the Gunpods
-    Proto-Omega's skill calls. The Charcoal Chip is SW Apollyon's, which
-    is not carried, so in play Central Apollyon cannot be entered yet.
+    Proto-Omega's skill calls. Its four chips are NW's (Magenta), SW's
+    (Charcoal), SE's (Smalt) and NE's (Smoky) loot crates', so it can be
+    entered in play.
   - **Temenos's Northern Tower** (`temenos_northern_tower.lua`). Temenos's
     Matter Diffusion Module (at its entrance) offers it with the
     Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
@@ -907,6 +939,22 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     holds: ENGINE-AUTHORED). Two of its places (Thrym's and Goblin
     Warlord's, with the crates beside them) sit over a gap of the owned
     collision; the engine stands them on the floor within 4 m.
+  - **Temenos's Western Tower** (`temenos_western_tower.lua`). The Matter
+    Diffusion Module offers it beside the Northern Tower with the
+    Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
+    crate. Its 51 monsters of seven floors (the Enhanced Tigers,
+    Mandragoras, Beetles, Lizards, Slimes, Pugils and Vultures) stand from
+    the entry. On floors 1 to 6 the first fall opens the gate, and each
+    fall shows the floor's next crate where it fell one time in four
+    (LandSandBoat's `math.random(4)`), three crates at most; the three
+    were dealt the item, time and recovery kinds at entry (the item crate
+    pays the floor's loot). The vultures' last fall on floor 7 shows the
+    loot crate (the Emerald Chip, a new bag item, sometimes the Metal
+    Chip). Engine choices (ENGINE-AUTHORED): the floors' arrivals are the
+    Northern Tower's 560 m south (the three towers' floors repeat 280 m
+    apart, as LandSandBoat's trigger areas do), and its exits are the
+    Northern Tower's. Not carried: the paths beyond their first points,
+    the Mandragoras' link radius.
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
     and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
     materials). Where each floor of these sectors is entered is, as in NW
@@ -914,26 +962,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     trigger boxes are LandSandBoat's Zone.lua trigger areas.
 
   Not reached, and why:
-  - **The other sectors.** SW and CS Apollyon, Temenos's Eastern and
-    Western Towers and its central floors are not carried. Each holds
-    rules the sector table does not: SW draws its floor 1 gate by the
-    entering party's race and floor 4's loot crate by the day's element
-    at an event, moves its Jidra to shuffled spots and calls their adds
-    where each falls, and hides a vortex among four mimic crates that
-    turn into crates or a monster when examined; CS Apollyon's bosses call
-    their supports from their combat ticks and aggro by a timer; the
-    Eastern and Western Towers shuffle each floor's crate kinds, and a
-    mystic crate calls an avatar, locks the floor's crates and despawns
-    its monsters; Temenos's central floors ask chips at the module and
-    spawn or set up their monsters by script. Their monsters' looks are
-    not probed.
+  - **The other sectors.** CS Apollyon, Temenos's Eastern Tower and its
+    central floors are not carried. Each holds rules the sector table does
+    not: CS Apollyon's bosses call their supports from their combat ticks
+    and aggro by a timer; the Eastern Tower deals each floor's crates
+    their kinds as the Western does, but one is a mystic crate that calls
+    an avatar where it stood, locks the floor's other crates until the
+    avatar falls and sends the floor's monsters away, and opening any
+    other crate sends the monsters away and empties the rest; Temenos's
+    central floors ask chips at the module and spawn or set up their
+    monsters by script. Their monsters' looks are not probed.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy
     rows remain in its `mob_spawn_points.sql` as comments until commit
     4779c07f (2026-05-23); all 613 of their ids and names match this
-    client's entity table. NW, SE, NE and Central Apollyon's and the
-    Northern Tower's 170 are carried with their sectors.
+    client's entity table. NW, SW, SE, NE and Central Apollyon's and the
+    Northern and Western Towers' 280 are carried with their sectors.
   - **The units.** Temenos and Apollyon units are not in LandSandBoat's
     legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
     materials), so there is nothing to carry.

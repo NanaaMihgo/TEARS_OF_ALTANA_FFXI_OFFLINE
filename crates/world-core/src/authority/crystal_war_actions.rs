@@ -214,7 +214,15 @@ impl Authority {
                 || s.caller == crate::quest_spawns::Caller::Abyssea
                 || s.caller == crate::quest_spawns::Caller::Limbus
             {
-                actor.home = stand_near(&state.collision, &actor, &added)
+                // A Limbus monster added where another fell stands beside
+                // the fallen one's body, not on it.
+                let others: Vec<crate::area::Actor> =
+                    if s.caller == crate::quest_spawns::Caller::Limbus {
+                        area.actors().iter().chain(&added).cloned().collect()
+                    } else {
+                        added.clone()
+                    };
+                actor.home = stand_near(&state.collision, &actor, &others)
                     .ok_or("Quest monster spot has no owned floor")?;
             }
             added.push(actor);

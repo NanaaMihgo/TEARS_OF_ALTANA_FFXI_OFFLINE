@@ -333,14 +333,28 @@ pub fn zone_spawns(zone: u16) -> impl Iterator<Item = &'static Spawn> {
         .filter(move |s| s.zone == zone)
 }
 
+/// The most a catalog packet of [`enemy_sources`] holds before the next
+/// one starts (`enemies::Catalog::parse` takes 32 KiB).
+const PACKET: usize = 31 * 1024;
+/// A level whose rows overflow a packet continues in an overflow
+/// definition of the same profile, this much higher (and again for each
+/// further packet), named `.2`, `.3`, ...: above every field profile and
+/// its overflows (`field_spawns`, up to 10,275 + level).
+const OVERFLOW: u32 = 5000;
+
 /// Their enemy definitions and bindings (`enemies::builtin`): the
 /// engine's notorious level profile (`field_spawns::nm_profile`, twice
 /// the experience); re842: a troop the ordinary one (`field_spawns::
-/// profile`, the base experience).
-pub fn enemy_source() -> Result<&'static str, String> {
-    static DATA: OnceLock<Result<String, String>> = OnceLock::new();
+/// profile`, the base experience). The rows fill packets of at most
+/// [`PACKET`] bytes in table order: the first packet is the one catalog
+/// these rows made before they outgrew it, and a level cut by a packet's
+/// end goes on in an overflow definition ([`OVERFLOW`]).
+pub fn enemy_sources() -> Result<&'static [String], String> {
+    static DATA: OnceLock<Result<Vec<String>, String>> = OnceLock::new();
     DATA.get_or_init(|| {
-        let mut out = String::from("FFXI_ENEMIES 1\n");
+        const HEAD: &str = "FFXI_ENEMIES 1\n";
+        let mut packets = Vec::new();
+        let mut out = String::from(HEAD);
         for troop in [false, true] {
             let mut levels: Vec<u8> = table()?
                 .iter()
@@ -366,19 +380,35 @@ pub fn enemy_source() -> Result<&'static str, String> {
                         (base * 2).min(10_000),
                     )
                 };
-                out += &format!("enemy {id} 1 quest.{tag}.{level} {level} {hp} {damage} {exp}\n");
+                let head = format!("enemy {id} 1 quest.{tag}.{level} {level} {hp} {damage} {exp}\n");
+                if out.len() + head.len() > PACKET {
+                    packets.push(std::mem::replace(&mut out, String::from(HEAD)));
+                }
+                out += &head;
+                let (mut current, mut part) = (id, 1);
                 for s in table()?
                     .iter()
                     .filter(|s| s.troop == troop && s.level() == level)
                 {
-                    out += &format!("spawn {} 0x{:08x} {id} 1\n", s.zone, s.id);
+                    let mut line = format!("spawn {} 0x{:08x} {current} 1\n", s.zone, s.id);
+                    if out.len() + line.len() > PACKET {
+                        packets.push(std::mem::replace(&mut out, String::from(HEAD)));
+                        part += 1;
+                        current = id + OVERFLOW * (part - 1);
+                        out += &format!(
+                            "enemy {current} 1 quest.{tag}.{level}.{part} {level} {hp} {damage} {exp}\n"
+                        );
+                        line = format!("spawn {} 0x{:08x} {current} 1\n", s.zone, s.id);
+                    }
+                    out += &line;
                 }
             }
         }
-        Ok(out)
+        packets.push(out);
+        Ok(packets)
     })
     .as_ref()
-    .map(String::as_str)
+    .map(Vec::as_slice)
     .map_err(Clone::clone)
 }
 

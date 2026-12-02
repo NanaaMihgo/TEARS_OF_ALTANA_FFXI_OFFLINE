@@ -1569,3 +1569,124 @@ entity:01025041	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Gobl
 entity:01025042	goblin	504	ROM/6/9.DAT	owned	1.00	d64b1c02d73a52e1	medium	Goblin Fencer, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 504
 entity:01025043	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Theurgist, Temenos's Northern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 494
 entity:01026104	omega	1079	ROM/259/13.DAT	owned	1.00	64953b95a8f7eacc	medium	Proto-Omega, Central Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1079
+# Limbus's SW Apollyon (world_core::limbus_sectors): lsb-model rows for the looks no row held yet (each as
+# monster_models probe converts it), then each sector monster by its entity id. The Fir Bholg looks (1012-1040)
+# name small files with no rig the engine converts: they are drawn on an ENGINE-AUTHORED stand-in (corse 1363).
+lsb-model:9	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	LandSandBoat pool look model 9 (elemental; Ice Elemental, SW Apollyon); owned 15-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:10	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	LandSandBoat pool look model 10 (elemental; Air Elemental, SW Apollyon); owned 15-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:11	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	LandSandBoat pool look model 11 (elemental; Earth Elemental, SW Apollyon); owned 16-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:12	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	LandSandBoat pool look model 12 (elemental; Water Elemental, SW Apollyon); owned 13-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:14	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	LandSandBoat pool look model 14 (elemental; Light Elemental, SW Apollyon); owned 15-bone rig, owned rig with no strike clip: Strike is its own battle stance btl0
+lsb-model:259	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	LandSandBoat pool look model 259 (mimic; Armoury Crate mimic, SW Apollyon); owned 11-bone rig
+entity:01026004	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1022, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026005	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1040, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026006	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1012, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026007	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1032, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026008	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1030, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026009	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1022, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:0102600a	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1040, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:0102600b	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1012, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:0102600c	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1032, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:0102600d	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Fir Bholg, SW Apollyon floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 1030, whose file holds no rig the engine converts: ENGINE-AUTHORED stand-in, the Corse rig (look 1363) of SE Apollyon's Grave Digger
+entity:01026011	treant	395	ROM/148/69.DAT	owned	1.00	16a39594ded680ed	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 395
+entity:01026012	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026013	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026014	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026015	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026016	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026017	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026018	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Jidra, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 388
+entity:01026019	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Arboricole Hornet, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 272
+entity:0102601a	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Arboricole Raven, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 445
+entity:0102601b	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Arboricole Opo-opo, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 416
+entity:0102601c	spider	310	ROM/119/72.DAT	owned	1.00	a0a7c66d4a2aa1e3	medium	Arboricole Spider, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 310
+entity:0102601d	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Arboricole Beetle, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102601e	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Arboricole Crawler, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 396
+entity:0102601f	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Apollyon Sapling, SW Apollyon floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 392
+entity:01026023	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026024	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026025	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026026	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026027	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026028	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:01026029	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:0102602a	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:0102602b	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:0102602c	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Armoury Crate, SW Apollyon floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 259
+entity:0102602e	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102602f	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Dark Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:01026030	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01026031	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:01026032	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01026033	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 14
+entity:01026034	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01026035	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:01026036	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:01026037	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Dark Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:01026038	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01026039	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102603a	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:0102603b	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 14
+entity:0102603c	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:0102603d	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:0102603e	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102603f	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Dark Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:01026040	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01026041	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:01026042	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01026043	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 14
+entity:01026044	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01026045	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, SW Apollyon floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 13
+# Temenos's Western Tower (world_core::limbus_sectors): each sector monster by its entity id, on the rows its look
+# already has.
+entity:01025082	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025083	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025084	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025085	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025086	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025087	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025088	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:01025089	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:0102508a	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Tiger, Temenos's Western Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:0102508e	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:0102508f	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025090	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025091	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025092	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025093	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025094	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025095	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:01025096	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Enhanced Mandragora, Temenos's Western Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:0102509a	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102509b	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102509c	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102509d	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102509e	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:0102509f	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Beetle, Temenos's Western Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:010250a3	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a4	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a5	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a6	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a7	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a8	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250a9	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250aa	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250ab	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Enhanced Lizard, Temenos's Western Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 328
+entity:010250af	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b0	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b1	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b2	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b3	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b4	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Slime, Temenos's Western Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250b8	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250b9	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250ba	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250bb	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250bc	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250bd	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Pugil, Temenos's Western Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250bf	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250c0	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250c1	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250c2	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250c3	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250c4	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444

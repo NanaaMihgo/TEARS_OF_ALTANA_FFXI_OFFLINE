@@ -1738,6 +1738,7 @@ pub enum Item {
     GoldStud = 2715,
     ElectrumStud = 2717,
     IvoryChip = 1904,
+    EmeraldChip = 1906,
     SmaltChip = 1909,
     SmokyChip = 1910,
     OmegasEye = 1925,

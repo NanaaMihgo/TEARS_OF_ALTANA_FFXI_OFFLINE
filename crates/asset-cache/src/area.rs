@@ -1359,11 +1359,12 @@ mod town_vendor_owned_tests {
     /// the place or within 4 m of it as the authority sets it:
     /// `limbus_sectors::nudges`); every crate is an owned Armoury Crate row
     /// with floor under it the same way, and so is every spot a crate may be
-    /// drawn to; every floor's arrival and both exits have a standable spot
-    /// by the authority's search (the floor under the place, then the spot,
-    /// else rings of 2 to 8 m: floor within 0.6 m, a 0.3 m body), and every
-    /// gate's box has floor within its height band; every entry is its owned
-    /// row. Returns early without FFXI_DATA_DIR.
+    /// drawn to and every post a monster may be drawn to; every floor's
+    /// arrival and both exits have a standable spot by the authority's
+    /// search (the floor under the place, then the spot, else rings of 2 to
+    /// 8 m: floor within 0.6 m, a 0.3 m body), and every gate's box has floor
+    /// within its height band; every entry is its owned row. Returns early
+    /// without FFXI_DATA_DIR.
     #[test]
     fn limbus_sectors_stand_on_owned_rows_and_floor() {
         use world_core::limbus_sectors as ls;
@@ -1479,6 +1480,13 @@ mod town_vendor_owned_tests {
                 }
                 places += 1;
             }
+            // And every post a monster may be drawn to.
+            for (i, at) in s.posts.iter().enumerate() {
+                if !placed(ls::engine(*at), 2.5) {
+                    failures.push(format!("{} post {i}", s.key));
+                }
+                places += 1;
+            }
         }
         // Each entry is the owned row of its id under its name.
         for e in ls::entries() {
@@ -1489,8 +1497,9 @@ mod town_vendor_owned_tests {
             assert_eq!(owned[0].name_bytes, e.name.as_bytes(), "{:#010x}", e.id);
         }
         assert!(failures.is_empty(), "{failures:#?}");
-        // NW, SE, NE and Central Apollyon and Temenos's Northern Tower.
-        assert_eq!((mobs, crates, places), (170, 72, 38));
+        // NW, SW, SE, NE and Central Apollyon and Temenos's Northern and
+        // Western Towers.
+        assert_eq!((mobs, crates, places), (280, 101, 61));
     }
 
     #[test]

@@ -244,6 +244,10 @@ impl Stream {
             .filter(|n| {
                 world_core::quest_spawns::spawn(n.id).is_some()
                     && !state.field_streaming.contains(&n.id)
+                    // A Limbus mimic's disguise (an Armoury Crate object
+                    // under the monster's id) streams only once it wakes.
+                    && (world_core::limbus_sectors::mob(n.id).is_none()
+                        || state.limbus_run.is_some_and(|r| r.up(n.id)))
             })
             .map(|n| (n.id, n.name.clone()))
             .collect();

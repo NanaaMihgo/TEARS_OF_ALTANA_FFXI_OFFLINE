@@ -676,8 +676,27 @@ mod tests {
         // Dradzad at 65, Cobraclaw Buchzvotch at 75); re842: the instance
         // battles' leaders (60, 75) and troops (60, 72, 75); re847:
         // Madthrasher Zradbodd and One-eyed Gwajboj (73).
-        let quest =
-            crate::enemies::Catalog::parse(crate::quest_spawns::enemy_source().unwrap()).unwrap();
+        // The quest monsters' packets (`quest_spawns::enemy_sources`), and
+        // the overflow definitions of the levels a packet's end cuts.
+        let sources = crate::quest_spawns::enemy_sources().unwrap();
+        let quest = sources[1..].iter().fold(
+            crate::enemies::Catalog::parse(&sources[0]).unwrap(),
+            |c, s| {
+                c.extend(crate::enemies::Catalog::parse(s).unwrap())
+                    .unwrap()
+            },
+        );
+        let overflows = sources
+            .iter()
+            .flat_map(|s| s.lines())
+            .filter(|l| {
+                l.starts_with("enemy ")
+                    && l.split(' ')
+                        .nth(3)
+                        .is_some_and(|k| k.split('.').count() == 4)
+            })
+            .count();
+        assert_eq!(overflows, sources.len() - 1);
         // re871: the sluice foes' troop at 74. re916: and the fishing
         // monsters' levels (troops, notorious ones) the others do not use;
         // and the orb battlefields' monsters' (`crate::bcnm`), the Assault
@@ -714,7 +733,7 @@ mod tests {
         // (the notorious profile); and A Crystalline Prophecy's Seed
         // beastmen's troop at 50 (its Seed Mandragoras, notorious at 32,
         // share the leech's).
-        assert_eq!(quest.len(), 38 + fished.len());
+        assert_eq!(quest.len(), 38 + fished.len() + overflows);
         assert_eq!(
             full.len(),
             old.len()

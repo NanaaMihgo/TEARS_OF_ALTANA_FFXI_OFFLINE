@@ -1,7 +1,7 @@
 //! Limbus's sectors in play (`crate::limbus_sectors`): NW Apollyon from its
-//! entry vortex to its loot crate, its clock and a restore inside it; SE,
-//! NE and Central Apollyon and Temenos's Northern Tower from their entries
-//! to their loot crates.
+//! entry vortex to its loot crate, its clock and a restore inside it; SW,
+//! SE, NE and Central Apollyon and Temenos's Northern and Western Towers
+//! from their entries to their loot crates.
 use super::*;
 use crate::inventory::Item;
 use crate::limbus as lb;
@@ -115,7 +115,8 @@ fn the_entry_asks_for_and_spends_the_cosmo_cleanse_and_the_red_card() {
     assert_eq!(site.role, wn::Role::LimbusEntry(0));
     assert!(super::limbus_actions::examine(h.state.as_mut(), ENTRY));
     let menu = h.state.limbus_menu(&site).unwrap();
-    assert_eq!(menu.entries.len(), 1);
+    // NW and SW Apollyon.
+    assert_eq!(menu.entries.len(), 2);
     assert_eq!(menu.entries[0].choice, enter_choice());
     assert_eq!(
         menu.entries[0].blocker.as_deref(),
@@ -342,9 +343,10 @@ fn index(key: &str) -> usize {
 
 /// A host in the sector's zone, the character at its loss exit, on flat
 /// floors under every place of the sector (its arrivals, gates, monsters,
-/// crates, spots, exits and entry): the places are banded by height (each
-/// band within 3.5 m), and each band is one floor at its lowest place's
-/// height under the box round its places (12 m out).
+/// crates, spots, posts, exits and entry): the places are banded by height
+/// (each band within 2 m: a crate is set down by at most 2.5 m), and each
+/// band is one floor at its lowest place's height under the box round its
+/// places (12 m out).
 fn sector_host(key: &str) -> Authority {
     let s = &ls::sectors()[index(key)];
     let zone = s.zone;
@@ -373,6 +375,7 @@ fn sector_host(key: &str) -> Authority {
         .chain(s.mobs.iter().map(|m| m.at))
         .chain(s.crates.iter().map(|c| c.at))
         .chain(s.spots.iter().copied())
+        .chain(s.posts.iter().copied())
         .chain([s.win, s.lose, entry.at])
         .map(ls::engine)
         .collect();
@@ -380,7 +383,7 @@ fn sector_host(key: &str) -> Authority {
     let mut triangles = Vec::new();
     let mut rest = places.as_slice();
     while let Some(first) = rest.first() {
-        let n = rest.iter().take_while(|p| p.y - first.y <= 3.5).count();
+        let n = rest.iter().take_while(|p| p.y - first.y <= 2.).count();
         let (band, more) = rest.split_at(n);
         rest = more;
         let (mut lo, mut hi) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
@@ -440,11 +443,12 @@ fn enter_sector(key: &str, card: u16) -> Authority {
     h
 }
 
-/// Clear the open run's sector floor by floor: on each floor every monster
-/// standing falls (settling after each, so a called group stands), every
-/// shown item, time or recovery crate opens, and the gate's box carries the
-/// character up; on the last, the loot crate opens. Returns the crates
-/// shown, in order, with where they stood as they showed, and how many
+/// Clear the open run's sector floor by floor: on each floor every mimic's
+/// disguise is examined, every monster standing falls (settling after
+/// each, so a called group or an added monster stands), every shown item,
+/// time or recovery crate opens, and the gate's box carries the character
+/// up; on the last, the loot crate opens. Returns the crates shown by a
+/// fall, in order, with where they stood as they showed, and how many
 /// crates other than the loot crate opened.
 fn clear(h: &mut Authority) -> (Vec<(u32, Vec3)>, usize) {
     let run = h.state.limbus_run.unwrap();
@@ -453,6 +457,13 @@ fn clear(h: &mut Authority) -> (Vec<(u32, Vec3)>, usize) {
     let mut opened = 0;
     for floor in 1..=s.floors.len() as u8 {
         assert_eq!(h.state.limbus_run.unwrap().floor, floor);
+        for m in s.mobs.iter().filter(|m| m.floor == floor && m.mimic) {
+            assert!(h.state.limbus_run.unwrap().disguised(m.id));
+            assert!(super::limbus_actions::talk(h.state.as_mut(), m.id));
+            assert!(!h.state.limbus_run.unwrap().disguised(m.id));
+            assert!(h.state.npcs.iter().all(|n| n.id != m.id));
+        }
+        h.settle_limbus();
         loop {
             let run = h.state.limbus_run.unwrap();
             let Some(m) = s.mobs.iter().find(|m| m.floor == floor && run.up(m.id)) else {
@@ -531,6 +542,66 @@ fn got(h: &Authority, item: Item) -> bool {
                 ) if i == item
             )
         })
+}
+
+/// SW Apollyon end to end: the west vortex offers it with the Red Card.
+/// The Hume character's Fir Bholg pair opens floor 1's gate and shows its
+/// three linked crates; the Jidra stand at their drawn posts, each adds its
+/// Arboricole where it falls, the adds' last fall shows floor 2's linked
+/// crates and the boss opens the gate; of the ten disguised Armoury Crates
+/// three leave for the time, item and recovery crates where they stood and
+/// the rest wake, the vortex mimic's fall opening the third gate; the
+/// elementals of the day's element (taken on arriving at floor 4) show the
+/// loot crate, which pays the Charcoal Chip.
+#[test]
+fn sw_apollyon_can_be_cleared() {
+    let mut h = enter_sector("sw", lb::RED_CARD);
+    let s = &ls::sectors()[index("sw")];
+    let area = h.state.area.clone();
+    let run = h.state.limbus_run.unwrap();
+    assert_eq!(run.race(), crate::attributes::Race::Hume);
+    // The Jidra stand at their drawn posts.
+    for m in s.mobs.iter().filter(|m| m.post) {
+        let at = ls::engine(run.place_of(m.id).unwrap());
+        assert!(s.posts.contains(&run.place_of(m.id).unwrap()));
+        let stood = h.state.area_actor_position(m.id);
+        assert!(
+            stood.xz().distance(at.xz()) < 9.,
+            "{:#010x} {stood} {at}",
+            m.id
+        );
+    }
+    // The mimics stand disguised: Armoury Crate objects, not monsters.
+    for m in s.mobs.iter().filter(|m| m.mimic) {
+        assert!(!h.state.quest_spawn_present(m.id));
+        assert_eq!(
+            crate::session_actors::presentation_kind(area.as_deref(), m.id),
+            Some(crate::session_actors::SessionKind::Object)
+        );
+        let npc = h.state.npcs.iter().find(|n| n.id == m.id).unwrap();
+        assert_eq!(npc.name, "Armoury Crate");
+    }
+    // The vortex mimic (the fourth drawn) wakes when examined.
+    let (shown, opened) = clear(&mut h);
+    assert!(logged(&h, Event::Mimic));
+    // Floors 1 and 2 show three linked crates each (one opens), floor 3's
+    // three crates come from the mimics, floor 4's loot crate from the
+    // elementals.
+    assert_eq!(shown.len(), 7);
+    assert_eq!(opened, 5);
+    assert!(got(&h, Item::CharcoalChip));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 15);
+    // A second entry finds the mimics disguised again.
+    let i = index("sw");
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    h.state.quest_log.give_key(lb::COSMO_CLEANSE);
+    h.state.quest_log.give_key(lb::RED_CARD);
+    let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
+    assert!(super::limbus_actions::choose(h.state.as_mut(), &site, choice).unwrap());
+    for m in s.mobs.iter().filter(|m| m.mimic) {
+        assert!(h.state.npcs.iter().any(|n| n.id == m.id));
+        assert!(h.state.limbus_run.unwrap().disguised(m.id));
+    }
 }
 
 /// SE Apollyon end to end: the east vortex offers it with the Black Card;
@@ -661,6 +732,52 @@ fn temenos_northern_tower_can_be_cleared() {
     assert_eq!(shown.len(), 19);
     assert_eq!(opened, 6);
     assert!(got(&h, Item::IvoryChip));
+}
+
+/// Temenos's Western Tower end to end: its Matter Diffusion Module offers
+/// it beside the Northern Tower with the White Card; on each of floors 1
+/// to 6 the first fall opens the gate and a fall shows the floor's next
+/// crate one time in four (three at most) where it fell, the three dealt
+/// the item, time and recovery roles at entry; the vultures' last fall on
+/// floor 7 shows the loot crate, which pays the Emerald Chip.
+#[test]
+fn temenos_western_tower_can_be_cleared() {
+    let mut h = enter_sector("tw", lb::WHITE_CARD);
+    let s = &ls::sectors()[index("tw")];
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    let menu = h.state.limbus_menu(&site).unwrap();
+    assert_eq!(menu.entries.len(), 2);
+    let run = h.state.limbus_run.unwrap();
+    let (shown, opened) = clear(&mut h);
+    // Each crate a fall showed stood where a monster of its floor fell,
+    // and its floor's crates showed in their row's order.
+    for (id, at) in &shown {
+        if run.kind_of(*id) == Some(CrateKind::Loot) {
+            continue;
+        }
+        // Deal n is floor n's.
+        let floor = 1 + s.deals.iter().position(|d| d.contains(id)).unwrap() as u8;
+        assert!(
+            s.mobs
+                .iter()
+                .filter(|m| m.floor == floor)
+                .any(|m| ls::engine(run.place_of(m.id).unwrap())
+                    .xz()
+                    .distance(at.xz())
+                    < 9.),
+            "{id:#010x} {at}"
+        );
+    }
+    for deal in &s.deals {
+        let ids: Vec<u32> = shown
+            .iter()
+            .map(|(id, _)| *id)
+            .filter(|id| deal.contains(id))
+            .collect();
+        assert_eq!(ids, deal[..ids.len()]);
+    }
+    assert_eq!(opened, shown.len() - 1);
+    assert!(got(&h, Item::EmeraldChip));
 }
 
 /// Central Apollyon: the east vortex offers it with the Red or Black Card

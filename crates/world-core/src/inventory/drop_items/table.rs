@@ -361,6 +361,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::ViceOfAvarice, "Vice of Avarice", 1, true),
     (Item::ViceOfAspersion, "Vice of Aspersion", 1, true),
     (Item::IvoryChip, "Ivory Chip", 1, true),
+    (Item::EmeraldChip, "Emerald Chip", 1, true),
     (Item::SmaltChip, "Smalt Chip", 1, true),
     (Item::SmokyChip, "Smoky Chip", 1, true),
     (Item::AuraOfAdulation, "Aura of Adulation", 1, true),

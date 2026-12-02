@@ -1,7 +1,8 @@
-//! Limbus's sectors: NW, SE and NE Apollyon, entered at Apollyon's inner
-//! Swirling Vortexes, and Temenos's Northern Tower, entered at its Matter
-//! Diffusion Module, each with the Cosmo-Cleanse and the sector's card
-//! (and, for Central Apollyon, its chips).
+//! Limbus's sectors: NW, SW, SE, NE and Central Apollyon, entered at
+//! Apollyon's inner Swirling Vortexes, and Temenos's Northern and Western
+//! Towers, entered at its Matter Diffusion Module, each with the
+//! Cosmo-Cleanse and the sector's card (and, for Central Apollyon, its
+//! chips).
 //!
 //! The data is LandSandBoat's (`content/lsb/limbus-sectors.tsv`,
 //! GPL-3.0-or-later data): its legacy Limbus battlefield scripts (kept
@@ -29,16 +30,26 @@
 //!   the group), `random` (the fall of the member drawn as the sector opens,
 //!   LandSandBoat's `randomDeath`; `random2` to `random4` draw further,
 //!   distinct members, as a script that shuffles its group and marks the
-//!   first few), `all` (the group's last fall) or a count `n` (the group's
-//!   `n`th fall). A rule opens a floor's gate, shows a crate at its place,
-//!   shows a crate at the falling monster's place (`xi.limbus.spawnFrom`)
-//!   or calls a late group. With a floor's gate open, walking into its
-//!   trigger box carries the character to the next floor (LandSandBoat's
-//!   trigger areas and teleport events).
+//!   first few), `all` (the group's last fall), a count `n` (the group's
+//!   `n`th fall) or a chance (one fall in `n`, drawn from the run's seed;
+//!   the Western Tower's). A rule opens a floor's gate, shows a crate at
+//!   its place, shows a crate at the falling monster's place
+//!   (`xi.limbus.spawnFrom`) or there the next crate of a deal not shown
+//!   yet, calls a late group or adds one monster where the falling one fell
+//!   (SW Apollyon's Jidra). A group's rules may hold only for the entering
+//!   character's race or for the day's element taken on a floor's first
+//!   arrival (SW Apollyon's Fir Bholg and elementals). With a floor's gate
+//!   open, walking into its trigger box carries the character to the next
+//!   floor (LandSandBoat's trigger areas and teleport events).
+//! - **Posts and mimics.** A `post` monster stands at a place drawn at
+//!   entry from the sector's posts. A mimic stands disguised as an Armoury
+//!   Crate; examined, a drawn one (`open` rules) leaves and its crate shows
+//!   where it stood, any other wakes as a monster.
 //! - **Crates.** A crate shown from the entry stands from it; the others
 //!   show when a rule shows them, at their own place, the falling monster's
 //!   or a place drawn at entry from the sector's `spot` rows (SE Apollyon's
-//!   third floor). Opening a time crate adds the sector's extension, a
+//!   third floor). A deal's crates take their kinds (and an item crate's
+//!   loot) shuffled among them at entry (the Western Tower's floors). Opening a time crate adds the sector's extension, a
 //!   recovery crate restores HP and MP (its `wz_recover_all`), an item crate
 //!   rolls its loot (each group its number of times, one row by weight a
 //!   roll), the loot crate rolls its loot and wins the sector; 5 seconds
@@ -59,7 +70,12 @@
 //!   groups' resistance mods and mob mods are not carried.
 //! - The crates are always-present session objects of the area: a crate not
 //!   shown yet is sealed, an opened one empty; a shown crate is moved to its
-//!   place as it shows (as a mining point's place moves).
+//!   place as it shows (as a mining point's place moves). A mimic's
+//!   disguise is such an object under the mimic's id until it is examined.
+//! - The entering character's race is its race attributes' race (a Hume
+//!   while none is adopted); the engine's races carry no sex, so
+//!   LandSandBoat's female-as-male rule needs nothing.
+//! - A monster added where another fell stands beside the fallen body.
 //! - The run is session state (as Dynamis's hour, never saved): a restore,
 //!   an arrival elsewhere or the character's fall ends it, and a character
 //!   standing in a sector without a run is put out at the sector's loss exit.
@@ -88,7 +104,7 @@ pub const FOOTPRINT_MARGIN: f32 = 40.;
 /// Table bounds (the run's bit sets).
 pub const MAX_MOBS: usize = 64;
 pub const MAX_CRATES: usize = 64;
-pub const MAX_GROUPS: usize = 16;
+pub const MAX_GROUPS: usize = 32;
 pub const MAX_FLOORS: usize = 8;
 /// Distinct members a group may draw (`random` to `random4`).
 pub const DRAWS: usize = 4;
@@ -124,10 +140,15 @@ pub enum Trigger {
     /// The fall of the member drawn as the sector opens (draw 0 to 3; the
     /// draws of one group are distinct members).
     Random(u8),
+    /// The examination of the mimic drawn as the sector opens (draw 0 to 3,
+    /// shared with `Random`'s).
+    Open(u8),
     /// The group's last fall.
     All,
     /// The group's `n`th fall.
     Count(u8),
+    /// Each fall, one time in `n` (drawn from the run's seed).
+    Chance(u8),
 }
 
 /// What a rule does.
@@ -141,7 +162,31 @@ pub enum Action {
     Drop(u32),
     /// The late group stands.
     Call(u8),
+    /// The monster whose id is the falling one's plus `n` stands where it
+    /// fell (SW Apollyon's Jidra and their adds).
+    Add(u8),
+    /// The examined mimic leaves and crate (owned id) shows at its place.
+    Swap(u32),
+    /// The next crate of deal `n` (1-based, in its row's order) not shown
+    /// yet shows at the falling monster's place.
+    Next(u8),
 }
+
+/// A condition on a group's rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cond {
+    /// The entering character's race.
+    Race(crate::attributes::Race),
+    /// The day's element as the character first reaches the sector's day
+    /// floor (the weekday: 0 Firesday .. 7 Darksday).
+    Day(u8),
+}
+
+/// The elements of the days, Firesday first (LandSandBoat's
+/// `VanadielDayElement`): the table's words for [`Cond::Day`].
+pub const DAY_ELEMENTS: [&str; 8] = [
+    "fire", "earth", "water", "wind", "ice", "thunder", "light", "dark",
+];
 
 /// One monster of a sector.
 #[derive(Clone, Debug, PartialEq)]
@@ -155,6 +200,10 @@ pub struct Mob {
     /// The pool's look model (`asset_cache::monster_models`).
     pub model: u16,
     pub notorious: bool,
+    /// An Armoury Crate mimic: it stands disguised until examined.
+    pub mimic: bool,
+    /// Its place is drawn at entry from the sector's posts.
+    pub post: bool,
     pub floor: u8,
     pub group: u8,
     /// Its Ancient Beastcoin drop rate (thousandths).
@@ -215,11 +264,21 @@ pub struct Sector {
     /// Each item or loot crate's loot groups.
     pub loot: Vec<(u32, Vec<LootGroup>)>,
     /// The groups that do not stand from the entry (bit `group - 1`).
-    pub late: u16,
+    pub late: u32,
     /// The places a `Start::Spot` crate is drawn from (server frame).
     pub spots: Vec<[f32; 3]>,
     /// Linked crates: opening one empties the others.
     pub links: Vec<Vec<u32>>,
+    /// The places a `post` monster is drawn to (server frame).
+    pub posts: Vec<[f32; 3]>,
+    /// The groups' conditions: a group's rules fire only while all of its
+    /// hold.
+    pub conds: Vec<(u8, Cond)>,
+    /// The floor whose first arrival takes the day's element.
+    pub day_floor: Option<u8>,
+    /// Deals: crates whose kinds (and an item crate's loot) are shuffled
+    /// among them at entry, in their row's order.
+    pub deals: Vec<Vec<u32>>,
 }
 
 /// An entry vortex or module: where it stands.
@@ -417,6 +476,10 @@ fn parse(text: &str) -> Result<Table, String> {
                 late: 0,
                 spots: Vec::new(),
                 links: Vec::new(),
+                posts: Vec::new(),
+                conds: Vec::new(),
+                day_floor: None,
+                deals: Vec::new(),
             });
             continue;
         }
@@ -469,7 +532,15 @@ fn parse(text: &str) -> Result<Table, String> {
                     "random2" => Trigger::Random(1),
                     "random3" => Trigger::Random(2),
                     "random4" => Trigger::Random(3),
+                    "open" => Trigger::Open(0),
+                    "open2" => Trigger::Open(1),
+                    "open3" => Trigger::Open(2),
+                    "open4" => Trigger::Open(3),
                     "all" => Trigger::All,
+                    n if n.starts_with("chance") => match small(&n["chance".len()..]) {
+                        Ok(n) if n > 1 => Trigger::Chance(n),
+                        _ => return Err(bad("trigger")),
+                    },
                     n => match small(n) {
                         Ok(n) if n > 0 => Trigger::Count(n),
                         _ => return Err(bad("trigger")),
@@ -480,6 +551,15 @@ fn parse(text: &str) -> Result<Table, String> {
                     "crate" => Action::Crate(hex(arg)?),
                     "drop" => Action::Drop(hex(arg)?),
                     "call" => Action::Call(small(arg)?),
+                    "add" => match small(arg)? {
+                        0 => return Err(bad("add")),
+                        n => Action::Add(n),
+                    },
+                    "swap" => Action::Swap(hex(arg)?),
+                    "next" => match small(arg)? {
+                        0 => return Err(bad("next")),
+                        n => Action::Next(n),
+                    },
                     _ => return Err(bad("action")),
                 };
                 let group = small(group)?;
@@ -496,6 +576,44 @@ fn parse(text: &str) -> Result<Table, String> {
                 s.late |= 1 << (group - 1);
             }
             ["spot", _, x, y, z] => s.spots.push(point(x, y, z)?),
+            ["post", _, x, y, z] => s.posts.push(point(x, y, z)?),
+            ["day", _, floor] => {
+                let floor = small(floor)?;
+                if floor == 0 || s.day_floor.is_some() {
+                    return Err(bad("day floor"));
+                }
+                s.day_floor = Some(floor);
+            }
+            ["when", _, group, what, value] => {
+                let group = small(group)?;
+                if group == 0 || usize::from(group) > MAX_GROUPS {
+                    return Err(bad("group"));
+                }
+                use crate::attributes::Race;
+                let cond = match (what, value) {
+                    ("race", "hume") => Cond::Race(Race::Hume),
+                    ("race", "elvaan") => Cond::Race(Race::Elvaan),
+                    ("race", "tarutaru") => Cond::Race(Race::Tarutaru),
+                    ("race", "mithra") => Cond::Race(Race::Mithra),
+                    ("race", "galka") => Cond::Race(Race::Galka),
+                    ("day", e) => match DAY_ELEMENTS.iter().position(|d| *d == e) {
+                        Some(d) => Cond::Day(d as u8),
+                        None => return Err(bad("day element")),
+                    },
+                    _ => return Err(bad("condition")),
+                };
+                s.conds.push((group, cond));
+            }
+            ["deal", _, ref ids @ ..] => {
+                let ids = ids
+                    .iter()
+                    .map(|i| hex(i))
+                    .collect::<Result<Vec<u32>, String>>()?;
+                if ids.len() < 2 {
+                    return Err(bad("deal"));
+                }
+                s.deals.push(ids);
+            }
             ["link", _, ref ids @ ..] => {
                 let ids = ids
                     .iter()
@@ -509,14 +627,15 @@ fn parse(text: &str) -> Result<Table, String> {
             ["mob", _, floor, group, id, name, x, y, z, at, lo, hi, model, kind, coin] => {
                 let id = hex(id)?;
                 let levels = (small(lo)?, small(hi)?);
-                let notorious = match kind {
-                    "nm" => true,
-                    "troop" => false,
+                let (notorious, mimic) = match kind {
+                    "nm" => (true, false),
+                    "troop" => (false, false),
+                    "mimic" => (false, true),
                     _ => return Err(bad("kind")),
                 };
                 if !in_zone(id)
                     || name.is_empty()
-                    || !matches!(at, "spawn" | "path")
+                    || !matches!(at, "spawn" | "path" | "post")
                     || levels.0 == 0
                     || levels.0 > levels.1
                     || levels.1 > 120
@@ -534,6 +653,8 @@ fn parse(text: &str) -> Result<Table, String> {
                     levels,
                     model: short(model)?,
                     notorious,
+                    mimic,
+                    post: at == "post",
                     floor: small(floor)?,
                     group: small(group)?,
                     coin,
@@ -629,10 +750,13 @@ fn parse(text: &str) -> Result<Table, String> {
 }
 
 /// A sector's shape: every floor but the last has a gate a rule opens,
-/// every crate a rule shows is a hidden crate, every late group is called,
-/// a group has members for its draws, the spot crates have spots, the
-/// links name the sector's crates, one loot crate, the bounds of the run's
-/// bit sets.
+/// every crate a rule shows is a hidden crate, every late group is called
+/// (or its members added), a group has members for its draws, an added
+/// monster is a late one, a mimic group is all mimics and only its
+/// examination swaps, the spot crates have spots and the post monsters
+/// posts, a condition's group has members and a day condition a day floor,
+/// the links name the sector's crates, one loot crate, the bounds of the
+/// run's bit sets.
 fn check(s: &Sector) -> Result<(), String> {
     let bad = |what: &str| format!("limbus sector {}: {what}", s.key);
     let floors = s.floors.len();
@@ -674,8 +798,18 @@ fn check(s: &Sector) -> Result<(), String> {
         if members(r.group) == 0 {
             return Err(bad("a rule of no group"));
         }
+        let mimics = s
+            .mobs
+            .iter()
+            .filter(|m| m.group == r.group)
+            .all(|m| m.mimic);
+        if matches!(r.on, Trigger::Open(_)) != matches!(r.action, Action::Swap(_))
+            || matches!(r.on, Trigger::Open(_)) && !mimics
+        {
+            return Err(bad("an examination that swaps no mimic"));
+        }
         match r.on {
-            Trigger::Random(d) if usize::from(d) >= members(r.group) => {
+            Trigger::Random(d) | Trigger::Open(d) if usize::from(d) >= members(r.group) => {
                 return Err(bad("more draws than members"))
             }
             Trigger::Count(n) if usize::from(n) > members(r.group) => {
@@ -685,7 +819,7 @@ fn check(s: &Sector) -> Result<(), String> {
         }
         match r.action {
             Action::Gate(n) if n == 0 || usize::from(n) >= floors => return Err(bad("gate rule")),
-            Action::Crate(id) | Action::Drop(id) => {
+            Action::Crate(id) | Action::Drop(id) | Action::Swap(id) => {
                 let c = s
                     .crates
                     .iter()
@@ -698,14 +832,38 @@ fn check(s: &Sector) -> Result<(), String> {
             Action::Call(g) if s.stands_from_entry(g) || members(g) == 0 => {
                 return Err(bad("a call of a group standing from the entry"))
             }
+            Action::Next(n) if usize::from(n) > s.deals.len() => {
+                return Err(bad("a next of no deal"))
+            }
+            Action::Add(n) => {
+                for m in s.mobs.iter().filter(|m| m.group == r.group) {
+                    let added = s
+                        .mobs
+                        .iter()
+                        .find(|a| a.id == m.id + u32::from(n))
+                        .ok_or_else(|| bad("an add of no monster"))?;
+                    if added.group == r.group || s.stands_from_entry(added.group) {
+                        return Err(bad("an add of a monster standing from the entry"));
+                    }
+                }
+            }
             _ => {}
         }
     }
+    let added = |g: u8| {
+        s.rules.iter().any(|r| match r.action {
+            Action::Add(n) => s.mobs.iter().filter(|m| m.group == r.group).any(|m| {
+                s.mob_index(m.id + u32::from(n))
+                    .is_some_and(|a| s.mobs[a].group == g)
+            }),
+            _ => false,
+        })
+    };
     for g in 1..=MAX_GROUPS as u8 {
         let late = !s.stands_from_entry(g);
         if late
             && (members(g) == 0
-                || !s.rules.iter().any(|r| r.action == Action::Call(g))
+                || !(s.rules.iter().any(|r| r.action == Action::Call(g)) || added(g))
                 || s.rules
                     .iter()
                     .any(|r| r.group == g && r.action == Action::Call(g)))
@@ -718,6 +876,39 @@ fn check(s: &Sector) -> Result<(), String> {
         if has_loot != matches!(c.kind, CrateKind::Item | CrateKind::Loot) {
             return Err(bad("crate loot"));
         }
+    }
+    for g in 1..=MAX_GROUPS as u8 {
+        let mut group = s.mobs.iter().filter(|m| m.group == g);
+        let mimic = group.clone().any(|m| m.mimic);
+        if mimic && (!group.all(|m| m.mimic) || !s.stands_from_entry(g)) {
+            return Err(bad("a mimic group"));
+        }
+    }
+    let dealt: Vec<u32> = s.deals.iter().flatten().copied().collect();
+    for (i, id) in dealt.iter().enumerate() {
+        let c = s
+            .crate_index(*id)
+            .ok_or_else(|| bad("a deal of no crate"))?;
+        if s.crates[c].start != Start::Hidden || dealt[..i].contains(id) {
+            return Err(bad("a deal crate"));
+        }
+    }
+    let posted = s.mobs.iter().filter(|m| m.post).count();
+    if posted > s.posts.len() || (posted == 0) != s.posts.is_empty() {
+        return Err(bad("posts"));
+    }
+    for (g, cond) in &s.conds {
+        if members(*g) == 0 {
+            return Err(bad("a condition of no group"));
+        }
+        if matches!(cond, Cond::Day(_)) && s.day_floor.is_none() {
+            return Err(bad("a day condition with no day floor"));
+        }
+    }
+    if s.day_floor.is_some_and(|f| usize::from(f) > floors)
+        || s.day_floor.is_some() && !s.conds.iter().any(|(_, c)| matches!(c, Cond::Day(_)))
+    {
+        return Err(bad("day floor"));
     }
     let spot_crates = s.crates.iter().filter(|c| c.start == Start::Spot).count();
     if spot_crates > s.spots.len() || (spot_crates == 0) != s.spots.is_empty() {
@@ -806,9 +997,24 @@ pub fn markers(zone: u16) -> impl Iterator<Item = &'static Crate> {
         .flat_map(|s| s.crates.iter())
 }
 
-/// Whether `id` of `zone` is one of its sectors' crates (an object).
+/// The mimics of `zone`: monsters whose disguise, an Armoury Crate, is a
+/// session object of the area until examined.
+pub fn mimics(zone: u16) -> impl Iterator<Item = &'static Mob> {
+    sectors()
+        .iter()
+        .filter(move |s| s.zone == zone)
+        .flat_map(|s| s.mobs.iter().filter(|m| m.mimic))
+}
+
+/// The sector and index of mimic `id` of `zone`.
+pub fn mimic_of(zone: u16, id: u32) -> Option<(usize, usize)> {
+    mob(id).filter(|(s, m)| sectors()[*s].zone == zone && sectors()[*s].mobs[*m].mimic)
+}
+
+/// Whether `id` of `zone` is one of its sectors' crates or a mimic's
+/// disguise (an object; a woken mimic is a monster of the population).
 pub fn actor(zone: u16, id: u32) -> bool {
-    crate_of(zone, id).is_some()
+    crate_of(zone, id).is_some() || mimic_of(zone, id).is_some()
 }
 
 /// The sectors' monsters as quest monsters (`crate::quest_spawns`).
@@ -843,6 +1049,8 @@ pub enum Event {
     Extended(u16, u32),
     /// A recovery crate restored HP and MP.
     Recovered,
+    /// An examined Armoury Crate was a mimic.
+    Mimic,
     /// Loot rows the engine does not carry, left out of a crate.
     LeftOut(u8),
     Won(u8),
@@ -885,6 +1093,7 @@ impl Event {
                 "Your time in Limbus is extended by {add} minutes ({left} minute(s) remain)."
             ),
             Self::Recovered => "The crate restores your HP and MP.".into(),
+            Self::Mimic => "The Armoury Crate was a mimic!".into(),
             Self::LeftOut(n) => format!("{n} reward(s) the engine does not carry are left out."),
             Self::Won(i) => format!("{} is cleared. You will be carried out.", Self::name(i)),
             Self::TimedOut(i) => format!(
@@ -939,8 +1148,19 @@ pub struct Fall {
     pub events: Vec<Event>,
     /// The crates it showed and where.
     pub shown: Vec<(u32, Place)>,
-    /// Whether it called a late group.
+    /// Whether it called a late group or added a monster.
     pub called: bool,
+}
+
+/// What examining a sector's mimic did.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Examined {
+    /// Not a disguised mimic of the open run.
+    Sealed,
+    /// It left; this crate shows at its place (server frame).
+    Swap(u32, [f32; 3]),
+    /// It wakes: a monster that stands where it was.
+    Woke,
 }
 
 /// A sector under way (session state, never saved).
@@ -966,7 +1186,22 @@ pub struct Run {
     /// Each group's falls so far.
     falls: [u8; MAX_GROUPS],
     /// The groups standing (bit `group - 1`).
-    called: u16,
+    called: u32,
+    /// Monsters standing on their own (bit: the sector's monster index): an
+    /// added monster, a woken mimic.
+    raised: u64,
+    /// Each monster's place (server frame, centimetres): its row's, its
+    /// drawn post or where its adder fell.
+    place: [[i32; 3]; MAX_MOBS],
+    /// The entering character's race (`crate::attributes::Race`).
+    race: u8,
+    /// The day's element taken on the day floor (weekday; `NO_DAY` none).
+    day: u8,
+    /// Each crate's role: the index of the crate whose kind (and loot) it
+    /// takes (its own, unless dealt).
+    role: [u8; MAX_CRATES],
+    /// The run's seed (its `chance` rules' draws).
+    seed: u64,
     /// Each spot crate's drawn spot (index + 1 into the sector's spots).
     spot: [u8; MAX_CRATES],
     /// The last warning given (seconds), so each is given once.
@@ -976,6 +1211,12 @@ pub struct Run {
     /// The monsters' last call up failed (a spot that bears no body): not
     /// tried again until a rule calls a group.
     pub stranded: bool,
+}
+
+const NO_DAY: u8 = u8::MAX;
+
+fn centimetres(at: [f32; 3]) -> [i32; 3] {
+    at.map(|v| (v * 100.).round() as i32)
 }
 
 fn mix(mut z: u64) -> u64 {
@@ -994,9 +1235,13 @@ fn shuffle<T>(items: &mut [T], seed: u64) {
 }
 
 impl Run {
-    /// Sector `index` opened, its random members and crate spots drawn from
-    /// `seed`.
+    /// Sector `index` opened by a Hume (see [`Run::open_as`]).
     pub fn open(index: usize, seed: u64) -> Option<Self> {
+        Self::open_as(index, seed, crate::attributes::Race::Hume)
+    }
+    /// Sector `index` opened by a character of `race`, its random members,
+    /// crate spots and monster posts drawn from `seed`.
+    pub fn open_as(index: usize, seed: u64, race: crate::attributes::Race) -> Option<Self> {
         let s = sector(index)?;
         let mut drawn = [[0u8; DRAWS]; MAX_GROUPS];
         for g in 1..=MAX_GROUPS as u8 {
@@ -1004,7 +1249,9 @@ impl Run {
                 .rules
                 .iter()
                 .filter_map(|r| match r.on {
-                    Trigger::Random(d) if r.group == g => Some(usize::from(d) + 1),
+                    Trigger::Random(d) | Trigger::Open(d) if r.group == g => {
+                        Some(usize::from(d) + 1)
+                    }
                     _ => None,
                 })
                 .max()
@@ -1038,6 +1285,38 @@ impl Run {
         {
             spot[i] = spots[k];
         }
+        let mut role = [0u8; MAX_CRATES];
+        for (k, r) in role.iter_mut().enumerate() {
+            *r = k as u8;
+        }
+        for (n, deal) in s.deals.iter().enumerate() {
+            let mut kinds: Vec<u8> = deal
+                .iter()
+                .filter_map(|id| s.crate_index(*id))
+                .map(|k| k as u8)
+                .collect();
+            shuffle(&mut kinds, mix(seed.rotate_left(41) ^ n as u64));
+            for (id, kind) in deal.iter().zip(kinds) {
+                if let Some(k) = s.crate_index(*id) {
+                    role[k] = kind;
+                }
+            }
+        }
+        let mut place = [[0i32; 3]; MAX_MOBS];
+        for (p, m) in place.iter_mut().zip(&s.mobs) {
+            *p = centimetres(m.at);
+        }
+        let mut posts: Vec<usize> = (0..s.posts.len()).collect();
+        shuffle(&mut posts, mix(seed.rotate_left(29) ^ 0x2545_f491));
+        for (k, (i, _)) in s
+            .mobs
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| m.post)
+            .enumerate()
+        {
+            place[i] = centimetres(s.posts[posts[k]]);
+        }
         Some(Self {
             sector: index as u8,
             floor: 1,
@@ -1050,6 +1329,12 @@ impl Run {
             drawn,
             falls: [0; MAX_GROUPS],
             called: !s.late,
+            raised: 0,
+            place,
+            race: race as u8,
+            day: NO_DAY,
+            role,
+            seed,
             spot,
             warned: u32::MAX,
             exit_in: 0,
@@ -1064,15 +1349,61 @@ impl Run {
     }
     /// Whether group `group` stands (from the entry, or called).
     pub fn group_called(&self, group: u8) -> bool {
-        (1..=MAX_GROUPS as u8).contains(&group) && self.called & (1 << (group - 1)) != 0
+        (1..=MAX_GROUPS as u8).contains(&group) && self.called & (1u32 << (group - 1)) != 0
     }
-    /// Whether monster `id` stands: one of this sector's, its group called,
-    /// not defeated, while the run is open.
+    /// Whether monster `id` stands: one of this sector's, not defeated, its
+    /// group called or it added (a mimic once woken), while the run is
+    /// open.
     pub fn up(&self, id: u32) -> bool {
         let s = self.definition();
         self.open_run()
             && s.mob_index(id).is_some_and(|i| {
-                self.defeated & (1 << i) == 0 && self.group_called(s.mobs[i].group)
+                let m = &s.mobs[i];
+                self.defeated & (1 << i) == 0
+                    && (self.raised & (1 << i) != 0 || !m.mimic && self.group_called(m.group))
+            })
+    }
+    /// Whether mimic `id` still stands disguised (the run open, neither
+    /// woken nor gone).
+    pub fn disguised(&self, id: u32) -> bool {
+        let s = self.definition();
+        self.open_run()
+            && s.mob_index(id)
+                .is_some_and(|i| s.mobs[i].mimic && (self.defeated | self.raised) & (1 << i) == 0)
+    }
+    /// Where monster `id` stands (server frame): its row's place, its drawn
+    /// post or where the monster that added it fell.
+    pub fn place_of(&self, id: u32) -> Option<[f32; 3]> {
+        let i = self.definition().mob_index(id)?;
+        Some(self.place[i].map(|v| v as f32 / 100.))
+    }
+    /// What crate `id` holds in this run: its row's kind, or the kind it
+    /// was dealt.
+    pub fn kind_of(&self, id: u32) -> Option<CrateKind> {
+        let s = self.definition();
+        let k = s.crate_index(id)?;
+        Some(s.crates[usize::from(self.role[k])].kind)
+    }
+    /// The entering character's race.
+    pub fn race(&self) -> crate::attributes::Race {
+        crate::attributes::Race::ALL
+            .into_iter()
+            .find(|r| *r as u8 == self.race)
+            .unwrap_or(crate::attributes::Race::Hume)
+    }
+    /// The day's element taken on the day floor (weekday), once taken.
+    pub fn day(&self) -> Option<u8> {
+        (self.day != NO_DAY).then_some(self.day)
+    }
+    /// Whether group `group`'s conditions hold.
+    fn holds_for(&self, group: u8) -> bool {
+        self.definition()
+            .conds
+            .iter()
+            .filter(|(g, _)| *g == group)
+            .all(|(_, c)| match c {
+                Cond::Race(r) => *r as u8 == self.race,
+                Cond::Day(d) => self.day == *d,
             })
     }
     pub fn is_defeated(&self, id: u32) -> bool {
@@ -1126,13 +1457,19 @@ impl Run {
     pub fn minutes_left(&self) -> u32 {
         self.remaining.div_ceil(60 * SECOND)
     }
-    /// Monster `id` defeated: its group's rules fire. Nothing for a monster
-    /// not standing.
+    /// Monster `id` defeated where it stands (see [`Run::defeat_at`]).
     pub fn defeat(&mut self, id: u32) -> Fall {
+        self.defeat_at(id, None)
+    }
+    /// Monster `id` defeated at `fallen` (server frame; `None`: its place):
+    /// its group's rules fire while the group's conditions hold. Nothing
+    /// for a monster not standing.
+    pub fn defeat_at(&mut self, id: u32, fallen: Option<[f32; 3]>) -> Fall {
         let mut out = Fall::default();
         if !self.up(id) {
             return out;
         }
+        let fallen = fallen.or(self.place_of(id)).unwrap_or_default();
         let s = self.definition();
         let i = s.mob_index(id).unwrap();
         self.defeated |= 1 << i;
@@ -1146,12 +1483,17 @@ impl Run {
             .enumerate()
             .filter(|(_, m)| m.group == group)
             .all(|(j, _)| self.defeated & (1 << j) != 0);
-        for r in s.rules.iter().filter(|r| r.group == group) {
+        let holds = self.holds_for(group);
+        for r in s.rules.iter().filter(|r| r.group == group && holds) {
             let fires = match r.on {
                 Trigger::Death => true,
                 Trigger::Random(d) => self.drawn_at(group, d) == Some(id),
                 Trigger::All => last,
                 Trigger::Count(n) => falls == n,
+                Trigger::Open(_) => false,
+                Trigger::Chance(n) => {
+                    mix(self.seed ^ u64::from(id).rotate_left(17)).is_multiple_of(u64::from(n))
+                }
             };
             if !fires {
                 continue;
@@ -1176,14 +1518,64 @@ impl Run {
                     out.shown.push((c, place));
                 }
                 Action::Call(g) if !self.group_called(g) => {
-                    self.called |= 1 << (g - 1);
+                    self.called |= 1u32 << (g - 1);
                     self.stranded = false;
                     out.called = true;
+                }
+                Action::Next(n) => {
+                    let next = s.deals[usize::from(n) - 1]
+                        .iter()
+                        .filter_map(|c| s.crate_index(*c))
+                        .find(|k| (self.shown | self.opened) & (1 << k) == 0);
+                    if let Some(k) = next {
+                        self.shown |= 1 << k;
+                        out.shown.push((s.crates[k].id, Place::Fallen));
+                    }
+                }
+                Action::Add(n) => {
+                    if let Some(a) = s.mob_index(id + u32::from(n)) {
+                        if (self.raised | self.defeated) & (1 << a) == 0 {
+                            self.raised |= 1 << a;
+                            self.place[a] = centimetres(fallen);
+                            self.stranded = false;
+                            out.called = true;
+                        }
+                    }
                 }
                 _ => {}
             }
         }
         out
+    }
+    /// Examine mimic `id`: the drawn one of an `open` rule leaves and its
+    /// crate shows at its place; any other wakes. Once only.
+    pub fn examine(&mut self, id: u32) -> Examined {
+        if !self.disguised(id) {
+            return Examined::Sealed;
+        }
+        let s = self.definition();
+        let i = s.mob_index(id).unwrap();
+        let group = s.mobs[i].group;
+        let at = self.place_of(id).unwrap_or(s.mobs[i].at);
+        let swap = s.rules.iter().find_map(|r| match (r.on, r.action) {
+            (Trigger::Open(d), Action::Swap(c))
+                if r.group == group && self.drawn_at(group, d) == Some(id) =>
+            {
+                Some(c)
+            }
+            _ => None,
+        });
+        if let Some(c) = swap.filter(|_| self.holds_for(group)) {
+            // Gone without a fall: it counts for no rule.
+            self.defeated |= 1 << i;
+            if let Some(k) = s.crate_index(c) {
+                self.shown |= 1 << k;
+            }
+            return Examined::Swap(c, at);
+        }
+        self.raised |= 1 << i;
+        self.stranded = false;
+        Examined::Woke
     }
     /// Open crate `id` (once; its linked crates are emptied). A time crate's
     /// minutes are added here; the authority pays the rest.
@@ -1206,7 +1598,8 @@ impl Run {
                 }
             }
         }
-        match s.crates[k].kind {
+        let role = &s.crates[usize::from(self.role[k])];
+        match role.kind {
             CrateKind::Time => {
                 self.remaining = self
                     .remaining
@@ -1214,11 +1607,11 @@ impl Run {
                 Opened::Time(s.extend)
             }
             CrateKind::Recover => Opened::Recover,
-            CrateKind::Item => Opened::Item(s.loot_of(id)),
+            CrateKind::Item => Opened::Item(s.loot_of(role.id)),
             CrateKind::Loot => {
                 self.phase = Phase::Won;
                 self.exit_in = EXIT_DELAY;
-                Opened::Loot(s.loot_of(id))
+                Opened::Loot(s.loot_of(role.id))
             }
         }
     }
@@ -1284,9 +1677,14 @@ impl Run {
             && (at.y - g.y).abs() <= GATE_BAND)
             .then_some(self.floor + 1)
     }
-    /// Carried to floor `n`.
-    pub fn arrive(&mut self, floor: u8) {
+    /// Carried to floor `n` on weekday `weekday` (0 Firesday .. 7
+    /// Darksday): the sector's day floor takes the day's element on the
+    /// first arrival.
+    pub fn arrive(&mut self, floor: u8, weekday: u8) {
         self.floor = floor;
+        if self.day == NO_DAY && self.definition().day_floor == Some(floor) {
+            self.day = weekday % 8;
+        }
     }
 }
 
@@ -1330,7 +1728,7 @@ mod tests {
         assert!(s.gate(5).is_none());
         // Every monster is a quest monster of Apollyon (caller Limbus).
         let spawns: Vec<_> = spawns().filter(|sp| sp.zone == s.zone).collect();
-        assert_eq!(spawns.len(), 34 + 36 + 51 + 1);
+        assert_eq!(spawns.len(), 34 + 59 + 36 + 51 + 1);
         assert!(spawns
             .iter()
             .all(|sp| sp.caller == crate::quest_spawns::Caller::Limbus));
@@ -1369,7 +1767,11 @@ mod tests {
             (e.zone, e.id, e.name.as_str()),
             (s.zone, s.entry, "Swirling Vortex")
         );
-        assert_eq!(at_entry(crate::limbus::APOLLYON, 0x0102_6162).count(), 1);
+        // The west vortex offers NW and SW Apollyon.
+        let west: Vec<&str> = at_entry(crate::limbus::APOLLYON, 0x0102_6162)
+            .map(|i| sectors()[i].key.as_str())
+            .collect();
+        assert_eq!(west, ["nw", "sw"]);
         // The east vortex offers SE, NE and Central Apollyon; Temenos's
         // module its Northern Tower.
         let east: Vec<&str> = at_entry(crate::limbus::APOLLYON, 0x0102_6163)
@@ -1379,7 +1781,7 @@ mod tests {
         let module: Vec<&str> = at_entry(crate::limbus::TEMENOS, 0x0102_51a4)
             .map(|i| sectors()[i].key.as_str())
             .collect();
-        assert_eq!(module, ["tn"]);
+        assert_eq!(module, ["tn", "tw"]);
         assert_eq!(entries().len(), 3);
     }
 
@@ -1470,7 +1872,7 @@ mod tests {
         let (_, g) = s.gate(1).unwrap();
         assert_eq!(run.at_gate(g + Vec3::new(3., 0., -3.)), Some(2));
         assert_eq!(run.at_gate(g + Vec3::new(4., 0., 0.)), None);
-        run.arrive(2);
+        run.arrive(2, 0);
         assert_eq!(run.at_gate(g), None);
         // A time crate adds five minutes, once.
         let time = s.crates.iter().find(|c| c.kind == CrateKind::Time).unwrap();
@@ -1620,6 +2022,267 @@ mod tests {
         assert_eq!(run.open_crate(ids[2]), Opened::Empty);
     }
 
+    /// SW Apollyon's shape: four floors, the race-bound Fir Bholg, the
+    /// Jidra on eight drawn posts and their adds, ten mimics, eight
+    /// elemental groups bound to the day's element on floor 4.
+    #[test]
+    fn the_table_holds_sw_apollyon() {
+        let s = &sectors()[index("sw")];
+        assert_eq!((s.entry, s.minutes, s.extend), (0x0102_6162, 30, 10));
+        assert_eq!(s.cards, [crate::limbus::RED_CARD]);
+        assert_eq!((s.floors.len(), s.mobs.len(), s.crates.len()), (4, 59, 10));
+        assert_eq!(
+            (s.posts.len(), s.mobs.iter().filter(|m| m.post).count()),
+            (8, 8)
+        );
+        assert_eq!(s.mobs.iter().filter(|m| m.mimic).count(), 10);
+        assert_eq!(s.day_floor, Some(4));
+        assert_eq!(s.late, 1 << 7);
+        assert_eq!(s.links.len(), 2);
+        let gates: Vec<u32> = (1..=3).map(|f| s.gate(f).unwrap().0).collect();
+        assert_eq!(gates, [0x0102_616e, 0x0102_616f, 0x0102_6170]);
+        // Each Fir Bholg pair answers to one race, each elemental trio to
+        // one day.
+        let races: Vec<Cond> = (1..=5)
+            .map(|g| s.conds.iter().find(|(c, _)| *c == g).unwrap().1)
+            .collect();
+        use crate::attributes::Race;
+        assert_eq!(
+            races,
+            [
+                Race::Elvaan,
+                Race::Galka,
+                Race::Hume,
+                Race::Mithra,
+                Race::Tarutaru
+            ]
+            .map(Cond::Race)
+        );
+        let days: Vec<u8> = (10..=17)
+            .filter_map(|g| match s.conds.iter().find(|(c, _)| *c == g)?.1 {
+                Cond::Day(d) => Some(d),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(days, [3, 7, 1, 0, 4, 6, 2, 5]);
+    }
+
+    /// SW Apollyon's floor 1: only the group of the entering character's
+    /// race opens the gate (its drawn member) and shows the linked crates
+    /// (its last fall).
+    #[test]
+    fn the_entering_race_picks_the_fir_bholg() {
+        use crate::attributes::Race;
+        let i = index("sw");
+        let s = &sectors()[i];
+        for (race, group) in [(Race::Hume, 3u8), (Race::Galka, 2), (Race::Tarutaru, 5)] {
+            let mut run = Run::open_as(i, 11, race).unwrap();
+            assert_eq!(run.race(), race);
+            // Every other pair falls: nothing opens or shows.
+            for m in s.mobs.iter().filter(|m| m.floor == 1 && m.group != group) {
+                assert_eq!(run.defeat(m.id), Fall::default(), "{race:?}");
+            }
+            assert!(!run.gate_open(1));
+            let pair: Vec<u32> = s
+                .mobs
+                .iter()
+                .filter(|m| m.group == group)
+                .map(|m| m.id)
+                .collect();
+            let drawn = run.drawn(group).unwrap();
+            let other = *pair.iter().find(|id| **id != drawn).unwrap();
+            assert_eq!(run.defeat(other), Fall::default());
+            let fall = run.defeat(drawn);
+            assert_eq!(fall.events, [Event::Gate(1, 30)]);
+            assert_eq!(fall.shown.len(), 3);
+        }
+    }
+
+    /// SW Apollyon's floor 2: the Jidra stand on eight distinct drawn posts
+    /// (the boss on one of them); each Jidra's fall adds its own Arboricole
+    /// where it fell; the adds' last fall shows the floor's crates.
+    #[test]
+    fn jidra_stand_on_drawn_posts_and_call_their_adds() {
+        let i = index("sw");
+        let s = &sectors()[i];
+        let jidra: Vec<u32> = s.mobs.iter().filter(|m| m.post).map(|m| m.id).collect();
+        let mut seen = std::collections::BTreeSet::new();
+        for seed in 0..16 {
+            let run = Run::open(i, seed).unwrap();
+            let mut places: Vec<[i32; 3]> = jidra
+                .iter()
+                .map(|id| run.place_of(*id).unwrap().map(|v| (v * 10.) as i32))
+                .collect();
+            seen.insert(places[0]);
+            places.sort_unstable();
+            places.dedup();
+            assert_eq!(places.len(), 8);
+        }
+        assert!(seen.len() > 2, "{seen:?}");
+        let mut run = Run::open(i, 4).unwrap();
+        let adds: Vec<u32> = s
+            .mobs
+            .iter()
+            .filter(|m| m.group == 8)
+            .map(|m| m.id)
+            .collect();
+        assert!(adds.iter().all(|id| !run.up(*id)));
+        for (n, j) in s.mobs.iter().filter(|m| m.group == 7).enumerate() {
+            let at = [-150., -0.5, -500. + n as f32];
+            let fall = run.defeat_at(j.id, Some(at));
+            assert!(fall.called);
+            let add = j.id + 7;
+            assert!(run.up(add));
+            assert_eq!(run.place_of(add), Some(at));
+        }
+        for (n, id) in adds.iter().enumerate() {
+            let shown = run.defeat(*id).shown;
+            assert_eq!(shown.len(), if n + 1 == adds.len() { 3 } else { 0 });
+        }
+        assert_eq!(run.defeat(0x0102_6011).events, [Event::Gate(2, 30)]);
+    }
+
+    /// SW Apollyon's floor 3: the first three drawn mimics leave for the
+    /// time, item and recovery crates where they stood; any other wakes as
+    /// a monster; the fourth drawn one's fall opens the gate.
+    #[test]
+    fn mimics_swap_for_crates_or_wake() {
+        let i = index("sw");
+        let s = &sectors()[i];
+        let mut run = Run::open(i, 21).unwrap();
+        let drawn: Vec<u32> = (0..4).map(|d| run.drawn_at(9, d).unwrap()).collect();
+        for m in s.mobs.iter().filter(|m| m.mimic) {
+            assert!(run.disguised(m.id) && !run.up(m.id));
+        }
+        for (d, kind) in [CrateKind::Time, CrateKind::Item, CrateKind::Recover]
+            .into_iter()
+            .enumerate()
+        {
+            let at = run.place_of(drawn[d]).unwrap();
+            let Examined::Swap(c, place) = run.examine(drawn[d]) else {
+                panic!("{d}");
+            };
+            assert_eq!(s.crates[s.crate_index(c).unwrap()].kind, kind);
+            assert_eq!(place, at);
+            assert!(run.crate_shown(c) && !run.disguised(drawn[d]) && !run.up(drawn[d]));
+            assert_eq!(run.examine(drawn[d]), Examined::Sealed);
+        }
+        let other = s
+            .mobs
+            .iter()
+            .find(|m| m.mimic && !drawn.contains(&m.id))
+            .unwrap()
+            .id;
+        assert_eq!(run.examine(other), Examined::Woke);
+        assert!(run.up(other) && !run.disguised(other));
+        assert!(run.defeat(other).events.is_empty());
+        assert_eq!(run.examine(drawn[3]), Examined::Woke);
+        assert_eq!(run.defeat(drawn[3]).events, [Event::Gate(3, 30)]);
+    }
+
+    /// SW Apollyon's floor 4: the day's element is taken on the first
+    /// arrival there; only its elementals' last fall shows the loot crate.
+    #[test]
+    fn the_days_element_picks_the_elementals() {
+        let i = index("sw");
+        let s = &sectors()[i];
+        let loot = 0x0102_602d;
+        // Iceday (4): the Ice Elementals.
+        let mut run = Run::open(i, 2).unwrap();
+        run.arrive(3, 1);
+        assert_eq!(run.day(), None);
+        run.arrive(4, 4);
+        run.arrive(4, 6);
+        assert_eq!(run.day(), Some(4));
+        for m in s
+            .mobs
+            .iter()
+            .filter(|m| m.floor == 4 && m.name != "Ice Elemental")
+        {
+            assert!(run.defeat(m.id).shown.is_empty());
+        }
+        let ice: Vec<u32> = s
+            .mobs
+            .iter()
+            .filter(|m| m.name == "Ice Elemental")
+            .map(|m| m.id)
+            .collect();
+        assert!(run.defeat(ice[0]).shown.is_empty());
+        assert!(run.defeat(ice[1]).shown.is_empty());
+        let shown = run.defeat(ice[2]).shown;
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0].0, loot);
+        // Without the day taken, nothing shows it.
+        let mut run = Run::open(i, 2).unwrap();
+        for m in s.mobs.iter().filter(|m| m.floor == 4) {
+            assert!(run.defeat(m.id).shown.is_empty());
+        }
+    }
+
+    /// Temenos's Western Tower: each floor's three crates are dealt the
+    /// item, time and recovery roles at entry (the item one paying the
+    /// floor's loot); a fall shows the floor's next crate one time in four,
+    /// three at most, where it fell; any fall opens the gate.
+    #[test]
+    fn dealt_crates_show_by_chance() {
+        let i = index("tw");
+        let s = &sectors()[i];
+        assert_eq!((s.floors.len(), s.mobs.len(), s.crates.len()), (7, 51, 19));
+        assert_eq!(s.deals.len(), 6);
+        let mut firsts = std::collections::BTreeSet::new();
+        let (mut falls, mut shows) = (0u32, 0u32);
+        for seed in 0..64 {
+            let mut run = Run::open(i, seed).unwrap();
+            for deal in &s.deals {
+                let mut kinds: Vec<CrateKind> =
+                    deal.iter().map(|c| run.kind_of(*c).unwrap()).collect();
+                if deal == &s.deals[0] {
+                    firsts.insert(format!("{kinds:?}"));
+                }
+                kinds.sort_by_key(|k| *k as u8);
+                assert_eq!(
+                    kinds,
+                    [CrateKind::Item, CrateKind::Time, CrateKind::Recover]
+                );
+            }
+            // Floor 1's tigers: each fall opens the gate, the crates show
+            // in their row's order.
+            let mut shown = Vec::new();
+            for m in s.mobs.iter().filter(|m| m.floor == 1) {
+                let fall = run.defeat(m.id);
+                falls += 1;
+                for (c, place) in fall.shown {
+                    assert_eq!(place, Place::Fallen);
+                    shown.push(c);
+                    shows += 1;
+                }
+                assert!(run.gate_open(1));
+            }
+            assert!(shown.len() <= 3);
+            assert_eq!(shown, s.deals[0][..shown.len()]);
+            // The crate dealt the item role pays floor 1's loot; the time
+            // one extends.
+            for c in &shown {
+                match run.kind_of(*c).unwrap() {
+                    CrateKind::Item => {
+                        assert!(
+                            matches!(run.open_crate(*c), Opened::Item(g) if g == s.loot_of(s.deals[0][0]))
+                        )
+                    }
+                    CrateKind::Time => assert_eq!(run.open_crate(*c), Opened::Time(15)),
+                    CrateKind::Recover => assert_eq!(run.open_crate(*c), Opened::Recover),
+                    CrateKind::Loot => unreachable!(),
+                }
+            }
+        }
+        assert!(firsts.len() > 2, "{firsts:?}");
+        // About one fall in four shows a crate (fewer: three at most).
+        assert!(
+            shows * 10 > falls && shows * 3 < falls,
+            "{shows} of {falls}"
+        );
+    }
+
     /// LandSandBoat's warnings come once each, then the time-out.
     #[test]
     fn the_clock_warns_and_runs_out() {
@@ -1701,5 +2364,40 @@ mod tests {
         let spot = one.replace("0\thidden", "0\tspot");
         assert!(parse(&spot).is_err());
         assert!(parse(&format!("{spot}spot\tx\t1\t0\t1\n")).is_ok());
+        // A condition: a race or a day word the table does not know, a day
+        // condition with no day floor, a day floor with no day condition.
+        assert!(parse(&format!("{one}when\tx\t1\trace\tmoogle\n")).is_err());
+        assert!(parse(&format!("{one}when\tx\t1\trace\tgalka\n")).is_ok());
+        assert!(parse(&format!("{one}when\tx\t1\tday\tfire\n")).is_err());
+        assert!(parse(&format!("{one}day\tx\t1\n")).is_err());
+        assert!(parse(&format!("{one}day\tx\t1\nwhen\tx\t1\tday\tfire\n")).is_ok());
+        assert!(parse(&format!("{one}day\tx\t1\nwhen\tx\t1\tday\tmud\n")).is_err());
+        // A post monster with no post; an add of no late monster; a swap
+        // with no mimic.
+        let post = one.replace("\tspawn\t", "\tpost\t");
+        assert!(parse(&post).is_err());
+        assert!(parse(&format!("{post}post\tx\t1\t0\t1\n")).is_ok());
+        assert!(parse(&format!("{one}group\tx\t1\tdeath\tadd\t1\n")).is_err());
+        assert!(parse(&format!("{one}group\tx\t1\topen\tswap\t01026002\n")).is_err());
+        // An add of a late monster of another group.
+        let add = format!(
+            "{one}mob\tx\t1\t2\t01026003\tA\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             late\tx\t2\n"
+        );
+        assert!(parse(&add).is_err());
+        assert!(parse(&format!("{add}group\tx\t1\tdeath\tadd\t2\n")).is_ok());
+        // A deal of a shown crate or of no crate, a next of no deal, a
+        // chance of one in one.
+        assert!(parse(&format!("{one}deal\tx\t01026002\t01026009\n")).is_err());
+        assert!(parse(&format!("{one}group\tx\t1\tchance4\tnext\t1\n")).is_err());
+        assert!(parse(&format!("{one}group\tx\t1\tchance1\tgate\t1\n")).is_err());
+        let deal = format!(
+            "{one}crate\tx\t01026003\ttime\t0\t0\t0\thidden\n\
+             crate\tx\t01026004\trecover\t0\t0\t0\thidden\n\
+             deal\tx\t01026003\t01026004\n"
+        );
+        assert!(parse(&deal).is_ok());
+        assert!(parse(&format!("{deal}group\tx\t1\tchance4\tnext\t1\n")).is_ok());
+        assert!(parse(&format!("{deal}deal\tx\t01026003\t01026004\n")).is_err());
     }
 }
