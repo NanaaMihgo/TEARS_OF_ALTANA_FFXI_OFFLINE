@@ -53,7 +53,7 @@ choose, Enter plays, Esc goes back. Config on the title opens Settings.
 | I | Inventory |
 | N | Party window |
 | H | Rest |
-| T | Type a chat line or command (`/wave`, `/fish`, ...) |
+| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |

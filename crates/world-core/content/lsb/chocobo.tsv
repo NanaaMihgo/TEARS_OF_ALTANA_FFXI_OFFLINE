@@ -1,0 +1,48 @@
+# FFXI New Engine: LandSandBoat chocobo stables, renters and riding zones.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# scripts/globals/chocobo.lua (xi.chocobo.chocoboInfo: the level needed, the
+# premium price flag and the position a renter sends the rider to),
+# scripts/zones/*/npcs/*.lua of the renters (eventSucceed, eventFail),
+# sql/zone_settings.sql (the zones whose misc flags hold MISC_MOUNT, 0x0004)
+# and settings/default/map.lua (BASE_SPEED 50, MOUNT_SPEED 80).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: only the stables of the present-day cities whose renters stand
+# in npc-list.tsv under their own entity ids; the [S] stables (allied
+# notes), Al Zahbi's and the field renters are left out. Positions are LandSandBoat's (server frame: y down, rotation
+# 0-255). world_core::chocobo reads it.
+# Rows:
+#   stable  zone level premium exit-zone x y z rot   (exit "-": none)
+#   renter  id zone name succeed-event fail-event
+#   ride    zone,...                                  (MISC_MOUNT zones)
+#   speed   base mount                                (map.lua speeds)
+stable	230	15	0	100	-126	-62	274	101
+stable	234	15	0	107	580	0	-305	64
+stable	241	15	0	116	-122	-4	-520	0
+stable	244	20	1	105	486	8	-160	128
+stable	245	20	1	110	340	24	608	112
+stable	246	20	1	120	-574	2	400	0
+stable	247	20	0	125	420	8	360	64
+stable	250	20	0	123	-240	0	528	64
+stable	252	20	0	123	-456	17	-348	0
+renter	010e602f	230	Camereine	599	602
+renter	010e6030	230	Emoussine	600	603
+renter	010e6031	230	Meuneille	601	604
+renter	010ea032	234	Azette	61	64
+renter	010ea033	234	Eulaphe	62	65
+renter	010ea034	234	Quelle	63	66
+renter	010f1039	241	Orlaine	10002	10005
+renter	010f103a	241	Sariale	10003	10006
+renter	010f103b	241	Amimi	10004	10007
+renter	010f4048	244	Mairee	10002	10005
+renter	010f4049	244	Couvoullie	10003	10006
+renter	010f5086	245	Audee	10002	10005
+renter	010f5087	245	Fephita	10003	10006
+renter	010f6037	246	Caffie	10002	10005
+renter	010f6038	246	Narsha	10003	10006
+renter	010f7035	247	Guinavie	79	80
+renter	010fa078	250	Tielleque	10016	10017
+renter	010fc05f	252	Marilleune	131	132
+ride	2,4,5,7,24,25,51,52,61,70,79,81,82,83,84,88,89,90,91,95,96,97,98,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,136,137,210,260,261,262,263,265,266,267
+speed	50	80

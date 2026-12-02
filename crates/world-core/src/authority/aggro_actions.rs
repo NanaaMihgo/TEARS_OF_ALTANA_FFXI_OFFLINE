@@ -19,16 +19,16 @@
 //! any rule refuses it. Nothing here is saved: a fight it begins is an
 //! ordinary fight, saved and restored as one (re770).
 //!
-//! Never: without an area, while downed, paused, talking, shopping, in a
-//! scripted encounter (battlefields, trials, challenges), with a mission
-//! event pending, while the viewer holds aggression off (cutscenes) or in
-//! the grace after arriving.
+//! Never: without an area, while riding a chocobo, downed, paused,
+//! talking, shopping, in a scripted encounter (battlefields, trials,
+//! challenges), with a mission event pending, while the viewer holds
+//! aggression off (cutscenes) or in the grace after arriving.
 use super::*;
 use crate::aggro::{self, Senses};
 
 /// Whether an accepted command is a job ability or weapon skill (noticed
 /// by ability detectors) or a spell (noticed by magic detectors).
-fn noticed(command: &Command) -> (bool, bool) {
+pub(super) fn noticed(command: &Command) -> (bool, bool) {
     let ability = matches!(
         command,
         Command::UseBardAbility { .. }
@@ -107,7 +107,7 @@ pub(super) fn note(state: &mut State, command: &Command) {
 }
 
 /// Whether aggression may act now at all.
-fn eligible(s: &State) -> bool {
+pub(super) fn eligible(s: &State) -> bool {
     s.area.is_some()
         && s.health.hp > 0
         && !s.paused
@@ -117,6 +117,8 @@ fn eligible(s: &State) -> bool {
         && s.teleport.is_none()
         && s.warp_request.is_none()
         && s.career.encounters_enabled()
+        // A chocobo rider goes unnoticed (`crate::chocobo`).
+        && s.ride.is_none()
         && !s.battle_group.active()
         && !s.stars.inside()
         && !s.puppetmaster_instance.active()

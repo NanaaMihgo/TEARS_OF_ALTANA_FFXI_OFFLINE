@@ -66,6 +66,10 @@ pub enum Otherwise {
     /// Shami's seal menu (`crate::seals`): an exchange answer (1 to 5)
     /// buys its orb with Beastmen's Seals. Named on the resident channel.
     OrbSeller,
+    /// A chocobo stable renter's menu (`crate::chocobo`): the answer 0
+    /// rents (the price paid, the ride begun). Named on the resident
+    /// channel.
+    ChocoboRental,
     /// re861: a Regal Pawprints minigame (WotG mission 18): the answer
     /// wins its status bit when the event ran long enough
     /// (`crate::wotg::Pawprint::wins`); the talk applied nothing.

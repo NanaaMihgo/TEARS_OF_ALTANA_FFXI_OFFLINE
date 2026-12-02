@@ -298,12 +298,18 @@ pub fn creature(
 /// shared by every NPC of that model). Field play only: an event spawns its
 /// own actors.
 pub fn npc_model(entity: u32) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
+    let model = world_core::lsb_npcs::drawn_model(entity)?;
+    npc_look(model)
+}
+
+/// The rig and scale of NPC model `model` of the shelf `FFXI_NPC_MODELS`
+/// (`asset_cache::npc_models`), when the shelf holds it.
+pub fn npc_look(model: u16) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
     type Shelf = (
         asset_cache::creature_registry::Shelf,
         Vec<asset_cache::monster_models::Row>,
     );
     static SHELF: std::sync::OnceLock<Option<Shelf>> = std::sync::OnceLock::new();
-    let model = world_core::lsb_npcs::drawn_model(entity)?;
     let (shelf, rows) = SHELF
         .get_or_init(|| {
             let path = std::env::var_os("FFXI_NPC_MODELS")?;
@@ -322,7 +328,7 @@ pub fn npc_model(entity: u32) -> Option<(std::sync::Arc<asset_cache::creature::C
     match shelf.get(row.identity) {
         Ok(rig) => rig.map(|rig| (rig, row.scale)),
         Err(error) => {
-            log::warn!("NPC model {model} ({entity:#010x}): {error}");
+            log::warn!("NPC model {model}: {error}");
             None
         }
     }

@@ -7087,6 +7087,16 @@ impl PlayState {
         }
         self.sized(Mat4::from_rotation_translation(rotation, position))
     }
+    /// Where a rented chocobo under the player is drawn
+    /// (`chocobo_ride`): the player's drawn position and heading, unscaled.
+    pub fn ride_model(&self) -> Mat4 {
+        let heading = self
+            .camera_rig
+            .heading
+            .filter(|h| h.is_finite())
+            .unwrap_or(self.player.heading);
+        Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), self.drawn_position())
+    }
     /// The size's uniform root scale; medium leaves the transform unchanged.
     fn sized(&self, model: Mat4) -> Mat4 {
         if self.player_scale == 1. {

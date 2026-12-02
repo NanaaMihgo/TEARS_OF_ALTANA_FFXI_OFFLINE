@@ -87,6 +87,8 @@ mod abyssea_tests;
 mod artifact_quest_actions;
 /// Orb battlefields (`crate::bcnm`).
 mod bcnm_actions;
+/// Chocobo rental and riding (`crate::chocobo`).
+mod chocobo_actions;
 /// Conquest points, the conquest guards and their stock (`crate::conquest`).
 mod conquest_actions;
 #[cfg(test)]
@@ -683,6 +685,12 @@ pub struct State {
     /// The tick the five-minute seal cooldown ends (`crate::seals`); kept
     /// for the area only, never saved.
     pub seal_cooldown: u64,
+    /// The rented chocobo under the character (`crate::chocobo`);
+    /// transient, never saved: it rides zone changes with the session into
+    /// an area that allows mounts.
+    pub ride: Option<crate::chocobo::Ride>,
+    /// The stables' recent sales (`crate::chocobo::Sales`); session only.
+    pub chocobo_sales: crate::chocobo::Sales,
     /// re777: the last owned San d'Oria mission event (`sandoria_events`);
     /// presentation plays it once per serial; transient, never saved.
     pub sandoria_event: Option<crate::sandoria_events::Cue>,
@@ -1038,6 +1046,9 @@ impl State {
         let mut out = Vec::new();
         if self.friendly_asleep(actor) {
             out.push(Move::Sleep.id());
+        }
+        if actor == 0 && self.ride.is_some() {
+            out.push(crate::chocobo::MOUNTED_STATUS);
         }
         for (status, effect) in [
             (Move::Poison, Effect::Poison),
@@ -8094,6 +8105,9 @@ pub enum Command {
     /// re878: fishing (`fishing_actions::Intent`); request extension page
     /// 1, code 5.
     Fish(fishing_actions::Intent),
+    /// Get off the rented chocobo (`crate::chocobo`); request extension
+    /// page 1, code 6.
+    Dismount,
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8348,6 +8362,10 @@ impl Request {
             Command::Fish(_) => {
                 bytes[10] = 1;
                 5
+            }
+            Command::Dismount => {
+                bytes[10] = 1;
+                6
             }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
@@ -8903,12 +8921,14 @@ impl Request {
                 }
                 4 => Command::Craft(crafting_actions::Intent::decode(&bytes[20..28])?),
                 5 => Command::Fish(fishing_actions::Intent::decode(&bytes[20..28])?),
+                6 => Command::Dismount,
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
                 2 => 24,
                 3 => 32,
                 4 | 5 => 28,
+                6 => 20,
                 _ => 23,
             };
             if bytes[end..].iter().any(|b| *b != 0) {
@@ -10253,10 +10273,12 @@ impl Authority {
     }
     /// re817: the session the character carries into a new area: the
     /// gameplay rates and the conquest record with Signet (the treasure
-    /// pool stays behind).
+    /// pool stays behind), and a chocobo ride into an area that allows
+    /// mounts (`crate::chocobo`).
     pub fn with_session(self, previous: &State) -> Self {
         let mut next = self.with_session_rules(previous.session_rules);
         next.state.conquest = previous.conquest;
+        chocobo_actions::carry(next.state.as_mut(), previous);
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11367,6 +11389,8 @@ impl Authority {
                 orb_battle: None,
                 orb_last: None,
                 seal_cooldown: 0,
+                ride: None,
+                chocobo_sales: Default::default(),
                 sandoria_event: None,
                 sandoria_pending: None,
                 resident_talk: None,
@@ -11622,6 +11646,18 @@ impl Authority {
         if self.state.mog_house.inside() && !mog_house_actions::allowed_inside(request.command) {
             self.next_sequence = next;
             return Ok(false);
+        }
+        // A chocobo rider (`crate::chocobo`) neither talks, casts, uses
+        // abilities, items, ranged attacks, fishing nor crafting; an attack
+        // dismounts first (LandSandBoat dismounts on an attack).
+        if self.state.ride.is_some() {
+            if chocobo_actions::refused(request.command) {
+                self.next_sequence = next;
+                return Ok(false);
+            }
+            if matches!(request.command, Command::Attack | Command::Engage) {
+                chocobo_actions::dismount(self.state.as_mut(), crate::chocobo::text::DISMOUNTED);
+            }
         }
         // re794: once retail merits are active the authored spends are retired.
         if self.state.merits.retail.active() && retail_merit_actions::authored(request.command) {
@@ -12862,6 +12898,9 @@ impl Authority {
             Command::Trust(intent) => trust_actions::command(&mut self.state, intent)?,
             Command::Craft(intent) => crafting_actions::command(self.state.as_mut(), intent)?,
             Command::Fish(intent) => self.fish(intent)?,
+            Command::Dismount => {
+                chocobo_actions::dismount(self.state.as_mut(), crate::chocobo::text::DISMOUNTED)
+            }
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
@@ -15011,6 +15050,8 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            // The chocobo ride's time and the stables' sales.
+            chocobo_actions::tick(state);
             // The meal's time (`crate::meals`).
             if state.meal.tick() {
                 state.battle.push(
@@ -15719,7 +15760,13 @@ impl Authority {
                 // re754: the session movement rate scales the original's
                 // speed (walk and run together); the stride and the intent
                 // bound are unchanged.
-                let movement_rules = state.session_rules.player_movement();
+                let mut movement_rules = state.session_rules.player_movement();
+                // A chocobo rider runs at the mount speed (`crate::chocobo`),
+                // which the session rate scales too.
+                let riding = state.ride.is_some();
+                if riding {
+                    movement_rules.speed *= crate::chocobo::speed_scale();
+                }
                 state.player.tick_with_rules(
                     &state.collision,
                     if state.player_action_blocked()
@@ -15732,6 +15779,8 @@ impl Authority {
                         self.movement
                     },
                     (self.yaw, {
+                        // The mount speed is unaffected by the walker's
+                        // modifiers (LandSandBoat's mount speed).
                         let mut stride = if state.limit_break.crests.cursed() {
                             0.5
                         } else {
@@ -15747,7 +15796,11 @@ impl Authority {
                         if state.dancer_state.jig_active() {
                             stride *= crate::dancer::JIG_STRIDE;
                         }
-                        stride
+                        if riding {
+                            1.
+                        } else {
+                            stride
+                        }
                     }),
                     1. / 60.,
                     bodies,
@@ -21179,6 +21232,8 @@ impl Authority {
                         && bcnm_actions::talk(state, actor))
                     // Shami's seal service (`crate::seals`).
                     || bcnm_actions::shami(state, actor)
+                    // A chocobo stable's renter (`crate::chocobo`).
+                    || chocobo_actions::rent(state, actor)
                     // A harvesting, excavation, logging or mining point.
                     || helm_actions::examine(state, actor)
             });

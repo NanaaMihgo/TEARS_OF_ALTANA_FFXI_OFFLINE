@@ -78,6 +78,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   synthesis): half the uses find an item, a third break the tool, and a
   point moves to another spot after four finds and comes back two minutes
   later. Without the tool, a point only says which one it wants.
+- **Chocobos.** The stable renters of San d'Oria, Bastok, Windurst, the
+  three Jeuno cities and Kazham rent a chocobo (LandSandBoat's stables)
+  with their own rental menu, to a character holding the Chocobo License
+  (from Chocobo's Wounds) at level 15 in the starting cities and 20
+  elsewhere. The price is LandSandBoat's (the level, more in Jeuno, 5 %
+  more per recent sale); the ride lasts 15 minutes, 30 from level 20, and
+  starts in the field beside the city. A rider runs 1.6 times as fast (the
+  Settings movement speed applies on top), monsters ignore a rider, and a
+  rider cannot talk, fight, cast or use items; an attack, `/dismount`,
+  defeat, the end of the time or an area that does not allow mounts ends
+  the ride.
 - **Fields and Grounds of Valor.** The Field Manuals of 26 outdoor zones
   and the Grounds Tomes of 16 dungeons (118 books, 212 pages), from
   LandSandBoat's data. Examining a book lists its pages; choosing one takes
@@ -348,6 +359,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Grauberg's and Yahse's, and the points of zones the engine does not
   build. Points are placed afresh at each arrival; their state is not
   saved. Not play tested.
+- **Chocobos.** The rider is not drawn seated: while riding, the
+  stables' chocobo model is drawn at the player's place and the
+  character's body is hidden (the engine has no mounted pose). The ride is
+  not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
+  no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
+  no chocobo race, digging or riding music; renting does not send pets
+  away. Not played.
 - **Fields and Grounds of Valor.** The book's pages are an engine menu,
   not the original book event, and a book is drawn as the engine's book
   marker; a Field Manual that already gives an engine camp's field

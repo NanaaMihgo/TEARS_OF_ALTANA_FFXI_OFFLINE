@@ -791,6 +791,21 @@ fn build() -> Result<Tables, String> {
             at: server_point(b.zone, b.at[0], b.at[1], b.at[2], b.rot),
         });
     }
+    // The chocobo stables' exits: a city renter sends the rider out to the
+    // field beside the city (`crate::chocobo`, LandSandBoat's positions).
+    for (index, arrival) in crate::chocobo::exits() {
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Waypoint,
+                index,
+            },
+            label: zone_label(arrival.zone),
+            arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,

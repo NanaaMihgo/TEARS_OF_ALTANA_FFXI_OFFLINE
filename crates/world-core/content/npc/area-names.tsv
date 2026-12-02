@@ -5,6 +5,7 @@
 # re803: the three Abyssea areas (the owned area-name table).
 # re810: the next six Abyssea areas (the owned area-name table); South
 # Gustaberg (107, above) for the Abyssea - Altepa maw menu.
+# East Sarutabaruta (116) for the Windurst chocobo stable's exit.
 2	Carpenters' Landing
 4	Bibiki Bay
 5	Uleguerand Range
@@ -65,6 +66,7 @@
 113	Cape Teriggan
 114	Eastern Altepa Desert
 115	West Sarutabaruta
+116	East Sarutabaruta
 117	Tahrongi Canyon
 118	Buburimu Peninsula
 119	Meriphataud Mountains

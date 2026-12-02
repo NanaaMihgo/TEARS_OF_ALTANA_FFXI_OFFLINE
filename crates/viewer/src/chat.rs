@@ -54,6 +54,17 @@ impl Editor {
                     self.draft = None;
                     self.error = None;
                     self.scroll = 0;
+                } else if text.eq_ignore_ascii_case("/dismount") {
+                    // Get off a rented chocobo (`world_core::chocobo`).
+                    match client.command(world_core::authority::Command::Dismount) {
+                        Ok(true) => {
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
+                        Ok(false) => self.error = Some("You are not riding a chocobo.".into()),
+                        Err(e) => self.error = Some(e),
+                    }
                 } else if let Some(request) = world_core::emote::Request::from_chat(&text) {
                     // Stage S3p: `/wave`, `/cheer`, … run the emote; the host
                     // keeps its own gates (moving, casting, dialogue,

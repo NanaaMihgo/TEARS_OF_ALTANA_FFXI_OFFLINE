@@ -1116,6 +1116,10 @@ pub(super) fn passage_units(state: &State, request: wn::Request) -> Option<u16> 
     if crate::gate_passages::by_index(request.key.index).is_some() {
         return Some(0);
     }
+    // A chocobo stable's exit costs nothing (the rental paid).
+    if crate::chocobo::is_exit(request.key.index) {
+        return Some(0);
+    }
     if is_device(request.key.index) {
         return Some(crate::gate_passages::DEVICE_UNITS);
     }

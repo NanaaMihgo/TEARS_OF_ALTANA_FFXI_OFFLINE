@@ -46,6 +46,7 @@ pub(super) fn answer(
                     | Otherwise::MapVendor
                     | Otherwise::OrbSeller
                     | Otherwise::Signet { .. }
+                    | Otherwise::ChocoboRental
             ) {
                 Some(p.serial) == resident
             } else {
@@ -119,6 +120,11 @@ pub(super) fn answer(
         Otherwise::Signet { before } => {
             if !keep {
                 super::field_drop_actions::decline(state, before, option);
+            }
+        }
+        Otherwise::ChocoboRental => {
+            if played {
+                super::chocobo_actions::hire(state, pending.actor, option);
             }
         }
         Otherwise::MapVendor => {
