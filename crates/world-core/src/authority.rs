@@ -9894,6 +9894,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
                 Network::Waypoint => 7,
                 // Dynamis's entries and ways out.
                 Network::Dynamis => 12,
+                // Limbus's passages.
+                Network::Limbus => 14,
             },
             key.index,
         ),
@@ -9936,6 +9938,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         5 => Network::Abyssea,
         7 => Network::Waypoint,
         12 => Network::Dynamis,
+        14 => Network::Limbus,
         13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
         6 if crate::abyssea::ACTIONS.contains(&index) || crate::abyssea_atma::action(index) => {

@@ -54,6 +54,8 @@ pub mod field_doors;
 pub mod field_drops;
 pub mod field_spawns;
 pub mod interaction;
+/// Limbus: Temenos and Apollyon and the ways in and out.
+pub mod limbus;
 pub mod mixed_native;
 pub mod native_owners;
 pub mod native_tp;

@@ -26,7 +26,8 @@
 //! Shrine of Ru'Avitau, Ru'Aun Gardens ↔ Ve'Lugannon Palace and ↔ The Shrine
 //! of Ru'Avitau. (The Shrine's owned lines to and from The Celestial Nexus
 //! are left out: the Nexus keeps only its Zilart passages to and from
-//! Ru'Aun Gardens.)
+//! Ru'Aun Gardens.) And, with Temenos (`crate::limbus`), Al'Taieu ↔
+//! Temenos.
 //!
 //! **Identity.** A passage here is its directed pair of areas. Unlike the
 //! other typed passages, its geometry is not authored in source: the
@@ -128,6 +129,9 @@ pub enum Passage {
     PalaceToRuAun,
     RuAunToShrine,
     ShrineToRuAun,
+    // Temenos, whose owned zone lines lead to Al'Taieu; an open walk.
+    AltaieuToTemenos,
+    TemenosToAltaieu,
 }
 
 /// Area ordinals of the passages' ends.
@@ -137,7 +141,7 @@ pub const MERIPHATAUD_MOUNTAINS: u16 = 119;
 pub const YHOATOR_JUNGLE: u16 = 124;
 
 impl Passage {
-    pub const ALL: [Self; 46] = [
+    pub const ALL: [Self; 48] = [
         Self::NorthernToCarpenters,
         Self::CarpentersToNorthern,
         Self::GustabergToOldton,
@@ -184,6 +188,8 @@ impl Passage {
         Self::PalaceToRuAun,
         Self::RuAunToShrine,
         Self::ShrineToRuAun,
+        Self::AltaieuToTemenos,
+        Self::TemenosToAltaieu,
     ];
     /// (source, destination) area ordinals.
     pub fn areas(self) -> (u16, u16) {
@@ -212,6 +218,7 @@ impl Passage {
             Self::BhaflauToMamook => (l::BHAFLAU_THICKETS, l::MAMOOK),
             Self::RuAunToPalace => (l::RU_AUN_GARDENS, l::VELUGANNON_PALACE),
             Self::RuAunToShrine => (l::RU_AUN_GARDENS, l::SHRINE_OF_RUAVITAU),
+            Self::AltaieuToTemenos => (l::AL_TAIEU, l::TEMENOS),
             back => {
                 let (s, d) = back.reverse().areas();
                 (d, s)
@@ -308,6 +315,8 @@ impl Passage {
             ],
             Self::RuAunToShrine => &["z3m0", "z3m2", "z3m4", "z3mc", "z3mi", "z3mo", "z3mu"],
             Self::ShrineToRuAun => &["z4y0", "z4y2", "z4y4", "z4y6", "z4y8", "z4ya", "z4yc"],
+            Self::AltaieuToTemenos => &["z0x2"],
+            Self::TemenosToAltaieu => &["z110"],
         }
     }
     /// The existing typed passage whose gate this one keeps: the same
@@ -385,9 +394,9 @@ mod tests {
             assert!(!seen.contains(&p.areas()));
             seen.push(p.areas());
         }
-        // 118 client lines in all.
+        // 120 client lines in all.
         let lines: usize = Passage::ALL.iter().map(|p| p.client_lines().len()).sum();
-        assert_eq!(lines, 118);
+        assert_eq!(lines, 120);
         // The typed ends are the zone modules' own zones.
         use crate::{toau_chapter_five as t5, toau_chapter_two as t2};
         for (p, zone) in [

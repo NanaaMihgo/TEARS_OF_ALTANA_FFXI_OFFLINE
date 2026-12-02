@@ -1361,6 +1361,9 @@ impl Graph {
             .chain(world_core::gate_passages::reach())
             // Dynamis: each entry NPC into its area, and each area's way out.
             .chain(world_core::dynamis::reach())
+            // Limbus: Al'Taieu's Swirling Vortexes into Apollyon and its
+            // Radiant Aureoles back.
+            .chain(world_core::limbus::reach())
             .filter_map(|(zone, destination)| {
                 let from = world_core::warp_network::scene(zone)?;
                 let to = world_core::warp_network::scene(destination)?;

@@ -1,0 +1,28 @@
+# FFXI New Engine: LandSandBoat Limbus passage table (Al'Taieu <-> Apollyon).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server:
+# sql/npc_list.sql at commit a1f2e77d54bb319d277a745476b9a6e031594714
+# (2024-03-16, the last before its "NPC ID shifts"; its ids are the owned
+# client's) for the places of Al'Taieu's two Swirling Vortexes and
+# Apollyon's two Radiant Aureoles; documentation/limbus/limbus.lua
+# (`xi.limbus.enter`: entrance 0 and 1) and
+# documentation/limbus/Apollyon/Zone.lua (events 100 and 101: the SE_NE and
+# NW_SW exits) at commit 8b86eb22df (2026) for where they place a character;
+# scripts/zones/AlTaieu/npcs/Swirling_Vortex.lua before commit c4ada97158
+# (2025-02-17), which disabled it (vortex offset 0 plays event 159, entrance
+# 0; offset 1 event 160, entrance 1).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those values only (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the `owned` column is ENGINE-AUTHORED from owned data: the
+# entity id whose row of the zone's owned entity-name table (slot 6720 +
+# zone) carries the NPC's name (checked by asset_cache::area's owned test);
+# here every one equals the LandSandBoat id of that commit. Values otherwise
+# unchanged (server frame: y is down; rotation 0-255, 0 = +x, increasing
+# toward -z). world_core::limbus reads it.
+# Rows (tab-separated):
+#   passage  zone  owned  name  x  y  z  rot  dest  dx  dy  dz  drot
+#            a site of `zone` (where it stands) and where it places a
+#            character in `dest`.
+passage	33	0102120c	Swirling Vortex	-562.000	-1.000	444.000	0	38	-668.000	0.100	-666.000	209
+passage	33	0102120d	Swirling Vortex	556.000	-1.000	442.000	0	38	643.000	0.100	-600.000	124
+passage	38	0102617a	Radiant Aureole	-640.000	-1.000	-640.000	0	33	-561.000	0.000	443.000	242
+passage	38	0102617b	Radiant Aureole	640.000	-1.000	-640.000	0	33	557.000	-1.000	441.000	128

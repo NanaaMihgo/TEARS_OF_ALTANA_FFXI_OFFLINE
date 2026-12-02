@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 224 areas from the original data with their zone lines,
+- **World.** 226 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -555,6 +555,41 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     them, stay closed; Valkurm, Buburimu and Qufim ask Chains of
     Promathia 3-5 done. The relic exchange, the goblins' currency
     exchange and shops and the Dynamis maps are not served.
+
+  Limbus's two areas are in the catalog (`world_core::limbus`; LandSandBoat's
+  legacy Limbus, which it keeps under `documentation/limbus/` and no longer
+  runs, as a behaviour reference; not played). Temenos is walked into from
+  Al'Taieu's north edge and back through the owned zone lines (the same
+  pair LandSandBoat's `zonelines.sql` holds). Al'Taieu's two Swirling
+  Vortexes carry a character into Apollyon, the west one to its west
+  entrance and the east one to its east, asking nothing, as LandSandBoat's
+  vortex did before it was disabled; Apollyon's two Radiant Aureoles carry
+  a character back to the Al'Taieu landing beside the vortex (LandSandBoat
+  uses a trigger box round each aureole and a yes/no event; here the
+  aureole is examined, an engine choice). The sites' places and owned
+  entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
+  NPC id shift; its ids are this client's). The two areas hold no people
+  or monsters. Not reached, and why:
+  - **The sectors.** Temenos's towers and central floors (its Matter
+    Diffusion Module) and Apollyon's quarters (its inner Swirling Vortexes)
+    are battlefields in LandSandBoat that ask the Cosmo-Cleanse (Sagheera,
+    Port Jeuno) and a White, Red or Black Card, both consumed on entry, and
+    chips for the central ones. The cards drop only from Al'Taieu's
+    Aw'euvhi, which are not placed yet (their look now converts, but no
+    field spawn revision places the Euvhi), so no sector could be entered;
+    the Cosmo-Cleanse is therefore not sold either. Where a sector's entry places a character is the client's
+    event, which neither LandSandBoat's data nor the engine holds, so the
+    sectors' time limits (15 to 60 minutes) and ejection are not carried.
+  - **The monsters.** LandSandBoat's current tables hold only the
+    revamped Limbus's spawn points (all scripted, no script spawns them, and
+    most of their names are not in this client's entity table). The legacy
+    rows remain in its `mob_spawn_points.sql` as comments until commit
+    4779c07f (2026-05-23); all 613 of their ids and names match this
+    client's entity table, but each floor's monsters are spawned by the
+    battlefield scripts as its gate opens, so they wait on the sectors.
+  - **The drops.** The chips, Ancient Beastcoins and Temenos and Apollyon
+    units come from the sectors' crates and bosses (battlefield scripts);
+    no LandSandBoat drop list of a field monster holds them.
 
   The Sky's three areas and their field monsters are in
   the catalog, and three of its five gods can be reached (`world_core::sky`;

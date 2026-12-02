@@ -105,7 +105,7 @@ use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 82] = [
+const ZONES: [(u16, &str, &str, Entry); 84] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -670,6 +670,22 @@ const ZONES: [(u16, &str, &str, Entry); 82] = [
         "Dynamis - Tavnazia",
         "dynamis-tavnazia",
         Dynamis,
+    ),
+    // Limbus: Temenos at the arrival of Al'Taieu's zone line (LandSandBoat's
+    // zonelines.sql, z0x2), linked by its owned zone lines; Apollyon at the
+    // arrival of Al'Taieu's east Swirling Vortex (LandSandBoat's
+    // `xi.limbus.enter`, entrance 1), warp sites only.
+    (
+        land::TEMENOS,
+        "Temenos",
+        "temenos",
+        ZoneLine([580.0, -1.5, 4.452], 192),
+    ),
+    (
+        land::APOLLYON,
+        "Apollyon",
+        "apollyon",
+        ZoneLine([643.0, 0.1, -600.0], 124),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances

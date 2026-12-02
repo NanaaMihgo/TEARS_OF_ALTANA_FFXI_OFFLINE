@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 224] = [
+pub const VERIFIED: [Landscape; 226] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1414,6 +1414,21 @@ pub const VERIFIED: [Landscape; 224] = [
         scene: DYNAMIS_TAVNAZIA_SCENE,
         source: "ROM3/5/5.DAT",
     },
+    // Limbus (`crate::limbus`): Temenos (slot 137, `ROM3/3/82.DAT`, sha256
+    // 7b29bd7b…), walked into from Al'Taieu by its owned zone lines, and
+    // Apollyon (slot 138, `ROM3/5/1.DAT`, 0caa2696…), entered through
+    // Al'Taieu's Swirling Vortexes and left through its Radiant Aureoles
+    // (warp sites).
+    Landscape {
+        area: TEMENOS,
+        scene: TEMENOS_SCENE,
+        source: "ROM3/3/82.DAT",
+    },
+    Landscape {
+        area: APOLLYON,
+        scene: APOLLYON_SCENE,
+        source: "ROM3/5/1.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1803,6 +1818,12 @@ pub const DYNAMIS_QUFIM: u16 = 41;
 pub const DYNAMIS_QUFIM_SCENE: u64 = 0x74909721efc8aa98;
 pub const DYNAMIS_TAVNAZIA: u16 = 42;
 pub const DYNAMIS_TAVNAZIA_SCENE: u64 = 0xc131a18b99595d3e;
+/// Limbus's two areas (`crate::limbus`).
+pub const LIMBUS_AREAS: usize = 2;
+pub const TEMENOS: u16 = 37;
+pub const TEMENOS_SCENE: u64 = 0x22d70fa939f51901;
+pub const APOLLYON: u16 = 38;
+pub const APOLLYON_SCENE: u64 = 0x3e69bbcdcbc6747f;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1835,7 +1856,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 224);
+        assert_eq!(VERIFIED.len(), 226);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2236,6 +2257,7 @@ mod tests {
                 + CLOISTER_AREAS
                 + PLAIN_AREAS
                 + DYNAMIS_AREAS
+                + LIMBUS_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

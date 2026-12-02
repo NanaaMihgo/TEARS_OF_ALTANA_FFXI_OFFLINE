@@ -153,6 +153,9 @@ pub enum Network {
     /// Dynamis's passages (`crate::dynamis`; index: `dynamis::ENTRIES` +
     /// the entry NPC's row, `dynamis::EJECTS` + the area's way-out row).
     Dynamis,
+    /// Limbus's passages between Al'Taieu and Apollyon (`crate::limbus`;
+    /// index: the passage's row of `limbus::passages`).
+    Limbus,
 }
 
 /// re816: Onward to Adoulin's passage key index (Lower Jeuno's Waypoint to
@@ -246,6 +249,9 @@ pub enum Role {
     /// A goblin that sells the Prismatic Hourglass (its row of
     /// `dynamis::vendors`).
     DynamisVendor(u8),
+    /// A Limbus passage: Al'Taieu's Swirling Vortexes into Apollyon and
+    /// Apollyon's Radiant Aureoles back (its row of `limbus::passages`).
+    LimbusPassage(u8),
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -880,6 +886,32 @@ fn build() -> Result<Tables, String> {
             },
         });
     }
+    // Limbus: Al'Taieu's Swirling Vortexes and Apollyon's Radiant Aureoles
+    // (`crate::limbus`).
+    for (i, p) in crate::limbus::passages().iter().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "limbus passage table")?;
+        sites.push(Site {
+            role: Role::LimbusPassage(i),
+            id: p.id,
+            name: p.name,
+            at: Point {
+                zone: p.zone,
+                position: p.position,
+                heading: p.heading,
+            },
+        });
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Limbus,
+                index: i,
+            },
+            label: zone_label(p.arrival.zone),
+            arrival: p.arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,
@@ -1121,7 +1153,11 @@ impl Book {
             Network::Outpost => key.index < 32 && self.outposts & (1 << key.index) != 0,
             // The maws register in WTG1 (`crate::wotg`), never here; re803:
             // Abyssea's confluxes in AYS1 (`crate::abyssea`).
-            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => false,
+            Network::Maw
+            | Network::Abyssea
+            | Network::Waypoint
+            | Network::Dynamis
+            | Network::Limbus => false,
         }
     }
     /// Register a destination; `true` when it was new. Only a destination of
@@ -1134,7 +1170,11 @@ impl Book {
             Network::HomePoint => self.home_points |= 1u128 << key.index,
             Network::SurvivalGuide => self.guides |= 1u128 << key.index,
             Network::Outpost => self.outposts |= 1 << key.index,
-            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => return false,
+            Network::Maw
+            | Network::Abyssea
+            | Network::Waypoint
+            | Network::Dynamis
+            | Network::Limbus => return false,
         }
         true
     }
@@ -1159,7 +1199,11 @@ impl Book {
             Network::HomePoint => self.home_points.count_ones(),
             Network::SurvivalGuide => self.guides.count_ones(),
             Network::Outpost => self.outposts.count_ones(),
-            Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis => 0,
+            Network::Maw
+            | Network::Abyssea
+            | Network::Waypoint
+            | Network::Dynamis
+            | Network::Limbus => 0,
         }
     }
     /// Registrations only grow: a later record holds every earlier one.
@@ -1348,6 +1392,8 @@ pub fn fee(site: &Site, key: Key) -> Option<u32> {
         {
             0
         }
+        // Limbus's passages are free.
+        (Role::LimbusPassage(i), Network::Limbus) if i == key.index => 0,
         _ => return None,
     })
 }
@@ -1361,6 +1407,7 @@ fn network_of(role: Role) -> Option<Network> {
         Role::AbysseaMaw(_) | Role::Conflux(_) => Some(Network::Abyssea),
         Role::Waypoint(_) => Some(Network::Waypoint),
         Role::DynamisEntry(_) | Role::DynamisThreshold(_) => Some(Network::Dynamis),
+        Role::LimbusPassage(_) => Some(Network::Limbus),
         Role::Overseer(..)
         | Role::AbysseaService(_)
         | Role::Coalition(_)
@@ -1375,6 +1422,8 @@ fn network_of(role: Role) -> Option<Network> {
 fn open_at(site: &Site, key: Key, ctx: &Context) -> bool {
     match (site.role, key.network) {
         (Role::Maw(i), Network::Maw) => i == key.index && (ctx.maw_open)(i),
+        // A Limbus passage offers its own way, always (`crate::limbus`).
+        (Role::LimbusPassage(i), Network::Limbus) => i == key.index,
         _ => ctx.book.registered(key),
     }
 }
@@ -1493,12 +1542,16 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
             (Network::Abyssea, _) => text::MAW_DRAW,
             (Network::Waypoint, _) => crate::soa::text::WAYPOINT,
             (Network::Dynamis, _) => crate::dynamis::text::THRESHOLD,
+            (Network::Limbus, _) => crate::limbus::passages()
+                .iter()
+                .find(|p| p.id == site.id)
+                .map_or("", |p| p.page()),
         }
         .replace('\n', " "),
     );
     if !matches!(
         network,
-        Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis
+        Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis | Network::Limbus
     ) {
         lines.push(format!(
             "{} | {} gil on hand",
@@ -1547,7 +1600,8 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::Guard(_)
         | Role::DynamisEntry(_)
         | Role::DynamisThreshold(_)
-        | Role::DynamisVendor(_) => None,
+        | Role::DynamisVendor(_)
+        | Role::LimbusPassage(_) => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1594,6 +1648,10 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
             .into(),
         Role::DynamisThreshold(_) => crate::dynamis::text::THRESHOLD.into(),
         Role::DynamisVendor(_) => crate::dynamis::text::VENDOR.into(),
+        Role::LimbusPassage(i) => crate::limbus::passages()
+            .get(usize::from(i))
+            .map_or("", |p| p.page())
+            .into(),
     }]
 }
 

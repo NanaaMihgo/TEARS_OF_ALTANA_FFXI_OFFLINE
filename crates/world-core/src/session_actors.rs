@@ -203,7 +203,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 | crate::warp_network::Role::Regime
                 // Dynamis's entry NPCs and Somnial Thresholds.
                 | crate::warp_network::Role::DynamisEntry(_)
-                | crate::warp_network::Role::DynamisThreshold(_) => SessionKind::Object,
+                | crate::warp_network::Role::DynamisThreshold(_)
+                // Limbus's Swirling Vortexes and Radiant Aureoles.
+                | crate::warp_network::Role::LimbusPassage(_) => SessionKind::Object,
                 crate::warp_network::Role::Overseer(..)
                 | crate::warp_network::Role::Teleporter(_)
                 | crate::warp_network::Role::AbysseaService(_)
