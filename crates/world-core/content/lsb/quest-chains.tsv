@@ -432,6 +432,13 @@
 #          ENGINE-AUTHORED, the piece is then that job's own engine set's
 #          (its gear module), under the gates its authored route keeps.
 #   kills  count: a step that is this many defeats of any monster.
+#   dusk   the step before it (at a resident, point or arrival) happens only from
+#          18:00 to 5:00 Vana'diel time.
+#   stone  the step before it happens only while a Traverser Stone is held.
+#   tally  n  log:id ...: the step before it happens only while at least n of these
+#          quests are completed.
+#   begun  log:id ...: after its quest row: the quest begins only while one of
+#          these quests is accepted or completed.
 #   fell   zone  name: a step that is the defeat of any monster of the zone whose
 #          name holds this one. ENGINE-AUTHORED for The Tenshodo Showdown: the
 #          Bowl of Quadav Stew is stolen from the Quadav of Beadeaux in
@@ -1712,6 +1719,31 @@
 # rig). Cacaroon's reminder (608) is left out. It pays the Imperial Mythril Piece (2186).
 # Every event was run with event_run (Mamook's on a cache baked from the install) and
 # ends (PASS).
+# The Abyssea quest line (scripts/quests/abyssea/Dawn_of_Death.lua, A_Goldstruck_Gigas.lua,
+# To_Paste_a_Peiste.lua, Megadrile_Menace.lua, The_Forbidden_Frontier.lua, First_Contact.lua,
+# An_Officer_and_a_Pirate.lua, Heart_of_Madness.lua, Tenuous_Existence.lua,
+# Champions_of_Abyssea.lua, The_Beast_of_Bastore.lua, A_Delectable_Demon.lua,
+# A_Fluttery_Fiend.lua, Scars_of_Abyssea.lua, A_Beaked_Blusterer.lua, A_Man-eating_Mite.lua,
+# An_Ulcerous_Uragnite.lua, Heroes_of_Abyssea.lua, A_Sea_Dogs_Summons.lua and
+# Death_and_Rebirth.lua; scripts/globals/abyssea.lua for getHeldTraverserStones and
+# zoneQuestReward): written by hand from the scripts. A Journey Begins and The Truth
+# Beckons are world_core::abyssea's (its record marks them, and Dawn of Death accepted,
+# in the quest ledger). Each area quest begins at its area's Cavernous Maw while a
+# Traverser Stone is held and Dawn of Death is under way; its notorious monster's defeat
+# (LandSandBoat: the title its death gives) is a `fell` step in the Abyssea area, and
+# arriving back in the area of its maw ends it, with the key item the count of
+# completed area quests pays (world_core::abyssea::ZONE_REWARDS). The notorious monsters
+# (Briareus, Kukulkan, Glavoid, Sedna, Cirein-croin, Itzpapalotl, Bennu, Resheph and
+# Amphitrite) are called with key items from other notorious monsters, which the engine
+# does not serve: today no area quest can be completed, so the quests that count them
+# (Dawn of Death, Heart of Madness, Champions of Abyssea, Death and Rebirth, The
+# Forbidden Frontier, Scars of Abyssea, Heroes of Abyssea) and those after Dawn of
+# Death wait on that. ENGINE-AUTHORED: First Contact, Tenuous Existence and A Sea Dog's
+# Summons ask in LandSandBoat for `VanadielHour() >= 18 and VanadielHour() < 5`, which
+# no hour meets; the engine reads the scripts' own notes (between 18:00 and 5:00), as
+# Death and Rebirth's script does. A quest flagged on another's completion is accepted
+# here when its first step is taken. Every event was run with event_run (the build's
+# events.cache) and ends (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -4012,3 +4044,98 @@ step	65	Viscous_Liquid	212	-	any
 hunt	65	Mamool_Ja	17043871
 step	65	Viscous_Liquid	213	-	any
 step	50	Milazahn	596	-	any
+quest	8	162	Dawn of Death	0	-	8:161	0	-	0	-	-	-
+step	246	Joachim	333	-	any
+tally	3	8:163 8:164 8:165 8:172 8:173 8:174 8:176 8:177 8:178
+quest	8	163	A Goldstruck Gigas	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	102	Cavernous_Maw	9	-	any
+stone
+fell	132	Briareus
+arrive	102	10
+quest	8	164	To Paste a Peiste	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	108	Cavernous_Maw	0	-	any
+stone
+fell	15	Kukulkan
+arrive	108	1
+quest	8	165	Megadrile Menace	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	117	Cavernous_Maw	38	-	any
+stone
+fell	45	Glavoid
+arrive	117	39
+quest	8	172	The Beast of Bastore	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	104	Cavernous_Maw	48	-	any
+stone
+fell	217	Sedna
+arrive	104	49
+quest	8	173	A Delectable Demon	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	103	Cavernous_Maw	56	-	any
+stone
+fell	216	Cirein-croin
+arrive	103	57
+quest	8	174	A Fluttery Fiend	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	118	Cavernous_Maw	62	-	any
+stone
+fell	215	Itzpapalotl
+arrive	118	63
+quest	8	176	A Beaked Blusterer	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	107	Cavernous_Maw	0	-	any
+stone
+fell	218	Bennu
+arrive	107	1
+quest	8	177	A Man-eating Mite	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	112	Cavernous_Maw	58	-	any
+stone
+fell	253	Resheph
+arrive	112	59
+quest	8	178	An Ulcerous Uragnite	0	-	-	0	-	0	-	-	-
+begun	8:162
+step	106	Cavernous_Maw	0	-	any
+stone
+fell	254	Amphitrite
+arrive	106	1
+quest	8	166	The Forbidden Frontier	0	-	-	0	-	0	-	-	-
+begun	8:163 8:164 8:165
+step	246	Joachim	331	-	any
+step	246	Joachim	332	-	any
+tally	3	8:163 8:164 8:165
+quest	8	175	Scars of Abyssea	0	-	-	0	-	0	-	-	-
+begun	8:172 8:173 8:174
+step	246	Joachim	337	-	any
+step	246	Joachim	338	-	any
+tally	3	8:172 8:173 8:174
+quest	8	179	Heroes of Abyssea	0	-	-	0	-	0	-	-	-
+begun	8:176 8:177 8:178
+step	246	Joachim	340	-	any
+step	246	Joachim	341	-	any
+tally	3	8:176 8:177 8:178
+quest	8	167	First Contact	0	-	8:162	0	-	0	-	-	-
+step	102	qm3	11	-	any
+dusk
+quest	8	168	An Officer and a Pirate	0	-	8:167	0	-	0	-	-	-
+step	246	Joachim	334	-	any
+quest	8	169	Heart of Madness	0	-	8:168	0	-	0	-	-	-
+step	246	Joachim	335	-	any
+tally	5	8:163 8:164 8:165 8:172 8:173 8:174 8:176 8:177 8:178
+quest	8	170	Tenuous Existence	0	-	8:169	0	-	0	-	-	-
+step	102	qm3	12	-	any
+dusk
+step	246	Joachim	336	-	any
+quest	8	171	Champions of Abyssea	0	-	8:170	0	-	0	-	-	-
+step	246	Joachim	342	-	any
+tally	7	8:163 8:164 8:165 8:172 8:173 8:174 8:176 8:177 8:178
+quest	8	180	A Sea Dogs Summons	0	-	8:171	0	-	0	-	-	-
+arrive	251	6
+dusk
+quest	8	181	Death and Rebirth	0	-	8:180	0	-	0	-	-	-
+step	246	Joachim	343	-	any
+tally	9	8:163 8:164 8:165 8:172 8:173 8:174 8:176 8:177 8:178
+arrive	251	7
+dusk

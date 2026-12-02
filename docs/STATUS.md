@@ -162,7 +162,35 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   player would lure out is not placed (any monster of the Gusgen Mines or
   Ifrit's Cauldron stands for it), and Windurst's first two missions are
   carried out on arriving in East Sarutabaruta, not inside the Horutoto
-  Ruins. Abyssea has the first two quests of its story.
+  Ruins. Abyssea plays the first two quests of its story (A Journey
+  Begins, The Truth Beckons); Dawn of Death is then accepted. The quest
+  log carries twenty more of LandSandBoat's Abyssea quests as step lists
+  on their original events: Dawn of Death, the nine area quests (A
+  Goldstruck Gigas to An Ulcerous Uragnite), The Forbidden Frontier, Scars
+  of Abyssea, Heroes of Abyssea, First Contact, An Officer and a Pirate,
+  Heart of Madness, Tenuous Existence, Champions of Abyssea, A Sea Dog's
+  Summons and Death and Rebirth. Only their first steps can be taken
+  today: an area quest begins at its area's Cavernous Maw (with a
+  Traverser Stone held), and The Forbidden Frontier, Scars of Abyssea and
+  Heroes of Abyssea begin at Joachim. An area quest ends with its
+  notorious monster's defeat (Briareus, Kukulkan, Glavoid, Sedna,
+  Cirein-croin, Itzpapalotl, Bennu, Resheph, Amphitrite), and those are
+  called with key items from other notorious monsters, which the engine
+  does not serve; so no area quest can be completed yet, and everything
+  that counts them (Dawn of Death needs three, Heart of Madness five,
+  Champions of Abyssea seven, Death and Rebirth nine, the three regional
+  quests their three) and every quest after Dawn of Death waits on that.
+  Once an area quest ends, it pays the key item its count earns (the
+  second Lunar Abyssite, which gives an atma slot, then six Ivory
+  Abyssites, the third Lunar Abyssite and two more Ivory ones). The ???
+  of La Theine and the Hall of the Gods steps answer from 18:00 to 5:00
+  (the scripts' notes; three of the scripts test an hour no clock
+  reaches). Not carried: Emissaries of God (six caturae notorious
+  monsters, also called with key items), and Beneath a Blood Red Sky, The
+  Wyrm God and Meanwhile, Back on Abyssea (Abyssea - Empyreal Paradox and
+  Shinryu's battlefield are not served). Each of these quests under way
+  takes one of the sixteen places the quest log keeps for quests of
+  several steps. None of this has been played by a person.
   A Crystalline Prophecy plays its first nine missions and stops at the
   tenth, Banishing the Echo: LandSandBoat has no step for missions 10 to
   12. Gatherer of Light (II)'s confrontation is only stubbed in
@@ -228,7 +256,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   them, but few of the original town quests can be played yet (307 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
-  rewards left out). Fourteen are the ones
+  rewards left out; Abyssea's twenty carried quests are not in the count,
+  as none can be completed yet: see Story). Fourteen are the ones
   where talking to a resident begins the quest and bringing that resident
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade

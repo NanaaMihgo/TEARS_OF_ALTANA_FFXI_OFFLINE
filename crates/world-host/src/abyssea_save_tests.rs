@@ -167,7 +167,7 @@ fn held_atma_are_a_save164_in_a_journal146_and_abyssea_alone_stays_save163() {
     for (at, v) in [
         (aya_at, b'X'),
         (aya_at + 4, 2),
-        (aya_at + 8, 2),
+        (aya_at + 8, 8),
         (aya_at + 10, 1),
         (aya_at + 31, 0x80),
     ] {

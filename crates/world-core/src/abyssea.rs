@@ -59,10 +59,18 @@
 //!   answers), the notorious monsters' pop items and the Sturdy Pyxis (only
 //!   the notorious monsters the field population carries can be fought),
 //!   the Cruor Prospector's other wares (items, temporary items, key items
-//!   but the first Lunar Abyssite, enhancements), the second and third
-//!   Lunar Abyssites (maw quests), staggers and the golden, silvery and ebon
+//!   but the first Lunar Abyssite, enhancements), staggers and the golden, silvery and ebon
 //!   lights, what lights do (the Sturdy Pyxis), Dominion operations, the
 //!   abyssites and the Empyreal Paradox's Abyssea twin.
+//! - **The quest log's Abyssea line.** Dawn of Death and the quests after it
+//!   are step lists of `content/lsb/quest-chains.tsv` (log 8). This record
+//!   marks its own quests, and Dawn of Death accepted, in the quest ledger
+//!   ([`Record::ledger_marks`]). The nine area quests ([`ZONE_QUESTS`])
+//!   begin at their area's entrance maw while a stone is held and end with
+//!   their notorious monster's defeat; each pays the key item of its count
+//!   ([`ZONE_REWARDS`]): the second and third Lunar Abyssites are kept as
+//!   this record's bits, the Ivory Abyssites in the ledger. The notorious
+//!   monsters' pop items are not served, so no area quest ends yet (gap).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -104,6 +112,43 @@ pub const JOURNEY_EVENT: u16 = 325;
 /// "The Truth Beckons": Joachim before and after entering Abyssea.
 pub const TRUTH_WAIT_EVENT: u16 = 326;
 pub const TRUTH_EVENT: u16 = 327;
+
+/// LandSandBoat's Abyssea quest log (`xi.questLog.ABYSSEA`).
+pub const QUEST_LOG: u8 = 8;
+/// The quests this record keeps the progress of, mirrored into the quest
+/// ledger (`Record::ledger_marks`) so the quest log's later Abyssea quests
+/// (`content/lsb/quest-chains.tsv`) can follow them: "A Journey Begins",
+/// "The Truth Beckons" and "Dawn of Death" (flagged as the second ends).
+pub const LEDGER_QUESTS: [(u8, u16); 3] = [(QUEST_LOG, 160), (QUEST_LOG, 161), (QUEST_LOG, 162)];
+/// The nine Abyssea areas' quests (LandSandBoat's `abysseaMawQuests`): A
+/// Goldstruck Gigas, To Paste a Peiste, Megadrile Menace, The Beast of
+/// Bastore, A Delectable Demon, A Fluttery Fiend, A Beaked Blusterer, A
+/// Man-eating Mite and An Ulcerous Uragnite.
+pub const ZONE_QUESTS: [u16; 9] = [163, 164, 165, 172, 173, 174, 176, 177, 178];
+/// The key item the n-th completed area quest pays (LandSandBoat's
+/// `zoneQuestReward`): the second Lunar Abyssite, six Ivory Abyssites, the
+/// third Lunar Abyssite.
+pub const ZONE_REWARDS: [u16; 9] = [
+    LUNAR_ABYSSITE2,
+    1397,
+    1409,
+    1425,
+    1422,
+    1428,
+    LUNAR_ABYSSITE3,
+    1405,
+    1408,
+];
+/// The second and third Lunar Abyssites (key items; kept as the record's
+/// Lunar Abyssite bits 1 and 2).
+pub const LUNAR_ABYSSITE2: u16 = 1440;
+pub const LUNAR_ABYSSITE3: u16 = 1441;
+
+/// Whether `id` is the Abyssea entrance maw of `zone` (Jugner Forest and
+/// North Gustaberg hold a second, WotG, Cavernous Maw).
+pub fn entrance_maw(zone: u16, id: u32) -> bool {
+    maw_for(zone, id).is_some_and(|m| m.side == Side::Entrance)
+}
 
 /// Owned message texts (the Abyssea areas' English event messages, the
 /// same numbers in all three: 7323-7335, 6986, 6988, 7550-7556).
@@ -578,6 +623,8 @@ pub enum Event {
     Purged,
     /// re810: the Lunar Abyssite obtained.
     Lunar,
+    /// An Abyssea area quest's key item (`ZONE_REWARDS`) obtained.
+    KeyItem(u16),
 }
 
 impl Event {
@@ -660,6 +707,8 @@ impl Event {
             Self::Lunar => {
                 crate::abyssea_atma::text::OBTAINED_KEY_ITEM.replace("{name}", "Lunar Abyssite")
             }
+            Self::KeyItem(key) => crate::abyssea_atma::text::OBTAINED_KEY_ITEM
+                .replace("{name}", &crate::quest_log::key_item_name(key)),
         }
     }
 }
@@ -780,7 +829,9 @@ const ATMA_REVISION: u32 = 1;
 pub const ATMA_BYTES: usize = crate::abyssea_atma::ATMA_BITS / 8;
 /// re810: the Lunar Abyssites the engine can give (the first only; the
 /// second and third are maw-quest rewards, not served).
-const LUNAR_KNOWN: u8 = 0b001;
+/// The quest log's area quests give the second and third
+/// (`ZONE_REWARDS`).
+const LUNAR_KNOWN: u8 = 0b111;
 
 /// AYS1: the character's Abyssea progress.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -929,6 +980,42 @@ impl Record {
     /// re810: the Lunar Abyssites held (atma slots).
     pub fn lunar(self) -> u8 {
         self.lunar.count_ones() as u8
+    }
+    /// Whether the first Lunar Abyssite (the Cruor Prospector's ware) is
+    /// held.
+    pub fn first_lunar(self) -> bool {
+        self.lunar & 1 != 0
+    }
+    /// Obtain the Lunar Abyssite of key item `key` (the second or third);
+    /// `false` when held or not one.
+    pub fn gain_lunar_key(&mut self, key: u16) -> bool {
+        let bit = match key {
+            LUNAR_ABYSSITE2 => 0b010,
+            LUNAR_ABYSSITE3 => 0b100,
+            _ => return false,
+        };
+        if self.lunar & bit != 0 {
+            return false;
+        }
+        self.lunar |= bit;
+        true
+    }
+    /// The quest ledger statuses this record implies (`LEDGER_QUESTS`, in
+    /// that order; `Available`: nothing to mark).
+    pub fn ledger_marks(self) -> [(u8, u16, crate::quest_log::Status); 3] {
+        use crate::quest_log::Status;
+        let journey = if self.journey == JOURNEY_DONE {
+            Status::Completed
+        } else {
+            Status::Available
+        };
+        let (truth, dawn) = match self.truth {
+            TRUTH_ACCEPTED | TRUTH_ENTERED => (Status::Accepted, Status::Available),
+            TRUTH_DONE => (Status::Completed, Status::Accepted),
+            _ => (Status::Available, Status::Available),
+        };
+        let [j, t, d] = LEDGER_QUESTS;
+        [(j.0, j.1, journey), (t.0, t.1, truth), (d.0, d.1, dawn)]
     }
     /// re810: obtain the first Lunar Abyssite; `false` when held.
     pub fn gain_lunar(&mut self) -> bool {
@@ -1325,7 +1412,7 @@ mod tests {
         assert_eq!(&ext[..4], b"AYA1");
         assert_eq!(Record::decode_with_atma(&bytes, &ext).unwrap(), a);
         assert!(a.retains_history(base) && !base.retains_history(a));
-        for (at, v) in [(0, b'X'), (4, 2), (8, 2), (9, 1), (31, 0x80)] {
+        for (at, v) in [(0, b'X'), (4, 2), (8, 8), (9, 1), (31, 0x80)] {
             let mut bad = ext;
             bad[at] = v;
             assert!(Record::decode_with_atma(&bytes, &bad).is_err(), "{at}");

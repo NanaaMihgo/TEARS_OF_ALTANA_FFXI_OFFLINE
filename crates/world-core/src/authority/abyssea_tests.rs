@@ -7,7 +7,7 @@ use super::*;
 use crate::abyssea as ab;
 use crate::warp_network as wn;
 
-fn area(zone: u16, at: glam::Vec3) -> Authority {
+pub(super) fn area(zone: u16, at: glam::Vec3) -> Authority {
     const H: f32 = 40.;
     let (x, y, z) = (at.x, at.y, at.z);
     let collision = CollisionWorld::new([
@@ -32,7 +32,7 @@ fn area(zone: u16, at: glam::Vec3) -> Authority {
     Authority::new_area(collision, glam::Vec2::ZERO, scene, definition).unwrap()
 }
 
-fn la_theine() -> Authority {
+pub(super) fn la_theine() -> Authority {
     let arrival = ab::maws()
         .iter()
         .find(|m| m.zone == 102)

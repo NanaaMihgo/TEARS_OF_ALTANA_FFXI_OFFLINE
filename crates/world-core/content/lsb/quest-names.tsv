@@ -6,7 +6,9 @@
 # NOTICE and docs/research/provenance.md.
 # Modified: only the traded items the engine has no item for, the key items of
 # the weapon-skill quests (343-345), the maps of map-vendors.tsv and the key
-# items quests.tsv rewards; names in title case.
+# items quests.tsv rewards; names in title case. The Abyssea areas' quests'
+# rewards (scripts/globals/abyssea.lua `zoneQuestReward`): the Lunar and Ivory
+# Abyssites.
 # Columns: kind(item|key)  id  name
 item	560	Zeruhn Soot
 item	1015	Sand Bat Fang
@@ -266,3 +268,12 @@ key	1199	Emerald Counterseal
 key	1200	Amber Counterseal
 key	1201	Violet Counterseal
 key	1202	Azure Counterseal
+key	1397	Ivory Abyssite of Fortune
+key	1405	Ivory Abyssite of Prosperity
+key	1408	Ivory Abyssite of Destiny
+key	1409	Ivory Abyssite of Acumen
+key	1422	Ivory Abyssite of Perspicacity
+key	1425	Ivory Abyssite of the Reaper
+key	1428	Ivory Abyssite of Guerdon
+key	1440	Lunar Abyssite
+key	1441	Lunar Abyssite

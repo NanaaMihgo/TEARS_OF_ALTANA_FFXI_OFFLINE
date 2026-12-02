@@ -260,6 +260,15 @@ pub struct Step {
     pub arrive: bool,
     /// A step that is this many defeats of any monster (0: not one).
     pub kills: u16,
+    /// A step that happens only from 18:00 to 5:00 Vana'diel time (`dusk`
+    /// row: LandSandBoat's Abyssea scripts' `VanadielHour()` window).
+    pub dusk: bool,
+    /// A step that happens only while at least this many of these quests
+    /// are completed (`tally` row).
+    pub tally: Option<(u8, Vec<(u8, u16)>)>,
+    /// A step that happens only while a Traverser Stone is held (`stone`
+    /// row: `crate::abyssea`'s count).
+    pub stone: bool,
 }
 
 /// One quest of several steps.
@@ -288,6 +297,9 @@ pub struct Chain {
     pub artifact: Option<u8>,
     /// Which piece of it (`crate::artifact_chains::Piece`; 1 the weapon).
     pub artifact_piece: u8,
+    /// It begins only while one of these quests is accepted or completed
+    /// (`begun` row; empty: no such gate).
+    pub begun: Vec<(u8, u16)>,
     pub steps: Vec<Step>,
 }
 
@@ -411,6 +423,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     unlocks: None,
                     artifact: None,
                     artifact_piece: 1,
+                    begun: Vec::new(),
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -461,6 +474,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     pay: 0,
                     arrive: false,
                     kills: 0,
+                    dusk: false,
+                    tally: None,
+                    stone: false,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -485,6 +501,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     pay: 0,
                     arrive: false,
                     kills: 0,
+                    dusk: false,
+                    tally: None,
+                    stone: false,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -517,6 +536,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     pay: 0,
                     arrive: false,
                     kills: 0,
+                    dusk: false,
+                    tally: None,
+                    stone: false,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
@@ -566,6 +588,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     pay: 0,
                     arrive: false,
                     kills: 0,
+                    dusk: false,
+                    tally: None,
+                    stone: false,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.is_empty() {
@@ -658,6 +683,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     } else {
                         num(f[1], 60000)?.max(1) as u16
                     },
+                    dusk: false,
+                    tally: None,
+                    stone: false,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 // The first step begins the quest at a resident or point,
@@ -666,6 +694,52 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("first step"));
                 }
                 chain.steps.push(step);
+            }
+            ("dusk", 1) | ("stone", 1) => {
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| {
+                        (!s.target.is_empty() || s.arrive) && s.monster.is_none() && !s.fell
+                    })
+                    .ok_or_else(|| {
+                        at("dusk or stone after a step at a resident, point or arrival")
+                    })?;
+                if f[0] == "dusk" {
+                    step.dusk = true;
+                } else {
+                    step.stone = true;
+                }
+            }
+            ("tally", 3) => {
+                let count = num(f[1], 255)? as u8;
+                let quests: Vec<(u8, u16)> = pairs(f[2], ':')?
+                    .into_iter()
+                    .map(|(l, q)| (l as u8, q as u16))
+                    .collect();
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() || s.arrive)
+                    .ok_or_else(|| at("tally after a step at a resident, point or arrival"))?;
+                if count == 0 || usize::from(count) > quests.len() || step.tally.is_some() {
+                    return Err(at("tally row"));
+                }
+                step.tally = Some((count, quests));
+            }
+            ("begun", 2) => {
+                let quests: Vec<(u8, u16)> = pairs(f[1], ':')?
+                    .into_iter()
+                    .map(|(l, q)| (l as u8, q as u16))
+                    .collect();
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.begun.is_empty())
+                    .ok_or_else(|| at("a begun row after its quest row"))?;
+                if quests.is_empty() {
+                    return Err(at("begun row"));
+                }
+                chain.begun = quests;
             }
             _ => return Err(at("a quest, step, hunt, arrive or kills row")),
         }
@@ -687,9 +761,18 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         return Err("quest-chains.tsv: a rewarded item needs a last step at a resident".into());
     }
     for c in &out {
-        if c.after
-            .iter()
-            .any(|a| !out.iter().any(|p| (p.log, p.id) == *a) && quest(a.0, a.1).is_none())
+        let carried = |a: &(u8, u16)| {
+            out.iter().any(|p| (p.log, p.id) == *a)
+                || quest(a.0, a.1).is_some()
+                || crate::abyssea::LEDGER_QUESTS.contains(a)
+        };
+        if !c.after.iter().all(carried)
+            || !c.begun.iter().all(carried)
+            || !c
+                .steps
+                .iter()
+                .filter_map(|s| s.tally.as_ref())
+                .all(|(_, q)| q.iter().all(carried))
         {
             return Err(format!(
                 "quest-chains.tsv: {} needs a quest not carried",
@@ -806,6 +889,13 @@ pub fn job_quest(job: u8) -> Option<&'static Chain> {
 
 /// Whether Vana'diel minute-of-day `minute` is night for a step (21:30 to
 /// 5:40, LandSandBoat's Save My Son).
+/// 18:00 to 5:00 Vana'diel time (`minute` of the day): LandSandBoat's
+/// Abyssea scripts' `VanadielHour() >= 18 or < 5`.
+pub fn dusk(minute: u32) -> bool {
+    let minute = minute % 1440;
+    !(5 * 60..18 * 60).contains(&minute)
+}
+
 pub fn night(minute: u32) -> bool {
     !(5 * 60 + 40 + 1..=21 * 60 + 30).contains(&(minute % 1440))
 }
@@ -1371,6 +1461,11 @@ impl Ledger {
                         .after
                         .iter()
                         .all(|(l, q)| self.status(*l, *q) == Status::Completed)
+                    && (chain.begun.is_empty()
+                        || chain
+                            .begun
+                            .iter()
+                            .any(|(l, q)| self.status(*l, *q) != Status::Available))
                     && (chain.steps.len() == 1 || self.chains.iter().any(|(_, s)| *s == 0));
                 open.then(|| &chain.steps[0])
             }
@@ -1409,14 +1504,34 @@ impl Ledger {
         }
         false
     }
-    /// The quest of several steps whose next step is arriving in `zone`.
-    pub fn chain_arrival(&self, zone: u16) -> Option<&'static Chain> {
+    /// The quest of several steps whose next step is arriving in `zone`
+    /// (at `minute` of the Vana'diel day, its conditions met).
+    pub fn chain_arrival(&self, zone: u16, minute: u32) -> Option<&'static Chain> {
         chains().iter().find(|c| {
             self.status(c.log, c.id) == Status::Accepted
                 && c.steps
                     .get(self.steps_done(c))
-                    .is_some_and(|s| s.arrive && s.zone == zone)
+                    .is_some_and(|s| s.arrive && s.zone == zone && self.step_open(s, minute))
         })
+    }
+    /// Whether `step`'s hour window (`dusk`) and quest tally (`tally`) let
+    /// it happen at `minute` of the Vana'diel day.
+    pub fn step_open(&self, step: &Step, minute: u32) -> bool {
+        (!step.dusk || dusk(minute))
+            && step.tally.as_ref().is_none_or(|(count, quests)| {
+                quests
+                    .iter()
+                    .filter(|(l, q)| self.status(*l, *q) == Status::Completed)
+                    .count()
+                    >= usize::from(*count)
+            })
+    }
+    /// Raise quest `log`/`id` to `status` (never lowers it): a quest whose
+    /// progress another record keeps (`crate::abyssea::LEDGER_QUESTS`).
+    pub fn mark(&mut self, log: u8, id: u16, status: Status) {
+        if usize::from(log) < LOGS && usize::from(id) < QUESTS && self.status(log, id) < status {
+            self.set_status(log, id, status);
+        }
     }
     /// Arriving in `zone` under the weather colour `colour` (0-6) while a
     /// quest's next step is the rainbow and this colour is new to it: the

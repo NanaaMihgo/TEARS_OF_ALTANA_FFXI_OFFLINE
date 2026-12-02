@@ -87,6 +87,12 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     if let Some(point) = ql::point(zone, actor) {
         return chain_talk(state, zone, &point.name, actor);
     }
+    // An Abyssea entrance maw (the maws are not resident rows; Jugner
+    // Forest and North Gustaberg hold a second, WotG, one that answers no
+    // Abyssea step).
+    if crate::abyssea::entrance_maw(zone, actor) {
+        return chain_talk(state, zone, "Cavernous Maw", actor);
+    }
     let Some(row) = crate::lsb_npcs::row(actor).filter(|r| r.zone == zone) else {
         return false;
     };
@@ -293,6 +299,8 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             || !worn(state, &step.worn)
             || state.wallet.gil() < step.pay
             || step.needs_key.is_some_and(|k| !state.quest_log.has_key(k))
+            || !state.quest_log.step_open(step, minute)
+            || (step.stone && state.abyssea.stones() == 0)
         {
             continue;
         }
@@ -612,17 +620,19 @@ pub(super) fn arrive(state: &mut State) {
     // A quest under way whose next step is arriving here, or one that
     // begins by arriving here (on its job, at its level).
     let level = crate::melee_skills::career_level(state.career);
+    let minute = (state.clock.ticks() / crate::clock::TICKS_PER_MINUTE % 1440) as u32;
     let begun = || {
         ql::chains().iter().find(|c| {
             state.quest_log.status(c.log, c.id) == ql::Status::Available
                 && c.steps[0].arrive
                 && c.steps[0].zone == zone
+                && state.quest_log.step_open(&c.steps[0], minute)
                 && c.job
                     .is_none_or(|job| state.career.main().map(|j| j as u8) == Some(job))
                 && state.quest_log.next_step(c, level).is_some()
         })
     };
-    let Some(chain) = state.quest_log.chain_arrival(zone).or_else(begun) else {
+    let Some(chain) = state.quest_log.chain_arrival(zone, minute).or_else(begun) else {
         return;
     };
     let begins = state.quest_log.status(chain.log, chain.id) == ql::Status::Available;
@@ -648,10 +658,18 @@ pub(super) fn arrive(state: &mut State) {
             return;
         }
     }
-    move_on(state, chain, "Your quest moves on as you arrive (F4).");
+    let completed = move_on(state, chain, "Your quest moves on as you arrive (F4).");
+    // An Abyssea area's quest pays its key item by how many are done.
+    let reward = completed
+        .then(|| super::abyssea_actions::zone_quest_reward(state, chain))
+        .flatten();
     if let Some(event) = step.event {
         let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
-        let params = (step.params != [0; 8]).then_some(step.params);
+        let mut params = step.params;
+        if let Some(key) = reward {
+            params[0] = i32::from(key);
+        }
+        let params = (params != [0; 8]).then_some(params);
         state.maw_event = Some((zone, event, serial, params));
     }
 }
@@ -1630,7 +1648,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 373);
+        assert_eq!(ql::chains().len(), 393);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

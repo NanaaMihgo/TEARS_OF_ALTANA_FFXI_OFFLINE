@@ -25,8 +25,9 @@
 //!   `onEffectTick`).
 //! - **Lunar Abyssites.** The first is the Cruor Prospector's ware in the
 //!   Scars of Abyssea areas (Abyssea - Attohwa, Misareaux and Vunkerl) for
-//!   [`LUNAR_PRICE`] cruor; the second and third are rewards of the maw
-//!   quests, which are not served (gap).
+//!   [`LUNAR_PRICE`] cruor; the second and third are rewards of the area
+//!   quests (`crate::abyssea::ZONE_REWARDS`), which cannot be completed
+//!   while their notorious monsters cannot be called (gap).
 //! - **Effects.** An infused atma's modifiers apply where the engine has the
 //!   stat: STR ... CHR (`State::player_attributes`), attack, accuracy,
 //!   evasion, defense and critical hit rate (`physical::player`). The rest

@@ -167,7 +167,7 @@ impl State {
                     "Greetings, traveler. I am a resistance officer whose charge is the procurement of cruor. (Cruor balance: {})",
                     self.abyssea.cruor()
                 ));
-                if atma::LUNAR_ZONES.contains(&zone) && self.abyssea.lunar() == 0 {
+                if atma::LUNAR_ZONES.contains(&zone) && !self.abyssea.first_lunar() {
                     lines.push(atma::text::LUNAR.into());
                     entries.push(row(
                         wn::Choice::Abyssea(atma::BUY_LUNAR),
@@ -249,7 +249,7 @@ impl State {
             (ab::Role::Prospector, atma::BUY_LUNAR) => {
                 if !atma::LUNAR_ZONES.contains(&zone) {
                     Some("This Cruor Prospector does not offer that".into())
-                } else if self.abyssea.lunar() > 0 {
+                } else if self.abyssea.first_lunar() {
                     Some("You already have the Lunar Abyssite".into())
                 } else {
                     (self.abyssea.cruor() < atma::LUNAR_PRICE)
@@ -683,6 +683,43 @@ pub(super) fn passage_cruor(key: wn::Key) -> u32 {
         .map_or(0, |(_, d)| d.cost())
 }
 
+/// The quest ledger follows the record's Abyssea quests (`ab::LEDGER_QUESTS`;
+/// a save older than the quest log's Abyssea line catches up here).
+pub(super) fn sync_ledger(state: &mut State) {
+    for (log, id, status) in state.abyssea.ledger_marks() {
+        state.quest_log.mark(log, id, status);
+    }
+}
+
+/// An Abyssea area's quest (`ab::ZONE_QUESTS`) just completed: the key item
+/// the count of completed area quests pays (LandSandBoat's
+/// `getZoneKIReward`), kept as a Lunar Abyssite bit or in the quest ledger.
+/// Returns it (the closing event's update names it).
+pub(super) fn zone_quest_reward(state: &mut State, chain: &crate::quest_log::Chain) -> Option<u16> {
+    if chain.log != ab::QUEST_LOG || !ab::ZONE_QUESTS.contains(&chain.id) {
+        return None;
+    }
+    let done = ab::ZONE_QUESTS
+        .iter()
+        .filter(|q| {
+            state.quest_log.status(ab::QUEST_LOG, **q) == crate::quest_log::Status::Completed
+        })
+        .count();
+    let key = *ab::ZONE_REWARDS.get(done.checked_sub(1)?)?;
+    let new = if matches!(key, ab::LUNAR_ABYSSITE2 | ab::LUNAR_ABYSSITE3) {
+        state.abyssea.gain_lunar_key(key)
+    } else {
+        state.quest_log.give_key(key)
+    };
+    if new {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::Abyssea(ab::Event::KeyItem(key)),
+        );
+    }
+    Some(key)
+}
+
 /// The visit's clock, each authority tick: a fresh visit on entering an
 /// Abyssea area ("The Truth Beckons" advances), the warnings, the searing
 /// ward and the eject; Port Jeuno's "A Journey Begins" arrival event.
@@ -690,6 +727,7 @@ pub(super) fn tick(state: &mut State) {
     let Some(zone) = state.abyssea_zone() else {
         return;
     };
+    sync_ledger(state);
     if zone == ab::PORT_JEUNO
         && state.abyssea.journey() == ab::JOURNEY_NONE
         && state.career.campaign().is_some()

@@ -94,6 +94,9 @@ mod dynamis_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
+#[path = "authority/abyssea_quest_tests.rs"]
+mod abyssea_quest_tests;
+#[cfg(test)]
 #[path = "authority/abyssea_tests.rs"]
 mod abyssea_tests;
 mod artifact_quest_actions;
@@ -21433,6 +21436,9 @@ impl Authority {
             if let Some(actor) = nearest {
                 warp_actions::examine_maw(state, actor);
             }
+            // An Abyssea quest step at Joachim or a maw plays its event in
+            // place of his or the maw's own (below).
+            let cue_before = state.resident_talk.map(|c| c.serial);
             // re802: a Crystal War quest step at its resident or marker;
             // when one answers, the resident's own talk stays silent.
             // re813: a WotG mission step (the Lion Springs door, Turlough).
@@ -21493,7 +21499,9 @@ impl Authority {
                 soa_actions::gate_passage(state, actor);
             }
             // re803: Abyssea's maws, confluxes, service NPCs and Joachim.
-            if let Some(actor) = nearest.filter(|_| state.career.campaign().is_some()) {
+            let quest_cue = quest && state.resident_talk.map(|c| c.serial) != cue_before;
+            if let Some(actor) = nearest.filter(|_| state.career.campaign().is_some() && !quest_cue)
+            {
                 abyssea_actions::examine(state, actor);
                 // Dynamis's entry NPCs, Somnial Thresholds and goblins.
                 dynamis_actions::examine(state, actor);
