@@ -618,6 +618,80 @@ mod town_vendor_owned_tests {
         assert!(placed >= 180, "{placed}");
     }
 
+    /// Every orb battlefield monster (`world_core::bcnm`) is the unique
+    /// owned row of its id under its name, its spot has floor on the arena's
+    /// owned collision (the terrain mesh, under the scene's rule) and the
+    /// fight's entrance actor is an owned row of the zone. Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn orb_battlefield_monsters_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        for zone in world_core::bcnm::ARENAS {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap()
+                .scene;
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene);
+            for f in world_core::bcnm::table().iter().filter(|f| f.zone == zone) {
+                assert_eq!(names.candidates(f.circle).count(), 1, "{}", f.key);
+                for (m, at) in f.mobs.iter().zip(f.spots()) {
+                    let owned: Vec<_> = names.candidates(m.id).collect();
+                    assert_eq!(owned.len(), 1, "{:#010x}", m.id);
+                    assert_eq!(owned[0].name_bytes, m.name.as_bytes(), "{:#010x}", m.id);
+                    let g = world
+                        .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                        .unwrap_or_else(|| panic!("{} {:#010x} has no floor", f.key, m.id));
+                    assert!((g.height - at.y).abs() < 3., "{} {:#010x}", f.key, m.id);
+                    checked += 1;
+                }
+                // The character's place in the arena (the authority's
+                // search: 6 to 12 yalms from the monsters' middle, on its
+                // floor) exists.
+                let c = f.centre();
+                let g = world.ground(glam::Vec2::new(c.x, c.z), c.y + 2.).unwrap();
+                let centre = glam::Vec3::new(c.x, g.height, c.z);
+                let placed = [8f32, 10., 6., 12.].into_iter().any(|r| {
+                    (0..16).any(|b| {
+                        let a = b as f32 * std::f32::consts::TAU / 16.;
+                        let p = centre + glam::Vec3::new(a.cos(), 0., a.sin()) * r;
+                        world
+                            .ground(glam::Vec2::new(p.x, p.z), p.y + 0.6)
+                            .is_some_and(|g| {
+                                (g.height - p.y).abs() <= 0.6
+                                    && world.can_stand(glam::Vec3::new(p.x, g.height, p.z), 0.3)
+                            })
+                    })
+                });
+                assert!(placed, "{}", f.key);
+            }
+        }
+        assert_eq!(checked, 125);
+    }
+
     #[test]
     fn lsb_rows_are_owned_entity_rows() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {

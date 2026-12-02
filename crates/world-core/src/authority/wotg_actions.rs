@@ -576,6 +576,7 @@ impl Authority {
             || self.state.cernunnos == Some(false)
             || self.state.halphas == Some(false)
             || self.state.instance_battle.is_some()
+            || self.state.orb_battle.is_some_and(|b| b.open_fight())
         {
             self.summon_quest_spawns()?;
         }

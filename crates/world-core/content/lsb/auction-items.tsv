@@ -37,6 +37,9 @@
 # Indi-Poison (Dances with Luopans' reward).
 # The level 76-99 spell tiers' twenty scrolls (world_core::expansion_magic)
 # added from the same tables; all RARE, so never on the auction.
+# The five orbs of the orb battlefields (1130, 1131, 1177, 1551, 1552; world_core::bcnm)
+# added from item_basic at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4
+# (EX, RARE and NOAUCTION: never on the Auction House).
 129	imperial_standard	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 181	san_dorian_flag	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 489	broken_lu_shangs_fishing_rod	1	0	MYSTERY_BOX,NOSALE	47	-	-	-	-
@@ -261,6 +264,8 @@
 1124	wyvern_wing	12	1987	MYSTERY_BOX	41	-	-	-	-
 1125	carbuncles_ruby	1	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1127	kindreds_seal	99	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
+1130	moon_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1131	star_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1136	uggalepih_key	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1137	prelate_key	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1138	unlit_lantern	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
@@ -283,6 +288,7 @@
 1170	makibishi	99	10	MYSTERY_BOX	49	-	-	-	-
 1173	hiraishin	99	10	MYSTERY_BOX	49	-	-	-	-
 1176	mizu-deppo	99	10	MYSTERY_BOX	49	-	-	-	-
+1177	comet_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1179	shihei	99	25	MYSTERY_BOX	49	-	-	-	-
 1182	jusatsu	99	25	MYSTERY_BOX	49	-	-	-	-
 1185	kaginawa	99	25	MYSTERY_BOX	49	-	-	-	-
@@ -346,6 +352,8 @@
 1540	dhalmel_leather_missive	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1541	sack_of_beach_bunny_fangs	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1543	coeurl_leather_missive	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1551	cloudy_orb	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1552	sky_orb	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1591	high-quality_coeurl_hide	12	860	MYSTERY_BOX	41	-	-	-	-
 1592	cactuar_root	12	1060	MYSTERY_BOX	44	-	-	-	-
 1617	flytrap_leaf	12	1350	MYSTERY_BOX	44	-	-	-	-

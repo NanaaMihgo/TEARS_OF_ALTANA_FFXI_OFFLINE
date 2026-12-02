@@ -830,6 +830,8 @@ pub enum Kind {
     /// An item found in a treasure chest or coffer (`crate::treasure`):
     /// a bag item or a crafting item.
     TreasureFound(u16),
+    /// An orb battlefield's event (`crate::bcnm`).
+    OrbBattlefield(crate::bcnm::Event),
 }
 impl Kind {
     /// re847: a reward line (a title earned, an item reward given or
@@ -1486,6 +1488,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                     format!("You use the {name}: {removed} effect(s) removed.")
                 }
             }
+            Self::OrbBattlefield(event) => event.line(),
             Self::TreasureFound(item) => format!(
                 "Obtained: {}.",
                 crate::inventory::Item::decode(u32::from(item))

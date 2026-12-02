@@ -1,0 +1,1861 @@
+# Tears of Altana Offline: the orb battlefields (BCNMs) (world_core::bcnm).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/battlefields/
+# (Waughroon_Shrine, Horlais_Peak, Balgas_Dais, Ghelsba_Outpost, QuBia_Arena:
+# each battlefield's name, requiredItems, levelCap, timeLimit, essential
+# monsters and loot table), scripts/zones/*/IDs.lua (GetFirstID names),
+# sql/mob_spawn_points.sql (ids, names, positions, levels), sql/mob_groups.sql
+# and sql/mob_pools.sql (the pool's look model and its NOTORIOUS type bit),
+# scripts/enum/item.lua (item names to numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only the fights entered with a Cloudy, Sky, Star, Comet or Moon Orb
+# in the five arenas the engine builds (world_core::landscapes::VERIFIED), only
+# the monsters of LandSandBoat's first battlefield area, and only the fights
+# whose monsters all have an owned rig (asset_cache::monster_models) and
+# whose script holds no more than "defeat every monster" (no unspawned group,
+# no win or spawn function). The circle column is ENGINE-AUTHORED: the owned
+# entrance actor each arena's area plan already places.
+# Left out (and why):
+#   every Themis, Clotho, Lachesis and Atropos Orb fight (KSNMs: not yet);
+#   3, 2, 1... and The Final Bout (Waughroon Shrine): scripted fights;
+#   Royal Jelly (Waughroon Shrine): its princesses come as the queen weakens;
+#   Treasure and Tribulations (Balga's Dais): its boxes have no owned rig and
+#     a scripted mimic draw;
+#   An Awful Autopsy, Factory Rejects, Undying Promise and Let Sleeping Dogs
+#     Die (Qu'Bia Arena): scripted spawns or wins;
+#   Die by the Sword (Qu'Bia Arena): its weapons have no owned rig.
+# Rows:
+#   fight  key  zone  circle(hex)  orb  cap  minutes  name
+#     orb the item spent to enter; cap LandSandBoat's level cap (the engine
+#     has no level restriction: it is shown, not enforced); minutes the time
+#     limit.
+#   mob  key  id(hex)  name  x  y  z  level_min  level_max  model  kind
+#     a monster of the fight (server frame: y is down); model the pool's look
+#     model; kind nm (the pool's NOTORIOUS bit) or troop.
+#   loot  key  group  rolls  item  weight  amount
+#     LandSandBoat's loot group (rolled `rolls` times, each roll picking one
+#     row by weight); item 0 is nothing, 65535 gil (amount = gil).
+fight	birds-of-a-feather	144	010902db	1552	30	15	Birds of a Feather
+mob	birds-of-a-feather	0109003a	Macha	-177.354	59.696	-142.000	32	32	445	nm
+mob	birds-of-a-feather	0109003b	Neman	-177.354	59.893	-138.500	30	30	444	troop
+mob	birds-of-a-feather	0109003c	Neman	-177.354	59.893	-145.500	30	30	444	troop
+loot	birds-of-a-feather	1	1	65535	10000	3000
+loot	birds-of-a-feather	2	1	847	10000	1
+loot	birds-of-a-feather	3	2	0	5000	1
+loot	birds-of-a-feather	3	2	4570	2500	1
+loot	birds-of-a-feather	3	2	847	2500	1
+loot	birds-of-a-feather	4	2	15285	250	1
+loot	birds-of-a-feather	4	2	15271	250	1
+loot	birds-of-a-feather	4	2	15272	250	1
+loot	birds-of-a-feather	4	2	15276	250	1
+loot	birds-of-a-feather	4	2	15281	250	1
+loot	birds-of-a-feather	4	2	15282	250	1
+loot	birds-of-a-feather	4	2	15284	250	1
+loot	birds-of-a-feather	4	2	15273	250	1
+loot	birds-of-a-feather	4	2	15279	250	1
+loot	birds-of-a-feather	4	2	15275	250	1
+loot	birds-of-a-feather	4	2	15283	250	1
+loot	birds-of-a-feather	4	2	15278	250	1
+loot	birds-of-a-feather	4	2	15277	250	1
+loot	birds-of-a-feather	4	2	15280	250	1
+loot	birds-of-a-feather	4	2	15274	250	1
+loot	birds-of-a-feather	4	2	14735	250	1
+loot	birds-of-a-feather	4	2	14734	250	1
+loot	birds-of-a-feather	4	2	14730	250	1
+loot	birds-of-a-feather	4	2	14736	250	1
+loot	birds-of-a-feather	4	2	13437	250	1
+loot	birds-of-a-feather	4	2	14731	250	1
+loot	birds-of-a-feather	4	2	14738	250	1
+loot	birds-of-a-feather	4	2	13435	250	1
+loot	birds-of-a-feather	4	2	14729	250	1
+loot	birds-of-a-feather	4	2	14733	250	1
+loot	birds-of-a-feather	4	2	14732	250	1
+loot	birds-of-a-feather	4	2	13439	250	1
+loot	birds-of-a-feather	4	2	13438	250	1
+loot	birds-of-a-feather	4	2	13436	250	1
+loot	birds-of-a-feather	4	2	14737	250	1
+loot	birds-of-a-feather	4	2	643	200	1
+loot	birds-of-a-feather	4	2	736	200	1
+loot	birds-of-a-feather	4	2	644	200	1
+loot	birds-of-a-feather	4	2	645	200	1
+loot	birds-of-a-feather	4	2	651	200	1
+loot	birds-of-a-feather	4	2	652	200	1
+loot	birds-of-a-feather	4	2	744	200	1
+loot	birds-of-a-feather	4	2	653	200	1
+loot	birds-of-a-feather	4	2	694	200	1
+loot	birds-of-a-feather	4	2	690	200	1
+loot	birds-of-a-feather	4	2	807	50	1
+loot	birds-of-a-feather	4	2	814	50	1
+loot	birds-of-a-feather	4	2	795	50	1
+loot	birds-of-a-feather	4	2	806	50	1
+loot	birds-of-a-feather	4	2	809	50	1
+loot	birds-of-a-feather	4	2	800	50	1
+loot	birds-of-a-feather	4	2	796	50	1
+loot	birds-of-a-feather	4	2	799	50	1
+loot	birds-of-a-feather	4	2	4132	100	1
+loot	birds-of-a-feather	5	1	4222	2250	1
+loot	birds-of-a-feather	5	1	4223	2250	1
+loot	birds-of-a-feather	5	1	5070	2000	1
+loot	birds-of-a-feather	5	1	4868	1000	1
+loot	birds-of-a-feather	5	1	4947	1000	1
+loot	birds-of-a-feather	5	1	4751	1000	1
+loot	birds-of-a-feather	5	1	4116	500	1
+fight	crustacean-conundrum	144	010902db	1551	20	15	Crustacean Conundrum
+mob	crustacean-conundrum	0109002e	Heavy Metal Crab	-177.354	59.696	-142.000	22	22	356	troop
+mob	crustacean-conundrum	0109002f	Metal Crab	-177.354	59.696	-138.000	19	19	356	troop
+mob	crustacean-conundrum	01090030	Metal Crab	-177.354	59.696	-146.000	19	19	356	troop
+loot	crustacean-conundrum	1	1	65535	10000	1500
+loot	crustacean-conundrum	2	2	749	2000	1
+loot	crustacean-conundrum	2	2	660	1000	1
+loot	crustacean-conundrum	2	2	649	1000	1
+loot	crustacean-conundrum	2	2	17519	750	1
+loot	crustacean-conundrum	2	2	17993	750	1
+loot	crustacean-conundrum	2	2	16687	750	1
+loot	crustacean-conundrum	2	2	17202	750	1
+loot	crustacean-conundrum	2	2	18085	750	1
+loot	crustacean-conundrum	2	2	16959	750	1
+loot	crustacean-conundrum	2	2	17462	750	1
+loot	crustacean-conundrum	2	2	18045	750	1
+loot	crustacean-conundrum	3	1	4400	10000	1
+loot	crustacean-conundrum	4	1	0	5000	1
+loot	crustacean-conundrum	4	1	881	5000	1
+loot	crustacean-conundrum	5	1	4221	5000	1
+loot	crustacean-conundrum	5	1	17877	5000	1
+loot	crustacean-conundrum	6	1	1602	10000	1
+loot	crustacean-conundrum	7	1	0	9500	1
+loot	crustacean-conundrum	7	1	1603	500	1
+fight	grimshell-shocktroopers	144	010902db	1130	60	30	Grimshell Shocktroopers
+mob	grimshell-shocktroopers	010900a9	Yo'Bhu Hideousmask	-179.358	59.695	-142.018	62	64	646	troop
+mob	grimshell-shocktroopers	010900aa	Zo'Dhu Legslicer	-175.358	59.797	-139.018	62	64	663	troop
+mob	grimshell-shocktroopers	010900ab	Ka'Nha Jabbertongue	-175.358	59.797	-139.018	62	64	661	troop
+mob	grimshell-shocktroopers	010900ac	Bi'Fho Jestergrin	-175.358	59.695	-142.018	62	64	650	troop
+mob	grimshell-shocktroopers	010900ad	Ku'Tya Hotblood	-179.358	59.797	-139.018	62	64	651	troop
+mob	grimshell-shocktroopers	010900ae	Ea'Tho Cruelheart	-179.358	59.797	-145.018	62	64	2124	troop
+loot	grimshell-shocktroopers	1	1	65535	10000	18000
+loot	grimshell-shocktroopers	2	1	17574	2500	1
+loot	grimshell-shocktroopers	2	1	17615	2500	1
+loot	grimshell-shocktroopers	2	1	17430	2500	1
+loot	grimshell-shocktroopers	2	1	16788	2500	1
+loot	grimshell-shocktroopers	3	1	791	400	1
+loot	grimshell-shocktroopers	3	1	801	400	1
+loot	grimshell-shocktroopers	3	1	810	400	1
+loot	grimshell-shocktroopers	3	1	784	400	1
+loot	grimshell-shocktroopers	3	1	802	400	1
+loot	grimshell-shocktroopers	3	1	797	400	1
+loot	grimshell-shocktroopers	3	1	803	400	1
+loot	grimshell-shocktroopers	3	1	805	400	1
+loot	grimshell-shocktroopers	3	1	775	400	1
+loot	grimshell-shocktroopers	3	1	770	400	1
+loot	grimshell-shocktroopers	3	1	772	400	1
+loot	grimshell-shocktroopers	3	1	774	400	1
+loot	grimshell-shocktroopers	3	1	769	400	1
+loot	grimshell-shocktroopers	3	1	773	400	1
+loot	grimshell-shocktroopers	3	1	776	400	1
+loot	grimshell-shocktroopers	3	1	771	400	1
+loot	grimshell-shocktroopers	3	1	702	400	1
+loot	grimshell-shocktroopers	3	1	701	400	1
+loot	grimshell-shocktroopers	3	1	700	400	1
+loot	grimshell-shocktroopers	3	1	654	400	1
+loot	grimshell-shocktroopers	3	1	745	400	1
+loot	grimshell-shocktroopers	3	1	653	400	1
+loot	grimshell-shocktroopers	3	1	652	400	1
+loot	grimshell-shocktroopers	3	1	902	400	1
+loot	grimshell-shocktroopers	3	1	887	400	1
+loot	grimshell-shocktroopers	4	1	13403	4000	1
+loot	grimshell-shocktroopers	4	1	13624	4000	1
+loot	grimshell-shocktroopers	4	1	12351	2000	1
+loot	grimshell-shocktroopers	5	1	791	400	1
+loot	grimshell-shocktroopers	5	1	801	400	1
+loot	grimshell-shocktroopers	5	1	810	400	1
+loot	grimshell-shocktroopers	5	1	784	400	1
+loot	grimshell-shocktroopers	5	1	802	400	1
+loot	grimshell-shocktroopers	5	1	797	400	1
+loot	grimshell-shocktroopers	5	1	803	400	1
+loot	grimshell-shocktroopers	5	1	805	400	1
+loot	grimshell-shocktroopers	5	1	775	400	1
+loot	grimshell-shocktroopers	5	1	770	400	1
+loot	grimshell-shocktroopers	5	1	772	400	1
+loot	grimshell-shocktroopers	5	1	774	400	1
+loot	grimshell-shocktroopers	5	1	769	400	1
+loot	grimshell-shocktroopers	5	1	773	400	1
+loot	grimshell-shocktroopers	5	1	776	400	1
+loot	grimshell-shocktroopers	5	1	771	400	1
+loot	grimshell-shocktroopers	5	1	702	400	1
+loot	grimshell-shocktroopers	5	1	700	400	1
+loot	grimshell-shocktroopers	5	1	654	400	1
+loot	grimshell-shocktroopers	5	1	745	400	1
+loot	grimshell-shocktroopers	5	1	653	400	1
+loot	grimshell-shocktroopers	5	1	652	400	1
+loot	grimshell-shocktroopers	5	1	902	400	1
+loot	grimshell-shocktroopers	5	1	887	400	1
+loot	grimshell-shocktroopers	5	1	4173	400	1
+loot	grimshell-shocktroopers	6	1	791	400	1
+loot	grimshell-shocktroopers	6	1	801	400	1
+loot	grimshell-shocktroopers	6	1	810	400	1
+loot	grimshell-shocktroopers	6	1	784	400	1
+loot	grimshell-shocktroopers	6	1	802	400	1
+loot	grimshell-shocktroopers	6	1	797	400	1
+loot	grimshell-shocktroopers	6	1	803	400	1
+loot	grimshell-shocktroopers	6	1	805	400	1
+loot	grimshell-shocktroopers	6	1	775	400	1
+loot	grimshell-shocktroopers	6	1	770	400	1
+loot	grimshell-shocktroopers	6	1	772	400	1
+loot	grimshell-shocktroopers	6	1	774	400	1
+loot	grimshell-shocktroopers	6	1	769	400	1
+loot	grimshell-shocktroopers	6	1	773	400	1
+loot	grimshell-shocktroopers	6	1	776	400	1
+loot	grimshell-shocktroopers	6	1	771	400	1
+loot	grimshell-shocktroopers	6	1	702	400	1
+loot	grimshell-shocktroopers	6	1	700	400	1
+loot	grimshell-shocktroopers	6	1	654	400	1
+loot	grimshell-shocktroopers	6	1	745	400	1
+loot	grimshell-shocktroopers	6	1	653	400	1
+loot	grimshell-shocktroopers	6	1	652	400	1
+loot	grimshell-shocktroopers	6	1	902	400	1
+loot	grimshell-shocktroopers	6	1	887	400	1
+loot	grimshell-shocktroopers	6	1	4175	400	1
+loot	grimshell-shocktroopers	7	1	791	400	1
+loot	grimshell-shocktroopers	7	1	801	400	1
+loot	grimshell-shocktroopers	7	1	810	400	1
+loot	grimshell-shocktroopers	7	1	784	400	1
+loot	grimshell-shocktroopers	7	1	802	400	1
+loot	grimshell-shocktroopers	7	1	797	400	1
+loot	grimshell-shocktroopers	7	1	803	400	1
+loot	grimshell-shocktroopers	7	1	805	400	1
+loot	grimshell-shocktroopers	7	1	775	400	1
+loot	grimshell-shocktroopers	7	1	770	400	1
+loot	grimshell-shocktroopers	7	1	772	400	1
+loot	grimshell-shocktroopers	7	1	774	400	1
+loot	grimshell-shocktroopers	7	1	769	400	1
+loot	grimshell-shocktroopers	7	1	773	400	1
+loot	grimshell-shocktroopers	7	1	776	400	1
+loot	grimshell-shocktroopers	7	1	771	400	1
+loot	grimshell-shocktroopers	7	1	701	400	1
+loot	grimshell-shocktroopers	7	1	702	400	1
+loot	grimshell-shocktroopers	7	1	700	400	1
+loot	grimshell-shocktroopers	7	1	654	400	1
+loot	grimshell-shocktroopers	7	1	745	400	1
+loot	grimshell-shocktroopers	7	1	653	400	1
+loot	grimshell-shocktroopers	7	1	652	400	1
+loot	grimshell-shocktroopers	7	1	902	400	1
+loot	grimshell-shocktroopers	7	1	887	400	1
+fight	grove-guardians	144	010902db	1552	30	30	Grove Guardians
+mob	grove-guardians	01090046	Metsanneitsyt	-177.399	60.185	-141.958	36	36	392	nm
+mob	grove-guardians	01090047	Metsanhaltija	-181.399	60.101	-139.958	32	33	392	nm
+mob	grove-guardians	01090048	Metsanhaltija	-181.399	60.087	-143.958	32	33	392	nm
+loot	grove-guardians	1	1	65535	10000	4000
+loot	grove-guardians	2	1	572	3333	1
+loot	grove-guardians	2	1	573	3333	1
+loot	grove-guardians	2	1	575	3334	1
+loot	grove-guardians	3	1	0	2500	1
+loot	grove-guardians	3	1	13660	2500	1
+loot	grove-guardians	3	1	13673	2500	1
+loot	grove-guardians	3	1	13664	2500	1
+loot	grove-guardians	4	1	0	2500	1
+loot	grove-guardians	4	1	12391	2500	1
+loot	grove-guardians	4	1	12401	2500	1
+loot	grove-guardians	4	1	12396	2500	1
+loot	grove-guardians	5	1	0	8000	1
+loot	grove-guardians	5	1	643	200	1
+loot	grove-guardians	5	1	736	200	1
+loot	grove-guardians	5	1	644	200	1
+loot	grove-guardians	5	1	645	200	1
+loot	grove-guardians	5	1	651	200	1
+loot	grove-guardians	5	1	652	200	1
+loot	grove-guardians	5	1	744	200	1
+loot	grove-guardians	5	1	653	200	1
+loot	grove-guardians	5	1	694	200	1
+loot	grove-guardians	5	1	690	200	1
+loot	grove-guardians	6	1	0	5000	1
+loot	grove-guardians	6	1	572	1666	1
+loot	grove-guardians	6	1	573	1666	1
+loot	grove-guardians	6	1	575	1667	1
+loot	grove-guardians	7	1	4222	2500	1
+loot	grove-guardians	7	1	4223	2500	1
+loot	grove-guardians	7	1	5070	2000	1
+loot	grove-guardians	7	1	4868	1000	1
+loot	grove-guardians	7	1	4947	1000	1
+loot	grove-guardians	7	1	4751	1000	1
+loot	grove-guardians	8	1	1602	10000	1
+loot	grove-guardians	9	1	0	9500	1
+loot	grove-guardians	9	1	1603	500	1
+fight	up-in-arms	144	010902db	1130	60	15	Up in Arms
+mob	up-in-arms	010900ca	Fe'e	-177.354	59.696	-142.000	62	62	353	nm
+loot	up-in-arms	1	1	65535	10000	15000
+loot	up-in-arms	2	1	793	10000	1
+loot	up-in-arms	3	2	792	10000	1
+loot	up-in-arms	4	3	1311	10000	1
+loot	up-in-arms	5	1	14666	5000	1
+loot	up-in-arms	5	1	14662	5000	1
+loot	up-in-arms	6	1	13175	4750	1
+loot	up-in-arms	6	1	13176	4750	1
+loot	up-in-arms	6	1	15185	500	1
+loot	up-in-arms	7	1	791	400	1
+loot	up-in-arms	7	1	801	400	1
+loot	up-in-arms	7	1	810	400	1
+loot	up-in-arms	7	1	784	400	1
+loot	up-in-arms	7	1	802	400	1
+loot	up-in-arms	7	1	797	400	1
+loot	up-in-arms	7	1	803	400	1
+loot	up-in-arms	7	1	805	400	1
+loot	up-in-arms	7	1	775	400	1
+loot	up-in-arms	7	1	770	400	1
+loot	up-in-arms	7	1	772	400	1
+loot	up-in-arms	7	1	774	400	1
+loot	up-in-arms	7	1	769	400	1
+loot	up-in-arms	7	1	773	400	1
+loot	up-in-arms	7	1	776	400	1
+loot	up-in-arms	7	1	771	400	1
+loot	up-in-arms	7	1	702	400	1
+loot	up-in-arms	7	1	700	400	1
+loot	up-in-arms	7	1	654	400	1
+loot	up-in-arms	7	1	745	400	1
+loot	up-in-arms	7	1	653	400	1
+loot	up-in-arms	7	1	652	400	1
+loot	up-in-arms	7	1	902	400	1
+loot	up-in-arms	7	1	887	400	1
+loot	up-in-arms	7	1	4173	200	1
+loot	up-in-arms	7	1	4175	200	1
+loot	up-in-arms	8	1	0	9999	1
+loot	up-in-arms	8	1	17440	1	1
+fight	worms-turn	144	010902db	1131	40	30	The Worm's Turn
+mob	worms-turn	01090052	Flayer Franz	-177.354	59.696	-142.000	45	45	425	troop
+mob	worms-turn	01090053	Flesh Eater	-177.320	59.864	-147.229	38	40	424	troop
+mob	worms-turn	01090054	Flesh Eater	-181.255	59.771	-145.416	38	40	424	troop
+mob	worms-turn	01090055	Flesh Eater	-182.483	59.740	-141.013	38	40	424	troop
+mob	worms-turn	01090056	Flesh Eater	-179.970	59.778	-137.533	38	40	424	troop
+mob	worms-turn	01090057	Flesh Eater	-174.770	59.789	-137.533	38	40	424	troop
+mob	worms-turn	01090058	Flesh Eater	-172.253	59.754	-140.979	38	40	424	troop
+mob	worms-turn	01090059	Flesh Eater	-173.417	59.777	-145.352	38	40	424	troop
+mob	worms-turn	0109005a	Flesh Eater	-177.343	59.410	-150.679	38	40	424	troop
+mob	worms-turn	0109005b	Flesh Eater	-183.542	59.314	-148.171	38	40	424	troop
+mob	worms-turn	0109005c	Flesh Eater	-186.087	59.013	-142.033	38	40	424	troop
+mob	worms-turn	0109005d	Flesh Eater	-183.432	59.314	-135.828	38	40	424	troop
+mob	worms-turn	0109005e	Flesh Eater	-177.389	59.410	-133.300	38	40	424	troop
+mob	worms-turn	0109005f	Flesh Eater	-171.164	59.244	-135.845	38	40	424	troop
+mob	worms-turn	01090060	Flesh Eater	-168.656	59.280	-141.994	38	40	424	troop
+mob	worms-turn	01090061	Flesh Eater	-171.207	59.244	-148.238	38	40	424	troop
+loot	worms-turn	1	1	65535	10000	6000
+loot	worms-turn	2	1	13129	5000	1
+loot	worms-turn	2	1	748	250	1
+loot	worms-turn	2	1	749	250	1
+loot	worms-turn	2	1	775	250	1
+loot	worms-turn	2	1	770	250	1
+loot	worms-turn	2	1	772	250	1
+loot	worms-turn	2	1	774	250	1
+loot	worms-turn	2	1	769	250	1
+loot	worms-turn	2	1	773	250	1
+loot	worms-turn	2	1	776	250	1
+loot	worms-turn	2	1	771	250	1
+loot	worms-turn	2	1	811	250	1
+loot	worms-turn	2	1	793	250	1
+loot	worms-turn	2	1	790	250	1
+loot	worms-turn	2	1	808	250	1
+loot	worms-turn	2	1	792	250	1
+loot	worms-turn	2	1	788	250	1
+loot	worms-turn	2	1	815	250	1
+loot	worms-turn	2	1	798	250	1
+loot	worms-turn	2	1	699	250	1
+loot	worms-turn	2	1	4174	250	1
+loot	worms-turn	3	1	13404	5000	1
+loot	worms-turn	3	1	748	250	1
+loot	worms-turn	3	1	749	250	1
+loot	worms-turn	3	1	775	250	1
+loot	worms-turn	3	1	770	250	1
+loot	worms-turn	3	1	772	250	1
+loot	worms-turn	3	1	774	250	1
+loot	worms-turn	3	1	769	250	1
+loot	worms-turn	3	1	773	250	1
+loot	worms-turn	3	1	776	250	1
+loot	worms-turn	3	1	771	250	1
+loot	worms-turn	3	1	811	250	1
+loot	worms-turn	3	1	793	250	1
+loot	worms-turn	3	1	790	250	1
+loot	worms-turn	3	1	808	250	1
+loot	worms-turn	3	1	792	250	1
+loot	worms-turn	3	1	788	250	1
+loot	worms-turn	3	1	815	250	1
+loot	worms-turn	3	1	798	250	1
+loot	worms-turn	3	1	699	250	1
+loot	worms-turn	3	1	4172	250	1
+loot	worms-turn	4	1	13623	5000	1
+loot	worms-turn	4	1	748	250	1
+loot	worms-turn	4	1	749	250	1
+loot	worms-turn	4	1	775	250	1
+loot	worms-turn	4	1	770	250	1
+loot	worms-turn	4	1	772	250	1
+loot	worms-turn	4	1	774	250	1
+loot	worms-turn	4	1	769	250	1
+loot	worms-turn	4	1	773	250	1
+loot	worms-turn	4	1	776	250	1
+loot	worms-turn	4	1	771	250	1
+loot	worms-turn	4	1	811	250	1
+loot	worms-turn	4	1	793	250	1
+loot	worms-turn	4	1	790	250	1
+loot	worms-turn	4	1	808	250	1
+loot	worms-turn	4	1	792	250	1
+loot	worms-turn	4	1	788	250	1
+loot	worms-turn	4	1	815	250	1
+loot	worms-turn	4	1	798	250	1
+loot	worms-turn	4	1	701	250	1
+loot	worms-turn	4	1	699	250	1
+loot	worms-turn	5	1	12350	5000	1
+loot	worms-turn	5	1	748	250	1
+loot	worms-turn	5	1	749	250	1
+loot	worms-turn	5	1	775	250	1
+loot	worms-turn	5	1	770	250	1
+loot	worms-turn	5	1	772	250	1
+loot	worms-turn	5	1	774	250	1
+loot	worms-turn	5	1	769	250	1
+loot	worms-turn	5	1	773	250	1
+loot	worms-turn	5	1	776	250	1
+loot	worms-turn	5	1	771	250	1
+loot	worms-turn	5	1	811	250	1
+loot	worms-turn	5	1	793	250	1
+loot	worms-turn	5	1	790	250	1
+loot	worms-turn	5	1	808	250	1
+loot	worms-turn	5	1	792	250	1
+loot	worms-turn	5	1	788	250	1
+loot	worms-turn	5	1	815	250	1
+loot	worms-turn	5	1	798	250	1
+loot	worms-turn	5	1	701	250	1
+loot	worms-turn	5	1	699	250	1
+loot	worms-turn	6	2	4858	500	1
+loot	worms-turn	6	2	4717	3000	1
+loot	worms-turn	6	2	4947	1500	1
+loot	worms-turn	6	2	4896	1500	1
+loot	worms-turn	6	2	4874	500	1
+loot	worms-turn	6	2	4751	1500	1
+loot	worms-turn	6	2	4714	1500	1
+fight	carapace-combatants	139	0108b223	1552	30	15	Carapace Combatants
+mob	carapace-combatants	0108b02e	Pilwiz	-399.723	94.409	-65.810	32	32	409	nm
+mob	carapace-combatants	0108b02f	Bisan	-392.683	94.409	-62.733	31	31	408	nm
+loot	carapace-combatants	1	1	65535	10000	3000
+loot	carapace-combatants	2	1	889	10000	1
+loot	carapace-combatants	3	2	0	5000	1
+loot	carapace-combatants	3	2	894	5000	1
+loot	carapace-combatants	4	1	15285	500	1
+loot	carapace-combatants	4	1	15271	500	1
+loot	carapace-combatants	4	1	15272	500	1
+loot	carapace-combatants	4	1	15276	500	1
+loot	carapace-combatants	4	1	15281	500	1
+loot	carapace-combatants	4	1	15282	500	1
+loot	carapace-combatants	4	1	15284	500	1
+loot	carapace-combatants	4	1	15273	500	1
+loot	carapace-combatants	4	1	15279	500	1
+loot	carapace-combatants	4	1	15275	500	1
+loot	carapace-combatants	4	1	15283	500	1
+loot	carapace-combatants	4	1	15278	500	1
+loot	carapace-combatants	4	1	15277	500	1
+loot	carapace-combatants	4	1	15280	500	1
+loot	carapace-combatants	4	1	15274	500	1
+loot	carapace-combatants	4	1	643	200	1
+loot	carapace-combatants	4	1	736	200	1
+loot	carapace-combatants	4	1	644	200	1
+loot	carapace-combatants	4	1	645	200	1
+loot	carapace-combatants	4	1	651	200	1
+loot	carapace-combatants	4	1	652	200	1
+loot	carapace-combatants	4	1	744	200	1
+loot	carapace-combatants	4	1	653	200	1
+loot	carapace-combatants	4	1	694	200	1
+loot	carapace-combatants	4	1	690	200	1
+loot	carapace-combatants	4	1	807	50	1
+loot	carapace-combatants	4	1	814	50	1
+loot	carapace-combatants	4	1	795	50	1
+loot	carapace-combatants	4	1	806	50	1
+loot	carapace-combatants	4	1	809	50	1
+loot	carapace-combatants	4	1	800	50	1
+loot	carapace-combatants	4	1	796	50	1
+loot	carapace-combatants	4	1	799	50	1
+loot	carapace-combatants	4	1	4132	100	1
+loot	carapace-combatants	5	1	14735	500	1
+loot	carapace-combatants	5	1	14734	500	1
+loot	carapace-combatants	5	1	14730	500	1
+loot	carapace-combatants	5	1	14736	500	1
+loot	carapace-combatants	5	1	13437	500	1
+loot	carapace-combatants	5	1	14731	500	1
+loot	carapace-combatants	5	1	14738	500	1
+loot	carapace-combatants	5	1	13435	500	1
+loot	carapace-combatants	5	1	14729	500	1
+loot	carapace-combatants	5	1	14733	500	1
+loot	carapace-combatants	5	1	14732	500	1
+loot	carapace-combatants	5	1	13439	500	1
+loot	carapace-combatants	5	1	13438	500	1
+loot	carapace-combatants	5	1	13436	500	1
+loot	carapace-combatants	5	1	14737	500	1
+loot	carapace-combatants	5	1	643	200	1
+loot	carapace-combatants	5	1	736	200	1
+loot	carapace-combatants	5	1	644	200	1
+loot	carapace-combatants	5	1	645	200	1
+loot	carapace-combatants	5	1	651	200	1
+loot	carapace-combatants	5	1	652	200	1
+loot	carapace-combatants	5	1	744	200	1
+loot	carapace-combatants	5	1	653	200	1
+loot	carapace-combatants	5	1	694	200	1
+loot	carapace-combatants	5	1	690	200	1
+loot	carapace-combatants	5	1	807	50	1
+loot	carapace-combatants	5	1	814	50	1
+loot	carapace-combatants	5	1	795	50	1
+loot	carapace-combatants	5	1	806	50	1
+loot	carapace-combatants	5	1	809	50	1
+loot	carapace-combatants	5	1	800	50	1
+loot	carapace-combatants	5	1	796	50	1
+loot	carapace-combatants	5	1	799	50	1
+loot	carapace-combatants	5	1	4132	100	1
+loot	carapace-combatants	6	1	17873	4500	1
+loot	carapace-combatants	6	1	4877	900	1
+loot	carapace-combatants	6	1	4878	900	1
+loot	carapace-combatants	6	1	4753	900	1
+loot	carapace-combatants	6	1	4751	450	1
+loot	carapace-combatants	6	1	4947	450	1
+loot	carapace-combatants	6	1	4868	450	1
+loot	carapace-combatants	6	1	5070	950	1
+loot	carapace-combatants	6	1	4116	500	1
+fight	dismemberment-brigade	139	0108b223	1130	60	30	Dismemberment Brigade
+mob	dismemberment-brigade	0108b088	Armsmaster Dekbuk	-395.100	94.251	-66.500	62	64	614	nm
+mob	dismemberment-brigade	0108b089	Longarmed Gottditt	-398.100	94.313	-68.000	62	64	624	nm
+mob	dismemberment-brigade	0108b08a	Keeneyed Aufwuf	-400.000	94.313	-63.500	62	64	628	nm
+mob	dismemberment-brigade	0108b08b	Invulnerable Mazzgozz	-392.200	94.313	-65.349	62	64	612	nm
+mob	dismemberment-brigade	0108b08c	Undefeatable Sappdapp	-397.100	94.305	-62.000	62	64	615	nm
+mob	dismemberment-brigade	0108b08d	Mind's-eyed Klugwug	-394.100	94.313	-60.849	62	64	613	nm
+loot	dismemberment-brigade	1	1	65535	10000	18000
+loot	dismemberment-brigade	2	1	16684	2500	1
+loot	dismemberment-brigade	2	1	17190	2500	1
+loot	dismemberment-brigade	2	1	17648	2500	1
+loot	dismemberment-brigade	2	1	17379	2500	1
+loot	dismemberment-brigade	3	1	791	400	1
+loot	dismemberment-brigade	3	1	801	400	1
+loot	dismemberment-brigade	3	1	810	400	1
+loot	dismemberment-brigade	3	1	784	400	1
+loot	dismemberment-brigade	3	1	802	400	1
+loot	dismemberment-brigade	3	1	797	400	1
+loot	dismemberment-brigade	3	1	803	400	1
+loot	dismemberment-brigade	3	1	805	400	1
+loot	dismemberment-brigade	3	1	775	400	1
+loot	dismemberment-brigade	3	1	770	400	1
+loot	dismemberment-brigade	3	1	772	400	1
+loot	dismemberment-brigade	3	1	774	400	1
+loot	dismemberment-brigade	3	1	769	400	1
+loot	dismemberment-brigade	3	1	773	400	1
+loot	dismemberment-brigade	3	1	776	400	1
+loot	dismemberment-brigade	3	1	771	400	1
+loot	dismemberment-brigade	3	1	702	400	1
+loot	dismemberment-brigade	3	1	701	400	1
+loot	dismemberment-brigade	3	1	700	400	1
+loot	dismemberment-brigade	3	1	654	400	1
+loot	dismemberment-brigade	3	1	745	400	1
+loot	dismemberment-brigade	3	1	653	400	1
+loot	dismemberment-brigade	3	1	652	400	1
+loot	dismemberment-brigade	3	1	902	400	1
+loot	dismemberment-brigade	3	1	887	400	1
+loot	dismemberment-brigade	4	1	13403	4000	1
+loot	dismemberment-brigade	4	1	13555	4000	1
+loot	dismemberment-brigade	4	1	13128	2000	1
+loot	dismemberment-brigade	5	1	791	400	1
+loot	dismemberment-brigade	5	1	801	400	1
+loot	dismemberment-brigade	5	1	810	400	1
+loot	dismemberment-brigade	5	1	784	400	1
+loot	dismemberment-brigade	5	1	802	400	1
+loot	dismemberment-brigade	5	1	797	400	1
+loot	dismemberment-brigade	5	1	803	400	1
+loot	dismemberment-brigade	5	1	805	400	1
+loot	dismemberment-brigade	5	1	775	400	1
+loot	dismemberment-brigade	5	1	770	400	1
+loot	dismemberment-brigade	5	1	772	400	1
+loot	dismemberment-brigade	5	1	774	400	1
+loot	dismemberment-brigade	5	1	769	400	1
+loot	dismemberment-brigade	5	1	773	400	1
+loot	dismemberment-brigade	5	1	776	400	1
+loot	dismemberment-brigade	5	1	771	400	1
+loot	dismemberment-brigade	5	1	702	400	1
+loot	dismemberment-brigade	5	1	700	400	1
+loot	dismemberment-brigade	5	1	654	400	1
+loot	dismemberment-brigade	5	1	745	400	1
+loot	dismemberment-brigade	5	1	653	400	1
+loot	dismemberment-brigade	5	1	652	400	1
+loot	dismemberment-brigade	5	1	902	400	1
+loot	dismemberment-brigade	5	1	887	400	1
+loot	dismemberment-brigade	5	1	4173	400	1
+loot	dismemberment-brigade	6	1	791	400	1
+loot	dismemberment-brigade	6	1	801	400	1
+loot	dismemberment-brigade	6	1	810	400	1
+loot	dismemberment-brigade	6	1	784	400	1
+loot	dismemberment-brigade	6	1	802	400	1
+loot	dismemberment-brigade	6	1	797	400	1
+loot	dismemberment-brigade	6	1	803	400	1
+loot	dismemberment-brigade	6	1	805	400	1
+loot	dismemberment-brigade	6	1	775	400	1
+loot	dismemberment-brigade	6	1	770	400	1
+loot	dismemberment-brigade	6	1	772	400	1
+loot	dismemberment-brigade	6	1	774	400	1
+loot	dismemberment-brigade	6	1	769	400	1
+loot	dismemberment-brigade	6	1	773	400	1
+loot	dismemberment-brigade	6	1	776	400	1
+loot	dismemberment-brigade	6	1	771	400	1
+loot	dismemberment-brigade	6	1	702	400	1
+loot	dismemberment-brigade	6	1	700	400	1
+loot	dismemberment-brigade	6	1	654	400	1
+loot	dismemberment-brigade	6	1	745	400	1
+loot	dismemberment-brigade	6	1	653	400	1
+loot	dismemberment-brigade	6	1	652	400	1
+loot	dismemberment-brigade	6	1	902	400	1
+loot	dismemberment-brigade	6	1	887	400	1
+loot	dismemberment-brigade	6	1	4175	400	1
+loot	dismemberment-brigade	7	1	791	400	1
+loot	dismemberment-brigade	7	1	801	400	1
+loot	dismemberment-brigade	7	1	810	400	1
+loot	dismemberment-brigade	7	1	784	400	1
+loot	dismemberment-brigade	7	1	802	400	1
+loot	dismemberment-brigade	7	1	797	400	1
+loot	dismemberment-brigade	7	1	803	400	1
+loot	dismemberment-brigade	7	1	805	400	1
+loot	dismemberment-brigade	7	1	775	400	1
+loot	dismemberment-brigade	7	1	770	400	1
+loot	dismemberment-brigade	7	1	772	400	1
+loot	dismemberment-brigade	7	1	774	400	1
+loot	dismemberment-brigade	7	1	769	400	1
+loot	dismemberment-brigade	7	1	773	400	1
+loot	dismemberment-brigade	7	1	776	400	1
+loot	dismemberment-brigade	7	1	771	400	1
+loot	dismemberment-brigade	7	1	701	400	1
+loot	dismemberment-brigade	7	1	702	400	1
+loot	dismemberment-brigade	7	1	700	400	1
+loot	dismemberment-brigade	7	1	654	400	1
+loot	dismemberment-brigade	7	1	745	400	1
+loot	dismemberment-brigade	7	1	653	400	1
+loot	dismemberment-brigade	7	1	652	400	1
+loot	dismemberment-brigade	7	1	902	400	1
+loot	dismemberment-brigade	7	1	887	400	1
+fight	dropping-like-flies	139	0108b223	1552	30	30	Dropping Like Flies
+mob	dropping-like-flies	0108b037	Huntfly	-398.269	94.613	-59.508	34	34	448	nm
+mob	dropping-like-flies	0108b038	Houndfly	-396.148	94.704	-64.359	25	26	448	troop
+mob	dropping-like-flies	0108b039	Houndfly	-401.457	94.658	-64.489	25	26	448	troop
+mob	dropping-like-flies	0108b03a	Houndfly	-391.870	94.814	-61.719	25	26	448	troop
+mob	dropping-like-flies	0108b03b	Houndfly	-392.469	94.179	-57.448	25	26	448	troop
+mob	dropping-like-flies	0108b03c	Houndfly	-403.571	94.109	-62.314	25	26	448	troop
+mob	dropping-like-flies	0108b03d	Houndfly	-403.095	94.331	-57.774	25	26	448	troop
+mob	dropping-like-flies	0108b03e	Houndfly	-396.065	94.331	-55.089	25	26	448	troop
+mob	dropping-like-flies	0108b03f	Houndfly	-400.299	94.275	-54.814	25	26	448	troop
+loot	dropping-like-flies	1	1	65535	10000	4000
+loot	dropping-like-flies	2	1	846	10000	1
+loot	dropping-like-flies	3	1	0	6500	1
+loot	dropping-like-flies	3	1	12486	3500	1
+loot	dropping-like-flies	4	1	0	2500	1
+loot	dropping-like-flies	4	1	12400	2500	1
+loot	dropping-like-flies	4	1	12395	2500	1
+loot	dropping-like-flies	4	1	12390	2500	1
+loot	dropping-like-flies	5	1	0	2500	1
+loot	dropping-like-flies	5	1	13659	2500	1
+loot	dropping-like-flies	5	1	13668	2500	1
+loot	dropping-like-flies	5	1	13662	2500	1
+loot	dropping-like-flies	6	1	0	8000	1
+loot	dropping-like-flies	6	1	643	200	1
+loot	dropping-like-flies	6	1	736	200	1
+loot	dropping-like-flies	6	1	644	200	1
+loot	dropping-like-flies	6	1	645	200	1
+loot	dropping-like-flies	6	1	651	200	1
+loot	dropping-like-flies	6	1	652	200	1
+loot	dropping-like-flies	6	1	744	200	1
+loot	dropping-like-flies	6	1	653	200	1
+loot	dropping-like-flies	6	1	694	200	1
+loot	dropping-like-flies	6	1	690	200	1
+loot	dropping-like-flies	7	1	807	1250	1
+loot	dropping-like-flies	7	1	814	1250	1
+loot	dropping-like-flies	7	1	795	1250	1
+loot	dropping-like-flies	7	1	806	1250	1
+loot	dropping-like-flies	7	1	809	1250	1
+loot	dropping-like-flies	7	1	800	1250	1
+loot	dropping-like-flies	7	1	796	1250	1
+loot	dropping-like-flies	7	1	799	1250	1
+loot	dropping-like-flies	8	1	17863	5000	1
+loot	dropping-like-flies	8	1	5070	2000	1
+loot	dropping-like-flies	8	1	4868	1000	1
+loot	dropping-like-flies	8	1	4947	1000	1
+loot	dropping-like-flies	8	1	4751	1000	1
+loot	dropping-like-flies	9	1	1601	10000	1
+loot	dropping-like-flies	10	1	0	9000	1
+loot	dropping-like-flies	10	1	1602	500	1
+loot	dropping-like-flies	10	1	4257	500	1
+fight	eye-of-the-tiger	139	0108b223	1177	50	15	Eye of the Tiger
+mob	eye-of-the-tiger	0108b0a3	Gerjis	-396.153	94.703	-64.349	54	54	308	nm
+loot	eye-of-the-tiger	1	1	65535	10000	8000
+loot	eye-of-the-tiger	2	2	884	10000	1
+loot	eye-of-the-tiger	3	1	0	4000	1
+loot	eye-of-the-tiger	3	1	5152	2000	1
+loot	eye-of-the-tiger	3	1	4272	2000	1
+loot	eye-of-the-tiger	3	1	4377	2000	1
+loot	eye-of-the-tiger	4	1	0	7000	1
+loot	eye-of-the-tiger	4	1	1012	3000	1
+loot	eye-of-the-tiger	5	2	15148	620	1
+loot	eye-of-the-tiger	5	2	15149	620	1
+loot	eye-of-the-tiger	5	2	15150	620	1
+loot	eye-of-the-tiger	5	2	15151	620	1
+loot	eye-of-the-tiger	5	2	14842	620	1
+loot	eye-of-the-tiger	5	2	14844	620	1
+loot	eye-of-the-tiger	5	2	14845	620	1
+loot	eye-of-the-tiger	5	2	14843	620	1
+loot	eye-of-the-tiger	5	2	13677	620	1
+loot	eye-of-the-tiger	5	2	13676	620	1
+loot	eye-of-the-tiger	5	2	13678	620	1
+loot	eye-of-the-tiger	5	2	13679	620	1
+loot	eye-of-the-tiger	5	2	13169	620	1
+loot	eye-of-the-tiger	5	2	13166	620	1
+loot	eye-of-the-tiger	5	2	13168	620	1
+loot	eye-of-the-tiger	5	2	13167	620	1
+loot	eye-of-the-tiger	6	1	700	400	1
+loot	eye-of-the-tiger	6	1	702	400	1
+loot	eye-of-the-tiger	6	1	703	400	1
+loot	eye-of-the-tiger	6	1	644	400	1
+loot	eye-of-the-tiger	6	1	737	400	1
+loot	eye-of-the-tiger	6	1	645	400	1
+loot	eye-of-the-tiger	6	1	738	400	1
+loot	eye-of-the-tiger	6	1	653	400	1
+loot	eye-of-the-tiger	6	1	745	400	1
+loot	eye-of-the-tiger	6	1	654	400	1
+loot	eye-of-the-tiger	6	1	746	400	1
+loot	eye-of-the-tiger	6	1	895	400	1
+loot	eye-of-the-tiger	6	1	887	400	1
+loot	eye-of-the-tiger	6	1	902	400	1
+loot	eye-of-the-tiger	6	1	866	400	1
+loot	eye-of-the-tiger	6	1	859	400	1
+loot	eye-of-the-tiger	6	1	1116	400	1
+loot	eye-of-the-tiger	6	1	1122	400	1
+loot	eye-of-the-tiger	6	1	4814	400	1
+loot	eye-of-the-tiger	6	1	4818	400	1
+loot	eye-of-the-tiger	6	1	4621	400	1
+loot	eye-of-the-tiger	6	1	4719	400	1
+loot	eye-of-the-tiger	6	1	4896	400	1
+loot	eye-of-the-tiger	6	1	4902	400	1
+loot	eye-of-the-tiger	6	1	4172	200	1
+loot	eye-of-the-tiger	6	1	4174	200	1
+fight	hostile-herbivores	139	0108b223	1177	50	30	Hostile Herbivores
+mob	hostile-herbivores	0108b07c	Fighting Sheep	-396.159	94.773	-64.397	53	53	340	nm
+mob	hostile-herbivores	0108b07d	Fighting Sheep	-391.159	94.773	-62.397	53	53	340	nm
+mob	hostile-herbivores	0108b07e	Fighting Sheep	-401.159	94.773	-66.397	53	53	340	nm
+loot	hostile-herbivores	1	1	13251	1000	1
+loot	hostile-herbivores	1	1	13254	1000	1
+loot	hostile-herbivores	1	1	13253	1000	1
+loot	hostile-herbivores	1	1	13255	1000	1
+loot	hostile-herbivores	1	1	13252	1000	1
+loot	hostile-herbivores	1	1	13256	1000	1
+loot	hostile-herbivores	1	1	13259	1000	1
+loot	hostile-herbivores	1	1	13258	1000	1
+loot	hostile-herbivores	1	1	13260	1000	1
+loot	hostile-herbivores	1	1	13257	1000	1
+loot	hostile-herbivores	2	1	13292	625	1
+loot	hostile-herbivores	2	1	13287	625	1
+loot	hostile-herbivores	2	1	13300	625	1
+loot	hostile-herbivores	2	1	13298	625	1
+loot	hostile-herbivores	2	1	13293	625	1
+loot	hostile-herbivores	2	1	13289	625	1
+loot	hostile-herbivores	2	1	13286	625	1
+loot	hostile-herbivores	2	1	13294	625	1
+loot	hostile-herbivores	2	1	13296	625	1
+loot	hostile-herbivores	2	1	13299	625	1
+loot	hostile-herbivores	2	1	13290	625	1
+loot	hostile-herbivores	2	1	13295	625	1
+loot	hostile-herbivores	2	1	13288	625	1
+loot	hostile-herbivores	2	1	13291	625	1
+loot	hostile-herbivores	2	1	13297	625	1
+loot	hostile-herbivores	2	1	13447	625	1
+loot	hostile-herbivores	3	1	0	5000	1
+loot	hostile-herbivores	3	1	4172	2500	1
+loot	hostile-herbivores	3	1	4174	2500	1
+loot	hostile-herbivores	4	1	4818	500	1
+loot	hostile-herbivores	4	1	4814	500	1
+loot	hostile-herbivores	4	1	4621	500	1
+loot	hostile-herbivores	4	1	4719	500	1
+loot	hostile-herbivores	4	1	4902	500	1
+loot	hostile-herbivores	4	1	700	500	1
+loot	hostile-herbivores	4	1	702	500	1
+loot	hostile-herbivores	4	1	703	500	1
+loot	hostile-herbivores	4	1	1414	500	1
+loot	hostile-herbivores	4	1	653	500	1
+loot	hostile-herbivores	4	1	745	500	1
+loot	hostile-herbivores	4	1	654	500	1
+loot	hostile-herbivores	4	1	746	500	1
+loot	hostile-herbivores	4	1	859	500	1
+loot	hostile-herbivores	4	1	1116	500	1
+loot	hostile-herbivores	4	1	1122	500	1
+loot	hostile-herbivores	4	1	895	500	1
+loot	hostile-herbivores	4	1	902	500	1
+loot	hostile-herbivores	4	1	887	500	1
+loot	hostile-herbivores	4	1	866	500	1
+fight	shooting-fish	139	0108b223	1551	20	15	Shooting Fish
+mob	shooting-fish	0108b022	Sniper Pugil	-396.000	94.000	-64.000	21	21	348	troop
+mob	shooting-fish	0108b023	Archer Pugil	-401.000	94.000	-66.000	19	19	348	troop
+mob	shooting-fish	0108b024	Archer Pugil	-391.000	94.000	-62.000	19	19	348	troop
+loot	shooting-fish	1	1	65535	10000	1500
+loot	shooting-fish	2	2	749	2000	1
+loot	shooting-fish	2	2	775	250	1
+loot	shooting-fish	2	2	774	250	1
+loot	shooting-fish	2	2	776	250	1
+loot	shooting-fish	2	2	772	250	1
+loot	shooting-fish	2	2	771	250	1
+loot	shooting-fish	2	2	770	250	1
+loot	shooting-fish	2	2	769	250	1
+loot	shooting-fish	2	2	773	250	1
+loot	shooting-fish	2	2	17202	750	1
+loot	shooting-fish	2	2	17462	750	1
+loot	shooting-fish	2	2	18171	750	1
+loot	shooting-fish	2	2	17271	750	1
+loot	shooting-fish	2	2	17519	750	1
+loot	shooting-fish	2	2	18209	750	1
+loot	shooting-fish	2	2	17692	750	1
+loot	shooting-fish	2	2	18045	750	1
+loot	shooting-fish	3	1	4484	10000	1
+loot	shooting-fish	4	1	0	5000	1
+loot	shooting-fish	4	1	4484	2500	1
+loot	shooting-fish	4	1	868	2500	1
+loot	shooting-fish	5	1	4857	3500	1
+loot	shooting-fish	5	1	4984	3500	1
+loot	shooting-fish	5	1	4900	2500	1
+loot	shooting-fish	5	1	4869	500	1
+loot	shooting-fish	6	1	1601	10000	1
+loot	shooting-fish	7	1	0	9500	1
+loot	shooting-fish	7	1	1602	500	1
+fight	shots-in-the-dark	139	0108b223	1130	60	15	Shots in the Dark
+mob	shots-in-the-dark	0108b0a9	Orcish Onager	-396.153	94.703	-64.349	66	66	428	nm
+loot	shots-in-the-dark	1	1	65535	10000	15000
+loot	shots-in-the-dark	2	1	14661	5000	1
+loot	shots-in-the-dark	2	1	14664	5000	1
+loot	shots-in-the-dark	3	1	13687	6500	1
+loot	shots-in-the-dark	3	1	14870	3500	1
+loot	shots-in-the-dark	4	4	749	6000	1
+loot	shots-in-the-dark	4	4	748	3000	1
+loot	shots-in-the-dark	4	4	751	1000	1
+loot	shots-in-the-dark	5	1	769	400	1
+loot	shots-in-the-dark	5	1	771	400	1
+loot	shots-in-the-dark	5	1	770	400	1
+loot	shots-in-the-dark	5	1	772	400	1
+loot	shots-in-the-dark	5	1	773	400	1
+loot	shots-in-the-dark	5	1	774	400	1
+loot	shots-in-the-dark	5	1	776	400	1
+loot	shots-in-the-dark	5	1	775	400	1
+loot	shots-in-the-dark	5	1	791	400	1
+loot	shots-in-the-dark	5	1	801	400	1
+loot	shots-in-the-dark	5	1	810	400	1
+loot	shots-in-the-dark	5	1	784	400	1
+loot	shots-in-the-dark	5	1	802	400	1
+loot	shots-in-the-dark	5	1	797	400	1
+loot	shots-in-the-dark	5	1	803	400	1
+loot	shots-in-the-dark	5	1	805	400	1
+loot	shots-in-the-dark	5	1	700	400	1
+loot	shots-in-the-dark	5	1	702	400	1
+loot	shots-in-the-dark	5	1	652	400	1
+loot	shots-in-the-dark	5	1	653	400	1
+loot	shots-in-the-dark	5	1	745	400	1
+loot	shots-in-the-dark	5	1	654	400	1
+loot	shots-in-the-dark	5	1	4173	600	1
+loot	shots-in-the-dark	5	1	4175	600	1
+loot	shots-in-the-dark	6	3	4224	10000	1
+fight	tails-of-woe	139	0108b223	1131	40	30	Tails of Woe
+mob	tails-of-woe	0108b055	Helltail Harry	-396.160	94.211	-64.398	45	45	270	nm
+mob	tails-of-woe	0108b056	Cottontail	-396.648	94.313	-69.333	38	39	268	troop
+mob	tails-of-woe	0108b057	Cottontail	-400.053	94.313	-67.914	38	39	268	troop
+mob	tails-of-woe	0108b058	Cottontail	-401.294	94.297	-63.655	38	39	268	troop
+mob	tails-of-woe	0108b059	Cottontail	-398.279	94.313	-59.757	38	39	268	troop
+mob	tails-of-woe	0108b05a	Cottontail	-393.598	94.219	-59.757	38	39	268	troop
+mob	tails-of-woe	0108b05b	Cottontail	-391.329	94.388	-63.943	38	39	268	troop
+mob	tails-of-woe	0108b05c	Cottontail	-392.747	94.171	-68.553	38	39	268	troop
+loot	tails-of-woe	1	1	65535	10000	6000
+loot	tails-of-woe	2	1	13238	5000	1
+loot	tails-of-woe	2	1	748	250	1
+loot	tails-of-woe	2	1	749	250	1
+loot	tails-of-woe	2	1	775	250	1
+loot	tails-of-woe	2	1	770	250	1
+loot	tails-of-woe	2	1	772	250	1
+loot	tails-of-woe	2	1	774	250	1
+loot	tails-of-woe	2	1	769	250	1
+loot	tails-of-woe	2	1	773	250	1
+loot	tails-of-woe	2	1	776	250	1
+loot	tails-of-woe	2	1	771	250	1
+loot	tails-of-woe	2	1	811	250	1
+loot	tails-of-woe	2	1	793	250	1
+loot	tails-of-woe	2	1	790	250	1
+loot	tails-of-woe	2	1	808	250	1
+loot	tails-of-woe	2	1	792	250	1
+loot	tails-of-woe	2	1	788	250	1
+loot	tails-of-woe	2	1	815	250	1
+loot	tails-of-woe	2	1	798	250	1
+loot	tails-of-woe	2	1	699	250	1
+loot	tails-of-woe	2	1	4174	250	1
+loot	tails-of-woe	3	1	13554	5000	1
+loot	tails-of-woe	3	1	748	250	1
+loot	tails-of-woe	3	1	749	250	1
+loot	tails-of-woe	3	1	775	250	1
+loot	tails-of-woe	3	1	770	250	1
+loot	tails-of-woe	3	1	772	250	1
+loot	tails-of-woe	3	1	774	250	1
+loot	tails-of-woe	3	1	769	250	1
+loot	tails-of-woe	3	1	773	250	1
+loot	tails-of-woe	3	1	776	250	1
+loot	tails-of-woe	3	1	771	250	1
+loot	tails-of-woe	3	1	811	250	1
+loot	tails-of-woe	3	1	793	250	1
+loot	tails-of-woe	3	1	790	250	1
+loot	tails-of-woe	3	1	808	250	1
+loot	tails-of-woe	3	1	792	250	1
+loot	tails-of-woe	3	1	788	250	1
+loot	tails-of-woe	3	1	815	250	1
+loot	tails-of-woe	3	1	798	250	1
+loot	tails-of-woe	3	1	699	250	1
+loot	tails-of-woe	3	1	4172	250	1
+loot	tails-of-woe	4	1	13553	5000	1
+loot	tails-of-woe	4	1	748	250	1
+loot	tails-of-woe	4	1	749	250	1
+loot	tails-of-woe	4	1	775	250	1
+loot	tails-of-woe	4	1	770	250	1
+loot	tails-of-woe	4	1	772	250	1
+loot	tails-of-woe	4	1	774	250	1
+loot	tails-of-woe	4	1	769	250	1
+loot	tails-of-woe	4	1	773	250	1
+loot	tails-of-woe	4	1	776	250	1
+loot	tails-of-woe	4	1	771	250	1
+loot	tails-of-woe	4	1	811	250	1
+loot	tails-of-woe	4	1	793	250	1
+loot	tails-of-woe	4	1	790	250	1
+loot	tails-of-woe	4	1	808	250	1
+loot	tails-of-woe	4	1	792	250	1
+loot	tails-of-woe	4	1	788	250	1
+loot	tails-of-woe	4	1	815	250	1
+loot	tails-of-woe	4	1	798	250	1
+loot	tails-of-woe	4	1	701	250	1
+loot	tails-of-woe	4	1	699	250	1
+loot	tails-of-woe	5	1	13625	5000	1
+loot	tails-of-woe	5	1	748	250	1
+loot	tails-of-woe	5	1	749	250	1
+loot	tails-of-woe	5	1	775	250	1
+loot	tails-of-woe	5	1	770	250	1
+loot	tails-of-woe	5	1	772	250	1
+loot	tails-of-woe	5	1	774	250	1
+loot	tails-of-woe	5	1	769	250	1
+loot	tails-of-woe	5	1	773	250	1
+loot	tails-of-woe	5	1	776	250	1
+loot	tails-of-woe	5	1	771	250	1
+loot	tails-of-woe	5	1	811	250	1
+loot	tails-of-woe	5	1	793	250	1
+loot	tails-of-woe	5	1	790	250	1
+loot	tails-of-woe	5	1	808	250	1
+loot	tails-of-woe	5	1	792	250	1
+loot	tails-of-woe	5	1	788	250	1
+loot	tails-of-woe	5	1	815	250	1
+loot	tails-of-woe	5	1	798	250	1
+loot	tails-of-woe	5	1	701	250	1
+loot	tails-of-woe	5	1	699	250	1
+loot	tails-of-woe	6	2	4858	500	1
+loot	tails-of-woe	6	2	4717	3000	1
+loot	tails-of-woe	6	2	4947	1500	1
+loot	tails-of-woe	6	2	4896	1500	1
+loot	tails-of-woe	6	2	4874	500	1
+loot	tails-of-woe	6	2	4751	1500	1
+loot	tails-of-woe	6	2	4714	1500	1
+fight	under-observation	139	0108b223	1131	40	15	Under Observation
+mob	under-observation	0108b070	Sobbing Eyes	-396.159	94.773	-64.397	42	42	384	nm
+mob	under-observation	0108b071	Compound Eyes	-391.159	94.773	-62.397	39	39	384	nm
+mob	under-observation	0108b072	Compound Eyes	-401.159	94.773	-66.397	39	39	384	nm
+loot	under-observation	1	1	65535	10000	5000
+loot	under-observation	2	1	0	9000	1
+loot	under-observation	2	1	13056	1000	1
+loot	under-observation	3	1	18086	1000	1
+loot	under-observation	3	1	18046	1000	1
+loot	under-observation	3	1	18210	1000	1
+loot	under-observation	3	1	18350	1000	1
+loot	under-observation	3	1	15286	4000	1
+loot	under-observation	3	1	775	100	1
+loot	under-observation	3	1	770	100	1
+loot	under-observation	3	1	772	100	1
+loot	under-observation	3	1	774	100	1
+loot	under-observation	3	1	769	100	1
+loot	under-observation	3	1	773	100	1
+loot	under-observation	3	1	776	100	1
+loot	under-observation	3	1	771	100	1
+loot	under-observation	3	1	811	100	1
+loot	under-observation	3	1	793	100	1
+loot	under-observation	3	1	790	100	1
+loot	under-observation	3	1	808	100	1
+loot	under-observation	3	1	792	100	1
+loot	under-observation	3	1	788	100	1
+loot	under-observation	3	1	815	100	1
+loot	under-observation	3	1	798	100	1
+loot	under-observation	3	1	749	100	1
+loot	under-observation	3	1	701	100	1
+loot	under-observation	3	1	699	100	1
+loot	under-observation	3	1	4174	100	1
+loot	under-observation	4	1	17696	1000	1
+loot	under-observation	4	1	17936	1000	1
+loot	under-observation	4	1	17693	1000	1
+loot	under-observation	4	1	17573	1000	1
+loot	under-observation	4	1	15287	4000	1
+loot	under-observation	4	1	775	100	1
+loot	under-observation	4	1	770	100	1
+loot	under-observation	4	1	772	100	1
+loot	under-observation	4	1	774	100	1
+loot	under-observation	4	1	769	100	1
+loot	under-observation	4	1	773	100	1
+loot	under-observation	4	1	776	100	1
+loot	under-observation	4	1	771	100	1
+loot	under-observation	4	1	811	100	1
+loot	under-observation	4	1	793	100	1
+loot	under-observation	4	1	790	100	1
+loot	under-observation	4	1	808	100	1
+loot	under-observation	4	1	792	100	1
+loot	under-observation	4	1	788	100	1
+loot	under-observation	4	1	815	100	1
+loot	under-observation	4	1	798	100	1
+loot	under-observation	4	1	749	100	1
+loot	under-observation	4	1	701	100	1
+loot	under-observation	4	1	699	100	1
+loot	under-observation	4	1	4172	100	1
+loot	under-observation	5	1	4858	3000	1
+loot	under-observation	5	1	4717	2000	1
+loot	under-observation	5	1	4947	2000	1
+loot	under-observation	5	1	748	3000	1
+loot	under-observation	6	1	4896	2000	1
+loot	under-observation	6	1	4874	1000	1
+loot	under-observation	6	1	4751	2000	1
+loot	under-observation	6	1	4714	2000	1
+loot	under-observation	6	1	793	3000	1
+loot	under-observation	7	1	939	10000	1
+loot	under-observation	8	1	914	10000	1
+fight	charming-trio	146	01092241	1551	20	15	Charming Trio
+mob	charming-trio	01092025	Prune	-136.000	56.240	-224.200	21	21	276	troop
+mob	charming-trio	01092026	Pepper	-139.000	56.043	-224.200	21	21	276	troop
+mob	charming-trio	01092027	Phoedme	-142.000	56.240	-224.200	21	21	276	troop
+loot	charming-trio	1	1	65535	10000	1500
+loot	charming-trio	2	2	749	2000	1
+loot	charming-trio	2	2	825	500	1
+loot	charming-trio	2	2	827	500	1
+loot	charming-trio	2	2	824	500	1
+loot	charming-trio	2	2	826	500	1
+loot	charming-trio	2	2	17820	750	1
+loot	charming-trio	2	2	17786	750	1
+loot	charming-trio	2	2	17202	750	1
+loot	charming-trio	2	2	18209	750	1
+loot	charming-trio	2	2	18171	750	1
+loot	charming-trio	2	2	18170	750	1
+loot	charming-trio	2	2	17271	750	1
+loot	charming-trio	2	2	17462	750	1
+loot	charming-trio	2	2	17571	750	1
+loot	charming-trio	2	2	17692	750	1
+loot	charming-trio	3	1	924	10000	1
+loot	charming-trio	4	1	0	4000	1
+loot	charming-trio	4	1	924	2000	1
+loot	charming-trio	4	1	915	2000	1
+loot	charming-trio	4	1	930	2000	1
+loot	charming-trio	5	1	4112	3500	1
+loot	charming-trio	5	1	4113	3500	1
+loot	charming-trio	5	1	4898	2500	1
+loot	charming-trio	5	1	4853	500	1
+loot	charming-trio	6	1	1603	10000	1
+loot	charming-trio	7	1	0	9500	1
+loot	charming-trio	7	1	1601	500	1
+fight	creeping-doom	146	01092241	1552	30	15	Creeping Doom
+mob	creeping-doom	01092031	Bitoso	-139.000	56.043	-224.199	33	33	397	nm
+loot	creeping-doom	1	1	65535	10000	3000
+loot	creeping-doom	2	1	816	10000	1
+loot	creeping-doom	3	2	0	5000	1
+loot	creeping-doom	3	2	816	5000	1
+loot	creeping-doom	4	2	14735	500	1
+loot	creeping-doom	4	2	14734	500	1
+loot	creeping-doom	4	2	14730	500	1
+loot	creeping-doom	4	2	14736	500	1
+loot	creeping-doom	4	2	13437	500	1
+loot	creeping-doom	4	2	14731	500	1
+loot	creeping-doom	4	2	14738	500	1
+loot	creeping-doom	4	2	13435	500	1
+loot	creeping-doom	4	2	14729	500	1
+loot	creeping-doom	4	2	14733	500	1
+loot	creeping-doom	4	2	14732	500	1
+loot	creeping-doom	4	2	13439	500	1
+loot	creeping-doom	4	2	13436	500	1
+loot	creeping-doom	4	2	13438	500	1
+loot	creeping-doom	4	2	14737	500	1
+loot	creeping-doom	4	2	643	200	1
+loot	creeping-doom	4	2	736	200	1
+loot	creeping-doom	4	2	644	200	1
+loot	creeping-doom	4	2	645	200	1
+loot	creeping-doom	4	2	651	200	1
+loot	creeping-doom	4	2	652	200	1
+loot	creeping-doom	4	2	744	200	1
+loot	creeping-doom	4	2	653	200	1
+loot	creeping-doom	4	2	694	200	1
+loot	creeping-doom	4	2	690	200	1
+loot	creeping-doom	4	2	807	50	1
+loot	creeping-doom	4	2	814	50	1
+loot	creeping-doom	4	2	795	50	1
+loot	creeping-doom	4	2	806	50	1
+loot	creeping-doom	4	2	809	50	1
+loot	creeping-doom	4	2	800	50	1
+loot	creeping-doom	4	2	796	50	1
+loot	creeping-doom	4	2	799	50	1
+loot	creeping-doom	4	2	4132	100	1
+loot	creeping-doom	5	1	1134	4500	1
+loot	creeping-doom	5	1	5070	2000	1
+loot	creeping-doom	5	1	4751	1000	1
+loot	creeping-doom	5	1	4868	1000	1
+loot	creeping-doom	5	1	4947	1000	1
+loot	creeping-doom	5	1	4116	500	1
+fight	divine-punishers	146	01092241	1130	60	30	Divine Punishers
+mob	divine-punishers	01092085	Voo Tolu the Ghostfist	-135.960	56.144	-222.270	62	64	580	troop
+mob	divine-punishers	01092086	Cuu Doko the Blizzard	-135.960	56.144	-226.270	62	64	583	troop
+mob	divine-punishers	01092087	Zuu Xowu the Darksmoke	-141.960	56.144	-226.270	62	64	584	troop
+mob	divine-punishers	01092088	Gii Jaha the Raucous	-138.960	56.043	-226.270	62	64	591	troop
+mob	divine-punishers	01092089	Aa Nawu the Thunderblade	-138.960	56.043	-222.270	62	64	598	troop
+mob	divine-punishers	0109208a	Yoo Mihi the Haze	-141.960	56.144	-222.270	62	64	587	troop
+loot	divine-punishers	1	1	65535	10000	18000
+loot	divine-punishers	2	1	16726	2500	1
+loot	divine-punishers	2	1	17647	2500	1
+loot	divine-punishers	2	1	17491	2500	1
+loot	divine-punishers	2	1	17429	2500	1
+loot	divine-punishers	3	1	791	400	1
+loot	divine-punishers	3	1	801	400	1
+loot	divine-punishers	3	1	810	400	1
+loot	divine-punishers	3	1	784	400	1
+loot	divine-punishers	3	1	802	400	1
+loot	divine-punishers	3	1	797	400	1
+loot	divine-punishers	3	1	803	400	1
+loot	divine-punishers	3	1	805	400	1
+loot	divine-punishers	3	1	775	400	1
+loot	divine-punishers	3	1	770	400	1
+loot	divine-punishers	3	1	772	400	1
+loot	divine-punishers	3	1	774	400	1
+loot	divine-punishers	3	1	769	400	1
+loot	divine-punishers	3	1	773	400	1
+loot	divine-punishers	3	1	776	400	1
+loot	divine-punishers	3	1	771	400	1
+loot	divine-punishers	3	1	702	400	1
+loot	divine-punishers	3	1	701	400	1
+loot	divine-punishers	3	1	700	400	1
+loot	divine-punishers	3	1	654	400	1
+loot	divine-punishers	3	1	745	400	1
+loot	divine-punishers	3	1	653	400	1
+loot	divine-punishers	3	1	652	400	1
+loot	divine-punishers	3	1	902	400	1
+loot	divine-punishers	3	1	887	400	1
+loot	divine-punishers	4	1	13555	4000	1
+loot	divine-punishers	4	1	13624	4000	1
+loot	divine-punishers	4	1	13236	2000	1
+loot	divine-punishers	5	1	791	400	1
+loot	divine-punishers	5	1	801	400	1
+loot	divine-punishers	5	1	810	400	1
+loot	divine-punishers	5	1	784	400	1
+loot	divine-punishers	5	1	802	400	1
+loot	divine-punishers	5	1	797	400	1
+loot	divine-punishers	5	1	803	400	1
+loot	divine-punishers	5	1	805	400	1
+loot	divine-punishers	5	1	775	400	1
+loot	divine-punishers	5	1	770	400	1
+loot	divine-punishers	5	1	772	400	1
+loot	divine-punishers	5	1	774	400	1
+loot	divine-punishers	5	1	769	400	1
+loot	divine-punishers	5	1	773	400	1
+loot	divine-punishers	5	1	776	400	1
+loot	divine-punishers	5	1	771	400	1
+loot	divine-punishers	5	1	702	400	1
+loot	divine-punishers	5	1	700	400	1
+loot	divine-punishers	5	1	654	400	1
+loot	divine-punishers	5	1	745	400	1
+loot	divine-punishers	5	1	653	400	1
+loot	divine-punishers	5	1	652	400	1
+loot	divine-punishers	5	1	902	400	1
+loot	divine-punishers	5	1	887	400	1
+loot	divine-punishers	5	1	4173	400	1
+loot	divine-punishers	6	1	791	400	1
+loot	divine-punishers	6	1	801	400	1
+loot	divine-punishers	6	1	810	400	1
+loot	divine-punishers	6	1	784	400	1
+loot	divine-punishers	6	1	802	400	1
+loot	divine-punishers	6	1	797	400	1
+loot	divine-punishers	6	1	803	400	1
+loot	divine-punishers	6	1	805	400	1
+loot	divine-punishers	6	1	775	400	1
+loot	divine-punishers	6	1	770	400	1
+loot	divine-punishers	6	1	772	400	1
+loot	divine-punishers	6	1	774	400	1
+loot	divine-punishers	6	1	769	400	1
+loot	divine-punishers	6	1	773	400	1
+loot	divine-punishers	6	1	776	400	1
+loot	divine-punishers	6	1	771	400	1
+loot	divine-punishers	6	1	702	400	1
+loot	divine-punishers	6	1	700	400	1
+loot	divine-punishers	6	1	654	400	1
+loot	divine-punishers	6	1	745	400	1
+loot	divine-punishers	6	1	653	400	1
+loot	divine-punishers	6	1	652	400	1
+loot	divine-punishers	6	1	902	400	1
+loot	divine-punishers	6	1	887	400	1
+loot	divine-punishers	6	1	4175	400	1
+loot	divine-punishers	7	1	791	400	1
+loot	divine-punishers	7	1	801	400	1
+loot	divine-punishers	7	1	810	400	1
+loot	divine-punishers	7	1	784	400	1
+loot	divine-punishers	7	1	802	400	1
+loot	divine-punishers	7	1	797	400	1
+loot	divine-punishers	7	1	803	400	1
+loot	divine-punishers	7	1	805	400	1
+loot	divine-punishers	7	1	775	400	1
+loot	divine-punishers	7	1	770	400	1
+loot	divine-punishers	7	1	772	400	1
+loot	divine-punishers	7	1	774	400	1
+loot	divine-punishers	7	1	769	400	1
+loot	divine-punishers	7	1	773	400	1
+loot	divine-punishers	7	1	776	400	1
+loot	divine-punishers	7	1	771	400	1
+loot	divine-punishers	7	1	701	400	1
+loot	divine-punishers	7	1	702	400	1
+loot	divine-punishers	7	1	700	400	1
+loot	divine-punishers	7	1	654	400	1
+loot	divine-punishers	7	1	745	400	1
+loot	divine-punishers	7	1	653	400	1
+loot	divine-punishers	7	1	652	400	1
+loot	divine-punishers	7	1	902	400	1
+loot	divine-punishers	7	1	887	400	1
+loot	divine-punishers	8	1	0	8000	1
+loot	divine-punishers	8	1	13054	1000	1
+loot	divine-punishers	8	1	13952	1000	1
+fight	harem-scarem	146	01092241	1552	30	30	Harem Scarem
+mob	harem-scarem	01092037	Nenaunir	-139.000	55.813	-231.000	33	33	332	troop
+mob	harem-scarem	01092038	Nenaunir's Wife	-139.000	55.471	-217.000	27	28	332	troop
+mob	harem-scarem	01092039	Nenaunir's Wife	-144.500	55.765	-227.500	27	28	332	troop
+mob	harem-scarem	0109203a	Nenaunir's Wife	-133.500	55.781	-227.500	27	28	332	troop
+mob	harem-scarem	0109203b	Nenaunir's Wife	-133.500	55.870	-221.500	27	28	332	troop
+mob	harem-scarem	0109203c	Nenaunir's Wife	-144.500	55.857	-221.500	27	28	332	troop
+loot	harem-scarem	1	1	65535	10000	4000
+loot	harem-scarem	2	1	4359	10000	1
+loot	harem-scarem	3	1	0	2500	1
+loot	harem-scarem	3	1	13669	2500	1
+loot	harem-scarem	3	1	13665	2500	1
+loot	harem-scarem	3	1	13661	2500	1
+loot	harem-scarem	4	1	0	2500	1
+loot	harem-scarem	4	1	12392	2500	1
+loot	harem-scarem	4	1	12397	2500	1
+loot	harem-scarem	4	1	12402	2500	1
+loot	harem-scarem	5	1	0	8000	1
+loot	harem-scarem	5	1	643	200	1
+loot	harem-scarem	5	1	736	200	1
+loot	harem-scarem	5	1	644	200	1
+loot	harem-scarem	5	1	645	200	1
+loot	harem-scarem	5	1	651	200	1
+loot	harem-scarem	5	1	652	200	1
+loot	harem-scarem	5	1	744	200	1
+loot	harem-scarem	5	1	653	200	1
+loot	harem-scarem	5	1	694	200	1
+loot	harem-scarem	5	1	690	200	1
+loot	harem-scarem	6	1	0	5000	1
+loot	harem-scarem	6	1	4751	714	1
+loot	harem-scarem	6	1	4868	713	1
+loot	harem-scarem	6	1	5070	1430	1
+loot	harem-scarem	6	1	4947	713	1
+loot	harem-scarem	6	1	4716	1430	1
+loot	harem-scarem	7	1	828	3333	1
+loot	harem-scarem	7	1	826	3333	1
+loot	harem-scarem	7	1	827	3334	1
+loot	harem-scarem	8	1	1603	10000	1
+loot	harem-scarem	9	1	0	9500	1
+loot	harem-scarem	9	1	1601	500	1
+fight	rapid-raptors	146	01092241	1177	50	15	Rapid Raptors
+mob	rapid-raptors	010920a0	Dromiceiomimus	-136.186	56.241	-224.183	52	53	317	nm
+mob	rapid-raptors	010920a1	Dromiceiomimus	-142.186	56.241	-224.183	52	53	317	nm
+loot	rapid-raptors	1	1	65535	10000	15000
+loot	rapid-raptors	2	3	853	10000	1
+loot	rapid-raptors	3	2	15148	620	1
+loot	rapid-raptors	3	2	15149	620	1
+loot	rapid-raptors	3	2	15150	620	1
+loot	rapid-raptors	3	2	15151	620	1
+loot	rapid-raptors	3	2	14842	620	1
+loot	rapid-raptors	3	2	14844	620	1
+loot	rapid-raptors	3	2	14845	620	1
+loot	rapid-raptors	3	2	14843	620	1
+loot	rapid-raptors	3	2	13677	620	1
+loot	rapid-raptors	3	2	13676	620	1
+loot	rapid-raptors	3	2	13678	620	1
+loot	rapid-raptors	3	2	13679	620	1
+loot	rapid-raptors	3	2	13169	620	1
+loot	rapid-raptors	3	2	13166	620	1
+loot	rapid-raptors	3	2	13168	620	1
+loot	rapid-raptors	3	2	13167	620	1
+loot	rapid-raptors	4	2	700	400	1
+loot	rapid-raptors	4	2	702	400	1
+loot	rapid-raptors	4	2	703	400	1
+loot	rapid-raptors	4	2	644	400	1
+loot	rapid-raptors	4	2	737	400	1
+loot	rapid-raptors	4	2	645	400	1
+loot	rapid-raptors	4	2	738	400	1
+loot	rapid-raptors	4	2	653	400	1
+loot	rapid-raptors	4	2	745	400	1
+loot	rapid-raptors	4	2	654	400	1
+loot	rapid-raptors	4	2	746	400	1
+loot	rapid-raptors	4	2	895	400	1
+loot	rapid-raptors	4	2	887	400	1
+loot	rapid-raptors	4	2	902	400	1
+loot	rapid-raptors	4	2	866	400	1
+loot	rapid-raptors	4	2	859	400	1
+loot	rapid-raptors	4	2	1116	400	1
+loot	rapid-raptors	4	2	1122	400	1
+loot	rapid-raptors	4	2	4814	400	1
+loot	rapid-raptors	4	2	4818	400	1
+loot	rapid-raptors	4	2	4621	400	1
+loot	rapid-raptors	4	2	4719	400	1
+loot	rapid-raptors	4	2	4896	400	1
+loot	rapid-raptors	4	2	4902	400	1
+loot	rapid-raptors	4	2	4172	200	1
+loot	rapid-raptors	4	2	4174	200	1
+fight	royal-succession	146	01092241	1131	40	15	Royal Succession
+mob	royal-succession	01092067	Opo-opo Monarch	-139.200	56.044	-224.305	40	40	416	troop
+mob	royal-succession	01092068	Opo-opo Heir	-139.179	55.844	-230.726	38	38	416	troop
+mob	royal-succession	01092069	Myrmidon Spo-spo	-139.232	55.631	-217.486	34	34	416	troop
+mob	royal-succession	0109206a	Myrmidon Apu-apu	-134.815	55.765	-219.489	34	34	416	troop
+mob	royal-succession	0109206b	Myrmidon Epa-epa	-143.672	55.742	-219.454	34	34	416	troop
+loot	royal-succession	1	1	65535	10000	5000
+loot	royal-succession	2	1	17821	1000	1
+loot	royal-succession	2	1	17787	1000	1
+loot	royal-succession	2	1	17994	1000	1
+loot	royal-succession	2	1	17463	1000	1
+loot	royal-succession	2	1	13164	4000	1
+loot	royal-succession	2	1	775	100	1
+loot	royal-succession	2	1	770	100	1
+loot	royal-succession	2	1	772	100	1
+loot	royal-succession	2	1	774	100	1
+loot	royal-succession	2	1	769	100	1
+loot	royal-succession	2	1	773	100	1
+loot	royal-succession	2	1	776	100	1
+loot	royal-succession	2	1	771	100	1
+loot	royal-succession	2	1	811	100	1
+loot	royal-succession	2	1	793	100	1
+loot	royal-succession	2	1	790	100	1
+loot	royal-succession	2	1	808	100	1
+loot	royal-succession	2	1	792	100	1
+loot	royal-succession	2	1	788	100	1
+loot	royal-succession	2	1	815	100	1
+loot	royal-succession	2	1	798	100	1
+loot	royal-succession	2	1	749	100	1
+loot	royal-succession	2	1	701	100	1
+loot	royal-succession	2	1	699	100	1
+loot	royal-succession	2	1	4174	100	1
+loot	royal-succession	3	1	17573	1000	1
+loot	royal-succession	3	1	17572	1000	1
+loot	royal-succession	3	1	17995	1000	1
+loot	royal-succession	3	1	17203	1000	1
+loot	royal-succession	3	1	13165	4000	1
+loot	royal-succession	3	1	775	100	1
+loot	royal-succession	3	1	770	100	1
+loot	royal-succession	3	1	772	100	1
+loot	royal-succession	3	1	774	100	1
+loot	royal-succession	3	1	769	100	1
+loot	royal-succession	3	1	773	100	1
+loot	royal-succession	3	1	776	100	1
+loot	royal-succession	3	1	771	100	1
+loot	royal-succession	3	1	811	100	1
+loot	royal-succession	3	1	793	100	1
+loot	royal-succession	3	1	790	100	1
+loot	royal-succession	3	1	808	100	1
+loot	royal-succession	3	1	792	100	1
+loot	royal-succession	3	1	788	100	1
+loot	royal-succession	3	1	815	100	1
+loot	royal-succession	3	1	798	100	1
+loot	royal-succession	3	1	749	100	1
+loot	royal-succession	3	1	701	100	1
+loot	royal-succession	3	1	699	100	1
+loot	royal-succession	3	1	4172	100	1
+loot	royal-succession	4	1	4858	3000	1
+loot	royal-succession	4	1	4717	2000	1
+loot	royal-succession	4	1	4947	2000	1
+loot	royal-succession	4	1	748	3000	1
+loot	royal-succession	5	1	4896	2000	1
+loot	royal-succession	5	1	4874	1000	1
+loot	royal-succession	5	1	4751	2000	1
+loot	royal-succession	5	1	4714	2000	1
+loot	royal-succession	5	1	829	3000	1
+loot	royal-succession	6	1	4468	10000	1
+loot	royal-succession	7	1	4596	10000	1
+fight	steamed-sprouts	146	01092241	1131	40	30	Steamed Sprouts
+mob	steamed-sprouts	0109204c	Dvorovoi	-139.000	56.043	-224.199	45	45	301	troop
+mob	steamed-sprouts	0109204d	Domovoi	-136.332	55.999	-219.548	40	41	300	troop
+mob	steamed-sprouts	0109204e	Domovoi	-133.610	56.083	-223.360	40	41	300	troop
+mob	steamed-sprouts	0109204f	Domovoi	-134.373	55.948	-227.442	40	41	300	troop
+mob	steamed-sprouts	01092050	Domovoi	-138.673	56.144	-229.348	40	41	300	troop
+mob	steamed-sprouts	01092051	Domovoi	-142.811	56.087	-227.824	40	41	300	troop
+mob	steamed-sprouts	01092052	Domovoi	-144.119	56.182	-223.468	40	41	300	troop
+mob	steamed-sprouts	01092053	Domovoi	-141.341	56.144	-219.820	40	41	300	troop
+loot	steamed-sprouts	1	1	65535	10000	6000
+loot	steamed-sprouts	2	1	13405	5000	1
+loot	steamed-sprouts	2	1	748	250	1
+loot	steamed-sprouts	2	1	749	250	1
+loot	steamed-sprouts	2	1	775	250	1
+loot	steamed-sprouts	2	1	770	250	1
+loot	steamed-sprouts	2	1	772	250	1
+loot	steamed-sprouts	2	1	774	250	1
+loot	steamed-sprouts	2	1	769	250	1
+loot	steamed-sprouts	2	1	773	250	1
+loot	steamed-sprouts	2	1	776	250	1
+loot	steamed-sprouts	2	1	771	250	1
+loot	steamed-sprouts	2	1	811	250	1
+loot	steamed-sprouts	2	1	793	250	1
+loot	steamed-sprouts	2	1	790	250	1
+loot	steamed-sprouts	2	1	808	250	1
+loot	steamed-sprouts	2	1	792	250	1
+loot	steamed-sprouts	2	1	788	250	1
+loot	steamed-sprouts	2	1	815	250	1
+loot	steamed-sprouts	2	1	798	250	1
+loot	steamed-sprouts	2	1	699	250	1
+loot	steamed-sprouts	2	1	4174	250	1
+loot	steamed-sprouts	3	1	12349	5000	1
+loot	steamed-sprouts	3	1	748	250	1
+loot	steamed-sprouts	3	1	749	250	1
+loot	steamed-sprouts	3	1	775	250	1
+loot	steamed-sprouts	3	1	770	250	1
+loot	steamed-sprouts	3	1	772	250	1
+loot	steamed-sprouts	3	1	774	250	1
+loot	steamed-sprouts	3	1	769	250	1
+loot	steamed-sprouts	3	1	773	250	1
+loot	steamed-sprouts	3	1	776	250	1
+loot	steamed-sprouts	3	1	771	250	1
+loot	steamed-sprouts	3	1	811	250	1
+loot	steamed-sprouts	3	1	793	250	1
+loot	steamed-sprouts	3	1	790	250	1
+loot	steamed-sprouts	3	1	808	250	1
+loot	steamed-sprouts	3	1	792	250	1
+loot	steamed-sprouts	3	1	788	250	1
+loot	steamed-sprouts	3	1	815	250	1
+loot	steamed-sprouts	3	1	798	250	1
+loot	steamed-sprouts	3	1	699	250	1
+loot	steamed-sprouts	3	1	4172	250	1
+loot	steamed-sprouts	4	1	13237	5000	1
+loot	steamed-sprouts	4	1	748	250	1
+loot	steamed-sprouts	4	1	749	250	1
+loot	steamed-sprouts	4	1	775	250	1
+loot	steamed-sprouts	4	1	770	250	1
+loot	steamed-sprouts	4	1	772	250	1
+loot	steamed-sprouts	4	1	774	250	1
+loot	steamed-sprouts	4	1	769	250	1
+loot	steamed-sprouts	4	1	773	250	1
+loot	steamed-sprouts	4	1	776	250	1
+loot	steamed-sprouts	4	1	771	250	1
+loot	steamed-sprouts	4	1	811	250	1
+loot	steamed-sprouts	4	1	793	250	1
+loot	steamed-sprouts	4	1	790	250	1
+loot	steamed-sprouts	4	1	808	250	1
+loot	steamed-sprouts	4	1	792	250	1
+loot	steamed-sprouts	4	1	788	250	1
+loot	steamed-sprouts	4	1	815	250	1
+loot	steamed-sprouts	4	1	798	250	1
+loot	steamed-sprouts	4	1	701	250	1
+loot	steamed-sprouts	4	1	699	250	1
+loot	steamed-sprouts	5	1	13127	5000	1
+loot	steamed-sprouts	5	1	748	250	1
+loot	steamed-sprouts	5	1	749	250	1
+loot	steamed-sprouts	5	1	775	250	1
+loot	steamed-sprouts	5	1	770	250	1
+loot	steamed-sprouts	5	1	772	250	1
+loot	steamed-sprouts	5	1	774	250	1
+loot	steamed-sprouts	5	1	769	250	1
+loot	steamed-sprouts	5	1	773	250	1
+loot	steamed-sprouts	5	1	776	250	1
+loot	steamed-sprouts	5	1	771	250	1
+loot	steamed-sprouts	5	1	811	250	1
+loot	steamed-sprouts	5	1	793	250	1
+loot	steamed-sprouts	5	1	790	250	1
+loot	steamed-sprouts	5	1	808	250	1
+loot	steamed-sprouts	5	1	792	250	1
+loot	steamed-sprouts	5	1	788	250	1
+loot	steamed-sprouts	5	1	815	250	1
+loot	steamed-sprouts	5	1	798	250	1
+loot	steamed-sprouts	5	1	701	250	1
+loot	steamed-sprouts	5	1	699	250	1
+loot	steamed-sprouts	6	2	4858	500	1
+loot	steamed-sprouts	6	2	4717	3000	1
+loot	steamed-sprouts	6	2	4947	1500	1
+loot	steamed-sprouts	6	2	4896	1500	1
+loot	steamed-sprouts	6	2	4874	500	1
+loot	steamed-sprouts	6	2	4751	1500	1
+loot	steamed-sprouts	6	2	4714	1500	1
+fight	wild-wild-whiskers	146	01092241	1130	60	15	Wild Wild Whiskers
+mob	wild-wild-whiskers	010920a9	Macan Gadangan	-139.000	56.043	-224.199	62	62	367	nm
+loot	wild-wild-whiskers	1	1	65535	10000	15000
+loot	wild-wild-whiskers	2	3	1591	10000	1
+loot	wild-wild-whiskers	3	1	646	10000	1
+loot	wild-wild-whiskers	4	1	5253	10000	1
+loot	wild-wild-whiskers	5	1	4213	10000	1
+loot	wild-wild-whiskers	6	1	15293	3500	1
+loot	wild-wild-whiskers	6	1	15292	6500	1
+loot	wild-wild-whiskers	7	1	14663	5000	1
+loot	wild-wild-whiskers	7	1	14665	5000	1
+loot	wild-wild-whiskers	8	1	0	9500	1
+loot	wild-wild-whiskers	8	1	15185	500	1
+loot	wild-wild-whiskers	9	1	769	400	1
+loot	wild-wild-whiskers	9	1	771	400	1
+loot	wild-wild-whiskers	9	1	770	400	1
+loot	wild-wild-whiskers	9	1	772	400	1
+loot	wild-wild-whiskers	9	1	773	400	1
+loot	wild-wild-whiskers	9	1	774	400	1
+loot	wild-wild-whiskers	9	1	776	400	1
+loot	wild-wild-whiskers	9	1	775	400	1
+loot	wild-wild-whiskers	9	1	791	400	1
+loot	wild-wild-whiskers	9	1	801	400	1
+loot	wild-wild-whiskers	9	1	810	400	1
+loot	wild-wild-whiskers	9	1	784	400	1
+loot	wild-wild-whiskers	9	1	802	400	1
+loot	wild-wild-whiskers	9	1	797	400	1
+loot	wild-wild-whiskers	9	1	803	400	1
+loot	wild-wild-whiskers	9	1	805	400	1
+loot	wild-wild-whiskers	9	1	700	400	1
+loot	wild-wild-whiskers	9	1	702	400	1
+loot	wild-wild-whiskers	9	1	652	400	1
+loot	wild-wild-whiskers	9	1	653	400	1
+loot	wild-wild-whiskers	9	1	745	400	1
+loot	wild-wild-whiskers	9	1	654	400	1
+loot	wild-wild-whiskers	9	1	4173	600	1
+loot	wild-wild-whiskers	9	1	4175	600	1
+fight	petrifying-pair	140	0108c126	1552	30	15	Petrifying Pair
+mob	petrifying-pair	0108c115	Kalamainu	-184.401	-10.514	45.113	31	32	329	nm
+mob	petrifying-pair	0108c116	Kilioa	-193.779	-10.511	54.269	31	32	328	nm
+loot	petrifying-pair	1	1	65535	10000	3000
+loot	petrifying-pair	2	1	852	10000	1
+loot	petrifying-pair	3	1	0	5000	1
+loot	petrifying-pair	3	1	852	5000	1
+loot	petrifying-pair	4	1	0	9000	1
+loot	petrifying-pair	4	1	13014	1000	1
+loot	petrifying-pair	5	2	15285	500	1
+loot	petrifying-pair	5	2	15271	500	1
+loot	petrifying-pair	5	2	15272	500	1
+loot	petrifying-pair	5	2	15276	500	1
+loot	petrifying-pair	5	2	15281	500	1
+loot	petrifying-pair	5	2	15282	500	1
+loot	petrifying-pair	5	2	15284	500	1
+loot	petrifying-pair	5	2	15273	500	1
+loot	petrifying-pair	5	2	15279	500	1
+loot	petrifying-pair	5	2	15275	500	1
+loot	petrifying-pair	5	2	15283	500	1
+loot	petrifying-pair	5	2	15278	500	1
+loot	petrifying-pair	5	2	15277	500	1
+loot	petrifying-pair	5	2	15280	500	1
+loot	petrifying-pair	5	2	15274	500	1
+loot	petrifying-pair	5	2	643	200	1
+loot	petrifying-pair	5	2	736	200	1
+loot	petrifying-pair	5	2	644	200	1
+loot	petrifying-pair	5	2	645	200	1
+loot	petrifying-pair	5	2	651	200	1
+loot	petrifying-pair	5	2	652	200	1
+loot	petrifying-pair	5	2	744	200	1
+loot	petrifying-pair	5	2	653	200	1
+loot	petrifying-pair	5	2	694	200	1
+loot	petrifying-pair	5	2	690	200	1
+loot	petrifying-pair	5	2	807	50	1
+loot	petrifying-pair	5	2	814	50	1
+loot	petrifying-pair	5	2	795	50	1
+loot	petrifying-pair	5	2	806	50	1
+loot	petrifying-pair	5	2	809	50	1
+loot	petrifying-pair	5	2	800	50	1
+loot	petrifying-pair	5	2	796	50	1
+loot	petrifying-pair	5	2	799	50	1
+loot	petrifying-pair	5	2	4132	100	1
+loot	petrifying-pair	6	1	17867	4500	1
+loot	petrifying-pair	6	1	4877	900	1
+loot	petrifying-pair	6	1	4878	900	1
+loot	petrifying-pair	6	1	4876	900	1
+loot	petrifying-pair	6	1	5070	950	1
+loot	petrifying-pair	6	1	4868	450	1
+loot	petrifying-pair	6	1	4751	450	1
+loot	petrifying-pair	6	1	4947	450	1
+loot	petrifying-pair	6	1	4116	500	1
+fight	toadal-recall	140	0108c126	1552	30	30	Toadal Recall
+mob	toadal-recall	0108c118	Toadpillow	-183.500	-11.064	53.500	34	36	376	troop
+mob	toadal-recall	0108c119	Toadsquab	-185.500	-11.089	53.500	34	36	376	troop
+mob	toadal-recall	0108c11a	Toadbolster	-183.500	-11.064	55.500	34	36	376	troop
+mob	toadal-recall	0108c11b	Toadcushion	-185.500	-11.089	55.500	34	36	376	troop
+loot	toadal-recall	1	1	65535	10000	4000
+loot	toadal-recall	2	1	4386	2500	1
+loot	toadal-recall	2	1	4373	2500	1
+loot	toadal-recall	2	1	4375	2500	1
+loot	toadal-recall	2	1	4374	2500	1
+loot	toadal-recall	3	1	0	2500	1
+loot	toadal-recall	3	1	12389	2500	1
+loot	toadal-recall	3	1	12399	2500	1
+loot	toadal-recall	3	1	12394	2500	1
+loot	toadal-recall	4	1	0	2500	1
+loot	toadal-recall	4	1	13667	2500	1
+loot	toadal-recall	4	1	13671	2500	1
+loot	toadal-recall	4	1	13663	2500	1
+loot	toadal-recall	5	1	0	8000	1
+loot	toadal-recall	5	1	643	200	1
+loot	toadal-recall	5	1	736	200	1
+loot	toadal-recall	5	1	644	200	1
+loot	toadal-recall	5	1	645	200	1
+loot	toadal-recall	5	1	651	200	1
+loot	toadal-recall	5	1	652	200	1
+loot	toadal-recall	5	1	744	200	1
+loot	toadal-recall	5	1	653	200	1
+loot	toadal-recall	5	1	694	200	1
+loot	toadal-recall	5	1	690	200	1
+loot	toadal-recall	6	1	0	5000	1
+loot	toadal-recall	6	1	4386	1250	1
+loot	toadal-recall	6	1	4373	1250	1
+loot	toadal-recall	6	1	4375	1250	1
+loot	toadal-recall	6	1	4374	1250	1
+loot	toadal-recall	7	1	0	1000	1
+loot	toadal-recall	7	1	1601	3000	1
+loot	toadal-recall	7	1	1602	3000	1
+loot	toadal-recall	7	1	1603	3000	1
+fight	wings-of-fury	140	0108c126	1551	20	15	Wings of Fury
+mob	wings-of-fury	0108c111	Colo-colo	-188.970	-10.580	46.150	21	21	257	nm
+mob	wings-of-fury	0108c112	Furies	-181.600	-10.480	46.380	20	20	260	troop
+mob	wings-of-fury	0108c113	Furies	-186.190	-10.940	52.070	20	20	260	troop
+loot	wings-of-fury	1	1	65535	10000	1500
+loot	wings-of-fury	2	2	749	2000	1
+loot	wings-of-fury	2	2	775	250	1
+loot	wings-of-fury	2	2	770	250	1
+loot	wings-of-fury	2	2	772	250	1
+loot	wings-of-fury	2	2	774	250	1
+loot	wings-of-fury	2	2	769	250	1
+loot	wings-of-fury	2	2	773	250	1
+loot	wings-of-fury	2	2	776	250	1
+loot	wings-of-fury	2	2	771	250	1
+loot	wings-of-fury	2	2	17786	750	1
+loot	wings-of-fury	2	2	17820	750	1
+loot	wings-of-fury	2	2	16687	750	1
+loot	wings-of-fury	2	2	17993	750	1
+loot	wings-of-fury	2	2	18170	750	1
+loot	wings-of-fury	2	2	18085	750	1
+loot	wings-of-fury	2	2	17571	750	1
+loot	wings-of-fury	2	2	16959	750	1
+loot	wings-of-fury	3	1	891	10000	1
+loot	wings-of-fury	4	1	0	3500	1
+loot	wings-of-fury	4	1	13548	1500	1
+loot	wings-of-fury	4	1	922	5000	1
+loot	wings-of-fury	5	1	4900	2500	1
+loot	wings-of-fury	5	1	4744	2500	1
+loot	wings-of-fury	5	1	4745	2500	1
+loot	wings-of-fury	5	1	4746	2500	1
+fight	brothers-d-aurphe	206	010ce252	1130	60	30	Brothers D'Aurphe
+mob	brothers-d-aurphe	010ce0a0	Vaicoliaux B D'Aurphe	-401.366	-202.107	400.448	64	64	533	troop
+mob	brothers-d-aurphe	010ce0a1	Maldaramet B D'Aurphe	-404.071	-202.125	400.831	64	64	538	troop
+mob	brothers-d-aurphe	010ce0a2	Disfaurit B D'Aurphe	-398.439	-202.076	401.298	64	64	551	troop
+mob	brothers-d-aurphe	010ce0a3	Jeumouque B D'Aurphe	-395.501	-202.125	400.001	64	64	546	troop
+loot	brothers-d-aurphe	1	1	65535	10000	18000
+loot	brothers-d-aurphe	2	1	0	8000	1
+loot	brothers-d-aurphe	2	1	17472	1000	1
+loot	brothers-d-aurphe	2	1	17187	1000	1
+loot	brothers-d-aurphe	3	1	14202	1250	1
+loot	brothers-d-aurphe	3	1	14203	1250	1
+loot	brothers-d-aurphe	3	1	14198	1250	1
+loot	brothers-d-aurphe	3	1	14199	1250	1
+loot	brothers-d-aurphe	3	1	14200	1250	1
+loot	brothers-d-aurphe	3	1	14201	1250	1
+loot	brothers-d-aurphe	3	1	14205	1250	1
+loot	brothers-d-aurphe	3	1	14204	1250	1
+loot	brothers-d-aurphe	4	1	481	200	1
+loot	brothers-d-aurphe	4	1	475	200	1
+loot	brothers-d-aurphe	4	1	478	200	1
+loot	brothers-d-aurphe	4	1	477	200	1
+loot	brothers-d-aurphe	4	1	479	200	1
+loot	brothers-d-aurphe	4	1	474	200	1
+loot	brothers-d-aurphe	4	1	480	200	1
+loot	brothers-d-aurphe	4	1	476	200	1
+loot	brothers-d-aurphe	4	1	791	350	1
+loot	brothers-d-aurphe	4	1	801	350	1
+loot	brothers-d-aurphe	4	1	810	350	1
+loot	brothers-d-aurphe	4	1	784	350	1
+loot	brothers-d-aurphe	4	1	802	350	1
+loot	brothers-d-aurphe	4	1	797	350	1
+loot	brothers-d-aurphe	4	1	803	350	1
+loot	brothers-d-aurphe	4	1	805	350	1
+loot	brothers-d-aurphe	4	1	775	350	1
+loot	brothers-d-aurphe	4	1	770	350	1
+loot	brothers-d-aurphe	4	1	772	350	1
+loot	brothers-d-aurphe	4	1	774	350	1
+loot	brothers-d-aurphe	4	1	769	350	1
+loot	brothers-d-aurphe	4	1	773	350	1
+loot	brothers-d-aurphe	4	1	776	350	1
+loot	brothers-d-aurphe	4	1	771	350	1
+loot	brothers-d-aurphe	4	1	702	350	1
+loot	brothers-d-aurphe	4	1	700	350	1
+loot	brothers-d-aurphe	4	1	887	350	1
+loot	brothers-d-aurphe	4	1	654	350	1
+loot	brothers-d-aurphe	4	1	902	350	1
+loot	brothers-d-aurphe	4	1	745	350	1
+loot	brothers-d-aurphe	4	1	653	350	1
+loot	brothers-d-aurphe	4	1	652	350	1
+loot	brothers-d-aurphe	5	1	791	400	1
+loot	brothers-d-aurphe	5	1	801	400	1
+loot	brothers-d-aurphe	5	1	810	400	1
+loot	brothers-d-aurphe	5	1	784	400	1
+loot	brothers-d-aurphe	5	1	802	400	1
+loot	brothers-d-aurphe	5	1	797	400	1
+loot	brothers-d-aurphe	5	1	803	400	1
+loot	brothers-d-aurphe	5	1	805	400	1
+loot	brothers-d-aurphe	5	1	775	400	1
+loot	brothers-d-aurphe	5	1	770	400	1
+loot	brothers-d-aurphe	5	1	772	400	1
+loot	brothers-d-aurphe	5	1	774	400	1
+loot	brothers-d-aurphe	5	1	769	400	1
+loot	brothers-d-aurphe	5	1	773	400	1
+loot	brothers-d-aurphe	5	1	776	400	1
+loot	brothers-d-aurphe	5	1	771	400	1
+loot	brothers-d-aurphe	5	1	702	400	1
+loot	brothers-d-aurphe	5	1	700	400	1
+loot	brothers-d-aurphe	5	1	654	400	1
+loot	brothers-d-aurphe	5	1	745	400	1
+loot	brothers-d-aurphe	5	1	653	400	1
+loot	brothers-d-aurphe	5	1	652	400	1
+loot	brothers-d-aurphe	5	1	902	400	1
+loot	brothers-d-aurphe	5	1	887	400	1
+loot	brothers-d-aurphe	5	1	4173	200	1
+loot	brothers-d-aurphe	5	1	4175	200	1
+loot	brothers-d-aurphe	6	1	4812	3333	1
+loot	brothers-d-aurphe	6	1	5005	3333	1
+loot	brothers-d-aurphe	6	1	4749	3334	1
+fight	celery	206	010ce252	1130	60	15	Celery
+mob	celery	010ce0be	Annihilated Anthony	-402.001	-202.125	400.001	63	63	368	nm
+mob	celery	010ce0bf	Shredded Samson	-394.001	-202.125	400.001	62	62	368	nm
+mob	celery	010ce0c0	Mauled Murdock	-398.001	-202.125	400.001	62	62	368	nm
+mob	celery	010ce0c1	Punctured Percy	-406.001	-202.125	400.001	62	62	368	nm
+loot	celery	1	1	1441	10000	1
+loot	celery	2	1	1442	10000	1
+loot	celery	3	1	830	10000	1
+loot	celery	4	3	829	10000	1
+loot	celery	5	1	14662	2500	1
+loot	celery	5	1	14663	2500	1
+loot	celery	5	1	17841	2500	1
+loot	celery	5	1	18004	2500	1
+loot	celery	6	1	14761	2500	1
+loot	celery	6	1	13691	2500	1
+loot	celery	6	1	13689	2500	1
+loot	celery	6	1	13688	2500	1
+loot	celery	7	1	0	9500	1
+loot	celery	7	1	15185	500	1
+loot	celery	8	1	791	500	1
+loot	celery	8	1	801	500	1
+loot	celery	8	1	654	1000	1
+loot	celery	8	1	702	500	1
+loot	celery	8	1	810	500	1
+loot	celery	8	1	745	500	1
+loot	celery	8	1	4173	500	1
+loot	celery	8	1	784	500	1
+loot	celery	8	1	700	500	1
+loot	celery	8	1	802	500	1
+loot	celery	8	1	653	500	1
+loot	celery	8	1	797	500	1
+loot	celery	8	1	769	500	1
+loot	celery	8	1	652	500	1
+loot	celery	8	1	803	500	1
+loot	celery	8	1	773	500	1
+loot	celery	8	1	776	500	1
+loot	celery	8	1	4175	500	1
+loot	celery	8	1	805	500	1
+fight	demolition-squad	206	010ce252	1130	60	30	Demolition Squad
+mob	demolition-squad	010ce091	Nephiyl Rampartbreacher	-405.001	-202.125	400.001	64	64	703	nm
+mob	demolition-squad	010ce092	Nephiyl Keepcollapser	-395.001	-202.125	400.001	64	64	642	nm
+mob	demolition-squad	010ce093	Nephiyl Moatfiller	-400.001	-202.125	400.001	64	64	640	nm
+mob	demolition-squad	010ce094	Nephiyl Pinnacletosser	-400.001	-202.125	395.001	64	64	707	nm
+loot	demolition-squad	1	1	65535	10000	18000
+loot	demolition-squad	2	1	14833	1250	1
+loot	demolition-squad	2	1	14834	1250	1
+loot	demolition-squad	2	1	14835	1250	1
+loot	demolition-squad	2	1	14836	1250	1
+loot	demolition-squad	2	1	14837	1250	1
+loot	demolition-squad	2	1	14838	1250	1
+loot	demolition-squad	2	1	14839	1250	1
+loot	demolition-squad	2	1	14840	1250	1
+loot	demolition-squad	3	1	481	200	1
+loot	demolition-squad	3	1	475	200	1
+loot	demolition-squad	3	1	478	200	1
+loot	demolition-squad	3	1	477	200	1
+loot	demolition-squad	3	1	479	200	1
+loot	demolition-squad	3	1	474	200	1
+loot	demolition-squad	3	1	480	200	1
+loot	demolition-squad	3	1	476	200	1
+loot	demolition-squad	3	1	791	350	1
+loot	demolition-squad	3	1	801	350	1
+loot	demolition-squad	3	1	810	350	1
+loot	demolition-squad	3	1	784	350	1
+loot	demolition-squad	3	1	802	350	1
+loot	demolition-squad	3	1	797	350	1
+loot	demolition-squad	3	1	803	350	1
+loot	demolition-squad	3	1	805	350	1
+loot	demolition-squad	3	1	775	350	1
+loot	demolition-squad	3	1	770	350	1
+loot	demolition-squad	3	1	772	350	1
+loot	demolition-squad	3	1	774	350	1
+loot	demolition-squad	3	1	769	350	1
+loot	demolition-squad	3	1	773	350	1
+loot	demolition-squad	3	1	776	350	1
+loot	demolition-squad	3	1	771	350	1
+loot	demolition-squad	3	1	702	350	1
+loot	demolition-squad	3	1	700	350	1
+loot	demolition-squad	3	1	887	350	1
+loot	demolition-squad	3	1	654	350	1
+loot	demolition-squad	3	1	902	350	1
+loot	demolition-squad	3	1	745	350	1
+loot	demolition-squad	3	1	653	350	1
+loot	demolition-squad	3	1	652	350	1
+loot	demolition-squad	4	1	791	400	1
+loot	demolition-squad	4	1	801	400	1
+loot	demolition-squad	4	1	810	400	1
+loot	demolition-squad	4	1	784	400	1
+loot	demolition-squad	4	1	802	400	1
+loot	demolition-squad	4	1	797	400	1
+loot	demolition-squad	4	1	803	400	1
+loot	demolition-squad	4	1	805	400	1
+loot	demolition-squad	4	1	775	400	1
+loot	demolition-squad	4	1	770	400	1
+loot	demolition-squad	4	1	772	400	1
+loot	demolition-squad	4	1	774	400	1
+loot	demolition-squad	4	1	769	400	1
+loot	demolition-squad	4	1	773	400	1
+loot	demolition-squad	4	1	776	400	1
+loot	demolition-squad	4	1	771	400	1
+loot	demolition-squad	4	1	702	400	1
+loot	demolition-squad	4	1	700	400	1
+loot	demolition-squad	4	1	654	400	1
+loot	demolition-squad	4	1	745	400	1
+loot	demolition-squad	4	1	653	400	1
+loot	demolition-squad	4	1	652	400	1
+loot	demolition-squad	4	1	902	400	1
+loot	demolition-squad	4	1	887	400	1
+loot	demolition-squad	4	1	4173	200	1
+loot	demolition-squad	4	1	4175	200	1
+loot	demolition-squad	5	1	4812	3333	1
+loot	demolition-squad	5	1	5005	3333	1
+loot	demolition-squad	5	1	4749	3334	1
+fight	idol-thoughts	206	010ce252	1177	50	30	Idol Thoughts
+mob	idol-thoughts	010ce082	Fire Golem	-400.000	-202.125	396.000	50	50	432	nm
+mob	idol-thoughts	010ce083	Water Golem	-396.000	-202.125	400.000	50	50	432	nm
+mob	idol-thoughts	010ce084	Wind Golem	-400.000	-202.125	404.000	50	50	432	nm
+mob	idol-thoughts	010ce085	Earth Golem	-404.000	-202.125	400.000	50	50	432	nm
+loot	idol-thoughts	1	1	65535	10000	12000
+loot	idol-thoughts	2	1	955	10000	1
+loot	idol-thoughts	3	2	644	10000	1
+loot	idol-thoughts	4	1	1441	5000	1
+loot	idol-thoughts	4	1	1442	5000	1
+loot	idol-thoughts	5	1	18175	2500	1
+loot	idol-thoughts	5	1	18177	2500	1
+loot	idol-thoughts	5	1	18174	2500	1
+loot	idol-thoughts	5	1	18176	2500	1
+loot	idol-thoughts	6	1	700	400	1
+loot	idol-thoughts	6	1	702	400	1
+loot	idol-thoughts	6	1	703	400	1
+loot	idol-thoughts	6	1	644	400	1
+loot	idol-thoughts	6	1	737	400	1
+loot	idol-thoughts	6	1	645	400	1
+loot	idol-thoughts	6	1	738	400	1
+loot	idol-thoughts	6	1	653	400	1
+loot	idol-thoughts	6	1	745	400	1
+loot	idol-thoughts	6	1	654	400	1
+loot	idol-thoughts	6	1	746	400	1
+loot	idol-thoughts	6	1	895	400	1
+loot	idol-thoughts	6	1	887	400	1
+loot	idol-thoughts	6	1	902	400	1
+loot	idol-thoughts	6	1	866	400	1
+loot	idol-thoughts	6	1	859	400	1
+loot	idol-thoughts	6	1	1116	400	1
+loot	idol-thoughts	6	1	1122	400	1
+loot	idol-thoughts	6	1	4814	400	1
+loot	idol-thoughts	6	1	4818	400	1
+loot	idol-thoughts	6	1	4621	400	1
+loot	idol-thoughts	6	1	4719	400	1
+loot	idol-thoughts	6	1	4896	400	1
+loot	idol-thoughts	6	1	4902	400	1
+loot	idol-thoughts	6	1	4172	200	1
+loot	idol-thoughts	6	1	4174	200	1

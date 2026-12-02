@@ -31,6 +31,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   from LandSandBoat's data. Examining one while holding the zone's key,
   which its monsters drop, uses the key and gives gil or an item (or the
   map a few coffers hold); it is empty for three minutes after.
+- **Orb battlefields.** Thirty BCNM fights of Waughroon Shrine, Horlais
+  Peak, Balga's Dais, Ghelsba Outpost and Qu'Bia Arena (the Cloudy, Sky,
+  Star, Comet and Moon Orb fights whose monsters have a model and whose
+  script only asks that every monster fall), from LandSandBoat's data:
+  their monsters, time limits and loot. Examining the arena's Burning
+  Circle (Ghelsba Outpost's Hut Door) while holding an orb of one of its
+  fights spends the orb and carries you into the arena; defeating every
+  monster wins and pays the loot, the time limit or falling loses. Either
+  way you are carried back to the entrance once nothing is still
+  fighting you.
 - **Jobs and combat.** 22 jobs (Geomancer and Rune Fencer included) to
   level 99 through the limit-break quests, merits and job points. Melee,
   ranged attacks, magic, weapon skills with skillchains and magic bursts,
@@ -204,6 +214,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   needs its original quest unless the Job quests setting is turned off (a
   job a character already has experience in is kept), and the engine's own routes
   stand in for the avatar pacts (Waking the Beast is not carried).
+- **Orb battlefields.** Nothing supplies the orbs yet: the original sells
+  them for Beastmen's or Kindred's Seals at Shami in Port Jeuno, and the
+  engine has neither that service nor Beastmen's Seals, so the fights can
+  only be entered with an orb given by other means (the tests do). The
+  level cap is shown but not enforced (the engine has no level
+  restriction). There is no trade window or fight menu: where your orbs
+  open several fights at one arena, the first is entered, and each later
+  entry in the session takes the next. The monsters fight as ordinary or
+  notorious engine enemies of their level, without their own special
+  moves, pets or phases; only LandSandBoat's first battlefield area is
+  used, the fight is not saved (a restore or leaving the area ends it,
+  the orb stays spent), no Armoury Crate is drawn, and loot the engine
+  does not carry (366 of 1,599 item rows) is left out. Not carried: the
+  Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs), and 3, 2, 1...,
+  The Final Bout, Royal Jelly, Treasure and Tribulations, An Awful
+  Autopsy, Factory Rejects, Undying Promise, Let Sleeping Dogs Die and Die
+  by the Sword (scripted fights, or monsters without a model). Not played.
 - **Treasure.** A chest or coffer is not drawn (it is examined where it
   stands, like a quest's ???) and stays at one of its original places
   instead of moving after each opening; leaving the area closes an empty

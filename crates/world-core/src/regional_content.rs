@@ -675,16 +675,23 @@ mod tests {
         let quest =
             crate::enemies::Catalog::parse(crate::quest_spawns::enemy_source().unwrap()).unwrap();
         // re871: the sluice foes' troop at 74. re916: and the fishing
-        // monsters' levels (troops, notorious ones) the others do not use.
+        // monsters' levels (troops, notorious ones) the others do not use;
+        // and the orb battlefields' monsters' (`crate::bcnm`) likewise.
         let table = crate::quest_spawns::table().unwrap();
+        let added = |c: crate::quest_spawns::Caller| {
+            matches!(
+                c,
+                crate::quest_spawns::Caller::Fished | crate::quest_spawns::Caller::Orb(_)
+            )
+        };
         let mut fished: Vec<(bool, u8)> = table
             .iter()
-            .filter(|s| s.caller == crate::quest_spawns::Caller::Fished)
+            .filter(|s| added(s.caller))
             .map(|s| (s.troop, s.level()))
             .filter(|k| {
-                !table.iter().any(|o| {
-                    o.caller != crate::quest_spawns::Caller::Fished && (o.troop, o.level()) == *k
-                })
+                !table
+                    .iter()
+                    .any(|o| !added(o.caller) && (o.troop, o.level()) == *k)
             })
             .collect();
         fished.sort_unstable();

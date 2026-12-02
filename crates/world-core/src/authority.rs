@@ -85,6 +85,8 @@ mod abyssea_actions;
 #[path = "authority/abyssea_tests.rs"]
 mod abyssea_tests;
 mod artifact_quest_actions;
+/// Orb battlefields (`crate::bcnm`).
+mod bcnm_actions;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;
@@ -665,6 +667,12 @@ pub struct State {
     /// re842: the open instance battle (`crate::instance_battles`); session
     /// only, never saved: a restore and an arrival elsewhere end it.
     pub instance_battle: Option<crate::instance_battles::Battle>,
+    /// The open orb battlefield (`crate::bcnm`); session only, never saved:
+    /// a restore and a new area end it (its orb stays spent).
+    pub orb_battle: Option<crate::bcnm::Battle>,
+    /// The orb battlefield entered last in this session (`crate::bcnm`'s
+    /// table index); the next entry at that arena takes the next fight.
+    pub orb_last: Option<u8>,
     /// re777: the last owned San d'Oria mission event (`sandoria_events`);
     /// presentation plays it once per serial; transient, never saved.
     pub sandoria_event: Option<crate::sandoria_events::Cue>,
@@ -11330,6 +11338,8 @@ impl Authority {
                 cernunnos: None,
                 halphas: None,
                 instance_battle: None,
+                orb_battle: None,
+                orb_last: None,
                 sandoria_event: None,
                 sandoria_pending: None,
                 resident_talk: None,
@@ -14934,6 +14944,8 @@ impl Authority {
         // re842: an instance's battle its quest has entered (the key spent)
         // stands again after a restore or a Continue inside the instance.
         self.resume_instance_battle();
+        // An ended orb battlefield closes and carries the character out.
+        self.settle_orb_battle();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -14969,6 +14981,8 @@ impl Authority {
             coalition_actions::tick(state);
             // re842: an instance battle's clock and the character's fall.
             instance_actions::tick(state);
+            // An orb battlefield's clock and the character's fall.
+            bcnm_actions::tick(state);
             // The meal's time (`crate::meals`).
             if state.meal.tick() {
                 state.battle.push(
@@ -21118,6 +21132,15 @@ impl Authority {
                             state.maw_event,
                         )
                         && quest_log_actions::talk(state, actor))
+                    // An orb battlefield at an arena's entrance
+                    // (`crate::bcnm`), unless a step just answered here.
+                    || (before
+                        == (
+                            state.battle.entries().len(),
+                            state.battle.entries().back().map(|e| (e.tick, e.kind)),
+                            state.maw_event,
+                        )
+                        && bcnm_actions::talk(state, actor))
                     // A harvesting, excavation, logging or mining point.
                     || helm_actions::examine(state, actor)
             });
@@ -23282,6 +23305,8 @@ impl Authority {
         self.state.halphas = None;
         // re842: nor an instance battle.
         self.state.instance_battle = None;
+        // Nor an orb battlefield (its orb stays spent).
+        self.state.orb_battle = None;
         // re796: auras, the luopan and runes are session-only.
         self.state.expansion = Default::default();
         // re774: a restored session starts a fresh aggression grace.

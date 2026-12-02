@@ -31,6 +31,10 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
     if let Some(up) = super::instance_actions::up(state, id) {
         return up;
     }
+    // An orb battlefield's monsters, while its fight is open.
+    if let Some(up) = super::bcnm_actions::up(state, id) {
+        return up;
+    }
     let log = state.wotg.quests();
     if let Some(s) = crate::quest_spawns::spawn(id) {
         return match s.caller {
@@ -163,7 +167,8 @@ impl Authority {
             // stands at the nearest spot that bears its body
             // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on
             // another's.
-            if crate::instance_battles::Kind::of(s.id).is_some() {
+            if crate::instance_battles::Kind::of(s.id).is_some() || crate::bcnm::of(s.id).is_some()
+            {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;
             }
@@ -455,6 +460,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     // re842: an instance battle's monster counts for its battle.
     if crate::instance_battles::Kind::of(npc).is_some() {
         return super::instance_actions::defeated(state, npc);
+    }
+    // An orb battlefield's monster counts for its fight.
+    if crate::bcnm::of(npc).is_some() {
+        return super::bcnm_actions::defeated(state, npc);
     }
     // re814: a battlefield's monster counts for its mission instead.
     if npc == crate::wotg::GALARHIGG {

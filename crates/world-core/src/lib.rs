@@ -197,6 +197,8 @@ pub mod session_rules;
 pub mod shadowreign;
 pub mod soa;
 pub mod treasure;
+// Orb battlefields (BCNMs) at the arenas' Burning Circles.
+pub mod bcnm;
 // re839: Coalition Assignments (engine-authored).
 pub mod coalition;
 // re876: crafting skills, guild ranks and synthesis.

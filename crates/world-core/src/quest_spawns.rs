@@ -77,6 +77,9 @@ pub enum Caller {
     /// re916: a monster fished up (`crate::fishing::FishMob`): it comes up
     /// before the angler (its `at` is the cast's, set when it is landed).
     Fished,
+    /// An orb battlefield's monster (`crate::bcnm`, the fight's table
+    /// index): up while its fight is open.
+    Orb(u8),
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -210,12 +213,13 @@ fn fished() -> impl Iterator<Item = Spawn> {
     })
 }
 
-/// The parsed table (re916: and the fishing monsters).
+/// The parsed table (re916: and the fishing monsters; and the orb
+/// battlefields' monsters, `crate::bcnm`).
 pub fn table() -> Result<&'static [Spawn], String> {
     static DATA: OnceLock<Result<Vec<Spawn>, String>> = OnceLock::new();
     DATA.get_or_init(|| {
         let mut out = parse(SOURCE)?;
-        for s in fished() {
+        for s in fished().chain(crate::bcnm::spawns()) {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)
                 || s.levels.0 == 0
@@ -223,7 +227,7 @@ pub fn table() -> Result<&'static [Spawn], String> {
                 || s.levels.1 > 99
                 || out.iter().any(|o| o.id == s.id)
             {
-                return Err(format!("fishing monster {:#010x}", s.id));
+                return Err(format!("fishing or battlefield monster {:#010x}", s.id));
             }
             out.push(s);
         }

@@ -889,3 +889,130 @@ entity:010cf004	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e
 entity:010d3001	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Leviathan Prime, the monster of a quest of several steps (quest:5:133; world_core::quest_log); LandSandBoat pool look model 795
 entity:010d3004	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Leviathan Prime, the monster of a quest of several steps (quest:5:148; world_core::quest_log); LandSandBoat pool look model 795
 entity:010411a9	poroggo	1811	ROM4/12/109.DAT	owned	1.00	0e365300c9334e99	medium	Poroggo Casanova, the monster of a quest of several steps (quest:6:67; world_core::quest_log); LandSandBoat pool look model 1811
+# The orb battlefields' monsters (world_core::bcnm, content/lsb/bcnm.tsv; called up as world_core::quest_spawns): each by its
+# entity id, with the rig of its LandSandBoat pool look model (the lsb-model row's, or the owned species row of that model).
+entity:0109003a	bird	445	ROM/5/80.DAT	owned	1.00	650f2d52318d290c	medium	Macha, a monster of the orb battlefield Birds of a Feather (world_core::bcnm); LandSandBoat pool look model 445
+entity:0109003b	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Neman, a monster of the orb battlefield Birds of a Feather (world_core::bcnm); LandSandBoat pool look model 444
+entity:0109003c	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Neman, a monster of the orb battlefield Birds of a Feather (world_core::bcnm); LandSandBoat pool look model 444
+entity:0109002e	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Heavy Metal Crab, a monster of the orb battlefield Crustacean Conundrum (world_core::bcnm); LandSandBoat pool look model 356
+entity:0109002f	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Metal Crab, a monster of the orb battlefield Crustacean Conundrum (world_core::bcnm); LandSandBoat pool look model 356
+entity:01090030	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Metal Crab, a monster of the orb battlefield Crustacean Conundrum (world_core::bcnm); LandSandBoat pool look model 356
+entity:010900a9	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	Yo'Bhu Hideousmask, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 646
+entity:010900aa	quadav	663	ROM/7/10.DAT	owned	1.00	7778a8d9d15bba0a	medium	Zo'Dhu Legslicer, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 663
+entity:010900ab	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	Ka'Nha Jabbertongue, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 661
+entity:010900ac	quadav	650	ROM/6/125.DAT	owned	1.00	e1674c93aa669093	medium	Bi'Fho Jestergrin, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 650
+entity:010900ad	quadav	651	ROM/6/126.DAT	owned	1.00	f5242725ebb0149d	medium	Ku'Tya Hotblood, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 651
+entity:010900ae	quadav	2124	ROM5/6/97.DAT	owned	1.00	604051dfbcbbb38e	medium	Ea'Tho Cruelheart, a monster of the orb battlefield Grimshell Shocktroopers (world_core::bcnm); LandSandBoat pool look model 2124
+entity:01090046	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Metsanneitsyt, a monster of the orb battlefield Grove Guardians (world_core::bcnm); LandSandBoat pool look model 392
+entity:01090047	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Metsanhaltija, a monster of the orb battlefield Grove Guardians (world_core::bcnm); LandSandBoat pool look model 392
+entity:01090048	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Metsanhaltija, a monster of the orb battlefield Grove Guardians (world_core::bcnm); LandSandBoat pool look model 392
+entity:010900ca	sea_monk	353	ROM/5/26.DAT	owned	1.00	15e52b2f74eda55f	medium	Fe'e, a monster of the orb battlefield Up in Arms (world_core::bcnm); LandSandBoat pool look model 353
+entity:01090052	worm	425	ROM/5/65.DAT	owned-stationary	1.00	ed0cb9b65a5e4831	medium	Flayer Franz, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 425
+entity:01090053	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090054	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090055	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090056	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090057	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090058	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090059	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005a	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005b	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005c	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005d	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005e	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0109005f	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090060	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:01090061	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Flesh Eater, a monster of the orb battlefield The Worm's Turn (world_core::bcnm); LandSandBoat pool look model 424
+entity:0108b02e	beetle	409	ROM/5/55.DAT	owned	1.00	bf53450bc1fdaed1	medium	Pilwiz, a monster of the orb battlefield Carapace Combatants (world_core::bcnm); LandSandBoat pool look model 409
+entity:0108b02f	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Bisan, a monster of the orb battlefield Carapace Combatants (world_core::bcnm); LandSandBoat pool look model 408
+entity:0108b088	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Armsmaster Dekbuk, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 614
+entity:0108b089	orc	624	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Longarmed Gottditt, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 624
+entity:0108b08a	orc	628	ROM/6/110.DAT	owned	1.00	343b894076f58651	medium	Keeneyed Aufwuf, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 628
+entity:0108b08b	orc	612	ROM/6/94.DAT	owned	1.00	d4a0c4647a42b54a	medium	Invulnerable Mazzgozz, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 612
+entity:0108b08c	orc	615	ROM/6/97.DAT	owned	1.00	dfb27136d2d3b1c1	medium	Undefeatable Sappdapp, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 615
+entity:0108b08d	orc	613	ROM/6/95.DAT	owned	1.00	072529797d58346d	medium	Mind's-eyed Klugwug, a monster of the orb battlefield Dismemberment Brigade (world_core::bcnm); LandSandBoat pool look model 613
+entity:0108b037	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Huntfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b038	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b039	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03a	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03b	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03c	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03d	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03e	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b03f	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Houndfly, a monster of the orb battlefield Dropping Like Flies (world_core::bcnm); LandSandBoat pool look model 448
+entity:0108b0a3	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Gerjis, a monster of the orb battlefield Eye of the Tiger (world_core::bcnm); LandSandBoat pool look model 308
+entity:0108b07c	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Fighting Sheep, a monster of the orb battlefield Hostile Herbivores (world_core::bcnm); LandSandBoat pool look model 340
+entity:0108b07d	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Fighting Sheep, a monster of the orb battlefield Hostile Herbivores (world_core::bcnm); LandSandBoat pool look model 340
+entity:0108b07e	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Fighting Sheep, a monster of the orb battlefield Hostile Herbivores (world_core::bcnm); LandSandBoat pool look model 340
+entity:0108b022	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Sniper Pugil, a monster of the orb battlefield Shooting Fish (world_core::bcnm); LandSandBoat pool look model 348
+entity:0108b023	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Archer Pugil, a monster of the orb battlefield Shooting Fish (world_core::bcnm); LandSandBoat pool look model 348
+entity:0108b024	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Archer Pugil, a monster of the orb battlefield Shooting Fish (world_core::bcnm); LandSandBoat pool look model 348
+entity:0108b0a9	orcish_warmachine	428	ROM/172/73.DAT	owned	1.00	9f9743ef6061f1f4	medium	Orcish Onager, a monster of the orb battlefield Shots in the Dark (world_core::bcnm); LandSandBoat pool look model 428
+entity:0108b055	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Helltail Harry, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 270
+entity:0108b056	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b057	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b058	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b059	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b05a	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b05b	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b05c	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b070	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Sobbing Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384
+entity:0108b071	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Compound Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384
+entity:0108b072	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Compound Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384
+entity:01092025	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Prune, a monster of the orb battlefield Charming Trio (world_core::bcnm); LandSandBoat pool look model 276
+entity:01092026	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Pepper, a monster of the orb battlefield Charming Trio (world_core::bcnm); LandSandBoat pool look model 276
+entity:01092027	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Phoedme, a monster of the orb battlefield Charming Trio (world_core::bcnm); LandSandBoat pool look model 276
+entity:01092031	crawler	397	ROM/5/51.DAT	owned	1.00	820a7960712cea10	medium	Bitoso, a monster of the orb battlefield Creeping Doom (world_core::bcnm); LandSandBoat pool look model 397
+entity:01092085	yagudo	580	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Voo Tolu the Ghostfist, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 580
+entity:01092086	yagudo	583	ROM/6/72.DAT	owned	1.00	04a4ff76245d1c20	medium	Cuu Doko the Blizzard, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 583
+entity:01092087	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	Zuu Xowu the Darksmoke, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 584
+entity:01092088	yagudo	591	ROM/6/77.DAT	owned	1.00	1069decf78fa9afb	medium	Gii Jaha the Raucous, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 591
+entity:01092089	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	Aa Nawu the Thunderblade, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 598
+entity:0109208a	yagudo	587	ROM/6/74.DAT	owned	1.00	df2c5b03b6a43f78	medium	Yoo Mihi the Haze, a monster of the orb battlefield Divine Punishers (world_core::bcnm); LandSandBoat pool look model 587
+entity:01092037	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:01092038	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir's Wife, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:01092039	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir's Wife, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:0109203a	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir's Wife, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:0109203b	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir's Wife, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:0109203c	dhalmel	332	ROM/5/15.DAT	owned	1.00	684cb43946b2ce20	medium	Nenaunir's Wife, a monster of the orb battlefield Harem Scarem (world_core::bcnm); LandSandBoat pool look model 332
+entity:010920a0	raptor	317	ROM/5/8.DAT	owned	1.00	ede1bcf6ebf08cec	medium	Dromiceiomimus, a monster of the orb battlefield Rapid Raptors (world_core::bcnm); LandSandBoat pool look model 317
+entity:010920a1	raptor	317	ROM/5/8.DAT	owned	1.00	ede1bcf6ebf08cec	medium	Dromiceiomimus, a monster of the orb battlefield Rapid Raptors (world_core::bcnm); LandSandBoat pool look model 317
+entity:01092067	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Opo-opo Monarch, a monster of the orb battlefield Royal Succession (world_core::bcnm); LandSandBoat pool look model 416
+entity:01092068	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Opo-opo Heir, a monster of the orb battlefield Royal Succession (world_core::bcnm); LandSandBoat pool look model 416
+entity:01092069	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Myrmidon Spo-spo, a monster of the orb battlefield Royal Succession (world_core::bcnm); LandSandBoat pool look model 416
+entity:0109206a	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Myrmidon Apu-apu, a monster of the orb battlefield Royal Succession (world_core::bcnm); LandSandBoat pool look model 416
+entity:0109206b	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Myrmidon Epa-epa, a monster of the orb battlefield Royal Succession (world_core::bcnm); LandSandBoat pool look model 416
+entity:0109204c	mandragora	301	ROM/5/0.DAT	owned	1.00	391d4597459d3857	medium	Dvorovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 301
+entity:0109204d	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:0109204e	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:0109204f	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:01092050	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:01092051	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:01092052	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:01092053	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	Domovoi, a monster of the orb battlefield Steamed Sprouts (world_core::bcnm); LandSandBoat pool look model 300
+entity:010920a9	coeurl	367	ROM/5/35.DAT	owned	1.00	c67d680346547a09	medium	Macan Gadangan, a monster of the orb battlefield Wild Wild Whiskers (world_core::bcnm); LandSandBoat pool look model 367
+entity:0108c115	lizard	329	ROM/5/14.DAT	owned	1.00	aab85606083fec3e	medium	Kalamainu, a monster of the orb battlefield Petrifying Pair (world_core::bcnm); LandSandBoat pool look model 329
+entity:0108c116	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Kilioa, a monster of the orb battlefield Petrifying Pair (world_core::bcnm); LandSandBoat pool look model 328
+entity:0108c118	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Toadpillow, a monster of the orb battlefield Toadal Recall (world_core::bcnm); LandSandBoat pool look model 376
+entity:0108c119	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Toadsquab, a monster of the orb battlefield Toadal Recall (world_core::bcnm); LandSandBoat pool look model 376
+entity:0108c11a	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Toadbolster, a monster of the orb battlefield Toadal Recall (world_core::bcnm); LandSandBoat pool look model 376
+entity:0108c11b	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Toadcushion, a monster of the orb battlefield Toadal Recall (world_core::bcnm); LandSandBoat pool look model 376
+entity:0108c111	bat	257	ROM/4/103.DAT	owned	1.00	d94f144da7e8f3d9	medium	Colo-colo, a monster of the orb battlefield Wings of Fury (world_core::bcnm); LandSandBoat pool look model 257
+entity:0108c112	bats	260	ROM/4/104.DAT	owned	1.00	43cbae7c26edaf50	medium	Furies, a monster of the orb battlefield Wings of Fury (world_core::bcnm); LandSandBoat pool look model 260
+entity:0108c113	bats	260	ROM/4/104.DAT	owned	1.00	43cbae7c26edaf50	medium	Furies, a monster of the orb battlefield Wings of Fury (world_core::bcnm); LandSandBoat pool look model 260
+entity:010ce0a0	shadow	533	ROM/6/34.DAT	owned-layered	1.00	7162d7d64b29bb98	medium	Vaicoliaux B D'Aurphe, a monster of the orb battlefield Brothers D'Aurphe (world_core::bcnm); LandSandBoat pool look model 533
+entity:010ce0a1	shadow	538	ROM/6/39.DAT	owned-layered	1.00	262fddb08a25598c	medium	Maldaramet B D'Aurphe, a monster of the orb battlefield Brothers D'Aurphe (world_core::bcnm); LandSandBoat pool look model 538
+entity:010ce0a2	shadow	551	ROM/6/52.DAT	owned-layered	1.00	a8d7c261bcbc4693	medium	Disfaurit B D'Aurphe, a monster of the orb battlefield Brothers D'Aurphe (world_core::bcnm); LandSandBoat pool look model 551
+entity:010ce0a3	shadow	546	ROM/6/47.DAT	owned-layered	1.00	f636c5fa58ad3531	medium	Jeumouque B D'Aurphe, a monster of the orb battlefield Brothers D'Aurphe (world_core::bcnm); LandSandBoat pool look model 546
+entity:010ce0be	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Annihilated Anthony, a monster of the orb battlefield Celery (world_core::bcnm); LandSandBoat pool look model 368
+entity:010ce0bf	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Shredded Samson, a monster of the orb battlefield Celery (world_core::bcnm); LandSandBoat pool look model 368
+entity:010ce0c0	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Mauled Murdock, a monster of the orb battlefield Celery (world_core::bcnm); LandSandBoat pool look model 368
+entity:010ce0c1	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Punctured Percy, a monster of the orb battlefield Celery (world_core::bcnm); LandSandBoat pool look model 368
+entity:010ce091	gigas	703	ROM/7/50.DAT	owned	1.00	ab5bc096ba9f5da9	medium	Nephiyl Rampartbreacher, a monster of the orb battlefield Demolition Squad (world_core::bcnm); LandSandBoat pool look model 703
+entity:010ce092	gigas	642	ROM/97/84.DAT	owned	1.00	b72864242e24d03d	medium	Nephiyl Keepcollapser, a monster of the orb battlefield Demolition Squad (world_core::bcnm); LandSandBoat pool look model 642
+entity:010ce093	gigas	640	ROM/97/82.DAT	owned	1.00	476080f7ed869213	medium	Nephiyl Moatfiller, a monster of the orb battlefield Demolition Squad (world_core::bcnm); LandSandBoat pool look model 640
+entity:010ce094	gigas	707	ROM/7/54.DAT	owned	1.00	7a54bfbd13193fdd	medium	Nephiyl Pinnacletosser, a monster of the orb battlefield Demolition Squad (world_core::bcnm); LandSandBoat pool look model 707
+entity:010ce082	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Fire Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
+entity:010ce083	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Water Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
+entity:010ce084	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Wind Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
+entity:010ce085	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Earth Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
