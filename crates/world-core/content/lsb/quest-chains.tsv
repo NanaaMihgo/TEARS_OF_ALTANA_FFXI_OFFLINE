@@ -1734,11 +1734,9 @@
 # arriving back in the area of its maw ends it, with the key item the count of
 # completed area quests pays (world_core::abyssea::ZONE_REWARDS). The notorious monsters
 # (Briareus, Kukulkan, Glavoid, Sedna, Cirein-croin, Itzpapalotl, Bennu, Resheph and
-# Amphitrite) are called with key items from other notorious monsters, which the engine
-# does not serve: today no area quest can be completed, so the quests that count them
-# (Dawn of Death, Heart of Madness, Champions of Abyssea, Death and Rebirth, The
-# Forbidden Frontier, Scars of Abyssea, Heroes of Abyssea) and those after Dawn of
-# Death wait on that. ENGINE-AUTHORED: First Contact, Tenuous Existence and A Sea Dog's
+# Amphitrite) are called at their ??? with key items from other notorious monsters
+# (world_core::abyssea_nms); Glavoid, Sedna, Cirein-croin and Resheph cannot be reached
+# yet (docs/STATUS.md), so the quests that count more than five area quests wait. ENGINE-AUTHORED: First Contact, Tenuous Existence and A Sea Dog's
 # Summons ask in LandSandBoat for `VanadielHour() >= 18 and VanadielHour() < 5`, which
 # no hour meets; the engine reads the scripts' own notes (between 18:00 and 5:00), as
 # Death and Rebirth's script does. A quest flagged on another's completion is accepted

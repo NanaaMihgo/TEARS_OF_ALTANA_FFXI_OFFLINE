@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 25: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 26: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -244,8 +244,12 @@ pub struct Spawn {
 /// without monsters). 25: the Sea's species whose looks convert since
 /// their engine-authored fits (`asset_cache::creature::Fit`): the Phuabo,
 /// Hpemde, Euvhi, Zdei and Yovra of Al'Taieu, the Grand Palace of Hu'Xzoi
-/// and The Garden of Ru'Hmet (their populations grow).
-pub const REVISION: u8 = 25;
+/// and The Garden of Ru'Hmet (their populations grow). 26: the species of
+/// six Abyssea areas whose looks convert now (Abyssea - Konschtat,
+/// Tahrongi, La Theine, Attohwa, Altepa and Grauberg; the monsters whose
+/// drops call the ???' notorious monsters, `crate::abyssea_nms`; their
+/// populations grow).
+pub const REVISION: u8 = 26;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1421,6 +1425,51 @@ mod quest_spawn_tests {
             let timed =
                 ["Om'yovra", "Ul'yovra", "Qn'zdei", "Mother Globe"].contains(&s.name.as_str());
             assert_eq!(s.condition.notorious(), timed, "{}", s.name);
+        }
+    }
+
+    /// Revision 26 grows six Abyssea areas by the species whose looks
+    /// convert now (the monsters whose drops call the ???' notorious
+    /// monsters, `crate::abyssea_nms`). Every earlier row of the six zones
+    /// stays; no other zone gains one.
+    #[test]
+    fn revision_twenty_six_grows_six_abyssea_areas() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 26).collect();
+        let zones = [15u16, 45, 132, 215, 218, 254];
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!(zones.map(by_zone), [137, 144, 2, 97, 73, 85]);
+        assert_eq!(zones.map(by_zone).iter().sum::<usize>(), rows.len());
+        for zone in zones {
+            assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        assert!(rows.iter().all(|s| (1..=75).contains(&s.level)));
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        // The carriers of the pop items and key items the quests need.
+        for (zone, name, count) in [
+            (15u16, "Mesa Wivre", 11usize),
+            (15, "Deep Eye", 12),
+            (45, "Canyon Eft", 12),
+            (215, "Gullycampa", 16),
+            (215, "Ignis Eruca", 14),
+            (215, "Tunga", 1),
+            (218, "Ouzelum", 1),
+            (254, "Melo Melo", 1),
+        ] {
+            assert_eq!(named(zone, name), count, "{zone} {name}");
+        }
+        for name in ["Tunga", "Ouzelum", "Melo Melo"] {
+            assert!(rows
+                .iter()
+                .filter(|s| s.name == name)
+                .all(|s| s.condition.notorious()));
         }
     }
 

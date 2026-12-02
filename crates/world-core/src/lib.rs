@@ -36,6 +36,8 @@ pub mod absorption;
 pub mod abyssea;
 /// re810: Abyssea's atma and lights.
 pub mod abyssea_atma;
+/// Abyssea's notorious monsters: the ??? and their pops.
+pub mod abyssea_nms;
 pub mod aggro;
 pub mod aht_urhgan_events;
 pub mod ambient_combat;

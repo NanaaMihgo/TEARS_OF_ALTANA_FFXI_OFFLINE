@@ -1183,3 +1183,160 @@ entity:010211ec	aern	1378	ROM3/10/77.DAT	owned+strike-at70	1.00	42365b38a7ba4370
 entity:010b1169	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Steam Cleaner, called by a Detector's fall in Ve'Lugannon Palace (world_core::sky); LandSandBoat pool look model 412 (the rig of row lsb-model:412)
 entity:0108211d	dragon	399	ROM/150/5.DAT	owned	1.00	3b1762aae6c90c72	medium	Seiryu, a god of the Sky called at his ??? in Ru'Aun Gardens (world_core::sky); LandSandBoat pool look model 399
 entity:010b216e	kirin	403	ROM/149/101.DAT	owned	1.00	ac43354663e9f110	medium	Kirin, called at his ??? in The Shrine of Ru'Avitau (world_core::sky); LandSandBoat pool look model 403
+# Abyssea's called notorious monsters (world_core::abyssea_nms; quest_spawns caller `abyssea`): lsb-model rows for
+# the looks no row held yet (each as monster_models probe converts it), then each called monster by its entity id.
+lsb-model:263	flock_bat	263	ROM/152/36.DAT	owned+strike-at30	1.00	9e99f97cce412b7b	medium	LandSandBoat pool look model 263 (flock_bat; Treble Noctules); owned 91-bone rig (export owned+strike-at30, as monster_models probe finds it)
+lsb-model:266	ahriman	266	ROM/249/48.DAT	owned	1.00	524842d1e6885361	medium	LandSandBoat pool look model 266 (ahriman; Arimaspi); owned 60-bone rig
+lsb-model:289	cockatrice	289	ROM/259/11.DAT	owned	1.00	69e36f768258d8e8	medium	LandSandBoat pool look model 289 (cockatrice; Chickcharney); owned 61-bone rig
+lsb-model:321	doomed	321	ROM4/7/116.DAT	owned	1.00	1defc71321634943	medium	LandSandBoat pool look model 321 (doomed; Gaizkin); owned 62-bone rig
+lsb-model:339	roc	339	ROM/259/1.DAT	owned	1.00	b4194534240c21bf	medium	LandSandBoat pool look model 339 (roc; Bennu); owned 84-bone rig
+lsb-model:383	morbol	383	ROM/241/84.DAT	owned	1.00	3fd53fb9316370bb	medium	LandSandBoat pool look model 383 (morbol; Eccentric Eve); owned 85-bone rig
+lsb-model:395	treant	395	ROM/148/69.DAT	owned	1.00	16a39594ded680ed	medium	LandSandBoat pool look model 395 (treant; Siranpa-kamuy, Mielikki); owned 74-bone rig
+lsb-model:405	behemoth	405	ROM/5/53.DAT	owned	1.00	952b60f037c8a5fa	medium	LandSandBoat pool look model 405 (behemoth; Hadhayosh); owned 87-bone rig
+lsb-model:608	black_feathered	608	ROM/258/58.DAT	owned	1.00	b3b19ae826a0ab2d	medium	LandSandBoat pool look model 608 (black_feathered; Smok); owned 106-bone rig
+lsb-model:610	earth_wyrm	610	ROM/249/54.DAT	owned	1.00	ddc8dfd23ec08bdc	medium	LandSandBoat pool look model 610 (earth_wyrm; Dragua); owned 106-bone rig
+lsb-model:611	black_wyrm	611	ROM/146/70.DAT	owned	1.00	1fb399254b6a9836	medium	LandSandBoat pool look model 611 (black_wyrm; Azdaja); owned 106-bone rig
+lsb-model:739	gigas	739	ROM/241/85.DAT	owned	1.00	18583c0632ec80ad	medium	LandSandBoat pool look model 739 (gigas; Briareus); owned 69-bone rig
+lsb-model:1116	weeper	1116	ROM/249/56.DAT	owned	1.00	58c63358eb6484dd	medium	LandSandBoat pool look model 1116 (weeper; Lachrymater); owned 54-bone rig
+lsb-model:1362	uragnite	1362	ROM/259/16.DAT	owned	1.00	e44b869838559127	medium	LandSandBoat pool look model 1362 (uragnite; Amphitrite); owned 68-bone rig
+lsb-model:1366	hippogryph	1366	ROM/266/122.DAT	owned	1.00	ac4cdde44c592388	medium	LandSandBoat pool look model 1366 (hippogryph; Alkonost); owned 119-bone rig
+lsb-model:1794	orthrus	1794	ROM/259/2.DAT	owned	1.00	d458838539b3f19a	medium	LandSandBoat pool look model 1794 (orthrus; Orthrus); owned 113-bone rig
+lsb-model:1797	hydra	1797	ROM/259/3.DAT	owned	1.00	33482b3bff926f8b	medium	LandSandBoat pool look model 1797 (hydra; Alfard); owned 119-bone rig
+lsb-model:1803	wamouracampa	1803	ROM/258/97.DAT	owned-hidden-defeat	1.00	f1f93623e2ffa802	medium	LandSandBoat pool look model 1803 (wamouracampa; Granite Borer); owned 56-bone rig (export owned-hidden-defeat, as monster_models probe finds it)
+lsb-model:2016	peiste	2016	ROM/288/72.DAT	owned	1.00	f8d88269a15cfea1	medium	LandSandBoat pool look model 2016 (peiste; Kukulkan); owned 117-bone rig
+lsb-model:2022	slug	2022	ROM5/5/93.DAT	owned	1.00	ea0076e11535db40	medium	LandSandBoat pool look model 2022 (slug; Berstuk); owned 79-bone rig
+lsb-model:2028	sandworm	2028	ROM/310/39.DAT	owned	1.00	7265e73597d22cc8	medium	LandSandBoat pool look model 2028 (sandworm; Glavoid); owned 72-bone rig
+lsb-model:2029	sandworm	2029	ROM/272/89.DAT	owned	1.00	a4e38e66b32cb8ef	medium	LandSandBoat pool look model 2029 (sandworm; Ulhuadshi); owned 72-bone rig
+lsb-model:2031	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	LandSandBoat pool look model 2031 (pixie; Carabosse, Teugghia); owned 92-bone rig
+lsb-model:2034	gnole	2034	ROM/302/86.DAT	owned	1.00	66742b6efaa567c3	medium	LandSandBoat pool look model 2034 (gnole; Lugarhoo); owned 81-bone rig
+lsb-model:2101	mandragora	2101	ROM/267/111.DAT	owned	1.00	fdb411b710f99b0d	medium	LandSandBoat pool look model 2101 (mandragora; Chloris); owned 33-bone rig
+lsb-model:2207	coeurl	2207	ROM/258/50.DAT	owned	1.00	51417e194c88e304	medium	LandSandBoat pool look model 2207 (coeurl; Maahes); owned 76-bone rig
+lsb-model:2208	eruca	2208	ROM/258/51.DAT	owned	1.00	0550b668b81e077f	medium	LandSandBoat pool look model 2208 (eruca; Blazing Eruca); owned 42-bone rig
+lsb-model:2215	corpselight	2215	ROM/238/91.DAT	owned	1.00	52d4af97af4736d6	medium	LandSandBoat pool look model 2215 (corpselight; Cannered Noz); owned 7-bone rig
+lsb-model:2233	wivre	2233	ROM/267/86.DAT	owned	1.00	3efeb1c48633cbc6	medium	LandSandBoat pool look model 2233 (wivre; Keratyrannos); owned 109-bone rig
+lsb-model:2238	green_poroggo	2238	ROM/265/20.DAT	owned	1.00	0e365300c9334e99	medium	LandSandBoat pool look model 2238 (green_poroggo; Poroggo Dom Juan); owned 98-bone rig
+lsb-model:2245	ajattara	2245	ROM/272/90.DAT	owned	1.00	b55315e164614395	medium	LandSandBoat pool look model 2245 (ajattara; Minaruja); owned 86-bone rig
+lsb-model:2376	adamantoise	2376	ROM/241/86.DAT	owned	1.00	62dd10224ce6fecd	medium	LandSandBoat pool look model 2376 (adamantoise; Lacovie); owned 42-bone rig
+lsb-model:2377	mandragora	2377	ROM/241/87.DAT	owned	1.00	7623fa53d1014e3e	medium	LandSandBoat pool look model 2377 (mandragora; Gancanagh, Nightshade, Bugul Noz); owned 33-bone rig
+lsb-model:2379	tonberry	2379	ROM/241/89.DAT	owned	1.00	fd8d4355a21e74bb	medium	LandSandBoat pool look model 2379 (tonberry; Bloodeye Vileberry); owned 64-bone rig
+lsb-model:2380	clionid	2380	ROM/245/35.DAT	owned	1.00	93c21d911cfb1ef6	medium	LandSandBoat pool look model 2380 (clionid; Halimede); owned 48-bone rig
+lsb-model:2381	limule	2381	ROM/245/36.DAT	owned	1.00	92e6b7335c770f09	medium	LandSandBoat pool look model 2381 (limule; Vetehinen); owned 31-bone rig
+lsb-model:2389	corse	2389	ROM/250/72.DAT	owned	1.00	35dd1718b720ca01	medium	LandSandBoat pool look model 2389 (corse; Titlacauan); owned 106-bone rig
+lsb-model:2392	worm	2392	ROM/250/75.DAT	owned-stationary	1.00	e4f0bfccb26f25cf	medium	LandSandBoat pool look model 2392 (worm; Pallid Percy); owned 24-bone rig (export owned-stationary, as monster_models probe finds it)
+lsb-model:2393	iron_giant	2393	ROM/250/76.DAT	owned	1.00	10d0d48ff2c98b8b	medium	LandSandBoat pool look model 2393 (iron_giant; Ironclad Smiter, Ironclad Sunderer); owned 70-bone rig
+lsb-model:2398	bishop	2398	ROM/258/123.DAT	owned	1.00	0a97f5558ba2c45c	medium	LandSandBoat pool look model 2398 (bishop; Rani); owned 67-bone rig
+lsb-model:2399	bishop	2399	ROM/258/124.DAT	owned	1.00	ee8dfb525768e60a	medium	LandSandBoat pool look model 2399 (bishop; Raja); owned 67-bone rig
+entity:0100f03e	soulflayer	1775	ROM/249/65.DAT	owned	1.00	051677b3dd1182a2	medium	Ashtaerh the Gallvexed, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 1775
+entity:0100f06f	eft	1350	ROM/152/126.DAT	owned	1.00	f7bf68837457c0b2	medium	Sarcophilus, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 1350
+entity:0100f07e	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	medium	Bombadeel, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 296 (the rig of row Goobbue)
+entity:0100f0b5	funguar	2249	ROM/291/56.DAT	owned	1.00	474c047947c9703d	medium	Hexenpilz, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 2249
+entity:0100f0d7	wivre	2233	ROM/267/86.DAT	owned	1.00	3efeb1c48633cbc6	medium	Keratyrannos, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 2233
+entity:0100f0d8	peiste	2016	ROM/288/72.DAT	owned	1.00	f8d88269a15cfea1	medium	Kukulkan, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 2016
+entity:0100f0e5	slug	2021	ROM/207/8.DAT	owned	1.00	ea0076e11535db40	medium	Lentor, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 2021
+entity:0100f0f3	leech	277	ROM/4/114.DAT	owned	1.00	cb331d896257eb7a	medium	Bloodguzzler, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 277
+entity:0100f122	morbol	382	ROM/291/54.DAT	owned	1.00	9f24b64b45e1dbd8	medium	Clingy Clare, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 382
+entity:0100f132	treant	395	ROM/148/69.DAT	owned	1.00	16a39594ded680ed	medium	Siranpa-kamuy, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 395
+entity:0100f143	hippogryph	1366	ROM/266/122.DAT	owned	1.00	ac4cdde44c592388	medium	Alkonost, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 1366
+entity:0100f151	ahriman	266	ROM/249/48.DAT	owned	1.00	524842d1e6885361	medium	Arimaspi, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 266
+entity:0100f15f	morbol	383	ROM/241/84.DAT	owned	1.00	3fd53fb9316370bb	medium	Eccentric Eve, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 383
+entity:0100f179	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Fear Gorta, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 369 (the rig of row Lost Soul)
+entity:0100f19c	tonberry	2379	ROM/241/89.DAT	owned	1.00	fd8d4355a21e74bb	medium	Bloodeye Vileberry, called at its ??? in Abyssea - Konschtat (world_core::abyssea_nms); LandSandBoat pool look model 2379
+entity:0102d17d	clionid	2380	ROM/245/35.DAT	owned	1.00	93c21d911cfb1ef6	medium	Halimede, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2380
+entity:0102d17e	limule	2381	ROM/245/36.DAT	owned	1.00	92e6b7335c770f09	medium	Vetehinen, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2381
+entity:0102d17f	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Ophanim, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 384
+entity:0102d180	corpselight	2215	ROM/238/91.DAT	owned	1.00	52d4af97af4736d6	medium	Cannered Noz, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2215
+entity:0102d181	flock_bat	263	ROM/152/36.DAT	owned+strike-at30	1.00	9e99f97cce412b7b	medium	Treble Noctules, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 263
+entity:0102d182	mandragora	2377	ROM/241/87.DAT	owned	1.00	7623fa53d1014e3e	medium	Gancanagh, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2377
+entity:0102d183	scorpion	2243	ROM/267/87.DAT	owned	1.00	9565b9e2d61813c4	medium	Hedetet, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2243
+entity:0102d184	eft	1349	ROM/152/125.DAT	owned	1.00	46a7be68d7acbcb7	medium	Abas, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 1349
+entity:0102d185	cockatrice	288	ROM/4/121.DAT	owned	1.00	d9053ab8485f8fc8	medium	Alectryon, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 288
+entity:0102d186	coeurl	367	ROM/5/35.DAT	owned	1.00	c67d680346547a09	medium	Tefenet, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 367
+entity:0102d187	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Muscaliet, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 402
+entity:0102d188	weeper	1116	ROM/249/56.DAT	owned	1.00	58c63358eb6484dd	medium	Lachrymater, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 1116
+entity:0102d189	mandragora	2101	ROM/267/111.DAT	owned	1.00	fdb411b710f99b0d	medium	Chloris, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2101
+entity:0102d18a	sandworm	2028	ROM/310/39.DAT	owned	1.00	7265e73597d22cc8	medium	Glavoid, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2028
+entity:0102d18b	adamantoise	2376	ROM/241/86.DAT	owned	1.00	62dd10224ce6fecd	medium	Lacovie, called at its ??? in Abyssea - Tahrongi (world_core::abyssea_nms); LandSandBoat pool look model 2376
+entity:01084222	sheep	341	ROM/249/50.DAT	owned	1.00	fd95de0efa847c28	medium	Dozing Dorian, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 341
+entity:01084223	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Trudging Thomas, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 344
+entity:01084224	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Megantereon, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 308
+entity:01084225	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Adamastor, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 708
+entity:01084226	gigas	642	ROM/97/84.DAT	owned	1.00	b72864242e24d03d	medium	Pantagruel, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 642
+entity:01084227	gigas	643	ROM/97/85.DAT	owned	1.00	4a8cffe03679fbde	medium	Grandgousier, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 643
+entity:01084228	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	La Theine Liege, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 448 (the rig of row Damselfly)
+entity:01084229	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Baba Yaga, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 2030
+entity:0108422a	puk	1744	ROM/249/64.DAT	owned	1.00	3c59339cece10e7e	medium	Nguruvilu, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 1744
+entity:0108422b	green_poroggo	2238	ROM/265/20.DAT	owned	1.00	0e365300c9334e99	medium	Poroggo Dom Juan, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 2238
+entity:0108422c	funguar	2249	ROM/291/56.DAT	owned	1.00	474c047947c9703d	medium	Toppling Tuber, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 2249
+entity:0108422d	gnole	2034	ROM/302/86.DAT	owned	1.00	66742b6efaa567c3	medium	Lugarhoo, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 2034
+entity:0108422e	gigas	739	ROM/241/85.DAT	owned	1.00	18583c0632ec80ad	medium	Briareus, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 739
+entity:0108422f	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Carabosse, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 2031
+entity:01084230	behemoth	405	ROM/5/53.DAT	owned	1.00	952b60f037c8a5fa	medium	Hadhayosh, called at its ??? in Abyssea - La Theine (world_core::abyssea_nms); LandSandBoat pool look model 405
+entity:010d7195	wamouracampa	1803	ROM/258/97.DAT	owned-hidden-defeat	1.00	f1f93623e2ffa802	medium	Granite Borer, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 1803
+entity:010d7196	eruca	2208	ROM/258/51.DAT	owned	1.00	0550b668b81e077f	medium	Blazing Eruca, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2208
+entity:010d7197	worm	2392	ROM/250/75.DAT	owned-stationary	1.00	e4f0bfccb26f25cf	medium	Pallid Percy, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2392
+entity:010d7198	doomed	321	ROM4/7/116.DAT	owned	1.00	1defc71321634943	medium	Gaizkin, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 321
+entity:010d7199	skeleton	1758	ROM/258/94.DAT	owned	1.00	7518997f70dfc231	medium	Kharon, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 1758
+entity:010d719a	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Drekavac, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 369 (the rig of row Lost Soul)
+entity:010d719b	dragon	420	ROM/5/62.DAT	owned	1.00	14b118bcf74157f0	medium	Svarbhanu, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 420
+entity:010d719c	scorpion	2243	ROM/267/87.DAT	owned	1.00	9565b9e2d61813c4	medium	Kampe, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2243
+entity:010d719d	slug	2022	ROM5/5/93.DAT	owned	1.00	ea0076e11535db40	medium	Berstuk, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2022
+entity:010d719e	coeurl	2207	ROM/258/50.DAT	owned	1.00	51417e194c88e304	medium	Maahes, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2207
+entity:010d719f	mandragora	2377	ROM/241/87.DAT	owned	1.00	7623fa53d1014e3e	medium	Nightshade, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2377
+entity:010d71a0	cockatrice	288	ROM/4/121.DAT	owned	1.00	d9053ab8485f8fc8	medium	Wherwetrice, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 288
+entity:010d71a1	treant	395	ROM/148/69.DAT	owned	1.00	16a39594ded680ed	medium	Mielikki, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 395
+entity:010d71a2	black_feathered	608	ROM/258/58.DAT	owned	1.00	b3b19ae826a0ab2d	medium	Smok, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 608
+entity:010d71a3	corse	2389	ROM/250/72.DAT	owned	1.00	35dd1718b720ca01	medium	Titlacauan, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2389
+entity:010d71a4	sandworm	2029	ROM/272/89.DAT	owned	1.00	a4e38e66b32cb8ef	medium	Ulhuadshi, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2029
+entity:010d71a5	wamoura	1808	ROM/258/98.DAT	owned	1.00	79998ad8637569ad	medium	Itzpapalotl, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 1808
+entity:010d71a6	black_feathered	608	ROM/258/58.DAT	owned	1.00	b3b19ae826a0ab2d	medium	Smok, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 608
+entity:010d71a7	corse	2389	ROM/250/72.DAT	owned	1.00	35dd1718b720ca01	medium	Titlacauan, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2389
+entity:010d71a8	sandworm	2029	ROM/272/89.DAT	owned	1.00	a4e38e66b32cb8ef	medium	Ulhuadshi, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2029
+entity:010d71a9	wamoura	1808	ROM/258/98.DAT	owned	1.00	79998ad8637569ad	medium	Itzpapalotl, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 1808
+entity:010d71aa	black_feathered	608	ROM/258/58.DAT	owned	1.00	b3b19ae826a0ab2d	medium	Smok, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 608
+entity:010d71ab	corse	2389	ROM/250/72.DAT	owned	1.00	35dd1718b720ca01	medium	Titlacauan, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2389
+entity:010d71ac	sandworm	2029	ROM/272/89.DAT	owned	1.00	a4e38e66b32cb8ef	medium	Ulhuadshi, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 2029
+entity:010d71ad	wamoura	1808	ROM/258/98.DAT	owned	1.00	79998ad8637569ad	medium	Itzpapalotl, called at its ??? in Abyssea - Attohwa (world_core::abyssea_nms); LandSandBoat pool look model 1808
+entity:010da197	bishop	2398	ROM/258/123.DAT	owned	1.00	0a97f5558ba2c45c	medium	Rani, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2398
+entity:010da198	orthrus	1794	ROM/259/2.DAT	owned	1.00	d458838539b3f19a	medium	Orthrus, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 1794
+entity:010da199	earth_wyrm	610	ROM/249/54.DAT	owned	1.00	ddc8dfd23ec08bdc	medium	Dragua, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 610
+entity:010da19a	roc	339	ROM/259/1.DAT	owned	1.00	b4194534240c21bf	medium	Bennu, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 339
+entity:010da19b	bishop	2398	ROM/258/123.DAT	owned	1.00	0a97f5558ba2c45c	medium	Rani, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2398
+entity:010da19c	orthrus	1794	ROM/259/2.DAT	owned	1.00	d458838539b3f19a	medium	Orthrus, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 1794
+entity:010da19d	earth_wyrm	610	ROM/249/54.DAT	owned	1.00	ddc8dfd23ec08bdc	medium	Dragua, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 610
+entity:010da19e	roc	339	ROM/259/1.DAT	owned	1.00	b4194534240c21bf	medium	Bennu, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 339
+entity:010da19f	bishop	2398	ROM/258/123.DAT	owned	1.00	0a97f5558ba2c45c	medium	Rani, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2398
+entity:010da1a0	orthrus	1794	ROM/259/2.DAT	owned	1.00	d458838539b3f19a	medium	Orthrus, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 1794
+entity:010da1a1	earth_wyrm	610	ROM/249/54.DAT	owned	1.00	ddc8dfd23ec08bdc	medium	Dragua, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 610
+entity:010da1a2	roc	339	ROM/259/1.DAT	owned	1.00	b4194534240c21bf	medium	Bennu, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 339
+entity:010da1a5	iron_giant	2393	ROM/250/76.DAT	owned	1.00	10d0d48ff2c98b8b	medium	Ironclad Smiter, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2393
+entity:010da1a7	cerberus	1793	ROM/250/62.DAT	owned	1.00	c6725ec96bd409de	medium	Amarok, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 1793
+entity:010da1aa	scorpion	2243	ROM/267/87.DAT	owned	1.00	9565b9e2d61813c4	medium	Shaula, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2243
+entity:010da1ab	cactaur	372	ROM/5/38.DAT	owned	1.00	b5a2909192ff2322	medium	Emperador de Altepa, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 372
+entity:010da1ac	doll	305	ROM/5/2.DAT	owned	1.00	b8029a971da26313	medium	Tablilla, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 305
+entity:010da1ae	kirin	403	ROM/149/101.DAT	owned	1.00	ac43354663e9f110	medium	Sharabha, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 403 (the rig of row entity:010b216e)
+entity:010da1b0	puk	1744	ROM/249/64.DAT	owned	1.00	3c59339cece10e7e	medium	Waugyl, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 1744
+entity:010da1b1	cockatrice	289	ROM/259/11.DAT	owned	1.00	69e36f768258d8e8	medium	Chickcharney, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 289
+entity:010da1b2	ladybug	2018	ROM/207/7.DAT	owned	1.00	957905d4233ad090	medium	Vadleany, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2018
+entity:010da1b3	mandragora	2377	ROM/241/87.DAT	owned	1.00	7623fa53d1014e3e	medium	Bugul Noz, called at its ??? in Abyssea - Altepa (world_core::abyssea_nms); LandSandBoat pool look model 2377
+entity:010fe1b9	iron_giant	2393	ROM/250/76.DAT	owned	1.00	10d0d48ff2c98b8b	medium	Ironclad Sunderer, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2393
+entity:010fe1ba	hydra	1796	ROM/250/63.DAT	owned	1.00	d25deedd2b9bd08c	medium	Ningishzida, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1796
+entity:010fe1bb	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Teugghia, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2031
+entity:010fe1bc	goblin	700	ROM/261/44.DAT	owned	1.00	3b05ab72cfce40a2	medium	Bomblix Flamefinger, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 700
+entity:010fe1bd	magic_pot	413	ROM/5/57.DAT	owned	1.00	0ae887a94d46f9c4	medium	Teekesselchen, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 413
+entity:010fe1be	ajattara	2245	ROM/272/90.DAT	owned	1.00	b55315e164614395	medium	Minaruja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2245
+entity:010fe1bf	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Xibalba, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 564
+entity:010fe1c0	pugil	349	ROM/5/24.DAT	owned	1.00	cb03069e19cdda05	medium	Ika-Roa, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 349
+entity:010fe1c1	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Lorelei, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2030
+entity:010fe1c2	goblin	1383	ROM/190/125.DAT	owned	1.00	e48cd9498168c345	medium	Burstrox Powderpate, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1383
+entity:010fe1c3	bishop	2399	ROM/258/124.DAT	owned	1.00	ee8dfb525768e60a	medium	Raja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2399
+entity:010fe1c4	hydra	1797	ROM/259/3.DAT	owned	1.00	33482b3bff926f8b	medium	Alfard, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1797
+entity:010fe1c5	black_wyrm	611	ROM/146/70.DAT	owned	1.00	1fb399254b6a9836	medium	Azdaja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 611
+entity:010fe1c6	uragnite	1362	ROM/259/16.DAT	owned	1.00	e44b869838559127	medium	Amphitrite, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1362
+entity:010fe1c7	bishop	2399	ROM/258/124.DAT	owned	1.00	ee8dfb525768e60a	medium	Raja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2399
+entity:010fe1c8	hydra	1797	ROM/259/3.DAT	owned	1.00	33482b3bff926f8b	medium	Alfard, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1797
+entity:010fe1c9	black_wyrm	611	ROM/146/70.DAT	owned	1.00	1fb399254b6a9836	medium	Azdaja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 611
+entity:010fe1ca	uragnite	1362	ROM/259/16.DAT	owned	1.00	e44b869838559127	medium	Amphitrite, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1362
+entity:010fe1cb	bishop	2399	ROM/258/124.DAT	owned	1.00	ee8dfb525768e60a	medium	Raja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 2399
+entity:010fe1cc	hydra	1797	ROM/259/3.DAT	owned	1.00	33482b3bff926f8b	medium	Alfard, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1797
+entity:010fe1cd	black_wyrm	611	ROM/146/70.DAT	owned	1.00	1fb399254b6a9836	medium	Azdaja, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 611
+entity:010fe1ce	uragnite	1362	ROM/259/16.DAT	owned	1.00	e44b869838559127	medium	Amphitrite, called at its ??? in Abyssea - Grauberg (world_core::abyssea_nms); LandSandBoat pool look model 1362

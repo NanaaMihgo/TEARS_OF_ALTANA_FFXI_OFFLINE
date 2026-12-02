@@ -457,6 +457,8 @@ pub enum Kind {
     Sky(crate::sky::Log),
     /// The Sea's ??? and called monsters (`crate::sea`).
     Sea(crate::sea::Log),
+    /// Abyssea's ??? and called notorious monsters (`crate::abyssea_nms`).
+    AbysseaNm(crate::abyssea_nms::Log),
     /// Dynamis: the unlock, the hourglass, the hour and the ejection
     /// (`crate::dynamis`).
     Dynamis(crate::dynamis::Event),
@@ -1057,6 +1059,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Ascension(log) => log.text(),
             Self::Sky(log) => log.text(),
             Self::Sea(log) => log.text(),
+            Self::AbysseaNm(log) => log.text(),
             Self::Dynamis(event) => event.text(),
             Self::WingsMission(id) => {
                 let name = crate::wotg::mission_name(id).unwrap_or("Wings of the Goddess");

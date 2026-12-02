@@ -56,8 +56,9 @@
 //!   the start and free to warp to. Atma, the Infusionist, the first Lunar
 //!   Abyssite and lights: `crate::abyssea_atma`; AYA1 (save164) beside AYS1.
 //! - **Not served (documented gaps):** the Atma Fabricant (it only
-//!   answers), the notorious monsters' pop items and the Sturdy Pyxis (only
-//!   the notorious monsters the field population carries can be fought),
+//!   answers), the Sturdy Pyxis, the ??? of Abyssea - Misareaux, Vunkerl
+//!   and Uleguerand (LandSandBoat holds no pop data for them; the other six
+//!   areas' ??? call their notorious monsters, `crate::abyssea_nms`),
 //!   the Cruor Prospector's other wares (items, temporary items, key items
 //!   but the first Lunar Abyssite, enhancements), staggers and the golden, silvery and ebon
 //!   lights, what lights do (the Sturdy Pyxis), Dominion operations, the
@@ -70,7 +71,8 @@
 //!   their notorious monster's defeat; each pays the key item of its count
 //!   ([`ZONE_REWARDS`]): the second and third Lunar Abyssites are kept as
 //!   this record's bits, the Ivory Abyssites in the ledger. The notorious
-//!   monsters' pop items are not served, so no area quest ends yet (gap).
+//!   monsters are called at their ??? (`crate::abyssea_nms`); Sedna,
+//!   Cirein-croin and Resheph are not (their areas' ??? are not served).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;

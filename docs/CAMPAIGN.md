@@ -39,7 +39,7 @@ dialogue or script bytes are in the repository.
 | A Crystalline Prophecy | Missions 1-9 on the original events, from Lower Jeuno at level 10: the Seedspall items, the fields' Goblins and their key items, the Seed Mandragoras at Qufim Island (an engine-authored fight), Fei'Yin's Seed Afterglows and the Mark of Seed, Qu'Bia Arena's Seed battlefield, the Hall of the Gods and Lower Delkfutt's Tower; stops at Banishing the Echo, for which LandSandBoat has no script |
 | A Moogle Kupo d'Etat | Missions 1-9 from the Mog House moogle at level 10 (the Mog House steps in engine text, the rest on the original events): the helm key items, the Cardian orbs and confrontation, the chocobo `/dig`, the nine stones; stops at Roar! A Cat Burglar Bares Her Fangs, which LandSandBoat has no script for |
 | A Shantotto Ascension | Missions 1-4 on the original events, from Windurst Walls at level 10: the Sarutabaruta scenes and the Enfeeblement Kit, Trodden Snow, the six Cloisters' primes (quest monsters, without the battlefield) and their counterseals; stops at Enemy of the Empire (I), whose soul plates need a Soultrapper the engine does not have |
-| Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story |
+| Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story; the notorious monsters the ??? of six areas call with their pop items and key items; five of the nine area quests and five more of the quest log's |
 | Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |
 
 ## Engine-authored content

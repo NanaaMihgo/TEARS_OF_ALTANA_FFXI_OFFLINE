@@ -866,6 +866,84 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 26);
     }
 
+    /// Abyssea's notorious monsters (`world_core::abyssea_nms`): each ???
+    /// the engine places is the unique owned row of its id named "???" and
+    /// stands on its area's owned collision (within
+    /// `abyssea_nms::FLOOR_REACH` of its spot); each monster a ??? calls is
+    /// the owned row of its id under its quest spawn name, with floor at its
+    /// spot (the first ??? that calls it). Returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn abyssea_pops_and_called_monsters_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::abyssea_nms as nms;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        let mut wrong = Vec::new();
+        for zone in nms::AREAS {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let mut rows: Vec<(u32, String, glam::Vec3)> = nms::pops()
+                .iter()
+                .filter(|p| p.zone == zone)
+                .map(|p| (p.id, "???".to_owned(), p.spot()))
+                .collect();
+            for s in world_core::quest_spawns::zone_spawns(zone)
+                .filter(|s| s.caller == world_core::quest_spawns::Caller::Abyssea)
+            {
+                rows.push((s.id, s.name.clone(), s.at));
+            }
+            for (id, name, at) in rows {
+                let owned: Vec<_> = names.candidates(id).collect();
+                if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
+                    wrong.push(format!(
+                        "{id:#010x} {name}: {:?}",
+                        owned
+                            .iter()
+                            .map(|o| String::from_utf8_lossy(o.name_bytes).into_owned())
+                            .collect::<Vec<_>>()
+                    ));
+                }
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                if !g.is_some_and(|g| (g.height - at.y).abs() <= nms::FLOOR_REACH) {
+                    wrong.push(format!(
+                        "zone {zone} {name} {id:#010x}: floor {:?}",
+                        g.map(|g| g.height)
+                    ));
+                }
+                checked += 1;
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        // 132 ??? and 114 called monsters.
+        assert_eq!(checked, 246);
+    }
+
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
     /// the unique owned row of its id under its name, and every marker
     /// stands on its zone's owned collision as the authority places it

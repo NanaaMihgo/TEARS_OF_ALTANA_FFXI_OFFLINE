@@ -35,6 +35,10 @@
 //! The Sea's notorious monsters (`sea`, [`Caller::Sea`]): Jailer of
 //! Justice, Jailer of Fortitude and his Kf'ghrah, and the two Ix'aern and
 //! their Qn'aern, called by their ??? (`crate::sea`).
+//!
+//! Abyssea's notorious monsters (`abyssea`, [`Caller::Abyssea`]): those the
+//! ??? of six Abyssea areas call with their pop items or key items
+//! (`crate::abyssea_nms`).
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -45,6 +49,9 @@ pub const SOURCE: &str = include_str!("../content/lsb/quest-spawns.tsv");
 /// Enemy definitions of the quest monsters start here (above the field
 /// level profiles, 7000 + level and 7100 + level).
 const ENEMY_BASE: u32 = 7300;
+/// The highest LandSandBoat level a row may name (Abyssea - Grauberg's
+/// Alfard is 105); the engine level is bound to 75 ([`Spawn::level`]).
+const MAX_LEVEL: u8 = 120;
 /// re842: an instance battle's rank and file (ordinary field level
 /// profiles) at 7200 + level.
 const TROOP_BASE: u32 = 7200;
@@ -102,6 +109,9 @@ pub enum Caller {
     /// A notorious monster of the Sea (`crate::sea`): up while its ??? has
     /// called it.
     Sea,
+    /// A notorious monster of Abyssea (`crate::abyssea_nms`): up while its
+    /// ??? has called it.
+    Abyssea,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -110,6 +120,9 @@ impl Caller {
         }
         if s == "sea" {
             return Some(Self::Sea);
+        }
+        if s == "abyssea" {
+            return Some(Self::Abyssea);
         }
         if let Some(m) = s.strip_prefix("asa:") {
             let m: u8 = m.parse().ok()?;
@@ -227,7 +240,7 @@ fn parse(text: &str) -> Result<Vec<Spawn>, String> {
             || !s.at.is_finite()
             || levels.0 == 0
             || levels.0 > levels.1
-            || levels.1 > 99
+            || levels.1 > MAX_LEVEL
             || out.iter().any(|o| o.id == id)
         {
             return Err(bad());
@@ -264,7 +277,7 @@ pub fn table() -> Result<&'static [Spawn], String> {
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)
                 || s.levels.0 == 0
                 || s.levels.0 > s.levels.1
-                || s.levels.1 > 99
+                || s.levels.1 > MAX_LEVEL
                 || out.iter().any(|o| o.id == s.id)
             {
                 return Err(format!("fishing or battlefield monster {:#010x}", s.id));

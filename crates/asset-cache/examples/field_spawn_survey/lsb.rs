@@ -176,7 +176,11 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// convert (`asset_cache::creature::Fit`: the Sea's Phuabo, Hpemde, Euvhi,
 /// Zdei and Yovra, Ve'Lugannon Palace's Detectors, The Shrine of
 /// Ru'Avitau's Defenders and Mother Globe), every earlier row kept.
-pub const REVISION_ZONES: &[u16] = &[33, 34, 35, 177, 178];
+/// Revision 26: Abyssea - Konschtat, Tahrongi, La Theine, Attohwa, Altepa
+/// and Grauberg again, for the species whose looks convert now (the
+/// monsters whose drops call the ???' notorious monsters,
+/// `world_core::abyssea_nms`), every earlier row kept.
+pub const REVISION_ZONES: &[u16] = &[15, 45, 132, 215, 218, 254];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

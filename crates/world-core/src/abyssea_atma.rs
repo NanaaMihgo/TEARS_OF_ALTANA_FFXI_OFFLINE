@@ -9,12 +9,10 @@
 //!
 //! - **Atma** are key items a notorious monster yields: the character who
 //!   defeats one (the claimer, offline) receives each atma it holds that the
-//!   character lacks (LandSandBoat's `giveNMDrops`). Only the notorious
-//!   monsters the field population carries can be fought (their pop items
-//!   and the Sturdy Pyxis are not served), so five atma can be won today:
-//!   Atma of Calamity (Adze), of the Avaricious Ape (Hanuman), of the
-//!   Scorpion Queen (Hedjedjet), of a Thousand Needles (Cuijatender) and of
-//!   Blighted Breath (Kur).
+//!   character lacks (LandSandBoat's `giveNMDrops`): the field
+//!   notorious monsters (Adze, Hanuman, Hedjedjet, Cuijatender, Kur and the
+//!   others the population places) and the notorious monsters the ??? of
+//!   six areas call (`crate::abyssea_nms`).
 //! - **Infusion.** The Atma Infusionist infuses a held atma for
 //!   [`ATMA_PRICE`] cruor into a free slot; a character has one slot per
 //!   Lunar Abyssite held (LandSandBoat's `getFreeAtmaSlot`), at most three,
@@ -26,8 +24,8 @@
 //! - **Lunar Abyssites.** The first is the Cruor Prospector's ware in the
 //!   Scars of Abyssea areas (Abyssea - Attohwa, Misareaux and Vunkerl) for
 //!   [`LUNAR_PRICE`] cruor; the second and third are rewards of the area
-//!   quests (`crate::abyssea::ZONE_REWARDS`), which cannot be completed
-//!   while their notorious monsters cannot be called (gap).
+//!   quests (`crate::abyssea::ZONE_REWARDS`), paid by the count of area
+//!   quests completed.
 //! - **Effects.** An infused atma's modifiers apply where the engine has the
 //!   stat: STR ... CHR (`State::player_attributes`), attack, accuracy,
 //!   evasion, defense and critical hit rate (`physical::player`). The rest

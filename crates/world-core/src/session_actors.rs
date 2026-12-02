@@ -333,7 +333,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).
-                    || crate::sea::actor(b.area_ordinal, id)))
+                    || crate::sea::actor(b.area_ordinal, id)
+                    // Abyssea's ??? (`crate::abyssea_nms`).
+                    || crate::abyssea_nms::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)
         })
 }
@@ -411,6 +413,10 @@ mod tests {
             crate::sea::GARDEN,
         ] {
             markers.extend(crate::sea::markers(zone).map(|(id, _)| (zone, id)));
+        }
+        // Abyssea's ??? (`crate::abyssea_nms`), in the six areas.
+        for zone in crate::abyssea_nms::AREAS {
+            markers.extend(crate::abyssea_nms::markers(zone).map(|(id, _)| (zone, id)));
         }
         for (zone, id) in markers {
             let area = empty(zone);

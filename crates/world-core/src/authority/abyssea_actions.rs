@@ -848,24 +848,35 @@ pub(super) fn defeat(state: &mut State, npc: u32, kill: atma::Kill) {
     let Some(zone) = state.abyssea_zone().filter(|z| ab::is_abyssea(*z)) else {
         return;
     };
-    let Some(spawn) = crate::field_spawns::spawn(npc).filter(|s| s.zone == zone) else {
-        return;
-    };
+    // A field monster, or a notorious monster a ??? called
+    // (`crate::abyssea_nms`).
+    let (name, notorious) =
+        if let Some(spawn) = crate::field_spawns::spawn(npc).filter(|s| s.zone == zone) {
+            (spawn.name.clone(), spawn.condition.notorious())
+        } else if let Some(spawn) = crate::quest_spawns::spawn(npc)
+            .filter(|s| s.zone == zone && s.caller == crate::quest_spawns::Caller::Abyssea)
+        {
+            (spawn.name.clone(), true)
+        } else {
+            return;
+        };
     let tick = state.clock.ticks();
-    if spawn.condition.notorious() {
-        for a in atma::yields(zone, &spawn.name) {
+    if notorious {
+        for a in atma::yields(zone, &name) {
             if state.abyssea.gain_atma(a.index) {
                 state
                     .battle
                     .push(tick, crate::battle::Kind::Abyssea(ab::Event::Atma(a.index)));
             }
         }
+        // Its key items, one time in five each (`crate::abyssea_nms`).
+        super::abyssea_nm_actions::key_items(state, npc, &name);
     }
     if state.abyssea_visit.is_none_or(|v| v.zone != zone) {
         return;
     }
     let rng = &mut state.tactical.skills;
-    let drop = atma::light_drop(zone, &spawn.name, kill, |n| {
+    let drop = atma::light_drop(zone, &name, kill, |n| {
         (rng.sample_below(u32::from(n.max(1))) + 1) as u8
     });
     if let (Some((light, amount)), Some(visit)) = (drop, state.abyssea_visit.as_mut()) {

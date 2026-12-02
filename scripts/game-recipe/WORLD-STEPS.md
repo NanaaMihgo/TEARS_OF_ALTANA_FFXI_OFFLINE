@@ -32,7 +32,7 @@ Steps that depend on it:
 | `events:events/scenes.providers` | `world.areas` and its rows (run with cwd = the package) |
 | `certify:events/strict-scenes.txt` | everything above, plus `models/`, `models-field/` |
 
-The world group may depend on the event rigs: 214 rows of the catalog's
+The world group may depend on the event rigs: 196 rows of the catalog's
 `*.creatures` files name `events/creatures/<file>`; that folder is step
 `events:events/creatures/`.
 
@@ -46,8 +46,8 @@ The world group may depend on the event rigs: 214 rows of the catalog's
   (one folder; there is no `models-field/` any more, each rig is
   `models/<fingerprint>.creature`) and writes the 179 `<area>.creatures`
   registries (`world-creatures.tsv`). A rig the events group bakes is named by
-  its `events/creatures/<file>` path from `event-creatures.tsv` (153 registry
-  rows, 27 rigs), so this step depends on `events:events/creatures/`.
+  its `events/creatures/<file>` path from `event-creatures.tsv` (196 registry
+  rows, 39 rigs), so this step depends on `events:events/creatures/`.
 - `world:<bundle>` (226 steps, one per `.bin` in column 2 of `world.areas`):
   the bundle baked from its zone file by the steps in `world-bundles.tsv`
   (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a

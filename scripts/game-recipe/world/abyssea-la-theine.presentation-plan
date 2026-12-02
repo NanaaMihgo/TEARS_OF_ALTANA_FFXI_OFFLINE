@@ -293,3 +293,5 @@ FFXI_PRESENTATION_PLAN 1
 0x01084233 creature:ROM/4/112.DAT@owned 1 0
 0x01084234 creature:ROM/5/79.DAT@owned 1 0
 0x01084235 creature:ROM/5/60.DAT@owned 1 0
+0x01084236 creature:events/creatures/2215-corpselight.creature 1 0
+0x01084237 creature:ROM/249/61.DAT@owned-stationary+strike-btl0 1 0

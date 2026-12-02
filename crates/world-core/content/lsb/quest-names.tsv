@@ -9,6 +9,8 @@
 # items quests.tsv rewards; names in title case. The Abyssea areas' quests'
 # rewards (scripts/globals/abyssea.lua `zoneQuestReward`): the Lunar and Ivory
 # Abyssites.
+# Abyssea's notorious monsters (world_core::abyssea_nms): the key items the ??? ask for
+# and the key items xi.abyssea.mob gives (scripts/globals/abyssea.lua).
 # Columns: kind(item|key)  id  name
 item	560	Zeruhn Soot
 item	1015	Sand Bat Fang
@@ -277,3 +279,103 @@ key	1425	Ivory Abyssite of the Reaper
 key	1428	Ivory Abyssite of Guerdon
 key	1440	Lunar Abyssite
 key	1441	Lunar Abyssite
+key	1379	Ivory Abyssite of Sojourn
+key	1380	Scarlet Abyssite of Sojourn
+key	1381	Jade Abyssite of Sojourn
+key	1384	Emerald Abyssite of Sojourn
+key	1388	Viridian Abyssite of Avarice
+key	1392	Crimson Abyssite of Confluence
+key	1395	Jade Abyssite of Expertise
+key	1398	Sapphire Abyssite of Fortune
+key	1399	Emerald Abyssite of Fortune
+key	1402	Vermillion Abyssite of Kismet
+key	1406	Viridian Abyssite of Destiny
+key	1407	Crimson Abyssite of Destiny
+key	1410	Crimson Abyssite of Acumen
+key	1411	Emerald Abyssite of Acumen
+key	1412	Scarlet Abyssite of Lenity
+key	1413	Azure Abyssite of Lenity
+key	1416	Sapphire Abyssite of Lenity
+key	1421	Scarlet Abyssite of Perspicacity
+key	1423	Verm Abyssite of Perspicacity
+key	1424	Azure Abyssite of the Reaper
+key	1426	Indigo Abyssite of the Reaper
+key	1429	Vermillion Abyssite of Guerdon
+key	1431	Sapphire Abyssite of Furtherance
+key	1434	Viridian Abyssite of Merit
+key	1435	Jade Abyssite of Merit
+key	1438	Indigo Abyssite of Merit
+key	1459	Fragrant Treant Petal
+key	1460	Fetid Rafflesia Stalk
+key	1461	Decaying Morbol Tooth
+key	1462	Turbid Slime Oil
+key	1463	Venomous Peiste Claw
+key	1464	Tattered Hippogryph Wing
+key	1465	Cracked Wivre Horn
+key	1466	Mucid Ahriman Eyeball
+key	1467	Twisted Tonberry Crown
+key	1468	Veinous Hecteyes Eyelid
+key	1469	Torn Bat Wing
+key	1470	Gory Scorpion Claw
+key	1471	Mossy Adamantoise Shell
+key	1472	Fat Lined Cockatrice Skin
+key	1473	Sodden Sandworm Husk
+key	1474	Luxuriant Manticore Mane
+key	1475	Sticky Gnat Wing
+key	1476	Overgrown Mandragora Flower
+key	1477	Chipped Sandworm Tooth
+key	1478	Marbled Mutton Chop
+key	1479	Bloodied Saber Tooth
+key	1480	Blood Smeared Gigas Helm
+key	1481	Glittering Pixie Choker
+key	1482	Dented Gigas Shield
+key	1483	Warped Gigas Armband
+key	1484	Severed Gigas Collar
+key	1485	Pellucid Fly Eye
+key	1486	Shimmering Pixie Pinion
+key	1487	Smoldering Crab Shell
+key	1488	Venomous Wamoura Feeler
+key	1489	Bulbous Crawler Cocoon
+key	1490	Distended Chigoe Abdomen
+key	1491	Mucid Worm Segment
+key	1492	Shriveled Hecteyes Stalk
+key	1493	Blotched Doomed Tongue
+key	1494	Cracked Skeleton Clavicle
+key	1495	Writhing Ghost Finger
+key	1496	Rusted Hound Collar
+key	1497	Hollow Dragon Eye
+key	1498	Bloodstained Bugard Fang
+key	1499	Gnarled Lizard Nail
+key	1500	Molted Peiste Skin
+key	1501	Jagged Apkallu Beak
+key	1502	Clipped Bird Wing
+key	1503	Bloodied Bat Fur
+key	1504	Glistening Orobon Liver
+key	1505	Doffed Poroggo Hat
+key	1506	Scalding Ironclad Spike
+key	1507	Blazing Cluster Soul
+key	1508	Ingrown Taurus Nail
+key	1509	Ossified Gargouille Hand
+key	1510	Imbrued Vampyr Fang
+key	1511	Glossy Sea Monk Sucker
+key	1512	Shimmering Pugil Scale
+key	1513	Decayed Dvergr Tooth
+key	1514	Pulsating Soulflayer Beard
+key	1515	Chipped Imps Olifant
+key	1516	Warped Smilodon Choker
+key	1517	Malodorous Marid Fur
+key	1518	Broken Iron Giant Spike
+key	1519	Rusted Chariot Gear
+key	1520	Steaming Cerberus Tongue
+key	1521	Bloodied Dragon Ear
+key	1522	Resplendent Roc Quill
+key	1523	Warped Iron Giant Nail
+key	1524	Dented Chariot Shield
+key	1525	Torn Khimaira Wing
+key	1526	Begrimed Dragon Hide
+key	1527	Decaying Diremite Fang
+key	1528	Shattered Iron Giant Chain
+key	1529	Warped Chariot Plate
+key	1530	Venomous Hydra Fang
+key	1531	Vacant Bugard Eye
+key	1532	Variegated Uragnite Shell

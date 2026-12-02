@@ -59,6 +59,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Sky => super::sky_actions::up(state, id),
             // The Sea's notorious monsters, while called and standing.
             Caller::Sea => super::sea_actions::up(state, id),
+            // Abyssea's notorious monsters, while called and standing.
+            Caller::Abyssea => super::abyssea_nm_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -178,6 +180,10 @@ impl Authority {
             let at = match s.caller {
                 crate::quest_spawns::Caller::Sea => super::sea_actions::spot(state, s.id),
                 crate::quest_spawns::Caller::Sky => super::sky_actions::spot(state, s.id),
+                // Abyssea's beside the ??? that called it.
+                crate::quest_spawns::Caller::Abyssea => {
+                    super::abyssea_nm_actions::spot(state, s.id)
+                }
                 _ => None,
             }
             .unwrap_or(s.at);
@@ -196,6 +202,7 @@ impl Authority {
                 || crate::acp::Foe::of(s.id).is_some()
                 || crate::sky::CALLED.contains(&s.id)
                 || crate::sea::CALLED.contains(&s.id)
+                || s.caller == crate::quest_spawns::Caller::Abyssea
             {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;

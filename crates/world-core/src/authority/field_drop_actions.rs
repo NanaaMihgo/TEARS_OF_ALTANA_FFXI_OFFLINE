@@ -188,6 +188,10 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     if left_out > 0 && crate::sea::CALLED.contains(&id) {
         super::sea_actions::log(state, crate::sea::Log::LeftOut(left_out));
     }
+    // And an Abyssea notorious monster's (`crate::abyssea_nms`).
+    if left_out > 0 && crate::abyssea_nms::called(id) {
+        super::abyssea_nm_actions::log(state, crate::abyssea_nms::Log::LeftOut(left_out));
+    }
 }
 
 /// A scripted drop (outside the drop lists) to the bag or the treasure

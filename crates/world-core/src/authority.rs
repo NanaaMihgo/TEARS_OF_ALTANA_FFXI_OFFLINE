@@ -88,11 +88,17 @@ mod acp_actions;
 mod sky_actions;
 // The Sea's Jailers: their ??? and called monsters (`crate::sea`).
 mod sea_actions;
+// Abyssea's notorious monsters: their ??? and called monsters
+// (`crate::abyssea_nms`).
+mod abyssea_nm_actions;
 // Dynamis: its entry, hour, ejection, hourglass and currency
 // (`crate::dynamis`).
 mod dynamis_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
+#[cfg(test)]
+#[path = "authority/abyssea_nm_tests.rs"]
+mod abyssea_nm_tests;
 #[cfg(test)]
 #[path = "authority/abyssea_quest_tests.rs"]
 mod abyssea_quest_tests;
@@ -628,6 +634,9 @@ pub struct State {
     /// The Sea's called monsters and the Garden's animosity
     /// (`crate::sea`); session only: an arrival or a restore clears them.
     pub sea: crate::sea::Session,
+    /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
+    /// only: an arrival or a restore sends them away.
+    pub abyssea_nms: crate::abyssea_nms::Session,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -11228,6 +11237,8 @@ impl Authority {
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
             .chain(sea_actions::markers(&collision, zone))
+            // Abyssea's ??? (`crate::abyssea_nms`).
+            .chain(abyssea_nm_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11489,6 +11500,7 @@ impl Authority {
                 asa_called: None,
                 sky: Default::default(),
                 sea: Default::default(),
+                abyssea_nms: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -15191,6 +15203,8 @@ impl Authority {
         self.settle_sky();
         // The Sea's calls.
         self.settle_sea();
+        // Abyssea's calls.
+        self.settle_abyssea_nms();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -21462,6 +21476,8 @@ impl Authority {
                     || sky_actions::talk(state, actor)
                     // The Sea's ??? (`crate::sea`).
                     || sea_actions::talk(state, actor)
+                    // Abyssea's ??? (`crate::abyssea_nms`).
+                    || abyssea_nm_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23671,6 +23687,8 @@ impl Authority {
         self.state.sky.arrive();
         // Nor the Sea's.
         self.state.sea.arrive();
+        // Nor Abyssea's.
+        self.state.abyssea_nms.arrive();
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -25343,6 +25361,7 @@ impl Authority {
         self.state.asa_called = None;
         self.state.sky.arrive();
         self.state.sea.arrive();
+        self.state.abyssea_nms.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -25422,6 +25441,8 @@ impl Authority {
         sky_actions::arrive(self.state.as_mut());
         // And the Sea's (`crate::sea`).
         sea_actions::arrive(self.state.as_mut());
+        // And Abyssea's (`crate::abyssea_nms`).
+        abyssea_nm_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -29047,6 +29068,8 @@ fn award_owned_round(
         // The Sea: an Aw'aern may stir the Garden's ???; a called monster
         // falls (`crate::sea`).
         sea_actions::defeated(state, id);
+        // Abyssea: a called notorious monster falls (`crate::abyssea_nms`).
+        abyssea_nm_actions::defeated(state, id);
         // Dynamis: a beastman's ancient currency.
         dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).

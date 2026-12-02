@@ -169,28 +169,65 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Goldstruck Gigas to An Ulcerous Uragnite), The Forbidden Frontier, Scars
   of Abyssea, Heroes of Abyssea, First Contact, An Officer and a Pirate,
   Heart of Madness, Tenuous Existence, Champions of Abyssea, A Sea Dog's
-  Summons and Death and Rebirth. Only their first steps can be taken
-  today: an area quest begins at its area's Cavernous Maw (with a
-  Traverser Stone held), and The Forbidden Frontier, Scars of Abyssea and
-  Heroes of Abyssea begin at Joachim. An area quest ends with its
-  notorious monster's defeat (Briareus, Kukulkan, Glavoid, Sedna,
-  Cirein-croin, Itzpapalotl, Bennu, Resheph, Amphitrite), and those are
-  called with key items from other notorious monsters, which the engine
-  does not serve; so no area quest can be completed yet, and everything
-  that counts them (Dawn of Death needs three, Heart of Madness five,
-  Champions of Abyssea seven, Death and Rebirth nine, the three regional
-  quests their three) and every quest after Dawn of Death waits on that.
+  Summons and Death and Rebirth. An area quest begins at its area's
+  Cavernous Maw (with a Traverser Stone held), and The Forbidden Frontier,
+  Scars of Abyssea and Heroes of Abyssea begin at Joachim. An area quest
+  ends with its notorious monster's defeat (Briareus, Kukulkan, Glavoid,
+  Sedna, Cirein-croin, Itzpapalotl, Bennu, Resheph, Amphitrite), called
+  at its ??? with key items other notorious monsters give
+  (`world_core::abyssea_nms`, below). Five area quests can be completed
+  from the placed monsters: A Goldstruck Gigas (Briareus), To Paste a
+  Peiste (Kukulkan), A Fluttery Fiend (Itzpapalotl), A Beaked Blusterer
+  (Bennu) and An Ulcerous Uragnite (Amphitrite). Megadrile Menace
+  (Glavoid) waits on Muscaliet, whose Resilient Mane drops from the
+  Hieracosphinx, which the engine's LandSandBoat spawn extract does not
+  hold. The Beast of Bastore (Sedna), A Delectable Demon (Cirein-croin)
+  and A Man-eating Mite (Resheph) wait on their areas' ???: LandSandBoat's
+  scripts for Abyssea - Vunkerl, Misareaux and Uleguerand are stubs with
+  no pop data. So Dawn of Death (three area quests), First Contact, An
+  Officer and a Pirate, Heart of Madness (five) and Tenuous Existence can
+  be completed; The Forbidden Frontier, Scars of Abyssea and Heroes of
+  Abyssea (each its region's three), Champions of Abyssea (seven) and the
+  quests after it wait.
   Once an area quest ends, it pays the key item its count earns (the
   second Lunar Abyssite, which gives an atma slot, then six Ivory
   Abyssites, the third Lunar Abyssite and two more Ivory ones). The ???
   of La Theine and the Hall of the Gods steps answer from 18:00 to 5:00
   (the scripts' notes; three of the scripts test an hour no clock
-  reaches). Not carried: Emissaries of God (six caturae notorious
-  monsters, also called with key items), and Beneath a Blood Red Sky, The
+  reaches). Not carried: Emissaries of God (its six caturae include
+  Kutharei and Sippoy of Abyssea - Misareaux and Vunkerl, whose ??? are
+  not served, and it follows Death and Rebirth), and Beneath a Blood Red
+  Sky, The
   Wyrm God and Meanwhile, Back on Abyssea (Abyssea - Empyreal Paradox and
   Shinryu's battlefield are not served). Each of these quests under way
   takes one of the sixteen places the quest log keeps for quests of
   several steps. None of this has been played by a person.
+  Abyssea's notorious monster pops (`world_core::abyssea_nms`,
+  LandSandBoat's ??? scripts and `xi.abyssea.mob` as data): the 132 ??? of
+  Abyssea - Konschtat, Tahrongi, La Theine, Attohwa, Altepa and Grauberg
+  stand at LandSandBoat's spots as undrawn session objects. Examining one
+  while holding its pop item (or its key items) hands it over (or spends
+  them) and calls its notorious monster beside it (no trade window and no
+  confirmation event: engine readings); without them it names what it
+  asks for. The 114 monsters they call are quest monsters at level 75
+  (the engine's bound; 51 of them have no level in LandSandBoat's spawn
+  rows and are given 75, ENGINE-AUTHORED); each pays its LandSandBoat
+  drop list, its atma (the atma system's rule) and each key item of its
+  `xi.abyssea.mob` list one time in five (LandSandBoat's chance without a
+  red stagger, which the engine does not serve); the field notorious
+  monsters of Abyssea give theirs the same way. The pop key items (and
+  the abyssites some monsters give, which have no effect) are kept as
+  quest-log key items. The 38 pop items the engine lacked are bag items
+  now. A call is session state: leaving the area or restoring a save
+  sends the called monsters away. Not served: the staggers and
+  weaknesses, the Sturdy Pyxis and the monsters' fight scripts. Seventeen
+  of the 114 cannot be reached yet, as no placed monster drops their pop
+  items or the key items before them (their carriers have no converted
+  look, no spawn rows or are themselves out of reach): Dozing Dorian,
+  Nguruvilu and Poroggo Dom Juan (La Theine), Clingy Clare, Bloodeye
+  Vileberry and Eccentric Eve (Konschtat), Muscaliet, Chloris, Glavoid and
+  Lacovie (Tahrongi), Kampe (Attohwa), Rani (Altepa), and Alfard, Azdaja,
+  Ningishzida, Raja and Teugghia (Grauberg).
   A Crystalline Prophecy plays its first nine missions and stops at the
   tenth, Banishing the Echo: LandSandBoat has no step for missions 10 to
   12. Gatherer of Light (II)'s confrontation is only stubbed in
@@ -253,11 +290,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Rhapsodies of Vana'diel is not started; The Voracious Resurgence is
   newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (307 of about
+  them, but few of the original town quests can be played yet (317 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
-  rewards left out; Abyssea's twenty carried quests are not in the count,
-  as none can be completed yet: see Story). Fourteen are the ones
+  rewards left out; ten of Abyssea's twenty carried quests are counted,
+  the other ten cannot be completed yet: see Story). Fourteen are the ones
   where talking to a resident begins the quest and bringing that resident
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade
@@ -547,6 +584,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   new species play their TP moves without body motions, and some frontier
   areas have more spawns than the per-area bound. Seekers of Adoulin
   frontier monsters are capped at level 75 for now.
+  Field spawn revision 26 grows six Abyssea areas by the species whose
+  looks convert now, by the same survey (every earlier row unchanged):
+  137 in Abyssea - Konschtat (among them the Mesa Wivre and Deep Eyes),
+  144 in Tahrongi (the Canyon Efts), 2 in La Theine, 97 in Attohwa (the
+  Gullycampa and Ignis Eruca, and Tunga, timed), 73 in Altepa (Ouzelum,
+  timed) and 85 in Grauberg (Melo Melo, timed), with their LandSandBoat
+  drop lists; their drops and key items reach the notorious monsters of
+  five area quests (Story). Saves made in those six areas are grown at
+  start-up. The survey left 359 of their LandSandBoat spawns out for want
+  of a converted look and 22 for want of owned floor.
 - **Endgame.** The level-75 endgame (Dynamis, Limbus, Sky, Sea, Einherjar,
   Salvage) and the level-99 endgame (item levels, Escha, Ambuscade) are
   mostly missing. Dynamis (`world_core::dynamis`, LandSandBoat's
