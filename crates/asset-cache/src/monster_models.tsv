@@ -1076,3 +1076,4 @@ entity:010c9019	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0
 entity:010d1019	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	Titan Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 794
 entity:010ca01c	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	Ramuh Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 798
 entity:010cb028	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	Shiva Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 797
+entity:0104119f	mamool_ja	1609	ROM4/8/5.DAT	assembled-hidden-defeat	1.00	097f74954e591945	medium	Mamool Ja, the monster of a quest of several steps (quest:6:17; world_core::quest_log); LandSandBoat pool look model 1609

@@ -349,6 +349,7 @@
 # scripts/battlefields/Cloister_of_Tides/trial_by_water.lua and trial-size_trial_by_water.lua,
 # scripts/quests/ahtUrhgan/Two_Horn_the_Savage.lua, Saga_of_the_Skyserpent.lua and
 # The_Prince_and_the_Hopper.lua, scripts/quests/crystalWar/The_Lost_Book.lua,
+# scripts/quests/ahtUrhgan/Two_Horn_the_Savage.lua,
 # scripts/quests/outlands/Forge_Your_Destiny.lua,
 # scripts/quests/crystalWar/A_Little_Knowledge.lua,
 # The Holy Crest's NPC scripts (scripts/zones/Port_San_dOria/npcs/Arminibit.lua,
@@ -1703,6 +1704,14 @@
 # Every event was run with event_run (the build's events.cache; Mamook's against a cache
 # baked from the install) and ends (PASS); the two closing reward scenes are not played
 # (above).
+# Two Horn the Savage (written by hand from its script; ENGINE-AUTHORED): its steps in
+# the script's order. Cacaroon's fee of 1,000 gil, traded in LandSandBoat, is a pay
+# row. The Viscous Liquid is the sixth of Mamook's (LandSandBoat's QUEST_LIQUID, at
+# -260 -141); the Mamool Ja it calls stands at LandSandBoat's spot while wanted (level
+# 75, the engine's bound of its 75-83), drawn with its assembled look (1609 on its base
+# rig). Cacaroon's reminder (608) is left out. It pays the Imperial Mythril Piece (2186).
+# Every event was run with event_run (Mamook's on a cache baked from the install) and
+# ends (PASS).
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
 # for in a fixed order, and its Kite Shield (item 12306) is not an item the
@@ -3995,3 +4004,11 @@ step	94	Door_Optistery	145	-	any
 step	99	_qm0	-	-	any
 step	94	Door_Optistery	146	2550x1	any
 step	94	Door_Optistery	147	-	any
+quest	6	17	Two Horn the Savage	0	-	-	0	-	0	-	2186	-
+step	50	Milazahn	594	-	any
+step	50	Cacaroon	595	-	any
+pay	1000
+step	65	Viscous_Liquid	212	-	any
+hunt	65	Mamool_Ja	17043871
+step	65	Viscous_Liquid	213	-	any
+step	50	Milazahn	596	-	any
