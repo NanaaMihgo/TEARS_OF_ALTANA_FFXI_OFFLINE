@@ -256,6 +256,7 @@ pub const LAST_DEEPER: u8 = A_CURSE_FROM_THE_PAST;
 /// re871: Seekers of Adoulin 3-1-2 to 3-3-5.
 /// re907: Teodor's dice game and 3-4-0 to 3-5-3.
 pub mod boom_or_bust;
+pub mod chapter_four;
 pub mod chapter_three;
 pub mod chapter_three_late;
 /// re861: 2-7-1 to 3-1-1's owned events and actors (LandSandBoat's
@@ -439,7 +440,7 @@ pub const CIRDAS_CAVERNS: u16 = 270;
 /// EXP and title are not served).
 pub const FLAVORS_BAYLD: u32 = 300;
 /// The missions in order (a mission never goes back).
-pub const MISSIONS: [u8; 55] = [
+pub const MISSIONS: [u8; 68] = [
     RUMORS_FROM_THE_WEST,
     THE_GEOMAGNETRON,
     ONWARD_TO_ADOULIN,
@@ -499,8 +500,21 @@ pub const MISSIONS: [u8; 55] = [
     chapter_three_late::KUMHAU_THE_FLASHFROST_NAAKUAL,
     chapter_three_late::SOUL_SIPHON,
     chapter_three_late::STONEWALLED,
-    // 3-6-4 (current after 3-6-3; not served yet).
     chapter_three_late::SALVATION,
+    // 3-6-5 to 4-3 (4-3 current after 4-2-4; not served).
+    chapter_four::GLIMMER_OF_PORTENT,
+    chapter_four::INTO_THE_FIRE,
+    chapter_four::MELVIEN_DE_MALECROIX,
+    chapter_four::COURIER_CATASTROPHE,
+    chapter_four::DONE_AND_DELIVERED,
+    chapter_four::MINISTERIAL_WHISPERS,
+    chapter_four::A_DAY_IN_THE_LIFE_OF_A_PIONEER,
+    chapter_four::LIGHTING_THE_WAY,
+    chapter_four::SAJJAKA,
+    chapter_four::STUDYING_UP,
+    chapter_four::A_VOW_OF_TRUTH,
+    chapter_four::DARRCUILN,
+    chapter_four::THE_GATES,
 ];
 /// re835: the missions the SOA1 record itself holds (v116 and earlier
 /// refuse a later one): a later mission is recorded as Life on the
@@ -565,6 +579,19 @@ pub fn mission_name(id: u8) -> Option<&'static str> {
         chapter_three_late::SOUL_SIPHON => "Soul Siphon",
         chapter_three_late::STONEWALLED => "Stonewalled",
         chapter_three_late::SALVATION => "Salvation",
+        chapter_four::GLIMMER_OF_PORTENT => "Glimmer of Portent",
+        chapter_four::INTO_THE_FIRE => "...Into the Fire",
+        chapter_four::MELVIEN_DE_MALECROIX => "Melvien de Malecroix",
+        chapter_four::COURIER_CATASTROPHE => "Courier Catastrophe",
+        chapter_four::DONE_AND_DELIVERED => "Done and Delivered",
+        chapter_four::MINISTERIAL_WHISPERS => "Ministerial Whispers",
+        chapter_four::A_DAY_IN_THE_LIFE_OF_A_PIONEER => "A Day in the Life of a Pioneer",
+        chapter_four::LIGHTING_THE_WAY => "Lighting the Way",
+        chapter_four::SAJJAKA => "Sajjaka",
+        chapter_four::STUDYING_UP => "Studying Up",
+        chapter_four::A_VOW_OF_TRUTH => "A Vow of Truth",
+        chapter_four::DARRCUILN => "Darrcuiln",
+        chapter_four::THE_GATES => "The Gates",
         _ => return None,
     })
 }
@@ -1059,6 +1086,8 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         out.extend(chapter_three::scenes());
         // re907: 3-4-0 to 3-5-3.
         out.extend(chapter_three_late::scenes());
+        // 3-6-4 to 4-2-4.
+        out.extend(chapter_four::scenes());
     }
     out
 }
@@ -1081,6 +1110,8 @@ pub fn later_actor(zone: u16, id: u32) -> bool {
         .iter()
         // re907: and 3-5-0's.
         .chain(chapter_three_late::ACTORS.iter())
+        // And 4-1-1's to 4-2-4's.
+        .chain(chapter_four::ACTORS.iter())
         .any(|a| {
             // re871: chapter 3's, unless placed as a drawn resident.
             (a.0, a.1) == (zone, id) && !crate::lsb_npcs::area_npcs(zone).any(|r| r.id == id)
@@ -1298,6 +1329,9 @@ pub struct Step {
     /// re911: with [`Step::carry`], the record before the step, which an
     /// answer other than [`Step::keeps`] restores (the passage withdrawn).
     pub carry_unless: Option<Record>,
+    /// 4-1-2: the items the step takes (the trade, as Dances with Luopans'
+    /// log).
+    pub take: Option<(crate::inventory::Item, u16)>,
 }
 impl Step {
     fn play(event: u16) -> Self {
@@ -1586,6 +1620,8 @@ impl Record {
         out.extend(self.chapter_three_key_items());
         // re907: 3-5-0's and 3-5-3's.
         out.extend(self.late_key_items());
+        // 3-6-4's and 4-2-4's.
+        out.extend(self.four_key_items());
         out
     }
     /// re847: Yefafa in The Celennia Memorial Library on 2-5-1 (1, its
@@ -2833,6 +2869,8 @@ impl Record {
             // 3-6-3 after its battle (1).
             && !(self.mission == chapter_three_late::STONEWALLED
                 && self.status <= chapter_three_late::STONEWALL_WON)
+            // 4-1-5's must-zone, 4-2's and 4-2-2's way up and back.
+            && !self.four_status_ok()
         {
             return Err("SOA1 mission status out of range".into());
         }
@@ -2888,6 +2926,8 @@ impl Record {
             )
             // re871: 3-1-4's, 3-2-2's and 3-3-5's.
             && !chapter_three::TIMED.contains(&self.mission)
+            // 3-6-5's and 4-1-5's.
+            && !chapter_four::TIMED.contains(&self.mission)
         {
             return Err("SOA1 mission timer out of range".into());
         }
@@ -3242,9 +3282,10 @@ mod tests {
             // Levil's 125 and 126); re855: 8 more (2-5-2 to 2-7); re861: 8 more (2-7-1 to 3-1-1);
             // re871: 26 more (5511, Rala Waterways [U]'s 1000, 3-1-2 to 3-3-5);
             // re907: 13 more (3-4-0 to 3-5-3); re911: 8 more (3-6-0 to 3-6-2);
-            // 3-6-3's 2 (Cirdas Caverns [U]'s 1000, Cirdas Caverns' 30).
+            // 3-6-3's 2 (Cirdas Caverns [U]'s 1000, Cirdas Caverns' 30);
+            // 3-6-4 to 4-2-4's 20 (`chapter_four::scenes`).
             if AREAS.iter().all(|z| crate::warp_network::carried(*z)) {
-                114
+                134
             } else {
                 0
             }
@@ -3671,7 +3712,8 @@ mod tests {
             .collect();
         // re861: and WotG 18-20, 2-7-1 to 3-1-1. re871: 2-7-1's instance and
         // 3-1-2 to 3-3-5. re907: 3-4-0 to 3-6-0. re911: 3-6-1 to 3-6-3.
-        assert_eq!(rows.len(), 92);
+        // And 3-6-4 to 4-2-4's 24.
+        assert_eq!(rows.len(), 116);
         let id = |s: &str| u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap();
         for (at, r) in rows.iter().enumerate() {
             assert_eq!(r.len(), 11, "{r:?}");
@@ -3683,7 +3725,9 @@ mod tests {
             {
                 continue;
             }
-            if r[0] == "soa" && chapter_three::tests::story_row(r) {
+            if r[0] == "soa"
+                && (chapter_four::tests::story_row(r) || chapter_three::tests::story_row(r))
+            {
                 continue;
             }
             let mission: u8 = r[1].parse().unwrap();

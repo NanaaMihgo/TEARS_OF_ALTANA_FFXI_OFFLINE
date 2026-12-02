@@ -35,7 +35,7 @@ dialogue or script bytes are in the repository.
 | Chains of Promathia | The chapters with their areas, teleports and battles; the steps are engine-authored, not yet on the original events |
 | Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |
 | Wings of the Goddess | Missions 1-37, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
-| Seekers of Adoulin | 1-1 to 3-6-3, Waypoints, Children of the Rune, Dances with Luopans |
+| Seekers of Adoulin | 1-1 to 4-2-4, Waypoints, Children of the Rune, Dances with Luopans |
 | A Crystalline Prophecy | Missions 1-9 on the original events, from Lower Jeuno at level 10: the Seedspall items, the fields' Goblins and their key items, the Seed Mandragoras at Qufim Island (an engine-authored fight), Fei'Yin's Seed Afterglows and the Mark of Seed, Qu'Bia Arena's Seed battlefield, the Hall of the Gods and Lower Delkfutt's Tower; stops at Banishing the Echo, for which LandSandBoat has no script |
 | A Moogle Kupo d'Etat | Missions 1-9 from the Mog House moogle at level 10 (the Mog House steps in engine text, the rest on the original events): the helm key items, the Cardian orbs and confrontation, the chocobo `/dig`, the nine stones; stops at Roar! A Cat Burglar Bares Her Fangs, which LandSandBoat has no script for |
 | A Shantotto Ascension | Missions 1-4 on the original events, from Windurst Walls at level 10: the Sarutabaruta scenes and the Enfeeblement Kit, Trodden Snow, the six Cloisters' primes (quest monsters, without the battlefield) and their counterseals; stops at Enemy of the Empire (I), whose soul plates need a Soultrapper the engine does not have |
@@ -60,6 +60,12 @@ LandSandBoat holds, the engine adds its own, marked ENGINE-AUTHORED:
   Marolith and four Gargouille Drudges at LandSandBoat's positions, entered
   from the Hollowed Pathway of Kamihr Drifts (LandSandBoat has no instance
   for the zone). The three allies of the original battle are left out.
+- Seekers of Adoulin 4-1-1 and 4-1-2: Port Storage always asks for the
+  four Locks of Manticore Hair (LandSandBoat picks one of five item sets
+  at random; the other four are not items the engine carries), and
+  speaking to it while carrying them is the trade.
+- A character left on Mount Kamihr with no mission step there is carried
+  back down to Kamihr Drifts.
 - Text stand-ins for the few events missing from the install's banks.
 
 Progress beyond what older builds can read is kept in sidecar files beside

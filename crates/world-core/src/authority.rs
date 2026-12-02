@@ -57362,6 +57362,8 @@ mod scholar_tests;
 #[cfg(test)]
 mod session_rules_tests;
 #[cfg(test)]
+mod soa_four_tests;
+#[cfg(test)]
 mod soa_late_tests;
 mod summoner_actions;
 mod summoner_rewards_actions;

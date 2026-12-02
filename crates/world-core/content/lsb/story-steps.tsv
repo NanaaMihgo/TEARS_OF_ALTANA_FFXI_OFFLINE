@@ -151,3 +151,36 @@ soa	66	267	Hollowed_Pathway	0x0110b189	32	-	0	-	-	option 0: Status 1; setPos 495
 soa	66	270	zone-in	-	29	-	-	-	-	Status 1: Status 2; setPos -210.208 40.218 -447.346 243 Kamihr Drifts
 soa	66	267	zone-in	-	-	-	-	67	-	Status 2: complete (no event)
 soa	67	270	zone-in	-	30	-	-	69	Soul Siphon	Status 1 (set by Cirdas Caverns [U]'s event 1000): complete; setPos -210.208 40.218 -447.346 243 Kamihr Drifts; ENGINE: the battle in Cirdas Caverns [U] (zone 271) and its entry from the Hollowed Pathway (world_core::instance_battles)
+# Seekers of Adoulin 3-6-4 to 4-2-4 (world_core::soa::chapter_four). SOURCE as above:
+# scripts/missions/soa/3_6_4_Salvation.lua to 4_2_4_Darrcuiln.lua and 4_3_0_The_Gates.lua;
+# scripts/enum/item.lua (EFT_SKIN 1623, LOCK_OF_MANTICORE_HAIR 1163, BUFFALO_HORN 1615,
+# SQUARE_OF_MANTICORE_LEATHER 1117, SQUARE_OF_BUFFALO_LEATHER 1629); scripts/enum/title.lua
+# (KNOWER_OF_UNTRUTHS 902); sql/npc_list.sql (Port_Storage 17825965, Kipligg 17826097,
+# Alpine_Trail 17871242, Darkened_Crevice 17895901: ids and spots). Owned rows: Western
+# Adoulin's and Woh Gates' tables one below LandSandBoat's, Kamihr Drifts' three below.
+# 4-3 The Gates completes on Cirdas Caverns [U]'s 1000 (an instance's way out) with no
+# instance, battlefield or foes in LandSandBoat: not served.
+soa	69	267	Crawling_Cave	0x0110b185	33	-	3	70	Soul Siphon	its updates served (options 1-3); option 3: complete, the Soul Siphon taken (KEYITEM_LOST), 3-6-5's Timer the next day
+soa	70	256	Levil	0x01100090	154	256,0,255,0	1	71	-	Timer reached (else 152)
+soa	70	256	Levil	0x01100090	152	-	-	-	-	reminder
+soa	71	256	Kipligg	0x01100130	155	256,932,256	-	72	-	complete
+soa	71	256	Levil	0x01100090	161	-	-	-	-	reminder (to 4-1-3)
+soa	72	256	Kipligg	0x01100130	162	256,1,256	-	-	-	reminder
+soa	72	256	Port_Storage	0x011000ac	156	1623,1163,1615,1117,1629,1163,4	-	73	-	complete; at 85.578 30.5 180.64 (look 52); ENGINE: LandSandBoat picks one of the five sets at random (its TODO); the engine asks for the second, four Locks of Manticore Hair (the only items of the five it carries)
+soa	73	256	Kipligg	0x01100130	162	256	-	-	-	reminder
+soa	73	256	Port_Storage	0x011000ac	167	8,0,5,0	-	74	-	trade (tradeHasExactly) of the set asked for; ENGINE: speaking to it while carrying four Locks of Manticore Hair is the trade
+soa	74	256	Kipligg	0x01100130	157	256,99,3,0	-	75	-	complete
+soa	75	256	Kipligg	0x01100130	163	-	-	-	-	reminder
+soa	75	256	Levil	0x01100090	158	-	-	76	500 bayld	complete; 4-1-5's Timer the next day and must-zone
+soa	76	256	Levil	0x01100090	159	0,0,292,1	-	77	-	zoned since 4-1-4 and Timer reached
+soa	76	256	Levil	0x01100090	164	-	-	-	-	reminder
+soa	77	256	Levil	0x01100090	165	-	-	-	-	reminder (to 4-3)
+soa	77	267	Alpine_Trail	0x0110b187	44	-	1	-	-	option 1: Status 1; setPos 306.42 -0.051 -24.974 199 Mount Kamihr; at -13.48 -1.047 488.863 (look 52)
+soa	77	282	zone-in	-	1	-	-	-	-	Status 1: its update served (option 1); Status 2; setPos -8.495 0.454 487.467 12 Kamihr Drifts
+soa	77	267	zone-in	-	-	-	-	78	Knower of Untruths	Status 2: complete (no event)
+soa	78	284	zone-in	-	5	-	-	79	-	its updates served (options 1, 4); complete
+soa	79	267	Alpine_Trail	0x0110b187	45	-	1	-	-	option 1: Status 1; setPos 306.42 -0.051 -24.974 199 Mount Kamihr; at -13.48 -1.047 488.863 (look 52)
+soa	79	282	zone-in	-	2	-	-	-	-	Status 1: its update served (option 1); Status 2; setPos -8.495 0.454 487.467 12 Kamihr Drifts
+soa	79	267	zone-in	-	-	-	-	80	-	Status 2: complete (no event)
+soa	80	273	zone-in	-	7	-	-	81	-	complete
+soa	81	273	Darkened_Crevice	0x011111dc	8	-	-	82	Tuft of Golden Fur	complete; at 185.752 27.311 240.72 (look 52)

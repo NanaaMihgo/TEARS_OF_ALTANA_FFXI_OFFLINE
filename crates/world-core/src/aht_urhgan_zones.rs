@@ -1266,6 +1266,7 @@ mod tests {
                 + crate::landscapes::PLAIN_AREAS
                 + crate::landscapes::DYNAMIS_AREAS
                 + crate::landscapes::LIMBUS_AREAS
+                + crate::landscapes::SUMMIT_AREAS
         );
         assert_eq!(
             crate::landscapes::VERIFIED[start - 1].area,

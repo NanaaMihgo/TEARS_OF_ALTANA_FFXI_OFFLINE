@@ -603,8 +603,41 @@ pub fn passages() -> Vec<Passage> {
             marker: false,
             feather: false,
         },
+        // Seekers of Adoulin 4-2 and 4-2-2's `setPos` (quest steps, no
+        // markers): Kamihr Drifts' Alpine Trail (44, 45; answer 1) up to
+        // Mount Kamihr, and Mount Kamihr's zone-ins (1, 2) back down.
+        Passage {
+            id: crate::soa::chapter_four::ALPINE_TRAIL,
+            zone: KAMIHR_DRIFTS,
+            name: "Alpine Trail",
+            at: crate::soa::chapter_four::ALPINE_SPOT,
+            arrival: pt(MOUNT_KAMIHR, SUMMIT_ARRIVAL.0, SUMMIT_ARRIVAL.1),
+            index: SUMMIT_PASSAGE_INDEX,
+            marker: false,
+            feather: false,
+        },
+        Passage {
+            id: 0,
+            zone: MOUNT_KAMIHR,
+            name: "Kamihr Drifts",
+            at: SUMMIT_ARRIVAL.0,
+            arrival: pt(KAMIHR_DRIFTS, SUMMIT_BACK.0, SUMMIT_BACK.1),
+            index: SUMMIT_RETURN_INDEX,
+            marker: false,
+            feather: false,
+        },
     ]
 }
+
+/// Seekers of Adoulin 4-2's Mount Kamihr and its `setPos` points
+/// (LandSandBoat's mission scripts; server x, y, z, rotation): the summit
+/// and Kamihr Drifts below the Alpine Trail.
+pub use crate::landscapes::MOUNT_KAMIHR;
+pub const SUMMIT_ARRIVAL: ([f32; 3], u8) = ([306.42, -0.051, -24.974], 199);
+pub const SUMMIT_BACK: ([f32; 3], u8) = ([-8.495, 0.454, 487.467], 12);
+/// Their destination indices (below 3-6-2's).
+pub const SUMMIT_PASSAGE_INDEX: u8 = SECOND_INDEX - 5;
+pub const SUMMIT_RETURN_INDEX: u8 = SECOND_INDEX - 6;
 
 /// re911: Kamihr Drifts (SoA 3-6) and the `setPos` points of 3-6-1 and
 /// 3-6-2 (LandSandBoat's mission scripts; server x, y, z, rotation).

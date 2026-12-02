@@ -62,7 +62,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
-  3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
+  4-2-4, Coalition Assignments, Abyssea's first nine areas, the limit
   breaks, the Crystal War quests, A Crystalline Prophecy's first
   nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
   Ascension's first four. Battlefields and
@@ -144,8 +144,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   is in yet. The Bastok Crystal War route runs to What Price Loyalty; the
   Windurst route stops after Knot Quite There (LandSandBoat has no scripts
   for the quests after it). Missions 46 to 54 also need the Walk of
-  Echoes, which is not built. Seekers of Adoulin stops before 3-6-4,
-  Salvation. Some scenes still have actors without a look or model.
+  Echoes, which is not built. Seekers of Adoulin stops at 4-3, The
+  Gates: LandSandBoat completes it when Cirdas Caverns [U]'s instance
+  is left (event 1000) but has no instance, battlefield or foes for that
+  fight, so nothing opens it. In 4-1-1 LandSandBoat asks at random for
+  one of five item sets (its own placeholder); the engine always asks for
+  the four Locks of Manticore Hair, the only one of the five it carries
+  as an item (ENGINE). The steps from 3-6-4 to 4-2-4 pass their unit and
+  authority tests and their events run to their end headless, with the
+  answers a player gives (the Crawling Cave's 33, Levil's 159 and Mount
+  Kamihr's 2 loop on the default menu answer); they have not been played.
+  Some scenes still have actors without a look or model.
   Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan
   play the original cutscene on some steps only, where the engine plays
   the step in the zone the original plays it in; the other steps stay in
@@ -444,6 +453,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   revision 24) and no people, reached only through their entry markings
   (see Endgame); `viewer --check-areas` passes them over a staged
   catalog, no full build has checked them yet and they have not been
+  played. Mount Kamihr (Seekers of Adoulin 4-2 and 4-2-2) is in the
+  catalog with no people or monsters, reached only by the missions'
+  passage from Kamihr Drifts' Alpine Trail, which its arrival scene
+  carries the character back down; `viewer --check-areas` passes it over
+  a staged catalog, no full build has checked it yet and it has not been
   played.
   Not built yet: the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Of the spells

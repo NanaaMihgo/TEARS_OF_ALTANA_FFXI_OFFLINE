@@ -1557,6 +1557,96 @@ fn the_dusk_entry_rides_after_the_nation_entry() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// A record on Seekers of Adoulin 4-1-5 (A Day in the Life of a Pioneer)
+/// with its must-zone and `Timer` day rides in the dusk entry (the day in
+/// its last two bytes); the furthest story entry holds 3-6-3 at status 0.
+/// Continue gives it back; without the dusk entry the record is the
+/// earlier builds' view.
+#[test]
+fn the_dusk_entry_carries_a_mission_timer() {
+    use world_core::soa::{self, chapter_four as four, chapter_three_late as late};
+    let root = temp_root("dusk-timer");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::Bastok))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    let mut adoulin = soa::Record::coalition_seed(10)
+        .unwrap()
+        .mission_step_seed(four::MINISTERIAL_WHISPERS)
+        .unwrap();
+    let mut log = Vec::new();
+    assert_eq!(
+        adoulin.levil_on(700, &mut log).unwrap().event,
+        four::LEVIL_WHISPERS
+    );
+    assert_eq!(
+        adoulin.dusk_story(),
+        Some([
+            four::A_DAY_IN_THE_LIFE_OF_A_PIONEER,
+            four::MUST_ZONE,
+            0,
+            189,
+            2
+        ])
+    );
+    cp.soa = adoulin;
+    host.restore(cp).unwrap();
+    let held = host.state().soa;
+    assert_eq!(held, adoulin);
+    host.save(&store, camera()).unwrap();
+    let path = host.character_save_path().unwrap().to_owned();
+    let bytes = fs::read(&path).unwrap();
+    let extras = fs::read(crate::extras::path(&path)).unwrap();
+    let kept = crate::extras::decode(&extras, &bytes).unwrap();
+    let r = kept[0].index;
+    let last = kept.last().unwrap();
+    assert_eq!(last.index, crate::extras::DUSK + r);
+    let d = last.story.unwrap();
+    assert!(d[..4].iter().all(|b| *b == 0));
+    assert_eq!(
+        d[4..9],
+        [
+            four::A_DAY_IN_THE_LIFE_OF_A_PIONEER,
+            four::MUST_ZONE,
+            0,
+            189,
+            2
+        ]
+    );
+    let furthest = kept
+        .iter()
+        .find(|k| k.index == crate::extras::FURTHEST + r)
+        .unwrap()
+        .story
+        .unwrap();
+    assert_eq!(furthest[..5], [late::STONEWALLED, 0, 0, 0, 0]);
+    drop(host);
+    drop(entry);
+    let reload = |sidecar: &[u8]| {
+        fs::write(crate::extras::path(&path), sidecar).unwrap();
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+        host.continue_character(&mut entry).unwrap();
+        host.state().soa
+    };
+    assert_eq!(reload(&extras), held);
+    // Without the dusk entry: 3-6-3 at status 0.
+    let mut older = extras[..extras.len() - 8].to_vec();
+    older.truncate(older.len() - (3 + crate::extras::STORY_SIZE));
+    let n = u16::from_le_bytes([older[28], older[29]]) - 1;
+    older[28..30].copy_from_slice(&n.to_le_bytes());
+    let check = save::fingerprint(&older);
+    older.extend_from_slice(&check.to_le_bytes());
+    let s = reload(&older);
+    assert_eq!((s.mission(), s.status()), (late::STONEWALLED, 0));
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// A save made in an area before its field spawns were added (field spawn
 /// revision 18: here The Sanctuary of Zi'Tah, spawn-only before) is refused
 /// by the grown area as it is; the journal's field spawn upgrade (which the

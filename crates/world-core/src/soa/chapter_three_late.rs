@@ -49,8 +49,8 @@
 //!   Siphon and carries the character back to Kamihr Drifts. A lost battle
 //!   returns to the Hollowed Pathway, which leads in again. Levil's 152
 //!   meanwhile.
-//! - **3-6-4 Salvation** is then current and stops (Kamihr Drifts'
-//!   Crawling Cave 33 with its replies is not served yet).
+//! - **3-6-4 Salvation** is then current: [`super::chapter_four`] serves it
+//!   and the missions after it.
 //!
 //! LandSandBoat's Masad plays 153 at once for a character holding the key
 //! item Card: Jailer Teodor; nothing in LandSandBoat (or the engine) gives
@@ -61,8 +61,9 @@
 //! `Status`), the flags below and a zero day. Older builds keep 3-4-0 at
 //! status 0 (the further story entry's cap, [`LAST_FURTHER`]). Progress
 //! past 3-6-3 at status 0 rides in `.extras`' dusk entry
-//! ([`Record::dusk_story`]); the furthest story entry then holds 3-6-3 at
-//! status 0 ([`LAST_FURTHEST`]).
+//! ([`Record::dusk_story`]; its last two bytes hold 3-6-5's and 4-1-5's
+//! `Timer` day); the furthest story entry then holds 3-6-3 at status 0
+//! ([`LAST_FURTHEST`]).
 use super::chapter_three::{CLEAR_SKIES, THE_MAN_IN_BLACK};
 use super::*;
 
@@ -465,10 +466,18 @@ impl Record {
     /// `.extras`' dusk entry: the mission, its status and the flags, when
     /// past what the furthest story entry holds for older builds (a
     /// mission past 3-6-3, or that one past status 0).
+    /// The last two bytes: 3-6-5's and 4-1-5's `Timer` day
+    /// (`chapter_four::TIMED`), else zero.
     pub fn dusk_story(self) -> Option<[u8; 5]> {
         let past = order(self.mission) > order(LAST_FURTHEST)
             || (self.mission == LAST_FURTHEST && self.status != 0);
-        past.then_some([self.mission, self.status, self.xflags4, 0, 0])
+        let d = if super::chapter_four::TIMED.contains(&self.mission) {
+            self.mday
+        } else {
+            0
+        }
+        .to_le_bytes();
+        past.then_some([self.mission, self.status, self.xflags4, d[0], d[1]])
     }
     /// The record with its dusk story applied: only onto 3-6-3 at status 0
     /// without a flag (as the furthest story entry holds a later state)
@@ -478,13 +487,11 @@ impl Record {
         {
             return self;
         }
-        if b[3..] != [0, 0] {
-            return self;
-        }
         let r = Self {
             mission: b[0],
             status: b[1],
             xflags4: b[2],
+            mday: u16::from_le_bytes([b[3], b[4]]),
             ..self
         };
         if r.dusk_story() == Some(b) && r.validate().is_ok() {
@@ -543,7 +550,9 @@ impl Record {
             let ok = (self.mission == TO_THE_VICTOR && self.status <= AFTER_LOSS)
                 || (matches!(self.mission, KUMHAU_THE_FLASHFROST_NAAKUAL | SOUL_SIPHON)
                     && self.status <= BACK)
-                || (self.mission == STONEWALLED && self.status <= STONEWALL_WON);
+                || (self.mission == STONEWALLED && self.status <= STONEWALL_WON)
+                // 4-1-5's must-zone, 4-2's and 4-2-2's way up and back.
+                || self.four_status_ok();
             if !ok {
                 return Err("SOA1 late status out of range".into());
             }

@@ -23,8 +23,8 @@ state and gaps: [STATUS.md](STATUS.md).
    quests of each nation (Chasing Shadows and Face of the Future for San
    d'Oria, The Truth Lies Hid and Bonds of Mythril for Bastok), then the
    Walk of Echoes for missions 46 to 54; the Windurst route past Knot
-   Quite There; Seekers of Adoulin from 3-6-4 (Salvation) and the later
-   frontier areas; A Moogle Kupo d'Etat from mission 10 (Roar!, which
+   Quite There; Seekers of Adoulin from 4-3 (The Gates, whose fight
+   LandSandBoat does not script) and the later frontier areas; A Moogle Kupo d'Etat from mission 10 (Roar!, which
    LandSandBoat has no script for); A Shantotto Ascension from mission 5
    (Enemy of the Empire (I) needs the Soultrapper and soul plates); scene
    actors that still lack a look.
@@ -91,7 +91,7 @@ early phases are done:
 | 4 | Job points and gifts | Done |
 | 5 | Wings of the Goddess and the [S] world | Missions 1-37 and most [S] areas; the rest in progress |
 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
-| 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-3 |
+| 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 4-2-4 |
 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs the Soultrapper and soul plates) |
 | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |

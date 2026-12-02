@@ -121,6 +121,9 @@ fn later_actors(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                 .iter()
                 // re907: and 3-5-0's Signs of a Struggle.
                 .chain(soa::chapter_three_late::ACTORS.iter())
+                // And 4-1-1's Port Storage, 4-2's Alpine Trail and 4-2-4's
+                // Darkened Crevice.
+                .chain(soa::chapter_four::ACTORS.iter())
                 .filter(|a| !crate::lsb_npcs::area_npcs(a.0).any(|r| r.id == a.1)),
         )
         .filter(|a| a.0 == zone)
@@ -140,6 +143,8 @@ fn later_actors(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                         soa::chapter_three::text::BEACON.into()
                     } else if *id == soa::chapter_three::BOARDING_HOUSE {
                         soa::chapter_three::text::DOOR.into()
+                    } else if let Some(page) = soa::chapter_four::page(*id) {
+                        page.into()
                     } else if *id == soa::chapter_three_late::SIGNS_OF_A_STRUGGLE {
                         soa::chapter_three_late::text::SIGNS.into()
                     } else if matches!(
@@ -331,7 +336,10 @@ pub(super) fn actor(zone: u16, id: u32) -> bool {
         || soa::chapter_three::ACTORS
             .iter()
             .chain(soa::chapter_three_late::ACTORS.iter())
+            .chain(soa::chapter_four::ACTORS.iter())
             .any(|a| (a.0, a.1) == (zone, id))
+        // 4-1 to 4-1-4's Kipligg (a resident of Western Adoulin).
+        || (zone, id) == (soa::WESTERN_ADOULIN, soa::chapter_four::KIPLIGG)
 }
 
 /// re835: Eastern Adoulin's trigger area 1 (mission 2-1-2, The Heirloom):
@@ -753,9 +761,27 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             soa::chapter_three::ELMRIC => record.elmric(&mut events),
             // re907: 3-5-0.
             soa::chapter_three_late::SIGNS_OF_A_STRUGGLE => record.signs_of_a_struggle(&mut events),
-            // re911: 3-6-1 and 3-6-2 in Kamihr Drifts.
-            soa::chapter_three_late::CRAWLING_CAVE => record.crawling_cave(),
+            // re911: 3-6-1 and 3-6-2 in Kamihr Drifts; 3-6-4's 33 (its
+            // answer read back).
+            soa::chapter_three_late::CRAWLING_CAVE => record.crawling_cave().or_else(|| {
+                record
+                    .crawling_cave_four(crate::crystal_war::vanadiel_day(state.clock), &mut events)
+            }),
             soa::chapter_three_late::HOLLOWED_PATHWAY => record.hollowed_pathway(),
+            // 4-1 to 4-2-4.
+            soa::chapter_four::KIPLIGG => record.kipligg(&mut events),
+            soa::chapter_four::PORT_STORAGE => {
+                let (item, _) = soa::chapter_four::HAIR_SET;
+                match record.port_storage(state.inventory.count(item), &mut events) {
+                    Ok(step) => step,
+                    Err(text) => {
+                        page = Some(text.into());
+                        None
+                    }
+                }
+            }
+            soa::chapter_four::ALPINE_TRAIL => record.alpine_trail(),
+            soa::chapter_four::DARKENED_CREVICE => record.darkened_crevice(&mut events),
             _ => Some(record.octavien(level, &mut events)),
         }
     };
@@ -826,6 +852,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         if step.rune_reward {
             rune_reward(state, &mut events);
         }
+        // 4-1-2's trade.
+        if let Some((item, n)) = step.take {
+            state.inventory.remove(item, n);
+        }
         // re817: Dances with Luopans' Petrified Log and reward.
         if step.take_log {
             state
@@ -845,8 +875,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             super::instance_actions::open(state, crate::instance_battles::Kind::Sluices);
         }
         // re911: LandSandBoat's `setPos` after the event (3-6-1's Crawling
-        // Cave; 3-6-2's Hollowed Pathway on its kept answer, another
-        // restores the record and withdraws the passage).
+        // Cave; 3-6-2's Hollowed Pathway and 4-2's Alpine Trail on their
+        // kept answer, another restores the record and withdraws the
+        // passage).
         if let Some(index) = step.carry {
             carry(state, index, actor);
             if let Some(before) = step.carry_unless {

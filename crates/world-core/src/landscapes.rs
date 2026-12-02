@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 226] = [
+pub const VERIFIED: [Landscape; 227] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1429,6 +1429,15 @@ pub const VERIFIED: [Landscape; 226] = [
         scene: APOLLYON_SCENE,
         source: "ROM3/5/1.DAT",
     },
+    // Seekers of Adoulin 4-2's Mount Kamihr (282, FTABLE slot 83917,
+    // `ROM/315/102.DAT`; 25,397 collision triangles): the summit the
+    // missions' `setPos` carries the character to from Kamihr Drifts'
+    // Alpine Trail and back (`gate_passages`); no zone lines. Plain bake.
+    Landscape {
+        area: MOUNT_KAMIHR,
+        scene: MOUNT_KAMIHR_SCENE,
+        source: "ROM/315/102.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1824,6 +1833,10 @@ pub const TEMENOS: u16 = 37;
 pub const TEMENOS_SCENE: u64 = 0x22d70fa939f51901;
 pub const APOLLYON: u16 = 38;
 pub const APOLLYON_SCENE: u64 = 0x3e69bbcdcbc6747f;
+/// Seekers of Adoulin 4-2's summit (`crate::soa::chapter_four`).
+pub const SUMMIT_AREAS: usize = 1;
+pub const MOUNT_KAMIHR: u16 = 282;
+pub const MOUNT_KAMIHR_SCENE: u64 = 0xd4b3088a43197e54;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1856,7 +1869,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 226);
+        assert_eq!(VERIFIED.len(), 227);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2258,6 +2271,7 @@ mod tests {
                 + PLAIN_AREAS
                 + DYNAMIS_AREAS
                 + LIMBUS_AREAS
+                + SUMMIT_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

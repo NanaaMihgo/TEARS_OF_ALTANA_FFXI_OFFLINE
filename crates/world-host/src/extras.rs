@@ -110,8 +110,8 @@
 //!   mission, status and variables in bytes 0-3
 //!   (`world_core::wotg::Progress::dusk_story`: a mission past Darkness
 //!   Descends, or that one past status 0) and the SoA mission, status,
-//!   late flags and a zero day in bytes 4-8
-//!   (`world_core::soa::Record::dusk_story`: a mission past 3-6-3
+//!   late flags and a day in bytes 4-8 (zero, or the `Timer` day of 3-6-5
+//!   and 4-1-5; `world_core::soa::Record::dusk_story`: a mission past 3-6-3
 //!   Stonewalled, or that one past status 0), the rest zero. The nation
 //!   entry then holds Darkness Descends at status 0 and the furthest story
 //!   entry 3-6-3 at status 0, which the earlier builds validate and apply.

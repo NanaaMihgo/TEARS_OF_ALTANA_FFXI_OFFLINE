@@ -267,7 +267,7 @@ impl Record {
             CLEAR_SKIES => Some(Step::play(LEVIL_SPIRITS)),
             THE_MAN_IN_BLACK => Some(Step::play(LEVIL_MAN_IN_BLACK)),
             // re907: 3-4-1 to 3-6-0.
-            _ => self.levil_late(log),
+            _ => self.levil_late(log).or_else(|| self.levil_four(today, log)),
         }
     }
     /// The zone-ins: The Celennia Memorial Library's 2 (3-2-0; its answer
@@ -302,7 +302,9 @@ impl Record {
                 Some(Step::play(CEIZAK_FAVORS))
             }
             // re907: 3-4-3's library zone-in 4.
-            _ => self.arrive_late(zone, log),
+            _ => self
+                .arrive_late(zone, log)
+                .or_else(|| self.arrive_four(zone, log)),
         }
     }
     /// Elmric in Ceizak Battlegrounds: 23 completes 3-3-1; 24 on 3-3-2.

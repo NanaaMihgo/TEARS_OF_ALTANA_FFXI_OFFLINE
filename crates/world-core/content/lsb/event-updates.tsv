@@ -10,7 +10,9 @@
 # (5511's onEventUpdate: options 843 and 4939, updateEvent(258, 8, 0, 1, 0,
 # 0, 0, 1) and (258, 8, 0, 1, 0, 0, 0, 8)); scripts/missions/soa/
 # 3_2_0_The_Princesss_Dilemma.lua (Celennia Memorial Library 2's
-# onEventUpdate: options 1-4).
+# onEventUpdate: options 1-4); 3_6_4_Salvation.lua (Kamihr Drifts 33's onEventUpdate:
+# options 1-3), 4_2_0_Lighting_the_Way.lua and 4_2_2_Studying_Up.lua (Mount Kamihr 1's and 2's:
+# option 1), 4_2_1_Sajjaka.lua (Celennia Memorial Library 5's: options 1 and 4).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data only (values; no code); see docs/research/provenance.md (re871).
 # ENGINE rows are marked in the note column.
@@ -23,3 +25,10 @@
 284	2	4	0	511900	1756	0	0	0	0	0	The Princess's Dilemma
 137	22	13	0	23	1756	0	0	0	0	2	re906: Prelude to a Storm (31_Prelude_to_a_Storm.lua onEventUpdate: option 13, updateEvent(0, 23, 1756, 0, 0, 0, 0, 2))
 138	14	5	138	23	1756	0	0	0	0	0	re906: Into the Beast's Maw (33_Into_the_Beasts_Maw.lua onEventUpdate: option 5, updateEvent(138, 23, 1756, 0, 0, 0, 0, 0))
+267	33	1	1	0	0	0	0	0	0	0	Salvation
+267	33	2	4	1	0	0	0	0	0	0	Salvation
+267	33	3	3	0	0	0	0	0	0	0	Salvation
+282	1	1	0	23	1756	0	0	1	0	0	Lighting the Way
+282	2	1	10	0	1756	740	0	1	0	0	Studying Up
+284	5	1	0	2339983	1756	0	0	0	0	0	Sajjaka
+284	5	4	3	0	1756	0	0	0	0	0	Sajjaka
