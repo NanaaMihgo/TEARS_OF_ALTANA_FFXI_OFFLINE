@@ -62,7 +62,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
   3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
-  breaks and the Crystal War quests. Battlefields and instances are in.
+  breaks, the Crystal War quests and A Crystalline Prophecy's first
+  three missions. Battlefields and instances are in.
   See [CAMPAIGN.md](CAMPAIGN.md).
 - **Crafts and fishing.** Synthesis in every craft to skill 110, with
   desynthesis and key-item recipes; fishing with rods, bait, the bite and
@@ -159,9 +160,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ifrit's Cauldron stands for it), and Windurst's first two missions are
   carried out on arriving in East Sarutabaruta, not inside the Horutoto
   Ruins. Abyssea has the first two quests of its story.
-  Rhapsodies of Vana'diel and the three add-on scenarios (A Crystalline
-  Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension) are not started;
-  The Voracious Resurgence is newer than the reference install.
+  A Crystalline Prophecy plays its first three missions and stops at the
+  fourth, Gatherer of Light (II): its confrontation is with five Seed
+  Mandragoras whose look has no converted rig in the engine's monster
+  table (LandSandBoat only stubs that fight), and the later missions'
+  Seed beastmen have the same kind of look. Missions 10 to 12 have no
+  script in LandSandBoat. The line's first scene does not send its event
+  update (it plays as for a character with Verena and the Star Sibyl
+  present); the Viridian Key and the other add-on keys are not given.
+  Rhapsodies of Vana'diel and the other two add-on scenarios (A Moogle
+  Kupo d'Etat, A Shantotto Ascension) are not started; The Voracious
+  Resurgence is newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
   them, but few of the original town quests can be played yet (306 of about
   450; the count grows as the reference's scripts are turned into step

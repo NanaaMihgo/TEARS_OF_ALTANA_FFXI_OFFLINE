@@ -282,3 +282,11 @@
 211	17641473	Leviathan Prime	570.300	36.443	498.500	60	60	795	quest:5:133
 211	17641476	Leviathan Prime	570.300	36.443	498.500	20	20	795	quest:5:148
 65	17043881	Poroggo Casanova	-41.097	5.669	-101.364	60	60	1811	quest:6:67
+# A Crystalline Prophecy's Gatherer of Light (I) (`acp:2`, world_core::acp): the Goblin each
+# field's ??? calls up (sql/mob_spawn_points.sql and sql/mob_groups.sql of the local clone at
+# commit 8b86eb22dfce75f4883a133f148a729abe9c16f4: spawn ids, spots, level ranges; sql/mob_pools.sql:
+# looks 508, 505 and 499). Chuglix Berrypaws' row has level [1, 1], a placeholder: ENGINE-AUTHORED
+# levels 30-36, the range of Dribblix Greasemaw's row.
+105	17207710	Vegnix Greenthumb	-407.526	-23.507	412.544	26	36	508	acp:2
+110	17228249	Chuglix Berrypaws	-686.216	-31.556	-369.723	30	36	505	acp:2
+120	17269114	Dribblix Greasemaw	203.939	0.000	-238.811	30	36	499	acp:2

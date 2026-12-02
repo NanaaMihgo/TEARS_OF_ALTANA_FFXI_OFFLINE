@@ -79,6 +79,7 @@ mod wotg_later_tests;
 mod nation_route_tests;
 // re803: Abyssea's maws, visit clock, surveyor, confluxes and cruor.
 mod abyssea_actions;
+mod acp_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -561,6 +562,13 @@ pub struct State {
     /// points and the Signet's ticks left (kept beside the save,
     /// `world_host::conquest`).
     pub conquest: crate::conquest::Record,
+    /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
+    /// save, `world_host::acp`).
+    pub acp: crate::acp::Record,
+    /// The field Goblin of A Crystalline Prophecy a ??? has called up and
+    /// that is not yet defeated (`crate::acp::FIELDS`); session only,
+    /// cleared on an arrival and a restore.
+    pub acp_called: Option<u32>,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -10013,6 +10021,8 @@ pub struct CheckpointData {
     pub meal: crate::meals::Meal,
     /// Conquest points and the Signet's time left (kept beside the save).
     pub conquest: crate::conquest::Record,
+    /// A Crystalline Prophecy's progress (kept beside the save).
+    pub acp: crate::acp::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11088,6 +11098,8 @@ impl Authority {
             .chain(trust_actions::markers(&collision, zone))
             .chain(soa_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
+            // A Crystalline Prophecy's ??? (`crate::acp`).
+            .chain(acp_actions::markers(&collision, zone))
             // The zone's treasure chest and coffer (`crate::treasure`).
             .chain(treasure_actions::markers(&collision, zone))
             .chain(helm_actions::markers(&helm))
@@ -11329,6 +11341,8 @@ impl Authority {
                 vendor_shops: Vec::new(),
                 auction_bracket: (None, 0),
                 conquest: Default::default(),
+                acp: Default::default(),
+                acp_called: None,
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -21207,6 +21221,8 @@ impl Authority {
                     || soa_actions::talk(state, actor)
                     // re839: a coalition's Task Delegator.
                     || coalition_actions::talk(state, actor)
+                    // A Crystalline Prophecy's ??? (`crate::acp`).
+                    || acp_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23207,6 +23223,7 @@ impl Authority {
             angling: self.state.angling,
             meal: self.state.meal,
             conquest: self.state.conquest,
+            acp: self.state.acp,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -23397,6 +23414,8 @@ impl Authority {
         self.state.cernunnos = None;
         // re861: nor mission 19's Count Halphas.
         self.state.halphas = None;
+        // Nor A Crystalline Prophecy's called Goblin.
+        self.state.acp_called = None;
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -24666,6 +24685,7 @@ impl Authority {
         checkpoint.angling.validate()?;
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
+        checkpoint.acp.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25052,6 +25072,8 @@ impl Authority {
         self.state.angling = checkpoint.angling;
         self.state.meal = checkpoint.meal;
         self.state.conquest = checkpoint.conquest;
+        self.state.acp = checkpoint.acp;
+        self.state.acp_called = None;
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -25125,6 +25147,8 @@ impl Authority {
         nation_event_actions::arrive(self.state.as_mut());
         // A quest-log quest's arrival step.
         quest_log_actions::arrive(self.state.as_mut());
+        // A Crystalline Prophecy's arrival (`crate::acp`).
+        acp_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -28713,6 +28737,8 @@ fn award_owned_round(
         field_drop_actions::defeat(state, round.reward(), id);
         // A weapon-skill quest's monster holds the Annals of Truth.
         quest_log_actions::defeated(state, id);
+        // A Crystalline Prophecy's Goblins (`crate::acp`).
+        acp_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
         coalition_actions::defeat(state, id);
         // The training regime under way counts it (`crate::regimes`).

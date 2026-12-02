@@ -80,6 +80,9 @@ pub enum Caller {
     /// An orb battlefield's monster (`crate::bcnm`, the fight's table
     /// index): up while its fight is open.
     Orb(u8),
+    /// A Crystalline Prophecy mission's monster (LandSandBoat's
+    /// `xi.mission.id.acp`, `crate::acp`): up while its ??? has called it.
+    Crystalline(u8),
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -92,6 +95,10 @@ impl Caller {
             return crate::soa::MISSIONS
                 .contains(&m)
                 .then_some(Self::Adoulin(m));
+        }
+        if let Some(m) = s.strip_prefix("acp:") {
+            let m: u8 = m.parse().ok()?;
+            return (m <= crate::acp::LAST).then_some(Self::Crystalline(m));
         }
         if let Some(q) = s.strip_prefix("quest:") {
             let (log, id) = q.split_once(':')?;

@@ -59,6 +59,8 @@ fn mission_params(scene: Scene) -> [i32; 8] {
     if let Some((_, _, params)) = world_core::promathia_events::scenes()
         .into_iter()
         .chain(world_core::aht_urhgan_events::scenes())
+        // A Crystalline Prophecy's scenes.
+        .chain(world_core::acp::scenes())
         .find(|(z, e, _)| u32::from(*z) == scene.zone && *e == scene.event)
     {
         return params;

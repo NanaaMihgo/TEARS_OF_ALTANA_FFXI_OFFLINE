@@ -1016,3 +1016,6 @@ entity:010ce082	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Fire G
 entity:010ce083	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Water Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
 entity:010ce084	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Wind Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
 entity:010ce085	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Earth Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
+entity:0106919e	goblin	508	ROM/6/13.DAT	owned	1.00	93beb84c347ca30e	medium	Vegnix Greenthumb, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 508
+entity:0106e1d9	goblin	505	ROM/6/10.DAT	owned	1.00	dae86ca66aafc98f	medium	Chuglix Berrypaws, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 505
+entity:0107817a	goblin	499	ROM/6/4.DAT	owned	1.00	48eaf45f6c16a73a	medium	Dribblix Greasemaw, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 499

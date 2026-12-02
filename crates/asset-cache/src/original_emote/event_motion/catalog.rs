@@ -97,6 +97,8 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
     for (zone, event, _) in world_core::promathia_events::scenes()
         .into_iter()
         .chain(world_core::aht_urhgan_events::scenes())
+        // A Crystalline Prophecy's scenes.
+        .chain(world_core::acp::scenes())
     {
         out.insert(Scene {
             zone: u32::from(zone),

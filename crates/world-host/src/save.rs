@@ -635,6 +635,9 @@ pub struct SnapshotData {
     /// Conquest points and the Signet's time left (kept beside the save,
     /// `crate::conquest`).
     pub conquest: world_core::conquest::Record,
+    /// A Crystalline Prophecy's mission and key items (kept beside the
+    /// save, `crate::acp`).
+    pub acp: world_core::acp::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -4927,6 +4930,7 @@ impl Snapshot {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            acp: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8598,6 +8602,7 @@ pub(crate) mod tests {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            acp: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

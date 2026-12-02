@@ -90,6 +90,7 @@ early phases are done:
 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-3 |
 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
+| - | The add-on scenarios | A Crystalline Prophecy to Gatherer of Light (II) (its Seed monsters need rigs); the other two not started |
 | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 
 Decisions taken for this plan: the [S] areas, Abyssea and Adoulin's

@@ -618,6 +618,68 @@ mod town_vendor_owned_tests {
         assert!(standing > 0);
     }
 
+    /// A Crystalline Prophecy (`world_core::acp`): each ??? is the unique
+    /// owned row of its id, named "???", and stands on its zone's owned
+    /// collision (the terrain mesh, under the scene's rule) as the authority
+    /// places it (within 2 m of its spot); each field's Goblin is the owned
+    /// row of its id under its name. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn crystalline_prophecy_markers_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::acp;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut spots: Vec<(u16, u32, [f32; 3], Option<u32>)> =
+            vec![(acp::QUFIM_ISLAND, acp::QUFIM_QM, acp::QUFIM_QM_AT, None)];
+        for f in acp::FIELDS {
+            spots.push((f.zone, f.qm, f.qm_at, Some(f.monster)));
+        }
+        for (zone, id, at, monster) in spots {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(id).collect();
+            assert_eq!(owned.len(), 1, "{id:#010x}");
+            assert_eq!(owned[0].name_bytes, b"???", "{id:#010x}");
+            if let Some(m) = monster {
+                let s = world_core::quest_spawns::spawn(m).unwrap();
+                let owned: Vec<_> = names.candidates(m).collect();
+                assert_eq!(owned.len(), 1, "{m:#010x}");
+                assert_eq!(owned[0].name_bytes, s.name.as_bytes(), "{m:#010x}");
+            }
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let at = glam::Vec3::new(at[0], -at[1], at[2]);
+            let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+            assert!(
+                g.is_some_and(|g| (g.height - at.y).abs() <= 2.),
+                "zone {zone} ??? {id:#010x}: {:?}",
+                g.map(|g| g.height)
+            );
+        }
+    }
+
     /// Every harvesting, excavation, logging and mining point
     /// (`world_core::helm`) is the unique owned row of its id, under its
     /// kind's shown name, and each area places points on the zone's owned

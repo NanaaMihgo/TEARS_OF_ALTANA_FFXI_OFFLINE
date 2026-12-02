@@ -80,6 +80,8 @@ pub mod emote;
 
 pub mod practice;
 
+/// A Crystalline Prophecy's mission line.
+pub mod acp;
 pub mod aht_urhgan_zones;
 pub mod endgame_gear;
 pub mod equipment;

@@ -4856,6 +4856,10 @@ impl PlayState {
                 pages.push((def.title.clone(), body));
             }
         }
+        // A Crystalline Prophecy, once begun (`world_core::acp`).
+        if !self.acp.is_default() {
+            pages.push(self.acp.page());
+        }
         // Fame and the carried LandSandBoat quests (`world_core::quest_log`).
         pages.extend(world_core::quest_log::pages(&self.quest_log, |item| {
             // re878: a fish is kept in the creel, not in the bag.
@@ -5694,6 +5698,7 @@ impl PlayState {
             angling: self.angling,
             meal: self.meal,
             conquest: self.conquest,
+            acp: self.acp,
             quest_log: self.quest_log,
             trust: self.trust,
             mog_house: self.mog_house,
@@ -5864,6 +5869,7 @@ impl PlayState {
                     angling: snapshot.angling,
                     meal: snapshot.meal,
                     conquest: snapshot.conquest,
+                    acp: snapshot.acp,
                     quest_log: snapshot.quest_log,
                     trust: snapshot.trust,
                     mog_house: snapshot.mog_house,

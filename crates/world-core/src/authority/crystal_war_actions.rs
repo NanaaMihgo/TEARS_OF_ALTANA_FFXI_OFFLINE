@@ -45,6 +45,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Quest(log, quest) => {
                 state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
             }
+            // A Crystalline Prophecy's field Goblin, while its ??? has
+            // called it and its Seedspall is wanted.
+            Caller::Crystalline(_) => state.acp_called == Some(id) && state.acp.wants(id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }

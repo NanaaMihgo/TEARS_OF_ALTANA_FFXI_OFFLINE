@@ -575,6 +575,8 @@ impl Authority {
         if self.state.wings_field.is_some()
             || self.state.cernunnos == Some(false)
             || self.state.halphas == Some(false)
+            // A Crystalline Prophecy's called Goblin.
+            || self.state.acp_called.is_some()
             || self.state.instance_battle.is_some()
             || self.state.orb_battle.is_some_and(|b| b.open_fight())
         {

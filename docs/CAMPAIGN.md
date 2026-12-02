@@ -36,6 +36,7 @@ dialogue or script bytes are in the repository.
 | Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |
 | Wings of the Goddess | Missions 1-37, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
 | Seekers of Adoulin | 1-1 to 3-6-3, Waypoints, Children of the Rune, Dances with Luopans |
+| A Crystalline Prophecy | Missions 1-3 on the original events, from Lower Jeuno at level 10: the Seedspall items, the fields' Goblins and their key items; stops at Gatherer of Light (II), whose Seed Mandragoras have no drawn monster |
 | Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story |
 | Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |
 
