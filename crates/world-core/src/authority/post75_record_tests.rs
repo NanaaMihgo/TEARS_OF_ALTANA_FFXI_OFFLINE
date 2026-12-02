@@ -319,3 +319,19 @@ fn spirit_and_soul_jump_strike_through_the_jump_path_on_their_own_recasts() {
     b.restore(cp).unwrap();
     assert_eq!(b.state.post75_abilities, kept);
 }
+
+/// A Dragoon past 75 can still call the wyvern.
+#[test]
+fn a_dragoon_past_seventy_five_calls_the_wyvern() {
+    let mut h = exact(Job::Dragoon, 85);
+    assert_eq!(
+        h.state
+            .dragoon_ability_blocker(crate::dragoon::Ability::CallWyvern),
+        None
+    );
+    let sent = h.request(Request {
+        sequence: h.next_sequence(),
+        command: Command::UseDragoonAbility(crate::dragoon::Ability::CallWyvern),
+    });
+    assert!(matches!(sent, Ok(true)), "{sent:?}");
+}

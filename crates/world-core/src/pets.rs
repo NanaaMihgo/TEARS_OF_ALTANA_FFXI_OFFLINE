@@ -443,6 +443,10 @@ impl Admission {
         if d.kind == Kind::Charmed {
             return Err("Charm requires a source-bound admission".into());
         }
+        // ENGINE-AUTHORED: the pet definitions are the level-75 ones, so a
+        // master past 75 calls the pet at 75 (the bound the engine's monsters
+        // keep too) rather than being refused.
+        let level = level.min(MAX_PET_LEVEL);
         let caps = definition_caps(d, level, None)?;
         Ok(Self {
             owner,
@@ -618,12 +622,14 @@ impl Default for State {
         }
     }
 }
+/// The highest level a pet definition describes.
+pub const MAX_PET_LEVEL: u8 = 75;
 fn definition_caps(
     d: Definition,
     level: u8,
     native: Option<EnemyReference>,
 ) -> Result<Caps, String> {
-    if !(1..=75).contains(&level) {
+    if !(1..=MAX_PET_LEVEL).contains(&level) {
         return Err("Invalid pet level".into());
     }
     if d.kind == Kind::Charmed {

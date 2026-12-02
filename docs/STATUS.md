@@ -408,8 +408,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the new blood pacts LandSandBoat gives no numbers for, Courser's,
   Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
   others). Of those whose family exists, Smiting and Restoring Breath, Steady
-  Wing, Mana Cede, Tactical Switch and Cooldown need a pet, and no pet can
-  be called past level 75 yet; Healing Breath IV needs breath tiers the
+  Wing, Mana Cede, Tactical Switch and Cooldown need a pet past level 75,
+  and the pets have only their level-75 definitions (a master past 75 calls
+  the pet at 75, an engine bound); Healing Breath IV needs breath tiers the
   wyvern does not have; Holy Mist and Blindside would change the blood pact
   table bound into the Summoner record; Marcato and Crooked Cards need a mark
   in the saved song or roll, which re-derives its power; Hagakure needs Save
