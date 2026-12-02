@@ -1,0 +1,382 @@
+//! Assault in the authority: Rytaal's tag, a commander's orders and shop,
+//! the armband, the Runic Seal, the mission inside, the Rune of Release,
+//! the failure and the settlement.
+use super::*;
+use crate::assault as asl;
+use crate::collision::CollisionWorld;
+use crate::warp_network as wn;
+
+const RYTAAL: u32 = 0x0103_209b;
+const YAHSRA: u32 = 0x0103_209e;
+const WHITEGATE: u16 = 50;
+const CAEDARVA: u16 = 79;
+const LEUJAOAM: u16 = 69;
+
+/// An area of `zone` on a wide flat floor at the height of `at` (engine
+/// frame), a level-`level` campaign character standing beside it.
+fn host(zone: u16, at: Vec3, level: u8) -> Authority {
+    let scene = crate::landscapes::VERIFIED
+        .iter()
+        .find(|l| l.area == zone)
+        .unwrap()
+        .scene;
+    let spawn = at + Vec3::new(0., 0., 3.);
+    let area = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6964,
+                entity_source: 91,
+                area_source: 92,
+            },
+            Vec::new(),
+            spawn,
+        )
+        .unwrap(),
+    );
+    let (x, y, z) = (at.x, at.y, at.z);
+    let mut h = Authority::new_area(
+        CollisionWorld::new([
+            [
+                [x - 600., y, z - 600.],
+                [x + 600., y, z + 600.],
+                [x + 600., y, z - 600.],
+            ],
+            [
+                [x - 600., y, z - 600.],
+                [x - 600., y, z + 600.],
+                [x + 600., y, z + 600.],
+            ],
+        ]),
+        Vec2::new(spawn.x, spawn.z),
+        scene,
+        area,
+    )
+    .unwrap();
+    let mut c = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        crate::campaign::Campaign::SanDoria,
+    )
+    .unwrap();
+    for unlock in [
+        crate::jobs::Career::unlock_first_limit_break,
+        crate::jobs::Career::unlock_mountains,
+        crate::jobs::Career::unlock_crests,
+    ] {
+        unlock(&mut c).unwrap();
+    }
+    if level > 1 {
+        c.award(
+            crate::campaign::progression()
+                .unwrap()
+                .threshold(level)
+                .unwrap(),
+            crate::job_content::rules_for(c).unwrap(),
+        )
+        .unwrap();
+    }
+    h.state.as_mut().career = c;
+    assert_eq!(h.state.warp_level(), level);
+    h.state.as_mut().wallet = h.state.wallet.prepare();
+    h
+}
+
+/// Immortal Sentries done: the PSC Wildcat Badge held (rank 1).
+fn sentries(h: &mut Authority) {
+    let mut aht = crate::mission_line::AhtUrhganProgress::default();
+    let mut keys = h.state.key_items;
+    let fields = crate::battlefield::Ledger::default();
+    while aht.completed() <= crate::mission_line::IMMORTAL_SENTRIES {
+        assert!(aht.complete(&mut keys, &fields).unwrap());
+    }
+    let s = h.state.as_mut();
+    s.aht = aht;
+    s.key_items = keys;
+    assert_eq!(asl::rank(&s.key_items), 1);
+}
+
+fn whitegate(level: u8) -> Authority {
+    let at = crate::lsb_npcs::row(RYTAAL).unwrap();
+    host(WHITEGATE, at.position, level)
+}
+
+fn shown(h: &Authority) -> Option<(u16, [i32; 8])> {
+    match h.state.resident_talk?.show {
+        crate::lsb_talk::Show::Event { event, params } => Some((event, params)),
+        _ => None,
+    }
+}
+
+fn answer(h: &mut Authority, event: u16, option: i32) -> bool {
+    let zone = h.state.area.as_ref().unwrap().binding().area_ordinal;
+    event_answer_actions::answer(h.state.as_mut(), zone, event, true, option, 60)
+}
+
+fn arrival(h: &Authority) -> Option<wn::Point> {
+    h.state
+        .warp_request
+        .filter(|r| r.key.network == wn::Network::Assault)
+        .and_then(|r| wn::destination(r.key))
+        .map(|d| d.arrival)
+}
+
+fn lines(h: &Authority) -> Vec<asl::Event> {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter_map(|e| match e.kind {
+            crate::battle::Kind::Assault(a) => Some(a),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Rytaal stays closed below level 50 or before Immortal Sentries; then
+/// his menu issues the tag (answer 1); Yahsra's menu refuses a mission the
+/// engine does not carry and gives Leujaoam Cleansing's orders and map
+/// for the tag; Rytaal's answer 2 gives the mission up and the tag back.
+#[test]
+fn rytaal_issues_the_tag_and_yahsra_the_orders() {
+    let mut h = whitegate(49);
+    sentries(&mut h);
+    assert!(assault_actions::talk(h.state.as_mut(), RYTAAL));
+    assert_eq!(shown(&h).map(|s| s.0), Some(270));
+    assert!(h.state.event_answer.is_none());
+    let mut h = whitegate(50);
+    assert!(assault_actions::talk(h.state.as_mut(), RYTAAL));
+    assert_eq!(shown(&h).map(|s| s.0), Some(270));
+    // A commander answers only a ranked mercenary (event + 6).
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert_eq!(shown(&h).map(|s| s.0), Some(279));
+    assert!(h.state.event_answer.is_none());
+    sentries(&mut h);
+    assert!(assault_actions::talk(h.state.as_mut(), RYTAAL));
+    assert_eq!(shown(&h), Some((268, [2, 3, 0, 0, 0, 1, 0, 0])));
+    assert!(answer(&mut h, 268, 1));
+    assert!(h.state.quest_log.has_key(asl::ID_TAG));
+    // Yahsra: rank 1, the tag held, no points, no mission.
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert_eq!(shown(&h), Some((273, [1, 1, 0, 0, 0, 0, 0, 0])));
+    // Orichalcum Survey (2) is not carried: the tag is kept.
+    assert!(answer(&mut h, 273, 1 | 2 << 4));
+    assert!(h.state.quest_log.has_key(asl::ID_TAG));
+    assert_eq!(h.state.assault.mission(), 0);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::NotCarried));
+    // A mission of another area is refused outright.
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 1 | 11 << 4));
+    assert_eq!(h.state.assault.mission(), 0);
+    // Leujaoam Cleansing (1): the orders and map for the tag.
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 1 | 1 << 4));
+    assert!(!h.state.quest_log.has_key(asl::ID_TAG));
+    assert!(h.state.quest_log.has_key(762) && h.state.quest_log.has_key(1866));
+    assert_eq!(h.state.assault.mission(), 1);
+    // Rytaal's menu shows the mission; answer 2 gives it up.
+    assert!(assault_actions::talk(h.state.as_mut(), RYTAAL));
+    assert_eq!(shown(&h), Some((268, [2, 3, 1, 0, 0, 1, 0, 0])));
+    assert!(answer(&mut h, 268, 2));
+    assert!(!h.state.quest_log.has_key(762));
+    assert!(h.state.quest_log.has_key(asl::ID_TAG));
+    assert_eq!(h.state.assault.mission(), 0);
+    // A second tag is not issued while one is held.
+    assert!(assault_actions::talk(h.state.as_mut(), RYTAAL));
+    assert!(answer(&mut h, 268, 1));
+    assert_eq!(
+        lines(&h)
+            .iter()
+            .filter(|e| **e == asl::Event::TagIssued)
+            .count(),
+        2
+    );
+}
+
+/// The Assault point shop: Ovjang's cipher (row 12) bought with the
+/// area's points; without enough points, or for gear the engine does not
+/// carry (the Stoic Earring, row 1), nothing changes.
+#[test]
+fn a_commander_sells_for_assault_points() {
+    use crate::inventory::Item;
+    let mut h = whitegate(50);
+    sentries(&mut h);
+    let cipher = asl::ware(0, 12).unwrap();
+    assert_eq!((cipher.item, cipher.price), (10121, 3000));
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 2 | 12 << 14));
+    assert_eq!(h.state.inventory.count(Item::CipherOvjang), 0);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::ShopPoints));
+    h.state.as_mut().assault.credit(0, 3500);
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert_eq!(shown(&h).unwrap().1[2], 3500);
+    assert!(answer(&mut h, 273, 2 | 12 << 14));
+    assert_eq!(h.state.inventory.count(Item::CipherOvjang), 1);
+    assert_eq!(h.state.assault.points(0), 500);
+    // Gear the engine does not carry: refused, the points kept.
+    assert!(!crate::treasure::carried(asl::ware(0, 1).unwrap().item));
+    h.state.as_mut().assault.credit(0, 2500);
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 2 | 1 << 14));
+    assert_eq!(h.state.assault.points(0), 3000);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::ShopNotCarried));
+    // Another area's points do not pay here.
+    let mut h = whitegate(50);
+    sentries(&mut h);
+    h.state.as_mut().assault.credit(1, 3500);
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 2 | 13 << 14));
+    assert_eq!(h.state.assault.points(1), 3500);
+    assert_eq!(h.state.inventory.count(Item::CipherMnejing), 0);
+}
+
+/// A character holding Leujaoam Cleansing's orders, beside the Azouph
+/// Isle staging point.
+fn staging(level: u8) -> (Authority, &'static asl::Staging) {
+    let s = asl::staging(0).unwrap();
+    let mut h = host(CAEDARVA, s.seal_at, level);
+    sentries(&mut h);
+    let st = h.state.as_mut();
+    st.quest_log.give_key(762);
+    st.quest_log.give_key(1866);
+    st.assault.take(1);
+    (h, s)
+}
+
+/// Nareema hands over the armband to a holder of the orders; the Runic
+/// Seal then carries a character of level 50 into Leujaoam Sanctum, the
+/// armband spent and the mission begun.
+#[test]
+fn the_armband_and_the_seal_open_the_mission() {
+    let (mut h, s) = staging(50);
+    assert!(h.state.npcs.iter().any(|n| n.id == s.seal));
+    assert!(h.state.npcs.iter().any(|n| n.id == s.giver));
+    // Without the armband the seal does nothing.
+    assert!(assault_actions::talk(h.state.as_mut(), s.seal));
+    assert!(h.state.warp_request.is_none() && h.state.assault_run.is_none());
+    assert!(assault_actions::talk(h.state.as_mut(), s.giver));
+    assert!(h.state.quest_log.has_key(asl::ARMBAND));
+    // A second armband is not handed over.
+    assert!(assault_actions::talk(h.state.as_mut(), s.giver));
+    assert_eq!(
+        lines(&h)
+            .iter()
+            .filter(|e| **e == asl::Event::ArmbandIssued)
+            .count(),
+        1
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), s.seal));
+    let m = asl::mission(1).unwrap();
+    assert_eq!(arrival(&h), Some(m.start));
+    assert!(!h.state.quest_log.has_key(asl::ARMBAND));
+    assert!(h.state.assault.entered() && h.state.assault.leader());
+    assert_eq!(h.state.assault_run, Some(asl::Run::open(1)));
+    // The entry waits for its passage.
+    assault_actions::tick(h.state.as_mut());
+    assert!(h.state.assault_run.is_some());
+    // Below the mission's level the seal refuses.
+    let (mut low, s) = staging(49);
+    low.state.as_mut().quest_log.give_key(asl::ARMBAND);
+    assert!(assault_actions::talk(low.state.as_mut(), s.seal));
+    assert!(low.state.warp_request.is_none());
+    assert!(!low.state.assault.entered());
+}
+
+/// Inside: the worms stand while the mission runs; the fourteenth defeat
+/// unlocks the Rune of Release, which pays 1,650 points (leader, first
+/// time) and carries the character out; Rytaal then settles it as done.
+#[test]
+fn the_objective_unlocks_the_rune_and_pays() {
+    let m = asl::mission(1).unwrap();
+    let mut h = host(LEUJAOAM, m.rune_at, 50);
+    sentries(&mut h);
+    assert!(h.state.npcs.iter().any(|n| n.id == m.rune));
+    let st = h.state.as_mut();
+    st.quest_log.give_key(762);
+    st.assault.take(1);
+    st.assault.enter();
+    st.assault_run = Some(asl::Run::open(1));
+    for o in &m.mobs {
+        assert!(assault_actions::up(&h.state, o.id));
+    }
+    // The rune is sealed before the objective.
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    for o in &m.mobs[..13] {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+        assert!(!assault_actions::up(&h.state, o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::defeated(h.state.as_mut(), m.mobs[13].id));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(1)));
+    // The clock no longer fails a met objective.
+    for _ in 0..10 {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(h.state.assault.points(0), 1650);
+    assert!(h.state.assault.complete() && !h.state.assault.entered());
+    assert!(h.state.assault_run.is_none());
+    assert!(lines(&h).contains(&asl::Event::Points(1650)));
+
+    // Back at Rytaal: the mission is settled as done, the orders and map
+    // taken back.
+    let mut w = whitegate(50);
+    sentries(&mut w);
+    let ws = w.state.as_mut();
+    ws.assault = h.state.assault;
+    ws.quest_log.give_key(762);
+    ws.quest_log.give_key(1866);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(w.state.assault.completed(1) && w.state.assault.mission() == 0);
+    assert!(!w.state.quest_log.has_key(762) && !w.state.quest_log.has_key(1866));
+    assert_eq!(lines(&w).last(), Some(&asl::Event::Settled(true)));
+}
+
+/// The time limit fails the mission: 100 points and out; Rytaal settles it
+/// as failed. A character in Leujaoam Sanctum without a mission is sent
+/// out.
+#[test]
+fn the_time_limit_fails_and_a_stray_is_sent_out() {
+    let m = asl::mission(1).unwrap();
+    let mut h = host(LEUJAOAM, m.start.position, 50);
+    let st = h.state.as_mut();
+    st.assault.take(1);
+    st.assault.enter();
+    st.assault_run = Some(asl::Run::open(1));
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.entered());
+    assert_eq!(h.state.assault.points(0), asl::FAILURE_POINTS);
+    assert!(h.state.assault_run.is_none());
+    let seen = lines(&h);
+    assert!(seen.contains(&asl::Event::Remaining(600)));
+    assert!(seen.contains(&asl::Event::Failed));
+    assert!(!assault_actions::up(&h.state, m.mobs[0].id));
+
+    let mut stray = host(LEUJAOAM, m.start.position, 50);
+    assault_actions::tick(stray.state.as_mut());
+    assert_eq!(arrival(&stray), Some(m.exit));
+}
+
+/// The staging point's armband giver (a quest point already), its Runic
+/// Seal and the Rune of Release resolve as session objects.
+#[test]
+fn the_markers_resolve_their_presentation() {
+    use crate::session_actors::{presentation_kind, SessionKind};
+    let s = asl::staging(0).unwrap();
+    let h = host(CAEDARVA, s.seal_at, 50);
+    let area = h.state.area.as_deref();
+    assert_eq!(presentation_kind(area, s.giver), Some(SessionKind::Object));
+    assert_eq!(presentation_kind(area, s.seal), Some(SessionKind::Object));
+    let m = asl::mission(1).unwrap();
+    let h = host(LEUJAOAM, m.rune_at, 50);
+    assert_eq!(
+        presentation_kind(h.state.area.as_deref(), m.rune),
+        Some(SessionKind::Object)
+    );
+}

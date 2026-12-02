@@ -97,6 +97,9 @@ mod sea_actions;
 mod abyssea_nm_actions;
 // Dynamis: its entry, hour, ejection, hourglass and currency
 // (`crate::dynamis`).
+/// Assault (`crate::assault`): Rytaal, the commanders, the staging points
+/// and the missions in play.
+mod assault_actions;
 mod dynamis_actions;
 mod limbus_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
@@ -607,6 +610,13 @@ pub struct State {
     /// The hour in Dynamis (an entry taken, or the visit under way);
     /// session only, never saved.
     pub dynamis_visit: Option<crate::dynamis::Visit>,
+    /// Assault progress: the mission taken, its flags, the points and the
+    /// missions done (`crate::assault`; kept beside the save,
+    /// `world_host::assault`).
+    pub assault: crate::assault::Record,
+    /// The Assault mission under way (an entry taken, or the mission
+    /// inside); session only, never saved.
+    pub assault_run: Option<crate::assault::Run>,
     /// The field Goblin of A Crystalline Prophecy a ??? has called up and
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
@@ -9921,6 +9931,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
                 Network::Limbus => 14,
                 // The level-99 areas' ways.
                 Network::Level99 => 15,
+                // Assault's ways in and out.
+                Network::Assault => 17,
             },
             key.index,
         ),
@@ -9967,6 +9979,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         12 => Network::Dynamis,
         14 => Network::Limbus,
         15 => Network::Level99,
+        17 => Network::Assault,
         13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
         16 if crate::limbus::ACTIONS.contains(&index) => return Ok(Choice::Limbus(index)),
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
@@ -10173,6 +10186,8 @@ pub struct CheckpointData {
     pub asa: crate::asa::Record,
     /// Rhapsodies of Vana'diel's record (kept beside the save).
     pub rov: crate::rov::Record,
+    /// Assault progress (kept beside the save, `world_host::assault`).
+    pub assault: crate::assault::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -10441,6 +10456,8 @@ impl Authority {
         chocobo_actions::carry(next.state.as_mut(), previous);
         // Dynamis: an entry taken, or the hour under way, goes along.
         next.state.as_mut().dynamis_visit = previous.dynamis_visit;
+        // Assault: an entry taken, or the mission under way, goes along.
+        next.state.as_mut().assault_run = previous.assault_run;
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11257,6 +11274,9 @@ impl Authority {
             // The level-99 areas' Confluences, Veridical Confluxes and
             // Ethereal Ingress (`crate::level99_areas`).
             .chain(level99_actions::markers(&collision, zone))
+            // Assault's Runic Seals, armband givers and Runes of Release
+            // (`crate::assault`).
+            .chain(assault_actions::markers(&collision, zone))
             // The Sky's ??? (`crate::sky`).
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
@@ -11514,6 +11534,8 @@ impl Authority {
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),
                 dynamis_visit: None,
+                assault: Default::default(),
+                assault_run: None,
                 acp_called: None,
                 acp_fight: None,
                 acp_glow: Default::default(),
@@ -15605,6 +15627,7 @@ impl Authority {
             abyssea_actions::tick(state);
             // Dynamis: the hour, the ejection and Xarcabard's unlock.
             dynamis_actions::tick(state);
+            assault_actions::tick(state);
             state.puppetmaster_auxiliary.tick();
             if state.health.hp == 0 || state.player_action_blocked() {
                 state.kazham.cancel();
@@ -21549,6 +21572,9 @@ impl Authority {
                         && bcnm_actions::talk(state, actor))
                     // Shami's seal service (`crate::seals`).
                     || bcnm_actions::shami(state, actor)
+                    // Assault: Rytaal, the commanders, the staging points'
+                    // seals and armband givers, the Runes of Release.
+                    || assault_actions::talk(state, actor)
                     // A chocobo stable's renter (`crate::chocobo`).
                     || chocobo_actions::rent(state, actor)
                     // A harvesting, excavation, logging or mining point.
@@ -23536,6 +23562,7 @@ impl Authority {
             amk: self.state.amk,
             asa: self.state.asa,
             rov: self.state.rov,
+            assault: self.state.assault,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -25015,6 +25042,7 @@ impl Authority {
         checkpoint.amk.validate()?;
         checkpoint.asa.validate()?;
         checkpoint.rov.validate()?;
+        checkpoint.assault.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25412,6 +25440,8 @@ impl Authority {
         self.state.asa = checkpoint.asa;
         self.state.asa_called = None;
         self.state.rov = checkpoint.rov;
+        self.state.assault = checkpoint.assault;
+        self.state.assault_run = None;
         self.state.rov_called = None;
         self.state.sky.arrive();
         self.state.sea.arrive();

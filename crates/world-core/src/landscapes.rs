@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 231] = [
+pub const VERIFIED: [Landscape; 232] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1465,6 +1465,15 @@ pub const VERIFIED: [Landscape; 231] = [
         scene: WALK_OF_ECHOES_SCENE,
         source: "ROM5/0/29.DAT",
     },
+    // Assault (`crate::assault`): Leujaoam Sanctum (69, slot 169,
+    // `ROM4/0/22.DAT`), entered through the Azouph Isle Runic Seal in
+    // Caedarva Mire and left through its Rune of Release (warp ways only).
+    // A plain bake.
+    Landscape {
+        area: LEUJAOAM_SANCTUM,
+        scene: LEUJAOAM_SANCTUM_SCENE,
+        source: "ROM4/0/22.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1874,6 +1883,10 @@ pub const REISENJIMA: u16 = 291;
 pub const REISENJIMA_SCENE: u64 = 0x6fec36ea0abe1989;
 pub const WALK_OF_ECHOES: u16 = 182;
 pub const WALK_OF_ECHOES_SCENE: u64 = 0xe256c07ef5e646c0;
+/// The Assault instance areas (`crate::assault`).
+pub const ASSAULT_AREAS: usize = 1;
+pub const LEUJAOAM_SANCTUM: u16 = 69;
+pub const LEUJAOAM_SANCTUM_SCENE: u64 = 0xd66b54ca9848d6e8;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1906,7 +1919,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 231);
+        assert_eq!(VERIFIED.len(), 232);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2310,6 +2323,7 @@ mod tests {
                 + LIMBUS_AREAS
                 + SUMMIT_AREAS
                 + LEVEL_99_AREAS
+                + ASSAULT_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).

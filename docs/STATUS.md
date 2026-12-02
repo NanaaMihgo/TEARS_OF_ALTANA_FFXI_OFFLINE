@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 231 areas from the original data with their zone lines,
+- **World.** 232 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -834,6 +834,71 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     units come from the sectors' crates and bosses (battlefield scripts);
     no LandSandBoat drop list of a field monster holds them.
 
+  Assault (`world_core::assault`; LandSandBoat's `globals/assault/`
+  scripts, the commanders', Rytaal's and the staging point's scripts and
+  its one scripted mission as a behaviour reference, its tables as data,
+  `content/lsb/assault.tsv`; not played):
+  - **Rank, tag and orders.** The mercenary rank is the highest Wildcat
+    Badge held, so 1 (the PSC Wildcat Badge of Immortal Sentries) or 0:
+    the engine carries no promotion. Rytaal (Whitegate, event 268) issues
+    the Imperial Army ID tag at main level 50 or more after Immortal
+    Sentries (else his 270), takes a mission back for the tag, and settles
+    a mission on the way back (completed or failed; the orders and map are
+    taken back). The five commanders (Yahsra, Isdebaaq, Famad, Lageegee,
+    Bhoy Yhupplo, their own events; event + 6 below rank 1) give their
+    area's Assault Orders and map for the tag. The tag, orders, maps and
+    armband are key items of the quest log.
+  - **Leujaoam Cleansing**, the one mission LandSandBoat scripts, is played:
+    Leujaoam Sanctum (69) joins the catalog (232 areas). At the Azouph Isle
+    staging point (Caedarva Mire), Nareema hands over the Assault Armband
+    to a holder of Leujaoam's orders, and the Runic Seal carries a
+    character of level 50 or more holding orders and armband to the
+    mission's start (the armband spent: its holder leads). Inside, 30
+    minutes run with LandSandBoat's warnings; its 15 Leujaoam Worms stand
+    (quest monsters, level 75); the fourteenth defeat meets the objective
+    (LandSandBoat's required progress 14) and unlocks the Rune of Release,
+    which pays the points (1,000, +10 % as leader, +50 % the first time)
+    and the Ancient Lockbox's Remedy and Hi-Potion +3 rolls (its
+    unappraised ring or box is not carried), and carries the character to
+    the staging point. Time running out, or three minutes fallen, fails
+    it: 100 points, and out. A character found in Leujaoam Sanctum
+    without the mission under way (a save made inside) is sent out. The
+    progress (the mission, its flags, the points of each area, the
+    missions done, the promotion count) is kept beside the save in a new
+    `.assault` sidecar; older saves load with none.
+  - **The shops.** Each commander's menu sells its area's thirteen rows
+    for that area's points. Only the two Trust ciphers (Ovjang and
+    Mnejing, 3,000 points) are carried; the 55 pieces of Assault gear have
+    no engine item definition, so buying one is refused with a battle log
+    line and the points are kept.
+  - **Engine choices.** The tag stock is not counted (no trusted real-time
+    clock for its daily restock); the armband costs no Imperial Standing
+    (not carried) and is handed over with a battle log line; the seal and
+    the rune are examined, without the level-cap menu (the cap is not
+    enforced); the lockbox's loot is paid with the points; the fireflies
+    are not given. The Azouph Isle seal stands on the floor 2.7 m below
+    LandSandBoat's spot. The commanders' and Rytaal's menus are their owned
+    events: `event_run` plays them, the shop answers with LandSandBoat's
+    option (`2 | row << 14`); the mission pick reaches the client's level
+    check only (the runner's character is level 1).
+  - **Not served, and why.** The other 49 missions: LandSandBoat scripts
+    none of them (its `instance_list.sql` holds eleven of their starts and
+    `instance_entities.sql` some monsters, but no objective), so the
+    Mamool Ja Training Grounds, Lebros Cavern and Ilrusi Atoll are not
+    added and Periqia stays a mission area; their commanders refuse those
+    missions with a battle log line (the tag kept). Promotions past Private
+    Second Class: LandSandBoat's promotion quests (Naja Salaheem's tests)
+    are not carried, so no higher badge. Nyzul Isle Investigation:
+    LandSandBoat ships it switched off (`NYZUL_ENABLED = false`) and
+    generates every floor by script (`globals/nyzul/floor_generation.lua`:
+    random layouts, objectives, lamps and monster sets), with nothing a
+    table holds; the Sorrowful Sage's orders, the Runic Disk, the floors and
+    the tokens are therefore not served, and the mythic weapons' Unlocking
+    a Myth quests (Zalsuhm in Upper Jeuno), which ask for the job's Nyzul
+    Isle weapon (`xi.nyzul.baseWeapons`: Sturdy Axe and the rest, from the
+    floors' Armoury Crates) equipped and its weapon skill points traded,
+    stay unreachable.
+
   The Sky's three areas and their field monsters are in
   the catalog, and its five gods can be reached (`world_core::sky`;
   LandSandBoat's ??? scripts, drop lists and spawn rows; not played):
@@ -947,14 +1012,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   donations, supply runs, garrisons, expeditionary forces, guard-delivered
   missions, the outpost vendors, Besieged and Campaign links and
   conquest-based shop prices. Not played.
-- **Trust.** 28 alter egos can be learned (the nine nation quest and
+- **Trust.** 30 alter egos can be learned (the nine nation quest and
   teacher ones, Trion, Maat, Cherukiki, Shikaree Z, Nashmeira, Ingrid,
   Shantotto, and the ciphers of Halver, Semih Lafihna, Abquhbah, Rahal,
-  Kukki-Chebukki, Makki-Chebukki and the six of Rhapsodies of Vana'diel);
-  the other 94 of LandSandBoat's 122 are not
+  Kukki-Chebukki, Makki-Chebukki, Ovjang and Mnejing (sold for Assault
+  points) and the six of Rhapsodies of Vana'diel);
+  the other 92 of LandSandBoat's 122 are not
   (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
   source and blocker). Missing sources: the Festive Moogle and login
-  campaigns, Records of Eminence, sparks, assault points, allied notes,
+  campaigns, Records of Eminence, sparks, allied notes,
   bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
   teachers are doors the engine does not decode), Tenzen (no owned rig
   converts his model) and the 33 LandSandBoat gives no source. The hidden

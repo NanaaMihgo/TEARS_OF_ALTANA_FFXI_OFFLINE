@@ -596,7 +596,7 @@ pub struct Cipher {
 /// (`crate::rov::CIPHERS`), Abquhbah's ([`HIDDEN`]) and the three the
 /// conquest guards sell (`crate::conquest::stock`). LandSandBoat's
 /// `item_basic` subids: every one's flags are 0.
-pub const CIPHERS: [Cipher; 12] = [
+pub const CIPHERS: [Cipher; 14] = [
     Cipher {
         item: crate::inventory::Item::CipherHalver,
         spell: 972,
@@ -655,6 +655,16 @@ pub const CIPHERS: [Cipher; 12] = [
     Cipher {
         item: crate::inventory::Item::CipherMakki,
         spell: 988,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherOvjang,
+        spell: 925,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherMnejing,
+        spell: 926,
         flags: 0,
     },
 ];

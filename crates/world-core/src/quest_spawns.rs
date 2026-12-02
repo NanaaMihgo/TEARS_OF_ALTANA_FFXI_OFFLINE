@@ -115,6 +115,9 @@ pub enum Caller {
     /// A notorious monster of Abyssea (`crate::abyssea_nms`): up while its
     /// ??? has called it.
     Abyssea,
+    /// An Assault mission's monster (`crate::assault`, the mission's
+    /// number): up while the mission is under way.
+    Assault(u8),
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -283,7 +286,10 @@ pub fn table() -> Result<&'static [Spawn], String> {
     static DATA: OnceLock<Result<Vec<Spawn>, String>> = OnceLock::new();
     DATA.get_or_init(|| {
         let mut out = parse(SOURCE)?;
-        for s in fished().chain(crate::bcnm::spawns()) {
+        for s in fished()
+            .chain(crate::bcnm::spawns())
+            .chain(crate::assault::spawns())
+        {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)
                 || s.levels.0 == 0

@@ -1142,6 +1142,10 @@ pub enum Item {
     CipherRahal = 10139,
     CipherKukki = 10146,
     CipherMakki = 10180,
+    /// The alter ego ciphers the Assault commanders sell for Assault
+    /// points (LandSandBoat's `xi.assault.shops`, `crate::assault`).
+    CipherOvjang = 10121,
+    CipherMnejing = 10122,
     /// re817: the field drop items and the crystals (retail item ids;
     /// generated list, `drop_items`).
     GigasSocks = 497,
@@ -3013,6 +3017,8 @@ impl Item {
             10139 => Ok(Self::CipherRahal),
             10146 => Ok(Self::CipherKukki),
             10180 => Ok(Self::CipherMakki),
+            10121 => Ok(Self::CipherOvjang),
+            10122 => Ok(Self::CipherMnejing),
             // Rhapsodies of Vana'diel's Set Free items.
             9082 => Ok(Self::BeePollen),
             9083 => Ok(Self::MandraDewdrop),
@@ -4126,6 +4132,8 @@ impl Item {
             Self::CipherRahal => "Cipher: Rahal",
             Self::CipherKukki => "Cipher: Kukki",
             Self::CipherMakki => "Cipher: Makki",
+            Self::CipherOvjang => "Cipher: Ovjang",
+            Self::CipherMnejing => "Cipher: Mnejing",
             // re817: the owned names of the field drop items.
             _ => drop_items::label(self),
         }
@@ -4445,6 +4453,8 @@ impl Bag {
                             | Item::CipherRahal
                             | Item::CipherKukki
                             | Item::CipherMakki
+                            | Item::CipherOvjang
+                            | Item::CipherMnejing
                     ) && stack.count != 1
                     {
                         return Err("Orcish Axe is a single mission item.".into());
@@ -4498,6 +4508,8 @@ impl Bag {
                 | Item::CipherRahal
                 | Item::CipherKukki
                 | Item::CipherMakki
+                | Item::CipherOvjang
+                | Item::CipherMnejing
                 | Item::Elixir
                 | Item::FullmetalBullet
                 | Item::JeunoanFlag => 1,

@@ -45,6 +45,7 @@ pub(super) fn answer(
                 Otherwise::TitleChanger
                     | Otherwise::MapVendor
                     | Otherwise::OrbSeller
+                    | Otherwise::Assault
                     | Otherwise::Signet { .. }
                     | Otherwise::ChocoboRental
             ) {
@@ -115,6 +116,11 @@ pub(super) fn answer(
         Otherwise::OrbSeller => {
             if played {
                 super::bcnm_actions::buy_orb(state, option);
+            }
+        }
+        Otherwise::Assault => {
+            if played {
+                super::assault_actions::answer(state, pending.actor, event, option);
             }
         }
         Otherwise::Signet { before } => {

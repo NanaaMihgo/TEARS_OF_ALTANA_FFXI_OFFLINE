@@ -660,6 +660,8 @@ pub struct SnapshotData {
     pub asa: world_core::asa::Record,
     /// Rhapsodies of Vana'diel's record (kept beside the save, `crate::rov`).
     pub rov: world_core::rov::Record,
+    /// Assault progress (kept beside the save, `crate::assault`).
+    pub assault: world_core::assault::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -4999,6 +5001,7 @@ impl Snapshot {
             amk: Default::default(),
             asa: Default::default(),
             rov: Default::default(),
+            assault: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8676,6 +8679,7 @@ pub(crate) mod tests {
             amk: Default::default(),
             asa: Default::default(),
             rov: Default::default(),
+            assault: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

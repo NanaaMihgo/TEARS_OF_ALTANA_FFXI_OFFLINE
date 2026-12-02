@@ -161,6 +161,11 @@ pub enum Network {
     /// points of `level99_areas::points`). Their sites are markers, not
     /// warp sites: each plays its own event or goes at once.
     Level99,
+    /// Assault's ways into and out of its instance areas (`crate::assault`;
+    /// index: `assault::way`). Their sites are markers: the Runic Seal and
+    /// the Rune of Release go at once, and the clock sends a failed mission
+    /// out.
+    Assault,
 }
 
 /// re816: Onward to Adoulin's passage key index (Lower Jeuno's Waypoint to
@@ -947,6 +952,21 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // Assault's ways in and out (`crate::assault`).
+    for (i, arrival) in crate::assault::arrivals().enumerate() {
+        let i = u8::try_from(i).map_err(|_| "assault table")?;
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Assault,
+                index: i,
+            },
+            label: zone_label(arrival.zone),
+            arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,
@@ -1193,7 +1213,8 @@ impl Book {
             | Network::Waypoint
             | Network::Dynamis
             | Network::Limbus
-            | Network::Level99 => false,
+            | Network::Level99
+            | Network::Assault => false,
         }
     }
     /// Register a destination; `true` when it was new. Only a destination of
@@ -1211,7 +1232,8 @@ impl Book {
             | Network::Waypoint
             | Network::Dynamis
             | Network::Limbus
-            | Network::Level99 => return false,
+            | Network::Level99
+            | Network::Assault => return false,
         }
         true
     }
@@ -1241,7 +1263,8 @@ impl Book {
             | Network::Waypoint
             | Network::Dynamis
             | Network::Limbus
-            | Network::Level99 => 0,
+            | Network::Level99
+            | Network::Assault => 0,
         }
     }
     /// Registrations only grow: a later record holds every earlier one.
@@ -1589,7 +1612,7 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
                 .iter()
                 .find(|p| p.id == site.id)
                 .map_or("", |p| p.page()),
-            (Network::Level99, _) => "",
+            (Network::Level99, _) | (Network::Assault, _) => "",
         }
         .replace('\n', " "),
     );
@@ -1601,6 +1624,7 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
             | Network::Dynamis
             | Network::Limbus
             | Network::Level99
+            | Network::Assault
     ) {
         lines.push(format!(
             "{} | {} gil on hand",

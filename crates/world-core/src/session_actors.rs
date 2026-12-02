@@ -337,6 +337,10 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::rov::marker(b.area_ordinal, id)
                     // The level-99 areas' ways (`crate::level99_areas`).
                     || crate::level99_areas::marker(b.area_ordinal, id)
+                    // Assault's Runic Seals, armband givers and Runes of
+                    // Release (`crate::assault`; Caedarva Mire's Nareema is
+                    // a quest point already, an object there too).
+                    || crate::assault::marker(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).

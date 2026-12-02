@@ -4562,6 +4562,7 @@ impl Journal {
         world.amk = outgoing.amk;
         world.asa = outgoing.asa;
         world.rov = outgoing.rov;
+        world.assault = outgoing.assault;
         world.quest_log = outgoing.quest_log;
         // re823: Trust progress and the called alter egos (who leave once the
         // character stands in another area).
@@ -6522,6 +6523,9 @@ struct Character {
     amk: world_core::amk::Record,
     asa: world_core::asa::Record,
     rov: world_core::rov::Record,
+    /// Assault progress (`world_core::assault`; kept beside the save,
+    /// `world_host::assault`).
+    assault: world_core::assault::Record,
     quest_log: world_core::quest_log::Ledger,
     trust: world_core::trust::Record,
     mog_safe: world_core::storage::Storage,
@@ -6653,6 +6657,7 @@ fn character(s: &Snapshot) -> Character {
         amk: s.amk,
         asa: s.asa,
         rov: s.rov,
+        assault: s.assault,
         quest_log: s.quest_log,
         trust: s.trust,
         mog_safe: s.mog_house.safe,
@@ -15087,6 +15092,7 @@ mod tests {
             amk: Default::default(),
             asa: Default::default(),
             rov: Default::default(),
+            assault: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

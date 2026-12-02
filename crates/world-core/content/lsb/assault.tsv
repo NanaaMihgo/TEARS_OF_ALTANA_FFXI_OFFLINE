@@ -1,0 +1,133 @@
+# Tears of Altana Offline: Assault (world_core::assault).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/enum/assault.lua (areas, mission numbers),
+#   scripts/globals/assault/data.lua (orders and map key items, the
+#     missions of each area, the Assault point shops),
+#   scripts/zones/Aht_Urhgan_Whitegate/npcs/{Rytaal,Yahsra,Isdebaaq,Famad,
+#     Lageegee,Bhoy_Yhupplo}.lua (the commanders' event numbers),
+#   scripts/zones/Caedarva_Mire/npcs/{_272,Nareema}.lua and Zone.lua (the
+#     Azouph Isle Runic Seal and armband giver, and where a character leaving
+#     Leujaoam Sanctum stands),
+#   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
+#     points, required progress, the Rune of Release's place and the loot),
+#   sql/instance_list.sql (the time limit and start of instance 6900),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
+#     Leujaoam Worms' places, levels and look), sql/npc_list.sql (places),
+#   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only the mission LandSandBoat scripts (Leujaoam Cleansing) is a
+# `mission` row; the other areas keep their commanders, mission numbers and
+# shops. The owned entity ids (columns marked `owned`) are ENGINE-AUTHORED
+# from owned data: the row of the zone's owned entity-name table that carries
+# the name; Caedarva Mire's sit 0x30 below LandSandBoat's current ids (its
+# NPC id shift), the rest equal them. Values otherwise unchanged (server
+# frame: y is down; rotation 0-255).
+# Rows (tab-separated):
+#   rytaal  owned  event  closed-event
+#   area  index  name  first-mission  last-mission  orders-ki  map-ki
+#         commander(owned)  event
+#   staging  area  zone  seal(owned)  x  y  z  armband-giver(owned)  name
+#            x  y  z  rot
+#   mission  id  area  name  zone  level  minutes  x  y  z  rot  points
+#            progress  rune(owned)  rx  ry  rz  exit-zone  ex  ey  ez  erot
+#            grid-x  grid-z   (the Rune of Release's map square: A=0)
+#   mob  mission  owned  name  x  y  z  level-min  level-max  model
+#   loot  mission  group  item  weight     (item 0: nothing)
+#   shop  area  slot  item  price
+rytaal	0103209b	268	270
+area	0	Leujaoam Sanctum	1	10	762	1866	0103209e	273
+area	1	Mamool Ja Training Grounds	11	20	763	1867	0103209f	274
+area	2	Lebros Cavern	21	30	764	1868	010320a0	275
+area	3	Periqia	31	40	765	1870	010320a1	276
+area	4	Ilrusi Atoll	41	50	766	1869	010320a2	277
+staging	0	79	0104f1d6	486.859	-23.100	-500.000	0104f204	Nareema	518.387	-23.707	-467.297	22
+mission	1	0	Leujaoam Cleansing	69	50	30	280.000	-7.500	35.000	195	1000	14	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	1	01045001	Leujaoam Worm	283.973	-8.500	117.171	76	78	426
+mob	1	01045002	Leujaoam Worm	357.694	-4.042	112.966	76	78	426
+mob	1	01045003	Leujaoam Worm	350.896	-35.359	200.535	76	78	426
+mob	1	01045004	Leujaoam Worm	332.546	-36.177	192.045	76	78	426
+mob	1	01045005	Leujaoam Worm	330.883	-35.903	194.850	76	78	426
+mob	1	01045006	Leujaoam Worm	288.886	-35.916	120.296	76	78	426
+mob	1	01045007	Leujaoam Worm	457.045	4.135	98.938	76	78	426
+mob	1	01045008	Leujaoam Worm	420.397	-2.813	90.193	76	78	426
+mob	1	01045009	Leujaoam Worm	364.243	-0.006	-17.799	76	78	426
+mob	1	0104500a	Leujaoam Worm	490.965	8.296	-47.949	76	78	426
+mob	1	0104500b	Leujaoam Worm	479.888	7.716	-39.545	76	78	426
+mob	1	0104500c	Leujaoam Worm	477.563	7.846	-73.208	76	78	426
+mob	1	0104500d	Leujaoam Worm	478.236	7.749	-80.324	76	78	426
+mob	1	0104500e	Leujaoam Worm	498.838	7.653	-87.358	76	78	426
+mob	1	0104500f	Leujaoam Worm	471.118	7.849	-54.299	76	78	426
+loot	1	1	2278	7000
+loot	1	1	2286	3000
+loot	1	2	4155	10000
+loot	1	3	4119	5000
+loot	1	3	4155	5000
+loot	1	4	4119	1000
+loot	1	4	0	9000
+shop	0	1	15970	3000
+shop	0	2	15775	5000
+shop	0	3	15521	8000
+shop	0	4	15884	10000
+shop	0	5	15490	10000
+shop	0	6	18408	10000
+shop	0	7	18485	15000
+shop	0	8	18365	15000
+shop	0	9	14933	15000
+shop	0	10	16069	20000
+shop	0	11	15606	20000
+shop	0	12	10121	3000
+shop	0	13	10122	3000
+shop	1	1	15971	3000
+shop	1	2	15776	5000
+shop	1	3	15522	8000
+shop	1	4	15885	10000
+shop	1	5	15491	10000
+shop	1	6	17715	15000
+shop	1	7	18113	15000
+shop	1	8	17951	15000
+shop	1	9	14935	20000
+shop	1	10	15688	20000
+shop	1	11	15609	20000
+shop	1	12	10121	3000
+shop	1	13	10122	3000
+shop	2	1	15972	3000
+shop	2	2	15777	5000
+shop	2	3	15523	8000
+shop	2	4	15886	10000
+shop	2	5	15492	10000
+shop	2	6	18583	15000
+shop	2	7	18388	15000
+shop	2	8	18417	15000
+shop	2	9	14940	20000
+shop	2	10	15690	20000
+shop	2	11	14525	20000
+shop	2	12	10121	3000
+shop	2	13	10122	3000
+shop	3	1	15973	3000
+shop	3	2	15778	5000
+shop	3	3	15524	8000
+shop	3	4	15887	10000
+shop	3	5	15493	10000
+shop	3	6	18025	15000
+shop	3	7	18435	15000
+shop	3	8	18686	15000
+shop	3	9	16062	20000
+shop	3	10	15695	20000
+shop	3	11	14527	20000
+shop	3	12	10121	3000
+shop	3	13	10122	3000
+shop	4	1	15974	3000
+shop	4	2	15779	5000
+shop	4	3	15525	8000
+shop	4	4	15888	10000
+shop	4	5	15494	10000
+shop	4	6	18685	15000
+shop	4	7	18065	15000
+shop	4	8	17851	15000
+shop	4	9	16064	20000
+shop	4	10	15604	20000
+shop	4	11	14530	20000
+shop	4	12	10121	3000
+shop	4	13	10122	3000

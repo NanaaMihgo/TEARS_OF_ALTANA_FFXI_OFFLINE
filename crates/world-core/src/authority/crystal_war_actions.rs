@@ -64,6 +64,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Sea => super::sea_actions::up(state, id),
             // Abyssea's notorious monsters, while called and standing.
             Caller::Abyssea => super::abyssea_nm_actions::up(state, id),
+            // An Assault mission's monsters, while it is under way.
+            Caller::Assault(_) => super::assault_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -506,6 +508,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     // An orb battlefield's monster counts for its fight.
     if crate::bcnm::of(npc).is_some() {
         return super::bcnm_actions::defeated(state, npc);
+    }
+    // An Assault mission's monster counts for its objective.
+    if crate::assault::of(npc).is_some() {
+        return super::assault_actions::defeated(state, npc);
     }
     // re814: a battlefield's monster counts for its mission instead.
     if npc == crate::wotg::GALARHIGG {

@@ -1,0 +1,1072 @@
+//! Assault: the Imperial Army's mercenary missions of Treasures of Aht
+//! Urhgan, from the Imperial Army ID tag to the Assault points.
+//!
+//! The data is LandSandBoat's (`content/lsb/assault.tsv`, GPL-3.0-or-later
+//! data); its scripts (`globals/assault/*.lua`, `globals/instance.lua`, the
+//! commanders', Rytaal's, Nareema's and the Runic Seal's scripts and
+//! `assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua`) were read as a
+//! behaviour reference; no code is copied. The rules:
+//!
+//! - **Rank.** A character's mercenary rank is its highest Wildcat Badge
+//!   (LandSandBoat's `xi.besieged.getMercenaryRank`); the engine carries the
+//!   first, the PSC Wildcat Badge of Immortal Sentries, so the rank is 0 or
+//!   1 ([`rank`]).
+//! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
+//!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
+//!   past Immortal Sentries who holds none and has no mission (answer 1);
+//!   answer 2 gives up a mission whose orders are held and returns the tag.
+//!   Back from a mission, he settles it: completed (the mission marked
+//!   done) or failed, the orders and the map taken back.
+//! - **Orders.** A commander (Yahsra, Isdebaaq, Famad, Lageegee, Bhoy
+//!   Yhupplo; their area's event) with rank 1 or more: an answer whose low
+//!   four bits are 1 takes mission `option >> 4` of the commander's area,
+//!   spending the tag for the area's Assault Orders and map; one whose low
+//!   bits are 2 buys shop row `option >> 14` with the area's Assault points.
+//! - **The armband.** At the staging point, the armband giver hands the
+//!   Assault Armband to a character holding the area's orders.
+//! - **Entry.** The staging point's Runic Seal carries a character holding
+//!   the orders of its mission, the armband, main level at least the
+//!   mission's, and neither entered nor failed it, to the mission's start;
+//!   the armband is spent (its holder leads: +10 % points).
+//! - **Inside.** The mission's time limit runs, with LandSandBoat's
+//!   warnings (10 and 5 minutes, 1 minute, 30 and 10 seconds); its monsters
+//!   stand; the objective is met at its required progress (one per monster
+//!   defeated), which unlocks the Rune of Release. Examining it pays the
+//!   points (base, +10 % for the leader, +50 % the first time) and carries
+//!   the character out. Time running out, or three minutes fallen, fails
+//!   the mission: 100 points, and out.
+//!
+//! **ENGINE-AUTHORED** (documented in `docs/STATUS.md`): the tag stock is
+//! not counted (the engine has no trusted real-time clock for its daily
+//! restock); the armband costs no Imperial Standing (the engine carries no
+//! such currency) and is handed over with a battle log line, not Nareema's
+//! event; the Runic Seal and the Rune of Release are examined (no level-cap
+//! menu: the cap is shown, not enforced, as an orb battlefield's), the
+//! Ancient Lockbox's loot is paid as the rune is used, and the fireflies are
+//! not given.
+use crate::warp_network::{server_point, Point};
+use glam::Vec3;
+use std::sync::OnceLock;
+
+/// The data table's source.
+pub const SOURCE: &str = include_str!("../content/lsb/assault.tsv");
+
+/// The main level Rytaal asks (`onRytaalTrigger`).
+pub const LEVEL: u8 = 50;
+/// Points for a failed mission (`onInstanceFailure`).
+pub const FAILURE_POINTS: u32 = 100;
+/// The authority clock's rate.
+pub const TICKS_PER_SECOND: u32 = 60;
+/// The seconds left at which the time limit warns (`globals/instance.lua`).
+pub const WARNINGS: [u32; 5] = [600, 300, 60, 30, 10];
+/// How long a fallen character may lie before the mission fails (180 s).
+pub const FALLEN_SECONDS: u32 = 180;
+/// The Imperial Army ID tag and the Assault Armband (LandSandBoat key items).
+pub const ID_TAG: u16 = 787;
+pub const ARMBAND: u16 = 797;
+/// Nyzul Isle's orders and map (not served; see `docs/STATUS.md`).
+pub const NYZUL_ORDERS: u16 = 878;
+pub const NYZUL_MAP: u16 = 1871;
+/// The five Assault areas with a commander.
+pub const AREAS: usize = 5;
+/// The highest mission number (Nyzul Isle's two are 51 and 52).
+pub const MISSIONS: u8 = 52;
+
+/// LandSandBoat's message texts the engine shows (the zones' `IDs.lua`
+/// comments).
+pub mod text {
+    pub const TIME_TO_COMPLETE: &str =
+        "You have {n} minutes (Earth time) to complete this mission.";
+    pub const MISSION_FAILED: &str = "The mission has failed. Leaving area.";
+    pub const RUNE_UNLOCKED: &str = "Mission objective completed. Unlocking Rune of Release ({g}).";
+    pub const POINTS: &str = "You gain {n} Assault points!";
+    pub const MINUTES_LEFT: &str = "Time remaining: {n} minutes (Earth time).";
+    pub const SECONDS_LEFT: &str = "Time remaining: {n} seconds (Earth time).";
+    pub const FALLEN: &str =
+        "All party members have fallen in battle. Mission failure in 3 minutes.";
+    pub const COMPLETE: &str = "Congratulations. You have been awarded Assault Points for the successful completion of your mission.";
+    pub const FAILED: &str = "Your mission was not successful; however, the Empire recognizes your contribution and has awarded you Assault Points.";
+    pub const OBTAINED_TAG: &str = "Obtained key item: Imperial Army ID tag.";
+    pub const OBTAINED_ARMBAND: &str = "Obtained key item: Assault Armband.";
+    pub const OBTAINED_ORDERS: &str = "Obtained key item: {o}.";
+    /// ENGINE-AUTHORED lines.
+    pub const NOT_CARRIED: &str =
+        "That mission cannot be undertaken in this build; your tag is kept.";
+    pub const SEAL: &str = "A runic seal. It responds to Assault Orders and an Assault Armband.";
+    pub const RUNE: &str = "A Rune of Release. It is sealed until the mission objective is met.";
+    pub const ARMBAND_GIVER: &str =
+        "Present your Assault Orders here to receive an Assault Armband.";
+    pub const SHOP_POINTS: &str = "You do not have enough Assault points.";
+    pub const SHOP_ROOM: &str = "You cannot carry that item now.";
+    pub const SHOP_NOT_CARRIED: &str = "That item cannot be obtained in this build.";
+}
+
+/// One Assault area (`xi.assault.assaultArea` 0-4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Area {
+    pub index: u8,
+    pub name: &'static str,
+    /// Its missions (`xi.assault.missionsByArea`), first and last.
+    pub missions: (u8, u8),
+    pub orders: u16,
+    pub map: u16,
+    /// The commander in Whitegate (owned id) and its event.
+    pub commander: u32,
+    pub event: u16,
+}
+
+/// A staging point's Runic Seal and armband giver.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Staging {
+    pub area: u8,
+    pub zone: u16,
+    pub seal: u32,
+    pub seal_at: Vec3,
+    pub giver: u32,
+    pub giver_name: &'static str,
+    pub giver_at: Point,
+}
+
+/// A monster of a mission.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mob {
+    pub id: u32,
+    pub name: &'static str,
+    /// LandSandBoat's position (server frame: y is down).
+    pub at: [f32; 3],
+    pub levels: (u8, u8),
+    pub model: u16,
+}
+
+/// One loot row: nothing (`item` 0) or one item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Loot {
+    pub item: u16,
+    pub weight: u16,
+}
+
+/// A mission the engine carries (LandSandBoat scripts it).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mission {
+    pub id: u8,
+    pub area: u8,
+    pub name: &'static str,
+    pub zone: u16,
+    pub level: u8,
+    pub minutes: u32,
+    pub start: Point,
+    pub points: u32,
+    pub progress: u8,
+    pub rune: u32,
+    pub rune_at: Vec3,
+    pub exit: Point,
+    /// The Rune of Release's map square (`releasePos`: A=0).
+    pub grid: (u8, u8),
+    pub mobs: Vec<Mob>,
+    /// Loot groups, each rolled once.
+    pub loot: Vec<Vec<Loot>>,
+}
+
+impl Mission {
+    /// The time limit in 60 Hz ticks.
+    pub fn limit(&self) -> u32 {
+        self.minutes * 60 * TICKS_PER_SECOND
+    }
+    /// The Rune of Release's map square, as the game names it ("I-8").
+    pub fn square(&self) -> String {
+        format!("{}-{}", char::from(b'A' + self.grid.0), self.grid.1)
+    }
+    /// One completion's loot from `seed` (nothing rolled is left out).
+    pub fn roll(&self, seed: u64) -> Vec<u16> {
+        let mut out = Vec::new();
+        for (n, g) in self.loot.iter().enumerate() {
+            let total: u32 = g.iter().map(|r| u32::from(r.weight)).sum();
+            let roll = (mix(seed ^ (n as u64 + 1).wrapping_mul(0x2545_f491_4f6c_dd1d))
+                % u64::from(total)) as u32
+                + 1;
+            let mut sum = 0;
+            if let Some(row) = g.iter().find(|r| {
+                sum += u32::from(r.weight);
+                roll <= sum
+            }) {
+                if row.item != 0 {
+                    out.push(row.item);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// One shop row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ware {
+    pub area: u8,
+    pub slot: u8,
+    pub item: u16,
+    pub price: u32,
+}
+
+/// The whole table.
+#[derive(Debug)]
+pub struct Tables {
+    /// Rytaal (owned id), his event and his closed event.
+    pub rytaal: (u32, u16, u16),
+    pub areas: Vec<Area>,
+    pub staging: Vec<Staging>,
+    pub missions: Vec<Mission>,
+    pub shop: Vec<Ware>,
+}
+
+fn owned(s: &str, zone: u16, line: &str) -> Result<u32, String> {
+    let id = u32::from_str_radix(s, 16).map_err(|_| format!("assault id: {line}"))?;
+    if id >> 24 != 1 || (id >> 12) & 0xfff != u32::from(zone) || id & 0xfff == 0 {
+        return Err(format!("assault entity of another zone: {line}"));
+    }
+    Ok(id)
+}
+
+pub fn parse(text: &'static str) -> Result<Tables, String> {
+    let mut t = Tables {
+        rytaal: (0, 0, 0),
+        areas: Vec::new(),
+        staging: Vec::new(),
+        missions: Vec::new(),
+        shop: Vec::new(),
+    };
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
+        let f: Vec<&'static str> = line.split('\t').collect();
+        let float = |s: &str| {
+            s.parse::<f32>()
+                .ok()
+                .filter(|v| v.is_finite())
+                .ok_or_else(|| format!("assault number: {line}"))
+        };
+        let n = |s: &str| {
+            s.parse::<u32>()
+                .map_err(|_| format!("assault integer: {line}"))
+        };
+        let small = |s: &str| u8::try_from(n(s)?).map_err(|_| format!("assault value: {line}"));
+        let wide = |s: &str| u16::try_from(n(s)?).map_err(|_| format!("assault value: {line}"));
+        match f[..] {
+            ["rytaal", id, event, closed] => {
+                t.rytaal = (
+                    owned(id, crate::landscapes::AHT_URHGAN_WHITEGATE, line)?,
+                    wide(event)?,
+                    wide(closed)?,
+                );
+            }
+            ["area", i, name, first, last, orders, map, commander, event] => {
+                let index = small(i)?;
+                let missions = (small(first)?, small(last)?);
+                if usize::from(index) != t.areas.len()
+                    || missions.0 != index * 10 + 1
+                    || missions.1 != missions.0 + 9
+                {
+                    return Err(format!("assault area: {line}"));
+                }
+                t.areas.push(Area {
+                    index,
+                    name,
+                    missions,
+                    orders: wide(orders)?,
+                    map: wide(map)?,
+                    commander: owned(commander, crate::landscapes::AHT_URHGAN_WHITEGATE, line)?,
+                    event: wide(event)?,
+                });
+            }
+            ["staging", a, z, seal, sx, sy, sz, giver, name, gx, gy, gz, gr] => {
+                let zone = wide(z)?;
+                let at = server_point(zone, float(sx)?, float(sy)?, float(sz)?, 0);
+                t.staging.push(Staging {
+                    area: small(a)?,
+                    zone,
+                    seal: owned(seal, zone, line)?,
+                    seal_at: at.position,
+                    giver: owned(giver, zone, line)?,
+                    giver_name: name,
+                    giver_at: server_point(zone, float(gx)?, float(gy)?, float(gz)?, small(gr)?),
+                });
+            }
+            ["mission", id, a, name, z, level, minutes, x, y, w, r, points, progress, rune, rx, ry, rz, ez, ex, ey, ew, er, gx, gz] =>
+            {
+                let zone = wide(z)?;
+                let exit_zone = wide(ez)?;
+                let id = small(id)?;
+                let area = small(a)?;
+                if !(1..=MISSIONS).contains(&id) || usize::from(area) >= AREAS {
+                    return Err(format!("assault mission: {line}"));
+                }
+                t.missions.push(Mission {
+                    id,
+                    area,
+                    name,
+                    zone,
+                    level: small(level)?,
+                    minutes: n(minutes)?,
+                    start: server_point(zone, float(x)?, float(y)?, float(w)?, small(r)?),
+                    points: n(points)?,
+                    progress: small(progress)?,
+                    rune: owned(rune, zone, line)?,
+                    rune_at: server_point(zone, float(rx)?, float(ry)?, float(rz)?, 0).position,
+                    exit: server_point(exit_zone, float(ex)?, float(ey)?, float(ew)?, small(er)?),
+                    grid: (small(gx)?, small(gz)?),
+                    mobs: Vec::new(),
+                    loot: Vec::new(),
+                });
+            }
+            ["mob", m, id, name, x, y, z, lo, hi, model] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault mob outside its mission: {line}"))?;
+                let levels = (small(lo)?, small(hi)?);
+                if levels.0 == 0 || levels.0 > levels.1 || levels.1 > 99 {
+                    return Err(format!("assault mob levels: {line}"));
+                }
+                mission.mobs.push(Mob {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    levels,
+                    model: wide(model)?,
+                });
+            }
+            ["loot", m, g, item, weight] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault loot outside its mission: {line}"))?;
+                let g = usize::from(small(g)?);
+                if g == mission.loot.len() + 1 {
+                    mission.loot.push(Vec::new());
+                }
+                let weight = wide(weight)?;
+                if g == 0 || g != mission.loot.len() || weight == 0 {
+                    return Err(format!("assault loot: {line}"));
+                }
+                mission.loot[g - 1].push(Loot {
+                    item: wide(item)?,
+                    weight,
+                });
+            }
+            ["shop", a, slot, item, price] => {
+                let ware = Ware {
+                    area: small(a)?,
+                    slot: small(slot)?,
+                    item: wide(item)?,
+                    price: n(price)?,
+                };
+                if usize::from(ware.area) >= AREAS
+                    || ware.slot == 0
+                    || ware.price == 0
+                    || t.shop
+                        .iter()
+                        .any(|w| w.area == ware.area && w.slot == ware.slot)
+                {
+                    return Err(format!("assault shop: {line}"));
+                }
+                t.shop.push(ware);
+            }
+            _ => return Err(format!("assault row: {line}")),
+        }
+    }
+    if t.rytaal.0 == 0 || t.areas.len() != AREAS {
+        return Err("assault table shape".into());
+    }
+    for m in &t.missions {
+        let a = &t.areas[usize::from(m.area)];
+        if !(a.missions.0..=a.missions.1).contains(&m.id)
+            || m.mobs.is_empty()
+            || m.mobs.len() > 32
+            || usize::from(m.progress) > m.mobs.len()
+            || m.progress == 0
+            || !t.staging.iter().any(|s| s.area == m.area)
+        {
+            return Err(format!("assault mission {} shape", m.id));
+        }
+    }
+    Ok(t)
+}
+
+/// The parsed table.
+pub fn tables() -> &'static Tables {
+    static T: OnceLock<Tables> = OnceLock::new();
+    T.get_or_init(|| parse(SOURCE).expect("content/lsb/assault.tsv"))
+}
+
+/// Validate the table (start-up).
+pub fn validate() -> Result<(), String> {
+    parse(SOURCE).map(|_| ())
+}
+
+/// The area whose commander is `actor`.
+pub fn commander(actor: u32) -> Option<&'static Area> {
+    tables().areas.iter().find(|a| a.commander == actor)
+}
+
+/// The area mission `id` belongs to.
+pub fn area_of(id: u8) -> Option<&'static Area> {
+    tables()
+        .areas
+        .iter()
+        .find(|a| (a.missions.0..=a.missions.1).contains(&id))
+}
+
+/// Carried mission `id`.
+pub fn mission(id: u8) -> Option<&'static Mission> {
+    tables().missions.iter().find(|m| m.id == id)
+}
+
+/// The carried mission of instance area `zone`.
+pub fn in_zone(zone: u16) -> impl Iterator<Item = &'static Mission> {
+    tables().missions.iter().filter(move |m| m.zone == zone)
+}
+
+/// Whether `zone` is an Assault instance area the engine carries.
+pub fn is_instance(zone: u16) -> bool {
+    in_zone(zone).next().is_some()
+}
+
+/// The carried mission monster `id` belongs to.
+pub fn of(id: u32) -> Option<&'static Mission> {
+    tables()
+        .missions
+        .iter()
+        .find(|m| m.mobs.iter().any(|o| o.id == id))
+}
+
+/// Shop row `slot` of area `area`.
+pub fn ware(area: u8, slot: u8) -> Option<Ware> {
+    tables()
+        .shop
+        .iter()
+        .copied()
+        .find(|w| w.area == area && w.slot == slot)
+}
+
+/// The staging point of area `area`.
+pub fn staging(area: u8) -> Option<&'static Staging> {
+    tables().staging.iter().find(|s| s.area == area)
+}
+
+/// The undrawn and drawn actors the engine adds to `zone`: the Runic Seals,
+/// the armband givers and the Runes of Release (id, name, place).
+pub fn markers(zone: u16) -> impl Iterator<Item = (u32, &'static str, Vec3)> {
+    let t = tables();
+    let seals = t
+        .staging
+        .iter()
+        .filter(move |s| s.zone == zone)
+        .flat_map(|s| {
+            [
+                (s.seal, "Runic Seal", s.seal_at),
+                (s.giver, s.giver_name, s.giver_at.position),
+            ]
+        });
+    let runes = in_zone(zone).map(|m| (m.rune, "Rune of Release", m.rune_at));
+    seals.chain(runes)
+}
+
+/// Whether `id` is one of `zone`'s markers.
+pub fn marker(zone: u16, id: u32) -> bool {
+    markers(zone).any(|(m, _, _)| m == id)
+}
+
+/// Whether `id` is an armband giver of `zone`.
+pub fn giver(zone: u16, id: u32) -> bool {
+    tables()
+        .staging
+        .iter()
+        .any(|s| s.zone == zone && s.giver == id)
+}
+
+/// The `warp_network::Network::Assault` index of mission `id`'s way in
+/// (`2 n`) or out (`2 n + 1`), `n` its row among the carried missions.
+pub fn way(id: u8, out: bool) -> Option<u8> {
+    let n = tables().missions.iter().position(|m| m.id == id)?;
+    u8::try_from(2 * n + usize::from(out)).ok()
+}
+
+/// The Network::Assault arrivals, in index order.
+pub fn arrivals() -> impl Iterator<Item = Point> {
+    tables().missions.iter().flat_map(|m| [m.start, m.exit])
+}
+
+/// The warp links (from, to) the catalog's reach check takes.
+pub fn reach() -> impl Iterator<Item = (u16, u16)> {
+    tables().missions.iter().flat_map(|m| {
+        let staging = staging(m.area).map_or(m.exit.zone, |s| s.zone);
+        [(staging, m.zone), (m.zone, m.exit.zone)]
+    })
+}
+
+/// The carried missions' monsters as quest monsters (`crate::quest_spawns`).
+pub fn spawns() -> impl Iterator<Item = crate::quest_spawns::Spawn> {
+    tables().missions.iter().flat_map(|m| {
+        m.mobs.iter().map(move |o| crate::quest_spawns::Spawn {
+            zone: m.zone,
+            id: o.id,
+            name: o.name.to_owned(),
+            at: Vec3::new(o.at[0], -o.at[1], o.at[2]),
+            levels: o.levels,
+            model: o.model,
+            caller: crate::quest_spawns::Caller::Assault(m.id),
+            troop: true,
+        })
+    })
+}
+
+/// The mercenary rank the key items give: 1 with the PSC Wildcat Badge (the
+/// only badge the engine carries), else 0.
+pub fn rank(keys: &crate::key_items::KeyItems) -> u8 {
+    u8::from(keys.has(crate::key_items::KeyItem::PscWildcatBadge))
+}
+
+/// A completed mission's points for one character (`awardCompletionPoints`
+/// for a party of one): base, +10 % as leader, +50 % the first time.
+pub fn completion_points(base: u32, leader: bool, first: bool) -> u32 {
+    let mut p = f64::from(base);
+    if leader {
+        p *= 1.1;
+    }
+    if first {
+        p *= 1.5;
+    }
+    p.floor() as u32
+}
+
+/// The size of [`Record::encode`].
+pub const RECORD_SIZE: usize = 48;
+const MAGIC: &[u8; 4] = b"ASL1";
+
+/// The rules a saved record was written under.
+pub fn identity() -> u64 {
+    crate::area::fingerprint(
+        b"assault-v1:mission-0-52:flags-entered,complete,failed,leader:points-5:completed-52:promotion:keys-in-quest-log",
+    )
+}
+
+const ENTERED: u8 = 1;
+const COMPLETE: u8 = 2;
+const FAILED: u8 = 4;
+const LEADER: u8 = 8;
+
+/// A character's Assault progress (kept beside the save,
+/// `world_host::assault`). The tag, orders, armband and maps are key items
+/// of the quest log (`crate::quest_log`, kept in `.quests`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Record {
+    /// The mission taken (LandSandBoat's `getCurrentAssault`; 0 none).
+    mission: u8,
+    flags: u8,
+    /// LandSandBoat's `AssaultPromotion` count.
+    promotion: u16,
+    /// Assault points per area.
+    points: [u32; AREAS],
+    /// Completed missions (bit `n - 1`: mission `n`).
+    completed: u64,
+}
+
+impl Record {
+    pub fn is_default(self) -> bool {
+        self == Self::default()
+    }
+    pub fn mission(self) -> u8 {
+        self.mission
+    }
+    pub fn entered(self) -> bool {
+        self.flags & ENTERED != 0
+    }
+    pub fn complete(self) -> bool {
+        self.flags & COMPLETE != 0
+    }
+    pub fn failed(self) -> bool {
+        self.flags & FAILED != 0
+    }
+    pub fn leader(self) -> bool {
+        self.flags & LEADER != 0
+    }
+    pub fn points(self, area: u8) -> u32 {
+        self.points.get(usize::from(area)).copied().unwrap_or(0)
+    }
+    pub fn promotion(self) -> u16 {
+        self.promotion
+    }
+    pub fn completed(self, id: u8) -> bool {
+        (1..=MISSIONS).contains(&id) && self.completed >> (id - 1) & 1 == 1
+    }
+    /// Take mission `id` (`addAssault`).
+    pub fn take(&mut self, id: u8) {
+        self.mission = id;
+        self.flags = 0;
+    }
+    /// The mission given up or settled (`delAssault`).
+    pub fn clear(&mut self) {
+        self.mission = 0;
+        self.flags = 0;
+    }
+    /// Entered, the armband spent (its holder leads).
+    pub fn enter(&mut self) {
+        self.flags |= ENTERED | LEADER;
+    }
+    /// The objective met and the rune used: the points paid.
+    pub fn finish(&mut self, area: u8, points: u32) {
+        let first = !self.completed(self.mission);
+        self.flags = (self.flags | COMPLETE) & !(ENTERED | LEADER);
+        self.promotion = self.promotion.saturating_add(if first { 5 } else { 1 });
+        self.credit(area, points);
+    }
+    /// The mission failed (time or fall): 100 points.
+    pub fn fail(&mut self, area: u8) {
+        self.flags = (self.flags | FAILED) & !(ENTERED | LEADER);
+        self.credit(area, FAILURE_POINTS);
+    }
+    /// Settled at Rytaal: a completed mission is marked done.
+    pub fn settle(&mut self) -> bool {
+        let done = self.complete();
+        if done && (1..=MISSIONS).contains(&self.mission) {
+            self.completed |= 1 << (self.mission - 1);
+        }
+        self.clear();
+        done
+    }
+    pub fn credit(&mut self, area: u8, points: u32) {
+        if let Some(p) = self.points.get_mut(usize::from(area)) {
+            *p = p.saturating_add(points);
+        }
+    }
+    /// Spend `price` of area `area`'s points; `false` without enough.
+    pub fn spend(&mut self, area: u8, price: u32) -> bool {
+        match self.points.get_mut(usize::from(area)) {
+            Some(p) if *p >= price => {
+                *p -= price;
+                true
+            }
+            _ => false,
+        }
+    }
+    pub fn validate(self) -> Result<(), String> {
+        let bad = self.mission > MISSIONS
+            || self.flags & !(ENTERED | COMPLETE | FAILED | LEADER) != 0
+            || (self.mission == 0 && self.flags != 0)
+            || (self.complete() && self.failed())
+            || self.completed >> MISSIONS != 0;
+        if bad {
+            return Err("Invalid Assault record".into());
+        }
+        Ok(())
+    }
+    pub fn encode(self) -> [u8; RECORD_SIZE] {
+        let mut b = [0; RECORD_SIZE];
+        b[..4].copy_from_slice(MAGIC);
+        b[4..12].copy_from_slice(&identity().to_le_bytes());
+        b[12] = self.mission;
+        b[13] = self.flags;
+        b[14..16].copy_from_slice(&self.promotion.to_le_bytes());
+        for (i, p) in self.points.iter().enumerate() {
+            b[16 + 4 * i..20 + 4 * i].copy_from_slice(&p.to_le_bytes());
+        }
+        b[36..44].copy_from_slice(&self.completed.to_le_bytes());
+        b
+    }
+    pub fn decode(b: &[u8]) -> Result<Self, String> {
+        let b: &[u8; RECORD_SIZE] = b.try_into().map_err(|_| "Invalid Assault record extent")?;
+        if &b[..4] != MAGIC
+            || u64::from_le_bytes(b[4..12].try_into().unwrap()) != identity()
+            || b[44..] != [0; 4]
+        {
+            return Err("Invalid Assault record rules/header".into());
+        }
+        let mut points = [0; AREAS];
+        for (i, p) in points.iter_mut().enumerate() {
+            *p = u32::from_le_bytes(b[16 + 4 * i..20 + 4 * i].try_into().unwrap());
+        }
+        let out = Self {
+            mission: b[12],
+            flags: b[13],
+            promotion: u16::from_le_bytes([b[14], b[15]]),
+            points,
+            completed: u64::from_le_bytes(b[36..44].try_into().unwrap()),
+        };
+        out.validate()?;
+        Ok(out)
+    }
+}
+
+/// A logged Assault event (battle log only; not persisted).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    /// Mission `id` entered.
+    Entered(u8),
+    /// The time left, in seconds, at a warning.
+    Remaining(u32),
+    /// The objective of mission `id` met.
+    Unlocked(u8),
+    /// Points gained.
+    Points(u32),
+    /// The character fell (three minutes to rise).
+    Fallen,
+    Failed,
+    /// Rytaal's settlement: completed or not.
+    Settled(bool),
+    TagIssued,
+    ArmbandIssued,
+    /// Area `index`'s orders.
+    Orders(u8),
+    /// A mission the engine does not carry was asked for.
+    NotCarried,
+    /// A shop purchase refused: points, room, or the item not carried.
+    ShopPoints,
+    ShopRoom,
+    ShopNotCarried,
+}
+
+impl Event {
+    /// The battle log line.
+    pub fn line(self) -> String {
+        match self {
+            Self::Entered(id) => {
+                let m = mission(id);
+                format!(
+                    "Assault: {}. {}",
+                    m.map_or("", |m| m.name),
+                    text::TIME_TO_COMPLETE.replace("{n}", &m.map_or(0, |m| m.minutes).to_string())
+                )
+            }
+            Self::Remaining(s) if s >= 60 => {
+                text::MINUTES_LEFT.replace("{n}", &(s / 60).to_string())
+            }
+            Self::Remaining(s) => text::SECONDS_LEFT.replace("{n}", &s.to_string()),
+            Self::Unlocked(id) => text::RUNE_UNLOCKED
+                .replace("{g}", &mission(id).map_or_else(String::new, |m| m.square())),
+            Self::Points(n) => text::POINTS.replace("{n}", &n.to_string()),
+            Self::Fallen => text::FALLEN.into(),
+            Self::Failed => text::MISSION_FAILED.into(),
+            Self::Settled(true) => text::COMPLETE.into(),
+            Self::Settled(false) => text::FAILED.into(),
+            Self::TagIssued => text::OBTAINED_TAG.into(),
+            Self::ArmbandIssued => text::OBTAINED_ARMBAND.into(),
+            Self::Orders(a) => text::OBTAINED_ORDERS.replace(
+                "{o}",
+                &format!(
+                    "{} Assault Orders",
+                    ["Leujaoam", "Mamool Ja", "Lebros", "Periqia", "Ilrusi"]
+                        .get(usize::from(a))
+                        .copied()
+                        .unwrap_or("")
+                ),
+            ),
+            Self::NotCarried => text::NOT_CARRIED.into(),
+            Self::ShopPoints => text::SHOP_POINTS.into(),
+            Self::ShopRoom => text::SHOP_ROOM.into(),
+            Self::ShopNotCarried => text::SHOP_NOT_CARRIED.into(),
+        }
+    }
+}
+
+/// A mission under way (session state, never saved).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Run {
+    /// The mission's number.
+    pub mission: u8,
+    /// Defeated monsters (bit `n`: the mission's `n`th).
+    defeated: u32,
+    /// Ticks spent.
+    spent: u32,
+    /// Ticks spent fallen.
+    fallen: u32,
+    /// The last warning given (seconds left), 0 before any.
+    warned: u32,
+    pub done: bool,
+    pub failed: bool,
+}
+
+impl Run {
+    pub fn open(mission: u8) -> Self {
+        Self {
+            mission,
+            defeated: 0,
+            spent: 0,
+            fallen: 0,
+            warned: 0,
+            done: false,
+            failed: false,
+        }
+    }
+    pub fn definition(self) -> Option<&'static Mission> {
+        mission(self.mission)
+    }
+    fn index(self, id: u32) -> Option<usize> {
+        self.definition()?.mobs.iter().position(|m| m.id == id)
+    }
+    /// Whether monster `id` stands: one of this mission's, not defeated,
+    /// while the mission is neither failed nor ended.
+    pub fn calls(self, id: u32) -> bool {
+        !self.failed
+            && self
+                .index(id)
+                .is_some_and(|i| self.defeated & (1 << i) == 0)
+    }
+    /// `id` defeated: `Some(true)` when the objective is met by it.
+    pub fn defeat(&mut self, id: u32) -> Option<bool> {
+        if !self.calls(id) {
+            return None;
+        }
+        self.defeated |= 1 << self.index(id)?;
+        let progress = self.defeated.count_ones();
+        let met = !self.done
+            && self
+                .definition()
+                .is_some_and(|m| progress >= u32::from(m.progress));
+        if met {
+            self.done = true;
+        }
+        Some(met)
+    }
+    pub fn defeats(self) -> u32 {
+        self.defeated.count_ones()
+    }
+    /// The seconds left.
+    pub fn seconds(self) -> u32 {
+        self.definition()
+            .map_or(0, |m| m.limit().saturating_sub(self.spent))
+            .div_ceil(TICKS_PER_SECOND)
+    }
+    /// One 60 Hz tick with the character fallen or not: the events it
+    /// brings; the mission fails at its time limit (unless the objective is
+    /// met) or after three minutes fallen.
+    pub fn tick(&mut self, fallen: bool) -> Vec<Event> {
+        let mut out = Vec::new();
+        if self.failed {
+            return out;
+        }
+        let Some(m) = self.definition() else {
+            return out;
+        };
+        self.spent = self.spent.saturating_add(1);
+        if fallen {
+            if self.fallen == 0 {
+                out.push(Event::Fallen);
+            }
+            self.fallen += 1;
+        } else {
+            self.fallen = 0;
+        }
+        let left = m.limit().saturating_sub(self.spent);
+        if !self.done {
+            if let Some(w) = WARNINGS
+                .iter()
+                .copied()
+                .find(|w| left < w * TICKS_PER_SECOND && (self.warned == 0 || *w < self.warned))
+            {
+                self.warned = w;
+                out.push(Event::Remaining(w));
+            }
+        }
+        if (!self.done && left == 0) || self.fallen >= FALLEN_SECONDS * TICKS_PER_SECOND {
+            self.failed = true;
+            out.push(Event::Failed);
+        }
+        out
+    }
+}
+
+fn mix(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_holds_five_areas_and_leujaoam_cleansing() {
+        validate().unwrap();
+        let t = tables();
+        assert_eq!(t.rytaal, (0x0103_209b, 268, 270));
+        assert_eq!(t.areas.len(), AREAS);
+        let names: Vec<_> = t.areas.iter().map(|a| a.name).collect();
+        assert_eq!(
+            names,
+            [
+                "Leujaoam Sanctum",
+                "Mamool Ja Training Grounds",
+                "Lebros Cavern",
+                "Periqia",
+                "Ilrusi Atoll"
+            ]
+        );
+        // Yahsra gives Leujaoam's orders (762) and map (1866) in event 273.
+        let yahsra = commander(0x0103_209e).unwrap();
+        assert_eq!(
+            (yahsra.index, yahsra.orders, yahsra.map, yahsra.event),
+            (0, 762, 1866, 273)
+        );
+        assert_eq!(area_of(10).unwrap().index, 0);
+        assert_eq!(area_of(11).unwrap().index, 1);
+        assert_eq!(area_of(50).unwrap().index, 4);
+        assert!(area_of(51).is_none());
+        // Only Leujaoam Cleansing is carried.
+        assert_eq!(t.missions.len(), 1);
+        let m = mission(1).unwrap();
+        assert_eq!(
+            (m.zone, m.level, m.minutes, m.points, m.progress),
+            (69, 50, 30, 1000, 14)
+        );
+        assert_eq!(m.mobs.len(), 15);
+        assert!(m
+            .mobs
+            .iter()
+            .all(|o| o.name == "Leujaoam Worm" && o.model == 426));
+        assert_eq!(m.start.position, Vec3::new(280., 7.5, 35.));
+        assert_eq!(m.exit.zone, crate::landscapes::CAEDARVA_MIRE);
+        assert_eq!(m.square(), "I-8");
+        assert_eq!(of(0x0104_5007).unwrap().id, 1);
+        assert!(of(0x0104_5010).is_none());
+        // Each area's shop holds its thirteen rows.
+        for a in 0..AREAS as u8 {
+            assert_eq!(t.shop.iter().filter(|w| w.area == a).count(), 13);
+        }
+        assert_eq!(ware(0, 1).unwrap().price, 3000);
+        // The markers: Caedarva Mire's seal and Nareema, Leujaoam's rune.
+        assert_eq!(markers(79).count(), 2);
+        assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
+        assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
+        assert_eq!(way(1, false), Some(0));
+        assert_eq!(way(1, true), Some(1));
+        assert_eq!(arrivals().count(), 2);
+        assert_eq!(reach().collect::<Vec<_>>(), [(79, 69), (69, 79)]);
+        assert_eq!(spawns().count(), 15);
+    }
+
+    #[test]
+    fn a_malformed_table_is_refused() {
+        let head = "rytaal\t0103209b\t268\t270\n\
+            area\t0\tA\t1\t10\t762\t1866\t0103209e\t273\n\
+            area\t1\tB\t11\t20\t763\t1867\t0103209f\t274\n\
+            area\t2\tC\t21\t30\t764\t1868\t010320a0\t275\n\
+            area\t3\tD\t31\t40\t765\t1870\t010320a1\t276\n\
+            area\t4\tE\t41\t50\t766\t1869\t010320a2\t277\n";
+        assert!(parse(head).is_ok());
+        let leak = |s: &str| -> &'static str { Box::leak(s.to_owned().into_boxed_str()) };
+        // An area out of order, a commander of another zone, a shop row
+        // twice, a monster without its mission.
+        for bad in [
+            head.replace("area\t1\tB\t11", "area\t1\tB\t12"),
+            head.replace("0103209f", "0104f09f"),
+            format!("{head}shop\t0\t1\t1\t1\nshop\t0\t1\t2\t1\n"),
+            format!("{head}mob\t1\t01045001\tW\t0\t0\t0\t1\t1\t426\n"),
+            "rytaal\t0103209b\t268\t270\n".to_owned(),
+        ] {
+            assert!(parse(leak(&bad)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_record_round_trips_and_refuses_damage() {
+        let mut r = Record::default();
+        assert!(r.is_default());
+        r.take(1);
+        r.enter();
+        assert!(r.entered() && r.leader());
+        r.finish(0, completion_points(1000, true, true));
+        assert_eq!(r.points(0), 1650);
+        assert!(r.complete() && !r.entered() && !r.leader());
+        assert_eq!(r.promotion(), 5);
+        let bytes = r.encode();
+        assert_eq!(Record::decode(&bytes).unwrap(), r);
+        assert!(r.settle());
+        assert!(r.completed(1) && r.mission() == 0);
+        // A second completion pays without the first-time bonus.
+        assert_eq!(completion_points(1000, true, false), 1100);
+        assert_eq!(completion_points(1000, false, false), 1000);
+        r.take(1);
+        r.fail(0);
+        assert_eq!(r.points(0), 1750);
+        assert!(r.failed() && !r.settle());
+        assert!(r.spend(0, 1750) && !r.spend(0, 1));
+        let bytes = r.encode();
+        assert_eq!(Record::decode(&bytes).unwrap(), r);
+        for i in 0..RECORD_SIZE {
+            let mut bad = bytes;
+            bad[i] ^= 0x80;
+            if !(12..44).contains(&i) || i == 13 {
+                assert!(Record::decode(&bad).is_err(), "byte {i}");
+            }
+        }
+        assert!(Record::decode(&bytes[1..]).is_err());
+    }
+
+    #[test]
+    fn a_run_counts_defeats_warns_and_fails_at_its_limit() {
+        let m = mission(1).unwrap();
+        let mut run = Run::open(1);
+        let ids: Vec<u32> = m.mobs.iter().map(|o| o.id).collect();
+        assert!(run.defeat(0x0104_5010).is_none());
+        for id in &ids[..13] {
+            assert_eq!(run.defeat(*id), Some(false));
+            assert_eq!(run.defeat(*id), None);
+        }
+        // The fourteenth defeat meets the objective (LandSandBoat's
+        // required progress 14 of 15).
+        assert_eq!(run.defeat(ids[13]), Some(true));
+        assert!(run.done);
+        assert_eq!(run.defeat(ids[14]), Some(false));
+        // Time runs out: warnings, then failure.
+        let mut t = Run::open(1);
+        let mut warnings = Vec::new();
+        let mut failed = false;
+        for _ in 0..m.limit() {
+            for e in t.tick(false) {
+                match e {
+                    Event::Remaining(s) => warnings.push(s),
+                    Event::Failed => failed = true,
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(warnings, WARNINGS);
+        assert!(failed && t.failed);
+        assert!(!t.calls(ids[0]));
+        // Three minutes fallen fail it too.
+        let mut f = Run::open(1);
+        let mut events = Vec::new();
+        for _ in 0..FALLEN_SECONDS * TICKS_PER_SECOND {
+            events.extend(f.tick(true));
+        }
+        assert_eq!(events.first(), Some(&Event::Fallen));
+        assert!(f.failed);
+        // A met objective no longer times out.
+        let mut d = Run::open(1);
+        for id in &ids[..14] {
+            d.defeat(*id);
+        }
+        for _ in 0..m.limit() + 10 {
+            d.tick(false);
+        }
+        assert!(!d.failed);
+    }
+
+    #[test]
+    fn a_completion_rolls_one_row_per_group() {
+        let m = mission(1).unwrap();
+        for seed in 0..64 {
+            let items = m.roll(seed);
+            // The appraisal group and the Remedy group always give one.
+            assert!(items[0] == 2278 || items[0] == 2286, "{items:?}");
+            assert_eq!(items[1], 4155);
+            assert!((3..=4).contains(&items.len()), "{items:?}");
+        }
+    }
+}

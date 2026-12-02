@@ -1364,6 +1364,9 @@ impl Graph {
             // Limbus: Al'Taieu's Swirling Vortexes into Apollyon and its
             // Radiant Aureoles back.
             .chain(world_core::limbus::reach())
+            // Assault: a staging point's Runic Seal into its instance area,
+            // and the Rune of Release back.
+            .chain(world_core::assault::reach())
             // The level-99 areas' Confluences, Veridical Confluxes, telepoints
             // and Ethereal Ingress.
             .chain(world_core::level99_areas::reach())

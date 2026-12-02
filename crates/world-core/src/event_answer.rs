@@ -66,6 +66,9 @@ pub enum Otherwise {
     /// Shami's seal menu (`crate::seals`): an exchange answer (1 to 5)
     /// buys its orb with Beastmen's Seals. Named on the resident channel.
     OrbSeller,
+    /// Assault (`crate::assault`): Rytaal's tag menu or a commander's
+    /// orders and shop menu. Named on the resident channel.
+    Assault,
     /// A chocobo stable renter's menu (`crate::chocobo`): the answer 0
     /// rents (the price paid, the ride begun). Named on the resident
     /// channel.

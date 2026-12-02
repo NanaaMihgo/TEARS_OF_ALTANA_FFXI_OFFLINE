@@ -34,6 +34,8 @@ pub mod amk;
 pub mod angling;
 /// A Shantotto Ascension's record kept beside a save.
 pub mod asa;
+/// Assault progress beside the save (`world_core::assault`).
+pub mod assault;
 /// The conquest record kept beside a save.
 pub mod conquest;
 /// The level 76-99 abilities' recasts kept beside a save.
@@ -2929,6 +2931,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         amk: state.amk,
         asa: state.asa,
         rov: state.rov,
+        assault: state.assault,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3099,6 +3102,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         amk: state.amk,
         asa: state.asa,
         rov: state.rov,
+        assault: state.assault,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3267,6 +3271,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         amk: snapshot.amk,
         asa: snapshot.asa,
         rov: snapshot.rov,
+        assault: snapshot.assault,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

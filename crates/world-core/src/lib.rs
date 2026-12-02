@@ -45,6 +45,9 @@ pub mod ambient_combat;
 pub mod amk;
 /// A Shantotto Ascension (missions 1 to 4).
 pub mod asa;
+/// Assault: the Imperial Army ID tag, orders, the armband, the missions and
+/// their points.
+pub mod assault;
 pub mod bard_artifacts;
 pub mod bard_rewards;
 pub mod captured_recovery;

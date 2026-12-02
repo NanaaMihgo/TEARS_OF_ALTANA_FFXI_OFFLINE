@@ -10,6 +10,8 @@
 # re824: the Halver and Semih ciphers (10157, 10158) added from the same tables.
 # The Rhapsodies of Vana'diel, Abquhbah and conquest ciphers (10159, 10160,
 # 10167-10171, 10139, 10146, 10180) added from the same tables.
+# The Assault ciphers of Ovjang and Mnejing (10121, 10122) added from
+# sql/item_basic.sql of commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # Every item of the engine's catalog (world_core::inventory::Item) that
 # item_basic has: not the engine's own placeholders 1-5 nor its authored
 # ids from 40000. world_core::lsb_shops reads it (the Auction House's stock,
@@ -1523,6 +1525,8 @@
 10139	cipher_of_rahals_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10146	cipher_of_kukkis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10180	cipher_of_makkis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10121	cipher_of_ovjangs_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10122	cipher_of_mnejings_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 4614	scroll_of_cure_vi	1	6670	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:80
 4619	scroll_of_curaga_v	1	6365	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:91
 4630	scroll_of_holy_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:95,7:99

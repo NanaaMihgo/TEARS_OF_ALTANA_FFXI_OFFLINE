@@ -41,8 +41,8 @@
 922	Lehko Habhoka	cipher 10120	Festive Moogle (campaign event); login campaign	blocked: no source in the engine
 923	Nashmeira	quest	quests/hiddenQuests/Trust_Nashmeira	engine: Imperial Whitegate, ToAU The Empress Crowned done (re830)
 924	Zazarg	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-925	Ovjang	cipher 10121	assault points; Festive Moogle (campaign event)	blocked: no source in the engine
-926	Mnejing	cipher 10122	assault points; Festive Moogle (campaign event)	blocked: no source in the engine
+925	Ovjang	cipher 10121	assault points; Festive Moogle (campaign event)	engine: an Assault commander sells the cipher for 3,000 Assault points (world_core::assault)
+926	Mnejing	cipher 10122	assault points; Festive Moogle (campaign event)	engine: an Assault commander sells the cipher for 3,000 Assault points (world_core::assault)
 927	Sakura	cipher 10123	Fields of Valor / Grounds of Tome tabs; Festive Moogle (campaign event)	blocked: no source in the engine
 928	Luzaf	cipher 10124	Festive Moogle (campaign event)	blocked: no source in the engine
 929	Najelith	cipher 10125	Festive Moogle (campaign event)	blocked: no source in the engine
