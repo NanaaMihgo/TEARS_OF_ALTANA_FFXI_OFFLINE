@@ -356,6 +356,11 @@ mod tests {
         };
         let mut markers: Vec<(u16, u32)> = vec![(crate::acp::QUFIM_ISLAND, crate::acp::QUFIM_QM)];
         markers.extend(crate::acp::FIELDS.iter().map(|f| (f.zone, f.qm)));
+        markers.extend(
+            crate::acp::AFTERGLOWS
+                .iter()
+                .map(|(id, _)| (crate::acp::FEIYIN, *id)),
+        );
         markers.extend([
             (crate::amk::OUTER_HORUTOTO_RUINS, crate::amk::PLANAR_QM),
             (crate::amk::SEA_SERPENT_GROTTO, crate::amk::SHADY_SCONCE),

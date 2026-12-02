@@ -702,8 +702,10 @@ mod tests {
         // monster has (41 to 64, with Borghertz's Dark Spark at 55), and
         // Elderly Pursuits' Para at 51; and A Moogle Kupo d'Etat's Cardians'
         // troop at 40; and A Shantotto Ascension's Cloister primes at 40
-        // (the notorious profile).
-        assert_eq!(quest.len(), 37 + fished.len());
+        // (the notorious profile); and A Crystalline Prophecy's Seed
+        // beastmen's troop at 50 (its Seed Mandragoras, notorious at 32,
+        // share the leech's).
+        assert_eq!(quest.len(), 38 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

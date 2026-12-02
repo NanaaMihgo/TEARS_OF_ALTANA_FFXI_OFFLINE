@@ -618,11 +618,13 @@ mod town_vendor_owned_tests {
         assert!(standing > 0);
     }
 
-    /// A Crystalline Prophecy (`world_core::acp`): each ??? is the unique
-    /// owned row of its id, named "???", and stands on its zone's owned
-    /// collision (the terrain mesh, under the scene's rule) as the authority
-    /// places it (within 2 m of its spot); each field's Goblin is the owned
-    /// row of its id under its name. Returns early without FFXI_DATA_DIR.
+    /// A Crystalline Prophecy (`world_core::acp`): each ???, Seed Afterglow
+    /// and the Burning Circle is the unique owned row of its id under its
+    /// name, and each marker stands on its zone's owned collision (the
+    /// terrain mesh, under the scene's rule) as the authority places it
+    /// (within 2 m of its spot); each field's Goblin and each Seed monster
+    /// is the owned row of its id under its name, the Seed monsters on the
+    /// floor at their spots. Returns early without FFXI_DATA_DIR.
     #[test]
     fn crystalline_prophecy_markers_are_owned_rows_on_owned_floor() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
@@ -638,23 +640,44 @@ mod town_vendor_owned_tests {
             ))
             .unwrap()
         };
-        let mut spots: Vec<(u16, u32, [f32; 3], Option<u32>)> =
-            vec![(acp::QUFIM_ISLAND, acp::QUFIM_QM, acp::QUFIM_QM_AT, None)];
+        // (zone, id, owned name, spot when it stands on the floor).
+        let mut rows: Vec<(u16, u32, String, Option<[f32; 3]>)> = vec![
+            (
+                acp::QUFIM_ISLAND,
+                acp::QUFIM_QM,
+                "???".into(),
+                Some(acp::QUFIM_QM_AT),
+            ),
+            // The area plan places the Burning Circle.
+            (
+                acp::QUBIA_ARENA,
+                acp::BURNING_CIRCLE,
+                "Burning Circle".into(),
+                None,
+            ),
+        ];
         for f in acp::FIELDS {
-            spots.push((f.zone, f.qm, f.qm_at, Some(f.monster)));
+            rows.push((f.zone, f.qm, "???".into(), Some(f.qm_at)));
+            let s = world_core::quest_spawns::spawn(f.monster).unwrap();
+            rows.push((f.zone, f.monster, s.name.clone(), None));
         }
-        for (zone, id, at, monster) in spots {
+        for (id, at) in acp::AFTERGLOWS {
+            rows.push((acp::FEIYIN, id, "Seed Afterglow".into(), Some(at)));
+        }
+        // The fights' monsters stand on the floor at their spots.
+        for id in acp::MANDRAGORAS.iter().chain(&acp::SEED_BEASTMEN) {
+            let s = world_core::quest_spawns::spawn(*id).unwrap();
+            rows.push((s.zone, *id, s.name.clone(), Some([s.at.x, -s.at.y, s.at.z])));
+        }
+        for (zone, id, name, at) in rows {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
             let names = EntityNames::decode(&bytes).unwrap();
             let owned: Vec<_> = names.candidates(id).collect();
             assert_eq!(owned.len(), 1, "{id:#010x}");
-            assert_eq!(owned[0].name_bytes, b"???", "{id:#010x}");
-            if let Some(m) = monster {
-                let s = world_core::quest_spawns::spawn(m).unwrap();
-                let owned: Vec<_> = names.candidates(m).collect();
-                assert_eq!(owned.len(), 1, "{m:#010x}");
-                assert_eq!(owned[0].name_bytes, s.name.as_bytes(), "{m:#010x}");
-            }
+            assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            let Some(at) = at else {
+                continue;
+            };
             let dat = read(formats::ftable::zone_slot(u32::from(zone)));
             let mesh = crate::zone::terrain_mesh(&dat).unwrap();
             let mut world = world_core::collision::CollisionWorld::new(
@@ -674,7 +697,7 @@ mod town_vendor_owned_tests {
             let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
             assert!(
                 g.is_some_and(|g| (g.height - at.y).abs() <= 2.),
-                "zone {zone} ??? {id:#010x}: {:?}",
+                "zone {zone} {name} {id:#010x}: {:?}",
                 g.map(|g| g.height)
             );
         }

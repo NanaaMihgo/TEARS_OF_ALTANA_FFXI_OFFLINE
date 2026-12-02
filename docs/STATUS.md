@@ -63,7 +63,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
   3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
   breaks, the Crystal War quests, A Crystalline Prophecy's first
-  three missions, A Moogle Kupo d'Etat's first nine and A Shantotto
+  nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
   Ascension's first four. Battlefields and
   instances are in.
   See [CAMPAIGN.md](CAMPAIGN.md).
@@ -162,14 +162,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ifrit's Cauldron stands for it), and Windurst's first two missions are
   carried out on arriving in East Sarutabaruta, not inside the Horutoto
   Ruins. Abyssea has the first two quests of its story.
-  A Crystalline Prophecy plays its first three missions and stops at the
-  fourth, Gatherer of Light (II): its confrontation is with five Seed
-  Mandragoras (LandSandBoat only stubs that fight). The Seed Mandragoras'
-  and the later missions' Seed beastmen's looks now have rigs in the
-  engine's monster table, but the fights are not written. Missions 10 to 12 have no
-  script in LandSandBoat. The line's first scene does not send its event
-  update (it plays as for a character with Verena and the Star Sibyl
-  present); the Viridian Key and the other add-on keys are not given.
+  A Crystalline Prophecy plays its first nine missions and stops at the
+  tenth, Banishing the Echo: LandSandBoat has no step for missions 10 to
+  12. Gatherer of Light (II)'s confrontation is only stubbed in
+  LandSandBoat; the engine stages it (engine-authored): the ??? of Qufim
+  Island calls the five Seed Mandragoras at LandSandBoat's spots, to be
+  defeated within 30 minutes. Fei'Yin's nine Seed Afterglows are undrawn
+  markers; the Mark of Seed's glow is kept for the session only, and the
+  choice at the end of its scene is not read (the Mark is given, not the
+  Azure Key). Qu'Bia Arena's Seed battlefield (Those Who Lurk in Shadows
+  (III), marked experimental in LandSandBoat) is fought like an orb
+  battlefield: no entry menu, no entry or win scene, the level cap not
+  enforced. The arrival scenes of Remember Me in Your Dreams and Born of
+  Her Nightmares play only when the area is reached from Ro'Maeve or
+  Qufim Island. The line's first scene does not send its event update (it
+  plays as for a character with Verena and the Star Sibyl present); the
+  Viridian, Amber, Azure and Ivory Keys and the fights that repeat for
+  them are not given.
   A Moogle Kupo d'Etat plays missions 1 to 9 and stops at 10, Roar! A
   Cat Burglar Bares Her Fangs: LandSandBoat has no script for it (its
   mission file repeats mission 8's steps, and its Chamber of Oracles

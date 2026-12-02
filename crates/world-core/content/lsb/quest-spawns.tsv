@@ -290,6 +290,20 @@
 105	17207710	Vegnix Greenthumb	-407.526	-23.507	412.544	26	36	508	acp:2
 110	17228249	Chuglix Berrypaws	-686.216	-31.556	-369.723	30	36	505	acp:2
 120	17269114	Dribblix Greasemaw	203.939	0.000	-238.811	30	36	499	acp:2
+# Gatherer of Light (II)'s Seed Mandragoras (`acp:3`) and Those Who Lurk in Shadows (III)'s Seed
+# beastmen (`acp:6`, the first battlefield area of `those_who_lurk_in_shadows`): sql/mob_spawn_points.sql
+# of the same clone (spawn ids, spots, levels 32 and 50), sql/mob_pools.sql (looks 2352-2356; the
+# Mandragoras' pool is NOTORIOUS, the beastmen's is not: troop). LandSandBoat only names the
+# Mandragoras' fight in comments: ENGINE-AUTHORED that the ??? calls them.
+126	17293643	Seed Mandragora	-121.065	-20.308	312.177	32	32	2352	acp:3
+126	17293644	Seed Mandragora	-121.120	-20.249	310.996	32	32	2352	acp:3
+126	17293645	Seed Mandragora	-120.317	-20.075	310.818	32	32	2352	acp:3
+126	17293646	Seed Mandragora	-122.605	-20.264	312.834	32	32	2352	acp:3
+126	17293647	Seed Mandragora	-120.968	-20.171	309.438	32	32	2352	acp:3
+206	17621290	Seed Orc	-400.000	-202.125	400.000	50	50	2354	acp:6	troop
+206	17621291	Seed Quadav	-396.000	-202.500	392.500	50	50	2355	acp:6	troop
+206	17621292	Seed Yagudo	-404.000	-202.125	392.500	50	50	2356	acp:6	troop
+206	17621293	Seed Goblin	-400.000	-202.125	389.000	50	50	2353	acp:6	troop
 # A Moogle Kupo d'Etat mission 6's Cardian confrontation (`amk:5`, world_core::amk): LandSandBoat's
 # `Custom_Cardian` spawn rows 17572204-17572218 of Outer Horutoto Ruins (sql/mob_spawn_points.sql:
 # ids and spots; pool 870's look 0x01AF = 431, the field Cardians' own). They are LandSandBoat's own

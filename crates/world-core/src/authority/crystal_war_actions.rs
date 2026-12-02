@@ -49,8 +49,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
                 state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
             }
             // A Crystalline Prophecy's field Goblin, while its ??? has
-            // called it and its Seedspall is wanted.
-            Caller::Crystalline(_) => state.acp_called == Some(id) && state.acp.wants(id),
+            // called it and its Seedspall is wanted; a monster of its open
+            // fight.
+            Caller::Crystalline(_) => super::acp_actions::up(state, id),
             // A Shantotto Ascension's Cloister prime, while its
             // protocrystal has called it and its fall is wanted.
             Caller::Shantotto(_) => super::asa_actions::prime_up(state, id),
@@ -179,6 +180,7 @@ impl Authority {
             if crate::instance_battles::Kind::of(s.id).is_some()
                 || crate::bcnm::of(s.id).is_some()
                 || crate::amk::cardian(s.id).is_some()
+                || crate::acp::Foe::of(s.id).is_some()
             {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;

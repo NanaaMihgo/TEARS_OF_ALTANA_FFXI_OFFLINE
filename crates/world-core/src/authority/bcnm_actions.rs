@@ -17,15 +17,17 @@ fn log(state: &mut State, event: Event) {
 }
 
 /// Whether a round or a battlefield formation is still being fought.
-fn fighting(state: &State) -> bool {
+pub(super) fn fighting(state: &State) -> bool {
     state.practice.is_some_and(|r| r.active())
         || state.ambient.has_rounds()
         || state.battle_group.active()
 }
 
-/// Why no orb battlefield may be entered now.
-fn busy(state: &State) -> bool {
+/// Why no orb battlefield (nor A Crystalline Prophecy's, `crate::acp`)
+/// may be entered now.
+pub(super) fn busy(state: &State) -> bool {
     state.orb_battle.is_some()
+        || state.acp_fight.is_some()
         || state.instance_battle.is_some()
         || state.stars.inside()
         || state.puppetmaster_instance.active()
@@ -39,16 +41,23 @@ fn busy(state: &State) -> bool {
 /// yalms from the middle of the fight's monsters, on the floor of that
 /// middle (ENGINE-AUTHORED placement, as a mission battlefield's).
 fn arena_pose(state: &State, fight: &bcnm::Fight) -> Option<(Vec3, Vec3)> {
+    let ids: Vec<u32> = fight.mobs.iter().map(|m| m.id).collect();
+    arena_pose_at(state, &fight.spots().collect::<Vec<_>>(), &ids)
+}
+
+/// [`arena_pose`] for monsters `ids` at `spots` (engine frame, before
+/// grounding); A Crystalline Prophecy's Seed battlefield takes it too.
+pub(super) fn arena_pose_at(state: &State, spots: &[Vec3], ids: &[u32]) -> Option<(Vec3, Vec3)> {
     let area = state.area.as_ref()?;
     // Every monster's spot has floor (as `summon_quest_spawns` needs), and
     // none of them stands in the live population already.
-    for s in fight.spots() {
+    for s in spots {
         state.collision.ground(Vec2::new(s.x, s.z), s.y + 2.)?;
     }
-    if fight.mobs.iter().any(|m| area.actor(m.id).is_some()) {
+    if spots.is_empty() || ids.iter().any(|id| area.actor(*id).is_some()) {
         return None;
     }
-    let c = fight.centre();
+    let c = spots.iter().sum::<Vec3>() / spots.len() as f32;
     let g = state.collision.ground(Vec2::new(c.x, c.z), c.y + 2.)?;
     let centre = Vec3::new(c.x, g.height, c.z);
     [8., 10., 6., 12.].into_iter().find_map(|r: f32| {

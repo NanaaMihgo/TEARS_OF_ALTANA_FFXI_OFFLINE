@@ -1,6 +1,6 @@
 //! A Crystalline Prophecy's record (`world_core::acp::Record`: the
-//! current mission and the line's key items) kept beside a save or
-//! journal, not in it.
+//! current mission, the line's key items and the Seed Mandragoras' defeat)
+//! kept beside a save or journal, not in it.
 //!
 //! No save or journal field holds it, so it rides in its own sidecar
 //! `<file>.acp`, which no older build opens:
@@ -8,8 +8,9 @@
 //! - magic `FFXIACP1`, version u32 (1), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
-//!   and its `Record::encode` bytes (`acp::RECORD_SIZE`: magic `ACP1`, the
-//!   record's rules identity `acp::identity`, the mission, the key items);
+//!   and its `Record::encode` bytes (`acp::RECORD_SIZE`: magic `ACP2`, the
+//!   record's rules identity `acp::identity`, the mission, the key items,
+//!   the flags, a zero byte);
 //! - a fingerprint (u64) of everything before it.
 //!
 //! Only records past the line's start are written; the file is removed
@@ -20,7 +21,13 @@
 //! value; otherwise, or when damaged, nothing applies and loading goes on.
 //!
 //! Upgrade: a save from a build before the line has no sidecar, so its
-//! records load at the line's first mission with no key item.
+//! records load at the line's first mission with no key item. A sidecar
+//! from a build whose line stopped at Gatherer of Light (II) holds records
+//! of the first layout (magic `ACP1`, `acp::identity_v1`, the same size):
+//! they read as the same progress and are written back in the new layout
+//! with the next save. An older build ignores a sidecar of the new layout
+//! (its records do not decode there), so it loads that save at the line's
+//! first mission.
 
 use std::{
     fs,
@@ -193,7 +200,7 @@ mod tests {
     fn lured() -> Snapshot {
         let mut s = crate::save::tests::wave_a_sample();
         let mut r = Record::default();
-        r.arrive(acp::LOWER_JEUNO, 30);
+        r.arrive(acp::LOWER_JEUNO, None, 30);
         r.goblin(acp::BATALLIA_DOWNS, "Goblin Smithy", 0);
         s.data_mut().acp = r;
         s
@@ -258,7 +265,7 @@ mod tests {
         assert!(records[0].acp.is_default());
         assert_eq!(records[1].acp, a.acp);
         let mut b = crate::save::tests::wave_a_sample();
-        b.data_mut().acp.arrive(acp::LOWER_JEUNO, 10);
+        b.data_mut().acp.arrive(acp::LOWER_JEUNO, None, 10);
         let mixed = encode(&main, [&b, &a].into_iter()).unwrap();
         let (exact, kept) = decode(&mixed, b"rewritten").unwrap();
         assert!(!exact);
@@ -270,6 +277,48 @@ mod tests {
         let mut records = [plain.clone(), plain.clone(), plain];
         apply_kept(exact, &kept, records.iter_mut());
         assert!(records.iter().all(|r| r.acp == a.acp));
+    }
+
+    /// A sidecar an earlier build wrote (records of the first layout,
+    /// `ACP1`) still applies, and the next save writes the new layout.
+    #[test]
+    fn a_first_layout_sidecar_still_applies_and_is_rewritten() {
+        let root = tmp();
+        let main = root.join("character-0002.journeys");
+        let bytes = b"main save bytes".to_vec();
+        fs::write(&main, &bytes).unwrap();
+        // The bytes the first layout wrote: Gatherer of Light (II) with the
+        // three lures.
+        let mut record = [0u8; RECORD_SIZE];
+        record[..4].copy_from_slice(b"ACP1");
+        record[4..12].copy_from_slice(&acp::identity_v1().to_le_bytes());
+        record[12] = acp::GATHERER_OF_LIGHT_II;
+        record[13] = 0b111;
+        let mut old = Vec::new();
+        old.extend_from_slice(MAGIC);
+        old.extend_from_slice(&VERSION.to_le_bytes());
+        old.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        old.extend_from_slice(&fingerprint(&bytes).to_le_bytes());
+        old.extend_from_slice(&1u16.to_le_bytes());
+        old.extend_from_slice(&0u16.to_le_bytes());
+        old.extend_from_slice(&record);
+        let check = fingerprint(&old);
+        old.extend_from_slice(&check.to_le_bytes());
+        fs::write(path(&main), &old).unwrap();
+        let plain = crate::save::tests::wave_a_sample();
+        let mut loaded = [plain.clone()];
+        crate::mission_progress::apply(&main, &bytes, loaded.iter_mut());
+        let r = loaded[0].acp;
+        assert_eq!(r.mission(), acp::GATHERER_OF_LIGHT_II);
+        assert!(r.has_key(acp::SMOKED_GOBLIN_GRUB) && !r.mandragoras_defeated());
+        crate::mission_progress::write(&main, &bytes, loaded.iter());
+        let new = fs::read(path(&main)).unwrap();
+        assert_ne!(new, old);
+        assert_eq!(&new[HEADER + 2..HEADER + 6], b"ACP2");
+        let mut again = [plain];
+        crate::mission_progress::apply(&main, &bytes, again.iter_mut());
+        assert_eq!(again[0].acp, r);
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// The record round-trips through a save on disk, and an older save

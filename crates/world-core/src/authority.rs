@@ -573,6 +573,12 @@ pub struct State {
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
     pub acp_called: Option<u32>,
+    /// A Crystalline Prophecy's open fight (the Seed Mandragoras or Qu'Bia
+    /// Arena's Seed battlefield); session only.
+    pub acp_fight: Option<crate::acp::Fight>,
+    /// The Mark of Seed's glow while Fei'Yin's Seed Afterglows are touched
+    /// (`crate::acp::Glow`); session only, reset on an arrival.
+    pub acp_glow: crate::acp::Glow,
     /// A Moogle Kupo d'Etat (`crate::amk`): the line's record, kept beside
     /// the save (`world_host::amk`).
     pub amk: crate::amk::Record,
@@ -11384,6 +11390,8 @@ impl Authority {
                 conquest: Default::default(),
                 acp: Default::default(),
                 acp_called: None,
+                acp_fight: None,
+                acp_glow: Default::default(),
                 amk: Default::default(),
                 amk_fight: None,
                 amk_dig_spot: None,
@@ -15077,6 +15085,9 @@ impl Authority {
         self.settle_orb_battle();
         // A Moogle Kupo d'Etat's ended Cardian confrontation.
         self.settle_moogle_fight();
+        // A Crystalline Prophecy's ended fight (and the Seed battlefield's
+        // way out).
+        self.settle_acp_fight();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -15116,6 +15127,8 @@ impl Authority {
             bcnm_actions::tick(state);
             // A Moogle Kupo d'Etat's Cardian confrontation.
             amk_actions::tick(state);
+            // A Crystalline Prophecy's fights and the Mark of Seed's glow.
+            acp_actions::tick(state);
             // The chocobo ride's time and the stables' sales.
             chocobo_actions::tick(state);
             // The meal's time (`crate::meals`).
@@ -23472,8 +23485,10 @@ impl Authority {
         self.state.cernunnos = None;
         // re861: nor mission 19's Count Halphas.
         self.state.halphas = None;
-        // Nor A Crystalline Prophecy's called Goblin.
+        // Nor A Crystalline Prophecy's called Goblin, fight or glow.
         self.state.acp_called = None;
+        self.state.acp_fight = None;
+        self.state.acp_glow = Default::default();
         // Nor A Shantotto Ascension's called prime.
         self.state.asa_called = None;
         // re842: nor an instance battle.
@@ -25136,6 +25151,8 @@ impl Authority {
         self.state.conquest = checkpoint.conquest;
         self.state.acp = checkpoint.acp;
         self.state.acp_called = None;
+        self.state.acp_fight = None;
+        self.state.acp_glow = Default::default();
         self.state.amk = checkpoint.amk;
         self.state.asa = checkpoint.asa;
         self.state.asa_called = None;
@@ -28802,7 +28819,7 @@ fn award_owned_round(
         field_drop_actions::defeat(state, round.reward(), id);
         // A weapon-skill quest's monster holds the Annals of Truth.
         quest_log_actions::defeated(state, id);
-        // A Crystalline Prophecy's Goblins (`crate::acp`).
+        // A Crystalline Prophecy's Goblins and fights (`crate::acp`).
         acp_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
         coalition_actions::defeat(state, id);

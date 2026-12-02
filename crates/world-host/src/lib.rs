@@ -2596,6 +2596,10 @@ impl Host {
         // A Shantotto Ascension's arrival scenes (Windurst Walls, the
         // Sarutabaruta fields), from the area left.
         destination.asa_arrival(left, riding);
+        // A Crystalline Prophecy's arrival scenes that ask the area left
+        // (the Hall of the Gods from Ro'Maeve, Lower Delkfutt's Tower from
+        // Qufim Island).
+        destination.acp_arrival(left);
         if paused {
             destination.receive(
                 &world_core::authority::Request {
