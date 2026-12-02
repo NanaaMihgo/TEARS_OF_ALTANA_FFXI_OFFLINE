@@ -311,3 +311,15 @@
 194	17572216	Cardian	421.892	-8.503	734.855	40	40	431	amk:5	troop
 194	17572217	Cardian	428.744	-8.500	733.430	40	40	431	amk:5	troop
 194	17572218	Cardian	428.410	-8.001	733.538	40	40	431	amk:5	troop
+# A Shantotto Ascension mission 4's Cloister fights (`asa:3`, world_core::asa): each Cloister's
+# `*_Prime_ASA` first-arena spawn of LandSandBoat's `sugar-coated_directive` battlefield
+# (sql/mob_spawn_points.sql of the local clone at commit 8b86eb22dfce75f4883a133f148a729abe9c16f4:
+# spawn ids and level 40; sql/mob_pools.sql pools 7041-7046: looks 798, 794, 793, 795, 796, 797,
+# the trial primes' own). ENGINE-AUTHORED spot: the trial primes' spot just inside each Cloister's
+# entrance above, not LandSandBoat's arena.
+201	17600537	Garuda Prime	-393.500	0.191	-420.000	40	40	796	asa:3
+202	17604636	Ramuh Prime	524.000	-15.892	540.000	40	40	798	asa:3
+203	17608744	Shiva Prime	500.000	-0.169	529.000	40	40	797	asa:3
+207	17625110	Ifrit Prime	-697.900	0.934	-640.700	40	40	793	asa:3
+209	17633305	Titan Prime	-580.400	1.098	-556.000	40	40	794	asa:3
+211	17641494	Leviathan Prime	570.300	36.443	498.500	40	40	795	asa:3

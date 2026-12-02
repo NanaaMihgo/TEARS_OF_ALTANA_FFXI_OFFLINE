@@ -51,6 +51,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             // A Crystalline Prophecy's field Goblin, while its ??? has
             // called it and its Seedspall is wanted.
             Caller::Crystalline(_) => state.acp_called == Some(id) && state.acp.wants(id),
+            // A Shantotto Ascension's Cloister prime, while its
+            // protocrystal has called it and its fall is wanted.
+            Caller::Shantotto(_) => super::asa_actions::prime_up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }

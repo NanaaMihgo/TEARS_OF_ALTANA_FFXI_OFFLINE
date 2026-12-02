@@ -69,6 +69,8 @@ mod scholar_actions;
 mod toau_actions;
 // A Moogle Kupo d'Etat (`crate::amk`).
 mod amk_actions;
+// A Shantotto Ascension (`crate::asa`).
+mod asa_actions;
 #[cfg(test)]
 mod town_vendor_tests;
 mod warp_actions;
@@ -580,6 +582,13 @@ pub struct State {
     /// last dig's tick (session only).
     pub amk_dig_spot: Option<usize>,
     pub amk_dig_at: Option<u64>,
+    /// A Shantotto Ascension (`crate::asa`): the line's record, kept beside
+    /// the save (`world_host::asa`).
+    pub asa: crate::asa::Record,
+    /// The Cloister prime a protocrystal has called and that has not yet
+    /// fallen (`crate::asa::CLOISTERS`); session only, cleared on a
+    /// restore.
+    pub asa_called: Option<u32>,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -10048,6 +10057,8 @@ pub struct CheckpointData {
     pub acp: crate::acp::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save).
     pub amk: crate::amk::Record,
+    /// A Shantotto Ascension's record (kept beside the save).
+    pub asa: crate::asa::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11123,6 +11134,8 @@ impl Authority {
             .chain(trust_actions::markers(&collision, zone))
             .chain(soa_actions::markers(&collision, zone))
             .chain(amk_actions::markers(&collision, zone))
+            // A Shantotto Ascension's Trodden Snow and protocrystals.
+            .chain(asa_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11163,6 +11176,7 @@ impl Authority {
                 || crate::crystal_war::actor(zone, r.id).is_some()
                 || wotg_actions::actor(zone, r.id)
                 || amk_actions::actor(zone, r.id)
+                || asa_actions::actor(zone, r.id)
                 || soa_actions::actor(zone, r.id)
                 // re823: a Trust quest giver or teacher answers.
                 || crate::trust::npc(zone, r.name)
@@ -11374,6 +11388,8 @@ impl Authority {
                 amk_fight: None,
                 amk_dig_spot: None,
                 amk_dig_at: None,
+                asa: Default::default(),
+                asa_called: None,
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -21261,6 +21277,8 @@ impl Authority {
                     || acp_actions::talk(state, actor)
                     // A Moogle Kupo d'Etat step (`crate::amk`).
                     || amk_actions::talk(state, actor)
+                    // A Shantotto Ascension step (`crate::asa`).
+                    || asa_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23263,6 +23281,7 @@ impl Authority {
             conquest: self.state.conquest,
             acp: self.state.acp,
             amk: self.state.amk,
+            asa: self.state.asa,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -23455,6 +23474,8 @@ impl Authority {
         self.state.halphas = None;
         // Nor A Crystalline Prophecy's called Goblin.
         self.state.acp_called = None;
+        // Nor A Shantotto Ascension's called prime.
+        self.state.asa_called = None;
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -24726,6 +24747,7 @@ impl Authority {
         checkpoint.conquest.validate()?;
         checkpoint.acp.validate()?;
         checkpoint.amk.validate()?;
+        checkpoint.asa.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25115,6 +25137,8 @@ impl Authority {
         self.state.acp = checkpoint.acp;
         self.state.acp_called = None;
         self.state.amk = checkpoint.amk;
+        self.state.asa = checkpoint.asa;
+        self.state.asa_called = None;
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -28784,6 +28808,8 @@ fn award_owned_round(
         coalition_actions::defeat(state, id);
         // A Moogle Kupo d'Etat: a Cardian's orb (`crate::amk`).
         amk_actions::defeat(state, id);
+        // A Shantotto Ascension: a Cloister prime (`crate::asa`).
+        asa_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
     }

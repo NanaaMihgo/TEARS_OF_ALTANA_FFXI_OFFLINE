@@ -32,6 +32,8 @@ pub mod acp;
 /// A Moogle Kupo d'Etat's record kept beside a save.
 pub mod amk;
 pub mod angling;
+/// A Shantotto Ascension's record kept beside a save.
+pub mod asa;
 /// The conquest record kept beside a save.
 pub mod conquest;
 pub mod meals;
@@ -2487,6 +2489,9 @@ impl Host {
             return Err("Close dialogue or finish the emote before travelling.".into());
         }
         let paused = departure.as_ref().map_or(self.state().paused, |d| d.paused);
+        // A Shantotto Ascension's arrival scenes ask whether the character
+        // rode in.
+        let riding = self.state().ride.is_some();
         let departing = match departure {
             Some(d) => d.checkpoint,
             None => self.authority.pet_departure_checkpoint()?,
@@ -2588,6 +2593,9 @@ impl Host {
         // Onward to Adoulin, Western Adoulin on Heartwings and the
         // Kindhearted).
         destination.soa_arrival(left);
+        // A Shantotto Ascension's arrival scenes (Windurst Walls, the
+        // Sarutabaruta fields), from the area left.
+        destination.asa_arrival(left, riding);
         if paused {
             destination.receive(
                 &world_core::authority::Request {
@@ -2891,6 +2899,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         conquest: state.conquest,
         acp: state.acp,
         amk: state.amk,
+        asa: state.asa,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3057,6 +3066,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         conquest: state.conquest,
         acp: state.acp,
         amk: state.amk,
+        asa: state.asa,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3221,6 +3231,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         conquest: snapshot.conquest,
         acp: snapshot.acp,
         amk: snapshot.amk,
+        asa: snapshot.asa,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

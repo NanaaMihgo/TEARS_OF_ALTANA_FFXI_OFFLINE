@@ -41,6 +41,8 @@ pub mod aht_urhgan_events;
 pub mod ambient_combat;
 /// A Moogle Kupo d'Etat (missions 1 to 9).
 pub mod amk;
+/// A Shantotto Ascension (missions 1 to 4).
+pub mod asa;
 pub mod bard_artifacts;
 pub mod bard_rewards;
 pub mod captured_recovery;

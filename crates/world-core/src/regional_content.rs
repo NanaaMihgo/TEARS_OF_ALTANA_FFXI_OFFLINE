@@ -701,8 +701,9 @@ mod tests {
         // quests' monsters at each level of theirs that no other called
         // monster has (41 to 64, with Borghertz's Dark Spark at 55), and
         // Elderly Pursuits' Para at 51; and A Moogle Kupo d'Etat's Cardians'
-        // troop at 40.
-        assert_eq!(quest.len(), 36 + fished.len());
+        // troop at 40; and A Shantotto Ascension's Cloister primes at 40
+        // (the notorious profile).
+        assert_eq!(quest.len(), 37 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

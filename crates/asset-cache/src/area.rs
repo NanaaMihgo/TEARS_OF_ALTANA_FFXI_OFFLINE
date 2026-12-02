@@ -783,6 +783,77 @@ mod town_vendor_owned_tests {
         );
     }
 
+    /// A Shantotto Ascension (`world_core::asa`): every speaker, marker and
+    /// Cloister prime is the unique owned row of its id under its name, and
+    /// every marker (Trodden Snow, the protocrystals) stands on its zone's
+    /// owned collision as the authority places it (within 2 m of its spot).
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn shantotto_ascension_speakers_are_owned_rows_and_markers_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::asa as a;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut rows: Vec<(u16, u32, &str, Option<glam::Vec3>)> = vec![
+            (a::PORT_WINDURST, a::KUROIDO_MOIDO, "Kuroido-Moido", None),
+            (a::SOUTHERN_SAN_DORIA, a::FAULPIE, "Faulpie", None),
+            (a::BASTOK_MINES, a::ABD_AL_RAZIQ, "Abd-al-Raziq", None),
+            (
+                a::QUFIM_ISLAND,
+                a::TRODDEN_SNOW,
+                "Trodden Snow",
+                Some(a::TRODDEN_SNOW_AT),
+            ),
+        ];
+        for c in &a::CLOISTERS {
+            rows.push((c.zone, c.protocrystal, c.protocrystal_name, Some(c.at)));
+            rows.push((c.zone, c.prime, c.prime_name, None));
+        }
+        let mut misses = Vec::new();
+        for (zone, id, name, at) in rows {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(id).collect();
+            assert_eq!(owned.len(), 1, "{id:#010x}");
+            assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            let Some(at) = at else {
+                continue;
+            };
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+            if !g.is_some_and(|g| (g.height - at.y).abs() <= 2.) {
+                misses.push((zone, id, g.map(|g| g.height)));
+            }
+        }
+        assert!(
+            misses.is_empty(),
+            "markers off the owned floor: {misses:x?}"
+        );
+    }
+
     /// Every harvesting, excavation, logging and mining point
     /// (`world_core::helm`) is the unique owned row of its id, under its
     /// kind's shown name, and each area places points on the zone's owned

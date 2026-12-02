@@ -63,7 +63,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
   3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
   breaks, the Crystal War quests, A Crystalline Prophecy's first
-  three missions and A Moogle Kupo d'Etat's first nine. Battlefields and
+  three missions, A Moogle Kupo d'Etat's first nine and A Shantotto
+  Ascension's first four. Battlefields and
   instances are in.
   See [CAMPAIGN.md](CAMPAIGN.md).
 - **Crafts and fishing.** Synthesis in every craft to skill 110, with
@@ -189,9 +190,30 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   one per dig) in the zone the door names; the hints are engine text.
   Mission 9's twenty ??? are LandSandBoat's `qm_amk` rows in id order
   (its zone file never lists them). Not played.
-  Rhapsodies of Vana'diel and the last add-on scenario (A Shantotto
-  Ascension) are not started; The Voracious Resurgence is newer than the
-  reference install.
+  A Shantotto Ascension plays missions 1 to 4 and stops at 5, Enemy of
+  the Empire (I): Norg's Andrause wants soul plates of three named
+  monsters, taken with a Soultrapper and its blank plates, which the
+  engine does not have (LandSandBoat has no script for missions 6 to 15).
+  Walking into Windurst Walls from Windurst Waters or Woods at level 10
+  plays its first two scenes; leaving Windurst for East Sarutabaruta (from
+  Windurst Woods, not riding) or West Sarutabaruta (from Windurst Waters
+  or Port Windurst) plays the second mission's, which names one of the
+  four Enfeeblement Kits (drawn by the engine and given to the scene as
+  its first parameter; the engine sends no update reply). Kuroido-Moido,
+  Faulpie and Abd-al-Raziq tell how the kit is synthesized; Qufim Island's
+  Trodden Snow (an undrawn marker) takes it while it is held (no trade
+  window) and gives the six Domina's seals. Each Cloister's protocrystal
+  (an undrawn marker) refuses its seal once, then calls the Cloister's
+  prime: LandSandBoat's battlefield monster, level 40, as a quest monster
+  at the spot where the avatar trials stand theirs, without the
+  battlefield, its time limit or the prime's five Astral Flows before it
+  can fall (engine choices). After its fall the protocrystal plays its
+  scene and gives the counterseal; three or more counterseals at Trodden
+  Snow play its scene and pay 3,000 to 50,000 gil. The key items are the
+  retail ones, in the quest log. Every scene plays its original event in
+  its own zone. Not played.
+  Rhapsodies of Vana'diel is not started; The Voracious Resurgence is
+  newer than the reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
   them, but few of the original town quests can be played yet (306 of about
   450; the count grows as the reference's scripts are turned into step

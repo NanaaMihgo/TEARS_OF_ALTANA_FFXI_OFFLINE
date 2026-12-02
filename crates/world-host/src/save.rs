@@ -640,6 +640,8 @@ pub struct SnapshotData {
     pub acp: world_core::acp::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save, `crate::amk`).
     pub amk: world_core::amk::Record,
+    /// A Shantotto Ascension's record (kept beside the save, `crate::asa`).
+    pub asa: world_core::asa::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -4934,6 +4936,7 @@ impl Snapshot {
             conquest: Default::default(),
             acp: Default::default(),
             amk: Default::default(),
+            asa: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8607,6 +8610,7 @@ pub(crate) mod tests {
             conquest: Default::default(),
             acp: Default::default(),
             amk: Default::default(),
+            asa: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

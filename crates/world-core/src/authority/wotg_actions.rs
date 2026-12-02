@@ -577,6 +577,8 @@ impl Authority {
             || self.state.halphas == Some(false)
             // A Crystalline Prophecy's called Goblin.
             || self.state.acp_called.is_some()
+            // A Shantotto Ascension's called prime.
+            || self.state.asa_called.is_some()
             || self.state.instance_battle.is_some()
             || self.state.orb_battle.is_some_and(|b| b.open_fight())
             || self.state.amk_fight.is_some_and(|f| !f.ended)

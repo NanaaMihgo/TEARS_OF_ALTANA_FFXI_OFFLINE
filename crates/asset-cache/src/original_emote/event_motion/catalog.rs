@@ -99,6 +99,8 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
         .chain(world_core::aht_urhgan_events::scenes())
         // A Crystalline Prophecy's scenes.
         .chain(world_core::acp::scenes())
+        // A Shantotto Ascension's scenes.
+        .chain(world_core::asa::scenes())
     {
         out.insert(Scene {
             zone: u32::from(zone),

@@ -25,7 +25,9 @@ state and gaps: [STATUS.md](STATUS.md).
    Walk of Echoes for missions 46 to 54; the Windurst route past Knot
    Quite There; Seekers of Adoulin from 3-6-4 (Salvation) and the later
    frontier areas; A Moogle Kupo d'Etat from mission 10 (Roar!, which
-   LandSandBoat has no script for); scene actors that still lack a look.
+   LandSandBoat has no script for); A Shantotto Ascension from mission 5
+   (Enemy of the Empire (I) needs the Soultrapper and soul plates); scene
+   actors that still lack a look.
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas. The newest dungeons and Rabao: a play
@@ -91,7 +93,7 @@ early phases are done:
 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 3-6-3 |
 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Not started; TVR needs a newer reference install |
-| - | The add-on scenarios | A Crystalline Prophecy to Gatherer of Light (II) (its Seed monsters need rigs); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension not started |
+| - | The add-on scenarios | A Crystalline Prophecy to Gatherer of Light (II) (its Seed monsters need rigs); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs the Soultrapper and soul plates) |
 | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 
 Decisions taken for this plan: the [S] areas, Abyssea and Adoulin's

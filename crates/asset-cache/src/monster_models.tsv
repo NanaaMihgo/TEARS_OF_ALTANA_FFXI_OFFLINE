@@ -1070,3 +1070,9 @@ lsb-model:2353	goblin	2353	ROM6/0/14.DAT	owned	1.00	3069d2159a195d1b	medium	Land
 lsb-model:2354	orc	2354	ROM6/0/15.DAT	owned	1.00	3d03c40cae0ac30e	medium	LandSandBoat pool look model 2354 (orc; Seed Orc, A Crystalline Prophecy); owned 95-bone rig converted with its own idle, move, strike and death clips
 lsb-model:2355	quadav	2355	ROM6/0/16.DAT	owned	1.00	460f06ec68f1cf9a	medium	LandSandBoat pool look model 2355 (quadav; Seed Quadav, A Crystalline Prophecy); owned 63-bone rig converted with its own idle, move, strike and death clips
 lsb-model:2356	yagudo	2356	ROM6/0/17.DAT	owned	1.00	6ae9e040029d0d9a	medium	LandSandBoat pool look model 2356 (yagudo; Seed Yagudo, A Crystalline Prophecy); owned 75-bone rig converted with its own idle, move, strike and death clips
+entity:010cf016	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Ifrit Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 793
+entity:010d3016	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Leviathan Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 795
+entity:010c9019	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Garuda Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 796
+entity:010d1019	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	Titan Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 794
+entity:010ca01c	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	Ramuh Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 798
+entity:010cb028	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	Shiva Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 797

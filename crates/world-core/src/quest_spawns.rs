@@ -86,9 +86,16 @@ pub enum Caller {
     /// A Moogle Kupo d'Etat mission's fight (`crate::amk`, LandSandBoat's
     /// `xi.mission.id.amk`): up while its confrontation wants it.
     Moogle(u8),
+    /// A Shantotto Ascension mission's fight (`crate::asa`, LandSandBoat's
+    /// `xi.mission.id.asa`): up while its protocrystal has called it.
+    Shantotto(u8),
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
+        if let Some(m) = s.strip_prefix("asa:") {
+            let m: u8 = m.parse().ok()?;
+            return (m == crate::asa::SUGAR_COATED_DIRECTIVE).then_some(Self::Shantotto(m));
+        }
         if let Some(m) = s.strip_prefix("amk:") {
             let m: u8 = m.parse().ok()?;
             return (m == crate::amk::ERRAND).then_some(Self::Moogle(m));

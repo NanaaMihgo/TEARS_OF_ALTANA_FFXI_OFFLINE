@@ -253,3 +253,16 @@ key	1151	Stone of Shani
 key	1152	Stone of Rahu
 key	1153	Stone of Ketu
 key	1158	Navaratna Talisman
+# The key items of A Shantotto Ascension (world_core::asa), from the same key_item.lua.
+key	1191	Dominas Scarlet Seal
+key	1192	Dominas Cerulean Seal
+key	1193	Dominas Emerald Seal
+key	1194	Dominas Amber Seal
+key	1195	Dominas Violet Seal
+key	1196	Dominas Azure Seal
+key	1197	Scarlet Counterseal
+key	1198	Cerulean Counterseal
+key	1199	Emerald Counterseal
+key	1200	Amber Counterseal
+key	1201	Violet Counterseal
+key	1202	Azure Counterseal
