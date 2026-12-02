@@ -458,6 +458,19 @@ pub const MARKERS: [(u32, Vec3); 20] = [
     (0x010d_0243, Vec3::new(780.0, 15.326, -750.0)),
 ];
 
+/// Whether `id` of `zone` is one of the line's undrawn markers (the ???,
+/// sconce, basin, geologist and circle the authority places). They are
+/// session actors: the area's presentation sidecar does not bind them.
+pub fn placed_marker(zone: u16, id: u32) -> bool {
+    match zone {
+        OUTER_HORUTOTO_RUINS => id == PLANAR_QM,
+        SEA_SERPENT_GROTTO => id == SHADY_SCONCE || id == WATERFALL_BASIN,
+        QUICKSAND_CAVES => id == GOBLIN_GEOLOGIST || marker_index(id).is_some(),
+        CHAMBER_OF_ORACLES => id == SHIMMERING_CIRCLES[1],
+        _ => false,
+    }
+}
+
 /// The 1-based index of `actor` among the ??? of mission 9.
 pub fn marker_index(actor: u32) -> Option<u8> {
     MARKERS

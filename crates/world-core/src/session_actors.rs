@@ -304,10 +304,88 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 .flatten()
                 .map(|_| SessionKind::Object)
         })
+        // The mining, logging, harvesting and excavation points
+        // (`crate::helm`): objects. Without this the presentation sidecar,
+        // which binds only the population, has no binding for them and the
+        // area refuses to draw.
+        .or_else(|| {
+            (!registered(id))
+                .then(|| crate::helm::area_of(b.area_ordinal, id))
+                .flatten()
+                .map(|_| SessionKind::Object)
+        })
+        // The undrawn markers of A Crystalline Prophecy, A Moogle Kupo
+        // d'Etat and A Shantotto Ascension (their ???, the Shady Sconce, the
+        // Trodden Snow, the protocrystals): objects. Their speakers are
+        // population actors and were answered above.
+        .or_else(|| {
+            (!registered(id)
+                && (crate::acp::actor(b.area_ordinal, id)
+                    || crate::amk::placed_marker(b.area_ordinal, id)
+                    || crate::asa::actor(b.area_ordinal, id)))
+            .then_some(SessionKind::Object)
+        })
 }
 
 #[cfg(test)]
 mod tests {
+
+    /// The add-on lines' undrawn markers resolve as session objects on an
+    /// area of their zone that holds no population, as the scene loader
+    /// needs (it refuses an actor the presentation sidecar does not bind).
+    #[test]
+    fn the_add_on_lines_markers_are_session_objects() {
+        let empty = |zone: u16| {
+            let scene = crate::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap_or_else(|| panic!("zone {zone} is built"))
+                .scene;
+            crate::area::Definition::new_with_spawn(
+                crate::area::Binding {
+                    scene,
+                    area_ordinal: zone,
+                    entity_slot: 6964,
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                Vec::new(),
+                glam::Vec3::ZERO,
+            )
+            .unwrap()
+        };
+        let mut markers: Vec<(u16, u32)> = vec![(crate::acp::QUFIM_ISLAND, crate::acp::QUFIM_QM)];
+        markers.extend(crate::acp::FIELDS.iter().map(|f| (f.zone, f.qm)));
+        markers.extend([
+            (crate::amk::OUTER_HORUTOTO_RUINS, crate::amk::PLANAR_QM),
+            (crate::amk::SEA_SERPENT_GROTTO, crate::amk::SHADY_SCONCE),
+            (crate::amk::SEA_SERPENT_GROTTO, crate::amk::WATERFALL_BASIN),
+            (crate::amk::QUICKSAND_CAVES, crate::amk::GOBLIN_GEOLOGIST),
+            (
+                crate::amk::CHAMBER_OF_ORACLES,
+                crate::amk::SHIMMERING_CIRCLES[1],
+            ),
+        ]);
+        markers.extend(
+            crate::amk::MARKERS
+                .iter()
+                .map(|(id, _)| (crate::amk::QUICKSAND_CAVES, *id)),
+        );
+        markers.push((crate::asa::QUFIM_ISLAND, crate::asa::TRODDEN_SNOW));
+        markers.extend(
+            crate::asa::CLOISTERS
+                .iter()
+                .map(|c| (c.zone, c.protocrystal)),
+        );
+        for (zone, id) in markers {
+            let area = empty(zone);
+            assert_eq!(
+                presentation_kind(Some(&area), id),
+                Some(SessionKind::Object),
+                "zone {zone} marker {id:#010x}"
+            );
+        }
+    }
     use super::*;
     use std::path::Path;
 

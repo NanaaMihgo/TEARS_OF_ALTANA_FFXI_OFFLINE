@@ -132,6 +132,25 @@ mod tests {
             .collect()
     }
 
+    /// Every point of the area is a session object: the area's presentation
+    /// sidecar binds only its population, so an unregistered point would
+    /// stop the area from being drawn.
+    #[test]
+    fn every_point_is_a_session_object() {
+        for zone in [172, 51] {
+            let h = host(zone);
+            assert!(!h.state.helm.points().is_empty(), "zone {zone}");
+            for p in h.state.helm.points() {
+                assert_eq!(
+                    crate::session_actors::presentation_kind(h.state.area.as_deref(), p.id),
+                    Some(crate::session_actors::SessionKind::Object),
+                    "zone {zone} point {:#010x}",
+                    p.id
+                );
+            }
+        }
+    }
+
     #[test]
     fn without_the_tool_a_point_only_says_so() {
         let mut h = host(172);
