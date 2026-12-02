@@ -4,12 +4,14 @@
 # "NPC ID shifts"; every id below is the owned client's):
 # scripts/battlefields/Apollyon/nw_apollyon.lua, sw_apollyon.lua,
 # se_apollyon.lua, ne_apollyon.lua, central_apollyon.lua and
-# scripts/battlefields/Temenos/temenos_northern_tower.lua and
-# temenos_western_tower.lua (each sector's key
-# items, chips, time limit, time extension, groups, their falls' gates,
-# crates and calls, the crates shown at entry, SE Apollyon's floor-three
-# crate places, SW Apollyon's race and day checks, Jidra posts, adds and
-# mimics, the linked crates, the paths' first points, the loot tables),
+# scripts/battlefields/Temenos/temenos_northern_tower.lua,
+# temenos_western_tower.lua, temenos_eastern_tower.lua,
+# central_temenos_1st_floor.lua and central_temenos_3rd_floor.lua (each
+# sector's key items, chips, time limit, time extension, groups, their
+# falls' gates, crates and calls, the crates shown at entry, SE Apollyon's
+# floor-three crate places, SW Apollyon's race and day checks, Jidra posts,
+# adds and mimics, the Eastern Tower's crate roles and mystic crates, the
+# linked crates, the paths' first points, the loot tables),
 # scripts/globals/limbus.lua and scripts/globals/battlefield.lua
 # (xi.loot.weight), scripts/zones/Apollyon/IDs.lua and
 # scripts/zones/Temenos/IDs.lua (the portal, crate, linked crate and monster
@@ -27,12 +29,15 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
 # Modified: NW, SW, SE and NE Apollyon, Central Apollyon (offered at the
-# east vortex only) and Temenos's Northern and Western Towers; CS Apollyon,
-# Temenos's Eastern Tower and its central floors are not carried (scripted
-# spawns on combat ticks, mystic crates: docs/STATUS.md).
+# east vortex only), Temenos's Northern, Western and Eastern Towers and
+# Central Temenos's 1st and 3rd Floors; CS Apollyon and Central Temenos's
+# Basement, 2nd and 4th Floors are not carried (supports called on combat
+# ticks, script-spawned and reraising monsters: docs/STATUS.md).
 # Only the monsters one character meets are rows: NE Apollyon's second and
-# third sweeper sets (LandSandBoat adds them for 7 and 13 players) and
-# Central Apollyon's Gunpods (Proto-Omega's skill calls them) are not.
+# third sweeper sets (LandSandBoat adds them for 7 and 13 players),
+# Central Apollyon's Gunpods (Proto-Omega's skill calls them) and Central
+# Temenos 3rd Floor's pets (Yagudo's Elemental and Avatar, Orc's Wyvern,
+# which their masters call) are not.
 # A script that shuffles a group and marks its first members is a group's
 # draws (random, random2, ...); a count-based crate (`if count == n`) is a
 # count rule; spawnFrom is a `drop` rule. SW Apollyon: a check of the
@@ -44,7 +49,16 @@
 # to `open3` swap rules and a `random4` gate rule. Temenos's Western Tower:
 # its setup's shuffle of each floor's crate kinds is a `deal` row; a fall's
 # `math.random(4) == 1` crate (the floor's next, while fewer than three
-# showed) is a `chance4` rule with a `next` action.
+# showed) is a `chance4` rule with a `next` action. Temenos's Eastern
+# Tower: its setup's shuffle of each floor's crate kinds (item, mystic,
+# time, recover; loot and mystic on floor 7) is a `deal` row; a fall's
+# crate (`CRATE_OFFSETS[floor] + count - 1`, spawnFrom) is a `death` rule
+# with a `next` action; what each kind's opening does (despawnFloorMobs,
+# despawnFloorCrates, lockFloorCrates, openDoor, the Mystic Avatar spawned
+# at the crate) is its `opens` rows; an avatar's unlockFloorCrates is an
+# `unlock` rule. Central Temenos: a floor's single group of bosses is a
+# group whose `all` rule shows the loot crate (1st Floor: spawnFrom, a
+# `drop`; 3rd Floor: showCrate, a `crate`).
 # ENGINE-AUTHORED: every `floor` row's arrival (where a sector's entry and its
 # floor teleports put a character is the client's event, which neither
 # LandSandBoat's data nor the engine holds: here the floor's far end from its
@@ -58,7 +72,14 @@
 # here beside the third floor's gate, sealed until swapped); SW Apollyon
 # shares NW's exits (the west vortex's); the Western Tower's arrivals are
 # the Northern Tower's 560 m south (the towers' floors repeat 280 m apart,
-# as their trigger areas do) and its exits the Northern Tower's.
+# as their trigger areas do) and its exits the Northern Tower's; the
+# Eastern Tower's arrivals are the Northern Tower's 280 m south and its
+# gates' box middles the trigger areas' places, both at round heights
+# chosen so that the floor and the elevator pads there lie within the
+# authority's reach (its floors lie at other heights than the Northern
+# Tower's), its exits the Northern Tower's; Central Temenos's floors are entered
+# beside their elevator pad (LandSandBoat's trigger area to the entrance)
+# and put a character out at the Northern Tower's exits.
 # Rows (tab-separated; server frame: y is down; rotation 0-255, 0 = +x):
 #   entry   zone  id(hex)  name  x  y  z  rot
 #           an entry vortex or module (sql/npc_list.sql): where it stands.
@@ -85,7 +106,10 @@
 #           at the falling monster's place), call (group arg stands) or add
 #           (the monster whose id is the falling one's plus arg stands where
 #           it fell) or next (the next crate of deal arg, in its row's order,
-#           not shown yet shows at the falling monster's place). Event
+#           not shown yet shows at the falling monster's place) or unlock
+#           (arg `deal` or `deal,floor`: the deal's locked crates unlock;
+#           when none of them stands shown and unopened, the floor's gate
+#           opens). Event
 #           chanceN fires on a fall one time in N. Event open to open4 (the examination of the mimic of
 #           draw 1 to 4, the draws shared with random) takes action swap
 #           (the mimic leaves and crate arg shows where it stood).
@@ -112,13 +136,21 @@
 #           disguised as an Armoury Crate until examined); coin the group's
 #           Ancient Beastcoin drop rate in thousandths.
 #   crate   key  id(hex)  kind  x  y  z  start
-#           an Armoury Crate: kind item, time, recover or loot; start shown
+#           an Armoury Crate: kind item, time, recover, loot or mystic
+#           (holds nothing: its opens rows are what it does); start shown
 #           (from the entry), hidden, or spot (hidden; its place drawn at
 #           entry from the sector's spots, one each).
 #   spot    key  x  y  z
 #           a place a spot crate may be drawn to.
 #   link    key  id(hex)...
 #           linked crates: opening one empties the others.
+#   opens   key  crate(hex)  action  arg
+#           what opening the crate holding crate's role does (a dealt crate
+#           takes its role's rows): clear (floor arg's standing monsters
+#           leave without a fall), empty (deal arg's other crates not opened
+#           are emptied), lock (they are locked until an unlock), gate (floor
+#           arg's gate opens) or summon (late group arg stands where the
+#           crate stands).
 #   loot    key  crate(hex)  group  rolls  item  weight
 #           a crate's loot group (rolled `rolls` times, one row by weight a
 #           roll); item 0 is nothing.
@@ -1147,3 +1179,328 @@ loot	ca	01026103	2	2	1928	30
 loot	ca	01026103	2	2	1929	30
 loot	ca	01026103	3	1	0	140
 loot	ca	01026103	3	1	1926	50
+sector	te	37	010251a4	30	15	349	Temenos Eastern Tower
+exit	te	win	580.000	-1.500	4.452
+exit	te	lose	580.000	-1.500	4.452
+floor	te	1	380.000	0.000	196.000	010251b4	340.000	-2.000	96.000
+floor	te	2	184.000	-162.000	218.000	010251b5	220.000	-162.000	96.000
+floor	te	3	60.000	0.000	116.000	010251b6	20.000	-2.000	96.000
+floor	te	4	-140.000	-160.000	156.000	010251b7	-100.000	-162.000	96.000
+floor	te	5	-268.000	0.000	152.000	010251b8	-300.000	-2.000	96.000
+floor	te	6	-460.000	-160.000	116.000	010251b9	-420.000	-162.000	96.000
+floor	te	7	-580.000	0.000	114.000	-	0	0	0
+group	te	1	death	next	1
+group	te	2	death	unlock	1,1
+late	te	2
+group	te	3	death	next	2
+group	te	4	death	unlock	2,2
+late	te	4
+group	te	5	death	next	3
+group	te	6	death	unlock	3,3
+late	te	6
+group	te	7	death	next	4
+group	te	8	death	unlock	4,4
+late	te	8
+group	te	9	death	next	5
+group	te	10	death	unlock	5,5
+late	te	10
+group	te	11	death	next	6
+group	te	12	death	unlock	6,6
+late	te	12
+group	te	13	all	crate	0102507a
+group	te	13	all	crate	0102507b
+group	te	14	death	unlock	7
+late	te	14
+mob	te	1	1	01025048	Fire Elemental	372.000	-0.500	140.000	spawn	78	80	8	troop	400
+mob	te	1	1	01025049	Fire Elemental	340.000	-0.500	140.000	spawn	78	80	8	troop	400
+mob	te	1	1	0102504a	Fire Elemental	340.000	-6.500	180.000	spawn	78	80	8	troop	400
+mob	te	1	1	0102504b	Fire Elemental	380.000	-0.500	180.000	spawn	78	80	8	troop	400
+mob	te	1	2	0102504c	Mystic Avatar	340.766	-0.500	141.783	spawn	80	81	793	nm	800
+crate	te	01025044	item	372.000	-0.500	140.000	hidden
+crate	te	01025045	mystic	340.000	-0.500	140.000	hidden
+crate	te	01025046	time	340.000	-6.500	180.000	hidden
+crate	te	01025047	recover	380.000	-0.500	180.000	hidden
+deal	te	01025044	01025045	01025046	01025047
+opens	te	01025044	clear	1
+opens	te	01025044	empty	1
+opens	te	01025044	gate	1
+opens	te	01025045	clear	1
+opens	te	01025045	lock	1
+opens	te	01025045	summon	2
+opens	te	01025046	clear	1
+opens	te	01025046	empty	1
+opens	te	01025046	gate	1
+opens	te	01025047	clear	1
+opens	te	01025047	empty	1
+opens	te	01025047	gate	1
+mob	te	2	3	01025051	Ice Elemental	200.000	-161.000	190.000	path	78	80	9	troop	400
+mob	te	2	3	01025052	Ice Elemental	190.000	-161.000	200.000	path	78	80	9	troop	400
+mob	te	2	3	01025053	Ice Elemental	200.000	-161.000	210.000	path	78	80	9	troop	400
+mob	te	2	3	01025054	Ice Elemental	210.000	-161.000	200.000	path	78	80	9	troop	400
+mob	te	2	4	01025055	Mystic Avatar	199.438	-161.500	202.988	spawn	80	81	797	nm	800
+crate	te	0102504d	item	200.000	-161.500	198.000	hidden
+crate	te	0102504e	mystic	198.000	-161.500	200.000	hidden
+crate	te	0102504f	time	200.000	-161.500	202.000	hidden
+crate	te	01025050	recover	202.000	-161.500	200.000	hidden
+deal	te	0102504d	0102504e	0102504f	01025050
+opens	te	0102504d	clear	2
+opens	te	0102504d	empty	2
+opens	te	0102504d	gate	2
+opens	te	0102504e	clear	2
+opens	te	0102504e	lock	2
+opens	te	0102504e	summon	4
+opens	te	0102504f	clear	2
+opens	te	0102504f	empty	2
+opens	te	0102504f	gate	2
+opens	te	01025050	clear	2
+opens	te	01025050	empty	2
+opens	te	01025050	gate	2
+mob	te	3	5	0102505a	Air Elemental	20.000	5.500	152.000	spawn	78	80	10	troop	400
+mob	te	3	5	0102505b	Air Elemental	20.000	6.000	140.000	path	78	80	10	troop	400
+mob	te	3	5	0102505c	Air Elemental	60.000	5.500	152.000	spawn	78	80	10	troop	400
+mob	te	3	5	0102505d	Air Elemental	60.000	6.000	140.000	path	78	80	10	troop	400
+mob	te	3	6	0102505e	Mystic Avatar	22.520	6.000	141.250	spawn	80	81	796	nm	800
+crate	te	01025056	item	20.000	5.500	152.000	hidden
+crate	te	01025057	mystic	20.000	5.500	140.000	hidden
+crate	te	01025058	time	60.000	5.500	152.000	hidden
+crate	te	01025059	recover	60.000	5.500	148.000	hidden
+deal	te	01025056	01025057	01025058	01025059
+opens	te	01025056	clear	3
+opens	te	01025056	empty	3
+opens	te	01025056	gate	3
+opens	te	01025057	clear	3
+opens	te	01025057	lock	3
+opens	te	01025057	summon	6
+opens	te	01025058	clear	3
+opens	te	01025058	empty	3
+opens	te	01025058	gate	3
+opens	te	01025059	clear	3
+opens	te	01025059	empty	3
+opens	te	01025059	gate	3
+mob	te	4	7	01025063	Earth Elemental	-122.000	-160.500	136.000	spawn	78	80	11	troop	400
+mob	te	4	7	01025064	Earth Elemental	-118.000	-160.500	136.000	spawn	78	80	11	troop	400
+mob	te	4	7	01025065	Earth Elemental	-122.000	-160.500	144.000	spawn	78	80	11	troop	400
+mob	te	4	7	01025066	Earth Elemental	-118.000	-160.500	144.000	spawn	78	80	11	troop	400
+mob	te	4	8	01025067	Mystic Avatar	-120.119	-160.500	143.929	spawn	80	81	794	nm	800
+crate	te	0102505f	item	-122.000	-160.500	136.000	hidden
+crate	te	01025060	mystic	-118.000	-160.500	136.000	hidden
+crate	te	01025061	time	-122.000	-160.500	144.000	hidden
+crate	te	01025062	recover	-118.000	-160.500	144.000	hidden
+deal	te	0102505f	01025060	01025061	01025062
+opens	te	0102505f	clear	4
+opens	te	0102505f	empty	4
+opens	te	0102505f	gate	4
+opens	te	01025060	clear	4
+opens	te	01025060	lock	4
+opens	te	01025060	summon	8
+opens	te	01025061	clear	4
+opens	te	01025061	empty	4
+opens	te	01025061	gate	4
+opens	te	01025062	clear	4
+opens	te	01025062	empty	4
+opens	te	01025062	gate	4
+mob	te	5	9	0102506c	Thunder Elemental	-312.000	0.000	128.000	path	78	80	13	troop	400
+mob	te	5	9	0102506d	Thunder Elemental	-300.000	0.000	128.000	path	78	80	13	troop	400
+mob	te	5	9	0102506e	Thunder Elemental	-248.000	0.000	128.000	path	78	80	13	troop	400
+mob	te	5	9	0102506f	Thunder Elemental	-260.000	0.000	128.000	path	78	80	13	troop	400
+mob	te	5	10	01025070	Mystic Avatar	-312.135	-0.500	149.307	spawn	80	81	798	nm	800
+crate	te	01025068	item	-312.000	-0.500	152.000	hidden
+crate	te	01025069	mystic	-300.000	-0.500	128.000	hidden
+crate	te	0102506a	time	-248.000	-0.500	152.000	hidden
+crate	te	0102506b	recover	-260.000	-0.500	128.000	hidden
+deal	te	01025068	01025069	0102506a	0102506b
+opens	te	01025068	clear	5
+opens	te	01025068	empty	5
+opens	te	01025068	gate	5
+opens	te	01025069	clear	5
+opens	te	01025069	lock	5
+opens	te	01025069	summon	10
+opens	te	0102506a	clear	5
+opens	te	0102506a	empty	5
+opens	te	0102506a	gate	5
+opens	te	0102506b	clear	5
+opens	te	0102506b	empty	5
+opens	te	0102506b	gate	5
+mob	te	6	11	01025075	Water Elemental	-467.500	-158.500	148.500	spawn	78	80	12	troop	400
+mob	te	6	11	01025076	Water Elemental	-468.500	-158.500	147.500	spawn	78	80	12	troop	400
+mob	te	6	11	01025077	Water Elemental	-412.500	-158.500	148.500	spawn	78	80	12	troop	400
+mob	te	6	11	01025078	Water Elemental	-411.500	-158.500	147.500	spawn	78	80	12	troop	400
+mob	te	6	12	01025079	Mystic Avatar	-415.152	-158.500	147.996	spawn	80	81	795	nm	800
+crate	te	01025071	item	-468.000	-158.500	148.000	hidden
+crate	te	01025072	mystic	-472.000	-158.500	152.000	hidden
+crate	te	01025073	time	-412.000	-158.500	148.000	hidden
+crate	te	01025074	recover	-408.000	-158.500	152.000	hidden
+deal	te	01025071	01025072	01025073	01025074
+opens	te	01025071	clear	6
+opens	te	01025071	empty	6
+opens	te	01025071	gate	6
+opens	te	01025072	clear	6
+opens	te	01025072	lock	6
+opens	te	01025072	summon	12
+opens	te	01025073	clear	6
+opens	te	01025073	empty	6
+opens	te	01025073	gate	6
+opens	te	01025074	clear	6
+opens	te	01025074	empty	6
+opens	te	01025074	gate	6
+mob	te	7	13	0102507c	Dark Elemental	-602.000	4.500	160.000	spawn	78	80	15	troop	400
+mob	te	7	13	0102507d	Dark Elemental	-598.000	4.500	160.000	spawn	78	80	15	troop	400
+mob	te	7	14	0102507e	Mystic Avatar	-598.000	4.500	159.998	spawn	80	81	792	nm	800
+crate	te	0102507a	loot	-602.000	4.500	160.000	hidden
+crate	te	0102507b	mystic	-598.000	4.500	160.000	hidden
+deal	te	0102507a	0102507b
+opens	te	0102507a	clear	7
+opens	te	0102507a	empty	7
+opens	te	0102507b	clear	7
+opens	te	0102507b	lock	7
+opens	te	0102507b	summon	14
+loot	te	01025044	1	5	1875	50
+loot	te	01025044	2	2	0	50
+loot	te	01025044	2	2	1875	50
+loot	te	01025044	3	1	0	100
+loot	te	01025044	3	1	1932	30
+loot	te	01025044	3	1	1938	30
+loot	te	01025044	3	1	1954	30
+loot	te	01025044	3	1	2716	30
+loot	te	0102504d	1	5	1875	50
+loot	te	0102504d	2	2	0	50
+loot	te	0102504d	2	2	1875	50
+loot	te	0102504d	3	1	0	100
+loot	te	0102504d	3	1	1930	30
+loot	te	0102504d	3	1	1934	30
+loot	te	0102504d	3	1	1950	30
+loot	te	0102504d	3	1	2660	30
+loot	te	0102504d	4	1	0	100
+loot	te	0102504d	4	1	1948	30
+loot	te	0102504d	4	1	1944	30
+loot	te	0102504d	4	1	1958	30
+loot	te	0102504d	4	1	2714	30
+loot	te	01025056	1	5	1875	50
+loot	te	01025056	2	2	0	50
+loot	te	01025056	2	2	1875	50
+loot	te	01025056	3	1	1938	50
+loot	te	01025056	3	1	1940	50
+loot	te	01025056	3	1	1946	50
+loot	te	01025056	3	1	2716	50
+loot	te	0102505f	1	5	1875	50
+loot	te	0102505f	2	2	0	50
+loot	te	0102505f	2	2	1875	50
+loot	te	0102505f	3	1	1932	50
+loot	te	0102505f	3	1	1954	50
+loot	te	0102505f	3	1	1958	50
+loot	te	0102505f	3	1	2658	50
+loot	te	01025068	1	5	1875	50
+loot	te	01025068	2	2	0	50
+loot	te	01025068	2	2	1875	50
+loot	te	01025068	3	1	1936	50
+loot	te	01025068	3	1	1944	50
+loot	te	01025068	3	1	1956	50
+loot	te	01025068	3	1	2714	50
+loot	te	01025071	1	5	1875	50
+loot	te	01025071	2	2	0	50
+loot	te	01025071	2	2	1875	50
+loot	te	01025071	3	1	1934	50
+loot	te	01025071	3	1	1948	50
+loot	te	01025071	3	1	1952	50
+loot	te	01025071	3	1	2660	50
+loot	te	01025071	4	1	0	100
+loot	te	01025071	4	1	1936	30
+loot	te	01025071	4	1	1942	30
+loot	te	01025071	4	1	1946	30
+loot	te	01025071	4	1	2656	30
+loot	te	0102507a	1	5	1875	50
+loot	te	0102507a	2	2	0	50
+loot	te	0102507a	2	2	1875	50
+loot	te	0102507a	3	1	1930	50
+loot	te	0102507a	3	1	1942	50
+loot	te	0102507a	3	1	1950	50
+loot	te	0102507a	3	1	2656	50
+loot	te	0102507a	4	1	0	100
+loot	te	0102507a	4	1	1940	30
+loot	te	0102507a	4	1	1952	30
+loot	te	0102507a	4	1	1956	30
+loot	te	0102507a	4	1	2658	30
+loot	te	0102507a	5	1	1905	50
+loot	te	0102507a	6	1	0	100
+loot	te	0102507a	6	1	2127	10
+sector	c1	37	010251a4	45	0	349	Central Temenos 1st Floor
+chip	c1	1906
+exit	c1	win	580.000	-1.500	4.452
+exit	c1	lose	580.000	-1.500	4.452
+floor	c1	1	300.000	-160.000	-490.000	-	0	0	0
+group	c1	1	all	drop	01025115
+mob	c1	1	1	01025116	Airi	270.000	-160.500	-460.000	spawn	80	80	368	nm	240
+mob	c1	1	1	01025117	Temenos Cleaner	290.000	-160.500	-460.000	spawn	80	80	412	troop	240
+mob	c1	1	1	01025118	Iruci	220.000	-160.500	-490.000	spawn	80	80	564	nm	240
+mob	c1	1	1	01025119	Temenos Weapon	340.000	-160.500	-490.000	spawn	80	80	451	nm	240
+mob	c1	1	1	0102511a	Enhanced Dragon	348.000	-164.500	-412.000	spawn	80	80	420	nm	240
+mob	c1	1	1	0102511b	Enhanced Ahriman	212.000	-164.500	-412.000	spawn	80	80	264	nm	240
+crate	c1	01025115	loot	288.000	-160.500	-420.000	hidden
+loot	c1	01025115	1	6	1875	50
+loot	c1	01025115	2	1	1934	50
+loot	c1	01025115	2	1	1936	50
+loot	c1	01025115	2	1	1950	50
+loot	c1	01025115	2	1	2660	50
+loot	c1	01025115	3	1	1938	50
+loot	c1	01025115	3	1	1940	50
+loot	c1	01025115	3	1	1958	50
+loot	c1	01025115	3	1	2716	50
+loot	c1	01025115	4	1	0	100
+loot	c1	01025115	4	1	1930	30
+loot	c1	01025115	4	1	1942	30
+loot	c1	01025115	4	1	1946	30
+loot	c1	01025115	4	1	2714	30
+loot	c1	01025115	5	1	1986	50
+loot	c1	01025115	6	1	0	100
+loot	c1	01025115	6	1	2127	10
+sector	c3	37	010251a4	45	0	349	Central Temenos 3rd Floor
+chip	c3	1904
+exit	c3	win	580.000	-1.500	4.452
+exit	c3	lose	580.000	-1.500	4.452
+floor	c3	1	-264.000	-160.000	-490.000	-	0	0	0
+group	c3	1	all	crate	010250ec
+mob	c3	1	1	010250ed	Abyssdweller Jhabdebb	-280.000	-161.500	-438.000	spawn	80	81	634	nm	240
+mob	c3	1	1	010250ee	Orichalcum Quadav	-278.000	-161.500	-442.000	spawn	80	81	668	troop	240
+mob	c3	1	1	010250ef	Pee Qoho the Python	-282.000	-161.500	-442.000	spawn	80	81	596	troop	240
+mob	c3	1	2	010250f2	Grognard Mesmerizer	-352.000	-158.500	-512.000	spawn	77	78	637	troop	240
+mob	c3	1	2	010250f3	Grognard Footsoldier	-352.000	-158.500	-508.000	spawn	77	78	627	troop	240
+mob	c3	1	2	010250f4	Grognard Predator	-348.000	-158.500	-512.000	spawn	77	78	626	troop	240
+mob	c3	1	2	010250f5	Grognard Neckchopper	-208.000	-158.500	-512.000	spawn	77	78	630	troop	240
+mob	c3	1	2	010250f6	Grognard Grappler	-208.000	-158.500	-508.000	spawn	77	78	631	troop	240
+mob	c3	1	2	010250f7	Grognard Impaler	-212.000	-158.500	-512.000	spawn	77	78	636	troop	240
+mob	c3	1	2	010250f9	Star Ruby Quadav	-328.000	-166.500	-460.000	spawn	77	78	667	troop	240
+mob	c3	1	2	010250fa	Fossil Quadav	-328.000	-166.500	-453.000	spawn	77	78	649	troop	0
+mob	c3	1	2	010250fb	Whitegold Quadav	-328.000	-166.500	-467.000	spawn	77	78	659	troop	240
+mob	c3	1	2	010250fc	Wootz Quadav	-232.000	-166.500	-460.000	spawn	77	78	657	troop	240
+mob	c3	1	2	010250fd	Star Sapphire Quadav	-232.000	-166.500	-453.000	spawn	77	78	666	troop	240
+mob	c3	1	2	010250fe	Lightsteel Quadav	-232.000	-166.500	-467.000	spawn	77	78	654	troop	240
+mob	c3	1	2	010250ff	Yagudo Archpriest	-352.000	-160.500	-420.000	spawn	77	78	597	troop	240
+mob	c3	1	2	01025100	Yagudo Disciplinant	-330.000	-160.500	-410.000	spawn	77	78	590	troop	240
+mob	c3	1	2	01025101	Yagudo Kapellmeister	-330.000	-160.500	-430.000	spawn	77	78	594	troop	240
+mob	c3	1	2	01025102	Yagudo Knight Templar	-208.000	-160.500	-420.000	spawn	77	78	599	troop	240
+mob	c3	1	2	01025103	Yagudo Prelatess	-230.000	-160.500	-410.000	spawn	77	78	604	troop	240
+mob	c3	1	2	01025104	Yagudo Eradicator	-230.000	-160.500	-430.000	spawn	77	78	601	troop	240
+crate	c3	010250ec	loot	-280.000	-161.500	-440.000	hidden
+loot	c3	010250ec	1	4	1875	50
+loot	c3	010250ec	2	1	1932	50
+loot	c3	010250ec	2	1	1942	50
+loot	c3	010250ec	2	1	1952	50
+loot	c3	010250ec	2	1	2658	50
+loot	c3	010250ec	3	1	0	100
+loot	c3	010250ec	3	1	1934	30
+loot	c3	010250ec	3	1	1936	30
+loot	c3	010250ec	3	1	1938	30
+loot	c3	010250ec	3	1	2716	30
+loot	c3	010250ec	4	1	0	100
+loot	c3	010250ec	4	1	1948	30
+loot	c3	010250ec	4	1	1950	30
+loot	c3	010250ec	4	1	1954	30
+loot	c3	010250ec	4	1	2656	30
+loot	c3	010250ec	5	1	0	100
+loot	c3	010250ec	5	1	1944	30
+loot	c3	010250ec	5	1	1958	30
+loot	c3	010250ec	5	1	1956	30
+loot	c3	010250ec	5	1	2660	30
+loot	c3	010250ec	6	1	1907	50
+loot	c3	010250ec	7	1	0	100
+loot	c3	010250ec	7	1	2127	10

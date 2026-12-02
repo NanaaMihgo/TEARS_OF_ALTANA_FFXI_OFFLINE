@@ -1,7 +1,7 @@
 //! Limbus's sectors in play (`crate::limbus_sectors`): NW Apollyon from its
 //! entry vortex to its loot crate, its clock and a restore inside it; SW,
-//! SE, NE and Central Apollyon and Temenos's Northern and Western Towers
-//! from their entries to their loot crates.
+//! SE, NE and Central Apollyon and Temenos's Northern, Western and Eastern
+//! Towers from their entries to their loot crates.
 use super::*;
 use crate::inventory::Item;
 use crate::limbus as lb;
@@ -351,21 +351,7 @@ fn sector_host(key: &str) -> Authority {
     let s = &ls::sectors()[index(key)];
     let zone = s.zone;
     let scene = wn::scene(zone).unwrap();
-    let spawn = ls::engine(s.lose);
-    let area = std::sync::Arc::new(
-        crate::area::Definition::new_with_spawn(
-            crate::area::Binding {
-                scene,
-                area_ordinal: zone,
-                entity_slot: 6720 + u32::from(zone),
-                entity_source: 91,
-                area_source: 97,
-            },
-            Vec::new(),
-            spawn,
-        )
-        .unwrap(),
-    );
+    let mut spawn = ls::engine(s.lose);
     let entry = ls::entries().iter().find(|e| e.id == s.entry).unwrap();
     let mut places: Vec<Vec3> = s
         .floors
@@ -395,13 +381,27 @@ fn sector_host(key: &str) -> Authority {
         triangles.push([[lo.x, y, lo.y], [hi.x, y, hi.y], [hi.x, y, lo.y]]);
         triangles.push([[lo.x, y, lo.y], [lo.x, y, hi.y], [hi.x, y, hi.y]]);
     }
-    let mut h = Authority::new_area(
-        CollisionWorld::new(triangles),
-        Vec2::new(spawn.x, spawn.z),
-        scene,
-        area,
-    )
-    .unwrap();
+    let collision = CollisionWorld::new(triangles);
+    // The character stands on the floor under the loss exit (a band's
+    // floor may lie below it).
+    spawn.y = collision
+        .ground(spawn.xz(), spawn.y + 0.5)
+        .map_or(spawn.y, |g| g.height);
+    let area = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
+                entity_source: 91,
+                area_source: 97,
+            },
+            Vec::new(),
+            spawn,
+        )
+        .unwrap(),
+    );
+    let mut h = Authority::new_area(collision, Vec2::new(spawn.x, spawn.z), scene, area).unwrap();
     h.state.career = crate::jobs::Career::start_campaign_encounters(
         crate::jobs::Job::Warrior,
         crate::campaign::Campaign::SanDoria,
@@ -746,7 +746,7 @@ fn temenos_western_tower_can_be_cleared() {
     let s = &ls::sectors()[index("tw")];
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
     let menu = h.state.limbus_menu(&site).unwrap();
-    assert_eq!(menu.entries.len(), 2);
+    assert_eq!(menu.entries.len(), 5);
     let run = h.state.limbus_run.unwrap();
     let (shown, opened) = clear(&mut h);
     // Each crate a fall showed stood where a monster of its floor fell,
@@ -806,4 +806,149 @@ fn central_apollyon_takes_its_chips_and_can_be_cleared() {
     let (shown, opened) = clear(&mut h);
     assert_eq!((shown.len(), opened), (1, 0));
     assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 5);
+}
+
+fn page(h: &Authority, id: u32) -> String {
+    h.state
+        .npcs
+        .iter()
+        .find(|n| n.id == id)
+        .map_or(String::new(), |n| n.pages.concat())
+}
+
+/// Temenos's Eastern Tower end to end: its Matter Diffusion Module offers
+/// it beside the other towers with the White Card. On each floor the
+/// elementals' falls show the floor's four crates where each fell (two, at
+/// their places, on floor 7 after the Dark Elementals' last fall), dealt
+/// their roles at entry; the mystic crate, opened first, locks the others
+/// and calls the floor's Mystic Avatar where it stood; the avatar's fall
+/// unlocks them, and the first opened then empties the rest and opens the
+/// gate (on floor 7, the loot crate wins and pays the Scarlet Chip).
+#[test]
+fn temenos_eastern_tower_can_be_cleared() {
+    let mut h = enter_sector("te", lb::WHITE_CARD);
+    let i = index("te");
+    let s = &ls::sectors()[i];
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 5);
+    for floor in 1..=7u8 {
+        let deal = &s.deals[usize::from(floor) - 1];
+        let avatar = s
+            .mobs
+            .iter()
+            .find(|m| m.floor == floor && m.name == "Mystic Avatar")
+            .unwrap()
+            .id;
+        assert_eq!(h.state.limbus_run.unwrap().floor, floor);
+        assert!(!h.state.quest_spawn_present(avatar));
+        // The elementals fall; each fall shows the next crate.
+        let elementals: Vec<u32> = s
+            .mobs
+            .iter()
+            .filter(|m| m.floor == floor && m.id != avatar)
+            .map(|m| m.id)
+            .collect();
+        for id in &elementals {
+            assert!(h.state.quest_spawn_present(*id), "{id:#010x}");
+            assert!(defeat(&mut h, *id), "{id:#010x}");
+        }
+        let run = h.state.limbus_run.unwrap();
+        assert!(deal.iter().all(|c| run.crate_shown(*c)), "floor {floor}");
+        // The mystic crate first: the avatar rises where it stands.
+        let mystic = *deal
+            .iter()
+            .find(|c| run.kind_of(**c) == Some(CrateKind::Mystic))
+            .unwrap();
+        let at = h
+            .state
+            .npcs
+            .iter()
+            .find(|n| n.id == mystic)
+            .unwrap()
+            .position;
+        assert!(super::limbus_actions::talk(h.state.as_mut(), mystic));
+        assert!(logged(&h, Event::Summoned));
+        let others: Vec<u32> = deal.iter().copied().filter(|c| *c != mystic).collect();
+        for c in &others {
+            assert!(super::limbus_actions::talk(h.state.as_mut(), *c));
+            assert_eq!(page(&h, *c), lb::text::LOCKED);
+            assert!(!h.state.limbus_run.unwrap().crate_opened(*c));
+        }
+        h.settle_limbus();
+        assert!(h.state.quest_spawn_present(avatar));
+        let stood = h.state.area_actor_position(avatar);
+        assert!(stood.xz().distance(at.xz()) < 9., "{stood} {at}");
+        assert!(defeat(&mut h, avatar));
+        assert!(logged(&h, Event::Unlocked));
+        // The first other crate opens; the rest are emptied by it.
+        assert!(super::limbus_actions::talk(h.state.as_mut(), others[0]));
+        let run = h.state.limbus_run.unwrap();
+        assert!(run.crate_opened(others[0]));
+        for c in &others[1..] {
+            assert!(super::limbus_actions::talk(h.state.as_mut(), *c));
+            assert_eq!(page(&h, *c), lb::text::EMPTY);
+        }
+        let Some((_, gate)) = s.gate(floor) else {
+            assert_eq!(run.phase, ls::Phase::Won);
+            break;
+        };
+        assert!(run.gate_open(floor), "floor {floor}");
+        walk_to(&mut h, gate);
+        super::limbus_actions::tick(h.state.as_mut());
+        assert_eq!(h.state.limbus_run.unwrap().floor, floor + 1);
+        h.settle_limbus();
+    }
+    assert!(logged(&h, Event::Won(i as u8)));
+    for _ in 0..ls::EXIT_DELAY {
+        super::limbus_actions::tick(h.state.as_mut());
+    }
+    h.settle_limbus();
+    assert!(h.state.limbus_run.is_none());
+    assert!(s.mobs.iter().all(|m| !h.state.quest_spawn_present(m.id)));
+    assert!(h.state.player.position.distance(ls::engine(s.win)) < 9.);
+    assert!(got(&h, Item::ScarletChip));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 5);
+}
+
+/// Central Temenos's 1st Floor: the Matter Diffusion Module offers it with
+/// the White Card and the Emerald Chip (the Western Tower's), both spent;
+/// the last of its six monsters' falls shows the loot crate where it fell,
+/// which pays the Orchid Chip.
+#[test]
+fn central_temenos_1st_floor_takes_its_chip_and_can_be_cleared() {
+    let i = index("c1");
+    let s = &ls::sectors()[i];
+    let mut h = sector_host("c1");
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
+    h.state.quest_log.give_key(lb::COSMO_CLEANSE);
+    h.state.quest_log.give_key(lb::WHITE_CARD);
+    assert_eq!(
+        h.state.limbus_blocker(&site, choice).as_deref(),
+        Some("Requires a Emerald Chip")
+    );
+    let mut h = enter_sector("c1", lb::WHITE_CARD);
+    let (shown, opened) = clear(&mut h);
+    assert_eq!((shown.len(), opened), (1, 0));
+    // The loot crate stood where the last monster fell.
+    let last = s.mobs.last().unwrap();
+    assert!(shown[0].1.xz().distance(ls::engine(last.at).xz()) < 9.);
+    assert!(got(&h, Item::OrchidChip));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 6);
+}
+
+/// Central Temenos's 3rd Floor: the module offers it with the White Card
+/// and the Ivory Chip (the Northern Tower's); its 21 monsters stand from the
+/// entry, and the last fall of its three bosses (Abyssdweller Jhabdebb,
+/// Orichalcum Quadav, Pee Qoho the Python) shows the loot crate, which pays
+/// the Silver Chip.
+#[test]
+fn central_temenos_3rd_floor_takes_its_chip_and_can_be_cleared() {
+    let mut h = enter_sector("c3", lb::WHITE_CARD);
+    let s = &ls::sectors()[index("c3")];
+    assert_eq!(s.chips, [Item::IvoryChip as u16]);
+    let (shown, opened) = clear(&mut h);
+    assert_eq!((shown.len(), opened), (1, 0));
+    assert!(got(&h, Item::SilverChip));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 4);
 }

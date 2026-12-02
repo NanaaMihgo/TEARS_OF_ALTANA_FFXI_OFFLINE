@@ -793,8 +793,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   uses a trigger box round each aureole and a yes/no event; here the
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
-  NPC id shift; its ids are this client's). Temenos holds its Northern
-  and Western Towers; Apollyon holds NW, SW, SE, NE and Central Apollyon.
+  NPC id shift; its ids are this client's). Temenos holds its Northern,
+  Western and Eastern Towers and its central 1st and 3rd Floors; Apollyon
+  holds NW, SW, SE, NE and Central Apollyon.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
     when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
@@ -955,30 +956,90 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     apart, as LandSandBoat's trigger areas do), and its exits are the
     Northern Tower's. Not carried: the paths beyond their first points,
     the Mandragoras' link radius.
+  - **Temenos's Eastern Tower** (`temenos_eastern_tower.lua`). The Matter
+    Diffusion Module offers it beside the other towers with the
+    Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
+    crate. On floors 1 to 6 four elementals stand (fire, ice, wind, earth,
+    thunder, water); each fall shows the floor's next crate where it fell.
+    The four crates were dealt their roles at entry: item (the floor's
+    loot), time, recovery and mystic. Opening the item, time or recovery
+    crate sends the floor's standing elementals away (no fall, no drop),
+    empties the floor's other crates, shown or not, and opens the gate.
+    Opening the mystic crate sends the elementals away, locks the floor's
+    other crates and calls the floor's Mystic Avatar (Ifrit, Shiva,
+    Garuda, Titan, Ramuh, Leviathan) beside the crate; its fall unlocks
+    them, and one of them then opens the gate, or, with none shown, its
+    fall opens the gate itself. On floor 7 the two Dark Elementals' last
+    fall shows the loot and mystic crates (dealt between them); the mystic
+    one calls Fenrir and locks the loot crate until he falls. The loot
+    crate pays the Scarlet Chip (a new bag item), sometimes the Metal Chip.
+    Engine choices (ENGINE-AUTHORED): the floors' arrivals are the Northern
+    Tower's 280 m south and its gate boxes at LandSandBoat's trigger
+    areas, both at round heights chosen to reach the floor and the
+    elevator pads there (its floors lie at other heights than the Northern
+    Tower's), its exits are the Northern Tower's; a
+    sent-away monster leaves at once (LandSandBoat plays a death and hides
+    it 15 seconds later), and one still fighting the character stays until
+    the fight ends, its fall counting for nothing; a locked crate's page is
+    engine text. Not carried: the elementals' resistance and detection
+    mods, the paths beyond their first points.
+  - **Central Temenos's 1st and 3rd Floors** (`central_temenos_1st_floor.lua`,
+    `central_temenos_3rd_floor.lua`). The module offers them with the
+    Cosmo-Cleanse and the White Card and a chip, spent: the Emerald Chip
+    (the Western Tower's) for the 1st Floor, the Ivory Chip (the Northern
+    Tower's) for the 3rd; 45 minutes, no time crates. The 1st Floor's six
+    monsters (Airi, Temenos Cleaner, Iruci, Temenos Weapon, Enhanced Dragon
+    and Ahriman) stand from the entry; the last fall shows the loot crate
+    where it fell (the Orchid Chip, a new bag item). The 3rd Floor's three
+    bosses (Abyssdweller Jhabdebb, Orichalcum Quadav, Pee Qoho the Python)
+    and their eighteen Orcs, Quadav and Yagudo stand from the entry; the
+    bosses' last fall shows the loot crate (the Silver Chip, a new bag
+    item). Both sometimes pay the Metal Chip. Engine choices
+    (ENGINE-AUTHORED): each is entered beside its floor's elevator pad
+    (LandSandBoat's trigger area back to the entrance) and puts the
+    character out at the Northern Tower's exits. Not carried: the 1st
+    Floor's partner empowerment (a pair's survivor gains regain 15 seconds
+    after its partner falls), the 3rd Floor's boss regain and the mods
+    their escorts' and each other's falls change, and the 3rd Floor's
+    pets (Yagudo's Elemental and Avatar, Orc's Wyvern), which their
+    masters call.
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
     and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
-    materials). Where each floor of these sectors is entered is, as in NW
+    materials), and the Emerald, Scarlet, Silver and Orchid Chips four
+    more. Where each floor of these sectors is entered is, as in NW
     Apollyon, the floor's far end from its gate (ENGINE-AUTHORED); its
     trigger boxes are LandSandBoat's Zone.lua trigger areas.
 
   Not reached, and why:
-  - **The other sectors.** CS Apollyon, Temenos's Eastern Tower and its
-    central floors are not carried. Each holds rules the sector table does
-    not: CS Apollyon's bosses call their supports from their combat ticks
-    and aggro by a timer; the Eastern Tower deals each floor's crates
-    their kinds as the Western does, but one is a mystic crate that calls
-    an avatar where it stood, locks the floor's other crates until the
-    avatar falls and sends the floor's monsters away, and opening any
-    other crate sends the monsters away and empties the rest; Temenos's
-    central floors ask chips at the module and spawn or set up their
-    monsters by script. Their monsters' looks are not probed.
+  - **The other sectors.** CS Apollyon and Central Temenos's Basement,
+    2nd and 4th Floors are not carried. CS Apollyon (the Metal Chip and
+    the Red or Black Card) has three bosses whose combat ticks call a
+    support set beside the boss whenever the boss's last set is gone,
+    alternating two sets for as long as the fight lasts, and a timer that
+    sets the next boss on the character every 7 minutes. A sector's
+    called monsters join the population only while nothing fights
+    (`Authority::settle_limbus`), and a fallen quest monster stays in the
+    population until every one is dismissed, so it cannot stand again in
+    the same run: neither the mid-fight calls nor the sets' return can be
+    carried yet, nor a monster that starts a fight on a timer. The Basement (the Metal Chip): its
+    Aerns reraise, six of them extend the clock once gone for good, and
+    its Temenos Ghrah stands where the last one went. The 2nd Floor (the
+    Scarlet Chip, the Eastern Tower's): each elemental's fall weakens
+    Mystic Avatar Carbuncle and strikes down the elemental weak to it,
+    whose Mystic Avatar stands where it fell three seconds later. The 4th
+    Floor (the Silver, Cerulean and Orchid Chips; the Cerulean is the 2nd
+    Floor's): each of its crate groups holds the loot or a monster drawn
+    from the group's set, standing where the opened crate stood, and
+    Proto-Ultima's engagement empties every crate. Their monsters' looks
+    are not probed.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy
     rows remain in its `mob_spawn_points.sql` as comments until commit
     4779c07f (2026-05-23); all 613 of their ids and names match this
-    client's entity table. NW, SW, SE, NE and Central Apollyon's and the
-    Northern and Western Towers' 280 are carried with their sectors.
+    client's entity table. NW, SW, SE, NE and Central Apollyon's, the
+    Northern, Western and Eastern Towers' and Central Temenos 1st and 3rd
+    Floors' 340 are carried with their sectors.
   - **The units.** Temenos and Apollyon units are not in LandSandBoat's
     legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
     materials), so there is nothing to carry.

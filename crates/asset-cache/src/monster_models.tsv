@@ -1690,3 +1690,89 @@ entity:010250c1	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhance
 entity:010250c2	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
 entity:010250c3	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
 entity:010250c4	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Vulture, Temenos's Western Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 444
+# Limbus's Temenos Eastern Tower (world_core::limbus_sectors): lsb-model rows for the Mystic Avatars' looks (each as
+# monster_models probe converts it), then each sector monster by its entity id.
+lsb-model:792	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	LandSandBoat pool look model 792 (fenrir; Mystic Avatar, the Fenrir look, Temenos's Eastern Tower); owned 80-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:793	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	LandSandBoat pool look model 793 (ifrit; Mystic Avatar, the Ifrit look, Temenos's Eastern Tower); owned 72-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:794	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	LandSandBoat pool look model 794 (titan; Mystic Avatar, the Titan look, Temenos's Eastern Tower); owned 84-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:795	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	LandSandBoat pool look model 795 (leviathan; Mystic Avatar, the Leviathan look, Temenos's Eastern Tower); owned 106-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:796	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	LandSandBoat pool look model 796 (garuda; Mystic Avatar, the Garuda look, Temenos's Eastern Tower); owned 91-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:797	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	LandSandBoat pool look model 797 (shiva; Mystic Avatar, the Shiva look, Temenos's Eastern Tower); owned 97-bone rig, owned rig with no death clip: Downed hides it
+lsb-model:798	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	LandSandBoat pool look model 798 (ramuh; Mystic Avatar, the Ramuh look, Temenos's Eastern Tower); owned 107-bone rig, owned rig with no death clip: Downed hides it
+entity:01025048	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, Temenos's Eastern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:01025049	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, Temenos's Eastern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102504a	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, Temenos's Eastern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102504b	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, Temenos's Eastern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102504c	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Mystic Avatar, Temenos's Eastern Tower floor 1 (world_core::limbus_sectors); LandSandBoat pool look model 793
+entity:01025051	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, Temenos's Eastern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01025052	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, Temenos's Eastern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01025053	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, Temenos's Eastern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01025054	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, Temenos's Eastern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:01025055	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	Mystic Avatar, Temenos's Eastern Tower floor 2 (world_core::limbus_sectors); LandSandBoat pool look model 797
+entity:0102505a	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, Temenos's Eastern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102505b	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, Temenos's Eastern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102505c	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, Temenos's Eastern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102505d	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, Temenos's Eastern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102505e	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Mystic Avatar, Temenos's Eastern Tower floor 3 (world_core::limbus_sectors); LandSandBoat pool look model 796
+entity:01025063	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, Temenos's Eastern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01025064	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, Temenos's Eastern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01025065	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, Temenos's Eastern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01025066	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, Temenos's Eastern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:01025067	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	Mystic Avatar, Temenos's Eastern Tower floor 4 (world_core::limbus_sectors); LandSandBoat pool look model 794
+entity:0102506c	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, Temenos's Eastern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:0102506d	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, Temenos's Eastern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:0102506e	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, Temenos's Eastern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:0102506f	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, Temenos's Eastern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:01025070	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	Mystic Avatar, Temenos's Eastern Tower floor 5 (world_core::limbus_sectors); LandSandBoat pool look model 798
+entity:01025075	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, Temenos's Eastern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01025076	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, Temenos's Eastern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01025077	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, Temenos's Eastern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01025078	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, Temenos's Eastern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:01025079	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Mystic Avatar, Temenos's Eastern Tower floor 6 (world_core::limbus_sectors); LandSandBoat pool look model 795
+entity:0102507c	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Dark Elemental, Temenos's Eastern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:0102507d	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Dark Elemental, Temenos's Eastern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 15
+entity:0102507e	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	Mystic Avatar, Temenos's Eastern Tower floor 7 (world_core::limbus_sectors); LandSandBoat pool look model 792
+# Limbus's Central Temenos 1st and 3rd Floors (world_core::limbus_sectors): lsb-model rows for the looks no row
+# held yet (each as monster_models probe converts it), then each sector monster by its entity id.
+lsb-model:368	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	LandSandBoat pool look model 368 (ghost; Airi, Central Temenos); owned 50-bone rig converted with its own idle, move, strike and death clips
+lsb-model:590	yagudo	590	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	LandSandBoat pool look model 590 (yagudo; Yagudo Disciplinant, Central Temenos); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:594	yagudo	594	ROM/6/80.DAT	owned	1.00	6b4f319c9a714b29	medium	LandSandBoat pool look model 594 (yagudo; Yagudo Kapellmeister, Central Temenos); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:596	yagudo	596	ROM/6/82.DAT	owned	1.00	1ab4bac76eb933d5	medium	LandSandBoat pool look model 596 (yagudo; Pee Qoho the Python, Central Temenos); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:597	yagudo	597	ROM/6/83.DAT	owned	1.00	9eb169e7c1699f18	medium	LandSandBoat pool look model 597 (yagudo; Yagudo Archpriest, Central Temenos); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:601	yagudo	601	ROM/6/87.DAT	owned	1.00	53e6ccd10fd65d4e	medium	LandSandBoat pool look model 601 (yagudo; Yagudo Eradicator, Central Temenos); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:626	orc	626	ROM/6/108.DAT	owned	1.00	3ea3a1f1fb9602c5	medium	LandSandBoat pool look model 626 (orc; Grognard Predator, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:627	orc	627	ROM/6/109.DAT	owned	1.00	e93f7352893fc8f2	medium	LandSandBoat pool look model 627 (orc; Grognard Footsoldier, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:630	orc	630	ROM/6/112.DAT	owned	1.00	a7c6e1f02a774d83	medium	LandSandBoat pool look model 630 (orc; Grognard Neckchopper, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:634	orc	634	ROM/6/113.DAT	owned	1.00	96e18948b2a3c578	medium	LandSandBoat pool look model 634 (orc; Abyssdweller Jhabdebb, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:636	orc	636	ROM/6/115.DAT	owned	1.00	2be32cfb07ed1bb8	medium	LandSandBoat pool look model 636 (orc; Grognard Impaler, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:637	orc	637	ROM/6/116.DAT	owned	1.00	b198b337062baec9	medium	LandSandBoat pool look model 637 (orc; Grognard Mesmerizer, Central Temenos); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:649	quadav	649	ROM/6/124.DAT	owned	1.00	6f1a8fe393bf8890	medium	LandSandBoat pool look model 649 (quadav; Fossil Quadav, Central Temenos); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:666	quadav	666	ROM/7/13.DAT	owned	1.00	be524a9757145f5c	medium	LandSandBoat pool look model 666 (quadav; Star Sapphire Quadav, Central Temenos); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:667	quadav	667	ROM/7/14.DAT	owned	1.00	5fe76da0e1493323	medium	LandSandBoat pool look model 667 (quadav; Star Ruby Quadav, Central Temenos); owned 63-bone rig converted with its own idle, move, strike and death clips
+entity:01025116	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Airi, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 368
+entity:01025117	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Temenos Cleaner, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 412
+entity:01025118	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Iruci, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 564
+entity:01025119	evil_weapon	451	ROM/5/84.DAT	owned	1.00	aff9fc1db94f4214	medium	Temenos Weapon, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 451
+entity:0102511a	dragon	420	ROM/5/62.DAT	owned	1.00	14b118bcf74157f0	medium	Enhanced Dragon, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 420
+entity:0102511b	ahriman	264	ROM/4/106.DAT	owned	1.00	8a1d8b704bb6fabc	medium	Enhanced Ahriman, Central Temenos 1st Floor (world_core::limbus_sectors); LandSandBoat pool look model 264
+entity:010250ed	orc	634	ROM/6/113.DAT	owned	1.00	96e18948b2a3c578	medium	Abyssdweller Jhabdebb, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 634
+entity:010250ee	quadav	668	ROM/7/15.DAT	owned	1.00	b6a903dae4fd9eb3	medium	Orichalcum Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 668
+entity:010250ef	yagudo	596	ROM/6/82.DAT	owned	1.00	1ab4bac76eb933d5	medium	Pee Qoho the Python, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 596
+entity:010250f2	orc	637	ROM/6/116.DAT	owned	1.00	b198b337062baec9	medium	Grognard Mesmerizer, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 637
+entity:010250f3	orc	627	ROM/6/109.DAT	owned	1.00	e93f7352893fc8f2	medium	Grognard Footsoldier, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 627
+entity:010250f4	orc	626	ROM/6/108.DAT	owned	1.00	3ea3a1f1fb9602c5	medium	Grognard Predator, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 626
+entity:010250f5	orc	630	ROM/6/112.DAT	owned	1.00	a7c6e1f02a774d83	medium	Grognard Neckchopper, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 630
+entity:010250f6	orc	631	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Grognard Grappler, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 631
+entity:010250f7	orc	636	ROM/6/115.DAT	owned	1.00	2be32cfb07ed1bb8	medium	Grognard Impaler, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 636
+entity:010250f9	quadav	667	ROM/7/14.DAT	owned	1.00	5fe76da0e1493323	medium	Star Ruby Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 667
+entity:010250fa	quadav	649	ROM/6/124.DAT	owned	1.00	6f1a8fe393bf8890	medium	Fossil Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 649
+entity:010250fb	quadav	659	ROM/7/6.DAT	owned	1.00	599a0317f60f6480	medium	Whitegold Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 659
+entity:010250fc	quadav	657	ROM/7/4.DAT	owned	1.00	934996517eb54d31	medium	Wootz Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 657
+entity:010250fd	quadav	666	ROM/7/13.DAT	owned	1.00	be524a9757145f5c	medium	Star Sapphire Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 666
+entity:010250fe	quadav	654	ROM/7/1.DAT	owned	1.00	fa51a49ef5a8dd04	medium	Lightsteel Quadav, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 654
+entity:010250ff	yagudo	597	ROM/6/83.DAT	owned	1.00	9eb169e7c1699f18	medium	Yagudo Archpriest, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 597
+entity:01025100	yagudo	590	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Disciplinant, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 590
+entity:01025101	yagudo	594	ROM/6/80.DAT	owned	1.00	6b4f319c9a714b29	medium	Yagudo Kapellmeister, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 594
+entity:01025102	yagudo	599	ROM/6/85.DAT	owned	1.00	3014f50c826f14ec	medium	Yagudo Knight Templar, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 599
+entity:01025103	yagudo	604	ROM/6/90.DAT	owned	1.00	f32272660d84c036	medium	Yagudo Prelatess, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 604
+entity:01025104	yagudo	601	ROM/6/87.DAT	owned	1.00	53e6ccd10fd65d4e	medium	Yagudo Eradicator, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 601

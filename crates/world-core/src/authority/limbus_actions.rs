@@ -491,10 +491,12 @@ fn crate_page(state: &mut State, actor: u32, page: &str) {
 }
 
 /// Examine `actor`: an Armoury Crate of a sector. A crate of the open run's
-/// sector that has shown opens once (a time crate extends the run, a
-/// recovery crate restores HP and MP, an item or loot crate pays its loot,
-/// the loot crate wins the sector); any other is sealed, an opened one
-/// empty. `true` when `actor` is a crate.
+/// sector that has shown opens once unless locked (a time crate extends the
+/// run, a recovery crate restores HP and MP, an item or loot crate pays its
+/// loot, the loot crate wins the sector, and its role's rules may send the
+/// floor's monsters away, empty or lock the floor's other crates, open the
+/// gate or raise a monster where it stands); any other is sealed, an opened
+/// one empty. `true` when `actor` is a crate.
 pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(zone) = zone_of(state) else {
         return false;
@@ -509,11 +511,21 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         crate_page(state, actor, lb::text::SEALED);
         return true;
     };
-    let opened = run.open_crate(actor);
+    // Where it stands (a summoned monster rises there).
+    let at = state
+        .npcs
+        .iter()
+        .find(|n| n.id == actor)
+        .map(|n| [n.position.x, -n.position.y, n.position.z]);
+    let (opened, events) = run.open_crate_at(actor, at);
     state.limbus_run = Some(run);
+    for e in events {
+        log_sector(state, e);
+    }
     match opened {
         ls::Opened::Sealed => crate_page(state, actor, lb::text::SEALED),
-        ls::Opened::Empty => crate_page(state, actor, lb::text::EMPTY),
+        ls::Opened::Empty | ls::Opened::Mystic => crate_page(state, actor, lb::text::EMPTY),
+        ls::Opened::Locked => crate_page(state, actor, lb::text::LOCKED),
         ls::Opened::Time(minutes) => {
             crate_page(state, actor, lb::text::EMPTY);
             log_sector(state, ls::Event::Extended(minutes, run.minutes_left()));

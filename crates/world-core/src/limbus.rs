@@ -78,6 +78,8 @@ pub mod text {
     /// An Armoury Crate not shown yet, and one opened.
     pub const SEALED: &str = "An Armoury Crate. It will not open.";
     pub const EMPTY: &str = "The Armoury Crate is empty.";
+    /// A crate locked until a monster falls (Temenos's Eastern Tower).
+    pub const LOCKED: &str = "The Armoury Crate is locked. It cannot be opened now.";
 }
 
 /// Limbus's key items (LandSandBoat's `xi.ki` numbers, the quest ledger's
