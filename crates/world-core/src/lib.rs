@@ -268,6 +268,8 @@ pub mod loadout;
 pub mod loot;
 
 pub mod area_shop;
+/// Conquest points, the Signet and the conquest guards.
+pub mod conquest;
 pub mod currency;
 
 pub mod party;

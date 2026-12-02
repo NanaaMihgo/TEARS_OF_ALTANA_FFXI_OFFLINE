@@ -73,6 +73,10 @@ impl State {
         if site.role == wn::Role::Regime {
             return self.regime_menu(site);
         }
+        // A nation's gate or embassy guard (`conquest`).
+        if matches!(site.role, wn::Role::Guard(_)) {
+            return self.guard_menu(site);
+        }
         if let wn::Role::Maw(n) = site.role {
             if !self.maw_open(n) && self.warp_request.is_none_or(|r| r.site != site.id) {
                 return None;
@@ -81,6 +85,19 @@ impl State {
         let gate = |zone| self.warp_gate(zone);
         let maw = |n| self.maw_open(n);
         let mut menu = wn::menu(site, &self.warp_context(&gate, &maw));
+        // An outpost overseer's conquest stock, a teleporter's warps for
+        // conquest points (`conquest`).
+        if let Some(rows) = self.conquest_entries(site) {
+            if !rows.is_empty() {
+                let nation = super::field_drop_actions::nation_rank(self).0;
+                menu.lines.push(format!(
+                    "{} | {} conquest points",
+                    self.signet_line(),
+                    self.conquest.points(nation)
+                ));
+            }
+            menu.entries.extend(rows);
+        }
         if let Some(reason) = self.warp_lifecycle_blocker() {
             for e in &mut menu.entries {
                 e.blocker.get_or_insert_with(|| reason.into());
@@ -129,6 +146,10 @@ impl State {
         if site.role == wn::Role::Regime {
             return self.regime_blocker(site, choice);
         }
+        // A conquest row (`conquest`).
+        if matches!(choice, wn::Choice::Conquest(_)) || matches!(site.role, wn::Role::Guard(_)) {
+            return self.conquest_blocker(site, choice);
+        }
         let gate = |zone| self.warp_gate(zone);
         let maw = |n| self.maw_open(n);
         wn::blocker(site, choice, &self.warp_context(&gate, &maw))
@@ -157,6 +178,8 @@ pub(super) fn touch(state: &mut State, id: u32) {
                 | wn::Role::Waypoint(_)
                 // re839: and a coalition desk's (`coalition_actions`).
                 | wn::Role::Coalition(_)
+                // A conquest guard's is its talk's (`field_drop_actions`).
+                | wn::Role::Guard(_)
         )
     {
         return;
@@ -325,6 +348,10 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if site.role == wn::Role::Regime {
         return super::regime_actions::choose(state, site, choice);
     }
+    // A conquest guard's stock, a warp paid in conquest points.
+    if matches!(choice, wn::Choice::Conquest(_)) {
+        return super::conquest_actions::choose(state, site, choice);
+    }
     match choice {
         wn::Choice::SetHome => {
             let wn::Role::HomePoint(hp) = site.role else {
@@ -369,7 +396,8 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
         wn::Choice::Abyssea(_)
         | wn::Choice::Kinetic
         | wn::Choice::Coalition(_)
-        | wn::Choice::Regime(_) => return Ok(false),
+        | wn::Choice::Regime(_)
+        | wn::Choice::Conquest(_) => return Ok(false),
     }
     state.conversation.close();
     Ok(true)
@@ -391,6 +419,14 @@ impl Authority {
             let mut next = a.settled_departure_checkpoint()?;
             if request.fee > 0 && !next.data_mut().wallet.debit(request.fee) {
                 return Err("Not enough gil for the warp; nothing was spent".into());
+            }
+            // An outpost warp paid in conquest points spends them with the
+            // arrival (`conquest`).
+            if let Some(points) = super::conquest_actions::warp_points(request) {
+                let (nation, _) = super::field_drop_actions::nation_rank(&a.state);
+                if !next.data_mut().conquest.debit(nation, points) {
+                    return Err("Not enough conquest points for the warp; nothing was spent".into());
+                }
             }
             // re803: a conflux warp spends its cruor with the arrival; leaving
             // Abyssea through its maw with visitant status stores the time

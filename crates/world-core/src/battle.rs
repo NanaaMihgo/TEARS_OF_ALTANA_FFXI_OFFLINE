@@ -482,6 +482,8 @@ pub enum Kind {
     /// re817: a field monster's drop, the treasure pool and Signet
     /// (`field_drops::Event`).
     FieldDrop(crate::field_drops::Event),
+    /// Conquest points earned or spent, Signet worn off (`conquest::Event`).
+    Conquest(crate::conquest::Event),
     /// A Chains of Promathia text stage completed its mission step.
     PromathiaMission(u8),
     /// A Treasures of Aht Urhgan text stage completed its mission step (28B).
@@ -1053,6 +1055,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Adoulin(event) => event.line(),
             Self::Trust(event) => event.line(),
             Self::FieldDrop(event) => event.line(),
+            Self::Conquest(event) => event.line(),
             Self::ZilartBattlefield { index, event } => {
                 let b = &crate::battlefield::ZILART[usize::from(index).min(crate::battlefield::ZILART.len() - 1)];
                 match event {

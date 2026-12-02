@@ -1,0 +1,32 @@
+# Tears of Altana Offline: the conquest regions' controlling nation (world_core::conquest).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/conquest_system.sql
+# (each region's starting region_control) and scripts/enum/region.lua (the
+# region names).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# data only (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the region_control column only, as rows with the region's name.
+# ENGINE-AUTHORED use: the engine keeps these starting owners for good (no
+# weekly tally, no other players' influence). The cities and Jeuno (regions
+# 19-22) are not rows: LandSandBoat counts them as held by no nation.
+# Columns: region  name  owner
+#   owner  0 San d'Oria, 1 Bastok, 2 Windurst, 3 the beastmen.
+0	RONFAURE	0
+1	ZULKHEIM	0
+2	NORVALLEN	0
+3	GUSTABERG	1
+4	DERFLAND	1
+5	SARUTABARUTA	2
+6	KOLSHUSHU	2
+7	ARAGONEU	2
+8	FAUREGANDI	3
+9	VALDEAUNIA	3
+10	QUFIMISLAND	2
+11	LITELOR	3
+12	KUZOTZ	3
+13	VOLLBOW	3
+14	ELSHIMO_LOWLANDS	3
+15	ELSHIMO_UPLANDS	3
+16	TULIA	3
+17	MOVALPOLOS	3
+18	TAVNAZIANARCH	3

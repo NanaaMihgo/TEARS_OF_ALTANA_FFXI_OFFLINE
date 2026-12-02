@@ -65,6 +65,8 @@ impl PlayState {
                 Choice::Coalition(_) => label,
                 // A training regime's page or its cancellation.
                 Choice::Regime(_) => label,
+                // A conquest guard's row or a warp paid in conquest points.
+                Choice::Conquest(_) => label,
             }
         } else {
             self.warp_blocker(choice)

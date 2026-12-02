@@ -28,7 +28,7 @@ fn play(state: &mut State, zone: u16, actor: u32, event: u16) {
     play_with(state, zone, actor, event, [0; 8]);
 }
 
-fn play_with(state: &mut State, zone: u16, actor: u32, event: u16, params: [i32; 8]) {
+pub(super) fn play_with(state: &mut State, zone: u16, actor: u32, event: u16, params: [i32; 8]) {
     let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
     state.resident_talk = Some(Cue {
         zone,

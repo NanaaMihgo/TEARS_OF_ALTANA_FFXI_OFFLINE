@@ -1,0 +1,340 @@
+//! Conquest in the authority (`crate::conquest`): Signet from a gate guard's
+//! owned event (another answer withdraws it) and its time running out;
+//! conquest points earned only under Signet in a conquest region, at the
+//! controlling nation's rate; a guard's stock bought for points (refused
+//! without enough points or rank); an outpost warp paid in points with the
+//! arrival; the record through a checkpoint.
+use super::*;
+use crate::conquest as cq;
+use crate::warp_network as wn;
+
+fn area(zone: u16, at: glam::Vec3) -> Authority {
+    const H: f32 = 40.;
+    let (x, y, z) = (at.x, at.y, at.z);
+    let collision = CollisionWorld::new([
+        [[x - H, y, z - H], [x + H, y, z + H], [x + H, y, z - H]],
+        [[x - H, y, z - H], [x - H, y, z + H], [x + H, y, z + H]],
+    ]);
+    let scene = wn::scene(zone).unwrap();
+    let definition = std::sync::Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: if zone >= 256 {
+                    86235 + u32::from(zone)
+                } else {
+                    6720 + u32::from(zone)
+                },
+                entity_source: 91,
+                area_source: 97,
+            },
+            vec![],
+            at,
+        )
+        .unwrap(),
+    );
+    let mut h = Authority::new_area(collision, glam::Vec2::new(x, z), scene, definition).unwrap();
+    h.state.as_mut().career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        crate::campaign::Campaign::SanDoria,
+    )
+    .unwrap();
+    h
+}
+
+fn resident(name: &str) -> &'static crate::lsb_npcs::Row {
+    crate::lsb_npcs::rows()
+        .iter()
+        .find(|r| r.name == name)
+        .unwrap_or_else(|| panic!("{name}"))
+}
+
+fn events(h: &Authority) -> Vec<cq::Event> {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter_map(|e| match e.kind {
+            crate::battle::Kind::Conquest(c) => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Southern San d'Oria at Arpevion, T.K.
+fn at_arpevion() -> (Authority, u32) {
+    let g = resident("Arpevion, T.K.");
+    (area(230, g.position), g.id)
+}
+
+#[test]
+fn a_gate_guard_plays_its_signet_event_and_another_answer_withdraws_it() {
+    let (mut h, arpevion) = at_arpevion();
+    let site = wn::site_for(230, arpevion).unwrap();
+    assert_eq!(site.role, wn::Role::Guard(0));
+    assert_eq!(
+        crate::session_actors::presentation_kind(h.state.area.as_deref(), arpevion),
+        Some(crate::session_actors::SessionKind::Figure)
+    );
+    let state = h.state.as_mut();
+    assert!(field_drop_actions::talk(state, arpevion));
+    // The owned event plays on the resident channel and waits for its
+    // answer; Signet is bestowed at once (five hours at rank 1).
+    let cue = state.resident_talk.unwrap();
+    assert_eq!(
+        cue.show,
+        crate::lsb_talk::Show::Event {
+            event: 32763,
+            params: [0; 8]
+        }
+    );
+    assert_eq!(state.conquest.signet_left(), 5 * 3600 * 60);
+    let pending = state.event_answer.clone().unwrap();
+    assert_eq!((pending.zone, pending.event), (230, 32763));
+    // "Nothing.": Signet withdrawn.
+    assert!(event_answer_actions::answer(state, 230, 32763, true, 0, 60));
+    assert!(!state.conquest.signet());
+    // "Set my home point here.": not modelled, Signet withdrawn.
+    assert!(field_drop_actions::talk(state, arpevion));
+    assert!(event_answer_actions::answer(
+        state,
+        230,
+        32763,
+        true,
+        field_drop_actions::HOME_POINT_OPTION,
+        60
+    ));
+    assert!(!state.conquest.signet());
+    // "Would you cast Signet on me?": kept; so is an event that cannot play.
+    assert!(field_drop_actions::talk(state, arpevion));
+    assert!(event_answer_actions::answer(
+        state,
+        230,
+        32763,
+        true,
+        field_drop_actions::SIGNET_OPTION,
+        60
+    ));
+    assert!(state.conquest.signet());
+    state.conquest = Default::default();
+    assert!(field_drop_actions::talk(state, arpevion));
+    assert!(event_answer_actions::answer(state, 230, 32763, false, 0, 0));
+    assert!(state.conquest.signet());
+    assert!(events(&h).contains(&cq::Event::Declined));
+    assert!(events(&h).contains(&cq::Event::HomePoint));
+    // Another nation's guard bestows nothing.
+    let yevgeny = resident("Yevgeny, I.M.").id;
+    let mut other = area(231, resident("Yevgeny, I.M.").position);
+    assert!(!field_drop_actions::talk(other.state.as_mut(), yevgeny));
+    assert!(!other.state.conquest.signet());
+}
+
+#[test]
+fn signet_runs_out_in_play_and_rides_a_checkpoint() {
+    let mut h = Authority::new(
+        CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]),
+        glam::Vec2::ZERO,
+    )
+    .unwrap();
+    h.state.as_mut().conquest.bestow(3);
+    h.state.as_mut().conquest.credit(0, 1234);
+    let cp = h.checkpoint();
+    assert_eq!(cp.conquest, h.state.conquest);
+    h.restore(cp).unwrap();
+    assert_eq!(h.state.conquest.signet_left(), 3);
+    assert_eq!(h.state.conquest.points(0), 1234);
+    for _ in 0..3 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(!h.state.conquest.signet());
+    assert_eq!(h.state.conquest.points(0), 1234);
+    assert!(events(&h).contains(&cq::Event::SignetOff));
+    assert_eq!(cq::Event::SignetOff.line(), "Your Signet wears off.");
+}
+
+#[test]
+fn defeats_earn_points_only_under_signet_in_a_conquest_region() {
+    let hare = crate::field_spawns::zone_spawns(100)
+        .find(|s| s.name == "Forest Hare")
+        .unwrap();
+    // West Ronfaure (San d'Oria's): no Signet, nothing.
+    let mut h = area(100, hare.home);
+    field_drop_actions::defeat(h.state.as_mut(), 200, hare.id);
+    assert_eq!(h.state.conquest.points(0), 0);
+    // Under Signet: 10 % of the experience in the nation's own region.
+    h.state.as_mut().conquest.bestow(u64::MAX);
+    field_drop_actions::defeat(h.state.as_mut(), 200, hare.id);
+    assert_eq!(h.state.conquest.points(0), 20);
+    assert!(events(&h).contains(&cq::Event::Earned {
+        points: 20,
+        total: 20
+    }));
+    // No experience: nothing.
+    field_drop_actions::defeat(h.state.as_mut(), 0, hare.id);
+    assert_eq!(h.state.conquest.points(0), 20);
+    // The Settings experience rate scales the share.
+    h.set_session_rules(crate::session_rules::Rules::new(
+        200, 100, 100, 100, 100, 100, 100,
+    ));
+    field_drop_actions::defeat(h.state.as_mut(), 200, hare.id);
+    assert_eq!(h.state.conquest.points(0), 60);
+    // North Gustaberg (Bastok's): 15 %.
+    let mut g = area(106, glam::Vec3::ZERO);
+    g.state.as_mut().conquest.bestow(u64::MAX);
+    field_drop_actions::defeat(g.state.as_mut(), 200, 0);
+    assert_eq!(g.state.conquest.points(0), 30);
+    assert_eq!(g.state.conquest.points(1), 0);
+    // Wajaom Woodlands (Aht Urhgan): no conquest region, nothing.
+    let mut w = area(51, glam::Vec3::ZERO);
+    w.state.as_mut().conquest.bestow(u64::MAX);
+    field_drop_actions::defeat(w.state.as_mut(), 200, 0);
+    assert_eq!(w.state.conquest.points(0), 0);
+}
+
+#[test]
+fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
+    let (mut h, arpevion) = at_arpevion();
+    let site = wn::site_for(230, arpevion).unwrap();
+    // Row 0: the common Scroll of Instant Warp (10 points, the bag); row 1:
+    // San d'Oria's Royal Archer's Longbow (1,000, rank 1, the satchel).
+    let warp = cq::offer(0, 0).unwrap();
+    assert_eq!((warp.item, warp.cp), (4181, 10));
+    let bow = cq::offer(0, 1).unwrap();
+    assert_eq!((bow.item, bow.cp, bow.rank), (17167, 1000, Some(1)));
+    let menu = h.state.guard_menu(site).unwrap();
+    assert_eq!(menu.entries.len(), cq::offers(0).len());
+    assert_eq!(menu.entries[0].choice, wn::Choice::Conquest(0));
+    assert_eq!(
+        menu.entries[0].blocker.as_deref(),
+        Some("Requires 10 conquest points")
+    );
+    assert!(menu.entries[1].label.contains("(crafting satchel)"));
+    // Not enough points: refused, nothing spent or given.
+    let state = h.state.as_mut();
+    state.conquest.credit(0, 9);
+    assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(0)).unwrap());
+    assert_eq!(state.conquest.points(0), 9);
+    assert_eq!(
+        state.inventory.count(crate::inventory::Item::InstantWarp),
+        0
+    );
+    // Enough: bought.
+    state.conquest.credit(0, 1001);
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(0)).unwrap());
+    assert_eq!(state.conquest.points(0), 1000);
+    assert_eq!(
+        state.inventory.count(crate::inventory::Item::InstantWarp),
+        1
+    );
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert_eq!(state.conquest.points(0), 0);
+    assert_eq!(state.craft_held(17167), 1);
+    // A row above the character's rank is refused.
+    let ranked = cq::offers(0)
+        .iter()
+        .position(|o| o.rank == Some(3))
+        .unwrap() as u8;
+    state.conquest.credit(0, 100_000);
+    assert_eq!(
+        state
+            .conquest_blocker(site, wn::Choice::Conquest(ranked))
+            .as_deref(),
+        Some("Requires rank 3")
+    );
+    assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(ranked)).unwrap());
+    assert_eq!(state.conquest.points(0), 100_000);
+    assert!(events(&h).contains(&cq::Event::Bought { item: 4181, cp: 10 }));
+    // Another nation's guard sells nothing to a San d'Orian.
+    let yevgeny = resident("Yevgeny, I.M.");
+    let other = area(231, yevgeny.position);
+    let site = wn::site_for(231, yevgeny.id).unwrap();
+    assert_eq!(other.state.guard_menu(site), None);
+    assert!(other
+        .state
+        .conquest_blocker(site, wn::Choice::Conquest(0))
+        .is_some());
+}
+
+#[test]
+fn an_outpost_warp_paid_in_points_spends_them_with_the_arrival() {
+    let teleporter = wn::sites()
+        .iter()
+        .find(|s| s.name == "Jeanvirgaud")
+        .unwrap();
+    let mut h = area(231, teleporter.at.position);
+    let ronfaure = wn::Key {
+        network: wn::Network::Outpost,
+        index: 0,
+    };
+    let choice = wn::Choice::Conquest(cq::WARP);
+    {
+        let s = h.state.as_mut();
+        let rules = crate::job_content::rules_for(s.career).unwrap();
+        s.career
+            .award(
+                crate::campaign::progression()
+                    .unwrap()
+                    .threshold(10)
+                    .unwrap(),
+                rules,
+            )
+            .unwrap();
+        assert!(s.warp_level() >= 10);
+    }
+    // Unregistered: no row.
+    let rows = h.state.conquest_entries(teleporter).unwrap();
+    assert!(rows.is_empty());
+    h.state.as_mut().warp_book.register(ronfaure);
+    let rows = h.state.conquest_entries(teleporter).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].choice, choice);
+    // West Ronfaure's outpost: 100 gil, so 10 points.
+    assert!(
+        rows[0].label.ends_with("| 10 conquest points"),
+        "{}",
+        rows[0].label
+    );
+    assert_eq!(
+        rows[0].blocker.as_deref(),
+        Some("Requires 10 conquest points")
+    );
+    let s = h.state.as_mut();
+    assert!(!conquest_actions::choose(s, teleporter, choice).unwrap());
+    assert_eq!(s.warp_request, None);
+    s.conquest.credit(0, 25);
+    assert!(conquest_actions::choose(s, teleporter, choice).unwrap());
+    let request = s.warp_request.unwrap();
+    assert_eq!((request.key, request.fee), (ronfaure, 0));
+    let gil = h.state.wallet.gil();
+    let next = h.paid_warp_network_checkpoint(request).unwrap();
+    assert_eq!(next.conquest.points(0), 15);
+    assert_eq!(next.wallet.gil(), gil);
+    // Points spent elsewhere meanwhile: the departure is refused.
+    h.state.as_mut().conquest.debit(0, 20);
+    assert!(h.paid_warp_network_checkpoint(request).is_err());
+    // A gil warp to the outpost still costs gil, not points.
+    assert_eq!(wn::fee(teleporter, ronfaure), Some(100));
+}
+
+#[test]
+fn a_conquest_row_crosses_the_intent_protocol() {
+    for code in [0, cq::WARP - 1, cq::WARP, cq::WARP + cq::LAST_CONTROLLED] {
+        let r = Request {
+            sequence: 7,
+            command: Command::Warp(wn::Choice::Conquest(code)),
+        };
+        assert_eq!(Request::decode(&r.encode().unwrap()).unwrap(), r);
+    }
+    let mut bytes = Request {
+        sequence: 7,
+        command: Command::Warp(wn::Choice::Conquest(0)),
+    }
+    .encode()
+    .unwrap();
+    bytes[21] = cq::WARP + cq::LAST_CONTROLLED + 1;
+    assert!(Request::decode(&bytes).is_err());
+}

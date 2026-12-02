@@ -84,7 +84,7 @@ fn kill(h: &mut Authority, id: u32, n: u32) -> Vec<Item> {
         let state = h.state.as_mut();
         state.progression.win();
         let before = state.battle.entries().back().map_or(0, |e| e.sequence);
-        field_drop_actions::defeat(state, true, id);
+        field_drop_actions::defeat(state, 100, id);
         for e in since(state, before).0 {
             if let fd::Event::Obtained(i) = e {
                 got.push(i);
@@ -105,7 +105,7 @@ fn a_gnole_drops_its_claw_and_a_treant_its_petrified_log() {
     // Very rare (1 %).
     assert!((10..60).contains(&claws), "{claws}");
     // Vunkerl Inlet [S] needs Sigil for crystals: none even under Signet.
-    h.state.as_mut().signet_until = Some(u64::MAX);
+    h.state.as_mut().conquest.bestow(u64::MAX);
     let got = kill(&mut h, gnole.id, 300);
     assert!(got.iter().all(|i| !crate::inventory::CRYSTALS.contains(i)));
     // A Treant of the same area: its Petrified Log (a tenth of a 1 % log
@@ -163,7 +163,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
     for _ in 0..200 {
         state.progression.win();
         let before = state.battle.entries().back().map_or(0, |e| e.sequence);
-        field_drop_actions::defeat(state, false, hare.id);
+        field_drop_actions::defeat(state, 0, hare.id);
         assert!(!since(state, before)
             .0
             .contains(&fd::Event::Obtained(crystal)));
@@ -171,7 +171,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
     }
     // The drop rate setting doubles them (capped at certain).
     let mut fast = area(100, hare.home);
-    fast.state.as_mut().signet_until = Some(u64::MAX);
+    fast.state.as_mut().conquest.bestow(u64::MAX);
     fast.set_session_rules(crate::session_rules::Rules::new(
         100, 200, 100, 100, 100, 100, 100,
     ));
@@ -182,7 +182,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
     assert!(n > 380, "{n}");
     // Signet wears off.
     let mut off = area(100, hare.home);
-    off.state.as_mut().signet_until = Some(0);
+    off.state.as_mut().conquest = Default::default();
     assert!(!field_drop_actions::signet(&off.state));
 }
 
@@ -190,7 +190,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
 fn a_full_bag_pools_the_drop_and_signet_rides_a_zone_change() {
     let hare = spawn(100, "Forest Hare");
     let mut h = area(100, hare.home);
-    h.state.as_mut().signet_until = Some(u64::MAX);
+    h.state.as_mut().conquest.bestow(u64::MAX);
     let state = h.state.as_mut();
     let fillers: Vec<Item> = crate::inventory::drop_items::all()
         .map(|d| d.item)
@@ -205,7 +205,7 @@ fn a_full_bag_pools_the_drop_and_signet_rides_a_zone_change() {
     for _ in 0..50 {
         state.progression.win();
         let before = state.battle.entries().back().map_or(0, |e| e.sequence);
-        field_drop_actions::defeat(state, true, hare.id);
+        field_drop_actions::defeat(state, 100, hare.id);
         pooled += since(state, before)
             .0
             .iter()
@@ -224,7 +224,10 @@ fn a_full_bag_pools_the_drop_and_signet_rides_a_zone_change() {
     assert!(drops(&h).contains(&fd::Event::Claimed(item)));
     // Signet rides the session into another area; the pool does not.
     let next = area(101, hare.home).with_session(&h.state);
-    assert_eq!(next.state.signet_until, Some(u64::MAX));
+    assert_eq!(
+        next.state.conquest.signet_left(),
+        crate::conquest::MAX_SIGNET_TICKS
+    );
     assert!(next.state.treasure.held.is_empty());
 }
 

@@ -3,29 +3,33 @@
 # f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17),
 # scripts/zones/<zone>/npcs/*.lua (each guard script's guardNation and
 # guardType constants, read as data) and data/zones/<zone>/npcs.yaml (the
-# entity id, as content/lsb/npc-list.tsv).
+# entity id, as content/lsb/npc-list.tsv). The event column: commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), the same scripts'
+# guardEvent constants.
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data only (no code); see docs/research/provenance.md (re817).
+# Modified: the event column added (world_core::conquest).
 # The guards whose type is CITY (a nation's gate guards) or FOREIGN (its
 # guards in another nation's city) and whose nation is one of the three
 # (Jeuno's four overseers, nation OTHER, do not bestow Signet). The
 # outposts' Conquest Overseers are content/lsb/outpost-overseers.tsv's.
-# world_core::field_drops reads it (Signet).
-# Columns: id  zone  name  nation  type
+# world_core::field_drops reads it (Signet), world_core::conquest its stock.
+# Columns: id  zone  name  nation  type  event
 #   nation  0 San d'Oria, 1 Bastok, 2 Windurst (xi.nation).
 #   type    city | foreign (xi.conquest.guard).
-010e6065	230	Aravoge, T.K.	0	city
-010e6066	230	Arpevion, T.K.	0	city
-010e704f	231	Achantere, T.K.	0	city
-010e70a2	231	Yevgeny, I.M.	1	foreign
-010e70a3	231	Chapal-Afal, W.W.	2	foreign
-010ea007	234	Crying Wind, I.M.	1	city
-010eb034	235	Rabid Wolf, I.M.	1	city
-010ec005	236	Flying Axe, I.M.	1	city
-010ed060	237	Glarociquet, T.K.	0	foreign
-010ed061	237	Lexun-Marixun, W.W.	2	foreign
-010ee09f	238	Puroiko-Maiko, W.W.	2	city
-010f0093	240	Milma-Hapilma, W.W.	2	city
-010f00a5	240	Sachetan, I.M.	1	foreign
-010f10bf	241	Harara, W.W.	2	city
-010f10d1	241	Panoquieur, T.K.	0	foreign
+#   event   the guard's conquest event in its zone (guardEvent).
+010e6065	230	Aravoge, T.K.	0	city	32762
+010e6066	230	Arpevion, T.K.	0	city	32763
+010e704f	231	Achantere, T.K.	0	city	32762
+010e70a2	231	Yevgeny, I.M.	1	foreign	32761
+010e70a3	231	Chapal-Afal, W.W.	2	foreign	32759
+010ea007	234	Crying Wind, I.M.	1	city	32761
+010eb034	235	Rabid Wolf, I.M.	1	city	32761
+010ec005	236	Flying Axe, I.M.	1	city	32761
+010ed060	237	Glarociquet, T.K.	0	foreign	32763
+010ed061	237	Lexun-Marixun, W.W.	2	foreign	32759
+010ee09f	238	Puroiko-Maiko, W.W.	2	city	32759
+010f0093	240	Milma-Hapilma, W.W.	2	city	32759
+010f00a5	240	Sachetan, I.M.	1	foreign	32761
+010f10bf	241	Harara, W.W.	2	city	32759
+010f10d1	241	Panoquieur, T.K.	0	foreign	32763

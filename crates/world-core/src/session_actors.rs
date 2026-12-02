@@ -205,7 +205,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 | crate::warp_network::Role::Teleporter(_)
                 | crate::warp_network::Role::AbysseaService(_)
                 // re839: a coalition's Task Delegator.
-                | crate::warp_network::Role::Coalition(_) => SessionKind::Figure,
+                | crate::warp_network::Role::Coalition(_)
+                // A nation's gate or embassy guard (`conquest`).
+                | crate::warp_network::Role::Guard(_) => SessionKind::Figure,
             })
         })
         // re750: the towns' resident NPCs (`lsb_npcs::area_npcs`), which

@@ -42,7 +42,10 @@ pub(super) fn answer(
         (p.zone, p.event) == (zone, event)
             && if matches!(
                 p.otherwise,
-                Otherwise::TitleChanger | Otherwise::MapVendor | Otherwise::OrbSeller
+                Otherwise::TitleChanger
+                    | Otherwise::MapVendor
+                    | Otherwise::OrbSeller
+                    | Otherwise::Signet { .. }
             ) {
                 Some(p.serial) == resident
             } else {
@@ -111,6 +114,11 @@ pub(super) fn answer(
         Otherwise::OrbSeller => {
             if played {
                 super::bcnm_actions::buy_orb(state, option);
+            }
+        }
+        Otherwise::Signet { before } => {
+            if !keep {
+                super::field_drop_actions::decline(state, before, option);
             }
         }
         Otherwise::MapVendor => {

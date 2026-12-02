@@ -28,7 +28,11 @@
 //!   registered outpost for the region's fee, at or above its minimum level.
 //!   ENGINE POLICY: the engine has no conquest war, so every region counts as
 //!   allied (owned by the character's nation): the fee is never tripled and
-//!   no outpost is refused for its owner.
+//!   no outpost is refused for its owner. The teleporter also warps to a
+//!   registered outpost for conquest points (`conquest`,
+//!   [`Choice::Conquest`]: a tenth of the fee, spent with the arrival).
+//! - The nations' gate and embassy guards are sites too ([`Role::Guard`]):
+//!   Signet and their conquest stock (`conquest`).
 //! - Defeat return ("Return to home point") and an Item Warp carry the
 //!   character to the set home point; with none set (or one the engine
 //!   cannot reach) the campaign home keeps its rule (`world_host::home_point`).
@@ -227,6 +231,10 @@ pub enum Role {
     /// A Field Manual or Grounds Tome: its zone's training regimes
     /// (`regimes`).
     Regime,
+    /// A nation's gate or embassy guard (`field_drops::guards`; 0 San
+    /// d'Oria, 1 Bastok, 2 Windurst): Signet and the conquest stock
+    /// (`conquest`).
+    Guard(u8),
 }
 
 /// One site: an owned zone entity the authority adds to its zone's areas.
@@ -756,6 +764,24 @@ fn build() -> Result<Tables, String> {
             },
         });
     }
+    // The nations' gate and embassy guards (`field_drops::guards`, their
+    // LandSandBoat rows): Signet and the conquest stock.
+    for g in crate::field_drops::guards() {
+        let r = crate::lsb_npcs::rows()
+            .iter()
+            .find(|r| r.lsb_id == g.id)
+            .ok_or("conquest guard row")?;
+        sites.push(Site {
+            role: Role::Guard(g.nation),
+            id: r.id,
+            name: r.name,
+            at: Point {
+                zone: r.zone,
+                position: r.position,
+                heading: r.heading,
+            },
+        });
+    }
     // The Field Manuals and Grounds Tomes (`regimes`, LandSandBoat's rows).
     for b in crate::regimes::books() {
         sites.push(Site {
@@ -1139,6 +1165,10 @@ pub enum Choice {
     /// A Field Manual or Grounds Tome row (`regimes`): a page number takes
     /// that page's regime, `regimes::CANCEL` ends the active one.
     Regime(u8),
+    /// A conquest row (`conquest`): below `conquest::WARP`, a conquest
+    /// guard's stock row; `conquest::WARP` + region, an outpost teleporter's
+    /// warp paid in conquest points.
+    Conquest(u8),
 }
 
 /// One menu row.
@@ -1227,7 +1257,11 @@ fn network_of(role: Role) -> Option<Network> {
         Role::Maw(_) => Some(Network::Maw),
         Role::AbysseaMaw(_) | Role::Conflux(_) => Some(Network::Abyssea),
         Role::Waypoint(_) => Some(Network::Waypoint),
-        Role::Overseer(..) | Role::AbysseaService(_) | Role::Coalition(_) | Role::Regime => None,
+        Role::Overseer(..)
+        | Role::AbysseaService(_)
+        | Role::Coalition(_)
+        | Role::Regime
+        | Role::Guard(_) => None,
     }
 }
 
@@ -1254,6 +1288,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Kinetic => Some("Trade crystals to a Waypoint".into()),
         Choice::Coalition(_) => Some("Speak with a Task Delegator".into()),
         Choice::Regime(_) => Some("Examine a Field Manual or Grounds Tome".into()),
+        Choice::Conquest(_) => Some("Speak with a conquest guard or an outpost teleporter".into()),
         Choice::Go(key) => {
             if network_of(site.role) != Some(key.network) {
                 return Some("This site does not offer that warp".into());
@@ -1398,7 +1433,8 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::AbysseaService(_)
         | Role::Waypoint(_)
         | Role::Coalition(_)
-        | Role::Regime => None,
+        | Role::Regime
+        | Role::Guard(_) => None,
     }
     .filter(|k| destination(*k).is_some())
 }
@@ -1434,6 +1470,9 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
         ),
         // ENGINE-AUTHORED: a book's page (`regimes`).
         Role::Regime => crate::regimes::BOOK_PAGE.into(),
+        // ENGINE-AUTHORED: a conquest guard's page (the authority sets it
+        // when the guard is spoken to, `conquest`).
+        Role::Guard(_) => crate::conquest::text::OVERSEER.into(),
     }]
 }
 

@@ -1,0 +1,235 @@
+//! Conquest in the authority (`crate::conquest`): the conquest guards'
+//! stock and the outpost warps paid in conquest points.
+//!
+//! A gate or embassy guard (`warp_network::Role::Guard`) and an outpost's
+//! Conquest Overseer (`Role::Overseer`) of the character's own nation offer,
+//! while their dialogue is open, the nation's stock as
+//! `Command::Warp(Choice::Conquest(row))` rows; an outpost teleporter
+//! (`Role::Teleporter`) adds, beside its gil warps, a warp to each
+//! registered outpost for a tenth of its fee in points
+//! (`Choice::Conquest(conquest::WARP + region)`). The warp leaves the
+//! ordinary request (no gil fee) and the points are spent with the
+//! committed arrival (`Authority::paid_warp_network_checkpoint`). Signet and
+//! the points a defeat earns are `field_drop_actions`'.
+use super::*;
+use crate::conquest as cq;
+use crate::warp_network as wn;
+
+/// The nation whose stock a site sells to this character: its own
+/// nation's guard or outpost overseer.
+fn seller(state: &State, site: &wn::Site) -> Option<u8> {
+    state.career.campaign()?;
+    let (nation, _) = super::field_drop_actions::nation_rank(state);
+    let of = match site.role {
+        wn::Role::Guard(n) => n,
+        wn::Role::Overseer(_, n) => n as u8,
+        _ => return None,
+    };
+    (of == nation).then_some(nation)
+}
+
+fn log(state: &mut State, event: cq::Event) {
+    state
+        .battle
+        .push(state.clock.ticks(), crate::battle::Kind::Conquest(event));
+}
+
+impl State {
+    /// The conquest rows of the site whose dialogue is open: a guard's or
+    /// overseer's stock, a teleporter's warps for points. `None` when the
+    /// site offers none to this character.
+    pub fn conquest_entries(&self, site: &wn::Site) -> Option<Vec<wn::Entry>> {
+        if let wn::Role::Teleporter(_) = site.role {
+            self.career.campaign()?;
+            let entries: Vec<wn::Entry> = wn::destinations()
+                .iter()
+                .filter(|d| d.key.network == wn::Network::Outpost)
+                .filter(|d| self.warp_book.registered(d.key) && wn::carried(d.arrival.zone))
+                .filter_map(|d| {
+                    let choice = wn::Choice::Conquest(cq::WARP.checked_add(d.key.index)?);
+                    Some(wn::Entry {
+                        choice,
+                        label: format!("{} | {} conquest points", d.label, cq::warp_points(d.fee)),
+                        fee: 0,
+                        blocker: self.conquest_blocker(site, choice),
+                    })
+                })
+                .collect();
+            return Some(entries);
+        }
+        let nation = seller(self, site)?;
+        Some(
+            cq::offers(nation)
+                .iter()
+                .enumerate()
+                .filter_map(|(code, o)| {
+                    let choice = wn::Choice::Conquest(u8::try_from(code).ok()?);
+                    Some(wn::Entry {
+                        choice,
+                        label: format!(
+                            "{}{} | {} conquest points",
+                            o.label(),
+                            if o.bag() { "" } else { " (crafting satchel)" },
+                            o.cp
+                        ),
+                        fee: 0,
+                        blocker: self.conquest_blocker(site, choice),
+                    })
+                })
+                .collect(),
+        )
+    }
+    /// The menu of a gate or embassy guard whose dialogue is open.
+    pub fn guard_menu(&self, site: &wn::Site) -> Option<wn::Menu> {
+        let entries = self.conquest_entries(site)?;
+        let nation = seller(self, site)?;
+        Some(wn::Menu {
+            site: site.id,
+            title: format!(
+                "{} | {} | {} conquest points",
+                wn::zone_label(site.at.zone),
+                site.name,
+                self.conquest.points(nation)
+            ),
+            lines: vec![self.signet_line(), cq::text::OVERSEER.into()],
+            entries,
+        })
+    }
+    /// The Signet's time left, for a menu.
+    pub fn signet_line(&self) -> String {
+        let left = self.conquest.signet_left();
+        if left == 0 {
+            return "No Signet.".into();
+        }
+        let minutes = left.div_ceil(60 * 60);
+        format!("Signet: {}:{:02} left.", minutes / 60, minutes % 60)
+    }
+    /// Why a conquest row cannot be taken now.
+    pub fn conquest_blocker(&self, site: &wn::Site, choice: wn::Choice) -> Option<String> {
+        if let Some(reason) = self.lifecycle_blocker(true) {
+            return Some(reason.into());
+        }
+        let wn::Choice::Conquest(code) = choice else {
+            return Some("This site does not offer that".into());
+        };
+        if let wn::Role::Teleporter(_) = site.role {
+            if self.career.campaign().is_none() {
+                return Some("Teleports require a campaign character".into());
+            }
+            let region = code.checked_sub(cq::WARP)?;
+            let key = wn::Key {
+                network: wn::Network::Outpost,
+                index: region,
+            };
+            // The gil warp's rules (registered, carried, level, the area
+            // gate), its gil aside.
+            let gate = |zone| self.warp_gate(zone);
+            let maw = |n| self.maw_open(n);
+            let ctx = wn::Context {
+                book: self.warp_book,
+                gil: u32::MAX,
+                level: self.warp_level(),
+                gate: &gate,
+                maw_open: &maw,
+            };
+            if let Some(reason) = self
+                .warp_lifecycle_blocker()
+                .map(str::to_owned)
+                .or_else(|| wn::blocker(site, wn::Choice::Go(key), &ctx))
+            {
+                return Some(reason);
+            }
+            let points = cq::warp_points(wn::destination(key)?.fee);
+            let (nation, _) = super::field_drop_actions::nation_rank(self);
+            return (self.conquest.points(nation) < points)
+                .then(|| format!("Requires {points} conquest points"));
+        }
+        let Some(nation) = seller(self, site) else {
+            return Some("Only a conquest guard of your nation sells for conquest points".into());
+        };
+        let Some(offer) = cq::offer(nation, code) else {
+            return Some("This guard does not offer that".into());
+        };
+        let (_, rank) = super::field_drop_actions::nation_rank(self);
+        cq::purchase_blocker(self.conquest, nation, rank, offer)
+    }
+}
+
+/// Take a conquest row. `Ok(false)` when it cannot be taken now.
+pub(super) fn choose(
+    state: &mut State,
+    site: &wn::Site,
+    choice: wn::Choice,
+) -> Result<bool, String> {
+    if state.conquest_blocker(site, choice).is_some() {
+        return Ok(false);
+    }
+    let wn::Choice::Conquest(code) = choice else {
+        return Ok(false);
+    };
+    if let wn::Role::Teleporter(_) = site.role {
+        let Some(region) = code.checked_sub(cq::WARP) else {
+            return Ok(false);
+        };
+        let scene = state
+            .area
+            .as_ref()
+            .ok_or("Warp source missing")?
+            .binding()
+            .scene;
+        let home = state
+            .npcs
+            .iter()
+            .find(|n| n.id == site.id)
+            .ok_or("Missing warp site actor")?
+            .position;
+        // No gil fee: the points are spent with the committed arrival.
+        state.warp_request = Some(wn::Request {
+            key: wn::Key {
+                network: wn::Network::Outpost,
+                index: region,
+            },
+            scene,
+            site: site.id,
+            home,
+            fee: 0,
+        });
+        state.moving = false;
+        state.conversation.close();
+        return Ok(true);
+    }
+    let Some(nation) = seller(state, site) else {
+        return Ok(false);
+    };
+    let Some(offer) = cq::offer(nation, code) else {
+        return Ok(false);
+    };
+    // The item must fit before the points are spent.
+    if !state.craft_give(offer.item, 1) {
+        log(state, cq::Event::Refused(cq::text::BAG_FULL));
+        return Ok(true);
+    }
+    if !state.conquest.debit(nation, offer.cp) {
+        // Unreachable after the blocker; take the item back.
+        state.craft_take(offer.item, 1);
+        log(state, cq::Event::Refused(cq::text::NO_POINTS));
+        return Ok(true);
+    }
+    log(
+        state,
+        cq::Event::Bought {
+            item: offer.item,
+            cp: offer.cp,
+        },
+    );
+    Ok(true)
+}
+
+/// The points a committed outpost warp spends: an outpost warp without a
+/// gil fee is the teleporter's warp paid in points (a gil warp to an
+/// outpost always has its fee).
+pub(super) fn warp_points(request: wn::Request) -> Option<u32> {
+    (request.key.network == wn::Network::Outpost && request.fee == 0)
+        .then(|| wn::destination(request.key).map(|d| cq::warp_points(d.fee)))
+        .flatten()
+}

@@ -11,16 +11,14 @@ fn log(state: &mut State, events: Vec<fd::Event>) {
     }
 }
 
-/// Whether Signet holds now.
+/// Whether Signet holds now (`conquest::Record`: its ticks left).
 pub(super) fn signet(state: &State) -> bool {
-    state
-        .signet_until
-        .is_some_and(|until| state.clock.ticks() < until)
+    state.conquest.signet()
 }
 
 /// The character's nation (0 San d'Oria, 1 Bastok, 2 Windurst) and its
 /// mission rank.
-fn nation_rank(state: &State) -> (u8, u8) {
+pub(super) fn nation_rank(state: &State) -> (u8, u8) {
     use crate::other_nations::Nation;
     let other = |n: Nation| (state.other_nations.progress(n).rank() + 1).min(10);
     match state.career.campaign() {
@@ -34,14 +32,25 @@ fn nation_rank(state: &State) -> (u8, u8) {
 fn bestow(state: &mut State) -> String {
     let (_, rank) = nation_rank(state);
     let ticks = fd::signet_ticks(rank);
-    state.signet_until = Some(state.clock.ticks() + ticks);
+    state.conquest.bestow(ticks);
     let hours = (ticks / (3600 * 60)) as u8;
     log(state, vec![fd::Event::Signet(hours)]);
     fd::text::SIGNET.into()
 }
 
-/// A gate or embassy guard of the character's own nation bestows Signet.
-/// `true` when one answered (its resident talk then stays silent).
+/// The option of the guards' conquest event that takes Signet ("Would you
+/// cast Signet on me?", LandSandBoat's `overseerOnEventFinish` option 1;
+/// checked on the owned events with `event_run`).
+pub const SIGNET_OPTION: i32 = 1;
+/// Its "set my home point" option (4).
+pub const HOME_POINT_OPTION: i32 = 4;
+
+/// A gate or embassy guard of the character's own nation bestows Signet:
+/// its owned conquest event plays (all parameters zero: its short menu of
+/// Signet, home point and nothing, which runs to its end in `event_run`)
+/// and Signet is bestowed at once; another answer than Signet withdraws it
+/// (`event_answer::Otherwise::Signet`). `true` when one answered (its
+/// resident talk then stays silent).
 pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     if state.career.campaign().is_none() {
         return false;
@@ -52,11 +61,35 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     if guard.nation != nation_rank(state).0 {
         return false;
     }
+    let before = state.conquest;
     let page = bestow(state);
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
-        npc.pages = vec![page];
+        npc.pages = vec![page, crate::conquest::text::OVERSEER.into()];
     }
+    super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, [0; 8]);
+    state.event_answer = Some(crate::event_answer::Pending {
+        zone: guard.zone,
+        event: guard.event,
+        serial: state.resident_talk.map_or(0, |c| c.serial),
+        actor,
+        keeps: crate::event_answer::Keeps::Is(SIGNET_OPTION),
+        otherwise: crate::event_answer::Otherwise::Signet { before },
+    });
     true
+}
+
+/// The guard's event ended with `option` instead of Signet: the Signet
+/// held before it comes back (the points are untouched).
+pub(super) fn decline(state: &mut State, before: crate::conquest::Record, option: i32) {
+    state.conquest.restore_signet(before);
+    let event = if option == HOME_POINT_OPTION {
+        crate::conquest::Event::HomePoint
+    } else {
+        crate::conquest::Event::Declined
+    };
+    state
+        .battle
+        .push(state.clock.ticks(), crate::battle::Kind::Conquest(event));
 }
 
 /// An outpost's Conquest Overseer of the character's nation bestows Signet
@@ -74,12 +107,36 @@ pub(super) fn overseer(state: &mut State, site: &crate::warp_network::Site) {
     }
 }
 
-/// A won field fight's drops and crystal (`gives_exp`: the kill's EXP is
-/// above zero, the crystal's "not too weak" test).
-pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
+/// A won fight's conquest points (`crate::conquest`): under Signet, a share
+/// of the experience it gave (`exp`, the kill's experience through the
+/// Settings rate) in a conquest region from Ronfaure to Jeuno.
+fn conquest_points(state: &mut State, exp: u32) {
+    if exp == 0 || !signet(state) {
+        return;
+    }
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return;
+    };
+    let (nation, _) = nation_rank(state);
+    let earned = crate::conquest::points(state.session_rules.experience(exp), nation, zone);
+    let points = state.conquest.credit(nation, earned);
+    if points > 0 {
+        let total = state.conquest.points(nation);
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::Conquest(crate::conquest::Event::Earned { points, total }),
+        );
+    }
+}
+
+/// A won fight's drops, crystal and conquest points (`exp`: the kill's
+/// experience; above zero passes the crystal's "not too weak" test).
+pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     if state.career.campaign().is_none() {
         return;
     }
+    let gives_exp = exp > 0;
+    conquest_points(state, exp);
     let Some(source) = fd::source(id) else {
         return;
     };

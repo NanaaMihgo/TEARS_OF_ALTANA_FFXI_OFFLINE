@@ -41,8 +41,10 @@
 //!   Overseers) bestows the nation's Signet for (rank + nation rank + 3)
 //!   hours (LandSandBoat's `bestowSignet`); ENGINE POLICY: the nation rank
 //!   is 1 (every region allied). Signet persists through zoning and
-//!   knock-outs; it is session state, so Save/Continue does not keep it
-//!   (retail keeps it through a logout).
+//!   knock-outs, counts down in play and is kept with the save in the
+//!   conquest record (`crate::conquest::Record`; retail keeps it through a
+//!   logout). A gate or embassy guard plays its owned conquest event; the
+//!   conquest points Signet earns are `crate::conquest`'s.
 use crate::inventory::Item;
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -355,6 +357,8 @@ pub struct Guard {
     /// 0 San d'Oria, 1 Bastok, 2 Windurst.
     pub nation: u8,
     pub foreign: bool,
+    /// Its conquest event in its zone (Signet; `crate::conquest`).
+    pub event: u16,
 }
 
 pub fn guards() -> &'static [Guard] {
@@ -365,7 +369,7 @@ pub fn guards() -> &'static [Guard] {
             .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
             .map(|l| {
                 let f: Vec<&str> = l.split('\t').collect();
-                let [id, zone, name, nation, kind] = f[..] else {
+                let [id, zone, name, nation, kind, event] = f[..] else {
                     panic!("conquest-guards row: {l}");
                 };
                 Guard {
@@ -378,6 +382,7 @@ pub fn guards() -> &'static [Guard] {
                         "foreign" => true,
                         _ => panic!("guard type: {l}"),
                     },
+                    event: event.parse().expect("guard event"),
                 }
             })
             .collect()

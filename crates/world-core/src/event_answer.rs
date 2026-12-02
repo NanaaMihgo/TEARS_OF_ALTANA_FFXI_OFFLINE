@@ -99,6 +99,11 @@ pub enum Otherwise {
     /// Portcullis, 29): the kept answer goes through as the event ends;
     /// another withdraws the passage.
     GatePassage,
+    /// A gate or embassy guard's conquest event (`crate::conquest`): the
+    /// kept answer (1) keeps the Signet the talk bestowed; another brings
+    /// back the Signet of the record before it. Named on the resident
+    /// channel.
+    Signet { before: crate::conquest::Record },
 }
 
 /// An offer event waiting for its answer.

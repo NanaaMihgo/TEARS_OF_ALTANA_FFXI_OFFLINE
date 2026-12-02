@@ -28,6 +28,8 @@ pub mod craft_extras;
 pub mod fishing;
 // re916: fishing attire and the day's catches beside a save.
 pub mod angling;
+/// The conquest record kept beside a save.
+pub mod conquest;
 pub mod meals;
 pub mod openings;
 pub mod population_migration;
@@ -2882,6 +2884,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         fishing: state.fishing,
         angling: state.angling,
         meal: state.meal,
+        conquest: state.conquest,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3045,6 +3048,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         fishing: state.fishing,
         angling: state.angling,
         meal: state.meal,
+        conquest: state.conquest,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3206,6 +3210,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         fishing: snapshot.fishing,
         angling: snapshot.angling,
         meal: snapshot.meal,
+        conquest: snapshot.conquest,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

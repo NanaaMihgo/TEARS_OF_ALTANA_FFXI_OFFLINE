@@ -4220,6 +4220,7 @@ mod tests {
                 fishing: Default::default(),
                 angling: Default::default(),
                 meal: Default::default(),
+                conquest: Default::default(),
                 quest_log: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),

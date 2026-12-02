@@ -86,6 +86,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   they give experience, counts toward it; the last defeat pays the page's
   gil and as much experience (none when the main job is more than fifteen
   levels below the page).
+- **Conquest (single-player core).** A gate or embassy guard of your
+  nation plays its original conquest event and casts Signet, for (rank +
+  4) hours; Signet counts down in play and is kept with the save. Under
+  Signet, a defeat that gives experience in a conquest region (Ronfaure to
+  Jeuno) earns conquest points, LandSandBoat's rule: 10 % of the
+  experience where your nation controls the region, 15 % elsewhere. Who
+  controls a region is fixed: LandSandBoat's starting owners (San d'Oria
+  holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
+  Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
+  rest), never changed by a tally. Your nation's guards and outpost
+  Conquest Overseers sell LandSandBoat's conquest stock for points (100 of
+  its 183 rows: the items the engine has; most of the gear goes into the
+  crafting satchel, where it cannot be equipped), and the outpost
+  teleporters also warp to a registered outpost for a tenth of its gil fee
+  in points.
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
@@ -342,6 +357,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   pages whose monsters the engine does not place are left out (28, mostly
   the deeper Grounds pages), as are the regime zones the engine does not
   build. Not played.
+- **Conquest.** Region control is a fixed table (no weekly tally, no
+  rankings or tally messages, no other players' influence, no beastmen
+  sieges); crystal drops and outpost warp fees still treat every region as
+  allied. The guards' stock and the warps are an engine menu, not the
+  original event's shop; Signet's event offers "set my home point here",
+  which the engine does not do. Left out: the 83 stock rows whose items the
+  engine lacks, buying from another nation's guards, the titles a ranked
+  purchase grants, the experience bands' weekly limit and recharge, crystal
+  donations, supply runs, garrisons, expeditionary forces, guard-delivered
+  missions, the outpost vendors, Besieged and Campaign links and
+  conquest-based shop prices. Not played.
 - **Interface.** The character select model cannot be rotated by dragging;
   distant name plates can overlap; the target window cuts long names.
 - **Audio.** Zone music is chosen by the engine (the original server

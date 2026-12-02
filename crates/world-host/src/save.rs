@@ -632,6 +632,9 @@ pub struct SnapshotData {
     pub angling: world_core::fishing::Angling,
     /// The meal the character is under (kept beside the save, `.meal`).
     pub meal: world_core::meals::Meal,
+    /// Conquest points and the Signet's time left (kept beside the save,
+    /// `crate::conquest`).
+    pub conquest: world_core::conquest::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -4923,6 +4926,7 @@ impl Snapshot {
             fishing: Default::default(),
             angling: Default::default(),
             meal: Default::default(),
+            conquest: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8593,6 +8597,7 @@ pub(crate) mod tests {
             fishing: Default::default(),
             angling: Default::default(),
             meal: Default::default(),
+            conquest: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

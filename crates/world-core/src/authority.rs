@@ -87,6 +87,10 @@ mod abyssea_tests;
 mod artifact_quest_actions;
 /// Orb battlefields (`crate::bcnm`).
 mod bcnm_actions;
+/// Conquest points, the conquest guards and their stock (`crate::conquest`).
+mod conquest_actions;
+#[cfg(test)]
+mod conquest_tests;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;
@@ -551,9 +555,10 @@ pub struct State {
     /// `vendor_shops` was built for (`lsb_shops::auction_stock`); session
     /// only, never checkpointed.
     pub auction_bracket: (Option<crate::jobs::Job>, u8),
-    /// re817: the tick Signet wears off at (`field_drops`); session only,
-    /// never checkpointed (it rides zone changes with the session rules).
-    pub signet_until: Option<u64>,
+    /// The conquest record (`crate::conquest`): each nation's conquest
+    /// points and the Signet's ticks left (kept beside the save,
+    /// `world_host::conquest`).
+    pub conquest: crate::conquest::Record,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -9770,6 +9775,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Coalition(code) => (9, code),
         // A Field Manual or Grounds Tome row.
         Choice::Regime(code) => (10, code),
+        // A conquest guard's row or a warp paid in conquest points.
+        Choice::Conquest(code) => (11, code),
     }
 }
 fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice, String> {
@@ -9785,6 +9792,11 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
             return Ok(Choice::Coalition(index))
         }
         10 if index <= crate::regimes::MAX_PAGES => return Ok(Choice::Regime(index)),
+        11 if index < crate::conquest::WARP
+            || index - crate::conquest::WARP <= crate::conquest::LAST_CONTROLLED =>
+        {
+            return Ok(Choice::Conquest(index))
+        }
         1 => Network::HomePoint,
         2 => Network::SurvivalGuide,
         3 => Network::Outpost,
@@ -9979,6 +9991,8 @@ pub struct CheckpointData {
     pub angling: crate::fishing::Angling,
     /// The meal the character is under (kept beside the save).
     pub meal: crate::meals::Meal,
+    /// Conquest points and the Signet's time left (kept beside the save).
+    pub conquest: crate::conquest::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -10238,10 +10252,11 @@ impl Authority {
         self
     }
     /// re817: the session the character carries into a new area: the
-    /// gameplay rates and Signet (the treasure pool stays behind).
+    /// gameplay rates and the conquest record with Signet (the treasure
+    /// pool stays behind).
     pub fn with_session(self, previous: &State) -> Self {
         let mut next = self.with_session_rules(previous.session_rules);
-        next.state.signet_until = previous.signet_until;
+        next.state.conquest = previous.conquest;
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11291,7 +11306,7 @@ impl Authority {
                 area_shop_def: None,
                 vendor_shops: Vec::new(),
                 auction_bracket: (None, 0),
-                signet_until: None,
+                conquest: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -15003,6 +15018,13 @@ impl Authority {
                     crate::battle::Kind::LimitBreakEvent("The effects of your meal wear off."),
                 );
                 crafting_actions::settle_meal(state);
+            }
+            // Signet's time (`crate::conquest`).
+            if state.conquest.tick() {
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::Conquest(crate::conquest::Event::SignetOff),
+                );
             }
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
@@ -21132,7 +21154,8 @@ impl Authority {
                     || soa_actions::talk(state, actor)
                     // re839: a coalition's Task Delegator.
                     || coalition_actions::talk(state, actor)
-                    // re817: a gate or embassy guard bestows Signet.
+                    // re817: a gate or embassy guard bestows Signet (its
+                    // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
                     // A treasure chest or coffer (`crate::treasure`).
                     || treasure_actions::open(state, actor)
@@ -23128,6 +23151,7 @@ impl Authority {
             fishing: self.state.fishing,
             angling: self.state.angling,
             meal: self.state.meal,
+            conquest: self.state.conquest,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -24586,6 +24610,7 @@ impl Authority {
         // re916: known fishing attire.
         checkpoint.angling.validate()?;
         checkpoint.meal.validate()?;
+        checkpoint.conquest.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -24971,6 +24996,7 @@ impl Authority {
         self.state.fishing_session = Default::default();
         self.state.angling = checkpoint.angling;
         self.state.meal = checkpoint.meal;
+        self.state.conquest = checkpoint.conquest;
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -28628,7 +28654,8 @@ fn award_owned_round(
             );
         }
         // re817: a field monster's LandSandBoat drops and its crystal.
-        field_drop_actions::defeat(state, round.reward() > 0, id);
+        // Conquest points under Signet (`crate::conquest`).
+        field_drop_actions::defeat(state, round.reward(), id);
         // A weapon-skill quest's monster holds the Annals of Truth.
         quest_log_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
