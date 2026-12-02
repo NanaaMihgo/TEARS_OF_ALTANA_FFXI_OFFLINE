@@ -449,6 +449,8 @@ pub enum Kind {
     ZilartMission(u8),
     /// re797: a Wings of the Goddess mission completed (its mission id).
     WingsMission(u8),
+    /// A Moogle Kupo d'Etat's line (`crate::amk`).
+    Moogle(crate::amk::Log),
     /// re846: a title earned (`crate::titles`; the viewer names it from
     /// the owned title table when it has one).
     TitleEarned(u16),
@@ -1034,6 +1036,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::ItemRecovered { item, hp, mp } => format!("You use the {}. You recover {hp} HP and {mp} MP.", item.label()),
             Self::RewardWaiting(item) => format!("{} cannot be obtained: your inventory is full. It waits for you.", item.label()),
             Self::TitleChanged(id) => format!("Your title is now {}.", crate::titles::fallback_name(id)),
+            Self::Moogle(log) => log.text(),
             Self::WingsMission(id) => {
                 let name = crate::wotg::mission_name(id).unwrap_or("Wings of the Goddess");
                 let keys = if id == crate::wotg::CAVERNOUS_MAWS { " Key item obtained: Pure White Feather." } else { "" };

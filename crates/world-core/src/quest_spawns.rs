@@ -83,9 +83,16 @@ pub enum Caller {
     /// A Crystalline Prophecy mission's monster (LandSandBoat's
     /// `xi.mission.id.acp`, `crate::acp`): up while its ??? has called it.
     Crystalline(u8),
+    /// A Moogle Kupo d'Etat mission's fight (`crate::amk`, LandSandBoat's
+    /// `xi.mission.id.amk`): up while its confrontation wants it.
+    Moogle(u8),
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
+        if let Some(m) = s.strip_prefix("amk:") {
+            let m: u8 = m.parse().ok()?;
+            return (m == crate::amk::ERRAND).then_some(Self::Moogle(m));
+        }
         if let Some(m) = s.strip_prefix("wotg:") {
             let m: u8 = m.parse().ok()?;
             return (m <= crate::wotg::LAST_KNOWN).then_some(Self::Wings(m));

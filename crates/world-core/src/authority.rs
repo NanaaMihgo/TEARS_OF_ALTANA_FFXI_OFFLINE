@@ -67,6 +67,8 @@ mod room_tests;
 mod sandoria_event_actions;
 mod scholar_actions;
 mod toau_actions;
+// A Moogle Kupo d'Etat (`crate::amk`).
+mod amk_actions;
 #[cfg(test)]
 mod town_vendor_tests;
 mod warp_actions;
@@ -569,6 +571,15 @@ pub struct State {
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
     pub acp_called: Option<u32>,
+    /// A Moogle Kupo d'Etat (`crate::amk`): the line's record, kept beside
+    /// the save (`world_host::amk`).
+    pub amk: crate::amk::Record,
+    /// Its Cardian confrontation (session only).
+    pub amk_fight: Option<crate::amk::Fight>,
+    /// Mission 7's digging spot drawn on arriving in this area, and the
+    /// last dig's tick (session only).
+    pub amk_dig_spot: Option<usize>,
+    pub amk_dig_at: Option<u64>,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -7740,6 +7751,8 @@ pub enum MogHouseCommand {
     Enter(u8),
     /// Leave the room for the entrance's street.
     Leave,
+    /// Speak to the room's moogle (A Moogle Kupo d'Etat, `crate::amk`).
+    Moogle,
     /// Move a stack between the bag and the Mog Safe (as `StorageTransfer`).
     Safe {
         item: crate::inventory::Item,
@@ -8116,6 +8129,9 @@ pub enum Command {
     /// Get off the rented chocobo (`crate::chocobo`); request extension
     /// page 1, code 6.
     Dismount,
+    /// Dig from a rented chocobo (`crate::amk`, mission 7); request
+    /// extension page 1, code 7.
+    ChocoboDig,
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8374,6 +8390,10 @@ impl Request {
             Command::Dismount => {
                 bytes[10] = 1;
                 6
+            }
+            Command::ChocoboDig => {
+                bytes[10] = 1;
+                7
             }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
@@ -8880,6 +8900,7 @@ impl Request {
                     bytes[21] = entrance;
                 }
                 MogHouseCommand::Leave => bytes[20] = 2,
+                MogHouseCommand::Moogle => bytes[20] = 4,
                 MogHouseCommand::Safe {
                     item,
                     count,
@@ -8930,13 +8951,14 @@ impl Request {
                 4 => Command::Craft(crafting_actions::Intent::decode(&bytes[20..28])?),
                 5 => Command::Fish(fishing_actions::Intent::decode(&bytes[20..28])?),
                 6 => Command::Dismount,
+                7 => Command::ChocoboDig,
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
                 2 => 24,
                 3 => 32,
                 4 | 5 => 28,
-                6 => 20,
+                6 | 7 => 20,
                 _ => 23,
             };
             if bytes[end..].iter().any(|b| *b != 0) {
@@ -9034,6 +9056,7 @@ impl Request {
             129 => Command::MogHouse(match bytes[20] {
                 1 if bytes[21] != 0 => MogHouseCommand::Enter(bytes[21]),
                 2 => MogHouseCommand::Leave,
+                4 => MogHouseCommand::Moogle,
                 3 if bytes[21] <= 1 => MogHouseCommand::Safe {
                     deposit: bytes[21] != 0,
                     count: u16::from_le_bytes(bytes[22..24].try_into().unwrap()),
@@ -10023,6 +10046,8 @@ pub struct CheckpointData {
     pub conquest: crate::conquest::Record,
     /// A Crystalline Prophecy's progress (kept beside the save).
     pub acp: crate::acp::Record,
+    /// A Moogle Kupo d'Etat's record (kept beside the save).
+    pub amk: crate::amk::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11097,6 +11122,7 @@ impl Authority {
             .chain(wotg_actions::markers(&collision, zone))
             .chain(trust_actions::markers(&collision, zone))
             .chain(soa_actions::markers(&collision, zone))
+            .chain(amk_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11136,6 +11162,7 @@ impl Authority {
             let pages = if crate::lsb_talk::talk(r.id).is_some()
                 || crate::crystal_war::actor(zone, r.id).is_some()
                 || wotg_actions::actor(zone, r.id)
+                || amk_actions::actor(zone, r.id)
                 || soa_actions::actor(zone, r.id)
                 // re823: a Trust quest giver or teacher answers.
                 || crate::trust::npc(zone, r.name)
@@ -11343,6 +11370,10 @@ impl Authority {
                 conquest: Default::default(),
                 acp: Default::default(),
                 acp_called: None,
+                amk: Default::default(),
+                amk_fight: None,
+                amk_dig_spot: None,
+                amk_dig_at: None,
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -12915,6 +12946,7 @@ impl Authority {
             Command::Dismount => {
                 chocobo_actions::dismount(self.state.as_mut(), crate::chocobo::text::DISMOUNTED)
             }
+            Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
@@ -15027,6 +15059,8 @@ impl Authority {
         self.resume_instance_battle();
         // An ended orb battlefield closes and carries the character out.
         self.settle_orb_battle();
+        // A Moogle Kupo d'Etat's ended Cardian confrontation.
+        self.settle_moogle_fight();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -15064,6 +15098,8 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            // A Moogle Kupo d'Etat's Cardian confrontation.
+            amk_actions::tick(state);
             // The chocobo ride's time and the stables' sales.
             chocobo_actions::tick(state);
             // The meal's time (`crate::meals`).
@@ -21223,6 +21259,8 @@ impl Authority {
                     || coalition_actions::talk(state, actor)
                     // A Crystalline Prophecy's ??? (`crate::acp`).
                     || acp_actions::talk(state, actor)
+                    // A Moogle Kupo d'Etat step (`crate::amk`).
+                    || amk_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -23224,6 +23262,7 @@ impl Authority {
             meal: self.state.meal,
             conquest: self.state.conquest,
             acp: self.state.acp,
+            amk: self.state.amk,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -24686,6 +24725,7 @@ impl Authority {
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
         checkpoint.acp.validate()?;
+        checkpoint.amk.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25074,6 +25114,7 @@ impl Authority {
         self.state.conquest = checkpoint.conquest;
         self.state.acp = checkpoint.acp;
         self.state.acp_called = None;
+        self.state.amk = checkpoint.amk;
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -28741,6 +28782,8 @@ fn award_owned_round(
         acp_actions::defeated(state, id);
         // re839: a held coalition patrol or clearing counts it.
         coalition_actions::defeat(state, id);
+        // A Moogle Kupo d'Etat: a Cardian's orb (`crate::amk`).
+        amk_actions::defeat(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
     }

@@ -212,6 +212,13 @@ impl PlayState {
         if self.room().is_none_or(Room::near_moogle) {
             self.room_menu = Some(0);
             self.notice = None;
+            // A Moogle Kupo d'Etat: the moogle's own news first (the host
+            // writes its lines to the log).
+            if self.command(Command::MogHouse(MogHouseCommand::Moogle)) {
+                self.set_notice(Some(
+                    "Your moogle has something to tell you, kupo! (See the log.)".into(),
+                ));
+            }
         } else {
             self.set_notice(Some("Walk up to the moogle to talk.".into()));
         }

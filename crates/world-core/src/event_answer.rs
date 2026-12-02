@@ -108,6 +108,16 @@ pub enum Otherwise {
     /// back the Signet of the record before it. Named on the resident
     /// channel.
     Signet { before: crate::conquest::Record },
+    /// A Moogle Kupo d'Etat step settled by its event's answer
+    /// (`crate::amk`): another answer brings back the record, the key items
+    /// and the gil before the talk, and closes a confrontation it opened.
+    /// The kept outcome's lines wait for the answer.
+    Moogle {
+        record: Box<crate::amk::Record>,
+        ledger: Box<crate::quest_log::Ledger>,
+        gil: u32,
+        lines: Vec<crate::amk::Log>,
+    },
 }
 
 /// An offer event waiting for its answer.

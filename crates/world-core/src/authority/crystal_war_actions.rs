@@ -40,6 +40,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
         return match s.caller {
             // re916: a monster fished up, until its defeat.
             Caller::Fished => state.fished.iter().any(|f| f.id == id),
+            // A Moogle Kupo d'Etat's Cardians, while the confrontation wants
+            // them.
+            Caller::Moogle(_) => super::amk_actions::cardian_up(state, id),
             // A weapon-skill quest's monster, while its map is held.
             // A quest of several steps: while its defeat is the next step.
             Caller::Quest(log, quest) => {
@@ -170,7 +173,9 @@ impl Authority {
             // stands at the nearest spot that bears its body
             // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on
             // another's.
-            if crate::instance_battles::Kind::of(s.id).is_some() || crate::bcnm::of(s.id).is_some()
+            if crate::instance_battles::Kind::of(s.id).is_some()
+                || crate::bcnm::of(s.id).is_some()
+                || crate::amk::cardian(s.id).is_some()
             {
                 actor.home = stand_near(&state.collision, &actor, &added)
                     .ok_or("Quest monster spot has no owned floor")?;
@@ -463,6 +468,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     // re842: an instance battle's monster counts for its battle.
     if crate::instance_battles::Kind::of(npc).is_some() {
         return super::instance_actions::defeated(state, npc);
+    }
+    // A Moogle Kupo d'Etat Cardian counts for its confrontation.
+    if crate::amk::cardian(npc).is_some() {
+        return super::amk_actions::cardian_defeated(state, npc);
     }
     // An orb battlefield's monster counts for its fight.
     if crate::bcnm::of(npc).is_some() {

@@ -290,3 +290,24 @@
 105	17207710	Vegnix Greenthumb	-407.526	-23.507	412.544	26	36	508	acp:2
 110	17228249	Chuglix Berrypaws	-686.216	-31.556	-369.723	30	36	505	acp:2
 120	17269114	Dribblix Greasemaw	203.939	0.000	-238.811	30	36	499	acp:2
+# A Moogle Kupo d'Etat mission 6's Cardian confrontation (`amk:5`, world_core::amk): LandSandBoat's
+# `Custom_Cardian` spawn rows 17572204-17572218 of Outer Horutoto Ruins (sql/mob_spawn_points.sql:
+# ids and spots; pool 870's look 0x01AF = 431, the field Cardians' own). They are LandSandBoat's own
+# rows, not in this client's name table: the viewer draws them with the area's Cardian rig.
+# ENGINE-AUTHORED: the name Cardian (LandSandBoat's "Custom Cardian" is a server name) and level 40
+# (troop; LandSandBoat's [1, 1] is a placeholder).
+194	17572204	Cardian	427.215	-8.021	732.387	40	40	431	amk:5	troop
+194	17572205	Cardian	429.615	-8.000	731.649	40	40	431	amk:5	troop
+194	17572206	Cardian	428.483	-8.013	733.525	40	40	431	amk:5	troop
+194	17572207	Cardian	428.788	-8.002	733.112	40	40	431	amk:5	troop
+194	17572208	Cardian	421.585	-8.082	735.479	40	40	431	amk:5	troop
+194	17572209	Cardian	428.737	-8.000	733.022	40	40	431	amk:5	troop
+194	17572210	Cardian	429.116	-8.000	732.739	40	40	431	amk:5	troop
+194	17572211	Cardian	428.619	-8.000	733.418	40	40	431	amk:5	troop
+194	17572212	Cardian	429.425	-8.000	732.082	40	40	431	amk:5	troop
+194	17572213	Cardian	428.411	-8.000	733.524	40	40	431	amk:5	troop
+194	17572214	Cardian	428.713	-8.500	733.322	40	40	431	amk:5	troop
+194	17572215	Cardian	428.626	-8.500	733.197	40	40	431	amk:5	troop
+194	17572216	Cardian	421.892	-8.503	734.855	40	40	431	amk:5	troop
+194	17572217	Cardian	428.744	-8.500	733.430	40	40	431	amk:5	troop
+194	17572218	Cardian	428.410	-8.001	733.538	40	40	431	amk:5	troop

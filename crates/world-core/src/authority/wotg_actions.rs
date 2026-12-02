@@ -579,6 +579,7 @@ impl Authority {
             || self.state.acp_called.is_some()
             || self.state.instance_battle.is_some()
             || self.state.orb_battle.is_some_and(|b| b.open_fight())
+            || self.state.amk_fight.is_some_and(|f| !f.ended)
         {
             self.summon_quest_spawns()?;
         }

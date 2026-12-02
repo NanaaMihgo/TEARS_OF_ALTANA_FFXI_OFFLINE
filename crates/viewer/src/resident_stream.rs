@@ -201,6 +201,23 @@ impl Stream {
                 self.fished_rigs.insert(m.id, (rig.clone(), row.scale));
             }
         }
+        // A Moogle Kupo d'Etat's Cardians (`world_core::amk`): LandSandBoat's
+        // own rows, which the client's name table lacks, take the area's
+        // rig of their look (the field Cardians').
+        for s in world_core::quest_spawns::zone_spawns(zone)
+            .filter(|s| matches!(s.caller, world_core::quest_spawns::Caller::Moogle(_)))
+        {
+            let found = rows
+                .iter()
+                .filter(|r| {
+                    !r.name.starts_with("entity:") && r.model == Some(s.model) && r.export.hostile()
+                })
+                .filter_map(|r| Some((r, creatures.get(r.identity)?)))
+                .min_by(|a, b| a.0.name.cmp(&b.0.name));
+            if let Some((row, rig)) = found {
+                self.fished_rigs.insert(s.id, (rig.clone(), row.scale));
+            }
+        }
     }
 
     /// re772: stream field spawn `id`'s body (built with `rig` at `local`

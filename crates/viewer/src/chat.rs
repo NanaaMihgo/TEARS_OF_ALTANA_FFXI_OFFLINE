@@ -54,6 +54,17 @@ impl Editor {
                     self.draft = None;
                     self.error = None;
                     self.scroll = 0;
+                } else if text.eq_ignore_ascii_case("/dig") {
+                    // Dig from a rented chocobo (`world_core::amk`); the
+                    // host writes what came of it to the log.
+                    match client.command(world_core::authority::Command::ChocoboDig) {
+                        Ok(_) => {
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
+                        Err(e) => self.error = Some(e),
+                    }
                 } else if text.eq_ignore_ascii_case("/dismount") {
                     // Get off a rented chocobo (`world_core::chocobo`).
                     match client.command(world_core::authority::Command::Dismount) {

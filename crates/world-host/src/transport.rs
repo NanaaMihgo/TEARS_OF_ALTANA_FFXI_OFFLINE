@@ -4222,6 +4222,7 @@ mod tests {
                 meal: Default::default(),
                 conquest: Default::default(),
                 acp: Default::default(),
+                amk: Default::default(),
                 quest_log: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),

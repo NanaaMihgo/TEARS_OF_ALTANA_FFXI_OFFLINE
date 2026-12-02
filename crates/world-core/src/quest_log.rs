@@ -1492,6 +1492,23 @@ impl Ledger {
     pub fn buy_key(&mut self, key: u16) {
         self.grant_key(key);
     }
+    /// A key item a story outside the quest table gives (A Moogle Kupo
+    /// d'Etat, `crate::amk`): `false` when it is already held.
+    pub fn give_key(&mut self, key: u16) -> bool {
+        if key > MAX_KEY_ITEM || self.has_key(key) {
+            return false;
+        }
+        self.grant_key(key);
+        true
+    }
+    /// Such a key item handed over: `false` when it is not held.
+    pub fn spend_key(&mut self, key: u16) -> bool {
+        if !self.has_key(key) {
+            return false;
+        }
+        self.take_key(key);
+        true
+    }
     fn take_key(&mut self, key: u16) {
         if key <= MAX_KEY_ITEM {
             self.keys[usize::from(key / 8)] &= !(1 << (key % 8));

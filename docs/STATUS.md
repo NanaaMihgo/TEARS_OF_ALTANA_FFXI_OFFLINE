@@ -62,8 +62,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
   3-6-3, Coalition Assignments, Abyssea's first nine areas, the limit
-  breaks, the Crystal War quests and A Crystalline Prophecy's first
-  three missions. Battlefields and instances are in.
+  breaks, the Crystal War quests, A Crystalline Prophecy's first
+  three missions and A Moogle Kupo d'Etat's first nine. Battlefields and
+  instances are in.
   See [CAMPAIGN.md](CAMPAIGN.md).
 - **Crafts and fishing.** Synthesis in every craft to skill 110, with
   desynthesis and key-item recipes; fishing with rods, bait, the bite and
@@ -168,9 +169,29 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   script in LandSandBoat. The line's first scene does not send its event
   update (it plays as for a character with Verena and the Star Sibyl
   present); the Viridian Key and the other add-on keys are not given.
-  Rhapsodies of Vana'diel and the other two add-on scenarios (A Moogle
-  Kupo d'Etat, A Shantotto Ascension) are not started; The Voracious
-  Resurgence is newer than the reference install.
+  A Moogle Kupo d'Etat plays missions 1 to 9 and stops at 10, Roar! A
+  Cat Burglar Bares Her Fangs: LandSandBoat has no script for it (its
+  mission file repeats mission 8's steps, and its Chamber of Oracles
+  battlefield is marked experimental and not tied to the mission). It
+  begins at the moogle in a Mog House of the character's own nation at
+  level 10 (LandSandBoat's Mog House exposition is not kept, so it is not
+  asked); the two Mog House steps are engine text, since the room is not
+  the zone their original events are staged in. Upper Jeuno's
+  Inconspicuous Door, Shantotto, Outer Horutoto Ruins' ???, Sea Serpent
+  Grotto's Shady Sconce and Waterfall Basin, the Goblin Geologist and
+  the Chamber of Oracles' Shimmering Circle play their original events.
+  The key items are the retail ones, in the quest log: the mining,
+  logging and harvesting points give mission 4's (5 %), Outer Horutoto's
+  Cardians drop their suit's orb, and the ??? calls five to fifteen
+  Cardians (LandSandBoat's own rows, drawn with the area's Cardian rig;
+  level 40 and without the orbs' damage immunities: engine choices).
+  Mission 7 is dug for from a rented chocobo with `/dig` (Gysahl Greens,
+  one per dig) in the zone the door names; the hints are engine text.
+  Mission 9's twenty ??? are LandSandBoat's `qm_amk` rows in id order
+  (its zone file never lists them). Not played.
+  Rhapsodies of Vana'diel and the last add-on scenario (A Shantotto
+  Ascension) are not started; The Voracious Resurgence is newer than the
+  reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
   them, but few of the original town quests can be played yet (306 of about
   450; the count grows as the reference's scripts are turned into step
@@ -373,7 +394,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   character's body is hidden (the engine has no mounted pose). The ride is
   not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
   no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
-  no chocobo race, digging or riding music; renting does not send pets
+  no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
+  music; renting does not send pets
   away. Not played.
 - **Fields and Grounds of Valor.** The book's pages are an engine menu,
   not the original book event, and a book is drawn as the engine's book

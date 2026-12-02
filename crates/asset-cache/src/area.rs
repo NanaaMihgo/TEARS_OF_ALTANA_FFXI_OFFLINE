@@ -680,6 +680,109 @@ mod town_vendor_owned_tests {
         }
     }
 
+    /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
+    /// the unique owned row of its id under its name, and every marker
+    /// stands on its zone's owned collision as the authority places it
+    /// (within 2 m of its spot). Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn moogle_kupo_detat_speakers_are_owned_rows_and_markers_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::amk as a;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut rows: Vec<(u16, u32, &str, Option<glam::Vec3>)> = vec![
+            (
+                a::UPPER_JEUNO,
+                a::INCONSPICUOUS_DOOR,
+                "Inconspicuous Door",
+                None,
+            ),
+            (a::WINDURST_WALLS, a::SHANTOTTO, "Shantotto", None),
+            (
+                a::OUTER_HORUTOTO_RUINS,
+                a::PLANAR_QM,
+                "???",
+                Some(a::PLANAR_QM_AT),
+            ),
+            (
+                a::SEA_SERPENT_GROTTO,
+                a::SHADY_SCONCE,
+                "Shady Sconce",
+                Some(a::SHADY_SCONCE_AT),
+            ),
+            (
+                a::SEA_SERPENT_GROTTO,
+                a::WATERFALL_BASIN,
+                "Waterfall Basin",
+                Some(a::WATERFALL_BASIN_AT),
+            ),
+            (
+                a::QUICKSAND_CAVES,
+                a::GOBLIN_GEOLOGIST,
+                "Goblin Geologist",
+                Some(a::GOBLIN_GEOLOGIST_AT),
+            ),
+            (
+                a::CHAMBER_OF_ORACLES,
+                a::SHIMMERING_CIRCLES[0],
+                "Shimmering Circle",
+                None,
+            ),
+            (
+                a::CHAMBER_OF_ORACLES,
+                a::SHIMMERING_CIRCLES[1],
+                "Shimmering Circle",
+                Some(a::SHIMMERING_CIRCLE_AT),
+            ),
+        ];
+        for (id, at) in a::MARKERS {
+            rows.push((a::QUICKSAND_CAVES, id, "???", Some(at)));
+        }
+        let mut misses = Vec::new();
+        for (zone, id, name, at) in rows {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(id).collect();
+            assert_eq!(owned.len(), 1, "{id:#010x}");
+            assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            let Some(at) = at else {
+                continue;
+            };
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+            if !g.is_some_and(|g| (g.height - at.y).abs() <= 2.) {
+                misses.push((zone, id, g.map(|g| g.height)));
+            }
+        }
+        assert!(
+            misses.is_empty(),
+            "markers off the owned floor: {misses:x?}"
+        );
+    }
+
     /// Every harvesting, excavation, logging and mining point
     /// (`world_core::helm`) is the unique owned row of its id, under its
     /// kind's shown name, and each area places points on the zone's owned

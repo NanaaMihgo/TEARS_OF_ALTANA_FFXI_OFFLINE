@@ -48,6 +48,8 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
         state.battle.push(now, Log::Helm(Event::NoTool(kind)));
         return true;
     }
+    // A Moogle Kupo d'Etat mission 4's key items (`crate::amk`).
+    super::amk_actions::helm(state, kind);
     let seed = now.rotate_left(17) ^ u64::from(actor);
     let (found, pick, brk, spot) = (
         state.helm.draw(seed),

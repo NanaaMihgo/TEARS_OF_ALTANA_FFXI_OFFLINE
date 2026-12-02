@@ -29,6 +29,8 @@ pub mod fishing;
 // re916: fishing attire and the day's catches beside a save.
 /// A Crystalline Prophecy's record kept beside a save.
 pub mod acp;
+/// A Moogle Kupo d'Etat's record kept beside a save.
+pub mod amk;
 pub mod angling;
 /// The conquest record kept beside a save.
 pub mod conquest;
@@ -2888,6 +2890,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         meal: state.meal,
         conquest: state.conquest,
         acp: state.acp,
+        amk: state.amk,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3053,6 +3056,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         meal: state.meal,
         conquest: state.conquest,
         acp: state.acp,
+        amk: state.amk,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3216,6 +3220,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         meal: snapshot.meal,
         conquest: snapshot.conquest,
         acp: snapshot.acp,
+        amk: snapshot.amk,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

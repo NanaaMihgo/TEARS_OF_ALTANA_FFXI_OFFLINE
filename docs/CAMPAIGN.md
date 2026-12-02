@@ -37,6 +37,7 @@ dialogue or script bytes are in the repository.
 | Wings of the Goddess | Missions 1-37, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
 | Seekers of Adoulin | 1-1 to 3-6-3, Waypoints, Children of the Rune, Dances with Luopans |
 | A Crystalline Prophecy | Missions 1-3 on the original events, from Lower Jeuno at level 10: the Seedspall items, the fields' Goblins and their key items; stops at Gatherer of Light (II), whose Seed Mandragoras have no drawn monster |
+| A Moogle Kupo d'Etat | Missions 1-9 from the Mog House moogle at level 10 (the Mog House steps in engine text, the rest on the original events): the helm key items, the Cardian orbs and confrontation, the chocobo `/dig`, the nine stones; stops at Roar! A Cat Burglar Bares Her Fangs, which LandSandBoat has no script for |
 | Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story |
 | Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |
 

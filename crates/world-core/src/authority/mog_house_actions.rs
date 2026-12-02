@@ -264,6 +264,12 @@ impl Authority {
                 });
                 Ok(true)
             }
+            MogHouseCommand::Moogle => {
+                if self.state.mog_house.visit.is_none() {
+                    return Ok(false);
+                }
+                Ok(amk_actions::moogle(self.state.as_mut()))
+            }
             MogHouseCommand::Leave => {
                 let Some(visit) = self.state.mog_house.visit else {
                     return Ok(false);

@@ -700,8 +700,9 @@ mod tests {
         // Forger at 33, the Wyrmfly of Eco-Warrior at 30 and the artifact
         // quests' monsters at each level of theirs that no other called
         // monster has (41 to 64, with Borghertz's Dark Spark at 55), and
-        // Elderly Pursuits' Para at 51.
-        assert_eq!(quest.len(), 35 + fished.len());
+        // Elderly Pursuits' Para at 51; and A Moogle Kupo d'Etat's Cardians'
+        // troop at 40.
+        assert_eq!(quest.len(), 36 + fished.len());
         assert_eq!(
             full.len(),
             old.len()

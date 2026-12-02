@@ -39,6 +39,8 @@ pub mod abyssea_atma;
 pub mod aggro;
 pub mod aht_urhgan_events;
 pub mod ambient_combat;
+/// A Moogle Kupo d'Etat (missions 1 to 9).
+pub mod amk;
 pub mod bard_artifacts;
 pub mod bard_rewards;
 pub mod captured_recovery;

@@ -171,6 +171,27 @@ pub(super) fn answer(
                     .push(state.clock.ticks(), crate::battle::Kind::WingsMission(id));
             }
         }
+        Otherwise::Moogle {
+            record,
+            ledger,
+            gil,
+            lines,
+        } => {
+            if keep {
+                for line in lines {
+                    state
+                        .battle
+                        .push(state.clock.ticks(), crate::battle::Kind::Moogle(line));
+                }
+            } else {
+                state.amk = *record;
+                state.quest_log = *ledger;
+                state.wallet.credit(gil);
+                if let Some(f) = state.amk_fight.as_mut() {
+                    f.ended = true;
+                }
+            }
+        }
         // re906.
         Otherwise::FollowUp {
             zone,

@@ -4873,6 +4873,10 @@ impl PlayState {
                 _ => self.crafts.satchel_for(item).count(item),
             }
         }));
+        // A Moogle Kupo d'Etat (`world_core::amk`).
+        if let Some(page) = world_core::amk::journal(self.amk, &self.quest_log) {
+            pages.push(page);
+        }
         if self.career.support().used() {
             let level = self
                 .career
@@ -5699,6 +5703,7 @@ impl PlayState {
             meal: self.meal,
             conquest: self.conquest,
             acp: self.acp,
+            amk: self.amk,
             quest_log: self.quest_log,
             trust: self.trust,
             mog_house: self.mog_house,
@@ -5870,6 +5875,7 @@ impl PlayState {
                     meal: snapshot.meal,
                     conquest: snapshot.conquest,
                     acp: snapshot.acp,
+                    amk: snapshot.amk,
                     quest_log: snapshot.quest_log,
                     trust: snapshot.trust,
                     mog_house: snapshot.mog_house,
