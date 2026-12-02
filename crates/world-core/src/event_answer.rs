@@ -63,6 +63,9 @@ pub enum Otherwise {
     /// confirmed purchase (an event update's option); an answer that buys
     /// nothing closes the menu. Named on the resident channel.
     MapVendor,
+    /// Shami's seal menu (`crate::seals`): an exchange answer (1 to 5)
+    /// buys its orb with Beastmen's Seals. Named on the resident channel.
+    OrbSeller,
     /// re861: a Regal Pawprints minigame (WotG mission 18): the answer
     /// wins its status bit when the event ran long enough
     /// (`crate::wotg::Pawprint::wins`); the talk applied nothing.

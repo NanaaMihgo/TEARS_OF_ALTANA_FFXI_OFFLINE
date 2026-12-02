@@ -195,6 +195,85 @@ pub(super) fn tick(state: &mut State) {
     state.orb_battle = Some(battle);
 }
 
+/// Talk to Shami in Port Jeuno while holding a seal or crest: his seal
+/// menu (event 322) with the seals held; an exchange answer buys an orb
+/// ([`buy_orb`]). `false` for anyone else, or with no seal held (his own
+/// line plays).
+pub(super) fn shami(state: &mut State, actor: u32) -> bool {
+    use crate::inventory::Item;
+    let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+    if zone != Some(crate::seals::PORT_JEUNO)
+        || crate::lsb_npcs::row(actor)
+            .is_none_or(|r| r.zone != crate::seals::PORT_JEUNO || r.name != "Shami")
+    {
+        return false;
+    }
+    let held = |i: Item| state.inventory.count(i);
+    let (beastmen, kindred, crest, high) = (
+        held(Item::BeastmensSeal),
+        held(Item::KindredSeal),
+        held(Item::KindredsCrest),
+        held(Item::HighKindredsCrest),
+    );
+    if beastmen + kindred + crest + high == 0 {
+        return false;
+    }
+    let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
+    let event = crate::seals::SHAMI_MENU;
+    state.resident_talk = Some(crate::lsb_talk::Cue {
+        zone: crate::seals::PORT_JEUNO,
+        actor,
+        show: crate::lsb_talk::Show::Event {
+            event,
+            params: crate::seals::shami_params(beastmen, kindred, crest, high),
+        },
+        serial,
+    });
+    state.event_answer = Some(crate::event_answer::Pending {
+        zone: crate::seals::PORT_JEUNO,
+        event,
+        serial,
+        actor,
+        keeps: crate::event_answer::Keeps::IsNot(i32::MIN),
+        otherwise: crate::event_answer::Otherwise::OrbSeller,
+    });
+    true
+}
+
+/// Shami's answer `option`: an orb of the five, bought with Beastmen's
+/// Seals when enough are held and the orb fits (else nothing changes).
+/// `true` when an orb was bought.
+pub(super) fn buy_orb(state: &mut State, option: i32) -> bool {
+    use crate::inventory::Item;
+    let Some((orb, cost)) = crate::seals::orb(option) else {
+        return false;
+    };
+    let now = state.clock.ticks();
+    let Ok(item) = Item::decode(u32::from(orb)) else {
+        return false;
+    };
+    if state.inventory.count(Item::BeastmensSeal) < cost {
+        state.battle.push(
+            now,
+            crate::battle::Kind::LimitBreakEvent("You do not hold enough Beastmen's Seals."),
+        );
+        return false;
+    }
+    let mut bag = state.inventory;
+    if !bag.remove(Item::BeastmensSeal, cost) || !bag.add(item, 1) {
+        state.battle.push(
+            now,
+            crate::battle::Kind::LimitBreakEvent("Make room in your bag for the orb."),
+        );
+        return false;
+    }
+    state.inventory = bag;
+    state
+        .battle
+        .push(now, crate::battle::Kind::RewardObtained { item, count: 1 });
+    true
+}
+
 impl Authority {
     /// An ended orb battlefield closes once nothing is fighting: its
     /// monsters leave (the quest monsters of the area are dismissed) and a
@@ -243,14 +322,15 @@ mod tests {
     /// An Authority in Waughroon Shrine on a flat floor at the arena's
     /// height, with its Burning Circle beside the character.
     fn host() -> Authority {
-        let zone = 144;
+        host_in(144, bcnm::table()[index(CRABS)].centre().y)
+    }
+
+    fn host_in(zone: u16, y: f32) -> Authority {
         let scene = crate::landscapes::VERIFIED
             .iter()
             .find(|l| l.area == zone)
             .unwrap()
             .scene;
-        let fight = &bcnm::table()[index(CRABS)];
-        let y = fight.centre().y;
         let start = Vec3::new(0., y, 1.5);
         let area = std::sync::Arc::new(
             crate::area::Definition::new_with_spawn(
@@ -398,5 +478,61 @@ mod tests {
             assert!(h.state.orb_battle.is_none());
         }
         assert_eq!(h.state.inventory.count(Item::SkyOrb), 0);
+    }
+
+    /// Shami's menu opens with the seals held; an exchange answer buys its
+    /// orb for LandSandBoat's price in Beastmen's Seals; without enough
+    /// seals nothing changes.
+    #[test]
+    fn shami_trades_beastmens_seals_for_orbs() {
+        let shami = crate::seals::SHAMI;
+        let row = crate::lsb_npcs::row(shami).unwrap();
+        assert_eq!((row.zone, row.name), (crate::seals::PORT_JEUNO, "Shami"));
+        let mut h = host_in(crate::seals::PORT_JEUNO, 0.);
+        // No seal: his own line (nothing answers here).
+        assert!(!shami_talk(&mut h, shami));
+        assert!(h.state.event_answer.is_none());
+        // Not Shami: nothing.
+        assert!(h.state.inventory.add(Item::BeastmensSeal, 25));
+        assert!(!shami_talk(&mut h, 0x010f_6048));
+        // His menu with the 25 seals held.
+        assert!(shami_talk(&mut h, shami));
+        let cue = h.state.resident_talk.unwrap();
+        assert_eq!(
+            cue.show,
+            crate::lsb_talk::Show::Event {
+                event: crate::seals::SHAMI_MENU,
+                params: crate::seals::shami_params(25, 0, 0, 0)
+            }
+        );
+        // "Exchange", the Cloudy Orb (20 seals).
+        assert!(super::super::event_answer_actions::answer(
+            &mut h.state,
+            crate::seals::PORT_JEUNO,
+            crate::seals::SHAMI_MENU,
+            true,
+            1,
+            30
+        ));
+        assert_eq!(h.state.inventory.count(Item::CloudyOrb), 1);
+        assert_eq!(h.state.inventory.count(Item::BeastmensSeal), 5);
+        // The Sky Orb costs 30: five seals buy nothing.
+        assert!(shami_talk(&mut h, shami));
+        assert!(super::super::event_answer_actions::answer(
+            &mut h.state,
+            crate::seals::PORT_JEUNO,
+            crate::seals::SHAMI_MENU,
+            true,
+            2,
+            30
+        ));
+        assert_eq!(h.state.inventory.count(Item::SkyOrb), 0);
+        assert_eq!(h.state.inventory.count(Item::BeastmensSeal), 5);
+        // A cancelled menu (0) buys nothing either.
+        assert!(!buy_orb(&mut h.state, 0));
+    }
+
+    fn shami_talk(h: &mut Authority, actor: u32) -> bool {
+        shami(&mut h.state, actor)
     }
 }

@@ -40,7 +40,10 @@ pub(super) fn answer(
     let resident = state.resident_talk.map(|c| c.serial);
     let Some(pending) = state.event_answer.take_if(|p| {
         (p.zone, p.event) == (zone, event)
-            && if matches!(p.otherwise, Otherwise::TitleChanger | Otherwise::MapVendor) {
+            && if matches!(
+                p.otherwise,
+                Otherwise::TitleChanger | Otherwise::MapVendor | Otherwise::OrbSeller
+            ) {
                 Some(p.serial) == resident
             } else {
                 Some(p.serial) == serial
@@ -103,6 +106,11 @@ pub(super) fn answer(
         Otherwise::TitleChanger => {
             if played {
                 change_title(state, pending.actor, event, option);
+            }
+        }
+        Otherwise::OrbSeller => {
+            if played {
+                super::bcnm_actions::buy_orb(state, option);
             }
         }
         Otherwise::MapVendor => {

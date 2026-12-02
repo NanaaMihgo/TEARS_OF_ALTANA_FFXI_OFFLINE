@@ -42,9 +42,10 @@
 //!   treasure pool, a crafting item to the satchel. No Armoury Crate is
 //!   drawn: the loot is given as the fight is won.
 //!
-//! **Left out.** Every orb has no source yet: LandSandBoat sells them for
-//! Beastmen's or Kindred's Seals (Shami in Port Jeuno), which the engine
-//! does not offer. Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs)
+//! **Source.** Shami in Port Jeuno sells the five orbs for Beastmen's Seals,
+//! which field monsters drop (`crate::seals`).
+//!
+//! **Left out.** Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs)
 //! and the scripted fights the table header names are not carried.
 use std::sync::OnceLock;
 

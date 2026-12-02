@@ -675,6 +675,9 @@ pub struct State {
     /// The orb battlefield entered last in this session (`crate::bcnm`'s
     /// table index); the next entry at that arena takes the next fight.
     pub orb_last: Option<u8>,
+    /// The tick the five-minute seal cooldown ends (`crate::seals`); kept
+    /// for the area only, never saved.
+    pub seal_cooldown: u64,
     /// re777: the last owned San d'Oria mission event (`sandoria_events`);
     /// presentation plays it once per serial; transient, never saved.
     pub sandoria_event: Option<crate::sandoria_events::Cue>,
@@ -11348,6 +11351,7 @@ impl Authority {
                 instance_battle: None,
                 orb_battle: None,
                 orb_last: None,
+                seal_cooldown: 0,
                 sandoria_event: None,
                 sandoria_pending: None,
                 resident_talk: None,
@@ -21150,6 +21154,8 @@ impl Authority {
                             state.maw_event,
                         )
                         && bcnm_actions::talk(state, actor))
+                    // Shami's seal service (`crate::seals`).
+                    || bcnm_actions::shami(state, actor)
                     // A harvesting, excavation, logging or mining point.
                     || helm_actions::examine(state, actor)
             });
@@ -28207,14 +28213,15 @@ fn award_owned_round(
             .map(|r| crate::enemies::builtin()?.resolve(r))
             .transpose()?
         {
-            if crate::limit_break::clouds::seal_drop_at(
+            let kindred = crate::limit_break::clouds::seal_drop_at(
                 state.session_rules,
                 definition,
                 job_level.unwrap_or(1),
                 state.clock.ticks(),
                 state.progression.wins,
                 npc,
-            ) {
+            );
+            if kindred {
                 let received = state.inventory.add(crate::inventory::Item::KindredSeal, 1);
                 state.battle.push(
                     state.clock.ticks(),
@@ -28223,6 +28230,36 @@ fn award_owned_round(
                         received,
                     },
                 );
+            }
+            // A Beastmen's Seal (`crate::seals`; not from an orb
+            // battlefield's monsters), one seal per five minutes.
+            let now = state.clock.ticks();
+            let roll = now.wrapping_mul(0xd1b5_4a32_d192_ed03)
+                ^ u64::from(state.progression.wins).rotate_left(41)
+                ^ u64::from(npc).rotate_left(7);
+            let beastmen = crate::bcnm::of(npc).is_none()
+                && crate::seals::beastmen_seal(
+                    state.session_rules,
+                    definition.level,
+                    definition.reward(job_level.unwrap_or(1)) > 0,
+                    kindred,
+                    now < state.seal_cooldown,
+                    roll,
+                );
+            if beastmen {
+                let received = state
+                    .inventory
+                    .add(crate::inventory::Item::BeastmensSeal, 1);
+                state.battle.push(
+                    now,
+                    crate::battle::Kind::NationMissionItem {
+                        item: crate::inventory::Item::BeastmensSeal,
+                        received,
+                    },
+                );
+            }
+            if kindred || beastmen {
+                state.seal_cooldown = now + crate::seals::COOLDOWN;
             }
             // re791: crests above 75 and Beyond Infinity's field trial.
             if let Some(item) = crate::limit_break::beyond::crest_drop_at(

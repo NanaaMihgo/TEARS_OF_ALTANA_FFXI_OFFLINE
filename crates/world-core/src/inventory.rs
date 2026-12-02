@@ -712,6 +712,9 @@ pub enum Item {
     Cape = 13583,
     RabbitMantle = 13594,
     KindredSeal = 1127,
+    /// Beastmen's Seal (LandSandBoat item 1126): a field monster's seal
+    /// (`crate::seals`), Shami's currency for the orbs (`crate::bcnm`).
+    BeastmensSeal = 1126,
     /// The five orbs of the orb battlefields (`crate::bcnm`; LandSandBoat
     /// item ids). No source supplies them yet.
     CloudyOrb = 1551,
@@ -2487,6 +2490,7 @@ impl Item {
             13583 => Ok(Self::Cape),
             13594 => Ok(Self::RabbitMantle),
             1127 => Ok(Self::KindredSeal),
+            1126 => Ok(Self::BeastmensSeal),
             1551 => Ok(Self::CloudyOrb),
             1552 => Ok(Self::SkyOrb),
             1131 => Ok(Self::StarOrb),
@@ -3642,6 +3646,7 @@ impl Item {
             Self::Cape => "Cape",
             Self::RabbitMantle => "Rabbit Mantle",
             Self::KindredSeal => "Kindred's Seal",
+            Self::BeastmensSeal => "Beastmen's Seal",
             Self::CloudyOrb => "Cloudy Orb",
             Self::SkyOrb => "Sky Orb",
             Self::StarOrb => "Star Orb",

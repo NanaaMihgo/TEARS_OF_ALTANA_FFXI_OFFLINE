@@ -40,7 +40,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   fights spends the orb and carries you into the arena; defeating every
   monster wins and pays the loot, the time limit or falling loses. Either
   way you are carried back to the entrance once nothing is still
-  fighting you.
+  fighting you. The orbs come from Shami in Port Jeuno, who trades them
+  for Beastmen's Seals through his original menu (20 for a Cloudy Orb up
+  to 60 for a Moon Orb); monsters that give experience drop the seals
+  (one kill in five below level 50, one in ten from level 50, where the
+  engine's own Kindred's Seal drop takes the other half; at most one seal
+  every five minutes).
 - **Jobs and combat.** 22 jobs (Geomancer and Rune Fencer included) to
   level 99 through the limit-break quests, merits and job points. Melee,
   ranged attacks, magic, weapon skills with skillchains and magic bursts,
@@ -222,11 +227,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   needs its original quest unless the Job quests setting is turned off (a
   job a character already has experience in is kept), and the engine's own routes
   stand in for the avatar pacts (Waking the Beast is not carried).
-- **Orb battlefields.** Nothing supplies the orbs yet: the original sells
-  them for Beastmen's or Kindred's Seals at Shami in Port Jeuno, and the
-  engine has neither that service nor Beastmen's Seals, so the fights can
-  only be entered with an orb given by other means (the tests do). The
-  level cap is shown but not enforced (the engine has no level
+- **Orb battlefields.** Shami keeps no seals for you: he counts and takes
+  the Beastmen's Seals you carry (there is no deposit, and taking seals
+  back does nothing); his menu opens while you hold a seal or crest, and
+  his KSNM orbs are not items the engine has. The seal drop's split
+  between Beastmen's and Kindred's Seals and its five-minute cooldown
+  (kept for the area only, started by either seal) are the engine's
+  reading of the original rule, and orb battlefield monsters drop no
+  seals. The level cap is shown but not enforced (the engine has no level
   restriction). There is no trade window or fight menu: where your orbs
   open several fights at one arena, the first is entered, and each later
   entry in the session takes the next. The monsters fight as ordinary or

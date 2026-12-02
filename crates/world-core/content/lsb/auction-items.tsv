@@ -37,6 +37,8 @@
 # Indi-Poison (Dances with Luopans' reward).
 # The level 76-99 spell tiers' twenty scrolls (world_core::expansion_magic)
 # added from the same tables; all RARE, so never on the auction.
+# Beastmen's Seal (1126; world_core::seals) added from item_basic at the same
+# LandSandBoat commit as the orbs (EX and NOAUCTION: never on the Auction House).
 # The five orbs of the orb battlefields (1130, 1131, 1177, 1551, 1552; world_core::bcnm)
 # added from item_basic at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4
 # (EX, RARE and NOAUCTION: never on the Auction House).
@@ -263,6 +265,7 @@
 1123	manticore_fang	12	630	MYSTERY_BOX	42	-	-	-	-
 1124	wyvern_wing	12	1987	MYSTERY_BOX	41	-	-	-	-
 1125	carbuncles_ruby	1	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1126	beastmens_seal	99	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
 1127	kindreds_seal	99	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX	0	-	-	-	-
 1130	moon_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1131	star_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
