@@ -1565,7 +1565,22 @@ fn the_dusk_entry_rides_after_the_nation_entry() {
 /// second upgrade changes nothing.
 #[test]
 fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
-    let zone = 121u16;
+    grown_record_continues(121, 0, "field18-continue");
+}
+
+/// Field spawn revision 20 grows areas revision 18 had already populated
+/// (here Wajaom Woodlands, its Trolls and Qutrubs): a save made there at
+/// revision 19 holds the area without the revision 20 rows
+/// (`field_spawns::upto`), and the same upgrade grows it.
+#[test]
+fn a_save_made_at_revision_nineteen_continues_in_the_area_revision_twenty_grew() {
+    grown_record_continues(51, 19, "field20-continue");
+}
+
+/// Save a character in `zone` as field spawn revision `saved_at` left it,
+/// grow the record by the journal's field spawn upgrade and continue in the
+/// area every revision fills.
+fn grown_record_continues(zone: u16, saved_at: u8, label: &str) {
     let scene = wn::scene(zone).unwrap();
     let entry = Vec3::new(0., -500., 0.);
     let binding = Binding {
@@ -1575,9 +1590,11 @@ fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
         entity_source: 91,
         area_source: 97,
     };
-    let before = Definition::new_with_spawn(binding, vec![], entry).unwrap();
-    let after = world_core::field_spawns::extend(&before).unwrap().unwrap();
+    let empty = Definition::new_with_spawn(binding, vec![], entry).unwrap();
+    let after = world_core::field_spawns::extend(&empty).unwrap().unwrap();
     assert!(after.actors().len() > 200);
+    let before = world_core::field_spawns::upto(&after, saved_at).unwrap();
+    assert!(before.actors().len() < after.actors().len());
     let pad = |c: Vec3, r: f32| {
         [
             [
@@ -1603,7 +1620,7 @@ fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
     let area = |d: &Definition| {
         Authority::new_area(floor(), Vec2::ZERO, scene, Arc::new(d.clone())).unwrap()
     };
-    let root = temp_root("field18-continue");
+    let root = temp_root(label);
     let store = save::SaveStore::new(&root, scene);
     let mut character = CharacterEntry::load(&root);
     let mut host = Host::new(area(&before), character.gate(), store.clone());
@@ -1623,8 +1640,15 @@ fn a_save_made_before_an_areas_field_spawns_continues_in_the_grown_area() {
     drop(host);
     let profile = character.view().profiles[0].clone();
     drop(character);
-    // The upgrade: the record is exactly the area without its field spawns.
-    assert_eq!(world_core::field_spawns::base(&after).unwrap(), before);
+    // The upgrade: the record is exactly the area without its field spawns
+    // (or without those of the revisions after the one it was saved at).
+    if saved_at == 0 {
+        assert_eq!(world_core::field_spawns::base(&after).unwrap(), before);
+    }
+    assert_eq!(
+        world_core::field_spawns::extend(&before).unwrap(),
+        Some(after.clone())
+    );
     let collision = floor().for_scene(scene);
     let change = crate::population_migration::Change {
         expansion: Some(crate::population_migration::Expansion::FieldSpawns),

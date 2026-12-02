@@ -71,12 +71,16 @@ pub enum Place {
 /// this client names otherwise, at the same ids (zone, LandSandBoat
 /// template, owned name): Sih Gates' and Woh Gates' `Dullahan_generic`
 /// ("Unrelenting Dullahan" at 0b5-0c0, "Wayward Dullahan" at 100-11f) and
-/// Beaucedine Glacier [S]'s `GrandGoule` ("Grand'Goule" at 0d2). The field
+/// Beaucedine Glacier [S]'s `GrandGoule` ("Grand'Goule" at 0d2). Field
+/// spawn revision 20: the Ghrah of the Grand Palace of Hu'Xzoi (`Eoghrah`,
+/// "Eo'ghrah") and The Garden of Ru'Hmet (`Awghrah`, "Aw'ghrah"). The field
 /// spawn survey tries the owned name after LandSandBoat's.
 pub const OWNED_NAMES: &[(u16, &str, &str)] = &[
     (268, "Dullahan_generic", "Unrelenting Dullahan"),
     (273, "Dullahan_generic", "Wayward Dullahan"),
     (136, "GrandGoule", "Grand'Goule"),
+    (34, "Eoghrah", "Eo'ghrah"),
+    (35, "Awghrah", "Aw'ghrah"),
 ];
 
 /// re911: the owned name of spawn `l` when [`OWNED_NAMES`] has one.

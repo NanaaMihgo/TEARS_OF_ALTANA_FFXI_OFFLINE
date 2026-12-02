@@ -631,7 +631,7 @@ fn main() -> Result<(), String> {
 #   revision the table revision that added the row (1 re749/re752, 2 re756,\n\
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,\n\
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,\n\
-#            16 re860, 17 re904, re905, re911;\n\
+#            16 re860, 17 re904, re905, re911, then 18, 19 and 20;\n\
 #            a zone grows in revision order; released rows never change).\n\
 #   condition (re764) - always; nm a notorious monster (its own respawn);\n\
 #            nm:<placeholder>:<chance> a slot's lottery NM (respawn = the slot's\n\
@@ -777,6 +777,11 @@ fn main() -> Result<(), String> {
                 continue;
             }
             summary.push(format!("{ordinal}\t{}\tno lsb ({stats:?})", row.name));
+            // Revision 20 adds by model, LandSandBoat's spawns only: a zone
+            // it leaves empty gains no engine-authored rows either.
+            if !lsb::REVISION_MODELS.is_empty() {
+                continue;
+            }
         }
         // Unique, unused rows of regular species.
         let mut by_name: BTreeMap<String, Vec<(u32, u32)>> = BTreeMap::new();

@@ -36,7 +36,9 @@ file has parts but no rig of its own (an assembled look, such as the
 Mamool Ja's 1609) is tried with the `assembled-*` exports on the rig of
 the base model its file names, and the line shows that base.
 `bake_battle_effects` reads such a look's routines from its own file, or
-else from its base model's.
+else from its base model's. The world rig recipe
+(`scripts/game-recipe/world-rigs.tsv`, `bake_rigs`) takes the same
+`assembled-*` exports, with the look's own file as the source.
 
 ## Viewer modes
 

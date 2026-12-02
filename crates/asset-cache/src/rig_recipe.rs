@@ -11,8 +11,11 @@
 //! Text form (tab separated, `#` comments, rows sorted by fingerprint):
 //! `<16 hex fingerprint>\t<relative path>\t<owned source>\t<export>`.
 //! The export names are [`Mode::name`]; `bat`, `wasp` and `rabbit` are the
-//! fixed bundled candidates, whose source column must be `-`.
-use crate::creature::Creature;
+//! fixed bundled candidates, whose source column must be `-`. An
+//! `assembled-<rule>` row's source is an assembled look's own file, drawn on
+//! the rig of the base model it names (`Creature::load_owned_assembled`, as
+//! `monster_models` exports it).
+use crate::creature::{AssembledRule, Creature};
 use std::path::Path;
 
 /// One export rule of [`Creature`]'s owned loaders.
@@ -30,13 +33,15 @@ pub enum Mode {
     OwnedLayered,
     OwnedBattleStance,
     OwnedDeathOverlay,
+    /// An assembled look on its base model's rig.
+    Assembled(AssembledRule),
     Bat,
     Wasp,
     Rabbit,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 15] = [
+    pub const ALL: [Mode; 21] = [
         Mode::Owned,
         Mode::OwnedDefeat,
         Mode::OwnedHiddenDefeat,
@@ -49,6 +54,12 @@ impl Mode {
         Mode::OwnedLayered,
         Mode::OwnedBattleStance,
         Mode::OwnedDeathOverlay,
+        Mode::Assembled(AssembledRule::Owned),
+        Mode::Assembled(AssembledRule::Stationary),
+        Mode::Assembled(AssembledRule::HiddenDefeat),
+        Mode::Assembled(AssembledRule::Layered),
+        Mode::Assembled(AssembledRule::BattleStance),
+        Mode::Assembled(AssembledRule::DeathOverlay),
         Mode::Bat,
         Mode::Wasp,
         Mode::Rabbit,
@@ -68,6 +79,12 @@ impl Mode {
             Mode::OwnedLayered => "owned-layered",
             Mode::OwnedBattleStance => "owned-battle-stance",
             Mode::OwnedDeathOverlay => "owned-death-overlay",
+            Mode::Assembled(AssembledRule::Owned) => "assembled-owned",
+            Mode::Assembled(AssembledRule::Stationary) => "assembled-stationary",
+            Mode::Assembled(AssembledRule::HiddenDefeat) => "assembled-hidden-defeat",
+            Mode::Assembled(AssembledRule::Layered) => "assembled-layered",
+            Mode::Assembled(AssembledRule::BattleStance) => "assembled-battle-stance",
+            Mode::Assembled(AssembledRule::DeathOverlay) => "assembled-death-overlay",
             Mode::Bat => "bat",
             Mode::Wasp => "wasp",
             Mode::Rabbit => "rabbit",
@@ -99,6 +116,7 @@ impl Mode {
             Mode::OwnedLayered => Creature::load_owned_layered(owned, s),
             Mode::OwnedBattleStance => Creature::load_owned_battle_stance(owned, s),
             Mode::OwnedDeathOverlay => Creature::load_owned_death_overlay(owned, s),
+            Mode::Assembled(rule) => Creature::load_owned_assembled(owned, s, rule),
             Mode::Bat => Creature::load_bat(owned),
             Mode::Wasp => Creature::load_wasp(owned),
             Mode::Rabbit => Creature::load_rabbit(owned),
@@ -209,13 +227,15 @@ mod tests {
         let rows = parse(
             "# comment\n\
              0000000000000001\tmodels/a.creature\tROM/1/2.DAT\towned\n\
-             00000000000000f0\tmodels/b.creature\t-\tbat\n",
+             00000000000000f0\tmodels/b.creature\t-\tbat\n\
+             00000000000000f1\tmodels/c.creature\tROM4/8/3.DAT\tassembled-hidden-defeat\n",
         )
         .unwrap();
-        assert_eq!(rows.len(), 2);
+        assert_eq!(rows.len(), 3);
         assert_eq!(rows[0].mode, Mode::Owned);
         assert_eq!(rows[1].identity, 0xf0);
         assert_eq!(rows[1].source, "-");
+        assert_eq!(rows[2].mode, Mode::Assembled(AssembledRule::HiddenDefeat));
     }
 
     #[test]

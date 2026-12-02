@@ -6,10 +6,12 @@
 //! and the area could not be entered or continued in. At start-up, before
 //! the front end opens, every saved character's records are compared with
 //! the catalog: a record that is exactly its area without the field spawns
-//! (`field_spawns::base`) is grown by the journal's own field spawn upgrade
-//! (`world_host::journal::Store::upgrade_field_spawns`: every record
-//! checked first, one revision, an exact predecessor backup; nothing is
-//! granted). Any other difference is left alone, as before.
+//! (`field_spawns::base`), or without those of the revisions after the
+//! one it was saved at (`field_spawns::upto`: field spawn revision 20 grows
+//! areas that revision 18 had already populated), is grown by the journal's
+//! own field spawn upgrade (`world_host::journal::Store::upgrade_field_spawns`:
+//! every record checked first, one revision, an exact predecessor backup;
+//! nothing is granted). Any other difference is left alone, as before.
 //!
 //! A character whose upgrade is refused (an unfinished paid action, a
 //! position a new monster now stands on) keeps its save untouched; the
@@ -81,6 +83,19 @@ fn grown(paths: &crate::area_scene::Paths, after: Area, before: Area) -> Result<
     })
 }
 
+/// The population a record was saved in, when it is `after` as an earlier
+/// field spawn revision left it (the newest such revision first, down to
+/// the area without any field spawns).
+fn predecessor(after: &Area, saved: u64) -> Result<Option<Area>, String> {
+    for revision in (0..world_core::field_spawns::REVISION).rev() {
+        let before = world_core::field_spawns::upto(after, revision)?;
+        if before.identity() == saved {
+            return Ok(Some(before));
+        }
+    }
+    Ok(None)
+}
+
 /// Grow every saved character's records of the areas that have gained
 /// field spawns since they were saved. One line per character upgraded or
 /// refused; an empty list when every record is current.
@@ -122,11 +137,10 @@ fn upgrade_profile(
         if after.identity() == record.area_identity {
             continue;
         }
-        let before = world_core::field_spawns::base(&after)?;
-        if before.identity() != record.area_identity {
+        let Some(before) = predecessor(&after, record.area_identity)? else {
             // Another difference: not this upgrade's to make.
             continue;
-        }
+        };
         owned.push(grown(paths, after, before)?);
     }
     if owned.is_empty() {

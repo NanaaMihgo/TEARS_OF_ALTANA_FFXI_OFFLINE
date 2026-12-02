@@ -130,8 +130,15 @@ pub const MAX_ADDED: usize = 288;
 /// death-overlay export). Their ordinary spawns are placed beyond
 /// [`MAX_ADDED`], within the area's actor room (Meriphataud Mountains [S]
 /// already holds 287 rows); every other spawn waits as before, so the
-/// revision adds no other rows. Empty: the ordinary survey.
-pub const REVISION_MODELS: &[u16] = &[];
+/// revision adds no other rows. Empty: the ordinary survey. Revision 20:
+/// the assembled looks (`asset_cache::monster_models`, export
+/// `assembled-<rule>`): the Mamool Ja, Lamiae, Merrows, Trolls and Qutrubs
+/// of Aht Urhgan and the Ghrah, whose spawns earlier revisions left out
+/// for want of a rig (1619 and 1712 still do not convert).
+pub const REVISION_MODELS: &[u16] = &[
+    1161, 1603, 1607, 1609, 1614, 1618, 1626, 1627, 1631, 1647, 1649, 1653, 1654, 1655, 1656, 1668,
+    1669, 1670, 1671, 1672, 1684, 1685, 1686, 1687, 1689, 1691, 1707, 1708, 1709, 1710, 1733, 1734,
+];
 
 /// re797: when not empty, the zones the current revision adds spawns to,
 /// and only theirs (revision 7: the three [S] areas Batallia Downs [S],
@@ -156,11 +163,12 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// position). One revision for both tasks (one package). re911: the same
 /// unreleased revision 17 also adds Castle Zvahl Keep [S], Kamihr Drifts
 /// and Woh Gates (new areas).
-/// Revision 19: the original and Zilart dungeons new in the catalog.
-/// (Revision 18 was the Promathia and Aht Urhgan fields and dungeons, The
+/// Revision 18 was the Promathia and Aht Urhgan fields and dungeons, The
 /// Sanctuary of Zi'Tah, Behemoth's Dominion, Ru'Aun Gardens, the Den of
-/// Rancor, Castle Zvahl and Beadeaux [S].)
-pub const REVISION_ZONES: &[u16] = &[153, 154, 169, 176, 191, 192, 194, 196, 198, 205, 212, 213];
+/// Rancor, Castle Zvahl and Beadeaux [S]; revision 19 the original and
+/// Zilart dungeons new in the catalog. Revision 20 adds by model
+/// ([`REVISION_MODELS`]) in every zone, so this is empty.
+pub const REVISION_ZONES: &[u16] = &[];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

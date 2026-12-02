@@ -389,17 +389,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   outside the thirteen families still use none. The Promathia and Aht
   Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
   other mission areas now hold LandSandBoat's field monsters, but not the
-  species whose models did not convert when they were placed (about 650
-  spawns, most of them Aht Urhgan's), and Al'Taieu, the Grand Palace of
-  Hu'Xzoi, The Garden of Ru'Hmet and Riverne - Site #B01 still hold their
-  mission actors only. Assembled looks now convert: a model file with
-  parts but no rig of its own (the Mamool Ja, Lamiae, Merrows, Trolls and
-  Qutrubs, the Ghrah and the automatons) is drawn on the rig of the base
-  model it names, with the base's motions; the monster model table holds
-  31 such field species, the Mamool Ja's own look and A Crystalline
-  Prophecy's five Seed monsters. Their field spawns (about 220 in the Aht
-  Urhgan areas, 217 Ghrah in the Grand Palace of Hu'Xzoi and The Garden of
-  Ru'Hmet) are not placed yet: that needs a new field spawn revision. The
+  species whose models do not convert (about 440 spawns, among them Aht
+  Urhgan's Fomors, Jnun, Ephramadian Shades and Fallen Imperials), and Al'Taieu
+  and Riverne - Site #B01 still hold their mission actors only; the Grand
+  Palace of Hu'Xzoi and The Garden of Ru'Hmet hold their Ghrah only (their
+  Zdei, Euvhi and Aern are not placed). Assembled looks now convert: a
+  model file with parts but no rig of its own (the Mamool Ja, Lamiae,
+  Merrows, Trolls and Qutrubs, the Ghrah and the automatons) is drawn on
+  the rig of the base model it names, with the base's motions; the monster
+  model table holds 31 such field species, the Mamool Ja's own look and A
+  Crystalline Prophecy's five Seed monsters. Field spawn revision 20
+  places their spawns: 429 in all, 196 in Wajaom Woodlands, Bhaflau
+  Thickets, Arrapago Reef, Mount Zhayolm and Caedarva Mire, 16 Bog Bodies
+  in Abyssea - Tahrongi and 217 Ghrah in the Grand Palace of Hu'Xzoi and
+  The Garden of Ru'Hmet; saves made in those areas are grown at start-up.
+  Halvung and Mamook, new in the catalog, have no field monsters yet. The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no

@@ -95,6 +95,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01033076 creature:ROM/119/74.DAT@owned 1 0
 0x01033077 creature:ROM/119/74.DAT@owned 1 0
 0x01033078 creature:ROM/119/74.DAT@owned 1 0
+0x01033079 creature:ROM4/8/3.DAT@assembled-hidden-defeat 1 0
 0x0103307a creature:ROM/5/8.DAT@owned 1 0
 0x0103307b creature:ROM/119/74.DAT@owned 1 0
 0x0103307c creature:ROM/119/74.DAT@owned 1 0
@@ -169,6 +170,9 @@ FFXI_PRESENTATION_PLAN 1
 0x010330c1 creature:ROM/258/56.DAT@owned 1 0
 0x010330c2 creature:ROM/258/56.DAT@owned 1 0
 0x010330c3 creature:ROM/258/56.DAT@owned 1 0
+0x010330c4 creature:ROM4/12/23.DAT@assembled-owned 1 0
+0x010330c6 creature:ROM4/12/21.DAT@assembled-owned 1 0
+0x010330c7 creature:ROM4/12/44.DAT@assembled-owned 1 0
 0x010330c8 creature:ROM/5/48.DAT@owned 1 0
 0x010330c9 creature:events/creatures/388-treant.creature 1 0
 0x010330ca creature:ROM/5/3.DAT@owned 1 0
@@ -219,7 +223,10 @@ FFXI_PRESENTATION_PLAN 1
 0x010330f7 creature:ROM/4/112.DAT@owned 1 0
 0x010330f8 creature:ROM/172/70.DAT@owned 1 0
 0x010330f9 creature:ROM/172/70.DAT@owned 1 0
+0x010330fa creature:ROM4/8/27.DAT@assembled-hidden-defeat 1 0
 0x010330fb creature:ROM4/7/124.DAT@owned-hidden-defeat 1 0
+0x010330fc creature:ROM4/8/3.DAT@assembled-hidden-defeat 1 0
+0x010330fd creature:ROM4/8/23.DAT@assembled-hidden-defeat 1 0
 0x010330fe creature:ROM/5/42.DAT@owned 1 0
 0x010330ff creature:ROM/249/64.DAT@owned 1 0
 0x01033100 creature:ROM/249/64.DAT@owned 1 0
@@ -238,7 +245,10 @@ FFXI_PRESENTATION_PLAN 1
 0x0103310d creature:ROM/5/42.DAT@owned 1 0
 0x0103310e creature:ROM/5/8.DAT@owned 1 0
 0x0103310f creature:ROM/5/8.DAT@owned 1 0
+0x01033111 creature:ROM4/8/23.DAT@assembled-hidden-defeat 1 0
 0x01033112 creature:ROM/5/8.DAT@owned 1 0
+0x01033113 creature:ROM4/8/27.DAT@assembled-hidden-defeat 1 0
+0x01033114 creature:ROM4/8/3.DAT@assembled-hidden-defeat 1 0
 0x01033115 creature:ROM/249/64.DAT@owned 1 0
 0x01033116 creature:ROM/5/42.DAT@owned 1 0
 0x01033117 creature:ROM/5/3.DAT@owned 1 0
@@ -258,7 +268,10 @@ FFXI_PRESENTATION_PLAN 1
 0x01033125 creature:ROM/249/64.DAT@owned 1 0
 0x01033126 creature:ROM/249/64.DAT@owned 1 0
 0x01033127 creature:ROM/249/64.DAT@owned 1 0
+0x01033128 creature:ROM4/8/27.DAT@assembled-hidden-defeat 1 0
 0x01033129 creature:ROM/5/8.DAT@owned 1 0
 0x0103312a creature:ROM/5/8.DAT@owned 1 0
+0x0103312b creature:ROM4/8/3.DAT@assembled-hidden-defeat 1 0
+0x0103312c creature:ROM4/8/3.DAT@assembled-hidden-defeat 1 0
 0x0103312d creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x0103312e creature:ROM/5/73.DAT@owned-battle-stance 1 0

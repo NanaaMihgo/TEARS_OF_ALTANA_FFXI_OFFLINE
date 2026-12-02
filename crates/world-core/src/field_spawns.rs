@@ -181,7 +181,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905).
+    /// 16: re860, 17: re904 and re905, 18 to 20: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -219,8 +219,11 @@ pub struct Spawn {
 /// the original and Zilart dungeons new in the catalog (The Boyahda Tree,
 /// Dragon's Aery, Toraimarai Canal, Sea Serpent Grotto, Dangruf Wadi, the
 /// Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Ifrit's Cauldron,
-/// Gustav Tunnel and the Labyrinth of Onzozo).
-pub const REVISION: u8 = 19;
+/// Gustav Tunnel and the Labyrinth of Onzozo). 20: the spawns of the
+/// species whose looks are assembled on a base model's rig (the Mamool Ja,
+/// Lamiae, Merrows, Trolls and Qutrubs of Aht Urhgan and the Ghrah), which
+/// revision 18 left out; their zones' populations grow again.
+pub const REVISION: u8 = 20;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -752,10 +755,22 @@ pub fn validate_expansion(before: &Definition, after: &Definition) -> Result<(),
 /// actor, source, entry and binding exact. A population holding none is
 /// returned as it is.
 pub fn base(area: &Definition) -> Result<Definition, String> {
+    upto(area, 0)
+}
+
+/// The population as an earlier field spawn revision left it: without its
+/// zone's field spawns of a later revision than `revision` (0: without any,
+/// [`base`]), every other actor, source, entry and binding exact. A save
+/// made at that revision holds this population; [`extend`] grows it back
+/// (rows are appended in revision order). A population holding none of
+/// those rows is returned as it is.
+pub fn upto(area: &Definition, revision: u8) -> Result<Definition, String> {
     let kept: Vec<Actor> = area
         .actors()
         .iter()
-        .filter(|a| !is_field_spawn(area, a.id))
+        .filter(|a| {
+            !is_field_spawn(area, a.id) || spawn(a.id).is_some_and(|s| s.revision <= revision)
+        })
         .cloned()
         .collect();
     if kept.len() == area.actors().len() {
@@ -969,6 +984,67 @@ mod quest_spawn_tests {
         }
     }
 
+    /// Revision 20 places the species whose looks are assembled on a base
+    /// model's rig (the Mamool Ja, Lamiae, Merrows, Trolls and Qutrubs, the
+    /// Ghrah): LandSandBoat's spawns of those models only, each zone's rows
+    /// after its earlier ones; the Grand Palace of Hu'Xzoi and The Garden of
+    /// Ru'Hmet gain their first (the Ghrah). The looks that do not convert
+    /// (1619, 1712) stay out.
+    #[test]
+    fn revision_twenty_places_the_assembled_species() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 20).collect();
+        assert_eq!(rows.len(), 429);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        let zones: std::collections::BTreeSet<u16> = rows.iter().map(|s| s.zone).collect();
+        assert_eq!(zones.len(), 8);
+        for (zone, count) in [
+            (34u16, 93usize),
+            (35, 124),
+            (45, 16),
+            (51, 13),
+            (52, 19),
+            (54, 107),
+            (61, 27),
+            (79, 30),
+        ] {
+            assert_eq!(by_zone(zone), count, "{zone}");
+            let all: Vec<_> = zone_spawns(zone).collect();
+            assert!(all.windows(2).all(|w| w[0].revision <= w[1].revision));
+            assert!(all.len() + 16 <= crate::area::MAX_ACTORS, "{zone}");
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        assert_eq!(rows.iter().filter(|s| s.condition.notorious()).count(), 1);
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        assert_eq!(named(34, "Eo'ghrah"), 93);
+        assert_eq!(named(35, "Aw'ghrah"), 124);
+        for (zone, name) in [
+            (51u16, "Mamool Ja Savant"),
+            (52, "Troll Shieldbearer"),
+            (54, "Merrow Chantress"),
+            (54, "Qutrub"),
+            (61, "Hilltroll Paladin"),
+            (79, "Lamia Idolater"),
+            (45, "Bog Body"),
+        ] {
+            assert!(named(zone, name) > 0, "{zone} {name}");
+        }
+        for name in [
+            "Mamool Ja Zenist",
+            "Mamool Ja Infiltrator",
+            "Hilltroll Monk",
+            "Hilltroll Puppetmaster",
+        ] {
+            assert!(t.iter().all(|s| s.name != name), "{name}");
+        }
+    }
+
     /// A population grown by its field spawns gives its authored rows back
     /// (`base`), which is what the mission packs check; one without field
     /// spawns is returned as it is.
@@ -1002,6 +1078,51 @@ mod quest_spawn_tests {
                 bases(&[grown.clone(), before.clone()]).unwrap(),
                 [before.clone(), before]
             );
+        }
+    }
+
+    /// A population every revision grew, taken back to an earlier revision
+    /// (`upto`), is the population that revision made: its authored rows
+    /// and the field spawns of that revision and before, which `extend`
+    /// grows back to the same population (what a save made at that
+    /// revision is upgraded by). Revision 0 is `base`.
+    #[test]
+    fn an_earlier_revisions_population_grows_back_to_the_current_one() {
+        use crate::area::Binding;
+        for zone in [51u16, 61, 79, 35] {
+            let binding = Binding {
+                scene: crate::warp_network::scene(zone).unwrap(),
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
+                entity_source: 71,
+                area_source: 72,
+            };
+            let authored = Actor {
+                id: 0x0100_0000 | (u32::from(zone) << 12) | 0x3fe,
+                source_row: 0x3fe,
+                name: "Mission Actor".into(),
+                home: glam::Vec3::new(4000., 0., 4000.),
+                radius: 0.3,
+                height: 1.8,
+                role: Role::Hostile,
+            };
+            let empty =
+                Definition::new_with_spawn(binding, vec![authored], glam::Vec3::ZERO).unwrap();
+            let current = extend(&empty).unwrap().unwrap();
+            assert_eq!(upto(&current, REVISION).unwrap(), current);
+            assert_eq!(upto(&current, 0).unwrap(), base(&current).unwrap());
+            assert_eq!(base(&current).unwrap(), empty);
+            for revision in 0..REVISION {
+                let earlier = upto(&current, revision).unwrap();
+                let rows = zone_spawns(zone).filter(|s| s.revision <= revision).count();
+                assert_eq!(earlier.actors().len(), 1 + rows, "{zone} {revision}");
+                if earlier == current {
+                    assert!(extend(&earlier).unwrap().is_none());
+                } else {
+                    assert_eq!(extend(&earlier).unwrap(), Some(current.clone()));
+                    validate_expansion(&earlier, &current).unwrap();
+                }
+            }
         }
     }
 
