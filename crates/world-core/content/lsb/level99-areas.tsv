@@ -1,0 +1,52 @@
+# FFXI New Engine: the ways into and out of the level-99 areas (Escha -
+# Zi'Tah, Escha - Ru'Aun, Reisenjima, the Walk of Echoes).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server at
+# commit 8b86eb22df (2026): scripts/globals/teleports.lua (`xi.teleport.id`
+# ESCHA_ZITAH, QUFIM_CONFLUENCE, ESCHA_RUAUN, MISAREAUX_CONFLUENCE: where
+# a Confluence places a character), the Undulating Confluence scripts of
+# Qufim Island (event 65), Escha - Zi'Tah (4), Misareaux Coast (14) and
+# Escha - Ru'Aun (1) (each carries the character on the answer 1),
+# scripts/zones/Walk_of_Echoes/npcs/Veridical_Conflux_G.lua (event 3, the
+# answer 99, its `setPos` into Grauberg [S]), the Walk of Echoes missions'
+# `setPos` into the zone (Wings of the Goddess 46 and 51, Rhapsodies of
+# Vana'diel 2-18: -700.042 0.4 -441.301 192) and Reisenjima's Zone.lua
+# (its point for a character without one: -500.023 -19.074 -487.686 190);
+# sql/npc_list.sql at commit a1f2e77d54bb319d277a745476b9a6e031594714
+# (2024-03-16) for the places of the Confluences, the Veridical Confluxes
+# and Ethereal Ingress #1.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# those values only (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the `owned` column is ENGINE-AUTHORED from owned data: the
+# entity id whose row of the zone's owned entity-name table carries the
+# name (checked by asset_cache::area's owned test); Escha - Zi'Tah's
+# Confluence is one row before LandSandBoat's id, Escha - Ru'Aun's one
+# after, Qufim Island's seven before, Grauberg [S]'s Veridical Conflux one
+# before, the others equal. ENGINE-AUTHORED rows (event `-`; LandSandBoat
+# scripts no way there): Grauberg [S]'s Veridical Conflux into the Walk of
+# Echoes (at LandSandBoat's mission point, beside the Walk's Veridical
+# Conflux that leads back to it); the three Shattered Telepoints into
+# Reisenjima (at its Zone.lua point) and Reisenjima's Ethereal Ingress #1
+# back to La Theine Plateau's Shattered Telepoint (4 m before LandSandBoat's
+# telepoint spot). Values otherwise unchanged (server frame: y is down;
+# rotation 0-255, 0 = +x, increasing toward -z). world_core::level99_areas
+# reads it.
+# Rows (tab-separated):
+#   way  zone  owned  name  x  y  z  rot  event  answer  dest  dx  dy  dz  drot
+#        a site of `zone` (where it stands), the owned event it plays and the
+#        answer that takes the way (`-`: none, the way is taken at once),
+#        and where it places a character in `dest`.
+#   point  name  zone  x  y  z  rot
+#        a mission's `setPos` with no site of its own (Rhapsodies of
+#        Vana'diel 2-17's Ornate Door: scripts/missions/rov/2_17_Sacrifice.lua,
+#        event 27, into Grauberg [S]).
+way	126	0107e201	Undulating Confluence	-204.531	-20.027	75.318	88	65	1	288	-338.000	6.000	-225.000	172
+way	288	01120239	Undulating Confluence	-344.372	1.608	-182.309	180	4	1	126	-203.000	-20.000	81.000	76
+way	25	0101917f	Undulating Confluence	-48.977	-23.309	572.489	12	14	1	289	-0.371	-34.279	-466.980	192
+way	289	011212e2	Undulating Confluence	0.008	-34.105	-471.918	192	1	1	25	-57.385	-21.460	568.941	160
+way	89	01059366	Veridical Conflux	-142.279	-6.749	585.239	128	-	-	182	-700.042	0.400	-441.301	192
+way	182	010b6276	Veridical Conflux	-700.074	0.399	-444.099	192	3	99	89	-142.915	-6.750	580.452	96
+way	108	0106c22b	Shattered Telepoint	140.000	19.104	220.000	0	-	-	291	-500.023	-19.074	-487.686	190
+way	102	01066263	Shattered Telepoint	340.000	19.104	-60.000	0	-	-	291	-500.023	-19.074	-487.686	190
+way	117	01075252	Shattered Telepoint	180.000	35.150	260.000	0	-	-	291	-500.023	-19.074	-487.686	190
+way	291	01123337	Ethereal Ingress #1	-494.440	-19.000	-476.480	0	-	-	102	336.000	19.104	-60.000	0
+point	sacrifice	89	-123.494	-8.006	599.561	126

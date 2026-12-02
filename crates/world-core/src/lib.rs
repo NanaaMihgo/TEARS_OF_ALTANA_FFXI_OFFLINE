@@ -56,6 +56,8 @@ pub mod field_doors;
 pub mod field_drops;
 pub mod field_spawns;
 pub mod interaction;
+/// The level-99 areas (Escha, Reisenjima, the Walk of Echoes) and their ways.
+pub mod level99_areas;
 /// Limbus: Temenos and Apollyon and the ways in and out.
 pub mod limbus;
 pub mod mixed_native;

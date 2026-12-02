@@ -277,3 +277,7 @@ Dynamis - Tavnazia	121	121	121	121	0	med	LandSandBoat's zone music for this area
 Temenos	0	0	218	219	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 218, party battle 219); owned BGW tracks, decoded at bake
 Apollyon	0	0	218	219	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 218, party battle 219); owned BGW tracks, decoded at bake
 Mount Kamihr	0	0	57	57	0	low	LandSandBoat's zone music for this area is none (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 0; its scenes bring their own); ENGINE-AUTHORED battle slots: Kamihr Drifts' (solo 57, party 57; no battle is fought there); owned BGW tracks, decoded at bake
+Escha - Zi'Tah	80	80	80	80	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 80); owned BGW tracks, decoded at bake
+Escha - Ru'Aun	80	80	80	80	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 80); owned BGW tracks, decoded at bake
+Reisenjima	79	79	79	79	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 79); owned BGW tracks, decoded at bake
+Walk of Echoes	0	0	215	215	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo and party battle 215); owned BGW tracks, decoded at bake

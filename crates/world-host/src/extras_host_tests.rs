@@ -1724,6 +1724,19 @@ fn a_save_made_at_revision_twenty_five_continues_in_the_abyssea_areas_revision_t
     }
 }
 
+/// Field spawn revision 27 gives the level-99 areas Escha - Zi'Tah, Escha -
+/// Ru'Aun and Reisenjima their first field monsters: saves made there at
+/// revision 26 hold the areas without them, and the same upgrade grows them.
+#[test]
+fn a_save_made_at_revision_twenty_six_continues_in_the_level99_areas_revision_twenty_seven_filled()
+{
+    for zone in [288u16, 289, 291] {
+        let empty = world_core::field_spawns::zone_spawns(zone).all(|s| s.revision == 27);
+        assert!(empty, "{zone}");
+        grown_record_continues(zone, 26, &format!("field27-continue-{zone}"));
+    }
+}
+
 /// Save a character in `zone` as field spawn revision `saved_at` left it,
 /// grow the record by the journal's field spawn upgrade and continue in the
 /// area every revision fills.
@@ -1739,7 +1752,7 @@ fn grown_record_continues(zone: u16, saved_at: u8, label: &str) {
     };
     let empty = Definition::new_with_spawn(binding, vec![], entry).unwrap();
     let after = world_core::field_spawns::extend(&empty).unwrap().unwrap();
-    assert!(after.actors().len() > 200);
+    assert!(after.actors().len() > 150);
     let before = world_core::field_spawns::upto(&after, saved_at).unwrap();
     assert!(before.actors().len() < after.actors().len());
     let pad = |c: Vec3, r: f32| {

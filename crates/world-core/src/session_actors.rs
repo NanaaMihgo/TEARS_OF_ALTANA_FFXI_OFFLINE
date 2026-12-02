@@ -333,6 +333,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // Rhapsodies of Vana'diel's door, telepoints,
                     // Confluence and ??? (`crate::rov`).
                     || crate::rov::marker(b.area_ordinal, id)
+                    // The level-99 areas' ways (`crate::level99_areas`).
+                    || crate::level99_areas::marker(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).

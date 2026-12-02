@@ -32,7 +32,7 @@ Steps that depend on it:
 | `events:events/scenes.providers` | `world.areas` and its rows (run with cwd = the package) |
 | `certify:events/strict-scenes.txt` | everything above, plus `models/`, `models-field/` |
 
-The world group may depend on the event rigs: 196 rows of the catalog's
+The world group may depend on the event rigs: 198 rows of the catalog's
 `*.creatures` files name `events/creatures/<file>`; that folder is step
 `events:events/creatures/`.
 
@@ -42,19 +42,19 @@ The world group may depend on the event rigs: 196 rows of the catalog's
   into the package root: `world.areas` and the two `.connections` files. Row
   files are named after their area (`west-ronfaure.area`, ...); the bundle
   column keeps the `.bin` names (the six above are unchanged).
-- `world:rigs`: bakes the 483 world rigs (`world-rigs.tsv`) into `models/`
+- `world:rigs`: bakes the 504 world rigs (`world-rigs.tsv`) into `models/`
   (one folder; there is no `models-field/` any more, each rig is
-  `models/<fingerprint>.creature`) and writes the 179 `<area>.creatures`
+  `models/<fingerprint>.creature`) and writes the 182 `<area>.creatures`
   registries (`world-creatures.tsv`). A rig the events group bakes is named by
-  its `events/creatures/<file>` path from `event-creatures.tsv` (196 registry
+  its `events/creatures/<file>` path from `event-creatures.tsv` (198 registry
   rows, 39 rigs), so this step depends on `events:events/creatures/`.
-- `world:<bundle>` (227 steps, one per `.bin` in column 2 of `world.areas`):
+- `world:<bundle>` (231 steps, one per `.bin` in column 2 of `world.areas`):
   the bundle baked from its zone file by the steps in `world-bundles.tsv`
   (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a
   failed or changed bundle is redone alone. Intermediates live under
   `DIR/.build/intermediate/bundles/<bundle>/` and are removed when the step ends.
 - `world:bundles`: no files; done when every `world:<bundle>` is.
-- `world:<area>` (227 steps, one per catalog row, named after its `.area`
+- `world:<area>` (231 steps, one per catalog row, named after its `.area`
   file): bakes the row's `.area`, `.objective`, `.presentation`, `.loot` and
   `.shop` (columns 3-7) with `world_plan bake` from their text plans
   `scripts/game-recipe/world/<file>-plan`, the install's entity-name and

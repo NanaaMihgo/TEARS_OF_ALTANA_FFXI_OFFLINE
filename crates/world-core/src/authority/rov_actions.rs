@@ -116,6 +116,27 @@ fn apply(
             npc.pages = vec![page.to_owned()];
         }
     }
+    // A scene whose end carries the character on (`crate::level99_areas`):
+    // the way is requested now and goes once the scene ends; an answer
+    // other than the kept one withdraws it (a gate passage's door).
+    if let (Some(index), true) = (beat.to, beat.event != 0) {
+        super::level99_actions::request(state, actor, index);
+        let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+        state.maw_event = Some((beat.zone, beat.event, serial, beat.params));
+        super::event_answer_actions::expect(
+            state,
+            actor,
+            beat.keeps.map_or(
+                crate::event_answer::Keeps::IsNot(i32::MIN),
+                crate::event_answer::Keeps::Is,
+            ),
+            crate::event_answer::Otherwise::GatePassage,
+        );
+        for line in beat.log {
+            log(state, line);
+        }
+        return;
+    }
     if beat.event != 0 {
         if let Some(table) = beat.table {
             super::sandoria_event_actions::play(

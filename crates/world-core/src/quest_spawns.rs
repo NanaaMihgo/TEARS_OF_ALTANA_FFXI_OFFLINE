@@ -129,8 +129,11 @@ impl Caller {
         }
         if let Some(m) = s.strip_prefix("rov:") {
             let m: u8 = m.parse().ok()?;
-            return matches!(m, crate::rov::LIONS_ROAR | crate::rov::LOST_AVATAR)
-                .then_some(Self::Rhapsodies(m));
+            return matches!(
+                m,
+                crate::rov::LIONS_ROAR | crate::rov::LOST_AVATAR | crate::rov::SOMBER_DREAMS
+            )
+            .then_some(Self::Rhapsodies(m));
         }
         if let Some(m) = s.strip_prefix("asa:") {
             let m: u8 = m.parse().ok()?;

@@ -212,3 +212,8 @@
 38	Apollyon
 # Mount Kamihr (Seekers of Adoulin 4-2): the owned area-name table.
 282	Mount Kamihr
+# The level-99 areas (world_core::escha): the owned area-name table.
+182	Walk of Echoes
+288	Escha - Zi'Tah
+289	Escha - Ru'Aun
+291	Reisenjima

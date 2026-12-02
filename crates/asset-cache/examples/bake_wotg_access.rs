@@ -105,7 +105,7 @@ use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 84] = [
+const ZONES: [(u16, &str, &str, Entry); 88] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -686,6 +686,33 @@ const ZONES: [(u16, &str, &str, Entry); 84] = [
         "Apollyon",
         "apollyon",
         ZoneLine([643.0, 0.1, -600.0], 124),
+    ),
+    // The level-99 areas (`world_core::level99_areas`): each at the arrival
+    // of its way in (LandSandBoat's teleport and `setPos` points; for
+    // Reisenjima its `Zone.lua` point), warp ways only.
+    (
+        land::ESCHA_ZITAH,
+        "Escha - Zi'Tah",
+        "escha-zitah",
+        ZoneLine([-338.0, 6.0, -225.0], 172),
+    ),
+    (
+        land::ESCHA_RUAUN,
+        "Escha - Ru'Aun",
+        "escha-ruaun",
+        ZoneLine([-0.371, -34.279, -466.98], 192),
+    ),
+    (
+        land::REISENJIMA,
+        "Reisenjima",
+        "reisenjima",
+        ZoneLine([-500.023, -19.074, -487.686], 190),
+    ),
+    (
+        land::WALK_OF_ECHOES,
+        "Walk of Echoes",
+        "walk-of-echoes",
+        ZoneLine([-700.042, 0.4, -441.301], 192),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances

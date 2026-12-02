@@ -526,3 +526,8 @@
 # 6169 and 6170: looks 2922 and 2610).
 126	17293666	Ophiotaurus	-198.531	-20.027	75.318	43	43	2922	rov:8
 123	17281547	Siren	-406.471	16.683	-378.071	80	80	2610	rov:15
+# Cetus of Somber Dreams (step 33), called by Grauberg [S]'s ??? (the same commit's
+# sql/mob_spawn_points.sql: spawn 17142452 and its spot; sql/mob_pools.sql pool 6821: look
+# 2929). Modified: its level 150 is LandSandBoat's placeholder ("until fully implemented",
+# past this table's bound); ENGINE-AUTHORED 75, the engine bound.
+89	17142452	Cetus	-123.725	-7.284	590.606	75	75	2929	rov:33

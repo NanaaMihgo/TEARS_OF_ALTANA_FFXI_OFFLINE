@@ -1,5 +1,6 @@
 //! Rhapsodies of Vana'diel: the add-on storyline's missions as far as the
-//! engine carries them (1-1 to 2-16; the line stops at 2-17, Sacrifice).
+//! engine carries them (1-1 to 2-19; the line stops at 2-20, Temporary
+//! Farewells).
 //!
 //! Behaviour reference: LandSandBoat's `scripts/missions/rov/*.lua` and
 //! `scripts/globals/rhapsodies.lua` (GPL-3.0-or-later; read as a reference,
@@ -33,7 +34,9 @@
 //!   63.
 //! - **8 The Lion's Roar [20]:** the Confluence calls Ophiotaurus; its fall
 //!   completes the mission.
-//! - **9 Eddies of Despair I [22]:** the Confluence, 64.
+//! - **9 Eddies of Despair I [22]:** the Confluence, 64, carries the
+//!   character to Escha - Zi'Tah (`crate::level99_areas`), whose arrival
+//!   plays 1 and completes the mission.
 //! - **10 A Land After Time [26]:** a Shattered Telepoint, 4, 15 or 42
 //!   (Rhapsody in Umber).
 //! - **11 Fate's Call [28]:** arriving in a nation town at nation rank 6
@@ -72,9 +75,17 @@
 //!   (Lightsworm); Uncertain Destinations [78] is completed with it.
 //! - **31 Ganged Up On [80]:** arriving in Southern San d'Oria [S] plays 183
 //!   (185 once while Lilisette is away).
-//! - **32 Sacrifice [83]:** the stop ([`STOP`]). Its steps are in the Walk of
-//!   Echoes, which the engine does not have; the missions after it are past
-//!   the stop.
+//! - **32 Sacrifice [83]:** arriving in the Walk of Echoes plays 26 (before
+//!   Wings of the Goddess's Fate in Haze, with Lilisette and Cait Sith
+//!   present); its Ornate Door plays 27 and carries the character to
+//!   Grauberg [S], whose arrival plays 47.
+//! - **33 Somber Dreams [86]:** Grauberg [S]'s ??? by its Veridical Conflux
+//!   calls Cetus; after its fall the ??? plays 48; the second ??? plays 49,
+//!   whose answer 99 carries the character into the Walk of Echoes, whose
+//!   arrival from Grauberg [S] plays 28 (answer 1).
+//! - **34 Of Light and Darkness [92]:** the Oaken Door, 285.
+//! - **35 Temporary Farewells [94]:** the stop ([`STOP`]); the missions
+//!   after it are past the stop.
 //!
 //! The Whitegate events 165 to 169 are in Whitegate's second event table
 //! (`crate::aht_urhgan_events::SECOND_TABLE`), which LandSandBoat names with
@@ -94,9 +105,15 @@
 //! - The Shattered Telepoints' The Path Untraveled scenes (3, 14 and 41)
 //!   repeat their question on the default answer and never end headless, so
 //!   the step completes with an engine line instead of the scene.
-//! - Escha - Zi'Tah is not in the catalog: Eddies of Despair I completes as
-//!   the Confluence's 64 ends (LandSandBoat completes it on Escha - Zi'Tah's
-//!   arrival scene 1, after a teleport there), with an engine line.
+//! - The Walk of Echoes is entered through Grauberg [S]'s Veridical Conflux
+//!   (`crate::level99_areas`, ENGINE-AUTHORED: LandSandBoat scripts no way
+//!   in for Sacrifice); its arrival plays 26 each time, as LandSandBoat's
+//!   zone-in does. Sacrifice's checks of the Crystal War quests A Forbidden
+//!   Reunion and Champion of the Dawn are not made: the engine has neither
+//!   quest. Somber Dreams' title (Abyssal Purveyor) is not given.
+//! - Cetus is a quest monster at LandSandBoat's spot, bound to level 75
+//!   (LandSandBoat's 150 is its placeholder); no export converts its look
+//!   (2929), so it is fought unseen, as Siren.
 //! - The scenes whose update reply depends on the character (51, 165, 183,
 //!   399) take the reply's values as their parameters; the engine sends no
 //!   update reply for them.
@@ -129,6 +146,9 @@ pub const SAUROMUGUE_CHAMPAIGN: u16 = 120;
 pub const YUHTUNGA_JUNGLE: u16 = 123;
 pub const QUFIM_ISLAND: u16 = 126;
 pub const SEA_SERPENT_GROTTO: u16 = 176;
+pub const GRAUBERG_S: u16 = 89;
+pub const WALK_OF_ECHOES: u16 = crate::landscapes::WALK_OF_ECHOES;
+pub const ESCHA_ZITAH: u16 = crate::landscapes::ESCHA_ZITAH;
 pub const LOWER_DELKFUTTS_TOWER: u16 = 184;
 pub const RULUDE_GARDENS: u16 = 243;
 pub const UPPER_JEUNO: u16 = 244;
@@ -170,9 +190,22 @@ pub const GROTTO_QM_AT: Vec3 = Vec3::new(110.909, -9.095, -6.851);
 /// 0x0107b292).
 pub const JUNGLE_QM: u32 = 0x0107_b291;
 pub const JUNGLE_QM_AT: Vec3 = Vec3::new(-409.553, -17.356, -380.626);
+/// The Walk of Echoes' Ornate Door (LandSandBoat's `_521`, the owned row).
+/// ENGINE-AUTHORED spot: on the floor 2.25 m below LandSandBoat's
+/// (-700, -20.25, -303.398) and 1.6 m before it, as a marker needs.
+pub const ORNATE_DOOR: u32 = 0x010b_620d;
+pub const ORNATE_DOOR_AT: Vec3 = Vec3::new(-700.0, 18.0, -305.0);
+/// Grauberg [S]'s two ??? by its Veridical Conflux (LandSandBoat's
+/// `qm_cetus` and `qm_conflux`, one row before its 0x0105936e and
+/// 0x01059370, as its Veridical Conflux).
+pub const QM_CETUS: u32 = 0x0105_936d;
+pub const QM_CETUS_AT: Vec3 = Vec3::new(-127.055, 7.849, 600.212);
+pub const QM_CONFLUX: u32 = 0x0105_936f;
+pub const QM_CONFLUX_AT: Vec3 = Vec3::new(-140.635, 6.75, 583.273);
 /// The line's monsters (LandSandBoat's spawn ids, the owned rows).
 pub const OPHIOTAURUS: u32 = 17_293_666;
 pub const SIREN: u32 = 17_281_547;
+pub const CETUS: u32 = 17_142_452;
 
 /// A Shattered Telepoint: its zone, owned row (one before LandSandBoat's),
 /// spot (engine frame: LandSandBoat's x, -y, z) and its events (The Path
@@ -310,7 +343,7 @@ pub const SET_FREE_COUNT: u16 = 3;
 pub const NORG_HOME_POINT: u8 = 41;
 
 /// The steps' names, by index.
-pub const MISSIONS: [&str; 33] = [
+pub const MISSIONS: [&str; 36] = [
     "Rhapsodies of Vana'diel",
     "Resonance",
     "Emissary from the Seas",
@@ -344,6 +377,9 @@ pub const MISSIONS: [&str; 33] = [
     "Uncertain Destinations",
     "Ganged Up On",
     "Sacrifice",
+    "Somber Dreams",
+    "Of Light and Darkness",
+    "Temporary Farewells",
 ];
 pub const LINE: &str = "Rhapsodies of Vana'diel";
 
@@ -381,9 +417,11 @@ pub const CAUTERIZE: u8 = 29;
 pub const UNCERTAIN_DESTINATIONS: u8 = 30;
 pub const GANGED_UP_ON: u8 = 31;
 pub const SACRIFICE: u8 = 32;
-/// Where the line stops: Sacrifice is current and waits (its steps are in
-/// the Walk of Echoes).
-pub const STOP: u8 = SACRIFICE;
+pub const SOMBER_DREAMS: u8 = 33;
+pub const OF_LIGHT_AND_DARKNESS: u8 = 34;
+pub const TEMPORARY_FAREWELLS: u8 = 35;
+/// Where the line stops: Temporary Farewells is current and waits.
+pub const STOP: u8 = TEMPORARY_FAREWELLS;
 
 /// The main job level the first scene needs.
 pub const LEVEL: u8 = 3;
@@ -419,6 +457,7 @@ mod wotg {
     pub const THE_WILL_OF_THE_WORLD: u8 = 24;
     pub const FATE_IN_HAZE: u8 = 25;
     pub const FORK_IN_THE_ROAD: u8 = 49;
+    pub const MAIDEN_OF_THE_DUSK: u8 = 50;
 }
 
 /// The story characters a mission needs present (LandSandBoat's
@@ -505,7 +544,7 @@ impl Context {
             TAKE_WING | PRIME_NUMBER | FROM_THE_RUINS => &[Tenzen, Aphmau],
             CAUTERIZE | UNCERTAIN_DESTINATIONS => &[CaitSith],
             GANGED_UP_ON => &[Lilisette],
-            SACRIFICE => &[Lilisette, CaitSith],
+            SACRIFICE | SOMBER_DREAMS | OF_LIGHT_AND_DARKNESS => &[Lilisette, CaitSith],
             _ => &[],
         };
         needs.iter().all(|c| !self.away(*c))
@@ -555,8 +594,7 @@ pub mod text {
     pub const NOTHING: &str = "You find nothing out of the ordinary.";
     pub const TELEPOINT: &str =
         "The Shattered Telepoint hums faintly. A voice from beyond it speaks of a path no one has walked before.";
-    pub const ESCHA: &str =
-        "A light from the Undulating Confluence beckons toward Escha - Zi'Tah, a land this world does not hold yet.";
+    pub const CETUS_FIRST: &str = "A sense of foreboding fills the air.";
     pub const SIREN_FIRST: &str = "Something stirs in the depths of the jungle.";
     pub const NOT_YET: &str = "You cannot progress in this mission now.";
 }
@@ -576,6 +614,11 @@ pub struct Beat {
     pub keeps: Option<i32>,
     /// The kept answer sends the character to Norg's Home Point.
     pub to_norg: bool,
+    /// The event's end carries the character to this
+    /// `warp_network::Network::Level99` destination (on the answer `keeps`,
+    /// or on any answer without one); another answer withdraws the way and
+    /// keeps the record as the talk left it.
+    pub to: Option<u8>,
     pub log: Vec<Log>,
     /// The items the talk takes.
     pub takes: Option<(u16, u16)>,
@@ -655,6 +698,15 @@ const MAGIC: &[u8; 4] = b"ROV1";
 /// The rules a saved record was written under.
 pub fn identity() -> u64 {
     crate::area::fingerprint(
+        b"rov-v2:steps-0-35:stop-35:path-1-2:flags-blocked,siren,shown,maw,sent,cetus,conflux:keys-in-quest-log",
+    )
+}
+
+/// The rules of the records of the builds that stopped at Sacrifice; such a
+/// record is a valid record of these rules (its steps and flags are a
+/// subset of them) and is read as one.
+fn identity_v1() -> u64 {
+    crate::area::fingerprint(
         b"rov-v1:steps-0-32:stop-32:path-1-2:flags-blocked,siren,shown,maw:keys-in-quest-log",
     )
 }
@@ -669,7 +721,14 @@ const SIREN_DOWN: u8 = 1 << 1;
 const SHOWN: u8 = 1 << 2;
 /// Prime Number's scene in The Shrouded Maw waits.
 const MAW_SCENE: u8 = 1 << 3;
-const FLAGS: u8 = BLOCKED | SIREN_DOWN | SHOWN | MAW_SCENE;
+/// Sacrifice's Ornate Door has sent the character to Grauberg [S]
+/// (LandSandBoat's status 2).
+const SENT: u8 = 1 << 4;
+/// Somber Dreams' Cetus has fallen (status 1).
+const CETUS_DOWN: u8 = 1 << 5;
+/// Somber Dreams' first ??? has played 48 (status 2).
+const CONFLUX: u8 = 1 << 6;
+const FLAGS: u8 = BLOCKED | SIREN_DOWN | SHOWN | MAW_SCENE | SENT | CETUS_DOWN | CONFLUX;
 
 /// The character's place on the line (kept beside the save,
 /// `world_host::rov`). A default record has not begun.
@@ -731,7 +790,7 @@ impl Record {
                 log.push(Log::Obtained(k));
             }
         }
-        self.flags &= !(SIREN_DOWN | SHOWN);
+        self.flags &= !(SIREN_DOWN | SHOWN | SENT | CETUS_DOWN | CONFLUX);
         if done == WHAT_LIES_BEYOND {
             self.flags &= !BLOCKED;
         }
@@ -754,7 +813,10 @@ impl Record {
             || (self.has(BLOCKED) && !(FATES_CALL..=WHAT_LIES_BEYOND).contains(&m))
             || (self.has(SIREN_DOWN) && m != LOST_AVATAR)
             || (self.has(SHOWN) && !matches!(m, CRASHING_WAVES | CALL_TO_SERVE | GANGED_UP_ON))
-            || (self.has(MAW_SCENE) && m <= PRIME_NUMBER);
+            || (self.has(MAW_SCENE) && m <= PRIME_NUMBER)
+            || (self.has(SENT) && m != SACRIFICE)
+            || ((self.has(CETUS_DOWN) || self.has(CONFLUX)) && m != SOMBER_DREAMS)
+            || (self.has(CETUS_DOWN) && self.has(CONFLUX));
         if bad {
             return Err("Invalid Rhapsodies of Vana'diel record".into());
         }
@@ -774,7 +836,8 @@ impl Record {
             .try_into()
             .map_err(|_| "Invalid Rhapsodies of Vana'diel record extent")?;
         if &b[..4] != MAGIC
-            || u64::from_le_bytes(b[4..12].try_into().unwrap()) != identity()
+            || ![identity(), identity_v1()]
+                .contains(&u64::from_le_bytes(b[4..12].try_into().unwrap()))
             || b[15] != 0
         {
             return Err("Invalid Rhapsodies of Vana'diel record rules/header".into());
@@ -854,6 +917,33 @@ impl Record {
                 }
                 let haze = i32::from(cx.wotg >= wotg::FATE_IN_HAZE);
                 Beat::event(zone, 183, params(&[haze, haze]))
+            }
+            // Eddies of Despair I: the arrival the Confluence's 64 carried
+            // the character to (its update reply's value as the eighth
+            // parameter).
+            EDDIES_OF_DESPAIR if zone == ESCHA_ZITAH => Beat::event(zone, 1, eighth(2 * cx.lion())),
+            SACRIFICE if zone == GRAUBERG_S && self.has(SENT) => Beat::event(zone, 47, None),
+            SACRIFICE
+                if zone == WALK_OF_ECHOES && cx.wotg < wotg::FATE_IN_HAZE && cx.present(m) =>
+            {
+                return Some(Beat::event(zone, 26, None));
+            }
+            SOMBER_DREAMS
+                if zone == WALK_OF_ECHOES
+                    && from == Some(GRAUBERG_S)
+                    && self.has(CONFLUX)
+                    && cx.present(m) =>
+            {
+                let maiden = if cx.wotg > wotg::MAIDEN_OF_THE_DUSK {
+                    3
+                } else {
+                    0
+                };
+                let log = self.complete(keys);
+                return Some(Beat {
+                    keeps: Some(1),
+                    ..Beat::event(zone, 28, params(&[maiden])).with(log)
+                });
             }
             _ => return None,
         };
@@ -963,11 +1053,11 @@ impl Record {
                 calls: Some(OPHIOTAURUS),
                 ..Beat::default().with([Log::Called("Ophiotaurus")])
             }),
-            (EDDIES_OF_DESPAIR, QUFIM_ISLAND, UNDULATING_CONFLUENCE) => done(
-                self,
-                keys,
-                Beat::event(zone, 64, eighth(cx.lion())).with([Log::Text(text::ESCHA)]),
-            ),
+            // The mission completes on the arrival in Escha - Zi'Tah.
+            (EDDIES_OF_DESPAIR, QUFIM_ISLAND, UNDULATING_CONFLUENCE) => Some(Beat {
+                to: crate::level99_areas::way_into(QUFIM_ISLAND, ESCHA_ZITAH),
+                ..Beat::event(zone, 64, eighth(cx.lion()))
+            }),
             (LAND_AFTER_TIME, z, a) if telepoint(z, a).is_some() => {
                 let t = telepoint(z, a)?;
                 let rank6 = cx.rank >= 6;
@@ -1056,6 +1146,38 @@ impl Record {
                 let will = i32::from(cx.wotg > wotg::THE_WILL_OF_THE_WORLD);
                 done(self, keys, Beat::whitegate(169, params(&[0, will])))
             }
+            (SACRIFICE, WALK_OF_ECHOES, ORNATE_DOOR) if !self.has(SENT) => {
+                if !cx.present(m) {
+                    return Some(Beat::page(zone, text::NOT_YET));
+                }
+                self.flags |= SENT;
+                Some(Beat {
+                    to: Some(crate::level99_areas::sacrifice_index()),
+                    ..Beat::event(zone, 27, params(&[0, 0, 0, 3000]))
+                })
+            }
+            (SOMBER_DREAMS, GRAUBERG_S, QM_CETUS) => {
+                if self.has(CETUS_DOWN) {
+                    self.flags = (self.flags & !CETUS_DOWN) | CONFLUX;
+                    Some(Beat::event(zone, 48, None))
+                } else if self.has(CONFLUX) {
+                    None
+                } else {
+                    Some(Beat {
+                        zone,
+                        calls: Some(CETUS),
+                        ..Beat::default().with([Log::Text(text::CETUS_FIRST), Log::Called("Cetus")])
+                    })
+                }
+            }
+            (SOMBER_DREAMS, GRAUBERG_S, QM_CONFLUX) if self.has(CONFLUX) => Some(Beat {
+                keeps: Some(99),
+                to: crate::level99_areas::way_into(GRAUBERG_S, WALK_OF_ECHOES),
+                ..Beat::event(zone, 49, params(&[89, 23, 2964, 0, 0, 6_881_300]))
+            }),
+            (OF_LIGHT_AND_DARKNESS, NORG, OAKEN_DOOR) => {
+                done(self, keys, Beat::event(zone, 285, None))
+            }
             (CAUTERIZE, z, a) if maw(z, a).is_some() => {
                 if !cx.present(m) {
                     return Some(Beat::page(zone, text::NOT_YET));
@@ -1102,6 +1224,7 @@ impl Record {
         match monster {
             OPHIOTAURUS => self.mission == LIONS_ROAR,
             SIREN => self.mission == LOST_AVATAR && !self.has(SIREN_DOWN),
+            CETUS => self.mission == SOMBER_DREAMS && !self.has(CETUS_DOWN) && !self.has(CONFLUX),
             _ => false,
         }
     }
@@ -1116,6 +1239,10 @@ impl Record {
                 let mut log = vec![Log::Fallen("Ophiotaurus")];
                 log.extend(self.complete(keys));
                 log
+            }
+            CETUS => {
+                self.flags |= CETUS_DOWN;
+                vec![Log::Fallen("Cetus")]
             }
             _ => {
                 self.flags |= SIREN_DOWN;
@@ -1147,6 +1274,11 @@ pub fn markers(zone: u16) -> Vec<(u32, &'static str, Vec3)> {
         )),
         SEA_SERPENT_GROTTO => out.push((GROTTO_QM, "???", GROTTO_QM_AT)),
         YUHTUNGA_JUNGLE => out.push((JUNGLE_QM, "???", JUNGLE_QM_AT)),
+        WALK_OF_ECHOES => out.push((ORNATE_DOOR, "Ornate Door", ORNATE_DOOR_AT)),
+        GRAUBERG_S => {
+            out.push((QM_CETUS, "???", QM_CETUS_AT));
+            out.push((QM_CONFLUX, "???", QM_CONFLUX_AT));
+        }
         _ => {}
     }
     out.extend(
@@ -1219,7 +1351,7 @@ pub fn journal(r: Record) -> Option<(String, String)> {
             "Speak with {} in {town}, then examine the Oaken Door in Norg.",
             man[3]
         ),
-        FLAMES_OF_PRAYER | WHAT_LIES_BEYOND | VOLTO_OSCURO | RING_MY_BELL => {
+        FLAMES_OF_PRAYER | WHAT_LIES_BEYOND | VOLTO_OSCURO | RING_MY_BELL | OF_LIGHT_AND_DARKNESS => {
             "Examine the Oaken Door in Norg.".to_owned()
         }
         PATH_UNTRAVELED | LAND_AFTER_TIME => "Examine a Shattered Telepoint in Konschtat Highlands, La Theine Plateau or Tahrongi Canyon.".to_owned(),
@@ -1241,8 +1373,10 @@ pub fn journal(r: Record) -> Option<(String, String)> {
         FROM_THE_RUINS => "Visit the Imperial Whitegate in Aht Urhgan Whitegate.".to_owned(),
         CAUTERIZE => "Search beside the Cavernous Maw of Batallia Downs, Rolanberry Fields or Sauromugue Champaign.".to_owned(),
         GANGED_UP_ON => "Travel to Southern San d'Oria [S].".to_owned(),
+        SACRIFICE => "Enter the Walk of Echoes through the Veridical Conflux of Grauberg [S] and examine the Ornate Door.".to_owned(),
+        SOMBER_DREAMS => "Search beside the Veridical Conflux of Grauberg [S].".to_owned(),
         _ => format!(
-            "{} is not in this world yet (it takes place in the Walk of Echoes): the line stops here.",
+            "{} is not carried yet: the line stops here.",
             MISSIONS[usize::from(STOP)]
         ),
     };
@@ -1303,6 +1437,14 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (SHROUDED_MAW, 12, [0; 8]),
         (SOUTHERN_SAN_DORIA_S, 183, [0; 8]),
         (SOUTHERN_SAN_DORIA_S, 185, [0; 8]),
+        (ESCHA_ZITAH, 1, eighth(2).unwrap()),
+        (WALK_OF_ECHOES, 26, [0; 8]),
+        (WALK_OF_ECHOES, 27, p(&[0, 0, 0, 3000])),
+        (GRAUBERG_S, 47, [0; 8]),
+        (GRAUBERG_S, 48, [0; 8]),
+        (GRAUBERG_S, 49, p(&[89, 23, 2964, 0, 0, 6_881_300])),
+        (WALK_OF_ECHOES, 28, [0; 8]),
+        (NORG, 285, [0; 8]),
     ]);
     out.extend(
         TELEPOINTS
@@ -1405,6 +1547,19 @@ mod tests {
         assert!(r.defeated(&mut k, OPHIOTAURUS).is_empty());
         let b = r.talk(&mut k, q.0, q.1, cx, false).unwrap();
         assert_eq!((b.event, b.params.unwrap()[7]), (64, 1));
+        // 64 carries the character to Escha - Zi'Tah, whose arrival plays 1
+        // and completes 1-10.
+        assert_eq!(
+            b.to,
+            crate::level99_areas::way_into(QUFIM_ISLAND, ESCHA_ZITAH)
+        );
+        assert!(b.log.is_empty() && r.mission() == EDDIES_OF_DESPAIR);
+        assert!(r.arrive(&mut k, QUFIM_ISLAND, None, cx).is_none());
+        let b = r
+            .arrive(&mut k, ESCHA_ZITAH, Some(QUFIM_ISLAND), cx)
+            .unwrap();
+        assert_eq!((b.event, b.params.unwrap()[7]), (1, 2));
+        assert!(b.log.contains(&Log::Completed(EDDIES_OF_DESPAIR)));
         // 1-11 below rank 6: blocked, and What Lies Beyond says so.
         let rank5 = Context { rank: 5, ..cx };
         let t = TELEPOINTS[2];
@@ -1540,6 +1695,80 @@ mod tests {
             (b.event, b.params.unwrap()[..2].to_vec()),
             (183, vec![1, 1])
         );
+        assert_eq!(r.mission(), SACRIFICE);
+        // 2-17: the Walk of Echoes' arrival plays 26 before Fate in Haze;
+        // the Ornate Door plays 27 and sends the character to Grauberg [S],
+        // whose arrival plays 47.
+        let early = Context { wotg: 10, ..cx };
+        assert_eq!(
+            r.arrive(&mut k, WALK_OF_ECHOES, Some(GRAUBERG_S), early)
+                .unwrap()
+                .event,
+            26
+        );
+        assert!(r
+            .arrive(&mut k, WALK_OF_ECHOES, Some(GRAUBERG_S), cx)
+            .is_none());
+        assert!(r.arrive(&mut k, GRAUBERG_S, None, cx).is_none());
+        let gone = Context { wotg: 51, ..cx };
+        assert_eq!(
+            r.talk(&mut k, WALK_OF_ECHOES, ORNATE_DOOR, gone, false)
+                .unwrap()
+                .page,
+            Some(text::NOT_YET)
+        );
+        let b = r
+            .talk(&mut k, WALK_OF_ECHOES, ORNATE_DOOR, cx, false)
+            .unwrap();
+        assert_eq!((b.event, b.params.unwrap()[3]), (27, 3000));
+        assert_eq!(b.to, Some(crate::level99_areas::sacrifice_index()));
+        assert_eq!((b.keeps, r.mission()), (None, SACRIFICE));
+        assert!(r
+            .talk(&mut k, WALK_OF_ECHOES, ORNATE_DOOR, cx, false)
+            .is_none());
+        r.validate().unwrap();
+        assert_eq!(Record::decode(&r.encode()).unwrap(), r);
+        let b = r
+            .arrive(&mut k, GRAUBERG_S, Some(WALK_OF_ECHOES), cx)
+            .unwrap();
+        assert_eq!(b.event, 47);
+        assert_eq!(r.mission(), SOMBER_DREAMS);
+        // 2-18: the ??? calls Cetus; after its fall 48; the second ??? 49,
+        // whose 99 carries the character into the Walk of Echoes; its
+        // arrival from Grauberg [S] plays 28 on the answer 1.
+        assert!(r.talk(&mut k, GRAUBERG_S, QM_CONFLUX, cx, false).is_none());
+        let b = r.talk(&mut k, GRAUBERG_S, QM_CETUS, cx, false).unwrap();
+        assert_eq!((b.event, b.calls), (0, Some(CETUS)));
+        assert!(r.wants(CETUS) && !r.wants(SIREN));
+        assert_eq!(r.defeated(&mut k, CETUS), vec![Log::Fallen("Cetus")]);
+        assert!(!r.wants(CETUS));
+        assert_eq!(
+            r.talk(&mut k, GRAUBERG_S, QM_CETUS, cx, false)
+                .unwrap()
+                .event,
+            48
+        );
+        assert!(r.talk(&mut k, GRAUBERG_S, QM_CETUS, cx, false).is_none());
+        let b = r.talk(&mut k, GRAUBERG_S, QM_CONFLUX, cx, false).unwrap();
+        assert_eq!((b.event, b.keeps), (49, Some(99)));
+        assert_eq!(
+            b.to,
+            crate::level99_areas::way_into(GRAUBERG_S, WALK_OF_ECHOES)
+        );
+        r.validate().unwrap();
+        assert!(r
+            .arrive(&mut k, WALK_OF_ECHOES, Some(QUFIM_ISLAND), cx)
+            .is_none());
+        let b = r
+            .arrive(&mut k, WALK_OF_ECHOES, Some(GRAUBERG_S), cx)
+            .unwrap();
+        assert_eq!((b.event, b.keeps, b.params.unwrap()[0]), (28, Some(1), 0));
+        assert_eq!(r.mission(), OF_LIGHT_AND_DARKNESS);
+        // 2-19: the Oaken Door, 285.
+        assert_eq!(
+            r.talk(&mut k, NORG, OAKEN_DOOR, cx, false).unwrap().event,
+            285
+        );
         assert_eq!(r.mission(), STOP);
         r.validate().unwrap();
         assert!(journal(r).unwrap().1.contains("stops here"));
@@ -1616,12 +1845,16 @@ mod tests {
             flags: SIREN_DOWN,
         };
         assert_eq!(Record::decode(&r.encode()).unwrap(), r);
+        // A record of the builds that stopped at Sacrifice is read.
+        let mut old = r.encode();
+        old[4..12].copy_from_slice(&identity_v1().to_le_bytes());
+        assert_eq!(Record::decode(&old).unwrap(), r);
         for (at, value) in [
             (12, STOP + 1),
+            (14, 0x80),
             (12, UNCERTAIN_DESTINATIONS),
             (13, 3),
             (13, 0),
-            (14, 0x10),
             (14, BLOCKED),
             (14, SHOWN),
             (14, MAW_SCENE),

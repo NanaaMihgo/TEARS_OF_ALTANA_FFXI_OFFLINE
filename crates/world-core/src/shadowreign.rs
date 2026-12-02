@@ -644,7 +644,8 @@ mod tests {
     fn every_catalog_past_area_has_a_present_side() {
         for l in crate::landscapes::VERIFIED
             .iter()
-            .filter(|l| is_past(l.area))
+            // The Walk of Echoes is a past area with no present side.
+            .filter(|l| is_past(l.area) && l.area != crate::landscapes::WALK_OF_ECHOES)
         {
             let present = present_of(l.area).unwrap();
             assert!(!is_past(present));

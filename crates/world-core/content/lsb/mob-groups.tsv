@@ -4615,3 +4615,76 @@
 188	Vanguard_Tinkerer_Large	7256	300	0	0	-	-	-	4000	Vanguard_Tinkerer
 188	Vanguard_Welldigger	4199	300	0	0	-	-	-	4000	Vanguard Welldigger
 188	Vanguard_Welldigger_Large	7245	300	0	0	-	-	-	4000	Vanguard_Welldigger
+# Field spawn revision 27: zones 288 (Escha - Zi'Tah), 289 (Escha - Ru'Aun) and 291 (Reisenjima) added by the same extractor, appended
+# after every earlier row (unchanged; a row LandSandBoat shares keeps its
+# earlier row).
+288	Eschan_Bugard	5637	300	0	0	-	-	-	0	Eschan Bugard
+288	Eschan_Coeurl	5349	300	0	0	-	-	-	0	Eschan Coeurl
+288	Eschan_Corse	6482	300	0	0	-	-	-	0	Eschan Corse
+288	Eschan_Crawler	6317	300	0	0	-	-	-	0	Eschan Crawler
+288	Eschan_Dhalmel	5350	300	0	0	-	-	-	0	Eschan Dhalmel
+288	Eschan_Goobbue	5540	300	0	0	-	-	-	0	Eschan Goobbue
+288	Eschan_Mosquito	5543	300	0	0	-	-	-	0	Eschan Mosquito
+288	Eschan_Obdella	6406	300	0	0	-	-	-	0	Eschan Obdella
+288	Eschan_Opo-Opo	4849	180	0	0	-	-	-	0	Eschan Opo-Opo
+288	Eschan_Puk	4848	180	0	0	-	-	-	0	Eschan Puk
+288	Eschan_Shadow_Dragon	5541	300	0	0	-	-	-	0	Eschan Shadow Dragon
+288	Eschan_Snapweed	4652	300	0	0	-	-	-	0	Eschan Snapweed
+288	Eschan_Sorcerer	6569	300	0	0	-	-	-	0	Eschan Sorcerer
+288	Eschan_Tarichuk	5542	300	0	0	-	-	-	0	Eschan Tarichuk
+288	Eschan_Vulture	6446	300	0	0	-	-	-	0	Eschan Vulture
+288	Eschan_Warrior	6553	300	0	0	-	-	-	0	Eschan Warrior
+288	Eschan_Wasp	5539	300	0	0	-	-	-	0	Eschan Wasp
+288	Eschan_Weapon	6591	300	0	0	-	-	-	0	Eschan Weapon
+288	Eschan_Worm	5538	300	0	0	-	-	-	0	Eschan Worm
+288	Eschan_Yztarg	5365	300	0	0	-	-	-	0	Eschan Yztarg
+289	Eschan_Amoeban	5622	180	0	0	-	-	-	0	Eschan Amoeban
+289	Eschan_Clionid	5623	180	0	0	-	-	-	0	Eschan Clionid
+289	Eschan_Euvhi	5630	180	0	0	-	-	-	0	Eschan Euvhi
+289	Eschan_Ghrah	5627	180	0	0	-	-	-	0	Eschan Ghrah
+289	Eschan_Hpemde	5629	180	0	0	-	-	-	0	Eschan Hpemde
+289	Eschan_Limule	5620	180	0	0	-	-	-	0	Eschan Limule
+289	Eschan_Murex	5621	180	0	0	-	-	-	0	Eschan Murex
+289	Eschan_Phuabo	5626	180	0	0	-	-	-	0	Eschan Phuabo
+289	Eschan_Porxie	5632	180	0	0	-	-	-	0	Eschan Porxie
+289	Eschan_Xzomit	5628	180	0	0	-	-	-	0	Eschan Xzomit
+289	Eschan_Yovra	5624	180	0	0	-	-	-	0	Eschan Yovra
+289	Eschan_Zdei	5625	180	0	0	-	-	-	0	Eschan Zdei
+289	Ilaern_blm	6221	180	0	0	-	-	-	0	Ilaern blm
+289	Ilaern_brd	6227	180	0	0	-	-	-	0	Ilaern brd
+289	Ilaern_bst	6226	180	0	0	-	-	-	0	Ilaern bst
+289	Ilaern_drg	6231	180	0	0	-	-	-	0	Ilaern drg
+289	Ilaern_drk	6225	180	0	0	-	-	-	0	Ilaern drk
+289	Ilaern_mnk	6219	180	0	0	-	-	-	0	Ilaern mnk
+289	Ilaern_nin	6230	180	0	0	-	-	-	0	Ilaern nin
+289	Ilaern_pld	6224	180	0	0	-	-	-	0	Ilaern pld
+289	Ilaern_rdm	6222	180	0	0	-	-	-	0	Ilaern rdm
+289	Ilaern_rng	6228	180	0	0	-	-	-	0	Ilaern rng
+289	Ilaern_sam	6229	180	0	0	-	-	-	0	Ilaern sam
+289	Ilaern_smn	6232	180	0	0	-	-	-	0	Ilaern smn
+289	Ilaern_thf	6223	180	0	0	-	-	-	0	Ilaern thf
+289	Ilaern_war	6218	180	0	0	-	-	-	0	Ilaern war
+289	Ilaern_whm	6220	180	0	0	-	-	-	0	Ilaern whm
+291	Agitated_Chapuli	5368	180	0	0	-	-	-	0	Agitated Chapuli
+291	Arboreal_Chigoe	5385	180	0	0	-	-	-	0	Arboreal Chigoe
+291	Asphyxiating_Cyhiraeth	5380	180	1	0	-	-	-	0	Asphyxiating Cyhiraeth
+291	Devouring_Mosquito	5369	180	0	0	-	-	-	0	Devouring Mosquito
+291	Glowering_Ladybug	5387	180	0	0	-	-	-	0	Glowering Ladybug
+291	Ignoble_Skeleton	5384	180	1	0	-	-	-	0	Ignoble Skeleton
+291	Indomitable_Faaz	5370	180	0	0	-	-	-	0	Indomitable Faaz
+291	Jeering_Pixie	5383	180	0	0	-	-	-	0	Jeering Pixie
+291	Lentic_Toad	5373	180	0	0	-	-	-	0	Lentic Toad
+291	Lucani	5386	180	1	0	-	-	-	0	Lucani
+291	Macabre_Skeleton	5377	180	1	0	-	-	-	0	Macabre Skeleton
+291	Obstreperous_Panopt	5367	180	0	0	-	-	-	0	Obstreperous Panopt
+291	Officious_Unseelie	5376	180	0	0	-	-	-	0	Officious Unseelie
+291	Perfervid_Naraka	5378	180	1	0	-	-	-	0	Perfervid Naraka
+291	Porxie	5379	180	0	0	-	-	-	0	Porxie
+291	Quarrelsome_Hippogryph	5382	180	0	0	-	-	-	0	Quarrelsome Hippogryph
+291	Rampaging_Beetle	5372	180	1	0	-	-	-	0	Rampaging Beetle
+291	Snaggletoothed_Tiger	5366	180	0	0	-	-	-	0	Snaggletoothed Tiger
+291	Territorial_Mantis	5371	180	0	0	-	-	-	0	Territorial Mantis
+291	Thunder_Elemental_R	5381	180	4	0	-	-	-	0	Thunder_Elemental
+291	Wanton_Danaid	5388	180	0	0	-	-	-	0	Wanton Danaid
+291	Water_Elemental_R	5374	180	4	0	-	-	-	0	Water_Elemental
+291	Wretched_Poroggo	5375	180	0	0	-	-	-	0	Wretched Poroggo

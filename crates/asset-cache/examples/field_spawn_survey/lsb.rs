@@ -179,8 +179,10 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// Revision 26: Abyssea - Konschtat, Tahrongi, La Theine, Attohwa, Altepa
 /// and Grauberg again, for the species whose looks convert now (the
 /// monsters whose drops call the ???' notorious monsters,
-/// `world_core::abyssea_nms`), every earlier row kept.
-pub const REVISION_ZONES: &[u16] = &[15, 45, 132, 215, 218, 254];
+/// `world_core::abyssea_nms`), every earlier row kept. Revision 27: the
+/// level-99 areas Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima (new in the
+/// catalog; `world_core::level99_areas`).
+pub const REVISION_ZONES: &[u16] = &[288, 289, 291];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

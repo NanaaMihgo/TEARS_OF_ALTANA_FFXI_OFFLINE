@@ -156,6 +156,11 @@ pub enum Network {
     /// Limbus's passages between Al'Taieu and Apollyon (`crate::limbus`;
     /// index: the passage's row of `limbus::passages`).
     Limbus,
+    /// The ways into and out of the level-99 areas (`crate::level99_areas`;
+    /// index: the way's row of `level99_areas::ways`, then the mission
+    /// points of `level99_areas::points`). Their sites are markers, not
+    /// warp sites: each plays its own event or goes at once.
+    Level99,
 }
 
 /// re816: Onward to Adoulin's passage key index (Lower Jeuno's Waypoint to
@@ -912,6 +917,25 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // The level-99 areas' ways and mission points (`crate::level99_areas`).
+    let level99 = crate::level99_areas::ways()
+        .iter()
+        .map(|w| w.arrival)
+        .chain(crate::level99_areas::points().iter().map(|(_, p)| *p));
+    for (i, arrival) in level99.enumerate() {
+        let i = u8::try_from(i).map_err(|_| "level99 table")?;
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Level99,
+                index: i,
+            },
+            label: zone_label(arrival.zone),
+            arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,
@@ -1157,7 +1181,8 @@ impl Book {
             | Network::Abyssea
             | Network::Waypoint
             | Network::Dynamis
-            | Network::Limbus => false,
+            | Network::Limbus
+            | Network::Level99 => false,
         }
     }
     /// Register a destination; `true` when it was new. Only a destination of
@@ -1174,7 +1199,8 @@ impl Book {
             | Network::Abyssea
             | Network::Waypoint
             | Network::Dynamis
-            | Network::Limbus => return false,
+            | Network::Limbus
+            | Network::Level99 => return false,
         }
         true
     }
@@ -1203,7 +1229,8 @@ impl Book {
             | Network::Abyssea
             | Network::Waypoint
             | Network::Dynamis
-            | Network::Limbus => 0,
+            | Network::Limbus
+            | Network::Level99 => 0,
         }
     }
     /// Registrations only grow: a later record holds every earlier one.
@@ -1546,12 +1573,18 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
                 .iter()
                 .find(|p| p.id == site.id)
                 .map_or("", |p| p.page()),
+            (Network::Level99, _) => "",
         }
         .replace('\n', " "),
     );
     if !matches!(
         network,
-        Network::Maw | Network::Abyssea | Network::Waypoint | Network::Dynamis | Network::Limbus
+        Network::Maw
+            | Network::Abyssea
+            | Network::Waypoint
+            | Network::Dynamis
+            | Network::Limbus
+            | Network::Level99
     ) {
         lines.push(format!(
             "{} | {} gil on hand",

@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 26: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 27: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -248,8 +248,12 @@ pub struct Spawn {
 /// six Abyssea areas whose looks convert now (Abyssea - Konschtat,
 /// Tahrongi, La Theine, Attohwa, Altepa and Grauberg; the monsters whose
 /// drops call the ???' notorious monsters, `crate::abyssea_nms`; their
-/// populations grow).
-pub const REVISION: u8 = 26;
+/// populations grow). 27: the level-99 areas Escha - Zi'Tah, Escha -
+/// Ru'Aun and Reisenjima (`crate::level99_areas`; new in the catalog without
+/// monsters); LandSandBoat's levels (50 to 126) are bound at 75 as every
+/// field spawn's, and those of 70 and above follow a character past 75
+/// (`crate::post75::scaled_level`).
+pub const REVISION: u8 = 27;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1151,6 +1155,39 @@ mod quest_spawn_tests {
             && !s.name.ends_with("Icon")
             && !s.name.ends_with("Statue")
             && !s.name.ends_with("Prototype")));
+    }
+
+    /// Revision 27 gives the level-99 areas Escha - Zi'Tah, Escha - Ru'Aun
+    /// and Reisenjima their LandSandBoat spawns, at their levels bound at 75;
+    /// no other zone gains a row.
+    #[test]
+    fn revision_twenty_seven_populates_the_level99_areas() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 27).collect();
+        let zones = [288u16, 289, 291];
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!(zones.map(by_zone), [288, 156, 297]);
+        assert_eq!(zones.map(by_zone).iter().sum::<usize>(), rows.len());
+        for zone in zones {
+            assert!(crate::level99_areas::is_level99(zone));
+            assert_eq!(zone_spawns(zone).count(), by_zone(zone), "{zone}");
+            assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        // LandSandBoat's levels (50 to 126), bound at 75: Escha - Zi'Tah's
+        // lower bands keep theirs.
+        assert!(rows.iter().all(|s| (50..=75).contains(&s.level)));
+        assert_eq!(rows.iter().filter(|s| s.level < 75).count(), 119);
+        assert!(rows.iter().all(|s| s.zone != 289 || s.level == 75));
+        // Reisenjima's elementals come out in their weather only.
+        assert_eq!(
+            rows.iter()
+                .filter(|s| matches!(s.condition, Condition::Weather(_)))
+                .count(),
+            13
+        );
     }
 
     #[test]

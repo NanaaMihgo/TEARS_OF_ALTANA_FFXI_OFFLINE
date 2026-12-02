@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 226 areas from the original data with their zone lines,
+- **World.** 231 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -74,7 +74,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
   to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
   Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
-  4-2-4, Rhapsodies of Vana'diel to 2-16, Coalition Assignments,
+  4-2-4, Rhapsodies of Vana'diel to 2-19, Coalition Assignments,
   Abyssea's first nine areas, the limit
   breaks, the Crystal War quests, A Crystalline Prophecy's first
   nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
@@ -309,16 +309,26 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Snow play its scene and pay 3,000 to 50,000 gil. The key items are the
   retail ones, in the quest log. Every scene plays its original event in
   its own zone. Not played.
-  Rhapsodies of Vana'diel plays 1-1 to 2-16 (LandSandBoat's scripts) and
-  stops at 2-17, Sacrifice: its steps (and 2-18's) are in the Walk of
-  Echoes, which is not built. It begins on arriving in a nation town at
-  level 3 and takes the Selbina or the Mhaura path. Every scene plays its
-  original event in its own zone, Whitegate's (165 to 169) from its second
-  event table, except these, which are engine lines: the Shattered
-  Telepoints' The Path Untraveled scenes (they repeat their question on
-  the default answer), and Eddies of Despair I's arrival in Escha -
-  Zi'Tah, which is not in the catalog (the mission completes as the
-  Undulating Confluence's scene ends). The Beginning's answer sends the
+  Rhapsodies of Vana'diel plays 1-1 to 2-19 (LandSandBoat's scripts) and
+  stops at 2-20, Temporary Farewells (current, not carried yet). It
+  begins on arriving in a nation town at level 3 and takes the Selbina or
+  the Mhaura path. Every scene plays its original event in its own zone,
+  Whitegate's (165 to 169) from its second event table, except the
+  Shattered Telepoints' The Path Untraveled scenes, which are engine lines
+  (they repeat their question on the default answer). Eddies of Despair
+  I's 64 carries the character to Escha - Zi'Tah, whose arrival scene (1)
+  completes the mission. Sacrifice (2-17) is played in the Walk of Echoes,
+  entered through Grauberg [S]'s Veridical Conflux (an engine choice:
+  LandSandBoat scripts no way in for it): the arrival plays 26 before
+  Wings of the Goddess's Fate in Haze, the Ornate Door's 27 carries the
+  character to Grauberg [S], whose arrival plays 47. Somber Dreams (2-18):
+  Grauberg [S]'s ??? calls Cetus (a quest monster at LandSandBoat's spot,
+  level 75 for its placeholder 150, fought unseen: no export converts its
+  look, 2929), then plays 48; the second ??? plays 49, whose answer 99
+  carries the character into the Walk of Echoes, where 28 completes it. Of
+  Light and Darkness (2-19) is the Oaken Door's 285. Not checked: A
+  Forbidden Reunion and Champion of the Dawn (the engine has neither
+  quest); not given: Somber Dreams' title. The Beginning's answer sends the
   character to Norg's Home Point (LandSandBoat: Norg's own entry). Set
   Free's three Clumps of Bee Pollen (La Theine's and Konschtat's Huge
   Wasps) or Mandragora Dewdrops (Tahrongi's Pygmaioi) are handed over by
@@ -504,7 +514,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   passage from Kamihr Drifts' Alpine Trail, which its arrival scene
   carries the character back down; `viewer --check-areas` passes it over
   a staged catalog, no full build has checked it yet and it has not been
-  played.
+  played. The level-99 areas Escha - Zi'Tah, Escha - Ru'Aun, Reisenjima
+  and the Walk of Echoes are in the catalog (`world_core::level99_areas`,
+  see Endgame) with their field monsters (field spawn revision 27; none
+  in the Walk of Echoes) and no people; `viewer --check-areas` passes them
+  over a staged catalog, no full build has checked them yet and they have
+  not been played.
   Not built yet: the later Adoulin frontier, the ferries and airships.
 - **Jobs.** The jobs are complete to the level-75 kit. Of the spells
   learned from level 76 to 99, those of a family the engine already has
@@ -678,9 +693,41 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   five area quests (Story). Saves made in those six areas are grown at
   start-up. The survey left 359 of their LandSandBoat spawns out for want
   of a converted look and 22 for want of owned floor.
+  Field spawn revision 27 gives the level-99 areas their LandSandBoat
+  spawns, by the same survey (no earlier row changes): 288 in Escha -
+  Zi'Tah (the survey's bound), 156 in Escha - Ru'Aun and 297 in Reisenjima
+  (13 of them its Thunder and Water Elementals, out in their weather),
+  with eighteen new looks. LandSandBoat's levels (50 to 126) are bound at
+  75, the convention of every field spawn; those of 70 and above rise
+  with a character past 75 (`world_core::post75::scaled_level`), so Escha
+  - Zi'Tah's lower bands (50 to 69) keep their levels. Saves made in those
+  areas are grown at start-up. Left out: 188 spawns whose LandSandBoat id
+  has no owned entity row (most of Escha - Ru'Aun's: newer than this
+  client), 8 for want of owned floor; their drop lists are not carried.
 - **Endgame.** The level-75 endgame (Dynamis, Limbus, Sky, Sea, Einherjar,
   Salvage) and the level-99 endgame (item levels, Escha, Ambuscade) are
-  mostly missing. Dynamis (`world_core::dynamis`, LandSandBoat's
+  mostly missing. The level-99 areas (`world_core::level99_areas`;
+  LandSandBoat's Confluence and Veridical Conflux scripts as a behaviour
+  reference, their places and arrivals as data; not played): Qufim
+  Island's Undulating Confluence (65, once Rhapsodies of Vana'diel has
+  reached Set Free) leads to Escha - Zi'Tah and Misareaux Coast's (14) to
+  Escha - Ru'Aun; each area's own Confluence (4, 1) leads back; only the
+  answer that takes the way carries the character. The Walk of Echoes'
+  Veridical Conflux (3, answer 99) leads to Grauberg [S]; Grauberg [S]'s
+  Veridical Conflux leads in at once (an engine choice: LandSandBoat
+  scripts no way into the Walk of Echoes outside missions). LandSandBoat
+  scripts no way into Reisenjima at all: here a Shattered Telepoint
+  (Konschtat Highlands, La Theine Plateau, Tahrongi Canyon) carries a
+  character there once A Land After Time is done, and its Ethereal
+  Ingress #1 back to La Theine Plateau's telepoint (engine choices). The
+  Walk's other Veridical Conflux (toward Xarcabard [S]) stands in a part
+  of the area its arrival does not walk to and is not placed. Not served:
+  the Eschan Portals and the other Ethereal Ingresses (a portal network
+  whose destinations are the client event's own, event 9100, not
+  LandSandBoat's data, paid in Escha Silt, which the engine does not
+  have), the Geas Fete notorious monsters and their pop items, the
+  Ethereal and Eschan Droplets, Vorseals and the Escha sparks and silt
+  exchanges. Dynamis (`world_core::dynamis`, LandSandBoat's
   `globals/dynamis.lua` as a behaviour reference, its entry, exit and time
   tables as data; not played):
   - Entry follows LandSandBoat's Prismatic Hourglass flow (a key item

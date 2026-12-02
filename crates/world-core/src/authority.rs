@@ -72,6 +72,8 @@ mod amk_actions;
 // A Shantotto Ascension (`crate::asa`).
 mod asa_actions;
 // Rhapsodies of Vana'diel (`crate::rov`).
+/// The level-99 areas' ways (`crate::level99_areas`).
+mod level99_actions;
 mod rov_actions;
 #[cfg(test)]
 mod town_vendor_tests;
@@ -9916,6 +9918,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
                 Network::Dynamis => 12,
                 // Limbus's passages.
                 Network::Limbus => 14,
+                // The level-99 areas' ways.
+                Network::Level99 => 15,
             },
             key.index,
         ),
@@ -9959,6 +9963,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         7 => Network::Waypoint,
         12 => Network::Dynamis,
         14 => Network::Limbus,
+        15 => Network::Level99,
         13 if crate::dynamis::ACTIONS.contains(&index) => return Ok(Choice::Dynamis(index)),
         // re810: and the atma and Lunar Abyssite rows (`abyssea_atma`).
         6 if crate::abyssea::ACTIONS.contains(&index) || crate::abyssea_atma::action(index) => {
@@ -11245,6 +11250,9 @@ impl Authority {
             .chain(asa_actions::markers(&collision, zone))
             // Rhapsodies of Vana'diel's door, telepoints, Confluence and ???.
             .chain(rov_actions::markers(&collision, zone))
+            // The level-99 areas' Confluences, Veridical Confluxes and
+            // Ethereal Ingress (`crate::level99_areas`).
+            .chain(level99_actions::markers(&collision, zone))
             // The Sky's ??? (`crate::sky`).
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
@@ -21503,6 +21511,9 @@ impl Authority {
                         )
                         && sandoria_before == state.sandoria_event.map(|c| c.serial)
                         && rov_actions::talk(state, actor))
+                    // A way into or out of a level-99 area
+                    // (`crate::level99_areas`), unless the line's step took it.
+                    || level99_actions::talk(state, actor)
                     // The Sky's ??? (`crate::sky`).
                     || sky_actions::talk(state, actor)
                     // The Sea's ??? (`crate::sea`).

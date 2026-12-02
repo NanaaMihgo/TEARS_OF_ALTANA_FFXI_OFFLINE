@@ -1166,11 +1166,17 @@ mod town_vendor_owned_tests {
                 rows.push((zone, id, name, Some(at)));
             }
         }
-        for (id, name) in [(r::OPHIOTAURUS, "Ophiotaurus"), (r::SIREN, "Siren")] {
+        for (id, name) in [
+            (r::OPHIOTAURUS, "Ophiotaurus"),
+            (r::SIREN, "Siren"),
+            (r::CETUS, "Cetus"),
+        ] {
             let s = world_core::quest_spawns::spawn(id).unwrap();
             rows.push((s.zone, id, name, Some(s.at)));
         }
-        assert_eq!(rows.len(), 10 + 1 + 3 + 1 + 1 + 1 + 6 + 2);
+        // The Walk of Echoes' Ornate Door and Grauberg [S]'s two ??? (2-17,
+        // 2-18), and Cetus.
+        assert_eq!(rows.len(), 10 + 1 + 3 + 1 + 1 + 1 + 6 + 3 + 3);
         let mut misses = Vec::new();
         for (zone, id, name, at) in rows {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);

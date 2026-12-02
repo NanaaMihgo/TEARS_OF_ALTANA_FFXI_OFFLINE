@@ -1364,6 +1364,9 @@ impl Graph {
             // Limbus: Al'Taieu's Swirling Vortexes into Apollyon and its
             // Radiant Aureoles back.
             .chain(world_core::limbus::reach())
+            // The level-99 areas' Confluences, Veridical Confluxes, telepoints
+            // and Ethereal Ingress.
+            .chain(world_core::level99_areas::reach())
             .filter_map(|(zone, destination)| {
                 let from = world_core::warp_network::scene(zone)?;
                 let to = world_core::warp_network::scene(destination)?;

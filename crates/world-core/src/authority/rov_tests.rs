@@ -231,13 +231,109 @@ fn the_confluence_calls_ophiotaurus() {
     assert_eq!(h.state.rov_called, None);
     assert_eq!(h.state.rov.mission(), r::EDDIES_OF_DESPAIR);
     assert!(lines(&h).contains(&Log::Completed(r::LIONS_ROAR)));
-    // Eddies of Despair I: 64, then the engine line for Escha - Zi'Tah.
+    // Eddies of Despair I: 64 carries the character to Escha - Zi'Tah
+    // whatever the answer; its arrival there completes the mission.
     assert_eq!(
         talk_event(&mut h, r::UNDULATING_CONFLUENCE),
         Some((126, 64))
     );
-    assert!(lines(&h).contains(&Log::Text(r::text::ESCHA)));
-    assert_eq!(h.state.rov.mission(), r::LAND_AFTER_TIME);
+    assert_eq!(h.state.rov.mission(), r::EDDIES_OF_DESPAIR);
+    assert!(event_answer_actions::answer(
+        h.state.as_mut(),
+        126,
+        64,
+        true,
+        0,
+        300
+    ));
+    let warp = h.state.warp_request.unwrap();
+    let d = crate::warp_network::destination(warp.key).unwrap();
+    assert_eq!((d.arrival.zone, warp.fee), (r::ESCHA_ZITAH, 0));
+    let mut escha = at(r::ESCHA_ZITAH, d.arrival.position, r::EDDIES_OF_DESPAIR, 2);
+    assert!(escha.rov_arrival(Some(r::QUFIM_ISLAND)));
+    assert_eq!(escha.state.maw_event.map(|m| (m.0, m.1)), Some((288, 1)));
+    assert_eq!(escha.state.rov.mission(), r::LAND_AFTER_TIME);
+}
+
+/// Sacrifice: the Ornate Door's 27 carries the character to Grauberg [S]
+/// on any answer; Somber Dreams' ??? calls Cetus as a quest monster, and
+/// its conflux ??? carries the character into the Walk of Echoes on 99.
+#[test]
+fn the_walk_of_echoes_carries_the_line_on() {
+    // Lilisette and Cait Sith are present from Wings of the Goddess's
+    // seventh mission.
+    let wings = crate::wotg::Progress::purple_seed(0).unwrap();
+    let at = |zone, spot, m| {
+        let mut h = at(zone, spot, m, 2);
+        h.state.as_mut().wotg = wings;
+        h
+    };
+    let mut h = at(r::WALK_OF_ECHOES, r::ORNATE_DOOR_AT, r::SACRIFICE);
+    assert!(h.state.npcs.iter().any(|n| n.id == r::ORNATE_DOOR));
+    assert_eq!(talk_event(&mut h, r::ORNATE_DOOR), Some((182, 27)));
+    assert!(event_answer_actions::answer(
+        h.state.as_mut(),
+        182,
+        27,
+        true,
+        0,
+        300
+    ));
+    let warp = h.state.warp_request.unwrap();
+    let d = crate::warp_network::destination(warp.key).unwrap();
+    assert_eq!(d.arrival.zone, r::GRAUBERG_S);
+    let mut g = at(r::GRAUBERG_S, d.arrival.position, r::SACRIFICE);
+    g.state.as_mut().rov = h.state.rov;
+    assert!(g.rov_arrival(Some(r::WALK_OF_ECHOES)));
+    assert_eq!(g.state.maw_event.map(|m| m.1), Some(47));
+    assert_eq!(g.state.rov.mission(), r::SOMBER_DREAMS);
+
+    // Cetus, called by the ???, stands as a quest monster.
+    let spot = crate::quest_spawns::spawn(r::CETUS).unwrap().at;
+    let mut g = at(r::GRAUBERG_S, spot, r::SOMBER_DREAMS);
+    assert!(g.state.npcs.iter().any(|n| n.id == r::QM_CETUS));
+    assert_eq!(talk_event(&mut g, r::QM_CETUS), None);
+    assert!(rov_actions::up(&g.state, r::CETUS));
+    rov_actions::defeated(g.state.as_mut(), r::CETUS);
+    assert!(lines(&g).contains(&Log::Fallen("Cetus")));
+    assert_eq!(talk_event(&mut g, r::QM_CETUS), Some((89, 48)));
+    assert_eq!(talk_event(&mut g, r::QM_CONFLUX), Some((89, 49)));
+    assert!(event_answer_actions::answer(
+        g.state.as_mut(),
+        89,
+        49,
+        true,
+        0,
+        300
+    ));
+    assert!(g.state.warp_request.is_none());
+    assert_eq!(talk_event(&mut g, r::QM_CONFLUX), Some((89, 49)));
+    assert!(event_answer_actions::answer(
+        g.state.as_mut(),
+        89,
+        49,
+        true,
+        99,
+        300
+    ));
+    let warp = g.state.warp_request.unwrap();
+    let d = crate::warp_network::destination(warp.key).unwrap();
+    assert_eq!(d.arrival.zone, r::WALK_OF_ECHOES);
+    let mut w = at(r::WALK_OF_ECHOES, d.arrival.position, r::SOMBER_DREAMS);
+    w.state.as_mut().rov = g.state.rov;
+    assert!(w.rov_arrival(Some(r::GRAUBERG_S)));
+    assert_eq!(w.state.maw_event.map(|m| m.1), Some(28));
+    assert_eq!(w.state.rov.mission(), r::OF_LIGHT_AND_DARKNESS);
+    // Another answer brings the step back.
+    assert!(event_answer_actions::answer(
+        w.state.as_mut(),
+        182,
+        28,
+        true,
+        0,
+        300
+    ));
+    assert_eq!(w.state.rov.mission(), r::SOMBER_DREAMS);
 }
 
 /// The Lost Avatar: Siren is called up and stands as a quest monster at

@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 227] = [
+pub const VERIFIED: [Landscape; 231] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1438,6 +1438,33 @@ pub const VERIFIED: [Landscape; 227] = [
         scene: MOUNT_KAMIHR_SCENE,
         source: "ROM/315/102.DAT",
     },
+    // The level-99 areas (`crate::escha`): Escha - Zi'Tah (288, FTABLE
+    // slot 83923, `ROM/332/99.DAT`) and Escha - Ru'Aun (289, `ROM/337/59.DAT`),
+    // entered through the Undulating Confluences of Qufim Island and
+    // Misareaux Coast; Reisenjima (291, `ROM/342/73.DAT`), entered through
+    // the Shattered Telepoints; the Walk of Echoes (182, slot 282,
+    // `ROM5/0/29.DAT`), Rhapsodies of Vana'diel 2-17's. No zone lines;
+    // plain bakes.
+    Landscape {
+        area: ESCHA_ZITAH,
+        scene: ESCHA_ZITAH_SCENE,
+        source: "ROM/332/99.DAT",
+    },
+    Landscape {
+        area: ESCHA_RUAUN,
+        scene: ESCHA_RUAUN_SCENE,
+        source: "ROM/337/59.DAT",
+    },
+    Landscape {
+        area: REISENJIMA,
+        scene: REISENJIMA_SCENE,
+        source: "ROM/342/73.DAT",
+    },
+    Landscape {
+        area: WALK_OF_ECHOES,
+        scene: WALK_OF_ECHOES_SCENE,
+        source: "ROM5/0/29.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1837,6 +1864,16 @@ pub const APOLLYON_SCENE: u64 = 0x3e69bbcdcbc6747f;
 pub const SUMMIT_AREAS: usize = 1;
 pub const MOUNT_KAMIHR: u16 = 282;
 pub const MOUNT_KAMIHR_SCENE: u64 = 0xd4b3088a43197e54;
+/// The level-99 areas (`crate::escha`).
+pub const LEVEL_99_AREAS: usize = 4;
+pub const ESCHA_ZITAH: u16 = 288;
+pub const ESCHA_ZITAH_SCENE: u64 = 0x588945658f098e23;
+pub const ESCHA_RUAUN: u16 = 289;
+pub const ESCHA_RUAUN_SCENE: u64 = 0x3a9ba95dd175dcc1;
+pub const REISENJIMA: u16 = 291;
+pub const REISENJIMA_SCENE: u64 = 0x6fec36ea0abe1989;
+pub const WALK_OF_ECHOES: u16 = 182;
+pub const WALK_OF_ECHOES_SCENE: u64 = 0xe256c07ef5e646c0;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1869,7 +1906,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 227);
+        assert_eq!(VERIFIED.len(), 231);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();
@@ -2272,6 +2309,7 @@ mod tests {
                 + DYNAMIS_AREAS
                 + LIMBUS_AREAS
                 + SUMMIT_AREAS
+                + LEVEL_99_AREAS
         );
         // The Ashu Talif (60, `ROM4/0/13.DAT`) does not parse and is not
         // registered (28E).
