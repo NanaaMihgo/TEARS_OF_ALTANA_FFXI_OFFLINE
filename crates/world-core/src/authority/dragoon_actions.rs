@@ -370,6 +370,77 @@ fn rear_ally(state: &State, target: Target) -> Option<crate::party::Member> {
 }
 
 fn jump(state: &mut State, payment: drg::JumpPayment) -> Result<u16, String> {
+    let attack = if payment.ability == Ability::Jump {
+        125
+    } else {
+        100
+    };
+    strike(state, payment, attack, 1)
+}
+
+/// The gate Spirit and Soul Jump (`crate::post75_abilities`) share with
+/// Jump: on the ground, the melee rules adopted, a hostile target within
+/// 10 m and sight.
+pub(super) fn late_jump_blocker(state: &State) -> Option<&'static str> {
+    if state.dragoon.airborne_remaining() > 0 {
+        return Some("Wait until Super Jump lands");
+    }
+    if !state.tactical.skills.enabled() || !state.party_battle.physical.enabled() {
+        return Some("Adopt shared attributes, melee and skill rules first");
+    }
+    let Some(target) = selected_target(state) else {
+        return Some("Select a hostile target");
+    };
+    if !target_position(state, target)
+        .is_some_and(|p| pet_actions::reaches(state, state.player.position, p, 10.))
+    {
+        return Some("Approach the hostile target and retain sight");
+    }
+    None
+}
+
+/// Spirit or Soul Jump: Jump's strike (no Spirit Surge riders). With a
+/// living wyvern out the attack rises by the ability's power and the TP it
+/// earns is doubled or tripled (LandSandBoat's `useSpiritJump` /
+/// `useSoulJump`); the forced critical hit there has no hook in the jump
+/// strike and is left out.
+pub(super) fn late_jump(
+    state: &mut State,
+    ability: crate::post75_abilities::Ability,
+) -> Result<u16, String> {
+    let target = selected_target(state).ok_or("Jump target disappeared")?;
+    let (scene, population) = pet_actions::scene(state);
+    let pet = state.pets.player();
+    let (attack, tp_times) = if pet.kind() == Some(Kind::Wyvern) && pet.alive() {
+        (
+            100 + u32::from(ability.definition().power),
+            ability.jump_tp_times(),
+        )
+    } else {
+        (100, 1)
+    };
+    strike(
+        state,
+        drg::JumpPayment {
+            ability: Ability::Jump,
+            target,
+            scene,
+            population,
+            surge: false,
+        },
+        attack,
+        tp_times,
+    )
+}
+
+/// A jump's strike: `attack_percent` scales the resolved damage and the TP
+/// earned is taken `tp_times` over.
+fn strike(
+    state: &mut State,
+    payment: drg::JumpPayment,
+    attack_percent: u32,
+    tp_times: u32,
+) -> Result<u16, String> {
     if (payment.scene, payment.population) != pet_actions::scene(state)
         || !target_position(state, payment.target)
             .is_some_and(|p| pet_actions::reaches(state, state.player.position, p, 10.))
@@ -413,14 +484,7 @@ fn jump(state: &mut State, payment: drg::JumpPayment) -> Result<u16, String> {
     );
     let requested = if state.tactical.skills.roll(chance) {
         let base = crate::physical::resolve(source, defender, &mut state.tactical.skills);
-        (u32::from(base)
-            * if payment.ability == Ability::Jump {
-                125
-            } else {
-                100
-            }
-            / 100)
-            .min(u32::from(u16::MAX)) as u16
+        (u32::from(base) * attack_percent / 100).min(u32::from(u16::MAX)) as u16
     } else {
         0
     };
@@ -462,6 +526,7 @@ fn jump(state: &mut State, payment: drg::JumpPayment) -> Result<u16, String> {
     };
     if actual > 0 {
         let delay = state.strike_delay();
+        let tp_before = state.tactical.amount();
         samurai_normal_tp(
             (
                 &mut state.tactical,
@@ -474,6 +539,12 @@ fn jump(state: &mut State, payment: drg::JumpPayment) -> Result<u16, String> {
             delay,
             0,
         );
+        if tp_times > 1 {
+            let earned = state.tactical.amount().saturating_sub(tp_before);
+            state
+                .tactical
+                .weapon_skill_return(earned.saturating_mul(tp_times as u16 - 1));
+        }
         enemy_tp::add(state, payment.target, 100)?;
         if payment.surge && payment.ability == Ability::HighJump {
             let drain = (u32::from(before_tp) * u32::from(actual) / u32::from(target_cap.max(1)))

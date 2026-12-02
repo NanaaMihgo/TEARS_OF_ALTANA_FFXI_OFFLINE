@@ -427,6 +427,8 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
         f.critical_bonus = f
             .critical_bonus
             .saturating_add(gift(m::CRITICAL_HIT_RATE).min(100) as u8)
+            // Blood Rage (`crate::post75_abilities`, LandSandBoat's +20 %).
+            .saturating_add(s.post75_abilities.blood_rage_percent())
             .min(100);
         f.attack = f.attack.saturating_add(gift(m::ATTACK));
         f.defense = f.defense.saturating_add(gift(m::DEFENSE));

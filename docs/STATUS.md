@@ -393,15 +393,28 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   lower tier), and Corsair has Bolter's, Caster's, Tactician's, Allies' and
   Avenger's Rolls with LandSandBoat's powers (movement speed, Fast Cast, TP
   every 3 s, skillchain damage, Counter; no bust penalty, like the older
-  rolls). The rest are missing: most need a status or system the engine
+  rolls). Eight more keep their recasts and effects in one shared record
+  beside the save (the `.ja99` sidecar; a save without it loads with
+  nothing on recast), at LandSandBoat's levels, recasts and powers: Spirit
+  and Soul Jump (Dragoon; Jump's strike on their own recasts, with the
+  wyvern's attack and TP bonus but not its forced critical hit), Enmity
+  Douse (the target's enmity toward you falls to the floor), Manawell (the
+  next spell is free) and Spontaneity (the next spell is instant), both on
+  the main spell path only, Nether Void (the next Drain or Aspir +50 %),
+  Blood Rage (+20 % critical hit rate, 30 s, for you only) and Brazen Rush
+  (+100 % double attack falling 10 every 3 s, under the earned-trait melee
+  rules). The rest are missing: most need a status or system the engine
   lacks (Mana Wall, Impetus, Sacrosanctity, Palisade, Saboteur's potency,
   the new blood pacts LandSandBoat gives no numbers for, Courser's,
   Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
-  others), and a few whose family exists (Spirit and Soul Jump, the wyvern
-  breaths and Steady Wing, Mana Cede, Holy Mist, Tactical Switch, Cooldown,
-  Enmity Douse, Manawell, Spontaneity, Double and Triple Shot, Crooked
-  Cards, Hagakure, Nether Void, Marcato, Blood Rage) wait for their job's
-  saved record to gain room for the recast. Job point gifts apply for the
+  others). Of those whose family exists, Smiting and Restoring Breath, Steady
+  Wing, Mana Cede, Tactical Switch and Cooldown need a pet, and no pet can
+  be called past level 75 yet; Healing Breath IV needs breath tiers the
+  wyvern does not have; Holy Mist and Blindside would change the blood pact
+  table bound into the Summoner record; Marcato and Crooked Cards need a mark
+  in the saved song or roll, which re-derives its power; Hagakure needs Save
+  TP; and Double and Triple Shot need more than one shot outside Barrage,
+  which the saved ranged channel refuses. Job point gifts apply for the
   main job at 99 where the engine models the stat: attack, defence,
   accuracy, evasion, magic attack, defence and accuracy, critical hit rate,
   double and triple attack, counter, subtle blow, Store TP, zanshin,

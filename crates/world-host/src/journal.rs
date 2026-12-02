@@ -4552,6 +4552,7 @@ impl Journal {
         world.meal = outgoing.meal;
         world.conquest = outgoing.conquest;
         world.acp = outgoing.acp;
+        world.post75_abilities = outgoing.post75_abilities;
         world.amk = outgoing.amk;
         world.asa = outgoing.asa;
         world.quest_log = outgoing.quest_log;
@@ -6493,6 +6494,10 @@ struct Character {
     meal: world_core::meals::Meal,
     conquest: world_core::conquest::Record,
     acp: world_core::acp::Record,
+    /// The level 76-99 abilities' recasts and effects
+    /// (`world_core::post75_abilities`; kept beside the save,
+    /// `world_host::post75_abilities`).
+    post75_abilities: world_core::post75_abilities::Record,
     amk: world_core::amk::Record,
     asa: world_core::asa::Record,
     quest_log: world_core::quest_log::Ledger,
@@ -6621,6 +6626,7 @@ fn character(s: &Snapshot) -> Character {
         meal: s.meal,
         conquest: s.conquest,
         acp: s.acp,
+        post75_abilities: s.post75_abilities,
         amk: s.amk,
         asa: s.asa,
         quest_log: s.quest_log,
@@ -15052,6 +15058,7 @@ mod tests {
             meal: Default::default(),
             conquest: Default::default(),
             acp: Default::default(),
+            post75_abilities: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),

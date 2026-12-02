@@ -432,6 +432,34 @@ fn catalogue(job: Job) -> Vec<Row> {
     }
     rows
 }
+/// The level 76-99 abilities of `job` (`world_core::post75_abilities`), menu
+/// ids 9200 + the ability's record slot (9200-9231).
+fn post75_rows(job: Job) -> Vec<Row> {
+    world_core::post75_abilities::Ability::of(job)
+        .map(|a| {
+            let d = a.definition();
+            Row {
+                id: post75_menu_id(a),
+                label: d.label.into(),
+                command: Command::Post75Ability(a),
+                details: vec![format!(
+                    "{} {} | recast {}s{}",
+                    job.label(),
+                    d.level,
+                    d.recast,
+                    if d.duration > 0 {
+                        format!(" | lasts {}s", d.duration)
+                    } else {
+                        String::new()
+                    }
+                )],
+            }
+        })
+        .collect()
+}
+fn post75_menu_id(a: world_core::post75_abilities::Ability) -> u16 {
+    9200 + a.slot() as u16
+}
 /// re796: the Geomancer's Geomancy spells (9000 + table index) and
 /// abilities, and the Rune Fencer's Foil (9100), runes (9110 + rune) and
 /// abilities (9120 + ability).
@@ -610,6 +638,10 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
         9120..=9147 => Command::ExpansionJob(world_core::expansion_runtime::Intent::Ability(
             world_core::expansion_runtime::Ability::decode((id - 9120) as u8)?,
         )),
+        // The level 76-99 abilities (`post75_rows`).
+        9200..=9231 => Command::Post75Ability(world_core::post75_abilities::Ability::decode(
+            (id - 9200) as u8,
+        )?),
         _ => return None,
     })
 }
@@ -701,6 +733,11 @@ impl PlayState {
         if let Command::UsePartyAbility { ability, member } = command {
             return self.party_ability_blocker(ability, member);
         }
+        if let Command::Post75Ability(a) = command {
+            return self
+                .post75_ability_blocker(a)
+                .or(self.moving.then_some("Stop moving first"));
+        }
         match self.career.main()? {
             Job::Ninja => self.ninja_menu_blocker(command, self.moving),
             Job::BlueMage => self.blue_menu_blocker(command, self.moving),
@@ -718,6 +755,10 @@ impl PlayState {
             return vec![];
         };
         let mut rows = catalogue(job);
+        // Past 75 only: the 1-75 menus stay as they were.
+        if world_core::melee_skills::career_level(self.career) > world_core::post75::FROZEN_LEVEL {
+            rows.extend(post75_rows(job));
+        }
         // re796: a Geomancer or Rune Fencer support job's rows.
         let support = world_core::job_content::rules_for(self.career)
             .ok()
@@ -745,6 +786,12 @@ impl PlayState {
                 }
                 let live = if let Command::ExpansionJob(_) = r.command {
                     self.expansion_live(r.command)
+                } else if let Command::Post75Ability(a) = r.command {
+                    format!(
+                        "Ready in {}s | Effect {}s",
+                        self.post75_abilities.recast(a).div_ceil(60),
+                        self.post75_abilities.effect(a).div_ceil(60)
+                    )
                 } else {
                     match job {
                         Job::Dancer => format!(

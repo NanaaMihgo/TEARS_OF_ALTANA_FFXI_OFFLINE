@@ -638,6 +638,10 @@ pub struct SnapshotData {
     /// A Crystalline Prophecy's mission and key items (kept beside the
     /// save, `crate::acp`).
     pub acp: world_core::acp::Record,
+    /// The level 76-99 abilities' recasts and effects
+    /// (`world_core::post75_abilities`; kept beside the save,
+    /// `world_host::post75_abilities`).
+    pub post75_abilities: world_core::post75_abilities::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save, `crate::amk`).
     pub amk: world_core::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save, `crate::asa`).
@@ -4935,6 +4939,7 @@ impl Snapshot {
             meal: Default::default(),
             conquest: Default::default(),
             acp: Default::default(),
+            post75_abilities: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),
@@ -8609,6 +8614,7 @@ pub(crate) mod tests {
             meal: Default::default(),
             conquest: Default::default(),
             acp: Default::default(),
+            post75_abilities: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
             quest_log: Default::default(),

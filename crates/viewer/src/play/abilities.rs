@@ -162,6 +162,7 @@ impl PlayState {
                     | Command::UseScholarAbility(_)
                     | Command::UseTabulaRasa
                     | Command::UsePartyAbility { .. }
+                    | Command::Post75Ability(_)
                     | Command::ExpansionJob(
                         world_core::expansion_runtime::Intent::Ability(_)
                             | world_core::expansion_runtime::Intent::Rune(_)

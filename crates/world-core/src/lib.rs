@@ -289,6 +289,9 @@ pub mod support_job;
 
 pub mod party_battle;
 pub mod post75;
+/// The level 76-99 abilities whose family the engine has, and their
+/// recast record.
+pub mod post75_abilities;
 pub mod post75_traits;
 /// re823: Trust alter egos and character companions (TRU1).
 pub mod trust;

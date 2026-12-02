@@ -39,6 +39,8 @@ pub mod conquest;
 pub mod meals;
 pub mod openings;
 pub mod population_migration;
+/// The level 76-99 abilities' recasts kept beside a save.
+pub mod post75_abilities;
 pub mod presentation;
 mod presentation_host;
 mod quest_answers;
@@ -2902,6 +2904,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         meal: state.meal,
         conquest: state.conquest,
         acp: state.acp,
+        post75_abilities: state.post75_abilities,
         amk: state.amk,
         asa: state.asa,
         quest_log: state.quest_log,
@@ -3069,6 +3072,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         meal: state.meal,
         conquest: state.conquest,
         acp: state.acp,
+        post75_abilities: state.post75_abilities,
         amk: state.amk,
         asa: state.asa,
         quest_log: state.quest_log,
@@ -3234,6 +3238,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         meal: snapshot.meal,
         conquest: snapshot.conquest,
         acp: snapshot.acp,
+        post75_abilities: snapshot.post75_abilities,
         amk: snapshot.amk,
         asa: snapshot.asa,
         quest_log: snapshot.quest_log,

@@ -4222,6 +4222,7 @@ mod tests {
                 meal: Default::default(),
                 conquest: Default::default(),
                 acp: Default::default(),
+                post75_abilities: Default::default(),
                 amk: Default::default(),
                 asa: Default::default(),
                 quest_log: Default::default(),

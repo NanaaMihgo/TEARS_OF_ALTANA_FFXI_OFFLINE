@@ -152,6 +152,10 @@ mod owned_victory_tests;
 mod portable_state_tests;
 #[cfg(test)]
 mod post75_ability_tests;
+/// The level 76-99 abilities of existing families (`crate::post75_abilities`).
+mod post75_actions;
+#[cfg(test)]
+mod post75_record_tests;
 #[cfg(test)]
 mod post75_spell_tests;
 pub use ambient_actions::{retire_ambient_checkpoint, validate_ambient_checkpoint};
@@ -571,6 +575,10 @@ pub struct State {
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
+    /// The level 76-99 abilities' recasts and effects
+    /// (`crate::post75_abilities`; kept beside the save,
+    /// `world_host::post75_abilities`).
+    pub post75_abilities: crate::post75_abilities::Record,
     /// The field Goblin of A Crystalline Prophecy a ??? has called up and
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
@@ -8166,6 +8174,9 @@ pub enum Command {
     /// Dig from a rented chocobo (`crate::amk`, mission 7); request
     /// extension page 1, code 7.
     ChocoboDig,
+    /// A level 76-99 ability of a family the engine has
+    /// (`crate::post75_abilities`); request extension page 1, code 8.
+    Post75Ability(crate::post75_abilities::Ability),
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8429,6 +8440,10 @@ impl Request {
                 bytes[10] = 1;
                 7
             }
+            Command::Post75Ability(_) => {
+                bytes[10] = 1;
+                8
+            }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
             Command::QuickDraw(_) => 237,
@@ -8602,6 +8617,9 @@ impl Request {
         }
         if let Command::Fish(intent) = self.command {
             bytes[20..28].copy_from_slice(&intent.encode());
+        }
+        if let Command::Post75Ability(a) = self.command {
+            bytes[20] = a.code();
         }
         if let Command::EventAnswer {
             zone,
@@ -8986,6 +9004,10 @@ impl Request {
                 5 => Command::Fish(fishing_actions::Intent::decode(&bytes[20..28])?),
                 6 => Command::Dismount,
                 7 => Command::ChocoboDig,
+                8 => Command::Post75Ability(
+                    crate::post75_abilities::Ability::decode(bytes[20])
+                        .ok_or("Unknown level 76-99 ability")?,
+                ),
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -8993,6 +9015,7 @@ impl Request {
                 3 => 32,
                 4 | 5 => 28,
                 6 | 7 => 20,
+                8 => 21,
                 _ => 23,
             };
             if bytes[end..].iter().any(|b| *b != 0) {
@@ -10080,6 +10103,10 @@ pub struct CheckpointData {
     pub conquest: crate::conquest::Record,
     /// A Crystalline Prophecy's progress (kept beside the save).
     pub acp: crate::acp::Record,
+    /// The level 76-99 abilities' recasts and effects
+    /// (`crate::post75_abilities`; kept beside the save,
+    /// `world_host::post75_abilities`).
+    pub post75_abilities: crate::post75_abilities::Record,
     /// A Moogle Kupo d'Etat's record (kept beside the save).
     pub amk: crate::amk::Record,
     /// A Shantotto Ascension's record (kept beside the save).
@@ -11408,6 +11435,7 @@ impl Authority {
                 auction_bracket: (None, 0),
                 conquest: Default::default(),
                 acp: Default::default(),
+                post75_abilities: Default::default(),
                 acp_called: None,
                 acp_fight: None,
                 acp_glow: Default::default(),
@@ -12990,6 +13018,7 @@ impl Authority {
                 chocobo_actions::dismount(self.state.as_mut(), crate::chocobo::text::DISMOUNTED)
             }
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
+            Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
@@ -13451,6 +13480,7 @@ impl Authority {
                         u32::from(self.state.real_magic.definition(spell).recast_ticks),
                         spell as u16,
                     )?;
+                    let mana_before = self.state.magic.mana;
                     let accepted = self.state.real_magic.begin_friendly_costed(
                         spell,
                         member,
@@ -13465,9 +13495,12 @@ impl Authority {
                             self.state.bard_tempo = tempo;
                         }
                         bind_player_healing_seal(&mut self.state, spell, true);
-                        self.state
+                        let quick = self
+                            .state
                             .special
                             .quicken_paid_cast(&mut self.state.real_magic)?;
+                        // Manawell and Spontaneity (`crate::post75_abilities`).
+                        post75_actions::after_paid_cast(&mut self.state, mana_before, quick)?;
                     }
                     accepted
                 }
@@ -13523,9 +13556,12 @@ impl Authority {
                                 .mark_sealed_cast(spell as u16, target.npc_id());
                         }
                         bind_player_healing_seal(&mut self.state, spell, true);
-                        self.state
+                        let quick = self
+                            .state
                             .special
                             .quicken_paid_cast(&mut self.state.real_magic)?;
+                        // Manawell and Spontaneity (`crate::post75_abilities`).
+                        post75_actions::after_paid_cast(&mut self.state, mana_before, quick)?;
                         if let Some(opponent) = target {
                             self.start_encounter(opponent)?;
                         }
@@ -14742,6 +14778,7 @@ impl Authority {
             self.state.party_battle.absorption.clear_all();
             self.state.ranger.clear_effects();
             self.state.samurai.clear_effects();
+            self.state.post75_abilities.clear_effects();
         }
         if changed
             && matches!(
@@ -15795,6 +15832,7 @@ impl Authority {
                 ninja_actions::tick(state)?;
                 blue_actions::tick(state)?;
                 corsair_actions::tick(state);
+                post75_actions::tick(state);
                 dancer_actions::tick(state);
                 scholar_actions::tick(state)?;
                 expansion_actions::tick(state)?;
@@ -18030,6 +18068,8 @@ impl Authority {
                                 .corsair_roll
                                 .strength(crate::corsair_rolls::Effect::DoubleAttack),
                         )
+                        // Brazen Rush (`crate::post75_abilities`).
+                        .saturating_add(state.post75_abilities.brazen_rush_percent().min(100) as u8)
                         .min(100);
                     let extra = trait_strike_amounts(
                         round,
@@ -18692,6 +18732,7 @@ impl Authority {
             ninja_actions::tick(state)?;
             blue_actions::tick(state)?;
             corsair_actions::tick(state);
+            post75_actions::tick(state);
             dancer_actions::tick(state);
             scholar_actions::tick(state)?;
             expansion_actions::tick(state)?;
@@ -23365,6 +23406,7 @@ impl Authority {
             meal: self.state.meal,
             conquest: self.state.conquest,
             acp: self.state.acp,
+            post75_abilities: self.state.post75_abilities,
             amk: self.state.amk,
             asa: self.state.asa,
             quest_log: self.state.quest_log,
@@ -24833,6 +24875,7 @@ impl Authority {
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
         checkpoint.acp.validate()?;
+        checkpoint.post75_abilities.validate()?;
         checkpoint.amk.validate()?;
         checkpoint.asa.validate()?;
         checkpoint.quest_log.validate()?;
@@ -25222,6 +25265,7 @@ impl Authority {
         self.state.meal = checkpoint.meal;
         self.state.conquest = checkpoint.conquest;
         self.state.acp = checkpoint.acp;
+        self.state.post75_abilities = checkpoint.post75_abilities;
         self.state.acp_called = None;
         self.state.acp_fight = None;
         self.state.acp_glow = Default::default();
@@ -29960,6 +30004,9 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                         cast.spell,
                         crate::control_magic::entry(cast.spell).potency,
                     );
+                    // Nether Void raises it and is spent
+                    // (`crate::post75_abilities`).
+                    let power = post75_actions::nether_void(state, power);
                     let damage = r.support_magic_damage(power / divisor);
                     amount = damage;
                     let before = state.health.hp;
@@ -29976,6 +30023,9 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                         cast.spell,
                         crate::control_magic::entry(cast.spell).potency,
                     );
+                    // Nether Void raises it and is spent
+                    // (`crate::post75_abilities`).
+                    let power = post75_actions::nether_void(state, power);
                     let requested = (power / divisor)
                         .min(state.resource_caps().mp.saturating_sub(state.magic.mana));
                     let drained =

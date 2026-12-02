@@ -303,6 +303,8 @@ pub fn used_ability(command: &Command) -> Option<&'static str> {
         Command::Steal => "Steal",
         Command::Benediction => "Benediction",
         Command::Manafont => "Manafont",
+        // The level 76-99 abilities of existing families.
+        Command::Post75Ability(a) => a.label(),
         _ => return None,
     })
 }
@@ -357,6 +359,11 @@ pub fn engine_names() -> Vec<&'static str> {
             .map(|r| r.name),
     );
     out.extend(crate::rune_fencer::Rune::ALL.iter().map(|r| r.label()));
+    out.extend(
+        crate::post75_abilities::Ability::ALL
+            .iter()
+            .map(|a| a.label()),
+    );
     out
 }
 

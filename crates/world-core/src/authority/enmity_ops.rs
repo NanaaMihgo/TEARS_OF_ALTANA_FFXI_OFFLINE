@@ -55,6 +55,21 @@ impl EnmityOps<'_> {
         self.overflow
             .damage(self.legacy, target, actor, hp, scene, population)
     }
+    /// Set `actor`'s enmity on `target` to exactly (`ce`, `ve`) through the
+    /// overflow-aware store (Enmity Douse, `crate::post75_abilities`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn set_entry(
+        &mut self,
+        target: u32,
+        actor: u8,
+        ce: u16,
+        ve: u16,
+        scene: u64,
+        population: u64,
+    ) -> Result<(), String> {
+        self.overflow
+            .set_entry(self.legacy, target, actor, ce, ve, scene, population)
+    }
     pub(super) fn provoke(
         &mut self,
         target: u32,

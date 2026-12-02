@@ -177,6 +177,14 @@ Caster's Roll	119	119	self	lsb	Levels 76-99: LandSandBoat sends 119 (action type
 Tactician's Roll	122	122	self	lsb	Levels 76-99: LandSandBoat sends 122 (action type 6), the roll's own effect file 4412 + 122
 Allies' Roll	302	138	self	lsb	Levels 76-99: LandSandBoat sends 138 (action type 6), the roll's own effect file 4412 + 138
 Avenger's Roll	305	266	self	lsb	Levels 76-99: LandSandBoat sends 266 (action type 6), the roll's own effect file 4412 + 266
+Spirit Jump	260	body:204	enemy	lsb	Levels 76-99: LandSandBoat sends 204, Jump's first body bank (action type 3)
+Soul Jump	293	body:209	enemy	lsb	Levels 76-99: LandSandBoat sends 209, High Jump's first body bank (action type 3)
+Enmity Douse	272	238	enemy	lsb	Levels 76-99: LandSandBoat sends 238 (action type 6)
+Manawell	273	252	self	lsb	Levels 76-99: LandSandBoat sends 252 (action type 6)
+Spontaneity	275	259	self	lsb	Levels 76-99: LandSandBoat sends 259 (action type 6)
+Nether Void	256	224	self	lsb	Levels 76-99: LandSandBoat sends 224 (action type 6)
+Blood Rage	267	239	self	lsb	Levels 76-99: LandSandBoat sends 239 (action type 6)
+Brazen Rush	323	271	self	lsb	Levels 76-99: LandSandBoat sends 271 (action type 6)
 Rapture	217	174	self	lsb	re788: LandSandBoat sends 174 (action type 6)
 Ebullience	221	179	self	lsb	re788: LandSandBoat sends 179 (action type 6)
 Modus Veritas	214	188	enemy	lsb	re788: LandSandBoat sends 188 (action type 6) on the Helix's target

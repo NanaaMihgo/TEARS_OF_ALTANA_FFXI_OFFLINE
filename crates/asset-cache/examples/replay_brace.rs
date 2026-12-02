@@ -77,6 +77,7 @@ fn main() -> Result<(), String> {
         meal: saved.meal,
         conquest: saved.conquest,
         acp: saved.acp,
+        post75_abilities: saved.post75_abilities,
         amk: saved.amk,
         asa: saved.asa,
         quest_log: saved.quest_log,

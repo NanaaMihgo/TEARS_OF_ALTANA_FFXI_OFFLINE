@@ -601,6 +601,14 @@ pub enum Kind {
         target: crate::pets::Target,
         amount: u16,
     },
+    /// A level 76-99 ability used (`crate::post75_abilities`); `amount` is
+    /// its HP, TP or MP figure when it has one.
+    Post75Ability {
+        ability: crate::post75_abilities::Ability,
+        amount: Option<u16>,
+    },
+    /// A level 76-99 ability's effect wore off.
+    Post75AbilityOff(crate::post75_abilities::Ability),
     DragoonAbility {
         ability: crate::dragoon::Ability,
         amount: u16,
@@ -1200,6 +1208,9 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::BloodPact{id,target,amount}=>format!("{} toward {target:?}: {amount} HP.",id.label()),
             Self::BeastmasterAbility{ability,success}=>format!("{}: {}.",ability.label(),if success {"accepted"} else {"resisted"}),
             Self::DragoonAbility{ability,amount,..}=>format!("{}: {amount} HP.",ability.label()),
+            Self::Post75Ability { ability, amount: Some(amount) } => format!("{}: {amount}.", ability.label()),
+            Self::Post75Ability { ability, amount: None } => format!("You use {}.", ability.label()),
+            Self::Post75AbilityOff(ability) => format!("{} wears off.", ability.label()),
             Self::WyvernBreath{action,amount,..}=>format!("{}: {amount} HP.",u8::try_from(action.saturating_sub(200)).ok().and_then(|id|crate::dragoon::BreathKind::decode(id).ok()).map_or("Wyvern breath",|b|b.label())),
             Self::BeastmasterGauge{actor,chance}=>format!("Gauge: Charm chance {chance}% (target {actor:#010x})."),
             Self::BeastmasterMove{id,target,amount}=>format!("Pet {} toward {target:?}: {amount} HP.",id.label()),

@@ -813,3 +813,24 @@ fn geomancer_and_rune_fencer_level_one_to_ninety_nine() {
 
 /// re795: Geomancer and Rune Fencer's 1-99 values, pinned on this branch.
 const PINNED_EXPANSION_ONE_TO_NINETY_NINE: u64 = 851_654_419_098_980_191;
+
+/// The level 76-99 abilities of the shared record are learned past 75 only
+/// and by their own job only: nothing in the 1-75 band gains one, and the
+/// 1-75 pins hold.
+#[test]
+fn the_recorded_post75_abilities_add_nothing_from_one_to_seventy_five() {
+    use crate::post75_abilities::{learned, Ability};
+    for a in Ability::ALL {
+        let d = a.definition();
+        for job in Job::ROSTER {
+            for level in 1..=75 {
+                assert!(!learned(Some(job), level, a), "{job:?} {level} {a:?}");
+            }
+            assert_eq!(learned(Some(job), 99, a), job == d.job, "{job:?} {a:?}");
+        }
+        assert!(!learned(Some(d.job), d.level - 1, a));
+        assert!(learned(Some(d.job), d.level, a));
+        assert!(!learned(None, 99, a));
+    }
+    assert_eq!(levels_fingerprint(75), PINNED_ONE_TO_SEVENTY_FIVE);
+}
