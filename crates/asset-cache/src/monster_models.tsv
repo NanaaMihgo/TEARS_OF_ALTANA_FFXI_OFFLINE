@@ -233,6 +233,7 @@ Ru'aern	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	owned floati
 Ul'aern	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	owned Aern rig; shared purple palette is engine-authored
 Eo'aern	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	owned Aern rig; shared purple palette is engine-authored
 Aw'aern	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	owned Aern rig; shared purple palette is engine-authored
+Om'aern	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	field spawn revision 23 (Al'Taieu): owned Aern rig; ENGINE-AUTHORED choice: LandSandBoat gives each job its own look (1367-1372), whose files other than 1367 have no at00 strike and convert only as interactable rigs, so every Aern is drawn on 1367
 Fenrir Prime	fenrir	17	ROM/97/67.DAT	owned-hidden-defeat	1.00	88b71193958c2873	high	owned purple wolf Fenrir rig; no death clip, hidden at defeat
 Ace of Batons	cardian	430	ROM/142/95.DAT	owned	1.00	4e278ebb0a10a649	medium	owned spear Cardian; suit and weapon variants remain engine-authored
 Ace of Coins	cardian	430	ROM/142/95.DAT	owned	1.00	4e278ebb0a10a649	medium	owned spear Cardian; suit and weapon variants remain engine-authored
@@ -1074,6 +1075,10 @@ lsb-model:2356	yagudo	2356	ROM6/0/17.DAT	owned	1.00	6ae9e040029d0d9a	medium	Land
 # Ve'Lugannon Palace), field spawn revision 21: each the model's own owned file, converted by monster_models probe.
 lsb-model:477	evil_weapon	477	ROM/5/110.DAT	owned	1.00	6ec5cc3633733022	medium	LandSandBoat pool look model 477 (evil_weapon; Ornamental Weapon); owned 75-bone rig converted with its own idle, move, strike and death clips
 lsb-model:482	evil_weapon	482	ROM/5/115.DAT	owned	1.00	1f410aed4b710b7d	medium	LandSandBoat pool look model 482 (evil_weapon; Mystic Weapon); owned 75-bone rig converted with its own idle, move, strike and death clips
+# The Sea (LandSandBoat pool look model 528: mob_pools Omxzomit, Ulxzomit of Al'Taieu), field spawn revision 23: the
+# model's own owned file, converted by monster_models probe. The Phuabo (1154) and Hpemde (1151) convert too, but their
+# idle bodies lie wholly below the rig's origin (under the floor), so the area check refuses them; they have no row.
+lsb-model:528	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	LandSandBoat pool look model 528 (xzomit; Om'xzomit, Ul'xzomit); owned 80-bone rig converted with its own idle, move, strike and death clips
 entity:010cf016	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Ifrit Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 793
 entity:010d3016	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Leviathan Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 795
 entity:010c9019	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Garuda Prime, a monster of A Shantotto Ascension (asa:3; world_core::asa); LandSandBoat pool look model 796

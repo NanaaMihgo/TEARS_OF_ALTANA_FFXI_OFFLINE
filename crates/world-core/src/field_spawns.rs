@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 22: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 23: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -237,8 +237,10 @@ pub struct Spawn {
 /// Ru'Aun Gardens' Despot, the lottery notorious monster of its script
 /// (`crate::sky`), and its sixteen placeholder Groundskeepers (LandSandBoat
 /// event monsters, which no survey revision took); written by hand at
-/// LandSandBoat's points on the owned floor, not by the survey.
-pub const REVISION: u8 = 22;
+/// LandSandBoat's points on the owned floor, not by the survey. 23: the
+/// Sea's other species (Al'Taieu, until then without field monsters, and
+/// the Aern of the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet).
+pub const REVISION: u8 = 23;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1237,6 +1239,66 @@ mod quest_spawn_tests {
         }
         // About 5 % (100 of 2000).
         assert!(ups.abs_diff(100) <= 43, "{ups}");
+    }
+
+    /// Revision 23 gives the Sea its other species: Al'Taieu (33), until
+    /// then without field monsters, its Aern and Xzomit, and the Grand
+    /// Palace of Hu'Xzoi (34) and The Garden of Ru'Hmet (35) their Aern,
+    /// after their revision 20 Ghrah. The Euvhi, Zdei and Yovra (models 526,
+    /// 1157 and 1148 convert only as friendly rigs) and the Phuabo and
+    /// Hpemde (1154 and 1151, whose bodies lie below their origin) stay out;
+    /// no other zone gains a row.
+    #[test]
+    fn revision_twenty_three_populates_the_sea() {
+        let t = table().unwrap();
+        let rows: Vec<_> = t.iter().filter(|s| s.revision == 23).collect();
+        assert_eq!(rows.len(), 380);
+        let by_zone = |z: u16| rows.iter().filter(|s| s.zone == z).count();
+        assert_eq!((by_zone(33), by_zone(34), by_zone(35)), (225, 92, 63));
+        assert!(zone_spawns(33).all(|s| s.revision == 23));
+        for (zone, ghrah) in [(34u16, 93usize), (35, 124)] {
+            assert_eq!(
+                zone_spawns(zone).filter(|s| s.revision == 20).count(),
+                ghrah
+            );
+            assert_eq!(zone_spawns(zone).count(), ghrah + by_zone(zone));
+        }
+        for zone in [33u16, 34, 35] {
+            assert!(zone_spawns(zone).count() + 16 <= crate::area::MAX_ACTORS);
+        }
+        assert!(rows
+            .iter()
+            .all(|s| s.lsb.is_some() && matches!(s.kind, Kind::Lsb | Kind::LsbRegion)));
+        assert!(rows.iter().all(|s| (1..=75).contains(&s.level)));
+        assert!(rows.iter().all(|s| s.condition == Condition::Always));
+        let named = |zone: u16, name: &str| {
+            rows.iter()
+                .filter(|s| s.zone == zone && s.name == name)
+                .count()
+        };
+        for (zone, name, count) in [
+            (33u16, "Om'aern", 89usize),
+            (33, "Ul'aern", 15),
+            (33, "Om'xzomit", 76),
+            (33, "Ul'xzomit", 45),
+            (34, "Eo'aern", 92),
+            (35, "Aw'aern", 63),
+        ] {
+            assert_eq!(named(zone, name), count, "{zone} {name}");
+        }
+        for name in [
+            "Aw'euvhi",
+            "Eo'euvhi",
+            "Eo'zdei",
+            "Aw'zdei",
+            "Qn'zdei",
+            "Om'yovra",
+            "Ul'yovra",
+            "Om'phuabo",
+            "Om'hpemde",
+        ] {
+            assert!(t.iter().all(|s| s.name != name), "{name}");
+        }
     }
 
     /// A population grown by its field spawns gives its authored rows back

@@ -73,21 +73,51 @@ pub enum Place {
 /// ("Unrelenting Dullahan" at 0b5-0c0, "Wayward Dullahan" at 100-11f) and
 /// Beaucedine Glacier [S]'s `GrandGoule` ("Grand'Goule" at 0d2). Field
 /// spawn revision 20: the Ghrah of the Grand Palace of Hu'Xzoi (`Eoghrah`,
-/// "Eo'ghrah") and The Garden of Ru'Hmet (`Awghrah`, "Aw'ghrah"). The field
-/// spawn survey tries the owned name after LandSandBoat's.
+/// "Eo'ghrah") and The Garden of Ru'Hmet (`Awghrah`, "Aw'ghrah"). Field
+/// spawn revision 23: the other species of the Sea (Al'Taieu, the Grand
+/// Palace of Hu'Xzoi and The Garden of Ru'Hmet), whose templates drop the
+/// owned name's apostrophe. A template ending in `*` names every template
+/// it begins (the Aern's one template per job, `Omaern_blm` and the rest;
+/// the variants `Omhpemde_nodive`, `Awzdei_Left`). The field spawn survey
+/// tries the owned name after LandSandBoat's.
 pub const OWNED_NAMES: &[(u16, &str, &str)] = &[
     (268, "Dullahan_generic", "Unrelenting Dullahan"),
     (273, "Dullahan_generic", "Wayward Dullahan"),
     (136, "GrandGoule", "Grand'Goule"),
     (34, "Eoghrah", "Eo'ghrah"),
     (35, "Awghrah", "Aw'ghrah"),
+    (33, "Omaern_*", "Om'aern"),
+    (33, "Ulaern_*", "Ul'aern"),
+    (33, "Omhpemde*", "Om'hpemde"),
+    (33, "Ulhpemde*", "Ul'hpemde"),
+    (33, "Omphuabo*", "Om'phuabo"),
+    (33, "Ulphuabo*", "Ul'phuabo"),
+    (33, "Omxzomit_*", "Om'xzomit"),
+    (33, "Ulxzomit_*", "Ul'xzomit"),
+    (33, "Omyovra*", "Om'yovra"),
+    (33, "Ulyovra*", "Ul'yovra"),
+    (33, "Aweuvhi*", "Aw'euvhi"),
+    (34, "Indoor_aern_*", "Eo'aern"),
+    (34, "Eoeuvhi*", "Eo'euvhi"),
+    (34, "Eozdei*", "Eo'zdei"),
+    (35, "Indoor_aern_*", "Aw'aern"),
+    (35, "Aweuvhi*", "Aw'euvhi"),
+    (35, "Awzdei*", "Aw'zdei"),
+    (35, "Qnzdei*", "Qn'zdei"),
 ];
 
-/// re911: the owned name of spawn `l` when [`OWNED_NAMES`] has one.
+/// re911: the owned name of spawn `l` when [`OWNED_NAMES`] has one (the
+/// first row whose template is the spawn's, or, ending in `*`, begins it).
 pub fn owned_name(l: &SpawnPoint) -> Option<&'static str> {
     OWNED_NAMES
         .iter()
-        .find(|(z, t, _)| *z == l.zone && *t == l.template)
+        .find(|(z, t, _)| {
+            *z == l.zone
+                && match t.strip_suffix('*') {
+                    Some(prefix) => l.template.starts_with(prefix),
+                    None => *t == l.template,
+                }
+        })
         .map(|(_, _, n)| *n)
 }
 

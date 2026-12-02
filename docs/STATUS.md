@@ -444,10 +444,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
   other mission areas now hold LandSandBoat's field monsters, but not the
   species whose models do not convert (about 440 spawns, among them Aht
-  Urhgan's Fomors, Jnun, Ephramadian Shades and Fallen Imperials), and Al'Taieu
-  and Riverne - Site #B01 still hold their mission actors only; the Grand
-  Palace of Hu'Xzoi and The Garden of Ru'Hmet hold their Ghrah only (their
-  Zdei, Euvhi and Aern are not placed). Assembled looks now convert: a
+  Urhgan's Fomors, Jnun, Ephramadian Shades and Fallen Imperials), and
+  Riverne - Site #B01 still holds its mission actors only. Assembled looks now convert: a
   model file with parts but no rig of its own (the Mamool Ja, Lamiae,
   Merrows, Trolls and Qutrubs, the Ghrah and the automatons) is drawn on
   the rig of the base model it names, with the base's motions; the monster
@@ -471,7 +469,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   (any placeholder's respawn draws him at 5 %, at most once per two
   hours; all sixteen stay down while he is up, where LandSandBoat holds
   only the one he replaced), and saves made there are grown at start-up.
-  The
+  Field spawn revision 23 fills the Sea: Al'Taieu, which held
+  its mission actors only, takes 225 of LandSandBoat's spawns (its Aern and
+  Xzomit), and the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet add
+  their Aern (92 and 63) to their Ghrah; saves made there are grown at
+  start-up. Every Aern is drawn on one owned Aern look (1367): LandSandBoat
+  gives each job its own look, but those files have no strike clip the
+  engine reads (an engine-authored choice). Not placed (about 560 spawns):
+  the Euvhi (model 526, no strike clip), Zdei and Qn'zdei (1157, a file
+  with two skeletons) and the timed Yovra (1148), which convert only as
+  friendly rigs, and the Phuabo and Hpemde (1154, 1151), whose converted
+  bodies lie wholly below their rig's origin (under the floor), which the
+  area check refuses. The Sea's monsters drop nothing yet (LandSandBoat's
+  drop lists for them are not copied). The
   Mamool Ja, Lamiae, Merrows and Ghrah have no death clip the engine
   reads (their bases carry `dd00`/`dd10`), so they vanish when defeated, as
   the Gargouilles do. Two assembled looks stand on NPC bases with no
@@ -508,6 +518,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   his Springstone from Mother Globe, and neither the Detectors nor Mother
   Globe (models 314 and 315) converts as a monster. So Kirin, whose ???
   takes all four seals, is not reached either; their ??? are not placed.
+  The Sea's three areas hold their field monsters (not the Euvhi, Zdei,
+  Yovra, Phuabo or Hpemde), but no Jailer: no ??? calls the Jailers or
+  Absolute Virtue, their pop items (the Virtues, the Deeds and the
+  high-quality organs) are not items the engine carries, and the Sea's
+  monsters have no drop lists yet.
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

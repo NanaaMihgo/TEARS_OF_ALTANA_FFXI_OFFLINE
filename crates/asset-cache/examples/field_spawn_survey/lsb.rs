@@ -167,8 +167,11 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// Zilart dungeons new in the catalog. Revision 20 added by model
 /// ([`REVISION_MODELS`]) in every zone. Revision 21: the Sky, Ve'Lugannon
 /// Palace and The Shrine of Ru'Avitau (new in the catalog; Ru'Aun Gardens
-/// has held its LandSandBoat spawns since revision 18).
-pub const REVISION_ZONES: &[u16] = &[177, 178];
+/// has held its LandSandBoat spawns since revision 18). Revision 23: the
+/// Sea, Al'Taieu, the Grand Palace of Hu'Xzoi and The Garden of Ru'Hmet
+/// (their species matched by `lsb_mobs::OWNED_NAMES`; the palace's and the
+/// garden's Ghrah have been placed since revision 20).
+pub const REVISION_ZONES: &[u16] = &[33, 34, 35];
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).

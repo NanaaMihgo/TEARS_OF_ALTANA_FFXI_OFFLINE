@@ -1599,6 +1599,16 @@ fn a_save_made_at_revision_twenty_one_continues_in_ruaun_gardens_with_despot() {
     grown_record_continues(130, 21, "field22-continue");
 }
 
+/// Field spawn revision 23 gives Al'Taieu its first field monsters: a save
+/// made there at revision 22 holds the area without them, and the same
+/// upgrade grows it.
+#[test]
+fn a_save_made_at_revision_twenty_two_continues_in_the_sea_revision_twenty_three_filled() {
+    let empty = world_core::field_spawns::zone_spawns(33).all(|s| s.revision == 23);
+    assert!(empty);
+    grown_record_continues(33, 22, "field23-continue");
+}
+
 /// Save a character in `zone` as field spawn revision `saved_at` left it,
 /// grow the record by the journal's field spawn upgrade and continue in the
 /// area every revision fills.
