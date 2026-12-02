@@ -32,8 +32,10 @@
 //!   played: the clash repeats until Maat wins (retail lets a lost round be
 //!   replayed for free), the egg hatches glowing.
 //! - Dormant Powers' item: retail draws one of ten; the engine names one of
-//!   the two of those ten it has (Magicked Skull, Orcish Axe) from the main
-//!   job, so the choice needs no saved state.
+//!   the five of those ten it carries ([`WANTED`]: Magicked Skull, Dhalmel
+//!   Saliva, Yagudo Caulk, Orcish Axe, Quadav Backscale, all on
+//!   LandSandBoat drop lists) from the main job, so the choice needs no saved
+//!   state (ENGINE-AUTHORED pick).
 //! - Beyond Infinity's fight (retail: Atori-Tutori's battlefield in Qu'Bia
 //!   Arena) is authored as a field trial: holding the clasp at main level 95,
 //!   defeat a creature that fights at your level or above; the clasp becomes
@@ -160,14 +162,22 @@ pub fn current(c: Career) -> Option<&'static Quest> {
     QUESTS.iter().find(|q| q.from == cap)
 }
 
+/// The items of LandSandBoat's Dormant Powers Dislodged draw (its
+/// `itemWantedTable`, in that order) that the engine carries: entries 3, 4,
+/// 5, 8 and 9 of ten. Valkurm Sunsand, the Faded Crystal, Orcish Plate
+/// Armor, the Siren's Tear and the Dangruf Stone are not engine items.
+pub const WANTED: [Item; 5] = [
+    Item::MagickedSkull,
+    Item::DhalmelSaliva,
+    Item::YagudoCaulk,
+    Item::OrcishAxe,
+    Item::QuadavBackscale,
+];
+
 /// What Dormant Powers Dislodged asks for, from the main job (stand-in for
-/// retail's saved draw of one of ten).
+/// retail's saved draw of one of ten; ENGINE-AUTHORED).
 pub fn wanted_item(c: Career) -> Item {
-    if c.main().is_some_and(|j| (j as u8).is_multiple_of(2)) {
-        Item::MagickedSkull
-    } else {
-        Item::OrcishAxe
-    }
+    WANTED[usize::from(c.main().map_or(0, |j| j as u8)) % WANTED.len()]
 }
 
 /// The exact trade a step takes: (item, count) pairs.
@@ -571,6 +581,26 @@ mod tests {
     }
 
     #[test]
+    fn dormant_powers_names_each_carried_item_and_each_drops() {
+        let mut named = std::collections::BTreeSet::new();
+        for job in Job::ALL {
+            let c = at(90, 90, job);
+            let item = wanted_item(c);
+            assert!(WANTED.contains(&item), "{job:?}");
+            named.insert(item as u16);
+            // The trade is that item and one Kindred's Crest.
+            assert_eq!(
+                trade(c, quest(12).unwrap(), KeyItems::default()),
+                vec![(Item::KindredsCrest, 1), (item, 1)]
+            );
+        }
+        assert_eq!(named.len(), WANTED.len());
+        for item in WANTED {
+            assert!(crate::field_drops::yields(item as u16), "{item:?}");
+        }
+    }
+
+    #[test]
     fn the_five_steps_climb_from_seventy_five_to_ninety_nine() {
         let mut c = at(75, 75, Job::Warrior);
         let mut bag = Bag::default();
@@ -605,10 +635,10 @@ mod tests {
         let r = crate::job_content::rules_for(c).unwrap();
         let xp = campaign::progression_99().unwrap().threshold(90).unwrap();
         c.award(xp - c.xp_of(Job::Warrior), r).unwrap();
-        // Warrior (id 1, odd): an Orcish Axe.
-        assert_eq!(wanted_item(c), Item::OrcishAxe);
+        // Warrior (id 1): Dhalmel Saliva.
+        assert_eq!(wanted_item(c), Item::DhalmelSaliva);
         assert!(hand_in_blocker(c, bag, keys).is_some());
-        assert!(bag.add(Item::OrcishAxe, 1));
+        assert!(bag.add(Item::DhalmelSaliva, 1));
         assert!(
             hand_in(&mut c, &mut bag, &mut keys, 4)
                 .unwrap()

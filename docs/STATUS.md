@@ -548,6 +548,30 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the magic skills the engine does not model, magic burst, enspell damage,
   superior level and the rest) are not applied. Relic, mythic and empyrean
   weapons and their weapon skills are missing.
+- **Limit breaks** (`world_core::limit_break`). Maat's five quests (In
+  Defiant Challenge to Shattering Stars, 50 to 75) and the Nomad Moogle's
+  five (New Worlds Await to Beyond Infinity, 75 to 99) are carried, with
+  LandSandBoat's requirements and merit point costs, but as the engine's
+  own steps: talking and trading go through the engine's dialogue (G), no
+  Maat or Nomad Moogle cutscene plays, and they are not quest-log rows. The
+  earned level limit is the career's saved rules identity. EXP from 76 to
+  99 follows LandSandBoat's table; monsters of level 70 or more gain a
+  level for each level the player stands above 75 (an engine rule), and
+  from those the Kindred's Crests drop at engine-authored rates.
+  Shattering Stars' Maat fights are engine-authored approximations (his
+  HP and damage are the engine's) in Horlais Peak, Waughroon Shrine and
+  Balga's Dais for nineteen jobs; Puppetmaster, Geomancer and
+  Rune Fencer have no fight (LandSandBoat lets only the first fifteen jobs
+  take the quest), so they change job for it. Beyond the Stars' clash and
+  Dormant Powers Dislodged's egg are narrated in the log. Dormant Powers
+  asks for one of the five of LandSandBoat's ten items the engine carries
+  (Magicked Skull, Dhalmel Saliva, Yagudo Caulk, Orcish Axe, Quadav
+  Backscale), picked from the main job, not drawn. Beyond Infinity's
+  battlefield is not served: Atori-Tutori is an equipped Tarutaru look
+  that no monster rig of the orb battlefield table can draw, so the soul
+  gem's trial is a field fight instead (at main level 95, defeat a monster
+  that fights at your level or above). Prelude to Puissance and Beyond the
+  Sun (Maat's Cap) are not carried.
 - **Items.** Food and potions exist only as crafted items in the
   crafting satchel: no shop sells them yet, and a meal shows no status
   icon. Of a food's effects, ranged attack and accuracy, HP and MP
