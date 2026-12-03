@@ -702,7 +702,8 @@ mod tests {
         // and the orb battlefields' monsters' (`crate::bcnm`), the Assault
         // missions' (`crate::assault`) and Limbus's sectors'
         // (`crate::limbus_sectors`: Temenos's pets at 72 and 74) likewise;
-        // and the monsters' pets (`crate::monster_pets`).
+        // and the monsters' pets (`crate::monster_pets`); and Dynamis's
+        // statues and called monsters (`crate::dynamis_spawns`).
         let table = crate::quest_spawns::table().unwrap();
         let added = |c: crate::quest_spawns::Caller| {
             matches!(
@@ -712,6 +713,7 @@ mod tests {
                     | crate::quest_spawns::Caller::Assault(_)
                     | crate::quest_spawns::Caller::Limbus
                     | crate::quest_spawns::Caller::Pet
+                    | crate::quest_spawns::Caller::Dynamis
             )
         };
         let mut fished: Vec<(bool, u8)> = table

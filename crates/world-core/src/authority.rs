@@ -143,6 +143,9 @@ mod chocobo_actions;
 mod conquest_actions;
 #[cfg(test)]
 mod conquest_tests;
+#[cfg(test)]
+#[path = "authority/dynamis_spawn_tests.rs"]
+mod dynamis_spawn_tests;
 mod field_drop_actions;
 #[cfg(test)]
 mod field_drop_tests;
@@ -631,6 +634,9 @@ pub struct State {
     /// The hour in Dynamis (an entry taken, or the visit under way);
     /// session only, never saved.
     pub dynamis_visit: Option<crate::dynamis::Visit>,
+    /// The visit's statues and called monsters (`crate::dynamis_spawns`);
+    /// session only, never saved.
+    pub dynamis_run: Option<crate::dynamis_spawns::Run>,
     /// Assault progress: the mission taken, its flags, the points and the
     /// missions done (`crate::assault`; kept beside the save,
     /// `world_host::assault`).
@@ -11331,6 +11337,8 @@ impl Authority {
             .chain(limbus_actions::markers(&collision, zone))
             // Abyssea's ??? (`crate::abyssea_nms`).
             .chain(abyssea_nm_actions::markers(&collision, zone))
+            // Dynamis's ??? (`crate::dynamis_spawns`).
+            .chain(dynamis_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
             // A Crystalline Prophecy's ??? (`crate::acp`).
             .chain(acp_actions::markers(&collision, zone))
@@ -11582,6 +11590,7 @@ impl Authority {
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),
                 dynamis_visit: None,
+                dynamis_run: None,
                 assault: Default::default(),
                 assault_run: None,
                 acp_called: None,
@@ -15310,6 +15319,8 @@ impl Authority {
         self.settle_sea();
         // Abyssea's calls.
         self.settle_abyssea_nms();
+        // Dynamis's statues and calls.
+        self.settle_dynamis();
         // The called monsters' pets join beside their masters.
         self.settle_pets();
         Ok(())
@@ -21626,6 +21637,8 @@ impl Authority {
                     || limbus_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
+                    // Dynamis's ??? (`crate::dynamis_spawns`).
+                    || dynamis_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
                     // owned conquest event, `crate::conquest`).
                     || field_drop_actions::talk(state, actor)
@@ -25521,6 +25534,7 @@ impl Authority {
         self.state.post75_abilities = checkpoint.post75_abilities;
         self.state.dynamis = checkpoint.dynamis;
         self.state.dynamis_visit = None;
+        self.state.dynamis_run = None;
         self.state.acp_called = None;
         self.state.acp_fight = None;
         self.state.acp_glow = Default::default();

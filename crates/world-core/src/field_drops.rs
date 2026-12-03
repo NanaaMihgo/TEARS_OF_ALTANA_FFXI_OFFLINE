@@ -290,7 +290,10 @@ pub fn source(id: u32) -> Option<Source> {
     }
     // A called monster whose name another of its zone shares keeps its
     // LandSandBoat template (the Garden's dragoon Ix'aern).
-    let template = crate::sea::template(id).map_or_else(|| q.name.replace(' ', "_"), str::to_owned);
+    // A Dynamis monster by its LandSandBoat group (`crate::dynamis_spawns`).
+    let template = crate::sea::template(id)
+        .or_else(|| crate::dynamis_spawns::template(id))
+        .map_or_else(|| q.name.replace(' ', "_"), str::to_owned);
     Some(Source {
         zone: q.zone,
         template,

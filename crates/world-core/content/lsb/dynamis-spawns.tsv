@@ -1,0 +1,642 @@
+# Tears of Altana Offline: Dynamis's statues, called monsters and ???
+# (world_core::dynamis_spawns).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# scripts/zones/Dynamis-*/IDs.lua (mob.TIME_EXTENSION, mob.REFILL_STATUE and
+# their eyes), scripts/zones/Dynamis-*/mobs/*.lua (the lottery monsters'
+# phList, the megabosses that call xi.dynamis.megaBossOnDeath, the
+# dynamis_beastmen mixin), scripts/mixins/dynamis_beastmen.lua (the
+# families' currency), sql/mob_spawn_points.sql (ids, names, positions,
+# levels), sql/mob_groups.sql and sql/mob_pools.sql (the template, the
+# pool's look model and its NOTORIOUS type bit, the species);
+# and commit a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16, the last
+# before its "NPC ID shifts", whose ids are the owned client's):
+# scripts/zones/Dynamis-*/IDs.lua (npc.QM: each ???'s trades and the
+# monsters they call; the Dreamland ??? are still live there) and
+# sql/npc_list.sql (each ???'s spot).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by a script from those files. Left out: the
+# monsters whose LandSandBoat look the engine cannot draw (the Hydra
+# notorious monsters' equipped looks, the animated weapons and satellites,
+# the Vanguards on models 1051, 1089 and 1090), the ??? that only call
+# them, and the lottery monsters none of whose placeholders is a field
+# spawn of the engine. The NMs LandSandBoat spawns with the zone that drop
+# a megaboss's pop item and are not field spawns of the engine (Dynamis -
+# San d'Oria's Voidstreaker Butchnotch and Dynamis - Bastok's four) are
+# `stand` rows. Server frame: y is down.
+# Left out where no owned floor bears them (asset_cache::area's owned test
+# `dynamis_statues_qms_and_called_monsters_are_owned_rows_on_owned_floor`):
+# two refill statues of Dynamis - Bastok (17539227, 17539229, Adamantking
+# Effigies on a slope) and one of Dynamis - Valkurm (16937284, a Goblin
+# Replica with no owned floor under it); their groups keep their other
+# members.
+# ENGINE-AUTHORED correction (the same test): the ??? of the Dynamis Lord in
+# Dynamis - Xarcabard stands at (-410, -43.454, 20), on the owned floor 5 m
+# east of LandSandBoat's (-415, -44, 20), which has no owned floor under it
+# (the Dynamis Lord's own LandSandBoat spawn point, (-406.273, -43.693,
+# 20.465), is 3.8 m further east).
+# Columns:
+#   mob  zone  id  name  x  y  z  level_min  level_max  model  template
+#        nm  coin  role
+#        id: the spawn id (the owned entity id); model: the pool's look
+#        model; template: the LandSandBoat group (its drop list in
+#        mob-drops.tsv; a name two groups of the zone share with different
+#        drop lists takes its group number, _g<n>); nm: nm (a NOTORIOUS
+#        pool: the notorious level profile) or troop; coin: the family whose
+#        ancient currency it drops (orc, quadav, yagudo, any) or - (no
+#        dynamis_beastmen mixin); role:
+#          time:<n>          a member of the area's n-th time extension
+#                            group (dynamis.tsv's `time` rows, in order)
+#          refill:<n>:<eye>  a member of the n-th refill statue group, with
+#                            its eye (red, blue or green)
+#          stand             stands from the entry
+#          lottery:<id>,...  called by the fall of one of its placeholders
+#                            (phList; xi.mob.phOnDespawn, one time in ten,
+#                            at most once in twenty minutes)
+#          qm                called at a ???
+#          lord              called at a ???; its fall wins the area
+#                            (megaBossOnDeath)
+#   qm   zone  id  x  y  z  items  monsters
+#        a ???: its owned entity id and spot, the items its trade takes and
+#        the monster it calls (one drawn from several: Dynamis - Tavnazia's
+#        Diabolos). A ??? with two trades is two rows.
+mob	185	17534977	Overlord's Tombstone	-2.618	-1.838	36.580	85	85	1057	Overlords_Tombstone	nm	-	lord
+mob	185	17535003	Serjeant Tombstone	109.249	-0.500	80.079	65	65	1056	Serjeant_Tombstone	troop	-	refill:0:red
+mob	185	17535004	Serjeant Tombstone	104.748	2.457	67.969	65	65	1056	Serjeant_Tombstone	troop	-	refill:0:blue
+mob	185	17535005	Serjeant Tombstone	107.299	-0.500	78.311	65	65	1056	Serjeant_Tombstone	troop	-	refill:0:green
+mob	185	17535026	Warchief Tombstone	156.591	-7.197	41.199	65	65	1056	Warchief_Tombstone	nm	-	time:0
+mob	185	17535044	Voidstreaker Butchnotch	6.884	1.499	-16.198	84	84	1046	Voidstreaker_Butchnotch	nm	orc	stand
+mob	185	17535057	Warchief Tombstone	0.511	-3.500	-33.541	65	65	1056	Warchief_Tombstone	nm	-	time:1
+mob	185	17535113	Serjeant Tombstone	-159.564	-2.500	62.312	80	80	1056	Serjeant_Tombstone	troop	-	refill:1:red
+mob	185	17535114	Serjeant Tombstone	-158.985	-2.500	61.605	80	80	1056	Serjeant_Tombstone	troop	-	refill:1:blue
+mob	185	17535115	Serjeant Tombstone	-154.256	-2.500	66.927	80	80	1056	Serjeant_Tombstone	troop	-	refill:1:green
+mob	185	17535128	Warchief Tombstone	-157.228	-9.275	69.602	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	185	17535131	Warchief Tombstone	-191.374	-9.290	25.688	80	80	1056	Warchief_Tombstone	nm	-	time:3
+mob	185	17535139	Warchief Tombstone	-87.273	-6.904	-12.756	65	65	1056	Warchief_Tombstone	nm	-	time:2
+mob	185	17535154	Serjeant Tombstone	96.918	0.950	-29.808	80	80	1056	Serjeant_Tombstone	troop	-	refill:2:red
+mob	185	17535155	Serjeant Tombstone	109.912	0.500	-27.347	80	80	1056	Serjeant_Tombstone	troop	-	refill:2:green
+mob	185	17535166	Serjeant Tombstone	83.664	0.877	-51.533	80	80	1056	Serjeant_Tombstone	troop	-	refill:3:red
+mob	185	17535167	Serjeant Tombstone	86.179	0.521	-58.298	80	80	1056	Serjeant_Tombstone	troop	-	refill:3:blue
+mob	185	17535193	Serjeant Tombstone	-93.373	0.500	-50.092	80	80	1056	Serjeant_Tombstone	troop	-	refill:4:red
+mob	185	17535194	Serjeant Tombstone	-84.391	1.500	-37.608	80	80	1056	Serjeant_Tombstone	troop	-	refill:4:green
+mob	185	17535205	Serjeant Tombstone	-107.412	0.562	-26.158	80	80	1056	Serjeant_Tombstone	troop	-	refill:5:red
+mob	185	17535206	Serjeant Tombstone	-106.786	0.500	-32.995	80	80	1056	Serjeant_Tombstone	troop	-	refill:5:blue
+mob	185	17535207	Bladeburner Rokgevok	103.000	0.500	-47.000	95	95	1047	Bladeburner_Rokgevok	nm	orc	qm
+mob	185	17535208	Steelshank Kratzvatz	18.315	1.700	-94.055	95	95	1048	Steelshank_Kratzvatz	nm	orc	qm
+mob	185	17535210	Bloodfist Voshgrosh	-103.000	0.500	-47.000	95	95	1046	Bloodfist_Voshgrosh	nm	orc	qm
+mob	185	17535211	Spellspear Djokvukk	-274.000	-6.698	98.000	95	95	1048	Spellspear_Djokvukk	nm	orc	qm
+mob	185	17535213	Arch Overlord Tombstone	0.000	-2.500	43.000	99	99	1057	Arch_Overlord_Tombstone	nm	-	qm
+mob	186	17539073	Gu'Dha Effigy	-12.509	-1.559	-124.363	85	85	1059	GuDha_Effigy	nm	-	lord
+mob	186	17539118	Adamantking Effigy	-33.563	-0.500	-30.935	65	65	1058	Adamantking_Effigy	troop	-	refill:0:red
+mob	186	17539119	Adamantking Effigy	-38.715	-0.500	-51.344	65	65	1058	Adamantking_Effigy	troop	-	refill:0:blue
+mob	186	17539120	Adamantking Effigy	-5.656	-0.004	-81.643	65	65	1058	Adamantking_Effigy	troop	-	refill:0:green
+mob	186	17539142	Adamantking Image	6.602	-3.500	-52.642	65	65	1058	Adamantking_Image	nm	-	time:0
+mob	186	17539143	Gu'Nhi Noondozer	31.283	-1.155	-84.309	82	82	1055	GuNhi_Noondozer	nm	quadav	stand
+mob	186	17539147	Ze'Vho Fallsplitter	4.663	-0.500	-24.165	85	85	1053	ZeVho_Fallsplitter	nm	quadav	stand
+mob	186	17539148	Adamantking Image	-12.127	-0.499	38.817	65	65	1058	Adamantking_Image	nm	-	time:1
+mob	186	17539149	Adamantking Image	60.294	-0.500	-15.040	65	65	1058	Adamantking_Image	nm	-	time:2
+mob	186	17539161	Adamantking Effigy	9.209	-0.500	0.593	65	65	1058	Adamantking_Effigy	troop	-	refill:1:red
+mob	186	17539162	Adamantking Effigy	9.248	-0.500	-2.606	65	65	1058	Adamantking_Effigy	troop	-	refill:1:blue
+mob	186	17539163	Adamantking Effigy	9.427	-0.500	-5.045	65	65	1058	Adamantking_Effigy	troop	-	refill:1:green
+mob	186	17539171	Adamantking Effigy	60.890	-0.488	-2.977	65	65	1058	Adamantking_Effigy	troop	-	refill:2:red
+mob	186	17539172	Adamantking Effigy	58.996	-0.500	-11.863	65	65	1058	Adamantking_Effigy	troop	-	refill:2:blue
+mob	186	17539173	Adamantking Effigy	60.378	-0.500	-3.517	65	65	1058	Adamantking_Effigy	troop	-	refill:2:green
+mob	186	17539188	Gi'Pha Manameister	30.380	5.343	11.809	85	85	1055	GiPha_Manameister	nm	quadav	stand
+mob	186	17539190	Ko'Dho Cannonball	59.668	-0.500	-17.649	85	85	1054	KoDho_Cannonball	nm	quadav	stand
+mob	186	17539228	Adamantking Effigy	-130.141	-2.179	-0.430	80	80	1058	Adamantking_Effigy	troop	-	refill:3:blue
+mob	186	17539234	Adamantking Effigy	-176.910	-8.185	-21.968	80	80	1058	Adamantking_Effigy	troop	-	refill:4:red
+mob	186	17539235	Adamantking Effigy	-164.861	-3.941	-26.738	80	80	1058	Adamantking_Effigy	troop	-	refill:4:blue
+mob	186	17539236	Adamantking Effigy	-175.270	-7.823	-19.167	80	80	1058	Adamantking_Effigy	troop	-	refill:4:green
+mob	186	17539253	Adamantking Image	-109.066	-8.464	-59.580	80	80	1058	Adamantking_Image	nm	-	time:3
+mob	186	17539266	Adamantking Effigy	-17.199	6.500	31.391	80	80	1058	Adamantking_Effigy	troop	-	refill:5:red
+mob	186	17539267	Adamantking Effigy	-17.632	6.500	31.270	80	80	1058	Adamantking_Effigy	troop	-	refill:5:blue
+mob	186	17539274	Adamantking Effigy	3.335	6.500	21.486	80	80	1058	Adamantking_Effigy	troop	-	refill:6:red
+mob	186	17539275	Adamantking Effigy	-0.731	6.500	21.482	80	80	1058	Adamantking_Effigy	troop	-	refill:6:green
+mob	186	17539286	Adamantking Effigy	15.875	6.500	-0.761	80	80	1058	Adamantking_Effigy	troop	-	refill:7:red
+mob	186	17539287	Adamantking Effigy	23.512	6.500	-2.799	80	80	1058	Adamantking_Effigy	troop	-	refill:7:blue
+mob	186	17539293	Adamantking Effigy	48.881	6.016	-6.656	80	80	1058	Adamantking_Effigy	troop	-	refill:8:red
+mob	186	17539294	Adamantking Effigy	35.544	6.500	0.580	80	80	1058	Adamantking_Effigy	troop	-	refill:8:green
+mob	186	17539306	Adamantking Image	92.906	6.500	-3.771	80	80	1058	Adamantking_Image	nm	-	time:4
+mob	186	17539307	Zo'Pha Forgesoul	-131.000	-0.500	-68.000	95	95	1055	ZoPha_Forgesoul	nm	quadav	qm
+mob	186	17539308	Ra'Gho Darkfount	-187.748	-9.076	-22.176	95	95	1053	RaGho_Darkfount	nm	quadav	qm
+mob	186	17539310	Va'Zhe Pummelsong	-104.509	11.500	73.066	95	95	1055	Vazhe_Pummelsong	nm	quadav	qm
+mob	186	17539311	Bu'Bho Truesteel	74.671	6.500	-34.801	95	95	1053	BuBho_Truesteel	nm	quadav	qm
+mob	186	17539312	Arch Gu'Dha Effigy	-16.149	-2.000	-130.500	99	99	1059	Arch_GuDha_Effigy	nm	-	qm
+mob	187	17543169	Tzee Xicu Idol	94.944	-3.171	-147.770	85	85	1061	Tzee_Xicu_Idol	nm	-	lord
+mob	187	17543258	Avatar Idol	-50.714	-3.000	-112.800	65	65	1060	Avatar_Idol	nm	-	time:0
+mob	187	17543259	Avatar Idol	-189.476	-2.886	142.428	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	187	17543268	Avatar Icon	9.378	-6.935	-37.825	65	65	1060	Avatar_Icon	troop	-	refill:0:red
+mob	187	17543269	Avatar Icon	-5.874	-4.307	-55.422	65	65	1060	Avatar_Icon	troop	-	refill:0:blue
+mob	187	17543305	Avatar Icon	-0.675	-9.467	-0.553	65	65	1060	Avatar_Icon	troop	-	refill:1:red
+mob	187	17543306	Avatar Icon	-7.098	-8.479	-8.911	65	65	1060	Avatar_Icon	troop	-	refill:1:green
+mob	187	17543342	Avatar Idol	131.100	-3.179	99.356	65	65	1060	Avatar_Idol	nm	-	time:1
+mob	187	17543353	Avatar Icon	104.879	-11.034	144.752	65	65	1060	Avatar_Icon	troop	-	refill:2:red
+mob	187	17543354	Avatar Icon	106.666	-11.323	145.689	65	65	1060	Avatar_Icon	troop	-	refill:2:blue
+mob	187	17543362	Avatar Icon	111.869	-11.483	164.953	65	65	1060	Avatar_Icon	troop	-	refill:3:red
+mob	187	17543363	Avatar Icon	114.118	-11.033	162.747	65	65	1060	Avatar_Icon	troop	-	refill:3:green
+mob	187	17543372	Avatar Idol	101.563	-8.067	217.563	65	65	1060	Avatar_Idol	nm	-	time:2
+mob	187	17543392	Avatar Icon	-128.634	-6.000	129.635	80	80	1060	Avatar_Icon	troop	-	refill:4:red
+mob	187	17543393	Avatar Icon	-130.739	-5.511	130.877	80	80	1060	Avatar_Icon	troop	-	refill:4:green
+mob	187	17543409	Avatar Icon	-101.984	-13.000	218.182	80	80	1060	Avatar_Icon	troop	-	refill:5:red
+mob	187	17543410	Avatar Icon	-113.687	-17.725	199.435	80	80	1060	Avatar_Icon	troop	-	refill:5:blue
+mob	187	17543419	Avatar Icon	-12.980	-13.000	282.181	80	80	1060	Avatar_Icon	troop	-	refill:6:red
+mob	187	17543420	Avatar Icon	-13.081	-13.000	287.425	80	80	1060	Avatar_Icon	troop	-	refill:6:blue
+mob	187	17543421	Avatar Icon	-12.391	-13.000	278.778	80	80	1060	Avatar_Icon	troop	-	refill:6:green
+mob	187	17543446	Avatar Idol	4.959	-3.000	281.424	80	80	1060	Avatar_Idol	nm	-	time:3
+mob	187	17543461	Avatar Icon	-8.456	-16.500	126.628	80	80	1060	Avatar_Icon	troop	-	refill:7:red
+mob	187	17543462	Avatar Icon	29.315	-16.500	187.117	80	80	1060	Avatar_Icon	troop	-	refill:7:blue
+mob	187	17543463	Avatar Icon	1.006	-16.751	135.493	80	80	1060	Avatar_Icon	troop	-	refill:7:green
+mob	187	17543464	Xuu Bhoqa the Enigma	-100.066	-6.000	132.102	95	95	1084	Xuu_Bhoqa_the_Enigma	nm	yagudo	qm
+mob	187	17543466	Fuu Tzapo the Blessed	-94.000	-13.482	190.000	95	95	1084	Fuu_Tzapo_the_Blessed	nm	yagudo	qm
+mob	187	17543467	Naa Yixo the Stillrage	-26.000	-13.454	259.000	95	95	1082	Naa_Yixo_the_Stillrage	nm	yagudo	qm
+mob	187	17543468	Tee Zaksa the Ceaseless	0.050	-17.250	133.415	95	95	1083	Tee_Zaksa_the_Ceaseless	nm	yagudo	qm
+mob	187	17543469	Arch Tzee Xicu Idol	94.944	-3.171	-147.770	99	99	1061	Arch_Tzee_Xicu_Idol	nm	-	qm
+mob	188	17547265	Goblin Golem	-0.153	-0.516	-100.577	85	85	1063	Goblin_Golem	nm	-	lord
+mob	188	17547277	Gabblox Magpietongue	-0.250	8.500	-53.982	75	77	1087	Gabblox_Magpietongue	nm	any	lottery:17547275
+mob	188	17547291	Tufflix Loglimbs	12.244	1.999	-4.306	75	77	1087	Tufflix_Loglimbs	nm	any	lottery:17547289
+mob	188	17547294	Cloktix Longnail	3.285	8.753	-54.795	75	77	1087	Cloktix_Longnail	nm	any	lottery:17547292
+mob	188	17547295	Goblin Replica	5.371	8.400	-36.954	65	65	1062	Goblin_Replica	troop	-	refill:0:red
+mob	188	17547296	Goblin Replica	-6.586	8.401	-42.966	65	65	1062	Goblin_Replica	troop	-	refill:0:blue
+mob	188	17547297	Goblin Replica	6.932	8.456	-35.915	65	65	1062	Goblin_Replica	troop	-	refill:0:green
+mob	188	17547301	Goblin Statue	-20.330	8.458	-48.888	65	65	1062	Goblin_Statue	nm	-	time:0
+mob	188	17547302	Goblin Statue	23.127	8.500	-35.830	65	65	1062	Goblin_Statue	nm	-	time:0
+mob	188	17547303	Goblin Statue	2.647	8.332	-62.581	65	65	1062	Goblin_Statue	nm	-	time:0
+mob	188	17547312	Wyrmwix Snakespecs	29.040	-0.535	-21.201	75	77	1087	Wyrmwix_Snakespecs	nm	any	lottery:17547321
+mob	188	17547389	Goblin Statue	-40.581	-0.495	-51.727	70	70	1062	Goblin_Statue	nm	-	time:1
+mob	188	17547390	Goblin Statue	-32.949	2.399	-17.375	70	70	1062	Goblin_Statue	nm	-	time:2
+mob	188	17547391	Goblin Replica	5.895	2.497	-3.213	65	65	1062	Goblin_Replica	troop	-	refill:1:red
+mob	188	17547392	Goblin Replica	-37.115	-0.595	-55.282	65	65	1062	Goblin_Replica	troop	-	refill:1:blue
+mob	188	17547393	Goblin Replica	28.890	-1.519	-59.533	65	65	1062	Goblin_Replica	troop	-	refill:1:green
+mob	188	17547420	Goblin Statue	-60.326	11.395	-31.103	80	80	1062	Goblin_Statue	nm	-	time:3
+mob	188	17547421	Goblin Replica	-53.960	5.409	-10.837	80	80	1062	Goblin_Replica	troop	-	refill:2:red
+mob	188	17547422	Goblin Replica	-48.690	9.718	-22.325	80	80	1062	Goblin_Replica	troop	-	refill:2:blue
+mob	188	17547423	Goblin Replica	-48.401	9.641	-22.195	80	80	1062	Goblin_Replica	troop	-	refill:2:green
+mob	188	17547454	Rutrix Hamgams	-14.354	-5.000	66.490	75	77	1088	Rutrix_Hamgams	nm	any	lottery:17547452
+mob	188	17547456	Goblin Replica	-1.741	2.492	115.207	80	80	1062	Goblin_Replica	troop	-	refill:3:red
+mob	188	17547457	Goblin Replica	-0.422	1.418	42.069	80	80	1062	Goblin_Replica	troop	-	refill:3:blue
+mob	188	17547458	Goblin Replica	10.959	1.400	43.162	80	80	1062	Goblin_Replica	troop	-	refill:3:green
+mob	188	17547467	Goblin Statue	-0.657	-5.757	37.722	75	75	1062	Goblin_Statue	nm	-	time:4
+mob	188	17547472	Anvilix Sootwrists	-2.267	2.402	105.319	75	77	1088	Anvilix_Sootwrists	nm	any	lottery:17547469
+mob	188	17547473	Bootrix Jaggedelbow	-2.432	2.945	114.931	75	77	1086	Bootrix_Jaggedelbow	nm	any	lottery:17547470
+mob	188	17547474	Mobpix Mucousmouth	1.255	2.486	111.045	75	77	1086	Mobpix_Mucousmouth	nm	any	lottery:17547471
+mob	188	17547480	Jabbrox Grannyguise	1.115	2.500	105.376	75	77	1087	Jabbrox_Grannyguise	nm	any	lottery:17547477
+mob	188	17547485	Scruffix Shaggychest	0.671	2.599	115.613	75	77	1087	Scruffix_Shaggychest	nm	any	lottery:17547481
+mob	188	17547487	Blazox Boneybod	0.588	2.350	120.430	75	77	1088	Blazox_Boneybod	nm	any	lottery:17547483
+mob	188	17547490	Prowlox Barrelbelly	7.549	2.599	118.240	90	92	1086	Prowlox_Barrelbelly	nm	any	lottery:17547489
+mob	188	17547492	Slystix Megapeepers	0.320	2.599	114.251	75	77	1086	Slystix_Megapeepers	nm	any	lottery:17547491
+mob	188	17547493	Quicktrix Hexhands	0.000	-5.500	68.000	95	95	1086	Quicktrix_Hexhands	nm	any	qm
+mob	188	17547494	Feralox Honeylips	-23.000	1.500	64.000	95	95	1088	Feralox_Honeylips	nm	any	qm
+mob	188	17547496	Scourquix Scaleskin	23.000	1.500	64.000	95	95	1086	Scourquix_Scaleskin	nm	any	qm
+mob	188	17547498	Wilywox Tenderpalm	-0.140	1.500	125.726	95	95	1086	Wilywox_Tenderpalm	nm	any	qm
+mob	188	17547499	Arch Goblin Golem	0.000	-0.500	-101.000	99	99	1063	Arch_Goblin_Golem	nm	-	qm
+mob	134	17326081	Angra Mainyu	289.773	20.122	462.312	85	85	265	Angra_Mainyu	nm	-	lord
+mob	134	17326098	Arch Angra Mainyu	280.000	19.899	468.000	95	95	265	Arch_Angra_Mainyu	nm	-	qm
+mob	134	17326114	Na'Hya Floodmaker	183.227	0.338	-197.513	80	81	1053	NaHya_Floodmaker	nm	quadav	lottery:17326109
+mob	134	17326126	Ji'Fhu Infiltrator	289.561	-0.277	-222.199	80	81	1054	JiFhu_Infiltrator	nm	quadav	lottery:17326121
+mob	134	17326135	Ga'Fho Venomtouch	378.640	-0.354	-287.810	80	81	1054	GaFho_Venomtouch	nm	quadav	lottery:17326134
+mob	134	17326145	Ta'Hyu Gallanthunter	401.534	0.413	-189.173	80	81	1053	TaHyu_Gallanthunter	nm	quadav	lottery:17326139
+mob	134	17326151	Nu'Bhi Spiraleye	395.555	-0.405	-194.430	80	81	1055	NuBhi_Spiraleye	nm	quadav	lottery:17326150
+mob	134	17326156	De'Bho Pyrohand	325.616	-0.345	-189.671	80	81	1055	DeBho_Pyrohand	nm	quadav	lottery:17326153
+mob	134	17326162	Go'Tyo Magenapper	326.480	0.390	-134.520	80	81	1053	GoTyo_Magenapper	nm	quadav	lottery:17326157
+mob	134	17326168	So'Zho Metalbender	376.572	0.187	-147.550	80	81	1054	SoZho_Metalbender	nm	quadav	lottery:17326167
+mob	134	17326173	Mu'Gha Legionkiller	396.497	-0.500	-163.925	80	81	1053	MuGha_Legionkiller	nm	quadav	lottery:17326171
+mob	134	17326185	Gu'Khu Dukesniper	352.906	-0.345	-123.037	80	81	1054	GuKhu_Dukesniper	nm	quadav	lottery:17326184
+mob	134	17326201	Be'Zhe Keeprazer	341.605	0.535	-75.302	80	81	1055	BeZhe_Keeprazer	nm	quadav	lottery:17326199
+mob	134	17326203	Adamantking Effigy	362.154	-0.279	-208.748	70	70	1058	Adamantking_Effigy	troop	-	refill:0:red
+mob	134	17326204	Adamantking Effigy	332.712	-0.169	-215.277	70	70	1058	Adamantking_Effigy	troop	-	refill:0:blue
+mob	134	17326205	Adamantking Effigy	380.268	0.000	-188.063	70	70	1058	Adamantking_Effigy	troop	-	refill:1:red
+mob	134	17326206	Adamantking Effigy	389.712	0.266	-225.463	70	70	1058	Adamantking_Effigy	troop	-	refill:1:green
+mob	134	17326207	Adamantking Image	441.370	-0.444	-199.130	70	70	1058	Adamantking_Image	nm	-	time:0
+mob	134	17326212	Humegutter Adzjbadj	289.547	-0.196	-40.171	80	81	1047	Humegutter_Adzjbadj	nm	orc	lottery:17326211
+mob	134	17326223	Wraithdancer Gidbnod	317.606	0.501	17.761	80	81	1050	Wraithdancer_Gidbnod	nm	orc	lottery:17326221
+mob	134	17326233	Deathcaller Bidfbid	371.495	-0.163	34.981	80	81	1049	Deathcaller_Bidfbid	nm	orc	lottery:17326231
+mob	134	17326237	Spinalsucker Galflmall	371.886	0.002	33.839	80	81	1050	Spinalsucker_Galflmall	nm	orc	lottery:17326236
+mob	134	17326248	Heavymail Djidzbad	265.857	-0.727	68.593	80	81	1048	Heavymail_Djidzbad	nm	orc	lottery:17326247
+mob	134	17326255	Elvaanlopper Grokdok	227.710	-0.413	87.565	80	81	1047	Elvaanlopper_Grokdok	nm	orc	lottery:17326254
+mob	134	17326258	Skinmask Ugghfogg	224.229	-0.246	104.842	80	81	1047	Skinmask_Ugghfogg	nm	orc	lottery:17326257
+mob	134	17326262	Taruroaster Biggsjig	241.519	-0.500	200.605	80	81	1049	Taruroaster_Biggsjig	nm	orc	lottery:17326261
+mob	134	17326265	Mithraslaver Debhabob	239.870	-0.098	228.050	80	81	1047	Mithraslaver_Debhabob	nm	orc	lottery:17326263
+mob	134	17326270	Ultrasonic Zeknajak	281.551	-0.348	207.860	80	81	1049	Ultrasonic_Zeknajak	nm	orc	lottery:17326267
+mob	134	17326273	Drakefeast Wubmfub	278.297	0.185	218.604	80	81	1048	Drakefeast_Wubmfub	nm	orc	lottery:17326271
+mob	134	17326275	Serjeant Tombstone	196.806	-0.265	113.224	70	70	1056	Serjeant_Tombstone	troop	-	refill:2:red
+mob	134	17326276	Serjeant Tombstone	195.893	0.302	95.437	70	70	1056	Serjeant_Tombstone	troop	-	refill:2:blue
+mob	134	17326277	Serjeant Tombstone	201.857	0.044	111.926	70	70	1056	Serjeant_Tombstone	troop	-	refill:3:red
+mob	134	17326278	Serjeant Tombstone	222.190	-0.118	105.814	70	70	1056	Serjeant_Tombstone	troop	-	refill:3:green
+mob	134	17326279	Warchief Tombstone	260.632	0.357	205.003	70	70	1056	Warchief_Tombstone	nm	-	time:1
+mob	134	17326284	Foo Peku the Bloodcloak	72.117	-20.430	-141.940	80	81	1082	Foo_Peku_the_Bloodcloak	nm	yagudo	lottery:17326282
+mob	134	17326289	Xaa Chau the Roctalon	115.857	-20.420	-154.987	80	81	1081	Xaa_Chau_the_Roctalon	nm	yagudo	lottery:17326288
+mob	134	17326295	Koo Saxu the Everfast	151.760	-20.890	-117.840	80	81	1084	Koo_Saxu_the_Everfast	nm	yagudo	lottery:17326294
+mob	134	17326300	Bhuu Wjato the Firepool	195.674	-20.328	-127.497	80	81	1085	Bhuu_Wjato_the_Firepool	nm	yagudo	lottery:17326298
+mob	134	17326304	Caa Xaza the Madpiercer	268.450	-19.610	-111.020	80	81	1085	Caa_Xaza_the_Madpiercer	nm	yagudo	lottery:17326302
+mob	134	17326307	Maa Zaua the Wyrmkeeper	240.630	-20.460	-115.650	80	81	1081	Maa_Zaua_the_Wyrmkeeper	nm	yagudo	lottery:17326305
+mob	134	17326313	Ryy Qihi the Idolrobber	285.560	-20.380	-149.590	80	81	1081	Ryy_Qihi_the_Idolrobber	nm	yagudo	lottery:17326311
+mob	134	17326319	Guu Waji the Preacher	272.950	-20.280	-126.010	80	81	1082	Guu_Waji_the_Preacher	nm	yagudo	lottery:17326318
+mob	134	17326323	Nee Huxa the Judgmental	171.510	-20.410	-72.121	80	81	1082	Nee_Huxa_the_Judgmental	nm	yagudo	lottery:17326321
+mob	134	17326325	Kuu Xuka the Nimble	205.891	-20.500	-82.578	80	81	1083	Kuu_Xuka_the_Nimble	nm	yagudo	lottery:17326324
+mob	134	17326328	Soo Jopo the Fiendking	173.743	-20.049	-4.091	80	81	1081	Soo_Jopo_the_Fiendking	nm	yagudo	lottery:17326326
+mob	134	17326335	Xhoo Fuza the Sublime	204.103	-20.079	12.447	80	81	1085	Xhoo_Fuza_the_Sublime	nm	yagudo	lottery:17326334
+mob	134	17326340	Hee Mida the Meticulous	221.160	-20.200	32.861	80	81	1083	Hee_Mida_the_Meticulous	nm	yagudo	lottery:17326338
+mob	134	17326344	Knii Hoqo the Bisector	169.357	-20.049	55.597	80	81	1082	Knii_Hoqo_the_Bisector	nm	yagudo	lottery:17326343
+mob	134	17326347	Puu Timu the Phantasmal	187.217	-20.032	41.023	80	81	1084	Puu_Timu_the_Phantasmal	nm	yagudo	lottery:17326345
+mob	134	17326349	Avatar Icon	183.052	-19.783	37.516	70	70	1060	Avatar_Icon	troop	-	refill:4:red
+mob	134	17326350	Avatar Icon	177.414	-19.629	-0.673	70	70	1060	Avatar_Icon	troop	-	refill:4:blue
+mob	134	17326351	Avatar Icon	197.272	-19.732	-104.563	70	70	1060	Avatar_Icon	troop	-	refill:5:red
+mob	134	17326352	Avatar Icon	168.709	-19.884	-102.990	70	70	1060	Avatar_Icon	troop	-	refill:5:green
+mob	134	17326353	Avatar Idol	96.322	-20.247	-142.377	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	134	17326374	Moltenox Stubthumbs	-253.179	-40.457	-170.726	80	81	1088	Moltenox_Stubthumbs	nm	any	lottery:17326372
+mob	134	17326379	Droprix Granitepalms	-202.738	-40.620	-201.709	80	81	1086	Droprix_Granitepalms	nm	any	lottery:17326377
+mob	134	17326401	Gibberox Pimplebeak	-36.065	-39.581	-221.620	80	81	1087	Gibberox_Pimplebeak	nm	any	lottery:17326400
+mob	134	17326405	Swypestix Tigershins	-23.856	-40.625	-211.057	80	81	1086	Swypestix_Tigershins	nm	any	lottery:17326403
+mob	134	17326410	Bordox Kittyback	-26.328	-40.017	-198.928	80	81	1086	Bordox_Kittyback	nm	any	lottery:17326408
+mob	134	17326415	Ruffbix Jumbolobes	3.203	-40.500	-196.605	80	81	1087	Ruffbix_Jumbolobes	nm	any	lottery:17326413
+mob	134	17326421	Draklix Scalecrust	29.043	-38.987	-169.157	80	81	1087	Draklix_Scalecrust	nm	any	lottery:17326419
+mob	134	17326427	Tocktix Thinlids	59.306	-40.504	-128.886	80	81	1087	Tocktix_Thinlids	nm	any	lottery:17326425
+mob	134	17326439	Routsix Rubbertendon	129.595	-40.538	-75.731	80	81	1088	Routsix_Rubbertendon	nm	any	lottery:17326437
+mob	134	17326458	Slinkix Trufflesniff	120.960	-40.480	0.800	80	81	1086	Slinkix_Trufflesniff	nm	any	lottery:17326457
+mob	134	17326463	Shisox Widebrow	81.708	-40.218	5.133	80	81	1087	Shisox_Widebrow	nm	any	lottery:17326461
+mob	134	17326464	Goblin Replica	-284.100	-39.850	-290.000	70	70	1062	Goblin_Replica	troop	-	refill:6:red
+mob	134	17326465	Goblin Replica	-259.313	-40.483	-308.807	70	70	1062	Goblin_Replica	troop	-	refill:6:blue
+mob	134	17326466	Goblin Replica	23.726	-40.083	-161.711	70	70	1062	Goblin_Replica	troop	-	refill:7:red
+mob	134	17326467	Goblin Replica	51.975	-40.657	-135.049	70	70	1062	Goblin_Replica	troop	-	refill:7:green
+mob	134	17326468	Goblin Statue	-36.120	-39.734	-215.946	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	134	17326742	Rearguard Eye	-56.815	-99.762	36.441	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	134	17326748	Rearguard Eye	-70.064	-100.194	48.214	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	134	17326754	Rearguard Eye	-71.132	-100.256	3.009	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	134	17326760	Rearguard Eye	-100.884	-99.993	-12.937	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	134	17326765	Rearguard Eye	-148.849	-100.035	-46.140	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	134	17326771	Rearguard Eye	-155.868	-100.500	-86.278	82	82	265	Rearguard_Eye	nm	-	time:4
+mob	135	17330177	Dynamis Lord	-406.273	-43.693	20.465	90	90	760	Dynamis_Lord	nm	-	lord
+mob	135	17330185	Duke Haures	575.395	-1.988	18.722	95	95	756	Duke_Haures	nm	any	qm
+mob	135	17330186	Marquis Caim	579.552	-10.000	224.746	95	95	698	Marquis_Caim	nm	any	qm
+mob	135	17330188	Baron Avnas	342.843	-28.677	336.044	95	95	742	Baron_Avnas	nm	any	qm
+mob	135	17330189	Count Haagenti	-107.596	-40.309	35.880	95	95	755	Count_Haagenti	nm	any	qm
+mob	135	17330191	Arch Dynamis Lord	-415.000	-44.499	20.000	99	99	760	Arch_Dynamis_Lord	nm	-	qm
+mob	135	17330223	Marquis Decarabia	392.770	-0.649	-215.006	85	85	756	Marquis_Decarabia	nm	any	lottery:17330222
+mob	135	17330230	Adamantking Effigy	396.179	-0.587	-215.179	65	65	1058	Adamantking_Effigy	troop	-	refill:0:red
+mob	135	17330231	Adamantking Effigy	399.045	-0.179	-206.479	65	65	1058	Adamantking_Effigy	troop	-	refill:0:green
+mob	135	17330240	Adamantking Effigy	399.693	0.277	-175.391	65	65	1058	Adamantking_Effigy	troop	-	refill:1:red
+mob	135	17330241	Adamantking Effigy	380.593	3.888	-190.719	65	65	1058	Adamantking_Effigy	troop	-	refill:1:blue
+mob	135	17330248	Serjeant Tombstone	325.509	3.593	-181.153	65	65	1056	Serjeant_Tombstone	troop	-	refill:2:red
+mob	135	17330249	Serjeant Tombstone	316.963	3.077	-178.096	65	65	1056	Serjeant_Tombstone	troop	-	refill:2:green
+mob	135	17330256	Serjeant Tombstone	317.943	7.801	-229.961	65	65	1056	Serjeant_Tombstone	troop	-	refill:3:red
+mob	135	17330257	Serjeant Tombstone	330.593	6.884	-208.676	65	65	1056	Serjeant_Tombstone	troop	-	refill:3:blue
+mob	135	17330273	Avatar Icon	297.989	-5.885	-167.718	65	65	1060	Avatar_Icon	troop	-	refill:4:red
+mob	135	17330274	Avatar Icon	285.606	-8.256	-158.061	65	65	1060	Avatar_Icon	troop	-	refill:4:green
+mob	135	17330285	Avatar Icon	289.407	0.354	-196.103	65	65	1060	Avatar_Icon	troop	-	refill:5:red
+mob	135	17330286	Avatar Icon	250.383	-8.723	-230.739	65	65	1060	Avatar_Icon	troop	-	refill:5:blue
+mob	135	17330304	Duke Gomory	138.420	-25.042	-175.906	85	85	747	Duke_Gomory	nm	any	lottery:17330303
+mob	135	17330315	Count Raum	160.862	-15.902	-106.505	85	85	742	Count_Raum	nm	any	lottery:17330314
+mob	135	17330332	Prince Seere	179.183	-13.740	-75.856	85	85	756	Prince_Seere	nm	any	lottery:17330331
+mob	135	17330343	Marquis Orias	94.730	-15.826	-43.147	85	85	755	Marquis_Orias	nm	any	lottery:17330333
+mob	135	17330353	Duke Berith	51.557	-24.160	-102.157	85	85	756	Duke_Berith	nm	any	lottery:17330352
+mob	135	17330360	Marquis Sabnak	72.315	-24.214	-127.865	85	85	742	Marquis_Sabnak	nm	any	lottery:17330359
+mob	135	17330377	Count Zaebos	85.142	-24.125	-209.879	85	85	747	Count_Zaebos	nm	any	lottery:17330376
+mob	135	17330390	Marquis Andras	69.122	-23.951	-221.793	85	85	747	Marquis_Andras	nm	any	lottery:17330388
+mob	135	17330415	Marquis Cimeries	98.504	-24.312	-359.729	85	85	747	Marquis_Cimeries	nm	any	lottery:17330414
+mob	135	17330417	Duke Scox	17.611	-23.619	-121.383	85	85	698	Duke_Scox	nm	any	lottery:17330427
+mob	135	17330430	King Zagan	33.587	-23.791	-108.695	85	85	742	King_Zagan	nm	any	lottery:17330418
+mob	135	17330440	Count Vine	-40.975	-23.718	-95.814	85	85	698	Count_Vine	nm	any	lottery:17330439
+mob	135	17330451	Marquis Gamygyn	-72.227	-24.311	-79.561	85	85	698	Marquis_Gamygyn	nm	any	lottery:17330450
+mob	135	17330471	Goblin Replica	-97.730	-20.926	-21.363	65	65	1062	Goblin_Replica	troop	-	refill:6:red
+mob	135	17330472	Goblin Replica	-95.399	-23.798	-29.580	65	65	1062	Goblin_Replica	troop	-	refill:6:green
+mob	135	17330483	Goblin Replica	-150.743	-17.907	-11.532	65	65	1062	Goblin_Replica	troop	-	refill:7:red
+mob	135	17330484	Goblin Replica	-146.047	-16.014	-4.550	65	65	1062	Goblin_Replica	troop	-	refill:7:blue
+mob	135	17330531	Tombstone Prototype	342.583	-0.365	-315.169	65	65	1056	Tombstone_Prototype	nm	-	time:0
+mob	135	17330532	Effigy Prototype	20.597	-25.926	-444.045	65	65	1058	Effigy_Prototype	nm	-	time:1
+mob	135	17330533	Icon Prototype	176.391	-14.059	-62.834	65	65	1060	Icon_Prototype	nm	-	time:2
+mob	135	17330534	Statue Prototype	-161.100	-24.360	-80.164	65	65	1062	Statue_Prototype	nm	-	time:3
+mob	135	17330535	Prototype Eye	317.990	-8.741	168.167	80	80	265	Prototype_Eye	nm	-	time:4
+mob	39	16936961	Cirrate Christelle	63.000	0.782	-72.473	85	85	380	Cirrate_Christelle	nm	-	lord
+mob	39	16937208	Serjeant Tombstone	336.529	-7.673	117.645	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:red
+mob	39	16937209	Serjeant Tombstone	314.456	-8.095	104.498	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:blue
+mob	39	16937210	Serjeant Tombstone	333.819	-7.892	94.617	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:green
+mob	39	16937211	Serjeant Tombstone	345.719	-7.659	115.139	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:red
+mob	39	16937212	Serjeant Tombstone	326.153	-7.886	102.561	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:blue
+mob	39	16937213	Serjeant Tombstone	337.460	-7.989	87.191	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:green
+mob	39	16937214	Warchief Tombstone	342.063	-7.784	77.753	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	39	16937233	Adamantking Effigy	299.708	-1.279	-104.877	70	70	1058	Adamantking_Effigy	troop	-	refill:2:red
+mob	39	16937234	Adamantking Effigy	321.412	-2.804	-93.487	70	70	1058	Adamantking_Effigy	troop	-	refill:2:blue
+mob	39	16937235	Adamantking Effigy	395.382	-0.010	-24.260	70	70	1058	Adamantking_Effigy	troop	-	refill:2:green
+mob	39	16937236	Adamantking Effigy	397.090	-0.263	-49.723	70	70	1058	Adamantking_Effigy	troop	-	refill:3:red
+mob	39	16937237	Adamantking Effigy	249.991	-0.573	-110.204	70	70	1058	Adamantking_Effigy	troop	-	refill:3:blue
+mob	39	16937238	Adamantking Effigy	367.655	-0.017	-87.539	70	70	1058	Adamantking_Effigy	troop	-	refill:3:green
+mob	39	16937239	Adamantking Image	278.395	-0.424	-105.457	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	39	16937258	Manifest Icon	524.136	-8.345	-7.296	70	70	1060	Manifest_Icon	troop	-	refill:4:red
+mob	39	16937259	Manifest Icon	516.320	-8.184	10.765	70	70	1060	Manifest_Icon	troop	-	refill:4:blue
+mob	39	16937260	Manifest Icon	538.581	-7.750	-49.054	70	70	1060	Manifest_Icon	troop	-	refill:4:green
+mob	39	16937261	Manifest Icon	501.690	-8.461	-10.192	70	70	1060	Manifest_Icon	troop	-	refill:5:red
+mob	39	16937262	Manifest Icon	506.700	-10.920	-89.156	70	70	1060	Manifest_Icon	troop	-	refill:5:blue
+mob	39	16937263	Manifest Icon	513.641	-8.246	-9.502	70	70	1060	Manifest_Icon	troop	-	refill:5:green
+mob	39	16937264	Avatar Idol	486.166	-8.229	-0.969	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	39	16937283	Goblin Replica	525.285	-13.023	140.329	70	70	1062	Goblin_Replica	troop	-	refill:6:red
+mob	39	16937285	Goblin Replica	522.471	-14.298	145.590	70	70	1062	Goblin_Replica	troop	-	refill:6:green
+mob	39	16937286	Goblin Replica	659.148	-13.387	222.165	70	70	1062	Goblin_Replica	troop	-	refill:7:red
+mob	39	16937287	Goblin Replica	476.666	-12.449	140.353	70	70	1062	Goblin_Replica	troop	-	refill:7:blue
+mob	39	16937288	Goblin Replica	452.619	-12.150	133.666	70	70	1062	Goblin_Replica	troop	-	refill:7:green
+mob	39	16937289	Goblin Statue	607.709	-13.403	184.832	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	39	16937290	Arch Christelle	63.000	0.782	-72.473	105	105	380	Arch_Christelle	nm	-	qm
+mob	39	16937311	Lost Nant'ina	6.675	-9.157	167.014	100	100	296	Lost_Nantina	nm	-	qm
+mob	39	16937415	Lost Stcemqestcint	-204.000	-8.500	124.000	100	100	388	Lost_Stcemqestcint	nm	-	qm
+mob	39	16937432	Lost Fairy Ring	-526.000	-7.800	138.000	100	100	376	Lost_Fairy_Ring	nm	-	qm
+mob	39	16937494	Serjeant Tombstone	-65.698	-0.553	7.251	80	80	1056	Serjeant_Tombstone	troop	-	refill:8:red
+mob	39	16937495	Serjeant Tombstone	-44.983	-1.001	8.860	80	80	1056	Serjeant_Tombstone	troop	-	refill:8:blue
+mob	39	16937496	Serjeant Tombstone	-57.889	-1.531	63.183	80	80	1056	Serjeant_Tombstone	troop	-	refill:8:green
+mob	39	16937497	Serjeant Tombstone	-133.210	-0.767	78.444	80	80	1056	Serjeant_Tombstone	troop	-	refill:9:red
+mob	39	16937498	Serjeant Tombstone	-55.489	-0.092	46.619	80	80	1056	Serjeant_Tombstone	troop	-	refill:9:blue
+mob	39	16937499	Serjeant Tombstone	-110.015	-1.349	84.832	80	80	1056	Serjeant_Tombstone	troop	-	refill:9:green
+mob	39	16937500	Warchief Tombstone	-0.693	-0.500	41.923	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	39	16937519	Adamantking Effigy	-474.658	-16.661	314.408	80	80	1058	Adamantking_Effigy	troop	-	refill:10:red
+mob	39	16937520	Adamantking Effigy	-476.040	-16.412	285.741	80	80	1058	Adamantking_Effigy	troop	-	refill:10:blue
+mob	39	16937521	Adamantking Effigy	-455.400	-15.750	282.588	80	80	1058	Adamantking_Effigy	troop	-	refill:10:green
+mob	39	16937522	Adamantking Effigy	-450.671	-16.438	260.082	80	80	1058	Adamantking_Effigy	troop	-	refill:11:red
+mob	39	16937523	Adamantking Effigy	-421.761	-16.112	286.091	80	80	1058	Adamantking_Effigy	troop	-	refill:11:blue
+mob	39	16937524	Adamantking Effigy	-552.500	-16.020	334.553	80	80	1058	Adamantking_Effigy	troop	-	refill:11:green
+mob	39	16937525	Adamantking Image	-554.999	-16.271	331.041	80	80	1058	Adamantking_Image	nm	-	time:4
+mob	39	16937544	Manifest Icon	-316.506	-7.505	180.112	80	80	1060	Manifest_Icon	troop	-	refill:12:red
+mob	39	16937545	Manifest Icon	-463.746	-7.762	159.294	80	80	1060	Manifest_Icon	troop	-	refill:12:blue
+mob	39	16937546	Manifest Icon	-427.612	-8.158	195.604	80	80	1060	Manifest_Icon	troop	-	refill:12:green
+mob	39	16937547	Manifest Icon	-318.076	-8.308	152.163	80	80	1060	Manifest_Icon	troop	-	refill:13:red
+mob	39	16937548	Manifest Icon	-342.481	-8.353	96.828	80	80	1060	Manifest_Icon	troop	-	refill:13:blue
+mob	39	16937549	Manifest Icon	-360.559	-8.500	121.673	80	80	1060	Manifest_Icon	troop	-	refill:13:green
+mob	39	16937550	Avatar Idol	-352.813	-8.304	195.825	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	39	16937569	Goblin Replica	-152.806	-2.158	25.477	80	80	1062	Goblin_Replica	troop	-	refill:14:red
+mob	39	16937570	Goblin Replica	-157.951	-2.126	55.872	80	80	1062	Goblin_Replica	troop	-	refill:14:blue
+mob	39	16937571	Goblin Replica	-186.020	-0.092	-74.409	80	80	1062	Goblin_Replica	troop	-	refill:14:green
+mob	39	16937572	Goblin Replica	-148.438	-0.217	-11.651	80	80	1062	Goblin_Replica	troop	-	refill:15:red
+mob	39	16937573	Goblin Replica	-150.531	-0.909	-48.787	80	80	1062	Goblin_Replica	troop	-	refill:15:blue
+mob	39	16937574	Goblin Replica	-192.248	-1.078	75.100	80	80	1062	Goblin_Replica	troop	-	refill:15:green
+mob	39	16937575	Goblin Statue	-193.240	-0.974	-43.396	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	40	16941057	Apocalyptic Beast	-224.000	-22.000	100.500	85	85	420	Apocalyptic_Beast	nm	-	lord
+mob	40	16941066	Woodnix Shrillwhistle	43.488	-16.666	-6.216	80	82	1088	Woodnix_Shrillwhistle	nm	any	lottery:16941060
+mob	40	16941068	Goblin Replica	36.304	-16.653	-5.941	70	70	1062	Goblin_Replica	troop	-	refill:0:red
+mob	40	16941069	Goblin Replica	47.459	-16.620	8.329	70	70	1062	Goblin_Replica	troop	-	refill:0:blue
+mob	40	16941070	Goblin Replica	20.867	-16.164	26.839	70	70	1062	Goblin_Replica	troop	-	refill:0:green
+mob	40	16941071	Goblin Statue	45.236	-16.056	15.584	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	40	16941082	Shamblix Rottenheart	-11.923	-15.769	0.747	80	82	1087	Shamblix_Rottenheart	nm	any	lottery:16941078
+mob	40	16941083	Goblin Replica	-27.813	-16.386	30.002	70	70	1062	Goblin_Replica	troop	-	refill:1:red
+mob	40	16941084	Goblin Replica	-34.485	-16.552	46.989	70	70	1062	Goblin_Replica	troop	-	refill:1:blue
+mob	40	16941085	Goblin Replica	-44.045	-16.239	30.713	70	70	1062	Goblin_Replica	troop	-	refill:1:green
+mob	40	16941086	Goblin Statue	-27.380	-7.829	-40.492	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	40	16941097	Gosspix Blabberlips	51.715	-15.950	87.500	80	82	1087	Gosspix_Blabberlips	nm	any	lottery:16941089
+mob	40	16941098	Goblin Replica	1.577	-16.486	80.457	70	70	1062	Goblin_Replica	troop	-	refill:2:red
+mob	40	16941099	Goblin Replica	42.012	-15.993	39.848	70	70	1062	Goblin_Replica	troop	-	refill:2:blue
+mob	40	16941100	Goblin Replica	60.820	-12.743	80.928	70	70	1062	Goblin_Replica	troop	-	refill:2:green
+mob	40	16941101	Goblin Statue	-8.222	-15.555	70.070	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	40	16941115	Flamecaller Zoeqdoq	-77.980	-16.500	36.023	80	82	1049	Flamecaller_Zoeqdoq	nm	orc	lottery:16941103
+mob	40	16941116	Elvaansticker Bxafraff	-83.170	-14.960	60.548	80	82	1048	Elvaansticker_Bxafraff	nm	orc	lottery:16941113
+mob	40	16941118	Serjeant Tombstone	-87.353	-17.033	66.745	70	70	1056	Serjeant_Tombstone	troop	-	refill:3:red
+mob	40	16941119	Serjeant Tombstone	-106.885	-20.207	56.224	70	70	1056	Serjeant_Tombstone	troop	-	refill:3:blue
+mob	40	16941120	Serjeant Tombstone	-161.035	-24.323	73.117	70	70	1056	Serjeant_Tombstone	troop	-	refill:3:green
+mob	40	16941121	Warchief Tombstone	-100.508	-20.941	68.217	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	40	16941135	Serjeant Tombstone	-150.927	-22.909	101.823	70	70	1056	Serjeant_Tombstone	troop	-	refill:4:red
+mob	40	16941136	Serjeant Tombstone	-166.484	-24.375	76.960	70	70	1056	Serjeant_Tombstone	troop	-	refill:4:blue
+mob	40	16941137	Serjeant Tombstone	-144.319	-24.533	67.013	70	70	1056	Serjeant_Tombstone	troop	-	refill:4:green
+mob	40	16941138	Warchief Tombstone	-148.386	-23.897	106.073	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	40	16941152	Gi'Bhe Fleshfeaster	191.791	-8.034	42.148	80	82	1054	GiBhe_Fleshfeaster	nm	quadav	lottery:16941142
+mob	40	16941153	Adamantking Effigy	203.764	-9.736	-9.963	70	70	1058	Adamantking_Effigy	troop	-	refill:5:red
+mob	40	16941154	Adamantking Effigy	240.933	-7.962	3.740	70	70	1058	Adamantking_Effigy	troop	-	refill:5:blue
+mob	40	16941155	Adamantking Effigy	247.630	-5.602	25.496	70	70	1058	Adamantking_Effigy	troop	-	refill:5:green
+mob	40	16941156	Adamantking Image	232.640	-6.342	23.642	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	40	16941169	Va'Rhu Bodysnatcher	124.312	-7.880	31.932	80	82	1054	VaRhu_Bodysnatcher	nm	quadav	lottery:16941161
+mob	40	16941171	Adamantking Effigy	94.738	-7.826	77.216	70	70	1058	Adamantking_Effigy	troop	-	refill:6:red
+mob	40	16941172	Adamantking Effigy	146.112	-14.144	77.496	70	70	1058	Adamantking_Effigy	troop	-	refill:6:blue
+mob	40	16941173	Adamantking Effigy	121.700	-7.318	12.714	70	70	1058	Adamantking_Effigy	troop	-	refill:6:green
+mob	40	16941174	Adamantking Image	114.536	-7.735	6.040	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	40	16941190	Manifest Icon	121.386	-7.322	-47.768	70	70	1060	Manifest_Icon	troop	-	refill:7:red
+mob	40	16941191	Manifest Icon	128.636	-8.117	-22.095	70	70	1060	Manifest_Icon	troop	-	refill:7:blue
+mob	40	16941192	Manifest Icon	36.265	-8.690	-32.946	70	70	1060	Manifest_Icon	troop	-	refill:7:green
+mob	40	16941193	Avatar Idol	86.946	-8.449	-9.981	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	40	16941208	Manifest Icon	-8.023	-8.187	-77.086	70	70	1060	Manifest_Icon	troop	-	refill:8:red
+mob	40	16941209	Manifest Icon	-31.159	-7.515	-128.964	70	70	1060	Manifest_Icon	troop	-	refill:8:blue
+mob	40	16941210	Manifest Icon	-1.341	-8.480	-83.057	70	70	1060	Manifest_Icon	troop	-	refill:8:green
+mob	40	16941211	Avatar Idol	22.013	-7.479	-124.184	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	40	16941368	Arch Apocalyptic Beast	-224.000	-22.000	100.500	105	105	420	Arch_Apocalyptic_Beast	nm	-	qm
+mob	40	16941381	Goblin Replica	275.106	-1.239	204.920	80	80	1062	Goblin_Replica	troop	-	refill:9:red
+mob	40	16941382	Goblin Replica	337.776	-0.084	215.150	80	80	1062	Goblin_Replica	troop	-	refill:9:blue
+mob	40	16941383	Goblin Replica	329.200	-0.001	207.007	80	80	1062	Goblin_Replica	troop	-	refill:9:green
+mob	40	16941384	Goblin Statue	323.461	-0.134	211.304	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	40	16941395	Goblin Replica	249.446	-12.985	225.721	80	80	1062	Goblin_Replica	troop	-	refill:10:red
+mob	40	16941396	Goblin Replica	205.660	-16.650	229.563	80	80	1062	Goblin_Replica	troop	-	refill:10:blue
+mob	40	16941397	Goblin Replica	240.260	-12.200	215.576	80	80	1062	Goblin_Replica	troop	-	refill:10:green
+mob	40	16941398	Goblin Statue	236.599	-16.703	244.609	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	40	16941411	Serjeant Tombstone	-353.900	-24.420	-2.641	80	80	1056	Serjeant_Tombstone	troop	-	refill:11:red
+mob	40	16941412	Serjeant Tombstone	-339.896	-23.885	10.126	80	80	1056	Serjeant_Tombstone	troop	-	refill:11:blue
+mob	40	16941413	Serjeant Tombstone	-388.017	-29.634	26.131	80	80	1056	Serjeant_Tombstone	troop	-	refill:11:green
+mob	40	16941414	Warchief Tombstone	-362.080	-25.398	47.818	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	40	16941425	Serjeant Tombstone	-308.832	-23.923	76.879	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:red
+mob	40	16941426	Serjeant Tombstone	-321.125	-23.928	66.139	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:blue
+mob	40	16941427	Serjeant Tombstone	-308.139	-24.681	104.487	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:green
+mob	40	16941428	Warchief Tombstone	-297.066	-23.970	24.672	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	40	16941440	Adamantking Effigy	282.991	0.004	49.045	80	80	1058	Adamantking_Effigy	troop	-	refill:13:red
+mob	40	16941441	Adamantking Effigy	320.576	-0.231	49.699	80	80	1058	Adamantking_Effigy	troop	-	refill:13:blue
+mob	40	16941442	Adamantking Effigy	319.101	-0.145	70.032	80	80	1058	Adamantking_Effigy	troop	-	refill:13:green
+mob	40	16941443	Adamantking Image	297.521	1.935	27.258	93	95	1058	Adamantking_Image	nm	-	time:4
+mob	40	16941455	Adamantking Effigy	297.491	1.105	1.290	80	80	1058	Adamantking_Effigy	troop	-	refill:14:red
+mob	40	16941456	Adamantking Effigy	361.443	0.370	-53.483	80	80	1058	Adamantking_Effigy	troop	-	refill:14:blue
+mob	40	16941457	Adamantking Effigy	296.758	-0.462	-53.966	80	80	1058	Adamantking_Effigy	troop	-	refill:14:green
+mob	40	16941458	Adamantking Image	359.719	0.651	-54.994	93	95	1058	Adamantking_Image	nm	-	time:4
+mob	40	16941471	Manifest Icon	399.148	-0.489	-157.091	80	80	1060	Manifest_Icon	troop	-	refill:15:red
+mob	40	16941472	Manifest Icon	398.026	-0.094	-88.733	80	80	1060	Manifest_Icon	troop	-	refill:15:blue
+mob	40	16941473	Manifest Icon	391.600	0.075	-162.412	80	80	1060	Manifest_Icon	troop	-	refill:15:green
+mob	40	16941474	Avatar Idol	401.867	-0.119	-131.618	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	40	16941485	Manifest Icon	451.165	-0.141	-242.490	80	80	1060	Manifest_Icon	troop	-	refill:16:red
+mob	40	16941486	Manifest Icon	423.448	1.906	-218.278	80	80	1060	Manifest_Icon	troop	-	refill:16:blue
+mob	40	16941487	Manifest Icon	414.664	0.333	-213.046	80	80	1060	Manifest_Icon	troop	-	refill:16:green
+mob	40	16941488	Avatar Idol	436.248	-0.345	-247.081	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	40	16941520	Lost Barong	446.000	-0.125	-322.000	100	100	420	Lost_Barong	nm	-	qm
+mob	40	16941552	Lost Stihi	450.000	0.485	-82.000	100	100	420	Lost_Stihi	nm	-	qm
+mob	40	16941576	Lost Alklha	-566.000	-40.978	126.000	100	100	420	Lost_Alklha	nm	-	qm
+mob	40	16941666	Lost Aitvaras	-358.980	-0.500	-322.883	100	100	420	Lost_Aitvaras	nm	-	qm
+mob	41	16945153	Antaeus	-260.000	-20.499	320.000	85	85	643	Antaeus	nm	-	lord
+mob	41	16945160	Serjeant Tombstone	-102.542	-20.485	252.523	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:red
+mob	41	16945161	Serjeant Tombstone	-105.350	-20.148	247.620	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:blue
+mob	41	16945162	Serjeant Tombstone	-78.516	-20.496	244.529	70	70	1056	Serjeant_Tombstone	troop	-	refill:0:green
+mob	41	16945163	Warchief Tombstone	-107.576	-20.057	243.835	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	41	16945170	Serjeant Tombstone	-102.040	-20.055	267.467	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:red
+mob	41	16945171	Serjeant Tombstone	-92.667	-20.186	284.486	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:blue
+mob	41	16945172	Serjeant Tombstone	-96.046	-19.795	274.342	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:green
+mob	41	16945173	Warchief Tombstone	-110.756	-20.237	284.198	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	41	16945180	Serjeant Tombstone	-138.532	-20.287	306.294	70	70	1056	Serjeant_Tombstone	troop	-	refill:2:red
+mob	41	16945181	Serjeant Tombstone	-194.179	-20.405	320.084	70	70	1056	Serjeant_Tombstone	troop	-	refill:2:blue
+mob	41	16945182	Serjeant Tombstone	-139.642	-20.282	299.094	70	70	1056	Serjeant_Tombstone	troop	-	refill:2:green
+mob	41	16945183	Warchief Tombstone	-138.769	-20.214	297.758	70	70	1056	Warchief_Tombstone	nm	-	time:0
+mob	41	16945190	Adamantking Effigy	-181.537	-20.423	63.361	70	70	1058	Adamantking_Effigy	troop	-	refill:3:red
+mob	41	16945191	Adamantking Effigy	-192.630	-20.311	77.348	70	70	1058	Adamantking_Effigy	troop	-	refill:3:blue
+mob	41	16945192	Adamantking Effigy	-170.265	-20.500	69.176	70	70	1058	Adamantking_Effigy	troop	-	refill:3:green
+mob	41	16945193	Adamantking Image	-189.651	-20.000	63.009	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	41	16945200	Adamantking Effigy	-195.500	-20.460	124.714	70	70	1058	Adamantking_Effigy	troop	-	refill:4:red
+mob	41	16945201	Adamantking Effigy	-203.200	-20.200	130.916	70	70	1058	Adamantking_Effigy	troop	-	refill:4:blue
+mob	41	16945202	Adamantking Effigy	-184.900	-22.020	97.686	70	70	1058	Adamantking_Effigy	troop	-	refill:4:green
+mob	41	16945203	Adamantking Image	-207.197	-20.516	127.473	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	41	16945210	Adamantking Effigy	-242.263	-20.500	202.667	70	70	1058	Adamantking_Effigy	troop	-	refill:5:red
+mob	41	16945211	Adamantking Effigy	-210.587	-21.237	171.692	70	70	1058	Adamantking_Effigy	troop	-	refill:5:blue
+mob	41	16945212	Adamantking Effigy	-241.349	-20.488	197.845	70	70	1058	Adamantking_Effigy	troop	-	refill:5:green
+mob	41	16945213	Adamantking Image	-214.891	-19.757	193.745	70	70	1058	Adamantking_Image	nm	-	time:1
+mob	41	16945220	Manifest Icon	-172.500	-19.730	237.867	70	70	1060	Manifest_Icon	troop	-	refill:6:red
+mob	41	16945221	Manifest Icon	-182.786	-21.035	228.657	70	70	1060	Manifest_Icon	troop	-	refill:6:blue
+mob	41	16945222	Manifest Icon	-209.158	-19.877	223.419	70	70	1060	Manifest_Icon	troop	-	refill:6:green
+mob	41	16945223	Avatar Idol	-187.411	-19.989	234.965	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	41	16945230	Manifest Icon	-155.879	-19.803	217.785	70	70	1060	Manifest_Icon	troop	-	refill:7:red
+mob	41	16945231	Manifest Icon	-136.057	-20.183	220.996	70	70	1060	Manifest_Icon	troop	-	refill:7:blue
+mob	41	16945232	Manifest Icon	-159.368	-20.380	206.282	70	70	1060	Manifest_Icon	troop	-	refill:7:green
+mob	41	16945233	Avatar Idol	-134.568	-20.541	212.276	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	41	16945240	Manifest Icon	-232.548	-20.322	241.550	70	70	1060	Manifest_Icon	troop	-	refill:8:red
+mob	41	16945241	Manifest Icon	-221.634	-19.781	240.675	70	70	1060	Manifest_Icon	troop	-	refill:8:blue
+mob	41	16945242	Manifest Icon	-241.199	-20.271	255.477	70	70	1060	Manifest_Icon	troop	-	refill:8:green
+mob	41	16945243	Avatar Idol	-232.334	-20.294	248.107	70	70	1060	Avatar_Idol	nm	-	time:2
+mob	41	16945250	Goblin Replica	-224.883	-20.064	317.040	70	70	1062	Goblin_Replica	troop	-	refill:9:red
+mob	41	16945251	Goblin Replica	-220.700	-20.160	330.859	70	70	1062	Goblin_Replica	troop	-	refill:9:blue
+mob	41	16945252	Goblin Replica	-218.142	-20.263	333.122	70	70	1062	Goblin_Replica	troop	-	refill:9:green
+mob	41	16945253	Goblin Statue	-223.372	-20.480	336.384	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	41	16945260	Goblin Replica	-185.800	-19.700	301.174	70	70	1062	Goblin_Replica	troop	-	refill:10:red
+mob	41	16945261	Goblin Replica	-179.979	-19.680	325.433	70	70	1062	Goblin_Replica	troop	-	refill:10:blue
+mob	41	16945262	Goblin Replica	-186.800	-20.210	310.472	70	70	1062	Goblin_Replica	troop	-	refill:10:green
+mob	41	16945263	Goblin Statue	-194.577	-20.425	315.942	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	41	16945270	Goblin Replica	-224.898	-19.782	369.501	70	70	1062	Goblin_Replica	troop	-	refill:11:red
+mob	41	16945271	Goblin Replica	-234.609	-19.648	376.378	70	70	1062	Goblin_Replica	troop	-	refill:11:blue
+mob	41	16945272	Goblin Replica	-240.269	-19.966	387.643	70	70	1062	Goblin_Replica	troop	-	refill:11:green
+mob	41	16945273	Goblin Statue	-230.025	-20.201	358.412	70	70	1062	Goblin_Statue	nm	-	time:3
+mob	41	16945403	Arch Antaeus	-260.000	-20.499	320.000	105	105	643	Arch_Antaeus	nm	-	qm
+mob	41	16945421	Lost Stringes	140.000	17.999	-438.000	100	100	257	Lost_Stringes	nm	-	qm
+mob	41	16945457	Lost Scolopendra	-62.000	-20.412	-62.000	100	100	353	Lost_Scolopendra	nm	-	qm
+mob	41	16945470	Lost Suttung	-6.000	-20.750	328.000	100	100	432	Lost_Suttung	nm	-	qm
+mob	41	16945477	Serjeant Tombstone	5.795	-20.405	243.788	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:red
+mob	41	16945478	Serjeant Tombstone	27.413	-20.092	209.127	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:blue
+mob	41	16945479	Serjeant Tombstone	24.954	-20.095	220.433	80	80	1056	Serjeant_Tombstone	troop	-	refill:12:green
+mob	41	16945480	Warchief Tombstone	32.521	-19.824	223.013	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	41	16945488	Serjeant Tombstone	46.106	-19.883	257.976	80	80	1056	Serjeant_Tombstone	troop	-	refill:13:red
+mob	41	16945489	Serjeant Tombstone	46.398	-20.039	256.315	80	80	1056	Serjeant_Tombstone	troop	-	refill:13:blue
+mob	41	16945490	Serjeant Tombstone	45.320	-20.243	246.932	80	80	1056	Serjeant_Tombstone	troop	-	refill:13:green
+mob	41	16945491	Warchief Tombstone	42.594	-20.206	249.541	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	41	16945497	Serjeant Tombstone	59.630	-19.518	197.240	80	80	1056	Serjeant_Tombstone	troop	-	refill:14:red
+mob	41	16945498	Serjeant Tombstone	62.356	-19.705	204.872	80	80	1056	Serjeant_Tombstone	troop	-	refill:14:blue
+mob	41	16945499	Serjeant Tombstone	81.313	-20.306	191.658	80	80	1056	Serjeant_Tombstone	troop	-	refill:14:green
+mob	41	16945500	Warchief Tombstone	66.173	-19.917	196.968	80	80	1056	Warchief_Tombstone	nm	-	time:4
+mob	41	16945506	Goblin Replica	146.528	-20.352	150.734	80	80	1062	Goblin_Replica	troop	-	refill:15:red
+mob	41	16945507	Goblin Replica	157.997	-19.999	148.028	80	80	1062	Goblin_Replica	troop	-	refill:15:blue
+mob	41	16945508	Goblin Replica	151.466	-20.453	147.535	80	80	1062	Goblin_Replica	troop	-	refill:15:green
+mob	41	16945509	Goblin Statue	153.351	-20.177	146.123	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	41	16945527	Goblin Replica	179.170	-20.017	113.411	80	80	1062	Goblin_Replica	troop	-	refill:16:red
+mob	41	16945528	Goblin Replica	190.439	-21.039	112.364	80	80	1062	Goblin_Replica	troop	-	refill:16:blue
+mob	41	16945529	Goblin Replica	169.363	-20.438	106.087	80	80	1062	Goblin_Replica	troop	-	refill:16:green
+mob	41	16945530	Goblin Statue	190.077	-20.328	122.322	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	41	16945536	Goblin Replica	149.369	-20.168	77.924	80	80	1062	Goblin_Replica	troop	-	refill:17:red
+mob	41	16945537	Goblin Replica	155.802	-20.219	48.879	80	80	1062	Goblin_Replica	troop	-	refill:17:blue
+mob	41	16945538	Goblin Replica	158.290	-19.570	58.979	80	80	1062	Goblin_Replica	troop	-	refill:17:green
+mob	41	16945539	Goblin Statue	167.309	-20.783	73.780	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	41	16945545	Goblin Replica	117.171	-20.278	88.437	80	80	1062	Goblin_Replica	troop	-	refill:18:red
+mob	41	16945546	Goblin Replica	126.070	-20.050	102.796	80	80	1062	Goblin_Replica	troop	-	refill:18:blue
+mob	41	16945547	Goblin Replica	118.985	-19.979	106.178	80	80	1062	Goblin_Replica	troop	-	refill:18:green
+mob	41	16945548	Goblin Statue	124.700	-20.464	80.276	80	80	1062	Goblin_Statue	nm	-	time:4
+mob	41	16945565	Adamantking Effigy	29.724	-20.060	-19.464	80	80	1058	Adamantking_Effigy	troop	-	refill:19:red
+mob	41	16945566	Adamantking Effigy	28.549	-20.195	-20.041	80	80	1058	Adamantking_Effigy	troop	-	refill:19:blue
+mob	41	16945567	Adamantking Effigy	39.332	-20.540	6.310	80	80	1058	Adamantking_Effigy	troop	-	refill:19:green
+mob	41	16945568	Adamantking Image	31.064	-20.193	-24.021	80	80	1058	Adamantking_Image	nm	-	time:4
+mob	41	16945575	Adamantking Effigy	28.096	-20.310	-57.471	80	80	1058	Adamantking_Effigy	troop	-	refill:20:red
+mob	41	16945576	Adamantking Effigy	-5.098	-20.070	-66.522	80	80	1058	Adamantking_Effigy	troop	-	refill:20:blue
+mob	41	16945577	Adamantking Effigy	22.194	-20.582	-64.520	80	80	1058	Adamantking_Effigy	troop	-	refill:20:green
+mob	41	16945578	Adamantking Image	11.922	-20.570	-47.734	80	80	1058	Adamantking_Image	nm	-	time:4
+mob	41	16945585	Adamantking Effigy	46.068	-20.340	-1.342	80	80	1058	Adamantking_Effigy	troop	-	refill:21:red
+mob	41	16945586	Adamantking Effigy	91.268	-20.640	-20.847	80	80	1058	Adamantking_Effigy	troop	-	refill:21:blue
+mob	41	16945587	Adamantking Effigy	37.142	-20.448	-5.037	80	80	1058	Adamantking_Effigy	troop	-	refill:21:green
+mob	41	16945588	Adamantking Image	38.132	-20.386	-6.278	80	80	1058	Adamantking_Image	nm	-	time:4
+mob	41	16945605	Manifest Icon	82.166	-19.565	18.698	80	80	1060	Manifest_Icon	troop	-	refill:22:red
+mob	41	16945606	Manifest Icon	82.688	-20.160	30.819	80	80	1060	Manifest_Icon	troop	-	refill:22:blue
+mob	41	16945607	Manifest Icon	70.312	-20.659	20.130	80	80	1060	Manifest_Icon	troop	-	refill:22:green
+mob	41	16945608	Avatar Idol	87.194	-20.488	29.388	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	41	16945615	Manifest Icon	84.267	-19.544	60.350	80	80	1060	Manifest_Icon	troop	-	refill:23:red
+mob	41	16945616	Manifest Icon	79.466	-19.879	65.795	80	80	1060	Manifest_Icon	troop	-	refill:23:blue
+mob	41	16945617	Manifest Icon	93.015	-19.860	39.515	80	80	1060	Manifest_Icon	troop	-	refill:23:green
+mob	41	16945618	Avatar Idol	74.752	-19.787	60.770	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	41	16945625	Manifest Icon	86.409	-20.032	66.200	80	80	1060	Manifest_Icon	troop	-	refill:24:red
+mob	41	16945626	Manifest Icon	114.964	-19.751	17.044	80	80	1060	Manifest_Icon	troop	-	refill:24:blue
+mob	41	16945627	Manifest Icon	118.036	-20.381	35.348	80	80	1060	Manifest_Icon	troop	-	refill:24:green
+mob	41	16945628	Avatar Idol	136.219	-20.899	17.803	80	80	1060	Avatar_Idol	nm	-	time:4
+mob	42	16949249	Diabolos Spade	1.035	-30.310	148.976	85	85	1145	Diabolos_Spade	nm	-	lord
+mob	42	16949250	Diabolos Heart	0.900	-30.331	149.505	85	85	1145	Diabolos_Heart	nm	-	lord
+mob	42	16949251	Diabolos Diamond	1.500	-30.308	149.500	85	85	1145	Diabolos_Diamond	nm	-	lord
+mob	42	16949252	Diabolos Club	1.500	-30.308	149.500	85	85	1145	Diabolos_Club	nm	-	lord
+mob	42	16949269	Adamantking Effigy	28.563	-22.697	-8.070	70	70	1058	Adamantking_Effigy	troop	-	refill:0:red
+mob	42	16949270	Adamantking Effigy	27.313	-22.487	-2.898	70	70	1058	Adamantking_Effigy	troop	-	refill:0:blue
+mob	42	16949271	Adamantking Effigy	15.148	-22.449	-17.837	70	70	1058	Adamantking_Effigy	troop	-	refill:0:green
+mob	42	16949272	Effigy Prototype	26.360	-22.412	-7.080	70	70	1058	Effigy_Prototype	nm	-	time:0
+mob	42	16949289	Serjeant Tombstone	-106.493	-27.492	-37.804	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:red
+mob	42	16949290	Serjeant Tombstone	-110.807	-27.363	-53.316	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:blue
+mob	42	16949291	Serjeant Tombstone	-112.810	-27.540	-49.090	70	70	1056	Serjeant_Tombstone	troop	-	refill:1:green
+mob	42	16949292	Tombstone Prototype	-106.651	-27.581	-42.936	70	70	1056	Tombstone_Prototype	nm	-	time:1
+mob	42	16949303	Manifest Icon	-106.274	-27.395	52.796	70	70	1060	Manifest_Icon	troop	-	refill:2:red
+mob	42	16949304	Manifest Icon	-101.292	-27.320	52.954	70	70	1060	Manifest_Icon	troop	-	refill:2:blue
+mob	42	16949305	Manifest Icon	-102.625	-27.346	46.551	70	70	1060	Manifest_Icon	troop	-	refill:2:green
+mob	42	16949306	Icon Prototype	-105.414	-27.320	48.618	70	70	1060	Icon_Prototype	nm	-	time:2
+mob	42	16949322	Goblin Replica	-73.610	-11.653	-5.566	70	70	1062	Goblin_Replica	troop	-	refill:3:red
+mob	42	16949323	Goblin Replica	-75.699	-11.257	14.462	70	70	1062	Goblin_Replica	troop	-	refill:3:blue
+mob	42	16949324	Goblin Replica	-84.564	-12.866	-5.932	70	70	1062	Goblin_Replica	troop	-	refill:3:green
+mob	42	16949325	Statue Prototype	-72.307	-11.686	-5.761	70	70	1062	Statue_Prototype	nm	-	time:3
+mob	42	16949326	Diabolos Somnus	1.500	-30.308	149.500	105	105	1145	Diabolos_Somnus	nm	-	qm
+mob	42	16949327	Diabolos Nox	1.500	-30.308	149.500	105	105	1145	Diabolos_Nox	nm	-	qm
+mob	42	16949328	Diabolos Letum	1.500	-30.300	149.500	105	105	1145	Diabolos_Letum	nm	-	qm
+mob	42	16949329	Diabolos Umbra	1.500	-30.308	149.500	105	105	1145	Diabolos_Umbra	nm	-	qm
+mob	42	16949356	Goblin Replica	113.318	-41.500	45.880	70	70	1062	Goblin_Replica	troop	-	refill:4:red
+mob	42	16949357	Goblin Replica	102.970	-41.560	32.953	70	70	1062	Goblin_Replica	troop	-	refill:4:blue
+mob	42	16949358	Goblin Replica	103.360	-41.290	52.062	70	70	1062	Goblin_Replica	troop	-	refill:4:green
+mob	42	16949362	Manifest Icon	96.217	-41.480	-46.854	70	70	1060	Manifest_Icon	troop	-	refill:5:red
+mob	42	16949363	Manifest Icon	98.420	-41.430	-46.411	70	70	1060	Manifest_Icon	troop	-	refill:5:blue
+mob	42	16949364	Manifest Icon	101.190	-41.380	-46.007	70	70	1060	Manifest_Icon	troop	-	refill:5:green
+mob	42	16949369	Adamantking Effigy	77.518	-34.500	-67.840	70	70	1058	Adamantking_Effigy	troop	-	refill:6:red
+mob	42	16949370	Adamantking Effigy	80.979	-36.735	-42.289	70	70	1058	Adamantking_Effigy	troop	-	refill:6:blue
+mob	42	16949371	Adamantking Effigy	84.277	-34.522	-63.600	70	70	1058	Adamantking_Effigy	troop	-	refill:6:green
+mob	42	16949376	Serjeant Tombstone	86.276	-34.144	63.686	70	70	1056	Serjeant_Tombstone	troop	-	refill:7:red
+mob	42	16949377	Serjeant Tombstone	84.518	-34.470	63.696	70	70	1056	Serjeant_Tombstone	troop	-	refill:7:blue
+mob	42	16949378	Serjeant Tombstone	83.805	-34.548	73.253	70	70	1056	Serjeant_Tombstone	troop	-	refill:7:green
+mob	42	16949380	Prototype Eye	72.709	-25.402	4.501	80	82	265	Prototype_Eye	nm	-	time:4
+qm	185	17535223	0.000	-2.000	43.000	3353	17534977
+qm	185	17535223	0.000	-2.000	43.000	3404,3405,3406,3407,3408	17535213
+qm	185	17535224	103.000	1.000	-47.000	3380	17535207
+qm	185	17535225	18.316	2.199	-94.055	3381	17535208
+qm	185	17535226	-103.000	1.000	-47.000	3382	17535210
+qm	185	17535227	-274.000	-6.199	98.000	3383	17535211
+qm	186	17539322	-16.150	-1.500	-130.500	3354	17539073
+qm	186	17539322	-16.150	-1.500	-130.500	3409,3410,3411,3412,3413	17539312
+qm	186	17539323	-131.000	0.000	-68.000	3384	17539307
+qm	186	17539324	-187.748	-8.578	-22.176	3385	17539308
+qm	186	17539325	-104.000	12.000	75.000	3386	17539310
+qm	186	17539326	74.000	7.000	-35.000	3387	17539311
+qm	187	17543479	94.945	-2.678	-147.773	3355	17543169
+qm	187	17543479	94.945	-2.678	-147.773	3414,3415,3416,3417,3418	17543469
+qm	187	17543480	-99.106	-5.500	130.874	3388	17543464
+qm	187	17543481	-94.000	-13.000	190.000	3389	17543466
+qm	187	17543482	-26.000	-13.000	259.000	3390	17543467
+qm	187	17543483	0.000	-16.750	134.110	3391	17543468
+qm	188	17547509	0.000	0.000	-101.000	3356	17547265
+qm	188	17547509	0.000	0.000	-101.000	3419,3420,3421,3422,3423	17547499
+qm	188	17547510	0.000	-5.000	68.000	3392	17547493
+qm	188	17547511	-23.000	2.000	64.000	3393	17547494
+qm	188	17547512	23.000	2.000	64.000	3394	17547496
+qm	188	17547513	0.000	2.000	127.000	3395	17547498
+qm	134	17326800	280.000	20.394	468.000	3357	17326081
+qm	134	17326800	280.000	20.394	468.000	3424,3425,3426,3427,3428	17326098
+qm	135	17330780	-410.000	-43.454	20.000	3358	17330177
+qm	135	17330780	-410.000	-43.454	20.000	3429,3430,3431,3432,3433	17330191
+qm	135	17330781	575.396	-1.682	18.723	3400	17330185
+qm	135	17330782	579.552	-9.769	224.746	3401	17330186
+qm	135	17330783	343.392	-28.307	337.138	3402	17330188
+qm	135	17330784	-107.596	-39.824	35.880	3403	17330189
+qm	39	16937585	63.000	1.293	-72.474	3456	16936961
+qm	39	16937585	63.000	1.293	-72.474	3470,3471,3472,3473	16937290
+qm	39	16937586	7.500	-9.400	168.000	3461	16937311
+qm	39	16937587	-526.000	-7.800	138.000	3460	16937432
+qm	39	16937588	-204.000	-8.500	124.000	3462	16937415
+qm	40	16941676	-224.000	-22.000	100.500	3457	16941057
+qm	40	16941676	-224.000	-22.000	100.500	3474,3475,3476,3477,3478	16941368
+qm	40	16941677	450.000	0.485	-82.000	3463	16941552
+qm	40	16941678	446.000	-0.125	-322.000	3464	16941520
+qm	40	16941679	-566.000	-40.978	126.000	3465	16941576
+qm	40	16941680	-358.000	-0.500	-322.000	3466	16941666
+qm	41	16945638	-260.000	-19.999	320.000	3458	16945153
+qm	41	16945638	-260.000	-19.999	320.000	3479,3480,3481,3482	16945403
+qm	41	16945639	140.000	18.000	-438.000	3468	16945421
+qm	41	16945640	-62.000	-20.412	-62.000	3467	16945457
+qm	41	16945641	-6.000	-20.750	328.000	3469	16945470
+qm	42	16949396	1.500	-30.308	149.500	3459	16949249,16949250,16949251,16949252
+qm	42	16949396	1.500	-30.308	149.500	3483,3484,3485,3486	16949326,16949327,16949328,16949329

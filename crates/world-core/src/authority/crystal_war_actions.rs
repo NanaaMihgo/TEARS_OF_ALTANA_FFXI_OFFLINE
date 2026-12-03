@@ -70,6 +70,9 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Limbus => super::limbus_actions::up(state, id),
             // A monster's pet, while its master's call holds.
             Caller::Pet => super::monster_pet_actions::up(state, id),
+            // Dynamis's statues and called monsters, while the run stands
+            // them.
+            Caller::Dynamis => super::dynamis_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -215,6 +218,8 @@ impl Authority {
                 }
                 // A Limbus sector's on the floor at its place.
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
+                // Dynamis's beside the ??? that called it, else at its spot.
+                crate::quest_spawns::Caller::Dynamis => super::dynamis_actions::spot(state, s.id),
                 // A monster's pet beside its master (one joining with it:
                 // where its master joins).
                 crate::quest_spawns::Caller::Pet => super::monster_pet_actions::spot(state, s.id)
@@ -245,6 +250,7 @@ impl Authority {
                 || crate::sky::CALLED.contains(&s.id)
                 || crate::sea::CALLED.contains(&s.id)
                 || s.caller == crate::quest_spawns::Caller::Abyssea
+                || s.caller == crate::quest_spawns::Caller::Dynamis
                 || s.caller == crate::quest_spawns::Caller::Limbus
                 || s.caller == crate::quest_spawns::Caller::Pet
             {
@@ -475,7 +481,7 @@ impl Authority {
 /// `actor`'s home) where its body stands as `area::Definition::validate_scene`
 /// requires: supported feet, no terrain through the body, no other body of
 /// `placed`.
-fn stand_near(
+pub(super) fn stand_near(
     world: &CollisionWorld,
     actor: &crate::area::Actor,
     placed: &[crate::area::Actor],

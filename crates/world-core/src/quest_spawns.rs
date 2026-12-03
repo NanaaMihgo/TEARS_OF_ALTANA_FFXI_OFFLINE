@@ -47,6 +47,10 @@
 //! Monsters' pets (`pet`, [`Caller::Pet`], `crate::monster_pets`): a pet
 //! joins the area unseen while its master stands there, and stands beside
 //! its master while the master's call holds.
+//!
+//! Dynamis's statues and called monsters ([`Caller::Dynamis`],
+//! `crate::dynamis_spawns`): the time extensions and refill statues a
+//! visit draws, the lottery monsters, the ??? monsters and the megabosses.
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -132,6 +136,9 @@ pub enum Caller {
     /// A monster's pet (`crate::monster_pets`): joins unseen beside its
     /// master and is up while its master's call holds.
     Pet,
+    /// A Dynamis statue or called monster (`crate::dynamis_spawns`): up
+    /// while the visit's run stands it.
+    Dynamis,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -308,6 +315,7 @@ pub fn table() -> Result<&'static [Spawn], String> {
             .chain(crate::bcnm::spawns())
             .chain(crate::assault::spawns())
             .chain(crate::limbus_sectors::spawns())
+            .chain(crate::dynamis_spawns::spawns())
         {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)

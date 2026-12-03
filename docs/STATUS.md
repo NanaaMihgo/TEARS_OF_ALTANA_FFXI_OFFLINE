@@ -1019,17 +1019,63 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     byne bills from quadav, Tukuku whiteshells from yagudo, one of the
     three from goblins and Kindred) at LandSandBoat's base rate (10 %, a notorious monster's
     hundred piece at 0.5 %); the nine currency items are bag items.
+  - Statues, notorious monsters and megabosses (`world_core::dynamis_spawns`,
+    LandSandBoat's `IDs.lua` tables and mob scripts as data,
+    `content/lsb/dynamis-spawns.tsv`; 529 monsters and 40 ???, each the
+    owned row of its id and name with owned floor under it). They are
+    called monsters of the visit, never saved:
+    - As the hour begins one member of each time extension group and each
+      refill statue group stands. A time extension's fall gives its
+      granule (once each visit) and adds its minutes (10, 15 or 20, as
+      LandSandBoat's table); another member of its group stands 85 seconds
+      later. A refill statue's fall restores the character's HP (green eye)
+      or MP (blue eye) within 30 m; another member stands 5 minutes later.
+    - A notorious monster whose LandSandBoat placeholder is a field spawn
+      of the area is called at its spot one time in ten as the placeholder
+      falls, at most once in twenty minutes (82 such monsters); the five
+      bijou-dropping notorious monsters of San d'Oria and Bastok that are
+      not field spawns stand from the start.
+    - The ??? (owned entity rows at LandSandBoat's 2024 spots) take their
+      pop items when examined with them held (no trade window) and call
+      their monster beside them. Each area's megaboss (Overlord's
+      Tombstone, Gu'Dha Effigy, Tzee Xicu Idol, Goblin Golem, Angra
+      Mainyu, Dynamis Lord, Cirrate Christelle, Apocalyptic Beast, Antaeus
+      and one of the four Diabolos) is called with its pop item (the
+      bijous and jujus, which the area's notorious monsters or Nightmare
+      monsters drop), and its fall wins the area: its key item (the Hydra
+      Corps items and the slivers) is kept in the `.dynamis` record, so
+      Beaucedine, Xarcabard and Tavnazia open in turn. The city and
+      Xarcabard notorious monsters' ??? and the Arch megaboss ??? (five
+      Fiendish Tomes, which the called monsters drop) are carried too.
+    - The ten areas' drop lists are carried (field spawns and called
+      monsters, LandSandBoat's `mob_droplist`), so the pop items,
+      currency, tomes and materials drop; 128 general items were added as
+      bag items (relic equipment and the relic armour's -1 pieces are not
+      carried, so they drop nothing).
+    - ENGINE-AUTHORED: the Dynamis Lord's own look is an assembled look the
+      converter refuses, so he is drawn with the Shadow Lord's present
+      body; his ??? stands 5 m east of LandSandBoat's spot, which has no
+      owned floor; standing notorious monsters do not stand again within a
+      visit. Left out: two refill statues of Bastok and one of Valkurm (no
+      owned floor bears them), the Hydra notorious monsters (equipped
+      looks), the animated weapons and satellites of Xarcabard (no hostile
+      rig), the lottery goblins on looks 1089 and 1090 and the quadav on
+      1051, and 15 lottery monsters whose placeholders are not field spawns.
+  - The goblins of the hourglass (with the vial) change their currency
+    (singles for a hundred piece, hundreds for a ten-thousand piece, a
+    ten-thousand piece back into hundreds) and sell their shops' seven
+    items each for hundred pieces (LandSandBoat's `globals/dynamis.lua`
+    tables). ENGINE-AUTHORED: the engine's bag holds one stack of 99, so
+    LandSandBoat's rate of 100 is paid as 99.
   - Not carried: the cutscenes (the vial, the first visit, the victory,
     the ejection), the wait between entries (no trusted real-time clock),
-    the support job restriction, the time extensions and refill statues
-    and every other statue (LandSandBoat spawns them by script; there is
-    no statue that spawns a group in its data), the Treasure Hunter and
-    weakness procs, the monsters' other drops, the megabosses and Dynamis
-    Lords (all scripted or traded-for spawns), so the lords' key items
-    are never won and Beaucedine, Xarcabard and Tavnazia, which ask for
-    them, stay closed; Valkurm, Buburimu and Qufim ask Chains of
-    Promathia 3-5 done. The relic exchange, the goblins' currency
-    exchange and shops and the Dynamis maps are not served.
+    the support job restriction, the Treasure Hunter and weakness procs
+    (which LandSandBoat ties to the granules held), the megabosses'
+    fight scripts (Ying and Yang, Diabolos's job abilities), the titles,
+    the relic exchange and relic upgrades, the Timeless Hourglass and the
+    Dynamis maps. Valkurm, Buburimu and Qufim ask Chains of Promathia 3-5
+    done. Nothing of it has been played; the called monsters' rigs are in
+    the event creature registry (372 rigs) but no build has checked them.
 
   Limbus's two areas are in the catalog (`world_core::limbus`; LandSandBoat's
   legacy Limbus, which it keeps under `documentation/limbus/` and no longer

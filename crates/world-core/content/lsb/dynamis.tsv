@@ -38,6 +38,19 @@
 #            a time extension: its granule (row order: crimson, azure, amber,
 #            alabaster, obsidian), the minutes it adds and the
 #            LandSandBoat ids of the monsters of its group.
+# The `exchange` and `shop` rows are LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29) data, values
+# unchanged: scripts/globals/dynamis.lua, settings/default/main.lua and
+# scripts/enum/item.lua.
+#   exchange zone  single  hundred  ten_thousand  rate
+#            the goblin of `zone`'s ancient currency (xi.dynamis.
+#            hourglassAndCurrencyExchangeNPCLookup's `currency`) and the
+#            exchange rate (settings/default/main.lua CURRENCY_EXCHANGE_RATE):
+#            `rate` singles for a hundred piece, `rate` hundreds for a
+#            ten-thousand piece, a ten-thousand piece for `rate` hundreds.
+#   shop     zone  price  item
+#            the goblin's shop (`shop`): an item for `price` hundred pieces,
+#            in its order (scripts/enum/item.lua for the item numbers).
 entry	230	010e60f0	137.208	-2.121	122.202	137	185	1	161.838	-2.000	161.673	93	There is an unusual arrangement of branches here.
 entry	234	010ea076	98.655	0.996	-66.299	254	186	2	116.482	0.994	-72.121	128	There is an unusual arrangement of pebbles here.
 entry	239	010ef092	-217.534	-0.363	-92.010	68	187	3	-221.988	1.000	-120.184	0	The strands of grass here have been tied together.
@@ -111,3 +124,27 @@ time	42	10	16949292
 time	42	10	16949306
 time	42	10	16949325
 time	42	20	16949380
+exchange	149	1452	1453	1454	100
+exchange	147	1455	1456	1457	100
+exchange	151	1449	1450	1451	100
+shop	147	7	1313
+shop	147	8	1521
+shop	147	9	1469
+shop	147	12	4246
+shop	147	20	1468
+shop	147	25	1461
+shop	147	33	1460
+shop	151	7	1312
+shop	151	8	1518
+shop	151	9	1464
+shop	151	23	1463
+shop	151	24	1467
+shop	151	25	1462
+shop	151	28	658
+shop	149	5	1295
+shop	149	6	1466
+shop	149	7	1520
+shop	149	8	1516
+shop	149	23	1459
+shop	149	25	883
+shop	149	28	1458

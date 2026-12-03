@@ -1009,6 +1009,155 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 246);
     }
 
+    /// Dynamis's statues and called monsters (`world_core::dynamis_spawns`):
+    /// each monster is the unique owned row of its id under its name, with
+    /// floor at its spot that bears its body (the authority's search: rings
+    /// to 6 m); each ??? is the unique owned row of its id named "???" with
+    /// floor within 2.5 m of its spot. The area's actors stay within the
+    /// bound with every field spawn and every called monster standing.
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn dynamis_statues_qms_and_called_monsters_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::dynamis_spawns as ds;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        let mut wrong = Vec::new();
+        for zone in [185u16, 186, 187, 188, 134, 135, 39, 40, 41, 42] {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap()
+                .scene;
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene);
+            // The body search of `Authority::summon_quest_spawns`: rings of
+            // half a metre to 6 m, feet within 0.1 m, nothing through a
+            // 0.4 m body 1.9 m tall.
+            let bears = |home: glam::Vec3| {
+                let r = 0.4;
+                [
+                    glam::Vec3::ZERO,
+                    glam::Vec3::X * r,
+                    glam::Vec3::NEG_X * r,
+                    glam::Vec3::Z * r,
+                    glam::Vec3::NEG_Z * r,
+                ]
+                .into_iter()
+                .all(|o| {
+                    let feet = home + o;
+                    world
+                        .ground(glam::Vec2::new(feet.x, feet.z), home.y + 0.1)
+                        .is_some_and(|hit| (hit.height - home.y).abs() <= 0.1)
+                }) && world
+                    .swept_sphere_hit(
+                        home + glam::Vec3::Y * (r + 0.11),
+                        home + glam::Vec3::Y * (1.9 - r),
+                        r,
+                    )
+                    .is_none()
+            };
+            let stands = |at: glam::Vec3| {
+                let Some(g) = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.) else {
+                    return false;
+                };
+                let at = glam::Vec3::new(at.x, g.height, at.z);
+                (0..=12u8).any(|ring| {
+                    let d = f32::from(ring) * 0.5;
+                    let steps = if ring == 0 { 1 } else { 8 * u32::from(ring) };
+                    (0..steps).any(|k| {
+                        let a = std::f32::consts::TAU * k as f32 / steps as f32;
+                        let p = at + glam::Vec3::new(a.cos() * d, 0., a.sin() * d);
+                        world
+                            .ground(glam::Vec2::new(p.x, p.z), p.y + 2.)
+                            .is_some_and(|g| {
+                                (g.height - p.y).abs() <= 2.
+                                    && bears(glam::Vec3::new(p.x, g.height, p.z))
+                            })
+                    })
+                })
+            };
+            let mut seen = Vec::new();
+            for q in ds::qms().iter().filter(|q| q.zone == zone) {
+                if seen.contains(&q.id) {
+                    continue;
+                }
+                seen.push(q.id);
+                let owned: Vec<_> = names.candidates(q.id).collect();
+                if owned.len() != 1 || owned[0].name_bytes != b"???" {
+                    wrong.push(format!("??? {:#010x}", q.id));
+                }
+                let at = q.spot();
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                if !g.is_some_and(|g| (g.height - at.y).abs() <= 2.5) {
+                    wrong.push(format!("zone {zone} ??? {:#010x}: no floor", q.id));
+                }
+                checked += 1;
+            }
+            for m in ds::mobs().iter().filter(|m| m.zone == zone) {
+                let owned: Vec<_> = names.candidates(m.id).collect();
+                if owned.len() != 1 || owned[0].name_bytes != m.name.as_bytes() {
+                    wrong.push(format!(
+                        "{:#010x} {}: {:?}",
+                        m.id,
+                        m.name,
+                        owned
+                            .iter()
+                            .map(|o| String::from_utf8_lossy(o.name_bytes).into_owned())
+                            .collect::<Vec<_>>()
+                    ));
+                }
+                // A ??? monster stands beside its ???.
+                let at = match m.role {
+                    ds::Role::Qm | ds::Role::Lord => ds::qms()
+                        .iter()
+                        .find(|q| q.monsters.contains(&m.id))
+                        .unwrap()
+                        .spot(),
+                    _ => m.spot(),
+                };
+                if !stands(at) {
+                    let g10 = world.ground(glam::Vec2::new(at.x, at.z), at.y + 10.);
+                    let g2 = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                    wrong.push(format!(
+                        "zone {zone} {} {:#010x}: no floor at {at:?} g2 {:?} g10 {:?}",
+                        m.name,
+                        m.id,
+                        g2.map(|g| g.height),
+                        g10.map(|g| g.height)
+                    ));
+                }
+                checked += 1;
+            }
+            let all = world_core::field_spawns::zone_spawns(zone).count()
+                + world_core::quest_spawns::zone_spawns(zone).count();
+            assert!(all + 32 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        // 40 ??? and 529 monsters.
+        assert_eq!(checked, 40 + 529);
+    }
+
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
     /// the unique owned row of its id under its name, and every marker
     /// stands on its zone's owned collision as the authority places it

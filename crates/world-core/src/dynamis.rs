@@ -45,13 +45,17 @@
 //! - **Not served (documented gaps):** the cutscenes (the vial, the first
 //!   visit, the victory and the ejection events), the 24-hour wait between
 //!   entries (the engine has no trusted real-time clock), the support job
-//!   restriction and its unlock at the Somnial Threshold, the time
-//!   extensions (their monsters are LandSandBoat `scripted` spawns the
-//!   field population does not hold; the table is kept), the refill
-//!   statues' effects, the proc system (Treasure Hunter and the
-//!   weakness procs), the Dynamis Lords and every megaboss (so the key
-//!   items Beaucedine, Xarcabard and Tavnazia ask cannot be earned yet),
-//!   the relic exchange and the goblins' currency exchange and shops.
+//!   restriction and its unlock at the Somnial Threshold, the proc system
+//!   (Treasure Hunter and the weakness procs), the relic exchange, the
+//!   Timeless Hourglass and the Dynamis maps. The time extensions, refill
+//!   statues, ???, lottery monsters and megaboss wins are
+//!   `crate::dynamis_spawns`.
+//! - **Exchange.** With the vial, a goblin of the hourglass changes its
+//!   ancient currency (`rate` singles for a hundred piece, `rate` hundreds
+//!   for a ten-thousand piece, a ten-thousand piece back into `rate`
+//!   hundreds) and sells its shop's items for hundred pieces
+//!   (`hourglassAndCurrencyExchangeNPCOnTrade`; a menu row here, no trade
+//!   window).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -79,7 +83,29 @@ pub const ENTRIES: u8 = 0;
 pub const EJECTS: u8 = 16;
 /// The goblins' menu action (`warp_network::Choice::Dynamis`).
 pub const BUY_HOURGLASS: u8 = 1;
-pub const ACTIONS: [u8; 1] = [BUY_HOURGLASS];
+/// The currency exchanges: singles for a hundred piece, hundreds for a
+/// ten-thousand piece, a ten-thousand piece for hundreds.
+pub const EXCHANGE_SINGLES: u8 = 2;
+pub const EXCHANGE_HUNDREDS: u8 = 3;
+pub const BREAK_TEN_THOUSAND: u8 = 4;
+/// The shop's rows: `SHOP + index`.
+pub const SHOP: u8 = 16;
+/// The most rows a goblin's shop holds.
+pub const SHOP_ROWS: usize = 8;
+pub const ACTIONS: [u8; 12] = [
+    BUY_HOURGLASS,
+    EXCHANGE_SINGLES,
+    EXCHANGE_HUNDREDS,
+    BREAK_TEN_THOUSAND,
+    SHOP,
+    SHOP + 1,
+    SHOP + 2,
+    SHOP + 3,
+    SHOP + 4,
+    SHOP + 5,
+    SHOP + 6,
+    SHOP + 7,
+];
 
 /// The Chains of Promathia step the Promathia areas ask done (3-5 Darkness
 /// Named; done when the line has completed more steps than it).
@@ -117,6 +143,10 @@ pub mod text {
     pub const THRESHOLD: &str = "A gateway to the waking world.";
     /// ENGINE-AUTHORED: an entry the character cannot take yet.
     pub const NOT_YET: &str = "Something more is needed to pass here.";
+    /// ENGINE-AUTHORED: a ??? whose monster stands.
+    pub const NOTHING: &str = "Nothing happens.";
+    /// LandSandBoat's `DYNAMIS_TIME_EXTEND` (the zones' IDs.lua comment).
+    pub const EXTENDED: &str = "Your stay in Dynamis has been extended by {n} minute{s}.";
 }
 
 /// An entry NPC: Trail Markings or Hieroglyphics.
@@ -181,11 +211,30 @@ pub struct TimeExtension {
     pub mobs: Vec<u32>,
 }
 
+/// A goblin's ancient currency and its exchange rate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Exchange {
+    pub zone: u16,
+    /// The single, hundred and ten-thousand pieces.
+    pub tiers: [u16; 3],
+    pub rate: u16,
+}
+
+/// A goblin's shop row: an item for hundred pieces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShopRow {
+    pub zone: u16,
+    pub price: u16,
+    pub item: u16,
+}
+
 struct Tables {
     entries: Vec<Entry>,
     ejects: Vec<Eject>,
     vendors: Vec<Vendor>,
     times: Vec<TimeExtension>,
+    exchanges: Vec<Exchange>,
+    shop: Vec<ShopRow>,
 }
 
 /// The engine's Dynamis area ordinals.
@@ -199,6 +248,8 @@ fn parse(text: &'static str) -> Result<Tables, String> {
         ejects: Vec::new(),
         vendors: Vec::new(),
         times: Vec::new(),
+        exchanges: Vec::new(),
+        shop: Vec::new(),
     };
     for line in text
         .lines()
@@ -283,6 +334,32 @@ fn parse(text: &'static str) -> Result<Tables, String> {
                     mobs,
                 });
             }
+            ["exchange", z, a, b, c, rate] => {
+                let item =
+                    |s: &str| u16::try_from(n(s)?).map_err(|_| format!("dynamis item: {line}"));
+                let rate = item(rate)?;
+                if !(2..=198).contains(&rate) {
+                    return Err(format!("dynamis rate: {line}"));
+                }
+                t.exchanges.push(Exchange {
+                    zone: zone(z)?,
+                    tiers: [item(a)?, item(b)?, item(c)?],
+                    rate,
+                });
+            }
+            ["shop", z, price, item] => {
+                let num =
+                    |s: &str| u16::try_from(n(s)?).map_err(|_| format!("dynamis shop: {line}"));
+                let row = ShopRow {
+                    zone: zone(z)?,
+                    price: num(price)?,
+                    item: num(item)?,
+                };
+                if row.price == 0 || row.price > 99 || row.item == 0 {
+                    return Err(format!("dynamis shop: {line}"));
+                }
+                t.shop.push(row);
+            }
             _ => return Err(format!("dynamis row: {line}")),
         }
     }
@@ -300,6 +377,14 @@ fn parse(text: &'static str) -> Result<Tables, String> {
         || areas
             .iter()
             .any(|a| t.times.iter().filter(|x| x.dynamis == *a).count() != 5)
+        || t.vendors.iter().any(|v| {
+            t.exchanges.iter().filter(|e| e.zone == v.zone).count() != 1
+                || !(1..=SHOP_ROWS).contains(&t.shop.iter().filter(|s| s.zone == v.zone).count())
+        })
+        || t.exchanges.len() != t.vendors.len()
+        || t.shop
+            .iter()
+            .any(|s| t.vendors.iter().all(|v| v.zone != s.zone))
     {
         return Err("dynamis table shape".into());
     }
@@ -327,6 +412,20 @@ pub fn vendors() -> &'static [Vendor] {
 }
 pub fn time_extensions() -> &'static [TimeExtension] {
     &tables().times
+}
+
+/// The goblin of `zone`'s currency and rate.
+pub fn exchange(zone: u16) -> Option<Exchange> {
+    tables().exchanges.iter().find(|e| e.zone == zone).copied()
+}
+
+/// The goblin of `zone`'s shop, in order.
+pub fn shop(zone: u16) -> impl Iterator<Item = ShopRow> {
+    tables()
+        .shop
+        .iter()
+        .filter(move |s| s.zone == zone)
+        .copied()
 }
 
 /// The entry row that leads into `dynamis`.
@@ -401,9 +500,37 @@ pub enum Event {
     Unlocked,
     Vial,
     Hourglass,
-    Began { minutes: u32 },
-    Warning { seconds: u32 },
+    Began {
+        minutes: u32,
+    },
+    Warning {
+        seconds: u32,
+    },
     Expired,
+    /// A time extension's granule (its row index, `dynamis_spawns::GRANULES`).
+    Granule(u8),
+    /// The hour extended by this many minutes.
+    Extended {
+        minutes: u32,
+    },
+    /// A refill statue's fall restored HP (`hp`) or MP, this much.
+    Refilled {
+        hp: bool,
+        amount: u32,
+    },
+    /// An item handed over at a ???.
+    Handed(u16),
+    /// A monster called (by a ??? or a placeholder's fall).
+    Called(u32),
+    /// A megaboss fell: the area of this bit is won (its key item).
+    Won(u8),
+    /// Currency exchanged at a goblin: `count` of `item` received.
+    Exchanged {
+        item: u16,
+        count: u16,
+    },
+    /// An item bought at a goblin for hundred pieces.
+    Bought(u16),
 }
 
 impl Event {
@@ -423,8 +550,35 @@ impl Event {
                 text::EXPELLED_IN.replace("{n}", &span)
             }
             Self::Expired => text::EXPIRED.into(),
+            Self::Granule(n) => format!(
+                "Obtained key item: {}.",
+                crate::dynamis_spawns::GRANULES
+                    .get(usize::from(n))
+                    .copied()
+                    .unwrap_or("Granules of Time")
+            ),
+            Self::Extended { minutes } => text::EXTENDED
+                .replace("{n}", &minutes.to_string())
+                .replace("{s}", if minutes == 1 { "" } else { "s" }),
+            Self::Refilled { hp, amount } => {
+                format!("You recover {amount} {}.", if hp { "HP" } else { "MP" })
+            }
+            Self::Handed(item) => format!("You hand over the {}.", item_label(item)),
+            Self::Called(id) => format!("{} appears!", crate::dynamis_spawns::name(id)),
+            Self::Won(bit) => format!(
+                "Obtained key item: {}.",
+                crate::dynamis_spawns::win_key_item(bit).unwrap_or("Dynamis key item")
+            ),
+            Self::Exchanged { item, count } => {
+                format!("Obtained: {} x{count}.", item_label(item))
+            }
+            Self::Bought(item) => format!("Obtained: {}.", item_label(item)),
         }
     }
+}
+
+fn item_label(item: u16) -> &'static str {
+    crate::inventory::Item::decode(u32::from(item)).map_or("item", |i| i.label())
 }
 
 /// A visit to a Dynamis area: session state, never saved.
@@ -460,6 +614,14 @@ impl Visit {
     }
     pub fn seconds(self) -> u32 {
         self.ticks.div_ceil(TICKS_PER_SECOND)
+    }
+    /// A time extension: `minutes` more (nothing once the time is out).
+    pub fn extend(&mut self, minutes: u32) {
+        if !self.expired {
+            self.ticks = self
+                .ticks
+                .saturating_add(minutes.saturating_mul(60 * TICKS_PER_SECOND));
+        }
     }
     /// One clock tick inside: what it says, if anything.
     pub fn tick(&mut self) -> Option<Event> {
