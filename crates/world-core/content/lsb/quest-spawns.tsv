@@ -625,6 +625,14 @@
 12	16826370	Goblin's Bat	-282.596	7.396	-179.573	61	64	256	pet	troop
 52	16990387	Mamool Ja's Raptor	1.000	1.000	1.000	76	78	317	pet	troop
 160	17432633	Tonberry's Elemental	1.000	1.000	1.000	53	59	8	pet	troop
+# Kirin's four gods in The Shrine of Ru'Avitau (content/lsb/mob-pets.tsv: his
+# scripted calls), LandSandBoat's spawn rows and pools (Genbu_pet, Seiryu_pet,
+# Byakko_pet, Suzaku_pet) at commit a1f2e77d54; the notorious level profile, as
+# the other scripted pets (Ark Angels', Jailer of Justice's).
+178	17506671	Genbu	1.000	1.000	1.000	83	84	407	pet
+178	17506672	Seiryu	-76.000	32.000	-4.000	83	84	399	pet
+178	17506673	Byakko	-76.000	32.000	-4.000	83	84	309	pet
+178	17506674	Suzaku	-76.000	32.000	-4.000	83	84	337	pet
 # The field masters' pets (`pet`, troop: the ordinary field level profile, as
 # LandSandBoat's pets are ordinary monsters), each the pet of a field master the
 # engine places (content/lsb/mob-pets.tsv's generated block). LandSandBoat's

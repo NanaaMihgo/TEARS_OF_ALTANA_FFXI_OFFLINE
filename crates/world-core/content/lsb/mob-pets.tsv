@@ -35,7 +35,7 @@ FFXI_MOB_PETS 2
 # sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
 # Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
 # Ve'Lugannon Palace's Detectors; four opponents the engine stages itself;
-# Head Wind's Shikaree Z and X;
+# Head Wind's Shikaree Z and X; Kirin's four gods (scripted);
 # and, in the generated block at the end,
 # the field masters the engine places, scripts/field-pets.py: a field
 # master whose pet LandSandBoat never calls, whose pet is a field spawn
@@ -191,6 +191,19 @@ FFXI_MOB_PETS 2
 # her last call while it is not up.
 01008001	01008004	stays	0/-
 01008003	01008005	stays	0/15
+# The Shrine of Ru'Avitau: Kirin (a quest monster of the Sky) and the four
+# gods he calls, Genbu, Seiryu, Byakko and Suzaku (his ids plus 1 to 4; no
+# mob_pets row: scripted in scripts/zones/The_Shrine_of_RuAvitau/mobs/
+# Kirin.lua at a1f2e77d, a behaviour reference: a god every three minutes
+# of his fight, each once, all four despawned as he dies). Written as his
+# pets: 180/180x4, falling with him. ENGINE-AUTHORED: the gods come in
+# table order (LandSandBoat: at random among those not yet called), and a
+# god that fell may be called again in place of a later one once its body
+# is back. Kirin's mob_pets row (his Astral Flow avatar) is not carried.
+010b216e	010b216f	falls	180/180x4
+010b216e	010b2170	falls	180/180x4
+010b216e	010b2171	falls	180/180x4
+010b216e	010b2172	falls	180/180x4
 # BEGIN field-pets (scripts/field-pets.py writes this block; do not edit it by hand)
 # Bibiki Bay (4).
 01004092	01004093	stays	0/70

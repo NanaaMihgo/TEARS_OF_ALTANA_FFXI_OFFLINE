@@ -62,8 +62,8 @@
 //!   Steam Cleaner comes at its spot when one of them is his (about two
 //!   falls in five), unless he stands or rests (two to four hours after
 //!   his fall, session state).
-//! - Kirin's fight (the gods he calls, his astral flow) and the Slave Globes
-//!   Mother Globe calls are not carried.
+//! - Kirin's Astral Flow and the Slave Globes Mother Globe calls are not
+//!   carried (Kirin calls his four gods as his pets, `crate::monster_pets`).
 //! - The lines the ??? and the calls write are engine text.
 use glam::Vec3;
 

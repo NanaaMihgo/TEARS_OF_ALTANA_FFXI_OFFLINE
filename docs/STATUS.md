@@ -710,7 +710,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   would change the area's saved population), and a call sets a pet on
   the character only while the character stands within its home range
   (16 m); beyond it, the called pet waits standing as any hostile does
-  (LandSandBoat's pets come at their master). The field
+  (LandSandBoat's pets come at their master). Kirin (The Shrine of
+  Ru'Avitau, a monster of the Sky) calls his four gods by the call rule
+  (they are no pets in LandSandBoat: its Kirin.lua spawns one every three
+  minutes of his fight, each once, and despawns them as he dies): Genbu,
+  Seiryu, Byakko and Suzaku, `pet` quest monsters on the notorious level
+  profile with the Sky gods' looks, one three minutes into his fight and
+  again every three minutes, four at most, each falling with him, paying
+  nothing. ENGINE-AUTHORED: they come in that order (LandSandBoat: at
+  random among those not yet called), and a god that fell may be called
+  again in place of a later one once its body is back. The field
   masters the engine places, a generated block of the table
   (`scripts/field-pets.py`, from LandSandBoat's `mob_pets.sql`, spawn
   points, groups, pools and spell lists at a1f2e77d): 373 beastmasters
@@ -760,7 +769,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Flow's avatars are no pets (LandSandBoat spawns them apart) and are not
   linked. Not carried: Ark Angel MR's other pet (LandSandBoat's script
   leaves her Mandragora out), the other Jailers' minions (Jailer of
-  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo waves), Kirin's gods, 43 of
+  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo: LandSandBoat's script calls
+  them three at a time every two and a half minutes, eight waves and then
+  Ru'phuabo by how many still stand, and weakens his regen after nine of
+  each kind fall; a call rule stands one pet a call), 43 of
   the 771 field masters `mob_pets.sql` names among the engine's field
   spawns (34 dragoons LandSandBoat never has call their wyverns, having no
   job special: the Sea's Aerns' Wynav, Arrapago Reef's and Caedarva
@@ -1393,8 +1405,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   them. Called monsters stand until defeated or the area is left; their
   idle despawn, Brigandish Blade's 1 % invulnerability and the Curtana
   ???'s sixteen moving spots are not carried, nor Mother Globe's Slave
-  Globes or Kirin's fight (the gods he calls). The Detectors call their
-  Caretakers in their fights (see Monsters' pets above).
+  Globes or Kirin's Astral Flow. The Detectors call their Caretakers and
+  Kirin his four gods in their fights (see Monsters' pets above).
   The Sea's three areas hold their field monsters with their drop lists,
   and every Jailer and Absolute Virtue can be reached (`world_core::sea`;
   LandSandBoat's ??? and monster scripts, drop lists and spawn rows; not

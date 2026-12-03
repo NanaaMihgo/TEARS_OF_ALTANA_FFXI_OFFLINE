@@ -568,7 +568,20 @@ mod tests {
     fn the_table_reads_the_masters() {
         validate().unwrap();
         // And the field masters' generated block.
-        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + STAGED + 2 + FIELD_MASTERS);
+        assert_eq!(
+            rows().len(),
+            13 + 2 + 6 + 64 + STAGED + 2 + 4 + FIELD_MASTERS
+        );
+        // Kirin's four gods, one every three minutes of his fight, four
+        // calls at most, falling with him.
+        let kirin = 0x010b_216e;
+        assert_eq!(
+            pets_of(kirin).collect::<Vec<_>>(),
+            (1..=4)
+                .map(|i| (kirin + i, Fate::Falls))
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(call_of(kirin), Call::parse("180/180x4"));
         // Summoners' pets fall; dragoons' and beastmasters' stay.
         assert_eq!(
             pets_of(0x0102_50ef).collect::<Vec<_>>(),

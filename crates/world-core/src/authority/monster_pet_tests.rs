@@ -570,6 +570,65 @@ fn shikaree_x_calls_her_rabbit_again_in_head_wind() {
     assert!(!h.state.npc_visible(rabbit.id));
 }
 
+/// Kirin calls a god three minutes into his fight (Genbu first, table
+/// order); at his fall every god he called falls with him, paying nothing.
+/// (The rule's later calls are timed in `monster_pets`'s own tests.)
+#[test]
+fn kirin_calls_a_god_three_minutes_into_his_fight() {
+    const SHRINE: u16 = 178;
+    let k = crate::quest_spawns::spawn(0x010b_216e).unwrap();
+    assert_eq!(k.name, "Kirin");
+    let scene = crate::warp_network::scene(SHRINE).unwrap();
+    let mut h = host(
+        SHRINE,
+        scene,
+        k.at,
+        vec![Actor {
+            id: k.id,
+            source_row: k.id & 0xfff,
+            name: k.name.clone(),
+            role: Role::Hostile,
+            home: k.at,
+            radius: 0.5,
+            height: 2.,
+        }],
+    );
+    tick(&mut h);
+    for god in k.id + 1..=k.id + 4 {
+        assert!(h.state.quest_spawn_present(god));
+        assert!(!h.state.npc_visible(god));
+    }
+    // His ??? calls him with the four seals (`crate::sky`); he engages the
+    // character, his fight counted as begun almost three minutes ago (a
+    // level-24 Warrior would not hold out that long).
+    let altar = crate::sky::ALTARS[7].id;
+    let state = h.state.as_mut();
+    assert_eq!(
+        state.sky.examine(SHRINE, altar, |_| 1, 0, 0),
+        crate::sky::Examined::Calls(&crate::sky::ALTARS[7])
+    );
+    assert!(super::aggro_actions::admit(state, k.id, 0));
+    let now = state.clock.ticks();
+    assert!(state.monster_pets.fights(k.id, now - (180 * 60 - 3)));
+    tick(&mut h);
+    assert!(fighting(&h, k.id));
+    assert!(!h.state.monster_pets.up(k.id + 1));
+    for _ in 0..3 {
+        tick(&mut h);
+    }
+    assert!(h.state.monster_pets.up(k.id + 1), "Genbu");
+    assert!(h.state.npc_visible(k.id + 1) && fighting(&h, k.id + 1));
+    assert!(!h.state.monster_pets.up(k.id + 2));
+    win(&mut h, k.id);
+    tick(&mut h);
+    for god in k.id + 1..=k.id + 4 {
+        assert!(!h.state.monster_pets.up(god));
+        assert!(!fighting(&h, god));
+    }
+    assert_eq!(logged(&h, "A pet falls with its master!"), 1);
+    h.dismiss_quest_spawns().unwrap();
+}
+
 /// A host of the zone of staged hostile `h` (an opponent the engine stages
 /// itself) holding it alone, on a flat floor round its home.
 fn staged_master(scene: u64, h: &crate::zilart_zones::Hostile) -> Authority {
