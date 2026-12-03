@@ -57,8 +57,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   criticals, parries, blocks, added effects, spikes and counters. A
   monster may rise again where it fell (a reraise rule,
   `world_core::monster_reraise`: how many times, the chance a fall has,
-  the HP share and the wait; content data names who uses it, so far
-  Central Temenos's Basement's Aerns).
+  the HP share and the wait; content data names who uses it: Central
+  Temenos's Basement's Aerns and the field Aerns of the Sea's three areas,
+  `world_core::field_reraise`).
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window. Three alter egos
@@ -611,9 +612,27 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   icon. Of a food's effects, ranged attack and accuracy, HP and MP
   recovered while resting, resistances and killer effects are not applied,
   and every race can eat raw fish and meat.
-- **Monsters.** Only Limbus's sector table gives monsters a reraise rule
-  (Central Temenos's Basement's Aerns); the field Aerns LandSandBoat
-  raises (Al'Taieu's and Hu'Xzoi's) fall for good. Outside thirteen families, TP moves show in the log and
+- **Monsters.** The field Aerns LandSandBoat raises (its Aern family
+  mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the
+  Grand Palace of Hu'Xzoi's Eo'aern and The Garden of Ru'Hmet's Aw'aern,
+  259 field spawns) rise again: `content/lsb/mob-reraise.tsv` names them
+  by zone and field spawn name with their rule (one rise, four falls in
+  ten, full HP, 12 seconds later; `world_core::field_reraise`). A rising
+  fall pays its EXP and no drop (as LandSandBoat); 12 seconds later the
+  Aern stands where it fell (within the roam leash of its home, else at
+  its home) and is set on the character; its next fall is for good, with
+  its ordinary respawn. No field spawn revision or save change: the table
+  keys on the field spawn rows' zone and name, and the count of rises is
+  session state, never saved. Engine choices (ENGINE-AUTHORED): a rising
+  fall fires no other defeat rule (no seal, no count for a regime or
+  quest, no Sea call: an Aw'aern's rising fall neither stirs the Garden's
+  ??? nor calls the dragoon Ix'aern, as a Limbus sector's rising fall);
+  a restore or a new area forgets a rise under way, and that Aern stays
+  down for its ordinary respawn; one the engine's admission rules refuse
+  (the character fallen or out of reach) stands without fighting. Not
+  carried: the 3-second stun as it rises, and the Garden's Ix'aern's own reraise (nine falls in ten, 9 seconds;
+  he is a called monster of `world_core::sea`, not a field spawn).
+  Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine
   does not have (Slow, Terror, Curse, Doom and others) is left out. Only

@@ -57,6 +57,8 @@ pub mod dynamis;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;
+/// Field monsters that rise again where they fell (their reraise table).
+pub mod field_reraise;
 pub mod field_spawns;
 pub mod interaction;
 /// The level-99 areas (Escha, Reisenjima, the Walk of Echoes) and their ways.

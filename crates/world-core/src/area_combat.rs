@@ -245,6 +245,21 @@ impl Population {
     pub fn available(&self, id: u32) -> bool {
         self.remaining(id) == Some(0)
     }
+    /// A fallen body's respawn wait ends on the next tick (its last tick
+    /// keeps the occupied and held deferrals): a field monster rises again
+    /// (`crate::field_reraise`). `false` when it waits for nothing.
+    pub(crate) fn wake(&mut self, id: u32) -> bool {
+        match self.records[..self.count]
+            .iter_mut()
+            .find(|r| r.id == id && r.remaining > 0)
+        {
+            Some(r) => {
+                r.remaining = 1;
+                true
+            }
+            None => false,
+        }
+    }
     pub fn validate(self, identity: u64, round: Option<Round>) -> Result<(), String> {
         if !self.enabled {
             if self != Self::default()

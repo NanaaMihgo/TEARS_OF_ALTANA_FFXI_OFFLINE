@@ -101,6 +101,11 @@ mod abyssea_nm_actions;
 /// and the missions in play.
 mod assault_actions;
 mod dynamis_actions;
+/// Field monsters that rise again (`crate::field_reraise`).
+mod field_reraise_actions;
+#[cfg(test)]
+#[path = "authority/field_reraise_tests.rs"]
+mod field_reraise_tests;
 mod limbus_actions;
 #[cfg(test)]
 #[path = "authority/limbus_sector_tests.rs"]
@@ -660,6 +665,9 @@ pub struct State {
     /// The Sea's called monsters and the Garden's animosity
     /// (`crate::sea`); session only: an arrival or a restore clears them.
     pub sea: crate::sea::Session,
+    /// The field monsters' rises (`crate::field_reraise`); session only,
+    /// never saved: an arrival or a restore clears them.
+    pub field_rises: crate::field_reraise::Rises,
     /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
     /// only: an arrival or a restore sends them away.
     pub abyssea_nms: crate::abyssea_nms::Session,
@@ -11567,6 +11575,7 @@ impl Authority {
                 rov_called: None,
                 sky: Default::default(),
                 sea: Default::default(),
+                field_rises: Default::default(),
                 abyssea_nms: Default::default(),
                 treasure: Default::default(),
                 locus: None,
@@ -15318,6 +15327,8 @@ impl Authority {
             bcnm_actions::tick(state);
             // A Limbus sector's clock, gates and the character's fall.
             limbus_actions::tick(state);
+            // A field monster's rise (`crate::field_reraise`).
+            field_reraise_actions::tick(state);
             // A Moogle Kupo d'Etat's Cardian confrontation.
             amk_actions::tick(state);
             // A Crystalline Prophecy's fights and the Mark of Seed's glow.
@@ -23791,6 +23802,8 @@ impl Authority {
         self.state.sky.arrive();
         // Nor the Sea's.
         self.state.sea.arrive();
+        // Nor a field monster's rise.
+        self.state.field_rises = Default::default();
         // Nor Abyssea's.
         self.state.abyssea_nms.arrive();
         // re842: nor an instance battle.
@@ -25553,6 +25566,8 @@ impl Authority {
         sky_actions::arrive(self.state.as_mut());
         // And the Sea's (`crate::sea`).
         sea_actions::arrive(self.state.as_mut());
+        // A field monster's rise stays behind (`crate::field_reraise`).
+        self.state.as_mut().field_rises = Default::default();
         // And Abyssea's (`crate::abyssea_nms`).
         abyssea_nm_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
@@ -28735,6 +28750,13 @@ fn award_owned_round(
                 },
             );
         }
+    }
+    // A field monster's fall that raises it (`crate::field_reraise`) pays
+    // its EXP above and nothing more: no drop, seal or defeat rule.
+    if matches!(round.opponent, crate::practice::Opponent::Area(_))
+        && field_reraise_actions::fall(state, npc)
+    {
+        return Ok(());
     }
     // A Zilart battlefield opponent's defeat (and, for the last one, the
     // battlefield win and its mission step) follows the ordinary victory.

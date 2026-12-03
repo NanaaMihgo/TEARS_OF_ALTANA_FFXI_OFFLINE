@@ -1,0 +1,29 @@
+FFXI_MOB_RERAISE 1
+# Tears of Altana Offline: field monsters that rise again where they fell
+# (world_core::field_reraise, the rule world_core::monster_reraise).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# scripts/mixins/families/aern.lua (an Aern's reraise: one rise unless a
+# script sets more, four falls in ten raise it, at full HP 12 seconds
+# later) and the mob scripts that take that mixin:
+# scripts/zones/AlTaieu/mobs/Ulaern.lua, Omaern.lua, Omaern_BST.lua,
+# Omaern_DRG.lua and Omaern_SMN.lua,
+# scripts/zones/Grand_Palace_of_HuXzoi/mobs/Eoaern.lua, Eoaern_BST.lua,
+# Eoaern_DRG.lua and Eoaern_SMN.lua and
+# scripts/zones/The_Garden_of_RuHmet/mobs/Awaern.lua.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the mixin's settings written as one row per zone and field
+# monster name (the name of content/npc/field-spawns.tsv's rows; a job's
+# script variants share it), the zone as the owned zone id.
+# Columns (tab separated): zone name times chance hp seconds
+#   zone     the owned zone id.
+#   name     the field spawn rows' name in that zone.
+#   times    the most times it rises (1 to 99).
+#   chance   the chance a fall raises it while it has rises left (percent).
+#   hp       its HP as it rises (percent of its most).
+#   seconds  from the fall to the rising (1 to 600).
+33	Ul'aern	1	40	100	12
+33	Om'aern	1	40	100	12
+34	Eo'aern	1	40	100	12
+35	Aw'aern	1	40	100	12
