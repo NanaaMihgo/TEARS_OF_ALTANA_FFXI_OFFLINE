@@ -87,6 +87,8 @@ pub mod sea;
 pub mod sky;
 pub mod stoneskin;
 pub mod teleport;
+/// Temporary items: the bag that belongs to one piece of content.
+pub mod temporary_items;
 
 pub mod journey;
 

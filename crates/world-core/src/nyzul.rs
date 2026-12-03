@@ -51,9 +51,10 @@
 //! time, and in the ordered rule a wrongly pressed lamp goes out while a
 //! rightly pressed one stays lit for the next round; a pathos penalty and
 //! the rune's left/right menu's pathos are shown, not applied (no pathos
-//! effects); the floor transfer plays no cutscene; the Vending Box's
-//! temporary items, the Armoury Crates and their appraisal items are not
-//! carried. The Vigil weapons are kept gear with their weapon numbers
+//! effects); the floor transfer plays no cutscene; the notorious monsters'
+//! Armoury Crates and their appraisal items are not carried (the Vending
+//! Box and the other crates hand over temporary items:
+//! `crate::temporary_items`). The Vigil weapons are kept gear with their weapon numbers
 //! (`crate::kept_gear`; the Inferno Claws a saved item).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;

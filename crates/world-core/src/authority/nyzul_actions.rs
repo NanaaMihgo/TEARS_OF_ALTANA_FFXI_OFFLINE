@@ -13,6 +13,7 @@
 //! is sent out.
 use super::*;
 use crate::nyzul::{self as nz, Event, Run};
+use crate::temporary_items as tmp;
 use crate::warp_network as wn;
 
 fn zone_of(state: &State) -> Option<u16> {
@@ -52,22 +53,48 @@ fn stand(state: &State, at: Vec3) -> Option<Vec3> {
     })
 }
 
-/// The entry room's Rune of Transfer where its spot has floor (the floors'
-/// runes and lamps stand only while a floor shows them).
+/// The entry room's Rune of Transfer and Vending Box where their spots have
+/// floor (the floors' runes and lamps stand only while a floor shows them).
 pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
     if zone != crate::landscapes::NYZUL_ISLE {
         return Vec::new();
     }
     let (id, at) = nz::tables().start;
-    floor_at(collision, nz::engine(at))
-        .map(|position| Npc {
+    let (box_id, box_at) = tmp::tables().vending;
+    [
+        (id, "Rune of Transfer", at, nz::text::RUNE),
+        (box_id, "Vending Box", box_at, VENDING_LINE),
+    ]
+    .into_iter()
+    .filter_map(|(id, name, at, line)| {
+        floor_at(collision, nz::engine(at)).map(|position| Npc {
             id,
-            name: "Rune of Transfer".into(),
+            name: name.into(),
             position,
-            pages: vec![nz::text::RUNE.into()],
+            pages: vec![line.into()],
         })
-        .into_iter()
-        .collect()
+    })
+    .collect()
+}
+
+/// ENGINE: the Vending Box's line outside a run.
+const VENDING_LINE: &str = "A vending box. It takes tokens for temporary items.";
+/// ENGINE: an Armoury Crate's line.
+const CRATE_LINE: &str = "An armoury crate.";
+
+/// Arriving in Nyzul Isle with a run that has not begun its first floor:
+/// the investigator's starting temporary item (LandSandBoat's
+/// `afterInstanceRegister`: the Undersea Ruins Fireflies).
+pub(super) fn arrived(state: &mut State) {
+    if zone_of(state) != Some(crate::landscapes::NYZUL_ISLE)
+        || !state.nyzul_run.as_ref().is_some_and(|r| r.start == 0)
+    {
+        return;
+    }
+    let start = tmp::tables().rules.start;
+    if !state.temporary.has(start) {
+        super::temporary_actions::give(state, start);
+    }
 }
 
 /// Actor `id` stands at `at` (engine frame; on the floor there when there
@@ -92,7 +119,15 @@ fn place(state: &mut State, id: u32, name: &str, at: Vec3, line: &str) {
 fn set_floor_objects(state: &mut State) {
     let t = nz::tables();
     let floor = state.nyzul_run.as_ref().and_then(|r| r.floor.clone());
-    let gone: Vec<u32> = t.runes.iter().chain(&t.lamps).copied().collect();
+    // The last floor's Armoury Crates go with it.
+    let crates = state.nyzul_crates.clear();
+    let gone: Vec<u32> = t
+        .runes
+        .iter()
+        .chain(&t.lamps)
+        .copied()
+        .chain(crates)
+        .collect();
     state.npcs.retain(|n| !gone.contains(&n.id));
     let Some(floor) = floor else {
         return;
@@ -179,6 +214,16 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             rune(state, zone, actor);
             true
         }
+        crate::landscapes::NYZUL_ISLE if actor == tmp::tables().vending.0 => {
+            vending(state, zone, actor);
+            true
+        }
+        crate::landscapes::NYZUL_ISLE
+            if state.nyzul_crates.placed().iter().any(|p| p.id == actor) =>
+        {
+            armoury(state, zone, actor);
+            true
+        }
         crate::landscapes::NYZUL_ISLE => match t.lamps.iter().position(|l| *l == actor) {
             Some(i) => {
                 lamp(state, actor, i);
@@ -213,16 +258,137 @@ fn sage(state: &mut State, zone: u16, actor: u32) {
     play(state, zone, actor, nz::SAGE_EVENT, params, true);
 }
 
-/// A Nyzul menu's answer: the Sage's, the entry room rune's or a Rune of
-/// Transfer's.
-pub(super) fn answer(state: &mut State, actor: u32, event: u16, option: i32) {
+/// A Nyzul menu's answer: the Sage's, the entry room rune's, a Rune of
+/// Transfer's, the Vending Box's or an Armoury Crate's. `true` when the menu
+/// stays open for another answer (a Vending Box purchase: each confirmed
+/// purchase is one answer, as a map vendor's).
+pub(super) fn answer(state: &mut State, actor: u32, event: u16, option: i32) -> bool {
     let t = nz::tables();
+    let rules = tmp::tables().rules;
     if actor == t.sage && event == nz::SAGE_EVENT {
         sage_answer(state, option);
     } else if actor == t.start.0 && event == nz::MENU_EVENT {
         choose(state, option);
     } else if t.runes.contains(&actor) && event == nz::RUNE_EVENT {
         transfer(state, actor, option);
+    } else if actor == tmp::tables().vending.0 && event == rules.vending_event {
+        return vend(state, option);
+    } else if tmp::Crates::is_crate(actor) && event == rules.crate_event {
+        take_from_crate(state, actor, option);
+    }
+    false
+}
+
+/// The Vending Box: its menu (owned event 202: the tokens, the temporary
+/// items held, the three grades' costs) while a run is open.
+fn vending(state: &mut State, zone: u16, actor: u32) {
+    if state.nyzul_run.as_ref().is_none_or(|r| r.failed) {
+        page(state, actor, VENDING_LINE);
+        return;
+    }
+    let params = tmp::vending_params(state.nyzul.tokens(), state.temporary.vending_mask());
+    play(
+        state,
+        zone,
+        actor,
+        tmp::tables().rules.vending_event,
+        params,
+        true,
+    );
+}
+
+/// A Vending Box answer: the items it buys go to the temporary bag and
+/// their tokens are spent. `true` when it was a purchase answer (the menu
+/// stays open for the next).
+fn vend(state: &mut State, option: i32) -> bool {
+    if !tmp::vending_purchase(option) || state.nyzul_run.is_none() {
+        return false;
+    }
+    let tokens = state.nyzul.tokens();
+    let mut bag = state.temporary.clone();
+    let (bought, left) = tmp::vend(&mut bag, tokens, option);
+    if bought.is_empty() {
+        if let Some(w) = tmp::vending_option(option) {
+            let line = if bag.has(w.item) {
+                tmp::Event::AlreadyHeld
+            } else {
+                tmp::Event::Tokens
+            };
+            state
+                .battle
+                .push(state.clock.ticks(), crate::battle::Kind::Temporary(line));
+        }
+        return true;
+    }
+    let mut record = state.nyzul;
+    if !record.spend(tokens - left) {
+        return true;
+    }
+    state.nyzul = record;
+    for item in bought {
+        super::temporary_actions::give(state, item);
+    }
+    true
+}
+
+/// An Armoury Crate examined: its contents drawn at the first look, then
+/// its menu (owned event 2: each item as `id + count * 65536`).
+fn armoury(state: &mut State, zone: u16, actor: u32) {
+    let Some(contents) = state.nyzul_crates.open(actor).cloned() else {
+        return;
+    };
+    let event = tmp::tables().rules.crate_event;
+    play(
+        state,
+        zone,
+        actor,
+        event,
+        tmp::crate_params(&contents),
+        true,
+    );
+}
+
+/// An Armoury Crate's answer 1-3: one of that item into the temporary bag
+/// (refused when one is held); the crate goes when it is empty.
+fn take_from_crate(state: &mut State, actor: u32, option: i32) {
+    let Ok(slot) = usize::try_from(option) else {
+        return;
+    };
+    let Some(item) = state.nyzul_crates.peek(actor, slot) else {
+        return;
+    };
+    if state.temporary.has(item) {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::Temporary(tmp::Event::AlreadyHeld),
+        );
+        return;
+    }
+    let Some((item, empty)) = state.nyzul_crates.take(actor, slot) else {
+        return;
+    };
+    super::temporary_actions::give(state, item);
+    if empty {
+        state.npcs.retain(|n| n.id != actor);
+    }
+}
+
+/// A fallen floor monster that is neither a notorious monster nor a boss
+/// may leave an Armoury Crate where it fell (LandSandBoat's 6 in 100, one
+/// of four at a time).
+fn leave_crate(state: &mut State, id: u32, kind: Option<nz::Kind>, roll: u64) {
+    if matches!(kind, None | Some(nz::Kind::Nm { .. } | nz::Kind::Boss(_))) {
+        return;
+    }
+    if !tmp::crate_left(roll) {
+        return;
+    }
+    // Where the monster fell: its body's place, else its spot.
+    let Some(at) = super::control_position(state, id).or_else(|| spot(state, id)) else {
+        return;
+    };
+    if let Some(crate_id) = state.nyzul_crates.leave(at, roll) {
+        place(state, crate_id, "Armoury Crate", at, CRATE_LINE);
     }
 }
 
@@ -431,6 +597,7 @@ fn leave(state: &mut State, actor: u32, run: &Run) {
     log(state, Event::Tokens(tokens));
     state.nyzul_run = None;
     set_floor_objects(state);
+    super::temporary_actions::clear(state);
     go(state, actor, nz::WAY_OUT);
 }
 
@@ -510,6 +677,7 @@ pub(super) fn defeated(state: &mut State, id: u32) -> bool {
         ^ u64::from(id).rotate_left(37)
         ^ u64::from(state.progression.wins);
     let any = |r: u64| nz::weapon((r % 20) as u8 + 1).unwrap_or(0);
+    leave_crate(state, id, nz::mob(id).map(|m| m.kind), roll.rotate_left(13));
     match nz::mob(id).map(|m| m.kind) {
         Some(nz::Kind::Boss(_)) if floor.number == nz::FLOORS => {
             if u16::from(state.nyzul.progress()) + 1 >= u16::from(start)
@@ -617,6 +785,7 @@ pub(super) fn tick(state: &mut State) {
         state.assault = assault;
         state.nyzul_run = None;
         set_floor_objects(state);
+        super::temporary_actions::clear(state);
         go(state, 0, nz::WAY_OUT);
     }
 }

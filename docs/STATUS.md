@@ -108,6 +108,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   synthesis): half the uses find an item, a third break the tool, and a
   point moves to another spot after four finds and comes back two minutes
   later. Without the tool, a point only says which one it wants.
+- **Temporary items.** A separate bag (`world_core::temporary_items`) of
+  items that belong to one piece of content: Nyzul Isle's Vending Box and
+  Armoury Crates and Orichalcum Survey's pickaxe and ore fill it. It holds
+  one of each, is never saved, stays behind when the character leaves the
+  area and empties as the content ends or a game is loaded. The Dusty
+  Potion (300 HP), Dusty Ether (150 MP) and Dusty Elixir (a quarter of
+  both) are used with `/temp NAME` (`/temp` lists the bag; the Items
+  window names what is held); the drinks' other effects (attributes,
+  attack, Regen, Refresh, Reraise, TP, the boosts, the Vicar's Drink's
+  cures) and the fireflies' way out are not carried yet, so those items
+  are held but refused.
 - **Chocobos.** The stable renters of San d'Oria, Bastok, Windurst, the
   three Jeuno cities and Kazham rent a chocobo (LandSandBoat's stables)
   with their own rental menu, to a character holding the Chocobo License
@@ -1529,9 +1540,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
-    targets defeated. Eight are carried: four of Leujaoam's (at Leujaoam
-    Sanctum), Lebros Cavern's first, the Mamool Ja Training Grounds' and
-    Ilrusi Atoll's second, and Periqia's Requiem:
+    targets defeated, or, for a mission with a helper, when the helper
+    takes the temporary item it asks for (below). Nine are carried: five of
+    Leujaoam's (at Leujaoam Sanctum), Lebros Cavern's first, the Mamool Ja
+    Training Grounds' and Ilrusi Atoll's second, and Periqia's Requiem:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1567,6 +1579,26 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Dracula's called Cursed Doppelganger are left out; Saizo, Oko, Danzo
     and the Kusa are drawn on the Hume stand-in (their looks, models
     1967-1970, hold no owned rig).
+  - **Orichalcum Survey** (Leujaoam Sanctum, rank 2, level 50, 30
+    minutes, 1,200 points; BG-Wiki's facts, LandSandBoat's places): Yahsra
+    gives the orders, Nareema the armband, the Azouph Isle seal carries the
+    character to Mulwahah. He hands over a temporary Pickaxe (another when
+    one broke); nine Mining Points (LandSandBoat's rows) are worked with
+    it alone (an ordinary pickaxe does not do) at the engine's mining rates
+    (`world_core::helm`: something found 50 in 100, the pickaxe broken 33 in
+    100). One point, drawn per run, gives the temporary Orichalcum Ore once;
+    the others give Zinc Ore (to the satchel) or nothing. With the ore mined
+    the eight Qiqirn Miners (LandSandBoat's places) stand as hostile guards;
+    handing the ore to Mulwahah meets the objective, and the Rune of Release
+    beside him pays the points and carries the character out, the temporary
+    items gone. ENGINE-AUTHORED: the start and the rune stand beside
+    Mulwahah (no source holds them); which point holds the ore; the miners
+    are levels 52-55 (level 0 in LandSandBoat's rows; BG-Wiki's Tough to
+    Very Tough) and are not drawn as NPCs before the ore is mined;
+    Mulwahah's and the points' lines are the engine's; the wiki's Pebble
+    and treasure pool, the Mineral Worms a failed dig calls (no
+    LandSandBoat row) and LandSandBoat's tenth Mining Point (no owned floor
+    at its spot) are left out; no lockbox loot.
   - **Excavation Duty** (Lebros Cavern, rank 1, level 50, 30 minutes,
     1,100 points): Lebros Cavern (63, `ROM4/0/16.DAT`) joins the catalog
     (landscape, bundle, plans, area name, zone music, stage entry). At the Halvung Staging Point (Mount Zhayolm), Waudeen hands
@@ -1666,15 +1698,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 42 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 41 missions: LandSandBoat scripts
     none of them (its `instance_list.sql` holds eleven of their starts and
     `instance_entities.sql` some monsters, but no objective), and their
     objectives on BG-Wiki need mechanics the engine does not have (escorts,
-    mining and harvesting with temporary items, allied NPCs, gates broken
-    by monsters, mimic coffers, feeding soldiers, NPC allies against an
-    enemy force), or more of the wiki's facts than it gives (places of
-    monsters LandSandBoat leaves at 0,0,0); Periqia's Seagull Grounded is
-    an escort. Their commanders refuse those
+    allied NPCs, gates broken by monsters, mimic coffers, NPC allies
+    against an enemy force, competing NPC teams), or more of the wiki's
+    facts than it gives (places of monsters and NPCs LandSandBoat leaves at
+    0,0,0 or at one spot); Periqia's Seagull Grounded is an escort. With
+    temporary items carried, the ones that use them stay out for other
+    reasons: Counting Sheep (its Pickaxe and Sickle trades and the Qiqirn
+    Shepherds' escort), Lebros Supplies (the twelve Imperial Stormers to
+    feed stand at one LandSandBoat spot, and the wiki names only their
+    directions), Supplies Recovery (the Immortals collecting against the
+    character) and Desperately Seeking Cephalopods (fishing for an Orobon
+    with dropped rods and the fishermen's hints). Their commanders refuse those
     missions with a battle log line (the tag kept). Nyzul Isle
     Investigation (mission 51) is its own module, below.
 
@@ -1746,9 +1784,29 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     floor (y 0, LandSandBoat's -4); one spot of layout 17 that has no floor
     is left out, and so are one Draugar and one Psycheflayer whose ids are
     the stand-in's Nyzul Isle hostiles.
-  - **Left out.** The Vending Box's temporary items (the engine carries no
-    temporary items) and the Sage's vending preferences; the Armoury Crates
-    and their ??? appraisal items; the boss floors' armour; Nyzul Isle Uncharted Area Survey
+  - **Temporary items** (`world_core::temporary_items`,
+    `content/lsb/temporary-items.tsv`; LandSandBoat's `vending_box.lua`,
+    `armoury_crate.lua`, `nyzul.lua` and item scripts, a BG-Wiki fact
+    noted below). Arriving, the investigator holds the Undersea Ruins
+    Fireflies. The entry room's Vending Box (owned row, LandSandBoat's
+    place) plays its owned menu (event 202, the tokens, the held mask and
+    the grades' costs 100, 200 and 300 tokens; BG-Wiki gives 50, 100 and
+    150, LandSandBoat's are kept) while a run is open: each purchase is one
+    answer (an item held already or out of reach buys nothing; "all" buys
+    every item not held while the tokens last), and the viewer serves the
+    menu's updates with the tokens and mask after each. A floor monster that
+    is neither notorious nor a boss leaves an Armoury Crate (one of the four
+    owned rows) where it fell at 6 in 100; examined, it plays its owned
+    event 2 with one to three distinct items (LandSandBoat's list and
+    amounts) and the answer takes one into the bag (refused while one is
+    held); a crate goes when empty or as the floor ends. Leaving at a rune
+    or failing empties the bag. BG-Wiki's list puts the Shepherd's Drink
+    where LandSandBoat's table names the Sprinter's Drink twice.
+    ENGINE-AUTHORED: the "preferred" answer buys nothing (no preferences
+    kept); the crates' draws are the engine's.
+  - **Left out.** The Sage's vending preferences; the notorious monsters'
+    Armoury Crates and their ??? appraisal items (the unappraised items are
+    not engine items); the boss floors' armour; Nyzul Isle Uncharted Area Survey
     (mission 52). Checked with event_run on an events cache baked for
     Nyzul Isle and Whitegate (`events.zones` now lists 77): the floor menu
     answers the group (picks 1 then Yes: 1; 2 then Yes: 2), the Rune of

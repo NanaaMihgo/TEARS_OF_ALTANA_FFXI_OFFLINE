@@ -5566,12 +5566,22 @@ impl App {
             // A map vendor's menu (`world_core::map_vendors`): each purchase
             // the player confirmed was an event update; each goes back as an
             // answer before the closing one.
+            // Nyzul Isle's Vending Box (`world_core::temporary_items`): the
+            // same, one answer per purchase.
+            let vending = u16::try_from(ended.request.zone)
+                .is_ok_and(|z| world_core::temporary_items::vending_menu(z, ended.request.event));
             if state.awaits_answer(ended.request.zone, ended.request.event)
-                && u16::try_from(ended.request.zone)
-                    .is_ok_and(|z| world_core::map_vendors::menu(z, ended.request.event))
+                && (vending
+                    || u16::try_from(ended.request.zone)
+                        .is_ok_and(|z| world_core::map_vendors::menu(z, ended.request.event)))
             {
                 for option in ended.player.updates_sent() {
-                    if world_core::map_vendors::purchase(*option).is_some() {
+                    let purchase = if vending {
+                        world_core::temporary_items::vending_purchase(*option)
+                    } else {
+                        world_core::map_vendors::purchase(*option).is_some()
+                    };
+                    if purchase {
                         state.event_answer(
                             ended.request.zone,
                             ended.request.event,

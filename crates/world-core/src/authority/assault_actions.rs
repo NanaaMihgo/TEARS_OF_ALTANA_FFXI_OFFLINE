@@ -65,7 +65,7 @@ fn marker(collision: &CollisionWorld, id: u32, name: &str, at: Vec3) -> Option<N
 
 /// Arriving in an area with a mission under way there: its Rune of Release
 /// stands at the mission's place (moved there when another mission or line
-/// placed it elsewhere).
+/// placed it elsewhere), and a helper's mission's helper and points stand.
 pub(super) fn arrive(state: &mut State) {
     let Some(m) = state
         .assault_run
@@ -74,6 +74,42 @@ pub(super) fn arrive(state: &mut State) {
     else {
         return;
     };
+    let helper = m.helper.as_ref().map(|h| {
+        (
+            h.id,
+            h.name,
+            Vec3::new(h.at[0], -h.at[1], h.at[2]),
+            asl::text::HELPER,
+        )
+    });
+    let veins = m.veins.iter().map(|v| {
+        (
+            v.id,
+            "Mining Point",
+            Vec3::new(v.at[0], -v.at[1], v.at[2]),
+            asl::text::VEIN,
+        )
+    });
+    let stands: Vec<_> = helper.into_iter().chain(veins).collect();
+    for (id, name, at, line) in stands {
+        let Some(g) = state
+            .collision
+            .ground(Vec2::new(at.x, at.z), at.y + 2.)
+            .filter(|g| (g.height - at.y).abs() <= 3.)
+        else {
+            continue;
+        };
+        let npc = Npc {
+            id,
+            name: name.into(),
+            position: Vec3::new(at.x, g.height, at.z),
+            pages: vec![line.into()],
+        };
+        match state.npcs.iter_mut().find(|n| n.id == id) {
+            Some(n) => *n = npc,
+            None => state.npcs.push(npc),
+        }
+    }
     let Some(npc) = marker(&state.collision, m.rune, "Rune of Release", m.rune_at) else {
         return;
     };
@@ -189,8 +225,19 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         giver(state, s);
         return true;
     }
-    // Missions of one area may share a rune: the one under way's first.
+    // A helper's mission: its helper and its points.
     let current = state.assault_run.and_then(|r| r.definition());
+    if let Some(m) = current.filter(|m| m.zone == zone) {
+        if m.helper.as_ref().is_some_and(|h| h.id == actor) {
+            helper(state, m);
+            return true;
+        }
+        if let Some(i) = m.veins.iter().position(|v| v.id == actor) {
+            vein(state, m, i);
+            return true;
+        }
+    }
+    // Missions of one area may share a rune: the one under way's first.
     if let Some(m) = current
         .filter(|m| m.zone == zone && m.rune == actor)
         .or_else(|| asl::in_zone(zone).find(|m| m.rune == actor))
@@ -456,7 +503,9 @@ fn seal(state: &mut State, s: &asl::Staging) {
     };
     state.quest_log.spend_key(asl::ARMBAND);
     state.assault.enter();
-    state.assault_run = Some(Run::open(mission.id));
+    let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(23);
+    state.assault_run = Some(Run::open_seeded(mission.id, seed));
     go(state, s.seal, index);
     log(state, Event::Entered(mission.id));
     page(state, s.seal, Event::Entered(mission.id).line());
@@ -483,6 +532,7 @@ fn rune(state: &mut State, mission: &asl::Mission) {
     log(state, Event::Points(points));
     pay(state, mission);
     state.assault_run = None;
+    super::temporary_actions::clear(state);
     go(state, mission.rune, index);
     page(
         state,
@@ -519,6 +569,85 @@ fn pay(state: &mut State, mission: &asl::Mission) {
                 }
             }
         }
+    }
+}
+
+/// A helper's mission's helper: the item found, it is handed over and the
+/// objective is met; without the tool, the temporary tool (again after one
+/// broke); else its line.
+fn helper(state: &mut State, m: &asl::Mission) {
+    let Some(h) = m.helper.as_ref() else {
+        return;
+    };
+    let Some(mut run) = state.assault_run.filter(|r| !r.failed) else {
+        return;
+    };
+    let line = if run.done {
+        asl::text::HELPER_DONE
+    } else if state.temporary.has(h.item) {
+        super::temporary_actions::spend(state, h.item);
+        if run.deliver() {
+            state.assault_run = Some(run);
+            log(state, Event::Unlocked(m.id));
+        }
+        asl::text::HELPER_DONE
+    } else if !state.temporary.has(h.tool) {
+        super::temporary_actions::give(state, h.tool);
+        asl::text::HELPER_TOOL
+    } else {
+        asl::text::HELPER
+    };
+    page(state, h.id, line);
+}
+
+/// A helper's mission's point worked with its temporary tool (the mining
+/// rates of `crate::helm`: something found at 50 in 100, the tool broken at
+/// 33 in 100): the point that holds the item gives it once (and the
+/// mission's ambush stands); another gives the mission's common find.
+fn vein(state: &mut State, m: &asl::Mission, index: usize) {
+    let (Some(h), Some(mut run)) = (m.helper.as_ref(), state.assault_run) else {
+        return;
+    };
+    let now = state.clock.ticks();
+    let kind = crate::helm::Kind::Mining;
+    if run.failed || !state.temporary.has(h.tool) {
+        state.battle.push(
+            now,
+            crate::battle::Kind::Helm(crate::helm::Event::NoTool(kind)),
+        );
+        return;
+    }
+    let seed = now.rotate_left(17) ^ u64::from(m.veins[index].id) ^ u64::from(run.vein);
+    let draw = |n: u64| {
+        let mut z = seed.wrapping_add(n.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    };
+    let tool = crate::helm::tool(kind);
+    let found = draw(1) % 100 < u64::from(tool.rate);
+    let broke = crate::helm::breaks(kind, draw(2));
+    if found && index == usize::from(run.vein) && !run.found && !run.done {
+        run.found = true;
+        state.assault_run = Some(run);
+        super::temporary_actions::give(state, h.item);
+    } else if found && m.vein_item != 0 && state.fish_give(m.vein_item, 1) {
+        state.battle.push(
+            now,
+            crate::battle::Kind::Helm(crate::helm::Event::Found(kind, m.vein_item)),
+        );
+    } else {
+        state.battle.push(
+            now,
+            crate::battle::Kind::Helm(crate::helm::Event::Nothing(kind)),
+        );
+    }
+    if broke {
+        state.temporary.take(h.tool);
+        state.battle.push(
+            now,
+            crate::battle::Kind::Helm(crate::helm::Event::Broke(h.tool)),
+        );
     }
 }
 
@@ -596,6 +725,7 @@ pub(super) fn tick(state: &mut State) {
         state.assault.fail(m.area);
         log(state, Event::Points(asl::FAILURE_POINTS));
         state.assault_run = None;
+        super::temporary_actions::clear(state);
         if let Some(index) = asl::way(m.id, true) {
             go(state, 0, index);
         }

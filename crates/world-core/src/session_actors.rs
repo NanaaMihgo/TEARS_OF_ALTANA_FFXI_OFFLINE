@@ -346,6 +346,11 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // Nyzul Isle's Runes of Transfer and Runic Lamps
                     // (`crate::nyzul`).
                     || crate::nyzul::marker(b.area_ordinal, id)
+                    // Nyzul Isle's Vending Box and Armoury Crates, and an
+                    // Assault mission's helper and points
+                    // (`crate::temporary_items`, `crate::assault`).
+                    || crate::temporary_items::marker(b.area_ordinal, id)
+                    || crate::assault::helper_marker(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).
@@ -862,6 +867,9 @@ mod tests {
             [
                 // An Assault mission's Rune of Release at its place on
                 // arrival (an Assault marker, covered as one).
+                "assault_actions.rs:arrive",
+                // An Assault mission's helper and points
+                // (`assault::helper_marker`).
                 "assault_actions.rs:arrive",
                 // The bundled Rival of the legacy (non-area) world, which has
                 // no presentation sidecar.

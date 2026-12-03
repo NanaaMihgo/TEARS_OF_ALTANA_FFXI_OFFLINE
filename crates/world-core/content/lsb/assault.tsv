@@ -27,7 +27,11 @@
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
 #     Bombs', the Training Grounds' Executioners', Lamia No.13's and
-#     the Fallen's, and Requiem's undead's places, levels and looks), sql/npc_list.sql (places),
+#     the Fallen's, and Requiem's undead's places, levels and looks, and
+#     Leujaoam Sanctum's Qiqirn Miners' places and look), sql/npc_list.sql
+#     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
+#   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
+#     and Mulwahah of the instance),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -53,7 +57,8 @@
 #   https://www.bg-wiki.com/ffxi/Excavation_Duty,
 #   https://www.bg-wiki.com/ffxi/Preemptive_Strike,
 #   https://www.bg-wiki.com/ffxi/Lamia_No.13,
-#   https://www.bg-wiki.com/ffxi/Requiem_(Assault)
+#   https://www.bg-wiki.com/ffxi/Requiem_(Assault),
+#   https://www.bg-wiki.com/ffxi/Orichalcum_Survey
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -69,7 +74,12 @@
 # as guards; Preemptive Strike's 13 Mamool Ja Executioners, the Puk
 # Executioners standing as guards; Lamia No.13, her three Fallen standing
 # as guards; Requiem's undead, all 18 of LandSandBoat's mission monsters, the
-# Draugars' wyverns being their pets). ENGINE-AUTHORED
+# Draugars' wyverns being their pets; Orichalcum Survey's Private First
+# Class, 2, level 50, 30 minutes, 1,200 points: Mulwahah hands over a
+# temporary Pickaxe, the Mining Points are worked with it alone (a broken one
+# is replaced by him), one gives the temporary Orichalcum Ore, the others Zinc
+# Ore or nothing, the ore handed to Mulwahah meets the objective, and the
+# Qiqirn Miners turn hostile once the ore is mined). ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -91,7 +101,18 @@
 # Rune of Release stands at requiem.lua's place only while the mission is
 # under way (LandSandBoat moves the rune per instance); no lockbox loot. The
 # armband costs no Imperial Standing (as at every staging point). Seagull
-# Grounded (an escort) is not carried.
+# Grounded (an escort) is not carried. Orichalcum Survey: no source holds its
+# start or its rune's place, so the mission starts beside Mulwahah and the
+# Rune of Release stands beside him while it is under way; which point holds
+# the ore is drawn per run; the points' rates are the engine's mining rates
+# (world_core::helm: something found 50 in 100, the tool broken 33 in 100);
+# the other points give Zinc Ore to the satchel (the wiki's Pebble and the
+# treasure pool are left out); the Qiqirn Miners, level 0 in LandSandBoat's
+# rows, are levels 52-55 (the wiki's Tough to Very Tough at level 50) and
+# stand only once the ore is mined (they are not drawn as NPCs before); the
+# Mineral Worms (no LandSandBoat row) are left out; so is the fifth Mining
+# Point (npc_list 17060020, at 309.551, -0.112, 199.472), which has no owned
+# floor within 3 m of its spot, so nine points stand.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -104,8 +125,14 @@
 #            when no source names it)
 #   mob  mission  owned  name  x  y  z  level-min  level-max  model  role
 #        role: target (its defeat counts toward the objective, `progress`
-#        of them), boss (a target that is a notorious monster) or guard
-#        (stands, does not count)
+#        of them), boss (a target that is a notorious monster), guard
+#        (stands, does not count) or ambush (a guard that stands once the
+#        mission's item is found)
+#   helper  mission  owned  name  x  y  z  tool  item
+#        hands over the temporary tool and takes the temporary item; the
+#        hand-over meets the objective (the mission's progress is 0)
+#   vein  mission  owned  x  y  z      a point the tool works
+#   vein-item  mission  item           what the other points give
 #   loot  mission  group  item  weight     (item 0: nothing)
 #   shop  area  slot  item  price
 rytaal	0103209b	268	270
@@ -325,3 +352,23 @@ shop	4	10	15604	20000
 shop	4	11	14530	20000
 shop	4	12	10121	3000
 shop	4	13	10122	3000
+mission	2	0	Orichalcum Survey	69	50	2	30	-449.000	-27.685	174.000	64	1200	0	010450af	-445.000	-27.685	170.000	79	495.450	-28.250	-478.430	32	-	-
+mob	2	01045010	Qiqirn Miner	-519.519	-52.068	196.745	52	55	1735	ambush
+mob	2	01045011	Qiqirn Miner	-538.091	-48.863	294.327	52	55	1735	ambush
+mob	2	01045012	Qiqirn Miner	-414.927	-24.107	247.502	52	55	1735	ambush
+mob	2	01045013	Qiqirn Miner	-318.907	3.821	159.317	52	55	1735	ambush
+mob	2	01045014	Qiqirn Miner	-312.961	-0.335	217.331	52	55	1735	ambush
+mob	2	01045015	Qiqirn Miner	-428.855	-17.967	59.715	52	55	1735	ambush
+mob	2	01045016	Qiqirn Miner	-378.242	-28.197	178.675	52	55	1735	ambush
+mob	2	01045017	Qiqirn Miner	-417.615	-32.208	323.733	52	55	1735	ambush
+helper	2	010450ba	Mulwahah	-449.000	-27.685	170.000	605	739
+vein	2	010450b0	-551.561	-51.654	207.978
+vein	2	010450b1	-540.609	-51.849	286.021
+vein	2	010450b2	-434.059	-24.539	237.531
+vein	2	010450b3	-336.109	3.500	180.414
+vein	2	010450b5	-420.385	-13.043	76.331
+vein	2	010450b6	-372.017	-28.000	219.106
+vein	2	010450b7	-424.168	-32.041	335.851
+vein	2	010450b8	-440.346	-56.278	162.886
+vein	2	010450b9	-327.724	-27.453	235.233
+vein-item	2	642

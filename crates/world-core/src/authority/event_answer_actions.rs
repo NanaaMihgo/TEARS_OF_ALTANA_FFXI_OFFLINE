@@ -125,8 +125,10 @@ pub(super) fn answer(
             }
         }
         Otherwise::Nyzul => {
-            if played {
-                super::nyzul_actions::answer(state, pending.actor, event, option);
+            // The Vending Box's menu stays open (the pending answer is
+            // kept) while its answers are purchases, as a map vendor's.
+            if played && super::nyzul_actions::answer(state, pending.actor, event, option) {
+                state.event_answer = Some(pending);
             }
         }
         Otherwise::Signet { before } => {

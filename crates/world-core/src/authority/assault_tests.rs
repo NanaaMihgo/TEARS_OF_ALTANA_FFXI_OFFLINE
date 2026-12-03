@@ -161,8 +161,8 @@ fn rytaal_issues_the_tag_and_yahsra_the_orders() {
     // Yahsra: rank 1, the tag held, no points, no mission.
     assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
     assert_eq!(shown(&h), Some((273, [1, 1, 0, 0, 0, 0, 0, 0])));
-    // Orichalcum Survey (2) is not carried: the tag is kept.
-    assert!(answer(&mut h, 273, 1 | 2 << 4));
+    // Escort Professor Chanoix (3) is not carried: the tag is kept.
+    assert!(answer(&mut h, 273, 1 | 3 << 4));
     assert!(h.state.quest_log.has_key(asl::ID_TAG));
     assert_eq!(h.state.assault.mission(), 0);
     assert_eq!(lines(&h).last(), Some(&asl::Event::NotCarried));
@@ -767,5 +767,170 @@ fn periqia_is_shared_with_the_chapter_five_passage() {
     assert!(
         r.state.warp_request.is_none(),
         "sealed before the objective"
+    );
+}
+
+fn temporary_lines(h: &Authority) -> Vec<crate::temporary_items::Event> {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter_map(|e| match e.kind {
+            crate::battle::Kind::Temporary(a) => Some(a),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Orichalcum Survey (rank 2), played: Yahsra gives the orders to a Private
+/// First Class, the Azouph Isle seal leads in beside Mulwahah, who hands
+/// over the temporary Pickaxe; the points want it (an ordinary pickaxe does
+/// not do); the ore's point gives the temporary Orichalcum Ore once, the
+/// Qiqirn Miners then stand (they count for nothing), a broken pickaxe is
+/// replaced; the ore handed to Mulwahah meets the objective, and the rune
+/// pays the points (leader, first time), carries the character out and the
+/// temporary items go.
+#[test]
+fn orichalcum_survey_is_played() {
+    let id = 2;
+    let m = asl::mission(id).unwrap();
+    let helper = m.helper.as_ref().unwrap();
+    assert_eq!(
+        (helper.name, helper.tool, helper.item),
+        ("Mulwahah", 605, 739)
+    );
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (2, 50, 30, 1200));
+    assert_eq!(m.veins.len(), 9);
+    let mut w = whitegate(50);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
+    assert!(answer(&mut w, 273, 1 | 2 << 4));
+    assert_eq!(lines(&w).last(), Some(&asl::Event::Rank));
+    w.state.as_mut().quest_log.give_key(asl::BADGES[0]);
+    assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
+    assert!(answer(&mut w, 273, 1 | 2 << 4));
+    assert_eq!(w.state.assault.mission(), id);
+
+    let s = asl::staging(m.area).unwrap();
+    let mut c = host(s.zone, s.seal_at, 50);
+    sentries(&mut c);
+    let st = c.state.as_mut();
+    st.quest_log = w.state.quest_log;
+    st.assault = w.state.assault;
+    assert!(assault_actions::talk(c.state.as_mut(), s.giver));
+    assert!(assault_actions::talk(c.state.as_mut(), s.seal));
+    assert_eq!(arrival(&c), Some(m.start));
+    let mut run = c.state.assault_run.unwrap();
+    assert!(usize::from(run.vein) < m.veins.len());
+    // The test's flat floor bears the points within 3 m of the start's
+    // height; the ore lies in one of them (the sixth, 3 m above).
+    run.vein = 5;
+
+    // Inside: Mulwahah and the points stand; the miners do not yet.
+    let mut h = host(m.zone, m.start.position, 50);
+    let st = h.state.as_mut();
+    st.assault = c.state.assault;
+    st.assault_run = Some(run);
+    assault_actions::arrive(h.state.as_mut());
+    assert!(h.state.npcs.iter().any(|n| n.id == helper.id));
+    for v in &m.veins {
+        let near = (-v.at[1] - m.start.position.y).abs() <= 3.;
+        assert_eq!(
+            h.state
+                .npcs
+                .iter()
+                .any(|n| n.id == v.id && n.name == "Mining Point"),
+            near,
+            "{:#010x}",
+            v.id
+        );
+    }
+    let rune = h.state.npcs.iter().find(|n| n.id == m.rune).unwrap();
+    assert!(rune.position.distance(m.rune_at) < 1.);
+    for o in &m.mobs {
+        assert!(!assault_actions::up(&h.state, o.id));
+    }
+    // An ordinary pickaxe in the satchel does not work the points.
+    assert!(h.state.as_mut().fish_give(605, 1));
+    let ore = m.veins[usize::from(run.vein)].id;
+    assert!(assault_actions::talk(h.state.as_mut(), ore));
+    assert!(h.state.temporary.is_empty());
+    assert!(!h.state.assault_run.unwrap().found);
+    // Mulwahah hands over the temporary Pickaxe (once).
+    assert!(assault_actions::talk(h.state.as_mut(), helper.id));
+    assert!(h.state.temporary.has(605));
+    assert_eq!(
+        temporary_lines(&h).last(),
+        Some(&crate::temporary_items::Event::Obtained(605))
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), helper.id));
+    assert_eq!(h.state.temporary.held(), [605]);
+    // A broken one is replaced.
+    assert!(h.state.as_mut().temporary.take(605));
+    assert!(assault_actions::talk(h.state.as_mut(), helper.id));
+    assert_eq!(h.state.temporary.held(), [605]);
+    // Work the points until the ore comes (a broken pickaxe replaced).
+    let other = m.veins[8].id;
+    for n in 0..400u64 {
+        if h.state.assault_run.unwrap().found {
+            break;
+        }
+        for _ in 0..1 + n % 7 {
+            h.state.as_mut().clock.tick();
+        }
+        if !h.state.temporary.has(605) {
+            assert!(assault_actions::talk(h.state.as_mut(), helper.id));
+        }
+        let at = if n % 3 == 0 { other } else { ore };
+        assert!(assault_actions::talk(h.state.as_mut(), at));
+    }
+    let run = h.state.assault_run.unwrap();
+    assert!(run.found && !run.done);
+    assert!(h.state.temporary.has(739));
+    // The ore's point gives it once.
+    for _ in 0..30 {
+        for _ in 0..3 {
+            h.state.as_mut().clock.tick();
+        }
+        h.state.as_mut().temporary.give(605);
+        assert!(assault_actions::talk(h.state.as_mut(), ore));
+    }
+    assert_eq!(
+        h.state
+            .temporary
+            .held()
+            .iter()
+            .filter(|i| **i == 739)
+            .count(),
+        1
+    );
+    // The miners stand now, and count for nothing.
+    for o in &m.mobs {
+        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    // The rune is sealed before the hand-over.
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::talk(h.state.as_mut(), helper.id));
+    assert!(!h.state.temporary.has(739));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    // A pickaxe still held goes with the mission.
+    h.state.as_mut().temporary.give(605);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+    assert!(h.state.temporary.is_empty());
+    assert_eq!(
+        temporary_lines(&h).last(),
+        Some(&crate::temporary_items::Event::Gone)
     );
 }

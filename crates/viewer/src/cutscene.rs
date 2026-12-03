@@ -537,6 +537,18 @@ impl Cutscene {
                 q.last,
             ));
         }
+        // Nyzul Isle's Vending Box: each purchase answers with the tokens
+        // and the held mask after it, as the host applies it
+        // (`world_core::temporary_items::vending_reply`).
+        if u16::try_from(request.zone)
+            .is_ok_and(|z| world_core::temporary_items::vending_menu(z, request.event))
+        {
+            let mut shown = params;
+            player.set_update_server(engine::event::UpdateServer(Box::new(move |option| {
+                shown = world_core::temporary_items::vending_reply(shown, option);
+                Some(shown)
+            })));
+        }
         // re907: Masad's dice game (Boom or Bust): every move is dealt by
         // the engine's game, seeded per match.
         if u16::try_from(request.zone)

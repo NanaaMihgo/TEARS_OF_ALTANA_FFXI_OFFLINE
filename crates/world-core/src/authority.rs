@@ -126,6 +126,12 @@ mod monster_regen_tests;
 mod nyzul_actions;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
+/// Temporary items (`crate::temporary_items`): their use, the Vending Box
+/// and the Armoury Crates' handing over.
+mod temporary_actions;
+#[cfg(test)]
+#[path = "authority/temporary_tests.rs"]
+mod temporary_tests;
 /// The Vigil weapons' weapon skill points and the mythic weapon skills
 /// (`crate::weapon_points`, Unlocking a Myth).
 mod weapon_point_actions;
@@ -663,6 +669,13 @@ pub struct State {
     /// The Nyzul Isle Investigation under way (an entry taken, or the run
     /// inside); session only, never saved.
     pub nyzul_run: Option<crate::nyzul::Run>,
+    /// The temporary items (`crate::temporary_items`): session only, never
+    /// saved, never carried into another area; emptied as their content
+    /// ends and on a restore.
+    pub temporary: crate::temporary_items::Bag,
+    /// Nyzul Isle's Armoury Crates standing on the floor under way
+    /// (`crate::temporary_items::Crates`); session only.
+    pub nyzul_crates: crate::temporary_items::Crates,
     /// The field Goblin of A Crystalline Prophecy a ??? has called up and
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
@@ -8314,6 +8327,9 @@ pub enum Command {
     /// A level 76-99 ability of a family the engine has
     /// (`crate::post75_abilities`); request extension page 1, code 8.
     Post75Ability(crate::post75_abilities::Ability),
+    /// Use a temporary item (`crate::temporary_items`; 0 lists the bag in
+    /// the log); request extension page 1, code 9.
+    UseTemporaryItem(u16),
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8581,6 +8597,10 @@ impl Request {
                 bytes[10] = 1;
                 8
             }
+            Command::UseTemporaryItem(_) => {
+                bytes[10] = 1;
+                9
+            }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
             Command::QuickDraw(_) => 237,
@@ -8757,6 +8777,9 @@ impl Request {
         }
         if let Command::Post75Ability(a) = self.command {
             bytes[20] = a.code();
+        }
+        if let Command::UseTemporaryItem(id) = self.command {
+            bytes[20..22].copy_from_slice(&id.to_le_bytes());
         }
         if let Command::EventAnswer {
             zone,
@@ -9145,6 +9168,7 @@ impl Request {
                     crate::post75_abilities::Ability::decode(bytes[20])
                         .ok_or("Unknown level 76-99 ability")?,
                 ),
+                9 => Command::UseTemporaryItem(u16::from_le_bytes([bytes[20], bytes[21]])),
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -9153,6 +9177,7 @@ impl Request {
                 4 | 5 => 28,
                 6 | 7 => 20,
                 8 => 21,
+                9 => 22,
                 _ => 23,
             };
             if bytes[end..].iter().any(|b| *b != 0) {
@@ -10554,6 +10579,9 @@ impl Authority {
         assault_actions::arrive(next.state.as_mut());
         // Nyzul Isle: an entry taken, or the run under way, goes along.
         next.state.as_mut().nyzul_run = previous.nyzul_run.clone();
+        // The temporary items stay behind (the next area's bag is empty);
+        // an investigator arriving in Nyzul Isle is given its first.
+        nyzul_actions::arrived(next.state.as_mut());
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11642,6 +11670,8 @@ impl Authority {
                 nyzul: Default::default(),
                 weapon_points: Default::default(),
                 nyzul_run: None,
+                temporary: Default::default(),
+                nyzul_crates: Default::default(),
                 acp_called: None,
                 acp_fight: None,
                 acp_glow: Default::default(),
@@ -13235,6 +13265,7 @@ impl Authority {
             }
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
+            Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
@@ -25623,6 +25654,8 @@ impl Authority {
         self.state.nyzul = checkpoint.nyzul;
         self.state.weapon_points = checkpoint.weapon_points;
         self.state.nyzul_run = None;
+        self.state.temporary.clear();
+        self.state.nyzul_crates = Default::default();
         self.state.rov_called = None;
         self.state.sky.arrive();
         self.state.sea.arrive();

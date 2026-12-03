@@ -1,0 +1,134 @@
+# Tears of Altana Offline: temporary items (world_core::temporary_items).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/enum/item.lua (names to numbers),
+#   scripts/items/dusty_potion.lua, dusty_ether.lua and dusty_elixir.lua (the
+#     HP and MP restored: 300 HP; 150 MP; a quarter of maximum HP and MP,
+#     refused while both are full),
+#   scripts/globals/nyzul/vending_box.lua (the Vending Box: event 202, each
+#     menu option's item, its cost in tokens and its bit in the held-items
+#     mask; the "all" answer 20737 and the "preferred" answer 4353; bit 0
+#     the item every investigator starts with),
+#   scripts/globals/nyzul/armoury_crate.lua (the Armoury Crate's temporary
+#     items and the most of each it holds; event 2, one parameter per item
+#     as id + amount * 65536, the answer naming the item taken; a second item
+#     at 60 in 100, a third at 20 in 100 of those),
+#   scripts/globals/nyzul.lua (an Armoury Crate is left by a floor monster
+#     that is neither a notorious monster nor a boss at 6 in 100, while one
+#     of the four is free; ENABLE_NYZUL_CASKETS true by default in
+#     settings/default/main.lua; the crates go as a floor ends),
+#   scripts/zones/Nyzul_Isle/instances/nyzul_isle_investigation.lua (the
+#     Undersea Ruins Fireflies every investigator is given on arrival),
+#   scripts/zones/Nyzul_Isle/IDs.lua (the lines' texts, as comments),
+#   sql/npc_list.sql (the Vending Box's place).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by hand. The owned entity ids (`npc` rows)
+# are ENGINE-AUTHORED from owned data: the rows of Nyzul Isle's owned
+# entity-name table that carry the name (the Vending Box one below
+# LandSandBoat's id, as the entry room's Rune of Transfer; the four Armoury
+# Crates LandSandBoat's casket ids). Server frame: y is down.
+# SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
+#   https://www.bg-wiki.com/ffxi/Nyzul_Isle_Investigation,
+#   https://www.bg-wiki.com/ffxi/Orichalcum_Survey (its temporary Pickaxe
+#     and Orichalcum Ore: the ordinary items' numbers in the temporary bag)
+# Modified: the Vending Box's option 8456 sells the Shepherd's Drink (the
+# wiki's list of the lowest grade holds it; LandSandBoat's table names the
+# Sprinter's Drink twice, at 8456 and 8461). The wiki gives 50, 100 and 150
+# tokens for the three grades; LandSandBoat's 100, 200 and 300 are kept (the
+# menu shows the costs it is given).
+# ENGINE-AUTHORED: an item use the engine carries is `hp`, `mp` (flat) or
+# `share` (percent of the maxima); the other items are held and shown but
+# their effects (attribute and attack drinks, Regen, Refresh, Reraise, TP,
+# the boosts, the Vicar's Drink's cures, the fireflies' way out) are not
+# carried, so using them is refused and they are not spent.
+# Rows (tab-separated):
+#   item  id  name  use  a  b      use: hp <n> 0 | mp <n> 0 | share <hp%> <mp%>
+#                                   | tool 0 0 (worked at a point) | - 0 0
+#   vend  option  item  cost  bit
+#   crate  item  most
+#   rule  name  values...
+#   npc  role  zone  id(owned)  name  [x  y  z]
+item	5348	Undersea Ruins Fireflies	-	0	0
+item	5385	Barbarian's Drink	-	0	0
+item	5386	Fighter's Drink	-	0	0
+item	5387	Oracle's Drink	-	0	0
+item	5388	Assassin's Drink	-	0	0
+item	5389	Spy's Drink	-	0	0
+item	5390	Braver's Drink	-	0	0
+item	5391	Soldier's Drink	-	0	0
+item	5392	Champion's Drink	-	0	0
+item	5393	Monarch's Drink	-	0	0
+item	5394	Gnostic's Drink	-	0	0
+item	5395	Cleric's Drink	-	0	0
+item	5396	Shepherd's Drink	-	0	0
+item	5397	Sprinter's Drink	-	0	0
+item	5431	Dusty Potion	hp	300	0
+item	5432	Dusty Ether	mp	150	0
+item	5433	Dusty Elixir	share	25	25
+item	5434	Fanatic's Drink	-	0	0
+item	5435	Fool's Drink	-	0	0
+item	5436	Dusty Reraise	-	0	0
+item	5437	Strange Milk	-	0	0
+item	5438	Strange Juice	-	0	0
+item	5439	Vicar's Drink	-	0	0
+item	5440	Dusty Wing	-	0	0
+item	4147	Body Boost	-	0	0
+item	4200	Mana Boost	-	0	0
+item	605	Pickaxe	tool	0	0
+item	739	Orichalcum Ore	-	0	0
+vend	8450	5385	100	2
+vend	8451	5386	100	4
+vend	8452	5387	100	8
+vend	8453	5388	100	16
+vend	8454	5389	100	32
+vend	8455	5394	100	1024
+vend	8456	5396	100	4096
+vend	8457	5436	100	262144
+vend	8458	5437	100	524288
+vend	8459	5438	100	1048576
+vend	8460	5439	100	2097152
+vend	8461	5397	100	67108864
+vend	12546	5390	200	64
+vend	12547	5391	200	128
+vend	12548	5392	200	256
+vend	12549	5393	200	512
+vend	12550	5395	200	2048
+vend	12551	5431	200	8192
+vend	12552	5432	200	16384
+vend	12553	5434	200	65536
+vend	12554	5435	200	131072
+vend	12555	5440	200	4194304
+vend	12556	4147	200	8388608
+vend	12557	4200	200	16777216
+vend	16641	5433	300	32768
+crate	5385	3
+crate	5386	3
+crate	5387	3
+crate	5388	3
+crate	5389	3
+crate	5390	3
+crate	5391	3
+crate	5392	3
+crate	5393	3
+crate	5394	3
+crate	5395	3
+crate	5396	3
+crate	5397	3
+crate	5437	5
+crate	5438	5
+crate	5434	1
+crate	5435	1
+crate	5440	1
+crate	5439	3
+crate	5431	3
+crate	5432	3
+crate	5433	1
+rule	start	5348
+rule	vending	202	20737	4353	100	200	300
+rule	crate	2	6	60	20
+npc	vending	77	0104d336	Vending Box	-22	-4	-11
+npc	crate	77	0104d001	Armoury Crate
+npc	crate	77	0104d002	Armoury Crate
+npc	crate	77	0104d003	Armoury Crate
+npc	crate	77	0104d004	Armoury Crate

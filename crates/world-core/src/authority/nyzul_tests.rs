@@ -491,3 +491,109 @@ fn the_rooms_leave_the_mission_line_alone() {
         assert!(!in_rooms(at), "{at:?}");
     }
 }
+
+/// The investigator's first temporary item comes on arrival; the Vending
+/// Box (owned event 202: the tokens, the held mask, the grades' costs)
+/// sells for tokens, one answer per purchase while the menu stays open;
+/// an item held or out of reach buys nothing; "all" buys every item not
+/// held while the tokens last; leaving at a rune empties the bag.
+#[test]
+fn the_vending_box_sells_temporary_items_for_tokens() {
+    use crate::temporary_items as tmp;
+    let mut h = inside(41);
+    nyzul_actions::arrived(h.state.as_mut());
+    assert_eq!(h.state.temporary.held(), [5348]);
+    let (vending, _) = tmp::tables().vending;
+    assert!(h
+        .state
+        .npcs
+        .iter()
+        .any(|n| n.id == vending && n.name == "Vending Box"));
+    h.state.as_mut().nyzul.credit(650);
+    assert!(nyzul_actions::talk(h.state.as_mut(), vending));
+    assert_eq!(shown(&h), Some((202, [0, 650, 1, 0, 100, 200, 300, 0])));
+    // The Dusty Elixir (300), then the Dusty Potion (200).
+    assert!(answer(&mut h, 202, 4378));
+    assert!(h.state.event_answer.is_some(), "the menu stays open");
+    assert!(answer(&mut h, 202, 4371));
+    assert_eq!(h.state.nyzul.tokens(), 150);
+    assert_eq!(h.state.temporary.held(), [5348, 5433, 5431]);
+    // Held already, then out of reach: nothing.
+    assert!(answer(&mut h, 202, 4378));
+    assert!(answer(&mut h, 202, 4372));
+    assert_eq!(h.state.nyzul.tokens(), 150);
+    // "All": the first low-grade drink (100), the rest out of reach.
+    assert!(answer(&mut h, 202, 20737));
+    assert_eq!(h.state.nyzul.tokens(), 50);
+    assert!(h.state.temporary.has(5385));
+    // The closing answer buys nothing and closes the menu.
+    assert!(answer(&mut h, 202, 0));
+    assert!(h.state.event_answer.is_none());
+    // The menu shows what is held.
+    assert!(nyzul_actions::talk(h.state.as_mut(), vending));
+    let mask = shown(&h).unwrap().1[2] as u32;
+    assert_eq!(mask, 1 | 2 | 8192 | 32768);
+    // Out at a rune: the bag empties.
+    begin(&mut h, 1);
+    let f = floor(&h);
+    for m in &f.mobs {
+        nyzul_actions::defeated(h.state.as_mut(), m.id);
+    }
+    if !h.state.nyzul_run.as_ref().unwrap().done {
+        for _ in 0..nz::tables().rules.free.2 * nz::TICKS_PER_SECOND + 1 {
+            nyzul_actions::tick(h.state.as_mut());
+        }
+    }
+    if h.state.nyzul_run.as_ref().unwrap().done {
+        let rune = nz::tables().runes[0];
+        assert!(nyzul_actions::talk(h.state.as_mut(), rune));
+        assert!(answer(&mut h, nz::RUNE_EVENT, 1));
+        assert!(h.state.temporary.is_empty());
+    }
+}
+
+/// An Armoury Crate left on the floor: examined, it shows its items
+/// (owned event 2, `id + count * 65536`); answer 1 takes one of the first
+/// into the bag, again refused while one is held; the crates go with the
+/// floor.
+#[test]
+fn an_armoury_crate_hands_over_temporary_items() {
+    use crate::temporary_items as tmp;
+    let mut h = inside(43);
+    begin(&mut h, 1);
+    let at = h.state.player.position;
+    let id = h.state.as_mut().nyzul_crates.leave(at, 7).unwrap();
+    assert_eq!(id, tmp::tables().crates[0]);
+    h.state.as_mut().npcs.push(Npc {
+        id,
+        name: "Armoury Crate".into(),
+        position: at,
+        pages: vec![String::new()],
+    });
+    assert!(nyzul_actions::talk(h.state.as_mut(), id));
+    let contents = tmp::draw_crate(7);
+    assert_eq!(shown(&h), Some((2, tmp::crate_params(&contents))));
+    assert!(answer(&mut h, 2, 1));
+    assert!(h.state.temporary.has(contents[0].0));
+    // Held: refused, the crate keeps it.
+    assert!(nyzul_actions::talk(h.state.as_mut(), id));
+    assert!(answer(&mut h, 2, 1));
+    assert_eq!(
+        h.state
+            .temporary
+            .held()
+            .iter()
+            .filter(|i| **i == contents[0].0)
+            .count(),
+        1
+    );
+    // The floor ends: the crate goes.
+    let mut run = h.state.nyzul_run.clone().unwrap();
+    run.done = true;
+    h.state.as_mut().nyzul_run = Some(run);
+    let rune = nz::tables().runes[0];
+    assert!(nyzul_actions::talk(h.state.as_mut(), rune));
+    assert!(answer(&mut h, nz::RUNE_EVENT, 2));
+    assert!(h.state.nyzul_crates.placed().is_empty());
+    assert!(!h.state.npcs.iter().any(|n| n.id == id));
+}

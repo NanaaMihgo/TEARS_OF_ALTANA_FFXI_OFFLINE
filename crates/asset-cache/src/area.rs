@@ -1529,7 +1529,19 @@ mod town_vendor_owned_tests {
         let objects = [(t.start.0, "Rune of Transfer")]
             .into_iter()
             .chain(t.runes.iter().map(|r| (*r, "Rune of Transfer")))
-            .chain(t.lamps.iter().map(|l| (*l, "Runic Lamp")));
+            .chain(t.lamps.iter().map(|l| (*l, "Runic Lamp")))
+            // The Vending Box and the Armoury Crates
+            // (`world_core::temporary_items`).
+            .chain([(
+                world_core::temporary_items::tables().vending.0,
+                "Vending Box",
+            )])
+            .chain(
+                world_core::temporary_items::tables()
+                    .crates
+                    .iter()
+                    .map(|c| (*c, "Armoury Crate")),
+            );
         for (id, name) in t.mobs.iter().map(|m| (m.id, m.name)).chain(objects) {
             let owned: Vec<_> = names.candidates(id).collect();
             if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
@@ -1537,7 +1549,7 @@ mod town_vendor_owned_tests {
             }
             rows += 1;
         }
-        assert_eq!(rows, 349 + 8);
+        assert_eq!(rows, 349 + 8 + 5);
         let dat = read(formats::ftable::zone_slot(u32::from(zone)));
         let mesh = crate::zone::terrain_mesh(&dat).unwrap();
         let scene = world_core::landscapes::VERIFIED
@@ -1591,10 +1603,15 @@ mod town_vendor_owned_tests {
         check("boss rampart".into(), t.boss_spots.0, &mut wrong);
         check("boss".into(), t.boss_spots.1, &mut wrong);
         check("entry rune".into(), t.start.1, &mut wrong);
+        check(
+            "vending box".into(),
+            world_core::temporary_items::tables().vending.1,
+            &mut wrong,
+        );
         let entry = t.entry.position;
         check("entry".into(), [entry.x, -entry.y, entry.z], &mut wrong);
         assert!(wrong.is_empty(), "{wrong:#?}");
-        assert_eq!(spots, 18 + 792 + 109 + 4);
+        assert_eq!(spots, 18 + 792 + 109 + 5);
         let all = world_core::field_spawns::zone_spawns(zone).count()
             + world_core::quest_spawns::zone_spawns(zone).count();
         assert!(all + 32 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
@@ -2055,7 +2072,7 @@ mod town_vendor_owned_tests {
             .collect();
         zones.sort_unstable();
         zones.dedup();
-        let (mut mobs, mut markers) = (0, 0);
+        let (mut mobs, mut markers, mut helpers) = (0, 0, 0);
         let mut failures = Vec::new();
         for zone in zones {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
@@ -2091,6 +2108,21 @@ mod town_vendor_owned_tests {
                 if !floor(m.rune_at, 3.) {
                     failures.push(format!("mission {} rune at {}", m.id, m.rune_at));
                 }
+                // A helper's mission's helper and points (Orichalcum
+                // Survey's Mulwahah and Mining Points), on the floor within
+                // 3 m as the authority stands them.
+                let helper = m.helper.iter().map(|h| (h.id, h.name, h.at));
+                let veins = m.veins.iter().map(|v| (v.id, "Mining Point", v.at));
+                for (id, name, at) in helper.chain(veins) {
+                    let owned: Vec<_> = names.candidates(id).collect();
+                    assert_eq!(owned.len(), 1, "{id:#010x}");
+                    assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                    let at = glam::Vec3::new(at[0], -at[1], at[2]);
+                    if !floor(at, 3.) {
+                        failures.push(format!("mission {} {name} {id:#010x} at {at}", m.id));
+                    }
+                    helpers += 1;
+                }
                 for o in &m.mobs {
                     let owned: Vec<_> = names.candidates(o.id).collect();
                     assert_eq!(owned.len(), 1, "{:#010x}", o.id);
@@ -2122,8 +2154,12 @@ mod town_vendor_owned_tests {
         // Strike's 20 and the Mamool Ja seal, Daswil and the Training
         // Grounds' rune; Lamia No.13's 4 and the Ilrusi seal, Meyaada and
         // Ilrusi Atoll's rune; Requiem's 18 and the Dvucca Isle seal,
-        // Nahshib and Periqia's rune.
-        assert_eq!((mobs, markers), (62 + 22 + 20 + 4 + 18, 3 + 3 + 3 + 3 + 3));
+        // Nahshib and Periqia's rune; Orichalcum Survey's eight Qiqirn
+        // Miners, Mulwahah and nine Mining Points.
+        assert_eq!(
+            (mobs, markers, helpers),
+            (62 + 8 + 22 + 20 + 4 + 18, 3 + 3 + 3 + 3 + 3, 10)
+        );
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the

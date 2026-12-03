@@ -10,6 +10,12 @@ pub struct Editor {
     /// re878: `/fish` was entered (the play state casts).
     fish: bool,
 }
+/// The text after `/temp` (empty for the list), or `None` for another
+/// command.
+fn temporary_command(text: &str) -> Option<&str> {
+    let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
+    head.eq_ignore_ascii_case("/temp").then(|| rest.trim())
+}
 impl Editor {
     pub fn open(&self) -> bool {
         self.draft.is_some()
@@ -64,6 +70,37 @@ impl Editor {
                             self.scroll = 0;
                         }
                         Err(e) => self.error = Some(e),
+                    }
+                } else if let Some(rest) = temporary_command(&text) {
+                    // `/temp` lists the temporary items in the log; `/temp
+                    // NAME` (or its number) uses one
+                    // (`world_core::temporary_items`).
+                    let id = if rest.is_empty() {
+                        Some(0)
+                    } else {
+                        client
+                            .state()
+                            .and_then(|s| world_core::temporary_items::named(&s.temporary, rest))
+                    };
+                    match id.map(|id| {
+                        let blocker = (id != 0)
+                            .then(|| client.state().and_then(|s| s.temporary_use_blocker(id)))
+                            .flatten();
+                        (
+                            blocker,
+                            client.command(world_core::authority::Command::UseTemporaryItem(id)),
+                        )
+                    }) {
+                        None => self.error = Some("You have no such temporary item.".into()),
+                        Some((_, Ok(true))) => {
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
+                        Some((blocker, Ok(false))) => {
+                            self.error = Some(blocker.unwrap_or("It cannot be used now.").into())
+                        }
+                        Some((_, Err(e))) => self.error = Some(e),
                     }
                 } else if text.eq_ignore_ascii_case("/dismount") {
                     // Get off a rented chocobo (`world_core::chocobo`).

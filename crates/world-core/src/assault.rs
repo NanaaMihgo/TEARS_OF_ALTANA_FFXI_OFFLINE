@@ -120,6 +120,12 @@ pub mod text {
     pub const SHOP_POINTS: &str = "You do not have enough Assault points.";
     pub const SHOP_ROOM: &str = "You cannot carry that item now.";
     pub const SHOP_NOT_CARRIED: &str = "That item cannot be obtained in this build.";
+    /// ENGINE: a helper's lines (Orichalcum Survey's Mulwahah).
+    pub const HELPER: &str = "Find the ore vein and bring me what you dig up.";
+    pub const HELPER_TOOL: &str = "Take this pickaxe. A plain one will not do here.";
+    pub const HELPER_DONE: &str = "That is the ore. Well done.";
+    /// ENGINE: a mission's point.
+    pub const VEIN: &str = "A mining point. It wants the mission's pickaxe.";
 }
 
 /// One Assault area (`xi.assault.assaultArea` 0-4).
@@ -170,12 +176,38 @@ pub enum Role {
     Boss,
     /// It stands in the way; its defeat does not count.
     Guard,
+    /// A guard that stands only once the mission's item is found (Orichalcum
+    /// Survey's Qiqirn Miners turn on the finder); its defeat does not count.
+    Ambush,
 }
 
 impl Role {
     pub fn counts(self) -> bool {
-        self != Self::Guard
+        matches!(self, Self::Target | Self::Boss)
     }
+}
+
+/// A mission's helper, who hands over a temporary tool and takes the item
+/// it finds (Orichalcum Survey's Mulwahah): handing the item over meets the
+/// objective.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Helper {
+    pub id: u32,
+    pub name: &'static str,
+    /// LandSandBoat's position (server frame: y is down).
+    pub at: [f32; 3],
+    /// The temporary tool handed over (`crate::temporary_items`).
+    pub tool: u16,
+    /// The temporary item the mission asks for.
+    pub item: u16,
+}
+
+/// A point the mission's tool works (`crate::helm`'s rates).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Vein {
+    pub id: u32,
+    /// LandSandBoat's position (server frame: y is down).
+    pub at: [f32; 3],
 }
 
 /// One loot row: nothing (`item` 0) or one item.
@@ -209,6 +241,12 @@ pub struct Mission {
     pub mobs: Vec<Mob>,
     /// Loot groups, each rolled once.
     pub loot: Vec<Vec<Loot>>,
+    /// The helper whose hand-over meets the objective, if any.
+    pub helper: Option<Helper>,
+    /// The points its tool works; one holds the item.
+    pub veins: Vec<Vein>,
+    /// What the other points give when they give anything.
+    pub vein_item: u16,
 }
 
 impl Mission {
@@ -365,6 +403,9 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     },
                     mobs: Vec::new(),
                     loot: Vec::new(),
+                    helper: None,
+                    veins: Vec::new(),
+                    vein_item: 0,
                 });
             }
             ["mob", m, id, name, x, y, z, lo, hi, model, role] => {
@@ -388,9 +429,49 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                         "target" => Role::Target,
                         "boss" => Role::Boss,
                         "guard" => Role::Guard,
+                        "ambush" => Role::Ambush,
                         _ => return Err(format!("assault mob role: {line}")),
                     },
                 });
+            }
+            ["helper", m, id, name, x, y, z, tool, item] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault helper outside its mission: {line}"))?;
+                if mission.helper.is_some() {
+                    return Err(format!("assault helper twice: {line}"));
+                }
+                mission.helper = Some(Helper {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    tool: wide(tool)?,
+                    item: wide(item)?,
+                });
+            }
+            ["vein", m, id, x, y, z] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault vein outside its mission: {line}"))?;
+                mission.veins.push(Vein {
+                    id: owned(id, mission.zone, line)?,
+                    at: [float(x)?, float(y)?, float(z)?],
+                });
+            }
+            ["vein-item", m, item] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault vein item outside its mission: {line}"))?;
+                mission.vein_item = wide(item)?;
             }
             ["loot", m, g, item, weight] => {
                 let m = small(m)?;
@@ -439,11 +520,24 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
     for m in &t.missions {
         let a = &t.areas[usize::from(m.area)];
         let targets = m.mobs.iter().filter(|o| o.role.counts()).count();
+        // A helper's mission is met by the hand-over: no target counts, and
+        // its tool and item are temporary items its points work.
+        let helper = m.helper.as_ref().is_none_or(|h| {
+            m.progress == 0
+                && targets == 0
+                && !m.veins.is_empty()
+                && m.veins.len() <= 32
+                && crate::temporary_items::item(h.tool)
+                    .is_some_and(|i| i.use_ == crate::temporary_items::Use::Tool)
+                && crate::temporary_items::item(h.item).is_some()
+        });
         if !(a.missions.0..=a.missions.1).contains(&m.id)
+            || !helper
+            || (m.helper.is_none() && !m.veins.is_empty())
             || m.mobs.is_empty()
             || m.mobs.len() > 32
             || usize::from(m.progress) > targets
-            || m.progress == 0
+            || (m.progress == 0) != m.helper.is_some()
             || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
             || t.missions.iter().filter(|o| o.id == m.id).count() != 1
@@ -540,6 +634,13 @@ pub fn markers(zone: u16) -> impl Iterator<Item = (u32, &'static str, Vec3)> {
 /// Whether `id` is one of `zone`'s markers.
 pub fn marker(zone: u16, id: u32) -> bool {
     markers(zone).any(|(m, _, _)| m == id)
+}
+
+/// Whether `id` is a carried mission's helper or point in `zone`.
+pub fn helper_marker(zone: u16, id: u32) -> bool {
+    in_zone(zone).any(|m| {
+        m.helper.as_ref().is_some_and(|h| h.id == id) || m.veins.iter().any(|v| v.id == id)
+    })
 }
 
 /// Whether `id` is an armband giver of `zone`.
@@ -922,6 +1023,10 @@ pub struct Run {
     warned: u32,
     pub done: bool,
     pub failed: bool,
+    /// A helper's mission: the point (index into `veins`) that holds the
+    /// item, and whether it was found.
+    pub vein: u8,
+    pub found: bool,
 }
 
 impl Run {
@@ -934,7 +1039,19 @@ impl Run {
             warned: 0,
             done: false,
             failed: false,
+            vein: 0,
+            found: false,
         }
+    }
+    /// A run whose item lies in the point `seed` picks among the mission's
+    /// points (ENGINE-AUTHORED: the sources say not which).
+    pub fn open_seeded(mission: u8, seed: u64) -> Self {
+        let mut run = Self::open(mission);
+        let veins = run.definition().map_or(0, |m| m.veins.len());
+        if veins > 0 {
+            run.vein = (mix(seed) % veins as u64) as u8;
+        }
+        run
     }
     pub fn definition(self) -> Option<&'static Mission> {
         mission(self.mission)
@@ -949,6 +1066,11 @@ impl Run {
             && self
                 .index(id)
                 .is_some_and(|i| self.defeated & (1 << i) == 0)
+            && (self.found
+                || self
+                    .definition()
+                    .and_then(|m| m.mobs.iter().find(|o| o.id == id))
+                    .is_none_or(|o| o.role != Role::Ambush))
     }
     /// `id` defeated: `Some(true)` when the objective is met by it.
     pub fn defeat(&mut self, id: u32) -> Option<bool> {
@@ -960,11 +1082,20 @@ impl Run {
         let met = !self.done
             && self
                 .definition()
-                .is_some_and(|m| progress >= u32::from(m.progress));
+                .is_some_and(|m| m.progress > 0 && progress >= u32::from(m.progress));
         if met {
             self.done = true;
         }
         Some(met)
+    }
+    /// A helper's mission: its item handed over meets the objective
+    /// (`true` the first time).
+    pub fn deliver(&mut self) -> bool {
+        if self.done || self.failed || !self.found {
+            return false;
+        }
+        self.done = true;
+        true
     }
     pub fn defeats(self) -> u32 {
         self.defeated.count_ones()
@@ -1065,9 +1196,10 @@ mod tests {
         // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
         // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
         // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
-        // Periqia's Requiem are carried.
+        // Periqia's Requiem are carried, and Orichalcum Survey (last, so the
+        // others keep their ways' indices).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32]);
+        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1111,7 +1243,8 @@ mod tests {
         assert_eq!(m.exit.zone, crate::landscapes::CAEDARVA_MIRE);
         assert_eq!(m.square().as_deref(), Some("I-8"));
         assert_eq!(of(0x0104_5007).unwrap().id, 1);
-        assert!(of(0x0104_5010).is_none());
+        assert_eq!(of(0x0104_5010).unwrap().id, 2);
+        assert!(of(0x0104_5018).is_none());
         // Each area's shop holds its thirteen rows.
         for a in 0..AREAS as u8 {
             assert_eq!(t.shop.iter().filter(|w| w.area == a).count(), 13);
@@ -1122,14 +1255,15 @@ mod tests {
         // Dvucca Isle's (Periqia).
         assert_eq!(markers(79).count(), 4);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
-        // The four missions share Leujaoam's one Rune of Release.
+        // The five missions share Leujaoam's one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 16);
+        assert_eq!(arrivals().count(), 18);
+        assert_eq!(way(2, false), Some(16));
         assert!(reach().all(|r| [
             (79, 69),
             (69, 79),
@@ -1143,7 +1277,7 @@ mod tests {
             (56, 79)
         ]
         .contains(&r)));
-        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4 + 18);
+        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8);
         assert_eq!(spawns().filter(|s| !s.troop).count(), 5);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);

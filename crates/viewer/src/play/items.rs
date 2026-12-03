@@ -218,6 +218,20 @@ impl PlayState {
                 details = pge;
             }
         }
+        // The temporary items (`world_core::temporary_items`): listed, used
+        // with the chat's `/temp NAME`.
+        if !self.temporary.is_empty() {
+            let names: Vec<&str> = self
+                .temporary
+                .held()
+                .iter()
+                .map(|id| world_core::temporary_items::name(*id))
+                .collect();
+            details.push(format!(
+                "Temporary: {} (T, /temp NAME uses)",
+                names.join(", ")
+            ));
+        }
         Modal::Items {
             bag_capacity: self.inventory.capacity(),
             choices: self

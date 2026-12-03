@@ -155,6 +155,7 @@ pub(super) fn refused(command: Command) -> bool {
                 | Command::UseEchoDrops
                 | Command::UseMedicine(_)
                 | Command::UseInstantWarp
+                | Command::UseTemporaryItem(1..=u16::MAX)
                 | Command::Craft(_)
                 | Command::Fish(_)
                 | Command::Trust(_)

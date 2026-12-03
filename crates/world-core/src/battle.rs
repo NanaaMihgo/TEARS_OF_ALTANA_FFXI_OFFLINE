@@ -472,6 +472,8 @@ pub enum Kind {
     /// Nyzul Isle Investigation: the orders, the disc, a floor's lines,
     /// the clock, the tokens (`crate::nyzul`).
     Nyzul(crate::nyzul::Event),
+    /// A temporary item obtained, used or gone (`crate::temporary_items`).
+    Temporary(crate::temporary_items::Event),
     /// re846: a title earned (`crate::titles`; the viewer names it from
     /// the owned title table when it has one).
     TitleEarned(u16),
@@ -1075,6 +1077,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Dynamis(event) => event.text(),
             Self::Assault(event) => event.line(),
             Self::Nyzul(event) => event.line(),
+            Self::Temporary(event) => event.line(),
             Self::WingsMission(id) => {
                 let name = crate::wotg::mission_name(id).unwrap_or("Wings of the Goddess");
                 let keys = if id == crate::wotg::CAVERNOUS_MAWS { " Key item obtained: Pure White Feather." } else { "" };
