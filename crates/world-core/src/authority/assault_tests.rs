@@ -547,3 +547,12 @@ fn bloody_rondo_is_played() {
 fn excavation_duty_is_played() {
     play_mission(21);
 }
+
+/// Preemptive Strike (the Mamool Ja Training Grounds, rank 2): the 13
+/// Mamool Ja Executioners; the Puk Executioners do not count. Isdebaaq
+/// gives the orders to a Private First Class, Daswil the armband, the Mamool
+/// Ja Staging Point's seal leads in.
+#[test]
+fn preemptive_strike_is_played() {
+    play_mission(12);
+}

@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 233] = [
+pub const VERIFIED: [Landscape; 234] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1482,6 +1482,15 @@ pub const VERIFIED: [Landscape; 233] = [
         scene: LEBROS_CAVERN_SCENE,
         source: "ROM4/0/16.DAT",
     },
+    // Assault: the Mamool Ja Training Grounds (66, slot 166,
+    // `ROM4/0/19.DAT`), entered through the Mamool Ja Staging Point's Runic
+    // Seal in Bhaflau Thickets and left through its Rune of Release (warp
+    // ways only). A plain bake.
+    Landscape {
+        area: MAMOOL_JA_TRAINING_GROUNDS,
+        scene: MAMOOL_JA_TRAINING_GROUNDS_SCENE,
+        source: "ROM4/0/19.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1892,11 +1901,13 @@ pub const REISENJIMA_SCENE: u64 = 0x6fec36ea0abe1989;
 pub const WALK_OF_ECHOES: u16 = 182;
 pub const WALK_OF_ECHOES_SCENE: u64 = 0xe256c07ef5e646c0;
 /// The Assault instance areas (`crate::assault`).
-pub const ASSAULT_AREAS: usize = 2;
+pub const ASSAULT_AREAS: usize = 3;
 pub const LEUJAOAM_SANCTUM: u16 = 69;
 pub const LEUJAOAM_SANCTUM_SCENE: u64 = 0xd66b54ca9848d6e8;
 pub const LEBROS_CAVERN: u16 = 63;
 pub const LEBROS_CAVERN_SCENE: u64 = 0x2bf66fee56ec9306;
+pub const MAMOOL_JA_TRAINING_GROUNDS: u16 = 66;
+pub const MAMOOL_JA_TRAINING_GROUNDS_SCENE: u64 = 0xe5369eb4dbb181b2;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1929,7 +1940,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 233);
+        assert_eq!(VERIFIED.len(), 234);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();

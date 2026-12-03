@@ -1518,8 +1518,10 @@ mod town_vendor_owned_tests {
         // Leujaoam Cleansing's 15 worms, Shanarha Grass Conservation's 20
         // Conies, Imperial Code's 26 and Bloody Rondo's Count Dracula; the
         // Azouph Isle seal and Nareema, Leujaoam's rune; Excavation Duty's
-        // 22 and the Halvung seal, Waudeen and Lebros's rune.
-        assert_eq!((mobs, markers), (62 + 22, 3 + 3));
+        // 22 and the Halvung seal, Waudeen and Lebros's rune; Preemptive
+        // Strike's 20 and the Mamool Ja seal, Daswil and the Training
+        // Grounds' rune.
+        assert_eq!((mobs, markers), (62 + 22 + 20, 3 + 3 + 3));
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the

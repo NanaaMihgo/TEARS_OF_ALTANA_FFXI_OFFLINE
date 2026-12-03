@@ -105,7 +105,7 @@ use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 90] = [
+const ZONES: [(u16, &str, &str, Entry); 91] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -730,6 +730,15 @@ const ZONES: [(u16, &str, &str, Entry); 90] = [
         "Lebros Cavern",
         "lebros-cavern",
         ZoneLine([124.999, -39.309, 19.999], 0),
+    ),
+    // Assault: the Mamool Ja Training Grounds at the start of Preemptive
+    // Strike (LandSandBoat's `instance_list.sql`, instance 6601), reached
+    // through the Mamool Ja Staging Point's Runic Seal (warp ways only).
+    (
+        land::MAMOOL_JA_TRAINING_GROUNDS,
+        "Mamool Ja Training Grounds",
+        "mamool-ja-training-grounds",
+        ZoneLine([-60.35, -5.0, 27.67], 46),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances

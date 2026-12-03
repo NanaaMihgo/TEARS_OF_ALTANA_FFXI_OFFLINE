@@ -10,15 +10,17 @@
 #     Azouph Isle Runic Seal and armband giver, and where a character leaving
 #     Leujaoam Sanctum stands), scripts/zones/Mount_Zhayolm/npcs/{_1p3,
 #     Waudeen}.lua and Zone.lua (the Halvung staging point's, for Lebros
-#     Cavern),
+#     Cavern), scripts/zones/Bhaflau_Thickets/npcs/{_1g2,Daswil}.lua and
+#     Zone.lua (the Mamool Ja staging point's, for the Training Grounds),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
-#   sql/instance_list.sql (the time limit and start of instances 6900 and
-#     6300),
+#   sql/instance_list.sql (the time limit and start of instances 6900,
+#     6300 and 6601),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
-#     Bombs' places, levels and looks), sql/npc_list.sql (places),
+#     Bombs', and the Training Grounds' Executioners' places, levels and
+#     looks), sql/npc_list.sql (places),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -31,24 +33,27 @@
 # (columns marked `owned`) are ENGINE-AUTHORED from owned data: the row of
 # the zone's owned entity-name table that carries the name; Caedarva Mire's
 # sit 0x30 below LandSandBoat's current ids (its NPC id shift), Mount
-# Zhayolm's 3 below them, the rest equal them. Values otherwise unchanged (server frame: y is down; rotation
+# Zhayolm's 3 and Bhaflau Thickets' 2 below them, the rest equal them. Values otherwise unchanged (server frame: y is down; rotation
 # 0-255).
 # SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
 #   https://www.bg-wiki.com/ffxi/Leujaoam_Cleansing,
 #   https://www.bg-wiki.com/ffxi/Shanarha_Grass_Conservation,
 #   https://www.bg-wiki.com/ffxi/Imperial_Code,
 #   https://www.bg-wiki.com/ffxi/Bloody_Rondo,
-#   https://www.bg-wiki.com/ffxi/Excavation_Duty
+#   https://www.bg-wiki.com/ffxi/Excavation_Duty,
+#   https://www.bg-wiki.com/ffxi/Preemptive_Strike
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
-# Lieutenant, 10; Excavation Duty Private Second Class, 1), its recommended
+# Lieutenant, 10; Excavation Duty Private Second Class, 1; Preemptive Strike
+# Private First Class, 2), its recommended
 # level (the level the Runic Seal asks, as
 # LandSandBoat's `suggestedLevel`), time limit, the points for a party of
 # one to three, and its objective (all 20 Conies; Saizo, Oko and Danzo, the
 # Kusa and Kudagitsune standing as guards; Count Dracula; the five Brittle
 # Rocks, the Qiqirn Ceramists and Volcanists and the Volcanic Bombs standing
-# as guards). ENGINE-AUTHORED
+# as guards; Preemptive Strike's 13 Mamool Ja Executioners, the Puk
+# Executioners standing as guards). ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -61,7 +66,8 @@
 # Brittle Rock at each of the five blockages (the first of LandSandBoat's two
 # rows at each), fought as any monster (the wiki's mines and damage
 # reduction are not modelled); its Rune of Release row has no map square in
-# the sources, so the unlock line names none.
+# the sources, so the unlock line names none; so does Preemptive Strike's
+# (the wiki's I-7 is not LandSandBoat's one rune row, whose place is used).
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -182,6 +188,28 @@ mob	21	0103f014	Brittle Rock	179.000	-32.992	100.000	75	75	450	target
 mob	21	0103f016	Brittle Rock	259.000	-32.862	220.000	75	75	450	target
 mob	21	0103f018	Brittle Rock	300.000	-32.909	341.000	75	75	450	target
 mob	21	0103f01a	Brittle Rock	339.000	-32.901	300.000	75	75	450	target
+staging	1	52	0103417d	-180.000	-6.800	-833.921	0103418b	Daswil	-208.720	-11.889	-779.713	15
+mission	12	1	Preemptive Strike	66	60	2	30	-60.350	-5.000	27.670	46	1000	13	01042101	220.000	1.465	-504.999	52	-186.000	-10.000	-802.000	80	-	-
+mob	12	01042012	Puk Executioner	-157.942	2.320	-114.860	74	75	1744	guard
+mob	12	01042013	Mamool Ja Executioner	-157.849	2.542	-129.114	76	78	1634	target
+mob	12	01042014	Puk Executioner	-103.257	1.823	-103.601	74	75	1744	guard
+mob	12	01042015	Puk Executioner	-120.098	2.422	-61.026	74	75	1744	guard
+mob	12	01042016	Mamool Ja Executioner	-104.147	2.025	-103.794	76	78	1634	target
+mob	12	01042017	Mamool Ja Executioner	-112.376	2.299	-43.035	76	78	1603	target
+mob	12	01042018	Puk Executioner	-157.840	2.351	-32.518	74	75	1744	guard
+mob	12	01042019	Mamool Ja Executioner	-162.207	2.274	-39.739	76	78	1619	target
+mob	12	0104201a	Puk Executioner	-205.366	2.479	-86.069	74	75	1744	guard
+mob	12	0104201b	Puk Executioner	-207.081	2.507	-76.343	74	75	1744	guard
+mob	12	0104201c	Mamool Ja Executioner	-203.121	2.363	-98.561	76	78	1634	target
+mob	12	0104201d	Mamool Ja Executioner	-197.070	2.314	-100.523	76	78	1603	target
+mob	12	0104201e	Puk Executioner	-270.049	2.495	-89.884	74	75	1744	guard
+mob	12	0104201f	Mamool Ja Executioner	-236.468	2.155	-79.495	76	78	1619	target
+mob	12	01042020	Mamool Ja Executioner	-260.912	-5.261	-60.171	76	78	1619	target
+mob	12	01042021	Mamool Ja Executioner	-251.788	-5.083	-57.829	76	78	1634	target
+mob	12	01042022	Mamool Ja Executioner	-221.142	-6.149	-135.125	76	78	1603	target
+mob	12	01042023	Mamool Ja Executioner	-95.577	-6.317	-139.842	76	78	1603	target
+mob	12	01042024	Mamool Ja Executioner	-220.009	-6.254	-19.412	76	78	1603	target
+mob	12	01042025	Mamool Ja Executioner	-99.835	-6.195	-19.313	76	78	1603	target
 shop	0	1	15970	3000
 shop	0	2	15775	5000
 shop	0	3	15521	8000
