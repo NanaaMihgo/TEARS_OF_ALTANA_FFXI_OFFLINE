@@ -66,6 +66,8 @@ pub mod limbus;
 /// Limbus's sectors: their floors, gates, crates and monsters.
 pub mod limbus_sectors;
 pub mod mixed_native;
+/// Monsters that rise again where they fell (reraise rules).
+pub mod monster_reraise;
 pub mod native_owners;
 pub mod native_tp;
 pub mod quest_spawns;

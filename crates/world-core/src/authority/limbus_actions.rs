@@ -438,8 +438,10 @@ pub(super) fn choose(
 
 /// A sector's monster fell: it counts once for the run, its group's rules
 /// fire (gates, crates), and it may drop an Ancient Beastcoin at its
-/// group's rate (campaign play only, as the field drops). `true` when it
-/// counted.
+/// group's rate (campaign play only, as the field drops). A riser's fall
+/// may raise it instead (no rule fires; it rises where it fell once its
+/// wait is over), and each of its falls pays one more coin for each time
+/// it rose before, up to its row's count. `true` when it counted.
 pub(super) fn sector_defeated(state: &mut State, id: u32) -> bool {
     let Some(mut run) = state.limbus_run else {
         return false;
@@ -467,16 +469,21 @@ pub(super) fn sector_defeated(state: &mut State, id: u32) -> bool {
     for e in fall.events {
         log_sector(state, e);
     }
-    let coin = run
-        .definition()
-        .mob_index(id)
-        .map_or(0, |i| run.definition().mobs[i].coin);
+    let s = run.definition();
+    let coin = s.mob_index(id).map_or(0, |i| s.mobs[i].coin);
     let roll = (state.clock.ticks().wrapping_mul(0xd1b5_4a32_d192_ed03)
         ^ u64::from(state.progression.wins).rotate_left(17)
         ^ u64::from(id).rotate_left(43))
         % 1000;
-    if state.career.campaign().is_some() && roll < u64::from(coin) {
-        pay_item(state, crate::inventory::Item::AncientBeastcoin as u16);
+    let bonus = s
+        .mob_index(id)
+        .and_then(|i| s.riser(s.mobs[i].group))
+        .map_or(0, |r| fall.risen.min(r.coins));
+    if state.career.campaign().is_some() {
+        let coins = u8::from(roll < u64::from(coin)) + bonus;
+        for _ in 0..coins {
+            pay_item(state, crate::inventory::Item::AncientBeastcoin as u16);
+        }
     }
     true
 }
@@ -676,6 +683,9 @@ pub(super) fn tick(state: &mut State) {
             stood.push(id);
         }
     }
+    // A riser whose wait is over rises where it fell once its body is
+    // back, set on the character.
+    let rose = run.rise_tick(|id| super::reraise_actions::ready(state, id));
     if let Some(next) = run.at_gate(state.player.position) {
         if !super::bcnm_actions::fighting(state) {
             if let Some((pose, face)) = floor_pose(state, run.definition(), next) {
@@ -691,6 +701,11 @@ pub(super) fn tick(state: &mut State) {
     }
     for id in stood {
         set_on(state, id);
+    }
+    for (id, at, hp) in rose {
+        log_sector(state, ls::Event::Rose);
+        let at = floor_at(&state.collision, ls::engine(at));
+        super::reraise_actions::rise(state, id, at, hp);
     }
 }
 

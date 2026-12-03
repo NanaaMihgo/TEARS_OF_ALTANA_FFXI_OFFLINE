@@ -54,7 +54,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   and runes, with their effects and sounds. Monster TP moves for every
   family LandSandBoat gives a skill list (thirteen families with their own
   animations and effects, the rest from its data) and monster spells;
-  criticals, parries, blocks, added effects, spikes and counters.
+  criticals, parries, blocks, added effects, spikes and counters. A
+  monster may rise again where it fell (a reraise rule,
+  `world_core::monster_reraise`: how many times, the chance a fall has,
+  the HP share and the wait; content data names who uses it, so far
+  Central Temenos's Basement's Aerns).
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window. Three alter egos
@@ -607,7 +611,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   icon. Of a food's effects, ranged attack and accuracy, HP and MP
   recovered while resting, resistances and killer effects are not applied,
   and every race can eat raw fish and meat.
-- **Monsters.** Outside thirteen families, TP moves show in the log and
+- **Monsters.** Only Limbus's sector table gives monsters a reraise rule
+  (Central Temenos's Basement's Aerns); the field Aerns LandSandBoat
+  raises (Al'Taieu's and Hu'Xzoi's) fall for good. Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine
   does not have (Slow, Terror, Curse, Doom and others) is left out. Only
@@ -794,7 +800,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
   NPC id shift; its ids are this client's). Temenos holds its Northern,
-  Western and Eastern Towers and its central 1st to 4th Floors; Apollyon
+  Western and Eastern Towers and its central 1st to 4th Floors and
+  Basement; Apollyon
   holds NW, SW, SE, NE, Central and CS Apollyon.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
@@ -1077,6 +1084,34 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     roused monster is drawn among its set's not yet roused (LandSandBoat
     draws any). Not carried: Koo Buzu's pets, Proto-Ultima's skills and
     mods.
+  - **Central Temenos's Basement** (`central_temenos_basement.lua`, the
+    Aern family's reraise in `mixins/families/aern.lua`). The module
+    offers it with the White Card and the Metal Chip, both spent; 15
+    minutes. Its 27 Temenos Aerns stand from the entry, each with its
+    job's look (LandSandBoat's pool looks 1367 to 1372). An Aern's fall
+    raises it four times in ten while it has rises left (at most five):
+    it leaves the field, is no defeat and fires no rule, and 12 seconds
+    later rises where it fell at full HP, set on the character. Each fall
+    pays an Ancient Beastcoin and one more for each rise before it (at
+    most three more). At entry six of the Aerns' ten squads (LandSandBoat's
+    shuffled groups by camp) are drawn and one Aern of each marked; a
+    marked Aern's last fall adds 5 minutes. The last Aern's last fall
+    stands the Temenos Ghrah where it fell; its fall shows the loot crate
+    (seven Ancient Beastcoins, sometimes the Metal Chip). The masters'
+    pets (LandSandBoat's `mob_pets.sql`) join unseen: the two dragoons
+    call their Aern's Wynav at half HP (Call Wyvern), the two
+    beastmasters their Aern's Euvhi as they fight and again whenever none
+    stands (Call Beast), the two summoners their Aern's Elemental the same
+    way and their Aern's Avatar at half HP (Astral Flow). Engine choices
+    (ENGINE-AUTHORED): it is entered at its door, at its elevator pad's
+    height, and puts the character out at the Northern Tower's exits; a
+    beastmaster calls its Euvhi again as soon as its body is back
+    (LandSandBoat's Call Beast waits 70 seconds between uses); a risen
+    Aern stands where it fell only within the roam leash of its home (10
+    m), else at its home; a rise waits for its body's respawn wait too
+    (10 seconds, shorter than the 12). Not carried: the Aerns' hearing
+    detection, their other 2-hour abilities, the 3-second stun as they
+    rise, and a summoner's pet falling with it (LandSandBoat's mob death).
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
     and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
     materials), the Emerald, Scarlet, Silver and Orchid Chips four more,
@@ -1085,10 +1120,6 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     trigger boxes are LandSandBoat's Zone.lua trigger areas.
 
   Not reached, and why:
-  - **The Basement.** Central Temenos's Basement (the Metal Chip) is not
-    carried: its Aerns reraise, six of them extend the clock once gone for
-    good, and its Temenos Ghrah stands where the last one went; the
-    engine's monsters do not reraise.
   - **Called monsters and the fight.** A Limbus monster a fall or a crate
     calls (a late group) joins the population once nothing fights
     (`Authority::settle_limbus`); one a fight calls must be a reserve
@@ -1102,7 +1133,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     4779c07f (2026-05-23); all 613 of their ids and names match this
     client's entity table. NW, SW, SE, NE, Central and CS Apollyon's, the
     Northern, Western and Eastern Towers' and Central Temenos 1st to 4th
-    Floors' 398 are carried with their sectors.
+    Floors' and Basement's 434 are carried with their sectors.
   - **The units.** Temenos and Apollyon units are not in LandSandBoat's
     legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
     materials), so there is nothing to carry.

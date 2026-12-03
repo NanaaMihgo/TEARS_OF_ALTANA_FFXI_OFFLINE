@@ -1,10 +1,10 @@
 //! Limbus's sectors in play (`crate::limbus_sectors`): NW Apollyon from its
 //! entry vortex to its loot crate, its clock and a restore inside it; SW,
 //! SE, NE, Central and CS Apollyon, Temenos's Northern, Western and Eastern
-//! Towers and Central Temenos's 1st to 4th Floors from their entries to
-//! their loot crates; the fight rules (support calls and relays, the turn
-//! timer, pets and Gunpods), struck elementals, roused crate monsters and
-//! the Evil Armory's guard.
+//! Towers and Central Temenos's 1st to 4th Floors and Basement from their
+//! entries to their loot crates; the fight rules (support calls and relays,
+//! the turn timer, pets and Gunpods), struck elementals, roused crate
+//! monsters, the Evil Armory's guard and the Basement's rising Aerns.
 use super::*;
 use crate::inventory::Item;
 use crate::limbus as lb;
@@ -749,7 +749,7 @@ fn temenos_western_tower_can_be_cleared() {
     let s = &ls::sectors()[index("tw")];
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
     let menu = h.state.limbus_menu(&site).unwrap();
-    assert_eq!(menu.entries.len(), 7);
+    assert_eq!(menu.entries.len(), 8);
     let run = h.state.limbus_run.unwrap();
     let (shown, opened) = clear(&mut h);
     // Each crate a fall showed stood where a monster of its floor fell,
@@ -833,7 +833,7 @@ fn temenos_eastern_tower_can_be_cleared() {
     let i = index("te");
     let s = &ls::sectors()[i];
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
-    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 7);
+    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 8);
     for floor in 1..=7u8 {
         let deal = &s.deals[usize::from(floor) - 1];
         let avatar = s
@@ -1351,5 +1351,219 @@ fn central_temenos_3rd_floors_masters_call_their_pets() {
     wound(&mut h, impaler, 50);
     ticks(&mut h, 1);
     assert!(super::limbus_actions::up(&h.state, wyvern));
+    stop_fights(&mut h);
+}
+
+// ---- Central Temenos's Basement: risers --------------------------------
+
+/// Central Temenos's Basement end to end: the module offers it with the
+/// White Card and the Metal Chip; its 27 Temenos Aerns stand from the
+/// entry, their masters' pets join unseen. An Aern's fall may raise it: it
+/// leaves the field and 12 seconds later rises where it fell, until its
+/// last fall (at most five rises); each fall pays an Ancient Beastcoin and
+/// one more for each rise before it, up to three. Six marked Aerns' last
+/// falls add 5 minutes each; the last Aern's last fall stands the Temenos
+/// Ghrah where it fell, whose fall shows the loot crate. (The character
+/// stands far off, so no risen Aern is set on it.)
+#[test]
+fn central_temenos_basement_can_be_cleared() {
+    let i = index("cb");
+    let s = &ls::sectors()[i];
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
+    let mut h = sector_host("cb");
+    h.state.quest_log.give_key(lb::COSMO_CLEANSE);
+    h.state.quest_log.give_key(lb::WHITE_CARD);
+    assert_eq!(
+        h.state.limbus_blocker(&site, choice).as_deref(),
+        Some("Requires a Metal Chip")
+    );
+    let mut h = enter_sector("cb", lb::WHITE_CARD);
+    assert_eq!(s.chips, [Item::MetalChip as u16]);
+    let ghrah = 0x0102_5140;
+    let aerns = group_ids(s, 1);
+    assert_eq!(aerns.len(), 27);
+    for m in &s.mobs {
+        assert_eq!(h.state.quest_spawn_present(m.id), m.id != ghrah);
+        assert_eq!(super::limbus_actions::up(&h.state, m.id), m.group == 1);
+        assert_eq!(h.state.npc_visible(m.id), m.group == 1, "{:#010x}", m.id);
+    }
+    walk_to(&mut h, ls::engine(s.win));
+    // Every Aern falls until its last fall.
+    let coins = h.state.inventory.count(Item::AncientBeastcoin);
+    let before = h.state.limbus_run.unwrap().remaining();
+    let (mut falls, mut paid, mut extended) = (0u32, 0u32, 0u32);
+    let mut last = Vec3::ZERO;
+    // (The first row's last: the test host's banded floors roof the
+    // places of the upper rows.)
+    for id in aerns.iter().rev() {
+        loop {
+            let run = h.state.limbus_run.unwrap();
+            let risen = run.rises(*id);
+            last = h.state.area_actor_position(*id);
+            assert!(defeat(&mut h, *id), "{id:#010x}");
+            falls += 1;
+            paid += 1 + u32::from(risen.min(3));
+            let run = h.state.limbus_run.unwrap();
+            if !run.is_down(*id) {
+                assert!(run.is_defeated(*id));
+                if run.is_marked(*id) {
+                    extended += 1;
+                    assert!(logged(&h, Event::Extended(5, run.minutes_left())));
+                }
+                break;
+            }
+            // Down: unseen, neither standing nor defeated, until it rises.
+            assert!(!super::limbus_actions::up(&h.state, *id));
+            assert!(!h.state.npc_visible(*id));
+            assert!(!run.is_defeated(*id));
+            ticks(&mut h, 12 * 60 - 1);
+            assert!(!super::limbus_actions::up(&h.state, *id));
+            ticks(&mut h, 1);
+            assert!(super::limbus_actions::up(&h.state, *id));
+            assert!(h.state.npc_visible(*id));
+            assert!(logged(&h, Event::Rose));
+            assert!(!fighting(&h, *id));
+        }
+        assert!(h.state.limbus_run.unwrap().rises(*id) <= 5);
+    }
+    let run = h.state.limbus_run.unwrap();
+    let rose = falls - aerns.len() as u32;
+    let rises: u32 = aerns.iter().map(|id| u32::from(run.rises(*id))).sum();
+    assert_eq!(rises, rose);
+    assert!(rose > 0);
+    // Six marked Aerns added 5 minutes each (the clock ran 12 seconds a
+    // rise).
+    assert_eq!(extended, 6);
+    assert_eq!(run.remaining(), before + 6 * 5 * 60 * 60 - rose * 12 * 60);
+    assert_eq!(
+        u32::from(h.state.inventory.count(Item::AncientBeastcoin) - coins),
+        paid
+    );
+    // The Temenos Ghrah stands where the last Aern fell.
+    assert!(run.up(ghrah));
+    h.settle_limbus();
+    assert!(h.state.quest_spawn_present(ghrah));
+    assert!(h.state.area_actor_position(ghrah).xz().distance(last.xz()) < 9.);
+    let loot = s.crates.iter().find(|c| c.kind == CrateKind::Loot).unwrap();
+    assert!(!h.state.limbus_run.unwrap().crate_shown(loot.id));
+    assert!(defeat(&mut h, ghrah));
+    assert!(h.state.limbus_run.unwrap().crate_shown(loot.id));
+    assert!(super::limbus_actions::talk(h.state.as_mut(), loot.id));
+    assert!(logged(&h, Event::Won(i as u8)));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= coins + paid as u16 + 7);
+    ticks(&mut h, ls::EXIT_DELAY);
+    h.settle_limbus();
+    assert!(h.state.limbus_run.is_none());
+    assert!(s.mobs.iter().all(|m| !h.state.quest_spawn_present(m.id)));
+    assert!(h.state.player.position.distance(ls::engine(s.win)) < 9.);
+}
+
+/// A risen Aern stands where it fell, seen again, and is set on the
+/// character near it.
+#[test]
+fn a_risen_aern_stands_and_fights() {
+    let mut h = enter_sector("cb", lb::WHITE_CARD);
+    let s = &ls::sectors()[index("cb")];
+    // The first Aern whose fall raises it (the run's seed draws).
+    let mut risen = None;
+    for id in group_ids(s, 1) {
+        let at = h.state.area_actor_position(id);
+        assert!(defeat(&mut h, id));
+        if h.state.limbus_run.unwrap().is_down(id) {
+            risen = Some((id, at));
+            break;
+        }
+    }
+    let (id, at) = risen.expect("an Aern that rises");
+    walk_to(&mut h, at + Vec3::new(3., 0., 0.));
+    ticks(&mut h, 12 * 60);
+    assert!(super::limbus_actions::up(&h.state, id));
+    assert!(h.state.npc_visible(id));
+    assert!(fighting(&h, id));
+    let r = h.state.round_for_actor(id).unwrap();
+    assert_eq!(r.enemy_hp, r.max_hp());
+    assert!(h.state.area_actor_position(id).xz().distance(at.xz()) < 1.);
+    assert_eq!(h.state.limbus_run.unwrap().rises(id), 1);
+    stop_fights(&mut h);
+}
+
+/// Central Temenos's Basement's masters call their pets: a dragoon its
+/// Wynav at half HP (Call Wyvern), a beastmaster its Euvhi as it fights
+/// (Call Beast), a summoner its elemental as it fights and its avatar at
+/// half HP (Astral Flow).
+#[test]
+fn central_temenos_basements_masters_call_their_pets() {
+    let mut h = enter_sector("cb", lb::WHITE_CARD);
+    let (drg, wynav) = (0x0102_511f, 0x0102_5120);
+    let (bst, euvhi) = (0x0102_5122, 0x0102_5123);
+    let (smn, elemental, avatar) = (0x0102_512a, 0x0102_512b, 0x0102_512c);
+    for id in [wynav, euvhi, elemental, avatar] {
+        assert!(h.state.quest_spawn_present(id));
+        assert!(!super::limbus_actions::up(&h.state, id));
+        assert!(!h.state.npc_visible(id));
+    }
+    engage(&mut h, drg);
+    ticks(&mut h, 1);
+    assert!(!super::limbus_actions::up(&h.state, wynav));
+    wound(&mut h, drg, 50);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, wynav));
+    stop_fights(&mut h);
+    engage(&mut h, bst);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, euvhi));
+    assert!(defeat(&mut h, euvhi));
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, euvhi));
+    stop_fights(&mut h);
+    engage(&mut h, smn);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    assert!(!super::limbus_actions::up(&h.state, avatar));
+    wound(&mut h, smn, 45);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, avatar));
+    stop_fights(&mut h);
+}
+
+/// A risen monster's share of HP: a rule under 100 percent starts its fight
+/// there (`reraise_actions::rise`); at 100 it stands whole.
+#[test]
+fn a_risen_monster_fights_at_its_share_of_hp() {
+    let mut h = enter_sector("cb", lb::WHITE_CARD);
+    let id = 0x0102_511d;
+    let at = h.state.area_actor_position(id);
+    walk_to(&mut h, at + Vec3::new(3., 0., 0.));
+    assert!(super::reraise_actions::ready(&h.state, id));
+    assert!(super::reraise_actions::rise(
+        h.state.as_mut(),
+        id,
+        Some(at),
+        40
+    ));
+    let r = h.state.round_for_actor(id).unwrap();
+    assert!(r.active());
+    assert_eq!(r.enemy_hp, (u32::from(r.max_hp()) * 40 / 100) as u16);
+    assert!(!super::reraise_actions::ready(&h.state, id));
+    // Already fighting: not set on again.
+    assert!(!super::reraise_actions::rise(
+        h.state.as_mut(),
+        id,
+        None,
+        40
+    ));
+    stop_fights(&mut h);
+    let other = 0x0102_511e;
+    let at = h.state.area_actor_position(other);
+    walk_to(&mut h, at + Vec3::new(3., 0., 0.));
+    assert!(super::reraise_actions::rise(
+        h.state.as_mut(),
+        other,
+        None,
+        100
+    ));
+    let r = h.state.round_for_actor(other).unwrap();
+    assert_eq!(r.enemy_hp, r.max_hp());
     stop_fights(&mut h);
 }

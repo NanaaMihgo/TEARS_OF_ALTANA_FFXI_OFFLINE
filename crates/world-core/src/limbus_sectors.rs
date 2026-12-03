@@ -1,9 +1,9 @@
 //! Limbus's sectors: NW, SW, SE, NE, Central and CS Apollyon, entered at
 //! Apollyon's inner Swirling Vortexes, and Temenos's Northern, Western and
-//! Eastern Towers and Central Temenos's 1st to 4th Floors, entered at its
-//! Matter Diffusion Module, each with the Cosmo-Cleanse and the sector's
-//! card (and, for Central and CS Apollyon and the central floors, its
-//! chips).
+//! Eastern Towers and Central Temenos's 1st to 4th Floors and Basement,
+//! entered at its Matter Diffusion Module, each with the Cosmo-Cleanse and
+//! the sector's card (and, for Central and CS Apollyon and the central
+//! floors, its chips).
 //!
 //! The data is LandSandBoat's (`content/lsb/limbus-sectors.tsv`,
 //! GPL-3.0-or-later data): its legacy Limbus battlefield scripts (kept
@@ -37,9 +37,12 @@
 //!   its place, shows a crate at the falling monster's place
 //!   (`xi.limbus.spawnFrom`) or there the next crate of a deal not shown
 //!   yet, calls a late group, adds one monster where the falling one fell
-//!   (SW Apollyon's Jidra) or unlocks a deal's locked crates, opening a
-//!   floor's gate when none of them stands to be opened (the Eastern
-//!   Tower's Mystic Avatars). A group's rules may hold only for the entering
+//!   (SW Apollyon's Jidra), stands a late group where it fell (Central
+//!   Temenos Basement's Temenos Ghrah), adds minutes to the time limit
+//!   (the Basement's marked Aerns: one member of each of a few squads of
+//!   the group, drawn as the sector opens) or unlocks a deal's locked
+//!   crates, opening a floor's gate when none of them stands to be opened
+//!   (the Eastern Tower's Mystic Avatars). A group's rules may hold only for the entering
 //!   character's race or for the day's element taken on a floor's first
 //!   arrival (SW Apollyon's Fir Bholg and elementals). With a floor's gate
 //!   open, walking into its trigger box carries the character to the next
@@ -61,6 +64,13 @@
 //!   of its bosses, sets the next boss in turn on the character every few
 //!   minutes (CS Apollyon's). A guarded monster cannot be targeted until a
 //!   group's `n`th fall (SE Apollyon's Evil Armory).
+//! - **Risers.** A `reraise` group's members rise again where they fall
+//!   ([`crate::monster_reraise`]: the Basement's Aerns, LandSandBoat's Aern
+//!   family): a fall raises one by its chance while its rises last; it is
+//!   no defeat and fires no rule, and its wait over and its body back, it
+//!   stands where it fell with its share of HP and is set on the
+//!   character. Only its last fall counts. Each fall may pay more coins
+//!   for its rises before it.
 //! - **Posts and mimics.** A `post` monster stands at a place drawn at
 //!   entry from the sector's posts. A mimic stands disguised as an Armoury
 //!   Crate; examined, a drawn one (`open` rules) leaves and its crate shows
@@ -202,6 +212,10 @@ pub enum Trigger {
     /// A member struck down by another group's `strike` rule (Central
     /// Temenos 2nd Floor's elementals): only these rules fire for it.
     Struck,
+    /// The fall of a member marked as the sector opens: one of each squad
+    /// drawn from the group's `squads` row (Central Temenos Basement's
+    /// time Aerns).
+    Marked,
 }
 
 /// What a rule does.
@@ -230,6 +244,12 @@ pub enum Action {
     /// without its rules but its group's `struck` ones (LandSandBoat's
     /// morphed elementals).
     Strike(u32),
+    /// The time limit grows by `n` minutes (LandSandBoat's
+    /// `extendTimeLimit` on a monster's fall).
+    Time(u8),
+    /// Late group `n` stands where the monster fell (Central Temenos
+    /// Basement's Temenos Ghrah, where the last Aern went).
+    Summon(u8),
 }
 
 /// What opening a crate does beyond its kind (the `opens` rows, keyed by
@@ -308,6 +328,28 @@ pub struct Guard {
     pub mob: u32,
     pub group: u8,
     pub falls: u8,
+}
+
+/// A group whose members rise again where they fall (`reraise` rows; the
+/// rule is [`crate::monster_reraise::Reraise`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Riser {
+    pub group: u8,
+    pub rule: crate::monster_reraise::Reraise,
+    /// Each fall of a member pays one more Ancient Beastcoin for each time
+    /// it rose before, up to this many (0: none).
+    pub coins: u8,
+}
+
+/// A group's squads (`squads` rows): its members, in row order, split into
+/// squads of these sizes; as the sector opens `draw` squads are drawn and
+/// one member of each is marked (its fall fires the group's `marked`
+/// rules).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Squads {
+    pub group: u8,
+    pub draw: u8,
+    pub sizes: Vec<u8>,
 }
 
 /// A condition on a group's rules.
@@ -429,6 +471,10 @@ pub struct Sector {
     pub turn: Option<Turn>,
     /// The guarded monsters.
     pub guards: Vec<Guard>,
+    /// The groups whose members rise again (one row a group).
+    pub risers: Vec<Riser>,
+    /// The groups' squads (one row a group).
+    pub squads: Vec<Squads>,
 }
 
 /// An entry vortex or module: where it stands.
@@ -504,6 +550,10 @@ impl Sector {
     /// Whether group `group` is a reserve group.
     pub fn reserve_group(&self, group: u8) -> bool {
         (1..=MAX_GROUPS as u8).contains(&group) && self.reserve & (1 << (group - 1)) != 0
+    }
+    /// Group `group`'s reraise rule, if its members rise again.
+    pub fn riser(&self, group: u8) -> Option<&Riser> {
+        self.risers.iter().find(|r| r.group == group)
     }
     /// The members of group `group` (indices into the monsters).
     pub fn members(&self, group: u8) -> impl Iterator<Item = usize> + '_ {
@@ -643,6 +693,8 @@ fn parse(text: &str) -> Result<Table, String> {
                 fights: Vec::new(),
                 turn: None,
                 guards: Vec::new(),
+                risers: Vec::new(),
+                squads: Vec::new(),
             });
             continue;
         }
@@ -701,6 +753,7 @@ fn parse(text: &str) -> Result<Table, String> {
                     "open4" => Trigger::Open(3),
                     "all" => Trigger::All,
                     "struck" => Trigger::Struck,
+                    "marked" => Trigger::Marked,
                     n if n.starts_with("chance") => match small(&n["chance".len()..]) {
                         Ok(n) if n > 1 => Trigger::Chance(n),
                         _ => return Err(bad("trigger")),
@@ -721,6 +774,11 @@ fn parse(text: &str) -> Result<Table, String> {
                     },
                     "swap" => Action::Swap(hex(arg)?),
                     "strike" => Action::Strike(hex(arg)?),
+                    "time" => match small(arg)? {
+                        n @ 1..=30 => Action::Time(n),
+                        _ => return Err(bad("time")),
+                    },
+                    "summon" => Action::Summon(small(arg)?),
                     "next" => match small(arg)? {
                         0 => return Err(bad("next")),
                         n => Action::Next(n),
@@ -817,6 +875,37 @@ fn parse(text: &str) -> Result<Table, String> {
                     group,
                     falls,
                 });
+            }
+            ["reraise", _, group, times, chance, hp, seconds, coins] => {
+                let group = small(group)?;
+                let rule = crate::monster_reraise::Reraise::parse(times, chance, hp, seconds)
+                    .map_err(|e| bad(&e))?;
+                let coins = small(coins)?;
+                if group == 0
+                    || usize::from(group) > MAX_GROUPS
+                    || coins > 10
+                    || s.riser(group).is_some()
+                {
+                    return Err(bad("reraise"));
+                }
+                s.risers.push(Riser { group, rule, coins });
+            }
+            ["squads", _, group, draw, sizes] => {
+                let (group, draw) = (small(group)?, small(draw)?);
+                let sizes = sizes
+                    .split(',')
+                    .map(small)
+                    .collect::<Result<Vec<u8>, String>>()?;
+                if group == 0
+                    || usize::from(group) > MAX_GROUPS
+                    || draw == 0
+                    || usize::from(draw) > sizes.len()
+                    || sizes.contains(&0)
+                    || s.squads.iter().any(|q| q.group == group)
+                {
+                    return Err(bad("squads"));
+                }
+                s.squads.push(Squads { group, draw, sizes });
             }
             ["spot", _, x, y, z] => s.spots.push(point(x, y, z)?),
             ["post", _, x, y, z] => s.posts.push(point(x, y, z)?),
@@ -1018,8 +1107,10 @@ fn parse(text: &str) -> Result<Table, String> {
 /// examination swaps, the spot crates have spots and the post monsters
 /// posts, a condition's group has members and a day condition a day floor,
 /// the links name the sector's crates, an `opens` row names a crate, a
-/// floor and a deal of the sector and summons a late group, one loot
-/// crate, the bounds of the run's bit sets.
+/// floor and a deal of the sector and summons a late group, a fall's
+/// summon stands another late group, a reraise group has members and is
+/// no reserve, a group's squads split all its members and its `marked`
+/// rules have squads, one loot crate, the bounds of the run's bit sets.
 fn check(s: &Sector) -> Result<(), String> {
     let bad = |what: &str| format!("limbus sector {}: {what}", s.key);
     let floors = s.floors.len();
@@ -1075,6 +1166,9 @@ fn check(s: &Sector) -> Result<(), String> {
         if r.on == Trigger::Struck && !matches!(r.action, Action::Add(_)) {
             return Err(bad("a struck rule that adds no monster"));
         }
+        if r.on == Trigger::Marked && !s.squads.iter().any(|q| q.group == r.group) {
+            return Err(bad("a marked rule of a group with no squads"));
+        }
         match r.on {
             Trigger::Random(d) | Trigger::Open(d) if usize::from(d) >= members(r.group) => {
                 return Err(bad("more draws than members"))
@@ -1098,6 +1192,14 @@ fn check(s: &Sector) -> Result<(), String> {
             }
             Action::Call(g) if s.stands_from_entry(g) || members(g) == 0 => {
                 return Err(bad("a call of a group standing from the entry"))
+            }
+            Action::Summon(g)
+                if g == r.group
+                    || s.stands_from_entry(g)
+                    || s.reserve_group(g)
+                    || members(g) == 0 =>
+            {
+                return Err(bad("a summon of a group standing from the entry"))
             }
             Action::Next(n) | Action::Unlock(n, _) if usize::from(n) > s.deals.len() => {
                 return Err(bad("a next or unlock of no deal"))
@@ -1139,7 +1241,10 @@ fn check(s: &Sector) -> Result<(), String> {
         let late = !s.stands_from_entry(g);
         if late
             && (members(g) == 0
-                || !(s.rules.iter().any(|r| r.action == Action::Call(g))
+                || !(s
+                    .rules
+                    .iter()
+                    .any(|r| r.action == Action::Call(g) || r.action == Action::Summon(g))
                     || added(g)
                     || s.opens
                         .iter()
@@ -1222,11 +1327,11 @@ fn check(s: &Sector) -> Result<(), String> {
     }
     for g in 1..=MAX_GROUPS as u8 {
         if s.reserve_group(g)
-            && (s
-                .rules
-                .iter()
-                .any(|r| r.group == g || matches!(r.action, Action::Call(c) if c == g) || added(g))
-                || s.mobs.iter().any(|m| m.group == g && (m.mimic || m.post)))
+            && (s.rules.iter().any(|r| {
+                r.group == g
+                    || matches!(r.action, Action::Call(c) | Action::Summon(c) if c == g)
+                    || added(g)
+            }) || s.mobs.iter().any(|m| m.group == g && (m.mimic || m.post)))
         {
             return Err(bad("a reserve group a fall or its own rules move"));
         }
@@ -1242,6 +1347,25 @@ fn check(s: &Sector) -> Result<(), String> {
     for g in &s.guards {
         if s.mob_index(g.mob).is_none() || usize::from(g.falls) > members(g.group) {
             return Err(bad("guard"));
+        }
+    }
+    // A riser group has members and stands as a group of its own: no
+    // reserve call, mimic or post moves it.
+    for r in &s.risers {
+        if members(r.group) == 0
+            || s.reserve_group(r.group)
+            || s.mobs
+                .iter()
+                .any(|m| m.group == r.group && (m.mimic || m.post))
+        {
+            return Err(bad("a reraise group"));
+        }
+    }
+    // A group's squads split all its members.
+    for q in &s.squads {
+        let total: usize = q.sizes.iter().map(|n| usize::from(*n)).sum();
+        if members(q.group) == 0 || total != members(q.group) {
+            return Err(bad("squads"));
         }
     }
     let posted = s.mobs.iter().filter(|m| m.post).count();
@@ -1420,6 +1544,8 @@ pub enum Event {
     Struck,
     /// The crates not yet opened vanished.
     Vanished,
+    /// A fallen monster rose again where it fell.
+    Rose,
     Won(u8),
     TimedOut(u8),
     Fell(u8),
@@ -1470,6 +1596,7 @@ impl Event {
             Self::Turned => "Another foe turns on you!".into(),
             Self::Struck => "A monster is struck down where it stands!".into(),
             Self::Vanished => "The Armoury Crates vanish.".into(),
+            Self::Rose => "A fallen foe rises again!".into(),
             Self::Won(i) => format!("{} is cleared. You will be carried out.", Self::name(i)),
             Self::TimedOut(i) => format!(
                 "{}: time is up. You are carried out of Limbus.",
@@ -1529,6 +1656,11 @@ pub struct Fall {
     pub shown: Vec<(u32, Place)>,
     /// Whether it called a late group or added a monster.
     pub called: bool,
+    /// Whether it will rise again (a `reraise` group's fall that raised
+    /// it: no rule fired, and it is no defeat).
+    pub rose: bool,
+    /// How many times it rose before this fall.
+    pub risen: u8,
 }
 
 /// What examining a sector's mimic did.
@@ -1610,6 +1742,15 @@ pub struct Run {
     /// The monsters' last call up failed (a spot that bears no body): not
     /// tried again until a rule calls a group.
     pub stranded: bool,
+    /// Monsters fallen that will rise again (bit: the sector's monster
+    /// index): neither standing nor defeated until they rise.
+    down: u64,
+    /// Each monster's rises so far, and the tick its next rising is due.
+    risen: [u8; MAX_MOBS],
+    rise_at: [u32; MAX_MOBS],
+    /// The members marked as the sector opened (bit: the sector's monster
+    /// index): their falls fire their group's `marked` rules.
+    marked: u64,
 }
 
 const NO_DAY: u8 = u8::MAX;
@@ -1701,6 +1842,26 @@ impl Run {
                 }
             }
         }
+        let mut marked = 0u64;
+        for q in &s.squads {
+            let members: Vec<usize> = s.members(q.group).collect();
+            let mut order: Vec<usize> = (0..q.sizes.len()).collect();
+            shuffle(&mut order, mix(seed.rotate_left(53) ^ u64::from(q.group)));
+            let starts: Vec<usize> = q
+                .sizes
+                .iter()
+                .scan(0usize, |at, n| {
+                    let start = *at;
+                    *at += usize::from(*n);
+                    Some(start)
+                })
+                .collect();
+            for squad in order.into_iter().take(usize::from(q.draw)) {
+                let size = u64::from(q.sizes[squad]);
+                let pick = mix(seed ^ (squad as u64 + 1).rotate_left(37)) % size;
+                marked |= 1 << members[starts[squad] + pick as usize];
+            }
+        }
         let mut place = [[0i32; 3]; MAX_MOBS];
         for (p, m) in place.iter_mut().zip(&s.mobs) {
             *p = centimetres(m.at);
@@ -1747,6 +1908,10 @@ impl Run {
             turn_last: 0,
             wake: 0,
             stranded: false,
+            down: 0,
+            risen: [0; MAX_MOBS],
+            rise_at: [0; MAX_MOBS],
+            marked,
         })
     }
     pub fn definition(&self) -> &'static Sector {
@@ -1767,18 +1932,36 @@ impl Run {
         self.open_run()
             && s.mob_index(id).is_some_and(|i| {
                 let m = &s.mobs[i];
-                self.defeated & (1 << i) == 0
+                (self.defeated | self.down) & (1 << i) == 0
                     && (self.raised & (1 << i) != 0 || !m.mimic && self.group_called(m.group))
             })
     }
-    /// Whether monster `id` belongs in the area now: it stands, or it is a
-    /// member of a reserve group (unseen until a fight rule calls it).
+    /// Whether monster `id` belongs in the area now: it stands, it is a
+    /// member of a reserve group (unseen until a fight rule calls it), or
+    /// it fell and will rise again (unseen until it rises).
     pub fn joins(&self, id: u32) -> bool {
         let s = self.definition();
         self.up(id)
             || self.open_run()
                 && s.mob_index(id)
-                    .is_some_and(|i| s.reserve_group(s.mobs[i].group))
+                    .is_some_and(|i| s.reserve_group(s.mobs[i].group) || self.down & (1 << i) != 0)
+    }
+    /// Whether monster `id` fell and will rise again.
+    pub fn is_down(&self, id: u32) -> bool {
+        self.definition()
+            .mob_index(id)
+            .is_some_and(|i| self.down & (1 << i) != 0)
+    }
+    /// How many times monster `id` has risen this run.
+    pub fn rises(&self, id: u32) -> u8 {
+        self.definition().mob_index(id).map_or(0, |i| self.risen[i])
+    }
+    /// Whether member `id` was marked as the sector opened (its fall fires
+    /// its group's `marked` rules).
+    pub fn is_marked(&self, id: u32) -> bool {
+        self.definition()
+            .mob_index(id)
+            .is_some_and(|i| self.marked & (1 << i) != 0)
     }
     /// Whether monster `id` may be targeted (and engage): a guarded one
     /// once its guard group has fallen enough.
@@ -1926,8 +2109,23 @@ impl Run {
         let fallen = fallen.or(self.place_of(id)).unwrap_or_default();
         let s = self.definition();
         let i = s.mob_index(id).unwrap();
-        self.defeated |= 1 << i;
         let group = s.mobs[i].group;
+        // A riser's fall may raise it: it is no defeat and fires no rule;
+        // it rises where it fell once its wait is over.
+        out.risen = self.risen[i];
+        if let Some(r) = s.riser(group) {
+            let roll =
+                mix(self.seed ^ u64::from(id).rotate_left(7) ^ (u64::from(self.risen[i]) << 40));
+            if r.rule.rises(self.risen[i], roll) {
+                self.down |= 1 << i;
+                self.risen[i] += 1;
+                self.rise_at[i] = self.clock.saturating_add(r.rule.delay_ticks());
+                self.place[i] = centimetres(fallen);
+                out.rose = true;
+                return out;
+            }
+        }
+        self.defeated |= 1 << i;
         let slot = usize::from(group) - 1;
         self.falls[slot] = self.falls[slot].saturating_add(1);
         let falls = self.falls[slot];
@@ -1945,6 +2143,7 @@ impl Run {
                 Trigger::All => last,
                 Trigger::Count(n) => falls == n,
                 Trigger::Open(_) | Trigger::Struck => false,
+                Trigger::Marked => self.marked & (1 << i) != 0,
                 Trigger::Chance(n) => {
                     mix(self.seed ^ u64::from(id).rotate_left(17)).is_multiple_of(u64::from(n))
                 }
@@ -2003,6 +2202,21 @@ impl Run {
                     }
                 }
                 Action::Add(n) if self.add(id, n, fallen) => out.called = true,
+                Action::Time(n) => {
+                    self.remaining = self.remaining.saturating_add(u32::from(n) * 60 * SECOND);
+                    out.events
+                        .push(Event::Extended(u16::from(n), self.minutes_left()));
+                }
+                Action::Summon(g) if !self.group_called(g) => {
+                    self.called |= 1u32 << (g - 1);
+                    for (k, m) in s.mobs.iter().enumerate() {
+                        if m.group == g {
+                            self.place[k] = centimetres(fallen);
+                        }
+                    }
+                    self.stranded = false;
+                    out.called = true;
+                }
                 Action::Strike(w) if self.strike(w) => {
                     out.called = true;
                     out.events.push(Event::Struck);
@@ -2159,6 +2373,25 @@ impl Run {
         }
         (stood, events)
     }
+    /// One tick of the risers: each monster down whose wait is over and
+    /// whose body `ready` says may stand rises. Returns each risen monster
+    /// with where it fell (server frame) and its HP share (percent).
+    pub fn rise_tick(&mut self, ready: impl Fn(u32) -> bool) -> Vec<(u32, [f32; 3], u8)> {
+        let mut out = Vec::new();
+        if !self.open_run() || self.down == 0 {
+            return out;
+        }
+        let s = self.definition();
+        for (i, m) in s.mobs.iter().enumerate() {
+            if self.down & (1 << i) == 0 || self.clock < self.rise_at[i] || !ready(m.id) {
+                continue;
+            }
+            self.down &= !(1 << i);
+            let hp = s.riser(m.group).map_or(100, |r| r.rule.hp);
+            out.push((m.id, self.place[i].map(|v| v as f32 / 100.), hp));
+        }
+        out
+    }
     /// One tick of the turn timer: `fights` says whether a monster stands
     /// fighting the character. From the first engagement of one of the
     /// turn's monsters (the last turned), every turn's minutes the next
@@ -2260,9 +2493,11 @@ impl Run {
                 OnOpen::Clear(f) => {
                     let mut away = false;
                     for (i, m) in s.mobs.iter().enumerate() {
-                        if m.floor == f && self.up(m.id) {
-                            // Gone without a fall: it counts for no rule.
+                        if m.floor == f && (self.up(m.id) || self.down & (1 << i) != 0) {
+                            // Gone without a fall: it counts for no rule
+                            // (one down will not rise).
                             self.defeated |= 1 << i;
+                            self.down &= !(1 << i);
                             away = true;
                         }
                     }
@@ -2505,7 +2740,7 @@ mod tests {
         let module: Vec<&str> = at_entry(crate::limbus::TEMENOS, 0x0102_51a4)
             .map(|i| sectors()[i].key.as_str())
             .collect();
-        assert_eq!(module, ["tn", "tw", "te", "c1", "c2", "c3", "c4"]);
+        assert_eq!(module, ["tn", "tw", "te", "c1", "c2", "c3", "c4", "cb"]);
         assert_eq!(entries().len(), 3);
     }
 
@@ -3483,5 +3718,257 @@ mod tests {
         );
         // The struck Ice Elemental counts no fall of its own.
         assert_eq!(run.defeat(ice), Fall::default());
+    }
+
+    fn cb() -> usize {
+        index("cb")
+    }
+
+    /// Central Temenos's Basement: 15 minutes, 5 more a marked Aern; the
+    /// White Card and the Metal Chip; its 27 Aerns rise up to five times,
+    /// in ten squads of which six are marked; eight pets in reserve, the
+    /// Temenos Ghrah late.
+    #[test]
+    fn the_table_holds_central_temenos_basement() {
+        let s = &sectors()[cb()];
+        assert_eq!((s.zone, s.entry), (crate::limbus::TEMENOS, 0x0102_51a4));
+        assert_eq!((s.minutes, s.extend), (15, 5));
+        assert_eq!(s.cards, [crate::limbus::WHITE_CARD]);
+        assert_eq!(s.chips, [2127]);
+        assert_eq!((s.floors.len(), s.mobs.len(), s.crates.len()), (1, 36, 1));
+        assert_eq!(s.members(1).count(), 27);
+        assert_eq!(
+            s.risers,
+            [Riser {
+                group: 1,
+                rule: crate::monster_reraise::Reraise {
+                    times: 5,
+                    chance: 40,
+                    hp: 100,
+                    seconds: 12,
+                },
+                coins: 3,
+            }]
+        );
+        assert_eq!(s.squads.len(), 1);
+        assert_eq!((s.squads[0].draw, s.squads[0].sizes.len()), (6, 10));
+        assert!((2..=9).all(|g| s.reserve_group(g)));
+        assert!(!s.stands_from_entry(10) && !s.reserve_group(10));
+        assert_eq!(s.fights.len(), 8);
+    }
+
+    /// One member of each of six squads is marked, never two of a squad,
+    /// and the draw follows the seed.
+    #[test]
+    fn six_squads_each_mark_one_aern() {
+        let s = &sectors()[cb()];
+        let members: Vec<u32> = s.members(1).map(|i| s.mobs[i].id).collect();
+        let mut draws = std::collections::BTreeSet::new();
+        for seed in 0..40u64 {
+            let run = Run::open(cb(), seed).unwrap();
+            let mut at = 0;
+            let mut marked = 0;
+            for size in &s.squads[0].sizes {
+                let squad = &members[at..at + usize::from(*size)];
+                let n = squad.iter().filter(|id| run.is_marked(**id)).count();
+                assert!(n <= 1, "seed {seed}");
+                marked += n;
+                at += usize::from(*size);
+            }
+            assert_eq!(marked, 6);
+            assert!(s
+                .mobs
+                .iter()
+                .filter(|m| m.group != 1)
+                .all(|m| !run.is_marked(m.id)));
+            draws.insert(
+                members
+                    .iter()
+                    .map(|id| run.is_marked(*id))
+                    .collect::<Vec<_>>(),
+            );
+        }
+        assert!(draws.len() > 10);
+        let (a, b) = (Run::open(cb(), 3).unwrap(), Run::open(cb(), 3).unwrap());
+        assert!(members
+            .iter()
+            .all(|id| a.is_marked(*id) == b.is_marked(*id)));
+    }
+
+    /// An Aern's fall may raise it: it is no defeat and fires no rule; 12
+    /// seconds later (its body ready) it rises where it fell at full HP. Its
+    /// rises stop at five; its last fall counts, a marked one extends the
+    /// clock; the last Aern's fall stands the Ghrah where it fell, whose
+    /// fall shows the loot crate.
+    #[test]
+    fn the_basements_aerns_rise_until_their_last_fall() {
+        let s = &sectors()[cb()];
+        let ghrah = 0x0102_5140;
+        let loot = 0x0102_511c;
+        for seed in [1u64, 2, 17, 99] {
+            let mut run = Run::open(cb(), seed).unwrap();
+            assert!(!run.up(ghrah) && !run.joins(ghrah));
+            let aerns: Vec<u32> = s.members(1).map(|i| s.mobs[i].id).collect();
+            let (mut rose, mut extended) = (0, 0);
+            let mut last = [0f32; 3];
+            for (n, id) in aerns.iter().enumerate() {
+                let at = [n as f32, -1., -400. - n as f32];
+                loop {
+                    assert!(run.up(*id));
+                    let before = run.remaining();
+                    let risen = run.rises(*id);
+                    let fall = run.defeat_at(*id, Some(at));
+                    assert_eq!(fall.risen, risen);
+                    if !fall.rose {
+                        assert!(run.is_defeated(*id) && !run.is_down(*id));
+                        let marked = run.is_marked(*id);
+                        let extend = Event::Extended(5, run.minutes_left());
+                        assert_eq!(fall.events.contains(&extend), marked);
+                        if marked {
+                            extended += 1;
+                            assert_eq!(run.remaining(), before + 5 * 60 * SECOND);
+                        }
+                        break;
+                    }
+                    rose += 1;
+                    assert!(fall.events.is_empty() && fall.shown.is_empty());
+                    assert!(run.is_down(*id) && !run.up(*id) && run.joins(*id));
+                    assert!(!run.is_defeated(*id));
+                    assert_eq!(run.rises(*id), risen + 1);
+                    // Not before its wait, nor while its body is not ready.
+                    for _ in 0..12 * SECOND - 1 {
+                        run.tick();
+                    }
+                    assert!(run.rise_tick(|_| true).is_empty());
+                    run.tick();
+                    assert!(run.rise_tick(|_| false).is_empty());
+                    assert_eq!(run.rise_tick(|_| true), [(*id, at, 100)]);
+                    assert!(run.up(*id) && !run.is_down(*id));
+                    assert_eq!(run.place_of(*id), Some(at));
+                }
+                assert!(run.rises(*id) <= 5);
+                last = at;
+                // The Ghrah stands only after the last Aern's last fall.
+                assert_eq!(run.up(ghrah), n + 1 == aerns.len());
+            }
+            assert_eq!(extended, 6);
+            assert!(rose > 0, "seed {seed}");
+            assert_eq!(run.place_of(ghrah), Some(last));
+            assert!(!run.crate_shown(loot));
+            assert!(!run.defeat(ghrah).rose);
+            assert!(run.crate_shown(loot));
+            assert!(matches!(run.open_crate(loot), Opened::Loot(_)));
+        }
+    }
+
+    /// An Aern rises at most five times; an ended run raises none.
+    #[test]
+    fn a_riser_stops_rising_after_its_rises() {
+        let i = cb();
+        let id = 0x0102_511d;
+        for seed in 0..50u64 {
+            let mut run = Run::open(i, seed).unwrap();
+            let mut falls = 0;
+            while run.up(id) || run.is_down(id) {
+                if run.is_down(id) {
+                    for _ in 0..12 * SECOND {
+                        run.tick();
+                    }
+                    assert_eq!(run.rise_tick(|_| true).len(), 1);
+                    continue;
+                }
+                run.defeat(id);
+                falls += 1;
+                assert!(falls <= 6);
+            }
+            assert_eq!(usize::from(run.rises(id)) + 1, falls);
+            assert!(run.is_defeated(id));
+        }
+        let seed = (0..200u64)
+            .find(|seed| Run::open(i, *seed).unwrap().defeat(id).rose)
+            .unwrap();
+        let mut run = Run::open(i, seed).unwrap();
+        assert!(run.defeat(id).rose);
+        run.phase = Phase::TimedOut;
+        for _ in 0..12 * SECOND {
+            run.tick();
+        }
+        assert!(run.rise_tick(|_| true).is_empty());
+        assert!(!run.joins(id));
+    }
+
+    /// The reraise and squads rows, the marked trigger and the time and
+    /// summon actions: malformed rows are refused.
+    #[test]
+    fn a_malformed_riser_is_refused() {
+        let head = "entry\t37\t010251a4\tV\t0\t0\t0\t0\n\
+             sector\tx\t37\t010251a4\t15\t5\t349\tX\n\
+             exit\tx\twin\t1\t0\t1\nexit\tx\tlose\t2\t0\t2\n\
+             floor\tx\t1\t0\t0\t0\t-\t0\t0\t0\n\
+             mob\tx\t1\t1\t01025001\tA\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             mob\tx\t1\t1\t01025002\tA\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             mob\tx\t1\t1\t01025003\tA\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             mob\tx\t1\t2\t01025004\tG\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             late\tx\t2\n\
+             crate\tx\t01025005\tloot\t0\t0\t0\thidden\n\
+             loot\tx\t01025005\t1\t1\t1875\t50\n\
+             group\tx\t2\tall\tcrate\t01025005\n";
+        // The late Ghrah stands only by the summon.
+        assert!(parse(head).is_err());
+        let one = format!("{head}group\tx\t1\tall\tsummon\t2\n");
+        assert!(parse(&one).is_ok());
+        let ok = format!(
+            "{one}reraise\tx\t1\t5\t40\t100\t12\t3\nsquads\tx\t1\t2\t1,2\n\
+             group\tx\t1\tmarked\ttime\t5\n"
+        );
+        assert!(parse(&ok).is_ok());
+        // Another group may rise too (the late one here).
+        assert!(parse(&format!("{ok}reraise\tx\t2\t1\t100\t50\t600\t0\n")).is_ok());
+        for bad in [
+            // Reraise: words out of bounds, too many coins, a group of no
+            // members, a second row of a group, a short row.
+            "reraise\tx\t2\t0\t40\t100\t12\t3\n",
+            "reraise\tx\t2\t5\t0\t100\t12\t3\n",
+            "reraise\tx\t2\t5\t101\t100\t12\t3\n",
+            "reraise\tx\t2\t5\t40\t0\t12\t3\n",
+            "reraise\tx\t2\t5\t40\t100\t0\t3\n",
+            "reraise\tx\t2\t5\t40\t100\t601\t3\n",
+            "reraise\tx\t2\t5\t40\t100\t12\t11\n",
+            "reraise\tx\t2\t5\t40\t100\t12\tthree\n",
+            "reraise\tx\t0\t5\t40\t100\t12\t3\n",
+            "reraise\tx\t3\t5\t40\t100\t12\t3\n",
+            "reraise\tx\t1\t5\t40\t100\t12\t3\n",
+            "reraise\tx\t2\t5\t40\t100\t12\n",
+            // Squads: sizes not the group's members, no draw, a draw past
+            // the squads, an empty squad, a second row, a group of none.
+            "squads\tx\t2\t1\t2\n",
+            "squads\tx\t2\t0\t1\n",
+            "squads\tx\t2\t2\t1\n",
+            "squads\tx\t2\t1\t0,1\n",
+            "squads\tx\t1\t1\t3\n",
+            "squads\tx\t3\t1\t3\n",
+            "squads\tx\t2\t1\tone\n",
+            // A marked rule of a group with no squads; time out of bounds.
+            "group\tx\t2\tmarked\ttime\t5\n",
+            "group\tx\t1\tdeath\ttime\t0\n",
+            "group\tx\t1\tdeath\ttime\t31\n",
+            // A summon of a group standing from the entry, of its own
+            // group, of no group.
+            "group\tx\t2\tall\tsummon\t1\n",
+            "group\tx\t1\tall\tsummon\t1\n",
+            "group\tx\t1\tall\tsummon\t3\n",
+        ] {
+            assert!(parse(&format!("{ok}{bad}")).is_err(), "{bad:?}");
+        }
+        // The squads' sizes must split the group: 1 and 1 do not split 3.
+        assert!(parse(&ok.replace("\t1,2\n", "\t1,1\n")).is_err());
+        // A reserve group does not rise, nor is it summoned.
+        let reserve = format!(
+            "{one}mob\tx\t1\t3\t01025006\tP\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             reserve\tx\t3\nfight\tx\t01025001\thp50\tcall\t3\n"
+        );
+        assert!(parse(&reserve).is_ok());
+        assert!(parse(&format!("{reserve}reraise\tx\t3\t1\t100\t100\t1\t0\n")).is_err());
+        assert!(parse(&format!("{reserve}group\tx\t1\tdeath\tsummon\t3\n")).is_err());
     }
 }

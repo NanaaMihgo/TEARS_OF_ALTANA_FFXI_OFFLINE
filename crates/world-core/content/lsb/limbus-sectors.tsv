@@ -6,7 +6,8 @@
 # se_apollyon.lua, ne_apollyon.lua, central_apollyon.lua, cs_apollyon.lua
 # and scripts/battlefields/Temenos/temenos_northern_tower.lua,
 # temenos_western_tower.lua, temenos_eastern_tower.lua,
-# central_temenos_1st_floor.lua to central_temenos_4th_floor.lua (each
+# central_temenos_1st_floor.lua to central_temenos_4th_floor.lua and
+# central_temenos_basement.lua (each
 # sector's key items, chips, time limit, time extension, groups, their
 # falls' gates, crates and calls, the crates shown at entry, SE Apollyon's
 # floor-three crate places, SW Apollyon's race and day checks, Jidra posts,
@@ -14,11 +15,15 @@
 # linked crates, the paths' first points, the loot tables, CS Apollyon's
 # support sets, combat-tick calls and AutoAggro timer, the 2nd Floor's
 # elemental morphs, the 4th Floor's crate groups and Proto-Ultima's
-# engagement), the legacy mob scripts under scripts/zones/Apollyon/mobs and
+# engagement, the Basement's Aern settings, shuffled time groups and
+# Temenos Ghrah), scripts/mixins/families/aern.lua (an Aern's reraise:
+# its chance, its full HP, its 12-second wait), the legacy mob scripts under scripts/zones/Apollyon/mobs and
 # scripts/zones/Temenos/mobs (Proto-Omega's Pod Ejection times, the masters'
 # setMobPet pets, SE Apollyon's Evil Armory set targetable at the first
 # Flying Spear's fall), scripts/mixins/job_special.lua (a master's 2-hour
 # ability: Call Wyvern, Astral Flow's avatar at its id + 2),
+# sql/mob_pets.sql (the Basement's masters' pets), src/map/utils/
+# mobutils.cpp (a beastmaster's Call Beast while it has no pet),
 # scripts/globals/limbus.lua and scripts/globals/battlefield.lua
 # (xi.loot.weight), scripts/zones/Apollyon/IDs.lua and
 # scripts/zones/Temenos/IDs.lua (the portal, crate, linked crate and monster
@@ -37,8 +42,7 @@
 # NOTICE and docs/research/provenance.md.
 # Modified: NW, SW, SE, NE and CS Apollyon, Central Apollyon (offered at
 # the east vortex only; CS Apollyon too), Temenos's Northern, Western and
-# Eastern Towers and Central Temenos's 1st to 4th Floors; Central Temenos's
-# Basement is not carried (reraising monsters: docs/STATUS.md).
+# Eastern Towers and Central Temenos's 1st to 4th Floors and Basement.
 # Only the monsters one character meets are rows: NE Apollyon's second and
 # third sweeper sets (LandSandBoat adds them for 7 and 13 players) are not;
 # nor are the pets LandSandBoat's setMobPet refuses by name (CS Apollyon's
@@ -80,7 +84,18 @@
 # rules. Central Temenos 3rd Floor: Pee Qoho the Python (SMN) casts its
 # elemental while none stands (a `relay` of one group) and Astral Flow's
 # avatar, Grognard Impaler (DRG) Call Wyvern, each 2-hour at 40 to 60 % HP
-# (`hp50`); CS Apollyon's Dee Wapa (SMN) the same Astral Flow.
+# (`hp50`); CS Apollyon's Dee Wapa (SMN) the same Astral Flow. Central
+# Temenos Basement: the Aern mixin's reraise with AERN_RERAISE_MAX 5 (a
+# fall rises one time in 0.4 while rises last, at full HP 12 seconds
+# later) and its ITEM_DROPS listener (a fall's extra coins, the rises
+# before it, at most 3) are a `reraise` row; the setup's ten shuffled
+# groups, six of them giving one drawn member a time extension at its
+# last despawn, are a `squads` row and a `marked` `time` rule; the last
+# Aern's despawn spawning the Temenos Ghrah there is an `all` `summon`
+# rule; its masters' pets (mob_pets.sql) are reserve groups: the
+# dragoons' Wynav at Call Wyvern (`hp50`), the beastmasters' Euvhi at
+# Call Beast and the summoners' elementals as the 3rd Floor's (`relay`),
+# their avatars at Astral Flow (`hp50`).
 # ENGINE-AUTHORED: every `floor` row's arrival (where a sector's entry and its
 # floor teleports put a character is the client's event, which neither
 # LandSandBoat's data nor the engine holds: here the floor's far end from its
@@ -108,7 +123,10 @@
 # the Gunpod) stands at its caller's place, and the 4th Floor's monsters
 # whose rows are parking places at their crate group's first crate (they
 # stand where the opened crate stands); the `hp50` shares of the masters'
-# 2-hour abilities (LandSandBoat draws 40 to 60).
+# 2-hour abilities (LandSandBoat draws 40 to 60); the Basement's arrival
+# (its door's place, the elevator pad's height) and exits (the other
+# central floors'); a beastmaster's Euvhi is called again as soon as its
+# body is back (LandSandBoat's Call Beast waits 70 seconds between uses).
 # Rows (tab-separated; server frame: y is down; rotation 0-255, 0 = +x):
 #   entry   zone  id(hex)  name  x  y  z  rot
 #           an entry vortex or module (sql/npc_list.sql): where it stands.
@@ -142,10 +160,26 @@
 #           when none of them stands shown and unopened, the floor's gate
 #           opens). Event
 #           chanceN fires on a fall one time in N; event struck fires when
-#           a member is struck down (action add only). Event open to open4
+#           a member is struck down (action add only); event marked fires
+#           on the fall of a member marked at entry (the group's `squads`
+#           row). Action time (arg minutes, 1 to 30: the time limit grows)
+#           and summon (late group arg stands where the monster fell). A
+#           `reraise` group's rules fire only on a member's last fall (one
+#           that does not raise it). Event open to open4
 #           (the examination of the mimic of
 #           draw 1 to 4, the draws shared with random) takes action swap
 #           (the mimic leaves and crate arg shows where it stood).
+#   reraise key  group  times  chance  hp  seconds  coins
+#           the group's members rise again where they fall
+#           (world_core::monster_reraise): at most `times` times, a fall
+#           raising one with `chance` percent while its rises last, with
+#           `hp` percent of its HP, `seconds` after the fall; each fall pays
+#           one more Ancient Beastcoin for each time it rose before, up to
+#           `coins`.
+#   squads  key  group  draw  size,size,...
+#           the group's members, in row order, split into squads of these
+#           sizes; at entry `draw` squads are drawn and one member of each
+#           marked.
 #   late    key  group
 #           a group that does not stand from the entry (a call or an add
 #           stands it).
@@ -1851,3 +1885,70 @@ loot	c4	010250c5	2	2	1923	30
 loot	c4	010250c5	2	2	1924	30
 loot	c4	010250c5	3	1	0	140
 loot	c4	010250c5	3	1	1921	50
+sector	cb	37	010251a4	15	5	349	Central Temenos Basement
+chip	cb	2127
+exit	cb	win	580.000	-1.500	4.452
+exit	cb	lose	580.000	-1.500	4.452
+floor	cb	1	540.000	0.000	-520.000	-	0	0	0
+group	cb	1	marked	time	5
+group	cb	1	all	summon	10
+group	cb	10	all	crate	0102511c
+squads	cb	1	6	2,2,2,2,2,2,3,3,4,5
+reraise	cb	1	5	40	100	12	3
+reserve	cb	2
+reserve	cb	3
+reserve	cb	4
+reserve	cb	5
+reserve	cb	6
+reserve	cb	7
+reserve	cb	8
+reserve	cb	9
+late	cb	10
+fight	cb	0102511f	hp50	call	2
+fight	cb	0102512d	hp50	call	3
+fight	cb	01025122	relay	relay	4,4
+fight	cb	01025131	relay	relay	5,5
+fight	cb	0102512a	relay	relay	6,6
+fight	cb	0102512a	hp50	call	7
+fight	cb	01025137	relay	relay	8,8
+fight	cb	01025137	hp50	call	9
+mob	cb	1	1	0102511d	Temenos Aern	622.000	-6.500	-530.000	spawn	81	82	1367	troop	1000
+mob	cb	1	1	0102511e	Temenos Aern	618.000	-6.500	-530.000	spawn	81	82	1371	troop	1000
+mob	cb	1	1	0102511f	Temenos Aern	498.000	-6.500	-530.000	spawn	81	82	1371	troop	1000
+mob	cb	1	1	01025121	Temenos Aern	502.000	-6.500	-530.000	spawn	81	82	1372	troop	1000
+mob	cb	1	1	01025122	Temenos Aern	572.000	-0.500	-500.000	spawn	81	82	1369	troop	1000
+mob	cb	1	1	01025124	Temenos Aern	568.000	-0.500	-500.000	spawn	81	82	1370	troop	1000
+mob	cb	1	1	01025125	Temenos Aern	548.000	-0.500	-500.000	spawn	81	82	1367	troop	1000
+mob	cb	1	1	01025126	Temenos Aern	552.000	-0.500	-500.000	spawn	81	82	1370	troop	1000
+mob	cb	1	1	01025127	Temenos Aern	630.000	-0.500	-462.000	spawn	81	82	1369	troop	1000
+mob	cb	1	1	01025128	Temenos Aern	630.000	-0.500	-458.000	spawn	81	82	1368	troop	1000
+mob	cb	1	1	01025129	Temenos Aern	490.000	-0.500	-462.000	spawn	81	82	1369	troop	1000
+mob	cb	1	1	0102512a	Temenos Aern	490.000	-0.500	-458.000	spawn	81	82	1372	troop	1000
+mob	cb	1	1	0102512d	Temenos Aern	630.000	1.500	-410.000	spawn	81	82	1371	troop	1000
+mob	cb	1	1	0102512f	Temenos Aern	626.000	1.500	-410.000	spawn	81	82	1372	troop	1000
+mob	cb	1	1	01025130	Temenos Aern	630.000	1.500	-414.000	spawn	81	82	1368	troop	1000
+mob	cb	1	1	01025131	Temenos Aern	490.000	1.500	-410.000	spawn	81	82	1369	troop	1000
+mob	cb	1	1	01025133	Temenos Aern	494.000	1.500	-410.000	spawn	81	82	1369	troop	1000
+mob	cb	1	1	01025134	Temenos Aern	490.000	1.500	-414.000	spawn	81	82	1371	troop	1000
+mob	cb	1	1	01025135	Temenos Aern	562.000	-0.500	-458.000	spawn	81	82	1368	troop	1000
+mob	cb	1	1	01025136	Temenos Aern	562.000	-0.500	-462.000	spawn	81	82	1370	troop	1000
+mob	cb	1	1	01025137	Temenos Aern	558.000	-0.500	-462.000	spawn	81	82	1372	troop	1000
+mob	cb	1	1	0102513a	Temenos Aern	558.000	-0.500	-458.000	spawn	81	82	1370	troop	1000
+mob	cb	1	1	0102513b	Temenos Aern	560.000	4.500	-400.000	spawn	81	82	1368	troop	1000
+mob	cb	1	1	0102513c	Temenos Aern	560.000	4.500	-396.000	spawn	81	82	1367	troop	1000
+mob	cb	1	1	0102513d	Temenos Aern	564.000	4.500	-400.000	spawn	81	82	1370	troop	1000
+mob	cb	1	1	0102513e	Temenos Aern	560.000	4.500	-404.000	spawn	81	82	1367	troop	1000
+mob	cb	1	1	0102513f	Temenos Aern	556.000	4.500	-400.000	spawn	81	82	1369	troop	1000
+mob	cb	1	2	01025120	Aern's Wynav	498.870	-6.138	-527.066	spawn	80	80	530	troop	0
+mob	cb	1	3	0102512e	Aern's Wynav	629.957	1.790	-414.486	spawn	80	80	530	troop	0
+mob	cb	1	4	01025123	Aern's Euvhi	573.818	-0.500	-499.907	spawn	80	80	526	troop	0
+mob	cb	1	5	01025132	Aern's Euvhi	493.894	1.500	-412.941	spawn	80	80	526	troop	0
+mob	cb	1	6	0102512b	Aern's Elemental	492.263	-0.500	-459.598	spawn	80	80	15	troop	0
+mob	cb	1	7	0102512c	Aern's Avatar	491.847	-0.150	-459.568	spawn	77	77	797	troop	0
+mob	cb	1	8	01025138	Aern's Elemental	551.434	-0.389	-460.882	spawn	80	80	15	troop	0
+mob	cb	1	9	01025139	Aern's Avatar	550.762	-0.366	-458.530	spawn	77	77	797	troop	0
+mob	cb	1	10	01025140	Temenos Ghrah	630.000	-0.500	-458.000	spawn	82	82	1168	troop	0
+crate	cb	0102511c	loot	560.000	4.500	-400.000	hidden
+loot	cb	0102511c	1	7	1875	1000
+loot	cb	0102511c	2	1	0	100
+loot	cb	0102511c	2	1	2127	50

@@ -528,6 +528,20 @@ impl Motion {
         pose.moved = false;
         Ok(())
     }
+    /// A body standing ready (back from its fall or its fight, not fighting)
+    /// is set at `position`: a risen monster stands where it fell
+    /// (`crate::monster_reraise`). `false` when no such body is ready.
+    pub(crate) fn place_ready(&mut self, id: u32, position: Vec3) -> bool {
+        let Some(pose) = self.poses[..self.count]
+            .iter_mut()
+            .find(|p| p.id == id && p.phase == Phase::Ready)
+        else {
+            return false;
+        };
+        pose.position = position;
+        pose.moved = false;
+        true
+    }
     pub(crate) fn resolve(
         &mut self,
         area: Option<&Definition>,

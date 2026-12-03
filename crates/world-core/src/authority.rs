@@ -105,6 +105,8 @@ mod limbus_actions;
 #[cfg(test)]
 #[path = "authority/limbus_sector_tests.rs"]
 mod limbus_sector_tests;
+/// Monsters that rise again where they fell (`crate::monster_reraise`).
+mod reraise_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]

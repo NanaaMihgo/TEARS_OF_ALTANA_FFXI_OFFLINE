@@ -1498,8 +1498,9 @@ mod town_vendor_owned_tests {
         }
         assert!(failures.is_empty(), "{failures:#?}");
         // NW, SW, SE, NE, Central and CS Apollyon, Temenos's Northern,
-        // Western and Eastern Towers and Central Temenos's 1st to 4th Floors.
-        assert_eq!((mobs, crates, places), (398, 153, 85));
+        // Western and Eastern Towers and Central Temenos's 1st to 4th Floors
+        // and Basement.
+        assert_eq!((mobs, crates, places), (434, 154, 88));
     }
 
     #[test]
