@@ -23,11 +23,15 @@
 //! - **Spending.** A conquest guard of the character's own nation (its gate
 //!   guards, its guards in the other nations' cities and its outposts'
 //!   Conquest Overseers) sells the common stock and the nation's stock
-//!   for points. A row with a rank needs that mission rank. A catalog item
-//!   goes into the bag; a crafting item (most of the nations' gear, which
-//!   the engine carries only as a synthesis material) into the crafting
-//!   satchel, where it cannot be equipped. A full bag or satchel refuses the
-//!   purchase and keeps the points. An outpost
+//!   for points. A row with a rank needs that mission rank. Every item goes
+//!   into the bag; the nations' armour and weapons are kept gear
+//!   (`kept_gear`, kept beside the save) and are worn with LandSandBoat's
+//!   `item_equipment` and `item_mods` numbers. Their ids are also crafting
+//!   materials (`crafting`): a piece an older build put into the crafting
+//!   satchel stays there, as it was, and the guards' new ones go into the
+//!   bag. A full bag refuses the purchase and keeps the points. The four
+//!   shields of LandSandBoat's stock are not sold (kept gear holds no
+//!   shield). An outpost
 //!   teleporter also warps to a registered outpost for a tenth of the
 //!   outpost's gil fee in points (LandSandBoat's `cpFee`).
 //! - **Signet** lasts (rank + nation rank + 3) hours (`field_drops`), counts
@@ -113,11 +117,12 @@ impl Offer {
     pub fn label(&self) -> String {
         name(self.item)
     }
-    /// Whether it goes into the bag (an item of the catalog) rather than
-    /// the crafting satchel.
+    /// Whether it goes into the bag (an item of the catalog, or a piece of
+    /// kept gear: `kept_gear`) rather than the crafting satchel.
     pub fn bag(&self) -> bool {
-        crate::inventory::Item::decode(u32::from(self.item)).is_ok()
-            && crate::crafting::item(self.item).is_none_or(|i| i.catalog)
+        crate::inventory::Item::decode(u32::from(self.item)).is_ok_and(|i| {
+            i.kept_beside() || crate::crafting::item(self.item).is_none_or(|c| c.catalog)
+        })
     }
 }
 
@@ -433,7 +438,7 @@ mod tests {
     #[test]
     fn the_stock_parses_and_every_item_is_carried() {
         let s = stock();
-        assert_eq!(s.len(), 103);
+        assert_eq!(s.len(), 99);
         // The Trust ciphers of Rahal, Kukki-Chebukki and Makki-Chebukki:
         // every guard, 1000 points, into the bag; each teaches its alter
         // ego when traded (`crate::trust::CIPHERS`).
@@ -443,14 +448,27 @@ mod tests {
             let i = crate::inventory::Item::decode(u32::from(item)).unwrap();
             assert!(crate::trust::cipher(i).is_some());
         }
-        // The Scroll of Instant Warp goes into the bag; Royal Archer's
-        // Longbow, a crafting item, into the crafting satchel.
+        // The Scroll of Instant Warp and Royal Archer's Longbow (kept gear,
+        // though its id is also a satchel material) go into the bag; no row
+        // goes into the satchel, and no shield is sold.
         assert!(s
             .iter()
             .any(|o| o.item == 4181 && o.nation.is_none() && o.bag()));
         assert!(s
             .iter()
-            .any(|o| o.item == 17167 && o.nation == Some(0) && !o.bag()));
+            .any(|o| o.item == 17167 && o.nation == Some(0) && o.bag()));
+        assert!(crate::crafting::satchel_item(17167));
+        assert!(s.iter().all(|o| o.bag()));
+        for shield in [12336, 12312, 12313, 12337] {
+            assert!(s.iter().all(|o| o.item != shield));
+        }
+        // Every piece of gear is kept gear with LandSandBoat's level.
+        let gear = s
+            .iter()
+            .filter_map(|o| crate::inventory::Item::decode(u32::from(o.item)).ok())
+            .filter(|i| crate::kept_gear::is_gear(*i))
+            .count();
+        assert_eq!(gear, 94);
         for n in 0..3 {
             let o = offers(n);
             assert!(o.len() < usize::from(WARP));

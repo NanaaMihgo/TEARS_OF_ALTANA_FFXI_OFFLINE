@@ -1953,9 +1953,13 @@ mod tests {
         let k = recipe(3).unwrap();
         assert_eq!((k.desynth, k.key_item), (false, 1986));
         assert_eq!(key_item_name(1986), "Lumberjack");
-        // The items re919 adds are not re876's and keep the catalog rule.
+        // The items re919 adds are not re876's and keep the catalog rule;
+        // a piece of kept gear may also be a satchel material (the conquest
+        // gear: an older build's satchel copy stays a satchel item).
         for i in items() {
-            if !i.legacy {
+            let kept =
+                crate::inventory::Item::decode(u32::from(i.id)).is_ok_and(|x| x.kept_beside());
+            if !i.legacy && !kept {
                 assert!(
                     i.catalog == crate::inventory::Item::decode(u32::from(i.id)).is_ok(),
                     "{} {}",

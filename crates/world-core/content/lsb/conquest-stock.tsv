@@ -5,12 +5,14 @@
 # lvl, rank, place) and scripts/enum/item.lua (the item numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # data only (no code); see NOTICE and docs/research/provenance.md.
-# Modified: converted to rows; only the items the engine has are kept: an
-# item of its catalog (world_core::inventory::Item, it goes into the bag) or
-# a crafting item (world_core::crafting, it goes into the crafting satchel
-# and cannot be equipped). 103 of LandSandBoat's 183 rows are kept; the 80
-# left out are 9 common rows, 27 San d'Oria, 22 Bastok and 22 Windurst
-# rows (items the engine does not carry). The three Trust cipher rows
+# Modified: converted to rows; only the items the engine has are kept, each
+# an item of its catalog (world_core::inventory::Item, it goes into the bag):
+# the nations' armour and weapons are kept gear (world_core::kept_gear,
+# kept-gear.tsv), worn as LandSandBoat's item_equipment rows give them. 99 of
+# LandSandBoat's 183 rows are kept; the 84 left out are 9 common rows, 27 San
+# d'Oria, 22 Bastok and 22 Windurst rows (items the engine does not carry)
+# and four shields, which kept gear cannot hold (Ryl.Sqr. Shield, R.K. Army
+# Shield, T.K. Army Shield: San d'Oria; Decurion's Shield: Bastok). The three Trust cipher rows
 # (32938, 32939, 32942) were checked against commit
 # f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17) of the same table;
 # the cipher of Tenzen (32937) is left out: his alter ego's model has no
@@ -50,11 +52,8 @@ common	32942	10180	1000	1	-	-
 0	32817	12559	8000	40	4	-
 0	32818	12815	8000	40	4	-
 0	32819	13719	8000	40	4	2
-0	32820	12336	8000	40	4	1
 0	32832	16851	16000	50	5	-
 0	32833	16571	16000	50	5	-
-0	32834	12312	16000	50	5	-
-0	32835	12313	16000	50	5	-
 0	32838	12686	16000	50	5	-
 0	32839	12942	16000	50	5	-
 0	32840	13220	16000	50	5	2
@@ -71,7 +70,6 @@ common	32942	10180	1000	1	-	-
 1	32785	12629	2000	10	2	-
 1	32786	12881	2000	20	2	-
 1	32787	16745	2000	20	2	2
-1	32788	12337	2000	20	2	1
 1	32800	16712	4000	30	3	-
 1	32802	12438	4000	30	3	-
 1	32803	12566	4000	30	3	-

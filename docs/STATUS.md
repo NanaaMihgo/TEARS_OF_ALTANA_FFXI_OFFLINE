@@ -148,11 +148,20 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
   Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
   rest), never changed by a tally. Your nation's guards and outpost
-  Conquest Overseers sell LandSandBoat's conquest stock for points (103 of
-  its 183 rows: the items the engine has, three Trust ciphers among them;
-  most of the gear goes into the crafting satchel, where it cannot be
-  equipped), and the outpost teleporters also warp to a registered
-  outpost for a tenth of its gil fee in points.
+  Conquest Overseers sell LandSandBoat's conquest stock for points (99 of
+  its 183 rows: the items the engine has, three Trust ciphers among them).
+  The nations' armour and weapons (54 pieces of armour, 40 weapons) go
+  into the bag as kept gear and are worn with LandSandBoat's level, jobs,
+  defence, attributes, accuracy, attack, evasion and weapon numbers; the
+  armour is not drawn (the body's own piece shows, engine-authored) and
+  the other modifiers (elemental magic evasion, ranged attack, the Royal
+  Spearman's Horn's March effect) have no effect. The four shields of the
+  stock (Ryl.Sqr. Shield, R.K. Army Shield, T.K. Army Shield, Decurion's
+  Shield) are no longer sold: the engine's kept gear holds no shield. A
+  piece an older build put into the crafting satchel stays there, as it
+  was (it still cannot be worn; the guards' new ones can). The outpost
+  teleporters also warp to a registered outpost for a tenth of its gil
+  fee in points.
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font

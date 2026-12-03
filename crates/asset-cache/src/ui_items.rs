@@ -537,7 +537,28 @@ mod tests {
             assault += 1;
         }
         assert_eq!(assault, 55);
-        // The kept weapons (the Assault shops' 15, 19 Vigil weapons): each
+        // The conquest guards' kept gear: each its own owned record, under
+        // the engine's label, with LandSandBoat's level and jobs.
+        let mut conquest = 0;
+        for r in world_core::kept_gear::rows().iter().filter(|r| {
+            world_core::conquest::stock()
+                .iter()
+                .any(|o| o.item == r.item as u16)
+        }) {
+            let e = items
+                .get(r.item as u32)
+                .unwrap_or_else(|| panic!("{:?}", r.item));
+            assert_eq!(
+                (e.owned, e.name.as_str(), e.level, e.jobs),
+                (r.item as u32, r.item.label(), u16::from(r.level), r.jobs),
+                "{:?}",
+                r.item
+            );
+            conquest += 1;
+        }
+        assert_eq!(conquest, 94);
+        // The kept weapons (the Assault shops' 15, 19 Vigil weapons, the
+        // conquest guards' 40): each
         // its own owned record with LandSandBoat's level, jobs, skill,
         // damage and delay (the owned record keeps a hand-to-hand weapon's
         // damage 3 above LandSandBoat's and its delay 240 below).

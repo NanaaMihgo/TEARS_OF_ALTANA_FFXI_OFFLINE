@@ -201,7 +201,8 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     let site = wn::site_for(230, arpevion).unwrap();
     // Row 0: the common Scroll of Instant Warp (10 points, the bag); row 1:
     // the common Cipher: Rahal (1,000, the bag); after the common rows,
-    // San d'Oria's Royal Archer's Longbow (1,000, rank 1, the satchel).
+    // San d'Oria's Royal Archer's Longbow (1,000, rank 1, the bag: kept
+    // gear).
     let warp = cq::offer(0, 0).unwrap();
     assert_eq!((warp.item, warp.cp), (4181, 10));
     let cipher = cq::offer(0, 1).unwrap();
@@ -219,9 +220,10 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
         menu.entries[0].blocker.as_deref(),
         Some("Requires 10 conquest points")
     );
-    assert!(menu.entries[usize::from(bow_code)]
-        .label
-        .contains("(crafting satchel)"));
+    assert!(menu
+        .entries
+        .iter()
+        .all(|e| !e.label.contains("(crafting satchel)")));
     // Not enough points: refused, nothing spent or given.
     let state = h.state.as_mut();
     state.conquest.credit(0, 9);
@@ -239,9 +241,21 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
         state.inventory.count(crate::inventory::Item::InstantWarp),
         1
     );
+    // Gear needs the equipment rules first, as a shop's does.
+    assert_eq!(
+        state
+            .conquest_blocker(site, wn::Choice::Conquest(bow_code))
+            .as_deref(),
+        Some("Upgrade campaign equipment rules first")
+    );
+    assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(bow_code)).unwrap());
+    let (career, journey) = (state.career, state.journey);
+    state.inventory.enable_loadout(career, journey).unwrap();
     assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(bow_code)).unwrap());
     assert_eq!(state.conquest.points(0), 0);
-    assert_eq!(state.craft_held(17167), 1);
+    let longbow = crate::inventory::Item::RoyalArchersLongbow;
+    assert_eq!(state.inventory.count(longbow), 1);
+    assert_eq!(state.crafts.satchel_for(17167).count(17167), 0);
     // A row above the character's rank is refused.
     let ranked = cq::offers(0)
         .iter()
@@ -360,4 +374,55 @@ fn a_conquest_row_crosses_the_intent_protocol() {
     .unwrap();
     bytes[21] = cq::WARP + cq::LAST_CONTROLLED + 1;
     assert!(Request::decode(&bytes).is_err());
+}
+
+/// The conquest gear is worn: a Warrior of 10 buys the Royal Footman's
+/// Bandana from Arpevion for its points and wears it, its DEF +5
+/// counting (LandSandBoat's number); and a piece an older build put into
+/// the crafting satchel stays there, untouched.
+#[test]
+fn conquest_gear_goes_into_the_bag_and_is_worn() {
+    use crate::inventory::Item;
+    let (mut h, arpevion) = at_arpevion();
+    let site = wn::site_for(230, arpevion).unwrap();
+    let code = cq::offers(0)
+        .iter()
+        .position(|o| o.item == Item::RoyalFootmansBandana as u16)
+        .unwrap() as u8;
+    {
+        let state = h.state.as_mut();
+        // An older build's satchel copy.
+        assert!(state.crafts.satchel_for_mut(12510).add(12510, 1));
+        let rules = crate::job_content::rules_for(state.career).unwrap();
+        while crate::melee_skills::career_level(state.career) < 10 {
+            state.career.award(1000, rules).unwrap();
+        }
+        state.conquest.credit(0, 1000);
+    }
+    let state = h.state.as_mut();
+    // The equipment rules (the fixture's campaign has not adopted them).
+    let (career, journey) = (state.career, state.journey);
+    state.inventory.enable_loadout(career, journey).unwrap();
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(code)).unwrap());
+    assert_eq!(state.conquest.points(0), 0);
+    assert_eq!(state.inventory.count(Item::RoyalFootmansBandana), 1);
+    assert_eq!(state.crafts.satchel_for(12510).count(12510), 1);
+    let defense = h.state.inventory.loadout.defense();
+    assert_eq!(
+        h.state
+            .slot_equipment_blocker(crate::loadout::Slot::Head, Some(Item::RoyalFootmansBandana)),
+        None
+    );
+    assert!(super::ambient_pet_tests::send(
+        &mut h,
+        Command::EquipSlot {
+            slot: crate::loadout::Slot::Head,
+            item: Some(Item::RoyalFootmansBandana)
+        }
+    ));
+    assert_eq!(
+        h.state.inventory.equipped(crate::loadout::Slot::Head),
+        Some(Item::RoyalFootmansBandana)
+    );
+    assert_eq!(h.state.inventory.loadout.defense(), defense + 5);
 }

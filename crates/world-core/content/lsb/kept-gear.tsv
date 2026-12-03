@@ -113,3 +113,106 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 18720	quicksilver	75	65536	4	92	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 218
 19102	main_gauche	75	262144	3	176	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 29
 18592	elder_staff	75	524288	1	294	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 188
+# The conquest guards' gear (world_core::conquest: the 94 pieces of armour and
+#   weapons their stock sells that the shop layer did not carry as items):
+#   item_equipment and item_mods at LandSandBoat commit
+#   8b86eb22dfce75f4883a133f148a729abe9c16f4, the same columns. ENGINE-AUTHORED:
+#   the armour's model is 0 (not drawn: the body's own piece shows, so no baked
+#   wardrobe grows); a weapon's `model` is LandSandBoat's MId. Their weapon
+#   numbers are kept-weapons.tsv's. The four shields of that stock (Ryl.Sqr.
+#   Shield, R.K. Army Shield, T.K. Army Shield, Decurion's Shield) are not
+#   kept: kept gear holds no shield.
+17167	ryl.arc._longbow	10	3265	4	37	0	0	0	0	0	0	0	0	0	0	-	-
+16544	ryl.arc._sword	10	2209777	3	251	0	0	0	0	0	0	0	0	0	0	-	-
+12510	ryl.ftm._bandana	10	2473969	16	0	5	0	0	0	0	0	1	0	0	0	-	-
+12753	ryl.ftm._gloves	10	2473969	64	0	3	0	0	0	0	0	0	0	0	0	-	ATT 3
+13004	ryl.ftm._boots	10	2473969	256	0	3	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA 3, ICE_MEVA 3
+16691	ryl.arc._cesti	10	263667	1	126	0	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA 2, ACC 3
+13718	ryl.ftm._tunic	10	3851870	32	0	12	0	0	0	0	0	1	1	0	0	-	-
+16852	ryl.spr._spear	18	10305	1	206	0	0	0	0	0	0	0	0	0	0	-	-
+12630	ryl.ftm._vest	10	2473969	32	0	10	0	0	0	0	0	0	0	0	0	-	ICE_MEVA 5
+12882	ryl.ftm._trousers	20	2473969	128	0	12	0	0	0	0	1	0	0	0	0	-	-
+17367	ryl.spr._horn	20	512	4	71	0	0	0	0	0	0	0	0	0	3	-	MARCH_EFFECT 1
+13045	ryl.ftm._clogs	20	4179646	256	0	5	0	0	0	0	0	1	0	0	0	-	-
+16844	ryl.sqr._halberd	30	10305	1	202	0	0	0	0	0	0	0	0	0	0	-	-
+12431	ryl._squires_helm	30	6593	16	0	12	0	0	0	0	0	1	0	0	0	-	-
+12687	ryl.sqr._mufflers	30	6593	64	0	8	0	0	0	0	0	0	0	0	0	-	ACC 2
+12943	ryl.sqr._sollerets	30	6593	256	0	7	0	0	0	0	0	1	0	0	0	-	-
+16744	ryl.sqr._dagger	30	1577593	3	170	0	0	0	0	0	0	0	0	0	0	-	ACC 3
+17150	ryl.sqr._mace	30	1048645	3	106	0	0	0	0	0	0	0	0	0	0	-	ATT 5
+16601	ryl.swd._blade	40	2097216	1	72	0	0	0	0	0	0	0	0	0	0	-	-
+12559	ryl.sqr._chainmail	40	6593	32	0	31	0	0	0	1	0	0	0	0	0	-	-
+12815	ryl.sqr._breeches	40	6593	128	0	22	0	0	0	1	0	1	0	0	0	-	-
+13719	ryl.sqr._robe	40	4179646	32	0	26	0	10	0	0	0	0	0	0	0	-	-
+16851	r.k._army_lance	50	10305	1	210	0	0	0	0	0	0	0	0	0	0	-	-
+16571	t.k._army_sword	50	2097361	3	251	0	0	0	0	0	0	0	0	0	0	-	-
+12686	ryl.kgt._mufflers	50	6593	64	0	13	0	0	0	0	0	0	0	0	0	-	ACC 3
+12942	ryl.kgt._sollerets	50	6593	256	0	11	0	0	0	0	0	2	0	0	0	-	-
+13220	ryl.kgt._belt	50	2473969	1024	0	5	0	0	2	2	0	2	2	2	2	-	-
+13720	ryl.kgt._cloak	50	3851870	32	0	40	0	0	0	0	0	0	0	0	0	-	LIGHT_MEVA 12, DARK_MEVA 12
+16433	lgn._knuckles	10	262643	1	131	0	0	0	0	0	0	0	0	0	0	-	ATT 3, ACC 2
+17223	lgn._crossbow	10	1185	4	56	0	0	0	0	0	0	0	0	0	0	-	-
+16648	legionnaires_axe	10	2098561	3	78	0	0	0	0	0	0	0	0	0	0	-	-
+12509	legionnaires_cap	10	2472947	16	0	5	0	0	0	0	0	0	1	0	0	-	-
+12752	lgn._mittens	10	2472947	64	0	3	0	0	0	0	0	0	0	0	0	-	ATT 3
+13003	lgn._leggings	10	2472947	256	0	2	0	0	0	0	0	0	0	0	0	-	WIND_MEVA 3, EARTH_MEVA 3
+17128	lgn._staff	10	1590047	1	294	0	6	6	0	0	0	0	0	0	0	-	-
+16780	lgn._scythe	10	385	1	198	0	0	0	2	0	-1	0	0	0	0	-	-
+17048	decurions_hammer	18	1048580	3	115	0	0	0	0	0	0	0	0	0	0	-	-
+12629	lgn._harness	10	2472947	32	0	10	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA 5
+12881	lgn._subligar	20	2472947	128	0	11	0	0	0	0	1	0	0	0	0	-	-
+16745	decurions_dagger	20	1605625	3	167	0	0	0	0	0	0	0	0	0	0	-	ACC 2
+16712	centurions_axe	30	2097281	1	92	0	0	0	0	0	0	0	0	0	0	-	-
+12438	centurions_visor	30	2141649	16	0	12	0	0	0	1	0	0	0	0	0	-	-
+12566	ctr._scale_mail	30	2141649	32	0	23	0	0	0	0	1	0	0	0	0	-	-
+12694	ctr._f._gauntlets	30	2141649	64	0	8	0	0	0	1	0	0	0	0	0	-	-
+12822	ctr._cuisses	30	2141649	128	0	16	0	0	0	0	0	2	0	0	0	-	-
+12950	ctr._greaves	30	2141649	256	0	7	0	0	0	0	0	1	0	0	0	-	-
+16806	centurions_sword	30	2143985	3	271	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 3
+13830	lgn._circlet	30	4179646	16	0	10	0	0	0	0	0	0	0	0	0	-	WIND_MEVA 4, EARTH_MEVA 4
+16516	jr.msk._tuck	40	2439161	3	184	0	0	0	0	0	0	0	0	0	0	-	-
+12422	irn.msk._armet	40	193	16	0	17	0	0	0	0	2	0	0	0	0	-	-
+12678	irn.msk._gauntlets	40	193	64	0	12	0	0	0	0	0	0	0	0	0	-	RACC 5
+12934	irn.msk._sabatons	40	193	256	0	10	0	0	0	0	0	0	0	0	0	-	RACC 5
+13721	irn.msk._gambison	40	3662710	32	0	27	0	0	0	0	0	0	0	0	0	-	RATT 3, RACC 3
+17283	jr.msk._chakram	40	299040	4	27	0	0	0	0	0	0	0	0	0	0	-	RATT 5, RACC 5
+16529	musketeers_sword	50	336465	3	188	0	0	0	0	0	0	0	0	0	0	-	-
+12550	irn.msk._cuirass	50	193	32	0	40	0	0	0	0	1	0	0	0	0	-	-
+12806	irn.msk._cuisses	50	193	128	0	29	0	0	0	0	0	2	0	0	0	-	-
+17129	musketeers_pole	50	1589262	1	304	0	0	0	0	0	0	0	0	0	0	-	ATT 3, ACC 3
+17253	musketeer_gun	50	1024	4	57	0	0	0	0	0	0	0	0	0	0	-	RACC 10
+17159	freeswords_bow	10	7665	4	44	0	0	0	0	0	0	0	0	0	0	-	-
+17028	freeswords_club	10	4194303	3	108	0	0	0	0	0	0	0	0	0	0	-	-
+16442	fsd._baghnakhs	10	397747	1	140	0	0	0	0	0	0	0	0	0	0	-	-
+12915	freeswords_slops	10	4179646	128	0	3	0	0	0	0	0	0	0	0	0	-	-
+17130	freeswords_staff	10	1590047	1	290	0	6	6	0	0	0	0	0	0	0	-	-
+17103	mercenarys_pole	18	1589262	1	302	0	0	0	0	0	0	0	0	0	0	-	-
+12484	mrc._hachimaki	20	6146	16	0	8	0	0	1	0	0	0	0	0	0	-	-
+12653	mercenarys_gi	20	6146	32	0	15	0	0	0	0	1	0	0	0	0	-	-
+12719	mrc._tekko	20	6146	64	0	5	0	0	0	0	0	0	0	0	0	-	-
+12855	mrc._sitabaki	20	6146	128	0	11	0	0	0	0	0	0	0	0	0	-	EVA 1
+12975	mrc._kyahan	20	6146	256	0	4	0	0	0	0	0	0	0	0	0	-	EARTH_MEVA 6
+16746	mercenarys_knife	20	474849	3	160	0	0	0	0	0	0	0	0	0	0	-	ACC 2
+16930	mrc._greatsword	20	2097345	1	66	0	0	0	0	0	0	0	0	0	0	-	ATT 7
+16776	mrc.cpt._scythe	30	128	1	194	0	0	0	0	0	0	0	0	0	0	-	-
+12470	mrc.cpt._headgear	30	3662710	16	0	10	0	0	1	1	0	0	0	0	0	-	-
+12598	mrc.cpt._doublet	30	3662710	32	0	20	0	0	0	1	0	1	0	0	0	-	-
+12726	mrc.cpt._gloves	30	3662710	64	0	6	0	0	0	0	0	1	0	0	0	-	-
+12854	mrc.cpt._hose	30	3662710	128	0	14	0	0	0	0	0	0	0	0	0	-	EVA 2
+12982	mrc.cpt._gaiters	30	3662710	256	0	5	0	0	0	0	0	1	0	0	0	-	-
+16747	mrc.cpt._kukri	30	464033	3	172	0	0	0	0	0	0	0	0	0	0	-	ACC 3
+16463	cmb.cst._dagger	40	1589256	3	177	0	0	0	0	0	0	0	0	0	0	-	-
+12614	cmb.cst._cloak	40	3851870	32	0	32	0	0	2	0	0	0	2	-2	0	-	-
+12743	cmb.cst._mitts	40	3851870	64	0	8	0	0	0	0	0	0	0	0	0	-	ATT 5
+12870	cmb.cst._slacks	40	3851870	128	0	17	0	0	0	0	0	0	0	0	0	-	EVA 5
+12998	cmb.cst._shoes	40	3851870	256	0	7	0	0	0	0	0	0	0	0	0	-	ICE_MEVA 4, EARTH_MEVA 4
+16807	cmb.cst._scimitar	40	34977	3	257	0	0	0	0	0	0	0	0	0	0	-	ATT 5, ACC 3
+16669	cmb.cst._axe	40	2098561	3	83	0	0	0	0	0	0	0	0	0	0	-	ATT 5
+17082	tct.mag._wand	50	1622044	3	231	0	0	5	0	0	0	0	5	5	0	-	-
+12478	tct.mgc._hat	50	4179646	16	0	16	0	0	0	0	0	0	0	0	0	-	-
+12606	tct.mgc._coat	50	4179646	32	0	31	0	0	0	0	0	0	1	1	1	-	LIGHT_MEVA 3, DARK_MEVA 3
+12734	tct.mgc._cuffs	50	4179646	64	0	10	0	0	0	0	0	0	0	0	0	-	EVA 5
+12862	tct.mgc._slops	50	4179646	128	0	22	0	0	0	0	0	0	0	0	0	-	DARK_MEVA 6
+12990	tct.mgc._pigaches	50	4179646	256	0	9	0	0	0	0	0	0	0	0	0	-	ICE_MEVA 10
+16810	tct.mag._espadon	50	2097345	3	280	0	0	0	0	0	0	0	0	0	0	-	ATT 12
+16694	tct.mag._hooks	50	135427	1	139	-10	0	0	0	0	0	0	0	0	0	-	ATT 10

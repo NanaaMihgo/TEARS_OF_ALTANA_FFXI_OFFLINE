@@ -150,6 +150,13 @@ impl State {
         let Some(offer) = cq::offer(nation, code) else {
             return Some("This guard does not offer that".into());
         };
+        // Gear in the bag needs the equipment rules, as a shop's does.
+        if crate::inventory::Item::decode(u32::from(offer.item))
+            .is_ok_and(crate::kept_gear::is_gear)
+            && !self.inventory.loadout.enabled()
+        {
+            return Some("Upgrade campaign equipment rules first".into());
+        }
         let (_, rank) = super::field_drop_actions::nation_rank(self);
         cq::purchase_blocker(self.conquest, nation, rank, offer)
     }
@@ -204,14 +211,26 @@ pub(super) fn choose(
     let Some(offer) = cq::offer(nation, code) else {
         return Ok(false);
     };
-    // The item must fit before the points are spent.
-    if !state.craft_give(offer.item, 1) {
+    // The item must fit before the points are spent. A kept piece of gear
+    // goes into the bag (kept beside the save), even where the crafting
+    // table also lists its id as a satchel material.
+    let kept = crate::inventory::Item::decode(u32::from(offer.item))
+        .ok()
+        .filter(|i| i.kept_beside());
+    let given = match kept {
+        Some(item) => state.inventory.add(item, 1),
+        None => state.craft_give(offer.item, 1),
+    };
+    if !given {
         log(state, cq::Event::Refused(cq::text::BAG_FULL));
         return Ok(true);
     }
     if !state.conquest.debit(nation, offer.cp) {
         // Unreachable after the blocker; take the item back.
-        state.craft_take(offer.item, 1);
+        match kept {
+            Some(item) => state.inventory.remove(item, 1),
+            None => state.craft_take(offer.item, 1),
+        };
         log(state, cq::Event::Refused(cq::text::NO_POINTS));
         return Ok(true);
     }

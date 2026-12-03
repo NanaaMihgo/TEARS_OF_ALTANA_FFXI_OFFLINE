@@ -2,7 +2,8 @@
 //! (`inventory::Item::kept_beside`): Sprinter's Shoes, the Ashura Necklace,
 //! the Ducal Guard's and Tavnazian Rings, the three Dawn rings and Apocalypse
 //! Nigh's four earrings; the Assault point shops' 40 pieces of armour and
-//! accessories (`crate::assault`), not drawn (model 0); and weapons (below).
+//! accessories (`crate::assault`) and the conquest guards' 54 pieces of
+//! armour (`crate::conquest`), not drawn (model 0); and weapons (below).
 //!
 //! `content/lsb/kept-gear.tsv` holds LandSandBoat's `item_equipment`,
 //! `item_mods` and `item_usable` rows of them. They join the shared loadout
@@ -31,8 +32,9 @@
 //! (`world_host::extras`), as the bag stacks are; a kept main weapon in
 //! its own entry there.
 //!
-//! Weapons: the Assault point shops' 15 weapons and 19 of Nyzul Isle's 20
-//! Vigil weapons (the Inferno Claws is an item the save holds) carry
+//! Weapons: the Assault point shops' 15 weapons, 19 of Nyzul Isle's 20
+//! Vigil weapons (the Inferno Claws is an item the save holds) and the
+//! conquest guards' 40 weapons carry
 //! LandSandBoat's `item_weapon` numbers (`content/lsb/kept-weapons.tsv`:
 //! skill, damage, delay, hit count, weapon skill points, item level). A
 //! melee weapon joins the shared weapon catalog (`equipment::all_weapons`,
@@ -41,12 +43,14 @@
 //! swing's skill and the weapon skills ([`family`], `melee_skills::weapon`),
 //! its job and level the main-hand rule (`equipment::allowed`); a one-handed
 //! one may be held in Sub under Dual Wield (`dual_wield`), a two-handed one
-//! ([`two_handed`]) clears Sub. A bow or gun joins the ranged catalog
-//! (`ranged_gear::definition`, [`ranged_definition`]). A hand-to-hand
-//! weapon's delay is LandSandBoat's whole delay less the 480 of the bare
-//! hands (the engine adds them back, as for the Inferno Claws). The Storm
-//! Fife (a wind instrument with no LandSandBoat modifier) is held in the
-//! ranged slot and does nothing. A weapon's drawn slot shows its MId when
+//! ([`two_handed`]) clears Sub. A bow, crossbow, gun or returning throwing
+//! weapon (Junior Musketeer's Chakram, as the boomerangs) joins the ranged
+//! catalog (`ranged_gear::definition`, [`ranged_definition`]). A
+//! hand-to-hand weapon's delay is LandSandBoat's whole delay less the 480
+//! of the bare hands (the engine adds them back, as for the Inferno Claws).
+//! The Storm Fife and the Royal Spearman's Horn (wind instruments) are held
+//! in the ranged slot and play nothing (the Horn's CHR +3 counts as armour
+//! attributes do; its March effect has no consumer). A weapon's drawn slot shows its MId when
 //! the baked wardrobe holds that model and nothing otherwise
 //! (`asset_cache::original_outfit::kept_candidates` stays armour only, so
 //! no wardrobe grows). A Vigil weapon gathers weapon skill points and,
@@ -134,7 +138,12 @@ fn parse_weapons() -> Result<Vec<WeaponRow>, String> {
         };
         let (skill, subskill) = (n(2)? as u8, n(3)? as u8);
         let kind = match (skill, subskill) {
-            (25, 0) => Use::Ranged(Kind::Bow),
+            // Subskill 4: Royal Archer's Longbow (a longbow in the
+            // ranged slot, as the bows the engine has).
+            (25, 0 | 4) => Use::Ranged(Kind::Bow),
+            // A returning throwing weapon (Junior Musketeer's Chakram), as
+            // the engine's boomerangs.
+            (27, 0) => Use::Ranged(Kind::Returning),
             (26, 0) => Use::Ranged(Kind::Crossbow),
             (26, 1) => Use::Ranged(Kind::Gun),
             (41 | 42, 0) => Use::Instrument,
@@ -467,9 +476,30 @@ mod tests {
     #[test]
     fn the_table_holds_the_kept_reward_gear_with_lsb_stats() {
         // Twelve story rewards, the Assault shops' 40 pieces and 15
-        // weapons, and 19 Vigil weapons.
-        assert_eq!(rows().len(), 86);
-        assert_eq!(weapons().len(), 34);
+        // weapons, 19 Vigil weapons, and the conquest guards' 54 pieces of
+        // armour and 40 weapons.
+        assert_eq!(rows().len(), 180);
+        assert_eq!(weapons().len(), 74);
+        // The conquest gear: LandSandBoat's numbers; the armour not drawn.
+        let bandana = row(Item::RoyalFootmansBandana).unwrap();
+        assert_eq!(
+            (bandana.level, bandana.slots, bandana.defense, bandana.model),
+            (10, 1 << Slot::Head as u8, 5, 0)
+        );
+        assert_eq!(bandana.jobs, 2473969 << 1);
+        let longbow = weapon(Item::RoyalArchersLongbow).unwrap();
+        assert_eq!(
+            (longbow.kind, longbow.damage, longbow.delay),
+            (Use::Ranged(Kind::Bow), 24, 540)
+        );
+        let chakram = weapon(Item::JuniorMusketeersChakram).unwrap();
+        assert_eq!(chakram.kind, Use::Ranged(Kind::Returning));
+        assert_eq!(
+            weapon(Item::RoyalSpearmansHorn).unwrap().kind,
+            Use::Instrument
+        );
+        assert!(two_handed(Item::RoyalSpearmansSpear));
+        assert!(!two_handed(Item::RoyalArchersSword));
         let shoes = row(Item::SprintersShoes).unwrap();
         assert_eq!(
             (shoes.level, shoes.slots, shoes.model, shoes.defense),
@@ -531,7 +561,10 @@ mod tests {
                 .iter()
                 .any(|w| w.item == r.item as u16);
             let vigil = (1..=20).any(|job| crate::nyzul::weapon(job) == Some(r.item as u16));
-            if assault || vigil {
+            let conquest = crate::conquest::stock()
+                .iter()
+                .any(|o| o.item == r.item as u16);
+            if assault || vigil || conquest {
                 assert!(r.jobs != 0 && r.jobs & !0x7f_fffe == 0, "{}", r.name);
                 // The armour is not drawn; a weapon carries its MId.
                 assert_eq!(r.model == 0, weapon(r.item).is_none(), "{}", r.name);
