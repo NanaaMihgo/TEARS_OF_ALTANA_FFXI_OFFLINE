@@ -351,6 +351,13 @@ fn index(key: &str) -> usize {
 /// band is one floor at its lowest place's height under the box round its
 /// places (12 m out).
 fn sector_host(key: &str) -> Authority {
+    sector_host_with(key, false)
+}
+
+/// `sector_host`, or with `ambient` the ordinary ambient roster available
+/// (a monster set on the character beside its focus fights it too), a
+/// level-75 character of the rules that roster needs.
+fn sector_host_with(key: &str, ambient: bool) -> Authority {
     let s = &ls::sectors()[index(key)];
     let zone = s.zone;
     let scene = wn::scene(zone).unwrap();
@@ -405,6 +412,50 @@ fn sector_host(key: &str) -> Authority {
         .unwrap(),
     );
     let mut h = Authority::new_area(collision, Vec2::new(spawn.x, spawn.z), scene, area).unwrap();
+    if ambient {
+        let source = super::bard_actions::tests::enfeebling_fixture(50, true, false, false);
+        h = h
+            .with_control_content(true)
+            .unwrap()
+            .with_attribute_content(true)
+            .unwrap()
+            .with_physical_content(true)
+            .unwrap()
+            .with_party_ability_content(true)
+            .unwrap()
+            .with_progression_gear_content(true)
+            .unwrap()
+            .with_combat_family_content(true)
+            .unwrap()
+            .with_bard_content(true)
+            .unwrap()
+            .with_ambient_content(true)
+            .unwrap();
+        let fresh = h.checkpoint();
+        let mut cp = source.checkpoint();
+        cp.area_identity = fresh.area_identity;
+        cp.area_combat = fresh.area_combat;
+        cp.area_motion = fresh.area_motion;
+        cp.practice = None;
+        cp.position = spawn;
+        cp.motion = Default::default();
+        cp.poison = Default::default();
+        {
+            let cp = cp.data_mut();
+            cp.party_abilities
+                .adopt(
+                    cp.career,
+                    cp.party_battle.physical,
+                    cp.tactical.abilities,
+                    true,
+                )
+                .unwrap();
+        }
+        cp.party_battle.set_order(crate::party_battle::Order::Hold);
+        h.restore(cp).unwrap();
+        h.state.wallet = h.state.wallet.prepare();
+        return h;
+    }
     h.state.career = crate::jobs::Career::start_campaign_encounters(
         crate::jobs::Job::Warrior,
         crate::campaign::Campaign::SanDoria,
@@ -417,9 +468,15 @@ fn sector_host(key: &str) -> Authority {
 /// Enter sector `key` at its entry with the Cosmo-Cleanse, `card` and its
 /// chips, and let its monsters stand.
 fn enter_sector(key: &str, card: u16) -> Authority {
+    enter_sector_with(key, card, false)
+}
+
+/// `enter_sector`, the ambient roster available with `ambient`
+/// (`sector_host_with`).
+fn enter_sector_with(key: &str, card: u16, ambient: bool) -> Authority {
     let i = index(key);
     let s = &ls::sectors()[i];
-    let mut h = sector_host(key);
+    let mut h = sector_host_with(key, ambient);
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
     let choice = wn::Choice::Limbus(ls::ENTER + i as u8);
     h.state.quest_log.give_key(lb::COSMO_CLEANSE);
@@ -1565,5 +1622,184 @@ fn a_risen_monster_fights_at_its_share_of_hp() {
     ));
     let r = h.state.round_for_actor(other).unwrap();
     assert_eq!(r.enemy_hp, r.max_hp());
+    stop_fights(&mut h);
+}
+
+// ---- Pets and their masters (`crate::monster_pets`) -----------------------
+
+/// One whole authority tick (`Authority::advance`), the character kept
+/// whole.
+fn step(h: &mut Authority) {
+    let caps = crate::resources::caps(h.state.career);
+    h.state.as_mut().health.hp = caps.hp;
+    h.advance(1. / 60.).unwrap();
+}
+
+/// Win the character's fight with its focus `id` as the authority settles
+/// a won fight (its last blow landed).
+fn win(h: &mut Authority, id: u32) {
+    let state = h.state.as_mut();
+    let mut round = state.practice.unwrap();
+    assert_eq!(round.opponent, crate::practice::Opponent::Area(id));
+    assert!(round.active());
+    round.enemy_hp = 0;
+    round.finish(crate::practice::Outcome::Won);
+    state.practice = Some(round);
+    state.area_combat.resolve(Some(round));
+    state
+        .area_motion
+        .resolve(state.area.as_deref(), &state.area_combat, Some(round));
+    award_victory(state).unwrap();
+}
+
+fn wins_logged(h: &Authority) -> usize {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter(|e| matches!(e.kind, crate::battle::Kind::Won { .. }))
+        .count()
+}
+
+fn line_logged(h: &Authority, line: &'static str) -> bool {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .any(|e| e.kind == crate::battle::Kind::LimitBreakEvent(line))
+}
+
+/// A summoner's pet falls with its master: Pee Qoho the Python's elemental,
+/// fighting the character, ends its fight fallen as Pee Qoho falls, paying
+/// nothing (no EXP, no win counted), and is gone from the run.
+#[test]
+fn a_summoners_elemental_falls_with_its_master() {
+    let mut h = enter_sector_with("c3", lb::WHITE_CARD, true);
+    let (pee, elemental) = (0x0102_50ef, 0x0102_50f0);
+    engage(&mut h, pee);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    assert!(
+        fighting(&h, elemental),
+        "the elemental is set on the character"
+    );
+    let (logged_wins, wins) = (wins_logged(&h), h.state.progression.wins);
+    win(&mut h, pee);
+    assert!(h.state.limbus_run.unwrap().is_defeated(pee));
+    assert_eq!(wins_logged(&h), logged_wins + 1);
+    // Its fall is answered at the next tick.
+    step(&mut h);
+    assert!(!fighting(&h, elemental));
+    let r = h.state.round_for_actor(elemental);
+    assert!(r.is_none_or(|r| r.outcome == crate::practice::Outcome::Won && r.enemy_hp == 0));
+    assert!(h.state.area_combat.remaining(elemental).unwrap() > 0);
+    assert!(h.state.limbus_run.unwrap().is_defeated(elemental));
+    assert!(!super::limbus_actions::up(&h.state, elemental));
+    assert!(!h.state.npc_visible(elemental));
+    assert!(line_logged(&h, "A pet falls with its master!"));
+    // Nothing paid for the pet: Pee Qoho's own win only.
+    assert_eq!(wins_logged(&h), logged_wins + 1);
+    assert_eq!(h.state.progression.wins, wins + 1);
+    assert_eq!(h.state.monster_pets, Default::default());
+    // Pee Qoho fallen, the elemental is not called again.
+    for _ in 0..30 {
+        step(&mut h);
+    }
+    assert!(!super::limbus_actions::up(&h.state, elemental));
+}
+
+/// A summoner's pet standing out of any fight leaves at once as its master
+/// falls (the Northern Tower's Kindred Summoner and its elemental, standing
+/// from the entry).
+#[test]
+fn an_idle_summoners_elemental_leaves_with_its_master() {
+    let mut h = enter_sector("tn", lb::WHITE_CARD);
+    let (summoner, elemental) = (0x0102_501f, 0x0102_5020);
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    engage(&mut h, summoner);
+    assert!(!fighting(&h, elemental));
+    win(&mut h, summoner);
+    step(&mut h);
+    assert!(h.state.limbus_run.unwrap().is_defeated(elemental));
+    assert!(!h.state.npc_visible(elemental));
+    assert!(!line_logged(&h, "A pet falls with its master!"));
+}
+
+/// A dragoon's pet stays: Grognard Impaler's wyvern fights on after its
+/// master falls, and leaves without a fall once its fight is over.
+#[test]
+fn a_dragoons_wyvern_fights_on_then_leaves() {
+    let mut h = enter_sector_with("c3", lb::WHITE_CARD, true);
+    let (impaler, wyvern) = (0x0102_50f7, 0x0102_50f8);
+    engage(&mut h, impaler);
+    wound(&mut h, impaler, 50);
+    ticks(&mut h, 1);
+    assert!(fighting(&h, wyvern));
+    win(&mut h, impaler);
+    for _ in 0..10 {
+        step(&mut h);
+    }
+    // It fights on, standing.
+    assert!(fighting(&h, wyvern));
+    assert!(super::limbus_actions::up(&h.state, wyvern));
+    assert_eq!(h.state.monster_pets.orphans(), [wyvern]);
+    // Its fight ends without a fall: it leaves.
+    let state = h.state.as_mut();
+    let mut r = state.round_for_actor(wyvern).unwrap();
+    r.finish(crate::practice::Outcome::Stopped);
+    super::store_control_round(state, r).unwrap();
+    let wins = h.state.progression.wins;
+    step(&mut h);
+    assert!(!super::limbus_actions::up(&h.state, wyvern));
+    assert!(h.state.limbus_run.unwrap().is_defeated(wyvern));
+    assert!(line_logged(&h, "A pet leaves its fallen master's side."));
+    assert_eq!(h.state.progression.wins, wins);
+    assert!(h.state.monster_pets.orphans().is_empty());
+}
+
+/// A Basement summoner Aern's elemental falls at each of its master's
+/// falls, a rising one too; a risen summoner calls it again as it fights.
+#[test]
+fn a_rising_summoner_aerns_elemental_falls_each_fall() {
+    let mut h = enter_sector_with("cb", lb::WHITE_CARD, true);
+    let (smn, elemental) = (0x0102_512a, 0x0102_512b);
+    let mut falls = 0;
+    loop {
+        if !fighting(&h, smn) {
+            engage(&mut h, smn);
+        }
+        ticks(&mut h, 1);
+        assert!(fighting(&h, elemental));
+        let at = h.state.area_actor_position(smn);
+        win(&mut h, smn);
+        falls += 1;
+        step(&mut h);
+        assert!(!fighting(&h, elemental));
+        assert!(!super::limbus_actions::up(&h.state, elemental));
+        let run = h.state.limbus_run.unwrap();
+        if !run.is_down(smn) {
+            assert!(run.is_defeated(smn));
+            break;
+        }
+        assert!(falls <= 5);
+        // It rises where it fell, set on the character, and calls its
+        // elemental again once the elemental's body is back.
+        h.state
+            .as_mut()
+            .move_battlefield_player(at + Vec3::new(3., 0., 0.), at);
+        let mut back = false;
+        for _ in 0..20 * 60 {
+            step(&mut h);
+            if fighting(&h, smn) && fighting(&h, elemental) {
+                back = true;
+                break;
+            }
+        }
+        assert!(back, "the risen summoner fights with its elemental");
+        // The summoner is the character's focus again.
+        stop_fights(&mut h);
+        h.state.as_mut().practice = None;
+        engage(&mut h, smn);
+    }
     stop_fights(&mut h);
 }

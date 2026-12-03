@@ -58,8 +58,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   monster may rise again where it fell (a reraise rule,
   `world_core::monster_reraise`: how many times, the chance a fall has,
   the HP share and the wait; content data names who uses it: Central
-  Temenos's Basement's Aerns and the field Aerns of the Sea's three areas,
-  `world_core::field_reraise`).
+  Temenos's Basement's Aerns, the field Aerns of the Sea's three areas,
+  `world_core::field_reraise`, and the Garden's called Ix'aern,
+  `world_core::sea`). A monster's pet answers its master's fall
+  (`world_core::monster_pets`): a summoner's pet falls with it, and the
+  others fight on and leave once out of their fight.
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window. Three alter egos
@@ -630,8 +633,40 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   a restore or a new area forgets a rise under way, and that Aern stays
   down for its ordinary respawn; one the engine's admission rules refuse
   (the character fallen or out of reach) stands without fighting. Not
-  carried: the 3-second stun as it rises, and the Garden's Ix'aern's own reraise (nine falls in ten, 9 seconds;
-  he is a called monster of `world_core::sea`, not a field spawn).
+  carried: the 3-second stun as it rises.
+  The Garden of Ru'Hmet's called Ix'aern (`Ixaern_DRK.lua` at the same
+  commit, a behaviour reference) uses the same rule from
+  `world_core::sea::reraise`: nine falls in ten raise him where he fell,
+  at full HP, 9 seconds later, set on the character; a rising fall pays
+  its EXP and no drop and he stays called, so his Deed of Moderation (or
+  Vice of Avarice) drops only at his last fall. LandSandBoat sets no
+  limit; ENGINE-AUTHORED: at most 99 rises a call, the reraise rule's
+  bound (`monster_reraise::MAX_TIMES`; his 100th fall is his last, and 99
+  rises in a row come about one call in 34,000). Not carried: his 3-second
+  stun as he rises.
+  Monsters' pets: `content/lsb/mob-pets.tsv` (LandSandBoat's
+  `mob_pets.sql` and the masters' pools, SOURCE/LICENSE header) names
+  each master and its pet by owned monster id, with the pet's fate from
+  the master's main job as LandSandBoat's mob death runs it: a summoner's
+  pet falls with its master (on any fall, a rising one too), and any
+  other pet fights on and leaves without a fall once it is out of its
+  fight while its master is down (LandSandBoat despawns a disengaged pet
+  of a dead master). A falling pet that fights the character ends that
+  fight fallen and pays nothing: no EXP, no win counted, no drop, no
+  defeat rule (`authority::monster_pet_actions`; LandSandBoat gives
+  Limbus monsters no EXP and the pets no drops). The table names Limbus's
+  carried masters: the Northern Tower's Telchines Dragoon, Kindred
+  Summoner and three Cryptonberry Designators, Central Temenos 3rd
+  Floor's Pee Qoho the Python and Grognard Impaler, and the Basement's
+  six master Aerns; a Limbus pet gone counts for its run without its
+  rules, and a reserve pet may be called again when its risen master
+  fights. No save change: the link is a table and the falls not yet
+  answered are session state. Engine choices (ENGINE-AUTHORED): the pet
+  falls one tick (1/60 s) after its master; a summoner's pet that stands
+  but does not fight leaves at once without a fall. Astral Flow's avatars
+  are no pets (LandSandBoat spawns them apart) and are not linked; no
+  other content calls monsters' pets (the Ark Angels', the Shikaree's,
+  Detectors' and the Jailers' pets are not carried).
   Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine
@@ -1130,7 +1165,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     m), else at its home; a rise waits for its body's respawn wait too
     (10 seconds, shorter than the 12). Not carried: the Aerns' hearing
     detection, their other 2-hour abilities, the 3-second stun as they
-    rise, and a summoner's pet falling with it (LandSandBoat's mob death).
+    rise. A summoner Aern's elemental falls with each of its falls, and a
+    dragoon's Wynav or beastmaster's Euvhi fights on and leaves once out
+    of its fight (see Monsters' pets above).
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
     and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
     materials), the Emerald, Scarlet, Silver and Orchid Chips four more,
@@ -1292,8 +1329,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   called field-look Aern are drawn on the Aern look 1367; the dragoon
   Ix'aern and Absolute Virtue on their own Aern looks (1376, 1378). The
   Jailers', the Ix'aern's and Absolute Virtue's fight scripts (pets,
-  minions, forms, charms, reraises, the second Jailer of Prudence's rage)
-  are not carried.
+  minions, forms, charms, the second Jailer of Prudence's rage) are not
+  carried, but for the Garden's Ix'aern's reraise (see Monsters).
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

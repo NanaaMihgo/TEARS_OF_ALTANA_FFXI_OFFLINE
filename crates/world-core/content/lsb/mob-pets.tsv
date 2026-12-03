@@ -1,0 +1,43 @@
+FFXI_MOB_PETS 1
+# Tears of Altana Offline: monsters' pets and what becomes of a pet when
+# its master falls (world_core::monster_pets).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16; the ids are the
+# owned client's, as content/lsb/limbus-sectors.tsv): sql/mob_pets.sql (each
+# master and its pet's id offset), sql/mob_spawn_points.sql, sql/mob_groups.sql
+# and sql/mob_pools.sql (the master's pool and its main job); and, as a
+# behaviour reference only (no code copied), src/map/entities/mobentity.cpp
+# (a master whose main job is summoner kills its living pet as it dies) and
+# src/map/ai/controllers/mob_controller.cpp (a pet whose master is dead
+# despawns once it is out of its fight).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: only the masters whose pets the engine carries (Limbus's
+# sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
+# Basement); the pet's id written out (the master's id plus the offset);
+# the master's main job written as the fate it gives its pet (summoner:
+# falls, any other: stays).
+# Columns (tab separated): master pet fate
+#   master  the master's owned monster id (hex).
+#   pet     its pet's owned monster id (hex).
+#   fate    falls (the pet falls with its master, paying nothing) or stays
+#           (it fights on; out of its fight while its master is down, it
+#           leaves without a fall).
+# Temenos Northern Tower: Telchines Dragoon (DRG) and its wyvern; Kindred
+# Summoner (SMN) and Cryptonberry Designators (SMN) and their elementals.
+01025016	01025017	stays
+0102501f	01025020	falls
+01025033	01025034	falls
+01025037	01025038	falls
+0102503b	0102503c	falls
+# Central Temenos 3rd Floor: Pee Qoho the Python (SMN), Grognard Impaler
+# (DRG).
+010250ef	010250f0	falls
+010250f7	010250f8	stays
+# Central Temenos Basement: Temenos Aerns (Temenos_Aern_drg, _bst, _smn).
+0102511f	01025120	stays
+01025122	01025123	stays
+0102512a	0102512b	falls
+0102512d	0102512e	stays
+01025131	01025132	stays
+01025137	01025138	falls

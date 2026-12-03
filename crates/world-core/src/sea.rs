@@ -78,8 +78,20 @@
 //!   the engine's notorious level profile at the top of LandSandBoat's
 //!   level range, at most 75 (engine policy). The Jailers', the Ix'aern's
 //!   and Absolute Virtue's fight scripts (pets, charms, forms, Perfect
-//!   Dodge, reraises, the Wynav, Jailer of Love's and Absolute Virtue's
-//!   minions, the stronger second Jailer of Prudence) are not carried.
+//!   Dodge, the Wynav, Jailer of Love's and Absolute Virtue's minions, the
+//!   stronger second Jailer of Prudence) are not carried, but for the
+//!   Garden's Ix'aern's reraise ([`reraise`]).
+//! - **The Garden's Ix'aern rises again** (`Ixaern_DRK.lua` at commit
+//!   8b86eb22, a behaviour reference): nine falls in ten raise him where he
+//!   fell, at full HP, 9 seconds later, set on the character again; a
+//!   rising fall pays its EXP and no drop, and he stays called (his Deed
+//!   drops only at his last fall). LandSandBoat sets no limit;
+//!   ENGINE-AUTHORED: at most [`crate::monster_reraise::MAX_TIMES`] (99)
+//!   rises a call, the rule's bound (the 100th fall is his last; nine
+//!   falls in ten make 99 rises about one call in 34,000). The general
+//!   rule (`crate::monster_reraise`) and the field monsters' rises
+//!   (`authority::field_reraise_actions`) carry it; his rising stun is not
+//!   carried.
 //! - The placeholders' draws are session state: an arrival or a restore
 //!   draws them anew (LandSandBoat keeps them on the server). The
 //!   placeholders respawn as any field monster does.
@@ -315,6 +327,21 @@ pub const DRG_SPOTS: [[f32; 3]; 4] = [
     [-319.0, 5.0, -359.0],
     [-319.0, 5.0, -520.0],
 ];
+
+/// The Garden's Ix'aern's reraise: nine falls in ten raise him (LandSandBoat
+/// draws 1 to 10 and raises him below 10), at full HP, 9 seconds later.
+/// LandSandBoat sets no limit; ENGINE-AUTHORED: the rule's most, 99.
+pub const IXAERN_DRK_RERAISE: crate::monster_reraise::Reraise = crate::monster_reraise::Reraise {
+    times: crate::monster_reraise::MAX_TIMES,
+    chance: 90,
+    hp: 100,
+    seconds: 9,
+};
+
+/// The reraise rule of called monster `monster` (the Garden's Ix'aern).
+pub fn reraise(monster: u32) -> Option<crate::monster_reraise::Reraise> {
+    (monster == IXAERN_DRK).then_some(IXAERN_DRK_RERAISE)
+}
 
 /// Jailer of Love's fall calls Absolute Virtue one time in this many.
 pub const VIRTUE_ODDS: u64 = 4;

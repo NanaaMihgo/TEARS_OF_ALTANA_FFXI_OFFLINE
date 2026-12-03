@@ -110,6 +110,9 @@ mod limbus_actions;
 #[cfg(test)]
 #[path = "authority/limbus_sector_tests.rs"]
 mod limbus_sector_tests;
+/// Monsters' pets that fall or are left behind with their master
+/// (`crate::monster_pets`).
+mod monster_pet_actions;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
@@ -668,6 +671,10 @@ pub struct State {
     /// The field monsters' rises (`crate::field_reraise`); session only,
     /// never saved: an arrival or a restore clears them.
     pub field_rises: crate::field_reraise::Rises,
+    /// The masters' falls not yet answered and the pets left behind
+    /// (`crate::monster_pets`); session only, never saved: an arrival or a
+    /// restore clears them.
+    pub monster_pets: crate::monster_pets::Session,
     /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
     /// only: an arrival or a restore sends them away.
     pub abyssea_nms: crate::abyssea_nms::Session,
@@ -11576,6 +11583,7 @@ impl Authority {
                 sky: Default::default(),
                 sea: Default::default(),
                 field_rises: Default::default(),
+                monster_pets: Default::default(),
                 abyssea_nms: Default::default(),
                 treasure: Default::default(),
                 locus: None,
@@ -15329,6 +15337,8 @@ impl Authority {
             limbus_actions::tick(state);
             // A field monster's rise (`crate::field_reraise`).
             field_reraise_actions::tick(state);
+            // A fallen master's pets (`crate::monster_pets`).
+            monster_pet_actions::tick(state)?;
             // A Moogle Kupo d'Etat's Cardian confrontation.
             amk_actions::tick(state);
             // A Crystalline Prophecy's fights and the Mark of Seed's glow.
@@ -23804,6 +23814,8 @@ impl Authority {
         self.state.sea.arrive();
         // Nor a field monster's rise.
         self.state.field_rises = Default::default();
+        // Nor a master's fall or a pet left behind.
+        self.state.monster_pets = Default::default();
         // Nor Abyssea's.
         self.state.abyssea_nms.arrive();
         // re842: nor an instance battle.
@@ -25568,6 +25580,8 @@ impl Authority {
         sea_actions::arrive(self.state.as_mut());
         // A field monster's rise stays behind (`crate::field_reraise`).
         self.state.as_mut().field_rises = Default::default();
+        // And a master's fall and its pets (`crate::monster_pets`).
+        self.state.as_mut().monster_pets = Default::default();
         // And Abyssea's (`crate::abyssea_nms`).
         abyssea_nm_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
@@ -28751,6 +28765,9 @@ fn award_owned_round(
             );
         }
     }
+    // A master's fall (one that raises it too) is answered for its pets
+    // at the next tick (`crate::monster_pets`).
+    state.monster_pets.fell(npc);
     // A field monster's fall that raises it (`crate::field_reraise`) pays
     // its EXP above and nothing more: no drop, seal or defeat rule.
     if matches!(round.opponent, crate::practice::Opponent::Area(_))

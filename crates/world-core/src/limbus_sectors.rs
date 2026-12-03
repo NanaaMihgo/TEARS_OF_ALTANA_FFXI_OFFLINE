@@ -2260,6 +2260,18 @@ impl Run {
         }
         true
     }
+    /// Monster `id`, if it stands, is gone without a fall's rules and
+    /// without counting for its group (a pet whose master fell,
+    /// `crate::monster_pets`); a reserve member may be called again.
+    /// `true` when it stood.
+    pub fn dismiss(&mut self, id: u32) -> bool {
+        if !self.up(id) {
+            return false;
+        }
+        let k = self.definition().mob_index(id).unwrap();
+        self.defeated |= 1 << k;
+        true
+    }
     /// Group `group`'s members not standing stand again at their places
     /// (a reserve group's call). Their ids.
     fn stand(&mut self, group: u8) -> Vec<u32> {

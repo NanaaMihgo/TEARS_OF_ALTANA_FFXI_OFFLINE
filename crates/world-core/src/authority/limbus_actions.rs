@@ -136,6 +136,17 @@ pub(super) fn up(state: &State, id: u32) -> bool {
     state.limbus_run.is_some_and(|r| r.up(id))
 }
 
+/// Limbus monster `id` is gone from the open run without its rules (a pet
+/// whose master fell, `crate::monster_pets`). `true` when it stood.
+pub(super) fn dismiss(state: &mut State, id: u32) -> bool {
+    let Some(mut run) = state.limbus_run else {
+        return false;
+    };
+    let gone = run.dismiss(id);
+    state.limbus_run = Some(run);
+    gone
+}
+
 /// Whether Limbus monster `id` joins the population unseen: a reserve
 /// member of the open run not standing.
 pub(super) fn reserve(state: &State, id: u32) -> bool {

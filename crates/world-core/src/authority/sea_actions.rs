@@ -711,6 +711,101 @@ mod tests {
         assert_eq!(h.state.sea.called().count(), 0);
     }
 
+    /// Whether monster `id` fights the character.
+    fn fighting(h: &Authority, id: u32) -> bool {
+        h.state.round_for_actor(id).is_some_and(|r| r.active())
+    }
+
+    /// One whole authority tick, the character kept whole.
+    fn step(h: &mut Authority) {
+        let caps = crate::resources::caps(h.state.career);
+        h.state.as_mut().health.hp = caps.hp;
+        h.advance(1. / 60.).unwrap();
+    }
+
+    /// The Garden's Ix'aern rises again (`crate::sea::reraise`): nine falls
+    /// in ten raise him where he fell, 9 seconds later, at full HP, set on
+    /// the character; a rising fall pays its EXP but no drop and he stays
+    /// called; his last fall pays his Deed group and ends his call.
+    #[test]
+    fn the_gardens_ixaern_rises_until_his_last_fall() {
+        let id = sea::IXAERN_DRK;
+        let rule = sea::reraise(id).unwrap();
+        assert_eq!(
+            (rule.times, rule.chance, rule.hp, rule.seconds),
+            (crate::monster_reraise::MAX_TIMES, 90, 100, 9)
+        );
+        assert_eq!(sea::reraise(sea::IXAERN_DRG), None);
+        assert_eq!(sea::reraise(sea::IXAERN_MNK), None);
+        let mut h = host(sea::GARDEN);
+        certain(&mut h);
+        let mut falls = 0u32;
+        while !h.state.sea.animosity(h.state.clock.ticks()) {
+            let state = h.state.as_mut();
+            state.progression.wins = falls;
+            defeated(state, sea::ANIMOSITY_GROUP[falls as usize % 3]);
+            falls += 1;
+            assert!(falls < 200);
+        }
+        assert!(talk(h.state.as_mut(), sea::ALTARS[2].id));
+        h.summon_quest_spawns().unwrap();
+        let deeds =
+            |h: &Authority| held(h, sea::DEED_OF_MODERATION) + held(h, sea::VICE_OF_AVARICE);
+        let (mut rises, mut last) = (0u32, false);
+        for _ in 0..80 {
+            let at = h.state.area_actor_position(id);
+            if !fighting(&h, id) {
+                let state = h.state.as_mut();
+                state.move_battlefield_player(at + Vec3::new(3., 0., 0.), at);
+                assert!(super::super::aggro_actions::admit(state, id, 0));
+            }
+            let state = h.state.as_mut();
+            let mut round = state.practice.unwrap();
+            assert_eq!(round.opponent, crate::practice::Opponent::Area(id));
+            round.enemy_hp = 0;
+            round.finish(crate::practice::Outcome::Won);
+            state.practice = Some(round);
+            state.area_combat.resolve(Some(round));
+            state
+                .area_motion
+                .resolve(state.area.as_deref(), &state.area_combat, Some(round));
+            super::super::award_victory(state).unwrap();
+            assert!(h.state.battle.entries().iter().any(|e| matches!(
+                e.kind,
+                crate::battle::Kind::Won { opponent, .. } if opponent.npc_id() == id
+            )));
+            if !h.state.field_rises.rising(id) {
+                // His last fall: his Deed group, and his call ends.
+                assert_eq!(deeds(&h), 1);
+                assert!(!up(&h.state, id));
+                last = true;
+                break;
+            }
+            // A rising fall: no drop, still called.
+            rises += 1;
+            assert_eq!(deeds(&h), 0);
+            assert!(up(&h.state, id));
+            let mut back = false;
+            for t in 0..rule.delay_ticks() + 60 {
+                step(&mut h);
+                if fighting(&h, id) {
+                    assert!(t + 2 >= rule.delay_ticks(), "risen after {t} ticks");
+                    back = true;
+                    break;
+                }
+            }
+            assert!(back, "Ix'aern rises");
+            let r = h.state.round_for_actor(id).unwrap();
+            assert_eq!(r.enemy_hp, r.max_hp());
+            assert!(h.state.area_actor_position(id).xz().distance(at.xz()) < 1.5);
+            assert!(h.state.quest_spawn_present(id));
+        }
+        assert!(last, "his last fall within 80 falls");
+        assert!(rises > 0, "nine falls in ten raise him");
+        h.settle_sea();
+        assert!(!h.state.quest_spawn_present(id) || !up(&h.state, id));
+    }
+
     #[test]
     fn an_arrival_sends_the_called_monsters_away() {
         let mut h = host(sea::GARDEN);

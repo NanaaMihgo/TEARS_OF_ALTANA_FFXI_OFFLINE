@@ -1,5 +1,7 @@
 //! Field monsters that rise again (`crate::field_reraise`) in the
-//! authority.
+//! authority, and the Sea's called Ix'aern (`crate::sea::reraise`), whose
+//! fall is answered the same way (a rising fall is no Sea defeat: he stays
+//! called).
 //!
 //! A won fight against a field monster with a reraise rule draws whether
 //! the fall raises it ([`fall`]); a rising fall pays the fight's EXP and
@@ -22,12 +24,16 @@ fn roll(state: &State, id: u32) -> u64 {
 /// Field monster `id` fell in a won fight: `true` when the fall raises it
 /// (its rise is then under way, and the fall is no defeat).
 pub(super) fn fall(state: &mut State, id: u32) -> bool {
-    let Some(rule) = crate::field_reraise::rule(id) else {
+    let Some(rule) = crate::field_reraise::rule(id).or_else(|| {
+        // The Sea's called Ix'aern while he stands (`crate::sea::reraise`).
+        crate::sea::reraise(id).filter(|_| super::sea_actions::up(state, id))
+    }) else {
         return false;
     };
     let at = Some(state.area_actor_position(id))
         .filter(|p| p.is_finite())
         .or_else(|| crate::field_spawns::spawn(id).map(|s| s.home))
+        .or_else(|| crate::quest_spawns::spawn(id).map(|s| s.at))
         .unwrap_or(state.player.position);
     let (roll, now) = (roll(state, id), state.clock.ticks());
     state.field_rises.fall(id, rule, roll, now, at)
