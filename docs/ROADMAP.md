@@ -37,7 +37,9 @@ state and gaps: [STATUS.md](STATUS.md).
    shops, and the two Windurst missions inside the Horutoto Ruins.
 3. **Town quests.** A play test of every carried quest first. Then more
    of the original town quests as data (the step list covers talks,
-   examined spots, hand-overs, hand-outs, defeats, arrivals and weather);
+   examined spots, hand-overs, hand-outs, defeats, arrivals and weather),
+   among them more of the quests the reference never scripts (from the
+   client's own events and BG-Wiki facts, as the first eight are);
    the artifact quests still missing (Thief's first, every second and
    third, the advanced jobs'); whether the advanced jobs should be locked
    behind their quests; a trade window; the weapon-skill quests' weapons

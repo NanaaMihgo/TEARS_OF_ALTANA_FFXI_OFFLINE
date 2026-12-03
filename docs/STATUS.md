@@ -368,11 +368,20 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quest log. Not played. The Voracious Resurgence is newer than the
   reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (324 of about
+  them, but few of the original town quests can be played yet (332 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out; ten of Abyssea's twenty carried quests are counted,
-  the other ten cannot be completed yet: see Story). Fourteen are the ones
+  the other ten cannot be completed yet: see Story; the Assault promotion
+  tests are not counted here). Eight of them are quests the reference
+  names but never scripts, carried from the owned client's own events and
+  BG-Wiki facts (`content/lsb/quest-chains.tsv`, "Quests that exist only
+  in the client"): Heaven Cent, Babban Ny Mheillea, All by Myself,
+  Fisherman's Heart, Mithran Delicacies, The Firebloom Tree, The Search for
+  Goldmane and Forest for the Trees, simplified (ENGINE-AUTHORED: Ken's
+  escort, the coin room behind the Iron Door, Rohemolipaud's fight and the
+  waits are left out; the Firebloom Tree's roots and spouts are taken in a
+  fixed order; rewards the engine has no item for are left out). Fourteen are the ones
   where talking to a resident begins the quest and bringing that resident
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade

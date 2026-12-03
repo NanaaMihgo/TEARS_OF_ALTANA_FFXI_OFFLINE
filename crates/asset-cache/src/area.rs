@@ -689,6 +689,149 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 41);
     }
 
+    /// The quests that exist only in the client (`quest-chains.tsv`'s
+    /// section of that name), as (log, id).
+    const CLIENT_QUESTS: [(u8, u16); 8] = [
+        (2, 49),
+        (2, 95),
+        (1, 76),
+        (4, 11),
+        (4, 97),
+        (5, 1),
+        (5, 200),
+        (0, 118),
+    ];
+
+    /// Every point a client-only quest's step examines has its zone's owned
+    /// collision (under the scene's rule) under its spot, at most 2 m above
+    /// it or 3 m below it (The Firebloom Tree's fourth root stands 2.4 m up
+    /// among the tree's roots), within reach of a character on the floor.
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn client_quest_points_stand_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut seen = std::collections::BTreeSet::new();
+        let mut failures = Vec::new();
+        for (log, id) in CLIENT_QUESTS {
+            let chain = world_core::quest_log::chain(log, id).unwrap();
+            for step in &chain.steps {
+                let Some(p) = world_core::quest_log::points()
+                    .iter()
+                    .find(|p| p.zone == step.zone && p.name == step.target)
+                else {
+                    continue;
+                };
+                if !seen.insert(p.id) {
+                    continue;
+                }
+                let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                    root,
+                    &tables
+                        .resolve(formats::ftable::zone_slot(u32::from(p.zone)))
+                        .unwrap(),
+                ))
+                .unwrap();
+                let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+                let scene = world_core::landscapes::VERIFIED
+                    .iter()
+                    .find(|l| l.area == p.zone)
+                    .unwrap()
+                    .scene;
+                let world = world_core::collision::CollisionWorld::new(
+                    mesh.indices
+                        .as_chunks::<3>()
+                        .0
+                        .iter()
+                        .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+                )
+                .for_scene(scene);
+                let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                if !g.is_some_and(|g| (-2.0..=3.0).contains(&(at.y - g.height))) {
+                    failures.push(format!(
+                        "{} {:#010x} at {at}: {:?}",
+                        p.name,
+                        p.id,
+                        g.map(|g| g.height)
+                    ));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+        // The Iron Door, two rootprints, four roots, three spouts, the
+        // Trunk and the Weathered Boat.
+        assert_eq!(seen.len(), 12);
+    }
+
+    /// Every event a client-only quest's step plays at a resident or point
+    /// is joined by that actor's block of the zone's owned event file (so
+    /// the viewer plays it), and an arrival's event is in the zone's file.
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn client_quest_events_are_in_their_owned_blocks() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let script = |file: u16| {
+            formats::event::script::ScriptFile::parse(
+                &std::fs::read(formats::ftable::FileTables::path_for(
+                    root,
+                    &tables
+                        .resolve(formats::event::script_file_id(u32::from(file)) as usize)
+                        .unwrap(),
+                ))
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        let actor_of = |zone: u16, name: &str| {
+            world_core::lsb_npcs::rows()
+                .iter()
+                .find(|r| r.zone == zone && r.name == name)
+                .map(|r| r.id)
+                .or_else(|| {
+                    world_core::quest_log::points()
+                        .iter()
+                        .find(|p| p.zone == zone && p.name == name)
+                        .map(|p| p.id)
+                })
+                .unwrap()
+        };
+        let mut checked = 0;
+        for (log, id) in CLIENT_QUESTS {
+            let chain = world_core::quest_log::chain(log, id).unwrap();
+            for step in &chain.steps {
+                let Some(event) = step.event else {
+                    continue;
+                };
+                let file = script(step.zone);
+                if step.arrive {
+                    assert!(
+                        file.joining(event).next().is_some(),
+                        "{} {event}",
+                        step.zone
+                    );
+                } else {
+                    let actor = actor_of(step.zone, &step.target);
+                    assert!(
+                        file.joining(event).any(|(_, b)| b.actor == actor),
+                        "{}: {} {event}",
+                        chain.name,
+                        step.target
+                    );
+                }
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 35);
+    }
+
     /// Every zone with training regimes (`world_core::regimes`) has a book
     /// that stands on its owned collision (the terrain mesh under the
     /// scene's rule) where the warp-site rule places it, so its pages can be

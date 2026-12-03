@@ -279,11 +279,16 @@ fn weapon_skill_talk(state: &mut State, zone: u16, npc: &str, actor: u32) -> boo
 
 /// The target `name` of `zone`: the next step of a quest of several steps
 /// that happens here is done, its items handed over, its event played.
+/// A quest under way moves on before another begins at the same target
+/// (Quelveuiat begins A Hard Day's Knight and is also a step of The Search
+/// for Goldmane).
 fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
     let now = state.clock.ticks();
     let level = crate::melee_skills::career_level(state.career);
     let minute = (now / crate::clock::TICKS_PER_MINUTE % 1440) as u32;
-    for chain in ql::chains() {
+    let mut order: Vec<&ql::Chain> = ql::chains().iter().collect();
+    order.sort_by_key(|c| state.quest_log.status(c.log, c.id) != ql::Status::Accepted);
+    for chain in order {
         let Some(step) = state.quest_log.next_step(chain, level) else {
             continue;
         };
@@ -1700,7 +1705,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 408);
+        assert_eq!(ql::chains().len(), 416);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is
@@ -1888,5 +1893,256 @@ mod tests {
         assert!(chain_talk(s, 245, "Vola", vola));
         assert_eq!(s.quest_log.status(3, 41), ql::Status::Completed);
         assert!(s.titles.has(163), "Brown Belt");
+    }
+
+    /// A point of `content/lsb/quest-points.tsv` by zone and name.
+    fn point(zone: u16, name: &str) -> u32 {
+        ql::points()
+            .iter()
+            .find(|p| p.zone == zone && p.name == name)
+            .unwrap()
+            .id
+    }
+
+    /// A host of `zone` with one monster `name` (a `fell` step's kind).
+    fn with_monster(zone: u16, id: u32, name: &str) -> Authority {
+        let scene = crate::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == zone)
+            .unwrap()
+            .scene;
+        let actor = crate::area::Actor {
+            id,
+            source_row: id & 0xfff,
+            name: name.into(),
+            home: Vec3::new(8., 0., 8.),
+            radius: 0.3,
+            height: 1.8,
+            role: crate::area::Role::Interactable,
+        };
+        let area = std::sync::Arc::new(
+            crate::area::Definition::new_with_spawn(
+                crate::area::Binding {
+                    scene,
+                    area_ordinal: zone,
+                    entity_slot: 6964,
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                vec![actor],
+                Vec3::new(0., 0., 1.5),
+            )
+            .unwrap(),
+        );
+        Authority::new_area(
+            CollisionWorld::new([
+                [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+                [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+            ]),
+            Vec2::new(0., 1.5),
+            scene,
+            area,
+        )
+        .unwrap()
+    }
+
+    /// Heaven Cent (Windurst 49, client only): Ropunono's offer, an Ahriman
+    /// Lens, a Wight's Rusty Key for the Iron Door's Shelling Piece, then
+    /// the piece for 4,800 gil and Night Sky Navigator.
+    #[test]
+    fn heaven_cent_passes_a_key_and_a_coin_through_the_pouch() {
+        let ropunono = resident(238, "Ropunono");
+        let door = point(198, "Iron Door");
+        let mut h = host(238);
+        let s = &mut h.state;
+        assert!(chain_talk(s, 238, "Ropunono", ropunono));
+        assert_eq!(s.quest_log.status(2, 49), ql::Status::Accepted);
+        assert!(!chain_talk(s, 238, "Ropunono", ropunono), "the lens");
+        assert!(s.craft_give(557, 1));
+        assert!(chain_talk(s, 238, "Ropunono", ropunono));
+        assert_eq!(s.craft_held(557), 0);
+        assert!(!chain_talk(s, 198, "Iron Door", door), "the key");
+        let mut maze = with_monster(198, 0x010c_6010, "Wight");
+        maze.state.quest_log = s.quest_log;
+        maze.state.wallet = s.wallet;
+        defeated(&mut maze.state, 0x010c_6010);
+        assert_eq!(maze.state.quest_log.pouch(543), 1, "Rusty Key");
+        let s = &mut maze.state;
+        assert!(chain_talk(s, 198, "Iron Door", door));
+        assert_eq!((s.quest_log.pouch(543), s.quest_log.pouch(545)), (0, 1));
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 238, "Ropunono", ropunono));
+        assert_eq!(s.quest_log.status(2, 49), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil + 4800);
+        assert!(s.titles.has(131), "Night Sky Navigator");
+    }
+
+    /// Babban Ny Mheillea (Windurst 95, client only): Khoto Rokkorah's
+    /// story, the three Peculiar Rootprints (Rolanberry Fields [S] by
+    /// arrival), her second half and Babban's Traveling Companion.
+    #[test]
+    fn babban_ny_mheillea_follows_three_rootprints() {
+        let khoto = resident(238, "Khoto Rokkorah");
+        let mut h = host(238);
+        assert!(chain_talk(&mut h.state, 238, "Khoto Rokkorah", khoto));
+        let babban = ql::chain(2, 95).unwrap();
+        let mut rolanberry = host(91);
+        rolanberry.state.quest_log = h.state.quest_log;
+        arrive(&mut rolanberry.state);
+        assert_eq!(rolanberry.state.quest_log.steps_done(babban), 2);
+        assert_eq!(
+            rolanberry.state.maw_event.map(|e| (e.0, e.1)),
+            Some((91, 5))
+        );
+        let s = &mut rolanberry.state;
+        assert!(!chain_talk(s, 238, "Khoto Rokkorah", khoto));
+        let gustaberg = point(88, "Peculiar Rootprints");
+        assert!(chain_talk(s, 88, "Peculiar Rootprints", gustaberg));
+        let meriphataud = point(97, "Peculiar Rootprints");
+        assert!(chain_talk(s, 97, "Peculiar Rootprints", meriphataud));
+        assert!(chain_talk(s, 238, "Khoto Rokkorah", khoto));
+        assert_eq!(s.quest_log.status(2, 95), ql::Status::Completed);
+        assert!(s.titles.has(595));
+    }
+
+    /// All by Myself (Bastok 76, client only): Marin's offer, Dangruf Wadi,
+    /// then 1,500 gil and Ken's Escort Award.
+    #[test]
+    fn all_by_myself_is_marins_offer_dangruf_wadi_and_her_thanks() {
+        let marin = resident(235, "Marin");
+        let mut h = host(235);
+        assert!(!chain_talk(&mut h.state, 235, "Marin", marin), "fame 2");
+        h.state.quest_log.add_fame(1, 50);
+        assert!(chain_talk(&mut h.state, 235, "Marin", marin));
+        assert!(!chain_talk(&mut h.state, 235, "Marin", marin), "the wadi");
+        let mut wadi = host(191);
+        wadi.state.quest_log = h.state.quest_log;
+        wadi.state.wallet = h.state.wallet;
+        arrive(&mut wadi.state);
+        let s = &mut wadi.state;
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 235, "Marin", marin));
+        assert_eq!(s.quest_log.status(1, 76), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil + 1500);
+        assert!(s.quest_log.has_key(993), "Ken's Escort Award");
+    }
+
+    /// Fisherman's Heart (Other Areas 11, client only), Mithran Delicacies
+    /// (Other Areas 97) and Forest for the Trees (San d'Oria 118): an offer
+    /// and the goods asked for (a tuna; a siredon and 100 gil; five logs,
+    /// handed back).
+    #[test]
+    fn three_client_quests_take_fish_gil_and_logs() {
+        let mut h = host(249);
+        let s = &mut h.state;
+        let katsunaga = resident(249, "Katsunaga");
+        assert!(!chain_talk(s, 249, "Katsunaga", katsunaga), "fame 2");
+        s.quest_log.add_fame(2, 50);
+        assert!(chain_talk(s, 249, "Katsunaga", katsunaga));
+        assert!(s.fish_give(4480, 1));
+        assert!(chain_talk(s, 249, "Katsunaga", katsunaga));
+        assert_eq!(s.quest_log.status(4, 11), ql::Status::Completed);
+        assert_eq!(s.fish_held(4480), 0);
+
+        let anguenet = resident(2, "Anguenet");
+        let lourdaude = resident(2, "Lourdaude");
+        assert!(chain_talk(s, 2, "Anguenet", anguenet));
+        assert!(!chain_talk(s, 2, "Lourdaude", lourdaude), "the siredon");
+        assert!(s.fish_give(5126, 1));
+        assert!(chain_talk(s, 2, "Lourdaude", lourdaude));
+        assert!(!chain_talk(s, 2, "Lourdaude", lourdaude), "100 gil");
+        assert!(s.wallet.credit(150));
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 2, "Lourdaude", lourdaude));
+        assert_eq!(s.quest_log.status(4, 97), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil - 100);
+
+        let ramua = resident(231, "Ramua");
+        assert!(chain_talk(s, 231, "Ramua", ramua));
+        assert_eq!(s.craft_held(1021), 1, "a hatchet");
+        let logs = [688, 698, 696, 695, 693];
+        for log in &logs[..4] {
+            assert!(s.craft_give(*log, 1));
+        }
+        assert!(!chain_talk(s, 231, "Ramua", ramua), "four of five");
+        assert!(s.craft_give(693, 1));
+        assert!(chain_talk(s, 231, "Ramua", ramua));
+        assert_eq!(s.quest_log.status(0, 118), ql::Status::Completed);
+        assert!(logs.iter().all(|l| s.craft_held(*l) == 1), "handed back");
+    }
+
+    /// The Firebloom Tree (Outlands 1, client only): Soun Abralah, the four
+    /// roots' vines, three Flame Spouts, the blessed root, 5,000 gil.
+    #[test]
+    fn the_firebloom_tree_visits_its_roots_and_the_flame_spouts() {
+        let soun = resident(250, "Soun Abralah");
+        let mut h = host(250);
+        let s = &mut h.state;
+        assert!(!chain_talk(s, 250, "Soun Abralah", soun), "Kazham fame 6");
+        s.quest_log.add_fame(2, u16::MAX);
+        assert!(chain_talk(s, 250, "Soun Abralah", soun));
+        let spout = point(205, "Flame Spout 1");
+        assert!(!chain_talk(s, 205, "Flame Spout 1", spout), "vines first");
+        for n in 1..=4 {
+            let name = format!("Firebloom Tree Root {n}");
+            assert!(chain_talk(s, 123, &name, point(123, &name)), "{name}");
+        }
+        for n in 1..=3 {
+            let name = format!("Flame Spout {n}");
+            assert!(chain_talk(s, 205, &name, point(205, &name)), "{name}");
+        }
+        let root = point(123, "Firebloom Tree Root 4");
+        assert!(chain_talk(s, 123, "Firebloom Tree Root 4", root));
+        assert!(matches!(
+            s.resident_talk.unwrap().show,
+            Show::Event { event: 20, .. }
+        ));
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 250, "Soun Abralah", soun));
+        assert_eq!(s.quest_log.status(5, 1), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil + 5000);
+    }
+
+    /// The Search for Goldmane (Outlands 200, client only): Zoriboh,
+    /// Quelveuiat, Riverne - Site A01 (a vulture's Copper Key for the
+    /// Trunk), Vladinek, the Weathered Boat twice, Zoriboh: 3,000 gil, the
+    /// Deluxe Carbine and Rookie Hero Instructor.
+    #[test]
+    fn the_search_for_goldmane_crosses_five_areas() {
+        let zoriboh = resident(247, "Zoriboh");
+        let quelveuiat = resident(26, "Quelveuiat");
+        let mut h = host(247);
+        assert!(
+            !chain_talk(&mut h.state, 247, "Zoriboh", zoriboh),
+            "after Chasing Dreams"
+        );
+        h.state.quest_log.mark(5, 199, ql::Status::Completed);
+        assert!(chain_talk(&mut h.state, 247, "Zoriboh", zoriboh));
+        assert!(chain_talk(&mut h.state, 26, "Quelveuiat", quelveuiat));
+        assert_eq!(
+            h.state.quest_log.status(4, 64),
+            ql::Status::Available,
+            "Goldmane moves on before A Hard Day's Knight begins"
+        );
+        let mut riverne = with_monster(30, 0x0101_e010, "Riverne Vulture");
+        riverne.state.quest_log = h.state.quest_log;
+        riverne.state.wallet = h.state.wallet.prepare();
+        arrive(&mut riverne.state);
+        assert_eq!(riverne.state.maw_event.map(|e| (e.0, e.1)), Some((30, 40)));
+        defeated(&mut riverne.state, 0x0101_e010);
+        let s = &mut riverne.state;
+        assert_eq!(s.quest_log.pouch(1665), 1, "Copper Key");
+        assert!(chain_talk(s, 30, "Trunk", point(30, "Trunk")));
+        assert_eq!(s.quest_log.pouch(1665), 0);
+        assert!(chain_talk(s, 237, "Vladinek", resident(237, "Vladinek")));
+        let boat = point(4, "Weathered Boat");
+        assert!(chain_talk(s, 4, "Weathered Boat", boat));
+        assert!(chain_talk(s, 4, "Weathered Boat", boat));
+        let gil = s.wallet.gil();
+        assert!(chain_talk(s, 247, "Zoriboh", zoriboh));
+        assert_eq!(s.quest_log.status(5, 200), ql::Status::Completed);
+        assert_eq!(s.wallet.gil(), gil + 3000);
+        assert_eq!(s.craft_held(17274), 1, "Deluxe Carbine");
+        assert!(s.titles.has(372));
     }
 }

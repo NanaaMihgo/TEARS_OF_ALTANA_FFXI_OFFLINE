@@ -31,6 +31,9 @@
 # re806: Leadavox (83), Gebhardt and Roderich (88), Randecque (164) and
 # Turbulent Storm (175, the zone's only row of that name) by owned name.
 # re842: Diordinne (164) and Yeggha Dolashi (258) by owned name.
+# Anguenet and Lourdaude (2) by owned name.
+0100216c	0100216b	Anguenet	owned-name-nearest-index:-1
+0100216d	0100216c	Lourdaude	owned-name-nearest-index:-1
 0100f22c	0100f22b	Cavernous Maw	owned-name-nearest-index:-1
 0101a0b8	0101a0b7	Ombelotte	owned-name-nearest-index:-1
 0101a0b9	0101a0b8	Survival Guide	owned-name-nearest-index:-1

@@ -390,6 +390,25 @@
 # the automaton's name chosen in its last event applied.
 # An item the engine has no item for that one quest rewards and another takes
 # (the Poetic Parchment, 634) is kept in the quest pouch.
+# SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
+#   https://www.bg-wiki.com/ffxi/Heaven_Cent,
+#   https://www.bg-wiki.com/ffxi/Babban_Ny_Mheillea,
+#   https://www.bg-wiki.com/ffxi/All_by_Myself,
+#   https://www.bg-wiki.com/ffxi/Fisherman%27s_Heart,
+#   https://www.bg-wiki.com/ffxi/Mithran_Delicacies,
+#   https://www.bg-wiki.com/ffxi/The_Firebloom_Tree,
+#   https://www.bg-wiki.com/ffxi/The_Search_for_Goldmane,
+#   https://www.bg-wiki.com/ffxi/Forest_for_the_Trees
+# Modified: the eight quests LandSandBoat names (scripts/globals/quests.lua)
+# but never scripts, in the section "Quests that exist only in the client"
+# below. Taken from the wiki: each quest's giver and the order of its places,
+# the items asked for and handed back (counts), the gil, title and fame level
+# asked. Taken from the owned client: every event (the giver's or the
+# object's own block of the zone's event file, run to its end with
+# `event_run`) and every object's entity row. Item, key item and title
+# numbers are LandSandBoat's (sql/item_basic.sql, scripts/enum/key_item.lua,
+# scripts/enum/title.lua). ENGINE-AUTHORED where the pages are vague: see
+# that section.
 # Rows: a `quest` row, then its `step` rows in order. The first step begins the
 # quest and the last completes it.
 #   quest  log  id  name  level  fame(area:level|-)  after(log:id ...|-)  gil
@@ -4343,3 +4362,90 @@ step	50	Abquhbah	5084	-	any
 table	1000
 step	50	Abquhbah	5085	-	any
 table	1000
+# Quests that exist only in the client (BG-WIKI facts, the owned client's
+# events; see the BG-WIKI header above). ENGINE-AUTHORED, besides the rules of
+# every quest here (an event plays and its step counts whatever is answered;
+# no waits or zoning between steps; passing key items are not kept):
+# - Heaven Cent: the Rusty Key (543) drops from a Wight of the Maze of
+#   Shakhrami, the Iron Door takes it and hands over the Shelling Piece (545)
+#   (the wiki's room of coin chests and its directions are left out); both ride
+#   in the quest pouch. The door plays no event (its block joins only the
+#   room's "leave" event).
+# - Babban Ny Mheillea: arriving in Rolanberry Fields [S] stands for its
+#   Peculiar Rootprints (the scene, 5, is joined by the area's story cast, not
+#   by the rootprints' block); the other two rootprints are examined. The bag
+#   of Tree Saplings (1238) is not an item the engine has and is left out.
+# - All by Myself: Ken's escort through Dangruf Wadi (and its level cap) is
+#   left out; arriving in Dangruf Wadi stands for it, and Marin in Bastok
+#   Markets then pays (the Dangruf Wadi cast's blocks hold no events in this
+#   client).
+# - Fisherman's Heart: the report of past catches is not given (the engine
+#   keeps no such count); the quest is its offer and the tuna.
+# - Mithran Delicacies: Promathia mission 5-3's gate is left out; the 100 gil
+#   is handed over (`pay`); the Blackened Siredon (5266) is not an item the
+#   engine has and is left out.
+# - The Firebloom Tree: the four vines are cut in a fixed order, three Flame
+#   Spouts are visited in a fixed order and the fourth root (whose wood scene
+#   is 20) is always the most blessed one; the vines and the wood are not kept.
+# - The Search for Goldmane: it follows Chasing Dreams (5:199), as the owned
+#   scenes show (Zoriboh's 121 ends that quest, his 123 opens this one);
+#   Promathia mission 2-5's gate is left out; arriving in Riverne - Site A01
+#   plays the island's scene (40); the Copper Key (1665)
+#   drops from a Riverne Vulture and rides in the quest pouch; Rohemolipaud's
+#   fight at the Weathered Boat is left out (its scene, 40, then the boat's 37).
+# - Forest for the Trees: the Woodworking Guild sign-up is not asked; the five
+#   logs are handed back after Ramua's count (the wiki: she returns them); the
+#   Trainee Axe (18502) is not an item the engine has and is left out.
+quest	2	49	Heaven Cent	0	-	-	4800	-	0	131	-	-
+step	238	Ropunono	284	-	any
+step	238	Ropunono	288	557x1	any
+fell	198	Wight
+gift	543x1
+step	198	Iron_Door	-	543x1	any
+gift	545x1
+step	238	Ropunono	292	545x1	any
+quest	2	95	Babban Ny Mheillea	0	-	-	0	-	0	595	-	-
+step	238	Khoto_Rokkorah	989	-	any
+arrive	91	5
+step	88	Peculiar_Rootprints	114	-	any
+step	97	Peculiar_Rootprints	105	-	any
+step	238	Khoto_Rokkorah	991	-	any
+quest	1	76	All by Myself	0	1:2	-	1500	-	0	-	-	993
+step	235	Marin	361	-	any
+arrive	191	-
+step	235	Marin	364	-	any
+quest	4	11	Fisherman's Heart	0	2:2	-	0	-	0	-	-	-
+step	249	Katsunaga	192	-	any
+step	249	Katsunaga	193	4480x1	any
+quest	4	97	Mithran Delicacies	0	-	-	0	-	0	-	-	-
+step	2	Anguenet	21	-	any
+step	2	Lourdaude	24	5126x1	any
+step	2	Lourdaude	25	-	any
+pay	100
+quest	5	1	The Firebloom Tree	0	2:6	-	5000	-	0	-	-	-
+step	250	Soun_Abralah	102	-	any
+step	123	Firebloom_Tree_Root_1	13	-	any
+step	123	Firebloom_Tree_Root_2	14	-	any
+step	123	Firebloom_Tree_Root_3	15	-	any
+step	123	Firebloom_Tree_Root_4	16	-	any
+step	205	Flame_Spout_1	11	-	any
+step	205	Flame_Spout_2	12	-	any
+step	205	Flame_Spout_3	13	-	any
+step	123	Firebloom_Tree_Root_4	20	-	any
+step	250	Soun_Abralah	104	-	any
+quest	5	200	The Search for Goldmane	0	-	5:199	3000	-	0	372	17274	-
+step	247	Zoriboh	123	-	any
+step	26	Quelveuiat	396	-	any
+arrive	30	40
+fell	30	Vulture
+gift	1665x1
+step	30	Trunk	41	1665x1	any
+step	237	Vladinek	887	-	any
+step	4	Weathered_Boat	40	-	any
+step	4	Weathered_Boat	37	-	any
+step	247	Zoriboh	128	-	any
+quest	0	118	Forest for the Trees	0	-	-	0	-	0	-	-	-
+step	231	Ramua	856	-	any
+gift	1021x1
+step	231	Ramua	859	688x1 698x1 696x1 695x1 693x1	any
+gift	688x1 698x1 696x1 695x1 693x1

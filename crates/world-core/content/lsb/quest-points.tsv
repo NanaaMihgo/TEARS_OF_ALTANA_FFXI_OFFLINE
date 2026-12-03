@@ -7,6 +7,10 @@
 # Modified: the id column is ENGINE-AUTHORED from the owned client: the entity
 # row of this client that bears the shown name (LandSandBoat's id in the note
 # where it differs).
+# The quests that exist only in the client (quest-chains.tsv) add the Maze of
+# Shakhrami's Iron Door, two Peculiar Rootprints, the four Firebloom Tree Roots
+# and three Flame Spouts (numbered here: LandSandBoat names them alike), the
+# Riverne - Site A01 Trunk and Bibiki Bay's Weathered Boat.
 # Columns: zone  id(hex)  name  shown_name  x  y  z  note
 245	010f5068	_6t2	Door:Merchant's House	-82.220	-7.650	-168.839	LandSandBoat 010f5068
 126	0107e185	Nightflowers	Nightflowers	-264.775	-3.718	28.767	LandSandBoat 0107e18c
@@ -309,3 +313,15 @@
 53	01035050	Totoroon	Totoroon	-13.476	0.000	-24.806	LandSandBoat 01035050
 79	0104f213	qm11	???	195.364	1.296	-616.641	LandSandBoat 0104f243
 68	010442c6	Mushroom_Patch	Mushroom Patch	117.447	36.826	-45.499	LandSandBoat 010442cb
+198	010c6216	Iron_Door	Iron Door	247.735	18.499	-142.267	LandSandBoat 010c6217
+88	01058346	Peculiar_Rootprints	Peculiar Rootprints	-454.000	39.000	-97.000	LandSandBoat 01058347
+97	01061331	Peculiar_Rootprints	Peculiar Rootprints	752.725	-16.175	594.826	LandSandBoat 01061332
+123	0107b22d	Firebloom_Tree_Root_1	Firebloom Tree Root	-102.860	5.500	-90.699	LandSandBoat 0107b22e
+123	0107b22e	Firebloom_Tree_Root_2	Firebloom Tree Root	-97.108	6.500	-107.499	LandSandBoat 0107b22f
+123	0107b22f	Firebloom_Tree_Root_3	Firebloom Tree Root	-90.248	7.400	-102.046	LandSandBoat 0107b230
+123	0107b230	Firebloom_Tree_Root_4	Firebloom Tree Root	-117.016	5.857	-103.580	LandSandBoat 0107b231
+205	010cd134	Flame_Spout_1	Flame Spout	193.967	-0.400	19.492	LandSandBoat 010cd135
+205	010cd135	Flame_Spout_2	Flame Spout	-206.184	-0.700	-59.797	LandSandBoat 010cd136
+205	010cd136	Flame_Spout_3	Flame Spout	-171.395	38.228	60.805	LandSandBoat 010cd137
+30	0101e12a	Trunk	Trunk	162.989	96.257	-876.048	LandSandBoat 0101e12b
+4	01004152	Weathered_Boat	Weathered Boat	-618.845	-2.203	-697.396	LandSandBoat 01004199

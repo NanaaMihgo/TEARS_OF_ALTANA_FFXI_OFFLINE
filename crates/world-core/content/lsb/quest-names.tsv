@@ -11,6 +11,8 @@
 # Abyssites.
 # Abyssea's notorious monsters (world_core::abyssea_nms): the key items the ??? ask for
 # and the key items xi.abyssea.mob gives (scripts/globals/abyssea.lua).
+# The quests that exist only in the client (quest-chains.tsv): the Rusty Key,
+# Shelling Piece and Copper Key they pass along and Ken's Escort Award.
 # Columns: kind(item|key)  id  name
 item	560	Zeruhn Soot
 item	1015	Sand Bat Fang
@@ -400,3 +402,7 @@ key	349	White Card
 key	350	Red Card
 key	351	Black Card
 key	734	Cosmo-Cleanse
+item	543	Rusty Key
+item	545	Shelling Piece
+item	1665	Copper Key
+key	993	Kens Escort Award
