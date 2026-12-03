@@ -73,6 +73,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             // Dynamis's statues and called monsters, while the run stands
             // them.
             Caller::Dynamis => super::dynamis_actions::up(state, id),
+            // Nyzul Isle's floor monsters, while the floor holds them.
+            Caller::Nyzul => super::nyzul_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -220,6 +222,8 @@ impl Authority {
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
                 // Dynamis's beside the ??? that called it, else at its spot.
                 crate::quest_spawns::Caller::Dynamis => super::dynamis_actions::spot(state, s.id),
+                // Nyzul Isle's at their drawn spot.
+                crate::quest_spawns::Caller::Nyzul => super::nyzul_actions::spot(state, s.id),
                 // A monster's pet beside its master (one joining with it:
                 // where its master joins).
                 crate::quest_spawns::Caller::Pet => super::monster_pet_actions::spot(state, s.id)
@@ -251,6 +255,7 @@ impl Authority {
                 || crate::sea::CALLED.contains(&s.id)
                 || s.caller == crate::quest_spawns::Caller::Abyssea
                 || s.caller == crate::quest_spawns::Caller::Dynamis
+                || s.caller == crate::quest_spawns::Caller::Nyzul
                 || s.caller == crate::quest_spawns::Caller::Limbus
                 || s.caller == crate::quest_spawns::Caller::Pet
             {
@@ -592,6 +597,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     // An Assault mission's monster counts for its objective.
     if crate::assault::of(npc).is_some() {
         return super::assault_actions::defeated(state, npc);
+    }
+    // A Nyzul Isle floor's monster counts for its objective.
+    if crate::nyzul::mob(npc).is_some() {
+        return super::nyzul_actions::defeated(state, npc);
     }
     // A Limbus sector's monster counts for its run.
     if crate::limbus_sectors::mob(npc).is_some() {

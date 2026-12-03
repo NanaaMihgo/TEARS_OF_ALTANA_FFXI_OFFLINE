@@ -662,6 +662,8 @@ pub struct SnapshotData {
     pub rov: world_core::rov::Record,
     /// Assault progress (kept beside the save, `crate::assault`).
     pub assault: world_core::assault::Record,
+    /// Nyzul Isle progress (kept beside the save, `crate::nyzul`).
+    pub nyzul: world_core::nyzul::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -5002,6 +5004,7 @@ impl Snapshot {
             asa: Default::default(),
             rov: Default::default(),
             assault: Default::default(),
+            nyzul: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8680,6 +8683,7 @@ pub(crate) mod tests {
             asa: Default::default(),
             rov: Default::default(),
             assault: Default::default(),
+            nyzul: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

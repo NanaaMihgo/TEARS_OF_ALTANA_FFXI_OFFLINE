@@ -83,6 +83,7 @@ fn main() -> Result<(), String> {
         asa: saved.asa,
         rov: saved.rov,
         assault: saved.assault,
+        nyzul: saved.nyzul,
         quest_log: saved.quest_log,
         trust: saved.trust,
         mog_house: saved.mog_house,

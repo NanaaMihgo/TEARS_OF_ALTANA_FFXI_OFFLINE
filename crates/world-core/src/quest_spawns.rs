@@ -51,6 +51,9 @@
 //! Dynamis's statues and called monsters ([`Caller::Dynamis`],
 //! `crate::dynamis_spawns`): the time extensions and refill statues a
 //! visit draws, the lottery monsters, the ??? monsters and the megabosses.
+//!
+//! Nyzul Isle's floor monsters ([`Caller::Nyzul`], `crate::nyzul`): those
+//! the floor under way draws, each at its drawn spot.
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -139,6 +142,9 @@ pub enum Caller {
     /// A Dynamis statue or called monster (`crate::dynamis_spawns`): up
     /// while the visit's run stands it.
     Dynamis,
+    /// A monster of Nyzul Isle's floors (`crate::nyzul`): up while the
+    /// floor under way holds it and it has not fallen.
+    Nyzul,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -316,6 +322,7 @@ pub fn table() -> Result<&'static [Spawn], String> {
             .chain(crate::assault::spawns())
             .chain(crate::limbus_sectors::spawns())
             .chain(crate::dynamis_spawns::spawns())
+            .chain(crate::nyzul::spawns())
         {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)

@@ -42,6 +42,8 @@ pub mod conquest;
 /// Dynamis progress beside the save (`world_core::dynamis`).
 pub mod dynamis;
 pub mod meals;
+/// Nyzul Isle progress beside the save (`world_core::nyzul`).
+pub mod nyzul;
 pub mod openings;
 pub mod population_migration;
 pub mod post75_abilities;
@@ -2932,6 +2934,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         asa: state.asa,
         rov: state.rov,
         assault: state.assault,
+        nyzul: state.nyzul,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3103,6 +3106,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         asa: state.asa,
         rov: state.rov,
         assault: state.assault,
+        nyzul: state.nyzul,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3272,6 +3276,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         asa: snapshot.asa,
         rov: snapshot.rov,
         assault: snapshot.assault,
+        nyzul: snapshot.nyzul,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

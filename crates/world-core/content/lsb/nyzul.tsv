@@ -1,0 +1,1424 @@
+# Tears of Altana Offline: Nyzul Isle Investigation (world_core::nyzul).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/globals/nyzul.lua (xi.nyzul.FloorLayout: each floor layout's
+#     arrival and Rune of Transfer; xi.nyzul.floorCost: the starting floors
+#     and their token cost; xi.nyzul.baseWeapons: each job's Vigil weapon),
+#   scripts/globals/nyzul/floor_generation.lua (layoutSpawnPoints and
+#     lampSpawnPoints: each layout's monster and lamp spots; the boss floors'
+#     two spots; the id ranges of pTableEnemyLeaders, pTableSpecifiedMobs,
+#     pTableEvenFloorRandomNMs, pTableOddFloorRandomNMs and
+#     pTableFloorRandomEntities, expressed here as each monster's `kind` and
+#     `group`),
+#   scripts/zones/Nyzul_Isle/IDs.lua (the first ids of those ranges),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (each
+#     monster's id, name, levels and pool look model; Adamantoise's group
+#     names pool 0, so the look is the pool of that name, 44),
+#   sql/instance_list.sql (instance 7704: the time limit and the start),
+#   sql/npc_list.sql (the Runes of Transfer, the Runic Lamps, the Sorrowful
+#     Sage and the Runic Seal), scripts/globals/teleports.lua (the way out
+#     to the Alzadaal Undersea Ruins), scripts/enum/key_item.lua and
+#     scripts/enum/item.lua (names to numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by a script from those files (no code
+# copied). Server frame: y is down. The owned entity ids (`npc` rows) are
+# the rows of the zones' owned entity-name tables that carry the name: the
+# Rune of Transfer in the entry room sits one below LandSandBoat's id, the
+# Alzadaal Runic Seal is the zone's one owned Runic Seal row, the rest equal
+# LandSandBoat's; the monsters' ids equal LandSandBoat's. The Qiqirn Mine
+# (an enemy leader's mine, never a floor's monster) is left out, and so are
+# one Draugar (0104d041) and one Psycheflayer (0104d05d), whose ids are the
+# Treasures of Aht Urhgan stand-in's field hostiles of Nyzul Isle
+# (world_core::toau_chapter_six); their families keep eleven.
+# Left out and changed where no owned floor bears a spot (asset_cache::area's
+# owned test `nyzul_isle_monsters_and_objects_are_owned_rows_on_owned_floor`):
+# layout 17's point (540, 0, 175.5), 350 m from the rest of its layout (its
+# lamp table has the same spot at z -175.5, which the layout already holds);
+# layout 16's arrival stands at y 0, the owned floor there (LandSandBoat's
+# y is -4.0), ENGINE-AUTHORED.
+# ENGINE-AUTHORED: six monsters whose LandSandBoat levels are 0
+# (Adamantoise, Gem Heister Roorooroon, Stealth Bomber Gagaroon, Quick Draw
+# Sasaroon, Keeper of Halidom, Cargo Crab Colin) take 75; the `rule lamp`
+# seconds (LandSandBoat's ACTIVATE_LAMP_TIME is 6 s and marked
+# unconfirmed; a lone character could not reach three lamps in it).
+# SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
+#   https://www.bg-wiki.com/ffxi/Nyzul_Isle_Investigation
+# Modified: taken from the wiki and checked against LandSandBoat's values:
+# the 30-minute limit, the Sorrowful Sage as the start and the rank asked
+# (Private Second Class), the recommended level 75 (the level the Runic Seal
+# asks, as Assault's), the starting floors and their token costs, the five
+# objectives and the free floor, the two Archaic Gear restrictions, the boss
+# floors (20 and 40: Adamantoise, Behemoth or Fafnir; 60, 80 and 100:
+# Cerberus, Hydra or Khimaira), the tokens (200 a floor and 10 more every
+# five floors, +10 % for the armband holder, paid only on leaving at a Rune
+# of Transfer after a cleared floor), and the floor 100 boss's two Vigil
+# weapons.
+#
+# Rows:
+#   rule <name> <values...>           floor generation and reward numbers
+#   objective <n> <key> <line>        LandSandBoat's objective numbers, the
+#                                     owned line (IDs.lua comments)
+#   entry <zone> <x> <y> <z> <rot>    instance 7704's start
+#   exit <zone> <x> <y> <z> <rot>     the way out (teleports.lua [77])
+#   npc <role> <zone> <id> <name> [x y z]
+#   boss <role> <x> <y> <z>           the boss floors' two spots
+#   weapon <job> <item> <name>        xi.nyzul.baseWeapons
+#   layout <n> <x> <y> <z>            0: the boss floors
+#   cost <group> <floor> <tokens>
+#   point <layout> <x> <y> <z>
+#   lamp <layout> <x> <y> <z>
+#   mob <id> <name> <min> <max> <look> <kind> <group>
+#     kind: rampart, dahak, boss (group: the last floor of its band),
+#     leader, specified (group 1-7), nm-even / nm-odd (band 1-5: floors
+#     1-20, 21-40, ...), family (1-16), gear.
+rule	minutes	30
+rule	level	75
+# A free floor: 1 in 30, once a run (pickSetPoint); its objective is met 9 s
+# after the arrival.
+rule	free	1	30	9
+# Archaic Gears on 5 floors in 30; the penalty kinds (time, tokens, pathos).
+rule	gear	5	30
+# A time penalty takes 1 minute; a token penalty 117 tokens.
+rule	penalty	60	117
+# Each of two tries calls a notorious monster at 20 in 100.
+rule	nm	2	20
+# The Archaic Ramparts: the first at 90 in 100, the second at 20.
+rule	rampart	90	20
+# Dahak on an Eliminate all enemies floor: 20 in 100.
+rule	dahak	20
+# A floor's family: 6 to 12 of its 12.
+rule	enemies	6	12
+# Tokens: 200 a floor, 10 more every 5 floors; the leader's 110 %.
+rule	tokens	200	10	5	110
+# ENGINE-AUTHORED: an activated lamp stays lit 60 s (all at once), the
+# lamps' wait after that 30 s (LandSandBoat's).
+rule	lamp	60	30
+objective	1	leader	Objective: Eliminate enemy leader.
+objective	2	specified-enemies	Objective: Eliminate specified enemies.
+objective	3	lamps	Objective: Activate all lamps.
+objective	4	specified-enemy	Objective: Eliminate specified enemy.
+objective	5	all-enemies	Objective: Eliminate all enemies.
+objective	6	free	-
+entry	77	-20	-4	-20	196
+exit	72	180	0	20	0
+npc	sage	50	010320a3	Sorrowful Sage
+npc	seal	72	0104806a	Runic Seal
+npc	start	77	0104d335	Rune of Transfer	-20	-4	-11
+npc	rune	77	0104d2d2	Rune of Transfer
+npc	rune	77	0104d2d3	Rune of Transfer
+npc	lamp	77	0104d2d4	Runic Lamp
+npc	lamp	77	0104d2d5	Runic Lamp
+npc	lamp	77	0104d2d6	Runic Lamp
+npc	lamp	77	0104d2d7	Runic Lamp
+npc	lamp	77	0104d2d8	Runic Lamp
+boss	rampart	-36	0	-362
+boss	boss	-55	1	-380
+weapon	1	18492	Sturdy Axe
+weapon	2	18753	Burning Fists
+weapon	3	18851	Werebuster
+weapon	4	18589	Mage's Staff
+weapon	5	17742	Vorpal Sword
+weapon	6	18003	Swordbreaker
+weapon	7	17744	Brave Blade
+weapon	8	18944	Death Sickle
+weapon	9	17956	Double Axe
+weapon	10	18034	Dancing Dagger
+weapon	11	18719	Killer Bow
+weapon	12	18443	Windslicer
+weapon	13	18426	Sasuke Katana
+weapon	14	18120	Radiant Lance
+weapon	15	18590	Scepter Staff
+weapon	16	17743	Wightslayer
+weapon	17	18720	Quicksilver
+weapon	18	18754	Inferno Claws
+weapon	19	19102	Main Gauche
+weapon	20	18592	Elder Staff
+layout	0	-20	-0.5	-380
+layout	1	380	-0.5	-500
+layout	2	500	-0.5	-20
+layout	3	500	-0.5	60
+layout	4	500	-0.5	-100
+layout	5	540	-0.5	-140
+layout	6	460	-0.5	-219
+layout	7	420	-0.5	500
+layout	8	60	-0.5	-335
+layout	9	20	-0.5	-500
+layout	10	-95	-0.5	60
+layout	11	100	-0.5	100
+layout	12	-460	-4.0	-180
+layout	13	-304	-0.5	-380
+layout	14	-380	-0.5	-500
+layout	15	-459	-4.0	-540
+layout	16	-465	0	-340
+layout	17	504.5	0.0	-60
+cost	1	1	0
+cost	2	6	500
+cost	3	11	550
+cost	4	16	600
+cost	5	21	650
+cost	6	26	700
+cost	7	31	750
+cost	8	36	800
+cost	9	41	850
+cost	10	46	900
+cost	11	51	1000
+cost	12	56	1100
+cost	13	61	1200
+cost	14	66	1300
+cost	15	71	1400
+cost	16	76	1500
+cost	17	81	1600
+cost	18	86	1700
+cost	19	91	1800
+cost	20	96	1900
+point	1	405.5	0	-512.5
+point	1	406.0	0	-487.0
+point	1	414.5	0	-491.2
+point	1	414.9	0	-504.1
+point	1	424.5	0	-503.9
+point	1	424.5	0	-491.7
+point	1	433.2	0	-486.6
+point	1	433.1	0	-499.1
+point	1	433.8	0	-513.0
+point	1	420.5	0	-513.1
+point	1	420.0	0	-526.6
+point	1	429.0	0	-530.8
+point	1	428.5	0	-548.7
+point	1	420.0	0	-549.1
+point	1	410.9	0	-549.0
+point	1	410.9	0	-540.2
+point	1	420.0	0	-539.6
+point	1	380.4	0	-526.0
+point	1	367.0	0	-526.9
+point	1	375.0	0	-536.0
+point	1	385.3	0	-540.0
+point	1	375.8	0	-544.0
+point	1	366.8	0	-553.5
+point	1	379.1	0	-553.4
+point	1	393.0	0	-554.0
+point	1	393.7	0	-541.0
+point	1	393.5	0	-526.5
+point	1	379.8	0	-566.0
+point	1	380.0	0	-579.8
+point	1	393.3	0	-579.6
+point	1	473.4	0	-593.2
+point	1	473.0	0	-580.0
+point	1	473.4	0	-567.0
+point	1	464.6	0	-575.9
+point	1	459.8	0	-585.0
+point	1	456.0	0	-575.7
+point	1	446.4	0	-566.2
+point	1	446.7	0	-579.6
+point	1	446.4	0	-593.4
+point	1	459.9	0	-594.0
+point	1	433.8	0	-580.1
+point	1	433.5	0	-567.1
+point	1	420.5	0	-566.2
+point	1	406.5	0	-566.7
+point	1	406.5	0	-579.7
+point	1	406.5	0	-593.4
+point	1	415.5	0	-584.3
+point	1	419.9	0	-575.5
+point	1	424.7	0	-584.4
+point	1	433.2	0	-593.2
+point	1	405.5	0	-499.8
+point	2	526.2	0	-33.1
+point	2	526.4	0	-6.5
+point	2	539.5	0	-6.5
+point	2	553.3	0	-6.6
+point	2	553.5	0	-19.9
+point	2	553.4	0	-33.3
+point	2	553.4	0	-33.3
+point	2	544.4	0	-24.6
+point	2	540.1	0	-15.9
+point	2	535.4	0	-24.6
+point	2	566.0	0	-20.0
+point	2	580.0	0	-19.9
+point	2	593.0	0	-20.0
+point	2	473.6	0	-20.1
+point	2	459.1	0	-20.9
+point	2	459.9	0	-6.5
+point	2	460.0	0	5.8
+point	2	473.4	0	6.6
+point	2	446.6	0	6.7
+point	2	446.7	0	19.9
+point	2	446.7	0	33.7
+point	2	459.7	0	33.3
+point	2	473.7	0	33.6
+point	2	464.5	0	24.7
+point	2	455.9	0	20.0
+point	2	464.5	0	15.5
+point	2	428.7	0	20.5
+point	2	412.8	0	20.0
+point	2	407.9	0	8.0
+point	2	393.5	0	-6.5
+point	2	393.6	0	19.4
+point	2	378.0	0	20.0
+point	2	406.4	0	-6.5
+point	2	393.3	0	46.2
+point	2	406.5	0	46.2
+point	2	406.2	0	34.2
+point	2	526.2	0	-20.1
+point	3	500.0	0	90.5
+point	3	509.0	0	90.5
+point	3	509.0	0	99.5
+point	3	509.0	0	109.2
+point	3	500.0	0	109.0
+point	3	491.0	0	109.0
+point	3	491.0	0	99.7
+point	3	491.0	0	91.0
+point	3	473.5	0	100.0
+point	3	460.3	0	98.6
+point	3	460.0	0	86.5
+point	3	460.0	0	73.5
+point	3	446.6	0	73.5
+point	3	473.3	0	73.3
+point	3	473.3	0	60.3
+point	3	473.4	0	46.5
+point	3	459.7	0	46.5
+point	3	446.5	0	46.6
+point	3	455.6	0	55.5
+point	3	464.3	0	59.9
+point	3	455.7	0	64.4
+point	3	525.8	0	60.2
+point	3	526.4	0	46.7
+point	3	526.4	0	73.4
+point	3	535.5	0	64.6
+point	3	539.9	0	56.0
+point	3	544.5	0	64.4
+point	3	553.6	0	73.5
+point	3	553.6	0	59.8
+point	3	553.6	0	46.6
+point	3	540.2	0	46.4
+point	3	566.6	0	60.0
+point	3	580.0	0	59.7
+point	3	580.0	0	46.3
+point	3	500.1	0	32.9
+point	3	500.1	0	25.0
+point	3	500.0	0	6.2
+point	4	500.0	0	-74.5
+point	4	513.6	0	-73.5
+point	4	513.5	0	-60.3
+point	4	513.6	0	-46.9
+point	4	486.5	0	-73.4
+point	4	495.3	0	-64.7
+point	4	504.0	0	-60.1
+point	4	495.6	0	-55.6
+point	4	486.3	0	-46.6
+point	4	499.8	0	-46.9
+point	4	525.8	0	-99.9
+point	4	526.5	0	-113.2
+point	4	526.6	0	-86.4
+point	4	535.5	0	-95.4
+point	4	539.8	0	-103.9
+point	4	544.4	0	-95.7
+point	4	553.5	0	-86.6
+point	4	553.4	0	-99.6
+point	4	553.7	0	-113.3
+point	4	540.3	0	-113.5
+point	4	565.7	0	-99.9
+point	4	575.0	0	-100.1
+point	4	593.0	0	-99.8
+point	4	473.7	0	-100.0
+point	4	461.0	0	-100.8
+point	4	459.8	0	-113.5
+point	4	499.9	0	-127.0
+point	4	499.9	0	-134.9
+point	4	500.0	0	-144.1
+point	4	499.8	0	-154.1
+point	4	500.0	0	-170.8
+point	4	490.9	0	-170.8
+point	4	491.0	0	-179.8
+point	4	490.8	0	-188.5
+point	4	499.9	0	-188.8
+point	4	499.8	0	-180.4
+point	4	509.2	0	-171.1
+point	4	508.7	0	-179.9
+point	4	509.0	0	-189.0
+point	4	525.5	0	-179.9
+point	4	526.5	0	-193.4
+point	4	526.4	0	-166.7
+point	4	539.5	0	-166.7
+point	4	553.3	0	-166.5
+point	4	553.4	0	-179.6
+point	4	553.5	0	-193.2
+point	4	544.7	0	-184.7
+point	4	540.3	0	-175.9
+point	4	535.4	0	-184.7
+point	4	566.4	0	-180.0
+point	4	579.1	0	-179.1
+point	4	580.2	0	-166.6
+point	5	566.2	0	-140.1
+point	5	566.5	0	-153.6
+point	5	566.5	0	-126.3
+point	5	575.4	0	-135.3
+point	5	579.9	0	-144.0
+point	5	584.5	0	-135.7
+point	5	593.4	0	-126.5
+point	5	593.5	0	-140.2
+point	5	593.5	0	-153.6
+point	5	580.0	0	-153.3
+point	5	606.3	0	-140.1
+point	5	617.6	0	-138.0
+point	5	620.0	0	-126.8
+point	5	620.0	0	-113.6
+point	5	606.3	0	-100.0
+point	5	606.4	0	-86.5
+point	5	619.9	0	-86.5
+point	5	633.5	0	-86.5
+point	5	633.5	0	-99.7
+point	5	624.6	0	-104.3
+point	5	615.6	0	-104.5
+point	5	615.7	0	-95.6
+point	5	624.2	0	-95.6
+point	5	606.0	0	-113.7
+point	5	620.1	0	-73.8
+point	5	620.1	0	-64.9
+point	5	620.1	0	-46.9
+point	5	620.0	0	-33.8
+point	5	606.3	0	-33.5
+point	5	606.4	0	-20.0
+point	5	606.5	0	-6.6
+point	5	619.9	0	-6.5
+point	5	633.4	0	-6.3
+point	5	633.5	0	-19.8
+point	5	624.5	0	-24.3
+point	5	615.4	0	-24.3
+point	5	615.4	0	-15.6
+point	5	624.4	0	-15.6
+point	5	620.1	0	6.6
+point	5	617.8	0	17.9
+point	5	606.6	0	19.9
+point	5	593.4	0	20.0
+point	5	593.3	0	6.5
+point	5	593.4	0	33.5
+point	5	579.9	0	33.4
+point	5	566.1	0	33.5
+point	5	566.7	0	19.9
+point	5	566.3	0	6.5
+point	5	575.6	0	15.2
+point	5	580.0	0	24.3
+point	5	584.5	0	15.6
+point	5	553.4	0	20.0
+point	5	553.4	0	6.4
+point	5	540.0	0	6.5
+point	5	526.6	0	6.4
+point	5	526.5	0	20.0
+point	5	526.5	0	33.4
+point	5	540.0	0	33.4
+point	5	553.3	0	33.6
+point	5	544.3	0	24.3
+point	5	535.3	0	24.6
+point	5	535.4	0	15.6
+point	5	544.4	0	15.4
+point	6	460.0	0	-193.5
+point	6	446.3	0	-193.6
+point	6	473.5	0	-193.6
+point	6	473.4	0	-180.0
+point	6	473.6	0	-166.7
+point	6	460.0	0	-166.4
+point	6	446.5	0	-166.5
+point	6	455.5	0	-175.4
+point	6	464.2	0	-179.8
+point	6	455.7	0	-184.5
+point	6	460.1	0	-153.5
+point	6	446.6	0	-153.4
+point	6	473.3	0	-153.4
+point	6	446.5	0	-126.3
+point	6	460.0	0	-126.4
+point	6	473.5	0	-126.6
+point	6	464.6	0	-135.6
+point	6	455.8	0	-140.1
+point	6	464.5	0	-144.7
+point	6	429.0	0	-139.4
+point	6	406.9	0	-139.9
+point	6	406.1	0	-152.1
+point	6	406.5	0	-166.3
+point	6	393.4	0	-165.6
+point	6	393.0	0	-152.3
+point	6	393.6	0	-140.0
+point	6	393.5	0	-127.9
+point	6	393.5	0	-113.9
+point	6	406.4	0	-113.5
+point	6	404.5	0	-126.0
+point	6	378.6	0	-138.9
+point	6	486.2	0	-220.0
+point	6	486.3	0	-206.6
+point	6	500.1	0	-206.5
+point	6	513.5	0	-206.4
+point	6	513.6	0	-219.8
+point	6	513.4	0	-233.8
+point	6	499.9	0	-233.4
+point	6	495.5	0	-224.5
+point	6	495.6	0	-215.6
+point	6	504.3	0	-215.6
+point	6	504.5	0	-224.5
+point	6	446.5	0	-140.2
+point	7	446.2	0	500.0
+point	7	455.5	0	495.5
+point	7	455.6	0	504.4
+point	7	460.0	0	508.8
+point	7	459.9	0	500.0
+point	7	460.1	0	491.2
+point	7	464.0	0	495.6
+point	7	464.3	0	504.3
+point	7	473.5	0	500.0
+point	7	486.2	0	500.1
+point	7	498.0	0	498.0
+point	7	500.1	0	486.4
+point	7	486.2	0	500.1
+point	7	497.9	0	498.0
+point	7	500.1	0	486.4
+point	7	419.9	0	473.9
+point	7	406.5	0	473.6
+point	7	433.4	0	473.7
+point	7	415.4	0	464.6
+point	7	424.1	0	460.1
+point	7	415.5	0	455.6
+point	7	406.5	0	446.4
+point	7	420.1	0	446.4
+point	7	433.7	0	446.5
+point	7	433.4	0	460.0
+point	7	446.2	0	460.0
+point	7	450.9	0	469.0
+point	7	450.9	0	460.1
+point	7	451.1	0	451.2
+point	7	460.0	0	450.9
+point	7	469.1	0	451.0
+point	7	469.0	0	459.9
+point	7	468.8	0	468.9
+point	7	460.1	0	468.9
+point	7	455.6	0	464.4
+point	7	455.5	0	455.4
+point	7	464.4	0	455.2
+point	7	464.7	0	464.4
+point	7	486.6	0	460.0
+point	7	486.5	0	473.5
+point	7	486.4	0	446.6
+point	7	500.0	0	446.6
+point	7	513.5	0	446.6
+point	7	504.5	0	455.4
+point	7	496.2	0	459.9
+point	7	504.4	0	464.3
+point	7	513.5	0	473.6
+point	7	500.0	0	473.4
+point	7	420.2	0	433.7
+point	7	422.0	0	421.9
+point	7	433.2	0	420.2
+point	8	86.4	0	-340.1
+point	8	98.4	0	-342.0
+point	8	100.0	0	-353.4
+point	8	104.0	0	-366.6
+point	8	95.8	0	-366.5
+point	8	104.5	0	-375.6
+point	8	108.8	0	-379.8
+point	8	100.2	0	-380.0
+point	8	90.8	0	-380.1
+point	8	95.3	0	-384.5
+point	8	104.4	0	-384.4
+point	8	102.3	0	-393.5
+point	8	95.7	0	-393.2
+point	8	95.6	0	-375.6
+point	8	100.1	0	-406.6
+point	8	97.8	0	-418.0
+point	8	86.3	0	-420.0
+point	8	60.0	0	-313.2
+point	8	58.0	0	-302.1
+point	8	46.4	0	-300.2
+point	8	33.7	0	-340.1
+point	8	21.8	0	-342.0
+point	8	20.3	0	-353.6
+point	9	20.1	0	-473.9
+point	9	33.3	0	-473.3
+point	9	33.4	0	-460.2
+point	9	33.5	0	-446.5
+point	9	24.4	0	-455.3
+point	9	20.0	0	-464.7
+point	9	15.5	0	-455.4
+point	9	6.8	0	-446.6
+point	9	6.3	0	-460.6
+point	9	-11.0	0	-460.1
+point	9	-11.0	0	-451.1
+point	9	-11.0	0	-468.9
+point	9	-15.4	0	-464.4
+point	9	-15.5	0	-455.5
+point	9	-20.0	0	-450.9
+point	9	-20.2	0	-460.0
+point	9	-20.3	0	-468.6
+point	9	-24.3	0	-464.5
+point	9	-24.8	0	-454.8
+point	9	-28.9	0	-451.3
+point	9	-29.0	0	-460.0
+point	9	-29.2	0	-469.1
+point	9	-60.2	0	-473.7
+point	9	-46.5	0	-460.0
+point	9	-46.5	0	-446.4
+point	9	-46.6	0	-473.7
+point	9	-60.2	0	-446.4
+point	9	-73.6	0	-446.6
+point	9	-64.5	0	-455.6
+point	9	-55.9	0	-459.9
+point	9	-64.8	0	-464.6
+point	9	-73.5	0	-473.4
+point	9	-59.9	0	-486.0
+point	9	-57.9	0	-498.0
+point	9	-46.4	0	-500.0
+point	9	-7.0	0	-503.9
+point	9	-6.9	0	-495.8
+point	9	-15.6	0	-495.7
+point	9	-15.3	0	-504.6
+point	9	-20.2	0	-509.3
+point	9	-20.2	0	-500.0
+point	9	-20.1	0	-491.0
+point	9	-24.7	0	-495.2
+point	9	-24.4	0	-504.7
+point	9	-28.9	0	-500.0
+point	10	-100.0	0	86.5
+point	10	-98.0	0	98.0
+point	10	-86.6	0	99.9
+point	10	-73.4	0	95.8
+point	10	-73.5	0	104.7
+point	10	-64.7	0	113.5
+point	10	-55.7	0	113.5
+point	10	-46.6	0	104.5
+point	10	-46.5	0	95.9
+point	10	-55.5	0	86.5
+point	10	-64.4	0	86.5
+point	10	-64.3	0	95.3
+point	10	-64.3	0	104.2
+point	10	-55.6	0	104.2
+point	10	-55.6	0	95.3
+point	10	-99.9	0	33.8
+point	10	-97.8	0	21.9
+point	10	-86.8	0	20.2
+point	10	-73.1	0	15.0
+point	10	-73.5	0	24.1
+point	10	-64.4	0	33.2
+point	10	-55.7	0	33.5
+point	10	-46.5	0	24.5
+point	10	-47.1	0	15.8
+point	10	-55.2	0	6.7
+point	10	-64.0	0	6.6
+point	10	-64.4	0	15.3
+point	10	-64.7	0	24.2
+point	10	-55.9	0	24.5
+point	10	-55.7	0	15.9
+point	11	100.1	0	73.5
+point	11	86.8	0	73.7
+point	11	113.2	0	73.5
+point	11	104.3	0	64.3
+point	11	96.1	0	59.9
+point	11	104.4	0	55.5
+point	11	113.5	0	46.9
+point	11	100.2	0	46.7
+point	11	86.4	0	47.3
+point	11	86.6	0	59.7
+point	11	74.1	0	104.2
+point	11	65.0	0	113.3
+point	11	56.1	0	113.2
+point	11	47.4	0	105.0
+point	11	46.8	0	96.2
+point	11	55.5	0	86.7
+point	11	64.4	0	86.5
+point	11	60.0	0	90.8
+point	11	68.8	0	100.0
+point	11	60.1	0	73.6
+point	11	46.5	0	73.5
+point	11	73.2	0	73.5
+point	11	73.3	0	59.9
+point	11	73.6	0	46.6
+point	11	60.0	0	46.6
+point	11	46.1	0	46.7
+point	11	55.5	0	55.4
+point	11	64.0	0	59.9
+point	11	55.6	0	64.7
+point	11	55.9	0	34.0
+point	11	63.7	0	34.1
+point	11	47.1	0	25.0
+point	11	46.8	0	15.8
+point	11	56.6	0	7.8
+point	11	63.8	0	6.6
+point	11	73.0	0	15.3
+point	11	73.2	0	24.2
+point	11	64.6	0	24.4
+point	11	68.9	0	20.2
+point	11	69.0	0	29.0
+point	11	86.6	0	20.0
+point	11	97.9	0	21.8
+point	11	99.9	0	33.3
+point	12	-433.4	-4	-175.4
+point	12	-415.5	-4	-193.2
+point	12	-415.3	-4	-167.2
+point	12	-433.7	-4	-220.2
+point	12	-419.9	-2	-220.3
+point	12	-406.8	0	-220.1
+point	12	-393.3	0	-220.1
+point	12	-382.1	0	-221.9
+point	12	-380.1	0	-233.6
+point	12	-384.2	0	-246.1
+point	12	-375.8	0	-246.3
+point	12	-393.4	0	-255.4
+point	12	-393.3	0	-264.1
+point	12	-384.7	0	-273.5
+point	12	-376.0	0	-273.5
+point	12	-367.0	0	-265.2
+point	12	-366.7	0	-255.6
+point	12	-375.4	0	-255.8
+point	12	-384.7	0	-255.5
+point	12	-384.9	0	-264.5
+point	12	-375.4	0	-264.6
+point	12	-353.7	0	-259.8
+point	12	-342.2	0	-262.2
+point	12	-340.0	0	-273.4
+point	12	-344.1	0	-286.1
+point	12	-335.9	0	-286.1
+point	12	-326.9	0	-294.9
+point	12	-326.8	0	-303.7
+point	12	-340.2	0	-300.0
+point	12	-353.1	0	-304.3
+point	12	-353.2	0	-296.0
+point	12	-344.5	0	-295.5
+point	12	-366.3	0	-299.8
+point	12	-366.6	0	-286.7
+point	12	-366.4	0	-313.2
+point	12	-380.0	0	-313.5
+point	12	-393.5	0	-313.6
+point	12	-384.5	0	-304.7
+point	12	-376.2	0	-300.1
+point	12	-384.5	0	-295.3
+point	12	-393.4	0	-286.7
+point	12	-406.7	0	-260.0
+point	12	-419.1	-2	-260.0
+point	12	-433.6	-4	-260.2
+point	12	-446.4	-4	-260.0
+point	12	-446.7	-4	-246.7
+point	12	-455.3	-4	-255.5
+point	12	-460.2	-4	-264.0
+point	12	-464.5	-4	-255.6
+point	12	-473.6	-4	-246.9
+point	12	-473.8	-4	-259.9
+point	12	-473.7	-4	-273.0
+point	12	-460.1	-4	-273.3
+point	12	-460.1	-4	-286.5
+point	12	-460.0	0	-313.6
+point	12	-446.4	-4	-273.2
+point	12	-460.3	-2	-300.3
+point	12	-495.4	-4	-184.3
+point	12	-495.3	-4	-175.5
+point	12	-504.4	-4	-175.9
+point	12	-504.6	-4	-184.5
+point	12	-526.1	-4	-180.1
+point	12	-538.1	-4	-181.9
+point	12	-540.0	-4	-193.1
+point	12	-420.1	-4	-170.8
+point	12	-420.0	-4	-179.8
+point	12	-420.0	-4	-188.7
+point	12	-433.4	-4	-183.9
+point	13	-304.2	0	-353.6
+point	13	-309.1	0	-348.9
+point	13	-300.0	0	-348.9
+point	13	-290.9	0	-348.9
+point	13	-286.5	0	-344.5
+point	13	-286.7	0	-335.9
+point	13	-291.0	0	-330.8
+point	13	-309.1	0	-330.9
+point	13	-273.7	0	-340.0
+point	13	-262.2	0	-342.1
+point	13	-259.9	0	-353.3
+point	13	-264.5	0	-366.5
+point	13	-255.8	0	-366.4
+point	13	-255.7	0	-375.5
+point	13	-264.3	0	-375.6
+point	13	-269.1	0	-380.2
+point	13	-259.7	0	-379.8
+point	13	-250.8	0	-380.1
+point	13	-255.7	0	-384.6
+point	13	-264.4	0	-384.4
+point	13	-264.5	0	-393.0
+point	13	-255.7	0	-393.4
+point	13	-260.1	0	-406.7
+point	13	-262.1	0	-417.8
+point	13	-273.8	0	-419.9
+point	13	-286.1	0	-415.9
+point	13	-286.3	0	-424.3
+point	13	-291.1	0	-428.9
+point	13	-291.0	0	-420.0
+point	13	-290.9	0	-411.0
+point	13	-294.3	0	-406.6
+point	13	-304.4	0	-406.5
+point	13	-309.1	0	-411.5
+point	13	-309.1	0	-429.0
+point	13	-300.1	0	-429.1
+point	13	-300.1	0	-411.1
+point	13	-295.8	0	-353.6
+point	14	-341.9	0	-497.9
+point	14	-340.1	0	-486.3
+point	14	-336.0	0	-473.8
+point	14	-344.1	0	-473.7
+point	14	-330.8	0	-468.9
+point	14	-331.1	0	-459.9
+point	14	-331.0	0	-451.1
+point	14	-339.9	0	-450.9
+point	14	-340.1	0	-459.9
+point	14	-349.2	0	-469.1
+point	14	-353.4	0	-464.4
+point	14	-353.5	0	-455.7
+point	14	-349.0	0	-450.9
+point	14	-349.0	0	-460.1
+point	14	-366.6	0	-473.6
+point	14	-366.6	0	-460.1
+point	14	-366.5	0	-446.4
+point	14	-380.0	0	-446.5
+point	14	-393.4	0	-446.3
+point	14	-384.6	0	-455.6
+point	14	-375.7	0	-460.1
+point	14	-384.5	0	-464.4
+point	14	-393.5	0	-473.2
+point	14	-380.1	0	-473.5
+point	14	-406.6	0	-500.0
+point	14	-419.5	-2	-500.1
+point	14	-433.4	-4	-499.9
+point	14	-446.4	-4	-500.0
+point	14	-446.4	-4	-486.4
+point	14	-446.4	-4	-513.3
+point	14	-455.5	-4	-504.5
+point	14	-460.0	-4	-495.7
+point	14	-464.5	-4	-504.7
+point	14	-473.3	-4	-513.5
+point	14	-473.4	-4	-500.0
+point	14	-473.6	-4	-486.2
+point	14	-460.1	-4	-486.4
+point	14	-460.1	-4	-473.3
+point	14	-460.2	-2	-461.3
+point	14	-460.0	0	-446.3
+point	14	-353.4	0	-500.0
+point	15	-456.1	-4	-566.5
+point	15	-460.0	-4	-571.1
+point	15	-473.2	-4	-575.8
+point	15	-473.4	-4	-584.4
+point	15	-469.2	-4	-579.9
+point	15	-460.0	-4	-579.9
+point	15	-451.0	-4	-579.9
+point	15	-446.8	-4	-575.6
+point	15	-446.5	-4	-584.4
+point	15	-486.4	-4	-575.6
+point	15	-486.5	-4	-584.2
+point	15	-491.2	-4	-589.1
+point	15	-491.0	-4	-580.0
+point	15	-490.9	-4	-571.0
+point	15	-500.0	-4	-571.0
+point	15	-500.2	-4	-580.2
+point	15	-500.0	-4	-588.8
+point	15	-509.0	-4	-588.8
+point	15	-509.2	-4	-579.9
+point	15	-508.9	-4	-571.2
+point	15	-512.9	-4	-574.5
+point	15	-513.6	-4	-584.3
+point	15	-526.7	-4	-580.1
+point	15	-538.1	-4	-577.9
+point	15	-540.1	-4	-566.6
+point	15	-433.6	-4	-584.1
+point	15	-433.7	-4	-575.8
+point	15	-428.9	-4	-570.8
+point	15	-429.0	-4	-580.1
+point	15	-429.2	-4	-588.9
+point	15	-420.1	-4	-589.2
+point	15	-419.9	-4	-580.1
+point	15	-419.9	-4	-571.2
+point	15	-411.0	-4	-571.1
+point	15	-410.9	-4	-580.0
+point	15	-411.1	-4	-589.0
+point	15	-433.8	-4	-540.1
+point	15	-421.3	-2	-539.9
+point	15	-406.3	0	-540.1
+point	15	-393.9	0	-540.0
+point	15	-382.0	0	-538.1
+point	15	-379.9	0	-526.8
+point	15	-464.4	-4	-566.1
+point	16	-464.3	0	-366.5
+point	16	-469.0	0	-370.9
+point	16	-460.1	0	-371.1
+point	16	-451.2	0	-371.1
+point	16	-451.0	0	-380.1
+point	16	-460.0	0	-380.0
+point	16	-469.0	0	-380.1
+point	16	-469.0	0	-388.9
+point	16	-460.1	0	-389.1
+point	16	-450.8	0	-388.9
+point	16	-455.4	0	-393.5
+point	16	-464.3	0	-393.6
+point	16	-473.7	0	-406.4
+point	16	-460.1	0	-406.6
+point	16	-446.5	0	-406.5
+point	16	-455.6	0	-415.5
+point	16	-464.5	0	-419.8
+point	16	-455.3	0	-424.6
+point	16	-446.3	0	-433.6
+point	16	-460.1	0	-433.6
+point	16	-473.4	0	-433.4
+point	16	-473.4	0	-420.0
+point	16	-486.5	0	-340.0
+point	16	-500.4	-2	-340.2
+point	16	-513.7	-4	-340.1
+point	16	-526.6	-4	-335.7
+point	16	-531.0	-4	-331.0
+point	16	-531.1	-4	-340.2
+point	16	-526.5	-4	-344.3
+point	16	-531.2	-4	-349.0
+point	16	-540.2	-4	-349.0
+point	16	-540.1	-4	-340.0
+point	16	-540.0	-4	-331.1
+point	16	-548.8	-4	-331.7
+point	16	-548.9	-4	-340.1
+point	16	-549.1	-4	-349.0
+point	16	-455.6	0	-366.2
+point	17	514	0	-86
+point	17	514	0	-95
+point	17	514	0	-104
+point	17	514	0	-114
+point	17	504	0	-114
+point	17	495	0	-114
+point	17	485	0	-114
+point	17	485	0	-104
+point	17	486	0	-95.5
+point	17	486	0	-86
+point	17	495	0	-86
+point	17	504	0	-86
+point	17	504	0	-95.5
+point	17	504	0	-104.5
+point	17	495	0	-104.5
+point	17	495	0	-95.5
+point	17	500	0	-100
+point	17	500	0	-109
+point	17	491	0	-100
+point	17	500	0	-91
+point	17	509	0	-100
+point	17	473.5	0	-100
+point	17	463.5	0	-98
+point	17	458	0	-98
+point	17	457	0	-104
+point	17	462	0	-102
+point	17	526	0	-104
+point	17	526	0	-113.5
+point	17	535	0	-113.5
+point	17	544	0	-113.5
+point	17	553.5	0	-104.5
+point	17	553.5	0	-95.5
+point	17	553.5	0	-86.5
+point	17	544.5	0	-86
+point	17	544.5	0	-95.5
+point	17	544.5	0	-104.5
+point	17	540	0	-104.5
+point	17	535	0	-104.5
+point	17	535	0	-95.5
+point	17	535	0	-87
+point	17	526	0	-86.5
+point	17	526	0	-95.5
+point	17	566	0	-100
+point	17	575	0	-100
+point	17	584	0	-100
+point	17	593	0	-100
+point	17	500	0	-126
+point	17	500	0	-135
+point	17	500	0	-144
+point	17	500	0	-154
+point	17	500	0	-180
+point	17	500	0	-189
+point	17	500	0	-172
+point	17	508	0	-180
+point	17	492	0	-180
+point	17	495.5	0	-193
+point	17	504	0	-193.5
+point	17	513.5	0	-193.5
+point	17	486.5	0	-193.5
+point	17	495	0	-193.5
+point	17	504	0	-193.5
+point	17	513	0	-193.5
+point	17	513.5	0	-185
+point	17	513.5	0	-176
+point	17	513	0	-166.5
+point	17	505	0	-166.5
+point	17	495	0	-166.5
+point	17	486.5	0	-166.5
+point	17	495	0	-175.5
+point	17	504	0	-175.5
+point	17	526	0	-184
+point	17	526	0	-193.5
+point	17	534	0	-193.5
+point	17	535.5	0	-184.5
+point	17	535.5	0	-175.5
+point	17	544.5	0	-175.5
+point	17	544.5	0	-184.5
+point	17	544.5	0	-193
+point	17	553.5	0	-193.5
+point	17	553.5	0	-184.5
+point	17	553.5	0	-176
+point	17	553.5	0	-166.5
+point	17	544.5	0	-166.5
+point	17	553.5	0	-166.5
+point	17	526.5	0	-166.5
+point	17	526.5	0	-175
+point	17	566.5	0	-180
+point	17	574	0	-180
+point	17	580	0	-174
+point	17	580	0	-166.5
+point	17	582	0	-182
+lamp	1	433.5	0	-486.5
+lamp	1	406.5	0	-553.5
+lamp	1	384.5	0	-540.0
+lamp	1	378.0	0	-582.0
+lamp	1	406.5	0	-593.5
+lamp	1	420.0	0	-575.5
+lamp	1	446.5	0	-566.5
+lamp	1	473.5	0	-593.5
+lamp	1	420.5	0	-540.0
+lamp	2	458.0	0	-22.0
+lamp	2	446.5	0	6.5
+lamp	2	473.5	0	33.5
+lamp	2	393.5	0	20
+lamp	2	540.0	0	-15.5
+lamp	2	553.5	0	-6.5
+lamp	2	593.0	0	-20.0
+lamp	3	486.5	0	113.5
+lamp	3	458.0	0	102.0
+lamp	3	464.5	0	60.0
+lamp	3	446.5	0	46.5
+lamp	3	500.0	0	6.0
+lamp	3	553.5	0	46.5
+lamp	3	540.0	0	55.5
+lamp	3	580.0	0	46.5
+lamp	4	513.5	0	-46.5
+lamp	4	504.5	0	-60.0
+lamp	4	540.0	0	-104.5
+lamp	4	593.0	0	-100.0
+lamp	4	486.5	0	-166.5
+lamp	4	540.0	0	-175.5
+lamp	4	553.5	0	-193.5
+lamp	4	580.0	0	-166.5
+lamp	4	460.0	0	-113.5
+lamp	5	566.5	-0.5	-126
+lamp	5	619	-0.5	-139
+lamp	5	606.5	-0.5	-113.5
+lamp	5	606.5	-1	-6.5
+lamp	5	579.5	-0.5	24.5
+lamp	6	455.5	-0.5	-140
+lamp	6	473.5	-0.5	-153.5
+lamp	6	375	-0.5	-140
+lamp	6	446.5	-0.5	-193.5
+lamp	6	513.5	-0.5	-233.5
+lamp	7	501.5	-0.5	502
+lamp	7	406.5	-0.5	473.5
+lamp	7	420.5	-0.5	420.5
+lamp	7	473.5	-0.5	473.5
+lamp	7	500	-0.5	487
+lamp	8	59	-0.5	-301
+lamp	8	20.5	-0.5	-340
+lamp	8	99.5	-0.5	-340.5
+lamp	8	86.5	-0.5	-366.5
+lamp	8	86.5	-0.5	-420
+lamp	9	-20	-0.5	-500
+lamp	9	20	-0.5	-465
+lamp	9	-6.5	-0.5	-446.5
+lamp	9	-73.5	-0.5	-446.5
+lamp	9	-59.5	-0.5	-500
+lamp	10	-99.5	-0.5	99.5
+lamp	10	-51	-0.5	100
+lamp	10	-99.5	-0.5	20
+lamp	10	-73.5	-0.5	6.5
+lamp	10	-46.5	-0.5	33.5
+lamp	11	86.5	-0.5	73.5
+lamp	11	99.5	-0.5	20.5
+lamp	11	73.5	-0.5	6.5
+lamp	11	46.5	-0.5	46.5
+lamp	11	46.5	-0.5	86.5
+lamp	12	-420	-4	-180
+lamp	12	-539.5	-4	-180.5
+lamp	12	-460	-4	-220
+lamp	12	-380.5	-0.5	-220
+lamp	12	-340.5	-0.5	-260.5
+lamp	13	-260	-0.5	-380
+lamp	13	-273.5	-0.5	-393.5
+lamp	13	-260	-0.5	-340
+lamp	13	-286.5	-0.5	-433.5
+lamp	13	-286.5	-0.5	-366.5
+lamp	14	-406.5	-0.5	-500
+lamp	14	-446.5	-4	-513.5
+lamp	14	-460	-0.5	-446
+lamp	14	-393.5	-0.5	-473.5
+lamp	14	-353.5	-0.5	-473.5
+lamp	15	-460	-4	-580
+lamp	15	-380.5	-0.5	-539.5
+lamp	15	-406.5	-0.5	-540
+lamp	15	-433.5	-4	-566.5
+lamp	15	-513.5	-4	-566.5
+lamp	16	-473.5	-0.5	-353.5
+lamp	16	-486.5	-0.5	-340
+lamp	16	-540	-4	-340
+lamp	16	-446.5	-0.5	-366.5
+lamp	16	-464.5	-0.5	-420
+lamp	17	514	0	-86
+lamp	17	485	0	-114
+lamp	17	500	0	-100
+lamp	17	458	0	-98
+lamp	17	526	0	-113.5
+lamp	17	554	0	-113.5
+lamp	17	553.5	0	-86.5
+lamp	17	540	0	-104.5
+lamp	17	593	0	-100
+lamp	17	500	0	-135
+lamp	17	513	0	-193.5
+lamp	17	486.5	0	-166.5
+lamp	17	526	0	-193.5
+lamp	17	540	0	-175.5
+lamp	17	553.5	0	-193.5
+lamp	17	582	0	-182
+mob	0104d015	Archaic Rampart	75	76	1818	rampart	0
+mob	0104d016	Archaic Rampart	75	76	1818	rampart	0
+mob	0104d0d7	Dahak	66	68	421	dahak	0
+mob	0104d187	Adamantoise	75	75	400	boss	40
+mob	0104d188	Behemoth	80	80	404	boss	40
+mob	0104d189	Fafnir	80	80	783	boss	40
+mob	0104d18a	Khimaira	80	80	1805	boss	100
+mob	0104d18b	Hydra	80	80	1796	boss	100
+mob	0104d18c	Cerberus	80	80	1793	boss	100
+mob	0104d150	Mokke	76	77	1727	leader	0
+mob	0104d151	Mokka	76	77	1727	leader	0
+mob	0104d152	Mokku	76	77	1727	leader	0
+mob	0104d153	Vile Wahdaha	76	77	1776	leader	0
+mob	0104d154	Vile Ineef	76	77	1775	leader	0
+mob	0104d155	Vile Yabeewa	76	77	1775	leader	0
+mob	0104d156	Uriri Samariri	76	77	1813	leader	0
+mob	0104d157	Eriri Samariri	76	77	1813	leader	0
+mob	0104d158	Oriri Samariri	76	77	1813	leader	0
+mob	0104d159	Ginger Custard	76	77	1800	leader	0
+mob	0104d15a	Anise Custard	76	77	1800	leader	0
+mob	0104d15b	Cumin Custard	76	77	1800	leader	0
+mob	0104d15c	Nutmeg Custard	76	77	1800	leader	0
+mob	0104d15d	Mint Custard	76	77	1800	leader	0
+mob	0104d15e	Cinnamon Custard	76	77	1800	leader	0
+mob	0104d15f	Caraway Custard	76	77	1800	leader	0
+mob	0104d160	Vanilla Custard	76	77	1800	leader	0
+mob	0104d161	Gem Heister Roorooroon	75	75	1735	leader	0
+mob	0104d163	Stealth Bomber Gagaroon	75	75	1735	leader	0
+mob	0104d164	Quick Draw Sasaroon	75	75	1735	leader	0
+mob	0104d165	Shielded Chariot	76	77	1824	leader	0
+mob	0104d166	Battledressed Chariot	76	77	1824	leader	0
+mob	0104d167	Long-Gunned Chariot	76	77	1825	leader	0
+mob	0104d168	Long-Horned Chariot	76	77	1823	leader	0
+mob	0104d169	Heraldic Imp	76	77	1726	specified	1
+mob	0104d16a	Heraldic Imp	76	77	1726	specified	1
+mob	0104d16b	Heraldic Imp	76	77	1726	specified	1
+mob	0104d16c	Heraldic Imp	76	77	1726	specified	1
+mob	0104d16d	Heraldic Imp	76	77	1726	specified	1
+mob	0104d16e	Psycheflayer	66	68	1775	specified	2
+mob	0104d16f	Psycheflayer	66	68	1775	specified	2
+mob	0104d170	Psycheflayer	66	68	1775	specified	2
+mob	0104d171	Psycheflayer	66	68	1775	specified	2
+mob	0104d172	Psycheflayer	66	68	1775	specified	2
+mob	0104d173	Poroggo Gent	76	77	2238	specified	3
+mob	0104d174	Poroggo Gent	76	77	2238	specified	3
+mob	0104d175	Poroggo Gent	76	77	2238	specified	3
+mob	0104d176	Poroggo Gent	76	77	2238	specified	3
+mob	0104d177	Poroggo Gent	76	77	2238	specified	3
+mob	0104d178	Ebony Pudding	76	77	1799	specified	4
+mob	0104d179	Ebony Pudding	76	77	1799	specified	4
+mob	0104d17a	Ebony Pudding	76	77	1799	specified	4
+mob	0104d17b	Ebony Pudding	76	77	1799	specified	4
+mob	0104d17c	Ebony Pudding	76	77	1799	specified	4
+mob	0104d17d	Qiqirn Treasure Hunter	76	77	1735	specified	5
+mob	0104d17e	Qiqirn Treasure Hunter	76	77	1735	specified	5
+mob	0104d17f	Qiqirn Archaeologist	76	77	1735	specified	6
+mob	0104d180	Qiqirn Archaeologist	76	77	1735	specified	6
+mob	0104d181	Qiqirn Archaeologist	76	77	1735	specified	6
+mob	0104d182	Racing Chariot	76	77	1821	specified	7
+mob	0104d183	Racing Chariot	76	77	1821	specified	7
+mob	0104d184	Racing Chariot	76	77	1821	specified	7
+mob	0104d185	Racing Chariot	76	77	1821	specified	7
+mob	0104d186	Racing Chariot	76	77	1821	specified	7
+mob	0104d0d8	Bat Eye	75	80	264	nm-even	1
+mob	0104d0d9	Shadow Eye	75	80	264	nm-even	1
+mob	0104d0da	Bomb King	75	80	280	nm-even	1
+mob	0104d0db	Juggler Hecatomb	75	80	483	nm-even	1
+mob	0104d0dc	Smothered Schmidt	75	80	368	nm-even	1
+mob	0104d0dd	Hellion	75	80	320	nm-even	1
+mob	0104d0de	Leaping Lizzy	75	80	328	nm-even	1
+mob	0104d0df	Tom Tit Tat	75	80	300	nm-even	1
+mob	0104d0e0	Jaggedy-Eared Jack	75	80	268	nm-even	1
+mob	0104d0e1	Cactuar Cantautor	75	80	372	nm-odd	1
+mob	0104d0e2	Gargantua	75	80	432	nm-odd	1
+mob	0104d0e3	Gyre-Carlin	75	80	1353	nm-odd	1
+mob	0104d0e4	Asphyxiated Amsel	75	80	368	nm-odd	1
+mob	0104d0e5	Frostmane	75	80	402	nm-odd	1
+mob	0104d0e6	Peallaidh	75	80	341	nm-odd	1
+mob	0104d0e7	Carnero	75	80	340	nm-odd	1
+mob	0104d0e8	Falcatus Aranei	75	80	310	nm-odd	1
+mob	0104d0e9	Emergent Elm	75	80	391	nm-odd	1
+mob	0104d0ea	Old Two-Wings	75	80	256	nm-even	2
+mob	0104d0eb	Aiatar	75	80	318	nm-even	2
+mob	0104d0ec	Intulo	75	80	1349	nm-even	2
+mob	0104d0ed	Orctrap	75	80	1345	nm-even	2
+mob	0104d0ee	Valkurm Emperor	75	80	448	nm-even	2
+mob	0104d0ef	Crushed Krause	75	80	368	nm-even	2
+mob	0104d0f0	Stinging Sophie	75	80	272	nm-even	2
+mob	0104d0f1	Serpopard Ishtar	75	80	332	nm-even	2
+mob	0104d0f2	Western Shadow	75	80	551	nm-even	2
+mob	0104d0f3	Bloodtear Baldurf	75	80	344	nm-odd	2
+mob	0104d0f4	Zizzy Zillah	75	80	289	nm-odd	2
+mob	0104d0f5	Ellyllon	75	80	376	nm-odd	2
+mob	0104d0f6	Mischievous Micholas	75	80	416	nm-odd	2
+mob	0104d0f7	Leech King	75	80	276	nm-odd	2
+mob	0104d0f8	Eastern Shadow	75	80	552	nm-odd	2
+mob	0104d0f9	Nunyenunc	75	80	445	nm-odd	2
+mob	0104d0fa	Helldiver	75	80	445	nm-odd	2
+mob	0104d0fb	Taisaijin	75	80	384	nm-odd	2
+mob	0104d0fc	Fungus Beetle	75	80	408	nm-even	3
+mob	0104d0fd	Friar Rush	75	80	280	nm-even	3
+mob	0104d0fe	Pulverized Pfeffer	75	80	368	nm-even	3
+mob	0104d0ff	Argus	75	80	384	nm-even	3
+mob	0104d100	Bloodpool Vorax	75	80	276	nm-even	3
+mob	0104d101	Nightmare Vase	75	80	412	nm-even	3
+mob	0104d102	Daggerclaw Dracos	75	80	316	nm-even	3
+mob	0104d103	Northern Shadow	75	80	549	nm-even	3
+mob	0104d104	Fraelissa	75	80	388	nm-even	3
+mob	0104d105	Roc	75	80	336	nm-odd	3
+mob	0104d106	Sabotender Bailarin	75	80	372	nm-odd	3
+mob	0104d107	Aquarius	75	80	356	nm-odd	3
+mob	0104d108	Energetic Eruca	75	80	406	nm-odd	3
+mob	0104d109	Spiny Spipi	75	80	396	nm-odd	3
+mob	0104d10a	Trickster Kinetix	75	80	451	nm-odd	3
+mob	0104d10b	Drooling Daisy	75	80	380	nm-odd	3
+mob	0104d10c	Bonnacon	75	80	1357	nm-odd	3
+mob	0104d10d	Taisaijin	75	80	384	nm-odd	3
+mob	0104d10e	Golden Bat	75	80	256	nm-even	4
+mob	0104d10f	Steelfleece Baldarich	75	80	344	nm-even	4
+mob	0104d110	Sabotender Mariachi	70	72	372	nm-even	4
+mob	0104d111	Ungur	75	80	398	nm-even	4
+mob	0104d112	Swamfisk	75	80	348	nm-even	4
+mob	0104d113	Buburimboo	75	80	348	nm-even	4
+mob	0104d114	Keeper of Halidom	75	75	296	nm-even	4
+mob	0104d115	Serket	75	80	284	nm-even	4
+mob	0104d116	Dune Widow	75	80	310	nm-even	4
+mob	0104d117	Odqan	75	80	290	nm-odd	4
+mob	0104d118	Burned Bergmann	75	80	368	nm-odd	4
+mob	0104d119	Tom Tit Tat	75	80	300	nm-odd	4
+mob	0104d11a	Tyrannic Tunnok	75	80	284	nm-odd	4
+mob	0104d11b	Bloodsucker	75	80	276	nm-odd	4
+mob	0104d11c	Tottering Toby	75	80	392	nm-odd	4
+mob	0104d11d	Southern Shadow	75	80	550	nm-odd	4
+mob	0104d11e	Sharp-Eared Ropipi	75	80	269	nm-odd	4
+mob	0104d11f	Taisaijin	75	80	384	nm-odd	4
+mob	0104d120	Panzer Percival	75	80	408	nm-even	5
+mob	0104d121	Vouivre	75	80	398	nm-even	5
+mob	0104d122	Jolly Green	75	80	296	nm-even	5
+mob	0104d123	Tumbling Truffle	75	80	376	nm-even	5
+mob	0104d124	Capricious Cassie	75	80	381	nm-even	5
+mob	0104d125	Amikiri	75	80	284	nm-even	5
+mob	0104d126	Stray Mary	75	80	340	nm-even	5
+mob	0104d127	Sewer Syrup	75	80	292	nm-even	5
+mob	0104d128	Unut	75	80	268	nm-even	5
+mob	0104d129	Simurgh	75	80	336	nm-odd	5
+mob	0104d12a	Pelican	80	81	288	nm-odd	5
+mob	0104d12b	Cargo Crab Colin	75	75	356	nm-odd	5
+mob	0104d12c	Wounded Wurfel	75	80	368	nm-odd	5
+mob	0104d12d	Peg Powler	75	80	352	nm-odd	5
+mob	0104d12e	Tom Tit Tat	75	80	300	nm-odd	5
+mob	0104d12f	Jaded Jody	75	80	382	nm-odd	5
+mob	0104d130	Maighdean Uaine	75	80	392	nm-odd	5
+mob	0104d131	Taisaijin	75	80	384	nm-odd	5
+mob	0104d017	Greatclaw	68	70	356	family	1
+mob	0104d018	Greatclaw	68	70	356	family	1
+mob	0104d019	Greatclaw	68	70	356	family	1
+mob	0104d01a	Greatclaw	68	70	356	family	1
+mob	0104d01b	Greatclaw	68	70	356	family	1
+mob	0104d01c	Greatclaw	68	70	356	family	1
+mob	0104d01d	Stygian Pugil	66	68	348	family	1
+mob	0104d01e	Stygian Pugil	66	68	348	family	1
+mob	0104d01f	Stygian Pugil	66	68	348	family	1
+mob	0104d020	Stygian Pugil	66	68	348	family	1
+mob	0104d021	Kulshedra	70	72	353	family	1
+mob	0104d022	Kulshedra	70	72	353	family	1
+mob	0104d023	Bouncing Ball	66	68	277	family	2
+mob	0104d024	Bouncing Ball	66	68	277	family	2
+mob	0104d025	Bouncing Ball	66	68	277	family	2
+mob	0104d026	Thousand Eyes	66	68	384	family	2
+mob	0104d027	Thousand Eyes	66	68	384	family	2
+mob	0104d028	Thousand Eyes	66	68	384	family	2
+mob	0104d029	Mousse	71	73	292	family	2
+mob	0104d02a	Mousse	71	73	292	family	2
+mob	0104d02b	Mousse	71	73	292	family	2
+mob	0104d02c	Mousse	71	73	292	family	2
+mob	0104d02d	Black Pudding	66	68	1799	family	2
+mob	0104d02e	Black Pudding	66	68	1799	family	2
+mob	0104d02f	Killing Weapon	66	68	451	family	3
+mob	0104d030	Killing Weapon	66	68	451	family	3
+mob	0104d031	Ominous Weapon	66	68	451	family	3
+mob	0104d032	Ominous Weapon	66	68	451	family	3
+mob	0104d033	Magic Flagon	66	68	412	family	3
+mob	0104d034	Magic Flagon	66	68	412	family	3
+mob	0104d035	Friar's Lantern	66	68	280	family	3
+mob	0104d036	Friar's Lantern	66	68	280	family	3
+mob	0104d037	Sweeping Cluster	66	68	291	family	3
+mob	0104d038	Sweeping Cluster	66	68	291	family	3
+mob	0104d039	Friar's Lantern	66	68	280	family	3
+mob	0104d03a	Friar's Lantern	66	68	280	family	3
+mob	0104d03b	Garm	66	68	364	family	4
+mob	0104d03c	Garm	66	68	364	family	4
+mob	0104d03d	Garm	66	68	364	family	4
+mob	0104d03e	Tainted Flesh	66	68	320	family	4
+mob	0104d03f	Tainted Flesh	66	68	320	family	4
+mob	0104d040	Tainted Flesh	66	68	320	family	4
+mob	0104d042	Draugar	67	70	1766	family	4
+mob	0104d043	Draugar	67	70	1766	family	4
+mob	0104d044	Draugar	67	70	1766	family	4
+mob	0104d045	Bhoot	66	68	369	family	4
+mob	0104d046	Bhoot	66	68	369	family	4
+mob	0104d047	Carmine Eruca	66	68	406	family	5
+mob	0104d048	Carmine Eruca	66	68	406	family	5
+mob	0104d049	Carmine Eruca	66	68	406	family	5
+mob	0104d04a	Spinner	66	68	312	family	5
+mob	0104d04b	Spinner	66	68	312	family	5
+mob	0104d04c	Spinner	66	68	312	family	5
+mob	0104d04d	Wamouracampa	66	68	1802	family	5
+mob	0104d04e	Wamouracampa	66	68	1802	family	5
+mob	0104d04f	Wamouracampa	66	68	1802	family	5
+mob	0104d050	Wamouracampa	66	68	1802	family	5
+mob	0104d051	Wamoura	66	68	1808	family	5
+mob	0104d052	Wamoura	66	68	1808	family	5
+mob	0104d053	Imp	66	68	1726	family	6
+mob	0104d054	Imp	66	68	1726	family	6
+mob	0104d055	Imp	66	68	1726	family	6
+mob	0104d056	Imp	66	68	1726	family	6
+mob	0104d057	Imp	66	68	1726	family	6
+mob	0104d058	Imp	66	68	1726	family	6
+mob	0104d059	Imp	66	68	1726	family	6
+mob	0104d05a	Imp	66	68	1726	family	6
+mob	0104d05b	Imp	66	68	1726	family	6
+mob	0104d05c	Imp	66	68	1726	family	6
+mob	0104d05e	Psycheflayer	66	68	1775	family	6
+mob	0104d05f	Puk	67	70	1744	family	7
+mob	0104d060	Puk	67	70	1744	family	7
+mob	0104d061	Puk	67	70	1744	family	7
+mob	0104d062	Puk	67	70	1744	family	7
+mob	0104d063	Puk	67	70	1744	family	7
+mob	0104d064	Puk	67	70	1744	family	7
+mob	0104d065	Puk	67	70	1744	family	7
+mob	0104d066	Puk	67	70	1744	family	7
+mob	0104d067	Puk	67	70	1744	family	7
+mob	0104d068	Puk	67	70	1744	family	7
+mob	0104d069	Wyvern	73	75	398	family	7
+mob	0104d06a	Wyvern	73	75	398	family	7
+mob	0104d06b	Marsh Murre	66	68	445	family	8
+mob	0104d06c	Marsh Murre	66	68	445	family	8
+mob	0104d06d	Marsh Murre	66	68	445	family	8
+mob	0104d06e	Lesser Colibri	66	68	1720	family	8
+mob	0104d06f	Lesser Colibri	66	68	1720	family	8
+mob	0104d070	Lesser Colibri	66	68	1720	family	8
+mob	0104d071	Ziz	66	68	289	family	8
+mob	0104d072	Ziz	66	68	289	family	8
+mob	0104d073	Ziz	66	68	289	family	8
+mob	0104d074	Ziz	66	68	289	family	8
+mob	0104d075	Peryton	66	68	336	family	8
+mob	0104d076	Peryton	66	68	336	family	8
+mob	0104d077	Wild Karakul	66	68	341	family	9
+mob	0104d078	Wild Karakul	66	68	341	family	9
+mob	0104d079	Wild Karakul	66	68	341	family	9
+mob	0104d07a	Wajaom Tiger	66	68	308	family	9
+mob	0104d07b	Wajaom Tiger	66	68	308	family	9
+mob	0104d07c	Wajaom Tiger	66	68	308	family	9
+mob	0104d07d	Manticore	66	68	402	family	9
+mob	0104d07e	Manticore	66	68	402	family	9
+mob	0104d07f	Manticore	66	68	402	family	9
+mob	0104d080	Manticore	66	68	402	family	9
+mob	0104d081	Marid	66	68	1738	family	9
+mob	0104d082	Marid	66	68	1738	family	9
+mob	0104d083	Death Cap	66	68	376	family	10
+mob	0104d084	Death Cap	66	68	376	family	10
+mob	0104d085	Death Cap	66	68	376	family	10
+mob	0104d086	Puktrap	66	68	1345	family	10
+mob	0104d087	Puktrap	66	68	1345	family	10
+mob	0104d088	Puktrap	66	68	1345	family	10
+mob	0104d089	Leshy	66	68	388	family	10
+mob	0104d08a	Leshy	66	68	388	family	10
+mob	0104d08b	Leshy	66	68	388	family	10
+mob	0104d08c	Leshy	66	68	388	family	10
+mob	0104d08d	Ameretat	66	68	382	family	10
+mob	0104d08e	Ameretat	66	68	382	family	10
+mob	0104d08f	Sand Lizard	66	68	328	family	11
+mob	0104d090	Sand Lizard	66	68	328	family	11
+mob	0104d091	Sand Lizard	66	68	328	family	11
+mob	0104d092	Deinonychus	66	68	316	family	11
+mob	0104d093	Deinonychus	66	68	316	family	11
+mob	0104d094	Deinonychus	66	68	316	family	11
+mob	0104d095	Bull Bugard	66	68	1351	family	11
+mob	0104d096	Bull Bugard	66	68	1351	family	11
+mob	0104d097	Bull Bugard	66	68	1351	family	11
+mob	0104d098	Bull Bugard	66	68	1351	family	11
+mob	0104d099	Wivre	66	68	1787	family	11
+mob	0104d09a	Wivre	66	68	1787	family	11
+mob	0104d09b	Bouncing Ball	66	68	277	family	12
+mob	0104d09c	Bouncing Ball	66	68	277	family	12
+mob	0104d09d	Bouncing Ball	66	68	277	family	12
+mob	0104d09e	Bouncing Ball	66	68	277	family	12
+mob	0104d09f	Bouncing Ball	66	68	277	family	12
+mob	0104d0a0	Thousand Eyes	66	68	384	family	12
+mob	0104d0a1	Thousand Eyes	66	68	384	family	12
+mob	0104d0a2	Thousand Eyes	66	68	384	family	12
+mob	0104d0a3	Thousand Eyes	66	68	384	family	12
+mob	0104d0a4	Thousand Eyes	66	68	384	family	12
+mob	0104d0a5	Mousse	71	73	292	family	12
+mob	0104d0a6	Mousse	71	73	292	family	12
+mob	0104d0a7	Peryton	66	68	336	family	13
+mob	0104d0a8	Peryton	66	68	336	family	13
+mob	0104d0a9	Peryton	66	68	336	family	13
+mob	0104d0aa	Peryton	66	68	336	family	13
+mob	0104d0ab	Peryton	66	68	336	family	13
+mob	0104d0ac	Peryton	66	68	336	family	13
+mob	0104d0ad	Peryton	66	68	336	family	13
+mob	0104d0ae	Peryton	66	68	336	family	13
+mob	0104d0af	Peryton	66	68	336	family	13
+mob	0104d0b0	Peryton	66	68	336	family	13
+mob	0104d0b1	Mousse	71	73	292	family	13
+mob	0104d0b2	Mousse	71	73	292	family	13
+mob	0104d0b3	Draugar	67	70	1766	family	14
+mob	0104d0b4	Draugar	67	70	1766	family	14
+mob	0104d0b5	Draugar	67	70	1766	family	14
+mob	0104d0b6	Draugar	67	70	1766	family	14
+mob	0104d0b7	Draugar	67	70	1766	family	14
+mob	0104d0b8	Draugar	67	70	1766	family	14
+mob	0104d0b9	Draugar	67	70	1766	family	14
+mob	0104d0ba	Draugar	67	70	1766	family	14
+mob	0104d0bb	Draugar	67	70	1766	family	14
+mob	0104d0bc	Draugar	67	70	1766	family	14
+mob	0104d0bd	Mousse	71	73	292	family	14
+mob	0104d0be	Mousse	71	73	292	family	14
+mob	0104d0bf	Mousse	71	73	292	family	15
+mob	0104d0c0	Mousse	71	73	292	family	15
+mob	0104d0c1	Mousse	71	73	292	family	15
+mob	0104d0c2	Mousse	71	73	292	family	15
+mob	0104d0c3	Mousse	71	73	292	family	15
+mob	0104d0c4	Mousse	71	73	292	family	15
+mob	0104d0c5	Black Pudding	66	68	1799	family	15
+mob	0104d0c6	Black Pudding	66	68	1799	family	15
+mob	0104d0c7	Black Pudding	66	68	1799	family	15
+mob	0104d0c8	Black Pudding	66	68	1799	family	15
+mob	0104d0c9	Black Pudding	66	68	1799	family	15
+mob	0104d0ca	Black Pudding	66	68	1799	family	15
+mob	0104d0cb	Killing Weapon	66	68	451	family	16
+mob	0104d0cc	Killing Weapon	66	68	451	family	16
+mob	0104d0cd	Killing Weapon	66	68	451	family	16
+mob	0104d0ce	Ominous Weapon	66	68	451	family	16
+mob	0104d0cf	Ominous Weapon	66	68	451	family	16
+mob	0104d0d0	Ominous Weapon	66	68	451	family	16
+mob	0104d0d1	Magic Flagon	66	68	412	family	16
+mob	0104d0d2	Magic Flagon	66	68	412	family	16
+mob	0104d0d3	Magic Flagon	66	68	412	family	16
+mob	0104d0d4	Magic Flagon	66	68	412	family	16
+mob	0104d0d5	Magic Flagon	66	68	412	family	16
+mob	0104d0d6	Magic Flagon	66	68	412	family	16
+mob	0104d134	Archaic Gear	66	68	1819	gear	0
+mob	0104d135	Archaic Gear	66	68	1819	gear	0
+mob	0104d136	Archaic Gear	66	68	1819	gear	0
+mob	0104d137	Archaic Gears	66	68	1820	gear	0
+mob	0104d138	Archaic Gears	66	68	1820	gear	0
+mob	0104d139	Archaic Gears	66	68	1820	gear	0

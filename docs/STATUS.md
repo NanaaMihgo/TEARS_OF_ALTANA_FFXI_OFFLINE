@@ -1638,16 +1638,87 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     enemy force), or more of the wiki's facts than it gives (places of
     monsters LandSandBoat leaves at 0,0,0); Periqia's Seagull Grounded is
     an escort. Their commanders refuse those
-    missions with a battle log line (the tag kept). Nyzul Isle Investigation:
-    LandSandBoat ships it switched off (`NYZUL_ENABLED = false`) and
-    generates every floor by script (`globals/nyzul/floor_generation.lua`:
-    random layouts, objectives, lamps and monster sets), with nothing a
-    table holds; the Sorrowful Sage's orders, the Runic Disk, the floors and
-    the tokens are therefore not served, and the mythic weapons' Unlocking
-    a Myth quests (Zalsuhm in Upper Jeuno), which ask for the job's Nyzul
-    Isle weapon (`xi.nyzul.baseWeapons`: Sturdy Axe and the rest, from the
-    floors' Armoury Crates) equipped and its weapon skill points traded,
-    stay unreachable.
+    missions with a battle log line (the tag kept). Nyzul Isle
+    Investigation (mission 51) is its own module, below.
+
+  Nyzul Isle Investigation (`world_core::nyzul`; LandSandBoat ships it
+  switched off and builds every floor by script: `globals/nyzul.lua`,
+  `globals/nyzul/floor_generation.lua` and `pathos.lua` and the Nyzul Isle
+  instance, rune, lamp and Sorrowful Sage scripts read as a behaviour
+  reference; its layouts, spots, starting floors, monster ranges and Vigil
+  weapons as data, `content/lsb/nyzul.tsv`, with BG-Wiki facts for the
+  time, objectives, boss floors and tokens; the owned client's entity
+  names, ids and events; not played in the viewer):
+  - **Orders and entry.** The Sorrowful Sage (Whitegate, owned event 278;
+    284 below rank 1) gives the Nyzul Isle Assault Orders and map for the
+    Imperial Army ID tag (answer `1 | 51 << 4`); mission 51 is taken in the
+    Assault record, so Rytaal settles it. The Alzadaal Undersea Ruins'
+    Runic Seal (the owned row the Treasures of Aht Urhgan stand-in also
+    uses; it answers a holder of the orders) carries a character of level
+    75 or more to the entry room (instance 7704's start), the orders spent;
+    30 minutes run from there with Assault's warnings.
+  - **Disc and floors.** The entry room's Rune of Transfer issues the
+    Runic Disc (a quest-log key item) to a new user, then plays its floor
+    menu (owned event 94): floor 1, and floor `5 n + 1` once the disc
+    records floor `5 n`, for 0 to 1,900 tokens. Each floor is drawn from
+    the run's seed by `nyzul::generate`: every twentieth a boss floor (an
+    Archaic Rampart and Adamantoise, Behemoth or Fafnir to floor 40,
+    Khimaira, Hydra or Cerberus after); otherwise a free floor (1 in 30,
+    once a run, met 9 s after the arrival) or one of the five objectives
+    (not the last floor's) on one of 17 layouts: eliminate the enemy
+    leader, the specified enemy (the first of the family drawn), the
+    specified enemies (2 to 5 of one of seven groups), all enemies (the
+    gears excepted) or activate all lamps (one to register, three at once,
+    three to five in order), with the Archaic Gears and their rule on 5
+    floors in 30 (avoid discovery: a gear the aggression scan sets on the
+    character takes the penalty; do not destroy: a gear's fall does), the
+    Ramparts, Dahak, up to two notorious monsters of the floor's band and
+    parity and 6 to 12 of one of 16 families, each on its own spot of the
+    layout. The floor's monsters (349 quest monsters, caller Nyzul) join at
+    their spots and the last floor's leave as the character goes up.
+  - **Runes and tokens.** The objective met, the floor's Rune of Transfer
+    (owned event 201) goes up a floor (100 leads to 1) or out: the cleared
+    floors' tokens (200, 10 more every five floors), less 117 for each token
+    penalty, +10 % for the leader, are paid, the disc records the floor
+    reached (at most 100) when the run began within its reach, and the
+    character stands at Alzadaal's way out. Floor 100's boss gives the
+    Runic Key. Time running out or three minutes fallen pays nothing; a
+    character restored in the investigation's rooms without a run is sent
+    out. The disc's floor and the tokens are kept beside the save in a new
+    `.nyzul` sidecar (`world_host::nyzul`, the pattern of `.assault`; no
+    existing record changes; older saves load with none).
+  - **Looks.** 348 floor monsters are drawn with their LandSandBoat look's
+    owned rig (11 new `lsb-model` rows from `monster_models probe`, 24 new
+    event creature rigs, 348 entity rows); Khimaira's look (1805) converts
+    with no export and is drawn with the Hume stand-in.
+  - **ENGINE-AUTHORED.** The party is the character alone (a lamp floor's
+    counts for a party of one; no party-size token rate). The lamps are
+    examined, not their event 3; a lamp lit at once stays lit 60 s
+    (LandSandBoat's unconfirmed 6 s is too short for one character), and in
+    the ordered rule a rightly pressed lamp stays lit for the next round,
+    a wrong one goes out (BG-Wiki's behaviour, not LandSandBoat's reset).
+    A pathos penalty and the rune's left/right menu are shown, not applied
+    (no pathos effects); the transfer plays no cutscene; six monsters whose
+    LandSandBoat level is 0 take 75; layout 16's arrival stands on the owned
+    floor (y 0, LandSandBoat's -4); one spot of layout 17 that has no floor
+    is left out, and so are one Draugar and one Psycheflayer whose ids are
+    the stand-in's Nyzul Isle hostiles.
+  - **Left out.** The Vending Box's temporary items (the engine carries no
+    temporary items) and the Sage's vending preferences; the Armoury Crates
+    and their ??? appraisal items; the Vigil weapons (no engine item: the
+    floor 100 boss's two and the notorious monsters' 20 in 100 are not
+    dropped); the boss floors' armour; Nyzul Isle Uncharted Area Survey
+    (mission 52). Checked with event_run on an events cache baked for
+    Nyzul Isle and Whitegate (`events.zones` now lists 77): the floor menu
+    answers the group (picks 1 then Yes: 1; 2 then Yes: 2), the Rune of
+    Transfer answers 1 (out) and 2 (up), the Sage's 284 plays; his 278
+    stops at the client's level check (the runner is level 1), as the
+    commanders' do. The mythic weapons' Unlocking a Myth quests (Zalsuhm,
+    Upper Jeuno) ask for the job's Vigil weapon equipped and its weapon
+    skill points: they need the twenty Vigil weapons as engine items
+    (`xi.nyzul.baseWeapons`, the table's `weapon` rows) and weapon skill
+    points, and the later mythic steps the Alexandrite and the other
+    materials; none of it is carried.
 
   The Sky's three areas and their field monsters are in
   the catalog, and its five gods can be reached (`world_core::sky`;

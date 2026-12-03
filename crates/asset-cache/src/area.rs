@@ -1285,6 +1285,119 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 40 + 529);
     }
 
+    /// Nyzul Isle Investigation (`world_core::nyzul`): every floor monster
+    /// is the unique owned row of its id under its name; the Sorrowful
+    /// Sage, the Alzadaal Runic Seal, the Runes of Transfer and the Runic
+    /// Lamps are their owned rows; every layout arrival, monster spot, lamp
+    /// spot and boss spot has owned floor within 3 m (the authority's
+    /// placement); Nyzul Isle's actors stay
+    /// within the bound with every floor monster called. Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn nyzul_isle_monsters_and_objects_are_owned_rows_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        use world_core::nyzul as nz;
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let t = nz::tables();
+        let mut wrong = Vec::new();
+        let named = |zone: u16, id: u32, name: &str, wrong: &mut Vec<String>| {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let owned: Vec<_> = names.candidates(id).collect();
+            if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
+                wrong.push(format!("{zone} {id:#010x} {name}"));
+            }
+        };
+        named(50, t.sage, "Sorrowful Sage", &mut wrong);
+        named(72, t.seal, "Runic Seal", &mut wrong);
+        let zone = world_core::landscapes::NYZUL_ISLE;
+        let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+        let names = EntityNames::decode(&bytes).unwrap();
+        let mut rows = 0;
+        let objects = [(t.start.0, "Rune of Transfer")]
+            .into_iter()
+            .chain(t.runes.iter().map(|r| (*r, "Rune of Transfer")))
+            .chain(t.lamps.iter().map(|l| (*l, "Runic Lamp")));
+        for (id, name) in t.mobs.iter().map(|m| (m.id, m.name)).chain(objects) {
+            let owned: Vec<_> = names.candidates(id).collect();
+            if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
+                wrong.push(format!("77 {id:#010x} {name}"));
+            }
+            rows += 1;
+        }
+        assert_eq!(rows, 349 + 8);
+        let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+        let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == zone)
+            .unwrap()
+            .scene;
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        )
+        .for_scene(scene);
+        let floor = |at: glam::Vec3| {
+            world
+                .ground(glam::Vec2::new(at.x, at.z), at.y + 3.)
+                .is_some_and(|g| (g.height - at.y).abs() <= 3.)
+        };
+        let mut spots = 0;
+        let mut check = |what: String, at: [f32; 3], wrong: &mut Vec<String>| {
+            spots += 1;
+            if !floor(nz::engine(at)) {
+                let e = nz::engine(at);
+                let near: Vec<_> = (0..8)
+                    .filter_map(|k| {
+                        let a = k as f32 * std::f32::consts::TAU / 8.;
+                        let p = e + glam::Vec3::new(a.cos() * 3., 0., a.sin() * 3.);
+                        world
+                            .ground(glam::Vec2::new(p.x, p.z), e.y + 20.)
+                            .map(|g| g.height)
+                    })
+                    .collect();
+                wrong.push(format!("{what} {at:?}: no floor (round it: {near:?})"));
+            }
+        };
+        for (n, l) in t.layouts.iter().enumerate() {
+            check(format!("layout {n}"), *l, &mut wrong);
+        }
+        for (n, layout) in t.points.iter().enumerate() {
+            for p in layout {
+                check(format!("layout {} point", n + 1), *p, &mut wrong);
+            }
+        }
+        for (n, layout) in t.lamp_spots.iter().enumerate() {
+            for p in layout {
+                check(format!("layout {} lamp", n + 1), *p, &mut wrong);
+            }
+        }
+        check("boss rampart".into(), t.boss_spots.0, &mut wrong);
+        check("boss".into(), t.boss_spots.1, &mut wrong);
+        check("entry rune".into(), t.start.1, &mut wrong);
+        let entry = t.entry.position;
+        check("entry".into(), [entry.x, -entry.y, entry.z], &mut wrong);
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert_eq!(spots, 18 + 792 + 109 + 4);
+        let all = world_core::field_spawns::zone_spawns(zone).count()
+            + world_core::quest_spawns::zone_spawns(zone).count();
+        assert!(all + 32 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
+    }
+
     /// A Moogle Kupo d'Etat (`world_core::amk`): every speaker and marker is
     /// the unique owned row of its id under its name, and every marker
     /// stands on its zone's owned collision as the authority places it

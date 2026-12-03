@@ -376,3 +376,27 @@ f86cd0f86d1b1f07	698-demon.creature	entity:0108700a	demon-698.creature
 f0acbb442a486367	747-demon.creature	entity:01087080	demon-747.creature
 b26df6a9d6ac2095	380-morbol.creature	entity:01027001	morbol-380.creature
 10ffd558b3119016	1145-diabolos.creature	entity:0102a001	diabolos-1145.creature
+b4c3be671a67dcbb	290-cluster.creature	lsb-model:290	cluster-290.creature
+a22d8969fe034d53	291-cluster.creature	lsb-model:291	cluster-291.creature
+9d837fa242d101f9	312-spider.creature	lsb-model:312	spider-312.creature
+423e3b56e06fceed	381-morbol.creature	lsb-model:381	morbol-381.creature
+3da39419d8ba4962	391-treant.creature	lsb-model:391	treant-391.creature
+ab57a59eea1ee5f3	421-dragon.creature	lsb-model:421	dragon-421.creature
+4d6dd54ce1dcb43f	483-evil_weapon.creature	lsb-model:483	evil_weapon-483.creature
+e095b7e719438e1a	549-shadow.creature	lsb-model:549	shadow-549.creature
+1691b68c7b1d6f87	550-shadow.creature	lsb-model:550	shadow-550.creature
+d9279aa4d6c94b45	1353-diremite.creature	lsb-model:1353	diremite-1353.creature
+02551814af6c2757	1720-colibri.creature	lsb-model:1720	colibri-1720.creature
+8be22d805f8e2b39	1727-imp.creature	lsb-model:1727	imp-1727.creature
+b3ae97552cd87f64	1735-qiqirn.creature	lsb-model:1735	qiqirn-1735.creature
+8f5148b608dd730a	1738-marid.creature	lsb-model:1738	marid-1738.creature
+ef5565e57bc099e9	1766-skeleton.creature	lsb-model:1766	skeleton-1766.creature
+b3da8b1781ab3a38	1776-soulflayer.creature	lsb-model:1776	soulflayer-1776.creature
+716b87fb0be9368f	1800-flan.creature	lsb-model:1800	flan-1800.creature
+72b1b1adbe8100a9	1813-poroggo.creature	lsb-model:1813	poroggo-1813.creature
+7b7255c5cb0cc1d9	1818-gear.creature	lsb-model:1818	gear-1818.creature
+b9efbf6e1a24497d	1821-chariot.creature	lsb-model:1821	chariot-1821.creature
+9c7d8d8d28eb98f8	1823-chariot.creature	lsb-model:1823	chariot-1823.creature
+47da9ec56bf49be1	1824-chariot.creature	lsb-model:1824	chariot-1824.creature
+b6ab1c61462222e0	1825-chariot.creature	lsb-model:1825	chariot-1825.creature
+f6d7eb5b8cc521d8	269-rabbit.creature	Bog Bunny	rabbit-269.creature

@@ -69,6 +69,10 @@ pub enum Otherwise {
     /// Assault (`crate::assault`): Rytaal's tag menu or a commander's
     /// orders and shop menu. Named on the resident channel.
     Assault,
+    /// Nyzul Isle (`crate::nyzul`): the Sorrowful Sage's orders, the entry
+    /// room rune's floor menu or a Rune of Transfer's menu. Named on the
+    /// resident channel.
+    Nyzul,
     /// A chocobo stable renter's menu (`crate::chocobo`): the answer 0
     /// rents (the price paid, the ride begun). Named on the resident
     /// channel.

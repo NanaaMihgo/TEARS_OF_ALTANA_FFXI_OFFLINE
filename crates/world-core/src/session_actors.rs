@@ -343,6 +343,9 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // Release (`crate::assault`; Caedarva Mire's Nareema is
                     // a quest point already, an object there too).
                     || crate::assault::marker(b.area_ordinal, id)
+                    // Nyzul Isle's Runes of Transfer and Runic Lamps
+                    // (`crate::nyzul`).
+                    || crate::nyzul::marker(b.area_ordinal, id)
                     // The Sky's ??? (`crate::sky`).
                     || crate::sky::actor(b.area_ordinal, id)
                     // The Sea's ??? (`crate::sea`).
@@ -889,6 +892,7 @@ mod tests {
                 // A Limbus mimic's disguise, put back at a sector's entry:
                 // an object (`limbus_sectors::actor`) until it wakes.
                 "limbus_actions.rs:place_disguise",
+                "nyzul_actions.rs:place",
                 // Pore is a figure in East; the Outer Gate and six gizmos
                 // are objects. Exact area and population precedence below.
                 "windurst_charge_actions.rs:configure_windurst_charge",

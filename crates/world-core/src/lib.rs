@@ -77,6 +77,8 @@ pub mod monster_regen;
 pub mod monster_reraise;
 pub mod native_owners;
 pub mod native_tp;
+/// Nyzul Isle Investigation: the floors, their objectives and the tokens.
+pub mod nyzul;
 pub mod quest_spawns;
 pub mod reentry;
 /// The Sea's Jailers: their ??? and called monsters.

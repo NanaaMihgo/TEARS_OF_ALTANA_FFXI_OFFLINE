@@ -121,6 +121,9 @@ mod monster_regen_actions;
 #[cfg(test)]
 #[path = "authority/monster_regen_tests.rs"]
 mod monster_regen_tests;
+/// Nyzul Isle Investigation (`crate::nyzul`): the Sorrowful Sage, the
+/// Alzadaal Runic Seal, the floors, their runes and lamps, the tokens.
+mod nyzul_actions;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
@@ -644,6 +647,12 @@ pub struct State {
     /// The Assault mission under way (an entry taken, or the mission
     /// inside); session only, never saved.
     pub assault_run: Option<crate::assault::Run>,
+    /// Nyzul Isle progress: the floor the Runic Disc records and the
+    /// tokens (`crate::nyzul`; kept beside the save, `world_host::nyzul`).
+    pub nyzul: crate::nyzul::Record,
+    /// The Nyzul Isle Investigation under way (an entry taken, or the run
+    /// inside); session only, never saved.
+    pub nyzul_run: Option<crate::nyzul::Run>,
     /// The field Goblin of A Crystalline Prophecy a ??? has called up and
     /// that is not yet defeated (`crate::acp::FIELDS`); session only,
     /// cleared on an arrival and a restore.
@@ -10240,6 +10249,8 @@ pub struct CheckpointData {
     pub rov: crate::rov::Record,
     /// Assault progress (kept beside the save, `world_host::assault`).
     pub assault: crate::assault::Record,
+    /// Nyzul Isle progress (kept beside the save, `world_host::nyzul`).
+    pub nyzul: crate::nyzul::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -10512,6 +10523,8 @@ impl Authority {
         next.state.as_mut().assault_run = previous.assault_run;
         // Its Rune of Release stands at the mission's place.
         assault_actions::arrive(next.state.as_mut());
+        // Nyzul Isle: an entry taken, or the run under way, goes along.
+        next.state.as_mut().nyzul_run = previous.nyzul_run.clone();
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
@@ -11331,6 +11344,8 @@ impl Authority {
             // Assault's Runic Seals, armband givers and Runes of Release
             // (`crate::assault`).
             .chain(assault_actions::markers(&collision, zone))
+            // Nyzul Isle's entry room rune (`crate::nyzul`).
+            .chain(nyzul_actions::markers(&collision, zone))
             // The Sky's ??? (`crate::sky`).
             .chain(sky_actions::markers(&collision, zone))
             // The Sea's ??? (`crate::sea`).
@@ -11595,6 +11610,8 @@ impl Authority {
                 dynamis_run: None,
                 assault: Default::default(),
                 assault_run: None,
+                nyzul: Default::default(),
+                nyzul_run: None,
                 acp_called: None,
                 acp_fight: None,
                 acp_glow: Default::default(),
@@ -15323,6 +15340,8 @@ impl Authority {
         self.settle_abyssea_nms();
         // Dynamis's statues and calls.
         self.settle_dynamis();
+        // Nyzul Isle's floor monsters.
+        self.settle_nyzul();
         // The called monsters' pets join beside their masters.
         self.settle_pets();
         Ok(())
@@ -15349,7 +15368,9 @@ impl Authority {
         while self.accumulator >= 1. / 60. {
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
-            aggro_actions::tick(state);
+            let admitted = aggro_actions::tick(state);
+            // Nyzul Isle: an Archaic Gear that found the character.
+            nyzul_actions::aggro(state, &admitted);
             // re817: the treasure pool claims and loses its items.
             field_drop_actions::tick(state);
             // re817: Dances with Luopans' Locus areas.
@@ -15710,6 +15731,7 @@ impl Authority {
             // Dynamis: the hour, the ejection and Xarcabard's unlock.
             dynamis_actions::tick(state);
             assault_actions::tick(state);
+            nyzul_actions::tick(state);
             state.puppetmaster_auxiliary.tick();
             if state.health.hp == 0 || state.player_action_blocked() {
                 state.kazham.cancel();
@@ -21669,6 +21691,9 @@ impl Authority {
                     // Assault: Rytaal, the commanders, the staging points'
                     // seals and armband givers, the Runes of Release.
                     || assault_actions::talk(state, actor)
+                    // Nyzul Isle: the Sorrowful Sage, the Alzadaal seal,
+                    // the Runes of Transfer and the lamps.
+                    || nyzul_actions::talk(state, actor)
                     // A chocobo stable's renter (`crate::chocobo`).
                     || chocobo_actions::rent(state, actor)
                     // A harvesting, excavation, logging or mining point.
@@ -23657,6 +23682,7 @@ impl Authority {
             asa: self.state.asa,
             rov: self.state.rov,
             assault: self.state.assault,
+            nyzul: self.state.nyzul,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -25146,6 +25172,7 @@ impl Authority {
         checkpoint.asa.validate()?;
         checkpoint.rov.validate()?;
         checkpoint.assault.validate()?;
+        checkpoint.nyzul.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25546,6 +25573,8 @@ impl Authority {
         self.state.rov = checkpoint.rov;
         self.state.assault = checkpoint.assault;
         self.state.assault_run = None;
+        self.state.nyzul = checkpoint.nyzul;
+        self.state.nyzul_run = None;
         self.state.rov_called = None;
         self.state.sky.arrive();
         self.state.sea.arrive();

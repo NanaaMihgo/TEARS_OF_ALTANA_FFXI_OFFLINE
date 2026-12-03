@@ -46,6 +46,7 @@ pub(super) fn answer(
                     | Otherwise::MapVendor
                     | Otherwise::OrbSeller
                     | Otherwise::Assault
+                    | Otherwise::Nyzul
                     | Otherwise::Signet { .. }
                     | Otherwise::ChocoboRental
             ) {
@@ -121,6 +122,11 @@ pub(super) fn answer(
         Otherwise::Assault => {
             if played {
                 super::assault_actions::answer(state, pending.actor, event, option);
+            }
+        }
+        Otherwise::Nyzul => {
+            if played {
+                super::nyzul_actions::answer(state, pending.actor, event, option);
             }
         }
         Otherwise::Signet { before } => {

@@ -980,6 +980,20 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // Nyzul Isle Investigation's way in and out (`crate::nyzul`).
+    for (index, arrival) in crate::nyzul::arrivals() {
+        destinations.push(Destination {
+            key: Key {
+                network: Network::Assault,
+                index,
+            },
+            label: zone_label(arrival.zone),
+            arrival,
+            group: 0,
+            fee: 0,
+            level: 0,
+        });
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,

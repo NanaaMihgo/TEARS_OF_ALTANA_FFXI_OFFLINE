@@ -1367,6 +1367,8 @@ impl Graph {
             // Assault: a staging point's Runic Seal into its instance area,
             // and the Rune of Release back.
             .chain(world_core::assault::reach())
+            // Nyzul Isle: the Alzadaal seal in, a Rune of Transfer out.
+            .chain(world_core::nyzul::reach())
             // The level-99 areas' Confluences, Veridical Confluxes, telepoints
             // and Ethereal Ingress.
             .chain(world_core::level99_areas::reach())
