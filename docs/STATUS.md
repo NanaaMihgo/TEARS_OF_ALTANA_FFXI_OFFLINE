@@ -692,7 +692,25 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Goblin Foreman (its Goblin's Bat), Bhaflau Thickets' Mamool Ja Stabler
   (its Mamool Ja's Raptor) and Den of Rancor's Tonberry Beleaguerer (its
   Tonberry's Elemental), each pet a `pet` quest monster on the ordinary
-  field level profile with LandSandBoat's look. The field
+  field level profile with LandSandBoat's look. Head Wind (Boneyard Gully,
+  5-3 Ulmia's path) is won once Shikaree Z, Y and X have fallen, as
+  LandSandBoat's battlefield script has it: Shikaree Z's Wyvern and
+  Shikaree X's Rabbit, still staged with the battlefield (the area's
+  population is unchanged), stay hidden until their masters call them
+  (Shikaree Z hers as she engages, once; Shikaree X hers as she engages,
+  again 15 seconds after her last call while it is not up, woken afresh),
+  and their falls are recorded nowhere. Records saved under the earlier
+  rule, when the pets had to fall too, load unchanged (the BCF2 layout is
+  the same): one whose three Shikaree had fallen while a pet stood is won
+  at its first tick (`cop_actions::settle_won`), and one with a pet's
+  defeat recorded stays open, its Shikaree still to fall (checked by
+  world-core tests and by world-host tests that write such a save to disk
+  and Continue it). ENGINE-AUTHORED: Head Wind's pets stand where the
+  battlefield stages them, 20 to 25 m from their masters (moving them
+  would change the area's saved population), and a call sets a pet on
+  the character only while the character stands within its home range
+  (16 m); beyond it, the called pet waits standing as any hostile does
+  (LandSandBoat's pets come at their master). The field
   masters the engine places, a generated block of the table
   (`scripts/field-pets.py`, from LandSandBoat's `mob_pets.sql`, spawn
   points, groups, pools and spell lists at a1f2e77d): 373 beastmasters
@@ -741,10 +759,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   arrival, and its master calls nothing. Astral
   Flow's avatars are no pets (LandSandBoat spawns them apart) and are not
   linked. Not carried: Ark Angel MR's other pet (LandSandBoat's script
-  leaves her Mandragora out), Head Wind's Shikaree pets (the battlefield
-  stages Shikaree Z's Wyvern and Shikaree X's Rabbit from its start as
-  opponents that must fall; calling them would change the battlefield's
-  win rule and its saved record), the other Jailers' minions (Jailer of
+  leaves her Mandragora out), the other Jailers' minions (Jailer of
   Love's Qn'xzomit, Qn'hpemde and Ru'phuabo waves), Kirin's gods, 43 of
   the 771 field masters `mob_pets.sql` names among the engine's field
   spawns (34 dragoons LandSandBoat never has call their wyverns, having no

@@ -2,7 +2,8 @@
 //! from Attohwa Chasm into Boneyard Gully through the typed
 //! `promathia_zones::UlmiaPassage` with the ordinary live-exit crossing
 //! (`pending_exit` + `cross_world`), opens Head Wind at the Dark Miasma (a
-//! same-zone fight: the five opponents wake where they stand), saves and
+//! same-zone fight: the three Shikaree wake where they stand, their pets
+//! hidden until their masters call them), saves and
 //! Continues mid-fight exactly (save148 with COP1 branch bits of all three
 //! paths and a BCF2 ledger, journal130), loses it by time and walks back out;
 //! a catalog without the three paths (the r8 shape) refuses the save. The
@@ -302,8 +303,9 @@ fn head_wind_is_walked_into_from_attohwa_and_continues_exactly() {
     for id in foes {
         assert!(!s.npc_visible(id), "hidden until Head Wind opens");
     }
-    // The Dark Miasma opens Head Wind; the five wake where they stand, and
-    // no host passage is issued (a same-zone fight).
+    // The Dark Miasma opens Head Wind; the three Shikaree wake where they
+    // stand (their pets wait hidden for their masters' calls), and no host
+    // passage is issued (a same-zone fight).
     let mut cp = host.checkpoint();
     cp.position = cm::HEAD_WIND_ENTRANCE.home + Vec3::new(0., 0., -1.2);
     host.restore(cp).unwrap();
@@ -313,8 +315,8 @@ fn head_wind_is_walked_into_from_attohwa_and_continues_exactly() {
         host.state().cop_battlefields.active_index(),
         Some(cm::HEAD_WIND_BATTLEFIELD)
     );
-    for id in foes {
-        assert!(host.state().npc_visible(id), "{id:#010x}");
+    for (i, id) in foes.into_iter().enumerate() {
+        assert_eq!(host.state().npc_visible(id), i < 3, "{id:#010x}");
     }
     host.advance(1. / 60.).unwrap();
     assert_eq!(host.pending_exit(), None);
@@ -339,8 +341,8 @@ fn head_wind_is_walked_into_from_attohwa_and_continues_exactly() {
             Host::with_connections(boneyard(), entry.gate(), gully.clone(), graph(&rows));
         host.continue_character(&mut entry).unwrap();
         assert_eq!(host.checkpoint(), saved);
-        for id in foes {
-            assert!(host.state().npc_visible(id));
+        for (i, id) in foes.into_iter().enumerate() {
+            assert_eq!(host.state().npc_visible(id), i < 3, "{id:#010x}");
         }
     }
     // A catalog without the three paths (the r8 shape) refuses that save;

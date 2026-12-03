@@ -33,13 +33,15 @@ use crate::promathia_zones as pz;
 
 const HEAD_WIND: usize = HEAD_WIND_BATTLEFIELD;
 const FLAMES: usize = FLAMES_BATTLEFIELD;
-const SHIKAREE: [u32; 5] = [
+/// Shikaree Z, Y and X: the opponents that must fall.
+const SHIKAREE: [u32; 3] = [
     pz::HEAD_WIND_FOES[0].id,
     pz::HEAD_WIND_FOES[1].id,
     pz::HEAD_WIND_FOES[2].id,
-    pz::HEAD_WIND_FOES[3].id,
-    pz::HEAD_WIND_FOES[4].id,
 ];
+/// Shikaree Z's Wyvern and Shikaree X's Rabbit: their masters' called pets
+/// (`crate::monster_pets`), no condition of the win.
+const PETS: [u32; 2] = [pz::HEAD_WIND_FOES[3].id, pz::HEAD_WIND_FOES[4].id];
 const SNOLL_TZAR: u32 = pz::FLAMES_FOES[0].id;
 
 /// The r9 shape: every chapter, Louverance's path and the other two.
@@ -129,7 +131,8 @@ fn ulmia_talks(h: &mut Authority) {
     step(h, Place::WindurstWalls, ULMIA_YORAN, false);
 }
 
-/// The Dark Miasma opens Head Wind; the five are woken where they stand.
+/// The Dark Miasma opens Head Wind; the three Shikaree are woken where
+/// they stand, their pets hidden until called.
 fn into_head_wind(h: &mut Authority) {
     place(h, Place::Boneyard);
     assert!(pages(h, HEAD_WIND_ENTRANCE.id)[0].contains("Examine it to enter"));
@@ -137,6 +140,9 @@ fn into_head_wind(h: &mut Authority) {
     assert_eq!(h.state.cop_battlefields.active_index(), Some(HEAD_WIND));
     for id in SHIKAREE {
         assert!(h.state.npc_visible(id), "{id:#010x}");
+    }
+    for id in PETS {
+        assert!(!h.state.npc_visible(id), "{id:#010x}");
     }
 }
 
@@ -212,7 +218,7 @@ fn promathia_walkthrough_one_one_to_six_one_louverance_ulmia_then_tenzen() {
     assert_eq!(status(&h), "Chains of Promathia: Three Paths.");
     // The hunters and the Snoll are hidden until their battlefields open.
     place(&mut h, Place::Boneyard);
-    for id in SHIKAREE {
+    for id in SHIKAREE.into_iter().chain(PETS) {
         assert!(!h.state.npc_visible(id));
     }
     place(&mut h, Place::Bearclaw);
@@ -233,18 +239,30 @@ fn promathia_walkthrough_one_one_to_six_one_louverance_ulmia_then_tenzen() {
         .kind
         .line();
     assert!(line.contains("Yoran-Oran"), "{line}");
-    // Head Wind: five real defeats in any order; a cold Continue mid-fight
-    // is exact and keeps the defeats.
+    // Head Wind: the three Shikaree's real defeats in any order win it.
+    // Shikaree Z calls her Wyvern as she engages; its fall is no condition
+    // of the win and records nothing. A cold Continue mid-fight is exact and
+    // keeps the defeats.
     into_head_wind(&mut h);
-    for id in [SHIKAREE[4], SHIKAREE[0]] {
-        fight(&mut h, id);
-        assert!(!h.state.cop_battlefields.won(HEAD_WIND));
-    }
+    fight(&mut h, SHIKAREE[0]);
+    assert!(h.state.npc_visible(PETS[0]), "Shikaree Z called her Wyvern");
+    assert!(!h.state.npc_visible(PETS[1]));
+    // Its defeat bits (BCF2 byte 13) and wins (bytes 14-15).
+    let record = |h: &Authority| {
+        let b = h.state.cop_battlefields.encode().unwrap();
+        (b[8], b[13], b[14], b[15])
+    };
+    let before = record(&h);
+    assert_eq!(before.1, 0b001);
+    fight(&mut h, PETS[0]);
+    assert_eq!(record(&h), before, "a pet's fall records nothing");
+    assert!(!h.state.cop_battlefields.won(HEAD_WIND));
     let mid = h.checkpoint();
     let mut c = cold(&mid, Place::Boneyard);
     assert_eq!(c.checkpoint(), mid);
-    assert!(!c.state.npc_visible(SHIKAREE[4]) && c.state.npc_visible(SHIKAREE[1]));
-    for id in [SHIKAREE[3], SHIKAREE[1], SHIKAREE[2]] {
+    assert!(!c.state.npc_visible(SHIKAREE[0]) && c.state.npc_visible(SHIKAREE[1]));
+    assert!(!c.state.npc_visible(PETS[0]));
+    for id in [SHIKAREE[2], SHIKAREE[1]] {
         fight(&mut c, id);
         fight(&mut h, id);
     }
@@ -252,6 +270,11 @@ fn promathia_walkthrough_one_one_to_six_one_louverance_ulmia_then_tenzen() {
         assert!(x.state.cop_battlefields.won(HEAD_WIND));
         assert_eq!(x.state.cop_battlefields.active(), None);
         assert!(!x.state.cop.has(ULMIA_PATH));
+        // Shikaree X's Rabbit, called as she engaged, left with the
+        // battlefield.
+        for id in PETS {
+            assert!(!x.state.npc_visible(id));
+        }
     }
     assert_eq!(h.state.cop, c.state.cop);
     assert_eq!(field_logs(&h).last(), Some(&(HEAD_WIND as u8, Event::Won)));
@@ -319,19 +342,21 @@ fn three_paths_complete_in_another_order_with_the_flames_win() {
 fn head_wind_and_flames_for_the_dead_are_lost_by_knockout_or_time_and_won_on_retry() {
     let mut h = at_three_paths();
     ulmia_talks(&mut h);
-    // Head Wind: two hunters fall, then a knockout loses it; every opponent
-    // hides and Yoran-Oran's word is kept.
+    // Head Wind: a hunter falls (her Wyvern called, fighting on), then a
+    // knockout loses it; every opponent and pet hides and Yoran-Oran's word
+    // is kept.
     into_head_wind(&mut h);
     fight(&mut h, SHIKAREE[0]);
-    fight(&mut h, SHIKAREE[3]);
+    assert!(h.state.npc_visible(PETS[0]));
     engage(&mut h, SHIKAREE[1]);
     h.state.health.hp = 0;
     h.advance(1. / 60.).unwrap();
     assert_eq!(h.state.cop_battlefields.active(), None);
     assert!(!h.state.cop_battlefields.won(HEAD_WIND));
     assert!(h.state.practice.is_none_or(|r| !r.active()));
-    for id in SHIKAREE {
+    for id in SHIKAREE.into_iter().chain(PETS) {
         assert!(!h.state.npc_visible(id));
+        assert!(h.state.round_for_actor(id).is_none_or(|r| !r.active()));
     }
     assert_eq!(field_logs(&h).last(), Some(&(HEAD_WIND as u8, Event::Fell)));
     assert!(h.state.cop.has(ULMIA_YORAN));
@@ -366,13 +391,14 @@ fn head_wind_and_flames_for_the_dead_are_lost_by_knockout_or_time_and_won_on_ret
         .kind
         .line();
     assert!(line.contains("examine the Dark Miasma"), "{line}");
-    // Opened once more, all five rise again and all must fall.
+    // Opened once more, the three rise again and all must fall; the Wyvern
+    // falls without winning it.
     into_head_wind(&mut h);
-    for id in &SHIKAREE[..4] {
-        fight(&mut h, *id);
-        assert!(!h.state.cop_battlefields.won(HEAD_WIND));
-    }
-    fight(&mut h, SHIKAREE[4]);
+    fight(&mut h, SHIKAREE[0]);
+    fight(&mut h, PETS[0]);
+    fight(&mut h, SHIKAREE[1]);
+    assert!(!h.state.cop_battlefields.won(HEAD_WIND));
+    fight(&mut h, SHIKAREE[2]);
     assert!(h.state.cop_battlefields.won(HEAD_WIND));
     // Flames for the Dead: lost by knockout, then by time, then won.
     rested(&mut h);
@@ -493,7 +519,7 @@ fn each_path_opens_only_in_order() {
     assert!(!h.state.npc_visible(SNOLL_TZAR));
     super::cop_actions::defeat(&mut h.state, SNOLL_TZAR).unwrap();
     place(&mut h, Place::Boneyard);
-    for id in SHIKAREE {
+    for id in SHIKAREE.into_iter().chain(PETS) {
         assert!(!h.state.npc_visible(id));
         super::cop_actions::defeat(&mut h.state, id).unwrap();
     }
@@ -528,7 +554,7 @@ fn three_paths_need_the_policy_the_r9_catalog_and_agreeing_records() {
     place(&mut off, Place::Boneyard);
     assert!(pages(&off, HEAD_WIND_ENTRANCE.id).is_empty());
     examine(&mut off);
-    for id in SHIKAREE {
+    for id in SHIKAREE.into_iter().chain(PETS) {
         assert!(!off.state.npc_visible(id));
     }
     assert_eq!(off.state.cop.branches(), 0);
@@ -665,4 +691,61 @@ fn three_paths_need_the_policy_the_r9_catalog_and_agreeing_records() {
         .battlefield(i));
         assert!(Reach::ALL.battlefield(i));
     }
+}
+
+/// Records saved while Head Wind's pets were opponents that had to fall
+/// (before they were called pets) load unchanged: one with its three
+/// Shikaree down and a pet standing is won at the first tick, as the last
+/// Shikaree's fall wins it now; one with a pet's defeat recorded stays open
+/// and needs only its Shikaree.
+#[test]
+fn head_wind_records_from_before_its_pets_were_called_load_and_settle() {
+    let mut h = at_three_paths();
+    ulmia_talks(&mut h);
+    into_head_wind(&mut h);
+    let open = h.checkpoint();
+    let legacy = |mask: u8| {
+        let mut cp = open.clone();
+        let mut bytes = cp.cop_battlefields.encode().unwrap();
+        assert_eq!(&bytes[..8], b"FFXIBCF2");
+        bytes[13] = mask;
+        cp.cop_battlefields = crate::battlefield::Ledger::decode(&bytes).unwrap();
+        cp
+    };
+    // The three Shikaree down, both pets standing (bits 3 and 4 clear).
+    let settled = legacy(0b00111);
+    let mut c = cold(&settled, Place::Boneyard);
+    assert_eq!(c.checkpoint(), settled, "it loads unchanged");
+    assert!(c.state.cop_battlefields.settled());
+    rested(&mut c);
+    c.advance(1. / 60. + 1e-4).unwrap();
+    assert!(c.state.cop_battlefields.won(HEAD_WIND));
+    assert_eq!(c.state.cop_battlefields.active(), None);
+    assert_eq!(field_logs(&c).last(), Some(&(HEAD_WIND as u8, Event::Won)));
+    assert!(!c.state.cop.has(ULMIA_PATH));
+    assert_eq!(c.state.cop.completed(), THREE_PATHS);
+    for id in SHIKAREE.into_iter().chain(PETS) {
+        assert!(!c.state.npc_visible(id));
+    }
+    // The won record Continues exactly; Flames for the Dead opens after it.
+    let won = c.checkpoint();
+    assert_eq!(cold(&won, Place::Boneyard).checkpoint(), won);
+    into_flames(&mut c);
+    // Shikaree Z and her Wyvern down: open, Shikaree Y and X to fall.
+    let partial = legacy(0b01001);
+    let mut c = cold(&partial, Place::Boneyard);
+    assert_eq!(c.checkpoint(), partial);
+    assert!(!c.state.cop_battlefields.settled());
+    rested(&mut c);
+    c.advance(1. / 60. + 1e-4).unwrap();
+    assert_eq!(c.state.cop_battlefields.active_index(), Some(HEAD_WIND));
+    assert!(!c.state.npc_visible(SHIKAREE[0]) && !c.state.npc_visible(PETS[0]));
+    assert!(c.state.npc_visible(SHIKAREE[1]) && c.state.npc_visible(SHIKAREE[2]));
+    fight(&mut c, SHIKAREE[1]);
+    fight(&mut c, SHIKAREE[2]);
+    assert!(c.state.cop_battlefields.won(HEAD_WIND));
+    // The new rule never writes such a record: a fresh fight's pets record
+    // nothing, and its third Shikaree's fall closes it.
+    let fields = c.state.cop_battlefields;
+    fields.validate().unwrap();
 }

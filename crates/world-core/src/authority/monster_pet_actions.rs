@@ -113,17 +113,57 @@ fn closed(state: &State, id: u32) -> bool {
                 .is_some_and(|(b, _)| b.opponent(id).is_some()))
 }
 
+/// The called pets that are opponents of their master's battlefield
+/// (`monster_pets::opponent`: Head Wind's) in this area's population.
+fn opponent_pets(state: &State) -> Vec<u32> {
+    let Some(area) = state.area.as_ref() else {
+        return Vec::new();
+    };
+    crate::promathia_zones::arena_opponents(area.binding().area_ordinal)
+        .map(|o| o.id)
+        .filter(|id| crate::monster_pets::opponent(*id) && area.actor(*id).is_some())
+        .collect()
+}
+
+/// Whether called pet `id`'s body is in this area: a `pet` quest monster
+/// that joined it, or an opponent of its master's battlefield the area
+/// holds.
+fn present(state: &State, id: u32) -> bool {
+    if crate::monster_pets::opponent(id) {
+        state.area.as_ref().is_some_and(|a| a.actor(id).is_some())
+    } else {
+        state.quest_spawn_present(id)
+    }
+}
+
+/// Whether pet `id` stands in the area: an opponent of its master's
+/// battlefield only while it is up or fights (it is hidden otherwise).
+fn pet_standing(state: &State, id: u32) -> bool {
+    if crate::monster_pets::opponent(id) {
+        up(state, id) || fighting(state, id)
+    } else {
+        standing(state, id)
+    }
+}
+
 /// The pets (called or left behind) whose master's content closed leave
-/// at once, their fights ended paying nothing: a Zilart or Promathia battlefield won or
-/// lost, before the host carries the character out of its arena.
+/// at once, their fights ended paying nothing: a Zilart or Promathia
+/// battlefield won or lost, before the host carries the character out of
+/// its arena. A battlefield's opponent pet still fighting (a fight a
+/// restore brought back) leaves so too.
 pub(super) fn settle_closed(state: &mut State) -> Result<(), String> {
-    let pets: Vec<u32> = state
+    let mut pets: Vec<u32> = state
         .monster_pets
         .called()
         .iter()
         .chain(state.monster_pets.orphans())
         .copied()
         .collect();
+    pets.extend(
+        opponent_pets(state)
+            .into_iter()
+            .filter(|p| fighting(state, *p)),
+    );
     for pet in pets {
         if crate::monster_pets::master_of(pet).is_some_and(|m| closed(state, m)) {
             fall_from_fight(state, pet)?;
@@ -134,15 +174,39 @@ pub(super) fn settle_closed(state: &mut State) -> Result<(), String> {
 }
 
 /// Whether called pet `id`'s body may stand now: in the population, in
-/// no active fight, its respawn wait over and its pose ready.
+/// no active fight, its respawn wait over and its pose ready (a
+/// battlefield's opponent pet is woken afresh as it is called).
 fn body_ready(state: &State, id: u32) -> bool {
-    state.quest_spawn_present(id)
+    present(state, id)
         && !fighting(state, id)
-        && state.area_combat.available(id)
-        && state
-            .area_motion
-            .pose(id)
-            .is_none_or(|p| p.phase == crate::area_motion::Phase::Ready)
+        && (crate::monster_pets::opponent(id)
+            || (state.area_combat.available(id)
+                && state
+                    .area_motion
+                    .pose(id)
+                    .is_none_or(|p| p.phase == crate::area_motion::Phase::Ready)))
+}
+
+/// Battlefield opponent pet `id` is woken as a fresh instance at its home
+/// as its master calls it (as entering the battlefield wakes its
+/// opponents, `cop_actions`): a pet that fell may be called again.
+fn wake(state: &mut State, id: u32) -> Result<(), String> {
+    let area = state.area.clone().ok_or("Called pet's area missing")?;
+    let actor = area.actor(id).ok_or("Called pet missing from its area")?;
+    // A settled earlier fight against it is cleared, as its own respawn
+    // would, so it cannot re-apply its recovery.
+    if state
+        .practice
+        .is_some_and(|r| !r.active() && r.opponent.npc_id() == id)
+    {
+        state.practice = None;
+    }
+    state.area_combat.prepare_trial_actor(id)?;
+    state.area_motion.prepare_trial_actor(actor)?;
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == id) {
+        npc.position = actor.home;
+    }
+    Ok(())
 }
 
 /// A spot beside master `master` that bears a body (ENGINE-AUTHORED:
@@ -163,9 +227,13 @@ fn beside(state: &State, master: u32) -> Option<Vec3> {
 /// Master `master` calls pet `pet` at tick `now`: it stands beside its
 /// master (within its roam leash of where it joined) and is set on the
 /// character.
-fn call(state: &mut State, master: u32, pet: u32, now: u64) {
+fn call(state: &mut State, master: u32, pet: u32, now: u64) -> Result<(), String> {
+    // Its master fights and it is not up (`calls`): the call stands it.
+    if crate::monster_pets::opponent(pet) && !up(state, pet) {
+        wake(state, pet)?;
+    }
     if !state.monster_pets.call(master, pet, now) {
-        return;
+        return Ok(());
     }
     let home = state
         .area
@@ -182,9 +250,19 @@ fn call(state: &mut State, master: u32, pet: u32, now: u64) {
         }
     }
     log(state, "A foe calls its pet!");
-    if state.health.hp > 0 {
+    // A battlefield's opponent pet stands where the battlefield stages it
+    // (its home in the area's saved population; Head Wind's 20 to 25 m
+    // from their masters) and is set on the character only within its home
+    // range, where its fight may hold (ENGINE-AUTHORED; beyond it, it
+    // waits standing for the character as any hostile does).
+    let reach = !crate::monster_pets::opponent(pet)
+        || home.is_some_and(|h| {
+            h.xz().distance(state.player.position.xz()) <= crate::area_combat::HOME_RANGE
+        });
+    if state.health.hp > 0 && reach {
         super::aggro_actions::admit(state, pet, 0);
     }
+    Ok(())
 }
 
 /// Whether master `id`'s HP lets its call rule call (a dragoon's Call
@@ -210,11 +288,14 @@ fn calls(state: &mut State) -> Result<(), String> {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return Ok(());
     };
-    // The masters of this area's called pets that joined it.
+    // The masters of this area's called pets that joined it, and of the
+    // battlefield opponent pets it holds.
     let mut masters: Vec<u32> = crate::quest_spawns::zone_spawns(zone)
         .filter(|s| s.caller == crate::quest_spawns::Caller::Pet)
         .filter(|s| state.quest_spawn_present(s.id))
-        .filter_map(|s| crate::monster_pets::master_of(s.id))
+        .map(|s| s.id)
+        .chain(opponent_pets(state))
+        .filter_map(crate::monster_pets::master_of)
         .collect();
     masters.sort_unstable();
     masters.dedup();
@@ -229,7 +310,7 @@ fn calls(state: &mut State) -> Result<(), String> {
                     .map(|(p, _)| p)
                     .find(|p| !up(state, *p) && body_ready(state, *p));
                 if let Some(pet) = pet {
-                    call(state, master, pet, now);
+                    call(state, master, pet, now)?;
                 }
             }
             continue;
@@ -243,7 +324,7 @@ fn calls(state: &mut State) -> Result<(), String> {
         let Some(master) = crate::monster_pets::master_of(pet) else {
             continue;
         };
-        if !state.quest_spawn_present(pet) {
+        if !present(state, pet) {
             state.monster_pets.dismiss(pet);
             continue;
         }
@@ -276,7 +357,7 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
     for master in state.monster_pets.take_fallen() {
         for (pet, fate) in crate::monster_pets::pets_of(master) {
             let fights = fighting(state, pet);
-            if !fights && !standing(state, pet) {
+            if !fights && !pet_standing(state, pet) {
                 continue;
             }
             match fate {
@@ -307,7 +388,7 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
         if fighting(state, pet) {
             continue;
         }
-        if standing(state, pet) {
+        if pet_standing(state, pet) {
             forget(state, pet);
             log(state, "A pet leaves its fallen master's side.");
         }

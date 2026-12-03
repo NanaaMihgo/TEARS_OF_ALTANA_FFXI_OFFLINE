@@ -132,6 +132,18 @@ impl Battlefield {
     pub fn opponent(&self, actor: u32) -> Option<usize> {
         self.opponents.iter().position(|o| o.id == actor)
     }
+    /// The defeat bits of the opponents that must fall to win it: every
+    /// opponent but a master's called pet (`crate::monster_pets`: Head
+    /// Wind's Shikaree Z's Wyvern and Shikaree X's Rabbit, which their
+    /// masters call and which, as LandSandBoat's battlefield has it, are no
+    /// condition of the win).
+    pub fn must_fall(&self) -> u32 {
+        self.opponents
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| !crate::monster_pets::called(o.id))
+            .fold(0, |mask, (i, _)| mask | 1 << i)
+    }
 }
 
 /// Arrival in a battlefield arena while its battlefield is open wakes every
@@ -840,13 +852,34 @@ impl<L: crate::mission_line::Line> Ledger<L> {
             })
         })
     }
+    /// Record opponent `actor`'s defeat; `Some(true)` when every opponent
+    /// that must fall ([`Battlefield::must_fall`]) has fallen. A master's
+    /// called pet is no condition of the win: its fall is not recorded
+    /// (`Some(false)`), so its master may call it again.
     pub fn defeat(&mut self, actor: u32) -> Option<bool> {
+        let (b, _) = self.active()?;
+        let i = b.opponent(actor)?;
+        if b.must_fall() & 1 << i == 0 {
+            return Some(false);
+        }
         if !self.standing(actor) {
             return None;
         }
-        let (b, _) = self.active()?;
-        self.defeated |= 1 << b.opponent(actor)?;
-        Some(u32::from(self.defeated) == (1u32 << b.opponents.len()) - 1)
+        self.defeated |= 1 << i;
+        Some(self.settled())
+    }
+    /// Whether every opponent of the open battlefield that must fall has
+    /// fallen. Only a record saved before Head Wind's pets were called
+    /// (its three Shikaree down while a pet still stood) holds it open so:
+    /// the authority wins it at its next tick
+    /// (`authority::cop_actions::settle_won`).
+    pub fn settled(&self) -> bool {
+        // A battlefield of an authored outcome (no opponents) is settled
+        // by its own rule, never here.
+        self.active().is_some_and(|(b, _)| {
+            let need = b.must_fall();
+            need != 0 && u32::from(self.defeated) & need == need
+        })
     }
     pub fn resolve(&mut self, outcome: Outcome) -> Option<usize> {
         let (i, _) = self.active.take()?;

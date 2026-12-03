@@ -869,8 +869,11 @@ fn push_battlefield(state: &mut State, index: usize, event: crate::battlefield::
 /// or a Desires of Emptiness Empty) that may be seen and fought: hidden
 /// before its battlefield opens, after its defeat and once the battlefield
 /// closes. Desires of Emptiness shows its Empty one at a time, in order
-/// (Procreator, Cumulator, Agonizer). `None` when `actor` is no Promathia
-/// opponent of the current area.
+/// (Procreator, Cumulator, Agonizer). A master's called pet among the
+/// opponents (Head Wind's Shikaree Z's Wyvern and Shikaree X's Rabbit,
+/// `crate::monster_pets`) shows only while its battlefield is open and its
+/// master's call holds it up, or while it fights. `None` when `actor` is no
+/// Promathia opponent of the current area.
 pub(super) fn opponent_visible(state: &State, actor: u32) -> Option<bool> {
     let area = state.area.as_ref()?;
     let fields = &state.cop_battlefields;
@@ -881,7 +884,13 @@ pub(super) fn opponent_visible(state: &State, actor: u32) -> Option<bool> {
         .any(|o| o.id == actor)
         .then(|| {
             state.cop_available
-                && if one_at_a_time {
+                && if crate::monster_pets::called(actor) {
+                    fields
+                        .active()
+                        .is_some_and(|(b, _)| b.opponent(actor).is_some())
+                        && (state.monster_pets.up(actor)
+                            || state.round_for_actor(actor).is_some_and(|r| r.active()))
+                } else if one_at_a_time {
                     fields.in_turn(actor)
                 } else if waves {
                     fields.in_wave(actor, &crate::promathia_zones::FEARED_WAVES)
@@ -908,6 +917,33 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
         state.cop_battlefields = fields;
         return Ok(());
     }
+    win(state, fields, index)
+}
+
+/// A record saved before Head Wind's pets were called (they were then
+/// opponents that had to fall) may hold the battlefield open with its three
+/// Shikaree down and a pet standing. Every such record still loads; at the
+/// next tick its battlefield is won as the last Shikaree's fall would win it
+/// now (`battlefield::Ledger::settled`).
+pub(super) fn settle_won(state: &mut State) -> Result<(), String> {
+    if !state.cop_available || !state.cop_battlefields.settled() {
+        return Ok(());
+    }
+    let index = state
+        .cop_battlefields
+        .active_index()
+        .ok_or("Promathia battlefield record without a battlefield")?;
+    win(state, state.cop_battlefields, index)
+}
+
+/// The open battlefield `index` is won (`fields` its record with every
+/// opponent that must fall down): it closes, and its mission step completes
+/// when its wins and paths allow, in one commit.
+fn win(
+    state: &mut State,
+    mut fields: crate::battlefield::Ledger<crate::mission_line::Promathia>,
+    index: usize,
+) -> Result<(), String> {
     fields.resolve(crate::battlefield::Outcome::Won);
     let step = crate::battlefield::PROMATHIA[index].step;
     let mut progress = state.cop;

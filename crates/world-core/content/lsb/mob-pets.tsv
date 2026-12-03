@@ -35,6 +35,7 @@ FFXI_MOB_PETS 2
 # sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
 # Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
 # Ve'Lugannon Palace's Detectors; four opponents the engine stages itself;
+# Head Wind's Shikaree Z and X;
 # and, in the generated block at the end,
 # the field masters the engine places, scripts/field-pets.py: a field
 # master whose pet LandSandBoat never calls, whose pet is a field spawn
@@ -58,7 +59,8 @@ FFXI_MOB_PETS 2
 #           while its HP is at or below HPP percent; each call stands the
 #           master's first pet (table order) that is not up. Every row of
 #           one master has one call. A called pet is a quest monster
-#           (content/lsb/quest-spawns.tsv, caller pet).
+#           (content/lsb/quest-spawns.tsv, caller pet) or an opponent of its
+#           master's battlefield (Head Wind's, hidden until called).
 # The field masters' calls by main job (ENGINE-AUTHORED timings after
 # LandSandBoat's behaviour): beastmaster 0/70 (Call Beast as it engages,
 # again 70 seconds after while its pet is not up), summoner 0/70 (its
@@ -177,6 +179,18 @@ FFXI_MOB_PETS 2
 0100c001	0100c002	stays	0/70
 010340b2	010340b3	stays	0/70
 010a0038	010a0039	falls	0/70
+# Boneyard Gully's Head Wind (Chains of Promathia 5-3): Shikaree Z (DRG) and
+# her Wyvern, Shikaree X (BST) and her Rabbit. Each pet is an opponent of the
+# battlefield (staged with it, hidden until called) and no condition of its
+# win: LandSandBoat's scripts/battlefields/Boneyard_Gully/head_wind.lua (at
+# 8b86eb22, a behaviour reference) wins it once the three Shikaree have
+# fallen. Shikaree_Z_HW.lua calls the Wyvern as she engages and not again;
+# Shikaree_X_HW.lua calls the Rabbit as she appears and, in her fight, again
+# once 15 seconds have passed since it left (Shikaree_Xs_Rabbit.lua).
+# ENGINE-AUTHORED: the Rabbit first as she engages, again 15 seconds after
+# her last call while it is not up.
+01008001	01008004	stays	0/-
+01008003	01008005	stays	0/15
 # BEGIN field-pets (scripts/field-pets.py writes this block; do not edit it by hand)
 # Bibiki Bay (4).
 01004092	01004093	stays	0/70

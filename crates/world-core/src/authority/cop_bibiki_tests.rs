@@ -141,11 +141,13 @@ fn promathia_walkthrough_one_one_to_the_finished_line_with_dalham_real() {
     place(&mut h, Place::Bibiki);
     assert_eq!(visible(&h, &[DALHAM]), [false]);
     assert!(pages(&h, ENTRANCE)[0].contains("against Dalham"));
-    // The two 27I fights no longer complete 7-4 on their own.
+    // The two 27I fights no longer complete 7-4 on their own (the fights'
+    // lines may scroll the 64-line log past 7-3's entry).
+    assert_eq!(mission_logs(&h).last(), Some(&ml::FIRE_IN_THE_EYES));
     win(&mut h, Fight::Cryptonberries);
     win(&mut h, Fight::Boggelmann);
     assert_eq!(h.state.cop.completed(), CALM);
-    assert_eq!(mission_logs(&h).last(), Some(&ml::FIRE_IN_THE_EYES));
+    assert!(!mission_logs(&h).contains(&CALM));
     assert!(status(&h).contains("Calm Before the Storm."));
     // That mid-7-4 save Continues cold exactly, twice.
     place(&mut h, Place::Bibiki);

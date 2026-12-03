@@ -15685,6 +15685,12 @@ impl Authority {
                 state.kazham.tick();
             }
             zilart_changed |= zilart_actions::tick_battlefield(state);
+            // A Promathia record saved with every opponent that must fall
+            // down (Head Wind before its pets were called) is won now.
+            if state.cop_available && state.cop_battlefields.settled() {
+                cop_actions::settle_won(state)?;
+                zilart_changed = true;
+            }
             zilart_changed |= cop_actions::tick_battlefield(state);
             zilart_changed |= toau_actions::tick_battlefield(state);
             // re814: WotG mission 7's battlefield clock.

@@ -26,7 +26,10 @@
 //!   call stands the master's first pet (table order) that is not up. Such
 //!   a pet is a quest monster (`crate::quest_spawns`, caller `pet`): it
 //!   joins the area unseen while its master stands there and stands beside
-//!   its master as it is called, set on the character.
+//!   its master as it is called, set on the character. Head Wind's two pets
+//!   are instead opponents of their masters' battlefield ([`opponent`]):
+//!   staged with it, hidden until called, woken afresh at each call, and
+//!   no condition of its win (`battlefield::Battlefield::must_fall`).
 //!
 //! The field masters the engine places (LandSandBoat's `mob_pets` rows of
 //! its Goblin, Gigas, Vanguard and Kindred beastmasters, its Yagudo,
@@ -174,6 +177,9 @@ struct Known {
     called: fn(u32) -> bool,
     /// Whether an id names a Limbus sector's monster.
     limbus: fn(u32) -> bool,
+    /// Whether a pet and its master are opponents of one battlefield
+    /// (Head Wind's Shikaree and their pets).
+    opponents: fn(u32, u32) -> bool,
 }
 
 /// The rows of `text`.
@@ -223,10 +229,11 @@ fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
             return Err(bad("no monster of that id"));
         }
         // A content-called pet is a Limbus sector's; a called one a `pet`
-        // quest monster.
+        // quest monster, or an opponent of its master's battlefield.
+        let opponent = (known.opponents)(pet, master);
         let fits = match call {
-            None => (known.limbus)(pet) && !(known.called)(pet),
-            Some(_) => (known.called)(pet) && !(known.limbus)(pet),
+            None => (known.limbus)(pet) && !(known.called)(pet) && !opponent,
+            Some(_) => ((known.called)(pet) != opponent) && !(known.limbus)(pet),
         };
         if !fits {
             return Err(bad("a pet its call does not stand"));
@@ -274,12 +281,27 @@ fn limbus(id: u32) -> bool {
     crate::limbus_sectors::mob(id).is_some()
 }
 
+/// Whether `pet` and `master` are opponents of one Promathia battlefield.
+fn opponents(pet: u32, master: u32) -> bool {
+    crate::battlefield::PROMATHIA
+        .iter()
+        .any(|b| b.opponent(pet).is_some() && b.opponent(master).is_some())
+}
+
 fn owned() -> Known {
     Known {
         monster,
         called: called_pet,
         limbus,
+        opponents,
     }
+}
+
+/// Whether called pet `id` is an opponent of its master's battlefield (it
+/// stands in its area's population, hidden until its master calls it),
+/// not a `pet` quest monster.
+pub fn opponent(id: u32) -> bool {
+    called(id) && crate::quest_spawns::spawn(id).is_none()
 }
 
 /// Every row, in table order.
@@ -534,7 +556,11 @@ mod tests {
         Known {
             monster,
             called: |id| (0x0102_50c0..0x0102_5100).contains(&id),
-            limbus: |id| monster(id) && !(0x0102_50c0..0x0102_5100).contains(&id),
+            limbus: |id| {
+                monster(id) && !(0x0102_50c0..0x0102_5100).contains(&id) && id != 0x0102_5090
+            },
+            // 0x01025090 is a battlefield opponent beside 0x01025001.
+            opponents: |pet, master| pet == 0x0102_5090 && master == 0x0102_5001,
         }
     }
 
@@ -542,7 +568,7 @@ mod tests {
     fn the_table_reads_the_masters() {
         validate().unwrap();
         // And the field masters' generated block.
-        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + STAGED + FIELD_MASTERS);
+        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + STAGED + 2 + FIELD_MASTERS);
         // Summoners' pets fall; dragoons' and beastmasters' stay.
         assert_eq!(
             pets_of(0x0102_50ef).collect::<Vec<_>>(),
@@ -609,8 +635,34 @@ mod tests {
             let s = crate::quest_spawns::spawn(d.id + 1).unwrap();
             assert_eq!((s.name.as_str(), s.model), ("Caretaker", 304));
         }
-        // Each called pet is a `pet` quest monster of its master's zone.
-        for r in rows().iter().filter(|r| r.call.is_some()) {
+        // Head Wind's two pets are opponents of their masters' battlefield,
+        // called by their masters: no condition of its win.
+        let head_wind = &crate::battlefield::PROMATHIA[crate::cop_missions::HEAD_WIND_BATTLEFIELD];
+        let foes = crate::promathia_zones::HEAD_WIND_FOES;
+        for (master, pet, call) in [
+            (foes[0].id, foes[3].id, "0/-"),
+            (foes[2].id, foes[4].id, "0/15"),
+        ] {
+            assert_eq!(pets_of(master).collect::<Vec<_>>(), [(pet, Fate::Stays)]);
+            assert_eq!(call_of(master), Call::parse(call));
+            assert!(opponent(pet) && head_wind.opponent(pet).is_some());
+        }
+        assert_eq!(head_wind.must_fall(), 0b111);
+        // Every other battlefield's opponents all must fall.
+        for b in crate::battlefield::PROMATHIA
+            .iter()
+            .chain(&crate::battlefield::ZILART)
+            .chain(&crate::battlefield::AHT_URHGAN)
+            .filter(|b| b.name != head_wind.name)
+        {
+            assert_eq!(b.must_fall(), (1 << b.opponents.len()) - 1, "{}", b.name);
+        }
+        // Each other called pet is a `pet` quest monster of its master's
+        // zone.
+        for r in rows()
+            .iter()
+            .filter(|r| r.call.is_some() && !opponent(r.pet))
+        {
             let s = crate::quest_spawns::spawn(r.pet).unwrap();
             assert_eq!(s.caller, crate::quest_spawns::Caller::Pet);
             assert_eq!(u32::from(s.zone), (r.master >> 12) & 0xfff);
@@ -767,6 +819,10 @@ mod tests {
             // that is no Limbus monster.
             "01025016\t01025017\tstays\t0/60",
             "01025016\t010250c0\tstays\t-",
+            // A battlefield opponent called by a master of no battlefield of
+            // its, or left to content.
+            "01025016\t01025090\tstays\t0/60",
+            "01025001\t01025090\tstays\t-",
         ] {
             assert!(parse(&format!("{HEAD}{row}\n"), &k).is_err(), "{row}");
         }
@@ -781,6 +837,13 @@ mod tests {
                 .unwrap()
                 .len(),
             2
+        );
+        // A battlefield opponent its master calls.
+        assert_eq!(
+            parse(&format!("{HEAD}01025001\t01025090\tstays\t0/-\n"), &k)
+                .unwrap()
+                .len(),
+            1
         );
         let called = "01025010\t010250c0\tstays\t0/60\n";
         assert!(parse(

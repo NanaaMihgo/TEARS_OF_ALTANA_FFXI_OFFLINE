@@ -6514,6 +6514,8 @@ mod cop_chapter_two_host_tests;
 #[cfg(test)]
 mod cop_chapters_six_seven_host_tests;
 #[cfg(test)]
+mod cop_head_wind_host_tests;
+#[cfg(test)]
 mod cop_host_tests;
 #[cfg(test)]
 mod cop_louverance_host_tests;

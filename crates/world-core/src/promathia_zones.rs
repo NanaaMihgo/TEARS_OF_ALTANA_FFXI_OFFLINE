@@ -909,8 +909,13 @@ pub const FLAMES_FOES: [Hostile; 1] = [hostile(
 /// player-race rig is fought here), Shikaree Z's Wyvern (row 4) on the
 /// cached wyvern rig and Shikaree X's Rabbit (row 5) on the cached rabbit
 /// rig (both family stand-ins).
-/// Authored levels and placements; no EXP or gil. Retail's pet resummoning
-/// is not staged: every one of the five must fall.
+/// Authored levels and placements; no EXP or gil. The two pets are their
+/// masters' called pets (`crate::monster_pets`, content/lsb/mob-pets.tsv):
+/// hidden until Shikaree Z calls her Wyvern as she engages and Shikaree X
+/// her Rabbit (again 15 seconds after her last call while it is not up),
+/// and no condition of the win, which the three Shikaree's falls make
+/// (`battlefield::Battlefield::must_fall`), as LandSandBoat's battlefield
+/// has it.
 pub const HEAD_WIND_FOES: [Hostile; 5] = [
     hostile(
         0x01008001,

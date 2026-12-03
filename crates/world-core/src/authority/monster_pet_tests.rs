@@ -502,6 +502,74 @@ fn a_field_dragoon_calls_its_wyvern_at_half_its_hp() {
     }
 }
 
+/// Head Wind's Shikaree X calls her Rabbit (an opponent of the battlefield,
+/// hidden until then) as she engages; once it falls she calls it again 15
+/// seconds after her last call, woken afresh; its falls record nothing, and
+/// the battlefield lost sends it away.
+#[test]
+fn shikaree_x_calls_her_rabbit_again_in_head_wind() {
+    let foes = crate::promathia_zones::HEAD_WIND_FOES;
+    let (x, rabbit) = (foes[2], foes[4]);
+    let zone = crate::promathia_zones::BONEYARD_GULLY;
+    let home = x.home;
+    let actors = foes
+        .iter()
+        .map(|f| Actor {
+            id: f.id,
+            source_row: f.row,
+            name: f.name.into(),
+            role: Role::Hostile,
+            home: Vec3::new(f.home.x, home.y, f.home.z),
+            radius: 0.4,
+            height: 1.5,
+        })
+        .collect();
+    let mut h = host(zone.area, zone.scene, home, actors);
+    let state = h.state.as_mut();
+    state.cop_available = true;
+    assert!(state
+        .cop_battlefields
+        .enter(crate::cop_missions::HEAD_WIND_BATTLEFIELD));
+    tick(&mut h);
+    assert!(h.state.npc_visible(x.id));
+    assert!(!h.state.npc_visible(rabbit.id));
+    // The character stands within both X's and her Rabbit's home ranges
+    // (the battlefield stages the Rabbit 25 m from her).
+    let between = (x.home + rabbit.home) / 2.;
+    let state = h.state.as_mut();
+    state.player.position = Vec3::new(between.x, home.y, between.z);
+    assert!(super::aggro_actions::admit(state, x.id, 0));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(rabbit.id));
+    assert!(h.state.npc_visible(rabbit.id));
+    assert!(fighting(&h, rabbit.id));
+    let record = h.state.cop_battlefields.encode().unwrap()[13];
+    win(&mut h, rabbit.id);
+    tick(&mut h);
+    assert!(!h.state.monster_pets.up(rabbit.id));
+    assert!(!h.state.npc_visible(rabbit.id));
+    assert_eq!(h.state.cop_battlefields.encode().unwrap()[13], record);
+    let mut waited = 0;
+    while !h.state.monster_pets.up(rabbit.id) {
+        tick(&mut h);
+        waited += 1;
+        assert!(waited < 16 * 60, "called again");
+    }
+    assert!(waited >= 14 * 60, "{waited}");
+    assert!(fighting(&h, rabbit.id) && h.state.npc_visible(rabbit.id));
+    assert_eq!(logged(&h, "A foe calls its pet!"), 2);
+    // The battlefield is lost: the Rabbit leaves at once.
+    let state = h.state.as_mut();
+    state
+        .cop_battlefields
+        .resolve(crate::battlefield::Outcome::Lost);
+    super::monster_pet_actions::settle_closed(state).unwrap();
+    assert!(!h.state.monster_pets.up(rabbit.id));
+    assert!(!fighting(&h, rabbit.id));
+    assert!(!h.state.npc_visible(rabbit.id));
+}
+
 /// A host of the zone of staged hostile `h` (an opponent the engine stages
 /// itself) holding it alone, on a flat floor round its home.
 fn staged_master(scene: u64, h: &crate::zilart_zones::Hostile) -> Authority {
