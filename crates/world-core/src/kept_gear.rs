@@ -1,7 +1,8 @@
 //! re847: the story reward gear kept beside the save
 //! (`inventory::Item::kept_beside`): Sprinter's Shoes, the Ashura Necklace,
 //! the Ducal Guard's and Tavnazian Rings, the three Dawn rings and Apocalypse
-//! Nigh's four earrings.
+//! Nigh's four earrings; and the Assault point shops' 40 pieces of armour
+//! and accessories (`crate::assault`), not drawn (model 0).
 //!
 //! `content/lsb/kept-gear.tsv` holds LandSandBoat's `item_equipment`,
 //! `item_mods` and `item_usable` rows of them. They join the shared loadout
@@ -231,7 +232,8 @@ mod tests {
 
     #[test]
     fn the_table_holds_the_kept_reward_gear_with_lsb_stats() {
-        assert_eq!(rows().len(), 12);
+        // Twelve story rewards and the Assault shops' 40 pieces.
+        assert_eq!(rows().len(), 52);
         let shoes = row(Item::SprintersShoes).unwrap();
         assert_eq!(
             (shoes.level, shoes.slots, shoes.model, shoes.defense),
@@ -276,8 +278,29 @@ mod tests {
         assert_eq!(row(Item::SattvaRing).unwrap().bonus.enmity, 3);
         assert_eq!(row(Item::TamasRing).unwrap().bonus.enmity, -3);
         assert_eq!(row(Item::RajasRing).unwrap().bonus, Bonus::default());
+        // The Assault gear: LandSandBoat's job masks and stats; not drawn.
+        let kolluks = row(Item::AmirKolluks).unwrap();
+        assert_eq!(
+            (kolluks.level, kolluks.slots, kolluks.defense, kolluks.model),
+            (72, 1 << Slot::Hands as u8, 21, 0)
+        );
+        assert_eq!(kolluks.jobs, 10433 << 1);
+        assert_eq!(kolluks.bonus.attack, 5);
+        assert_eq!(row(Item::PotentBelt).unwrap().bonus.accuracy, 8);
+        assert_eq!(row(Item::YigitTurban).unwrap().bonus.enmity, -5);
+        assert_eq!(row(Item::StoicEarring).unwrap().hp, 20);
         for r in rows() {
-            assert_eq!(r.jobs, 0x7f_fffe, "{}", r.name);
+            if r.item.kept_beside()
+                && crate::assault::tables()
+                    .shop
+                    .iter()
+                    .any(|w| w.item == r.item as u16)
+            {
+                assert!(r.jobs != 0 && r.jobs & !0x7f_fffe == 0, "{}", r.name);
+                assert_eq!(r.model, 0, "{}", r.name);
+            } else {
+                assert_eq!(r.jobs, 0x7f_fffe, "{}", r.name);
+            }
             assert!(crate::loadout::definition(r.item).is_some());
             for slot in Slot::ALL {
                 assert_eq!(

@@ -13,6 +13,12 @@
 #   slot 8 = ammo) and item_latents (STR/DEX +2 under Allied Tags, status
 #   267), by hand from the same commit. Its item_weapon row (skill 0, DMG 0,
 #   delay 999) makes it no shot's ammunition.
+# The Assault point shops' armour and accessories (world_core::assault: the 40
+#   of the 55 pieces that are not weapons): item_equipment, item_mods and
+#   item_basic at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4,
+#   the same columns. ENGINE-AUTHORED: their model is 0 (not drawn: the
+#   Amir, Pahluwan and Yigit pieces' MIds 174, 175 and 176 are not in the
+#   bodies' wardrobes, so the body's own piece shows).
 id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 15754	sprinters_shoes	1	4194303	256	163	1	0	0	0	0	0	0	0	0	0	15x/300s	-
 13134	ashura_necklace	54	4194303	512	0	1	0	0	1	1	1	1	0	0	0	-	-
@@ -26,3 +32,43 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 15964	hollow_earring	72	4194303	6144	0	0	0	0	0	2	0	0	0	0	0	-	ACC 3, RACC 3, ENSPELL_DMG_BONUS 3
 15965	ethereal_earring	72	4194303	6144	0	0	15	0	0	0	0	0	0	0	0	-	ATT 5, EVA 5, ABSORB_DMG_TO_MP 3
 19214	fullmetal_bullet	40	4194303	8	0	0	0	0	0	0	0	0	0	0	0	-	latent Allied Tags: STR 2, DEX 2
+15970	stoic_earring	50	4194303	6144	0	0	20	0	0	0	0	0	0	0	0	-	HPHEAL 1, STUNRES 2
+15775	unfettered_ring	50	4194303	24576	0	5	0	0	0	0	0	0	0	0	0	-	MDEF 2, PETRIFYRES 2
+15521	tempered_chain	60	4194303	512	0	8	20	0	0	0	0	0	0	0	0	-	-
+15884	potent_belt	60	4194303	1024	0	5	0	0	3	0	0	0	0	0	0	-	ACC 8
+15490	miraculous_cape	60	1753628	32768	0	5	0	15	0	0	0	0	0	3	3	-	ENMITY -1
+14933	amir_kolluks	72	10433	64	0	21	0	0	0	0	0	0	0	0	0	-	ATT 5, PARRY 5
+16069	pln._qalansuwa	72	2569522	16	0	15	25	0	0	0	0	0	0	0	0	-	ATT 5, ACC 7, RACC 7
+15606	yigit_seraweels	72	1622556	128	0	30	25	25	0	0	0	0	0	0	0	-	EVA 6, MPHEAL 2
+15971	antivenom_earring	50	4194303	6144	0	0	0	15	0	0	0	0	0	0	0	-	MPHEAL 1, POISONRES 2
+15776	ebullient_ring	50	4194303	24576	0	0	15	15	0	0	0	0	0	0	0	-	PARALYZERES 2
+15522	enlightened_chain	60	4194303	512	0	0	0	0	0	0	0	0	3	2	0	-	-
+15885	spectral_belt	60	4194303	1024	0	5	0	10	0	0	0	0	0	0	0	-	ENMITY -4
+15491	bullseye_cape	60	2473971	32768	0	7	0	0	0	0	0	1	0	0	0	-	RATT 12
+14935	yigit_gages	72	1622556	64	0	17	0	0	0	0	0	0	5	5	0	-	MATT 2, EVA 4
+15688	amir_boots	72	10433	256	0	16	0	0	0	0	0	0	0	0	0	-	ATT 5, ACC 6, HPHEAL 1
+15609	pln._seraweels	72	2569522	128	0	36	0	0	3	0	0	0	0	0	0	-	ACC 4, RACC 4
+15972	insomnia_earring	50	4194303	6144	0	0	15	15	0	0	0	0	0	0	0	-	SLEEPRES 2
+15777	hale_ring	50	4194303	24576	0	0	0	0	0	0	0	0	3	3	0	-	VIRUSRES 2
+15523	chivalrous_chain	60	4194303	512	0	4	0	0	3	0	0	0	0	0	0	-	ACC 5, STORETP 1
+15886	precise_belt	60	4194303	1024	0	5	0	0	0	0	0	0	0	0	0	-	ACC 5, RACC 5
+15492	intensifying_cape	60	1753628	32768	0	5	30	30	0	0	0	0	0	0	0	-	-
+14940	pln._dastanas	72	2569522	64	0	19	0	0	0	0	0	0	0	0	0	-	RATT 5, ACC 5, RACC 5
+15690	yigit_crackows	72	1622556	256	0	11	0	0	0	0	0	0	3	3	0	-	MATT 2, EVA 5
+14525	amir_korazin	72	10433	32	0	44	0	0	0	0	0	0	0	0	0	-	ATT 12, EVA 12, ZANSHIN 5
+15973	vision_earring	50	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	-	RACC 2, BLINDRES 2
+15778	unyielding_ring	50	4194303	24576	0	7	0	0	0	3	3	0	0	0	0	-	CHARMRES 2
+15524	fortified_chain	60	4194303	512	0	4	0	0	0	0	0	0	0	0	0	-	EVASION 3, SHIELD 3, PARRY 3
+15887	resolute_belt	60	4194303	1024	0	5	0	0	0	0	0	0	0	0	0	-	MDEF 2, SPELLINTERRUPT 8
+15493	bushido_cape	60	2473971	32768	0	7	0	0	0	0	0	0	0	0	0	-	EVA 1, STORETP 1, SUBTLE_BLOW 1, ZANSHIN 1
+16062	amir_puggaree	72	10433	16	0	23	0	0	0	0	0	0	0	0	0	-	ATT 5, EVA 2, HPHEAL 2
+15695	pln._crackows	72	2569522	256	0	13	0	0	0	4	0	0	0	0	0	-	ACC 3, RACC 3
+14527	yigit_gomlek	72	1622556	32	0	40	0	0	0	0	0	0	0	0	0	-	MATT 5, EVA 7, MPHEAL 5, SONG_SPELLCASTING_TIME 10
+15974	velocity_earring	50	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	-	EVA 4, SLOWRES 2
+15779	garrulous_ring	50	4194303	24576	0	0	0	0	3	0	0	3	0	0	0	-	SILENCERES 2
+15525	grandiose_chain	60	4194303	512	0	0	10	10	0	0	0	0	0	0	0	-	MPHEAL 2, HPHEAL 2
+15888	hurling_belt	60	4194303	1024	0	5	0	0	0	0	0	0	0	0	0	-	RACC 4, THROW 5
+15494	invigorating_cape	60	1753628	32768	0	5	0	0	0	0	0	0	0	0	0	-	MPP 1, EVA 3, MPHEAL 1
+16064	yigit_turban	72	1622556	16	0	21	0	0	0	0	0	0	0	4	0	-	ENMITY -5, MATT 2, MPHEAL 1
+15604	amir_dirs	72	10433	128	0	38	0	0	0	0	0	0	0	0	0	-	ATT 4, RATT 4, RACC 4
+14530	pln._khazagand	72	2569522	32	0	42	20	0	0	0	0	0	0	0	0	-	ACC 10, RACC 10, HPHEAL 2, CRITHITRATE 1

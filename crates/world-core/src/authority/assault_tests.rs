@@ -195,9 +195,10 @@ fn rytaal_issues_the_tag_and_yahsra_the_orders() {
     );
 }
 
-/// The Assault point shop: Ovjang's cipher (row 12) bought with the
-/// area's points; without enough points, or for gear the engine does not
-/// carry (the Stoic Earring, row 1), nothing changes.
+/// The Assault point shop: Ovjang's cipher (row 12) and the Stoic Earring
+/// (row 1) bought with the area's points; without enough points, or for a
+/// weapon the engine does not carry (the Yigit Bulawa, row 6), nothing
+/// changes.
 #[test]
 fn a_commander_sells_for_assault_points() {
     use crate::inventory::Item;
@@ -215,12 +216,19 @@ fn a_commander_sells_for_assault_points() {
     assert!(answer(&mut h, 273, 2 | 12 << 14));
     assert_eq!(h.state.inventory.count(Item::CipherOvjang), 1);
     assert_eq!(h.state.assault.points(0), 500);
-    // Gear the engine does not carry: refused, the points kept.
-    assert!(!crate::treasure::carried(asl::ware(0, 1).unwrap().item));
+    // The Stoic Earring (row 1, 3,000 points): kept gear, bought.
     h.state.as_mut().assault.credit(0, 2500);
     assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
     assert!(answer(&mut h, 273, 2 | 1 << 14));
-    assert_eq!(h.state.assault.points(0), 3000);
+    assert_eq!(h.state.inventory.count(Item::StoicEarring), 1);
+    assert_eq!(h.state.assault.points(0), 0);
+    // A weapon the engine does not carry (the Yigit Bulawa, row 6):
+    // refused, the points kept.
+    assert!(!crate::treasure::carried(asl::ware(0, 6).unwrap().item));
+    h.state.as_mut().assault.credit(0, 10000);
+    assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
+    assert!(answer(&mut h, 273, 2 | 6 << 14));
+    assert_eq!(h.state.assault.points(0), 10000);
     assert_eq!(lines(&h).last(), Some(&asl::Event::ShopNotCarried));
     // Another area's points do not pay here.
     let mut h = whitegate(50);

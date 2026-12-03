@@ -1465,10 +1465,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     and the Kusa are drawn on the Hume stand-in (their looks, models
     1967-1970, hold no owned rig).
   - **The shops.** Each commander's menu sells its area's thirteen rows
-    for that area's points. Only the two Trust ciphers (Ovjang and
-    Mnejing, 3,000 points) are carried; the 55 pieces of Assault gear have
-    no engine item definition, so buying one is refused with a battle log
-    line and the points are kept.
+    for that area's points: the two Trust ciphers (Ovjang and Mnejing,
+    3,000 points) and the 40 pieces of Assault armour and accessories
+    (earrings, rings, chains, belts, capes and the Amir, Pahluwan and Yigit
+    pieces, 3,000 to 20,000 points). The gear is kept gear
+    (`world_core::kept_gear`, kept beside the save in `.extras`):
+    LandSandBoat's level, jobs, slots, DEF, HP, MP and attributes apply,
+    and Accuracy, Ranged Accuracy, Attack, Evasion and Enmity reach their
+    consumers; its other modifiers are listed with no consumer.
+    ENGINE-AUTHORED: the gear is not drawn (the body's own piece shows; the
+    three sets' models are not in the bodies' wardrobes). The 15 weapons
+    (the Yigit Bulawa, Imperial Bhuj and the rest) are not carried (kept
+    gear holds no weapon), so buying one is refused with a battle log line
+    and the points are kept.
   - **Engine choices.** The tag stock is not counted (no trusted real-time
     clock for its daily restock); the armband costs no Imperial Standing
     (not carried) and is handed over with a battle log line; the seal and

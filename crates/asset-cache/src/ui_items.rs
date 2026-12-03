@@ -516,6 +516,27 @@ mod tests {
             assert_eq!((e.owned, e.name.as_str()), (d.item as u32, d.name));
             assert_eq!(e.stack, d.stack, "{:?}", d.item);
         }
+        // The Assault shops' kept gear: each its own owned record, under the
+        // engine's label, with LandSandBoat's level.
+        let mut assault = 0;
+        for r in world_core::kept_gear::rows().iter().filter(|r| {
+            world_core::assault::tables()
+                .shop
+                .iter()
+                .any(|w| w.item == r.item as u16)
+        }) {
+            let e = items
+                .get(r.item as u32)
+                .unwrap_or_else(|| panic!("{:?}", r.item));
+            assert_eq!(
+                (e.owned, e.name.as_str(), e.level),
+                (r.item as u32, r.item.label(), u16::from(r.level)),
+                "{:?}",
+                r.item
+            );
+            assault += 1;
+        }
+        assert_eq!(assault, 40);
         let b = items.encode().unwrap();
         assert_eq!(Items::decode(&b).unwrap(), items);
     }
