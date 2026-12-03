@@ -39,9 +39,11 @@ pub const VERSION: u32 = 2;
 /// are 249.8 MiB and the six resident towns re757 named bring the cache to
 /// 334.5 MiB. re802: 1 GiB: re800's 90 zones are 519,751,431 bytes and
 /// Bastok Markets [S] and Windurst Waters [S] took them to 552,465,867,
-/// over the old bound. Still a bound: a larger file is refused before it
-/// is read.
-pub const MAX_BYTES: usize = 1024 * 1024 * 1024;
+/// over the old bound. 2 GiB: the 190 zones of the game recipe
+/// (`scripts/game-recipe/events.zones`) are 1,097,636,031 bytes, over 1 GiB.
+/// Still a bound: a larger file is refused before it is read, and a bake
+/// that would pass it is refused before it is written.
+pub const MAX_BYTES: usize = 2 * 1024 * 1024 * 1024;
 /// The nine starting-city zones (South/North/Port San d'Oria, Bastok
 /// Mines/Markets/Port, Windurst Waters/Port/Woods).
 pub const CITY_ZONES: [u32; 9] = [230, 231, 232, 234, 235, 236, 238, 240, 241];
@@ -307,7 +309,10 @@ impl Cache {
     /// [`Self::decode`]; with `index`, the motion files are not copied but
     /// their places in `b` are recorded (re850: [`read`] keeps them on disk).
     fn decode_with(b: &[u8], mut index: Option<&mut MotionIndex>) -> Result<Self, String> {
-        if b.len() < 32 || b.len() > MAX_BYTES || &b[..8] != MAGIC {
+        if b.len() > MAX_BYTES {
+            return Err(too_large(b.len() as u64));
+        }
+        if b.len() < 32 || &b[..8] != MAGIC {
             return Err("Not a private event cache (FFXIEVNT).".into());
         }
         let (body, sum) = b.split_at(b.len() - 8);
@@ -716,7 +721,7 @@ pub fn read(path: &Path) -> Result<Events, String> {
         .map_err(|e| format!("Event cache metadata: {e}"))?
         .len();
     if len > MAX_BYTES as u64 {
-        return Err("Not a private event cache (FFXIEVNT).".into());
+        return Err(too_large(len));
     }
     let mut b = Vec::with_capacity(len as usize);
     file.take(MAX_BYTES as u64 + 1)
@@ -756,8 +761,17 @@ pub fn read(path: &Path) -> Result<Events, String> {
     Ok(events)
 }
 
+/// The refusal of a cache over [`MAX_BYTES`].
+fn too_large(len: u64) -> String {
+    format!("Event cache is {len} bytes, over its {MAX_BYTES}-byte bound.")
+}
+
 pub fn write(path: &Path, cache: &Cache) -> Result<(), String> {
-    crate::area::write_payload(path, &cache.encode())
+    let bytes = cache.encode();
+    if bytes.len() > MAX_BYTES {
+        return Err(too_large(bytes.len() as u64));
+    }
+    crate::area::write_payload(path, &bytes)
 }
 
 #[cfg(test)]
@@ -826,7 +840,9 @@ mod tests {
         // re802: re800's 90 zones with Bastok Markets [S] and Windurst
         // Waters [S] (552,465,867 bytes) fit under the raised bound.
         const { assert!(552_465_867 < MAX_BYTES) };
-        const { assert!(MAX_BYTES == 1024 * 1024 * 1024) };
+        // The game recipe's 190 zones (1,097,636,031 bytes) fit under 2 GiB.
+        const { assert!(1_097_636_031 < MAX_BYTES) };
+        const { assert!(MAX_BYTES == 2 * 1024 * 1024 * 1024) };
         let dir = std::env::temp_dir().join(format!("re760-events-bound-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("big.cache");
@@ -834,7 +850,7 @@ mod tests {
         // A sparse file one byte over the bound: refused by size, unread.
         f.set_len(MAX_BYTES as u64 + 1).unwrap();
         drop(f);
-        assert!(read(&path).unwrap_err().contains("FFXIEVNT"));
+        assert!(read(&path).unwrap_err().contains("bound"));
         // A small damaged file is still refused by its checksum.
         let cache = Cache::default();
         let mut b = cache.encode();
