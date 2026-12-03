@@ -857,6 +857,9 @@ mod tests {
         assert_eq!(
             found,
             [
+                // An Assault mission's Rune of Release at its place on
+                // arrival (an Assault marker, covered as one).
+                "assault_actions.rs:arrive",
                 // The bundled Rival of the legacy (non-area) world, which has
                 // no presentation sidecar.
                 "authority.rs:new",

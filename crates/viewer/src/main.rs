@@ -5457,6 +5457,29 @@ impl App {
                             });
                         }
                     }
+                    // An event of the zone's second event table (Whitegate's
+                    // 1000), checked against that table's blocks.
+                    world_core::lsb_talk::Show::TableEvent {
+                        table,
+                        event,
+                        params,
+                    } => {
+                        let file = self.events.as_ref().and_then(|e| e.zone(table.into()));
+                        if file.is_some_and(|z| z.data.joining(event).contains(&cue.actor))
+                            && self.cutscene.is_none()
+                        {
+                            state.talking_resident = Some(cue.actor);
+                            self.event_request = Some(cutscene::Request {
+                                zone: cue.zone.into(),
+                                event,
+                                opening: false,
+                                params: Some(params),
+                                mission: false,
+                                mission_receipt: None,
+                                table: Some(table.into()),
+                            });
+                        }
+                    }
                     world_core::lsb_talk::Show::Text { message } => {
                         state.resident_line = zone
                             .and_then(|z| resident_line(z, message, &cue, state))

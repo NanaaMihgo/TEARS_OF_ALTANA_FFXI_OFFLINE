@@ -986,9 +986,11 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             }
         };
     }
-    // The 28G Periqia stand-in devices.
-    if let Some(route) =
-        crate::toau_chapter_five::device_route(scene, actor).filter(|_| state.toau_chapter_five)
+    // The 28G Periqia stand-in devices, unless Assault answers them (the
+    // Dvucca Isle seal with a Periqia mission taken, the rune with one
+    // under way).
+    if let Some(route) = crate::toau_chapter_five::device_route(scene, actor)
+        .filter(|_| state.toau_chapter_five && !super::assault_actions::claims(state, actor))
     {
         let home = state
             .npcs

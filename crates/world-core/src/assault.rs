@@ -16,7 +16,11 @@
 //!   `Promotion_Private_First_Class.lua`) takes an Imp Wing from a Private
 //!   Second Class whose promotion count ([`Record::promotion`]: 5 for a
 //!   mission's first completion, 1 again) is [`PROMOTION`] or more, for the
-//!   PFC Wildcat Badge; the later tests are not carried.
+//!   PFC Wildcat Badge. The later tests, from Superior Private to First
+//!   Lieutenant, are quests of several steps (`content/lsb/quest-chains.tsv`,
+//!   their `promotion` rows; [`promotion_open`] and [`badge_before`]); the
+//!   Captain's is not carried (no LandSandBoat script; BG-Wiki's asks for
+//!   all 50 missions).
 //! - **Missions as data.** A `mission` row and its `mob` rows describe a
 //!   mission: its instance area, level, rank, time, start, points, rune
 //!   and exit; each monster's place, levels, look and [`Role`] (a target
@@ -597,6 +601,27 @@ pub const PROMOTION: u16 = 25;
 /// 25 or more, and gives the PFC Wildcat Badge.
 pub const IMP_WING: u16 = 2163;
 
+/// The rank Wildcat Badge `badge` gives (`None`: not one of [`BADGES`]).
+pub fn badge_rank(badge: u16) -> Option<u8> {
+    BADGES.iter().position(|b| *b == badge).map(|i| i as u8 + 2)
+}
+
+/// The badge a promotion to `badge` takes (LandSandBoat's promotion
+/// quests delete the one before): `None` for the PFC badge, whose
+/// predecessor is Immortal Sentries' PSC badge (kept, ENGINE-AUTHORED).
+pub fn badge_before(badge: u16) -> Option<u16> {
+    let i = BADGES.iter().position(|b| *b == badge)?;
+    i.checked_sub(1).map(|i| BADGES[i])
+}
+
+/// Whether the promotion test to `badge` may begin for a character of
+/// mercenary rank `rank` whose promotion count is `count`: the rank just
+/// below the badge's, and the count [`PROMOTION`] or more (each
+/// `Promotion_*.lua`'s `AssaultPromotion >= 25` and earlier promotion).
+pub fn promotion_open(rank: u8, count: u16, badge: u16) -> bool {
+    badge_rank(badge).is_some_and(|r| rank + 1 == r) && count >= PROMOTION
+}
+
 /// The ranks' names, by rank (0: none).
 pub const RANK_NAMES: [&str; 12] = [
     "",
@@ -1039,10 +1064,10 @@ mod tests {
         assert!(area_of(51).is_none());
         // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
         // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
-        // Grounds' Preemptive Strike and Ilrusi Atoll's Lamia No.13 are
-        // carried.
+        // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
+        // Periqia's Requiem are carried.
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42]);
+        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1061,6 +1086,8 @@ mod tests {
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
+        assert_eq!(shape(32), (2, 70, 1000, 18, 18, 0));
+        assert_eq!(mission(32).unwrap().square().as_deref(), Some("F-9"));
         let excavation = mission(21).unwrap();
         assert_eq!(excavation.zone, crate::landscapes::LEBROS_CAVERN);
         assert_eq!(excavation.square(), None);
@@ -1091,7 +1118,9 @@ mod tests {
         }
         assert_eq!(ware(0, 1).unwrap().price, 3000);
         // The markers: Caedarva Mire's seal and Nareema, Leujaoam's rune.
-        assert_eq!(markers(79).count(), 2);
+        // Caedarva Mire's two staging points: Azouph Isle's (Leujaoam) and
+        // Dvucca Isle's (Periqia).
+        assert_eq!(markers(79).count(), 4);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
         // The four missions share Leujaoam's one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
@@ -1100,7 +1129,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 14);
+        assert_eq!(arrivals().count(), 16);
         assert!(reach().all(|r| [
             (79, 69),
             (69, 79),
@@ -1109,10 +1138,12 @@ mod tests {
             (52, 66),
             (66, 52),
             (54, 55),
-            (55, 54)
+            (55, 54),
+            (79, 56),
+            (56, 79)
         ]
         .contains(&r)));
-        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4);
+        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4 + 18);
         assert_eq!(spawns().filter(|s| !s.troop).count(), 5);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
@@ -1121,6 +1152,7 @@ mod tests {
         assert_eq!(markers(66).count(), 1);
         assert_eq!(markers(54).count(), 2);
         assert_eq!(markers(55).count(), 1);
+        assert_eq!(markers(56).count(), 1);
     }
 
     #[test]
@@ -1135,6 +1167,14 @@ mod tests {
         assert_eq!(rank(&keys, &log), 2);
         log.give_key(BADGES[9]);
         assert_eq!(rank(&keys, &log), RANKS);
+        // A promotion test opens for the rank below its badge at a count
+        // of 25 or more, and takes the badge before.
+        assert_eq!(badge_rank(784), Some(3));
+        assert!(promotion_open(2, 25, 784) && !promotion_open(2, 24, 784));
+        assert!(!promotion_open(3, 30, 784) && !promotion_open(1, 30, 784));
+        assert_eq!(badge_before(784), Some(783));
+        assert_eq!(badge_before(783), None);
+        assert_eq!(badge_before(780), None);
     }
 
     #[test]

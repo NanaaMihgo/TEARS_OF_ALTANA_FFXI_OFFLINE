@@ -562,6 +562,133 @@ mod town_vendor_owned_tests {
         }
     }
 
+    /// The points of the Assault promotion tests (`world_core::quest_log`'s
+    /// `promotion` quests) stand on their zone's owned collision (under the
+    /// scene's rule) within 2 m of their spot, where the authority places
+    /// them. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn promotion_points_stand_on_owned_floor() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut checked = 0;
+        for chain in world_core::quest_log::chains()
+            .iter()
+            .filter(|c| c.promotion)
+        {
+            for step in &chain.steps {
+                let Some(p) = world_core::quest_log::points()
+                    .iter()
+                    .find(|p| p.zone == step.zone && p.name == step.target)
+                else {
+                    continue;
+                };
+                let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                    root,
+                    &tables
+                        .resolve(formats::ftable::zone_slot(u32::from(p.zone)))
+                        .unwrap(),
+                ))
+                .unwrap();
+                let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+                let scene = world_core::landscapes::VERIFIED
+                    .iter()
+                    .find(|l| l.area == p.zone)
+                    .unwrap()
+                    .scene;
+                let world = world_core::collision::CollisionWorld::new(
+                    mesh.indices
+                        .as_chunks::<3>()
+                        .0
+                        .iter()
+                        .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+                )
+                .for_scene(scene);
+                let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                assert!(
+                    g.is_some_and(|g| (g.height - at.y).abs() <= 2.),
+                    "{} {:#010x} at {at}: {:?}",
+                    p.name,
+                    p.id,
+                    g.map(|g| g.height)
+                );
+                checked += 1;
+            }
+        }
+        // The hoofprint twice, five wellsprings, Totoroon, the ??? and the
+        // mushroom patch.
+        assert_eq!(checked, 10);
+    }
+
+    /// Every event a promotion test's step plays at a resident or point is
+    /// joined by that actor's block of its owned event file (the zone's, or
+    /// Whitegate's second table 1000 for a `table` step), so the viewer
+    /// plays it; an arrival's event is in the zone's file. Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn promotion_events_are_in_their_owned_blocks() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let script = |file: u16| {
+            formats::event::script::ScriptFile::parse(
+                &std::fs::read(formats::ftable::FileTables::path_for(
+                    root,
+                    &tables
+                        .resolve(formats::event::script_file_id(u32::from(file)) as usize)
+                        .unwrap(),
+                ))
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        let mut checked = 0;
+        for chain in world_core::quest_log::chains()
+            .iter()
+            .filter(|c| c.promotion)
+        {
+            for step in &chain.steps {
+                let Some(event) = step.event else {
+                    continue;
+                };
+                let file = script(step.table.unwrap_or(step.zone));
+                if step.arrive {
+                    assert!(
+                        file.joining(event).next().is_some(),
+                        "{} {event}",
+                        step.zone
+                    );
+                    checked += 1;
+                    continue;
+                }
+                let actor = world_core::lsb_npcs::rows()
+                    .iter()
+                    .find(|r| r.zone == step.zone && r.name == step.target)
+                    .map(|r| r.id)
+                    .or_else(|| {
+                        world_core::quest_log::points()
+                            .iter()
+                            .find(|p| p.zone == step.zone && p.name == step.target)
+                            .map(|p| p.id)
+                    })
+                    .unwrap();
+                assert!(
+                    file.joining(event).any(|(_, b)| b.actor == actor),
+                    "{}: {} {event}",
+                    chain.name,
+                    step.target
+                );
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 41);
+    }
+
     /// Every zone with training regimes (`world_core::regimes`) has a book
     /// that stands on its owned collision (the terrain mesh under the
     /// scene's rule) where the warp-site rule places it, so its pages can be
@@ -1624,10 +1751,15 @@ mod town_vendor_owned_tests {
                     .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
                     .is_some_and(|g| (g.height - at.y).abs() <= reach)
             };
-            for (id, name, _) in asl::markers(zone) {
+            for (id, name, at) in asl::markers(zone) {
                 let owned: Vec<_> = names.candidates(id).collect();
                 assert_eq!(owned.len(), 1, "{id:#010x}");
                 assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                // The authority places a marker on the floor within 3 m
+                // below its spot.
+                if !floor(at, 3.) {
+                    failures.push(format!("{name} {id:#010x} at {at}"));
+                }
                 markers += 1;
             }
             for m in asl::tables().missions.iter() {
@@ -1639,6 +1771,10 @@ mod town_vendor_owned_tests {
                 }
                 if m.zone != zone {
                     continue;
+                }
+                // Each mission's own rune place (Requiem moves Periqia's).
+                if !floor(m.rune_at, 3.) {
+                    failures.push(format!("mission {} rune at {}", m.id, m.rune_at));
                 }
                 for o in &m.mobs {
                     let owned: Vec<_> = names.candidates(o.id).collect();
@@ -1670,8 +1806,9 @@ mod town_vendor_owned_tests {
         // 22 and the Halvung seal, Waudeen and Lebros's rune; Preemptive
         // Strike's 20 and the Mamool Ja seal, Daswil and the Training
         // Grounds' rune; Lamia No.13's 4 and the Ilrusi seal, Meyaada and
-        // Ilrusi Atoll's rune.
-        assert_eq!((mobs, markers), (62 + 22 + 20 + 4, 3 + 3 + 3 + 3));
+        // Ilrusi Atoll's rune; Requiem's 18 and the Dvucca Isle seal,
+        // Nahshib and Periqia's rune.
+        assert_eq!((mobs, markers), (62 + 22 + 20 + 4 + 18, 3 + 3 + 3 + 3 + 3));
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the

@@ -362,6 +362,11 @@
 # Maze_of_Shakhrami/npcs/Excavation_Point.lua, Meriphataud_Mountains/npcs/qm1.lua,
 # Chateau_dOraguille/npcs/Rahal.lua) and scripts/battlefields/Ghelsba_Outpost/holy_crest.lua, and
 # scripts/quests/sandoria/A_Squires_Test.lua, A_Squires_Test_II.lua and
+# scripts/quests/ahtUrhgan/Promotion_Superior_Private.lua, Promotion_Lance_Corporal.lua,
+# Promotion_Corporal.lua, Promotion_Sergeant.lua, Promotion_Sergeant_Major.lua,
+# Promotion_Chief_Sergeant.lua, Promotion_Second_Lieutenant.lua and
+# Promotion_First_Lieutenant.lua (scripts/globals/besieged.lua for the badges, sql/npc_list.sql
+# for the hoofprint, wellsprings, Totoroon, the ??? and the mushroom patch),
 # A_Knights_Test.lua (each quest's log and id, its
 # conditions, its `reward` table, and in order the NPC or object and the event
 # of each step that moves it on), scripts/globals/quests.lua and scripts/enum
@@ -444,6 +449,13 @@
 #          quests are completed.
 #   begun  log:id ...: after its quest row: the quest begins only while one of
 #          these quests is accepted or completed.
+#   table  n: the step before it plays its event from the zone's second event
+#          table n (Aht Urhgan Whitegate's 1000: LandSandBoat's `text_table = 0`).
+#   promotion  after its quest row: an Assault promotion test (world_core::assault).
+#          Its key item is a Wildcat Badge; it begins only for the mercenary rank
+#          below that badge with an Assault promotion count of 25 or more
+#          (LandSandBoat's `AssaultPromotion`), and its completion takes the badge
+#          before and starts the count again.
 #   fell   zone  name: a step that is the defeat of any monster of the zone whose
 #          name holds this one. ENGINE-AUTHORED for The Tenshodo Showdown: the
 #          Bowl of Quadav Stew is stolen from the Quadav of Beadeaux in
@@ -4239,3 +4251,95 @@ step	238	Leepe-Hoppe	-	-	any
 quest	3	41	Fistful of Fury	0	5:3	1:48	0	5	125	163	-	-
 step	245	Vola	216	-	any
 step	245	Vola	213	1012x1 1013x1 1014x1	any
+# The Assault promotion tests past Private First Class (Private First Class
+# itself is world_core::assault's; Captain's has no LandSandBoat script).
+# ENGINE-AUTHORED, as for every quest here: an event is played and the step
+# counts whatever is answered in it, so the tests' minigames (Lance Corporal's
+# mixing, Sergeant Major's three drills, Chief Sergeant's polishing, the
+# academy's terms) are played but their results are not read and a failed one
+# is not repeated; the days of waiting, Vana'diel hours and zoning between steps
+# are left out; the passing key items (the Dark Rider Hoofprint, the test tubes,
+# the Quartz Transmitter, the Scourshroom, the Officer Academy Manual) are not
+# kept. Where LandSandBoat takes any one of several places the engine takes one:
+# Wajaom Woodlands' first Warhorse Hoofprint (of the four areas'; Corporal's
+# report names it, parameter 1), Aydeewa Subterrane's fourth Mushroom Patch
+# (the one whose harvest scene, 21, joins it; picking and planting are left
+# out), the Troll Pauldron (2160) of the eleven pieces of beastman gear. The
+# Whitegate trigger areas are taken at Abquhbah (Lance Corporal's 5031 at
+# region 3, First Lieutenant's 5080 at region 12) or on arriving in the area
+# (Sergeant's 5056 at region 10; Nashmau's 303 at its region 1). Totoroon is an
+# undrawn point (Nashmau's residents are not placed). Lance Corporal's coin
+# reward (by the mixture's quality) is not paid.
+quest	6	91	Promotion Superior Private	0	-	-	0	-	0	-	-	784
+promotion
+step	50	Naja_Salaheem	5020	-	any
+table	1000
+step	51	Warhorse_Hoofprint	-	-	any
+step	50	Naja_Salaheem	5022	-	any
+table	1000
+quest	6	92	Promotion Lance Corporal	0	-	-	0	-	0	490	-	794
+promotion
+step	50	Abquhbah	5030	-	any
+table	1000
+step	50	Nafiwaa	5035	-	any
+table	1000
+step	51	Mythralline_Wellspring_1	4	-	any
+step	51	Mythralline_Wellspring_2	5	-	any
+step	51	Mythralline_Wellspring_3	6	-	any
+step	51	Mythralline_Wellspring_4	7	-	any
+step	52	Mythralline_Wellspring_5	10	-	any
+step	50	Nafiwaa	5038	-	any
+table	1000
+step	50	Abquhbah	5031	-	any
+table	1000
+quest	6	93	Promotion Corporal	0	-	-	0	-	0	-	-	795
+promotion
+step	50	Naja_Salaheem	5045	-	any
+table	1000
+step	51	Warhorse_Hoofprint	-	-	any
+step	50	Naja_Salaheem	5046	-	any	1
+table	1000
+quest	6	94	Promotion Sergeant	0	-	-	0	-	0	496	-	825
+promotion
+step	50	Naja_Salaheem	5055	-	any
+arrive	50	5056
+arrive	53	303
+step	53	Totoroon	304	5577x1	any
+step	79	qm11	20	-	any
+step	50	Naja_Salaheem	5057	-	any
+quest	6	95	Promotion Sergeant Major	0	-	-	0	-	0	497	-	826
+promotion
+step	50	Naja_Salaheem	5048	-	any
+step	50	Naja_Salaheem	5050	-	any
+step	50	Naja_Salaheem	5052	-	any
+step	50	Naja_Salaheem	5054	-	any
+quest	6	96	Promotion Chief Sergeant	0	-	-	0	-	0	502	2186	827
+promotion
+step	50	Abquhbah	5060	-	any
+step	50	Hagakoff	5067	-	any
+step	50	Abquhbah	5068	-	any
+step	50	Hagakoff	5063	-	any
+step	68	Mushroom_Patch	21	-	any	1
+step	50	Abquhbah	5061	-	any	0,1
+quest	6	97	Promotion Second Lieutenant	0	-	-	0	-	0	506	-	894
+promotion
+step	50	Abquhbah	5071	-	any
+step	50	Abquhbah	5073	2187x3	any
+step	50	Abquhbah	5075	2186x2	any
+step	50	Abquhbah	5076	2186x2	any
+step	50	Abquhbah	5077	2160x1	any
+step	50	Abquhbah	5078	2186x2	any
+quest	6	98	Promotion First Lieutenant	0	-	-	0	-	0	519	-	900
+promotion
+step	50	Abquhbah	5080	-	any
+table	1000
+step	50	Abquhbah	5081	2187x5	any
+table	1000
+step	50	Abquhbah	5082	-	any
+table	1000
+step	50	Abquhbah	5083	-	any
+table	1000
+step	50	Abquhbah	5084	-	any
+table	1000
+step	50	Abquhbah	5085	-	any
+table	1000

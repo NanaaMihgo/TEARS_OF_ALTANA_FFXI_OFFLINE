@@ -550,12 +550,16 @@ impl Route {
 }
 
 /// The host-only Periqia stand-in's devices, session actors the authority
-/// adds with the 28G capability, in this order: a Runic Seal of Caedarva
-/// Mire (row 464; the table holds two seals beside its two staging points,
-/// and which one serves the Dvucca Isle Staging Point is not established)
-/// and Periqia's Rune of Release (row 217; BG-Wiki "Periqia": the Rune of
-/// Release ends an Assault). Both objects, authored on sampled collision
-/// floor.
+/// adds with the 28G capability, in this order: the Dvucca Isle Staging
+/// Point's Runic Seal of Caedarva Mire (LandSandBoat's `_273`, whose script
+/// leads to Periqia) and Periqia's Rune of Release (row 217; BG-Wiki
+/// "Periqia": the Rune of Release ends an Assault), authored on sampled
+/// collision floor beside the passage's arrivals. The seal is also
+/// Assault's Periqia staging seal (`crate::assault`), whose marker stands
+/// first, at LandSandBoat's row: the device then stands there (this home
+/// stays the passage's authored one). Assault answers both while a
+/// Periqia mission is taken or under way, and moves the rune to the
+/// mission's place.
 pub const DEVICES: [SessionActor; 2] = [
     SessionActor {
         scene: ch2::CAEDARVA_MIRE.scene,

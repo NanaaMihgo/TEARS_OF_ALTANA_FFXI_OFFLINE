@@ -35,22 +35,76 @@ fn page(state: &mut State, actor: u32, line: impl Into<String>) {
 /// spot stands on this collision: on the floor within 3 m below it (the
 /// Azouph Isle seal is a door whose spot stands 2.7 m above the floor
 /// before it; ENGINE-AUTHORED placement on that floor).
+///
+/// A Rune of Release another line also places (Periqia's: the chapter-five
+/// stand-in's device, `crate::toau_chapter_five`) is left to that line here;
+/// the mission under way moves it to its own place on arrival ([`arrive`]),
+/// as LandSandBoat's instance scripts move the rune.
 pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
     asl::markers(zone)
-        .filter_map(|(id, name, at)| {
-            let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
-            (g.height <= at.y + 0.5 && at.y - g.height <= 3.).then(|| Npc {
-                id,
-                name: name.to_owned(),
-                position: Vec3::new(at.x, g.height, at.z),
-                pages: vec![match name {
-                    "Runic Seal" => asl::text::SEAL.into(),
-                    "Rune of Release" => asl::text::RUNE.into(),
-                    _ => asl::text::ARMBAND_GIVER.into(),
-                }],
-            })
+        .filter(|(id, name, _)| {
+            *name != "Rune of Release" || !crate::session_actors::registered(*id)
         })
+        .filter_map(|(id, name, at)| marker(collision, id, name, at))
         .collect()
+}
+
+fn marker(collision: &CollisionWorld, id: u32, name: &str, at: Vec3) -> Option<Npc> {
+    let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
+    (g.height <= at.y + 0.5 && at.y - g.height <= 3.).then(|| Npc {
+        id,
+        name: name.to_owned(),
+        position: Vec3::new(at.x, g.height, at.z),
+        pages: vec![match name {
+            "Runic Seal" => asl::text::SEAL.into(),
+            "Rune of Release" => asl::text::RUNE.into(),
+            _ => asl::text::ARMBAND_GIVER.into(),
+        }],
+    })
+}
+
+/// Arriving in an area with a mission under way there: its Rune of Release
+/// stands at the mission's place (moved there when another mission or line
+/// placed it elsewhere).
+pub(super) fn arrive(state: &mut State) {
+    let Some(m) = state
+        .assault_run
+        .and_then(|r| r.definition())
+        .filter(|m| Some(m.zone) == zone_of(state))
+    else {
+        return;
+    };
+    let Some(npc) = marker(&state.collision, m.rune, "Rune of Release", m.rune_at) else {
+        return;
+    };
+    match state.npcs.iter_mut().find(|n| n.id == m.rune) {
+        Some(n) => {
+            n.position = npc.position;
+            n.pages = npc.pages;
+        }
+        None => state.npcs.push(npc),
+    }
+}
+
+/// Whether Assault answers `actor` here rather than another line that uses
+/// the same object (Periqia's Runic Seal and Rune of Release are also the
+/// chapter-five stand-in's devices, `crate::toau_chapter_five`): the seal
+/// while a mission of its staging point is taken, the rune while a mission
+/// of this area is under way.
+pub(super) fn claims(state: &State, actor: u32) -> bool {
+    let Some(zone) = zone_of(state) else {
+        return false;
+    };
+    let seal = asl::tables().staging.iter().any(|s| {
+        s.zone == zone
+            && s.seal == actor
+            && asl::mission(state.assault.mission()).is_some_and(|m| m.area == s.area)
+    });
+    let rune = state
+        .assault_run
+        .and_then(|r| r.definition())
+        .is_some_and(|m| m.zone == zone && m.rune == actor);
+    seal || rune
 }
 
 /// Play owned event `event` of `zone` for `actor` on the resident channel;
@@ -117,15 +171,23 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         }
         return false;
     }
-    if let Some(s) = t.staging.iter().find(|s| s.zone == zone) {
-        if actor == s.seal {
-            seal(state, s);
-            return true;
-        }
-        if actor == s.giver {
-            giver(state, s);
-            return true;
-        }
+    // An object another line shares, while Assault has no business with it.
+    if crate::session_actors::registered(actor) && !claims(state, actor) {
+        return false;
+    }
+    // An area may hold two staging points (Caedarva Mire: Azouph and Dvucca
+    // Isles).
+    if let Some(s) = t.staging.iter().find(|s| s.zone == zone && s.seal == actor) {
+        seal(state, s);
+        return true;
+    }
+    if let Some(s) = t
+        .staging
+        .iter()
+        .find(|s| s.zone == zone && s.giver == actor)
+    {
+        giver(state, s);
+        return true;
     }
     // Missions of one area may share a rune: the one under way's first.
     let current = state.assault_run.and_then(|r| r.definition());
@@ -492,6 +554,12 @@ pub(super) fn tick(state: &mut State) {
     let Some(zone) = zone_of(state) else {
         return;
     };
+    // An area another line also enters (Periqia: the chapter-five
+    // stand-in's Shades of Vengeance) keeps a character who came that way.
+    let shared = state.toau_chapter_five
+        && crate::toau_chapter_five::ZONES
+            .iter()
+            .any(|z| z.area == zone);
     let Some(here) = asl::in_zone(zone).next() else {
         // An entry taken here waits for its passage.
         if state.warp_request.is_none() {
@@ -508,6 +576,9 @@ pub(super) fn tick(state: &mut State) {
         .filter(|r| r.definition().is_some_and(|m| m.zone == zone))
     else {
         state.assault_run = None;
+        if shared {
+            return;
+        }
         if let Some(index) = asl::way(here.id, true) {
             go(state, 0, index);
         }

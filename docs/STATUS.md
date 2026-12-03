@@ -1443,7 +1443,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
   Assault (`world_core::assault`; LandSandBoat's `globals/assault/`
   scripts, the commanders', Rytaal's and the staging point's scripts, its
-  one scripted mission and its first promotion quest as a behaviour
+  one scripted mission and its promotion quests as a behaviour
   reference, its tables as data, `content/lsb/assault.tsv`, with BG-Wiki
   facts for the missions LandSandBoat does not script; not played):
   - **Rank, tag and orders.** The mercenary rank is the highest Wildcat
@@ -1470,12 +1470,45 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Konschtat's Dapifer Imps. ENGINE-AUTHORED: her test is a battle log
     line and a page (not her owned events 5000-5002), asked and handed in
     at once; the PSC Wildcat Badge is kept (a mission-line key item).
+  - **Later promotions.** Superior Private (rank 3) to First Lieutenant
+    (rank 10) are quests of several steps (`content/lsb/quest-chains.tsv`,
+    quests 6:91-98, LandSandBoat's `Promotion_*.lua` as a behaviour
+    reference): each begins only for the rank below its badge with a
+    promotion count of 25 or more, plays the owned events at Naja
+    Salaheem, Abquhbah, Nafiwaa and Hagakoff (Naja's and Abquhbah's scenes
+    of Whitegate's second event table from that table), and on completion
+    gives the next Wildcat Badge (and LandSandBoat's title), takes the one
+    before and starts the count again. Superior Private: a Warhorse
+    Hoofprint. Lance Corporal: the five Mythralline Wellsprings and the
+    mixing. Corporal: a hoofprint again. Sergeant: Nashmau, Totoroon (a Bowl
+    of Sutlac), Caedarva Mire's ???. Sergeant Major: Naja's three drills.
+    Chief Sergeant: Hagakoff, an Aydeewa Subterrane Mushroom Patch and the
+    polishing (an Imperial Mythril Piece). Second Lieutenant: the academy
+    (three Imperial Gold Pieces, six Imperial Mythril Pieces and a Troll
+    Pauldron). First Lieutenant: the final term (five Imperial Gold
+    Pieces) and its three courses. ENGINE-AUTHORED (the quest-chain rules):
+    each event plays and its step counts whatever is answered, so the
+    minigames are played but their results are not read and a failed one
+    is not repeated; the days of waiting, the hours and the zoning between
+    steps are left out; the passing key items (hoofprint, test tubes,
+    transmitter, Scourshroom, academy manual) are not kept; one place of
+    several (Wajaom Woodlands' first hoofprint; Aydeewa's fourth patch, its
+    harvest scene only), one piece of beastman gear of eleven (the Troll
+    Pauldron); Whitegate's trigger areas are taken at Abquhbah (Lance
+    Corporal's end, First Lieutenant's start) or on arriving in the area
+    (Sergeant's Whitegate and Nashmau scenes); Totoroon is an undrawn point
+    (Nashmau's residents are not placed); Lance Corporal's coin reward is
+    not paid. The engine pays few Imperial coins (the quests that reward
+    them, Chief Sergeant's mythril piece), and no one changes a gold piece
+    into mythril (LandSandBoat's Awaheen, Nashmau), so the academy's six
+    mythril pieces may be out of reach. Captain is not carried:
+    LandSandBoat has no script, and BG-Wiki asks for all 50 missions.
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
-    targets defeated. Seven are carried: four of Leujaoam's (at Leujaoam
-    Sanctum), Lebros Cavern's first, and the Mamool Ja Training Grounds'
-    and Ilrusi Atoll's second:
+    targets defeated. Eight are carried: four of Leujaoam's (at Leujaoam
+    Sanctum), Lebros Cavern's first, the Mamool Ja Training Grounds' and
+    Ilrusi Atoll's second, and Periqia's Requiem:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1555,6 +1588,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     stand-in (their looks hold no owned rig); the rune stands at
     LandSandBoat's row (not BG-Wiki's H-8) and its line names no square;
     no lockbox loot.
+  - **Requiem** (Periqia, rank 2, level 70, 30 minutes, 1,000 points):
+    Periqia (56) is already in the catalog for the Treasures of Aht Urhgan
+    stand-in. At the Dvucca Isle Staging Point (Caedarva Mire), Nahshib
+    hands over the armband to a holder of Lageegee's orders, and the Runic
+    Seal (LandSandBoat's `_273`, now standing at its row) carries the
+    character to LandSandBoat's start (instance 5602). The 18 undead (two
+    Putrid Immortal Guards, four Batteilant Bhoots, seven Darkling and five
+    Draconic Draugars; LandSandBoat's `requiem.lua`, spawn rows and looks)
+    are the targets, all needed. The Rune of Release stands at
+    `requiem.lua`'s place (F-9) while the mission is under way and carries
+    the character back to Caedarva Mire (its `Zone.lua` point).
+    The seal and the rune are also the chapter-five Periqia passage's
+    devices: Assault answers the seal only while a Periqia mission is
+    taken and the rune only while one is under way; otherwise the passage
+    answers them, the rune stands at the passage's place, and a character
+    who came by the passage is not sent out of Periqia. ENGINE-AUTHORED:
+    the Draugars' wyverns are not called; no lockbox loot.
   - **The shops.** Each commander's menu sells its area's thirteen rows
     for that area's points: the two Trust ciphers (Ovjang and Mnejing,
     3,000 points) and the 40 pieces of Assault armour and accessories
@@ -1579,23 +1629,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 43 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 42 missions: LandSandBoat scripts
     none of them (its `instance_list.sql` holds eleven of their starts and
     `instance_entities.sql` some monsters, but no objective), and their
     objectives on BG-Wiki need mechanics the engine does not have (escorts,
     mining and harvesting with temporary items, allied NPCs, gates broken
     by monsters, mimic coffers, feeding soldiers, NPC allies against an
     enemy force), or more of the wiki's facts than it gives (places of
-    monsters LandSandBoat leaves at 0,0,0); and Periqia's Runic Seal and
-    Rune of Release are already the Treasures of Aht Urhgan stand-in's
-    devices (`toau_chapter_five`), so its missions (Requiem among them, a
-    plain defeat-all objective with LandSandBoat's monsters) are not joined
-    to them. Their commanders refuse those
-    missions with a battle log line (the tag kept). Promotions past
-    Private First Class: LandSandBoat's later tests (the hoofprints, the
-    test tubes, the transmitter and the rest) are not carried, so missions
-    of rank 3 and more are reached only by a character that holds their
-    badge. Nyzul Isle Investigation:
+    monsters LandSandBoat leaves at 0,0,0); Periqia's Seagull Grounded is
+    an escort. Their commanders refuse those
+    missions with a battle log line (the tag kept). Nyzul Isle Investigation:
     LandSandBoat ships it switched off (`NYZUL_ENABLED = false`) and
     generates every floor by script (`globals/nyzul/floor_generation.lua`:
     random layouts, objectives, lamps and monster sets), with nothing a

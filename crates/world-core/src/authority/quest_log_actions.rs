@@ -314,6 +314,11 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         {
             continue;
         }
+        // An Assault promotion test begins only for the rank below its
+        // badge with the promotion count asked.
+        if begins && chain.promotion && !promotion_open(state, chain) {
+            continue;
+        }
         // An artifact quest's last step hands out the engine's own piece:
         // it waits until the artifact module's gates let it be earned.
         let artifact = match artifact_gate(state, chain, last) {
@@ -374,9 +379,25 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                     gil,
                 },
             );
+            promoted(state, chain);
         }
         match step.event {
-            Some(event) => play_with(state, zone, actor, event, step.params),
+            Some(event) => match step.table {
+                Some(table) => {
+                    let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
+                    state.resident_talk = Some(Cue {
+                        zone,
+                        actor,
+                        show: Show::TableEvent {
+                            table,
+                            event,
+                            params: step.params,
+                        },
+                        serial,
+                    });
+                }
+                None => play_with(state, zone, actor, event, step.params),
+            },
             // A step without an event of its own still says so.
             None if !completed => state.battle.push(
                 now,
@@ -387,6 +408,36 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         return true;
     }
     false
+}
+
+/// Whether `chain`, an Assault promotion test, may begin: the rank below
+/// its badge (`crate::assault::promotion_open`).
+fn promotion_open(state: &State, chain: &ql::Chain) -> bool {
+    let rank = crate::assault::rank(&state.key_items, &state.quest_log);
+    chain
+        .key_item
+        .is_some_and(|badge| crate::assault::promotion_open(rank, state.assault.promotion(), badge))
+}
+
+/// A completed Assault promotion test (its badge already given): the badge
+/// before is taken and the promotion count starts again (LandSandBoat's
+/// `Promotion_*.lua`); the battle log names the new rank.
+fn promoted(state: &mut State, chain: &ql::Chain) {
+    let Some(badge) = chain.key_item.filter(|_| chain.promotion) else {
+        return;
+    };
+    if let Some(before) = crate::assault::badge_before(badge) {
+        state.quest_log.spend_key(before);
+    }
+    let mut record = state.assault;
+    record.promote();
+    state.assault = record;
+    if let Some(rank) = crate::assault::badge_rank(badge) {
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::Assault(crate::assault::Event::Promoted(rank)),
+        );
+    }
 }
 
 /// The points of `zone` (`ql::points`) where their spot stands on this
@@ -567,6 +618,7 @@ fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> 
                 gil,
             },
         );
+        promoted(state, chain);
     }
     completed
 }
@@ -1648,7 +1700,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 400);
+        assert_eq!(ql::chains().len(), 408);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

@@ -564,3 +564,205 @@ fn preemptive_strike_is_played() {
 fn lamia_no_13_is_played() {
     play_mission(42);
 }
+
+/// Requiem (Periqia, rank 2): all 18 undead count. Lageegee gives the
+/// orders to a Private First Class, Nahshib the armband, the Dvucca Isle
+/// Staging Point's seal (the chapter-five passage's seal too) leads in.
+#[test]
+fn requiem_is_played() {
+    play_mission(32);
+}
+
+/// The promotion count raised to `PROMOTION` by settled completions.
+fn earn_promotion(h: &mut Authority) {
+    let mut r = h.state.assault;
+    while r.promotion() < asl::PROMOTION {
+        r.take(1);
+        r.enter();
+        r.finish(0, 0);
+        assert!(r.settle());
+    }
+    h.state.as_mut().assault = r;
+}
+
+/// The engine-frame spot of quest step `step`'s target (a resident or a
+/// point).
+fn target(step: &crate::quest_log::Step) -> (u32, Vec3) {
+    if let Some(r) = crate::lsb_npcs::rows()
+        .iter()
+        .find(|r| r.zone == step.zone && r.name == step.target)
+    {
+        return (r.id, r.position);
+    }
+    let p = crate::quest_log::points()
+        .iter()
+        .find(|p| p.zone == step.zone && p.name == step.target)
+        .unwrap_or_else(|| panic!("{} {}", step.zone, step.target));
+    (p.id, Vec3::new(p.at[0], -p.at[1], p.at[2]))
+}
+
+/// The promotion tests from Superior Private to First Lieutenant
+/// (`content/lsb/quest-chains.tsv`'s `promotion` quests), each played
+/// step by step in its areas: a test does not begin below its rank or
+/// before the promotion count is 25; its events of Whitegate's second
+/// table play from that table; each completion gives the next badge (the
+/// rank), takes the one before and starts the count again.
+#[test]
+fn the_promotion_tests_run_to_first_lieutenant() {
+    use crate::quest_log as ql;
+    let mut w = whitegate(75);
+    sentries(&mut w);
+    w.state.as_mut().quest_log.give_key(asl::BADGES[0]);
+    let naja = crate::toau_missions::NAJA_SALAHEEM;
+    // A Private First Class without the count: nothing begins.
+    assert!(!quest_log_actions::talk(w.state.as_mut(), naja));
+    let mut carried = w;
+    for (n, id) in (91..=98).enumerate() {
+        let chain = ql::chain(6, id).unwrap();
+        assert!(chain.promotion, "{}", chain.name);
+        let rank = n as u8 + 2;
+        {
+            let st = &carried.state;
+            assert_eq!(asl::rank(&st.key_items, &st.quest_log), rank);
+        }
+        earn_promotion(&mut carried);
+        for (i, step) in chain.steps.iter().enumerate() {
+            let mut h = if step.arrive {
+                host(step.zone, Vec3::ZERO, 75)
+            } else {
+                host(step.zone, target(step).1, 75)
+            };
+            let st = h.state.as_mut();
+            st.quest_log = carried.state.quest_log;
+            st.assault = carried.state.assault;
+            st.key_items = carried.state.key_items;
+            st.aht = carried.state.aht;
+            for (item, count) in &step.trade {
+                assert!(st.fish_give(*item, *count), "{item}");
+            }
+            if step.arrive {
+                quest_log_actions::arrive(h.state.as_mut());
+            } else {
+                let (actor, _) = target(step);
+                assert!(
+                    quest_log_actions::talk(h.state.as_mut(), actor),
+                    "{} step {i} at {}",
+                    chain.name,
+                    step.target
+                );
+                if let Some(event) = step.event {
+                    let show = h.state.resident_talk.unwrap().show;
+                    match step.table {
+                        Some(table) => assert_eq!(
+                            show,
+                            crate::lsb_talk::Show::TableEvent {
+                                table,
+                                event,
+                                params: step.params
+                            }
+                        ),
+                        None => assert!(matches!(
+                            show,
+                            crate::lsb_talk::Show::Event { event: e, .. } if e == event
+                        )),
+                    }
+                }
+            }
+            assert_eq!(
+                h.state.quest_log.steps_done(chain),
+                (i + 1) % chain.steps.len(),
+                "{} step {i}",
+                chain.name
+            );
+            for (item, _) in &step.trade {
+                assert_eq!(h.state.fish_held(*item), 0, "{item} taken");
+            }
+            carried = h;
+        }
+        let st = &carried.state;
+        assert_eq!(st.quest_log.status(6, id), ql::Status::Completed);
+        assert_eq!(asl::rank(&st.key_items, &st.quest_log), rank + 1);
+        assert!(!st.quest_log.has_key(asl::BADGES[n]), "{}", chain.name);
+        assert_eq!(st.assault.promotion(), 0);
+        assert!(lines(&carried).contains(&asl::Event::Promoted(rank + 1)));
+        // Not begun again, nor the next without the count.
+        let mut back = whitegate(75);
+        let bs = back.state.as_mut();
+        bs.quest_log = carried.state.quest_log;
+        bs.assault = carried.state.assault;
+        bs.key_items = carried.state.key_items;
+        if let Some(next) = ql::chain(6, id + 1) {
+            let (actor, _) = target(&next.steps[0]);
+            assert!(!quest_log_actions::talk(back.state.as_mut(), actor));
+            assert_eq!(
+                back.state.quest_log.status(6, id + 1),
+                ql::Status::Available
+            );
+        }
+    }
+    assert_eq!(
+        asl::rank(&carried.state.key_items, &carried.state.quest_log),
+        10
+    );
+    // Chief Sergeant's Imperial Mythril Piece was paid along the way and
+    // then handed over at the academy; the titles are earned.
+    assert!(carried.state.titles.earned().any(|t| t == 519));
+}
+
+/// Periqia's Runic Seal and Rune of Release are also the chapter-five
+/// stand-in's devices: Assault answers the seal only with a Periqia
+/// mission taken and the rune only with one under way (the chapter-five
+/// passage answers them otherwise), the mission's rune stands at its place
+/// on arrival, and a character who came by the chapter-five passage is
+/// not sent out of Periqia.
+#[test]
+fn periqia_is_shared_with_the_chapter_five_passage() {
+    let s = asl::staging(3).unwrap();
+    assert_eq!(s.seal, crate::toau_chapter_five::DEVICES[0].id);
+    let m = asl::mission(32).unwrap();
+    assert_eq!(m.rune, crate::toau_chapter_five::DEVICES[1].id);
+    let mut c = host(CAEDARVA, s.seal_at, 75);
+    sentries(&mut c);
+    // The seal stands at the Dvucca Isle Staging Point (the Assault's
+    // marker); without orders Assault leaves it to the passage.
+    let seal = c.state.npcs.iter().find(|n| n.id == s.seal).unwrap();
+    assert!(seal.position.distance(s.seal_at) < 3.);
+    assert!(!assault_actions::claims(&c.state, s.seal));
+    assert!(!assault_actions::talk(c.state.as_mut(), s.seal));
+    // Leujaoam's orders do not claim it either.
+    c.state.as_mut().assault.take(1);
+    assert!(!assault_actions::claims(&c.state, s.seal));
+    c.state.as_mut().assault.take(32);
+    assert!(assault_actions::claims(&c.state, s.seal));
+    assert!(assault_actions::talk(c.state.as_mut(), s.seal));
+
+    // In Periqia without a mission: no Assault rune, the rune is the
+    // passage's, and the character stays.
+    let periqia = crate::landscapes::PERIQIA;
+    let mut p = host(periqia, m.rune_at, 75);
+    assert!(!p.state.npcs.iter().any(|n| n.id == m.rune));
+    assert!(!assault_actions::talk(p.state.as_mut(), m.rune));
+    p.state.as_mut().toau_chapter_five = true;
+    assault_actions::tick(p.state.as_mut());
+    assert!(p.state.warp_request.is_none());
+    // Without the passage a stray is sent out to Caedarva Mire.
+    p.state.as_mut().toau_chapter_five = false;
+    assault_actions::tick(p.state.as_mut());
+    assert_eq!(arrival(&p), Some(m.exit));
+
+    // With Requiem under way the rune stands at its place and is Assault's.
+    let mut r = host(periqia, m.rune_at, 75);
+    let st = r.state.as_mut();
+    st.assault.take(32);
+    st.assault.enter();
+    st.assault_run = Some(asl::Run::open(32));
+    assault_actions::arrive(r.state.as_mut());
+    let rune = r.state.npcs.iter().find(|n| n.id == m.rune).unwrap();
+    assert!(rune.position.distance(m.rune_at) < 1.);
+    assert!(assault_actions::claims(&r.state, m.rune));
+    assert!(assault_actions::talk(r.state.as_mut(), m.rune));
+    assert!(
+        r.state.warp_request.is_none(),
+        "sealed before the objective"
+    );
+}

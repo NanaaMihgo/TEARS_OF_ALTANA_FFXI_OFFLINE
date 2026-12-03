@@ -14,15 +14,20 @@
 #     Zone.lua (the Mamool Ja staging point's, for the Training Grounds),
 #   scripts/zones/Arrapago_Reef/npcs/{_jic,Meyaada}.lua and Zone.lua (the
 #     Ilrusi Atoll staging point's),
+#   scripts/zones/Caedarva_Mire/npcs/{_273,Nahshib}.lua and Zone.lua (the
+#     Dvucca Isle staging point's, for Periqia),
+#   scripts/zones/Periqia/instances/requiem.lua and IDs.lua (Requiem's
+#     monsters, required progress 18, the Rune of Release's place and its
+#     map square F-9, message RUNE_UNLOCKED_POS 5, 9),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
 #   sql/instance_list.sql (the time limit and start of instances 6900,
-#     6300, 6601 and 5501),
+#     6300, 6601, 5501 and 5602),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
-#     Bombs', the Training Grounds' Executioners', and Lamia No.13's and
-#     the Fallen's places, levels and looks), sql/npc_list.sql (places),
+#     Bombs', the Training Grounds' Executioners', Lamia No.13's and
+#     the Fallen's, and Requiem's undead's places, levels and looks), sql/npc_list.sql (places),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -35,7 +40,9 @@
 # (columns marked `owned`) are ENGINE-AUTHORED from owned data: the row of
 # the zone's owned entity-name table that carries the name; Caedarva Mire's
 # sit 0x30 below LandSandBoat's current ids (its NPC id shift), Mount
-# Zhayolm's 3, Bhaflau Thickets' 2 and Arrapago Reef's 9 below them, the
+# Zhayolm's 3, Bhaflau Thickets' 2 and Arrapago Reef's 9 below them (Caedarva
+# Mire's _273 is the Runic Seal the chapter-five Periqia passage of
+# world_core::toau_chapter_five also uses), the
 # rest equal them. Values otherwise unchanged (server frame: y is down; rotation
 # 0-255).
 # SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
@@ -45,12 +52,14 @@
 #   https://www.bg-wiki.com/ffxi/Bloody_Rondo,
 #   https://www.bg-wiki.com/ffxi/Excavation_Duty,
 #   https://www.bg-wiki.com/ffxi/Preemptive_Strike,
-#   https://www.bg-wiki.com/ffxi/Lamia_No.13
+#   https://www.bg-wiki.com/ffxi/Lamia_No.13,
+#   https://www.bg-wiki.com/ffxi/Requiem_(Assault)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
 # Lieutenant, 10; Excavation Duty Private Second Class, 1; Preemptive Strike
-# Private First Class, 2; Lamia No.13 Private First Class, 2), its
+# Private First Class, 2; Lamia No.13 Private First Class, 2; Requiem Private
+# First Class, 2), its
 # recommended
 # level (the level the Runic Seal asks, as
 # LandSandBoat's `suggestedLevel`), time limit, the points for a party of
@@ -59,7 +68,8 @@
 # Rocks, the Qiqirn Ceramists and Volcanists and the Volcanic Bombs standing
 # as guards; Preemptive Strike's 13 Mamool Ja Executioners, the Puk
 # Executioners standing as guards; Lamia No.13, her three Fallen standing
-# as guards). ENGINE-AUTHORED
+# as guards; Requiem's undead, all 18 of LandSandBoat's mission monsters, the
+# Draugars' wyverns being their pets). ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -76,7 +86,12 @@
 # (the wiki's I-7 is not LandSandBoat's one rune row, whose place is used),
 # and Lamia No.13's (the wiki's H-8, likewise). Lamia No.13's three Fallen
 # are hostile guards throughout (the wiki's charm, its removal, Belly Dance
-# and their turning on her are not modelled).
+# and their turning on her are not modelled). Requiem: the Draugars'
+# wyverns are not called (pets the engine's monsters do not bring here); the
+# Rune of Release stands at requiem.lua's place only while the mission is
+# under way (LandSandBoat moves the rune per instance); no lockbox loot. The
+# armband costs no Imperial Standing (as at every staging point). Seagull
+# Grounded (an escort) is not carried.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -225,6 +240,26 @@ mob	42	01037015	Lamia No.13	24.381	-4.094	-209.261	77	78	1644	boss
 mob	42	01037016	Fallen Volunteer	23.354	-4.243	-208.151	77	78	1901	guard
 mob	42	01037017	Fallen Imperial Wizard	23.197	-4.286	-206.899	77	78	1903	guard
 mob	42	01037018	Fallen Imperial Trooper	23.439	-4.264	-206.303	77	78	1902	guard
+staging	3	79	0104f1d9	-353.880	-2.799	-20.000	0104f203	Nahshib	-274.334	-8.287	-64.255	163
+mission	32	3	Requiem	56	70	2	30	-470.000	-9.964	-325.000	190	1000	18	010380da	-489.346	-9.780	-326.579	79	-252.715	-7.666	-30.640	128	5	9
+mob	32	01038014	Putrid Immortal Guard	-434.051	-5.076	-260.724	77	78	321	target
+mob	32	01038015	Putrid Immortal Guard	-455.689	-8.171	-265.212	77	78	321	target
+mob	32	01038016	Batteilant Bhoot	-510.939	-16.193	-178.466	77	78	369	target
+mob	32	01038017	Batteilant Bhoot	-508.779	-16.297	-175.037	77	78	369	target
+mob	32	01038018	Darkling Draugar	-509.631	-18.504	-142.899	77	78	1758	target
+mob	32	01038019	Draconic Draugar	-504.532	-15.733	-143.145	77	78	1762	target
+mob	32	0103801b	Darkling Draugar	-544.832	-16.103	-142.699	77	78	1758	target
+mob	32	0103801c	Darkling Draugar	-535.468	-15.760	-142.838	77	78	1758	target
+mob	32	0103801d	Draconic Draugar	-531.053	-16.308	-209.619	77	78	1762	target
+mob	32	0103801f	Draconic Draugar	-536.109	-15.914	-209.807	77	78	1762	target
+mob	32	01038021	Batteilant Bhoot	-389.755	-16.314	-340.165	77	78	369	target
+mob	32	01038022	Batteilant Bhoot	-380.747	-16.141	-339.757	77	78	369	target
+mob	32	01038023	Darkling Draugar	-421.740	-15.771	-414.019	77	78	1758	target
+mob	32	01038024	Draconic Draugar	-410.189	-18.512	-417.184	77	78	1762	target
+mob	32	01038026	Darkling Draugar	-380.327	-15.837	-372.303	77	78	1758	target
+mob	32	01038027	Draconic Draugar	-373.480	-17.073	-377.010	77	78	1762	target
+mob	32	01038029	Darkling Draugar	-345.461	-15.811	-330.613	77	78	1758	target
+mob	32	0103802a	Darkling Draugar	-348.444	-17.535	-337.023	77	78	1758	target
 shop	0	1	15970	3000
 shop	0	2	15775	5000
 shop	0	3	15521	8000

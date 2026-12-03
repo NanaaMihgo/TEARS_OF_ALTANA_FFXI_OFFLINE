@@ -269,6 +269,10 @@ pub struct Step {
     /// A step that happens only while a Traverser Stone is held (`stone`
     /// row: `crate::abyssea`'s count).
     pub stone: bool,
+    /// The second event table the step's event is read from (`table` row:
+    /// Aht Urhgan Whitegate's 1000, LandSandBoat's `text_table = 0`);
+    /// `None`: the zone's own.
+    pub table: Option<u16>,
 }
 
 /// One quest of several steps.
@@ -300,6 +304,11 @@ pub struct Chain {
     /// It begins only while one of these quests is accepted or completed
     /// (`begun` row; empty: no such gate).
     pub begun: Vec<(u8, u16)>,
+    /// An Assault promotion test (`promotion` row, `crate::assault`): its
+    /// key item is a Wildcat Badge; it begins only for the rank before
+    /// that badge with the promotion count asked, and its completion takes
+    /// the badge before and starts the count again.
+    pub promotion: bool,
     pub steps: Vec<Step>,
 }
 
@@ -424,6 +433,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     artifact: None,
                     artifact_piece: 1,
                     begun: Vec::new(),
+                    promotion: false,
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -477,6 +487,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     dusk: false,
                     tally: None,
                     stone: false,
+                    table: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -504,6 +515,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     dusk: false,
                     tally: None,
                     stone: false,
+                    table: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -539,6 +551,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     dusk: false,
                     tally: None,
                     stone: false,
+                    table: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
@@ -591,6 +604,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     dusk: false,
                     tally: None,
                     stone: false,
+                    table: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.is_empty() {
@@ -686,6 +700,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     dusk: false,
                     tally: None,
                     stone: false,
+                    table: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 // The first step begins the quest at a resident or point,
@@ -740,6 +755,35 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("begun row"));
                 }
                 chain.begun = quests;
+            }
+            ("table", 2) => {
+                let table = num(f[1], 65535)? as u16;
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.event.is_some() && s.table.is_none())
+                    .ok_or_else(|| at("table after a step at a resident or point with an event"))?;
+                // The one second event table the engine reads: Whitegate's.
+                if table != crate::aht_urhgan_events::SECOND_TABLE
+                    || step.zone != crate::aht_urhgan_events::WHITEGATE
+                {
+                    return Err(at("table row"));
+                }
+                step.table = Some(table);
+            }
+            ("promotion", 1) => {
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && !c.promotion)
+                    .ok_or_else(|| at("a promotion row after its quest row"))?;
+                // Its key item is a Wildcat Badge past Private First Class.
+                if !chain
+                    .key_item
+                    .is_some_and(|k| crate::assault::BADGES[1..].contains(&k))
+                {
+                    return Err(at("promotion row"));
+                }
+                chain.promotion = true;
             }
             _ => return Err(at("a quest, step, hunt, arrive or kills row")),
         }

@@ -965,6 +965,13 @@ pub fn params(talk: &Talk, facts: &Facts) -> [i32; 8] {
 pub enum Show {
     /// Play owned event `event` with these parameters.
     Event { event: u16, params: [i32; 8] },
+    /// Play owned event `event` of the zone's second event table `table`
+    /// (Aht Urhgan Whitegate's 1000: LandSandBoat's `text_table = 0`).
+    TableEvent {
+        table: u16,
+        event: u16,
+        params: [i32; 8],
+    },
     /// Show owned message `message` as the resident's line.
     Text { message: u32 },
 }

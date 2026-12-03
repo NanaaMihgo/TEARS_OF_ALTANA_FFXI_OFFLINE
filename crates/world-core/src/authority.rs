@@ -10510,6 +10510,8 @@ impl Authority {
         next.state.as_mut().dynamis_visit = previous.dynamis_visit;
         // Assault: an entry taken, or the mission under way, goes along.
         next.state.as_mut().assault_run = previous.assault_run;
+        // Its Rune of Release stands at the mission's place.
+        assault_actions::arrive(next.state.as_mut());
         next
     }
     /// re754: adopt new gameplay rates in a running session (the player
