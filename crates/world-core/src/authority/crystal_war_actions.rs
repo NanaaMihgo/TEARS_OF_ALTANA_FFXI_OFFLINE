@@ -68,6 +68,8 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Assault(_) => super::assault_actions::up(state, id),
             // A Limbus sector's monsters, while its run is open.
             Caller::Limbus => super::limbus_actions::up(state, id),
+            // A monster's pet, while its master's call holds.
+            Caller::Pet => super::monster_pet_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -156,9 +158,12 @@ impl Authority {
         };
         let zone = area.binding().area_ordinal;
         let called: Vec<_> = crate::quest_spawns::zone_spawns(zone)
-            // A Limbus reserve member joins unseen (dormant until called).
+            // A Limbus reserve member joins unseen (dormant until called),
+            // and a monster's pet beside its master.
             .filter(|s| {
-                (quest_spawn_up(state, s.id) || super::limbus_actions::reserve(state, s.id))
+                (quest_spawn_up(state, s.id)
+                    || super::limbus_actions::reserve(state, s.id)
+                    || super::monster_pet_actions::reserve(state, s.id))
                     && area.actor(s.id).is_none()
             })
             .collect();
@@ -197,6 +202,8 @@ impl Authority {
                 }
                 // A Limbus sector's on the floor at its place.
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
+                // A monster's pet beside its master.
+                crate::quest_spawns::Caller::Pet => super::monster_pet_actions::spot(state, s.id),
                 _ => None,
             }
             .unwrap_or(s.at);
@@ -217,15 +224,28 @@ impl Authority {
                 || crate::sea::CALLED.contains(&s.id)
                 || s.caller == crate::quest_spawns::Caller::Abyssea
                 || s.caller == crate::quest_spawns::Caller::Limbus
+                || s.caller == crate::quest_spawns::Caller::Pet
             {
                 // A Limbus monster added where another fell stands beside
-                // the fallen one's body, not on it.
-                let others: Vec<crate::area::Actor> =
-                    if s.caller == crate::quest_spawns::Caller::Limbus {
-                        area.actors().iter().chain(&added).cloned().collect()
-                    } else {
-                        added.clone()
-                    };
+                // the fallen one's body, not on it; a pet beside its
+                // master, not on it.
+                let mut others: Vec<crate::area::Actor> = if matches!(
+                    s.caller,
+                    crate::quest_spawns::Caller::Limbus | crate::quest_spawns::Caller::Pet
+                ) {
+                    area.actors().iter().chain(&added).cloned().collect()
+                } else {
+                    added.clone()
+                };
+                // A pet joins wherever its master stands: never on the
+                // area's entry.
+                if let (crate::quest_spawns::Caller::Pet, Some(entry)) = (s.caller, area.spawn()) {
+                    others.push(crate::area::Actor {
+                        home: entry,
+                        radius: 0.3,
+                        ..actor.clone()
+                    });
+                }
                 actor.home = stand_near(&state.collision, &actor, &others)
                     .ok_or("Quest monster spot has no owned floor")?;
             }

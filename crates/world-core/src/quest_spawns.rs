@@ -43,6 +43,10 @@
 //! Limbus's sectors' monsters ([`Caller::Limbus`], `crate::limbus_sectors`):
 //! every monster of a sector stands while its run is open (a late group's
 //! once a fall calls it).
+//!
+//! Monsters' pets (`pet`, [`Caller::Pet`], `crate::monster_pets`): a pet
+//! joins the area unseen while its master stands there, and stands beside
+//! its master while the master's call holds.
 use crate::area::{Actor, Role};
 use glam::Vec3;
 use std::sync::OnceLock;
@@ -125,6 +129,9 @@ pub enum Caller {
     /// A monster of a Limbus sector (`crate::limbus_sectors`): up while its
     /// sector's run is open and it has not fallen.
     Limbus,
+    /// A monster's pet (`crate::monster_pets`): joins unseen beside its
+    /// master and is up while its master's call holds.
+    Pet,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -136,6 +143,9 @@ impl Caller {
         }
         if s == "abyssea" {
             return Some(Self::Abyssea);
+        }
+        if s == "pet" {
+            return Some(Self::Pet);
         }
         if let Some(m) = s.strip_prefix("rov:") {
             let m: u8 = m.parse().ok()?;

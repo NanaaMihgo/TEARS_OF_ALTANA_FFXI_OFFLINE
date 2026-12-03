@@ -517,7 +517,20 @@ mod tests {
             assert_eq!(held(&altaieu, item), 0, "{item}");
         }
         altaieu.summon_quest_spawns().unwrap();
+        // His six Qn'xzomit join beside him unseen, waiting for his calls
+        // (`crate::monster_pets`).
+        let pets = sea::JAILER_OF_JUSTICE + 1..=sea::JAILER_OF_JUSTICE + 6;
+        assert!(pets.clone().all(|p| !altaieu.state.quest_spawn_present(p)));
+        altaieu.settle_pets();
+        let at = altaieu.state.area_actor_position(sea::JAILER_OF_JUSTICE);
+        for p in pets.clone() {
+            assert!(altaieu.state.quest_spawn_present(p), "{p:#010x}");
+            assert!(!altaieu.state.npc_visible(p));
+            assert!(altaieu.state.area_actor_position(p).distance(at) < 10.);
+        }
         defeat(&mut altaieu, sea::JAILER_OF_JUSTICE);
+        // His fall sends them away with him.
+        assert!(pets.clone().all(|p| !altaieu.state.quest_spawn_present(p)));
         assert_eq!(held(&altaieu, sea::FOURTH_VIRTUE), 1);
         assert_eq!(altaieu.state.sea.called().count(), 0);
     }

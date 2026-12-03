@@ -80,7 +80,9 @@
 //!   and Absolute Virtue's fight scripts (pets, charms, forms, Perfect
 //!   Dodge, the Wynav, Jailer of Love's and Absolute Virtue's minions, the
 //!   stronger second Jailer of Prudence) are not carried, but for the
-//!   Garden's Ix'aern's reraise ([`reraise`]).
+//!   Garden's Ix'aern's reraise ([`reraise`]) and Jailer of Justice's six
+//!   Qn'xzomit, his pets, which he calls in his fight
+//!   (`crate::monster_pets`).
 //! - **The Garden's Ix'aern rises again** (`Ixaern_DRK.lua` at commit
 //!   8b86eb22, a behaviour reference): nine falls in ten raise him where he
 //!   fell, at full HP, 9 seconds later, set on the character again; a

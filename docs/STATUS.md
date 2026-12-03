@@ -62,7 +62,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   `world_core::field_reraise`, and the Garden's called Ix'aern,
   `world_core::sea`). A monster's pet answers its master's fall
   (`world_core::monster_pets`): a summoner's pet falls with it, and the
-  others fight on and leave once out of their fight.
+  others fight on and leave once out of their fight. Masters outside
+  Limbus call their pets in their fight by a call rule (Ark Angel MR and
+  GK, Jailer of Justice, Ve'Lugannon Palace's Detectors).
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window. Three alter egos
@@ -660,13 +662,55 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Floor's Pee Qoho the Python and Grognard Impaler, and the Basement's
   six master Aerns; a Limbus pet gone counts for its run without its
   rules, and a reserve pet may be called again when its risen master
-  fights. No save change: the link is a table and the falls not yet
-  answered are session state. Engine choices (ENGINE-AUTHORED): the pet
-  falls one tick (1/60 s) after its master; a summoner's pet that stands
-  but does not fight leaves at once without a fall. Astral Flow's avatars
-  are no pets (LandSandBoat spawns them apart) and are not linked; no
-  other content calls monsters' pets (the Ark Angels', the Shikaree's,
-  Detectors' and the Jailers' pets are not carried).
+  fights. Masters outside Limbus call their pets themselves: the table's
+  `call` column (`FIRST/AGAIN[xMOST]`, from LandSandBoat's scripts and
+  job skills) says how many seconds into the master's fight with the
+  character it calls first (0: as it engages), how many seconds after its
+  last call it calls again while one of its pets is not up, and how many
+  calls a fight it makes at most; each call stands its first pet that is
+  not up beside it, set on the character. Such a pet is a quest monster
+  (`content/lsb/quest-spawns.tsv`, caller `pet`; its look an entity row of
+  the monster model table) that joins the area unseen beside its master
+  once nothing fights, and a save sends it away with the other called
+  monsters. The masters: La'Loff Amphitheater's Ark Angel MR (her Tiger,
+  Call Beast as she engages, again 70 seconds after while she has none)
+  and Ark Angel GK (his Wyvern, on its own look 780; Call Wyvern as he
+  engages, again a minute after), both pets staying and neither a
+  condition of the battlefield's win; Jailer of Justice (his six Qn'xzomit,
+  one as he engages and one a minute after while one is not up, staying);
+  and the 64 Detectors of Ve'Lugannon Palace (each its Caretaker 15
+  seconds into its fight, again 15 seconds after the last, five a fight;
+  a Caretaker falls with its Detector, paying nothing). A pet that falls
+  to the character pays as any called monster (its level profile's EXP,
+  its LandSandBoat drop list) and may be called again once its body is
+  back. No save change: the links are tables and the calls, the falls
+  not yet answered and the pets called are session state. Engine choices
+  (ENGINE-AUTHORED): the pet falls one tick (1/60 s) after its master; a
+  summoner's pet that stands but does not fight leaves at once without a
+  fall; a master calls only in its fight with the character, counting
+  from its engagement (LandSandBoat's beastmasters also call while they
+  roam, so Ark Angel MR's Tiger would stand before the fight), and its
+  next call from its last; a called pet stands within 4.5 m of its
+  master (within its roam leash of where it joined); a master out of its
+  fight ends its call (a falling pet leaves at once, a staying one once
+  out of its own fight); the pets of a Zilart battlefield's opponent leave
+  at once, paying nothing, when the battlefield is won or lost; Jailer of
+  Justice's five Qn'xzomit past the first (LandSandBoat's script spawns
+  them for five minutes, with no pet link) are taken as his pets. Astral
+  Flow's avatars are no pets (LandSandBoat spawns them apart) and are not
+  linked. Not carried: Ark Angel MR's other pet (LandSandBoat's script
+  leaves her Mandragora out), Head Wind's Shikaree pets (the battlefield
+  stages Shikaree Z's Wyvern and Shikaree X's Rabbit from its start as
+  opponents that must fall; calling them would change the battlefield's
+  win rule and its saved record), the other Jailers' minions (Jailer of
+  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo waves), Kirin's gods, the
+  Sea's field Aerns' pets and every other field master's pet
+  (LandSandBoat's `mob_pets.sql` names about 770 field masters the engine
+  places, among them Goblin, Yagudo, Tonberry and Gigas beastmasters and
+  summoners, the Kindred and the Aerns: their pets have no quest spawn
+  rows or looks yet), and the pets of the mission opponents the engine
+  stages on its own (the Cryptonberry Assassins of Calm Before the Storm,
+  Den of Rancor's Tonberry Beleaguerer and others).
   Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine
@@ -1274,10 +1318,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Faust (the Shrine).
   - Seiryu: the Gem of the East from Steam Cleaner, whom eight of the
     palace's Detectors may call, and the Springstone from Mother Globe
-    (the Shrine's timed notorious monster). The engine has no pet calls:
-    the fall of one of the eight draws its five calls at once (one in ten
-    each is Steam Cleaner, so about two falls in five call him, at the
-    Detector's spot), and he then rests two to four hours (session state).
+    (the Shrine's timed notorious monster). Steam Cleaner is not one of
+    a Detector's fight calls (those call its Caretaker): the fall of one of
+    the eight draws its five calls at once (one in ten each is Steam
+    Cleaner, so about two falls in five call him, at the Detector's spot),
+    and he then rests two to four hours (session state).
   - Kirin: the Shrine's ??? takes the four gods' seals.
 
   Holding a ???'s items and examining it hands them over and calls its
@@ -1286,9 +1331,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   monsters' weapons and armour) are left out, and the battle log counts
   them. Called monsters stand until defeated or the area is left; their
   idle despawn, Brigandish Blade's 1 % invulnerability and the Curtana
-  ???'s sixteen moving spots are not carried, nor the Detectors'
-  Caretakers, Mother Globe's Slave Globes or Kirin's fight (the gods he
-  calls).
+  ???'s sixteen moving spots are not carried, nor Mother Globe's Slave
+  Globes or Kirin's fight (the gods he calls). The Detectors call their
+  Caretakers in their fights (see Monsters' pets above).
   The Sea's three areas hold their field monsters with their drop lists,
   and every Jailer and Absolute Virtue can be reached (`world_core::sea`;
   LandSandBoat's ??? and monster scripts, drop lists and spawn rows; not
@@ -1330,7 +1375,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ix'aern and Absolute Virtue on their own Aern looks (1376, 1378). The
   Jailers', the Ix'aern's and Absolute Virtue's fight scripts (pets,
   minions, forms, charms, the second Jailer of Prudence's rage) are not
-  carried, but for the Garden's Ix'aern's reraise (see Monsters).
+  carried, but for the Garden's Ix'aern's reraise and Jailer of Justice's
+  Qn'xzomit (see Monsters).
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

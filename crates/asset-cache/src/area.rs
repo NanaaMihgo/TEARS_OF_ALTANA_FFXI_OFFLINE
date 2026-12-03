@@ -791,6 +791,61 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 37);
     }
 
+    /// Monsters' pets (`world_core::monster_pets`): each pet a master calls
+    /// (a quest monster, caller `pet`) is the unique owned row of its id
+    /// under its quest spawn name, and so is its master (a field spawn, a
+    /// quest monster or a Zilart battlefield opponent). Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn called_pets_and_their_masters_are_owned_rows() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let master_name = |id: u32| -> String {
+            if let Some(s) = world_core::field_spawns::spawn(id) {
+                return s.name.clone();
+            }
+            if let Some(s) = world_core::quest_spawns::spawn(id) {
+                return s.name.clone();
+            }
+            world_core::zilart_zones::battlefield_foes(((id >> 12) & 0xfff) as u16)
+                .iter()
+                .find(|h| h.id == id)
+                .unwrap()
+                .name
+                .to_owned()
+        };
+        let mut checked = 0;
+        for row in world_core::monster_pets::rows()
+            .iter()
+            .filter(|r| r.call.is_some())
+        {
+            let pet = world_core::quest_spawns::spawn(row.pet).unwrap();
+            let bytes = read(formats::entity_names::zone_slot(u32::from(pet.zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            for (id, name) in [
+                (row.pet, pet.name.clone()),
+                (row.master, master_name(row.master)),
+            ] {
+                let owned: Vec<_> = names.candidates(id).collect();
+                assert_eq!(owned.len(), 1, "{id:#010x}");
+                assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+            }
+            checked += 1;
+        }
+        // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers.
+        assert_eq!(checked, 72);
+    }
+
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique
     /// owned row of its id named "???" and stands on its zone's owned
     /// collision (within `sea::FLOOR_REACH` of its spot); each monster a ???

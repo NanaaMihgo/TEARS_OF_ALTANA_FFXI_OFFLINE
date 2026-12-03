@@ -113,6 +113,9 @@ mod limbus_sector_tests;
 /// Monsters' pets that fall or are left behind with their master
 /// (`crate::monster_pets`).
 mod monster_pet_actions;
+#[cfg(test)]
+#[path = "authority/monster_pet_tests.rs"]
+mod monster_pet_tests;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
@@ -15293,6 +15296,8 @@ impl Authority {
         self.settle_sea();
         // Abyssea's calls.
         self.settle_abyssea_nms();
+        // The called monsters' pets join beside their masters.
+        self.settle_pets();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {

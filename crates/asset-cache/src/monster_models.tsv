@@ -1878,3 +1878,75 @@ entity:0102513d	aern	1370	ROM3/10/69.DAT	owned+strike-at30	1.00	d9a9be549d668616
 entity:0102513e	aern	1367	ROM3/10/66.DAT	owned	1.00	7a57579b6f4d4e72	medium	Temenos Aern, Central Temenos Basement (world_core::limbus_sectors); LandSandBoat pool look model 1367
 entity:0102513f	aern	1369	ROM3/10/68.DAT	owned+strike-at40	1.00	114d5872e796da0b	medium	Temenos Aern, Central Temenos Basement (world_core::limbus_sectors); LandSandBoat pool look model 1369
 entity:01025140	ghrah	1168	ROM3/10/53.DAT	assembled-hidden-defeat	1.00	e5319c0e86393fb9	medium	Temenos Ghrah, Central Temenos Basement (world_core::limbus_sectors); LandSandBoat pool look model 1168 (assembled on base 1160)
+entity:010b4007	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Ark Angel's Tiger, Ark Angel MR's pet in La'Loff Amphitheater (world_core::monster_pets); LandSandBoat pool look model 308 (the rig of row lsb-model:308)
+entity:010b4016	wyvern	780	ROM/119/76.DAT	owned	1.00	03375aac4af93763	medium	Ark Angel's Wyvern, Ark Angel GK's pet in La'Loff Amphitheater (world_core::monster_pets); LandSandBoat pool look model 780 (monster_models probe: owned, 71 bones)
+entity:010211c8	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211c9	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211ca	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211cb	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211cc	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211cd	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010b1004	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b100e	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1016	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1018	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1022	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1024	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1026	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1028	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b102a	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1034	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1038	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b104f	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1051	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1053	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1061	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1065	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b107a	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1080	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1088	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b108c	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b108e	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1090	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1092	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1094	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1098	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10a0	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10a4	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10a6	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10be	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10c4	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10cc	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10d0	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10d2	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10d4	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10d6	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10d8	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10dc	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10e4	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10e8	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b10fe	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1104	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b110c	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1110	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1112	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1114	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b111c	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1124	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1128	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1148	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b114a	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b114c	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b114e	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1150	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1152	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1154	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1156	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1158	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b115a	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b115c	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b115e	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1160	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1162	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1164	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
+entity:010b1166	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304

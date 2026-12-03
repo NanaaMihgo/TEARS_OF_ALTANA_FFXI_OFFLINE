@@ -436,6 +436,13 @@ fn zilart_line_runs_from_mission_four_to_the_last_verse() {
                 assert!(send(&mut h, Command::SelectTarget(Some(last.id))));
                 assert!(send(&mut h, Command::Engage));
                 h.state.practice.as_mut().unwrap().enemy_hp = 1;
+                // As the host's save: the Ark Angels' pets (called
+                // monsters, `crate::monster_pets`) leave first.
+                if battlefield::ZILART[i].arena
+                    == Some(crate::zilart_zones::LALOFF_AMPHITHEATER.area)
+                {
+                    h.dismiss_quest_spawns().unwrap();
+                }
                 let cp = h.checkpoint();
                 assert_eq!(cp.battlefields.remaining(), vec![last.name]);
                 let mut cold = if remote {

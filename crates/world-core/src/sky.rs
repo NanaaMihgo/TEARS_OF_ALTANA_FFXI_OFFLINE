@@ -56,11 +56,12 @@
 //! - Brigandish Blade can be defeated outright (LandSandBoat's fight makes
 //!   it unkillable at 1 % until an added effect lands).
 //! - A Detector calls its pets in a fight (up to five, a Caretaker or, one
-//!   time in ten for the eight, Steam Cleaner); the engine has no pet calls,
-//!   so the fall of one of the eight draws its five calls at once: Steam
-//!   Cleaner comes at its spot when one of them is his (about two falls in
-//!   five), unless he stands or rests (two to four hours after his fall,
-//!   session state). The Caretakers are not carried.
+//!   time in ten for the eight, Steam Cleaner). The engine's Detectors call
+//!   their Caretakers in their fights (`crate::monster_pets`), not Steam
+//!   Cleaner: the fall of one of the eight draws its five calls at once:
+//!   Steam Cleaner comes at its spot when one of them is his (about two
+//!   falls in five), unless he stands or rests (two to four hours after
+//!   his fall, session state).
 //! - Kirin's fight (the gods he calls, his astral flow) and the Slave Globes
 //!   Mother Globe calls are not carried.
 //! - The lines the ??? and the calls write are engine text.

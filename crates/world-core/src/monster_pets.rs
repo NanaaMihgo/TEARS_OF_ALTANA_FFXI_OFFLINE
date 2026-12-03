@@ -1,38 +1,67 @@
-//! Monsters' pets: which monster is whose pet, and what becomes of a pet
-//! when its master falls.
+//! Monsters' pets: which monster is whose pet, when a master calls its
+//! pet, and what becomes of a pet when its master falls.
 //!
 //! `content/lsb/mob-pets.tsv` names each master and its pet by their owned
-//! monster ids (LandSandBoat's `mob_pets` rows) and the pet's fate, from
-//! the master's main job as LandSandBoat runs it (read as a behaviour
-//! reference; no code copied):
+//! monster ids (LandSandBoat's `mob_pets` rows, and the pets its scripts
+//! call: Jailer of Justice's Qn'xzomit, the Detectors' Caretakers), the
+//! pet's fate, from the master's main job as LandSandBoat runs it, and the
+//! master's call (read as a behaviour reference; no code copied):
 //!
 //! - [`Fate::Falls`]: a summoner's pet falls with its master, at once, as
 //!   the master falls (also a fall that raises the master,
 //!   `crate::monster_reraise`, since the master did fall). A pet that was
 //!   fighting the character ends its fight fallen; its fall pays nothing
 //!   (no EXP, no drop, no defeat rule: LandSandBoat gives a Limbus pet no
-//!   EXP, as every monster of a battlefield, and its drop rate is nil).
+//!   EXP, as every monster of a battlefield, and its drop rate is nil). A
+//!   Detector's Caretaker, which LandSandBoat despawns with it, falls so.
 //! - [`Fate::Stays`]: any other master's pet fights on; once it is out of
 //!   its fight while its master is down, it leaves without a fall
 //!   (LandSandBoat despawns a disengaged pet whose master is dead).
+//! - [`Call`]: a Limbus sector's pets are called by the sector's own fight
+//!   rules (`crate::limbus_sectors`); any other master calls its pets by
+//!   its call rule: a first call so many seconds into its fight with the
+//!   character, then again so many seconds after its last call while one
+//!   of its pets is not up, at most so many calls a fight. Each call stands
+//!   the master's first pet (table order) that is not up. Such a pet is a
+//!   quest monster (`crate::quest_spawns`, caller `pet`): it joins the
+//!   area unseen while its master stands there and stands beside its
+//!   master as it is called, set on the character.
 //!
 //! The table is read at start-up and refuses a row it does not understand,
-//! a repeated pet, a master that is its own pet and an id that names no
-//! monster. The link is general: the authority
-//! (`authority::monster_pet_actions`) answers any master's fall, whatever
-//! content stands it. [`Session`] holds the falls not yet answered and the
-//! pets left behind; it is never saved (a restore or an arrival clears it).
+//! a repeated pet, a master that is its own pet, an id that names no
+//! monster, a master with two calls, a content-called pet that is no
+//! Limbus monster and a called pet that is no `pet` quest monster. The link
+//! is general: the authority (`authority::monster_pet_actions`) answers any
+//! master's fall and call, whatever content stands it. [`Session`] holds
+//! the falls not yet answered, the pets left behind, the masters' calls in
+//! their fights and the pets they called; it is never saved (a restore or
+//! an arrival clears it, and a save sends the called pets away with every
+//! quest monster).
 //!
 //! ENGINE-AUTHORED: the pet falls one authority tick after its master (the
 //! fall is answered at the start of the next tick, when no fight is being
 //! resolved); a pet that stands but is not fighting the character leaves
-//! at once without a fall (as a Limbus struck monster does).
+//! at once without a fall (as a Limbus struck monster does). A master calls
+//! only in a fight with the character, its seconds counted from its
+//! engagement (a beastmaster's Call Beast, which LandSandBoat also uses
+//! while it roams, first as it engages); its next call counts from its
+//! last call (LandSandBoat's Call Wyvern from its last use too, Jailer of
+//! Justice's from his last call). Once a master stands out of its fight,
+//! its call ends: a falling pet leaves at once, a staying one once out of
+//! its own fight (LandSandBoat despawns a Detector's Caretaker at once and
+//! lets other pets follow their master).
 use std::sync::OnceLock;
 
 /// The table (`content/lsb/mob-pets.tsv`).
 pub const SOURCE: &str = include_str!("../content/lsb/mob-pets.tsv");
 
-const MAGIC: &str = "FFXI_MOB_PETS 1";
+const MAGIC: &str = "FFXI_MOB_PETS 2";
+
+/// Authority ticks a second.
+const SECOND: u64 = 60;
+
+/// The longest a call rule may wait, in seconds (ten minutes).
+pub const MAX_SECONDS: u16 = 600;
 
 /// What becomes of a pet when its master falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,12 +73,47 @@ pub enum Fate {
     Stays,
 }
 
-/// One row: a master, its pet and the pet's fate.
+/// When a master calls its pets in its fight with the character.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Call {
+    /// Seconds into the fight of the first call (0: as it engages).
+    pub first: u16,
+    /// Seconds after a call before the next; `None`: no other call.
+    pub again: Option<u16>,
+    /// The most calls a fight; `None`: no bound.
+    pub most: Option<u8>,
+}
+
+impl Call {
+    fn parse(s: &str) -> Option<Self> {
+        let (rule, most) = match s.split_once('x') {
+            Some((rule, most)) => (rule, Some(most.parse::<u8>().ok().filter(|m| *m > 0)?)),
+            None => (s, None),
+        };
+        let (first, again) = rule.split_once('/')?;
+        let seconds = |s: &str| {
+            (!s.starts_with('+'))
+                .then(|| s.parse::<u16>().ok())
+                .flatten()
+                .filter(|n| *n <= MAX_SECONDS)
+        };
+        let first = seconds(first)?;
+        let again = match again {
+            "-" => None,
+            a => Some(seconds(a).filter(|a| *a > 0)?),
+        };
+        Some(Self { first, again, most })
+    }
+}
+
+/// One row: a master, its pet, the pet's fate and the master's call
+/// (`None`: its content calls it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Row {
     pub master: u32,
     pub pet: u32,
     pub fate: Fate,
+    pub call: Option<Call>,
 }
 
 fn hex(s: &str) -> Option<u32> {
@@ -59,8 +123,18 @@ fn hex(s: &str) -> Option<u32> {
         .filter(|id| *id != 0)
 }
 
-/// The rows of `text`. `known` says whether an id names a monster.
-fn parse(text: &str, known: impl Fn(u32) -> bool) -> Result<Vec<Row>, String> {
+/// What the parser asks of an id.
+struct Known {
+    /// Whether an id names a monster.
+    monster: fn(u32) -> bool,
+    /// Whether an id names a `pet` quest monster.
+    called: fn(u32) -> bool,
+    /// Whether an id names a Limbus sector's monster.
+    limbus: fn(u32) -> bool,
+}
+
+/// The rows of `text`.
+fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
     let mut lines = text.lines();
     if lines.next().map(str::trim_end) != Some(MAGIC) {
         return Err(format!("mob pets table: expected {MAGIC:?}"));
@@ -72,8 +146,8 @@ fn parse(text: &str, known: impl Fn(u32) -> bool) -> Result<Vec<Row>, String> {
         }
         let bad = |what: &str| format!("mob pets row {line:?}: {what}");
         let words: Vec<&str> = line.split('\t').collect();
-        let [master, pet, fate] = words[..] else {
-            return Err(bad("expected three columns"));
+        let [master, pet, fate, call] = words[..] else {
+            return Err(bad("expected four columns"));
         };
         let master = hex(master).ok_or_else(|| bad("master"))?;
         let pet = hex(pet).ok_or_else(|| bad("pet"))?;
@@ -81,6 +155,10 @@ fn parse(text: &str, known: impl Fn(u32) -> bool) -> Result<Vec<Row>, String> {
             "falls" => Fate::Falls,
             "stays" => Fate::Stays,
             _ => return Err(bad("fate")),
+        };
+        let call = match call {
+            "-" => None,
+            c => Some(Call::parse(c).ok_or_else(|| bad("call"))?),
         };
         if master == pet {
             return Err(bad("a master is not its own pet"));
@@ -95,10 +173,27 @@ fn parse(text: &str, known: impl Fn(u32) -> bool) -> Result<Vec<Row>, String> {
         if rows.iter().any(|r| r.pet == master || r.master == pet) {
             return Err(bad("a pet is no master"));
         }
-        if !known(master) || !known(pet) {
+        if rows.iter().any(|r| r.master == master && r.call != call) {
+            return Err(bad("a master with two calls"));
+        }
+        if !(known.monster)(master) || !(known.monster)(pet) {
             return Err(bad("no monster of that id"));
         }
-        rows.push(Row { master, pet, fate });
+        // A content-called pet is a Limbus sector's; a called one a `pet`
+        // quest monster.
+        let fits = match call {
+            None => (known.limbus)(pet) && !(known.called)(pet),
+            Some(_) => (known.called)(pet) && !(known.limbus)(pet),
+        };
+        if !fits {
+            return Err(bad("a pet its call does not stand"));
+        }
+        rows.push(Row {
+            master,
+            pet,
+            fate,
+            call,
+        });
     }
     if rows.is_empty() {
         return Err("mob pets table: no rows".into());
@@ -106,19 +201,52 @@ fn parse(text: &str, known: impl Fn(u32) -> bool) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+/// Whether `id` names a monster: a quest or field monster, or a Zilart
+/// battlefield's opponent.
 fn monster(id: u32) -> bool {
-    crate::quest_spawns::spawn(id).is_some() || crate::field_spawns::spawn(id).is_some()
+    crate::quest_spawns::spawn(id).is_some()
+        || crate::field_spawns::spawn(id).is_some()
+        || crate::zilart_zones::battlefield_foes(((id >> 12) & 0xfff) as u16)
+            .iter()
+            .any(|h| h.id == id)
+}
+
+fn called_pet(id: u32) -> bool {
+    crate::quest_spawns::spawn(id).is_some_and(|s| s.caller == crate::quest_spawns::Caller::Pet)
+}
+
+fn limbus(id: u32) -> bool {
+    crate::limbus_sectors::mob(id).is_some()
+}
+
+fn owned() -> Known {
+    Known {
+        monster,
+        called: called_pet,
+        limbus,
+    }
 }
 
 /// Every row, in table order.
 pub fn rows() -> &'static [Row] {
     static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
-    ROWS.get_or_init(|| parse(SOURCE, monster).expect("content/lsb/mob-pets.tsv"))
+    ROWS.get_or_init(|| parse(SOURCE, &owned()).expect("content/lsb/mob-pets.tsv"))
 }
 
-/// Validate the table (start-up).
+/// Validate the table (start-up): its rows, and every `pet` quest monster
+/// is a called pet of a row.
 pub fn validate() -> Result<(), String> {
-    parse(SOURCE, monster).map(|_| ())
+    let rows = parse(SOURCE, &owned())?;
+    let table = crate::quest_spawns::table()?;
+    for s in table
+        .iter()
+        .filter(|s| s.caller == crate::quest_spawns::Caller::Pet)
+    {
+        if !rows.iter().any(|r| r.pet == s.id && r.call.is_some()) {
+            return Err(format!("pet quest monster {:#010x} has no master", s.id));
+        }
+    }
+    Ok(())
 }
 
 /// Master `id`'s pets, each with its fate.
@@ -134,22 +262,58 @@ pub fn master_of(id: u32) -> Option<u32> {
     rows().iter().find(|r| r.pet == id).map(|r| r.master)
 }
 
-/// The most masters' falls and pets left behind the session holds at once
-/// (an area holds at most `area::MAX_ACTORS` actors).
+/// Master `id`'s call, if it calls its pets itself.
+pub fn call_of(id: u32) -> Option<Call> {
+    rows().iter().find(|r| r.master == id).and_then(|r| r.call)
+}
+
+/// Pet `id`'s fate, if it is a pet.
+pub fn fate_of(id: u32) -> Option<Fate> {
+    rows().iter().find(|r| r.pet == id).map(|r| r.fate)
+}
+
+/// Whether `id` is a pet its master calls itself (a `pet` quest monster).
+pub fn called(id: u32) -> bool {
+    rows().iter().any(|r| r.pet == id && r.call.is_some())
+}
+
+/// The most masters' falls, pets left behind, masters' fights and called
+/// pets the session holds at once (an area holds at most
+/// `area::MAX_ACTORS` actors).
 pub const MAX_HELD: usize = crate::area::MAX_ACTORS;
 
-/// The session's masters' falls not yet answered and the pets left
-/// behind (never saved).
+/// A master's call in its fight with the character.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Fight {
+    master: u32,
+    /// The tick it engaged.
+    since: u64,
+    /// The tick of its last call.
+    last: Option<u64>,
+    /// Its calls this fight.
+    calls: u8,
+}
+
+/// The session's masters' falls not yet answered, the pets left behind,
+/// the masters' calls in their fights and the pets they called (never
+/// saved).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Session {
     fallen: Vec<u32>,
     orphans: Vec<u32>,
+    fights: Vec<Fight>,
+    up: Vec<u32>,
+    /// A join of this area's called pets failed (no floor bore a body).
+    stranded: bool,
 }
 
 impl Session {
     /// Monster `id` fell: when it is a master, its fall waits to be
-    /// answered. `true` when it was held.
+    /// answered (and its call ends); when it is a called pet, it is no
+    /// longer up. `true` when a master's fall was held.
     pub fn fell(&mut self, id: u32) -> bool {
+        self.dismiss(id);
+        self.fights.retain(|f| f.master != id);
         if pets_of(id).next().is_none() || self.fallen.contains(&id) {
             return false;
         }
@@ -178,22 +342,109 @@ impl Session {
     pub fn settle(&mut self, id: u32) {
         self.orphans.retain(|p| *p != id);
     }
+    /// Whether called pet `id` is up (its master's call holds).
+    pub fn up(&self, id: u32) -> bool {
+        self.up.contains(&id)
+    }
+    /// The called pets up.
+    pub fn called(&self) -> &[u32] {
+        &self.up
+    }
+    /// Whether a join of this area's called pets failed.
+    pub fn stranded(&self) -> bool {
+        self.stranded
+    }
+    /// A join of this area's called pets failed: it is not tried again
+    /// until the next arrival.
+    pub fn strand(&mut self) {
+        self.stranded = true;
+    }
+    /// Called pet `id` is no longer up (it fell or left).
+    pub fn dismiss(&mut self, id: u32) {
+        self.up.retain(|p| *p != id);
+        self.settle(id);
+    }
+    /// Master `id` fights the character at tick `now` (its fight is
+    /// counted from the first such tick). `false` when it calls nothing
+    /// itself.
+    pub fn fights(&mut self, id: u32, now: u64) -> bool {
+        if call_of(id).is_none() {
+            return false;
+        }
+        if !self.fights.iter().any(|f| f.master == id) && self.fights.len() < MAX_HELD {
+            self.fights.push(Fight {
+                master: id,
+                since: now,
+                last: None,
+                calls: 0,
+            });
+        }
+        true
+    }
+    /// Master `id` is out of its fight: its call ends.
+    pub fn quiet(&mut self, id: u32) {
+        self.fights.retain(|f| f.master != id);
+    }
+    /// Whether master `id`'s call is due at tick `now` (in its fight, by
+    /// its rule).
+    pub fn due(&self, id: u32, now: u64) -> bool {
+        let (Some(call), Some(f)) = (call_of(id), self.fights.iter().find(|f| f.master == id))
+        else {
+            return false;
+        };
+        if call.most.is_some_and(|m| f.calls >= m) {
+            return false;
+        }
+        match f.last {
+            None => now.saturating_sub(f.since) >= u64::from(call.first) * SECOND,
+            Some(last) => call
+                .again
+                .is_some_and(|a| now.saturating_sub(last) >= u64::from(a) * SECOND),
+        }
+    }
+    /// Master `id` calls pet `pet` at tick `now`: the pet is up and the
+    /// call counted. `false` when nothing was called (not a pet of its, or
+    /// already up).
+    pub fn call(&mut self, id: u32, pet: u32, now: u64) -> bool {
+        if master_of(pet) != Some(id) || !called(pet) || self.up(pet) {
+            return false;
+        }
+        let Some(f) = self.fights.iter_mut().find(|f| f.master == id) else {
+            return false;
+        };
+        if self.up.len() >= MAX_HELD {
+            return false;
+        }
+        f.last = Some(now);
+        f.calls = f.calls.saturating_add(1);
+        self.up.push(pet);
+        true
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const HEAD: &str = "FFXI_MOB_PETS 1\n# a comment\n";
+    const HEAD: &str = "FFXI_MOB_PETS 2\n# a comment\n";
 
-    fn known(id: u32) -> bool {
+    fn monster(id: u32) -> bool {
         (0x0102_5000..0x0102_5100).contains(&id) || id == 0x0102_6001
+    }
+    /// The test ids: 0x01025000.. are monsters, those from 0x010250c0 are
+    /// `pet` quest monsters, the others Limbus monsters.
+    fn known() -> Known {
+        Known {
+            monster,
+            called: |id| (0x0102_50c0..0x0102_5100).contains(&id),
+            limbus: |id| monster(id) && !(0x0102_50c0..0x0102_5100).contains(&id),
+        }
     }
 
     #[test]
-    fn the_table_reads_the_limbus_masters() {
+    fn the_table_reads_the_masters() {
         validate().unwrap();
-        assert_eq!(rows().len(), 13);
+        assert_eq!(rows().len(), 13 + 2 + 6 + 64);
         // Summoners' pets fall; dragoons' and beastmasters' stay.
         assert_eq!(
             pets_of(0x0102_50ef).collect::<Vec<_>>(),
@@ -206,13 +457,65 @@ mod tests {
         assert_eq!(master_of(0x0102_5120), Some(0x0102_511f));
         assert_eq!(master_of(0x0102_511f), None);
         assert_eq!(pets_of(0x0102_5121).count(), 0);
-        let falls = rows().iter().filter(|r| r.fate == Fate::Falls).count();
+        // Limbus's pets: their sectors call them.
+        let limbus: Vec<&Row> = rows().iter().filter(|r| r.call.is_none()).collect();
+        assert_eq!(limbus.len(), 13);
+        let falls = limbus.iter().filter(|r| r.fate == Fate::Falls).count();
         assert_eq!(falls, 7);
-        // Every pet is a Limbus monster of its master's sector.
-        for r in rows() {
+        // Every Limbus pet is a monster of its master's sector.
+        for r in limbus {
             let (sm, _) = crate::limbus_sectors::mob(r.master).unwrap();
             let (sp, _) = crate::limbus_sectors::mob(r.pet).unwrap();
             assert_eq!(sm, sp, "{:#010x}", r.pet);
+        }
+        // Ark Angel MR's Tiger (Call Beast, 70 s) and GK's Wyvern (Call
+        // Wyvern, 60 s), both staying.
+        let every = |again| Call {
+            first: 0,
+            again: Some(again),
+            most: None,
+        };
+        assert_eq!(call_of(0x010b_4004), Some(every(70)));
+        assert_eq!(call_of(0x010b_4013), Some(every(60)));
+        assert_eq!(
+            pets_of(0x010b_4013).collect::<Vec<_>>(),
+            [(0x010b_4016, Fate::Stays)]
+        );
+        // Jailer of Justice's six Qn'xzomit, one a minute.
+        let jailer = crate::sea::JAILER_OF_JUSTICE;
+        assert_eq!(call_of(jailer), Some(every(60)));
+        assert_eq!(
+            pets_of(jailer).map(|(p, _)| p).collect::<Vec<_>>(),
+            (jailer + 1..=jailer + 6).collect::<Vec<_>>()
+        );
+        assert!(pets_of(jailer).all(|(_, f)| f == Fate::Stays));
+        // Every Detector the engine places, its Caretaker the next id: 15
+        // seconds into the fight, again 15 after, five in all; it goes
+        // with its Detector.
+        let detectors: Vec<&crate::field_spawns::Spawn> = crate::field_spawns::zone_spawns(177)
+            .filter(|s| s.name == "Detector")
+            .collect();
+        assert_eq!(detectors.len(), 64);
+        for d in detectors {
+            assert_eq!(pets_of(d.id).collect::<Vec<_>>(), [(d.id + 1, Fate::Falls)]);
+            assert_eq!(
+                call_of(d.id),
+                Some(Call {
+                    first: 15,
+                    again: Some(15),
+                    most: Some(5),
+                })
+            );
+            let s = crate::quest_spawns::spawn(d.id + 1).unwrap();
+            assert_eq!((s.name.as_str(), s.model), ("Caretaker", 304));
+        }
+        // Each called pet is a `pet` quest monster of its master's zone.
+        for r in rows().iter().filter(|r| r.call.is_some()) {
+            let s = crate::quest_spawns::spawn(r.pet).unwrap();
+            assert_eq!(s.caller, crate::quest_spawns::Caller::Pet);
+            assert_eq!(u32::from(s.zone), (r.master >> 12) & 0xfff);
+            assert!(called(r.pet));
+            assert_eq!(fate_of(r.pet), Some(r.fate));
         }
     }
 
@@ -251,49 +554,101 @@ mod tests {
 
     #[test]
     fn a_row_parses() {
-        let rows = parse(&format!("{HEAD}01025016\t01025017\tstays\n"), known).unwrap();
+        let rows = parse(&format!("{HEAD}01025016\t01025017\tstays\t-\n"), &known()).unwrap();
         assert_eq!(
             rows,
             [Row {
                 master: 0x0102_5016,
                 pet: 0x0102_5017,
                 fate: Fate::Stays,
+                call: None,
             }]
+        );
+        let rows = parse(
+            &format!("{HEAD}01025016\t010250c0\tfalls\t15/15x5\n01025017\t010250c1\tstays\t0/-\n"),
+            &known(),
+        )
+        .unwrap();
+        assert_eq!(
+            rows[0].call,
+            Some(Call {
+                first: 15,
+                again: Some(15),
+                most: Some(5),
+            })
+        );
+        assert_eq!(
+            rows[1].call,
+            Some(Call {
+                first: 0,
+                again: None,
+                most: None,
+            })
         );
     }
 
     #[test]
     fn a_malformed_table_is_refused() {
-        assert!(parse("01025016\t01025017\tstays\n", known).is_err());
-        assert!(parse("FFXI_MOB_PETS 2\n01025016\t01025017\tstays\n", known).is_err());
-        assert!(parse(HEAD, known).is_err());
+        let k = known();
+        assert!(parse("01025016\t01025017\tstays\t-\n", &k).is_err());
+        assert!(parse("FFXI_MOB_PETS 1\n01025016\t01025017\tstays\t-\n", &k).is_err());
+        assert!(parse(HEAD, &k).is_err());
         for row in [
-            "01025016\t01025017",
-            "01025016\t01025017\tstays\t1",
-            "01025016 01025017 stays",
-            "1025016\t01025017\tstays",
-            "0x025016\t01025017\tstays",
-            "01025016\t0102501g\tstays",
-            "00000000\t01025017\tstays",
-            "01025016\t01025017\tdies",
-            "01025016\t01025017\tFalls",
-            "01025016\t01025016\tfalls",
+            "01025016\t01025017\tstays",
+            "01025016\t01025017\tstays\t-\t1",
+            "01025016 01025017 stays -",
+            "1025016\t01025017\tstays\t-",
+            "0x025016\t01025017\tstays\t-",
+            "01025016\t0102501g\tstays\t-",
+            "00000000\t01025017\tstays\t-",
+            "01025016\t01025017\tdies\t-",
+            "01025016\t01025017\tFalls\t-",
+            "01025016\t01025016\tfalls\t-",
             // Another zone, an unknown monster.
-            "01025016\t01026001\tfalls",
-            "01025016\t01025ff0\tfalls",
+            "01025016\t01026001\tfalls\t-",
+            "01025016\t01025ff0\tfalls\t-",
+            // Malformed calls.
+            "01025016\t010250c0\tstays\t",
+            "01025016\t010250c0\tstays\t15",
+            "01025016\t010250c0\tstays\t15/0",
+            "01025016\t010250c0\tstays\t15/601",
+            "01025016\t010250c0\tstays\t-/15",
+            "01025016\t010250c0\tstays\t15/15x0",
+            "01025016\t010250c0\tstays\t15/15x",
+            "01025016\t010250c0\tstays\t+1/15",
+            // A called pet that is no `pet` quest monster, a Limbus pet
+            // that is no Limbus monster.
+            "01025016\t01025017\tstays\t0/60",
+            "01025016\t010250c0\tstays\t-",
         ] {
-            assert!(parse(&format!("{HEAD}{row}\n"), known).is_err(), "{row}");
+            assert!(parse(&format!("{HEAD}{row}\n"), &k).is_err(), "{row}");
         }
         // A repeated pet; a pet that is a master; a master that is a pet.
-        let row = "01025016\t01025017\tstays\n";
-        assert!(parse(&format!("{HEAD}{row}{row}"), known).is_err());
-        assert!(parse(&format!("{HEAD}{row}01025017\t01025018\tstays\n"), known).is_err());
-        assert!(parse(&format!("{HEAD}{row}01025015\t01025016\tstays\n"), known).is_err());
-        // Two pets of one master are allowed.
+        let row = "01025016\t01025017\tstays\t-\n";
+        assert!(parse(&format!("{HEAD}{row}{row}"), &k).is_err());
+        assert!(parse(&format!("{HEAD}{row}01025017\t01025018\tstays\t-\n"), &k).is_err());
+        assert!(parse(&format!("{HEAD}{row}01025015\t01025016\tstays\t-\n"), &k).is_err());
+        // Two pets of one master are allowed, with one call.
         assert_eq!(
-            parse(&format!("{HEAD}{row}01025016\t01025018\tfalls\n"), known)
+            parse(&format!("{HEAD}{row}01025016\t01025018\tfalls\t-\n"), &k)
                 .unwrap()
                 .len(),
+            2
+        );
+        let called = "01025010\t010250c0\tstays\t0/60\n";
+        assert!(parse(
+            &format!("{HEAD}{called}01025010\t010250c1\tstays\t0/70\n"),
+            &k
+        )
+        .is_err());
+        assert!(parse(&format!("{HEAD}{called}01025010\t01025018\tstays\t-\n"), &k).is_err());
+        assert_eq!(
+            parse(
+                &format!("{HEAD}{called}01025010\t010250c1\tfalls\t0/60\n"),
+                &k
+            )
+            .unwrap()
+            .len(),
             2
         );
     }
@@ -313,5 +668,78 @@ mod tests {
         assert_eq!(s.orphans(), [0x0102_5017]);
         s.settle(0x0102_5017);
         assert_eq!(s, Session::default());
+    }
+
+    /// Jailer of Justice calls a Qn'xzomit as he engages and one a minute
+    /// after while one is not up; a Detector its Caretaker 15 seconds in,
+    /// again 15 after, five times a fight; a call ends with the fight and
+    /// with the master's fall.
+    #[test]
+    fn a_master_calls_by_its_rule() {
+        let jailer = crate::sea::JAILER_OF_JUSTICE;
+        let mut s = Session::default();
+        assert!(!s.due(jailer, 100));
+        // A Limbus master calls nothing itself.
+        assert!(!s.fights(0x0102_5016, 100));
+        assert!(s.fights(jailer, 100));
+        assert!(s.due(jailer, 100));
+        assert!(!s.call(jailer, 0x0102_5017, 100));
+        assert!(s.call(jailer, jailer + 1, 100));
+        assert!(s.up(jailer + 1));
+        assert!(!s.call(jailer, jailer + 1, 100));
+        // Counted from the first tick of the fight, again a minute after.
+        assert!(s.fights(jailer, 200));
+        assert!(!s.due(jailer, 100 + 60 * SECOND - 1));
+        assert!(s.due(jailer, 100 + 60 * SECOND));
+        assert!(s.call(jailer, jailer + 2, 100 + 60 * SECOND));
+        assert_eq!(s.called(), [jailer + 1, jailer + 2]);
+        // A pet's fall: no longer up.
+        assert!(!s.fell(jailer + 1));
+        assert_eq!(s.called(), [jailer + 2]);
+        // Out of the fight: the call ends; a new fight counts anew.
+        s.quiet(jailer);
+        assert!(!s.due(jailer, 10_000));
+        assert!(s.fights(jailer, 10_000));
+        assert!(s.due(jailer, 10_000));
+        // His fall ends his call and is held for his pets.
+        assert!(s.fell(jailer));
+        assert!(!s.due(jailer, 20_000));
+        assert_eq!(s.take_fallen(), [jailer]);
+
+        let detector = crate::field_spawns::zone_spawns(177)
+            .find(|s| s.name == "Detector")
+            .unwrap()
+            .id;
+        let caretaker = detector + 1;
+        let mut s = Session::default();
+        assert!(s.fights(detector, 0));
+        assert!(!s.due(detector, 15 * SECOND - 1));
+        let mut at = 15 * SECOND;
+        for n in 0..5 {
+            assert!(s.due(detector, at), "call {n}");
+            assert!(s.call(detector, caretaker, at));
+            s.dismiss(caretaker);
+            assert!(!s.due(detector, at + 15 * SECOND - 1));
+            at += 15 * SECOND;
+        }
+        // Five in all.
+        assert!(!s.due(detector, at + 600 * SECOND));
+    }
+
+    #[test]
+    fn a_call_rule_parses() {
+        assert_eq!(
+            Call::parse("0/70"),
+            Some(Call {
+                first: 0,
+                again: Some(70),
+                most: None,
+            })
+        );
+        for bad in [
+            "", "0", "0/", "/0", "x5", "0/0", "0/60x", "0/60x256", "601/-",
+        ] {
+            assert_eq!(Call::parse(bad), None, "{bad}");
+        }
     }
 }

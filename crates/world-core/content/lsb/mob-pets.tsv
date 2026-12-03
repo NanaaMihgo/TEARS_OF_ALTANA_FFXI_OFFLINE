@@ -1,43 +1,147 @@
-FFXI_MOB_PETS 1
-# Tears of Altana Offline: monsters' pets and what becomes of a pet when
-# its master falls (world_core::monster_pets).
+FFXI_MOB_PETS 2
+# Tears of Altana Offline: monsters' pets, what becomes of a pet when its
+# master falls, and when a master calls its pet (world_core::monster_pets).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16; the ids are the
 # owned client's, as content/lsb/limbus-sectors.tsv): sql/mob_pets.sql (each
 # master and its pet's id offset), sql/mob_spawn_points.sql, sql/mob_groups.sql
 # and sql/mob_pools.sql (the master's pool and its main job); and, as a
 # behaviour reference only (no code copied), src/map/entities/mobentity.cpp
-# (a master whose main job is summoner kills its living pet as it dies) and
+# (a master whose main job is summoner kills its living pet as it dies),
 # src/map/ai/controllers/mob_controller.cpp (a pet whose master is dead
-# despawns once it is out of its fight).
+# despawns once it is out of its fight; a master's special skill again
+# once its cool-down is over), src/map/utils/mobutils.cpp (a beastmaster's
+# special skill is Call Beast, 70 seconds apart),
+# scripts/actions/mobskills/call_beast.lua (only while it has no pet),
+# scripts/mixins/job_special.lua and
+# scripts/zones/LaLoff_Amphitheater/mobs/Ark_Angel_GK.lua (Call Wyvern as he
+# engages, again a minute after), scripts/zones/AlTaieu/mobs/
+# Jailer_of_Justice.lua (a Qn'xzomit of the six after him, one a minute
+# while one is not up), scripts/zones/VeLugannon_Palace/mobs/Detector.lua
+# (its Caretaker, the next id: every 15 seconds of its fight while the
+# Caretaker is not up, five in all, gone as the Detector disengages or
+# despawns) and sql/bcnm_battlefield.sql (the Ark Angels' pets are no
+# condition of their battlefield's win).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
 # data (no code); see NOTICE and docs/research/provenance.md.
 # Modified: only the masters whose pets the engine carries (Limbus's
 # sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
-# Basement); the pet's id written out (the master's id plus the offset);
-# the master's main job written as the fate it gives its pet (summoner:
-# falls, any other: stays).
-# Columns (tab separated): master pet fate
+# Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
+# Ve'Lugannon Palace's Detectors); the pet's id written out (the master's
+# id plus the offset); the master's main job written as the fate it gives
+# its pet (summoner: falls, any other: stays; a Detector's Caretaker,
+# despawned with it: falls); the scripts' and skills' calls written as call
+# rules; Jailer of Justice's five Qn'xzomit past the first (scripted, no
+# mob_pets row) and the Detectors' Caretakers (scripted) written as pets.
+# Columns (tab separated): master pet fate call
 #   master  the master's owned monster id (hex).
 #   pet     its pet's owned monster id (hex).
 #   fate    falls (the pet falls with its master, paying nothing) or stays
 #           (it fights on; out of its fight while its master is down, it
 #           leaves without a fall).
+#   call    - (the master's content calls the pet: a Limbus sector's fight
+#           rules) or FIRST/AGAIN[xMOST]: the master calls a pet FIRST
+#           seconds into its fight with the character (0: as it engages),
+#           then AGAIN seconds after its last call (-: never again) while
+#           one of its pets is not up, at most MOST times a fight; each
+#           call stands the master's first pet (table order) that is not
+#           up. Every row of one master has one call. A called pet is a
+#           quest monster (content/lsb/quest-spawns.tsv, caller pet).
 # Temenos Northern Tower: Telchines Dragoon (DRG) and its wyvern; Kindred
 # Summoner (SMN) and Cryptonberry Designators (SMN) and their elementals.
-01025016	01025017	stays
-0102501f	01025020	falls
-01025033	01025034	falls
-01025037	01025038	falls
-0102503b	0102503c	falls
+01025016	01025017	stays	-
+0102501f	01025020	falls	-
+01025033	01025034	falls	-
+01025037	01025038	falls	-
+0102503b	0102503c	falls	-
 # Central Temenos 3rd Floor: Pee Qoho the Python (SMN), Grognard Impaler
 # (DRG).
-010250ef	010250f0	falls
-010250f7	010250f8	stays
+010250ef	010250f0	falls	-
+010250f7	010250f8	stays	-
 # Central Temenos Basement: Temenos Aerns (Temenos_Aern_drg, _bst, _smn).
-0102511f	01025120	stays
-01025122	01025123	stays
-0102512a	0102512b	falls
-0102512d	0102512e	stays
-01025131	01025132	stays
-01025137	01025138	falls
+0102511f	01025120	stays	-
+01025122	01025123	stays	-
+0102512a	0102512b	falls	-
+0102512d	0102512e	stays	-
+01025131	01025132	stays	-
+01025137	01025138	falls	-
+# La'Loff Amphitheater (Zilart's Ark Angels): Ark Angel MR (BST) and her
+# Tiger (Call Beast, again 70 seconds after while she has none), Ark Angel
+# GK (DRG) and his Wyvern (Call Wyvern as he engages, a minute after).
+010b4004	010b4007	stays	0/70
+010b4013	010b4016	stays	0/60
+# Al'Taieu: Jailer of Justice (mob_pets: BST) and his six Qn'xzomit, one a
+# minute from his engagement.
+010211c7	010211c8	stays	0/60
+010211c7	010211c9	stays	0/60
+010211c7	010211ca	stays	0/60
+010211c7	010211cb	stays	0/60
+010211c7	010211cc	stays	0/60
+010211c7	010211cd	stays	0/60
+# Ve'Lugannon Palace: the 64 Detectors the engine places and their
+# Caretakers (15 seconds into the fight, again 15 seconds after the last,
+# five in all).
+010b1003	010b1004	falls	15/15x5
+010b100d	010b100e	falls	15/15x5
+010b1015	010b1016	falls	15/15x5
+010b1017	010b1018	falls	15/15x5
+010b1021	010b1022	falls	15/15x5
+010b1023	010b1024	falls	15/15x5
+010b1025	010b1026	falls	15/15x5
+010b1027	010b1028	falls	15/15x5
+010b1029	010b102a	falls	15/15x5
+010b1033	010b1034	falls	15/15x5
+010b1037	010b1038	falls	15/15x5
+010b104e	010b104f	falls	15/15x5
+010b1050	010b1051	falls	15/15x5
+010b1052	010b1053	falls	15/15x5
+010b1060	010b1061	falls	15/15x5
+010b1064	010b1065	falls	15/15x5
+010b1079	010b107a	falls	15/15x5
+010b107f	010b1080	falls	15/15x5
+010b1087	010b1088	falls	15/15x5
+010b108b	010b108c	falls	15/15x5
+010b108d	010b108e	falls	15/15x5
+010b108f	010b1090	falls	15/15x5
+010b1091	010b1092	falls	15/15x5
+010b1093	010b1094	falls	15/15x5
+010b1097	010b1098	falls	15/15x5
+010b109f	010b10a0	falls	15/15x5
+010b10a3	010b10a4	falls	15/15x5
+010b10a5	010b10a6	falls	15/15x5
+010b10bd	010b10be	falls	15/15x5
+010b10c3	010b10c4	falls	15/15x5
+010b10cb	010b10cc	falls	15/15x5
+010b10cf	010b10d0	falls	15/15x5
+010b10d1	010b10d2	falls	15/15x5
+010b10d3	010b10d4	falls	15/15x5
+010b10d5	010b10d6	falls	15/15x5
+010b10d7	010b10d8	falls	15/15x5
+010b10db	010b10dc	falls	15/15x5
+010b10e3	010b10e4	falls	15/15x5
+010b10e7	010b10e8	falls	15/15x5
+010b10fd	010b10fe	falls	15/15x5
+010b1103	010b1104	falls	15/15x5
+010b110b	010b110c	falls	15/15x5
+010b110f	010b1110	falls	15/15x5
+010b1111	010b1112	falls	15/15x5
+010b1113	010b1114	falls	15/15x5
+010b111b	010b111c	falls	15/15x5
+010b1123	010b1124	falls	15/15x5
+010b1127	010b1128	falls	15/15x5
+010b1147	010b1148	falls	15/15x5
+010b1149	010b114a	falls	15/15x5
+010b114b	010b114c	falls	15/15x5
+010b114d	010b114e	falls	15/15x5
+010b114f	010b1150	falls	15/15x5
+010b1151	010b1152	falls	15/15x5
+010b1153	010b1154	falls	15/15x5
+010b1155	010b1156	falls	15/15x5
+010b1157	010b1158	falls	15/15x5
+010b1159	010b115a	falls	15/15x5
+010b115b	010b115c	falls	15/15x5
+010b115d	010b115e	falls	15/15x5
+010b115f	010b1160	falls	15/15x5
+010b1161	010b1162	falls	15/15x5
+010b1163	010b1164	falls	15/15x5
+010b1165	010b1166	falls	15/15x5

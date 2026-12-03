@@ -406,6 +406,10 @@ mod tests {
             "entity:01055131",
             // re835: Jugner Forest's mission 10 treant.
             "entity:010681dd",
+            // Ark Angel GK's Wyvern (its own look, 780) and a Detector's
+            // Caretaker (`world_core::monster_pets`).
+            "entity:010b4016",
+            "entity:010b1004",
         ] {
             let row = lookup(&rows, name).unwrap();
             row.load(Path::new(&root), Path::new(".")).unwrap();

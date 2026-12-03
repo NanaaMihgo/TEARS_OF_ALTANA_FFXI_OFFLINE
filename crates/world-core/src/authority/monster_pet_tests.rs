@@ -1,0 +1,355 @@
+//! Masters that call their pets, in play (`crate::monster_pets`,
+//! `authority::monster_pet_actions`): a Detector of Ve'Lugannon Palace and
+//! its Caretaker, and Ark Angel GK and his Wyvern in La'Loff Amphitheater's
+//! battlefield.
+use super::*;
+use crate::area::{Actor, Binding, Definition, Role};
+use glam::Vec3Swizzles;
+
+const VELUGANNON: u16 = 177;
+
+fn send(h: &mut Authority, command: Command) -> bool {
+    h.request(Request {
+        sequence: h.next_sequence(),
+        command,
+    })
+    .unwrap()
+}
+
+/// A host of `zone` on one flat floor round `home` holding `actors`, a
+/// level-24 San d'Oria Warrior beside `home`.
+fn host(zone: u16, scene: u64, home: Vec3, actors: Vec<Actor>) -> Authority {
+    let area = std::sync::Arc::new(
+        Definition::new_with_spawn(
+            Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
+                entity_source: 91,
+                area_source: 97,
+            },
+            actors,
+            home + Vec3::new(2., 0., 0.),
+        )
+        .unwrap(),
+    );
+    const H: f32 = 60.;
+    let (x, y, z) = (home.x, home.y, home.z);
+    let floor = CollisionWorld::new([
+        [[x - H, y, z - H], [x + H, y, z + H], [x + H, y, z - H]],
+        [[x - H, y, z - H], [x - H, y, z + H], [x + H, y, z + H]],
+    ]);
+    // The ordinary rules every fighting body needs, a master and its pet
+    // fighting the character at once (as a Limbus sector's tests).
+    let source = super::bard_actions::tests::enfeebling_fixture(50, true, false, false);
+    let mut h = Authority::new_area(floor, home.xz(), scene, area)
+        .unwrap()
+        .with_control_content(true)
+        .unwrap()
+        .with_attribute_content(true)
+        .unwrap()
+        .with_physical_content(true)
+        .unwrap()
+        .with_party_ability_content(true)
+        .unwrap()
+        .with_progression_gear_content(true)
+        .unwrap()
+        .with_combat_family_content(true)
+        .unwrap()
+        .with_bard_content(true)
+        .unwrap()
+        .with_ambient_content(true)
+        .unwrap();
+    let fresh = h.checkpoint();
+    let mut cp = source.checkpoint();
+    cp.area_identity = fresh.area_identity;
+    cp.area_combat = fresh.area_combat;
+    cp.area_motion = fresh.area_motion;
+    cp.practice = None;
+    cp.position = home + Vec3::new(2., 0., 0.);
+    cp.motion = Default::default();
+    cp.poison = Default::default();
+    {
+        let cp = cp.data_mut();
+        cp.party_abilities
+            .adopt(
+                cp.career,
+                cp.party_battle.physical,
+                cp.tactical.abilities,
+                true,
+            )
+            .unwrap();
+    }
+    cp.party_battle.set_order(crate::party_battle::Order::Hold);
+    h.restore(cp).unwrap();
+    h.state.wallet = h.state.wallet.prepare();
+    h
+}
+
+/// Advance one tick with the character kept whole.
+fn tick(h: &mut Authority) {
+    let caps = crate::resources::caps(h.state.career);
+    h.state.as_mut().health.hp = caps.hp;
+    h.advance(1. / 60.).unwrap();
+}
+
+fn fighting(h: &Authority, id: u32) -> bool {
+    h.state.round_for_actor(id).is_some_and(|r| r.active())
+}
+
+/// Win the fight against `id` under way: its last blow lands, settled as
+/// the authority settles a won fight.
+fn win(h: &mut Authority, id: u32) {
+    let state = h.state.as_mut();
+    let mut round = state.round_for_actor(id).unwrap();
+    assert!(round.active());
+    round.enemy_hp = 0;
+    round.finish(crate::practice::Outcome::Won);
+    let focus = state.practice.is_some_and(|r| r.opponent == round.opponent);
+    if focus {
+        state.practice = Some(round);
+    }
+    state.area_combat.resolve(Some(round));
+    state
+        .area_motion
+        .resolve(state.area.as_deref(), &state.area_combat, Some(round));
+    if focus {
+        award_victory(state).unwrap();
+    } else {
+        // A body beside the focus: its win is settled as a secondary one.
+        award_control_secondary(state, round).unwrap();
+    }
+}
+
+fn logged(h: &Authority, line: &'static str) -> usize {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter(|e| e.kind == crate::battle::Kind::LimitBreakEvent(line))
+        .count()
+}
+
+fn detector() -> &'static crate::field_spawns::Spawn {
+    crate::field_spawns::zone_spawns(VELUGANNON)
+        .find(|s| s.name == "Detector")
+        .unwrap()
+}
+
+/// A Detector's Caretaker joins the palace unseen beside it; 15 seconds
+/// into the Detector's fight the Detector calls it, beside itself and set
+/// on the character; it is called again 15 seconds after it falls, and it
+/// falls with its Detector, paying nothing.
+#[test]
+fn a_detector_calls_its_caretaker_and_it_goes_with_it() {
+    let d = detector();
+    let caretaker = d.id + 1;
+    let scene = crate::warp_network::scene(VELUGANNON).unwrap();
+    let mut h = host(
+        VELUGANNON,
+        scene,
+        d.home,
+        vec![Actor {
+            id: d.id,
+            source_row: d.source_row,
+            name: d.name.clone(),
+            role: Role::Hostile,
+            home: d.home,
+            radius: d.radius,
+            height: d.height,
+        }],
+    );
+    // Nothing fights: the Caretaker joins unseen.
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(caretaker));
+    assert!(!h.state.npc_visible(caretaker));
+    assert!(!h.state.monster_pets.up(caretaker));
+    // The Detector engages: nothing is called for 15 seconds.
+    assert!(send(&mut h, Command::SelectTarget(Some(d.id))));
+    assert!(send(&mut h, Command::Engage));
+    tick(&mut h);
+    assert!(fighting(&h, d.id));
+    for _ in 0..15 * 60 - 3 {
+        tick(&mut h);
+        assert!(!h.state.monster_pets.up(caretaker));
+    }
+    for _ in 0..4 {
+        tick(&mut h);
+    }
+    assert!(h.state.monster_pets.up(caretaker));
+    assert!(h.state.npc_visible(caretaker));
+    assert!(fighting(&h, caretaker));
+    let (at, by) = (
+        h.state.area_actor_position(caretaker),
+        h.state.area_actor_position(d.id),
+    );
+    assert!(at.xz().distance(by.xz()) <= 5., "{at} {by}");
+    assert_eq!(logged(&h, "A foe calls its pet!"), 1);
+    // It falls: called again once 15 seconds pass and its body is back.
+    win(&mut h, caretaker);
+    tick(&mut h);
+    assert!(!h.state.monster_pets.up(caretaker));
+    let mut again = false;
+    for _ in 0..crate::area_combat::respawn_ticks(caretaker) + 16 * 60 {
+        tick(&mut h);
+        if h.state.monster_pets.up(caretaker) {
+            again = true;
+            break;
+        }
+    }
+    assert!(again, "called again");
+    assert!(fighting(&h, caretaker));
+    // The Detector falls: its Caretaker's fight ends fallen with it, paying
+    // nothing.
+    let wins = h.state.progression.wins;
+    win(&mut h, d.id);
+    assert!(fighting(&h, caretaker));
+    tick(&mut h);
+    assert!(!fighting(&h, caretaker));
+    assert!(!h.state.monster_pets.up(caretaker));
+    assert_eq!(logged(&h, "A pet falls with its master!"), 1);
+    assert_eq!(h.state.progression.wins, wins + 1);
+    assert!(!h.state.npc_visible(caretaker));
+    // A save sends it away; it joins again once nothing fights (the
+    // finished fights settled).
+    h.dismiss_quest_spawns().unwrap();
+    assert!(!h.state.quest_spawn_present(caretaker));
+    let mut back = false;
+    for _ in 0..10 * 60 {
+        tick(&mut h);
+        if h.state.quest_spawn_present(caretaker) {
+            back = true;
+            break;
+        }
+    }
+    assert!(back, "joins again");
+    assert!(!h.state.npc_visible(caretaker));
+}
+
+/// A Detector that stands out of its fight ends its call: its Caretaker
+/// leaves at once (LandSandBoat despawns it as the Detector disengages).
+#[test]
+fn a_detector_out_of_its_fight_sends_its_caretaker_away() {
+    let d = detector();
+    let caretaker = d.id + 1;
+    let scene = crate::warp_network::scene(VELUGANNON).unwrap();
+    let mut h = host(
+        VELUGANNON,
+        scene,
+        d.home,
+        vec![Actor {
+            id: d.id,
+            source_row: d.source_row,
+            name: d.name.clone(),
+            role: Role::Hostile,
+            home: d.home,
+            radius: d.radius,
+            height: d.height,
+        }],
+    );
+    tick(&mut h);
+    assert!(send(&mut h, Command::SelectTarget(Some(d.id))));
+    assert!(send(&mut h, Command::Engage));
+    for _ in 0..16 * 60 {
+        tick(&mut h);
+    }
+    assert!(h.state.monster_pets.up(caretaker));
+    // The Detector's fight is stopped (it stands, out of its fight).
+    let state = h.state.as_mut();
+    let mut round = state.round_for_actor(d.id).unwrap();
+    round.finish(crate::practice::Outcome::Stopped);
+    if state.practice.is_some_and(|r| r.opponent == round.opponent) {
+        state.practice = Some(round);
+    } else {
+        store_control_round(state, round).unwrap();
+    }
+    state.area_combat.resolve(Some(round));
+    state
+        .area_motion
+        .resolve(state.area.as_deref(), &state.area_combat, Some(round));
+    // Answered before aggression could set the Detector on the character
+    // again.
+    super::monster_pet_actions::tick(state).unwrap();
+    assert!(!h.state.monster_pets.up(caretaker));
+    assert!(!fighting(&h, caretaker));
+    assert!(!h.state.npc_visible(caretaker));
+    assert_eq!(logged(&h, "A pet leaves with its master."), 1);
+}
+
+/// Ark Angel GK calls his Wyvern as he engages in the open battlefield,
+/// and again a minute after it falls; it fights on after his fall, and
+/// once the battlefield closes it leaves at once.
+#[test]
+fn ark_angel_gk_calls_his_wyvern_while_the_battlefield_is_open() {
+    let zone = crate::zilart_zones::LALOFF_AMPHITHEATER.area;
+    let foes = crate::zilart_zones::battlefield_foes(zone);
+    let gk = foes.iter().find(|f| f.name == "Ark Angel GK").unwrap();
+    let wyvern = gk.id + 3;
+    let scene = crate::zilart_zones::LALOFF_AMPHITHEATER.scene;
+    let home = foes[0].home;
+    let actors = foes
+        .iter()
+        .map(|f| Actor {
+            id: f.id,
+            source_row: f.row,
+            name: f.name.into(),
+            role: Role::Hostile,
+            home: Vec3::new(f.home.x, home.y, f.home.z),
+            radius: 0.4,
+            height: 1.9,
+        })
+        .collect();
+    let mut h = host(zone, scene, home, actors);
+    let index = crate::battlefield::ZILART
+        .iter()
+        .position(|b| b.arena == Some(zone))
+        .unwrap();
+    let state = h.state.as_mut();
+    state.zilart_available = true;
+    assert!(state.battlefields.enter(index));
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(wyvern));
+    // MR's Tiger joined too.
+    assert!(h.state.quest_spawn_present(0x010b_4007));
+    assert!(!h.state.npc_visible(wyvern));
+    // GK engages: his Wyvern comes at once.
+    let state = h.state.as_mut();
+    state.move_battlefield_player(gk.home + Vec3::new(2., 0., 0.), gk.home);
+    assert!(super::aggro_actions::admit(state, gk.id, 0));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(wyvern));
+    assert!(fighting(&h, wyvern));
+    assert!(h.state.npc_visible(wyvern));
+    // Not MR's Tiger: she has not engaged.
+    assert!(!h.state.monster_pets.up(0x010b_4007));
+    // The Wyvern falls: GK calls it again a minute after his last call.
+    win(&mut h, wyvern);
+    tick(&mut h);
+    assert!(!h.state.monster_pets.up(wyvern));
+    let mut waited = 0;
+    while !h.state.monster_pets.up(wyvern) {
+        tick(&mut h);
+        waited += 1;
+        assert!(waited < 70 * 60 + crate::area_combat::respawn_ticks(wyvern));
+    }
+    assert!(waited >= 58 * 60, "{waited}");
+    // GK falls: his Wyvern stays, fighting on, left behind.
+    assert!(fighting(&h, wyvern));
+    win(&mut h, gk.id);
+    tick(&mut h);
+    assert!(fighting(&h, wyvern));
+    assert!(h.state.monster_pets.up(wyvern));
+    assert_eq!(h.state.monster_pets.orphans(), [wyvern]);
+    // The battlefield closes: the Wyvern's fight ends at once, before the
+    // host carries the character out (which sends the pets away).
+    let state = h.state.as_mut();
+    state
+        .battlefields
+        .resolve(crate::battlefield::Outcome::Lost);
+    super::monster_pet_actions::settle_closed(state).unwrap();
+    assert!(!h.state.monster_pets.up(wyvern));
+    assert!(!fighting(&h, wyvern));
+    assert!(h.state.monster_pets.orphans().is_empty());
+    h.dismiss_quest_spawns().unwrap();
+}
