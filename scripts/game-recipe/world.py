@@ -93,8 +93,44 @@ def _ordinal(area):
     raise SystemExit(f'world/{_plan(area).name} names no ordinal')
 
 
+def _check_presentation_rigs(registries):
+    """Every `creature:` / `npc-creature:` reference of a presentation plan
+    names a rig its row's registry lists, by the path `world_plan bake`
+    resolves it to (asset_cache::world_plan::Rigs: a world-rigs.tsv row by
+    `<source>@<rule>`, an event-creatures.tsv row by `events/creatures/<file>`).
+    A rig both tables give is registered by its world-rigs.tsv path, so a plan
+    must name it by `<source>@<rule>`."""
+    paths = {}
+    for r in _table('world-rigs.tsv'):
+        paths.setdefault(f'{r[2]}@{r[3]}', r[1])
+    for r in _table('event-creatures.tsv'):
+        paths.setdefault(f'events/creatures/{r[1]}', f'events/creatures/{r[1]}')
+    faults = []
+    for row in _catalog_rows():
+        if row[4] == '-':
+            continue
+        listed = {p for _, p in registries.get(row[7], [])}
+        lines = _plan(row[4]).read_text(encoding='utf-8').splitlines()
+        for n, line in enumerate(lines, 1):
+            words = line.split()
+            if line.startswith('#') or len(words) < 2:
+                continue
+            kind, _, reference = words[1].partition(':')
+            if kind not in ('creature', 'npc-creature') or not reference:
+                continue
+            path = paths.get(reference)
+            if path is None:
+                faults.append(f'{_plan(row[4]).name}: line {n}: no rig row is {reference}')
+            elif path not in listed:
+                faults.append(f'{_plan(row[4]).name}: line {n}: {row[7]} does not list {path}')
+    if faults:
+        raise SystemExit('world plans: ' + '; '.join(faults[:5])
+                         + (f'; and {len(faults) - 5} more' if len(faults) > 5 else ''))
+
+
 _check_catalog()
 REGISTRIES = _registries()
+_check_presentation_rigs(REGISTRIES)
 EVENT_RIGS = sorted({p for rows in REGISTRIES.values() for _, p in rows if p.startswith('events/')})
 RIG_PATHS = [r[1] for r in _table('world-rigs.tsv')]
 
