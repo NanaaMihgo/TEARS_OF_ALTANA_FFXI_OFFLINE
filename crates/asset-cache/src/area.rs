@@ -1497,9 +1497,9 @@ mod town_vendor_owned_tests {
             assert_eq!(owned[0].name_bytes, e.name.as_bytes(), "{:#010x}", e.id);
         }
         assert!(failures.is_empty(), "{failures:#?}");
-        // NW, SW, SE, NE and Central Apollyon, Temenos's Northern, Western
-        // and Eastern Towers and Central Temenos's 1st and 3rd Floors.
-        assert_eq!((mobs, crates, places), (340, 129, 76));
+        // NW, SW, SE, NE, Central and CS Apollyon, Temenos's Northern,
+        // Western and Eastern Towers and Central Temenos's 1st to 4th Floors.
+        assert_eq!((mobs, crates, places), (398, 153, 85));
     }
 
     #[test]

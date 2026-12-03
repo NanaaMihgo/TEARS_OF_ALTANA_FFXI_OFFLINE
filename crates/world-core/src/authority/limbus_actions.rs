@@ -21,6 +21,13 @@
 //! sector's exit. A mimic stands disguised as an Armoury Crate (a session
 //! object at its place) until examined: then it leaves for its crate, or
 //! wakes and joins the population as a monster.
+//!
+//! A reserve group's monsters join the population unseen with the others
+//! (dormant: `limbus_sectors::Run::joins`); a fight rule stands them while
+//! their caller fights the character, and again after they fall, and sets
+//! them on the character (`aggro_actions::admit`), as a turn timer sets a
+//! boss on the character. A crate's roused monster is set on the character
+//! as it joins. A guarded monster cannot be targeted until its guard falls.
 use super::*;
 use crate::limbus as lb;
 use crate::limbus_sectors as ls;
@@ -127,6 +134,49 @@ fn place_crate(state: &mut State, id: u32, at: Vec3) {
 /// Whether Limbus monster `id` stands: one of the open run's, not fallen.
 pub(super) fn up(state: &State, id: u32) -> bool {
     state.limbus_run.is_some_and(|r| r.up(id))
+}
+
+/// Whether Limbus monster `id` joins the population unseen: a reserve
+/// member of the open run not standing.
+pub(super) fn reserve(state: &State, id: u32) -> bool {
+    state.limbus_run.is_some_and(|r| r.joins(id) && !r.up(id))
+}
+
+/// Whether monster `id` may be targeted: a sector's guarded monster only
+/// once its guard group has fallen enough (any other may).
+pub(super) fn targetable(state: &State, id: u32) -> bool {
+    state.limbus_run.is_none_or(|r| r.targetable(id))
+}
+
+/// Monster `id`'s HP percent while it fights the character (its round
+/// active), else `None`.
+fn fighting_hp(state: &State, id: u32) -> Option<u8> {
+    let r = state.round_for_actor(id).filter(|r| r.active())?;
+    let max = u32::from(r.max_hp()).max(1);
+    Some((u32::from(r.enemy_hp) * 100).div_ceil(max).min(100) as u8)
+}
+
+/// Whether a reserve member's body may stand now: in the population, in
+/// no round, its respawn wait over and its pose ready.
+fn body_ready(state: &State, id: u32) -> bool {
+    state.quest_spawn_present(id)
+        && state.round_for_actor(id).is_none()
+        && state.area_combat.available(id)
+        && state
+            .area_motion
+            .pose(id)
+            .is_none_or(|p| p.phase == crate::area_motion::Phase::Ready)
+}
+
+/// Set monster `id` on the character when it stands and is not fighting
+/// yet (staged: nothing changes when a rule refuses it).
+fn set_on(state: &mut State, id: u32) {
+    if state.health.hp > 0
+        && state.quest_spawn_present(id)
+        && !state.round_for_actor(id).is_some_and(|r| r.active())
+    {
+        super::aggro_actions::admit(state, id, 0);
+    }
 }
 
 /// A supported spot near `at` (engine frame): `at` itself, else rings of
@@ -616,6 +666,16 @@ pub(super) fn tick(state: &mut State) {
         events.extend(run.fall());
     }
     events.extend(run.tick());
+    // The fight rules and the turn timer: monsters called or turned are
+    // set on the character.
+    let (mut stood, fought) = run.fight(|id| fighting_hp(state, id), |id| body_ready(state, id));
+    events.extend(fought);
+    if let Some(id) = run.turn_tick(|id| fighting_hp(state, id).is_some()) {
+        if fighting_hp(state, id).is_none() && state.quest_spawn_present(id) {
+            events.push(ls::Event::Turned);
+            stood.push(id);
+        }
+    }
     if let Some(next) = run.at_gate(state.player.position) {
         if !super::bcnm_actions::fighting(state) {
             if let Some((pose, face)) = floor_pose(state, run.definition(), next) {
@@ -628,6 +688,9 @@ pub(super) fn tick(state: &mut State) {
     state.limbus_run = Some(run);
     for e in events {
         log_sector(state, e);
+    }
+    for id in stood {
+        set_on(state, id);
     }
 }
 
@@ -649,13 +712,26 @@ impl Authority {
                 .definition()
                 .mobs
                 .iter()
-                .any(|m| run.up(m.id) && !state.quest_spawn_present(m.id));
+                .any(|m| run.joins(m.id) && !state.quest_spawn_present(m.id));
             // A call that fails (a spot that bears no body) is not tried
             // again this run.
             if missing && !run.stranded && self.summon_quest_spawns().is_err() {
                 if let Some(r) = self.state.as_mut().limbus_run.as_mut() {
                     r.stranded = true;
                 }
+            }
+            // A crate's roused monster is set on the character as it joins.
+            if !self.state.limbus_run.is_some_and(|r| r.waking()) {
+                return;
+            }
+            let state = self.state.as_mut();
+            let Some(mut run) = state.limbus_run else {
+                return;
+            };
+            let wake = run.take_wake(|id| state.quest_spawn_present(id));
+            state.limbus_run = Some(run);
+            for id in wake {
+                set_on(state, id);
             }
             return;
         }

@@ -794,8 +794,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   aureole is examined, an engine choice). The sites' places and owned
   entity rows are LandSandBoat's `npc_list.sql` of 2024-03-16 (before its
   NPC id shift; its ids are this client's). Temenos holds its Northern,
-  Western and Eastern Towers and its central 1st and 3rd Floors; Apollyon
-  holds NW, SW, SE, NE and Central Apollyon.
+  Western and Eastern Towers and its central 1st to 4th Floors; Apollyon
+  holds NW, SW, SE, NE, Central and CS Apollyon.
   - **The cards.** Al'Taieu's nine Aw'euvhi (field spawn revision 28)
     give the White, Red or Black Card as they fall, three of them each,
     when it is not held (LandSandBoat's `Aweuvhi.lua`); the cards are key
@@ -892,9 +892,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     places, floor 3's at three distinct places drawn at entry from the
     script's six. Evil Armory's fall shows the loot crate (Ancient
     Beastcoins, materials, the Smalt Chip, sometimes the Metal Chip).
-    Not carried: Evil Armory's untargetable start and its damage
-    reduction, which each Flying Spear's fall lowers (it can be fought
-    from the start, at full strength), and the groups' mods.
+    Evil Armory cannot be targeted until the first Flying Spear falls
+    (LandSandBoat's battle id 1 until then). Not carried: its damage
+    reduction, which each spear's fall lowers (it is fought at full
+    strength once targetable), and the groups' mods.
   - **NE Apollyon** (`ne_apollyon.lua`). The east vortex offers it with
     the Cosmo-Cleanse and the Black Card; 30 minutes, 5 more a time crate;
     its twelve time crates and four recovery crates stand from the entry.
@@ -918,10 +919,43 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     the vortex); 30 minutes. Proto-Omega stands on its one floor; its
     fall shows the loot crate (Ancient Beastcoins, Omega's parts; Omega's
     Heart rarely). LandSandBoat offers it at the west vortex too; here
-    only at the east one, with the east exits. Not carried: the Gunpods
-    Proto-Omega's skill calls. Its four chips are NW's (Magenta), SW's
-    (Charcoal), SE's (Smalt) and NE's (Smoky) loot crates', so it can be
-    entered in play.
+    only at the east one, with the east exits. Proto-Omega ejects its
+    Gunpod (Pod Ejection, LandSandBoat's `Proto-Omega.lua`) 124 seconds
+    into its first fight (its first form change and 4.5 seconds), and
+    from a quarter of its HP every five minutes while no Gunpod stands;
+    the Gunpod stands beside Proto-Omega's place and is set on the
+    character. Not carried: Proto-Omega's forms (their damage mods and
+    skill lists), the Gunpod's own drop table (chips, materials, coins)
+    and its speed. Its four chips are NW's (Magenta), SW's (Charcoal),
+    SE's (Smalt) and NE's (Smoky) loot crates', so it can be entered in
+    play.
+  - **CS Apollyon** (`cs_apollyon.lua`). The east vortex offers it with
+    the Cosmo-Cleanse, the Red or the Black Card and the Metal Chip, all
+    spent; 20 minutes, 5 more a time crate; Central Apollyon's exits.
+    Carnagechief Jackbodokk, Na'Qba Chirurgeon and Dee Wapa the Desolator
+    stand from the entry; each boss's two support sets (Orcs, Quadav,
+    Yagudo, three each) join the area unseen. While a boss fights the
+    character its first set stands and is set on the character, and
+    whenever the set it called last is gone, the other stands (a fallen
+    set stands again: LandSandBoat's `handleBossCombatTick`). From the
+    first engagement of a boss, every seven minutes the next boss in turn
+    (Jackbodokk, Dee Wapa, Na'Qba) is set on the character if it stands
+    (its AutoAggro). Dee Wapa calls Yagudo's Avatar at half its HP (its
+    Astral Flow). The bosses' first and second falls show the time crates
+    where they fell, the third the loot crate (Ancient Beastcoins,
+    sometimes the Metal Chip). Engine choices (ENGINE-AUTHORED): the
+    character enters at the arena's north end, in front of the crates;
+    LandSandBoat's second sets wait in parking rows and are moved beside
+    their boss as they are called, so here they stand at their boss's own
+    place (the first sets at their rows beside it), and a fallen set
+    stands again once its bodies' respawn wait is over (up to 10
+    seconds); a boss is set on the character by the engine's admission
+    rules (within 50 m; one they refuse only stands); Astral Flow's share
+    is 50 percent (LandSandBoat's 2-hour ability draws 40 to 60). Not
+    carried: the groups' damage mods, shared hate and superlink (a set
+    called is set on the character instead), Orc's Wyvern and Yagudo's
+    Elemental (LandSandBoat's `setMobPet` refuses them by name: they are
+    named for other masters' ids).
   - **Temenos's Northern Tower** (`temenos_northern_tower.lua`). Temenos's
     Matter Diffusion Module (at its entrance) offers it with the
     Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
@@ -997,49 +1031,78 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     item). Both sometimes pay the Metal Chip. Engine choices
     (ENGINE-AUTHORED): each is entered beside its floor's elevator pad
     (LandSandBoat's trigger area back to the entrance) and puts the
-    character out at the Northern Tower's exits. Not carried: the 1st
-    Floor's partner empowerment (a pair's survivor gains regain 15 seconds
-    after its partner falls), the 3rd Floor's boss regain and the mods
-    their escorts' and each other's falls change, and the 3rd Floor's
-    pets (Yagudo's Elemental and Avatar, Orc's Wyvern), which their
-    masters call.
+    character out at the Northern Tower's exits. The 3rd Floor's pets
+    join the area unseen: Pee Qoho the Python calls Yagudo's Elemental as
+    it fights and again whenever none stands (a summoner's pet spell), and
+    Yagudo's Avatar at half its HP (Astral Flow); Grognard Impaler calls
+    Orc's Wyvern at half its HP (Call Wyvern); each stands beside its
+    master's place and is set on the character (the 2-hour abilities'
+    share is 50 percent, ENGINE-AUTHORED: LandSandBoat draws 40 to 60).
+    Not carried: the 1st Floor's partner empowerment (a pair's survivor
+    gains regain 15 seconds after its partner falls), the 3rd Floor's
+    boss regain and the mods their escorts' and each other's falls
+    change, the summoner's spell recast (the elemental is called again as
+    soon as its body is back).
+  - **Central Temenos's 2nd Floor** (`central_temenos_2nd_floor.lua`).
+    The module offers it with the White Card and the Scarlet Chip (the
+    Eastern Tower's), both spent; 45 minutes. Mystic Avatar Carbuncle,
+    two Light Elementals and the Fire, Ice, Air, Earth, Thunder and Water
+    Elementals stand from the entry. An elemental's or its avatar's fall
+    strikes down the elemental weak to it (fire to ice, ice to air, air to
+    earth, earth to thunder, thunder to water, water to fire): it falls
+    without counting, and its Mystic Avatar (Ifrit, Shiva, Garuda, Titan,
+    Ramuh, Leviathan) stands where it stood, whose own fall strikes down
+    the next. Carbuncle's fall shows the loot crate (Ancient Beastcoins,
+    materials, the Cerulean Chip, a new bag item, sometimes the Metal
+    Chip). Engine choices (ENGINE-AUTHORED): it is entered beside its
+    elevator pad and puts the character out at the Northern Tower's
+    exits; a struck elemental leaves at once and its avatar stands at the
+    elemental's place (LandSandBoat waits 3 seconds and uses where it
+    stood). Not carried: Carbuncle's elemental weaknesses and bonuses,
+    which each fall lowers, and the elementals' damage mods.
+  - **Central Temenos's 4th Floor** (`central_temenos_4th_floor.lua`).
+    The module offers it with the White Card and the Silver, Cerulean and
+    Orchid Chips, all spent; 60 minutes. Proto-Ultima and three groups of
+    Armoury Crates (four, seven and eight) stand from the entry; each
+    group's item crate is dealt at entry. Opening any crate of a group
+    empties the rest of it: the item crate pays the floor's loot (Ancient
+    Beastcoins and Temenos materials), any other rouses a monster drawn
+    from the group's set (Kingslayer Doggvdegg, Ji'Gho Ageless, Koo Buzu
+    the Theomanic; the six Mystic Avatars; seven Enhanced beasts) where
+    it stood, set on the character. Proto-Ultima's engagement empties
+    every crate left; its fall shows the loot crate at its place (Ancient
+    Beastcoins and Ultima's parts, its Heart rarely: five new bag items).
+    Engine choices (ENGINE-AUTHORED): it is entered beside its elevator
+    pad and puts the character out at the Northern Tower's exits; a
+    roused monster is drawn among its set's not yet roused (LandSandBoat
+    draws any). Not carried: Koo Buzu's pets, Proto-Ultima's skills and
+    mods.
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
     and Charcoal Chips, Omega's five parts and 20 Temenos and Apollyon
-    materials), and the Emerald, Scarlet, Silver and Orchid Chips four
-    more. Where each floor of these sectors is entered is, as in NW
+    materials), the Emerald, Scarlet, Silver and Orchid Chips four more,
+    and the Cerulean Chip and Ultima's five parts six more. Where each floor of these sectors is entered is, as in NW
     Apollyon, the floor's far end from its gate (ENGINE-AUTHORED); its
     trigger boxes are LandSandBoat's Zone.lua trigger areas.
 
   Not reached, and why:
-  - **The other sectors.** CS Apollyon and Central Temenos's Basement,
-    2nd and 4th Floors are not carried. CS Apollyon (the Metal Chip and
-    the Red or Black Card) has three bosses whose combat ticks call a
-    support set beside the boss whenever the boss's last set is gone,
-    alternating two sets for as long as the fight lasts, and a timer that
-    sets the next boss on the character every 7 minutes. A sector's
-    called monsters join the population only while nothing fights
-    (`Authority::settle_limbus`), and a fallen quest monster stays in the
-    population until every one is dismissed, so it cannot stand again in
-    the same run: neither the mid-fight calls nor the sets' return can be
-    carried yet, nor a monster that starts a fight on a timer. The Basement (the Metal Chip): its
-    Aerns reraise, six of them extend the clock once gone for good, and
-    its Temenos Ghrah stands where the last one went. The 2nd Floor (the
-    Scarlet Chip, the Eastern Tower's): each elemental's fall weakens
-    Mystic Avatar Carbuncle and strikes down the elemental weak to it,
-    whose Mystic Avatar stands where it fell three seconds later. The 4th
-    Floor (the Silver, Cerulean and Orchid Chips; the Cerulean is the 2nd
-    Floor's): each of its crate groups holds the loot or a monster drawn
-    from the group's set, standing where the opened crate stood, and
-    Proto-Ultima's engagement empties every crate. Their monsters' looks
-    are not probed.
+  - **The Basement.** Central Temenos's Basement (the Metal Chip) is not
+    carried: its Aerns reraise, six of them extend the clock once gone for
+    good, and its Temenos Ghrah stands where the last one went; the
+    engine's monsters do not reraise.
+  - **Called monsters and the fight.** A Limbus monster a fall or a crate
+    calls (a late group) joins the population once nothing fights
+    (`Authority::settle_limbus`); one a fight calls must be a reserve
+    member, joined unseen from the entry, so it stands at the place it
+    joined at (its row, or its caller's place), not where its caller
+    stands at the time.
   - **The monsters.** LandSandBoat's current tables hold only the
     revamped Limbus's spawn points (all scripted, no script spawns them, and
     most of their names are not in this client's entity table). The legacy
     rows remain in its `mob_spawn_points.sql` as comments until commit
     4779c07f (2026-05-23); all 613 of their ids and names match this
-    client's entity table. NW, SW, SE, NE and Central Apollyon's, the
-    Northern, Western and Eastern Towers' and Central Temenos 1st and 3rd
-    Floors' 340 are carried with their sectors.
+    client's entity table. NW, SW, SE, NE, Central and CS Apollyon's, the
+    Northern, Western and Eastern Towers' and Central Temenos 1st to 4th
+    Floors' 398 are carried with their sectors.
   - **The units.** Temenos and Apollyon units are not in LandSandBoat's
     legacy Limbus (its crates and bosses give Ancient Beastcoins, chips and
     materials), so there is nothing to carry.

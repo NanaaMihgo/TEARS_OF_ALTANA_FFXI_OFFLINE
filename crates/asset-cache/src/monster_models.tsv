@@ -1776,3 +1776,66 @@ entity:01025101	yagudo	594	ROM/6/80.DAT	owned	1.00	6b4f319c9a714b29	medium	Yagud
 entity:01025102	yagudo	599	ROM/6/85.DAT	owned	1.00	3014f50c826f14ec	medium	Yagudo Knight Templar, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 599
 entity:01025103	yagudo	604	ROM/6/90.DAT	owned	1.00	f32272660d84c036	medium	Yagudo Prelatess, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 604
 entity:01025104	yagudo	601	ROM/6/87.DAT	owned	1.00	53e6ccd10fd65d4e	medium	Yagudo Eradicator, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 601
+# Limbus's CS Apollyon, Central Apollyon's Gunpod and Central Temenos 2nd to 4th Floors (world_core::limbus_sectors): lsb-model rows
+# for the looks no row held yet (each as monster_models probe converts it), then each sector monster by its entity id.
+lsb-model:1076	ultima	1076	ROM3/9/82.DAT	owned	1.00	8eeaf6acda4d4fff	medium	LandSandBoat pool look model 1076 (ultima; Proto-Ultima, Central Temenos 4th Floor); owned 120-bone rig
+lsb-model:2075	orc	2075	ROM5/6/48.DAT	owned	1.00	1d9c027f5d71e5a7	medium	LandSandBoat pool look model 2075 (orc; Kingslayer Doggvdegg, Central Temenos 4th Floor); owned 95-bone rig
+lsb-model:1080	gunpod	1080	ROM/258/109.DAT	owned+strike-atb0	1.00	e3cfd853071ef768	medium	LandSandBoat pool look model 1080 (gunpod; Gunpod, Central Apollyon); owned 5-bone rig; ENGINE-AUTHORED fit: strikes with its own atb0 (no at00)
+entity:01026109	orc	634	ROM/6/113.DAT	owned	1.00	96e18948b2a3c578	medium	Carnagechief Jackbodokk, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 634
+entity:01026111	quadav	668	ROM/7/15.DAT	owned	1.00	b6a903dae4fd9eb3	medium	Na'Qba Chirurgeon, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 668
+entity:01026118	yagudo	596	ROM/6/82.DAT	owned	1.00	1ab4bac76eb933d5	medium	Dee Wapa the Desolator, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 596
+entity:0102610a	orc	637	ROM/6/116.DAT	owned	1.00	b198b337062baec9	medium	Grognard Mesmerizer, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 637
+entity:0102610b	orc	630	ROM/6/112.DAT	owned	1.00	a7c6e1f02a774d83	medium	Grognard Neckchopper, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 630
+entity:0102610c	orc	627	ROM/6/109.DAT	owned	1.00	e93f7352893fc8f2	medium	Grognard Footsoldier, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 627
+entity:0102610d	orc	631	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Grognard Grappler, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 631
+entity:0102610e	orc	626	ROM/6/108.DAT	owned	1.00	3ea3a1f1fb9602c5	medium	Grognard Predator, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 626
+entity:0102610f	orc	636	ROM/6/115.DAT	owned	1.00	2be32cfb07ed1bb8	medium	Grognard Impaler, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 636
+entity:01026112	quadav	667	ROM/7/14.DAT	owned	1.00	5fe76da0e1493323	medium	Star Ruby Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 667
+entity:01026113	quadav	657	ROM/7/4.DAT	owned	1.00	934996517eb54d31	medium	Wootz Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 657
+entity:01026114	quadav	649	ROM/6/124.DAT	owned	1.00	6f1a8fe393bf8890	medium	Fossil Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 649
+entity:01026115	quadav	666	ROM/7/13.DAT	owned	1.00	be524a9757145f5c	medium	Star Sapphire Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 666
+entity:01026116	quadav	659	ROM/7/6.DAT	owned	1.00	599a0317f60f6480	medium	Whitegold Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 659
+entity:01026117	quadav	654	ROM/7/1.DAT	owned	1.00	fa51a49ef5a8dd04	medium	Lightsteel Quadav, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 654
+entity:0102611b	yagudo	597	ROM/6/83.DAT	owned	1.00	9eb169e7c1699f18	medium	Yagudo Archpriest, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 597
+entity:0102611c	yagudo	599	ROM/6/85.DAT	owned	1.00	3014f50c826f14ec	medium	Yagudo Knight Templar, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 599
+entity:0102611d	yagudo	590	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Disciplinant, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 590
+entity:0102611e	yagudo	604	ROM/6/90.DAT	owned	1.00	f32272660d84c036	medium	Yagudo Prelatess, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 604
+entity:0102611f	yagudo	594	ROM/6/80.DAT	owned	1.00	6b4f319c9a714b29	medium	Yagudo Kapellmeister, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 594
+entity:01026120	yagudo	601	ROM/6/87.DAT	owned	1.00	53e6ccd10fd65d4e	medium	Yagudo Eradicator, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 601
+entity:0102611a	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Yagudo's Avatar, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01025106	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01025107	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 14
+entity:01025108	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 14
+entity:01025109	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Fire Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 8
+entity:0102510a	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Ice Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 9
+entity:0102510b	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Air Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:0102510c	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Earth Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 11
+entity:0102510d	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunder Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 13
+entity:0102510e	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Water Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 12
+entity:0102510f	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 793
+entity:01025110	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 797
+entity:01025111	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 796
+entity:01025112	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 794
+entity:01025113	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 798
+entity:01025114	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 795
+entity:010250c6	ultima	1076	ROM3/9/82.DAT	owned	1.00	8eeaf6acda4d4fff	medium	Proto-Ultima, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 1076
+entity:010250da	orc	2075	ROM5/6/48.DAT	owned	1.00	1d9c027f5d71e5a7	medium	Kingslayer Doggvdegg, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 2075
+entity:010250db	quadav	668	ROM/7/15.DAT	owned	1.00	b6a903dae4fd9eb3	medium	Ji'Gho Ageless, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 668
+entity:010250dc	yagudo	596	ROM/6/82.DAT	owned	1.00	1ab4bac76eb933d5	medium	Koo Buzu the Theomanic, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 596
+entity:010250df	ifrit	793	ROM/119/58.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 793
+entity:010250e0	shiva	797	ROM/119/62.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 797
+entity:010250e1	garuda	796	ROM/119/61.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 796
+entity:010250e2	titan	794	ROM/119/59.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 794
+entity:010250e3	ramuh	798	ROM/119/63.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 798
+entity:010250e4	leviathan	795	ROM/119/60.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	Mystic Avatar, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 795
+entity:010250e5	tiger	308	ROM/5/3.DAT	owned	1.00	67d77cfed3fc4039	medium	Enhanced Koenigstiger, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 308
+entity:010250e6	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	Enhanced Pygmaioi, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 300
+entity:010250e7	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Enhanced Kettenkaefer, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 408
+entity:010250e8	raptor	316	ROM/5/7.DAT	owned	1.00	63c5d0fd46850488	medium	Enhanced Salamander, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 316
+entity:010250e9	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Enhanced Jelly, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 292
+entity:010250ea	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Enhanced Makara, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 348
+entity:010250eb	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhanced Akbaba, Central Temenos 4th Floor (world_core::limbus_sectors); LandSandBoat pool look model 444
+entity:010250f0	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Yagudo's Elemental, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 10
+entity:010250f1	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Yagudo's Avatar, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:010250f8	wyvern	24	ROM/97/74.DAT	owned	1.00	2d5ab591e3a5b664	medium	Orc's Wyvern, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 24
+entity:01026105	gunpod	1080	ROM/258/109.DAT	owned+strike-atb0	1.00	e3cfd853071ef768	medium	Gunpod, Central Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 1080

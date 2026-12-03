@@ -156,7 +156,11 @@ impl Authority {
         };
         let zone = area.binding().area_ordinal;
         let called: Vec<_> = crate::quest_spawns::zone_spawns(zone)
-            .filter(|s| quest_spawn_up(state, s.id) && area.actor(s.id).is_none())
+            // A Limbus reserve member joins unseen (dormant until called).
+            .filter(|s| {
+                (quest_spawn_up(state, s.id) || super::limbus_actions::reserve(state, s.id))
+                    && area.actor(s.id).is_none()
+            })
             .collect();
         if called.is_empty() || !state.area_combat.enabled() {
             return Ok(());

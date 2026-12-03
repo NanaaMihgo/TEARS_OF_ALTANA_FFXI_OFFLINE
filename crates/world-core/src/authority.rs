@@ -7341,6 +7341,10 @@ impl State {
         if !dragoon_actions::npc_targetable(self, target) {
             return Some("The enemy is airborne");
         }
+        // A Limbus sector's guarded monster (SE Apollyon's Evil Armory).
+        if !limbus_actions::targetable(self, target) {
+            return Some("It cannot be targeted yet");
+        }
         if pet_actions::suppressed(self, target) {
             return Some("Actor is controlled by a pet lease");
         }

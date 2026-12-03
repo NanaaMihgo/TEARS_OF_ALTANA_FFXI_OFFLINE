@@ -3,15 +3,22 @@
 # a1f2e77d54bb319d277a745476b9a6e031594714 (2024-03-16, the last before its
 # "NPC ID shifts"; every id below is the owned client's):
 # scripts/battlefields/Apollyon/nw_apollyon.lua, sw_apollyon.lua,
-# se_apollyon.lua, ne_apollyon.lua, central_apollyon.lua and
-# scripts/battlefields/Temenos/temenos_northern_tower.lua,
+# se_apollyon.lua, ne_apollyon.lua, central_apollyon.lua, cs_apollyon.lua
+# and scripts/battlefields/Temenos/temenos_northern_tower.lua,
 # temenos_western_tower.lua, temenos_eastern_tower.lua,
-# central_temenos_1st_floor.lua and central_temenos_3rd_floor.lua (each
+# central_temenos_1st_floor.lua to central_temenos_4th_floor.lua (each
 # sector's key items, chips, time limit, time extension, groups, their
 # falls' gates, crates and calls, the crates shown at entry, SE Apollyon's
 # floor-three crate places, SW Apollyon's race and day checks, Jidra posts,
 # adds and mimics, the Eastern Tower's crate roles and mystic crates, the
-# linked crates, the paths' first points, the loot tables),
+# linked crates, the paths' first points, the loot tables, CS Apollyon's
+# support sets, combat-tick calls and AutoAggro timer, the 2nd Floor's
+# elemental morphs, the 4th Floor's crate groups and Proto-Ultima's
+# engagement), the legacy mob scripts under scripts/zones/Apollyon/mobs and
+# scripts/zones/Temenos/mobs (Proto-Omega's Pod Ejection times, the masters'
+# setMobPet pets, SE Apollyon's Evil Armory set targetable at the first
+# Flying Spear's fall), scripts/mixins/job_special.lua (a master's 2-hour
+# ability: Call Wyvern, Astral Flow's avatar at its id + 2),
 # scripts/globals/limbus.lua and scripts/globals/battlefield.lua
 # (xi.loot.weight), scripts/zones/Apollyon/IDs.lua and
 # scripts/zones/Temenos/IDs.lua (the portal, crate, linked crate and monster
@@ -28,16 +35,16 @@
 # loss's setPos).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: NW, SW, SE and NE Apollyon, Central Apollyon (offered at the
-# east vortex only), Temenos's Northern, Western and Eastern Towers and
-# Central Temenos's 1st and 3rd Floors; CS Apollyon and Central Temenos's
-# Basement, 2nd and 4th Floors are not carried (supports called on combat
-# ticks, script-spawned and reraising monsters: docs/STATUS.md).
+# Modified: NW, SW, SE, NE and CS Apollyon, Central Apollyon (offered at
+# the east vortex only; CS Apollyon too), Temenos's Northern, Western and
+# Eastern Towers and Central Temenos's 1st to 4th Floors; Central Temenos's
+# Basement is not carried (reraising monsters: docs/STATUS.md).
 # Only the monsters one character meets are rows: NE Apollyon's second and
-# third sweeper sets (LandSandBoat adds them for 7 and 13 players),
-# Central Apollyon's Gunpods (Proto-Omega's skill calls them) and Central
-# Temenos 3rd Floor's pets (Yagudo's Elemental and Avatar, Orc's Wyvern,
-# which their masters call) are not.
+# third sweeper sets (LandSandBoat adds them for 7 and 13 players) are not;
+# nor are the pets LandSandBoat's setMobPet refuses by name (CS Apollyon's
+# Yagudo's Elemental and Orc's Wyvern, named for other masters' ids), nor
+# Koo Buzu's pets on the 4th Floor (the master stands only when a crate
+# rouses it).
 # A script that shuffles a group and marks its first members is a group's
 # draws (random, random2, ...); a count-based crate (`if count == n`) is a
 # count rule; spawnFrom is a `drop` rule. SW Apollyon: a check of the
@@ -58,7 +65,22 @@
 # at the crate) is its `opens` rows; an avatar's unlockFloorCrates is an
 # `unlock` rule. Central Temenos: a floor's single group of bosses is a
 # group whose `all` rule shows the loot crate (1st Floor: spawnFrom, a
-# `drop`; 3rd Floor: showCrate, a `crate`).
+# `drop`; 3rd Floor: showCrate, a `crate`). CS Apollyon: each boss's
+# handleBossCombatTick (spawn the other support set when the last is gone)
+# is a `relay` fight rule of two `reserve` groups, its AutoAggro a `turn`
+# row, the bosses' count rules show the time crates (spawnFrom) and the
+# loot crate (showCrate). Central Temenos 2nd Floor: an elemental's or
+# avatar's death morphing the weak elemental is a `strike` rule, the morphed
+# one's avatar (id + 6, where it stood) a `struck` `add` rule. 4th Floor:
+# each crate group is a `deal` (one item crate with loot[1], the others
+# `mystic` with `rouse` and `empty` opens rows), Proto-Ultima's ENGAGE
+# listener `engage` `empty` fight rules. Central Apollyon: Pod Ejection at
+# the first form change (120 s + 4.5 s) and in final form (25 % HP, every
+# 5 minutes while no Gunpod stands) are `after124` and `hp25/300` fight
+# rules. Central Temenos 3rd Floor: Pee Qoho the Python (SMN) casts its
+# elemental while none stands (a `relay` of one group) and Astral Flow's
+# avatar, Grognard Impaler (DRG) Call Wyvern, each 2-hour at 40 to 60 % HP
+# (`hp50`); CS Apollyon's Dee Wapa (SMN) the same Astral Flow.
 # ENGINE-AUTHORED: every `floor` row's arrival (where a sector's entry and its
 # floor teleports put a character is the client's event, which neither
 # LandSandBoat's data nor the engine holds: here the floor's far end from its
@@ -79,7 +101,14 @@
 # authority's reach (its floors lie at other heights than the Northern
 # Tower's), its exits the Northern Tower's; Central Temenos's floors are entered
 # beside their elevator pad (LandSandBoat's trigger area to the entrance)
-# and put a character out at the Northern Tower's exits.
+# and put a character out at the Northern Tower's exits; CS Apollyon is
+# entered at its arena's north end, in front of its crates, and puts a
+# character out at Central Apollyon's exits; a reserve group whose
+# LandSandBoat rows are parking places (CS Apollyon's second support sets,
+# the Gunpod) stands at its caller's place, and the 4th Floor's monsters
+# whose rows are parking places at their crate group's first crate (they
+# stand where the opened crate stands); the `hp50` shares of the masters'
+# 2-hour abilities (LandSandBoat draws 40 to 60).
 # Rows (tab-separated; server frame: y is down; rotation 0-255, 0 = +x):
 #   entry   zone  id(hex)  name  x  y  z  rot
 #           an entry vortex or module (sql/npc_list.sql): where it stands.
@@ -105,17 +134,41 @@
 #           gate), crate (show crate arg at its place), drop (show crate arg
 #           at the falling monster's place), call (group arg stands) or add
 #           (the monster whose id is the falling one's plus arg stands where
-#           it fell) or next (the next crate of deal arg, in its row's order,
+#           it fell), strike (monster arg, if standing, is struck down: it
+#           falls without its group's rules but the `struck` ones) or next
+#           (the next crate of deal arg, in its row's order,
 #           not shown yet shows at the falling monster's place) or unlock
 #           (arg `deal` or `deal,floor`: the deal's locked crates unlock;
 #           when none of them stands shown and unopened, the floor's gate
 #           opens). Event
-#           chanceN fires on a fall one time in N. Event open to open4 (the examination of the mimic of
+#           chanceN fires on a fall one time in N; event struck fires when
+#           a member is struck down (action add only). Event open to open4
+#           (the examination of the mimic of
 #           draw 1 to 4, the draws shared with random) takes action swap
 #           (the mimic leaves and crate arg shows where it stood).
 #   late    key  group
 #           a group that does not stand from the entry (a call or an add
 #           stands it).
+#   reserve key  group
+#           a late group whose members join the area unseen from the entry
+#           and stand only when a fight rule calls them (again after they
+#           fall).
+#   fight   key  mob(hex)  when  action  arg
+#           while the monster stands fighting the character: when engage
+#           (once), afterN (N seconds into its first fight, once), hpN (its
+#           HP at N percent or below, once), hpN/S (and again every S
+#           seconds after, while none of the group stands) or relay (each
+#           moment); action call (reserve group arg's members not standing
+#           stand and are set on the character), relay (arg `a,b`: when no
+#           member of the group it relayed last stands, the second before
+#           any, the other does; `a,a` calls one group again) or empty (deal
+#           arg's crates not opened are emptied).
+#   turn    key  minutes  id(hex)...
+#           from the first engagement of a listed monster (the last turned),
+#           every `minutes` the next listed after the last turned becomes
+#           the last turned and is set on the character if it stands.
+#   guard   key  mob(hex)  group  n
+#           the monster cannot be targeted until group's nth fall.
 #   when    key  group  race|day  value
 #           the group's rules fire only while it holds: race (hume, elvaan,
 #           tarutaru, mithra, galka) the entering character's; day (fire,
@@ -149,8 +202,10 @@
 #           takes its role's rows): clear (floor arg's standing monsters
 #           leave without a fall), empty (deal arg's other crates not opened
 #           are emptied), lock (they are locked until an unlock), gate (floor
-#           arg's gate opens) or summon (late group arg stands where the
-#           crate stands).
+#           arg's gate opens), summon (late group arg stands where the
+#           crate stands) or rouse (one member of late group arg, drawn
+#           among those not yet standing or fallen, stands where the crate
+#           stands and is set on the character).
 #   loot    key  crate(hex)  group  rolls  item  weight
 #           a crate's loot group (rolled `rolls` times, one row by weight a
 #           roll); item 0 is nothing.
@@ -524,6 +579,7 @@ group	se	6	2	crate	01026099
 group	se	6	4	crate	0102609a
 group	se	6	8	crate	0102609b
 group	se	7	all	crate	010260a7
+guard	se	010260a8	8	1
 mob	se	1	1	01026080	Ghost Clot	400.000	-1.000	-520.000	spawn	82	83	294	nm	300
 mob	se	1	2	01026081	Metalloid Amoeba	438.000	-0.500	-566.000	spawn	80	80	292	troop	300
 mob	se	1	2	01026082	Metalloid Amoeba	449.000	-0.500	-590.000	spawn	80	80	292	troop	300
@@ -1171,6 +1227,10 @@ exit	ca	lose	643.000	0.100	-600.000
 floor	ca	1	-72.000	0.000	92.000	-	0	0	0
 group	ca	1	death	crate	01026103
 mob	ca	1	1	01026104	Proto-Omega	0.000	-0.500	138.000	spawn	85	85	1079	nm	0
+reserve	ca	2
+fight	ca	01026104	after124	call	2
+fight	ca	01026104	hp25/300	call	2
+mob	ca	1	2	01026105	Gunpod	0.000	-0.500	138.000	spawn	85	85	1080	troop	0
 crate	ca	01026103	loot	0.000	-0.500	138.000	hidden
 loot	ca	01026103	1	5	1875	50
 loot	ca	01026103	2	2	1925	50
@@ -1179,6 +1239,56 @@ loot	ca	01026103	2	2	1928	30
 loot	ca	01026103	2	2	1929	30
 loot	ca	01026103	3	1	0	140
 loot	ca	01026103	3	1	1926	50
+sector	cs	38	01026163	20	5	350,351	CS Apollyon
+chip	cs	2127
+exit	cs	win	638.099	0.000	-610.997
+exit	cs	lose	643.000	0.100	-600.000
+floor	cs	1	0.000	0.000	-115.000	-	0	0	0
+group	cs	1	1	drop	01026107
+group	cs	1	2	drop	01026108
+group	cs	1	3	crate	01026106
+reserve	cs	2
+reserve	cs	3
+reserve	cs	4
+reserve	cs	5
+reserve	cs	6
+reserve	cs	7
+reserve	cs	8
+fight	cs	01026109	relay	relay	2,3
+fight	cs	01026111	relay	relay	4,5
+fight	cs	01026118	relay	relay	6,7
+fight	cs	01026118	hp50	call	8
+turn	cs	7	01026109	01026118	01026111
+mob	cs	1	1	01026109	Carnagechief Jackbodokk	-25.000	-0.500	-155.000	spawn	80	81	634	nm	100
+mob	cs	1	1	01026111	Na'Qba Chirurgeon	0.000	-0.500	-135.000	spawn	80	81	668	nm	100
+mob	cs	1	1	01026118	Dee Wapa the Desolator	25.000	-0.500	-155.000	spawn	80	81	596	nm	100
+mob	cs	1	2	0102610a	Grognard Mesmerizer	-21.555	-0.448	-152.677	spawn	77	78	637	troop	100
+mob	cs	1	2	0102610b	Grognard Neckchopper	-22.085	-0.439	-152.998	spawn	77	78	630	troop	100
+mob	cs	1	2	0102610c	Grognard Footsoldier	-22.590	-0.500	-153.781	spawn	77	78	627	troop	100
+mob	cs	1	3	0102610d	Grognard Grappler	-25.000	-0.500	-155.000	spawn	77	78	631	troop	100
+mob	cs	1	3	0102610e	Grognard Predator	-25.000	-0.500	-155.000	spawn	77	78	626	troop	100
+mob	cs	1	3	0102610f	Grognard Impaler	-25.000	-0.500	-155.000	spawn	77	78	636	troop	100
+mob	cs	1	4	01026112	Star Ruby Quadav	0.904	-0.278	-141.138	spawn	77	78	667	troop	100
+mob	cs	1	4	01026113	Wootz Quadav	0.140	-0.383	-142.198	spawn	77	78	657	troop	100
+mob	cs	1	4	01026114	Fossil Quadav	0.405	-0.500	-143.149	spawn	77	78	649	troop	100
+mob	cs	1	5	01026115	Star Sapphire Quadav	0.000	-0.500	-135.000	spawn	77	78	666	troop	100
+mob	cs	1	5	01026116	Whitegold Quadav	0.000	-0.500	-135.000	spawn	77	78	659	troop	100
+mob	cs	1	5	01026117	Lightsteel Quadav	0.000	-0.500	-135.000	spawn	77	78	654	troop	100
+mob	cs	1	6	0102611b	Yagudo Archpriest	23.340	-0.184	-164.876	spawn	77	78	597	troop	100
+mob	cs	1	6	0102611c	Yagudo Knight Templar	23.445	-0.230	-165.999	spawn	77	78	599	troop	100
+mob	cs	1	6	0102611d	Yagudo Disciplinant	22.471	-0.500	-165.039	spawn	77	78	590	troop	100
+mob	cs	1	7	0102611e	Yagudo Prelatess	25.000	-0.500	-155.000	spawn	77	78	604	troop	100
+mob	cs	1	7	0102611f	Yagudo Kapellmeister	25.000	-0.500	-155.000	spawn	77	78	594	troop	100
+mob	cs	1	7	01026120	Yagudo Eradicator	25.000	-0.500	-155.000	spawn	77	78	601	troop	100
+mob	cs	1	8	0102611a	Yagudo's Avatar	26.304	-0.168	-165.291	spawn	77	78	791	troop	0
+crate	cs	01026106	loot	0.000	-0.500	-130.000	hidden
+crate	cs	01026107	time	0.000	-0.500	-132.000	hidden
+crate	cs	01026108	time	0.000	-0.500	-128.000	hidden
+loot	cs	01026106	1	5	1875	50
+loot	cs	01026106	2	2	0	50
+loot	cs	01026106	2	2	1875	50
+loot	cs	01026106	3	1	0	100
+loot	cs	01026106	3	1	2127	10
 sector	te	37	010251a4	30	15	349	Temenos Eastern Tower
 exit	te	win	580.000	-1.500	4.452
 exit	te	lose	580.000	-1.500	4.452
@@ -1453,6 +1563,69 @@ loot	c1	01025115	4	1	2714	30
 loot	c1	01025115	5	1	1986	50
 loot	c1	01025115	6	1	0	100
 loot	c1	01025115	6	1	2127	10
+sector	c2	37	010251a4	45	0	349	Central Temenos 2nd Floor
+chip	c2	1905
+exit	c2	win	580.000	-1.500	4.452
+exit	c2	lose	580.000	-1.500	4.452
+floor	c2	1	-20.000	0.000	-520.000	-	0	0	0
+group	c2	1	all	crate	01025105
+group	c2	3	death	strike	0102510a
+group	c2	3	struck	add	6
+group	c2	9	death	strike	0102510a
+group	c2	4	death	strike	0102510b
+group	c2	4	struck	add	6
+group	c2	10	death	strike	0102510b
+group	c2	5	death	strike	0102510c
+group	c2	5	struck	add	6
+group	c2	11	death	strike	0102510c
+group	c2	6	death	strike	0102510d
+group	c2	6	struck	add	6
+group	c2	12	death	strike	0102510d
+group	c2	7	death	strike	0102510e
+group	c2	7	struck	add	6
+group	c2	13	death	strike	0102510e
+group	c2	8	death	strike	01025109
+group	c2	8	struck	add	6
+group	c2	14	death	strike	01025109
+late	c2	9
+late	c2	10
+late	c2	11
+late	c2	12
+late	c2	13
+late	c2	14
+mob	c2	1	1	01025106	Mystic Avatar	0.000	-6.500	-460.000	spawn	81	82	791	nm	240
+mob	c2	1	2	01025107	Light Elemental	-2.000	-6.500	-460.000	spawn	78	80	14	troop	240
+mob	c2	1	2	01025108	Light Elemental	2.000	-6.500	-460.000	spawn	78	80	14	troop	240
+mob	c2	1	3	01025109	Fire Elemental	70.000	1.500	-510.000	spawn	78	80	8	troop	240
+mob	c2	1	4	0102510a	Ice Elemental	-70.000	1.500	-510.000	spawn	78	80	9	troop	240
+mob	c2	1	5	0102510b	Air Elemental	-62.000	-6.500	-460.000	spawn	78	80	10	troop	240
+mob	c2	1	6	0102510c	Earth Elemental	-70.000	1.500	-410.000	spawn	78	80	11	troop	240
+mob	c2	1	7	0102510d	Thunder Elemental	70.000	1.500	-410.000	spawn	78	80	13	troop	240
+mob	c2	1	8	0102510e	Water Elemental	62.000	-6.500	-460.000	spawn	78	80	12	troop	240
+mob	c2	1	9	0102510f	Mystic Avatar	70.000	1.500	-510.000	spawn	78	80	793	nm	240
+mob	c2	1	10	01025110	Mystic Avatar	-70.000	1.500	-510.000	spawn	78	80	797	nm	240
+mob	c2	1	11	01025111	Mystic Avatar	-62.000	-6.500	-460.000	spawn	78	80	796	nm	240
+mob	c2	1	12	01025112	Mystic Avatar	-70.000	1.500	-410.000	spawn	78	80	794	nm	240
+mob	c2	1	13	01025113	Mystic Avatar	70.000	1.500	-410.000	spawn	78	80	798	nm	240
+mob	c2	1	14	01025114	Mystic Avatar	62.000	-6.500	-460.000	spawn	78	80	795	nm	240
+crate	c2	01025105	loot	0.000	-6.500	-460.000	hidden
+loot	c2	01025105	1	6	1875	50
+loot	c2	01025105	2	1	1930	50
+loot	c2	01025105	2	1	1944	50
+loot	c2	01025105	2	1	1946	50
+loot	c2	01025105	2	1	2714	50
+loot	c2	01025105	3	1	1948	50
+loot	c2	01025105	3	1	1954	50
+loot	c2	01025105	3	1	1956	50
+loot	c2	01025105	3	1	2656	50
+loot	c2	01025105	4	1	0	100
+loot	c2	01025105	4	1	1932	30
+loot	c2	01025105	4	1	1940	30
+loot	c2	01025105	4	1	1952	30
+loot	c2	01025105	4	1	2658	30
+loot	c2	01025105	5	1	1908	50
+loot	c2	01025105	6	1	0	100
+loot	c2	01025105	6	1	2127	10
 sector	c3	37	010251a4	45	0	349	Central Temenos 3rd Floor
 chip	c3	1904
 exit	c3	win	580.000	-1.500	4.452
@@ -1480,6 +1653,15 @@ mob	c3	1	2	01025101	Yagudo Kapellmeister	-330.000	-160.500	-430.000	spawn	77	78	
 mob	c3	1	2	01025102	Yagudo Knight Templar	-208.000	-160.500	-420.000	spawn	77	78	599	troop	240
 mob	c3	1	2	01025103	Yagudo Prelatess	-230.000	-160.500	-410.000	spawn	77	78	604	troop	240
 mob	c3	1	2	01025104	Yagudo Eradicator	-230.000	-160.500	-430.000	spawn	77	78	601	troop	240
+reserve	c3	3
+reserve	c3	4
+reserve	c3	5
+fight	c3	010250ef	relay	relay	3,3
+fight	c3	010250ef	hp50	call	4
+fight	c3	010250f7	hp50	call	5
+mob	c3	1	3	010250f0	Yagudo's Elemental	-281.998	-161.500	-441.998	spawn	76	76	10	troop	0
+mob	c3	1	4	010250f1	Yagudo's Avatar	-285.580	-161.500	-442.786	spawn	78	78	791	troop	0
+mob	c3	1	5	010250f8	Orc's Wyvern	-213.338	-158.233	-509.844	spawn	77	78	24	troop	0
 crate	c3	010250ec	loot	-280.000	-161.500	-440.000	hidden
 loot	c3	010250ec	1	4	1875	50
 loot	c3	010250ec	2	1	1932	50
@@ -1504,3 +1686,168 @@ loot	c3	010250ec	5	1	2660	30
 loot	c3	010250ec	6	1	1907	50
 loot	c3	010250ec	7	1	0	100
 loot	c3	010250ec	7	1	2127	10
+sector	c4	37	010251a4	60	0	349	Central Temenos 4th Floor
+chip	c4	1907
+chip	c4	1908
+chip	c4	1986
+exit	c4	win	580.000	-1.500	4.452
+exit	c4	lose	580.000	-1.500	4.452
+floor	c4	1	-580.000	0.000	-562.000	-	0	0	0
+group	c4	1	all	crate	010250c5
+late	c4	2
+late	c4	3
+late	c4	4
+fight	c4	010250c6	engage	empty	1
+fight	c4	010250c6	engage	empty	2
+fight	c4	010250c6	engage	empty	3
+mob	c4	1	1	010250c6	Proto-Ultima	-560.000	4.500	-360.000	spawn	85	85	1076	nm	0
+mob	c4	1	2	010250da	Kingslayer Doggvdegg	-492.000	1.500	-412.000	spawn	79	80	2075	nm	100
+mob	c4	1	2	010250db	Ji'Gho Ageless	-492.000	1.500	-412.000	spawn	79	80	668	troop	100
+mob	c4	1	2	010250dc	Koo Buzu the Theomanic	-492.000	1.500	-412.000	spawn	79	80	596	troop	100
+mob	c4	1	3	010250df	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	793	nm	240
+mob	c4	1	3	010250e0	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	797	nm	240
+mob	c4	1	3	010250e1	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	796	nm	240
+mob	c4	1	3	010250e2	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	794	nm	240
+mob	c4	1	3	010250e3	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	798	nm	240
+mob	c4	1	3	010250e4	Mystic Avatar	-560.000	-6.500	-460.000	spawn	78	80	795	nm	240
+mob	c4	1	4	010250e5	Enhanced Koenigstiger	-592.000	-6.500	-512.000	spawn	79	80	308	troop	100
+mob	c4	1	4	010250e6	Enhanced Pygmaioi	-592.000	-6.500	-512.000	spawn	79	80	300	troop	100
+mob	c4	1	4	010250e7	Enhanced Kettenkaefer	-592.000	-6.500	-512.000	spawn	79	80	408	nm	100
+mob	c4	1	4	010250e8	Enhanced Salamander	-592.000	-6.500	-512.000	spawn	79	80	316	troop	100
+mob	c4	1	4	010250e9	Enhanced Jelly	-592.000	-6.500	-512.000	spawn	79	80	292	troop	100
+mob	c4	1	4	010250ea	Enhanced Makara	-552.000	-6.500	-488.000	spawn	79	80	348	troop	100
+mob	c4	1	4	010250eb	Enhanced Akbaba	-592.000	-6.500	-512.000	spawn	79	80	444	nm	100
+crate	c4	010250c5	loot	-560.000	4.500	-360.000	hidden
+crate	c4	010250c7	item	-492.000	1.500	-412.000	shown
+crate	c4	010250c8	mystic	-492.000	1.500	-508.000	shown
+crate	c4	010250c9	mystic	-628.000	1.500	-508.000	shown
+crate	c4	010250ca	mystic	-628.000	1.500	-412.000	shown
+deal	c4	010250c7	010250c8	010250c9	010250ca
+opens	c4	010250c7	empty	1
+opens	c4	010250c8	rouse	2
+opens	c4	010250c8	empty	1
+opens	c4	010250c9	rouse	2
+opens	c4	010250c9	empty	1
+opens	c4	010250ca	rouse	2
+opens	c4	010250ca	empty	1
+loot	c4	010250c7	1	5	1875	50
+loot	c4	010250c7	2	2	0	50
+loot	c4	010250c7	2	2	1875	50
+loot	c4	010250c7	3	2	1930	50
+loot	c4	010250c7	3	2	1932	50
+loot	c4	010250c7	3	2	1934	50
+loot	c4	010250c7	3	2	1936	50
+loot	c4	010250c7	3	2	1938	50
+loot	c4	010250c7	3	2	1940	50
+loot	c4	010250c7	3	2	1942	50
+loot	c4	010250c7	3	2	1944	50
+loot	c4	010250c7	3	2	1946	50
+loot	c4	010250c7	3	2	1948	50
+loot	c4	010250c7	3	2	1950	50
+loot	c4	010250c7	3	2	1952	50
+loot	c4	010250c7	3	2	1954	50
+loot	c4	010250c7	3	2	1956	50
+loot	c4	010250c7	3	2	1958	50
+loot	c4	010250c7	3	2	2656	50
+loot	c4	010250c7	3	2	2658	50
+loot	c4	010250c7	3	2	2660	50
+loot	c4	010250c7	3	2	2714	50
+loot	c4	010250c7	3	2	2716	50
+crate	c4	010250cb	item	-560.000	-6.500	-460.000	shown
+crate	c4	010250cc	mystic	-512.000	-6.500	-448.000	shown
+crate	c4	010250cd	mystic	-512.000	-6.500	-460.000	shown
+crate	c4	010250ce	mystic	-512.000	-6.500	-472.000	shown
+crate	c4	010250cf	mystic	-608.000	-6.500	-448.000	shown
+crate	c4	010250d0	mystic	-608.000	-6.500	-460.000	shown
+crate	c4	010250d1	mystic	-608.000	-6.500	-472.000	shown
+deal	c4	010250cb	010250cc	010250cd	010250ce	010250cf	010250d0	010250d1
+opens	c4	010250cb	empty	2
+opens	c4	010250cc	rouse	3
+opens	c4	010250cc	empty	2
+opens	c4	010250cd	rouse	3
+opens	c4	010250cd	empty	2
+opens	c4	010250ce	rouse	3
+opens	c4	010250ce	empty	2
+opens	c4	010250cf	rouse	3
+opens	c4	010250cf	empty	2
+opens	c4	010250d0	rouse	3
+opens	c4	010250d0	empty	2
+opens	c4	010250d1	rouse	3
+opens	c4	010250d1	empty	2
+loot	c4	010250cb	1	5	1875	50
+loot	c4	010250cb	2	2	0	50
+loot	c4	010250cb	2	2	1875	50
+loot	c4	010250cb	3	2	1930	50
+loot	c4	010250cb	3	2	1932	50
+loot	c4	010250cb	3	2	1934	50
+loot	c4	010250cb	3	2	1936	50
+loot	c4	010250cb	3	2	1938	50
+loot	c4	010250cb	3	2	1940	50
+loot	c4	010250cb	3	2	1942	50
+loot	c4	010250cb	3	2	1944	50
+loot	c4	010250cb	3	2	1946	50
+loot	c4	010250cb	3	2	1948	50
+loot	c4	010250cb	3	2	1950	50
+loot	c4	010250cb	3	2	1952	50
+loot	c4	010250cb	3	2	1954	50
+loot	c4	010250cb	3	2	1956	50
+loot	c4	010250cb	3	2	1958	50
+loot	c4	010250cb	3	2	2656	50
+loot	c4	010250cb	3	2	2658	50
+loot	c4	010250cb	3	2	2660	50
+loot	c4	010250cb	3	2	2714	50
+loot	c4	010250cb	3	2	2716	50
+crate	c4	010250d2	item	-592.000	-6.500	-512.000	shown
+crate	c4	010250d3	mystic	-568.000	-6.500	-512.000	shown
+crate	c4	010250d4	mystic	-592.000	-6.500	-488.000	shown
+crate	c4	010250d5	mystic	-568.000	-6.500	-488.000	shown
+crate	c4	010250d6	mystic	-552.000	-6.500	-512.000	shown
+crate	c4	010250d7	mystic	-528.000	-6.500	-512.000	shown
+crate	c4	010250d8	mystic	-552.000	-6.500	-488.000	shown
+crate	c4	010250d9	mystic	-528.000	-6.500	-488.000	shown
+deal	c4	010250d2	010250d3	010250d4	010250d5	010250d6	010250d7	010250d8	010250d9
+opens	c4	010250d2	empty	3
+opens	c4	010250d3	rouse	4
+opens	c4	010250d3	empty	3
+opens	c4	010250d4	rouse	4
+opens	c4	010250d4	empty	3
+opens	c4	010250d5	rouse	4
+opens	c4	010250d5	empty	3
+opens	c4	010250d6	rouse	4
+opens	c4	010250d6	empty	3
+opens	c4	010250d7	rouse	4
+opens	c4	010250d7	empty	3
+opens	c4	010250d8	rouse	4
+opens	c4	010250d8	empty	3
+opens	c4	010250d9	rouse	4
+opens	c4	010250d9	empty	3
+loot	c4	010250d2	1	5	1875	50
+loot	c4	010250d2	2	2	0	50
+loot	c4	010250d2	2	2	1875	50
+loot	c4	010250d2	3	2	1930	50
+loot	c4	010250d2	3	2	1932	50
+loot	c4	010250d2	3	2	1934	50
+loot	c4	010250d2	3	2	1936	50
+loot	c4	010250d2	3	2	1938	50
+loot	c4	010250d2	3	2	1940	50
+loot	c4	010250d2	3	2	1942	50
+loot	c4	010250d2	3	2	1944	50
+loot	c4	010250d2	3	2	1946	50
+loot	c4	010250d2	3	2	1948	50
+loot	c4	010250d2	3	2	1950	50
+loot	c4	010250d2	3	2	1952	50
+loot	c4	010250d2	3	2	1954	50
+loot	c4	010250d2	3	2	1956	50
+loot	c4	010250d2	3	2	1958	50
+loot	c4	010250d2	3	2	2656	50
+loot	c4	010250d2	3	2	2658	50
+loot	c4	010250d2	3	2	2660	50
+loot	c4	010250d2	3	2	2714	50
+loot	c4	010250d2	3	2	2716	50
+loot	c4	010250c5	1	7	1875	50
+loot	c4	010250c5	2	2	1920	50
+loot	c4	010250c5	2	2	1922	30
+loot	c4	010250c5	2	2	1923	30
+loot	c4	010250c5	2	2	1924	30
+loot	c4	010250c5	3	1	0	140
+loot	c4	010250c5	3	1	1921	50

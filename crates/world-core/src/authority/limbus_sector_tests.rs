@@ -1,7 +1,10 @@
 //! Limbus's sectors in play (`crate::limbus_sectors`): NW Apollyon from its
 //! entry vortex to its loot crate, its clock and a restore inside it; SW,
-//! SE, NE and Central Apollyon and Temenos's Northern, Western and Eastern
-//! Towers from their entries to their loot crates.
+//! SE, NE, Central and CS Apollyon, Temenos's Northern, Western and Eastern
+//! Towers and Central Temenos's 1st to 4th Floors from their entries to
+//! their loot crates; the fight rules (support calls and relays, the turn
+//! timer, pets and Gunpods), struck elementals, roused crate monsters and
+//! the Evil Armory's guard.
 use super::*;
 use crate::inventory::Item;
 use crate::limbus as lb;
@@ -746,7 +749,7 @@ fn temenos_western_tower_can_be_cleared() {
     let s = &ls::sectors()[index("tw")];
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
     let menu = h.state.limbus_menu(&site).unwrap();
-    assert_eq!(menu.entries.len(), 5);
+    assert_eq!(menu.entries.len(), 7);
     let run = h.state.limbus_run.unwrap();
     let (shown, opened) = clear(&mut h);
     // Each crate a fall showed stood where a monster of its floor fell,
@@ -798,7 +801,7 @@ fn central_apollyon_takes_its_chips_and_can_be_cleared() {
     );
     let menu = h.state.limbus_menu(&site).unwrap();
     let labels: Vec<&str> = menu.entries.iter().map(|e| e.label.as_str()).collect();
-    assert_eq!(labels.len(), 3);
+    assert_eq!(labels.len(), 4);
     assert!(labels[2].starts_with(
         "Central Apollyon | Red Card or Black Card, Smalt Chip, Smoky Chip, Charcoal Chip, Magenta Chip"
     ));
@@ -830,7 +833,7 @@ fn temenos_eastern_tower_can_be_cleared() {
     let i = index("te");
     let s = &ls::sectors()[i];
     let site = wn::site_for(s.zone, s.entry).unwrap().clone();
-    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 5);
+    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 7);
     for floor in 1..=7u8 {
         let deal = &s.deals[usize::from(floor) - 1];
         let avatar = s
@@ -951,4 +954,402 @@ fn central_temenos_3rd_floor_takes_its_chip_and_can_be_cleared() {
     assert_eq!((shown.len(), opened), (1, 0));
     assert!(got(&h, Item::SilverChip));
     assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 4);
+}
+
+// ---- Fight rules: calls, relays, turns, strikes, roused monsters ----------
+
+/// Whether monster `id` fights the character (its round active).
+fn fighting(h: &Authority, id: u32) -> bool {
+    h.state.round_for_actor(id).is_some_and(|r| r.active())
+}
+
+/// Set monster `id` on the character, as a fight rule does.
+/// The character stands 3 m from it first (the engine's targeting reaches
+/// 50 m).
+fn engage(h: &mut Authority, id: u32) {
+    let at = h.state.area_actor_position(id);
+    h.state
+        .as_mut()
+        .move_battlefield_player(at + Vec3::new(3., 0., 0.), at);
+    assert!(
+        super::aggro_actions::admit(h.state.as_mut(), id, 0),
+        "{id:#010x}"
+    );
+    assert!(fighting(h, id), "{id:#010x}");
+}
+
+/// The character's fights stop (the focus stops, the other bodies retire),
+/// so the run's way out may dismiss the monsters.
+fn stop_fights(h: &mut Authority) {
+    let state = h.state.as_mut();
+    if let Some(r) = state.practice.as_mut() {
+        if r.active() {
+            r.finish(crate::practice::Outcome::Stopped);
+        }
+    }
+    let ids: Vec<u32> = state
+        .area
+        .as_ref()
+        .map(|a| a.actors().iter().map(|a| a.id).collect())
+        .unwrap_or_default();
+    for id in ids {
+        state.ambient.retire(id);
+    }
+}
+
+/// One authority tick of the sector (`limbus_actions::tick`), `n` times.
+fn ticks(h: &mut Authority, n: u32) {
+    for _ in 0..n {
+        super::limbus_actions::tick(h.state.as_mut());
+    }
+}
+
+/// Monster `id`'s HP in its fight set to `pct` percent of its most.
+fn wound(h: &mut Authority, id: u32, pct: u32) {
+    let state = h.state.as_mut();
+    let r = state
+        .practice
+        .as_mut()
+        .filter(|r| r.opponent.npc_id() == id)
+        .expect("the character's focus");
+    r.enemy_hp = (u32::from(r.max_hp()) * pct / 100).max(1) as u16;
+}
+
+fn group_ids(s: &ls::Sector, group: u8) -> Vec<u32> {
+    s.mobs
+        .iter()
+        .filter(|m| m.group == group)
+        .map(|m| m.id)
+        .collect()
+}
+
+/// CS Apollyon end to end: the east vortex offers it with the Red or Black
+/// Card and the Metal Chip. The bosses' support sets join unseen; while a
+/// boss fights the character its first set stands and is set on the
+/// character, and whenever the set it called last is gone the other stands
+/// (again, after it fell); seven minutes after the first engagement the next
+/// boss in turn is set on the character; Dee Wapa at half HP calls its
+/// avatar. The bosses' first and second falls show the time crates where
+/// they fell, the third the loot crate (the Metal Chip sometimes).
+#[test]
+fn cs_apollyon_can_be_cleared() {
+    let i = index("cs");
+    let s = &ls::sectors()[i];
+    let site = wn::site_for(s.zone, s.entry).unwrap().clone();
+    let mut h = enter_sector("cs", lb::BLACK_CARD);
+    assert_eq!(h.state.limbus_menu(&site).unwrap().entries.len(), 4);
+    assert_eq!(s.chips, [Item::MetalChip as u16]);
+    let (jack, naqba, dee) = (0x0102_6109, 0x0102_6111, 0x0102_6118);
+    // Every monster joined; only the bosses stand and are seen.
+    for m in &s.mobs {
+        assert!(h.state.quest_spawn_present(m.id), "{:#010x}", m.id);
+        let boss = [jack, naqba, dee].contains(&m.id);
+        assert_eq!(super::limbus_actions::up(&h.state, m.id), boss);
+        assert_eq!(h.state.npc_visible(m.id), boss, "{:#010x}", m.id);
+    }
+    // Nothing is called while no boss fights.
+    ticks(&mut h, 120);
+    assert!(!logged(&h, Event::Called));
+    // Jackbodokk fights: its first set stands beside it and is set on the
+    // character.
+    engage(&mut h, jack);
+    ticks(&mut h, 1);
+    assert!(logged(&h, Event::Called));
+    let (first, second) = (group_ids(s, 2), group_ids(s, 3));
+    for id in &first {
+        assert!(super::limbus_actions::up(&h.state, *id));
+        assert!(h.state.npc_visible(*id));
+    }
+    assert!(second
+        .iter()
+        .all(|id| !super::limbus_actions::up(&h.state, *id)));
+    // Its first set falls: the second stands; it falls: the first again.
+    for id in &first {
+        assert!(defeat(&mut h, *id));
+    }
+    ticks(&mut h, 1);
+    assert!(second
+        .iter()
+        .all(|id| super::limbus_actions::up(&h.state, *id)));
+    assert!(first
+        .iter()
+        .all(|id| !super::limbus_actions::up(&h.state, *id)));
+    for id in &second {
+        assert!(defeat(&mut h, *id));
+    }
+    ticks(&mut h, 1);
+    assert!(first
+        .iter()
+        .all(|id| super::limbus_actions::up(&h.state, *id)));
+    // Seven minutes after the first engagement the next boss in turn (Dee
+    // Wapa after Jackbodokk) is set on the character.
+    assert!(!logged(&h, Event::Turned));
+    ticks(&mut h, 7 * 60 * 60);
+    assert!(logged(&h, Event::Turned));
+    // Dee Wapa at half HP calls its avatar.
+    stop_fights(&mut h);
+    let avatar = 0x0102_611a;
+    assert!(!super::limbus_actions::up(&h.state, avatar));
+    engage(&mut h, dee);
+    ticks(&mut h, 1);
+    assert!(!super::limbus_actions::up(&h.state, avatar));
+    wound(&mut h, dee, 40);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, avatar));
+    stop_fights(&mut h);
+    // The bosses fall: two time crates where they fell, then the loot.
+    let before = h.state.limbus_run.unwrap().remaining();
+    for (n, boss) in [jack, naqba, dee].into_iter().enumerate() {
+        assert!(defeat(&mut h, boss));
+        let run = h.state.limbus_run.unwrap();
+        assert!(run.crate_shown(0x0102_6107));
+        assert_eq!(run.crate_shown(0x0102_6108), n >= 1);
+        assert_eq!(run.crate_shown(0x0102_6106), n >= 2);
+    }
+    assert!(super::limbus_actions::talk(h.state.as_mut(), 0x0102_6107));
+    assert!(h.state.limbus_run.unwrap().remaining() > before);
+    // The supports' calls end with their bosses.
+    let standing: Vec<u32> = s
+        .mobs
+        .iter()
+        .filter(|m| super::limbus_actions::up(&h.state, m.id))
+        .map(|m| m.id)
+        .collect();
+    for id in standing {
+        assert!(defeat(&mut h, id));
+    }
+    ticks(&mut h, 60);
+    assert!(s
+        .mobs
+        .iter()
+        .all(|m| !super::limbus_actions::up(&h.state, m.id)));
+    assert!(super::limbus_actions::talk(h.state.as_mut(), 0x0102_6106));
+    assert!(logged(&h, Event::Won(i as u8)));
+    ticks(&mut h, ls::EXIT_DELAY);
+    h.settle_limbus();
+    assert!(h.state.limbus_run.is_none());
+    assert!(s.mobs.iter().all(|m| !h.state.quest_spawn_present(m.id)));
+    assert!(h.state.player.position.distance(ls::engine(s.win)) < 9.);
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 5);
+}
+
+/// Central Apollyon's Gunpod: Proto-Omega ejects it 124 seconds into its
+/// fight, and at a quarter of its HP every five minutes while none stands.
+#[test]
+fn proto_omega_ejects_its_gunpods() {
+    let mut h = enter_sector("ca", lb::RED_CARD);
+    let (omega, pod) = (0x0102_6104, 0x0102_6105);
+    assert!(h.state.quest_spawn_present(pod));
+    assert!(!h.state.npc_visible(pod));
+    engage(&mut h, omega);
+    // (The engaging tick counts the fight's first.)
+    ticks(&mut h, 124 * 60);
+    assert!(!super::limbus_actions::up(&h.state, pod));
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, pod));
+    assert!(h.state.npc_visible(pod));
+    assert!(defeat(&mut h, pod));
+    // At a quarter of its HP: again (once its body is back).
+    wound(&mut h, omega, 20);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, pod));
+    assert!(defeat(&mut h, pod));
+    // Five minutes later, again.
+    ticks(&mut h, 299 * 60);
+    assert!(!super::limbus_actions::up(&h.state, pod));
+    ticks(&mut h, 60);
+    assert!(super::limbus_actions::up(&h.state, pod));
+    stop_fights(&mut h);
+}
+
+/// SE Apollyon's Evil Armory cannot be targeted until the first Flying
+/// Spear falls.
+#[test]
+fn evil_armory_is_untargetable_until_a_spear_falls() {
+    let mut h = enter_sector("se", lb::BLACK_CARD);
+    let armory = 0x0102_60a8;
+    assert_eq!(
+        h.state.encounter_target_blocker(armory),
+        Some("It cannot be targeted yet")
+    );
+    assert!(defeat(&mut h, 0x0102_60a9));
+    assert_ne!(
+        h.state.encounter_target_blocker(armory),
+        Some("It cannot be targeted yet")
+    );
+}
+
+/// Central Temenos's 2nd Floor end to end: the module offers it with the
+/// White Card and the Scarlet Chip (the Eastern Tower's). An elemental's
+/// fall strikes down the elemental weak to it, whose Mystic Avatar stands
+/// where it stood; that avatar's fall strikes down the next. Mystic Avatar
+/// Carbuncle's fall shows the loot crate, which pays the Cerulean Chip.
+#[test]
+fn central_temenos_2nd_floor_can_be_cleared() {
+    let i = index("c2");
+    let s = &ls::sectors()[i];
+    let mut h = enter_sector("c2", lb::WHITE_CARD);
+    assert_eq!(s.chips, [Item::ScarletChip as u16]);
+    let (fire, ice, air, shiva, garuda) = (
+        0x0102_5109,
+        0x0102_510a,
+        0x0102_510b,
+        0x0102_5110,
+        0x0102_5111,
+    );
+    assert!(!h.state.quest_spawn_present(shiva));
+    // The Fire Elemental falls: the Ice Elemental is struck down and Shiva
+    // stands where it stood.
+    assert!(defeat(&mut h, fire));
+    assert!(logged(&h, Event::Struck));
+    assert!(!super::limbus_actions::up(&h.state, ice));
+    assert!(super::limbus_actions::up(&h.state, shiva));
+    h.settle_limbus();
+    assert!(h.state.quest_spawn_present(shiva));
+    let stood = h.state.area_actor_position(shiva);
+    assert!(
+        stood
+            .xz()
+            .distance(ls::engine(s.mobs[s.mob_index(ice).unwrap()].at).xz())
+            < 9.
+    );
+    // Shiva falls: the Air Elemental is struck down, Garuda stands.
+    assert!(defeat(&mut h, shiva));
+    assert!(!super::limbus_actions::up(&h.state, air));
+    assert!(super::limbus_actions::up(&h.state, garuda));
+    h.settle_limbus();
+    let (shown, opened) = clear(&mut h);
+    assert_eq!((shown.len(), opened), (1, 0));
+    assert!(got(&h, Item::CeruleanChip));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= 6);
+}
+
+/// Central Temenos's 4th Floor end to end: the module offers it with the
+/// White Card and the Silver, Cerulean and Orchid Chips. Its three crate
+/// groups stand from the entry, each dealt one item crate; opening any
+/// crate of a group empties the rest, and one not the item crate rouses a
+/// monster drawn from the group's set where it stood, set on the character.
+/// Proto-Ultima's engagement empties every crate left; its fall shows the
+/// loot crate (Ultima's parts).
+#[test]
+fn central_temenos_4th_floor_can_be_cleared() {
+    let i = index("c4");
+    let s = &ls::sectors()[i];
+    let mut h = enter_sector("c4", lb::WHITE_CARD);
+    assert_eq!(s.chips, [1907, 1908, 1986]);
+    let run = h.state.limbus_run.unwrap();
+    for deal in &s.deals {
+        assert!(deal.iter().all(|c| run.crate_shown(*c)));
+        let items = deal
+            .iter()
+            .filter(|c| run.kind_of(**c) == Some(CrateKind::Item))
+            .count();
+        assert_eq!(items, 1);
+    }
+    // The first group: a crate other than the item crate rouses one of
+    // Kingslayer Doggvdegg, Ji'Gho Ageless and Koo Buzu where it stands.
+    let deal = &s.deals[0];
+    let other = *deal
+        .iter()
+        .find(|c| run.kind_of(**c) == Some(CrateKind::Mystic))
+        .unwrap();
+    let at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == other)
+        .unwrap()
+        .position;
+    walk_to(&mut h, at + Vec3::new(2., 0., 0.));
+    assert!(super::limbus_actions::talk(h.state.as_mut(), other));
+    assert!(logged(&h, Event::Summoned));
+    for c in deal.iter().filter(|c| **c != other) {
+        assert!(super::limbus_actions::talk(h.state.as_mut(), *c));
+        assert_eq!(page(&h, *c), lb::text::EMPTY);
+    }
+    h.settle_limbus();
+    let roused: Vec<u32> = group_ids(s, 2)
+        .into_iter()
+        .filter(|id| super::limbus_actions::up(&h.state, *id))
+        .collect();
+    assert_eq!(roused.len(), 1);
+    assert!(h.state.quest_spawn_present(roused[0]));
+    assert!(
+        h.state
+            .area_actor_position(roused[0])
+            .xz()
+            .distance(at.xz())
+            < 9.
+    );
+    assert!(fighting(&h, roused[0]));
+    stop_fights(&mut h);
+    assert!(defeat(&mut h, roused[0]));
+    // The second group: its item crate pays the floor's loot and empties
+    // the rest.
+    let run = h.state.limbus_run.unwrap();
+    let item = *s.deals[1]
+        .iter()
+        .find(|c| run.kind_of(**c) == Some(CrateKind::Item))
+        .unwrap();
+    let coins = h.state.inventory.count(Item::AncientBeastcoin);
+    assert!(super::limbus_actions::talk(h.state.as_mut(), item));
+    assert!(h.state.inventory.count(Item::AncientBeastcoin) >= coins + 5);
+    assert!(s.deals[1]
+        .iter()
+        .all(|c| h.state.limbus_run.unwrap().crate_opened(*c)));
+    // Proto-Ultima engages: the third group's crates vanish.
+    let ultima = 0x0102_50c6;
+    engage(&mut h, ultima);
+    ticks(&mut h, 1);
+    assert!(logged(&h, Event::Vanished));
+    assert!(s.deals[2]
+        .iter()
+        .all(|c| h.state.limbus_run.unwrap().crate_opened(*c)));
+    stop_fights(&mut h);
+    assert!(defeat(&mut h, ultima));
+    let loot = s.crates.iter().find(|c| c.kind == CrateKind::Loot).unwrap();
+    assert!(super::limbus_actions::talk(h.state.as_mut(), loot.id));
+    assert!(logged(&h, Event::Won(i as u8)));
+    assert!(
+        got(&h, Item::UltimasCerebrum)
+            || got(&h, Item::UltimasClaw)
+            || got(&h, Item::UltimasLeg)
+            || got(&h, Item::UltimasTail)
+    );
+    ticks(&mut h, ls::EXIT_DELAY);
+    h.settle_limbus();
+    assert!(h.state.limbus_run.is_none());
+    assert!(s.mobs.iter().all(|m| !h.state.quest_spawn_present(m.id)));
+}
+
+/// Central Temenos's 3rd Floor's pets: Pee Qoho calls its elemental as it
+/// fights (again once it falls), and its avatar at half HP; Grognard Impaler
+/// calls its wyvern at half HP.
+#[test]
+fn central_temenos_3rd_floors_masters_call_their_pets() {
+    let mut h = enter_sector("c3", lb::WHITE_CARD);
+    let (pee, impaler) = (0x0102_50ef, 0x0102_50f7);
+    let (elemental, avatar, wyvern) = (0x0102_50f0, 0x0102_50f1, 0x0102_50f8);
+    for id in [elemental, avatar, wyvern] {
+        assert!(h.state.quest_spawn_present(id));
+        assert!(!super::limbus_actions::up(&h.state, id));
+    }
+    engage(&mut h, pee);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    assert!(!super::limbus_actions::up(&h.state, avatar));
+    assert!(defeat(&mut h, elemental));
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    wound(&mut h, pee, 45);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, avatar));
+    stop_fights(&mut h);
+    engage(&mut h, impaler);
+    ticks(&mut h, 1);
+    assert!(!super::limbus_actions::up(&h.state, wyvern));
+    wound(&mut h, impaler, 50);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, wyvern));
+    stop_fights(&mut h);
 }

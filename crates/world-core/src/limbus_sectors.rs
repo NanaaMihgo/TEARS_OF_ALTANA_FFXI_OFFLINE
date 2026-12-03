@@ -1,8 +1,9 @@
-//! Limbus's sectors: NW, SW, SE, NE and Central Apollyon, entered at
+//! Limbus's sectors: NW, SW, SE, NE, Central and CS Apollyon, entered at
 //! Apollyon's inner Swirling Vortexes, and Temenos's Northern, Western and
-//! Eastern Towers and Central Temenos's 1st and 3rd Floors, entered at its
+//! Eastern Towers and Central Temenos's 1st to 4th Floors, entered at its
 //! Matter Diffusion Module, each with the Cosmo-Cleanse and the sector's
-//! card (and, for Central Apollyon and the central floors, its chips).
+//! card (and, for Central and CS Apollyon and the central floors, its
+//! chips).
 //!
 //! The data is LandSandBoat's (`content/lsb/limbus-sectors.tsv`,
 //! GPL-3.0-or-later data): its legacy Limbus battlefield scripts (kept
@@ -43,6 +44,23 @@
 //!   arrival (SW Apollyon's Fir Bholg and elementals). With a floor's gate
 //!   open, walking into its trigger box carries the character to the next
 //!   floor (LandSandBoat's trigger areas and teleport events).
+//! - **Strikes.** A fall's `strike` rule strikes down another group's
+//!   monster where it stands: it falls without its rules but its group's
+//!   `struck` ones (Central Temenos 2nd Floor's elementals, whose Mystic
+//!   Avatars stand where they were struck).
+//! - **Fight rules.** A reserve group's monsters join the area unseen from
+//!   the entry and stand only when a `fight` rule calls them: while a
+//!   monster fights the character, as it engages, some seconds into its
+//!   fight or once its HP falls to a share (again every so many seconds
+//!   while none of the group stands), or, for a relay, whenever no member
+//!   of the group it called last stands, the other (CS Apollyon's support
+//!   sets, which stand again after they fall; the 3rd Floor's pets;
+//!   Proto-Omega's Gunpod). A called monster is set on the character. A
+//!   fight rule may also empty a deal's crates (Proto-Ultima's
+//!   engagement). A sector's turn timer, from the first engagement of one
+//!   of its bosses, sets the next boss in turn on the character every few
+//!   minutes (CS Apollyon's). A guarded monster cannot be targeted until a
+//!   group's `n`th fall (SE Apollyon's Evil Armory).
 //! - **Posts and mimics.** A `post` monster stands at a place drawn at
 //!   entry from the sector's posts. A mimic stands disguised as an Armoury
 //!   Crate; examined, a drawn one (`open` rules) leaves and its crate shows
@@ -62,8 +80,10 @@
 //!   Opening a crate also fires its role's `opens` rules (a dealt crate
 //!   takes its role's): the floor's standing monsters leave without a fall,
 //!   the deal's other crates are emptied or locked (a locked crate will not
-//!   open until an `unlock`), a gate opens, or a late group stands where the
-//!   crate stands (the Eastern Tower's mystic crates and their avatars).
+//!   open until an `unlock`), a gate opens, a late group stands where the
+//!   crate stands (the Eastern Tower's mystic crates and their avatars), or
+//!   one member drawn from a late group does and is set on the character
+//!   (Central Temenos 4th Floor's crates).
 //! - **Drops.** Each monster may drop an Ancient Beastcoin at its group's
 //!   drop-list rate.
 //!
@@ -87,7 +107,20 @@
 //!   a crate summons stands beside the crate.
 //! - A monster sent away by a crate leaves at once (LandSandBoat plays a
 //!   death and hides it 15 seconds later); one fighting the character then
-//!   stays until the fight ends, and its fall counts for nothing.
+//!   stays until the fight ends, and its fall counts for nothing. A struck
+//!   monster leaves the same way; the monster its `struck` rule adds stands
+//!   at once where the struck one's place is (LandSandBoat waits 3 seconds
+//!   and uses where it stood).
+//! - A reserve group's monsters join the area at entry at their places
+//!   (LandSandBoat spawns a support set beside its boss as it is called;
+//!   here a set whose rows are parking places stands at its boss's place),
+//!   unseen until called; a fallen one stands again once its body's
+//!   respawn wait is over (up to 10 seconds). A called or turned monster is
+//!   set on the character by the engine's admission rules, which reach
+//!   50 m; one they refuse stands without fighting. HP shares and seconds
+//!   are LandSandBoat's where its scripts fix them; where its job abilities
+//!   draw them (a 2-hour ability at 40 to 60 percent HP) the table takes
+//!   the middle, 50 percent.
 //! - The run is session state (as Dynamis's hour, never saved): a restore,
 //!   an arrival elsewhere or the character's fall ends it, and a character
 //!   standing in a sector without a run is put out at the sector's loss exit.
@@ -120,6 +153,8 @@ pub const MAX_GROUPS: usize = 32;
 pub const MAX_FLOORS: usize = 8;
 /// Distinct members a group may draw (`random` to `random4`).
 pub const DRAWS: usize = 4;
+/// A sector's fight rules (`fight` rows; the run's bit sets).
+pub const MAX_FIGHTS: usize = 16;
 /// The first action of `warp_network::Choice::Limbus` that enters a sector
 /// (action `ENTER + sector index`).
 pub const ENTER: u8 = 16;
@@ -164,6 +199,9 @@ pub enum Trigger {
     Count(u8),
     /// Each fall, one time in `n` (drawn from the run's seed).
     Chance(u8),
+    /// A member struck down by another group's `strike` rule (Central
+    /// Temenos 2nd Floor's elementals): only these rules fire for it.
+    Struck,
 }
 
 /// What a rule does.
@@ -188,6 +226,10 @@ pub enum Action {
     /// Deal `n`'s locked crates unlock; when none of them stands shown and
     /// unopened, floor `gate`'s gate opens (0: none).
     Unlock(u8, u8),
+    /// The monster (owned id), if it stands, is struck down: it falls
+    /// without its rules but its group's `struck` ones (LandSandBoat's
+    /// morphed elementals).
+    Strike(u32),
 }
 
 /// What opening a crate does beyond its kind (the `opens` rows, keyed by
@@ -205,6 +247,67 @@ pub enum OnOpen {
     Gate(u8),
     /// Late group `n` stands where the crate stands.
     Summon(u8),
+    /// One member of late group `n`, drawn from the run's seed among those
+    /// not yet standing or fallen, stands where the crate stands and is set
+    /// on the character (Central Temenos 4th Floor's crates).
+    Rouse(u8),
+}
+
+/// When a fight rule (`fight` rows) is due: each is a state of its monster
+/// in a fight with the character, checked every tick.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum When {
+    /// It fights the character (once a run).
+    Engage,
+    /// This many seconds after its first engagement, while it fights (once).
+    After(u16),
+    /// Its HP at `n` percent or below while it fights: once, and again every
+    /// `repeat` seconds after while it fights (0: once).
+    Hp(u8, u16),
+    /// Each moment it fights (a `relay`).
+    Relay,
+}
+
+/// What a fight rule does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FightAction {
+    /// Reserve group `n`'s members not standing stand (their bodies ready)
+    /// and are set on the character.
+    Call(u8),
+    /// When no member of the group it relayed last stands (the second
+    /// before any), the other stands and is set on the character (CS
+    /// Apollyon's bosses' two support sets; one group twice relays it
+    /// alone again).
+    Relay(u8, u8),
+    /// Deal `n`'s crates not opened are emptied (Proto-Ultima's
+    /// engagement).
+    Empty(u8),
+}
+
+/// A fight rule: what a monster's fight with the character does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Fight {
+    pub mob: u32,
+    pub when: When,
+    pub action: FightAction,
+}
+
+/// The bosses set on the character by a timer (CS Apollyon's AutoAggro).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Turn {
+    /// Minutes between turns.
+    pub minutes: u16,
+    /// The monsters in turn order (owned ids).
+    pub order: Vec<u32>,
+}
+
+/// A monster that cannot be targeted, nor engage, until a group's `n`th
+/// fall (SE Apollyon's Evil Armory).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Guard {
+    pub mob: u32,
+    pub group: u8,
+    pub falls: u8,
 }
 
 /// A condition on a group's rules.
@@ -316,6 +419,16 @@ pub struct Sector {
     pub deals: Vec<Vec<u32>>,
     /// What opening the crate holding a role does (the role's crate id).
     pub opens: Vec<(u32, OnOpen)>,
+    /// The reserve groups (bit `group - 1`; late as well): their members
+    /// join the area unseen from the entry and stand when a fight rule
+    /// calls them, again after they fall.
+    pub reserve: u32,
+    /// The fight rules (at most [`MAX_FIGHTS`]).
+    pub fights: Vec<Fight>,
+    /// The bosses a timer sets on the character.
+    pub turn: Option<Turn>,
+    /// The guarded monsters.
+    pub guards: Vec<Guard>,
 }
 
 /// An entry vortex or module: where it stands.
@@ -387,6 +500,14 @@ impl Sector {
     /// Whether group `group` stands from the entry.
     pub fn stands_from_entry(&self, group: u8) -> bool {
         group >= 1 && self.late & (1 << (group - 1)) == 0
+    }
+    /// Whether group `group` is a reserve group.
+    pub fn reserve_group(&self, group: u8) -> bool {
+        (1..=MAX_GROUPS as u8).contains(&group) && self.reserve & (1 << (group - 1)) != 0
+    }
+    /// The members of group `group` (indices into the monsters).
+    pub fn members(&self, group: u8) -> impl Iterator<Item = usize> + '_ {
+        (0..self.mobs.len()).filter(move |i| self.mobs[*i].group == group)
     }
     /// The card label of the entry's menu: "Red Card" or "Red Card or
     /// Black Card".
@@ -518,6 +639,10 @@ fn parse(text: &str) -> Result<Table, String> {
                 day_floor: None,
                 deals: Vec::new(),
                 opens: Vec::new(),
+                reserve: 0,
+                fights: Vec::new(),
+                turn: None,
+                guards: Vec::new(),
             });
             continue;
         }
@@ -575,6 +700,7 @@ fn parse(text: &str) -> Result<Table, String> {
                     "open3" => Trigger::Open(2),
                     "open4" => Trigger::Open(3),
                     "all" => Trigger::All,
+                    "struck" => Trigger::Struck,
                     n if n.starts_with("chance") => match small(&n["chance".len()..]) {
                         Ok(n) if n > 1 => Trigger::Chance(n),
                         _ => return Err(bad("trigger")),
@@ -594,6 +720,7 @@ fn parse(text: &str) -> Result<Table, String> {
                         n => Action::Add(n),
                     },
                     "swap" => Action::Swap(hex(arg)?),
+                    "strike" => Action::Strike(hex(arg)?),
                     "next" => match small(arg)? {
                         0 => return Err(bad("next")),
                         n => Action::Next(n),
@@ -622,6 +749,74 @@ fn parse(text: &str) -> Result<Table, String> {
                     return Err(bad("group"));
                 }
                 s.late |= 1 << (group - 1);
+            }
+            ["reserve", _, group] => {
+                let group = small(group)?;
+                if group == 0 || usize::from(group) > MAX_GROUPS {
+                    return Err(bad("group"));
+                }
+                s.late |= 1 << (group - 1);
+                s.reserve |= 1 << (group - 1);
+            }
+            ["fight", _, mob, when, action, arg] => {
+                let mob = hex(mob)?;
+                let seconds = |n: &str| {
+                    u16::try_from(int(n)?)
+                        .ok()
+                        .filter(|s| (1..=3600).contains(s))
+                        .ok_or_else(|| bad("fight seconds"))
+                };
+                let when = match when {
+                    "engage" => When::Engage,
+                    "relay" => When::Relay,
+                    w if w.starts_with("after") => When::After(seconds(&w["after".len()..])?),
+                    w if w.starts_with("hp") => {
+                        let (pct, repeat) = match w["hp".len()..].split_once('/') {
+                            Some((p, r)) => (small(p)?, seconds(r)?),
+                            None => (small(&w["hp".len()..])?, 0),
+                        };
+                        if !(1..=99).contains(&pct) {
+                            return Err(bad("fight hp"));
+                        }
+                        When::Hp(pct, repeat)
+                    }
+                    _ => return Err(bad("fight when")),
+                };
+                let action = match action {
+                    "call" => FightAction::Call(small(arg)?),
+                    "empty" => FightAction::Empty(small(arg)?),
+                    "relay" => {
+                        let (a, b) = arg.split_once(',').ok_or_else(|| bad("relay"))?;
+                        FightAction::Relay(small(a)?, small(b)?)
+                    }
+                    _ => return Err(bad("fight action")),
+                };
+                if (when == When::Relay) != matches!(action, FightAction::Relay(..)) {
+                    return Err(bad("a relay fight rule"));
+                }
+                s.fights.push(Fight { mob, when, action });
+            }
+            ["turn", _, minutes, ref ids @ ..] => {
+                let minutes = short(minutes)?;
+                let order = ids
+                    .iter()
+                    .map(|i| hex(i))
+                    .collect::<Result<Vec<u32>, String>>()?;
+                if s.turn.is_some() || !(1..=60).contains(&minutes) || order.len() < 2 {
+                    return Err(bad("turn"));
+                }
+                s.turn = Some(Turn { minutes, order });
+            }
+            ["guard", _, mob, group, falls] => {
+                let (group, falls) = (small(group)?, small(falls)?);
+                if group == 0 || usize::from(group) > MAX_GROUPS || falls == 0 {
+                    return Err(bad("guard"));
+                }
+                s.guards.push(Guard {
+                    mob: hex(mob)?,
+                    group,
+                    falls,
+                });
             }
             ["spot", _, x, y, z] => s.spots.push(point(x, y, z)?),
             ["post", _, x, y, z] => s.posts.push(point(x, y, z)?),
@@ -664,6 +859,7 @@ fn parse(text: &str) -> Result<Table, String> {
                     "lock" => OnOpen::Lock(n),
                     "gate" => OnOpen::Gate(n),
                     "summon" => OnOpen::Summon(n),
+                    "rouse" => OnOpen::Rouse(n),
                     _ => return Err(bad("opens action")),
                 };
                 s.opens.push((id, action));
@@ -876,6 +1072,9 @@ fn check(s: &Sector) -> Result<(), String> {
         {
             return Err(bad("an examination that swaps no mimic"));
         }
+        if r.on == Trigger::Struck && !matches!(r.action, Action::Add(_)) {
+            return Err(bad("a struck rule that adds no monster"));
+        }
         match r.on {
             Trigger::Random(d) | Trigger::Open(d) if usize::from(d) >= members(r.group) => {
                 return Err(bad("more draws than members"))
@@ -904,6 +1103,14 @@ fn check(s: &Sector) -> Result<(), String> {
                 return Err(bad("a next or unlock of no deal"))
             }
             Action::Unlock(_, g) if usize::from(g) >= floors => return Err(bad("unlock gate")),
+            Action::Strike(id) => {
+                let k = s
+                    .mob_index(id)
+                    .ok_or_else(|| bad("a strike of no monster"))?;
+                if s.mobs[k].group == r.group {
+                    return Err(bad("a strike of its own group"));
+                }
+            }
             Action::Add(n) => {
                 for m in s.mobs.iter().filter(|m| m.group == r.group) {
                     let added = s
@@ -934,7 +1141,14 @@ fn check(s: &Sector) -> Result<(), String> {
             && (members(g) == 0
                 || !(s.rules.iter().any(|r| r.action == Action::Call(g))
                     || added(g)
-                    || s.opens.iter().any(|(_, o)| *o == OnOpen::Summon(g)))
+                    || s.opens
+                        .iter()
+                        .any(|(_, o)| *o == OnOpen::Summon(g) || *o == OnOpen::Rouse(g))
+                    || s.fights.iter().any(|f| match f.action {
+                        FightAction::Call(c) => c == g,
+                        FightAction::Relay(a, b) => a == g || b == g,
+                        FightAction::Empty(_) => false,
+                    }))
                 || s.rules
                     .iter()
                     .any(|r| r.group == g && r.action == Action::Call(g)))
@@ -960,7 +1174,7 @@ fn check(s: &Sector) -> Result<(), String> {
         let c = s
             .crate_index(*id)
             .ok_or_else(|| bad("a deal of no crate"))?;
-        if s.crates[c].start != Start::Hidden || dealt[..i].contains(id) {
+        if s.crates[c].start == Start::Spot || dealt[..i].contains(id) {
             return Err(bad("a deal crate"));
         }
     }
@@ -974,10 +1188,60 @@ fn check(s: &Sector) -> Result<(), String> {
             OnOpen::Empty(n) | OnOpen::Lock(n) if usize::from(n) > s.deals.len() => {
                 return Err(bad("an opens row of no deal"))
             }
-            OnOpen::Summon(g) if s.stands_from_entry(g) || members(g) == 0 => {
+            OnOpen::Summon(g) | OnOpen::Rouse(g)
+                if s.stands_from_entry(g) || s.reserve_group(g) || members(g) == 0 =>
+            {
                 return Err(bad("a summon of a group standing from the entry"))
             }
             _ => {}
+        }
+    }
+    // The fight rules: a monster of the sector, reserve groups called, a
+    // deal emptied; a reserve group is called by a fight rule only.
+    if s.fights.len() > MAX_FIGHTS {
+        return Err(bad("too many fight rules"));
+    }
+    for f in &s.fights {
+        if s.mob_index(f.mob).is_none() {
+            return Err(bad("a fight rule of no monster"));
+        }
+        let groups = match f.action {
+            FightAction::Call(g) => [g, g],
+            FightAction::Relay(a, b) => [a, b],
+            FightAction::Empty(d) if d == 0 || usize::from(d) > s.deals.len() => {
+                return Err(bad("a fight rule's deal"))
+            }
+            FightAction::Empty(_) => continue,
+        };
+        if groups
+            .iter()
+            .any(|g| !s.reserve_group(*g) || members(*g) == 0)
+        {
+            return Err(bad("a fight rule's group"));
+        }
+    }
+    for g in 1..=MAX_GROUPS as u8 {
+        if s.reserve_group(g)
+            && (s
+                .rules
+                .iter()
+                .any(|r| r.group == g || matches!(r.action, Action::Call(c) if c == g) || added(g))
+                || s.mobs.iter().any(|m| m.group == g && (m.mimic || m.post)))
+        {
+            return Err(bad("a reserve group a fall or its own rules move"));
+        }
+    }
+    if let Some(t) = &s.turn {
+        let mut order = t.order.clone();
+        order.sort_unstable();
+        order.dedup();
+        if order.len() != t.order.len() || t.order.iter().any(|id| s.mob_index(*id).is_none()) {
+            return Err(bad("turn"));
+        }
+    }
+    for g in &s.guards {
+        if s.mob_index(g.mob).is_none() || usize::from(g.falls) > members(g.group) {
+            return Err(bad("guard"));
         }
     }
     let posted = s.mobs.iter().filter(|m| m.post).count();
@@ -1148,6 +1412,14 @@ pub enum Event {
     Summoned,
     /// The floor's locked crates can be opened again.
     Unlocked,
+    /// A monster called others to its side in its fight.
+    Called,
+    /// A monster turned on the character (a timer set it on).
+    Turned,
+    /// A monster was struck down by another's fall.
+    Struck,
+    /// The crates not yet opened vanished.
+    Vanished,
     Won(u8),
     TimedOut(u8),
     Fell(u8),
@@ -1194,6 +1466,10 @@ impl Event {
             Self::Locked => "The other Armoury Crates of this floor are locked.".into(),
             Self::Summoned => "Something rises from the Armoury Crate!".into(),
             Self::Unlocked => "The locked Armoury Crates can be opened again.".into(),
+            Self::Called => "Reinforcements answer the call!".into(),
+            Self::Turned => "Another foe turns on you!".into(),
+            Self::Struck => "A monster is struck down where it stands!".into(),
+            Self::Vanished => "The Armoury Crates vanish.".into(),
             Self::Won(i) => format!("{} is cleared. You will be carried out.", Self::name(i)),
             Self::TimedOut(i) => format!(
                 "{}: time is up. You are carried out of Limbus.",
@@ -1314,6 +1590,23 @@ pub struct Run {
     warned: u32,
     /// Ticks from a win to the way out.
     exit_in: u32,
+    /// Ticks since the run opened.
+    clock: u32,
+    /// The fight rules fired (bit: the rule's index).
+    fired: u32,
+    /// Each fight rule's monster's first engagement (`clock + 1`; 0 not
+    /// yet), and its repeat's next due tick.
+    since: [u32; MAX_FIGHTS],
+    next: [u32; MAX_FIGHTS],
+    /// The relays whose first group stood last (bit: the rule's index).
+    relayed: u32,
+    /// The next turn's tick (0: the timer has not started) and the last
+    /// monster turned (index + 1 into the turn order).
+    turn_at: u32,
+    turn_last: u8,
+    /// Monsters to set on the character as they stand (bit: the sector's
+    /// monster index).
+    wake: u64,
     /// The monsters' last call up failed (a spot that bears no body): not
     /// tried again until a rule calls a group.
     pub stranded: bool,
@@ -1445,6 +1738,14 @@ impl Run {
             spot,
             warned: u32::MAX,
             exit_in: 0,
+            clock: 0,
+            fired: 0,
+            since: [0; MAX_FIGHTS],
+            next: [0; MAX_FIGHTS],
+            relayed: 0,
+            turn_at: 0,
+            turn_last: 0,
+            wake: 0,
             stranded: false,
         })
     }
@@ -1469,6 +1770,47 @@ impl Run {
                 self.defeated & (1 << i) == 0
                     && (self.raised & (1 << i) != 0 || !m.mimic && self.group_called(m.group))
             })
+    }
+    /// Whether monster `id` belongs in the area now: it stands, or it is a
+    /// member of a reserve group (unseen until a fight rule calls it).
+    pub fn joins(&self, id: u32) -> bool {
+        let s = self.definition();
+        self.up(id)
+            || self.open_run()
+                && s.mob_index(id)
+                    .is_some_and(|i| s.reserve_group(s.mobs[i].group))
+    }
+    /// Whether monster `id` may be targeted (and engage): a guarded one
+    /// once its guard group has fallen enough.
+    pub fn targetable(&self, id: u32) -> bool {
+        self.definition()
+            .guards
+            .iter()
+            .filter(|g| g.mob == id)
+            .all(|g| self.falls[usize::from(g.group) - 1] >= g.falls)
+    }
+    /// Whether a monster waits to be set on the character as it stands.
+    pub fn waking(&self) -> bool {
+        self.wake != 0
+    }
+    /// The monsters to set on the character now that they stand (`present`:
+    /// their bodies have joined); they, and any no longer standing, are
+    /// taken off the list.
+    pub fn take_wake(&mut self, present: impl Fn(u32) -> bool) -> Vec<u32> {
+        let s = self.definition();
+        let mut out = Vec::new();
+        for (i, m) in s.mobs.iter().enumerate() {
+            if self.wake & (1 << i) == 0 {
+                continue;
+            }
+            if !self.up(m.id) {
+                self.wake &= !(1 << i);
+            } else if present(m.id) {
+                self.wake &= !(1 << i);
+                out.push(m.id);
+            }
+        }
+        out
     }
     /// Whether mimic `id` still stands disguised (the run open, neither
     /// woken nor gone).
@@ -1602,7 +1944,7 @@ impl Run {
                 Trigger::Random(d) => self.drawn_at(group, d) == Some(id),
                 Trigger::All => last,
                 Trigger::Count(n) => falls == n,
-                Trigger::Open(_) => false,
+                Trigger::Open(_) | Trigger::Struck => false,
                 Trigger::Chance(n) => {
                     mix(self.seed ^ u64::from(id).rotate_left(17)).is_multiple_of(u64::from(n))
                 }
@@ -1660,20 +2002,188 @@ impl Run {
                         out.events.push(Event::Gate(gate, self.minutes_left()));
                     }
                 }
-                Action::Add(n) => {
-                    if let Some(a) = s.mob_index(id + u32::from(n)) {
-                        if (self.raised | self.defeated) & (1 << a) == 0 {
-                            self.raised |= 1 << a;
-                            self.place[a] = centimetres(fallen);
-                            self.stranded = false;
-                            out.called = true;
-                        }
-                    }
+                Action::Add(n) if self.add(id, n, fallen) => out.called = true,
+                Action::Strike(w) if self.strike(w) => {
+                    out.called = true;
+                    out.events.push(Event::Struck);
                 }
                 _ => {}
             }
         }
         out
+    }
+    /// The monster whose id is `id`'s plus `n` stands at `at` (server
+    /// frame), unless it stood or fell before. `true` when it does.
+    fn add(&mut self, id: u32, n: u8, at: [f32; 3]) -> bool {
+        let Some(a) = self.definition().mob_index(id + u32::from(n)) else {
+            return false;
+        };
+        if (self.raised | self.defeated) & (1 << a) != 0 {
+            return false;
+        }
+        self.raised |= 1 << a;
+        self.place[a] = centimetres(at);
+        self.stranded = false;
+        true
+    }
+    /// Monster `w`, if it stands, is struck down where it stands: it falls
+    /// without its group's rules but the `struck` ones. `true` when it was.
+    fn strike(&mut self, w: u32) -> bool {
+        if !self.up(w) {
+            return false;
+        }
+        let s = self.definition();
+        let k = s.mob_index(w).unwrap();
+        let at = self.place_of(w).unwrap_or(s.mobs[k].at);
+        self.defeated |= 1 << k;
+        let group = s.mobs[k].group;
+        if self.holds_for(group) {
+            for r in s.rules.iter().filter(|r| r.group == group) {
+                if let (Trigger::Struck, Action::Add(n)) = (r.on, r.action) {
+                    self.add(w, n, at);
+                }
+            }
+        }
+        true
+    }
+    /// Group `group`'s members not standing stand again at their places
+    /// (a reserve group's call). Their ids.
+    fn stand(&mut self, group: u8) -> Vec<u32> {
+        let s = self.definition();
+        let mut stood = Vec::new();
+        for i in s.members(group) {
+            if !self.up(s.mobs[i].id) {
+                self.defeated &= !(1 << i);
+                stood.push(s.mobs[i].id);
+            }
+        }
+        self.called |= 1u32 << (group - 1);
+        stood
+    }
+    /// Whether no member of group `group` stands.
+    fn none_up(&self, group: u8) -> bool {
+        let s = self.definition();
+        s.members(group).all(|i| !self.up(s.mobs[i].id))
+    }
+    /// One tick of the fight rules: `hp` gives a monster's HP percent while
+    /// it stands fighting the character (`None` otherwise), `ready` whether
+    /// a reserve member's body may stand now (gone from any fight, its
+    /// respawn wait over). Returns the monsters that stood (to set on the
+    /// character) and the events to log.
+    pub fn fight(
+        &mut self,
+        hp: impl Fn(u32) -> Option<u8>,
+        ready: impl Fn(u32) -> bool,
+    ) -> (Vec<u32>, Vec<Event>) {
+        let mut stood = Vec::new();
+        let mut events = Vec::new();
+        if !self.open_run() {
+            return (stood, events);
+        }
+        let s = self.definition();
+        for (k, f) in s.fights.iter().enumerate() {
+            let fighting = if self.up(f.mob) { hp(f.mob) } else { None };
+            if fighting.is_some() && self.since[k] == 0 {
+                self.since[k] = self.clock + 1;
+            }
+            let Some(pct) = fighting else {
+                continue;
+            };
+            let fired = self.fired & (1 << k) != 0;
+            let due = match f.when {
+                When::Engage => !fired,
+                When::After(secs) => {
+                    !fired && self.clock + 1 - self.since[k] >= u32::from(secs) * SECOND
+                }
+                When::Hp(n, repeat) => {
+                    pct <= n && (!fired || repeat > 0 && self.clock >= self.next[k])
+                }
+                When::Relay => true,
+            };
+            if !due {
+                continue;
+            }
+            // A group stands only when each member not standing is ready.
+            let can = |run: &Self, g: u8| {
+                s.members(g)
+                    .all(|i| run.up(s.mobs[i].id) || ready(s.mobs[i].id))
+            };
+            match f.action {
+                FightAction::Call(g) => {
+                    // A repeat waits until none of the group stands.
+                    if fired && !self.none_up(g) {
+                        continue;
+                    }
+                    if !can(self, g) {
+                        continue;
+                    }
+                    let got = self.stand(g);
+                    if !got.is_empty() {
+                        events.push(Event::Called);
+                    }
+                    stood.extend(got);
+                    self.fired |= 1 << k;
+                    if let When::Hp(_, repeat) = f.when {
+                        self.next[k] = self.clock + u32::from(repeat) * SECOND;
+                    }
+                }
+                FightAction::Relay(a, b) => {
+                    let first_last = self.relayed & (1 << k) != 0;
+                    let (last, other) = if first_last { (a, b) } else { (b, a) };
+                    if !self.none_up(last) || !self.none_up(other) || !can(self, other) {
+                        continue;
+                    }
+                    stood.extend(self.stand(other));
+                    self.relayed ^= 1 << k;
+                    self.fired |= 1 << k;
+                    events.push(Event::Called);
+                }
+                FightAction::Empty(d) => {
+                    let mut vanished = false;
+                    for c in s.deals[usize::from(d) - 1]
+                        .iter()
+                        .filter_map(|c| s.crate_index(*c))
+                    {
+                        if self.opened & (1 << c) == 0 {
+                            self.opened |= 1 << c;
+                            self.locked &= !(1 << c);
+                            vanished = true;
+                        }
+                    }
+                    if vanished {
+                        events.push(Event::Vanished);
+                    }
+                    self.fired |= 1 << k;
+                }
+            }
+        }
+        (stood, events)
+    }
+    /// One tick of the turn timer: `fights` says whether a monster stands
+    /// fighting the character. From the first engagement of one of the
+    /// turn's monsters (the last turned), every turn's minutes the next
+    /// after the last turned becomes the last turned; it is returned to
+    /// set on the character when it stands.
+    pub fn turn_tick(&mut self, fights: impl Fn(u32) -> bool) -> Option<u32> {
+        let t = self.definition().turn.as_ref()?;
+        if !self.open_run() {
+            return None;
+        }
+        let period = u32::from(t.minutes) * 60 * SECOND;
+        if self.turn_at == 0 {
+            let first = t.order.iter().position(|id| self.up(*id) && fights(*id))?;
+            self.turn_last = first as u8 + 1;
+            self.turn_at = self.clock + period;
+            return None;
+        }
+        if self.clock < self.turn_at {
+            return None;
+        }
+        let next = usize::from(self.turn_last) % t.order.len();
+        self.turn_last = next as u8 + 1;
+        self.turn_at = self.clock + period;
+        let id = t.order[next];
+        self.up(id).then_some(id)
     }
     /// Examine mimic `id`: the drawn one of an `open` rule leaves and its
     /// crate shows at its place; any other wakes. Once only.
@@ -1790,6 +2300,22 @@ impl Run {
                     self.stranded = false;
                     events.push(Event::Summoned);
                 }
+                OnOpen::Rouse(g) => {
+                    let free: Vec<usize> = s
+                        .members(g)
+                        .filter(|i| (self.raised | self.defeated) & (1 << i) == 0)
+                        .collect();
+                    if free.is_empty() {
+                        continue;
+                    }
+                    let pick = mix(self.seed ^ u64::from(id).rotate_left(11)) % free.len() as u64;
+                    let i = free[pick as usize];
+                    self.raised |= 1 << i;
+                    self.wake |= 1 << i;
+                    self.place[i] = centimetres(at);
+                    self.stranded = false;
+                    events.push(Event::Summoned);
+                }
                 _ => {}
             }
         }
@@ -1816,6 +2342,7 @@ impl Run {
     pub fn tick(&mut self) -> Option<Event> {
         match self.phase {
             Phase::Open => {
+                self.clock = self.clock.saturating_add(1);
                 self.remaining = self.remaining.saturating_sub(1);
                 if self.remaining == 0 {
                     self.phase = Phase::TimedOut;
@@ -1924,7 +2451,8 @@ mod tests {
         assert!(s.gate(5).is_none());
         // Every monster is a quest monster of Apollyon (caller Limbus).
         let spawns: Vec<_> = spawns().filter(|sp| sp.zone == s.zone).collect();
-        assert_eq!(spawns.len(), 34 + 59 + 36 + 51 + 1);
+        // NW, SW, SE, NE, Central (with its Gunpod) and CS Apollyon.
+        assert_eq!(spawns.len(), 34 + 59 + 36 + 51 + 2 + 22);
         assert!(spawns
             .iter()
             .all(|sp| sp.caller == crate::quest_spawns::Caller::Limbus));
@@ -1968,16 +2496,16 @@ mod tests {
             .map(|i| sectors()[i].key.as_str())
             .collect();
         assert_eq!(west, ["nw", "sw"]);
-        // The east vortex offers SE, NE and Central Apollyon; Temenos's
-        // module its Northern Tower.
+        // The east vortex offers SE, NE, Central and CS Apollyon; Temenos's
+        // module its towers and central floors.
         let east: Vec<&str> = at_entry(crate::limbus::APOLLYON, 0x0102_6163)
             .map(|i| sectors()[i].key.as_str())
             .collect();
-        assert_eq!(east, ["se", "ne", "ca"]);
+        assert_eq!(east, ["se", "ne", "ca", "cs"]);
         let module: Vec<&str> = at_entry(crate::limbus::TEMENOS, 0x0102_51a4)
             .map(|i| sectors()[i].key.as_str())
             .collect();
-        assert_eq!(module, ["tn", "tw", "te", "c1", "c3"]);
+        assert_eq!(module, ["tn", "tw", "te", "c1", "c2", "c3", "c4"]);
         assert_eq!(entries().len(), 3);
     }
 
@@ -2022,11 +2550,13 @@ mod tests {
             [crate::limbus::RED_CARD, crate::limbus::BLACK_CARD]
         );
         assert_eq!(ca.chips, [1909, 1910, 1987, 1988]);
-        assert_eq!((ca.floors.len(), ca.mobs.len()), (1, 1));
+        // Proto-Omega and the Gunpod it ejects.
+        assert_eq!((ca.floors.len(), ca.mobs.len()), (1, 2));
         assert_eq!(ca.card_label(), "Red Card or Black Card");
         // Central Temenos's 1st and 3rd Floors: one floor each, 45 minutes
         // with no extension, the Emerald and the Ivory Chip.
-        for (key, chip, mobs) in [("c1", 1906, 6), ("c3", 1904, 21)] {
+        // (The 3rd Floor's with its masters' three pets.)
+        for (key, chip, mobs) in [("c1", 1906, 6), ("c3", 1904, 24)] {
             let c = &sectors()[index(key)];
             assert_eq!((c.zone, c.entry), (crate::limbus::TEMENOS, 0x0102_51a4));
             assert_eq!((c.minutes, c.extend), (45, 0));
@@ -2823,5 +3353,135 @@ mod tests {
         assert!(parse(&format!("{add}opens\tx\t01026002\tsummon\t2\n")).is_ok());
         let mystic = deal.replace("\ttime\t", "\tmystic\t");
         assert!(parse(&mystic).is_ok());
+        // Fight rules: a call of a reserve group parses; of a late group not
+        // reserve, of a group standing from the entry, of no monster, a relay
+        // by another trigger, an empty of no deal do not.
+        let reserve = format!(
+            "{one}mob\tx\t1\t2\t01026003\tA\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             reserve\tx\t2\n"
+        );
+        assert!(parse(&reserve).is_err());
+        let call = format!("{reserve}fight\tx\t01026001\thp50\tcall\t2\n");
+        assert!(parse(&call).is_ok());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\thp50/300\tcall\t2\n")).is_ok());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\tafter120\tcall\t2\n")).is_ok());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\trelay\trelay\t2,2\n")).is_ok());
+        assert!(parse(&format!(
+            "{reserve}fight\tx\t01026001\tengage\trelay\t2,2\n"
+        ))
+        .is_err());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\trelay\tcall\t2\n")).is_err());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\thp0\tcall\t2\n")).is_err());
+        assert!(parse(&format!("{reserve}fight\tx\t01026009\thp50\tcall\t2\n")).is_err());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\thp50\tcall\t1\n")).is_err());
+        assert!(parse(&format!("{reserve}fight\tx\t01026001\tengage\tempty\t1\n")).is_err());
+        assert!(parse(&format!("{add}fight\tx\t01026001\thp50\tcall\t2\n")).is_err());
+        // A reserve group a fall moves.
+        assert!(parse(&format!("{call}group\tx\t1\tdeath\tadd\t2\n")).is_err());
+        // A turn of known, distinct monsters; a guard within its group.
+        assert!(parse(&format!("{call}turn\tx\t7\t01026001\t01026003\n")).is_ok());
+        assert!(parse(&format!("{call}turn\tx\t7\t01026001\t01026001\n")).is_err());
+        assert!(parse(&format!("{call}turn\tx\t7\t01026001\t01026009\n")).is_err());
+        assert!(parse(&format!("{call}guard\tx\t01026003\t1\t1\n")).is_ok());
+        assert!(parse(&format!("{call}guard\tx\t01026003\t1\t2\n")).is_err());
+        // A strike of another group's monster, a struck rule that adds; a
+        // strike of its own group, a struck rule that opens a gate.
+        let strike = format!("{add}group\tx\t2\tdeath\tadd\t1\n");
+        assert!(parse(&strike).is_err());
+        let strike = format!(
+            "{one}mob\tx\t1\t2\t01026003\tB\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             mob\tx\t1\t3\t01026004\tC\t0\t0\t0\tspawn\t1\t1\t1\ttroop\t0\n\
+             late\tx\t3\n\
+             group\tx\t1\tdeath\tstrike\t01026003\n\
+             group\tx\t2\tstruck\tadd\t1\n"
+        );
+        assert!(parse(&strike).is_ok());
+        assert!(parse(&format!("{strike}group\tx\t2\tdeath\tstrike\t01026003\n")).is_err());
+        assert!(parse(&format!("{strike}group\tx\t2\tstruck\tgate\t1\n")).is_err());
+        // A rouse of a late group; not of a reserve one.
+        assert!(parse(&format!("{add}opens\tx\t01026002\trouse\t2\n")).is_ok());
+        assert!(parse(&format!("{call}opens\tx\t01026002\trouse\t2\n")).is_err());
+    }
+
+    fn cs() -> usize {
+        index("cs")
+    }
+
+    /// CS Apollyon's fight rules: a boss that fights calls its first support
+    /// set, then whenever the set it called last is gone the other (again);
+    /// nothing stands while it does not fight or a set's bodies are not
+    /// ready; the turn timer sets the next boss on the character seven
+    /// minutes after the first engagement, and every seven minutes after.
+    #[test]
+    fn bosses_relay_their_supports_and_turn_in_order() {
+        let s = &sectors()[cs()];
+        let mut run = Run::open(cs(), 3).unwrap();
+        let (jack, naqba, dee) = (0x0102_6109, 0x0102_6111, 0x0102_6118);
+        let ids = |g: u8| -> Vec<u32> { s.members(g).map(|i| s.mobs[i].id).collect() };
+        let (a, b) = (ids(2), ids(3));
+        // Every support joins; none stands.
+        for m in &s.mobs {
+            assert!(run.joins(m.id));
+            assert_eq!(run.up(m.id), [jack, naqba, dee].contains(&m.id));
+        }
+        let fights = |id: u32| (id == jack).then_some(100u8);
+        assert_eq!(run.fight(|_| None, |_| true), (vec![], vec![]));
+        // Not ready: nothing.
+        assert_eq!(run.fight(fights, |_| false).0, Vec::<u32>::new());
+        assert_eq!(
+            run.fight(fights, |_| true),
+            (a.clone(), vec![Event::Called])
+        );
+        assert_eq!(run.fight(fights, |_| true).0, Vec::<u32>::new());
+        for id in &a {
+            run.defeat(*id);
+        }
+        assert_eq!(run.fight(fights, |_| true).0, b);
+        for id in &b {
+            run.defeat(*id);
+        }
+        assert_eq!(run.fight(fights, |_| true).0, a);
+        // The turns: Dee Wapa after Jackbodokk, then Na'Qba (20 minutes
+        // hold two turns).
+        assert_eq!(run.turn_tick(|id| id == jack), None);
+        for _ in 0..7 * 60 * SECOND - 1 {
+            run.tick();
+            assert_eq!(run.turn_tick(|_| false), None);
+        }
+        run.tick();
+        assert_eq!(run.turn_tick(|_| false), Some(dee));
+        // A fallen boss is not set on the character; its turn passes.
+        run.defeat(naqba);
+        for _ in 0..7 * 60 * SECOND {
+            run.tick();
+        }
+        assert_eq!(run.turn_tick(|_| false), None);
+        assert!(run.open_run());
+        // A fallen boss calls nothing: with Jackbodokk and Na'Qba fallen,
+        // only Dee Wapa's first set answers.
+        run.defeat(jack);
+        assert_eq!(run.fight(|_| Some(100), |_| true).0, ids(6));
+    }
+
+    /// Central Temenos's 2nd Floor: an elemental's fall strikes down the
+    /// one weak to it, whose avatar stands where it stood; a struck one
+    /// fires no other rule.
+    #[test]
+    fn a_fall_strikes_down_the_weak_elemental() {
+        let i = index("c2");
+        let s = &sectors()[i];
+        let mut run = Run::open(i, 5).unwrap();
+        let (fire, ice, shiva, ifrit) = (0x0102_5109, 0x0102_510a, 0x0102_5110, 0x0102_510f);
+        assert!(!run.up(shiva) && !run.joins(shiva));
+        let fall = run.defeat(fire);
+        assert_eq!(fall.events, [Event::Struck]);
+        assert!(fall.called);
+        assert!(run.is_defeated(ice) && run.up(shiva) && !run.up(ifrit));
+        assert_eq!(
+            run.place_of(shiva),
+            Some(s.mobs[s.mob_index(ice).unwrap()].at)
+        );
+        // The struck Ice Elemental counts no fall of its own.
+        assert_eq!(run.defeat(ice), Fall::default());
     }
 }
