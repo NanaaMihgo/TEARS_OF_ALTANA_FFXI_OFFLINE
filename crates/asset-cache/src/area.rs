@@ -810,19 +810,25 @@ mod town_vendor_owned_tests {
             ))
             .unwrap()
         };
-        let master_name = |id: u32| -> String {
+        // A field or quest monster, or an opponent the engine stages itself
+        // (`monster_pets::staged`: a battlefield opponent or field hostile).
+        let name_of = |id: u32| -> (u16, String) {
             if let Some(s) = world_core::field_spawns::spawn(id) {
-                return s.name.clone();
+                return (s.zone, s.name.clone());
             }
             if let Some(s) = world_core::quest_spawns::spawn(id) {
-                return s.name.clone();
+                return (s.zone, s.name.clone());
             }
-            world_core::zilart_zones::battlefield_foes(((id >> 12) & 0xfff) as u16)
+            let zone = ((id >> 12) & 0xfff) as u16;
+            let h = world_core::zilart_zones::battlefield_foes(zone)
                 .iter()
+                .chain(world_core::zilart_zones::hostiles(zone))
+                .chain(world_core::promathia_zones::arena_opponents(zone))
+                .chain(world_core::promathia_zones::field_hostiles(zone))
+                .chain(world_core::aht_urhgan_zones::field_hostiles(zone))
                 .find(|h| h.id == id)
-                .unwrap()
-                .name
-                .to_owned()
+                .unwrap_or_else(|| panic!("{id:#010x}"));
+            (zone, h.name.to_owned())
         };
         let mut checked = 0;
         let mut tables = std::collections::BTreeMap::new();
@@ -830,24 +836,22 @@ mod town_vendor_owned_tests {
             .iter()
             .filter(|r| r.call.is_some())
         {
-            let pet = world_core::quest_spawns::spawn(row.pet).unwrap();
-            let bytes = tables.entry(pet.zone).or_insert_with(|| {
-                read(formats::entity_names::zone_slot(u32::from(pet.zone)) as usize)
+            let (zone, pet_name) = name_of(row.pet);
+            let bytes = tables.entry(zone).or_insert_with(|| {
+                read(formats::entity_names::zone_slot(u32::from(zone)) as usize)
             });
             let names = EntityNames::decode(bytes).unwrap();
-            for (id, name) in [
-                (row.pet, pet.name.clone()),
-                (row.master, master_name(row.master)),
-            ] {
+            for (id, name) in [(row.pet, pet_name), (row.master, name_of(row.master).1)] {
                 let owned: Vec<_> = names.candidates(id).collect();
                 assert_eq!(owned.len(), 1, "{id:#010x}");
                 assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
             }
             checked += 1;
         }
-        // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers and the 728
+        // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers, four staged
+        // opponents' pets, Head Wind's two, Kirin's four gods and the 728
         // field masters' pets (`scripts/field-pets.py`).
-        assert_eq!(checked, 72 + 728);
+        assert_eq!(checked, 72 + 4 + 2 + 4 + 728);
     }
 
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique
