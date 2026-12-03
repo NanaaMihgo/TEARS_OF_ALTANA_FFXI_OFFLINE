@@ -353,3 +353,151 @@ fn ark_angel_gk_calls_his_wyvern_while_the_battlefield_is_open() {
     assert!(h.state.monster_pets.orphans().is_empty());
     h.dismiss_quest_spawns().unwrap();
 }
+
+/// A field master of `zone` named `name` (always up: no hour window, no
+/// condition) that calls a pet, and a host of its area holding it alone.
+fn field_master(zone: u16, name: &str) -> (&'static crate::field_spawns::Spawn, u32, Authority) {
+    let m = crate::field_spawns::zone_spawns(zone)
+        .find(|s| {
+            s.name == name
+                && s.window.is_none()
+                && s.condition == crate::field_spawns::Condition::Always
+                && crate::monster_pets::call_of(s.id).is_some()
+        })
+        .unwrap();
+    let (pet, _) = crate::monster_pets::pets_of(m.id).next().unwrap();
+    let scene = crate::warp_network::scene(zone).unwrap();
+    let h = host(
+        zone,
+        scene,
+        m.home,
+        vec![Actor {
+            id: m.id,
+            source_row: m.source_row,
+            name: m.name.clone(),
+            role: Role::Hostile,
+            home: m.home,
+            radius: m.radius,
+            height: m.height,
+        }],
+    );
+    (m, pet, h)
+}
+
+/// A field beastmaster (a Goblin Shepherd of Cape Teriggan) calls its
+/// Goblin's Rabbit as it engages, beside itself and set on the character,
+/// and again 70 seconds after its last call once the rabbit falls; the
+/// rabbit fights on after its master's fall, left behind.
+#[test]
+fn a_field_beastmaster_calls_its_pet() {
+    let (m, pet, mut h) = field_master(113, "Goblin Shepherd");
+    let s = crate::quest_spawns::spawn(pet).unwrap();
+    assert_eq!((s.name.as_str(), s.troop), ("Goblin's Rabbit", true));
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(pet));
+    assert!(!h.state.npc_visible(pet));
+    assert!(send(&mut h, Command::SelectTarget(Some(m.id))));
+    assert!(send(&mut h, Command::Engage));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(fighting(&h, m.id));
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    assert!(h.state.npc_visible(pet));
+    let (at, by) = (
+        h.state.area_actor_position(pet),
+        h.state.area_actor_position(m.id),
+    );
+    assert!(at.xz().distance(by.xz()) <= 5., "{at} {by}");
+    assert_eq!(logged(&h, "A foe calls its pet!"), 1);
+    // It falls: called again 70 seconds after the last call.
+    win(&mut h, pet);
+    tick(&mut h);
+    assert!(!h.state.monster_pets.up(pet));
+    let mut waited = 0;
+    while !h.state.monster_pets.up(pet) {
+        tick(&mut h);
+        waited += 1;
+        assert!(waited < 72 * 60 + crate::area_combat::respawn_ticks(pet));
+    }
+    assert!(waited >= 68 * 60, "{waited}");
+    assert!(fighting(&h, pet));
+    // The master falls: its rabbit fights on, left behind.
+    win(&mut h, m.id);
+    tick(&mut h);
+    assert!(fighting(&h, pet));
+    assert_eq!(h.state.monster_pets.orphans(), [pet]);
+    win(&mut h, pet);
+    tick(&mut h);
+    h.dismiss_quest_spawns().unwrap();
+}
+
+/// A field summoner (a Yagudo Mendicant of Giddeus) calls its elemental as
+/// it engages; at the summoner's fall the elemental falls with it, paying
+/// nothing.
+#[test]
+fn a_field_summoners_pet_falls_with_it() {
+    let (m, pet, mut h) = field_master(145, "Yagudo Mendicant");
+    assert_eq!(
+        crate::quest_spawns::spawn(pet).unwrap().name,
+        "Yagudo's Elemental"
+    );
+    assert_eq!(
+        crate::monster_pets::fate_of(pet),
+        Some(crate::monster_pets::Fate::Falls)
+    );
+    tick(&mut h);
+    assert!(send(&mut h, Command::SelectTarget(Some(m.id))));
+    assert!(send(&mut h, Command::Engage));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    let wins = h.state.progression.wins;
+    win(&mut h, m.id);
+    assert!(fighting(&h, pet));
+    tick(&mut h);
+    assert!(!fighting(&h, pet));
+    assert!(!h.state.monster_pets.up(pet));
+    assert!(!h.state.npc_visible(pet));
+    assert_eq!(logged(&h, "A pet falls with its master!"), 1);
+    assert_eq!(h.state.progression.wins, wins + 1);
+    h.dismiss_quest_spawns().unwrap();
+}
+
+/// A field dragoon (a Kindred Dragoon of Dynamis - Xarcabard) calls its
+/// wyvern once a fight, only once its HP is at half or below.
+#[test]
+fn a_field_dragoon_calls_its_wyvern_at_half_its_hp() {
+    let (m, pet, mut h) = field_master(135, "Kindred Dragoon");
+    tick(&mut h);
+    assert!(send(&mut h, Command::SelectTarget(Some(m.id))));
+    assert!(send(&mut h, Command::Engage));
+    for _ in 0..5 * 60 {
+        tick(&mut h);
+    }
+    assert!(fighting(&h, m.id));
+    assert!(!h.state.monster_pets.up(pet));
+    // Its HP down to half: the wyvern comes.
+    let state = h.state.as_mut();
+    let mut round = state.round_for_actor(m.id).unwrap();
+    round.enemy_hp = round.max_hp() / 2;
+    if state.practice.is_some_and(|r| r.opponent == round.opponent) {
+        state.practice = Some(round);
+    } else {
+        store_control_round(state, round).unwrap();
+    }
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    // Once a fight: not again after it falls.
+    win(&mut h, pet);
+    tick(&mut h);
+    for _ in 0..crate::area_combat::respawn_ticks(pet) + 120 * 60 {
+        tick(&mut h);
+        if !fighting(&h, m.id) {
+            break;
+        }
+        assert!(!h.state.monster_pets.up(pet));
+    }
+}

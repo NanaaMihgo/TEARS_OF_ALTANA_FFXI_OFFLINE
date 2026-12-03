@@ -124,6 +124,7 @@ Notes:
 | `scripts/certify-scenes.py` | Runs every cutscene candidate through the viewer and lists the ones that pass (the builder's `certify` step) |
 | `scripts/check-public-tree.py` | The leak check (above) |
 | `scripts/ci-test-shard.py --crate NAME --shard I/N` | Runs one share of a crate's unit tests; CI uses it to split `world-core` |
+| `scripts/field-pets.py --lsb DIR --out NEW` / `--check` | Writes or checks the field masters' pet rows from a LandSandBoat checkout ([TOOLS.md](TOOLS.md)) |
 | `scripts/make-logo.py` | Renders `docs/logo.png` (needs Pillow and the Cinzel font) |
 | `scripts/build-item-model-table.py`, `audit-retail-model-candidates.py`, `audit-wardrobe-eligibility.py` | Authoring and audit tools for the item model table (`content/wardrobe/`), run over your own data |
 

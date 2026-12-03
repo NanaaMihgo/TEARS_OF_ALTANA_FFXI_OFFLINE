@@ -148,5 +148,124 @@ class Tools(unittest.TestCase):
                 dev.prepare_command(command)
 
 
+pets = load('field_pets', 'field-pets.py')
+
+
+def insert(table, *values):
+    def sql(v):
+        return "'" + v.replace("'", "\\'") + "'" if isinstance(v, str) else str(v)
+    return f"INSERT INTO `{table}` VALUES ({','.join(sql(v) for v in values)});\n"
+
+
+def pool(pool_id, job, look, spells=0):
+    # poolid name packet_name family modelid mJob sJob, then fields up to
+    # spellList (index 21) and past it.
+    fields = [pool_id, f'Pool_{pool_id}', f'Pool_{pool_id}', 1]
+    head = insert('mob_pools', *fields)
+    model = f'0x0000{look & 0xff:02X}{look >> 8:02X}' + '00' * 16
+    rest = [job, job] + [0] * 14 + [spells] + [0] * 4
+    return head[:-3] + f',{model},' + ','.join(map(str, rest)) + ');\n'
+
+
+class FieldPets(unittest.TestCase):
+    """scripts/field-pets.py on a made-up LandSandBoat tree and repository."""
+
+    def fixture(self, temp):
+        lsb, repo = Path(temp)/'lsb', Path(temp)/'repo'
+        (lsb/'sql').mkdir(parents=True)
+        z = lambda zone, index: 0x01000000 | zone << 12 | index
+        # Zone 100: a beastmaster, two summoners (one with no summoning
+        # spell), two dragoons (one without the job special mixin), a master
+        # the engine does not place. Zone 101: no room for its pet.
+        masters = [
+            (z(100, 0x10), 9, 'Goblin_Tamer', 1),
+            (z(100, 0x20), 15, 'Yagudo_Caller', 2),
+            (z(100, 0x30), 15, 'Mute_Caller', 3),
+            (z(100, 0x40), 14, 'Kindred_Lancer', 4),
+            (z(100, 0x50), 14, 'Plain_Lancer', 4),
+            (z(100, 0x60), 9, 'Unplaced_Tamer', 1),
+            (z(101, 0x10), 9, 'Crowded_Tamer', 1),
+        ]
+        sql = {'mob_pets': '', 'mob_spawn_points': '', 'mob_groups': '', 'mob_pools': '',
+               'mob_spell_lists': '', 'zone_settings': ''}
+        for master, job, name, group in masters:
+            sql['mob_pets'] += insert('mob_pets', master, 1, job, name, 'Pet')
+            sql['mob_spawn_points'] += insert('mob_spawn_points', master, name, name.replace('_', ' '), group, 1.0, 2.0, 3.0, 0)
+            sql['mob_spawn_points'] += insert('mob_spawn_points', master + 1, 'Its_Pet', "Goblin's Bat", 9, 10.5, -2.25, 30.0, 0)
+        for zone in (100, 101):
+            for group, pool_id in ((1, 1), (2, 2), (3, 3), (4, 4)):
+                sql['mob_groups'] += insert('mob_groups', group, pool_id, zone, 'G', 0, 0, 0, 0, 0, 10, 12, 0)
+            sql['mob_groups'] += insert('mob_groups', 9, 10, zone, 'Pet', 0, 0, 0, 0, 0, 20, 22, 0)
+            sql['zone_settings'] += insert('zone_settings', zone, 2, '127.0.0.1', 54230, f'Zone_{zone}', 0)
+        sql['mob_pools'] = (pool(1, 9, 256) + pool(2, 15, 256, spells=5) + pool(3, 15, 256)
+                            + pool(4, 14, 256) + pool(10, 1, 256))
+        sql['mob_spell_lists'] = insert('mob_spell_lists', 'Caller', 5, 290, 1, 99)
+        for table, text in sql.items():
+            (lsb/'sql'/f'{table}.sql').write_text(text, encoding='utf-8')
+        mobs = lsb/'scripts'/'zones'/'Zone_100'/'mobs'; mobs.mkdir(parents=True)
+        (mobs/'Kindred_Lancer.lua').write_text("mixins = { require('scripts/mixins/job_special') }\n", encoding='utf-8')
+        (mobs/'Plain_Lancer.lua').write_text('local entity = {}\n', encoding='utf-8')
+        # The repository's tables.
+        for path in (pets.MOB_PETS, pets.QUEST_SPAWNS, pets.MONSTER_MODELS, pets.FIELD_SPAWNS,
+                     pets.FISHING_MOBS):
+            (repo/path).parent.mkdir(parents=True, exist_ok=True)
+        field = 'FFXI_FIELD_SPAWNS 4\n' + ''.join(
+            f'{m >> 12 & 0xfff}\t0x{m:08x}\t{m & 0xfff}\t{n.replace("_", " ")}\t11\n'
+            for m, _, n, _ in masters if n != 'Unplaced_Tamer')
+        (repo/pets.FIELD_SPAWNS).write_text(field, encoding='utf-8')
+        (repo/pets.MOB_PETS).write_text('FFXI_MOB_PETS 2\n# held\n01064900\t01064901\tstays\t0/60\n', encoding='utf-8')
+        (repo/pets.QUEST_SPAWNS).write_text('# quest\n100\t17189121\tX\t1\t2\t3\t5\t5\t256\tpet\n', encoding='utf-8')
+        (repo/pets.MONSTER_MODELS).write_text(
+            '# models\nlsb-model:256\tbat\t256\tROM/1/1.DAT\towned\t1.00\t00000000000000aa\tmedium\tbat\n',
+            encoding='utf-8')
+        (repo/pets.FISHING_MOBS).write_text('# none\n', encoding='utf-8')
+        (repo/pets.PLANS).mkdir(parents=True)
+        (repo/pets.PLANS/'a.area-plan').write_text('FFXI_AREA_PLAN 1\nordinal 100\n1 2 3 4 5 6 7\nfield-spawns\n', encoding='utf-8')
+        crowd = ''.join(f'{i} 2 3 4 5 6 7\n' for i in range(pets.MAX_ACTORS - pets.MARGIN - 1))
+        (repo/pets.PLANS/'b.area-plan').write_text(f'ordinal 101\n{crowd}', encoding='utf-8')
+        return lsb, repo
+
+    def test_masters_call_by_their_jobs_and_the_bound_holds(self):
+        with tempfile.TemporaryDirectory() as temp:
+            lsb, repo = self.fixture(temp)
+            tables, report = pets.generate(pets.Lsb(lsb), repo)
+            _, mp, _ = tables[pets.MOB_PETS]
+            self.assertEqual([l for l in mp if not l.startswith('#')], [
+                '01064010\t01064011\tstays\t0/70',
+                '01064020\t01064021\tfalls\t0/70',
+                '01064040\t01064041\tstays\t2/-@50',
+            ])
+            _, qs, _ = tables[pets.QUEST_SPAWNS]
+            self.assertEqual(qs[0], "100\t17186833\tGoblin's Bat\t10.500\t-2.250\t30.000\t20\t22\t256\tpet\ttroop")
+            _, mm, _ = tables[pets.MONSTER_MODELS]
+            self.assertTrue(mm[0].startswith('entity:01064011\tbat\t256\tROM/1/1.DAT\towned\t1.00\t00000000000000aa\tmedium\t'))
+            left = {l.split('\t')[0]: l.split('\t')[2] for l in report[1:]}
+            self.assertEqual(report[0], '3 field masters carried, 3 left out')
+            self.assertIn('no summoning spell', left['01064030'])
+            self.assertIn('job_special', left['01064050'])
+            self.assertIn('actor bound', left['01065010'])
+
+    def test_check_compares_the_committed_blocks_and_out_is_a_new_folder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            lsb, repo = self.fixture(temp)
+            args = ['--lsb', str(lsb), '--repo', str(repo)]
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(pets.main(args + ['--check']), 1)
+                out = Path(temp)/'out'
+                self.assertEqual(pets.main(args + ['--out', str(out)]), 0)
+                with self.assertRaises(SystemExit):
+                    pets.main(args + ['--out', str(out)])
+                for path in (pets.MOB_PETS, pets.QUEST_SPAWNS, pets.MONSTER_MODELS):
+                    text = (out/path.name).read_text(encoding='utf-8')
+                    self.assertIn(pets.BEGIN, text)
+                    (repo/path).write_text(text, encoding='utf-8')
+                self.assertEqual(pets.main(args + ['--check']), 0)
+                # The rows outside the block are kept as they were.
+                self.assertIn('01064900\t01064901\tstays\t0/60\n', (repo/pets.MOB_PETS).read_text(encoding='utf-8'))
+                text = (repo/pets.MOB_PETS).read_text(encoding='utf-8').replace('0/70', '0/71', 1)
+                (repo/pets.MOB_PETS).write_text(text, encoding='utf-8')
+                self.assertEqual(pets.main(args + ['--check']), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

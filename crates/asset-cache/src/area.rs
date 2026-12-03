@@ -825,13 +825,16 @@ mod town_vendor_owned_tests {
                 .to_owned()
         };
         let mut checked = 0;
+        let mut tables = std::collections::BTreeMap::new();
         for row in world_core::monster_pets::rows()
             .iter()
             .filter(|r| r.call.is_some())
         {
             let pet = world_core::quest_spawns::spawn(row.pet).unwrap();
-            let bytes = read(formats::entity_names::zone_slot(u32::from(pet.zone)) as usize);
-            let names = EntityNames::decode(&bytes).unwrap();
+            let bytes = tables.entry(pet.zone).or_insert_with(|| {
+                read(formats::entity_names::zone_slot(u32::from(pet.zone)) as usize)
+            });
+            let names = EntityNames::decode(bytes).unwrap();
             for (id, name) in [
                 (row.pet, pet.name.clone()),
                 (row.master, master_name(row.master)),
@@ -842,8 +845,9 @@ mod town_vendor_owned_tests {
             }
             checked += 1;
         }
-        // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers.
-        assert_eq!(checked, 72);
+        // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers and the 728
+        // field masters' pets (`scripts/field-pets.py`).
+        assert_eq!(checked, 72 + 728);
     }
 
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique

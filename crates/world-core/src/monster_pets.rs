@@ -21,11 +21,22 @@
 //!   rules (`crate::limbus_sectors`); any other master calls its pets by
 //!   its call rule: a first call so many seconds into its fight with the
 //!   character, then again so many seconds after its last call while one
-//!   of its pets is not up, at most so many calls a fight. Each call stands
-//!   the master's first pet (table order) that is not up. Such a pet is a
-//!   quest monster (`crate::quest_spawns`, caller `pet`): it joins the
-//!   area unseen while its master stands there and stands beside its
-//!   master as it is called, set on the character.
+//!   of its pets is not up, at most so many calls a fight, and (a
+//!   dragoon's Call Wyvern) only at or below a percent of its HP. Each
+//!   call stands the master's first pet (table order) that is not up. Such
+//!   a pet is a quest monster (`crate::quest_spawns`, caller `pet`): it
+//!   joins the area unseen while its master stands there and stands beside
+//!   its master as it is called, set on the character.
+//!
+//! The field masters the engine places (LandSandBoat's `mob_pets` rows of
+//! its Goblin, Gigas, Vanguard and Kindred beastmasters, its Yagudo,
+//! Tonberry, Demon, Vanguard and Kindred summoners, its Kindred, Vanguard,
+//! Sahagin and Orc dragoons with LandSandBoat's job special, and the Sea's
+//! Aerns) are a generated block of the table (`scripts/field-pets.py`):
+//! a beastmaster's Call Beast and a summoner's summoning spell as it
+//! engages and again 70 seconds after while its pet is not up, a dragoon's
+//! Call Wyvern once a fight at half its HP or below; a summoner's pet falls
+//! with it.
 //!
 //! The table is read at start-up and refuses a row it does not understand,
 //! a repeated pet, a master that is its own pet, an id that names no
@@ -49,7 +60,15 @@
 //! Justice's from his last call). Once a master stands out of its fight,
 //! its call ends: a falling pet leaves at once, a staying one once out of
 //! its own fight (LandSandBoat despawns a Detector's Caretaker at once and
-//! lets other pets follow their master).
+//! lets other pets follow their master). The field masters: a beastmaster
+//! and a summoner call as they engage (LandSandBoat's call also while they
+//! roam, so their pets stand before the fight there), again 70 seconds
+//! after their last call; a dragoon calls once a fight at half its HP or
+//! below (LandSandBoat's job special: once at a random 40 to 60 percent,
+//! its two-hour cool-down carrying over to its next fight); their pets
+//! take the ordinary field level profile whole (LandSandBoat gives a
+//! monster's pet 30 percent of the HP it computes) at the top of
+//! LandSandBoat's pet level range.
 use std::sync::OnceLock;
 
 /// The table (`content/lsb/mob-pets.tsv`).
@@ -82,10 +101,25 @@ pub struct Call {
     pub again: Option<u16>,
     /// The most calls a fight; `None`: no bound.
     pub most: Option<u8>,
+    /// The master calls only at or below this percent of its HP; `None`:
+    /// at any HP.
+    pub hp: Option<u8>,
 }
 
 impl Call {
     fn parse(s: &str) -> Option<Self> {
+        let (s, hp) = match s.split_once('@') {
+            Some((rule, hp)) => (
+                rule,
+                Some(
+                    (!hp.starts_with('+'))
+                        .then(|| hp.parse::<u8>().ok())
+                        .flatten()
+                        .filter(|h| (1..=100).contains(h))?,
+                ),
+            ),
+            None => (s, None),
+        };
         let (rule, most) = match s.split_once('x') {
             Some((rule, most)) => (rule, Some(most.parse::<u8>().ok().filter(|m| *m > 0)?)),
             None => (s, None),
@@ -102,7 +136,16 @@ impl Call {
             "-" => None,
             a => Some(seconds(a).filter(|a| *a > 0)?),
         };
-        Some(Self { first, again, most })
+        Some(Self {
+            first,
+            again,
+            most,
+            hp,
+        })
+    }
+    /// Whether the rule lets a master at `percent` of its HP call.
+    pub fn allows(&self, percent: u8) -> bool {
+        self.hp.is_none_or(|h| percent <= h)
     }
 }
 
@@ -249,32 +292,60 @@ pub fn validate() -> Result<(), String> {
     Ok(())
 }
 
-/// Master `id`'s pets, each with its fate.
+/// The rows of each master and of each pet (indices into [`rows`]), so the
+/// authority's per-tick lookups stay cheap with the field masters' rows.
+struct Index {
+    masters: std::collections::HashMap<u32, Vec<usize>>,
+    pets: std::collections::HashMap<u32, usize>,
+}
+
+fn index() -> &'static Index {
+    static INDEX: OnceLock<Index> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut masters: std::collections::HashMap<u32, Vec<usize>> = Default::default();
+        let mut pets = std::collections::HashMap::new();
+        for (i, r) in rows().iter().enumerate() {
+            masters.entry(r.master).or_default().push(i);
+            pets.insert(r.pet, i);
+        }
+        Index { masters, pets }
+    })
+}
+
+/// Pet `id`'s row.
+fn pet_row(id: u32) -> Option<&'static Row> {
+    index().pets.get(&id).map(|&i| &rows()[i])
+}
+
+/// Master `id`'s pets, each with its fate (table order).
 pub fn pets_of(id: u32) -> impl Iterator<Item = (u32, Fate)> {
-    rows()
+    index()
+        .masters
+        .get(&id)
+        .map_or(&[][..], Vec::as_slice)
         .iter()
-        .filter(move |r| r.master == id)
-        .map(|r| (r.pet, r.fate))
+        .map(|&i| (rows()[i].pet, rows()[i].fate))
 }
 
 /// Pet `id`'s master.
 pub fn master_of(id: u32) -> Option<u32> {
-    rows().iter().find(|r| r.pet == id).map(|r| r.master)
+    pet_row(id).map(|r| r.master)
 }
 
 /// Master `id`'s call, if it calls its pets itself.
 pub fn call_of(id: u32) -> Option<Call> {
-    rows().iter().find(|r| r.master == id).and_then(|r| r.call)
+    let first = *index().masters.get(&id)?.first()?;
+    rows()[first].call
 }
 
 /// Pet `id`'s fate, if it is a pet.
 pub fn fate_of(id: u32) -> Option<Fate> {
-    rows().iter().find(|r| r.pet == id).map(|r| r.fate)
+    pet_row(id).map(|r| r.fate)
 }
 
 /// Whether `id` is a pet its master calls itself (a `pet` quest monster).
 pub fn called(id: u32) -> bool {
-    rows().iter().any(|r| r.pet == id && r.call.is_some())
+    pet_row(id).is_some_and(|r| r.call.is_some())
 }
 
 /// The most masters' falls, pets left behind, masters' fights and called
@@ -303,8 +374,11 @@ pub struct Session {
     orphans: Vec<u32>,
     fights: Vec<Fight>,
     up: Vec<u32>,
-    /// A join of this area's called pets failed (no floor bore a body).
+    /// A join of this area's called pets failed.
     stranded: bool,
+    /// The pets no floor beside their masters bore as they joined: they
+    /// stay out of this area.
+    unplaced: Vec<u32>,
 }
 
 impl Session {
@@ -358,6 +432,17 @@ impl Session {
     /// until the next arrival.
     pub fn strand(&mut self) {
         self.stranded = true;
+    }
+    /// No floor beside its master bore called pet `id`: it stays out of
+    /// this area until the next arrival.
+    pub fn unplace(&mut self, id: u32) {
+        if !self.unplaced.contains(&id) && self.unplaced.len() < MAX_HELD {
+            self.unplaced.push(id);
+        }
+    }
+    /// Whether called pet `id` stays out of this area.
+    pub fn unplaced(&self, id: u32) -> bool {
+        self.unplaced.contains(&id)
     }
     /// Called pet `id` is no longer up (it fell or left).
     pub fn dismiss(&mut self, id: u32) {
@@ -444,7 +529,8 @@ mod tests {
     #[test]
     fn the_table_reads_the_masters() {
         validate().unwrap();
-        assert_eq!(rows().len(), 13 + 2 + 6 + 64);
+        // And the field masters' generated block.
+        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + FIELD_MASTERS);
         // Summoners' pets fall; dragoons' and beastmasters' stay.
         assert_eq!(
             pets_of(0x0102_50ef).collect::<Vec<_>>(),
@@ -474,6 +560,7 @@ mod tests {
             first: 0,
             again: Some(again),
             most: None,
+            hp: None,
         };
         assert_eq!(call_of(0x010b_4004), Some(every(70)));
         assert_eq!(call_of(0x010b_4013), Some(every(60)));
@@ -504,6 +591,7 @@ mod tests {
                     first: 15,
                     again: Some(15),
                     most: Some(5),
+                    hp: None,
                 })
             );
             let s = crate::quest_spawns::spawn(d.id + 1).unwrap();
@@ -575,6 +663,7 @@ mod tests {
                 first: 15,
                 again: Some(15),
                 most: Some(5),
+                hp: None,
             })
         );
         assert_eq!(
@@ -583,6 +672,7 @@ mod tests {
                 first: 0,
                 again: None,
                 most: None,
+                hp: None,
             })
         );
     }
@@ -668,6 +758,11 @@ mod tests {
         assert_eq!(s.orphans(), [0x0102_5017]);
         s.settle(0x0102_5017);
         assert_eq!(s, Session::default());
+        // A pet no floor bore stays out (once listed).
+        s.unplace(0x010b_1004);
+        s.unplace(0x010b_1004);
+        assert!(s.unplaced(0x010b_1004) && !s.unplaced(0x010b_100e));
+        assert_eq!(s.unplaced.len(), 1);
     }
 
     /// Jailer of Justice calls a Qn'xzomit as he engages and one a minute
@@ -726,18 +821,113 @@ mod tests {
         assert!(!s.due(detector, at + 600 * SECOND));
     }
 
+    /// The field masters `scripts/field-pets.py` writes.
+    const FIELD_MASTERS: usize = 728;
+
+    /// The generated rows of `text` (between the block's markers).
+    fn field_block(text: &str) -> Vec<&str> {
+        text.lines()
+            .skip_while(|l| !l.starts_with("# BEGIN field-pets"))
+            .skip(1)
+            .take_while(|l| *l != "# END field-pets")
+            .filter(|l| !l.starts_with('#'))
+            .collect()
+    }
+
+    /// The field masters' block (`scripts/field-pets.py`): each master is a
+    /// field spawn the engine places, with one pet, a `pet` quest monster
+    /// of its zone on the field level profile (a troop), and the call and
+    /// fate of its main job: a beastmaster's Call Beast or a summoner's
+    /// summoning spell as it engages and 70 seconds after (a summoner's pet
+    /// falls with it), a dragoon's Call Wyvern once at half its HP. The
+    /// quest monsters' block holds exactly these pets.
+    #[test]
+    fn the_field_masters_call_by_their_jobs() {
+        let block = field_block(SOURCE);
+        assert_eq!(block.len(), FIELD_MASTERS);
+        let every = Call {
+            first: 0,
+            again: Some(70),
+            most: None,
+            hp: None,
+        };
+        let wyvern = Call {
+            first: 2,
+            again: None,
+            most: None,
+            hp: Some(50),
+        };
+        let mut jobs = [0usize; 3];
+        let mut pets = std::collections::BTreeSet::new();
+        for line in &block {
+            let master = u32::from_str_radix(&line[..8], 16).unwrap();
+            let m = crate::field_spawns::spawn(master).unwrap();
+            let mine: Vec<(u32, Fate)> = pets_of(master).collect();
+            assert_eq!(mine.len(), 1, "{master:#010x}");
+            let (pet, fate) = mine[0];
+            let s = crate::quest_spawns::spawn(pet).unwrap();
+            assert_eq!(s.caller, crate::quest_spawns::Caller::Pet);
+            assert!(s.troop, "{pet:#010x}");
+            assert_eq!(s.zone, m.zone);
+            assert!(crate::field_spawns::spawn(pet).is_none());
+            match (call_of(master).unwrap(), fate) {
+                (c, Fate::Stays) if c == every => jobs[0] += 1,
+                (c, Fate::Falls) if c == every => jobs[1] += 1,
+                (c, Fate::Stays) if c == wyvern => jobs[2] += 1,
+                other => panic!("{master:#010x}: {other:?}"),
+            }
+            assert!(pets.insert(pet));
+        }
+        // Beastmasters, summoners, dragoons.
+        assert_eq!(jobs, [373, 283, 72]);
+        let quest = field_block(crate::quest_spawns::SOURCE);
+        assert_eq!(quest.len(), FIELD_MASTERS);
+        for line in quest {
+            let id: u32 = line.split('\t').nth(1).unwrap().parse().unwrap();
+            assert!(pets.contains(&id), "{id:#010x}");
+        }
+        // The dragoons' Call Wyvern: only at half the master's HP or below.
+        assert!(wyvern.allows(50) && wyvern.allows(1) && !wyvern.allows(51));
+        assert!(every.allows(100));
+    }
+
     #[test]
     fn a_call_rule_parses() {
+        assert_eq!(
+            Call::parse("2/-@50"),
+            Some(Call {
+                first: 2,
+                again: None,
+                most: None,
+                hp: Some(50),
+            })
+        );
+        assert_eq!(Call::parse("15/15x5@100").unwrap().most, Some(5));
         assert_eq!(
             Call::parse("0/70"),
             Some(Call {
                 first: 0,
                 again: Some(70),
                 most: None,
+                hp: None,
             })
         );
         for bad in [
-            "", "0", "0/", "/0", "x5", "0/0", "0/60x", "0/60x256", "601/-",
+            "",
+            "0",
+            "0/",
+            "/0",
+            "x5",
+            "0/0",
+            "0/60x",
+            "0/60x256",
+            "601/-",
+            "0/60@",
+            "0/60@0",
+            "0/60@101",
+            "0/60@+5",
+            "@50",
+            "0/60@50x5",
         ] {
             assert_eq!(Call::parse(bad), None, "{bad}");
         }

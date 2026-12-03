@@ -410,6 +410,8 @@ mod tests {
             // Caretaker (`world_core::monster_pets`).
             "entity:010b4016",
             "entity:010b1004",
+            // The Dynamis dragoons' wyverns (look 761).
+            "lsb-model:761",
         ] {
             let row = lookup(&rows, name).unwrap();
             row.load(Path::new(&root), Path::new(".")).unwrap();

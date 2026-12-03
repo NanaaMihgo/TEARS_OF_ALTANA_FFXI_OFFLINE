@@ -298,6 +298,9 @@ fn persist(root: &Temporary, host: &mut Host, store: &save::SaveStore, race: Rac
     if race == Race::Hume {
         host.save(store, camera()).unwrap();
     } else {
+        // As `Host::save`: the called monsters leave first (the zone's
+        // field masters' pets join once nothing fights; no save holds one).
+        host.authority.dismiss_quest_spawns().unwrap();
         let snapshot = crate::snapshot(host.state(), SCENE, camera());
         let profile = profile(race);
         let journal = Journal::new(&profile, snapshot).unwrap().first_commit();

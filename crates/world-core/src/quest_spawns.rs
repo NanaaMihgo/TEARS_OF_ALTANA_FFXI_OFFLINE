@@ -332,7 +332,10 @@ pub fn table() -> Result<&'static [Spawn], String> {
 
 /// Quest monster `id`, if it is one.
 pub fn spawn(id: u32) -> Option<&'static Spawn> {
-    table().ok()?.iter().find(|s| s.id == id)
+    static INDEX: OnceLock<std::collections::HashMap<u32, usize>> = OnceLock::new();
+    let table = table().ok()?;
+    let index = INDEX.get_or_init(|| table.iter().enumerate().map(|(i, s)| (s.id, i)).collect());
+    index.get(&id).map(|&i| &table[i])
 }
 
 /// The quest monsters of area `zone`.
@@ -442,7 +445,9 @@ mod tests {
         // Never a field spawn: the released field table stays as it was.
         assert!(crate::field_spawns::spawn(s.id).is_none());
         assert_eq!(zone_spawns(82).count(), 2);
-        assert_eq!(zone_spawns(81).count(), 0);
+        // East Ronfaure [S]: only its three Goblin Patrolmen's pets.
+        assert_eq!(zone_spawns(81).count(), 3);
+        assert!(zone_spawns(81).all(|s| s.caller == Caller::Pet));
         let enemy = crate::enemies::builtin().unwrap().actor(s.id).unwrap();
         assert_eq!(enemy.level, 65);
         assert_eq!(

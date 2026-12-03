@@ -171,6 +171,9 @@ impl Authority {
             return Ok(());
         }
         let mut added: Vec<crate::area::Actor> = Vec::new();
+        // The pets no floor beside their masters bears: left out of this
+        // area (they would stop every other pet's join).
+        let mut unplaced: Vec<u32> = Vec::new();
         for s in called {
             // re916: a fished monster stands on the nearest owned floor
             // that bears it near the spot before the angler.
@@ -207,10 +210,14 @@ impl Authority {
                 _ => None,
             }
             .unwrap_or(s.at);
-            let g = state
-                .collision
-                .ground(Vec2::new(at.x, at.z), at.y + 2.)
-                .ok_or("Quest monster spot has no owned floor")?;
+            let pet = s.caller == crate::quest_spawns::Caller::Pet;
+            let Some(g) = state.collision.ground(Vec2::new(at.x, at.z), at.y + 2.) else {
+                if pet {
+                    unplaced.push(s.id);
+                    continue;
+                }
+                return Err("Quest monster spot has no owned floor".into());
+            };
             let mut actor = s.actor(Vec3::new(at.x, g.height, at.z));
             // re842: an instance battle's monster on uneven owned floor
             // stands at the nearest spot that bears its body
@@ -246,10 +253,25 @@ impl Authority {
                         ..actor.clone()
                     });
                 }
-                actor.home = stand_near(&state.collision, &actor, &others)
-                    .ok_or("Quest monster spot has no owned floor")?;
+                match stand_near(&state.collision, &actor, &others) {
+                    Some(home) => actor.home = home,
+                    None if pet => {
+                        unplaced.push(s.id);
+                        continue;
+                    }
+                    None => return Err("Quest monster spot has no owned floor".into()),
+                }
             }
             added.push(actor);
+        }
+        if !unplaced.is_empty() {
+            let state = self.state.as_mut();
+            for id in unplaced {
+                state.monster_pets.unplace(id);
+            }
+            if added.is_empty() {
+                return Ok(());
+            }
         }
         let after = area.extend_actors(added.clone())?;
         self.regrow(&area, after)?;

@@ -84,10 +84,11 @@ pub(super) fn up(state: &State, id: u32) -> bool {
 }
 
 /// Whether called pet `id` joins the area unseen: its master stands in
-/// the area and it is not up.
+/// the area, it is not up and its join found floor.
 pub(super) fn reserve(state: &State, id: u32) -> bool {
     crate::monster_pets::called(id)
         && !up(state, id)
+        && !state.monster_pets.unplaced(id)
         && crate::monster_pets::master_of(id)
             .is_some_and(|m| state.area.as_ref().is_some_and(|a| a.actor(m).is_some()))
 }
@@ -180,6 +181,21 @@ fn call(state: &mut State, master: u32, pet: u32, now: u64) {
     }
 }
 
+/// Whether master `id`'s HP lets its call rule call (a dragoon's Call
+/// Wyvern at half its HP or below): its fight's HP percent, rounded up.
+fn hp_allows(state: &State, id: u32) -> bool {
+    let Some(call) = crate::monster_pets::call_of(id) else {
+        return false;
+    };
+    if call.hp.is_none() {
+        return true;
+    }
+    state.round_for_actor(id).is_some_and(|r| {
+        let max = u32::from(r.max_hp().max(1));
+        call.allows((u32::from(r.enemy_hp) * 100).div_ceil(max).min(100) as u8)
+    })
+}
+
 /// The masters' calls: a master fighting the character calls when its
 /// rule is due; out of its fight, its call ends and its pets leave; a pet
 /// whose master's content closed leaves at once.
@@ -199,7 +215,10 @@ fn calls(state: &mut State) -> Result<(), String> {
     for master in masters {
         if standing(state, master) && fighting(state, master) {
             state.monster_pets.fights(master, now);
-            if state.health.hp > 0 && state.monster_pets.due(master, now) {
+            if state.health.hp > 0
+                && state.monster_pets.due(master, now)
+                && hp_allows(state, master)
+            {
                 let pet = crate::monster_pets::pets_of(master)
                     .map(|(p, _)| p)
                     .find(|p| !up(state, *p) && body_ready(state, *p));
@@ -294,8 +313,9 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
 impl Authority {
     /// The called pets of the masters standing in this area join it unseen
     /// once nothing fights (after an arrival, a master's call, and again
-    /// after a save sent them away). A join that fails (no floor bears a
-    /// body) is not tried again in this area.
+    /// after a save sent them away). A pet no floor beside its master
+    /// bears stays out of the area; a join that fails otherwise is not
+    /// tried again in this area.
     pub(super) fn settle_pets(&mut self) {
         let state = self.state.as_ref();
         let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {

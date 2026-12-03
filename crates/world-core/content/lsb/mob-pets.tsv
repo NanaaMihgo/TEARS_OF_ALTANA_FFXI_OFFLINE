@@ -21,13 +21,23 @@ FFXI_MOB_PETS 2
 # (its Caretaker, the next id: every 15 seconds of its fight while the
 # Caretaker is not up, five in all, gone as the Detector disengages or
 # despawns) and sql/bcnm_battlefield.sql (the Ark Angels' pets are no
-# condition of their battlefield's win).
+# condition of their battlefield's win); for the field masters also
+# sql/mob_spell_lists.sql and sql/spell_list.sql (a summoner's summoning
+# spells), sql/zone_settings.sql (zone names) and, as a behaviour reference,
+# src/map/ai/controllers/mob_controller.cpp (a summoner casts its summoning
+# spell while it has no pet, its magic cool-down 70 seconds apart:
+# mobutils.cpp) and the masters' scripts (a dragoon calls its wyvern only
+# through scripts/mixins/job_special.lua: Call Wyvern once, at 40 to 60
+# percent of its HP, 2 seconds into its fight at the earliest).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
 # data (no code); see NOTICE and docs/research/provenance.md.
 # Modified: only the masters whose pets the engine carries (Limbus's
 # sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
 # Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
-# Ve'Lugannon Palace's Detectors); the pet's id written out (the master's
+# Ve'Lugannon Palace's Detectors; and, in the generated block at the end,
+# the field masters the engine places, scripts/field-pets.py: a field
+# master whose pet LandSandBoat never calls, whose pet is a field spawn
+# already or has no rig is left out); the pet's id written out (the master's
 # id plus the offset); the master's main job written as the fate it gives
 # its pet (summoner: falls, any other: stays; a Detector's Caretaker,
 # despawned with it: falls); the scripts' and skills' calls written as call
@@ -40,13 +50,20 @@ FFXI_MOB_PETS 2
 #           (it fights on; out of its fight while its master is down, it
 #           leaves without a fall).
 #   call    - (the master's content calls the pet: a Limbus sector's fight
-#           rules) or FIRST/AGAIN[xMOST]: the master calls a pet FIRST
+#           rules) or FIRST/AGAIN[xMOST][@HPP]: the master calls a pet FIRST
 #           seconds into its fight with the character (0: as it engages),
 #           then AGAIN seconds after its last call (-: never again) while
-#           one of its pets is not up, at most MOST times a fight; each
-#           call stands the master's first pet (table order) that is not
-#           up. Every row of one master has one call. A called pet is a
-#           quest monster (content/lsb/quest-spawns.tsv, caller pet).
+#           one of its pets is not up, at most MOST times a fight, and only
+#           while its HP is at or below HPP percent; each call stands the
+#           master's first pet (table order) that is not up. Every row of
+#           one master has one call. A called pet is a quest monster
+#           (content/lsb/quest-spawns.tsv, caller pet).
+# The field masters' calls by main job (ENGINE-AUTHORED timings after
+# LandSandBoat's behaviour): beastmaster 0/70 (Call Beast as it engages,
+# again 70 seconds after while its pet is not up), summoner 0/70 (its
+# summoning spell likewise; its pet falls with it), dragoon 2/-@50 (Call
+# Wyvern once a fight, at half its HP or below: LandSandBoat's 40 to 60
+# percent, taken at its middle).
 # Temenos Northern Tower: Telchines Dragoon (DRG) and its wyvern; Kindred
 # Summoner (SMN) and Cryptonberry Designators (SMN) and their elementals.
 01025016	01025017	stays	-
@@ -145,3 +162,797 @@ FFXI_MOB_PETS 2
 010b1161	010b1162	falls	15/15x5
 010b1163	010b1164	falls	15/15x5
 010b1165	010b1166	falls	15/15x5
+# BEGIN field-pets (scripts/field-pets.py writes this block; do not edit it by hand)
+# Bibiki Bay (4).
+01004092	01004093	stays	0/70
+01004097	01004098	stays	0/70
+010040b1	010040b2	stays	0/70
+010040c5	010040c6	stays	0/70
+# Uleguerand Range (5).
+01005090	01005091	falls	0/70
+01005095	01005096	falls	0/70
+010050bb	010050bc	falls	0/70
+010050c3	010050c4	falls	0/70
+010050e5	010050e6	falls	0/70
+01005107	01005108	falls	0/70
+# Attohwa Chasm (7).
+01007010	01007011	stays	0/70
+01007026	01007027	stays	0/70
+01007045	01007046	stays	0/70
+0100705c	0100705d	stays	0/70
+0100706d	0100706e	stays	0/70
+# PsoXja (9).
+01009027	01009028	falls	0/70
+0100902a	0100902b	falls	0/70
+01009035	01009036	falls	0/70
+0100905e	0100905f	stays	0/70
+01009064	01009065	stays	0/70
+0100906a	0100906b	stays	0/70
+0100907e	0100907f	falls	0/70
+0100908f	01009090	falls	0/70
+0100909b	0100909c	falls	0/70
+010090ad	010090ae	falls	0/70
+010090c1	010090c2	falls	0/70
+# Oldton Movalpolos (11).
+0100b00a	0100b00b	stays	0/70
+0100b021	0100b022	stays	0/70
+0100b026	0100b027	stays	0/70
+0100b034	0100b035	stays	0/70
+0100b043	0100b044	stays	0/70
+0100b05e	0100b05f	stays	0/70
+0100b081	0100b082	stays	0/70
+0100b09f	0100b0a0	stays	0/70
+# Newton Movalpolos (12).
+0100c00d	0100c00e	stays	0/70
+0100c01c	0100c01d	stays	0/70
+0100c02f	0100c030	stays	0/70
+0100c046	0100c047	stays	0/70
+0100c04c	0100c04d	stays	0/70
+0100c05b	0100c05c	stays	0/70
+0100c06b	0100c06c	stays	0/70
+0100c070	0100c071	stays	0/70
+0100c07c	0100c07d	stays	0/70
+0100c09b	0100c09c	stays	0/70
+0100c0a0	0100c0a1	stays	0/70
+0100c0ac	0100c0ad	stays	0/70
+# Lufaise Meadows (24).
+010180c0	010180c4	stays	0/70
+010180cf	010180d3	stays	0/70
+# Misareaux Coast (25).
+0101906f	01019075	stays	0/70
+0101907c	01019081	stays	0/70
+01019092	01019094	stays	0/70
+0101909a	010190a0	stays	0/70
+010190a7	010190ad	stays	0/70
+# AlTaieu (33).
+01021015	01021018	stays	0/70
+01021022	01021025	falls	0/70
+01021059	01021063	stays	0/70
+0102105b	01021062	falls	0/70
+01021090	01021093	stays	0/70
+01021091	01021092	falls	0/70
+010210cc	010210d1	falls	0/70
+010210e1	010210e6	stays	0/70
+0102111a	0102111b	stays	0/70
+01021148	01021149	falls	0/70
+01021154	01021155	stays	0/70
+0102117a	0102117b	falls	0/70
+# Grand Palace of HuXzoi (34).
+01022058	01022059	falls	0/70
+0102206a	0102206e	stays	0/70
+01022089	0102208a	falls	0/70
+01022091	01022093	stays	0/70
+01022092	01022094	falls	0/70
+010220a4	010220a7	stays	0/70
+01022100	01022101	falls	0/70
+01022139	0102213b	falls	0/70
+0102213a	0102213c	falls	0/70
+01022149	0102214c	stays	0/70
+# The Garden of RuHmet (35).
+0102301e	0102301f	stays	0/70
+01023021	01023022	falls	0/70
+01023048	01023049	falls	0/70
+01023051	01023052	stays	0/70
+010230cb	010230cc	stays	0/70
+010230d3	010230d4	falls	0/70
+# Dynamis-Valkurm (39).
+010270ee	010270ef	stays	0/70
+010270f2	010270f3	stays	2/-@50
+010270f6	010270f7	falls	0/70
+0102711a	0102711b	stays	2/-@50
+0102711e	0102711f	falls	0/70
+01027128	01027129	stays	0/70
+01027132	01027133	stays	2/-@50
+01027141	01027142	stays	0/70
+0102720e	0102720f	stays	0/70
+0102722d	0102722e	falls	0/70
+01027259	0102725a	stays	0/70
+0102725f	01027260	stays	2/-@50
+# Dynamis-Buburimu (40).
+01028002	01028003	stays	0/70
+01028004	01028005	stays	0/70
+01028018	01028019	stays	2/-@50
+01028039	0102803a	stays	2/-@50
+01028198	01028199	stays	0/70
+0102819d	0102819e	stays	2/-@50
+# Dynamis-Qufim (41).
+01029006	01029007	stays	2/-@50
+01029010	01029011	falls	0/70
+01029018	01029019	stays	0/70
+0102902e	0102902f	falls	0/70
+01029038	01029039	stays	2/-@50
+01029042	01029043	stays	0/70
+0102904b	0102904c	stays	2/-@50
+01029056	01029057	falls	0/70
+01029060	01029061	stays	2/-@50
+01029073	01029074	stays	0/70
+01029143	01029144	stays	2/-@50
+0102914e	0102914f	falls	0/70
+01029156	01029157	stays	0/70
+0102915f	01029160	stays	0/70
+01029175	01029176	stays	0/70
+0102917e	0102917f	stays	2/-@50
+# Dynamis-Tavnazia (42).
+0102a067	0102a068	stays	0/70
+0102a077	0102a078	falls	0/70
+0102a07e	0102a07f	stays	2/-@50
+# Bhaflau Thickets (52).
+010340c5	010340c6	stays	0/70
+010340e3	010340e4	stays	0/70
+010340e5	010340e6	stays	0/70
+# Arrapago Reef (54).
+0103601b	0103601c	falls	0/70
+01036076	01036077	falls	0/70
+010360ec	010360ed	falls	0/70
+# East Ronfaure [S] (81).
+01051067	01051068	stays	0/70
+01051070	01051071	stays	0/70
+01051091	01051092	stays	0/70
+# Vunkerl Inlet [S] (83).
+01053048	01053049	stays	0/70
+01053050	01053051	stays	0/70
+01053056	01053057	stays	0/70
+# North Gustaberg [S] (88).
+010580e9	010580ea	stays	0/70
+01058100	01058101	stays	0/70
+# Pashhow Marshlands [S] (90).
+0105a016	0105a017	stays	0/70
+0105a03e	0105a040	stays	0/70
+# Rolanberry Fields [S] (91).
+0105b04c	0105b04e	stays	0/70
+0105b062	0105b065	stays	0/70
+0105b0ef	0105b0f0	stays	0/70
+# West Sarutabaruta [S] (95).
+0105f05f	0105f060	stays	0/70
+0105f094	0105f095	stays	0/70
+0105f098	0105f099	stays	0/70
+0105f0f3	0105f0f4	stays	0/70
+0105f123	0105f124	falls	0/70
+0105f129	0105f12a	falls	0/70
+0105f12e	0105f12f	falls	0/70
+0105f135	0105f136	falls	0/70
+# Sauromugue Champaign [S] (98).
+01062074	01062075	stays	0/70
+01062095	01062096	stays	0/70
+010620f4	010620f5	stays	0/70
+010620fd	010620fe	stays	0/70
+# Batallia Downs (105).
+01069030	01069031	stays	0/70
+01069055	01069056	stays	0/70
+010690d7	010690d8	stays	0/70
+01069148	01069149	stays	0/70
+01069181	01069182	stays	0/70
+# Rolanberry Fields (110).
+0106e06b	0106e06c	stays	0/70
+0106e0c6	0106e0c7	stays	0/70
+0106e0eb	0106e0ec	stays	0/70
+0106e142	0106e143	stays	0/70
+0106e169	0106e16a	stays	0/70
+0106e1c0	0106e1c1	stays	0/70
+# Beaucedine Glacier (111).
+0106f00a	0106f00b	stays	0/70
+0106f013	0106f014	stays	0/70
+0106f01f	0106f020	stays	0/70
+0106f027	0106f028	stays	0/70
+0106f02f	0106f030	stays	0/70
+0106f036	0106f037	stays	0/70
+0106f065	0106f066	stays	0/70
+0106f074	0106f075	stays	0/70
+0106f07f	0106f080	stays	0/70
+0106f091	0106f092	stays	0/70
+0106f098	0106f099	stays	0/70
+0106f09f	0106f0a0	stays	0/70
+0106f0a6	0106f0a7	stays	0/70
+0106f0ae	0106f0af	stays	0/70
+0106f0b8	0106f0b9	stays	0/70
+0106f0c7	0106f0c8	stays	0/70
+0106f0d1	0106f0d2	stays	0/70
+0106f0db	0106f0dc	stays	0/70
+0106f0e1	0106f0e2	stays	0/70
+0106f0e6	0106f0e7	stays	0/70
+0106f0ec	0106f0ed	stays	0/70
+0106f0f7	0106f0f8	stays	0/70
+# Xarcabard (112).
+01070061	01070062	stays	0/70
+01070066	01070067	stays	0/70
+0107006e	0107006f	stays	0/70
+01070073	01070074	stays	0/70
+0107007b	0107007c	stays	0/70
+01070081	01070082	stays	0/70
+01070086	01070087	stays	0/70
+0107008c	0107008d	stays	0/70
+010700bb	010700bc	falls	0/70
+010700bf	010700c0	falls	0/70
+# Cape Teriggan (113).
+01071013	01071014	stays	0/70
+0107101b	0107101c	stays	0/70
+01071032	01071033	stays	0/70
+01071051	01071052	stays	0/70
+0107105c	0107105d	stays	0/70
+010710e2	010710e3	stays	0/70
+010710e8	010710e9	stays	0/70
+010710f0	010710f1	stays	0/70
+0107110f	01071110	stays	0/70
+0107111c	0107111d	stays	0/70
+01071120	01071121	stays	0/70
+# Eastern Altepa Desert (114).
+01072127	01072128	stays	0/70
+01072129	0107212a	stays	0/70
+01072131	01072132	stays	0/70
+01072142	01072143	stays	0/70
+01072152	01072153	stays	0/70
+# Tahrongi Canyon (117).
+010750f7	010750f8	falls	0/70
+0107516a	0107516b	falls	0/70
+010751a7	010751a8	falls	0/70
+010751a9	010751aa	falls	0/70
+# Meriphataud Mountains (119).
+01077076	01077077	falls	0/70
+01077096	01077097	falls	0/70
+010770eb	010770ec	falls	0/70
+0107710e	0107710f	falls	0/70
+# Sauromugue Champaign (120).
+0107801f	01078020	falls	0/70
+01078064	01078065	falls	0/70
+0107806d	0107806e	falls	0/70
+010780a3	010780a4	stays	0/70
+010780ae	010780af	stays	0/70
+010780c6	010780c7	falls	0/70
+010780e7	010780e8	falls	0/70
+010780ef	010780f0	falls	0/70
+01078109	0107810a	stays	0/70
+01078134	01078135	stays	0/70
+0107813e	0107813f	stays	0/70
+01078154	01078155	stays	0/70
+# The Sanctuary of ZiTah (121).
+010790af	010790b0	stays	0/70
+010790b6	010790b7	stays	0/70
+010790cb	010790cc	stays	0/70
+010790d3	010790d4	stays	0/70
+010790db	010790dc	stays	0/70
+010790ec	010790ed	stays	0/70
+# Yhoator Jungle (124).
+0107c016	0107c017	stays	0/70
+0107c024	0107c025	stays	0/70
+0107c059	0107c05a	stays	0/70
+0107c05b	0107c05c	stays	0/70
+0107c05f	0107c060	stays	0/70
+0107c061	0107c062	stays	0/70
+0107c07a	0107c07b	stays	0/70
+# Qufim Island (126).
+0107e01f	0107e020	stays	0/70
+0107e024	0107e025	stays	0/70
+0107e042	0107e043	stays	0/70
+0107e047	0107e048	stays	0/70
+0107e059	0107e05a	stays	0/70
+0107e06b	0107e06c	stays	0/70
+0107e08d	0107e08e	stays	0/70
+0107e0ba	0107e0bb	stays	0/70
+0107e0d1	0107e0d2	stays	0/70
+0107e0d6	0107e0d7	stays	0/70
+0107e0f0	0107e0f1	stays	0/70
+0107e0f5	0107e0f6	stays	0/70
+0107e108	0107e109	stays	0/70
+# Dynamis-Beaucedine (134).
+0108601f	01086020	stays	2/-@50
+0108602c	0108602d	falls	0/70
+01086042	01086043	falls	0/70
+0108604d	0108604e	stays	2/-@50
+01086077	01086078	falls	0/70
+01086091	01086092	stays	2/-@50
+01086097	01086098	falls	0/70
+0108609f	010860a0	stays	0/70
+010860ac	010860ad	falls	0/70
+010860b7	010860b8	stays	0/70
+010860bf	010860c0	stays	2/-@50
+010860d3	010860d4	stays	0/70
+010860e1	010860e2	stays	2/-@50
+010860eb	010860ec	falls	0/70
+010860f6	010860f7	stays	0/70
+010860fb	010860fc	stays	2/-@50
+01086109	0108610a	falls	0/70
+01086116	01086117	stays	0/70
+0108612f	01086130	stays	2/-@50
+01086146	01086147	stays	0/70
+01086151	01086152	stays	0/70
+01086153	01086154	stays	2/-@50
+01086163	01086164	stays	2/-@50
+01086165	01086166	stays	0/70
+01086176	01086177	stays	2/-@50
+# Dynamis-Xarcabard (135).
+0108702b	0108702c	stays	0/70
+01087038	01087039	stays	2/-@50
+0108703a	0108703b	stays	2/-@50
+01087078	01087079	stays	0/70
+010870ca	010870cb	stays	0/70
+010870d4	010870d5	stays	0/70
+010870f2	010870f3	stays	2/-@50
+010870fc	010870fd	stays	2/-@50
+01087114	01087115	falls	0/70
+0108713d	0108713e	falls	0/70
+01087145	01087146	falls	0/70
+0108718c	0108718d	stays	2/-@50
+0108718e	0108718f	falls	0/70
+010871a7	010871a8	stays	0/70
+010871ca	010871cb	stays	0/70
+010871cf	010871d0	stays	2/-@50
+010871d3	010871d4	stays	2/-@50
+010871d5	010871d6	falls	0/70
+010871dd	010871de	stays	2/-@50
+010871ee	010871ef	stays	0/70
+01087205	01087206	stays	2/-@50
+01087207	01087208	falls	0/70
+0108720b	0108720c	stays	2/-@50
+0108720d	0108720e	falls	0/70
+01087216	01087217	stays	2/-@50
+0108721a	0108721b	falls	0/70
+0108721c	0108721d	falls	0/70
+0108722e	0108722f	stays	0/70
+01087230	01087231	stays	0/70
+01087238	01087239	stays	2/-@50
+01087247	01087248	stays	0/70
+0108724e	0108724f	stays	2/-@50
+# Beaucedine Glacier [S] (136).
+01088042	01088043	stays	0/70
+01088044	01088045	stays	0/70
+0108804a	0108804b	stays	0/70
+01088055	01088056	stays	0/70
+0108805a	0108805b	stays	0/70
+01088060	01088061	stays	0/70
+01088069	0108806a	stays	0/70
+# Xarcabard [S] (137).
+0108900d	0108900e	stays	0/70
+01089014	01089015	stays	0/70
+01089016	01089017	stays	0/70
+0108901c	0108901d	stays	0/70
+01089022	01089023	stays	0/70
+0108903b	0108903c	stays	0/70
+01089046	01089047	falls	0/70
+0108904f	01089050	falls	0/70
+01089057	01089058	falls	0/70
+0108905c	0108905d	falls	0/70
+01089074	01089075	falls	0/70
+01089080	01089081	falls	0/70
+01089084	01089085	falls	0/70
+01089088	01089089	falls	0/70
+01089090	01089091	falls	0/70
+# Castle Zvahl Baileys [S] (138).
+0108a009	0108a00a	falls	0/70
+0108a015	0108a016	falls	0/70
+0108a020	0108a021	falls	0/70
+0108a03c	0108a03d	falls	0/70
+0108a040	0108a041	falls	0/70
+0108a088	0108a089	falls	0/70
+0108a092	0108a093	falls	0/70
+0108a09c	0108a09d	falls	0/70
+0108a0a1	0108a0a2	falls	0/70
+0108a0a6	0108a0a7	falls	0/70
+0108a0ab	0108a0ac	falls	0/70
+0108a0da	0108a0db	falls	0/70
+0108a0e1	0108a0e2	falls	0/70
+# Giddeus (145).
+01091094	01091095	falls	0/70
+01091098	01091099	falls	0/70
+0109109d	0109109e	falls	0/70
+010910a6	010910a7	falls	0/70
+010910aa	010910ab	falls	0/70
+010910af	010910b0	falls	0/70
+010910b3	010910b4	falls	0/70
+010910bb	010910bc	falls	0/70
+010910c5	010910c6	falls	0/70
+010910c9	010910ca	falls	0/70
+010910e4	010910e5	falls	0/70
+010910ea	010910eb	falls	0/70
+010910ee	010910ef	falls	0/70
+010910f4	010910f5	falls	0/70
+010910f8	010910f9	falls	0/70
+010910fe	010910ff	falls	0/70
+01091102	01091103	falls	0/70
+01091108	01091109	falls	0/70
+0109110c	0109110d	falls	0/70
+01091111	01091112	falls	0/70
+01091118	01091119	falls	0/70
+0109111c	0109111d	falls	0/70
+01091120	01091121	falls	0/70
+01091126	01091127	falls	0/70
+0109112a	0109112b	falls	0/70
+01091130	01091131	falls	0/70
+01091137	01091138	falls	0/70
+0109113d	0109113e	falls	0/70
+01091141	01091142	falls	0/70
+01091145	01091146	falls	0/70
+0109114d	0109114e	falls	0/70
+01091153	01091154	falls	0/70
+0109115a	0109115b	falls	0/70
+01091162	01091163	falls	0/70
+0109116a	0109116b	falls	0/70
+01091170	01091171	falls	0/70
+01091179	0109117a	falls	0/70
+0109117c	0109117d	falls	0/70
+01091182	01091183	falls	0/70
+01091186	01091187	falls	0/70
+# Davoi (149).
+01095041	01095042	stays	2/-@50
+# Castle Oztroja (151).
+0109702f	01097030	falls	0/70
+01097037	01097038	falls	0/70
+01097040	01097041	falls	0/70
+01097054	01097055	falls	0/70
+01097077	01097078	falls	0/70
+01097085	01097086	falls	0/70
+0109708d	0109708e	falls	0/70
+0109709c	0109709d	falls	0/70
+010970a0	010970a1	falls	0/70
+010970ab	010970ac	falls	0/70
+010970af	010970b0	falls	0/70
+010970b9	010970ba	falls	0/70
+010970c4	010970c5	falls	0/70
+010970cb	010970cc	falls	0/70
+010970d6	010970d7	falls	0/70
+010970da	010970db	falls	0/70
+010970de	010970df	falls	0/70
+010970f6	010970f7	falls	0/70
+010970fa	010970fb	falls	0/70
+01097100	01097101	falls	0/70
+01097108	01097109	falls	0/70
+0109710f	01097110	falls	0/70
+0109711d	0109711e	falls	0/70
+01097126	01097127	falls	0/70
+01097129	0109712a	falls	0/70
+0109713a	0109713b	falls	0/70
+# Castle Zvahl Keep [S] (155).
+0109b080	0109b081	falls	0/70
+0109b08a	0109b08b	falls	0/70
+0109b096	0109b097	falls	0/70
+0109b0a0	0109b0a1	falls	0/70
+0109b0a2	0109b0a3	falls	0/70
+0109b0ab	0109b0ac	falls	0/70
+0109b0b2	0109b0b3	falls	0/70
+0109b0b5	0109b0b6	falls	0/70
+0109b0be	0109b0bf	falls	0/70
+# Middle Delkfutts Tower (157).
+0109d006	0109d007	stays	0/70
+0109d00b	0109d00c	stays	0/70
+0109d010	0109d011	stays	0/70
+0109d015	0109d016	stays	0/70
+0109d01c	0109d01d	stays	0/70
+0109d021	0109d022	stays	0/70
+0109d027	0109d028	stays	0/70
+0109d02a	0109d02b	stays	0/70
+0109d02f	0109d030	stays	0/70
+0109d043	0109d044	stays	0/70
+0109d048	0109d049	stays	0/70
+0109d04f	0109d050	stays	0/70
+0109d054	0109d055	stays	0/70
+0109d05b	0109d05c	stays	0/70
+0109d061	0109d062	stays	0/70
+0109d066	0109d067	stays	0/70
+0109d06b	0109d06c	stays	0/70
+0109d070	0109d071	stays	0/70
+0109d075	0109d076	stays	0/70
+0109d07a	0109d07b	stays	0/70
+0109d084	0109d085	stays	0/70
+0109d087	0109d088	stays	0/70
+0109d08c	0109d08d	stays	0/70
+0109d091	0109d092	stays	0/70
+0109d098	0109d099	stays	0/70
+0109d09d	0109d09e	stays	0/70
+0109d0a2	0109d0a3	stays	0/70
+0109d0a7	0109d0a8	stays	0/70
+0109d0ac	0109d0ad	stays	0/70
+0109d0b1	0109d0b2	stays	0/70
+0109d0b8	0109d0b9	stays	0/70
+0109d0bd	0109d0be	stays	0/70
+0109d0c7	0109d0c8	stays	0/70
+0109d0cc	0109d0cd	stays	0/70
+0109d0d3	0109d0d4	stays	0/70
+0109d0d8	0109d0d9	stays	0/70
+0109d0e1	0109d0e2	stays	0/70
+0109d0e6	0109d0e7	stays	0/70
+0109d0ef	0109d0f0	stays	0/70
+0109d0f1	0109d0f2	stays	0/70
+0109d0f7	0109d0f8	stays	0/70
+0109d0fc	0109d0fd	stays	0/70
+0109d103	0109d104	stays	0/70
+0109d108	0109d109	stays	0/70
+0109d10f	0109d110	stays	0/70
+0109d114	0109d115	stays	0/70
+0109d135	0109d136	stays	0/70
+0109d13a	0109d13b	stays	0/70
+0109d13f	0109d140	stays	0/70
+0109d144	0109d145	stays	0/70
+0109d147	0109d148	stays	0/70
+0109d14c	0109d14d	stays	0/70
+# Upper Delkfutts Tower (158).
+0109e001	0109e002	stays	0/70
+0109e004	0109e005	stays	0/70
+0109e009	0109e00a	stays	0/70
+0109e010	0109e011	stays	0/70
+0109e017	0109e018	stays	0/70
+0109e01e	0109e01f	stays	0/70
+0109e027	0109e028	stays	0/70
+0109e02a	0109e02b	stays	0/70
+0109e032	0109e033	stays	0/70
+0109e037	0109e038	stays	0/70
+0109e047	0109e048	stays	0/70
+0109e04c	0109e04d	stays	0/70
+0109e051	0109e052	stays	0/70
+0109e056	0109e057	stays	0/70
+0109e06c	0109e06d	stays	0/70
+0109e071	0109e072	stays	0/70
+0109e076	0109e077	stays	0/70
+0109e07b	0109e07c	stays	0/70
+# Temple of Uggalepih (159).
+0109f019	0109f01a	falls	0/70
+0109f023	0109f024	falls	0/70
+0109f030	0109f031	falls	0/70
+0109f03f	0109f040	falls	0/70
+0109f048	0109f049	falls	0/70
+0109f04c	0109f04d	falls	0/70
+0109f04f	0109f050	falls	0/70
+0109f052	0109f053	falls	0/70
+0109f05a	0109f05b	falls	0/70
+0109f06d	0109f06e	falls	0/70
+0109f074	0109f075	falls	0/70
+0109f079	0109f07a	falls	0/70
+0109f080	0109f081	falls	0/70
+0109f083	0109f084	falls	0/70
+0109f091	0109f092	falls	0/70
+0109f09a	0109f09b	falls	0/70
+0109f0a1	0109f0a2	falls	0/70
+0109f0a3	0109f0a4	falls	0/70
+0109f0b0	0109f0b1	falls	0/70
+0109f0b3	0109f0b4	falls	0/70
+0109f0b6	0109f0b7	falls	0/70
+0109f0b8	0109f0b9	falls	0/70
+0109f0c1	0109f0c2	falls	0/70
+0109f0c3	0109f0c4	falls	0/70
+0109f0c8	0109f0c9	falls	0/70
+0109f0cb	0109f0cc	falls	0/70
+0109f0d3	0109f0d4	falls	0/70
+0109f0da	0109f0db	falls	0/70
+0109f0e3	0109f0e4	falls	0/70
+0109f0f1	0109f0f2	falls	0/70
+0109f0fb	0109f0fc	falls	0/70
+0109f0ff	0109f100	falls	0/70
+0109f106	0109f107	falls	0/70
+0109f11f	0109f120	falls	0/70
+0109f125	0109f126	falls	0/70
+0109f12a	0109f12b	falls	0/70
+0109f138	0109f139	falls	0/70
+0109f141	0109f142	falls	0/70
+# Den of Rancor (160).
+010a0053	010a0054	falls	0/70
+010a0093	010a0094	falls	0/70
+010a00d5	010a00d6	falls	0/70
+010a00e2	010a00e3	falls	0/70
+010a00f4	010a00f5	falls	0/70
+010a00f6	010a00f7	falls	0/70
+010a0119	010a011a	falls	0/70
+010a011d	010a011e	falls	0/70
+010a0153	010a0154	falls	0/70
+010a015c	010a015d	falls	0/70
+010a0168	010a0169	falls	0/70
+010a0181	010a0182	falls	0/70
+010a0185	010a0186	falls	0/70
+010a0195	010a0196	falls	0/70
+010a0199	010a019a	falls	0/70
+010a019b	010a019c	falls	0/70
+# Castle Zvahl Baileys (161).
+010a1036	010a1037	stays	0/70
+010a103f	010a1040	stays	0/70
+010a1049	010a104a	falls	0/70
+010a104d	010a104e	falls	0/70
+010a1050	010a1051	stays	0/70
+010a1059	010a105a	stays	0/70
+010a1067	010a1068	stays	0/70
+010a10a5	010a10a6	falls	0/70
+010a10af	010a10b0	falls	0/70
+010a10b4	010a10b5	falls	0/70
+010a10b9	010a10ba	falls	0/70
+010a10be	010a10bf	falls	0/70
+010a10c3	010a10c4	falls	0/70
+010a10ca	010a10cb	falls	0/70
+010a10cf	010a10d0	falls	0/70
+010a10d4	010a10d5	falls	0/70
+010a10d8	010a10d9	falls	0/70
+010a10df	010a10e0	falls	0/70
+010a10e3	010a10e4	falls	0/70
+010a10ef	010a10f0	falls	0/70
+010a10f4	010a10f5	falls	0/70
+010a10f9	010a10fa	falls	0/70
+010a1112	010a1113	falls	0/70
+010a1117	010a1118	falls	0/70
+010a111c	010a111d	falls	0/70
+010a1122	010a1123	falls	0/70
+# Castle Zvahl Keep (162).
+010a2009	010a200a	falls	0/70
+010a200d	010a200e	stays	0/70
+010a2012	010a2013	stays	0/70
+010a2017	010a2018	stays	0/70
+010a201c	010a201d	stays	0/70
+010a20c0	010a20c1	falls	0/70
+010a20c6	010a20c7	falls	0/70
+010a20cd	010a20ce	falls	0/70
+010a20cf	010a20d0	falls	0/70
+010a20e0	010a20e1	falls	0/70
+010a20e5	010a20e6	falls	0/70
+010a20ed	010a20ee	falls	0/70
+010a20f0	010a20f1	falls	0/70
+# Korroloka Tunnel (173).
+010ad159	010ad15a	stays	0/70
+010ad15f	010ad160	stays	0/70
+010ad164	010ad165	stays	0/70
+010ad169	010ad16a	stays	0/70
+# Kuftal Tunnel (174).
+010ae0e7	010ae0e8	stays	0/70
+010ae0ec	010ae0ed	stays	0/70
+010ae0f4	010ae0f5	stays	0/70
+010ae0fb	010ae0fc	stays	0/70
+010ae104	010ae105	stays	0/70
+# Sea Serpent Grotto (176).
+010b00f4	010b00f5	stays	2/-@50
+010b0194	010b0195	stays	2/-@50
+010b01c0	010b01c1	stays	2/-@50
+# Lower Delkfutts Tower (184).
+010b8004	010b8005	stays	0/70
+010b8009	010b800a	stays	0/70
+010b8012	010b8013	stays	0/70
+010b8017	010b8018	stays	0/70
+010b8037	010b8038	stays	0/70
+010b803c	010b803d	stays	0/70
+010b8048	010b8049	stays	0/70
+010b804d	010b804e	stays	0/70
+010b8055	010b8056	stays	0/70
+010b805a	010b805b	stays	0/70
+010b806d	010b806e	stays	0/70
+010b8072	010b8073	stays	0/70
+010b807a	010b807b	stays	0/70
+010b807f	010b8080	stays	0/70
+010b808e	010b808f	stays	0/70
+010b80a6	010b80a7	stays	0/70
+010b80b6	010b80b7	stays	0/70
+010b80bb	010b80bc	stays	0/70
+010b80ca	010b80cb	stays	0/70
+010b80cf	010b80d0	stays	0/70
+010b80dd	010b80de	stays	0/70
+010b80ea	010b80eb	stays	0/70
+010b80ee	010b80ef	stays	0/70
+# Dynamis-San dOria (185).
+010b900f	010b9010	stays	2/-@50
+010b9012	010b9013	stays	0/70
+010b9014	010b9015	falls	0/70
+010b901e	010b901f	falls	0/70
+010b9022	010b9023	falls	0/70
+010b9026	010b9027	stays	2/-@50
+010b9034	010b9035	stays	0/70
+010b9038	010b9039	stays	2/-@50
+010b9042	010b9043	stays	2/-@50
+010b9049	010b904a	falls	0/70
+010b905a	010b905b	stays	0/70
+010b9060	010b9061	stays	2/-@50
+010b9062	010b9063	falls	0/70
+010b9064	010b9065	stays	0/70
+010b9076	010b9077	stays	0/70
+010b9078	010b9079	stays	2/-@50
+010b9086	010b9087	falls	0/70
+010b90ad	010b90ae	stays	0/70
+010b90b0	010b90b1	stays	2/-@50
+010b90b9	010b90ba	stays	0/70
+010b90bc	010b90bd	stays	2/-@50
+010b90c5	010b90c6	stays	0/70
+010b90cb	010b90cc	stays	2/-@50
+010b90cd	010b90ce	falls	0/70
+010b90d7	010b90d8	falls	0/70
+010b90e3	010b90e4	falls	0/70
+# Dynamis-Bastok (186).
+010ba010	010ba011	stays	2/-@50
+010ba01a	010ba01b	falls	0/70
+010ba021	010ba022	stays	2/-@50
+010ba028	010ba029	stays	2/-@50
+010ba05c	010ba05d	stays	2/-@50
+010ba05e	010ba05f	falls	0/70
+010ba07f	010ba080	stays	2/-@50
+010ba089	010ba08a	falls	0/70
+010ba08b	010ba08c	falls	0/70
+010ba096	010ba097	falls	0/70
+010ba0a7	010ba0a8	stays	2/-@50
+010ba0b1	010ba0b2	stays	2/-@50
+010ba0c8	010ba0c9	falls	0/70
+010ba0db	010ba0dc	stays	2/-@50
+# Dynamis-Windurst (187).
+010bb012	010bb013	stays	0/70
+010bb018	010bb019	stays	2/-@50
+010bb01c	010bb01d	falls	0/70
+010bb023	010bb024	stays	0/70
+010bb030	010bb031	falls	0/70
+010bb03d	010bb03e	stays	2/-@50
+010bb043	010bb044	stays	0/70
+010bb045	010bb046	stays	2/-@50
+010bb047	010bb048	stays	0/70
+010bb058	010bb059	stays	2/-@50
+010bb062	010bb063	stays	2/-@50
+010bb068	010bb069	falls	0/70
+010bb06a	010bb06b	stays	0/70
+010bb076	010bb077	falls	0/70
+010bb07e	010bb07f	falls	0/70
+010bb083	010bb084	falls	0/70
+010bb08e	010bb08f	stays	0/70
+010bb0a4	010bb0a5	stays	0/70
+010bb0a9	010bb0aa	falls	0/70
+010bb0ab	010bb0ac	stays	2/-@50
+010bb0b7	010bb0b8	falls	0/70
+010bb0c0	010bb0c1	stays	2/-@50
+010bb0c7	010bb0c8	stays	0/70
+010bb0d9	010bb0da	stays	0/70
+010bb0ee	010bb0ef	stays	0/70
+010bb0f7	010bb0f8	stays	2/-@50
+010bb107	010bb108	stays	2/-@50
+010bb112	010bb113	falls	0/70
+010bb114	010bb115	falls	0/70
+010bb123	010bb124	falls	0/70
+# Dynamis-Jeuno (188).
+010bc004	010bc005	stays	0/70
+010bc008	010bc009	stays	0/70
+010bc012	010bc013	stays	2/-@50
+010bc044	010bc045	stays	2/-@50
+010bc04d	010bc04e	stays	0/70
+010bc054	010bc055	stays	2/-@50
+010bc065	010bc066	stays	0/70
+010bc069	010bc06a	stays	0/70
+010bc0a2	010bc0a3	stays	2/-@50
+010bc0a4	010bc0a5	stays	0/70
+010bc0ba	010bc0bb	stays	0/70
+010bc0bc	010bc0bd	stays	2/-@50
+010bc0db	010bc0dc	stays	0/70
+# Ordelles Caves (193).
+010c115b	010c115c	stays	0/70
+010c1160	010c1161	stays	0/70
+010c116f	010c1170	stays	0/70
+010c1174	010c1175	stays	0/70
+# Maze of Shakhrami (198).
+010c6194	010c6195	stays	0/70
+010c6199	010c619a	stays	0/70
+010c61ab	010c61ac	stays	0/70
+010c61b0	010c61b1	stays	0/70
+010c61ba	010c61bb	stays	0/70
+# Ifrits Cauldron (205).
+010cd04f	010cd050	stays	0/70
+010cd077	010cd078	stays	0/70
+010cd07c	010cd07d	stays	0/70
+010cd081	010cd082	stays	0/70
+010cd09d	010cd09e	stays	0/70
+010cd0a3	010cd0a4	stays	0/70
+010cd0a8	010cd0a9	stays	0/70
+# Gustav Tunnel (212).
+010d4044	010d4045	stays	0/70
+010d4046	010d4047	stays	0/70
+010d404e	010d404f	stays	0/70
+010d4050	010d4051	stays	0/70
+010d4053	010d4054	stays	0/70
+# Labyrinth of Onzozo (213).
+010d500d	010d500e	stays	0/70
+010d50a8	010d50a9	stays	0/70
+010d50ae	010d50af	stays	0/70
+010d50b3	010d50b4	stays	0/70
+# END field-pets

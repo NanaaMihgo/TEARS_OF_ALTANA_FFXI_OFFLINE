@@ -1013,4 +1013,52 @@ mod tests {
         let pinned = plan.replacen("\nactor", "\nrules 0123456789abcdef\nactor", 1);
         assert!(bake_shop(&pinned, &area).is_err());
     }
+
+    /// Monsters' pets (`world_core::monster_pets`) join their area beside
+    /// their masters: every area with a called pet keeps room for its
+    /// plan's population, all its field spawns and all its quest monsters
+    /// (pets among them) at once, with 16 actors to spare
+    /// (`world_core::area::MAX_ACTORS`; `scripts/field-pets.py` leaves out
+    /// a pet that would pass it).
+    #[test]
+    fn areas_with_called_pets_stay_within_the_actor_bound() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/game-recipe/world");
+        let mut plans = std::collections::BTreeMap::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "area-plan") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let (mut ordinal, mut actors) = (None, 0);
+            for line in text.lines().filter(|l| !l.starts_with('#')) {
+                let f: Vec<&str> = line.split_whitespace().collect();
+                match f.as_slice() {
+                    ["ordinal", n] => ordinal = Some(n.parse::<u16>().unwrap()),
+                    f if f.len() >= 7 => actors += 1,
+                    _ => {}
+                }
+            }
+            assert!(plans.insert(ordinal.unwrap(), actors).is_none());
+        }
+        let mut zones: Vec<u16> = world_core::monster_pets::rows()
+            .iter()
+            .filter(|r| r.call.is_some())
+            .map(|r| ((r.pet >> 12) & 0xfff) as u16)
+            .collect();
+        zones.sort_unstable();
+        zones.dedup();
+        assert!(zones.len() > 60);
+        for zone in zones {
+            let plan = plans
+                .get(&zone)
+                .copied()
+                .unwrap_or_else(|| panic!("{zone}"));
+            let all = plan
+                + world_core::field_spawns::zone_spawns(zone).count()
+                + world_core::quest_spawns::zone_spawns(zone).count();
+            assert!(all + 16 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
+        }
+    }
 }

@@ -56,6 +56,34 @@ line ends with the vertical span of the four poses (`idle_y=...`).
 `monster_models layout <install> <DAT>` lists a file's skeleton, mesh and
 motion records in file order.
 
+## Table generators
+
+`scripts/field-pets.py` writes the field masters' pets: the generated block
+(between `# BEGIN field-pets` and `# END field-pets`) of
+`crates/world-core/content/lsb/mob-pets.tsv`, of
+`crates/world-core/content/lsb/quest-spawns.tsv` and of
+`crates/asset-cache/src/monster_models.tsv`. It reads a LandSandBoat
+checkout at commit a1f2e77d (its `sql/` folder, where `mob_pets.sql`
+still exists, and the masters' scripts under `scripts/zones/`) and this
+repository's field spawns, quest monsters, fishing monsters, monster model
+rows and area plans. It never reads the game install.
+
+```sh
+python3 scripts/field-pets.py --lsb /path/to/landsandboat --out NEW_FOLDER
+python3 scripts/field-pets.py --lsb /path/to/landsandboat --check
+```
+
+`--out` writes the three tables, with only their blocks replaced, and
+`report.txt` (each master left out and why) to a new folder; copy the
+tables into the tree. `--check` exits 1 when a committed block differs from
+what the tool makes. A master is left out when LandSandBoat never calls its
+pet (a summoner with no summoning spell, a dragoon without the
+`job_special` mixin), when its LandSandBoat spawn name is not the engine's
+field spawn of the same id, when its pet is already a field spawn, when no row of
+the monster model table has a rig for the pet's look (probe the look with
+`monster_models probe` and add an `lsb-model:<look>` row, then run it
+again), or when the pet would take its area past the actor bound.
+
 ## Viewer modes
 
 `viewer --help` lists every mode. The main ones:

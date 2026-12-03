@@ -64,7 +64,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   (`world_core::monster_pets`): a summoner's pet falls with it, and the
   others fight on and leave once out of their fight. Masters outside
   Limbus call their pets in their fight by a call rule (Ark Angel MR and
-  GK, Jailer of Justice, Ve'Lugannon Palace's Detectors).
+  GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
+  beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
+  Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
+  Aerns and others).
 - **Party.** Party companions, Trust alter egos (unlocked through the
   original Trust quests and ciphers) and your other characters as
   companions, which you can equip from the Party window. Three alter egos
@@ -663,11 +666,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   six master Aerns; a Limbus pet gone counts for its run without its
   rules, and a reserve pet may be called again when its risen master
   fights. Masters outside Limbus call their pets themselves: the table's
-  `call` column (`FIRST/AGAIN[xMOST]`, from LandSandBoat's scripts and
-  job skills) says how many seconds into the master's fight with the
+  `call` column (`FIRST/AGAIN[xMOST][@HPP]`, from LandSandBoat's scripts
+  and job skills) says how many seconds into the master's fight with the
   character it calls first (0: as it engages), how many seconds after its
-  last call it calls again while one of its pets is not up, and how many
-  calls a fight it makes at most; each call stands its first pet that is
+  last call it calls again while one of its pets is not up, how many
+  calls a fight it makes at most, and at or below what percent of its HP
+  it may call; each call stands its first pet that is
   not up beside it, set on the character. Such a pet is a quest monster
   (`content/lsb/quest-spawns.tsv`, caller `pet`; its look an entity row of
   the monster model table) that joins the area unseen beside its master
@@ -680,7 +684,26 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   one as he engages and one a minute after while one is not up, staying);
   and the 64 Detectors of Ve'Lugannon Palace (each its Caretaker 15
   seconds into its fight, again 15 seconds after the last, five a fight;
-  a Caretaker falls with its Detector, paying nothing). A pet that falls
+  a Caretaker falls with its Detector, paying nothing). The field
+  masters the engine places, a generated block of the table
+  (`scripts/field-pets.py`, from LandSandBoat's `mob_pets.sql`, spawn
+  points, groups, pools and spell lists at a1f2e77d): 373 beastmasters
+  (Goblin, Gigas, Vanguard, Kindred, Mamool Ja and Aern; Call Beast as
+  they engage, again 70 seconds after while their pet is not up; the pet
+  stays), 283 summoners (Yagudo, Tonberry, Demon, Vanguard, Kindred,
+  Lamia and Aern; their summoning spell likewise, LandSandBoat's 70-second
+  magic cool-down; the pet falls with its master) and 72 dragoons with
+  LandSandBoat's job special (the Kindred and the Dynamis Vanguard, Davoi's
+  Steelbiter Gudrud and Sea Serpent Grotto's Sahagin; Call Wyvern once a
+  fight at half their HP or below; the wyvern stays). Their 728 pets are
+  quest monsters on the ordinary field level profile at the top of
+  LandSandBoat's pet level range (at most 75), with LandSandBoat's names
+  and looks (each look the rig of the monster model table's row on it;
+  the Dynamis wyverns' look 761 on its own row, `monster_models probe`:
+  owned, the converted rig of look 780). Every area with a called pet
+  keeps room for its plan's population, all its field spawns and all its
+  quest monsters at once, 16 actors under the bound of 512 (checked by a
+  test; no area needed to leave a pet out). A pet that falls
   to the character pays as any called monster (its level profile's EXP,
   its LandSandBoat drop list) and may be called again once its body is
   back. No save change: the links are tables and the calls, the falls
@@ -696,19 +719,31 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   out of its own fight); the pets of a Zilart battlefield's opponent leave
   at once, paying nothing, when the battlefield is won or lost; Jailer of
   Justice's five Qn'xzomit past the first (LandSandBoat's script spawns
-  them for five minutes, with no pet link) are taken as his pets. Astral
+  them for five minutes, with no pet link) are taken as his pets; the
+  field beastmasters and summoners call only in their fight (LandSandBoat's
+  also call while they roam, so their pets stand before the fight there);
+  a field dragoon calls at half its HP, once a fight (LandSandBoat's job
+  special picks 40 to 60 percent at random, and its two-hour cool-down
+  carries over to the dragoon's next fight); a field master's pet takes
+  the ordinary field level profile whole (LandSandBoat gives a monster's
+  pet 30 percent of the HP it computes); a pet that no floor within 6 m
+  of its master bears as it joins stays out of the area until the next
+  arrival, and its master calls nothing. Astral
   Flow's avatars are no pets (LandSandBoat spawns them apart) and are not
   linked. Not carried: Ark Angel MR's other pet (LandSandBoat's script
   leaves her Mandragora out), Head Wind's Shikaree pets (the battlefield
   stages Shikaree Z's Wyvern and Shikaree X's Rabbit from its start as
   opponents that must fall; calling them would change the battlefield's
   win rule and its saved record), the other Jailers' minions (Jailer of
-  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo waves), Kirin's gods, the
-  Sea's field Aerns' pets and every other field master's pet
-  (LandSandBoat's `mob_pets.sql` names about 770 field masters the engine
-  places, among them Goblin, Yagudo, Tonberry and Gigas beastmasters and
-  summoners, the Kindred and the Aerns: their pets have no quest spawn
-  rows or looks yet), and the pets of the mission opponents the engine
+  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo waves), Kirin's gods, 43 of
+  the 771 field masters `mob_pets.sql` names among the engine's field
+  spawns (34 dragoons LandSandBoat never has call their wyverns, having no
+  job special: the Sea's Aerns' Wynav, Arrapago Reef's and Caedarva
+  Mire's Draugar and Bhaflau Thickets' Mamool Ja; three summoners with no
+  summoning spell: two Lamie Bellydancers and the Yagudo Prioress; six
+  Escha - Zi'Tah rows, LandSandBoat's Eschan Ilaerns at a1f2e77d, whose
+  ids name other monsters in the engine's field spawns), and
+  the pets of the mission opponents the engine
   stages on its own (the Cryptonberry Assassins of Calm Before the Storm,
   Den of Rancor's Tonberry Beleaguerer and others).
   Outside thirteen families, TP moves show in the log and
