@@ -91,6 +91,8 @@ pub mod text {
         "You have {n} minutes (Earth time) to complete this mission.";
     pub const MISSION_FAILED: &str = "The mission has failed. Leaving area.";
     pub const RUNE_UNLOCKED: &str = "Mission objective completed. Unlocking Rune of Release ({g}).";
+    /// ENGINE-AUTHORED: the line without a map square (no source names it).
+    pub const RUNE_UNLOCKED_HERE: &str = "Mission objective completed. Unlocking Rune of Release.";
     pub const POINTS: &str = "You gain {n} Assault points!";
     pub const MINUTES_LEFT: &str = "Time remaining: {n} minutes (Earth time).";
     pub const SECONDS_LEFT: &str = "Time remaining: {n} seconds (Earth time).";
@@ -197,8 +199,9 @@ pub struct Mission {
     pub rune: u32,
     pub rune_at: Vec3,
     pub exit: Point,
-    /// The Rune of Release's map square (`releasePos`: A=0).
-    pub grid: (u8, u8),
+    /// The Rune of Release's map square (`releasePos`: A=0), when a source
+    /// names it.
+    pub grid: Option<(u8, u8)>,
     pub mobs: Vec<Mob>,
     /// Loot groups, each rolled once.
     pub loot: Vec<Vec<Loot>>,
@@ -210,8 +213,9 @@ impl Mission {
         self.minutes * 60 * TICKS_PER_SECOND
     }
     /// The Rune of Release's map square, as the game names it ("I-8").
-    pub fn square(&self) -> String {
-        format!("{}-{}", char::from(b'A' + self.grid.0), self.grid.1)
+    pub fn square(&self) -> Option<String> {
+        self.grid
+            .map(|(x, z)| format!("{}-{}", char::from(b'A' + x), z))
     }
     /// One completion's loot from `seed` (nothing rolled is left out).
     pub fn roll(&self, seed: u64) -> Vec<u16> {
@@ -351,7 +355,10 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     rune: owned(rune, zone, line)?,
                     rune_at: server_point(zone, float(rx)?, float(ry)?, float(rz)?, 0).position,
                     exit: server_point(exit_zone, float(ex)?, float(ey)?, float(ew)?, small(er)?),
-                    grid: (small(gx)?, small(gz)?),
+                    grid: match (gx, gz) {
+                        ("-", "-") => None,
+                        _ => Some((small(gx)?, small(gz)?)),
+                    },
                     mobs: Vec::new(),
                     loot: Vec::new(),
                 });
@@ -840,8 +847,10 @@ impl Event {
                 text::MINUTES_LEFT.replace("{n}", &(s / 60).to_string())
             }
             Self::Remaining(s) => text::SECONDS_LEFT.replace("{n}", &s.to_string()),
-            Self::Unlocked(id) => text::RUNE_UNLOCKED
-                .replace("{g}", &mission(id).map_or_else(String::new, |m| m.square())),
+            Self::Unlocked(id) => match mission(id).and_then(Mission::square) {
+                Some(g) => text::RUNE_UNLOCKED.replace("{g}", &g),
+                None => text::RUNE_UNLOCKED_HERE.into(),
+            },
             Self::Points(n) => text::POINTS.replace("{n}", &n.to_string()),
             Self::Fallen => text::FALLEN.into(),
             Self::Failed => text::MISSION_FAILED.into(),
@@ -1028,10 +1037,10 @@ mod tests {
         assert_eq!(area_of(11).unwrap().index, 1);
         assert_eq!(area_of(50).unwrap().index, 4);
         assert!(area_of(51).is_none());
-        // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code
-        // and Bloody Rondo are carried.
+        // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
+        // Bloody Rondo and Lebros Cavern's Excavation Duty are carried.
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10]);
+        assert_eq!(ids, [1, 4, 8, 10, 21]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1047,6 +1056,14 @@ mod tests {
         assert_eq!(shape(4), (4, 50, 1333, 20, 20, 0));
         assert_eq!(shape(8), (8, 70, 1333, 3, 26, 23));
         assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
+        assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
+        let excavation = mission(21).unwrap();
+        assert_eq!(excavation.zone, crate::landscapes::LEBROS_CAVERN);
+        assert_eq!(excavation.square(), None);
+        assert_eq!(
+            Event::Unlocked(21).line(),
+            "Mission objective completed. Unlocking Rune of Release."
+        );
         assert!(mission(8)
             .unwrap()
             .mobs
@@ -1061,7 +1078,7 @@ mod tests {
             .all(|o| o.name == "Leujaoam Worm" && o.model == 426));
         assert_eq!(m.start.position, Vec3::new(280., 7.5, 35.));
         assert_eq!(m.exit.zone, crate::landscapes::CAEDARVA_MIRE);
-        assert_eq!(m.square(), "I-8");
+        assert_eq!(m.square().as_deref(), Some("I-8"));
         assert_eq!(of(0x0104_5007).unwrap().id, 1);
         assert!(of(0x0104_5010).is_none());
         // Each area's shop holds its thirteen rows.
@@ -1077,9 +1094,13 @@ mod tests {
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
         assert_eq!(way(10, true), Some(7));
-        assert_eq!(arrivals().count(), 8);
-        assert!(reach().all(|r| r == (79, 69) || r == (69, 79)));
-        assert_eq!(spawns().count(), 15 + 20 + 26 + 1);
+        assert_eq!(way(21, false), Some(8));
+        assert_eq!(arrivals().count(), 10);
+        assert!(reach().all(|r| [(79, 69), (69, 79), (61, 63), (63, 61)].contains(&r)));
+        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22);
+        // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
+        assert_eq!(markers(61).count(), 2);
+        assert_eq!(markers(63).count(), 1);
         assert_eq!(spawns().filter(|s| !s.troop).count(), 4);
     }
 

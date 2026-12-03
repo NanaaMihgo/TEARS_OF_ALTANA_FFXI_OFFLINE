@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 232 areas from the original data with their zone lines,
+- **World.** 233 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -1427,10 +1427,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
-    targets defeated. Four of Leujaoam's are carried, all at Leujaoam
-    Sanctum:
+    targets defeated. Five are carried: four of Leujaoam's (at Leujaoam
+    Sanctum) and Lebros Cavern's first:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
-    Leujaoam Sanctum (69) joins the catalog (232 areas). At the Azouph Isle
+    Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
     to a holder of Leujaoam's orders, and the Runic Seal carries a
     character of level 50 or more holding orders and armband to the
@@ -1464,6 +1464,22 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Dracula's called Cursed Doppelganger are left out; Saizo, Oko, Danzo
     and the Kusa are drawn on the Hume stand-in (their looks, models
     1967-1970, hold no owned rig).
+  - **Excavation Duty** (Lebros Cavern, rank 1, level 50, 30 minutes,
+    1,100 points): Lebros Cavern (63, `ROM4/0/16.DAT`) joins the catalog
+    (233 areas: landscape, bundle, plans, area name, zone music, stage
+    entry). At the Halvung Staging Point (Mount Zhayolm), Waudeen hands
+    over the armband to a holder of Lebros's orders (Famad's), and the
+    Runic Seal carries the character to LandSandBoat's start (instance
+    6300). The five Brittle Rocks are the targets; the five Qiqirn
+    Ceramists, four Qiqirn Volcanists and eight Volcanic Bombs stand as
+    guards (LandSandBoat's spawn rows: places, levels, the bomb and Qiqirn
+    rigs). The Rune of Release (LandSandBoat's row) carries the character
+    back to Mount Zhayolm (its `Zone.lua` point). ENGINE-AUTHORED: one
+    Brittle Rock at each of the five blockages (the first of LandSandBoat's
+    two rows at each), fought as any monster (BG-Wiki's Qiqirn Mines and
+    damage reduction are not modelled), drawn on the Hume stand-in (its
+    look converts only as an NPC rig); the unlock line names no map square
+    (no source names the rune's); no lockbox loot.
   - **The shops.** Each commander's menu sells its area's thirteen rows
     for that area's points: the two Trust ciphers (Ovjang and Mnejing,
     3,000 points) and the 40 pieces of Assault armour and accessories
@@ -1488,14 +1504,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 46 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 45 missions: LandSandBoat scripts
     none of them (its `instance_list.sql` holds eleven of their starts and
     `instance_entities.sql` some monsters, but no objective), and their
     objectives on BG-Wiki need mechanics the engine does not have (escorts,
     mining and harvesting with temporary items, allied NPCs, gates broken
     by monsters, mimic coffers, feeding soldiers) or areas it does not bake:
-    the Mamool Ja Training Grounds, Lebros Cavern and Ilrusi Atoll are not
-    added, and Periqia's Runic Seal and Rune of Release are already the
+    the Mamool Ja Training Grounds and Ilrusi Atoll are not added, and
+    Periqia's Runic Seal and Rune of Release are already the
     Treasures of Aht Urhgan stand-in's devices (`toau_chapter_five`), so
     its missions are not joined to them. Their commanders refuse those
     missions with a battle log line (the tag kept). Promotions past

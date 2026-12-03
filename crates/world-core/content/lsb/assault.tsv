@@ -8,13 +8,17 @@
 #     Lageegee,Bhoy_Yhupplo}.lua (the commanders' event numbers),
 #   scripts/zones/Caedarva_Mire/npcs/{_272,Nareema}.lua and Zone.lua (the
 #     Azouph Isle Runic Seal and armband giver, and where a character leaving
-#     Leujaoam Sanctum stands),
+#     Leujaoam Sanctum stands), scripts/zones/Mount_Zhayolm/npcs/{_1p3,
+#     Waudeen}.lua and Zone.lua (the Halvung staging point's, for Lebros
+#     Cavern),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
-#   sql/instance_list.sql (the time limit and start of instance 6900),
+#   sql/instance_list.sql (the time limit and start of instances 6900 and
+#     6300),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
-#     Dracula's places, levels and looks), sql/npc_list.sql (places),
+#     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
+#     Bombs' places, levels and looks), sql/npc_list.sql (places),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -26,21 +30,25 @@
 # keep their commanders, mission numbers and shops. The owned entity ids
 # (columns marked `owned`) are ENGINE-AUTHORED from owned data: the row of
 # the zone's owned entity-name table that carries the name; Caedarva Mire's
-# sit 0x30 below LandSandBoat's current ids (its NPC id shift), the rest
-# equal them. Values otherwise unchanged (server frame: y is down; rotation
+# sit 0x30 below LandSandBoat's current ids (its NPC id shift), Mount
+# Zhayolm's 3 below them, the rest equal them. Values otherwise unchanged (server frame: y is down; rotation
 # 0-255).
 # SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
 #   https://www.bg-wiki.com/ffxi/Leujaoam_Cleansing,
 #   https://www.bg-wiki.com/ffxi/Shanarha_Grass_Conservation,
 #   https://www.bg-wiki.com/ffxi/Imperial_Code,
-#   https://www.bg-wiki.com/ffxi/Bloody_Rondo
+#   https://www.bg-wiki.com/ffxi/Bloody_Rondo,
+#   https://www.bg-wiki.com/ffxi/Excavation_Duty
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
-# Lieutenant, 10), its recommended level (the level the Runic Seal asks, as
+# Lieutenant, 10; Excavation Duty Private Second Class, 1), its recommended
+# level (the level the Runic Seal asks, as
 # LandSandBoat's `suggestedLevel`), time limit, the points for a party of
 # one to three, and its objective (all 20 Conies; Saizo, Oko and Danzo, the
-# Kusa and Kudagitsune standing as guards; Count Dracula). ENGINE-AUTHORED
+# Kusa and Kudagitsune standing as guards; Count Dracula; the five Brittle
+# Rocks, the Qiqirn Ceramists and Volcanists and the Volcanic Bombs standing
+# as guards). ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -49,7 +57,11 @@
 # eat; the lockbox loot of those missions is not paid (no rates); Imperial
 # Code's OGMA (a ??? after the last ninja falls) is met by the third fall;
 # the Conies' grazing (points by the grass left, failure) and Count
-# Dracula's called Cursed Doppelganger are left out.
+# Dracula's called Cursed Doppelganger are left out. Excavation Duty: one
+# Brittle Rock at each of the five blockages (the first of LandSandBoat's two
+# rows at each), fought as any monster (the wiki's mines and damage
+# reduction are not modelled); its Rune of Release row has no map square in
+# the sources, so the unlock line names none.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -58,7 +70,8 @@
 #            x  y  z  rot
 #   mission  id  area  name  zone  level  rank  minutes  x  y  z  rot
 #            points  progress  rune(owned)  rx  ry  rz  exit-zone  ex  ey  ez  erot
-#            grid-x  grid-z   (the Rune of Release's map square: A=0)
+#            grid-x  grid-z   (the Rune of Release's map square: A=0; - -
+#            when no source names it)
 #   mob  mission  owned  name  x  y  z  level-min  level-max  model  role
 #        role: target (its defeat counts toward the objective, `progress`
 #        of them), boss (a target that is a notorious monster) or guard
@@ -145,6 +158,30 @@ mob	8	0104508e	Kudagitsune	-163.559	-8.003	-395.945	76	77	369	guard
 mob	8	0104508f	Kudagitsune	-369.587	3.564	-283.627	76	77	369	guard
 mission	10	0	Bloody Rondo	69	70	10	30	280.000	-7.500	35.000	195	1500	1	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
 mob	10	010450ab	Count Dracula	499.000	4.563	-298.000	78	80	1845	boss
+staging	2	61	0103d1d2	703.952	-20.500	383.999	0103d1e6	Waudeen	673.882	-23.995	367.604	16
+mission	21	2	Excavation Duty	63	50	1	30	124.999	-39.309	19.999	0	1100	5	0103f0d7	49.999	-40.837	96.999	61	681.950	-24.000	369.936	40	-	-
+mob	21	0103f001	Volcanic Bomb	104.849	-30.782	71.223	76	77	281	guard
+mob	21	0103f002	Volcanic Bomb	171.747	-30.054	56.534	76	77	281	guard
+mob	21	0103f003	Volcanic Bomb	183.383	-30.205	128.727	76	77	281	guard
+mob	21	0103f004	Qiqirn Ceramist	182.794	-30.495	175.626	77	78	1735	guard
+mob	21	0103f005	Qiqirn Volcanist	174.561	-30.499	173.275	77	78	1735	guard
+mob	21	0103f006	Volcanic Bomb	187.156	-36.638	225.025	76	77	281	guard
+mob	21	0103f007	Volcanic Bomb	180.990	-38.810	239.351	76	77	281	guard
+mob	21	0103f008	Volcanic Bomb	180.053	-32.766	208.615	76	77	281	guard
+mob	21	0103f009	Qiqirn Ceramist	183.520	-40.267	255.747	77	78	1735	guard
+mob	21	0103f00a	Qiqirn Volcanist	161.072	-40.596	319.473	77	78	1735	guard
+mob	21	0103f00b	Qiqirn Volcanist	160.968	-40.624	326.377	77	78	1735	guard
+mob	21	0103f00c	Qiqirn Ceramist	257.380	-30.656	191.686	77	78	1735	guard
+mob	21	0103f00d	Qiqirn Ceramist	285.401	-29.157	261.043	77	78	1735	guard
+mob	21	0103f00e	Qiqirn Ceramist	299.235	-29.639	249.027	77	78	1735	guard
+mob	21	0103f00f	Qiqirn Volcanist	330.191	-30.537	339.250	77	78	1735	guard
+mob	21	0103f010	Volcanic Bomb	372.723	-30.584	332.945	76	77	281	guard
+mob	21	0103f011	Volcanic Bomb	252.169	-30.026	341.965	76	77	281	guard
+mob	21	0103f012	Brittle Rock	179.000	-42.362	380.000	75	75	450	target
+mob	21	0103f014	Brittle Rock	179.000	-32.992	100.000	75	75	450	target
+mob	21	0103f016	Brittle Rock	259.000	-32.862	220.000	75	75	450	target
+mob	21	0103f018	Brittle Rock	300.000	-32.909	341.000	75	75	450	target
+mob	21	0103f01a	Brittle Rock	339.000	-32.901	300.000	75	75	450	target
 shop	0	1	15970	3000
 shop	0	2	15775	5000
 shop	0	3	15521	8000

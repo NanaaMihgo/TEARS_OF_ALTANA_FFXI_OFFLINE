@@ -105,7 +105,7 @@ use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 89] = [
+const ZONES: [(u16, &str, &str, Entry); 90] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -721,6 +721,15 @@ const ZONES: [(u16, &str, &str, Entry); 89] = [
         "Leujaoam Sanctum",
         "leujaoam-sanctum",
         ZoneLine([280.0, -7.5, 35.0], 195),
+    ),
+    // Assault: Lebros Cavern at the start of Excavation Duty
+    // (LandSandBoat's `instance_list.sql`, instance 6300), reached through
+    // the Halvung Staging Point's Runic Seal (warp ways only).
+    (
+        land::LEBROS_CAVERN,
+        "Lebros Cavern",
+        "lebros-cavern",
+        ZoneLine([124.999, -39.309, 19.999], 0),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances

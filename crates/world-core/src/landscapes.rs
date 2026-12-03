@@ -8,7 +8,7 @@ pub struct Landscape {
     pub scene: u64,
     pub source: &'static str,
 }
-pub const VERIFIED: [Landscape; 232] = [
+pub const VERIFIED: [Landscape; 233] = [
     Landscape {
         area: 80,
         scene: 0x102861f8f31e73ca,
@@ -1474,6 +1474,14 @@ pub const VERIFIED: [Landscape; 232] = [
         scene: LEUJAOAM_SANCTUM_SCENE,
         source: "ROM4/0/22.DAT",
     },
+    // Assault: Lebros Cavern (63, slot 163, `ROM4/0/16.DAT`), entered
+    // through the Halvung Staging Point's Runic Seal in Mount Zhayolm and
+    // left through its Rune of Release (warp ways only). A plain bake.
+    Landscape {
+        area: LEBROS_CAVERN,
+        scene: LEBROS_CAVERN_SCENE,
+        source: "ROM4/0/16.DAT",
+    },
 ];
 /// Landscapes of the packaged 84-area working catalog. Migrations bound to that
 /// catalog (for example the Wave C regional upgrade) keep requiring exactly
@@ -1884,9 +1892,11 @@ pub const REISENJIMA_SCENE: u64 = 0x6fec36ea0abe1989;
 pub const WALK_OF_ECHOES: u16 = 182;
 pub const WALK_OF_ECHOES_SCENE: u64 = 0xe256c07ef5e646c0;
 /// The Assault instance areas (`crate::assault`).
-pub const ASSAULT_AREAS: usize = 1;
+pub const ASSAULT_AREAS: usize = 2;
 pub const LEUJAOAM_SANCTUM: u16 = 69;
 pub const LEUJAOAM_SANCTUM_SCENE: u64 = 0xd66b54ca9848d6e8;
+pub const LEBROS_CAVERN: u16 = 63;
+pub const LEBROS_CAVERN_SCENE: u64 = 0x2bf66fee56ec9306;
 pub fn validate(area: &Definition) -> Result<(), String> {
     let binding = area.binding();
     if let Some(expected) = VERIFIED.iter().find(|d| d.area == binding.area_ordinal) {
@@ -1919,7 +1929,7 @@ mod tests {
     }
     #[test]
     fn registry_has_unique_areas_scenes_and_sources_including_norg() {
-        assert_eq!(VERIFIED.len(), 232);
+        assert_eq!(VERIFIED.len(), 233);
         let mut areas = std::collections::BTreeSet::new();
         let mut scenes = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::new();

@@ -391,13 +391,15 @@ fn the_markers_resolve_their_presentation() {
     );
 }
 
-/// Mission `id` of Leujaoam played through: Yahsra refuses it below its
-/// rank (the tag kept) and gives its orders at it; the Azouph Isle seal
+/// Mission `id` played through: its area's commander refuses it below its
+/// rank (the tag kept) and gives its orders at it; its staging point's seal
 /// carries a character of its level in; its guards' defeats do not count,
 /// the last target's unlocks the rune, which pays its points (leader,
 /// first time) and carries the character out.
-fn play_leujaoam(id: u8) {
+fn play_mission(id: u8) {
     let m = asl::mission(id).unwrap();
+    let area = asl::area_of(id).unwrap();
+    let (commander, event) = (area.commander, area.event);
     let level = m.level.max(50);
     let mut w = whitegate(level);
     sentries(&mut w);
@@ -405,8 +407,8 @@ fn play_leujaoam(id: u8) {
     assert!(answer(&mut w, 268, 1));
     // Below the mission's rank: refused, the tag kept.
     if m.rank > 1 {
-        assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
-        assert!(answer(&mut w, 273, 1 | i32::from(id) << 4));
+        assert!(assault_actions::talk(w.state.as_mut(), commander));
+        assert!(answer(&mut w, event, 1 | i32::from(id) << 4));
         assert_eq!(lines(&w).last(), Some(&asl::Event::Rank));
         assert!(w.state.quest_log.has_key(asl::ID_TAG));
         assert_eq!(w.state.assault.mission(), 0);
@@ -415,15 +417,15 @@ fn play_leujaoam(id: u8) {
         st.quest_log.give_key(asl::BADGES[usize::from(m.rank) - 2]);
         assert_eq!(asl::rank(&st.key_items, &st.quest_log), m.rank);
     }
-    assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
+    assert!(assault_actions::talk(w.state.as_mut(), commander));
     assert_eq!(shown(&w).unwrap().1[0], i32::from(m.rank));
-    assert!(answer(&mut w, 273, 1 | i32::from(id) << 4));
+    assert!(answer(&mut w, event, 1 | i32::from(id) << 4));
     assert_eq!(w.state.assault.mission(), id);
-    assert!(w.state.quest_log.has_key(762));
+    assert!(w.state.quest_log.has_key(area.orders));
 
     // The staging point: the armband, then the seal.
-    let s = asl::staging(0).unwrap();
-    let mut c = host(CAEDARVA, s.seal_at, level);
+    let s = asl::staging(m.area).unwrap();
+    let mut c = host(s.zone, s.seal_at, level);
     sentries(&mut c);
     let st = c.state.as_mut();
     st.quest_log = w.state.quest_log;
@@ -434,7 +436,7 @@ fn play_leujaoam(id: u8) {
     assert_eq!(c.state.assault_run, Some(asl::Run::open(id)));
 
     // Inside.
-    let mut h = host(LEUJAOAM, m.rune_at, level);
+    let mut h = host(m.zone, m.rune_at, level);
     let st = h.state.as_mut();
     st.assault = c.state.assault;
     st.assault_run = c.state.assault_run;
@@ -443,6 +445,7 @@ fn play_leujaoam(id: u8) {
     }
     // Another mission's monsters do not stand.
     let other = asl::tables().missions.iter().find(|o| o.id != id).unwrap();
+    assert_ne!(other.mobs[0].id, m.mobs[0].id);
     assert!(!assault_actions::up(&h.state, other.mobs[0].id));
     let (targets, guards): (Vec<_>, Vec<_>) = m.mobs.iter().partition(|o| o.role.counts());
     for o in &guards {
@@ -464,7 +467,7 @@ fn play_leujaoam(id: u8) {
     assert!(assault_actions::talk(h.state.as_mut(), m.rune));
     assert_eq!(arrival(&h), Some(m.exit));
     let points = asl::completion_points(m.points, true, true);
-    assert_eq!(h.state.assault.points(0), points);
+    assert_eq!(h.state.assault.points(m.area), points);
     assert!(h.state.assault.complete());
 }
 
@@ -515,24 +518,32 @@ fn naja_promotes_a_private_first_class_for_an_imp_wing() {
 /// Leujaoam Cleansing through the same flow (rank 1).
 #[test]
 fn leujaoam_cleansing_is_played() {
-    play_leujaoam(1);
+    play_mission(1);
 }
 
 /// Shanarha Grass Conservation (rank 4): all 20 Conies.
 #[test]
 fn shanarha_grass_conservation_is_played() {
-    play_leujaoam(4);
+    play_mission(4);
 }
 
 /// Imperial Code (rank 8): Saizo, Oko and Danzo; the Kusa and Kudagitsune
 /// do not count.
 #[test]
 fn imperial_code_is_played() {
-    play_leujaoam(8);
+    play_mission(8);
 }
 
 /// Bloody Rondo (rank 10): Count Dracula.
 #[test]
 fn bloody_rondo_is_played() {
-    play_leujaoam(10);
+    play_mission(10);
+}
+
+/// Excavation Duty (Lebros Cavern, rank 1): the five Brittle Rocks; the
+/// Qiqirns and Volcanic Bombs do not count. Famad gives the orders, Waudeen
+/// the armband, the Halvung Staging Point's seal leads in.
+#[test]
+fn excavation_duty_is_played() {
+    play_mission(21);
 }

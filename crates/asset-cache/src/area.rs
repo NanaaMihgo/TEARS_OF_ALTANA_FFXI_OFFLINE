@@ -1420,8 +1420,8 @@ mod town_vendor_owned_tests {
 
     /// Every Assault mission's monster (`world_core::assault`) is the unique
     /// owned row of its id under its name, with floor on its instance
-    /// area's owned collision (under the scene's rule) within 2.5 m of its
-    /// spot; every Runic Seal, armband giver and Rune of Release is an owned
+    /// area's owned collision (under the scene's rule) within 3 m below or
+    /// above its spot; every Runic Seal, armband giver and Rune of Release is an owned
     /// row; each mission's start and exit have floor under them. Returns
     /// early without FFXI_DATA_DIR.
     #[test]
@@ -1496,8 +1496,19 @@ mod town_vendor_owned_tests {
                     assert_eq!(owned.len(), 1, "{:#010x}", o.id);
                     assert_eq!(owned[0].name_bytes, o.name.as_bytes(), "{:#010x}", o.id);
                     let at = glam::Vec3::new(o.at[0], -o.at[1], o.at[2]);
-                    if !floor(at, 2.5) {
-                        failures.push(format!("mission {} {} {:#010x}", m.id, o.name, o.id));
+                    // The authority stands it on the floor under it; Lebros
+                    // Cavern's Brittle Rocks are LandSandBoat's door spots, 2.7 m
+                    // above their floor.
+                    if !floor(at, 3.) {
+                        failures.push(format!(
+                            "mission {} {} {:#010x} at {at}: floor {:?}",
+                            m.id,
+                            o.name,
+                            o.id,
+                            world
+                                .ground(glam::Vec2::new(at.x, at.z), at.y + 8.)
+                                .map(|g| g.height)
+                        ));
                     }
                     mobs += 1;
                 }
@@ -1506,8 +1517,9 @@ mod town_vendor_owned_tests {
         assert!(failures.is_empty(), "{failures:?}");
         // Leujaoam Cleansing's 15 worms, Shanarha Grass Conservation's 20
         // Conies, Imperial Code's 26 and Bloody Rondo's Count Dracula; the
-        // Azouph Isle seal and Nareema, Leujaoam's rune.
-        assert_eq!((mobs, markers), (62, 3));
+        // Azouph Isle seal and Nareema, Leujaoam's rune; Excavation Duty's
+        // 22 and the Halvung seal, Waudeen and Lebros's rune.
+        assert_eq!((mobs, markers), (62 + 22, 3 + 3));
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
