@@ -353,6 +353,51 @@ fn a_kept_main_weapon_rides_in_its_own_entry() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// The Vigil weapons' weapon skill points (`.wsp`) and a completed
+/// Unlocking a Myth (`.quests`) through the host's save and Continue: both
+/// come back, and the learned mythic weapon skill with them.
+#[test]
+fn weapon_skill_points_and_a_learned_myth_ride_beside_the_save() {
+    let root = temp_root("weapon-points");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    assert!(cp.inventory.add(Item::SturdyAxe, 1));
+    assert_eq!(cp.weapon_points.credit(Item::SturdyAxe, 120), 120);
+    let chain = world_core::quest_log::chain(3, 102).unwrap();
+    for _ in 0..chain.steps.len() {
+        cp.quest_log.advance(chain);
+    }
+    host.restore(cp).unwrap();
+    host.save(&store, camera()).unwrap();
+    assert!(fs::read_dir(&root).unwrap().any(|e| e
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .ends_with(".wsp")));
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().inventory.count(Item::SturdyAxe), 1);
+    assert_eq!(host.state().weapon_points.points(Item::SturdyAxe), 120);
+    assert_eq!(
+        host.state().quest_log.status(3, 102),
+        world_core::quest_log::Status::Completed
+    );
+    assert!(host.state().quest_log.mythic_learned(90, 1));
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// re847: WotG mission 16 with Bonds That Never Die complete and Seekers of
 /// Adoulin 2-5-1 at status 1 through the host's save: CWQ1, `.missions`
 /// and `.coalition` hold only what v118/v119 read (mission 15 at status 0,

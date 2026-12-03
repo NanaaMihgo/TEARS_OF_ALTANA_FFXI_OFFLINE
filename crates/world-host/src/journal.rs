@@ -4564,6 +4564,7 @@ impl Journal {
         world.rov = outgoing.rov;
         world.assault = outgoing.assault;
         world.nyzul = outgoing.nyzul;
+        world.weapon_points = outgoing.weapon_points;
         world.quest_log = outgoing.quest_log;
         // re823: Trust progress and the called alter egos (who leave once the
         // character stands in another area).
@@ -6530,6 +6531,9 @@ struct Character {
     /// Nyzul Isle progress (`world_core::nyzul`; kept beside the save,
     /// `world_host::nyzul`).
     nyzul: world_core::nyzul::Record,
+    /// The Vigil weapons' weapon skill points (`world_core::weapon_points`;
+    /// kept beside the save, `world_host::weapon_points`).
+    weapon_points: world_core::weapon_points::Record,
     quest_log: world_core::quest_log::Ledger,
     trust: world_core::trust::Record,
     mog_safe: world_core::storage::Storage,
@@ -6663,6 +6667,7 @@ fn character(s: &Snapshot) -> Character {
         rov: s.rov,
         assault: s.assault,
         nyzul: s.nyzul,
+        weapon_points: s.weapon_points,
         quest_log: s.quest_log,
         trust: s.trust,
         mog_safe: s.mog_house.safe,
@@ -15099,6 +15104,7 @@ mod tests {
             rov: Default::default(),
             assault: Default::default(),
             nyzul: Default::default(),
+            weapon_points: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

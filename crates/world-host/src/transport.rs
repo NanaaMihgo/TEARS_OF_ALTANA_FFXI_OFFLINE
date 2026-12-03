@@ -4229,6 +4229,7 @@ mod tests {
                 rov: Default::default(),
                 assault: Default::default(),
                 nyzul: Default::default(),
+                weapon_points: Default::default(),
                 quest_log: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),

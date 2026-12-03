@@ -126,6 +126,12 @@ mod monster_regen_tests;
 mod nyzul_actions;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
+/// The Vigil weapons' weapon skill points and the mythic weapon skills
+/// (`crate::weapon_points`, Unlocking a Myth).
+mod weapon_point_actions;
+#[cfg(test)]
+#[path = "authority/weapon_point_tests.rs"]
+mod weapon_point_tests;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
 // unlock quests.
 #[cfg(test)]
@@ -651,6 +657,9 @@ pub struct State {
     /// Nyzul Isle progress: the floor the Runic Disc records and the
     /// tokens (`crate::nyzul`; kept beside the save, `world_host::nyzul`).
     pub nyzul: crate::nyzul::Record,
+    /// The Vigil weapons' weapon skill points (`crate::weapon_points`;
+    /// kept beside the save, `world_host::weapon_points`).
+    pub weapon_points: crate::weapon_points::Record,
     /// The Nyzul Isle Investigation under way (an entry taken, or the run
     /// inside); session only, never saved.
     pub nyzul_run: Option<crate::nyzul::Run>,
@@ -4356,10 +4365,19 @@ impl State {
         }
         // re784: a toolkit row's shared retail id is the retail row for any
         // career but a Puppetmaster's.
+        // A mythic row: learned in Unlocking a Myth, or its unlocked Vigil
+        // weapon worn (`weapon_point_actions`).
+        let mythic = self.mythic_open(id);
         if crate::puppetmaster_toolkit_master::native_row(id).is_some()
             && !retail_weapon_skill_actions::pup_owned(self, id)
         {
-            crate::weapon_skills::eligibility(id, self.career, self.inventory, self.tactical.skills)
+            crate::weapon_skills::eligibility_with(
+                id,
+                self.career,
+                self.inventory,
+                self.tactical.skills,
+                mythic,
+            )
         } else {
             crate::puppetmaster_toolkit_master::ws_eligibility(
                 self.puppetmaster_toolkit.adopted(),
@@ -4371,7 +4389,11 @@ impl State {
                     || self.puppetmaster_stringing.temporary()
                         && self.inventory.equipped(crate::loadout::Slot::Main)
                             == Some(crate::inventory::Item::InfernoClaws)
-                        && self.inventory.count(crate::inventory::Item::InfernoClaws) == 1,
+                        && self.inventory.count(crate::inventory::Item::InfernoClaws) == 1
+                    // Unlocking a Myth (Puppetmaster) teaches Stringing
+                    // Pummel, as the Inferno Claws unlocked opens it.
+                    || id == crate::weapon_skills::Id::PupStringingPummel && mythic,
+                mythic,
             )
         }
         .or_else(|| retail_weapon_skill_actions::use_blocker(self, id))
@@ -4404,7 +4426,10 @@ impl State {
         if !self.weapon_skills_available || !self.weapon_skills.enabled() {
             return Some("Adopt weapon skills at your home job station first");
         }
-        self.fire_ranged_blocker()
+        // A relic row needs its weapon; a mythic row is opened by Unlocking
+        // a Myth or its unlocked Vigil weapon (`weapon_point_actions`).
+        crate::weapon_skills::retail_gate(id, self.mythic_open(id))
+            .or_else(|| self.fire_ranged_blocker())
             .or_else(|| {
                 crate::ranged_weapon_skills::eligibility(
                     id,
@@ -10252,6 +10277,9 @@ pub struct CheckpointData {
     pub assault: crate::assault::Record,
     /// Nyzul Isle progress (kept beside the save, `world_host::nyzul`).
     pub nyzul: crate::nyzul::Record,
+    /// The Vigil weapons' weapon skill points (`crate::weapon_points`;
+    /// kept beside the save, `world_host::weapon_points`).
+    pub weapon_points: crate::weapon_points::Record,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11612,6 +11640,7 @@ impl Authority {
                 assault: Default::default(),
                 assault_run: None,
                 nyzul: Default::default(),
+                weapon_points: Default::default(),
                 nyzul_run: None,
                 acp_called: None,
                 acp_fight: None,
@@ -14227,8 +14256,12 @@ impl Authority {
                     || self.movement != Vec2::ZERO
                 {
                     false
+                } else if self.state.inventory.remove(item, count) {
+                    // A Vigil weapon thrown away loses its points.
+                    weapon_point_actions::discarded(&mut self.state, item);
+                    true
                 } else {
-                    self.state.inventory.remove(item, count)
+                    false
                 }
             }
             Command::EnableWeaponTiming => {
@@ -19804,6 +19837,8 @@ impl Authority {
         // resolver, its critical rate and attack by TP.
         let retail = retail_weapon_skill_actions::row(&next, id);
         let career = next.career;
+        // Whether the first hit landed (weapon skill points).
+        let mut first_landed = false;
         for hit in 0..crate::weapon_skills::shape(id, career).hits {
             if next.practice.is_none_or(|r| !r.active() || r.enemy_hp == 0) {
                 break;
@@ -19912,6 +19947,7 @@ impl Authority {
             .unwrap_or(0);
             feedback_contact |=
                 result.landed && (result.defense.defense.is_none() || result.defense.damage > 0);
+            first_landed |= hit == 0 && result.landed;
             feedback_actual = feedback_actual.saturating_add(amount);
             next.health.hp = next.practice.unwrap().player_hp;
             record_dark_enemy_tp(
@@ -20013,6 +20049,7 @@ impl Authority {
             feedback_actual,
             feedback_contact,
         )?;
+        let mut chain_level = 0;
         if !next.puppetmaster_feedback.adopted() && landed_damage && next.weapon_skills.enabled() {
             let continued = next.skillchains.continues_chain();
             // re788: a ready Wild Flourish Chainbound closes this skill
@@ -20023,6 +20060,7 @@ impl Authority {
                 next.skillchains.closing(next.career, id)
             };
             if let crate::skillchains::Closing::Closed { chain } = closing {
+                chain_level = crate::skillchains::level(chain);
                 // re784: a retail close deals the chain's own damage, the
                 // closing skill's damage x LandSandBoat's level multiplier.
                 let damage = if retail.is_some() {
@@ -20056,6 +20094,10 @@ impl Authority {
                     },
                 );
             }
+        }
+        // The weapon that made it gathers weapon skill points.
+        if first_landed {
+            weapon_point_actions::credit(&mut next, round, false, chain_level);
         }
         if next
             .practice
@@ -23686,6 +23728,7 @@ impl Authority {
             rov: self.state.rov,
             assault: self.state.assault,
             nyzul: self.state.nyzul,
+            weapon_points: self.state.weapon_points,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -25176,6 +25219,7 @@ impl Authority {
         checkpoint.rov.validate()?;
         checkpoint.assault.validate()?;
         checkpoint.nyzul.validate()?;
+        checkpoint.weapon_points.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25577,6 +25621,7 @@ impl Authority {
         self.state.assault = checkpoint.assault;
         self.state.assault_run = None;
         self.state.nyzul = checkpoint.nyzul;
+        self.state.weapon_points = checkpoint.weapon_points;
         self.state.nyzul_run = None;
         self.state.rov_called = None;
         self.state.sky.arrive();
@@ -29616,6 +29661,8 @@ fn tick_projectile_with_damage(
     let mut feedback_contact = false;
     let mut attempted_mask = 0u8;
     let mut successful_paid = None;
+    // Whether a weapon skill's first shot landed (weapon skill points).
+    let mut first_landed = false;
     for index in 0..shots {
         if !round.active() || round.enemy_hp == 0 {
             break;
@@ -29660,6 +29707,7 @@ fn tick_projectile_with_damage(
         feedback_actual = feedback_actual.saturating_add(amount);
         feedback_contact |= outcome.hit && (outcome.defense.is_none() || outcome.damage > 0);
         store_control_round(state, round)?;
+        first_landed |= index == 0 && outcome.hit && ws.is_some();
         // Successful means the hit roll landed, including zero damage after
         // mitigation; misses/immunity retain Unlimited until a real hit.
         if outcome.hit && successful_paid.is_none() {
@@ -29765,6 +29813,10 @@ fn tick_projectile_with_damage(
             feedback_actual,
             feedback_contact,
         )?;
+    }
+    // The ranged weapon that made it gathers weapon skill points.
+    if first_landed {
+        weapon_point_actions::credit(state, round, true, 0);
     }
     let round = state.round_for_actor(p.target).unwrap_or(round);
     award_control_secondary(state, round)?;

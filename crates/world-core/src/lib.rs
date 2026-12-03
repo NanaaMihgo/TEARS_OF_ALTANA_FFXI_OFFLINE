@@ -391,6 +391,7 @@ pub mod merit_weapon_skills;
 pub mod retail_traits;
 pub mod retail_weapon_skills;
 pub mod skillchains;
+pub mod weapon_points;
 pub mod weapon_skill_effects;
 pub mod weapon_skill_unlocks;
 pub mod weapon_skills;

@@ -368,7 +368,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quest log. Not played. The Voracious Resurgence is newer than the
   reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (332 of about
+  them, but few of the original town quests can be played yet (352 of about
   450; the count grows as the reference's scripts are turned into step
   lists, each with its monsters standing while wanted and unsupplied
   rewards left out; ten of Abyssea's twenty carried quests are counted,
@@ -599,7 +599,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   defence. The others (magic evasion, the two-hour recast, critical damage,
   the magic skills the engine does not model, magic burst, enspell damage,
   superior level and the rest) are not applied. Relic, mythic and empyrean
-  weapons and their weapon skills are missing.
+  weapons are missing; the relic and empyrean weapon skills stay refused,
+  and a mythic weapon skill opens through Unlocking a Myth or its unlocked
+  Vigil weapon (Nyzul Isle, below).
 - **Limit breaks** (`world_core::limit_break`). Maat's five quests (In
   Defiant Challenge to Shattering Stars, 50 to 75) and the Nomad Moogle's
   five (New Worlds Await to Beyond Infinity, 75 to 99) are carried, with
@@ -1752,17 +1754,66 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     answers the group (picks 1 then Yes: 1; 2 then Yes: 2), the Rune of
     Transfer answers 1 (out) and 2 (up), the Sage's 284 plays; his 278
     stops at the client's level check (the runner is level 1), as the
-    commanders' do. The mythic weapons' Unlocking a Myth quests (Zalsuhm,
-    Lower Jeuno; one per job, LandSandBoat's `jeuno/helpers.lua`) are not
-    carried: the Vigil weapons are items now, but the engine keeps no
-    weapon skill points (LandSandBoat adds 5 to the weapon used for each
-    landed weapon skill on a monster that is not too weak, 2 more per
-    skillchain level, up to the weapon's 250), no quest step reads them,
-    Zalsuhm answers only his default event (10085), and the mythic weapon
-    skills stay refused ("Wield its mythic weapon"; learning one would
-    open it for the job). The later mythic steps (the Alexandrite, the
-    other materials and the mythic weapons themselves) are not carried
-    either.
+    commanders' do.
+  - **Weapon skill points** (`world_core::weapon_points`,
+    `content/lsb/vigil-weapons.tsv`: LandSandBoat's `UnlockingAMyth`,
+    `item_weapon.unlock_points`, `ADDS_WEAPONSKILL`). A weapon skill whose
+    first hit lands adds 5 points to the Vigil weapon that made it (the
+    main hand's, or the ranged slot's for an archery or marksmanship skill)
+    and 2 more per level of a skillchain it closes, up to the weapon's 250;
+    a monster that checks "Too weak" gives none. Kept per weapon, not per
+    item as LandSandBoat does: the Vigil weapons are RARE (one of each at
+    a time, now refused a second copy as LandSandBoat does), so the two
+    agree; a weapon thrown away loses its points. A Vigil weapon with all
+    its points, worn, gives its job's mythic weapon skill (LandSandBoat's
+    `BuildingCharWeaponSkills`). Kept beside the save in a new `.wsp`
+    sidecar (`world_host::weapon_points`, record WSP1 with its own
+    identity, the pattern of `.nyzul`; no existing record changes, older
+    saves load with no points). ENGINE: "Too weak" is the engine's check
+    (four levels below), where LandSandBoat reads its experience table;
+    the MP weapon skills (Starlight, Moonlight, Energy Steal and Drain) and
+    pets' weapon skills add no points.
+  - **Unlocking a Myth** (Jeuno 102-121, one per job; LandSandBoat's
+    `Unlocking_A_Myth_*.lua` and `jeuno/helpers.lua`): 20 quests in
+    `quest-chains.tsv`. Zalsuhm (Lower Jeuno) begins the quest for the main
+    job wearing its Vigil weapon (owned event 10086, the job's number
+    passed); while it is under way he answers by the weapon's points
+    (10091 a fifth or fewer, 10092 four fifths or fewer, 10093 short of
+    all) or 10087 without it; with all 250 he plays 10088, the quest
+    completes, the weapon is handed back and the job learns its mythic
+    weapon skill, used from main level 75 with a weapon of its kind
+    (LandSandBoat's `CanUseWeaponskill`; the Puppetmaster's opens the
+    toolkit's Stringing Pummel). New quest rows: `myth` (a Vigil weapon
+    shown with all its points, and the answers while short) and `mythic`
+    (the weapon skill a quest teaches); `worn` may now follow a first
+    step. The learned skill is read from the quest log (no new save field).
+    ENGINE-AUTHORED: 10086 begins the quest whatever is answered
+    (LandSandBoat's refusal, option 53, and Zalsuhm's upset wait are left
+    out). Checked: event_run on an events cache baked for Lower Jeuno ends
+    10085-10088 and 10091-10093 (10086 and 10088 with the Warrior's 1:
+    zone work 0x1001 = 1); with the owned install every one of them is
+    joined by Zalsuhm's block. Play tests: points credited, capped, refused
+    on a too-weak monster, a level-1 chain's 7; the Warrior's quest from
+    the worn axe to the full one; King's Justice used after it and with
+    the unlocked axe worn; points and the learned quest through the host's
+    save and Continue.
+  - **Later mythic steps: not carried.** BG-Wiki (facts only, read
+    2026-12-03: Mythic_Weapons, Conqueror_(Level_75), Forging_a_New_Myth,
+    Coming_Full_Circle, Unlocking_a_Myth) gives the mythic weapon's chain as
+    four quests after Assault's Captain rank: An Imperial Heist; Duties,
+    Tasks, and Deeds; Forging a New Myth (Nashmeira; the Palace Door gives
+    the statless weapon; Tinnin's Fang, Sarameya's Hide and Tyger's Tail
+    traded at Caedarva Mire's Seaprince's Tombstone for the Serpentking
+    Zahak relief; Zahak, then Balrahn, fought from the Nyzul Isle Staging
+    Point's Runic Seal; the relief shard); and Coming Full Circle (Balrahn,
+    the tombstone, the Palace doors, Naja: the level 75 weapon). Later
+    stages are Trials of the Magians. What the engine lacks for them:
+    Assault's Captain rank (no LandSandBoat promotion script), the four
+    quests (LandSandBoat names none and scripts none), the three Zeni
+    notorious monsters' items, the Zahak and Balrahn fights, the mythic
+    weapons as items (LandSandBoat's `item_basic` holds them, but no
+    `item_weapon` row is carried) and the Magian trials. The older
+    Alexandrite route is not on the pages read and is not carried either.
 
   The Sky's three areas and their field monsters are in
   the catalog, and its five gods can be reached (`world_core::sky`;

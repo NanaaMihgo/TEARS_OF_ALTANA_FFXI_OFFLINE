@@ -49,8 +49,9 @@
 //! ranged slot and does nothing. A weapon's drawn slot shows its MId when
 //! the baked wardrobe holds that model and nothing otherwise
 //! (`asset_cache::original_outfit::kept_candidates` stays armour only, so
-//! no wardrobe grows). The weapon skills the Vigil weapons add
-//! (ADDS_WEAPONSKILL) are not given by wearing them.
+//! no wardrobe grows). A Vigil weapon gathers weapon skill points and,
+//! with all of them, gives its weapon skill while worn (ADDS_WEAPONSKILL;
+//! `crate::weapon_points`).
 use crate::{
     equipment::Weapon,
     inventory::{Bag, Item},

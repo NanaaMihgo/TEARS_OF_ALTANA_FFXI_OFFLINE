@@ -171,6 +171,7 @@ pub fn ws_eligibility(
     bag: Bag,
     skills: melee_skills::State,
     stringing_unlocked: bool,
+    mythic: bool,
 ) -> Option<&'static str> {
     let native = native_row(id);
     let pup_permission = matches!(id, Id::RagingFists | Id::LegacyCombo);
@@ -178,7 +179,7 @@ pub fn ws_eligibility(
         return if native.is_some() {
             Some("Adopt the Puppetmaster toolkit first")
         } else {
-            weapon_skills::eligibility(id, c, bag, skills)
+            weapon_skills::eligibility_with(id, c, bag, skills, mythic)
         };
     }
     if id == Id::PupStringingPummel {
@@ -193,7 +194,7 @@ pub fn ws_eligibility(
         return if native.is_some() {
             Some("Puppetmaster main or support required")
         } else {
-            weapon_skills::eligibility(id, c, bag, skills)
+            weapon_skills::eligibility_with(id, c, bag, skills, mythic)
         };
     }
     let Ok(rules) = crate::job_content::rules_for(c) else {

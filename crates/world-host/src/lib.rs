@@ -60,6 +60,9 @@ mod spell_travel;
 pub mod transport;
 mod trust_recasts;
 mod warp_network;
+/// The Vigil weapons' weapon skill points beside the save
+/// (`world_core::weapon_points`).
+pub mod weapon_points;
 mod windurst_experiment;
 use identity::Gate;
 use world_core::authority::{Authority, Checkpoint, State};
@@ -2935,6 +2938,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         rov: state.rov,
         assault: state.assault,
         nyzul: state.nyzul,
+        weapon_points: state.weapon_points,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3107,6 +3111,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         rov: state.rov,
         assault: state.assault,
         nyzul: state.nyzul,
+        weapon_points: state.weapon_points,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3277,6 +3282,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         rov: snapshot.rov,
         assault: snapshot.assault,
         nyzul: snapshot.nyzul,
+        weapon_points: snapshot.weapon_points,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,

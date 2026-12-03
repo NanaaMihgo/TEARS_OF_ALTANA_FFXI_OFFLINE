@@ -157,39 +157,45 @@ impl PlayState {
             varies.push(format!("attack x{}", tiers(a, 1000)));
         }
         let chains: Vec<&str> = r.chains.iter().map(|c| c.label()).collect();
-        let gate =
-            match r.gate {
-                Gate::Skill => {
-                    let jobs: Vec<String> = r
-                        .jobs()
-                        .map(|j| world_core::retail_weapon_skills::job_code(j).to_ascii_uppercase())
-                        .collect();
-                    format!(
-                        "{}{}",
-                        if r.main_only {
-                            "Main job only: "
-                        } else {
-                            "Main or support: "
-                        },
-                        jobs.join("/")
-                    )
-                }
-                Gate::Quest => format!(
+        let gate = match r.gate {
+            Gate::Skill => {
+                let jobs: Vec<String> = r
+                    .jobs()
+                    .map(|j| world_core::retail_weapon_skills::job_code(j).to_ascii_uppercase())
+                    .collect();
+                format!(
+                    "{}{}",
+                    if r.main_only {
+                        "Main job only: "
+                    } else {
+                        "Main or support: "
+                    },
+                    jobs.join("/")
+                )
+            }
+            Gate::Quest => {
+                format!(
                 "Quest \"{}\": earned home-station step ({} gil, main job at the level cap) | {}",
                 world_core::retail_weapon_skills::quest_name(id).unwrap_or("-"),
                 world_core::weapon_skill_unlocks::FEE,
                 if self.retail_weapon_skill_quest_learned(id) { "done" } else { "not done" }
-            ),
-                Gate::Relic => {
-                    "Relic weapon skill: needs its relic weapon (none in this engine)".into()
-                }
-                Gate::Mythic => {
-                    "Mythic weapon skill: needs its mythic weapon (none in this engine)".into()
-                }
-                Gate::Merit => {
-                    "Merit weapon skill: main job, opens at its skill (merit cost deferred)".into()
-                }
-            };
+            )
+            }
+            Gate::Relic => {
+                "Relic weapon skill: needs its relic weapon (none in this engine)".into()
+            }
+            Gate::Mythic => {
+                let vigil = world_core::weapon_points::for_ws(id.id());
+                format!(
+                        "Mythic weapon skill: Unlocking a Myth (Zalsuhm, Lower Jeuno), or its Vigil weapon worn with {} weapon skill points | {}",
+                        vigil.map_or(0, |r| r.wsp),
+                        if self.mythic_open(id) { "open" } else { "not open" }
+                    )
+            }
+            Gate::Merit => {
+                "Merit weapon skill: main job, opens at its skill (merit cost deferred)".into()
+            }
+        };
         let effect = r.added.map_or_else(
             || {
                 if r.radius > 0 {

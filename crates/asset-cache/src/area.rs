@@ -839,6 +839,58 @@ mod town_vendor_owned_tests {
         }
     }
 
+    /// Unlocking a Myth's events (Lower Jeuno, `quest-chains.tsv`'s 20
+    /// quests: Zalsuhm's 10086 and 10088, the answers 10091-10093 and the
+    /// waiting 10087) and his default 10085 are each joined by Zalsuhm's
+    /// block of the owned event file, so the viewer plays them. Returns
+    /// early without FFXI_DATA_DIR.
+    #[test]
+    fn unlocking_a_myth_events_are_in_zalsuhms_owned_block() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        const LOWER_JEUNO: u16 = 245;
+        let file = formats::event::script::ScriptFile::parse(
+            &std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::event::script_file_id(u32::from(LOWER_JEUNO)) as usize)
+                    .unwrap(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let zalsuhm = world_core::lsb_npcs::rows()
+            .iter()
+            .find(|r| r.zone == LOWER_JEUNO && r.name == "Zalsuhm")
+            .unwrap()
+            .id;
+        let mut events = std::collections::BTreeSet::from([10085u16]);
+        for row in world_core::weapon_points::rows() {
+            let chain = world_core::quest_log::chain(3, row.quest).unwrap();
+            for step in &chain.steps {
+                assert_eq!((step.zone, step.target.as_str()), (LOWER_JEUNO, "Zalsuhm"));
+                events.extend(step.event);
+                if let Some(m) = step.myth {
+                    events.extend(m.short);
+                    events.insert(m.waiting);
+                }
+            }
+        }
+        assert_eq!(
+            events.iter().copied().collect::<Vec<_>>(),
+            [10085, 10086, 10087, 10088, 10091, 10092, 10093]
+        );
+        for event in events {
+            assert!(
+                file.joining(event).any(|(_, b)| b.actor == zalsuhm),
+                "Zalsuhm {event}"
+            );
+        }
+    }
+
     /// Every zone with training regimes (`world_core::regimes`) has a book
     /// that stands on its owned collision (the terrain mesh under the
     /// scene's rule) where the warp-site rule places it, so its pages can be

@@ -141,7 +141,8 @@ fn puppetmaster_toolkit_new_master_ids_preserve_wsk_identity_and_remain_earned_a
             h.state.career,
             h.state.inventory,
             h.state.tactical.skills,
-            false // PTK alone has no independent Stringing receipt.
+            false, // PTK alone has no independent Stringing receipt.
+            false,
         ),
         Some("Earn the independent Stringing Pummel quest first")
     );

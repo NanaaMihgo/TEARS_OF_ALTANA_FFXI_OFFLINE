@@ -870,7 +870,19 @@ pub fn eligibility(
     bag: Bag,
     skills: melee_skills::State,
 ) -> Option<&'static str> {
-    if let Some(reason) = retail_gate(id) {
+    eligibility_with(id, c, bag, skills, false)
+}
+/// [`eligibility`], with a mythic row opened (`mythic`: the authority's
+/// reading of Unlocking a Myth and the worn Vigil weapon,
+/// `crate::weapon_points`). The rest of the rules still apply.
+pub fn eligibility_with(
+    id: Id,
+    c: Career,
+    bag: Bag,
+    skills: melee_skills::State,
+    mythic: bool,
+) -> Option<&'static str> {
+    if let Some(reason) = retail_gate(id, mythic) {
         return Some(reason);
     }
     if crate::ranged_weapon_skills::is_ranged(id) {
@@ -905,14 +917,17 @@ pub fn eligibility(
     }
     None
 }
-/// re784: a relic or mythic row needs its weapon, which the engine does not
-/// have. (An old authored 420xx row stays legal for a saved command; it is
-/// only left out of every list.)
-fn retail_gate(id: Id) -> Option<&'static str> {
+/// re784: a relic row needs its weapon, which the engine does not have; a
+/// mythic row is opened by Unlocking a Myth or its unlocked Vigil weapon
+/// worn (`mythic`). (An old authored 420xx row stays legal for a saved
+/// command; it is only left out of every list.)
+pub fn retail_gate(id: Id, mythic: bool) -> Option<&'static str> {
     use crate::retail_weapon_skills::{self as retail, Gate};
     match retail::row(id).map(|r| r.gate) {
         Some(Gate::Relic) => Some("Wield its relic weapon"),
-        Some(Gate::Mythic) => Some("Wield its mythic weapon"),
+        Some(Gate::Mythic) if !mythic => {
+            Some("Learn it in Unlocking a Myth, or wear its unlocked Vigil weapon")
+        }
         _ => None,
     }
 }

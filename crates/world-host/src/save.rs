@@ -664,6 +664,9 @@ pub struct SnapshotData {
     pub assault: world_core::assault::Record,
     /// Nyzul Isle progress (kept beside the save, `crate::nyzul`).
     pub nyzul: world_core::nyzul::Record,
+    /// The Vigil weapons' weapon skill points (`world_core::weapon_points`;
+    /// kept beside the save, `crate::weapon_points`).
+    pub weapon_points: world_core::weapon_points::Record,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -5024,6 +5027,7 @@ impl Snapshot {
             rov: Default::default(),
             assault: Default::default(),
             nyzul: Default::default(),
+            weapon_points: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -8703,6 +8707,7 @@ pub(crate) mod tests {
             rov: Default::default(),
             assault: Default::default(),
             nyzul: Default::default(),
+            weapon_points: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

@@ -2086,6 +2086,9 @@ impl Item {
     pub fn stars_rare(self) -> bool {
         self.testimony_job().is_some()
             || crate::bard_items::is_artifact(self)
+            // The Vigil weapons (LandSandBoat `item_basic`: RARE), whose
+            // weapon skill points are kept per weapon (`weapon_points`).
+            || crate::weapon_points::row(self).is_some()
             || matches!(
                 self,
                 Self::FullmetalBullet

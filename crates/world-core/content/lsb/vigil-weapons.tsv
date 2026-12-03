@@ -1,0 +1,38 @@
+# Tears of Altana Offline: the Vigil weapons, the weapon skill points each
+#   gathers and the mythic weapon skill Unlocking a Myth teaches with it, one
+#   per job (world_core::weapon_points, the quests in quest-chains.tsv).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+#   8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/quests/jeuno/helpers.lua (UnlockingAMyth: the job, its Vigil
+#   weapon and weapon skill), scripts/globals/quests.lua (the quest numbers,
+#   UNLOCKING_A_MYTH_WARRIOR = 102 ...), sql/item_weapon.sql (unlock_points)
+#   and sql/item_mods.sql (ADDS_WEAPONSKILL, modifier 355, of each weapon).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+#   NOTICE and docs/research/provenance.md.
+# Modified: only these columns, one row per job in job order; names left out
+#   (the items are the engine's, the weapon skills weapon-skills.tsv's).
+#   ws is both the skill the quest teaches (addLearnedWeaponskill) and the
+#   weapon's ADDS_WEAPONSKILL (the same number for every weapon).
+# Columns: job (retail number), quest (Jeuno log), item, ws (weapon skill
+#   id), wsp (the points the weapon gathers before it is unlocked).
+job	quest	item	ws	wsp
+1	102	18492	90	250
+2	103	18753	11	250
+3	104	18851	171	250
+4	105	18589	186	250
+5	106	17742	44	250
+6	107	18003	27	250
+7	108	17744	45	250
+8	109	18944	106	250
+9	110	17956	74	250
+10	111	18034	28	250
+11	112	18719	217	250
+12	113	18443	154	250
+13	114	18426	138	250
+14	115	18120	122	250
+15	116	18590	187	250
+16	117	17743	46	250
+17	118	18720	218	250
+18	119	18754	12	250
+19	120	19102	29	250
+20	121	18592	188	250

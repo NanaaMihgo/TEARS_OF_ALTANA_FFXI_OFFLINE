@@ -311,8 +311,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         }
         let begins = state.quest_log.status(chain.log, chain.id) == ql::Status::Available;
         let last = state.quest_log.steps_done(chain) + 1 >= chain.steps.len();
-        // A quest for one job begins only on that job.
-        if begins
+        // A quest for one job begins only on that job (Unlocking a Myth
+        // also goes on only on it).
+        if (begins || chain.mythic.is_some())
             && chain
                 .job
                 .is_some_and(|job| state.career.main().map(|j| j as u8) != Some(job))
@@ -323,6 +324,12 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         // badge with the promotion count asked.
         if begins && chain.promotion && !promotion_open(state, chain) {
             continue;
+        }
+        // Unlocking a Myth: the Vigil weapon not held, or short of its
+        // points, has its own answer and the quest waits.
+        if let Some(event) = step.myth.and_then(|m| myth_short(state, m)) {
+            play(state, zone, actor, event);
+            return true;
         }
         // An artifact quest's last step hands out the engine's own piece:
         // it waits until the artifact module's gates let it be earned.
@@ -385,6 +392,14 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 },
             );
             promoted(state, chain);
+            if chain.mythic.is_some() {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent(
+                        "You learn your job's mythic weapon skill (F8 lists it).",
+                    ),
+                );
+            }
         }
         match step.event {
             Some(event) => match step.table {
@@ -413,6 +428,32 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         return true;
     }
     false
+}
+
+/// A `myth` step's answer while it waits (`ql::Myth`): its `waiting`
+/// event with the Vigil weapon not held, else its first, second or third
+/// `short` event as the weapon holds a fifth of its points or fewer, four
+/// fifths or fewer, or fewer than all (LandSandBoat's `UnlockingAMyth`);
+/// `None` with all its points.
+fn myth_short(state: &State, myth: ql::Myth) -> Option<u16> {
+    let item = crate::inventory::Item::decode(u32::from(myth.item)).ok()?;
+    let row = crate::weapon_points::row(item)?;
+    if state.inventory.count(item) == 0 {
+        return Some(myth.waiting);
+    }
+    let (points, full) = (
+        u32::from(state.weapon_points.points(item)),
+        u32::from(row.wsp),
+    );
+    if points * 5 <= full {
+        Some(myth.short[0])
+    } else if points * 5 <= full * 4 {
+        Some(myth.short[1])
+    } else if points < full {
+        Some(myth.short[2])
+    } else {
+        None
+    }
 }
 
 /// Whether `chain`, an Assault promotion test, may begin: the rank below
@@ -1705,7 +1746,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 416);
+        assert_eq!(ql::chains().len(), 436);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

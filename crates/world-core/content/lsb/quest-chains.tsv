@@ -91,6 +91,8 @@
 # scripts/quests/bastok/Till_Death_Do_Us_Part.lua,
 # scripts/quests/crystalWar/Seeing_Spots.lua,
 # scripts/quests/jeuno/Northward.lua,
+# scripts/quests/jeuno/Unlocking_A_Myth_WAR.lua .. Unlocking_A_Myth_SCH.lua and helpers.lua
+# (UnlockingAMyth),
 # scripts/quests/otherAreas/Missionary_Moblin.lua,
 # scripts/quests/sandoria/Father_and_Son.lua,
 # scripts/quests/windurst/Making_Amends.lua,
@@ -491,6 +493,16 @@
 #          defeats made with the Chaosbringer its first event hands over (not
 #          an item the engine has) and asks for arrival from one neighbouring
 #          area; the engine counts every defeat and any arrival.
+#   mythic ws: after its quest row: its completion teaches this mythic weapon skill
+#          (retail id, weapon-skills.tsv) to the quest's job (`job` row), learned while
+#          the quest is completed (Unlocking a Myth; LandSandBoat `addLearnedWeaponskill`).
+#   myth   item  e1 e2 e3  waiting: the step before it happens only while this Vigil
+#          weapon is held with all its weapon skill points (world_core::weapon_points);
+#          LandSandBoat trades the weapon and hands it back, so it is shown, not taken.
+#          While the step is next the target plays e1 (a fifth of the points or
+#          fewer), e2 (four fifths or fewer) or e3 (fewer than all), and `waiting` with
+#          the weapon not held.
+#   worn   may also follow a quest's first step (the quest then begins only while worn).
 # Forge Your Destiny: its two halves (the steel, the branch) are asked for in a
 # fixed order; the smith's and the carpenter's first hand-outs are taken (their
 # paid replacements are left out); the two monsters stand while wanted; the
@@ -4452,3 +4464,149 @@ step	231	Ramua	856	-	any
 gift	1021x1
 step	231	Ramua	859	688x1 698x1 696x1 695x1 693x1	any
 gift	688x1 698x1 696x1 695x1 693x1
+# Unlocking a Myth (Jeuno 102-121, one per job; scripts/quests/jeuno/Unlocking_A_Myth_*.lua
+# and helpers.lua's UnlockingAMyth): Zalsuhm begins it for a main job wearing its Vigil
+# weapon (10086), and completes it when handed that weapon with all its weapon skill points
+# (10088, the weapon handed back); the quest teaches the job's mythic weapon skill
+# (content/lsb/vigil-weapons.tsv). ENGINE-AUTHORED: 10086 begins the quest whatever is
+# answered (LandSandBoat's refusal, option 53, and Zalsuhm's upset wait are left out).
+quest	3	102	Unlocking a Myth (Warrior)	0	-	-	0	-	0	-	-	-
+job	1
+mythic	90
+step	245	Zalsuhm	10086	-	any	1
+worn	18492
+step	245	Zalsuhm	10088	-	any	1
+myth	18492	10091	10092	10093	10087
+quest	3	103	Unlocking a Myth (Monk)	0	-	-	0	-	0	-	-	-
+job	2
+mythic	11
+step	245	Zalsuhm	10086	-	any	2
+worn	18753
+step	245	Zalsuhm	10088	-	any	2
+myth	18753	10091	10092	10093	10087
+quest	3	104	Unlocking a Myth (White Mage)	0	-	-	0	-	0	-	-	-
+job	3
+mythic	171
+step	245	Zalsuhm	10086	-	any	3
+worn	18851
+step	245	Zalsuhm	10088	-	any	3
+myth	18851	10091	10092	10093	10087
+quest	3	105	Unlocking a Myth (Black Mage)	0	-	-	0	-	0	-	-	-
+job	4
+mythic	186
+step	245	Zalsuhm	10086	-	any	4
+worn	18589
+step	245	Zalsuhm	10088	-	any	4
+myth	18589	10091	10092	10093	10087
+quest	3	106	Unlocking a Myth (Red Mage)	0	-	-	0	-	0	-	-	-
+job	5
+mythic	44
+step	245	Zalsuhm	10086	-	any	5
+worn	17742
+step	245	Zalsuhm	10088	-	any	5
+myth	17742	10091	10092	10093	10087
+quest	3	107	Unlocking a Myth (Thief)	0	-	-	0	-	0	-	-	-
+job	6
+mythic	27
+step	245	Zalsuhm	10086	-	any	6
+worn	18003
+step	245	Zalsuhm	10088	-	any	6
+myth	18003	10091	10092	10093	10087
+quest	3	108	Unlocking a Myth (Paladin)	0	-	-	0	-	0	-	-	-
+job	7
+mythic	45
+step	245	Zalsuhm	10086	-	any	7
+worn	17744
+step	245	Zalsuhm	10088	-	any	7
+myth	17744	10091	10092	10093	10087
+quest	3	109	Unlocking a Myth (Dark Knight)	0	-	-	0	-	0	-	-	-
+job	8
+mythic	106
+step	245	Zalsuhm	10086	-	any	8
+worn	18944
+step	245	Zalsuhm	10088	-	any	8
+myth	18944	10091	10092	10093	10087
+quest	3	110	Unlocking a Myth (Beastmaster)	0	-	-	0	-	0	-	-	-
+job	9
+mythic	74
+step	245	Zalsuhm	10086	-	any	9
+worn	17956
+step	245	Zalsuhm	10088	-	any	9
+myth	17956	10091	10092	10093	10087
+quest	3	111	Unlocking a Myth (Bard)	0	-	-	0	-	0	-	-	-
+job	10
+mythic	28
+step	245	Zalsuhm	10086	-	any	10
+worn	18034
+step	245	Zalsuhm	10088	-	any	10
+myth	18034	10091	10092	10093	10087
+quest	3	112	Unlocking a Myth (Ranger)	0	-	-	0	-	0	-	-	-
+job	11
+mythic	217
+step	245	Zalsuhm	10086	-	any	11
+worn	18719
+step	245	Zalsuhm	10088	-	any	11
+myth	18719	10091	10092	10093	10087
+quest	3	113	Unlocking a Myth (Samurai)	0	-	-	0	-	0	-	-	-
+job	12
+mythic	154
+step	245	Zalsuhm	10086	-	any	12
+worn	18443
+step	245	Zalsuhm	10088	-	any	12
+myth	18443	10091	10092	10093	10087
+quest	3	114	Unlocking a Myth (Ninja)	0	-	-	0	-	0	-	-	-
+job	13
+mythic	138
+step	245	Zalsuhm	10086	-	any	13
+worn	18426
+step	245	Zalsuhm	10088	-	any	13
+myth	18426	10091	10092	10093	10087
+quest	3	115	Unlocking a Myth (Dragoon)	0	-	-	0	-	0	-	-	-
+job	14
+mythic	122
+step	245	Zalsuhm	10086	-	any	14
+worn	18120
+step	245	Zalsuhm	10088	-	any	14
+myth	18120	10091	10092	10093	10087
+quest	3	116	Unlocking a Myth (Summoner)	0	-	-	0	-	0	-	-	-
+job	15
+mythic	187
+step	245	Zalsuhm	10086	-	any	15
+worn	18590
+step	245	Zalsuhm	10088	-	any	15
+myth	18590	10091	10092	10093	10087
+quest	3	117	Unlocking a Myth (Blue Mage)	0	-	-	0	-	0	-	-	-
+job	16
+mythic	46
+step	245	Zalsuhm	10086	-	any	16
+worn	17743
+step	245	Zalsuhm	10088	-	any	16
+myth	17743	10091	10092	10093	10087
+quest	3	118	Unlocking a Myth (Corsair)	0	-	-	0	-	0	-	-	-
+job	17
+mythic	218
+step	245	Zalsuhm	10086	-	any	17
+worn	18720
+step	245	Zalsuhm	10088	-	any	17
+myth	18720	10091	10092	10093	10087
+quest	3	119	Unlocking a Myth (Puppetmaster)	0	-	-	0	-	0	-	-	-
+job	18
+mythic	12
+step	245	Zalsuhm	10086	-	any	18
+worn	18754
+step	245	Zalsuhm	10088	-	any	18
+myth	18754	10091	10092	10093	10087
+quest	3	120	Unlocking a Myth (Dancer)	0	-	-	0	-	0	-	-	-
+job	19
+mythic	29
+step	245	Zalsuhm	10086	-	any	19
+worn	19102
+step	245	Zalsuhm	10088	-	any	19
+myth	19102	10091	10092	10093	10087
+quest	3	121	Unlocking a Myth (Scholar)	0	-	-	0	-	0	-	-	-
+job	20
+mythic	188
+step	245	Zalsuhm	10086	-	any	20
+worn	18592
+step	245	Zalsuhm	10088	-	any	20
+myth	18592	10091	10092	10093	10087

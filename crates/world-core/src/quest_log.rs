@@ -273,6 +273,23 @@ pub struct Step {
     /// Aht Urhgan Whitegate's 1000, LandSandBoat's `text_table = 0`);
     /// `None`: the zone's own.
     pub table: Option<u16>,
+    /// A Vigil weapon the step asks for with all its weapon skill points
+    /// (`myth` row, Unlocking a Myth).
+    pub myth: Option<Myth>,
+}
+
+/// A `myth` row: the step before it happens only while this Vigil weapon
+/// is held with all its weapon skill points (`crate::weapon_points`;
+/// LandSandBoat's trade of the weapon, which is handed back, so it is
+/// shown, not taken). While the step is next its target plays `short`'s
+/// events instead: the first while the weapon holds a fifth of its points
+/// or less, the second four fifths or less, the third fewer than all; and
+/// `waiting` while the weapon is not held.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Myth {
+    pub item: u16,
+    pub short: [u16; 3],
+    pub waiting: u16,
 }
 
 /// One quest of several steps.
@@ -309,6 +326,10 @@ pub struct Chain {
     /// that badge with the promotion count asked, and its completion takes
     /// the badge before and starts the count again.
     pub promotion: bool,
+    /// The mythic weapon skill its completion teaches (`mythic` row: the
+    /// retail weapon skill id; Unlocking a Myth). It is learned for the
+    /// quest's job while the quest is completed.
+    pub mythic: Option<u16>,
     pub steps: Vec<Step>,
 }
 
@@ -434,6 +455,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     artifact_piece: 1,
                     begun: Vec::new(),
                     promotion: false,
+                    mythic: None,
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -488,6 +510,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     tally: None,
                     stone: false,
                     table: None,
+                    myth: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -516,6 +539,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     tally: None,
                     stone: false,
                     table: None,
+                    myth: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -552,6 +576,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     tally: None,
                     stone: false,
                     table: None,
+                    myth: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
@@ -605,6 +630,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     tally: None,
                     stone: false,
                     table: None,
+                    myth: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.is_empty() {
@@ -636,10 +662,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
             ("worn", 2) => {
                 let step = out
                     .last_mut()
-                    .filter(|c| c.steps.len() > 1)
                     .and_then(|c| c.steps.last_mut())
                     .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
-                    .ok_or_else(|| at("worn after a later step at a resident or point"))?;
+                    .ok_or_else(|| at("worn after a step at a resident or point"))?;
                 for item in f[1].split_whitespace() {
                     let item = num(item, u32::from(u16::MAX))? as u16;
                     if crate::inventory::Item::decode(u32::from(item)).is_err() {
@@ -701,6 +726,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     tally: None,
                     stone: false,
                     table: None,
+                    myth: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 // The first step begins the quest at a resident or point,
@@ -771,6 +797,45 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 step.table = Some(table);
             }
+            ("myth", 6) => {
+                let n = |i: usize| num(f[i], 65535).map(|v| v as u16);
+                let myth = Myth {
+                    item: n(1)?,
+                    short: [n(2)?, n(3)?, n(4)?],
+                    waiting: n(5)?,
+                };
+                let step = out
+                    .last_mut()
+                    .filter(|c| c.steps.len() > 1)
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .filter(|s| s.myth.is_none() && s.trade.is_empty())
+                    .ok_or_else(|| at("myth after a later step at a resident or point"))?;
+                // A Vigil weapon (`crate::weapon_points`).
+                if crate::inventory::Item::decode(u32::from(myth.item))
+                    .ok()
+                    .and_then(crate::weapon_points::row)
+                    .is_none()
+                {
+                    return Err(at("myth row"));
+                }
+                step.myth = Some(myth);
+            }
+            ("mythic", 2) => {
+                let ws = num(f[1], 65535)? as u16;
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.mythic.is_none())
+                    .ok_or_else(|| at("a mythic row after its quest row"))?;
+                // A mythic weapon skill row.
+                if crate::retail_weapon_skills::from_id(ws)
+                    .and_then(crate::retail_weapon_skills::row)
+                    .is_none_or(|r| r.gate != crate::retail_weapon_skills::Gate::Mythic)
+                {
+                    return Err(at("mythic row"));
+                }
+                chain.mythic = Some(ws);
+            }
             ("promotion", 1) => {
                 let chain = out
                     .last_mut()
@@ -822,6 +887,23 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 "quest-chains.tsv: {} needs a quest not carried",
                 c.name
             ));
+        }
+        // A mythic weapon skill is taught on its own job, with that job's
+        // Vigil weapon.
+        if let Some(ws) = c.mythic {
+            let row = c.job.and_then(crate::weapon_points::for_job);
+            if row.is_none_or(|r| {
+                r.ws != ws
+                    || !c
+                        .steps
+                        .iter()
+                        .any(|s| s.myth.is_some_and(|m| m.item == r.item as u16))
+            }) {
+                return Err(format!(
+                    "quest-chains.tsv: {} teaches another job's weapon skill",
+                    c.name
+                ));
+            }
         }
         // A key item a step asks for is the reward of a carried quest.
         if c.steps.iter().filter_map(|s| s.needs_key).any(|k| {
@@ -1481,6 +1563,15 @@ impl Ledger {
         if key <= MAX_KEY_ITEM {
             self.keys[usize::from(key / 8)] |= 1 << (key % 8);
         }
+    }
+    /// Whether Unlocking a Myth has taught mythic weapon skill `ws` (the
+    /// retail id) to job `job` (retail number): its quest is completed.
+    pub fn mythic_learned(&self, ws: u16, job: u8) -> bool {
+        chains().iter().any(|c| {
+            c.mythic == Some(ws)
+                && c.job == Some(job)
+                && self.status(c.log, c.id) == Status::Completed
+        })
     }
     /// How many steps of `chain` are done (0: not begun, or completed).
     pub fn steps_done(&self, chain: &Chain) -> usize {

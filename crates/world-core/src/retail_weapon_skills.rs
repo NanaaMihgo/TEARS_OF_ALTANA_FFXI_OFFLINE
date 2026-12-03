@@ -240,7 +240,8 @@ pub enum Gate {
     Quest,
     /// Needs its relic weapon (none in this engine).
     Relic,
-    /// Needs its mythic weapon (none in this engine).
+    /// A mythic row: opened by its job's Unlocking a Myth or its Vigil weapon
+    /// worn with all its weapon skill points (`crate::weapon_points`).
     Mythic,
     /// re791: a retail merit weapon skill (skill 357). The engine opens it by
     /// its skill for the main job; the merit point it costs in retail is
