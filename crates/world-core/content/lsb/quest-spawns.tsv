@@ -549,6 +549,42 @@
 33	16912843	Qn'xzomit	-284.194	-0.500	-470.361	67	67	528	pet
 33	16912844	Qn'xzomit	-295.663	-0.060	-448.272	67	67	528	pet
 33	16912845	Qn'xzomit	-287.525	-0.500	-464.500	67	67	528	pet
+# Jailer of Love's 27 minions in Al'Taieu (content/lsb/mob-pets.tsv: his scripted
+# waves), LandSandBoat's spawn rows (16912849 to 16912875), mob_groups 54, 51 and 55
+# and their pools' looks (Ruphuabo 1155, Qnxzomit 528, Qnhpemde 1152) at commit
+# a1f2e77d54; the notorious level profile, as the other scripted pets.
+33	16912849	Ru'phuabo	477.480	-1.111	-565.864	67	67	1155	pet
+33	16912850	Ru'phuabo	477.550	-1.114	-566.001	67	67	1155	pet
+33	16912851	Ru'phuabo	477.622	-1.110	-566.194	67	67	1155	pet
+33	16912852	Ru'phuabo	480.104	-1.506	-561.952	67	67	1155	pet
+33	16912853	Ru'phuabo	480.242	-1.498	-561.964	67	67	1155	pet
+33	16912854	Ru'phuabo	480.110	-1.466	-562.257	67	67	1155	pet
+33	16912855	Ru'phuabo	476.961	-1.279	-560.968	67	67	1155	pet
+33	16912856	Ru'phuabo	477.169	-1.295	-560.921	67	67	1155	pet
+33	16912857	Ru'phuabo	477.550	-1.328	-561.215	67	67	1155	pet
+33	16912858	Qn'xzomit	482.157	-1.504	-561.017	67	67	528	pet
+33	16912859	Qn'xzomit	478.351	-1.358	-561.169	67	67	528	pet
+33	16912860	Qn'xzomit	479.613	-1.395	-561.400	67	67	528	pet
+33	16912861	Qn'xzomit	480.343	-1.461	-562.054	67	67	528	pet
+33	16912862	Qn'xzomit	480.538	-1.380	-561.452	67	67	528	pet
+33	16912863	Qn'xzomit	480.093	-1.473	-561.951	67	67	528	pet
+33	16912864	Qn'xzomit	479.049	-1.470	-560.512	67	67	528	pet
+33	16912865	Qn'xzomit	478.548	-1.473	-560.292	67	67	528	pet
+33	16912866	Qn'xzomit	477.643	-1.564	-561.005	67	67	528	pet
+33	16912867	Qn'hpemde	480.014	-1.804	-560.765	67	67	1152	pet
+33	16912868	Qn'hpemde	479.857	-1.848	-560.908	67	67	1152	pet
+33	16912869	Qn'hpemde	479.691	-1.850	-560.698	67	67	1152	pet
+33	16912870	Qn'hpemde	480.161	-1.889	-560.058	67	67	1152	pet
+33	16912871	Qn'hpemde	479.138	-1.738	-560.684	67	67	1152	pet
+33	16912872	Qn'hpemde	481.643	-1.676	-560.652	67	67	1152	pet
+33	16912873	Qn'hpemde	479.042	-1.840	-559.745	67	67	1152	pet
+33	16912874	Qn'hpemde	478.761	-1.550	-559.849	67	67	1152	pet
+33	16912875	Qn'hpemde	479.025	-1.534	-559.847	67	67	1152	pet
+# Central Temenos 4th Floor's Koo Buzu the Theomanic's Yagudo's Elemental
+# (content/lsb/mob-pets.tsv), LandSandBoat's spawn row 16928989 (no spot: 1,1,1),
+# mob_groups 67 of Temenos and its pool's look (10) at commit a1f2e77d54; troop, as
+# the field summoners' elementals.
+37	16928989	Yagudo's Elemental	1.000	1.000	1.000	76	76	10	pet	troop
 177	17502212	Caretaker	69.119	-0.266	-419.014	76	79	304	pet
 177	17502222	Caretaker	-74.278	-0.266	-418.966	76	79	304	pet
 177	17502230	Caretaker	28.824	-0.266	-341.224	76	79	304	pet

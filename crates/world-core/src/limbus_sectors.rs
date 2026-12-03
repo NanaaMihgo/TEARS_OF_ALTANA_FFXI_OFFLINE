@@ -2698,8 +2698,9 @@ mod tests {
         assert!(s.gate(5).is_none());
         // Every monster is a quest monster of Apollyon (caller Limbus).
         let spawns: Vec<_> = spawns().filter(|sp| sp.zone == s.zone).collect();
-        // NW, SW, SE, NE, Central (with its Gunpod) and CS Apollyon.
-        assert_eq!(spawns.len(), 34 + 59 + 36 + 51 + 2 + 22);
+        // NW, SW, SE, NE, Central (with its Gunpod) and CS Apollyon (with
+        // its two pets).
+        assert_eq!(spawns.len(), 34 + 59 + 36 + 51 + 2 + 24);
         assert!(spawns
             .iter()
             .all(|sp| sp.caller == crate::quest_spawns::Caller::Limbus));
@@ -3705,9 +3706,28 @@ mod tests {
         assert_eq!(run.turn_tick(|_| false), None);
         assert!(run.open_run());
         // A fallen boss calls nothing: with Jackbodokk and Na'Qba fallen,
-        // only Dee Wapa's first set answers.
+        // only Dee Wapa's first set answers, and his Yagudo's Elemental.
         run.defeat(jack);
-        assert_eq!(run.fight(|_| Some(100), |_| true).0, ids(6));
+        let mut dee_calls = ids(6);
+        dee_calls.extend(ids(10));
+        assert_eq!(ids(10), [0x0102_6119]);
+        assert_eq!(run.fight(|_| Some(100), |_| true).0, dee_calls);
+        // Grognard Impaler (Jackbodokk's second set) calls his Orc's Wyvern
+        // as he first fights in the run, once.
+        assert_eq!(ids(9), [0x0102_6110]);
+        let mut run = Run::open(cs(), 3).unwrap();
+        let impaler = 0x0102_610f;
+        let jack_fights = |id: u32| (id == jack).then_some(100u8);
+        run.fight(jack_fights, |_| true);
+        for id in &a {
+            run.defeat(*id);
+        }
+        assert_eq!(run.fight(jack_fights, |_| true).0, b);
+        assert!(run.up(impaler));
+        let both = |id: u32| (id == jack || id == impaler).then_some(100u8);
+        assert_eq!(run.fight(both, |_| true).0, ids(9));
+        run.defeat(0x0102_6110);
+        assert_eq!(run.fight(both, |_| true).0, Vec::<u32>::new());
     }
 
     /// Central Temenos's 2nd Floor: an elemental's fall strikes down the

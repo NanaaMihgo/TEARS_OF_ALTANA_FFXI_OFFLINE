@@ -45,10 +45,18 @@
 # Eastern Towers and Central Temenos's 1st to 4th Floors and Basement.
 # Only the monsters one character meets are rows: NE Apollyon's second and
 # third sweeper sets (LandSandBoat adds them for 7 and 13 players) are not;
-# nor are the pets LandSandBoat's setMobPet refuses by name (CS Apollyon's
-# Yagudo's Elemental and Orc's Wyvern, named for other masters' ids), nor
-# Koo Buzu's pets on the 4th Floor (the master stands only when a crate
-# rouses it).
+# nor are Koo Buzu's pets on the 4th Floor (the master stands only where a
+# crate rouses him: his Yagudo's Elemental is a monster's pet of
+# content/lsb/mob-pets.tsv instead, joining with him; his Astral Flow
+# avatar is not carried). CS Apollyon's pets (sql/mob_pets.sql links them
+# at this commit, by id: Grognard Impaler's Orc's Wyvern, Call Wyvern at
+# 100 percent in scripts/zones/Apollyon/mobs/Grognard_Impaler.lua, and Dee
+# Wapa's Yagudo's Elemental, its summoning spell, spell list 30) are
+# reserve groups standing at their masters' places, as the support sets
+# (their rows' parking places are not used): the wyvern as the Impaler
+# first fights in a run (`engage`; LandSandBoat's job special again each
+# time its set stands again), the elemental whenever none stands while Dee
+# Wapa fights (`relay`, as Pee Qoho's).
 # A script that shuffles a group and marks its first members is a group's
 # draws (random, random2, ...); a count-based crate (`if count == n`) is a
 # count rule; spawnFrom is a `drop` rule. SW Apollyon: a check of the
@@ -1288,10 +1296,14 @@ reserve	cs	5
 reserve	cs	6
 reserve	cs	7
 reserve	cs	8
+reserve	cs	9
+reserve	cs	10
 fight	cs	01026109	relay	relay	2,3
 fight	cs	01026111	relay	relay	4,5
 fight	cs	01026118	relay	relay	6,7
 fight	cs	01026118	hp50	call	8
+fight	cs	0102610f	engage	call	9
+fight	cs	01026118	relay	relay	10,10
 turn	cs	7	01026109	01026118	01026111
 mob	cs	1	1	01026109	Carnagechief Jackbodokk	-25.000	-0.500	-155.000	spawn	80	81	634	nm	100
 mob	cs	1	1	01026111	Na'Qba Chirurgeon	0.000	-0.500	-135.000	spawn	80	81	668	nm	100
@@ -1315,6 +1327,8 @@ mob	cs	1	7	0102611e	Yagudo Prelatess	25.000	-0.500	-155.000	spawn	77	78	604	troo
 mob	cs	1	7	0102611f	Yagudo Kapellmeister	25.000	-0.500	-155.000	spawn	77	78	594	troop	100
 mob	cs	1	7	01026120	Yagudo Eradicator	25.000	-0.500	-155.000	spawn	77	78	601	troop	100
 mob	cs	1	8	0102611a	Yagudo's Avatar	26.304	-0.168	-165.291	spawn	77	78	791	troop	0
+mob	cs	1	9	01026110	Orc's Wyvern	-25.000	-0.500	-155.000	spawn	77	78	24	troop	0
+mob	cs	1	10	01026119	Yagudo's Elemental	25.000	-0.500	-155.000	spawn	77	78	10	troop	0
 crate	cs	01026106	loot	0.000	-0.500	-130.000	hidden
 crate	cs	01026107	time	0.000	-0.500	-132.000	hidden
 crate	cs	01026108	time	0.000	-0.500	-128.000	hidden

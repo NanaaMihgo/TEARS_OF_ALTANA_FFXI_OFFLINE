@@ -16,7 +16,11 @@
 //! `pet`) joined the area unseen beside its master once nothing fought
 //! ([`reserve`], `Authority::settle_pets`); its call stands it beside its
 //! master (within its roam leash, else where it joined) and sets it on the
-//! character by the engine's admission rules. Once the master stands out
+//! character by the engine's admission rules; a wave call stands its next
+//! wave's pets so at once, a follow-up call so many of its follow-up pets
+//! as the count of them standing gives (a range drawn here, as the Sea's
+//! draws). A pet joins with its master when the master joins the area.
+//! Once the master stands out
 //! of its fight, its call ends: a falling pet leaves at once, a staying
 //! one once out of its own fight. A pet whose master's content closed (a
 //! Zilart or Promathia battlefield won or lost) leaves at once, its fight ended paying
@@ -91,6 +95,15 @@ pub(super) fn reserve(state: &State, id: u32) -> bool {
         && !state.monster_pets.unplaced(id)
         && crate::monster_pets::master_of(id)
             .is_some_and(|m| state.area.as_ref().is_some_and(|a| a.actor(m).is_some()))
+}
+
+/// Whether called pet `id` joins the area with its master, which joins it
+/// now (one of `joining`): it is not up and has not been left out.
+pub(super) fn joins_with(state: &State, id: u32, joining: &[u32]) -> bool {
+    crate::monster_pets::called(id)
+        && !up(state, id)
+        && !state.monster_pets.unplaced(id)
+        && crate::monster_pets::master_of(id).is_some_and(|m| joining.contains(&m))
 }
 
 /// Where called pet `id` joins: beside its master.
@@ -224,16 +237,26 @@ fn beside(state: &State, master: u32) -> Option<Vec3> {
     })
 }
 
-/// Master `master` calls pet `pet` at tick `now`: it stands beside its
-/// master (within its roam leash of where it joined) and is set on the
-/// character.
+/// Master `master` calls pet `pet` at tick `now` (its call rule's call,
+/// counted): it stands and is set on the character ([`stand`]).
 fn call(state: &mut State, master: u32, pet: u32, now: u64) -> Result<(), String> {
+    if stand(state, master, pet)? {
+        state.monster_pets.count(master, now);
+        log(state, "A foe calls its pet!");
+    }
+    Ok(())
+}
+
+/// Master `master` stands pet `pet` (its call counted apart): it stands
+/// beside its master (within its roam leash of where it joined) and is set
+/// on the character. `false` when nothing stood.
+fn stand(state: &mut State, master: u32, pet: u32) -> Result<bool, String> {
     // Its master fights and it is not up (`calls`): the call stands it.
     if crate::monster_pets::opponent(pet) && !up(state, pet) {
         wake(state, pet)?;
     }
-    if !state.monster_pets.call(master, pet, now) {
-        return Ok(());
+    if !state.monster_pets.stand(master, pet) {
+        return Ok(false);
     }
     let home = state
         .area
@@ -249,7 +272,6 @@ fn call(state: &mut State, master: u32, pet: u32, now: u64) -> Result<(), String
             }
         }
     }
-    log(state, "A foe calls its pet!");
     // A battlefield's opponent pet stands where the battlefield stages it
     // (its home in the area's saved population; Head Wind's 20 to 25 m
     // from their masters) and is set on the character only within its home
@@ -261,6 +283,61 @@ fn call(state: &mut State, master: u32, pet: u32, now: u64) -> Result<(), String
         });
     if state.health.hp > 0 && reach {
         super::aggro_actions::admit(state, pet, 0);
+    }
+    Ok(true)
+}
+
+/// A uniform draw for master `id` at this tick and win count (as the
+/// Sea's draws).
+fn draw(state: &State, id: u32) -> u64 {
+    let mut x = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(state.progression.wins).rotate_left(29)
+        ^ u64::from(id).rotate_left(41);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
+}
+
+/// Master `master`'s wave call at tick `now`: its next wave's pets stand
+/// at once (each whose body is ready; the wave counts whatever stood).
+fn call_wave(state: &mut State, master: u32, now: u64) -> Result<(), String> {
+    let wave = state.monster_pets.wave(master);
+    state.monster_pets.count(master, now);
+    let mut stood = 0;
+    for pet in wave {
+        if !up(state, pet) && body_ready(state, pet) && stand(state, master, pet)? {
+            stood += 1;
+        }
+    }
+    if stood > 0 {
+        log(state, "A foe calls its pets!");
+    }
+    Ok(())
+}
+
+/// Master `master`'s follow-up call at tick `now`: by how many of its
+/// follow-up pets stand, so many more (drawn between the rule's least and
+/// most) of those not up whose body is ready stand, in table order.
+fn call_then(state: &mut State, master: u32, now: u64) -> Result<(), String> {
+    let Some((then, pets)) = crate::monster_pets::then_of(master) else {
+        return Ok(());
+    };
+    let pets: Vec<u32> = pets.collect();
+    state.monster_pets.followed(master, now);
+    let standing = pets.iter().filter(|p| up(state, **p)).count();
+    let (least, most) = then.count(standing);
+    let n = u64::from(least) + draw(state, master) % (u64::from(most - least) + 1);
+    let mut stood = 0;
+    for pet in pets {
+        if stood >= n {
+            break;
+        }
+        if !up(state, pet) && body_ready(state, pet) && stand(state, master, pet)? {
+            stood += 1;
+        }
+    }
+    if stood > 0 {
+        log(state, "A foe calls its pets!");
     }
     Ok(())
 }
@@ -302,16 +379,23 @@ fn calls(state: &mut State) -> Result<(), String> {
     for master in masters {
         if standing(state, master) && fighting(state, master) {
             state.monster_pets.fights(master, now);
+            let wave = crate::monster_pets::call_of(master).is_some_and(|c| c.wave.is_some());
             if state.health.hp > 0
                 && state.monster_pets.due(master, now)
                 && hp_allows(state, master)
             {
-                let pet = crate::monster_pets::pets_of(master)
-                    .map(|(p, _)| p)
-                    .find(|p| !up(state, *p) && body_ready(state, *p));
-                if let Some(pet) = pet {
-                    call(state, master, pet, now)?;
+                if wave {
+                    call_wave(state, master, now)?;
+                } else {
+                    let pet = crate::monster_pets::called_by(master)
+                        .find(|p| !up(state, *p) && body_ready(state, *p));
+                    if let Some(pet) = pet {
+                        call(state, master, pet, now)?;
+                    }
                 }
+            }
+            if state.health.hp > 0 && state.monster_pets.then_due(master, now) {
+                call_then(state, master, now)?;
             }
             continue;
         }

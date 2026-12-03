@@ -1803,6 +1803,8 @@ entity:0102611e	yagudo	604	ROM/6/90.DAT	owned	1.00	f32272660d84c036	medium	Yagud
 entity:0102611f	yagudo	594	ROM/6/80.DAT	owned	1.00	6b4f319c9a714b29	medium	Yagudo Kapellmeister, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 594
 entity:01026120	yagudo	601	ROM/6/87.DAT	owned	1.00	53e6ccd10fd65d4e	medium	Yagudo Eradicator, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 601
 entity:0102611a	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Yagudo's Avatar, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 791
+entity:01026110	wyvern	24	ROM/97/74.DAT	owned	1.00	2d5ab591e3a5b664	medium	Orc's Wyvern, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 24
+entity:01026119	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Yagudo's Elemental, CS Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 10
 entity:01025106	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Mystic Avatar, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 791
 entity:01025107	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 14
 entity:01025108	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Light Elemental, Central Temenos 2nd Floor (world_core::limbus_sectors); LandSandBoat pool look model 14
@@ -1838,6 +1840,7 @@ entity:010250eb	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Enhance
 entity:010250f0	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Yagudo's Elemental, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 10
 entity:010250f1	avatar	791	ROM/97/86.DAT	owned-hidden-defeat	1.00	44896799edbe0040	medium	Yagudo's Avatar, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 791
 entity:010250f8	wyvern	24	ROM/97/74.DAT	owned	1.00	2d5ab591e3a5b664	medium	Orc's Wyvern, Central Temenos 3rd Floor (world_core::limbus_sectors); LandSandBoat pool look model 24
+entity:010250dd	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Yagudo's Elemental, Koo Buzu the Theomanic's pet, Central Temenos 4th Floor (world_core::monster_pets); LandSandBoat pool look model 10
 entity:01026105	gunpod	1080	ROM/258/109.DAT	owned+strike-atb0	1.00	e3cfd853071ef768	medium	Gunpod, Central Apollyon (world_core::limbus_sectors); LandSandBoat pool look model 1080
 # Limbus's Central Temenos Basement (world_core::limbus_sectors): an lsb-model row for the Wynav's look (as monster_models probe
 # converts it), then each sector monster by its entity id.
@@ -1886,6 +1889,33 @@ entity:010211ca	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'
 entity:010211cb	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
 entity:010211cc	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
 entity:010211cd	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Justice's pet in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211d1	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d2	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d3	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d4	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d5	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d6	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d7	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d8	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211d9	phuabo	1155	ROM/258/60.DAT	owned	1.00	290ec52dcc31c12b	medium	Ru'phuabo, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1155 (the rig of row lsb-model:1155)
+entity:010211da	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211db	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211dc	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211dd	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211de	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211df	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211e0	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211e1	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211e2	xzomit	528	ROM/249/53.DAT	owned	1.00	46e501c50580dc6e	medium	Qn'xzomit, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 528 (the rig of row lsb-model:528)
+entity:010211e3	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e4	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e5	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e6	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e7	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e8	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211e9	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211ea	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
+entity:010211eb	hpemde	1152	ROM/258/59.DAT	owned-hidden-defeat	1.00	203268f211438b88	medium	Qn'hpemde, Jailer of Love's minion in Al'Taieu (world_core::monster_pets); LandSandBoat pool look model 1152 (the rig of row lsb-model:1152)
 entity:010b1004	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
 entity:010b100e	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
 entity:010b1016	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304

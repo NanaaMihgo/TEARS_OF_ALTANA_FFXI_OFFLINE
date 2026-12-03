@@ -1131,6 +1131,18 @@ fn cs_apollyon_can_be_cleared() {
     assert!(first
         .iter()
         .all(|id| !super::limbus_actions::up(&h.state, *id)));
+    // Its Grognard Impaler, fighting, calls his Orc's Wyvern (its own
+    // reserve group, at his place).
+    let (impaler, wyvern) = (0x0102_610f, 0x0102_6110);
+    assert!(second.contains(&impaler));
+    assert!(!super::limbus_actions::up(&h.state, wyvern));
+    stop_fights(&mut h);
+    engage(&mut h, impaler);
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, wyvern));
+    assert!(h.state.npc_visible(wyvern));
+    stop_fights(&mut h);
+    engage(&mut h, jack);
     for id in &second {
         assert!(defeat(&mut h, *id));
     }
@@ -1145,11 +1157,18 @@ fn cs_apollyon_can_be_cleared() {
     assert!(logged(&h, Event::Turned));
     // Dee Wapa at half HP calls its avatar.
     stop_fights(&mut h);
-    let avatar = 0x0102_611a;
+    let (avatar, elemental) = (0x0102_611a, 0x0102_6119);
     assert!(!super::limbus_actions::up(&h.state, avatar));
+    assert!(!super::limbus_actions::up(&h.state, elemental));
     engage(&mut h, dee);
     ticks(&mut h, 1);
     assert!(!super::limbus_actions::up(&h.state, avatar));
+    // Dee Wapa fighting calls his Yagudo's Elemental (and again once it
+    // falls, as Pee Qoho's).
+    assert!(super::limbus_actions::up(&h.state, elemental));
+    assert!(defeat(&mut h, elemental));
+    ticks(&mut h, 1);
+    assert!(super::limbus_actions::up(&h.state, elemental));
     wound(&mut h, dee, 40);
     ticks(&mut h, 1);
     assert!(super::limbus_actions::up(&h.state, avatar));
@@ -1409,6 +1428,74 @@ fn central_temenos_3rd_floors_masters_call_their_pets() {
     ticks(&mut h, 1);
     assert!(super::limbus_actions::up(&h.state, wyvern));
     stop_fights(&mut h);
+}
+
+/// Central Temenos's 4th Floor's Koo Buzu the Theomanic, roused by a crate
+/// and set on the character at once, has his Yagudo's Elemental join the
+/// area with him (a monster's pet, `crate::monster_pets`, not a reserve
+/// group: it stands by the crate that roused him) and calls it as he
+/// fights, beside him; it falls with him, paying nothing.
+#[test]
+fn koo_buzu_calls_his_elemental_where_a_crate_rouses_him() {
+    let i = index("c4");
+    let s = &ls::sectors()[i];
+    let (koo, elemental) = (0x0102_50dc, 0x0102_50dd);
+    let mut found = None;
+    for seed in 0..60u64 {
+        let mut h = enter_sector_with("c4", lb::WHITE_CARD, true);
+        assert!(!h.state.quest_spawn_present(elemental));
+        // A run whose first group's crate rouses Koo Buzu.
+        h.state.as_mut().limbus_run = ls::Run::open(i, seed);
+        let run = h.state.limbus_run.unwrap();
+        let other = *s.deals[0]
+            .iter()
+            .find(|c| run.kind_of(**c) == Some(CrateKind::Mystic))
+            .unwrap();
+        let at = h
+            .state
+            .npcs
+            .iter()
+            .find(|n| n.id == other)
+            .unwrap()
+            .position;
+        walk_to(&mut h, at + Vec3::new(2., 0., 0.));
+        assert!(super::limbus_actions::talk(h.state.as_mut(), other));
+        if super::limbus_actions::up(&h.state, koo) {
+            found = Some((h, at));
+            break;
+        }
+    }
+    let (mut h, at) = found.expect("a crate rouses Koo Buzu");
+    h.settle_limbus();
+    assert!(h.state.quest_spawn_present(koo));
+    assert!(fighting(&h, koo));
+    let by = h.state.area_actor_position(koo);
+    assert!(by.xz().distance(at.xz()) < 9.);
+    // His elemental joined with him, unseen, beside the crate.
+    assert!(h.state.quest_spawn_present(elemental));
+    assert!(!h.state.npc_visible(elemental));
+    assert!(h.state.area_actor_position(elemental).distance(by) < 8.);
+    // As he fights he calls it, beside him and set on the character.
+    step(&mut h);
+    assert!(h.state.monster_pets.up(elemental));
+    assert!(h.state.npc_visible(elemental));
+    assert!(fighting(&h, elemental));
+    assert!(
+        h.state
+            .area_actor_position(elemental)
+            .xz()
+            .distance(by.xz())
+            <= 5.
+    );
+    assert!(line_logged(&h, "A foe calls its pet!"));
+    // He falls: it falls with him, paying nothing.
+    let wins = h.state.progression.wins;
+    win(&mut h, koo);
+    step(&mut h);
+    assert!(!h.state.monster_pets.up(elemental));
+    assert!(!fighting(&h, elemental));
+    assert!(line_logged(&h, "A pet falls with its master!"));
+    assert_eq!(h.state.progression.wins, wins + 1);
 }
 
 // ---- Central Temenos's Basement: risers --------------------------------

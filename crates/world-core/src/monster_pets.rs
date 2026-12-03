@@ -26,10 +26,29 @@
 //!   call stands the master's first pet (table order) that is not up. Such
 //!   a pet is a quest monster (`crate::quest_spawns`, caller `pet`): it
 //!   joins the area unseen while its master stands there and stands beside
-//!   its master as it is called, set on the character. Head Wind's two pets
+//!   its master as it is called, set on the character (a master that
+//!   joins the area brings its pets with it: a Limbus master a crate
+//!   rouses, Central Temenos 4th Floor's Koo Buzu). Head Wind's two pets
 //!   are instead opponents of their masters' battlefield ([`opponent`]):
 //!   staged with it, hidden until called, woken afresh at each call, and
 //!   no condition of its win (`battlefield::Battlefield::must_fall`).
+//! - Waves ([`Call::wave`]): a wave call stands several pets at each call,
+//!   the master's next wave of its call rows (table order), whether or not
+//!   its earlier pets stand; its rows are exactly its most calls' waves.
+//!   A follow-up call ([`Then`], `then` rows after the master's call rows,
+//!   which may name their pets again) comes once the call rule has made
+//!   its most calls, so many seconds after the last and then every so many
+//!   seconds, and stands so many of its pets not up by how many of them
+//!   stand. Jailer of Love (LandSandBoat's `Jailer_of_Love.lua`, a
+//!   behaviour reference) calls his 27 minions so: eight waves of three
+//!   every 150 seconds from 150 seconds into his fight, then his Ru'phuabo
+//!   300 seconds after the last wave and every 150 seconds, three while
+//!   none or three stand, one to three while one does, one while two do.
+//!   Not carried: his regen and its cut after nine Qn'xzomit and nine
+//!   Qn'hpemde fall (the engine's monsters have no regen nor magic damage
+//!   mods); ENGINE-AUTHORED: the minions stand beside him at once
+//!   (LandSandBoat: 4 m from him after a 3-second cast, the follow-up's
+//!   beside the character) and the one-to-three draw is the engine's.
 //!
 //! The field masters the engine places (LandSandBoat's `mob_pets` rows of
 //! its Goblin, Gigas, Vanguard and Kindred beastmasters, its Yagudo,
@@ -42,9 +61,13 @@
 //! with it.
 //!
 //! The table is read at start-up and refuses a row it does not understand,
-//! a repeated pet, a master that is its own pet, an id that names no
-//! monster, a master with two calls, a content-called pet that is no
-//! Limbus monster and a called pet that is no `pet` quest monster. The link
+//! a repeated pet (but a follow-up row's pet among its master's call rows,
+//! with their fate), a master that is its own pet, an id that names no
+//! monster, a master with two calls or two follow-up calls, a follow-up
+//! call of no bounded call rule, a call row after its master's follow-up
+//! rows, a wave call whose rows are not its waves, a content-called pet
+//! that is no Limbus monster and a called pet that is no `pet` quest
+//! monster. The link
 //! is general: the authority (`authority::monster_pet_actions`) answers any
 //! master's fall and call, whatever content stands it. [`Session`] holds
 //! the falls not yet answered, the pets left behind, the masters' calls in
@@ -107,6 +130,82 @@ pub struct Call {
     /// The master calls only at or below this percent of its HP; `None`:
     /// at any HP.
     pub hp: Option<u8>,
+    /// A wave call: each call stands this many pets at once, the master's
+    /// next wave (its call rows' pets in table order, so many a wave),
+    /// whether or not its earlier pets stand; `None`: each call stands its
+    /// first pet that is not up.
+    pub wave: Option<u8>,
+}
+
+/// The most pets one wave or follow-up call stands.
+pub const MAX_WAVE: u8 = 8;
+
+/// The longest survivors' list of a follow-up call.
+const MAX_COUNTS: usize = 8;
+
+/// A follow-up call (`then:AFTER/AGAIN:COUNTS`): once its call rule has
+/// made its last call (the rule's most), the master calls from its
+/// follow-up pets, AFTER seconds after that last call and again every
+/// AGAIN seconds, how many by how many of them stand (Jailer of Love's
+/// Ru'phuabo after his waves).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Then {
+    /// Seconds after the master's last call of its rule of the first
+    /// follow-up call.
+    pub after: u16,
+    /// Seconds after a follow-up call of the next.
+    pub again: u16,
+    /// By how many follow-up pets stand (the index), the least and most
+    /// it calls (drawn between them); past the list it calls none.
+    counts: [(u8, u8); MAX_COUNTS],
+    len: u8,
+}
+
+impl Then {
+    fn parse(s: &str) -> Option<Self> {
+        let (timing, list) = s.strip_prefix("then:")?.split_once(':')?;
+        let (after, again) = timing.split_once('/')?;
+        let seconds = |s: &str| {
+            (!s.starts_with('+'))
+                .then(|| s.parse::<u16>().ok())
+                .flatten()
+                .filter(|n| (1..=MAX_SECONDS).contains(n))
+        };
+        let (after, again) = (seconds(after)?, seconds(again)?);
+        let n = |s: &str| {
+            (!s.starts_with('+'))
+                .then(|| s.parse::<u8>().ok())
+                .flatten()
+                .filter(|n| *n <= MAX_WAVE)
+        };
+        let mut counts = [(0, 0); MAX_COUNTS];
+        let mut len = 0u8;
+        for c in list.split(',') {
+            let (least, most) = match c.split_once('-') {
+                Some((a, b)) => (n(a)?, n(b)?),
+                None => (n(c)?, n(c)?),
+            };
+            if least > most || usize::from(len) >= MAX_COUNTS {
+                return None;
+            }
+            counts[usize::from(len)] = (least, most);
+            len += 1;
+        }
+        Some(Self {
+            after,
+            again,
+            counts,
+            len,
+        })
+    }
+    /// The least and most pets a follow-up call stands while `up` of the
+    /// follow-up pets stand (none past the list).
+    pub fn count(&self, up: usize) -> (u8, u8) {
+        self.counts[..usize::from(self.len)]
+            .get(up)
+            .copied()
+            .unwrap_or((0, 0))
+    }
 }
 
 impl Call {
@@ -123,9 +222,27 @@ impl Call {
             ),
             None => (s, None),
         };
-        let (rule, most) = match s.split_once('x') {
-            Some((rule, most)) => (rule, Some(most.parse::<u8>().ok().filter(|m| *m > 0)?)),
-            None => (s, None),
+        let (rule, most, wave) = match s.split_once('x') {
+            Some((rule, most)) => {
+                let (most, wave) = match most.split_once('w') {
+                    Some((most, w)) => (
+                        most,
+                        Some(
+                            (!w.starts_with('+'))
+                                .then(|| w.parse::<u8>().ok())
+                                .flatten()
+                                .filter(|w| (2..=MAX_WAVE).contains(w))?,
+                        ),
+                    ),
+                    None => (most, None),
+                };
+                let most = (!most.starts_with('+'))
+                    .then(|| most.parse::<u8>().ok())
+                    .flatten()
+                    .filter(|m| *m > 0)?;
+                (rule, Some(most), wave)
+            }
+            None => (s, None, None),
         };
         let (first, again) = rule.split_once('/')?;
         let seconds = |s: &str| {
@@ -144,6 +261,7 @@ impl Call {
             again,
             most,
             hp,
+            wave,
         })
     }
     /// Whether the rule lets a master at `percent` of its HP call.
@@ -153,13 +271,16 @@ impl Call {
 }
 
 /// One row: a master, its pet, the pet's fate and the master's call
-/// (`None`: its content calls it).
+/// (`None`: its content calls it). A follow-up row (`then`) names a pet of
+/// the master's follow-up call; its `call` is the master's call rule, which
+/// its follow-up call comes after.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Row {
     pub master: u32,
     pub pet: u32,
     pub fate: Fate,
     pub call: Option<Call>,
+    pub then: Option<Then>,
 }
 
 fn hex(s: &str) -> Option<u32> {
@@ -205,9 +326,33 @@ fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
             "stays" => Fate::Stays,
             _ => return Err(bad("fate")),
         };
-        let call = match call {
-            "-" => None,
-            c => Some(Call::parse(c).ok_or_else(|| bad("call"))?),
+        // A follow-up row comes after its master's call rows and takes
+        // their call; its pet may also be one of those rows' (a wave's).
+        let then = if call.starts_with("then:") {
+            Some(Then::parse(call).ok_or_else(|| bad("follow-up call"))?)
+        } else {
+            None
+        };
+        let call = match (call, then) {
+            (_, Some(t)) => {
+                let Some(main) = rows.iter().find(|r| r.master == master && r.then.is_none())
+                else {
+                    return Err(bad("a follow-up call of no call rule"));
+                };
+                let c = main.call.filter(|c| c.most.is_some());
+                if c.is_none() {
+                    return Err(bad("a follow-up call after a call with no most"));
+                }
+                if rows
+                    .iter()
+                    .any(|r| r.master == master && r.then.is_some_and(|o| o != t))
+                {
+                    return Err(bad("a master with two follow-up calls"));
+                }
+                c
+            }
+            ("-", None) => None,
+            (c, None) => Some(Call::parse(c).ok_or_else(|| bad("call"))?),
         };
         if master == pet {
             return Err(bad("a master is not its own pet"));
@@ -216,8 +361,14 @@ fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
         if master >> 12 != pet >> 12 {
             return Err(bad("master and pet in different zones"));
         }
-        if rows.iter().any(|r| r.pet == pet) {
+        if rows.iter().any(|r| {
+            r.pet == pet
+                && !(then.is_some() && r.then.is_none() && r.master == master && r.fate == fate)
+        }) {
             return Err(bad("repeated pet"));
+        }
+        if then.is_none() && rows.iter().any(|r| r.master == master && r.then.is_some()) {
+            return Err(bad("a call row after its master's follow-up rows"));
         }
         if rows.iter().any(|r| r.pet == master || r.master == pet) {
             return Err(bad("a pet is no master"));
@@ -243,10 +394,27 @@ fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
             pet,
             fate,
             call,
+            then,
         });
     }
     if rows.is_empty() {
         return Err("mob pets table: no rows".into());
+    }
+    // A wave call's rows are exactly its waves: its most times its wave.
+    for r in &rows {
+        let Some((most, wave)) = r.call.and_then(|c| Some((c.most?, c.wave?))) else {
+            continue;
+        };
+        let mine = rows
+            .iter()
+            .filter(|o| o.master == r.master && o.then.is_none())
+            .count();
+        if mine != usize::from(most) * usize::from(wave) {
+            return Err(format!(
+                "mob pets master {:08x}: {mine} call rows are not {most} waves of {wave}",
+                r.master
+            ));
+        }
     }
     Ok(rows)
 }
@@ -329,36 +497,74 @@ pub fn validate() -> Result<(), String> {
 /// The rows of each master and of each pet (indices into [`rows`]), so the
 /// authority's per-tick lookups stay cheap with the field masters' rows.
 struct Index {
+    /// Each master's pets, each once (its first row), table order.
     masters: std::collections::HashMap<u32, Vec<usize>>,
+    /// Each master's call rows (not its follow-up rows), table order.
+    calls: std::collections::HashMap<u32, Vec<usize>>,
+    /// Each master's follow-up rows, table order.
+    thens: std::collections::HashMap<u32, Vec<usize>>,
     pets: std::collections::HashMap<u32, usize>,
 }
 
 fn index() -> &'static Index {
     static INDEX: OnceLock<Index> = OnceLock::new();
     INDEX.get_or_init(|| {
-        let mut masters: std::collections::HashMap<u32, Vec<usize>> = Default::default();
-        let mut pets = std::collections::HashMap::new();
+        let mut index = Index {
+            masters: Default::default(),
+            calls: Default::default(),
+            thens: Default::default(),
+            pets: Default::default(),
+        };
         for (i, r) in rows().iter().enumerate() {
-            masters.entry(r.master).or_default().push(i);
-            pets.insert(r.pet, i);
+            let rows = if r.then.is_some() {
+                &mut index.thens
+            } else {
+                &mut index.calls
+            };
+            rows.entry(r.master).or_default().push(i);
+            if let std::collections::hash_map::Entry::Vacant(e) = index.pets.entry(r.pet) {
+                e.insert(i);
+                index.masters.entry(r.master).or_default().push(i);
+            }
         }
-        Index { masters, pets }
+        index
     })
 }
 
-/// Pet `id`'s row.
+/// Pet `id`'s row (its first).
 fn pet_row(id: u32) -> Option<&'static Row> {
     index().pets.get(&id).map(|&i| &rows()[i])
 }
 
-/// Master `id`'s pets, each with its fate (table order).
-pub fn pets_of(id: u32) -> impl Iterator<Item = (u32, Fate)> {
-    index()
-        .masters
+fn pets_in(
+    rows_of: &'static std::collections::HashMap<u32, Vec<usize>>,
+    id: u32,
+) -> impl Iterator<Item = (u32, Fate)> {
+    rows_of
         .get(&id)
         .map_or(&[][..], Vec::as_slice)
         .iter()
         .map(|&i| (rows()[i].pet, rows()[i].fate))
+}
+
+/// Master `id`'s pets, each once with its fate (table order).
+pub fn pets_of(id: u32) -> impl Iterator<Item = (u32, Fate)> {
+    pets_in(&index().masters, id)
+}
+
+/// The pets master `id`'s call rule stands (its call rows, table order:
+/// a wave call's waves in turn).
+pub fn called_by(id: u32) -> impl Iterator<Item = u32> {
+    pets_in(&index().calls, id).map(|(p, _)| p)
+}
+
+/// Master `id`'s follow-up call and its follow-up pets (table order).
+pub fn then_of(id: u32) -> Option<(Then, impl Iterator<Item = u32>)> {
+    let first = *index().thens.get(&id)?.first()?;
+    Some((
+        rows()[first].then?,
+        pets_in(&index().thens, id).map(|(p, _)| p),
+    ))
 }
 
 /// Pet `id`'s master.
@@ -368,7 +574,7 @@ pub fn master_of(id: u32) -> Option<u32> {
 
 /// Master `id`'s call, if it calls its pets itself.
 pub fn call_of(id: u32) -> Option<Call> {
-    let first = *index().masters.get(&id)?.first()?;
+    let first = *index().calls.get(&id)?.first()?;
     rows()[first].call
 }
 
@@ -395,8 +601,10 @@ struct Fight {
     since: u64,
     /// The tick of its last call.
     last: Option<u64>,
-    /// Its calls this fight.
+    /// Its calls this fight (a wave call's waves).
     calls: u8,
+    /// The tick of its last follow-up call.
+    then: Option<u64>,
 }
 
 /// The session's masters' falls not yet answered, the pets left behind,
@@ -496,6 +704,7 @@ impl Session {
                 since: now,
                 last: None,
                 calls: 0,
+                then: None,
             });
         }
         true
@@ -525,19 +734,81 @@ impl Session {
     /// call counted. `false` when nothing was called (not a pet of its, or
     /// already up).
     pub fn call(&mut self, id: u32, pet: u32, now: u64) -> bool {
+        self.stand(id, pet) && self.count(id, now)
+    }
+    /// Master `id`, in its fight, stands its pet `pet` (a wave's or a
+    /// follow-up call's, the call counted apart): the pet is up. `false`
+    /// when nothing stood (not a pet of its, already up, no fight).
+    pub fn stand(&mut self, id: u32, pet: u32) -> bool {
         if master_of(pet) != Some(id) || !called(pet) || self.up(pet) {
             return false;
         }
+        if !self.fights.iter().any(|f| f.master == id) || self.up.len() >= MAX_HELD {
+            return false;
+        }
+        self.up.push(pet);
+        true
+    }
+    /// Master `id` made a call of its rule at tick `now` (a wave counts
+    /// once, whatever stood). `false` when it is in no fight.
+    pub fn count(&mut self, id: u32, now: u64) -> bool {
         let Some(f) = self.fights.iter_mut().find(|f| f.master == id) else {
             return false;
         };
-        if self.up.len() >= MAX_HELD {
-            return false;
-        }
         f.last = Some(now);
         f.calls = f.calls.saturating_add(1);
-        self.up.push(pet);
         true
+    }
+    /// The pets master `id`'s next wave stands (its wave call rows, the
+    /// wave after the waves it called this fight); empty for a master of
+    /// no wave call or out of its fight.
+    pub fn wave(&self, id: u32) -> Vec<u32> {
+        let (Some(size), Some(f)) = (
+            call_of(id).and_then(|c| c.wave),
+            self.fights.iter().find(|f| f.master == id),
+        ) else {
+            return Vec::new();
+        };
+        let size = usize::from(size);
+        called_by(id)
+            .skip(usize::from(f.calls) * size)
+            .take(size)
+            .collect()
+    }
+    /// Whether master `id`'s follow-up call is due at tick `now`: in its
+    /// fight, its call rule's calls made (its most), so many seconds after
+    /// the last of them, then after its last follow-up call.
+    pub fn then_due(&self, id: u32, now: u64) -> bool {
+        let (Some(call), Some((then, _)), Some(f)) = (
+            call_of(id),
+            then_of(id),
+            self.fights.iter().find(|f| f.master == id),
+        ) else {
+            return false;
+        };
+        if call.most.is_none_or(|m| f.calls < m) {
+            return false;
+        }
+        match (f.then, f.last) {
+            (Some(t), _) => now.saturating_sub(t) >= u64::from(then.again) * SECOND,
+            (None, Some(last)) => now.saturating_sub(last) >= u64::from(then.after) * SECOND,
+            (None, None) => false,
+        }
+    }
+    /// Master `id` made its follow-up call at tick `now`.
+    pub fn followed(&mut self, id: u32, now: u64) {
+        if let Some(f) = self.fights.iter_mut().find(|f| f.master == id) {
+            f.then = Some(now);
+        }
+    }
+    /// Test only: master `id`'s fight and its calls began `ticks` earlier.
+    #[cfg(test)]
+    pub(crate) fn rewind(&mut self, id: u32, ticks: u64) {
+        if let Some(f) = self.fights.iter_mut().find(|f| f.master == id) {
+            f.since = f.since.saturating_sub(ticks);
+            f.last = f.last.map(|t| t.saturating_sub(ticks));
+            f.then = f.then.map(|t| t.saturating_sub(ticks));
+        }
     }
 }
 
@@ -568,9 +839,13 @@ mod tests {
     fn the_table_reads_the_masters() {
         validate().unwrap();
         // And the field masters' generated block.
+        // Limbus's 13 and CS Apollyon's two, Koo Buzu's, the Ark Angels',
+        // Jailer of Justice's, Jailer of Love's 24 wave and 9 follow-up
+        // rows, the Detectors', the staged opponents', Head Wind's and
+        // Kirin's.
         assert_eq!(
             rows().len(),
-            13 + 2 + 6 + 64 + STAGED + 2 + 4 + FIELD_MASTERS
+            13 + 2 + 1 + 2 + 6 + 24 + 9 + 64 + STAGED + 2 + 4 + FIELD_MASTERS
         );
         // Kirin's four gods, one every three minutes of his fight, four
         // calls at most, falling with him.
@@ -596,9 +871,29 @@ mod tests {
         assert_eq!(pets_of(0x0102_5121).count(), 0);
         // Limbus's pets: their sectors call them.
         let limbus: Vec<&Row> = rows().iter().filter(|r| r.call.is_none()).collect();
-        assert_eq!(limbus.len(), 13);
+        assert_eq!(limbus.len(), 15);
         let falls = limbus.iter().filter(|r| r.fate == Fate::Falls).count();
-        assert_eq!(falls, 7);
+        assert_eq!(falls, 8);
+        // CS Apollyon: Grognard Impaler's wyvern stays, Dee Wapa's
+        // elemental falls with him.
+        assert_eq!(
+            pets_of(0x0102_610f).collect::<Vec<_>>(),
+            [(0x0102_6110, Fate::Stays)]
+        );
+        assert_eq!(
+            pets_of(0x0102_6118).collect::<Vec<_>>(),
+            [(0x0102_6119, Fate::Falls)]
+        );
+        // The 4th Floor's Koo Buzu (a Limbus monster a crate rouses) calls
+        // his elemental himself, as a field summoner.
+        let koo_buzu = 0x0102_50dc;
+        assert!(crate::limbus_sectors::mob(koo_buzu).is_some());
+        assert_eq!(
+            pets_of(koo_buzu).collect::<Vec<_>>(),
+            [(koo_buzu + 1, Fate::Falls)]
+        );
+        assert_eq!(call_of(koo_buzu), Call::parse("0/70"));
+        assert!(crate::limbus_sectors::mob(koo_buzu + 1).is_none());
         // Every Limbus pet is a monster of its master's sector.
         for r in limbus {
             let (sm, _) = crate::limbus_sectors::mob(r.master).unwrap();
@@ -612,6 +907,7 @@ mod tests {
             again: Some(again),
             most: None,
             hp: None,
+            wave: None,
         };
         assert_eq!(call_of(0x010b_4004), Some(every(70)));
         assert_eq!(call_of(0x010b_4013), Some(every(60)));
@@ -643,6 +939,7 @@ mod tests {
                     again: Some(15),
                     most: Some(5),
                     hp: None,
+                    wave: None,
                 })
             );
             let s = crate::quest_spawns::spawn(d.id + 1).unwrap();
@@ -697,6 +994,7 @@ mod tests {
             again: Some(70),
             most: None,
             hp: None,
+            wave: None,
         });
         for (master, pet, name, fate) in [
             (
@@ -772,6 +1070,7 @@ mod tests {
                 pet: 0x0102_5017,
                 fate: Fate::Stays,
                 call: None,
+                then: None,
             }]
         );
         let rows = parse(
@@ -786,6 +1085,7 @@ mod tests {
                 again: Some(15),
                 most: Some(5),
                 hp: None,
+                wave: None,
             })
         );
         assert_eq!(
@@ -795,6 +1095,7 @@ mod tests {
                 again: None,
                 most: None,
                 hp: None,
+                wave: None,
             })
         );
     }
@@ -983,12 +1284,14 @@ mod tests {
             again: Some(70),
             most: None,
             hp: None,
+            wave: None,
         };
         let wyvern = Call {
             first: 2,
             again: None,
             most: None,
             hp: Some(50),
+            wave: None,
         };
         let mut jobs = [0usize; 3];
         let mut pets = std::collections::BTreeSet::new();
@@ -1033,6 +1336,7 @@ mod tests {
                 again: None,
                 most: None,
                 hp: Some(50),
+                wave: None,
             })
         );
         assert_eq!(Call::parse("15/15x5@100").unwrap().most, Some(5));
@@ -1043,6 +1347,7 @@ mod tests {
                 again: Some(70),
                 most: None,
                 hp: None,
+                wave: None,
             })
         );
         for bad in [
@@ -1061,8 +1366,197 @@ mod tests {
             "0/60@+5",
             "@50",
             "0/60@50x5",
+            // Malformed waves: one pet a wave, past the bound, no most.
+            "150/150x8w1",
+            "150/150x8w9",
+            "150/150x8w",
+            "150/150x8w+3",
+            "150/150w3",
+            "150/150xw3",
+            "150/150x+8w3",
         ] {
             assert_eq!(Call::parse(bad), None, "{bad}");
         }
+        assert_eq!(
+            Call::parse("150/150x8w3@90"),
+            Some(Call {
+                first: 150,
+                again: Some(150),
+                most: Some(8),
+                hp: Some(90),
+                wave: Some(3),
+            })
+        );
+    }
+
+    #[test]
+    fn a_follow_up_rule_parses() {
+        let t = Then::parse("then:300/150:3,1-3,1,3").unwrap();
+        assert_eq!((t.after, t.again), (300, 150));
+        assert_eq!(
+            [0, 1, 2, 3, 4, 200].map(|n| t.count(n)),
+            [(3, 3), (1, 3), (1, 1), (3, 3), (0, 0), (0, 0)]
+        );
+        assert_eq!(Then::parse("then:1/600:0").unwrap().count(0), (0, 0));
+        for bad in [
+            "",
+            "then:",
+            "then300/150:3",
+            "then:300:3",
+            "then:300/150",
+            "then:300/150:",
+            "then:0/150:3",
+            "then:300/0:3",
+            "then:601/150:3",
+            "then:+3/150:3",
+            "then:300/150:3-1",
+            "then:300/150:9",
+            "then:300/150:1-9",
+            "then:300/150:+1",
+            "then:300/150:1,,2",
+            "then:300/150:1,2,3,4,5,6,7,8,1",
+            "Then:300/150:3",
+        ] {
+            assert_eq!(Then::parse(bad), None, "{bad}");
+        }
+    }
+
+    /// A wave call's rows are exactly its waves; a follow-up row follows
+    /// its master's call rows and may name one of their pets again.
+    #[test]
+    fn a_wave_table_parses_and_its_malformed_forms_are_refused() {
+        let k = known();
+        let wave = "01025010\t010250c0\tfalls\t60/60x2w2\n\
+                    01025010\t010250c1\tfalls\t60/60x2w2\n\
+                    01025010\t010250c2\tfalls\t60/60x2w2\n\
+                    01025010\t010250c3\tfalls\t60/60x2w2\n";
+        let then = "01025010\t010250c0\tfalls\tthen:120/60:2,1\n\
+                    01025010\t010250c4\tfalls\tthen:120/60:2,1\n";
+        let rows = parse(&format!("{HEAD}{wave}{then}"), &k).unwrap();
+        assert_eq!(rows.len(), 6);
+        assert!(rows[..4].iter().all(|r| r.then.is_none()
+            && r.call
+                .is_some_and(|c| c.wave == Some(2) && c.most == Some(2))));
+        // A follow-up row takes its master's call.
+        assert!(rows[4..]
+            .iter()
+            .all(|r| r.then.is_some() && r.call == rows[0].call));
+        for bad in [
+            // Three call rows are not two waves of two.
+            format!(
+                "{HEAD}{}",
+                wave.lines()
+                    .take(3)
+                    .map(|l| format!("{l}\n"))
+                    .collect::<String>()
+            ),
+            // A follow-up row of no call rule, of a content-called master,
+            // after a call with no most.
+            format!("{HEAD}{then}"),
+            format!("{HEAD}01025016\t01025017\tstays\t-\n01025016\t010250c4\tstays\tthen:120/60:1\n"),
+            format!("{HEAD}01025010\t010250c0\tfalls\t0/60\n01025010\t010250c4\tfalls\tthen:120/60:1\n"),
+            // Two follow-up calls; a call row after the follow-up rows.
+            format!("{HEAD}{wave}{then}01025010\t010250c5\tfalls\tthen:120/30:2,1\n"),
+            format!("{HEAD}{wave}{then}01025010\t010250c5\tfalls\t60/60x2w2\n"),
+            // A follow-up pet twice, or with another fate than its wave
+            // row's, or another master's pet.
+            format!("{HEAD}{wave}{then}01025010\t010250c4\tfalls\tthen:120/60:2,1\n"),
+            format!("{HEAD}{wave}01025010\t010250c0\tstays\tthen:120/60:2,1\n"),
+            format!("{HEAD}{wave}01025011\t010250c5\tfalls\t0/60x1\n01025011\t010250c0\tfalls\tthen:120/60:1\n"),
+            // A malformed follow-up call.
+            format!("{HEAD}{wave}01025010\t010250c4\tfalls\tthen:120/60:9\n"),
+        ] {
+            assert!(parse(&bad, &k).is_err(), "{bad}");
+        }
+    }
+
+    /// Jailer of Love: eight waves of three of his 27 minions, 150 seconds
+    /// apart from 150 seconds into his fight, in his script's order; then,
+    /// 300 seconds after the last wave and every 150 seconds, his
+    /// Ru'phuabo by how many of the nine stand. All fall with him.
+    #[test]
+    fn jailer_of_love_calls_his_minions_in_waves() {
+        let jol = crate::sea::JAILER_OF_LOVE;
+        assert_eq!(call_of(jol), Call::parse("150/150x8w3"));
+        let waves: Vec<u32> = called_by(jol).collect();
+        assert_eq!(waves.len(), 24);
+        // LandSandBoat's minionGroup offsets: Qn'xzomit, Qn'hpemde,
+        // Ru'phuabo, twice, then Qn'xzomit and Qn'hpemde.
+        for (k, off) in [10, 19, 1, 13, 22, 4, 16, 25].into_iter().enumerate() {
+            assert_eq!(
+                waves[k * 3..k * 3 + 3],
+                [jol + off, jol + off + 1, jol + off + 2]
+            );
+        }
+        let (then, pool) = then_of(jol).unwrap();
+        assert_eq!(
+            pool.collect::<Vec<_>>(),
+            (jol + 1..=jol + 9).collect::<Vec<_>>()
+        );
+        assert_eq!((then.after, then.again), (300, 150));
+        assert_eq!(
+            [0, 1, 2, 3, 4].map(|n| then.count(n)),
+            [(3, 3), (1, 3), (1, 1), (3, 3), (0, 0)]
+        );
+        // Each minion once, falling with him; Ru'phuabo, Qn'xzomit and
+        // Qn'hpemde, `pet` quest monsters of Al'Taieu.
+        let mut all: Vec<(u32, Fate)> = pets_of(jol).collect();
+        all.sort_unstable_by_key(|(p, _)| *p);
+        assert_eq!(
+            all,
+            (jol + 1..=jol + 27)
+                .map(|p| (p, Fate::Falls))
+                .collect::<Vec<_>>()
+        );
+        for p in jol + 1..=jol + 27 {
+            let s = crate::quest_spawns::spawn(p).unwrap();
+            let name = match p - jol {
+                1..=9 => "Ru'phuabo",
+                10..=18 => "Qn'xzomit",
+                _ => "Qn'hpemde",
+            };
+            assert_eq!((s.name.as_str(), s.zone), (name, crate::sea::AL_TAIEU));
+            assert_eq!(master_of(p), Some(jol));
+        }
+
+        let mut s = Session::default();
+        assert!(s.wave(jol).is_empty());
+        assert!(s.fights(jol, 0));
+        assert!(!s.due(jol, 150 * SECOND - 1));
+        let mut at = 150 * SECOND;
+        for k in 0..8 {
+            assert!(s.due(jol, at), "wave {k}");
+            assert!(!s.then_due(jol, at));
+            let wave = s.wave(jol);
+            assert_eq!(wave, waves[k * 3..k * 3 + 3]);
+            // The second stands; the wave counts whatever stood.
+            assert!(s.stand(jol, wave[1]));
+            assert!(!s.stand(jol, wave[1]));
+            assert!(s.count(jol, at));
+            assert!(!s.due(jol, at + 150 * SECOND - 1));
+            at += 150 * SECOND;
+        }
+        // Eight waves, no more; the follow-up 300 seconds after the last.
+        assert!(s.wave(jol).is_empty());
+        assert!(!s.due(jol, at + 3600 * SECOND));
+        let last = at - 150 * SECOND;
+        assert!(!s.then_due(jol, last + 300 * SECOND - 1));
+        assert!(s.then_due(jol, last + 300 * SECOND));
+        // A follow-up pet stands (one up as a wave's may stand again only
+        // once it is not up).
+        assert!(!s.stand(jol, jol + 2));
+        assert!(s.stand(jol, jol + 7));
+        s.followed(jol, last + 300 * SECOND);
+        assert!(!s.then_due(jol, last + 450 * SECOND - 1));
+        assert!(s.then_due(jol, last + 450 * SECOND));
+        // Out of his fight his calls end; a new fight counts anew.
+        s.quiet(jol);
+        assert!(!s.then_due(jol, last + 900 * SECOND));
+        assert!(s.fights(jol, 100_000));
+        assert_eq!(s.wave(jol), waves[..3]);
+        assert!(!s.then_due(jol, 200_000));
+        // His fall ends his calls and is held for his minions.
+        assert!(s.fell(jol));
+        assert!(s.wave(jol).is_empty());
     }
 }

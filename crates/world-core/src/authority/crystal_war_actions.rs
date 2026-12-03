@@ -157,7 +157,7 @@ impl Authority {
             return Ok(());
         };
         let zone = area.binding().area_ordinal;
-        let called: Vec<_> = crate::quest_spawns::zone_spawns(zone)
+        let mut called: Vec<_> = crate::quest_spawns::zone_spawns(zone)
             // A Limbus reserve member joins unseen (dormant until called),
             // and a monster's pet beside its master.
             .filter(|s| {
@@ -167,6 +167,16 @@ impl Authority {
                     && area.actor(s.id).is_none()
             })
             .collect();
+        // A monster's pet joins with its master joining now, after it (a
+        // master called and set on the character at once, as a Limbus
+        // crate's, has its pets by it in its first fight).
+        let joining: Vec<u32> = called.iter().map(|s| s.id).collect();
+        called.extend(crate::quest_spawns::zone_spawns(zone).filter(|s| {
+            s.caller == crate::quest_spawns::Caller::Pet
+                && area.actor(s.id).is_none()
+                && !joining.contains(&s.id)
+                && super::monster_pet_actions::joins_with(state, s.id, &joining)
+        }));
         if called.is_empty() || !state.area_combat.enabled() {
             return Ok(());
         }
@@ -205,8 +215,13 @@ impl Authority {
                 }
                 // A Limbus sector's on the floor at its place.
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
-                // A monster's pet beside its master.
-                crate::quest_spawns::Caller::Pet => super::monster_pet_actions::spot(state, s.id),
+                // A monster's pet beside its master (one joining with it:
+                // where its master joins).
+                crate::quest_spawns::Caller::Pet => super::monster_pet_actions::spot(state, s.id)
+                    .or_else(|| {
+                        let master = crate::monster_pets::master_of(s.id)?;
+                        added.iter().find(|a| a.id == master).map(|a| a.home)
+                    }),
                 _ => None,
             }
             .unwrap_or(s.at);

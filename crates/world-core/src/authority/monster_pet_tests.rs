@@ -759,3 +759,129 @@ fn a_cryptonberry_assassins_elemental_leaves_with_its_battlefield() {
     assert!(!fighting(&h, pet));
     h.dismiss_quest_spawns().unwrap();
 }
+
+/// Jailer of Love's 27 minions join Al'Taieu unseen beside him; 150
+/// seconds into his fight a wave of three Qn'xzomit stands beside him, set
+/// on the character, and 150 seconds later three Qn'hpemde, whether or not
+/// the first stand. Once his eight waves are made, his Ru'phuabo follow 300
+/// seconds after the last: three while none stand, three more while three
+/// stand, none while six do. At his fall every minion standing falls with
+/// him, paying nothing.
+#[test]
+fn jailer_of_love_calls_his_minions_in_waves() {
+    let jol = crate::sea::JAILER_OF_LOVE;
+    let j = crate::quest_spawns::spawn(jol).unwrap();
+    assert_eq!(j.name, "Jailer of Love");
+    let scene = crate::landscapes::VERIFIED
+        .iter()
+        .find(|l| l.area == crate::sea::AL_TAIEU)
+        .unwrap()
+        .scene;
+    let mut h = host(
+        crate::sea::AL_TAIEU,
+        scene,
+        j.at,
+        vec![Actor {
+            id: jol,
+            source_row: jol & 0xfff,
+            name: j.name.clone(),
+            role: Role::Hostile,
+            home: j.at,
+            radius: 0.5,
+            height: 2.,
+        }],
+    );
+    tick(&mut h);
+    let minions = jol + 1..=jol + 27;
+    for p in minions.clone() {
+        assert!(h.state.quest_spawn_present(p), "{p:#010x}");
+        assert!(!h.state.npc_visible(p));
+        assert!(!h.state.monster_pets.up(p));
+    }
+    // His ??? calls him with the three Virtues (`crate::sea`); he engages
+    // the character, his fight counted as begun almost 150 seconds ago.
+    let state = h.state.as_mut();
+    assert!(matches!(
+        state
+            .sea
+            .examine(crate::sea::AL_TAIEU, crate::sea::ALTARS[6].id, |_| 1, 0),
+        crate::sea::Examined::Calls { .. }
+    ));
+    assert!(super::aggro_actions::admit(state, jol, 0));
+    let now = state.clock.ticks();
+    assert!(state.monster_pets.fights(jol, now));
+    state.monster_pets.rewind(jol, 150 * 60 - 3);
+    tick(&mut h);
+    assert!(fighting(&h, jol));
+    assert!(minions.clone().all(|p| !h.state.monster_pets.up(p)));
+    for _ in 0..3 {
+        tick(&mut h);
+    }
+    // The first wave: Qn'xzomit +10 to +12, beside him and set on the
+    // character, each at its own spot.
+    let first = [jol + 10, jol + 11, jol + 12];
+    let by = h.state.area_actor_position(jol);
+    let mut spots: Vec<Vec3> = Vec::new();
+    for p in first {
+        assert!(h.state.monster_pets.up(p), "{p:#010x}");
+        assert!(h.state.npc_visible(p) && fighting(&h, p));
+        let at = h.state.area_actor_position(p);
+        assert!(at.xz().distance(by.xz()) <= 5., "{at} {by}");
+        assert!(spots.iter().all(|s| s.distance(at) > 0.5), "{at}");
+        spots.push(at);
+    }
+    let up = |h: &Authority| {
+        (jol + 1..=jol + 27)
+            .filter(|p| h.state.monster_pets.up(*p))
+            .count()
+    };
+    assert_eq!(up(&h), 3);
+    assert_eq!(logged(&h, "A foe calls its pets!"), 1);
+    // One falls; the next wave comes 150 seconds after the first all the
+    // same: Qn'hpemde +19 to +21.
+    win(&mut h, first[0]);
+    tick(&mut h);
+    assert!(!h.state.monster_pets.up(first[0]));
+    h.state.as_mut().monster_pets.rewind(jol, 150 * 60);
+    tick(&mut h);
+    for p in [jol + 19, jol + 20, jol + 21] {
+        assert!(h.state.monster_pets.up(p), "{p:#010x}");
+    }
+    assert_eq!(up(&h), 5);
+    // His six other waves made (counted here without standing them), the
+    // Ru'phuabo follow 300 seconds after the last: three while none stand.
+    let state = h.state.as_mut();
+    let now = state.clock.ticks();
+    for _ in 0..6 {
+        assert!(state.monster_pets.count(jol, now));
+    }
+    assert!(!state.monster_pets.due(jol, now + 3600 * 60));
+    tick(&mut h);
+    let phuabo = |h: &Authority| {
+        (jol + 1..=jol + 9)
+            .filter(|p| h.state.monster_pets.up(*p))
+            .collect::<Vec<_>>()
+    };
+    assert!(phuabo(&h).is_empty());
+    h.state.as_mut().monster_pets.rewind(jol, 300 * 60);
+    tick(&mut h);
+    assert_eq!(phuabo(&h), [jol + 1, jol + 2, jol + 3]);
+    // Three stand: three more 150 seconds later; six stand: none.
+    h.state.as_mut().monster_pets.rewind(jol, 150 * 60);
+    tick(&mut h);
+    assert_eq!(phuabo(&h), (jol + 1..=jol + 6).collect::<Vec<_>>());
+    h.state.as_mut().monster_pets.rewind(jol, 150 * 60);
+    tick(&mut h);
+    assert_eq!(phuabo(&h).len(), 6);
+    assert_eq!(up(&h), 11);
+    // His fall: every minion standing falls with him, paying nothing.
+    let wins = h.state.progression.wins;
+    win(&mut h, jol);
+    tick(&mut h);
+    for p in minions {
+        assert!(!h.state.monster_pets.up(p), "{p:#010x}");
+        assert!(!fighting(&h, p));
+    }
+    assert_eq!(h.state.progression.wins, wins + 1);
+    h.dismiss_quest_spawns().unwrap();
+}

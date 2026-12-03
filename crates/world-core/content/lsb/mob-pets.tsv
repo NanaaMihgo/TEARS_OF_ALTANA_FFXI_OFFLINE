@@ -20,7 +20,13 @@ FFXI_MOB_PETS 2
 # while one is not up), scripts/zones/VeLugannon_Palace/mobs/Detector.lua
 # (its Caretaker, the next id: every 15 seconds of its fight while the
 # Caretaker is not up, five in all, gone as the Detector disengages or
-# despawns) and sql/bcnm_battlefield.sql (the Ark Angels' pets are no
+# despawns), scripts/zones/AlTaieu/mobs/Jailer_of_Love.lua, Qnxzomit.lua,
+# Qnhpemde.lua and Ruphuabo.lua at 8b86eb22 (his minions: a wave of three
+# every 150 seconds of his fight, eight waves, then Ru'phuabo by how many
+# stand; all despawned as he dies), scripts/battlefields/Temenos/
+# central_temenos_4th_floor.lua and scripts/zones/Apollyon/mobs/
+# Grognard_Impaler.lua (CS Apollyon: Call Wyvern at 100 percent) and
+# sql/bcnm_battlefield.sql (the Ark Angels' pets are no
 # condition of their battlefield's win); for the field masters also
 # sql/mob_spell_lists.sql and sql/spell_list.sql (a summoner's summoning
 # spells), sql/zone_settings.sql (zone names) and, as a behaviour reference,
@@ -32,8 +38,9 @@ FFXI_MOB_PETS 2
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
 # data (no code); see NOTICE and docs/research/provenance.md.
 # Modified: only the masters whose pets the engine carries (Limbus's
-# sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
-# Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
+# sectors: the Temenos Northern Tower, Central Temenos's 3rd and 4th Floors
+# and Basement, CS Apollyon; La'Loff Amphitheater's Ark Angels MR and GK;
+# Jailer of Justice; Jailer of Love's 27 minions (scripted);
 # Ve'Lugannon Palace's Detectors; four opponents the engine stages itself;
 # Head Wind's Shikaree Z and X; Kirin's four gods (scripted);
 # and, in the generated block at the end,
@@ -61,6 +68,18 @@ FFXI_MOB_PETS 2
 #           one master has one call. A called pet is a quest monster
 #           (content/lsb/quest-spawns.tsv, caller pet) or an opponent of its
 #           master's battlefield (Head Wind's, hidden until called).
+#           A wave call, FIRST/AGAIN xMOSTwSIZE[@HPP] (no spaces), stands
+#           SIZE pets at each call, the master's next wave (its call rows'
+#           pets in table order, SIZE a wave), whether or not the earlier
+#           ones stand; its call rows are exactly MOST waves.
+#           then:AFTER/AGAIN:COUNTS marks a follow-up row (after the
+#           master's call rows; its pet may be one of theirs too): once the
+#           call rule has made its MOST calls, the master calls its
+#           follow-up pets AFTER seconds after its last call and again every
+#           AGAIN seconds; COUNTS (comma separated, N or LEAST-MOST, drawn)
+#           says how many of them not up it stands by how many of them
+#           stand (the first entry for none, the next for one, ...; past the
+#           list, none).
 # The field masters' calls by main job (ENGINE-AUTHORED timings after
 # LandSandBoat's behaviour): beastmaster 0/70 (Call Beast as it engages,
 # again 70 seconds after while its pet is not up), summoner 0/70 (its
@@ -78,6 +97,17 @@ FFXI_MOB_PETS 2
 # (DRG).
 010250ef	010250f0	falls	-
 010250f7	010250f8	stays	-
+# Central Temenos 4th Floor: Koo Buzu the Theomanic (SMN), whom a crate
+# rouses, calls his Yagudo's Elemental himself as a field summoner does (a
+# `pet` quest monster that joins with him: a reserve group of the sector
+# would wait at one place, not at the crate that rouses him).
+010250dc	010250dd	falls	0/70
+# CS Apollyon: Grognard Impaler (DRG; Jackbodokk's second support set) and
+# Dee Wapa the Desolator (SMN). LandSandBoat at a1f2e77d links both pets by
+# mob_pets.sql and calls them (Call Wyvern at 100 percent, the summoning
+# spell while no elemental stands).
+0102610f	01026110	stays	-
+01026118	01026119	falls	-
 # Central Temenos Basement: Temenos Aerns (Temenos_Aern_drg, _bst, _smn).
 0102511f	01025120	stays	-
 01025122	01025123	stays	-
@@ -98,6 +128,51 @@ FFXI_MOB_PETS 2
 010211c7	010211cb	stays	0/60
 010211c7	010211cc	stays	0/60
 010211c7	010211cd	stays	0/60
+# Al'Taieu: Jailer of Love (scripted, no mob_pets row) and his 27 minions,
+# the 27 ids after him: Ru'phuabo (+1 to +9), Qn'xzomit (+10 to +18) and
+# Qn'hpemde (+19 to +27). A wave of three 150 seconds into his fight and
+# every 150 seconds after, eight waves (his script's minionGroup order:
+# Qn'xzomit, Qn'hpemde, Ru'phuabo, twice, then Qn'xzomit and Qn'hpemde);
+# its ninth turn calls nothing, so the Ru'phuabo follow 300 seconds after
+# the last wave and every 150 seconds: three while none or three of the
+# nine stand, one to three while one does, one while two do, none while
+# more do. All fall with him (despawned as he dies). ENGINE-AUTHORED (see
+# world_core::monster_pets): the minions stand beside him at once
+# (LandSandBoat: 4 m from him after a 3-second cast; the follow-up's
+# beside the character), and the follow-up's draw is the engine's.
+010211d0	010211da	falls	150/150x8w3
+010211d0	010211db	falls	150/150x8w3
+010211d0	010211dc	falls	150/150x8w3
+010211d0	010211e3	falls	150/150x8w3
+010211d0	010211e4	falls	150/150x8w3
+010211d0	010211e5	falls	150/150x8w3
+010211d0	010211d1	falls	150/150x8w3
+010211d0	010211d2	falls	150/150x8w3
+010211d0	010211d3	falls	150/150x8w3
+010211d0	010211dd	falls	150/150x8w3
+010211d0	010211de	falls	150/150x8w3
+010211d0	010211df	falls	150/150x8w3
+010211d0	010211e6	falls	150/150x8w3
+010211d0	010211e7	falls	150/150x8w3
+010211d0	010211e8	falls	150/150x8w3
+010211d0	010211d4	falls	150/150x8w3
+010211d0	010211d5	falls	150/150x8w3
+010211d0	010211d6	falls	150/150x8w3
+010211d0	010211e0	falls	150/150x8w3
+010211d0	010211e1	falls	150/150x8w3
+010211d0	010211e2	falls	150/150x8w3
+010211d0	010211e9	falls	150/150x8w3
+010211d0	010211ea	falls	150/150x8w3
+010211d0	010211eb	falls	150/150x8w3
+010211d0	010211d1	falls	then:300/150:3,1-3,1,3
+010211d0	010211d2	falls	then:300/150:3,1-3,1,3
+010211d0	010211d3	falls	then:300/150:3,1-3,1,3
+010211d0	010211d4	falls	then:300/150:3,1-3,1,3
+010211d0	010211d5	falls	then:300/150:3,1-3,1,3
+010211d0	010211d6	falls	then:300/150:3,1-3,1,3
+010211d0	010211d7	falls	then:300/150:3,1-3,1,3
+010211d0	010211d8	falls	then:300/150:3,1-3,1,3
+010211d0	010211d9	falls	then:300/150:3,1-3,1,3
 # Ve'Lugannon Palace: the 64 Detectors the engine places and their
 # Caretakers (15 seconds into the fight, again 15 seconds after the last,
 # five in all).

@@ -662,21 +662,49 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Limbus monsters no EXP and the pets no drops). The table names Limbus's
   carried masters: the Northern Tower's Telchines Dragoon, Kindred
   Summoner and three Cryptonberry Designators, Central Temenos 3rd
-  Floor's Pee Qoho the Python and Grognard Impaler, and the Basement's
-  six master Aerns; a Limbus pet gone counts for its run without its
+  Floor's Pee Qoho the Python and Grognard Impaler, the Basement's six
+  master Aerns and CS Apollyon's Grognard Impaler and Dee Wapa the
+  Desolator; a Limbus pet gone counts for its run without its
   rules, and a reserve pet may be called again when its risen master
-  fights. Masters outside Limbus call their pets themselves: the table's
+  fights. (The three `mob_pets.sql` rows of LandSandBoat's second
+  Basement Aern set, `Temenos_Aern_II`, are left out: no sector script
+  stands that set.) Other masters call their pets themselves: the table's
   `call` column (`FIRST/AGAIN[xMOST][@HPP]`, from LandSandBoat's scripts
   and job skills) says how many seconds into the master's fight with the
   character it calls first (0: as it engages), how many seconds after its
   last call it calls again while one of its pets is not up, how many
   calls a fight it makes at most, and at or below what percent of its HP
   it may call; each call stands its first pet that is
-  not up beside it, set on the character. Such a pet is a quest monster
+  not up beside it, set on the character. A wave call
+  (`FIRST/AGAINxMOSTwSIZE`) stands SIZE pets at each call instead, the
+  master's next wave of its rows in table order, whether or not the
+  earlier ones stand; a follow-up call (`then:AFTER/AGAIN:COUNTS` rows,
+  after the master's call rows) comes once the call rule has made its
+  most calls, AFTER seconds after the last and every AGAIN seconds, and
+  stands so many of its follow-up pets not up as COUNTS gives for how many
+  of them stand (a range is drawn). Such a pet is a quest monster
   (`content/lsb/quest-spawns.tsv`, caller `pet`; its look an entity row of
   the monster model table) that joins the area unseen beside its master
-  once nothing fights, and a save sends it away with the other called
-  monsters. The masters: La'Loff Amphitheater's Ark Angel MR (her Tiger,
+  once nothing fights (or with its master, as the master joins), and a
+  save sends it away with the other called monsters. Central Temenos's
+  4th Floor's Koo Buzu the Theomanic, a Limbus monster a crate rouses, is
+  such a master: his Yagudo's Elemental joins with him by the crate that
+  roused him, and he calls it as a field summoner does (as he engages,
+  again 70 seconds after while it is not up; it falls with him). Jailer
+  of Love (Al'Taieu) calls his 27 minions so, as LandSandBoat's script
+  does: a wave of three 150 seconds into his fight and every 150 seconds
+  after, eight waves (Qn'xzomit, Qn'hpemde, Ru'phuabo, twice, then
+  Qn'xzomit and Qn'hpemde), then, 300 seconds after the last wave and
+  every 150 seconds, his Ru'phuabo by how many of the nine stand (three
+  while none or three do, one to three while one does, one while two do,
+  none while more do); all fall with him, paying nothing. Not carried:
+  his regen and its cut once nine Qn'xzomit and nine Qn'hpemde have fallen
+  (the engine's monsters have no regen nor magic damage mods to cut), the
+  minions' own skills and moves (the Qn'hpemde's open mouth) and his
+  Astral Flow's call on them. ENGINE-AUTHORED: his minions stand beside
+  him at once (LandSandBoat: 4 m from him after a 3-second cast; the
+  follow-up Ru'phuabo beside the character), and the draw of one to three
+  is the engine's. The masters: La'Loff Amphitheater's Ark Angel MR (her Tiger,
   Call Beast as she engages, again 70 seconds after while she has none)
   and Ark Angel GK (his Wyvern, on its own look 780; Call Wyvern as he
   engages, again a minute after), both pets staying and neither a
@@ -768,11 +796,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   arrival, and its master calls nothing. Astral
   Flow's avatars are no pets (LandSandBoat spawns them apart) and are not
   linked. Not carried: Ark Angel MR's other pet (LandSandBoat's script
-  leaves her Mandragora out), the other Jailers' minions (Jailer of
-  Love's Qn'xzomit, Qn'hpemde and Ru'phuabo: LandSandBoat's script calls
-  them three at a time every two and a half minutes, eight waves and then
-  Ru'phuabo by how many still stand, and weakens his regen after nine of
-  each kind fall; a call rule stands one pet a call), 43 of
+  leaves her Mandragora out), 43 of
   the 771 field masters `mob_pets.sql` names among the engine's field
   spawns (34 dragoons LandSandBoat never has call their wyverns, having no
   job special: the Sea's Aerns' Wynav, Arrapago Reef's and Caedarva
@@ -1119,7 +1143,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     first engagement of a boss, every seven minutes the next boss in turn
     (Jackbodokk, Dee Wapa, Na'Qba) is set on the character if it stands
     (its AutoAggro). Dee Wapa calls Yagudo's Avatar at half its HP (its
-    Astral Flow). The bosses' first and second falls show the time crates
+    Astral Flow) and his Yagudo's Elemental as he fights and again
+    whenever none stands (a summoner's pet spell; it falls with him), and
+    Grognard Impaler of Jackbodokk's second set calls his Orc's Wyvern as
+    he first fights in a run (Call Wyvern; it fights on after his fall):
+    LandSandBoat links both pets by `mob_pets.sql` at the commit the
+    sector is read at; each waits unseen at its master's place as the
+    support sets do. The bosses' first and second falls show the time crates
     where they fell, the third the loot crate (Ancient Beastcoins,
     sometimes the Metal Chip). Engine choices (ENGINE-AUTHORED): the
     character enters at the arena's north end, in front of the crates;
@@ -1129,11 +1159,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     stands again once its bodies' respawn wait is over (up to 10
     seconds); a boss is set on the character by the engine's admission
     rules (within 50 m; one they refuse only stands); Astral Flow's share
-    is 50 percent (LandSandBoat's 2-hour ability draws 40 to 60). Not
+    is 50 percent (LandSandBoat's 2-hour ability draws 40 to 60); Grognard
+    Impaler calls his wyvern once a run (LandSandBoat's job special again
+    each time his set stands again while it is gone). Not
     carried: the groups' damage mods, shared hate and superlink (a set
-    called is set on the character instead), Orc's Wyvern and Yagudo's
-    Elemental (LandSandBoat's `setMobPet` refuses them by name: they are
-    named for other masters' ids).
+    called is set on the character instead).
   - **Temenos's Northern Tower** (`temenos_northern_tower.lua`). Temenos's
     Matter Diffusion Module (at its entrance) offers it with the
     Cosmo-Cleanse and the White Card; 30 minutes, 15 more for a time
@@ -1253,8 +1283,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Engine choices (ENGINE-AUTHORED): it is entered beside its elevator
     pad and puts the character out at the Northern Tower's exits; a
     roused monster is drawn among its set's not yet roused (LandSandBoat
-    draws any). Not carried: Koo Buzu's pets, Proto-Ultima's skills and
-    mods.
+    draws any). Koo Buzu the Theomanic, roused, has his Yagudo's
+    Elemental join with him and calls it as he fights (see Monsters' pets
+    above). Not carried: Koo Buzu's Astral Flow avatar (LandSandBoat's job
+    special calls Yagudo's Avatar at 40 to 60 percent of his HP; a fight
+    rule's reserve group would wait at one place, not at the crate that
+    roused him, and a master's call rule here has one call), Proto-Ultima's
+    skills and mods.
   - **Central Temenos's Basement** (`central_temenos_basement.lua`, the
     Aern family's reraise in `mixins/families/aern.lua`). The module
     offers it with the White Card and the Metal Chip, both spent; 15
@@ -1448,8 +1483,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ix'aern and Absolute Virtue on their own Aern looks (1376, 1378). The
   Jailers', the Ix'aern's and Absolute Virtue's fight scripts (pets,
   minions, forms, charms, the second Jailer of Prudence's rage) are not
-  carried, but for the Garden's Ix'aern's reraise and Jailer of Justice's
-  Qn'xzomit (see Monsters).
+  carried, but for the Garden's Ix'aern's reraise, Jailer of Justice's
+  Qn'xzomit and Jailer of Love's minion waves (see Monsters).
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

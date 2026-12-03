@@ -849,9 +849,11 @@ mod town_vendor_owned_tests {
             checked += 1;
         }
         // Two Ark Angels' pets, six Qn'xzomit, 64 Caretakers, four staged
-        // opponents' pets, Head Wind's two, Kirin's four gods and the 728
-        // field masters' pets (`scripts/field-pets.py`).
-        assert_eq!(checked, 72 + 4 + 2 + 4 + 728);
+        // opponents' pets, Head Wind's two, Kirin's four gods, Jailer of
+        // Love's 24 wave rows and 9 follow-up rows (27 minions), Koo Buzu's
+        // elemental and the 728 field masters' pets
+        // (`scripts/field-pets.py`).
+        assert_eq!(checked, 72 + 4 + 2 + 4 + 33 + 1 + 728);
     }
 
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique
@@ -1563,7 +1565,7 @@ mod town_vendor_owned_tests {
         // NW, SW, SE, NE, Central and CS Apollyon, Temenos's Northern,
         // Western and Eastern Towers and Central Temenos's 1st to 4th Floors
         // and Basement.
-        assert_eq!((mobs, crates, places), (434, 154, 88));
+        assert_eq!((mobs, crates, places), (436, 154, 88));
     }
 
     #[test]
