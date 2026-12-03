@@ -59,6 +59,23 @@ engine content and carries the same header, and NOTICE lists it. These
 tables are GPL-3.0-or-later, which makes `world-core` and the crates that
 link it GPL-3.0-or-later as a whole (NOTICE).
 
+## Facts from BG-Wiki
+
+For content neither the install nor LandSandBoat holds, values may come
+from BG-Wiki (rules in
+[research/provenance.md](research/provenance.md#bg-wiki-facts)): facts
+only, never its text. Resolve ids, names and messages from the install
+wherever it holds them. A table that uses wiki facts starts with:
+
+```text
+# SOURCE: BG-WIKI, facts only (no text copied), read <date>:
+# <page URL>, <page URL>, ...
+# Modified: <what was taken, and which values the engine chose itself
+# (ENGINE-AUTHORED) where the pages are vague>.
+```
+
+A table that mixes LandSandBoat rows and wiki facts carries both headers.
+
 ## The Rhai script
 
 `content/forest.rhai` describes the first authored quest (stages, three

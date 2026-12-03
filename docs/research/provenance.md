@@ -12,6 +12,7 @@ the repository.
 | LandSandBoat data tables | Copied as data, with a header per file, under GPL-3.0-or-later (below). |
 | LandSandBoat and other emulator code | A behavioural reference only: read to learn what the server does, then the engine's own Rust is written. No C++, Lua or SQL is pasted or transliterated. |
 | Public written documentation | Allowed as a lead; recorded where used. |
+| BG-Wiki (https://www.bg-wiki.com/ffxi/) | Facts only, for content neither the client data nor LandSandBoat holds (below). |
 | Crates from crates.io | Permissively licensed dependencies only. |
 
 ## LandSandBoat data
@@ -34,11 +35,33 @@ are the tables derived from them.
 - Each header names the repository, the commit, the files read, the
   licence and how the data was selected, converted or corrected.
 
+## BG-Wiki facts
+
+Where neither the owned client data nor LandSandBoat holds a piece of
+content (for example Assault missions, Nyzul Isle floors, Dynamis statues,
+quests the server never scripted), the engine may take its values from
+BG-Wiki. Prefer the client data first: an id, name or message the install
+holds is resolved from the install, not typed in from the wiki.
+
+- BG-Wiki's text is licensed CC BY-NC-SA 3.0, which does not combine with
+  this repository's tables, so no wiki text is copied: no descriptions,
+  walkthrough prose, tables pasted whole, or images.
+- Only facts are taken (levels, HP, timings, counts, drop items and rates,
+  positions described in the text, rule conditions) and written into the
+  engine's own tables in the engine's own format.
+- Each table or row that uses such facts says so, naming the page URLs it
+  used and the date read, with the label `BG-WIKI` (see
+  [content-authoring.md](../content-authoring.md)). Where the wiki is vague
+  and the engine picks a value, that value is labelled ENGINE-AUTHORED as
+  well.
+
 ## Labels in code and tables
 
 - **Owned** (`[OWN]`, `owned:`): read from the user's install.
 - **Observed** (`[OBS]`): a format fact established on owned files.
 - **LandSandBoat** (`lsb`): copied data, as above.
+- **BG-Wiki** (`BG-WIKI`): facts taken from the wiki's pages, as above;
+  no text copied.
 - **ENGINE / ENGINE-AUTHORED** (`[AUTHORED]`): the engine's own choice where
   the original server's behaviour is not in the client data, such as zone
   music, weather frequencies, NPC looks, Coalition Assignments and some
