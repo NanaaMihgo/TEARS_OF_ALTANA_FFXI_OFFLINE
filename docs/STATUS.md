@@ -388,12 +388,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   quest log. Not played. The Voracious Resurgence is newer than the
   reference install.
 - **Quests.** Fame and a quest log are kept, and residents' lines follow
-  them, but few of the original town quests can be played yet (352 of about
-  450; the count grows as the reference's scripts are turned into step
-  lists, each with its monsters standing while wanted and unsupplied
-  rewards left out; ten of Abyssea's twenty carried quests are counted,
-  the other ten cannot be completed yet: see Story; the Assault promotion
-  tests are not counted here). Eight of them are quests the reference
+  them. 454 quests are carried (the count grows as the reference's scripts
+  are turned into step lists, each with its monsters standing while wanted
+  and unsupplied rewards left out; ten of Abyssea's twenty carried quests
+  are counted, the other ten cannot be completed yet: see Story; the
+  Assault promotion tests are not counted here). Of them, 343 are full
+  quests and 111 are minimal ones: only an accepting scene and an item
+  trade at the same resident (at most two steps, both at that resident,
+  the last handing over items or gil, with no fight, place, worn item or
+  time window). The project counts the minimal ones as carried by its own
+  policy; a test computes both numbers from the tables
+  (`world_core::quest_log::counts`), so they stay true. The count was kept
+  by hand before (352) and had fallen behind the tables. Eight of them are quests the reference
   names but never scripts, carried from the owned client's own events and
   BG-Wiki facts (`content/lsb/quest-chains.tsv`, "Quests that exist only
   in the client"): Heaven Cent, Babban Ny Mheillea, All by Myself,
@@ -404,10 +410,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   fixed order; rewards the engine has no item for are left out; Ken's
   escort stays out with escorts carried, as no source holds his route
   through Dangruf Wadi, and he fights monsters and fails the quest on
-  seeing the character, which the escorts do not model). Fourteen are the ones
-  where talking to a resident begins the quest and bringing that resident
-  a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
-  three of them hand out a map). There is no trade
+  seeing the character, which the escorts do not model). Twenty-two
+  of the minimal ones are the quests where talking to a resident begins the
+  quest and bringing that resident a fixed set of items completes it
+  (`content/lsb/quests.tsv`: seven in San d'Oria, nine in Bastok, one in
+  Windurst, four in Jeuno, one in Aht Urhgan). There is no trade
   window: talking while holding the items (or the gil a step asks for) hands them over, and a fish is
   taken from the fishing creel, where the engine keeps every catch.
   The Auction House also sells the quest items the engine has no other

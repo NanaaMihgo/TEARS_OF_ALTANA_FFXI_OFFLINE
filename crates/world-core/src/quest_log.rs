@@ -977,6 +977,87 @@ pub fn chain(log: u8, id: u16) -> Option<&'static Chain> {
     chains().iter().find(|c| (c.log, c.id) == (log, id))
 }
 
+impl Chain {
+    /// A minimal quest: only an accepting scene and an item trade at the
+    /// same resident. At most two steps, every one at one target, the last
+    /// handing over items or gil, and none of them a fight, a defeat count,
+    /// an arrival, a weather tour, a worn, held or Vigil weapon condition, a
+    /// tally or a time window; the quest hands out no artifact piece and
+    /// teaches no weapon skill. The project counts these with the carried
+    /// quests (its own policy), but [`counts`] reports them apart.
+    pub fn minimal(&self) -> bool {
+        let Some(last) = self.steps.last() else {
+            return false;
+        };
+        self.steps.len() <= 2
+            && self
+                .steps
+                .iter()
+                .all(|s| (s.zone, s.target.as_str()) == (last.zone, last.target.as_str()))
+            && (!last.trade.is_empty() || last.pay > 0)
+            && self.steps.iter().all(|s| {
+                s.monster.is_none()
+                    && !s.fell
+                    && !s.arrive
+                    && s.kills == 0
+                    && s.rainbow.is_empty()
+                    && s.needs_key.is_none()
+                    && s.worn.is_empty()
+                    && !s.night
+                    && !s.dusk
+                    && s.tally.is_none()
+                    && !s.stone
+                    && s.myth.is_none()
+            })
+            && self.artifact.is_none()
+            && self.mythic.is_none()
+            && !self.promotion
+    }
+}
+
+/// The ten carried Abyssea quests that cannot be completed yet
+/// (docs/STATUS.md, Story), as `quest-chains.tsv` names them: [`counts`]
+/// leaves them out, as it leaves out the eight Assault promotion tests (a
+/// rank, not a quest of the log).
+pub const WAITING_ABYSSEA: [&str; 10] = [
+    "Megadrile Menace",
+    "The Beast of Bastore",
+    "A Delectable Demon",
+    "A Man-eating Mite",
+    "The Forbidden Frontier",
+    "Scars of Abyssea",
+    "Heroes of Abyssea",
+    "Champions of Abyssea",
+    "A Sea Dogs Summons",
+    "Death and Rebirth",
+];
+
+/// The quest count docs/STATUS.md reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Counts {
+    /// Quests carried through more than an accepting scene and a trade at
+    /// one resident.
+    pub full: usize,
+    /// Quests that are only an accepting scene and an item trade at one
+    /// resident: every `quests.tsv` quest and the chains
+    /// [`Chain::minimal`] picks.
+    pub minimal: usize,
+}
+
+/// The carried quests counted (every quest of `quests.tsv`,
+/// `quest-chains.tsv` and `weapon-skill-quests.tsv` but the promotion tests
+/// and [`WAITING_ABYSSEA`]), split into full and minimal ones.
+pub fn counts() -> Counts {
+    let chains = chains()
+        .iter()
+        .filter(|c| !c.promotion && !WAITING_ABYSSEA.contains(&c.name.as_str()));
+    let (minimal, full): (Vec<&Chain>, Vec<&Chain>) = chains.partition(|c| c.minimal());
+    Counts {
+        full: full.len() + weapon_skill_quests().len(),
+        minimal: minimal.len() + table().len(),
+    }
+}
+
 /// The colours of the rainbow step: the six elements' weathers and clear
 /// skies.
 pub const RAINBOW: u8 = 7;
@@ -2049,6 +2130,30 @@ impl Ledger {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// docs/STATUS.md's quest count, computed from the tables: the full
+    /// quests and the minimal ones (an accepting scene and an item trade at
+    /// one resident) apart. A change to the tables that moves these numbers
+    /// updates STATUS in the same commit.
+    #[test]
+    fn the_quest_count_splits_full_and_minimal_quests() {
+        // Every quests.tsv quest is minimal by its shape.
+        for q in table() {
+            assert_eq!(q.begin.1, q.end.1, "{}", q.name);
+            assert!(!q.trade.is_empty(), "{}", q.name);
+        }
+        for name in WAITING_ABYSSEA {
+            let c = chains().iter().find(|c| c.name == name);
+            assert!(c.is_some_and(|c| c.log == 8), "{name}");
+        }
+        assert_eq!(chains().iter().filter(|c| c.promotion).count(), 8);
+        // Donate to Recycling: Romeo's talk, then five Onion Daggers to him.
+        assert!(chain(4, 16).unwrap().minimal());
+        // Making the Grade: three steps at two residents.
+        assert!(!chain(2, 4).unwrap().minimal());
+        let c = counts();
+        assert_eq!((c.full, c.minimal), (343, 111), "{c:?}");
+    }
 
     #[test]
     fn the_table_parses_and_names_residents_of_the_npc_list() {
