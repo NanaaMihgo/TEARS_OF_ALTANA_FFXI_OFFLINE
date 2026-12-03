@@ -429,6 +429,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::Loam, "Loam", 12, false),
     (Item::OvinnikHide, "Ovinnik Hide", 12, false),
     (Item::MetalChip, "Metal Chip", 1, true),
+    (Item::ImpWing, "Imp Wing", 12, false),
     (Item::MoldyBuckler, "Moldy Buckler", 1, true),
     (Item::HoaryBattleHorn, "Hoary Battle Horn", 1, true),
     (Item::FlickeringLantern, "Flickering Lantern", 1, true),

@@ -1418,6 +1418,98 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 125);
     }
 
+    /// Every Assault mission's monster (`world_core::assault`) is the unique
+    /// owned row of its id under its name, with floor on its instance
+    /// area's owned collision (under the scene's rule) within 2.5 m of its
+    /// spot; every Runic Seal, armband giver and Rune of Release is an owned
+    /// row; each mission's start and exit have floor under them. Returns
+    /// early without FFXI_DATA_DIR.
+    #[test]
+    fn assault_monsters_and_markers_are_owned_rows_on_owned_floor() {
+        use world_core::assault as asl;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let world_of = |zone: u16| {
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap()
+                .scene;
+            world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene)
+        };
+        let mut zones: Vec<u16> = asl::tables()
+            .missions
+            .iter()
+            .flat_map(|m| [m.zone, m.exit.zone])
+            .chain(asl::tables().staging.iter().map(|s| s.zone))
+            .collect();
+        zones.sort_unstable();
+        zones.dedup();
+        let (mut mobs, mut markers) = (0, 0);
+        let mut failures = Vec::new();
+        for zone in zones {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let world = world_of(zone);
+            let floor = |at: glam::Vec3, reach: f32| {
+                world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                    .is_some_and(|g| (g.height - at.y).abs() <= reach)
+            };
+            for (id, name, _) in asl::markers(zone) {
+                let owned: Vec<_> = names.candidates(id).collect();
+                assert_eq!(owned.len(), 1, "{id:#010x}");
+                assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                markers += 1;
+            }
+            for m in asl::tables().missions.iter() {
+                if m.start.zone == zone && !floor(m.start.position, 2.5) {
+                    failures.push(format!("mission {} start", m.id));
+                }
+                if m.exit.zone == zone && !floor(m.exit.position, 2.5) {
+                    failures.push(format!("mission {} exit", m.id));
+                }
+                if m.zone != zone {
+                    continue;
+                }
+                for o in &m.mobs {
+                    let owned: Vec<_> = names.candidates(o.id).collect();
+                    assert_eq!(owned.len(), 1, "{:#010x}", o.id);
+                    assert_eq!(owned[0].name_bytes, o.name.as_bytes(), "{:#010x}", o.id);
+                    let at = glam::Vec3::new(o.at[0], -o.at[1], o.at[2]);
+                    if !floor(at, 2.5) {
+                        failures.push(format!("mission {} {} {:#010x}", m.id, o.name, o.id));
+                    }
+                    mobs += 1;
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{failures:?}");
+        // Leujaoam Cleansing's 15 worms, Shanarha Grass Conservation's 20
+        // Conies, Imperial Code's 26 and Bloody Rondo's Count Dracula; the
+        // Azouph Isle seal and Nareema, Leujaoam's rune.
+        assert_eq!((mobs, markers), (62, 3));
+    }
+
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
     /// unique owned row of its id under its name and its spot has floor on
     /// the zone's owned collision (under the scene's rule, within 2.5 m, at

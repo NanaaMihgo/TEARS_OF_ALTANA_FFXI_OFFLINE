@@ -63,6 +63,8 @@ fn host(zone: u16, at: Vec3, level: u8) -> Authority {
         crate::jobs::Career::unlock_first_limit_break,
         crate::jobs::Career::unlock_mountains,
         crate::jobs::Career::unlock_crests,
+        crate::jobs::Career::unlock_clouds,
+        crate::jobs::Career::unlock_stars,
     ] {
         unlock(&mut c).unwrap();
     }
@@ -93,7 +95,7 @@ fn sentries(h: &mut Authority) {
     let s = h.state.as_mut();
     s.aht = aht;
     s.key_items = keys;
-    assert_eq!(asl::rank(&s.key_items), 1);
+    assert_eq!(asl::rank(&s.key_items, &s.quest_log), 1);
 }
 
 fn whitegate(level: u8) -> Authority {
@@ -379,4 +381,150 @@ fn the_markers_resolve_their_presentation() {
         presentation_kind(h.state.area.as_deref(), m.rune),
         Some(SessionKind::Object)
     );
+}
+
+/// Mission `id` of Leujaoam played through: Yahsra refuses it below its
+/// rank (the tag kept) and gives its orders at it; the Azouph Isle seal
+/// carries a character of its level in; its guards' defeats do not count,
+/// the last target's unlocks the rune, which pays its points (leader,
+/// first time) and carries the character out.
+fn play_leujaoam(id: u8) {
+    let m = asl::mission(id).unwrap();
+    let level = m.level.max(50);
+    let mut w = whitegate(level);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    // Below the mission's rank: refused, the tag kept.
+    if m.rank > 1 {
+        assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
+        assert!(answer(&mut w, 273, 1 | i32::from(id) << 4));
+        assert_eq!(lines(&w).last(), Some(&asl::Event::Rank));
+        assert!(w.state.quest_log.has_key(asl::ID_TAG));
+        assert_eq!(w.state.assault.mission(), 0);
+        // The badge of its rank (a promotion's).
+        let st = w.state.as_mut();
+        st.quest_log.give_key(asl::BADGES[usize::from(m.rank) - 2]);
+        assert_eq!(asl::rank(&st.key_items, &st.quest_log), m.rank);
+    }
+    assert!(assault_actions::talk(w.state.as_mut(), YAHSRA));
+    assert_eq!(shown(&w).unwrap().1[0], i32::from(m.rank));
+    assert!(answer(&mut w, 273, 1 | i32::from(id) << 4));
+    assert_eq!(w.state.assault.mission(), id);
+    assert!(w.state.quest_log.has_key(762));
+
+    // The staging point: the armband, then the seal.
+    let s = asl::staging(0).unwrap();
+    let mut c = host(CAEDARVA, s.seal_at, level);
+    sentries(&mut c);
+    let st = c.state.as_mut();
+    st.quest_log = w.state.quest_log;
+    st.assault = w.state.assault;
+    assert!(assault_actions::talk(c.state.as_mut(), s.giver));
+    assert!(assault_actions::talk(c.state.as_mut(), s.seal));
+    assert_eq!(arrival(&c), Some(m.start));
+    assert_eq!(c.state.assault_run, Some(asl::Run::open(id)));
+
+    // Inside.
+    let mut h = host(LEUJAOAM, m.rune_at, level);
+    let st = h.state.as_mut();
+    st.assault = c.state.assault;
+    st.assault_run = c.state.assault_run;
+    for o in &m.mobs {
+        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+    }
+    // Another mission's monsters do not stand.
+    let other = asl::tables().missions.iter().find(|o| o.id != id).unwrap();
+    assert!(!assault_actions::up(&h.state, other.mobs[0].id));
+    let (targets, guards): (Vec<_>, Vec<_>) = m.mobs.iter().partition(|o| o.role.counts());
+    for o in &guards {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    let need = usize::from(m.progress);
+    for o in &targets[..need - 1] {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::defeated(
+        h.state.as_mut(),
+        targets[need - 1].id
+    ));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    let points = asl::completion_points(m.points, true, true);
+    assert_eq!(h.state.assault.points(0), points);
+    assert!(h.state.assault.complete());
+}
+
+/// Naja Salaheem's Private First Class promotion: nothing below a
+/// promotion count of 25; then an Imp Wing asked for; held, it is taken for
+/// the PFC Wildcat Badge (rank 2) and the count starts again.
+#[test]
+fn naja_promotes_a_private_first_class_for_an_imp_wing() {
+    let naja = crate::toau_missions::NAJA_SALAHEEM;
+    let mut h = whitegate(50);
+    sentries(&mut h);
+    assert!(!assault_actions::talk(h.state.as_mut(), naja));
+    // 21 completions: the first counts 5, each again 1.
+    let mut r = h.state.assault;
+    for n in 0..21 {
+        r.take(1);
+        r.enter();
+        r.finish(0, 0);
+        assert!(r.settle());
+        if n == 19 {
+            assert_eq!(r.promotion(), 24);
+            h.state.as_mut().assault = r;
+            assert!(!assault_actions::talk(h.state.as_mut(), naja));
+        }
+    }
+    assert_eq!(r.promotion(), asl::PROMOTION);
+    h.state.as_mut().assault = r;
+    assert!(assault_actions::talk(h.state.as_mut(), naja));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::PromotionTest));
+    let st = h.state.as_mut();
+    assert_eq!(asl::rank(&st.key_items, &st.quest_log), 1);
+    assert!(st.fish_give(asl::IMP_WING, 2));
+    assert!(assault_actions::talk(h.state.as_mut(), naja));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Promoted(2)));
+    let st = h.state.as_mut();
+    assert_eq!(asl::rank(&st.key_items, &st.quest_log), 2);
+    assert!(st.quest_log.has_key(asl::BADGES[0]));
+    assert_eq!(st.fish_held(asl::IMP_WING), 1);
+    assert_eq!(st.assault.promotion(), 0);
+    // A Private First Class is not tested again here.
+    assert!(!assault_actions::talk(h.state.as_mut(), naja));
+    assert_eq!(
+        asl::Event::Promoted(2).line(),
+        "You have been promoted to Private First Class."
+    );
+}
+
+/// Leujaoam Cleansing through the same flow (rank 1).
+#[test]
+fn leujaoam_cleansing_is_played() {
+    play_leujaoam(1);
+}
+
+/// Shanarha Grass Conservation (rank 4): all 20 Conies.
+#[test]
+fn shanarha_grass_conservation_is_played() {
+    play_leujaoam(4);
+}
+
+/// Imperial Code (rank 8): Saizo, Oko and Danzo; the Kusa and Kudagitsune
+/// do not count.
+#[test]
+fn imperial_code_is_played() {
+    play_leujaoam(8);
+}
+
+/// Bloody Rondo (rank 10): Count Dracula.
+#[test]
+fn bloody_rondo_is_played() {
+    play_leujaoam(10);
 }

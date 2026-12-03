@@ -2,15 +2,26 @@
 //! Urhgan, from the Imperial Army ID tag to the Assault points.
 //!
 //! The data is LandSandBoat's (`content/lsb/assault.tsv`, GPL-3.0-or-later
-//! data); its scripts (`globals/assault/*.lua`, `globals/instance.lua`, the
+//! data), with BG-Wiki facts (each mission's rank, level, time, points and
+//! objective, named in the table's header) for the missions LandSandBoat
+//! does not script; its scripts (`globals/assault/*.lua`, `globals/instance.lua`, the
 //! commanders', Rytaal's, Nareema's and the Runic Seal's scripts and
 //! `assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua`) were read as a
 //! behaviour reference; no code is copied. The rules:
 //!
 //! - **Rank.** A character's mercenary rank is its highest Wildcat Badge
-//!   (LandSandBoat's `xi.besieged.getMercenaryRank`); the engine carries the
-//!   first, the PSC Wildcat Badge of Immortal Sentries, so the rank is 0 or
-//!   1 ([`rank`]).
+//!   (LandSandBoat's `xi.besieged.getMercenaryRank`, [`rank`]): the PSC
+//!   Wildcat Badge of Immortal Sentries (1), then [`BADGES`] (quest-log key
+//!   items). Naja Salaheem's first promotion test (LandSandBoat's
+//!   `Promotion_Private_First_Class.lua`) takes an Imp Wing from a Private
+//!   Second Class whose promotion count ([`Record::promotion`]: 5 for a
+//!   mission's first completion, 1 again) is [`PROMOTION`] or more, for the
+//!   PFC Wildcat Badge; the later tests are not carried.
+//! - **Missions as data.** A `mission` row and its `mob` rows describe a
+//!   mission: its instance area, level, rank, time, start, points, rune
+//!   and exit; each monster's place, levels, look and [`Role`] (a target
+//!   whose defeat counts, a boss, or a guard that does not count); the
+//!   objective is met at `progress` targets defeated.
 //! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
 //!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
 //!   past Immortal Sentries who holds none and has no mission (answer 1);
@@ -20,8 +31,9 @@
 //! - **Orders.** A commander (Yahsra, Isdebaaq, Famad, Lageegee, Bhoy
 //!   Yhupplo; their area's event) with rank 1 or more: an answer whose low
 //!   four bits are 1 takes mission `option >> 4` of the commander's area,
-//!   spending the tag for the area's Assault Orders and map; one whose low
-//!   bits are 2 buys shop row `option >> 14` with the area's Assault points.
+//!   spending the tag for the area's Assault Orders and map (refused above
+//!   the character's rank); one whose low bits are 2 buys shop row
+//!   `option >> 14` with the area's Assault points.
 //! - **The armband.** At the staging point, the armband giver hands the
 //!   Assault Armband to a character holding the area's orders.
 //! - **Entry.** The staging point's Runic Seal carries a character holding
@@ -30,7 +42,7 @@
 //!   the armband is spent (its holder leads: +10 % points).
 //! - **Inside.** The mission's time limit runs, with LandSandBoat's
 //!   warnings (10 and 5 minutes, 1 minute, 30 and 10 seconds); its monsters
-//!   stand; the objective is met at its required progress (one per monster
+//!   stand; the objective is met at its required progress (one per target
 //!   defeated), which unlocks the Rune of Release. Examining it pays the
 //!   points (base, +10 % for the leader, +50 % the first time) and carries
 //!   the character out. Time running out, or three minutes fallen, fails
@@ -92,6 +104,9 @@ pub mod text {
     /// ENGINE-AUTHORED lines.
     pub const NOT_CARRIED: &str =
         "That mission cannot be undertaken in this build; your tag is kept.";
+    pub const PROMOTION_TEST: &str = "Naja Salaheem: Bring me an Imp Wing for your promotion test.";
+    pub const PROMOTED: &str = "You have been promoted to {r}.";
+    pub const RANK: &str = "Your mercenary rank is too low for that mission; your tag is kept.";
     pub const SEAL: &str = "A runic seal. It responds to Assault Orders and an Assault Armband.";
     pub const RUNE: &str = "A Rune of Release. It is sealed until the mission objective is met.";
     pub const ARMBAND_GIVER: &str =
@@ -136,6 +151,25 @@ pub struct Mob {
     pub at: [f32; 3],
     pub levels: (u8, u8),
     pub model: u16,
+    /// Its role in the objective.
+    pub role: Role,
+}
+
+/// A mission monster's part in the objective (the table's `role` column).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Its defeat counts toward the objective.
+    Target,
+    /// A target that is a notorious monster (not a troop).
+    Boss,
+    /// It stands in the way; its defeat does not count.
+    Guard,
+}
+
+impl Role {
+    pub fn counts(self) -> bool {
+        self != Self::Guard
+    }
 }
 
 /// One loot row: nothing (`item` 0) or one item.
@@ -152,7 +186,10 @@ pub struct Mission {
     pub area: u8,
     pub name: &'static str,
     pub zone: u16,
+    /// The main level the Runic Seal asks.
     pub level: u8,
+    /// The mercenary rank a commander asks ([`rank`]).
+    pub rank: u8,
     pub minutes: u32,
     pub start: Point,
     pub points: u32,
@@ -291,7 +328,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     giver_at: server_point(zone, float(gx)?, float(gy)?, float(gz)?, small(gr)?),
                 });
             }
-            ["mission", id, a, name, z, level, minutes, x, y, w, r, points, progress, rune, rx, ry, rz, ez, ex, ey, ew, er, gx, gz] =>
+            ["mission", id, a, name, z, level, rank, minutes, x, y, w, r, points, progress, rune, rx, ry, rz, ez, ex, ey, ew, er, gx, gz] =>
             {
                 let zone = wide(z)?;
                 let exit_zone = wide(ez)?;
@@ -306,6 +343,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     name,
                     zone,
                     level: small(level)?,
+                    rank: small(rank)?,
                     minutes: n(minutes)?,
                     start: server_point(zone, float(x)?, float(y)?, float(w)?, small(r)?),
                     points: n(points)?,
@@ -318,7 +356,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     loot: Vec::new(),
                 });
             }
-            ["mob", m, id, name, x, y, z, lo, hi, model] => {
+            ["mob", m, id, name, x, y, z, lo, hi, model, role] => {
                 let m = small(m)?;
                 let mission = t
                     .missions
@@ -335,6 +373,12 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     at: [float(x)?, float(y)?, float(z)?],
                     levels,
                     model: wide(model)?,
+                    role: match role {
+                        "target" => Role::Target,
+                        "boss" => Role::Boss,
+                        "guard" => Role::Guard,
+                        _ => return Err(format!("assault mob role: {line}")),
+                    },
                 });
             }
             ["loot", m, g, item, weight] => {
@@ -383,12 +427,15 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
     }
     for m in &t.missions {
         let a = &t.areas[usize::from(m.area)];
+        let targets = m.mobs.iter().filter(|o| o.role.counts()).count();
         if !(a.missions.0..=a.missions.1).contains(&m.id)
             || m.mobs.is_empty()
             || m.mobs.len() > 32
-            || usize::from(m.progress) > m.mobs.len()
+            || usize::from(m.progress) > targets
             || m.progress == 0
+            || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
+            || t.missions.iter().filter(|o| o.id == m.id).count() != 1
         {
             return Err(format!("assault mission {} shape", m.id));
         }
@@ -471,7 +518,11 @@ pub fn markers(zone: u16) -> impl Iterator<Item = (u32, &'static str, Vec3)> {
                 (s.giver, s.giver_name, s.giver_at.position),
             ]
         });
-    let runes = in_zone(zone).map(|m| (m.rune, "Rune of Release", m.rune_at));
+    // Missions of one area may share one Rune of Release row: it stands once.
+    let runes = in_zone(zone)
+        .enumerate()
+        .filter(move |(i, m)| in_zone(zone).take(*i).all(|o| o.rune != m.rune))
+        .map(|(_, m)| (m.rune, "Rune of Release", m.rune_at));
     seals.chain(runes)
 }
 
@@ -519,15 +570,49 @@ pub fn spawns() -> impl Iterator<Item = crate::quest_spawns::Spawn> {
             levels: o.levels,
             model: o.model,
             caller: crate::quest_spawns::Caller::Assault(m.id),
-            troop: true,
+            troop: o.role != Role::Boss,
         })
     })
 }
 
-/// The mercenary rank the key items give: 1 with the PSC Wildcat Badge (the
-/// only badge the engine carries), else 0.
-pub fn rank(keys: &crate::key_items::KeyItems) -> u8 {
-    u8::from(keys.has(crate::key_items::KeyItem::PscWildcatBadge))
+/// The Wildcat Badges from Private First Class to Captain (LandSandBoat
+/// key items; `xi.besieged.badges` after the PSC Wildcat Badge, which is
+/// Immortal Sentries' and carried in `crate::key_items`). A promotion gives
+/// the next and takes the one before; they are key items of the quest log.
+pub const BADGES: [u16; 10] = [783, 784, 794, 795, 825, 826, 827, 894, 900, 909];
+/// The highest mercenary rank (Captain).
+pub const RANKS: u8 = 11;
+/// The promotion count a promotion test asks (`AssaultPromotion >= 25`).
+pub const PROMOTION: u16 = 25;
+/// The Private First Class promotion (LandSandBoat's
+/// `quests/ahtUrhgan/Promotion_Private_First_Class.lua`): Naja Salaheem
+/// takes an Imp Wing from a Private Second Class whose promotion count is
+/// 25 or more, and gives the PFC Wildcat Badge.
+pub const IMP_WING: u16 = 2163;
+
+/// The ranks' names, by rank (0: none).
+pub const RANK_NAMES: [&str; 12] = [
+    "",
+    "Private Second Class",
+    "Private First Class",
+    "Superior Private",
+    "Lance Corporal",
+    "Corporal",
+    "Sergeant",
+    "Sergeant Major",
+    "Chief Sergeant",
+    "Second Lieutenant",
+    "First Lieutenant",
+    "Captain",
+];
+
+/// The mercenary rank (`xi.besieged.getMercenaryRank`): the highest Wildcat
+/// Badge held, 1 for the PSC Wildcat Badge, else 0.
+pub fn rank(keys: &crate::key_items::KeyItems, log: &crate::quest_log::Ledger) -> u8 {
+    BADGES.iter().rposition(|b| log.has_key(*b)).map_or(
+        u8::from(keys.has(crate::key_items::KeyItem::PscWildcatBadge)),
+        |i| i as u8 + 2,
+    )
 }
 
 /// A completed mission's points for one character (`awardCompletionPoints`
@@ -607,6 +692,10 @@ impl Record {
     pub fn take(&mut self, id: u8) {
         self.mission = id;
         self.flags = 0;
+    }
+    /// A promotion: the count starts again.
+    pub fn promote(&mut self) {
+        self.promotion = 0;
     }
     /// The mission given up or settled (`delAssault`).
     pub fn clear(&mut self) {
@@ -723,6 +812,12 @@ pub enum Event {
     Orders(u8),
     /// A mission the engine does not carry was asked for.
     NotCarried,
+    /// A mission above the character's rank was asked for.
+    Rank,
+    /// Naja Salaheem's promotion test: asked for (an Imp Wing), or passed
+    /// (the new rank).
+    PromotionTest,
+    Promoted(u8),
     /// A shop purchase refused: points, room, or the item not carried.
     ShopPoints,
     ShopRoom,
@@ -765,6 +860,12 @@ impl Event {
                 ),
             ),
             Self::NotCarried => text::NOT_CARRIED.into(),
+            Self::Rank => text::RANK.into(),
+            Self::PromotionTest => text::PROMOTION_TEST.into(),
+            Self::Promoted(rank) => text::PROMOTED.replace(
+                "{r}",
+                RANK_NAMES.get(usize::from(rank)).copied().unwrap_or(""),
+            ),
             Self::ShopPoints => text::SHOP_POINTS.into(),
             Self::ShopRoom => text::SHOP_ROOM.into(),
             Self::ShopNotCarried => text::SHOP_NOT_CARRIED.into(),
@@ -821,7 +922,7 @@ impl Run {
             return None;
         }
         self.defeated |= 1 << self.index(id)?;
-        let progress = self.defeated.count_ones();
+        let progress = self.progress();
         let met = !self.done
             && self
                 .definition()
@@ -833,6 +934,16 @@ impl Run {
     }
     pub fn defeats(self) -> u32 {
         self.defeated.count_ones()
+    }
+    /// The defeats that count toward the objective (targets).
+    pub fn progress(self) -> u32 {
+        self.definition().map_or(0, |m| {
+            m.mobs
+                .iter()
+                .enumerate()
+                .filter(|(i, o)| o.role.counts() && self.defeated & (1 << i) != 0)
+                .count() as u32
+        })
     }
     /// The seconds left.
     pub fn seconds(self) -> u32 {
@@ -917,13 +1028,32 @@ mod tests {
         assert_eq!(area_of(11).unwrap().index, 1);
         assert_eq!(area_of(50).unwrap().index, 4);
         assert!(area_of(51).is_none());
-        // Only Leujaoam Cleansing is carried.
-        assert_eq!(t.missions.len(), 1);
+        // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code
+        // and Bloody Rondo are carried.
+        let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
+        assert_eq!(ids, [1, 4, 8, 10]);
         let m = mission(1).unwrap();
         assert_eq!(
-            (m.zone, m.level, m.minutes, m.points, m.progress),
-            (69, 50, 30, 1000, 14)
+            (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
+            (69, 50, 1, 30, 1000, 14)
         );
+        assert!(m.mobs.iter().all(|o| o.role == Role::Target));
+        // BG-Wiki's ranks, levels, points and objectives.
+        let shape = |id: u8| {
+            let m = mission(id).unwrap();
+            let guards = m.mobs.iter().filter(|o| o.role == Role::Guard).count();
+            (m.rank, m.level, m.points, m.progress, m.mobs.len(), guards)
+        };
+        assert_eq!(shape(4), (4, 50, 1333, 20, 20, 0));
+        assert_eq!(shape(8), (8, 70, 1333, 3, 26, 23));
+        assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
+        assert!(mission(8)
+            .unwrap()
+            .mobs
+            .iter()
+            .filter(|o| o.role == Role::Boss)
+            .map(|o| o.name)
+            .eq(["Saizo", "Oko", "Danzo"]));
         assert_eq!(m.mobs.len(), 15);
         assert!(m
             .mobs
@@ -942,12 +1072,29 @@ mod tests {
         // The markers: Caedarva Mire's seal and Nareema, Leujaoam's rune.
         assert_eq!(markers(79).count(), 2);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
+        // The four missions share Leujaoam's one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
-        assert_eq!(arrivals().count(), 2);
-        assert_eq!(reach().collect::<Vec<_>>(), [(79, 69), (69, 79)]);
-        assert_eq!(spawns().count(), 15);
+        assert_eq!(way(10, true), Some(7));
+        assert_eq!(arrivals().count(), 8);
+        assert!(reach().all(|r| r == (79, 69) || r == (69, 79)));
+        assert_eq!(spawns().count(), 15 + 20 + 26 + 1);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 4);
+    }
+
+    #[test]
+    fn the_rank_is_the_highest_badge() {
+        use crate::key_items::{KeyItem, KeyItems};
+        let mut keys = KeyItems::default();
+        let mut log = crate::quest_log::Ledger::default();
+        assert_eq!(rank(&keys, &log), 0);
+        assert!(keys.grant(KeyItem::PscWildcatBadge));
+        assert_eq!(rank(&keys, &log), 1);
+        log.give_key(BADGES[0]);
+        assert_eq!(rank(&keys, &log), 2);
+        log.give_key(BADGES[9]);
+        assert_eq!(rank(&keys, &log), RANKS);
     }
 
     #[test]

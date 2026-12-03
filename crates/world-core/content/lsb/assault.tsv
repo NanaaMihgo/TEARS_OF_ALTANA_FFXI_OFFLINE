@@ -13,27 +13,56 @@
 #     points, required progress, the Rune of Release's place and the loot),
 #   sql/instance_list.sql (the time limit and start of instance 6900),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
-#     Leujaoam Worms' places, levels and look), sql/npc_list.sql (places),
+#     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
+#     Dracula's places, levels and looks), sql/npc_list.sql (places),
+#   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: only the mission LandSandBoat scripts (Leujaoam Cleansing) is a
-# `mission` row; the other areas keep their commanders, mission numbers and
-# shops. The owned entity ids (columns marked `owned`) are ENGINE-AUTHORED
-# from owned data: the row of the zone's owned entity-name table that carries
-# the name; Caedarva Mire's sit 0x30 below LandSandBoat's current ids (its
-# NPC id shift), the rest equal them. Values otherwise unchanged (server
-# frame: y is down; rotation 0-255).
+# Modified: a mission is a `mission` row with its monsters (`mob` rows):
+# Leujaoam Cleansing is LandSandBoat's scripted mission; the other missions'
+# monsters, places, levels and looks are LandSandBoat's spawn rows, and their
+# objective, rank, level, time and points the wiki's (below); the other areas
+# keep their commanders, mission numbers and shops. The owned entity ids
+# (columns marked `owned`) are ENGINE-AUTHORED from owned data: the row of
+# the zone's owned entity-name table that carries the name; Caedarva Mire's
+# sit 0x30 below LandSandBoat's current ids (its NPC id shift), the rest
+# equal them. Values otherwise unchanged (server frame: y is down; rotation
+# 0-255).
+# SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
+#   https://www.bg-wiki.com/ffxi/Leujaoam_Cleansing,
+#   https://www.bg-wiki.com/ffxi/Shanarha_Grass_Conservation,
+#   https://www.bg-wiki.com/ffxi/Imperial_Code,
+#   https://www.bg-wiki.com/ffxi/Bloody_Rondo
+# Modified: taken from the wiki: each mission's required rank (Leujaoam
+# Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
+# Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
+# Lieutenant, 10), its recommended level (the level the Runic Seal asks, as
+# LandSandBoat's `suggestedLevel`), time limit, the points for a party of
+# one to three, and its objective (all 20 Conies; Saizo, Oko and Danzo, the
+# Kusa and Kudagitsune standing as guards; Count Dracula). ENGINE-AUTHORED
+# where the sources hold nothing: the missions LandSandBoat does not start
+# begin at Leujaoam Cleansing's start (instance 6900) and end at its one
+# Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
+# here; the Conies, whose spawn rows LandSandBoat leaves at 0,0,0, stand at
+# its 20 first Vegetation rows (npc_list 17060027-17060046), the grass they
+# eat; the lockbox loot of those missions is not paid (no rates); Imperial
+# Code's OGMA (a ??? after the last ninja falls) is met by the third fall;
+# the Conies' grazing (points by the grass left, failure) and Count
+# Dracula's called Cursed Doppelganger are left out.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
 #         commander(owned)  event
 #   staging  area  zone  seal(owned)  x  y  z  armband-giver(owned)  name
 #            x  y  z  rot
-#   mission  id  area  name  zone  level  minutes  x  y  z  rot  points
-#            progress  rune(owned)  rx  ry  rz  exit-zone  ex  ey  ez  erot
+#   mission  id  area  name  zone  level  rank  minutes  x  y  z  rot
+#            points  progress  rune(owned)  rx  ry  rz  exit-zone  ex  ey  ez  erot
 #            grid-x  grid-z   (the Rune of Release's map square: A=0)
-#   mob  mission  owned  name  x  y  z  level-min  level-max  model
+#   mob  mission  owned  name  x  y  z  level-min  level-max  model  role
+#        role: target (its defeat counts toward the objective, `progress`
+#        of them), boss (a target that is a notorious monster) or guard
+#        (stands, does not count)
 #   loot  mission  group  item  weight     (item 0: nothing)
 #   shop  area  slot  item  price
 rytaal	0103209b	268	270
@@ -43,22 +72,22 @@ area	2	Lebros Cavern	21	30	764	1868	010320a0	275
 area	3	Periqia	31	40	765	1870	010320a1	276
 area	4	Ilrusi Atoll	41	50	766	1869	010320a2	277
 staging	0	79	0104f1d6	486.859	-23.100	-500.000	0104f204	Nareema	518.387	-23.707	-467.297	22
-mission	1	0	Leujaoam Cleansing	69	50	30	280.000	-7.500	35.000	195	1000	14	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
-mob	1	01045001	Leujaoam Worm	283.973	-8.500	117.171	76	78	426
-mob	1	01045002	Leujaoam Worm	357.694	-4.042	112.966	76	78	426
-mob	1	01045003	Leujaoam Worm	350.896	-35.359	200.535	76	78	426
-mob	1	01045004	Leujaoam Worm	332.546	-36.177	192.045	76	78	426
-mob	1	01045005	Leujaoam Worm	330.883	-35.903	194.850	76	78	426
-mob	1	01045006	Leujaoam Worm	288.886	-35.916	120.296	76	78	426
-mob	1	01045007	Leujaoam Worm	457.045	4.135	98.938	76	78	426
-mob	1	01045008	Leujaoam Worm	420.397	-2.813	90.193	76	78	426
-mob	1	01045009	Leujaoam Worm	364.243	-0.006	-17.799	76	78	426
-mob	1	0104500a	Leujaoam Worm	490.965	8.296	-47.949	76	78	426
-mob	1	0104500b	Leujaoam Worm	479.888	7.716	-39.545	76	78	426
-mob	1	0104500c	Leujaoam Worm	477.563	7.846	-73.208	76	78	426
-mob	1	0104500d	Leujaoam Worm	478.236	7.749	-80.324	76	78	426
-mob	1	0104500e	Leujaoam Worm	498.838	7.653	-87.358	76	78	426
-mob	1	0104500f	Leujaoam Worm	471.118	7.849	-54.299	76	78	426
+mission	1	0	Leujaoam Cleansing	69	50	1	30	280.000	-7.500	35.000	195	1000	14	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	1	01045001	Leujaoam Worm	283.973	-8.500	117.171	76	78	426	target
+mob	1	01045002	Leujaoam Worm	357.694	-4.042	112.966	76	78	426	target
+mob	1	01045003	Leujaoam Worm	350.896	-35.359	200.535	76	78	426	target
+mob	1	01045004	Leujaoam Worm	332.546	-36.177	192.045	76	78	426	target
+mob	1	01045005	Leujaoam Worm	330.883	-35.903	194.850	76	78	426	target
+mob	1	01045006	Leujaoam Worm	288.886	-35.916	120.296	76	78	426	target
+mob	1	01045007	Leujaoam Worm	457.045	4.135	98.938	76	78	426	target
+mob	1	01045008	Leujaoam Worm	420.397	-2.813	90.193	76	78	426	target
+mob	1	01045009	Leujaoam Worm	364.243	-0.006	-17.799	76	78	426	target
+mob	1	0104500a	Leujaoam Worm	490.965	8.296	-47.949	76	78	426	target
+mob	1	0104500b	Leujaoam Worm	479.888	7.716	-39.545	76	78	426	target
+mob	1	0104500c	Leujaoam Worm	477.563	7.846	-73.208	76	78	426	target
+mob	1	0104500d	Leujaoam Worm	478.236	7.749	-80.324	76	78	426	target
+mob	1	0104500e	Leujaoam Worm	498.838	7.653	-87.358	76	78	426	target
+mob	1	0104500f	Leujaoam Worm	471.118	7.849	-54.299	76	78	426	target
 loot	1	1	2278	7000
 loot	1	1	2286	3000
 loot	1	2	4155	10000
@@ -66,6 +95,56 @@ loot	1	3	4119	5000
 loot	1	3	4155	5000
 loot	1	4	4119	1000
 loot	1	4	0	9000
+mission	4	0	Shanarha Grass Conservation	69	50	4	30	280.000	-7.500	35.000	195	1333	20	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	4	01045033	Coney	74.160	0.466	-394.939	50	50	270	target
+mob	4	01045034	Coney	75.570	-0.141	-409.211	50	50	270	target
+mob	4	01045035	Coney	81.386	0.351	-404.744	50	50	270	target
+mob	4	01045036	Coney	114.293	0.499	-458.410	50	50	270	target
+mob	4	01045037	Coney	181.913	-3.826	-423.696	50	50	270	target
+mob	4	01045038	Coney	183.222	-3.132	-381.109	50	50	270	target
+mob	4	01045039	Coney	203.135	-3.499	-381.114	50	50	270	target
+mob	4	0104503a	Coney	217.399	-3.704	-375.384	50	50	270	target
+mob	4	0104503b	Coney	275.067	-4.140	-329.081	50	50	270	target
+mob	4	0104503c	Coney	284.069	-3.605	-320.479	50	50	270	target
+mob	4	0104503d	Coney	275.312	-3.759	-312.542	50	50	270	target
+mob	4	0104503e	Coney	310.696	-3.558	-380.555	50	50	270	target
+mob	4	0104503f	Coney	299.094	-3.500	-164.547	50	50	270	target
+mob	4	01045040	Coney	288.997	-4.125	-124.986	50	50	270	target
+mob	4	01045041	Coney	271.293	-3.355	-116.740	50	50	270	target
+mob	4	01045042	Coney	248.700	-4.042	-112.313	50	50	270	target
+mob	4	01045043	Coney	250.036	-3.499	-122.410	50	50	270	target
+mob	4	01045044	Coney	230.551	-4.209	-125.534	50	50	270	target
+mob	4	01045045	Coney	221.044	-3.310	-177.737	50	50	270	target
+mob	4	01045046	Coney	174.547	-3.499	-96.073	50	50	270	target
+mission	8	0	Imperial Code	69	70	8	30	280.000	-7.500	35.000	195	1333	3	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	8	01045076	Kusa	-382.142	-4.054	-402.734	76	77	1970	guard
+mob	8	01045077	Kusa	-380.468	-4.103	-388.303	76	77	1970	guard
+mob	8	01045078	Kusa	-237.805	-0.075	-364.759	76	77	1970	guard
+mob	8	01045079	Kusa	-235.695	-0.234	-323.068	76	77	1970	guard
+mob	8	0104507a	Kusa	-244.124	0.021	-333.764	76	77	1970	guard
+mob	8	0104507b	Kusa	-247.437	-0.227	-331.827	76	77	1970	guard
+mob	8	0104507c	Kusa	-236.248	4.107	-275.544	76	77	1970	guard
+mob	8	0104507d	Kusa	-160.044	-8.189	-400.381	76	77	1970	guard
+mob	8	0104507e	Kusa	-139.466	-7.533	-399.719	76	77	1970	guard
+mob	8	0104507f	Kusa	-112.431	-8.171	-412.189	76	77	1970	guard
+mob	8	01045080	Kusa	-337.069	4.232	-278.156	76	77	1970	guard
+mob	8	01045081	Kusa	-360.604	3.512	-281.842	76	77	1970	guard
+mob	8	01045082	Kusa	-398.556	7.657	-280.230	76	77	1970	guard
+mob	8	01045083	Kusa	-350.895	-24.207	-198.723	76	77	1970	guard
+mob	8	01045084	Kusa	-356.779	-24.042	-205.013	76	77	1970	guard
+mob	8	01045085	Kusa	-334.517	-23.896	-200.923	76	77	1970	guard
+mob	8	01045086	Saizo	-240.106	4.323	-274.000	79	80	1968	boss
+mob	8	01045087	Oko	-406.448	7.699	-271.846	79	80	1969	boss
+mob	8	01045088	Danzo	-319.998	-23.947	-276.650	79	80	1967	boss
+mob	8	01045089	Kudagitsune	-339.242	-4.003	-377.047	76	77	369	guard
+mob	8	0104508a	Kudagitsune	-219.723	0.042	-339.731	76	77	369	guard
+mob	8	0104508b	Kudagitsune	-364.620	-23.732	-191.861	76	77	369	guard
+mob	8	0104508c	Kudagitsune	-332.630	-24.175	-193.659	76	77	369	guard
+mob	8	0104508d	Kudagitsune	-247.853	-0.109	-330.957	76	77	369	guard
+mob	8	0104508e	Kudagitsune	-163.559	-8.003	-395.945	76	77	369	guard
+mob	8	0104508f	Kudagitsune	-369.587	3.564	-283.627	76	77	369	guard
+mission	10	0	Bloody Rondo	69	70	10	30	280.000	-7.500	35.000	195	1500	1	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	10	010450ab	Count Dracula	499.000	4.563	-298.000	78	80	1845	boss
 shop	0	1	15970	3000
 shop	0	2	15775	5000
 shop	0	3	15521	8000

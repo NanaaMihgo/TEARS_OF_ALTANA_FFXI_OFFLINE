@@ -1396,20 +1396,40 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     materials), so there is nothing to carry.
 
   Assault (`world_core::assault`; LandSandBoat's `globals/assault/`
-  scripts, the commanders', Rytaal's and the staging point's scripts and
-  its one scripted mission as a behaviour reference, its tables as data,
-  `content/lsb/assault.tsv`; not played):
+  scripts, the commanders', Rytaal's and the staging point's scripts, its
+  one scripted mission and its first promotion quest as a behaviour
+  reference, its tables as data, `content/lsb/assault.tsv`, with BG-Wiki
+  facts for the missions LandSandBoat does not script; not played):
   - **Rank, tag and orders.** The mercenary rank is the highest Wildcat
-    Badge held, so 1 (the PSC Wildcat Badge of Immortal Sentries) or 0:
-    the engine carries no promotion. Rytaal (Whitegate, event 268) issues
+    Badge held: 1 with the PSC Wildcat Badge of Immortal Sentries, 2 with
+    the PFC Wildcat Badge, up to Captain (11; the later badges are
+    quest-log key items). Rytaal (Whitegate, event 268) issues
     the Imperial Army ID tag at main level 50 or more after Immortal
     Sentries (else his 270), takes a mission back for the tag, and settles
     a mission on the way back (completed or failed; the orders and map are
     taken back). The five commanders (Yahsra, Isdebaaq, Famad, Lageegee,
     Bhoy Yhupplo, their own events; event + 6 below rank 1) give their
-    area's Assault Orders and map for the tag. The tag, orders, maps and
-    armband are key items of the quest log.
-  - **Leujaoam Cleansing**, the one mission LandSandBoat scripts, is played:
+    area's Assault Orders and map for the tag, and refuse (a battle log
+    line, the tag kept) a mission above the character's rank (BG-Wiki's
+    rank for each mission). The tag, orders, maps and armband are key
+    items of the quest log.
+  - **Promotion.** Naja Salaheem (Whitegate) tests a Private Second Class
+    whose promotion count is 25 or more (5 for a mission's first
+    completion, 1 for each again; LandSandBoat's `AssaultPromotion`): she
+    asks for an Imp Wing and, given one, hands over the PFC Wildcat Badge
+    (rank 2) and the count starts again. The Imp Wing drops from the Aht
+    Urhgan Imps (Arrapago Reef's Heraldic and Seneschal Imps, Caedarva
+    Mire's Orderly and Heraldic Imps, the Alzadaal Undersea Ruins'
+    Seneschal Imps; LandSandBoat's drop lists 1002 and 1302) and Abyssea -
+    Konschtat's Dapifer Imps. ENGINE-AUTHORED: her test is a battle log
+    line and a page (not her owned events 5000-5002), asked and handed in
+    at once; the PSC Wildcat Badge is kept (a mission-line key item).
+  - **Missions as data.** A mission is a table row and its monsters' rows
+    (place, levels, look, and role: a target whose defeat counts, a boss,
+    or a guard that does not); its objective is met at its count of
+    targets defeated. Four of Leujaoam's are carried, all at Leujaoam
+    Sanctum:
+  - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) joins the catalog (232 areas). At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
     to a holder of Leujaoam's orders, and the Runic Seal carries a
@@ -1427,6 +1447,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     progress (the mission, its flags, the points of each area, the
     missions done, the promotion count) is kept beside the save in a new
     `.assault` sidecar; older saves load with none.
+  - **Shanarha Grass Conservation** (rank 4, level 50, 30 minutes, 1,333
+    points): all 20 Conies (LandSandBoat's spawn rows: level 50, the
+    rabbit rig). **Imperial Code** (rank 8, level 70, 1,333 points): Saizo,
+    Oko and Danzo (levels 79-80); the 16 Kusa and 7 Kudagitsune stand as
+    guards and do not count. **Bloody Rondo** (rank 10, level 70, 1,500
+    points): Count Dracula (levels 78-80, the vampyr rig). Ranks, levels,
+    times, points and objectives are BG-Wiki facts (each page named in the
+    table's header); places, levels and looks LandSandBoat's spawn rows.
+    ENGINE-AUTHORED: these missions start at Leujaoam Cleansing's start
+    and end at Leujaoam's one Rune of Release row (I-8); the Conies, whose
+    LandSandBoat rows have no place, stand at its first 20 Vegetation
+    rows; their lockbox loot is not paid (no rates); Imperial Code's
+    OGMA (a ??? after the last ninja) is met by the third ninja's fall;
+    the Conies' grazing (points by the grass left, failure) and Count
+    Dracula's called Cursed Doppelganger are left out; Saizo, Oko, Danzo
+    and the Kusa are drawn on the Hume stand-in (their looks, models
+    1967-1970, hold no owned rig).
   - **The shops.** Each commander's menu sells its area's thirteen rows
     for that area's points. Only the two Trust ciphers (Ovjang and
     Mnejing, 3,000 points) are carried; the 55 pieces of Assault gear have
@@ -1442,14 +1479,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 49 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 46 missions: LandSandBoat scripts
     none of them (its `instance_list.sql` holds eleven of their starts and
-    `instance_entities.sql` some monsters, but no objective), so the
-    Mamool Ja Training Grounds, Lebros Cavern and Ilrusi Atoll are not
-    added and Periqia stays a mission area; their commanders refuse those
-    missions with a battle log line (the tag kept). Promotions past Private
-    Second Class: LandSandBoat's promotion quests (Naja Salaheem's tests)
-    are not carried, so no higher badge. Nyzul Isle Investigation:
+    `instance_entities.sql` some monsters, but no objective), and their
+    objectives on BG-Wiki need mechanics the engine does not have (escorts,
+    mining and harvesting with temporary items, allied NPCs, gates broken
+    by monsters, mimic coffers, feeding soldiers) or areas it does not bake:
+    the Mamool Ja Training Grounds, Lebros Cavern and Ilrusi Atoll are not
+    added, and Periqia's Runic Seal and Rune of Release are already the
+    Treasures of Aht Urhgan stand-in's devices (`toau_chapter_five`), so
+    its missions are not joined to them. Their commanders refuse those
+    missions with a battle log line (the tag kept). Promotions past
+    Private First Class: LandSandBoat's later tests (the hoofprints, the
+    test tubes, the transmitter and the rest) are not carried, so missions
+    of rank 3 and more are reached only by a character that holds their
+    badge. Nyzul Isle Investigation:
     LandSandBoat ships it switched off (`NYZUL_ENABLED = false`) and
     generates every floor by script (`globals/nyzul/floor_generation.lua`:
     random layouts, objectives, lamps and monster sets), with nothing a

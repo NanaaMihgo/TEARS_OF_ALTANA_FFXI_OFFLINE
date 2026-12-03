@@ -1414,6 +1414,8 @@ pub enum Item {
     BirdBlood = 2014,
     Loam = 2016,
     OvinnikHide = 2121,
+    /// The Private First Class promotion's trade (`crate::assault`).
+    ImpWing = 2163,
     MoldyBuckler = 2385,
     HoaryBattleHorn = 2386,
     FlickeringLantern = 2387,

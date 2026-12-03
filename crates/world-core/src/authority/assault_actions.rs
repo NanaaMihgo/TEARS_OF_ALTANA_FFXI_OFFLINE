@@ -112,6 +112,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             commander(state, zone, actor, area);
             return true;
         }
+        if actor == crate::toau_missions::NAJA_SALAHEEM {
+            return promotion(state, actor);
+        }
         return false;
     }
     if let Some(s) = t.staging.iter().find(|s| s.zone == zone) {
@@ -124,7 +127,12 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             return true;
         }
     }
-    if let Some(m) = asl::in_zone(zone).find(|m| m.rune == actor) {
+    // Missions of one area may share a rune: the one under way's first.
+    let current = state.assault_run.and_then(|r| r.definition());
+    if let Some(m) = current
+        .filter(|m| m.zone == zone && m.rune == actor)
+        .or_else(|| asl::in_zone(zone).find(|m| m.rune == actor))
+    {
         rune(state, m);
         return true;
     }
@@ -167,10 +175,37 @@ fn rytaal(state: &mut State, zone: u16, actor: u32) {
     play(state, zone, actor, event, params, true);
 }
 
+/// Naja Salaheem's Private First Class promotion test: a Private Second
+/// Class whose promotion count is 25 or more is asked for an Imp Wing;
+/// holding one, it is taken for the PFC Wildcat Badge and the count starts
+/// again. `false` (her other talk) otherwise. ENGINE-AUTHORED: her lines
+/// are battle log lines and pages, not her owned events 5000-5002; the
+/// test needs no begun quest (asked and handed in at once when the wing is
+/// held); the PSC Wildcat Badge is kept (it is Immortal Sentries' key item
+/// of the mission line; the rank is the highest badge either way).
+fn promotion(state: &mut State, actor: u32) -> bool {
+    let rank = asl::rank(&state.key_items, &state.quest_log);
+    if rank != 1 || state.assault.promotion() < asl::PROMOTION {
+        return false;
+    }
+    if state.fish_held(asl::IMP_WING) == 0 || !state.fish_take(asl::IMP_WING, 1) {
+        log(state, Event::PromotionTest);
+        page(state, actor, asl::text::PROMOTION_TEST);
+        return true;
+    }
+    state.quest_log.give_key(asl::BADGES[0]);
+    let mut record = state.assault;
+    record.promote();
+    state.assault = record;
+    log(state, Event::Promoted(2));
+    page(state, actor, Event::Promoted(2).line());
+    true
+}
+
 /// A commander: with rank 1 or more, the orders and shop menu (its area's
 /// event); else its event + 6.
 fn commander(state: &mut State, zone: u16, actor: u32, area: &asl::Area) {
-    let rank = asl::rank(&state.key_items);
+    let rank = asl::rank(&state.key_items, &state.quest_log);
     if rank == 0 {
         play(state, zone, actor, area.event + 6, [0; 8], false);
         return;
@@ -237,8 +272,14 @@ fn commander_answer(state: &mut State, area: &asl::Area, option: i32) {
             {
                 return;
             }
-            if asl::mission(id).is_none() {
+            let Some(mission) = asl::mission(id) else {
                 log(state, Event::NotCarried);
+                return;
+            };
+            // The client's menu lists a mission from its rank; the engine
+            // refuses one above the character's (BG-Wiki's ranks).
+            if asl::rank(&state.key_items, &state.quest_log) < mission.rank {
+                log(state, Event::Rank);
                 return;
             }
             state.quest_log.give_key(area.orders);

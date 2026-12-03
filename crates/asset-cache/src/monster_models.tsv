@@ -1365,6 +1365,8 @@ lsb-model:1811	poroggo	1811	ROM4/12/109.DAT	owned	1.00	0e365300c9334e99	medium	L
 entity:010aa002	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	Fenrir Prime, the monster of a quest of several steps (quest:2:9; world_core::quest_log); LandSandBoat pool look model 792
 # The Assault missions' monsters (world_core::assault, content/lsb/assault.tsv; called up as world_core::quest_spawns): each by
 # its entity id, with the rig of its LandSandBoat pool look model (the owned species row of that model).
+# Imperial Code's Saizo, Oko, Danzo and Kusa have no row: their looks (1967-1970, ROM4/13/75-78.DAT) hold no
+# owned rig (`monster_models probe`), so they are drawn on the Hume stand-in (ENGINE-AUTHORED).
 entity:01045001	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:01045002	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:01045003	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
@@ -1380,6 +1382,34 @@ entity:0104500c	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	m
 entity:0104500d	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:0104500e	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:0104500f	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
+entity:01045033	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045034	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045035	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045036	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045037	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045038	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045039	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503a	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503b	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503c	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503d	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503e	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:0104503f	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045040	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045041	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045042	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045043	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045044	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045045	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045046	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Coney, a monster of the Assault mission Shanarha Grass Conservation (world_core::assault); LandSandBoat pool look model 270 (the rabbit rig)
+entity:01045089	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508a	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508b	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508c	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508d	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508e	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:0104508f	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	Kudagitsune, a monster of the Assault mission Imperial Code (world_core::assault); LandSandBoat pool look model 369 (the ghost rig)
+entity:010450ab	vampyr	1845	ROM/239/69.DAT	owned	1.00	95cce16e5d9da610	medium	Count Dracula, the monster of the Assault mission Bloody Rondo (world_core::assault); LandSandBoat pool look model 1845 (the lsb-model:1845 rig)
 # Limbus's NW Apollyon (world_core::limbus_sectors; quest_spawns caller `Limbus`): lsb-model rows for the looks no
 # row held yet (each as monster_models probe converts it), then each sector monster by its entity id.
 lsb-model:400	adamantoise	400	ROM/136/13.DAT	owned	1.00	a9840f149428f8b2	medium	LandSandBoat pool look model 400 (adamantoise; Millenary Mossback); owned 42-bone rig
