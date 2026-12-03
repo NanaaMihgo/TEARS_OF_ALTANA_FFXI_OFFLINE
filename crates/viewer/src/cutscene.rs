@@ -402,9 +402,7 @@ impl Cutscene {
                 && !drawn
                 && (unnamed_marker(&name, world_core::npc_look::look(id).is_some(), || {
                     world_core::lsb_npcs::appearance(id).is_some()
-                }) || bodiless_cast(id, &name, || {
-                    crate::npc_body::creature(id, &name).is_some()
-                }));
+                }) || bodiless_cast(id, &name, || crate::npc_body::has_creature(id, &name)));
             if (inert || marker) && !drawn {
                 // Exact source-bound joining00 endpoint, not a fabricated body.
                 // An already populated actor keeps its ordinary presentation.

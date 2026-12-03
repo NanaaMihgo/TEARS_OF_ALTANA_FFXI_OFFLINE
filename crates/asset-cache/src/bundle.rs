@@ -4900,6 +4900,53 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    /// The event creature registry read on demand
+    /// (`creature_registry::Shelf::open_event`): opening it checks the
+    /// manifest and paths and decodes no rig (a corrupt rig is found only
+    /// when asked for); a rig decodes on first use and is shared after.
+    #[test]
+    fn event_shelf_opens_without_decoding_and_decodes_a_rig_on_first_use() {
+        use crate::creature_registry::Shelf;
+        use std::sync::Arc;
+        let creature = synthetic_creature();
+        let first = creature.identity().unwrap();
+        let mut second_creature = synthetic_creature();
+        second_creature.character.images[0].1.pixels[0] ^= 1;
+        let second = second_creature.identity().unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "ffxi-event-shelf-{}-{}",
+            std::process::id(),
+            TEMP.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("event-creatures.registry");
+        creature.write(&dir.join("one.creature")).unwrap();
+        // The second rig's file is corrupt: an eager read refuses the whole
+        // registry, the shelf only that rig.
+        let mut corrupt = second_creature.encode().unwrap();
+        corrupt[12] ^= 0x80;
+        fs::write(dir.join("two.creature"), &corrupt).unwrap();
+        fs::write(
+            &path,
+            format!("FFXI_CREATURES_V1\n{first:016x}\tone.creature\n{second:016x}\ttwo.creature\n"),
+        )
+        .unwrap();
+        assert!(crate::creature_registry::Registry::read(&path).is_err());
+        let shelf = Shelf::open_event(&path).unwrap();
+        assert_eq!(shelf.kept(), (0, 0));
+        assert!(shelf.contains(first) && shelf.contains(second));
+        assert_eq!(shelf.identities().count(), 2);
+        let a = shelf.get(first).unwrap().unwrap();
+        assert_eq!(a.identity().unwrap(), first);
+        let size = fs::metadata(dir.join("one.creature")).unwrap().len() as usize;
+        assert_eq!(shelf.kept(), (1, size));
+        assert!(Arc::ptr_eq(&a, &shelf.get(first).unwrap().unwrap()));
+        assert!(shelf.get(second).is_err());
+        assert_eq!(shelf.kept(), (1, size));
+        assert!(shelf.get(0x1234).unwrap().is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn creature_v7_roundtrip_and_malformed_extension_reject() {
         let mut bundle = synthetic();

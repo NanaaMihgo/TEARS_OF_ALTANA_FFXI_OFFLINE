@@ -30,7 +30,7 @@ const MAX_TOTAL: usize = 384 * 1024 * 1024;
 /// model the engine draws, read only when a town shows that model.
 const SHELF_MODELS: usize = 512;
 const SHELF_MANIFEST: usize = 64 * 1024;
-/// The most rig bytes a shelf keeps decoded at once.
+/// The most rig bytes a shelf keeps decoded beyond those actors draw.
 const SHELF_TOTAL: usize = 256 * 1024 * 1024;
 #[derive(Default)]
 pub struct Registry(BTreeMap<u64, Arc<Creature>>);
@@ -140,25 +140,57 @@ fn references_bounded(
 }
 
 /// re756: a lazily read creature registry (the town NPC model shelf,
-/// `npc.models`, at most 512 rigs): the manifest and paths are checked on
-/// open; a rig is read, decoded and checked against its fingerprint the
-/// first time it is asked for, and kept (shared) while the decoded total
-/// stays under its budget.
+/// `npc.models`, the Trust model shelf and, since the event registry grew
+/// to 344 rigs, the event creature registry): the manifest and paths are
+/// checked on open; a rig is read, decoded and checked against its
+/// fingerprint the first time it is asked for.
+///
+/// The shelf keeps the rigs it decoded while their encoded total stays
+/// under its budget. A rig that would pass the budget makes the shelf
+/// forget the least recently asked rigs first ([`Lru`]); a forgotten rig
+/// that an actor still draws stays shared (the shelf remembers it weakly
+/// and hands that same rig out again), and one no actor holds is freed.
 pub struct Shelf {
     references: BTreeMap<u64, std::path::PathBuf>,
-    loaded: std::sync::Mutex<(BTreeMap<u64, Arc<Creature>>, usize)>,
+    loaded: std::sync::Mutex<Lru<Creature>>,
 }
 impl Shelf {
+    /// The NPC and Trust model shelves (at most 512 rigs, 256 MiB kept).
     pub fn open(path: &Path) -> Result<Self, String> {
+        Self::open_bounded(path, SHELF_MANIFEST, SHELF_MODELS, SHELF_TOTAL)
+    }
+    /// The event creature registry (`FFXI_EVENT_CREATURES`), read on
+    /// demand: the bounds of [`Registry`], with [`EVENT_KEPT`] bytes of rigs
+    /// kept decoded beyond those actors draw.
+    pub fn open_event(path: &Path) -> Result<Self, String> {
+        Self::open_bounded(path, MAX_MANIFEST, MAX_MODELS, EVENT_KEPT)
+    }
+    fn open_bounded(
+        path: &Path,
+        manifest: usize,
+        models: usize,
+        budget: usize,
+    ) -> Result<Self, String> {
         Ok(Self {
-            references: references_bounded(path, SHELF_MANIFEST, SHELF_MODELS)?
+            references: references_bounded(path, manifest, models)?
                 .into_iter()
                 .collect(),
-            loaded: std::sync::Mutex::new((BTreeMap::new(), 0)),
+            loaded: std::sync::Mutex::new(Lru::new(budget)),
         })
     }
     pub fn identities(&self) -> impl Iterator<Item = u64> + '_ {
         self.references.keys().copied()
+    }
+    /// Whether the registry names `identity` (nothing is read).
+    pub fn contains(&self, identity: u64) -> bool {
+        self.references.contains_key(&identity)
+    }
+    /// How many rigs the shelf keeps decoded, and their encoded bytes.
+    pub fn kept(&self) -> (usize, usize) {
+        self.loaded
+            .lock()
+            .map(|l| (l.entries.len(), l.total))
+            .unwrap_or_default()
     }
     /// The rig of `identity`, read on first use.
     pub fn get(&self, identity: u64) -> Result<Option<Arc<Creature>>, String> {
@@ -166,15 +198,84 @@ impl Shelf {
             return Ok(None);
         };
         let mut loaded = self.loaded.lock().map_err(|_| "Creature shelf poisoned")?;
-        if let Some(rig) = loaded.0.get(&identity) {
-            return Ok(Some(rig.clone()));
+        if let Some(rig) = loaded.get(identity) {
+            return Ok(Some(rig));
         }
-        let limit = SHELF_TOTAL.saturating_sub(loaded.1).min(MAX_CACHE_BYTES);
-        let (creature, size) = read_rig(source, identity, limit)?;
-        let rig = Arc::new(creature);
-        loaded.0.insert(identity, rig.clone());
-        loaded.1 += size;
-        Ok(Some(rig))
+        let (creature, size) = read_rig(source, identity, MAX_CACHE_BYTES)?;
+        Ok(Some(loaded.insert(identity, Arc::new(creature), size)))
+    }
+}
+
+/// The rigs of the event creature registry kept decoded beyond those
+/// actors draw (ENGINE-AUTHORED: 96 MiB of encoded rigs, room for a few
+/// areas' event casts; the registry itself holds about 230 MB).
+pub const EVENT_KEPT: usize = 96 * 1024 * 1024;
+
+/// A bounded least-recently-used set of shared values by identity, budgeted
+/// by a size per value. A value it forgets is remembered weakly, so while
+/// anyone holds it the same value is handed out again (never a second copy).
+pub struct Lru<T> {
+    budget: usize,
+    total: usize,
+    clock: u64,
+    entries: BTreeMap<u64, (Arc<T>, usize, u64)>,
+    forgotten: BTreeMap<u64, (std::sync::Weak<T>, usize)>,
+}
+impl<T> Lru<T> {
+    pub fn new(budget: usize) -> Self {
+        Self {
+            budget,
+            total: 0,
+            clock: 0,
+            entries: BTreeMap::new(),
+            forgotten: BTreeMap::new(),
+        }
+    }
+    /// The kept or still-held value of `identity`, now the most recent.
+    pub fn get(&mut self, identity: u64) -> Option<Arc<T>> {
+        self.clock += 1;
+        if let Some(entry) = self.entries.get_mut(&identity) {
+            entry.2 = self.clock;
+            return Some(entry.0.clone());
+        }
+        let (weak, size) = self.forgotten.remove(&identity)?;
+        let value = weak.upgrade()?;
+        Some(self.insert(identity, value, size))
+    }
+    /// Keep `value` as the most recent, forgetting the least recent values
+    /// while the total passes the budget (never the one just kept).
+    pub fn insert(&mut self, identity: u64, value: Arc<T>, size: usize) -> Arc<T> {
+        self.clock += 1;
+        if let Some(old) = self
+            .entries
+            .insert(identity, (value.clone(), size, self.clock))
+        {
+            self.total -= old.1;
+        }
+        self.forgotten.remove(&identity);
+        self.total += size;
+        while self.total > self.budget {
+            let Some((&oldest, _)) = self
+                .entries
+                .iter()
+                .filter(|(&id, _)| id != identity)
+                .min_by_key(|(_, e)| e.2)
+            else {
+                break;
+            };
+            let (rig, size, _) = self.entries.remove(&oldest).expect("present");
+            self.total -= size;
+            self.forgotten.insert(oldest, (Arc::downgrade(&rig), size));
+        }
+        self.forgotten
+            .retain(|_, (weak, _)| weak.strong_count() > 0);
+        value
+    }
+    /// The identities kept (strongly), oldest first.
+    pub fn kept(&self) -> Vec<u64> {
+        let mut ids: Vec<_> = self.entries.iter().map(|(&id, e)| (e.2, id)).collect();
+        ids.sort_unstable();
+        ids.into_iter().map(|(_, id)| id).collect()
     }
 }
 
@@ -247,6 +348,37 @@ mod tests {
         if let Err(e) = parse(manifest.as_bytes()) {
             panic!("event-creatures.tsv makes a registry the engine refuses: {e}");
         }
+    }
+    /// The shelf's LRU keeps values under its budget, forgets the least
+    /// recently asked first, never the one just kept, and hands a forgotten
+    /// value still held elsewhere out again instead of a second copy.
+    #[test]
+    fn lru_forgets_least_recent_within_budget_and_shares_held_values() {
+        let mut lru = Lru::new(10);
+        lru.insert(1, Arc::new("one"), 4);
+        lru.insert(2, Arc::new("two"), 4);
+        assert_eq!(lru.kept(), [1, 2]);
+        // Asking for 1 makes 2 the least recent, so 3 forgets 2.
+        assert!(lru.get(1).is_some());
+        let held_three = lru.insert(3, Arc::new("three"), 4);
+        assert_eq!(lru.kept(), [1, 3]);
+        assert_eq!(lru.total, 8);
+        // 2 is held by no one: forgotten for good.
+        assert!(lru.get(2).is_none());
+        // A value larger than the budget is kept alone.
+        let big = lru.insert(4, Arc::new("four"), 12);
+        assert_eq!(lru.kept(), [4]);
+        assert_eq!(lru.total, 12);
+        // 3, forgotten but held, comes back as the same value.
+        let again = lru.get(3).unwrap();
+        assert!(Arc::ptr_eq(&again, &held_three));
+        assert_eq!(lru.kept(), [3]);
+        drop(big);
+        assert!(lru.get(4).is_none());
+        // Re-inserting an identity replaces its size, not adds to it.
+        lru.insert(3, held_three, 5);
+        assert_eq!(lru.total, 5);
+        assert!(lru.get(1).is_none());
     }
     #[test]
     fn registry_rejects_ambiguous_unbounded_or_escaping_references() {

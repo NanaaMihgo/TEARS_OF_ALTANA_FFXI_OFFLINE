@@ -244,16 +244,20 @@ pub(crate) fn model_rows() -> &'static [asset_cache::monster_models::Row] {
     ROWS.get_or_init(|| asset_cache::monster_models::table().unwrap_or_default())
 }
 
-/// re856: the event creature registry (every rig decoded, about 230 MB), a
-/// session cache released on Return to Title.
-static CREATURES: SessionCache<asset_cache::creature_registry::Registry> = SessionCache::new();
+/// re856: the event creature registry, a session cache released on Return
+/// to Title. Read on demand (a [`asset_cache::creature_registry::Shelf`],
+/// like the NPC model shelf): the session opens only its manifest, and a
+/// rig is decoded when an actor that draws it is presented; rigs past the
+/// shelf's budget that no actor draws are freed. (Before, the session
+/// decoded every rig, about 230 MB, at its start.)
+static CREATURES: SessionCache<asset_cache::creature_registry::Shelf> = SessionCache::new();
 
-/// `FFXI_EVENT_CREATURES`, read once per session (re856: [`release`]
-/// forgets it; the lobby reads it again on another thread).
-pub fn creatures() -> Option<std::sync::Arc<asset_cache::creature_registry::Registry>> {
+/// `FFXI_EVENT_CREATURES`, opened once per session (re856: [`release`]
+/// forgets it; the lobby opens it again on another thread).
+pub fn creatures() -> Option<std::sync::Arc<asset_cache::creature_registry::Shelf>> {
     CREATURES.get_or_load(|| {
         let path = std::env::var_os("FFXI_EVENT_CREATURES")?;
-        match asset_cache::creature_registry::Registry::read(std::path::Path::new(&path)) {
+        match asset_cache::creature_registry::Shelf::open_event(std::path::Path::new(&path)) {
             Ok(registry) => Some(registry),
             Err(error) => {
                 log::warn!("event creature registry: {error}");
@@ -278,17 +282,37 @@ pub fn release() -> usize {
     .count()
 }
 
+/// The event creature registry's model row of `entity` (`name`).
+fn creature_row(entity: u32, name: &str) -> Option<&'static asset_cache::monster_models::Row> {
+    let key = format!("entity:{entity:08x}");
+    asset_cache::monster_models::lookup(model_rows(), &key)
+        .or_else(|| asset_cache::monster_models::lookup(model_rows(), name))
+}
+
 /// Exact engine-authored name mapping into a bounded private rig registry.
-/// This also supplies non-PC actors spawned only for a cutscene.
+/// This also supplies non-PC actors spawned only for a cutscene. The rig is
+/// decoded the first time it is asked for this session.
 pub fn creature(
     entity: u32,
     name: &str,
 ) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
     let registry = creatures()?;
-    let key = format!("entity:{entity:08x}");
-    let row = asset_cache::monster_models::lookup(model_rows(), &key)
-        .or_else(|| asset_cache::monster_models::lookup(model_rows(), name))?;
-    Some((registry.get(row.identity)?.clone(), row.scale))
+    let row = creature_row(entity, name)?;
+    match registry.get(row.identity) {
+        Ok(rig) => Some((rig?, row.scale)),
+        Err(error) => {
+            log::warn!("event creature {name}: {error}");
+            None
+        }
+    }
+}
+
+/// Whether the event creature registry holds a rig for `entity` (`name`),
+/// without decoding it.
+pub fn has_creature(entity: u32, name: &str) -> bool {
+    creatures()
+        .zip(creature_row(entity, name))
+        .is_some_and(|(registry, row)| registry.contains(row.identity))
 }
 
 /// re756: a town NPC whose LandSandBoat look is an owned model of the NPC

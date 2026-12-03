@@ -176,3 +176,9 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 Most other `FFXI_*` variables point the viewer at one baked cache (`FFXI_UI_SKIN`,
 `FFXI_ZONE_MUSIC`, `FFXI_NPC_MODELS`, ...); the bake example that writes a
 cache names the variable that reads it.
+The creature model registries `FFXI_EVENT_CREATURES`, `FFXI_NPC_MODELS` and
+`FFXI_TRUST_MODELS` are shelves (`asset_cache::creature_registry::Shelf`):
+opening one reads only its manifest, a rig is read and checked the first
+time an actor needs it, and a shelf keeps a byte budget of rigs decoded
+(96 MiB for the event registry, 256 MiB for the others), forgetting the
+least recently used first; a forgotten rig still drawn stays shared.
