@@ -221,6 +221,8 @@ pub mod ninja_shadows;
 pub mod ninja_supply;
 pub mod other_nations;
 pub mod quest_log;
+// Awaheen's Imperial coin exchange.
+pub mod coin_exchange;
 pub mod quests;
 pub mod regimes;
 pub mod roster_jobs;

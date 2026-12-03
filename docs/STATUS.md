@@ -1506,11 +1506,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Pauldron); Whitegate's trigger areas are taken at Abquhbah (Lance
     Corporal's end, First Lieutenant's start) or on arriving in the area
     (Sergeant's Whitegate and Nashmau scenes); Totoroon is an undrawn point
-    (Nashmau's residents are not placed); Lance Corporal's coin reward is
-    not paid. The engine pays few Imperial coins (the quests that reward
-    them, Chief Sergeant's mythril piece), and no one changes a gold piece
-    into mythril (LandSandBoat's Awaheen, Nashmau), so the academy's six
-    mythril pieces may be out of reach. Captain is not carried:
+    (of Nashmau's residents only Awaheen is placed); Lance Corporal's coin
+    reward is not paid. The coins come from the carried quests that reward
+    them: Saga of the Skyserpent, Ode to the Serpents, Soothing Waters and
+    Embers of His Past (a gold piece each), Rat Race (two gold, two mythril
+    and three silver pieces) and Not Meant to Be (three gold pieces), Two
+    Horn the Savage and Chief Sergeant (a mythril piece each): nine gold and
+    four mythril pieces. Awaheen of Nashmau
+    (`content/lsb/coin-exchange.tsv`, `world_core::coin_exchange`) changes
+    a gold piece into five mythril pieces: talking to him while holding one
+    changes one and plays his owned offer (ENGINE-AUTHORED: there is no
+    trade window; his mythril-to-silver and silver-to-bronze exchanges are
+    left out, as talking cannot say which coin is offered). That is enough
+    for the academy (three gold and six mythril) and the final term (five
+    gold) with one gold piece changed; a test adds up the route
+    (`coin_exchange`'s `the_carried_quests_pay_the_coins_the_promotions_take`).
+    Imperial Standing, and Ugrihd's coins bought with it, are not modelled.
+    Captain is not carried:
     LandSandBoat has no script, and BG-Wiki asks for all 50 missions.
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,

@@ -29,9 +29,9 @@
 # Two non-city rows added for the Scholar's quest A Little Knowledge: Tucker (Crawlers' Nest [S]) and
 # Erlene (The Eldieme Necropolis [S]), from LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4,
 # sql/npc_list.sql.
-# Two non-city rows added for Mithran Delicacies: Anguenet and Lourdaude (Carpenters'
-# Landing), from LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4,
-# sql/npc_list.sql.
+# Three non-city rows added for Mithran Delicacies and the Imperial coin exchange:
+# Anguenet and Lourdaude (Carpenters' Landing) and Awaheen (Nashmau), from LandSandBoat
+# commit 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/npc_list.sql.
 0100216c	2	16c	Anguenet	214.672	-2.013	-527.561	45	cop	equipped	0	3	0	4096	8207	12303	16399	20495	24576	28672	0
 0100216d	2	16d	Lourdaude	215.597	-1.689	-526.021	70	cop	standard	1198	0	0	0	0	0	0	0	0	0	0
 0100f22c	15	22c	Cavernous Maw	159.943	-72.109	-839.986	128	abyssea	standard	2325	0	0	0	0	0	0	0	0	0	0
@@ -393,6 +393,7 @@
 01032271	50	271	Treasure Coffer	-91.050	0.000	-98.580	0	daily_tally	standard	962	0	0	0	0	0	0	0	0	0	0
 01032273	50	273	Survival Guide	134.000	0.000	17.000	224	survival_guide	standard	2433	0	0	0	0	0	0	0	0	0	0
 01032274	50	274	Resume Point	152.737	-1.999	-6.792	160	soa	standard	2326	0	0	0	0	0	0	0	0	0	0
+0103504d	53	04d	Awaheen	-31.819	-6.000	-55.125	0	toau	standard	254	0	0	0	0	0	0	0	0	0	0
 01046005	70	005	Alangriche	-499.454	0.000	-369.042	0	toau	equipped	0	3	4	4096	8295	12391	16487	20583	24576	28672	0
 01046006	70	006	Lafaurelle	-499.592	0.000	-366.550	0	toau	equipped	0	3	12	4096	8295	12391	16487	20583	24576	28672	0
 01046007	70	007	Jazgeh	-500.267	0.000	-534.373	160	toau	equipped	0	8	5	4096	8295	12391	16487	20583	24576	28672	0

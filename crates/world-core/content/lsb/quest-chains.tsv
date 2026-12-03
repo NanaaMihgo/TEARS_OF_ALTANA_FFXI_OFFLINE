@@ -1039,7 +1039,8 @@
 # The Rescue keeps its door scene without the Quadav Charm (495) traded there, for the
 # same reason, and its Trader's Sack key item is not kept. Rat Race keeps the fish it
 # trades but not the Imperial Bronze Piece (2184), which the engine lists and nothing
-# supplies.
+# supplies. Its last step pays LandSandBoat's reward (`quest.reward`: two Imperial Gold,
+# two Imperial Mythril and three Imperial Silver Pieces) as a `gift`.
 # Borghertz's Warring, Borghertz's Striking, Borghertz's Healing, Borghertz's Sorcerous,
 # Borghertz's Vermillion, Borghertz's Sneaky, Borghertz's Stalwart, Borghertz's Shadowy Hands
 # (written by hand from the shared BorghertzQuests script; ENGINE-AUTHORED): every one is the
@@ -1165,7 +1166,7 @@
 # are ones the engine's rig converter refuses, and it stands with the lamiae model 1865
 # (LandSandBoat's Medusa) as a stand-in. One kill is therefore enough for the chain,
 # where LandSandBoat waits for both before the ??? gives its last scene. The reward,
-# three Imperial gold pieces, is an item the engine does not have. Fhe Maksojha is not a
+# three Imperial Gold Pieces (2187, `quest.reward`), is paid by its last step's `gift`. Fhe Maksojha is not a
 # resident, so she is a point.
 # Message on the Winds, The Weekly Adventurer and Hammering Hearts (written by
 # hand from their scripts; ENGINE-AUTHORED): each is its steps in the script's
@@ -2872,6 +2873,7 @@ step	53	Ququroon	310	5455x1 5453x1 5136x1 5456x1 5454x1	any
 gift	5595x1
 step	53	Kyokyoroon	311	5595x1	any
 step	53	Kakkaroon	312	-	any
+gift	2187x2 2186x2 2185x3
 quest	1	24	Stardust	0	1:2	-	300	1	110	-	-	-
 step	237	Baldric	554	-	any
 step	103	qm1	-	-	any
@@ -3708,6 +3710,7 @@ step	79	qm12	17	-	any
 hunt	79	Lamia No.27	17101148
 step	79	qm12	18	-	any
 step	53	Fhe_Maksojha	297	-	any
+gift	2187x3
 quest	7	1	Message on the Winds	20	-	-	0	-	0	539	-	-
 step	237	Romualdo	952	-	any
 step	84	Romualdo	109	-	any

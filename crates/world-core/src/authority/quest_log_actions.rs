@@ -2145,4 +2145,30 @@ mod tests {
         assert_eq!(s.craft_held(17274), 1, "Deluxe Carbine");
         assert!(s.titles.has(372));
     }
+
+    /// Rat Race and Not Meant to Be pay LandSandBoat's Imperial coins on
+    /// their last step.
+    #[test]
+    fn rat_race_and_not_meant_to_be_pay_imperial_coins() {
+        let rat = ql::chain(6, 66).unwrap();
+        assert_eq!(
+            rat.steps.last().unwrap().gifts,
+            vec![(2187, 2), (2186, 2), (2185, 3)]
+        );
+        let not_meant = ql::chain(6, 64).unwrap();
+        assert_eq!(not_meant.steps.last().unwrap().gifts, vec![(2187, 3)]);
+        let mut h = host(53);
+        let s = &mut h.state;
+        for _ in 0..not_meant.steps.len() - 1 {
+            s.quest_log.advance(not_meant);
+        }
+        let last = not_meant.steps.last().unwrap();
+        let actor = crate::lsb_npcs::rows()
+            .iter()
+            .find(|r| r.zone == last.zone && r.name == last.target)
+            .map_or_else(|| point(last.zone, &last.target), |r| r.id);
+        assert!(chain_talk(s, last.zone, &last.target, actor));
+        assert_eq!(s.quest_log.status(6, 64), ql::Status::Completed);
+        assert_eq!(s.craft_held(2187), 3);
+    }
 }

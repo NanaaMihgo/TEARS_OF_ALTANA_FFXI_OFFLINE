@@ -142,6 +142,7 @@ mod artifact_quest_actions;
 mod bcnm_actions;
 /// Chocobo rental and riding (`crate::chocobo`).
 mod chocobo_actions;
+mod coin_exchange_actions;
 /// Conquest points, the conquest guards and their stock (`crate::conquest`).
 mod conquest_actions;
 #[cfg(test)]
@@ -21694,6 +21695,8 @@ impl Authority {
                     // Nyzul Isle: the Sorrowful Sage, the Alzadaal seal,
                     // the Runes of Transfer and the lamps.
                     || nyzul_actions::talk(state, actor)
+                    // Awaheen's Imperial coin exchange (`crate::coin_exchange`).
+                    || coin_exchange_actions::talk(state, actor)
                     // A chocobo stable's renter (`crate::chocobo`).
                     || chocobo_actions::rent(state, actor)
                     // A harvesting, excavation, logging or mining point.

@@ -769,8 +769,9 @@ mod town_vendor_owned_tests {
 
     /// Every event a client-only quest's step plays at a resident or point
     /// is joined by that actor's block of the zone's owned event file (so
-    /// the viewer plays it), and an arrival's event is in the zone's file.
-    /// Returns early without FFXI_DATA_DIR.
+    /// the viewer plays it), and an arrival's event is in the zone's file;
+    /// Awaheen's offer (`world_core::coin_exchange`) is joined by his
+    /// block. Returns early without FFXI_DATA_DIR.
     #[test]
     fn client_quest_events_are_in_their_owned_blocks() {
         let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
@@ -830,6 +831,12 @@ mod town_vendor_owned_tests {
             }
         }
         assert_eq!(checked, 35);
+        for ex in world_core::coin_exchange::table() {
+            let actor = actor_of(ex.zone, &ex.npc);
+            assert!(script(ex.zone)
+                .joining(ex.event)
+                .any(|(_, b)| b.actor == actor));
+        }
     }
 
     /// Every zone with training regimes (`world_core::regimes`) has a book

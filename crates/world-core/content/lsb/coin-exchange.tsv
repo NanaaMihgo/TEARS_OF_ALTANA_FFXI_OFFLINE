@@ -1,0 +1,19 @@
+# Tears of Altana Offline: Awaheen's Imperial coin exchange (world_core::coin_exchange).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/zones/Nashmau/npcs/Awaheen.lua
+# (currencyExchangeData: a coin and how many of the coin one below it it buys),
+# scripts/enum/item.lua (item numbers) and sql/npc_list.sql (Awaheen's row,
+# content/lsb/npc-list.tsv).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# The event is the owned client's: Awaheen's own block of Nashmau's event file
+# joins 240, his offer, whose lines name the coins from its third parameter
+# (the Imperial Bronze Piece, 2184) upward; it runs to its end with `event_run`.
+# Modified (ENGINE-AUTHORED): there is no trade window, so talking to him while
+# holding an Imperial Gold Piece changes one into five Imperial Mythril Pieces
+# (the exchange the Assault promotions need). His other two exchanges (an
+# Imperial Mythril Piece for two Silver Pieces, a Silver Piece for five Bronze
+# Pieces) are left out: talking cannot say which coin is offered, and it would
+# break up the mythril pieces the promotions ask for.
+# Columns: exchange  zone  npc(LandSandBoat name)  event  first_param  given  gives  count
+exchange	53	Awaheen	240	2184	2187	2186	5
