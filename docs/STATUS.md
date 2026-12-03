@@ -625,9 +625,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   (his base 250), Kirin (50), Nunyunuwi (100), Wuur the Sandcomber (35),
   Novv the Whitehearted (50), Megalobugard (55), the notorious Mountain
   Worm (1 percent of its HP), Shii (20), Shikigami Weapon (5), Ifrit's
-  Cauldron's Vouivre (50), the five Ark Angels (12 each) and Bahamut
-  (50). A monster regains its regen every 3 seconds on the world's beat,
-  in a fight or out of one. Every monster out of its fight rests as
+  Cauldron's Vouivre (50), the five Ark Angels (12 each), Bahamut (50)
+  and the palace Ix'aern's white mage Qn'aern (3; LandSandBoat's
+  `Qnaern_whm` spawn). The table's `when` column carries the regen a
+  script sets under a condition the engine knows: Fraelissa (25 from
+  Vana'diel hour 4 to 20), Leshonki (160) and Sabotender Mariachi (50)
+  from hour 6 to 18, as they roam and fight; Sabotender Bailarina (30,
+  hours 6 to 18) and Emergent Elm (100, all but night and midnight), set
+  in their fight only and kept as the fight last set them when they leave
+  it; and Absolute Virtue's 125 more for each kind of Jailer of Love's
+  minions (Qn'xzomit, Qn'hpemde) of which nine fell before his last fall
+  (LandSandBoat reads his counts when Virtue spawns). A monster regains
+  its regen every 3 seconds on the world's beat, in a fight or out of
+  one. Every monster out of its fight rests as
   LandSandBoat's do: it keeps the HP it had, regains a tenth of its most
   HP 10 seconds after it left the fight and every 10 seconds after, and
   fights again with the HP it has then (before, a monster was whole at
@@ -640,12 +650,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the engine's monster HP is its own level profile, not LandSandBoat's,
   so a flat regen weighs differently against it (Jailer of Love's 260
   every 3 seconds is about 4.3 percent of the 6,000 HP his round holds at
-  a 100 percent rate, so he is hard to wear down before the cut). Not
-  carried: regen a script sets only under a condition (time
-  of day, HP, a form: Fraelissa, Leshonki, Celphie, the Sabotenders,
-  Emergent Elm and others), Absolute Virtue's added 125 for each kind of
-  Jailer of Love's minions of which nine fell, the Qn'aern white mages'
-  3, LandSandBoat's `NO_REST` monsters and the rest's TP loss.
+  a 100 percent rate, so he is hard to wear down before the cut). The
+  engine counts the minions that fell; LandSandBoat also counts those
+  Jailer of Love's own fall sends away. Not carried: Celphie's 40 after
+  its Hundred Fists wears (the engine's field monsters use no two-hour
+  ability), Absolute Virtue's 2 more or less for each elemental spell cast
+  on it, conditional regen of monsters the engine does not stage
+  (Fradubio, Rose Garden, Voluptuous Vilma, King Vinegarroon,
+  Aspidochelone, Tartaruga Gigante, Aries, Sarameya, Tinnin, Shen and
+  others), the Coralline and Nightmare Uragnites' regen in their shell
+  and the Ameretats' inside their spawn area (the engine has neither the
+  shell nor the area), LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 - **Items.** Food and potions exist only as crafted items in the
   crafting satchel: no shop sells them yet, and a meal shows no status
   icon. Of a food's effects, ranged attack and accuracy, HP and MP

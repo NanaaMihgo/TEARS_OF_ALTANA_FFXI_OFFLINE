@@ -334,3 +334,52 @@ fn jailer_of_loves_regen_ends_once_nine_of_each_minion_have_fallen() {
     assert_eq!(beat(state), 0);
     assert_eq!(beat(state), 0);
 }
+
+/// The authority reads the Vana'diel hour for a row's hours (Fraelissa's
+/// 25 from hour 4 to 20, none at night) and Absolute Virtue's share of
+/// Jailer of Love's minions at his last fall.
+#[test]
+fn the_hour_and_jailers_falls_set_the_conditional_regen() {
+    const JAILER: u32 = 0x0102_11d0;
+    let fraelissa = crate::field_spawns::zone_spawns(104)
+        .find(|s| s.name == "Fraelissa")
+        .unwrap()
+        .id;
+    let mut h = host();
+    let career = h.state.career;
+    let health = h.state.health.hp;
+    let state = h.state.as_mut();
+    let fight = |id: u32| {
+        let mut round =
+            crate::practice::Round::for_career(crate::practice::Opponent::Area(id), health, career)
+                .unwrap();
+        round.adopt_hp_percent(100);
+        round.enemy_hp = round.max_hp() / 2;
+        round
+    };
+    let hp = |s: &State| s.practice.unwrap().enemy_hp;
+    // The regen of the beat that begins Vana'diel hour `hour`.
+    let beat_at = |s: &mut State, hour: u64| {
+        let start = hour * 60 * crate::clock::TICKS_PER_MINUTE;
+        s.clock = crate::clock::WorldClock::decode(start - 1).unwrap();
+        monster_regen_actions::tick(s);
+        s.clock.tick();
+        let before = hp(s);
+        monster_regen_actions::tick(s);
+        hp(s) - before
+    };
+    state.practice = Some(fight(fraelissa));
+    assert_eq!(beat_at(state, 12), 25);
+    assert_eq!(beat_at(state, 4), 25);
+    assert_eq!(beat_at(state, 21), 0);
+    assert_eq!(beat_at(state, 2), 0);
+    // Nine Qn'xzomit and nine Qn'hpemde, then Jailer of Love: Virtue
+    // regains 250 and 125 for each kind.
+    for i in 0..9 {
+        state.monster_regen.fell(JAILER + 10 + i);
+        state.monster_regen.fell(JAILER + 19 + i);
+    }
+    state.monster_regen.fell(JAILER);
+    state.practice = Some(fight(crate::sea::ABSOLUTE_VIRTUE));
+    assert_eq!(beat_at(state, 12), 500);
+}

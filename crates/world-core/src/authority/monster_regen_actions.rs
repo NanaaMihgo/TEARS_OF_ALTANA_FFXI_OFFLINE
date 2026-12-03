@@ -53,7 +53,8 @@ pub(super) fn tick(state: &mut State) {
     }
     // A fight begun while the monster rested: it fights with the HP it
     // has.
-    let begun = state.monster_regen.tick(now, &fighting);
+    let hour = (state.clock.calendar().game_minute / 60) as u8;
+    let begun = state.monster_regen.tick(now, hour, &fighting);
     for &(id, hp) in &begun {
         set_hp(state, id, |_| hp);
     }
@@ -65,7 +66,7 @@ pub(super) fn tick(state: &mut State) {
         if f.hp == 0 || f.hp >= f.max || begun.iter().any(|(id, _)| *id == f.id) {
             continue;
         }
-        let amount = state.monster_regen.regen(f.id, f.max, f.percent);
+        let amount = state.monster_regen.regen(f.id, f.max, f.percent, hour);
         if amount > 0 {
             set_hp(state, f.id, |r| r.enemy_hp.saturating_add(amount));
         }

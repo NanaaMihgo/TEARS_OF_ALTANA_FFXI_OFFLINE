@@ -1,4 +1,4 @@
-FFXI_MOB_REGEN 1
+FFXI_MOB_REGEN 2
 # Tears of Altana Offline: monsters' HP regeneration (world_core::monster_regen).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
@@ -18,14 +18,27 @@ FFXI_MOB_REGEN 1
 # scripts/zones/Ifrits_Cauldron/mobs/Vouivre.lua,
 # scripts/zones/LaLoff_Amphitheater/mobs/Ark_Angel_HM.lua, _MR, _EV, _TT
 # and _GK, and scripts/zones/Riverne-Site_B01/mobs/Bahamut.lua.
+# The regen a script sets under a condition: scripts/zones/Jugner_Forest/
+# mobs/Fraelissa.lua, The_Boyahda_Tree/mobs/Leshonki.lua,
+# Kuftal_Tunnel/mobs/Sabotender_Mariachi.lua (by the hour as they roam and
+# fight), Quicksand_Caves/mobs/Sabotender_Bailarina.lua,
+# Bhaflau_Thickets/mobs/Emergent_Elm.lua (by the hour in their fight; the
+# Elm's is off at night and midnight, hours 20 to 3 of
+# src/common/vana_time.h's get_totd), AlTaieu/mobs/Absolute_Virtue.lua
+# (125 more for each kind of Jailer of Love's minions of which nine fell,
+# read from his counts at its spawn) and
+# Grand_Palace_of_HuXzoi/mobs/Qnaern.lua (3 for a white mage: spawn
+# 16916817 of group Qnaern_whm, pool 4651, in sql/mob_spawn_points.sql,
+# mob_groups.sql and mob_pools.sql).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
 # data (no code); see NOTICE and docs/research/provenance.md.
 # Modified: the values written as one row per monster the engine carries,
 # by zone and name (every field spawn of that name in the zone) or by owned
 # monster id (a quest monster, a staged opponent or one field spawn of a
-# shared name); regen a script sets only under a condition (time of day,
-# HP, a form) is left out.
-# Columns (tab separated): zone name id hp cut
+# shared name); a script's condition is written in the `when` column
+# where the engine knows it (the hour, a fight, a master's falls) and the
+# row is left out where it does not (see docs/STATUS.md).
+# Columns (tab separated): zone name id hp cut when
 #   zone  the owned zone id.
 #   name  the monster's name in that zone.
 #   id    - (every field spawn of that name in the zone) or the owned
@@ -35,32 +48,52 @@ FFXI_MOB_REGEN 1
 #   cut   - or COUNT:FIRST-LAST joined by +: the regen ends once COUNT
 #         monsters of each id range FIRST to LAST (hex) have fallen since
 #         the monster last fell.
+#   when  - (always) or terms joined by a comma:
+#         hour:START-END  only in those Vana'diel hours (START inclusive,
+#                         END exclusive, wrapping past midnight);
+#         fight           set in its fight only (with an hour window): out
+#                         of a fight it stays as its fight last set it;
+#         per:MASTER:N    N more for each range of the cut of MASTER (another
+#                         row's monster, hex) met when MASTER last fell.
 # Al'Taieu: the Hpemde family's and the Yovra's spawn regen; Jailer of Love
 # (cut once nine Qn'xzomit and nine Qn'hpemde have fallen) and Absolute
-# Virtue's base.
-33	Ul'hpemde	-	10	-
-33	Om'hpemde	-	10	-
-33	Ul'yovra	-	50	-
-33	Om'yovra	-	50	-
-33	Jailer of Love	010211d0	260	9:010211da-010211e2+9:010211e3-010211eb
-33	Absolute Virtue	010211ec	250	-
+# Virtue's base, with 125 more for each of the two kinds of which nine fell
+# before Jailer of Love's last fall.
+33	Ul'hpemde	-	10	-	-
+33	Om'hpemde	-	10	-	-
+33	Ul'yovra	-	50	-	-
+33	Om'yovra	-	50	-	-
+33	Jailer of Love	010211d0	260	9:010211da-010211e2+9:010211e3-010211eb	-
+33	Absolute Virtue	010211ec	250	-	per:010211d0:125
 # The Shrine of Ru'Avitau: Kirin (mob_pool_mods, pool 2265).
-178	Kirin	010b216e	50	-
+178	Kirin	010b216e	50	-	-
 # Pso'Xja: Nunyunuwi (mob_pool_mods, pool 2922).
-9	Nunyunuwi	01009119	100	-
+9	Nunyunuwi	01009119	100	-	-
 # Field notorious monsters.
-176	Wuur the Sandcomber	-	35	-
-176	Novv the Whitehearted	-	50	-
-24	Megalobugard	-	55	-
-5	Mountain Worm	0100514f	1%	-
-167	Shii	-	20	-
-122	Shikigami Weapon	-	5	-
-205	Vouivre	-	50	-
+176	Wuur the Sandcomber	-	35	-	-
+176	Novv the Whitehearted	-	50	-	-
+24	Megalobugard	-	55	-	-
+5	Mountain Worm	0100514f	1%	-	-
+167	Shii	-	20	-	-
+122	Shikigami Weapon	-	5	-	-
+205	Vouivre	-	50	-	-
 # La'Loff Amphitheater: the Ark Angels.
-180	Ark Angel HM	010b4001	12	-
-180	Ark Angel MR	010b4004	12	-
-180	Ark Angel EV	010b400d	12	-
-180	Ark Angel TT	010b4010	12	-
-180	Ark Angel GK	010b4013	12	-
+180	Ark Angel HM	010b4001	12	-	-
+180	Ark Angel MR	010b4004	12	-	-
+180	Ark Angel EV	010b400d	12	-	-
+180	Ark Angel TT	010b4010	12	-	-
+180	Ark Angel GK	010b4013	12	-	-
 # Riverne - Site #B01: Bahamut.
-29	Bahamut	0101d09c	50	-
+29	Bahamut	0101d09c	50	-	-
+# Grand Palace of Hu'Xzoi: the white mage of the palace Ix'aern's two
+# Qn'aern.
+34	Qn'aern	01022151	3	-	-
+# By the hour as they roam and fight: Fraelissa (4 to 20), Leshonki and
+# Sabotender Mariachi (6 to 18).
+104	Fraelissa	-	25	-	hour:4-20
+153	Leshonki	-	160	-	hour:6-18
+174	Sabotender Mariachi	-	50	-	hour:6-18
+# By the hour in their fight: Sabotender Bailarina (6 to 18 inclusive) and
+# Emergent Elm (all but night and midnight).
+208	Sabotender Bailarina	-	30	-	fight,hour:6-19
+52	Emergent Elm	-	100	-	fight,hour:4-20
