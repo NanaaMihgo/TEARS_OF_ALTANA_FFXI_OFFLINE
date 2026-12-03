@@ -1038,10 +1038,11 @@ mod tests {
         assert_eq!(area_of(50).unwrap().index, 4);
         assert!(area_of(51).is_none());
         // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
-        // Bloody Rondo, Lebros Cavern's Excavation Duty and the Training
-        // Grounds' Preemptive Strike are carried.
+        // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
+        // Grounds' Preemptive Strike and Ilrusi Atoll's Lamia No.13 are
+        // carried.
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12]);
+        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1059,6 +1060,7 @@ mod tests {
         assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
+        assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
         let excavation = mission(21).unwrap();
         assert_eq!(excavation.zone, crate::landscapes::LEBROS_CAVERN);
         assert_eq!(excavation.square(), None);
@@ -1098,16 +1100,27 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 12);
-        assert!(reach()
-            .all(|r| [(79, 69), (69, 79), (61, 63), (63, 61), (52, 66), (66, 52)].contains(&r)));
-        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20);
+        assert_eq!(arrivals().count(), 14);
+        assert!(reach().all(|r| [
+            (79, 69),
+            (69, 79),
+            (61, 63),
+            (63, 61),
+            (52, 66),
+            (66, 52),
+            (54, 55),
+            (55, 54)
+        ]
+        .contains(&r)));
+        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 5);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);
         assert_eq!(markers(52).count(), 2);
         assert_eq!(markers(66).count(), 1);
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 4);
+        assert_eq!(markers(54).count(), 2);
+        assert_eq!(markers(55).count(), 1);
     }
 
     #[test]

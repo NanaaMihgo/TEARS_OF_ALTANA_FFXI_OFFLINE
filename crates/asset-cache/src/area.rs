@@ -1520,8 +1520,9 @@ mod town_vendor_owned_tests {
         // Azouph Isle seal and Nareema, Leujaoam's rune; Excavation Duty's
         // 22 and the Halvung seal, Waudeen and Lebros's rune; Preemptive
         // Strike's 20 and the Mamool Ja seal, Daswil and the Training
-        // Grounds' rune.
-        assert_eq!((mobs, markers), (62 + 22 + 20, 3 + 3 + 3));
+        // Grounds' rune; Lamia No.13's 4 and the Ilrusi seal, Meyaada and
+        // Ilrusi Atoll's rune.
+        assert_eq!((mobs, markers), (62 + 22 + 20 + 4, 3 + 3 + 3 + 3));
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the

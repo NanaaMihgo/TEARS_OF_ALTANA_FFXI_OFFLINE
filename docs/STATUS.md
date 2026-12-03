@@ -10,7 +10,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   creation for all eight races, a character select (Classic or Modern
   style) with the highlighted character drawn in its own gear, music,
   interface sounds and loading screens.
-- **World.** 234 areas from the original data with their zone lines,
+- **World.** 235 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
   Survival Guides, outpost warps and, in Adoulin, Waypoints. The
@@ -1427,9 +1427,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
-    targets defeated. Six are carried: four of Leujaoam's (at Leujaoam
-    Sanctum), Lebros Cavern's first and the Mamool Ja Training Grounds'
-    second:
+    targets defeated. Seven are carried: four of Leujaoam's (at Leujaoam
+    Sanctum), Lebros Cavern's first, and the Mamool Ja Training Grounds'
+    and Ilrusi Atoll's second:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1482,7 +1482,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     (no source names the rune's); no lockbox loot.
   - **Preemptive Strike** (the Mamool Ja Training Grounds, rank 2, level
     60, 30 minutes, 1,000 points): the Mamool Ja Training Grounds (66,
-    `ROM4/0/19.DAT`) join the catalog (234 areas) the same way. At the
+    `ROM4/0/19.DAT`) join the catalog the same way. At the
     Mamool Ja Staging Point (Bhaflau Thickets), Daswil hands over the
     armband to a holder of Isdebaaq's orders, and the Runic Seal carries
     the character to LandSandBoat's start (instance 6601). The 13 Mamool
@@ -1494,6 +1494,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     LandSandBoat's one row, not in BG-Wiki's I-7 room, and its unlock line
     names no square; no lockbox loot; the four Executioners on look 1619
     are drawn on the Hume stand-in (its base is an NPC rig).
+  - **Lamia No.13** (Ilrusi Atoll, rank 2, level 70, 30 minutes, 1,200
+    points): Ilrusi Atoll (55, `ROM4/0/8.DAT`) joins the catalog (235
+    areas) the same way. At the Ilrusi Atoll Staging Point (Arrapago Reef),
+    Meyaada hands over the armband to a holder of Bhoy Yhupplo's orders,
+    and the Runic Seal carries the character to LandSandBoat's start
+    (instance 5501). Lamia No.13 (a notorious monster, levels 77-78) is
+    the target; the Fallen Volunteer, Fallen Imperial Wizard and Fallen
+    Imperial Trooper stand beside her as guards (LandSandBoat's spawn
+    rows). The rune (LandSandBoat's row) carries the character back to
+    Arrapago Reef (its `Zone.lua` point). ENGINE-AUTHORED: the Fallen are
+    hostile guards throughout (BG-Wiki's charm, its removal, Belly Dance
+    and their turning on her are not modelled) and are drawn on the Hume
+    stand-in (their looks hold no owned rig); the rune stands at
+    LandSandBoat's row (not BG-Wiki's H-8) and its line names no square;
+    no lockbox loot.
   - **The shops.** Each commander's menu sells its area's thirteen rows
     for that area's points: the two Trust ciphers (Ovjang and Mnejing,
     3,000 points) and the 40 pieces of Assault armour and accessories
@@ -1518,15 +1533,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 44 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 43 missions: LandSandBoat scripts
     none of them (its `instance_list.sql` holds eleven of their starts and
     `instance_entities.sql` some monsters, but no objective), and their
     objectives on BG-Wiki need mechanics the engine does not have (escorts,
     mining and harvesting with temporary items, allied NPCs, gates broken
-    by monsters, mimic coffers, feeding soldiers) or areas it does not bake:
-    Ilrusi Atoll is not added, and Periqia's Runic Seal and Rune of Release are already the
-    Treasures of Aht Urhgan stand-in's devices (`toau_chapter_five`), so
-    its missions are not joined to them. Their commanders refuse those
+    by monsters, mimic coffers, feeding soldiers, NPC allies against an
+    enemy force), or more of the wiki's facts than it gives (places of
+    monsters LandSandBoat leaves at 0,0,0); and Periqia's Runic Seal and
+    Rune of Release are already the Treasures of Aht Urhgan stand-in's
+    devices (`toau_chapter_five`), so its missions (Requiem among them, a
+    plain defeat-all objective with LandSandBoat's monsters) are not joined
+    to them. Their commanders refuse those
     missions with a battle log line (the tag kept). Promotions past
     Private First Class: LandSandBoat's later tests (the hoofprints, the
     test tubes, the transmitter and the rest) are not carried, so missions

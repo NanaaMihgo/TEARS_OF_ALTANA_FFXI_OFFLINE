@@ -556,3 +556,11 @@ fn excavation_duty_is_played() {
 fn preemptive_strike_is_played() {
     play_mission(12);
 }
+
+/// Lamia No.13 (Ilrusi Atoll, rank 2): Lamia No.13; her three Fallen do
+/// not count. Bhoy Yhupplo gives the orders to a Private First Class,
+/// Meyaada the armband, the Ilrusi Atoll Staging Point's seal leads in.
+#[test]
+fn lamia_no_13_is_played() {
+    play_mission(42);
+}

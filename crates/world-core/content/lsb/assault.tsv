@@ -12,15 +12,17 @@
 #     Waudeen}.lua and Zone.lua (the Halvung staging point's, for Lebros
 #     Cavern), scripts/zones/Bhaflau_Thickets/npcs/{_1g2,Daswil}.lua and
 #     Zone.lua (the Mamool Ja staging point's, for the Training Grounds),
+#   scripts/zones/Arrapago_Reef/npcs/{_jic,Meyaada}.lua and Zone.lua (the
+#     Ilrusi Atoll staging point's),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
 #   sql/instance_list.sql (the time limit and start of instances 6900,
-#     6300 and 6601),
+#     6300, 6601 and 5501),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
-#     Bombs', and the Training Grounds' Executioners' places, levels and
-#     looks), sql/npc_list.sql (places),
+#     Bombs', the Training Grounds' Executioners', and Lamia No.13's and
+#     the Fallen's places, levels and looks), sql/npc_list.sql (places),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -33,7 +35,8 @@
 # (columns marked `owned`) are ENGINE-AUTHORED from owned data: the row of
 # the zone's owned entity-name table that carries the name; Caedarva Mire's
 # sit 0x30 below LandSandBoat's current ids (its NPC id shift), Mount
-# Zhayolm's 3 and Bhaflau Thickets' 2 below them, the rest equal them. Values otherwise unchanged (server frame: y is down; rotation
+# Zhayolm's 3, Bhaflau Thickets' 2 and Arrapago Reef's 9 below them, the
+# rest equal them. Values otherwise unchanged (server frame: y is down; rotation
 # 0-255).
 # SOURCE: BG-WIKI, facts only (no text copied), read 2026-12-03:
 #   https://www.bg-wiki.com/ffxi/Leujaoam_Cleansing,
@@ -41,19 +44,22 @@
 #   https://www.bg-wiki.com/ffxi/Imperial_Code,
 #   https://www.bg-wiki.com/ffxi/Bloody_Rondo,
 #   https://www.bg-wiki.com/ffxi/Excavation_Duty,
-#   https://www.bg-wiki.com/ffxi/Preemptive_Strike
+#   https://www.bg-wiki.com/ffxi/Preemptive_Strike,
+#   https://www.bg-wiki.com/ffxi/Lamia_No.13
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
 # Lieutenant, 10; Excavation Duty Private Second Class, 1; Preemptive Strike
-# Private First Class, 2), its recommended
+# Private First Class, 2; Lamia No.13 Private First Class, 2), its
+# recommended
 # level (the level the Runic Seal asks, as
 # LandSandBoat's `suggestedLevel`), time limit, the points for a party of
 # one to three, and its objective (all 20 Conies; Saizo, Oko and Danzo, the
 # Kusa and Kudagitsune standing as guards; Count Dracula; the five Brittle
 # Rocks, the Qiqirn Ceramists and Volcanists and the Volcanic Bombs standing
 # as guards; Preemptive Strike's 13 Mamool Ja Executioners, the Puk
-# Executioners standing as guards). ENGINE-AUTHORED
+# Executioners standing as guards; Lamia No.13, her three Fallen standing
+# as guards). ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -67,7 +73,10 @@
 # rows at each), fought as any monster (the wiki's mines and damage
 # reduction are not modelled); its Rune of Release row has no map square in
 # the sources, so the unlock line names none; so does Preemptive Strike's
-# (the wiki's I-7 is not LandSandBoat's one rune row, whose place is used).
+# (the wiki's I-7 is not LandSandBoat's one rune row, whose place is used),
+# and Lamia No.13's (the wiki's H-8, likewise). Lamia No.13's three Fallen
+# are hostile guards throughout (the wiki's charm, its removal, Belly Dance
+# and their turning on her are not modelled).
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -210,6 +219,12 @@ mob	12	01042022	Mamool Ja Executioner	-221.142	-6.149	-135.125	76	78	1603	target
 mob	12	01042023	Mamool Ja Executioner	-95.577	-6.317	-139.842	76	78	1603	target
 mob	12	01042024	Mamool Ja Executioner	-220.009	-6.254	-19.412	76	78	1603	target
 mob	12	01042025	Mamool Ja Executioner	-99.835	-6.195	-19.313	76	78	1603	target
+staging	4	54	0103624b	36.991	-10.500	620.000	0103627f	Meyaada	22.446	-7.920	573.390	22
+mission	42	4	Lamia No.13	55	70	2	30	155.000	-7.000	-175.000	47	1200	1	0103709f	380.000	-7.894	64.999	54	26.000	-7.000	606.000	222	-	-
+mob	42	01037015	Lamia No.13	24.381	-4.094	-209.261	77	78	1644	boss
+mob	42	01037016	Fallen Volunteer	23.354	-4.243	-208.151	77	78	1901	guard
+mob	42	01037017	Fallen Imperial Wizard	23.197	-4.286	-206.899	77	78	1903	guard
+mob	42	01037018	Fallen Imperial Trooper	23.439	-4.264	-206.303	77	78	1902	guard
 shop	0	1	15970	3000
 shop	0	2	15775	5000
 shop	0	3	15521	8000

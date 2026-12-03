@@ -1371,6 +1371,8 @@ entity:010aa002	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2
 # (owned-npc), not a hostile one, so they are drawn on the Hume stand-in (ENGINE-AUTHORED).
 # Preemptive Strike's four Mamool Ja Executioners on look 1619 have no row either (its base, 1602, is an NPC rig with no
 # strike or death clip; see "Assembled looks"): the Hume stand-in (ENGINE-AUTHORED).
+# Lamia No.13's three Fallen (looks 1901-1903, ROM4/13/40-42.DAT, Imperial soldiers) hold no owned rig: the Hume
+# stand-in (ENGINE-AUTHORED).
 entity:01045001	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:01045002	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
 entity:01045003	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Leujaoam Worm, a monster of the Assault mission Leujaoam Cleansing (world_core::assault); LandSandBoat pool look model 426 (the Rock Eater rig)
@@ -1448,6 +1450,7 @@ entity:01042022	mamool_ja	1603	ROM4/7/127.DAT	assembled-hidden-defeat	1.00	0bc56
 entity:01042023	mamool_ja	1603	ROM4/7/127.DAT	assembled-hidden-defeat	1.00	0bc5635e2a29bdf1	medium	Mamool Ja Executioner, a monster of the Assault mission Preemptive Strike (world_core::assault); LandSandBoat pool look model 1603 (the lsb-model:1603 assembled look)
 entity:01042024	mamool_ja	1603	ROM4/7/127.DAT	assembled-hidden-defeat	1.00	0bc5635e2a29bdf1	medium	Mamool Ja Executioner, a monster of the Assault mission Preemptive Strike (world_core::assault); LandSandBoat pool look model 1603 (the lsb-model:1603 assembled look)
 entity:01042025	mamool_ja	1603	ROM4/7/127.DAT	assembled-hidden-defeat	1.00	0bc5635e2a29bdf1	medium	Mamool Ja Executioner, a monster of the Assault mission Preemptive Strike (world_core::assault); LandSandBoat pool look model 1603 (the lsb-model:1603 assembled look)
+entity:01037015	lamiae	1644	ROM4/8/40.DAT	assembled-hidden-defeat	1.00	4a50f16b0dcc46a3	medium	Lamia No.13, the monster of the Assault mission Lamia No.13 (world_core::assault); LandSandBoat pool look model 1644 (assembled look on base model 1640, ROM4/8/36.DAT; monster_models probe)
 # Limbus's NW Apollyon (world_core::limbus_sectors; quest_spawns caller `Limbus`): lsb-model rows for the looks no
 # row held yet (each as monster_models probe converts it), then each sector monster by its entity id.
 lsb-model:400	adamantoise	400	ROM/136/13.DAT	owned	1.00	a9840f149428f8b2	medium	LandSandBoat pool look model 400 (adamantoise; Millenary Mossback); owned 42-bone rig

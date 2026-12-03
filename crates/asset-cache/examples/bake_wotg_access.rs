@@ -105,7 +105,7 @@ use Entry::{Abyssea, Dynamis, HomePoint, Maw, ZoneLine};
 
 /// The areas this stage can add: ordinal, catalog name, file stem, where it
 /// spawns.
-const ZONES: [(u16, &str, &str, Entry); 91] = [
+const ZONES: [(u16, &str, &str, Entry); 92] = [
     (
         land::BATALLIA_DOWNS_S,
         "Batallia Downs [S]",
@@ -739,6 +739,15 @@ const ZONES: [(u16, &str, &str, Entry); 91] = [
         "Mamool Ja Training Grounds",
         "mamool-ja-training-grounds",
         ZoneLine([-60.35, -5.0, 27.67], 46),
+    ),
+    // Assault: Ilrusi Atoll at the start of Lamia No.13 (LandSandBoat's
+    // `instance_list.sql`, instance 5501), reached through the Ilrusi Atoll
+    // Staging Point's Runic Seal (warp ways only).
+    (
+        land::ILRUSI_ATOLL,
+        "Ilrusi Atoll",
+        "ilrusi-atoll",
+        ZoneLine([155.0, -7.0, -175.0], 47),
     ),
 ];
 /// re839: ENGINE-AUTHORED entries (server frame) of the two instances
