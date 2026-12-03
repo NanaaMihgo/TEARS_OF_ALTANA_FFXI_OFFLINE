@@ -105,6 +105,8 @@ pub fn all_weapons() -> impl Iterator<Item = &'static Weapon> {
         )
         // re816: Children of the Rune's Sowilo Claymore.
         .chain(std::iter::once(&crate::soa::SOWILO_CLAYMORE))
+        // The kept Assault and Vigil weapons (`kept_gear`).
+        .chain(crate::kept_gear::weapon_catalog().iter())
 }
 pub fn definition(item: Item) -> Option<&'static Weapon> {
     all_weapons().find(|weapon| weapon.item == item)

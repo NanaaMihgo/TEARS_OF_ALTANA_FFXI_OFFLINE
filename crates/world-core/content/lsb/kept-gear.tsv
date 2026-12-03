@@ -19,6 +19,13 @@
 #   the same columns. ENGINE-AUTHORED: their model is 0 (not drawn: the
 #   Amir, Pahluwan and Yigit pieces' MIds 174, 175 and 176 are not in the
 #   bodies' wardrobes, so the body's own piece shows).
+# The Assault point shops' 15 weapons and the 19 Vigil weapons Nyzul Isle
+#   drops (xi.nyzul.baseWeapons; the twentieth, the Inferno Claws, is an
+#   item the save already holds): item_equipment and item_mods at the same
+#   commit 8b86eb22, the same columns (their DEF, HP, MP and attributes are
+#   0; `other` names the Vigil weapons' ADDS_WEAPONSKILL and the Storm
+#   Fife's latent, neither consumed). `model` is LandSandBoat's MId. Their
+#   weapon numbers are kept-weapons.tsv's.
 id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 15754	sprinters_shoes	1	4194303	256	163	1	0	0	0	0	0	0	0	0	0	15x/300s	-
 13134	ashura_necklace	54	4194303	512	0	1	0	0	1	1	1	1	0	0	0	-	-
@@ -72,3 +79,37 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 16064	yigit_turban	72	1622556	16	0	21	0	0	0	0	0	0	0	4	0	-	ENMITY -5, MATT 2, MPHEAL 1
 15604	amir_dirs	72	10433	128	0	38	0	0	0	0	0	0	0	0	0	-	ATT 4, RATT 4, RACC 4
 14530	pln._khazagand	72	2569522	32	0	42	20	0	0	0	0	0	0	0	0	-	ACC 10, RACC 10, HPHEAL 2, CRITHITRATE 1
+18408	yigit_bulawa	71	68	3	360	0	0	0	0	0	0	0	0	0	0	-	-
+18485	imperial_bhuj	71	2097281	1	96	0	0	0	0	0	0	0	0	0	0	-	-
+18365	pahluwan_patas	71	135427	1	139	0	0	0	0	0	0	0	0	0	0	-	-
+17715	storm_tulwar	71	34977	3	257	0	0	0	0	0	0	0	0	0	0	-	-
+18113	imperial_neza	71	8192	1	212	0	0	0	0	0	0	0	0	0	0	-	-
+17951	storm_tabar	71	256	3	82	0	0	0	0	0	0	0	0	0	0	-	-
+18583	imperial_pole	71	1589262	1	303	0	0	0	0	0	0	0	0	0	0	-	-
+18388	doombringer	71	2097345	1	65	0	0	0	0	0	0	0	0	0	0	-	-
+18417	sayosamonji	71	4096	3	311	0	0	0	0	0	0	0	0	0	0	-	-
+18025	khanjar	71	1605625	3	177	0	0	0	0	0	0	0	0	0	0	-	-
+18435	hotarumaru	71	6144	1	146	0	0	0	0	0	0	0	0	0	0	-	-
+18686	imperial_gun	71	1024	4	83	0	0	0	0	0	0	0	0	0	0	-	-
+18685	imperial_kaman	71	7665	4	91	0	0	0	0	0	0	0	0	0	0	-	-
+18065	storm_zaghnal	71	385	1	345	0	0	0	0	0	0	0	0	0	0	-	-
+17851	storm_fife	50	512	4	67	0	0	0	0	0	0	0	0	0	0	-	latent 58: BALLAD_EFFECT 1
+18492	sturdy_axe	75	1	1	363	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 90
+18753	burning_fists	75	2	1	134	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 11
+18851	werebuster	75	4	3	111	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 171
+18589	mages_staff	75	8	1	289	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 186
+17742	vorpal_sword	75	16	3	191	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 44
+18003	swordbreaker	75	32	3	175	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 27
+17744	brave_blade	75	64	3	281	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 45
+18944	death_sickle	75	128	1	350	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 106
+17956	double_axe	75	256	3	84	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 74
+18034	dancing_dagger	75	512	3	346	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 28
+18719	killer_bow	75	1024	4	52	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 217
+18443	windslicer	75	2048	1	156	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 154
+18426	sasuke_katana	75	4096	3	389	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 138
+18120	radiant_lance	75	8192	1	370	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 122
+18590	scepter_staff	75	16384	1	301	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 187
+17743	wightslayer	75	32768	3	375	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 46
+18720	quicksilver	75	65536	4	92	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 218
+19102	main_gauche	75	262144	3	176	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 29
+18592	elder_staff	75	524288	1	294	0	0	0	0	0	0	0	0	0	0	-	ADDS_WEAPONSKILL 188

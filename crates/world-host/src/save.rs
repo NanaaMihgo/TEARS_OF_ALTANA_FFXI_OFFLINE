@@ -3186,9 +3186,28 @@ impl Snapshot {
         bytes[52..56].copy_from_slice(&(self.journey as u32).to_le_bytes());
         bytes[56..64].copy_from_slice(&self.clock.ticks().to_le_bytes());
         bytes[64..128].copy_from_slice(&self.inventory.split_beside().0.encode_prefix());
-        bytes[128..132]
-            .copy_from_slice(&self.inventory.weapon.map_or(0, |i| i as u32).to_le_bytes());
-        bytes[136..168].copy_from_slice(&world_core::practice::Round::encode_saved(self.practice));
+        // A kept main weapon rides in `.extras` (its weapon entry): the main
+        // file holds the empty hand, and a round's swing as the empty hand
+        // allows it (`Round::without_kept_weapon`).
+        let kept_weapon = self.inventory.beside_weapon().is_some();
+        bytes[128..132].copy_from_slice(
+            &self
+                .inventory
+                .split_beside()
+                .0
+                .weapon
+                .map_or(0, |i| i as u32)
+                .to_le_bytes(),
+        );
+        bytes[136..168].copy_from_slice(&world_core::practice::Round::encode_saved(
+            self.practice.map(|r| {
+                if kept_weapon {
+                    r.without_kept_weapon()
+                } else {
+                    r
+                }
+            }),
+        ));
         bytes[168..184].copy_from_slice(&self.progression.encode());
         bytes[184..200].copy_from_slice(&self.magic.encode());
         bytes[200..204].copy_from_slice(&(self.role as u32).to_le_bytes());

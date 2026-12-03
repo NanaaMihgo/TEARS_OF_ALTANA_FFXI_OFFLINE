@@ -1637,9 +1637,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     consumers; its other modifiers are listed with no consumer.
     ENGINE-AUTHORED: the gear is not drawn (the body's own piece shows; the
     three sets' models are not in the bodies' wardrobes). The 15 weapons
-    (the Yigit Bulawa, Imperial Bhuj and the rest) are not carried (kept
-    gear holds no weapon), so buying one is refused with a battle log line
-    and the points are kept.
+    (the Yigit Bulawa, Imperial Bhuj and the rest, 10,000 or 15,000
+    points) are kept gear too, with LandSandBoat's `item_weapon` numbers
+    (`content/lsb/kept-weapons.tsv`): a melee weapon's damage, delay and
+    skill make the swing and open its skill's weapon skills, its jobs and
+    level gate the main hand, a one-handed one goes into Sub under Dual
+    Wield and a two-handed one clears Sub; a hand-to-hand weapon adds its
+    damage and delay to the bare hands' (the Pahluwan Patas); the Imperial
+    Gun and Imperial Kaman are ranged weapons (the existing shot, with
+    ammunition); the Storm Fife is held in the ranged slot by a Bard and
+    does nothing (no instrument effect; LandSandBoat gives it no modifier,
+    its latent is listed). A kept weapon in the main hand rides in its own
+    `.extras` entry (the main file holds the empty hand; a round whose
+    swing is pending is saved without the swing, ENGINE-AUTHORED). A
+    weapon's drawn slot shows its MId only where the baked wardrobe holds
+    that model (the wardrobe scope is not grown, so as a rule nothing is
+    drawn in the hand); the viewer's gear menu offers the guns and bows
+    in the ranged slot but, as for every weapon, no Sub weapon.
   - **Engine choices.** The tag stock is not counted (no trusted real-time
     clock for its daily restock); the armband costs no Imperial Standing
     (not carried) and is handed over with a battle log line; the seal and
@@ -1703,7 +1717,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     penalty, +10 % for the leader, are paid, the disc records the floor
     reached (at most 100) when the run began within its reach, and the
     character stands at Alzadaal's way out. Floor 100's boss gives the
-    Runic Key. Time running out or three minutes fallen pays nothing; a
+    Runic Key and two Vigil weapons (the main job's and one of the twenty
+    at random), and a notorious monster, leader or boss drops one at
+    random 20 times in 100 (LandSandBoat's rate); each goes to the bag, or
+    to the treasure pool when it is full or the weapon is already held.
+    The Vigil weapons are kept gear with LandSandBoat's weapon numbers, as
+    the Assault weapons (above); the Inferno Claws is the saved item the
+    Puppetmaster's Stringing study uses. Time running out or three minutes fallen pays nothing; a
     character restored in the investigation's rooms without a run is sent
     out. The disc's floor and the tokens are kept beside the save in a new
     `.nyzul` sidecar (`world_host::nyzul`, the pattern of `.assault`; no
@@ -1726,20 +1746,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     the stand-in's Nyzul Isle hostiles.
   - **Left out.** The Vending Box's temporary items (the engine carries no
     temporary items) and the Sage's vending preferences; the Armoury Crates
-    and their ??? appraisal items; the Vigil weapons (no engine item: the
-    floor 100 boss's two and the notorious monsters' 20 in 100 are not
-    dropped); the boss floors' armour; Nyzul Isle Uncharted Area Survey
+    and their ??? appraisal items; the boss floors' armour; Nyzul Isle Uncharted Area Survey
     (mission 52). Checked with event_run on an events cache baked for
     Nyzul Isle and Whitegate (`events.zones` now lists 77): the floor menu
     answers the group (picks 1 then Yes: 1; 2 then Yes: 2), the Rune of
     Transfer answers 1 (out) and 2 (up), the Sage's 284 plays; his 278
     stops at the client's level check (the runner is level 1), as the
     commanders' do. The mythic weapons' Unlocking a Myth quests (Zalsuhm,
-    Upper Jeuno) ask for the job's Vigil weapon equipped and its weapon
-    skill points: they need the twenty Vigil weapons as engine items
-    (`xi.nyzul.baseWeapons`, the table's `weapon` rows) and weapon skill
-    points, and the later mythic steps the Alexandrite and the other
-    materials; none of it is carried.
+    Lower Jeuno; one per job, LandSandBoat's `jeuno/helpers.lua`) are not
+    carried: the Vigil weapons are items now, but the engine keeps no
+    weapon skill points (LandSandBoat adds 5 to the weapon used for each
+    landed weapon skill on a monster that is not too weak, 2 more per
+    skillchain level, up to the weapon's 250), no quest step reads them,
+    Zalsuhm answers only his default event (10085), and the mythic weapon
+    skills stay refused ("Wield its mythic weapon"; learning one would
+    open it for the job). The later mythic steps (the Alexandrite, the
+    other materials and the mythic weapons themselves) are not carried
+    either.
 
   The Sky's three areas and their field monsters are in
   the catalog, and its five gods can be reached (`world_core::sky`;

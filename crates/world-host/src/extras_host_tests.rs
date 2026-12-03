@@ -296,6 +296,63 @@ fn withheld_rewards_are_given_equipped_kept_and_claimed_beside_the_save() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// A kept weapon in the main hand: the record's main file bytes hold the
+/// empty hand and no weapon (what the builds before it read), `.extras`
+/// holds the stack in the record's own entry and the weapon in its main
+/// weapon entry. (The hand is set on the record directly: this level-1
+/// Warrior may not wield the level-75 Sturdy Axe, and the host refuses it;
+/// `kept_gear`'s tests put it back in a level-75 hand,
+/// `Bag::restore_beside_weapon`.) Through the host's save and Continue the
+/// stack alone rides beside the save and comes back.
+#[test]
+fn a_kept_main_weapon_rides_in_its_own_entry() {
+    let root = temp_root("kept-weapon");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    assert!(cp.inventory.add(Item::SturdyAxe, 1));
+    host.restore(cp.clone()).unwrap();
+    let hand = cp.inventory.weapon;
+    cp.inventory.weapon = Some(Item::SturdyAxe);
+    let record = crate::snapshot_checkpoint(&cp, 42, camera());
+    let main = record.encode();
+    let id = (Item::SturdyAxe as u32).to_le_bytes();
+    assert_eq!(main[128..132], [0; 4]);
+    assert!(!main[64..128].windows(4).any(|w| w == id));
+    let bytes = crate::extras::encode(&main, [&record].into_iter()).unwrap();
+    let kept = crate::extras::decode(&bytes, &main).unwrap();
+    assert_eq!(
+        kept.iter().map(|k| k.index).collect::<Vec<_>>(),
+        [0, crate::extras::WEAPON]
+    );
+    // The record's own entry: the stack, no equipped slot (the main slot
+    // never goes there: the older readers refuse it).
+    assert!(kept[0].equipped.is_empty());
+    assert_eq!(kept[0].items, cp.inventory.split_beside().1);
+    let story = kept[1].story.unwrap();
+    assert_eq!(story[..4], id);
+    assert!(story[4..].iter().all(|b| *b == 0));
+    assert!(kept[1].items.is_empty() && kept[1].equipped.is_empty());
+    // The host's save and Continue: the stack beside the save, back.
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().inventory.count(Item::SturdyAxe), 1);
+    assert_eq!(host.state().inventory.weapon, hand);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// re847: WotG mission 16 with Bonds That Never Die complete and Seekers of
 /// Adoulin 2-5-1 at status 1 through the host's save: CWQ1, `.missions`
 /// and `.coalition` hold only what v118/v119 read (mission 15 at status 0,

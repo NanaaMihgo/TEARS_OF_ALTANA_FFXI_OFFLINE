@@ -34,6 +34,7 @@ impl PlayState {
                 .into_iter()
                 .flatten()
                 .chain(world_core::equipment_mods::ranged_catalog().iter())
+                .chain(world_core::kept_gear::ranged_catalog().iter())
                 .filter(|g| g.kind.slot() == self.gear_slot && self.gear_bag().count(g.item) > 0)
                 .map(|g| Some(g.item)),
         );

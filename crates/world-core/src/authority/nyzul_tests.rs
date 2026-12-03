@@ -431,6 +431,35 @@ fn floor_one_hundred_gives_the_runic_key() {
     assert!(nyzul_actions::defeated(h.state.as_mut(), boss.id));
     assert!(h.state.quest_log.has_key(nz::KEY));
     assert!(lines(&h).contains(&nz::Event::Key));
+    // And two Vigil weapons: the Warrior's own (the Sturdy Axe, kept gear
+    // with its weapon numbers) and one more.
+    let vigil: Vec<u16> = lines(&h)
+        .into_iter()
+        .filter_map(|e| match e {
+            nz::Event::Vigil(item) => Some(item),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(vigil.len(), 2);
+    assert_eq!(vigil[0], 18492);
+    assert!((1..=20).any(|job| nz::weapon(job) == Some(vigil[1])));
+    let axe = crate::inventory::Item::SturdyAxe;
+    assert_eq!(h.state.inventory.count(axe), 1);
+    assert!(axe.kept_beside());
+    assert_eq!(
+        crate::kept_gear::family(axe),
+        Some(crate::melee_skills::Skill::GreatAxe)
+    );
+}
+
+/// Every job's Vigil weapon is an item the engine carries, so the floor
+/// 100 boss and a notorious monster (20 in 100) drop it.
+#[test]
+fn every_vigil_weapon_is_carried() {
+    for job in 1..=20 {
+        let item = nz::weapon(job).unwrap();
+        assert!(crate::treasure::carried(item), "{item}");
+    }
 }
 
 /// The entry room's rune, the floors' runes and lamps resolve as session

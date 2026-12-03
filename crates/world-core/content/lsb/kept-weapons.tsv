@@ -1,0 +1,50 @@
+# Tears of Altana Offline: the weapon numbers of the weapons kept beside the
+#   save (world_core::kept_gear: the Assault point shops' 15 weapons and 19
+#   of Nyzul Isle's 20 Vigil weapons; their level, jobs, slots and model are
+#   kept-gear.tsv's).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+#   8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   sql/item_weapon.sql (skill, subskill, dmgType, hit, delay, dmg,
+#   unlock_points) and sql/item_equipment.sql (ilevel).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+#   NOTICE and docs/research/provenance.md.
+# Modified: only the columns above are kept, renamed (dmg as damage,
+#   unlock_points as wsp: the weapon skill points a Vigil weapon gathers
+#   before Unlocking a Myth teaches its weapon skill). Values unchanged: a
+#   hand-to-hand weapon's delay is its whole delay (480 and the weapon's
+#   own), as LandSandBoat keeps it. Skill 42 is a wind instrument.
+id	name	skill	subskill	damage_type	hit	delay	damage	wsp	ilevel
+18408	yigit_bulawa	11	0	3	1	310	36	0	0
+18485	imperial_bhuj	6	0	2	1	504	93	0	0
+18365	pahluwan_patas	1	0	4	1	576	17	0	0
+17715	storm_tulwar	3	0	2	1	236	40	0	0
+18113	imperial_neza	8	0	1	1	478	92	0	0
+17951	storm_tabar	5	0	2	1	288	49	0	0
+18583	imperial_pole	12	0	3	1	402	60	0	0
+18388	doombringer	4	0	2	1	480	84	0	0
+18417	sayosamonji	9	0	2	1	227	37	0	0
+18025	khanjar	2	0	1	1	192	27	0	0
+18435	hotarumaru	10	0	2	1	420	78	0	0
+18686	imperial_gun	26	1	1	1	600	40	0	0
+18685	imperial_kaman	25	0	1	1	360	38	0	0
+18065	storm_zaghnal	7	0	2	1	480	87	0	0
+17851	storm_fife	42	0	0	1	240	0	0	0
+18492	sturdy_axe	6	0	2	1	504	87	250	0
+18753	burning_fists	1	0	4	1	576	16	250	0
+18851	werebuster	11	0	3	1	267	29	250	0
+18589	mages_staff	12	0	3	1	402	55	250	0
+17742	vorpal_sword	3	0	1	1	224	39	250	0
+18003	swordbreaker	2	0	1	1	200	27	250	0
+17744	brave_blade	3	0	2	1	264	44	250	0
+18944	death_sickle	7	0	2	1	528	90	250	0
+17956	double_axe	5	0	2	1	312	46	250	0
+18034	dancing_dagger	2	0	1	1	183	27	250	0
+18719	killer_bow	26	0	1	1	288	36	250	0
+18443	windslicer	10	0	2	1	450	76	250	0
+18426	sasuke_katana	9	0	2	1	227	33	250	0
+18120	radiant_lance	8	0	1	1	492	90	250	0
+18590	scepter_staff	12	0	3	1	402	55	250	0
+17743	wightslayer	3	0	2	1	236	41	250	0
+18720	quicksilver	26	1	1	1	480	31	250	0
+19102	main_gauche	2	0	1	1	205	27	250	0
+18592	elder_staff	12	0	3	1	402	55	250	0

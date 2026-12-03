@@ -1,8 +1,8 @@
 //! re847: the story reward gear kept beside the save
 //! (`inventory::Item::kept_beside`): Sprinter's Shoes, the Ashura Necklace,
 //! the Ducal Guard's and Tavnazian Rings, the three Dawn rings and Apocalypse
-//! Nigh's four earrings; and the Assault point shops' 40 pieces of armour
-//! and accessories (`crate::assault`), not drawn (model 0).
+//! Nigh's four earrings; the Assault point shops' 40 pieces of armour and
+//! accessories (`crate::assault`), not drawn (model 0); and weapons (below).
 //!
 //! `content/lsb/kept-gear.tsv` holds LandSandBoat's `item_equipment`,
 //! `item_mods` and `item_usable` rows of them. They join the shared loadout
@@ -28,15 +28,235 @@
 //!
 //! An equipped kept item is written into the main save as an empty slot and
 //! kept, with its equipment slot, in the `.extras` sidecar
-//! (`world_host::extras`), as the bag stacks are.
+//! (`world_host::extras`), as the bag stacks are; a kept main weapon in
+//! its own entry there.
+//!
+//! Weapons: the Assault point shops' 15 weapons and 19 of Nyzul Isle's 20
+//! Vigil weapons (the Inferno Claws is an item the save holds) carry
+//! LandSandBoat's `item_weapon` numbers (`content/lsb/kept-weapons.tsv`:
+//! skill, damage, delay, hit count, weapon skill points, item level). A
+//! melee weapon joins the shared weapon catalog (`equipment::all_weapons`,
+//! [`weapon_catalog`]), so its damage and delay reach the swing
+//! (`physical::weapon_damage`, `weapon_timing::cycle`), its skill the
+//! swing's skill and the weapon skills ([`family`], `melee_skills::weapon`),
+//! its job and level the main-hand rule (`equipment::allowed`); a one-handed
+//! one may be held in Sub under Dual Wield (`dual_wield`), a two-handed one
+//! ([`two_handed`]) clears Sub. A bow or gun joins the ranged catalog
+//! (`ranged_gear::definition`, [`ranged_definition`]). A hand-to-hand
+//! weapon's delay is LandSandBoat's whole delay less the 480 of the bare
+//! hands (the engine adds them back, as for the Inferno Claws). The Storm
+//! Fife (a wind instrument with no LandSandBoat modifier) is held in the
+//! ranged slot and does nothing. A weapon's drawn slot shows its MId when
+//! the baked wardrobe holds that model and nothing otherwise
+//! (`asset_cache::original_outfit::kept_candidates` stays armour only, so
+//! no wardrobe grows). The weapon skills the Vigil weapons add
+//! (ADDS_WEAPONSKILL) are not given by wearing them.
 use crate::{
+    equipment::Weapon,
     inventory::{Bag, Item},
     jobs::Career,
     loadout::{Armor, Slot},
+    melee_skills::Skill,
+    ranged_gear::{Gear, Kind},
 };
 use std::sync::OnceLock;
 
 pub const SOURCE: &str = include_str!("../content/lsb/kept-gear.tsv");
+pub const WEAPON_SOURCE: &str = include_str!("../content/lsb/kept-weapons.tsv");
+
+/// What a kept weapon is used as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Use {
+    Melee(Skill),
+    Ranged(Kind),
+    /// A string or wind instrument (LandSandBoat skills 41 and 42).
+    Instrument,
+}
+
+/// One kept weapon's LandSandBoat `item_weapon` numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WeaponRow {
+    pub item: Item,
+    pub name: &'static str,
+    pub kind: Use,
+    /// LandSandBoat's skill and subskill numbers.
+    pub skill: u8,
+    pub subskill: u8,
+    pub damage_type: u8,
+    /// Hits per swing (every kept weapon: 1).
+    pub hit: u8,
+    /// LandSandBoat's delay (a hand-to-hand weapon's holds the 480 of the
+    /// bare hands).
+    pub delay: u16,
+    pub damage: u16,
+    /// The weapon skill points Unlocking a Myth asks (0: none).
+    pub wsp: u16,
+    pub ilevel: u8,
+}
+
+fn melee_skill(n: u8) -> Option<Skill> {
+    Some(match n {
+        1 => Skill::HandToHand,
+        2 => Skill::Dagger,
+        3 => Skill::Sword,
+        4 => Skill::GreatSword,
+        5 => Skill::Axe,
+        6 => Skill::GreatAxe,
+        7 => Skill::Scythe,
+        8 => Skill::Polearm,
+        9 => Skill::Katana,
+        10 => Skill::GreatKatana,
+        11 => Skill::Club,
+        12 => Skill::Staff,
+        _ => return None,
+    })
+}
+
+fn parse_weapons() -> Result<Vec<WeaponRow>, String> {
+    let mut lines = WEAPON_SOURCE
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty());
+    if lines.next()
+        != Some("id\tname\tskill\tsubskill\tdamage_type\thit\tdelay\tdamage\twsp\tilevel")
+    {
+        return Err("Invalid kept weapon header".into());
+    }
+    let mut out: Vec<WeaponRow> = Vec::new();
+    for line in lines {
+        let f: Vec<&'static str> = line.split('\t').collect();
+        if f.len() != 10 {
+            return Err("Invalid kept weapon row".into());
+        }
+        let n = |i: usize| {
+            f[i].parse::<u16>()
+                .map_err(|_| format!("Invalid kept weapon number: {line}"))
+        };
+        let (skill, subskill) = (n(2)? as u8, n(3)? as u8);
+        let kind = match (skill, subskill) {
+            (25, 0) => Use::Ranged(Kind::Bow),
+            (26, 0) => Use::Ranged(Kind::Crossbow),
+            (26, 1) => Use::Ranged(Kind::Gun),
+            (41 | 42, 0) => Use::Instrument,
+            (s, 0) => Use::Melee(
+                melee_skill(s).ok_or_else(|| format!("Unknown kept weapon skill: {line}"))?,
+            ),
+            _ => return Err(format!("Unknown kept weapon skill: {line}")),
+        };
+        let row = WeaponRow {
+            item: Item::decode(u32::from(n(0)?))?,
+            name: f[1],
+            kind,
+            skill,
+            subskill,
+            damage_type: n(4)? as u8,
+            hit: n(5)? as u8,
+            delay: n(6)?,
+            damage: n(7)?,
+            wsp: n(8)?,
+            ilevel: n(9)? as u8,
+        };
+        // One hit a swing (no kept weapon strikes more); a hand-to-hand
+        // delay holds the bare hands' 480.
+        if !row.item.kept_beside()
+            || row.hit != 1
+            || row.delay == 0
+            || row.kind != Use::Instrument && row.damage == 0
+            || row.kind == Use::Melee(Skill::HandToHand)
+                && row.delay <= crate::campaign_timing::BASE_HAND_TO_HAND_DELAY
+            || out.iter().any(|r| r.item == row.item)
+        {
+            return Err(format!("Invalid kept weapon row {}", row.name));
+        }
+        out.push(row);
+    }
+    Ok(out)
+}
+
+/// Every kept weapon's numbers.
+pub fn weapons() -> &'static [WeaponRow] {
+    static DATA: OnceLock<Vec<WeaponRow>> = OnceLock::new();
+    DATA.get_or_init(|| parse_weapons().expect("bundled kept weapon table"))
+}
+pub fn weapon(item: Item) -> Option<&'static WeaponRow> {
+    weapons().iter().find(|w| w.item == item)
+}
+/// A kept melee weapon's skill.
+pub fn family(item: Item) -> Option<Skill> {
+    match weapon(item)?.kind {
+        Use::Melee(skill) => Some(skill),
+        _ => None,
+    }
+}
+/// A kept two-handed melee weapon (LandSandBoat: the main slot only).
+pub fn two_handed(item: Item) -> bool {
+    family(item).is_some_and(two_handed_skill)
+}
+fn two_handed_skill(skill: Skill) -> bool {
+    matches!(
+        skill,
+        Skill::HandToHand
+            | Skill::GreatSword
+            | Skill::GreatAxe
+            | Skill::Scythe
+            | Skill::Polearm
+            | Skill::GreatKatana
+            | Skill::Staff
+    )
+}
+/// The kept melee weapons as the shared weapon catalog holds them.
+pub fn weapon_catalog() -> &'static [Weapon] {
+    static DATA: OnceLock<Vec<Weapon>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        rows()
+            .iter()
+            .filter_map(|r| {
+                let w = weapon(r.item)?;
+                let Use::Melee(skill) = w.kind else {
+                    return None;
+                };
+                Some(Weapon {
+                    item: r.item,
+                    level: r.level,
+                    jobs: r.jobs,
+                    damage: w.damage,
+                    client_delay: if skill == Skill::HandToHand {
+                        w.delay - crate::campaign_timing::BASE_HAND_TO_HAND_DELAY
+                    } else {
+                        w.delay
+                    },
+                })
+            })
+            .collect()
+    })
+}
+/// The kept bows and guns as the ranged catalog holds them.
+pub fn ranged_catalog() -> &'static [Gear] {
+    static DATA: OnceLock<Vec<Gear>> = OnceLock::new();
+    DATA.get_or_init(|| {
+        rows()
+            .iter()
+            .filter_map(|r| {
+                let w = weapon(r.item)?;
+                let Use::Ranged(kind) = w.kind else {
+                    return None;
+                };
+                Some(Gear {
+                    item: r.item,
+                    level: r.level,
+                    jobs: r.jobs,
+                    damage: w.damage,
+                    delay: w.delay,
+                    stack: 1,
+                    kind,
+                    buy: 0,
+                })
+            })
+            .collect()
+    })
+}
+pub fn ranged_definition(item: Item) -> Option<&'static Gear> {
+    ranged_catalog().iter().find(|g| g.item == item)
+}
 
 #[derive(Clone, Debug)]
 pub struct Row {
@@ -145,12 +365,22 @@ fn parse() -> Result<Vec<Row>, String> {
             other: f[17],
             bonus: parse_bonus(f[17])?,
         };
-        // re848: ammunition (the Fullmetal Bullet) may be kept gear; the
-        // weapon slots (main, sub, ranged) may not.
+        // re848: ammunition (the Fullmetal Bullet) may be kept gear. The
+        // weapon slots (main, sub, ranged) hold a kept weapon only, as its
+        // use asks: a melee weapon the main hand (and Sub when one-handed),
+        // a bow, gun or instrument the ranged slot.
+        let main = 1 << Slot::Main as u8;
+        let weapon_slots = match weapon(row.item).map(|w| w.kind) {
+            None => 0,
+            Some(Use::Melee(skill)) if two_handed_skill(skill) => main,
+            Some(Use::Melee(_)) => main | 1 << Slot::Sub as u8,
+            Some(Use::Ranged(_) | Use::Instrument) => 1 << Slot::Range as u8,
+        };
         if !row.item.kept_beside()
             || !(1..=99).contains(&row.level)
             || row.slots == 0
-            || row.slots & 0b0111 != 0
+            || row.slots & 0b0111 != weapon_slots
+            || weapon_slots != 0 && row.slots != weapon_slots
             || row.slots & (1 << Slot::Ammo as u8) != 0 && row.slots != 1 << Slot::Ammo as u8
             || row.jobs & !0x7f_fffe != 0
             || out.iter().any(|r| r.item == row.item)
@@ -172,11 +402,14 @@ pub fn row(item: Item) -> Option<&'static Row> {
 pub fn is_gear(item: Item) -> bool {
     row(item).is_some()
 }
+/// The kept armour, accessories, ammunition and instrument (not a melee
+/// weapon, bow or gun) as the shared loadout catalog holds them.
 pub(crate) fn armor_catalog() -> &'static [Armor] {
     static DATA: OnceLock<Vec<Armor>> = OnceLock::new();
     DATA.get_or_init(|| {
         rows()
             .iter()
+            .filter(|r| weapon(r.item).is_none_or(|w| w.kind == Use::Instrument))
             .map(|r| Armor {
                 item: r.item,
                 revision: 1,
@@ -232,8 +465,10 @@ mod tests {
 
     #[test]
     fn the_table_holds_the_kept_reward_gear_with_lsb_stats() {
-        // Twelve story rewards and the Assault shops' 40 pieces.
-        assert_eq!(rows().len(), 52);
+        // Twelve story rewards, the Assault shops' 40 pieces and 15
+        // weapons, and 19 Vigil weapons.
+        assert_eq!(rows().len(), 86);
+        assert_eq!(weapons().len(), 34);
         let shoes = row(Item::SprintersShoes).unwrap();
         assert_eq!(
             (shoes.level, shoes.slots, shoes.model, shoes.defense),
@@ -290,18 +525,35 @@ mod tests {
         assert_eq!(row(Item::YigitTurban).unwrap().bonus.enmity, -5);
         assert_eq!(row(Item::StoicEarring).unwrap().hp, 20);
         for r in rows() {
-            if r.item.kept_beside()
-                && crate::assault::tables()
-                    .shop
-                    .iter()
-                    .any(|w| w.item == r.item as u16)
-            {
+            let assault = crate::assault::tables()
+                .shop
+                .iter()
+                .any(|w| w.item == r.item as u16);
+            let vigil = (1..=20).any(|job| crate::nyzul::weapon(job) == Some(r.item as u16));
+            if assault || vigil {
                 assert!(r.jobs != 0 && r.jobs & !0x7f_fffe == 0, "{}", r.name);
-                assert_eq!(r.model, 0, "{}", r.name);
+                // The armour is not drawn; a weapon carries its MId.
+                assert_eq!(r.model == 0, weapon(r.item).is_none(), "{}", r.name);
             } else {
                 assert_eq!(r.jobs, 0x7f_fffe, "{}", r.name);
             }
-            assert!(crate::loadout::definition(r.item).is_some());
+            assert_eq!(
+                weapon(r.item).is_some(),
+                r.slots & 0b0111 != 0,
+                "{}",
+                r.name
+            );
+            match weapon(r.item).map(|w| w.kind) {
+                Some(Use::Melee(_)) => {
+                    assert!(crate::equipment::definition(r.item).is_some());
+                    assert!(crate::loadout::definition(r.item).is_none());
+                }
+                Some(Use::Ranged(_)) => {
+                    assert!(crate::ranged_gear::definition(r.item).is_some());
+                    assert!(crate::loadout::definition(r.item).is_none());
+                }
+                _ => assert!(crate::loadout::definition(r.item).is_some()),
+            }
             for slot in Slot::ALL {
                 assert_eq!(
                     crate::loadout::supports_slot(slot, r.item),
@@ -357,5 +609,250 @@ mod tests {
             crate::equipment_mods::scale_enmity(1000, Bag::default()),
             1000
         );
+    }
+
+    /// The kept weapons carry LandSandBoat's `item_weapon` numbers into
+    /// the shared catalogs: skill, damage, delay (a hand-to-hand weapon's
+    /// less the bare hands' 480), the slots it takes.
+    #[test]
+    fn the_kept_weapons_hold_lsb_weapon_numbers() {
+        let axe = weapon(Item::SturdyAxe).unwrap();
+        assert_eq!(
+            (axe.kind, axe.damage, axe.delay, axe.hit, axe.wsp),
+            (Use::Melee(Skill::GreatAxe), 87, 504, 1, 250)
+        );
+        let w = crate::equipment::definition(Item::SturdyAxe).unwrap();
+        assert_eq!(
+            (w.level, w.jobs, w.damage, w.client_delay),
+            (75, 1 << 1, 87, 504)
+        );
+        assert!(two_handed(Item::SturdyAxe));
+        assert!(crate::loadout::two_handed(Some(Item::SturdyAxe)));
+        // Hand-to-hand: 576 = 480 + 96.
+        let fists = crate::equipment::definition(Item::BurningFists).unwrap();
+        assert_eq!((fists.damage, fists.client_delay), (16, 96));
+        assert!(crate::midgame::is_hand_to_hand(Item::BurningFists));
+        assert_eq!(
+            crate::midgame::hand_bonus(Item::PahluwanPatas).map(|w| w.client_delay),
+            Some(96)
+        );
+        // One-handed: Sub under Dual Wield.
+        assert!(!two_handed(Item::SasukeKatana));
+        assert!(crate::dual_wield::offhand_weapon(Item::SasukeKatana));
+        assert!(!crate::dual_wield::offhand_weapon(Item::Hotarumaru));
+        assert!(crate::midgame::staff(Item::ElderStaff));
+        assert!(crate::midgame::club(Item::YigitBulawa));
+        assert!(crate::midgame::dagger(Item::Khanjar));
+        // A gun, a bow and the Storm Fife in the ranged slot.
+        let gun = crate::ranged_gear::definition(Item::ImperialGun).unwrap();
+        assert_eq!((gun.kind, gun.damage, gun.delay), (Kind::Gun, 40, 600));
+        let bow = crate::ranged_gear::definition(Item::ImperialKaman).unwrap();
+        assert_eq!((bow.kind, bow.damage, bow.delay), (Kind::Bow, 38, 360));
+        assert_eq!(
+            crate::ranged_gear::definition(Item::Quicksilver).map(|g| g.kind),
+            Some(Kind::Gun)
+        );
+        assert_eq!(weapon(Item::StormFife).unwrap().kind, Use::Instrument);
+        assert!(crate::ranged_gear::definition(Item::StormFife).is_none());
+        assert!(crate::loadout::supports_slot(Slot::Range, Item::StormFife));
+        assert!(!crate::loadout::supports_slot(Slot::Main, Item::StormFife));
+        // Every Vigil weapon but the Inferno Claws (a saved item) is kept.
+        for job in 1..=20 {
+            let id = crate::nyzul::weapon(job).unwrap();
+            let item = Item::decode(u32::from(id)).unwrap();
+            assert_eq!(item.kept_beside(), item != Item::InfernoClaws, "{item:?}");
+            assert!(
+                crate::equipment::definition(item).is_some()
+                    || crate::ranged_gear::definition(item).is_some(),
+                "{item:?}"
+            );
+        }
+        // Not in the wardrobe scope (their own MId, as the armour).
+        let rows = crate::wardrobe::requirements().unwrap();
+        assert!(!rows.iter().any(|r| is_gear(r.item)));
+    }
+
+    fn armed(job: crate::jobs::Job, level: u8, item: Item) -> (Career, Bag, bool) {
+        let c = crate::post75_traits::career_at(job, level);
+        let mut bag = Bag::default();
+        bag.enable_loadout(c, crate::journey::Journey::Available)
+            .unwrap();
+        assert!(bag.add(item, 1));
+        let ok = bag.equip_slot(Slot::Main, Some(item), c);
+        (c, bag, ok)
+    }
+
+    /// A kept weapon in the main hand: its damage, delay and skill make
+    /// the swing; its job and level gate it; a two-handed one clears Sub.
+    #[test]
+    fn a_kept_weapon_swings_with_its_damage_delay_and_skill() {
+        use crate::jobs::Job;
+        let (c, bag, ok) = armed(Job::Warrior, 75, Item::SturdyAxe);
+        assert!(ok);
+        assert_eq!(bag.weapon, Some(Item::SturdyAxe));
+        bag.validate(crate::journey::Journey::Available).unwrap();
+        bag.loadout.validate(bag, c).unwrap();
+        assert_eq!(crate::melee_skills::weapon(bag), Skill::GreatAxe);
+        assert_eq!(
+            crate::physical::weapon_damage(bag, 200),
+            (87, 87 / 9, false)
+        );
+        assert_eq!(crate::weapon_timing::cycle(c, bag), 504);
+        assert_eq!(crate::campaign_timing::hands(c, bag), 1);
+        // A shield cannot join a two-handed weapon.
+        let mut shielded = bag;
+        assert!(shielded.add(Item::LauanShield, 1));
+        assert!(!shielded.equip_slot(Slot::Sub, Some(Item::LauanShield), c));
+        // The Imperial Bhuj (WAR, DRK, BST ... level 71) the same way.
+        let (c, bag, ok) = armed(Job::Warrior, 75, Item::ImperialBhuj);
+        assert!(ok);
+        assert_eq!(crate::physical::weapon_damage(bag, 200).0, 93);
+        assert_eq!(crate::weapon_timing::cycle(c, bag), 504);
+        // Below its level, or another job: refused.
+        assert!(!armed(Job::Warrior, 74, Item::SturdyAxe).2);
+        assert!(!armed(Job::Monk, 75, Item::SturdyAxe).2);
+        assert!(!armed(Job::Warrior, 70, Item::ImperialBhuj).2);
+        // Hand-to-hand: the Burning Fists add their 16 to the bare hands'
+        // damage and their 96 to the 480 delay (less Martial Arts).
+        let (c, bag, ok) = armed(Job::Monk, 75, Item::BurningFists);
+        assert!(ok);
+        assert_eq!(crate::melee_skills::weapon(bag), Skill::HandToHand);
+        assert_eq!(
+            crate::physical::weapon_damage(bag, 200).0,
+            3 + 200 * 11 / 100 + 16
+        );
+        assert_eq!(
+            crate::weapon_timing::cycle(c, bag),
+            480 + 96 - crate::campaign_timing::martial_arts_delay_reduction(c)
+        );
+        assert_eq!(crate::campaign_timing::hands(c, bag), 2);
+    }
+
+    /// A save holds the empty hand (the weapon rides beside it): the bag's
+    /// split leaves the main hand empty, and a round whose swing of the
+    /// weapon is pending is saved as the empty hand allows it.
+    #[test]
+    fn a_saved_round_fits_the_empty_hand_a_kept_weapon_leaves() {
+        use crate::jobs::Job;
+        let (c, bag, ok) = armed(Job::Warrior, 75, Item::SturdyAxe);
+        assert!(ok);
+        assert_eq!(bag.beside_weapon(), Some(Item::SturdyAxe));
+        let (empty, kept) = bag.split_beside();
+        assert_eq!(empty.weapon, None);
+        assert!(kept.iter().any(|k| k.1 == Item::SturdyAxe));
+        // `.extras` puts it back in hand (its main weapon entry): into the
+        // empty hand of a bag holding it, for a career that may wield it.
+        let journey = crate::journey::Journey::Available;
+        let mut back = empty;
+        back.merge_beside(&kept, journey);
+        let mut low = back;
+        assert!(!low.restore_beside_weapon(
+            Item::SturdyAxe,
+            crate::post75_traits::career_at(Job::Warrior, 74),
+            journey
+        ));
+        assert_eq!(low.weapon, None);
+        // Not held: nothing.
+        let mut without = empty;
+        assert!(!without.restore_beside_weapon(Item::SturdyAxe, c, journey));
+        assert!(back.restore_beside_weapon(Item::SturdyAxe, c, journey));
+        assert_eq!(back, bag);
+        assert!(!back.restore_beside_weapon(Item::SturdyAxe, c, journey));
+        let rules = crate::progression::Progress::default();
+        let damage = |b| crate::job_content::strike_damage(c, b, rules, crate::roles::Role::Medic);
+        let mut round =
+            crate::practice::Round::for_career(crate::practice::Opponent::Area(0x01064007), 1, c)
+                .unwrap();
+        let cycle = crate::weapon_timing::cycle(c, bag);
+        assert!(round.attack_with_hands(damage(bag).unwrap(), cycle, 1));
+        crate::weapon_timing::validate(&round, c, bag).unwrap();
+        round.validate_loadout(damage(bag).unwrap()).unwrap();
+        // As played, the round does not fit the empty hand ...
+        assert!(crate::weapon_timing::validate(&round, c, empty).is_err());
+        // ... as saved, it does.
+        let saved = round.without_kept_weapon();
+        assert_eq!((saved.player_swing, saved.cycle_ticks), (None, 60));
+        crate::weapon_timing::validate(&saved, c, empty).unwrap();
+        saved.validate_career(c).unwrap();
+        saved.validate_loadout(damage(empty).unwrap()).unwrap();
+        let bytes = crate::practice::Round::encode_saved(Some(saved));
+        assert!(crate::practice::Round::decode_saved_with_definition(
+            &bytes,
+            100,
+            true,
+            true,
+            true,
+            saved.enemy_reference()
+        )
+        .is_ok());
+    }
+
+    /// A one-handed kept weapon goes into Sub under Dual Wield; the pair's
+    /// delays sum less the trait.
+    #[test]
+    fn a_one_handed_kept_weapon_is_held_in_sub_under_dual_wield() {
+        use crate::jobs::Job;
+        let (c, mut bag, ok) = armed(Job::Ninja, 75, Item::SasukeKatana);
+        assert!(ok);
+        assert_eq!(crate::melee_skills::weapon(bag), Skill::Katana);
+        assert!(bag.add(Item::Sayosamonji, 1));
+        assert!(bag.equip_slot(Slot::Sub, Some(Item::Sayosamonji), c));
+        bag.loadout.validate(bag, c).unwrap();
+        assert_eq!(
+            crate::dual_wield::paired(c, bag),
+            Some((Item::SasukeKatana, Item::Sayosamonji))
+        );
+        let reduction = crate::dual_wield::reduction(c);
+        assert_eq!(
+            crate::dual_wield::cycle(c, bag),
+            Some(((227u32 + 227) * u32::from(100 - reduction) / 100).clamp(
+                u32::from(crate::dual_wield::MIN_CYCLE),
+                u32::from(crate::dual_wield::MAX_CYCLE)
+            ) as u16)
+        );
+        // A two-handed main clears Sub.
+        assert!(bag.add(Item::Hotarumaru, 1));
+        assert!(!bag.equip_slot(Slot::Sub, Some(Item::Hotarumaru), c));
+    }
+
+    /// The kept gun goes into the ranged slot for its jobs and level.
+    #[test]
+    fn a_kept_ranged_weapon_takes_the_ranged_slot() {
+        use crate::jobs::Job;
+        let c = crate::post75_traits::career_at(Job::Ranger, 75);
+        let mut bag = Bag::default();
+        bag.enable_loadout(c, crate::journey::Journey::Available)
+            .unwrap();
+        assert!(bag.add(Item::ImperialGun, 1));
+        assert!(bag.equip_slot(Slot::Range, Some(Item::ImperialGun), c));
+        bag.loadout.validate(bag, c).unwrap();
+        // It fires a bullet: its damage and delay in the shot.
+        let bullet = crate::ranged_gear::catalog()
+            .unwrap()
+            .iter()
+            .find(|g| g.kind == Kind::Bullet)
+            .unwrap();
+        let shot = crate::ranged_gear::shot_definition(Some(Item::ImperialGun), Some(bullet.item))
+            .unwrap();
+        assert_eq!(
+            (shot.skill, shot.damage, shot.launcher_delay),
+            (Skill::Marksmanship, 40 + bullet.damage, 600)
+        );
+        // Below its level: refused.
+        let low = crate::post75_traits::career_at(Job::Ranger, 70);
+        let mut b = Bag::default();
+        b.enable_loadout(low, crate::journey::Journey::Available)
+            .unwrap();
+        assert!(b.add(Item::ImperialGun, 1));
+        assert!(!b.equip_slot(Slot::Range, Some(Item::ImperialGun), low));
+        assert!(bag.add(Item::StormFife, 1));
+        // The fife is a Bard's.
+        assert!(!bag.equip_slot(Slot::Range, Some(Item::StormFife), c));
+        let bard = crate::post75_traits::career_at(Job::Bard, 75);
+        let mut bag = Bag::default();
+        bag.enable_loadout(bard, crate::journey::Journey::Available)
+            .unwrap();
+        assert!(bag.add(Item::StormFife, 1));
+        assert!(bag.equip_slot(Slot::Range, Some(Item::StormFife), bard));
     }
 }

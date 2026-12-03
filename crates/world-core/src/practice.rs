@@ -603,6 +603,18 @@ impl Round {
     pub fn requires_resource_rules(&self) -> bool {
         NOTICES[26..31].contains(&self.notice) || NOTICES[37..39].contains(&self.notice)
     }
+    /// The round as a save holds it while a kept main weapon is held: the
+    /// main file keeps the empty hand (`inventory::Bag::split_beside`), so
+    /// no swing of the weapon is pending and the recovery is the empty
+    /// hand's least (60 ticks). ENGINE-AUTHORED: after Continue the next
+    /// swing comes within a second and takes the weapon's own cycle again.
+    pub fn without_kept_weapon(self) -> Self {
+        let mut r = self;
+        r.player_swing = None;
+        r.cycle_ticks = 60;
+        r.cooldown = r.cooldown.min(60);
+        r
+    }
     pub fn validate_loadout(&self, damage: u16) -> Result<(), String> {
         self.validate_loadout_for_cap(damage, 100)
     }

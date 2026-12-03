@@ -214,6 +214,7 @@ pub fn definition(item: Item) -> Option<&'static Gear> {
         .or_else(|| crate::ranger_rewards::ranged_definition(item))
         .or_else(|| crate::corsair_gear::ranged_definition(item))
         .or_else(|| crate::dancer_gear::ranged_definition(item))
+        .or_else(|| crate::kept_gear::ranged_definition(item))
 }
 pub fn owned(bag: Bag, storage: Storage) -> bool {
     bag.stacks

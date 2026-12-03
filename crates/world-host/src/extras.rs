@@ -120,6 +120,19 @@
 //!   indices, never applies it; this build applies it last, onto exactly
 //!   the record the other entries left, and only when valid. Format and
 //!   version unchanged;
+//! - after every dusk entry, a *main weapon entry* per record whose main
+//!   hand holds a kept weapon (`world_core::kept_gear`: the Assault and
+//!   Vigil weapons; [`weapon`]): index [`WEAPON`] (0xF000) + the record's
+//!   index, presence 16 only, story bytes holding the weapon's item id
+//!   (u32) in bytes 0-3, the rest zero. The main file's weapon field holds
+//!   the empty hand (the record's equipped kept items refuse the main
+//!   slot, which the builds before it check) and the weapon's stack rides
+//!   in the record's own entry. Every earlier reader decodes the entry
+//!   (presence and size are version 2's, indices still increase) and,
+//!   taking only its own ranges' indices, never applies it; this build
+//!   applies it last, into the hand of exactly the bag the other entries
+//!   left, when the bag holds the weapon, the hand is empty and the career
+//!   may wield it. Format and version unchanged;
 //! - a fingerprint (u64) of everything before it.
 //!
 //! Written atomically with the other sidecars before the main file, removed
@@ -201,6 +214,34 @@ pub const NATION: usize = 0xd000;
 /// The index offset of a record's dusk entry (after the nation entries; no
 /// save or journal holds `DUSK - NATION` records).
 pub const DUSK: usize = 0xe000;
+/// The index offset of a record's main weapon entry (after the dusk
+/// entries; no save or journal holds `WEAPON - DUSK` records).
+pub const WEAPON: usize = 0xf000;
+
+/// A record's main weapon entry bytes (the kept weapon in its main hand,
+/// its item id in bytes 0-3; the rest zero), `None` when the main hand
+/// holds none.
+pub fn weapon(record: &Snapshot) -> Option<[u8; STORY_SIZE]> {
+    let item = record.inventory.beside_weapon()?;
+    let mut s = [0; STORY_SIZE];
+    s[..4].copy_from_slice(&(item as u32).to_le_bytes());
+    Some(s)
+}
+
+/// The kept weapon a main weapon entry names, back in the main hand when
+/// the bag holds it, the hand is empty and the career may wield it.
+fn apply_weapon(record: &mut Snapshot, s: [u8; STORY_SIZE]) {
+    if s[4..].iter().any(|b| *b != 0) {
+        return;
+    }
+    let Ok(item) = Item::decode(u32::from_le_bytes(s[..4].try_into().unwrap())) else {
+        return;
+    };
+    let mut bag = record.inventory;
+    if bag.restore_beside_weapon(item, record.career, record.journey) {
+        record.data_mut().inventory = bag;
+    }
+}
 
 /// A record's dusk entry bytes (the WotG story past Darkness Descends at
 /// status 0 in bytes 0-3, the SoA story past 3-6-3 at status 0 in bytes
@@ -509,6 +550,19 @@ pub fn encode<'a>(main: &[u8], records: impl Iterator<Item = &'a Snapshot>) -> O
         body.extend_from_slice(&t);
         count = count.checked_add(1)?;
     }
+    // The main weapon entries, after every dusk entry.
+    if records.len() >= WEAPON - DUSK {
+        return None;
+    }
+    for (index, record) in records.iter().copied().enumerate() {
+        let Some(t) = weapon(record) else {
+            continue;
+        };
+        body.extend_from_slice(&u16::try_from(WEAPON + index).ok()?.to_le_bytes());
+        body.push(STORY);
+        body.extend_from_slice(&t);
+        count = count.checked_add(1)?;
+    }
     if count == 0 {
         return None;
     }
@@ -708,6 +762,9 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
         beyond.into_iter().partition(|k| k.index < NATION);
     // And the dusk entries (after the nation entries).
     let (nation, dusk): (Vec<Kept>, Vec<Kept>) = nation.into_iter().partition(|k| k.index < DUSK);
+    // And the main weapon entries (after the dusk entries).
+    let (dusk, weapons): (Vec<Kept>, Vec<Kept>) = dusk.into_iter().partition(|k| k.index < WEAPON);
+    let mut weapons = weapons.into_iter().peekable();
     let mut dusk = dusk.into_iter().peekable();
     let mut kept = kept.into_iter().peekable();
     let mut later = later.into_iter().peekable();
@@ -721,6 +778,9 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
             .and_then(|k| k.story);
         let dusks = dusk
             .next_if(|k| k.index == DUSK + index)
+            .and_then(|k| k.story);
+        let held = weapons
+            .next_if(|k| k.index == WEAPON + index)
             .and_then(|k| k.story);
         apply_record(
             record,
@@ -737,9 +797,14 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
             let wotg = record.wotg.with_nation_story(n, &keys);
             record.data_mut().wotg = wotg;
         }
-        // The dusk entry last of all.
+        // The dusk entry after the nation entry.
         if let Some(d) = dusks {
             apply_dusk(record, d);
+        }
+        // The main weapon entry last of all, into the hand of the bag the
+        // record's own entry filled.
+        if let Some(w) = held {
+            apply_weapon(record, w);
         }
     }
 }

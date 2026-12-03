@@ -8491,6 +8491,7 @@ mod tests {
                 && world_core::family_weapons::definition(w.item).is_none()
                 && !world_core::gear_extensions::contains(w.item)
                 && world_core::blade_gear::definition(w.item).is_none()
+                && !world_core::kept_gear::is_gear(w.item)
         }) {
             saved.inventory.add(weapon.item, 1);
         }

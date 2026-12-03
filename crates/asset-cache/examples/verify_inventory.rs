@@ -141,6 +141,7 @@ fn main() -> Result<(), String> {
             && !world_core::puppetmaster_stringing::is_weapon(w.item)
             && !world_core::progression_gear::contains(w.item)
             && world_core::family_weapons::definition(w.item).is_none()
+            && !world_core::kept_gear::is_gear(w.item)
     }) {
         if cp.inventory.count(weapon.item) == 0 && !cp.inventory.add(weapon.item, 1) {
             return Err("Expanded weapon fixture overflow".into());

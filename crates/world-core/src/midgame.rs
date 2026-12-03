@@ -83,6 +83,7 @@ pub fn is_hand_to_hand(item: Item) -> bool {
     ) || crate::progression_weapons::family(item) == Some(crate::melee_skills::Skill::HandToHand)
         || crate::artifact_chains::is_hand_to_hand(item)
         || crate::gear_extensions::family(item) == Some(crate::melee_skills::Skill::HandToHand)
+        || crate::kept_gear::family(item) == Some(crate::melee_skills::Skill::HandToHand)
 }
 /// Raw family1 is supported only by the description-cross-checked additions.
 pub fn hand_bonus(item: Item) -> Option<&'static Weapon> {
@@ -96,11 +97,13 @@ pub fn staff(item: Item) -> bool {
         Item::KukulcanStaff | Item::OnionStaff | Item::AshStaff | Item::ElmStaff | Item::OakPole
     ) || crate::progression_weapons::family(item) == Some(crate::melee_skills::Skill::Staff)
         || crate::gear_extensions::family(item) == Some(crate::melee_skills::Skill::Staff)
+        || crate::kept_gear::family(item) == Some(crate::melee_skills::Skill::Staff)
 }
 pub fn club(item: Item) -> bool {
     matches!(item, Item::OnionRod | Item::ChestnutClub | Item::MythrilRod)
         || crate::progression_weapons::family(item) == Some(crate::melee_skills::Skill::Club)
         || crate::gear_extensions::family(item) == Some(crate::melee_skills::Skill::Club)
+        || crate::kept_gear::family(item) == Some(crate::melee_skills::Skill::Club)
 }
 pub fn dagger(item: Item) -> bool {
     matches!(
@@ -108,6 +111,7 @@ pub fn dagger(item: Item) -> bool {
         Item::OnionDagger | Item::BronzeKnife | Item::MythrilDagger | Item::MythrilKnife
     ) || crate::progression_weapons::family(item) == Some(crate::melee_skills::Skill::Dagger)
         || crate::gear_extensions::family(item) == Some(crate::melee_skills::Skill::Dagger)
+        || crate::kept_gear::family(item) == Some(crate::melee_skills::Skill::Dagger)
 }
 pub const FIELD_ENEMIES: [u32; 18] = [
     0x010690bc, 0x010690c5, 0x010690cf, 0x010690e1, 0x0107e013, 0x0107e014, 0x0107e015, 0x0107e016,

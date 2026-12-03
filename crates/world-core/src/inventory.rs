@@ -1131,6 +1131,43 @@ pub enum Item {
     YigitTurban = 16064,
     AmirDirs = 15604,
     PahluwanKhazagand = 14530,
+    /// The Assault point shops' weapons and Nyzul Isle's Vigil weapons
+    /// (`crate::assault`, `crate::nyzul`, `kept_gear`; LandSandBoat's
+    /// `item_basic` ids), kept beside the save as re846's.
+    YigitBulawa = 18408,
+    ImperialBhuj = 18485,
+    PahluwanPatas = 18365,
+    StormTulwar = 17715,
+    ImperialNeza = 18113,
+    StormTabar = 17951,
+    ImperialPole = 18583,
+    Doombringer = 18388,
+    Sayosamonji = 18417,
+    Khanjar = 18025,
+    Hotarumaru = 18435,
+    ImperialGun = 18686,
+    ImperialKaman = 18685,
+    StormZaghnal = 18065,
+    StormFife = 17851,
+    SturdyAxe = 18492,
+    BurningFists = 18753,
+    Werebuster = 18851,
+    MagesStaff = 18589,
+    VorpalSword = 17742,
+    Swordbreaker = 18003,
+    BraveBlade = 17744,
+    DeathSickle = 18944,
+    DoubleAxe = 17956,
+    DancingDagger = 18034,
+    KillerBow = 18719,
+    Windslicer = 18443,
+    SasukeKatana = 18426,
+    RadiantLance = 18120,
+    ScepterStaff = 18590,
+    Wightslayer = 17743,
+    Quicksilver = 18720,
+    MainGauche = 19102,
+    ElderStaff = 18592,
     /// re906: the Bastok route's, Beans Ahoy's and WotG mission 31's
     /// rewards (LandSandBoat's `item_basic` ids, every stack 1, RARE).
     RepublicanSilverMedal = 16276,
@@ -2103,7 +2140,7 @@ impl Item {
     /// re846: items the builds before re846 refuse in a bag (v117/v118
     /// check every inventory id). They are held in play and kept beside a
     /// save or journal (`world_host::extras`), never in it.
-    pub const BESIDE: [Item; 82] = [
+    pub const BESIDE: [Item; 116] = [
         Item::Elixir,
         Item::FullmetalBullet,
         Item::AdamanIngot,
@@ -2188,6 +2225,41 @@ impl Item {
         Item::YigitTurban,
         Item::AmirDirs,
         Item::PahluwanKhazagand,
+        // The Assault and Vigil weapons.
+        Item::YigitBulawa,
+        Item::ImperialBhuj,
+        Item::PahluwanPatas,
+        Item::StormTulwar,
+        Item::ImperialNeza,
+        Item::StormTabar,
+        Item::ImperialPole,
+        Item::Doombringer,
+        Item::Sayosamonji,
+        Item::Khanjar,
+        Item::Hotarumaru,
+        Item::ImperialGun,
+        Item::ImperialKaman,
+        Item::StormZaghnal,
+        Item::StormFife,
+        Item::SturdyAxe,
+        Item::BurningFists,
+        Item::Werebuster,
+        Item::MagesStaff,
+        Item::VorpalSword,
+        Item::Swordbreaker,
+        Item::BraveBlade,
+        Item::DeathSickle,
+        Item::DoubleAxe,
+        Item::DancingDagger,
+        Item::KillerBow,
+        Item::Windslicer,
+        Item::SasukeKatana,
+        Item::RadiantLance,
+        Item::ScepterStaff,
+        Item::Wightslayer,
+        Item::Quicksilver,
+        Item::MainGauche,
+        Item::ElderStaff,
     ];
     pub fn kept_beside(self) -> bool {
         Self::BESIDE.contains(&self)
@@ -3296,6 +3368,40 @@ impl Item {
             16064 => Ok(Self::YigitTurban),
             15604 => Ok(Self::AmirDirs),
             14530 => Ok(Self::PahluwanKhazagand),
+            18408 => Ok(Self::YigitBulawa),
+            18485 => Ok(Self::ImperialBhuj),
+            18365 => Ok(Self::PahluwanPatas),
+            17715 => Ok(Self::StormTulwar),
+            18113 => Ok(Self::ImperialNeza),
+            17951 => Ok(Self::StormTabar),
+            18583 => Ok(Self::ImperialPole),
+            18388 => Ok(Self::Doombringer),
+            18417 => Ok(Self::Sayosamonji),
+            18025 => Ok(Self::Khanjar),
+            18435 => Ok(Self::Hotarumaru),
+            18686 => Ok(Self::ImperialGun),
+            18685 => Ok(Self::ImperialKaman),
+            18065 => Ok(Self::StormZaghnal),
+            17851 => Ok(Self::StormFife),
+            18492 => Ok(Self::SturdyAxe),
+            18753 => Ok(Self::BurningFists),
+            18851 => Ok(Self::Werebuster),
+            18589 => Ok(Self::MagesStaff),
+            17742 => Ok(Self::VorpalSword),
+            18003 => Ok(Self::Swordbreaker),
+            17744 => Ok(Self::BraveBlade),
+            18944 => Ok(Self::DeathSickle),
+            17956 => Ok(Self::DoubleAxe),
+            18034 => Ok(Self::DancingDagger),
+            18719 => Ok(Self::KillerBow),
+            18443 => Ok(Self::Windslicer),
+            18426 => Ok(Self::SasukeKatana),
+            18120 => Ok(Self::RadiantLance),
+            18590 => Ok(Self::ScepterStaff),
+            17743 => Ok(Self::Wightslayer),
+            18720 => Ok(Self::Quicksilver),
+            19102 => Ok(Self::MainGauche),
+            18592 => Ok(Self::ElderStaff),
             16276 => Ok(Self::RepublicanSilverMedal),
             15929 => Ok(Self::GoblinBelt),
             5770 => Ok(Self::SuperReraiser),
@@ -4449,6 +4555,40 @@ impl Item {
             Self::YigitTurban => "Yigit Turban",
             Self::AmirDirs => "Amir Dirs",
             Self::PahluwanKhazagand => "Pln. Khazagand",
+            Self::YigitBulawa => "Yigit Bulawa",
+            Self::ImperialBhuj => "Imperial Bhuj",
+            Self::PahluwanPatas => "Pahluwan Patas",
+            Self::StormTulwar => "Storm Tulwar",
+            Self::ImperialNeza => "Imperial Neza",
+            Self::StormTabar => "Storm Tabar",
+            Self::ImperialPole => "Imperial Pole",
+            Self::Doombringer => "Doombringer",
+            Self::Sayosamonji => "Sayosamonji",
+            Self::Khanjar => "Khanjar",
+            Self::Hotarumaru => "Hotarumaru",
+            Self::ImperialGun => "Imperial Gun",
+            Self::ImperialKaman => "Imperial Kaman",
+            Self::StormZaghnal => "Storm Zaghnal",
+            Self::StormFife => "Storm Fife",
+            Self::SturdyAxe => "Sturdy Axe",
+            Self::BurningFists => "Burning Fists",
+            Self::Werebuster => "Werebuster",
+            Self::MagesStaff => "Mage's Staff",
+            Self::VorpalSword => "Vorpal Sword",
+            Self::Swordbreaker => "Swordbreaker",
+            Self::BraveBlade => "Brave Blade",
+            Self::DeathSickle => "Death Sickle",
+            Self::DoubleAxe => "Double Axe",
+            Self::DancingDagger => "Dancing Dagger",
+            Self::KillerBow => "Killer Bow",
+            Self::Windslicer => "Windslicer",
+            Self::SasukeKatana => "Sasuke Katana",
+            Self::RadiantLance => "Radiant Lance",
+            Self::ScepterStaff => "Scepter Staff",
+            Self::Wightslayer => "Wightslayer",
+            Self::Quicksilver => "Quicksilver",
+            Self::MainGauche => "Main Gauche",
+            Self::ElderStaff => "Elder Staff",
             Self::RepublicanSilverMedal => "Republican Silver Medal",
             Self::GoblinBelt => "Goblin Belt",
             Self::SuperReraiser => "Super Reraiser",
@@ -5162,7 +5302,8 @@ impl Bag {
     /// `(slot, item, count)`, slot order.
     /// re847: an equipped kept item leaves its equipment slot too (the
     /// equipment record is read by the older builds as well):
-    /// [`Self::beside_equipped`] lists them.
+    /// [`Self::beside_equipped`] lists them; a kept main weapon leaves the
+    /// main hand ([`Self::beside_weapon`]).
     pub fn split_beside(self) -> (Self, Vec<(u8, Item, u16)>) {
         let mut bag = self;
         let mut kept = Vec::new();
@@ -5177,7 +5318,33 @@ impl Bag {
                 bag.loadout.set(slot, None);
             }
         }
+        if bag.weapon.is_some_and(Item::kept_beside) {
+            bag.weapon = None;
+        }
         (bag, kept)
+    }
+    /// The kept weapon held in the main hand, if any.
+    pub fn beside_weapon(&self) -> Option<Item> {
+        self.weapon.filter(|i| i.kept_beside())
+    }
+    /// Put the kept weapon [`Self::beside_weapon`] named back in the main
+    /// hand: only when the bag holds it, the hand is empty, the career may
+    /// wield it and the bag stays valid. Returns whether it was.
+    pub fn restore_beside_weapon(
+        &mut self,
+        item: Item,
+        career: crate::jobs::Career,
+        journey: Journey,
+    ) -> bool {
+        let mut bag = *self;
+        if !item.kept_beside() || bag.weapon.is_some() || !bag.equip(Some(item), career) {
+            return false;
+        }
+        if bag.validate(journey).is_err() || bag.loadout.validate(bag, career).is_err() {
+            return false;
+        }
+        *self = bag;
+        true
     }
     /// re847: the equipment slots holding a kept item, `(slot, item)`.
     pub fn beside_equipped(&self) -> Vec<(crate::loadout::Slot, Item)> {

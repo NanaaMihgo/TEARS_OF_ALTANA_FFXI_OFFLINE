@@ -536,7 +536,46 @@ mod tests {
             );
             assault += 1;
         }
-        assert_eq!(assault, 40);
+        assert_eq!(assault, 55);
+        // The kept weapons (the Assault shops' 15, 19 Vigil weapons): each
+        // its own owned record with LandSandBoat's level, jobs, skill,
+        // damage and delay (the owned record keeps a hand-to-hand weapon's
+        // damage 3 above LandSandBoat's and its delay 240 below).
+        for w in world_core::kept_gear::weapons() {
+            let r = world_core::kept_gear::row(w.item).unwrap();
+            let e = items
+                .get(w.item as u32)
+                .unwrap_or_else(|| panic!("{:?}", w.item));
+            let h2h = w.kind
+                == world_core::kept_gear::Use::Melee(world_core::melee_skills::Skill::HandToHand);
+            let (damage, delay) = if h2h {
+                (w.damage + 3, w.delay - 240)
+            } else {
+                (w.damage, w.delay)
+            };
+            assert_eq!(
+                (
+                    e.owned,
+                    e.name.as_str(),
+                    e.level,
+                    e.jobs,
+                    e.skill,
+                    e.damage,
+                    e.delay
+                ),
+                (
+                    w.item as u32,
+                    w.item.label(),
+                    u16::from(r.level),
+                    r.jobs,
+                    w.skill,
+                    damage,
+                    delay
+                ),
+                "{:?}",
+                w.item
+            );
+        }
         let b = items.encode().unwrap();
         assert_eq!(Items::decode(&b).unwrap(), items);
     }

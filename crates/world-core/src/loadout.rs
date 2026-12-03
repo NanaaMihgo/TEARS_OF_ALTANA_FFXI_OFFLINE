@@ -356,6 +356,7 @@ pub fn two_handed(item: Option<Item>) -> bool {
             || crate::midgame::is_hand_to_hand(i)
             || crate::family_weapons::is_two_handed(i)
             || crate::blade_gear::two_handed(i)
+            || crate::kept_gear::two_handed(i)
             || matches!(i, Item::Magoroku | Item::Peregrine | Item::KukulcanStaff)
             || matches!(
                 crate::gear_extensions::family(i),

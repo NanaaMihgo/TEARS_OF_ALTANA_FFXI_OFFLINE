@@ -60,7 +60,10 @@ pub fn requirements() -> Result<Vec<Requirement>, String> {
     // re816: the Sowilo Claymore has no wardrobe row yet (a new row changes
     // the wardrobe identity the packaged avatar registry declares), so it
     // is not drawn; its stats and job gate still apply.
-    for w in equipment::all_weapons().filter(|w| w.item != crate::soa::SOWILO_CLAYMORE.item) {
+    // Nor do the kept Assault and Vigil weapons (`kept_gear`).
+    for w in equipment::all_weapons().filter(|w| {
+        w.item != crate::soa::SOWILO_CLAYMORE.item && !crate::kept_gear::is_gear(w.item)
+    }) {
         add(w.item, 1, w.jobs, w.level)?;
     }
     // re847: nor does the kept story reward gear (`kept_gear`: drawn
@@ -122,7 +125,7 @@ mod tests {
                 && item != crate::soa::SOWILO_CLAYMORE.item
                 && equipment::definition(item).is_some()
                 || !own && loadout::definition(item).is_some()
-                || ranged_gear::definition(item).is_some();
+                || !own && ranged_gear::definition(item).is_some();
             if registered {
                 assert!(rows.iter().any(|r| r.item == item), "missing {item:?}");
             }

@@ -53,7 +53,8 @@
 //! the rune's left/right menu's pathos are shown, not applied (no pathos
 //! effects); the floor transfer plays no cutscene; the Vending Box's
 //! temporary items, the Armoury Crates and their appraisal items are not
-//! carried; a Vigil weapon the engine does not carry is not dropped.
+//! carried. The Vigil weapons are kept gear with their weapon numbers
+//! (`crate::kept_gear`; the Inferno Claws a saved item).
 use crate::warp_network::{server_point, Point};
 use glam::Vec3;
 use std::sync::OnceLock;
