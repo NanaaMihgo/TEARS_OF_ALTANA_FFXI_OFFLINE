@@ -101,6 +101,7 @@ mod abyssea_nm_actions;
 /// and the missions in play.
 mod assault_actions;
 mod dynamis_actions;
+mod escort_actions;
 /// Field monsters that rise again (`crate::field_reraise`).
 mod field_reraise_actions;
 #[cfg(test)]
@@ -660,6 +661,10 @@ pub struct State {
     /// The Assault mission under way (an entry taken, or the mission
     /// inside); session only, never saved.
     pub assault_run: Option<crate::assault::Run>,
+    /// The escort and NPC allies of the content under way
+    /// (`crate::escort`); session only, never saved: a new area or a
+    /// restore starts them again from their content.
+    pub escort: crate::escort::Session,
     /// Nyzul Isle progress: the floor the Runic Disc records and the
     /// tokens (`crate::nyzul`; kept beside the save, `world_host::nyzul`).
     pub nyzul: crate::nyzul::Record,
@@ -7305,6 +7310,7 @@ impl State {
         self.area_motion.pose(id).is_some_and(|p| p.moved)
             || self.roam.moving(id)
             || (id == crate::rival::ID && self.rival.is_some_and(|r| r.moving))
+            || self.escort.moving(id)
     }
     pub fn target_selection_blocker(&self, target: Option<u32>) -> Option<&'static str> {
         let id = target?;
@@ -11667,6 +11673,7 @@ impl Authority {
                 dynamis_run: None,
                 assault: Default::default(),
                 assault_run: None,
+                escort: Default::default(),
                 nyzul: Default::default(),
                 weapon_points: Default::default(),
                 nyzul_run: None,
@@ -15728,6 +15735,8 @@ impl Authority {
                         || crate::field_spawns::lottery_of_placeholder(*id)
                             .is_some_and(|nm| state.area_combat.lottery_up(nm))
                 }));
+                // Monsters going for an escort or ally do not roam.
+                resting.extend(escort_actions::chasers(state));
                 state.area_motion.tick_roam(
                     &mut state.roam,
                     area,
@@ -25651,6 +25660,7 @@ impl Authority {
         self.state.rov = checkpoint.rov;
         self.state.assault = checkpoint.assault;
         self.state.assault_run = None;
+        self.state.escort = Default::default();
         self.state.nyzul = checkpoint.nyzul;
         self.state.weapon_points = checkpoint.weapon_points;
         self.state.nyzul_run = None;

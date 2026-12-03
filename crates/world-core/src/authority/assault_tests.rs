@@ -934,3 +934,293 @@ fn orichalcum_survey_is_played() {
         Some(&crate::temporary_items::Event::Gone)
     );
 }
+
+/// Mission `id` taken at its commander (its rank's badge given), its
+/// armband and seal at the staging point, and the character inside at the
+/// mission's start (on a flat floor at the start's height) with its escort
+/// and allies standing.
+fn inside(id: u8) -> Authority {
+    inside_over(id, 0.)
+}
+
+/// [`inside`] with the flat floor `drop` metres below the start.
+fn inside_over(id: u8, drop: f32) -> Authority {
+    let m = asl::mission(id).unwrap();
+    let area = asl::area_of(id).unwrap();
+    let level = m.level.max(50);
+    let mut w = whitegate(level);
+    sentries(&mut w);
+    if m.rank > 1 {
+        w.state
+            .as_mut()
+            .quest_log
+            .give_key(asl::BADGES[usize::from(m.rank) - 2]);
+    }
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    assert_eq!(w.state.assault.mission(), id);
+    let s = asl::staging(m.area).unwrap();
+    let mut c = host(s.zone, s.seal_at, level);
+    sentries(&mut c);
+    let st = c.state.as_mut();
+    st.quest_log = w.state.quest_log;
+    st.assault = w.state.assault;
+    assert!(assault_actions::talk(c.state.as_mut(), s.giver));
+    assert!(assault_actions::talk(c.state.as_mut(), s.seal));
+    assert_eq!(arrival(&c), Some(m.start));
+    let mut h = host(m.zone, m.start.position - Vec3::Y * drop, level);
+    let st = h.state.as_mut();
+    st.assault = c.state.assault;
+    st.assault_run = c.state.assault_run;
+    st.player.position = m.start.position;
+    assault_actions::arrive(h.state.as_mut());
+    h
+}
+
+/// One authority tick of the mission with the character at `at`.
+fn step_at(h: &mut Authority, at: Vec3) {
+    let st = h.state.as_mut();
+    st.player.position = at;
+    st.clock.tick();
+    assault_actions::tick(st);
+}
+
+/// Seagull Grounded (mission 31): Lageegee gives the orders to a Private
+/// Second Class; inside, Excaliace stands at his spot, sets off when the
+/// character comes, walks his route (the drawn rooms and fork) while
+/// followed 6 m behind, and his arrival unlocks the rune, which pays the
+/// points (leader, first time) and carries the character out.
+#[test]
+fn seagull_grounded_is_played() {
+    let id = 31;
+    let m = asl::mission(id).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (1, 70, 30, 1100));
+    assert_eq!(m.square().as_deref(), Some("F-11"));
+    let e = m.escort.as_ref().unwrap();
+    assert_eq!((e.name, e.id), ("Excaliace", 0x0103_8001));
+    assert_eq!(e.legs.len(), 211);
+    let mut h = inside(id);
+    let walker = h.state.escort.walker.clone().unwrap();
+    assert_eq!(walker.id, e.id);
+    assert!(h
+        .state
+        .npcs
+        .iter()
+        .any(|n| n.id == e.id && n.name == "Excaliace"));
+    // Drawn as a person.
+    assert_eq!(
+        crate::session_actors::presentation_kind(h.state.area.as_deref(), e.id),
+        Some(crate::session_actors::SessionKind::Figure)
+    );
+    // Far from him, he waits.
+    for _ in 0..120 {
+        step_at(&mut h, walker.position + Vec3::new(40., 0., 0.));
+    }
+    assert_eq!(
+        h.state.escort.walker.as_ref().unwrap().phase,
+        crate::escort::Phase::Waiting
+    );
+    // Followed 6 m behind, he walks to the end of his route.
+    let mut said = Vec::new();
+    for _ in 0..30 * 60 * 60 {
+        let w = h.state.escort.walker.clone().unwrap();
+        let behind = Vec3::new(w.heading.sin(), 0., w.heading.cos()) * -6.;
+        step_at(&mut h, w.position + behind);
+        if let Some(cue) = h.state.resident_talk {
+            if said.last() != Some(&cue.serial) {
+                said.push(cue.serial);
+            }
+        }
+        if h.state.assault_run.unwrap().done {
+            break;
+        }
+    }
+    let w = h.state.escort.walker.clone().unwrap();
+    assert_eq!(w.phase, crate::escort::Phase::Arrived);
+    let goal = Vec3::new(-485., 0., -75.);
+    assert!(Vec2::new(w.position.x - goal.x, w.position.z - goal.z).length() < 1.);
+    // He said his start and arrival lines (owned messages).
+    assert!(said.len() >= 2);
+    assert_eq!(
+        h.state.resident_talk.unwrap().show,
+        crate::lsb_talk::Show::Text { message: 7545 }
+    );
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    // The drawn body stands where he does.
+    let npc = h.state.npcs.iter().find(|n| n.id == e.id).unwrap();
+    assert_eq!(npc.position, w.position);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+}
+
+/// Left behind once he walks, Excaliace runs back down his escape and the
+/// mission fails: 100 points, and out.
+#[test]
+fn seagull_grounded_fails_when_excaliace_escapes() {
+    let m = asl::mission(31).unwrap();
+    let mut h = inside(31);
+    let w = h.state.escort.walker.clone().unwrap();
+    for _ in 0..20 * 60 {
+        let w = h.state.escort.walker.clone().unwrap();
+        let behind = Vec3::new(w.heading.sin(), 0., w.heading.cos()) * -6.;
+        step_at(&mut h, w.position + behind);
+    }
+    assert_eq!(
+        h.state.escort.walker.as_ref().unwrap().phase,
+        crate::escort::Phase::Walking
+    );
+    let away = w.position + Vec3::new(300., 0., 300.);
+    for _ in 0..5 * 60 * 60 {
+        step_at(&mut h, away);
+        if h.state.assault_run.is_none() {
+            break;
+        }
+    }
+    assert!(h.state.assault_run.is_none());
+    let l = lines(&h);
+    assert!(l.contains(&asl::Event::Escaped(31)), "{l:?}");
+    assert!(l.contains(&asl::Event::Failed));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(h.state.assault.failed());
+}
+
+/// Red versus Blue (mission 9): Yahsra gives the orders to a Second
+/// Lieutenant; inside, Shailham and his eight stand and follow the
+/// character; a soldier's fall leaves the mission on; Raubahn's defeat
+/// unlocks the rune, which pays.
+#[test]
+fn red_versus_blue_is_played() {
+    let id = 9;
+    let m = asl::mission(id).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (9, 70, 30, 1666));
+    assert_eq!(m.allies.len(), 9);
+    assert_eq!(m.mobs.len(), 18);
+    let lead = m.allies.iter().find(|a| a.lead).unwrap();
+    assert_eq!(lead.name, "Shailham");
+    let mut h = inside(id);
+    assert_eq!(h.state.escort.allies.len(), 9);
+    for a in &m.allies {
+        assert!(h
+            .state
+            .npcs
+            .iter()
+            .any(|n| n.id == a.id && n.name == a.name));
+    }
+    for o in &m.mobs {
+        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+    }
+    // They follow the character 30 m away within some 10 seconds.
+    let start = m.start.position;
+    let there = start + Vec3::new(30., 0., 0.);
+    for _ in 0..12 * 60 {
+        step_at(&mut h, there);
+    }
+    for a in &h.state.escort.allies {
+        assert!(
+            a.position.distance(there) < crate::escort::FORMATION + 1.,
+            "{:#010x}",
+            a.id
+        );
+        let npc = h.state.npcs.iter().find(|n| n.id == a.id).unwrap();
+        assert_eq!(npc.position, a.position);
+    }
+    // A soldier hit to nothing falls and leaves; the mission goes on.
+    let soldier = m.allies.iter().find(|a| !a.lead).unwrap();
+    escort_actions::hit(h.state.as_mut(), m, soldier.id, u16::MAX);
+    assert!(!h.state.npcs.iter().any(|n| n.id == soldier.id));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::AllyFell(soldier.id)));
+    assert!(!h.state.assault_run.unwrap().failed);
+    // Raubahn's defeat meets the objective.
+    let raubahn = m.mobs.iter().find(|o| o.role.counts()).unwrap();
+    assert_eq!(raubahn.name, "Raubahn");
+    assert!(assault_actions::defeated(h.state.as_mut(), raubahn.id));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+}
+
+/// Shailham's fall fails Red versus Blue at once: 100 points, and out.
+#[test]
+fn red_versus_blue_fails_when_shailham_falls() {
+    let m = asl::mission(9).unwrap();
+    let mut h = inside(9);
+    let lead = m.allies.iter().find(|a| a.lead).unwrap();
+    escort_actions::hit(h.state.as_mut(), m, lead.id, 10);
+    assert!(!h.state.assault_run.unwrap().failed);
+    escort_actions::hit(h.state.as_mut(), m, lead.id, u16::MAX);
+    assert!(h.state.assault_run.unwrap().failed);
+    step_at(&mut h, m.start.position);
+    assert!(h.state.assault_run.is_none());
+    let l = lines(&h);
+    assert!(l.contains(&asl::Event::AllyFell(lead.id)), "{l:?}");
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+}
+
+/// In Red versus Blue, the Immortals standing beside the red team when the
+/// mission begins (Nareema, Udhaaman, Yhalbin) go for the nearest soldiers
+/// and hit them, and do not roam meanwhile.
+#[test]
+fn red_versus_blue_immortals_go_for_the_red_team() {
+    let m = asl::mission(9).unwrap();
+    let mut h = inside_over(9, 1.5);
+    h.summon_quest_spawns().unwrap();
+    let near: Vec<u32> = m
+        .mobs
+        .iter()
+        .filter(|o| ["Nareema", "Udhaaman", "Yhalbin"].contains(&o.name))
+        .map(|o| o.id)
+        .collect();
+    assert_eq!(near.len(), 3);
+    for id in &near {
+        assert!(h.state.area_motion.pose(*id).is_some(), "{id:#010x}");
+    }
+    let start = m.start.position;
+    for _ in 0..20 * 60 {
+        step_at(&mut h, start);
+    }
+    let chasing: Vec<u32> = h.state.escort.chases.iter().map(|c| c.monster).collect();
+    for id in &near {
+        assert!(chasing.contains(id), "{id:#010x} {chasing:x?}");
+    }
+    let hurt = h
+        .state
+        .escort
+        .allies
+        .iter()
+        .filter(|a| a.body.hp < a.body.max_hp)
+        .count();
+    assert!(hurt > 0);
+    let resting: Vec<u32> = escort_actions::chasers(&h.state).collect();
+    assert_eq!(resting, chasing);
+    // The character fights Nareema: the red team goes to her and strikes.
+    let target = near[0];
+    let round = crate::practice::Round::for_career(
+        crate::practice::Opponent::Area(target),
+        h.state.health.hp,
+        h.state.career,
+    )
+    .unwrap();
+    let before = round.enemy_hp;
+    h.state.as_mut().practice = Some(round);
+    for _ in 0..10 * 60 {
+        step_at(&mut h, start);
+    }
+    let at = h.state.area_motion.pose(target).unwrap().position;
+    let close = h
+        .state
+        .escort
+        .allies
+        .iter()
+        .filter(|a| a.position.distance(at) <= crate::escort::REACH + 0.5)
+        .count();
+    assert!(close > 0);
+    assert!(h.state.practice.unwrap().enemy_hp < before);
+}

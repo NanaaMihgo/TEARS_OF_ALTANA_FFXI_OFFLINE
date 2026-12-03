@@ -19,16 +19,24 @@
 #   scripts/zones/Periqia/instances/requiem.lua and IDs.lua (Requiem's
 #     monsters, required progress 18, the Rune of Release's place and its
 #     map square F-9, message RUNE_UNLOCKED_POS 5, 9),
+#   scripts/zones/Periqia/instances/seagull_grounded.lua and IDs.lua
+#     (Seagull Grounded: Excaliace's path legs and points, the order it
+#     walks them in and which legs are drawn, its escape leg, the Rune of
+#     Release's place and its map square F-11, message RUNE_UNLOCKED_POS 5,
+#     11, and the numbers of Excaliace's owned messages),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
 #   sql/instance_list.sql (the time limit and start of instances 6900,
-#     6300, 6601, 5501 and 5602),
+#     6300, 6601, 5501, 5602 and 5601),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
 #     Bombs', the Training Grounds' Executioners', Lamia No.13's and
 #     the Fallen's, and Requiem's undead's places, levels and looks, and
-#     Leujaoam Sanctum's Qiqirn Miners' places and look), sql/npc_list.sql
+#     Leujaoam Sanctum's Qiqirn Miners' places and look; Seagull Grounded's
+#     Excaliace, Arrapago Crabs, Periqia Pugils and Debauchers; Red versus
+#     Blue's red team (Shailham and eight) and blue team (Raubahn and
+#     seventeen), and its entrance, a comment of that file), sql/npc_list.sql
 #     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
 #   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
 #     and Mulwahah of the instance),
@@ -58,7 +66,9 @@
 #   https://www.bg-wiki.com/ffxi/Preemptive_Strike,
 #   https://www.bg-wiki.com/ffxi/Lamia_No.13,
 #   https://www.bg-wiki.com/ffxi/Requiem_(Assault),
-#   https://www.bg-wiki.com/ffxi/Orichalcum_Survey
+#   https://www.bg-wiki.com/ffxi/Orichalcum_Survey,
+#   https://www.bg-wiki.com/ffxi/Seagull_Grounded,
+#   https://www.bg-wiki.com/ffxi/Red_Versus_Blue
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -79,7 +89,13 @@
 # temporary Pickaxe, the Mining Points are worked with it alone (a broken one
 # is replaced by him), one gives the temporary Orichalcum Ore, the others Zinc
 # Ore or nothing, the ore handed to Mulwahah meets the objective, and the
-# Qiqirn Miners turn hostile once the ore is mined). ENGINE-AUTHORED
+# Qiqirn Miners turn hostile once the ore is mined; Seagull Grounded's
+# Private Second Class, 1, level 70, 30 minutes, 1,100 points: Excaliace
+# escorted to the holding area, his escape failing the mission; Red versus
+# Blue's Second Lieutenant, 9, level 70, 30 minutes, 1,666 points: Raubahn
+# defeated, Captain Shailham's fall failing the mission, Shailham and his
+# eight on the character's side, Raubahn and his seventeen against it).
+# ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
@@ -101,7 +117,25 @@
 # Rune of Release stands at requiem.lua's place only while the mission is
 # under way (LandSandBoat moves the rune per instance); no lockbox loot. The
 # armband costs no Imperial Standing (as at every staging point). Seagull
-# Grounded (an escort) is not carried. Orichalcum Survey: no source holds its
+# Grounded: Excaliace walks as world_core::escort says (the script's
+# distances and times; the facing checks left out; one running speed,
+# the script's 100, where it also runs at 60 and 75 from crabs and pugils;
+# a monster seen sends him back along his line, where the script also jumps
+# him back to a room's junction; the script's 10-second waits at the rooms
+# are left out); one of his lines is said for every monster seen (the
+# script's Debaucher line, 7556); his monsters are guards (the script counts
+# none); the 0,0,0 Pugil row (17006609) is left out; his look is drawn on the
+# Hume stand-in; no lockbox loot. The map square of the rune: the script's
+# 5, 11 (F-11; the wiki names F-12). Red versus Blue: the mission starts at
+# the entrance the spawn file's comment names and ends at Leujaoam's one
+# rune row, as the other Leujaoam missions; the red team are NPC allies
+# (world_core::escort: they follow the character and strike its enemy, the
+# engine's level-75 field profile for their HP and blows), the blue team
+# hostile monsters at their spawn rows (Raubahn a notorious monster, the
+# rest guards); the two teams do not fight each other apart from the
+# monsters' going for an ally near them; the points lost for each red
+# soldier fallen are not taken (the wiki gives no amount); both teams' looks
+# are drawn on the Hume stand-in; no lockbox loot. Orichalcum Survey: no source holds its
 # start or its rune's place, so the mission starts beside Mulwahah and the
 # Rune of Release stands beside him while it is under way; which point holds
 # the ore is drawn per run; the points' rates are the engine's mining rates
@@ -133,6 +167,24 @@
 #        hand-over meets the objective (the mission's progress is 0)
 #   vein  mission  owned  x  y  z      a point the tool works
 #   vein-item  mission  item           what the other points give
+#   escort  mission  owned  name  x  y  z  level  react  walk  run
+#        an escort (world_core::escort): its arrival meets the objective
+#        (the mission's progress is 0), its escape or fall fails the mission;
+#        react: flee (it runs back from monsters and from a character who
+#        strays) or keep (it keeps its course and monsters go for it);
+#        walk and run: its speeds (LandSandBoat's units)
+#   leg  mission  leg  point  x  y  z  a point of the escort's path legs, in
+#        order (LandSandBoat's numbering)
+#   approach | walk | escape  mission  stretches   the escort's route: from
+#        its spot to the junction, from the junction to the goal, and from
+#        the junction outward to its escape; a stretch is `leg` (the whole
+#        leg), `leg:a-b` (points a to b, backward when a > b) or `l/m` (one
+#        of the legs, drawn per run), with `~` walked out and back
+#   say  mission  cue  message     the escort's owned zone message at a cue:
+#        start, crowded, monster, stray, tired, caught, arrived or escaped
+#   ally  mission  owned  name  x  y  z  level  role
+#        an NPC ally that follows the character and strikes its enemy;
+#        role: lead (its fall fails the mission; one per mission) or soldier
 #   loot  mission  group  item  weight     (item 0: nothing)
 #   shop  area  slot  item  price
 rytaal	0103209b	268	270
@@ -372,3 +424,272 @@ vein	2	010450b7	-424.168	-32.041	335.851
 vein	2	010450b8	-440.346	-56.278	162.886
 vein	2	010450b9	-327.724	-27.453	235.233
 vein-item	2	642
+mission	31	3	Seagull Grounded	56	70	1	30	-350.000	-15.245	380.000	0	1100	0	010380da	-495.000	-9.695	-72.000	79	-252.715	-7.666	-30.640	128	5	11
+mob	31	01038002	Arrapago Crab	-377.359	-15.778	297.049	72	74	356	guard
+mob	31	01038003	Arrapago Crab	-372.792	-15.869	299.414	72	74	356	guard
+mob	31	01038004	Arrapago Crab	-382.212	-15.736	300.797	72	74	356	guard
+mob	31	01038005	Arrapago Crab	-296.028	-15.806	26.763	72	74	356	guard
+mob	31	01038006	Arrapago Crab	-302.256	-15.765	259.201	72	74	356	guard
+mob	31	01038007	Arrapago Crab	-302.615	-15.774	256.504	72	74	356	guard
+mob	31	01038008	Arrapago Crab	-380.292	-15.769	221.872	72	74	356	guard
+mob	31	01038009	Arrapago Crab	-378.139	-15.787	216.940	72	74	356	guard
+mob	31	0103800a	Arrapago Crab	-371.213	-15.917	221.388	72	74	356	guard
+mob	31	0103800b	Debaucher	-337.030	-15.734	145.834	77	79	321	guard
+mob	31	0103800c	Periqia Pugil	-383.949	-15.961	132.729	75	77	348	guard
+mob	31	0103800d	Periqia Pugil	-381.782	-16.120	125.265	75	77	348	guard
+mob	31	0103800e	Periqia Pugil	-295.049	-16.253	149.465	75	77	348	guard
+mob	31	0103800f	Periqia Pugil	-292.721	-16.229	143.438	75	77	348	guard
+mob	31	01038010	Periqia Pugil	-353.685	-15.835	140.631	75	77	348	guard
+mob	31	01038012	Debaucher	-419.548	-16.485	16.857	77	79	321	guard
+mob	31	01038013	Debaucher	-472.284	-10.180	-65.855	77	79	321	guard
+escort	31	01038001	Excaliace	-322.000	-16.500	380.000	75	flee	40	100
+approach	31	0:1-3
+walk	31	1:19-30 2/3~ 1:30-34 4/5~ 1:34-38 6/7~ 1:38-41 8/9
+escape	31	1:18-1
+say	31	start	7544
+say	31	arrived	7545
+say	31	escaped	7547
+say	31	monster	7556
+say	31	stray	7558
+say	31	crowded	7559
+say	31	tired	7560
+say	31	caught	7561
+leg	31	0	0	-322.000	-16.000	380.000
+leg	31	0	1	-309.000	-16.000	378.000
+leg	31	0	2	-307.000	-16.000	374.000
+leg	31	0	3	-300.000	-16.000	366.000
+leg	31	1	1	-243.000	-16.000	420.000
+leg	31	1	2	-250.000	-16.000	419.000
+leg	31	1	3	-254.000	-16.000	413.000
+leg	31	1	4	-261.000	-16.000	411.000
+leg	31	1	5	-266.000	-16.000	415.000
+leg	31	1	6	-271.000	-16.000	419.000
+leg	31	1	7	-277.000	-16.000	420.000
+leg	31	1	8	-285.000	-16.000	420.000
+leg	31	1	9	-292.000	-16.000	424.000
+leg	31	1	10	-299.000	-16.000	429.000
+leg	31	1	11	-304.000	-16.000	420.000
+leg	31	1	12	-301.000	-16.000	411.000
+leg	31	1	13	-300.000	-16.000	403.000
+leg	31	1	14	-301.000	-16.000	395.000
+leg	31	1	15	-303.000	-16.000	388.000
+leg	31	1	16	-300.000	-16.000	381.000
+leg	31	1	17	-296.000	-16.000	376.000
+leg	31	1	18	-297.000	-16.000	371.000
+leg	31	1	19	-300.000	-16.000	366.000
+leg	31	1	20	-300.000	-16.000	355.000
+leg	31	1	21	-302.000	-16.000	342.000
+leg	31	1	22	-314.000	-16.000	341.000
+leg	31	1	23	-326.000	-16.000	341.000
+leg	31	1	24	-333.000	-16.000	345.000
+leg	31	1	25	-340.000	-16.000	349.000
+leg	31	1	26	-344.000	-16.000	340.000
+leg	31	1	27	-341.000	-16.000	330.000
+leg	31	1	28	-340.000	-16.000	320.000
+leg	31	1	29	-341.000	-16.000	308.000
+leg	31	1	30	-340.000	-16.000	300.000
+leg	31	1	31	-341.000	-16.000	293.000
+leg	31	1	32	-340.000	-16.000	284.000
+leg	31	1	33	-340.000	-16.000	273.000
+leg	31	1	34	-340.000	-16.000	262.000
+leg	31	1	35	-340.000	-16.000	252.000
+leg	31	1	36	-340.000	-16.000	240.000
+leg	31	1	37	-340.000	-16.000	229.000
+leg	31	1	38	-341.000	-16.000	221.000
+leg	31	1	39	-340.000	-16.000	209.000
+leg	31	1	40	-340.000	-17.000	201.000
+leg	31	1	41	-340.000	-17.000	192.000
+leg	31	2	1	-344.000	-16.000	300.000
+leg	31	2	2	-349.000	-16.000	300.000
+leg	31	2	3	-358.000	-16.000	300.000
+leg	31	2	4	-366.000	-16.000	300.000
+leg	31	2	5	-373.000	-16.000	300.000
+leg	31	2	6	-380.000	-16.000	300.000
+leg	31	2	7	-387.000	-16.000	300.000
+leg	31	3	1	-336.000	-16.000	300.000
+leg	31	3	2	-329.000	-16.000	300.000
+leg	31	3	3	-323.000	-16.000	300.000
+leg	31	3	4	-313.000	-16.000	300.000
+leg	31	3	5	-302.000	-16.000	300.000
+leg	31	3	6	-297.000	-16.000	300.000
+leg	31	3	7	-290.000	-16.000	300.000
+leg	31	4	1	-344.000	-16.000	260.000
+leg	31	4	2	-349.000	-16.000	260.000
+leg	31	4	3	-358.000	-16.000	260.000
+leg	31	4	4	-366.000	-16.000	260.000
+leg	31	4	5	-373.000	-16.000	260.000
+leg	31	4	6	-380.000	-16.000	260.000
+leg	31	4	7	-387.000	-16.000	260.000
+leg	31	5	1	-335.000	-16.000	260.000
+leg	31	5	2	-329.000	-16.000	260.000
+leg	31	5	3	-323.000	-16.000	260.000
+leg	31	5	4	-313.000	-16.000	260.000
+leg	31	5	5	-302.000	-16.000	260.000
+leg	31	5	6	-297.000	-16.000	260.000
+leg	31	5	7	-290.000	-16.000	260.000
+leg	31	6	1	-344.000	-16.000	220.000
+leg	31	6	2	-349.000	-16.000	220.000
+leg	31	6	3	-358.000	-16.000	220.000
+leg	31	6	4	-366.000	-16.000	220.000
+leg	31	6	5	-373.000	-16.000	220.000
+leg	31	6	6	-380.000	-16.000	220.000
+leg	31	6	7	-387.000	-16.000	220.000
+leg	31	7	1	-335.000	-16.000	220.000
+leg	31	7	2	-329.000	-16.000	220.000
+leg	31	7	3	-323.000	-16.000	220.000
+leg	31	7	4	-313.000	-16.000	220.000
+leg	31	7	5	-302.000	-16.000	220.000
+leg	31	7	6	-297.000	-16.000	220.000
+leg	31	7	7	-290.000	-16.000	220.000
+leg	31	8	1	-346.000	-17.000	189.000
+leg	31	8	2	-351.000	-17.000	184.000
+leg	31	8	3	-357.000	-17.000	180.000
+leg	31	8	4	-367.000	-17.000	180.000
+leg	31	8	5	-377.000	-17.000	178.000
+leg	31	8	6	-381.000	-17.000	169.000
+leg	31	8	7	-380.000	-17.000	161.000
+leg	31	8	8	-380.000	-17.000	151.000
+leg	31	8	9	-386.000	-17.000	146.000
+leg	31	8	10	-389.000	-17.000	141.000
+leg	31	8	11	-386.000	-17.000	135.000
+leg	31	8	12	-381.000	-17.000	129.000
+leg	31	8	13	-380.000	-17.000	119.000
+leg	31	8	14	-380.000	-17.000	114.000
+leg	31	8	15	-377.000	-17.000	108.000
+leg	31	8	16	-379.000	-17.000	102.000
+leg	31	8	17	-383.000	-17.000	98.000
+leg	31	8	18	-383.000	-17.000	93.000
+leg	31	8	19	-381.000	-17.000	86.000
+leg	31	8	20	-380.000	-17.000	77.000
+leg	31	8	21	-378.000	-17.000	67.000
+leg	31	8	22	-376.000	-17.000	59.000
+leg	31	8	23	-379.000	-17.000	52.000
+leg	31	8	24	-385.000	-17.000	52.000
+leg	31	8	25	-389.000	-17.000	58.000
+leg	31	8	26	-395.000	-17.000	60.000
+leg	31	8	27	-403.000	-17.000	61.000
+leg	31	8	28	-410.000	-17.000	62.000
+leg	31	8	29	-417.000	-17.000	68.000
+leg	31	8	30	-423.000	-17.000	66.000
+leg	31	8	31	-424.000	-17.000	57.000
+leg	31	8	32	-420.000	-17.000	48.000
+leg	31	8	33	-419.000	-17.000	40.000
+leg	31	8	34	-419.000	-17.000	33.000
+leg	31	8	35	-414.000	-17.000	26.000
+leg	31	8	36	-409.000	-17.000	19.000
+leg	31	8	37	-411.000	-17.000	14.000
+leg	31	8	38	-416.000	-17.000	10.000
+leg	31	8	39	-420.000	-17.000	5.000
+leg	31	8	40	-420.000	-17.000	-3.000
+leg	31	8	41	-419.000	-17.000	-12.000
+leg	31	8	42	-416.000	-17.000	-21.000
+leg	31	8	43	-420.000	-17.000	-28.000
+leg	31	8	44	-426.000	-17.000	-27.000
+leg	31	8	45	-432.000	-17.000	-21.000
+leg	31	8	46	-439.000	-17.000	-20.000
+leg	31	8	47	-445.000	-17.000	-20.000
+leg	31	8	48	-451.000	-17.000	-26.000
+leg	31	8	49	-460.000	-10.000	-30.000
+leg	31	8	50	-461.000	-10.000	-40.000
+leg	31	8	51	-460.000	-10.000	-50.000
+leg	31	8	52	-462.000	-10.000	-60.000
+leg	31	8	53	-467.000	-10.000	-63.000
+leg	31	8	54	-478.000	-10.000	-63.000
+leg	31	8	55	-481.000	-10.000	-71.000
+leg	31	8	56	-486.000	-10.000	-76.000
+leg	31	8	57	-485.000	-10.000	-75.000
+leg	31	9	1	-336.000	-16.000	190.000
+leg	31	9	2	-332.000	-16.000	185.000
+leg	31	9	3	-324.000	-16.000	180.000
+leg	31	9	4	-315.000	-16.000	180.000
+leg	31	9	5	-308.000	-16.000	179.000
+leg	31	9	6	-302.000	-16.000	174.000
+leg	31	9	7	-300.000	-16.000	169.000
+leg	31	9	8	-300.000	-16.000	162.000
+leg	31	9	9	-300.000	-16.000	155.000
+leg	31	9	10	-295.000	-16.000	150.000
+leg	31	9	11	-293.000	-16.000	146.000
+leg	31	9	12	-296.000	-16.000	142.000
+leg	31	9	13	-302.000	-16.000	138.000
+leg	31	9	14	-306.000	-16.000	137.000
+leg	31	9	15	-314.000	-16.000	139.000
+leg	31	9	16	-320.000	-16.000	140.000
+leg	31	9	17	-332.000	-16.000	140.000
+leg	31	9	18	-341.000	-16.000	135.000
+leg	31	9	19	-341.000	-16.000	129.000
+leg	31	9	20	-340.000	-16.000	120.000
+leg	31	9	21	-340.000	-16.000	111.000
+leg	31	9	22	-341.000	-16.000	105.000
+leg	31	9	23	-346.000	-16.000	102.000
+leg	31	9	24	-355.000	-16.000	101.000
+leg	31	9	25	-364.000	-16.000	100.000
+leg	31	9	26	-370.000	-16.000	97.000
+leg	31	9	27	-374.000	-16.000	93.000
+leg	31	9	28	-378.000	-16.000	87.000
+leg	31	9	29	-380.000	-16.000	83.000
+leg	31	9	30	-380.000	-17.000	77.000
+leg	31	9	31	-378.000	-17.000	67.000
+leg	31	9	32	-376.000	-17.000	59.000
+leg	31	9	33	-379.000	-17.000	52.000
+leg	31	9	34	-385.000	-17.000	52.000
+leg	31	9	35	-389.000	-17.000	58.000
+leg	31	9	36	-395.000	-17.000	60.000
+leg	31	9	37	-403.000	-17.000	61.000
+leg	31	9	38	-410.000	-17.000	62.000
+leg	31	9	39	-417.000	-17.000	68.000
+leg	31	9	40	-423.000	-17.000	66.000
+leg	31	9	41	-424.000	-17.000	57.000
+leg	31	9	42	-420.000	-17.000	48.000
+leg	31	9	43	-419.000	-17.000	40.000
+leg	31	9	44	-419.000	-17.000	33.000
+leg	31	9	45	-414.000	-17.000	26.000
+leg	31	9	46	-409.000	-17.000	19.000
+leg	31	9	47	-411.000	-17.000	14.000
+leg	31	9	48	-416.000	-17.000	10.000
+leg	31	9	49	-420.000	-17.000	5.000
+leg	31	9	50	-420.000	-17.000	-3.000
+leg	31	9	51	-419.000	-17.000	-12.000
+leg	31	9	52	-416.000	-17.000	-21.000
+leg	31	9	53	-420.000	-17.000	-28.000
+leg	31	9	54	-426.000	-17.000	-27.000
+leg	31	9	55	-432.000	-17.000	-21.000
+leg	31	9	56	-439.000	-17.000	-20.000
+leg	31	9	57	-445.000	-17.000	-20.000
+leg	31	9	58	-451.000	-17.000	-26.000
+leg	31	9	59	-460.000	-10.000	-30.000
+leg	31	9	60	-461.000	-10.000	-40.000
+leg	31	9	61	-460.000	-10.000	-50.000
+leg	31	9	62	-462.000	-10.000	-60.000
+leg	31	9	63	-467.000	-10.000	-63.000
+leg	31	9	64	-478.000	-10.000	-63.000
+leg	31	9	65	-481.000	-10.000	-71.000
+leg	31	9	66	-486.000	-10.000	-76.000
+leg	31	9	67	-485.000	-10.000	-75.000
+mission	9	0	Red versus Blue	69	70	9	30	19.990	-7.500	-363.797	172	1666	1	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mob	9	01045099	Raubahn	140.000	-8.357	-145.000	76	78	1393	boss
+mob	9	0104509a	Ghayaraan	139.000	-8.689	-147.000	75	75	1888	guard
+mob	9	0104509b	Krinahal	141.000	-8.569	-147.000	75	75	1888	guard
+mob	9	0104509c	Varajahl	138.000	-8.413	-149.000	75	75	1886	guard
+mob	9	0104509d	Mareyamad	142.000	-8.211	-149.000	75	75	1886	guard
+mob	9	0104509e	Shayaam	59.000	-4.408	-264.000	75	75	1886	guard
+mob	9	0104509f	Habraheem	63.000	-4.492	-264.000	75	75	1886	guard
+mob	9	010450a0	Qudeen	139.000	-8.455	-151.000	75	75	1886	guard
+mob	9	010450a1	Salyhaar	137.000	-8.238	-151.000	75	75	1886	guard
+mob	9	010450a2	Sharayaan	143.000	-7.962	-151.000	75	75	1886	guard
+mob	9	010450a3	Ubdeen	141.000	-8.297	-151.000	75	75	1887	guard
+mob	9	010450a4	Bashdeel	58.000	-4.724	-265.500	75	75	1888	guard
+mob	9	010450a5	Wharadi	60.000	-4.437	-265.500	75	75	1888	guard
+mob	9	010450a6	Hkadouf	64.000	-5.035	-265.500	75	75	1886	guard
+mob	9	010450a7	Afrhaad	62.000	-4.496	-265.500	75	75	1886	guard
+mob	9	010450a8	Nareema	20.071	-8.186	-372.310	75	75	1885	guard
+mob	9	010450a9	Udhaaman	19.589	-8.200	-370.930	75	75	1887	guard
+mob	9	010450aa	Yhalbin	20.680	-8.117	-373.536	75	75	1886	guard
+ally	9	01045090	Shailham	20.000	-8.025	-365.000	75	lead
+ally	9	01045091	Dhiadjhar	21.500	-8.055	-366.000	75	soldier
+ally	9	01045092	Zhadjaraf	18.500	-8.041	-366.000	75	soldier
+ally	9	01045093	Ganmuul	22.500	-8.000	-363.000	75	soldier
+ally	9	01045094	Jalyaat	17.500	-8.000	-363.000	75	soldier
+ally	9	01045095	Rahdjab	22.500	-8.000	-361.000	75	soldier
+ally	9	01045096	Ghahnis	22.500	-8.000	-359.000	75	soldier
+ally	9	01045097	Tahbmar	17.500	-8.000	-361.000	75	soldier
+ally	9	01045098	Rhushouf	17.500	-8.000	-359.000	75	soldier

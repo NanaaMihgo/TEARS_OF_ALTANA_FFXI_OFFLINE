@@ -149,6 +149,10 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
     {
         return Some(SessionKind::Object);
     }
+    // An Assault mission's escort and NPC allies (`crate::escort`): people.
+    if crate::assault::companion(b.area_ordinal, id) {
+        return Some(SessionKind::Figure);
+    }
     REGISTRY
         .iter()
         .find_map(|t| {
@@ -897,6 +901,9 @@ mod tests {
                 // never a session actor (`presentation_kind` is `None`);
                 // the viewer streams its entity row's rig.
                 "crystal_war_actions.rs:summon_quest_spawns",
+                // An Assault mission's escort and allies
+                // (`assault::companion`, figures).
+                "escort_actions.rs:stand",
                 // A Limbus mimic's disguise, put back at a sector's entry:
                 // an object (`limbus_sectors::actor`) until it wakes.
                 "limbus_actions.rs:place_disguise",

@@ -542,6 +542,21 @@ impl Motion {
         pose.moved = false;
         true
     }
+    /// A ready body walks to `position` facing `heading` (a monster going
+    /// for an escort or ally, `crate::escort`): its phase stays Ready.
+    /// `false` when no such body is ready.
+    pub(crate) fn walk_ready(&mut self, id: u32, position: Vec3, heading: f32) -> bool {
+        let Some(pose) = self.poses[..self.count]
+            .iter_mut()
+            .find(|p| p.id == id && p.phase == Phase::Ready)
+        else {
+            return false;
+        };
+        pose.moved = pose.position != position;
+        pose.position = position;
+        pose.heading = heading;
+        true
+    }
     pub(crate) fn resolve(
         &mut self,
         area: Option<&Definition>,

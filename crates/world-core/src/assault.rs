@@ -126,6 +126,11 @@ pub mod text {
     pub const HELPER_DONE: &str = "That is the ore. Well done.";
     /// ENGINE: a mission's point.
     pub const VEIN: &str = "A mining point. It wants the mission's pickaxe.";
+    /// ENGINE: an escort's and an ally's lines (`crate::escort`).
+    pub const ESCAPED: &str = "{n} has escaped.";
+    pub const FELL: &str = "{n} has fallen.";
+    pub const ESCORT: &str = "Stay close, but not too close.";
+    pub const ALLY: &str = "We fight beside you.";
 }
 
 /// One Assault area (`xi.assault.assaultArea` 0-4).
@@ -210,6 +215,182 @@ pub struct Vein {
     pub at: [f32; 3],
 }
 
+/// A mission's escort (`escort`, `leg`, `approach`, `walk`, `escape` and
+/// `say` rows): an actor that walks a route of LandSandBoat path points;
+/// its arrival meets the objective, its escape or fall fails the mission
+/// (`crate::escort`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Escort {
+    pub id: u32,
+    pub name: &'static str,
+    /// LandSandBoat's position (server frame: y is down).
+    pub at: [f32; 3],
+    pub level: u8,
+    pub react: crate::escort::React,
+    /// Walking and running speeds (LandSandBoat's speed units).
+    pub speed: (u8, u8),
+    /// Path points: (leg, point) and LandSandBoat's place (server frame).
+    pub legs: Vec<(u8, u8, [f32; 3])>,
+    pub approach: Vec<Stretch>,
+    pub walk: Vec<Stretch>,
+    pub escape: Vec<Stretch>,
+    /// The owned zone messages it says (`crate::lsb_talk`'s text cue).
+    pub says: Vec<(Say, u32)>,
+}
+
+/// A stretch of a route: points `from..=to` (reversed when `from > to`) of
+/// one of `legs` (one drawn per run when several; the whole leg without a
+/// span), walked out and back when `back`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stretch {
+    pub legs: Vec<u8>,
+    pub span: Option<(u8, u8)>,
+    pub back: bool,
+}
+
+/// When an escort speaks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Say {
+    Start,
+    Crowded,
+    Monster,
+    Stray,
+    Tired,
+    Caught,
+    Arrived,
+    Escaped,
+}
+
+impl Say {
+    fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "start" => Self::Start,
+            "crowded" => Self::Crowded,
+            "monster" => Self::Monster,
+            "stray" => Self::Stray,
+            "tired" => Self::Tired,
+            "caught" => Self::Caught,
+            "arrived" => Self::Arrived,
+            "escaped" => Self::Escaped,
+            _ => return None,
+        })
+    }
+}
+
+impl Escort {
+    /// Its spot, engine frame (before grounding).
+    pub fn spot(&self) -> Vec3 {
+        Vec3::new(self.at[0], -self.at[1], self.at[2])
+    }
+    fn points(&self, stretches: &[Stretch], seed: &mut u64) -> Option<Vec<Vec3>> {
+        let mut out = Vec::new();
+        for s in stretches {
+            let leg = if s.legs.len() == 1 {
+                s.legs[0]
+            } else {
+                *seed = mix(*seed);
+                s.legs[(*seed % s.legs.len() as u64) as usize]
+            };
+            let pts: Vec<(u8, Vec3)> = self
+                .legs
+                .iter()
+                .filter(|(l, _, _)| *l == leg)
+                .map(|(_, n, p)| (*n, Vec3::new(p[0], -p[1], p[2])))
+                .collect();
+            if pts.is_empty() {
+                return None;
+            }
+            let mut picked: Vec<Vec3> = match s.span {
+                None => pts.iter().map(|(_, p)| *p).collect(),
+                Some((a, b)) => {
+                    let (lo, hi) = (a.min(b), a.max(b));
+                    let mut v: Vec<Vec3> = pts
+                        .iter()
+                        .filter(|(n, _)| (lo..=hi).contains(n))
+                        .map(|(_, p)| *p)
+                        .collect();
+                    if v.len() != usize::from(hi - lo) + 1 {
+                        return None;
+                    }
+                    if a > b {
+                        v.reverse();
+                    }
+                    v
+                }
+            };
+            if s.back {
+                let back: Vec<Vec3> = picked.iter().rev().skip(1).copied().collect();
+                picked.extend(back);
+            }
+            out.extend(picked);
+        }
+        Some(out)
+    }
+    /// The route of a run drawn from `seed` (one leg of several, per
+    /// stretch); `None` when a stretch names a point the legs lack.
+    pub fn route(&self, seed: u64) -> Option<crate::escort::Route> {
+        let mut seed = seed;
+        Some(crate::escort::Route::new(
+            self.points(&self.approach, &mut seed)?,
+            self.points(&self.walk, &mut seed)?,
+            self.points(&self.escape, &mut seed)?,
+        ))
+    }
+    /// The owned message it says at `say`.
+    pub fn says(&self, say: Say) -> Option<u32> {
+        self.says.iter().find(|(s, _)| *s == say).map(|(_, m)| *m)
+    }
+}
+
+/// An NPC ally of a mission (`ally` rows): it follows the character and
+/// strikes its enemy (`crate::escort::Follower`); the `lead`'s fall fails
+/// the mission.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ally {
+    pub id: u32,
+    pub name: &'static str,
+    /// LandSandBoat's position (server frame: y is down).
+    pub at: [f32; 3],
+    pub level: u8,
+    pub lead: bool,
+}
+
+impl Ally {
+    /// Its spot, engine frame (before grounding).
+    pub fn spot(&self) -> Vec3 {
+        Vec3::new(self.at[0], -self.at[1], self.at[2])
+    }
+}
+
+fn stretches(s: &str, line: &str) -> Result<Vec<Stretch>, String> {
+    let bad = || format!("assault route: {line}");
+    s.split(' ')
+        .map(|t| {
+            let (t, back) = match t.strip_suffix('~') {
+                Some(t) => (t, true),
+                None => (t, false),
+            };
+            let (legs, span) = match t.split_once(':') {
+                Some((l, span)) => {
+                    let (a, b) = span.split_once('-').ok_or_else(bad)?;
+                    let a = a.parse::<u8>().map_err(|_| bad())?;
+                    let b = b.parse::<u8>().map_err(|_| bad())?;
+                    (l, Some((a, b)))
+                }
+                None => (t, None),
+            };
+            let legs = legs
+                .split('/')
+                .map(|l| l.parse::<u8>().map_err(|_| bad()))
+                .collect::<Result<Vec<_>, _>>()?;
+            if legs.is_empty() || (legs.len() > 1 && span.is_some()) {
+                return Err(bad());
+            }
+            Ok(Stretch { legs, span, back })
+        })
+        .collect()
+}
+
 /// One loot row: nothing (`item` 0) or one item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Loot {
@@ -247,6 +428,10 @@ pub struct Mission {
     pub veins: Vec<Vein>,
     /// What the other points give when they give anything.
     pub vein_item: u16,
+    /// The escort whose arrival meets the objective, if any.
+    pub escort: Option<Escort>,
+    /// The NPC allies fighting beside the character.
+    pub allies: Vec<Ally>,
 }
 
 impl Mission {
@@ -406,6 +591,8 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     helper: None,
                     veins: Vec::new(),
                     vein_item: 0,
+                    escort: None,
+                    allies: Vec::new(),
                 });
             }
             ["mob", m, id, name, x, y, z, lo, hi, model, role] => {
@@ -473,6 +660,109 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     .ok_or_else(|| format!("assault vein item outside its mission: {line}"))?;
                 mission.vein_item = wide(item)?;
             }
+            ["escort", m, id, name, x, y, z, level, react, walk, run] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault escort outside its mission: {line}"))?;
+                if mission.escort.is_some() {
+                    return Err(format!("assault escort twice: {line}"));
+                }
+                mission.escort = Some(Escort {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    level: small(level)?,
+                    react: match react {
+                        "flee" => crate::escort::React::Flee,
+                        "keep" => crate::escort::React::Keep,
+                        _ => return Err(format!("assault escort react: {line}")),
+                    },
+                    speed: (small(walk)?, small(run)?),
+                    legs: Vec::new(),
+                    approach: Vec::new(),
+                    walk: Vec::new(),
+                    escape: Vec::new(),
+                    says: Vec::new(),
+                });
+            }
+            ["leg", m, leg, point, x, y, z] => {
+                let m = small(m)?;
+                let e = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .and_then(|o| o.escort.as_mut())
+                    .ok_or_else(|| format!("assault leg outside an escort: {line}"))?;
+                let (leg, point) = (small(leg)?, small(point)?);
+                // A leg's points are listed in order, each once.
+                if e.legs.iter().any(|(l, n, _)| *l == leg && *n == point)
+                    || e.legs
+                        .last()
+                        .is_some_and(|(l, n, _)| *l == leg && *n + 1 != point)
+                {
+                    return Err(format!("assault leg order: {line}"));
+                }
+                e.legs.push((leg, point, [float(x)?, float(y)?, float(z)?]));
+            }
+            [kind @ ("approach" | "walk" | "escape"), m, route] => {
+                let m = small(m)?;
+                let e = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .and_then(|o| o.escort.as_mut())
+                    .ok_or_else(|| format!("assault route outside an escort: {line}"))?;
+                let r = stretches(route, line)?;
+                let slot = match kind {
+                    "approach" => &mut e.approach,
+                    "walk" => &mut e.walk,
+                    _ => &mut e.escape,
+                };
+                if !slot.is_empty() {
+                    return Err(format!("assault route twice: {line}"));
+                }
+                *slot = r;
+            }
+            ["say", m, cue, message] => {
+                let m = small(m)?;
+                let e = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .and_then(|o| o.escort.as_mut())
+                    .ok_or_else(|| format!("assault say outside an escort: {line}"))?;
+                let cue = Say::parse(cue).ok_or_else(|| format!("assault say: {line}"))?;
+                if e.says(cue).is_some() {
+                    return Err(format!("assault say twice: {line}"));
+                }
+                e.says.push((cue, n(message)?));
+            }
+            ["ally", m, id, name, x, y, z, level, role] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault ally outside its mission: {line}"))?;
+                let level = small(level)?;
+                if level == 0 || level > 99 {
+                    return Err(format!("assault ally level: {line}"));
+                }
+                mission.allies.push(Ally {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    level,
+                    lead: match role {
+                        "lead" => true,
+                        "soldier" => false,
+                        _ => return Err(format!("assault ally role: {line}")),
+                    },
+                });
+            }
             ["loot", m, g, item, weight] => {
                 let m = small(m)?;
                 let mission = t
@@ -531,13 +821,33 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     .is_some_and(|i| i.use_ == crate::temporary_items::Use::Tool)
                 && crate::temporary_items::item(h.item).is_some()
         });
+        // An escort's mission is met by its arrival: no target counts, and
+        // its route is whole (its arrival needs a walk).
+        let escort = m.escort.as_ref().is_none_or(|e| {
+            m.progress == 0
+                && targets == 0
+                && m.helper.is_none()
+                && !e.walk.is_empty()
+                && e.route(0).is_some()
+        });
+        // An escort or ally is never one of the mission's monsters.
+        let overlap = m
+            .allies
+            .iter()
+            .map(|a| a.id)
+            .chain(m.escort.iter().map(|e| e.id))
+            .any(|id| m.mobs.iter().any(|o| o.id == id));
         if !(a.missions.0..=a.missions.1).contains(&m.id)
             || !helper
+            || !escort
             || (m.helper.is_none() && !m.veins.is_empty())
             || m.mobs.is_empty()
             || m.mobs.len() > 32
+            || m.allies.len() > 16
+            || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
+            || overlap
             || usize::from(m.progress) > targets
-            || (m.progress == 0) != m.helper.is_some()
+            || (m.progress == 0) != (m.helper.is_some() || m.escort.is_some())
             || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
             || t.missions.iter().filter(|o| o.id == m.id).count() != 1
@@ -640,6 +950,13 @@ pub fn marker(zone: u16, id: u32) -> bool {
 pub fn helper_marker(zone: u16, id: u32) -> bool {
     in_zone(zone).any(|m| {
         m.helper.as_ref().is_some_and(|h| h.id == id) || m.veins.iter().any(|v| v.id == id)
+    })
+}
+
+/// Whether `id` is a carried mission's escort or NPC ally in `zone`.
+pub fn companion(zone: u16, id: u32) -> bool {
+    in_zone(zone).any(|m| {
+        m.escort.as_ref().is_some_and(|e| e.id == id) || m.allies.iter().any(|a| a.id == id)
     })
 }
 
@@ -955,6 +1272,11 @@ pub enum Event {
     ShopPoints,
     ShopRoom,
     ShopNotCarried,
+    /// Mission `id`'s escort escaped, or fell.
+    Escaped(u8),
+    EscortFell(u8),
+    /// An ally (owned id) fell.
+    AllyFell(u32),
 }
 
 impl Event {
@@ -1004,6 +1326,27 @@ impl Event {
             Self::ShopPoints => text::SHOP_POINTS.into(),
             Self::ShopRoom => text::SHOP_ROOM.into(),
             Self::ShopNotCarried => text::SHOP_NOT_CARRIED.into(),
+            Self::Escaped(id) => text::ESCAPED.replace(
+                "{n}",
+                mission(id)
+                    .and_then(|m| m.escort.as_ref())
+                    .map_or("", |e| e.name),
+            ),
+            Self::EscortFell(id) => text::FELL.replace(
+                "{n}",
+                mission(id)
+                    .and_then(|m| m.escort.as_ref())
+                    .map_or("", |e| e.name),
+            ),
+            Self::AllyFell(ally) => text::FELL.replace(
+                "{n}",
+                tables()
+                    .missions
+                    .iter()
+                    .flat_map(|m| &m.allies)
+                    .find(|a| a.id == ally)
+                    .map_or("", |a| a.name),
+            ),
         }
     }
 }
@@ -1095,6 +1438,24 @@ impl Run {
             return false;
         }
         self.done = true;
+        true
+    }
+    /// An escort's mission: its arrival meets the objective (`true` the
+    /// first time).
+    pub fn meet(&mut self) -> bool {
+        if self.done || self.failed {
+            return false;
+        }
+        self.done = true;
+        true
+    }
+    /// The mission fails now (its escort or lead lost); `true` the first
+    /// time.
+    pub fn fail(&mut self) -> bool {
+        if self.failed || self.done {
+            return false;
+        }
+        self.failed = true;
         true
     }
     pub fn defeats(self) -> u32 {
@@ -1196,10 +1557,11 @@ mod tests {
         // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
         // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
         // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
-        // Periqia's Requiem are carried, and Orichalcum Survey (last, so the
-        // others keep their ways' indices).
+        // Periqia's Requiem are carried, then Orichalcum Survey, Seagull
+        // Grounded and Red versus Blue (after, so the others keep their
+        // ways' indices).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2]);
+        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1255,14 +1617,16 @@ mod tests {
         // Dvucca Isle's (Periqia).
         assert_eq!(markers(79).count(), 4);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
-        // The five missions share Leujaoam's one Rune of Release.
+        // The six Leujaoam missions share its one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 18);
+        assert_eq!(arrivals().count(), 22);
+        assert_eq!(way(31, false), Some(18));
+        assert_eq!(way(9, true), Some(21));
         assert_eq!(way(2, false), Some(16));
         assert!(reach().all(|r| [
             (79, 69),
@@ -1277,8 +1641,11 @@ mod tests {
             (56, 79)
         ]
         .contains(&r)));
-        assert_eq!(spawns().count(), 15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8);
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 5);
+        assert_eq!(
+            spawns().count(),
+            15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8 + 17 + 18
+        );
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 6);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);

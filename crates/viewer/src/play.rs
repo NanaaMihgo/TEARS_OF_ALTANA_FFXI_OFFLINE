@@ -7193,6 +7193,10 @@ pub fn npc_model(state: &PlayState, npc: &Npc) -> Mat4 {
             return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
         }
     }
+    // An escort or ally faces where it walks (`world_core::escort`).
+    if let Some((_, heading)) = state.escort.pose(npc.id) {
+        return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
+    }
     if let Some(pose) = state.area_motion.pose(npc.id) {
         let heading = if pose.phase == world_core::area_motion::Phase::Engaged {
             let d = state.player.position - pose.position;

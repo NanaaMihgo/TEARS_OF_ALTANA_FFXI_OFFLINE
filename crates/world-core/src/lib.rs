@@ -399,6 +399,7 @@ pub mod weapon_skill_unlocks;
 pub mod weapon_skills;
 
 pub mod enmity;
+pub mod escort;
 pub mod party_abilities;
 
 pub mod elemental_area_magic;

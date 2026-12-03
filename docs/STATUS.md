@@ -392,7 +392,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Goldmane and Forest for the Trees, simplified (ENGINE-AUTHORED: Ken's
   escort, the coin room behind the Iron Door, Rohemolipaud's fight and the
   waits are left out; the Firebloom Tree's roots and spouts are taken in a
-  fixed order; rewards the engine has no item for are left out). Fourteen are the ones
+  fixed order; rewards the engine has no item for are left out; Ken's
+  escort stays out with escorts carried, as no source holds his route
+  through Dangruf Wadi, and he fights monsters and fails the quest on
+  seeing the character, which the escorts do not model). Fourteen are the ones
   where talking to a resident begins the quest and bringing that resident
   a fixed set of items completes it (three in San d'Oria, seven in Bastok, one in Jeuno, one in Aht Urhgan;
   three of them hand out a map). There is no trade
@@ -1541,9 +1544,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
     targets defeated, or, for a mission with a helper, when the helper
-    takes the temporary item it asks for (below). Nine are carried: five of
+    takes the temporary item it asks for, or, for a mission with an escort,
+    when the escort reaches its goal (below). Eleven are carried: six of
     Leujaoam's (at Leujaoam Sanctum), Lebros Cavern's first, the Mamool Ja
-    Training Grounds' and Ilrusi Atoll's second, and Periqia's Requiem:
+    Training Grounds' and Ilrusi Atoll's second, and Periqia's Requiem and
+    Seagull Grounded:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1660,6 +1665,68 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     answers them, the rune stands at the passage's place, and a character
     who came by the passage is not sent out of Periqia. ENGINE-AUTHORED:
     the Draugars' wyverns are not called; no lockbox loot.
+  - **Escorts and NPC allies** (`world_core::escort`, session only, never
+    saved; the authority's `escort_actions`). A mission's `escort` row is
+    an actor that walks a route of LandSandBoat path points (`leg` rows,
+    and `approach`, `walk` and `escape` rows saying how they join, with a
+    leg of several drawn per run): it waits until the character comes
+    within 10 m, halts while the character stands within 4 m, and, as a
+    runner (`flee`), runs back along its line when a monster stands within
+    12 m or when the character has been more than 10 m away for 10 s; it
+    tires after a run of 20 to 40 s and pants for 15 s, and the character
+    coming within 5 m sets it walking again. Its arrival meets the
+    objective; running back past its junction to the end of its escape,
+    or falling, fails the mission. An `ally` row is an NPC that keeps a
+    place behind the character and, while the character fights, goes to
+    the enemy and strikes it every 3 s with the engine's level-75 field
+    blow; the `lead` ally's fall fails the mission, a soldier's leaves the
+    mission on. Both have HP (the engine's field level profile); a mission
+    monster that is not fighting the character and stands within 8 m of an
+    ally (or of an escort that keeps its course) walks to it and hits it
+    every 3 s for its own blow; the character engaging it draws it off. The
+    escort's lines are its owned zone messages (`say` rows), shown as a
+    resident's line. Escorts and allies are drawn on the Hume figure.
+    ENGINE-AUTHORED: they walk straight from point to point on the floor
+    under them (no navigation mesh; up to 3 m without floor in the owned
+    mesh, a seam or a stair the collision does not take as floor, as on
+    Seagull Grounded's way down to the holding room, is bridged, down at
+    most 6 m; a follower left stuck more than 20 m
+    behind comes to the character's side); the distances above other than
+    LandSandBoat's, the HP, blows, cadence and the monsters' approach are
+    the engine's; Seagull Grounded's facing checks are left out.
+  - **Seagull Grounded** (Periqia, rank 1, level 70, 30 minutes, 1,100
+    points; BG-Wiki's facts, LandSandBoat's `seagull_grounded.lua` as a
+    behaviour reference and its path, spawn rows and messages as data):
+    Lageegee gives the orders, Nahshib the armband, the Dvucca Isle seal
+    carries the character to LandSandBoat's start (instance 5601).
+    Excaliace stands at his spawn row and, once the character comes, walks
+    LandSandBoat's route: the main path, one of each pair of rooms (out and
+    back) and one of the two lower forks, drawn per run, to the holding
+    room; left alone he runs back down the path to its escape end, which
+    fails the mission. The Arrapago Crabs, Periqia Pugils and Debauchers
+    (LandSandBoat's rows, places, levels and looks, drawn on their owned
+    crab, pugil and doomed rigs) stand as guards, and any one within 12 m
+    of him sends him running: the character clears the way. His arrival
+    unlocks the Rune of Release (LandSandBoat's place, F-11), which pays
+    and carries the character back to Caedarva Mire. ENGINE-AUTHORED: one
+    running speed (LandSandBoat's 100) and one line for any monster seen;
+    a monster seen sends him back along his line (LandSandBoat also jumps
+    him to a room's junction); the 10-second waits at the rooms are left
+    out; the 0,0,0 Pugil row is left out; the wiki's F-12 for the rune is
+    not used (LandSandBoat's 5, 11 is); no lockbox loot.
+  - **Red versus Blue** (Leujaoam Sanctum, rank 9, level 70, 30 minutes,
+    1,666 points; BG-Wiki's facts, LandSandBoat's spawn rows): Yahsra
+    gives the orders; the mission starts at the entrance LandSandBoat's
+    spawn file names. Captain Shailham and his eight soldiers (LandSandBoat's
+    rows and places) are NPC allies; Raubahn (a notorious monster, the
+    target) and his seventeen Immortals stand as hostile monsters at their
+    rows. Raubahn's defeat meets the objective; Shailham's fall fails the
+    mission. ENGINE-AUTHORED: the rune is Leujaoam's one row (I-8), as for
+    the other Leujaoam missions; the two teams fight only as the escort
+    rules say (the Immortals go for a red soldier near them, the soldiers
+    strike the character's enemy); the points lost for each soldier fallen
+    are not taken (the wiki gives no amount); both teams are drawn on the
+    Hume figure; no lockbox loot.
   - **The shops.** Each commander's menu sells its area's thirteen rows
     for that area's points: the two Trust ciphers (Ovjang and Mnejing,
     3,000 points) and the 40 pieces of Assault armour and accessories
@@ -1698,14 +1765,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 41 missions: LandSandBoat scripts
-    none of them (its `instance_list.sql` holds eleven of their starts and
+  - **Not served, and why.** The other 39 missions: LandSandBoat scripts
+    few of them (its `instance_list.sql` holds some of their starts and
     `instance_entities.sql` some monsters, but no objective), and their
-    objectives on BG-Wiki need mechanics the engine does not have (escorts,
-    allied NPCs, gates broken by monsters, mimic coffers, NPC allies
-    against an enemy force, competing NPC teams), or more of the wiki's
-    facts than it gives (places of monsters and NPCs LandSandBoat leaves at
-    0,0,0 or at one spot); Periqia's Seagull Grounded is an escort. With
+    objectives on BG-Wiki need mechanics the engine does not have (gates
+    broken by monsters, mimic coffers, competing NPC teams, finding hidden
+    NPCs among disguised monsters), or more of the wiki's facts than it
+    gives (places of monsters and NPCs LandSandBoat leaves at 0,0,0 or at
+    one spot, and escort routes the wiki shows only as map images). With
+    escorts and allies carried, Escort Professor Chanoix stays out: its
+    professor and all its Frozen Bones and Gelid Bhoots are at 0,0,0 in
+    LandSandBoat's rows and no source holds his route. With
     temporary items carried, the ones that use them stay out for other
     reasons: Counting Sheep (its Pickaxe and Sickle trades and the Qiqirn
     Shepherds' escort), Lebros Supplies (the twelve Imperial Stormers to

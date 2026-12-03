@@ -110,6 +110,13 @@ pub(super) fn arrive(state: &mut State) {
             None => state.npcs.push(npc),
         }
     }
+    // Its escort and allies stand (`crate::escort`).
+    if m.escort.is_some() || !m.allies.is_empty() {
+        let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            ^ u64::from(state.progression.wins).rotate_left(31)
+            ^ u64::from(m.id);
+        super::escort_actions::arrive(state, m, seed);
+    }
     let Some(npc) = marker(&state.collision, m.rune, "Rune of Release", m.rune_at) else {
         return;
     };
@@ -713,6 +720,12 @@ pub(super) fn tick(state: &mut State) {
         }
         return;
     };
+    // Its escort and allies walk and fight; an arrival meets the
+    // objective, a loss fails the mission.
+    if let Some(m) = run.definition().filter(|_| !run.failed) {
+        super::escort_actions::tick(state, m, zone);
+        run = state.assault_run.unwrap_or(run);
+    }
     let events = run.tick(state.health.hp == 0);
     state.assault_run = Some(run);
     for e in events {

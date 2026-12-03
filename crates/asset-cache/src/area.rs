@@ -2072,7 +2072,7 @@ mod town_vendor_owned_tests {
             .collect();
         zones.sort_unstable();
         zones.dedup();
-        let (mut mobs, mut markers, mut helpers) = (0, 0, 0);
+        let (mut mobs, mut markers, mut helpers, mut companions) = (0, 0, 0, 0);
         let mut failures = Vec::new();
         for zone in zones {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
@@ -2123,6 +2123,20 @@ mod town_vendor_owned_tests {
                     }
                     helpers += 1;
                 }
+                // Its escort and NPC allies, owned rows on the floor within
+                // 3 m as the authority stands them.
+                let escort = m.escort.iter().map(|e| (e.id, e.name, e.at));
+                let allies = m.allies.iter().map(|a| (a.id, a.name, a.at));
+                for (id, name, at) in escort.chain(allies) {
+                    let owned: Vec<_> = names.candidates(id).collect();
+                    assert_eq!(owned.len(), 1, "{id:#010x}");
+                    assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                    let at = glam::Vec3::new(at[0], -at[1], at[2]);
+                    if !floor(at, 3.) {
+                        failures.push(format!("mission {} {name} {id:#010x} at {at}", m.id));
+                    }
+                    companions += 1;
+                }
                 for o in &m.mobs {
                     let owned: Vec<_> = names.candidates(o.id).collect();
                     assert_eq!(owned.len(), 1, "{:#010x}", o.id);
@@ -2155,11 +2169,124 @@ mod town_vendor_owned_tests {
         // Grounds' rune; Lamia No.13's 4 and the Ilrusi seal, Meyaada and
         // Ilrusi Atoll's rune; Requiem's 18 and the Dvucca Isle seal,
         // Nahshib and Periqia's rune; Orichalcum Survey's eight Qiqirn
-        // Miners, Mulwahah and nine Mining Points.
+        // Miners, Mulwahah and nine Mining Points; Seagull Grounded's 17
+        // and Excaliace; Red versus Blue's 18 and its nine allies.
         assert_eq!(
-            (mobs, markers, helpers),
-            (62 + 8 + 22 + 20 + 4 + 18, 3 + 3 + 3 + 3 + 3, 10)
+            (mobs, markers, helpers, companions),
+            (
+                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18,
+                3 + 3 + 3 + 3 + 3,
+                10,
+                1 + 9
+            )
         );
+    }
+
+    /// Every Assault escort (`world_core::assault`'s `escort` rows) walks
+    /// each of its drawn routes to the goal on its instance area's owned
+    /// collision, followed 6 m behind, with the engine's own step rule
+    /// (`world_core::escort`); left alone, it runs down its escape to the
+    /// end; each message it says is a line of the zone's owned message
+    /// file. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn assault_escorts_walk_their_routes_on_owned_floor() {
+        use world_core::assault as asl;
+        use world_core::escort as esc;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut walked = 0;
+        for m in asl::tables().missions.iter() {
+            let Some(e) = m.escort.as_ref() else {
+                continue;
+            };
+            let dat = read(formats::ftable::zone_slot(u32::from(m.zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == m.zone)
+                .unwrap()
+                .scene;
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene);
+            let floor = |at: glam::Vec3| {
+                world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + esc::STEP_HEIGHT)
+                    .map(|g| g.height)
+            };
+            let spot = e.spot();
+            let start = world
+                .ground(glam::Vec2::new(spot.x, spot.z), spot.y + 3.)
+                .map(|g| glam::Vec3::new(spot.x, g.height, spot.z))
+                .unwrap();
+            // Every drawn route (each seed draws its legs).
+            let mut routes = Vec::new();
+            for seed in 0..64u64 {
+                let r = e.route(seed).unwrap();
+                if !routes.contains(&r.line) {
+                    routes.push(r.line.clone());
+                    let mut w = esc::Walker::new(e.id, start, 100, e.react, e.speed, seed);
+                    let mut arrived = false;
+                    for _ in 0..30 * 60 * 60 {
+                        let behind = glam::Vec3::new(w.heading.sin(), 0., w.heading.cos()) * -6.;
+                        let events = w.tick(&r, w.position + behind, false, &floor);
+                        if events.contains(&esc::Event::Arrived) {
+                            arrived = true;
+                            break;
+                        }
+                    }
+                    let goal = *r.line.last().unwrap();
+                    assert!(
+                        arrived,
+                        "mission {} seed {seed}: stopped at {} ({:?}), goal {goal}",
+                        m.id, w.position, w.phase
+                    );
+                    walked += 1;
+                }
+            }
+            // Left alone after 20 s of walking, it escapes.
+            let r = e.route(0).unwrap();
+            let mut w = esc::Walker::new(e.id, start, 100, e.react, e.speed, 0);
+            for _ in 0..20 * 60 {
+                let behind = glam::Vec3::new(w.heading.sin(), 0., w.heading.cos()) * -6.;
+                w.tick(&r, w.position + behind, false, &floor);
+            }
+            let away = w.position + glam::Vec3::new(500., 0., 500.);
+            let mut escaped = false;
+            for _ in 0..10 * 60 * 60 {
+                if w.tick(&r, away, false, &floor)
+                    .contains(&esc::Event::Escaped)
+                {
+                    escaped = true;
+                    break;
+                }
+            }
+            assert!(escaped, "mission {}: run stopped at {}", m.id, w.position);
+            // Its lines are the zone's owned messages.
+            let bytes = read(formats::event::message_file_id_english(u32::from(m.zone)) as usize);
+            let file = formats::event::text::MessageFile::parse(&bytes).unwrap();
+            for (_, message) in &e.says {
+                let raw = file.get(*message as usize).unwrap();
+                assert!(!raw.is_empty(), "{} {message}", e.name);
+            }
+        }
+        // Seagull Grounded: two rooms of each of three pairs and two forks.
+        assert_eq!(walked, 16);
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
