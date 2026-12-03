@@ -1,0 +1,66 @@
+FFXI_MOB_REGEN 1
+# Tears of Altana Offline: monsters' HP regeneration (world_core::monster_regen).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# sql/mob_pool_mods.sql (the REGEN rows, modifier 370: Kirin's pool 2265
+# and Nunyunuwi's pool 2922) and the REGEN a mob script or family mixin sets
+# on every spawn, unconditionally:
+# scripts/mixins/families/hpemde.lua (Ul'hpemde.lua and Om'hpemde.lua take
+# it), scripts/zones/AlTaieu/mobs/Ulyovra.lua, Omyovra.lua,
+# Jailer_of_Love.lua (and Qnxzomit.lua, Qnhpemde.lua: the minions whose
+# falls cut his regen) and Absolute_Virtue.lua (its base regen),
+# scripts/zones/The_Shrine_of_RuAvitau/mobs/Kirin.lua,
+# scripts/zones/Sea_Serpent_Grotto/mobs/Wuur_the_Sandcomber.lua and
+# Novv_the_Whitehearted.lua, scripts/zones/Lufaise_Meadows/mobs/Megalobugard.lua,
+# scripts/zones/Uleguerand_Range/mobs/Mountain_Worm_NM.lua (spawn
+# 16798031), scripts/zones/Bostaunieux_Oubliette/mobs/Shii.lua,
+# scripts/zones/RoMaeve/mobs/Shikigami_Weapon.lua,
+# scripts/zones/Ifrits_Cauldron/mobs/Vouivre.lua,
+# scripts/zones/LaLoff_Amphitheater/mobs/Ark_Angel_HM.lua, _MR, _EV, _TT
+# and _GK, and scripts/zones/Riverne-Site_B01/mobs/Bahamut.lua.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the values written as one row per monster the engine carries,
+# by zone and name (every field spawn of that name in the zone) or by owned
+# monster id (a quest monster, a staged opponent or one field spawn of a
+# shared name); regen a script sets only under a condition (time of day,
+# HP, a form) is left out.
+# Columns (tab separated): zone name id hp cut
+#   zone  the owned zone id.
+#   name  the monster's name in that zone.
+#   id    - (every field spawn of that name in the zone) or the owned
+#         monster id (hex; its name must be the row's).
+#   hp    the HP it regains every 3 seconds: N (flat, 1 to 9999) or N%
+#         (percent of its most HP, 1 to 100).
+#   cut   - or COUNT:FIRST-LAST joined by +: the regen ends once COUNT
+#         monsters of each id range FIRST to LAST (hex) have fallen since
+#         the monster last fell.
+# Al'Taieu: the Hpemde family's and the Yovra's spawn regen; Jailer of Love
+# (cut once nine Qn'xzomit and nine Qn'hpemde have fallen) and Absolute
+# Virtue's base.
+33	Ul'hpemde	-	10	-
+33	Om'hpemde	-	10	-
+33	Ul'yovra	-	50	-
+33	Om'yovra	-	50	-
+33	Jailer of Love	010211d0	260	9:010211da-010211e2+9:010211e3-010211eb
+33	Absolute Virtue	010211ec	250	-
+# The Shrine of Ru'Avitau: Kirin (mob_pool_mods, pool 2265).
+178	Kirin	010b216e	50	-
+# Pso'Xja: Nunyunuwi (mob_pool_mods, pool 2922).
+9	Nunyunuwi	01009119	100	-
+# Field notorious monsters.
+176	Wuur the Sandcomber	-	35	-
+176	Novv the Whitehearted	-	50	-
+24	Megalobugard	-	55	-
+5	Mountain Worm	0100514f	1%	-
+167	Shii	-	20	-
+122	Shikigami Weapon	-	5	-
+205	Vouivre	-	50	-
+# La'Loff Amphitheater: the Ark Angels.
+180	Ark Angel HM	010b4001	12	-
+180	Ark Angel MR	010b4004	12	-
+180	Ark Angel EV	010b400d	12	-
+180	Ark Angel TT	010b4010	12	-
+180	Ark Angel GK	010b4013	12	-
+# Riverne - Site #B01: Bahamut.
+29	Bahamut	0101d09c	50	-

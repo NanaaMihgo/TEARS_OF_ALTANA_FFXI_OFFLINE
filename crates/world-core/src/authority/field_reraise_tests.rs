@@ -216,3 +216,71 @@ fn a_field_aern_rises_where_it_fell_and_then_falls_for_good() {
     }
     assert!(rose && fell, "rose {rose}, fell {fell}");
 }
+
+/// Whether an entry after `after` is the monster's own act on the
+/// character: a swing that hit, or a spell.
+fn acted(h: &Authority, id: u32, after: u64) -> bool {
+    h.state
+        .battle
+        .entries()
+        .iter()
+        .filter(|e| e.sequence > after)
+        .any(|e| match e.kind {
+            crate::battle::Kind::Hit {
+                opponent,
+                outgoing: false,
+                ..
+            }
+            | crate::battle::Kind::MonsterSpell { opponent, .. } => opponent.npc_id() == id,
+            _ => false,
+        })
+}
+
+#[test]
+fn a_risen_aern_cannot_act_for_three_seconds() {
+    let id = omaern().id;
+    let rule = crate::field_reraise::rule(id).unwrap();
+    for wait in 0..40 {
+        let mut h = host(wait);
+        win(&mut h, id);
+        if !h.state.field_rises.rising(id) {
+            continue;
+        }
+        let mut ticks = 0;
+        while !h.state.round_for_actor(id).is_some_and(|r| r.active()) {
+            tick(&mut h);
+            ticks += 1;
+            assert!(ticks < rule.delay_ticks() + 60);
+        }
+        // Risen at the tick just run (the clock moves on at a tick's end):
+        // it cannot act for 3 seconds.
+        let stun = crate::monster_reraise::STUN_TICKS;
+        let rose = h.state.clock.ticks() - 1;
+        let after = sequence(&h);
+        // The same fight without the stun, for comparison.
+        let mut unheld = h.clone();
+        unheld.state.as_mut().rising = Default::default();
+        let first_act = |h: &mut Authority, check: bool| {
+            for _ in 0..30 * 60 {
+                let now = h.state.clock.ticks();
+                if check {
+                    let held = now < rose + stun;
+                    assert_eq!(h.state.rising.stunned(id, now), held, "tick {now}");
+                    assert_eq!(super::monster_skill_actions::held(&h.state, id), held);
+                }
+                tick(h);
+                if acted(h, id, after) {
+                    return h.state.clock.ticks() - 1;
+                }
+            }
+            panic!("the risen Om'aern never acted");
+        };
+        let stunned = first_act(&mut h, true);
+        let free = first_act(&mut unheld, false);
+        assert!(stunned >= rose + stun, "acted at {stunned}, rose at {rose}");
+        // Without the stun it would have acted sooner.
+        assert!(free < stunned, "unheld {free}, held {stunned}");
+        return;
+    }
+    panic!("no fall raised the Om'aern");
+}

@@ -615,6 +615,37 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   gem's trial is a field fight instead (at main level 95, defeat a monster
   that fights at your level or above). Prelude to Puissance and Beyond the
   Sun (Maat's Cap) are not carried.
+- **Monsters' regen and rest.** `content/lsb/mob-regen.tsv`
+  (`world_core::monster_regen`; SOURCE/LICENSE header) names the
+  monsters LandSandBoat gives a regen that the engine carries, from its
+  `mob_pool_mods` REGEN rows and the REGEN a mob script or family mixin
+  sets on every spawn: Al'Taieu's Ul'hpemde and Om'hpemde (10), Ul'yovra
+  and Om'yovra (50), Jailer of Love (260, cut once nine Qn'xzomit and
+  nine Qn'hpemde have fallen since he last fell) and Absolute Virtue
+  (his base 250), Kirin (50), Nunyunuwi (100), Wuur the Sandcomber (35),
+  Novv the Whitehearted (50), Megalobugard (55), the notorious Mountain
+  Worm (1 percent of its HP), Shii (20), Shikigami Weapon (5), Ifrit's
+  Cauldron's Vouivre (50), the five Ark Angels (12 each) and Bahamut
+  (50). A monster regains its regen every 3 seconds on the world's beat,
+  in a fight or out of one. Every monster out of its fight rests as
+  LandSandBoat's do: it keeps the HP it had, regains a tenth of its most
+  HP 10 seconds after it left the fight and every 10 seconds after, and
+  fights again with the HP it has then (before, a monster was whole at
+  its next fight); a monster that fell is whole when it stands again. The
+  record is session state, never saved: a restore or a new area forgets
+  a rest under way and a regen cut's count, and such a monster is whole
+  at its next fight. No table or save identity changes. ENGINE-AUTHORED:
+  a flat regen is scaled by the session's enemy (or notorious) HP rate
+  the fight adopted, so it keeps its share of the HP the session chose;
+  the engine's monster HP is its own level profile, not LandSandBoat's,
+  so a flat regen weighs differently against it (Jailer of Love's 260
+  every 3 seconds is about 4.3 percent of the 6,000 HP his round holds at
+  a 100 percent rate, so he is hard to wear down before the cut). Not
+  carried: regen a script sets only under a condition (time
+  of day, HP, a form: Fraelissa, Leshonki, Celphie, the Sabotenders,
+  Emergent Elm and others), Absolute Virtue's added 125 for each kind of
+  Jailer of Love's minions of which nine fell, the Qn'aern white mages'
+  3, LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 - **Items.** Food and potions exist only as crafted items in the
   crafting satchel: no shop sells them yet, and a meal shows no status
   icon. Of a food's effects, ranged attack and accuracy, HP and MP
@@ -637,8 +668,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   ??? nor calls the dragoon Ix'aern, as a Limbus sector's rising fall);
   a restore or a new area forgets a rise under way, and that Aern stays
   down for its ordinary respawn; one the engine's admission rules refuse
-  (the character fallen or out of reach) stands without fighting. Not
-  carried: the 3-second stun as it rises.
+  (the character fallen or out of reach) stands without fighting. As it
+  rises it cannot act for 3 seconds (LandSandBoat's `stun(3000)`): no
+  swing, move, TP move or spell (`monster_reraise::STUN_TICKS`, session
+  state, never saved); the same holds for every risen monster (the
+  Garden's Ix'aern and Limbus's Aerns too).
   The Garden of Ru'Hmet's called Ix'aern (`Ixaern_DRK.lua` at the same
   commit, a behaviour reference) uses the same rule from
   `world_core::sea::reraise`: nine falls in ten raise him where he fell,
@@ -647,8 +681,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Vice of Avarice) drops only at his last fall. LandSandBoat sets no
   limit; ENGINE-AUTHORED: at most 99 rises a call, the reraise rule's
   bound (`monster_reraise::MAX_TIMES`; his 100th fall is his last, and 99
-  rises in a row come about one call in 34,000). Not carried: his 3-second
-  stun as he rises.
+  rises in a row come about one call in 34,000). He cannot act for 3
+  seconds as he rises.
   Monsters' pets: `content/lsb/mob-pets.tsv` (LandSandBoat's
   `mob_pets.sql` and the masters' pools, SOURCE/LICENSE header) names
   each master and its pet by owned monster id, with the pet's fate from
@@ -697,10 +731,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Qn'xzomit and Qn'hpemde), then, 300 seconds after the last wave and
   every 150 seconds, his Ru'phuabo by how many of the nine stand (three
   while none or three do, one to three while one does, one while two do,
-  none while more do); all fall with him, paying nothing. Not carried:
-  his regen and its cut once nine Qn'xzomit and nine Qn'hpemde have fallen
-  (the engine's monsters have no regen nor magic damage mods to cut), the
-  minions' own skills and moves (the Qn'hpemde's open mouth) and his
+  none while more do); all fall with him, paying nothing. His regen (260
+  HP every 3 seconds) ends once nine Qn'xzomit and nine Qn'hpemde have
+  fallen (see Monsters' regen below). Not carried: his magic damage
+  taken mods (the engine has none to cut), the minions' own skills and moves (the Qn'hpemde's open mouth) and his
   Astral Flow's call on them. ENGINE-AUTHORED: his minions stand beside
   him at once (LandSandBoat: 4 m from him after a 3-second cast; the
   follow-up Ru'phuabo beside the character), and the draw of one to three
@@ -1316,8 +1350,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Aern stands where it fell only within the roam leash of its home (10
     m), else at its home; a rise waits for its body's respawn wait too
     (10 seconds, shorter than the 12). Not carried: the Aerns' hearing
-    detection, their other 2-hour abilities, the 3-second stun as they
-    rise. A summoner Aern's elemental falls with each of its falls, and a
+    detection, their other 2-hour abilities. A risen Aern cannot act for
+    3 seconds (see Monsters). A summoner Aern's elemental falls with each of its falls, and a
     dragoon's Wynav or beastmaster's Euvhi fights on and leaves once out
     of its fight (see Monsters' pets above).
   - The new loot and chips are 29 more bag items (the Ivory, Smalt, Smoky
@@ -1484,7 +1518,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Jailers', the Ix'aern's and Absolute Virtue's fight scripts (pets,
   minions, forms, charms, the second Jailer of Prudence's rage) are not
   carried, but for the Garden's Ix'aern's reraise, Jailer of Justice's
-  Qn'xzomit and Jailer of Love's minion waves (see Monsters).
+  Qn'xzomit and Jailer of Love's minion waves and regen (see Monsters).
   Master levels are not planned (neither the install nor LandSandBoat has
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is

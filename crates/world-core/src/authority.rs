@@ -116,6 +116,11 @@ mod monster_pet_actions;
 #[cfg(test)]
 #[path = "authority/monster_pet_tests.rs"]
 mod monster_pet_tests;
+/// Monsters' regen and rest out of a fight (`crate::monster_regen`).
+mod monster_regen_actions;
+#[cfg(test)]
+#[path = "authority/monster_regen_tests.rs"]
+mod monster_regen_tests;
 /// Monsters that rise again where they fell (`crate::monster_reraise`).
 mod reraise_actions;
 // re816: Seekers of Adoulin's first missions, Waypoints and the GEO/RUN
@@ -678,6 +683,13 @@ pub struct State {
     /// (`crate::monster_pets`); session only, never saved: an arrival or a
     /// restore clears them.
     pub monster_pets: crate::monster_pets::Session,
+    /// The monsters' HP out of their fights and their regen cuts
+    /// (`crate::monster_regen`); session only, never saved: an arrival or
+    /// a restore clears them.
+    pub monster_regen: crate::monster_regen::Session,
+    /// The risen monsters that cannot act yet
+    /// (`crate::monster_reraise::Stuns`); session only, never saved.
+    pub rising: crate::monster_reraise::Stuns,
     /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
     /// only: an arrival or a restore sends them away.
     pub abyssea_nms: crate::abyssea_nms::Session,
@@ -11587,6 +11599,8 @@ impl Authority {
                 sea: Default::default(),
                 field_rises: Default::default(),
                 monster_pets: Default::default(),
+                monster_regen: Default::default(),
+                rising: Default::default(),
                 abyssea_nms: Default::default(),
                 treasure: Default::default(),
                 locus: None,
@@ -15370,6 +15384,9 @@ impl Authority {
             // re757: encounters begun since the last tick adopt the
             // session's HP scale before they act.
             adopt_enemy_hp(state, false);
+            // A monster's regen and its rest out of a fight
+            // (`crate::monster_regen`).
+            monster_regen_actions::tick(state);
             // re760: and the skill record the session's skill-up rate.
             adopt_skill_ups(state);
             // The independent trial deadline is settled before this tick's
@@ -15553,6 +15570,8 @@ impl Authority {
                                 || state.paladin.stunned(r.opponent.npc_id())
                                 || state.dark_knight.bash_stunned(r.opponent.npc_id())
                                 || state.samurai.bash_stunned(r.opponent.npc_id()))
+                            // A risen monster's stun (`crate::monster_reraise`).
+                            || state.rising.stunned(r.opponent.npc_id(), state.clock.ticks())
                     })
                     .map(|r| r.opponent.npc_id())
                     .collect::<Vec<_>>();
@@ -16830,6 +16849,8 @@ impl Authority {
                             || state.paladin.stunned(r.opponent.npc_id())
                             || state.dark_knight.bash_stunned(r.opponent.npc_id())
                             || state.samurai.bash_stunned(r.opponent.npc_id()))
+                        // A risen monster's stun (`crate::monster_reraise`).
+                        || state.rising.stunned(r.opponent.npc_id(), state.clock.ticks())
                 })
                 .map(|r| r.opponent.npc_id())
                 .collect::<Vec<_>>();
@@ -23827,6 +23848,9 @@ impl Authority {
         self.state.field_rises = Default::default();
         // Nor a master's fall or a pet left behind.
         self.state.monster_pets = Default::default();
+        // Nor a monster's rest, regen cut or rising stun.
+        self.state.monster_regen = Default::default();
+        self.state.rising = Default::default();
         // Nor Abyssea's.
         self.state.abyssea_nms.arrive();
         // re842: nor an instance battle.
@@ -25593,6 +25617,10 @@ impl Authority {
         self.state.as_mut().field_rises = Default::default();
         // And a master's fall and its pets (`crate::monster_pets`).
         self.state.as_mut().monster_pets = Default::default();
+        // And a monster's rest, regen cut and rising stun
+        // (`crate::monster_regen`, `crate::monster_reraise::Stuns`).
+        self.state.as_mut().monster_regen = Default::default();
+        self.state.as_mut().rising = Default::default();
         // And Abyssea's (`crate::abyssea_nms`).
         abyssea_nm_actions::arrive(self.state.as_mut());
         // Travel is the objective: arriving in a rank's authored objective scene
@@ -28779,6 +28807,8 @@ fn award_owned_round(
     // A master's fall (one that raises it too) is answered for its pets
     // at the next tick (`crate::monster_pets`).
     state.monster_pets.fell(npc);
+    // Its rest is over, and a regen cut counts it (`crate::monster_regen`).
+    state.monster_regen.fell(npc);
     // A field monster's fall that raises it (`crate::field_reraise`) pays
     // its EXP above and nothing more: no drop, seal or defeat rule.
     if matches!(round.opponent, crate::practice::Opponent::Area(_))

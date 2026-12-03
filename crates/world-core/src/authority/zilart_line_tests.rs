@@ -217,7 +217,16 @@ pub(super) fn finish(h: &mut Authority) {
             return;
         }
         rested(h);
+        last_blow(h);
         h.advance(1. / 60.).unwrap();
+    }
+}
+
+/// The opponent stays on its last HP (an Ark Angel's or Bahamut's regen,
+/// `crate::monster_regen`, would outpace the test character's swings).
+pub(super) fn last_blow(h: &mut Authority) {
+    if let Some(r) = h.state.practice.as_mut().filter(|r| r.active()) {
+        r.enemy_hp = r.enemy_hp.min(1);
     }
 }
 

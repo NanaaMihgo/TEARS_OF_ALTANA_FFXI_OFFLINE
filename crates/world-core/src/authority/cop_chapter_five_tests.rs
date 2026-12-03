@@ -398,6 +398,11 @@ pub(super) fn fight(h: &mut Authority, id: u32) {
             break;
         }
         rested(h);
+        // The opponent stays on its last HP (Nunyunuwi's regen,
+        // `crate::monster_regen`, would outpace the character's swings).
+        if let Some(r) = h.state.practice.as_mut().filter(|r| r.active()) {
+            r.enemy_hp = r.enemy_hp.min(1);
+        }
         h.advance(1. / 60.).unwrap();
     }
     assert_eq!(

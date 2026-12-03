@@ -70,6 +70,8 @@ pub mod limbus_sectors;
 pub mod mixed_native;
 /// Monsters' pets and what becomes of them when their master falls.
 pub mod monster_pets;
+/// Monsters' HP regeneration and their rest out of combat.
+pub mod monster_regen;
 /// Monsters that rise again where they fell (reraise rules).
 pub mod monster_reraise;
 pub mod native_owners;

@@ -4,7 +4,9 @@
 //! Limbus sector's run does); once the wait is over and the body is back
 //! from its fall ([`ready`]), [`rise`] stands it where it fell, sets it on
 //! the character by the engine's admission rules and gives it its rule's
-//! share of HP. ENGINE-AUTHORED: a body stands where it fell only within
+//! share of HP. It cannot act for 3 seconds as it rises
+//! (`crate::monster_reraise::STUN_TICKS`: no swing, move, TP move or
+//! spell, as LandSandBoat's `stun(3000)`). ENGINE-AUTHORED: a body stands where it fell only within
 //! the roam leash of its home (`area_motion::ROAM_LEASH`, as a roaming
 //! monster may stand), else at its home; one the admission rules refuse
 //! stands without fighting.
@@ -28,6 +30,8 @@ pub(super) fn ready(state: &State, id: u32) -> bool {
 /// fights at `hp` percent of its HP. `true` when it was set on the
 /// character.
 pub(super) fn rise(state: &mut State, id: u32, at: Option<Vec3>, hp: u8) -> bool {
+    // It cannot act for 3 seconds as it rises (LandSandBoat's stun).
+    state.rising.rose(id, state.clock.ticks());
     let home = state
         .area
         .as_ref()

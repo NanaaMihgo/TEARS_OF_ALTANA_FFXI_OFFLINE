@@ -431,6 +431,11 @@ fn monster(id: u32) -> bool {
 /// id's zone bits): a Zilart or Promathia battlefield's opponent, or a
 /// Zilart, Promathia or Aht Urhgan chapter one field hostile.
 pub fn staged(id: u32) -> bool {
+    staged_name(id).is_some()
+}
+
+/// The name of staged opponent `id` ([`staged`]).
+pub fn staged_name(id: u32) -> Option<&'static str> {
     let zone = ((id >> 12) & 0xfff) as u16;
     crate::zilart_zones::battlefield_foes(zone)
         .iter()
@@ -438,7 +443,8 @@ pub fn staged(id: u32) -> bool {
         .chain(crate::promathia_zones::arena_opponents(zone))
         .chain(crate::promathia_zones::field_hostiles(zone))
         .chain(crate::aht_urhgan_zones::field_hostiles(zone))
-        .any(|h| h.id == id)
+        .find(|h| h.id == id)
+        .map(|h| h.name)
 }
 
 fn called_pet(id: u32) -> bool {

@@ -124,6 +124,8 @@ pub(super) fn held(state: &State, id: u32) -> bool {
         || state.paladin.stunned(id)
         || state.dark_knight.bash_stunned(id)
         || state.samurai.bash_stunned(id)
+        // A risen monster's stun (`crate::monster_reraise`).
+        || state.rising.stunned(id, state.clock.ticks())
 }
 
 fn live(state: &State, id: u32) -> bool {

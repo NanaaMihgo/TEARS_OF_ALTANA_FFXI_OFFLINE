@@ -71,9 +71,51 @@ impl Reraise {
     }
 }
 
+/// How long a risen monster cannot act (LandSandBoat stuns a risen Aern
+/// for 3 seconds: `mob:stun(3000)` in the Aern family mixin and the
+/// Garden's Ix'aern's script), in 60 Hz ticks.
+pub const STUN_TICKS: u64 = 3 * SECOND as u64;
+
+/// The risen monsters that cannot act yet: each with the tick its stun
+/// ends. Session only, never saved: a restore or a new area clears it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Stuns {
+    until: Vec<(u32, u64)>,
+}
+
+impl Stuns {
+    /// Monster `id` rose at tick `now`: it cannot act for [`STUN_TICKS`].
+    pub fn rose(&mut self, id: u32, now: u64) {
+        self.until.retain(|(i, until)| *i != id && *until > now);
+        if self.until.len() < crate::area::MAX_ACTORS {
+            self.until.push((id, now.saturating_add(STUN_TICKS)));
+        }
+    }
+    /// Whether monster `id` cannot act at tick `now`.
+    pub fn stunned(&self, id: u32, now: u64) -> bool {
+        self.until.iter().any(|(i, until)| *i == id && now < *until)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_risen_monster_cannot_act_for_three_seconds() {
+        let mut s = Stuns::default();
+        assert!(!s.stunned(7, 100));
+        s.rose(7, 100);
+        assert!(s.stunned(7, 100));
+        assert!(s.stunned(7, 100 + STUN_TICKS - 1));
+        assert!(!s.stunned(7, 100 + STUN_TICKS));
+        assert!(!s.stunned(8, 101));
+        // A later rise holds it again; ended stuns are dropped.
+        s.rose(8, 1000);
+        s.rose(7, 1000);
+        assert_eq!(s.until.len(), 2);
+        assert!(s.stunned(7, 1000 + STUN_TICKS - 1));
+    }
 
     /// The Aern's rule: up to five rises, 40 percent a fall, full HP, 12
     /// seconds.
