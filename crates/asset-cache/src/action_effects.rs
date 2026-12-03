@@ -1565,6 +1565,27 @@ mod tests {
             assert!(tables.resolve(bank as usize).is_some(), "{}", row.name);
         }
     }
+    /// Every binding of the presented job abilities bakes for one body, as
+    /// the game recipe's `classic-abilities` and `expansion` groups bake
+    /// them for every body (a row whose owned effect file the readers
+    /// refuse fails the whole cache).
+    #[test]
+    fn every_ability_binding_bakes() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = Path::new(&root);
+        let failed: Vec<String> = world_core::ability_effects::rows()
+            .iter()
+            .flat_map(|row| row.bindings().into_iter().map(move |b| (row.name, b)))
+            .filter_map(|(name, (category, action, bank))| {
+                bake(root, LookRace::HumeMale, category, action, bank)
+                    .err()
+                    .map(|e| format!("{name} {category}:{action}:{bank}: {e}"))
+            })
+            .collect();
+        assert!(failed.is_empty(), "{failed:#?}");
+    }
     /// re748: the body-bank rows' owned per-race banks carry the texture
     /// group their row names (Steal "nusu", Mug "suru", the jumps "jump",
     /// the bashes "bash", Eagle Eye Shot "snip") and their own clips, and

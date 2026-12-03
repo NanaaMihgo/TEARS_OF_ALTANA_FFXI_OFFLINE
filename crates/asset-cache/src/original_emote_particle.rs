@@ -59,6 +59,11 @@ mod transfer_tests;
 pub mod weather;
 pub const MAX_CURVES: usize = 768;
 pub const MAX_GENERATORS: usize = 384;
+/// ENGINE-AUTHORED sanity bound on a generator's actor-size scale factors
+/// (payload +0x10 / +0x14). Was 4; the owned job-ability effect file
+/// 4412 + 238 (Enmity Douse) carries a particle factor of 5, so the bound
+/// is 16: still a bound, not a value the files define.
+pub const MAX_SCALE_FACTOR: f32 = 16.;
 pub const MAX_OPS: usize = 48;
 pub const MAX_ARGS: usize = 16;
 pub const MAX_FRAMES: usize = 64;
@@ -906,7 +911,7 @@ impl Generator {
             && self
                 .scale_factors
                 .iter()
-                .all(|k| k.is_finite() && (0. ..=4.).contains(k))
+                .all(|k| k.is_finite() && (0. ..=MAX_SCALE_FACTOR).contains(k))
             && self
                 .create
                 .position
@@ -6392,6 +6397,26 @@ mod tests {
         let (scale, _, at) = d[0].matrix.to_scale_rotation_translation();
         assert!(scale.distance(Vec3::splat(1.6)) < 1e-5, "{scale}");
         assert!(at.distance(Vec3::new(0., -0.8, 0.)) < 1e-5, "{at}");
+    }
+
+    #[test]
+    fn s3w_scale_factors_admit_five_and_refuse_past_the_bound() {
+        // The owned Enmity Douse file (4412 + 238) carries [0.5, 5.0].
+        let g = generator(Vec::new(), Vec::new(), [0, 0], 0);
+        let set = |k: [f32; 2]| {
+            let mut g = g.clone();
+            g.scale_factors = k;
+            Particles {
+                visuals: vec![white_visual(VisualKind::Mesh, 1)],
+                curves: Vec::new(),
+                generators: vec![g],
+            }
+        };
+        assert!(set([0.5, 5.]).validate(1).is_ok());
+        assert!(set([0., MAX_SCALE_FACTOR]).validate(1).is_ok());
+        assert!(set([0., MAX_SCALE_FACTOR + 0.5]).validate(1).is_err());
+        assert!(set([-0.5, 1.]).validate(1).is_err());
+        assert!(set([f32::NAN, 1.]).validate(1).is_err());
     }
 
     #[test]
