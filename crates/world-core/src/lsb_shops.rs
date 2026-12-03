@@ -62,6 +62,12 @@
 //!   whatever their EX or RARE flag says, except the items the shop layer
 //!   refuses (`area_shop::refused_item`). This is the engine's own answer for
 //!   a single player, not retail behaviour.
+//! - Engine policy, the level 76-99 scrolls ([`late_scrolls`]): a scroll of
+//!   a spell some job learns only past 75 that no shop, monster drop,
+//!   synthesis, catch or the engine's magic catalog supplies is sold at the
+//!   same price formula, whatever its RARE flag says, under the scroll
+//!   level rule ([`late_scroll_supply`]). Their retail sources are content
+//!   the engine lacks; this is not retail behaviour.
 //! - Buying: [`AUCTION_BUY_FACTOR`] times BaseSell (at least
 //!   [`AUCTION_MIN_PRICE`] gil), or the lowest town shop price where a shop
 //!   sells the item for less.
@@ -418,6 +424,127 @@ pub fn quest_supply(item: Item) -> bool {
     quest_supplies().iter().any(|o| o.item == item)
 }
 
+/// Ezura-Romazura of Windurst Waters [S] (owned entity id): her shop sells
+/// the level 76-99 nuke scrolls (`shop-stock.tsv`), so she is placed though
+/// LandSandBoat files her under Abyssea (`lsb_npcs::area_npcs`).
+pub const EZURA_ROMAZURA: u32 = 0x0105_e27c;
+
+/// The scroll items of the spells some job learns only past level 75 (a
+/// learning level of 76 to 99 for at least one job), in item order.
+pub fn late_scrolls() -> &'static [Item] {
+    static ITEMS: OnceLock<Vec<Item>> = OnceLock::new();
+    ITEMS.get_or_init(|| {
+        let mut v: Vec<Item> = crate::spellbook::Spell::SHARED
+            .iter()
+            .map(|s| s.definition())
+            .filter(|d| {
+                crate::jobs::Job::ROSTER
+                    .iter()
+                    .any(|j| d.required_level(*j).is_some_and(|l| l > 75))
+            })
+            .filter_map(|d| Item::decode(d.scroll as u32).ok())
+            .collect();
+        v.sort_by_key(|i| *i as u32);
+        v.dedup();
+        v
+    })
+}
+
+/// ENGINE POLICY: the level 76-99 scrolls the engine has no source for.
+///
+/// A scroll of [`late_scrolls`] that no shop open in play
+/// ([`sold_in_play`]), monster drop, synthesis or fishing catch supplies,
+/// and that the engine's own magic catalog (`complete_magic::offers`) does
+/// not sell, is sold by the Auction House
+/// at the quest-supply formula ([`AUCTION_BUY_FACTOR`] times BaseSell, at
+/// least [`AUCTION_MIN_PRICE`] gil), whatever its RARE flag says. Unlike a
+/// quest supply it keeps the scroll level rule: a main job buys it at the
+/// level it learns the spell ([`auction_level`]). Their retail sources are
+/// content the engine lacks (Legion, Meeble Burrows, Voidwatch, the
+/// Goblin Box, the Sparks of Eminence shop, Ranguemont Pass's Taisaijin,
+/// Macchi Gazlitah's third stock tier, and Ledericus, whom the engine does
+/// not place yet):
+/// this is the engine's own answer for a single player, not retail
+/// behaviour.
+fn late_scroll_supplies() -> &'static [Offer] {
+    static OFFERS: OnceLock<Vec<Offer>> = OnceLock::new();
+    OFFERS.get_or_init(|| {
+        let catalog = crate::complete_magic::offers();
+        late_scrolls()
+            .iter()
+            .copied()
+            .filter(|item| !quest_supply(*item))
+            .filter(|item| !sold_in_play(*item))
+            .filter(|item| {
+                let id = id_of(*item);
+                !crate::field_drops::yields(id)
+                    && crate::fishing::item(id).is_none()
+                    && !crate::crafting::item(id).is_some_and(|i| i.made)
+            })
+            .filter(|item| !catalog.iter().any(|o| o.item == *item && o.buy > 0))
+            .filter_map(|item| {
+                let row = auction_row(item)?;
+                if row.value.auctionable() {
+                    return None;
+                }
+                let buy = row
+                    .value
+                    .sell
+                    .saturating_mul(AUCTION_BUY_FACTOR)
+                    .max(AUCTION_MIN_PRICE);
+                let sell = row.value.sell.saturating_mul(AUCTION_SELL_FACTOR).min(buy);
+                Some(Offer { item, buy, sell })
+            })
+            .collect()
+    })
+}
+
+/// Whether a shop of `shop-stock.tsv` is open in play: a resident the engine
+/// places with this shop ([`shop_for`], `lsb_npcs::area_npcs`), or a town
+/// shopkeeper of the engine's own table, whose rows of [`late_scrolls`] join
+/// its stock ([`vendor_late_scrolls`]).
+fn open_in_play(s: &Shop) -> bool {
+    crate::town_vendors::vendor_for(s.id).is_some()
+        || (shop_for(s.id).is_some() && crate::lsb_npcs::area_npcs(s.zone).any(|r| r.id == s.id))
+}
+
+/// Whether a shop open in play sells `item` (a town shopkeeper: only its
+/// level 76-99 scroll rows, the rest of its stock being its category's).
+pub fn sold_in_play(item: Item) -> bool {
+    shops().iter().any(|s| {
+        open_in_play(s)
+            && s.offers.iter().any(|o| o.item == item && o.buy > 0)
+            && (crate::town_vendors::vendor_for(s.id).is_none() || late_scrolls().contains(&item))
+    })
+}
+
+/// A town shopkeeper's LandSandBoat rows of [`late_scrolls`]: they join the
+/// stock its category gives it (`Authority::refresh_vendor_shops`), so a
+/// level 76-99 scroll a retail magic vendor sells is sold there.
+pub fn vendor_late_scrolls(id: u32) -> Vec<Offer> {
+    if crate::town_vendors::vendor_for(id).is_none() {
+        return Vec::new();
+    }
+    shops()
+        .iter()
+        .filter(|s| s.id == id)
+        .flat_map(|s| &s.offers)
+        .filter(|o| o.buy > 0 && late_scrolls().contains(&o.item))
+        .copied()
+        .collect()
+}
+
+/// Whether `item` is sold by the late-scroll rule ([`late_scroll_supplies`]).
+pub fn late_scroll_supply(item: Item) -> bool {
+    late_scroll_supplies().iter().any(|o| o.item == item)
+}
+
+/// Whether the Auction House sells `item` by one of the engine's own
+/// supply rules (quest items or late scrolls) rather than item_basic's.
+pub fn engine_supply(item: Item) -> bool {
+    quest_supply(item) || late_scroll_supply(item)
+}
+
 pub fn auction() -> &'static [Offer] {
     static OFFERS: OnceLock<Vec<Offer>> = OnceLock::new();
     OFFERS.get_or_init(|| {
@@ -456,11 +583,15 @@ pub fn auction() -> &'static [Offer] {
                     sell,
                 })
             })
-            .take(AUCTION_MAX_OFFERS.saturating_sub(quest_supplies().len()))
+            .take(
+                AUCTION_MAX_OFFERS
+                    .saturating_sub(quest_supplies().len() + late_scroll_supplies().len()),
+            )
             .collect();
-        // The quest supplies join the list in item order, with room kept for
-        // them under the cap.
+        // The quest supplies and the late scrolls join the list in item
+        // order, with room kept for them under the cap.
         v.extend_from_slice(quest_supplies());
+        v.extend_from_slice(late_scroll_supplies());
         v.sort_by_key(|o| o.item as u32);
         v
     })
@@ -838,7 +969,7 @@ mod tests {
         assert!(ah.len() > 100 && ah.len() <= AUCTION_MAX_OFFERS);
         for o in ah {
             let v = &auction_row(o.item).unwrap().value;
-            if quest_supply(o.item) {
+            if engine_supply(o.item) {
                 // ENGINE POLICY: an EX or RARE quest item the engine has no
                 // other source for, sold at the same formula.
                 assert_eq!(
@@ -894,7 +1025,7 @@ mod tests {
             }
         }
         for o in auction() {
-            if quest_supply(o.item) {
+            if engine_supply(o.item) {
                 // ENGINE POLICY: a quest supply may have no retail category.
                 continue;
             }
@@ -939,6 +1070,87 @@ mod tests {
             .any(|o| o.item == Item::OnionDagger && o.buy > 0));
     }
 
+    /// Every scroll of a spell some job learns only past level 75 has a
+    /// source in play: a placed resident's shop, a field monster's drop, the
+    /// engine's magic catalog, or, only where none of those exists, the
+    /// Auction House's late-scroll rule (ENGINE POLICY). The rule's set is
+    /// exactly the scrolls whose retail sources the engine lacks.
+    #[test]
+    fn every_level_99_scroll_has_a_source() {
+        let catalog = crate::complete_magic::offers();
+        let (mut by_rule, mut missing) = (Vec::new(), Vec::new());
+        assert!(late_scrolls().len() >= 40, "{}", late_scrolls().len());
+        for item in late_scrolls().iter().copied() {
+            let shop = sold_in_play(item);
+            let drop = crate::field_drops::yields(item as u16);
+            let listed = catalog.iter().any(|o| o.item == item && o.buy > 0);
+            let rule = late_scroll_supply(item);
+            if !(shop || drop || listed || rule) {
+                missing.push(item);
+            }
+            if rule {
+                assert!(!shop && !drop && !listed, "{item:?}");
+                by_rule.push(item);
+            }
+        }
+        assert!(missing.is_empty(), "no source: {missing:?}");
+        assert_eq!(
+            by_rule,
+            [
+                Item::CuragaVScroll,
+                Item::HolyIIScroll,
+                Item::ThunderVScroll,
+                Item::RefreshIIScroll,
+                Item::BlizzajaScroll,
+                Item::ThundajaScroll,
+                Item::FiraIIScroll,
+                Item::BlizzaraIIScroll,
+                Item::AeraIIScroll,
+                Item::ThundaraIIScroll,
+                Item::CuraIIIScroll,
+                Item::RegenVScroll,
+            ]
+        );
+        // The rule keeps the scroll level rule and the price formula: Curaga
+        // V for a White Mage of 91, not of 90 nor of another job; Holy II's
+        // BaseSell of 0 costs the minimum.
+        let buyable = |job, level| {
+            auction_stock(Some(job), level)
+                .into_iter()
+                .any(|o| o.item == Item::CuragaVScroll && o.buy > 0)
+        };
+        assert!(buyable(Job::WhiteMage, 91));
+        assert!(!buyable(Job::WhiteMage, 90));
+        assert!(!buyable(Job::BlackMage, 99));
+        let holy = auction().iter().find(|o| o.item == Item::HolyIIScroll);
+        assert_eq!(holy.map(|o| o.buy), Some(AUCTION_MIN_PRICE));
+        // Each vendor the engine places keeps its retail stock: Brave Ox Cure
+        // VI, Ezura-Romazura Stone V, and the town shopkeepers their rows
+        // (Susu Fire IV, Tya Padolih Baramnesia, Mazween Aspir II).
+        for (name, item) in [
+            ("Brave Ox", Item::CureVIScroll),
+            ("Ezura-Romazura", Item::StoneVScroll),
+            ("Susu", Item::FireIVScroll),
+            ("Tya Padolih", Item::BaramnesiaScroll),
+            ("Mazween", Item::AspirIIScroll),
+        ] {
+            let s = shops().iter().find(|s| s.name == name).unwrap();
+            assert!(s.offers.iter().any(|o| o.item == item), "{name}");
+            assert!(open_in_play(s) && sold_in_play(item), "{name}");
+            assert!(!late_scroll_supply(item), "{name}");
+        }
+        // Ledericus is not placed (no rig for his model): his rows are
+        // kept, and the rule covers his scrolls past 75.
+        let ledericus = shops().iter().find(|s| s.name == "Ledericus").unwrap();
+        assert!(!open_in_play(ledericus));
+        assert!(late_scroll_supply(Item::FiraIIScroll));
+        assert!(vendor_late_scrolls(ledericus.id).is_empty());
+        let susu = shops().iter().find(|s| s.name == "Susu").unwrap();
+        assert!(vendor_late_scrolls(susu.id)
+            .iter()
+            .any(|o| o.item == Item::FireIVScroll));
+    }
+
     #[test]
     fn auction_stocks_the_quest_items_of_the_carried_trades() {
         for (item, buy, level) in [
@@ -968,9 +1180,17 @@ mod tests {
             for level in [1, 10, 20, 30, 40, 50, 60, 75, 99] {
                 let stock = auction_stock(Some(job), level);
                 // Every auction row stays on the list (sell-only above the
-                // level), at re775's prices.
-                assert_eq!(stock.len(), auction().len());
-                for (o, full) in stock.iter().zip(auction()) {
+                // level), at re775's prices; a late scroll with a BaseSell of
+                // 0 (Holy II, Regen V) only while it is buyable, since the
+                // house pays nothing for it.
+                let rows: Vec<&Offer> = auction()
+                    .iter()
+                    .filter(|f| {
+                        f.sell > 0 || auction_level(f.item, Some(job)).is_some_and(|l| l <= level)
+                    })
+                    .collect();
+                assert_eq!(stock.len(), rows.len());
+                for (o, full) in stock.iter().zip(rows) {
                     assert_eq!((o.item, o.sell), (full.item, full.sell));
                     assert!(o.buy == 0 || o.buy == full.buy);
                     let at = auction_level(o.item, Some(job));
@@ -1055,8 +1275,15 @@ mod tests {
             if v.ex() || v.rare() || !v.auctionable() {
                 // The exception is the engine's quest-supply rule: an item a
                 // carried quest takes that nothing else supplies.
-                if quest_supply(v.item) {
-                    assert!(listed.contains(&(v.item as u32)), "{:?}", v.item);
+                // The late-scroll rule lists its scrolls too (sell-only
+                // rows for a Warrior; one the house pays nothing for is
+                // left off a list that cannot buy it).
+                if engine_supply(v.item) {
+                    assert!(
+                        listed.contains(&(v.item as u32)) || v.sell == 0,
+                        "{:?}",
+                        v.item
+                    );
                     continue;
                 }
                 assert!(!listed.contains(&(v.item as u32)), "{:?}", v.item);
@@ -1067,7 +1294,7 @@ mod tests {
         for job in Job::ROSTER {
             assert!(auction_stock(Some(job), 99)
                 .iter()
-                .filter(|o| !quest_supply(o.item))
+                .filter(|o| !engine_supply(o.item))
                 .all(|o| auction_row(o.item).unwrap().value.auctionable()));
         }
     }

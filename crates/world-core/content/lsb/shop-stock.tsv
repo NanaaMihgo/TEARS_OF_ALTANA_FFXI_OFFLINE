@@ -1065,3 +1065,38 @@
 # item_basic BaseSell 30): WotG mission 29's trade, in the engine's catalog since re870. Her other
 # flowers are not in the catalog.
 010f404e	244	Areebah	shop	-	-	-	956	120	30
+# The scrolls of the level 76-99 tiers, from LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: the literal stock tables of
+# scripts/zones/Rabao/npcs/Brave_Ox.lua (Cure VI, Protect V, Cura II),
+# scripts/zones/Windurst_Waters_[S]/npcs/Ezura-Romazura.lua (the tier V
+# nukes but Thunder V, and the -ja spells but Blizzaja and Thundaja) and
+# scripts/zones/Western_Adoulin/npcs/Ledericus.lua (Geomancer's twelve -ra
+# scrolls); item_basic BaseSell as the sell price. The other rows of those
+# lists are not in the engine's catalog. Ledericus is not placed yet (his
+# standard model 2719 has no rig in the engine's NPC model table), so his rows
+# are kept for when he is; until then the Auction House's late-scroll rule
+# (world_core::lsb_shops) covers his four scrolls past level 75.
+010f7011	247	Brave Ox	shop	-	-	-	4614	159546	6670
+010f7011	247	Brave Ox	shop	-	-	-	4655	120042	6075
+010f7011	247	Brave Ox	shop	-	-	-	5082	99918	4575
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4771	123750	6875
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4781	133110	7395
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4766	144875	7625
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4756	162500	8125
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4761	186375	8875
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4893	168150	8850
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4895	176700	9300
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4890	193800	9690
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4892	185240	9262
+01100127	256	Ledericus	shop	-	-	-	4916	34000	4250
+01100127	256	Ledericus	shop	-	-	-	4917	604800	8977
+01100127	256	Ledericus	shop	-	-	-	4918	46440	5160
+01100127	256	Ledericus	shop	-	-	-	4919	652800	9520
+01100127	256	Ledericus	shop	-	-	-	4920	26600	43
+01100127	256	Ledericus	shop	-	-	-	4921	556800	8555
+01100127	256	Ledericus	shop	-	-	-	4922	7476	1246
+01100127	256	Ledericus	shop	-	-	-	4923	504000	7560
+01100127	256	Ledericus	shop	-	-	-	4924	54600	5460
+01100127	256	Ledericus	shop	-	-	-	4925	722700	10037
+01100127	256	Ledericus	shop	-	-	-	4926	21000	3000
+01100127	256	Ledericus	shop	-	-	-	4927	530265	7950

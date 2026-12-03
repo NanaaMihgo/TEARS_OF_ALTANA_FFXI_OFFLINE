@@ -565,9 +565,24 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   II, the eight Helix II (Scholar 99, an engine-authored rise), and the
   lower tiers other jobs reach past 75 (Red Mage's tier IV nukes, Raise II,
   Regen II, Dark Knight's tier III nukes, Scholar's Raise III and Reraise
-  III). The scrolls of the new tiers have no source in the world yet (no
-  shop sells them and nothing drops them), so they are not learnable in
-  play until one is added. Still
+  III). Every scroll of a spell some job learns only past 75 has a source
+  in play (a test checks each): their retail vendors where the engine
+  places them, with LandSandBoat's stock (Brave Ox in Rabao sells Cure VI,
+  Protect V and Cura II; Ezura-Romazura in Windurst Waters [S], placed for
+  this, the tier V nukes but Thunder V and the -ja spells but Blizzaja
+  and Thundaja; the town magic shopkeepers sell their LandSandBoat rows of
+  these scrolls beside their usual stock, such as Susu's Fire IV and
+  Blizzard IV and Mazween's Aspir II), the monsters that drop them, or the
+  engine's magic catalog. The twelve whose retail sources the engine lacks
+  (Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop,
+  Taisaijin, Macchi Gazlitah's third stock tier, and Ledericus of Western
+  Adoulin, whose model the engine cannot draw yet) are sold by the Auction
+  House at its quest-supply price (four times the item's base sell price,
+  at least 10 gil, so Holy II and Regen V cost 10 gil) to a main job at
+  the level it learns the spell (engine policy, not retail): Curaga V,
+  Holy II, Thunder V, Refresh II, Blizzaja, Thundaja, Cura III, Regen V
+  and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
+  needs no scroll: the engine teaches every Helix by Scholar level. Still
   missing: the Bard songs past 75 (their saved records need a new revision
   first), Blue Magic, the new ninjutsu, and spells with no family yet
   (Boost/Gain, Temper, Gravity II, Break, Addle, Distract and Frazzle,

@@ -446,6 +446,10 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
             // the rest of LandSandBoat's Abyssea content is not served.
             && (served(r.content)
                 || r.id == crate::abyssea::JOACHIM
+                // Ezura-Romazura (Windurst Waters [S]), whose shop is a
+                // retail source of the level 76-99 nuke scrolls
+                // (LandSandBoat files her as `abyssea`).
+                || r.id == crate::lsb_shops::EZURA_ROMAZURA
                 // Pacomart (Selbina), Rhapsodies of Vana'diel's The
                 // Beginning (LandSandBoat files him as `tvr`).
                 || r.id == crate::rov::PACOMART

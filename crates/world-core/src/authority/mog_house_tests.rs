@@ -264,7 +264,13 @@ fn resident_song_shops_and_the_auction_house_follow_the_session_rules() {
         "counter placed"
     );
     let ah = h.state.shop_def(counter.id).expect("Auction House").clone();
-    assert_eq!(ah.offers().len(), crate::lsb_shops::auction().len());
+    // Every row the house stocks for this job and level (a late scroll it
+    // pays nothing for is left off while it cannot be bought).
+    let (job, level) = h.state.auction_bracket_now();
+    assert_eq!(
+        ah.offers().len(),
+        crate::lsb_shops::auction_stock(job, level).len()
+    );
     assert_eq!(
         h.state.resident_shop_label(counter.id),
         Some("Auction House")
@@ -513,4 +519,100 @@ fn a_targeted_auction_counter_opens_the_auction_house_beside_a_nearer_resident()
     }
     // Southern San d'Oria's west counter (Arpetion, Simmie) at least.
     assert!(counted.get(&230).is_some_and(|n| *n >= 1), "{counted:?}");
+}
+
+/// A level-99 `job` (the re801 fixture's career) with additional magic
+/// adopted, moved into the town authority `h`.
+fn level_99_in_town(h: &mut Authority, job: crate::jobs::Job) {
+    let mut source = super::re801_tests::expansion_99(job, 99);
+    super::re801_tests::with_additional(&mut source);
+    let state = h.state.as_mut();
+    state.career = source.state.career;
+    state.absorption_available = true;
+    state.additional_available = true;
+    state.real_magic = source.state.real_magic;
+    h.advance(1. / 60.).unwrap();
+}
+
+/// Buys one `scroll` from `actor`'s shop (talked to from beside `at`) and
+/// learns it with the scroll command.
+fn buy_and_learn(h: &mut Authority, actor: u32, at: Vec3, scroll: crate::spellbook::Scroll) {
+    let item = scroll.item();
+    h.relocate_within_area(at + Vec3::new(0., 0., 1.), 0.)
+        .unwrap();
+    h.state.as_mut().selected_target = Some(actor);
+    assert!(send(h, Command::Interact));
+    assert!(h.state.as_mut().wallet.credit(1_000_000));
+    assert!(send(h, Command::OpenShop(actor)));
+    let offer = h
+        .state
+        .shop_def(actor)
+        .expect("a shop")
+        .offer(item)
+        .expect("the scroll is offered");
+    assert!(offer.buy > 0);
+    assert_eq!(h.state.shop_trade_blocker(actor, item, 1, false), None);
+    let before = h.state.wallet.gil();
+    assert!(send(
+        h,
+        Command::BuyShop {
+            actor,
+            item,
+            count: 1
+        }
+    ));
+    assert_eq!(h.state.wallet.gil(), before - offer.buy);
+    send(h, Command::CloseShop);
+    let spell = scroll.spell();
+    assert!(!h.state.real_magic.knows(h.state.career, spell));
+    assert!(send(h, Command::LearnRealScroll(scroll)));
+    assert!(h.state.real_magic.knows(h.state.career, spell), "{spell:?}");
+    assert_eq!(h.state.inventory.count(item), 0);
+}
+
+/// A level 76-99 scroll with a retail vendor the engine has is bought there
+/// and learned (Stone V from Ezura-Romazura, placed in Windurst Waters [S]
+/// for it); one whose retail source the engine lacks is bought at the
+/// Auction House under the late-scroll rule (ENGINE POLICY) and learned
+/// (Curaga V).
+#[test]
+fn level_99_scrolls_are_bought_from_their_vendor_or_the_auction_house_and_learned() {
+    use crate::jobs::Job;
+    use crate::spellbook::Scroll;
+    let ezura = crate::lsb_npcs::row(crate::lsb_shops::EZURA_ROMAZURA).unwrap();
+    let p = ezura.position;
+    let mut h = town(94, &[(p.x, p.z, p.y, 6.)]);
+    assert!(
+        h.state.npcs.iter().any(|n| n.id == ezura.id),
+        "Ezura-Romazura placed"
+    );
+    level_99_in_town(&mut h, Job::BlackMage);
+    buy_and_learn(&mut h, ezura.id, p, Scroll::StoneV);
+
+    // A town shopkeeper's LandSandBoat rows join its stock: Susu (Lower
+    // Jeuno) sells Fire IV to a Red Mage of 99.
+    let susu = crate::lsb_shops::shops()
+        .iter()
+        .find(|s| s.name == "Susu")
+        .unwrap()
+        .id;
+    let mut h = town(245, &[]);
+    let at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == susu)
+        .expect("Susu placed")
+        .position;
+    level_99_in_town(&mut h, Job::RedMage);
+    buy_and_learn(&mut h, susu, at, Scroll::FireIV);
+
+    assert!(crate::lsb_shops::late_scroll_supply(
+        crate::inventory::Item::CuragaVScroll
+    ));
+    let counter = crate::lsb_shops::auction_counters(235).next().unwrap();
+    let c = counter.position;
+    let mut h = town(235, &[(c.x, c.z, c.y, 6.)]);
+    level_99_in_town(&mut h, Job::WhiteMage);
+    buy_and_learn(&mut h, counter.id, c, Scroll::CuragaV);
 }

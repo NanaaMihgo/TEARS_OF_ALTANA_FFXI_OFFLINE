@@ -11150,7 +11150,19 @@ impl Authority {
             .filter(|v| area.actor(v.id).is_none())
             .filter_map(|v| {
                 let offers = crate::town_vendors::offers(v.stock, supplier.as_deref());
-                crate::area_shop::Definition::for_session_actor(&area, v.id, offers)
+                // The shopkeeper's LandSandBoat rows of the level 76-99
+                // scrolls join its category's stock (the category's stock
+                // alone where the shop layer would refuse the longer list).
+                let mut more = offers.clone();
+                for o in crate::lsb_shops::vendor_late_scrolls(v.id) {
+                    if !more.iter().any(|x| x.item == o.item) {
+                        more.push(o);
+                    }
+                }
+                crate::area_shop::Definition::for_session_actor(&area, v.id, more)
+                    .or_else(|_| {
+                        crate::area_shop::Definition::for_session_actor(&area, v.id, offers)
+                    })
                     .ok()
                     .map(std::sync::Arc::new)
             })
