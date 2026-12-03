@@ -576,6 +576,115 @@ fn requiem_is_played() {
     play_mission(32);
 }
 
+/// Troll Fugitives (Lebros Cavern, rank 3): all 15 Broken Troll Soldiers.
+/// Famad gives the orders to a Superior Private, Waudeen the armband.
+#[test]
+fn troll_fugitives_is_played() {
+    let m = asl::mission(23).unwrap();
+    assert_eq!((m.rank, m.level, m.points, m.progress), (3, 70, 1000, 15));
+    assert_eq!(m.mobs.len(), 15);
+    play_mission(23);
+}
+
+/// Wamoura Farm Raid (Lebros Cavern, rank 7): 15 of the 17 Ranch
+/// Wamouracampa (LandSandBoat's required progress).
+#[test]
+fn wamoura_farm_raid_is_played() {
+    let m = asl::mission(27).unwrap();
+    assert_eq!((m.rank, m.level, m.points, m.progress), (7, 70, 1166, 15));
+    assert_eq!(m.mobs.len(), 17);
+    play_mission(27);
+}
+
+/// Extermination (Ilrusi Atoll, rank 3): all 20 Carrion monsters. Bhoy
+/// Yhupplo gives the orders, Meyaada the armband.
+#[test]
+fn extermination_is_played() {
+    let m = asl::mission(43).unwrap();
+    assert_eq!((m.rank, m.level, m.points, m.progress), (3, 70, 1100, 20));
+    assert_eq!(m.mobs.len(), 20);
+    play_mission(43);
+}
+
+/// Golden Salvage (Ilrusi Atoll, rank 1): the closed Cursed Chests stand as
+/// objects and the Percipient Fish as guards; a chest that is not the drawn
+/// one wakes (its object leaves, the monster stands, its fall counts for
+/// nothing); the drawn one meets the objective and stays, and the rune pays
+/// and carries the character out.
+#[test]
+fn golden_salvage_is_played() {
+    let id = 41;
+    let m = asl::mission(id).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (1, 60, 30, 1100));
+    let chests: Vec<_> = m
+        .mobs
+        .iter()
+        .filter(|o| o.role == asl::Role::Mimic)
+        .collect();
+    assert_eq!(chests.len(), 12);
+    let mut h = inside(id);
+    let mut run = h.state.assault_run.unwrap();
+    assert!(usize::from(run.vein) < chests.len());
+    // The test's flat floor bears the chests within 3 m of the start's
+    // height (the 2nd, 4th, 6th and 7th); the figurehead lies in the 4th.
+    run.vein = 3;
+    h.state.as_mut().assault_run = Some(run);
+    assault_actions::arrive(h.state.as_mut());
+    let (wrong, drawn) = (chests[1].id, chests[3].id);
+    for o in &m.mobs {
+        let chest = o.role == asl::Role::Mimic;
+        assert_eq!(
+            assault_actions::up(&h.state, o.id),
+            !chest,
+            "{:#010x}",
+            o.id
+        );
+    }
+    for c in [wrong, drawn] {
+        assert!(h
+            .state
+            .npcs
+            .iter()
+            .any(|n| n.id == c && n.name == "Cursed Chest"));
+    }
+    assert!(!h.state.npcs.iter().any(|n| n.id == chests[0].id));
+    // The rune is sealed; a wrong chest wakes.
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::talk(h.state.as_mut(), wrong));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Chest(false)));
+    assert!(!h.state.npcs.iter().any(|n| n.id == wrong));
+    assert!(assault_actions::up(&h.state, wrong));
+    assert!(!h.state.assault_run.unwrap().done);
+    // A woken chest is a monster, no object to examine.
+    assert!(!assault_actions::talk(h.state.as_mut(), wrong));
+    assert!(assault_actions::defeated(h.state.as_mut(), wrong));
+    assert!(!h.state.assault_run.unwrap().done);
+    // The guards count for nothing.
+    for o in m.mobs.iter().filter(|o| o.role == asl::Role::Guard) {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    // The drawn chest: the figurehead, and the rune unlocked.
+    assert!(assault_actions::talk(h.state.as_mut(), drawn));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    assert!(h.state.npcs.iter().any(|n| n.id == drawn));
+    assert!(!assault_actions::up(&h.state, drawn));
+    // Examined again, it holds nothing more; another chest stays shut.
+    assert!(assault_actions::talk(h.state.as_mut(), drawn));
+    assert!(assault_actions::talk(h.state.as_mut(), chests[5].id));
+    assert!(!assault_actions::up(&h.state, chests[5].id));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
 /// The promotion count raised to `PROMOTION` by settled completions.
 fn earn_promotion(h: &mut Authority) {
     let mut r = h.state.assault;

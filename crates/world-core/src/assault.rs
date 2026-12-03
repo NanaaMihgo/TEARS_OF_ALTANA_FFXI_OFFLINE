@@ -25,7 +25,10 @@
 //!   mission: its instance area, level, rank, time, start, points, rune
 //!   and exit; each monster's place, levels, look and [`Role`] (a target
 //!   whose defeat counts, a boss, or a guard that does not count); the
-//!   objective is met at `progress` targets defeated.
+//!   objective is met at `progress` targets defeated. A mission of
+//!   `mimic` monsters (Golden Salvage's Cursed Chests) is met instead when
+//!   the chest drawn per run is examined; another chest examined wakes as a
+//!   hostile guard.
 //! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
 //!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
 //!   past Immortal Sentries who holds none and has no mission (answer 1);
@@ -131,6 +134,11 @@ pub mod text {
     pub const FELL: &str = "{n} has fallen.";
     pub const ESCORT: &str = "Stay close, but not too close.";
     pub const ALLY: &str = "We fight beside you.";
+    /// ENGINE: a mimic mission's chests (Golden Salvage).
+    pub const CHEST: &str = "A weathered chest. It might hold what you came for.";
+    pub const CHEST_FOUND: &str = "Inside the chest lies the golden figurehead.";
+    pub const CHEST_WOKE: &str = "The chest lurches open and lunges at you!";
+    pub const CHEST_EMPTY: &str = "The chest holds nothing more of use.";
 }
 
 /// One Assault area (`xi.assault.assaultArea` 0-4).
@@ -184,6 +192,10 @@ pub enum Role {
     /// A guard that stands only once the mission's item is found (Orichalcum
     /// Survey's Qiqirn Miners turn on the finder); its defeat does not count.
     Ambush,
+    /// A chest that stands as an object until examined (Golden Salvage's
+    /// Cursed Chests): the one drawn per run meets the objective, any other
+    /// wakes as a hostile guard; its defeat does not count.
+    Mimic,
 }
 
 impl Role {
@@ -617,6 +629,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                         "boss" => Role::Boss,
                         "guard" => Role::Guard,
                         "ambush" => Role::Ambush,
+                        "mimic" => Role::Mimic,
                         _ => return Err(format!("assault mob role: {line}")),
                     },
                 });
@@ -830,6 +843,11 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && !e.walk.is_empty()
                 && e.route(0).is_some()
         });
+        // A mimic mission is met by the drawn chest: no target counts, and
+        // it has no helper or escort.
+        let mimics = m.mobs.iter().filter(|o| o.role == Role::Mimic).count();
+        let mimic = mimics == 0
+            || (m.progress == 0 && targets == 0 && m.helper.is_none() && m.escort.is_none());
         // An escort or ally is never one of the mission's monsters.
         let overlap = m
             .allies
@@ -840,6 +858,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         if !(a.missions.0..=a.missions.1).contains(&m.id)
             || !helper
             || !escort
+            || !mimic
             || (m.helper.is_none() && !m.veins.is_empty())
             || m.mobs.is_empty()
             || m.mobs.len() > 32
@@ -847,7 +866,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
             || usize::from(m.progress) > targets
-            || (m.progress == 0) != (m.helper.is_some() || m.escort.is_some())
+            || (m.progress == 0) != (m.helper.is_some() || m.escort.is_some() || mimics > 0)
             || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
             || t.missions.iter().filter(|o| o.id == m.id).count() != 1
@@ -946,10 +965,13 @@ pub fn marker(zone: u16, id: u32) -> bool {
     markers(zone).any(|(m, _, _)| m == id)
 }
 
-/// Whether `id` is a carried mission's helper or point in `zone`.
+/// Whether `id` is a carried mission's helper, point or chest (a mimic, an
+/// object until it wakes, as a Limbus mimic's disguise) in `zone`.
 pub fn helper_marker(zone: u16, id: u32) -> bool {
     in_zone(zone).any(|m| {
-        m.helper.as_ref().is_some_and(|h| h.id == id) || m.veins.iter().any(|v| v.id == id)
+        m.helper.as_ref().is_some_and(|h| h.id == id)
+            || m.veins.iter().any(|v| v.id == id)
+            || m.mobs.iter().any(|o| o.id == id && o.role == Role::Mimic)
     })
 }
 
@@ -1277,6 +1299,9 @@ pub enum Event {
     EscortFell(u8),
     /// An ally (owned id) fell.
     AllyFell(u32),
+    /// A mimic mission's chest opened: the drawn one (`true`) or one that
+    /// woke.
+    Chest(bool),
 }
 
 impl Event {
@@ -1332,6 +1357,8 @@ impl Event {
                     .and_then(|m| m.escort.as_ref())
                     .map_or("", |e| e.name),
             ),
+            Self::Chest(true) => text::CHEST_FOUND.into(),
+            Self::Chest(false) => text::CHEST_WOKE.into(),
             Self::EscortFell(id) => text::FELL.replace(
                 "{n}",
                 mission(id)
@@ -1370,6 +1397,11 @@ pub struct Run {
     /// item, and whether it was found.
     pub vein: u8,
     pub found: bool,
+    /// A mimic mission: the chests examined (bit `n`: the mission's `n`th
+    /// monster); `vein` is then the drawn chest's place among its chests.
+    opened: u32,
+    /// The woken chests not yet set on the character (bits as `opened`).
+    rousing: u32,
 }
 
 impl Run {
@@ -1384,13 +1416,22 @@ impl Run {
             failed: false,
             vein: 0,
             found: false,
+            opened: 0,
+            rousing: 0,
         }
     }
-    /// A run whose item lies in the point `seed` picks among the mission's
-    /// points (ENGINE-AUTHORED: the sources say not which).
+    /// A run whose item lies in the point (or, for a mimic mission, the
+    /// chest) `seed` picks among the mission's (ENGINE-AUTHORED for the
+    /// points: the sources say not which; LandSandBoat draws the chest).
     pub fn open_seeded(mission: u8, seed: u64) -> Self {
         let mut run = Self::open(mission);
-        let veins = run.definition().map_or(0, |m| m.veins.len());
+        let veins = run.definition().map_or(0, |m| {
+            if m.veins.is_empty() {
+                m.mobs.iter().filter(|o| o.role == Role::Mimic).count()
+            } else {
+                m.veins.len()
+            }
+        });
         if veins > 0 {
             run.vein = (mix(seed) % veins as u64) as u8;
         }
@@ -1409,11 +1450,69 @@ impl Run {
             && self
                 .index(id)
                 .is_some_and(|i| self.defeated & (1 << i) == 0)
-            && (self.found
-                || self
-                    .definition()
-                    .and_then(|m| m.mobs.iter().find(|o| o.id == id))
-                    .is_none_or(|o| o.role != Role::Ambush))
+            && self
+                .definition()
+                .and_then(|m| {
+                    m.mobs
+                        .iter()
+                        .position(|o| o.id == id)
+                        .map(|i| (i, &m.mobs[i]))
+                })
+                .is_none_or(|(i, o)| match o.role {
+                    Role::Ambush => self.found,
+                    Role::Mimic => self.opened & (1 << i) != 0,
+                    _ => true,
+                })
+    }
+    /// Whether chest `id` of a mimic mission still stands closed (an
+    /// object to examine).
+    pub fn closed(self, id: u32) -> bool {
+        self.definition().is_some_and(|m| {
+            m.mobs
+                .iter()
+                .position(|o| o.id == id && o.role == Role::Mimic)
+                .is_some_and(|i| self.opened & (1 << i) == 0)
+        })
+    }
+    /// A mimic mission's chest `id` examined: `Some(true)` when it is the
+    /// drawn one (the objective met; it stays a chest), `Some(false)` when
+    /// it wakes (a hostile guard now); `None` when it is no closed chest or
+    /// the objective is met or failed.
+    pub fn open_chest(&mut self, id: u32) -> Option<bool> {
+        if self.done || self.failed || !self.closed(id) {
+            return None;
+        }
+        let m = self.definition()?;
+        let i = m.mobs.iter().position(|o| o.id == id)?;
+        let drawn = m
+            .mobs
+            .iter()
+            .filter(|o| o.role == Role::Mimic)
+            .position(|o| o.id == id)
+            == Some(usize::from(self.vein));
+        // The drawn chest stays a chest; any other wakes.
+        if drawn {
+            self.done = true;
+        } else {
+            self.opened |= 1 << i;
+            self.rousing |= 1 << i;
+        }
+        Some(drawn)
+    }
+    /// The woken chests to set on the character now: those `present`
+    /// says stand (each taken once).
+    pub fn take_rousing(&mut self, present: impl Fn(u32) -> bool) -> Vec<u32> {
+        let Some(m) = self.definition() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (i, o) in m.mobs.iter().enumerate() {
+            if self.rousing & (1 << i) != 0 && present(o.id) {
+                self.rousing &= !(1 << i);
+                out.push(o.id);
+            }
+        }
+        out
     }
     /// `id` defeated: `Some(true)` when the objective is met by it.
     pub fn defeat(&mut self, id: u32) -> Option<bool> {
@@ -1558,10 +1657,11 @@ mod tests {
         // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
         // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
         // Periqia's Requiem are carried, then Orichalcum Survey, Seagull
-        // Grounded and Red versus Blue (after, so the others keep their
+        // Grounded, Red versus Blue, Troll Fugitives, Wamoura Farm Raid,
+        // Extermination and Golden Salvage (after, so the others keep their
         // ways' indices).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9]);
+        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41]);
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1581,6 +1681,19 @@ mod tests {
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
         assert_eq!(shape(32), (2, 70, 1000, 18, 18, 0));
+        assert_eq!(shape(23), (3, 70, 1000, 15, 15, 0));
+        assert_eq!(shape(27), (7, 70, 1166, 15, 17, 0));
+        assert_eq!(shape(43), (3, 70, 1100, 20, 20, 0));
+        assert_eq!(shape(41), (1, 60, 1100, 0, 20, 8));
+        let golden = mission(41).unwrap();
+        assert_eq!(
+            golden.mobs.iter().filter(|o| o.role == Role::Mimic).count(),
+            12
+        );
+        assert!(golden.mobs.iter().all(|o| match o.role {
+            Role::Mimic => o.name == "Cursed Chest",
+            _ => o.name == "Percipient Fish",
+        }));
         assert_eq!(mission(32).unwrap().square().as_deref(), Some("F-9"));
         let excavation = mission(21).unwrap();
         assert_eq!(excavation.zone, crate::landscapes::LEBROS_CAVERN);
@@ -1624,7 +1737,8 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 22);
+        assert_eq!(arrivals().count(), 30);
+        assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
         assert_eq!(way(2, false), Some(16));
@@ -1643,7 +1757,7 @@ mod tests {
         .contains(&r)));
         assert_eq!(
             spawns().count(),
-            15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8 + 17 + 18
+            15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8 + 17 + 18 + 15 + 17 + 20 + 20
         );
         assert_eq!(spawns().filter(|s| !s.troop).count(), 6);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
@@ -1699,6 +1813,64 @@ mod tests {
         ] {
             assert!(parse(leak(&bad)).is_err(), "{bad}");
         }
+        // A mimic mission is met by its chest: a required progress, or a
+        // target beside its chests, is refused.
+        let golden: String = SOURCE
+            .lines()
+            .filter(|l| {
+                l.starts_with("rytaal")
+                    || l.starts_with("area\t")
+                    || l.starts_with("staging\t4\t")
+                    || l.starts_with("mission\t41\t")
+                    || l.starts_with("mob\t41\t")
+            })
+            .map(|l| format!("{l}\n"))
+            .collect();
+        assert_eq!(parse(leak(&golden)).unwrap().missions.len(), 1);
+        for bad in [
+            golden.replace("\t1100\t0\t0103709f", "\t1100\t1\t0103709f"),
+            golden.replacen("\tguard\n", "\ttarget\n", 1),
+        ] {
+            assert!(parse(leak(&bad)).is_err());
+        }
+    }
+
+    /// A mimic mission's run: the drawn chest is one of its chests; a chest
+    /// stands closed until examined; another wakes once (and stands), the
+    /// drawn one meets the objective and stays a chest; a woken chest is
+    /// set on the character once it stands.
+    #[test]
+    fn a_mimic_mission_draws_its_chest() {
+        let m = mission(41).unwrap();
+        let chests: Vec<u32> = m
+            .mobs
+            .iter()
+            .filter(|o| o.role == Role::Mimic)
+            .map(|o| o.id)
+            .collect();
+        let mut drawn = Vec::new();
+        for seed in 0..200 {
+            let run = Run::open_seeded(41, seed);
+            assert!(usize::from(run.vein) < chests.len());
+            drawn.push(run.vein);
+        }
+        drawn.sort_unstable();
+        drawn.dedup();
+        assert_eq!(drawn.len(), chests.len());
+        let mut run = Run::open(41);
+        run.vein = 2;
+        assert!(chests.iter().all(|c| run.closed(*c) && !run.calls(*c)));
+        assert_eq!(run.open_chest(m.mobs[0].id), None);
+        assert_eq!(run.open_chest(chests[0]), Some(false));
+        assert!(!run.closed(chests[0]) && run.calls(chests[0]));
+        assert_eq!(run.open_chest(chests[0]), None);
+        assert_eq!(run.take_rousing(|_| false), Vec::<u32>::new());
+        assert_eq!(run.take_rousing(|_| true), [chests[0]]);
+        assert_eq!(run.take_rousing(|_| true), Vec::<u32>::new());
+        assert_eq!(run.defeat(chests[0]), Some(false));
+        assert_eq!(run.open_chest(chests[2]), Some(true));
+        assert!(run.done && run.closed(chests[2]) && !run.calls(chests[2]));
+        assert_eq!(run.open_chest(chests[1]), None);
     }
 
     #[test]

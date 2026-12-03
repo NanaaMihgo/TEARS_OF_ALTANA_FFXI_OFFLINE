@@ -2170,11 +2170,14 @@ mod town_vendor_owned_tests {
         // Ilrusi Atoll's rune; Requiem's 18 and the Dvucca Isle seal,
         // Nahshib and Periqia's rune; Orichalcum Survey's eight Qiqirn
         // Miners, Mulwahah and nine Mining Points; Seagull Grounded's 17
-        // and Excaliace; Red versus Blue's 18 and its nine allies.
+        // and Excaliace; Red versus Blue's 18 and its nine allies; Troll
+        // Fugitives' 15 and Wamoura Farm Raid's 17 (Lebros Cavern),
+        // Extermination's 20 and Golden Salvage's eight fish and twelve
+        // chests (Ilrusi Atoll), each at its own rune place.
         assert_eq!(
             (mobs, markers, helpers, companions),
             (
-                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18,
+                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9

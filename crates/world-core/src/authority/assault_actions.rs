@@ -65,13 +65,13 @@ fn marker(collision: &CollisionWorld, id: u32, name: &str, at: Vec3) -> Option<N
 
 /// Arriving in an area with a mission under way there: its Rune of Release
 /// stands at the mission's place (moved there when another mission or line
-/// placed it elsewhere), and a helper's mission's helper and points stand.
+/// placed it elsewhere), a helper's mission's helper and points stand, and
+/// a mimic mission's closed chests.
 pub(super) fn arrive(state: &mut State) {
-    let Some(m) = state
-        .assault_run
-        .and_then(|r| r.definition())
-        .filter(|m| Some(m.zone) == zone_of(state))
-    else {
+    let Some(run) = state.assault_run else {
+        return;
+    };
+    let Some(m) = run.definition().filter(|m| Some(m.zone) == zone_of(state)) else {
         return;
     };
     let helper = m.helper.as_ref().map(|h| {
@@ -90,7 +90,15 @@ pub(super) fn arrive(state: &mut State) {
             asl::text::VEIN,
         )
     });
-    let stands: Vec<_> = helper.into_iter().chain(veins).collect();
+    let chests = m.mobs.iter().filter(|o| run.closed(o.id)).map(|o| {
+        (
+            o.id,
+            o.name,
+            Vec3::new(o.at[0], -o.at[1], o.at[2]),
+            asl::text::CHEST,
+        )
+    });
+    let stands: Vec<_> = helper.into_iter().chain(veins).chain(chests).collect();
     for (id, name, at, line) in stands {
         let Some(g) = state
             .collision
@@ -242,6 +250,12 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         if let Some(i) = m.veins.iter().position(|v| v.id == actor) {
             vein(state, m, i);
             return true;
+        }
+        if m.mobs
+            .iter()
+            .any(|o| o.id == actor && o.role == asl::Role::Mimic)
+        {
+            return chest(state, actor);
         }
     }
     // Missions of one area may share a rune: the one under way's first.
@@ -658,6 +672,34 @@ fn vein(state: &mut State, m: &asl::Mission, index: usize) {
     }
 }
 
+/// A mimic mission's chest examined: the drawn one meets the objective (it
+/// stays, empty); any other wakes, leaves its object and stands as a hostile
+/// guard (the quest monster joins the population as it is called). `false`
+/// for a woken chest (a monster).
+fn chest(state: &mut State, actor: u32) -> bool {
+    let Some(mut run) = state.assault_run else {
+        return false;
+    };
+    if !run.closed(actor) {
+        return false;
+    }
+    match run.open_chest(actor) {
+        Some(true) => {
+            state.assault_run = Some(run);
+            log(state, Event::Chest(true));
+            log(state, Event::Unlocked(run.mission));
+            page(state, actor, asl::text::CHEST_EMPTY);
+        }
+        Some(false) => {
+            state.assault_run = Some(run);
+            state.npcs.retain(|n| n.id != actor);
+            log(state, Event::Chest(false));
+        }
+        None => page(state, actor, asl::text::CHEST_EMPTY),
+    }
+    true
+}
+
 /// Whether quest monster `id` stands: one of the mission under way's own,
 /// in its area, not yet defeated.
 pub(super) fn up(state: &State, id: u32) -> bool {
@@ -720,6 +762,15 @@ pub(super) fn tick(state: &mut State) {
         }
         return;
     };
+    // A woken chest that now stands is set on the character (LandSandBoat
+    // claims it for the one who opened it).
+    let rousing = run.take_rousing(|id| state.quest_spawn_present(id));
+    for id in rousing {
+        if state.health.hp > 0 && !state.round_for_actor(id).is_some_and(|r| r.active()) {
+            super::aggro_actions::admit(state, id, 0);
+        }
+    }
+    state.assault_run = Some(run);
     // Its escort and allies walk and fight; an arrival meets the
     // objective, a loss fails the mission.
     if let Some(m) = run.definition().filter(|_| !run.failed) {

@@ -26,8 +26,17 @@
 #     11, and the numbers of Excaliace's owned messages),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
+#   scripts/zones/Lebros_Cavern/instances/{troll_fugitives,
+#     wamoura_farm_raid}.lua and IDs.lua (their monsters, required progress
+#     15 each, the Rune of Release's place), scripts/zones/Ilrusi_Atoll/
+#     instances/{extermination,golden_salvage}.lua, IDs.lua and npcs/
+#     Cursed_Chest.lua (Extermination's monsters, required progress 20 and
+#     rune place; Golden Salvage's fish, its twelve chests, the one drawn
+#     per run that holds the figurehead, the others that wake as monsters,
+#     and its rune place),
 #   sql/instance_list.sql (the time limit and start of instances 6900,
-#     6300, 6601, 5501, 5602 and 5601),
+#     6300, 6601, 5501, 5602, 5601, 6302, 5502 and 5500, and the start in
+#     the commented-out row of 6306, Wamoura Farm Raid),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
@@ -36,7 +45,10 @@
 #     Leujaoam Sanctum's Qiqirn Miners' places and look; Seagull Grounded's
 #     Excaliace, Arrapago Crabs, Periqia Pugils and Debauchers; Red versus
 #     Blue's red team (Shailham and eight) and blue team (Raubahn and
-#     seventeen), and its entrance, a comment of that file), sql/npc_list.sql
+#     seventeen), and its entrance, a comment of that file; Troll
+#     Fugitives' Broken Troll Soldiers, Wamoura Farm Raid's Ranch
+#     Wamouracampa, Extermination's Carrion monsters, Golden Salvage's
+#     Percipient Fish and Cursed Chests), sql/npc_list.sql
 #     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
 #   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
 #     and Mulwahah of the instance),
@@ -68,7 +80,11 @@
 #   https://www.bg-wiki.com/ffxi/Requiem_(Assault),
 #   https://www.bg-wiki.com/ffxi/Orichalcum_Survey,
 #   https://www.bg-wiki.com/ffxi/Seagull_Grounded,
-#   https://www.bg-wiki.com/ffxi/Red_Versus_Blue
+#   https://www.bg-wiki.com/ffxi/Red_Versus_Blue,
+#   https://www.bg-wiki.com/ffxi/Troll_Fugitives,
+#   https://www.bg-wiki.com/ffxi/Wamoura_Farm_Raid,
+#   https://www.bg-wiki.com/ffxi/Extermination,
+#   https://www.bg-wiki.com/ffxi/Golden_Salvage
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -94,7 +110,12 @@
 # escorted to the holding area, his escape failing the mission; Red versus
 # Blue's Second Lieutenant, 9, level 70, 30 minutes, 1,666 points: Raubahn
 # defeated, Captain Shailham's fall failing the mission, Shailham and his
-# eight on the character's side, Raubahn and his seventeen against it).
+# eight on the character's side, Raubahn and his seventeen against it;
+# Troll Fugitives' Superior Private, 3, level 70, 30 minutes, 1,000 points;
+# Wamoura Farm Raid's Sergeant Major, 7, level 70, 30 minutes, 1,166
+# points; Extermination's Superior Private, 3, level 70, 30 minutes, 1,100
+# points; Golden Salvage's Private Second Class, 1, level 60, 30 minutes,
+# 1,100 points).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -146,7 +167,20 @@
 # stand only once the ore is mined (they are not drawn as NPCs before); the
 # Mineral Worms (no LandSandBoat row) are left out; so is the fifth Mining
 # Point (npc_list 17060020, at 309.551, -0.112, 199.472), which has no owned
-# floor within 3 m of its spot, so nine points stand.
+# floor within 3 m of its spot, so nine points stand. Troll Fugitives: the
+# trolls start at full HP (the script's and the wiki's 25-75 % left out).
+# Wamoura Farm Raid: no eclosion (the Wamouracampa stay; the three Ranch
+# Wamoura rows, at 0,0,0, are left out); the script's progress 15 of the 17
+# is kept (the wiki: all). Extermination: the Undead monster the scripts
+# raise in place of a defeat (1 in 5, once a kind) is left out; Carrion
+# Leech 17002537's z, 3747.511 in the spawn file, is read 347.511 (owned
+# floor stands there). Golden Salvage: the chests' lines are the engine's;
+# the chests not opened stay closed after the figurehead is found (the
+# script despawns the woken ones); the Cursed Chests' draw-in is left out.
+# These four missions' unlock lines name no map square (the scripts'
+# squares are not used: Ilrusi Atoll's two give 8, 8 for rune places some
+# 140 m apart, and Lebros Cavern's go with a message that names no
+# square); no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -160,8 +194,10 @@
 #   mob  mission  owned  name  x  y  z  level-min  level-max  model  role
 #        role: target (its defeat counts toward the objective, `progress`
 #        of them), boss (a target that is a notorious monster), guard
-#        (stands, does not count) or ambush (a guard that stands once the
-#        mission's item is found)
+#        (stands, does not count), ambush (a guard that stands once the
+#        mission's item is found) or mimic (a chest that stands closed, an
+#        object, until examined: the one drawn per run meets the objective,
+#        the mission's progress is 0; another wakes as a guard)
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -693,3 +729,79 @@ ally	9	01045095	Rahdjab	22.500	-8.000	-361.000	75	soldier
 ally	9	01045096	Ghahnis	22.500	-8.000	-359.000	75	soldier
 ally	9	01045097	Tahbmar	17.500	-8.000	-361.000	75	soldier
 ally	9	01045098	Rhushouf	17.500	-8.000	-359.000	75	soldier
+mission	23	2	Troll Fugitives	63	70	3	30	-459.912	-9.860	342.319	0	1000	15	0103f0d7	-376.272	-9.893	89.189	61	681.950	-24.000	369.936	40	-	-
+mob	23	0103f02e	Broken Troll Soldier	-367.600	-10.530	230.561	77	80	1688	target
+mob	23	0103f02f	Broken Troll Soldier	-370.700	-10.490	240.790	77	80	1686	target
+mob	23	0103f030	Broken Troll Soldier	-348.100	-10.020	232.170	77	80	1686	target
+mob	23	0103f031	Broken Troll Soldier	-491.300	-10.570	157.789	77	80	1708	target
+mob	23	0103f032	Broken Troll Soldier	-473.500	-10.320	159.927	78	80	1712	target
+mob	23	0103f033	Broken Troll Soldier	-488.000	-10.520	158.824	78	80	1712	target
+mob	23	0103f034	Broken Troll Soldier	-294.200	-10.600	183.402	78	80	1712	target
+mob	23	0103f035	Broken Troll Soldier	-460.700	-10.280	89.837	77	80	1688	target
+mob	23	0103f036	Broken Troll Soldier	-431.300	-10.440	-6.488	77	80	1708	target
+mob	23	0103f037	Broken Troll Soldier	-442.600	-10.390	5.018	77	80	1688	target
+mob	23	0103f038	Broken Troll Soldier	-503.700	-10.130	-17.160	77	80	1686	target
+mob	23	0103f039	Broken Troll Soldier	-271.900	-10.090	77.684	77	80	1708	target
+mob	23	0103f03a	Broken Troll Soldier	-281.800	-10.390	83.448	77	80	1688	target
+mob	23	0103f03b	Broken Troll Soldier	-273.500	-10.300	77.054	78	80	1712	target
+mob	23	0103f03c	Broken Troll Soldier	-253.900	-24.060	212.110	77	80	1708	target
+mission	27	2	Wamoura Farm Raid	63	70	7	30	540.977	-39.976	220.919	128	1166	15	0103f0d7	414.290	-40.640	301.523	61	681.950	-24.000	369.936	40	-	-
+mob	27	0103f05f	Ranch Wamouracampa	495.980	-40.090	261.154	75	75	1802	target
+mob	27	0103f060	Ranch Wamouracampa	463.270	-40.290	256.658	75	75	1802	target
+mob	27	0103f061	Ranch Wamouracampa	460.280	-40.250	258.085	75	75	1802	target
+mob	27	0103f062	Ranch Wamouracampa	469.440	-40.470	177.291	75	75	1802	target
+mob	27	0103f063	Ranch Wamouracampa	448.410	-40.400	119.551	75	75	1802	target
+mob	27	0103f065	Ranch Wamouracampa	430.900	-40.110	123.722	75	75	1802	target
+mob	27	0103f067	Ranch Wamouracampa	405.820	-40.380	130.447	75	75	1802	target
+mob	27	0103f068	Ranch Wamouracampa	478.820	-40.500	101.204	75	75	1802	target
+mob	27	0103f069	Ranch Wamouracampa	415.880	-39.540	236.065	75	75	1802	target
+mob	27	0103f06a	Ranch Wamouracampa	423.110	-40.190	303.653	75	75	1802	target
+mob	27	0103f06b	Ranch Wamouracampa	406.850	-40.400	381.037	75	75	1802	target
+mob	27	0103f06c	Ranch Wamouracampa	527.980	-40.540	338.851	75	75	1802	target
+mob	27	0103f06d	Ranch Wamouracampa	544.290	-40.470	346.082	75	75	1802	target
+mob	27	0103f06e	Ranch Wamouracampa	480.590	-46.440	423.104	75	75	1802	target
+mob	27	0103f070	Ranch Wamouracampa	419.470	-60.140	467.809	75	75	1802	target
+mob	27	0103f071	Ranch Wamouracampa	390.590	-60.480	565.494	75	75	1802	target
+mob	27	0103f072	Ranch Wamouracampa	259.380	-40.470	492.710	75	75	1802	target
+mission	43	4	Extermination	55	70	3	30	298.099	-3.943	135.234	149	1100	20	0103709f	290.857	-3.424	132.339	54	26.000	-7.000	606.000	222	-	-
+mob	43	01037019	Carrion Crab	224.089	-8.515	139.960	77	78	356	target
+mob	43	0103701a	Carrion Leech	182.643	-5.278	172.527	77	78	277	target
+mob	43	0103701b	Carrion Crab	98.355	-6.449	109.213	77	78	356	target
+mob	43	0103701c	Carrion Crab	97.908	-6.864	125.906	77	78	356	target
+mob	43	0103701d	Carrion Leech	100.357	-6.039	121.498	77	78	277	target
+mob	43	0103701e	Carrion Crab	179.587	-3.634	95.977	77	78	356	target
+mob	43	0103701f	Carrion Crab	187.293	-3.333	105.398	77	78	356	target
+mob	43	01037020	Carrion Crab	190.496	-2.543	99.269	77	78	356	target
+mob	43	01037021	Carrion Slime	131.229	-7.275	-17.059	77	78	292	target
+mob	43	01037022	Carrion Slime	131.466	-7.279	-21.870	77	78	292	target
+mob	43	01037023	Carrion Slime	128.436	-7.419	-22.921	77	78	292	target
+mob	43	01037024	Carrion Crab	312.346	-5.207	259.552	77	78	356	target
+mob	43	01037025	Carrion Leech	339.955	-8.721	263.975	77	78	277	target
+mob	43	01037026	Carrion Leech	333.305	-9.289	264.963	77	78	277	target
+mob	43	01037027	Carrion Leech	349.627	-2.358	210.196	77	78	277	target
+mob	43	01037028	Carrion Leech	353.084	-5.625	203.472	77	78	277	target
+mob	43	01037029	Carrion Leech	470.493	-7.645	347.511	77	78	277	target
+mob	43	0103702a	Carrion Leech	497.515	-4.852	326.347	77	78	277	target
+mob	43	0103702b	Carrion Toad	491.285	-5.183	303.975	77	78	321	target
+mob	43	0103702c	Carrion Toad	492.665	-5.847	303.296	77	78	321	target
+mission	41	4	Golden Salvage	55	60	1	30	386.000	-12.000	17.000	46	1100	0	0103709f	420.000	-15.000	72.000	54	26.000	-7.000	606.000	222	-	-
+mob	41	01037001	Percipient Fish	364.000	-5.000	99.000	81	82	348	guard
+mob	41	01037002	Percipient Fish	343.000	-5.000	99.000	81	82	348	guard
+mob	41	01037003	Percipient Fish	338.000	-6.000	67.000	81	82	348	guard
+mob	41	01037004	Percipient Fish	302.000	-6.000	50.000	81	82	348	guard
+mob	41	01037005	Percipient Fish	256.000	-1.000	22.000	81	82	348	guard
+mob	41	01037006	Percipient Fish	223.000	-2.000	-21.000	81	82	348	guard
+mob	41	01037007	Percipient Fish	295.000	-4.000	-14.000	81	82	348	guard
+mob	41	01037008	Percipient Fish	313.000	-6.000	-16.000	81	82	348	guard
+mob	41	01037009	Cursed Chest	509.000	-7.000	100.000	73	75	960	mimic
+mob	41	0103700a	Cursed Chest	590.000	-15.000	103.000	73	75	960	mimic
+mob	41	0103700b	Cursed Chest	346.000	-2.000	113.000	73	75	960	mimic
+mob	41	0103700c	Cursed Chest	351.000	-15.000	-14.000	73	75	960	mimic
+mob	41	0103700d	Cursed Chest	305.000	-7.000	-56.000	73	75	960	mimic
+mob	41	0103700e	Cursed Chest	288.000	-15.000	-105.000	73	75	960	mimic
+mob	41	0103700f	Cursed Chest	331.000	-15.000	-181.000	73	75	960	mimic
+mob	41	01037010	Cursed Chest	434.000	-7.000	-123.000	73	75	960	mimic
+mob	41	01037011	Cursed Chest	330.000	-3.000	-34.000	73	75	960	mimic
+mob	41	01037012	Cursed Chest	472.000	-7.000	228.000	73	75	960	mimic
+mob	41	01037013	Cursed Chest	221.000	-1.000	-32.000	73	75	960	mimic
+mob	41	01037014	Cursed Chest	546.000	-7.000	161.000	73	75	960	mimic

@@ -1545,10 +1545,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     or a guard that does not); its objective is met at its count of
     targets defeated, or, for a mission with a helper, when the helper
     takes the temporary item it asks for, or, for a mission with an escort,
-    when the escort reaches its goal (below). Eleven are carried: six of
-    Leujaoam's (at Leujaoam Sanctum), Lebros Cavern's first, the Mamool Ja
-    Training Grounds' and Ilrusi Atoll's second, and Periqia's Requiem and
-    Seagull Grounded:
+    when the escort reaches its goal (below), or, for a mission of chests,
+    when the chest drawn for the run is opened. Fifteen are carried: six of
+    Leujaoam's (at Leujaoam Sanctum), three of Lebros Cavern's, the Mamool
+    Ja Training Grounds' second, three of Ilrusi Atoll's, and Periqia's
+    Requiem and Seagull Grounded:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1665,6 +1666,51 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     answers them, the rune stands at the passage's place, and a character
     who came by the passage is not sent out of Periqia. ENGINE-AUTHORED:
     the Draugars' wyverns are not called; no lockbox loot.
+  - **Troll Fugitives** (Lebros Cavern, rank 3, level 70, 30 minutes,
+    1,000 points) and **Wamoura Farm Raid** (Lebros Cavern, rank 7, level
+    70, 30 minutes, 1,166 points; BG-Wiki's facts, LandSandBoat's
+    `troll_fugitives.lua` and `wamoura_farm_raid.lua` as a behaviour
+    reference and their spawn rows as data): Famad gives the orders,
+    Waudeen the armband, the Halvung seal carries the character to the
+    mission's start (instance 6302's; Wamoura Farm Raid's from the
+    instance file's commented-out row 6306). Troll Fugitives: all 15 Broken
+    Troll Soldiers are the targets. Wamoura Farm Raid: the 17 Ranch
+    Wamouracampa stand, and 15 defeated meet the objective
+    (LandSandBoat's required progress; BG-Wiki says all of them). The rune
+    stands at the script's place while the mission is under way and
+    carries the character back to Mount Zhayolm. ENGINE-AUTHORED: the
+    trolls start at full HP (LandSandBoat and BG-Wiki: 25-75 %), and the
+    four on look 1712 are drawn on the Hume stand-in (its base is an NPC
+    rig); the Wamouracampa do not turn into Ranch Wamoura (no eclosion; the
+    three Ranch Wamoura rows are at 0,0,0); the unlock lines name no map
+    square (the scripts' message has none for Lebros); no lockbox loot.
+  - **Extermination** (Ilrusi Atoll, rank 3, level 70, 30 minutes, 1,100
+    points; BG-Wiki's facts, LandSandBoat's `extermination.lua` and spawn
+    rows): Bhoy Yhupplo gives the orders, Meyaada the armband, the Ilrusi
+    seal carries the character to instance 5502's start. The 20 Carrion
+    Crabs, Leeches, Slimes and Toads are the targets, all needed
+    (LandSandBoat's required progress 20); the rune stands at the script's
+    place while the mission is under way. ENGINE-AUTHORED: the Undead
+    Crab, Leech, Slime or Toad that LandSandBoat raises in place of a
+    defeat (1 in 5, once a kind) is left out; one Carrion Leech row has a
+    misprinted z of 3747.511, used as 347.511 (owned floor stands there);
+    the Carrion Toads are drawn on LandSandBoat's look 321 (its pool row's,
+    the Doomed rig); no map square; no lockbox loot.
+  - **Golden Salvage** (Ilrusi Atoll, rank 1, level 60, 30 minutes, 1,100
+    points; BG-Wiki's facts, LandSandBoat's `golden_salvage.lua`, Cursed
+    Chest scripts and spawn rows): instance 5500's start. The eight
+    Percipient Fish stand as guards; the twelve Cursed Chests stand closed
+    (objects, `mimic` rows). Opening one (examining it) either finds the
+    golden figurehead, drawn per run among the twelve as LandSandBoat
+    draws it, which meets the objective, or wakes the chest: it leaves its
+    object and stands as a hostile guard set on the character. The rune
+    stands at the script's place while the mission is under way.
+    ENGINE-AUTHORED: the chests' lines are the engine's (examined, a found
+    or woken chest's battle log line); a closed chest is drawn as a session
+    object and a woken one on the Hume stand-in (look 960 converts only as
+    an NPC rig); the Cursed Chests' draw-in is not modelled; the other
+    chests stay closed after the figurehead is found; no map square; no
+    lockbox loot.
   - **Escorts and NPC allies** (`world_core::escort`, session only, never
     saved; the authority's `escort_actions`). A mission's `escort` row is
     an actor that walks a route of LandSandBoat path points (`leg` rows,
@@ -1765,12 +1811,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 39 missions: LandSandBoat scripts
-    few of them (its `instance_list.sql` holds some of their starts and
-    `instance_entities.sql` some monsters, but no objective), and their
+  - **Not served, and why.** The other 35 missions: LandSandBoat scripts
+    none of them but Imperial Agent Rescue (below) and holds an instance
+    start and entity list for none but it and Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (gates
-    broken by monsters, mimic coffers, competing NPC teams, finding hidden
-    NPCs among disguised monsters), or more of the wiki's facts than it
+    broken by monsters, competing NPC teams, finding hidden NPCs among
+    disguised monsters, subduing by breaking weapons, darts, emotes, land
+    mines, stolen supplies, waves), or more of the wiki's facts than it
     gives (places of monsters and NPCs LandSandBoat leaves at 0,0,0 or at
     one spot, and escort routes the wiki shows only as map images). With
     escorts and allies carried, Escort Professor Chanoix stays out: its
@@ -1782,7 +1829,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     feed stand at one LandSandBoat spot, and the wiki names only their
     directions), Supplies Recovery (the Immortals collecting against the
     character) and Desperately Seeking Cephalopods (fishing for an Orobon
-    with dropped rods and the fishermen's hints). Their commanders refuse those
+    with dropped rods and the fishermen's hints). Imperial Agent Rescue
+    (scripted) needs its Dilapidated Gates broken and a pot hatch drawn.
+    Eight look like plain kills on BG-Wiki and have their monsters placed in
+    LandSandBoat's spawn rows (Sagelord Elimination, Marids in the Mist and
+    The Susanoo Shuffle in the Training Grounds, Better Than One in Lebros
+    Cavern, Shooting Down the Baron, Stop the Bloodshed and The Price is
+    Right in Periqia, Bellerophon's Bliss in Ilrusi Atoll), but no source
+    holds their start or rune place, and an instance area's missions start
+    in different parts of the map (Lebros Cavern's three scripted starts
+    lie hundreds of metres apart), so a start borrowed from another
+    mission is not known to reach their monsters; they stay out until
+    that is checked on the owned collision. Their commanders refuse those
     missions with a battle log line (the tag kept). Nyzul Isle
     Investigation (mission 51) is its own module, below.
 

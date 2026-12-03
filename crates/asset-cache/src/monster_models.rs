@@ -916,6 +916,8 @@ mod tests {
             ("lsb-model:1653", 1641, hidden),
             ("lsb-model:1668", 1665, hidden),
             ("lsb-model:1685", 1680, owned),
+            // Troll Fugitives' paladin Broken Troll Soldiers.
+            ("lsb-model:1688", 1681, owned),
             ("lsb-model:1707", 1705, owned),
             ("lsb-model:1733", 1732, owned),
             ("lsb-model:1161", 1160, hidden),
