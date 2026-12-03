@@ -613,6 +613,18 @@
 177	17502562	Caretaker	139.828	15.711	415.097	76	79	304	pet
 177	17502564	Caretaker	-208.756	15.524	379.944	76	79	304	pet
 177	17502566	Caretaker	-220.010	15.587	405.821	76	79	304	pet
+# The pets of the opponents the engine stages itself (content/lsb/mob-pets.tsv:
+# Calm Before the Storm's Cryptonberry Assassin, Newton Movalpolos's Goblin
+# Foreman, Bhaflau Thickets' Mamool Ja Stabler, Den of Rancor's Tonberry
+# Beleaguerer), troop (ENGINE-AUTHORED: the
+# ordinary field level profile, as the field masters' pets). LandSandBoat's
+# sql/mob_spawn_points.sql, mob_groups.sql and mob_pools.sql at commit a1f2e77d54
+# (spawn ids, names, spots, level ranges, their pools' look models); a pet joins
+# beside its master, its row keeps LandSandBoat's spot.
+2	16785714	Tonberry's Elemental	125.207	-6.672	-392.863	60	64	8	pet	troop
+12	16826370	Goblin's Bat	-282.596	7.396	-179.573	61	64	256	pet	troop
+52	16990387	Mamool Ja's Raptor	1.000	1.000	1.000	76	78	317	pet	troop
+160	17432633	Tonberry's Elemental	1.000	1.000	1.000	53	59	8	pet	troop
 # The field masters' pets (`pet`, troop: the ordinary field level profile, as
 # LandSandBoat's pets are ordinary monsters), each the pet of a field master the
 # engine places (content/lsb/mob-pets.tsv's generated block). LandSandBoat's

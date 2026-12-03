@@ -366,6 +366,9 @@ fn promathia_walkthrough_one_one_to_seven_five_with_every_fight_real() {
     }
     fight(&mut h, CRYPTONBERRIES[0]);
     fight(&mut h, CRYPTONBERRIES[2]);
+    // As a save does, the called pets (the Assassin's elemental) leave
+    // first (`crate::monster_pets`).
+    h.dismiss_quest_spawns().unwrap();
     let mid = h.checkpoint();
     let wide = mid.cop_battlefields.encode().unwrap();
     assert_eq!(&wide[..8], b"FFXIBCF3");
@@ -389,6 +392,7 @@ fn promathia_walkthrough_one_one_to_seven_five_with_every_fight_real() {
     }
     assert_eq!(h.state.cop_battlefields, c.state.cop_battlefields);
     // A cold Continue between the two 7-4 wins keeps the wide record.
+    h.dismiss_quest_spawns().unwrap();
     let between = h.checkpoint();
     assert_eq!(cold(&between, Place::Carpenters).checkpoint(), between);
     // Then Boggelmann (index 15): the second win completes 7-4.
@@ -785,6 +789,7 @@ fn chapters_six_and_seven_need_the_policy_the_r11_catalog_and_agreeing_records()
         CRYPTONBERRY_BATTLEFIELD,
     );
     fight(&mut crypt, CRYPTONBERRIES[3]);
+    crypt.dismiss_quest_spawns().unwrap();
     let crypt_cp = crypt.checkpoint();
     assert_eq!(
         &crypt_cp.cop_battlefields.encode().unwrap()[..8],

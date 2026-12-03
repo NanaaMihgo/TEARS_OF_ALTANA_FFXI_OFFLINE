@@ -244,14 +244,26 @@ fn parse(text: &str, known: &Known) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
-/// Whether `id` names a monster: a quest or field monster, or a Zilart
-/// battlefield's opponent.
+/// Whether `id` names a monster: a quest or field monster, or an opponent
+/// the engine stages itself ([`staged`]).
 fn monster(id: u32) -> bool {
     crate::quest_spawns::spawn(id).is_some()
         || crate::field_spawns::spawn(id).is_some()
-        || crate::zilart_zones::battlefield_foes(((id >> 12) & 0xfff) as u16)
-            .iter()
-            .any(|h| h.id == id)
+        || staged(id)
+}
+
+/// Whether `id` is an opponent the engine stages itself in its zone (the
+/// id's zone bits): a Zilart or Promathia battlefield's opponent, or a
+/// Zilart, Promathia or Aht Urhgan chapter one field hostile.
+pub fn staged(id: u32) -> bool {
+    let zone = ((id >> 12) & 0xfff) as u16;
+    crate::zilart_zones::battlefield_foes(zone)
+        .iter()
+        .chain(crate::zilart_zones::hostiles(zone))
+        .chain(crate::promathia_zones::arena_opponents(zone))
+        .chain(crate::promathia_zones::field_hostiles(zone))
+        .chain(crate::aht_urhgan_zones::field_hostiles(zone))
+        .any(|h| h.id == id)
 }
 
 fn called_pet(id: u32) -> bool {
@@ -530,7 +542,7 @@ mod tests {
     fn the_table_reads_the_masters() {
         validate().unwrap();
         // And the field masters' generated block.
-        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + FIELD_MASTERS);
+        assert_eq!(rows().len(), 13 + 2 + 6 + 64 + STAGED + FIELD_MASTERS);
         // Summoners' pets fall; dragoons' and beastmasters' stay.
         assert_eq!(
             pets_of(0x0102_50ef).collect::<Vec<_>>(),
@@ -605,6 +617,51 @@ mod tests {
             assert!(called(r.pet));
             assert_eq!(fate_of(r.pet), Some(r.fate));
         }
+    }
+
+    /// The staged opponents' rows: masters the engine stages itself.
+    const STAGED: usize = 4;
+
+    /// The opponents the engine stages itself whose LandSandBoat pets it
+    /// carries call them by their main jobs' rules (a summoner's pet falls
+    /// with it); each master is a staged opponent, no field spawn.
+    #[test]
+    fn the_staged_opponents_call_their_pets() {
+        let every = Some(Call {
+            first: 0,
+            again: Some(70),
+            most: None,
+            hp: None,
+        });
+        for (master, pet, name, fate) in [
+            (
+                0x0100_2131,
+                0x0100_2132,
+                "Tonberry's Elemental",
+                Fate::Falls,
+            ),
+            (0x0100_c001, 0x0100_c002, "Goblin's Bat", Fate::Stays),
+            (0x0103_40b2, 0x0103_40b3, "Mamool Ja's Raptor", Fate::Stays),
+            (
+                0x010a_0038,
+                0x010a_0039,
+                "Tonberry's Elemental",
+                Fate::Falls,
+            ),
+        ] {
+            assert!(staged(master), "{master:#010x}");
+            assert!(crate::field_spawns::spawn(master).is_none());
+            assert_eq!(pets_of(master).collect::<Vec<_>>(), [(pet, fate)]);
+            assert_eq!(call_of(master), every);
+            let s = crate::quest_spawns::spawn(pet).unwrap();
+            assert_eq!((s.name.as_str(), s.troop), (name, true));
+        }
+        // The staged Mamool Ja Pikeman (a dragoon without the job special)
+        // calls nothing, as the field ones.
+        assert!(staged(0x0103_40bc) && call_of(0x0103_40bc).is_none());
+        // The Saintly Invitation's Chaa Paqa (a battle group's member, no
+        // staged opponent) calls nothing.
+        assert!(!staged(0x0109_200a) && call_of(0x0109_200a).is_none());
     }
 
     /// Each pet a Limbus fight rule calls is the pet of the rule's monster,

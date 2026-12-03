@@ -953,7 +953,9 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
     if let Some(cue) = crate::promathia_events::won(index, completes, who(state)) {
         sandoria_event_actions::play(state, cue);
     }
-    Ok(())
+    // The opponents' pets leave with the closed battlefield
+    // (`crate::monster_pets`).
+    super::monster_pet_actions::settle_closed(state)
 }
 
 /// A lost battlefield stops the player's fight against its opponents (as the
@@ -1008,6 +1010,10 @@ pub(super) fn tick_battlefield(state: &mut State) -> bool {
         return false;
     };
     stop_opponent_fight(state, index);
+    // The opponents' pets leave with it (`crate::monster_pets`); should a
+    // pet's fight fail to end here, the next tick's answer to its closed
+    // battlefield ends it and reports the failure.
+    let _ = super::monster_pet_actions::settle_closed(state);
     push_battlefield(state, index, event);
     true
 }

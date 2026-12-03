@@ -684,7 +684,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   one as he engages and one a minute after while one is not up, staying);
   and the 64 Detectors of Ve'Lugannon Palace (each its Caretaker 15
   seconds into its fight, again 15 seconds after the last, five a fight;
-  a Caretaker falls with its Detector, paying nothing). The field
+  a Caretaker falls with its Detector, paying nothing). The opponents the
+  engine stages itself whose LandSandBoat pets exist call them by the
+  field masters' rules for their jobs: Calm Before the Storm's summoner
+  Cryptonberry Assassin (its Tonberry's Elemental, which falls with it and
+  leaves with the battlefield once it is won or lost), Newton Movalpolos's
+  Goblin Foreman (its Goblin's Bat), Bhaflau Thickets' Mamool Ja Stabler
+  (its Mamool Ja's Raptor) and Den of Rancor's Tonberry Beleaguerer (its
+  Tonberry's Elemental), each pet a `pet` quest monster on the ordinary
+  field level profile with LandSandBoat's look. The field
   masters the engine places, a generated block of the table
   (`scripts/field-pets.py`, from LandSandBoat's `mob_pets.sql`, spawn
   points, groups, pools and spell lists at a1f2e77d): 373 beastmasters
@@ -716,8 +724,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   next call from its last; a called pet stands within 4.5 m of its
   master (within its roam leash of where it joined); a master out of its
   fight ends its call (a falling pet leaves at once, a staying one once
-  out of its own fight); the pets of a Zilart battlefield's opponent leave
-  at once, paying nothing, when the battlefield is won or lost; Jailer of
+  out of its own fight); the pets of a Zilart or Promathia battlefield's
+  opponent leave at once, paying nothing, when the battlefield is won or
+  lost; the staged opponents' pets take the field masters' call rules and
+  the field level profile; Jailer of
   Justice's five Qn'xzomit past the first (LandSandBoat's script spawns
   them for five minutes, with no pet link) are taken as his pets; the
   field beastmasters and summoners call only in their fight (LandSandBoat's
@@ -742,10 +752,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Mire's Draugar and Bhaflau Thickets' Mamool Ja; three summoners with no
   summoning spell: two Lamie Bellydancers and the Yagudo Prioress; six
   Escha - Zi'Tah rows, LandSandBoat's Eschan Ilaerns at a1f2e77d, whose
-  ids name other monsters in the engine's field spawns), and
-  the pets of the mission opponents the engine
-  stages on its own (the Cryptonberry Assassins of Calm Before the Storm,
-  Den of Rancor's Tonberry Beleaguerer and others).
+  ids name other monsters in the engine's field spawns), the staged
+  Mamool Ja Pikeman's wyvern (a dragoon without the job special, as the
+  field ones) and Chaa Paqa the Profound's elemental (The Saintly
+  Invitation is a battle group whose room policy confines exactly its four
+  members).
   Outside thirteen families, TP moves show in the log and
   in their results but play no animation or effect yet, their strength is
   the engine's estimate from LandSandBoat's data, and a status the engine

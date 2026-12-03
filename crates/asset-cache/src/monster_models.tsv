@@ -1951,6 +1951,13 @@ entity:010b1162	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretake
 entity:010b1164	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
 entity:010b1166	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Caretaker, a Detector's pet in Ve'Lugannon Palace (world_core::monster_pets); LandSandBoat pool look model 304
 lsb-model:761	wyvern	761	ROM/130/108.DAT	owned	1.00	03375aac4af93763	medium	LandSandBoat pool look model 761 (wyvern; Vanguard's Wyvern, Kindred's Wyvern: the Dynamis dragoons' pets, world_core::monster_pets); monster_models probe: owned, 71 bones, the converted rig of look 780 (Ark Angel's Wyvern)
+# The pets of the opponents the engine stages itself (world_core::monster_pets):
+# each entity row draws the rig of the table's row on its LandSandBoat pool look
+# model, as scripts/field-pets.py chooses it for a field master's pet.
+entity:01002132	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Tonberry's Elemental, a Cryptonberry Assassin's pet in Carpenters' Landing (Calm Before the Storm) (world_core::monster_pets); LandSandBoat pool look model 8 (the rig of row lsb-model:8)
+entity:0100c002	bat	256	ROM/172/68.DAT	owned	1.00	b95e7619d8b17ee8	medium	Goblin's Bat, Goblin Foreman's pet in Newton Movalpolos (world_core::monster_pets); LandSandBoat pool look model 256 (the rig of row lsb-model:256)
+entity:010340b3	raptor	317	ROM/5/8.DAT	owned	1.00	ede1bcf6ebf08cec	medium	Mamool Ja's Raptor, a Mamool Ja Stabler's pet in Bhaflau Thickets (world_core::monster_pets); LandSandBoat pool look model 317 (the rig of row lsb-model:317)
+entity:010a0039	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Tonberry's Elemental, a Tonberry Beleaguerer's pet in Den of Rancor (world_core::monster_pets); LandSandBoat pool look model 8 (the rig of row lsb-model:8)
 # The field masters' pets (world_core::monster_pets): each pet's entity row draws
 # the rig of the table's row on its LandSandBoat pool look model (the first such
 # hostile row by name, as monster_models::lookup_field), written by

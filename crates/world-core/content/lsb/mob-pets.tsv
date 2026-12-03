@@ -34,7 +34,8 @@ FFXI_MOB_PETS 2
 # Modified: only the masters whose pets the engine carries (Limbus's
 # sectors: the Temenos Northern Tower, Central Temenos's 3rd Floor and
 # Basement; La'Loff Amphitheater's Ark Angels MR and GK; Jailer of Justice;
-# Ve'Lugannon Palace's Detectors; and, in the generated block at the end,
+# Ve'Lugannon Palace's Detectors; four opponents the engine stages itself;
+# and, in the generated block at the end,
 # the field masters the engine places, scripts/field-pets.py: a field
 # master whose pet LandSandBoat never calls, whose pet is a field spawn
 # already or has no rig is left out); the pet's id written out (the master's
@@ -162,6 +163,20 @@ FFXI_MOB_PETS 2
 010b1161	010b1162	falls	15/15x5
 010b1163	010b1164	falls	15/15x5
 010b1165	010b1166	falls	15/15x5
+# The opponents the engine stages itself whose mob_pets rows name a pet,
+# called by the field masters' rules for their main jobs (above): Calm
+# Before the Storm's summoner Cryptonberry Assassin (the third; the other
+# two and the Executor have no pet) in Carpenters' Landing, Newton
+# Movalpolos's Goblin Foreman (BST), Bhaflau Thickets' Mamool Ja Stabler
+# (BST; the staged Mamool Ja Pikeman, a dragoon without the job special, is
+# left out as the field ones are) and Den of Rancor's Tonberry Beleaguerer
+# (SMN). Not The Saintly Invitation's Chaa Paqa the Profound (SMN): a battle
+# group whose room policy confines exactly its four members
+# (world_core::battle_group::room).
+01002131	01002132	falls	0/70
+0100c001	0100c002	stays	0/70
+010340b2	010340b3	stays	0/70
+010a0038	010a0039	falls	0/70
 # BEGIN field-pets (scripts/field-pets.py writes this block; do not edit it by hand)
 # Bibiki Bay (4).
 01004092	01004093	stays	0/70

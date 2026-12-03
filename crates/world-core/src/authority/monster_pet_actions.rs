@@ -19,7 +19,7 @@
 //! character by the engine's admission rules. Once the master stands out
 //! of its fight, its call ends: a falling pet leaves at once, a staying
 //! one once out of its own fight. A pet whose master's content closed (a
-//! Zilart battlefield won or lost) leaves at once, its fight ended paying
+//! Zilart or Promathia battlefield won or lost) leaves at once, its fight ended paying
 //! nothing.
 //!
 //! Its content forgets a pet that falls or leaves: a Limbus sector's run
@@ -101,14 +101,20 @@ pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
 }
 
 /// Whether master `id`'s content closed while it did not fall: a Zilart
-/// battlefield's opponent once its battlefield is over.
+/// battlefield's opponent once its battlefield is over, a Promathia
+/// battlefield's once its own battlefield is not the open one.
 fn closed(state: &State, id: u32) -> bool {
-    super::zilart_actions::opponent_visible(state, id).is_some()
-        && state.battlefields.active_index().is_none()
+    (super::zilart_actions::opponent_visible(state, id).is_some()
+        && state.battlefields.active_index().is_none())
+        || (super::cop_actions::opponent_visible(state, id).is_some()
+            && !state
+                .cop_battlefields
+                .active()
+                .is_some_and(|(b, _)| b.opponent(id).is_some()))
 }
 
 /// The pets (called or left behind) whose master's content closed leave
-/// at once, their fights ended paying nothing: a Zilart battlefield won or
+/// at once, their fights ended paying nothing: a Zilart or Promathia battlefield won or
 /// lost, before the host carries the character out of its arena.
 pub(super) fn settle_closed(state: &mut State) -> Result<(), String> {
     let pets: Vec<u32> = state

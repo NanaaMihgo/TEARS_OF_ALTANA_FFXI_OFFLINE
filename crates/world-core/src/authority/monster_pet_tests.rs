@@ -501,3 +501,134 @@ fn a_field_dragoon_calls_its_wyvern_at_half_its_hp() {
         assert!(!h.state.monster_pets.up(pet));
     }
 }
+
+/// A host of the zone of staged hostile `h` (an opponent the engine stages
+/// itself) holding it alone, on a flat floor round its home.
+fn staged_master(scene: u64, h: &crate::zilart_zones::Hostile) -> Authority {
+    let zone = ((h.id >> 12) & 0xfff) as u16;
+    host(
+        zone,
+        scene,
+        h.home,
+        vec![Actor {
+            id: h.id,
+            source_row: h.row,
+            name: h.name.into(),
+            role: Role::Hostile,
+            home: h.home,
+            radius: 0.4,
+            height: 1.5,
+        }],
+    )
+}
+
+/// Den of Rancor's staged Tonberry Beleaguerer (a summoner) calls its
+/// Tonberry's Elemental as it engages, beside itself; the elemental falls
+/// with it, paying nothing.
+#[test]
+fn a_staged_summoner_calls_its_elemental_and_it_falls_with_it() {
+    let m = crate::zilart_zones::RANCOR_HOSTILES[3];
+    assert_eq!(m.name, "Tonberry Beleaguerer");
+    let pet = m.id + 1;
+    let mut h = staged_master(crate::zilart_zones::RANCOR.scene, &m);
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(pet));
+    assert!(!h.state.npc_visible(pet));
+    assert!(send(&mut h, Command::SelectTarget(Some(m.id))));
+    assert!(send(&mut h, Command::Engage));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(fighting(&h, m.id));
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    assert!(h.state.npc_visible(pet));
+    let (at, by) = (
+        h.state.area_actor_position(pet),
+        h.state.area_actor_position(m.id),
+    );
+    assert!(at.xz().distance(by.xz()) <= 5., "{at} {by}");
+    win(&mut h, m.id);
+    tick(&mut h);
+    assert!(!fighting(&h, pet));
+    assert!(!h.state.monster_pets.up(pet));
+    assert_eq!(logged(&h, "A pet falls with its master!"), 1);
+    h.dismiss_quest_spawns().unwrap();
+}
+
+/// Newton Movalpolos's staged Goblin Foreman (a beastmaster) calls its
+/// Goblin's Bat as it engages; the bat fights on after its master falls.
+#[test]
+fn a_staged_beastmasters_pet_fights_on() {
+    let m = crate::promathia_zones::NEWTON_HOSTILES[1];
+    assert_eq!(m.name, "Goblin Foreman");
+    let pet = m.id + 1;
+    let mut h = staged_master(crate::promathia_zones::NEWTON_MOVALPOLOS.scene, &m);
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(pet));
+    assert!(send(&mut h, Command::SelectTarget(Some(m.id))));
+    assert!(send(&mut h, Command::Engage));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    win(&mut h, m.id);
+    tick(&mut h);
+    assert!(fighting(&h, pet));
+    assert_eq!(h.state.monster_pets.orphans(), [pet]);
+    win(&mut h, pet);
+    tick(&mut h);
+    h.dismiss_quest_spawns().unwrap();
+}
+
+/// Calm Before the Storm's summoner Cryptonberry Assassin calls its
+/// elemental in the open battlefield; once the battlefield is lost, the
+/// elemental's fight ends at once, paying nothing.
+#[test]
+fn a_cryptonberry_assassins_elemental_leaves_with_its_battlefield() {
+    let foes = crate::promathia_zones::CRYPTONBERRY_FOES;
+    let m = foes[3];
+    let pet = m.id + 1;
+    let zone = crate::promathia_zones::CARPENTERS_LANDING.area;
+    let home = m.home;
+    let actors = foes
+        .iter()
+        .map(|f| Actor {
+            id: f.id,
+            source_row: f.row,
+            name: f.name.into(),
+            role: Role::Hostile,
+            home: Vec3::new(f.home.x, home.y, f.home.z),
+            radius: 0.4,
+            height: 1.5,
+        })
+        .collect();
+    let mut h = host(
+        zone,
+        crate::promathia_zones::CARPENTERS_LANDING.scene,
+        home,
+        actors,
+    );
+    let state = h.state.as_mut();
+    state.cop_available = true;
+    assert!(state
+        .cop_battlefields
+        .enter(crate::cop_missions::CRYPTONBERRY_BATTLEFIELD));
+    tick(&mut h);
+    assert!(h.state.quest_spawn_present(pet));
+    assert!(h.state.npc_visible(m.id));
+    let state = h.state.as_mut();
+    assert!(super::aggro_actions::admit(state, m.id, 0));
+    tick(&mut h);
+    tick(&mut h);
+    assert!(h.state.monster_pets.up(pet));
+    assert!(fighting(&h, pet));
+    // The battlefield is lost: the elemental leaves at once.
+    let state = h.state.as_mut();
+    state
+        .cop_battlefields
+        .resolve(crate::battlefield::Outcome::Lost);
+    super::monster_pet_actions::settle_closed(state).unwrap();
+    assert!(!h.state.monster_pets.up(pet));
+    assert!(!fighting(&h, pet));
+    h.dismiss_quest_spawns().unwrap();
+}
