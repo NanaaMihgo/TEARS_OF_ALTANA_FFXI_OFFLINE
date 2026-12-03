@@ -7,7 +7,8 @@ use std::{
     path::{Component, Path},
     sync::Arc,
 };
-const MAX_MANIFEST: usize = 16 * 1024;
+/// 32 KiB (was 16): 512 event registry rows of about 38 bytes each.
+const MAX_MANIFEST: usize = 32 * 1024;
 /// re724: 32 (was 16). The event creature registry (`FFXI_EVENT_CREATURES`)
 /// holds the event-only rigs plus a rig for every catalog hostile otherwise
 /// drawn as a Hume stand-in (21 in all); the byte budget below is unchanged.
@@ -20,8 +21,11 @@ const MAX_MANIFEST: usize = 16 * 1024;
 /// 256 (was 128): the event registry holds 135 rigs with the quest log's
 /// monsters (about 85 MB, inside the unchanged 128 MiB budget). An older
 /// engine refuses a registry above 128.
-pub const MAX_MODELS: usize = 256;
-const MAX_TOTAL: usize = 128 * 1024 * 1024;
+/// 512 (was 256): the event registry holds 344 rigs with the Abyssea,
+/// Dynamis, Limbus, Sea and Escha monsters (about 230 MB), so the byte
+/// budget is 384 MiB (was 128). An older engine refuses a registry above 256.
+pub const MAX_MODELS: usize = 512;
+const MAX_TOTAL: usize = 384 * 1024 * 1024;
 /// re756: the town NPC model shelf (`npc.models`): one rig per owned NPC
 /// model the engine draws, read only when a town shows that model.
 const SHELF_MODELS: usize = 512;
@@ -223,6 +227,27 @@ fn parse_bounded(bytes: &[u8], manifest: usize, models: usize) -> Result<Vec<(u6
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The event registry the game recipe writes (`events:events/creatures/`:
+    /// the header, then `<identity>\t<file>` per event-creatures.tsv row) is
+    /// one this reader accepts: its rows and manifest fit the bounds.
+    #[test]
+    fn the_recipe_event_registry_fits_the_bounds() {
+        let table = include_str!("../../../scripts/game-recipe/event-creatures.tsv");
+        let mut manifest = String::from("FFXI_CREATURES_V1\n");
+        for line in table
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            let f: Vec<_> = line.split('\t').collect();
+            if f[0] == "identity" {
+                continue;
+            }
+            manifest += &format!("{}\t{}\n", f[0], f[1]);
+        }
+        if let Err(e) = parse(manifest.as_bytes()) {
+            panic!("event-creatures.tsv makes a registry the engine refuses: {e}");
+        }
+    }
     #[test]
     fn registry_rejects_ambiguous_unbounded_or_escaping_references() {
         assert_eq!(
@@ -273,6 +298,7 @@ mod tests {
         );
         let over = format!("FFXI_CREATURES_V1\n{}", rows(SHELF_MODELS + 1));
         assert!(parse_bounded(over.as_bytes(), SHELF_MANIFEST, SHELF_MODELS).is_err());
-        assert!(parse(shelf.as_bytes()).is_err());
+        // The shelf admits at least as many rigs as an eager registry.
+        const { assert!(SHELF_MODELS >= MAX_MODELS && SHELF_MANIFEST >= MAX_MANIFEST) };
     }
 }

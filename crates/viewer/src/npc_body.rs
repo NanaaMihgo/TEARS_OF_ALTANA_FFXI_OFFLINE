@@ -244,7 +244,7 @@ pub(crate) fn model_rows() -> &'static [asset_cache::monster_models::Row] {
     ROWS.get_or_init(|| asset_cache::monster_models::table().unwrap_or_default())
 }
 
-/// re856: the event creature registry (every rig decoded, about 60 MB), a
+/// re856: the event creature registry (every rig decoded, about 230 MB), a
 /// session cache released on Return to Title.
 static CREATURES: SessionCache<asset_cache::creature_registry::Registry> = SessionCache::new();
 
