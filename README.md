@@ -101,7 +101,14 @@ ends by running the engine's own checks on the result (`play.sh
 
 The launcher (`cargo build --release -p launcher`) does all of this in one
 window: it builds and updates the game, checks it, starts it, switches
-between builds and backs up the saves. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+between builds and backs up the saves. You choose your FINAL FANTASY XI
+folder yourself (the launcher never searches your disk); it reads that
+folder's structure only and tells you whether it is supported or too old.
+After a client update the game you have stays playable: the launcher
+rebuilds beside it in the background and switches only when the new build
+passes its checks and a copy of every save loads in it. It also lists, in
+plain words, what your install could not give a build. See
+[docs/LAUNCHER.md](docs/LAUNCHER.md).
 
 On Windows the builder runs without a shell and the folder's engine is
 `engine.exe`. The builder's closing checks go through `play.sh`, which needs

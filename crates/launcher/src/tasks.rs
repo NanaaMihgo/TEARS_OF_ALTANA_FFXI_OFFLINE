@@ -239,6 +239,30 @@ pub fn start_build(req: &BuildRequest, log: PathBuf, wake: impl Fn() + Send + 's
     })
 }
 
+/// One program (the saves check), its lines streamed and kept in `log`.
+pub fn start_program(inv: &Invocation, log: PathBuf, wake: impl Fn() + Send + 'static) -> Task {
+    let cmd = command(inv);
+    let log2 = log.clone();
+    Task::start(log, wake, move |ctx| {
+        let code = ctx.run(cmd, &log2, |l| ctx.send(Msg::Line(l.to_string())))?;
+        ctx.send(Msg::Exit(code));
+        Ok(())
+    })
+}
+
+/// The install digest of `data`, worked out on another thread.
+pub fn start_digest(
+    data: PathBuf,
+    wake: impl Fn() + Send + 'static,
+) -> Receiver<Result<String, String>> {
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(crate::install::digest(&data));
+        wake();
+    });
+    rx
+}
+
 /// The build's checks, one after another, each with a fresh empty saves
 /// folder; reports go to `reports/<check>.out`.
 pub fn start_checks(

@@ -33,6 +33,10 @@ pub struct LaunchFile {
     pub args: Vec<String>,
     #[serde(default)]
     pub checks: BTreeMap<String, Vec<String>>,
+    /// The engine's arguments that check a copy of the player's saves
+    /// against the build (`--check-saves`); absent in builds made before it.
+    #[serde(default)]
+    pub save_check: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -96,7 +100,12 @@ impl LaunchFile {
         for value in file.env.values() {
             resolve_env(value, probe)?;
         }
-        for arg in file.args.iter().chain(file.checks.values().flatten()) {
+        for arg in file
+            .args
+            .iter()
+            .chain(file.checks.values().flatten())
+            .chain(file.save_check.iter().flatten())
+        {
             resolve(arg, probe)?;
         }
         Ok(file)
@@ -123,6 +132,13 @@ impl LaunchFile {
             .get(name)
             .ok_or_else(|| format!("this build has no {name} check"))?;
         self.invocation(args, root, saves)
+    }
+
+    /// The saves check, run with `saves` (a copy of the player's saves) as
+    /// the saves folder; `None` when the build has none.
+    pub fn save_check(&self, root: &Path, saves: &Path) -> Option<Result<Invocation, String>> {
+        let args = self.save_check.as_ref()?;
+        Some(self.invocation(args, root, saves))
     }
 
     pub fn check_names(&self) -> Vec<String> {
@@ -261,6 +277,21 @@ mod tests {
         assert_eq!(launch.saves_env, "FFXI_SAVE_DIR");
         assert!(launch.env.len() > 40);
         assert!(launch.env_path("FFXI_UI_TITLE", Path::new("r")).is_some());
+        let root = Path::new("/games/g");
+        let save = launch
+            .save_check(root, Path::new("/copy"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(save.args[0], OsString::from("--check-saves"));
+        assert_eq!(save.args[1], root.join("world.areas").into_os_string());
+        assert!(save
+            .env
+            .contains(&("FFXI_SAVE_DIR".into(), OsString::from("/copy"))));
+        // A build from before the saves check has none.
+        assert!(LaunchFile::parse(SAMPLE)
+            .unwrap()
+            .save_check(root, Path::new("/copy"))
+            .is_none());
     }
 
     #[test]

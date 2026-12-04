@@ -1,12 +1,15 @@
 //! The launcher window.
 use crate::builds::{self, Build, CurrentLink};
+use crate::compat::Report;
 use crate::config::{self, Config};
+use crate::install::Verdict;
 use crate::paths;
 use crate::picker::{self, Picker};
 use crate::progress::{BuildProgress, Counts};
 use crate::saves::{Characters, Saves};
 use crate::tasks::{self, Game, Msg, Task};
 use crate::theme::{self, ButtonStyle};
+use crate::update::{self, Decision, InstallState, Plan};
 use eframe::egui::{self, vec2, Align, Color32, Layout, Pos2, Rect, RichText, TextureHandle};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -112,6 +115,44 @@ enum GameState {
     },
 }
 
+/// A client update, from noticing it to switching builds (`update.rs`).
+enum Update {
+    Idle,
+    /// Working out the install digest.
+    Measuring(std::sync::mpsc::Receiver<Result<String, String>>),
+    /// The comparison, with nothing running (a change waits for the player
+    /// when automatic rebuilds are off).
+    Known(InstallState),
+    Building {
+        task: Task,
+        out: PathBuf,
+        progress: BuildProgress,
+        last: Option<String>,
+        started: Instant,
+    },
+    Checking {
+        build: String,
+        task: Task,
+        done: usize,
+        ok: bool,
+    },
+    /// Built and checked; the saves check waits for the game to close.
+    WaitingForGame {
+        build: String,
+    },
+    CheckingSaves {
+        build: String,
+        task: Task,
+        lines: Vec<String>,
+        scratch: PathBuf,
+    },
+    Done {
+        tone: Tone,
+        text: String,
+        details: Vec<String>,
+    },
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tone {
     Good,
@@ -137,6 +178,14 @@ pub struct App {
     notice: Option<(Tone, String)>,
     picker: Option<Picker>,
     characters: Option<Characters>,
+    update: Update,
+    /// The chosen FINAL FANTASY XI folder's verdict (only that folder is read).
+    install_verdict: Option<(PathBuf, Verdict)>,
+    /// The current build's gap report, and whether its rows show.
+    compat: Option<(PathBuf, Option<Report>)>,
+    compat_details: bool,
+    /// Compare the install with the current build again on the next frame.
+    measure_pending: bool,
     debug: Debug,
     frames: u32,
     /// The folder fields' width this frame, from the page width.
@@ -184,6 +233,11 @@ impl App {
             notice: load_error.map(|e| (Tone::Bad, format!("The settings could not be read: {e}"))),
             picker: None,
             characters: None,
+            update: Update::Idle,
+            install_verdict: None,
+            compat: None,
+            compat_details: false,
+            measure_pending: false,
             debug,
             frames: 0,
             field_width: FIELD_WIDTH,
@@ -197,6 +251,9 @@ impl App {
             app.draft.saves_dir = Some(paths::engine_default_saves(&paths::os_env));
         }
         app.refresh();
+        if !app.first_run {
+            app.measure_install(&cc.egui_ctx);
+        }
         app
     }
 
@@ -219,6 +276,9 @@ impl App {
             .as_deref()
             .and_then(tasks::source_head);
         self.characters = Some(self.saves().characters());
+        self.compat = self
+            .current()
+            .map(|b| (b.real.clone(), Report::read(&b.real)));
     }
 
     fn saves(&self) -> Saves {
@@ -291,6 +351,384 @@ impl App {
     fn wake(ctx: &egui::Context) -> impl Fn() + Send + 'static {
         let ctx = ctx.clone();
         move || ctx.request_repaint()
+    }
+
+    // ------------------------------------------------------------------
+    // Client updates (update.rs has the decisions)
+
+    fn game_running(&self) -> bool {
+        matches!(self.game, Some(GameState::Running(..)))
+    }
+
+    /// An update is measuring, building, checking or waiting to check saves.
+    fn update_busy(&self) -> bool {
+        matches!(
+            self.update,
+            Update::Measuring(_)
+                | Update::Building { .. }
+                | Update::Checking { .. }
+                | Update::WaitingForGame { .. }
+                | Update::CheckingSaves { .. }
+        )
+    }
+
+    /// Compares the chosen install with the current build, in the background.
+    fn measure_install(&mut self, ctx: &egui::Context) {
+        if self.update_busy() {
+            return;
+        }
+        let (Some(data), Some(_)) = (self.config.data_dir.clone(), self.current()) else {
+            self.update = Update::Idle;
+            return;
+        };
+        self.update = Update::Measuring(tasks::start_digest(data, Self::wake(ctx)));
+    }
+
+    fn update_done(&mut self, tone: Tone, text: impl Into<String>, details: Vec<String>) {
+        self.update = Update::Done {
+            tone,
+            text: text.into(),
+            details,
+        };
+    }
+
+    /// What a changed install leads to: verify a build made for it, or
+    /// rebuild (on its own unless the player turned that off, or `asked`).
+    fn act_on_change(&mut self, ctx: &egui::Context, state: InstallState, asked: bool) {
+        let (Some(current), Some(dir)) = (
+            self.current().map(|b| b.name.clone()),
+            self.config.builds_dir.clone(),
+        ) else {
+            self.update = Update::Known(state);
+            return;
+        };
+        let base = self.config.build_name();
+        match update::plan(&state, &current, &self.builds, &dir, &base) {
+            Plan::Nothing => self.update = Update::Known(state),
+            Plan::Verify(name) => self.update_checks(ctx, &name),
+            Plan::Rebuild { out, .. } if asked || self.config.auto_rebuild() => {
+                self.update_build(ctx, out, state)
+            }
+            Plan::Rebuild { .. } => self.update = Update::Known(state),
+        }
+    }
+
+    fn update_build(&mut self, ctx: &egui::Context, out: PathBuf, state: InstallState) {
+        let (Some(source), Some(data)) =
+            (self.config.source_dir.clone(), self.config.data_dir.clone())
+        else {
+            self.update = Update::Known(state);
+            return;
+        };
+        if !source.join("scripts").join("build-game.py").is_file() || self.running.is_some() {
+            self.update = Update::Known(state);
+            return;
+        }
+        let log = self.log_dir().join(format!(
+            "update-build-{}.log",
+            crate::saves::utc_stamp(SystemTime::now())
+        ));
+        let python = self.config.python();
+        let req = tasks::BuildRequest {
+            python: &python,
+            source: &source,
+            data: &data,
+            out: &out,
+            jobs: self.config.jobs(),
+            temp: self.config.temp_dir.as_deref(),
+        };
+        self.update = Update::Building {
+            task: tasks::start_build(&req, log, Self::wake(ctx)),
+            out,
+            progress: BuildProgress::default(),
+            last: None,
+            started: Instant::now(),
+        };
+    }
+
+    /// The launcher's own run of a new build's checks.
+    fn update_checks(&mut self, ctx: &egui::Context, name: &str) {
+        let Some(build) = self.builds.iter().find(|b| b.name == name).cloned() else {
+            self.update_done(Tone::Warn, format!("The build {name} is gone."), Vec::new());
+            return;
+        };
+        let reports = self.log_dir().join("checks").join(&build.name);
+        let scratch = self
+            .log_dir()
+            .join(format!("check-saves-update-{}", std::process::id()));
+        self.update = Update::Checking {
+            build: build.name.clone(),
+            task: tasks::start_checks(build, reports, scratch, Self::wake(ctx)),
+            done: 0,
+            ok: true,
+        };
+    }
+
+    /// Checks a copy of the player's saves against `name`, once no game runs.
+    fn update_saves(&mut self, ctx: &egui::Context, name: String) {
+        if self.game_running() {
+            self.update = Update::WaitingForGame { build: name };
+            return;
+        }
+        let Some(build) = self.builds.iter().find(|b| b.name == name).cloned() else {
+            self.update_done(Tone::Warn, format!("The build {name} is gone."), Vec::new());
+            return;
+        };
+        let scratch = self.log_dir().join("save-check").join(format!(
+            "{}-{}",
+            crate::saves::utc_stamp(SystemTime::now()),
+            std::process::id()
+        ));
+        let log = self.log_dir().join(format!("save-check-{name}.log"));
+        let started = update::copy_saves(&self.saves().dir, &scratch)
+            .and_then(|copy| build.save_check(&copy))
+            .map(|inv| tasks::start_program(&inv, log, Self::wake(ctx)));
+        match started {
+            Ok(task) => {
+                self.update = Update::CheckingSaves {
+                    build: name,
+                    task,
+                    lines: Vec::new(),
+                    scratch,
+                }
+            }
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&scratch);
+                let decision = update::decide(true, true, &update::SavesVerdict::Unavailable(e));
+                self.finish_update(&name, decision, Vec::new());
+            }
+        }
+    }
+
+    fn finish_update(&mut self, name: &str, decision: Decision, details: Vec<String>) {
+        match decision {
+            Decision::Keep(text) => self.update_done(Tone::Warn, text, details),
+            Decision::Switch => self.switch_after_update(name),
+        }
+    }
+
+    /// Makes the build for the updated install current, as the Builds page
+    /// does, with the saves backed up first (the verified copy Play makes).
+    fn switch_after_update(&mut self, name: &str) {
+        let Some(build) = self.builds.iter().find(|b| b.name == name).cloned() else {
+            return;
+        };
+        let backup = match self
+            .saves()
+            .prepare_for_play(&real_name(&build), SystemTime::now())
+        {
+            Ok(b) => b,
+            Err(e) => {
+                self.update_done(
+                    Tone::Bad,
+                    format!("The build for the updated install is ready, but your saves could not be backed up ({e}); nothing was switched."),
+                    Vec::new(),
+                );
+                return;
+            }
+        };
+        self.select_build(name);
+        let mut text = format!(
+            "Your FINAL FANTASY XI install was updated, so the launcher built {name} from it, checked it and checked your saves against it. {name} is now the current build."
+        );
+        if let Some(b) = backup {
+            text.push_str(&format!(
+                " Your saves were backed up first: {}",
+                b.display()
+            ));
+        }
+        self.update_done(Tone::Good, text, Vec::new());
+    }
+
+    fn poll_update(&mut self, ctx: &egui::Context) {
+        let state = std::mem::replace(&mut self.update, Update::Idle);
+        match state {
+            Update::Measuring(rx) => match rx.try_recv() {
+                Ok(now) => {
+                    let recorded = self.current().and_then(Build::recorded_install);
+                    let state = match &now {
+                        Ok(n) => update::compare(recorded.as_deref(), Ok(n)),
+                        Err(e) => update::compare(recorded.as_deref(), Err(e)),
+                    };
+                    if matches!(state, InstallState::Changed { .. }) {
+                        self.act_on_change(ctx, state, false);
+                    } else {
+                        self.update = Update::Known(state);
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => self.update = Update::Measuring(rx),
+                Err(_) => {}
+            },
+            Update::Building {
+                task,
+                out,
+                mut progress,
+                mut last,
+                started,
+            } => {
+                let mut exit = None;
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::Line(l) => {
+                            progress.line(&l);
+                            if !l.starts_with(crate::progress::JSON_PREFIX) {
+                                last = Some(l);
+                            }
+                        }
+                        Msg::Exit(code) => exit = Some(code),
+                        Msg::Error(e) => {
+                            last = Some(e);
+                            exit = Some(None);
+                        }
+                        _ => {}
+                    }
+                }
+                match exit {
+                    None => {
+                        self.update = Update::Building {
+                            task,
+                            out,
+                            progress,
+                            last,
+                            started,
+                        }
+                    }
+                    Some(code) => self.update_built(ctx, &task, &out, &progress, code, last),
+                }
+            }
+            Update::Checking {
+                build,
+                task,
+                mut done,
+                mut ok,
+            } => {
+                let mut exit = None;
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::CheckDone(_, counts, code, _) => {
+                            done += 1;
+                            ok &= code == Some(0) && counts.fail == 0;
+                        }
+                        Msg::Exit(_) => exit = Some(true),
+                        Msg::Error(_) => exit = Some(false),
+                        _ => {}
+                    }
+                }
+                let Some(finished) = exit else {
+                    self.update = Update::Checking {
+                        build,
+                        task,
+                        done,
+                        ok,
+                    };
+                    return;
+                };
+                let names = self
+                    .builds
+                    .iter()
+                    .find(|b| b.name == build)
+                    .map_or(0, |b| b.check_names().len());
+                if finished && ok && !task.cancelled() && done == names && names > 0 {
+                    self.update_saves(ctx, build);
+                } else {
+                    let decision = update::decide(true, false, &update::SavesVerdict::Accepted(0));
+                    self.finish_update(&build, decision, Vec::new());
+                }
+            }
+            Update::WaitingForGame { build } => {
+                if self.game_running() {
+                    self.update = Update::WaitingForGame { build };
+                } else {
+                    self.update_saves(ctx, build);
+                }
+            }
+            Update::CheckingSaves {
+                build,
+                task,
+                mut lines,
+                scratch,
+            } => {
+                let mut exit = None;
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::Line(l) => lines.push(l),
+                        Msg::Exit(code) => exit = Some(code),
+                        Msg::Error(e) => {
+                            lines.push(format!("FAIL saves: {e}"));
+                            exit = Some(None);
+                        }
+                        _ => {}
+                    }
+                }
+                let Some(code) = exit else {
+                    self.update = Update::CheckingSaves {
+                        build,
+                        task,
+                        lines,
+                        scratch,
+                    };
+                    return;
+                };
+                let _ = std::fs::remove_dir_all(&scratch);
+                let verdict = update::saves_verdict(code, &lines);
+                let decision = update::decide(true, true, &verdict);
+                if decision == Decision::Switch && self.game_running() {
+                    // Played meanwhile: check the saves again once it closes.
+                    self.update = Update::WaitingForGame { build };
+                    return;
+                }
+                let details = match verdict {
+                    update::SavesVerdict::Refused(fails) => fails,
+                    _ => Vec::new(),
+                };
+                self.finish_update(&build, decision, details);
+            }
+            other => self.update = other,
+        }
+    }
+
+    fn update_built(
+        &mut self,
+        ctx: &egui::Context,
+        task: &Task,
+        out: &Path,
+        progress: &BuildProgress,
+        code: Option<i32>,
+        last: Option<String>,
+    ) {
+        self.refresh();
+        if task.cancelled() {
+            self.update_done(
+                Tone::Warn,
+                "The rebuild for the updated install was stopped; it resumes the next time the launcher starts. Keep playing on the current build.",
+                Vec::new(),
+            );
+            return;
+        }
+        let name = out
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let names = self
+            .builds
+            .iter()
+            .find(|b| b.name == name)
+            .map(Build::check_names);
+        let accepted = update::SavesVerdict::Accepted(0);
+        match (code == Some(0), names) {
+            (true, Some(names)) => match update::builder_checks(&progress.checks, &names) {
+                Some(true) => self.update_saves(ctx, name),
+                Some(false) => {
+                    self.finish_update(&name, update::decide(true, false, &accepted), Vec::new())
+                }
+                None => self.update_checks(ctx, &name),
+            },
+            _ => self.finish_update(
+                &name,
+                update::decide(false, false, &accepted),
+                last.into_iter().collect(),
+            ),
+        }
     }
 
     // ------------------------------------------------------------------
@@ -776,8 +1214,157 @@ impl App {
             }
             self.game_status(ui);
         });
+        self.update_view(ui, ctx);
+        self.compat_view(ui);
         ui.add_space(12.0);
         self.check_view(ui);
+    }
+
+    /// The client-update panel; nothing when the install matches the build.
+    fn update_view(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let mut action = None;
+        if matches!(
+            self.update,
+            Update::Idle
+                | Update::Measuring(_)
+                | Update::Known(InstallState::Same | InstallState::Unknown(_))
+        ) {
+            return;
+        }
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::subtitle(ui, "Client update");
+            match &self.update {
+                Update::Known(InstallState::Changed { .. }) => {
+                    ui.label("Your FINAL FANTASY XI install changed since this build was made (a client update). Keep playing on the current build; a build made from the updated install can be made beside it.");
+                    let ready = self.config.source_dir.as_ref().is_some_and(|s| s.join("scripts").join("build-game.py").is_file());
+                    if !ready {
+                        theme::muted(ui, "To rebuild, choose the source tree on the Build / update page.");
+                    }
+                    if theme::big_button(ui, "Rebuild for the update", None, vec2(230.0, 38.0), ButtonStyle::Primary, ready && self.running.is_none()).clicked() {
+                        action = Some(true);
+                    }
+                }
+                Update::Building { progress, last, started, .. } => {
+                    ui.label("Your FINAL FANTASY XI install changed (a client update). A new build is being made from it in the background; keep playing on the current build meanwhile.");
+                    let e = started.elapsed().as_secs();
+                    let text = format!("{} of {} steps · {}:{:02}", progress.finished_steps, progress.total.map_or("?".into(), |t| t.to_string()), e / 60, e % 60);
+                    theme::progress(ui, progress.fraction(), &text);
+                    if let Some(l) = last {
+                        theme::muted(ui, elide(l, 140));
+                    }
+                    if theme::button(ui, "Stop the rebuild").on_hover_text("It resumes the next time the launcher starts").clicked() {
+                        action = Some(false);
+                    }
+                }
+                Update::Checking { build, .. } => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        ui.label(format!("Checking {build}, the build made from the updated install…"));
+                    });
+                }
+                Update::WaitingForGame { build } => {
+                    ui.label(format!("{build} (made from the updated install) is built and checked. Your saves are checked against it when the game closes; then it becomes the current build if they all load."));
+                }
+                Update::CheckingSaves { build, .. } => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        ui.label(format!("Checking a copy of your saves against {build}…"));
+                    });
+                }
+                Update::Done { tone, text, details } => {
+                    ui.add(egui::Label::new(RichText::new(text).color(tone_color(*tone))).wrap());
+                    for d in details.iter().take(8) {
+                        theme::muted(ui, elide(d, 160));
+                    }
+                }
+                _ => {}
+            }
+        });
+        match action {
+            Some(true) => {
+                if let Update::Known(state) = std::mem::replace(&mut self.update, Update::Idle) {
+                    self.act_on_change(ctx, state, true);
+                }
+            }
+            Some(false) => {
+                if let Update::Building { task, .. } = &self.update {
+                    task.cancel();
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// The current build's gap report in plain words (`compat.rs`).
+    fn compat_view(&mut self, ui: &mut egui::Ui) {
+        let Some((_, Some(report))) = &self.compat else {
+            return;
+        };
+        let summary = report.summary();
+        let gaps = report.gaps();
+        let mut toggle = false;
+        let mut copy = None;
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                theme::subtitle(ui, "What your install gave this build");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if theme::button(ui, "Copy report")
+                        .on_hover_text(
+                            "Copies .build/compat.tsv to the clipboard; nothing is sent anywhere",
+                        )
+                        .clicked()
+                    {
+                        copy = Some(report.text.clone());
+                    }
+                    if !gaps.is_empty() {
+                        let label = if self.compat_details {
+                            "Hide details"
+                        } else {
+                            "Details"
+                        };
+                        if theme::button(ui, label).clicked() {
+                            toggle = true;
+                        }
+                    }
+                });
+            });
+            for line in &summary {
+                ui.add(egui::Label::new(line).wrap());
+            }
+            if self.compat_details {
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical()
+                    .max_height(200.0)
+                    .show(ui, |ui| {
+                        for r in &gaps {
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} {} {}: {}",
+                                    r.feature,
+                                    r.key,
+                                    r.status,
+                                    elide(&r.detail, 140)
+                                ))
+                                .monospace()
+                                .size(12.5)
+                                .color(theme::MUTED),
+                            );
+                        }
+                    });
+                path_label(ui, &report.path);
+            }
+        });
+        if toggle {
+            self.compat_details = !self.compat_details;
+        }
+        if let Some(text) = copy {
+            ui.ctx().copy_text(text);
+            self.notice = Some((Tone::Good, "The report is on the clipboard.".into()));
+        }
     }
 
     fn game_status(&mut self, ui: &mut egui::Ui) {
@@ -995,7 +1582,8 @@ impl App {
     fn screen_build(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         self.notice(ui);
         // Not while the game runs: an update replaces the files it reads.
-        let idle = self.running.is_none() && !matches!(self.game, Some(GameState::Running(..)));
+        let idle = self.running.is_none() && !self.game_running() && !self.update_busy();
+        let mut check_update = false;
         // While building (and after), the progress comes first.
         let progress_first = matches!(self.running, Some(Running::Build { .. }))
             || matches!(self.outcome, Some(Outcome::Built { .. }));
@@ -1073,7 +1661,32 @@ impl App {
                     theme::muted(ui, "Choose the three folders above (the source tree must hold scripts/build-game.py).");
                 }
             });
+            ui.add_space(6.0);
+            if self.update_busy() {
+                theme::muted(ui, "A rebuild for a client update is under way; the Play page shows it.");
+            } else {
+                let mut auto = self.config.auto_rebuild();
+                ui.horizontal(|ui| {
+                    if ui.checkbox(&mut auto, "After a client update, rebuild on its own").on_hover_text("When the FINAL FANTASY XI install changes, make a new build beside the current one; the current build stays playable, and the new one becomes current only if your saves load in it").changed() {
+                        self.config.auto_rebuild = Some(auto);
+                        self.draft.auto_rebuild = Some(auto);
+                        self.save_config();
+                    }
+                    if theme::button(ui, "Check for a client update").clicked() {
+                        check_update = true;
+                    }
+                });
+                if let Update::Known(InstallState::Unknown(why)) = &self.update {
+                    theme::muted(ui, format!("Client updates: {why}."));
+                } else if let Update::Known(InstallState::Same) = &self.update {
+                    theme::muted(ui, "The current build was made from the install as it is now.");
+                }
+            }
         });
+        if check_update {
+            self.update = Update::Idle;
+            self.measure_install(ctx);
+        }
         if !progress_first {
             ui.add_space(12.0);
             self.build_progress(ui);
@@ -1177,7 +1790,7 @@ impl App {
     fn screen_builds(&mut self, ui: &mut egui::Ui) {
         self.notice(ui);
         let current = self.current().map(|b| b.name.clone());
-        let idle = self.running.is_none() && !matches!(self.game, Some(GameState::Running(..)));
+        let idle = self.running.is_none() && !self.game_running() && !self.update_busy();
         let mut choose = None;
         theme::panel().show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -1417,6 +2030,30 @@ impl App {
             ));
         }
         ui.end_row();
+        if field == Field::Data {
+            self.install_line(ui, value.as_deref());
+        }
+    }
+
+    /// Under the FINAL FANTASY XI folder: whether the engine can build from
+    /// it. Only the chosen folder is read, once per choice.
+    fn install_line(&mut self, ui: &mut egui::Ui, folder: Option<&Path>) {
+        let Some(folder) = folder.filter(|f| f.is_dir()) else {
+            return;
+        };
+        if self.install_verdict.as_ref().map(|v| v.0.as_path()) != Some(folder) {
+            self.install_verdict = Some((folder.to_path_buf(), Verdict::of(folder)));
+        }
+        let verdict = &self.install_verdict.as_ref().unwrap().1;
+        let color = if verdict.supported() {
+            theme::GOOD
+        } else {
+            theme::WARN
+        };
+        ui.label("");
+        ui.add(egui::Label::new(RichText::new(verdict.line()).color(color)).wrap());
+        ui.label("");
+        ui.end_row();
     }
 
     fn draft_field(&mut self, field: Field) -> &mut Option<PathBuf> {
@@ -1451,6 +2088,9 @@ impl App {
         *slot = value;
         self.save_config();
         self.refresh();
+        if field == Field::Data {
+            self.measure_pending = true;
+        }
     }
 
     fn commit_draft(&mut self) {
@@ -1572,6 +2212,7 @@ impl App {
                 ui.add_space(12.0);
                 if theme::big_button(ui, "Continue", None, vec2(180.0, 44.0), ButtonStyle::Primary, true).clicked() {
                     self.first_run = false;
+                    self.measure_pending = true;
                     self.commit_draft();
                     if self.builds.is_empty() {
                         self.screen = Screen::Build;
@@ -1650,6 +2291,16 @@ impl eframe::App for App {
             Some(Running::Check { task, .. }) | Some(Running::Build { task, .. }) => task.cancel(),
             None => {}
         }
+        // An update's rebuild resumes next time; a saves check is dropped
+        // with its copy.
+        match &self.update {
+            Update::Building { task, .. } | Update::Checking { task, .. } => task.cancel(),
+            Update::CheckingSaves { task, scratch, .. } => {
+                task.cancel();
+                let _ = std::fs::remove_dir_all(scratch);
+            }
+            _ => {}
+        }
         // A debug `--action play --stop-game-after` never leaves the game running.
         if let (Some(_), Some(GameState::Running(game, _))) =
             (self.debug.stop_game_after, &self.game)
@@ -1661,6 +2312,16 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll();
+        if std::mem::take(&mut self.measure_pending) {
+            self.measure_install(&ctx);
+        }
+        self.poll_update(&ctx);
+        if matches!(
+            self.update,
+            Update::Building { .. } | Update::Checking { .. } | Update::WaitingForGame { .. }
+        ) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        }
         if self.running.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }

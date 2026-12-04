@@ -134,6 +134,29 @@ impl Build {
         }
     }
 
+    /// The saves check with `saves` (a copy) as the saves folder; an error
+    /// when the build has none (made before it, or an older layout).
+    pub fn save_check(&self, saves: &Path) -> Result<Invocation, String> {
+        self.runnable()?;
+        match &self.kind {
+            Kind::Launch(l) => l.save_check(&self.real, saves),
+            Kind::Script { .. } => None,
+        }
+        .unwrap_or_else(|| {
+            Err(format!(
+                "{} has no saves check (it was built before the launcher could check saves)",
+                self.name
+            ))
+        })
+    }
+
+    /// The install digest the builder recorded for this build: `install` in
+    /// `.build/build.json`, else the one every step record agrees on. `None`
+    /// for a build made before the builder kept it, or when records differ.
+    pub fn recorded_install(&self) -> Option<String> {
+        recorded_install(&self.real)
+    }
+
     fn script(&self, script: &str, check: Option<&str>, saves: &Path) -> Invocation {
         Invocation {
             program: self.real.join(script),
@@ -192,6 +215,42 @@ pub fn list(dir: &Path) -> (Vec<Build>, Vec<String>) {
     }
     builds.sort_by(|a, b| natural_cmp(&a.name, &b.name));
     (builds, errors)
+}
+
+/// The install digests the step records of the build in `real` keep
+/// (`.build/<step>.json`, `install`).
+pub fn step_installs(real: &Path) -> std::collections::BTreeSet<String> {
+    let mut found = std::collections::BTreeSet::new();
+    let Ok(entries) = std::fs::read_dir(real.join(".build")) else {
+        return found;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".json") || name == "build.json" {
+            continue;
+        }
+        let install = std::fs::read_to_string(entry.path())
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v.get("install")?.as_str().map(String::from));
+        found.extend(install);
+    }
+    found
+}
+
+/// See [`Build::recorded_install`].
+pub fn recorded_install(real: &Path) -> Option<String> {
+    let record = std::fs::read_to_string(real.join(".build/build.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    if let Some(install) = record
+        .as_ref()
+        .and_then(|r| r.get("install")?.as_str().map(String::from))
+    {
+        return Some(install);
+    }
+    let steps = step_installs(real);
+    (steps.len() == 1).then(|| steps.into_iter().next().unwrap())
 }
 
 /// Compares names with runs of digits as numbers.

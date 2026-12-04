@@ -18,6 +18,17 @@ Settings.
 - **Source tree.** This repository. It holds `scripts/build-game.py`.
 - **Saves folder.** By default this is the engine's own folder (see below).
 
+You choose the FINAL FANTASY XI folder yourself, by typing it or with
+Browse. The launcher never searches your disk for installs. It reads only
+the folder you chose, and only its structure (its file tables and area-name
+table, `formats::client_profile`), and shows one line under it:
+
+- **Supported**: the engine can build from it.
+- **Too old: ...; update it through PlayOnline**: the install is older than
+  the oldest client the engine supports; the sentence says what is missing.
+- A hint when the folder is not an install at all: choose the folder that
+  holds `ROM`, `ROM2` to `ROM9` and `FTABLE.DAT`.
+
 ## Screens
 
 - **Play.** Play starts the current build. The game runs on its own, and
@@ -26,7 +37,13 @@ Settings.
   the build's checks (`catalog`, `content`, `event-inputs`) one after
   another, each with an empty saves folder of its own. It shows progress
   and ends with "N passed, M known gaps, F failures". The reports go to
-  `checks/<build>/` in the logs folder.
+  `checks/<build>/` in the logs folder. Below the build, "What your install
+  gave this build" summarises the build's `.build/compat.tsv` in plain words,
+  one sentence per kind of gap (for example "3 NPCs or creatures in 2 areas
+  weren't found in your install and were left out."). "Details" lists the
+  rows; "Copy report" puts the whole file on the clipboard. Nothing is sent
+  anywhere. The panel shows only for builds made by a builder that writes the
+  file. A client-update panel appears here too (see below).
 - **Build / update.** Runs `scripts/build-game.py` from the source tree
   into `<builds folder>/<build name>`. It streams the output and shows
   progress step by step. Cancel stops the builder and everything it
@@ -41,6 +58,50 @@ Settings.
   "Back up now" makes a backup by hand.
 - **Settings.** Every folder, the Python command and the temporary space
   for the builder. Each folder has an "Open" button.
+
+## Client updates
+
+A client update never stops play. When the launcher starts (and when the
+FINAL FANTASY XI folder changes, or on "Check for a client update" on the
+Build / update page), it works out the install digest of the chosen folder
+(`formats::client_profile::install_digest`: the file tables' bytes and the
+install's profile) and compares it with the digest the current build was
+made from (`install` in its `.build/build.json`, or the one its step records
+agree on). The builder computes the same digest; a test checks that the two
+agree, and the builder refuses to run if `check_install` reports another.
+
+If the install changed:
+
+1. The current build stays the current build, and Play keeps working.
+2. The launcher builds the game again into a new folder beside it
+   (`<build name>-2`, `-3`, ...), in the background. It resumes an
+   unfinished one made from the same install instead of starting another,
+   and if a finished build for the updated install already exists it goes
+   on with that one. Every step bakes again, because each step's record
+   keeps the install digest: plan on the full build time and about 45 GB
+   more disk. "After a client update, rebuild on its own" on the Build /
+   update page (`auto_rebuild = false` in the settings file) turns this
+   off; the Play page then offers "Rebuild for the update". Closing the
+   launcher stops the rebuild; it resumes the next time.
+3. The new build must pass its checks (the builder's own run of them, or
+   the launcher's where the builder could not run them).
+4. Saves record area identities (the zone file a character stands in), and
+   a build from a patched install can change them; the upgrade for that is
+   not written yet. So the launcher copies the saves folder into a new
+   folder under the logs folder (`save-check/<time>-<id>/saves`), runs the
+   new build's `save_check` (`viewer --check-saves`, below) on the copy, and
+   deletes the copy afterwards. The player's saves folder is only read.
+   While the game is running, this waits until it closes.
+5. Only if every character is accepted does the new build become current,
+   the way "Make current" does it (with the link kept in step), after the
+   saves are backed up as before the first Play of a build. Otherwise the
+   current build stays, and the launcher says: "A client update changed some
+   areas; your saves need an upgrade that isn't available yet. Keep playing
+   on the current build." with the characters that were refused.
+
+A build made before the builder recorded the install digest has none, so the
+launcher cannot tell whether the install changed since; it does nothing
+until a build that records it is current.
 
 ## Saves and backups
 
@@ -78,6 +139,7 @@ log_dir = "..."                                # default: $XDG_STATE_HOME/tears-
 temp_dir = "..."                               # TMPDIR for the builder
 python = "python3"                             # "python" on Windows
 jobs = 2                                       # builder steps run at once
+auto_rebuild = true                            # rebuild on its own after a client update
 current_link = "/games/tears-of-altana/current"   # optional, see below
 ```
 
@@ -112,6 +174,11 @@ files always agree:
 - `saves_env` names the variable that receives the saves folder.
 - `checks` maps each check name to its engine arguments. `play.sh
   --check-<name>` runs the same check.
+- `save_check` is the engine's arguments for checking a copy of the
+  player's saves against the build (`--check-saves`); the launcher runs it
+  with `saves_env` naming the copy, never the saves folder itself. A build
+  made before it has none, and the launcher then does not switch to it after
+  a client update.
 
 The launcher resolves the build folder without symbolic links before it
 starts the engine, because the engine refuses some files reached through
@@ -143,7 +210,8 @@ The release build of `tears-of-altana-launcher.exe` opens no console
 window. Pin it to Start or make a shortcut to it. The builder runs with
 `python` (set `python` in the settings to use `py` instead). Builds that
 predate `launch.json` start through shell scripts, so they cannot run on
-Windows.
+Windows. The client-update rebuild, the saves check and "Copy report" are
+written for Windows too but have not been built or run there.
 
 ## Testing the launcher
 

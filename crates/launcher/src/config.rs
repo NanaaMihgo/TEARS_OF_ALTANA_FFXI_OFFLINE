@@ -42,6 +42,10 @@ pub struct Config {
     /// Builder steps run at once (default 2; the large ones use 3-5 GB each).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub jobs: Option<u32>,
+    /// After a client update, rebuild into a new build folder on its own
+    /// (default on); off: the launcher only offers it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_rebuild: Option<bool>,
 }
 
 pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";
@@ -102,6 +106,10 @@ impl Config {
         self.jobs.unwrap_or(2).clamp(1, 64)
     }
 
+    pub fn auto_rebuild(&self) -> bool {
+        self.auto_rebuild.unwrap_or(true)
+    }
+
     pub fn python(&self) -> String {
         self.python
             .clone()
@@ -147,6 +155,10 @@ mod tests {
         assert_eq!(config.jobs(), 3);
         assert_eq!(Config::default().jobs(), 2);
         assert_eq!(Config::default().build_name(), DEFAULT_BUILD_NAME);
+        assert!(Config::default().auto_rebuild());
+        let off = Config::parse("auto_rebuild = false").unwrap();
+        assert!(!off.auto_rebuild());
+        assert!(off.to_toml().contains("auto_rebuild = false"));
     }
 
     #[test]

@@ -6,8 +6,10 @@
 
 mod app;
 mod builds;
+mod compat;
 mod config;
 mod desktop;
+mod install;
 mod launch;
 mod logo;
 mod paths;
@@ -19,6 +21,7 @@ mod tasks;
 mod testdir;
 mod theme;
 mod title_art;
+mod update;
 
 use std::path::PathBuf;
 

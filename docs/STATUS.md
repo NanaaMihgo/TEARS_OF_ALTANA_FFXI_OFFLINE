@@ -181,6 +181,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Building and launching.** One command builds the whole game from the
   source and your install, and a launcher app plays, checks, builds and
   switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
+  The launcher reads only the FINAL FANTASY XI folder the player chooses
+  (it never searches the disk) and says whether it is supported or too old.
+  After a client update it keeps the current build playable, rebuilds into
+  a new build folder in the background, and switches to it only when its
+  checks pass and a copy of every save continues in it
+  (`viewer --check-saves`); it summarises a build's `.build/compat.tsv` in
+  plain words. Tested with synthetic installs, builds and saves; no real
+  client update has been through it yet.
 - **Client versions.** The build accepts any install at or above the
   minimum client (all eight expansion folders, file tables of at least
   102,961 slots, an area-name table of at least 298 rows) and stops only an
@@ -193,6 +201,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
 ## Known gaps
 
+- **Saves across a client update.** A build from a patched install can
+  change area identities that saves record, and the save upgrade for that is
+  not written yet: the launcher then keeps playing on the current build and
+  says so. A client update also rebakes every step (each step keys on the
+  whole install digest), so it costs a full build's time and disk. Builds
+  made before the builder recorded the install digest are not compared.
 - **Story.** Wings of the Goddess stops before mission 38, Adieu,
   Lilisette: its gate is the last Crystal War quest of a nation (Face of
   the Future, Bonds of Mythril or At Journey's End), and none of the three
