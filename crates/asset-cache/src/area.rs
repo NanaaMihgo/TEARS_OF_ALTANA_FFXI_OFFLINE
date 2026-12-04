@@ -2590,7 +2590,8 @@ mod town_vendor_owned_tests {
     /// the Rune of Release. Where the way to a place takes a drop, the
     /// floor from the last drop's landing also reaches the rune, so a drop
     /// never strands the character. Missions sharing a start share one
-    /// fill. Returns the missions checked; none without FFXI_DATA_DIR.
+    /// fill, and places past the same drop share its landing's proof.
+    /// Returns the missions checked; none without FFXI_DATA_DIR.
     fn assault_missions_reach_what_they_need(zone: u16) -> Vec<u8> {
         use world_core::assault as asl;
         use world_core::navigation::Reach;
@@ -2680,6 +2681,10 @@ mod town_vendor_owned_tests {
         let mut failures = Vec::new();
         // Each rune and the drops' landings whose missions end there.
         let mut back: Vec<(glam::Vec3, Vec<(u8, glam::Vec3)>)> = Vec::new();
+        // Whether the character walks back from a landing to its start
+        // (below), worked out once for each landing: many places lie past
+        // the same drop.
+        let mut walked_back: Vec<(glam::Vec3, glam::Vec3, bool)> = Vec::new();
         for (start, need) in &starts {
             let goals: Vec<glam::Vec3> = need.iter().map(|n| n.2).collect();
             let r = fill(*start, &goals);
@@ -2691,13 +2696,26 @@ mod town_vendor_owned_tests {
                     // Back to the start, where the start reaches the rune
                     // without a drop: walked back along the start's floor,
                     // or the character's way toward the start (near).
-                    if r.distance_to(rune).is_some()
-                        && r.drops_to(rune).is_empty()
-                        && (r.walks_back(&world, l, &[])
-                            || Reach::by_player_toward(&world, l, *start, &[], 1., (400., 60_000))
-                                .distance_to(*start)
-                                .is_some())
-                    {
+                    if r.distance_to(rune).is_some() && r.drops_to(rune).is_empty() && {
+                        match walked_back.iter().find(|w| (w.0, w.1) == (*start, l)) {
+                            Some(w) => w.2,
+                            None => {
+                                let walks = r.walks_back(&world, l, &[])
+                                    || Reach::by_player_toward(
+                                        &world,
+                                        l,
+                                        *start,
+                                        &[],
+                                        1.,
+                                        (400., 60_000),
+                                    )
+                                    .distance_to(*start)
+                                    .is_some();
+                                walked_back.push((*start, l, walks));
+                                walks
+                            }
+                        }
+                    } {
                         continue;
                     }
                     let landing = (*id, l);

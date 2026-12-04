@@ -155,8 +155,32 @@ struct Triangle {
 pub struct CollisionWorld {
     triangles: Vec<Triangle>,
     cells: HashMap<(i32, i32), Vec<usize>>,
+    /// Each cell's triangles again over its [`SUB`]×[`SUB`] sub-cells
+    /// ([`Fine`]), for the floor and standing queries, which look at a
+    /// point or a body's width.
+    fine: HashMap<(i32, i32), Fine>,
     large: Vec<usize>,
     sloped_landings: bool,
+}
+
+/// Sub-cells across a cell of the grid, each [`CELL`] / `SUB` metres.
+const SUB: i32 = 4;
+
+/// One cell's triangles split over its sub-cells: sub-cell `s` (`x * SUB +
+/// z` within the cell) holds `items[starts[s]..starts[s + 1]]`, each the
+/// cell's triangles whose bounds meet the sub-cell, in the cell's order.
+/// A query looking at sub-cells alone sees every triangle the cell's list
+/// gives it that can touch what it looks at, and no other.
+struct Fine {
+    starts: [u32; (SUB * SUB + 1) as usize],
+    items: Vec<u32>,
+}
+
+impl Fine {
+    fn sub(&self, x: i32, z: i32) -> &[u32] {
+        let s = (x * SUB + z) as usize;
+        &self.items[self.starts[s] as usize..self.starts[s + 1] as usize]
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -263,6 +287,13 @@ fn cell(value: f32) -> i32 {
     (value / CELL).floor() as i32
 }
 
+/// The sub-cell (a [`Fine`] grid's, counted over the whole world) holding
+/// `value`. `CELL` and its sub-cells are powers of two, so each value's
+/// sub-cell lies within its cell: `sub(v).div_euclid(SUB) == cell(v)`.
+fn sub(value: f32) -> i32 {
+    (value / (CELL / SUB as f32)).floor() as i32
+}
+
 impl CollisionWorld {
     /// Riser landing rule 1 (level landings), which every area admitted
     /// before checkpoint 28D2 keeps.
@@ -336,6 +367,7 @@ impl CollisionWorld {
         let mut world = Self {
             triangles: Vec::new(),
             cells: HashMap::new(),
+            fine: HashMap::new(),
             large: Vec::new(),
             sloped_landings,
         };
@@ -372,6 +404,36 @@ impl CollisionWorld {
                 }
             }
         }
+        world.fine = world
+            .cells
+            .iter()
+            .map(|(&(cx, cz), list)| {
+                let mut buckets: [Vec<u32>; (SUB * SUB) as usize] =
+                    std::array::from_fn(|_| Vec::new());
+                for &i in list {
+                    let v = world.triangles[i].vertices;
+                    let (min, max) = (v[0].min(v[1]).min(v[2]), v[0].max(v[1]).max(v[2]));
+                    let x0 = (sub(min.x) - cx * SUB).max(0);
+                    let x1 = (sub(max.x) - cx * SUB).min(SUB - 1);
+                    let z0 = (sub(min.z) - cz * SUB).max(0);
+                    let z1 = (sub(max.z) - cz * SUB).min(SUB - 1);
+                    for x in x0..=x1 {
+                        for z in z0..=z1 {
+                            buckets[(x * SUB + z) as usize].push(i as u32);
+                        }
+                    }
+                }
+                let mut fine = Fine {
+                    starts: [0; (SUB * SUB + 1) as usize],
+                    items: Vec::with_capacity(buckets.iter().map(Vec::len).sum()),
+                };
+                for (s, bucket) in buckets.iter().enumerate() {
+                    fine.items.extend_from_slice(bucket);
+                    fine.starts[s + 1] = fine.items.len() as u32;
+                }
+                ((cx, cz), fine)
+            })
+            .collect();
         // A short riser between walkable landings is a step, including
         // vertical faces and slopes steeper than a continuous walking slope.
         // Classify against the original floors only: steps cannot recursively
@@ -521,12 +583,18 @@ impl CollisionWorld {
         if !xz.is_finite() || ceiling.is_nan() {
             return None;
         }
-        self.cells
-            .get(&(cell(xz.x), cell(xz.y)))
+        // The point's sub-cell holds, in the cell's order, every triangle of
+        // the cell whose bounds hold the point (the only ones with a height
+        // there), so the highest (the last of equals) is the cell's.
+        let (cx, cz) = (cell(xz.x), cell(xz.y));
+        self.fine
+            .get(&(cx, cz))
+            .map(|f| f.sub(sub(xz.x) - cx * SUB, sub(xz.y) - cz * SUB))
             .into_iter()
             .flatten()
-            .chain(self.large.iter())
-            .filter_map(|&i| {
+            .map(|&i| i as usize)
+            .chain(self.large.iter().copied())
+            .filter_map(|i| {
                 let t = &self.triangles[i];
                 if !t.walkable {
                     return None;
@@ -619,22 +687,48 @@ impl CollisionWorld {
         })
     }
 
+    /// The triangles of cell `(x, z)` in its sub-cells that meet the box
+    /// `lo`..`hi` across (each as often as its sub-cells there): every
+    /// triangle of the cell whose bounds meet the box is among them.
+    fn within(&self, (x, z): (i32, i32), lo: Vec2, hi: Vec2) -> impl Iterator<Item = usize> + '_ {
+        let (sx0, sx1) = (sub(lo.x) - x * SUB, sub(hi.x) - x * SUB);
+        let (sz0, sz1) = (sub(lo.y) - z * SUB, sub(hi.y) - z * SUB);
+        self.fine.get(&(x, z)).into_iter().flat_map(move |f| {
+            (sx0.max(0)..=sx1.min(SUB - 1)).flat_map(move |a| {
+                (sz0.max(0)..=sz1.min(SUB - 1))
+                    .flat_map(move |b| f.sub(a, b).iter().map(|&i| i as usize))
+            })
+        })
+    }
+
     fn stands(&self, feet: Vec3, radius: f32, clearance: f32, step_edges: bool) -> bool {
         /// A step edge's normal is within about 0.6 degrees of horizontal.
         const STEP_EDGE_LEAN: f32 = 0.01;
         if !feet.is_finite() {
             return false;
         }
+        // Each cell's sub-cells within the body's reach (and a centimetre
+        // more, well past rounding): every triangle of the cell that a body
+        // sphere can touch lies in one of them.
+        let reach = Vec2::splat(radius + 0.01);
+        let (lo, hi) = (feet.xz() - reach, feet.xz() + reach);
+        // The box the three body spheres fill (a centimetre wider): a
+        // triangle whose bounds miss it touches none of them.
+        let (below, above) = (clearance.min(1.0), clearance.max(1.5));
+        let body_lo = Vec3::new(lo.x, feet.y + below - radius - 0.01, lo.y);
+        let body_hi = Vec3::new(hi.x, feet.y + above + radius + 0.01, hi.y);
         for x in cell(feet.x - radius)..=cell(feet.x + radius) {
             for z in cell(feet.z - radius)..=cell(feet.z + radius) {
-                for &i in self
-                    .cells
-                    .get(&(x, z))
-                    .into_iter()
-                    .flatten()
-                    .chain(self.large.iter())
+                for i in self
+                    .within((x, z), lo, hi)
+                    .chain(self.large.iter().copied())
                 {
                     let t = &self.triangles[i];
+                    let [a, b, c] = t.vertices;
+                    if a.max(b).max(c).cmplt(body_lo).any() || a.min(b).min(c).cmpgt(body_hi).any()
+                    {
+                        continue;
+                    }
                     if t.walkable
                         && projected_height(t, feet.xz()).is_none_or(|y| y <= feet.y + STEP_HEIGHT)
                     {
@@ -816,15 +910,23 @@ impl CollisionWorld {
         if !(1..=4096).contains(&count) {
             return Some((0., -velocity.normalize_or_zero()));
         }
-        let mut indices = std::collections::HashSet::new();
+        // The triangles the swept spheres can meet: those whose bounds meet
+        // the sweep's box (a centimetre wider, well past rounding), each
+        // once, in index order.
+        let (lo, hi) = (min - Vec3::splat(0.01), max + Vec3::splat(0.01));
+        let mut indices = Vec::new();
         for x in x0..=x1 {
             for z in z0..=z1 {
-                indices.extend(self.cells.get(&(x, z)).into_iter().flatten().copied());
+                indices.extend(self.within((x, z), lo.xz(), hi.xz()));
             }
         }
         indices.extend(self.large.iter().copied());
-        let mut indices = indices.into_iter().collect::<Vec<_>>();
+        indices.retain(|&i| {
+            let [a, b, c] = self.triangles[i].vertices;
+            !(a.max(b).max(c).cmplt(lo).any() || a.min(b).min(c).cmpgt(hi).any())
+        });
         indices.sort_unstable();
+        indices.dedup();
         let mut nearest: Option<(f32, Vec3)> = None;
         for i in indices {
             let triangle = &self.triangles[i];

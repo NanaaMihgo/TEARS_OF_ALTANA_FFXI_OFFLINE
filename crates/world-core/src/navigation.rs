@@ -1024,6 +1024,62 @@ mod tests {
         assert!(back.distance_to(Vec3::new(12., 0., 5.)).is_some());
     }
 
+    /// Over a gap with no floor in the next cell, the player's body is run
+    /// off the edge toward the floor a cell or two further on, where that
+    /// floor lies at most [`GAP_DROP`] below and nothing stands across the
+    /// way at the body's height; deeper floors and walled gaps are left out.
+    #[test]
+    fn the_players_reach_runs_across_a_gap_with_no_floor() {
+        let quad = |x0: f32, z0: f32, x1: f32, z1: f32, y: f32| {
+            [
+                [[x0, y, z0], [x0, y, z1], [x1, y, z1]],
+                [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
+            ]
+        };
+        // An upper floor ending at x 10.4, nothing under x 10.4 to 11.1
+        // (the cells at x 11 have no floor), and a lower floor from x 11.1
+        // on, `depth` below; with `wall`, a wall standing in the gap.
+        let world = |depth: f32, wall: bool| {
+            let mut triangles: Vec<[[f32; 3]; 3]> = Vec::new();
+            triangles.extend(quad(0., 0., 10.4, 10., 4.));
+            triangles.extend(quad(11.1, 0., 30., 10., 4. - depth));
+            if wall {
+                for t in [
+                    [[10.8, 0., 0.], [10.8, 7., 0.], [10.8, 7., 10.]],
+                    [[10.8, 0., 0.], [10.8, 7., 10.], [10.8, 0., 10.]],
+                ] {
+                    triangles.push(t);
+                    triangles.push([t[0], t[2], t[1]]);
+                }
+            }
+            CollisionWorld::new(triangles)
+        };
+        let upper = Vec3::new(2., 4., 5.);
+        let lower = |depth: f32| Vec3::new(20., 4. - depth, 5.);
+        let shallow = world(5., false);
+        // The walking physics never leaves the floor.
+        let walked = Reach::from(&shallow, upper, 1000., 10_000);
+        assert!(walked.distance_to(lower(5.)).is_none());
+        // The player's body runs off the edge and lands beyond the gap.
+        let run = Reach::by_player(&shallow, upper, &[], &[], 1., (1000., 10_000));
+        assert!(run.distance_to(lower(5.)).is_some());
+        let drops = run.drops_to(lower(5.));
+        assert_eq!(drops.len(), 1);
+        let (edge, landing) = drops[0];
+        assert!(
+            (edge.y - 4.).abs() < 0.01 && (landing.y + 1.).abs() < 0.01 && landing.x >= 11.1,
+            "{edge} {landing}"
+        );
+        assert!(!run.walks_back(&shallow, lower(5.), &[]));
+        // Not down past GAP_DROP, nor through a wall across the gap.
+        let deep = world(GAP_DROP + 2., false);
+        let run = Reach::by_player(&deep, upper, &[], &[], 1., (1000., 10_000));
+        assert!(run.distance_to(lower(GAP_DROP + 2.)).is_none());
+        let walled = world(5., true);
+        let run = Reach::by_player(&walled, upper, &[], &[], 1., (1000., 10_000));
+        assert!(run.distance_to(lower(5.)).is_none());
+    }
+
     #[test]
     fn saintly_navigation_detours_when_walk_physics_would_cross_the_floor_band() {
         use crate::battle_group::room;
