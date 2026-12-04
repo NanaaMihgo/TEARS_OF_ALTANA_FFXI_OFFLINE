@@ -145,14 +145,23 @@ step('world:areas', 'world', TEXT_FILES, copy_world,
 
 
 def bake_rigs(ctx, stage):
-    ctx.sh(STEPS['world:rigs'], [ctx.tool('bake_rigs'), 'bake', ctx.data,
-                                 RECIPE / 'world-rigs.tsv', stage])
+    me = STEPS['world:rigs']
+    ctx.sh(me, [ctx.tool('bake_rigs'), 'bake', ctx.data, RECIPE / 'world-rigs.tsv', stage])
+    # A rig the install could not give was skipped (bake_rigs wrote its compat
+    # row); the registries leave it out, and the areas that show it leave its
+    # actors out (world_plan bake).
+    skipped = {p for p in RIG_PATHS if not (stage / p).is_file()}
     for path in EVENT_RIGS:
         if not (ctx.out / path).is_file():
             raise StepFailed(f'a registry names {path}, which the events group did not write')
     for registry, rows in REGISTRIES.items():
+        kept = [(f, p) for f, p in rows if p not in skipped]
+        for f, p in rows:
+            if p in skipped:
+                compat_row(ctx, me, 'registry', f'{registry} {f}', 'off',
+                           f'{p} was not baked; the registry leaves it out')
         (stage / registry).write_text(
-            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in rows), **TEXT)
+            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in kept), **TEXT)
 
 
 _event_rig_step = [n for n, s in STEPS.items()
@@ -162,7 +171,7 @@ step('world:rigs', 'world', RIG_PATHS + list(REGISTRIES), bake_rigs,
      deps=sorted(set(_event_rig_step)),
      inputs=['scripts/game-recipe/world-rigs.tsv', 'scripts/game-recipe/world-creatures.tsv',
              'scripts/game-recipe/event-creatures.tsv'],
-     tools=['bake_rigs'], memory_gb=2)
+     tools=['bake_rigs'], memory_gb=2, optional=RIG_PATHS)
 
 
 # --------------------------------------------------------------------------

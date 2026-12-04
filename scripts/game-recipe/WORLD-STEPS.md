@@ -47,7 +47,10 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   `models/<fingerprint>.creature`) and writes the 182 `<area>.creatures`
   registries (`world-creatures.tsv`). A rig the events group bakes is named by
   its `events/creatures/<file>` path from `event-creatures.tsv` (198 registry
-  rows, 39 rigs), so this step depends on `events:events/creatures/`.
+  rows, 39 rigs), so this step depends on `events:events/creatures/`. A rig
+  that does not convert on this install is skipped and left out of the
+  registries, with compat rows (`docs/TOOLS.md`); the step fails only when
+  no rig bakes.
 - `world:<bundle>` (235 steps, one per `.bin` in column 2 of `world.areas`):
   the bundle baked from its zone file by the steps in `world-bundles.tsv`
   (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a
@@ -62,4 +65,6 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   rigs the row's `.creatures` registry names. Needs `world:<bundle>` and
   `world:rigs`. The plans hold only authored fields (`asset_cache::world_plan`);
   `world_plan export` writes them from baked files and checks the round trip.
+  An actor whose id or rig this install cannot give is left out, with a
+  compat row.
 - `world:catalog`: no files of its own; done when the steps above are.

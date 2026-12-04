@@ -20,7 +20,10 @@ native binary, embedded storage, no Wine/Proton, no database server.
 FINAL FANTASY XI that you own and installed yourself (the PlayOnline/Windows
 install is the reference; the Steam install's layout differs and is less
 tested). Without that data it can only show a test cube and run its unit
-tests.
+tests. The minimum client is one with all eight expansion folders (`ROM2` to
+`ROM9`), file tables of at least 102,961 slots and an area-name table of at
+least 298 rows; the build accepts a later client's appended slots and rows,
+but only one client version has been built from so far.
 
 The project was developed under the working name "FFXI New Engine", which
 still appears in some file names, settings-file headers and code comments.
@@ -88,8 +91,10 @@ The build took about 35 minutes on a 16-thread desktop with 32 GB of memory
 folder, up to about 8 GB of memory for the largest single bake, `ffmpeg` for
 music and voices (`ffmpeg.exe` on `PATH` on Windows), and the same Rust
 toolchain as above. It first checks that
-your install's zone files are the ones the engine was made against and stops
-if they are not. It is resumable: run the same command again after an
+your install is at least the minimum client and stops only if it is older;
+how it differs from the install the engine was made against (zone files,
+rigs, entity names) is written to `.build/compat.tsv`, and a feature it
+cannot give is left out rather than stopping the build. It is resumable: run the same command again after an
 interruption or a source update and only the changed parts are rebaked. It
 ends by running the engine's own checks on the result (`play.sh
 --check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).

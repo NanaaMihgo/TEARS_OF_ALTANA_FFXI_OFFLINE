@@ -3,8 +3,13 @@
 //!
 //! `bake_rigs bake <owned-root> <rigs.tsv> <out dir>`
 //!   converts every row and writes `<out dir>/<path>` (a new file; parent
-//!   folders are made). A row whose conversion gives another fingerprint
-//!   fails the bake. Rows run in parallel; each file depends only on its row.
+//!   folders are made). A row that does not convert, or whose conversion
+//!   gives another fingerprint (a patched install), is skipped: its file is
+//!   not written, and a `SKIP` line and a `compat` row (`rig <fingerprint>
+//!   off`, `formats::client_profile::compat_line`) on stderr say why. The
+//!   bake fails only when no rig bakes; no single rig is required (the
+//!   areas that show a skipped rig leave its actors out). Rows run in
+//!   parallel; each file depends only on its row.
 //! `bake_rigs probe <owned-root> <source>...`
 //!   converts each source with every export rule and prints
 //!   `<fingerprint>\t<source>\t<export>` for each one that converts (to find
@@ -12,6 +17,7 @@
 //!
 //! Never reads or writes a save or profile.
 use asset_cache::rig_recipe::{parse, Mode, Row};
+use formats::client_profile::{compat_line, CompatStatus};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -62,25 +68,56 @@ fn bake(owned: &Path, recipe: &Path, out: &Path) -> Result<(), String> {
     if !out.is_dir() {
         return Err(format!("{} must be an existing folder", out.display()));
     }
+    // A rig that does not convert is skipped; a file that cannot be written
+    // is the output folder's fault and fails the bake.
+    let unwritten = Mutex::new(Vec::new());
     let results = parallel(&rows, |row: &Row| {
-        let creature = row.bake(owned)?;
-        write_new(&out.join(&row.path), &creature.encode()?)?;
+        let bytes = row.bake(owned)?.encode()?;
+        if let Err(e) = write_new(&out.join(&row.path), &bytes) {
+            unwritten.lock().unwrap().push(e);
+        }
         Ok(format!("{:016x}\t{}", row.identity, row.path))
     });
+    let unwritten = unwritten.into_inner().unwrap();
+    if let Some(first) = unwritten.first() {
+        return Err(format!(
+            "{} rigs could not be written: {first}",
+            unwritten.len()
+        ));
+    }
     let mut failed = 0;
-    for result in results {
+    for (row, result) in rows.iter().zip(results) {
         match result {
             Ok(line) => println!("{line}"),
             Err(e) => {
                 failed += 1;
-                eprintln!("FAIL {e}");
+                // One rig off, not the step: its file is not written and the
+                // builder drops it from the registries (the areas that show it
+                // leave its actors out).
+                eprintln!("SKIP {e}");
+                eprintln!(
+                    "{}",
+                    compat_line(
+                        "rig",
+                        &format!("{:016x}", row.identity),
+                        CompatStatus::Off,
+                        &if e.starts_with(&row.path) {
+                            e.clone()
+                        } else {
+                            format!("{}: {e}", row.path)
+                        }
+                    )
+                );
             }
         }
     }
-    if failed > 0 {
-        return Err(format!("{failed} of {} rigs did not bake", rows.len()));
+    if failed == rows.len() && !rows.is_empty() {
+        return Err(format!(
+            "none of the {} rigs baked: the install or the converter is broken",
+            rows.len()
+        ));
     }
-    println!("PASS rigs: {} baked", rows.len());
+    println!("PASS rigs: {} baked, {failed} skipped", rows.len() - failed);
     Ok(())
 }
 

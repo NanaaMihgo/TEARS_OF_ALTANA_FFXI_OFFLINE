@@ -13,6 +13,19 @@ The result is a self-contained folder with a launch description
 The build is resumable. Each step records what it was made from in
 DIR/.build/; running the same command again skips steps whose inputs are
 unchanged and redoes the rest. A failed step leaves the earlier ones in place.
+The inputs include a digest of the install's file tables (FTABLE/VTABLE) and
+area-name row count, so a patched install bakes again.
+
+Any install at or above the minimum client works: the base game and all
+eight expansion folders (ROM2-ROM9), with at least the slots and area-name
+rows of the client the engine was made against (formats::client_profile).
+An older install stops the build with one sentence naming what is missing.
+Anything else that differs is reported, not refused: DIR/.build/compat.tsv
+lists, per feature (install, zone, rig, actor), its key, a status (ok,
+resolved, degraded, off) and the detail. A rig that no longer converts is
+left out, and so is an actor whose id or rig the install cannot give; a zone
+file that changed is reported, and its areas bake only if their own checks
+pass.
 
 Options:
   --jobs N          steps run in parallel (default 2; the large bakes use
@@ -27,6 +40,9 @@ Options:
                     the reference's check outputs (catalog.out, content.out,
                     event-inputs.out; default: the reference's .build/checks/)
   --force STEP,...  redo these steps even if they look up to date
+  --strict          fail the build when compat.tsv has a degraded or off row
+                    (for the install the engine was made against, where any
+                    such row is a regression)
   --progress-json   also print one machine-readable line per event, for the
                     launcher app: "@progress " and a JSON object with "event"
                     (plan, start, done, failed, check, checked, finished) and
@@ -83,13 +99,16 @@ class Step:
     writes into a fresh staging folder laid out like the package; when it
     succeeds the outputs are moved into place. `run` is called with a Context and
     the staging folder and returns nothing; it raises on failure.
+    `optional` lists outputs the step may leave out (a feature this install
+    cannot give, with a compat row saying so); the rest must be written.
     """
 
     def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
-                 intermediates=(), params=None):
+                 intermediates=(), params=None, optional=()):
         self.name, self.group = name, group
         self.params = params            # recipe text that defines the step (part of its key)
         self.outputs = list(outputs)
+        self.optional = set(optional)
         self.intermediates = list(intermediates)  # under DIR/.build/intermediate/, not shipped
         self.run = run
         self.deps = list(deps)
@@ -108,6 +127,8 @@ class Context:
                         or (tempfile.gettempdir() if WINDOWS else '/tmp')).resolve()
         self.target = Path(os.environ.get('CARGO_TARGET_DIR') or ROOT / 'target').resolve()
         self.lock = threading.Lock()
+        self.strict = getattr(args, 'strict', False)
+        self.install = None   # the install digest (check_install); None: not part of the records
 
     def tool(self, name):
         if name == 'viewer':
@@ -126,6 +147,12 @@ class Context:
             env['FFXI_BAKE_FFMPEG'] = shutil.which('ffmpeg')
         env.update({k: str(v) for k, v in extra.items()})
         return env
+
+    def capture(self, cmd):
+        """Run a tool outside any step; its exit status and output as text."""
+        return subprocess.run([str(c) for c in cmd], env=self.env(), capture_output=True,
+                              text=True, encoding='utf-8', errors='replace',
+                              stdin=subprocess.DEVNULL)
 
     def sh(self, step, cmd, cwd=None, env=None, stdout=None):
         """Run a command, appending its output to the step's log."""
@@ -307,6 +334,7 @@ for module in sorted(RECIPE.glob('*.py')):
                 'recipe_lines': recipe_lines, 'ROOT': ROOT, 'RECIPE': RECIPE,
                 'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
                 'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE,
+                'compat_row': lambda *a: compat_row(*a),   # defined below
                 '__name__': f'game_recipe.{module.stem}'})
 
 
@@ -393,6 +421,11 @@ def up_to_date(ctx, s, key):
         return False  # cut short by a kill or a full disk: the step runs again
     if done.get('key') != key or 'files' not in done:
         return False
+    # Made from another install (patched since, or another one): bake again.
+    # A record from before the builder kept the install has none and is
+    # taken as made from this one (run_step then adds it).
+    if ctx.install and done.get('install', ctx.install) != ctx.install:
+        return False
     return all((ctx.out / p).exists() and (ctx.out / p).stat().st_size == f['bytes']
                for p, f in done['files'].items()) and all(
         (ctx.state / 'intermediate' / p).is_file() for p in s.intermediates)
@@ -401,6 +434,13 @@ def up_to_date(ctx, s, key):
 def run_step(ctx, s):
     key = step_key(ctx, s)
     if up_to_date(ctx, s, key):
+        record = ctx.state / f'{slug(s.name)}.json'
+        done = json.loads(record.read_text(encoding='utf-8'))
+        if ctx.install and 'install' not in done:   # adopt an earlier build's record
+            partial = record.with_name(record.name + '.new')
+            partial.write_text(json.dumps({**done, 'install': ctx.install}, indent=1,
+                                          sort_keys=True) + '\n', **TEXT)
+            os.replace(partial, record)
         return 'up to date'
     stage = ctx.out / '.build' / 'staging' / slug(s.name)
     if stage.exists():
@@ -410,10 +450,15 @@ def run_step(ctx, s):
         (stage / rel).mkdir(parents=True, exist_ok=True)
     (ctx.logs / f'{slug(s.name)}.log').write_text('', **TEXT)
     started = time.monotonic()
-    s.run(ctx, stage)
+    try:
+        s.run(ctx, stage)
+    finally:
+        collect_compat(ctx, s)
     written = []
     for rel in s.outputs:
         if not rel.endswith('/'):
+            if rel in s.optional and not (stage / rel).exists():
+                continue   # left out; the step's compat rows say why
             written.append(rel)
             continue
         found = sorted(p.relative_to(stage).as_posix() for p in (stage / rel).rglob('*')
@@ -439,11 +484,77 @@ def run_step(ctx, s):
     shutil.rmtree(stage)
     record = ctx.state / f'{slug(s.name)}.json'
     partial = record.with_name(record.name + '.new')
-    partial.write_text(json.dumps(
-        {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': files},
-        indent=1, sort_keys=True) + '\n', **TEXT)
+    done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': files}
+    if ctx.install:
+        done['install'] = ctx.install
+    partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
     os.replace(partial, record)
     return f'{time.monotonic() - started:.0f} s'
+
+
+# --------------------------------------------------------------------------
+# The compatibility report: DIR/.build/compat.tsv
+
+COMPAT_HEADER = 'feature\tkey\tstatus\tdetail\n'
+COMPAT_STATUSES = ('ok', 'resolved', 'degraded', 'off')
+
+
+def compat_row(ctx, s, feature, key, status, detail):
+    """A compat row of the builder's own (e.g. a registry entry it left out),
+    written to the step's log as the tools write theirs (collect_compat
+    gathers and prints them when the step ends)."""
+    if status not in COMPAT_STATUSES:
+        raise ValueError(status)
+    clean = lambda v: re.sub(r'[\t\r\n]', ' ', str(v))
+    line = '\t'.join(['compat', clean(feature), clean(key), status, clean(detail)])
+    with open(ctx.logs / f'{slug(s.name)}.log', 'a', encoding='utf-8') as f:
+        f.write(line + '\n')
+
+
+def _compat_lines(text):
+    """The `compat\\t...` rows of a tool's output, without the prefix."""
+    rows = []
+    for line in text.splitlines():
+        fields = line.split('\t')
+        if fields[0] == 'compat' and len(fields) == 5 and fields[3] in COMPAT_STATUSES:
+            rows.append('\t'.join(fields[1:]))
+    return rows
+
+
+def collect_compat(ctx, s):
+    """The step's compat rows (from its log) into DIR/.build/compat/<step>.tsv;
+    each soft failure is also printed, so none is silent."""
+    log = ctx.logs / f'{slug(s.name)}.log'
+    rows = _compat_lines(log.read_text(encoding='utf-8', errors='replace')) if log.exists() else []
+    path = ctx.state / 'compat' / f'{slug(s.name)}.tsv'
+    if not rows:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(''.join(r + '\n' for r in rows), **TEXT)
+    for r in rows:
+        feature, key, status, detail = r.split('\t')
+        if status in ('degraded', 'off'):
+            print(f'  {status:6} {s.name}: {feature} {key}: {detail[:160]}', flush=True)
+
+
+def write_compat(ctx):
+    """DIR/.build/compat.tsv from the install's rows and every step's (steps
+    up to date keep the rows of the run that made them). Returns
+    {status: count}."""
+    folder = ctx.state / 'compat'
+    names = ['install'] + [slug(n) for n in STEPS]
+    rows = []
+    for name in names:
+        path = folder / f'{name}.tsv'
+        if path.is_file():
+            rows += [l for l in path.read_text(encoding='utf-8').splitlines() if l]
+    ctx.state.mkdir(parents=True, exist_ok=True)
+    (ctx.state / 'compat.tsv').write_text(COMPAT_HEADER + ''.join(r + '\n' for r in rows), **TEXT)
+    counts = {s: 0 for s in COMPAT_STATUSES}
+    for r in rows:
+        counts[r.split('\t')[2]] += 1
+    return counts
 
 
 def select(names, include_dependents=False):
@@ -641,14 +752,48 @@ def preflight(ctx, steps):
         print(f'warning: only {free:.0f} GB free for {ctx.out}; a full build needs about 45 GB', flush=True)
 
 
+INSTALL_TABLES = ['FTABLE.DAT', 'VTABLE.DAT'] + [
+    f'ROM{n}/{t}{n}.DAT' for n in range(2, 10) for t in ('FTABLE', 'VTABLE')]
+
+
+def install_digest(ctx, install_rows):
+    """What the steps' records keep of the install: its file tables' bytes
+    and its profile (slot counts, area-name rows). A patched install changes
+    it, and every step bakes again."""
+    h = hashlib.sha256()
+    for rel in INSTALL_TABLES:
+        path = ctx.data / rel
+        h.update(rel.encode() + b'\0' + (sha256(path) if path.is_file() else '-').encode() + b'\0')
+    for row in install_rows:
+        h.update(row.encode() + b'\n')
+    return h.hexdigest()
+
+
 def check_install(ctx):
-    print('checking the install against the engine\'s zone files...', flush=True)
-    rc = subprocess.run([ctx.tool('check_install'), ctx.data], env=ctx.env()).returncode
-    if rc != 0:
-        raise SystemExit(
-            'this install\'s zone files differ from the ones the engine was made against, so its\n'
-            'areas would not match the game\'s rules. Nothing was built. Please report the lines\n'
-            'above (they name only file paths and hashes).')
+    """The install's profile and its report (check_install): stops the build
+    only when the install is older than the minimum client; everything else
+    goes to compat.tsv. Sets ctx.install."""
+    print('checking the install...', flush=True)
+    run = ctx.capture([ctx.tool('check_install'), ctx.data])
+    for line in (run.stdout + run.stderr).splitlines():
+        if not line.startswith('compat\t'):
+            print(f'  {line}', flush=True)
+    if run.returncode != 0:
+        raise SystemExit('this install cannot be built from (see the line above). Nothing was built.')
+    rows = _compat_lines(run.stdout)
+    (ctx.state / 'compat').mkdir(parents=True, exist_ok=True)
+    (ctx.state / 'compat' / 'install.tsv').write_text(''.join(r + '\n' for r in rows), **TEXT)
+    install = [r for r in rows if r.startswith('install\t')]
+    if any(r.split('\t')[2] == 'resolved' for r in install):
+        print('  a later client than the minimum: its appended slots and area rows are accepted',
+              flush=True)
+    zones = [r.split('\t') for r in rows if r.startswith('zone\t')]
+    changed = [z for z in zones if z[2] != 'ok']
+    if changed:
+        print(f'  warning: {len(changed)} of {len(zones)} zone files differ from the ones the engine '
+              'was made against; their areas bake only if their own checks pass '
+              '(.build/compat.tsv lists them)', flush=True)
+    ctx.install = install_digest(ctx, install)
 
 
 # --------------------------------------------------------------------------
@@ -665,6 +810,7 @@ def main():
     p.add_argument('--reference')
     p.add_argument('--reference-checks')
     p.add_argument('--progress-json', action='store_true')
+    p.add_argument('--strict', action='store_true')
     args = p.parse_args()
     global PROGRESS
     PROGRESS = args.progress_json
@@ -693,6 +839,15 @@ def main():
     if not args.only:
         (ctx.state / 'build.json').unlink(missing_ok=True)
     failed = run_all(ctx, steps, max(1, args.jobs), [n for n in args.force.split(',') if n])
+    counts = write_compat(ctx)
+    soft = counts['degraded'] + counts['off']
+    print('compatibility: ' + ', '.join(f'{n} {k}' for k, n in counts.items())
+          + ' (.build/compat.tsv)', flush=True)
+    if soft:
+        print(f'  {soft} feature(s) are degraded or left out on this install; '
+              '.build/compat.tsv says which and why', flush=True)
+    if soft and ctx.strict and not failed:
+        failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
     if failed:
         progress('finished', ok=False, failed=sorted(failed))
         print(f'\n{len(failed)} step(s) did not finish:')

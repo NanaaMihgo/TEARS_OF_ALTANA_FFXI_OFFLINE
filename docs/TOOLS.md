@@ -111,6 +111,47 @@ recipe, one row or step per output file, is in `scripts/game-recipe/`.
 sets how many steps run at once (default 2) and `--check-only` runs just
 the closing checks on a finished build.
 
+Before baking, the builder runs `check_install` (a `world-core` example),
+which reads the install's structure only (`formats::client_profile`): the
+base and the eight expansion file-table pairs (`ROM2` to `ROM9`), each with
+at least the minimum client's 102,961 slots; an area-name table of at least
+298 rows whose anchor rows hold their names; and the zone file of every area
+the engine knows resolving to a file. An install older than that stops the
+build with one sentence naming what is missing. A later client's appended
+slots and area rows are accepted (status `resolved`).
+
+Everything else that differs is reported, not refused, in
+`DIR/.build/compat.tsv` (columns `feature`, `key`, `status`, `detail`;
+status `ok`, `resolved`, `degraded` or `off`), and each `degraded` or `off`
+row is also printed:
+
+- `install`: one row per file-table pair and one for the area-name table.
+- `zone`: each known zone file; `degraded` when its fingerprint differs from
+  the engine's. Its areas then bake only if their own checks pass (an area
+  whose scene differs is refused when it bakes, which still fails that
+  area's step).
+- `rig`: a creature rig that no longer converts, or converts to another
+  fingerprint, is skipped (`off`); `bake_rigs` fails only when no rig bakes.
+  `registry`: the builder drops a skipped rig from the area registries (an
+  area whose every registered rig was skipped fails its step).
+- `actor`: an actor whose id is not one named row of the install's
+  entity-name table, or whose rig was skipped, is left out of its area with
+  its objective target, presentation and loot rows (`world_plan bake`). An
+  objective giver or shopkeeper that is left out still fails the area.
+
+Tools write these rows to their step log as `compat\t<feature>\t<key>\t<status>\t<detail>`
+lines; the builder collects them per step under `DIR/.build/compat/` and
+merges them at the end. `--strict` fails the build when any row is
+`degraded` or `off`: on the install the engine was made against, such a row
+is a regression. The package checks at the end stay strict: a feature left
+out on another install can still fail them (treating those failures as
+warnings is not done yet).
+
+Each step's record keeps a digest of the install (its FTABLE/VTABLE files and
+its profile), so a patched install bakes every step again. A record from a
+build made before the digest existed is taken as made from the current
+install (nothing rebakes) and keeps the digest from then on.
+
 The area catalog's row files (each area's population, actor visuals,
 objective, loot and shop) are not in the source tree: it holds their text
 plans, `scripts/game-recipe/world/<file>-plan`, which keep only the authored

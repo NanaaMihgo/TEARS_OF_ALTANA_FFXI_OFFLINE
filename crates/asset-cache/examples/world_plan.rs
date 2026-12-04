@@ -7,6 +7,13 @@
 //! files only). The install is FFXI_DATA_DIR (its entity-name and area-name
 //! tables); the bundle gives the scene, collision and bundled rigs; the
 //! registry (the row's `.creatures`, rigs beside it) the registered rigs.
+//! An actor this install cannot give (its id is not one named row of the
+//! install's entity-name table, or its rig is not in the registry because
+//! the rig bake skipped it) is left out with its objective target,
+//! presentation and loot rows (`world_plan::bake_area_leaving_out`): a `SKIP`
+//! line and a `compat` row (`actor <area> <id> off`) on stderr say so. On the
+//! install the plans were written against nothing is left out and the files
+//! are exactly the strict bake's.
 //!
 //! `world_plan export <catalog.areas> <package-dir> <world-rigs.tsv>
 //! <event-creatures.tsv> <NEW out-dir> [<area file>...]` writes the plans
@@ -18,8 +25,10 @@ use asset_cache::{
     area_presentation,
     bundle::ExplorationBundle,
     creature_registry::Registry,
-    world_plan::{self, Names, Rigs},
+    world_plan::{self, LeftOut, Names, Rigs},
 };
+use formats::client_profile::{compat_line, CompatStatus};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use world_core::{area::Definition as Area, collision::CollisionWorld};
 
@@ -160,10 +169,45 @@ struct Row<'a> {
 struct Baked {
     area: Area,
     files: Vec<(String, Vec<u8>)>,
+    /// The listed actors left out (a tolerant bake only).
+    left: Vec<LeftOut>,
+}
+
+/// The actors of a presentation plan whose registered rig is not in the
+/// build (the rig bake skipped it), with the reason.
+fn missing_rigs(
+    presentation: &str,
+    rigs: &Rigs,
+    registered: &RigIdentities,
+) -> BTreeMap<u32, String> {
+    let mut out = BTreeMap::new();
+    for line in presentation.lines().skip(1) {
+        let words: Vec<_> = line.split_whitespace().collect();
+        let [id, kind, ..] = words.as_slice() else {
+            continue;
+        };
+        let Some(reference) = kind
+            .strip_prefix("creature:")
+            .or_else(|| kind.strip_prefix("npc-creature:"))
+        else {
+            continue;
+        };
+        let id = id
+            .strip_prefix("0x")
+            .and_then(|h| u32::from_str_radix(h, 16).ok());
+        if let (Some(id), Err(e)) = (id, registered.identity(rigs, reference)) {
+            out.insert(id, format!("its rig {reference} is not in the build ({e})"));
+        }
+    }
+    out
 }
 
 /// Bake a row from its plans (`plan(name)` gives the plan text of file
-/// `name`).
+/// `name`). `tolerant`: a listed actor that does not resolve on this install
+/// (`world_plan::bake_area_leaving_out`) or whose rig is not in the build is
+/// left out, with the other plans' rows for it; otherwise every actor must
+/// resolve.
+#[allow(clippy::too_many_arguments)]
 fn bake_row(
     row: &Row,
     plan: &dyn Fn(&str) -> Result<String, String>,
@@ -172,6 +216,7 @@ fn bake_row(
     world: &CollisionWorld,
     rigs: &Rigs,
     registered: &RigIdentities,
+    tolerant: bool,
 ) -> Result<Baked, String> {
     let area_plan = plan(row.area)?;
     let entities = install.plan_entities(&area_plan)?;
@@ -179,8 +224,27 @@ fn bake_row(
         entities: &entities,
         areas: &install.areas,
     };
-    let area = world_plan::bake_area(&area_plan, bundle.zone, world, names)
-        .map_err(|e| format!("{}: {e}", row.area))?;
+    let (area, left) = if tolerant {
+        let leave = match row.presentation {
+            Some(name) => missing_rigs(&plan(name)?, rigs, registered),
+            None => BTreeMap::new(),
+        };
+        world_plan::bake_area_leaving_out(&area_plan, bundle.zone, world, names, &leave)
+    } else {
+        world_plan::bake_area(&area_plan, bundle.zone, world, names).map(|a| (a, Vec::new()))
+    }
+    .map_err(|e| format!("{}: {e}", row.area))?;
+    let ids: BTreeSet<u32> = left.iter().map(|l| l.id).collect();
+    // The objective's, presentation's and loot's rows for a left-out actor
+    // go with it (the shop names its keeper only: it fails if that is gone).
+    let plan = |name: &str| -> Result<String, String> {
+        let text = plan(name)?;
+        Ok(if ids.is_empty() || Some(name) == row.shop {
+            text
+        } else {
+            world_plan::without_actors(&text, &ids)
+        })
+    };
     let mut files = vec![(row.area.to_owned(), area.encode())];
     let mut named = |name: Option<&str>,
                      make: &dyn Fn(&str) -> Result<Vec<u8>, String>|
@@ -216,7 +280,7 @@ fn bake_row(
     named(row.shop, &|t| {
         world_plan::bake_shop(t, &area).map(|d| d.encode())
     })?;
-    Ok(Baked { area, files })
+    Ok(Baked { area, files, left })
 }
 
 fn optional(s: &str) -> Option<&str> {
@@ -250,7 +314,27 @@ fn bake(args: &[String]) -> Result<(), String> {
         &world,
         &rigs,
         &registered,
+        true,
     )?;
+    for left in &baked.left {
+        let at = match left.line {
+            0 => "field spawn".to_owned(),
+            n => format!("plan line {n}"),
+        };
+        eprintln!(
+            "SKIP {} {at}: actor {:#010x} left out: {}",
+            row.area, left.id, left.reason
+        );
+        eprintln!(
+            "{}",
+            compat_line(
+                "actor",
+                &format!("{} {:#010x}", row.area, left.id),
+                CompatStatus::Off,
+                &format!("{at}: {}", left.reason)
+            )
+        );
+    }
     let out = Path::new(out);
     for (name, bytes) in &baked.files {
         let path = out.join(name);
@@ -364,6 +448,7 @@ fn export(args: &[String]) -> Result<bool, String> {
             &world,
             &rigs,
             &registered,
+            false,
         );
         for (name, bytes, _) in &plans {
             let verdict = match &baked {

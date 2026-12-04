@@ -1,14 +1,24 @@
-//! Check that a FINAL FANTASY XI install has the zone files the engine was
-//! made against.
+//! Check that a FINAL FANTASY XI install is one the engine can build from,
+//! and report how it differs from the one the engine was made against.
 //!
 //! `check_install <FINAL FANTASY XI>`
 //!
-//! Every area the engine knows is identified by a hash of its zone DAT
-//! (`world_core::landscapes::VERIFIED`). A from-scratch package can only be
-//! built from an install whose zone DATs hash to those identities. This
-//! prints one line per mismatching or missing zone file and a summary, and
-//! exits non-zero when any differ, so the game builder can stop before
-//! spending hours baking.
+//! First the install's structure (`formats::client_profile`): the base and
+//! the eight expansion table pairs with at least the minimum client's slots,
+//! an area-name table with at least its rows, and the zone file of every
+//! area the engine knows (`world_core::landscapes::VERIFIED`) resolving to
+//! a file. An install below that is too old: one sentence says what is
+//! missing and the exit status is 1, so the game builder stops before
+//! baking.
+//!
+//! Then a report, never a refusal: one `compat` line per table pair, the
+//! area-name table and each known zone file
+//! (`compat\t<feature>\t<key>\t<status>\t<detail>`, collected by the builder
+//! into DIR/.build/compat.tsv). A zone file whose fingerprint differs from
+//! the engine's is `degraded`: whether its areas still bake is decided when
+//! they bake (`Definition::validate_scene`, `landscapes::validate`). A
+//! summary line ends the output; the exit status is 0.
+use formats::client_profile::{compat_line, ClientProfile, CompatStatus};
 use std::path::Path;
 use world_core::{area::fingerprint, landscapes::VERIFIED};
 
@@ -19,33 +29,71 @@ fn main() {
         std::process::exit(2);
     };
     let root = Path::new(root);
+    let zone_slots: Vec<usize> = VERIFIED
+        .iter()
+        .map(|l| formats::ftable::zone_slot(u32::from(l.area)))
+        .collect();
+    let profile = match ClientProfile::read_requiring(root, &zone_slots) {
+        Ok(profile) => profile,
+        Err(too_old) => {
+            println!("TOO OLD {too_old}");
+            std::process::exit(1);
+        }
+    };
+    let later = profile.later_than_minimum();
+    for (key, detail) in profile.report() {
+        let status = if later {
+            CompatStatus::Resolved
+        } else {
+            CompatStatus::Ok
+        };
+        println!("{}", compat_line("install", &key, status, &detail));
+    }
     let reflection = fingerprint(b"FFXI engine world: upward Y reflection v1");
     let (mut matched, mut differ, mut missing) = (0usize, 0usize, 0usize);
     for landscape in VERIFIED {
+        let key = landscape.area.to_string();
         let path = root.join(landscape.source);
-        match std::fs::read(&path) {
-            Ok(bytes) if fingerprint(&bytes) ^ reflection == landscape.scene => matched += 1,
+        let line = match std::fs::read(&path) {
+            Ok(bytes) if fingerprint(&bytes) ^ reflection == landscape.scene => {
+                matched += 1;
+                compat_line("zone", &key, CompatStatus::Ok, landscape.source)
+            }
             Ok(bytes) => {
                 differ += 1;
-                println!(
-                    "DIFFERS area {} {}: identity {:016x}, engine expects {:016x}",
-                    landscape.area,
-                    landscape.source,
-                    fingerprint(&bytes) ^ reflection,
-                    landscape.scene
-                );
+                compat_line(
+                    "zone",
+                    &key,
+                    CompatStatus::Degraded,
+                    &format!(
+                        "{}: identity {:016x}, the engine's {:016x}; its areas bake only if their own checks pass",
+                        landscape.source,
+                        fingerprint(&bytes) ^ reflection,
+                        landscape.scene
+                    ),
+                )
             }
             Err(e) => {
                 missing += 1;
-                println!("MISSING area {} {}: {e}", landscape.area, landscape.source);
+                compat_line(
+                    "zone",
+                    &key,
+                    CompatStatus::Off,
+                    &format!("{}: {e}", landscape.source),
+                )
             }
-        }
+        };
+        println!("{line}");
     }
     println!(
-        "zone files: {matched} match, {differ} differ, {missing} missing (of {})",
+        "install: {} slots, {} area-name rows{}; zone files: {matched} match, {differ} differ, {missing} missing (of {})",
+        profile.slot_count(),
+        profile.area_rows,
+        if later {
+            " (a later client than the minimum)"
+        } else {
+            ""
+        },
         VERIFIED.len()
     );
-    if differ + missing > 0 {
-        std::process::exit(1);
-    }
 }

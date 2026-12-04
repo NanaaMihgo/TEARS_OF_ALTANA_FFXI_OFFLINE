@@ -88,6 +88,55 @@ class Runner(unittest.TestCase):
         failed = self.run_all(['empty'])
         self.assertIn('wrote nothing in models/', failed['empty'])
 
+    def test_soft_failures_leave_out_optional_outputs_and_fill_the_compat_report(self):
+        def run(ctx, stage):
+            (stage / 'models').mkdir(parents=True, exist_ok=True)
+            (stage / 'models/a.creature').write_text('a')
+            bg.compat_row(ctx, bg.STEPS['rigs'], 'rig', '00000000000000b1', 'off',
+                          'models/b.creature: does not convert\tany more')
+        bg.step('rigs', 'world', ['models/a.creature', 'models/b.creature'], run,
+                optional=['models/b.creature'])
+        bg.step('strict', 'world', ['c.txt'], self.writer({}))
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            failed = bg.run_all(self.ctx, {n: bg.STEPS[n] for n in ('rigs', 'strict')}, 2, [])
+        self.assertEqual(list(failed), ['strict'])   # a listed output that is not optional
+        self.assertIn('did not write c.txt', failed['strict'])
+        self.assertIn('off    rigs: rig 00000000000000b1', printed.getvalue())
+        record = json.loads((self.ctx.state / 'rigs.json').read_text(encoding='utf-8'))
+        self.assertEqual(list(record['files']), ['models/a.creature'])
+        self.assertEqual((self.ctx.state / 'compat' / 'rigs.tsv').read_text(encoding='utf-8'),
+                         'rig\t00000000000000b1\toff\tmodels/b.creature: does not convert any more\n')
+        (self.ctx.state / 'compat' / 'install.tsv').write_text('install\tROM\tok\t1 slots\n')
+        self.assertEqual(bg.write_compat(self.ctx),
+                         {'ok': 1, 'resolved': 0, 'degraded': 0, 'off': 1})
+        report = (self.ctx.state / 'compat.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(report[0], 'feature\tkey\tstatus\tdetail')
+        self.assertEqual([r.split('\t')[0] for r in report[1:]], ['install', 'rig'])
+        # Lines that are not five fields with a known status are not rows.
+        self.assertEqual(bg._compat_lines('compat\ta\tb\tfine\td\ncompat\ta\tb\toff\td\nother'),
+                         ['a\tb\toff\td'])
+
+    def test_records_keep_the_install_and_a_patched_install_bakes_again(self):
+        bg.step('b', 'world', ['b.bin'], self.writer({'b.bin': 'x'}))
+        self.ctx.install = 'reference'
+        self.assertEqual(self.run_all(['b']), {})
+        record = self.ctx.state / 'b.json'
+        self.assertEqual(json.loads(record.read_text(encoding='utf-8'))['install'], 'reference')
+        self.assertEqual(self.run_all(['b']), {})
+        self.assertEqual(len(self.runs), 1)
+        self.ctx.install = 'patched'
+        self.assertEqual(self.run_all(['b']), {})
+        self.assertEqual(len(self.runs), 2)
+        # A record from before the builder kept the install is taken as made
+        # from this one: up to date, and it keeps the install from now on.
+        done = json.loads(record.read_text(encoding='utf-8'))
+        del done['install']
+        record.write_text(json.dumps(done))
+        self.ctx.install = 'later'
+        self.assertEqual(self.run_all(['b']), {})
+        self.assertEqual(len(self.runs), 2)
+        self.assertEqual(json.loads(record.read_text(encoding='utf-8'))['install'], 'later')
+
     def test_params_are_part_of_the_key(self):
         bg.step('b', 'world', ['b.bin'], self.writer({'b.bin': 'x'}), params='ROM/1/1.DAT\tbake-zone')
         self.assertEqual(self.run_all(['b']), {})
@@ -138,6 +187,11 @@ class ScriptContext(bg.Context):
         if str(cmd[0]).endswith('.py'):
             cmd = [sys.executable, *cmd]
         return super().sh(step, cmd, **kw)
+
+    def capture(self, cmd):
+        if str(cmd[0]).endswith('.py'):
+            cmd = [sys.executable, *cmd]
+        return super().capture(cmd)
 
 
 FAKE = """import sys
@@ -240,6 +294,74 @@ class Launch(unittest.TestCase):
         self.assertIn('wrote nothing', events[-1]['error'])
         # The text lines are the same as without the option.
         self.assertEqual([l for l in lines if not l.startswith('@progress ')][0], '  start  ok')
+
+
+class Install(unittest.TestCase):
+    """check_install stops only an install older than the minimum; the rest
+    is a report. The rig step leaves out what the install could not give."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.ctx, self.tool, _ = fake_tools(self.root)
+        (self.root / 'install').mkdir()
+        (self.root / 'install' / 'FTABLE.DAT').write_bytes(b'\0\0')
+
+    def check(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            bg.check_install(self.ctx)
+        return out.getvalue()
+
+    def test_too_old_stops_and_anything_else_is_reported(self):
+        self.tool('check_install', 'print("TOO OLD The install has no ROM9 expansion tables."); sys.exit(1)\n')
+        with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()) as out:
+            bg.check_install(self.ctx)
+        self.assertIn('TOO OLD The install has no ROM9', out.getvalue())
+        self.tool('check_install',
+                  'print("compat\\tinstall\\tROM\\tresolved\\t109401 slots; minimum 102961")\n'
+                  'print("compat\\tzone\\t100\\tok\\tROM/0/100.DAT")\n'
+                  'print("compat\\tzone\\t101\\tdegraded\\tROM/0/101.DAT: identity 1")\n'
+                  'print("install: 109401 slots; zone files: 1 match, 1 differ")\n')
+        printed = self.check()
+        self.assertIn('a later client than the minimum', printed)
+        self.assertIn('1 of 2 zone files differ', printed)
+        self.assertNotIn('compat\t', printed)
+        rows = (self.ctx.state / 'compat' / 'install.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(len(rows), 3)
+        first = self.ctx.install
+        self.assertTrue(first)
+        # The digest follows the install's tables.
+        (self.root / 'install' / 'FTABLE.DAT').write_bytes(b'\1\0')
+        self.check()
+        self.assertNotEqual(self.ctx.install, first)
+
+    def test_a_skipped_rig_leaves_its_registries_and_is_reported(self):
+        me = bg.STEPS['world:rigs']
+        skipped = bg.STEPS['world:rigs'].outputs[0]
+        self.assertIn(skipped, me.optional)
+        # A fake bake_rigs that writes every rig but the first.
+        self.tool('bake_rigs',
+                  'import sys\nfrom pathlib import Path\n'
+                  f'paths = {sorted(me.optional)!r}\n'
+                  'for p in paths:\n'
+                  f'    if p != {skipped!r}:\n'
+                  '        Path(sys.argv[4], p).parent.mkdir(parents=True, exist_ok=True)\n'
+                  '        Path(sys.argv[4], p).write_text("rig")\n', logged=False)
+        stage = self.root / 'stage'
+        stage.mkdir()
+        events = me.run.__globals__['EVENT_RIGS']
+        for path in events:
+            (self.ctx.out / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.ctx.out / path).write_text('rig')
+        me.run(self.ctx, stage)
+        registries = me.run.__globals__['REGISTRIES']
+        dropped = [(r, f) for r, rows in registries.items() for f, p in rows if p == skipped]
+        self.assertTrue(dropped)
+        for registry, _ in dropped:
+            self.assertNotIn(skipped, (stage / registry).read_text(encoding='utf-8'))
+        log = (self.ctx.logs / f'{bg.slug(me.name)}.log').read_text(encoding='utf-8')
+        self.assertEqual(len(bg._compat_lines(log)), len(dropped))
 
 
 class Bundles(unittest.TestCase):

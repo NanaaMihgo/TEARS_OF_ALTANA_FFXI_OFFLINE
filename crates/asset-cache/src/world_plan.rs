@@ -30,7 +30,7 @@
 use crate::area_presentation::{self as presentation, Kind};
 use formats::entity_names::{zone_slot, AreaNames, EntityNames};
 use glam::{Vec3, Vec3Swizzles};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use world_core::{
     area::{fingerprint, Actor, Binding, Definition as Area, Role},
@@ -239,12 +239,73 @@ pub fn export_area(area: &Area, world: &CollisionWorld, names: Names) -> Result<
 }
 
 /// Bake a population plan: `scene` is the bundle's zone identity, `world`
-/// its collision.
+/// its collision. Every listed actor must resolve.
 pub fn bake_area(
     text: &str,
     scene: u64,
     world: &CollisionWorld,
     names: Names,
+) -> Result<Area, String> {
+    bake_area_inner(text, scene, world, names, None)
+}
+
+/// A listed actor [`bake_area_leaving_out`] left out of the population.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftOut {
+    pub id: u32,
+    /// The plan line that lists it; 0 for a field spawn (`field-spawns`).
+    pub line: usize,
+    pub reason: String,
+}
+
+/// [`bake_area`] for an install that may differ from the one the plans were
+/// written against: a listed actor whose id is not one named row of the
+/// install's entity-name table (a patched table renamed, removed or
+/// duplicated it), or whose id is in `leave_out` (the caller's: e.g. its rig
+/// did not bake; a field spawn `field-spawns` adds is left out too), is
+/// left out of the population instead of failing the area, and returned
+/// with the reason. An actor the plan gives its row and name (`row=`/`name=`)
+/// never needs the table. With nothing left out the population is exactly
+/// [`bake_area`]'s.
+pub fn bake_area_leaving_out(
+    text: &str,
+    scene: u64,
+    world: &CollisionWorld,
+    names: Names,
+    leave_out: &BTreeMap<u32, String>,
+) -> Result<(Area, Vec<LeftOut>), String> {
+    let mut left = Vec::new();
+    let area = bake_area_inner(text, scene, world, names, Some((leave_out, &mut left)))?;
+    Ok((area, left))
+}
+
+/// A plan's text without the lines that name a left-out actor first (the
+/// presentation's and loot's per-actor rows) or as an objective `target`.
+/// The first (magic) line and every other line are kept as they are.
+pub fn without_actors(text: &str, ids: &BTreeSet<u32>) -> String {
+    let mut out = String::with_capacity(text.len());
+    for (n, line) in text.split_inclusive('\n').enumerate() {
+        let words: Vec<_> = line.split_whitespace().collect();
+        let named = match words.as_slice() {
+            ["target", id] => number(id).ok(),
+            [id, ..] => number(id).ok(),
+            _ => None,
+        };
+        if n == 0 || !named.is_some_and(|id| ids.contains(&id)) {
+            out += line;
+        }
+    }
+    out
+}
+
+type LeaveOut<'a> = Option<(&'a BTreeMap<u32, String>, &'a mut Vec<LeftOut>)>;
+
+fn bake_area_inner(
+    text: &str,
+    scene: u64,
+    world: &CollisionWorld,
+    names: Names,
+    mut leave: LeaveOut,
 ) -> Result<Area, String> {
     let table = EntityNames::decode(names.entities).map_err(|e| e.to_string())?;
     let areas = AreaNames::decode(names.areas).map_err(|e| e.to_string())?;
@@ -329,10 +390,29 @@ pub fn bake_area(
                 _ => return Err(format!("line {n}: unknown actor flag {flag:?}")),
             }
         }
+        if let Some((wanted, left)) = leave.as_mut() {
+            if let Some(reason) = wanted.get(&id) {
+                left.push(LeftOut {
+                    id,
+                    line: n,
+                    reason: reason.clone(),
+                });
+                continue;
+            }
+        }
         let (source_row, name) = match (row, name) {
             (Some(row), Some(name)) => (row, name.to_owned()),
             (None, None) => {
-                let r = unique(&table, id).ok_or_else(|| {
+                let found = unique(&table, id);
+                if let (None, Some((_, left))) = (found, leave.as_mut()) {
+                    left.push(LeftOut {
+                        id,
+                        line: n,
+                        reason: "not one named row of the install's entity-name table".into(),
+                    });
+                    continue;
+                }
+                let r = found.ok_or_else(|| {
                     format!("line {n}: {id:#010x} is not one named row of the install's table")
                 })?;
                 (
@@ -364,6 +444,30 @@ pub fn bake_area(
     if grow {
         area = world_core::field_spawns::extend(&area)?
             .ok_or("field-spawns: the zone has no field spawns to add")?;
+        // A field spawn the caller leaves out (its rig did not bake).
+        if let Some((wanted, left)) = leave.as_mut() {
+            let drop: BTreeSet<u32> = area
+                .actors()
+                .iter()
+                .map(|a| a.id)
+                .filter(|id| wanted.contains_key(id))
+                .collect();
+            if !drop.is_empty() {
+                let keep: Vec<Actor> = area
+                    .actors()
+                    .iter()
+                    .filter(|a| !drop.contains(&a.id))
+                    .cloned()
+                    .collect();
+                let sources = sources_of(&area, &keep);
+                area = Area::with_actor_sources(area.binding(), keep, area.spawn(), sources)?;
+                left.extend(drop.into_iter().map(|id| LeftOut {
+                    id,
+                    line: 0,
+                    reason: wanted[&id].clone(),
+                }));
+            }
+        }
     }
     area.validate_scene(scene, world)?;
     world_core::landscapes::validate(&area)?;
@@ -776,6 +880,91 @@ mod tests {
             Vec3::new(-2., 0., 0.5),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_patched_table_leaves_out_one_actor_and_nothing_else() {
+        let (e, a) = (entities(), areas());
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let area = population(&e, &a);
+        let plan = export_area(&area, &world(), names).unwrap();
+        let none = BTreeMap::new();
+        // Nothing to leave out: exactly the strict bake (the reference
+        // install's outputs are unchanged).
+        let (same, left) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
+        assert!(left.is_empty());
+        assert_eq!(same.encode(), area.encode());
+        // A later table renamed "Other"'s row to an id the plan does not
+        // name: the strict bake refuses, the tolerant one leaves it out.
+        let patched: Vec<u8> = {
+            let mut p = e.clone();
+            let at = 2 * 32 + 28;
+            p[at..at + 4].copy_from_slice(&0x1003009u32.to_le_bytes());
+            p
+        };
+        let names = Names {
+            entities: &patched,
+            areas: &a,
+        };
+        assert!(bake_area(&plan, 71, &world(), names).is_err());
+        let (fewer, left) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].id, 0x1003002);
+        assert!(left[0].reason.contains("entity-name table"));
+        assert_eq!(
+            fewer.actors().iter().map(|a| a.id).collect::<Vec<_>>(),
+            [0x1003001, 0x1003003]
+        );
+        // The caller's own reasons (a rig that did not bake) too.
+        let rig = BTreeMap::from([(0x1003001, "its rig did not bake".to_owned())]);
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let (fewer, left) = bake_area_leaving_out(&plan, 71, &world(), names, &rig).unwrap();
+        assert_eq!(
+            (left[0].id, left[0].reason.as_str()),
+            (0x1003001, "its rig did not bake")
+        );
+        assert_eq!(fewer.actors().len(), 2);
+        // The other plans drop the left-out actor's rows.
+        let presentation =
+            format!("{PRESENTATION}\n# c\n0x01003001 bat 1 0\n0x01003003 hume 1 0\n");
+        let ids = BTreeSet::from([0x1003001]);
+        assert_eq!(
+            without_actors(&presentation, &ids),
+            format!("{PRESENTATION}\n# c\n0x01003003 hume 1 0\n")
+        );
+        let objective = format!(
+            "{OBJECTIVE}\ngiver 0x01003003\nrequired 1\ntarget 0x01003001\ntarget 0x01003002\n"
+        );
+        assert_eq!(
+            without_actors(&objective, &ids),
+            format!("{OBJECTIVE}\ngiver 0x01003003\nrequired 1\ntarget 0x01003002\n")
+        );
+    }
+
+    #[test]
+    fn a_later_clients_appended_area_binds_its_population() {
+        // Area-name row 299 exists only in a later client's (synthetic) table.
+        let a = formats::entity_names::synthetic_area_names(300, false);
+        let mut e = vec![0u8; 32];
+        e[..4].copy_from_slice(b"none");
+        let mut row = [0u8; 32];
+        row[..7].copy_from_slice(b"Fixture");
+        row[28..].copy_from_slice(&0x112b001u32.to_le_bytes());
+        e.extend(row);
+        let names = Names {
+            entities: &e,
+            areas: &a,
+        };
+        let plan = format!("{AREA}\nordinal 299\nslot 9\n0x0112b001 hostile -5 0 2 0.3 1.8\n");
+        let area = bake_area(&plan, 71, &world(), names).unwrap();
+        assert_eq!(area.binding().area_ordinal, 299);
+        assert_eq!(area.actors()[0].name, "Fixture");
     }
 
     #[test]

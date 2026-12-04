@@ -181,6 +181,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Building and launching.** One command builds the whole game from the
   source and your install, and a launcher app plays, checks, builds and
   switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
+- **Client versions.** The build accepts any install at or above the
+  minimum client (all eight expansion folders, file tables of at least
+  102,961 slots, an area-name table of at least 298 rows) and stops only an
+  older one. A later client's appended slots and area rows are accepted; a
+  rig that no longer converts and an actor whose id or rig the install
+  cannot give are left out, and a changed zone file is reported, all in
+  `.build/compat.tsv` ([TOOLS.md](TOOLS.md)). Only one client version (the
+  one the engine was made against) has been built from; the tolerance for
+  later ones is tested with synthetic tables.
 
 ## Known gaps
 
@@ -2298,6 +2307,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   current recipe) are decoded when an actor that draws one is shown, not
   all at the start of a session; up to 96 MiB of them stay decoded past the
   ones on screen, the least recently used forgotten first.
+- **Later client versions.** On an install other than the one the engine
+  was made against: an area whose zone file changed is still refused when
+  it bakes, which fails the build; ids and event messages are not looked up
+  again by name or text; a build that left an actor out (or read a patched
+  name table) gives its area another identity than the reference build's,
+  and saves record area identities, so moving saves between such builds is
+  not handled yet; and the closing package checks stay strict, so a feature
+  left out can still fail them.
 
 Engine-authored stand-ins (marked ENGINE or ENGINE-AUTHORED in the code
 and tables) fill the places where the original server's behaviour is not
