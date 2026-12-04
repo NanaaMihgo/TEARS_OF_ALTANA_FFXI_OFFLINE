@@ -26,7 +26,18 @@ fn family(state: &State, id: u32) -> Option<&'static str> {
     if actor.role != crate::area::Role::Hostile {
         return None;
     }
-    let family = ms::table().family_of(&actor.name)?;
+    // An Assault mission's monster LandSandBoat keeps only as per-job
+    // templates (Imperial Agent Rescue's Mamool Ja Warders) takes the
+    // first one's family.
+    let assault = matches!(
+        crate::quest_spawns::spawn(id).map(|s| s.caller),
+        Some(crate::quest_spawns::Caller::Assault(_))
+    );
+    let family = if assault {
+        ms::table().family_of_variant(&actor.name)?
+    } else {
+        ms::table().family_of(&actor.name)?
+    };
     // A derived family (LandSandBoat's list) is for the field's own
     // monsters and the quest monsters called up into it; a mission's
     // authored battlefield opponents keep their authored behaviour.
@@ -606,6 +617,13 @@ pub(super) fn resolve(
     let id = round.opponent.npc_id();
     let m = skill.definition();
     let now = state.clock.ticks();
+    // An Assault gate within reach takes a striking move instead of its
+    // target (Imperial Agent Rescue's Mamool Ja Warders).
+    if let Some(lsb) = m.lsb_skill() {
+        if assault_actions::strike(state, id, lsb.id) {
+            return Ok(());
+        }
+    }
     // re753: a buff is used on itself like a heal and restores nothing.
     // re765: its Defense Boost or Warcry raises its own defense or attack;
     // re768: Evasion Boost its evasion.

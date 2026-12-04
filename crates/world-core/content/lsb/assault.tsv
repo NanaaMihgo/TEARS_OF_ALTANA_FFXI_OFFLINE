@@ -55,13 +55,33 @@
 #     Orochi, Better Than One's Black Shuck, Shooting Down the Baron's Black
 #     Baron and Periqia Pugils, Stop the Bloodshed's Chigoe Breeders and
 #     Augmented Chigoes, The Price is Right's King Goldemar, Bellerophon's
-#     Bliss's Khimaira 14X and Martial Maestro Megomak; and the entrances
+#     Bliss's Khimaira 14X and Martial Maestro Megomak;
+#     Imperial Agent Rescue's Mamool Ja Warders, their
+#     lizards and the Dilapidated Gates; Wamoura Farm Raid's four Ranch
+#     Wamoura; the Mamool Ja Trainees' lizards, Black Shuck's six Nocuous
+#     Infernos and King Goldemar's weapons; and the entrances
 #     its comments name: Preemptive Strike's, Sagelord Elimination's,
 #     Marids in the Mist's, Saving Private Ryaaf's, The Price is Right's,
 #     Deserter's and Bellerophon's Bliss's, as `entrance` rows), sql/npc_list.sql
 #     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
 #   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
 #     and Mulwahah of the instance),
+#   scripts/zones/Mamool_Ja_Training_Grounds/instances/
+#     imperial_agent_rescue.lua, mobs/{Dilapidated_Gate,Mamool_Ja_Warder}.lua,
+#     npcs/{_jul,_jum,_jun}.lua, globals/zoneUtil.lua and IDs.lua (Imperial
+#     Agent Rescue: its Rune of Release's place and map square 9, 8, the
+#     pot hatch drawn per run among the three, a gate broken at 4 hits, one
+#     for Firespit (mob skills 1733 and 1923) and four for Axe Throw or
+#     Stave Toss (1736 and 1925), a Warder's move turning on a gate within
+#     10 of it one time in two, a beastmaster Warder's lizard the next id),
+#     sql/instance_list.sql (its start, instance 6600, and time),
+#     sql/npc_list.sql (the Pot Hatches' places),
+#   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
+#     scripts/mixins/families/wamouracampa.lua and
+#     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
+#     is a Ranch Wamoura becomes it by Eclosion as it roams, 10 to 20
+#     minutes from its spawn, the Wamoura standing where it stood; the
+#     Wamoura's fall counts, not the Wamouracampa's going),
 #   scripts/globals/besieged.lua (the Wildcat Badges, rank by rank),
 #   scripts/enum/item.lua and scripts/enum/key_item.lua (names to numbers).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
@@ -102,7 +122,8 @@
 #   https://www.bg-wiki.com/ffxi/Shooting_Down_the_Baron,
 #   https://www.bg-wiki.com/ffxi/Stop_the_Bloodshed,
 #   https://www.bg-wiki.com/ffxi/The_Price_is_Right,
-#   https://www.bg-wiki.com/ffxi/Bellerophon%27s_Bliss
+#   https://www.bg-wiki.com/ffxi/Bellerophon%27s_Bliss,
+#   https://www.bg-wiki.com/ffxi/Imperial_Agent_Rescue
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -144,7 +165,13 @@
 # 30 minutes, 1,000 points: 35 Augmented Chigoes; The Price is Right's
 # First Lieutenant, 10, level 70, 30 minutes, 1,500 points: King Goldemar;
 # Bellerophon's Bliss's First Lieutenant, 10, level 70, 30 minutes, 1,500
-# points: Khimaira 14X).
+# points: Khimaira 14X; Imperial Agent Rescue's Private Second Class, 1,
+# level 60, 30 minutes, 1,100 points: Brujeel found in the pot behind one
+# of three gates the Mamool Ja must be made to break; Sagelord Molaal Ja
+# flees as he is hurt and warps out at 15 % of his HP, which completes the
+# mission; the Black Baron starts in one of five places and warps a short
+# time after he is engaged; Black Shuck summons Nocuous Infernos; King
+# Goldemar calls his weapons one at a time through his fight).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -198,9 +225,14 @@
 # Point (npc_list 17060020, at 309.551, -0.112, 199.472), which has no owned
 # floor within 3 m of its spot, so nine points stand. Troll Fugitives: the
 # trolls start at full HP (the script's and the wiki's 25-75 % left out).
-# Wamoura Farm Raid: no eclosion (the Wamouracampa stay; the three Ranch
-# Wamoura rows, at 0,0,0, are left out); the script's progress 15 of the 17
-# is kept (the wiki: all). Extermination: the Undead monster the scripts
+# Wamoura Farm Raid: the four Wamouracampa whose next id is a Ranch Wamoura
+# (LandSandBoat's rows at 0,0,0; the fourth, 17035379, is outside the
+# mission's starting list but follows a Wamouracampa of it) become it by an
+# `idle600-1200` `become` rule (the time drawn per run, counted from the
+# mission's start rather than each spawn and not drawn again as one leaves
+# a fight; it ecloses only out of a fight); the Wamoura joins unseen at its
+# Wamouracampa's row and stands where that one stood (its roam leash, else
+# at the row); the script's progress 15 of the 17 is kept (the wiki: all). Extermination: the Undead monster the scripts
 # raise in place of a defeat (1 in 5, once a kind) is left out; Carrion
 # Leech 17002537's z, 3747.511 in the spawn file, is read 347.511 (owned
 # floor stands there). Golden Salvage: the chests' lines are the engine's;
@@ -227,25 +259,60 @@
 # walked distance is nearest 40 m, facing the first target (The Susanoo
 # Shuffle, Better Than One).
 # Their Rune of Release stands at the start; its unlock line names no map
-# square (the wiki's squares are not used). Sagelord Molaal Ja is fought
-# to his defeat (the wiki's warp at 15 % and his fleeing left out); his
-# Trainees' lizards (rows at 1,1,1) are left out. Marids in the Mist: the
-# Marids are killed, not captured (Zimahd's Thunderguard Darts left out),
-# so the wiki's points for killing them; the Chigoes they call are left
-# out. Better Than One: the Nocuous Infernos Black Shuck calls (rows at
-# 0,0,0) are left out. Shooting Down the Baron: the Black Baron stands at
-# his row (the wiki's random place and warping left out). Stop the
+# square (the wiki's squares are not used). Sagelord Molaal Ja flees
+# twice, at 60 and 30 % of his HP (the wiki gives no share, nor where he
+# runs): he leaves the fight and stands at one of three of his Trainees'
+# rows, drawn, keeping his HP; at 15 % he warps out (`leave`), which meets
+# the objective. His five beastmaster Trainees' lizards (LandSandBoat's
+# five Mamool Ja's Lizard rows at 1,1,1, each given to one of the five
+# beastmaster Trainees: three to the Trainee whose id is one before, as
+# the Warder script pairs them, the other two to the other two) are their
+# pets, called as a field beastmaster calls (`0/70`). Marids in the Mist:
+# the Marids are killed, not captured (Zimahd's Thunderguard Darts left
+# out), so the wiki's points for killing them; the Chigoes they call are
+# left out (three Chigoe rows for eight Marids, and no source pairs them).
+# Better Than One: Black Shuck calls his six Nocuous Infernos (LandSandBoat's
+# six rows; the wiki's eight) at once at half his HP (the wiki gives no
+# time), beside him. Shooting Down the Baron: the Black Baron's places are
+# his row and four of Stop the Bloodshed's Augmented Chigoe rows in
+# Periqia's tunnels (the wiki names the middle and four tunnels, no
+# coordinates); his start is drawn among the five (`start` `warp`) and
+# 30 seconds into each fight he warps to another, drawn (the wiki: a short
+# time), keeping his HP. A warp ends the monster's fight; once nothing
+# fights the mission's monsters leave the area and join again, the warped
+# one at its new place (as Nyzul Isle's floors are placed). Stop the
 # Bloodshed: three Chigoe Breeders (the wiki's four), guards that do not
 # return; Augmented Chigoe 17006716, whose row (-351.623, -19.565,
 # -146.644) is atop a ledge the walk does not reach, stands at the nearest
 # floor cell the walk from the start reaches (-351, -15.835, -153), 7 m
-# away. The Price is Right: the weapons King Goldemar calls (Bloody
-# Daggers, Demonic Rod, Living Staves, Cursed Axe, Magic Shields) are left
-# out. Bellerophon's Bliss: Martial Maestro Megomak is a guard, his dice
+# away. The Price is Right: King Goldemar calls his five weapons (Bloody
+# Daggers, the row with a place of LandSandBoat's two, Demonic Rod, Living
+# Staves, Cursed Axe, Magic Shields), one 30 seconds into his fight and one
+# every 60 seconds after while one is not up, five calls at most (the wiki
+# gives no times), beside him; they fight on if he falls. Bellerophon's
+# Bliss: Martial Maestro Megomak is a guard, his dice
 # left out. Their bosses (the targets above other than the Marids and
 # Chigoes) are notorious monsters; no lockbox loot. The entrance comment of
 # Desperately Seeking Cephalopods (-20.621 7.59 250 .441) is malformed and
 # left out.
+# Imperial Agent Rescue: its start is LandSandBoat's instance row (its
+# `entrance`), its rune and square the script's. It is `held`: on the
+# owned collision the floor walked from its start reaches none of the
+# gates and hatches, and the floor walked from its rune comes to the
+# gates but to none of the hatches beyond them (the doorways do not let
+# the engine's walk through; asset-cache's
+# assault_imperial_agent_rescue_hatches_lie_beyond_the_walk test checks
+# it), so the commanders do not offer it. The gates are objects
+# (LandSandBoat's are hidden-name monsters that do not attack or move),
+# not targets of the character (the wiki's method: the Mamool Ja are made
+# to break them); a Warder's Firespit, Axe Throw or Stave Toss used within
+# 10 m of a standing gate strikes it one time in two (the facing check is
+# left out), in place of its target; a hatch opens only once the gate
+# before it (the nearest) is broken; the drawn hatch holds Brujeel, whose
+# appearance, lines and warp are a battle log line (his NPC and owned
+# lines are not drawn); the three beastmaster Warders' lizards are their
+# pets, called as a field beastmaster calls (`0/70`), not 5 seconds after
+# their spawn; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -260,9 +327,41 @@
 #        role: target (its defeat counts toward the objective, `progress`
 #        of them), boss (a target that is a notorious monster), guard
 #        (stands, does not count), ambush (a guard that stands once the
-#        mission's item is found) or mimic (a chest that stands closed, an
+#        mission's item is found), mimic (a chest that stands closed, an
 #        object, until examined: the one drawn per run meets the objective,
-#        the mission's progress is 0; another wakes as a guard)
+#        the mission's progress is 0; another wakes as a guard), pet (a
+#        `pet` row's: it joins unseen beside its master and stands when its
+#        master calls it, world_core::monster_pets; does not count) or form
+#        (a `become` rule's: it joins unseen at its former's row and stands
+#        where its former stood when that one becomes it; its defeat counts
+#        in its former's stead)
+#   pet  mission  master(owned)  pet(owned)  fate  call
+#        a master's pet, in content/lsb/mob-pets.tsv's words (fate falls or
+#        stays; call FIRST/AGAIN[xMOST[wSIZE]][@HPP]): world_core::
+#        monster_pets reads these rows with its own
+#   fight  mission  mob(owned)  when  action [form(owned)]
+#        a fight rule (world_core::fight_rules): when engage, afterN,
+#        eachN (N seconds into each of its fights), hpN or hpN/R, idleLO-HI
+#        (LO to HI seconds into the mission, drawn, out of a fight) or
+#        start (as the mission opens); action warp (it leaves its fight and
+#        stands at another of its places, its row's and its `post` rows',
+#        drawn, keeping its HP; with start, its first place is drawn among
+#        them), leave (it leaves its fight and the area; this counts as its
+#        defeat) or become FORM (it leaves, not defeated, and its form
+#        stands where it stood)
+#   post  mission  mob(owned)  x  y  z      a place a warping monster
+#        stands at
+#   gate  mission  owned  name  x  y  z  hits
+#        an object a mission monster's `strike` move used within 10 m
+#        breaks: one time in two it strikes the gate instead of its target,
+#        for the move's hits; at `hits` the gate gives way
+#   strike  mission  skill  hits    a move (LandSandBoat mob skill id) that
+#        strikes a gate, and the hits it counts
+#   held  mission    a mission described but not offered: its commander
+#        refuses it as one not carried (see the mission's notes)
+#   hatch  mission  owned  name  x  y  z  gate(owned)
+#        an object examined once its gate is broken: the one drawn per run
+#        meets the objective (the mission's progress is 0)
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -830,6 +929,14 @@ mob	27	0103f06e	Ranch Wamouracampa	480.590	-46.440	423.104	75	75	1802	target
 mob	27	0103f070	Ranch Wamouracampa	419.470	-60.140	467.809	75	75	1802	target
 mob	27	0103f071	Ranch Wamouracampa	390.590	-60.480	565.494	75	75	1802	target
 mob	27	0103f072	Ranch Wamouracampa	259.380	-40.470	492.710	75	75	1802	target
+mob	27	0103f064	Ranch Wamoura	0.000	0.000	0.000	78	78	1808	form
+mob	27	0103f066	Ranch Wamoura	0.000	0.000	0.000	78	78	1808	form
+mob	27	0103f06f	Ranch Wamoura	0.000	0.000	0.000	78	78	1808	form
+mob	27	0103f073	Ranch Wamoura	0.000	0.000	0.000	78	78	1808	form
+fight	27	0103f063	idle600-1200	become	0103f064
+fight	27	0103f065	idle600-1200	become	0103f066
+fight	27	0103f06e	idle600-1200	become	0103f06f
+fight	27	0103f072	idle600-1200	become	0103f073
 mission	43	4	Extermination	55	70	3	30	298.099	-3.943	135.234	149	1100	20	0103709f	290.857	-3.424	132.339	54	26.000	-7.000	606.000	222	-	-
 mob	43	01037019	Carrion Crab	224.089	-8.515	139.960	77	78	356	target
 mob	43	0103701a	Carrion Leech	182.643	-5.278	172.527	77	78	277	target
@@ -888,6 +995,22 @@ mob	13	01042033	Mamool Ja Trainee	-362.100	-3.579	297.851	77	78	1607	guard
 mob	13	01042035	Mamool Ja Trainee	-384.500	-8.100	89.814	77	78	1619	guard
 mob	13	01042036	Mamool Ja Trainee	-469.400	-11.420	220.632	77	78	1609	guard
 mob	13	01042038	Mamool Ja Trainee	-462.400	-10.810	174.072	77	78	1609	guard
+mob	13	01042029	Mamool Ja's Lizard	1.000	1.000	1.000	70	70	328	pet
+mob	13	0104202c	Mamool Ja's Lizard	1.000	1.000	1.000	70	70	328	pet
+mob	13	01042034	Mamool Ja's Lizard	1.000	1.000	1.000	70	70	328	pet
+mob	13	01042037	Mamool Ja's Lizard	1.000	1.000	1.000	70	70	328	pet
+mob	13	01042039	Mamool Ja's Lizard	1.000	1.000	1.000	70	70	328	pet
+pet	13	01042028	01042029	stays	0/70
+pet	13	0104202a	0104202c	stays	0/70
+pet	13	01042032	01042034	stays	0/70
+pet	13	01042036	01042037	stays	0/70
+pet	13	01042038	01042039	stays	0/70
+post	13	01042026	-370.000	-4.532	104.272
+post	13	01042026	-442.100	-3.469	209.067
+post	13	01042026	-361.900	-3.378	240.764
+fight	13	01042026	hp60	warp
+fight	13	01042026	hp30	warp
+fight	13	01042026	hp15	leave
 mission	18	1	Marids in the Mist	66	70	8	30	-60.350	-5.000	27.670	46	266	8	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
 mob	18	010420a6	Marid	324.846	14.341	192.452	80	80	1738	target
 mob	18	010420a7	Marid	319.154	14.341	230.226	80	80	1738	target
@@ -916,6 +1039,18 @@ mission	20	1	The Susanoo Shuffle	66	70	10	30	-474.000	2.369	-62.000	240	1500	1	0
 mob	20	010420fe	Orochi	-440.000	2.499	-48.000	80	82	1796	boss
 mission	30	2	Better Than One	63	70	10	30	510.000	-0.572	-379.000	100	1500	1	0103f0d7	510.000	-0.572	-379.000	61	681.950	-24.000	369.936	40	-	-
 mob	30	0103f0ce	Black Shuck	480.000	-0.500	-403.000	80	82	1793	boss
+mob	30	0103f0cf	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+mob	30	0103f0d0	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+mob	30	0103f0d1	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+mob	30	0103f0d2	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+mob	30	0103f0d3	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+mob	30	0103f0d4	Nocuous Inferno	0.000	0.000	0.000	75	75	436	pet
+pet	30	0103f0ce	0103f0cf	stays	0/-x1w6@50
+pet	30	0103f0ce	0103f0d0	stays	0/-x1w6@50
+pet	30	0103f0ce	0103f0d1	stays	0/-x1w6@50
+pet	30	0103f0ce	0103f0d2	stays	0/-x1w6@50
+pet	30	0103f0ce	0103f0d3	stays	0/-x1w6@50
+pet	30	0103f0ce	0103f0d4	stays	0/-x1w6@50
 mission	34	3	Shooting Down the Baron	56	60	4	15	127.000	-15.000	-303.000	0	1100	1	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
 mob	34	01038042	Black Baron	-248.371	-3.731	12.415	75	78	1726	boss
 mob	34	01038043	Periqia Pugil	-260.561	-6.817	-90.708	75	77	348	guard
@@ -923,6 +1058,12 @@ mob	34	01038044	Periqia Pugil	-215.292	-7.277	-92.459	75	77	348	guard
 mob	34	01038045	Periqia Pugil	-265.506	-8.186	-77.072	75	77	348	guard
 mob	34	01038046	Periqia Pugil	-217.759	-6.226	-24.161	75	77	348	guard
 mob	34	01038047	Periqia Pugil	-259.016	-5.087	9.619	75	77	348	guard
+post	34	01038042	-128.546	-16.479	64.309
+post	34	01038042	-139.826	-15.761	-140.167
+post	34	01038042	-341.600	-15.805	-132.953
+post	34	01038042	-336.140	-15.764	54.631
+fight	34	01038042	start	warp
+fight	34	01038042	each30	warp
 mission	36	3	Stop the Bloodshed	56	50	6	30	127.000	-15.000	-303.000	0	1000	35	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
 mob	36	01038057	Chigoe Breeder	-228.208	-4.976	-12.615	78	79	1654	guard
 mob	36	01038058	Chigoe Breeder	-256.127	-7.571	18.686	78	79	1654	guard
@@ -964,9 +1105,48 @@ mob	36	0103807b	Augmented Chigoe	-244.385	-4.500	-69.328	50	50	1747	target
 mob	36	0103807c	Augmented Chigoe	-351.000	-15.835	-153.000	50	50	1747	target
 mission	40	3	The Price is Right	56	70	10	30	380.000	0.300	144.000	64	1500	1	010380da	380.000	0.300	144.000	79	-252.715	-7.666	-30.640	128	-	-
 mob	40	010380d1	King Goldemar	356.000	-2.193	76.000	80	82	1839	boss
+mob	40	010380d3	Bloody Daggers	372.000	-5.221	76.000	76	78	453	pet
+mob	40	010380d4	Demonic Rod	357.450	-4.052	85.377	76	78	1385	pet
+mob	40	010380d5	Living Staves	345.147	-3.468	76.669	76	78	462	pet
+mob	40	010380d6	Cursed Axe	355.619	-6.907	63.330	76	78	1384	pet
+mob	40	010380d7	Magic Shields	361.135	-5.471	94.730	76	78	469	pet
+pet	40	010380d1	010380d3	stays	30/60x5
+pet	40	010380d1	010380d4	stays	30/60x5
+pet	40	010380d1	010380d5	stays	30/60x5
+pet	40	010380d1	010380d6	stays	30/60x5
+pet	40	010380d1	010380d7	stays	30/60x5
 mission	50	4	Bellerophon's Bliss	55	70	10	30	-464.000	0.300	-540.000	0	1500	1	0103709f	-464.000	0.300	-540.000	54	26.000	-7.000	606.000	222	-	-
 mob	50	0103709b	Khimaira 14X	-395.000	-1.878	-560.000	80	82	1805	boss
 mob	50	0103709c	Martial Maestro Megomak	-393.730	-2.499	-553.414	78	80	691	guard
+mission	11	1	Imperial Agent Rescue	66	60	1	30	-20.000	2.276	-405.000	63	1100	0	01042101	220.000	1.465	-504.999	52	-186.000	-10.000	-802.000	80	9	8
+held	11
+mob	11	01042001	Mamool Ja Warder	-52.529	11.454	-481.784	77	78	1634	guard
+mob	11	01042002	Mamool Ja Warder	-56.889	11.425	-478.689	77	78	1609	guard
+mob	11	01042004	Mamool Ja Warder	-73.562	11.445	-476.531	77	78	1634	guard
+mob	11	01042005	Mamool Ja Warder	-83.271	11.411	-451.202	77	78	1609	guard
+mob	11	01042007	Mamool Ja Warder	166.512	1.886	-418.296	77	78	1634	guard
+mob	11	01042008	Mamool Ja Warder	261.726	1.318	-421.633	77	78	1634	guard
+mob	11	01042009	Mamool Ja Warder	214.891	1.294	-578.562	77	78	1609	guard
+mob	11	0104200b	Mamool Ja Warder	197.111	2.415	-458.513	77	78	1619	guard
+mob	11	0104200c	Mamool Ja Warder	215.755	2.173	-461.893	77	78	1619	guard
+mob	11	0104200d	Mamool Ja Warder	258.477	5.566	-471.841	77	78	1619	guard
+mob	11	0104200e	Mamool Ja Warder	178.120	5.206	-522.340	77	78	1619	guard
+mob	11	01042003	Mamool Ja's Lizard	-56.888	11.328	-478.687	70	70	328	pet
+mob	11	01042006	Mamool Ja's Lizard	-83.271	11.411	-451.202	70	70	328	pet
+mob	11	0104200a	Mamool Ja's Lizard	215.239	1.254	-580.130	70	70	328	pet
+pet	11	01042002	01042003	stays	0/70
+pet	11	01042005	01042006	stays	0/70
+pet	11	01042009	0104200a	stays	0/70
+gate	11	0104200f	Dilapidated Gate	220.004	0.690	-439.999	4
+gate	11	01042010	Dilapidated Gate	179.999	0.671	-559.996	4
+gate	11	01042011	Dilapidated Gate	259.999	0.666	-559.996	4
+strike	11	1733	1
+strike	11	1923	1
+strike	11	1736	4
+strike	11	1925	4
+hatch	11	0104216d	Pot Hatch	183.522	0.144	-581.294	01042010
+hatch	11	0104216e	Pot Hatch	267.011	0.347	-582.291	01042011
+hatch	11	0104216f	Pot Hatch	220.903	-0.704	-415.604	0104200f
 entrance	66	11	-20.000	2.276	-405.000	63
 entrance	66	12	-60.350	-5.000	27.670	46
 entrance	66	12	-75.000	-3.299	20.000	0

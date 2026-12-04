@@ -15411,6 +15411,9 @@ impl Authority {
         // A Limbus sector's monsters stand; an ended one carries the
         // character out.
         self.settle_limbus();
+        // An Assault mission's monsters stand (again where a warp put
+        // them).
+        self.settle_assault();
         // A Moogle Kupo d'Etat's ended Cardian confrontation.
         self.settle_moogle_fight();
         // A Crystalline Prophecy's ended fight (and the Seed battlefield's

@@ -168,6 +168,7 @@ impl Authority {
             .filter(|s| {
                 (quest_spawn_up(state, s.id)
                     || super::limbus_actions::reserve(state, s.id)
+                    || super::assault_actions::reserve(state, s.id)
                     || super::monster_pet_actions::reserve(state, s.id))
                     && area.actor(s.id).is_none()
             })
@@ -186,6 +187,22 @@ impl Authority {
             return Ok(());
         }
         let mut added: Vec<crate::area::Actor> = Vec::new();
+        // The Assault monsters joining at their rows: one joining at a
+        // place of its run's stands clear of them too (a warped monster at
+        // another's row).
+        let rows: Vec<crate::area::Actor> = called
+            .iter()
+            .filter(|s| {
+                matches!(s.caller, crate::quest_spawns::Caller::Assault(_))
+                    && !super::assault_actions::placed(state, s.id)
+            })
+            .filter_map(|s| {
+                let g = state
+                    .collision
+                    .ground(Vec2::new(s.at.x, s.at.z), s.at.y + 2.)?;
+                Some(s.actor(Vec3::new(s.at.x, g.height, s.at.z)))
+            })
+            .collect();
         // The pets no floor beside their masters bears: left out of this
         // area (they would stop every other pet's join).
         let mut unplaced: Vec<u32> = Vec::new();
@@ -220,6 +237,11 @@ impl Authority {
                 }
                 // A Limbus sector's on the floor at its place.
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
+                // An Assault mission's at its place in the run (a warped
+                // monster's new place, a form's former's).
+                crate::quest_spawns::Caller::Assault(_) => {
+                    super::assault_actions::spot(state, s.id)
+                }
                 // Dynamis's beside the ??? that called it, else at its spot.
                 crate::quest_spawns::Caller::Dynamis => super::dynamis_actions::spot(state, s.id),
                 // Nyzul Isle's at their drawn spot.
@@ -243,6 +265,11 @@ impl Authority {
                 return Err("Quest monster spot has no owned floor".into());
             };
             let mut actor = s.actor(Vec3::new(at.x, g.height, at.z));
+            // An Assault monster at a place of its run's (a warped
+            // monster's, a form's at its former's) stands beside any body
+            // there, as a Limbus monster.
+            let placed = matches!(s.caller, crate::quest_spawns::Caller::Assault(_))
+                && super::assault_actions::placed(state, s.id);
             // re842: an instance battle's monster on uneven owned floor
             // stands at the nearest spot that bears its body
             // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on
@@ -258,6 +285,7 @@ impl Authority {
                 || s.caller == crate::quest_spawns::Caller::Nyzul
                 || s.caller == crate::quest_spawns::Caller::Limbus
                 || s.caller == crate::quest_spawns::Caller::Pet
+                || placed
             {
                 // A Limbus monster added where another fell stands beside
                 // the fallen one's body, not on it; a pet beside its
@@ -265,8 +293,15 @@ impl Authority {
                 let mut others: Vec<crate::area::Actor> = if matches!(
                     s.caller,
                     crate::quest_spawns::Caller::Limbus | crate::quest_spawns::Caller::Pet
-                ) {
-                    area.actors().iter().chain(&added).cloned().collect()
+                ) || placed
+                {
+                    let rows = if placed { rows.as_slice() } else { &[] };
+                    area.actors()
+                        .iter()
+                        .chain(&added)
+                        .chain(rows)
+                        .cloned()
+                        .collect()
                 } else {
                     added.clone()
                 };

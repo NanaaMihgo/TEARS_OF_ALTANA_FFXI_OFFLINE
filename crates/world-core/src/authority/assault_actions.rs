@@ -98,7 +98,30 @@ pub(super) fn arrive(state: &mut State) {
             asl::text::CHEST,
         )
     });
-    let stands: Vec<_> = helper.into_iter().chain(veins).chain(chests).collect();
+    // A gate mission's gates still standing, and its hatches.
+    let gates = m.gates.iter().filter(|g| run.gate_stands(g.id)).map(|g| {
+        (
+            g.id,
+            g.name,
+            Vec3::new(g.at[0], -g.at[1], g.at[2]),
+            asl::text::GATE,
+        )
+    });
+    let hatches = m.hatches.iter().map(|h| {
+        (
+            h.id,
+            h.name,
+            Vec3::new(h.at[0], -h.at[1], h.at[2]),
+            asl::text::HATCH,
+        )
+    });
+    let stands: Vec<_> = helper
+        .into_iter()
+        .chain(veins)
+        .chain(chests)
+        .chain(gates)
+        .chain(hatches)
+        .collect();
     for (id, name, at, line) in stands {
         let Some(g) = state
             .collision
@@ -257,6 +280,14 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         {
             return chest(state, actor);
         }
+        if m.gates.iter().any(|g| g.id == actor) {
+            page(state, actor, asl::text::GATE);
+            return true;
+        }
+        if m.hatches.iter().any(|h| h.id == actor) {
+            hatch(state, actor);
+            return true;
+        }
     }
     // Missions of one area may share a rune: the one under way's first.
     if let Some(m) = current
@@ -402,7 +433,8 @@ fn commander_answer(state: &mut State, area: &asl::Area, option: i32) {
             {
                 return;
             }
-            let Some(mission) = asl::mission(id) else {
+            // A mission the table holds back is refused as one not carried.
+            let Some(mission) = asl::mission(id).filter(|m| !m.held) else {
                 log(state, Event::NotCarried);
                 return;
             };
@@ -700,6 +732,23 @@ fn chest(state: &mut State, actor: u32) -> bool {
     true
 }
 
+/// A gate mission's hatch examined: shut while its gate stands; the drawn
+/// one meets the objective; any other is empty.
+fn hatch(state: &mut State, actor: u32) {
+    let Some(mut run) = state.assault_run else {
+        return;
+    };
+    let Some(found) = run.open_hatch(actor) else {
+        return;
+    };
+    state.assault_run = Some(run);
+    log(state, Event::Hatch(found));
+    page(state, actor, Event::Hatch(found).line());
+    if found == asl::Hatched::Found {
+        log(state, Event::Unlocked(run.mission));
+    }
+}
+
 /// Whether quest monster `id` stands: one of the mission under way's own,
 /// in its area, not yet defeated.
 pub(super) fn up(state: &State, id: u32) -> bool {
@@ -707,6 +756,132 @@ pub(super) fn up(state: &State, id: u32) -> bool {
     state
         .assault_run
         .is_some_and(|r| r.calls(id) && r.definition().is_some_and(|m| Some(m.zone) == zone))
+}
+
+/// Whether quest monster `id` joins the area unseen: a form of the mission
+/// under way, in its area, not yet stood.
+pub(super) fn reserve(state: &State, id: u32) -> bool {
+    let zone = zone_of(state);
+    state
+        .assault_run
+        .is_some_and(|r| r.reserve(id) && r.definition().is_some_and(|m| Some(m.zone) == zone))
+}
+
+/// Whether mission monster `id` joins at a place of its run's other than
+/// its row: a monster with places to warp to, or a form.
+pub(super) fn placed(state: &State, id: u32) -> bool {
+    state
+        .assault_run
+        .and_then(|r| r.definition())
+        .is_some_and(|m| m.posts.iter().any(|p| p.mob == id) || m.former_of(id).is_some())
+}
+
+/// Where mission monster `id` joins (engine frame): its place in the run
+/// (a warped monster's new place, a form's former's row), else none.
+pub(super) fn spot(state: &State, id: u32) -> Option<Vec3> {
+    let at = state.assault_run?.place(id)?;
+    Some(Vec3::new(at[0], -at[1], at[2]))
+}
+
+/// Monster `id`'s HP percent while it fights the character (its round
+/// active), else `None`.
+fn fighting_hp(state: &State, id: u32) -> Option<u8> {
+    let r = state.round_for_actor(id).filter(|r| r.active())?;
+    let max = u32::from(r.max_hp()).max(1);
+    Some((u32::from(r.enemy_hp) * 100).div_ceil(max).min(100) as u8)
+}
+
+/// Mission monster `user` uses move `skill` (its LandSandBoat mob skill):
+/// a gate mission's `strike` move used within reach of a gate standing
+/// strikes it instead of its target, one time in two, and at its hits the
+/// gate gives way (its object leaves). `true` when the move struck a gate.
+pub(super) fn strike(state: &mut State, user: u32, skill: u16) -> bool {
+    let Some(mut run) = state.assault_run else {
+        return false;
+    };
+    if run
+        .definition()
+        .is_none_or(|m| Some(m.zone) != zone_of(state) || m.gates.is_empty())
+    {
+        return false;
+    }
+    let at = state.area_actor_position(user);
+    if !at.is_finite() {
+        return false;
+    }
+    let near = |g: [f32; 3]| Vec3::new(g[0], -g[1], g[2]).distance(at) <= asl::GATE_REACH;
+    let mut draw = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ u64::from(user).rotate_left(29)
+        ^ u64::from(skill).rotate_left(47);
+    draw = (draw ^ (draw >> 31)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    draw ^= draw >> 29;
+    let Some((gate, broken)) = run.strike(user, skill, near, draw) else {
+        return false;
+    };
+    state.assault_run = Some(run);
+    log(state, Event::GateStruck(gate));
+    if broken {
+        log(state, Event::GateBroken(gate));
+        state.npcs.retain(|n| n.id != gate);
+    }
+    true
+}
+
+/// Monster `id` stops fighting the character, if it fights (as a leash
+/// stops it).
+fn leave_fight(state: &mut State, id: u32) -> bool {
+    let fights = state.round_for_actor(id).is_some_and(|r| r.active());
+    if fights {
+        super::aggro_actions::stop(state, id);
+    }
+    fights
+}
+
+/// The fight rules' acts: a warping monster leaves its fight (it stands at
+/// its new place once the area's monsters join again,
+/// `Authority::settle_assault`); a leaving one leaves its fight (its
+/// defeat counted); a monster that becomes its form leaves, and the form
+/// stands where it stood (within its roam leash of where it joined, else
+/// there), set on the character when the former fought it.
+fn act(state: &mut State, act: asl::Act) {
+    match act {
+        asl::Act::Warp(id) => {
+            leave_fight(state, id);
+            log(state, Event::Warped(id));
+        }
+        asl::Act::Leave(id, met) => {
+            leave_fight(state, id);
+            log(state, Event::Left(id));
+            if met {
+                log(
+                    state,
+                    Event::Unlocked(state.assault_run.map_or(0, |r| r.mission)),
+                );
+            }
+        }
+        asl::Act::Become(from, to) => {
+            let at = state.area_actor_position(from);
+            let fought = leave_fight(state, from);
+            log(state, Event::Became(from, to));
+            let home = state
+                .area
+                .as_ref()
+                .and_then(|a| a.actor(to))
+                .map(|a| a.home);
+            if let (true, Some(home)) = (at.is_finite(), home) {
+                if at.xz().distance(home.xz()) <= crate::area_motion::ROAM_LEASH
+                    && state.area_motion.place_ready(to, at)
+                {
+                    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == to) {
+                        npc.position = at;
+                    }
+                }
+            }
+            if fought && state.health.hp > 0 && state.quest_spawn_present(to) {
+                super::aggro_actions::admit(state, to, 0);
+            }
+        }
+    }
 }
 
 /// A won fight against `npc`, one of the mission's monsters: it counts
@@ -771,6 +946,23 @@ pub(super) fn tick(state: &mut State) {
         }
     }
     state.assault_run = Some(run);
+    // A warped monster's next fight starts at the HP it warped with.
+    if let Some(m) = run.definition() {
+        for p in &m.posts {
+            if fighting_hp(state, p.mob).is_some() {
+                if let Some(hp) = run.take_kept(p.mob) {
+                    super::reraise_actions::share_hp(state, p.mob, hp);
+                }
+            }
+        }
+    }
+    // Its fight rules: monsters warp, leave or become their forms.
+    let acts = run.fight(|id| fighting_hp(state, id));
+    state.assault_run = Some(run);
+    for a in acts {
+        act(state, a);
+    }
+    run = state.assault_run.unwrap_or(run);
     // Its escort and allies walk and fight; an arrival meets the
     // objective, a loss fails the mission.
     if let Some(m) = run.definition().filter(|_| !run.failed) {
@@ -792,6 +984,52 @@ pub(super) fn tick(state: &mut State) {
         super::temporary_actions::clear(state);
         if let Some(index) = asl::way(m.id, true) {
             go(state, 0, index);
+        }
+    }
+}
+
+impl Authority {
+    /// The mission under way's monsters join the area once nothing fights
+    /// (on arrival, a form waiting unseen, again after a save dismissed
+    /// them); once a monster warped, the area's monsters leave and join
+    /// again, the warped one at its new place (as Nyzul Isle's floors).
+    pub(super) fn settle_assault(&mut self) {
+        let state = self.state.as_ref();
+        let Some(run) = state.assault_run else {
+            return;
+        };
+        let Some(m) = run.definition().filter(|m| Some(m.zone) == zone_of(state)) else {
+            return;
+        };
+        if state.warp_request.is_some()
+            || super::bcnm_actions::fighting(state)
+            || state.conversation.is_open()
+        {
+            return;
+        }
+        if run.warping() {
+            let present = m.mobs.iter().any(|o| state.quest_spawn_present(o.id));
+            if present && self.dismiss_quest_spawns().is_err() {
+                return;
+            }
+            if let Some(r) = self.state.as_mut().assault_run.as_mut() {
+                r.rejoin();
+            }
+        }
+        let state = self.state.as_ref();
+        let Some(run) = state.assault_run else {
+            return;
+        };
+        let missing = m
+            .mobs
+            .iter()
+            .any(|o| (up(state, o.id) || reserve(state, o.id)) && !state.quest_spawn_present(o.id));
+        // A call that fails (a spot that bears no body) is not tried again
+        // until a monster warps.
+        if missing && !run.stranded && self.summon_quest_spawns().is_err() {
+            if let Some(r) = self.state.as_mut().assault_run.as_mut() {
+                r.stranded = true;
+            }
         }
     }
 }

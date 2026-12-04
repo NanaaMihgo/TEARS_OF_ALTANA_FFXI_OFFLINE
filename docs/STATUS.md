@@ -1712,9 +1712,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     carries the character back to Mount Zhayolm. ENGINE-AUTHORED: the
     trolls start at full HP (LandSandBoat and BG-Wiki: 25-75 %), and the
     four on look 1712 are drawn on the Hume stand-in (its base is an NPC
-    rig); the Wamouracampa do not turn into Ranch Wamoura (no eclosion; the
-    three Ranch Wamoura rows are at 0,0,0); the unlock lines name no map
-    square (the scripts' message has none for Lebros); no lockbox loot.
+    rig); the unlock lines name no map square (the scripts' message has
+    none for Lebros); no lockbox loot. Eclosion: the four Wamouracampa
+    whose next id is a Ranch Wamoura (LandSandBoat's Eclosion skill and the
+    family mixin) become it 10 to 20 minutes into the mission, out of a
+    fight (an `idle` `become` fight rule, below); the Wamoura stands where
+    the Wamouracampa stood and its defeat counts in its stead.
+    ENGINE-AUTHORED: the time is drawn once per run from the mission's
+    start (LandSandBoat: from each spawn, drawn again as one leaves a
+    fight); the Wamoura joins unseen at its Wamouracampa's row (its own
+    rows are at 0,0,0).
   - **Extermination** (Ilrusi Atoll, rank 3, level 70, 30 minutes, 1,100
     points; BG-Wiki's facts, LandSandBoat's `extermination.lua` and spawn
     rows): Bhoy Yhupplo gives the orders, Meyaada the armband, the Ilrusi
@@ -1875,23 +1882,81 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     the start and its line names no map square. Owned-data tests
     (`assault_*_unscripted_starts_reach_their_targets`) recompute the rule
     on the owned collision and walk from each start to every target.
-    ENGINE-AUTHORED, the fights: Sagelord Molaal Ja is fought to his defeat
-    (his flight and warp at 15 % left out), the Marids are not captured
-    (Zimahd's darts left out), and the monsters the bosses call (the
-    Trainees' lizards, the Marids' Chigoes, the Nocuous Infernos, King
-    Goldemar's five weapons) are left out; the Black Baron stands at his
-    row and does not warp; the wiki's fourth Chigoe Breeder and the
-    Breeders' return are left out; one Augmented Chigoe, whose row is atop
+    The fights (BG-Wiki's facts where it gives them, LandSandBoat's rows;
+    the fight rules and pets below): Sagelord Molaal Ja flees as he is hurt
+    and warps out at 15 % of his HP, which meets the objective; the Black
+    Baron starts at one of five places and warps a short time into each
+    fight; Black Shuck calls six Nocuous Infernos; King Goldemar calls his
+    five weapons one at a time; the beastmaster Trainees call their
+    lizards. ENGINE-AUTHORED, the fights: Sagelord flees at 60 and 30 % (the
+    wiki gives no share) to one of three Trainees' rows, drawn; the Baron's
+    places are his row and four Augmented Chigoe rows in Periqia's tunnels
+    (the wiki names the middle and four tunnels, no coordinates), his warp
+    30 seconds into each fight; a warped monster keeps its HP, and stands
+    at its new place once nothing fights (the mission's monsters leave the
+    area and join again, as Nyzul Isle's floors are placed); Black Shuck's
+    Infernos all stand at half his HP (LandSandBoat has six rows, the wiki
+    says eight), King Goldemar's weapons 30 seconds into his fight and
+    every minute after while one is not up, five at most (the wiki gives
+    no times; the Bloody Daggers row at 0,0,0 left out); the Trainees'
+    five lizard rows (at 1,1,1) are given to the five beastmaster
+    Trainees, three by the next-id pairing LandSandBoat's Warder script
+    uses, and called as a field beastmaster calls (as it engages, again 70
+    seconds after while its pet is not up). The Marids are not captured
+    (Zimahd's darts left out), and the Chigoes they call are left out (three
+    Chigoe rows for eight Marids, and no source pairs them); the wiki's
+    fourth Chigoe Breeder and the Breeders' return are left out; one Augmented Chigoe, whose row is atop
     a ledge the walk does not reach, stands at the nearest floor the walk
     reaches, 7 m away; Megomak's dice are left out; the four
     Trainees on look 1619 and Khimaira 14X (look 1805) are drawn on the Hume
     stand-in (no hostile owned rig; King Goldemar's look 1839 converts with
     `monster_models probe` and has its own monster row); no lockbox loot.
-  - **Not served, and why.** The other 27 missions: LandSandBoat scripts
-    none of them but Imperial Agent Rescue (below) and holds an instance
-    start and entity list for none but it and Lebros Supplies; their
-    objectives on BG-Wiki need mechanics the engine does not have (gates
-    broken by monsters, competing NPC teams, finding hidden NPCs among
+  - **Imperial Agent Rescue: described, held back** (the Training Grounds,
+    rank 1, level 60, 30 minutes, 1,100 points; BG-Wiki's facts,
+    LandSandBoat's `imperial_agent_rescue.lua`, its gate, Warder and pot
+    hatch scripts as a behaviour reference and its spawn, NPC and instance
+    rows as data). The table holds the whole mission and the engine runs
+    it (an authority test plays it on a flat test floor): eleven Mamool Ja
+    Warders stand as guards (the three beastmasters call their lizards);
+    three Dilapidated Gates and three Pot Hatches stand as objects; a
+    Warder's Firespit, Axe Throw or Stave Toss used within 10 m of a
+    standing gate strikes the gate instead of its target one time in two
+    (LandSandBoat's chance), four Firespits or one throw breaking it; a
+    hatch opens once the gate before it is broken, and the one drawn per
+    run holds the agent Brujeel, which meets the objective and unlocks the
+    rune (J-8). It is not offered: Isdebaaq refuses it as a mission not
+    carried, because on the owned collision the engine's walk from
+    LandSandBoat's instance start reaches none of the gates, and from the
+    rune it reaches the gates but none of the hatches beyond them (the
+    owned-data test `assault_imperial_agent_rescue_hatches_lie_beyond_the_walk`
+    checks both); serving it needs the doorways behind the gates opened
+    when a gate breaks. ENGINE-AUTHORED, as carried: the gates are
+    objects the character cannot strike (the wiki's way: the Mamool Ja
+    are made to break them) and the Warder's facing check is left out;
+    the Warders, whose LandSandBoat templates exist only per job, use the
+    first one's moves (Mamool Ja Warder bst's list); Brujeel's appearance,
+    lines and warp are a battle log line; the lizards are called as their
+    Warders fight, not 5 seconds after they spawn; no lockbox loot.
+  - **Fight rules and pets** (`world_core::fight_rules`, shared with
+    Limbus's sectors; `world_core::monster_pets`). An Assault mission's
+    `fight` rows time a monster's rule as a Limbus sector's do (as it
+    engages, N seconds into its first or each fight, at an HP share, at a
+    drawn time out of a fight, or as the mission opens) and act on it: a
+    warp (the monster leaves its fight and stands at another of its
+    places), a leave (it leaves the area, counted as its defeat) or a
+    become (its form stands where it stood and counts in its stead). Its
+    `pet` rows are read by `world_core::monster_pets` with that table's
+    own: the pet joins unseen beside its master and stands when the
+    master's call rule calls it. The mission's monsters join the area
+    once nothing fights (on arrival, and again after a warp).
+    ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
+    only per job (the Mamool Ja Trainees and Warders) takes the TP moves
+    of the first of them by name.
+  - **Not served, and why.** The other 27 missions (Imperial Agent Rescue,
+    above, among them): LandSandBoat scripts none of the others and holds
+    an instance start and entity list for none but Lebros Supplies; their
+    objectives on BG-Wiki need mechanics the engine does not have (competing
+    NPC teams, finding hidden NPCs among
     disguised monsters, subduing by breaking weapons, darts, emotes, land
     mines, stolen supplies, waves), or more of the wiki's facts than it
     gives (places of monsters and NPCs LandSandBoat leaves at 0,0,0 or at
@@ -1905,8 +1970,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     feed stand at one LandSandBoat spot, and the wiki names only their
     directions), Supplies Recovery (the Immortals collecting against the
     character) and Desperately Seeking Cephalopods (fishing for an Orobon
-    with dropped rods and the fishermen's hints). Imperial Agent Rescue
-    (scripted) needs its Dilapidated Gates broken and a pot hatch drawn.
+    with dropped rods and the fishermen's hints).
     The commanders refuse those missions with a battle log line (the tag
     kept). Nyzul Isle Investigation (mission 51) is its own module, below.
 

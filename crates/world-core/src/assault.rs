@@ -29,6 +29,24 @@
 //!   `mimic` monsters (Golden Salvage's Cursed Chests) is met instead when
 //!   the chest drawn per run is examined; another chest examined wakes as a
 //!   hostile guard.
+//! - **In the fight.** A `pet` row gives a monster a pet (a `pet` monster)
+//!   and a call rule, read by `crate::monster_pets` with its own table's
+//!   rows: the pet joins unseen beside its master and stands when the
+//!   master calls it. A `fight` row is a fight rule, timed by
+//!   `crate::fight_rules` (as a Limbus sector's): as it engages, so many
+//!   seconds into its first or each fight, at an HP share, at a drawn time
+//!   out of a fight, or as the mission opens, a monster warps ([`Act::Warp`]:
+//!   it leaves its fight and stands at another of its places, its row's
+//!   and its `post` rows', drawn, keeping its HP), leaves ([`Act::Leave`]:
+//!   its leaving counts as its defeat) or becomes its form
+//!   ([`Act::Become`]: a `form` monster stands where it stood, and counts
+//!   in its stead).
+//! - **Gates and hatches.** A gate mission (Imperial Agent Rescue) has
+//!   objects in its ways that its monsters' `strike` moves break: used
+//!   within [`GATE_REACH`] of a standing gate, such a move strikes it one
+//!   time in two in place of its target, for its hits, and at the gate's
+//!   hits it gives way. A hatch opens once its gate is broken; the one
+//!   drawn per run meets the objective.
 //! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
 //!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
 //!   past Immortal Sentries who holds none and has no mission (answer 1);
@@ -138,6 +156,18 @@ pub mod text {
     pub const CHEST: &str = "A weathered chest. It might hold what you came for.";
     pub const CHEST_FOUND: &str = "Inside the chest lies the golden figurehead.";
     pub const CHEST_WOKE: &str = "The chest lurches open and lunges at you!";
+    /// ENGINE: the fight rules' lines (`crate::fight_rules`).
+    pub const WARPED: &str = "The {n} vanishes!";
+    pub const LEFT: &str = "The {n} warps away!";
+    pub const BECAME: &str = "The {n} becomes a {f}!";
+    /// ENGINE: a gate mission's gates and hatches (Imperial Agent Rescue).
+    pub const GATE: &str = "A dilapidated gate. Only a heavy blow would break it.";
+    pub const GATE_STRUCK: &str = "The {n} shudders under the blow!";
+    pub const GATE_BROKEN: &str = "The {n} gives way!";
+    pub const HATCH: &str = "A pot hatch. A gate stands before it.";
+    pub const HATCH_SHUT: &str = "The gate before the hatch still stands.";
+    pub const HATCH_EMPTY: &str = "The pot is empty.";
+    pub const HATCH_FOUND: &str = "The agent climbs out of the pot and warps to safety.";
     pub const CHEST_EMPTY: &str = "The chest holds nothing more of use.";
 }
 
@@ -196,13 +226,92 @@ pub enum Role {
     /// Cursed Chests): the one drawn per run meets the objective, any other
     /// wakes as a hostile guard; its defeat does not count.
     Mimic,
+    /// A monster's pet (a `pet` row, `crate::monster_pets`): it joins
+    /// unseen beside its master and stands when its master calls it; its
+    /// defeat does not count.
+    Pet,
+    /// The form another monster becomes (a `fight` row's `become`): it
+    /// joins unseen at its former's place and stands only when its former
+    /// becomes it; its defeat counts in its former's stead.
+    Form,
 }
 
 impl Role {
     pub fn counts(self) -> bool {
-        matches!(self, Self::Target | Self::Boss)
+        matches!(self, Self::Target | Self::Boss | Self::Form)
     }
 }
+
+/// What an Assault fight rule (`fight` rows, timed by
+/// [`crate::fight_rules`]) does to its monster.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FightAction {
+    /// It leaves its fight and stands at another of its places (its row's
+    /// and its `post` rows', drawn), once nothing fights; with `start`, its
+    /// place as the mission opens is drawn among them.
+    Warp,
+    /// It leaves its fight and the area; its leaving counts as its defeat.
+    Leave,
+    /// It leaves, not defeated, and its form (owned id, a `form` monster)
+    /// stands where it stood.
+    Become(u32),
+}
+
+/// A fight rule of a mission's monster.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Fight {
+    pub mob: u32,
+    pub when: crate::fight_rules::When,
+    pub action: FightAction,
+}
+
+/// A place a warping monster may stand at (`post` rows).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Post {
+    pub mob: u32,
+    /// Server frame (y is down).
+    pub at: [f32; 3],
+}
+
+/// A master's pet row (`pet` rows): its fate and its master's call rule,
+/// in `crate::monster_pets`'s words (that module reads them).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PetRow {
+    pub master: u32,
+    pub pet: u32,
+    pub fate: &'static str,
+    pub call: &'static str,
+}
+
+/// An object in a way that a mission monster's moves break (`gate` rows;
+/// Imperial Agent Rescue's Dilapidated Gates): each `strike` move one of
+/// the mission's monsters uses within [`GATE_REACH`] of it strikes it,
+/// one time in two, for that move's hits; at `hits` it gives way.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Gate {
+    pub id: u32,
+    pub name: &'static str,
+    /// Server frame (y is down).
+    pub at: [f32; 3],
+    pub hits: u8,
+}
+
+/// An object examined once its gate is broken (`hatch` rows; Imperial
+/// Agent Rescue's Pot Hatches): the one drawn per run holds what the
+/// objective asks.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hatch {
+    pub id: u32,
+    pub name: &'static str,
+    /// Server frame (y is down).
+    pub at: [f32; 3],
+    /// The gate before it (owned id).
+    pub gate: u32,
+}
+
+/// The reach of a gate-striking move, metres (LandSandBoat's
+/// `Mamool_Ja_Warder.lua`: a gate within 10 of the user).
+pub const GATE_REACH: f32 = 10.;
 
 /// A mission's helper, who hands over a temporary tool and takes the item
 /// it finds (Orichalcum Survey's Mulwahah): handing the item over meets the
@@ -444,9 +553,42 @@ pub struct Mission {
     pub escort: Option<Escort>,
     /// The NPC allies fighting beside the character.
     pub allies: Vec<Ally>,
+    /// Its monsters' pets and their masters' calls.
+    pub pets: Vec<PetRow>,
+    /// Its monsters' fight rules, in table order.
+    pub fights: Vec<Fight>,
+    /// The places its warping monsters stand at besides their rows'.
+    pub posts: Vec<Post>,
+    /// The objects its monsters' moves break, and the moves (LandSandBoat
+    /// mob skill ids) and the hits each counts.
+    pub gates: Vec<Gate>,
+    pub strikes: Vec<(u16, u8)>,
+    /// The objects examined behind its gates; one drawn holds the
+    /// objective.
+    pub hatches: Vec<Hatch>,
+    /// Described but not offered (a `held` row): the commanders refuse it
+    /// as a mission not carried.
+    pub held: bool,
 }
 
 impl Mission {
+    /// The places monster `id` may stand at: its row's, then its `post`
+    /// rows' (server frame).
+    pub fn places(&self, id: u32) -> Vec<[f32; 3]> {
+        self.mobs
+            .iter()
+            .filter(|o| o.id == id)
+            .map(|o| o.at)
+            .chain(self.posts.iter().filter(|p| p.mob == id).map(|p| p.at))
+            .collect()
+    }
+    /// The monster whose form `id` is (its `become` rule's).
+    pub fn former_of(&self, id: u32) -> Option<u32> {
+        self.fights
+            .iter()
+            .find(|f| f.action == FightAction::Become(id))
+            .map(|f| f.mob)
+    }
     /// The time limit in 60 Hz ticks.
     pub fn limit(&self) -> u32 {
         self.minutes * 60 * TICKS_PER_SECOND
@@ -619,6 +761,13 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     vein_item: 0,
                     escort: None,
                     allies: Vec::new(),
+                    pets: Vec::new(),
+                    fights: Vec::new(),
+                    posts: Vec::new(),
+                    gates: Vec::new(),
+                    strikes: Vec::new(),
+                    hatches: Vec::new(),
+                    held: false,
                 });
             }
             ["mob", m, id, name, x, y, z, lo, hi, model, role] => {
@@ -644,6 +793,8 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                         "guard" => Role::Guard,
                         "ambush" => Role::Ambush,
                         "mimic" => Role::Mimic,
+                        "pet" => Role::Pet,
+                        "form" => Role::Form,
                         _ => return Err(format!("assault mob role: {line}")),
                     },
                 });
@@ -790,6 +941,110 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     },
                 });
             }
+            ["pet", m, master, pet, fate, call] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault pet outside its mission: {line}"))?;
+                mission.pets.push(PetRow {
+                    master: owned(master, mission.zone, line)?,
+                    pet: owned(pet, mission.zone, line)?,
+                    fate,
+                    call,
+                });
+            }
+            ["fight", m, mob, when, ref action @ ..] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault fight outside its mission: {line}"))?;
+                let when = crate::fight_rules::When::parse(when)
+                    .map_err(|e| format!("assault fight: {e}: {line}"))?;
+                let action = match action {
+                    ["warp"] => FightAction::Warp,
+                    ["leave"] => FightAction::Leave,
+                    ["become", form] => FightAction::Become(owned(form, mission.zone, line)?),
+                    _ => return Err(format!("assault fight action: {line}")),
+                };
+                mission.fights.push(Fight {
+                    mob: owned(mob, mission.zone, line)?,
+                    when,
+                    action,
+                });
+            }
+            ["post", m, mob, x, y, z] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault post outside its mission: {line}"))?;
+                mission.posts.push(Post {
+                    mob: owned(mob, mission.zone, line)?,
+                    at: [float(x)?, float(y)?, float(z)?],
+                });
+            }
+            ["gate", m, id, name, x, y, z, hits] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault gate outside its mission: {line}"))?;
+                let hits = small(hits)?;
+                if hits == 0 {
+                    return Err(format!("assault gate hits: {line}"));
+                }
+                mission.gates.push(Gate {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    hits,
+                });
+            }
+            ["held", m] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault held outside its mission: {line}"))?;
+                if mission.held {
+                    return Err(format!("assault held twice: {line}"));
+                }
+                mission.held = true;
+            }
+            ["strike", m, skill, hits] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault strike outside its mission: {line}"))?;
+                let (skill, hits) = (wide(skill)?, small(hits)?);
+                if hits == 0 || mission.strikes.iter().any(|s| s.0 == skill) {
+                    return Err(format!("assault strike: {line}"));
+                }
+                mission.strikes.push((skill, hits));
+            }
+            ["hatch", m, id, name, x, y, z, gate] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault hatch outside its mission: {line}"))?;
+                mission.hatches.push(Hatch {
+                    id: owned(id, mission.zone, line)?,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    gate: owned(gate, mission.zone, line)?,
+                });
+            }
             ["loot", m, g, item, weight] => {
                 let m = small(m)?;
                 let mission = t
@@ -848,7 +1103,13 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
     }
     for m in &t.missions {
         let a = &t.areas[usize::from(m.area)];
-        let targets = m.mobs.iter().filter(|o| o.role.counts()).count();
+        // A form counts in its former's stead: not one more target.
+        let targets = m
+            .mobs
+            .iter()
+            .filter(|o| o.role.counts() && o.role != Role::Form)
+            .count();
+        check_fights(m)?;
         // A helper's mission is met by the hand-over: no target counts, and
         // its tool and item are temporary items its points work.
         let helper = m.helper.as_ref().is_none_or(|h| {
@@ -874,6 +1135,15 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         let mimics = m.mobs.iter().filter(|o| o.role == Role::Mimic).count();
         let mimic = mimics == 0
             || (m.progress == 0 && targets == 0 && m.helper.is_none() && m.escort.is_none());
+        // A hatch mission is met by the drawn hatch: no target counts, and
+        // it has no helper, escort or chest.
+        let hatch = m.hatches.is_empty()
+            || (m.progress == 0
+                && targets == 0
+                && m.helper.is_none()
+                && m.escort.is_none()
+                && mimics == 0
+                && m.hatches.len() <= 8);
         // An escort or ally is never one of the mission's monsters.
         let overlap = m
             .allies
@@ -885,6 +1155,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || !helper
             || !escort
             || !mimic
+            || !hatch
             || (m.helper.is_none() && !m.veins.is_empty())
             || m.mobs.is_empty()
             || m.mobs.len() > 64
@@ -892,7 +1163,8 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
             || usize::from(m.progress) > targets
-            || (m.progress == 0) != (m.helper.is_some() || m.escort.is_some() || mimics > 0)
+            || (m.progress == 0)
+                != (m.helper.is_some() || m.escort.is_some() || mimics > 0 || !m.hatches.is_empty())
             || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
             || t.missions.iter().filter(|o| o.id == m.id).count() != 1
@@ -901,6 +1173,93 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         }
     }
     Ok(t)
+}
+
+/// The most monsters of a mission with `post` rows (a run keeps each
+/// one's place).
+pub const MAX_POSTED: usize = 4;
+/// The most gates of a mission.
+pub const MAX_GATES: usize = 4;
+
+/// A mission's pets, fight rules, posts, gates and hatches: each names one
+/// of its monsters (a pet row's pet a `pet` monster and a `pet` monster a
+/// pet row's, once; a form one `become` rule's, and its former a target),
+/// a fight rule's kind is one an Assault run times (not `relay`), a `warp`
+/// monster has a place besides its row's, a `start` rule is a `warp`, a
+/// hatch names one of the gates, a gate mission has its strikes.
+fn check_fights(m: &Mission) -> Result<(), String> {
+    use crate::fight_rules::When;
+    let bad = |what: &str| Err(format!("assault mission {}: {what}", m.id));
+    let mob = |id: u32| m.mobs.iter().find(|o| o.id == id);
+    for p in &m.pets {
+        if mob(p.master).is_none_or(|o| o.role == Role::Pet)
+            || mob(p.pet).is_none_or(|o| o.role != Role::Pet)
+            || m.pets.iter().filter(|q| q.pet == p.pet).count() != 1
+        {
+            return bad("a pet row");
+        }
+    }
+    for o in m.mobs.iter().filter(|o| o.role == Role::Pet) {
+        if !m.pets.iter().any(|p| p.pet == o.id) {
+            return bad("a pet of no master");
+        }
+    }
+    if m.fights.len() > crate::fight_rules::MAX_RULES {
+        return bad("too many fight rules");
+    }
+    for f in &m.fights {
+        let Some(o) = mob(f.mob) else {
+            return bad("a fight rule of no monster");
+        };
+        if matches!(o.role, Role::Pet | Role::Mimic)
+            || f.when == When::Relay
+            || (f.when == When::Start && f.action != FightAction::Warp)
+        {
+            return bad("a fight rule");
+        }
+        match f.action {
+            FightAction::Warp if m.places(f.mob).len() < 2 => return bad("a warp of one place"),
+            FightAction::Become(form)
+                if mob(form).is_none_or(|t| t.role != Role::Form)
+                    || !o.role.counts()
+                    || o.role == Role::Form
+                    || m.fights
+                        .iter()
+                        .filter(|g| g.action == FightAction::Become(form))
+                        .count()
+                        != 1 =>
+            {
+                return bad("a become rule");
+            }
+            _ => {}
+        }
+    }
+    for o in m.mobs.iter().filter(|o| o.role == Role::Form) {
+        if m.former_of(o.id).is_none() {
+            return bad("a form of no monster");
+        }
+    }
+    let mut posted: Vec<u32> = m.posts.iter().map(|p| p.mob).collect();
+    posted.sort_unstable();
+    posted.dedup();
+    if posted.len() > MAX_POSTED
+        || posted.iter().any(|id| {
+            !m.fights
+                .iter()
+                .any(|f| f.mob == *id && f.action == FightAction::Warp)
+        })
+    {
+        return bad("a post");
+    }
+    if m.gates.len() > MAX_GATES
+        || m.gates.is_empty() != m.strikes.is_empty()
+        || m.hatches
+            .iter()
+            .any(|h| !m.gates.iter().any(|g| g.id == h.gate))
+    {
+        return bad("a gate or hatch");
+    }
+    Ok(())
 }
 
 /// The parsed table.
@@ -991,13 +1350,16 @@ pub fn marker(zone: u16, id: u32) -> bool {
     markers(zone).any(|(m, _, _)| m == id)
 }
 
-/// Whether `id` is a carried mission's helper, point or chest (a mimic, an
-/// object until it wakes, as a Limbus mimic's disguise) in `zone`.
+/// Whether `id` is a carried mission's helper, point, chest (a mimic, an
+/// object until it wakes, as a Limbus mimic's disguise), gate or hatch in
+/// `zone`.
 pub fn helper_marker(zone: u16, id: u32) -> bool {
     in_zone(zone).any(|m| {
         m.helper.as_ref().is_some_and(|h| h.id == id)
             || m.veins.iter().any(|v| v.id == id)
             || m.mobs.iter().any(|o| o.id == id && o.role == Role::Mimic)
+            || m.gates.iter().any(|g| g.id == id)
+            || m.hatches.iter().any(|h| h.id == id)
     })
 }
 
@@ -1036,20 +1398,51 @@ pub fn reach() -> impl Iterator<Item = (u16, u16)> {
     })
 }
 
-/// The carried missions' monsters as quest monsters (`crate::quest_spawns`).
+/// Where monster `o` of mission `m` joins as the run opens (server frame):
+/// a form at its former's row (ENGINE-AUTHORED: LandSandBoat's form rows
+/// are parking places, 0,0,0), a pet at its master's (it then joins
+/// beside its master, `crate::monster_pets`; its LandSandBoat row is a
+/// parking place too), any other at its row.
+pub fn joins_at(m: &Mission, o: &Mob) -> [f32; 3] {
+    let id = match o.role {
+        Role::Form => m.former_of(o.id).unwrap_or(o.id),
+        Role::Pet => m
+            .pets
+            .iter()
+            .find(|p| p.pet == o.id)
+            .map_or(o.id, |p| p.master),
+        _ => o.id,
+    };
+    m.mobs.iter().find(|x| x.id == id).map_or(o.at, |x| x.at)
+}
+
+/// The carried missions' monsters as quest monsters (`crate::quest_spawns`):
+/// a pet is a `pet` quest monster (`crate::monster_pets`), any other the
+/// mission's.
 pub fn spawns() -> impl Iterator<Item = crate::quest_spawns::Spawn> {
     tables().missions.iter().flat_map(|m| {
-        m.mobs.iter().map(move |o| crate::quest_spawns::Spawn {
-            zone: m.zone,
-            id: o.id,
-            name: o.name.to_owned(),
-            at: Vec3::new(o.at[0], -o.at[1], o.at[2]),
-            levels: o.levels,
-            model: o.model,
-            caller: crate::quest_spawns::Caller::Assault(m.id),
-            troop: o.role != Role::Boss,
+        m.mobs.iter().map(move |o| {
+            let at = joins_at(m, o);
+            crate::quest_spawns::Spawn {
+                zone: m.zone,
+                id: o.id,
+                name: o.name.to_owned(),
+                at: Vec3::new(at[0], -at[1], at[2]),
+                levels: o.levels,
+                model: o.model,
+                caller: match o.role {
+                    Role::Pet => crate::quest_spawns::Caller::Pet,
+                    _ => crate::quest_spawns::Caller::Assault(m.id),
+                },
+                troop: o.role != Role::Boss,
+            }
         })
     })
+}
+
+/// The carried missions' pets (`pet` rows), for `crate::monster_pets`.
+pub fn pets() -> impl Iterator<Item = &'static PetRow> {
+    tables().missions.iter().flat_map(|m| &m.pets)
 }
 
 /// The Wildcat Badges from Private First Class to Captain (LandSandBoat
@@ -1328,6 +1721,33 @@ pub enum Event {
     /// A mimic mission's chest opened: the drawn one (`true`) or one that
     /// woke.
     Chest(bool),
+    /// A monster (owned id) warped away from its fight.
+    Warped(u32),
+    /// A monster left the area (its fight rule's `leave`).
+    Left(u32),
+    /// A monster became its form (owned ids).
+    Became(u32, u32),
+    /// A gate (owned id) struck by a monster's move, or broken.
+    GateStruck(u32),
+    GateBroken(u32),
+    /// A hatch examined: what it held.
+    Hatch(Hatched),
+}
+
+/// The name of mission monster, gate or hatch `id`.
+fn name_of(id: u32) -> &'static str {
+    tables()
+        .missions
+        .iter()
+        .find_map(|m| {
+            m.mobs
+                .iter()
+                .find(|o| o.id == id)
+                .map(|o| o.name)
+                .or_else(|| m.gates.iter().find(|g| g.id == id).map(|g| g.name))
+                .or_else(|| m.hatches.iter().find(|h| h.id == id).map(|h| h.name))
+        })
+        .unwrap_or("")
 }
 
 impl Event {
@@ -1383,6 +1803,16 @@ impl Event {
                     .and_then(|m| m.escort.as_ref())
                     .map_or("", |e| e.name),
             ),
+            Self::Warped(id) => text::WARPED.replace("{n}", name_of(id)),
+            Self::Left(id) => text::LEFT.replace("{n}", name_of(id)),
+            Self::Became(from, to) => text::BECAME
+                .replace("{n}", name_of(from))
+                .replace("{f}", name_of(to)),
+            Self::GateStruck(id) => text::GATE_STRUCK.replace("{n}", name_of(id)),
+            Self::GateBroken(id) => text::GATE_BROKEN.replace("{n}", name_of(id)),
+            Self::Hatch(Hatched::Shut) => text::HATCH_SHUT.into(),
+            Self::Hatch(Hatched::Empty) => text::HATCH_EMPTY.into(),
+            Self::Hatch(Hatched::Found) => text::HATCH_FOUND.into(),
             Self::Chest(true) => text::CHEST_FOUND.into(),
             Self::Chest(false) => text::CHEST_WOKE.into(),
             Self::EscortFell(id) => text::FELL.replace(
@@ -1428,6 +1858,57 @@ pub struct Run {
     opened: u64,
     /// The woken chests not yet set on the character (bits as `opened`).
     rousing: u64,
+    /// The run's seed (its draws).
+    seed: u64,
+    /// The fight rules' timing (rule `k`: the mission's `k`th `fight`
+    /// row).
+    timers: crate::fight_rules::Timers,
+    /// Forms that stood (bit `n`: the mission's `n`th monster).
+    stood: u64,
+    /// Monsters gone without a defeat: their form stood (bits as `stood`).
+    gone: u64,
+    /// Warping monsters (bits as `stood`): they left their fight and stand
+    /// at their new place once the area's monsters join again.
+    away: u64,
+    /// Each posted monster's place (index into [`Mission::places`]), in the
+    /// order of the mission's `post` rows' monsters.
+    places: [u8; MAX_POSTED],
+    /// Each posted monster's HP percent as it last warped out of a fight
+    /// (0: none to keep): its next fight starts there.
+    kept: [u8; MAX_POSTED],
+    /// The gates broken (bit `n`: the mission's `n`th) and each one's hits.
+    broken: u8,
+    hits: [u8; MAX_GATES],
+    /// The hatches examined (bit `n`: the mission's `n`th).
+    hatched: u8,
+    /// The monsters' last joining failed (a spot that bears no body): not
+    /// tried again until a monster warps.
+    pub stranded: bool,
+}
+
+/// What a fight rule did this tick (`Run::fight`), for the authority to
+/// carry out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    /// The monster warps: it leaves its fight now and stands at its new
+    /// place once the area's monsters join again.
+    Warp(u32),
+    /// The monster leaves (its defeat counted); `true` when that met the
+    /// objective.
+    Leave(u32, bool),
+    /// The first monster left and its form, the second, stands.
+    Become(u32, u32),
+}
+
+/// What examining a hatch found (`Run::open_hatch`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hatched {
+    /// Its gate still stands.
+    Shut,
+    /// Nothing (another holds it, or it was found already).
+    Empty,
+    /// The drawn one: the objective met.
+    Found,
 }
 
 impl Run {
@@ -1444,18 +1925,52 @@ impl Run {
             found: false,
             opened: 0,
             rousing: 0,
+            seed: 0,
+            timers: crate::fight_rules::Timers::default(),
+            stood: 0,
+            gone: 0,
+            away: 0,
+            places: [0; MAX_POSTED],
+            kept: [0; MAX_POSTED],
+            broken: 0,
+            hits: [0; MAX_GATES],
+            hatched: 0,
+            stranded: false,
         }
+        .seeded(0)
+    }
+    /// The run's fight rules timed from `seed`, and its `start` warps'
+    /// places drawn.
+    fn seeded(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        let Some(m) = self.definition() else {
+            return self;
+        };
+        self.timers = crate::fight_rules::Timers::open(m.fights.iter().map(|f| f.when), seed);
+        for (k, f) in m.fights.iter().enumerate() {
+            if f.when != crate::fight_rules::When::Start {
+                continue;
+            }
+            if let Some(slot) = self.posted(f.mob) {
+                let n = m.places(f.mob).len() as u64;
+                self.places[slot] = (mix(seed ^ (k as u64 + 1).rotate_left(17)) % n) as u8;
+            }
+            self.timers.fire(k, f.when, 0);
+        }
+        self
     }
     /// A run whose item lies in the point (or, for a mimic mission, the
     /// chest) `seed` picks among the mission's (ENGINE-AUTHORED for the
     /// points: the sources say not which; LandSandBoat draws the chest).
     pub fn open_seeded(mission: u8, seed: u64) -> Self {
-        let mut run = Self::open(mission);
+        let mut run = Self::open(mission).seeded(seed);
         let veins = run.definition().map_or(0, |m| {
-            if m.veins.is_empty() {
-                m.mobs.iter().filter(|o| o.role == Role::Mimic).count()
-            } else {
+            if !m.veins.is_empty() {
                 m.veins.len()
+            } else if !m.hatches.is_empty() {
+                m.hatches.len()
+            } else {
+                m.mobs.iter().filter(|o| o.role == Role::Mimic).count()
             }
         });
         if veins > 0 {
@@ -1484,11 +1999,188 @@ impl Run {
                         .position(|o| o.id == id)
                         .map(|i| (i, &m.mobs[i]))
                 })
-                .is_none_or(|(i, o)| match o.role {
-                    Role::Ambush => self.found,
-                    Role::Mimic => self.opened & (1u64 << i) != 0,
-                    _ => true,
+                .is_none_or(|(i, o)| {
+                    let bit = 1u64 << i;
+                    (self.gone | self.away) & bit == 0
+                        && match o.role {
+                            Role::Ambush => self.found,
+                            Role::Mimic => self.opened & bit != 0,
+                            Role::Form => self.stood & bit != 0,
+                            // A pet is its master's (`crate::monster_pets`).
+                            Role::Pet => false,
+                            _ => true,
+                        }
                 })
+    }
+    /// Whether monster `id` joins the area unseen: a form not yet stood,
+    /// nor gone, while the mission is neither failed nor ended.
+    pub fn reserve(self, id: u32) -> bool {
+        let Some(m) = self.definition() else {
+            return false;
+        };
+        !self.failed
+            && m.mobs.iter().enumerate().any(|(i, o)| {
+                o.id == id
+                    && o.role == Role::Form
+                    && (self.stood | self.gone | self.defeated) & (1u64 << i) == 0
+            })
+    }
+    /// The slot of posted monster `id` among the mission's (`places`).
+    fn posted(self, id: u32) -> Option<usize> {
+        let m = self.definition()?;
+        let mut seen: Vec<u32> = Vec::new();
+        for p in &m.posts {
+            if !seen.contains(&p.mob) {
+                seen.push(p.mob);
+            }
+        }
+        seen.iter().position(|m| *m == id)
+    }
+    /// Where monster `id` joins (server frame): a posted monster at its
+    /// current place, a form at its former's, any other at its row's.
+    pub fn place(self, id: u32) -> Option<[f32; 3]> {
+        let m = self.definition()?;
+        let id = m.former_of(id).unwrap_or(id);
+        let places = m.places(id);
+        let at = match self.posted(id) {
+            Some(slot) => places.get(usize::from(self.places[slot])),
+            None => places.first(),
+        };
+        at.copied()
+    }
+    /// Whether monster `id` is away: it warped and waits to stand at its
+    /// new place.
+    pub fn away(self, id: u32) -> bool {
+        self.index(id).is_some_and(|i| self.away & (1u64 << i) != 0)
+    }
+    /// The HP percent warped monster `id` keeps into its next fight, taken
+    /// once (ENGINE-AUTHORED: a warp heals nothing).
+    pub fn take_kept(&mut self, id: u32) -> Option<u8> {
+        let slot = self.posted(id)?;
+        let hp = std::mem::take(&mut self.kept[slot]);
+        (hp > 0).then_some(hp)
+    }
+    /// Whether any monster is away.
+    pub fn warping(self) -> bool {
+        self.away != 0
+    }
+    /// The area's monsters joined again: the warped ones stand at their new
+    /// places.
+    pub fn rejoin(&mut self) {
+        self.away = 0;
+        self.stranded = false;
+    }
+    /// One tick of the fight rules (the run's clock: its ticks spent):
+    /// `hp` gives a monster's HP percent while it stands fighting the
+    /// character (`None` otherwise). Returns what the rules did.
+    pub fn fight(&mut self, hp: impl Fn(u32) -> Option<u8>) -> Vec<Act> {
+        let mut out = Vec::new();
+        let Some(m) = self.definition() else {
+            return out;
+        };
+        if self.failed {
+            return out;
+        }
+        let clock = self.spent;
+        for (k, f) in m.fights.iter().enumerate() {
+            if !self.calls(f.mob) {
+                continue;
+            }
+            let pct = hp(f.mob);
+            if !self.timers.due(k, f.when, clock, pct) {
+                continue;
+            }
+            let Some(i) = self.index(f.mob) else {
+                continue;
+            };
+            match f.action {
+                FightAction::Warp => {
+                    let Some(slot) = self.posted(f.mob) else {
+                        continue;
+                    };
+                    let n = m.places(f.mob).len() as u64;
+                    let step = 1 + mix(self.seed ^ u64::from(clock) << 8 ^ k as u64) % (n - 1);
+                    self.places[slot] = ((u64::from(self.places[slot]) + step) % n) as u8;
+                    self.kept[slot] = pct.unwrap_or(0);
+                    self.away |= 1u64 << i;
+                    out.push(Act::Warp(f.mob));
+                }
+                FightAction::Leave => {
+                    let met = self.defeat(f.mob) == Some(true);
+                    out.push(Act::Leave(f.mob, met));
+                }
+                FightAction::Become(form) => {
+                    let Some(j) = self.index(form) else {
+                        continue;
+                    };
+                    self.gone |= 1u64 << i;
+                    self.stood |= 1u64 << j;
+                    out.push(Act::Become(f.mob, form));
+                }
+            }
+            self.timers.fire(k, f.when, clock);
+        }
+        out
+    }
+    /// Whether gate `id` of the mission stands (not broken).
+    pub fn gate_stands(self, id: u32) -> bool {
+        self.definition().is_some_and(|m| {
+            m.gates
+                .iter()
+                .position(|g| g.id == id)
+                .is_some_and(|i| self.broken & (1 << i) == 0)
+        })
+    }
+    /// Mission monster `user` used move `skill` (a LandSandBoat mob skill
+    /// id): when it is a `strike` move and a gate stands where `near` says
+    /// the user reaches it, the move strikes that gate one time in two
+    /// (`draw`, LandSandBoat's `math.random(0, 100) > 50`). Returns the
+    /// gate struck and whether it gave way.
+    pub fn strike(
+        &mut self,
+        user: u32,
+        skill: u16,
+        near: impl Fn([f32; 3]) -> bool,
+        draw: u64,
+    ) -> Option<(u32, bool)> {
+        let m = self.definition()?;
+        if self.failed || !self.calls(user) {
+            return None;
+        }
+        let hits = m.strikes.iter().find(|s| s.0 == skill)?.1;
+        let i = m
+            .gates
+            .iter()
+            .enumerate()
+            .position(|(i, g)| self.broken & (1 << i) == 0 && near(g.at))?;
+        if draw % 101 <= 50 {
+            return None;
+        }
+        self.hits[i] = self.hits[i].saturating_add(hits);
+        let broken = self.hits[i] >= m.gates[i].hits;
+        if broken {
+            self.broken |= 1 << i;
+        }
+        Some((m.gates[i].id, broken))
+    }
+    /// Hatch `id` examined: shut while its gate stands; the drawn one
+    /// meets the objective (once); any other holds nothing. `None` when it
+    /// is no hatch of the mission or the mission failed.
+    pub fn open_hatch(&mut self, id: u32) -> Option<Hatched> {
+        let m = self.definition()?;
+        let i = m.hatches.iter().position(|h| h.id == id)?;
+        if self.failed {
+            return None;
+        }
+        if self.gate_stands(m.hatches[i].gate) {
+            return Some(Hatched::Shut);
+        }
+        self.hatched |= 1 << i;
+        if i == usize::from(self.vein) && !self.done {
+            self.done = true;
+            return Some(Hatched::Found);
+        }
+        Some(Hatched::Empty)
     }
     /// Whether chest `id` of a mimic mission still stands closed (an
     /// object to examine).
@@ -1686,13 +2378,13 @@ mod tests {
         // Grounded, Red versus Blue, Troll Fugitives, Wamoura Farm Raid,
         // Extermination and Golden Salvage, then the eight unscripted
         // missions whose start is chosen by the table's rule (after, so the
-        // others keep their ways' indices).
+        // others keep their ways' indices), then Imperial Agent Rescue.
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         assert_eq!(
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50
+                50, 11
             ]
         );
         let m = mission(1).unwrap();
@@ -1715,16 +2407,22 @@ mod tests {
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
         assert_eq!(shape(32), (2, 70, 1000, 18, 18, 0));
         assert_eq!(shape(23), (3, 70, 1000, 15, 15, 0));
-        assert_eq!(shape(27), (7, 70, 1166, 15, 17, 0));
+        // Wamoura Farm Raid's 17 Wamouracampa and four Wamoura forms.
+        assert_eq!(shape(27), (7, 70, 1166, 15, 21, 0));
         assert_eq!(shape(43), (3, 70, 1100, 20, 20, 0));
         assert_eq!(shape(41), (1, 60, 1100, 0, 20, 8));
-        assert_eq!(shape(13), (3, 60, 1200, 1, 15, 14));
+        // Sagelord Molaal Ja, 14 Trainees and five lizards.
+        assert_eq!(shape(13), (3, 60, 1200, 1, 20, 14));
         assert_eq!(shape(18), (8, 70, 266, 8, 23, 15));
         assert_eq!(shape(20), (10, 70, 1500, 1, 1, 0));
-        assert_eq!(shape(30), (10, 70, 1500, 1, 1, 0));
+        // Black Shuck and six Nocuous Infernos.
+        assert_eq!(shape(30), (10, 70, 1500, 1, 7, 0));
         assert_eq!(shape(34), (4, 60, 1100, 1, 6, 5));
         assert_eq!(shape(36), (6, 50, 1000, 35, 38, 3));
-        assert_eq!(shape(40), (10, 70, 1500, 1, 1, 0));
+        // King Goldemar and his five weapons.
+        assert_eq!(shape(40), (10, 70, 1500, 1, 6, 0));
+        // Imperial Agent Rescue: eleven Warders and three lizards.
+        assert_eq!(shape(11), (1, 60, 1100, 0, 14, 11));
         assert_eq!(shape(50), (10, 70, 1500, 1, 2, 1));
         // Shooting Down the Baron runs 15 minutes; the rule's missions'
         // runes stand at their starts and name no square.
@@ -1787,7 +2485,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 46);
+        assert_eq!(arrivals().count(), 48);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -1829,6 +2527,21 @@ mod tests {
                 + 38
                 + 1
                 + 2
+                // The fight rules' forms and the pets: Wamoura Farm Raid's
+                // four Wamoura, Sagelord Elimination's five lizards, Black
+                // Shuck's six Infernos, King Goldemar's five weapons; and
+                // Imperial Agent Rescue's 14.
+                + 4
+                + 5
+                + 6
+                + 5
+                + 14
+        );
+        assert_eq!(
+            spawns()
+                .filter(|s| s.caller == crate::quest_spawns::Caller::Pet)
+                .count(),
+            5 + 6 + 5 + 3
         );
         assert_eq!(spawns().filter(|s| !s.troop).count(), 12);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.

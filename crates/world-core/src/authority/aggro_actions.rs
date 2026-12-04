@@ -333,7 +333,7 @@ fn lose_interest(s: &mut State) {
 /// re778: monster `id` stops fighting and walks home, as a leash stops it:
 /// the player's focus ends `Stopped` (auto-attack and casts end), a parked
 /// body leaves the roster.
-fn stop(s: &mut State, id: u32) {
+pub(super) fn stop(s: &mut State, id: u32) {
     if let Some(round) = s
         .practice
         .as_mut()

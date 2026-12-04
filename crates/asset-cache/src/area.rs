@@ -1181,8 +1181,9 @@ mod town_vendor_owned_tests {
         // opponents' pets, Head Wind's two, Kirin's four gods, Jailer of
         // Love's 24 wave rows and 9 follow-up rows (27 minions), Koo Buzu's
         // elemental and the 728 field masters' pets
-        // (`scripts/field-pets.py`).
-        assert_eq!(checked, 72 + 4 + 2 + 4 + 33 + 1 + 728);
+        // (`scripts/field-pets.py`); and the Assault missions' 19
+        // (`world_core::assault`'s pet rows).
+        assert_eq!(checked, 72 + 4 + 2 + 4 + 33 + 1 + 728 + 19);
     }
 
     /// The Sea (`world_core::sea`): each ??? the engine places is the unique
@@ -2073,6 +2074,7 @@ mod town_vendor_owned_tests {
         zones.sort_unstable();
         zones.dedup();
         let (mut mobs, mut markers, mut helpers, mut companions) = (0, 0, 0, 0);
+        let mut objects = 0;
         let mut failures = Vec::new();
         for zone in zones {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
@@ -2137,11 +2139,35 @@ mod town_vendor_owned_tests {
                     }
                     companions += 1;
                 }
+                // Its gates and hatches, owned rows on the floor within 3 m
+                // as the authority stands them; its warping monsters' posts
+                // with floor there.
+                let gates = m.gates.iter().map(|g| (g.id, g.name, g.at));
+                let hatches = m.hatches.iter().map(|h| (h.id, h.name, h.at));
+                for (id, name, at) in gates.chain(hatches) {
+                    let owned: Vec<_> = names.candidates(id).collect();
+                    assert_eq!(owned.len(), 1, "{id:#010x}");
+                    assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
+                    let at = glam::Vec3::new(at[0], -at[1], at[2]);
+                    if !floor(at, 3.) {
+                        failures.push(format!("mission {} {name} {id:#010x} at {at}", m.id));
+                    }
+                    objects += 1;
+                }
+                for p in &m.posts {
+                    let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+                    if !floor(at, 3.) {
+                        failures.push(format!("mission {} post at {at}", m.id));
+                    }
+                    objects += 1;
+                }
                 for o in &m.mobs {
                     let owned: Vec<_> = names.candidates(o.id).collect();
                     assert_eq!(owned.len(), 1, "{:#010x}", o.id);
                     assert_eq!(owned[0].name_bytes, o.name.as_bytes(), "{:#010x}", o.id);
-                    let at = glam::Vec3::new(o.at[0], -o.at[1], o.at[2]);
+                    // A pet or form joins at its master's or former's row.
+                    let j = asl::joins_at(m, o);
+                    let at = glam::Vec3::new(j[0], -j[1], j[2]);
                     // The authority stands it on the floor under it; Lebros
                     // Cavern's Brittle Rocks are LandSandBoat's door spots, 2.7 m
                     // above their floor.
@@ -2178,14 +2204,21 @@ mod town_vendor_owned_tests {
         // Elimination's 15, Marids in the Mist's 23, The Susanoo Shuffle's
         // Orochi, Better Than One's Black Shuck, Shooting Down the Baron's 6,
         // Stop the Bloodshed's 38, The Price is Right's King Goldemar and
-        // Bellerophon's Bliss's 2.
+        // Bellerophon's Bliss's 2; then the fight rules' and pets'
+        // monsters: Wamoura Farm Raid's four Wamoura, Sagelord
+        // Elimination's five lizards, Better Than One's six Nocuous
+        // Infernos and The Price is Right's five weapons; and Imperial Agent
+        // Rescue's 14 (eleven Warders, three lizards), with its three gates
+        // and three hatches, and Sagelord Molaal Ja's three posts and the
+        // Black Baron's four.
         assert_eq!(
-            (mobs, markers, helpers, companions),
+            (mobs, markers, helpers, companions, objects),
             (
-                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20 + 87,
+                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20 + 87 + 4 + 5 + 6 + 5 + 14,
                 3 + 3 + 3 + 3 + 3,
                 10,
-                1 + 9
+                1 + 9,
+                3 + 3 + 3 + 4
             )
         );
     }
@@ -2402,9 +2435,85 @@ mod town_vendor_owned_tests {
             );
             assert!(m.rune_at.distance(start) < 0.01, "mission {} rune", m.id);
             assert!(reaches(feet(start, 2.5).unwrap()), "mission {}", m.id);
+            // A warping monster's posts are reached too (its fight rules
+            // stand it there).
+            let posts: Vec<glam::Vec3> = m
+                .posts
+                .iter()
+                .map(|p| feet(glam::Vec3::new(p.at[0], -p.at[1], p.at[2]), 3.).unwrap())
+                .collect();
+            if !posts.is_empty() {
+                let from = feet(start, 2.5).unwrap();
+                let r = Reach::until(&world, from, &posts, 3000., 400_000);
+                for p in &posts {
+                    assert!(r.distance_to(*p).is_some(), "mission {} post {p}", m.id);
+                }
+            }
             checked += 1;
         }
         assert!(checked > 0);
+    }
+
+    /// Imperial Agent Rescue on the Training Grounds' owned collision
+    /// (under the scene's rule), why the table holds it back: the floor
+    /// walked from its start (LandSandBoat's instance row) comes near none
+    /// of its gates and hatches, and the floor walked from its rune comes
+    /// within reach (3.5 m) of every gate but of none of the pot hatches
+    /// beyond them. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn assault_imperial_agent_rescue_hatches_lie_beyond_the_walk() {
+        use glam::Vec3Swizzles;
+        use world_core::assault as asl;
+        use world_core::navigation::Reach;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let m = asl::mission(11).unwrap();
+        assert!(m.held);
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let dat = std::fs::read(formats::ftable::FileTables::path_for(
+            root,
+            &tables
+                .resolve(formats::ftable::zone_slot(u32::from(m.zone)))
+                .unwrap(),
+        ))
+        .unwrap();
+        let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == m.zone)
+            .unwrap()
+            .scene;
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        )
+        .for_scene(scene);
+        let feet = |at: glam::Vec3| {
+            world
+                .ground(glam::Vec2::new(at.x, at.z), at.y + 2.5)
+                .map(|g| glam::Vec3::new(at.x, g.height, at.z))
+                .unwrap()
+        };
+        let engine = |a: [f32; 3]| glam::Vec3::new(a[0], -a[1], a[2]);
+        let near = |r: &Reach, at: glam::Vec3| {
+            r.cells()
+                .any(|(c, _)| c.xz().distance(at.xz()) <= 3.5 && (c.y - at.y).abs() <= 3.)
+        };
+        let gates: Vec<glam::Vec3> = m.gates.iter().map(|g| engine(g.at)).collect();
+        let hatches: Vec<glam::Vec3> = m.hatches.iter().map(|h| engine(h.at)).collect();
+        let from_start = Reach::from(&world, feet(m.start.position), 800., 400_000);
+        assert!(gates
+            .iter()
+            .chain(&hatches)
+            .all(|at| !near(&from_start, *at)));
+        let from_rune = Reach::from(&world, feet(m.rune_at), 800., 400_000);
+        assert!(gates.iter().all(|at| near(&from_rune, *at)));
+        assert!(hatches.iter().all(|at| !near(&from_rune, *at)));
     }
 
     #[test]

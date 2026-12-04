@@ -15,12 +15,31 @@ const LEUJAOAM: u16 = 69;
 /// An area of `zone` on a wide flat floor at the height of `at` (engine
 /// frame), a level-`level` campaign character standing beside it.
 fn host(zone: u16, at: Vec3, level: u8) -> Authority {
+    let spawn = at + Vec3::new(0., 0., 3.);
+    let (x, y, z) = (at.x, at.y, at.z);
+    let floor = CollisionWorld::new([
+        [
+            [x - 600., y, z - 600.],
+            [x + 600., y, z + 600.],
+            [x + 600., y, z - 600.],
+        ],
+        [
+            [x - 600., y, z - 600.],
+            [x - 600., y, z + 600.],
+            [x + 600., y, z + 600.],
+        ],
+    ]);
+    host_on(zone, floor, spawn, level)
+}
+
+/// An area of `zone` on the floor `floor`, a level-`level` campaign
+/// character standing at `spawn`.
+fn host_on(zone: u16, floor: CollisionWorld, spawn: Vec3, level: u8) -> Authority {
     let scene = crate::landscapes::VERIFIED
         .iter()
         .find(|l| l.area == zone)
         .unwrap()
         .scene;
-    let spawn = at + Vec3::new(0., 0., 3.);
     let area = std::sync::Arc::new(
         crate::area::Definition::new_with_spawn(
             crate::area::Binding {
@@ -35,25 +54,7 @@ fn host(zone: u16, at: Vec3, level: u8) -> Authority {
         )
         .unwrap(),
     );
-    let (x, y, z) = (at.x, at.y, at.z);
-    let mut h = Authority::new_area(
-        CollisionWorld::new([
-            [
-                [x - 600., y, z - 600.],
-                [x + 600., y, z + 600.],
-                [x + 600., y, z - 600.],
-            ],
-            [
-                [x - 600., y, z - 600.],
-                [x - 600., y, z + 600.],
-                [x + 600., y, z + 600.],
-            ],
-        ]),
-        Vec2::new(spawn.x, spawn.z),
-        scene,
-        area,
-    )
-    .unwrap();
+    let mut h = Authority::new_area(floor, Vec2::new(spawn.x, spawn.z), scene, area).unwrap();
     let mut c = crate::jobs::Career::start_campaign_encounters(
         crate::jobs::Job::Warrior,
         crate::campaign::Campaign::SanDoria,
@@ -283,7 +284,7 @@ fn the_armband_and_the_seal_open_the_mission() {
     assert_eq!(arrival(&h), Some(m.start));
     assert!(!h.state.quest_log.has_key(asl::ARMBAND));
     assert!(h.state.assault.entered() && h.state.assault.leader());
-    assert_eq!(h.state.assault_run, Some(asl::Run::open(1)));
+    assert_eq!(h.state.assault_run.map(|r| r.mission), Some(1));
     // The entry waits for its passage.
     assault_actions::tick(h.state.as_mut());
     assert!(h.state.assault_run.is_some());
@@ -436,21 +437,33 @@ fn play_mission(id: u8) {
     assert!(assault_actions::talk(c.state.as_mut(), s.giver));
     assert!(assault_actions::talk(c.state.as_mut(), s.seal));
     assert_eq!(arrival(&c), Some(m.start));
-    assert_eq!(c.state.assault_run, Some(asl::Run::open(id)));
+    assert_eq!(c.state.assault_run.map(|r| r.mission), Some(id));
 
     // Inside.
     let mut h = host(m.zone, m.rune_at, level);
     let st = h.state.as_mut();
     st.assault = c.state.assault;
     st.assault_run = c.state.assault_run;
+    // Every monster stands but the pets (their masters call them) and the
+    // forms (their formers become them).
+    let called = |o: &&asl::Mob| matches!(o.role, asl::Role::Pet | asl::Role::Form);
     for o in &m.mobs {
-        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+        assert_eq!(
+            assault_actions::up(&h.state, o.id),
+            !called(&o),
+            "{:#010x}",
+            o.id
+        );
     }
     // Another mission's monsters do not stand.
     let other = asl::tables().missions.iter().find(|o| o.id != id).unwrap();
     assert_ne!(other.mobs[0].id, m.mobs[0].id);
     assert!(!assault_actions::up(&h.state, other.mobs[0].id));
-    let (targets, guards): (Vec<_>, Vec<_>) = m.mobs.iter().partition(|o| o.role.counts());
+    let (targets, guards): (Vec<_>, Vec<_>) = m
+        .mobs
+        .iter()
+        .filter(|o| !called(o))
+        .partition(|o| o.role.counts());
     for o in &guards {
         assert!(assault_actions::defeated(h.state.as_mut(), o.id));
     }
@@ -592,7 +605,8 @@ fn troll_fugitives_is_played() {
 fn wamoura_farm_raid_is_played() {
     let m = asl::mission(27).unwrap();
     assert_eq!((m.rank, m.level, m.points, m.progress), (7, 70, 1166, 15));
-    assert_eq!(m.mobs.len(), 17);
+    // 17 Wamouracampa and the four Wamoura they may become.
+    assert_eq!(m.mobs.len(), 21);
     play_mission(27);
 }
 
@@ -1128,6 +1142,47 @@ fn inside(id: u8) -> Authority {
 
 /// [`inside`] with the flat floor `drop` metres below the start.
 fn inside_over(id: u8, drop: f32) -> Authority {
+    inside_on(id, |zone, at, level| host(zone, at - Vec3::Y * drop, level))
+}
+
+/// [`inside`] on floors that bear every place of the mission (its start,
+/// rune, monsters as they join, posts, gates and hatches): flat bands, each
+/// under the places within 2 m above its lowest, 12 m past them (as the
+/// Limbus sector tests' floors).
+fn inside_banded(id: u8) -> Authority {
+    let m = asl::mission(id).unwrap();
+    let engine = |a: [f32; 3]| Vec3::new(a[0], -a[1], a[2]);
+    let mut places: Vec<Vec3> = vec![m.start.position, m.rune_at];
+    places.extend(m.mobs.iter().map(|o| engine(asl::joins_at(m, o))));
+    places.extend(m.posts.iter().map(|p| engine(p.at)));
+    places.extend(m.gates.iter().map(|g| engine(g.at)));
+    places.extend(m.hatches.iter().map(|g| engine(g.at)));
+    places.sort_by(|a, b| a.y.total_cmp(&b.y));
+    let mut triangles = Vec::new();
+    let mut rest = places.as_slice();
+    while let Some(first) = rest.first() {
+        let n = rest.iter().take_while(|p| p.y - first.y <= 2.).count();
+        let (band, more) = rest.split_at(n);
+        rest = more;
+        let (mut lo, mut hi) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
+        for p in band {
+            lo = lo.min(p.xz());
+            hi = hi.max(p.xz());
+        }
+        let (lo, hi, y) = (lo - 12., hi + 12., first.y);
+        triangles.push([[lo.x, y, lo.y], [hi.x, y, hi.y], [hi.x, y, lo.y]]);
+        triangles.push([[lo.x, y, lo.y], [lo.x, y, hi.y], [hi.x, y, hi.y]]);
+    }
+    let floor = CollisionWorld::new(triangles);
+    inside_on(id, move |zone, at, level| {
+        let g = floor.ground(Vec2::new(at.x, at.z), at.y + 0.5).unwrap();
+        host_on(zone, floor, Vec3::new(at.x, g.height, at.z), level)
+    })
+}
+
+/// [`inside`], the instance area made by `make` (its zone, the start, the
+/// level).
+fn inside_on(id: u8, make: impl FnOnce(u16, Vec3, u8) -> Authority) -> Authority {
     let m = asl::mission(id).unwrap();
     let area = asl::area_of(id).unwrap();
     let level = m.level.max(50);
@@ -1141,8 +1196,17 @@ fn inside_over(id: u8, drop: f32) -> Authority {
     }
     assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
     assert!(answer(&mut w, 268, 1));
-    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
-    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    if m.held {
+        // A held mission's orders, as its commander would give them.
+        let st = w.state.as_mut();
+        st.quest_log.give_key(area.orders);
+        st.quest_log.spend_key(asl::ID_TAG);
+        st.quest_log.give_key(area.map);
+        st.assault.take(id);
+    } else {
+        assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+        assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    }
     assert_eq!(w.state.assault.mission(), id);
     let s = asl::staging(m.area).unwrap();
     let mut c = host(s.zone, s.seal_at, level);
@@ -1153,7 +1217,7 @@ fn inside_over(id: u8, drop: f32) -> Authority {
     assert!(assault_actions::talk(c.state.as_mut(), s.giver));
     assert!(assault_actions::talk(c.state.as_mut(), s.seal));
     assert_eq!(arrival(&c), Some(m.start));
-    let mut h = host(m.zone, m.start.position - Vec3::Y * drop, level);
+    let mut h = make(m.zone, m.start.position, level);
     let st = h.state.as_mut();
     st.assault = c.state.assault;
     st.assault_run = c.state.assault_run;
@@ -1406,4 +1470,402 @@ fn red_versus_blue_immortals_go_for_the_red_team() {
         .count();
     assert!(close > 0);
     assert!(h.state.practice.unwrap().enemy_hp < before);
+}
+
+// ---- Fight rules, pets, gates and hatches ----------------------------------
+
+/// One whole authority tick (`Authority::advance`), the character kept
+/// whole.
+fn advance(h: &mut Authority) {
+    let caps = crate::resources::caps(h.state.career);
+    h.state.as_mut().health.hp = caps.hp;
+    h.advance(1. / 60.).unwrap();
+}
+
+fn fighting(h: &Authority, id: u32) -> bool {
+    h.state.round_for_actor(id).is_some_and(|r| r.active())
+}
+
+/// Set monster `id` on the character, the character 3 m from it.
+fn engage(h: &mut Authority, id: u32) {
+    let at = h.state.area_actor_position(id);
+    h.state
+        .as_mut()
+        .move_battlefield_player(at + Vec3::new(3., 0., 0.), at);
+    assert!(aggro_actions::admit(h.state.as_mut(), id, 0), "{id:#010x}");
+    assert!(fighting(h, id), "{id:#010x}");
+}
+
+/// Monster `id`'s HP in the character's fight set to `pct` percent.
+fn wound(h: &mut Authority, id: u32, pct: u32) {
+    let r = h
+        .state
+        .as_mut()
+        .practice
+        .as_mut()
+        .filter(|r| r.opponent.npc_id() == id)
+        .expect("the character's focus");
+    r.enemy_hp = (u32::from(r.max_hp()) * pct / 100).max(1) as u16;
+}
+
+/// Monster `id`'s HP percent in the character's fight.
+fn hp_of(h: &Authority, id: u32) -> u32 {
+    let r = h.state.round_for_actor(id).unwrap();
+    u32::from(r.enemy_hp) * 100 / u32::from(r.max_hp()).max(1)
+}
+
+/// The character's fights stop (the focus stops, the other bodies retire).
+fn stop_fights(h: &mut Authority) {
+    let state = h.state.as_mut();
+    if let Some(r) = state.practice.as_mut() {
+        if r.active() {
+            r.finish(crate::practice::Outcome::Stopped);
+        }
+    }
+    let ids: Vec<u32> = state
+        .area
+        .as_ref()
+        .map(|a| a.actors().iter().map(|a| a.id).collect())
+        .unwrap_or_default();
+    for id in ids {
+        state.ambient.retire(id);
+    }
+}
+
+/// The mission's monsters joined the area: each standing one present and
+/// seen, each pet and form present and unseen.
+fn joined(h: &mut Authority, m: &asl::Mission) {
+    h.settle_assault();
+    h.settle_pets();
+    for o in &m.mobs {
+        assert!(h.state.quest_spawn_present(o.id), "{:#010x}", o.id);
+        let seen = !matches!(o.role, asl::Role::Pet | asl::Role::Form);
+        assert_eq!(h.state.npc_visible(o.id), seen, "{:#010x}", o.id);
+    }
+}
+
+/// Imperial Agent Rescue (the Training Grounds, rank 1), held back from
+/// the commanders, played from its orders (as Isdebaaq would give them):
+/// Daswil gives the armband, and the seal carries the character to
+/// LandSandBoat's instance start. The Warders stand (the beastmasters'
+/// lizards join unseen beside them and stand as they fight); the three
+/// Dilapidated Gates and Pot Hatches are objects; a hatch is shut while
+/// its gate stands; a Warder's Axe Throw within reach of a gate strikes
+/// it (one time in two) and breaks it; the drawn hatch behind it holds the
+/// agent, which unlocks the rune (J-8), and the rune pays and carries the
+/// character out.
+#[test]
+fn imperial_agent_rescue_is_played() {
+    let id = 11;
+    let m = asl::mission(id).unwrap();
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (1, 60, 30, 1100, 0)
+    );
+    assert_eq!(m.square().as_deref(), Some("J-8"));
+    let start = asl::tables()
+        .entrances
+        .iter()
+        .find(|e| e.mission == id)
+        .unwrap();
+    assert_eq!(m.start, start.at);
+    // It is held: Isdebaaq refuses it as a mission not carried, the tag
+    // kept (the walk does not reach its hatches on the owned collision).
+    assert!(m.held);
+    let area = asl::area_of(id).unwrap();
+    let mut w = whitegate(m.level);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
+    assert_eq!(w.state.assault.mission(), 0);
+    assert!(w.state.quest_log.has_key(asl::ID_TAG));
+    // The Warders' family uses the gate-striking moves.
+    let family = crate::monster_skills::table()
+        .family_of_variant("Mamool Ja Warder")
+        .expect("the Warders' family");
+    let moves: Vec<u16> = crate::monster_skills::table()
+        .skills(family)
+        .iter()
+        .filter_map(|s| s.definition().lsb_skill().map(|l| l.id))
+        .collect();
+    assert!(
+        m.strikes.iter().any(|(s, _)| moves.contains(s)),
+        "{moves:?}"
+    );
+
+    let mut h = inside_banded(id);
+    joined(&mut h, m);
+    for g in &m.gates {
+        assert!(h.state.npcs.iter().any(|n| n.id == g.id), "{:#010x}", g.id);
+    }
+    for hatch in &m.hatches {
+        assert!(h.state.npcs.iter().any(|n| n.id == hatch.id));
+    }
+    // A beastmaster Warder calls its lizard as it fights.
+    let (bst, lizard) = (0x0104_2002, 0x0104_2003);
+    engage(&mut h, bst);
+    advance(&mut h);
+    assert!(h.state.monster_pets.up(lizard));
+    assert!(h.state.npc_visible(lizard));
+    stop_fights(&mut h);
+    // The drawn hatch, shut behind its gate.
+    let run = h.state.assault_run.unwrap();
+    let drawn = &m.hatches[usize::from(run.vein)];
+    assert!(assault_actions::talk(h.state.as_mut(), drawn.id));
+    assert_eq!(
+        lines(&h).last(),
+        Some(&asl::Event::Hatch(asl::Hatched::Shut))
+    );
+    assert!(!h.state.assault_run.unwrap().done);
+    // A Warder's move far from a gate, or one that is no striking one,
+    // strikes none.
+    let warder = 0x0104_200c;
+    assert!(!assault_actions::strike(h.state.as_mut(), warder, 1736));
+    let gate = m.gates.iter().find(|g| g.id == drawn.gate).unwrap();
+    let at = Vec3::new(gate.at[0], -gate.at[1], gate.at[2]) + Vec3::new(4., 0., 0.);
+    let ground = h
+        .state
+        .collision
+        .ground(Vec2::new(at.x, at.z), at.y + 2.)
+        .unwrap()
+        .height;
+    let at = Vec3::new(at.x, ground, at.z);
+    assert!(h.state.as_mut().area_motion.walk_ready(warder, at, 0.));
+    assert!(!assault_actions::strike(h.state.as_mut(), warder, 1));
+    // Axe Throw: one time in two it strikes the gate, and breaks it.
+    let mut tries = 0;
+    while !assault_actions::strike(h.state.as_mut(), warder, 1736) {
+        h.state.as_mut().clock.tick();
+        tries += 1;
+        assert!(tries < 64);
+    }
+    assert!(lines(&h).contains(&asl::Event::GateStruck(gate.id)));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::GateBroken(gate.id)));
+    assert!(!h.state.assault_run.unwrap().gate_stands(gate.id));
+    assert!(!h.state.npcs.iter().any(|n| n.id == gate.id));
+    // Another hatch stays shut behind its own gate.
+    let other = m.hatches.iter().find(|x| x.gate != gate.id).unwrap();
+    assert!(assault_actions::talk(h.state.as_mut(), other.id));
+    assert_eq!(
+        lines(&h).last(),
+        Some(&asl::Event::Hatch(asl::Hatched::Shut))
+    );
+    // The rune is sealed; the drawn hatch holds the agent.
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::talk(h.state.as_mut(), drawn.id));
+    assert!(lines(&h).contains(&asl::Event::Hatch(asl::Hatched::Found)));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(id)));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(
+        asl::Event::Unlocked(id).line(),
+        "Mission objective completed. Unlocking Rune of Release (J-8)."
+    );
+    // Opened again, it is empty.
+    assert!(assault_actions::talk(h.state.as_mut(), drawn.id));
+    assert_eq!(
+        lines(&h).last(),
+        Some(&asl::Event::Hatch(asl::Hatched::Empty))
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
+/// Sagelord Elimination's fight: at 60 and 30 percent of his HP Sagelord
+/// Molaal Ja leaves the fight; once nothing fights he stands at another of
+/// his places, and his next fight starts at the HP he fled with; at 15
+/// percent he warps out, which meets the objective. A beastmaster
+/// Trainee calls its lizard.
+#[test]
+fn sagelord_molaal_ja_flees_and_warps_out() {
+    let id = 13;
+    let m = asl::mission(id).unwrap();
+    let sage = 0x0104_2026;
+    let mut h = inside_banded(id);
+    joined(&mut h, m);
+    let places: Vec<Vec3> = m
+        .places(sage)
+        .iter()
+        .map(|a| Vec3::new(a[0], -a[1], a[2]))
+        .collect();
+    assert_eq!(places.len(), 4);
+    let mut at = h.state.area_actor_position(sage);
+    assert!(at.xz().distance(places[0].xz()) < 4.);
+    for (wounded, kept) in [(55, 0), (25, 55)] {
+        engage(&mut h, sage);
+        advance(&mut h);
+        if kept > 0 {
+            // The fight starts at the HP he fled with.
+            assert!(hp_of(&h, sage) <= kept, "{}", hp_of(&h, sage));
+        }
+        wound(&mut h, sage, wounded);
+        advance(&mut h);
+        // He leaves the fight; with nothing else fighting, he stands at
+        // once at his new place.
+        assert!(lines(&h).ends_with(&[asl::Event::Warped(sage)]));
+        assert!(!fighting(&h, sage));
+        assert!(assault_actions::up(&h.state, sage));
+        assert!(h.state.npc_visible(sage));
+        let now = h.state.area_actor_position(sage);
+        assert!(now.xz().distance(at.xz()) > 10.);
+        assert!(
+            places.iter().any(|p| p.xz().distance(now.xz()) < 4.),
+            "{now}"
+        );
+        at = now;
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    engage(&mut h, sage);
+    advance(&mut h);
+    wound(&mut h, sage, 10);
+    advance(&mut h);
+    let l = lines(&h);
+    assert!(l.ends_with(&[asl::Event::Left(sage), asl::Event::Unlocked(id)]));
+    assert!(h.state.assault_run.unwrap().done);
+    assert!(!assault_actions::up(&h.state, sage));
+    // A beastmaster Trainee's lizard stands as it fights.
+    stop_fights(&mut h);
+    let (trainee, lizard) = (0x0104_2028, 0x0104_2029);
+    engage(&mut h, trainee);
+    advance(&mut h);
+    assert!(h.state.monster_pets.up(lizard));
+}
+
+/// Shooting Down the Baron's fight: the Black Baron starts at one of his
+/// five places, drawn per run (the runs' draws reach several), and thirty
+/// seconds into each fight he warps to another.
+#[test]
+fn the_black_baron_starts_anywhere_and_warps() {
+    let id = 34;
+    let m = asl::mission(id).unwrap();
+    let baron = 0x0103_8042;
+    let places = m.places(baron);
+    assert_eq!(places.len(), 5);
+    let mut starts: Vec<[f32; 3]> = (0..32u64)
+        .map(|seed| asl::Run::open_seeded(id, seed).place(baron).unwrap())
+        .collect();
+    starts.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    starts.dedup();
+    assert!(starts.len() >= 3);
+    let mut h = inside_banded(id);
+    joined(&mut h, m);
+    let at = h.state.area_actor_position(baron);
+    let first = h.state.assault_run.unwrap().place(baron).unwrap();
+    assert!(at.xz().distance(Vec2::new(first[0], first[2])) < 4.);
+    engage(&mut h, baron);
+    for _ in 0..29 * 60 {
+        advance(&mut h);
+        assert!(fighting(&h, baron));
+    }
+    for _ in 0..62 {
+        advance(&mut h);
+    }
+    assert!(lines(&h).contains(&asl::Event::Warped(baron)));
+    assert!(!fighting(&h, baron));
+    // Once nothing fights (a Pugil may have joined in), he stands there.
+    stop_fights(&mut h);
+    advance(&mut h);
+    let now = h.state.area_actor_position(baron);
+    assert!(now.xz().distance(at.xz()) > 20.);
+    assert!(assault_actions::up(&h.state, baron));
+}
+
+/// Wamoura Farm Raid's eclosion: a Wamouracampa whose next id is a Ranch
+/// Wamoura becomes it 10 to 20 minutes into the mission while out of a
+/// fight; the Wamoura stands where it stood and its defeat counts.
+#[test]
+fn a_wamouracampa_becomes_its_wamoura() {
+    let id = 27;
+    let m = asl::mission(id).unwrap();
+    let pairs = [
+        (0x0103_f063, 0x0103_f064),
+        (0x0103_f065, 0x0103_f066),
+        (0x0103_f06e, 0x0103_f06f),
+        (0x0103_f072, 0x0103_f073),
+    ];
+    let mut h = inside_banded(id);
+    joined(&mut h, m);
+    let start = h.state.player.position;
+    for _ in 0..599 * 60 {
+        step_at(&mut h, start);
+    }
+    for (campa, wamoura) in pairs {
+        assert!(assault_actions::up(&h.state, campa));
+        assert!(!assault_actions::up(&h.state, wamoura));
+    }
+    for _ in 0..601 * 60 {
+        step_at(&mut h, start);
+    }
+    for (campa, wamoura) in pairs {
+        assert!(lines(&h).contains(&asl::Event::Became(campa, wamoura)));
+        assert!(!assault_actions::up(&h.state, campa));
+        assert!(assault_actions::up(&h.state, wamoura));
+        assert!(h.state.npc_visible(wamoura));
+        assert!(
+            h.state
+                .area_actor_position(wamoura)
+                .xz()
+                .distance(h.state.area_actor_position(campa).xz())
+                < 0.5
+        );
+    }
+    // The Wamoura's defeat counts; its Wamouracampa's going did not.
+    assert_eq!(h.state.assault_run.unwrap().progress(), 0);
+    assert!(assault_actions::defeated(h.state.as_mut(), pairs[0].1));
+    assert_eq!(h.state.assault_run.unwrap().progress(), 1);
+    assert!(!assault_actions::defeated(h.state.as_mut(), pairs[0].0));
+}
+
+/// Better Than One: Black Shuck calls his six Nocuous Infernos at once at
+/// half his HP. The Price is Right: King Goldemar calls a weapon 30
+/// seconds into his fight and another a minute later.
+#[test]
+fn black_shuck_and_king_goldemar_call_their_monsters() {
+    let m = asl::mission(30).unwrap();
+    let shuck = 0x0103_f0ce;
+    let infernos: Vec<u32> = (0x0103_f0cf..=0x0103_f0d4).collect();
+    let mut h = inside_banded(30);
+    joined(&mut h, m);
+    engage(&mut h, shuck);
+    advance(&mut h);
+    assert!(infernos.iter().all(|i| !h.state.monster_pets.up(*i)));
+    wound(&mut h, shuck, 50);
+    advance(&mut h);
+    for i in &infernos {
+        assert!(h.state.monster_pets.up(*i), "{i:#010x}");
+        assert!(h.state.npc_visible(*i));
+    }
+
+    let m = asl::mission(40).unwrap();
+    let king = 0x0103_80d1;
+    let weapons: Vec<u32> = (0x0103_80d3..=0x0103_80d7).collect();
+    let mut h = inside_banded(40);
+    joined(&mut h, m);
+    engage(&mut h, king);
+    let up = |h: &Authority| {
+        weapons
+            .iter()
+            .filter(|w| h.state.monster_pets.up(**w))
+            .count()
+    };
+    for _ in 0..29 * 60 {
+        advance(&mut h);
+    }
+    assert_eq!(up(&h), 0);
+    for _ in 0..62 {
+        advance(&mut h);
+    }
+    assert_eq!(up(&h), 1);
+    for _ in 0..60 * 60 {
+        advance(&mut h);
+    }
+    assert_eq!(up(&h), 2);
 }

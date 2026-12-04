@@ -58,7 +58,7 @@ pub(super) fn rise(state: &mut State, id: u32, at: Option<Vec3>, hp: u8) -> bool
 
 /// Monster `id`'s fight with the character starts at `hp` percent of its
 /// HP (after the session's HP rate is adopted; 100 leaves it whole).
-fn share_hp(state: &mut State, id: u32, hp: u8) {
+pub(super) fn share_hp(state: &mut State, id: u32, hp: u8) {
     if hp >= 100 {
         return;
     }

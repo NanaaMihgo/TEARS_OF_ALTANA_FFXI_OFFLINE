@@ -499,6 +499,21 @@ impl Table {
             .map(|(_, family)| *family)
             .or_else(|| self.derived.species.get(species).copied())
     }
+    /// The family of `species`, else of its first per-job template
+    /// (LandSandBoat keeps some monsters only as `<name>_<job>` templates,
+    /// as Mamool Ja Warder bst, nin and whm): the first, by name, of the
+    /// derived species `<species> <suffix>`.
+    pub fn family_of_variant(&self, species: &str) -> Option<&'static str> {
+        self.family_of(species).or_else(|| {
+            let prefix = format!("{species} ");
+            self.derived
+                .species
+                .range(prefix.as_str()..)
+                .take_while(|(n, _)| n.starts_with(&prefix))
+                .map(|(_, f)| *f)
+                .next()
+        })
+    }
     /// The family's moves, as skills.
     pub fn skills(&self, family: &str) -> Vec<Skill> {
         self.moves

@@ -60,6 +60,9 @@
 //! Call Wyvern once a fight at half its HP or below; a summoner's pet falls
 //! with it.
 //!
+//! An Assault mission's `pet` rows (`crate::assault`: its monsters' pets,
+//! in this table's words) are read after the table's own, as one table.
+//!
 //! The table is read at start-up and refuses a row it does not understand,
 //! a repeated pet (but a follow-up row's pet among its master's call rows,
 //! with their fate), a master that is its own pet, an id that names no
@@ -478,16 +481,34 @@ pub fn opponent(id: u32) -> bool {
     called(id) && crate::quest_spawns::spawn(id).is_none()
 }
 
-/// Every row, in table order.
+/// The table's text, and after it the Assault missions' `pet` rows in
+/// its words (`crate::assault`: their monsters' pets, fates and calls).
+fn text() -> String {
+    let mut t = SOURCE.to_owned();
+    if !t.ends_with('\n') {
+        t.push('\n');
+    }
+    for p in crate::assault::pets() {
+        t.push_str(&format!(
+            "{:08x}\t{:08x}\t{}\t{}\n",
+            p.master, p.pet, p.fate, p.call
+        ));
+    }
+    t
+}
+
+/// Every row, in table order (the Assault missions' last).
 pub fn rows() -> &'static [Row] {
     static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
-    ROWS.get_or_init(|| parse(SOURCE, &owned()).expect("content/lsb/mob-pets.tsv"))
+    ROWS.get_or_init(|| {
+        parse(&text(), &owned()).expect("content/lsb/mob-pets.tsv and assault.tsv's pets")
+    })
 }
 
 /// Validate the table (start-up): its rows, and every `pet` quest monster
 /// is a called pet of a row.
 pub fn validate() -> Result<(), String> {
-    let rows = parse(SOURCE, &owned())?;
+    let rows = parse(&text(), &owned())?;
     let table = crate::quest_spawns::table()?;
     for s in table
         .iter()
@@ -848,10 +869,12 @@ mod tests {
         // Limbus's 13 and CS Apollyon's two, Koo Buzu's, the Ark Angels',
         // Jailer of Justice's, Jailer of Love's 24 wave and 9 follow-up
         // rows, the Detectors', the staged opponents', Head Wind's and
-        // Kirin's.
+        // Kirin's; and the Assault missions' 19 (`crate::assault`: the
+        // Trainees' five lizards, Black Shuck's six Nocuous Infernos, King
+        // Goldemar's five weapons and the Warders' three lizards).
         assert_eq!(
             rows().len(),
-            13 + 2 + 1 + 2 + 6 + 24 + 9 + 64 + STAGED + 2 + 4 + FIELD_MASTERS
+            13 + 2 + 1 + 2 + 6 + 24 + 9 + 64 + STAGED + 2 + 4 + FIELD_MASTERS + 19
         );
         // Kirin's four gods, one every three minutes of his fight, four
         // calls at most, falling with him.
