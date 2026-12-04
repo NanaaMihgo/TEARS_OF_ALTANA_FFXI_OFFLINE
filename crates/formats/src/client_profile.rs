@@ -191,6 +191,76 @@ impl ClientProfile {
     }
 }
 
+impl ClientProfile {
+    /// The install's rows of the builder's compatibility report, as
+    /// `check_install` prints them: one `compat\tinstall\t<key>\t<status>\t
+    /// <detail>` line per [`Self::report`] fact, `resolved` on a later client
+    /// than the minimum and `ok` on the minimum itself.
+    pub fn install_lines(&self) -> Vec<String> {
+        let status = if self.later_than_minimum() {
+            CompatStatus::Resolved
+        } else {
+            CompatStatus::Ok
+        };
+        self.report()
+            .iter()
+            .map(|(key, detail)| compat_line("install", key, status, detail))
+            .collect()
+    }
+}
+
+/// The install files the install digest covers: the base and the eight
+/// expansion table pairs, as paths relative to the install.
+pub fn install_tables() -> Vec<String> {
+    let mut tables = vec!["FTABLE.DAT".to_string(), "VTABLE.DAT".to_string()];
+    for n in EXPANSION_PACKS {
+        for t in ["FTABLE", "VTABLE"] {
+            tables.push(format!("ROM{n}/{t}{n}.DAT"));
+        }
+    }
+    tables
+}
+
+/// The install digest the game builder keeps in each step's record and in
+/// `.build/build.json` (`install`): SHA-256 over every [`install_tables`]
+/// file (`<path>\0<sha256 hex of its bytes, or ->\0`) followed by the
+/// install's report rows (`install\t...\n`, [`ClientProfile::install_lines`]
+/// without the `compat\t` prefix). A patched install changes it. The
+/// builder (`scripts/build-game.py`, `install_digest`) computes the same;
+/// the launcher compares the two to see that a client update arrived.
+pub fn install_digest(root: &Path, profile: &ClientProfile) -> Result<String, String> {
+    let rows: Vec<String> = profile
+        .install_lines()
+        .iter()
+        .map(|l| l.strip_prefix("compat\t").unwrap_or(l).to_string())
+        .collect();
+    digest_of(root, &rows)
+}
+
+/// [`install_digest`] over the given report rows.
+pub fn digest_of(root: &Path, rows: &[String]) -> Result<String, String> {
+    use crate::sha256::{hex, sha256};
+    let mut input = Vec::new();
+    for rel in install_tables() {
+        let path = root.join(&rel);
+        let file = if path.is_file() {
+            let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            hex(&sha256(&bytes))
+        } else {
+            "-".to_string()
+        };
+        input.extend_from_slice(rel.as_bytes());
+        input.push(0);
+        input.extend_from_slice(file.as_bytes());
+        input.push(0);
+    }
+    for row in rows {
+        input.extend_from_slice(row.as_bytes());
+        input.push(b'\n');
+    }
+    Ok(hex(&sha256(&input)))
+}
+
 /// A row's status in the builder's compatibility report
 /// (`DIR/.build/compat.tsv`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -324,6 +394,29 @@ mod tests {
         let p = ClientProfile::read_requiring(&later.0, &[7]).unwrap();
         assert_eq!((p.slot_count(), p.area_rows), (MIN_SLOT_COUNT + 6440, 300));
         assert!(p.later_than_minimum());
+    }
+
+    #[test]
+    fn the_install_digest_follows_tables_and_rows() {
+        let min = Fixture::new("digest", MIN_SLOT_COUNT, MIN_AREA_ROWS, &ALL, true);
+        let p = ClientProfile::read(&min.0).unwrap();
+        let lines = p.install_lines();
+        assert_eq!(lines.len(), 10);
+        assert!(
+            lines[0].starts_with("compat\tinstall\tROM\tok\t"),
+            "{}",
+            lines[0]
+        );
+        let first = install_digest(&min.0, &p).unwrap();
+        assert_eq!(first.len(), 64);
+        assert_eq!(install_digest(&min.0, &p).unwrap(), first);
+        assert_eq!(install_tables().len(), 18);
+        assert_eq!(install_tables()[2], "ROM2/FTABLE2.DAT");
+        // A changed table changes it.
+        let mut v = std::fs::read(min.0.join("ROM9/VTABLE9.DAT")).unwrap();
+        v[0] ^= 1;
+        std::fs::write(min.0.join("ROM9/VTABLE9.DAT"), v).unwrap();
+        assert_ne!(install_digest(&min.0, &p).unwrap(), first);
     }
 
     #[test]

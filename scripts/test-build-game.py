@@ -336,6 +336,20 @@ class Install(unittest.TestCase):
         self.check()
         self.assertNotEqual(self.ctx.install, first)
 
+    def test_the_tools_install_digest_must_agree(self):
+        row = 'compat\\tinstall\\tROM\\tok\\t102961 slots; minimum 102961'
+        self.tool('check_install', f'print("{row}")\n')
+        self.check()
+        ours = self.ctx.install
+        self.tool('check_install', f'print("{row}"); print("install-digest\\t{ours}")\n')
+        printed = self.check()
+        self.assertEqual(self.ctx.install, ours)
+        self.assertNotIn('install-digest', printed)
+        self.tool('check_install', f'print("{row}"); print("install-digest\\t{"0" * 64}")\n')
+        with self.assertRaises(SystemExit) as stop, contextlib.redirect_stdout(io.StringIO()):
+            bg.check_install(self.ctx)
+        self.assertIn('disagree', str(stop.exception))
+
     def test_a_skipped_rig_leaves_its_registries_and_is_reported(self):
         me = bg.STEPS['world:rigs']
         skipped = bg.STEPS['world:rigs'].outputs[0]

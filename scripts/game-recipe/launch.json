@@ -1,5 +1,5 @@
 {
- "about": "How a built game starts. scripts/build-game.py copies this into the build as launch.json (with the engine's file name for the build's platform) and writes play.sh from it. Arguments and values beginning with {build}/ are paths inside the build; a list value is a path list, joined with the platform's separator (':' or ';'). saves_env names the variable that receives the saves folder.",
+ "about": "How a built game starts. scripts/build-game.py copies this into the build as launch.json (with the engine's file name for the build's platform) and writes play.sh from it. Arguments and values beginning with {build}/ are paths inside the build; a list value is a path list, joined with the platform's separator (':' or ';'). saves_env names the variable that receives the saves folder. save_check is the engine's arguments for checking a copy of the player's saves against the build (the launcher runs it, with saves_env naming the copy, before switching to a build made from a patched install).",
  "format": 1,
  "engine": "engine",
  "saves_env": "FFXI_SAVE_DIR",
@@ -83,5 +83,10 @@
    "--check-event-inputs",
    "--avatars", "{build}/avatars/avatars.registry"
   ]
- }
+ },
+ "save_check": [
+  "--check-saves", "{build}/world.areas",
+  "--connections", "{build}/rank-ten.connections",
+  "--avatars", "{build}/avatars/avatars.registry"
+ ]
 }

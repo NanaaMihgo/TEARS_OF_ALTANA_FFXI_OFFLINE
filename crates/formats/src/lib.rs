@@ -56,6 +56,7 @@ pub mod rom;
 pub mod scroll;
 pub mod sewave;
 pub mod sewave_atrac3;
+pub mod sha256;
 pub mod skeleton;
 pub mod skinned;
 pub mod spell_catalog;

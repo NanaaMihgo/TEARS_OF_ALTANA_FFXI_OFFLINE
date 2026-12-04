@@ -97,6 +97,7 @@ again), or when the pet would take its area past the actor bound.
 | `--check-catalog`, `--check-areas`, `--check-content CATALOG` | Check a catalog and its caches without a window |
 | `--verify-*` | Automated play routes that capture frames into a new output folder and report PASS or FAIL |
 | `--check-bundle BUNDLE` | Validate a bundle without a display |
+| `--check-saves CATALOG` | With `FFXI_SAVE_DIR` naming a COPY of a saves folder (it may change it): select and Continue every character on the roster headless, connected as the play front end connects (`--connections`, `--avatars`, `FFXI_CAMPAIGN`); one `PASS save NAME` or `FAIL save NAME: why` line each, exit 1 if any failed. The launcher runs it before switching builds after a client update |
 
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging
@@ -148,7 +149,11 @@ out on another install can still fail them (treating those failures as
 warnings is not done yet).
 
 Each step's record keeps a digest of the install (its FTABLE/VTABLE files and
-its profile), so a patched install bakes every step again. A record from a
+its profile), so a patched install bakes every step again. `.build/build.json`
+keeps it too (`install`). `check_install` prints the same digest
+(`install-digest\t<hex>`, from `formats::client_profile::install_digest`) and
+the builder stops if the two differ; the launcher uses that function to
+notice a client update ([LAUNCHER.md](LAUNCHER.md)). A record from a
 build made before the digest existed is taken as made from the current
 install (nothing rebakes) and keeps the digest from then on.
 

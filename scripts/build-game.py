@@ -759,7 +759,9 @@ INSTALL_TABLES = ['FTABLE.DAT', 'VTABLE.DAT'] + [
 def install_digest(ctx, install_rows):
     """What the steps' records keep of the install: its file tables' bytes
     and its profile (slot counts, area-name rows). A patched install changes
-    it, and every step bakes again."""
+    it, and every step bakes again. check_install prints the same digest
+    (formats::client_profile::install_digest, which the launcher also uses
+    to notice a client update); check_install below insists they agree."""
     h = hashlib.sha256()
     for rel in INSTALL_TABLES:
         path = ctx.data / rel
@@ -776,7 +778,7 @@ def check_install(ctx):
     print('checking the install...', flush=True)
     run = ctx.capture([ctx.tool('check_install'), ctx.data])
     for line in (run.stdout + run.stderr).splitlines():
-        if not line.startswith('compat\t'):
+        if not line.startswith(('compat\t', 'install-digest\t')):
             print(f'  {line}', flush=True)
     if run.returncode != 0:
         raise SystemExit('this install cannot be built from (see the line above). Nothing was built.')
@@ -794,6 +796,10 @@ def check_install(ctx):
               'was made against; their areas bake only if their own checks pass '
               '(.build/compat.tsv lists them)', flush=True)
     ctx.install = install_digest(ctx, install)
+    tool = [l.split('\t')[1].strip() for l in run.stdout.splitlines() if l.startswith('install-digest\t')]
+    if tool and tool[0] != ctx.install:
+        raise SystemExit(f'check_install reports install digest {tool[0]}, the builder computed '
+                         f'{ctx.install}: the two definitions disagree (a bug; nothing was built)')
 
 
 # --------------------------------------------------------------------------
@@ -863,6 +869,7 @@ def main():
             'source_commit': git('rev-parse', 'HEAD').strip() or None,
             'source_clean': git('status', '--porcelain') == '',
             'steps': sorted(steps),
+            'install': ctx.install,
         }, indent=1) + '\n', **TEXT)
     if args.only:
         print('done (partial build: --only); run without --only to finish and check the game')

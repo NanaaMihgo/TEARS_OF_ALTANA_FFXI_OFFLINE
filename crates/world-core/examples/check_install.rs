@@ -14,11 +14,13 @@
 //! Then a report, never a refusal: one `compat` line per table pair, the
 //! area-name table and each known zone file
 //! (`compat\t<feature>\t<key>\t<status>\t<detail>`, collected by the builder
-//! into DIR/.build/compat.tsv). A zone file whose fingerprint differs from
+//! into DIR/.build/compat.tsv), and an `install-digest\t<hex>` line
+//! (`formats::client_profile::install_digest`, the digest the builder's
+//! step records keep and the launcher compares). A zone file whose fingerprint differs from
 //! the engine's is `degraded`: whether its areas still bake is decided when
 //! they bake (`Definition::validate_scene`, `landscapes::validate`). A
 //! summary line ends the output; the exit status is 0.
-use formats::client_profile::{compat_line, ClientProfile, CompatStatus};
+use formats::client_profile::{compat_line, install_digest, ClientProfile, CompatStatus};
 use std::path::Path;
 use world_core::{area::fingerprint, landscapes::VERIFIED};
 
@@ -41,13 +43,15 @@ fn main() {
         }
     };
     let later = profile.later_than_minimum();
-    for (key, detail) in profile.report() {
-        let status = if later {
-            CompatStatus::Resolved
-        } else {
-            CompatStatus::Ok
-        };
-        println!("{}", compat_line("install", &key, status, &detail));
+    for line in profile.install_lines() {
+        println!("{line}");
+    }
+    match install_digest(root, &profile) {
+        Ok(digest) => println!("install-digest\t{digest}"),
+        Err(e) => {
+            println!("TOO OLD the install's tables could not be read ({e}).");
+            std::process::exit(1);
+        }
     }
     let reflection = fingerprint(b"FFXI engine world: upward Y reflection v1");
     let (mut matched, mut differ, mut missing) = (0usize, 0usize, 0usize);
