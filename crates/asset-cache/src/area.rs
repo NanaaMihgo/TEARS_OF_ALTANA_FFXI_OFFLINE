@@ -2173,11 +2173,16 @@ mod town_vendor_owned_tests {
         // and Excaliace; Red versus Blue's 18 and its nine allies; Troll
         // Fugitives' 15 and Wamoura Farm Raid's 17 (Lebros Cavern),
         // Extermination's 20 and Golden Salvage's eight fish and twelve
-        // chests (Ilrusi Atoll), each at its own rune place.
+        // chests (Ilrusi Atoll), each at its own rune place; the eight
+        // missions whose start the table's rule chooses: Sagelord
+        // Elimination's 15, Marids in the Mist's 23, The Susanoo Shuffle's
+        // Orochi, Better Than One's Black Shuck, Shooting Down the Baron's 6,
+        // Stop the Bloodshed's 38, The Price is Right's King Goldemar and
+        // Bellerophon's Bliss's 2.
         assert_eq!(
             (mobs, markers, helpers, companions),
             (
-                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20,
+                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20 + 87,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9
@@ -2290,6 +2295,136 @@ mod town_vendor_owned_tests {
         }
         // Seagull Grounded: two rooms of each of three pairs and two forks.
         assert_eq!(walked, 16);
+    }
+
+    /// The Assault missions whose start no source holds, by the rule of
+    /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
+    const CHOSEN_STARTS: [u8; 8] = [13, 18, 20, 30, 34, 36, 40, 50];
+
+    /// The rule that chooses an unscripted mission's start on the owned
+    /// collision of `zone` (under the scene's rule), checked against the
+    /// table: the mission's own `entrance` row if the floor walked from it
+    /// (`world_core::navigation::Reach`: a 2 m grid, each step taken by the
+    /// walking physics) reaches every target; else the area's `entrance`
+    /// nearest the targets' middle whose floor reaches every target; else,
+    /// when none does, the cell of the floor walked from the first target
+    /// whose walked distance is nearest 40 m (ties: least x, then z). The
+    /// Rune of Release stands at the start. Every target is then reached
+    /// from the start. Returns early without FFXI_DATA_DIR.
+    fn unscripted_starts(zone: u16) {
+        use glam::Vec3Swizzles;
+        use world_core::assault as asl;
+        use world_core::navigation::Reach;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let dat = std::fs::read(formats::ftable::FileTables::path_for(
+            root,
+            &tables
+                .resolve(formats::ftable::zone_slot(u32::from(zone)))
+                .unwrap(),
+        ))
+        .unwrap();
+        let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == zone)
+            .unwrap()
+            .scene;
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        )
+        .for_scene(scene);
+        let feet = |at: glam::Vec3, above: f32| {
+            world
+                .ground(glam::Vec2::new(at.x, at.z), at.y + above)
+                .map(|g| glam::Vec3::new(at.x, g.height, at.z))
+        };
+        let mut checked = 0;
+        for m in asl::tables()
+            .missions
+            .iter()
+            .filter(|m| m.zone == zone && CHOSEN_STARTS.contains(&m.id))
+        {
+            let targets: Vec<glam::Vec3> = m
+                .mobs
+                .iter()
+                .filter(|o| o.role.counts())
+                .map(|o| {
+                    let at = glam::Vec3::new(o.at[0], -o.at[1], o.at[2]);
+                    feet(at, 3.).unwrap()
+                })
+                .collect();
+            let middle = targets.iter().sum::<glam::Vec3>() / targets.len() as f32;
+            let mut entrances: Vec<_> = asl::tables()
+                .entrances
+                .iter()
+                .filter(|e| e.zone == zone)
+                .filter_map(|e| Some((e.mission, feet(e.at.position, 2.5)?)))
+                .collect();
+            entrances.sort_by(|a, b| {
+                (a.0 != m.id)
+                    .cmp(&(b.0 != m.id))
+                    .then(a.1.distance(middle).total_cmp(&b.1.distance(middle)))
+            });
+            let reaches = |from: glam::Vec3| {
+                let r = Reach::until(&world, from, &targets, 3000., 400_000);
+                targets.iter().all(|t| r.distance_to(*t).is_some())
+            };
+            let chosen = entrances
+                .iter()
+                .map(|e| e.1)
+                .find(|at| reaches(*at))
+                .unwrap_or_else(|| {
+                    let r = Reach::from(&world, targets[0], 60., 100_000);
+                    r.cells()
+                        .min_by(|a, b| {
+                            (a.1 - 40.)
+                                .abs()
+                                .total_cmp(&(b.1 - 40.).abs())
+                                .then(a.0.x.total_cmp(&b.0.x))
+                                .then(a.0.z.total_cmp(&b.0.z))
+                        })
+                        .unwrap()
+                        .0
+                });
+            let start = m.start.position;
+            assert!(
+                start.xz().distance(chosen.xz()) < 0.01 && (start.y - chosen.y).abs() < 2.5,
+                "mission {} starts at {start}, the rule's {chosen}",
+                m.id
+            );
+            assert!(m.rune_at.distance(start) < 0.01, "mission {} rune", m.id);
+            assert!(reaches(feet(start, 2.5).unwrap()), "mission {}", m.id);
+            checked += 1;
+        }
+        assert!(checked > 0);
+    }
+
+    #[test]
+    fn assault_training_grounds_unscripted_starts_reach_their_targets() {
+        unscripted_starts(world_core::landscapes::MAMOOL_JA_TRAINING_GROUNDS);
+    }
+
+    #[test]
+    fn assault_lebros_cavern_unscripted_starts_reach_their_targets() {
+        unscripted_starts(world_core::landscapes::LEBROS_CAVERN);
+    }
+
+    #[test]
+    fn assault_periqia_unscripted_starts_reach_their_targets() {
+        unscripted_starts(world_core::landscapes::PERIQIA);
+    }
+
+    #[test]
+    fn assault_ilrusi_atoll_unscripted_starts_reach_their_targets() {
+        unscripted_starts(world_core::landscapes::ILRUSI_ATOLL);
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the

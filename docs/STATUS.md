@@ -1577,10 +1577,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     targets defeated, or, for a mission with a helper, when the helper
     takes the temporary item it asks for, or, for a mission with an escort,
     when the escort reaches its goal (below), or, for a mission of chests,
-    when the chest drawn for the run is opened. Fifteen are carried: six of
-    Leujaoam's (at Leujaoam Sanctum), three of Lebros Cavern's, the Mamool
-    Ja Training Grounds' second, three of Ilrusi Atoll's, and Periqia's
-    Requiem and Seagull Grounded:
+    when the chest drawn for the run is opened. Twenty-three are carried:
+    six of Leujaoam's (at Leujaoam Sanctum), four of Lebros Cavern's, four
+    of the Mamool Ja Training Grounds', four of Ilrusi Atoll's and five of
+    Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -1842,7 +1842,52 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     events: `event_run` plays them, the shop answers with LandSandBoat's
     option (`2 | row << 14`); the mission pick reaches the client's level
     check only (the runner's character is level 1).
-  - **Not served, and why.** The other 35 missions: LandSandBoat scripts
+  - **Unscripted kills with a chosen start** (BG-Wiki's facts,
+    LandSandBoat's spawn rows; the starts by a rule on the owned
+    collision): **Sagelord Elimination** (the Training Grounds, rank 3,
+    level 60, 30 minutes, 1,200 points: Sagelord Molaal Ja, his 14 Mamool
+    Ja Trainees as guards), **Marids in the Mist** (rank 8, level 70: all 8
+    Marids, killed, so the wiki's 266 points for killing them; the Mamool Ja
+    Breeders, Mahouts and Farriers as guards), **The Susanoo Shuffle**
+    (rank 10, level 70, 1,500 points: Orochi), **Better Than One** (Lebros
+    Cavern, rank 10, level 70, 1,500 points: Black Shuck), **Shooting Down
+    the Baron** (Periqia, rank 4, level 60, 15 minutes, 1,100 points: the
+    Black Baron, five Periqia Pugils as guards), **Stop the Bloodshed**
+    (rank 6, level 50, 1,000 points: all 35 Augmented Chigoes, three Chigoe
+    Breeders as guards), **The Price is Right** (rank 10, level 70, 1,500
+    points: King Goldemar) and **Bellerophon's Bliss** (Ilrusi Atoll, rank
+    10, level 70, 1,500 points: Khimaira 14X, Martial Maestro Megomak as a
+    guard). Each area's commander, staging point and rune serve them as the
+    others. ENGINE-AUTHORED, the start: no source holds one the engine can
+    use, so a rule picks it from the starts the sources name in the area
+    (LandSandBoat's instance rows, also commented-out ones, and its spawn
+    file's entrance comments; the table's `entrance` rows): the floor
+    walked from a start (`world_core::navigation::Reach`, a 2 m grid whose
+    every step is taken by the walking physics) must reach every target;
+    the mission's own entrance if it does (The Price is Right and
+    Bellerophon's Bliss), else the area's entrance nearest the targets
+    whose floor does (Sagelord Elimination and Marids in the Mist start at
+    Preemptive Strike's start, their own entrances being shut off from
+    their monsters on the owned collision; Shooting Down the Baron and Stop
+    the Bloodshed at Periqia's instance 5600 start), else the floor cell
+    some 40 m walked from the first target (The Susanoo Shuffle and Better
+    Than One, which no named start reaches). The Rune of Release stands at
+    the start and its line names no map square. Owned-data tests
+    (`assault_*_unscripted_starts_reach_their_targets`) recompute the rule
+    on the owned collision and walk from each start to every target.
+    ENGINE-AUTHORED, the fights: Sagelord Molaal Ja is fought to his defeat
+    (his flight and warp at 15 % left out), the Marids are not captured
+    (Zimahd's darts left out), and the monsters the bosses call (the
+    Trainees' lizards, the Marids' Chigoes, the Nocuous Infernos, King
+    Goldemar's five weapons) are left out; the Black Baron stands at his
+    row and does not warp; the wiki's fourth Chigoe Breeder and the
+    Breeders' return are left out; one Augmented Chigoe, whose row is atop
+    a ledge the walk does not reach, stands at the nearest floor the walk
+    reaches, 7 m away; Megomak's dice are left out; the four
+    Trainees on look 1619 and Khimaira 14X (look 1805) are drawn on the Hume
+    stand-in (no hostile owned rig; King Goldemar's look 1839 converts with
+    `monster_models probe` and has its own monster row); no lockbox loot.
+  - **Not served, and why.** The other 27 missions: LandSandBoat scripts
     none of them but Imperial Agent Rescue (below) and holds an instance
     start and entity list for none but it and Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (gates
@@ -1862,18 +1907,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     character) and Desperately Seeking Cephalopods (fishing for an Orobon
     with dropped rods and the fishermen's hints). Imperial Agent Rescue
     (scripted) needs its Dilapidated Gates broken and a pot hatch drawn.
-    Eight look like plain kills on BG-Wiki and have their monsters placed in
-    LandSandBoat's spawn rows (Sagelord Elimination, Marids in the Mist and
-    The Susanoo Shuffle in the Training Grounds, Better Than One in Lebros
-    Cavern, Shooting Down the Baron, Stop the Bloodshed and The Price is
-    Right in Periqia, Bellerophon's Bliss in Ilrusi Atoll), but no source
-    holds their start or rune place, and an instance area's missions start
-    in different parts of the map (Lebros Cavern's three scripted starts
-    lie hundreds of metres apart), so a start borrowed from another
-    mission is not known to reach their monsters; they stay out until
-    that is checked on the owned collision. Their commanders refuse those
-    missions with a battle log line (the tag kept). Nyzul Isle
-    Investigation (mission 51) is its own module, below.
+    The commanders refuse those missions with a battle log line (the tag
+    kept). Nyzul Isle Investigation (mission 51) is its own module, below.
 
   Nyzul Isle Investigation (`world_core::nyzul`; LandSandBoat ships it
   switched off and builds every floor by script: `globals/nyzul.lua`,

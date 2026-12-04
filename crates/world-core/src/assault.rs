@@ -496,6 +496,19 @@ pub struct Tables {
     pub staging: Vec<Staging>,
     pub missions: Vec<Mission>,
     pub shop: Vec<Ware>,
+    /// The instance areas' starts the sources name (`entrance` rows), the
+    /// places an unscripted mission's start is chosen from.
+    pub entrances: Vec<Entrance>,
+}
+
+/// A start in an instance area that a source names: an instance row's or
+/// a spawn file comment's (LandSandBoat), of `mission` (0: not an Assault
+/// mission's).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Entrance {
+    pub zone: u16,
+    pub mission: u8,
+    pub at: Point,
 }
 
 fn owned(s: &str, zone: u16, line: &str) -> Result<u32, String> {
@@ -513,6 +526,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         staging: Vec::new(),
         missions: Vec::new(),
         shop: Vec::new(),
+        entrances: Vec::new(),
     };
     for line in text
         .lines()
@@ -814,6 +828,18 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 }
                 t.shop.push(ware);
             }
+            ["entrance", z, m, x, y, w, r] => {
+                let zone = wide(z)?;
+                let mission = small(m)?;
+                if mission > MISSIONS {
+                    return Err(format!("assault entrance: {line}"));
+                }
+                t.entrances.push(Entrance {
+                    zone,
+                    mission,
+                    at: server_point(zone, float(x)?, float(y)?, float(w)?, small(r)?),
+                });
+            }
             _ => return Err(format!("assault row: {line}")),
         }
     }
@@ -861,7 +887,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || !mimic
             || (m.helper.is_none() && !m.veins.is_empty())
             || m.mobs.is_empty()
-            || m.mobs.len() > 32
+            || m.mobs.len() > 64
             || m.allies.len() > 16
             || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
@@ -1384,7 +1410,7 @@ pub struct Run {
     /// The mission's number.
     pub mission: u8,
     /// Defeated monsters (bit `n`: the mission's `n`th).
-    defeated: u32,
+    defeated: u64,
     /// Ticks spent.
     spent: u32,
     /// Ticks spent fallen.
@@ -1399,9 +1425,9 @@ pub struct Run {
     pub found: bool,
     /// A mimic mission: the chests examined (bit `n`: the mission's `n`th
     /// monster); `vein` is then the drawn chest's place among its chests.
-    opened: u32,
+    opened: u64,
     /// The woken chests not yet set on the character (bits as `opened`).
-    rousing: u32,
+    rousing: u64,
 }
 
 impl Run {
@@ -1449,7 +1475,7 @@ impl Run {
         !self.failed
             && self
                 .index(id)
-                .is_some_and(|i| self.defeated & (1 << i) == 0)
+                .is_some_and(|i| self.defeated & (1u64 << i) == 0)
             && self
                 .definition()
                 .and_then(|m| {
@@ -1460,7 +1486,7 @@ impl Run {
                 })
                 .is_none_or(|(i, o)| match o.role {
                     Role::Ambush => self.found,
-                    Role::Mimic => self.opened & (1 << i) != 0,
+                    Role::Mimic => self.opened & (1u64 << i) != 0,
                     _ => true,
                 })
     }
@@ -1471,7 +1497,7 @@ impl Run {
             m.mobs
                 .iter()
                 .position(|o| o.id == id && o.role == Role::Mimic)
-                .is_some_and(|i| self.opened & (1 << i) == 0)
+                .is_some_and(|i| self.opened & (1u64 << i) == 0)
         })
     }
     /// A mimic mission's chest `id` examined: `Some(true)` when it is the
@@ -1494,8 +1520,8 @@ impl Run {
         if drawn {
             self.done = true;
         } else {
-            self.opened |= 1 << i;
-            self.rousing |= 1 << i;
+            self.opened |= 1u64 << i;
+            self.rousing |= 1u64 << i;
         }
         Some(drawn)
     }
@@ -1507,8 +1533,8 @@ impl Run {
         };
         let mut out = Vec::new();
         for (i, o) in m.mobs.iter().enumerate() {
-            if self.rousing & (1 << i) != 0 && present(o.id) {
-                self.rousing &= !(1 << i);
+            if self.rousing & (1u64 << i) != 0 && present(o.id) {
+                self.rousing &= !(1u64 << i);
                 out.push(o.id);
             }
         }
@@ -1519,7 +1545,7 @@ impl Run {
         if !self.calls(id) {
             return None;
         }
-        self.defeated |= 1 << self.index(id)?;
+        self.defeated |= 1u64 << self.index(id)?;
         let progress = self.progress();
         let met = !self.done
             && self
@@ -1566,7 +1592,7 @@ impl Run {
             m.mobs
                 .iter()
                 .enumerate()
-                .filter(|(i, o)| o.role.counts() && self.defeated & (1 << i) != 0)
+                .filter(|(i, o)| o.role.counts() && self.defeated & (1u64 << i) != 0)
                 .count() as u32
         })
     }
@@ -1658,10 +1684,17 @@ mod tests {
         // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
         // Periqia's Requiem are carried, then Orichalcum Survey, Seagull
         // Grounded, Red versus Blue, Troll Fugitives, Wamoura Farm Raid,
-        // Extermination and Golden Salvage (after, so the others keep their
-        // ways' indices).
+        // Extermination and Golden Salvage, then the eight unscripted
+        // missions whose start is chosen by the table's rule (after, so the
+        // others keep their ways' indices).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
-        assert_eq!(ids, [1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41]);
+        assert_eq!(
+            ids,
+            [
+                1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
+                50
+            ]
+        );
         let m = mission(1).unwrap();
         assert_eq!(
             (m.zone, m.level, m.rank, m.minutes, m.points, m.progress),
@@ -1685,6 +1718,23 @@ mod tests {
         assert_eq!(shape(27), (7, 70, 1166, 15, 17, 0));
         assert_eq!(shape(43), (3, 70, 1100, 20, 20, 0));
         assert_eq!(shape(41), (1, 60, 1100, 0, 20, 8));
+        assert_eq!(shape(13), (3, 60, 1200, 1, 15, 14));
+        assert_eq!(shape(18), (8, 70, 266, 8, 23, 15));
+        assert_eq!(shape(20), (10, 70, 1500, 1, 1, 0));
+        assert_eq!(shape(30), (10, 70, 1500, 1, 1, 0));
+        assert_eq!(shape(34), (4, 60, 1100, 1, 6, 5));
+        assert_eq!(shape(36), (6, 50, 1000, 35, 38, 3));
+        assert_eq!(shape(40), (10, 70, 1500, 1, 1, 0));
+        assert_eq!(shape(50), (10, 70, 1500, 1, 2, 1));
+        // Shooting Down the Baron runs 15 minutes; the rule's missions'
+        // runes stand at their starts and name no square.
+        assert_eq!(mission(34).unwrap().minutes, 15);
+        for id in [13, 18, 20, 30, 34, 36, 40, 50] {
+            let m = mission(id).unwrap();
+            assert_eq!((m.rune_at, m.square()), (m.start.position, None));
+        }
+        // The sources' starts of the four instance areas.
+        assert_eq!(t.entrances.len(), 19);
         let golden = mission(41).unwrap();
         assert_eq!(
             golden.mobs.iter().filter(|o| o.role == Role::Mimic).count(),
@@ -1737,7 +1787,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 30);
+        assert_eq!(arrivals().count(), 46);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -1757,9 +1807,30 @@ mod tests {
         .contains(&r)));
         assert_eq!(
             spawns().count(),
-            15 + 20 + 26 + 1 + 22 + 20 + 4 + 18 + 8 + 17 + 18 + 15 + 17 + 20 + 20
+            15 + 20
+                + 26
+                + 1
+                + 22
+                + 20
+                + 4
+                + 18
+                + 8
+                + 17
+                + 18
+                + 15
+                + 17
+                + 20
+                + 20
+                + 15
+                + 23
+                + 1
+                + 1
+                + 6
+                + 38
+                + 1
+                + 2
         );
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 6);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 12);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);

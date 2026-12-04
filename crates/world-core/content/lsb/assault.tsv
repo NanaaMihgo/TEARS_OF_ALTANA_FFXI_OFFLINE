@@ -36,7 +36,8 @@
 #     and its rune place),
 #   sql/instance_list.sql (the time limit and start of instances 6900,
 #     6300, 6601, 5501, 5602, 5601, 6302, 5502 and 5500, and the start in
-#     the commented-out row of 6306, Wamoura Farm Raid),
+#     the commented-out row of 6306, Wamoura Farm Raid; the starts of
+#     instances 6600, 6301 and 5600 as `entrance` rows),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql (the
 #     Leujaoam Worms', Conies', ninjas', Kusa's, Kudagitsune's and Count
 #     Dracula's, and Lebros Cavern's Brittle Rocks', Qiqirns' and Volcanic
@@ -48,7 +49,16 @@
 #     seventeen), and its entrance, a comment of that file; Troll
 #     Fugitives' Broken Troll Soldiers, Wamoura Farm Raid's Ranch
 #     Wamouracampa, Extermination's Carrion monsters, Golden Salvage's
-#     Percipient Fish and Cursed Chests), sql/npc_list.sql
+#     Percipient Fish and Cursed Chests; Sagelord Elimination's Sagelord
+#     Molaal Ja and Mamool Ja Trainees, Marids in the Mist's Marids and
+#     Mamool Ja Breeders, Mahouts and Farriers, The Susanoo Shuffle's
+#     Orochi, Better Than One's Black Shuck, Shooting Down the Baron's Black
+#     Baron and Periqia Pugils, Stop the Bloodshed's Chigoe Breeders and
+#     Augmented Chigoes, The Price is Right's King Goldemar, Bellerophon's
+#     Bliss's Khimaira 14X and Martial Maestro Megomak; and the entrances
+#     its comments name: Preemptive Strike's, Sagelord Elimination's,
+#     Marids in the Mist's, Saving Private Ryaaf's, The Price is Right's,
+#     Deserter's and Bellerophon's Bliss's, as `entrance` rows), sql/npc_list.sql
 #     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
 #   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
 #     and Mulwahah of the instance),
@@ -84,7 +94,15 @@
 #   https://www.bg-wiki.com/ffxi/Troll_Fugitives,
 #   https://www.bg-wiki.com/ffxi/Wamoura_Farm_Raid,
 #   https://www.bg-wiki.com/ffxi/Extermination,
-#   https://www.bg-wiki.com/ffxi/Golden_Salvage
+#   https://www.bg-wiki.com/ffxi/Golden_Salvage,
+#   https://www.bg-wiki.com/ffxi/Sagelord_Elimination,
+#   https://www.bg-wiki.com/ffxi/Marids_in_the_Mist,
+#   https://www.bg-wiki.com/ffxi/The_Susanoo_Shuffle,
+#   https://www.bg-wiki.com/ffxi/Better_Than_One,
+#   https://www.bg-wiki.com/ffxi/Shooting_Down_the_Baron,
+#   https://www.bg-wiki.com/ffxi/Stop_the_Bloodshed,
+#   https://www.bg-wiki.com/ffxi/The_Price_is_Right,
+#   https://www.bg-wiki.com/ffxi/Bellerophon%27s_Bliss
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -115,7 +133,18 @@
 # Wamoura Farm Raid's Sergeant Major, 7, level 70, 30 minutes, 1,166
 # points; Extermination's Superior Private, 3, level 70, 30 minutes, 1,100
 # points; Golden Salvage's Private Second Class, 1, level 60, 30 minutes,
-# 1,100 points).
+# 1,100 points; Sagelord Elimination's Superior Private, 3, level 60, 30
+# minutes, 1,200 points: Sagelord Molaal Ja defeated; Marids in the Mist's
+# Chief Sergeant, 8, level 70, 30 minutes: all 8 Marids, 266 points for
+# killing them (1,333 for capturing them); The Susanoo Shuffle's First
+# Lieutenant, 10, level 70, 30 minutes, 1,500 points: Orochi; Better Than
+# One's First Lieutenant, 10, level 70, 30 minutes, 1,500 points: Black
+# Shuck; Shooting Down the Baron's Lance Corporal, 4, level 60, 15 minutes,
+# 1,100 points: the Black Baron; Stop the Bloodshed's Sergeant, 6, level 50,
+# 30 minutes, 1,000 points: 35 Augmented Chigoes; The Price is Right's
+# First Lieutenant, 10, level 70, 30 minutes, 1,500 points: King Goldemar;
+# Bellerophon's Bliss's First Lieutenant, 10, level 70, 30 minutes, 1,500
+# points: Khimaira 14X).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -181,6 +210,42 @@
 # squares are not used: Ilrusi Atoll's two give 8, 8 for rune places some
 # 140 m apart, and Lebros Cavern's go with a message that names no
 # square); no lockbox loot.
+# Eight unscripted missions whose start no source holds for the engine
+# (Sagelord Elimination, Marids in the Mist, The Susanoo Shuffle,
+# Better Than One, Shooting Down the Baron, Stop the Bloodshed, The Price is
+# Right, Bellerophon's Bliss) start by a rule on the owned collision
+# (asset-cache's assault_*_unscripted_starts_reach_their_targets tests
+# check it): the floor walked from a start (world_core::navigation::Reach:
+# a 2 m grid, each step taken by the walking physics) must reach every
+# target; the start is the mission's own `entrance` row if its floor does
+# (The Price is Right, Bellerophon's Bliss), else the area's `entrance`
+# nearest the targets' middle whose floor does (Sagelord Elimination and
+# Marids in the Mist: Preemptive Strike's instance start, their own
+# entrances being shut off from their monsters on the owned collision;
+# Shooting Down the Baron and Stop the Bloodshed: instance 5600's), else,
+# when none does, the cell of the floor walked from the first target whose
+# walked distance is nearest 40 m, facing the first target (The Susanoo
+# Shuffle, Better Than One).
+# Their Rune of Release stands at the start; its unlock line names no map
+# square (the wiki's squares are not used). Sagelord Molaal Ja is fought
+# to his defeat (the wiki's warp at 15 % and his fleeing left out); his
+# Trainees' lizards (rows at 1,1,1) are left out. Marids in the Mist: the
+# Marids are killed, not captured (Zimahd's Thunderguard Darts left out),
+# so the wiki's points for killing them; the Chigoes they call are left
+# out. Better Than One: the Nocuous Infernos Black Shuck calls (rows at
+# 0,0,0) are left out. Shooting Down the Baron: the Black Baron stands at
+# his row (the wiki's random place and warping left out). Stop the
+# Bloodshed: three Chigoe Breeders (the wiki's four), guards that do not
+# return; Augmented Chigoe 17006716, whose row (-351.623, -19.565,
+# -146.644) is atop a ledge the walk does not reach, stands at the nearest
+# floor cell the walk from the start reaches (-351, -15.835, -153), 7 m
+# away. The Price is Right: the weapons King Goldemar calls (Bloody
+# Daggers, Demonic Rod, Living Staves, Cursed Axe, Magic Shields) are left
+# out. Bellerophon's Bliss: Martial Maestro Megomak is a guard, his dice
+# left out. Their bosses (the targets above other than the Marids and
+# Chigoes) are notorious monsters; no lockbox loot. The entrance comment of
+# Desperately Seeking Cephalopods (-20.621 7.59 250 .441) is malformed and
+# left out.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -223,6 +288,8 @@
 #        role: lead (its fall fails the mission; one per mission) or soldier
 #   loot  mission  group  item  weight     (item 0: nothing)
 #   shop  area  slot  item  price
+#   entrance  zone  mission  x  y  z  rot   a start a source names (mission
+#        0: not an Assault mission's, Periqia's instance 5600)
 rytaal	0103209b	268	270
 area	0	Leujaoam Sanctum	1	10	762	1866	0103209e	273
 area	1	Mamool Ja Training Grounds	11	20	763	1867	0103209f	274
@@ -805,3 +872,117 @@ mob	41	01037011	Cursed Chest	330.000	-3.000	-34.000	73	75	960	mimic
 mob	41	01037012	Cursed Chest	472.000	-7.000	228.000	73	75	960	mimic
 mob	41	01037013	Cursed Chest	221.000	-1.000	-32.000	73	75	960	mimic
 mob	41	01037014	Cursed Chest	546.000	-7.000	161.000	73	75	960	mimic
+mission	13	1	Sagelord Elimination	66	60	3	30	-60.350	-5.000	27.670	46	1200	1	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+mob	13	01042026	Sagelord Molaal Ja	-427.700	-3.561	319.423	82	84	1627	boss
+mob	13	01042027	Mamool Ja Trainee	-370.000	-4.532	104.272	77	78	1619	guard
+mob	13	01042028	Mamool Ja Trainee	-349.500	-5.278	105.569	77	78	1609	guard
+mob	13	0104202a	Mamool Ja Trainee	-442.100	-3.469	209.067	77	78	1609	guard
+mob	13	0104202b	Mamool Ja Trainee	-456.800	-3.694	200.261	77	78	1607	guard
+mob	13	0104202d	Mamool Ja Trainee	-442.800	-3.795	359.123	77	78	1619	guard
+mob	13	0104202e	Mamool Ja Trainee	-410.600	-3.573	318.649	77	78	1607	guard
+mob	13	0104202f	Mamool Ja Trainee	-403.700	-3.694	313.347	77	78	1607	guard
+mob	13	01042030	Mamool Ja Trainee	-476.900	-3.698	294.115	77	78	1619	guard
+mob	13	01042031	Mamool Ja Trainee	-483.900	-3.548	313.670	77	78	1607	guard
+mob	13	01042032	Mamool Ja Trainee	-361.900	-3.378	240.764	77	78	1609	guard
+mob	13	01042033	Mamool Ja Trainee	-362.100	-3.579	297.851	77	78	1607	guard
+mob	13	01042035	Mamool Ja Trainee	-384.500	-8.100	89.814	77	78	1619	guard
+mob	13	01042036	Mamool Ja Trainee	-469.400	-11.420	220.632	77	78	1609	guard
+mob	13	01042038	Mamool Ja Trainee	-462.400	-10.810	174.072	77	78	1609	guard
+mission	18	1	Marids in the Mist	66	70	8	30	-60.350	-5.000	27.670	46	266	8	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+mob	18	010420a6	Marid	324.846	14.341	192.452	80	80	1738	target
+mob	18	010420a7	Marid	319.154	14.341	230.226	80	80	1738	target
+mob	18	010420a8	Marid	288.598	8.530	325.039	80	80	1738	target
+mob	18	010420a9	Marid	275.553	8.411	334.909	80	80	1738	target
+mob	18	010420aa	Marid	195.476	2.240	368.211	80	80	1738	target
+mob	18	010420ab	Marid	203.449	2.373	354.648	80	80	1738	target
+mob	18	010420ac	Marid	160.559	2.250	238.300	80	80	1738	target
+mob	18	010420ad	Marid	189.017	2.440	245.285	80	80	1738	target
+mob	18	010420b1	Mamool Ja Breeder	379.572	5.614	175.449	76	78	1607	guard
+mob	18	010420b2	Mamool Ja Mahout	343.465	6.501	227.289	76	78	1607	guard
+mob	18	010420b3	Mamool Ja Farrier	313.260	14.333	201.042	76	78	1627	guard
+mob	18	010420b4	Mamool Ja Mahout	323.359	14.367	226.097	76	78	1607	guard
+mob	18	010420b5	Mamool Ja Breeder	320.782	14.244	235.830	76	78	1607	guard
+mob	18	010420b6	Mamool Ja Farrier	340.898	-0.231	302.435	76	78	1627	guard
+mob	18	010420b7	Mamool Ja Mahout	344.101	-0.191	333.935	76	78	1607	guard
+mob	18	010420b8	Mamool Ja Breeder	299.937	-0.383	383.783	76	78	1607	guard
+mob	18	010420b9	Mamool Ja Farrier	255.964	-0.382	379.487	76	78	1627	guard
+mob	18	010420ba	Mamool Ja Breeder	223.873	-6.265	376.182	76	78	1607	guard
+mob	18	010420bb	Mamool Ja Mahout	183.646	-6.226	296.848	76	78	1607	guard
+mob	18	010420bc	Mamool Ja Farrier	198.076	2.274	336.269	76	78	1627	guard
+mob	18	010420bd	Mamool Ja Breeder	140.518	-6.312	216.229	76	78	1607	guard
+mob	18	010420be	Mamool Ja Mahout	185.265	-5.414	217.188	76	78	1607	guard
+mob	18	010420bf	Mamool Ja Farrier	188.791	2.395	242.423	76	78	1627	guard
+mission	20	1	The Susanoo Shuffle	66	70	10	30	-474.000	2.369	-62.000	240	1500	1	01042101	-474.000	2.369	-62.000	52	-186.000	-10.000	-802.000	80	-	-
+mob	20	010420fe	Orochi	-440.000	2.499	-48.000	80	82	1796	boss
+mission	30	2	Better Than One	63	70	10	30	510.000	-0.572	-379.000	100	1500	1	0103f0d7	510.000	-0.572	-379.000	61	681.950	-24.000	369.936	40	-	-
+mob	30	0103f0ce	Black Shuck	480.000	-0.500	-403.000	80	82	1793	boss
+mission	34	3	Shooting Down the Baron	56	60	4	15	127.000	-15.000	-303.000	0	1100	1	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
+mob	34	01038042	Black Baron	-248.371	-3.731	12.415	75	78	1726	boss
+mob	34	01038043	Periqia Pugil	-260.561	-6.817	-90.708	75	77	348	guard
+mob	34	01038044	Periqia Pugil	-215.292	-7.277	-92.459	75	77	348	guard
+mob	34	01038045	Periqia Pugil	-265.506	-8.186	-77.072	75	77	348	guard
+mob	34	01038046	Periqia Pugil	-217.759	-6.226	-24.161	75	77	348	guard
+mob	34	01038047	Periqia Pugil	-259.016	-5.087	9.619	75	77	348	guard
+mission	36	3	Stop the Bloodshed	56	50	6	30	127.000	-15.000	-303.000	0	1000	35	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
+mob	36	01038057	Chigoe Breeder	-228.208	-4.976	-12.615	78	79	1654	guard
+mob	36	01038058	Chigoe Breeder	-256.127	-7.571	18.686	78	79	1654	guard
+mob	36	01038059	Chigoe Breeder	-218.849	-8.526	-109.360	78	79	1654	guard
+mob	36	0103805a	Augmented Chigoe	-128.546	-16.479	64.309	50	50	1747	target
+mob	36	0103805b	Augmented Chigoe	-129.369	-16.063	71.737	50	50	1747	target
+mob	36	0103805c	Augmented Chigoe	-132.681	-15.846	-65.781	50	50	1747	target
+mob	36	0103805d	Augmented Chigoe	-142.793	-15.804	-61.389	50	50	1747	target
+mob	36	0103805e	Augmented Chigoe	-139.826	-15.761	-140.167	50	50	1747	target
+mob	36	0103805f	Augmented Chigoe	-134.999	-15.822	-140.428	50	50	1747	target
+mob	36	01038060	Augmented Chigoe	-341.600	-15.805	-132.953	50	50	1747	target
+mob	36	01038061	Augmented Chigoe	-334.122	-16.086	-129.748	50	50	1747	target
+mob	36	01038062	Augmented Chigoe	-336.140	-15.764	54.631	50	50	1747	target
+mob	36	01038063	Augmented Chigoe	-340.278	-15.723	63.228	50	50	1747	target
+mob	36	01038064	Augmented Chigoe	-146.186	-15.862	-56.502	50	50	1747	target
+mob	36	01038065	Augmented Chigoe	-347.477	-15.872	-130.561	50	50	1747	target
+mob	36	01038066	Augmented Chigoe	-344.007	-15.783	-131.518	50	50	1747	target
+mob	36	01038067	Augmented Chigoe	-340.204	-15.768	60.693	50	50	1747	target
+mob	36	01038068	Augmented Chigoe	-139.168	-15.789	-63.475	50	50	1747	target
+mob	36	01038069	Augmented Chigoe	-133.249	-15.815	-135.986	50	50	1747	target
+mob	36	0103806a	Augmented Chigoe	-137.336	-15.831	-58.285	50	50	1747	target
+mob	36	0103806b	Augmented Chigoe	-134.904	-16.569	-65.963	50	50	1747	target
+mob	36	0103806c	Augmented Chigoe	-343.417	-15.436	61.838	50	50	1747	target
+mob	36	0103806d	Augmented Chigoe	-148.117	-15.821	-62.849	50	50	1747	target
+mob	36	0103806e	Augmented Chigoe	-350.577	-16.036	12.746	50	50	1747	target
+mob	36	0103806f	Augmented Chigoe	-182.307	-16.180	-48.529	50	50	1747	target
+mob	36	01038070	Augmented Chigoe	-176.098	-16.465	-58.110	50	50	1747	target
+mob	36	01038071	Augmented Chigoe	-340.059	-16.342	-101.209	50	50	1747	target
+mob	36	01038072	Augmented Chigoe	-345.686	-16.180	-90.627	50	50	1747	target
+mob	36	01038073	Augmented Chigoe	-341.711	-16.084	19.521	50	50	1747	target
+mob	36	01038074	Augmented Chigoe	-140.078	-16.151	17.857	50	50	1747	target
+mob	36	01038075	Augmented Chigoe	-338.043	-16.492	14.267	50	50	1747	target
+mob	36	01038076	Augmented Chigoe	-184.623	-16.227	-131.506	50	50	1747	target
+mob	36	01038077	Augmented Chigoe	-137.168	-16.278	12.312	50	50	1747	target
+mob	36	01038078	Augmented Chigoe	-265.630	-8.866	20.279	50	50	1747	target
+mob	36	01038079	Augmented Chigoe	-347.977	-16.230	-153.537	50	50	1747	target
+mob	36	0103807a	Augmented Chigoe	-265.888	-9.024	20.311	50	50	1747	target
+mob	36	0103807b	Augmented Chigoe	-244.385	-4.500	-69.328	50	50	1747	target
+mob	36	0103807c	Augmented Chigoe	-351.000	-15.835	-153.000	50	50	1747	target
+mission	40	3	The Price is Right	56	70	10	30	380.000	0.300	144.000	64	1500	1	010380da	380.000	0.300	144.000	79	-252.715	-7.666	-30.640	128	-	-
+mob	40	010380d1	King Goldemar	356.000	-2.193	76.000	80	82	1839	boss
+mission	50	4	Bellerophon's Bliss	55	70	10	30	-464.000	0.300	-540.000	0	1500	1	0103709f	-464.000	0.300	-540.000	54	26.000	-7.000	606.000	222	-	-
+mob	50	0103709b	Khimaira 14X	-395.000	-1.878	-560.000	80	82	1805	boss
+mob	50	0103709c	Martial Maestro Megomak	-393.730	-2.499	-553.414	78	80	691	guard
+entrance	66	11	-20.000	2.276	-405.000	63
+entrance	66	12	-60.350	-5.000	27.670	46
+entrance	66	12	-75.000	-3.299	20.000	0
+entrance	66	13	-300.000	-3.299	115.000	64
+entrance	66	18	339.000	14.199	98.000	192
+entrance	63	21	124.999	-39.309	19.999	0
+entrance	63	22	-333.000	-9.921	-259.999	255
+entrance	63	23	-459.912	-9.860	342.319	0
+entrance	63	27	540.977	-39.976	220.919	128
+entrance	56	0	127.000	-15.000	-303.000	0
+entrance	56	31	-350.000	-15.245	380.000	0
+entrance	56	32	-470.000	-9.964	-325.000	190
+entrance	56	33	20.000	-15.643	548.000	64
+entrance	56	40	380.000	0.300	144.000	64
+entrance	55	41	386.000	-12.000	17.000	46
+entrance	55	42	155.000	-7.000	-175.000	47
+entrance	55	43	298.099	-3.943	135.234	149
+entrance	55	48	153.250	-7.000	-585.750	224
+entrance	55	50	-464.000	0.300	-540.000	0

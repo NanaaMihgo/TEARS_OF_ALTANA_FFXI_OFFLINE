@@ -606,6 +606,80 @@ fn extermination_is_played() {
     play_mission(43);
 }
 
+/// Sagelord Elimination (the Training Grounds, rank 3): Sagelord Molaal
+/// Ja; his 14 Mamool Ja Trainees stand as guards. Isdebaaq gives the
+/// orders, Daswil the armband; the start is the table rule's (Preemptive
+/// Strike's), the rune stands there.
+#[test]
+fn sagelord_elimination_is_played() {
+    let m = asl::mission(13).unwrap();
+    assert_eq!(m.start, asl::mission(12).unwrap().start);
+    assert_eq!(m.rune_at, m.start.position);
+    play_mission(13);
+}
+
+/// Marids in the Mist (the Training Grounds, rank 8): all 8 Marids
+/// defeated (BG-Wiki's points for killing them, 266); the Mamool Ja
+/// Breeders, Mahouts and Farriers stand as guards.
+#[test]
+fn marids_in_the_mist_is_played() {
+    let m = asl::mission(18).unwrap();
+    assert!(m
+        .mobs
+        .iter()
+        .filter(|o| o.role.counts())
+        .all(|o| o.name == "Marid"));
+    play_mission(18);
+}
+
+/// The Susanoo Shuffle (the Training Grounds, rank 10): Orochi.
+#[test]
+fn the_susanoo_shuffle_is_played() {
+    assert_eq!(asl::mission(20).unwrap().mobs[0].name, "Orochi");
+    play_mission(20);
+}
+
+/// Better Than One (Lebros Cavern, rank 10): Black Shuck.
+#[test]
+fn better_than_one_is_played() {
+    assert_eq!(asl::mission(30).unwrap().mobs[0].name, "Black Shuck");
+    play_mission(30);
+}
+
+/// Shooting Down the Baron (Periqia, rank 4, 15 minutes): the Black Baron;
+/// five Periqia Pugils stand as guards.
+#[test]
+fn shooting_down_the_baron_is_played() {
+    let m = asl::mission(34).unwrap();
+    assert_eq!(m.limit(), 15 * 60 * 60);
+    play_mission(34);
+}
+
+/// Stop the Bloodshed (Periqia, rank 6): all 35 Augmented Chigoes; the
+/// three Chigoe Breeders stand as guards.
+#[test]
+fn stop_the_bloodshed_is_played() {
+    let m = asl::mission(36).unwrap();
+    assert_eq!(m.progress, 35);
+    play_mission(36);
+}
+
+/// The Price is Right (Periqia, rank 10): King Goldemar, from the
+/// entrance LandSandBoat's spawn file names.
+#[test]
+fn the_price_is_right_is_played() {
+    assert_eq!(asl::mission(40).unwrap().mobs[0].name, "King Goldemar");
+    play_mission(40);
+}
+
+/// Bellerophon's Bliss (Ilrusi Atoll, rank 10): Khimaira 14X; Martial
+/// Maestro Megomak stands as a guard.
+#[test]
+fn bellerophons_bliss_is_played() {
+    assert_eq!(asl::mission(50).unwrap().mobs[0].name, "Khimaira 14X");
+    play_mission(50);
+}
+
 /// Golden Salvage (Ilrusi Atoll, rank 1): the closed Cursed Chests stand as
 /// objects and the Percipient Fish as guards; a chest that is not the drawn
 /// one wakes (its object leaves, the monster stands, its fall counts for

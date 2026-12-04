@@ -402,6 +402,138 @@ impl Graph {
     }
 }
 
+/// The floor a walker reaches from a spot: the cells of a 2 m grid laid
+/// from it, each grounded on the collision floor near the level of the
+/// cell it is reached from (cells over one another are kept apart by
+/// height), each step checked with the walking physics, with the walked
+/// distance to each ([`Reach::distance_to`]). Built by [`Reach::from`].
+pub struct Reach {
+    nodes: Vec<(Vec3, f32)>,
+    cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
+    origin: Vec2,
+}
+
+impl Reach {
+    /// Fills the floor from `from` (feet on the floor) out to `limit`
+    /// metres walked, or `budget` cells, whichever comes first.
+    pub fn from(world: &CollisionWorld, from: Vec3, limit: f32, budget: usize) -> Self {
+        Self::until(world, from, &[], limit, budget)
+    }
+
+    /// As [`Reach::from`], stopping early once every one of `goals` is
+    /// reached ([`Reach::distance_to`]; checked every 256 cells taken),
+    /// when there are any.
+    pub fn until(
+        world: &CollisionWorld,
+        from: Vec3,
+        goals: &[Vec3],
+        limit: f32,
+        budget: usize,
+    ) -> Self {
+        let mut reach = Self {
+            nodes: vec![(from, 0.)],
+            cells: std::collections::HashMap::from([((0, 0), vec![0])]),
+            origin: from.xz(),
+        };
+        let mut open = BinaryHeap::from([Reverse((0f32.to_bits(), (0i32, 0i32), 0usize))]);
+        let mut popped = 0usize;
+        while let Some(Reverse((bits, k, i))) = open.pop() {
+            let cost = f32::from_bits(bits);
+            let here = reach.nodes[i].0;
+            if cost > reach.nodes[i].1 || reach.nodes.len() >= budget {
+                continue;
+            }
+            popped += 1;
+            if !goals.is_empty()
+                && popped.is_multiple_of(256)
+                && goals.iter().all(|g| reach.distance_to(*g).is_some())
+            {
+                break;
+            }
+            for (dx, dz) in [
+                (1, 0),
+                (-1, 0),
+                (0, 1),
+                (0, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 1),
+                (-1, -1),
+            ] {
+                let n = (k.0 + dx, k.1 + dz);
+                let xz = reach.origin + Vec2::new(n.0 as f32, n.1 as f32) * CELL;
+                let Some(ground) = world.ground(xz, here.y + 1.6) else {
+                    continue;
+                };
+                let at = Vec3::new(xz.x, ground.height, xz.y);
+                let candidate = cost + here.distance(at);
+                if candidate > limit {
+                    continue;
+                }
+                let known = reach.cells.get(&n).and_then(|v| {
+                    v.iter()
+                        .copied()
+                        .find(|&j| (reach.nodes[j].0.y - at.y).abs() < 1.)
+                });
+                if known.is_some_and(|j| reach.nodes[j].1 <= candidate) {
+                    continue;
+                }
+                if !world.can_stand(at, 0.3)
+                    || !walkable_with_clearance(world, here, at, &[], 0.5, None)
+                {
+                    continue;
+                }
+                let j = match known {
+                    Some(j) => {
+                        reach.nodes[j] = (at, candidate);
+                        j
+                    }
+                    None => {
+                        reach.nodes.push((at, candidate));
+                        let j = reach.nodes.len() - 1;
+                        reach.cells.entry(n).or_default().push(j);
+                        j
+                    }
+                };
+                open.push(Reverse((candidate.to_bits(), n, j)));
+            }
+        }
+        reach
+    }
+
+    /// Each cell reached (its feet) with its walked distance, in the order
+    /// reached.
+    pub fn cells(&self) -> impl Iterator<Item = (Vec3, f32)> + '_ {
+        self.nodes.iter().copied()
+    }
+
+    /// The cells reached.
+    pub fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// Never empty: the spot it was filled from is its first cell.
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
+    /// The walked distance to `to`: the least, over the cells reached
+    /// within 3 m across and 3 m up or down of it, of the cell's distance
+    /// and the straight way on from it (a monster there is within reach).
+    pub fn distance_to(&self, to: Vec3) -> Option<f32> {
+        let d = (to.xz() - self.origin) / CELL;
+        let (x, z) = (d.x.round() as i32, d.y.round() as i32);
+        (x - 1..=x + 1)
+            .flat_map(|i| (z - 1..=z + 1).map(move |j| (i, j)))
+            .filter_map(|k| self.cells.get(&k))
+            .flatten()
+            .map(|&i| self.nodes[i])
+            .filter(|(p, _)| p.xz().distance(to.xz()) <= CELL * 1.5 && (p.y - to.y).abs() <= 3.)
+            .map(|(p, c)| c + p.distance(to))
+            .min_by(f32::total_cmp)
+    }
+}
+
 #[cfg(test)]
 fn walkable(world: &CollisionWorld, from: Vec3, to: Vec3, bodies: &[BodyObstacle]) -> bool {
     walkable_with_clearance(world, from, to, bodies, 0.5, None)
@@ -456,6 +588,41 @@ fn walkable_with_clearance(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The floor walked from a spot: across its own floor, measured by the
+    /// walk; not across a gap with no floor, nor over a wall; stopped early
+    /// once the goals are reached.
+    #[test]
+    fn reach_fills_the_floor_a_walker_takes() {
+        let quad = |x0: f32, z0: f32, x1: f32, z1: f32, y: f32| {
+            [
+                [[x0, y, z0], [x0, y, z1], [x1, y, z1]],
+                [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
+            ]
+        };
+        // Two floors 4 m apart, a third beyond a wall 3 m high.
+        let mut triangles: Vec<[[f32; 3]; 3]> = Vec::new();
+        triangles.extend(quad(0., 0., 100., 20., 0.));
+        triangles.extend(quad(104., 0., 124., 20., 0.));
+        triangles.extend(quad(0., 20., 100., 40., 0.));
+        triangles.push([[0., 0., 20.], [0., 3., 20.], [100., 3., 20.]]);
+        triangles.push([[0., 0., 20.], [100., 3., 20.], [100., 0., 20.]]);
+        let world = CollisionWorld::new(triangles);
+        let from = Vec3::new(2., 0., 2.);
+        let reach = Reach::from(&world, from, 1000., 10_000);
+        assert!(!reach.is_empty() && reach.len() > 300);
+        let across = reach.distance_to(Vec3::new(18., 0., 2.)).unwrap();
+        assert!((16. ..17.).contains(&across), "{across}");
+        assert!(reach.distance_to(Vec3::new(110., 0., 10.)).is_none());
+        assert!(reach.distance_to(Vec3::new(10., 0., 30.)).is_none());
+        // Stopped early: the goal reached, not the whole floor.
+        let goal = Vec3::new(6., 0., 2.);
+        let early = Reach::until(&world, from, &[goal], 1000., 10_000);
+        assert!(early.distance_to(goal).is_some());
+        assert!(early.len() < reach.len());
+        assert!(early.cells().all(|(p, d)| d >= 0. && p.y == 0.));
+    }
+
     #[test]
     fn saintly_navigation_detours_when_walk_physics_would_cross_the_floor_band() {
         use crate::battle_group::room;
