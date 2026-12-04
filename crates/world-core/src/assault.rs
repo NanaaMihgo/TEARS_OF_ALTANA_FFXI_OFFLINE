@@ -313,6 +313,35 @@ pub struct Hatch {
 /// `Mamool_Ja_Warder.lua`: a gate within 10 of the user).
 pub const GATE_REACH: f32 = 10.;
 
+/// ENGINE-AUTHORED: the side and height (metres) of the closed doorway a
+/// standing gate makes. In the game the gate stands in a door of the
+/// zone that opens when the gate breaks (LandSandBoat's
+/// `Dilapidated_Gate.lua` opens its door); the engine closes a square box
+/// this wide about the gate's place instead, wider than the doorway
+/// whichever way it faces.
+pub const GATE_SIDE: f32 = 6.;
+pub const GATE_HEIGHT: f32 = 4.;
+
+impl Gate {
+    /// The closed doorway of this gate while it stands, a field door of
+    /// the session (`crate::field_doors::Door`; never saved): a
+    /// [`GATE_SIDE`] square box [`GATE_HEIGHT`] tall standing on `feet`,
+    /// the gate's place on the floor. Bodies meet it as they meet a closed
+    /// door.
+    pub fn doorway(&self, feet: Vec3) -> crate::field_doors::Door {
+        crate::field_doors::Door {
+            id: self.id,
+            name: self.name.into(),
+            tag: *b"gate",
+            centre: feet + Vec3::Y * (GATE_HEIGHT * 0.5),
+            extent: Vec3::new(GATE_SIDE, GATE_HEIGHT, GATE_SIDE),
+            yaw: 0.,
+            locked: true,
+            opens: Vec::new(),
+        }
+    }
+}
+
 /// A mission's helper, who hands over a temporary tool and takes the item
 /// it finds (Orichalcum Survey's Mulwahah): handing the item over meets the
 /// objective.

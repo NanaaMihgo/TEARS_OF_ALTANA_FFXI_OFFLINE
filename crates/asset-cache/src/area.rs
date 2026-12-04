@@ -2455,13 +2455,16 @@ mod town_vendor_owned_tests {
     }
 
     /// Imperial Agent Rescue on the Training Grounds' owned collision
-    /// (under the scene's rule), why the table holds it back: the floor
-    /// walked from its start (LandSandBoat's instance row) comes near none
-    /// of its gates and hatches, and the floor walked from its rune comes
-    /// within reach (3.5 m) of every gate but of none of the pot hatches
-    /// beyond them. Returns early without FFXI_DATA_DIR.
+    /// (under the scene's rule, riser landing rule 2), its gates' doorways
+    /// closed as in play (`assault::Gate::doorway`, on the floor under each
+    /// gate as the authority stands it): the floor walked from its start
+    /// (LandSandBoat's instance row) and from its rune comes within 7 m of
+    /// every gate (3 m inside a gate-striking move's reach, so a Warder
+    /// drawn there can strike it), and within 3.5 m of no pot hatch; with one gate
+    /// broken (its doorway open), the walk from the start reaches the hatch
+    /// behind it and no other. Returns early without FFXI_DATA_DIR.
     #[test]
-    fn assault_imperial_agent_rescue_hatches_lie_beyond_the_walk() {
+    fn assault_imperial_agent_rescue_gates_open_the_way_to_the_hatches() {
         use glam::Vec3Swizzles;
         use world_core::assault as asl;
         use world_core::navigation::Reach;
@@ -2469,7 +2472,7 @@ mod town_vendor_owned_tests {
             return;
         };
         let m = asl::mission(11).unwrap();
-        assert!(m.held);
+        assert!(!m.held);
         let root = std::path::Path::new(&root);
         let tables = formats::ftable::FileTables::open(root).unwrap();
         let dat = std::fs::read(formats::ftable::FileTables::path_for(
@@ -2493,6 +2496,7 @@ mod town_vendor_owned_tests {
                 .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
         )
         .for_scene(scene);
+        assert!(world.sloped_landings());
         let feet = |at: glam::Vec3| {
             world
                 .ground(glam::Vec2::new(at.x, at.z), at.y + 2.5)
@@ -2500,20 +2504,56 @@ mod town_vendor_owned_tests {
                 .unwrap()
         };
         let engine = |a: [f32; 3]| glam::Vec3::new(a[0], -a[1], a[2]);
-        let near = |r: &Reach, at: glam::Vec3| {
+        let near = |r: &Reach, at: glam::Vec3, within: f32| {
             r.cells()
-                .any(|(c, _)| c.xz().distance(at.xz()) <= 3.5 && (c.y - at.y).abs() <= 3.)
+                .any(|(c, _)| c.xz().distance(at.xz()) <= within && (c.y - at.y).abs() <= 3.)
+        };
+        // Each gate's doorway, on the floor its object stands on (the
+        // authority's: the floor within 3 m under 2 m above its place).
+        let doorways: Vec<world_core::field_doors::Door> = m
+            .gates
+            .iter()
+            .map(|g| {
+                let at = engine(g.at);
+                let floor = world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                    .filter(|f| (f.height - at.y).abs() <= 3.)
+                    .unwrap();
+                g.doorway(glam::Vec3::new(at.x, floor.height, at.z))
+            })
+            .collect();
+        let bodies = |open: Option<u32>| -> Vec<world_core::collision::BodyObstacle> {
+            doorways
+                .iter()
+                .filter(|d| Some(d.id) != open)
+                .flat_map(world_core::field_doors::Door::obstacles)
+                .collect()
         };
         let gates: Vec<glam::Vec3> = m.gates.iter().map(|g| engine(g.at)).collect();
         let hatches: Vec<glam::Vec3> = m.hatches.iter().map(|h| engine(h.at)).collect();
-        let from_start = Reach::from(&world, feet(m.start.position), 800., 400_000);
-        assert!(gates
-            .iter()
-            .chain(&hatches)
-            .all(|at| !near(&from_start, *at)));
-        let from_rune = Reach::from(&world, feet(m.rune_at), 800., 400_000);
-        assert!(gates.iter().all(|at| near(&from_rune, *at)));
-        assert!(hatches.iter().all(|at| !near(&from_rune, *at)));
+        let start = feet(m.start.position);
+        let standing = bodies(None);
+        for from in [start, feet(m.rune_at)] {
+            let r = Reach::around(&world, from, &standing, &[], 1500., 400_000);
+            for g in &gates {
+                assert!(near(&r, *g, asl::GATE_REACH - 3.), "from {from}: gate {g}");
+            }
+            for h in &hatches {
+                assert!(!near(&r, *h, 3.5), "from {from}: hatch {h}");
+            }
+        }
+        for gate in &m.gates {
+            let r = Reach::around(&world, start, &bodies(Some(gate.id)), &[], 1500., 400_000);
+            for (h, at) in m.hatches.iter().zip(&hatches) {
+                assert_eq!(
+                    near(&r, *at, 3.5),
+                    h.gate == gate.id,
+                    "gate {:#010x} broken: hatch {:#010x}",
+                    gate.id,
+                    h.id
+                );
+            }
+        }
     }
 
     #[test]

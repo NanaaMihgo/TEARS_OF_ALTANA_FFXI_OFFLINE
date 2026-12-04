@@ -1871,12 +1871,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     file's entrance comments; the table's `entrance` rows): the floor
     walked from a start (`world_core::navigation::Reach`, a 2 m grid whose
     every step is taken by the walking physics) must reach every target;
-    the mission's own entrance if it does (The Price is Right and
-    Bellerophon's Bliss), else the area's entrance nearest the targets
-    whose floor does (Sagelord Elimination and Marids in the Mist start at
-    Preemptive Strike's start, their own entrances being shut off from
-    their monsters on the owned collision; Shooting Down the Baron and Stop
-    the Bloodshed at Periqia's instance 5600 start), else the floor cell
+    the mission's own entrance if it does (Sagelord Elimination, Marids in
+    the Mist, The Price is Right and Bellerophon's Bliss; the first two
+    started at Preemptive Strike's start until the Training Grounds took
+    riser landing rule 2, which lets the walk through the area's doorway
+    sills), else the area's entrance nearest the targets whose floor does
+    (Shooting Down the Baron and Stop the Bloodshed at Periqia's instance
+    5600 start), else the floor cell
     some 40 m walked from the first target (The Susanoo Shuffle and Better
     Than One, which no named start reaches). The Rune of Release stands at
     the start and its line names no map square. Owned-data tests
@@ -1911,32 +1912,54 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Trainees on look 1619 and Khimaira 14X (look 1805) are drawn on the Hume
     stand-in (no hostile owned rig; King Goldemar's look 1839 converts with
     `monster_models probe` and has its own monster row); no lockbox loot.
-  - **Imperial Agent Rescue: described, held back** (the Training Grounds,
-    rank 1, level 60, 30 minutes, 1,100 points; BG-Wiki's facts,
-    LandSandBoat's `imperial_agent_rescue.lua`, its gate, Warder and pot
-    hatch scripts as a behaviour reference and its spawn, NPC and instance
-    rows as data). The table holds the whole mission and the engine runs
-    it (an authority test plays it on a flat test floor): eleven Mamool Ja
-    Warders stand as guards (the three beastmasters call their lizards);
-    three Dilapidated Gates and three Pot Hatches stand as objects; a
-    Warder's Firespit, Axe Throw or Stave Toss used within 10 m of a
-    standing gate strikes the gate instead of its target one time in two
-    (LandSandBoat's chance), four Firespits or one throw breaking it; a
-    hatch opens once the gate before it is broken, and the one drawn per
-    run holds the agent Brujeel, which meets the objective and unlocks the
-    rune (J-8). It is not offered: Isdebaaq refuses it as a mission not
-    carried, because on the owned collision the engine's walk from
-    LandSandBoat's instance start reaches none of the gates, and from the
-    rune it reaches the gates but none of the hatches beyond them (the
-    owned-data test `assault_imperial_agent_rescue_hatches_lie_beyond_the_walk`
-    checks both); serving it needs the doorways behind the gates opened
-    when a gate breaks. ENGINE-AUTHORED, as carried: the gates are
-    objects the character cannot strike (the wiki's way: the Mamool Ja
-    are made to break them) and the Warder's facing check is left out;
-    the Warders, whose LandSandBoat templates exist only per job, use the
-    first one's moves (Mamool Ja Warder bst's list); Brujeel's appearance,
-    lines and warp are a battle log line; the lizards are called as their
-    Warders fight, not 5 seconds after they spawn; no lockbox loot.
+  - **Imperial Agent Rescue** (the Training Grounds, rank 1, level 60,
+    30 minutes, 1,100 points; BG-Wiki's facts, LandSandBoat's
+    `imperial_agent_rescue.lua`, its gate, Warder and pot hatch scripts as
+    a behaviour reference and its spawn, NPC and instance rows as data):
+    Isdebaaq gives the orders, Daswil the armband, and the seal carries the
+    character to LandSandBoat's instance start. Eleven Mamool Ja Warders
+    stand as guards (the three beastmasters call their lizards); three
+    Dilapidated Gates and three Pot Hatches stand as objects; each
+    standing gate closes its doorway to the character, companions and
+    monsters, as a closed field door does; a Warder's Firespit, Axe Throw
+    or Stave Toss used within 10 m of a standing gate strikes the gate
+    instead of its target one time in two (LandSandBoat's chance), four
+    Firespits or one throw breaking it, which opens its doorway; a hatch
+    opens once the gate before it is broken, and the one drawn per run
+    holds the agent Brujeel, which meets the objective and unlocks the rune
+    (J-8). The owned-data test
+    `assault_imperial_agent_rescue_gates_open_the_way_to_the_hatches` walks
+    the owned collision with the doorways as in play: from the start and
+    from the rune the walk comes within 5 m of every gate and near no
+    hatch, and with one gate broken it reaches the hatch behind that gate
+    and no other. The Training Grounds' collision takes riser landing
+    rule 2 (`collision::SLOPED_LANDING_SCENES`): every doorway in the area
+    has a sill whose far face's lower edge sits about 1.4 cm under the
+    sloping floor before it, which rule 1 does not take for a step, so
+    before this every doorway stopped the character (and the walk from
+    this mission's start ended at its first doorway). The owned-data
+    authority test `imperial_agent_rescue_is_played_on_the_owned_collision`
+    plays it on the owned collision with the authority's own movement:
+    from the start to the drawn hatch's gate, stopped by its doorway, the
+    gate broken by a Warder's Axe Throw, through to the hatch (the agent
+    found) and back to the rune, which carries the character out. One
+    Warder's row lies on a slope that does not bear its body, which made
+    every monster of the mission fail to join on the owned collision; an
+    Assault monster whose row does not bear it now stands at the nearest
+    spot that does (ENGINE-AUTHORED, as the instance battles' monsters;
+    a row that bears it is kept). ENGINE-AUTHORED, as
+    carried: a standing gate's doorway is a 6 m square box 4 m tall about
+    the gate (`assault::Gate::doorway`; in the game the gate stands in a
+    door of the zone that its breaking opens, and the engine does not bind
+    the area's doors); the area's other doors, closed in LandSandBoat's
+    rows, are not closed in the engine; the gates are objects the
+    character cannot strike (the wiki's way: the Mamool Ja are made to
+    break them) and the Warder's facing check is left out; the Warders,
+    whose LandSandBoat templates exist only per job, use the first one's
+    moves (Mamool Ja Warder bst's list); Brujeel's appearance, lines and
+    warp are a battle log line; the lizards are called as their Warders
+    fight, not 5 seconds after they spawn; no lockbox loot. Not yet played
+    in the viewer.
   - **Fight rules and pets** (`world_core::fight_rules`, shared with
     Limbus's sectors; `world_core::monster_pets`). An Assault mission's
     `fight` rows time a monster's rule as a Limbus sector's do (as it
@@ -1952,8 +1975,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
     only per job (the Mamool Ja Trainees and Warders) takes the TP moves
     of the first of them by name.
-  - **Not served, and why.** The other 27 missions (Imperial Agent Rescue,
-    above, among them): LandSandBoat scripts none of the others and holds
+  - **Not served, and why.** The other 26 missions: LandSandBoat scripts
+    none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing
     NPC teams, finding hidden NPCs among

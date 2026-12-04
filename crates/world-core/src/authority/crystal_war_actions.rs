@@ -273,8 +273,11 @@ impl Authority {
             // re842: an instance battle's monster on uneven owned floor
             // stands at the nearest spot that bears its body
             // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on
-            // another's.
+            // another's; so does an Assault mission's (a row on a slope,
+            // as Imperial Agent Rescue's Warder in the Training Grounds'
+            // hub; a row that bears it stays where it is).
             if crate::instance_battles::Kind::of(s.id).is_some()
+                || matches!(s.caller, crate::quest_spawns::Caller::Assault(_))
                 || crate::bcnm::of(s.id).is_some()
                 || crate::amk::cardian(s.id).is_some()
                 || crate::acp::Foe::of(s.id).is_some()

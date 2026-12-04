@@ -81,7 +81,18 @@ pub const MAX_STATUS_STRIDE: f32 = 2.;
 /// risers in every bundled zone. (Caedarva Mire's one-way terraces are a
 /// different limit: 0.75 m faces steeper than a walkable slope and taller
 /// than `STEP_HEIGHT`, which neither rule makes steps.)
-pub const SLOPED_LANDING_SCENES: &[u64] = &[crate::landscapes::NASHMAU_SCENE];
+///
+/// The Mamool Ja Training Grounds take rule 2 too: each of its doorways
+/// has a sill, a groove about 0.15 m wide whose far face rises 0.3 m to
+/// the threshold, and that face's lower edge sits about 0.014 m under the
+/// sloping floor before it, so rule 1 never finds its landing and every
+/// doorway stops a walker (the floor walked from LandSandBoat's Imperial
+/// Agent Rescue start ends at its first doorway). Rule 2 keeps every
+/// rule-1 step.
+pub const SLOPED_LANDING_SCENES: &[u64] = &[
+    crate::landscapes::NASHMAU_SCENE,
+    crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
+];
 
 /// Authored, scene-specific allowance for the six raised southeastern gizmo
 /// platforms and the short connecting stair in Outer Horutoto. It does not
@@ -1514,11 +1525,18 @@ mod tests {
     }
     #[test]
     fn landing_rule_two_applies_only_to_its_admitted_scenes() {
-        assert_eq!(SLOPED_LANDING_SCENES, &[crate::landscapes::NASHMAU_SCENE]);
-        let nashmau =
-            CollisionWorld::new(sloped_tread_stair()).for_scene(crate::landscapes::NASHMAU_SCENE);
-        assert!(nashmau.sloped_landings());
-        assert_eq!(nashmau.step_risers().len(), 8);
+        assert_eq!(
+            SLOPED_LANDING_SCENES,
+            &[
+                crate::landscapes::NASHMAU_SCENE,
+                crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE
+            ]
+        );
+        for scene in SLOPED_LANDING_SCENES {
+            let admitted = CollisionWorld::new(sloped_tread_stair()).for_scene(*scene);
+            assert!(admitted.sloped_landings());
+            assert_eq!(admitted.step_risers().len(), 8);
+        }
         for scene in [
             crate::landscapes::CAEDARVA_MIRE_SCENE,
             crate::landscapes::AHT_URHGAN_WHITEGATE_SCENE,

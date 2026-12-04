@@ -250,12 +250,10 @@
 # check it): the floor walked from a start (world_core::navigation::Reach:
 # a 2 m grid, each step taken by the walking physics) must reach every
 # target; the start is the mission's own `entrance` row if its floor does
-# (The Price is Right, Bellerophon's Bliss), else the area's `entrance`
-# nearest the targets' middle whose floor does (Sagelord Elimination and
-# Marids in the Mist: Preemptive Strike's instance start, their own
-# entrances being shut off from their monsters on the owned collision;
-# Shooting Down the Baron and Stop the Bloodshed: instance 5600's), else,
-# when none does, the cell of the floor walked from the first target whose
+# (Sagelord Elimination, Marids in the Mist, The Price is Right,
+# Bellerophon's Bliss), else the area's `entrance` nearest the targets'
+# middle whose floor does (Shooting Down the Baron and Stop the
+# Bloodshed: instance 5600's), else, when none does, the cell of the floor walked from the first target whose
 # walked distance is nearest 40 m, facing the first target (The Susanoo
 # Shuffle, Better Than One).
 # Their Rune of Release stands at the start; its unlock line names no map
@@ -296,13 +294,13 @@
 # Desperately Seeking Cephalopods (-20.621 7.59 250 .441) is malformed and
 # left out.
 # Imperial Agent Rescue: its start is LandSandBoat's instance row (its
-# `entrance`), its rune and square the script's. It is `held`: on the
-# owned collision the floor walked from its start reaches none of the
-# gates and hatches, and the floor walked from its rune comes to the
-# gates but to none of the hatches beyond them (the doorways do not let
-# the engine's walk through; asset-cache's
-# assault_imperial_agent_rescue_hatches_lie_beyond_the_walk test checks
-# it), so the commanders do not offer it. The gates are objects
+# `entrance`), its rune and square the script's. A standing gate closes
+# its doorway (ENGINE-AUTHORED box, world_core::assault::Gate::doorway;
+# in the game the gate stands in a door of the zone that its breaking
+# opens) and its breaking opens it; asset-cache's
+# assault_imperial_agent_rescue_gates_open_the_way_to_the_hatches test
+# walks the owned collision from the start to every gate, and to each
+# hatch once its gate is broken. The gates are objects
 # (LandSandBoat's are hidden-name monsters that do not attack or move),
 # not targets of the character (the wiki's method: the Mamool Ja are made
 # to break them); a Warder's Firespit, Axe Throw or Stave Toss used within
@@ -979,7 +977,7 @@ mob	41	01037011	Cursed Chest	330.000	-3.000	-34.000	73	75	960	mimic
 mob	41	01037012	Cursed Chest	472.000	-7.000	228.000	73	75	960	mimic
 mob	41	01037013	Cursed Chest	221.000	-1.000	-32.000	73	75	960	mimic
 mob	41	01037014	Cursed Chest	546.000	-7.000	161.000	73	75	960	mimic
-mission	13	1	Sagelord Elimination	66	60	3	30	-60.350	-5.000	27.670	46	1200	1	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+mission	13	1	Sagelord Elimination	66	60	3	30	-300.000	-3.299	115.000	64	1200	1	01042101	-300.000	-3.299	115.000	52	-186.000	-10.000	-802.000	80	-	-
 mob	13	01042026	Sagelord Molaal Ja	-427.700	-3.561	319.423	82	84	1627	boss
 mob	13	01042027	Mamool Ja Trainee	-370.000	-4.532	104.272	77	78	1619	guard
 mob	13	01042028	Mamool Ja Trainee	-349.500	-5.278	105.569	77	78	1609	guard
@@ -1011,7 +1009,7 @@ post	13	01042026	-361.900	-3.378	240.764
 fight	13	01042026	hp60	warp
 fight	13	01042026	hp30	warp
 fight	13	01042026	hp15	leave
-mission	18	1	Marids in the Mist	66	70	8	30	-60.350	-5.000	27.670	46	266	8	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+mission	18	1	Marids in the Mist	66	70	8	30	339.000	14.199	98.000	192	266	8	01042101	339.000	14.199	98.000	52	-186.000	-10.000	-802.000	80	-	-
 mob	18	010420a6	Marid	324.846	14.341	192.452	80	80	1738	target
 mob	18	010420a7	Marid	319.154	14.341	230.226	80	80	1738	target
 mob	18	010420a8	Marid	288.598	8.530	325.039	80	80	1738	target
@@ -1119,7 +1117,6 @@ mission	50	4	Bellerophon's Bliss	55	70	10	30	-464.000	0.300	-540.000	0	1500	1	01
 mob	50	0103709b	Khimaira 14X	-395.000	-1.878	-560.000	80	82	1805	boss
 mob	50	0103709c	Martial Maestro Megomak	-393.730	-2.499	-553.414	78	80	691	guard
 mission	11	1	Imperial Agent Rescue	66	60	1	30	-20.000	2.276	-405.000	63	1100	0	01042101	220.000	1.465	-504.999	52	-186.000	-10.000	-802.000	80	9	8
-held	11
 mob	11	01042001	Mamool Ja Warder	-52.529	11.454	-481.784	77	78	1634	guard
 mob	11	01042002	Mamool Ja Warder	-56.889	11.425	-478.689	77	78	1609	guard
 mob	11	01042004	Mamool Ja Warder	-73.562	11.445	-476.531	77	78	1634	guard

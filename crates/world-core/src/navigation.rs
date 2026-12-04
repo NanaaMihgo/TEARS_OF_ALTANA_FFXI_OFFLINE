@@ -430,6 +430,19 @@ impl Reach {
         limit: f32,
         budget: usize,
     ) -> Self {
+        Self::around(world, from, &[], goals, limit, budget)
+    }
+
+    /// As [`Reach::until`], each step also meeting `bodies` as the walking
+    /// physics meets them (a closed doorway's obstacles).
+    pub fn around(
+        world: &CollisionWorld,
+        from: Vec3,
+        bodies: &[BodyObstacle],
+        goals: &[Vec3],
+        limit: f32,
+        budget: usize,
+    ) -> Self {
         let mut reach = Self {
             nodes: vec![(from, 0.)],
             cells: std::collections::HashMap::from([((0, 0), vec![0])]),
@@ -479,7 +492,8 @@ impl Reach {
                     continue;
                 }
                 if !world.can_stand(at, 0.3)
-                    || !walkable_with_clearance(world, here, at, &[], 0.5, None)
+                    || bodies.iter().any(|b| b.blocks(at))
+                    || !walkable_with_clearance(world, here, at, bodies, 0.5, None)
                 {
                     continue;
                 }

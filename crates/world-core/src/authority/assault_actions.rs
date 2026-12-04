@@ -827,6 +827,39 @@ pub(super) fn strike(state: &mut State, user: u32, skill: u16) -> bool {
     true
 }
 
+/// The closed doorways of the gate mission under way in its area
+/// (`asl::Gate::doorway`): one for each gate still standing, on the floor
+/// its object stands on. Session state only: a gate's breaking (the run's)
+/// opens its doorway.
+pub(super) fn gate_doorways(state: &State) -> Vec<crate::field_doors::Door> {
+    let Some(run) = state.assault_run else {
+        return Vec::new();
+    };
+    let Some(m) = run.definition().filter(|m| Some(m.zone) == zone_of(state)) else {
+        return Vec::new();
+    };
+    m.gates
+        .iter()
+        .filter(|g| run.gate_stands(g.id))
+        .filter_map(|g| {
+            let npc = state.npcs.iter().find(|n| n.id == g.id)?;
+            Some(g.doorway(npc.position))
+        })
+        .collect()
+}
+
+/// [`gate_doorways`] near `feet` as body obstacles, as the closed field
+/// doors are (`crate::field_doors::Runtime::obstacles`): a doorway the
+/// body already stands in does not block it.
+pub(super) fn gate_obstacles(state: &State, feet: Vec3) -> Vec<BodyObstacle> {
+    gate_doorways(state)
+        .iter()
+        .filter(|d| d.centre.xz().distance(feet.xz()) < 12.)
+        .filter(|d| !d.touches_body(feet, 0.))
+        .flat_map(crate::field_doors::Door::obstacles)
+        .collect()
+}
+
 /// Monster `id` stops fighting the character, if it fights (as a leash
 /// stops it).
 fn leave_fight(state: &mut State, id: u32) -> bool {

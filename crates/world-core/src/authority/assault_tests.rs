@@ -1544,16 +1544,16 @@ fn joined(h: &mut Authority, m: &asl::Mission) {
     }
 }
 
-/// Imperial Agent Rescue (the Training Grounds, rank 1), held back from
-/// the commanders, played from its orders (as Isdebaaq would give them):
-/// Daswil gives the armband, and the seal carries the character to
-/// LandSandBoat's instance start. The Warders stand (the beastmasters'
-/// lizards join unseen beside them and stand as they fight); the three
-/// Dilapidated Gates and Pot Hatches are objects; a hatch is shut while
-/// its gate stands; a Warder's Axe Throw within reach of a gate strikes
-/// it (one time in two) and breaks it; the drawn hatch behind it holds the
-/// agent, which unlocks the rune (J-8), and the rune pays and carries the
-/// character out.
+/// Imperial Agent Rescue (the Training Grounds, rank 1): Isdebaaq gives
+/// its orders, Daswil gives the armband, and the seal carries the
+/// character to LandSandBoat's instance start. The Warders stand (the
+/// beastmasters' lizards join unseen beside them and stand as they
+/// fight); the three Dilapidated Gates and Pot Hatches are objects; each
+/// standing gate closes its doorway (the character's walk stops at it); a
+/// hatch is shut while its gate stands; a Warder's Axe Throw within reach
+/// of a gate strikes it (one time in two) and breaks it, which opens its
+/// doorway; the drawn hatch behind it holds the agent, which unlocks the
+/// rune (J-8), and the rune pays and carries the character out.
 #[test]
 fn imperial_agent_rescue_is_played() {
     let id = 11;
@@ -1569,9 +1569,8 @@ fn imperial_agent_rescue_is_played() {
         .find(|e| e.mission == id)
         .unwrap();
     assert_eq!(m.start, start.at);
-    // It is held: Isdebaaq refuses it as a mission not carried, the tag
-    // kept (the walk does not reach its hatches on the owned collision).
-    assert!(m.held);
+    // Isdebaaq offers it: the orders for the tag.
+    assert!(!m.held);
     let area = asl::area_of(id).unwrap();
     let mut w = whitegate(m.level);
     sentries(&mut w);
@@ -1579,9 +1578,9 @@ fn imperial_agent_rescue_is_played() {
     assert!(answer(&mut w, 268, 1));
     assert!(assault_actions::talk(w.state.as_mut(), area.commander));
     assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
-    assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
-    assert_eq!(w.state.assault.mission(), 0);
-    assert!(w.state.quest_log.has_key(asl::ID_TAG));
+    assert_eq!(lines(&w).last(), Some(&asl::Event::Orders(area.index)));
+    assert_eq!(w.state.assault.mission(), id);
+    assert!(!w.state.quest_log.has_key(asl::ID_TAG));
     // The Warders' family uses the gate-striking moves.
     let family = crate::monster_skills::table()
         .family_of_variant("Mamool Ja Warder")
@@ -1604,6 +1603,27 @@ fn imperial_agent_rescue_is_played() {
     for hatch in &m.hatches {
         assert!(h.state.npcs.iter().any(|n| n.id == hatch.id));
     }
+    // Each standing gate closes its doorway.
+    assert_eq!(
+        assault_actions::gate_doorways(&h.state)
+            .iter()
+            .map(|d| d.id)
+            .collect::<Vec<_>>(),
+        m.gates.iter().map(|g| g.id).collect::<Vec<_>>()
+    );
+    let gate_feet = |h: &Authority, id: u32| {
+        let g = m.gates.iter().find(|g| g.id == id).unwrap();
+        let at = Vec3::new(g.at[0], -g.at[1], g.at[2]);
+        let floor = h.state.collision.ground(Vec2::new(at.x, at.z), at.y + 2.);
+        Vec3::new(at.x, floor.unwrap().height, at.z)
+    };
+    let blocked = |h: &Authority, id: u32| {
+        let feet = gate_feet(h, id);
+        assault_actions::gate_obstacles(&h.state, feet + Vec3::new(0., 0., 5.))
+            .iter()
+            .any(|b| b.blocks(feet))
+    };
+    assert!(m.gates.iter().all(|g| blocked(&h, g.id)));
     // A beastmaster Warder calls its lizard as it fights.
     let (bst, lizard) = (0x0104_2002, 0x0104_2003);
     engage(&mut h, bst);
@@ -1646,6 +1666,19 @@ fn imperial_agent_rescue_is_played() {
     assert_eq!(lines(&h).last(), Some(&asl::Event::GateBroken(gate.id)));
     assert!(!h.state.assault_run.unwrap().gate_stands(gate.id));
     assert!(!h.state.npcs.iter().any(|n| n.id == gate.id));
+    // Its doorway is open; the others stay closed.
+    let closed: Vec<u32> = assault_actions::gate_doorways(&h.state)
+        .iter()
+        .map(|d| d.id)
+        .collect();
+    assert_eq!(closed.len(), m.gates.len() - 1);
+    assert!(!closed.contains(&gate.id));
+    assert!(!blocked(&h, gate.id));
+    assert!(m
+        .gates
+        .iter()
+        .filter(|g| g.id != gate.id)
+        .all(|g| blocked(&h, g.id)));
     // Another hatch stays shut behind its own gate.
     let other = m.hatches.iter().find(|x| x.gate != gate.id).unwrap();
     assert!(assault_actions::talk(h.state.as_mut(), other.id));
@@ -1868,4 +1901,252 @@ fn black_shuck_and_king_goldemar_call_their_monsters() {
         advance(&mut h);
     }
     assert_eq!(up(&h), 2);
+}
+
+// ---- Imperial Agent Rescue on the owned collision ---------------------------
+
+/// Zone `zone`'s owned collision: its MZB terrain blocks with Y turned up
+/// (as `asset_cache::zone::terrain_mesh` flattens them), none without
+/// FFXI_DATA_DIR.
+fn owned_collision(zone: u16) -> Option<CollisionWorld> {
+    let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+    let tables = formats::ftable::FileTables::open(&root).unwrap();
+    let file = tables
+        .resolve(formats::ftable::zone_slot(u32::from(zone)))
+        .unwrap();
+    let bytes = std::fs::read(formats::ftable::FileTables::path_for(&root, &file)).unwrap();
+    let mut triangles = Vec::new();
+    for record in formats::rom::walk_chunks(&bytes).unwrap() {
+        let at = record.payload_at();
+        let len = record.region().saturating_sub(0x10);
+        let Some(payload) = bytes.get(at..at + len) else {
+            continue;
+        };
+        if record.declared & 0x7f != 28 && !formats::mzb::looks_like_mzb(payload) {
+            continue;
+        }
+        for block in formats::mzb::parse_terrain(payload).unwrap().blocks {
+            for t in &block.triangles {
+                let mut p = t.map(|i| {
+                    let [x, y, z] = block
+                        .vertices
+                        .get(usize::from(i))
+                        .copied()
+                        .unwrap_or([0.; 3]);
+                    [x, -y, z]
+                });
+                if block.mirrored {
+                    p.swap(1, 2);
+                }
+                triangles.push(p);
+            }
+        }
+    }
+    Some(CollisionWorld::new(triangles))
+}
+
+fn send_input(h: &mut Authority, movement: Vec2, yaw: f32) {
+    let bytes = Request {
+        sequence: h.next_sequence(),
+        command: Command::Input { movement, yaw },
+    }
+    .encode()
+    .unwrap();
+    h.receive(&bytes).unwrap();
+}
+
+/// The character walks (the authority's movement, run input) along the
+/// floor walked from its feet (`Reach`, meeting `bodies`) to the cell
+/// nearest `to` within `within` across: the way back through the cells,
+/// each one's nearest neighbour on its walked distance. `false` when the
+/// walk reaches no such cell or the character does not arrive.
+fn walk_to(h: &mut Authority, bodies: &[BodyObstacle], to: Vec3, within: f32) -> bool {
+    (0..4).any(|_| walk_once(h, bodies, to, within))
+}
+
+/// One try of []: the way planned from where the character stands.
+fn walk_once(h: &mut Authority, bodies: &[BodyObstacle], to: Vec3, within: f32) -> bool {
+    use crate::navigation::Reach;
+    let from = h.state.player.position;
+    let r = Reach::around(&h.state.collision, from, bodies, &[to], 1500., 400_000);
+    let cells: Vec<(Vec3, f32)> = r.cells().collect();
+    let Some(goal) = cells
+        .iter()
+        .filter(|(c, _)| c.xz().distance(to.xz()) <= within && (c.y - to.y).abs() <= 3.)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .copied()
+    else {
+        return false;
+    };
+    // A step whose line has standing floor all along it (the walk's grid
+    // takes some steps over a gap or round a corner a walker on the
+    // original rules falls into or catches on).
+    let world = &h.state.collision;
+    let floored = |a: Vec3, b: Vec3, clear: bool| {
+        (0..=20).all(|i| {
+            let p = a.lerp(b, i as f32 / 20.);
+            world.ground(p.xz(), a.y.max(b.y) + 0.6).is_some_and(|g| {
+                g.height >= a.y.min(b.y) - 0.6
+                    && (!clear || world.can_stand(p.with_y(g.height), 0.35))
+            })
+        })
+    };
+    let mut path = vec![goal.0];
+    let mut here = goal;
+    while here.1 > 0. {
+        // A clear step first, else one with floor all along it.
+        let Some(back) = cells
+            .iter()
+            .filter(|(c, d)| {
+                *d < here.1 - 0.01
+                    && c.xz().distance(here.0.xz()) < 2.9
+                    && (c.y - here.0.y).abs() < 1.6
+                    && floored(*c, here.0, false)
+            })
+            .min_by(|a, b| {
+                (!floored(a.0, here.0, true))
+                    .cmp(&!floored(b.0, here.0, true))
+                    .then((a.1 + a.0.distance(here.0)).total_cmp(&(b.1 + b.0.distance(here.0))))
+            })
+            .copied()
+        else {
+            return false;
+        };
+        path.push(back.0);
+        here = back;
+    }
+    path.reverse();
+    for w in path {
+        let mut arrived = false;
+        for _ in 0..240 {
+            let d = w.xz() - h.state.player.position.xz();
+            if d.length() < 0.15 {
+                arrived = true;
+                break;
+            }
+            send_input(h, Vec2::Y, (-d.x).atan2(-d.y));
+            advance(h);
+        }
+        if !arrived {
+            send_input(h, Vec2::ZERO, 0.);
+            return false;
+        }
+    }
+    send_input(h, Vec2::ZERO, 0.);
+    advance(h);
+    true
+}
+
+/// The gate mission's closed doorways as bodies.
+fn doorway_bodies(h: &Authority) -> Vec<BodyObstacle> {
+    assault_actions::gate_doorways(&h.state)
+        .iter()
+        .flat_map(crate::field_doors::Door::obstacles)
+        .collect()
+}
+
+/// Imperial Agent Rescue played on the Training Grounds' owned collision
+/// (riser landing rule 2), the character moved by the authority's own
+/// movement: from LandSandBoat's start it walks to the gate before the
+/// drawn hatch; walking on toward the hatch, the standing gate's doorway
+/// stops it; a Warder's Axe Throw breaks the gate, and the character walks
+/// through the open doorway to the hatch, finds the agent, walks back to
+/// the rune and is carried out. Returns early without FFXI_DATA_DIR.
+#[test]
+fn imperial_agent_rescue_is_played_on_the_owned_collision() {
+    let id = 11;
+    let m = asl::mission(id).unwrap();
+    let Some(world) = owned_collision(m.zone) else {
+        return;
+    };
+    let mut h = inside_on(id, move |zone, at, level| {
+        let g = world.ground(Vec2::new(at.x, at.z), at.y + 2.5).unwrap();
+        host_on(zone, world, Vec3::new(at.x, g.height, at.z), level)
+    });
+    assert!(h.state.collision.sloped_landings());
+    let g = h
+        .state
+        .collision
+        .ground(
+            Vec2::new(m.start.position.x, m.start.position.z),
+            m.start.position.y + 2.5,
+        )
+        .unwrap();
+    h.state.as_mut().player =
+        crate::collision::Player::new(Vec3::new(m.start.position.x, g.height, m.start.position.z));
+    joined(&mut h, m);
+    let engine = |a: [f32; 3]| Vec3::new(a[0], -a[1], a[2]);
+    let run = h.state.assault_run.unwrap();
+    let drawn = &m.hatches[usize::from(run.vein)];
+    let gate = m.gates.iter().find(|g| g.id == drawn.gate).unwrap();
+    let gate_at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == gate.id)
+        .unwrap()
+        .position;
+    let hatch_at = engine(drawn.at);
+    // To the gate (within 7 m: a Warder drawn there can strike it).
+    let bodies = doorway_bodies(&h);
+    assert!(walk_to(&mut h, &bodies, gate_at, asl::GATE_REACH - 3.));
+    let before = h.state.player.position;
+    assert!(before.xz().distance(gate_at.xz()) <= asl::GATE_REACH - 3. + 0.5);
+    // On toward the hatch: the doorway stops the character.
+    let d = hatch_at.xz() - before.xz();
+    send_input(&mut h, Vec2::Y, (-d.x).atan2(-d.y));
+    for _ in 0..8 * 60 {
+        advance(&mut h);
+    }
+    send_input(&mut h, Vec2::ZERO, 0.);
+    advance(&mut h);
+    let held = h.state.player.position;
+    assert!(
+        held.xz().distance(hatch_at.xz()) > 12.,
+        "{held} past the gate at {gate_at}"
+    );
+    // A Warder beside the character throws its axe at the gate.
+    stop_fights(&mut h);
+    let warder = 0x0104_200c;
+    // (On the floor 2 to 4 m from the character, out of its way.)
+    let back = [2f32, 3., 4.]
+        .into_iter()
+        .flat_map(|r| {
+            (0..16).map(move |k| {
+                let a = std::f32::consts::TAU * k as f32 / 16.;
+                held + Vec3::new(a.cos(), 0., a.sin()) * r
+            })
+        })
+        .find_map(|p| {
+            let g = h.state.collision.ground(p.xz(), held.y + 1.)?;
+            let p = p.with_y(g.height);
+            ((g.height - held.y).abs() < 1.
+                && h.state.collision.can_stand(p, 0.4)
+                && p.xz().distance(gate_at.xz()) <= asl::GATE_REACH)
+                .then_some(p)
+        })
+        .unwrap();
+    assert!(h.state.as_mut().area_motion.walk_ready(warder, back, 0.));
+    let mut tries = 0;
+    while !assault_actions::strike(h.state.as_mut(), warder, 1736) {
+        h.state.as_mut().clock.tick();
+        tries += 1;
+        assert!(tries < 64);
+    }
+    assert_eq!(lines(&h).last(), Some(&asl::Event::GateBroken(gate.id)));
+    // Through the open doorway to the hatch, which holds the agent.
+    let bodies = doorway_bodies(&h);
+    assert_eq!(
+        assault_actions::gate_doorways(&h.state).len(),
+        m.gates.len() - 1
+    );
+    assert!(walk_to(&mut h, &bodies, hatch_at, 3.5), "to the hatch");
+    assert!(assault_actions::talk(h.state.as_mut(), drawn.id));
+    assert!(lines(&h).contains(&asl::Event::Hatch(asl::Hatched::Found)));
+    assert!(h.state.assault_run.unwrap().done);
+    // Back to the rune, which carries the character out.
+    assert!(walk_to(&mut h, &bodies, m.rune_at, 3.), "to the rune");
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.complete());
 }

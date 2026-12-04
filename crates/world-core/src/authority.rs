@@ -15698,12 +15698,14 @@ impl Authority {
                     .collect::<Vec<_>>();
                 // re744: the zone's closed field doors block the area's
                 // NPCs and monsters too.
+                // A gate mission's standing gates close their doorways too.
                 let closed_doors: Vec<crate::field_doors::Door> = state
                     .field_doors
                     .doors()
                     .iter()
                     .filter(|d| !state.field_doors.is_open(d.id) && !d.is_lever())
                     .cloned()
+                    .chain(assault_actions::gate_doorways(state))
                     .collect();
                 if state.party_abilities.enabled() || state.pets.player().present() {
                     let targets = rounds
@@ -16215,7 +16217,11 @@ impl Authority {
             // re735: closed field doors are solid (the client's door box).
             let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
             state.field_doors.enter(zone);
-            let door_bodies = state.field_doors.obstacles(state.player.position);
+            let mut door_bodies = state.field_doors.obstacles(state.player.position);
+            door_bodies.extend(assault_actions::gate_obstacles(
+                state,
+                state.player.position,
+            ));
             let with_doors;
             let bodies: &[BodyObstacle] = {
                 let base = active_bodies.as_deref().unwrap_or(&self.bodies);
@@ -16539,7 +16545,11 @@ impl Authority {
             }
             state.party_battle.tick_recovery();
             // re744: companions meet the closed field doors near the player.
-            let door_bodies = state.field_doors.obstacles(state.player.position);
+            let mut door_bodies = state.field_doors.obstacles(state.player.position);
+            door_bodies.extend(assault_actions::gate_obstacles(
+                state,
+                state.player.position,
+            ));
             let party_bodies: std::borrow::Cow<[BodyObstacle]> = if door_bodies.is_empty() {
                 std::borrow::Cow::Borrowed(&self.bodies[..])
             } else {
