@@ -107,6 +107,46 @@ fn unique<'a>(
     (rows.next().is_none() && id > 3 && !row.name_bytes.is_empty()).then_some(row)
 }
 
+/// The table revisions world_core's rules bind an area's population to, when
+/// they name them (the Zilart, Promathia and Aht Urhgan zones, Norg and the
+/// regional areas check `entity_source`, the regional areas `area_source`
+/// too): (entity-name table, area-name table). A bake keeps these on any
+/// install, so a later client whose tables differ elsewhere (rows appended
+/// for other NPCs or new areas) gives the area the identity it has on the
+/// install they were measured on, as long as the area's own rows (each
+/// actor's row and name, which the population holds and the rules check)
+/// are unchanged. On that install they are the tables' own fingerprints, so
+/// its bakes are unchanged. A plan's `entity-revision`/`area-revision`
+/// takes precedence.
+pub fn ruled_sources(ordinal: u16, slot: u32) -> (Option<u64>, Option<u64>) {
+    use world_core::{aht_urhgan_zones, norg, promathia_zones, regional_content, zilart_zones};
+    if let Some(r) = regional_content::region(ordinal) {
+        return if r.entity_slot == slot {
+            (Some(r.entity_source), Some(r.area_source))
+        } else {
+            (None, None)
+        };
+    }
+    let entities = zilart_zones::zone(ordinal)
+        .filter(|z| z.entity_slot() == slot)
+        .map(|z| z.entity_source)
+        .or_else(|| {
+            promathia_zones::zone(ordinal)
+                .filter(|z| z.entity_slot() == slot)
+                .map(|z| z.entity_source)
+        })
+        .or_else(|| {
+            aht_urhgan_zones::zone(ordinal)
+                .filter(|z| z.entity_slot() == slot)
+                .map(|z| z.entity_source)
+        })
+        .or_else(|| {
+            (ordinal == norg::AREA && slot == zone_slot(u32::from(ordinal)))
+                .then_some(norg::ENTITY_SOURCE)
+        });
+    (entities, None)
+}
+
 /// The floor `area::convert` grounds a placement on: the highest collision
 /// within 0.6 m of the hint.
 fn floor(world: &CollisionWorld, home: Vec3, hint: f32) -> Option<f32> {
@@ -390,12 +430,18 @@ fn bake_area_inner(
         Some(a) if a.ordinal == ordinal => {}
         _ => return Err("the install's entity-name table is not this area's".into()),
     }
+    let entity_slot = slot.unwrap_or(zone_slot(u32::from(ordinal)));
+    let (ruled_entities, ruled_areas) = ruled_sources(ordinal, entity_slot);
     let binding = Binding {
         scene,
         area_ordinal: ordinal,
-        entity_slot: slot.unwrap_or(zone_slot(u32::from(ordinal))),
-        entity_source: entity_revision.unwrap_or(fingerprint(names.entities)),
-        area_source: area_revision.unwrap_or(fingerprint(names.areas)),
+        entity_slot,
+        entity_source: entity_revision
+            .or(ruled_entities)
+            .unwrap_or(fingerprint(names.entities)),
+        area_source: area_revision
+            .or(ruled_areas)
+            .unwrap_or(fingerprint(names.areas)),
     };
     let current = Binding {
         entity_source: fingerprint(names.entities),
@@ -1406,6 +1452,103 @@ mod tests {
                 + world_core::quest_spawns::zone_spawns(zone).count();
             assert!(all + 16 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
         }
+    }
+
+    #[test]
+    fn rules_keep_their_table_revisions_on_a_patched_install() {
+        let (e, a) = (entities(), areas());
+        // A regional area (both tables ruled) and a Zilart zone (the entity
+        // table ruled), each with one actor in a synthetic table of its own.
+        let region = world_core::regional_content::regions().unwrap()[0];
+        let zilart = world_core::zilart_zones::ZONES[0];
+        for (ordinal, slot, ruled) in [
+            (
+                region.ordinal,
+                region.entity_slot,
+                (Some(region.entity_source), Some(region.area_source)),
+            ),
+            (
+                zilart.area,
+                zilart.entity_slot(),
+                (Some(zilart.entity_source), None),
+            ),
+        ] {
+            assert_eq!(ruled_sources(ordinal, slot), ruled);
+            // Another slot is not the rules' binding.
+            assert_eq!(ruled_sources(ordinal, slot + 1), (None, None));
+            let id = 0x0100_0000 | u32::from(ordinal) << 12 | 1;
+            let mut table = e[..32].to_vec();
+            let mut row = [0; 32];
+            row[..7].copy_from_slice(b"Fixture");
+            row[28..].copy_from_slice(&id.to_le_bytes());
+            table.extend(row);
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|d| d.area == ordinal)
+                .map_or(71, |d| d.scene);
+            let mut plan = format!(
+                "{AREA}\nordinal {ordinal}\nspawn -2 0 0.5\n0x{id:08x} interactable -5 0 -5 0.3 1.8\n"
+            );
+            if slot != zone_slot(u32::from(ordinal)) {
+                plan = plan.replacen("\nspawn", &format!("\nslot {slot}\nspawn"), 1);
+            }
+            let names = Names {
+                entities: &table,
+                areas: &a,
+            };
+            let area = bake_area(&plan, scene, &world(), names).unwrap();
+            assert_eq!(
+                area.binding().entity_source,
+                ruled.0.unwrap_or(fingerprint(&table))
+            );
+            assert_eq!(
+                area.binding().area_source,
+                ruled.1.unwrap_or(fingerprint(&a))
+            );
+            // A plan's own revision still wins.
+            let pinned = plan.replacen("\nspawn", "\nentity-revision 0000000000001234\nspawn", 1);
+            let area = bake_area(&pinned, scene, &world(), names).unwrap();
+            assert_eq!(area.binding().entity_source, 0x1234);
+        }
+        // An area no rule names binds to the install's tables.
+        assert_eq!(ruled_sources(3, 6723), (None, None));
+    }
+
+    /// On the owned install the revisions the rules name are the install's
+    /// own tables (so its bakes are unchanged by keeping them). Returns early
+    /// without FFXI_DATA_DIR.
+    #[test]
+    fn owned_ruled_sources_are_the_install_tables() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let slot = |slot: u32| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot as usize).unwrap(),
+            ))
+            .unwrap()
+        };
+        let areas = fingerprint(&slot(formats::entity_names::AREA_NAME_SLOT as u32));
+        let mut checked = 0;
+        for ordinal in 1..1000u16 {
+            for entity_slot in [zone_slot(u32::from(ordinal))]
+                .into_iter()
+                .chain(world_core::regional_content::region(ordinal).map(|r| r.entity_slot))
+            {
+                let (e, a) = ruled_sources(ordinal, entity_slot);
+                if let Some(e) = e {
+                    assert_eq!(e, fingerprint(&slot(entity_slot)), "area {ordinal}");
+                    checked += 1;
+                }
+                if let Some(a) = a {
+                    assert_eq!(a, areas, "area {ordinal}");
+                }
+            }
+        }
+        assert!(checked > 20, "{checked}");
     }
 
     /// Every area plan whose zone bundle is a plain `bake-zone`
