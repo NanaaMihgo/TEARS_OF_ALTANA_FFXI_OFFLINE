@@ -37,6 +37,11 @@ pub struct Build {
     /// A complete build (`.build/build.json` lists every step, or the legacy
     /// layout); `false` for an interrupted or `--only` build.
     pub finished: bool,
+    /// Playable, but scene certification has not finished: build.json says
+    /// `"certified": false` (builds from before the phase say nothing and
+    /// are certified). Its cutscenes play on the non-strict path until the
+    /// builder's `--certify` phase ends and the game starts again.
+    pub certification_pending: bool,
 }
 
 impl Build {
@@ -83,6 +88,7 @@ impl Build {
             }
             (_, None) => false,
         };
+        let certification_pending = field("certified") == Some(serde_json::Value::Bool(false));
         Ok(Some(Self {
             name,
             path: path.to_path_buf(),
@@ -91,6 +97,7 @@ impl Build {
             real,
             kind,
             finished,
+            certification_pending,
         }))
     }
 
@@ -407,6 +414,7 @@ mod tests {
         assert!(matches!(builds[0].kind, Kind::Launch(_)));
         assert_eq!(builds[0].source_commit.as_deref(), Some("abc"));
         assert!(builds[0].finished);
+        assert!(!builds[0].certification_pending);
         assert!(!builds[2].finished);
         assert_eq!(
             builds[2].check_names(),
@@ -430,6 +438,30 @@ mod tests {
         } else {
             assert!(builds[3].play(Path::new("/s")).is_err());
         }
+    }
+
+    #[test]
+    fn certification_pending_comes_from_build_json() {
+        let dir = TestDir::new("certify");
+        let root = dir.path();
+        let record = |name: &str, extra: &str| {
+            launch_build(&root.join(name));
+            fs::write(
+                root.join(name).join(".build/build.json"),
+                format!(r#"{{"steps": ["engine", "certify:events/strict-scenes.txt"]{extra}}}"#),
+            )
+            .unwrap();
+        };
+        record("pending", r#", "playable": true, "certified": false"#);
+        record("certified", r#", "playable": true, "certified": true"#);
+        record("before-the-phase", "");
+        let (builds, _) = list(root);
+        let by = |n: &str| builds.iter().find(|b| b.name == n).unwrap();
+        // Pending is still finished (playable), and plays as before.
+        assert!(by("pending").finished && by("pending").certification_pending);
+        assert!(by("pending").play(Path::new("/s")).is_ok());
+        assert!(!by("certified").certification_pending);
+        assert!(!by("before-the-phase").certification_pending);
     }
 
     #[test]

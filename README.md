@@ -95,13 +95,30 @@ your install is at least the minimum client and stops only if it is older;
 how it differs from the install the engine was made against (zone files,
 rigs, entity names) is written to `.build/compat.tsv`, and a feature it
 cannot give is left out rather than stopping the build. It is resumable: run the same command again after an
-interruption or a source update and only the changed parts are rebaked. It
-ends by running the engine's own checks on the result (`play.sh
---check-content` runs them again later). Details: [docs/PLAYING.md](docs/PLAYING.md).
+interruption or a source update and only the changed parts are rebaked.
+
+The game is playable before the build is finished. The builder first bakes
+everything the game runs from and runs the engine's own checks on it
+(`play.sh --check-content` runs them again later); it then prints
+`playable:` and `.build/build.json` says `"certified": false`. Its last
+phase, scene certification, plays every cutscene candidate to its end with
+the new engine (744 candidates in a recent build). Until it ends, every
+cutscene plays on the engine's non-strict path; afterwards the scenes that
+passed play on the strict path, from the next start of the game. If
+certification is interrupted, the same command resumes it and keeps the
+scenes already judged. `--defer-certify` stops at the playable game, and
+`--certify` later runs only the certification. Timings for these phases are
+estimates, not a timed run: replaying the step times recorded in a full build
+with the builder's scheduling at `--jobs 3` gives about 20 minutes of baking
+before the game is playable, about 3 minutes of checks, then about 25
+minutes of certification (1,501 s recorded). Compiling the tools comes on
+top. Details: [docs/PLAYING.md](docs/PLAYING.md).
 
 The launcher (`cargo build --release -p launcher`) does all of this in one
 window: it builds and updates the game, checks it, starts it, switches
-between builds and backs up the saves. You choose your FINAL FANTASY XI
+between builds and backs up the saves. Its builds stop at the playable game;
+it then certifies the cutscenes in the background while it is open (you can
+pause it, and it resumes at the next start). You choose your FINAL FANTASY XI
 folder yourself (the launcher never searches your disk); it reads that
 folder's structure only and tells you whether it is supported or too old.
 After a client update the game you have stays playable: the launcher

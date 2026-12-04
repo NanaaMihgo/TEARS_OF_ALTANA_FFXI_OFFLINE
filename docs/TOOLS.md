@@ -112,6 +112,36 @@ recipe, one row or step per output file, is in `scripts/game-recipe/`.
 sets how many steps run at once (default 2) and `--check-only` runs just
 the closing checks on a finished build.
 
+The build has two phases. The first bakes every step outside the `certify`
+group and runs the package checks; the game is then playable, and
+`.build/build.json` records `"playable": true`, `"certified": false` and
+`"pending"` (the certification steps left). The second runs
+`certify:events/strict-scenes.txt` (`scripts/certify-scenes.py`: one engine
+run per scene candidate, `CERTIFY_P` at a time, default 8, lowered to fit the
+free memory). Nothing depends on it. While it is pending,
+`events/strict-scenes.txt` is a stand-in holding only comments, which
+certifies no scene: every cutscene plays on the non-strict path. The engine
+also reads a missing list as certifying no scene, never as "every scene
+strict", and `--check-event-inputs` reports either as a `GAP` line ("none
+certified"), not a failure. `--check-catalog` and `--check-content` do not read
+the list. When certification ends, the list is replaced,
+build.json says `"certified": true`, and `--check-event-inputs` runs again,
+because it checks that every certified scene is covered by the provider
+cache and the creature registry. The engine reads the list once, at the first
+cutscene of a run, so a game started after that uses it.
+
+One run does both phases and prints `playable:` between them (with
+`--progress-json`, a `playable` event). `--defer-certify` stops after the
+first phase. `--certify` runs only the second phase on a playable build.
+Running the same command again resumes either phase. Certification keeps each
+scene's verdict as it ends, in
+`.build/intermediate/certify-partial/<key>/` (`certify-scenes.py
+--resume`), so a stopped run plays only the scenes it had not judged yet. The
+folder is named after the step's key (the engine, the caches, the catalog);
+verdicts kept for other inputs are deleted, and the folder is removed when
+the step finishes. A later change to a step that certification depends on
+makes it pending again, and the stand-in replaces the old list.
+
 Before baking, the builder runs `check_install` (a `world-core` example),
 which reads the install's structure only (`formats::client_profile`): the
 base and the eight expansion file-table pairs (`ROM2` to `ROM9`), each with

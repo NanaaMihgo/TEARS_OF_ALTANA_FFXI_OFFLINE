@@ -1,5 +1,6 @@
 //! The launcher window.
 use crate::builds::{self, Build, CurrentLink};
+use crate::certify::{self, Certify};
 use crate::compat::Report;
 use crate::config::{self, Config};
 use crate::install::Verdict;
@@ -179,6 +180,8 @@ pub struct App {
     picker: Option<Picker>,
     characters: Option<Characters>,
     update: Update,
+    /// Scene certification of the current build, in the background.
+    certify: Certify,
     /// The chosen FINAL FANTASY XI folder's verdict (only that folder is read).
     install_verdict: Option<(PathBuf, Verdict)>,
     /// The current build's gap report, and whether its rows show.
@@ -234,6 +237,7 @@ impl App {
             picker: None,
             characters: None,
             update: Update::Idle,
+            certify: Certify::Idle,
             install_verdict: None,
             compat: None,
             compat_details: false,
@@ -428,6 +432,7 @@ impl App {
             "update-build-{}.log",
             crate::saves::utc_stamp(SystemTime::now())
         ));
+        self.stop_certify();
         let python = self.config.python();
         let req = tasks::BuildRequest {
             python: &python,
@@ -436,6 +441,7 @@ impl App {
             out: &out,
             jobs: self.config.jobs(),
             temp: self.config.temp_dir.as_deref(),
+            phase: tasks::Phase::Playable,
         };
         self.update = Update::Building {
             task: tasks::start_build(&req, log, Self::wake(ctx)),
@@ -820,6 +826,9 @@ impl App {
             "build-{}.log",
             crate::saves::utc_stamp(SystemTime::now())
         ));
+        // One builder per build folder: background certification stops (it
+        // starts again, and resumes, once nothing else is building).
+        self.stop_certify();
         let python = self.config.python();
         let req = tasks::BuildRequest {
             python: &python,
@@ -828,6 +837,7 @@ impl App {
             out: &out,
             jobs: self.config.jobs(),
             temp: self.config.temp_dir.as_deref(),
+            phase: tasks::Phase::Playable,
         };
         let task = tasks::start_build(&req, log, Self::wake(ctx));
         self.outcome = None;
@@ -945,6 +955,179 @@ impl App {
             self.reveal_results = matches!(outcome, Outcome::Checked { .. });
             self.outcome = Some(outcome);
             self.refresh();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Background certification (`certify.rs`)
+
+    fn stop_certify(&mut self) {
+        if let Certify::Running { task, .. } = &self.certify {
+            task.cancel();
+        }
+        self.certify = Certify::Idle;
+    }
+
+    /// Takes in what background certification reported, and starts it when
+    /// the current build needs it and nothing else is building.
+    fn poll_certify(&mut self, ctx: &egui::Context) {
+        let mut ended = None;
+        if let Certify::Running {
+            build, task, last, ..
+        } = &mut self.certify
+        {
+            while let Ok(msg) = task.rx.try_recv() {
+                match msg {
+                    Msg::Line(l) => {
+                        if !l.starts_with(crate::progress::JSON_PREFIX) && !l.trim().is_empty() {
+                            *last = Some(l);
+                        }
+                    }
+                    Msg::Exit(code) => {
+                        ended = Some((build.clone(), code == Some(0), task.log.clone(), None))
+                    }
+                    Msg::Error(e) => {
+                        ended = Some((build.clone(), false, task.log.clone(), Some(e)))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some((build, ok, log, error)) = ended {
+            self.certify = if ok {
+                Certify::Idle
+            } else {
+                Certify::Failed {
+                    build: build.clone(),
+                    log,
+                }
+            };
+            self.refresh();
+            self.notice = Some(if ok {
+                (
+                    Tone::Good,
+                    format!("The cutscenes of {build} are checked: the checked versions play from the next start of the game."),
+                )
+            } else {
+                (
+                    Tone::Warn,
+                    format!(
+                        "Checking the cutscenes of {build} did not finish{}; they keep playing as they are. It is tried again the next time the launcher starts.",
+                        error.map(|e| format!(" ({e})")).unwrap_or_default()
+                    ),
+                )
+            });
+        }
+        let busy = self.first_run
+            || self.running.is_some()
+            || matches!(
+                self.update,
+                Update::Building { .. } | Update::Checking { .. }
+            );
+        let configured = self
+            .config
+            .source_dir
+            .as_ref()
+            .is_some_and(|s| s.join("scripts").join("build-game.py").is_file())
+            && self.config.data_dir.is_some();
+        if certify::due(&self.certify, self.current(), busy, configured) {
+            self.start_certify(ctx);
+        }
+    }
+
+    fn start_certify(&mut self, ctx: &egui::Context) {
+        let (Some(build), Some(source), Some(data)) = (
+            self.current().cloned(),
+            self.config.source_dir.clone(),
+            self.config.data_dir.clone(),
+        ) else {
+            return;
+        };
+        let log = self.log_dir().join(format!(
+            "certify-{}.log",
+            crate::saves::utc_stamp(SystemTime::now())
+        ));
+        let python = self.config.python();
+        let req = tasks::BuildRequest {
+            python: &python,
+            source: &source,
+            data: &data,
+            out: &build.real,
+            jobs: self.config.jobs(),
+            temp: self.config.temp_dir.as_deref(),
+            phase: tasks::Phase::Certify,
+        };
+        self.certify = Certify::Running {
+            build: build.name,
+            task: tasks::start_build(&req, log, Self::wake(ctx)),
+            last: None,
+            started: Instant::now(),
+        };
+    }
+
+    /// The current build's pending certification, in plain words.
+    fn certify_view(&mut self, ui: &mut egui::Ui) {
+        let Some(build) = self.current().filter(|b| b.certification_pending).cloned() else {
+            return;
+        };
+        let mine = self.certify.build() == Some(build.name.as_str());
+        let waiting = self.running.is_some()
+            || matches!(
+                self.update,
+                Update::Building { .. } | Update::Checking { .. }
+            );
+        let mut action = None;
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::subtitle(ui, "Cutscenes");
+            ui.add(egui::Label::new(certify::PENDING).wrap());
+            match &self.certify {
+                Certify::Running { started, last, .. } if mine => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        let e = started.elapsed().as_secs();
+                        ui.label(format!("Checking in the background · {}:{:02}", e / 60, e % 60));
+                    });
+                    if let Some(l) = last {
+                        theme::muted(ui, elide(l, 140));
+                    }
+                    if theme::button(ui, "Pause")
+                        .on_hover_text("It resumes the next time the launcher starts, or with Resume; scenes already checked are kept")
+                        .clicked()
+                    {
+                        action = Some(false);
+                    }
+                }
+                Certify::Paused { .. } if mine => {
+                    theme::muted(ui, "Paused. It resumes the next time the launcher starts.");
+                    if theme::button(ui, "Resume").clicked() {
+                        action = Some(true);
+                    }
+                }
+                Certify::Failed { log, .. } if mine => {
+                    ui.label(RichText::new("The check did not finish; it is tried again the next time the launcher starts.").color(theme::WARN));
+                    path_label(ui, log);
+                }
+                _ if waiting => {
+                    theme::muted(ui, "It continues when the launcher has finished what it is doing.");
+                }
+                _ => {
+                    theme::muted(ui, "To check them, choose the source tree and the FINAL FANTASY XI folder on the Build / update page.");
+                }
+            }
+        });
+        match action {
+            Some(false) => {
+                if let Certify::Running { task, build, .. } = &self.certify {
+                    task.cancel();
+                    self.certify = Certify::Paused {
+                        build: build.clone(),
+                    };
+                }
+            }
+            Some(true) => self.certify = Certify::Idle,
+            None => {}
         }
     }
 
@@ -1153,6 +1336,8 @@ impl App {
                         theme::pill(ui, build.kind_label(), theme::CRYSTAL);
                         if !build.finished {
                             theme::pill(ui, "partial build", theme::WARN);
+                        } else if build.certification_pending {
+                            theme::pill(ui, "cutscenes being checked", theme::CRYSTAL);
                         }
                     });
                     if let Some((tone, text)) = self.source_status(&build) {
@@ -1215,6 +1400,7 @@ impl App {
             self.game_status(ui);
         });
         self.update_view(ui, ctx);
+        self.certify_view(ui);
         self.compat_view(ui);
         ui.add_space(12.0);
         self.check_view(ui);
@@ -1849,6 +2035,12 @@ impl App {
                                         theme::pill(ui, build.kind_label(), theme::CRYSTAL);
                                         if !build.finished {
                                             theme::pill(ui, "partial", theme::WARN);
+                                        } else if build.certification_pending {
+                                            theme::pill(
+                                                ui,
+                                                "cutscenes being checked",
+                                                theme::CRYSTAL,
+                                            );
                                         }
                                     });
                                     let mut facts = Vec::new();
@@ -2291,6 +2483,8 @@ impl eframe::App for App {
             Some(Running::Check { task, .. }) | Some(Running::Build { task, .. }) => task.cancel(),
             None => {}
         }
+        // Background certification resumes next time.
+        self.stop_certify();
         // An update's rebuild resumes next time; a saves check is dropped
         // with its copy.
         match &self.update {
@@ -2316,6 +2510,10 @@ impl eframe::App for App {
             self.measure_install(&ctx);
         }
         self.poll_update(&ctx);
+        self.poll_certify(&ctx);
+        if matches!(self.certify, Certify::Running { .. }) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+        }
         if matches!(
             self.update,
             Update::Building { .. } | Update::Checking { .. } | Update::WaitingForGame { .. }

@@ -16,6 +16,17 @@ unchanged and redoes the rest. A failed step leaves the earlier ones in place.
 The inputs include a digest of the install's file tables (FTABLE/VTABLE) and
 area-name row count, so a patched install bakes again.
 
+It runs in two phases. The first bakes everything the game runs from and
+runs the package checks; the game is then playable (DIR/.build/build.json
+is written with "certified": false and "pending" naming the steps left).
+The second, scene certification, plays every cutscene candidate to its end
+with the package's own engine; until it ends, events/strict-scenes.txt is a
+stand-in that certifies no scene, and every cutscene plays on the engine's
+non-strict path. When it ends the list is replaced, build.json says
+"certified": true and the event-inputs check runs again on the new list; a
+game started after that uses it. Certification resumes: scenes already
+judged with the same inputs are not played again.
+
 Any install at or above the minimum client works: the base game and all
 eight expansion folders (ROM2-ROM9), with at least the slots and area-name
 rows of the client the engine was made against (formats::client_profile).
@@ -32,6 +43,10 @@ Options:
                     3-5 GB of memory each)
   --only STEP,...   run only these steps (and nothing that depends on them)
   --list            print the steps and exit
+  --defer-certify   stop once the game is playable; certification is left
+                    pending for a later run (this command again without the
+                    option, or --certify)
+  --certify         run only the pending certification of a playable build
   --check-only      skip baking; run the package checks on DIR
   --reference DIR   compare the checks and every file with another package
                     (DIR/manifest.json's sha256 when it has one); writes
@@ -45,8 +60,8 @@ Options:
                     such row is a regression)
   --progress-json   also print one machine-readable line per event, for the
                     launcher app: "@progress " and a JSON object with "event"
-                    (plan, start, done, failed, check, checked, finished) and
-                    its fields; the text lines are unchanged
+                    (plan, start, done, failed, check, checked, playable,
+                    finished) and its fields; the text lines are unchanged
 
 Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
 45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
@@ -101,10 +116,13 @@ class Step:
     the staging folder and returns nothing; it raises on failure.
     `optional` lists outputs the step may leave out (a feature this install
     cannot give, with a compat row saying so); the rest must be written.
+    `pending` (steps of a DEFERRED group only) is called with a Context when
+    the game is playable and the step is not done yet; it writes the stand-in
+    the game runs with meanwhile.
     """
 
     def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
-                 intermediates=(), params=None, optional=()):
+                 intermediates=(), params=None, optional=(), pending=None):
         self.name, self.group = name, group
         self.params = params            # recipe text that defines the step (part of its key)
         self.outputs = list(outputs)
@@ -115,6 +133,7 @@ class Step:
         self.inputs = list(inputs)      # repo files whose contents define the step
         self.tools = list(tools)        # tool names (examples or 'viewer')
         self.memory_gb = memory_gb
+        self.pending = pending
 
 
 class Context:
@@ -335,6 +354,7 @@ for module in sorted(RECIPE.glob('*.py')):
                 'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
                 'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE,
                 'compat_row': lambda *a: compat_row(*a),   # defined below
+                'step_key': lambda *a: step_key(*a),
                 '__name__': f'game_recipe.{module.stem}'})
 
 
@@ -619,7 +639,10 @@ def run_all(ctx, steps, jobs, force):
 # --------------------------------------------------------------------------
 # Checks on the finished package
 
-def run_checks(ctx, reference, reference_checks=None):
+CHECKS = ('catalog', 'content', 'event-inputs')
+
+
+def run_checks(ctx, reference, reference_checks=None, checks=CHECKS):
     """The package checks, through the package's launcher. True when they
     pass, None when they cannot run here (Windows: play.sh needs bash)."""
     play = ctx.out / 'play.sh'
@@ -637,7 +660,7 @@ def run_checks(ctx, reference, reference_checks=None):
     if reference and not reference_checks:
         reference_checks = Path(reference) / '.build' / 'checks'
     ok = True
-    for check in ('catalog', 'content', 'event-inputs'):
+    for check in checks:
         out = results / f'{check}.out'
         print(f'  check  {check}', flush=True)
         progress('check', check=check)
@@ -741,7 +764,7 @@ def preflight(ctx, steps):
     if ' ' in str(ctx.out):
         # Known now, not after the bake: the last step refuses such a path.
         problems.append(f'--out must not contain a space ({ctx.out}): scene certification, '
-                        'the last step, cannot use such a path yet')
+                        'the last phase, cannot use such a path yet')
     if ctx.out.exists() and any(ctx.out.iterdir()) and not (ctx.out / '.build').is_dir():
         problems.append(f'{ctx.out} is not empty and is not an earlier build; choose a new folder')
     if problems:
@@ -803,6 +826,150 @@ def check_install(ctx):
 
 
 # --------------------------------------------------------------------------
+# Phases: the playable game, then the deferred groups (scene certification)
+
+# Groups that run after the game is playable. Nothing else depends on them.
+DEFERRED = ('certify',)
+
+
+def certification_pending(ctx):
+    """The deferred steps that are not done: no record, or one made from
+    other inputs than the package has now."""
+    pending = []
+    for s in STEPS.values():
+        if s.group not in DEFERRED:
+            continue
+        try:
+            done = up_to_date(ctx, s, step_key(ctx, s))
+        except (OSError, ValueError, KeyError):   # a dep without a record
+            done = False
+        if not done:
+            pending.append(s.name)
+    return pending
+
+
+def mark_certification(ctx):
+    """Writes the stand-ins of the deferred steps not done and records in
+    build.json whether the build is certified. Returns the pending steps."""
+    pending = certification_pending(ctx)
+    for name in pending:
+        if STEPS[name].pending:
+            STEPS[name].pending(ctx)
+    record = ctx.state / 'build.json'
+    if record.is_file():
+        build = json.loads(record.read_text(encoding='utf-8'))
+        build.update(playable=True, certified=not pending, pending=pending)
+        partial = record.with_name(record.name + '.new')
+        partial.write_text(json.dumps(build, indent=1) + '\n', **TEXT)
+        os.replace(partial, record)
+    return pending
+
+
+def write_build_record(ctx, steps):
+    git = lambda *words: subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True).stdout
+    (ctx.state / 'build.json').write_text(json.dumps({
+        'format': FORMAT,
+        'source_commit': git('rev-parse', 'HEAD').strip() or None,
+        'source_clean': git('status', '--porcelain') == '',
+        'steps': sorted(steps),
+        'install': ctx.install,
+    }, indent=1) + '\n', **TEXT)
+
+
+def report_compat(ctx):
+    counts = write_compat(ctx)
+    soft = counts['degraded'] + counts['off']
+    print('compatibility: ' + ', '.join(f'{n} {k}' for k, n in counts.items())
+          + ' (.build/compat.tsv)', flush=True)
+    if soft:
+        print(f'  {soft} feature(s) are degraded or left out on this install; '
+              '.build/compat.tsv says which and why', flush=True)
+    return soft
+
+
+def stop(failed, what):
+    progress('finished', ok=False, failed=sorted(failed))
+    print(f'\n{len(failed)} step(s) did not finish:')
+    for name, why in failed.items():
+        print(f'  {name}: {why}')
+    print(what)
+    sys.exit(1)
+
+
+def build(ctx, steps, args):
+    """The two phases over `steps` (after the preflight, the tools and the
+    install check). Exits non-zero on a failure."""
+    only, certify, defer = bool(args.only), args.certify, args.defer_certify
+    game = {n: s for n, s in steps.items() if s.group not in DEFERRED}
+    later = {n: s for n, s in steps.items() if s.group in DEFERRED}
+    jobs, force = max(1, args.jobs), [n for n in args.force.split(',') if n]
+    print(f'baking {len(steps)} steps into {ctx.out} ({jobs} at a time)...', flush=True)
+    progress('plan', steps=list(game if defer else steps), out=str(ctx.out))
+    if not certify:
+        # A full run that stops part-way must not leave the earlier run's
+        # "finished" record behind (the launcher reads it).
+        if not only:
+            (ctx.state / 'build.json').unlink(missing_ok=True)
+        failed = run_all(ctx, game, jobs, force) if game else {}
+        soft = report_compat(ctx)
+        if soft and ctx.strict and not failed:
+            failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
+        if failed:
+            stop(failed, 'Fix the cause and run the same command again; finished steps are kept.')
+        # An --only run over a finished build keeps that build's record.
+        if not (only and (ctx.state / 'build.json').exists()):
+            write_build_record(ctx, steps)
+        pending = mark_certification(ctx)
+        if only and not later:
+            print('done (partial build: --only); run without --only to finish and check the game')
+            progress('finished', ok=True, partial=True)
+            return
+        if not only:
+            print('checking the playable game...', flush=True)
+            ok = run_checks(ctx, args.reference, args.reference_checks)
+            if ok is False:
+                progress('finished', ok=False, checks=False)
+                sys.exit('the game was built but a check failed; see .build/checks/')
+            progress('playable', certified=not pending, pending=pending, checks=ok)
+            where = f'{ctx.out}/play.sh' if not WINDOWS else f'{ctx.out} (its engine is {ENGINE})'
+            if not pending:
+                print(f'done. Play with: {where}')
+                progress('finished', ok=True, checks=ok, certified=True)
+                return
+            print(f'playable: {where}. Cutscenes play now on the non-strict path; scene '
+                  'certification is pending.', flush=True)
+            if defer:
+                print('Certify later: run this command again without --defer-certify, or with '
+                      '--certify; a game started after it ends uses the certified scenes.')
+                progress('finished', ok=True, checks=ok, certified=False)
+                return
+            print('certifying the scenes (the game can be played meanwhile)...', flush=True)
+    else:
+        if not (ctx.state / 'build.json').is_file():
+            raise SystemExit(f'cannot certify: {ctx.out} is not a playable build (no .build/build.json); '
+                             'build it first')
+        pending = certification_pending(ctx)
+    failed = run_all(ctx, later, jobs, force)
+    report_compat(ctx)
+    left = mark_certification(ctx)
+    if failed:
+        stop(failed, 'The game still plays (cutscenes on the non-strict path). Fix the cause and run '
+                     'the same command again; scenes already certified are kept.')
+    if only:
+        print('done (partial build: --only); run without --only to finish and check the game')
+        progress('finished', ok=True, partial=True)
+        return
+    ok = True
+    if pending and not left:
+        # The event-inputs check reads the certified list; it runs again on the new one.
+        print('checking the certified scenes...', flush=True)
+        ok = run_checks(ctx, None, checks=('event-inputs',))
+        if ok is False:
+            progress('finished', ok=False, checks=False, certified=True)
+            sys.exit('the scenes were certified but the event-inputs check failed; see .build/checks/')
+    progress('finished', ok=True, checks=ok, certified=not left)
+    print('done: the game is certified; a game started now uses the certified scenes.')
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
@@ -817,13 +984,18 @@ def main():
     p.add_argument('--reference-checks')
     p.add_argument('--progress-json', action='store_true')
     p.add_argument('--strict', action='store_true')
+    phase = p.add_mutually_exclusive_group()
+    phase.add_argument('--defer-certify', action='store_true')
+    phase.add_argument('--certify', action='store_true')
     args = p.parse_args()
     global PROGRESS
     PROGRESS = args.progress_json
 
     if args.list:
         for s in STEPS.values():
-            print(f'{s.group:10} {s.name:32} {len(s.outputs):5} files  needs: {", ".join(s.deps) or "-"}')
+            later = '  (after the game is playable)' if s.group in DEFERRED else ''
+            print(f'{s.group:10} {s.name:32} {len(s.outputs):5} files  '
+                  f'needs: {", ".join(s.deps) or "-"}{later}')
         return
     ctx = Context(args)
     if args.check_only:
@@ -832,60 +1004,14 @@ def main():
         ok = run_checks(ctx, args.reference, args.reference_checks)
         progress('finished', ok=bool(ok), checks=ok)
         sys.exit(2 if ok is None else 0 if ok else 1)
-
-    steps = select([n for n in args.only.split(',') if n])
+    if args.certify and args.only:
+        raise SystemExit('--certify runs the certification steps; it takes no --only')
+    steps = select([n for n in args.only.split(',') if n] or (list(DEFERRED) if args.certify else []))
     preflight(ctx, steps)
     ctx.logs.mkdir(parents=True, exist_ok=True)
     build_tools(ctx, sorted(set(needed_tools(steps.values())) | {'check_install'}))
     check_install(ctx)
-    print(f'baking {len(steps)} steps into {ctx.out} ({args.jobs} at a time)...', flush=True)
-    progress('plan', steps=list(steps), out=str(ctx.out))
-    # A full run that stops part-way must not leave the earlier run's
-    # "finished" record behind (the launcher reads it).
-    if not args.only:
-        (ctx.state / 'build.json').unlink(missing_ok=True)
-    failed = run_all(ctx, steps, max(1, args.jobs), [n for n in args.force.split(',') if n])
-    counts = write_compat(ctx)
-    soft = counts['degraded'] + counts['off']
-    print('compatibility: ' + ', '.join(f'{n} {k}' for k, n in counts.items())
-          + ' (.build/compat.tsv)', flush=True)
-    if soft:
-        print(f'  {soft} feature(s) are degraded or left out on this install; '
-              '.build/compat.tsv says which and why', flush=True)
-    if soft and ctx.strict and not failed:
-        failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
-    if failed:
-        progress('finished', ok=False, failed=sorted(failed))
-        print(f'\n{len(failed)} step(s) did not finish:')
-        for name, why in failed.items():
-            print(f'  {name}: {why}')
-        print('Fix the cause and run the same command again; finished steps are kept.')
-        sys.exit(1)
-    # An --only run over a finished build keeps that build's record.
-    if not (args.only and (ctx.state / 'build.json').exists()):
-        git = lambda *words: subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True).stdout
-        (ctx.state / 'build.json').write_text(json.dumps({
-            'format': FORMAT,
-            'source_commit': git('rev-parse', 'HEAD').strip() or None,
-            'source_clean': git('status', '--porcelain') == '',
-            'steps': sorted(steps),
-            'install': ctx.install,
-        }, indent=1) + '\n', **TEXT)
-    if args.only:
-        print('done (partial build: --only); run without --only to finish and check the game')
-        progress('finished', ok=True, partial=True)
-        return
-    print('checking the finished game...', flush=True)
-    ok = run_checks(ctx, args.reference, args.reference_checks)
-    if ok is None:
-        print(f'done, unchecked: the game is in {ctx.out} (its engine is {ENGINE})')
-        progress('finished', ok=True, checks=None)
-        return
-    if not ok:
-        progress('finished', ok=False, checks=False)
-        sys.exit('the game was built but a check failed; see .build/checks/')
-    progress('finished', ok=True)
-    print(f'done. Play with: {ctx.out}/play.sh')
+    build(ctx, steps, args)
 
 
 if __name__ == '__main__':

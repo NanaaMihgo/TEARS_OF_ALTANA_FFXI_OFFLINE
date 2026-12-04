@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Strict scene recertification: one viewer run per runs.tsv candidate (every
-candidate, every time, with the given viewer) against the package's own
-catalog. Writes results.tsv (in runs.tsv order), strict-scenes.txt (passing
+candidate, every time, with the given viewer, unless --resume holds its
+verdict) against the package's own catalog. Writes results.tsv (in runs.tsv order), strict-scenes.txt (passing
 scenes only) and timings.tsv (per-scene wall seconds) into the output dir.
 
 Usage: scripts/certify-scenes.py [options] <bake dir> <package dir>
@@ -23,6 +23,10 @@ Usage: scripts/certify-scenes.py [options] <bake dir> <package dir>
   --data-dir DIR     owned data install (default $FFXI_DATA_DIR; one of the
                      two, or --no-data, is required)
   --timeout S        per-scene timeout in seconds (default 900)
+  --resume DIR       keep each scene's verdict in DIR as it ends, and take the
+                     verdicts already there instead of running those scenes
+                     again (a stopped run resumes). DIR must belong to these
+                     exact inputs: the caller names it after them.
   PROBE_EXTRA="VAR=value ..." adds environment to every run (probes).
 Relative paths are taken from the folder this starts in; the viewer runs
 from the repository root.
@@ -60,10 +64,11 @@ def parse(argv):
          'no_data': env.get('NO_DATA', ''), 'data_dir': env.get('FFXI_DATA_DIR', ''),
          'timeout': '900', 'order': '', 'catalog': '', 'connections': '',
          'viewer': env.get('VIEWER', ''), 'avatars': env.get('AVATARS', ''),
-         'runs': env.get('RUNS', ''), 'out': env.get('OUT', '')}
+         'runs': env.get('RUNS', ''), 'out': env.get('OUT', ''), 'resume': ''}
     flags = {'--viewer': 'viewer', '--avatars': 'avatars', '--runs': 'runs', '--out': 'out',
              '--mode': 'mode', '--catalog': 'catalog', '--connections': 'connections',
-             '--order': 'order', '--data-dir': 'data_dir', '--timeout': 'timeout', '-P': 'P'}
+             '--order': 'order', '--data-dir': 'data_dir', '--timeout': 'timeout', '-P': 'P',
+             '--resume': 'resume'}
     args, i = [], 0
     while i < len(argv):
         a = argv[i]
@@ -146,8 +151,25 @@ def verdict(out, log):
     return line[:200].decode('utf-8', 'replace')
 
 
+def kept(o, line):
+    """The (result, timing) rows --resume kept for this candidate, or None."""
+    if not o['resume']:
+        return None
+    zone, event = (line.split('\t') + [''])[:2]
+    try:
+        rows = (Path(o['resume']) / f'{zone}-{event}.tsv').read_text(encoding='utf-8').split('\n')
+    except OSError:
+        return None
+    if len(rows) != 3 or rows[2] != '' or rows[0].split('\t')[:2] != [zone, event]:
+        return None   # cut short while written: the scene runs again
+    return rows[0], rows[1]
+
+
 def run_one(o, line):
     zone, event, campaign, params = (line.split('\t', 3) + ['', '', ''])[:4]
+    again = kept(o, line)
+    if again:
+        return (zone, event), again[0], again[1]
     out = Path(o['OUT']) / 'runs' / f'{zone}-{event}'
     saves = Path(f'{out}-saves')
     shutil.rmtree(out, ignore_errors=True)
@@ -181,7 +203,14 @@ def run_one(o, line):
     seconds = time.monotonic() - start
     found = verdict(out, Path(f'{out}.log'))
     shutil.rmtree(saves, ignore_errors=True)
-    return (zone, event), f'{zone}\t{event}\t{rc}\t{found}', f'{zone}\t{event}\t{seconds:.2f}\t{rc}'
+    result, timing = f'{zone}\t{event}\t{rc}\t{found}', f'{zone}\t{event}\t{seconds:.2f}\t{rc}'
+    # A run ended by a signal (the run stopped from outside) is no verdict.
+    if o['resume'] and rc >= 0:
+        keep = Path(o['resume']) / f'{zone}-{event}.tsv'
+        partial = keep.with_name(keep.name + '.new')
+        partial.write_text(f'{result}\n{timing}\n', encoding='utf-8', newline='\n')
+        os.replace(partial, keep)
+    return (zone, event), result, timing
 
 
 def main(argv):
@@ -223,6 +252,9 @@ def main(argv):
         o[k] = os.path.abspath(o[k])
     if o['order']:
         o['order'] = os.path.abspath(o['order'])
+    if o['resume']:
+        o['resume'] = os.path.abspath(o['resume'])
+        os.makedirs(o['resume'], exist_ok=True)
     os.environ.setdefault('TMPDIR', '/tmp' if os.name != 'nt' else os.environ.get('TEMP', ''))
     if os.environ['TMPDIR']:
         os.makedirs(os.environ['TMPDIR'], exist_ok=True)

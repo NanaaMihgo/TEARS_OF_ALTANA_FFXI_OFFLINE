@@ -11386,8 +11386,13 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
     let providers = ProviderCache::read(std::path::Path::new(&var("FFXI_EVENT_MOTIONS")?))?;
     let bound = providers.actors();
     out.push(format!("PASS provider cache: {} bound actors", bound.len()));
-    let list = std::fs::read_to_string(var("FFXI_EVENT_STRICT_SCENES")?)
-        .map_err(|e| format!("strict scene list: {e}"))?;
+    // A build whose certification is pending has a list that certifies no
+    // scene (or none yet): a known gap, not a failure.
+    let list_path = var("FFXI_EVENT_STRICT_SCENES")?;
+    let list = match std::fs::read_to_string(&list_path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        read => read.map_err(|e| format!("strict scene list: {e}"))?,
+    };
     let mut scenes = Vec::new();
     for line in list
         .lines()
@@ -11399,6 +11404,12 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
             zone: zone.parse().map_err(|_| "malformed strict scene zone")?,
             event: event.parse().map_err(|_| "malformed strict scene event")?,
         });
+    }
+    if scenes.is_empty() {
+        out.push(format!(
+            "GAP strict scenes: none certified in {} (certification pending): every scene plays non-strict",
+            std::path::Path::new(&list_path).display()
+        ));
     }
     let rows = asset_cache::monster_models::table()?;
     let registry = asset_cache::creature_registry::Registry::read(std::path::Path::new(&var(

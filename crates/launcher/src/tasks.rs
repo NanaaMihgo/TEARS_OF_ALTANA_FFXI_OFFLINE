@@ -210,11 +210,28 @@ pub struct BuildRequest<'a> {
     pub jobs: u32,
     /// TMPDIR for the builder, else the inherited one.
     pub temp: Option<&'a Path>,
+    pub phase: Phase,
 }
 
+/// Which of the builder's phases a run does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    /// Bake and check the game, which is then playable; scene certification
+    /// is left pending (`--defer-certify`).
+    Playable,
+    /// Only the pending scene certification of a playable build
+    /// (`--certify`), in the background; it resumes where a stopped run left
+    /// off.
+    Certify,
+}
+
+/// Engine runs at a time for background certification (`CERTIFY_P`; the
+/// builder's own default is 8): fewer, so a game can run beside it.
+pub const BACKGROUND_CERTIFY_RUNS: u32 = 4;
+
 /// The builder: `python scripts/build-game.py --data D --out O --jobs N
-/// --progress-json`, from the source tree.
-pub fn start_build(req: &BuildRequest, log: PathBuf, wake: impl Fn() + Send + 'static) -> Task {
+/// --progress-json` and the phase's option, from the source tree.
+pub fn builder_command(req: &BuildRequest) -> Command {
     let mut cmd = Command::new(req.python);
     cmd.arg("-u")
         .arg(req.source.join("scripts").join("build-game.py"))
@@ -225,12 +242,25 @@ pub fn start_build(req: &BuildRequest, log: PathBuf, wake: impl Fn() + Send + 's
         .arg("--jobs")
         .arg(req.jobs.to_string())
         .arg("--progress-json")
+        .arg(match req.phase {
+            Phase::Playable => "--defer-certify",
+            Phase::Certify => "--certify",
+        })
         .current_dir(req.source)
         .env("PYTHONUNBUFFERED", "1");
+    if req.phase == Phase::Certify {
+        cmd.env("CERTIFY_P", BACKGROUND_CERTIFY_RUNS.to_string());
+    }
     if let Some(t) = req.temp {
         cmd.env("TMPDIR", t);
     }
     detach(&mut cmd);
+    cmd
+}
+
+/// Runs the builder (`builder_command`), its lines streamed to the window.
+pub fn start_build(req: &BuildRequest, log: PathBuf, wake: impl Fn() + Send + 'static) -> Task {
+    let cmd = builder_command(req);
     let log2 = log.clone();
     Task::start(log, wake, move |ctx| {
         let code = ctx.run(cmd, &log2, |l| ctx.send(Msg::Line(l.to_string())))?;
@@ -391,6 +421,39 @@ mod tests {
     use crate::testdir::TestDir;
     use std::time::{Duration, Instant};
 
+    #[test]
+    fn the_builder_runs_one_phase_at_a_time() {
+        let req = |phase| BuildRequest {
+            python: "python3",
+            source: Path::new("/src"),
+            data: Path::new("/ffxi"),
+            out: Path::new("/builds/game"),
+            jobs: 3,
+            temp: None,
+            phase,
+        };
+        let args = |cmd: &Command| {
+            cmd.get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        let env = |cmd: &Command, name: &str| {
+            cmd.get_envs()
+                .find(|(k, _)| *k == name)
+                .and_then(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        let build = builder_command(&req(Phase::Playable));
+        let a = args(&build);
+        assert!(a.contains(&"--defer-certify".to_string()));
+        assert!(!a.contains(&"--certify".to_string()));
+        assert_eq!(env(&build, "CERTIFY_P"), None);
+        let certify = builder_command(&req(Phase::Certify));
+        let a = args(&certify);
+        assert_eq!(a[a.len() - 2..], ["--progress-json", "--certify"]);
+        assert!(a.windows(2).any(|w| w == ["--out", "/builds/game"]));
+        assert_eq!(env(&certify, "CERTIFY_P").as_deref(), Some("4"));
+    }
+
     /// Collect a task's messages until it exits. The cap only bounds a
     /// failure: the spawned shell can take a while to start when the whole
     /// suite runs at once, and a shorter wait was seen to return empty.
@@ -500,6 +563,7 @@ mod tests {
             out: &out,
             jobs: 1,
             temp: None,
+            phase: Phase::Certify,
         };
         let task = start_build(&req, dir.path().join("build.log"), || {});
         let first = task.rx.recv_timeout(Duration::from_secs(10)).unwrap();

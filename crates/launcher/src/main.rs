@@ -6,6 +6,7 @@
 
 mod app;
 mod builds;
+mod certify;
 mod compat;
 mod config;
 mod desktop;

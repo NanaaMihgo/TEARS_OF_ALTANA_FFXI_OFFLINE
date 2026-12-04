@@ -533,13 +533,208 @@ for m, dat in ((257, 'ROM/1/2.DAT'), (258, 'ROM2/3/4.DAT')):
             calls.append(([str(c) for c in cmd], env))
             raise bg.StepFailed('stop here')
         ctx.sh = sh
+        saved = bg.step_key
+        self.addCleanup(lambda: setattr(bg, 'step_key', saved))
+        bg.step_key = lambda ctx, s: 'k' * 64
+        stale = ctx.state / 'intermediate/certify-partial/old'
+        stale.mkdir(parents=True)
         with self.assertRaises(bg.StepFailed):
             bg.STEPS['certify:events/strict-scenes.txt'].run(ctx, self.root / 'stage')
         (cmd, env), = calls
+        # Verdicts kept for these inputs only; those of other inputs are dropped.
+        self.assertEqual(cmd[cmd.index('--resume') + 1],
+                         str(ctx.state / 'intermediate/certify-partial' / ('k' * 24)))
+        self.assertFalse(stale.exists())
         self.assertEqual(cmd[:2], [sys.executable, str(bg.ROOT / 'scripts' / 'certify-scenes.py')])
         self.assertEqual(cmd[cmd.index('--viewer') + 1], str(ctx.out / bg.ENGINE))
         battle = next(w for w in env['PROBE_EXTRA'].split() if w.startswith('FFXI_BATTLE_EFFECTS='))
         self.assertEqual(len(battle.split('=', 1)[1].split(os.pathsep)), 5)
+
+
+class Phases(unittest.TestCase):
+    """The game is playable (build.json, the checks) before scene
+    certification, which then runs as its own resumable phase."""
+
+    LIST = 'events/strict-scenes.txt'
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        out = Path(self.tmp.name) / 'pkg'
+        self.ctx = bg.Context(types.SimpleNamespace(data=None, out=str(out)))
+        self.ctx.logs.mkdir(parents=True)
+        self.ctx.install = 'install-digest'
+        saved = dict(bg.STEPS)
+        self.addCleanup(lambda: (bg.STEPS.clear(), bg.STEPS.update(saved)))
+        bg.STEPS.clear()
+        self.events, self.checks, self.fail_certify = [], [], False
+        self.seen_at_certify = None
+
+        def game(ctx, stage):
+            self.events.append('bake game')
+            (stage / 'world.areas').write_text('areas')
+
+        def certify(ctx, stage):
+            # The build is already playable while certification runs.
+            self.seen_at_certify = json.loads((ctx.state / 'build.json').read_text(encoding='utf-8'))
+            self.events.append('certify')
+            if self.fail_certify:
+                raise bg.StepFailed('a scene run crashed')
+            (stage / 'events').mkdir(parents=True, exist_ok=True)
+            (stage / self.LIST).write_text('100/3\n')
+
+        def pending(ctx):
+            (ctx.out / 'events').mkdir(parents=True, exist_ok=True)
+            (ctx.out / self.LIST).write_text('# pending\n')
+        bg.step('world:catalog', 'world', ['world.areas'], game)
+        bg.step('certify:list', 'certify', [self.LIST], certify, deps=['world:catalog'],
+                pending=pending)
+
+        def checks(ctx, reference, reference_checks=None, checks=bg.CHECKS):
+            self.events.append(('checks', tuple(checks)))
+            (ctx.state / 'checks').mkdir(exist_ok=True)
+            return True
+        saved_checks = bg.run_checks
+        self.addCleanup(lambda: setattr(bg, 'run_checks', saved_checks))
+        bg.run_checks = checks
+        bg.PROGRESS = True
+        self.addCleanup(lambda: setattr(bg, 'PROGRESS', False))
+
+    def build(self, **flags):
+        args = dict(only='', certify=False, defer_certify=False, jobs=2, force='', reference=None,
+                    reference_checks=None)
+        args.update(flags)
+        steps = bg.select([n for n in args['only'].split(',') if n]
+                          or (list(bg.DEFERRED) if args['certify'] else []))
+        out = io.StringIO()
+        code = 0
+        with contextlib.redirect_stdout(out):
+            try:
+                bg.build(self.ctx, steps, types.SimpleNamespace(**args))
+            except SystemExit as e:
+                code = e.code
+        progress = [json.loads(l[len('@progress '):]) for l in out.getvalue().splitlines()
+                    if l.startswith('@progress ')]
+        return code, progress, out.getvalue()
+
+    def record(self):
+        return json.loads((self.ctx.state / 'build.json').read_text(encoding='utf-8'))
+
+    def text(self, rel):
+        return (self.ctx.out / rel).read_text(encoding='utf-8')
+
+    def test_deferred_build_is_playable_and_certify_resumes_it(self):
+        code, progress, said = self.build(defer_certify=True)
+        self.assertFalse(code)
+        self.assertEqual(self.events, ['bake game', ('checks', bg.CHECKS)])
+        record = self.record()
+        self.assertEqual((record['playable'], record['certified'], record['pending']),
+                         (True, False, ['certify:list']))
+        self.assertEqual(record['steps'], ['certify:list', 'world:catalog'])
+        self.assertEqual(self.text(self.LIST), '# pending\n')   # the stand-in the game plays with
+        self.assertEqual([e['event'] for e in progress], ['plan', 'start', 'done', 'playable', 'finished'])
+        self.assertEqual(progress[0]['steps'], ['world:catalog'])
+        self.assertEqual(progress[-1], {'event': 'finished', 'ok': True, 'checks': True,
+                                        'certified': False})
+        self.assertIn('scene certification is pending', said)
+        # The later phase: certification only, then the check that reads its list.
+        self.events.clear()
+        code, progress, _ = self.build(certify=True)
+        self.assertFalse(code)
+        self.assertEqual(self.events, ['certify', ('checks', ('event-inputs',))])
+        self.assertEqual(self.seen_at_certify['certified'], False)
+        record = self.record()
+        self.assertEqual((record['certified'], record['pending']), (True, []))
+        self.assertEqual(record['source_commit'], self.seen_at_certify['source_commit'])
+        self.assertEqual(self.text(self.LIST), '100/3\n')
+        self.assertEqual(progress[-1]['certified'], True)
+        # Nothing left: a further run changes nothing and runs no check.
+        self.events.clear()
+        self.assertFalse(self.build(certify=True)[0])
+        self.assertEqual(self.events, [])
+        self.assertEqual(self.text(self.LIST), '100/3\n')
+
+    def test_one_run_marks_the_game_playable_before_it_certifies(self):
+        code, progress, _ = self.build()
+        self.assertFalse(code)
+        self.assertEqual(self.events, ['bake game', ('checks', bg.CHECKS), 'certify',
+                                       ('checks', ('event-inputs',))])
+        self.assertEqual((self.seen_at_certify['playable'], self.seen_at_certify['certified']),
+                         (True, False))
+        names = [(e['event'], e.get('step')) for e in progress]
+        self.assertLess(names.index(('playable', None)), names.index(('start', 'certify:list')))
+        self.assertEqual(progress[0]['steps'], ['world:catalog', 'certify:list'])
+        self.assertEqual(self.record()['certified'], True)
+        # The same command again: everything up to date, the checks run once.
+        self.events.clear()
+        code, progress, said = self.build()
+        self.assertFalse(code)
+        self.assertEqual(self.events, [('checks', bg.CHECKS)])
+        self.assertEqual(self.text(self.LIST), '100/3\n')
+        self.assertIn('done. Play with', said)
+
+    def test_a_failed_certification_leaves_the_game_playable(self):
+        self.fail_certify = True
+        code, progress, said = self.build()
+        self.assertEqual(code, 1)
+        self.assertEqual(progress[-1]['event'], 'finished')
+        self.assertFalse(progress[-1]['ok'])
+        self.assertIn('The game still plays', said)
+        record = self.record()
+        self.assertEqual((record['playable'], record['certified']), (True, False))
+        self.assertEqual(self.text(self.LIST), '# pending\n')
+        self.fail_certify = False
+        self.events.clear()
+        self.assertFalse(self.build()[0])   # the same command resumes and finishes
+        self.assertEqual(self.events, [('checks', bg.CHECKS), 'certify', ('checks', ('event-inputs',))])
+        self.assertEqual(self.record()['certified'], True)
+
+    def test_a_list_from_other_inputs_is_pending_again(self):
+        self.assertFalse(self.build()[0])
+        self.assertEqual(self.text(self.LIST), '100/3\n')
+        bg.STEPS['certify:list'].params = 'another certifier'
+        self.assertFalse(self.build(defer_certify=True)[0])
+        self.assertEqual(self.text(self.LIST), '# pending\n')
+        self.assertEqual(self.record()['certified'], False)
+
+    def test_certify_needs_a_playable_build(self):
+        with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stdout(io.StringIO()):
+            bg.build(self.ctx, bg.select(list(bg.DEFERRED)), types.SimpleNamespace(
+                only='', certify=True, defer_certify=False, jobs=1, force='', reference=None,
+                reference_checks=None))
+        self.assertIn('not a playable build', str(stopped.exception))
+        self.assertEqual(self.events, [])
+
+    def test_only_keeps_the_record_and_its_certification_state(self):
+        self.assertFalse(self.build()[0])
+        self.events.clear()
+        code, _, said = self.build(only='world', force='world:catalog')
+        self.assertFalse(code)
+        self.assertEqual(self.events, ['bake game'])
+        self.assertIn('partial build', said)
+        self.assertEqual(self.record()['certified'], True)   # same recipe, same key
+        bg.STEPS['world:catalog'].params = 'a changed catalog recipe'
+        self.assertFalse(self.build(only='world')[0])
+        # The catalog was baked from another recipe: the certified list no longer fits it.
+        self.assertEqual(self.record()['certified'], False)
+        self.assertEqual(self.text(self.LIST), '# pending\n')
+
+    def test_the_real_recipe_defers_only_certification(self):
+        later = [s for s in self.saved_steps().values() if s.group in bg.DEFERRED]
+        self.assertEqual([s.name for s in later], ['certify:events/strict-scenes.txt'])
+        self.assertIsNotNone(later[0].pending)
+        self.assertFalse([s.name for s in self.saved_steps().values()
+                          if any(d == later[0].name for d in s.deps)])
+        # The stand-in is comments only: the engine reads it as no scene certified.
+        stand_in = [l for l in later[0].pending.__globals__['PENDING'].splitlines()]
+        self.assertTrue(stand_in and all(l.startswith('#') for l in stand_in))
+
+    def saved_steps(self):
+        spec = importlib.util.spec_from_file_location('build_game_fresh',
+                                                      Path(__file__).with_name('build-game.py'))
+        fresh = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fresh)
+        return fresh.STEPS
 
 
 _cert_spec = importlib.util.spec_from_file_location(
@@ -603,6 +798,47 @@ else:
         self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(encoding='utf-8'), '4/300\n12/5\n100/3\n100/20\n')
         self.assertEqual(len((root / 'out' / 'timings.tsv').read_text(encoding='utf-8').splitlines()), 5)
         self.assertFalse((root / 'out' / 'runs' / '12-5-saves').exists())
+
+    @unittest.skipIf(os.name == 'nt', 'the fake viewer is a script, which Windows cannot run as a program')
+    def test_resume_takes_kept_verdicts_and_runs_the_rest(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for d in ('bake', 'pkg', 'data'):
+            (root / d).mkdir()
+        (root / 'data' / 'FTABLE.DAT').write_bytes(b'')
+        ran = root / 'ran'
+        viewer = root / 'viewer'
+        viewer.write_text(f"""#!{sys.executable}
+import os, sys
+a = sys.argv[1:]
+i = a.index('--check-event')
+out, zone = a[i + 1], a[i + 3]
+open({str(ran)!r}, 'a').write(zone + '\\n')
+os.mkdir(out)
+open(os.path.join(out, 'report.txt'), 'w').write('PASS scene\\n')
+""")
+        viewer.chmod(0o755)
+        (root / 'bake' / 'runs.tsv').write_text('1\t1\tsandoria\t-\n2\t1\tsandoria\t-\n3\t1\tsandoria\t-\n')
+        keep = root / 'keep'
+
+        def certify(out):
+            with contextlib.redirect_stdout(io.StringIO()) as said, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                cs.main(['-P', '1', '--data-dir', str(root / 'data'), '--viewer', str(viewer),
+                         '--out', str(root / out), '--resume', str(keep),
+                         str(root / 'bake'), str(root / 'pkg')])
+            return said.getvalue()
+        self.assertEqual(certify('a'), 'certified 3 of 3\n')
+        self.assertEqual(sorted(p.name for p in keep.iterdir()), ['1-1.tsv', '2-1.tsv', '3-1.tsv'])
+        # Stopped part-way: one verdict lost, one cut short while written.
+        (keep / '2-1.tsv').unlink()
+        (keep / '3-1.tsv').write_text('3\t1\t0\tPASS scene\n')
+        ran.write_text('')
+        self.assertEqual(certify('b'), 'certified 3 of 3\n')
+        self.assertEqual(sorted(ran.read_text().split()), ['2', '3'])
+        self.assertEqual((root / 'a' / 'results.tsv').read_text(), (root / 'b' / 'results.tsv').read_text())
+        self.assertEqual((root / 'b' / 'strict-scenes.txt').read_text(), '1/1\n2/1\n3/1\n')
 
 
 if __name__ == '__main__':

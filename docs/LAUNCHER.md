@@ -48,6 +48,9 @@ table, `formats::client_profile`), and shows one line under it:
   into `<builds folder>/<build name>`. It streams the output and shows
   progress step by step. Cancel stops the builder and everything it
   started. Running it again resumes or updates the build. The launcher
+  runs the builder with `--defer-certify`, so the build ends as soon as the
+  game is playable and checked; the cutscenes are certified afterwards
+  (see below). The launcher
   also says when the source tree has moved on since a build was made: it
   compares the commit in the build's `.build/build.json` with the
   checkout's `HEAD`. The builder needs Rust, Python 3 and ffmpeg (see the
@@ -58,6 +61,28 @@ table, `formats::client_profile`), and shows one line under it:
   "Back up now" makes a backup by hand.
 - **Settings.** Every folder, the Python command and the temporary space
   for the builder. Each folder has an "Open" button.
+
+## Cutscene certification
+
+A build is playable before its cutscenes are certified (the builder's last
+phase, [TOOLS.md](TOOLS.md)). When the current build's `.build/build.json`
+says `"certified": false`, the Play page shows a "cutscenes being checked"
+tag and a Cutscenes panel: "Cutscenes are still being checked; they play
+now, checked versions arrive after a restart." Play works throughout.
+
+While the launcher is open and nothing else is building or checking, it
+runs the remaining phase for the current build in the background
+(`build-game.py --certify`, with `CERTIFY_P=4`, half the builder's default,
+so a game can run beside it; its output goes to `certify-<time>.log` in the
+logs folder). **Pause** stops it until **Resume** or the next start of the
+launcher. Starting a build, an update's rebuild or closing the launcher also
+stops it. It resumes where it stopped: the builder keeps each scene's verdict
+as it ends. If it fails, the panel shows the log, and it is tried again at
+the next start. When it ends, the launcher says so; a game started after that
+plays the certified scenes on the strict path. A build made before this phase
+existed has no `certified` field and counts as certified. An update's
+rebuild (below) also stops at the playable game; its cutscenes are certified
+once it is the current build.
 
 ## Client updates
 

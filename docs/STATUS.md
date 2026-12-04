@@ -181,7 +181,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Building and launching.** One command builds the whole game from the
   source and your install, and a launcher app plays, checks, builds and
   switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
-  The launcher reads only the FINAL FANTASY XI folder the player chooses
+  The game is playable once the bakes and checks are done. Scene
+  certification runs after that as a resumable phase. Until it ends, every
+  cutscene plays on the non-strict path. The launcher runs it in the
+  background and can pause it ([TOOLS.md](TOOLS.md)). The phase split is
+  tested without game data. A full build with the split has not been timed
+  yet. The launcher reads only the FINAL FANTASY XI folder the player chooses
   (it never searches the disk) and says whether it is supported or too old.
   After a client update it keeps the current build playable, offers to
   rebuild into a new build folder in the background (on its own only if

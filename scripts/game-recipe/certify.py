@@ -1,9 +1,14 @@
-# Strict scenes: the builder's last bake stage. Every scene candidate the
-# events bake found (runs.tsv) is played to its end by the package's own
-# engine against the package's own catalog (scripts/certify-scenes.py); the
-# scenes that pass are events/strict-scenes.txt, the only cutscenes the game
-# plays. The per-scene verdicts (certification.tsv) are kept in
-# DIR/.build/intermediate/events/ as evidence and not shipped.
+# Strict scenes: the builder's deferred phase, run after the game is
+# playable (build-game.py DEFERRED). Every scene candidate the events bake
+# found (runs.tsv) is played to its end by the package's own engine against
+# the package's own catalog (scripts/certify-scenes.py); the scenes that pass
+# are events/strict-scenes.txt, the cutscenes the game plays on the strict
+# named-motion path (every other scene plays on the non-strict path). Until
+# the step is done, `pending` writes a stand-in list that certifies no scene.
+# The per-scene verdicts (certification.tsv) are kept in
+# DIR/.build/intermediate/events/ as evidence and not shipped. Verdicts of an
+# unfinished run are kept in DIR/.build/intermediate/certify-partial/<key>/,
+# so a stopped run resumes with the same inputs and is discarded with others.
 # Loaded by scripts/build-game.py.
 
 NAME = 'certify:events/strict-scenes.txt'
@@ -36,11 +41,20 @@ def certify(ctx, stage):
     out = stage / 'out'
     runs = ctx.state / 'intermediate/events/runs.tsv'
     jobs = os.environ.get('CERTIFY_P', '8')
+    # The step's key names everything the verdicts depend on (the engine, the
+    # caches, the catalog): verdicts kept under another key are stale.
+    partials = ctx.state / 'intermediate' / 'certify-partial'
+    keep = partials / step_key(ctx, STEPS[NAME])[:24]
+    if partials.is_dir():
+        for old in partials.iterdir():
+            if old != keep:
+                shutil.rmtree(old, ignore_errors=True)
     ctx.sh(STEPS[NAME], [
         sys.executable, ROOT / 'scripts/certify-scenes.py', '-P', jobs, '--data-dir', ctx.data,
         '--viewer', pkg / ENGINE, '--avatars', pkg / 'avatars/avatars.registry',
         '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
-        '--runs', runs, '--out', out, pkg / 'events', pkg], env=ctx.env(PROBE_EXTRA=probe))
+        '--runs', runs, '--out', out, '--resume', keep, pkg / 'events', pkg],
+        env=ctx.env(PROBE_EXTRA=probe))
     results = out / 'results.tsv'
     candidates = [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')]
     if not results.is_file() or len(results.read_text(encoding='utf-8').splitlines()) != len(candidates):
@@ -51,9 +65,25 @@ def certify(ctx, stage):
     evidence = ctx.state / 'intermediate/events/certification.tsv'
     evidence.parent.mkdir(parents=True, exist_ok=True)
     os.replace(results, evidence)
+    shutil.rmtree(partials, ignore_errors=True)
+
+
+# The stand-in while certification is pending: a list (the engine's format)
+# that certifies no scene, so every cutscene plays on the non-strict path.
+PENDING = ('# Scene certification has not finished for this build: no scene is certified\n'
+           '# yet, so every cutscene plays on the non-strict path. scripts/build-game.py\n'
+           '# replaces this file when certification ends.\n')
+
+
+def pending(ctx):
+    path = ctx.out / 'events' / 'strict-scenes.txt'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + '.new')
+    partial.write_text(PENDING, **TEXT)
+    os.replace(partial, path)
 
 
 # About 1.1 GB per engine run, CERTIFY_P (default 8) at a time.
 step(NAME, 'certify', ['events/strict-scenes.txt'], certify, deps=DEPS,
      inputs=['scripts/certify-scenes.py'], memory_gb=10,
-     intermediates=['events/certification.tsv'])
+     intermediates=['events/certification.tsv'], pending=pending)

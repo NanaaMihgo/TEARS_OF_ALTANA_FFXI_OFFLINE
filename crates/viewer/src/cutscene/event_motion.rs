@@ -442,7 +442,10 @@ fn start_program(
 /// certified for. With the list, only listed scenes run under the strict named
 /// host and every other scene keeps the established non-strict path. Without
 /// it, every scene is strict whenever `FFXI_EVENT_MOTIONS` is supplied (the
-/// checks' mode). A malformed list is an error, never a silent fallback.
+/// checks' mode). A malformed list is an error, never a silent fallback. A
+/// list named but not there yet (a build whose certification is pending)
+/// certifies no scene: every scene keeps the non-strict path, never the
+/// strict one. The list is read once, at the first scene of a run.
 /// The parsed list, or None when no list is supplied.
 type StrictScenes = Result<Option<std::collections::BTreeSet<(u32, u16)>>, String>;
 pub(super) fn strict_scene(zone: u32, event: u16) -> Result<bool, String> {
@@ -451,14 +454,28 @@ pub(super) fn strict_scene(zone: u32, event: u16) -> Result<bool, String> {
         let Some(path) = std::env::var_os("FFXI_EVENT_STRICT_SCENES") else {
             return Ok(None);
         };
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| format!("Strict scene list unreadable: {e}"))?;
-        parse_strict_scenes(&text).map(Some)
+        read_strict_scenes(std::path::Path::new(&path)).map(Some)
     });
     match list {
         Ok(None) => Ok(true),
         Ok(Some(scenes)) => Ok(scenes.contains(&(zone, event))),
         Err(error) => Err(error.clone()),
+    }
+}
+/// The list at `path`; an absent file is an empty list (no scene certified).
+fn read_strict_scenes(
+    path: &std::path::Path,
+) -> Result<std::collections::BTreeSet<(u32, u16)>, String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => parse_strict_scenes(&text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            log::warn!(
+                "strict scene list {} is not there (certification pending?): every scene plays on the non-strict path",
+                path.display()
+            );
+            Ok(Default::default())
+        }
+        Err(e) => Err(format!("Strict scene list unreadable: {e}")),
     }
 }
 fn parse_strict_scenes(text: &str) -> Result<std::collections::BTreeSet<(u32, u16)>, String> {
@@ -1384,6 +1401,19 @@ mod strict_scene_tests {
         assert!(super::parse_strict_scenes("152-44\n").is_err());
         assert!(super::parse_strict_scenes("152/44\n152/44\n").is_err());
         assert!(super::parse_strict_scenes("152/x\n").is_err());
+    }
+    #[test]
+    fn a_pending_or_absent_list_certifies_no_scene() {
+        // The builder's stand-in while certification is pending: comments only.
+        let pending = "# Scene certification has not finished for this build\n# ...\n";
+        assert!(super::parse_strict_scenes(pending).unwrap().is_empty());
+        let absent = std::env::temp_dir().join(format!(
+            "strict-scenes-absent-{}/strict-scenes.txt",
+            std::process::id()
+        ));
+        assert!(super::read_strict_scenes(&absent).unwrap().is_empty());
+        // Unreadable for another reason (a folder) stays an error.
+        assert!(super::read_strict_scenes(&std::env::temp_dir()).is_err());
     }
 }
 #[cfg(test)]
