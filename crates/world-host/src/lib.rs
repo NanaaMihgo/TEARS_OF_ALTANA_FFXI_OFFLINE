@@ -16,6 +16,7 @@ mod kazham;
 pub mod landscape_migration;
 /// re833: offer answers kept beside a save (Steamed Rams' decline).
 mod mission_progress;
+pub mod source_rebase;
 // re839: the coalition desk beside the save.
 mod coalition_desk;
 // re846: kept items and titles beside the save.

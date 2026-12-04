@@ -4192,6 +4192,34 @@ impl Journal {
         next.validate()?;
         Ok(Some(next))
     }
+    /// Every record saved in a `before` area of `changes` moved to its
+    /// `after` area (`crate::source_rebase`), all in memory as one revision;
+    /// `None` when no record is of a changed area. A record saved during a
+    /// fight, rest or cast refuses the whole journal.
+    fn rebase_sources(
+        &self,
+        changes: &[crate::source_rebase::Change<'_>],
+    ) -> Result<Option<Self>, String> {
+        let mut next = self.clone();
+        let mut changed = false;
+        for (index, record) in self.records.iter().enumerate() {
+            let Some(change) = changes.iter().find(|c| c.applies_to(record)) else {
+                continue;
+            };
+            self.require_ordinary()?;
+            safe_departure(record).map_err(|e| {
+                format!("{e}. This save was taken during a fight, rest or cast: finish it in the previous build, save, then switch again.")
+            })?;
+            next.records[index] = change.apply(record.clone())?;
+            changed = true;
+        }
+        if !changed {
+            return Ok(None);
+        }
+        next.next_revision()?;
+        next.validate()?;
+        Ok(Some(next))
+    }
     fn migrate_landscape(
         &self,
         change: &crate::landscape_migration::Change<'_>,
@@ -8548,6 +8576,27 @@ impl Store {
             return Ok(false);
         };
         self.commit(Some(expected), &next)?;
+        Ok(true)
+    }
+    /// Move every record of this character saved in an area of the previous
+    /// build to the same area of a build made from a patched install
+    /// (`crate::source_rebase`), after an exact backup of the journal
+    /// (`<journal>.before-migration-r<revision>-<hash>.bak`). `Ok(false)`:
+    /// no journal, or no record of a changed area. On refusal the journal is
+    /// left exactly as it was.
+    pub fn rebase_sources(
+        &self,
+        changes: &[crate::source_rebase::Change<'_>],
+    ) -> Result<bool, String> {
+        let Some(previous) = self.load()? else {
+            return Ok(false);
+        };
+        let Some(next) = previous.rebase_sources(changes)? else {
+            return Ok(false);
+        };
+        let original = self.read_bytes()?.ok_or("No saved campaign journal.")?;
+        self.backup_migration(previous.revision(), &original)?;
+        self.commit(Some(previous.revision()), &next)?;
         Ok(true)
     }
     /// An explicit terrain correction retains earned character/world rewards and
@@ -19758,6 +19807,9 @@ mod regional_migration_tests;
 #[cfg(test)]
 #[path = "retail_merit_save_tests.rs"]
 mod retail_merit_save_tests;
+#[cfg(test)]
+#[path = "source_rebase_tests.rs"]
+mod source_rebase_tests;
 #[cfg(test)]
 #[path = "wide_area_save_tests.rs"]
 mod wide_area_save_tests;

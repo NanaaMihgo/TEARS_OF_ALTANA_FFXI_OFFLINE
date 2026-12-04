@@ -230,6 +230,28 @@ impl Population {
         next.validate_definition(before, round)?;
         Ok(next)
     }
+    /// A rebuild of the same population from a patched install
+    /// (`world_host::source_rebase`): `after` holds `before`'s hostiles
+    /// under other names, rows or table fingerprints, some possibly left out.
+    /// Every kept hostile keeps its record exactly; a left-out one's record
+    /// is dropped. `after` may not add a hostile.
+    pub fn rebase(
+        self,
+        before: &Definition,
+        after: &Definition,
+        round: Option<Round>,
+    ) -> Result<Self, String> {
+        self.validate_definition(before, round)?;
+        let mut next = Self::new(after);
+        for record in &mut next.records[..next.count] {
+            *record = *self.records[..self.count]
+                .iter()
+                .find(|r| r.id == record.id)
+                .ok_or("A rebuilt population cannot add a hostile.")?;
+        }
+        next.validate_definition(after, round)?;
+        Ok(next)
+    }
     pub fn ids(&self) -> impl Iterator<Item = u32> + '_ {
         self.records[..self.count].iter().map(|r| r.id)
     }

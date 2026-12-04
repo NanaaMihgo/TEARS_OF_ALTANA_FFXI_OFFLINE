@@ -286,6 +286,19 @@ impl Claims {
         }
         Ok(next)
     }
+    /// A rebuild of the same population from a patched install
+    /// (`world_host::source_rebase`): kept actors keep their flags, a
+    /// left-out actor's claim is dropped.
+    pub fn rebase(self, before: &Definition, after: &Definition) -> Result<Self, String> {
+        self.validate(true, before.identity(), Population::new(before))?;
+        let mut next = Self::new(after);
+        for r in &mut next.rows[..next.count] {
+            if let Some(old) = self.rows[..self.count].iter().find(|o| o.id == r.id) {
+                r.flags = old.flags;
+            }
+        }
+        Ok(next)
+    }
     /// re807: the inverse of [`Self::extend`] for a quest monster an event
     /// called up: `before`'s claims keep their flags.
     pub fn retract(self, after: &Definition, before: &Definition) -> Result<Self, String> {

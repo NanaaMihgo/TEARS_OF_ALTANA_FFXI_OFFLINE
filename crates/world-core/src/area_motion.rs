@@ -168,6 +168,27 @@ impl Motion {
         }
         Ok(next)
     }
+    /// [`Population::rebase`] for the poses: every kept actor keeps its pose
+    /// exactly, a left-out one's is dropped (`population` is `after`'s,
+    /// already rebased). The caller validates the scene afterwards.
+    pub fn rebase(
+        self,
+        after: &Definition,
+        population: &Population,
+        round: Option<Round>,
+    ) -> Result<Self, String> {
+        if !self.enabled {
+            return Ok(self);
+        }
+        let mut next = Self::from_population(after, population, round);
+        for pose in &mut next.poses[..next.count] {
+            *pose = *self.poses[..self.count]
+                .iter()
+                .find(|p| p.id == pose.id)
+                .ok_or("A rebuilt population cannot add an actor pose.")?;
+        }
+        Ok(next)
+    }
     pub fn enabled(&self) -> bool {
         self.enabled
     }
