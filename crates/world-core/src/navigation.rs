@@ -460,8 +460,9 @@ impl Reach {
     /// rises [`CLIMB_FROM`] or more, the player's body
     /// (`collision::Rules::ORIGINAL`, at the original running speed,
     /// meeting `bodies`) must also arrive; where the straight step fails
-    /// and the floor beyond lies [`DROP_FROM`] or more below, the player's
-    /// body is run toward it, and where it falls and lands it reaches its
+    /// and the floor beyond lies [`DROP_FROM`] or more below (or, over a
+    /// gap with no floor, the floor a cell or two further on), the
+    /// player's body is run toward it, and where it falls and lands it reaches its
     /// landing (a drop, taken one way; its distances count each drop
     /// [`DROP_COST`] more). Finer than [`Reach::around`]'s 2 m
     /// grid, it finds the ways through strewn rubble that the character
@@ -562,10 +563,14 @@ impl Reach {
             ] {
                 let mut n = (k.0 + dx, k.1 + dz);
                 let xz = reach.origin + Vec2::new(n.0 as f32, n.1 as f32) * size;
-                let Some(ground) = world.ground(xz, here.y + 1.6) else {
+                // No floor there (a gap, or a face too steep to stand on):
+                // only the player's body, run off the edge, may go on.
+                let ground = world.ground(xz, here.y + 1.6);
+                if ground.is_none() && player.is_none() {
                     continue;
-                };
-                let mut at = Vec3::new(xz.x, ground.height, xz.y);
+                }
+                let floor = ground.map_or(f32::NEG_INFINITY, |g| g.height);
+                let mut at = Vec3::new(xz.x, floor.max(here.y - 2. * DROP_FROM), xz.y);
                 let mut ran = false;
                 let mut candidate = cost + here.distance(at);
                 if candidate > limit {
@@ -581,7 +586,8 @@ impl Reach {
                 if known(n, at).is_some_and(|j| reach.nodes[j].1 <= candidate) {
                     continue;
                 }
-                let straight = world.can_stand(at, 0.3)
+                let straight = ground.is_some()
+                    && world.can_stand(at, 0.3)
                     && !bodies.iter().any(|b| b.blocks(at))
                     && match player {
                         Some(_) => character_walks(world, here, at, bodies),
@@ -590,10 +596,28 @@ impl Reach {
                 if !straight {
                     // The character's step where the straight walking-physics
                     // step fails: the player's body run.
-                    if player.is_none() || ground.height > here.y - DROP_FROM {
-                        continue;
-                    }
-                    let Some(end) = player_step(world, here, xz, bodies) else {
+                    // Where the floor beyond lies DROP_FROM or more below;
+                    // over a gap, the floor a cell or two further on and
+                    // at most GAP_DROP below, with nothing across the way
+                    // at the body's height (not a wall's far side).
+                    let toward = match ground {
+                        _ if player.is_none() => None,
+                        Some(_) => (floor <= here.y - DROP_FROM).then_some(xz),
+                        None => (2..=3)
+                            .map(|k| here.xz() + (xz - here.xz()) * k as f32)
+                            .find(|&on| {
+                                world
+                                    .ground(on, here.y - DROP_FROM)
+                                    .is_some_and(|g| g.height >= here.y - GAP_DROP)
+                            })
+                            .filter(|on| {
+                                let up = Vec3::Y;
+                                let end = Vec3::new(on.x, here.y, on.y) + up;
+                                world.segment_hit(here + up, end).is_none()
+                            }),
+                    };
+                    let Some(end) = toward.and_then(|on| player_step(world, here, on, bodies))
+                    else {
                         continue;
                     };
                     let d = (end.xz() - reach.origin) / size;
@@ -774,6 +798,12 @@ pub const DROP_FROM: f32 = 0.6;
 /// fill's ways keep to floor that can be walked back where they can (a
 /// drop is taken where no walked way within this many metres more does).
 pub const DROP_COST: f32 = 20.;
+
+/// [`Reach::by_player`]: the most a floor beyond a gap (no floor to stand
+/// on in the next cell) may lie below the cell for the player's body to
+/// be run toward it. Deeper gaps are left out (a shaft or a chasm), which
+/// keeps the fill's reach to the ways it can afford to try.
+pub const GAP_DROP: f32 = 6.;
 
 /// [`Reach::by_player`]: the least rise of a straight step that the
 /// player's body must also climb ([`character_walks`]): more than one

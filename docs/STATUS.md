@@ -1930,7 +1930,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     carried mission's start (`world_core::navigation::Reach::by_player`:
     1 m cells, each step the straight walking-physics step, also run with
     the player's own body and the original movement rules where it climbs
-    0.5 m or more, and, where the floor beyond lies 0.6 m or more lower,
+    0.5 m or more, and, where the floor beyond lies 0.6 m or more lower
+    (over a gap with no floor, the floor a cell or two further on and at
+    most 6 m below),
     the player's body run off the ledge, so drops are taken one way and
     only where no walked way is 20 m shorter)
     and assert that it comes within 3 m of every monster that stands as
@@ -1955,12 +1957,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     them). Leujaoam Sanctum's terraces and trench feet are stepped in
     risers up to 0.5 m whose landings are sloped faces: rule 1 takes 776
     of its risers for steps, rule 2 26,641, and the character's reach from
-    Leujaoam Cleansing's start covers some 147,000 cells of 1 m and every
-    worm under rule 2 (some 43,000 under rule 1, measured with a stricter
-    climb check than the test now keeps). The other misses the coarse 2 m walk had
-    reported (Ilrusi Atoll's Extermination and Golden Salvage targets,
-    Lamia No.13's rune, Periqia's Requiem) are floor the character does
-    reach, through rubble the 2 m grid did not thread or by a drop.
+    Leujaoam Cleansing's start reaches every worm under rule 2 (measured
+    with an earlier, stricter climb check: some 43,000 cells of 1 m under
+    rule 1, some 152,000 under rule 2). Red versus Blue's start
+    (LandSandBoat's) stands on a terrace whose edge meets the floor some
+    4 m below across a strip with no floor to stand on; the character
+    reaches the fight by running off that edge. The other misses the
+    coarse 2 m walk had reported (Ilrusi Atoll's Extermination and Golden
+    Salvage targets, Lamia No.13's rune, Periqia's Requiem) are floor the
+    character does reach, through rubble the 2 m grid did not thread or
+    by a drop.
     The fights (BG-Wiki's facts where it gives them, LandSandBoat's rows;
     the fight rules and pets below): Sagelord Molaal Ja flees as he is hurt
     and warps out at 15 % of his HP, which meets the objective; the Black
