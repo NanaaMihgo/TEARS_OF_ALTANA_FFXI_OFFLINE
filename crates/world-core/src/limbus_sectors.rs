@@ -273,20 +273,10 @@ pub enum OnOpen {
     Rouse(u8),
 }
 
-/// When a fight rule (`fight` rows) is due: each is a state of its monster
-/// in a fight with the character, checked every tick.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum When {
-    /// It fights the character (once a run).
-    Engage,
-    /// This many seconds after its first engagement, while it fights (once).
-    After(u16),
-    /// Its HP at `n` percent or below while it fights: once, and again every
-    /// `repeat` seconds after while it fights (0: once).
-    Hp(u8, u16),
-    /// Each moment it fights (a `relay`).
-    Relay,
-}
+/// When a fight rule (`fight` rows) is due: the shared kinds of
+/// [`crate::fight_rules`]; a sector runs `engage`, `afterN`, `hpN[/R]` and
+/// `relay` (the table refuses the others).
+pub use crate::fight_rules::When;
 
 /// What a fight rule does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -818,28 +808,13 @@ fn parse(text: &str) -> Result<Table, String> {
             }
             ["fight", _, mob, when, action, arg] => {
                 let mob = hex(mob)?;
-                let seconds = |n: &str| {
-                    u16::try_from(int(n)?)
-                        .ok()
-                        .filter(|s| (1..=3600).contains(s))
-                        .ok_or_else(|| bad("fight seconds"))
-                };
-                let when = match when {
-                    "engage" => When::Engage,
-                    "relay" => When::Relay,
-                    w if w.starts_with("after") => When::After(seconds(&w["after".len()..])?),
-                    w if w.starts_with("hp") => {
-                        let (pct, repeat) = match w["hp".len()..].split_once('/') {
-                            Some((p, r)) => (small(p)?, seconds(r)?),
-                            None => (small(&w["hp".len()..])?, 0),
-                        };
-                        if !(1..=99).contains(&pct) {
-                            return Err(bad("fight hp"));
-                        }
-                        When::Hp(pct, repeat)
-                    }
-                    _ => return Err(bad("fight when")),
-                };
+                let when = When::parse(when).map_err(|e| bad(&e))?;
+                if !matches!(
+                    when,
+                    When::Engage | When::After(_) | When::Hp(..) | When::Relay
+                ) {
+                    return Err(bad("fight when"));
+                }
                 let action = match action {
                     "call" => FightAction::Call(small(arg)?),
                     "empty" => FightAction::Empty(small(arg)?),
@@ -1303,7 +1278,7 @@ fn check(s: &Sector) -> Result<(), String> {
     }
     // The fight rules: a monster of the sector, reserve groups called, a
     // deal emptied; a reserve group is called by a fight rule only.
-    if s.fights.len() > MAX_FIGHTS {
+    if s.fights.len() > MAX_FIGHTS.min(crate::fight_rules::MAX_RULES) {
         return Err(bad("too many fight rules"));
     }
     for f in &s.fights {
@@ -1724,12 +1699,8 @@ pub struct Run {
     exit_in: u32,
     /// Ticks since the run opened.
     clock: u32,
-    /// The fight rules fired (bit: the rule's index).
-    fired: u32,
-    /// Each fight rule's monster's first engagement (`clock + 1`; 0 not
-    /// yet), and its repeat's next due tick.
-    since: [u32; MAX_FIGHTS],
-    next: [u32; MAX_FIGHTS],
+    /// The fight rules' timing (rule `k`: the sector's `k`th).
+    timers: crate::fight_rules::Timers,
     /// The relays whose first group stood last (bit: the rule's index).
     relayed: u32,
     /// The next turn's tick (0: the timer has not started) and the last
@@ -1900,9 +1871,7 @@ impl Run {
             warned: u32::MAX,
             exit_in: 0,
             clock: 0,
-            fired: 0,
-            since: [0; MAX_FIGHTS],
-            next: [0; MAX_FIGHTS],
+            timers: crate::fight_rules::Timers::default(),
             relayed: 0,
             turn_at: 0,
             turn_last: 0,
@@ -2309,24 +2278,8 @@ impl Run {
         let s = self.definition();
         for (k, f) in s.fights.iter().enumerate() {
             let fighting = if self.up(f.mob) { hp(f.mob) } else { None };
-            if fighting.is_some() && self.since[k] == 0 {
-                self.since[k] = self.clock + 1;
-            }
-            let Some(pct) = fighting else {
-                continue;
-            };
-            let fired = self.fired & (1 << k) != 0;
-            let due = match f.when {
-                When::Engage => !fired,
-                When::After(secs) => {
-                    !fired && self.clock + 1 - self.since[k] >= u32::from(secs) * SECOND
-                }
-                When::Hp(n, repeat) => {
-                    pct <= n && (!fired || repeat > 0 && self.clock >= self.next[k])
-                }
-                When::Relay => true,
-            };
-            if !due {
+            let fired = self.timers.fired(k);
+            if !self.timers.due(k, f.when, self.clock, fighting) {
                 continue;
             }
             // A group stands only when each member not standing is ready.
@@ -2348,10 +2301,7 @@ impl Run {
                         events.push(Event::Called);
                     }
                     stood.extend(got);
-                    self.fired |= 1 << k;
-                    if let When::Hp(_, repeat) = f.when {
-                        self.next[k] = self.clock + u32::from(repeat) * SECOND;
-                    }
+                    self.timers.fire(k, f.when, self.clock);
                 }
                 FightAction::Relay(a, b) => {
                     let first_last = self.relayed & (1 << k) != 0;
@@ -2361,7 +2311,7 @@ impl Run {
                     }
                     stood.extend(self.stand(other));
                     self.relayed ^= 1 << k;
-                    self.fired |= 1 << k;
+                    self.timers.fire(k, f.when, self.clock);
                     events.push(Event::Called);
                 }
                 FightAction::Empty(d) => {
@@ -2379,7 +2329,7 @@ impl Run {
                     if vanished {
                         events.push(Event::Vanished);
                     }
-                    self.fired |= 1 << k;
+                    self.timers.fire(k, f.when, self.clock);
                 }
             }
         }
