@@ -105,7 +105,8 @@ between builds and backs up the saves. You choose your FINAL FANTASY XI
 folder yourself (the launcher never searches your disk); it reads that
 folder's structure only and tells you whether it is supported or too old.
 After a client update the game you have stays playable: the launcher
-rebuilds beside it in the background and switches only when the new build
+offers to rebuild beside it in the background (or does so on its own, if
+you turn that on) and switches only when the new build
 passes its checks and a copy of every save loads in it. It also lists, in
 plain words, what your install could not give a build. See
 [docs/LAUNCHER.md](docs/LAUNCHER.md).

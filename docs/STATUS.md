@@ -183,8 +183,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   switches builds and backs up the saves ([LAUNCHER.md](LAUNCHER.md)).
   The launcher reads only the FINAL FANTASY XI folder the player chooses
   (it never searches the disk) and says whether it is supported or too old.
-  After a client update it keeps the current build playable, rebuilds into
-  a new build folder in the background, and switches to it only when its
+  After a client update it keeps the current build playable, offers to
+  rebuild into a new build folder in the background (on its own only if
+  the player turns that on; off by default), and switches to it only when its
   checks pass and a copy of every save continues in it
   (`viewer --check-saves`); it summarises a build's `.build/compat.tsv` in
   plain words. Tested with synthetic installs, builds and saves; no real

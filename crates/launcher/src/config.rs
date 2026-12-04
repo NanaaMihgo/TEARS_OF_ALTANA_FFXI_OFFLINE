@@ -107,7 +107,7 @@ impl Config {
     }
 
     pub fn auto_rebuild(&self) -> bool {
-        self.auto_rebuild.unwrap_or(true)
+        self.auto_rebuild.unwrap_or(false)
     }
 
     pub fn python(&self) -> String {
@@ -155,7 +155,10 @@ mod tests {
         assert_eq!(config.jobs(), 3);
         assert_eq!(Config::default().jobs(), 2);
         assert_eq!(Config::default().build_name(), DEFAULT_BUILD_NAME);
-        assert!(Config::default().auto_rebuild());
+        assert!(!Config::default().auto_rebuild());
+        let on = Config::parse("auto_rebuild = true").unwrap();
+        assert!(on.auto_rebuild());
+        assert!(on.to_toml().contains("auto_rebuild = true"));
         let off = Config::parse("auto_rebuild = false").unwrap();
         assert!(!off.auto_rebuild());
         assert!(off.to_toml().contains("auto_rebuild = false"));

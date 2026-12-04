@@ -73,16 +73,18 @@ agree, and the builder refuses to run if `check_install` reports another.
 If the install changed:
 
 1. The current build stays the current build, and Play keeps working.
-2. The launcher builds the game again into a new folder beside it
-   (`<build name>-2`, `-3`, ...), in the background. It resumes an
+2. The launcher offers to build the game again ("Rebuild for the update"
+   on the Play page) into a new folder beside it (`<build name>-2`, `-3`,
+   ...), in the background. It resumes an
    unfinished one made from the same install instead of starting another,
    and if a finished build for the updated install already exists it goes
    on with that one. Every step bakes again, because each step's record
    keeps the install digest: plan on the full build time and about 45 GB
-   more disk. "After a client update, rebuild on its own" on the Build /
-   update page (`auto_rebuild = false` in the settings file) turns this
-   off; the Play page then offers "Rebuild for the update". Closing the
-   launcher stops the rebuild; it resumes the next time.
+   more disk. It does not start on its own unless "After a client update,
+   rebuild on its own" on the Build / update page is ticked
+   (`auto_rebuild = true` in the settings file; off by default, because
+   of the time and disk a rebuild takes). Closing the launcher stops the
+   rebuild; it resumes the next time.
 3. The new build must pass its checks (the builder's own run of them, or
    the launcher's where the builder could not run them).
 4. Saves record area identities (the zone file a character stands in), and
@@ -139,7 +141,7 @@ log_dir = "..."                                # default: $XDG_STATE_HOME/tears-
 temp_dir = "..."                               # TMPDIR for the builder
 python = "python3"                             # "python" on Windows
 jobs = 2                                       # builder steps run at once
-auto_rebuild = true                            # rebuild on its own after a client update
+auto_rebuild = false                           # true: rebuild on its own after a client update
 current_link = "/games/tears-of-altana/current"   # optional, see below
 ```
 
