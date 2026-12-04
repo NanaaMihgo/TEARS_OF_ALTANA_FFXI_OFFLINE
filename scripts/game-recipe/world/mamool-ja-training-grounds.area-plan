@@ -3,5 +3,5 @@ FFXI_AREA_PLAN 1
 # source row from the install, its height from the bundle's collision (the floor
 # within 0.6 m of the hint), the scene and the source fingerprints.
 ordinal 66
-spawn -60.35 5 27.67
+spawn -60.35 ~5 27.67
 # id role x floor z radius height [current] [row=N name=...]

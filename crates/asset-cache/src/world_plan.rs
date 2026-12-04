@@ -6,7 +6,9 @@
 //! What a plan holds and what the bake reads instead:
 //!
 //! * population (`FFXI_AREA_PLAN 1`): the area ordinal, the entity-name slot
-//!   when it is not the zone's own, the explicit spawn, and per actor its id,
+//!   when it is not the zone's own, the explicit spawn (exact, or with its
+//!   height written `~<hint>`, grounded on the floor within 0.6 m of the
+//!   hint as an actor is), and per actor its id,
 //!   role, X/Z, a floor hint, radius and height, in file order. The bake
 //!   reads each actor's name and source row from the install's entity-name
 //!   table (the id's unique row), its height from the bundle's collision (the
@@ -258,11 +260,18 @@ pub fn bake_area(
             ("ordinal", 2) => ordinal = Some(at(n, number(f[1]))?),
             ("slot", 2) => slot = Some(at(n, number(f[1]))?),
             ("spawn", 4) => {
-                spawn = Some(Vec3::new(
-                    at(n, float(f[1]))?,
-                    at(n, float(f[2]))?,
-                    at(n, float(f[3]))?,
-                ))
+                let (x, z) = (at(n, float(f[1]))?, at(n, float(f[3]))?);
+                // `~<y>`: the floor within 0.6 m of the hint, so a start a
+                // source gives slightly above the floor stands on it.
+                let y = match f[2].strip_prefix('~') {
+                    Some(hint) => {
+                        let hint = at(n, float(hint))?;
+                        floor(world, Vec3::new(x, hint, z), hint)
+                            .ok_or_else(|| format!("line {n}: no floor within 0.6 m of the hint"))?
+                    }
+                    None => at(n, float(f[2]))?,
+                };
+                spawn = Some(Vec3::new(x, y, z))
             }
             ("entity-revision", 2) => entity_revision = Some(at(n, hex64(f[1]))?),
             ("area-revision", 2) => area_revision = Some(at(n, hex64(f[1]))?),
@@ -795,6 +804,15 @@ mod tests {
         assert_eq!(bake_area(&moved, 71, &world(), names).unwrap(), area);
         let ground = plan.replace("5 3 -4.125", "5 0.2 -4.125");
         assert_ne!(bake_area(&ground, 71, &world(), names).unwrap(), area);
+        // An exact spawn above the floor is refused; `~` grounds it on the
+        // floor within 0.6 m of its hint.
+        assert!(plan.contains("\nspawn -2 0 0.5\n"), "{plan}");
+        let above = plan.replace("\nspawn -2 0 0.5\n", "\nspawn -2 0.06 0.5\n");
+        assert!(bake_area(&above, 71, &world(), names).is_err());
+        let hinted = plan.replace("\nspawn -2 0 0.5\n", "\nspawn -2 ~0.06 0.5\n");
+        assert_eq!(bake_area(&hinted, 71, &world(), names).unwrap(), area);
+        let high = plan.replace("\nspawn -2 0 0.5\n", "\nspawn -2 ~0.7 0.5\n");
+        assert!(bake_area(&high, 71, &world(), names).is_err());
         // Another scene, an id the table does not hold once, a bad first line.
         assert_ne!(bake_area(&plan, 72, &world(), names).unwrap(), area);
         assert!(bake_area(
@@ -1060,5 +1078,79 @@ mod tests {
                 + world_core::quest_spawns::zone_spawns(zone).count();
             assert!(all + 16 <= world_core::area::MAX_ACTORS, "{zone}: {all}");
         }
+    }
+
+    /// Every area plan whose zone bundle is a plain `bake-zone`
+    /// (`scripts/game-recipe/world-bundles.tsv`: the bundle's collision is the
+    /// zone file's terrain as `zone::terrain_mesh` reads it) bakes on the
+    /// owned collision as `world_plan bake` does: its entry stands on the
+    /// floor, unobstructed and clear of every actor, and every actor stands on
+    /// floor (`Area::validate_scene`). A plan whose entry misses the floor
+    /// otherwise fails only in the full game build. Returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn owned_plain_zone_plans_bake_on_owned_collision() {
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let recipe =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/game-recipe");
+        let read = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap();
+        let plain: BTreeMap<String, String> = read(recipe.join("world-bundles.tsv"))
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .filter_map(|l| {
+                let c: Vec<&str> = l.split('\t').collect();
+                (c.len() == 3 && c[2] == "bake-zone").then(|| (c[0].into(), c[1].into()))
+            })
+            .collect();
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let slot = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let areas = slot(formats::entity_names::AREA_NAME_SLOT);
+        let reflection = fingerprint(b"FFXI engine world: upward Y reflection v1");
+        let (mut checked, mut failed) = (0, Vec::new());
+        for line in read(recipe.join("world/world.areas")).lines().skip(1) {
+            let c: Vec<&str> = line.split('\t').collect();
+            let Some(dat) = c.get(1).and_then(|b| plain.get(*b)) else {
+                continue;
+            };
+            let plan = read(recipe.join(format!("world/{}-plan", c[2])));
+            let word = |key: &str| {
+                plan.lines()
+                    .find_map(|l| l.strip_prefix(key))
+                    .map(|v| v.trim().parse::<u32>().unwrap())
+            };
+            let entities = slot(
+                word("slot ")
+                    .unwrap_or_else(|| formats::entity_names::zone_slot(word("ordinal ").unwrap()))
+                    as usize,
+            );
+            let bytes = std::fs::read(root.join(dat)).unwrap();
+            let mesh = crate::zone::terrain_mesh(&bytes).unwrap();
+            let world = CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            let names = Names {
+                entities: &entities,
+                areas: &areas,
+            };
+            if let Err(e) = bake_area(&plan, fingerprint(&bytes) ^ reflection, &world, names) {
+                failed.push(format!("{}: {e}", c[2]));
+            }
+            checked += 1;
+        }
+        assert!(checked > 70, "{checked}");
+        assert!(failed.is_empty(), "{failed:#?}");
     }
 }
