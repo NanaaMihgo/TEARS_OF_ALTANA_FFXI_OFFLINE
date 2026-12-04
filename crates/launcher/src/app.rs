@@ -994,6 +994,14 @@ impl App {
             }
         }
         if let Some((build, ok, log, error)) = ended {
+            self.refresh();
+            // A run that ended well but left the build pending is not started
+            // again and again: it counts as failed until the next launch.
+            let ok = ok
+                && !self
+                    .builds
+                    .iter()
+                    .any(|b| b.name == build && b.certification_pending);
             self.certify = if ok {
                 Certify::Idle
             } else {
@@ -1002,7 +1010,6 @@ impl App {
                     log,
                 }
             };
-            self.refresh();
             self.notice = Some(if ok {
                 (
                     Tone::Good,
