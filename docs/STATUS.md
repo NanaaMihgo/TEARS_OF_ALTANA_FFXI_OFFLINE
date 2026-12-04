@@ -191,26 +191,46 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   After a client update it keeps the current build playable, offers to
   rebuild into a new build folder in the background (on its own only if
   the player turns that on; off by default), and switches to it only when its
-  checks pass and a copy of every save continues in it
-  (`viewer --check-saves`); it summarises a build's `.build/compat.tsv` in
-  plain words. Tested with synthetic installs, builds and saves; no real
-  client update has been through it yet.
+  checks pass and a copy of every save, moved to the new build's areas
+  (`viewer --check-saves --previous`), continues in it; on the switch it
+  moves the saves themselves (`viewer --rebase-saves`, a backup of each
+  journal kept). It summarises a build's `.build/compat.tsv` in plain
+  words. Tested with synthetic installs, builds and saves, and the save move
+  with an area baked from the owned install and from patched copies of its
+  name tables; no real client update has been through it yet.
 - **Client versions.** The build accepts any install at or above the
   minimum client (all eight expansion folders, file tables of at least
   102,961 slots, an area-name table of at least 298 rows) and stops only an
   older one. A later client's appended slots and area rows are accepted; a
-  rig that no longer converts and an actor whose id or rig the install
-  cannot give are left out, and a changed zone file is reported, all in
-  `.build/compat.tsv` ([TOOLS.md](TOOLS.md)). Only one client version (the
-  one the engine was made against) has been built from; the tolerance for
-  later ones is tested with synthetic tables.
+  rig that no longer converts is left out; an actor whose id the install
+  numbers differently is found again by its LandSandBoat name (listed in
+  `.build/resolved-ids.tsv`) and one that cannot be found is left out; a
+  changed zone file is reported, all in `.build/compat.tsv`
+  ([TOOLS.md](TOOLS.md)). The areas world-core's rules bind to a name-table
+  revision (the Zilart, Promathia and Aht Urhgan zones, Norg, the regional
+  areas) keep it on any install, so their identity holds while their own
+  rows are unchanged. A resident's line is checked against the line
+  LandSandBoat quotes for it: when this install numbers the zone's messages
+  differently the quoted line is found near its number, and when it is not
+  near the line is not shown (a `message ... off` compat line on the
+  viewer's stderr). Only one client version (the one the engine was made
+  against) has been built from; the tolerance for later ones is tested with
+  synthetic tables.
 
 ## Known gaps
 
 - **Saves across a client update.** A build from a patched install can
-  change area identities that saves record, and the save upgrade for that is
-  not written yet: the launcher then keeps playing on the current build and
-  says so. A client update also rebakes every step (each step keys on the
+  give an area another identity than the saves record. The save move
+  (`viewer --rebase-saves`) handles an area whose actors were left out or
+  renumbered or whose name tables changed; it refuses (and the launcher
+  keeps the current build) an area whose zone file, binding or entry
+  changed, one that gained or moved an actor, a save taken in a fight, rest
+  or cast there, and one whose quest, loot or shop changed. Those cases need
+  the previous build until a later upgrade. Switching builds by hand on the
+  Builds page does not move the saves: run `viewer --rebase-saves` first. The
+  Puppetmaster trial instance's population is checked against fixed
+  revisions of both name tables, so a client that changes either fails its
+  check. A client update also rebakes every step (each step keys on the
   whole install digest), so it costs a full build's time and disk. Builds
   made before the builder recorded the install digest are not compared.
 - **Story.** Wings of the Goddess stops before mission 38, Adieu,
@@ -2389,12 +2409,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   ones on screen, the least recently used forgotten first.
 - **Later client versions.** On an install other than the one the engine
   was made against: an area whose zone file changed is still refused when
-  it bakes, which fails the build; ids and event messages are not looked up
-  again by name or text; a build that left an actor out (or read a patched
-  name table) gives its area another identity than the reference build's,
-  and saves record area identities, so moving saves between such builds is
-  not handled yet; and the closing package checks stay strict, so a feature
-  left out can still fail them.
+  it bakes, which fails the build; and the closing package checks stay
+  strict, so a feature left out can still fail them. Only the residents'
+  lines are found again by their quoted text; the message numbers fixed in
+  the Rust rules are not (the fishing messages' offsets in `fishing.rs`,
+  `battle.rs`'s 242, 186 and 206, Port Jeuno's 8385 and 8406 in
+  `abyssea.rs`, and
+  the lines of escorts, assaults and other authored talk, which have no
+  LandSandBoat quote to check against and are shown as numbered).
 
 Engine-authored stand-ins (marked ENGINE or ENGINE-AUTHORED in the code
 and tables) fill the places where the original server's behaviour is not

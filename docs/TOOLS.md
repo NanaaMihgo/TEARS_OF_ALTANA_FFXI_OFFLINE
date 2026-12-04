@@ -97,7 +97,8 @@ again), or when the pet would take its area past the actor bound.
 | `--check-catalog`, `--check-areas`, `--check-content CATALOG` | Check a catalog and its caches without a window |
 | `--verify-*` | Automated play routes that capture frames into a new output folder and report PASS or FAIL |
 | `--check-bundle BUNDLE` | Validate a bundle without a display |
-| `--check-saves CATALOG` | With `FFXI_SAVE_DIR` naming a COPY of a saves folder (it may change it): select and Continue every character on the roster headless, connected as the play front end connects (`--connections`, `--avatars`, `FFXI_CAMPAIGN`); one `PASS save NAME` or `FAIL save NAME: why` line each, exit 1 if any failed. The launcher runs it before switching builds after a client update |
+| `--check-saves CATALOG` | With `FFXI_SAVE_DIR` naming a COPY of a saves folder (it may change it): select and Continue every character on the roster headless, connected as the play front end connects (`--connections`, `--avatars`, `FFXI_CAMPAIGN`); one `PASS save NAME` or `FAIL save NAME: why` line each, exit 1 if any failed. With `--previous PREVIOUS_CATALOG` it first moves the copy's saves from that build's areas to this one's (as `--rebase-saves`). The launcher runs it before switching builds after a client update |
+| `--rebase-saves PREVIOUS_CATALOG CATALOG` | Move the saves in `FFXI_SAVE_DIR` (or the default saves folder) from the areas of the build that made `PREVIOUS_CATALOG` to the matching areas of `CATALOG` (`world_host::source_rebase`): an area rebuilt from a patched install with actors left out or renumbered, or other name-table revisions, keeps its character, and a left-out actor's state is dropped. Each changed journal is backed up beside it (`*.before-migration-*.bak`). All or nothing: when any character's area cannot move (zone file, binding or entry changed, an actor added or moved, a save taken in a fight, rest or cast there, a changed quest, loot or shop), no save is changed. `REBASED`, `PASS` or `FAIL` lines; exit 1 on a refusal. The launcher runs it when it switches to a build made after a client update |
 
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging
@@ -165,10 +166,22 @@ row is also printed:
   fingerprint, is skipped (`off`); `bake_rigs` fails only when no rig bakes.
   `registry`: the builder drops a skipped rig from the area registries (an
   area whose every registered rig was skipped fails its step).
-- `actor`: an actor whose id is not one named row of the install's
-  entity-name table, or whose rig was skipped, is left out of its area with
-  its objective target, presentation and loot rows (`world_plan bake`). An
-  objective giver or shopkeeper that is left out still fails the area.
+- `actor-id`: an actor whose id is not one named row of the install's
+  entity-name table but whose LandSandBoat name (`lsb_npcs`) is exactly one
+  row's is found again there (`resolved`, the install's id and row in the
+  detail); the builder also lists these in `DIR/.build/resolved-ids.tsv`
+  (columns `area`, `id`, `found`). The area keeps the engine's id.
+- `actor`: an actor found neither way, or whose rig was skipped, is left
+  out of its area with its objective target, presentation and loot rows
+  (`world_plan bake`). An objective giver or shopkeeper that is left out
+  still fails the area.
+
+The areas world-core's rules bind to a name-table revision (the Zilart,
+Promathia and Aht Urhgan zones, Norg, the regional areas;
+`world_plan::ruled_sources`) bake with that revision on any install, so
+their identity and their rule checks hold while their own rows are
+unchanged. Saves made in a build from another install move with
+`viewer --rebase-saves`.
 
 Tools write these rows to their step log as `compat\t<feature>\t<key>\t<status>\t<detail>`
 lines; the builder collects them per step under `DIR/.build/compat/` and

@@ -113,15 +113,21 @@ If the install changed:
 3. The new build must pass its checks (the builder's own run of them, or
    the launcher's where the builder could not run them).
 4. Saves record area identities (the zone file a character stands in), and
-   a build from a patched install can change them; the upgrade for that is
-   not written yet. So the launcher copies the saves folder into a new
-   folder under the logs folder (`save-check/<time>-<id>/saves`), runs the
-   new build's `save_check` (`viewer --check-saves`, below) on the copy, and
-   deletes the copy afterwards. The player's saves folder is only read.
-   While the game is running, this waits until it closes.
+   a build from a patched install can change them. So the launcher copies
+   the saves folder into a new folder under the logs folder
+   (`save-check/<time>-<id>/saves`), runs the new build's `save_check`
+   (`viewer --check-saves`, below) on the copy, with `--previous` naming
+   the current build's catalog when the new build has `save_rebase`, so the
+   copy's saves are first moved to the new build's areas, and deletes the
+   copy afterwards. The player's saves folder is only read. While the game
+   is running, this waits until it closes.
 5. Only if every character is accepted does the new build become current,
    the way "Make current" does it (with the link kept in step), after the
-   saves are backed up as before the first Play of a build. Otherwise the
+   saves are backed up as before the first Play of a build and moved to
+   the new build's areas (its `save_rebase`, `viewer --rebase-saves`; each
+   changed journal also keeps a backup beside it). If that move fails, the
+   new build is not made current and the build in use still plays the
+   saves. Otherwise the
    current build stays, and the launcher says: "A client update changed some
    areas; your saves need an upgrade that isn't available yet. Keep playing
    on the current build." with the characters that were refused.
@@ -206,6 +212,12 @@ files always agree:
   with `saves_env` naming the copy, never the saves folder itself. A build
   made before it has none, and the launcher then does not switch to it after
   a client update.
+- `save_rebase` is the engine's arguments for moving the player's saves
+  from the build in use (`{previous}`, its catalog) to this build's areas
+  (`--rebase-saves`). The launcher runs it on the saves folder itself, after
+  the backup, when it switches to a build made after a client update. A
+  build without it gets the saves unchanged. "Make current" on the Builds
+  page does not run it.
 
 The launcher resolves the build folder without symbolic links before it
 starts the engine, because the engine refuses some files reached through
