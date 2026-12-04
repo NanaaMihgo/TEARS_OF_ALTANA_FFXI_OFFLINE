@@ -622,12 +622,17 @@ fn extermination_is_played() {
 
 /// Sagelord Elimination (the Training Grounds, rank 3): Sagelord Molaal
 /// Ja; his 14 Mamool Ja Trainees stand as guards. Isdebaaq gives the
-/// orders, Daswil the armband; the start is the table rule's (Preemptive
-/// Strike's), the rune stands there.
+/// orders, Daswil the armband; the start is the table rule's (its own
+/// entrance row), the rune stands there.
 #[test]
 fn sagelord_elimination_is_played() {
     let m = asl::mission(13).unwrap();
-    assert_eq!(m.start, asl::mission(12).unwrap().start);
+    let own = asl::tables()
+        .entrances
+        .iter()
+        .find(|e| e.mission == 13)
+        .unwrap();
+    assert_eq!(m.start, own.at);
     assert_eq!(m.rune_at, m.start.position);
     play_mission(13);
 }
