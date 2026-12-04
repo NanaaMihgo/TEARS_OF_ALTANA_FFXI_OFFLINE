@@ -1004,6 +1004,88 @@ pub fn cue(choice: &Choice, zone: u16, actor: u32, facts: &Facts, serial: u64) -
     }
 }
 
+/// The retail line LandSandBoat quotes for owned message `message` of
+/// resident `actor`'s talk, and the choice's offset from it: the text
+/// [`resolve_line`] checks the owned line against. `None` when the actor
+/// has no such text choice or LandSandBoat quotes nothing for it.
+pub fn quote(actor: u32, message: u32) -> Option<(&'static str, u32)> {
+    talk(actor)?.choices().find_map(|c| match c.talk {
+        Talk::Text { message: m } if m == message && !c.retail.trim().is_empty() => {
+            Some((c.retail, c.offset))
+        }
+        _ => None,
+    })
+}
+
+/// Where the owned line of a talk is on this install ([`resolve_line`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Line {
+    /// The line of that number is the quoted one.
+    Verified(u32),
+    /// The quoted line is another number's (a later client renumbered the
+    /// zone's messages): this number, the quote's line plus the offset.
+    Moved(u32),
+    /// Nothing to check it against (no quote, or one too short): shown as
+    /// numbered.
+    Unchecked(u32),
+    /// The quoted line is not near that number: not shown.
+    Missing,
+}
+
+/// How far from its number a quoted line is looked for.
+pub const LINE_WINDOW: u32 = 200;
+
+/// The letters of a text, lower case: what a quote and a line are compared
+/// by (punctuation, spacing and control codes differ between the two).
+fn letters(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_ascii_alphabetic())
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+/// Where owned message `message` (LandSandBoat's quoted line plus `offset`,
+/// [`quote`]) is on this install: `line(n)` gives owned message `n` as
+/// shown (`None` past the zone's last). The quote's words before any
+/// placeholder (at most 40 letters) must be the line's whole text, or its
+/// start when the quote was cut. When the line of that number is not the
+/// quoted one, the nearest line within [`LINE_WINDOW`] that is gives the
+/// number; when none is, the line is [`Line::Missing`].
+pub fn resolve_line(
+    message: u32,
+    quote: Option<(&str, u32)>,
+    line: &dyn Fn(u32) -> Option<String>,
+) -> Line {
+    let Some((retail, offset)) = quote else {
+        return Line::Unchecked(message);
+    };
+    let at = retail.find(['<', '%', '[', '#']);
+    let mut key = letters(at.map_or(retail, |i| &retail[..i]));
+    let cut = at.is_some() || key.len() > 40;
+    key.truncate(40);
+    let Some(base) = message.checked_sub(offset).filter(|_| key.len() >= 5) else {
+        return Line::Unchecked(message);
+    };
+    let matches = |n: u32| {
+        line(n).is_some_and(|text| {
+            let text = letters(&text);
+            if cut {
+                text.starts_with(key.as_str())
+            } else {
+                text == key
+            }
+        })
+    };
+    if matches(base) {
+        return Line::Verified(message);
+    }
+    (1..LINE_WINDOW)
+        .flat_map(|d| [base.checked_sub(d), base.checked_add(d)])
+        .flatten()
+        .find(|&n| matches(n))
+        .map_or(Line::Missing, |n| Line::Moved(n + offset))
+}
+
 /// The engine's page for a resident while presentation resolves the owned
 /// content (and where it cannot: no events cache).
 pub fn page(name: &str) -> String {
@@ -1193,5 +1275,134 @@ mod tests {
             key_item_name(crate::key_items::KeyItem::MapOfNorg),
             "MAP_OF_NORG"
         );
+    }
+
+    #[test]
+    fn a_quoted_line_is_found_again_near_its_number() {
+        // Synthetic message files (no owned text): line n is "Line n.",
+        // and two quoted lines.
+        let file = |shift: u32| {
+            move |n: u32| -> Option<String> {
+                match n.checked_sub(shift) {
+                    Some(100) => Some("Welcome to the shop, adventurer!".into()),
+                    Some(101) => Some("Welcome to the shop. Have a look.".into()),
+                    _ if n < 400 => Some(format!("Line {n}.")),
+                    _ => None,
+                }
+            }
+        };
+        let quote = Some(("Welcome to the shop, adventurer!", 0));
+        assert_eq!(resolve_line(100, quote, &file(0)), Line::Verified(100));
+        // A later client renumbered the zone's lines: the quote is found
+        // three lines on, the nearest that matches.
+        assert_eq!(resolve_line(100, quote, &file(3)), Line::Moved(103));
+        // The offset is kept: the quote is the line LandSandBoat's number
+        // less the offset names.
+        assert_eq!(
+            resolve_line(102, Some(("Welcome to the shop, adventurer!", 2)), &file(5)),
+            Line::Moved(107)
+        );
+        // A quote cut at a placeholder matches a line's start.
+        let cut = Some(("Welcome to the shop. Have a look. <item>", 0));
+        assert_eq!(resolve_line(101, cut, &file(0)), Line::Verified(101));
+        assert_eq!(resolve_line(101, cut, &file(1)), Line::Moved(102));
+        // Not near its number, or the file is shorter: not shown.
+        assert_eq!(resolve_line(100, quote, &file(300)), Line::Missing);
+        assert_eq!(
+            resolve_line(100, Some(("Something else entirely.", 0)), &file(0)),
+            Line::Missing
+        );
+        // Nothing to check against: shown as numbered.
+        assert_eq!(resolve_line(100, None, &file(3)), Line::Unchecked(100));
+        assert_eq!(
+            resolve_line(100, Some(("Hm.", 0)), &file(3)),
+            Line::Unchecked(100)
+        );
+        assert_eq!(
+            resolve_line(1, Some(("Welcome!!", 2)), &file(0)),
+            Line::Unchecked(1)
+        );
+    }
+
+    /// On the owned install, which resident lines resolve where: a line
+    /// whose number shows LandSandBoat's quote keeps its number; one whose
+    /// number shows another line takes the quoted line's number (the owned
+    /// client numbers some zones' messages differently from the retail
+    /// client LandSandBoat follows); one whose quote is nowhere near is not
+    /// shown. Reads the install's zone message files; returns early without
+    /// FFXI_DATA_DIR.
+    #[test]
+    fn owned_resident_lines_resolve_to_their_quoted_lines() {
+        use formats::event::text;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut files = std::collections::BTreeMap::new();
+        let (mut verified, mut unchecked, mut moved, mut missing) = (0, 0, 0, Vec::new());
+        for script in scripts() {
+            let Some(row) = crate::lsb_npcs::rows()
+                .iter()
+                .find(|r| r.lsb_id == script.lsb_id)
+            else {
+                continue;
+            };
+            let zone = u32::from(script.zone);
+            let file = files.entry(zone).or_insert_with(|| {
+                let slot = formats::event::message_file_id_english(zone) as usize;
+                let bytes = tables.resolve(slot).and_then(|r| {
+                    std::fs::read(formats::ftable::FileTables::path_for(root, &r)).ok()
+                })?;
+                text::MessageFile::parse(&bytes).ok()
+            });
+            let Some(file) = file.as_ref() else {
+                continue;
+            };
+            let line = |n: u32| -> Option<String> {
+                let tokens = text::tokens(file.get(n as usize)?).ok()?;
+                let f = text::format(&tokens, &text::Context::default());
+                Some(
+                    f.pages
+                        .iter()
+                        .map(|(p, _)| p.replace('\n', " "))
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                )
+            };
+            for c in script.choices() {
+                let Talk::Text { message } = c.talk else {
+                    continue;
+                };
+                match resolve_line(message, quote(row.id, message), &line) {
+                    Line::Verified(n) => {
+                        assert_eq!(n, message);
+                        verified += 1;
+                    }
+                    Line::Unchecked(n) => {
+                        assert_eq!(n, message);
+                        unchecked += 1;
+                    }
+                    Line::Moved(n) => {
+                        // The line shown is the quoted one.
+                        let (retail, offset) = quote(row.id, message).unwrap();
+                        assert_eq!(
+                            resolve_line(n, Some((retail, offset)), &line),
+                            Line::Verified(n)
+                        );
+                        moved += 1;
+                    }
+                    Line::Missing => missing.push(format!("{:#x} {message}", row.id)),
+                }
+            }
+        }
+        eprintln!(
+            "resident lines: {verified} verified, {unchecked} unchecked, {moved} moved, {} not shown",
+            missing.len()
+        );
+        assert!(verified > 300, "{verified}");
+        // A handful of quotes (the Jeuno lift signs, one shop line) are not
+        // near their number on this install: those lines are not shown.
+        assert!(missing.len() < 10, "{missing:#?}");
     }
 }

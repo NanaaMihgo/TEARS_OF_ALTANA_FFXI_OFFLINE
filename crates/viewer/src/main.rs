@@ -11840,6 +11840,35 @@ fn resident_line(
     state: &play::PlayState,
 ) -> Option<String> {
     use formats::event::text;
+    use world_core::lsb_talk::{quote, resolve_line, Line};
+    // The line LandSandBoat quotes for this talk, found again near its
+    // number when this install numbers the zone's messages differently.
+    let plain = |n: u32| -> Option<String> {
+        let tokens = text::tokens(zone.data.messages.get(n as usize)?).ok()?;
+        let f = text::format(&tokens, &text::Context::default());
+        Some(
+            f.pages
+                .iter()
+                .map(|(p, _)| p.replace('\n', " "))
+                .collect::<Vec<_>>()
+                .join(" "),
+        )
+    };
+    let message = match resolve_line(message, quote(cue.actor, message), &plain) {
+        Line::Verified(n) | Line::Moved(n) | Line::Unchecked(n) => n,
+        Line::Missing => {
+            eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "message",
+                    &format!("{} {message}", cue.zone),
+                    formats::client_profile::CompatStatus::Off,
+                    "its quoted line is not near its number on this install: not shown",
+                )
+            );
+            return None;
+        }
+    };
     let raw = zone.data.messages.get(message as usize)?;
     let tokens = text::tokens(raw).ok()?;
     let speaker = state
