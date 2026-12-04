@@ -13,7 +13,9 @@
 //! folder it is given may be changed by that (a selection, a journal
 //! migration); that is why it must be a copy. One `PASS save <name>: ...` or
 //! `FAIL save <name>: <why>` line per character; the exit status is 0 when
-//! none failed, 1 otherwise.
+//! none failed, 1 otherwise. With `--previous <catalog>` (the build in use)
+//! it first moves the saves from that build's areas to this build's where
+//! only the install changed them (`save_rebase`), as `--rebase-saves` does.
 use std::path::Path;
 use std::sync::Arc;
 use world_core::WorldSelection;
@@ -24,16 +26,30 @@ type Avatars = Arc<asset_cache::avatar::Registry>;
 
 pub fn run(
     catalog: &Path,
+    previous: Option<&Path>,
     graph: Arc<world_host::connections::Graph>,
     avatars: Avatars,
 ) -> Result<bool, String> {
     if std::env::var_os("FFXI_SAVE_DIR").is_none() {
         return Err("--check-saves needs FFXI_SAVE_DIR (a copy of the saves folder)".into());
     }
+    let root = SaveStore::default_root();
+    // `--previous`: first move the saves from the previous build's areas to
+    // this build's where only the install changed them (`save_rebase`).
+    let mut rebased = true;
+    if let Some(previous) = previous {
+        let (before, after) = (
+            crate::save_rebase::read(previous)?,
+            crate::save_rebase::read(catalog)?,
+        );
+        let (ok, lines) = crate::save_rebase::rebase(&root, &before, &after);
+        lines.iter().for_each(|l| println!("{l}"));
+        rebased = ok;
+    }
     let choices = crate::area_catalog::read(catalog)?;
-    let (ok, lines) = check(&SaveStore::default_root(), choices, graph, avatars);
+    let (ok, lines) = check(&root, choices, graph, avatars);
     lines.iter().for_each(|l| println!("{l}"));
-    Ok(ok)
+    Ok(ok && rebased)
 }
 
 /// The verdict lines for the saves in `root` against the catalog `choices`,
