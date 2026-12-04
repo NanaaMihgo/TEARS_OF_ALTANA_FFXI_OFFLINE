@@ -8,8 +8,9 @@
 //! does not have, the area of that identity in the previous catalog is paired
 //! with this catalog's area of the same scene, area ordinal and name-table
 //! slot; `world_host::journal::Store::rebase_sources` then moves the records
-//! (one revision per journal, after an exact backup of it) or refuses and
-//! leaves the journal as it was. Only the areas some save refers to are read
+//! (one revision per journal, after an exact backup of it). All or nothing:
+//! every journal is tried in memory first, and when one cannot move, none
+//! is written. Only the areas some save refers to are read
 //! with their collision.
 use asset_cache::{area, area_loot, area_objective, area_shop, bundle::ExplorationBundle};
 use std::collections::BTreeSet;
@@ -194,6 +195,18 @@ fn rebase_with(
         }
     };
     let changes: Vec<_> = pending.iter().map(Pending::change).collect();
+    // All or nothing: every journal is tried in memory first, and none is
+    // written unless all of them can move (or have nothing to move).
+    for (profile, store) in profiles.iter().zip(&stores) {
+        if let Some(Err(e)) = store.as_ref().map(|s| s.check_rebase(&changes)) {
+            ok = false;
+            out.push(format!("FAIL rebase {}: {e}", profile.name));
+        }
+    }
+    if !ok {
+        out.push("FAIL rebase: no save was changed".into());
+        return (false, out);
+    }
     for (profile, store) in profiles.iter().zip(&stores) {
         let Some(store) = store else {
             continue;
@@ -272,11 +285,18 @@ mod tests {
 
     /// A character created and saved in `area`, as the play front end does.
     fn save_in(root: &Path, area: &Definition, world: CollisionWorld) {
+        save_as(root, "Lion", area, world)
+    }
+    fn save_as(root: &Path, name: &str, area: &Definition, world: CollisionWorld) {
         let store = SaveStore::new(root, area.binding().scene);
         let mut client =
             Client::fixture_shared(authority(area, world), root.to_path_buf(), store.clone())
                 .unwrap();
-        client.enter("Lion".into()).unwrap();
+        if name != "Lion" {
+            // A second character of the roster.
+            client.create_character(name.into()).unwrap();
+        }
+        client.enter(name.into()).unwrap();
         let camera = Camera {
             yaw: 0.3,
             pitch: 0.35,
@@ -388,6 +408,53 @@ mod tests {
         assert!(!ok && lines[0].starts_with("FAIL rebase Lion"), "{lines:?}");
         assert_eq!(std::fs::read(&journal[0]).unwrap(), bytes);
         assert!(continues(&saves.0, &before, floor()).is_ok());
+        // All or nothing: a second character in an area that can move is
+        // not moved either while the first one's cannot.
+        let other = Definition::new_with_spawn(
+            Binding {
+                scene: 0x5eed_0000_0000_0003,
+                ..binding
+            },
+            vec![actor(0x0110_6001, 1, "Clerk", 4.)],
+            Vec3::ZERO,
+        )
+        .unwrap();
+        let other_after = Definition::new_with_spawn(
+            Binding {
+                entity_source: 93,
+                ..other.binding()
+            },
+            vec![actor(0x0110_6001, 7, "Head Clerk", 4.)],
+            Vec3::ZERO,
+        )
+        .unwrap();
+        save_as(&saves.0, "Mog", &other, floor());
+        let files = |dir: &Path| {
+            let mut all = std::fs::read_dir(dir)
+                .unwrap()
+                .map(|e| {
+                    let p = e.unwrap().path();
+                    let bytes = std::fs::read(&p).unwrap_or_default();
+                    (p, bytes)
+                })
+                .collect::<Vec<_>>();
+            all.sort();
+            all
+        };
+        let held = files(&saves.0);
+        let (ok, lines) = rebase_with(
+            &saves.0,
+            &[built(before.clone()), built(other.clone())],
+            &[built(moved.clone()), built(other_after.clone())],
+            &loader,
+        );
+        assert!(!ok, "{lines:?}");
+        assert!(
+            lines.iter().any(|l| l.starts_with("FAIL rebase Lion")),
+            "{lines:?}"
+        );
+        assert_eq!(lines.last().unwrap(), "FAIL rebase: no save was changed");
+        assert_eq!(files(&saves.0), held);
     }
 
     /// The owned install end to end: a plain zone's population plan baked

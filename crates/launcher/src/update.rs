@@ -389,7 +389,7 @@ mod tests {
         let build = Build::inspect(&b).unwrap().unwrap();
         let scratch = dir.path().join("scratch");
         let copy = copy_saves(&saves, &scratch).unwrap();
-        let inv = build.save_check(&copy).unwrap();
+        let inv = build.save_check_after(&copy, None).unwrap();
         let task = crate::tasks::start_program(&inv, dir.path().join("log"), || {});
         let mut lines = Vec::new();
         let mut code = None;

@@ -147,6 +147,14 @@ enum Update {
         lines: Vec<String>,
         scratch: PathBuf,
     },
+    /// The saves move from the build in use to the new build's areas
+    /// (`--rebase-saves`) before it becomes current.
+    MovingSaves {
+        build: String,
+        task: Task,
+        lines: Vec<String>,
+        backup: Option<PathBuf>,
+    },
     Done {
         tone: Tone,
         text: String,
@@ -373,6 +381,7 @@ impl App {
                 | Update::Checking { .. }
                 | Update::WaitingForGame { .. }
                 | Update::CheckingSaves { .. }
+                | Update::MovingSaves { .. }
         )
     }
 
@@ -486,8 +495,9 @@ impl App {
             std::process::id()
         ));
         let log = self.log_dir().join(format!("save-check-{name}.log"));
+        let previous = self.current().filter(|b| b.name != name).cloned();
         let started = update::copy_saves(&self.saves().dir, &scratch)
-            .and_then(|copy| build.save_check(&copy))
+            .and_then(|copy| build.save_check_after(&copy, previous.as_ref()))
             .map(|inv| tasks::start_program(&inv, log, Self::wake(ctx)));
         match started {
             Ok(task) => {
@@ -501,21 +511,27 @@ impl App {
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&scratch);
                 let decision = update::decide(true, true, &update::SavesVerdict::Unavailable(e));
-                self.finish_update(&name, decision, Vec::new());
+                self.finish_update(ctx, &name, decision, Vec::new());
             }
         }
     }
 
-    fn finish_update(&mut self, name: &str, decision: Decision, details: Vec<String>) {
+    fn finish_update(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+        decision: Decision,
+        details: Vec<String>,
+    ) {
         match decision {
             Decision::Keep(text) => self.update_done(Tone::Warn, text, details),
-            Decision::Switch => self.switch_after_update(name),
+            Decision::Switch => self.switch_after_update(ctx, name),
         }
     }
 
     /// Makes the build for the updated install current, as the Builds page
     /// does, with the saves backed up first (the verified copy Play makes).
-    fn switch_after_update(&mut self, name: &str) {
+    fn switch_after_update(&mut self, ctx: &egui::Context, name: &str) {
         let Some(build) = self.builds.iter().find(|b| b.name == name).cloned() else {
             return;
         };
@@ -533,6 +549,36 @@ impl App {
                 return;
             }
         };
+        // Where only the install changed an area, the saves move from the
+        // build in use to the new build's areas first (`--rebase-saves`:
+        // every journal backed up, none changed unless all can move).
+        let previous = self.current().filter(|b| b.name != name).cloned();
+        if let Some(inv) = previous
+            .as_ref()
+            .and_then(|p| build.save_rebase(&self.saves().dir, p))
+        {
+            let log = self.log_dir().join(format!("save-rebase-{name}.log"));
+            match inv {
+                Ok(inv) => {
+                    self.update = Update::MovingSaves {
+                        build: name.to_string(),
+                        task: tasks::start_program(&inv, log, Self::wake(ctx)),
+                        lines: Vec::new(),
+                        backup,
+                    };
+                }
+                Err(e) => self.update_done(
+                    Tone::Bad,
+                    format!("The build for the updated install is ready, but your saves could not be moved to it ({e}); nothing was switched."),
+                    Vec::new(),
+                ),
+            }
+            return;
+        }
+        self.switched_after_update(name, backup);
+    }
+
+    fn switched_after_update(&mut self, name: &str, backup: Option<PathBuf>) {
         self.select_build(name);
         let mut text = format!(
             "Your FINAL FANTASY XI install was updated, so the launcher built {name} from it, checked it and checked your saves against it. {name} is now the current build."
@@ -638,7 +684,7 @@ impl App {
                     self.update_saves(ctx, build);
                 } else {
                     let decision = update::decide(true, false, &update::SavesVerdict::Accepted(0));
-                    self.finish_update(&build, decision, Vec::new());
+                    self.finish_update(ctx, &build, decision, Vec::new());
                 }
             }
             Update::WaitingForGame { build } => {
@@ -687,7 +733,48 @@ impl App {
                     update::SavesVerdict::Refused(fails) => fails,
                     _ => Vec::new(),
                 };
-                self.finish_update(&build, decision, details);
+                self.finish_update(ctx, &build, decision, details);
+            }
+            Update::MovingSaves {
+                build,
+                task,
+                mut lines,
+                backup,
+            } => {
+                let mut exit = None;
+                while let Ok(msg) = task.rx.try_recv() {
+                    match msg {
+                        Msg::Line(l) => lines.push(l),
+                        Msg::Exit(code) => exit = Some(code),
+                        Msg::Error(e) => {
+                            lines.push(format!("FAIL rebase: {e}"));
+                            exit = Some(None);
+                        }
+                        _ => {}
+                    }
+                }
+                let Some(code) = exit else {
+                    self.update = Update::MovingSaves {
+                        build,
+                        task,
+                        lines,
+                        backup,
+                    };
+                    return;
+                };
+                if code == Some(0) {
+                    self.switched_after_update(&build, backup);
+                } else {
+                    let fails = lines
+                        .into_iter()
+                        .filter(|l| l.starts_with("FAIL"))
+                        .collect();
+                    self.update_done(
+                        Tone::Bad,
+                        format!("{build} (made from the updated install) is ready, but your saves could not be moved to its areas, so it was not made current; the build in use still plays them."),
+                        fails,
+                    );
+                }
             }
             other => self.update = other,
         }
@@ -724,12 +811,16 @@ impl App {
         match (code == Some(0), names) {
             (true, Some(names)) => match update::builder_checks(&progress.checks, &names) {
                 Some(true) => self.update_saves(ctx, name),
-                Some(false) => {
-                    self.finish_update(&name, update::decide(true, false, &accepted), Vec::new())
-                }
+                Some(false) => self.finish_update(
+                    ctx,
+                    &name,
+                    update::decide(true, false, &accepted),
+                    Vec::new(),
+                ),
                 None => self.update_checks(ctx, &name),
             },
             _ => self.finish_update(
+                ctx,
                 &name,
                 update::decide(false, false, &accepted),
                 last.into_iter().collect(),
@@ -1464,6 +1555,12 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.add(egui::Spinner::new().color(theme::CRYSTAL));
                         ui.label(format!("Checking a copy of your saves against {build}…"));
+                    });
+                }
+                Update::MovingSaves { build, .. } => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        ui.label(format!("Moving your saves to {build}…"));
                     });
                 }
                 Update::Done { tone, text, details } => {

@@ -21,6 +21,8 @@ use std::path::{Component, Path, PathBuf};
 pub const FORMAT: u32 = 1;
 pub const FILE: &str = "launch.json";
 const BUILD: &str = "{build}/";
+/// In `save_rebase`: the catalog of the build in use (its `--areas`).
+const PREVIOUS: &str = "{previous}";
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct LaunchFile {
@@ -37,6 +39,12 @@ pub struct LaunchFile {
     /// against the build (`--check-saves`); absent in builds made before it.
     #[serde(default)]
     pub save_check: Option<Vec<String>>,
+    /// The engine's arguments that move the player's saves from the areas
+    /// of the build in use (`{previous}`: its catalog) to this build's
+    /// (`--rebase-saves`); absent in builds made before it. Its presence
+    /// also says the saves check takes `--previous <catalog>`.
+    #[serde(default)]
+    pub save_rebase: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -108,7 +116,67 @@ impl LaunchFile {
         {
             resolve(arg, probe)?;
         }
+        if let Some(args) = &file.save_rebase {
+            if args.iter().filter(|a| *a == PREVIOUS).count() != 1 {
+                return Err(format!("{FILE}: save_rebase must name {PREVIOUS} once"));
+            }
+            for arg in args.iter().filter(|a| *a != PREVIOUS) {
+                resolve(arg, probe)?;
+            }
+        }
         Ok(file)
+    }
+
+    /// The catalog this build plays (the value after `--areas`).
+    pub fn catalog(&self, root: &Path) -> Option<PathBuf> {
+        let at = self.args.iter().position(|a| a == "--areas")?;
+        resolve(self.args.get(at + 1)?, root)
+            .ok()
+            .map(PathBuf::from)
+    }
+
+    /// The saves check of a build made to replace the build in use, whose
+    /// catalog is `previous`: with `--previous <catalog>` when the engine
+    /// takes it (`save_rebase` present), so the copy's saves first move to
+    /// this build's areas.
+    pub fn save_check_after(
+        &self,
+        root: &Path,
+        saves: &Path,
+        previous: Option<&Path>,
+    ) -> Option<Result<Invocation, String>> {
+        let mut inv = self.save_check(root, saves)?;
+        if let (Ok(inv), Some(previous), Some(_)) = (&mut inv, previous, &self.save_rebase) {
+            inv.args.push("--previous".into());
+            inv.args.push(previous.as_os_str().to_owned());
+        }
+        Some(inv)
+    }
+
+    /// Moving the saves in `saves` from the areas of the build in use (its
+    /// catalog `previous`) to this build's; `None` when the build cannot.
+    pub fn save_rebase(
+        &self,
+        root: &Path,
+        saves: &Path,
+        previous: &Path,
+    ) -> Option<Result<Invocation, String>> {
+        let args = self.save_rebase.as_ref()?;
+        let mut inv = match self.invocation(&[], root, saves) {
+            Ok(inv) => inv,
+            Err(e) => return Some(Err(e)),
+        };
+        for arg in args {
+            if arg == PREVIOUS {
+                inv.args.push(previous.as_os_str().to_owned());
+            } else {
+                match resolve(arg, root) {
+                    Ok(a) => inv.args.push(a),
+                    Err(e) => return Some(Err(e)),
+                }
+            }
+        }
+        Some(Ok(inv))
     }
 
     pub fn read(build: &Path) -> Result<Option<Self>, String> {
@@ -292,6 +360,72 @@ mod tests {
             .unwrap()
             .save_check(root, Path::new("/copy"))
             .is_none());
+    }
+
+    #[test]
+    fn saves_move_from_the_build_in_use() {
+        let recipe = include_str!("../../../scripts/game-recipe/launch.json");
+        let launch = LaunchFile::parse(recipe).unwrap();
+        let root = Path::new("/games/new");
+        let old = Path::new("/games/old/world.areas");
+        assert_eq!(launch.catalog(root), Some(root.join("world.areas")));
+        // The check of a copy moves the copy's saves first.
+        let check = launch
+            .save_check_after(root, Path::new("/copy"), Some(old))
+            .unwrap()
+            .unwrap();
+        let n = check.args.len();
+        assert_eq!(check.args[n - 2], OsString::from("--previous"));
+        assert_eq!(check.args[n - 1], old.as_os_str());
+        let plain = launch
+            .save_check_after(root, Path::new("/copy"), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            plain,
+            launch
+                .save_check(root, Path::new("/copy"))
+                .unwrap()
+                .unwrap()
+        );
+        // The move itself, on the saves folder.
+        let moving = launch
+            .save_rebase(root, Path::new("/saves"), old)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            moving.args,
+            vec![
+                OsString::from("--rebase-saves"),
+                old.as_os_str().to_owned(),
+                root.join("world.areas").into_os_string()
+            ]
+        );
+        assert!(moving
+            .env
+            .contains(&("FFXI_SAVE_DIR".into(), OsString::from("/saves"))));
+        // A build whose engine cannot move saves: no move, no --previous.
+        let before = LaunchFile {
+            save_rebase: None,
+            ..launch.clone()
+        };
+        assert!(before.save_rebase(root, Path::new("/saves"), old).is_none());
+        assert_eq!(
+            before
+                .save_check_after(root, Path::new("/copy"), Some(old))
+                .unwrap()
+                .unwrap(),
+            plain
+        );
+        // save_rebase must name {previous} exactly once.
+        for bad in [
+            r#""save_rebase": ["--rebase-saves", "{build}/world.areas"]"#,
+            r#""save_rebase": ["{previous}", "{previous}"]"#,
+            r#""save_rebase": ["{previous}", "{build}/../x"]"#,
+        ] {
+            let text = SAMPLE.replace("\"about\": \"ignored\",", &format!("{bad},"));
+            assert!(LaunchFile::parse(&text).is_err(), "{bad}");
+        }
     }
 
     #[test]

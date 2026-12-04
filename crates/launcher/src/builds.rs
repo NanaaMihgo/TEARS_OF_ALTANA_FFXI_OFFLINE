@@ -142,11 +142,19 @@ impl Build {
     }
 
     /// The saves check with `saves` (a copy) as the saves folder; an error
-    /// when the build has none (made before it, or an older layout).
-    pub fn save_check(&self, saves: &Path) -> Result<Invocation, String> {
+    /// when the build has none (made before it, or an older layout). For a
+    /// build made to replace `previous` (the build in use) the copy's saves
+    /// first move from `previous`'s areas to this build's when the engine
+    /// can (`save_rebase` in its launch file).
+    pub fn save_check_after(
+        &self,
+        saves: &Path,
+        previous: Option<&Build>,
+    ) -> Result<Invocation, String> {
         self.runnable()?;
+        let catalog = previous.and_then(Build::catalog);
         match &self.kind {
-            Kind::Launch(l) => l.save_check(&self.real, saves),
+            Kind::Launch(l) => l.save_check_after(&self.real, saves, catalog.as_deref()),
             Kind::Script { .. } => None,
         }
         .unwrap_or_else(|| {
@@ -155,6 +163,31 @@ impl Build {
                 self.name
             ))
         })
+    }
+
+    /// The catalog the build plays (`--areas` of its launch file).
+    pub fn catalog(&self) -> Option<PathBuf> {
+        match &self.kind {
+            Kind::Launch(l) => l.catalog(&self.real),
+            Kind::Script { .. } => None,
+        }
+    }
+
+    /// Moving the saves in `saves` from `previous`'s areas to this build's;
+    /// `None` when this build's engine cannot or `previous` has no catalog.
+    pub fn save_rebase(
+        &self,
+        saves: &Path,
+        previous: &Build,
+    ) -> Option<Result<Invocation, String>> {
+        if let Err(e) = self.runnable() {
+            return Some(Err(e));
+        }
+        let catalog = previous.catalog()?;
+        match &self.kind {
+            Kind::Launch(l) => l.save_rebase(&self.real, saves, &catalog),
+            Kind::Script { .. } => None,
+        }
     }
 
     /// The install digest the builder recorded for this build: `install` in

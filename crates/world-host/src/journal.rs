@@ -8599,6 +8599,17 @@ impl Store {
         self.commit(Some(previous.revision()), &next)?;
         Ok(true)
     }
+    /// [`Self::rebase_sources`] without writing anything: whether it would
+    /// move a record (`Ok(true)`), find nothing to move, or refuse.
+    pub fn check_rebase(
+        &self,
+        changes: &[crate::source_rebase::Change<'_>],
+    ) -> Result<bool, String> {
+        let Some(previous) = self.load()? else {
+            return Ok(false);
+        };
+        Ok(previous.rebase_sources(changes)?.is_some())
+    }
     /// An explicit terrain correction retains earned character/world rewards and
     /// relocates saved poses to the checked entry; unknown predecessors reject.
     pub fn migrate_landscape(
