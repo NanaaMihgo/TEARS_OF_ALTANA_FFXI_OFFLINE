@@ -32,11 +32,13 @@ eight expansion folders (ROM2-ROM9), with at least the slots and area-name
 rows of the client the engine was made against (formats::client_profile).
 An older install stops the build with one sentence naming what is missing.
 Anything else that differs is reported, not refused: DIR/.build/compat.tsv
-lists, per feature (install, zone, rig, actor), its key, a status (ok,
-resolved, degraded, off) and the detail. A rig that no longer converts is
-left out, and so is an actor whose id or rig the install cannot give; a zone
-file that changed is reported, and its areas bake only if their own checks
-pass.
+lists, per feature (install, zone, rig, actor, actor-id), its key, a status
+(ok, resolved, degraded, off) and the detail. A rig that no longer converts
+is left out, and so is an actor whose id or rig the install cannot give,
+unless its LandSandBoat name names exactly one row of the zone's table: then
+it keeps its id with that row (DIR/.build/resolved-ids.tsv lists those); a
+zone file that changed is reported, and its areas bake only if their own
+checks pass.
 
 Options:
   --jobs N          steps run in parallel (default 2; the large bakes use
@@ -517,6 +519,7 @@ def run_step(ctx, s):
 
 COMPAT_HEADER = 'feature\tkey\tstatus\tdetail\n'
 COMPAT_STATUSES = ('ok', 'resolved', 'degraded', 'off')
+RESOLVED_HEADER = 'area\tid\tfound\n'
 
 
 def compat_row(ctx, s, feature, key, status, detail):
@@ -571,6 +574,16 @@ def write_compat(ctx):
             rows += [l for l in path.read_text(encoding='utf-8').splitlines() if l]
     ctx.state.mkdir(parents=True, exist_ok=True)
     (ctx.state / 'compat.tsv').write_text(COMPAT_HEADER + ''.join(r + '\n' for r in rows), **TEXT)
+    # The actors this install numbers differently, found again by name
+    # (world_plan's `actor-id` rows): area file, engine id, what was found.
+    resolved = []
+    for r in rows:
+        feature, key, status, detail = r.split('\t')
+        if feature == 'actor-id' and status == 'resolved' and ' ' in key:
+            area, actor = key.split(' ', 1)
+            resolved.append(f'{area}\t{actor}\t{detail}\n')
+    (ctx.state / 'resolved-ids.tsv').write_text(
+        RESOLVED_HEADER + ''.join(resolved), **TEXT)
     counts = {s: 0 for s in COMPAT_STATUSES}
     for r in rows:
         counts[r.split('\t')[2]] += 1

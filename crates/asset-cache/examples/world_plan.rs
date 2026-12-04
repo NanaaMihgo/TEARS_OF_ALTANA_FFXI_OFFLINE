@@ -11,7 +11,11 @@
 //! install's entity-name table, or its rig is not in the registry because
 //! the rig bake skipped it) is left out with its objective target,
 //! presentation and loot rows (`world_plan::bake_area_leaving_out`): a `SKIP`
-//! line and a `compat` row (`actor <area> <id> off`) on stderr say so. On the
+//! line and a `compat` row (`actor <area> <id> off`) on stderr say so; but an
+//! actor whose id is not one named row whose LandSandBoat name names exactly
+//! one row is kept with that row (a `RESOLVED` line and a `compat` row
+//! `actor-id <area> <id> resolved`; the builder lists them in
+//! `.build/resolved-ids.tsv`). On the
 //! install the plans were written against nothing is left out and the files
 //! are exactly the strict bake's.
 //!
@@ -25,7 +29,7 @@ use asset_cache::{
     area_presentation,
     bundle::ExplorationBundle,
     creature_registry::Registry,
-    world_plan::{self, LeftOut, Names, Rigs},
+    world_plan::{self, LeftOut, Names, Resolved, Rigs},
 };
 use formats::client_profile::{compat_line, CompatStatus};
 use std::collections::{BTreeMap, BTreeSet};
@@ -171,6 +175,8 @@ struct Baked {
     files: Vec<(String, Vec<u8>)>,
     /// The listed actors left out (a tolerant bake only).
     left: Vec<LeftOut>,
+    /// The listed actors found again by name (a tolerant bake only).
+    resolved: Vec<Resolved>,
 }
 
 /// The actors of a presentation plan whose registered rig is not in the
@@ -224,14 +230,15 @@ fn bake_row(
         entities: &entities,
         areas: &install.areas,
     };
-    let (area, left) = if tolerant {
+    let (area, left, resolved) = if tolerant {
         let leave = match row.presentation {
             Some(name) => missing_rigs(&plan(name)?, rigs, registered),
             None => BTreeMap::new(),
         };
         world_plan::bake_area_leaving_out(&area_plan, bundle.zone, world, names, &leave)
     } else {
-        world_plan::bake_area(&area_plan, bundle.zone, world, names).map(|a| (a, Vec::new()))
+        world_plan::bake_area(&area_plan, bundle.zone, world, names)
+            .map(|a| (a, Vec::new(), Vec::new()))
     }
     .map_err(|e| format!("{}: {e}", row.area))?;
     let ids: BTreeSet<u32> = left.iter().map(|l| l.id).collect();
@@ -280,7 +287,12 @@ fn bake_row(
     named(row.shop, &|t| {
         world_plan::bake_shop(t, &area).map(|d| d.encode())
     })?;
-    Ok(Baked { area, files, left })
+    Ok(Baked {
+        area,
+        files,
+        left,
+        resolved,
+    })
 }
 
 fn optional(s: &str) -> Option<&str> {
@@ -316,6 +328,24 @@ fn bake(args: &[String]) -> Result<(), String> {
         &registered,
         true,
     )?;
+    for r in &baked.resolved {
+        eprintln!(
+            "RESOLVED {} plan line {}: actor {:#010x} is row {} {:?} (install id {:#010x}) by its LandSandBoat name",
+            row.area, r.line, r.id, r.row, r.name, r.install_id
+        );
+        eprintln!(
+            "{}",
+            compat_line(
+                "actor-id",
+                &format!("{} {:#010x}", row.area, r.id),
+                CompatStatus::Resolved,
+                &format!(
+                    "install id {:#010x} row {} name {:?}: found by its LandSandBoat name",
+                    r.install_id, r.row, r.name
+                )
+            )
+        );
+    }
     for left in &baked.left {
         let at = match left.line {
             0 => "field spawn".to_owned(),

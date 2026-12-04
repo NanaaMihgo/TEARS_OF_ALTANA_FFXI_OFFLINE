@@ -106,12 +106,19 @@ class Runner(unittest.TestCase):
         self.assertEqual(list(record['files']), ['models/a.creature'])
         self.assertEqual((self.ctx.state / 'compat' / 'rigs.tsv').read_text(encoding='utf-8'),
                          'rig\t00000000000000b1\toff\tmodels/b.creature: does not convert any more\n')
-        (self.ctx.state / 'compat' / 'install.tsv').write_text('install\tROM\tok\t1 slots\n')
+        (self.ctx.state / 'compat' / 'install.tsv').write_text(
+            'install\tROM\tok\t1 slots\n'
+            'actor-id\tclerk.area 0x0110e001\tresolved\tinstall id 0x0110e002 row 2 name "Clerk"\n',
+            encoding='utf-8')
         self.assertEqual(bg.write_compat(self.ctx),
-                         {'ok': 1, 'resolved': 0, 'degraded': 0, 'off': 1})
+                         {'ok': 1, 'resolved': 1, 'degraded': 0, 'off': 1})
         report = (self.ctx.state / 'compat.tsv').read_text(encoding='utf-8').splitlines()
         self.assertEqual(report[0], 'feature\tkey\tstatus\tdetail')
-        self.assertEqual([r.split('\t')[0] for r in report[1:]], ['install', 'rig'])
+        self.assertEqual([r.split('\t')[0] for r in report[1:]], ['install', 'actor-id', 'rig'])
+        # The actors found again by name, in the build's own resolved-ids.tsv.
+        self.assertEqual((self.ctx.state / 'resolved-ids.tsv').read_text(encoding='utf-8'),
+                         'area\tid\tfound\nclerk.area\t0x0110e001\t'
+                         'install id 0x0110e002 row 2 name "Clerk"\n')
         # Lines that are not five fields with a known status are not rows.
         self.assertEqual(bg._compat_lines('compat\ta\tb\tfine\td\ncompat\ta\tb\toff\td\nother'),
                          ['a\tb\toff\td'])

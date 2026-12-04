@@ -258,25 +258,64 @@ pub struct LeftOut {
     pub reason: String,
 }
 
+/// A listed actor [`bake_area_leaving_out`] found again by its name: its id
+/// is not one named row of the install's entity-name table, but its
+/// LandSandBoat name (`world_core::lsb_npcs`, the copied npc_list) is the
+/// name of exactly one row of that table. The actor keeps its id (the
+/// engine's rules and tables name it); its row and name are that row's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Resolved {
+    pub id: u32,
+    /// The plan line that lists it.
+    pub line: usize,
+    /// The id of the row the name found in this install's table.
+    pub install_id: u32,
+    pub row: u32,
+    pub name: String,
+}
+
+/// The one row of `table` named as LandSandBoat names `id` (an underscore
+/// read as a space), when `id` itself is not one named row.
+fn by_name<'a>(
+    table: &'a EntityNames<'a>,
+    id: u32,
+) -> Option<&'a formats::entity_names::EntityName<'a>> {
+    let wanted = world_core::lsb_npcs::row(id)?.name.replace('_', " ");
+    let mut rows = table
+        .rows()
+        .iter()
+        .filter(|r| r.id > 3 && r.name_bytes == wanted.as_bytes());
+    let row = rows.next()?;
+    rows.next().is_none().then_some(row)
+}
+
 /// [`bake_area`] for an install that may differ from the one the plans were
-/// written against: a listed actor whose id is not one named row of the
+/// written against. A listed actor whose id is not one named row of the
 /// install's entity-name table (a patched table renamed, removed or
-/// duplicated it), or whose id is in `leave_out` (the caller's: e.g. its rig
-/// did not bake; a field spawn `field-spawns` adds is left out too), is
-/// left out of the population instead of failing the area, and returned
-/// with the reason. An actor the plan gives its row and name (`row=`/`name=`)
-/// never needs the table. With nothing left out the population is exactly
-/// [`bake_area`]'s.
+/// duplicated it) is first looked for by its LandSandBoat name ([`by_name`]):
+/// found once, it keeps its id and takes that row and name, and is returned
+/// as [`Resolved`]. Otherwise, or when its id is in `leave_out` (the
+/// caller's: e.g. its rig did not bake; a field spawn `field-spawns` adds is
+/// left out too), it is left out of the population instead of failing the
+/// area, and returned with the reason. An actor the plan gives its row and
+/// name (`row=`/`name=`) never needs the table. With nothing resolved or
+/// left out the population is exactly [`bake_area`]'s.
 pub fn bake_area_leaving_out(
     text: &str,
     scene: u64,
     world: &CollisionWorld,
     names: Names,
     leave_out: &BTreeMap<u32, String>,
-) -> Result<(Area, Vec<LeftOut>), String> {
-    let mut left = Vec::new();
-    let area = bake_area_inner(text, scene, world, names, Some((leave_out, &mut left)))?;
-    Ok((area, left))
+) -> Result<(Area, Vec<LeftOut>, Vec<Resolved>), String> {
+    let (mut left, mut resolved) = (Vec::new(), Vec::new());
+    let area = bake_area_inner(
+        text,
+        scene,
+        world,
+        names,
+        Some((leave_out, &mut left, &mut resolved)),
+    )?;
+    Ok((area, left, resolved))
 }
 
 /// A plan's text without the lines that name a left-out actor first (the
@@ -298,7 +337,11 @@ pub fn without_actors(text: &str, ids: &BTreeSet<u32>) -> String {
     out
 }
 
-type LeaveOut<'a> = Option<(&'a BTreeMap<u32, String>, &'a mut Vec<LeftOut>)>;
+type LeaveOut<'a> = Option<(
+    &'a BTreeMap<u32, String>,
+    &'a mut Vec<LeftOut>,
+    &'a mut Vec<Resolved>,
+)>;
 
 fn bake_area_inner(
     text: &str,
@@ -390,7 +433,7 @@ fn bake_area_inner(
                 _ => return Err(format!("line {n}: unknown actor flag {flag:?}")),
             }
         }
-        if let Some((wanted, left)) = leave.as_mut() {
+        if let Some((wanted, left, _)) = leave.as_mut() {
             if let Some(reason) = wanted.get(&id) {
                 left.push(LeftOut {
                     id,
@@ -403,14 +446,24 @@ fn bake_area_inner(
         let (source_row, name) = match (row, name) {
             (Some(row), Some(name)) => (row, name.to_owned()),
             (None, None) => {
-                let found = unique(&table, id);
-                if let (None, Some((_, left))) = (found, leave.as_mut()) {
-                    left.push(LeftOut {
+                let mut found = unique(&table, id);
+                if let (None, Some((_, left, resolved))) = (found, leave.as_mut()) {
+                    found = by_name(&table, id);
+                    let Some(r) = found else {
+                        left.push(LeftOut {
+                            id,
+                            line: n,
+                            reason: "not one named row of the install's entity-name table, nor its LandSandBoat name".into(),
+                        });
+                        continue;
+                    };
+                    resolved.push(Resolved {
                         id,
                         line: n,
-                        reason: "not one named row of the install's entity-name table".into(),
+                        install_id: r.id,
+                        row: r.row as u32,
+                        name: String::from_utf8_lossy(r.name_bytes).into_owned(),
                     });
-                    continue;
                 }
                 let r = found.ok_or_else(|| {
                     format!("line {n}: {id:#010x} is not one named row of the install's table")
@@ -445,7 +498,7 @@ fn bake_area_inner(
         area = world_core::field_spawns::extend(&area)?
             .ok_or("field-spawns: the zone has no field spawns to add")?;
         // A field spawn the caller leaves out (its rig did not bake).
-        if let Some((wanted, left)) = leave.as_mut() {
+        if let Some((wanted, left, _)) = leave.as_mut() {
             let drop: BTreeSet<u32> = area
                 .actors()
                 .iter()
@@ -894,7 +947,7 @@ mod tests {
         let none = BTreeMap::new();
         // Nothing to leave out: exactly the strict bake (the reference
         // install's outputs are unchanged).
-        let (same, left) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
+        let (same, left, _) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
         assert!(left.is_empty());
         assert_eq!(same.encode(), area.encode());
         // A later table renamed "Other"'s row to an id the plan does not
@@ -910,7 +963,7 @@ mod tests {
             areas: &a,
         };
         assert!(bake_area(&plan, 71, &world(), names).is_err());
-        let (fewer, left) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
+        let (fewer, left, _) = bake_area_leaving_out(&plan, 71, &world(), names, &none).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].id, 0x1003002);
         assert!(left[0].reason.contains("entity-name table"));
@@ -924,7 +977,7 @@ mod tests {
             entities: &e,
             areas: &a,
         };
-        let (fewer, left) = bake_area_leaving_out(&plan, 71, &world(), names, &rig).unwrap();
+        let (fewer, left, _) = bake_area_leaving_out(&plan, 71, &world(), names, &rig).unwrap();
         assert_eq!(
             (left[0].id, left[0].reason.as_str()),
             (0x1003001, "its rig did not bake")
@@ -945,6 +998,92 @@ mod tests {
             without_actors(&objective, &ids),
             format!("{OBJECTIVE}\ngiver 0x01003003\nrequired 1\ntarget 0x01003002\n")
         );
+    }
+
+    #[test]
+    fn an_actor_whose_id_moved_is_found_again_by_its_landsandboat_name() {
+        // A town NPC of the copied LandSandBoat npc_list (in-tree data), in
+        // a synthetic name table of its zone.
+        let npc = world_core::lsb_npcs::rows()
+            .iter()
+            .find(|r| {
+                r.zone > 0
+                    && r.zone < 256
+                    && r.zone != 133
+                    && r.id >> 12 == 0x1000 | u32::from(r.zone)
+                    && world_core::lsb_npcs::row(r.id) == Some(r)
+                    && !r.name.is_empty()
+                    && r.name.len() < 28
+                    && r.name.is_ascii()
+            })
+            .expect("a town NPC");
+        let wanted = npc.name.replace('_', " ");
+        let table = |rows: &[(u32, &str)]| {
+            let mut b = Vec::new();
+            for (id, name) in [(0u32, "none")].iter().chain(rows) {
+                let mut row = [0; 32];
+                row[..name.len()].copy_from_slice(name.as_bytes());
+                row[28..].copy_from_slice(&id.to_le_bytes());
+                b.extend(row);
+            }
+            b
+        };
+        let a = areas();
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|d| d.area == npc.zone)
+            .map_or(71, |d| d.scene);
+        let plan = format!(
+            "{AREA}\nordinal {}\nspawn -2 0 0.5\n0x{:08x} interactable -5 0 -5 0.3 1.8\n",
+            npc.zone, npc.id
+        );
+        let none = BTreeMap::new();
+        let bake = |e: &[u8]| {
+            let names = Names {
+                entities: e,
+                areas: &a,
+            };
+            (
+                bake_area(&plan, scene, &world(), names),
+                bake_area_leaving_out(&plan, scene, &world(), names, &none),
+            )
+        };
+        // The install the plan was written against: its id is its row.
+        let reference = table(&[(npc.id, &wanted), (npc.id + 1, "Neighbour")]);
+        let (strict, tolerant) = bake(&reference);
+        let strict = strict.unwrap();
+        let (same, left, resolved) = tolerant.unwrap();
+        assert_eq!(same, strict);
+        assert!(left.is_empty() && resolved.is_empty());
+        // A later client numbers the NPC one higher: the strict bake
+        // refuses, the tolerant one finds its name once and keeps its id.
+        let moved = table(&[(npc.id + 1, &wanted), (npc.id + 2, "Neighbour")]);
+        let (strict, tolerant) = bake(&moved);
+        assert!(strict.is_err());
+        let (area, left, resolved) = tolerant.unwrap();
+        assert!(left.is_empty());
+        assert_eq!(
+            resolved,
+            [Resolved {
+                id: npc.id,
+                line: 4,
+                install_id: npc.id + 1,
+                row: 1,
+                name: wanted.clone(),
+            }]
+        );
+        assert_eq!(area.actors()[0].id, npc.id);
+        assert_eq!(area.actors()[0].name, wanted);
+        // A name the table holds twice, or not at all: left out.
+        for rows in [
+            vec![(npc.id + 1, wanted.as_str()), (npc.id + 2, wanted.as_str())],
+            vec![(npc.id + 1, "Somebody else")],
+        ] {
+            let (_, tolerant) = bake(&table(&rows));
+            let (area, left, resolved) = tolerant.unwrap();
+            assert!(area.actors().is_empty() && resolved.is_empty());
+            assert_eq!(left[0].id, npc.id);
+        }
     }
 
     #[test]
@@ -1334,8 +1473,21 @@ mod tests {
                 entities: &entities,
                 areas: &areas,
             };
-            if let Err(e) = bake_area(&plan, fingerprint(&bytes) ^ reflection, &world, names) {
-                failed.push(format!("{}: {e}", c[2]));
+            let scene = fingerprint(&bytes) ^ reflection;
+            match bake_area(&plan, scene, &world, names) {
+                Err(e) => failed.push(format!("{}: {e}", c[2])),
+                // On the install the plans were written against the tolerant
+                // bake resolves nothing by name and leaves nothing out: its
+                // files are the strict bake's byte for byte.
+                Ok(strict) => {
+                    match bake_area_leaving_out(&plan, scene, &world, names, &BTreeMap::new()) {
+                        Ok((same, left, resolved))
+                            if same.encode() == strict.encode()
+                                && left.is_empty()
+                                && resolved.is_empty() => {}
+                        other => failed.push(format!("{}: tolerant bake {other:?}", c[2])),
+                    }
+                }
             }
             checked += 1;
         }
