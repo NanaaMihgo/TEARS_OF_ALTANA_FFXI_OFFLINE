@@ -1631,8 +1631,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     points): Count Dracula (levels 78-80, the vampyr rig). Ranks, levels,
     times, points and objectives are BG-Wiki facts (each page named in the
     table's header); places, levels and looks LandSandBoat's spawn rows.
-    ENGINE-AUTHORED: these missions start at Leujaoam Cleansing's start
-    and end at Leujaoam's one Rune of Release row (I-8); the Conies, whose
+    ENGINE-AUTHORED: Shanarha Grass Conservation and Imperial Code start
+    at Leujaoam Cleansing's start and end at Leujaoam's one Rune of Release
+    row (I-8); Bloody Rondo starts, and its rune stands, by the unscripted
+    missions' rule below (the floor some 40 m walked from Count Dracula:
+    the character's reach from Leujaoam Cleansing's start does not come to
+    his room, and the area has no other named start), and its unlock line
+    names no square; the Conies, whose
     LandSandBoat rows have no place, stand at its first 20 Vegetation
     rows; their lockbox loot is not paid (no rates); Imperial Code's
     OGMA (a ??? after the last ninja) is met by the third ninja's fall;
@@ -1676,7 +1681,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     look converts only as an NPC rig); the unlock line names no map square
     (no source names the rune's); no lockbox loot.
   - **Preemptive Strike** (the Mamool Ja Training Grounds, rank 2, level
-    60, 30 minutes, 1,000 points): the Mamool Ja Training Grounds (66,
+    60, 30 minutes, 1,000 points) is described but **held**: Isdebaaq
+    refuses it as a mission not carried. On the owned collision its
+    Executioners stand in a sunken hall the character reaches from the
+    start only by a drop, and the floor walked and climbed from that hall
+    never meets the floor of the start (nowhere within 6 m in height), so
+    a character who went in could not reach the Rune of Release; the
+    engine models no lift or door there (the table's `held` note). As
+    described: the Mamool Ja Training Grounds (66,
     `ROM4/0/19.DAT`) join the catalog the same way. At the
     Mamool Ja Staging Point (Bhaflau Thickets), Daswil hands over the
     armband to a holder of Isdebaaq's orders, and the Runic Seal carries
@@ -1894,7 +1906,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     (LandSandBoat's instance rows, also commented-out ones, and its spawn
     file's entrance comments; the table's `entrance` rows): the floor
     walked from a start (`world_core::navigation::Reach`, a 2 m grid whose
-    every step is taken by the walking physics) must reach every target;
+    every step is taken by the walking physics) must reach every target
+    and every post a warping monster stands at (the Black Baron's: under
+    the rule's first form, targets only, Periqia's riser landing rule 2
+    would have moved Shooting Down the Baron to Seagull Grounded's start,
+    from which one of his posts is not reached); Bloody Rondo (Leujaoam
+    Sanctum, above) takes the same rule;
     the mission's own entrance if it does (Sagelord Elimination, Marids in
     the Mist, The Price is Right and Bellerophon's Bliss; the first two
     started at Preemptive Strike's start until the Training Grounds took
@@ -1907,6 +1924,43 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     the start and its line names no map square. Owned-data tests
     (`assault_*_unscripted_starts_reach_their_targets`) recompute the rule
     on the owned collision and walk from each start to every target.
+  - **Every carried mission is reachable on the owned collision.** The
+    owned-data tests `assault_*_missions_reach_what_they_need` (one per
+    instance area, in asset-cache) fill the character's reach from each
+    carried mission's start (`world_core::navigation::Reach::by_player`:
+    1 m cells, each step the straight walking-physics step, also run with
+    the player's own body and the original movement rules where it climbs
+    0.5 m or more, and, where the floor beyond lies 0.6 m or more lower,
+    the player's body run off the ledge, so drops are taken one way and
+    only where no walked way is 20 m shorter)
+    and assert that it comes within 3 m of every monster that stands as
+    the run opens (not the pets and forms, which join beside their master
+    or former), every gate, hatch, helper, mining point, escort, ally and
+    warping monster's post, and the Rune of Release; where the way to a
+    place takes a drop, the floor from the drop's landing must reach the
+    rune too, so no drop strands the character (proved by a way walked
+    back from the rune, a walked way on from the landing, or the
+    character's reach filled from the landing). The authority tests
+    `*_is_walked_on_the_owned_collision` (Leujaoam Sanctum, Periqia,
+    Ilrusi Atoll) drive the player with movement input along that way
+    from a mission's start to one of its monsters and on to the rune;
+    `imperial_agent_rescue_is_played_on_the_owned_collision` does so for
+    the Training Grounds. Periqia and Leujaoam Sanctum now take riser
+    landing rule 2 (`collision::SLOPED_LANDING_SCENES`) as the Training
+    Grounds and Nashmau do. Periqia's doorways share one threshold whose
+    riser (0.34 m tall, 0.19 m deep) meets a floor tilted about 4 degrees
+    at its lower edge, so under rule 1 every doorway stopped the
+    character: the walk from Seagull Grounded's start covered 3,680 cells
+    and none of its 18 monsters (under rule 2 some 45,000 and all of
+    them). Leujaoam Sanctum's terraces and trench feet are stepped in
+    risers up to 0.5 m whose landings are sloped faces: rule 1 takes 776
+    of its risers for steps, rule 2 26,641, and the character's reach from
+    Leujaoam Cleansing's start covers some 147,000 cells of 1 m and every
+    worm under rule 2 (some 43,000 under rule 1, measured with a stricter
+    climb check than the test now keeps). The other misses the coarse 2 m walk had
+    reported (Ilrusi Atoll's Extermination and Golden Salvage targets,
+    Lamia No.13's rune, Periqia's Requiem) are floor the character does
+    reach, through rubble the 2 m grid did not thread or by a drop.
     The fights (BG-Wiki's facts where it gives them, LandSandBoat's rows;
     the fight rules and pets below): Sagelord Molaal Ja flees as he is hurt
     and warps out at 15 % of his HP, which meets the objective; the Black

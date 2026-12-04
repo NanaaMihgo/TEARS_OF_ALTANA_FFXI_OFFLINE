@@ -2403,12 +2403,15 @@ mod tests {
         // Leujaoam Cleansing, Shanarha Grass Conservation, Imperial Code,
         // Bloody Rondo, Lebros Cavern's Excavation Duty, the Training
         // Grounds' Preemptive Strike, Ilrusi Atoll's Lamia No.13 and
-        // Periqia's Requiem are carried, then Orichalcum Survey, Seagull
+        // Periqia's Requiem are described, then Orichalcum Survey, Seagull
         // Grounded, Red versus Blue, Troll Fugitives, Wamoura Farm Raid,
         // Extermination and Golden Salvage, then the eight unscripted
         // missions whose start is chosen by the table's rule (after, so the
         // others keep their ways' indices), then Imperial Agent Rescue.
+        // Preemptive Strike alone is held (not offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
+        let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
+        assert_eq!(held, [12]);
         assert_eq!(
             ids,
             [

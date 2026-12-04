@@ -176,7 +176,8 @@
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
 # Rune of Release row (npc_list 17060015, I-8), as every Leujaoam mission
-# here; the Conies, whose spawn rows LandSandBoat leaves at 0,0,0, stand at
+# here but Bloody Rondo (below); the Conies, whose spawn rows LandSandBoat
+# leaves at 0,0,0, stand at
 # its 20 first Vegetation rows (npc_list 17060027-17060046), the grass they
 # eat; the lockbox loot of those missions is not paid (no rates); Imperial
 # Code's OGMA (a ??? after the last ninja falls) is met by the third fall;
@@ -242,20 +243,22 @@
 # squares are not used: Ilrusi Atoll's two give 8, 8 for rune places some
 # 140 m apart, and Lebros Cavern's go with a message that names no
 # square); no lockbox loot.
-# Eight unscripted missions whose start no source holds for the engine
-# (Sagelord Elimination, Marids in the Mist, The Susanoo Shuffle,
-# Better Than One, Shooting Down the Baron, Stop the Bloodshed, The Price is
+# Nine unscripted missions whose start no source holds for the engine
+# (Bloody Rondo, Sagelord Elimination, Marids in the Mist, The Susanoo
+# Shuffle, Better Than One, Shooting Down the Baron, Stop the Bloodshed, The Price is
 # Right, Bellerophon's Bliss) start by a rule on the owned collision
 # (asset-cache's assault_*_unscripted_starts_reach_their_targets tests
 # check it): the floor walked from a start (world_core::navigation::Reach:
 # a 2 m grid, each step taken by the walking physics) must reach every
-# target; the start is the mission's own `entrance` row if its floor does
+# target and every post a warping monster stands at; the start is the mission's own `entrance` row if its floor does
 # (Sagelord Elimination, Marids in the Mist, The Price is Right,
 # Bellerophon's Bliss), else the area's `entrance` nearest the targets'
 # middle whose floor does (Shooting Down the Baron and Stop the
 # Bloodshed: instance 5600's), else, when none does, the cell of the floor walked from the first target whose
 # walked distance is nearest 40 m, facing the first target (The Susanoo
-# Shuffle, Better Than One).
+# Shuffle, Better Than One, and Bloody Rondo: Count Dracula's room is floor
+# the character's reach from Leujaoam Cleansing's start does not come
+# within 4 m of, and the area has no `entrance` row).
 # Their Rune of Release stands at the start; its unlock line names no map
 # square (the wiki's squares are not used). Sagelord Molaal Ja flees
 # twice, at 60 and 30 % of his HP (the wiki gives no share, nor where he
@@ -465,7 +468,7 @@ mob	8	0104508c	Kudagitsune	-332.630	-24.175	-193.659	76	77	369	guard
 mob	8	0104508d	Kudagitsune	-247.853	-0.109	-330.957	76	77	369	guard
 mob	8	0104508e	Kudagitsune	-163.559	-8.003	-395.945	76	77	369	guard
 mob	8	0104508f	Kudagitsune	-369.587	3.564	-283.627	76	77	369	guard
-mission	10	0	Bloody Rondo	69	70	10	30	280.000	-7.500	35.000	195	1500	1	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+mission	10	0	Bloody Rondo	69	70	10	30	465.000	2.816	-284.000	16	1500	1	010450af	465.000	2.816	-284.000	79	495.450	-28.250	-478.430	32	-	-
 mob	10	010450ab	Count Dracula	499.000	4.563	-298.000	78	80	1845	boss
 staging	2	61	0103d1d2	703.952	-20.500	383.999	0103d1e6	Waudeen	673.882	-23.995	367.604	16
 mission	21	2	Excavation Duty	63	50	1	30	124.999	-39.309	19.999	0	1100	5	0103f0d7	49.999	-40.837	96.999	61	681.950	-24.000	369.936	40	-	-
@@ -513,6 +516,17 @@ mob	12	01042022	Mamool Ja Executioner	-221.142	-6.149	-135.125	76	78	1603	target
 mob	12	01042023	Mamool Ja Executioner	-95.577	-6.317	-139.842	76	78	1603	target
 mob	12	01042024	Mamool Ja Executioner	-220.009	-6.254	-19.412	76	78	1603	target
 mob	12	01042025	Mamool Ja Executioner	-99.835	-6.195	-19.313	76	78	1603	target
+# ENGINE-AUTHORED
+# Preemptive Strike is held. On the owned collision (the Training Grounds'
+# riser landing rule 2) the character's reach from its start
+# (world_core::navigation::Reach::by_player) comes to its Executioners only
+# by a drop into a sunken hall; the floor the character can walk and climb
+# from that hall (some 16,700 cells of 1 m, x -306 to -50, z -179 to 6)
+# comes nowhere within 6 m in height of the floor the start reaches, so
+# neither the Rune of Release nor the way back is reached once a target is:
+# a character who went in could not finish. The engine models no lift or
+# door there.
+held	12
 staging	4	54	0103624b	36.991	-10.500	620.000	0103627f	Meyaada	22.446	-7.920	573.390	22
 mission	42	4	Lamia No.13	55	70	2	30	155.000	-7.000	-175.000	47	1200	1	0103709f	380.000	-7.894	64.999	54	26.000	-7.000	606.000	222	-	-
 mob	42	01037015	Lamia No.13	24.381	-4.094	-209.261	77	78	1644	boss

@@ -89,9 +89,26 @@ pub const MAX_STATUS_STRIDE: f32 = 2.;
 /// doorway stops a walker (the floor walked from LandSandBoat's Imperial
 /// Agent Rescue start ends at its first doorway). Rule 2 keeps every
 /// rule-1 step.
+///
+/// Periqia takes rule 2 as well: its doorways' thresholds (one prefab,
+/// repeated through the area) rise over a riser 0.34 m tall and 0.19 m
+/// deep whose lower edge meets a floor tilted about 4 degrees, so rule 1
+/// finds no level landing and every such doorway stops a walker (the walk
+/// from LandSandBoat's Seagull Grounded start covered 3,680 cells and none
+/// of its 18 monsters; under rule 2 it covers some 45,000 and all of them).
+///
+/// So does Leujaoam Sanctum: its terraces and the feet of its trench walls
+/// are stepped in risers up to 0.5 m whose landings are sloped faces, not
+/// level ones, so under rule 1 hardly a riser is a step (776 in the area,
+/// 26,641 under rule 2) and the character's reach from LandSandBoat's
+/// Leujaoam Cleansing start (`navigation::Reach::by_player`) was a small
+/// part of the area's floor (some 43,000 cells of 1 m against some
+/// 152,000 under rule 2, which reaches every one of its worms).
 pub const SLOPED_LANDING_SCENES: &[u64] = &[
     crate::landscapes::NASHMAU_SCENE,
     crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
+    crate::landscapes::PERIQIA_SCENE,
+    crate::landscapes::LEUJAOAM_SANCTUM_SCENE,
 ];
 
 /// Authored, scene-specific allowance for the six raised southeastern gizmo
@@ -1529,7 +1546,9 @@ mod tests {
             SLOPED_LANDING_SCENES,
             &[
                 crate::landscapes::NASHMAU_SCENE,
-                crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE
+                crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
+                crate::landscapes::PERIQIA_SCENE,
+                crate::landscapes::LEUJAOAM_SANCTUM_SCENE
             ]
         );
         for scene in SLOPED_LANDING_SCENES {

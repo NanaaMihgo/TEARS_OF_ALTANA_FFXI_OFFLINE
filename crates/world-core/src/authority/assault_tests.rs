@@ -564,13 +564,28 @@ fn excavation_duty_is_played() {
     play_mission(21);
 }
 
-/// Preemptive Strike (the Mamool Ja Training Grounds, rank 2): the 13
-/// Mamool Ja Executioners; the Puk Executioners do not count. Isdebaaq
-/// gives the orders to a Private First Class, Daswil the armband, the Mamool
-/// Ja Staging Point's seal leads in.
+/// Preemptive Strike (the Mamool Ja Training Grounds, rank 2) is held (its
+/// Executioners stand in a hall the character can drop into but not leave,
+/// see the table): Isdebaaq refuses it as a mission not carried, even to a
+/// Private First Class, and the tag is kept.
 #[test]
-fn preemptive_strike_is_played() {
-    play_mission(12);
+fn preemptive_strike_is_held() {
+    let m = asl::mission(12).unwrap();
+    assert!(m.held);
+    let area = asl::area_of(12).unwrap();
+    let mut w = whitegate(m.level);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    let st = w.state.as_mut();
+    st.quest_log.give_key(asl::BADGES[usize::from(m.rank) - 2]);
+    assert_eq!(asl::rank(&st.key_items, &st.quest_log), m.rank);
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | 12 << 4));
+    assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
+    assert_eq!(w.state.assault.mission(), 0);
+    assert!(w.state.quest_log.has_key(asl::ID_TAG));
+    assert!(!w.state.quest_log.has_key(area.orders));
 }
 
 /// Lamia No.13 (Ilrusi Atoll, rank 2): Lamia No.13; her three Fallen do
@@ -2042,6 +2057,65 @@ fn walk_once(h: &mut Authority, bodies: &[BodyObstacle], to: Vec3, within: f32) 
     true
 }
 
+/// The character runs (the authority's movement, run input, walking the
+/// last 25 cm to each cell) the way the player's reach plans from its feet
+/// (`Reach::by_player`: 1 m cells, drops off ledges taken) to the cell
+/// nearest `to`, and ends within
+/// `within` across of `to`. `false` when no way is found or the character
+/// does not arrive (planned again from where it stands, up to four times).
+fn run_way(h: &mut Authority, to: Vec3, within: f32) -> bool {
+    use crate::navigation::Reach;
+    for _ in 0..4 {
+        let from = h.state.player.position;
+        // Round the bodies standing in the area (its monsters).
+        let bodies = h
+            .state
+            .area
+            .as_ref()
+            .map_or_else(Vec::new, |a| h.state.area_motion.bodies(a));
+        let r = Reach::by_player(
+            &h.state.collision,
+            from,
+            &bodies,
+            &[to],
+            1.,
+            (3000., 600_000),
+        );
+        let Some(way) = r.way_to(to) else {
+            return false;
+        };
+        let mut arrived = true;
+        for w in way.into_iter().skip(1) {
+            arrived = false;
+            for _ in 0..240 {
+                let d = w.xz() - h.state.player.position.xz();
+                // Within a walking tick of the cell: arrived (the plan's
+                // steps start on the cell; a corner the run would cut
+                // can stop the character).
+                use crate::collision::{RUN_SPEED, WALK_FACTOR, WALK_INPUT};
+                if d.length() <= RUN_SPEED * WALK_FACTOR / 60. {
+                    arrived = true;
+                    break;
+                }
+                // Running, then walking the last stretch.
+                let input = if d.length() > 0.25 { 1. } else { WALK_INPUT };
+                send_input(h, Vec2::Y * input, (-d.x).atan2(-d.y));
+                advance(h);
+            }
+            if !arrived {
+                break;
+            }
+        }
+        send_input(h, Vec2::ZERO, 0.);
+        advance(h);
+        let at = h.state.player.position;
+        if arrived && at.xz().distance(to.xz()) <= within && (at.y - to.y).abs() <= 3. {
+            return true;
+        }
+    }
+    false
+}
+
 /// The gate mission's closed doorways as bodies.
 fn doorway_bodies(h: &Authority) -> Vec<BodyObstacle> {
     assault_actions::gate_doorways(&h.state)
@@ -2154,4 +2228,70 @@ fn imperial_agent_rescue_is_played_on_the_owned_collision() {
     assert!(assault_actions::talk(h.state.as_mut(), m.rune));
     assert_eq!(arrival(&h), Some(m.exit));
     assert!(h.state.assault.complete());
+}
+
+// ---- The instance areas walked on the owned collision ------------------------
+
+/// Mission `id` on its area's owned collision (under the scene's rule), the
+/// character at the start: it walks with the authority's own movement
+/// (`run_way`) to the place where the monster `target` stands as the run
+/// opens (the fights stopped first; the monsters stand as bodies the way
+/// goes round), then to the Rune of Release. Returns early without
+/// FFXI_DATA_DIR.
+fn walked_on_the_owned_collision(id: u8, target: u32) {
+    let m = asl::mission(id).unwrap();
+    let Some(world) = owned_collision(m.zone) else {
+        return;
+    };
+    let mut h = inside_on(id, move |zone, at, level| {
+        let g = world.ground(Vec2::new(at.x, at.z), at.y + 2.5).unwrap();
+        host_on(zone, world, Vec3::new(at.x, g.height, at.z), level)
+    });
+    let g = h
+        .state
+        .collision
+        .ground(
+            Vec2::new(m.start.position.x, m.start.position.z),
+            m.start.position.y + 2.5,
+        )
+        .unwrap();
+    h.state.as_mut().player =
+        crate::collision::Player::new(Vec3::new(m.start.position.x, g.height, m.start.position.z));
+    joined(&mut h, m);
+    let at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == target)
+        .unwrap()
+        .position;
+    stop_fights(&mut h);
+    let start = h.state.player.position;
+    assert!(run_way(&mut h, at, 3.5), "from {start} to {at}");
+    assert!(
+        run_way(&mut h, m.rune_at, 3.5),
+        "to the rune at {}",
+        m.rune_at
+    );
+}
+
+/// Leujaoam Sanctum (riser landing rule 2): from Leujaoam Cleansing's start
+/// over the terraces' risers to a Leujaoam Worm, and on to the rune.
+#[test]
+fn leujaoam_sanctum_is_walked_on_the_owned_collision() {
+    walked_on_the_owned_collision(1, 0x0104_5002);
+}
+
+/// Periqia (riser landing rule 2): from Seagull Grounded's start through
+/// the doorways' sloped-floor sills to an Arrapago Crab and on to the rune.
+#[test]
+fn periqia_is_walked_on_the_owned_collision() {
+    walked_on_the_owned_collision(31, 0x0103_8002);
+}
+
+/// Ilrusi Atoll: from Extermination's start to a Carrion Leech that the
+/// straight 2 m walk did not reach, and on to the rune.
+#[test]
+fn ilrusi_atoll_is_walked_on_the_owned_collision() {
+    walked_on_the_owned_collision(43, 0x0103_7027);
 }

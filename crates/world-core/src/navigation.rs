@@ -409,8 +409,16 @@ impl Graph {
 /// distance to each ([`Reach::distance_to`]). Built by [`Reach::from`].
 pub struct Reach {
     nodes: Vec<(Vec3, f32)>,
+    /// Each node's predecessor on its walked way (the first node's is
+    /// itself).
+    back: Vec<usize>,
+    /// Each node reached by the player's body run (a drop, which may not
+    /// be walked back).
+    ran: Vec<bool>,
     cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
     origin: Vec2,
+    /// The grid's cell, metres across.
+    size: f32,
 }
 
 impl Reach {
@@ -443,14 +451,93 @@ impl Reach {
         limit: f32,
         budget: usize,
     ) -> Self {
+        Self::fill(world, from, bodies, goals, (limit, budget), None, None)
+    }
+
+    /// The floor the character reaches from `from` by its own movement,
+    /// on a grid `cell` metres across. A step to the next cell is the
+    /// straight walking-physics step where that takes it; where the step
+    /// rises [`CLIMB_FROM`] or more, the player's body
+    /// (`collision::Rules::ORIGINAL`, at the original running speed,
+    /// meeting `bodies`) must also arrive; where the straight step fails
+    /// and the floor beyond lies [`DROP_FROM`] or more below, the player's
+    /// body is run toward it, and where it falls and lands it reaches its
+    /// landing (a drop, taken one way; its distances count each drop
+    /// [`DROP_COST`] more). Finer than [`Reach::around`]'s 2 m
+    /// grid, it finds the ways through strewn rubble that the character
+    /// takes. Monsters and companions do not drop (their walking never
+    /// leaves the floor): this is the character's reach.
+    pub fn by_player(
+        world: &CollisionWorld,
+        from: Vec3,
+        bodies: &[BodyObstacle],
+        goals: &[Vec3],
+        cell: f32,
+        (limit, budget): (f32, usize),
+    ) -> Self {
+        Self::fill(
+            world,
+            from,
+            bodies,
+            goals,
+            (limit, budget),
+            Some(cell),
+            None,
+        )
+    }
+
+    /// [`Reach::by_player`] filled toward `to` alone: the cells nearer the
+    /// straight line to it are taken first, so the fill stops sooner. Its
+    /// way to `to` is still the shortest, but the other cells' distances
+    /// are not their least and the fill holds only part of the reach.
+    pub fn by_player_toward(
+        world: &CollisionWorld,
+        from: Vec3,
+        to: Vec3,
+        bodies: &[BodyObstacle],
+        cell: f32,
+        (limit, budget): (f32, usize),
+    ) -> Self {
+        Self::fill(
+            world,
+            from,
+            bodies,
+            &[to],
+            (limit, budget),
+            Some(cell),
+            Some(to),
+        )
+    }
+
+    /// The fill: [`CELL`] grid steps of the walking physics, or with
+    /// `player` (its grid's cell) [`Reach::by_player`]'s steps; with
+    /// `toward`, each cell is taken in the order of its distance plus the
+    /// straight distance across on to `toward` (which never exceeds the
+    /// way's).
+    #[allow(clippy::too_many_arguments)]
+    fn fill(
+        world: &CollisionWorld,
+        from: Vec3,
+        bodies: &[BodyObstacle],
+        goals: &[Vec3],
+        (limit, budget): (f32, usize),
+        player: Option<f32>,
+        toward: Option<Vec3>,
+    ) -> Self {
+        let size = player.unwrap_or(CELL);
+        let key = |at: Vec3, cost: f32| cost + toward.map_or(0., |t| at.xz().distance(t.xz()));
         let mut reach = Self {
             nodes: vec![(from, 0.)],
+            back: vec![0],
+            ran: vec![false],
             cells: std::collections::HashMap::from([((0, 0), vec![0])]),
             origin: from.xz(),
+            size,
         };
-        let mut open = BinaryHeap::from([Reverse((0f32.to_bits(), (0i32, 0i32), 0usize))]);
+        let first = key(from, 0.).to_bits();
+        let mut open = BinaryHeap::from([Reverse((first, 0f32.to_bits(), (0i32, 0i32), 0usize))]);
         let mut popped = 0usize;
-        while let Some(Reverse((bits, k, i))) = open.pop() {
+        while let Some(Reverse((_, bits, k, i))) = open.pop() {
             let cost = f32::from_bits(bits);
             let here = reach.nodes[i].0;
             if cost > reach.nodes[i].1 || reach.nodes.len() >= budget {
@@ -473,43 +560,75 @@ impl Reach {
                 (-1, 1),
                 (-1, -1),
             ] {
-                let n = (k.0 + dx, k.1 + dz);
-                let xz = reach.origin + Vec2::new(n.0 as f32, n.1 as f32) * CELL;
+                let mut n = (k.0 + dx, k.1 + dz);
+                let xz = reach.origin + Vec2::new(n.0 as f32, n.1 as f32) * size;
                 let Some(ground) = world.ground(xz, here.y + 1.6) else {
                     continue;
                 };
-                let at = Vec3::new(xz.x, ground.height, xz.y);
-                let candidate = cost + here.distance(at);
+                let mut at = Vec3::new(xz.x, ground.height, xz.y);
+                let mut ran = false;
+                let mut candidate = cost + here.distance(at);
                 if candidate > limit {
                     continue;
                 }
-                let known = reach.cells.get(&n).and_then(|v| {
-                    v.iter()
-                        .copied()
-                        .find(|&j| (reach.nodes[j].0.y - at.y).abs() < 1.)
-                });
-                if known.is_some_and(|j| reach.nodes[j].1 <= candidate) {
+                let known = |n: (i32, i32), at: Vec3| {
+                    reach.cells.get(&n).and_then(|v| {
+                        v.iter()
+                            .copied()
+                            .find(|&j| (reach.nodes[j].0.y - at.y).abs() < 1.)
+                    })
+                };
+                if known(n, at).is_some_and(|j| reach.nodes[j].1 <= candidate) {
                     continue;
                 }
-                if !world.can_stand(at, 0.3)
-                    || bodies.iter().any(|b| b.blocks(at))
-                    || !walkable_with_clearance(world, here, at, bodies, 0.5, None)
-                {
-                    continue;
+                let straight = world.can_stand(at, 0.3)
+                    && !bodies.iter().any(|b| b.blocks(at))
+                    && match player {
+                        Some(_) => character_walks(world, here, at, bodies),
+                        None => walkable_with_clearance(world, here, at, bodies, 0.5, None),
+                    };
+                if !straight {
+                    // The character's step where the straight walking-physics
+                    // step fails: the player's body run.
+                    if player.is_none() || ground.height > here.y - DROP_FROM {
+                        continue;
+                    }
+                    let Some(end) = player_step(world, here, xz, bodies) else {
+                        continue;
+                    };
+                    let d = (end.xz() - reach.origin) / size;
+                    n = (d.x.round() as i32, d.y.round() as i32);
+                    at = end;
+                    ran = true;
+                    candidate = cost + here.distance(at) + DROP_COST;
+                    if candidate > limit
+                        || known(n, at).is_some_and(|j| reach.nodes[j].1 <= candidate)
+                    {
+                        continue;
+                    }
                 }
-                let j = match known {
+                let j = match known(n, at) {
                     Some(j) => {
                         reach.nodes[j] = (at, candidate);
+                        reach.back[j] = i;
+                        reach.ran[j] = ran;
                         j
                     }
                     None => {
                         reach.nodes.push((at, candidate));
+                        reach.back.push(i);
+                        reach.ran.push(ran);
                         let j = reach.nodes.len() - 1;
                         reach.cells.entry(n).or_default().push(j);
                         j
                     }
                 };
-                open.push(Reverse((candidate.to_bits(), n, j)));
+                open.push(Reverse((
+                    key(at, candidate).to_bits(),
+                    candidate.to_bits(),
+                    n,
+                    j,
+                )));
             }
         }
         reach
@@ -535,17 +654,196 @@ impl Reach {
     /// within 3 m across and 3 m up or down of it, of the cell's distance
     /// and the straight way on from it (a monster there is within reach).
     pub fn distance_to(&self, to: Vec3) -> Option<f32> {
-        let d = (to.xz() - self.origin) / CELL;
+        self.nearest(to).map(|(i, d)| self.nodes[i].1 + d)
+    }
+
+    /// The cell [`Reach::distance_to`] measures `to` from, and the
+    /// straight way on from it.
+    fn nearest(&self, to: Vec3) -> Option<(usize, f32)> {
+        let d = (to.xz() - self.origin) / self.size;
         let (x, z) = (d.x.round() as i32, d.y.round() as i32);
-        (x - 1..=x + 1)
-            .flat_map(|i| (z - 1..=z + 1).map(move |j| (i, j)))
+        // The cells within 3 m across (one each way on the 2 m grid).
+        let r = (CELL * 1.5 / self.size - 0.5).ceil() as i32;
+        (x - r..=x + r)
+            .flat_map(|i| (z - r..=z + r).map(move |j| (i, j)))
             .filter_map(|k| self.cells.get(&k))
             .flatten()
-            .map(|&i| self.nodes[i])
-            .filter(|(p, _)| p.xz().distance(to.xz()) <= CELL * 1.5 && (p.y - to.y).abs() <= 3.)
-            .map(|(p, c)| c + p.distance(to))
-            .min_by(f32::total_cmp)
+            .map(|&i| (i, self.nodes[i].0))
+            .filter(|(_, p)| p.xz().distance(to.xz()) <= CELL * 1.5 && (p.y - to.y).abs() <= 3.)
+            .map(|(i, p)| (i, p.distance(to)))
+            .min_by(|a, b| (self.nodes[a.0].1 + a.1).total_cmp(&(self.nodes[b.0].1 + b.1)))
     }
+
+    /// The cells walked from the start to the cell nearest `to` (as
+    /// [`Reach::distance_to`] measures it), in order, each step one the
+    /// fill took (a walked step, or a drop of [`Reach::by_player`]).
+    pub fn way_to(&self, to: Vec3) -> Option<Vec<Vec3>> {
+        let (mut i, _) = self.nearest(to)?;
+        let mut way = vec![self.nodes[i].0];
+        while i != 0 {
+            i = self.back[i];
+            way.push(self.nodes[i].0);
+        }
+        way.reverse();
+        Some(way)
+    }
+
+    /// Whether the character walks from `from` back to this fill's start:
+    /// from `from` to a cell near it (within a cell across and 1 m up or
+    /// down; the nearest first), then along that cell's way back, which
+    /// takes no drop, each step reversed being one the character takes
+    /// (the walking physics, and the player's body where it climbs). A
+    /// cheap proof of the way back; `false` proves nothing.
+    pub fn walks_back(&self, world: &CollisionWorld, from: Vec3, bodies: &[BodyObstacle]) -> bool {
+        self.walks_between(world, from, bodies, false)
+    }
+
+    /// Whether the character walks from this fill's start to `to`: along
+    /// the way to a cell near it (as [`Reach::walks_back`] chooses one),
+    /// which takes no drop, each step one the character takes, then on to
+    /// `to`. A cheap proof of the way there; `false` proves nothing.
+    pub fn walks_to(&self, world: &CollisionWorld, to: Vec3, bodies: &[BodyObstacle]) -> bool {
+        self.walks_between(world, to, bodies, true)
+    }
+
+    /// [`Reach::walks_back`] (`out` false) and [`Reach::walks_to`].
+    fn walks_between(
+        &self,
+        world: &CollisionWorld,
+        at: Vec3,
+        bodies: &[BodyObstacle],
+        out: bool,
+    ) -> bool {
+        let walks = |a: Vec3, b: Vec3| match out {
+            true => character_walks(world, a, b, bodies),
+            false => character_walks(world, b, a, bodies),
+        };
+        let d = (at.xz() - self.origin) / self.size;
+        let (x, z) = (d.x.round() as i32, d.y.round() as i32);
+        let mut near: Vec<usize> = (x - 1..=x + 1)
+            .flat_map(|a| (z - 1..=z + 1).map(move |b| (a, b)))
+            .filter_map(|k| self.cells.get(&k))
+            .flatten()
+            .copied()
+            .filter(|&i| (self.nodes[i].0.y - at.y).abs() < 1.)
+            .collect();
+        near.sort_by(|&a, &b| {
+            let (a, b) = (self.nodes[a].0, self.nodes[b].0);
+            a.distance(at).total_cmp(&b.distance(at))
+        });
+        near.into_iter().any(|mut i| {
+            let end = self.nodes[i].0;
+            if end.distance(at) >= 0.01 && !walks(end, at) {
+                return false;
+            }
+            while i != 0 {
+                let j = self.back[i];
+                if self.ran[i] || !walks(self.nodes[j].0, self.nodes[i].0) {
+                    return false;
+                }
+                i = j;
+            }
+            true
+        })
+    }
+
+    /// The drops on [`Reach::way_to`]'s way to `to` (steps the player's
+    /// body ran, [`Reach::by_player`]), each as the cell it was taken from
+    /// and its landing, from the last back to the first.
+    pub fn drops_to(&self, to: Vec3) -> Vec<(Vec3, Vec3)> {
+        let mut drops = Vec::new();
+        let Some((mut i, _)) = self.nearest(to) else {
+            return drops;
+        };
+        while i != 0 {
+            if self.ran[i] {
+                drops.push((self.nodes[self.back[i]].0, self.nodes[i].0));
+            }
+            i = self.back[i];
+        }
+        drops
+    }
+}
+
+/// [`Reach::by_player`]: the least the floor beyond a refused straight step
+/// lies below the cell before the player's body is run toward it (a drop);
+/// nearer floor is a step or a slope that the straight step judges.
+pub const DROP_FROM: f32 = 0.6;
+
+/// [`Reach::by_player`]: what a drop adds to the distance walked, so the
+/// fill's ways keep to floor that can be walked back where they can (a
+/// drop is taken where no walked way within this many metres more does).
+pub const DROP_COST: f32 = 20.;
+
+/// [`Reach::by_player`]: the least rise of a straight step that the
+/// player's body must also climb ([`character_walks`]): more than one
+/// step's height (the collision's 0.5 m) in a cell is a slope, or
+/// several risers, that the walking physics may climb where the player's
+/// body does not.
+pub const CLIMB_FROM: f32 = 0.5;
+
+/// A straight step the character takes: the walking physics takes it, and
+/// where it rises [`CLIMB_FROM`] or more the player's body run from `here`
+/// arrives at `to` too (the walking physics climbs, in small strides, steep
+/// faces that the player's body meets as walls).
+fn character_walks(world: &CollisionWorld, here: Vec3, to: Vec3, bodies: &[BodyObstacle]) -> bool {
+    walkable_with_clearance(world, here, to, bodies, 0.5, None)
+        && (to.y - here.y < CLIMB_FROM
+            || player_step(world, here, to.xz(), bodies)
+                .is_some_and(|end| end.xz().distance(to.xz()) < 0.05))
+}
+
+/// [`Reach::by_player`]'s step: the player's body (`collision::Rules::
+/// ORIGINAL`) run from `here` toward `to` (slowing to arrive), for as long
+/// as the way takes at running speed and two seconds more. Where it stands
+/// on the floor at `to`, that spot; where it fell on the way and stands on
+/// floor lower than `here` without arriving, its landing; else `None`
+/// (stopped by a wall, an edge it does not leave, or a fall past the
+/// recovery bound).
+fn player_step(
+    world: &CollisionWorld,
+    here: Vec3,
+    to: Vec2,
+    bodies: &[BodyObstacle],
+) -> Option<Vec3> {
+    use crate::collision::{Rules, RUN_SPEED};
+    use crate::falling::Motion;
+    const DT: f32 = 1. / 60.;
+    let mut body = Player::new(here);
+    let mut fell = false;
+    // Ticks without coming 1 cm nearer (a wall it slides along or meets).
+    let (mut best, mut still) = (f32::INFINITY, 0);
+    let ticks = (here.xz().distance(to) / RUN_SPEED / DT) as usize + 60;
+    for _ in 0..ticks {
+        let d = to - body.position.xz();
+        if d.length() < 0.02 && body.motion == Motion::Grounded {
+            return Some(body.position);
+        }
+        if d.length() < best - 0.01 {
+            (best, still) = (d.length(), 0);
+        } else if body.motion == Motion::Grounded {
+            still += 1;
+            if still >= 6 {
+                break;
+            }
+        }
+        let stride = (d.length() / (RUN_SPEED * DT)).min(1.);
+        body.tick_with_rules(
+            world,
+            Vec2::Y,
+            ((-d.x).atan2(-d.y), stride),
+            DT,
+            bodies,
+            Rules::ORIGINAL,
+        );
+        match body.motion {
+            Motion::Falling { .. } => fell = true,
+            Motion::Recovering => return None,
+            Motion::Grounded => {}
+        }
+    }
+    (fell && body.motion == Motion::Grounded && body.position.y < here.y - 0.1)
+        .then_some(body.position)
 }
 
 #[cfg(test)]
@@ -635,6 +933,65 @@ mod tests {
         assert!(early.distance_to(goal).is_some());
         assert!(early.len() < reach.len());
         assert!(early.cells().all(|(p, d)| d >= 0. && p.y == 0.));
+    }
+
+    #[test]
+    fn the_players_reach_takes_a_drop_one_way() {
+        let quad = |x0: f32, z0: f32, x1: f32, z1: f32, y: f32| {
+            [
+                [[x0, y, z0], [x0, y, z1], [x1, y, z1]],
+                [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
+            ]
+        };
+        // An upper floor, a ledge 2 m high at x 10 (its face both ways),
+        // and the lower floor beyond.
+        let mut triangles: Vec<[[f32; 3]; 3]> = Vec::new();
+        triangles.extend(quad(0., 0., 10., 10., 2.));
+        triangles.extend(quad(10., 0., 30., 10., 0.));
+        for t in [
+            [[10., 0., 0.], [10., 2., 0.], [10., 2., 10.]],
+            [[10., 0., 0.], [10., 2., 10.], [10., 0., 10.]],
+        ] {
+            triangles.push(t);
+            triangles.push([t[0], t[2], t[1]]);
+        }
+        let world = CollisionWorld::new(triangles);
+        let (upper, lower) = (Vec3::new(2., 2., 5.), Vec3::new(25., 0., 5.));
+        // The walking physics never leaves the floor.
+        let walked = Reach::from(&world, upper, 1000., 10_000);
+        assert!(walked.distance_to(lower).is_none());
+        // The player's body drops off the ledge.
+        let run = Reach::by_player(&world, upper, &[], &[], 1., (1000., 10_000));
+        assert!(run.distance_to(lower).is_some());
+        let drops = run.drops_to(lower);
+        assert_eq!(drops.len(), 1);
+        let (edge, landing) = drops[0];
+        assert!(
+            (edge.y - 2.).abs() < 0.01 && landing.y.abs() < 0.01,
+            "{edge} {landing}"
+        );
+        assert!(landing.x > edge.x, "{edge} {landing}");
+        let way = run.way_to(lower).unwrap();
+        assert_eq!(way[0], upper);
+        assert!(way.last().unwrap().xz().distance(lower.xz()) <= 3.);
+        assert!(way.windows(2).all(|w| w[0].xz().distance(w[1].xz()) < 3.));
+        assert!(run.drops_to(Vec3::new(5., 2., 5.)).is_empty());
+        // Walked back from the upper floor, not from below the ledge.
+        assert!(run.walks_back(&world, Vec3::new(5., 2., 5.), &[]));
+        assert!(!run.walks_back(&world, lower, &[]));
+        // Walked on to the upper floor, not past the drop.
+        assert!(run.walks_to(&world, Vec3::new(8., 2., 8.), &[]));
+        assert!(!run.walks_to(&world, lower, &[]));
+        // Filled toward a place, it finds the same way there with fewer
+        // cells.
+        let toward = Reach::by_player_toward(&world, upper, lower, &[], 1., (1000., 10_000));
+        let d = toward.distance_to(lower).unwrap();
+        assert!((d - run.distance_to(lower).unwrap()).abs() < 0.01, "{d}");
+        assert!(toward.len() < run.len(), "{} {}", toward.len(), run.len());
+        // And does not climb back.
+        let back = Reach::by_player(&world, lower, &[], &[], 1., (1000., 10_000));
+        assert!(back.distance_to(Vec3::new(5., 2., 5.)).is_none());
+        assert!(back.distance_to(Vec3::new(12., 0., 5.)).is_some());
     }
 
     #[test]

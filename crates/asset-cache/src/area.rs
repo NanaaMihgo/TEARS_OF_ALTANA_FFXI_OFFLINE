@@ -2332,18 +2332,19 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 8] = [13, 18, 20, 30, 34, 36, 40, 50];
+    const CHOSEN_STARTS: [u8; 9] = [10, 13, 18, 20, 30, 34, 36, 40, 50];
 
     /// The rule that chooses an unscripted mission's start on the owned
     /// collision of `zone` (under the scene's rule), checked against the
     /// table: the mission's own `entrance` row if the floor walked from it
     /// (`world_core::navigation::Reach`: a 2 m grid, each step taken by the
-    /// walking physics) reaches every target; else the area's `entrance`
-    /// nearest the targets' middle whose floor reaches every target; else,
+    /// walking physics) reaches every target and every post a warping
+    /// monster of the mission stands at; else the area's `entrance`
+    /// nearest the targets' middle whose floor reaches them all; else,
     /// when none does, the cell of the floor walked from the first target
     /// whose walked distance is nearest 40 m (ties: least x, then z). The
-    /// Rune of Release stands at the start. Every target is then reached
-    /// from the start. Returns early without FFXI_DATA_DIR.
+    /// Rune of Release stands at the start. Every target and post is then
+    /// reached from the start. Returns early without FFXI_DATA_DIR.
     fn unscripted_starts(zone: u16) {
         use glam::Vec3Swizzles;
         use world_core::assault as asl;
@@ -2406,9 +2407,17 @@ mod town_vendor_owned_tests {
                     .cmp(&(b.0 != m.id))
                     .then(a.1.distance(middle).total_cmp(&b.1.distance(middle)))
             });
+            // A warping monster's posts are reached too (its fight rules
+            // stand it there).
+            let posts: Vec<glam::Vec3> = m
+                .posts
+                .iter()
+                .map(|p| feet(glam::Vec3::new(p.at[0], -p.at[1], p.at[2]), 3.).unwrap())
+                .collect();
+            let need: Vec<glam::Vec3> = targets.iter().chain(&posts).copied().collect();
             let reaches = |from: glam::Vec3| {
-                let r = Reach::until(&world, from, &targets, 3000., 400_000);
-                targets.iter().all(|t| r.distance_to(*t).is_some())
+                let r = Reach::until(&world, from, &need, 3000., 400_000);
+                need.iter().all(|t| r.distance_to(*t).is_some())
             };
             let chosen = entrances
                 .iter()
@@ -2435,20 +2444,6 @@ mod town_vendor_owned_tests {
             );
             assert!(m.rune_at.distance(start) < 0.01, "mission {} rune", m.id);
             assert!(reaches(feet(start, 2.5).unwrap()), "mission {}", m.id);
-            // A warping monster's posts are reached too (its fight rules
-            // stand it there).
-            let posts: Vec<glam::Vec3> = m
-                .posts
-                .iter()
-                .map(|p| feet(glam::Vec3::new(p.at[0], -p.at[1], p.at[2]), 3.).unwrap())
-                .collect();
-            if !posts.is_empty() {
-                let from = feet(start, 2.5).unwrap();
-                let r = Reach::until(&world, from, &posts, 3000., 400_000);
-                for p in &posts {
-                    assert!(r.distance_to(*p).is_some(), "mission {} post {p}", m.id);
-                }
-            }
             checked += 1;
         }
         assert!(checked > 0);
@@ -2557,6 +2552,11 @@ mod town_vendor_owned_tests {
     }
 
     #[test]
+    fn assault_leujaoam_sanctum_unscripted_starts_reach_their_targets() {
+        unscripted_starts(world_core::landscapes::LEUJAOAM_SANCTUM);
+    }
+
+    #[test]
     fn assault_training_grounds_unscripted_starts_reach_their_targets() {
         unscripted_starts(world_core::landscapes::MAMOOL_JA_TRAINING_GROUNDS);
     }
@@ -2574,6 +2574,227 @@ mod town_vendor_owned_tests {
     #[test]
     fn assault_ilrusi_atoll_unscripted_starts_reach_their_targets() {
         unscripted_starts(world_core::landscapes::ILRUSI_ATOLL);
+    }
+
+    /// Every carried (not held) Assault mission of `zone`, on the zone's
+    /// owned collision under the scene's rule: the character's reach from
+    /// its start (`world_core::navigation::Reach::by_player`: 1 m cells,
+    /// each step the straight walking-physics step or the player's body
+    /// run, drops off ledges taken one way) comes within 3 m of every
+    /// place the mission needs: each monster that stands as the run opens
+    /// (targets, bosses, guards, ambushes and mimic chests; not the pets
+    /// and forms, which join beside their master or former), each gate,
+    /// hatch (with every gate broken; the gates' doorways are walked by
+    /// `assault_imperial_agent_rescue_gates_open_the_way_to_the_hatches`),
+    /// helper, mining point, escort, ally and warping monster's post, and
+    /// the Rune of Release. Where the way to a place takes a drop, the
+    /// floor from the last drop's landing also reaches the rune, so a drop
+    /// never strands the character. Missions sharing a start share one
+    /// fill. Returns the missions checked; none without FFXI_DATA_DIR.
+    fn assault_missions_reach_what_they_need(zone: u16) -> Vec<u8> {
+        use world_core::assault as asl;
+        use world_core::navigation::Reach;
+        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+            return Vec::new();
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let dat = std::fs::read(formats::ftable::FileTables::path_for(
+            root,
+            &tables
+                .resolve(formats::ftable::zone_slot(u32::from(zone)))
+                .unwrap(),
+        ))
+        .unwrap();
+        let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == zone)
+            .unwrap()
+            .scene;
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        )
+        .for_scene(scene);
+        // The floor under a place, as the authority stands it (within 3 m
+        // below or above), else the place.
+        let feet = |at: glam::Vec3| {
+            world
+                .ground(glam::Vec2::new(at.x, at.z), at.y + 3.)
+                .filter(|g| (g.height - at.y).abs() <= 3.)
+                .map_or(at, |g| glam::Vec3::new(at.x, g.height, at.z))
+        };
+        let engine = |a: [f32; 3]| feet(glam::Vec3::new(a[0], -a[1], a[2]));
+        // A gate stands in a doorway, on the floor the authority stands it
+        // on (within 3 m under 2 m above its row; not the lintel above).
+        let doorway = |a: [f32; 3]| {
+            let at = glam::Vec3::new(a[0], -a[1], a[2]);
+            world
+                .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
+                .filter(|g| (g.height - at.y).abs() <= 3.)
+                .map_or(at, |g| glam::Vec3::new(at.x, g.height, at.z))
+        };
+        let fill = |from: glam::Vec3, goals: &[glam::Vec3]| {
+            Reach::by_player(&world, from, &[], goals, 1., (4000., 1_500_000))
+        };
+        // Each start's missions and what they need.
+        // A mission, a place it needs (named) and where it stands.
+        type Need = (u8, String, glam::Vec3);
+        let mut starts: Vec<(glam::Vec3, Vec<Need>)> = Vec::new();
+        let mut checked = Vec::new();
+        for m in asl::tables()
+            .missions
+            .iter()
+            .filter(|m| m.zone == zone && !m.held)
+        {
+            let mut need: Vec<(u8, String, glam::Vec3)> = Vec::new();
+            for o in &m.mobs {
+                if !matches!(o.role, asl::Role::Pet | asl::Role::Form) {
+                    need.push((m.id, format!("{} {:#010x}", o.name, o.id), engine(o.at)));
+                }
+            }
+            for g in &m.gates {
+                need.push((m.id, format!("{} {:#010x}", g.name, g.id), doorway(g.at)));
+            }
+            let objects = m.hatches.iter().map(|h| (h.name, h.id, h.at));
+            let objects = objects.chain(m.helper.iter().map(|h| (h.name, h.id, h.at)));
+            let objects = objects.chain(m.veins.iter().map(|v| ("Mining Point", v.id, v.at)));
+            let objects = objects.chain(m.escort.iter().map(|e| (e.name, e.id, e.at)));
+            let objects = objects.chain(m.allies.iter().map(|a| (a.name, a.id, a.at)));
+            let objects = objects.chain(m.posts.iter().map(|p| ("post", p.mob, p.at)));
+            for (name, id, at) in objects {
+                need.push((m.id, format!("{name} {id:#010x}"), engine(at)));
+            }
+            need.push((m.id, "Rune of Release".into(), feet(m.rune_at)));
+            let start = feet(m.start.position);
+            match starts.iter_mut().find(|s| s.0.distance(start) < 0.01) {
+                Some(s) => s.1.extend(need),
+                None => starts.push((start, need)),
+            }
+            checked.push(m.id);
+        }
+        let mut failures = Vec::new();
+        // Each rune and the drops' landings whose missions end there.
+        let mut back: Vec<(glam::Vec3, Vec<(u8, glam::Vec3)>)> = Vec::new();
+        for (start, need) in &starts {
+            let goals: Vec<glam::Vec3> = need.iter().map(|n| n.2).collect();
+            let r = fill(*start, &goals);
+            for (id, name, at) in need {
+                if r.distance_to(*at).is_none() {
+                    failures.push(format!("mission {id}: {name} at {at} from {start}"));
+                } else if let Some(&(_, l)) = r.drops_to(*at).first() {
+                    let rune = feet(asl::mission(*id).unwrap().rune_at);
+                    // Back to the start, where the start reaches the rune
+                    // without a drop: walked back along the start's floor,
+                    // or the character's way toward the start (near).
+                    if r.distance_to(rune).is_some()
+                        && r.drops_to(rune).is_empty()
+                        && (r.walks_back(&world, l, &[])
+                            || Reach::by_player_toward(&world, l, *start, &[], 1., (400., 60_000))
+                                .distance_to(*start)
+                                .is_some())
+                    {
+                        continue;
+                    }
+                    let landing = (*id, l);
+                    match back.iter_mut().find(|b| b.0.distance(rune) < 0.01) {
+                        Some(b) if b.1.contains(&landing) => {}
+                        Some(b) => b.1.push(landing),
+                        None => back.push((rune, vec![landing])),
+                    }
+                }
+            }
+        }
+        // From each landing, its mission's rune: walked back along the
+        // floor walked from the rune (the 2 m walking-physics fill), or
+        // walked on along the floor walked from the landing, or walked
+        // back to a landing shown to reach it, else the character's reach
+        // filled from the landing toward the rune.
+        for (rune, landings) in &back {
+            let goals: Vec<glam::Vec3> = landings.iter().map(|l| l.1).collect();
+            let walked = Reach::around(&world, *rune, &[], &goals, 4000., 400_000);
+            // The fills from landings already shown to reach the rune.
+            let mut filled: Vec<Reach> = Vec::new();
+            for (id, l) in landings {
+                if walked.walks_back(&world, *l, &[]) {
+                    continue;
+                }
+                if Reach::around(&world, *l, &[], &[*rune], 4000., 400_000).walks_to(
+                    &world,
+                    *rune,
+                    &[],
+                ) {
+                    continue;
+                }
+                if filled.iter().any(|f| f.walks_back(&world, *l, &[])) {
+                    continue;
+                }
+                let f = Reach::by_player_toward(&world, *l, *rune, &[], 1., (4000., 1_500_000));
+                if f.distance_to(*rune).is_some() {
+                    filled.push(f);
+                    continue;
+                }
+                failures.push(format!(
+                    "mission {id}: no way from the drop at {l} to the rune at {rune}"
+                ));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+        checked
+    }
+
+    /// Each instance area's carried missions, in table order.
+    const LEUJAOAM_CARRIED: [u8; 6] = [1, 4, 8, 10, 2, 9];
+    const TRAINING_GROUNDS_CARRIED: [u8; 4] = [13, 18, 20, 11];
+    const LEBROS_CARRIED: [u8; 4] = [21, 23, 27, 30];
+    const PERIQIA_CARRIED: [u8; 5] = [32, 31, 34, 36, 40];
+    const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
+
+    #[test]
+    fn assault_leujaoam_sanctum_missions_reach_what_they_need() {
+        let checked =
+            assault_missions_reach_what_they_need(world_core::landscapes::LEUJAOAM_SANCTUM);
+        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+            assert_eq!(checked, LEUJAOAM_CARRIED);
+        }
+    }
+
+    #[test]
+    fn assault_training_grounds_missions_reach_what_they_need() {
+        let checked = assault_missions_reach_what_they_need(
+            world_core::landscapes::MAMOOL_JA_TRAINING_GROUNDS,
+        );
+        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+            assert_eq!(checked, TRAINING_GROUNDS_CARRIED);
+        }
+    }
+
+    #[test]
+    fn assault_lebros_cavern_missions_reach_what_they_need() {
+        let checked = assault_missions_reach_what_they_need(world_core::landscapes::LEBROS_CAVERN);
+        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+            assert_eq!(checked, LEBROS_CARRIED);
+        }
+    }
+
+    #[test]
+    fn assault_periqia_missions_reach_what_they_need() {
+        let checked = assault_missions_reach_what_they_need(world_core::landscapes::PERIQIA);
+        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+            assert_eq!(checked, PERIQIA_CARRIED);
+        }
+    }
+
+    #[test]
+    fn assault_ilrusi_atoll_missions_reach_what_they_need() {
+        let checked = assault_missions_reach_what_they_need(world_core::landscapes::ILRUSI_ATOLL);
+        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+            assert_eq!(checked, ILRUSI_CARRIED);
+        }
     }
 
     /// Every Limbus sector monster (`world_core::limbus_sectors`) is the
