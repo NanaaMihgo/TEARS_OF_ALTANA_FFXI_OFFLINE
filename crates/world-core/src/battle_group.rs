@@ -237,7 +237,7 @@ impl Catalog {
             members.sort();
             if id == 0
                 || revision == 0
-                || !(1..298).contains(&area)
+                || !(1..u32::from(crate::area::MAX_AREA_ORDINAL_END)).contains(&area)
                 || scene == 0
                 || f[5].len() != 16
                 || trigger <= 3

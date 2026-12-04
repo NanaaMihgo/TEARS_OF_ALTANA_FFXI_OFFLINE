@@ -24,8 +24,13 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{FormatError, FormatResult};
 
-/// Number of slots in the shared logical space (table length).
+/// Number of slots in the shared logical space (table length) of the later
+/// observed client.
 pub const SLOT_COUNT: usize = 109_401;
+/// The table length of the oldest client the engine supports. A later client
+/// appends slots (observed: 102,961 and 109,401); a shorter table is an
+/// older client ([`crate::client_profile`]).
+pub const MIN_SLOT_COUNT: usize = 102_961;
 /// Files per ROM directory (file-id low bits).
 pub const FILES_PER_DIR: u16 = 128;
 
@@ -174,6 +179,16 @@ impl TablePair {
     pub fn owns(&self, slot: usize) -> bool {
         self.vt.get(slot) == Some(&self.marker)
     }
+
+    /// The pair's table length (its slot space).
+    pub fn slot_count(&self) -> usize {
+        self.vt.len()
+    }
+
+    /// How many slots this pair owns.
+    pub fn owned_count(&self) -> usize {
+        self.vt.iter().filter(|b| **b == self.marker).count()
+    }
 }
 
 /// All table pairs of a client install.
@@ -208,6 +223,11 @@ impl FileTables {
 
     pub fn slot_count(&self) -> usize {
         self.pairs[0].vt.len()
+    }
+
+    /// The table pairs found, base first, then `ROM2`..`ROM9` as present.
+    pub fn pairs(&self) -> &[TablePair] {
+        &self.pairs
     }
 
     /// Resolve a logical slot to its physical asset, if any.
@@ -311,8 +331,8 @@ mod tests {
         let root = Path::new(&dir);
         let ft = FileTables::open(root).expect("open tables");
         assert!(
-            [102_961, SLOT_COUNT].contains(&ft.slot_count()),
-            "unrecognized observed client slot count"
+            ft.slot_count() >= MIN_SLOT_COUNT,
+            "slot count below the minimum client's"
         );
 
         let inv = ft.inventory();

@@ -21,6 +21,7 @@ pub mod battle_message;
 pub mod bgw;
 pub mod bgw3;
 pub mod chunk;
+pub mod client_profile;
 pub mod dancer;
 pub mod dat;
 pub mod dmb;

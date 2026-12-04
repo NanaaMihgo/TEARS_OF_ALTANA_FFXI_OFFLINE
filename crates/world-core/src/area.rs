@@ -20,6 +20,13 @@ use std::collections::{BTreeMap, BTreeSet};
 /// save167), written only for a population above 384, so every save of a
 /// smaller population keeps its exact version and bytes.
 pub const MAX_ACTORS: usize = 512;
+/// The end (exclusive) of the area ordinals a binding may name: an
+/// area-name row of the install. The minimum client holds 298 rows and later
+/// clients append rows for new areas, so the bound is the area-name table's
+/// tolerant maximum, not the minimum client's row count. A validation bound
+/// only: no identity or encoding depends on it. Equal to
+/// `formats::entity_names::MAX_AREA_ROWS` (a test holds them together).
+pub const MAX_AREA_ORDINAL_END: u16 = 1024;
 /// The frozen inline row count of the per-actor save records (APC, AMO,
 /// SCL) and of the Fire witness (FWI1) — the area bound before re772.
 pub const LEGACY_ACTORS: usize = 128;
@@ -225,7 +232,7 @@ impl Definition {
 
     fn build(binding: Binding, actors: Vec<Actor>, spawn: Option<Vec3>) -> Result<Self, String> {
         if binding.scene == 0
-            || !(1..298).contains(&binding.area_ordinal)
+            || !(1..MAX_AREA_ORDINAL_END).contains(&binding.area_ordinal)
             || binding.entity_slot == 0
             || binding.entity_source == 0
             || binding.area_source == 0
@@ -536,6 +543,31 @@ mod tests {
             [[-10., 0., -10.], [10., 0., 10.], [10., 0., -10.]],
         ])
     }
+    #[test]
+    fn a_later_clients_appended_area_ordinal_binds_and_the_bound_holds() {
+        assert_eq!(
+            usize::from(MAX_AREA_ORDINAL_END),
+            formats::entity_names::MAX_AREA_ROWS
+        );
+        let old = fixture();
+        // An area-name row a later client appends (beyond the minimum
+        // client's 298) is a valid binding; the identity covers it.
+        let later = Binding {
+            area_ordinal: 300,
+            ..old.binding()
+        };
+        let d = Definition::new(later, old.actors().to_vec()).unwrap();
+        assert_eq!(Definition::decode(&d.encode()).unwrap(), d);
+        assert_ne!(d.identity(), old.identity());
+        for ordinal in [0, MAX_AREA_ORDINAL_END] {
+            let bad = Binding {
+                area_ordinal: ordinal,
+                ..old.binding()
+            };
+            assert!(Definition::new(bad, old.actors().to_vec()).is_err());
+        }
+    }
+
     #[test]
     fn explicit_entry_roundtrips_without_changing_legacy_bytes() {
         let old = fixture();

@@ -11,7 +11,14 @@ pub const ROW_SIZE: usize = 32;
 pub const MAX_BYTES: usize = 32 * 1024;
 pub const AREA_NAME_SLOT: usize = 55465;
 pub const AREA_MAX_BYTES: usize = 64 * 1024;
-const AREA_COUNT: usize = 298;
+/// The area-name rows of the oldest client the engine supports (the row of
+/// "Dynamis - Jeuno [D]", 297, is the last of them). Later clients append
+/// rows for new areas; the rows below this keep their order and names.
+pub const MIN_AREA_ROWS: usize = 298;
+/// A tolerant upper bound on the area-name rows (and so on an area ordinal):
+/// zone numbers stay below 1000, and the resource is bounded by
+/// [`AREA_MAX_BYTES`] anyway.
+pub const MAX_AREA_ROWS: usize = 1024;
 
 /// re816: the FTABLE slot of a zone's entity-name table: 6720 + zone below
 /// 256; the Seekers of Adoulin block (zones 256-999) starts at 86491 (owned
@@ -56,7 +63,9 @@ impl AreaNames {
             return Err(invalid("area-name resource bound"));
         }
         let table = MessageTable::decode(bytes)?;
-        if table.len() != AREA_COUNT {
+        // A later client appends rows for its new areas; fewer rows than the
+        // minimum client's is an older or different table.
+        if !(MIN_AREA_ROWS..=MAX_AREA_ROWS).contains(&table.len()) {
             return Err(invalid("unrecognized area-name row count"));
         }
         // Distinguish this indexed list from slot55464's shifted display list.
@@ -88,6 +97,16 @@ impl AreaNames {
 
     pub fn get(&self, ordinal: u16) -> Option<&[u8]> {
         self.names.get(usize::from(ordinal)).map(Vec::as_slice)
+    }
+
+    /// The table's row count (at least [`MIN_AREA_ROWS`]).
+    pub fn len(&self) -> usize {
+        self.names.len()
+    }
+
+    /// Never true: a decoded table holds at least [`MIN_AREA_ROWS`] rows.
+    pub fn is_empty(&self) -> bool {
+        self.names.is_empty()
     }
 }
 
@@ -168,52 +187,64 @@ impl<'a> EntityNames<'a> {
     }
 }
 
+/// For tests: a synthetic area-name resource of `count` rows in the layout
+/// [`AreaNames::decode`] reads. It holds no install data: the anchor rows
+/// carry the names the decoder checks, row 133 is blank and every other row
+/// is "Authored area". `wrong_order` puts another name at an anchor row.
+#[doc(hidden)]
+pub fn synthetic_area_names(count: usize, wrong_order: bool) -> Vec<u8> {
+    let mut rows = Vec::new();
+    for ordinal in 0..count {
+        let name = match ordinal {
+            0 => "unknown",
+            100 if wrong_order => "Wrong area",
+            100 => "West Ronfaure",
+            109 => "Pashhow Marshlands",
+            110 => "Rolanberry Fields",
+            133 => "",
+            297 => "Dynamis - Jeuno [D]",
+            _ => "Authored area",
+        };
+        let mut row = vec![0; (41 + name.len()).next_multiple_of(4)];
+        row[..16].copy_from_slice(&[1, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+        row[40..40 + name.len()].copy_from_slice(name.as_bytes());
+        rows.push(row);
+    }
+    let data_size: usize = rows.iter().map(Vec::len).sum();
+    let mut b = vec![0; 64 + count * 8];
+    b[..8].copy_from_slice(b"d_msg\0\0\0");
+    for (at, value) in [
+        (8, 1u32),
+        (12, 3),
+        (16, 3),
+        (20, (b.len() + data_size) as u32),
+        (24, 64),
+        (28, (count * 8) as u32),
+        (36, data_size as u32),
+        (40, count as u32),
+        (44, 1),
+    ] {
+        b[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    let mut offset = 0;
+    for (i, row) in rows.into_iter().enumerate() {
+        let at = 64 + i * 8;
+        b[at..at + 4].copy_from_slice(&(offset as u32).to_le_bytes());
+        b[at + 4..at + 8].copy_from_slice(&(row.len() as u32).to_le_bytes());
+        offset += row.len();
+        b.extend(row);
+    }
+    b
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     fn area_fixture(wrong_order: bool) -> Vec<u8> {
-        let mut rows = Vec::new();
-        for ordinal in 0..AREA_COUNT {
-            let name = match ordinal {
-                0 => "unknown",
-                100 if wrong_order => "Wrong area",
-                100 => "West Ronfaure",
-                109 => "Pashhow Marshlands",
-                110 => "Rolanberry Fields",
-                133 => "",
-                297 => "Dynamis - Jeuno [D]",
-                _ => "Authored area",
-            };
-            let mut row = vec![0; (41 + name.len()).next_multiple_of(4)];
-            row[..16].copy_from_slice(&[1, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
-            row[40..40 + name.len()].copy_from_slice(name.as_bytes());
-            rows.push(row);
-        }
-        let data_size: usize = rows.iter().map(Vec::len).sum();
-        let mut b = vec![0; 64 + AREA_COUNT * 8];
-        b[..8].copy_from_slice(b"d_msg\0\0\0");
-        for (at, value) in [
-            (8, 1u32),
-            (12, 3),
-            (16, 3),
-            (20, (b.len() + data_size) as u32),
-            (24, 64),
-            (28, (AREA_COUNT * 8) as u32),
-            (36, data_size as u32),
-            (40, AREA_COUNT as u32),
-            (44, 1),
-        ] {
-            b[at..at + 4].copy_from_slice(&value.to_le_bytes());
-        }
-        let mut offset = 0;
-        for (i, row) in rows.into_iter().enumerate() {
-            let at = 64 + i * 8;
-            b[at..at + 4].copy_from_slice(&(offset as u32).to_le_bytes());
-            b[at + 4..at + 8].copy_from_slice(&(row.len() as u32).to_le_bytes());
-            offset += row.len();
-            b.extend(row);
-        }
-        b
+        synthetic_area_names(MIN_AREA_ROWS, wrong_order)
+    }
+    fn area_fixture_rows(wrong_order: bool, count: usize) -> Vec<u8> {
+        synthetic_area_names(count, wrong_order)
     }
     #[test]
     fn area_resource_keeps_blank_ordinals_and_rejects_shifted_or_unbounded_list() {
@@ -225,6 +256,19 @@ mod tests {
         assert!(AreaNames::decode(&area_fixture(true)).is_err());
         assert!(AreaNames::decode(&vec![0; AREA_MAX_BYTES + 1]).is_err());
         assert!(AreaNames::decode(&b[..b.len() - 1]).is_err());
+    }
+    #[test]
+    fn a_later_client_may_append_area_rows_but_not_drop_them() {
+        // A later client's table: the minimum's rows, then two new areas.
+        let later = AreaNames::decode(&area_fixture_rows(false, MIN_AREA_ROWS + 2)).unwrap();
+        assert_eq!(later.len(), MIN_AREA_ROWS + 2);
+        assert_eq!(later.get(297), Some(b"Dynamis - Jeuno [D]".as_slice()));
+        assert_eq!(later.get(298), Some(b"Authored area".as_slice()));
+        // The anchors still decide: a shifted later table is refused.
+        assert!(AreaNames::decode(&area_fixture_rows(true, MIN_AREA_ROWS + 2)).is_err());
+        // An older table (fewer rows: the last anchor is missing) is refused.
+        assert!(AreaNames::decode(&area_fixture_rows(false, MIN_AREA_ROWS - 1)).is_err());
+        assert!(AreaNames::decode(&area_fixture_rows(false, MAX_AREA_ROWS + 1)).is_err());
     }
     fn fixture() -> Vec<u8> {
         let mut bytes = Vec::new();
@@ -277,7 +321,7 @@ mod tests {
     #[test]
     fn area_join_requires_one_nonzero_supported_group_and_named_area() {
         let mut areas = AreaNames {
-            names: vec![b"unknown".to_vec(); AREA_COUNT],
+            names: vec![b"unknown".to_vec(); MIN_AREA_ROWS],
         };
         areas.names[110] = b"Authored test area".to_vec();
         let b = fixture();

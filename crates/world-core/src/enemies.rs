@@ -234,7 +234,9 @@ impl Catalog {
                 }
                 ["spawn", area, actor, id, revision] => {
                     let (area, actor, id, revision) = (n(area)?, n(actor)?, n(id)?, n(revision)?);
-                    if !(1..298).contains(&area) || actor <= 3 {
+                    if !(1..u32::from(crate::area::MAX_AREA_ORDINAL_END)).contains(&area)
+                        || actor <= 3
+                    {
                         return Err("Invalid campaign spawn identity.".into());
                     }
                     spawns.push(Spawn {
