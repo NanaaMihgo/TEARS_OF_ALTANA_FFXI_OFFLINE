@@ -45,6 +45,26 @@ pub struct Menu {
     pub selected: usize,
     pub open: bool,
     pub error: Option<String>,
+    /// The catalog's areas not built yet (`world.pending`).
+    pub pending: std::sync::Arc<viewer::pending_areas::Pending>,
+}
+/// Why a linked destination has no catalog row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unlinked {
+    /// The area is pending: a smaller first build has not built it yet.
+    /// The message names it (`Pending::travel_message`).
+    Pending(String),
+    Missing,
+    Duplicate,
+}
+impl From<Unlinked> for String {
+    fn from(error: Unlinked) -> Self {
+        match error {
+            Unlinked::Pending(message) => message,
+            Unlinked::Missing => "Linked destination is missing from this catalog.".into(),
+            Unlinked::Duplicate => "Linked destination has multiple catalog entries.".into(),
+        }
+    }
 }
 impl Menu {
     pub fn modal(
@@ -99,6 +119,11 @@ impl Menu {
         }
     }
     pub fn linked_index(&self, zone: u64) -> Result<usize, String> {
+        self.link(zone).map_err(String::from)
+    }
+    /// The catalog row of the linked `zone`; a pending area is its own error,
+    /// so travel to it (or Continue into it) is refused with its message.
+    pub fn link(&self, zone: u64) -> Result<usize, Unlinked> {
         let matching: Vec<_> = self
             .choices
             .iter()
@@ -112,8 +137,13 @@ impl Menu {
             .collect();
         match matching.as_slice() {
             [index] => Ok(*index),
-            [] => Err("Linked destination is missing from this catalog.".into()),
-            _ => Err("Linked destination has multiple catalog entries.".into()),
+            [] => Err(match self.pending.scene(zone) {
+                Some(area) => {
+                    Unlinked::Pending(viewer::pending_areas::Pending::travel_message(area))
+                }
+                None => Unlinked::Missing,
+            }),
+            _ => Err(Unlinked::Duplicate),
         }
     }
     pub fn saved_world(
@@ -144,7 +174,13 @@ impl Menu {
             .map(|saved| saved.map(|saved| saved.index))
     }
     pub fn new(choices: Vec<Choice>) -> Self {
+        let pending = choices
+            .iter()
+            .find_map(|c| c.area.as_ref())
+            .map(|p| p.pending.clone())
+            .unwrap_or_default();
         Self {
+            pending,
             choices,
             current: 0,
             selected: 0,
@@ -313,6 +349,98 @@ mod tests {
             asset_cache::bundle::ExplorationBundle::read(&path).is_err(),
             "metadata lookup is not a geometry proof"
         );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn a_pending_destination_is_refused_by_name_and_continue_leaves_the_save() {
+        let root = std::env::temp_dir().join(format!(
+            "ffxi-pending-world-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let built = world_core::landscapes::VERIFIED[0];
+        let waiting = world_core::landscapes::VERIFIED[1];
+        let path = root.join("built.bin");
+        let mut header = Vec::from(*b"FFXIBAKE");
+        header.extend(4u32.to_le_bytes());
+        header.extend(built.scene.to_le_bytes());
+        std::fs::write(&path, &header).unwrap();
+        let mut menu = Menu::new(
+            parse(vec![
+                "Built".into(),
+                path.to_string_lossy().into_owned(),
+                "Built again".into(),
+                root.join("other.bin").to_string_lossy().into_owned(),
+            ])
+            .unwrap(),
+        );
+        // Without world.pending: unchanged.
+        assert!(menu.pending.is_empty());
+        assert_eq!(menu.link(waiting.scene), Err(Unlinked::Missing));
+        assert_eq!(
+            menu.linked_index(waiting.scene).unwrap_err(),
+            "Linked destination is missing from this catalog."
+        );
+        menu.pending = std::sync::Arc::new(
+            viewer::pending_areas::Pending::parse(
+                format!(
+                    "{}\nValley\t{}\n",
+                    viewer::pending_areas::HEADER,
+                    waiting.area
+                )
+                .as_bytes(),
+            )
+            .unwrap(),
+        );
+        let message = "Valley is still being built. It will open after the build finishes and you restart the game.";
+        assert_eq!(menu.link(built.scene), Ok(0));
+        assert_eq!(
+            menu.link(waiting.scene),
+            Err(Unlinked::Pending(message.into()))
+        );
+        assert_eq!(menu.linked_index(waiting.scene).unwrap_err(), message);
+        // An area neither built nor pending is still missing.
+        assert_eq!(
+            menu.link(world_core::landscapes::VERIFIED[2].scene),
+            Err(Unlinked::Missing)
+        );
+        // Continue on a character saved in the pending area: the same
+        // message, and the save is untouched.
+        let profile = world_host::identity::Profile::new("Explorer".into()).unwrap();
+        let mut mesh = engine::mesh::MeshData::new();
+        for tri in [
+            [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],
+            [[-50., 0., -50.], [-50., 0., 50.], [50., 0., 50.]],
+        ] {
+            mesh.push_triangle(tri[0], tri[1], tri[2], [0., 1., 0.], [1.; 3]);
+        }
+        let saved = crate::play::PlayState::new(&mesh)
+            .unwrap()
+            .snapshot(waiting.scene);
+        let journal = world_host::journal::Journal::new(&profile, saved).unwrap();
+        let store = world_host::journal::Store::new(&root, &profile).unwrap();
+        store.commit(None, &journal).unwrap();
+        let before = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (e.file_name(), std::fs::read(e.path()).ok())
+            })
+            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(menu.saved_world(&root, &profile).unwrap_err(), message);
+        let after = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (e.file_name(), std::fs::read(e.path()).ok())
+            })
+            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(before, after);
+        assert_eq!(store.load().unwrap().unwrap(), journal);
         std::fs::remove_dir_all(root).unwrap();
     }
     fn choices() -> Vec<Choice> {

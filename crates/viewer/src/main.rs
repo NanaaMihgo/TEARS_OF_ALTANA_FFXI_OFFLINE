@@ -1441,6 +1441,36 @@ enum WorldIntent {
     Restore,
 }
 
+/// The message a refused journey shows. A pending destination (an area a
+/// smaller first build has not built yet) shows only its own message: nothing
+/// was spent, and retrying cannot help until the full build is finished and
+/// the game restarted.
+fn travel_refusal(intent: WorldIntent, recovery: bool, pending: bool, error: &str) -> String {
+    if pending {
+        error.to_owned()
+    } else if matches!(intent, WorldIntent::PuppetmasterTrial) {
+        format!(
+            "Puppetmaster trial: {error} No entry cost was spent. Close this message and request passage again to retry."
+        )
+    } else if matches!(intent, WorldIntent::ItemWarp) {
+        format!(
+            "Item Warp: {error} Your item was not spent. Close this menu and activate it again to retry."
+        )
+    } else if matches!(intent, WorldIntent::Network) {
+        format!(
+            "Warp: {error} No gil was spent. Close this menu and touch the site again to retry."
+        )
+    } else if matches!(intent, WorldIntent::ReEntry) {
+        format!("Re-entry: {error} Close this menu and examine the door again to retry.")
+    } else if matches!(intent, WorldIntent::Service) {
+        format!("Maat transport: {error} No testimony was spent. Speak with Maat to retry.")
+    } else if recovery {
+        format!("Home point: {error} Close this menu and press R to retry.")
+    } else {
+        format!("Area exit: {error} Walk inward and outward to retry.")
+    }
+}
+
 /// Equipment help uses HUD glyph-measured pages rather than changing a gear row.
 fn equipment_help_page_input(
     state: &play::PlayState,
@@ -2419,35 +2449,20 @@ impl App {
         clear_held_input(&mut self.keys, &mut self.autorun);
         self.pointer = None;
         self.orbit_drag = false;
-        let result = self
-            .worlds
-            .as_ref()
-            .ok_or("This exit needs a world catalog.".to_string())
-            .and_then(|menu| menu.linked_index(selection.scene))
-            .and_then(|index| self.prepare_world(index, selection, intent));
+        let link = self.worlds.as_ref().map(|menu| menu.link(selection.scene));
+        // A destination a smaller first build has not built yet is refused
+        // with its own message, before any world state changes.
+        let pending = matches!(link, Some(Err(world_menu::Unlinked::Pending(_))));
+        let result = match link {
+            None => Err("This exit needs a world catalog.".to_string()),
+            Some(link) => link.map_err(String::from),
+        }
+        .and_then(|index| self.prepare_world(index, selection, intent));
         if let Err(error) = result {
             if !matches!(intent, WorldIntent::PuppetmasterTrial) {
                 self.cancel_exit();
             }
-            let message = if matches!(intent, WorldIntent::PuppetmasterTrial) {
-                format!(
-                    "Puppetmaster trial: {error} No entry cost was spent. Close this message and request passage again to retry."
-                )
-            } else if matches!(intent, WorldIntent::ItemWarp) {
-                format!(
-                    "Item Warp: {error} Your item was not spent. Close this menu and activate it again to retry."
-                )
-            } else if matches!(intent, WorldIntent::Network) {
-                format!("Warp: {error} No gil was spent. Close this menu and touch the site again to retry.")
-            } else if matches!(intent, WorldIntent::ReEntry) {
-                format!("Re-entry: {error} Close this menu and examine the door again to retry.")
-            } else if matches!(intent, WorldIntent::Service) {
-                format!("Maat transport: {error} No testimony was spent. Speak with Maat to retry.")
-            } else if recovery {
-                format!("Home point: {error} Close this menu and press R to retry.")
-            } else {
-                format!("Area exit: {error} Walk inward and outward to retry.")
-            };
+            let message = travel_refusal(intent, recovery, pending, &error);
             if let Some(menu) = &mut self.worlds {
                 menu.open = true;
                 menu.error = Some(message);
@@ -12929,6 +12944,31 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_pending_destination_shows_only_its_own_message() {
+        let message = "Valley is still being built. It will open after the build finishes and you restart the game.";
+        for intent in [
+            WorldIntent::HomePoint,
+            WorldIntent::Service,
+            WorldIntent::PuppetmasterTrial,
+            WorldIntent::ItemWarp,
+            WorldIntent::Network,
+            WorldIntent::ReEntry,
+        ] {
+            assert_eq!(travel_refusal(intent, false, true, message), message);
+            assert_eq!(travel_refusal(intent, true, true, message), message);
+            assert_ne!(travel_refusal(intent, false, false, message), message);
+        }
+        // Other refusals keep their retry advice.
+        assert_eq!(
+            travel_refusal(WorldIntent::ItemWarp, false, false, "Busy."),
+            "Item Warp: Busy. Your item was not spent. Close this menu and activate it again to retry."
+        );
+        assert_eq!(
+            travel_refusal(WorldIntent::HomePoint, true, false, "Busy."),
+            "Home point: Busy. Close this menu and press R to retry."
+        );
+    }
     #[test]
     fn authored_weapon75_paid_white_cast_production_adapter_gpu_proof() {
         let Some(output) = std::env::var_os("FFXI_AUTHORED75_CAST_PROOF_DIR") else {
