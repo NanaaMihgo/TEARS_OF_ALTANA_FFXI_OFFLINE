@@ -1191,12 +1191,12 @@ impl Event {
             // re839: engine text, but the fame line (the owned 7401's).
             Self::Undertook(id) => format!(
                 "Coalition assignment undertaken: {}",
-                crate::coalition::assignment(id).map_or("", |a| a.label)
+                crate::coalition::assignment(id).map_or_else(String::new, |a| a.label())
             ),
             Self::Counted(id, n) => {
                 let a = crate::coalition::assignment(id);
                 crate::coalition::text::PROGRESS
-                    .replace("{a}", a.map_or("", |a| a.label))
+                    .replace("{a}", &a.map_or_else(String::new, |a| a.label()))
                     .replace("{n}", &n.to_string())
                     .replace(
                         "{m}",
@@ -1209,11 +1209,11 @@ impl Event {
             ),
             Self::Reported(id) => format!(
                 "Coalition assignment complete: {}",
-                crate::coalition::assignment(id).map_or("", |a| a.label)
+                crate::coalition::assignment(id).map_or_else(String::new, |a| a.label())
             ),
             Self::Cancelled(id) => format!(
                 "Coalition assignment cancelled: {}",
-                crate::coalition::assignment(id).map_or("", |a| a.label)
+                crate::coalition::assignment(id).map_or_else(String::new, |a| a.label())
             ),
             Self::Fame(c, added, total) => format!(
                 "{}: Personal fame acquired: {added} pts. Total personal fame: {total} pts.",
@@ -2510,7 +2510,9 @@ impl Record {
                 }
                 _ => String::new(),
             };
-            pages.push(format!("{} {} [{}]{count}", a.label, a.objective, a.detail));
+            pages.push(
+                format!("{} {} [{}]{count}", a.label(), a.objective(), a.detail).replace("  ", " "),
+            );
         } else {
             pages.push(say(c, &[l::OFFER], &none));
         }
@@ -2634,7 +2636,7 @@ impl Record {
                 self.coalition.stock -= 1;
                 log.push(Event::Undertook(a.id));
                 vec![
-                    format!("{} {} [{}]", a.label, a.objective, a.detail),
+                    format!("{} {} [{}]", a.label(), a.objective(), a.detail).replace("  ", " "),
                     crate::coalition::say(
                         c,
                         &[l::USED],

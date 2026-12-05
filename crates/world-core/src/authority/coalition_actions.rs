@@ -91,7 +91,7 @@ impl State {
             let choice = wn::Choice::Coalition(a.id);
             entries.push(wn::Entry {
                 choice,
-                label: format!("{} {} | 1 imprimatur", a.label, a.brief),
+                label: format!("{} {} | 1 imprimatur", a.label(), a.brief),
                 fee: 0,
                 blocker: self.coalition_blocker(site, choice),
             });

@@ -91,6 +91,16 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
             .filter(|o| !o.is_empty())
             .ok_or_else(|| "the message has no such choice option".into());
     }
+    if let Some(i) = line.part {
+        return formatted
+            .pages
+            .iter()
+            .flat_map(|(p, _)| p.split('\n'))
+            .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|l| !l.is_empty())
+            .nth(usize::from(i))
+            .ok_or_else(|| "the message has no such line".into());
+    }
     let shown = formatted
         .pages
         .iter()
@@ -196,6 +206,11 @@ mod tests {
         assert_eq!(line(&file, q, &fill).unwrap(), "Go?");
         assert_eq!(line(&file, q.option(1), &fill).unwrap(), "No.");
         assert!(line(&file, q.option(2), &fill).is_err());
+        let file = MessageFile::from_strings(vec![
+            [&b"One."[..], &[0x07], b"Two.", &[0x7F, 0x31]].concat()
+        ]);
+        assert_eq!(line(&file, q.part(1), &fill).unwrap(), "Two.");
+        assert!(line(&file, q.part(2), &fill).is_err());
         assert!(line(&file, Line::new(1, 1, 4), &fill).is_err());
     }
 
@@ -224,7 +239,12 @@ mod tests {
                 .count();
             // A choice option shows none of the question's numbers.
             let numbers = if l.option.is_some() { 0 } else { numbers };
-            assert_eq!(sevens, numbers, "{} {}", l.zone, l.message);
+            // One line of a message shows some of its numbers.
+            if l.part.is_some() {
+                assert!(sevens <= numbers, "{} {}", l.zone, l.message);
+            } else {
+                assert_eq!(sevens, numbers, "{} {}", l.zone, l.message);
+            }
         }
     }
 
@@ -307,7 +327,8 @@ mod tests {
         let Some(root) = owned_tests::reference() else {
             return;
         };
-        let all = world_core::coalition::lines::ALL;
+        let mut all = world_core::coalition::lines::ALL.to_vec();
+        all.extend(world_core::coalition::lines::assignments());
         check(
             Path::new(&root),
             all.iter()

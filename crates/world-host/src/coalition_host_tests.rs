@@ -157,12 +157,13 @@ fn a_coalition_assignment_is_taken_reported_kept_beside_the_save_and_opens_missi
     send(&mut host, Command::Interact);
     send(&mut host, Command::CloseDialogue);
     assert_eq!(host.state().soa.mission(), soa::LIFE_ON_THE_FRONTIER);
-    // The first visit gives ten imprimaturs; undertake "Procure: Ceizak
-    // Battlegrounds." (two Dryad Roots), whose report waits for them.
+    // The first visit gives ten imprimaturs; undertake the Pioneers'
+    // procurement in Ceizak Battlegrounds (two Dryad Roots), whose report
+    // waits for them.
     assert_eq!(desk(&mut host, &[1, co::REPORT]), vec![true, false]);
     let pages = &host.state().npcs.iter().find(|n| n.id == id).unwrap().pages;
     assert!(
-        pages[0].starts_with("Procure: Ceizak Battlegrounds."),
+        pages[0].starts_with("[256:7354#3] [256:7356/0 3] [Bring back"),
         "{pages:?}"
     );
     assert_eq!(host.state().soa.desk().stock, co::STOCK_MAX - 1);

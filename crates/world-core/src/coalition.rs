@@ -150,10 +150,13 @@ pub struct Assignment {
     /// Its id (1-based, the held assignment's byte).
     pub id: u8,
     pub coalition: Coalition,
-    /// The owned menu label ("Patrol: Ceizak Battlegrounds.").
-    pub label: &'static str,
-    /// The owned objective line, the place and counts filled in.
-    pub objective: &'static str,
+    /// The owned menu row of its type and area.
+    pub row: crate::owned_text::Line,
+    /// The owned objective line of its type (the area filled in).
+    pub goal: crate::owned_text::Line,
+    /// The area's pick in the owned desk lines ([`CEIZAK_PICK`],
+    /// [`YAHSE_PICK`]).
+    pub area: u8,
     /// Engine text: what exactly counts.
     pub detail: &'static str,
     /// Engine text: the menu row's short form of `detail`.
@@ -161,17 +164,43 @@ pub struct Assignment {
     pub task: Task,
 }
 
+impl Assignment {
+    /// Its menu label as shown (the engine's `brief` when the install
+    /// gives none).
+    pub fn label(&self) -> String {
+        let l = say(self.coalition, &[self.row], &Default::default());
+        if l.is_empty() {
+            self.brief.into()
+        } else {
+            l
+        }
+    }
+    /// Its objective line as shown ("" when hidden).
+    pub fn objective(&self) -> String {
+        say(
+            self.coalition,
+            &[self.goal],
+            &crate::owned_text::Fill::numbers(&[i32::from(self.area)]),
+        )
+    }
+}
+
+/// The areas' picks in the owned desk lines.
+pub const CEIZAK_PICK: u8 = 3;
+pub const YAHSE_PICK: u8 = 4;
+
 use crate::inventory::Item;
 use crate::soa::{CEIZAK_BATTLEGROUNDS as CEIZAK, YAHSE_HUNTING_GROUNDS as YAHSE};
 
 /// The assignments, two per coalition (ENGINE-AUTHORED; labels and
-/// objective lines are the owned desk text with their parameters filled).
+/// objective lines are owned desk lines, by number, with the area filled).
 pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 1,
         coalition: Coalition::Pioneers,
-        label: "Procure: Ceizak Battlegrounds.",
-        objective: "You must head for Ceizak Battlegrounds and procure materials for the colonization effort.",
+        row: lines::PROCURE.option(CEIZAK_PICK),
+        goal: lines::PROCURE_GOAL,
+        area: CEIZAK_PICK,
         detail: "Bring back 2 Dryad Roots from the treants there.",
         brief: "2 Dryad Roots",
         task: Task::Deliver {
@@ -182,8 +211,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 2,
         coalition: Coalition::Pioneers,
-        label: "Clear: Yahse Hunting Grounds.",
-        objective: "You must head for Yahse Hunting Grounds and destroy obstacles there.",
+        row: lines::CLEAR.option(YAHSE_PICK),
+        goal: lines::CLEAR_GOAL,
+        area: YAHSE_PICK,
         detail: "Clear the way by vanquishing 3 Verdant Treants.",
         brief: "3 Verdant Treants",
         task: Task::Defeat {
@@ -195,8 +225,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 3,
         coalition: Coalition::Mummers,
-        label: "Boost: Ceizak Battlegrounds.",
-        objective: "You must head to the frontier station in Ceizak Battlegrounds and cheer up the staff located there.",
+        row: lines::BOOST.option(CEIZAK_PICK),
+        goal: lines::BOOST_GOAL,
+        area: CEIZAK_PICK,
         detail: "Raise their spirits with a /cheer at the Frontier Station.",
         brief: "/cheer, Frontier Station",
         task: Task::Cheer {
@@ -208,8 +239,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 4,
         coalition: Coalition::Mummers,
-        label: "Boost: Yahse Hunting Grounds.",
-        objective: "You must head to the frontier station in Yahse Hunting Grounds and cheer up the staff located there.",
+        row: lines::BOOST.option(YAHSE_PICK),
+        goal: lines::BOOST_GOAL,
+        area: YAHSE_PICK,
         detail: "Raise their spirits with a /cheer at the Frontier Station.",
         brief: "/cheer, Frontier Station",
         task: Task::Cheer {
@@ -221,8 +253,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 5,
         coalition: Coalition::Inventors,
-        label: "Gather: Ceizak Battlegrounds.",
-        objective: "You must head to Ceizak Battlegrounds and procure specific materials located there.",
+        row: lines::GATHER.option(CEIZAK_PICK),
+        goal: lines::GATHER_GOAL,
+        area: CEIZAK_PICK,
         detail: "Bring back 2 Beehive Chips.",
         brief: "2 Beehive Chips",
         task: Task::Deliver {
@@ -233,8 +266,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 6,
         coalition: Coalition::Inventors,
-        label: "Gather: Ceizak Battlegrounds.",
-        objective: "You must head to Ceizak Battlegrounds and procure specific materials located there.",
+        row: lines::GATHER.option(CEIZAK_PICK),
+        goal: lines::GATHER_GOAL,
+        area: CEIZAK_PICK,
         detail: "Bring back 3 Insect Wings.",
         brief: "3 Insect Wings",
         task: Task::Deliver {
@@ -245,8 +279,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 7,
         coalition: Coalition::Couriers,
-        label: "Support: Ceizak Battlegrounds.",
-        objective: "You must bring supplies to the frontier bivouac in Ceizak Battlegrounds.",
+        row: lines::SUPPORT.option(CEIZAK_PICK),
+        goal: lines::SUPPORT_GOAL,
+        area: CEIZAK_PICK,
         detail: "Reach Bivouac #1.",
         brief: "Bivouac #1",
         task: Task::Reach {
@@ -258,8 +293,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 8,
         coalition: Coalition::Couriers,
-        label: "Support: Yahse Hunting Grounds.",
-        objective: "You must bring supplies to the frontier bivouac in Yahse Hunting Grounds.",
+        row: lines::SUPPORT.option(YAHSE_PICK),
+        goal: lines::SUPPORT_GOAL,
+        area: YAHSE_PICK,
         detail: "Reach Bivouac #1.",
         brief: "Bivouac #1",
         task: Task::Reach {
@@ -271,8 +307,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 9,
         coalition: Coalition::Peacekeepers,
-        label: "Patrol: Ceizak Battlegrounds.",
-        objective: "You must head for Ceizak Battlegrounds and vanquish monsters there.",
+        row: lines::PATROL.option(CEIZAK_PICK),
+        goal: lines::PATROL_GOAL,
+        area: CEIZAK_PICK,
         detail: "Vanquish 3 Blanched Mandragoras.",
         brief: "3 Blanched Mandragoras",
         task: Task::Defeat {
@@ -284,8 +321,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 10,
         coalition: Coalition::Peacekeepers,
-        label: "Patrol: Yahse Hunting Grounds.",
-        objective: "You must head for Yahse Hunting Grounds and vanquish monsters there.",
+        row: lines::PATROL.option(YAHSE_PICK),
+        goal: lines::PATROL_GOAL,
+        area: YAHSE_PICK,
         detail: "Vanquish 3 Fiery Wasps.",
         brief: "3 Fiery Wasps",
         task: Task::Defeat {
@@ -297,8 +335,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 11,
         coalition: Coalition::Scouts,
-        label: "Survey: Ceizak Battlegrounds.",
-        objective: "You must survey special tracts of land overflowing with mystical powers in Ceizak Battlegrounds.",
+        row: lines::SURVEY.option(CEIZAK_PICK),
+        goal: lines::SURVEY_GOAL,
+        area: CEIZAK_PICK,
         detail: "Survey an ergon locus there.",
         brief: "an ergon locus",
         task: Task::Survey { zone: CEIZAK },
@@ -306,8 +345,9 @@ pub const ASSIGNMENTS: [Assignment; 12] = [
     Assignment {
         id: 12,
         coalition: Coalition::Scouts,
-        label: "Survey: Yahse Hunting Grounds.",
-        objective: "You must survey special tracts of land overflowing with mystical powers in Yahse Hunting Grounds.",
+        row: lines::SURVEY.option(YAHSE_PICK),
+        goal: lines::SURVEY_GOAL,
+        area: YAHSE_PICK,
         detail: "Survey an ergon locus there.",
         brief: "an ergon locus",
         task: Task::Survey { zone: YAHSE },
@@ -362,6 +402,29 @@ pub mod lines {
     pub const REWARD: Line = Line::new(ZONE, 7351, 0);
     pub const CANCELLED: Line = Line::new(ZONE, 7333, 0);
     pub const GOODBYE: Line = Line::new(ZONE, 7337, 0);
+    /// The assignments' menus (a row per area, [`super::Assignment::row`])
+    /// and their objectives' first lines (slot 0: the area's pick).
+    pub const PROCURE: Line = Line::new(ZONE, 7354, 1);
+    pub const PROCURE_GOAL: Line = Line::new(ZONE, 7356, 3).part(0);
+    pub const CLEAR: Line = Line::new(ZONE, 7355, 1);
+    pub const CLEAR_GOAL: Line = Line::new(ZONE, 7359, 2).part(0);
+    pub const BOOST: Line = Line::new(ZONE, 7392, 1);
+    pub const BOOST_GOAL: Line = Line::new(ZONE, 7398, 1).part(0);
+    pub const GATHER: Line = Line::new(ZONE, 7386, 1);
+    pub const GATHER_GOAL: Line = Line::new(ZONE, 7387, 2).part(0);
+    pub const SUPPORT: Line = Line::new(ZONE, 7371, 1);
+    pub const SUPPORT_GOAL: Line = Line::new(ZONE, 7374, 2).part(0);
+    pub const PATROL: Line = Line::new(ZONE, 7363, 1);
+    pub const PATROL_GOAL: Line = Line::new(ZONE, 7366, 3).part(0);
+    pub const SURVEY: Line = Line::new(ZONE, 7378, 1);
+    pub const SURVEY_GOAL: Line = Line::new(ZONE, 7380, 1).part(0);
+    /// The assignment lines of the areas the engine offers.
+    pub fn assignments() -> Vec<Line> {
+        super::ASSIGNMENTS
+            .iter()
+            .flat_map(|a| [a.row, a.goal])
+            .collect()
+    }
     /// Every line above (the reference test's list).
     pub const ALL: [Line; 16] = [
         GREETING,
@@ -518,7 +581,7 @@ mod tests {
             match a.task {
                 Task::Reach { zone, waypoint, .. } | Task::Cheer { zone, waypoint, .. } => {
                     let w = crate::soa::waypoint(waypoint).unwrap();
-                    assert_eq!(w.zone, zone, "{}", a.label);
+                    assert_eq!(w.zone, zone, "{}", a.id);
                     assert!(!w.city());
                 }
                 Task::Survey { zone } => {
@@ -556,6 +619,16 @@ mod tests {
         let mut r = Record::coalition_seed(0).unwrap();
         assert_eq!(r.desk_pages(c), vec!["[257:7298 1]", "[257:7338]"]);
         assert_eq!(greeting(Coalition::Mummers), "[256:7298 5]");
+        // An assignment's row and objective: its type's lines, its area's
+        // pick (Yahse Hunting Grounds, 4; at the Peacekeepers' desk, 257).
+        let a = assignment(1).unwrap();
+        assert_eq!(
+            (a.label(), a.objective()),
+            ("[256:7354#3]".into(), "[256:7356/0 3]".into())
+        );
+        let a = assignment(10).unwrap();
+        assert_eq!(a.coalition, c);
+        assert_eq!(a.label(), "[257:7363#4]");
         let mut log = Vec::new();
         let (pages, _) = r.desk_choose(c, 9, 0, &mut log).unwrap();
         assert_eq!(pages[1], format!("[257:7343 1,{}]", STOCK_MAX - 1));
@@ -582,7 +655,8 @@ mod tests {
         // A delivery desk refuses another coalition's assignment.
         assert!(r.desk_blocker(c, 1, 0).is_some());
         assert!(r.desk_blocker(c, REPORT, 0).is_some());
-        // Patrol: Ceizak Battlegrounds, three Blanched Mandragoras.
+        // The Peacekeepers' patrol of Ceizak Battlegrounds, three Blanched
+        // Mandragoras.
         r.desk_choose(c, 9, 0, &mut log).unwrap();
         assert_eq!(r.desk().stock, STOCK_MAX - 1);
         assert_eq!(log, vec![Event::Undertook(9)]);

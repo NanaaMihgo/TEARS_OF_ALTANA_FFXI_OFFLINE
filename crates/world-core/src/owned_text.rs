@@ -23,6 +23,9 @@ pub struct Line {
     /// One of the message's choice options (counted from 0) in place of
     /// the message itself: a menu row's own text.
     pub option: Option<u8>,
+    /// One line of the message's text (counted from 0; its pages and new
+    /// lines split it) in place of the whole message.
+    pub part: Option<u8>,
 }
 
 impl Line {
@@ -32,6 +35,14 @@ impl Line {
             message,
             values,
             option: None,
+            part: None,
+        }
+    }
+    /// Line `i` of the line's message (its shape is the message's).
+    pub const fn part(self, i: u8) -> Self {
+        Self {
+            part: Some(i),
+            ..self
         }
     }
     /// Choice option `i` of the line's message (its shape is the
@@ -144,10 +155,11 @@ impl Resolver for Numbered {
             .map_or(0, |i| i + 1);
         let numbers: Vec<String> = fill.numbers[..used].iter().map(i32::to_string).collect();
         Some(format!(
-            "[{}:{}{}{}{}{}]",
+            "[{}:{}{}{}{}{}{}]",
             line.zone,
             line.message,
             line.option.map_or_else(String::new, |i| format!("#{i}")),
+            line.part.map_or_else(String::new, |i| format!("/{i}")),
             if numbers.is_empty() {
                 String::new()
             } else {

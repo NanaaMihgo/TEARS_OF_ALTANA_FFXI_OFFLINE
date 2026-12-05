@@ -298,8 +298,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Some scenes still have actors without a look or model. The Coalition
   Assignment desks' greeting, explanation, question, rows and replies are
   the install's own lines, read by number from the events cache as the
-  warp menus' are (each desk greets in its coalition's own words); the
-  assignments' labels and objective lines are still text in the tree.
+  warp menus' are (each desk greets in its coalition's own words), and so
+  are the assignments' labels and objective lines.
   Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan
   play the original cutscene on some steps only, where the engine plays
   the step in the zone the original plays it in; the other steps stay in
