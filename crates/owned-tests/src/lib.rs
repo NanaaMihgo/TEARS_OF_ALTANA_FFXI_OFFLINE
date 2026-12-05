@@ -147,7 +147,7 @@ pub fn ruled_revisions() -> Vec<Revision> {
         formats::entity_names::zone_slot(u32::from(norg::AREA)),
         norg::ENTITY_SOURCE,
     );
-    out.sort_by(|a, b| (a.slot, a.fingerprint).cmp(&(b.slot, b.fingerprint)));
+    out.sort_by_key(|r| (r.slot, r.fingerprint));
     out
 }
 

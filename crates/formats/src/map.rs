@@ -171,7 +171,7 @@ mod tests {
     #[test]
     fn owned_latheine_menu_map() {
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/17/26.DAT")).unwrap();

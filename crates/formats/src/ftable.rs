@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn real_install_resolution_is_complete_and_exact() {
         let Some(dir) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let root = Path::new(&dir);

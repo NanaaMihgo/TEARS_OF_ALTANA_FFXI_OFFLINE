@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn real_body_parts_match_observed_shape() {
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let root = std::path::Path::new(&root);

@@ -863,7 +863,7 @@ mod tests {
     #[test]
     fn owned_city_cache_loads_with_the_opening_files() {
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let cache = bake(Path::new(&root), &[230]).unwrap();
@@ -935,7 +935,7 @@ mod tests {
         assert_eq!(event::script_file_id(1000), 57881);
         assert_eq!(event::message_file_id_english(1000), 57945);
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let cache = bake(Path::new(&root), &[50, 1000]).unwrap();

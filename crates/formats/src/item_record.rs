@@ -359,7 +359,7 @@ mod tests {
     #[test]
     fn owned_armor2_and_armor3_tables_decode() {
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let root = std::path::Path::new(&root);

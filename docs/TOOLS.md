@@ -56,6 +56,43 @@ line ends with the vertical span of the four poses (`idle_y=...`).
 `monster_models layout <install> <DAT>` lists a file's skeleton, mesh and
 motion records in file order.
 
+### Rekey: committed expectations against an install
+
+```sh
+cargo run --release -p asset-cache --example rekey -- \
+  --data "/path/to/FINAL FANTASY XI" --out DIR [--tree REPOSITORY]
+```
+
+`rekey` recomputes, from the given install, every value the tree commits
+that was measured on the reference install, and compares: the landscape
+fingerprints (`world_core::landscapes::VERIFIED`), the table revisions the
+rules bind areas to (`owned_tests::ruled_revisions`), the rig fingerprints
+of `scripts/game-recipe/world-rigs.tsv`, `event-creatures.tsv` and
+`crates/asset-cache/src/monster_models.tsv` and the registries of
+`world-creatures.tsv` that name them, each area plan's actor ids (one
+named row of the install's entity-name table) and pinned revisions, and
+the resident talk lines (`world_core::lsb_talk::resolve_line`). It writes
+into DIR, a new folder (an existing one is refused):
+
+- `report.tsv`: one row per expectation (`kind key status committed
+  install detail`). Status `same`; `differ` (the install gives another
+  value); `missing` (it gives none); and, for rows that are not
+  expectations of the install, `pinned` (an earlier client's revision a
+  plan keeps), `moved` (a talk line the viewer finds at another number)
+  and `off` (one it does not show).
+- `summary.txt`: the install's profile rows, whether it is the reference
+  install, the count of each status per kind and the number of
+  differences (`differ` and `missing`).
+- `proposed/fingerprints.tsv` (each changed fingerprint, old and new) and
+  `proposed/<file>.changes`: each committed line holding an old value,
+  with the line it would become. Nothing is applied; a rig's file name, a
+  table's sort order and an identity's save upgrade path need review.
+
+It never edits the tree and never reads a save. `--tree` names the
+repository whose tables it reads (default: the one it was built from). On
+the reference install it reports no differences. Rigs convert on four
+threads; a run takes a few minutes in a release build.
+
 ## Table generators
 
 `scripts/field-pets.py` writes the field masters' pets: the generated block

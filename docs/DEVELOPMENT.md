@@ -114,7 +114,10 @@ FFXI_DATA_DIR=VIEW cargo test -p formats
 makes one in the new folder VIEW (every file linked, Norg's entity-name
 table a copy with one row appended, as a patch adding an NPC would) and
 runs a crate's tests against it: the reference tests skip and the
-contract tests run. Delete VIEW afterwards.
+contract tests run. Delete VIEW afterwards. The creature readers refuse a
+file whose real path leaves the install, so in such a view no rig converts
+(`rekey` reports the rigs `missing` there); a contract test that converts
+rigs needs a copied view instead.
 
 ### After updating the reference install
 

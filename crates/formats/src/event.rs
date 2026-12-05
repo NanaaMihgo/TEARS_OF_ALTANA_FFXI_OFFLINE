@@ -336,7 +336,7 @@ mod tests {
     #[test]
     fn owned_adoulin_area_files_are_the_zone_files() {
         let Some(root) = owned_tests::reference() else {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         };
         let root = std::path::Path::new(&root);
@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn owned_city_events_decode_except_the_two_rare_forms() {
         if owned_tests::reference().is_none() {
-            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
             return;
         }
         let mut total = 0;
