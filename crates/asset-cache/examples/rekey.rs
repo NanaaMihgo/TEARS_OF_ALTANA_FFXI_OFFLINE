@@ -18,10 +18,17 @@
 //! - `report.tsv`: one row per expectation, `kind key status committed
 //!   install detail`; status `same`, `differ` (the install gives another
 //!   value), `missing` (the install cannot give one), or, for rows that are
-//!   not expectations of the install, `pinned`, `moved` and `off`.
+//!   not expectations of the install, `pinned`, `moved` and `off`. The rigs
+//!   the build bakes by key (kinds `rig`, keyed `<source>@<export>`,
+//!   `event-rig`, keyed `events/creatures/<file>`, and `registry`) are
+//!   `degraded` instead of `differ`: the build still bakes and registers the
+//!   rig the install gives (`rig_recipe::Outcome` in the detail), and
+//!   `missing` means it is not baked and its actors are left out. A `model`
+//!   row (`monster_models.tsv`) that differs stays `differ`: the bakers that
+//!   take a model by that table still check its identity.
 //! - `summary.txt`: the install's profile, whether it is the reference
-//!   install (`owned_tests::reference_check`), and the count of each status
-//!   per kind.
+//!   install (`owned_tests::reference_check`), the count of each status per
+//!   kind, and the rigs degraded and missing.
 //! - `proposed/fingerprints.tsv` and `proposed/<file>.changes`: for every
 //!   fingerprint that differs, the old and new value, and each committed line
 //!   that holds the old one with the line it would become. Nothing is
@@ -31,6 +38,7 @@
 //! It never edits the tree and never reads or writes a save or profile. After
 //! the reference install is updated, run it, review the changes, apply the
 //! ones you accept, and run the owned tests (`docs/DEVELOPMENT.md`).
+use asset_cache::rig_recipe::Outcome;
 use asset_cache::{monster_models, rig_recipe};
 use formats::ftable::FileTables;
 use std::collections::{BTreeMap, BTreeSet};
@@ -100,6 +108,49 @@ impl Report {
                 hex(committed),
                 "-".into(),
                 format!("{detail}{}{e}", if detail.is_empty() { "" } else { "; " }),
+            ),
+        }
+    }
+}
+
+impl Report {
+    /// A rig the build bakes by its key: the same fingerprint, another one
+    /// (`degraded`: still baked and registered, from this install), or
+    /// none (`missing`: the build leaves it and its actors out).
+    fn rig(
+        &mut self,
+        kind: &'static str,
+        key: String,
+        committed: u64,
+        got: Result<(u64, Outcome), String>,
+        detail: &str,
+    ) {
+        let sep = if detail.is_empty() { "" } else { "; " };
+        match got {
+            Ok((f, _)) if f == committed => {
+                self.push(kind, key, "same", hex(committed), hex(f), detail.into())
+            }
+            Ok((f, outcome)) => {
+                self.rekeyed
+                    .entry(committed)
+                    .or_insert((f, format!("{kind} {key}")));
+                let why = outcome.detail();
+                self.push(
+                    kind,
+                    key,
+                    "degraded",
+                    hex(committed),
+                    hex(f),
+                    format!("{detail}{sep}still baked: {why}"),
+                )
+            }
+            Err(e) => self.push(
+                kind,
+                key,
+                "missing",
+                hex(committed),
+                "-".into(),
+                format!("{detail}{sep}not baked, its actors are left out: {e}"),
             ),
         }
     }
@@ -262,30 +313,31 @@ fn parse_id(s: &str) -> Option<u32> {
     }
 }
 
-fn rigs(
-    root: &Path,
-    tree: &Path,
-    report: &mut Report,
-) -> Result<BTreeMap<u64, Option<u64>>, String> {
+/// What a rig key gives on the install (None: it does not convert).
+type ByKey = BTreeMap<String, Option<(u64, Outcome)>>;
+
+fn rigs(root: &Path, tree: &Path, report: &mut Report) -> Result<ByKey, String> {
     // fingerprint -> the install's (None: does not convert)
-    let mut known: BTreeMap<u64, Option<u64>> = BTreeMap::new();
+    let mut known: BTreeMap<u64, Option<(u64, Outcome)>> = BTreeMap::new();
+    let mut by_key = ByKey::new();
     let path = tree.join("scripts/game-recipe/world-rigs.tsv");
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let rows = rig_recipe::parse(&text)?;
+    // As `bake_rigs bake` takes them (rig_recipe::Row::bake_any).
     let got = parallel(&rows, |r: &rig_recipe::Row| {
-        r.mode
-            .convert_fitted(root, &r.source, r.fit)
-            .and_then(|c| c.identity())
+        let id = |c: Result<asset_cache::creature::Creature, String>| Ok(((), c?.identity()?));
+        rig_recipe::resolve(
+            r.identity,
+            !r.fit.is_empty(),
+            id(r.mode.convert_fitted(root, &r.source, r.fit)),
+            || id(r.mode.convert(root, &r.source)),
+        )
+        .map(|((), f, outcome)| (f, outcome))
     });
     for (r, got) in rows.iter().zip(got) {
         known.insert(r.identity, got.as_ref().ok().copied());
-        report.fingerprint(
-            "rig",
-            r.path.clone(),
-            r.identity,
-            got,
-            &format!("{} {}", r.source, r.mode.name()),
-        );
+        by_key.insert(r.key(), got.as_ref().ok().copied());
+        report.rig("rig", r.key(), r.identity, got, &r.path);
     }
     // monster_models.tsv: each distinct conversion once.
     let table = monster_models::table()?;
@@ -313,7 +365,7 @@ fn rigs(
     for (r, got) in distinct.iter().zip(got) {
         known
             .entry(r.identity)
-            .or_insert(got.as_ref().ok().copied());
+            .or_insert(got.as_ref().ok().map(|f| (*f, Outcome::Rebuilt)));
         report.fingerprint(
             "model",
             r.name.clone(),
@@ -338,7 +390,7 @@ fn rigs(
         let got = match monster_models::lookup(&table, key) {
             None => Err(format!("monster_models has no row {key}")),
             Some(row) => match known.get(&row.identity) {
-                Some(Some(f)) if row.identity == identity => Ok(*f),
+                Some(Some((f, _))) if row.identity == identity => Ok((*f, Outcome::Rebuilt)),
                 Some(None) => Err("its model does not convert".into()),
                 _ if row.identity != identity => Err(format!(
                     "monster_models row {key} records {:016x}",
@@ -348,33 +400,40 @@ fn rigs(
             },
         };
         known.entry(identity).or_insert(got.as_ref().ok().copied());
-        report.fingerprint("event-rig", (*file).into(), identity, got, key);
+        by_key.insert(
+            format!("events/creatures/{file}"),
+            got.as_ref().ok().copied(),
+        );
+        report.rig(
+            "event-rig",
+            format!("events/creatures/{file}"),
+            identity,
+            got,
+            key,
+        );
     }
-    Ok(known)
+    Ok(by_key)
 }
 
-fn registries(
-    tree: &Path,
-    known: &BTreeMap<u64, Option<u64>>,
-    report: &mut Report,
-) -> Result<(), String> {
+/// world-creatures.tsv: each registry row's rig by its key.
+fn registries(tree: &Path, known: &ByKey, report: &mut Report) -> Result<(), String> {
     let path = tree.join("scripts/game-recipe/world-creatures.tsv");
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     for line in text
         .lines()
         .filter(|l| !l.starts_with('#') && !l.starts_with("registry\t") && !l.is_empty())
     {
-        let Some((registry, f)) = line.split_once('\t') else {
+        let [registry, f, rig] = line.split('\t').collect::<Vec<_>>()[..] else {
             return Err(format!("world-creatures.tsv: bad line {line:?}"));
         };
         let committed = u64::from_str_radix(f, 16)
             .map_err(|_| format!("world-creatures.tsv: bad fingerprint {f}"))?;
-        let got = match known.get(&committed) {
+        let got = match known.get(rig) {
             Some(Some(v)) => Ok(*v),
             Some(None) => Err("its rig does not convert".to_string()),
             None => Err("no rig table names it".to_string()),
         };
-        report.fingerprint("registry", format!("{registry} {f}"), committed, got, "");
+        report.rig("registry", format!("{registry} {rig}"), committed, got, "");
     }
     Ok(())
 }
@@ -594,8 +653,15 @@ fn run() -> Result<(), String> {
     let differences = report
         .rows
         .iter()
-        .filter(|r| matches!(r.status, "differ" | "missing"))
+        .filter(|r| matches!(r.status, "differ" | "missing" | "degraded"))
         .count();
+    let rigs = |status: &str| {
+        report
+            .rows
+            .iter()
+            .filter(|r| matches!(r.kind, "rig" | "event-rig") && r.status == status)
+            .count()
+    };
     let mut summary = String::new();
     for line in profile.install_lines() {
         let _ = writeln!(summary, "{line}");
@@ -612,6 +678,16 @@ fn run() -> Result<(), String> {
         let _ = writeln!(summary, "{kind}\t{status}\t{n}");
     }
     let _ = writeln!(summary, "differences\t{differences}");
+    let _ = writeln!(
+        summary,
+        "rigs degraded (another fingerprint, still baked)\t{}",
+        rigs("degraded")
+    );
+    let _ = writeln!(
+        summary,
+        "rigs missing (not baked, their actors left out)\t{}",
+        rigs("missing")
+    );
     let _ = writeln!(summary, "fingerprints to rekey\t{}", report.rekeyed.len());
     let _ = writeln!(summary, "files with proposed changes\t{changed}");
     std::fs::write(out.join("summary.txt"), &summary).map_err(|e| e.to_string())?;
