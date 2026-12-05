@@ -862,7 +862,7 @@ mod tests {
 
     #[test]
     fn owned_city_cache_loads_with_the_opening_files() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };
@@ -934,7 +934,7 @@ mod tests {
         assert_eq!(event::table_zone(50), 50);
         assert_eq!(event::script_file_id(1000), 57881);
         assert_eq!(event::message_file_id_english(1000), 57945);
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

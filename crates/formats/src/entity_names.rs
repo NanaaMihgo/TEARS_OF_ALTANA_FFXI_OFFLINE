@@ -348,7 +348,7 @@ mod tests {
     }
     #[test]
     fn owned_all_observed_tables_preserve_raw_rows_and_area_join_when_available() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

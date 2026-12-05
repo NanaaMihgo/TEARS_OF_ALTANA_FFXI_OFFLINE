@@ -408,7 +408,7 @@ mod tests {
 
     #[test]
     fn installed_stone_statue_rigs_decode_their_bc2_images() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -444,7 +444,7 @@ mod tests {
 
     #[test]
     fn installed_indexed_prefix_bc_copies_are_bounded_and_nonempty() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (file, count) in [("ROM/0/116.DAT", 8), ("ROM/0/118.DAT", 16)] {
@@ -461,7 +461,7 @@ mod tests {
     }
     #[test]
     fn installed_zone_and_separate_texture() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

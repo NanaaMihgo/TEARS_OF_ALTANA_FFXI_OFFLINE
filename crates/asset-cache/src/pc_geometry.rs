@@ -918,7 +918,7 @@ mod tests {
 
     #[test]
     fn owned_default_bodies_pass_geometry_rules_for_all_races() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

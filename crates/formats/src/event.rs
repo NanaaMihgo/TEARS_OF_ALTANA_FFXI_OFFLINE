@@ -335,7 +335,7 @@ mod tests {
     /// block's scripts names a file that exists.
     #[test]
     fn owned_adoulin_area_files_are_the_zone_files() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };
@@ -462,7 +462,7 @@ mod tests {
     const CITY_ZONES: [u32; 9] = [230, 231, 232, 234, 235, 236, 238, 240, 241];
 
     fn owned(slot: u32) -> Option<Vec<u8>> {
-        let root = std::env::var_os("FFXI_DATA_DIR")?;
+        let root = owned_tests::reference()?;
         let root = std::path::Path::new(&root);
         let tables = crate::ftable::FileTables::open(root).ok()?;
         let r = tables.resolve(slot as usize)?;
@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn owned_city_events_decode_except_the_two_rare_forms() {
-        if std::env::var_os("FFXI_DATA_DIR").is_none() {
+        if owned_tests::reference().is_none() {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         }

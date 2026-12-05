@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn owned_latheine_menu_map() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

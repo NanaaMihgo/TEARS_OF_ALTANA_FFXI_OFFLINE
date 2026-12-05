@@ -358,7 +358,7 @@ mod town_vendor_owned_tests {
     /// the same name. Returns early without FFXI_DATA_DIR.
     #[test]
     fn town_vendors_are_owned_entity_rows() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -396,7 +396,7 @@ mod town_vendor_owned_tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn maw_events_are_in_their_owned_blocks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -437,7 +437,7 @@ mod town_vendor_owned_tests {
     /// FFXI_DATA_DIR.
     #[test]
     fn abyssea_sites_are_owned_entities_with_their_owned_events() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -505,7 +505,7 @@ mod town_vendor_owned_tests {
     /// Field Manual and Grounds Tome (`world_core::regimes`).
     #[test]
     fn quest_points_and_monsters_are_owned_entity_rows() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -568,7 +568,7 @@ mod town_vendor_owned_tests {
     /// them. Returns early without FFXI_DATA_DIR.
     #[test]
     fn promotion_points_stand_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -630,7 +630,7 @@ mod town_vendor_owned_tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn promotion_events_are_in_their_owned_blocks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -709,7 +709,7 @@ mod town_vendor_owned_tests {
     /// Returns early without FFXI_DATA_DIR.
     #[test]
     fn client_quest_points_stand_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -774,7 +774,7 @@ mod town_vendor_owned_tests {
     /// block. Returns early without FFXI_DATA_DIR.
     #[test]
     fn client_quest_events_are_in_their_owned_blocks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -846,7 +846,7 @@ mod town_vendor_owned_tests {
     /// early without FFXI_DATA_DIR.
     #[test]
     fn unlocking_a_myth_events_are_in_zalsuhms_owned_block() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -897,7 +897,7 @@ mod town_vendor_owned_tests {
     /// read. Returns early without FFXI_DATA_DIR.
     #[test]
     fn regime_books_stand_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -956,7 +956,7 @@ mod town_vendor_owned_tests {
     /// floor at their spots. Returns early without FFXI_DATA_DIR.
     #[test]
     fn crystalline_prophecy_markers_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::acp;
@@ -1042,7 +1042,7 @@ mod town_vendor_owned_tests {
     /// FFXI_DATA_DIR.
     #[test]
     fn sky_markers_and_called_monsters_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::sky;
@@ -1127,7 +1127,7 @@ mod town_vendor_owned_tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn called_pets_and_their_masters_are_owned_rows() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1193,7 +1193,7 @@ mod town_vendor_owned_tests {
     /// floor at its spot. Returns early without FFXI_DATA_DIR.
     #[test]
     fn sea_markers_and_called_monsters_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::sea;
@@ -1270,7 +1270,7 @@ mod town_vendor_owned_tests {
     /// FFXI_DATA_DIR.
     #[test]
     fn abyssea_pops_and_called_monsters_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::abyssea_nms as nms;
@@ -1348,7 +1348,7 @@ mod town_vendor_owned_tests {
     /// Returns early without FFXI_DATA_DIR.
     #[test]
     fn dynamis_statues_qms_and_called_monsters_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::dynamis_spawns as ds;
@@ -1498,7 +1498,7 @@ mod town_vendor_owned_tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn nyzul_isle_monsters_and_objects_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::nyzul as nz;
@@ -1624,7 +1624,7 @@ mod town_vendor_owned_tests {
     /// (within 2 m of its spot). Returns early without FFXI_DATA_DIR.
     #[test]
     fn moogle_kupo_detat_speakers_are_owned_rows_and_markers_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::amk as a;
@@ -1728,7 +1728,7 @@ mod town_vendor_owned_tests {
     /// Returns early without FFXI_DATA_DIR.
     #[test]
     fn shantotto_ascension_speakers_are_owned_rows_and_markers_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::asa as a;
@@ -1800,7 +1800,7 @@ mod town_vendor_owned_tests {
     /// FFXI_DATA_DIR.
     #[test]
     fn rhapsodies_speakers_are_owned_rows_and_markers_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::rov as r;
@@ -1894,7 +1894,7 @@ mod town_vendor_owned_tests {
     /// Returns early without FFXI_DATA_DIR.
     #[test]
     fn helm_points_are_owned_entity_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1960,7 +1960,7 @@ mod town_vendor_owned_tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn orb_battlefield_monsters_are_owned_rows_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2036,7 +2036,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn assault_monsters_and_markers_are_owned_rows_on_owned_floor() {
         use world_core::assault as asl;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2233,7 +2233,7 @@ mod town_vendor_owned_tests {
     fn assault_escorts_walk_their_routes_on_owned_floor() {
         use world_core::assault as asl;
         use world_core::escort as esc;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2349,7 +2349,7 @@ mod town_vendor_owned_tests {
         use glam::Vec3Swizzles;
         use world_core::assault as asl;
         use world_core::navigation::Reach;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2463,7 +2463,7 @@ mod town_vendor_owned_tests {
         use glam::Vec3Swizzles;
         use world_core::assault as asl;
         use world_core::navigation::Reach;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let m = asl::mission(11).unwrap();
@@ -2595,7 +2595,7 @@ mod town_vendor_owned_tests {
     fn assault_missions_reach_what_they_need(zone: u16) -> Vec<u8> {
         use world_core::assault as asl;
         use world_core::navigation::Reach;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return Vec::new();
         };
         let root = std::path::Path::new(&root);
@@ -2776,7 +2776,7 @@ mod town_vendor_owned_tests {
     fn assault_leujaoam_sanctum_missions_reach_what_they_need() {
         let checked =
             assault_missions_reach_what_they_need(world_core::landscapes::LEUJAOAM_SANCTUM);
-        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+        if owned_tests::reference().is_some() {
             assert_eq!(checked, LEUJAOAM_CARRIED);
         }
     }
@@ -2786,7 +2786,7 @@ mod town_vendor_owned_tests {
         let checked = assault_missions_reach_what_they_need(
             world_core::landscapes::MAMOOL_JA_TRAINING_GROUNDS,
         );
-        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+        if owned_tests::reference().is_some() {
             assert_eq!(checked, TRAINING_GROUNDS_CARRIED);
         }
     }
@@ -2794,7 +2794,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn assault_lebros_cavern_missions_reach_what_they_need() {
         let checked = assault_missions_reach_what_they_need(world_core::landscapes::LEBROS_CAVERN);
-        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+        if owned_tests::reference().is_some() {
             assert_eq!(checked, LEBROS_CARRIED);
         }
     }
@@ -2802,7 +2802,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn assault_periqia_missions_reach_what_they_need() {
         let checked = assault_missions_reach_what_they_need(world_core::landscapes::PERIQIA);
-        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+        if owned_tests::reference().is_some() {
             assert_eq!(checked, PERIQIA_CARRIED);
         }
     }
@@ -2810,7 +2810,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn assault_ilrusi_atoll_missions_reach_what_they_need() {
         let checked = assault_missions_reach_what_they_need(world_core::landscapes::ILRUSI_ATOLL);
-        if std::env::var_os("FFXI_DATA_DIR").is_some() {
+        if owned_tests::reference().is_some() {
             assert_eq!(checked, ILRUSI_CARRIED);
         }
     }
@@ -2830,7 +2830,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn limbus_sectors_stand_on_owned_rows_and_floor() {
         use world_core::limbus_sectors as ls;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2967,7 +2967,7 @@ mod town_vendor_owned_tests {
 
     #[test]
     fn lsb_rows_are_owned_entity_rows() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -3026,7 +3026,7 @@ mod town_vendor_owned_tests {
     #[test]
     fn field_spawns_are_owned_rows_on_owned_floor() {
         use glam::{Vec2, Vec3Swizzles};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -3093,7 +3093,7 @@ mod town_vendor_owned_tests {
     /// area. Returns early without FFXI_DATA_DIR.
     #[test]
     fn treasure_containers_stand_on_owned_floor() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -3152,7 +3152,7 @@ mod town_vendor_owned_tests {
     fn town_vendor_spots_stand_on_owned_collision_within_reach() {
         use glam::{Vec2, Vec3};
         use world_core::town_vendors as tv;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -3376,7 +3376,7 @@ mod warp_network_owned_tests {
     use world_core::warp_network as wn;
 
     fn owned() -> Option<(std::path::PathBuf, formats::ftable::FileTables)> {
-        let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+        let root = std::path::PathBuf::from(owned_tests::reference()?);
         let tables = formats::ftable::FileTables::open(&root).unwrap();
         Some((root, tables))
     }

@@ -222,7 +222,7 @@ mod tests {
 
     #[test]
     fn owned_semantic_tables_and_creature_sidecar() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

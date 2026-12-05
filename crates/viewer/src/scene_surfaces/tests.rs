@@ -21,7 +21,7 @@ fn render(
 
 #[test]
 fn owned_apparatus_world_draw_and_light_lifetime() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     // The sidecar is an optional opt-in, as it is in `from_environment`. It is

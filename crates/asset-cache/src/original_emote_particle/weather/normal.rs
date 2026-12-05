@@ -159,7 +159,7 @@ mod tests {
     }
     #[test]
     fn weather_normal_owned_mesh_roots_preserve_fixed_placement_culling_and_source_blend() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache = crate::weather::bake(std::path::Path::new(&root), &[102, 110, 121]).unwrap();

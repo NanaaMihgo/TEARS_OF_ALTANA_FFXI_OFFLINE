@@ -212,6 +212,7 @@ dependencies = [
  "formats",
  "glam",
  "log",
+ "owned-tests",
  "renderer",
  "thiserror 2.0.21",
  "ui",
@@ -963,6 +964,7 @@ name = "formats"
 version = "0.1.0"
 dependencies = [
  "log",
+ "owned-tests",
  "thiserror 2.0.21",
 ]
 
@@ -1478,6 +1480,7 @@ dependencies = [
  "asset-cache",
  "eframe",
  "formats",
+ "owned-tests",
  "png",
  "serde",
  "serde_json",
@@ -2104,6 +2107,14 @@ checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "owned-tests"
+version = "0.1.0"
+dependencies = [
+ "formats",
+ "world-core",
 ]
 
 [[package]]
@@ -3137,6 +3148,7 @@ dependencies = [
  "glam",
  "libc",
  "log",
+ "owned-tests",
  "pollster 0.4.0",
  "raw-window-handle",
  "renderer",
@@ -3873,6 +3885,7 @@ version = "0.1.0"
 dependencies = [
  "formats",
  "glam",
+ "owned-tests",
  "rhai",
 ]
 

@@ -109,7 +109,7 @@ mod tests {
     /// `FFXI_DATA_DIR` at the `FINAL FANTASY XI` folder.
     #[test]
     fn parses_real_catalog_when_available() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

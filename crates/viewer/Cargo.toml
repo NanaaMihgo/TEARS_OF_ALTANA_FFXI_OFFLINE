@@ -35,3 +35,6 @@ gilrs.workspace = true
 # re886: the local time offset for the character select's "Saved" time.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[dev-dependencies]
+owned-tests.workspace = true

@@ -3,7 +3,7 @@
 //! `FFXI_DATA_DIR`; skips cleanly without it.
 
 fn southern_san_doria() -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
-    let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+    let root = std::path::PathBuf::from(owned_tests::reference()?);
     let tables = formats::ftable::FileTables::open(&root).expect("file tables");
     // Southern San d'Oria: zone 230, file slot 330.
     let r = tables.resolve(330).expect("Southern San d'Oria zone file");

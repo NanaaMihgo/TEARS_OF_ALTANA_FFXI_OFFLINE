@@ -26,7 +26,7 @@ fn request(serial: u64, scope: NamedEffectScope, source: u32, name: [u8; 4]) -> 
 }
 #[test]
 fn owned_area_effects_gate_repeat_pause_stop_and_scope_retirement() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let cache = ev::bake(std::path::Path::new(&root)).unwrap();
@@ -140,7 +140,7 @@ fn owned_area_effects_gate_repeat_pause_stop_and_scope_retirement() {
 }
 #[test]
 fn owned_area_effects_qstc_nonspatial_voice_survives_normal_end_once() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     if std::env::var_os("FFXI_TEST_AUDIO").is_none() {
@@ -188,7 +188,7 @@ fn owned_area_effects_qstc_nonspatial_voice_survives_normal_end_once() {
 
 #[test]
 fn owned_area_effects_gate_gpu_ordinary_mmb_and_repeat_tail() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let mut effects = AreaEffects::new(ev::bake(std::path::Path::new(&root)).unwrap()).unwrap();

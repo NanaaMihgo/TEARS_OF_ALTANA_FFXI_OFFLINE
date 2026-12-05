@@ -384,7 +384,7 @@ mod tests {
     }
     #[test]
     fn owned_rows_reproduce_their_authored_fingerprints() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let rows = table().unwrap();
@@ -445,7 +445,7 @@ mod tests {
             .collect();
         assert_eq!(identities.len(), names.len());
         assert_eq!(lookup(&rows, "Orcish Fodder").unwrap().model, Some(616));
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for name in names {
@@ -502,7 +502,7 @@ mod tests {
                 lookup(&rows, &format!("entity:{id:08x}")).unwrap_or_else(|| panic!("{name}"));
             assert_eq!(row.model, Some(*model), "{name}");
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut seen = std::collections::BTreeSet::new();
@@ -565,7 +565,7 @@ mod tests {
             let row = lookup_field(&rows, name, Some(model)).unwrap();
             assert_eq!((row.model, row.family.as_str()), (Some(model), family));
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for model in [416u16, 392, 340, 396, 408] {
@@ -606,7 +606,7 @@ mod tests {
             );
         }
         assert_eq!(formats::ftable::model_slot(2033), 51795 + 533);
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
@@ -665,7 +665,7 @@ mod tests {
         for model in [2775u16, 2776, 2867] {
             assert!(lookup_field(&rows, "no such name", Some(model)).is_none());
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
@@ -736,7 +736,7 @@ mod tests {
             lookup(&rows, "entity:0108810c").unwrap().identity,
             lookup(&rows, "lsb-model:2219").unwrap().identity
         );
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
@@ -809,7 +809,7 @@ mod tests {
         for model in [2804, 2814] {
             assert!(lookup(&rows, &format!("lsb-model:{model}")).is_none());
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let tables = formats::ftable::FileTables::open(Path::new(&root)).unwrap();
@@ -832,7 +832,7 @@ mod tests {
 
     #[test]
     fn owned_mammet_body_keeps_its_punch_and_partial_death() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let rows = table().unwrap();
@@ -862,7 +862,7 @@ mod tests {
     }
     #[test]
     fn owned_event_character_rigs_accept_their_single_part_motion_banks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -940,7 +940,7 @@ mod tests {
             let row = lookup(&rows, &format!("lsb-model:{m}")).unwrap();
             assert_eq!(row.export, Export::Owned, "{m}");
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -1066,7 +1066,7 @@ mod tests {
         for m in [1157u16, 1158] {
             assert!(fit(m).fit.is_empty() && fit(m).export.hidden_defeat());
         }
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

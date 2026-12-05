@@ -3,7 +3,7 @@ use renderer::{texture::TextureRenderer, Headless};
 
 #[test]
 fn installed_texture_renders_with_alpha() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();

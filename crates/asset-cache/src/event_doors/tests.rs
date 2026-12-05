@@ -202,7 +202,7 @@ fn the_door_cache_round_trips_and_binds_actors() {
 /// swings both leaves about the vertical axis over the scheduler length.
 #[test]
 fn owned_metalworks_door_bakes_two_swinging_leaves() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::PathBuf::from(root);

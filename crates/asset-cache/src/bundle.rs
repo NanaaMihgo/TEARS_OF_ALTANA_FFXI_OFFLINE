@@ -5049,7 +5049,7 @@ mod tests {
 
     #[test]
     fn owned_creature_v7_preserves_each_motion_frame_and_exact_images() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut bundle = synthetic();
@@ -5137,7 +5137,7 @@ mod tests {
 
     #[test]
     fn owned_both_appearances_roundtrip_with_exact_images_and_uvs() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -5769,7 +5769,7 @@ mod tests {
     }
     #[test]
     fn owned_alternate_head_roundtrips_without_source_paths_or_uv_loss() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut bundle = synthetic();
@@ -5804,7 +5804,7 @@ mod tests {
 
     #[test]
     fn owned_bundle_retains_every_locomotion_pose_and_image() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

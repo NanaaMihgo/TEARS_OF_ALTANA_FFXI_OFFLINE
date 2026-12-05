@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn particle_pool_rejects_mmb_before_partial_upload_and_keeps_ordinary_particles() {
         use asset_cache::original_emote_particle::weather::{Camera, WeatherSimulation};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let Some(gpu) = renderer::Headless::new() else {

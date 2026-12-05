@@ -448,7 +448,7 @@ mod tests {
     /// copied) still reads.
     #[test]
     fn owned_install_and_a_later_view_of_it_meet_the_minimum() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

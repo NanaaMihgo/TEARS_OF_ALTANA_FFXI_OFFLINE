@@ -6651,7 +6651,7 @@ mod tests {
         // The owned HumeM bind pose: the Dragoon's wings (default order)
         // and the Beastmaster's ears (flag bit 9) mirror each other about
         // the actor's mid plane; the ears' reversed order matters.
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

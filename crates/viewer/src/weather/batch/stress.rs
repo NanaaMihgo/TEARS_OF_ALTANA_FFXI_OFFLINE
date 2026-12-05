@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 #[test]
 fn weather_batch_owner_transition_stress_preserves_full_k_and_surviving_gpu_bindings() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let Some(gpu) = renderer::Headless::new() else {

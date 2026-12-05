@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn hand_to_hand_cesti_catalog_matches_owned_additive_record() {
         use std::io::{Read, Seek, SeekFrom};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

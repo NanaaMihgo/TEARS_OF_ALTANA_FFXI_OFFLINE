@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn owned_light_publication_acknowledgment_requires_exact_serviced_snapshot() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let mut cache = ev::bake(std::path::Path::new(&root)).unwrap();

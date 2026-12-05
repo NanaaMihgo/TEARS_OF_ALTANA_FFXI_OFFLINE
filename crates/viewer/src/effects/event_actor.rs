@@ -889,7 +889,7 @@ mod tests {
     /// An owned player bank (file 5117, Hume): `main` evaluated as the event
     /// host does, its particles simulated on the event clock.
     fn owned_player_bank(file: u16) -> Option<(EventActorEffects, vm::Evaluation, Key)> {
-        let root = std::env::var_os("FFXI_DATA_DIR")?;
+        let root = owned_tests::reference()?;
         let (entry, _) = asset_cache::action_effects::bake_event_bank(
             std::path::Path::new(&root),
             file,

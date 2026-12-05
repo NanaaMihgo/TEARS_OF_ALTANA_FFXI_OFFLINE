@@ -784,7 +784,7 @@ mod tests {
         let Some(motions) = std::env::var_os("FFXI_CAST_MOTIONS") else {
             return;
         };
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let registry = Arc::new(asset_cache::avatar::Registry::read(Path::new(&path)).unwrap());

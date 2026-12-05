@@ -3001,7 +3001,7 @@ mod tests {
 
     #[test]
     fn owned_hippogryph_kind_two_has_independent_bind_pose_mirror_evidence() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/5/80.DAT")).unwrap();
@@ -3080,7 +3080,7 @@ mod tests {
 
     #[test]
     fn owned_alternate_head_preserves_its_uvs_and_supports_every_pose() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -3147,7 +3147,7 @@ mod tests {
 
     #[test]
     fn owned_body_states_hold_terminal_fall_and_render_seated_idle() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3247,7 +3247,7 @@ mod tests {
     }
     #[test]
     fn owned_local_blend_mesh_and_wrist_share_the_same_pose() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let character = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3444,7 +3444,7 @@ mod tests {
 
     #[test]
     fn body_probe_owned_legacy_authored_map_is_bit_exact() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = AnimatedCharacter::load_hume_appearances(std::path::Path::new(&root)).unwrap();
@@ -3497,7 +3497,7 @@ mod tests {
 
     #[test]
     fn body_probe_owned_candidate_gestures_feet_normals_and_same_pose_attachment() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = crate::body_probe::load_candidate(std::path::Path::new(&root)).unwrap();
@@ -3582,7 +3582,7 @@ mod tests {
 
     #[test]
     fn body_probe_owned_candidate_rejects_similar_mutated_joint_frames() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut c = crate::body_probe::load_candidate(std::path::Path::new(&root)).unwrap();
@@ -3615,7 +3615,7 @@ mod tests {
 
     fn elvaan_owned_semantic_case(candidate: crate::rig_probe::Candidate) {
         use crate::rig_probe::Candidate;
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut c = crate::rig_probe::load_owned(std::path::Path::new(&root), candidate).unwrap();
@@ -3773,7 +3773,7 @@ mod tests {
 
     #[test]
     fn owned_wrist_attachment_follows_the_exact_gesture_pose() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3804,7 +3804,7 @@ mod tests {
     }
     #[test]
     fn owned_gestures_preserve_feet_topology_surfaces_and_endpoints() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3842,7 +3842,7 @@ mod tests {
     }
     #[test]
     fn owned_locomotion_cycles_close_without_topology_changes() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let c = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3861,7 +3861,7 @@ mod tests {
 
     #[test]
     fn owned_surface_matches_posed_corner_order_and_requires_every_texture() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut c = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3976,7 +3976,7 @@ mod tests {
 
     #[test]
     fn owned_hume_assembly_is_complete_upright_and_bounded() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mesh = load_hume_bind_pose(std::path::Path::new(&root)).unwrap();

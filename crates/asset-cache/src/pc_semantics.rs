@@ -169,7 +169,7 @@ mod tests {
     use super::*;
     #[test]
     fn owned_pc_table_binds_exact_hierarchy_and_preserves_bits() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

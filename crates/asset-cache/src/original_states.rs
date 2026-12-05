@@ -742,7 +742,7 @@ pub(crate) mod tests {
         // dead ded then cor (HumeM 116, 16/20; Galka 120, 0/20); cast mb0
         // 33 16/63/10; ssbk mb1 58 then mb2 61 ×2, 15 out, end 180; damg
         // 1/2/24, gurd/pary 1/4/16.
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

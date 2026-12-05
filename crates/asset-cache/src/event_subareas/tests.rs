@@ -119,7 +119,7 @@ fn a_placement_stands_in_for_the_sub_area_its_fourth_trailing_word_names() {
 /// the zone has one stand-in each for areas 426 and 428 but none for 427.
 #[test]
 fn owned_heavens_tower_sub_area_427_bakes_inside_the_zone() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = PathBuf::from(root);
@@ -223,7 +223,7 @@ fn a_version_one_cache_still_opens_without_environments_or_lookups() {
 /// weathers.
 #[test]
 fn owned_heavens_tower_lookup_names_its_interiors() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = PathBuf::from(root);

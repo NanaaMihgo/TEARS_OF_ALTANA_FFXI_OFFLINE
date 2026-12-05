@@ -1,6 +1,6 @@
 #[test]
 fn owned_non_pc_reaction_playback_uses_bound_rig_slot_and_pause() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     use asset_cache::action_effects::scheduler::ResolvedReaction;

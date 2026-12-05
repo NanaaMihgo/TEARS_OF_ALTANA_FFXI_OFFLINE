@@ -189,7 +189,7 @@ mod tests {
     fn owned_staff_grips_follow_wrist_and_remain_visible() {
         use asset_cache::character::{AnimatedCharacter, Gesture, Locomotion};
         use world_core::inventory::Item;
-        let root = std::env::var("FFXI_DATA_DIR").ok();
+        let root = owned_tests::reference_var().ok();
         let registry = std::env::var_os("FFXI_WEAPON_PROOF_REGISTRY");
         if root.is_none() && registry.is_none() {
             return;

@@ -293,7 +293,7 @@ mod tests {
     }
     #[test]
     fn weather_normal_owned_capabilities_are_discovered_without_area_allowlist() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache = super::super::bake(std::path::Path::new(&root), &[109, 111]).unwrap();

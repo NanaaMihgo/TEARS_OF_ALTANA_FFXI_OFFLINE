@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn owned_type33_geometry_preserves_every_group_and_vertex_in_calibrated_containers() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (ordinal, records, groups, vertices) in [

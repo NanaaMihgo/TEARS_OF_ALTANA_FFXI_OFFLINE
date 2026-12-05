@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn owned_b1_layouts_and_81_rgb_orientation_calibration() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

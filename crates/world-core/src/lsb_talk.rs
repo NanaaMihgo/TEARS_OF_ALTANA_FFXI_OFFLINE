@@ -1334,7 +1334,7 @@ mod tests {
     #[test]
     fn owned_resident_lines_resolve_to_their_quoted_lines() {
         use formats::event::text;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::install() else {
             return;
         };
         let root = std::path::Path::new(&root);

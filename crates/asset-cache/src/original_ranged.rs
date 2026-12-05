@@ -744,7 +744,7 @@ pub(crate) mod tests {
         // and hides main/sub while engaged; `lc10` and `lc00` hide all
         // three; the bow `lc06`/`ls06` carry none.
         use crate::original_blend::{Visibility, WeaponSlot};
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);
@@ -787,7 +787,7 @@ pub(crate) mod tests {
             character::{AnimatedCharacter, Locomotion},
             original_armory::{Armament, Stance},
         };
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);

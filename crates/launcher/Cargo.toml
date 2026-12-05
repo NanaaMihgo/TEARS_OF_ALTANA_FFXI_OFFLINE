@@ -26,6 +26,7 @@ png = "0.18"
 [dev-dependencies]
 # Cross-checks: the title art and roster readers against the engine's own writers.
 asset-cache.workspace = true
+owned-tests.workspace = true
 
 # world-host does not build for Windows yet; its roster cross-check runs on Unix.
 [target.'cfg(unix)'.dev-dependencies]

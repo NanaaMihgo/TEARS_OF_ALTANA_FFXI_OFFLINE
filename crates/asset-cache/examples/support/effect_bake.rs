@@ -880,7 +880,7 @@ mod tests {
 
     #[test]
     fn owned_cure_ranges_preserve_mesh_image_opacity_and_reject_ambiguous_image() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/10/9.DAT")).unwrap();
@@ -972,7 +972,7 @@ mod tests {
     // binds the unique parent record and still rejects ambiguity/unrelated groups.
     #[test]
     fn owned_nearest_ancestor_binding_is_opt_in_unique_and_scoped() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1047,7 +1047,7 @@ mod tests {
     #[test]
     fn owned_family_collisions_reject_before_mmb_binding_and_explicit_primitives_preserve_source_data(
     ) {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/125.DAT")).unwrap();

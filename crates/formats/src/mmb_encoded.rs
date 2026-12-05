@@ -287,7 +287,7 @@ mod tests {
     }
     #[test]
     fn owned_royal_route_zilart_meshes_fully_decode() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -315,7 +315,7 @@ mod tests {
     }
     #[test]
     fn owned_legacy_sun_recovers_every_byte_of_its_modern_pair() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -357,7 +357,7 @@ mod tests {
     }
     #[test]
     fn owned_rom_zero_encoded_census() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn owned_ronfaure_models_decode_and_match_literal_pair() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

@@ -435,7 +435,7 @@ mod tests {
     }
 
     fn owned() -> Option<Source> {
-        let root = std::env::var_os("FFXI_DATA_DIR")?;
+        let root = owned_tests::reference()?;
         Some(Source::open(Path::new(&root)).expect("FTABLE"))
     }
 

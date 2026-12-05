@@ -3,7 +3,7 @@
 
 #[test]
 fn al_taieu_draws_its_whole_sea_tiles_from_near() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         eprintln!("FFXI_DATA_DIR unset; skipped");
         return;
     };

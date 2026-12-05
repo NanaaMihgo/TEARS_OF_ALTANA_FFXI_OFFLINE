@@ -13496,7 +13496,7 @@ mod tests {
     }
     #[test]
     fn owned_baked_slice_preserves_collision_dialogue_font_and_save_identity() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -14825,7 +14825,7 @@ mod tests {
 
     #[test]
     fn owned_rival_navigation_walks_a_real_terrain_detour() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();

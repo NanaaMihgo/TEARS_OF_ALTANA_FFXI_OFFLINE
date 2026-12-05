@@ -47,7 +47,7 @@ fn self_context(set: &super::scheduler::ProgramSet, entity: u32, seed: u64) -> C
 
 #[test]
 fn owned_yagudo_damg_context_absent_graph_matches_clean_spec() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -153,7 +153,7 @@ fn owned_yagudo_damg_context_absent_graph_matches_clean_spec() {
 
 #[test]
 fn owned_shadow_init_context_absent_graph_matches_clean_spec() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -223,7 +223,7 @@ fn owned_shadow_init_context_absent_graph_matches_clean_spec() {
 
 #[test]
 fn owned_actor_entry_bakes_damg_voices_particles_and_roundtrips() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let (entry, skipped) =

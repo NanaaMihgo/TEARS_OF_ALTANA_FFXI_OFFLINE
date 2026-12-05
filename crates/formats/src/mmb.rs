@@ -520,7 +520,7 @@ mod tests {
 
     #[test]
     fn real_ronfaure_carries_encoded_geometry() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();
@@ -655,7 +655,7 @@ mod tests {
 
     #[test]
     fn decodes_observed_36_byte_vertex_and_strip() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/100.DAT");
@@ -686,7 +686,7 @@ mod tests {
 
     #[test]
     fn decodes_multiple_mmb_pieces_and_second_vertex_format() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

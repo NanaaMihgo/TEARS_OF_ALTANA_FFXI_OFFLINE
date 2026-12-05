@@ -184,7 +184,7 @@ mod tests {
     }
     #[test]
     fn owned_window_is_small_exact_and_source_bound() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let b = std::fs::read(Path::new(&root).join("ROM/0/14.DAT")).unwrap();

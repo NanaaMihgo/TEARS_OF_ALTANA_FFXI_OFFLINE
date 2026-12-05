@@ -1832,7 +1832,7 @@ mod tests {
     /// its two door objects stay unjoined (FFXI_DATA_DIR).
     #[test]
     fn owned_doors_join_by_evidence_then_order() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root).canonicalize().unwrap();
@@ -1887,7 +1887,7 @@ mod tests {
     /// its door, the doors locked to talk.
     #[test]
     fn owned_port_windurst_and_oztroja_levers_join() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root).canonicalize().unwrap();

@@ -175,7 +175,7 @@ mod tests {
     use super::*;
     #[test]
     fn owned_sky_baking_retains_scoped_images_tracks_and_byte_policies() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

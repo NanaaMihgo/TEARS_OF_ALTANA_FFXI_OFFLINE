@@ -662,7 +662,7 @@ mod tests {
     use super::*;
 
     fn owned() -> Option<Hud> {
-        let root = std::env::var_os("FFXI_DATA_DIR")?;
+        let root = owned_tests::reference()?;
         let read = |rel: &str| std::fs::read(Path::new(&root).join(rel)).unwrap();
         let b = [
             "ROM/119/51.DAT",

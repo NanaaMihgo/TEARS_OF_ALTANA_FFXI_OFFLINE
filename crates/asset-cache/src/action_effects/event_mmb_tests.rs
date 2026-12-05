@@ -23,7 +23,7 @@ fn load(root: &std::path::Path, id: usize) -> Vec<u8> {
 /// host counts their starts as no-ops rather than unbaked.
 #[test]
 fn owned_presentationless_pc_routines_resolve_to_no_entry_in_bake_and_runtime() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -60,7 +60,7 @@ fn owned_presentationless_pc_routines_resolve_to_no_entry_in_bake_and_runtime() 
 }
 #[test]
 fn owned_skai_decoder_free_runtime_resolution_equals_baked_program_set() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -134,7 +134,7 @@ fn owned_skai_decoder_free_runtime_resolution_equals_baked_program_set() {
 /// race keys its own entry.
 #[test]
 fn owned_player_bank_main_is_race_independent_and_links_its_60_wave() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -190,7 +190,7 @@ fn owned_player_bank_main_is_race_independent_and_links_its_60_wave() {
 /// resolved on the race's skeleton, and the entry's points are that race's.
 #[test]
 fn owned_magic_action_visual_main_bakes_per_race_and_equals_runtime_resolution() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);

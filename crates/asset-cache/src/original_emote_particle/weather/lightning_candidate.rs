@@ -712,7 +712,7 @@ mod tests {
     #[cfg(feature = "lightning-owned-probe")]
     #[test]
     fn owned_1wez_staged_admission_rejects_changed_program_model_and_draw_state() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut candidate = Candidate::probe_owned_wez4(std::path::Path::new(&root), 123).unwrap();
@@ -832,7 +832,7 @@ mod tests {
     #[cfg(feature = "lightning-owned-probe")]
     #[test]
     fn owned_full_owner_retains_certified_siblings_through_finite_lightning_retirement() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut candidate = Candidate::probe_owned_wez4(std::path::Path::new(&root), 123).unwrap();
@@ -1176,7 +1176,7 @@ mod tests {
 
     #[test]
     fn candidate_owned_frsh_full_graph_replays_without_early_side_effects() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, root) =
@@ -1253,7 +1253,7 @@ mod tests {
 
     #[test]
     fn candidate_owned_frsh_direct_graph_isolation_census() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let census = crate::original_emote::weather::candidate_owned_isolation_census(
@@ -1266,7 +1266,7 @@ mod tests {
 
     #[test]
     fn candidate_owned_full_wez4_owner_keeps_siblings_rng_and_audio_transactional() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, direct, _) =
@@ -1350,7 +1350,7 @@ mod tests {
 
     #[test]
     fn owned_probe_checkpoint_requires_observed_audio_completion() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, direct, _) =
@@ -1452,7 +1452,7 @@ mod tests {
     }
     #[test]
     fn candidate_owned_thdr_finite_burst_outlives_frsh_without_duplicate_audio() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, root) =
@@ -1536,7 +1536,7 @@ mod tests {
 
     #[test]
     fn candidate_owned_ligh_model_material_inventory_stays_outside_live_admission() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, root) =
@@ -1624,7 +1624,7 @@ mod tests {
     #[test]
     fn candidate_owned_ligh_child_draw_rasterizes_with_weather_mmb_material() {
         use renderer::mesh::{MeshRenderer, MmbCombiner, SurfaceBlend};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (source, root) =

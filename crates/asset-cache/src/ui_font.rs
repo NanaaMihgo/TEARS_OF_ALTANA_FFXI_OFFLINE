@@ -478,9 +478,11 @@ mod tests {
 
     /// With FFXI_DATA_DIR, the owned install converts: the cache holds the
     /// client's width for 'A' and 'i', a full ASCII name face and stays small.
+    /// Contract: it converts with a full ASCII name face; reference: the
+    /// widths and the gaiji.
     #[test]
     fn owned_install_converts_when_present() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             return;
         };
         let dir = Path::new(&dir);
@@ -491,6 +493,11 @@ mod tests {
             return;
         };
         let font = convert(&menu, &dll).unwrap();
+        assert!((' '..='~').all(|c| font.name.glyphs.contains_key(&c)));
+        // The exact widths and marks are the reference install's.
+        if !owned_tests::is_reference() {
+            return;
+        }
         assert_eq!(font.text.glyphs[&'A'].advance, 11.);
         assert_eq!(font.text.glyphs[&'i'].advance, 5.);
         assert!((' '..='~').all(|c| font.name.glyphs.contains_key(&c)));
@@ -538,7 +545,7 @@ mod tests {
     fn owned_font_rebuilds_sharp_with_full_coverage() {
         use ui::font::sharp::{crisp_scale, Shape, SharpFont};
         use ui::font::{Face, Ink, Style};
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::reference() else {
             return;
         };
         let dir = Path::new(&dir);

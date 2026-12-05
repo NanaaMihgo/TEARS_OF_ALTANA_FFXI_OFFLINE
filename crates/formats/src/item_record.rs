@@ -358,7 +358,7 @@ mod tests {
     /// install. Gated on `FFXI_DATA_DIR`.
     #[test]
     fn owned_armor2_and_armor3_tables_decode() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

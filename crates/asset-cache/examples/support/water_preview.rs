@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn owned_water_envelopes_join_local_curves_and_reject_null_binding() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/125.DAT")).unwrap();

@@ -467,7 +467,7 @@ mod tests {
     fn owned_saves_continue_after_a_rebuild_from_a_patched_install() {
         use asset_cache::world_plan::{bake_area, Names};
         use formats::entity_names::{zone_slot, EntityNames, AREA_NAME_SLOT, ROW_SIZE};
-        let Some(install) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(install) = owned_tests::reference() else {
             return;
         };
         let install = Path::new(&install);

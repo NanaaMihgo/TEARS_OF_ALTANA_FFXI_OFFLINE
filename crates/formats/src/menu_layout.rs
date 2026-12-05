@@ -523,7 +523,7 @@ mod tests {
     /// Owned-data check; runs only with FFXI_DATA_DIR set.
     #[test]
     fn owned_lobby_layouts_parse_exactly() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let read = |rel: &str| {

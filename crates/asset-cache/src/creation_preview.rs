@@ -1264,7 +1264,7 @@ mod tests {
     /// every scaled face's head is authored at its table scale.
     #[test]
     fn owned_every_face_head_meets_its_scaled_body() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let source = dancer::Source::open(Path::new(&root)).unwrap();
@@ -1305,7 +1305,7 @@ mod tests {
     /// Owned-data proof; runs only with FFXI_DATA_DIR set.
     #[test]
     fn owned_hume_m_preview_poses_on_its_track_and_camera() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let source = dancer::Source::open(Path::new(&root)).unwrap();
@@ -1357,7 +1357,7 @@ mod tests {
     /// Owned-data proof of the material and per-face rules.
     #[test]
     fn owned_material_colours_palette_and_sidedness() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let source = dancer::Source::open(Path::new(&root)).unwrap();

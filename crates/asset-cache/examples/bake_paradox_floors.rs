@@ -609,7 +609,7 @@ mod tests {
 
     #[test]
     fn owned_selection_resolves_one_program_per_arena_and_bakes_parent_models() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -656,7 +656,7 @@ mod tests {
 
     #[test]
     fn owned_gs_policy_reads_blend_words_animation_and_orders_darkening_last() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

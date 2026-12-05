@@ -1509,7 +1509,7 @@ mod tests {
     }
     #[test]
     fn owned_hume_male_presentation_roundtrips_exact_over_its_frozen_body() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);
@@ -1559,7 +1559,7 @@ mod tests {
     fn owned_shield_proofs_switch_the_movement_file_and_cache_as_version_four() {
         use crate::original_armory::{Armament, Stance};
         use formats::pc_tables::ModelSlot;
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         for a in crate::original_avatar::BODIES {
@@ -1642,7 +1642,7 @@ mod tests {
     }
     #[test]
     fn avatar_owned_original_bodies_roundtrip_exact_and_admit() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let temp = Temp::new();
@@ -1955,7 +1955,7 @@ mod tests {
     }
     #[test]
     fn avatar_owned_roundtrip_preserves_pose_surface_and_hand() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let source = crate::body_probe::load_candidate(Path::new(&root)).unwrap();
@@ -2045,7 +2045,7 @@ mod tests {
     }
     #[test]
     fn avatar_owned_elvaan_canonical_cache_parity_and_atomic_multirow_validation() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let temp = Temp::new();

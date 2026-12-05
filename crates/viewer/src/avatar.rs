@@ -3493,7 +3493,7 @@ mod tests {
     fn owned_body_selection_preserves_canonical_npc_rigs_and_failed_selection() {
         use super::*;
         let (Some(root), Some(registry)) = (
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
             std::env::var_os("FFXI_AVATAR_TEST_REGISTRY"),
         ) else {
             return;
@@ -3665,7 +3665,7 @@ mod tests {
     use super::*;
     #[test]
     fn owned_appearance_switch_preserves_pose_and_other_actor_clone() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut player = Playback::new(
@@ -3695,7 +3695,7 @@ mod tests {
     }
     #[test]
     fn owned_dialogue_stance_cancels_run_blend_and_gesture_without_advancing_time() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let character = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3751,7 +3751,7 @@ mod tests {
     }
     #[test]
     fn owned_health_pose_rests_falls_holds_freezes_and_recovers_on_paused_reset() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let character = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();
@@ -3810,7 +3810,7 @@ mod tests {
     }
     #[test]
     fn owned_transition_retargets_current_pose_freezes_and_reaches_exact_clip() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut p =
@@ -3867,7 +3867,7 @@ mod tests {
     }
     #[test]
     fn owned_playback_freezes_and_switches_on_actual_motion() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut p =
@@ -4058,7 +4058,7 @@ mod tests {
     }
     #[test]
     fn owned_slow_motion_walks_at_three_times_the_rate() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut p =
@@ -4092,7 +4092,7 @@ mod tests {
         use world_core::appearance::{Hair, Size};
         // Private v4 registry with head caches, plus the owned install.
         let (Some(root), Some(path)) = (
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
             std::env::var_os("FFXI_HEADS_TEST_REGISTRY"),
         ) else {
             return;
@@ -5544,7 +5544,7 @@ mod tests {
         use asset_cache::original_cast::Family;
         let (Some(path), Some(root)) = (
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -5618,7 +5618,7 @@ mod tests {
     fn owned_action_clips_play_on_every_registry_body_and_return() {
         let (Some(path), Some(root)) = (
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -6916,7 +6916,7 @@ mod tests {
         use world_core::appearance::BodyKey;
         // Private v5 registry (avatars-v6) plus the owned install.
         let (Some(root), Some(path)) = (
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
             std::env::var_os("FFXI_PRESENTATION_TEST_REGISTRY"),
         ) else {
             return;
@@ -7056,7 +7056,7 @@ mod tests {
     fn original_cast_host_age_reconstructs_pause_and_new_family_without_local_clock() {
         let (Some(path), Some(root)) = (
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -7113,7 +7113,7 @@ mod semantic_binding_tests {
     use std::{cell::Cell, path::Path, sync::Arc};
     #[test]
     fn owned_pc_semantic_cache_rebinds_on_actual_body_change() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -7191,7 +7191,7 @@ mod face_tests {
 
     #[test]
     fn owned_bodies_blink_and_flap_their_own_face_clips_deterministically() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -7260,7 +7260,7 @@ mod face_tests {
     /// faces does not move its mouth.
     #[test]
     fn owned_field_lines_move_the_mouth_while_the_body_is_held() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = std::path::Path::new(&root);

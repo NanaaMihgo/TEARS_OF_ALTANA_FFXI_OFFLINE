@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn owned_parameter_curves_resolve_with_distinct_weather_group_identity() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

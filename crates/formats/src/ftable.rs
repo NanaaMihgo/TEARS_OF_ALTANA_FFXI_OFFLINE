@@ -324,7 +324,7 @@ mod tests {
     /// cracked scheme end-to-end: ownership partitioning + existence.
     #[test]
     fn real_install_resolution_is_complete_and_exact() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

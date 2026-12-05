@@ -286,7 +286,7 @@ mod tests {
     }
     #[test]
     fn owned_candidate_population_retains_every_record_when_available() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

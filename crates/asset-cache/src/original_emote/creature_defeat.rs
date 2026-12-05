@@ -414,7 +414,7 @@ mod tests {
     }
     #[test]
     fn fenrir_defeat_owned_resources_roundtrip_and_remain_rig_bound() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

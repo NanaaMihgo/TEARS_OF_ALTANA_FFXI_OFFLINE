@@ -266,7 +266,7 @@ mod tests {
     /// research leads, not flakes).
     #[test]
     fn real_files_have_valid_heads() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn owned_spell_effect_binary_record_name_when_available() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::PathBuf::from(root).join("ROM/10/67.DAT")).unwrap();
@@ -399,7 +399,7 @@ mod tests {
     /// as `other`).
     #[test]
     fn real_files_walk_as_containers() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

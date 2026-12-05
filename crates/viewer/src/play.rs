@@ -7294,7 +7294,7 @@ mod tests {
             std::env::var_os("FFXI_MAMMET_TEST_CATALOG"),
             std::env::var_os("FFXI_MAMMET"),
             std::env::var_os("FFXI_MAMMET_HOST_FIXTURE"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -11172,7 +11172,7 @@ mod tests {
         assert_eq!(game_model.target.as_ref().unwrap().hp, Some((48, 48)));
         assert_eq!(game_model.hp, (play.health.hp, play.resource_caps().hp));
         assert_eq!(play.snapshot(71), before_ui, "UI cannot mutate authority");
-        let mut creature = std::env::var_os("FFXI_DATA_DIR").map(|root| {
+        let mut creature = owned_tests::reference().map(|root| {
             let rig = std::sync::Arc::new(
                 asset_cache::creature::Creature::load_bat(std::path::Path::new(&root)).unwrap(),
             );
@@ -14097,7 +14097,7 @@ mod tests {
 
     #[test]
     fn owned_clock_runs_on_fixed_ticks_and_freezes_for_pause_and_dialogue() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();
@@ -14123,7 +14123,7 @@ mod tests {
 
     #[test]
     fn owned_trail_task_completes_by_walking_and_survives_restart() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();
@@ -14347,7 +14347,7 @@ mod tests {
 
     #[test]
     fn real_zone_supports_movement_and_follow_camera() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/126.DAT")).unwrap();

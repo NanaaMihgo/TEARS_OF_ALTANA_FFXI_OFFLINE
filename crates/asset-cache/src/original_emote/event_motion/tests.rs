@@ -176,10 +176,8 @@ fn provider_codec_rejects_truncation_extent_and_checksum_before_parsing() {
 }
 #[test]
 fn owned_event_motion_provider_cache_bake_roundtrip_and_changed_appearance_refusal() {
-    let (Some(root), Some(events)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
-        std::env::var_os("FFXI_EVENTS"),
-    ) else {
+    let (Some(root), Some(events)) = (owned_tests::reference(), std::env::var_os("FFXI_EVENTS"))
+    else {
         return;
     };
     let events = crate::events::read(std::path::Path::new(&events)).unwrap();
@@ -759,10 +757,8 @@ fn nonpc_body_routes_literal_single_part_without_fabricating_pc_pair() {
 }
 #[test]
 fn owned_nonpc_model_provider_binding_samples_star_lion_named_clocks() {
-    let (Some(root), Some(events)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
-        std::env::var_os("FFXI_EVENTS"),
-    ) else {
+    let (Some(root), Some(events)) = (owned_tests::reference(), std::env::var_os("FFXI_EVENTS"))
+    else {
         return;
     };
     let root = std::path::Path::new(&root);
@@ -1004,7 +1000,7 @@ fn control_hold07_never_releases_other59_busy_or_control_ownership() {
 #[test]
 fn owned_opening_tlk0_pc_literal_and_control_hold_keep_independent_clocks() {
     let (Some(root), Some(events), Some(registry)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
+        owned_tests::reference(),
         std::env::var_os("FFXI_EVENTS"),
         std::env::var_os("FFXI_AVATAR_TEST_REGISTRY"),
     ) else {
@@ -1073,10 +1069,8 @@ fn owned_opening_tlk0_pc_literal_and_control_hold_keep_independent_clocks() {
 
 #[test]
 fn owned_opening_census_matches_clean_reached_program_scope_and_bakes_full_pc_plan() {
-    let (Some(root), Some(path)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
-        std::env::var_os("FFXI_EVENTS"),
-    ) else {
+    let (Some(root), Some(path)) = (owned_tests::reference(), std::env::var_os("FFXI_EVENTS"))
+    else {
         return;
     };
     let events = crate::events::read(std::path::Path::new(&path)).unwrap();
@@ -1142,7 +1136,7 @@ fn owned_opening_census_matches_clean_reached_program_scope_and_bakes_full_pc_pl
 #[test]
 fn owned_cornelia_local_miss_uses_retained_ordered_provider_and_never_aliases_bank() {
     let (Some(root), Some(path), Some(registry)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
+        owned_tests::reference(),
         std::env::var_os("FFXI_EVENTS"),
         std::env::var_os("FFXI_AVATAR_TEST_REGISTRY"),
     ) else {

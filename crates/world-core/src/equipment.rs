@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn definitions_match_owned_localized_records_when_available() {
         use std::io::{Read, Seek, SeekFrom};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

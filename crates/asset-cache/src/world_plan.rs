@@ -1519,7 +1519,7 @@ mod tests {
     /// without FFXI_DATA_DIR.
     #[test]
     fn owned_ruled_sources_are_the_install_tables() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1561,7 +1561,7 @@ mod tests {
     /// FFXI_DATA_DIR.
     #[test]
     fn owned_plain_zone_plans_bake_on_owned_collision() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

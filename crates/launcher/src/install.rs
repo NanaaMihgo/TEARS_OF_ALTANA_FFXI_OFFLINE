@@ -137,7 +137,7 @@ mod tests {
     /// Gated on the owned install: it is supported and has a digest.
     #[test]
     fn the_owned_install_is_supported() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::install() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

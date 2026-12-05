@@ -3,7 +3,7 @@ use asset_cache::creature::{Creature, Motion};
 
 #[test]
 fn owned_bat_motion_rasterizes_coherent_textured_frames() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let creature = Creature::load_bat(std::path::Path::new(&root)).unwrap();
@@ -12,7 +12,7 @@ fn owned_bat_motion_rasterizes_coherent_textured_frames() {
 
 #[test]
 fn owned_wasp_motion_rasterizes_coherent_textured_frames() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     verify_creature(
@@ -24,7 +24,7 @@ fn owned_wasp_motion_rasterizes_coherent_textured_frames() {
 
 #[test]
 fn owned_rabbit_motion_rasterizes_coherent_textured_frames() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     verify_creature(

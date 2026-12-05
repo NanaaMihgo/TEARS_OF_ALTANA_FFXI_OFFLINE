@@ -1310,7 +1310,7 @@ mod tests {
     }
     #[test]
     fn owned_qufim_planar_placements_keep_geometry_and_finite_face_normals() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1354,7 +1354,7 @@ mod tests {
     }
     #[test]
     fn owned_literal_zone118_resolves_indexed_bc_images_and_finite_terrain() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/118.DAT")).unwrap();
@@ -1496,7 +1496,7 @@ mod tests {
     }
     #[test]
     fn owned_pashhow_mirrored_floor_supports_walking_across_placement_seam() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::PathBuf::from(root).join("ROM/0/125.DAT")).unwrap();
@@ -1523,7 +1523,7 @@ mod tests {
 
     #[test]
     fn real_zone_terrain_becomes_a_mesh() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/126.DAT");
@@ -1543,7 +1543,7 @@ mod tests {
 
     #[test]
     fn owned_second_encoded_zone_uses_separate_calibration_pair() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1604,7 +1604,7 @@ mod tests {
 
     #[test]
     fn real_self_contained_zone_builds_world_mesh() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/103.DAT");

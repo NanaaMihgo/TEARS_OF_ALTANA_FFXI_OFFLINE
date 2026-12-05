@@ -12,6 +12,7 @@ members = [
     "crates/world-host",
     "crates/viewer",
     "crates/launcher",
+    "crates/owned-tests",
 ]
 
 [workspace.package]
@@ -34,6 +35,7 @@ ui = { path = "crates/ui" }
 audio = { path = "crates/audio" }
 world-core = { path = "crates/world-core" }
 world-host = { path = "crates/world-host" }
+owned-tests = { path = "crates/owned-tests" }
 
 # third party
 glam = "0.32"

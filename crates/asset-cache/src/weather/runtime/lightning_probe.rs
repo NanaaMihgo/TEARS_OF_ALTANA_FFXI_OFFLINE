@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn actual_owners_replay_commits_all_siblings_counters_rng_and_audio_together() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (mut owners, input) = fixture(std::path::Path::new(&root));
@@ -512,7 +512,7 @@ mod tests {
 
     #[test]
     fn actual_owner_retirement_is_rolled_back_until_pending_tick_commits() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (mut owners, input) = fixture(std::path::Path::new(&root));
@@ -544,7 +544,7 @@ mod tests {
 
     #[test]
     fn dropped_tick_nonce_and_multiple_query_replay_keep_every_owner_atomic() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root);
@@ -647,7 +647,7 @@ mod tests {
 
     #[test]
     fn suspended_owner_tick_invalidates_changed_frame_and_returns_unchanged_state() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (owners, input) = fixture(std::path::Path::new(&root));
@@ -744,7 +744,7 @@ mod tests {
 
     #[test]
     fn probe_owner_is_rejected_by_existing_checkpoint_without_changing_normal_cache() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

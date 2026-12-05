@@ -93,7 +93,7 @@ mod tests {
     }
 
     fn owned_events(zones: &[u32]) -> Option<asset_cache::events::Events> {
-        let root = std::env::var_os("FFXI_DATA_DIR")?;
+        let root = owned_tests::reference()?;
         let cache = asset_cache::events::bake(std::path::Path::new(&root), zones).unwrap();
         Some(
             asset_cache::events::Cache::decode(&cache.encode())

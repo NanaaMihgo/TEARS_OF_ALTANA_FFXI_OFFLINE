@@ -269,7 +269,7 @@ mod tests {
     /// decode to exactly their header sample count, with their loop.
     #[test]
     fn owned_bgw3_tracks_decode_to_their_header_length() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let Some(tool) = ffmpeg() else {
@@ -339,7 +339,7 @@ mod tests {
     /// present: every ATRAC3 emote wave decodes to its header duration.
     #[test]
     fn owned_atrac3_emote_waves_decode_with_plausible_duration() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let Some(tool) = ffmpeg() else {

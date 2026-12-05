@@ -378,10 +378,11 @@ mod tests {
         assert!(UiSounds::default().encode().is_err());
     }
 
-    /// Owned-data proof; runs only with FFXI_DATA_DIR set.
+    /// Owned-data proof; runs only with FFXI_DATA_DIR set. Contract: every
+    /// cue bakes and decodes; reference: the wave ids and lengths.
     #[test]
     fn owned_ui_sounds_bake_and_decode() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::install() else {
             return;
         };
         let sounds = bake(Path::new(&root)).unwrap();
@@ -389,6 +390,10 @@ mod tests {
         for sound in UiSound::ALL {
             let m = sounds.pcm(sound).unwrap();
             assert!(!m.samples.is_empty() && m.rate > 0, "{sound:?}");
+        }
+        // The exact waves are the reference install's.
+        if !owned_tests::is_reference() {
+            return;
         }
         // The menu-open and focus-cycle cues are system waves 14 and 13.
         assert_eq!(sounds.entry(UiSound::MenuOpen).unwrap().wave_id, 14);

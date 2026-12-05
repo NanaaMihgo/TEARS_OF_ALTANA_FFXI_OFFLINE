@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn real_actor_model_has_observed_placements() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/100.DAT");

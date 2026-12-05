@@ -3532,7 +3532,7 @@ pub(crate) mod tests {
     #[test]
     fn owned_emote_routines_blend_in_and_out_over_ten_ticks() {
         // Stage S3n (SPEC-motion-blend §1.6: `em0n` 10 / 1 loop / 10).
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -3582,7 +3582,7 @@ pub(crate) mod tests {
         // The owned code table joins /bow and /wave as the spec confirms; the
         // emote companion bank (EMOTE + 64 / + 128) holds an `xxx2` for every
         // S3p clip family on all eight bodies (part 2 itself stays off).
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -4170,7 +4170,7 @@ pub(crate) mod tests {
         // Every body's /clap (em07) and /praise (em00 of the next bank)
         // play their own file's `clp0` SeSep once; no other S3p emote
         // routine has a sound op that resolves (owned survey).
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -4219,7 +4219,7 @@ pub(crate) mod tests {
         // bodies; each kind's world window is the longest body's routine
         // (the chair sit's is its header length 142, the hold wraps).
         use world_core::emote::Kind;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -4297,7 +4297,7 @@ pub(crate) mod tests {
         // note at 92; gathering its wave at the per-body tick; the aims hook
         // `lgin` at 14; id 39 is silent.
         use world_core::emote::Kind;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -5018,7 +5018,7 @@ mod event_routine_tests {
 
     #[test]
     fn event_nonpc_owned_star_lion_selectors_sample_the_selected_full_rigs() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root).canonicalize().unwrap();

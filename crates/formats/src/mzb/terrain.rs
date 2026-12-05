@@ -718,7 +718,7 @@ mod tests {
 
     #[test]
     fn owned_tables_keep_unreferenced_records_and_all_framed_references() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (file, ngeom, refs, stride) in [

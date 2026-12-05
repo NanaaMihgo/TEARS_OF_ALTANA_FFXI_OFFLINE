@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn owned_packed_colors_follow_converted_vertices_including_mirrored_winding() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -362,7 +362,7 @@ mod tests {
     // whose record tag differs from the model label. No asset bytes are stored.
     #[test]
     fn owned_background_bindings_preserve_groups_and_record_identity() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

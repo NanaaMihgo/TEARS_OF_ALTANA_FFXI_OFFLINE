@@ -633,7 +633,7 @@ mod tests {
 
     #[test]
     fn owned_cast_families_load_for_every_race() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let all = load_all(Path::new(&root)).unwrap();

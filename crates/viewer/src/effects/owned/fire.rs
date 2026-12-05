@@ -417,7 +417,7 @@ mod tests {
 
     #[test]
     fn owned_fire_live_operations_keep_capture_across_restore_and_moving_bones() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

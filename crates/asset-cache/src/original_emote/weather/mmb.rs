@@ -481,7 +481,7 @@ mod tests {
     }
     #[test]
     fn weather_mmb_owned_calibration_decodes_real_local_models_and_particle_material_sections() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

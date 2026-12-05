@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn owned_point_light_source_outer_keeps_exact_apparatus_associations() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

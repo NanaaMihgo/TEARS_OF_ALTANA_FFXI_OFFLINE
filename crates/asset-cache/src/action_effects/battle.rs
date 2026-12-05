@@ -556,7 +556,7 @@ mod tests {
     }
 
     fn owned_root() -> Option<std::path::PathBuf> {
-        std::env::var_os("FFXI_DATA_DIR").map(Into::into)
+        owned_tests::reference().map(Into::into)
     }
 
     /// The rarab's own routines carry its pain sound, voices, the system hit

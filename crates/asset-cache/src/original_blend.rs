@@ -483,7 +483,7 @@ mod tests {
     fn owned_clip_clocks_run_at_sixty_hertz_ticks() {
         // §0.1: the controller advances timing × 0.5 × rate frames per tick;
         // the presentation's period agrees (Galka idl0: 15 frames at 0.25).
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use crate::character::Locomotion;

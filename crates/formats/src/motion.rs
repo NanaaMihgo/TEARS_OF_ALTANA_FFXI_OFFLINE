@@ -183,7 +183,7 @@ mod tests {
     }
     #[test]
     fn owned_motion_tables_match_skeleton_indices() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut clips = 0;

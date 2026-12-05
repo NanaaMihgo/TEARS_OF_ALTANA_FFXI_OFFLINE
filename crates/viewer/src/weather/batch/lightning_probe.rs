@@ -9,7 +9,7 @@ use asset_cache::original_emote_particle::weather::{
 
 #[test]
 fn committed_owned_wez4_frame_reaches_weather_batches_on_gpu() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let mut candidate = Candidate::probe_owned_wez4(std::path::Path::new(&root), 123).unwrap();

@@ -563,7 +563,7 @@ mod tests {
 
     #[test]
     fn real_plain_zone_landscape_places_objects() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/126.DAT");
@@ -584,7 +584,7 @@ mod tests {
 
     #[test]
     fn real_tagged_zone_landscape_places_objects() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/103.DAT");
@@ -603,7 +603,7 @@ mod tests {
 
     #[test]
     fn real_zone_landscape_terrain_decodes() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/126.DAT");

@@ -81,6 +81,13 @@ Things to know about the tests:
 - Without `FFXI_DATA_DIR`, tests that need the install skip. So a green run
   without it does not cover the readers and bakes against real data; say so
   when you report results.
+- Owned-data tests are *contract* tests (`owned_tests::install()`: hold on
+  any install at or above the minimum client) or *reference* tests
+  (`owned_tests::reference()`: exact values, run only when the install is
+  the reference one, detected from the committed table revisions; on
+  another install they skip with one printed line). An unclassified owned
+  test is a reference test. `rekey` (an `asset-cache` example) compares
+  the committed expectations with an install. See docs/DEVELOPMENT.md.
 - GPU tests skip when there is no adapter.
 - `world-core` has about 3,300 unit tests and takes several minutes; filter
   by name while iterating and run the whole crate before you finish.

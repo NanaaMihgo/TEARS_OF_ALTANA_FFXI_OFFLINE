@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn real_zone_links_placements_to_models() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/103.DAT");

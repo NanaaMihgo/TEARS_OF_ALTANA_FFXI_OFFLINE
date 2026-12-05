@@ -643,7 +643,7 @@ mod tests {
     }
     #[test]
     fn weather_normal_owned_cross_boundary_cold_restore_keeps_full_rng_and_birth_state() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache = asset_cache::weather::bake(std::path::Path::new(&root), &[109]).unwrap();

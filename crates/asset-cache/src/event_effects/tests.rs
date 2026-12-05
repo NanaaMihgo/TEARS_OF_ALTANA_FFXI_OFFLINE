@@ -484,7 +484,7 @@ fn scene_effects_provider_and_terrain_scope_do_not_install_outer_lights_in_repor
 /// Opt-in owned conversion/census only, not GPU/audio/mission acceptance.
 #[test]
 fn scene_effects_owned_windurst_registry_and_repeat_cleanup_census() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let c = bake(std::path::Path::new(&root)).unwrap();

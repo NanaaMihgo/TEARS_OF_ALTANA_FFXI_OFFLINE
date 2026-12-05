@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn owned_weather_bindings_sample_distinct_local_values_and_reject_opaque_envelopes() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bytes = std::fs::read(std::path::Path::new(&root).join("ROM/0/125.DAT")).unwrap();

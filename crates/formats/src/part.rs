@@ -258,7 +258,7 @@ mod tests {
     /// across sampled files from several part families.
     #[test]
     fn real_body_parts_match_observed_shape() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

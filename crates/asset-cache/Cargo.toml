@@ -24,3 +24,4 @@ world-host.workspace = true
 renderer.workspace = true
 wgpu.workspace = true
 env_logger.workspace = true
+owned-tests.workspace = true

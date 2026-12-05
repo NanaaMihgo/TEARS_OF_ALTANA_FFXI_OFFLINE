@@ -624,7 +624,7 @@ mod tests {
     /// with the decoder, a v3 track the table uses bakes and reads back.
     #[test]
     fn every_table_track_is_owned_and_v3_tracks_bake() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);

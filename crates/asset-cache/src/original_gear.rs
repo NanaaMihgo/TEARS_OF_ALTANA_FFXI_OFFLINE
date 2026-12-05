@@ -888,7 +888,7 @@ mod tests {
     fn owned_lower_garment_plays_part_two_with_the_shared_request_and_blend() {
         // Stage S3n (SPEC-motion-blend §3): proof-only, over verified body
         // models whose info byte 9 ≠ 0 (no item join).
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

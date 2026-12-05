@@ -920,7 +920,7 @@ mod tests {
     /// re919 (owned): the craft skill names and the synthesis lines.
     #[test]
     fn owned_crafting_text_names_the_crafts_and_synthesis_lines() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -1021,7 +1021,7 @@ mod tests {
     /// templates render with them.
     #[test]
     fn owned_status_names_join_the_battle_messages() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -1163,7 +1163,7 @@ mod tests {
 
     #[test]
     fn owned_sources_hold_the_spec_templates_and_colours() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

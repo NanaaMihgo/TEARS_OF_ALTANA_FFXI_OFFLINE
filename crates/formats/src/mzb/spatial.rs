@@ -415,7 +415,7 @@ mod tests {
 
     #[test]
     fn owned_pashhow_and_rolanberry_membership() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (file, expected) in [(125, 1912), (126, 2103)] {

@@ -154,7 +154,7 @@ mod tests {
     /// Owned: the eight luopan models convert (run with FFXI_DATA_DIR).
     #[test]
     fn owned_luopans_convert() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

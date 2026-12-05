@@ -1325,7 +1325,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn owned_tracks_switch_and_resume_on_a_null_stream() {
         let (Ok(root), Ok(_)) = (
-            std::env::var("FFXI_DATA_DIR"),
+            owned_tests::reference_var(),
             std::env::var("FFXI_TEST_AUDIO"),
         ) else {
             return;

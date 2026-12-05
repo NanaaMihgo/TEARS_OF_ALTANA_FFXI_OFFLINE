@@ -1563,7 +1563,7 @@ mod tests {
     /// and its battle stance at 0.4 of it; its run and strike are timing 1.
     #[test]
     fn owned_creature_clip_rates_are_each_clips_own() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1583,7 +1583,7 @@ mod tests {
     }
     #[test]
     fn owned_moblin_attack_variant_is_its_own_strike_and_refused_elsewhere() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1670,7 +1670,7 @@ mod tests {
     }
     #[test]
     fn owned_khimaira_converts_only_through_the_layered_death_export() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1708,7 +1708,7 @@ mod tests {
     fn owned_omega_and_ultima_rigs_are_the_bound_identities() {
         // 27P: monster models 1077 (`infe`, images `p_omega*`) and 1076
         // (`genu`, images `ultima*`), file id = 1300 + model id.
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1742,7 +1742,7 @@ mod tests {
     #[test]
     fn owned_worm_converts_only_through_the_stationary_export() {
         // Gate M1: worm model 424 (`mimi`) has idle/strike/death but no move.
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1766,7 +1766,7 @@ mod tests {
     /// positions-only records through the ordinary export.
     #[test]
     fn owned_shadow_elemental_and_gigas_convert_through_their_exports() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1807,7 +1807,7 @@ mod tests {
     /// layer) stays the layered-death export's.
     #[test]
     fn owned_gnat_converts_through_the_death_overlay_export() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -1833,7 +1833,7 @@ mod tests {
     }
     #[test]
     fn owned_bat_missing_motion_and_damaged_image_reject() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let mut creature = Creature::load_bat(std::path::Path::new(&root)).unwrap();
@@ -1852,7 +1852,7 @@ mod tests {
     }
     #[test]
     fn owned_bat_complete_rig_poses_all_frames_and_clamps_terminal_motions() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let creature = Creature::load_bat(std::path::Path::new(&root)).unwrap();

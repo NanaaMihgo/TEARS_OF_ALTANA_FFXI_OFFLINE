@@ -213,7 +213,7 @@ mod tests {
     }
     #[test]
     fn owned_title_art_is_exact_and_source_bound() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let title = std::fs::read(Path::new(&root).join("ROM/119/50.DAT")).unwrap();

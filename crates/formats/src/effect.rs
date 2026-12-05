@@ -381,7 +381,7 @@ mod tests {
 
     #[test]
     fn owned_type5_programs_have_four_bounded_sections() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (source, count, commands) in [

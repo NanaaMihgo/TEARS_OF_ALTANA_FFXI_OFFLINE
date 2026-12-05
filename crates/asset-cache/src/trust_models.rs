@@ -46,7 +46,7 @@ mod tests {
     /// The starter alter egos convert to their fingerprints and pose.
     #[test]
     fn owned_trust_models_reproduce_their_fingerprints() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let rows = table().unwrap();

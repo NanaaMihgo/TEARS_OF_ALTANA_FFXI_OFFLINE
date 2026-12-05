@@ -341,7 +341,7 @@ mod tests {
     /// Owned-data proof; runs only with FFXI_DATA_DIR set.
     #[test]
     fn owned_hume_m_creation_sounds_decode() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

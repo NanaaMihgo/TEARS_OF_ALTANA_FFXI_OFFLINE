@@ -389,7 +389,7 @@ mod tests {
     }
     #[test]
     fn body_probe_owned_candidate_and_corruption() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut character = load_candidate(Path::new(&root)).expect("owned proof candidate");

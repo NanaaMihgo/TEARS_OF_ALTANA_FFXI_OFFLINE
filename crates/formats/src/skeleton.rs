@@ -467,7 +467,7 @@ mod tests {
     /// the semantic bones/offsets the PC body spec records for that race.
     #[test]
     fn owned_race_skeleton_semantic_tables() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let files = crate::ftable::FileTables::open(std::path::Path::new(&root)).unwrap();
@@ -647,7 +647,7 @@ mod tests {
 
     #[test]
     fn owned_character_bone_tables() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         for (path, count) in [

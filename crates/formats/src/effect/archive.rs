@@ -438,7 +438,7 @@ mod tests {
 
     #[test]
     fn owned_curves_and_unflagged_references_resolve_locally() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for (source, curves, points, bindings, nulls) in [

@@ -7,7 +7,7 @@ use renderer::{
 #[test]
 fn owned_alternate_head_renders_distinct_textured_appearance() {
     use asset_cache::character::{AnimatedCharacter, HumeHead, Locomotion};
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let gpu = Headless::new().expect("owned appearance GPU verification requires an adapter");
@@ -54,7 +54,7 @@ fn owned_alternate_head_renders_distinct_textured_appearance() {
 
 #[test]
 fn owned_character_pose_renders_from_front_and_back() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let mesh = asset_cache::character::load_hume_bind_pose(std::path::Path::new(&root)).unwrap();
@@ -85,7 +85,7 @@ fn owned_character_pose_renders_from_front_and_back() {
 #[test]
 fn owned_run_cycle_renders_distinct_coherent_poses() {
     use asset_cache::character::{AnimatedCharacter, Locomotion};
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let character = AnimatedCharacter::load_hume(std::path::Path::new(&root)).unwrap();

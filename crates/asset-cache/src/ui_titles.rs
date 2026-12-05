@@ -150,7 +150,7 @@ mod tests {
     /// LandSandBoat's title ids, name for name.
     #[test]
     fn owned_title_rows_are_landsandboat_ids() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

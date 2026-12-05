@@ -1003,7 +1003,7 @@ pub(crate) mod tests {
         // Stage S3n (SPEC-motion-blend §1.6): draw/stow `in N`/`outN` over
         // 60-80 ticks (72 for HumeM) blending 8-10 in and 8-20 out; swings
         // `ati0..2` 10-12 in, 20 out, over 80-120 ticks.
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         for appearance in crate::original_avatar::BODIES {
@@ -1072,7 +1072,7 @@ pub(crate) mod tests {
     }
     #[test]
     fn owned_taru_shield_manifest_retains_wep3_without_slot_guessing() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let a = load_weapons(

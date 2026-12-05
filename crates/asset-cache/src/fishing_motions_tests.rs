@@ -157,7 +157,7 @@ const FAMILIES: [&[&[u8; 3]]; ROUTINES] = [
 ];
 
 fn owned() -> Option<(std::path::PathBuf, FishingMotions)> {
-    let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+    let root = std::path::PathBuf::from(owned_tests::reference()?);
     let (sources, motions) = bake(&root).unwrap();
     let again = Sources::parse(&sources.encode().unwrap()).unwrap();
     assert_eq!(again, sources);

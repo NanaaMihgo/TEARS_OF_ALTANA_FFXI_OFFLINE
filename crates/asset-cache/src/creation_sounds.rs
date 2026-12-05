@@ -513,7 +513,7 @@ mod tests {
     /// Owned-data proof; runs only with FFXI_DATA_DIR set.
     #[test]
     fn owned_hume_m_foley_bakes_and_decodes() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

@@ -328,7 +328,7 @@ mod tests {
     /// its own zone.
     #[test]
     fn owned_sandoria_lines_pair_with_markers_outside_every_trigger() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

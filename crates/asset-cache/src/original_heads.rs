@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn owned_head_sets_pair_faces_and_round_trip() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);
@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn owned_hume_male_frozen_heads_are_face_seven_hair_b_and_a() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = Path::new(&root);

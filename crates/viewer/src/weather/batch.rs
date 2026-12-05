@@ -515,7 +515,7 @@ mod tests {
             weather::runtime::Selection,
         };
         use std::sync::Arc;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache = asset_cache::weather::bake(std::path::Path::new(&root), &[32, 251]).unwrap();
@@ -595,7 +595,7 @@ mod tests {
             weather::runtime::Selection,
         };
         use std::sync::Arc;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let gpu = renderer::Headless::new()
@@ -727,7 +727,7 @@ mod tests {
             weather::runtime::Frame,
         };
         use std::sync::Arc;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache =

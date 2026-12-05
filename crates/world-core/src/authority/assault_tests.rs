@@ -1929,7 +1929,7 @@ fn black_shuck_and_king_goldemar_call_their_monsters() {
 /// (as `asset_cache::zone::terrain_mesh` flattens them), none without
 /// FFXI_DATA_DIR.
 fn owned_collision(zone: u16) -> Option<CollisionWorld> {
-    let root = std::path::PathBuf::from(std::env::var_os("FFXI_DATA_DIR")?);
+    let root = std::path::PathBuf::from(owned_tests::reference()?);
     let tables = formats::ftable::FileTables::open(&root).unwrap();
     let file = tables
         .resolve(formats::ftable::zone_slot(u32::from(zone)))

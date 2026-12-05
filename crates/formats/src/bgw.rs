@@ -198,7 +198,7 @@ mod tests {
     }
     #[test]
     fn owned_v0_music_census() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = std::path::Path::new(&root);

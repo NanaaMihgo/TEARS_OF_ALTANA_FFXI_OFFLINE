@@ -379,7 +379,7 @@ mod tests {
     /// line has a return line beside its marker, which faces away from it.
     #[test]
     fn owned_every_verified_zone_line_pairs_with_a_return_line() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let files = read_landscapes(Path::new(&root), &world_core::landscapes::VERIFIED).unwrap();
@@ -435,7 +435,7 @@ mod tests {
     /// marker (each record's zone word): no line is mapped to a wrong area.
     #[test]
     fn owned_every_line_arrives_in_the_zone_holding_its_marker() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

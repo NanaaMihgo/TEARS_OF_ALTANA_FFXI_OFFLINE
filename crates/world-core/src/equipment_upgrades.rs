@@ -270,7 +270,7 @@ mod tests {
     fn upgrade_catalog_matches_owned_localized_metadata_and_independent_job_dictionary_when_available(
     ) {
         use std::io::{Read, Seek, SeekFrom};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

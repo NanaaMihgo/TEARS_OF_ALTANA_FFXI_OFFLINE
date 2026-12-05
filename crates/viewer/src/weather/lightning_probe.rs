@@ -778,7 +778,7 @@ mod tests {
     }
     #[test]
     fn staged_owned_presentation_holds_world_ui_and_refuses_save_until_receipt() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let gpu = renderer::Headless::new().expect("staged presentation GPU required");
@@ -1152,7 +1152,7 @@ mod tests {
     }
     #[test]
     fn staged_second_tick_keeps_owned_siblings_and_bit28_draw_state() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let gpu = renderer::Headless::new().expect("owned staged sibling probe requires GPU");
@@ -1345,7 +1345,7 @@ mod tests {
     }
     #[test]
     fn owned_request_uses_fresh_landscape_depth_and_nonblocking_bound_ticket() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let gpu = renderer::Headless::new().expect("owned lightning depth probe requires GPU");

@@ -216,6 +216,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   viewer's stderr). Only one client version (the one the engine was made
   against) has been built from; the tolerance for later ones is tested with
   synthetic tables.
+- **Owned-data tests on another install.** The owned tests are split into
+  contract tests, which run on any install at or above the minimum, and
+  reference tests, which assert the reference install's exact values and
+  skip, with one printed line, on any other
+  ([DEVELOPMENT.md](DEVELOPMENT.md)). Most owned tests are still reference
+  tests: only a handful (the client profile, the file-head and container
+  walks, the file catalog, the launcher's install check, the resident
+  lines, the job-ability bakes, the interface sounds and font) have been
+  made contract tests so far. The `rekey` tool ([TOOLS.md](TOOLS.md))
+  reports which committed expectations an install changes.
 
 ## Known gaps
 

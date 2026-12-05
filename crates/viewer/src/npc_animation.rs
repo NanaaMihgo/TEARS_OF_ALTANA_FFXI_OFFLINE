@@ -2066,7 +2066,7 @@ mod tests {
     /// fps, the phase its own stored rate gives.
     #[test]
     fn owned_creature_idle_phase_is_the_same_at_every_frame_rate() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);
@@ -2100,7 +2100,7 @@ mod tests {
     }
     #[test]
     fn owned_creature_restored_strike_and_death_follow_authority_without_advancing_pause() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

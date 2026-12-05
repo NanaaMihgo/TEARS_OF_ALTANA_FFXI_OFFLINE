@@ -158,7 +158,7 @@ fn a_dusty_potion_restores_hp_and_refusals_keep_the_item() {
 /// Returns early without FFXI_DATA_DIR.
 #[test]
 fn the_temporary_items_are_owned_items_by_name() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::PathBuf::from(root);

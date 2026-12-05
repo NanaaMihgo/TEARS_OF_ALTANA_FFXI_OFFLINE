@@ -397,7 +397,7 @@ mod tests {
         let (Some(dir), Some(path), Some(root)) = (
             std::env::var_os("FFXI_FISHING_PROOF_DIR"),
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -507,7 +507,7 @@ mod tests {
     fn the_authored_hume_male_fishes_on_its_presentation_and_returns() {
         let (Some(path), Some(root)) = (
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };
@@ -557,7 +557,7 @@ mod tests {
     fn owned_routines_and_rod_on_every_registry_body() {
         let (Some(path), Some(root)) = (
             std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
         ) else {
             return;
         };

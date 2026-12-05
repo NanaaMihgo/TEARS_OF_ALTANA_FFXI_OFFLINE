@@ -386,7 +386,7 @@ fn lightning_invalid_program_and_caps_reject_atomically_and_live_operands_are_ch
 
 #[test]
 fn lightning_owned_frsh_parameters_graph_and_rgb_opcode_order_and_live_admission() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = std::path::Path::new(&root);

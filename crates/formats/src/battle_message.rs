@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn owned_table_holds_the_engine_templates() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let b = std::fs::read(std::path::Path::new(&root).join("ROM/27/72.DAT")).unwrap();

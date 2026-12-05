@@ -1933,7 +1933,7 @@ mod tests {
     use super::*;
     #[test]
     fn owned_verified_landscape_sources_match_baked_coordinate_identities() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let reflection = crate::area::fingerprint(b"FFXI engine world: upward Y reflection v1");

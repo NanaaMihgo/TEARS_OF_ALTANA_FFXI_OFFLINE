@@ -1774,7 +1774,7 @@ mod tests {
         }
     }
     fn owned(candidate: Candidate) {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut character = load_owned(Path::new(&root), candidate).unwrap();

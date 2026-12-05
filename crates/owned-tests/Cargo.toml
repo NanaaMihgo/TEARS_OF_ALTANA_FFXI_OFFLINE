@@ -1,0 +1,11 @@
+[package]
+name = "owned-tests"
+version.workspace = true
+edition.workspace = true
+license = "MIT AND GPL-3.0-or-later"
+description = "Test support: contract and reference owned-data tests, and the reference-install check"
+publish = false
+
+[dependencies]
+formats.workspace = true
+world-core.workspace = true

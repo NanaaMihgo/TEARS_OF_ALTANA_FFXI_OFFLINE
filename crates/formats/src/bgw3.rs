@@ -421,7 +421,7 @@ mod tests {
     /// frames raw. Runs only with FFXI_DATA_DIR.
     #[test]
     fn owned_v3_tracks_unmask() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let root = std::path::Path::new(&root);

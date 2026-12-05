@@ -699,7 +699,7 @@ mod tests {
 
     #[test]
     fn owned_character_mesh_sections_and_faces() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         let mut total = 0;

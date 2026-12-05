@@ -497,7 +497,7 @@ mod tests {
     // Preserve the clean-spec recovered source literals at their recorded precision.
     #[allow(clippy::excessive_precision)]
     fn weather_visibility_owned_snow_and_spatial_graphs_have_real_resources() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache =

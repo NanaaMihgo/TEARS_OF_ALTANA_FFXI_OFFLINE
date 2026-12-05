@@ -226,7 +226,7 @@ mod tests {
     /// same file, and every room model's file is a zone file.
     #[test]
     fn owned_towns_hold_their_mog_house_lines_and_rooms() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = PathBuf::from(root);

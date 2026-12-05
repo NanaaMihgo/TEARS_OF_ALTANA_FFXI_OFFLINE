@@ -540,7 +540,7 @@ mod tests {
     use std::path::Path;
     #[test]
     fn owned_fire_candidate_preserves_moving_proxy_and_live_cpu_state() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

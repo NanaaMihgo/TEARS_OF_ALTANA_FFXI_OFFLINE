@@ -69,7 +69,7 @@ fn set_age(mut saved: crate::save::Snapshot, age: u16) -> crate::save::Snapshot 
 #[test]
 fn fenrir_defeat_owned_host_gpu_and_disk_cold_motion_alpha_only() {
     let (Some(root), Some(output)) = (
-        std::env::var_os("FFXI_DATA_DIR"),
+        owned_tests::reference(),
         std::env::var_os("FFXI_FENRIR_CAPTURE_OUTPUT"),
     ) else {
         return;

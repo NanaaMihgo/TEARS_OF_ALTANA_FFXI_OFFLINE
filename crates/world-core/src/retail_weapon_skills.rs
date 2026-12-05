@@ -1016,7 +1016,7 @@ mod tests {
     /// owned description's skillchain attributes are the table's properties.
     #[test]
     fn owned_names_and_skillchain_text_match_the_client() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::Path::new(&root);

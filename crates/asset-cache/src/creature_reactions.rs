@@ -350,7 +350,7 @@ mod tests {
     /// battle banks and refuses damage.
     #[test]
     fn owned_battle_flinch_banks_are_the_models_own_families() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -386,7 +386,7 @@ mod tests {
     }
     #[test]
     fn owned_non_pc_reaction_banks_are_exactly_bound_and_legacy_caches_unchanged() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

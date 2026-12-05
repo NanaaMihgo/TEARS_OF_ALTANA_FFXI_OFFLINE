@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn owned_tables_map_engine_items() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

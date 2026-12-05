@@ -409,7 +409,7 @@ mod tests {
     /// re721: the rarab's `gurd`/`pary` ask for its own `gud?` clip.
     #[test]
     fn owned_rarab_reactions_resolve_their_guard_clip() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (found, report) = bake_reactions(Path::new(&root), 268).unwrap();
@@ -459,7 +459,7 @@ mod tests {
     /// own clips (it plays the model's).
     #[test]
     fn owned_monster_skill_rows_are_owned_names_families_and_effect_files() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);
@@ -544,7 +544,7 @@ mod tests {
     /// skeleton (Foot Kick's `wz20` from its effect file 3901).
     #[test]
     fn owned_rabbit_moves_resolve_to_skeleton_bound_clips() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

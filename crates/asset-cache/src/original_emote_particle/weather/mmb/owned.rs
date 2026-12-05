@@ -5,7 +5,7 @@ use crate::weather::{
 };
 
 fn cache() -> Option<crate::weather::Cache> {
-    let root = std::env::var_os("FFXI_DATA_DIR")?;
+    let root = owned_tests::reference()?;
     Some(crate::weather::bake(std::path::Path::new(&root), &[26, 32, 90, 251]).unwrap())
 }
 fn camera() -> Camera {

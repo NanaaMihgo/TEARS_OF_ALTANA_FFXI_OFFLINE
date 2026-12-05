@@ -1398,7 +1398,7 @@ mod tests {
     #[test]
     fn owned_weapon_skill_banks_are_laid_out_by_family() {
         let family_of = melee_skills_family;
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -1445,7 +1445,7 @@ mod tests {
     #[test]
     fn owned_fast_blade_presents_and_asks_for_the_targets_flinch() {
         use scheduler::{Actor, Context, ReactionActor, Target};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (entry, _) = bake(Path::new(&root), LookRace::HumeMale, 3, 32, 1).unwrap();
@@ -1516,7 +1516,7 @@ mod tests {
     /// bank is an owned job-ability effect file.
     #[test]
     fn ability_rows_are_owned_client_abilities() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -1571,7 +1571,7 @@ mod tests {
     /// refuse fails the whole cache).
     #[test]
     fn every_ability_binding_bakes() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::install() else {
             return;
         };
         let root = Path::new(&root);
@@ -1593,7 +1593,7 @@ mod tests {
     /// play their waves.
     #[test]
     fn owned_ability_body_banks_are_the_named_banks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -1651,7 +1651,7 @@ mod tests {
     #[test]
     fn owned_job_abilities_present_on_user_and_target() {
         use scheduler::{Actor, Context, ReactionActor, Target};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let field = ReactionActor {
@@ -1861,7 +1861,7 @@ mod tests {
     }
     #[test]
     fn owned_fire_v7_provenance_roundtrip_and_converted_integrity() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (entry, _) = bake(Path::new(&root), LookRace::HumeMale, 4, 144, 144).unwrap();

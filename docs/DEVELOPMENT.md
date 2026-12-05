@@ -44,8 +44,9 @@ python3 scripts/test-dev-tools.py
 
 The first test run uses no game data. Tests that read the owned install
 run only when `FFXI_DATA_DIR` is set and skip otherwise; run them with
-only `FFXI_DATA_DIR` set and no other `FFXI_` variable. GPU tests skip when
-no adapter is available (one headless device is shared per test process).
+only `FFXI_DATA_DIR` set and no other `FFXI_` variable (see "Owned-data
+tests" below for the two kinds). GPU tests skip when no adapter is
+available (one headless device is shared per test process).
 CI (`.github/workflows/ci.yml`) runs the data-free checks on every push
 to `main` and on pull requests: one lint job (the leak check, the scripts'
 tests, format, Clippy) and four test jobs (`world-core`'s unit tests in
@@ -63,6 +64,69 @@ python3 scripts/check-public-tree.py
 
 `world-host`'s tests are built with `opt-level = 2`; the dev profile keeps
 no debug info and builds incrementally.
+
+### Owned-data tests: contract and reference
+
+A test that reads the install is one of two kinds, chosen by the helper it
+takes the install from (the `owned-tests` crate, a dev-dependency of the
+crates with owned tests):
+
+- **Contract** (`owned_tests::install()`): holds on any install at or
+  above the minimum client: readers parse, the minimum client's invariants
+  hold, anchors resolve, bakes succeed, structural properties. It runs
+  whenever `FFXI_DATA_DIR` is set.
+- **Reference** (`owned_tests::reference()`, `reference_var()`,
+  `is_reference()`): asserts exact values of the install the engine was
+  measured on (names, hashes, counts, byte-identical bakes, fixed ids and
+  positions). It runs only when `FFXI_DATA_DIR` is that install. On any
+  other install it returns early, and the test process prints one line
+  (`owned-tests: ... is not the reference install (...); reference tests
+  skip, contract tests run`) past the test harness's capture, so a skipped
+  run is never silent.
+
+Which install is the reference one is decided from what the tree already
+commits, with no extra variable and no install fingerprint of its own
+(`owned_tests::reference_check`): the install's tables and area-name rows
+are exactly the minimum client's, and every entity-name and area-name
+table revision world-core's rules bind an area to (the Zilart, Promathia
+and Aht Urhgan zones, Norg, the regional areas) is that table's
+fingerprint on the install. A client update that appends a file slot or
+an area, or changes the name table of any of those areas, makes the
+install another one. A patch that touches none of them is not caught:
+its reference failures then show what changed.
+
+A test that has not been classified counts as a reference test (the
+`FFXI_DATA_DIR` reads of the tests take `reference()`). Make a new owned
+test a contract test when its assertions hold on any supported install;
+when only part of it does, assert that part and return early unless
+`owned_tests::is_reference()`. Tools and examples read `FFXI_DATA_DIR`
+directly; the split is for tests only.
+
+On the reference install every owned test runs, as before. To see what a
+later client would do, point `FFXI_DATA_DIR` at a view of the install
+that is not the reference one. On Linux,
+
+```sh
+cargo run -p owned-tests --example appended_npc_view -- "/path/to/FINAL FANTASY XI" VIEW
+FFXI_DATA_DIR=VIEW cargo test -p formats
+```
+
+makes one in the new folder VIEW (every file linked, Norg's entity-name
+table a copy with one row appended, as a patch adding an NPC would) and
+runs a crate's tests against it: the reference tests skip and the
+contract tests run. Delete VIEW afterwards.
+
+### After updating the reference install
+
+When the reference install itself is updated to a later client, the
+committed expectations measured on it (landscape and rig fingerprints,
+table revisions, actor ids, talk-line numbers) may change. Run the
+`rekey` tool ([TOOLS.md](TOOLS.md)) against it into a new folder, review
+its report and proposed changes, apply the ones you accept (each changed
+identity needs a save upgrade path; see CLAUDE.md, Identities), then run
+the owned tests with `FFXI_DATA_DIR` set: once the rules' table revisions
+match the updated install, it is the reference install again and the
+reference tests run against it.
 
 ## Trying a change without building the whole game
 
@@ -140,6 +204,7 @@ Notes:
 | `world-host` | The embedded single-player host: sessions, entry, saves |
 | `viewer` | The binary: front end, play, the check and verify modes |
 | `launcher` | The launcher app (egui): play, check, build, switch builds, back up saves ([LAUNCHER.md](LAUNCHER.md)) |
+| `owned-tests` | Test support: the contract and reference owned-data test helpers and the reference-install check |
 
 The viewer only presents: it sends intents to the host, and the host owns
 every rule, the world state and the saves. The host ticks at a fixed 60 Hz.

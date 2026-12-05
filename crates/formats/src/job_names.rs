@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn owned_dictionary_and_weapon_masks_when_available() {
         use std::io::{Read, Seek, SeekFrom};
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = std::path::PathBuf::from(root);

@@ -108,7 +108,7 @@ fn apparatus_visual_binding_accepts_only_identical_corner_stream_after_merge() {
 
 #[test]
 fn owned_apparatus_surfaces_preserve_actual_materials_joins_and_baseline() {
-    let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+    let Some(root) = owned_tests::reference() else {
         return;
     };
     let root = Path::new(&root).canonicalize().unwrap();

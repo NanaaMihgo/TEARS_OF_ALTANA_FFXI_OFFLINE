@@ -8,3 +8,6 @@ description = "Clean-room readers for Square Enix FFXI client data formats (.dat
 [dependencies]
 thiserror.workspace = true
 log.workspace = true
+
+[dev-dependencies]
+owned-tests.workspace = true

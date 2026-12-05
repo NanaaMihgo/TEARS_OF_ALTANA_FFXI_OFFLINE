@@ -188,7 +188,7 @@ mod tests {
             source_path(NATION_TRACK),
             "sound/win/music/data/music120.bgw"
         );
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let sources = TRACKS

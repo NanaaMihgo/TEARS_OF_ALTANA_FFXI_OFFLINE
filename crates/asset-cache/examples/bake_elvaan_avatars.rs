@@ -325,7 +325,7 @@ mod tests {
     }
     #[test]
     fn elvaan_baker_owned_canonical_roundtrip_parity() {
-        let Ok(root) = std::env::var("FFXI_DATA_DIR") else {
+        let Ok(root) = owned_tests::reference_var() else {
             return;
         };
         for (candidate, appearance) in [

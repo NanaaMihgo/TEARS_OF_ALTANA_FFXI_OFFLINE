@@ -376,7 +376,7 @@ mod tests {
     /// present a steady look (the crystal's standing body is launched once).
     #[test]
     fn owned_site_models_bake_and_present() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let (cache, _) = bake(Path::new(&root)).unwrap();

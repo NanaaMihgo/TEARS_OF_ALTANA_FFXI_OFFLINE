@@ -714,7 +714,7 @@ mod tests {
 
     #[test]
     fn owned_southern_san_doria_keeps_its_night_lamps() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -751,7 +751,7 @@ mod tests {
     /// from their lit twins, none on top of an owned light.
     #[test]
     fn owned_southern_san_doria_dark_sconces_get_engine_lights() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);
@@ -793,7 +793,7 @@ mod tests {
     /// Silvermines' mine lamps (`ramp02`, which the word rule missed).
     #[test]
     fn owned_reviewed_lamp_table_drops_wall_panels_and_adds_mine_lamps() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let root = Path::new(&root);

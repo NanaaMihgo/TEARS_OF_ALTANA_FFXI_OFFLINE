@@ -387,7 +387,7 @@ mod tests {
     #[test]
     fn owned_holla_camera_sidecar_retains_collision_only_face() {
         let (Some(root), Some(bundle_path)) = (
-            std::env::var_os("FFXI_DATA_DIR"),
+            owned_tests::reference(),
             std::env::var_os("FFXI_CAMERA_HOLLA_BUNDLE"),
         ) else {
             return;

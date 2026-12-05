@@ -419,7 +419,7 @@ mod tests {
 
     #[test]
     fn owned_install_bakes_the_same_face_clips_it_reads() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bank = FaceBank::load(Path::new(&root)).unwrap();
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn owned_races_carry_eye3_and_mou4_on_face_bones_only() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let bank = FaceBank::load(Path::new(&root)).unwrap();

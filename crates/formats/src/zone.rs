@@ -310,7 +310,7 @@ mod tests {
 
     #[test]
     fn real_zone_exposes_observed_sections() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/0.DAT");
@@ -462,7 +462,7 @@ mod tests {
     /// whose normals are unit length with winding agreeing with the normals.
     #[test]
     fn real_zone_sections_decode_as_triangle_meshes() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let path = std::path::Path::new(&root).join("ROM/0/0.DAT");

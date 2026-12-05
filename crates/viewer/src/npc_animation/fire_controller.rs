@@ -187,7 +187,7 @@ mod tests {
     use std::{path::Path, sync::Arc};
     #[test]
     fn owned_yagudo_controller_roundtrip_matches_future_updates() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let rig = Arc::new(

@@ -225,7 +225,7 @@ mod tests {
     /// Owned data (FFXI_DATA_DIR): the install's names are the retail ones.
     #[test]
     fn owned_merit_text_names_every_merit_and_category() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let t = bake(Path::new(&root)).unwrap();

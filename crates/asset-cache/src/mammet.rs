@@ -676,7 +676,7 @@ mod tests {
     }
     #[test]
     fn owned_mammet_companion_meshes_and_clips_roundtrip_and_pose() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let asset = Mammet::load(Path::new(&root), 2305).unwrap();

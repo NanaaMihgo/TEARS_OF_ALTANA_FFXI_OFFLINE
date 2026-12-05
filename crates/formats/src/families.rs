@@ -259,7 +259,7 @@ mod tests {
     /// sampled asset, and the documented large families must hold.
     #[test]
     fn real_install_families_are_stable() {
-        let Some(dir) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(dir) = owned_tests::reference() else {
             eprintln!("SKIPPING: FFXI_DATA_DIR unset");
             return;
         };

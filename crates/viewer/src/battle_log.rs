@@ -1238,7 +1238,7 @@ mod tests {
     /// with the craft's name.
     #[test]
     fn owned_craft_skill_messages_name_the_craft() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::crafting::{Change, Craft};
@@ -1285,7 +1285,7 @@ mod tests {
 
     #[test]
     fn owned_level_messages_name_the_new_level() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
@@ -1317,7 +1317,7 @@ mod tests {
 
     #[test]
     fn owned_skillchain_messages_name_their_chain() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
@@ -1346,7 +1346,7 @@ mod tests {
     /// joined facts write nothing of their own.
     #[test]
     fn owned_melee_results_name_criticals_parries_and_blocks() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::melee_skills::Skill;
@@ -1462,7 +1462,7 @@ mod tests {
     /// the owned wording.
     #[test]
     fn owned_added_effects_spikes_counters_and_monster_spells() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         use world_core::battle::{AddedKind, MonsterSpellEvent as Ev, SpellTarget};

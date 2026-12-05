@@ -558,7 +558,7 @@ mod tests {
     }
     #[test]
     fn owned_weather_checkpoint_cpu_retains_full_rain_and_snow_on_cold_decode() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::reference() else {
             return;
         };
         let cache = crate::weather::bake(std::path::Path::new(&root), &[109, 111]).unwrap();
