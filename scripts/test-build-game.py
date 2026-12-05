@@ -1021,6 +1021,32 @@ class Pending(unittest.TestCase):
                                                    'PENDING area "Jugner Forest" 1\nFAIL x\n'))
         self.assertIn('2 pending (not built yet)', said.getvalue())
 
+    def test_reference_lines_about_a_pending_area_are_not_lost(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ref = Path(tmp.name) / 'content.out'
+        ref.write_text('PASS a 1\n'
+                       'PASS area="Valkurm Dunes" scene=687abf25c0e09539 actors=320\n'
+                       'PASS walking arrival source=0665d6aeb5ff364f destination=687abf25c0e09539\n'
+                       'PASS mission door/handle arrival actor=0x01067002; no quest/items changed\n'
+                       'PASS area="Jugner Forest" scene=e6fb37a00ae36096 actors=2\n')
+        pending = 'PENDING area ordinal=103 name="Valkurm Dunes" scene=687abf25c0e09539: not built yet\n'
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            # The area's own lines, a line naming its scene and one naming an
+            # actor of its zone (0x01067002: zone 0x067 = 103) are pending.
+            self.assertFalse(bg.compare_check(ref, 'PASS a 1\n' + pending))
+            self.assertIn('lost: PASS area="Jugner Forest"', said.getvalue())
+            self.assertNotIn('lost: PASS area="Valkurm Dunes"', said.getvalue())
+            self.assertNotIn('lost: PASS walking', said.getvalue())
+            self.assertNotIn('lost: PASS mission door', said.getvalue())
+            self.assertTrue(bg.compare_check(
+                ref, 'PASS a 1\n' + pending + 'PASS area="Jugner Forest" scene=e6fb37a00ae36096 actors=2\n'))
+        self.assertIn('3 reference PASS lines about pending areas', said.getvalue())
+        # Without a PENDING area line nothing is excused.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(bg.compare_check(
+                ref, 'PASS a 1\nPASS area="Jugner Forest" scene=e6fb37a00ae36096 actors=2\n'))
+
     @unittest.skipIf(os.name == 'nt', 'the fake play.sh needs a POSIX shell')
     def test_run_checks_passes_with_pending_lines(self):
         tmp = tempfile.TemporaryDirectory()

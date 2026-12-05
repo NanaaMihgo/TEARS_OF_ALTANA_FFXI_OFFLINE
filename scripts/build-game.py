@@ -749,6 +749,26 @@ def _shape(line):
     return re.sub(r'\d+(\.\d+)?', '#', line)
 
 
+_PENDING_AREA = re.compile(r'^PENDING area ordinal=(\d+) name=("[^"]*") scene=([0-9a-f]{16}): ')
+
+
+def _pending_areas(lines):
+    """What names an area a check reports not built yet (its `PENDING area`
+    line): `area="Name"`, its scene, or one of its actors (an owned entity id,
+    0x01ZZZnnn, names its zone ZZZ)."""
+    keys = set()
+    for m in map(_PENDING_AREA.match, lines):
+        if m:
+            ordinal, name, scene = m.groups()
+            keys |= {f'area={name}', scene, f'actor=0x01{int(ordinal):03x}'}
+    return keys
+
+
+def _names_pending(line, keys):
+    """Whether a verdict line names a pending area."""
+    return any(k in line for k in keys)
+
+
 def compare_check(ref, text):
     """The verdict lines against the reference's. Fails when a reference PASS
     line has no PASS or PENDING line of the same shape here (its numbers may
@@ -762,13 +782,20 @@ def compare_check(ref, text):
     # A reference PASS whose subject is pending here is not lost (same shape
     # after the verdict word).
     our_pass = {_subject(l) for l in ours if _verdict(l) in ('PASS', 'PENDING')}
+    # The engine prints one `PENDING area ordinal=N name="Name" scene=<hex>:`
+    # line per area not built yet; a reference PASS line about such an area
+    # is pending here too, not lost.
+    areas = _pending_areas(ours)
     lost = [l for l in theirs if _verdict(l) == 'PASS' and _subject(l) not in our_pass]
+    of_pending = [l for l in lost if _names_pending(l, areas)]
+    lost = [l for l in lost if l not in of_pending]
     changed = [l for l in theirs if l not in our_set and l not in lost]
     new = [l for l in ours if l not in set(theirs)]
     pending = sum(1 for l in ours if _verdict(l) == 'PENDING')
     print(f'         vs reference: {len(theirs)} lines there, {len(ours)} here; '
           f'{len(lost)} PASS lost, {len(changed)} changed, {len(new)} new or changed here'
-          + (f'; {pending} pending (not built yet)' if pending else ''))
+          + (f'; {pending} pending (not built yet)' if pending else '')
+          + (f'; {len(of_pending)} reference PASS lines about pending areas' if of_pending else ''))
     for line in lost[:40]:
         print(f'         lost: {line[:200]}')
     if len(lost) > 40:

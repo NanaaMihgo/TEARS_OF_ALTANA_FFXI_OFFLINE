@@ -162,7 +162,13 @@ pub fn check(
         areas.push(area);
     }
     for area in pending.areas() {
-        // The PASS line a full build prints for the area, its count unknown.
+        // The area itself (the builder's reference comparison counts the
+        // reference lines naming it, its scene or its actors as pending),
+        // then the PASS line a full build prints for it, its count unknown.
+        println!(
+            "PENDING area ordinal={} name={:?} scene={:016x}: not built yet",
+            area.ordinal, area.name, area.scene
+        );
         println!(
             "PENDING metadata area={:?} scene={:016x} actors=0 source_reads=false",
             area.name, area.scene
