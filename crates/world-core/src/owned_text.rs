@@ -20,6 +20,9 @@ pub struct Line {
     pub zone: u16,
     pub message: u32,
     pub values: u8,
+    /// One of the message's choice options (counted from 0) in place of
+    /// the message itself: a menu row's own text.
+    pub option: Option<u8>,
 }
 
 impl Line {
@@ -28,6 +31,15 @@ impl Line {
             zone,
             message,
             values,
+            option: None,
+        }
+    }
+    /// Choice option `i` of the line's message (its shape is the
+    /// message's).
+    pub const fn option(self, i: u8) -> Self {
+        Self {
+            option: Some(i),
+            ..self
         }
     }
     /// The same line of another zone (the Abyssea areas number their
@@ -108,13 +120,21 @@ pub fn text(l: Line, fill: &Fill) -> String {
     line(l, fill).unwrap_or_default()
 }
 
-/// A resolver for tests: shows a line as its number and fill
-/// (`[zone:message n0,n1,.. player names]`, the numbers up to the last
-/// one set), never any text.
-#[cfg(test)]
+/// [`line`]s joined with a space, the hidden ones left out.
+pub fn joined(lines: &[Line], fill: &Fill) -> String {
+    lines
+        .iter()
+        .filter_map(|l| line(*l, fill))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A resolver for tests (here and in the crates that test the host): shows
+/// a line as its number and fill (`[zone:message n0,n1,.. player names]`,
+/// the numbers up to the last one set; `[zone:message#option ..]` for a
+/// choice option), never any text.
 pub struct Numbered;
 
-#[cfg(test)]
 impl Resolver for Numbered {
     fn line(&self, line: Line, fill: &Fill) -> Option<String> {
         let used = fill
@@ -124,9 +144,10 @@ impl Resolver for Numbered {
             .map_or(0, |i| i + 1);
         let numbers: Vec<String> = fill.numbers[..used].iter().map(i32::to_string).collect();
         Some(format!(
-            "[{}:{}{}{}{}]",
+            "[{}:{}{}{}{}{}]",
             line.zone,
             line.message,
+            line.option.map_or_else(String::new, |i| format!("#{i}")),
             if numbers.is_empty() {
                 String::new()
             } else {
@@ -146,7 +167,6 @@ impl Resolver for Numbered {
 }
 
 /// Install [`Numbered`] (tests that look at owned lines).
-#[cfg(test)]
 pub fn numbered() {
     install(Arc::new(Numbered));
 }
@@ -163,5 +183,13 @@ mod tests {
         assert_eq!(line(l, &fill).as_deref(), Some("[15:7 3,1 Pat x]"));
         assert_eq!(l.at(45).zone, 45);
         assert_eq!(Fill::numbers(&[1]).with_slot(8, 5).numbers[8], 5);
+        assert_eq!(
+            line(l.option(1), &Fill::default()).as_deref(),
+            Some("[15:7#1]")
+        );
+        assert_eq!(
+            joined(&[l, Line::new(15, 8, 0)], &Fill::default()),
+            "[15:7] [15:8]"
+        );
     }
 }

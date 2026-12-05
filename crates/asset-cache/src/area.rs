@@ -3584,33 +3584,4 @@ mod warp_network_owned_tests {
             assert_eq!(rows[0].name_bytes, name.as_bytes(), "{id:#010x}");
         }
     }
-
-    /// The menu text is the owned event text (or one of its options).
-    #[test]
-    fn warp_menu_text_is_owned_event_text() {
-        let Some((root, tables)) = owned() else {
-            return;
-        };
-        use formats::event::text;
-        for (zone, message, expected) in wn::text::OWNED {
-            let slot = formats::event::message_file_id_english(zone) as usize;
-            let bytes = read(&root, &tables, slot);
-            let file = text::MessageFile::parse(&bytes).unwrap();
-            let page = text::format(
-                &text::tokens(file.get(message).unwrap()).unwrap(),
-                &text::Context::default(),
-            );
-            let joined = page
-                .pages
-                .iter()
-                .map(|p| p.0.trim_end_matches('\n'))
-                .collect::<Vec<_>>()
-                .join("\n");
-            assert!(
-                joined == expected || page.options.iter().any(|o| o == expected),
-                "{zone}/{message}: {joined:?} {:?}",
-                page.options
-            );
-        }
-    }
 }

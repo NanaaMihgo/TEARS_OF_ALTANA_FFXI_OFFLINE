@@ -15,8 +15,8 @@
 //!
 //! Behaviour (the owned client's menus, the owned event text, and
 //! LandSandBoat's scripts as a behaviour reference; no code copied):
-//! - Touching a Home Point registers it ("You have registered a new home
-//!   point!"); its menu sets the home point and warps to any registered Home
+//! - Touching a Home Point registers it (its owned line, [`lines`]); its
+//!   menu sets the home point and warps to any registered Home
 //!   Point. A warp between Home Points of one nonzero group (a nation's
 //!   cities, Jeuno, Aht Urhgan...) is free; any other costs 500 gil times the
 //!   destination's fee multiplier (1 in towns, 2 in the field).
@@ -75,61 +75,67 @@ pub const GUIDE_FEE: u32 = 1_000;
 /// with half a metre of slack, as `teleport::REACH`).
 pub const REACH: f32 = 3.;
 
-/// The owned event text the menus show (Southern San d'Oria's English event
-/// messages, zone 230, for the Home Point; Northern San d'Oria's, zone 231,
-/// for the Survival Guide; checked against the owned file by
-/// `asset_cache::area`'s owned test).
-pub mod text {
-    /// (zone, message, text) rows the owned test checks: the message's
-    /// text, or one of its choice options.
-    pub const OWNED: [(u32, usize, &str); 19] = [
-        (230, 22, SET_INFO),
-        (230, 23, SET_PROMPT),
-        (230, 24, SET_DONE),
-        (230, 26, HP_TRAVEL),
-        (230, 26, HP_SET),
-        (230, 27, HP_REGISTERED),
-        (230, 28, HP_INFO),
-        (230, 29, HP_WHERE),
-        (230, 31, HP_NONE),
-        (231, 18415, GUIDE_REGISTERED),
-        (231, 18416, GUIDE_INFO),
-        (231, 18421, GUIDE_NONE),
-        (231, 18422, GUIDE_WHERE),
-        (231, 18425, GUIDE_GO),
-        (231, 12999, OUTPOST_WELCOME),
-        (231, 13002, OUTPOST_INFO),
-        (231, 13004, OUTPOST_LEVEL),
-        (231, 13008, OUTPOST_JOURNEY),
-        (231, 13009, OUTPOST_NONE),
+/// The owned lines the menus show, by number (`crate::owned_text`): the
+/// install gives their text at run time. Every zone with a Home Point,
+/// Survival Guide or outpost teleporter holds the same lines under its own
+/// numbers, so one zone's message file gives each network's: Southern San
+/// d'Oria's (zone 230) the Home Point's, Northern San d'Oria's (231) the
+/// Survival Guide's and the outpost teleporter's, Batallia Downs' (105) the
+/// Cavernous Maws'. A line the install does not give is left out.
+pub mod lines {
+    use crate::owned_text::Line;
+    pub const HOME_POINTS: u16 = 230;
+    pub const GUIDES: u16 = 231;
+    pub const OUTPOSTS: u16 = 231;
+    pub const MAWS: u16 = 105;
+    /// Setting a home point (its two lines).
+    pub const SET_INFO: Line = Line::new(HOME_POINTS, 22, 0);
+    pub const SET_DONE: Line = Line::new(HOME_POINTS, 24, 0);
+    /// The Home Point's question's rows: travel, set.
+    pub const HP_TRAVEL: Line = Line::new(HOME_POINTS, 26, 0).option(0);
+    pub const HP_SET: Line = Line::new(HOME_POINTS, 26, 0).option(1);
+    pub const HP_REGISTERED: Line = Line::new(HOME_POINTS, 27, 0);
+    pub const HP_INFO: Line = Line::new(HOME_POINTS, 28, 0);
+    pub const HP_NONE: Line = Line::new(HOME_POINTS, 31, 0);
+    pub const GUIDE_REGISTERED: Line = Line::new(GUIDES, 18415, 0);
+    pub const GUIDE_INFO: Line = Line::new(GUIDES, 18416, 0);
+    pub const GUIDE_NONE: Line = Line::new(GUIDES, 18421, 0);
+    /// The guide's question (its list of places left out).
+    pub const GUIDE_WHERE: Line = Line::new(GUIDES, 18422, 0);
+    pub const OUTPOST_WELCOME: Line = Line::new(OUTPOSTS, 12999, 0);
+    pub const OUTPOST_INFO: Line = Line::new(OUTPOSTS, 13002, 0);
+    pub const OUTPOST_LEVEL: Line = Line::new(OUTPOSTS, 13004, 0);
+    pub const OUTPOST_JOURNEY: Line = Line::new(OUTPOSTS, 13008, 0);
+    pub const OUTPOST_NONE: Line = Line::new(OUTPOSTS, 13009, 0);
+    /// re797: the maws' lines (the first messages of the maw's events).
+    pub const MAW_BREATH: Line = Line::new(MAWS, 7331, 0);
+    pub const MAW_DRAW: Line = Line::new(MAWS, 7332, 0);
+    /// Every line above (the reference test's list).
+    pub const ALL: [Line; 18] = [
+        SET_INFO,
+        SET_DONE,
+        HP_TRAVEL,
+        HP_SET,
+        HP_REGISTERED,
+        HP_INFO,
+        HP_NONE,
+        GUIDE_REGISTERED,
+        GUIDE_INFO,
+        GUIDE_NONE,
+        GUIDE_WHERE,
+        OUTPOST_WELCOME,
+        OUTPOST_INFO,
+        OUTPOST_LEVEL,
+        OUTPOST_JOURNEY,
+        OUTPOST_NONE,
+        MAW_BREATH,
+        MAW_DRAW,
     ];
-    pub const SET_INFO: &str = "You can set this as your current home point.\nOnce you set a home point, you will return there whenever you are incapacitated.";
-    pub const SET_PROMPT: &str = "Set this as current home point?";
-    pub const SET_DONE: &str = "Home point set!";
-    pub const HP_REGISTERED: &str = "You have registered a new home point!\nYou are now able to teleport here from any other home point.";
-    pub const HP_INFO: &str =
-        "You may teleport from here to any other home point you have registered.";
-    pub const HP_WHERE: &str = "Teleport where?";
-    pub const HP_NONE: &str =
-        "You have not yet registered any other home points, and thus are unable to teleport.";
-    pub const GUIDE_REGISTERED: &str = "It appears that you have arrived at a new survival guide provided by the Adventurers' Mutual Aid Network. Common sense dictates that you should now be able to teleport here from similar tomes throughout the world.";
-    pub const GUIDE_INFO: &str = "Before you lies a survival guide penned by the Adventurers' Mutual Aid Network. It touches on such topics as teleportation and battle records.";
-    pub const GUIDE_NONE: &str = "No other survival guide locations have been recorded. Visiting another one would certainly alleviate this issue.";
-    pub const GUIDE_WHERE: &str = "Where will you travel?";
-    pub const OUTPOST_INFO: &str =
-        "We are now authorized to teleport you to any outpost you have previously visited on a supplies quest.";
-    pub const HP_TRAVEL: &str = "Travel to another home point.";
-    pub const HP_SET: &str = "Set this as your home point.";
-    pub const GUIDE_GO: &str = "Up and away!";
-    pub const OUTPOST_WELCOME: &str = "Welcome to the Regional Teleportation Service!";
-    pub const OUTPOST_LEVEL: &str = "Also, depending on your level, there may be some areas I am not authorized to teleport you to.";
-    pub const OUTPOST_JOURNEY: &str = "Have a wonderful journey!";
-    pub const OUTPOST_NONE: &str =
-        "Unfortunately, at this time there is nowhere I can teleport you. Please come again.";
-    /// re797: the maws' owned lines (Batallia Downs' message 7332 and
-    /// Batallia Downs [S]'s 7050, the first messages of their maw events).
-    pub const MAW_DRAW: &str = "An unseen force is drawing you towards the maw.";
-    pub const MAW_BREATH: &str = "You can feel the warm, moist breath of the maw on your skin.";
+}
+
+/// An owned line of the networks as shown ("" when hidden).
+pub fn say(line: crate::owned_text::Line) -> String {
+    crate::owned_text::text(line, &crate::owned_text::Fill::default())
 }
 
 /// The three networks.
@@ -1577,10 +1583,13 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
     let title;
     if let Role::HomePoint(_) = site.role {
         title = format!("{} | {}", zone_label(site.at.zone), site.name);
-        lines.push(text::SET_INFO.replace('\n', " "));
+        lines.push(say(lines::SET_INFO));
         entries.push(Entry {
             choice: Choice::SetHome,
-            label: text::HP_SET.into(),
+            label: Some(say(lines::HP_SET))
+                .filter(|l| !l.is_empty())
+                // ENGINE: the row's label when the install gives none.
+                .unwrap_or_else(|| "Set home point".into()),
             fee: 0,
             blocker: blocker(site, Choice::SetHome, ctx),
         });
@@ -1623,27 +1632,25 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
         .iter()
         .filter(|e| matches!(e.choice, Choice::Go(_)))
         .count();
-    lines.push(
-        match (network, warps) {
-            (Network::HomePoint, 0) => text::HP_NONE,
-            (Network::HomePoint, _) => text::HP_INFO,
-            (Network::SurvivalGuide, 0) => text::GUIDE_NONE,
-            (Network::SurvivalGuide, _) => text::GUIDE_INFO,
-            (Network::Outpost, 0) => text::OUTPOST_NONE,
-            (Network::Outpost, _) => text::OUTPOST_INFO,
-            (Network::Maw, 0) => text::MAW_BREATH,
-            (Network::Maw, _) => text::MAW_DRAW,
-            (Network::Abyssea, _) => text::MAW_DRAW,
-            (Network::Waypoint, _) => crate::soa::text::WAYPOINT,
-            (Network::Dynamis, _) => crate::dynamis::text::THRESHOLD,
-            (Network::Limbus, _) => crate::limbus::passages()
-                .iter()
-                .find(|p| p.id == site.id)
-                .map_or("", |p| p.page()),
-            (Network::Level99, _) | (Network::Assault, _) => "",
-        }
-        .replace('\n', " "),
-    );
+    lines.push(match (network, warps) {
+        (Network::HomePoint, 0) => say(lines::HP_NONE),
+        (Network::HomePoint, _) => say(lines::HP_INFO),
+        (Network::SurvivalGuide, 0) => say(lines::GUIDE_NONE),
+        (Network::SurvivalGuide, _) => say(lines::GUIDE_INFO),
+        (Network::Outpost, 0) => say(lines::OUTPOST_NONE),
+        (Network::Outpost, _) => say(lines::OUTPOST_INFO),
+        (Network::Maw, 0) => say(lines::MAW_BREATH),
+        (Network::Maw, _) => say(lines::MAW_DRAW),
+        (Network::Abyssea, _) => crate::abyssea::maw_draw(site.at.zone),
+        (Network::Waypoint, _) => crate::soa::text::WAYPOINT.into(),
+        (Network::Dynamis, _) => crate::dynamis::text::THRESHOLD.replace('\n', " "),
+        (Network::Limbus, _) => crate::limbus::passages()
+            .iter()
+            .find(|p| p.id == site.id)
+            .map_or("", |p| p.page())
+            .replace('\n', " "),
+        (Network::Level99, _) | (Network::Assault, _) => String::new(),
+    });
     if !matches!(
         network,
         Network::Maw
@@ -1654,19 +1661,22 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
             | Network::Level99
             | Network::Assault
     ) {
-        lines.push(format!(
-            "{} | {} gil on hand",
-            match network {
-                Network::HomePoint => text::HP_TRAVEL,
-                Network::SurvivalGuide => text::GUIDE_WHERE,
-                _ => text::OUTPOST_LEVEL,
-            },
-            ctx.gil
-        ));
+        let ask = say(match network {
+            Network::HomePoint => lines::HP_TRAVEL,
+            Network::SurvivalGuide => lines::GUIDE_WHERE,
+            _ => lines::OUTPOST_LEVEL,
+        });
+        lines.push(if ask.is_empty() {
+            format!("{} gil on hand", ctx.gil)
+        } else {
+            format!("{ask} | {} gil on hand", ctx.gil)
+        });
     }
     if network == Network::Outpost {
-        lines.insert(0, text::OUTPOST_WELCOME.into());
+        lines.insert(0, say(lines::OUTPOST_WELCOME));
     }
+    // A line the install does not give is left out.
+    lines.retain(|l| !l.is_empty());
     Menu {
         site: site.id,
         title,
@@ -1713,18 +1723,18 @@ pub fn registers(site: &Site) -> Option<Key> {
 /// registered).
 pub fn pages(site: &Site, new: bool) -> Vec<String> {
     vec![match site.role {
-        Role::HomePoint(_) if new => text::HP_REGISTERED.replace('\n', " "),
-        Role::HomePoint(_) => text::SET_INFO.replace('\n', " "),
-        Role::SurvivalGuide(_) if new => text::GUIDE_REGISTERED.into(),
-        Role::SurvivalGuide(_) => text::GUIDE_INFO.into(),
+        Role::HomePoint(_) if new => say(lines::HP_REGISTERED),
+        Role::HomePoint(_) => say(lines::SET_INFO),
+        Role::SurvivalGuide(_) if new => say(lines::GUIDE_REGISTERED),
+        Role::SurvivalGuide(_) => say(lines::GUIDE_INFO),
         Role::Overseer(..) if new => {
             "Outpost registered. Your nation's outpost teleporter can now send you here.".into()
         }
         Role::Overseer(..) => {
             "This outpost is registered with your nation's outpost teleporter.".into()
         }
-        Role::Teleporter(_) => text::OUTPOST_INFO.into(),
-        Role::Maw(_) => text::MAW_BREATH.into(),
+        Role::Teleporter(_) => say(lines::OUTPOST_INFO),
+        Role::Maw(_) => say(lines::MAW_BREATH),
         // re803: the authority sets these pages when they are examined.
         Role::AbysseaMaw(_) => crate::abyssea::maw_draw(site.at.zone),
         Role::Conflux(_) => crate::abyssea::say(
@@ -1875,6 +1885,7 @@ mod tests {
 
     #[test]
     fn menu_lists_registered_warps_with_blockers() {
+        crate::owned_text::numbered();
         let site = site_for(230, 0x010e_6087).unwrap();
         let mut book = Book::default();
         let open = |_: u16| None;
@@ -1889,7 +1900,7 @@ mod tests {
         let m = menu(site, &ctx(book, 0));
         assert_eq!(m.entries.len(), 1);
         assert_eq!(m.entries[0].choice, Choice::SetHome);
-        assert!(m.lines.iter().any(|l| l == text::HP_NONE));
+        assert!(m.lines.iter().any(|l| *l == say(lines::HP_NONE)));
         for index in [0, 3, 9] {
             book.register(Key {
                 network: Network::HomePoint,

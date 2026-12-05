@@ -91,6 +91,7 @@ fn north() -> Authority {
 
 #[test]
 fn home_points_register_set_home_warp_save_and_return_after_defeat() {
+    world_core::owned_text::numbered();
     let root = std::env::temp_dir().join(format!(
         "ffxi-warp-network-{}-{}",
         std::process::id(),
@@ -133,7 +134,7 @@ fn home_points_register_set_home_warp_save_and_return_after_defeat() {
     }));
     let menu = host.state().warp_menu().unwrap();
     assert_eq!(menu.entries[0].choice, Choice::SetHome);
-    assert!(menu.lines.iter().any(|l| l == wn::text::HP_NONE));
+    assert!(menu.lines.iter().any(|l| *l == wn::say(wn::lines::HP_NONE)));
     // A warp to an unregistered Home Point is refused.
     let north_key = Key {
         network: Network::HomePoint,

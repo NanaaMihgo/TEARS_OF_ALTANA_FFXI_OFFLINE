@@ -13,7 +13,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **World.** 235 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,
-  Survival Guides, outpost warps and, in Adoulin, Waypoints. The
+  Survival Guides, outpost warps and, in Adoulin, Waypoints; their
+  menus' lines (and the Cavernous Maws') are the install's own, read by
+  number from the events cache (`FFXI_EVENTS`), and left out when that
+  cache lacks them or the line of that number has another shape (one
+  `compat` line each). The
   Shadowreign [S] areas stay locked until Wings of the Goddess mission 1
   at a Cavernous Maw, as in the original.
 - **Population.** Field monsters at LandSandBoat's spawn points with their

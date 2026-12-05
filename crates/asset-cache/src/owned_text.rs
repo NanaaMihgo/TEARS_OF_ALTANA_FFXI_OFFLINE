@@ -3,7 +3,7 @@
 //! install (the event cache's copy, or the install itself).
 //!
 //! A line is the message's pages joined into one line, with any choice list
-//! left out. Its numbers, picks and plurals take the host's fill; its name
+//! left out (or one option of that list, for a line that names one). Its numbers, picks and plurals take the host's fill; its name
 //! segments (key item, item) take the host's names in order; a player-name
 //! code takes the host's player name. A message whose shape is not the one
 //! the host names (another count of values: this install numbers the zone's
@@ -82,7 +82,16 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
     };
     ctx.numbers.copy_from_slice(&fill.numbers[..8]);
     ctx.work_1700[..4].copy_from_slice(&fill.numbers[8..12]);
-    let shown = text::format(&tokens, &ctx)
+    let formatted = text::format(&tokens, &ctx);
+    if let Some(i) = line.option {
+        return formatted
+            .options
+            .get(usize::from(i))
+            .map(|o| o.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|o| !o.is_empty())
+            .ok_or_else(|| "the message has no such choice option".into());
+    }
+    let shown = formatted
         .pages
         .iter()
         .map(|(p, _)| p.replace('\n', " ").trim().to_owned())
@@ -173,7 +182,48 @@ mod tests {
         );
         // Another shape is another line.
         assert!(line(&file, Line::new(1, 0, 2), &fill).is_err());
+        // A choice option is its own line.
+        let file = MessageFile::from_strings(vec![[
+            &b"Go?"[..],
+            &[0x07, 0x0B],
+            b"Yes.",
+            &[0x07],
+            b"No.",
+            &[0x7F, 0x31],
+        ]
+        .concat()]);
+        let q = Line::new(1, 0, 0);
+        assert_eq!(line(&file, q, &fill).unwrap(), "Go?");
+        assert_eq!(line(&file, q.option(1), &fill).unwrap(), "No.");
+        assert!(line(&file, q.option(2), &fill).is_err());
         assert!(line(&file, Line::new(1, 1, 4), &fill).is_err());
+    }
+
+    /// Every line of `all` is on the install at `root`, of the shape it
+    /// names, and fills to a non-empty line with its numbers shown (no
+    /// text is compared).
+    fn check(root: &Path, all: Vec<Line>) {
+        let fill = Fill::numbers(&[7, 7, 7, 7, 7, 7, 7, 7])
+            .with_slot(8, 7)
+            .with_name("N")
+            .with_player("P");
+        let mut files = std::collections::BTreeMap::new();
+        for l in all {
+            let messages = files
+                .entry(l.zone)
+                .or_insert_with(|| zone_messages(root, l.zone));
+            let shown = line(messages, l, &fill)
+                .unwrap_or_else(|e| panic!("{} {}: {e}", l.zone, l.message));
+            assert!(!shown.is_empty());
+            let sevens = shown.matches('7').count();
+            let numbers = text::tokens(messages.get(l.message as usize).unwrap())
+                .unwrap()
+                .iter()
+                .take_while(|t| !matches!(t, Token::ChoiceStart))
+                .filter(|t| matches!(t, Token::Number(_)))
+                .count();
+            assert_eq!(sevens, numbers, "{} {}", l.zone, l.message);
+        }
     }
 
     /// Reference install: every owned line Abyssea and its atma name is there, of the
@@ -233,26 +283,18 @@ mod tests {
                 .iter()
                 .map(|m| ab::maw_draw(m.zone).expect("maw line")),
         );
-        let fill = Fill::numbers(&[7, 7, 7, 7, 7, 7, 7, 7])
-            .with_slot(8, 7)
-            .with_name("N")
-            .with_player("P");
-        let mut files = std::collections::BTreeMap::new();
-        for l in all {
-            let messages = files
-                .entry(l.zone)
-                .or_insert_with(|| zone_messages(root, l.zone));
-            let shown = line(messages, l, &fill)
-                .unwrap_or_else(|e| panic!("{} {}: {e}", l.zone, l.message));
-            assert!(!shown.is_empty());
-            let sevens = shown.matches('7').count();
-            let numbers = text::tokens(messages.get(l.message as usize).unwrap())
-                .unwrap()
-                .iter()
-                .take_while(|t| !matches!(t, Token::ChoiceStart))
-                .filter(|t| matches!(t, Token::Number(_)))
-                .count();
-            assert_eq!(sevens, numbers, "{} {}", l.zone, l.message);
-        }
+        check(root, all);
+    }
+
+    /// Reference install: the warp networks' owned lines.
+    #[test]
+    fn warp_network_lines_resolve_on_the_reference_install() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        check(
+            Path::new(&root),
+            world_core::warp_network::lines::ALL.to_vec(),
+        );
     }
 }

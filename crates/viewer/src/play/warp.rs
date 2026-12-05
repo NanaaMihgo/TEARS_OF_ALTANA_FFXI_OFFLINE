@@ -49,9 +49,11 @@ impl PlayState {
         let notice = Some(if changed {
             self.warp_selected = 0;
             match choice {
-                Choice::SetHome => world_core::warp_network::text::SET_DONE.into(),
+                Choice::SetHome => {
+                    world_core::warp_network::say(world_core::warp_network::lines::SET_DONE)
+                }
                 Choice::Go(key) if key.network == world_core::warp_network::Network::Outpost => {
-                    world_core::warp_network::text::OUTPOST_JOURNEY.into()
+                    world_core::warp_network::say(world_core::warp_network::lines::OUTPOST_JOURNEY)
                 }
                 Choice::Go(_) => format!("Teleporting to {label}."),
                 // re803: the authority's own page names what it did.
@@ -75,7 +77,9 @@ impl PlayState {
         } else {
             self.warp_blocker(choice)
                 .unwrap_or_else(|| "Stop moving, then choose again.".into())
-        });
+        })
+        // An owned line the install does not give: no notice.
+        .filter(|n| !n.is_empty());
         self.set_notice(notice);
         changed
     }

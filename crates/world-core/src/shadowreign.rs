@@ -286,9 +286,16 @@ pub fn page(examined: Examined, m: &Maw) -> String {
         Examined::MissionTwo { .. } => {
             "The maw's breath stirs and a voice calls from within. Mission complete: Back to the Beginning.".into()
         }
-        Examined::Passage { .. } => format!(
-            "An unseen force is drawing you towards the maw. Choose the passage to enter {twin}."
-        ),
+        // The owned maw line, then the engine's (ENGINE text).
+        Examined::Passage { .. } => {
+            let draw = crate::warp_network::say(crate::warp_network::lines::MAW_DRAW);
+            let choose = format!("Choose the passage to enter {twin}.");
+            if draw.is_empty() {
+                choose
+            } else {
+                format!("{draw} {choose}")
+            }
+        }
         Examined::Nothing => NOTHING.into(),
     }
 }
