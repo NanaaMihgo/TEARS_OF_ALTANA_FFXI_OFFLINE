@@ -11481,7 +11481,10 @@ impl Authority {
             } else if r.id == crate::abyssea::JOACHIM {
                 // re803: Joachim answers (`abyssea_actions::examine` sets
                 // his page).
-                vec![crate::abyssea::text::JOACHIM_WAIT.replace("<player>", "adventurer")]
+                vec![crate::abyssea::say(
+                    crate::abyssea::lines::JOACHIM_WAIT,
+                    &crate::owned_text::Fill::default().with_player("adventurer"),
+                )]
             } else {
                 Vec::new()
             };

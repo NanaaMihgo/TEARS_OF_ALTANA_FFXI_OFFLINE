@@ -12024,6 +12024,8 @@ fn main() {
     // re871: event text names areas (the owned area names the warp menus
     // use).
     formats::event::text::set_zone_names(zone_name);
+    // The host's owned lines are read from the install's message files.
+    viewer::event_placement::install_owned_lines();
 
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     if args.iter().any(|a| a == "--help" || a == "-h") {

@@ -66,6 +66,7 @@ pub mod original_ranged;
 pub mod original_states;
 pub mod original_wardrobe;
 pub mod original_weapon;
+pub mod owned_text;
 pub mod pc_geometry;
 pub mod pc_semantics;
 pub mod proof_output;

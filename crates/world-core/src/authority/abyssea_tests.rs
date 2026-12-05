@@ -64,13 +64,15 @@ fn a_won_fight_in_abyssea_pays_cruor_doubled_under_visitant_status() {
     let mut out = area(102, glam::Vec3::ZERO);
     abyssea_actions::kill(out.state.as_mut(), 80);
     assert_eq!(out.state.abyssea.cruor(), 0);
+    // The line is the owned message with the gain and the total.
+    crate::owned_text::numbered();
     assert_eq!(
         ab::Event::Cruor {
             gained: 80,
             total: 240
         }
         .line(),
-        "Obtained 80 cruor. (Total: 240)"
+        "[15:6986 80,240]"
     );
 }
 
@@ -264,8 +266,9 @@ fn the_infusionist_infuses_held_atma_into_lunar_slots_and_the_stats_follow() {
         .find(|v| v.zone == 217 && v.role == ab::Role::Infusionist)
         .unwrap();
     let site = wn::site_for(217, infusionist.id).unwrap();
+    crate::owned_text::numbered();
     let menu = s.abyssea_menu(site).unwrap();
-    assert!(menu.lines.iter().any(|l| l == atma::text::NOT_CLEARED));
+    assert!(menu.lines.iter().any(|l| l == "[217:7438]"));
     assert_eq!(
         menu.entries[0].label,
         format!("Infuse Atma of the Stout Arm | {} cruor", atma::ATMA_PRICE)

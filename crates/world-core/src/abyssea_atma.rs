@@ -17,7 +17,7 @@
 //!   [`ATMA_PRICE`] cruor into a free slot; a character has one slot per
 //!   Lunar Abyssite held (LandSandBoat's `getFreeAtmaSlot`), at most three,
 //!   and the same atma is never infused twice. Without a Lunar Abyssite the
-//!   Infusionist refuses ("You have not been cleared for atma infusion.").
+//!   Infusionist refuses (its owned line, `lines::NOT_CLEARED`).
 //!   Purging all atma is free. Infused atma last for the visit (session
 //!   state, lost when the character leaves Abyssea, LandSandBoat's
 //!   `onEffectTick`).
@@ -70,19 +70,36 @@ pub const ATMA_BASE: u8 = 0x20;
 pub const PURGE: u8 = 0xF0;
 pub const BUY_LUNAR: u8 = 0xF1;
 
-/// Owned texts (the Abyssea areas' event messages: Abyssea - Vunkerl's
-/// 7309, 7435-7438, 7314-7315, 7400 and 7497-7503).
+/// Texts the atma lines show: LandSandBoat's `IDs.lua` quotes (the
+/// key item, the lights, LandSandBoat's `ATMA_INFUSED` and
+/// `ALL_ATMA_PURGED` said to the character).
 pub mod text {
     pub const OBTAINED_KEY_ITEM: &str = "Obtained key item: {name}.";
     pub const INFUSED: &str = "You expend {n} cruor and are now infused with {name}!";
     pub const PURGED_ALL: &str = "You have been purged of all infused atma.";
-    pub const NOT_CLEARED: &str = "You have not been cleared for atma infusion.";
-    pub const ALREADY: &str = "You have already been infused with that atma.";
-    pub const TOO_MANY: &str = "You cannot be infused with more than {n} atma at any given time. Please have an existing atma purged if you wish to replace it with another.";
-    pub const LUNAR: &str = "This ancient abyssite imbues your soul with great strength, allowing you to infuse an additional atma for each piece possessed.";
     pub const LIGHTS_1: &str =
         "Visitant Light Intensity Pearlescent: {0} / Ebon: {1} Golden: {2} / Silvery: {3}";
     pub const LIGHTS_2: &str = "Azure: {0} / Ruby: {1} / Amber: {2}";
+}
+
+/// The owned lines of atma, by number (`crate::owned_text`), read from
+/// Abyssea - Vunkerl's message file (the Scars of Abyssea areas give the
+/// same lines).
+pub mod lines {
+    use crate::owned_text::Line;
+    /// The area whose message file gives them.
+    pub const AREA: u16 = 217;
+    /// What the Lunar Abyssite does.
+    pub const LUNAR: Line = Line::new(AREA, 7400, 0);
+    pub const ALREADY: Line = Line::new(AREA, 7429, 0);
+    /// At most that many atma (the number).
+    pub const TOO_MANY: Line = Line::new(AREA, 7430, 1);
+    pub const NOT_CLEARED: Line = Line::new(AREA, 7438, 0);
+}
+
+/// An owned atma line as shown ("" when hidden).
+pub fn say(line: crate::owned_text::Line) -> String {
+    crate::owned_text::text(line, &Default::default())
 }
 
 /// One atma: its owned key item, LandSandBoat's modifiers and the

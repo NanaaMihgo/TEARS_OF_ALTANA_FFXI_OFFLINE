@@ -223,6 +223,8 @@ pub mod ninja_runtime;
 pub mod ninja_shadows;
 pub mod ninja_supply;
 pub mod other_nations;
+/// Owned message lines the host shows by number (resolved from the install).
+pub mod owned_text;
 pub mod quest_log;
 // Awaheen's Imperial coin exchange.
 pub mod coin_exchange;

@@ -1726,9 +1726,15 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
         Role::Teleporter(_) => text::OUTPOST_INFO.into(),
         Role::Maw(_) => text::MAW_BREATH.into(),
         // re803: the authority sets these pages when they are examined.
-        Role::AbysseaMaw(_) => crate::abyssea::text::MAW_DRAW.into(),
-        Role::Conflux(_) => crate::abyssea::text::CONFLUX_ASK.replace("{n}", "0"),
-        Role::AbysseaService(_) => crate::abyssea::text::NO_VISITANT.into(),
+        Role::AbysseaMaw(_) => crate::abyssea::maw_draw(site.at.zone),
+        Role::Conflux(_) => crate::abyssea::say(
+            crate::abyssea::lines::CONFLUX_ASK,
+            &crate::owned_text::Fill::default(),
+        ),
+        Role::AbysseaService(_) => crate::abyssea::say(
+            crate::abyssea::lines::NO_VISITANT,
+            &crate::owned_text::Fill::default(),
+        ),
         // re816: the authority sets a Waypoint's page when it is examined.
         Role::Waypoint(_) => crate::soa::text::WAYPOINT.into(),
         // re839: the authority sets a desk's pages when it is spoken to.

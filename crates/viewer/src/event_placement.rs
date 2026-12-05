@@ -49,6 +49,42 @@ pub fn shared_events() -> Option<Arc<Events>> {
         .clone()
 }
 
+/// The host's owned lines (`world_core::owned_text`), read from the event
+/// cache's message files the first time a line is asked for. Without the
+/// cache no owned line is shown (one compat line each).
+struct OwnedLines;
+
+impl world_core::owned_text::Resolver for OwnedLines {
+    fn line(
+        &self,
+        line: world_core::owned_text::Line,
+        fill: &world_core::owned_text::Fill,
+    ) -> Option<String> {
+        static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let Some(events) = shared_events() else {
+            if WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                return None;
+            }
+            eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "message",
+                    &format!("{} {}", line.zone, line.message),
+                    formats::client_profile::CompatStatus::Off,
+                    "no event cache (FFXI_EVENTS): owned lines not shown",
+                )
+            );
+            return None;
+        };
+        asset_cache::owned_text::EventsText(events).line(line, fill)
+    }
+}
+
+/// Let the host show its owned lines (`world_core::owned_text`).
+pub fn install_owned_lines() {
+    world_core::owned_text::install(Arc::new(OwnedLines));
+}
+
 /// Trusted development routes (`--play-event`, `--verify-event <zone>
 /// <event>`): the one event no server rule starts that the authority may
 /// still run and place, with its parameters.

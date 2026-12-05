@@ -839,7 +839,14 @@ pub fn render_entries(
                 out.extend(l);
                 skip = folded;
             }
-            None => out.push(fallback(entry)),
+            // A line the install does not give (an owned line hidden) is
+            // left out.
+            None => {
+                let line = fallback(entry);
+                if !line.is_empty() {
+                    out.push(line);
+                }
+            }
         }
     }
     out

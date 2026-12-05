@@ -21,7 +21,38 @@
 use super::*;
 use crate::abyssea as ab;
 use crate::abyssea_atma as atma;
+use crate::owned_text::Fill;
 use crate::warp_network as wn;
+
+/// A conflux's owned question with the cruor balance.
+fn conflux_ask(cruor: u32) -> String {
+    ab::say(
+        ab::lines::CONFLUX_ASK,
+        &Fill::default().with_slot(8, cruor.min(i32::MAX as u32) as i32),
+    )
+}
+
+/// The Conflux Surveyor's owned greeting (it names the stones).
+fn surveyor() -> String {
+    ab::say(
+        ab::lines::SURVEYOR,
+        &Fill::default().with_name(&ab::stones_name(2)),
+    )
+}
+
+/// The Cruor Prospector's owned greeting, then (ENGINE) the cruor
+/// balance.
+fn prospector(cruor: u32) -> String {
+    let greeting = ab::say(ab::lines::PROSPECTOR, &Fill::default());
+    format!("{greeting} (Cruor balance: {cruor})")
+        .trim()
+        .to_owned()
+}
+
+/// The owned "not enough cruor" line.
+fn not_enough_cruor() -> String {
+    ab::say(ab::lines::NOT_ENOUGH_CRUOR, &Fill::default())
+}
 
 impl State {
     fn abyssea_zone(&self) -> Option<u16> {
@@ -40,7 +71,7 @@ impl State {
                     return None;
                 }
                 let key = ab::maw_key(usize::from(i))?;
-                lines.push(ab::text::MAW_DRAW.into());
+                lines.push(ab::maw_draw(zone));
                 entries.push(wn::Entry {
                     choice: wn::Choice::Go(key),
                     label: format!("{} | no fee", wn::destination(key)?.label),
@@ -50,7 +81,7 @@ impl State {
             }
             wn::Role::Conflux(i) => {
                 let c = ab::confluxes().get(usize::from(i))?;
-                lines.push(ab::text::CONFLUX_ASK.replace("{n}", &cruor.to_string()));
+                lines.push(conflux_ask(cruor));
                 if !self.abyssea.activated(zone, c.n) {
                     let choice = wn::Choice::Abyssea(ab::ACTIVATE);
                     entries.push(wn::Entry {
@@ -88,17 +119,17 @@ impl State {
                 }
                 let visit = self.abyssea_visit.filter(|v| v.zone == zone);
                 let visitant = visit.is_some_and(|v| v.visitant);
-                lines.push(ab::text::SURVEYOR.into());
+                lines.push(surveyor());
                 if visitant {
                     lines.push(format!(
                         "Visitant status: {} minutes remaining.",
                         visit.map_or(0, |v| v.seconds() / 60)
                     ));
                 } else if self.abyssea.stored() > 0 {
-                    lines.push(
-                        ab::text::STORED
-                            .replace("{n}", &format!("{} minutes", self.abyssea.stored() / 60)),
-                    );
+                    lines.push(ab::say(
+                        ab::lines::STORED,
+                        &Fill::numbers(&[(self.abyssea.stored() / 60).min(i32::MAX as u32) as i32]),
+                    ));
                     let choice = wn::Choice::Abyssea(ab::TAKE_STORED);
                     entries.push(wn::Entry {
                         choice,
@@ -127,7 +158,10 @@ impl State {
                     });
                 }
                 if self.abyssea.stones() == 0 {
-                    lines.push(ab::text::SEEK_JOACHIM.into());
+                    lines.push(ab::say(
+                        ab::lines::SEEK_JOACHIM,
+                        &Fill::default().with_name(&ab::stones_name(2)),
+                    ));
                 }
                 lines.push(format!("Traverser Stones held: {}", self.abyssea.stones()));
                 // re810: the surveyor shows the visit's lights (LandSandBoat's
@@ -163,12 +197,9 @@ impl State {
         };
         match s.role {
             ab::Role::Prospector => {
-                lines.push(format!(
-                    "Greetings, traveler. I am a resistance officer whose charge is the procurement of cruor. (Cruor balance: {})",
-                    self.abyssea.cruor()
-                ));
+                lines.push(prospector(self.abyssea.cruor()));
                 if atma::LUNAR_ZONES.contains(&zone) && !self.abyssea.first_lunar() {
-                    lines.push(atma::text::LUNAR.into());
+                    lines.push(atma::say(atma::lines::LUNAR));
                     entries.push(row(
                         wn::Choice::Abyssea(atma::BUY_LUNAR),
                         format!("Lunar Abyssite | {} cruor", atma::LUNAR_PRICE),
@@ -178,11 +209,11 @@ impl State {
             ab::Role::Infusionist => {
                 let visit = self.abyssea_visit.filter(|v| v.zone == zone && v.visitant);
                 let Some(visit) = visit else {
-                    lines.push(ab::text::VISITANT_NEEDED.into());
+                    lines.push(ab::say(ab::lines::VISITANT_NEEDED, &Fill::default()));
                     return Some(self.service_page(site, lines, entries));
                 };
                 if self.abyssea.lunar() == 0 {
-                    lines.push(atma::text::NOT_CLEARED.into());
+                    lines.push(atma::say(atma::lines::NOT_CLEARED));
                 }
                 let infused: Vec<_> = visit.atma.iter().filter_map(|a| atma::atma(*a)).collect();
                 lines.push(format!(
@@ -252,11 +283,12 @@ impl State {
                 } else if self.abyssea.first_lunar() {
                     Some("You already have the Lunar Abyssite".into())
                 } else {
-                    (self.abyssea.cruor() < atma::LUNAR_PRICE)
-                        .then(|| ab::text::NOT_ENOUGH_CRUOR.into())
+                    (self.abyssea.cruor() < atma::LUNAR_PRICE).then(not_enough_cruor)
                 }
             }
-            (ab::Role::Infusionist, _) if visit.is_none() => Some(ab::text::NO_VISITANT.into()),
+            (ab::Role::Infusionist, _) if visit.is_none() => {
+                Some(ab::say(ab::lines::NO_VISITANT, &Fill::default()))
+            }
             (ab::Role::Infusionist, atma::PURGE) => visit
                 .filter(|v| v.atma.iter().all(|a| *a == 0))
                 .map(|_| "No atma is infused".into()),
@@ -266,16 +298,18 @@ impl State {
                 if !self.abyssea.has_atma(index) {
                     Some("You do not possess that atma".into())
                 } else if v.atma.contains(&index) {
-                    Some(atma::text::ALREADY.into())
+                    Some(atma::say(atma::lines::ALREADY))
                 } else if self.abyssea.lunar() == 0 {
-                    Some(atma::text::NOT_CLEARED.into())
+                    Some(atma::say(atma::lines::NOT_CLEARED))
                 } else if v.atma.iter().filter(|a| **a != 0).count()
                     >= usize::from(self.abyssea.lunar())
                 {
-                    Some(atma::text::TOO_MANY.replace("{n}", &self.abyssea.lunar().to_string()))
+                    Some(crate::owned_text::text(
+                        atma::lines::TOO_MANY,
+                        &Fill::numbers(&[i32::from(self.abyssea.lunar())]),
+                    ))
                 } else {
-                    (self.abyssea.cruor() < atma::ATMA_PRICE)
-                        .then(|| ab::text::NOT_ENOUGH_CRUOR.into())
+                    (self.abyssea.cruor() < atma::ATMA_PRICE).then(not_enough_cruor)
                 }
             }
             _ => Some("Unknown choice".into()),
@@ -323,7 +357,7 @@ impl State {
                 if self.abyssea.activated(zone, c.n) {
                     return Some("This conflux is already activated".into());
                 }
-                (self.abyssea.cruor() < c.cost()).then(|| ab::text::NOT_ENOUGH_CRUOR.into())
+                (self.abyssea.cruor() < c.cost()).then(not_enough_cruor)
             }
             (wn::Role::Conflux(i), wn::Choice::Go(key)) => {
                 let c = ab::confluxes().get(usize::from(i))?;
@@ -339,7 +373,7 @@ impl State {
                 {
                     return Some("Not yet activated".into());
                 }
-                (self.abyssea.cruor() < d.cost()).then(|| ab::text::NOT_ENOUGH_CRUOR.into())
+                (self.abyssea.cruor() < d.cost()).then(not_enough_cruor)
             }
             (wn::Role::AbysseaService(i), wn::Choice::Abyssea(action))
                 if ab::services()
@@ -373,7 +407,7 @@ impl State {
                                 .abyssea_visit
                                 .is_some_and(|v| v.seconds() >= ab::VISITANT_CAP)
                         {
-                            Some("You could not extend your visitant status.".into())
+                            Some(ab::say(ab::lines::NOT_EXTENDED, &Fill::default()))
                         } else {
                             None
                         }
@@ -412,7 +446,7 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
                     ab::Side::Entrance => [0, 1, 0, 0, 0, 0, 0, 0],
                     ab::Side::Exit => [0; 8],
                 };
-                (ab::text::MAW_DRAW.into(), Some((m.event, params)))
+                (ab::maw_draw(zone), Some((m.event, params)))
             }
         }
         wn::Role::Conflux(i) => {
@@ -420,7 +454,7 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
                 return true;
             };
             (
-                ab::text::CONFLUX_ASK.replace("{n}", &state.abyssea.cruor().to_string()),
+                conflux_ask(state.abyssea.cruor()),
                 Some((c.event, conflux_params(state, c))),
             )
         }
@@ -432,12 +466,14 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
             let visitant = visit.is_some_and(|v| v.visitant);
             match s.role {
                 ab::Role::Surveyor => (
-                    ab::text::SURVEYOR.into(),
+                    surveyor(),
                     Some((
                         s.event,
                         [
                             if visitant { 3 } else { 0 },
-                            visit.filter(|v| v.visitant).map_or(0, |v| v.seconds() as i32),
+                            visit
+                                .filter(|v| v.visitant)
+                                .map_or(0, |v| v.seconds() as i32),
                             if visitant {
                                 0
                             } else {
@@ -453,25 +489,18 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
                 ),
                 // Not served: the other wares (see `abyssea`'s notes); re810:
                 // the first Lunar Abyssite (`State::atma_menu`).
-                ab::Role::Prospector => (
-                    format!(
-                        "Greetings, traveler. I am a resistance officer whose charge is the procurement of cruor. (Cruor balance: {})",
-                        state.abyssea.cruor()
-                    ),
-                    None,
-                ),
+                ab::Role::Prospector => (prospector(state.abyssea.cruor()), None),
                 ab::Role::Fabricant | ab::Role::Infusionist if !visitant => {
-                    (ab::text::VISITANT_NEEDED.into(), None)
+                    (ab::say(ab::lines::VISITANT_NEEDED, &Fill::default()), None)
                 }
                 // re810: the Infusionist's menu (`State::atma_menu`).
                 ab::Role::Infusionist if state.abyssea.held_atma().next().is_some() => (
-                    "Well met, wayfarer. I am an Atma Infusionist. Those who possess atma may come to me to have atma infused.".into(),
+                    ab::say(ab::lines::INFUSIONIST, &Fill::default().with_name("atma")),
                     None,
                 ),
-                ab::Role::Fabricant | ab::Role::Infusionist => (
-                    "You do not possess any atma.".into(),
-                    None,
-                ),
+                ab::Role::Fabricant | ab::Role::Infusionist => {
+                    ("You do not possess any atma.".into(), None)
+                }
             }
         }
         _ => return false,
@@ -516,9 +545,9 @@ fn joachim(state: &mut State) {
                 state.clock.ticks(),
                 crate::battle::Kind::Abyssea(ab::Event::JourneyBegins),
             );
-            (Some(ab::JOURNEY_EVENT), [0; 8], ab::text::JOACHIM_GREETING)
+            (Some(ab::JOURNEY_EVENT), [0; 8], ab::lines::JOACHIM_GREETING)
         } else if state.abyssea.truth() == ab::TRUTH_ACCEPTED {
-            (Some(ab::TRUTH_WAIT_EVENT), [0; 8], ab::text::JOACHIM_WAIT)
+            (Some(ab::TRUTH_WAIT_EVENT), [0; 8], ab::lines::JOACHIM_WAIT)
         } else if state.abyssea.truth() == ab::TRUTH_ENTERED {
             state.abyssea.truth_done();
             state.battle.push(
@@ -528,17 +557,19 @@ fn joachim(state: &mut State) {
             (
                 Some(ab::TRUTH_EVENT),
                 [0, 0, i32::from(ab::STONE_CAP), 0, 0, 0, 0, 0],
-                ab::text::JOACHIM_WAIT,
+                ab::lines::JOACHIM_WAIT,
             )
         } else {
-            (None, [0; 8], ab::text::JOACHIM_WAIT)
+            (None, [0; 8], ab::lines::JOACHIM_WAIT)
         };
     if let Some(event) = event {
         let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
         state.maw_event = Some((ab::PORT_JEUNO, event, serial, Some(params)));
     }
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == ab::JOACHIM) {
-        npc.pages = vec![page.replace("<player>", "adventurer")];
+        // The player's name as the host knows it at the table (the
+        // character's own name is the presenter's).
+        npc.pages = vec![ab::say(page, &Fill::default().with_player("adventurer"))];
     }
 }
 

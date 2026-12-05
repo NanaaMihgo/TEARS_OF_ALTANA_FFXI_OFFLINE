@@ -309,7 +309,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Ifrit's Cauldron stands for it), and Windurst's first two missions are
   carried out on arriving in East Sarutabaruta, not inside the Horutoto
   Ruins. Abyssea plays the first two quests of its story (A Journey
-  Begins, The Truth Beckons); Dawn of Death is then accepted. The quest
+  Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
+  messages (the visit's time, the surveyor, confluxes, cruor, atma, the
+  maws and Joachim) are the install's own lines, read by number from the
+  events cache (`FFXI_EVENTS`); without that cache, or on a client whose
+  line of that number has another shape, the line is not shown and a
+  `compat` line says so. A visit's last minute of hidden time counts down
+  with the install's exit countdown line, as the eject warning itself has
+  only minutes. The quest
   log carries twenty more of LandSandBoat's Abyssea quests as step lists
   on their original events: Dawn of Death, the nine area quests (A
   Goldstruck Gigas to An Ulcerous Uragnite), The Forbidden Frontier, Scars

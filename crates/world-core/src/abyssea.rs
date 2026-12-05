@@ -152,37 +152,101 @@ pub fn entrance_maw(zone: u16, id: u32) -> bool {
     maw_for(zone, id).is_some_and(|m| m.side == Side::Entrance)
 }
 
-/// Owned message texts (the Abyssea areas' English event messages, the
-/// same numbers in all three: 7323-7335, 6986, 6988, 7550-7556).
-pub mod text {
-    pub const WEAR_OFF_SECOND: &str = "Your visitant status will wear off in {n} second.";
-    pub const WEAR_OFF_SECONDS: &str = "Your visitant status will wear off in {n} seconds.";
-    pub const WORN_OFF: &str = "Your visitant status has worn off.";
-    pub const EJECT_WARNING: &str = "Those without visitant status will be ejected from the area in {n}. To learn about this status, please consult a Conflux Surveyor.";
-    pub const EXITING_NOW: &str = "Exiting now.";
-    pub const NO_VISITANT_WARD: &str =
-        "You do not have visitant status. Returning to the Searing Ward in {n}.";
-    pub const RETURNING_IN: &str = "Returning to the Searing Ward in {n}.";
-    pub const RETURNING_NOW: &str = "Returning to the Searing Ward now.";
-    pub const NO_VISITANT: &str = "You do not have visitant status.";
-    pub const SURVEYOR: &str =
-        "If you wish to journey within Abyssea, bring me Traverser Stones and I will grant you visitant status.";
-    pub const SURVEYOR_ASK: &str = "What would you like to do?";
-    pub const STORED: &str =
-        "I see you have {n} of visitant status remaining from your previous visit.";
-    pub const SET_TO: &str = "You expend {stones}. Your visitant status has been set to {n}.";
-    pub const SEEK_JOACHIM: &str =
-        "To obtain Traverser Stones, you must seek out Joachim. He is currently a resident of your world, Vana'diel.";
-    pub const CONFLUX_ASK: &str = "What will you do? (Cruor balance: {n})";
-    pub const NOT_ENOUGH_CRUOR: &str = "You do not have enough cruor.";
-    pub const USED_CRUOR: &str = "You used {n} cruor.";
-    pub const OBTAINED_CRUOR: &str = "Obtained {n} cruor. (Total: {total})";
-    pub const VISITANT_NEEDED: &str = "You do not have visitant status. Please proceed to the nearest Conflux Surveyor to have it granted.";
-    /// Port Jeuno's owned lines (zone 246, messages 8385 and 8406).
-    pub const JOACHIM_GREETING: &str =
-        "Well, if it isn't <player>. I knew ye'd come seekin' answers sooner or later.";
-    pub const JOACHIM_WAIT: &str = "Well met, <player>. Anythin' I can help ye with?";
-    pub const MAW_DRAW: &str = "An unseen force is drawing you towards the maw.";
+/// The owned lines Abyssea shows, by number (`crate::owned_text`): the
+/// install gives their text at run time. The Abyssea areas number these
+/// messages alike, so the visit's lines are read from one of them
+/// ([`lines::AREA`]); the maws' lines from the maw's own zone
+/// ([`lines::maw_draw`]); Joachim's from Port Jeuno.
+pub mod lines {
+    use crate::owned_text::Line;
+    /// The area whose message file gives the visit's lines (Abyssea -
+    /// Konschtat; La Theine and Tahrongi number them alike).
+    pub const AREA: u16 = 15;
+    /// "will wear off in" one / several seconds or minutes (the number,
+    /// then 0 seconds / 1 minutes).
+    pub const WEAR_OFF_ONE: Line = Line::new(AREA, 7323, 2);
+    pub const WEAR_OFF_MANY: Line = Line::new(AREA, 7324, 2);
+    pub const WORN_OFF: Line = Line::new(AREA, 7325, 0);
+    /// The eject warning in minutes (the number and its plural).
+    pub const EJECT_WARNING: Line = Line::new(AREA, 7328, 2);
+    /// "Exiting in" one / several seconds or minutes (as `WEAR_OFF_*`).
+    pub const EXITING_ONE: Line = Line::new(AREA, 7329, 2);
+    pub const EXITING_MANY: Line = Line::new(AREA, 7330, 2);
+    pub const EXITING_NOW: Line = Line::new(AREA, 7331, 0);
+    /// The searing ward's return in seconds (the number and its plural).
+    pub const NO_VISITANT_WARD: Line = Line::new(AREA, 7333, 2);
+    pub const RETURNING_IN: Line = Line::new(AREA, 7334, 2);
+    pub const RETURNING_NOW: Line = Line::new(AREA, 7335, 0);
+    pub const NO_VISITANT: Line = Line::new(AREA, 7308, 0);
+    /// The Conflux Surveyor's greeting (names the stones).
+    pub const SURVEYOR: Line = Line::new(AREA, 7336, 1);
+    /// Where to get the stones (names them).
+    pub const SEEK_JOACHIM: Line = Line::new(AREA, 7345, 1);
+    /// The stored minutes (the number and its plural).
+    pub const STORED: Line = Line::new(AREA, 7351, 2);
+    /// Stones spent and the visit set: the stones, their name, set (0) or
+    /// extended (1), the minutes and their plural.
+    pub const SET_TO: Line = Line::new(AREA, 7357, 5);
+    pub const VISITANT_NEEDED: Line = Line::new(AREA, 7392, 0);
+    /// The visit is at its cap.
+    pub const NOT_EXTENDED: Line = Line::new(AREA, 7360, 0);
+    /// The Cruor Prospector's greeting.
+    pub const PROSPECTOR: Line = Line::new(AREA, 7361, 0);
+    /// The Atma Infusionist's greeting (names what is infused).
+    pub const INFUSIONIST: Line = Line::new(AREA, 7411, 1);
+    /// Cruor gained and the total.
+    pub const OBTAINED_CRUOR: Line = Line::new(AREA, 6986, 2);
+    /// A conflux's question (the cruor balance in slot 8; its choice list
+    /// is left out).
+    pub const CONFLUX_ASK: Line = Line::new(AREA, 7550, 1);
+    pub const USED_CRUOR: Line = Line::new(AREA, 7555, 1);
+    pub const NOT_ENOUGH_CRUOR: Line = Line::new(AREA, 7556, 0);
+    /// Joachim in Port Jeuno (names the player).
+    pub const JOACHIM_GREETING: Line = Line::new(super::PORT_JEUNO, 8385, 1);
+    pub const JOACHIM_WAIT: Line = Line::new(super::PORT_JEUNO, 8406, 1);
+
+    /// The maw's line of `zone` (the first message of its maw event): the
+    /// entrance zones' and the Abyssea areas' own numbers.
+    pub fn maw_draw(zone: u16) -> Option<Line> {
+        let message = match zone {
+            102 | 108 => 7364,
+            117 => 7336,
+            118 => 7351,
+            103 => 11386,
+            104 => 7806,
+            107 => 7332,
+            112 => 7229,
+            106 => 7367,
+            15 | 45 | 132 => 7763,
+            215 => 7768,
+            216 | 217 => 7868,
+            218 | 254 => 7879,
+            253 => 7817,
+            _ => return None,
+        };
+        Some(Line::new(zone, message, 0))
+    }
+}
+
+/// An owned line of Abyssea as shown ("" when hidden).
+pub fn say(line: crate::owned_text::Line, fill: &crate::owned_text::Fill) -> String {
+    crate::owned_text::text(line, fill)
+}
+
+/// The maw's line of `zone` as shown ("" when hidden).
+pub fn maw_draw(zone: u16) -> String {
+    lines::maw_draw(zone).map_or_else(String::new, |l| say(l, &Default::default()))
+}
+
+/// The engine's name of `n` Traverser Stones (the key item; LandSandBoat's
+/// `TRAVERSER_STONE1`.., the name its Abyssea scripts use), for the owned
+/// lines' name segments.
+pub fn stones_name(n: u8) -> String {
+    if n == 1 {
+        "Traverser Stone".into()
+    } else {
+        "Traverser Stones".into()
+    }
 }
 
 /// Which side of Abyssea a maw stands on.
@@ -630,60 +694,69 @@ pub enum Event {
 }
 
 impl Event {
-    /// The battle log line (owned text with its numbers).
+    /// The battle log line (owned text with its numbers, `lines`; "" when
+    /// the install does not give it).
     pub fn line(self) -> String {
-        let span = |s: u32| {
-            if s >= 120 {
-                format!("{} minutes", s / 60)
-            } else if s >= 60 {
-                "1 minute".into()
-            } else if s == 1 {
-                "1 second".into()
-            } else {
-                format!("{s} seconds")
-            }
+        use crate::owned_text::Fill;
+        // A time in the owned lines' units: the number and 0 for seconds,
+        // 1 for minutes (whole minutes from one minute up).
+        let unit = |s: u32| if s >= 60 { (s / 60, 1) } else { (s, 0) };
+        let count = |n: u32| n.min(i32::MAX as u32) as i32;
+        let timed = |one: crate::owned_text::Line, many, seconds: u32| {
+            let (n, minutes) = unit(seconds);
+            say(
+                if n == 1 { one } else { many },
+                &Fill::numbers(&[count(n), minutes]),
+            )
         };
         match self {
             Self::Warning {
-                seconds: 1,
+                seconds,
                 visitant: true,
-            } => {
-                text::WEAR_OFF_SECOND.replace("{n}", "1")
-            }
-            Self::Warning { seconds, visitant: true } if seconds < 60 => {
-                text::WEAR_OFF_SECONDS.replace("{n}", &seconds.to_string())
-            }
-            Self::Warning { seconds, visitant: true } => format!(
-                "Your visitant status will wear off in {}.",
-                span(seconds)
+            } => timed(lines::WEAR_OFF_ONE, lines::WEAR_OFF_MANY, seconds),
+            Self::Warning {
+                seconds,
+                visitant: false,
+            } if seconds >= 60 => say(
+                lines::EJECT_WARNING,
+                &Fill::numbers(&[count(seconds / 60)]),
             ),
-            Self::Warning { seconds, visitant: false } => {
-                text::EJECT_WARNING.replace("{n}", &span(seconds))
+            Self::Warning {
+                seconds,
+                visitant: false,
+            } => timed(lines::EXITING_ONE, lines::EXITING_MANY, seconds),
+            Self::WornOff => [
+                say(lines::WORN_OFF, &Fill::default()),
+                say(lines::EXITING_NOW, &Fill::default()),
+            ]
+            .into_iter()
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join(" "),
+            Self::Tether {
+                seconds,
+                first: true,
+            } => say(lines::NO_VISITANT_WARD, &Fill::numbers(&[count(seconds)])),
+            Self::Tether {
+                seconds,
+                first: false,
+            } => say(lines::RETURNING_IN, &Fill::numbers(&[count(seconds)])),
+            Self::Returned => say(lines::RETURNING_NOW, &Fill::default()),
+            // ENGINE: time taken back from the stored minutes has no owned
+            // line of its own (the owned one names the stones spent).
+            Self::Granted { stones: 0, minutes } => {
+                format!("Your visitant status has been set to {minutes} minutes.")
             }
-            Self::WornOff => format!("{} {}", text::WORN_OFF, text::EXITING_NOW),
-            Self::Tether { seconds, first: true } => {
-                text::NO_VISITANT_WARD.replace("{n}", &span(seconds))
-            }
-            Self::Tether { seconds, first: false } => {
-                text::RETURNING_IN.replace("{n}", &span(seconds))
-            }
-            Self::Returned => text::RETURNING_NOW.into(),
-            Self::Granted { stones, minutes } => text::SET_TO
-                .replace(
-                    "{stones}",
-                    &if stones == 1 {
-                        "1 Traverser Stone".to_string()
-                    } else if stones == 0 {
-                        "your stored time".to_string()
-                    } else {
-                        format!("{stones} Traverser Stones")
-                    },
-                )
-                .replace("{n}", &format!("{minutes} minutes")),
-            Self::Cruor { gained, total } => text::OBTAINED_CRUOR
-                .replace("{n}", &gained.to_string())
-                .replace("{total}", &total.to_string()),
-            Self::Spent { cruor } => text::USED_CRUOR.replace("{n}", &cruor.to_string()),
+            Self::Granted { stones, minutes } => say(
+                lines::SET_TO,
+                &Fill::numbers(&[count(u32::from(stones)), 0, count(minutes), 0])
+                    .with_name(&stones_name(stones)),
+            ),
+            Self::Cruor { gained, total } => say(
+                lines::OBTAINED_CRUOR,
+                &Fill::numbers(&[count(gained), count(total)]),
+            ),
+            Self::Spent { cruor } => say(lines::USED_CRUOR, &Fill::numbers(&[count(cruor)])),
             Self::JourneyBegins => {
                 "Quest complete: A Journey Begins. Obtained key item: Traverser Stone. Quest accepted: The Truth Beckons.".into()
             }
@@ -1306,6 +1379,53 @@ mod tests {
     }
 
     #[test]
+    fn the_visit_lines_name_their_owned_messages_and_units() {
+        crate::owned_text::numbered();
+        let warn = |seconds, visitant| Event::Warning { seconds, visitant }.line();
+        // One / several, seconds (0) or minutes (1).
+        assert_eq!(warn(1, true), "[15:7323 1]");
+        assert_eq!(warn(30, true), "[15:7324 30]");
+        assert_eq!(warn(60, true), "[15:7323 1,1]");
+        assert_eq!(warn(300, true), "[15:7324 5,1]");
+        // Hidden time: the eject warning in minutes, then the exit's seconds.
+        assert_eq!(warn(240, false), "[15:7328 4]");
+        assert_eq!(warn(1, false), "[15:7329 1]");
+        assert_eq!(warn(10, false), "[15:7330 10]");
+        assert_eq!(
+            Event::Tether {
+                seconds: 10,
+                first: true
+            }
+            .line(),
+            "[15:7333 10]"
+        );
+        assert_eq!(Event::Returned.line(), "[15:7335]");
+        assert_eq!(
+            Event::Granted {
+                stones: 1,
+                minutes: 5
+            }
+            .line(),
+            "[15:7357 1,0,5 Traverser Stone]"
+        );
+        assert_eq!(
+            Event::Granted {
+                stones: 3,
+                minutes: 15
+            }
+            .line(),
+            "[15:7357 3,0,15 Traverser Stones]"
+        );
+        assert_eq!(Event::Spent { cruor: 40 }.line(), "[15:7555 40]");
+        assert_eq!(maw_draw(102), "[102:7364]");
+        assert_eq!(maw_draw(117), "[117:7336]");
+        assert_eq!(maw_draw(45), "[45:7763]");
+        assert_eq!(maw_draw(230), "");
+        // Every maw's zone has its line.
+        assert!(maws().iter().all(|m| lines::maw_draw(m.zone).is_some()));
+    }
+
+    #[test]
     fn the_visit_warns_tethers_and_runs_out() {
         let ward = *ward(132).unwrap();
         let inside = ward.tether.position;
@@ -1355,9 +1475,8 @@ mod tests {
                 Some(Event::Tether { .. } | Event::Returned)
             ));
         }
-        assert!(Event::WornOff
-            .line()
-            .starts_with("Your visitant status has worn off."));
+        crate::owned_text::numbered();
+        assert_eq!(Event::WornOff.line(), "[15:7325] [15:7331]");
     }
 
     #[test]
