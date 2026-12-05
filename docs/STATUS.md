@@ -1690,9 +1690,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     when the chest drawn for the run is opened, or, for a mission of
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
-    the one drawn for the run falls. Twenty-eight are
+    the one drawn for the run falls, or, for a mission of suspects, when
+    the one drawn for the run is accused. Twenty-nine are
     carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
-    Cavern's, five of the Mamool Ja Training Grounds', four of Ilrusi
+    Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and seven of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
@@ -2211,7 +2212,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Nothing is drawn or read from the install, so every install lays it
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
-    Siegemaster Assassination.
+    Siegemaster Assassination and The Double Agent.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros
     Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
     LandSandBoat's spawn rows for the eight Old Trolls' levels and look):
@@ -2226,7 +2227,25 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     no lockbox loot. The reach test walks from the start to every troll;
     the authority tests play it through the commander to success and to
     failure by the time limit. Not yet played in the viewer.
-  - **Not served, and why.** The other 22 missions: LandSandBoat scripts
+  - **A mission of suspects: The Double Agent** (the Training Grounds,
+    rank 5, level 70, 30 minutes, 1,200 points; BG-Wiki's facts,
+    LandSandBoat's rows for the 26 Qiqirn Spies and the nine Puks' levels
+    and look): Isdebaaq gives the orders, Daswil the armband, the Mamool
+    Ja seal leads in. The spies and Puks stand by the placement rule over
+    the Marids' and the Sagelord's quarters (not Preemptive Strike's
+    sunken hall, from which the character does not climb back). One spy,
+    drawn per run, is the double agent; examining a spy accuses it: the
+    double agent meets the objective, any other costs 66 points (the
+    wiki's) and says how many yalms off the double agent is. The Puks are
+    guards. ENGINE-AUTHORED: the distance line (the wiki's spies answer a
+    talk menu: close, far, a distance, or nothing), the start by the
+    unscripted missions' rule (Preemptive Strike's entrance) with the rune
+    there, naming no square (the wiki's I-8 is not used); the Puks' quick
+    respawns are left out; no lockbox loot. The reach test walks from the
+    start to every spy and Puk; the authority tests play it through the
+    commander, with two false accusations, to success (the points less
+    132) and to failure by the time limit. Not yet played in the viewer.
+  - **Not served, and why.** The other 21 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

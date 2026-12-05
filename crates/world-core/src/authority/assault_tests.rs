@@ -603,13 +603,13 @@ fn preemptive_strike_fails_in_time() {
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
-/// A mission the engine does not describe (The Double Agent, the Training
-/// Grounds' 15): Isdebaaq refuses it as a mission not carried, even to a
+/// A mission the engine does not describe (Imperial Treasure Retrieval, the
+/// Training Grounds' 16): Isdebaaq refuses it as a mission not carried, even to a
 /// mercenary of its rank, and the tag is kept.
 #[test]
 fn a_mission_not_carried_is_refused() {
-    assert!(asl::mission(15).is_none());
-    let area = asl::area_of(15).unwrap();
+    assert!(asl::mission(16).is_none());
+    let area = asl::area_of(16).unwrap();
     let mut w = whitegate(70);
     sentries(&mut w);
     assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
@@ -617,7 +617,7 @@ fn a_mission_not_carried_is_refused() {
     let st = w.state.as_mut();
     st.quest_log.give_key(asl::BADGES[asl::BADGES.len() - 1]);
     assert!(assault_actions::talk(w.state.as_mut(), area.commander));
-    assert!(answer(&mut w, area.event, 1 | 15 << 4));
+    assert!(answer(&mut w, area.event, 1 | 16 << 4));
     assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
     assert_eq!(w.state.assault.mission(), 0);
     assert!(w.state.quest_log.has_key(asl::ID_TAG));
@@ -2615,4 +2615,100 @@ fn supplies_recovery_is_decided_when_the_imps_are_gone() {
     }
     assert!(run.done && !run.failed);
     assert_eq!(run.supplies, (6, 4));
+}
+
+/// The Double Agent (the Training Grounds, rank 5, 30 minutes, 1,200
+/// points): Isdebaaq gives its orders to a Corporal; inside, the 26 Qiqirn
+/// Spies stand (placed by the table's rule) and the nine Puks as guards;
+/// accusing a spy who is not the culprit says how far the culprit is and
+/// costs 66 points; the culprit accused meets the objective, and the rune
+/// pays the points less the false accusations'.
+#[test]
+fn the_double_agent_is_played() {
+    let id = 15;
+    let m = asl::mission(id).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (5, 70, 30, 1200, 1)
+    );
+    // Offered by Isdebaaq to a Corporal.
+    let area = asl::area_of(id).unwrap();
+    let mut w = whitegate(70);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    w.state
+        .as_mut()
+        .quest_log
+        .give_key(asl::BADGES[usize::from(m.rank) - 2]);
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    assert_eq!(w.state.assault.mission(), id);
+    assert!(w.state.quest_log.has_key(area.orders));
+
+    let mut h = inside_banded(id);
+    let mut run = h.state.assault_run.unwrap();
+    run.vein = 7;
+    h.state.as_mut().assault_run = Some(run);
+    let culprit = run.culprit().unwrap();
+    assert_eq!(culprit, m.finds[7].id);
+    for f in &m.finds {
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!(
+            (npc.name.as_str(), npc.pages[0].as_str()),
+            ("Qiqirn Spy", asl::text::SUSPECT)
+        );
+    }
+    for o in &m.mobs {
+        assert_eq!((o.name, o.role), ("Puk", asl::Role::Guard));
+        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+    }
+    // Two wrong spies: each says how far the culprit is.
+    for f in &m.finds[..2] {
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        let Some(asl::Event::Accused(who, Some(_))) = lines(&h).last().copied() else {
+            panic!("{:#010x}", f.id);
+        };
+        assert_eq!(who, f.id);
+        // Accused again: it has answered already.
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!(npc.pages[0], asl::text::SUSPECT_DONE);
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    // The culprit.
+    assert!(assault_actions::talk(h.state.as_mut(), culprit));
+    let seen = lines(&h);
+    assert_eq!(
+        &seen[seen.len() - 2..],
+        &[asl::Event::Accused(culprit, None), asl::Event::Unlocked(id)]
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(1200 - 2 * asl::FALSE_ACCUSATION, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
+/// The Double Agent failed by its time limit with the culprit at large:
+/// 100 points, and out.
+#[test]
+fn the_double_agent_fails_in_time() {
+    let m = asl::mission(15).unwrap();
+    let mut h = inside_banded(15);
+    let culprit = h.state.assault_run.unwrap().culprit().unwrap();
+    let wrong = m.finds.iter().find(|f| f.id != culprit).unwrap();
+    assert!(assault_actions::talk(h.state.as_mut(), wrong.id));
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
 }

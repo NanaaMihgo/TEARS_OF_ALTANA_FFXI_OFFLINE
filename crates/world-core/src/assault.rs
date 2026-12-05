@@ -29,6 +29,11 @@
 //!   `mimic` monsters (Golden Salvage's Cursed Chests) is met instead when
 //!   the chest drawn per run is examined; another chest examined wakes as a
 //!   hostile guard.
+//! - **Look-alikes and suspects.** Of a mission's `disguised` monsters
+//!   (Siegemaster Assassination) the one drawn per run is the target, its
+//!   fall meeting the objective; of its `suspect` finds (The Double Agent)
+//!   the one drawn per run, examined, meets it, and each other examined
+//!   takes [`FALSE_ACCUSATION`] points from the reward.
 //! - **Places no source holds.** A mission's rows written without a place
 //!   stand where its `place` row's rule puts them ([`spread`],
 //!   ENGINE-AUTHORED): at places the area's LandSandBoat rows hold, spread
@@ -189,6 +194,13 @@ pub mod text {
     pub const SWITCH: &str = "A lever for the backup bridge. It has not been thrown.";
     pub const SWITCH_SET: &str = "You throw the {n}. Machinery groans somewhere ahead.";
     pub const SWITCH_DONE: &str = "This lever has already been thrown.";
+    /// ENGINE: a suspect mission's suspects (The Double Agent).
+    pub const SUSPECT: &str = "A Qiqirn in the Empire's pay, or so it claims.";
+    pub const SUSPECT_DONE: &str = "This one has already answered your accusation.";
+    pub const SPY_CAUGHT: &str =
+        "The accused Qiqirn's story falls apart. You have the double agent.";
+    pub const SPY_WRONG: &str =
+        "Not the spy. Protesting, it swears the one you want is some {d} yalms from here.";
     /// ENGINE: a race mission's supplies (Supplies Recovery).
     pub const SUPPLY_OURS: &str =
         "You recover a crate of supplies. Supplies: yours {a}, the Immortals' {b}.";
@@ -345,7 +357,17 @@ pub struct Hatch {
 pub enum FindKind {
     Captive,
     Switch,
+    /// One of a mission's suspects (The Double Agent's Qiqirn Spies),
+    /// accused by examining it: the one drawn per run is the culprit, whose
+    /// capture meets the objective (the mission's progress is 1); each
+    /// other accused costs [`FALSE_ACCUSATION`] points and says how far the
+    /// culprit is.
+    Suspect,
 }
+
+/// BG-Wiki (The Double Agent): the points each false accusation takes
+/// from the reward.
+pub const FALSE_ACCUSATION: u32 = 66;
 
 /// An object or NPC the character finds by examining it (`find` rows;
 /// Saving Private Ryaaf's captives, Building Bridges' switches): each found
@@ -360,7 +382,7 @@ pub struct Find {
 }
 
 /// The most `find` rows of a mission.
-pub const MAX_FINDS: usize = 8;
+pub const MAX_FINDS: usize = 32;
 
 /// The reach of a gate-striking move, metres (LandSandBoat's
 /// `Mamool_Ja_Warder.lua`: a gate within 10 of the user).
@@ -755,28 +777,37 @@ fn owned(s: &str, zone: u16, line: &str) -> Result<u32, String> {
 /// places (`place` rows; LandSandBoat leaves them at 0,0,0 and BG-Wiki
 /// gives only directions). `n` spots taken from `anchors` (places the
 /// table's LandSandBoat rows hold in the area, server frame) inside
-/// `region` (server x0, z0, x1, z1, either corner first): the first is the
-/// anchor nearest the region's middle, each next the anchor farthest from
-/// the spots already taken (ties: the earlier anchor), so the rows spread
-/// over the region; spots within [`PLACE_APART`] of each other count once.
-/// `None` when the region holds fewer than `n` such spots. Nothing is
-/// drawn: the same table places the same way on every install.
-pub fn spread(anchors: &[[f32; 3]], region: [f32; 4], n: usize) -> Option<Vec<[f32; 3]>> {
-    let (x0, x1) = (region[0].min(region[2]), region[0].max(region[2]));
-    let (z0, z1) = (region[1].min(region[3]), region[1].max(region[3]));
+/// `region`, one or more rectangles (server x0, z0, x1, z1, either corner
+/// first): the first is the anchor nearest the first rectangle's middle,
+/// each next the anchor farthest from the spots already taken (ties: the
+/// earlier anchor), so the rows spread over the region; spots within
+/// [`PLACE_APART`] of each other count once. `None` when the region holds
+/// fewer than `n` such spots, or is none. Nothing is drawn: the same table
+/// places the same way on every install.
+pub fn spread(anchors: &[[f32; 3]], region: &[[f32; 4]], n: usize) -> Option<Vec<[f32; 3]>> {
+    let bounds = |r: &[f32; 4]| {
+        (
+            (r[0].min(r[2]), r[0].max(r[2])),
+            (r[1].min(r[3]), r[1].max(r[3])),
+        )
+    };
+    let inside = |a: &[f32; 3]| {
+        region.iter().any(|r| {
+            let ((x0, x1), (z0, z1)) = bounds(r);
+            (x0..=x1).contains(&a[0]) && (z0..=z1).contains(&a[2])
+        })
+    };
     let flat = |a: [f32; 3], b: [f32; 3]| ((a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
     let mut pool: Vec<[f32; 3]> = Vec::new();
     for a in anchors {
-        if (x0..=x1).contains(&a[0])
-            && (z0..=z1).contains(&a[2])
-            && pool.iter().all(|p| flat(*p, *a) >= PLACE_APART)
-        {
+        if inside(a) && pool.iter().all(|p| flat(*p, *a) >= PLACE_APART) {
             pool.push(*a);
         }
     }
     if pool.len() < n {
         return None;
     }
+    let ((x0, x1), (z0, z1)) = bounds(region.first()?);
     let middle = [(x0 + x1) / 2., 0., (z0 + z1) / 2.];
     let mut taken: Vec<[f32; 3]> = Vec::with_capacity(n);
     while taken.len() < n {
@@ -833,7 +864,7 @@ fn spot_of(x: &str, y: &str, z: &str, line: &str) -> Result<[f32; 3], String> {
 /// then its finds), from the places the area's other rows hold (monsters
 /// other than pets and forms, and finds) but those within [`PLACE_CLEAR`]
 /// of the mission's start.
-fn place_rows(t: &mut Tables, regions: &[(u8, [f32; 4])]) -> Result<(), String> {
+fn place_rows(t: &mut Tables, regions: &[(u8, Vec<[f32; 4]>)]) -> Result<(), String> {
     let unplaced = |a: &[f32; 3]| a[0].is_nan();
     // The anchors of each region's area, taken before any row is placed
     // (a placed row is no anchor for another mission).
@@ -863,7 +894,7 @@ fn place_rows(t: &mut Tables, regions: &[(u8, [f32; 4])]) -> Result<(), String> 
         let m = &mut t.missions[k];
         let n = m.mobs.iter().filter(|o| unplaced(&o.at)).count()
             + m.finds.iter().filter(|f| unplaced(&f.at)).count();
-        let mut spots = spread(&anchors, *region, n)
+        let mut spots = spread(&anchors, region, n)
             .ok_or_else(|| format!("assault mission {id}: its region holds too few places"))?
             .into_iter();
         for at in m
@@ -886,7 +917,7 @@ fn place_rows(t: &mut Tables, regions: &[(u8, [f32; 4])]) -> Result<(), String> 
 }
 
 pub fn parse(text: &'static str) -> Result<Tables, String> {
-    let mut regions: Vec<(u8, [f32; 4])> = Vec::new();
+    let mut regions: Vec<(u8, Vec<[f32; 4]>)> = Vec::new();
     let mut t = Tables {
         rytaal: (0, 0, 0),
         areas: Vec::new(),
@@ -1296,6 +1327,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 let kind = match kind {
                     "captive" => FindKind::Captive,
                     "switch" => FindKind::Switch,
+                    "suspect" => FindKind::Suspect,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -1361,10 +1393,14 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             }
             ["place", m, x0, z0, x1, z1] => {
                 let m = small(m)?;
-                if !t.missions.iter().any(|o| o.id == m) || regions.iter().any(|r| r.0 == m) {
+                if !t.missions.iter().any(|o| o.id == m) {
                     return Err(format!("assault place: {line}"));
                 }
-                regions.push((m, [float(x0)?, float(z0)?, float(x1)?, float(z1)?]));
+                let r = [float(x0)?, float(z0)?, float(x1)?, float(z1)?];
+                match regions.iter_mut().find(|g| g.0 == m) {
+                    Some(g) => g.1.push(r),
+                    None => regions.push((m, vec![r])),
+                }
             }
             _ => return Err(format!("assault row: {line}")),
         }
@@ -1432,8 +1468,17 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && m.hatches.len() <= 8);
         // A find mission is met by all its finds: no target counts, and it
         // has no helper, escort, chest or hatch.
+        // A suspect mission's finds are all suspects, one of which is
+        // drawn: progress 1.
+        let suspects = m
+            .finds
+            .iter()
+            .filter(|f| f.kind == FindKind::Suspect)
+            .count();
+        let needed = if suspects > 0 { 1 } else { m.finds.len() };
         let find = m.finds.is_empty()
-            || (usize::from(m.progress) == m.finds.len()
+            || (usize::from(m.progress) == needed
+                && (suspects == 0 || (suspects == m.finds.len() && suspects >= 2))
                 && targets == 0
                 && m.finds.len() <= MAX_FINDS
                 && m.helper.is_none()
@@ -2055,6 +2100,9 @@ pub enum Event {
     Hatch(Hatched),
     /// A find (owned id) found: a captive rescued or a switch set.
     Found(u32),
+    /// A suspect (owned id) accused: the culprit caught (`None`), or not
+    /// it, the culprit some yalms away (`Some`).
+    Accused(u32, Option<u16>),
     /// A race mission's supply: the character's (`true`) or its allies',
     /// and the two counts after it (the character's, the allies').
     Supply(bool, u8, u8),
@@ -2150,6 +2198,8 @@ impl Event {
             Self::Hatch(Hatched::Shut) => text::HATCH_SHUT.into(),
             Self::Hatch(Hatched::Empty) => text::HATCH_EMPTY.into(),
             Self::Hatch(Hatched::Found) => text::HATCH_FOUND.into(),
+            Self::Accused(_, None) => text::SPY_CAUGHT.into(),
+            Self::Accused(_, Some(d)) => text::SPY_WRONG.replace("{d}", &d.to_string()),
             Self::Found(id) => match find_kind(id) {
                 Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
@@ -2230,7 +2280,7 @@ pub struct Run {
     /// The hatches examined (bit `n`: the mission's `n`th).
     hatched: u8,
     /// The finds found (bit `n`: the mission's `n`th).
-    finds: u8,
+    finds: u32,
     /// A race mission's supplies: the character's and its allies'.
     pub supplies: (u8, u8),
     /// The monsters' last joining failed (a spot that bears no body): not
@@ -2323,6 +2373,8 @@ impl Run {
                 m.veins.len()
             } else if !m.hatches.is_empty() {
                 m.hatches.len()
+            } else if m.finds.iter().any(|f| f.kind == FindKind::Suspect) {
+                m.finds.len()
             } else if m.mobs.iter().any(|o| o.role == Role::Disguised) {
                 m.mobs.iter().filter(|o| o.role == Role::Disguised).count()
             } else {
@@ -2584,15 +2636,69 @@ impl Run {
     pub fn find(&mut self, id: u32) -> Option<bool> {
         let m = self.definition()?;
         let i = m.finds.iter().position(|f| f.id == id)?;
-        if self.failed || self.finds & (1 << i) != 0 {
+        // Once the culprit is caught, no suspect is accused.
+        let caught = self.done && m.finds[i].kind == FindKind::Suspect;
+        if self.failed || caught || self.finds & (1 << i) != 0 {
             return None;
         }
         self.finds |= 1 << i;
-        let met = !self.done && self.finds.count_ones() as usize == m.finds.len();
+        let met = !self.done
+            && if m.finds[i].kind == FindKind::Suspect {
+                i == usize::from(self.vein)
+            } else {
+                self.finds.count_ones() as usize == m.finds.len()
+            };
         if met {
             self.done = true;
         }
         Some(met)
+    }
+    /// A suspect mission's culprit (owned id): the suspect drawn for the
+    /// run.
+    pub fn culprit(self) -> Option<u32> {
+        let m = self.definition()?;
+        m.finds
+            .iter()
+            .filter(|f| f.kind == FindKind::Suspect)
+            .nth(usize::from(self.vein))
+            .map(|f| f.id)
+    }
+    /// The suspects accused that were not the culprit.
+    pub fn false_accusations(self) -> u32 {
+        let culprit = self.culprit();
+        self.definition().map_or(0, |m| {
+            m.finds
+                .iter()
+                .enumerate()
+                .filter(|(i, f)| {
+                    f.kind == FindKind::Suspect
+                        && Some(f.id) != culprit
+                        && self.finds & (1 << i) != 0
+                })
+                .count() as u32
+        })
+    }
+    /// The event of accusing suspect `id` (after [`Run::find`]): caught,
+    /// or the culprit's distance from it in yalms, rounded to 10
+    /// (ENGINE-AUTHORED: the wiki's spies say close, far or a distance).
+    pub fn accused(self, id: u32) -> Option<Event> {
+        let m = self.definition()?;
+        let culprit = self.culprit()?;
+        let at = |id: u32| m.finds.iter().find(|f| f.id == id).map(|f| f.at);
+        let (a, b) = (at(id)?, at(culprit)?);
+        if id == culprit {
+            return Some(Event::Accused(id, None));
+        }
+        let d = (a[0] - b[0]).hypot(a[2] - b[2]);
+        Some(Event::Accused(id, Some(((d / 10.).round() * 10.) as u16)))
+    }
+    /// The points the mission pays before the leader's and first time's
+    /// share: its base less each false accusation's.
+    pub fn base_points(self) -> u32 {
+        self.definition().map_or(0, |m| {
+            m.points
+                .saturating_sub(FALSE_ACCUSATION * self.false_accusations())
+        })
     }
     /// Whether chest `id` of a mimic mission still stands closed (an
     /// object to examine).
@@ -2782,7 +2888,7 @@ mod tests {
             [40., -5., 0.],
             [90., -6., 0.],
         ];
-        let region = [40., -5., 0., 5.];
+        let region = &[[40., -5., 0., 5.]];
         // The first nearest the middle (x 20), then the farthest from those
         // taken (the ends, the earlier first), then between them.
         assert_eq!(
@@ -2795,9 +2901,17 @@ mod tests {
         assert_eq!(spread(&anchors, region, 5).unwrap().len(), 5);
         assert!(spread(&anchors, region, 6).is_none());
         assert_eq!(spread(&anchors, region, 0).unwrap(), Vec::<[f32; 3]>::new());
+        // Two rectangles: the far anchor joins, the first one's middle
+        // still leads; no rectangle holds nothing.
+        let two = &[[40., -5., 0., 5.], [85., -5., 95., 5.]];
+        assert_eq!(
+            spread(&anchors, two, 6).unwrap()[..2],
+            [[20., -3., 0.], [90., -6., 0.]]
+        );
+        assert!(spread(&anchors, &[], 0).is_none());
         // Either corner first.
         assert_eq!(
-            spread(&anchors, [0., 5., 40., -5.], 3),
+            spread(&anchors, &[[0., 5., 40., -5.]], 3),
             spread(&anchors, region, 3)
         );
     }
@@ -2884,7 +2998,8 @@ mod tests {
         // others keep their ways' indices), then Imperial Agent Rescue,
         // then the find missions Saving Private Ryaaf and Building Bridges,
         // then the race Supplies Recovery, then the disguise mission
-        // Siegemaster Assassination.
+        // Siegemaster Assassination, then the suspect mission The Double
+        // Agent.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -2893,7 +3008,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25
+                50, 11, 33, 35, 6, 25, 15
             ]
         );
         let m = mission(1).unwrap();
@@ -2994,7 +3109,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 56);
+        assert_eq!(arrivals().count(), 58);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3041,7 +3156,7 @@ mod tests {
                 // Shuck's six Infernos, King Goldemar's five weapons; and
                 // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
                 // Supplies Recovery's ten Imps; Siegemaster Assassination's
-                // eight Old Trolls.
+                // eight Old Trolls; The Double Agent's nine Puks.
                 + 4
                 + 5
                 + 6
@@ -3050,6 +3165,7 @@ mod tests {
                 + 23
                 + 10
                 + 8
+                + 9
         );
         assert_eq!(
             spawns()
@@ -3206,6 +3322,45 @@ mod tests {
         assert_eq!(run.progress(), 0);
         assert_eq!(run.defeat(trolls[5]), Some(true));
         assert!(run.done && run.progress() == 1);
+    }
+
+    #[test]
+    fn a_suspect_mission_draws_its_culprit_and_counts_false_accusations() {
+        let m = mission(15).unwrap();
+        let spies: Vec<u32> = m.finds.iter().map(|f| f.id).collect();
+        assert_eq!((spies.len(), m.progress, m.points), (26, 1, 1200));
+        assert!(m.finds.iter().all(|f| f.kind == FindKind::Suspect));
+        let mut drawn: Vec<u32> = (0..400)
+            .map(|seed| Run::open_seeded(15, seed).culprit().unwrap())
+            .collect();
+        drawn.sort_unstable();
+        drawn.dedup();
+        assert_eq!(drawn, spies);
+        let mut run = Run::open(15);
+        run.vein = 20;
+        assert_eq!(run.culprit(), Some(spies[20]));
+        // Two wrong ones: each says how far the culprit is, and costs 66.
+        for s in &spies[..2] {
+            assert_eq!(run.find(*s), Some(false));
+            let Some(Event::Accused(id, Some(d))) = run.accused(*s) else {
+                panic!("{s:#x}");
+            };
+            assert_eq!(id, *s);
+            assert_eq!(d % 10, 0);
+        }
+        assert_eq!(run.find(spies[0]), None);
+        assert_eq!(run.false_accusations(), 2);
+        assert_eq!(run.base_points(), 1200 - 2 * FALSE_ACCUSATION);
+        assert!(!run.done);
+        assert_eq!(run.find(spies[20]), Some(true));
+        assert_eq!(
+            run.accused(spies[20]),
+            Some(Event::Accused(spies[20], None))
+        );
+        assert!(run.done && run.false_accusations() == 2);
+        // After the capture no suspect is accused.
+        assert_eq!(run.find(spies[3]), None);
+        assert_eq!(run.base_points(), 1200 - 2 * FALSE_ACCUSATION);
     }
 
     #[test]

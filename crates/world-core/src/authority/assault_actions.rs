@@ -593,7 +593,11 @@ fn rune(state: &mut State, mission: &asl::Mission) {
     };
     let mut record = state.assault;
     let first = !record.completed(mission.id);
-    let points = asl::completion_points(mission.points, record.leader(), first);
+    // A suspect mission's false accusations take from its base.
+    let base = state
+        .assault_run
+        .map_or(mission.points, |r| r.base_points());
+    let points = asl::completion_points(base, record.leader(), first);
     record.finish(mission.area, points);
     state.assault = record;
     log(state, Event::Points(points));
@@ -770,6 +774,8 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Captive, true) => asl::text::CAPTIVE_FREE,
         (asl::FindKind::Switch, false) => asl::text::SWITCH,
         (asl::FindKind::Switch, true) => asl::text::SWITCH_DONE,
+        (asl::FindKind::Suspect, false) => asl::text::SUSPECT,
+        (asl::FindKind::Suspect, true) => asl::text::SUSPECT_DONE,
     }
 }
 
@@ -782,8 +788,12 @@ fn find(state: &mut State, f: &asl::Find) {
     match run.find(f.id) {
         Some(met) => {
             state.assault_run = Some(run);
-            log(state, Event::Found(f.id));
-            page(state, f.id, Event::Found(f.id).line());
+            let event = match f.kind {
+                asl::FindKind::Suspect => run.accused(f.id).unwrap_or(Event::Found(f.id)),
+                _ => Event::Found(f.id),
+            };
+            log(state, event);
+            page(state, f.id, event.line());
             if met {
                 log(state, Event::Unlocked(run.mission));
             }

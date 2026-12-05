@@ -90,7 +90,9 @@
 #     and facing),
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
 #     (Siegemaster Assassination's eight Old Trolls: levels and look; their
-#     rows' places are 0,0,0),
+#     rows' places are 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
+#     sql/mob_pools.sql and sql/npc_list.sql (The Double Agent's nine Puks:
+#     levels and look; its 26 Qiqirn Spies; their places are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -142,7 +144,8 @@
 #   https://www.bg-wiki.com/ffxi/Saving_Private_Ryaaf (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -201,7 +204,10 @@
 # gone, or by six supplies first, lost on as many or fewer; the rune stands
 # next to Kuihlud at the start; Siegemaster Assassination's Corporal, 5,
 # level 70, 30 minutes, 1,100 points: Borgerlur, disguised as one of the
-# eight Old Trolls, assassinated).
+# eight Old Trolls, assassinated; The Double Agent's Corporal, 5, level 70,
+# 30 minutes, 1,200 points: the spy among the Qiqirn Spies captured, each
+# Qiqirn captured wrongly taking 66 points, the spies saying how far the
+# spy is, the Puks hostile).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -389,6 +395,25 @@
 # wiki's G-7 is not used). The trolls' repops every 3 minutes 45 seconds
 # are left out, and the other trolls stay after Borgerlur falls (the wiki:
 # they leave); no lockbox loot.
+# The Double Agent (a suspect mission): LandSandBoat's 26 Qiqirn Spy NPC
+# rows and nine Puk rows have no place, and the wiki says only that the
+# spies are spread over the whole map, so they stand by the placement rule
+# over two quarters of the Training Grounds (`place` rows: the Marids'
+# quarter, server x 130 to 400, z 170 to 400, and the Sagelord's, x -500
+# to -340, z 80 to 370), at the Marids in the Mist and Sagelord
+# Elimination monsters' places; the sunken hall of Preemptive Strike, from
+# whose floor the character does not climb back, is left out. The one spy
+# drawn per run is the double agent (`suspect` finds): examining a spy
+# accuses it; the drawn one met meets the objective, any other costs 66
+# points from the base and its line gives the spy's distance from it in
+# yalms, rounded to 10 (the wiki's talk menu, its close or far answers and
+# the spies who know nothing are left out); no spy is accused once the
+# double agent is caught. The Puks are guards that stay (their quick
+# respawns left out). The start is chosen by the unscripted missions'
+# rule (no `entrance` of its own; the area's entrance nearest the spies
+# whose floor reaches them all is Preemptive Strike's), the rune there,
+# its line naming no square (the wiki's I-8 is not used); the spies' and
+# the capture's lines are the engine's; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -448,7 +473,10 @@
 #   find  mission  owned  name  x  y  z  kind
 #        an object or NPC found by examining it (kind captive or switch, its
 #        lines): every find of the mission found meets the objective (the
-#        mission's progress is their count; no monster counts)
+#        mission's progress is their count; no monster counts); or kind
+#        suspect: every find of the mission is one, the one drawn per run
+#        examined meets the objective (progress 1), any other costs 66
+#        points
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1337,3 +1365,41 @@ mob	25	0103f044	Old Troll	-	-	-	75	75	1709	disguised
 mob	25	0103f045	Old Troll	-	-	-	75	75	1709	disguised
 mob	25	0103f046	Old Troll	-	-	-	75	75	1709	disguised
 mob	25	0103f047	Old Troll	-	-	-	75	75	1709	disguised
+mission	15	1	The Double Agent	66	70	5	30	-60.350	-5.000	27.670	46	1200	1	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+place	15	130	170	400	400
+place	15	-500	80	-340	370
+mob	15	01042066	Puk	-	-	-	62	67	1744	guard
+mob	15	01042067	Puk	-	-	-	62	67	1744	guard
+mob	15	01042068	Puk	-	-	-	62	67	1744	guard
+mob	15	01042069	Puk	-	-	-	62	67	1744	guard
+mob	15	0104206a	Puk	-	-	-	62	67	1744	guard
+mob	15	0104206b	Puk	-	-	-	62	67	1744	guard
+mob	15	0104206c	Puk	-	-	-	62	67	1744	guard
+mob	15	0104206d	Puk	-	-	-	62	67	1744	guard
+mob	15	0104206e	Puk	-	-	-	62	67	1744	guard
+find	15	0104204c	Qiqirn Spy	-	-	-	suspect
+find	15	0104204d	Qiqirn Spy	-	-	-	suspect
+find	15	0104204e	Qiqirn Spy	-	-	-	suspect
+find	15	0104204f	Qiqirn Spy	-	-	-	suspect
+find	15	01042050	Qiqirn Spy	-	-	-	suspect
+find	15	01042051	Qiqirn Spy	-	-	-	suspect
+find	15	01042052	Qiqirn Spy	-	-	-	suspect
+find	15	01042053	Qiqirn Spy	-	-	-	suspect
+find	15	01042054	Qiqirn Spy	-	-	-	suspect
+find	15	01042055	Qiqirn Spy	-	-	-	suspect
+find	15	01042056	Qiqirn Spy	-	-	-	suspect
+find	15	01042057	Qiqirn Spy	-	-	-	suspect
+find	15	01042058	Qiqirn Spy	-	-	-	suspect
+find	15	01042059	Qiqirn Spy	-	-	-	suspect
+find	15	0104205a	Qiqirn Spy	-	-	-	suspect
+find	15	0104205b	Qiqirn Spy	-	-	-	suspect
+find	15	0104205c	Qiqirn Spy	-	-	-	suspect
+find	15	0104205d	Qiqirn Spy	-	-	-	suspect
+find	15	0104205e	Qiqirn Spy	-	-	-	suspect
+find	15	0104205f	Qiqirn Spy	-	-	-	suspect
+find	15	01042060	Qiqirn Spy	-	-	-	suspect
+find	15	01042061	Qiqirn Spy	-	-	-	suspect
+find	15	01042062	Qiqirn Spy	-	-	-	suspect
+find	15	01042063	Qiqirn Spy	-	-	-	suspect
+find	15	01042064	Qiqirn Spy	-	-	-	suspect
+find	15	01042065	Qiqirn Spy	-	-	-	suspect
