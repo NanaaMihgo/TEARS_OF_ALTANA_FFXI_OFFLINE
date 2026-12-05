@@ -564,24 +564,58 @@ fn excavation_duty_is_played() {
     play_mission(21);
 }
 
-/// Preemptive Strike (the Mamool Ja Training Grounds, rank 2) is held (its
-/// Executioners stand in a hall the character can drop into but not leave,
-/// see the table): Isdebaaq refuses it as a mission not carried, even to a
-/// Private First Class, and the tag is kept.
+/// Preemptive Strike (the Mamool Ja Training Grounds, rank 2): the 13
+/// Mamool Ja Executioners; the Puk Executioners do not count. Its Rune of
+/// Release stands where LandSandBoat's instance script puts it (I-8), in
+/// the sunken hall with them.
 #[test]
-fn preemptive_strike_is_held() {
+fn preemptive_strike_is_played() {
     let m = asl::mission(12).unwrap();
-    assert!(m.held);
-    let area = asl::area_of(12).unwrap();
-    let mut w = whitegate(m.level);
+    assert!(!m.held);
+    assert_eq!((m.progress, m.square().as_deref()), (13, Some("I-8")));
+    play_mission(12);
+}
+
+/// Preemptive Strike failed by its time limit with one Executioner left:
+/// 100 points, and out.
+#[test]
+fn preemptive_strike_fails_in_time() {
+    let m = asl::mission(12).unwrap();
+    let mut h = inside(12);
+    let targets: Vec<u32> = m
+        .mobs
+        .iter()
+        .filter(|o| o.role.counts())
+        .map(|o| o.id)
+        .collect();
+    for id in &targets[1..] {
+        assert!(assault_actions::defeated(h.state.as_mut(), *id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
+}
+
+/// A mission the engine does not describe (The Double Agent, the Training
+/// Grounds' 15): Isdebaaq refuses it as a mission not carried, even to a
+/// mercenary of its rank, and the tag is kept.
+#[test]
+fn a_mission_not_carried_is_refused() {
+    assert!(asl::mission(15).is_none());
+    let area = asl::area_of(15).unwrap();
+    let mut w = whitegate(70);
     sentries(&mut w);
     assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
     assert!(answer(&mut w, 268, 1));
     let st = w.state.as_mut();
-    st.quest_log.give_key(asl::BADGES[usize::from(m.rank) - 2]);
-    assert_eq!(asl::rank(&st.key_items, &st.quest_log), m.rank);
+    st.quest_log.give_key(asl::BADGES[asl::BADGES.len() - 1]);
     assert!(assault_actions::talk(w.state.as_mut(), area.commander));
-    assert!(answer(&mut w, area.event, 1 | 12 << 4));
+    assert!(answer(&mut w, area.event, 1 | 15 << 4));
     assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
     assert_eq!(w.state.assault.mission(), 0);
     assert!(w.state.quest_log.has_key(asl::ID_TAG));

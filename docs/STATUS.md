@@ -1689,9 +1689,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     when the escort reaches its goal (below), or, for a mission of chests,
     when the chest drawn for the run is opened, or, for a mission of
     finds, when every captive or switch has been found, or, for a race,
-    when the character wins it. Twenty-six are
+    when the character wins it. Twenty-seven are
     carried: seven of Leujaoam's (at Leujaoam Sanctum), four of Lebros
-    Cavern's, four of the Mamool Ja Training Grounds', four of Ilrusi
+    Cavern's, five of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and seven of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
@@ -1769,25 +1769,28 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     look converts only as an NPC rig); the unlock line names no map square
     (no source names the rune's); no lockbox loot.
   - **Preemptive Strike** (the Mamool Ja Training Grounds, rank 2, level
-    60, 30 minutes, 1,000 points) is described but **held**: Isdebaaq
-    refuses it as a mission not carried. On the owned collision its
-    Executioners stand in a sunken hall the character reaches from the
-    start only by a drop, and the floor walked and climbed from that hall
-    never meets the floor of the start (nowhere within 6 m in height), so
-    a character who went in could not reach the Rune of Release; the
-    engine models no lift or door there (the table's `held` note). As
-    described: the Mamool Ja Training Grounds (66,
-    `ROM4/0/19.DAT`) join the catalog the same way. At the
-    Mamool Ja Staging Point (Bhaflau Thickets), Daswil hands over the
-    armband to a holder of Isdebaaq's orders, and the Runic Seal carries
-    the character to LandSandBoat's start (instance 6601). The 13 Mamool
-    Ja Executioners are the targets (BG-Wiki: all 13; the Puk
-    Executioners are not needed); the seven Puk Executioners stand as
-    guards (LandSandBoat's spawn rows: places, levels, looks). The Rune of
-    Release (LandSandBoat's row) carries the character back to Bhaflau
-    Thickets (its `Zone.lua` point). ENGINE-AUTHORED: the rune stands at
-    LandSandBoat's one row, not in BG-Wiki's I-7 room, and its unlock line
-    names no square; no lockbox loot; the four Executioners on look 1619
+    60, 30 minutes, 1,000 points): the Mamool Ja Training Grounds (66,
+    `ROM4/0/19.DAT`) join the catalog the same way. At the Mamool Ja
+    Staging Point (Bhaflau Thickets), Daswil hands over the armband to a
+    holder of Isdebaaq's orders, and the Runic Seal carries the character
+    to LandSandBoat's start (instance 6601). The 13 Mamool Ja Executioners
+    are the targets (BG-Wiki: all 13; the Puk Executioners are not
+    needed); the seven Puk Executioners stand as guards (LandSandBoat's
+    spawn rows: places, levels, looks). The Rune of Release stands where
+    LandSandBoat's instance script (`preemptive_strike.lua`) puts it, in
+    the sunken hall with the Executioners, and its unlock line names the
+    script's square (I-8; the wiki names I-7); it carries the character
+    back to Bhaflau Thickets (its `Zone.lua` point). On the owned
+    collision the character comes to the hall from the start only by a
+    drop and cannot climb back, which held the mission while its rune
+    stood at LandSandBoat's other rune row (by the start): with the
+    script's place the rune is in the hall, and the reach test proves the
+    way from the landing to it. ENGINE-AUTHORED: two Executioners whose
+    rows stand on ledges some 8 m above the hall that the character's
+    reach does not come to stand at the nearest floor that reach comes to
+    (some 12 and 16 m away, at the height of the hall's Executioner rows,
+    the authority standing them on the floor), as Stop the Bloodshed's
+    Augmented Chigoe; no lockbox loot; the four Executioners on look 1619
     are drawn on the Hume stand-in (its base is an NPC rig).
   - **Lamia No.13** (Ilrusi Atoll, rank 2, level 70, 30 minutes, 1,200
     points): Ilrusi Atoll (55, `ROM4/0/8.DAT`) joins the catalog (235
@@ -2149,7 +2152,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Shooting Down the Baron); the rune stands at the start and its line
     names no square. Rhagmakah's row lies inside a dais whose top the
     character's reach does not climb; he stands at the nearest floor that
-    reach comes to, 8 m away. The captives stand at LandSandBoat's one
+    reach comes to, 8 m away (at the height of the room's Cursed Chigoe
+    row). The captives stand at LandSandBoat's one
     row each: the wiki's hooded figures, the Fomors among them and its five
     placings drawn per run are left out (no source places them). Building
     Bridges' Lamiae, which send a character they catch back to the start,
@@ -2195,8 +2199,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
     only per job (the Mamool Ja Trainees and Warders) takes the TP moves
     of the first of them by name.
-  - **Not served, and why.** The other 24 missions (Preemptive Strike's
-    reason above): LandSandBoat scripts
+  - **Not served, and why.** The other 23 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

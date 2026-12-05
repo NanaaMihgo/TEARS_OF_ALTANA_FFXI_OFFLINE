@@ -2623,10 +2623,10 @@ mod tests {
         // others keep their ways' indices), then Imperial Agent Rescue,
         // then the find missions Saving Private Ryaaf and Building Bridges,
         // then the race Supplies Recovery.
-        // Preemptive Strike alone is held (not offered).
+        // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
-        assert_eq!(held, [12]);
+        assert!(held.is_empty());
         assert_eq!(
             ids,
             [

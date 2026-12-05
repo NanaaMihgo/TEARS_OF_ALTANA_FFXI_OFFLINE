@@ -2792,7 +2792,7 @@ mod town_vendor_owned_tests {
 
     /// Each instance area's carried missions, in table order.
     const LEUJAOAM_CARRIED: [u8; 7] = [1, 4, 8, 10, 2, 9, 6];
-    const TRAINING_GROUNDS_CARRIED: [u8; 4] = [13, 18, 20, 11];
+    const TRAINING_GROUNDS_CARRIED: [u8; 5] = [12, 13, 18, 20, 11];
     const LEBROS_CARRIED: [u8; 4] = [21, 23, 27, 30];
     const PERIQIA_CARRIED: [u8; 7] = [32, 31, 34, 36, 40, 33, 35];
     const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];

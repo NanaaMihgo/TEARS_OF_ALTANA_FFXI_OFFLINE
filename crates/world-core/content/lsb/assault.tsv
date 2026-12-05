@@ -66,6 +66,9 @@
 #     (places; Leujaoam Sanctum's Mulwahah and ten Mining Points),
 #   scripts/zones/Leujaoam_Sanctum/IDs.lua (the Qiqirn Miners, Mining Points
 #     and Mulwahah of the instance),
+#   scripts/zones/Mamool_Ja_Training_Grounds/instances/preemptive_strike.lua
+#     (Preemptive Strike's Rune of Release place, -57, 1, -101, its map
+#     square 8, 8 and its required progress 13),
 #   scripts/zones/Mamool_Ja_Training_Grounds/instances/
 #     imperial_agent_rescue.lua, mobs/{Dilapidated_Gate,Mamool_Ja_Warder}.lua,
 #     npcs/{_jul,_jum,_jun}.lua, globals/zoneUtil.lua and IDs.lua (Imperial
@@ -207,10 +210,9 @@
 # Brittle Rock at each of the five blockages (the first of LandSandBoat's two
 # rows at each), fought as any monster (the wiki's mines and damage
 # reduction are not modelled); its Rune of Release row has no map square in
-# the sources, so the unlock line names none; so does Preemptive Strike's
-# (the wiki's I-7 is not LandSandBoat's one rune row, whose place is used),
-# and Lamia No.13's (the wiki's H-8, likewise). Lamia No.13's three Fallen
-# are hostile guards throughout (the wiki's charm, its removal, Belly Dance
+# the sources, so the unlock line names none; so does Lamia No.13's (the
+# wiki's H-8 is not LandSandBoat's one rune row, whose place is used).
+# Lamia No.13's three Fallen are hostile guards throughout (the wiki's charm, its removal, Belly Dance
 # and their turning on her are not modelled). Requiem: the Draugars'
 # wyverns are not called (pets the engine's monsters do not bring here); the
 # Rune of Release stands at requiem.lua's place only while the mission is
@@ -347,8 +349,10 @@
 # guards at their rows; Rhagmakah, whose row (-47, -16.25, 295) lies
 # inside a dais whose top (some 4 m above the room's floor) the
 # character's reach from the start does not climb, stands at the nearest
-# floor cell that reach comes to (-52, -15.25, 301), 8 m away (as Stop the
-# Bloodshed's Augmented Chigoe); the captives' and switches' lines are the
+# floor cell that reach comes to (x -52, z 301, 8 m away; its height that of
+# the room's Cursed Chigoe row 17006643, the authority standing him on the
+# floor), as Stop the Bloodshed's Augmented Chigoe; the captives' and
+# switches' lines are the
 # engine's. Building Bridges: the switches stand at LandSandBoat's rows;
 # the Lamiae that send a character they catch back to the start are left
 # out (LandSandBoat's rows hold no place for them), so the mission has no
@@ -556,7 +560,7 @@ mob	21	0103f016	Brittle Rock	259.000	-32.862	220.000	75	75	450	target
 mob	21	0103f018	Brittle Rock	300.000	-32.909	341.000	75	75	450	target
 mob	21	0103f01a	Brittle Rock	339.000	-32.901	300.000	75	75	450	target
 staging	1	52	0103417d	-180.000	-6.800	-833.921	0103418b	Daswil	-208.720	-11.889	-779.713	15
-mission	12	1	Preemptive Strike	66	60	2	30	-60.350	-5.000	27.670	46	1000	13	01042101	220.000	1.465	-504.999	52	-186.000	-10.000	-802.000	80	-	-
+mission	12	1	Preemptive Strike	66	60	2	30	-60.350	-5.000	27.670	46	1000	13	01042101	-57.000	1.000	-101.000	52	-186.000	-10.000	-802.000	80	8	8
 mob	12	01042012	Puk Executioner	-157.942	2.320	-114.860	74	75	1744	guard
 mob	12	01042013	Mamool Ja Executioner	-157.849	2.542	-129.114	76	78	1634	target
 mob	12	01042014	Puk Executioner	-103.257	1.823	-103.601	74	75	1744	guard
@@ -573,21 +577,25 @@ mob	12	0104201e	Puk Executioner	-270.049	2.495	-89.884	74	75	1744	guard
 mob	12	0104201f	Mamool Ja Executioner	-236.468	2.155	-79.495	76	78	1619	target
 mob	12	01042020	Mamool Ja Executioner	-260.912	-5.261	-60.171	76	78	1619	target
 mob	12	01042021	Mamool Ja Executioner	-251.788	-5.083	-57.829	76	78	1634	target
-mob	12	01042022	Mamool Ja Executioner	-221.142	-6.149	-135.125	76	78	1603	target
-mob	12	01042023	Mamool Ja Executioner	-95.577	-6.317	-139.842	76	78	1603	target
+mob	12	01042022	Mamool Ja Executioner	-216.350	2.363	-127.330	76	78	1603	target
+mob	12	01042023	Mamool Ja Executioner	-102.350	2.025	-127.330	76	78	1603	target
 mob	12	01042024	Mamool Ja Executioner	-220.009	-6.254	-19.412	76	78	1603	target
 mob	12	01042025	Mamool Ja Executioner	-99.835	-6.195	-19.313	76	78	1603	target
 # ENGINE-AUTHORED
-# Preemptive Strike is held. On the owned collision (the Training Grounds'
-# riser landing rule 2) the character's reach from its start
-# (world_core::navigation::Reach::by_player) comes to its Executioners only
-# by a drop into a sunken hall; the floor the character can walk and climb
-# from that hall (some 16,700 cells of 1 m, x -306 to -50, z -179 to 6)
-# comes nowhere within 6 m in height of the floor the start reaches, so
-# neither the Rune of Release nor the way back is reached once a target is:
-# a character who went in could not finish. The engine models no lift or
-# door there.
-held	12
+# Preemptive Strike: its Rune of Release stands where LandSandBoat's
+# instance script (preemptive_strike.lua) puts it, (-57, 1, -101), in the
+# sunken hall with the Executioners, and its unlock line names the script's
+# square (8, 8: I-8; the wiki names I-7). On the owned collision (the
+# Training Grounds' riser landing rule 2) the character's reach from the
+# start comes to the hall only by a drop, and the floor walked from the
+# hall does not climb back to the start's: the rune in the hall carries the
+# character out. Two Executioners' rows (17047586 at -221.142, -6.149,
+# -135.125 and 17047587 at -95.577, -6.317, -139.842) stand on ledges some
+# 8 m above the hall that the character's reach does not come to: each
+# stands at the nearest floor cell that reach comes to (x -216.35, z
+# -127.33 and x -102.35, z -127.33, some 12 and 16 m away), its height that
+# of the hall's Executioner rows nearby (17047580, 17047574), the authority
+# standing it on the floor.
 staging	4	54	0103624b	36.991	-10.500	620.000	0103627f	Meyaada	22.446	-7.920	573.390	22
 mission	42	4	Lamia No.13	55	70	2	30	155.000	-7.000	-175.000	47	1200	1	0103709f	380.000	-7.894	64.999	54	26.000	-7.000	606.000	222	-	-
 mob	42	01037015	Lamia No.13	24.381	-4.094	-209.261	77	78	1644	boss
@@ -1264,7 +1272,7 @@ mob	33	01038040	Experimental Undead	-229.000	-19.810	448.000	77	78	1875	guard
 mob	33	01038041	Experimental Undead	-72.000	-19.810	412.000	77	78	1875	guard
 find	33	010380db	Ryaaf	-70.999	-19.250	587.999	captive
 find	33	010380dc	Balarahb	109.000	-19.250	448.999	captive
-find	33	010380dd	Rhagmakah	-52.000	-15.250	301.000	captive
+find	33	010380dd	Rhagmakah	-52.000	-15.640	301.000	captive
 mission	35	3	Building Bridges	56	70	5	15	127.000	-15.000	-303.000	0	1200	4	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
 find	35	010380de	Bridge Switch	-225.535	-15.286	460.216	switch
 find	35	010380df	Bridge Switch	-60.076	-15.261	582.193	switch
