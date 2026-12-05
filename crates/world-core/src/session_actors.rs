@@ -351,7 +351,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // (`crate::nyzul`).
                     || crate::nyzul::marker(b.area_ordinal, id)
                     // Nyzul Isle's Vending Box and Armoury Crates, and an
-                    // Assault mission's helper and points
+                    // Assault mission's helper, points, chests, gates,
+                    // hatches, captives and switches
                     // (`crate::temporary_items`, `crate::assault`).
                     || crate::temporary_items::marker(b.area_ordinal, id)
                     || crate::assault::helper_marker(b.area_ordinal, id)
