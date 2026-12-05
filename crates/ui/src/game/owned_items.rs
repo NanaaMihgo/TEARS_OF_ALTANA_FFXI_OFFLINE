@@ -509,7 +509,7 @@ mod tests {
             slots: Vec::new(),
             slot: 1,
             stats: (None, None),
-            help: Some("Select an item.".into()),
+            help: Some("Pick a made-up thing.".into()),
             notice: None,
             hotkeys: String::new(),
             frame: 0,
@@ -546,7 +546,10 @@ mod tests {
             .visible_lines()
             .iter()
             .any(|l| l.contains("Inventory 14/30 | row 12/14")));
-        assert!(hud.visible_lines().iter().any(|l| l == "Select an item."));
+        assert!(hud
+            .visible_lines()
+            .iter()
+            .any(|l| l == "Pick a made-up thing."));
     }
 
     fn entry(description: &str) -> crate::items::ItemEntry {

@@ -2,13 +2,13 @@
 //!
 //! Three English tables of the install hold it:
 //! - **slot 55694** (`d_msg`, 2,114 one-string rows): each job's name and
-//!   help at rows `2 + 2(j - 1)` and `3 + 2(j - 1)` ("Warrior" / "Adjust
-//!   various abilities for WAR lv. 99 or above."), and each job point type's
+//!   help at rows `2 + 2(j - 1)` and `3 + 2(j - 1)` (the job's name, then
+//!   a help sentence for the job's level-99 abilities), and each job point type's
 //!   name and help at rows `2 id` and `2 id + 1`, where `id` is the type id
 //!   `0x20 j + index` ("Mighty Strikes Effect");
 //! - **slot 55674** (11,264 rows): the gifts, 512 rows a job (job `j` from
 //!   row `512 (j - 1)`), a name and its help per gift in the client's order
-//!   ("Physical Defense Bonus" / "Increases physical defense by 10."), with
+//!   (a bonus's name, then a sentence naming its value), with
 //!   "." rows for retired gifts. The client lists an attack or accuracy gift
 //!   once for melee and ranged together, LandSandBoat as two rows (ATT and
 //!   RATT at the same threshold): both rows take the client's entry. Each
@@ -17,9 +17,8 @@
 //!   description ("Superior 2"), or whose help names the gift's value and
 //!   whose name shares a word with the description; a gift without one
 //!   keeps its LandSandBoat description in the viewer;
-//! - **slot 55651** rows 799 and 800: the menu's help ("Displays the list of
-//!   jobs to which you may apply job points." / "Select the job for which
-//!   you wish to expend job points.").
+//! - **slot 55651** rows 799 and 800: the menu's help (the job list's line
+//!   and the job choice's line).
 //!
 //! Text keeps printable ASCII and line breaks; any other byte becomes a space.
 use std::path::Path;

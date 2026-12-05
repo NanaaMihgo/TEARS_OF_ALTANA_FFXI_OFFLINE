@@ -353,19 +353,19 @@ mod tests {
 
     #[test]
     fn plain_items_keep_owned_breaks_and_wrap_long_lines() {
-        let wing = entry(ItemKind::General, "A thin, black wing.\n");
-        assert_eq!(help_lines(&wing), ["A thin, black wing."]);
+        let wing = entry(ItemKind::General, "A made-up line.\n");
+        assert_eq!(help_lines(&wing), ["A made-up line."]);
         let scroll = entry(
             ItemKind::Usable,
-            "BRD Lv.7 \nTeaches the Foe Requiem.\nDeals sonic damage to enemies.",
+            "BRD Lv.7 \nTeaches a made-up song.\nDoes made-up damage to enemies.",
         );
         let lines = help_lines(&scroll);
         assert_eq!(
             lines,
             [
                 "BRD Lv.7",
-                "Teaches the Foe Requiem.",
-                "Deals sonic damage to enemies."
+                "Teaches a made-up song.",
+                "Does made-up damage to enemies."
             ]
         );
         // A one-char-per-pixel wrap at 10 px breaks only the long lines.

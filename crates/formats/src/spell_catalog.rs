@@ -73,14 +73,17 @@ mod tests {
         let catalog = decode(&numeric, &names, &descriptions).unwrap();
         assert_eq!(catalog.len(), 768);
         assert_eq!(catalog[1].name_bytes, b"Cure");
-        assert!(catalog[1]
-            .description_bytes
-            .starts_with(b"Restores target's HP."));
+        // Descriptions start with a sentence (no install text in the tree
+        // to compare against); Stone's is that one printable sentence.
+        for i in [1, 159] {
+            let d = &catalog[i].description_bytes;
+            assert!(d.len() > 10 && d[0].is_ascii_uppercase(), "{i}");
+            assert!(d.contains(&b'.'), "{i}");
+        }
+        let stone = &catalog[159].description_bytes;
+        assert!(stone.ends_with(b".") && stone.iter().all(|b| (0x20..0x7f).contains(b)));
+        assert_ne!(catalog[1].description_bytes, catalog[159].description_bytes);
         assert_eq!(catalog[159].name_bytes, b"Stone");
-        assert_eq!(
-            catalog[159].description_bytes,
-            b"Deals earth damage to an enemy."
-        );
         for (i, record) in catalog.iter().enumerate() {
             assert_eq!(record.id as usize, i);
         }

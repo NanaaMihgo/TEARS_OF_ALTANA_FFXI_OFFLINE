@@ -259,13 +259,13 @@ mod tests {
 
     #[test]
     fn decodes_header_equipment_words_texts_and_icon_of_each_kind() {
-        let r = ItemRecord::decode(&fixture(922, 0x0004, b"A thin, black wing.\n"), 922).unwrap();
+        let r = ItemRecord::decode(&fixture(922, 0x0004, b"A made-up line.\n"), 922).unwrap();
         assert_eq!(
             (r.kind, r.stack, r.level, r.jobs),
             (Kind::General, 12, 0, 0)
         );
         assert_eq!(r.name, b"Thing");
-        assert_eq!(r.description, b"A thin, black wing.\n");
+        assert_eq!(r.description, b"A made-up line.\n");
         assert!(!r.rare() && !r.ex());
         // Rows are stored bottom-up: the first 32 indices are the bottom row.
         assert_eq!(

@@ -700,12 +700,19 @@ mod tests {
         assert_eq!(hud.icon_side, 32);
         assert_eq!(&hud.icon(2).unwrap().name, b"st02_32 ");
         assert_eq!(&hud.icon(40).unwrap().name, b"protes_3");
-        // Help: `menuwind` element 1 names 321 "View status.".
+        // Help: `menuwind` element 1 names help 321.
         assert_eq!(
             help_id(&hud.menu("menuwind").unwrap().elements[1].strings),
             Some(321)
         );
-        assert_eq!(hud.help(321), Some(&b"View status."[..]));
+        // A help line is a short printable sentence.
+        let sentence = |id: u16| {
+            let h = hud.help(id).unwrap();
+            assert!(h.len() > 5 && h.ends_with(b"."), "{id}");
+            assert!(h.iter().all(|b| (0x20..0x7f).contains(b)), "{id}");
+            h
+        };
+        sentence(321);
         assert_eq!(hud.sheet(JOB_SHEET).unwrap().sprites.len(), 45);
         // re732: the item windows. `inventor`: ten 132x16 rows at
         // (3, 6 + 18k); `equip`: sixteen slots named by help 243..258.
@@ -723,10 +730,8 @@ mod tests {
                 .collect::<Vec<_>>(),
             (243..=258).collect::<Vec<_>>()
         );
-        assert_eq!(hud.help(3), Some(&b"Select an item."[..]));
-        assert_eq!(hud.help(26), Some(&b"Use an item."[..]));
-        assert_eq!(hud.help(272), Some(&b"Dispose of item."[..]));
-        assert_eq!(hud.help(269), Some(&b"Automatically rearrange items."[..]));
+        let item_helps: Vec<&[u8]> = [3, 26, 272, 269].map(sentence).into();
+        assert!(item_helps.windows(2).all(|w| w[0] != w[1]));
         assert!(hud.sheet("anc_item").is_some() && hud.sheet("anc_equi").is_some());
         for (name, h) in [("iteminfo", 56), ("item4inf", 72), ("item12in", 200)] {
             assert_eq!(hud.menu(name).unwrap().elements[0].h, h, "{name}");

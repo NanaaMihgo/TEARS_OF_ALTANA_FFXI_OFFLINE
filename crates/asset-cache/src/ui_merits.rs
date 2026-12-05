@@ -2,11 +2,11 @@
 //!
 //! The English merit table of the install (logical slot 55686, a `d_msg`
 //! file of 4,098 one-string rows) holds, for each LandSandBoat merit id, its
-//! name at row `id` and its help at row `id + 1` ("Max HP" / "Adjust your
-//! maximum HP by 10 points."), and for each category its name and help at
+//! name at row `id` and its help at row `id + 1` (the merit's name, then a
+//! sentence naming its step), and for each category its name and help at
 //! rows `2 + 2k` and `3 + 2k`, where `k` is the category id / 0x40 - 1 (a
-//! job's group 2 shares its group 1 rows: "Warrior" / "Adjust various
-//! abilities for WAR lv.75 or above."). The cache keeps those rows for the
+//! job's group 2 shares its group 1 rows: the job's name, then a help
+//! sentence for its level-75 abilities). The cache keeps those rows for the
 //! 274 merits and 50 categories of `world_core::retail_merits`, in its order,
 //! so the viewer never reads the install. Text keeps printable ASCII and line
 //! breaks; any other byte becomes a space. The reference install (2019)
@@ -238,9 +238,8 @@ mod tests {
         assert_eq!(name("requiescat"), "Requiescat");
         let war = retail_merits::by_key("berserk_recast").category;
         assert_eq!(t.categories[war].name, "Warrior");
-        assert!(t.categories[0]
-            .help
-            .starts_with("Adjust your maximum HP and MP."));
+        let help = &t.categories[0].help;
+        assert!(help.len() > 10 && help.contains('.'), "{help}");
         assert!(name("animus_solace").is_empty(), "newer than the install");
         let empty = t.merits.iter().filter(|e| e.name.is_empty()).count();
         assert_eq!(empty, 20);
