@@ -66,6 +66,21 @@ pub fn validate_stop(area: &crate::area::Definition) -> Result<(), String> {
     }
     Ok(())
 }
+/// The areas [`validate_acquisition`] requires: the two airship stops and the
+/// key encounters' areas.
+pub fn acquisition_areas() -> Vec<u16> {
+    Route::ALL
+        .iter()
+        .map(|r| r.source_area())
+        .chain(KEY_ENCOUNTERS.iter().map(|k| k.0))
+        .collect()
+}
+/// The pass's key encounters: (area ordinal, actor, source row, name, source).
+const KEY_ENCOUNTERS: [(u16, u32, u32, &str, u64); 3] = [
+    (141, 0x0108d071, 113, "Orcish Fighter", 0x0fcd04a827e39ff6),
+    (143, 0x0108f134, 308, "Copper Quadav", 0x9ea3aacddf6b4693),
+    (145, 0x01091191, 401, "Yagudo Votary", 0x694248c40645f80a),
+];
 pub fn validate_acquisition(areas: &[crate::area::Definition]) -> Result<(), String> {
     validate_definition()?;
     for route in Route::ALL {
@@ -76,11 +91,7 @@ pub fn validate_acquisition(areas: &[crate::area::Definition]) -> Result<(), Str
                 .ok_or("Kazham access pack lacks a required airship stop")?,
         )?;
     }
-    for (ordinal, actor, row, name, source) in [
-        (141, 0x0108d071, 113, "Orcish Fighter", 0x0fcd04a827e39ff6),
-        (143, 0x0108f134, 308, "Copper Quadav", 0x9ea3aacddf6b4693),
-        (145, 0x01091191, 401, "Yagudo Votary", 0x694248c40645f80a),
-    ] {
+    for (ordinal, actor, row, name, source) in KEY_ENCOUNTERS {
         let area = areas
             .iter()
             .find(|a| a.binding().area_ordinal == ordinal)

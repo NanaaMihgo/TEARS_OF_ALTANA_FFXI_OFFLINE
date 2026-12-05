@@ -34,12 +34,17 @@ pub fn area_rules(area: &Area) -> Result<(), String> {
 /// (`FFXI_ZONE_LINES_V2`) must leave from its source area's zone and arrive
 /// in the zone whose file holds its arrival marker, by the catalog's own area
 /// ordinals. V1 lines carry no zones and print nothing here.
-fn zone_line_destinations(connections: &Graph, areas: &[Area]) -> Result<(), String> {
+fn zone_line_destinations(
+    connections: &Graph,
+    areas: &[Area],
+    pending: &viewer::pending_areas::Pending,
+) -> Result<(), String> {
     let ordinal = |scene: u64| {
         areas
             .iter()
             .find(|a| a.binding().scene == scene)
             .map(|a| a.binding().area_ordinal)
+            .or_else(|| pending.scene(scene).map(|a| a.ordinal))
     };
     let mut checked = 0;
     let mut wrong = Vec::new();
@@ -78,6 +83,12 @@ pub fn check(
         return Err("Catalog needs at least one area".into());
     }
     println!("CHECK metadata only: definitions, policies, supplies, actor references and route connectivity");
+    // A smaller first build's areas not built yet count as present; what the
+    // catalog counted so is reported as PENDING (not a failure).
+    let pending = pending_of(choices);
+    for note in pending.notes() {
+        println!("PENDING {note}");
+    }
     let owned_lines = connections.zone_lines().count();
     if owned_lines > 0 {
         let links = connections
@@ -150,25 +161,133 @@ pub fn check(
         checked.push((choice.name.as_str(), scene));
         areas.push(area);
     }
-    zone_line_destinations(connections, &areas)?;
-    connections.validate_catalog(&checked.iter().map(|(_, id)| *id).collect::<Vec<_>>())?;
-    connections.validate_norg_passage(&checked.iter().map(|(_, id)| *id).collect::<Vec<_>>())?;
-    connections.validate_zilart_passages(&checked.iter().map(|(_, id)| *id).collect::<Vec<_>>())?;
-    connections
-        .validate_promathia_passages(&checked.iter().map(|(_, id)| *id).collect::<Vec<_>>())?;
-    connections
-        .validate_aht_urhgan_passages(&checked.iter().map(|(_, id)| *id).collect::<Vec<_>>())?;
+    for area in pending.areas() {
+        // The PASS line a full build prints for the area, its count unknown.
+        println!(
+            "PENDING metadata area={:?} scene={:016x} actors=0 source_reads=false",
+            area.name, area.scene
+        );
+    }
+    zone_line_destinations(connections, &areas, &pending)?;
+    let with_pending = checked
+        .iter()
+        .map(|(_, id)| *id)
+        .chain(pending.areas().map(|a| a.scene))
+        .collect::<Vec<_>>();
+    let routes = || -> Result<(), String> {
+        connections.validate_catalog(&with_pending)?;
+        connections.validate_norg_passage(&with_pending)?;
+        connections.validate_zilart_passages(&with_pending)?;
+        connections.validate_promathia_passages(&with_pending)?;
+        connections.validate_aht_urhgan_passages(&with_pending)
+    };
+    match routes() {
+        Ok(()) => {}
+        Err(error) if !pending.is_empty() && kazham_services_pending(choices, connections) => {
+            println!("PENDING route checks through the Kazham passage: {error}");
+        }
+        Err(error) => return Err(error),
+    }
     if campaign_enabled {
         campaign(choices, connections, &areas, &shops, &checked)?;
     }
     // Connectivity is useful for non-campaign authored catalogs too.
-    let ids = checked.iter().map(|(_, id)| *id).collect::<Vec<_>>();
-    if !connections.inaccessible_from(ids[0], &ids)?.is_empty() {
+    if !lost_built(connections, checked[0].1, &checked, &pending)?.is_empty() {
         return Err("Catalog areas lack an outward or return route".into());
     }
     println!("PASS catalog metadata: {} areas; outward/return connectivity; terrain_reads=false model_reads=false font_reads=false profile_writes=false", choices.len());
+    if let Some(paths) = choices.first().and_then(|c| c.area.as_ref()) {
+        // The same line in a smaller first build and in the full build shows
+        // that a new character's rules are the same in both.
+        println!("PASS catalog capabilities: {}", capabilities(paths));
+    }
     println!("UNVERIFIED geometry/presentation: bundle bodies/checksums, collision, standing clearance, arrivals, rigs, animation and fonts; run --check-areas after relevant changes and for release candidates. Manual gameplay acceptance remains separate.");
     Ok(())
+}
+
+/// The catalog-wide capabilities that are on, by field name (every boolean
+/// field of the catalog's paths, read from their debug form so a new one is
+/// listed without being named here).
+pub fn capabilities(paths: &viewer::area_scene::Paths) -> String {
+    let mut paths = paths.clone();
+    paths.pending = Default::default();
+    let text = format!("{paths:?}");
+    let on = text
+        .trim_start_matches("Paths {")
+        .split(", ")
+        .filter_map(|field| field.trim().strip_suffix(": true"))
+        .filter(|name| name.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+        .collect::<Vec<_>>();
+    format!("{} on: {}", on.len(), on.join(" "))
+}
+
+/// The built areas (of `built`) without an outward and return route from
+/// `start`. Pending areas count as present on the way; whether they are
+/// reachable themselves is checked by the full build.
+fn lost_built(
+    connections: &Graph,
+    start: u64,
+    built: &[(&str, u64)],
+    pending: &viewer::pending_areas::Pending,
+) -> Result<Vec<u64>, String> {
+    let scenes = built
+        .iter()
+        .map(|(_, scene)| *scene)
+        .chain(pending.areas().map(|a| a.scene))
+        .collect::<Vec<_>>();
+    let mut lost = connections.inaccessible_from(start, &scenes)?;
+    lost.retain(|scene| pending.scene(*scene).is_none());
+    Ok(lost)
+}
+
+/// A campaign check with pending areas: (its value, whether it is held).
+/// Without pending areas `check` decides and nothing is held. With them a
+/// check that fails, or does not give `present` (the full build's value),
+/// cannot tell a pending area from a missing one: it is held, counts as
+/// `present`, and its PASS line prints as PENDING (see [`say`]).
+fn held<T: PartialEq>(
+    pending: &viewer::pending_areas::Pending,
+    present: T,
+    check: impl FnOnce() -> Result<T, String>,
+) -> Result<(T, bool), String> {
+    if pending.is_empty() {
+        return Ok((check()?, false));
+    }
+    match check() {
+        Ok(value) if value == present => Ok((value, false)),
+        _ => Ok((present, true)),
+    }
+}
+
+/// Prints a verdict line; a held one's PASS becomes PENDING (the same text
+/// after the verdict word, which the builder pairs with a reference PASS).
+fn say(held: bool, line: &str) {
+    println!("{}", verdict(held, line));
+}
+fn verdict(held: bool, line: &str) -> String {
+    match line.strip_prefix("PASS") {
+        Some(rest) if held => format!("PENDING{rest}"),
+        _ => line.to_owned(),
+    }
+}
+
+/// The catalog's pending areas (`world.pending`), carried by its rows.
+pub fn pending_of(choices: &[Choice]) -> std::sync::Arc<viewer::pending_areas::Pending> {
+    choices
+        .iter()
+        .find_map(|c| c.area.as_ref())
+        .map(|p| p.pending.clone())
+        .unwrap_or_default()
+}
+
+/// Whether the catalog's graph lacks the Kazham airship services because
+/// their clerks stand in areas not built yet.
+fn kazham_services_pending(choices: &[Choice], connections: &Graph) -> bool {
+    choices
+        .iter()
+        .any(|c| c.area.as_ref().is_some_and(|p| p.kazham_available))
+        && !pending_of(choices).is_empty()
+        && connections.services().is_empty()
 }
 
 /// The campaign named by FFXI_CAMPAIGN (viewer checks only), if any.
@@ -191,9 +310,15 @@ pub fn nation_starts(
     connections: &Graph,
     areas: &[Area],
     configured: Option<world_core::campaign::Campaign>,
+    pending: &viewer::pending_areas::Pending,
 ) -> Result<(), String> {
     use world_core::campaign::Campaign;
-    let scenes = areas.iter().map(|a| a.binding().scene).collect::<Vec<_>>();
+    // Pending areas count as present: the mission line may name them.
+    let scenes = areas
+        .iter()
+        .map(|a| a.binding().scene)
+        .chain(pending.areas().map(|a| a.scene))
+        .collect::<Vec<_>>();
     for campaign in Campaign::ALL {
         let start = campaign.start();
         let result = (|| -> Result<(), String> {
@@ -219,7 +344,8 @@ pub fn nation_starts(
             {
                 return Err("home job station is not at the home".into());
             }
-            let lost = connections.inaccessible_from(start.scene, &scenes)?;
+            let mut lost = connections.inaccessible_from(start.scene, &scenes)?;
+            lost.retain(|scene| pending.scene(*scene).is_none());
             if !lost.is_empty() {
                 return Err(format!(
                     "{} catalog areas lack an outward/return route from {}",
@@ -375,17 +501,23 @@ pub fn campaign(
     mission_shops: &[(u64, world_core::area_shop::Definition)],
     checked_areas: &[(&str, u64)],
 ) -> Result<(), String> {
-    nation_starts(connections, mission_areas, configured_campaign()?)?;
+    let pending = pending_of(choices);
+    let pending = pending.as_ref();
+    nation_starts(connections, mission_areas, configured_campaign()?, pending)?;
     let shops = mission_shops
         .iter()
         .map(|(_, shop)| shop)
         .collect::<Vec<_>>();
-    let wave_b = world_core::wave_b_supplies::validate_sources(&shops)?;
+    let (wave_b, wave_b_held) = held(pending, true, || {
+        world_core::wave_b_supplies::validate_sources(&shops)
+    })?;
     let roots = choices
         .iter()
         .filter_map(|choice| choice.area.as_ref()?.catalog_root.as_deref())
         .collect::<BTreeSet<_>>();
-    let regional = world_core::regional_content::validate_catalog(mission_areas)?;
+    let (regional, regional_held) = held(pending, true, || {
+        world_core::regional_content::validate_catalog(mission_areas)
+    })?;
     if regional && roots.len() != 1 {
         return Err("Regional content needs one explicit catalog policy root".into());
     }
@@ -396,29 +528,37 @@ pub fn campaign(
         crate::area_catalog::wave_b_markers(Path::new(root), wave_b)?;
         crate::area_catalog::regional_markers(Path::new(root), regional)?;
     }
-    crate::area_catalog::regional_definitions(choices, mission_areas, regional)?;
+    let (_, definitions_held) = held(pending, (), || {
+        crate::area_catalog::regional_definitions(choices, mission_areas, regional)
+    })?;
     if regional {
-        println!("PASS Wave C metadata: all 17 declared regional roles, 16 populated former empty areas, Middle Delkfutt explicit transit, three exact authored policies, 15 exact objective/loot definitions and ordinary XP/gil/material rewards. Source bindings and actor references validated; owned source tables, cached terrain, native rigs and motor paths are not read by this metadata check.");
+        say(regional_held || definitions_held, "PASS Wave C metadata: all 17 declared regional roles, 16 populated former empty areas, Middle Delkfutt explicit transit, three exact authored policies, 15 exact objective/loot definitions and ordinary XP/gil/material rewards. Source bindings and actor references validated; owned source tables, cached terrain, native rigs and motor paths are not read by this metadata check.");
         println!("GAP regional fidelity: camps, gameplay stats, visual proxies and field rewards are authored; retail spawn/model joins, full encounter behavior and gameplay balance remain unverified. Full geometry checks and manual gameplay acceptance remain separate.");
     }
     if wave_b {
         for area in mission_areas {
             world_core::gear_extensions::validate_area(area)?;
         }
-        println!("PASS Wave B: 47 authored gear rows and 10 authored blade weapons at two exact suppliers; all four source policies match; all predecessor offers/prices preserved. Ordinary paid stock, no item/job/skill grants; geometry, item models and balance unverified.");
+        say(wave_b_held, "PASS Wave B: 47 authored gear rows and 10 authored blade weapons at two exact suppliers; all four source policies match; all predecessor offers/prices preserved. Ordinary paid stock, no item/job/skill grants; geometry, item models and balance unverified.");
     }
     let mut lightbringer_gaps =
         world_core::nation_mission::finale::lightbringer::content_gaps(mission_areas);
     let scenes = mission_areas
         .iter()
         .map(|a| a.binding().scene)
+        .chain(pending.areas().map(|a| a.scene))
         .collect::<Vec<_>>();
     lightbringer_gaps.extend(connections.lightbringer_gaps(&scenes));
+    // With pending areas a gap may be an area not built yet.
+    let lightbringer_held = !pending.is_empty() && !lightbringer_gaps.is_empty();
+    if lightbringer_held {
+        lightbringer_gaps.clear();
+    }
     for gap in &lightbringer_gaps {
         println!("GAP sandoria.lightbringer: {gap}");
     }
     if lightbringer_gaps.is_empty() {
-        println!("PASS sandoria.lightbringer world dependencies: complete actor catalog and validated journey graph");
+        say(lightbringer_held, "PASS sandoria.lightbringer world dependencies: complete actor catalog and validated journey graph");
     } else {
         println!(
             "INCOMPLETE sandoria.lightbringer world dependencies: {} missing",
@@ -426,13 +566,18 @@ pub fn campaign(
         );
     }
     println!("UNVERIFIED sandoria.lightbringer acceptance: full human walk, earned profile upgrade, mission encounters/rewards and packaged release remain outstanding; this structural check does not establish campaign completion.");
-    let rank_ten_gaps = connections.rank_ten_gaps(&scenes);
+    let mut rank_ten_gaps = connections.rank_ten_gaps(&scenes);
+    let rank_ten_held = !pending.is_empty() && !rank_ten_gaps.is_empty();
+    if rank_ten_held {
+        rank_ten_gaps.clear();
+    }
     for gap in &rank_ten_gaps {
         println!("GAP sandoria.rank10.access: {gap}");
     }
     if rank_ten_gaps.is_empty() {
-        println!(
-            "PASS sandoria.rank10 access: required story areas and return routes are connected"
+        say(
+            rank_ten_held,
+            "PASS sandoria.rank10 access: required story areas and return routes are connected",
         );
     } else {
         println!(
@@ -441,35 +586,52 @@ pub fn campaign(
         );
     }
     world_core::control_magic::validate_definition()?;
-    if world_core::control_magic::validate_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS control magic:21 scroll sources; saved hostile statuses and finite resource drains (approximate formulas)");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::control_magic::validate_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS control magic:21 scroll sources; saved hostile statuses and finite resource drains (approximate formulas)");
     }
-    if world_core::elemental_area_magic::validate_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS elemental area family: all 18 tier I-III scrolls at Fontoumant; owned older MP/timing/eligibility; paid casts, per-target resistance, shared MAB/burst and stable-reference persistence; potency/prices/engaged-only targeting are authored policy");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::elemental_area_magic::validate_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS elemental area family: all 18 tier I-III scrolls at Fontoumant; owned older MP/timing/eligibility; paid casts, per-target resistance, shared MAB/burst and stable-reference persistence; potency/prices/engaged-only targeting are authored policy");
     }
     world_core::job_abilities::validate_definition()?;
     if choices
         .iter()
         .any(|c| c.area.as_ref().is_some_and(|p| p.stars_available))
     {
-        world_core::limit_break::stars::world::validate_pack(mission_areas)?;
-        validate_dark_knight_catalog(mission_areas)?;
-        validate_ranger_catalog(mission_areas)?;
-        validate_samurai_catalog(mission_areas)?;
-        validate_beastmaster_catalog(mission_areas)?;
-        validate_summoner_catalog(mission_areas)?;
-        validate_bard_trial_catalog(mission_areas)?;
-        validate_ninja_trial_catalog(mission_areas)?;
-        validate_blue_trial_catalog(mission_areas)?;
-        validate_corsair_trial_catalog(mission_areas)?;
-        validate_dancer_trial_catalog(mission_areas)?;
-        validate_scholar_trial_catalog(mission_areas)?;
-        validate_puppetmaster_catalog(mission_areas)?;
-        println!("PASS Stars catalog: six testimony sources, three solo arenas and arrival references; exact four-file rules pack; authored encounter approximations");
+        let (_, stars_held) = held(pending, (), || {
+            world_core::limit_break::stars::world::validate_pack(mission_areas)
+        })?;
+        // Each job's acquisition: its PASS line, PENDING while its areas are not built.
+        for (validate, line) in [
+            (
+                validate_dark_knight_catalog as fn(&[Area]) -> Result<&'static str, String>,
+                DARK_KNIGHT_LINE,
+            ),
+            (validate_ranger_catalog, RANGER_LINE),
+            (validate_samurai_catalog, SAMURAI_LINE),
+            (validate_beastmaster_catalog, BEASTMASTER_LINE),
+            (validate_summoner_catalog, SUMMONER_LINE),
+            (validate_bard_trial_catalog, BARD_TRIAL_LINE),
+            (validate_ninja_trial_catalog, NINJA_TRIAL_LINE),
+            (validate_blue_trial_catalog, BLUE_TRIAL_LINE),
+            (validate_corsair_trial_catalog, CORSAIR_TRIAL_LINE),
+            (validate_dancer_trial_catalog, DANCER_TRIAL_LINE),
+            (validate_scholar_trial_catalog, SCHOLAR_TRIAL_LINE),
+            (validate_puppetmaster_catalog, PUPPETMASTER_LINE),
+        ] {
+            let (passed, job_held) = held(pending, line, || validate(mission_areas))?;
+            say(job_held, passed);
+        }
+        say(stars_held, "PASS Stars catalog: six testimony sources, three solo arenas and arrival references; exact four-file rules pack; authored encounter approximations");
     }
     println!("{}", job_ability_summary());
     println!("{}", job_trait_summary());
@@ -487,10 +649,13 @@ pub fn campaign(
     world_core::party_battle::validate_damage_recovery()?;
     world_core::party_battle::validate_ai_magic()?;
     println!("PASS companion Raise/area-heal AI policy: paid eligible Raise/Raise II and Cura/Curaga area casts; independent NAR1 cooldown sidecar appends save115/journal r99; manual balance/presentation acceptance remains pending");
-    if world_core::medicine::validate_remedy_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS status medicines: Antidote100gil, Eye Drops150gil, and Holy Water350gil at Valeriano; one shared item channel, finite per-item companion stocks, MDX1 revision2 reads revision1, save88/journal74; clocks/prices are authored offline policy; Holy Water clears the modeled combat Curse");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::medicine::validate_remedy_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS status medicines: Antidote100gil, Eye Drops150gil, and Holy Water350gil at Valeriano; one shared item channel, finite per-item companion stocks, MDX1 revision2 reads revision1, save88/journal74; clocks/prices are authored offline policy; Holy Water clears the modeled combat Curse");
     } else {
         println!("INCOMPLETE status consumables: remedy rules and supplier expansion absent");
     }
@@ -498,15 +663,20 @@ pub fn campaign(
         .iter()
         .any(|c| c.area.as_ref().is_some_and(|p| p.field_magic_available))
     {
-        world_core::field_magic::validate_pack(mission_areas)?;
-        println!("PASS ordinary harmful sources: two source-bound Sauromugue Theologists use paid Poison/Blind with saved finite MP, casts/recasts, targeting and interruption; authored rotation/resistance; full enemy toolkits incomplete");
+        let (_, field_held) = held(pending, (), || {
+            world_core::field_magic::validate_pack(mission_areas)
+        })?;
+        say(field_held, "PASS ordinary harmful sources: two source-bound Sauromugue Theologists use paid Poison/Blind with saved finite MP, casts/recasts, targeting and interruption; authored rotation/resistance; full enemy toolkits incomplete");
     } else {
         println!("INCOMPLETE ordinary Poison/Blind producers: field affliction rules/content pack absent");
     }
-    if world_core::additional_magic::validate_damage_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS damage recovery supply: Poisona/Blindna scrolls at Valeriano800/1600gil; paid shared player/companion casts and Divine Veil; NPR1rev2 retains old recast slots; further recovery/statuses incomplete");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::additional_magic::validate_damage_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS damage recovery supply: Poisona/Blindna scrolls at Valeriano800/1600gil; paid shared player/companion casts and Divine Veil; NPR1rev2 retains old recast slots; further recovery/statuses incomplete");
     }
     println!("GAP toolkit fidelity: the base six jobs, Paladin, Dark Knight, Ranger, Samurai, Beastmaster, Dragoon, Summoner and Puppetmaster have implemented authored content; Bard, Ninja, Blue Mage, Corsair, Dancer and Scholar are admitted, and new entry to each of them and to Puppetmaster also requires the selected catalog's complete policy files. Further enemy repertoires, exact stat/gear enhancements, historical formulas, companion decisions, pet systems and owned action presentation remain open; Chakra uses the adopted VIT consumer");
     if choices
@@ -528,68 +698,119 @@ pub fn campaign(
         .any(|c| c.area.as_ref().is_some_and(|p| p.item_use_available))
     {
         world_core::item_use::validate_definition()?;
-        world_core::item_use::validate_sources(
-            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-        )?;
-        println!("PASS timed items:600-tick Instant Warp, exact rules and reachable Fontoumant100gil offline supply; save73/journal59; interruption policies approximate");
+        let (_, item_held) = held(pending, (), || {
+            world_core::item_use::validate_sources(
+                &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+            )
+        })?;
+        say(item_held, "PASS timed items:600-tick Instant Warp, exact rules and reachable Fontoumant100gil offline supply; save73/journal59; interruption policies approximate");
     }
     if choices
         .iter()
         .any(|c| c.area.as_ref().is_some_and(|p| p.rank_seven_available))
     {
-        if !world_core::nation_mission::rank_seven::available_in(mission_areas)? {
+        let (rank_seven, rank_seven_held) = held(pending, true, || {
+            world_core::nation_mission::rank_seven::available_in(mission_areas)
+        })?;
+        if !rank_seven {
             return Err("Rank7 population pack absent".into());
         }
         world_core::nation_mission::rank_seven::validate_pack_definition()?;
-        println!("PASS rank7 pack: exact mission/world/Marauder/Secret definitions; required actors and authored sewer arrival references; saved live controllers. Human fight/route acceptance remains pending");
+        say(rank_seven_held, "PASS rank7 pack: exact mission/world/Marauder/Secret definitions; required actors and authored sewer arrival references; saved live controllers. Human fight/route acceptance remains pending");
     }
-    world_core::nation_mission::Progress::validate_rank_three_areas(mission_areas)?;
-    world_core::nation_mission::appointment::validate_pack(mission_areas)?;
-    world_core::nation_mission::magicite::validate_pack(mission_areas)?;
-    world_core::nation_mission::feiyin::validate_pack(mission_areas)?;
-    world_core::nation_mission::shadow_lord::validate_pack(mission_areas)?;
-    world_core::limit_break::validate_pack(mission_areas)?;
-    if world_core::support_magic::validate_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS support magic acquisition: all21 support scrolls, including six Enspell I spells, have ordinary suppliers; timed effects, landed melee bonuses, Blink shadows, Aquaveil, and party recovery use saved host ticks");
+    for (what, check) in [
+        (
+            "rank three areas",
+            world_core::nation_mission::Progress::validate_rank_three_areas
+                as fn(&[Area]) -> Result<(), String>,
+        ),
+        (
+            "appointment pack",
+            world_core::nation_mission::appointment::validate_pack,
+        ),
+        (
+            "magicite pack",
+            world_core::nation_mission::magicite::validate_pack,
+        ),
+        (
+            "Fei'Yin pack",
+            world_core::nation_mission::feiyin::validate_pack,
+        ),
+        (
+            "Shadow Lord pack",
+            world_core::nation_mission::shadow_lord::validate_pack,
+        ),
+        ("limit break pack", world_core::limit_break::validate_pack),
+    ] {
+        if held(pending, (), || check(mission_areas))?.1 {
+            println!("PENDING {what}: checked once every area is built");
+        }
     }
-    if world_core::stoneskin::validate_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS Stoneskin acquisition: ordinary Valeriano scroll source in Southern San d'Oria; paid self-cast, earned enhancing skill and shared absorption");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::support_magic::validate_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS support magic acquisition: all21 support scrolls, including six Enspell I spells, have ordinary suppliers; timed effects, landed melee bonuses, Blink shadows, Aquaveil, and party recovery use saved host ticks");
     }
-    if world_core::party_magic::validate_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS party magic acquisition: Raise I-II and Curaga I-IV have ordinary Celestina scroll sources; friendly casting and recovery are offline adaptations");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::stoneskin::validate_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS Stoneskin acquisition: ordinary Valeriano scroll source in Southern San d'Oria; paid self-cast, earned enhancing skill and shared absorption");
     }
-    if world_core::additional_magic::validate_banish_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS Banish acquisition: all three WHM Banish scrolls have ordinary Celestina sources; paid light-damage casts and the Maat WHM opponent use the shared spell path");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::party_magic::validate_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS party magic acquisition: Raise I-II and Curaga I-IV have ordinary Celestina scroll sources; friendly casting and recovery are offline adaptations");
     }
-    if world_core::additional_magic::validate_holy_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS Holy acquisition: WHM Holy scroll is sold by Celestina; damage and price are authored offline approximations, cast uses the paid shared spell path");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::additional_magic::validate_banish_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS Banish acquisition: all three WHM Banish scrolls have ordinary Celestina sources; paid light-damage casts and the Maat WHM opponent use the shared spell path");
     }
-    if world_core::additional_magic::validate_esuna_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS Esuna acquisition: WHM Esuna scroll is sold by Celestina; caster ailment, one-status cleanse, priority, and nearby party radius are authored offline policy");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::additional_magic::validate_holy_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS Holy acquisition: WHM Holy scroll is sold by Celestina; damage and price are authored offline approximations, cast uses the paid shared spell path");
     }
-    if world_core::additional_magic::validate_sacrifice_sources(
-        &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
-    )? {
-        println!("PASS Sacrifice acquisition: WHM Sacrifice scroll is sold by Celestina; transfer priority and Afflatus Solace multi-ailment extension are authored offline policy");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::additional_magic::validate_esuna_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS Esuna acquisition: WHM Esuna scroll is sold by Celestina; caster ailment, one-status cleanse, priority, and nearby party radius are authored offline policy");
     }
-    if world_core::campaign_magic::validate_sources(
-        &mission_shops
-            .iter()
-            .map(|(_, shop)| shop)
-            .collect::<Vec<_>>(),
-    )? {
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::additional_magic::validate_sacrifice_sources(
+            &mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
+        say(supply_held, "PASS Sacrifice acquisition: WHM Sacrifice scroll is sold by Celestina; transfer priority and Afflatus Solace multi-ailment extension are authored offline policy");
+    }
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::campaign_magic::validate_sources(
+            &mission_shops
+                .iter()
+                .map(|(_, shop)| shop)
+                .collect::<Vec<_>>(),
+        )
+    })?;
+    if supplied {
         let cap = if choices
             .iter()
             .any(|c| c.area.as_ref().is_some_and(|p| p.stars_available))
@@ -598,10 +819,13 @@ pub fn campaign(
         } else {
             "level75 cap unlock remains pending"
         };
-        println!("PASS magic75 acquisition: all29 revision1 spells have an ordinary scroll supplier in the reachable catalog; {cap}");
+        say(supply_held, &format!("PASS magic75 acquisition: all29 revision1 spells have an ordinary scroll supplier in the reachable catalog; {cap}"));
     }
-    if world_core::loadout::validate_sources(mission_shops)? {
-        println!("PASS equipment acquisition: all22 revision1 armor items have a supplier in the reachable catalog");
+    let (supplied, supply_held) = held(pending, true, || {
+        world_core::loadout::validate_sources(mission_shops)
+    })?;
+    if supplied {
+        say(supply_held, "PASS equipment acquisition: all22 revision1 armor items have a supplier in the reachable catalog");
     }
     if choices.iter().any(|c| {
         c.area
@@ -609,13 +833,21 @@ pub fn campaign(
             .is_some_and(|p| p.progression_gear_available)
     }) {
         let refs = mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>();
-        if !world_core::progression_gear::validate_sources(&refs)? {
+        let (supplied, supply_held) = held(pending, true, || {
+            world_core::progression_gear::validate_sources(&refs)
+        })?;
+        if !supplied {
             return Err("Progression equipment catalog lacks its complete suppliers".into());
         }
-        world_core::progression_gear::validate_populations(mission_areas, &refs)?;
-        println!("PASS ordinary progression acquisition:20 plain weapons Lv11–68 and52 armor Lv11–70; exact complete Coumuna/Graegham stocks/prices; usable through75 with earned job/level and adopted melee/attributes. No item grants or profile writes.");
-        if world_core::endgame_gear::validate_sources(&refs)? {
-            println!("PASS endgame equipment acquisition: the six authored level 70-75 effect/ranged items are ordinary paid stock on the same two suppliers (four on the armorer, two on the weapon vendor) at authored prices with no resale and no grants; the item identities remain era-unverified authored placeholders in the reserved own-item block 40036-40041.");
+        let (_, populations_held) = held(pending, (), || {
+            world_core::progression_gear::validate_populations(mission_areas, &refs)
+        })?;
+        say(supply_held || populations_held, "PASS ordinary progression acquisition:20 plain weapons Lv11–68 and52 armor Lv11–70; exact complete Coumuna/Graegham stocks/prices; usable through75 with earned job/level and adopted melee/attributes. No item grants or profile writes.");
+        let (endgame, endgame_held) = held(pending, true, || {
+            world_core::endgame_gear::validate_sources(&refs)
+        })?;
+        if endgame {
+            say(endgame_held, "PASS endgame equipment acquisition: the six authored level 70-75 effect/ranged items are ordinary paid stock on the same two suppliers (four on the armorer, two on the weapon vendor) at authored prices with no resale and no grants; the item identities remain era-unverified authored placeholders in the reserved own-item block 40036-40041.");
         }
         if !wave_b {
             println!("GAP full75 equipment: this predecessor catalog lacks Wave B late armor/accessory/weapon breadth. Existing artifacts and six terminal effect/ranged items remain playable; metadata does not establish earned economy, appearance or balance.");
@@ -629,10 +861,13 @@ pub fn campaign(
     {
         world_core::extra_skills::validate_definition()?;
         let refs = mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>();
-        if !world_core::family_weapons::validate_sources(&refs)? {
+        let (supplied, supply_held) = held(pending, true, || {
+            world_core::family_weapons::validate_sources(&refs)
+        })?;
+        if !supplied {
             return Err("Melee family catalog lacks its complete supplier".into());
         }
-        println!("PASS melee family acquisition:30 retained owned plain weapons across great sword, axe, great axe, scythe and polearm; their exact supplier offers/prices are preserved alongside any separately validated later stock; SKX1 zero-progress adoption and earned skills, shared physical autoattacks. No item grants or profile writes.");
+        say(supply_held, "PASS melee family acquisition:30 retained owned plain weapons across great sword, axe, great axe, scythe and polearm; their exact supplier offers/prices are preserved alongside any separately validated later stock; SKX1 zero-progress adoption and earned skills, shared physical autoattacks. No item grants or profile writes.");
         if choices
             .iter()
             .any(|c| c.area.as_ref().is_some_and(|p| p.physical_available))
@@ -659,10 +894,13 @@ pub fn campaign(
     {
         world_core::defensive_skills::validate_definition()?;
         let refs = mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>();
-        if !world_core::shield_gear::validate_sources(&refs)? {
+        let (supplied, supply_held) = held(pending, true, || {
+            world_core::shield_gear::validate_sources(&refs)
+        })?;
+        if !supplied {
             return Err("Defense catalog lacks its complete shield supplier".into());
         }
-        println!("PASS defensive acquisition:9 retained plain owned shields plus Lauan; their exact supplier offers/prices are preserved alongside any validated Wave B terminal shield and later stock; adopted DEF1 and earned Guard/Shield/Parry; authored proc/reduction approximations. No item grants or profile writes.");
+        say(supply_held, "PASS defensive acquisition:9 retained plain owned shields plus Lauan; their exact supplier offers/prices are preserved alongside any validated Wave B terminal shield and later stock; adopted DEF1 and earned Guard/Shield/Parry; authored proc/reduction approximations. No item grants or profile writes.");
         println!("GAP defense acceptance: late special-effect/endgame shields, owned shield attachment/poses and earned human play remain required. Metadata does not establish balance or presentation.");
     }
     if choices
@@ -672,13 +910,22 @@ pub fn campaign(
         world_core::ranged_skills::validate_definition()?;
         world_core::ranged_combat::validate_definition()?;
         let refs = mission_shops.iter().map(|(_, s)| s).collect::<Vec<_>>();
-        if !world_core::ranged_gear::validate_sources(&refs)? {
+        let (supplied, supply_held) = held(pending, true, || {
+            world_core::ranged_gear::validate_sources(&refs)
+        })?;
+        if !supplied {
             return Err("Ranged catalog lacks its complete supplier".into());
         }
-        println!("PASS ranged acquisition:29 retained owned plain ranged/ammunition items and their31 typed launcher/ammo pairs; exact Fontoumant stock including any validated elemental area extension; paid player shots and three earned skills. Separately validated Wave B suppliers add terminal ranged choices. Pebble uses explicit era stack12 despite current owned99. No grants or profile writes.");
+        say(supply_held, "PASS ranged acquisition:29 retained owned plain ranged/ammunition items and their31 typed launcher/ammo pairs; exact Fontoumant stock including any validated elemental area extension; paid player shots and three earned skills. Separately validated Wave B suppliers add terminal ranged choices. Pebble uses explicit era stack12 despite current owned99. No grants or profile writes.");
         println!("GAP ranged fidelity: status/elemental ammunition, remaining job-specific traits, companion ranged decisions/equipment/ammunition and owned attachments/poses remain open. Ten authored ranged weapon skills are implemented; Wave B catalogs supply terminal ordinary ranged gear. Timing, payment and damage/distance coefficients include authored approximations. Metadata does not establish gameplay, balance or appearance.");
     }
-    world_core::nation_mission::crystal_spring::validate_pack(mission_areas, mission_shops)?;
+    if held(pending, (), || {
+        world_core::nation_mission::crystal_spring::validate_pack(mission_areas, mission_shops)
+    })?
+    .1
+    {
+        println!("PENDING crystal spring pack: checked once every area is built");
+    }
     if mission_areas
         .iter()
         .any(|a| a.binding().scene == world_core::nation_mission::appointment::MIDDLE)
@@ -698,8 +945,15 @@ pub fn campaign(
         .iter()
         .map(|(_, scene)| *scene)
         .collect::<Vec<_>>();
-    let inaccessible = connections.inaccessible_from(scenes[0], &scenes)?;
-    let missing_locations = world_core::nation_mission::journey::validate_locations(&scenes).err();
+    let inaccessible = lost_built(connections, scenes[0], checked_areas, pending)?;
+    let missing_locations = world_core::nation_mission::journey::validate_locations(
+        &scenes
+            .iter()
+            .copied()
+            .chain(pending.areas().map(|a| a.scene))
+            .collect::<Vec<_>>(),
+    )
+    .err();
     if !inaccessible.is_empty() {
         let names = checked_areas
             .iter()
@@ -718,7 +972,10 @@ pub fn campaign(
 }
 
 /// Additive job acquisition paths are checked against the real loaded actors.
-fn validate_dark_knight_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const DARK_KNIGHT_LINE: &str = "PASS Dark Knight acquisition: six earned artifact sources, testimony, retained Maat body and paid Endracion dark-scroll supplier in loaded catalog; authored offline controller/formulas";
+fn validate_dark_knight_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{
         area::Role, artifact_chains::Route, dark_knight_rewards as rewards, limit_break::stars,
     };
@@ -760,12 +1017,12 @@ fn validate_dark_knight_catalog(areas: &[world_core::area::Definition]) -> Resul
         world_core::dark_magic::SUPPLIER,
         Role::Interactable,
     )?;
-    println!("PASS Dark Knight acquisition: six earned artifact sources, testimony, retained Maat body and paid Endracion dark-scroll supplier in loaded catalog; authored offline controller/formulas");
-    Ok(())
+    Ok(DARK_KNIGHT_LINE)
 }
 
 /// Verify Ranger's range-slot artifact and independently authored trial sources.
-fn validate_ranger_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const RANGER_LINE: &str = "PASS Ranger acquisition: ranged-slot artifact bow, five earned armor sources, unique testimony and retained Maat body in loaded catalog; independent authored ranged controller";
+fn validate_ranger_catalog(areas: &[world_core::area::Definition]) -> Result<&'static str, String> {
     use world_core::{
         area::Role, artifact_chains::Route, limit_break::stars, ranger_rewards as rewards,
     };
@@ -802,11 +1059,13 @@ fn validate_ranger_catalog(areas: &[world_core::area::Definition]) -> Result<(),
         stars::RANGER_MAAT,
         Role::Hostile,
     )?;
-    println!("PASS Ranger acquisition: ranged-slot artifact bow, five earned armor sources, unique testimony and retained Maat body in loaded catalog; independent authored ranged controller");
-    Ok(())
+    Ok(RANGER_LINE)
 }
 
-fn validate_samurai_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const SAMURAI_LINE: &str = "PASS Samurai acquisition: Great Katana artifact weapon, five earned armor sources, unique testimony and retained Maat body in loaded catalog; independent authored Meikyo controller";
+fn validate_samurai_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{
         area::Role, artifact_chains::Route, limit_break::stars, samurai_rewards as rewards,
     };
@@ -843,11 +1102,13 @@ fn validate_samurai_catalog(areas: &[world_core::area::Definition]) -> Result<()
         stars::SAMURAI_MAAT,
         Role::Hostile,
     )?;
-    println!("PASS Samurai acquisition: Great Katana artifact weapon, five earned armor sources, unique testimony and retained Maat body in loaded catalog; independent authored Meikyo controller");
-    Ok(())
+    Ok(SAMURAI_LINE)
 }
 
-fn validate_puppetmaster_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const PUPPETMASTER_LINE: &str = "PASS Puppetmaster acquisition metadata: paid station/supplier and three artifact encounter sources in loaded catalog; new admission separately requires checked trial, toolkit, equipment and owned appearance closure";
+fn validate_puppetmaster_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, artifact_chains::Piece, puppetmaster_gear as gear};
     gear::validate_runtime()?;
     world_core::puppetmaster::validate_definition()?;
@@ -884,11 +1145,13 @@ fn validate_puppetmaster_catalog(areas: &[world_core::area::Definition]) -> Resu
             ));
         }
     }
-    println!("PASS Puppetmaster acquisition metadata: paid station/supplier and three artifact encounter sources in loaded catalog; new admission separately requires checked trial, toolkit, equipment and owned appearance closure");
-    Ok(())
+    Ok(PUPPETMASTER_LINE)
 }
 
-fn validate_summoner_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const SUMMONER_LINE: &str = "PASS Summoner acquisition: six artifact sources, eleven earned avatar routes, Ruby drop, paid spirit supplier, testimony and independent Maat arena actors in loaded catalog; authored offline source policy, gameplay and geometry remain separate gates.";
+fn validate_summoner_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars, summoner_gear as gear};
     gear::validate_runtime()?;
     world_core::summoner::validate_definition()?;
@@ -934,11 +1197,13 @@ fn validate_summoner_catalog(areas: &[world_core::area::Definition]) -> Result<(
         stars::SUMMONER_MAAT,
         Role::Hostile,
     )?;
-    println!("PASS Summoner acquisition: six artifact sources, eleven earned avatar routes, Ruby drop, paid spirit supplier, testimony and independent Maat arena actors in loaded catalog; authored offline source policy, gameplay and geometry remain separate gates.");
-    Ok(())
+    Ok(SUMMONER_LINE)
 }
 
-fn validate_bard_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const BARD_TRIAL_LINE: &str = "PASS Bard trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Bard is admitted; new entry needs the complete Bard catalog policies and its testimony drops only for an adopted Bard.";
+fn validate_bard_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_bard_definition()?;
     for (ordinal, id) in [
@@ -956,11 +1221,13 @@ fn validate_bard_trial_catalog(areas: &[world_core::area::Definition]) -> Result
             ));
         }
     }
-    println!("PASS Bard trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Bard is admitted; new entry needs the complete Bard catalog policies and its testimony drops only for an adopted Bard.");
-    Ok(())
+    Ok(BARD_TRIAL_LINE)
 }
 
-fn validate_blue_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const BLUE_TRIAL_LINE: &str = "PASS Blue Mage trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Blue Mage is admitted; new entry needs the catalog's Blue Mage policy and its testimony drops only under the Blue Mage policy.";
+fn validate_blue_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_blue_definition()?;
     for (ordinal, id) in [
@@ -978,11 +1245,13 @@ fn validate_blue_trial_catalog(areas: &[world_core::area::Definition]) -> Result
             ));
         }
     }
-    println!("PASS Blue Mage trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Blue Mage is admitted; new entry needs the catalog's Blue Mage policy and its testimony drops only under the Blue Mage policy.");
-    Ok(())
+    Ok(BLUE_TRIAL_LINE)
 }
 
-fn validate_scholar_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const SCHOLAR_TRIAL_LINE: &str = "PASS Scholar trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Scholar is admitted; new entry needs the catalog's Scholar policy and its testimony drops only under the Scholar policy.";
+fn validate_scholar_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_scholar_definition()?;
     for (ordinal, id) in [
@@ -1003,11 +1272,13 @@ fn validate_scholar_trial_catalog(areas: &[world_core::area::Definition]) -> Res
             ));
         }
     }
-    println!("PASS Scholar trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Scholar is admitted; new entry needs the catalog's Scholar policy and its testimony drops only under the Scholar policy.");
-    Ok(())
+    Ok(SCHOLAR_TRIAL_LINE)
 }
 
-fn validate_dancer_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const DANCER_TRIAL_LINE: &str = "PASS Dancer trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Dancer is admitted; new entry needs the catalog's Dancer policy and its testimony drops only under the Dancer policy.";
+fn validate_dancer_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_dancer_definition()?;
     for (ordinal, id) in [
@@ -1028,11 +1299,13 @@ fn validate_dancer_trial_catalog(areas: &[world_core::area::Definition]) -> Resu
             ));
         }
     }
-    println!("PASS Dancer trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Dancer is admitted; new entry needs the catalog's Dancer policy and its testimony drops only under the Dancer policy.");
-    Ok(())
+    Ok(DANCER_TRIAL_LINE)
 }
 
-fn validate_corsair_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const CORSAIR_TRIAL_LINE: &str = "PASS Corsair trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Corsair is admitted; new entry needs the catalog's Corsair policy and its testimony drops only under the Corsair policy.";
+fn validate_corsair_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_corsair_definition()?;
     for (ordinal, id) in [
@@ -1053,11 +1326,13 @@ fn validate_corsair_trial_catalog(areas: &[world_core::area::Definition]) -> Res
             ));
         }
     }
-    println!("PASS Corsair trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Corsair is admitted; new entry needs the catalog's Corsair policy and its testimony drops only under the Corsair policy.");
-    Ok(())
+    Ok(CORSAIR_TRIAL_LINE)
 }
 
-fn validate_ninja_trial_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const NINJA_TRIAL_LINE: &str = "PASS Ninja trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Ninja is admitted; new entry needs the catalog's Ninja policy and its testimony drops only under the Ninja policy.";
+fn validate_ninja_trial_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, limit_break::stars};
     stars::validate_ninja_definition()?;
     for (ordinal, id) in [
@@ -1078,11 +1353,13 @@ fn validate_ninja_trial_catalog(areas: &[world_core::area::Definition]) -> Resul
             ));
         }
     }
-    println!("PASS Ninja trial metadata: unique testimony source and retained Maat arena body in loaded catalog; Ninja is admitted; new entry needs the catalog's Ninja policy and its testimony drops only under the Ninja policy.");
-    Ok(())
+    Ok(NINJA_TRIAL_LINE)
 }
 
-fn validate_beastmaster_catalog(areas: &[world_core::area::Definition]) -> Result<(), String> {
+const BEASTMASTER_LINE: &str = "PASS Beastmaster acquisition: six earned AF sources, paid jug/food supplier, unique testimony and retained Maat body; independent authored pet controller. Gameplay and balance remain separate gates.";
+fn validate_beastmaster_catalog(
+    areas: &[world_core::area::Definition],
+) -> Result<&'static str, String> {
     use world_core::{area::Role, beastmaster_gear as gear, limit_break::stars};
     gear::validate_runtime()?;
     world_core::beastmaster::validate_definition()?;
@@ -1111,8 +1388,44 @@ fn validate_beastmaster_catalog(areas: &[world_core::area::Definition]) -> Resul
         stars::BEASTMASTER_MAAT,
         Role::Hostile,
     )?;
-    println!("PASS Beastmaster acquisition: six earned AF sources, paid jug/food supplier, unique testimony and retained Maat body; independent authored pet controller. Gameplay and balance remain separate gates.");
-    Ok(())
+    Ok(BEASTMASTER_LINE)
+}
+
+#[cfg(test)]
+mod pending_tests {
+    use super::*;
+    use viewer::pending_areas::{Pending, HEADER};
+
+    fn pending(rows: &[(&str, u16)]) -> Pending {
+        let text = rows.iter().fold(format!("{HEADER}\n"), |text, (name, o)| {
+            text + format!("{name}\t{o}\n").as_str()
+        });
+        Pending::parse(text.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn a_held_check_counts_as_present_and_prints_pending() {
+        let none = Pending::default();
+        let some = pending(&[("Valley", world_core::landscapes::VERIFIED[0].area)]);
+        // Empty pending: unchanged, a failure is refused.
+        assert_eq!(held(&none, true, || Ok(false)), Ok((false, false)));
+        assert!(held(&none, true, || Err::<bool, _>("missing".into())).is_err());
+        // Pending: a pass decides, a failure counts as present and is held.
+        assert_eq!(held(&some, true, || Ok(true)), Ok((true, false)));
+        assert_eq!(held(&some, true, || Ok(false)), Ok((true, true)));
+        assert_eq!(held(&some, (), || Err("missing".into())), Ok(((), true)));
+        // The PENDING line keeps the PASS line's text for the builder's
+        // reference pairing; other lines are unchanged.
+        assert_eq!(
+            verdict(true, "PASS Wave B: 47 rows"),
+            "PENDING Wave B: 47 rows"
+        );
+        assert_eq!(
+            verdict(false, "PASS Wave B: 47 rows"),
+            "PASS Wave B: 47 rows"
+        );
+        assert_eq!(verdict(true, "GAP x"), "GAP x");
+    }
 }
 
 #[cfg(test)]

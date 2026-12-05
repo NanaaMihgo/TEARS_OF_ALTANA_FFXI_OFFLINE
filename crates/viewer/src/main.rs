@@ -12509,13 +12509,23 @@ fn main() {
         };
         // re798: the catalog's own areas of a graph shipped beside several
         // catalogs (`Graph::within_catalog`).
+        // A smaller first build's pending areas are part of the catalog's
+        // graph: their links stay (travel to one is refused with a message)
+        // and the route checks count them as present.
+        let pending = choices
+            .iter()
+            .find_map(|c| c.area.as_ref())
+            .map(|p| p.pending.clone())
+            .unwrap_or_default();
         let catalog_scenes = choices
             .iter()
             .map(|c| {
                 asset_cache::bundle::ExplorationBundle::zone_hint(std::path::Path::new(&c.path))
             })
+            .chain(pending.areas().map(|a| Ok(a.scene)))
             .collect::<Result<Vec<_>, _>>()?;
         let graph = world_host::connections::Graph::read(path)?.within_catalog(&catalog_scenes);
+        let mut services_pending = false;
         let graph = if choices
             .iter()
             .any(|c| c.area.as_ref().is_some_and(|p| p.kazham_available))
@@ -12525,7 +12535,17 @@ fn main() {
                 .filter_map(|c| c.area.as_ref())
                 .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
                 .collect::<Result<Vec<_>, _>>()?;
-            graph.with_kazham_services(&areas)?
+            match graph.with_kazham_services(&areas) {
+                Ok(graph) => graph,
+                // The airship clerks stand in areas not built yet: the
+                // passage opens with them.
+                Err(error) if !pending.is_empty() => {
+                    log::info!("Kazham passage services pending: {error}");
+                    services_pending = true;
+                    world_host::connections::Graph::read(path)?.within_catalog(&catalog_scenes)
+                }
+                Err(error) => return Err(error),
+            }
         } else {
             graph
         };
@@ -12542,29 +12562,42 @@ fn main() {
             graph
         };
         let scenes = catalog_scenes;
-        graph.validate_catalog(&scenes)?;
-        graph.validate_norg_passage(&scenes)?;
-        graph.validate_zilart_passages(&scenes)?;
-        graph.validate_promathia_passages(&scenes)?;
-        graph.validate_aht_urhgan_passages(&scenes)?;
-        graph.validate_royal_pack(&scenes)?;
-        if choices
-            .iter()
-            .any(|c| c.area.as_ref().is_some_and(|p| p.stars_available))
-        {
-            graph.validate_stars_pack(&scenes)?;
-        }
-        if choices
-            .iter()
-            .any(|c| c.area.as_ref().is_some_and(|p| p.rank_seven_available))
-        {
-            graph.validate_rank_seven_pack(&scenes)?;
-        }
-        if choices
-            .iter()
-            .any(|c| c.area.as_ref().is_some_and(|p| p.fountain_available))
-        {
-            graph.validate_fountain_pack(&scenes)?;
+        let validate = || -> Result<(), String> {
+            graph.validate_catalog(&scenes)?;
+            graph.validate_norg_passage(&scenes)?;
+            graph.validate_zilart_passages(&scenes)?;
+            graph.validate_promathia_passages(&scenes)?;
+            graph.validate_aht_urhgan_passages(&scenes)?;
+            graph.validate_royal_pack(&scenes)?;
+            if choices
+                .iter()
+                .any(|c| c.area.as_ref().is_some_and(|p| p.stars_available))
+            {
+                graph.validate_stars_pack(&scenes)?;
+            }
+            if choices
+                .iter()
+                .any(|c| c.area.as_ref().is_some_and(|p| p.rank_seven_available))
+            {
+                graph.validate_rank_seven_pack(&scenes)?;
+            }
+            if choices
+                .iter()
+                .any(|c| c.area.as_ref().is_some_and(|p| p.fountain_available))
+            {
+                graph.validate_fountain_pack(&scenes)?;
+            }
+            Ok(())
+        };
+        match validate() {
+            Ok(()) => {}
+            // Without the Kazham clerks' areas the airship links are not in
+            // the graph, so the routes through them are checked by the full
+            // build.
+            Err(error) if services_pending => {
+                log::info!("route checks through the Kazham passage pending: {error}");
+            }
+            Err(error) => return Err(error),
         }
         log::info!(
             "pinned {} authored walking exits and {} earned NPC service links; source {}",

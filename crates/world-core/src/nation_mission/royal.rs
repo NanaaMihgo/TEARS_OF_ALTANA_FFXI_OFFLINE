@@ -29,20 +29,33 @@ pub fn service_arrivals(scene: u64, actor: u32) -> Vec<glam::Vec3> {
     }
 }
 
+/// The route's areas (ordinal, scene); the first four introduce the pack.
+const ROUTE: [(u16, u64); 8] = [
+    (172, ZERUHN),
+    (173, KORROLOKA),
+    (114, EAST_ALTEPA),
+    (125, WEST_ALTEPA),
+    (234, 0xb719ea50f241525e),
+    (233, super::journey::CHATEAU),
+    (190, super::TOMB_SCENE),
+    (230, crate::campaign::SOUTHERN_SAN_DORIA),
+];
+/// The area ordinals [`available_in`] requires.
+pub const AREAS: [u16; 8] = {
+    let mut areas = [0; 8];
+    let mut i = 0;
+    while i < 8 {
+        areas[i] = ROUTE[i].0;
+        i += 1;
+    }
+    areas
+};
+
 /// The host separately validates walking connections and local clearance.
 /// A partial pack fails before progress can be created or adopted.
 pub fn available_in(areas: &[crate::area::Definition]) -> Result<bool, String> {
     use crate::area::Role;
-    let route = [
-        (172, ZERUHN),
-        (173, KORROLOKA),
-        (114, EAST_ALTEPA),
-        (125, WEST_ALTEPA),
-        (234, 0xb719ea50f241525e),
-        (233, super::journey::CHATEAU),
-        (190, super::TOMB_SCENE),
-        (230, crate::campaign::SOUTHERN_SAN_DORIA),
-    ];
+    let route = ROUTE;
     if !areas.iter().any(|a| {
         route[..4]
             .iter()

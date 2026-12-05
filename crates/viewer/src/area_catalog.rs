@@ -51,10 +51,50 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         .filter_map(|c| c.area.as_ref())
         .map(|p| asset_cache::area::read(Path::new(&p.population)))
         .collect::<Result<Vec<_>, _>>()?;
-    let regional = world_core::regional_content::validate_catalog(&populations)?;
+    // A smaller first build's areas not built yet: a requirement in one of
+    // them counts as present (crate::pending_areas).
+    let mut pending = crate::pending_areas::Pending::read(&parent)?;
+    pending.disjoint_from(
+        &choices
+            .iter()
+            .zip(&populations)
+            .map(|(c, a)| (c.name.clone(), a.binding().area_ordinal, a.binding().scene))
+            .collect::<Vec<_>>(),
+    )?;
+    let built = populations
+        .iter()
+        .map(|a| a.binding().area_ordinal)
+        .collect::<Vec<_>>();
+    let scenes = populations
+        .iter()
+        .map(|a| a.binding().scene)
+        .chain(pending.areas().map(|a| a.scene))
+        .collect::<Vec<_>>();
+    let regional = pending.require(
+        "Regional content",
+        &world_core::regional_content::ORDINALS,
+        &built,
+        true,
+        || world_core::regional_content::validate_catalog(&populations),
+    )?;
     regional_markers(&parent, regional)?;
-    regional_definitions(&choices, &populations, regional)?;
-    let clouds = world_core::limit_break::clouds::available_in(&populations)?;
+    pending.require(
+        "Regional objectives and loot",
+        &world_core::regional_content::ORDINALS,
+        &built,
+        (),
+        || regional_definitions(&choices, &populations, regional),
+    )?;
+    let clouds = pending.require(
+        "Clouds",
+        &world_core::limit_break::clouds::recipients()?
+            .iter()
+            .map(|r| r.ordinal)
+            .collect::<Vec<_>>(),
+        &built,
+        true,
+        || world_core::limit_break::clouds::available_in(&populations),
+    )?;
     let kazham = match std::fs::File::open(parent.join("kazham.rules")) {
         Ok(file) => {
             let expected = world_core::kazham::SOURCE;
@@ -65,7 +105,13 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             if b != expected.as_bytes() {
                 return Err("Unknown Kazham passage rules; preserve saves".into());
             }
-            world_core::kazham::validate_acquisition(&populations)?;
+            pending.require(
+                "Kazham passage",
+                &world_core::kazham::acquisition_areas(),
+                &built,
+                (),
+                || world_core::kazham::validate_acquisition(&populations),
+            )?;
             true
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
@@ -83,13 +129,21 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             }
         }
     }
-    let control = world_core::control_magic::validate_sources(&shops.iter().collect::<Vec<_>>())?;
-    let recovery_sources =
-        world_core::additional_magic::validate_sources(&shops.iter().collect::<Vec<_>>())?;
-    let status_recovery_sources =
-        world_core::additional_magic::validate_status_recovery_campaign_sources(
-            &shops.iter().collect::<Vec<_>>(),
-        )?;
+    let control = pending.tolerate("control magic sources", true, || {
+        world_core::control_magic::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
+    let recovery_sources = pending.tolerate("additional magic sources", true, || {
+        world_core::additional_magic::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
+    let status_recovery_sources = pending.tolerate(
+        "additional magic status recovery campaign sources",
+        true,
+        || {
+            world_core::additional_magic::validate_status_recovery_campaign_sources(
+                &shops.iter().collect::<Vec<_>>(),
+            )
+        },
+    )?;
     let mut recovery_markers = 0;
     for (name, expected) in [
         (
@@ -136,8 +190,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             "Status recovery spell catalog has no complete supplier; preserve saves".into(),
         );
     }
-    let damage_sources =
-        world_core::additional_magic::validate_damage_sources(&shops.iter().collect::<Vec<_>>())?;
+    let damage_sources = pending.tolerate("additional magic damage sources", true, || {
+        world_core::additional_magic::validate_damage_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut damage_markers = 0;
     for (name, expected) in [
         (
@@ -195,14 +250,17 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
                         .into(),
                 );
             }
-            world_core::field_magic::validate_pack(&populations)?;
+            pending.tolerate("Field casting", (), || {
+                world_core::field_magic::validate_pack(&populations)
+            })?;
             true
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
         Err(e) => return Err(format!("Read field casting rules: {e}")),
     };
-    let medicine_sources =
-        world_core::medicine::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let medicine_sources = pending.tolerate("medicine sources", true, || {
+        world_core::medicine::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut medicine_markers = 0;
     for (name, expected) in [
         ("medicine.rules", world_core::medicine::SOURCE),
@@ -248,7 +306,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
     let fountain = match fountain_markers {
         0 => false,
         4 if medicine
-            && world_core::nation_mission::finale::fountain::available_in(&populations)? =>
+            && pending.tolerate("Full Moon Fountain", true, || {
+                world_core::nation_mission::finale::fountain::available_in(&populations)
+            })? =>
         {
             true
         }
@@ -261,11 +321,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             file.take(expected.len() as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|e| e.to_string())?;
-            let scenes = populations
-                .iter()
-                .map(|area| area.binding().scene)
-                .collect::<Vec<_>>();
-            let gaps = world_core::nation_mission::finale::lightbringer::content_gaps(&populations);
+            let gaps = pending.tolerate("Lightbringer", Vec::new(), || {
+                Ok(world_core::nation_mission::finale::lightbringer::content_gaps(&populations))
+            })?;
             if bytes != expected.as_bytes() || !fountain || !kazham || !gaps.is_empty() {
                 return Err(format!(
                     "Unknown/incomplete Lightbringer actor/acquisition pack; preserve saves. {}",
@@ -275,9 +333,12 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             let route_path = parent.join("jungle.connections");
             let route_bytes = std::fs::read(&route_path)
                 .map_err(|e| format!("Lightbringer route catalog {}: {e}", route_path.display()))?;
-            let graph = world_host::connections::Graph::parse(&route_bytes)?
-                .with_kazham_services(&populations)?;
-            graph.validate_lightbringer_pack(&scenes)?;
+            let graph = world_host::connections::Graph::parse(&route_bytes)?;
+            pending.tolerate("Lightbringer routes", (), || {
+                graph
+                    .with_kazham_services(&populations)?
+                    .validate_lightbringer_pack(&scenes)
+            })?;
             true
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
@@ -293,26 +354,27 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             if bytes != expected.as_bytes() || !lightbringer {
                 return Err("Unknown/incomplete rank-ten rules or missing Lightbringer predecessor; preserve saves".into());
             }
-            if !world_core::nation_mission::finale::rank_ten::available_in(&populations)? {
+            if !pending.tolerate("Rank ten", true, || {
+                world_core::nation_mission::finale::rank_ten::available_in(&populations)
+            })? {
                 return Err("Rank-ten rules require all source-bound areas and encounter actors; preserve saves".into());
             }
-            let scenes = populations
-                .iter()
-                .map(|area| area.binding().scene)
-                .collect::<Vec<_>>();
             let route_bytes = std::fs::read(parent.join("rank-ten.connections"))
                 .map_err(|e| format!("Rank-ten route catalog: {e}"))?;
-            let graph = world_host::connections::Graph::parse(&route_bytes)?
-                .with_kazham_services(&populations)?;
-            graph.validate_lightbringer_pack(&scenes)?;
-            graph.validate_rank_ten_pack(&scenes)?;
+            let graph = world_host::connections::Graph::parse(&route_bytes)?;
+            pending.tolerate("Rank-ten routes", (), || {
+                let graph = graph.with_kazham_services(&populations)?;
+                graph.validate_lightbringer_pack(&scenes)?;
+                graph.validate_rank_ten_pack(&scenes)
+            })?;
             true
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
         Err(e) => return Err(format!("Read rank-ten content marker: {e}")),
     };
-    let remedy_sources =
-        world_core::medicine::validate_remedy_sources(&shops.iter().collect::<Vec<_>>())?;
+    let remedy_sources = pending.tolerate("medicine remedy sources", true, || {
+        world_core::medicine::validate_remedy_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut remedy_markers = 0;
     for (name, expected) in [
         (
@@ -348,7 +410,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         (3, true, true, true) => true,
         _ => return Err("Incomplete remedy rules/supplies/recovery pack; preserve saves".into()),
     };
-    let complete = world_core::complete_magic::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let complete = pending.tolerate("complete magic sources", true, || {
+        world_core::complete_magic::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     for (name, expected) in [
         ("complete-magic.rules", world_core::complete_magic::SOURCE),
         ("complete-merits.rules", world_core::merits::COMPLETE_SOURCE),
@@ -372,10 +436,13 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         }
     }
     if complete {
-        world_core::spell_travel::validate_destinations(&populations)?;
+        pending.tolerate("Spell travel destinations", (), || {
+            world_core::spell_travel::validate_destinations(&populations)
+        })?;
     }
-    let elemental_area =
-        world_core::elemental_area_magic::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let elemental_area = pending.tolerate("elemental area magic sources", true, || {
+        world_core::elemental_area_magic::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let elemental_marker = parent.join("elemental-area-magic.rules");
     match std::fs::File::open(&elemental_marker) {
         Ok(file) => {
@@ -393,8 +460,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !elemental_area => {}
         Err(e) => return Err(format!("Elemental area policy: {e}; preserve saves")),
     }
-    let stoneskin_sources =
-        world_core::stoneskin::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let stoneskin_sources = pending.tolerate("stoneskin sources", true, || {
+        world_core::stoneskin::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut stoneskin_markers = 0;
     for (name, expected) in [
         ("friendly-absorption.rules", world_core::absorption::SOURCE),
@@ -437,7 +505,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             )
         }
     };
-    let stat_sources = world_core::stat_gear::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let stat_sources = pending.tolerate("stat gear sources", true, || {
+        world_core::stat_gear::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut stat_markers = 0;
     for (name, expected) in [
         ("attributes.rules", world_core::attributes::SOURCE),
@@ -470,13 +540,22 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         world_core::race_attributes::validate_definition()?;
     }
     let physical = physical_marker(&parent, attributes, additional)?;
-    let progression_gear = progression_gear_markers(&parent, physical, &shops, &populations)?;
-    let combat_families = combat_family_markers(&parent, progression_gear, &shops)?;
-    let defenses = defense_markers(&parent, combat_families, &shops)?;
-    let ranged = ranged_markers(&parent, defenses, &shops)?;
-    let wave_b = world_core::wave_b_supplies::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let progression_gear =
+        progression_gear_markers(&parent, physical, &shops, &mut pending, &populations)?;
+    let combat_families = combat_family_markers(&parent, progression_gear, &shops, &mut pending)?;
+    let defenses = defense_markers(&parent, combat_families, &shops, &mut pending)?;
+    let ranged = ranged_markers(&parent, defenses, &shops, &mut pending)?;
+    let wave_b = pending.tolerate("wave b supplies sources", true, || {
+        world_core::wave_b_supplies::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     wave_b_markers(&parent, wave_b)?;
-    let royal = world_core::nation_mission::royal::available_in(&populations)?;
+    let royal = pending.require(
+        "Royal missions",
+        &world_core::nation_mission::royal::AREAS,
+        &built,
+        true,
+        || world_core::nation_mission::royal::available_in(&populations),
+    )?;
     if royal && !control {
         return Err("Royal missions require the complete control scroll supply".into());
     }
@@ -503,7 +582,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
                 "Stars requires the complete special ability, Royal and Clouds checkpoints".into(),
             );
         }
-        world_core::limit_break::stars::world::validate_pack(&populations)?;
+        pending.tolerate("Stars", (), || {
+            world_core::limit_break::stars::world::validate_pack(&populations)
+        })?;
     }
     let maat_transport = match std::fs::File::open(parent.join("stars-transport.rules")) {
         Ok(file) => {
@@ -548,9 +629,13 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
     let item_use = item_markers == 2;
     if item_use {
         world_core::item_use::validate_definition()?;
-        world_core::item_use::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+        pending.tolerate("item use sources", (), || {
+            world_core::item_use::validate_sources(&shops.iter().collect::<Vec<_>>())
+        })?;
     }
-    let rank_population = world_core::nation_mission::rank_seven::available_in(&populations)?;
+    let rank_population = pending.tolerate("Rank seven", true, || {
+        world_core::nation_mission::rank_seven::available_in(&populations)
+    })?;
     let rank_seven = rank_seven_markers(&parent)?;
     if rank_population != rank_seven || rank_seven && (!item_use || !maat_transport || !stars) {
         return Err("Rank7 missions require the complete populations, four rules markers and Stars services checkpoint; preserve saves".into());
@@ -566,8 +651,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
         world_core::party_abilities::validate_definition()?;
         world_core::enmity::validate_definition()?;
     }
-    let puppetmaster_trial_source =
-        world_core::puppetmaster_trial_witness::available_in(&populations)?;
+    let puppetmaster_trial_source = pending.tolerate("Puppetmaster trial witness", true, || {
+        world_core::puppetmaster_trial_witness::available_in(&populations)
+    })?;
     world_core::puppetmaster_stringing::validate_definition()?;
     world_core::puppetmaster_auxiliary::validate_definition()?;
     world_core::puppetmaster_gear_effects::validate_definition()?;
@@ -586,8 +672,9 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             && attributes
             && field_magic,
     )?;
-    let puppetmaster_acquisitions =
-        world_core::puppetmaster_admission::acquisition_available_in(&populations)?;
+    let puppetmaster_acquisitions = pending.tolerate("Puppetmaster acquisitions", true, || {
+        world_core::puppetmaster_admission::acquisition_available_in(&populations)
+    })?;
     let puppetmaster_appearances = puppetmaster_appearance_manifest(&parent)?;
     // References establish a candidate only. Content::read must decode every
     // declared model before configuring actual session readiness.
@@ -611,32 +698,123 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
     let corsair = job_policy_markers(&parent, world_core::jobs::Job::Corsair, job_dependencies)?;
     let dancer = job_policy_markers(&parent, world_core::jobs::Job::Dancer, job_dependencies)?;
     let scholar = job_policy_markers(&parent, world_core::jobs::Job::Scholar, job_dependencies)?;
-    let zilart = zilart_markers(&parent, &populations, kazham)?;
-    let cop = cop_markers(&parent, &populations, zilart)?;
-    let cop_spires = cop_spire_markers(&populations, cop)?;
-    let cop_chapter_two = cop_chapter_two_markers(&populations, cop_spires)?;
-    let cop_chapter_three = cop_chapter_three_markers(&populations, cop_chapter_two)?;
-    let cop_chapter_four = cop_chapter_four_markers(&populations, cop_chapter_three)?;
-    let cop_chapter_five = cop_chapter_five_markers(&populations, cop_chapter_four)?;
-    let cop_louverance = cop_louverance_markers(&populations, cop_chapter_five)?;
-    let cop_three_paths = cop_three_paths_markers(&populations, cop_louverance)?;
-    let cop_chapters_six_seven = cop_chapters_six_seven_markers(&populations, cop_three_paths)?;
-    let cop_chapter_eight = cop_chapter_eight_markers(&populations, cop_chapters_six_seven)?;
-    let cop_dawn = cop_dawn_markers(&parent, &populations, cop_chapter_eight)?;
-    let cop_bibiki = cop_bibiki_markers(&populations, cop_chapters_six_seven)?;
-    let cop_teleports = cop_teleport_markers(&parent, &populations, cop_chapter_eight)?;
-    let cop_psoxja = cop_psoxja_markers(&populations, cop_chapter_five)?;
-    let cop_paradox = cop_paradox_markers(&parent, &populations, cop_dawn)?;
-    let zilart_paradox = zilart_paradox_markers(&parent, &populations, zilart && cop_paradox)?;
-    let toau = toau_markers(&parent, &populations)?;
-    let toau_missions = toau && world_core::aht_urhgan_zones::missions_in(&populations)?;
-    let toau_chapter_one = toau_chapter_one_markers(&populations, toau_missions)?;
-    let toau_chapter_two = toau_chapter_two_markers(&populations, toau_chapter_one)?;
-    let toau_chapter_three = toau_chapter_three_markers(&populations, toau_chapter_two)?;
-    let toau_chapter_four = toau_chapter_four_markers(&populations, toau_chapter_three)?;
-    let toau_chapter_five = toau_chapter_five_markers(&populations, toau_chapter_four)?;
-    let toau_chapter_six = toau_chapter_six_markers(&populations, toau_chapter_five)?;
+    // The expansion chains. With pending areas, a stage whose areas are not
+    // all built counts as its full-build value: on when its policy file (read
+    // and checked here) and its predecessor are.
+    use world_core::content_policies as policies;
+    let policy = |file| exact_policy_file(&parent, file);
+    let zilart = pending.tolerate(
+        "Rise of the Zilart",
+        policy(policies::ZILART)? && kazham,
+        || zilart_markers(&parent, &populations, kazham),
+    )?;
+    let cop = pending.tolerate(
+        "Chains of Promathia",
+        policy(policies::COP)? && zilart,
+        || cop_markers(&parent, &populations, zilart),
+    )?;
+    let cop_spires = pending.tolerate("Chains of Promathia 1-3", cop, || {
+        cop_spire_markers(&populations, cop)
+    })?;
+    let cop_chapter_two = pending.tolerate("Chains of Promathia chapter 2", cop_spires, || {
+        cop_chapter_two_markers(&populations, cop_spires)
+    })?;
+    let cop_chapter_three =
+        pending.tolerate("Chains of Promathia chapter 3", cop_chapter_two, || {
+            cop_chapter_three_markers(&populations, cop_chapter_two)
+        })?;
+    let cop_chapter_four =
+        pending.tolerate("Chains of Promathia chapter 4", cop_chapter_three, || {
+            cop_chapter_four_markers(&populations, cop_chapter_three)
+        })?;
+    let cop_chapter_five =
+        pending.tolerate("Chains of Promathia chapter 5", cop_chapter_four, || {
+            cop_chapter_five_markers(&populations, cop_chapter_four)
+        })?;
+    let cop_louverance =
+        pending.tolerate("Chains of Promathia Louverance", cop_chapter_five, || {
+            cop_louverance_markers(&populations, cop_chapter_five)
+        })?;
+    let cop_three_paths =
+        pending.tolerate("Chains of Promathia Three Paths", cop_louverance, || {
+            cop_three_paths_markers(&populations, cop_louverance)
+        })?;
+    let cop_chapters_six_seven = pending.tolerate(
+        "Chains of Promathia chapters 6 and 7",
+        cop_three_paths,
+        || cop_chapters_six_seven_markers(&populations, cop_three_paths),
+    )?;
+    let cop_chapter_eight = pending.tolerate(
+        "Chains of Promathia chapter 8",
+        cop_chapters_six_seven,
+        || cop_chapter_eight_markers(&populations, cop_chapters_six_seven),
+    )?;
+    let cop_dawn = pending.tolerate(
+        "Chains of Promathia Dawn",
+        policy(policies::COP_DAWN)? && cop_chapter_eight,
+        || cop_dawn_markers(&parent, &populations, cop_chapter_eight),
+    )?;
+    let cop_bibiki = pending.tolerate(
+        "Chains of Promathia Bibiki Bay",
+        cop_chapters_six_seven,
+        || cop_bibiki_markers(&populations, cop_chapters_six_seven),
+    )?;
+    let cop_teleports = pending.tolerate(
+        "Chains of Promathia teleports",
+        policy(policies::COP_TELEPORTS)? && cop_chapter_eight,
+        || cop_teleport_markers(&parent, &populations, cop_chapter_eight),
+    )?;
+    let cop_psoxja = pending.tolerate("Chains of Promathia Pso'Xja", cop_chapter_five, || {
+        cop_psoxja_markers(&populations, cop_chapter_five)
+    })?;
+    let cop_paradox = pending.tolerate(
+        "Empyreal Paradox",
+        policy(policies::COP_PARADOX)? && cop_dawn,
+        || cop_paradox_markers(&parent, &populations, cop_dawn),
+    )?;
+    let zilart_paradox = pending.tolerate(
+        "Rise of the Zilart Empyreal Paradox",
+        policy(policies::ZILART_PARADOX)? && zilart && cop_paradox,
+        || zilart_paradox_markers(&parent, &populations, zilart && cop_paradox),
+    )?;
+    let toau = pending.tolerate("Treasures of Aht Urhgan", policy(policies::TOAU)?, || {
+        toau_markers(&parent, &populations)
+    })?;
+    let toau_missions = toau
+        && pending.tolerate("Treasures of Aht Urhgan missions", true, || {
+            world_core::aht_urhgan_zones::missions_in(&populations)
+        })?;
+    let toau_chapter_one =
+        pending.tolerate("Treasures of Aht Urhgan chapter 1", toau_missions, || {
+            toau_chapter_one_markers(&populations, toau_missions)
+        })?;
+    let toau_chapter_two = pending.tolerate(
+        "Treasures of Aht Urhgan chapter 2",
+        toau_chapter_one,
+        || toau_chapter_two_markers(&populations, toau_chapter_one),
+    )?;
+    let toau_chapter_three = pending.tolerate(
+        "Treasures of Aht Urhgan chapter 3",
+        toau_chapter_two,
+        || toau_chapter_three_markers(&populations, toau_chapter_two),
+    )?;
+    let toau_chapter_four = pending.tolerate(
+        "Treasures of Aht Urhgan chapter 4",
+        toau_chapter_three,
+        || toau_chapter_four_markers(&populations, toau_chapter_three),
+    )?;
+    let toau_chapter_five = pending.tolerate(
+        "Treasures of Aht Urhgan chapter 5",
+        toau_chapter_four,
+        || toau_chapter_five_markers(&populations, toau_chapter_four),
+    )?;
+    let toau_chapter_six = pending.tolerate(
+        "Treasures of Aht Urhgan chapter 6",
+        toau_chapter_five,
+        || toau_chapter_six_markers(&populations, toau_chapter_five),
+    )?;
     let toau_finale = toau_finale_markers(&parent, toau && toau_chapter_six)?;
+    let pending = std::sync::Arc::new(pending);
     for choice in &mut choices {
         if let Some(paths) = &mut choice.area {
             paths.catalog_root = Some(
@@ -714,6 +892,7 @@ pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
             paths.fountain_available = fountain;
             paths.lightbringer_available = lightbringer;
             paths.rank_ten_available = rank_ten;
+            paths.pending = pending.clone();
         }
     }
     Ok(choices)
@@ -2171,8 +2350,11 @@ fn ranged_markers(
     parent: &Path,
     predecessor: bool,
     shops: &[world_core::area_shop::Definition],
+    pending: &mut crate::pending_areas::Pending,
 ) -> Result<bool, String> {
-    let supplied = world_core::ranged_gear::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let supplied = pending.tolerate("ranged gear sources", true, || {
+        world_core::ranged_gear::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut count = 0;
     for (name, source) in [
         ("ranged-skills.rules", world_core::ranged_skills::SOURCE),
@@ -2208,8 +2390,11 @@ fn defense_markers(
     parent: &Path,
     predecessor: bool,
     shops: &[world_core::area_shop::Definition],
+    pending: &mut crate::pending_areas::Pending,
 ) -> Result<bool, String> {
-    let supplied = world_core::shield_gear::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let supplied = pending.tolerate("shield gear sources", true, || {
+        world_core::shield_gear::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut count = 0;
     for (name, source) in [
         (
@@ -2246,8 +2431,11 @@ fn combat_family_markers(
     parent: &Path,
     predecessor: bool,
     shops: &[world_core::area_shop::Definition],
+    pending: &mut crate::pending_areas::Pending,
 ) -> Result<bool, String> {
-    let supplied = world_core::family_weapons::validate_sources(&shops.iter().collect::<Vec<_>>())?;
+    let supplied = pending.tolerate("family weapons sources", true, || {
+        world_core::family_weapons::validate_sources(&shops.iter().collect::<Vec<_>>())
+    })?;
     let mut count = 0;
     for (name, source) in [
         (
@@ -2284,10 +2472,13 @@ fn progression_gear_markers(
     parent: &Path,
     physical: bool,
     shops: &[world_core::area_shop::Definition],
+    pending: &mut crate::pending_areas::Pending,
     areas: &[world_core::area::Definition],
 ) -> Result<bool, String> {
     let refs = shops.iter().collect::<Vec<_>>();
-    let supplied = world_core::progression_gear::validate_sources(&refs)?;
+    let supplied = pending.tolerate("progression gear sources", true, || {
+        world_core::progression_gear::validate_sources(&refs)
+    })?;
     let mut markers = 0;
     for (name, source) in [
         (
@@ -2321,15 +2512,21 @@ fn progression_gear_markers(
     }
     // The level 70-75 stock ships with its own policy marker, so a catalog with
     // the stock and without that exact source is refused instead of guessed.
-    let endgame = world_core::endgame_gear::validate_sources(&refs)?;
+    let endgame = pending.tolerate("endgame gear sources", markers == 4, || {
+        world_core::endgame_gear::validate_sources(&refs)
+    })?;
     match (markers, supplied, physical, endgame) {
         (0, false, _, false) => Ok(false),
         (3, true, true, false) => {
-            world_core::progression_gear::validate_populations(areas, &refs)?;
+            pending.tolerate("progression gear populations", (), || {
+                world_core::progression_gear::validate_populations(areas, &refs)
+            })?;
             Ok(true)
         }
         (4, true, true, true) => {
-            world_core::progression_gear::validate_populations(areas, &refs)?;
+            pending.tolerate("progression gear populations", (), || {
+                world_core::progression_gear::validate_populations(areas, &refs)
+            })?;
             Ok(true)
         }
         _ => Err(
@@ -5146,5 +5343,150 @@ mod admission_policy_tests {
         std::fs::write(root.join(policy::COP.name), b"changed").unwrap();
         assert!(cop_markers(&root, &full, true).is_err());
         std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+/// A smaller first build: a requirement in a pending area counts as present,
+/// one neither built nor pending is refused, and without pending areas the
+/// checks decide as before.
+#[cfg(test)]
+mod pending_tests {
+    use crate::pending_areas::{Pending, HEADER};
+    use world_core::area::{Actor, Binding, Definition as Area};
+
+    fn pending(ordinals: &[u16]) -> Pending {
+        let text = ordinals.iter().fold(format!("{HEADER}\n"), |text, o| {
+            text + format!("Area {o}\t{o}\n").as_str()
+        });
+        Pending::parse(text.as_bytes()).unwrap()
+    }
+    fn regional_area(region: &world_core::regional_content::Region) -> Area {
+        let actors = world_core::regional_content::actors(region.ordinal)
+            .unwrap()
+            .into_iter()
+            .map(|a| Actor {
+                id: a.id,
+                source_row: a.row,
+                name: a.name.clone(),
+                home: glam::Vec3::new(a.offset[0], 0., a.offset[1]),
+                radius: 0.3,
+                height: 1.8,
+                role: a.role,
+            })
+            .collect();
+        Area::new_with_spawn(
+            Binding {
+                scene: world_core::landscapes::VERIFIED
+                    .iter()
+                    .find(|l| l.area == region.ordinal)
+                    .unwrap()
+                    .scene,
+                area_ordinal: region.ordinal,
+                entity_slot: region.entity_slot,
+                entity_source: region.entity_source,
+                area_source: region.area_source,
+            },
+            actors,
+            glam::Vec3::ZERO,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn regional_content_with_pending_areas() {
+        use world_core::regional_content::{regions, validate_catalog, ORDINALS};
+        let regions = regions().unwrap();
+        let areas = regions[..4]
+            .iter()
+            .map(|r| regional_area(r))
+            .collect::<Vec<_>>();
+        let built = areas
+            .iter()
+            .map(|a| a.binding().area_ordinal)
+            .collect::<Vec<_>>();
+        let rest = regions[4..].iter().map(|r| r.ordinal).collect::<Vec<_>>();
+        let check = || validate_catalog(&areas);
+        // Unchanged without pending areas: a partial pack is refused.
+        assert!(Pending::default()
+            .require("Regional", &ORDINALS, &built, true, check)
+            .is_err());
+        // The rest pending: present.
+        let mut p = pending(&rest);
+        assert_eq!(
+            p.require("Regional", &ORDINALS, &built, true, check),
+            Ok(true)
+        );
+        assert_eq!(p.notes().len(), 1);
+        // One of the rest neither built nor pending: refused.
+        let mut p = pending(&rest[1..]);
+        assert!(p
+            .require("Regional", &ORDINALS, &built, true, check)
+            .is_err());
+        // Every area built, nothing pending: the check decides (and passes).
+        let all = regions.iter().map(|r| regional_area(r)).collect::<Vec<_>>();
+        assert_eq!(validate_catalog(&all), Ok(true));
+    }
+
+    #[test]
+    fn clouds_kazham_and_royal_with_pending_areas() {
+        let clouds = world_core::limit_break::clouds::recipients()
+            .unwrap()
+            .iter()
+            .map(|r| r.ordinal)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let kazham = world_core::kazham::acquisition_areas();
+        let royal = world_core::nation_mission::royal::AREAS.to_vec();
+        for (what, required) in [("Clouds", clouds), ("Kazham", kazham), ("Royal", royal)] {
+            // Some built (their check would refuse the partial pack), the
+            // rest pending: present.
+            let (built, rest) = required.split_at(1);
+            let mut p = pending(rest);
+            assert_eq!(
+                p.require(what, &required, built, true, || Err("partial".into())),
+                Ok(true),
+                "{what}"
+            );
+            // A required area neither built nor pending: refused.
+            let mut p = pending(&rest[1..]);
+            assert!(p
+                .require(what, &required, built, true, || Ok(true))
+                .is_err());
+            // Nothing pending: the check decides as before.
+            assert!(Pending::default()
+                .require(what, &required, built, true, || Err::<bool, _>(
+                    "partial".into()
+                ))
+                .is_err());
+        }
+        // The real checks without pending areas, on an empty catalog: Clouds
+        // and Royal are absent, Kazham is refused.
+        assert_eq!(
+            world_core::limit_break::clouds::available_in(&[]),
+            Ok(false)
+        );
+        assert_eq!(
+            world_core::nation_mission::royal::available_in(&[]),
+            Ok(false)
+        );
+        assert!(world_core::kazham::validate_acquisition(&[]).is_err());
+    }
+
+    #[test]
+    fn the_required_areas_are_verified_landscapes() {
+        // Each named area is one a pending row can name.
+        for ordinal in world_core::kazham::acquisition_areas()
+            .into_iter()
+            .chain(world_core::nation_mission::royal::AREAS)
+            .chain(world_core::regional_content::ORDINALS)
+        {
+            assert!(
+                world_core::landscapes::VERIFIED
+                    .iter()
+                    .any(|l| l.area == ordinal),
+                "{ordinal}"
+            );
+        }
     }
 }

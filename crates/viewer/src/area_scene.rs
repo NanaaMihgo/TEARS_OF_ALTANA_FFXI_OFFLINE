@@ -128,6 +128,8 @@ pub struct Paths {
     pub loot: Option<String>,
     pub shop: Option<String>,
     pub creatures: Option<String>,
+    /// The catalog's areas not built yet (`world.pending`; empty without it).
+    pub pending: std::sync::Arc<crate::pending_areas::Pending>,
 }
 impl Paths {
     pub fn parse(args: Vec<String>) -> Result<Self, String> {
@@ -220,6 +222,7 @@ impl Paths {
             loot: args.next().filter(|path| path != "-"),
             shop: args.next().filter(|path| path != "-"),
             creatures: args.next().filter(|path| path != "-"),
+            pending: Default::default(),
         })
     }
 }

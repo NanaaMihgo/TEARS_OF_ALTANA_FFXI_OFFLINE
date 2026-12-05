@@ -27,3 +27,4 @@ pub mod weather;
 pub mod zone_weather;
 
 pub mod particle_pool;
+pub mod pending_areas;
