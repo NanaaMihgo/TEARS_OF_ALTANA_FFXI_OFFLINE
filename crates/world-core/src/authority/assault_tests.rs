@@ -2712,3 +2712,37 @@ fn the_double_agent_fails_in_time() {
     assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
+
+/// Operation: Snake Eyes (Periqia, rank 8, 30 minutes, 1,333 points): its
+/// monsters placed by the table's rule; four Qutrubs, Merrow No.16,
+/// Lamia No.14 and Lamia No.17 felled meet the objective, the Merrow
+/// Shadowdancers counting for nothing; Lageegee gives the orders.
+#[test]
+fn operation_snake_eyes_is_played() {
+    let m = asl::mission(38).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (8, 70, 30, 1333, 7)
+    );
+    play_mission(38);
+}
+
+/// Operation: Snake Eyes failed by its time limit with Lamia No.17
+/// standing: 100 points, and out.
+#[test]
+fn operation_snake_eyes_fails_in_time() {
+    let m = asl::mission(38).unwrap();
+    let mut h = inside(38);
+    for o in m.mobs.iter().filter(|o| o.name != "Lamia No.17") {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
+}

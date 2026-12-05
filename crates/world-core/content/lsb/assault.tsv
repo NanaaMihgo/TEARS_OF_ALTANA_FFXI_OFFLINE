@@ -93,6 +93,10 @@
 #     rows' places are 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
 #     sql/mob_pools.sql and sql/npc_list.sql (The Double Agent's nine Puks:
 #     levels and look; its 26 Qiqirn Spies; their places are 0,0,0),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (Operation: Snake Eyes' Qutrubs, Merrow Shadowdancers, Merrow No.16,
+#     Lamia No.14 and Lamia No.17: levels and looks; their places are
+#     0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -145,7 +149,8 @@
 #   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -207,7 +212,9 @@
 # eight Old Trolls, assassinated; The Double Agent's Corporal, 5, level 70,
 # 30 minutes, 1,200 points: the spy among the Qiqirn Spies captured, each
 # Qiqirn captured wrongly taking 66 points, the spies saying how far the
-# spy is, the Puks hostile).
+# spy is, the Puks hostile; Operation: Snake Eyes' Chief Sergeant, 8,
+# level 70, 30 minutes, 1,333 points: the Qutrubs, Merrow No.16, Lamia
+# No.14 and Lamia No.17 defeated, the Merrow Shadowdancers hostile).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -414,6 +421,22 @@
 # whose floor reaches them all is Preemptive Strike's), the rune there,
 # its line naming no square (the wiki's I-8 is not used); the spies' and
 # the capture's lines are the engine's; no lockbox loot.
+# Operation: Snake Eyes: its monsters' rows have no place and the wiki
+# names only map squares, so they stand by the placement rule over Stop the
+# Bloodshed's tunnels (server x -400 to -100, z -200 to 100), at that
+# mission's and Shooting Down the Baron's monsters' places, the Qutrubs
+# first; the start is chosen by the unscripted missions' rule (Periqia's
+# instance 5600 start, as Stop the Bloodshed's), the rune there, its line
+# naming no square (the wiki's I-5 is not used). The first Qutrub row
+# (17006739) is left out: its owned row is the one the chapter-five
+# passage's Periqia field Qutrub stands as (world_core::toau_chapter_five),
+# so four Qutrubs stand and the objective is the seven defeats. The
+# generals Karazahm and Umarid (whose deaths fail the mission on the wiki)
+# are left out, so is Merrow No.16's fight with Karazahm; Lamia No.17
+# stands from the start (the wiki: once Umarid is below half his HP); the
+# doors the Qutrubs and Lamia No.14 unlock are not modelled (the engine
+# binds no Periqia door); the Merrow Shadowdancers are guards; no lockbox
+# loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1403,3 +1426,17 @@ find	15	01042062	Qiqirn Spy	-	-	-	suspect
 find	15	01042063	Qiqirn Spy	-	-	-	suspect
 find	15	01042064	Qiqirn Spy	-	-	-	suspect
 find	15	01042065	Qiqirn Spy	-	-	-	suspect
+mission	38	3	Operation: Snake Eyes	56	70	8	30	127.000	-15.000	-303.000	0	1333	7	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
+place	38	-400	-200	-100	100
+mob	38	01038094	Qutrub	-	-	-	75	75	1733	target
+mob	38	01038095	Qutrub	-	-	-	75	75	1733	target
+mob	38	01038096	Qutrub	-	-	-	75	75	1733	target
+mob	38	01038097	Qutrub	-	-	-	75	75	1733	target
+mob	38	0103809d	Merrow No.16	-	-	-	75	75	1670	boss
+mob	38	0103809f	Lamia No.14	-	-	-	75	75	1657	boss
+mob	38	010380a1	Lamia No.17	-	-	-	75	75	1645	boss
+mob	38	01038098	Merrow Shadowdancer	-	-	-	75	75	1669	guard
+mob	38	01038099	Merrow Shadowdancer	-	-	-	75	75	1669	guard
+mob	38	0103809a	Merrow Shadowdancer	-	-	-	75	75	1669	guard
+mob	38	0103809b	Merrow Shadowdancer	-	-	-	75	75	1669	guard
+mob	38	0103809c	Merrow Shadowdancer	-	-	-	75	75	1669	guard

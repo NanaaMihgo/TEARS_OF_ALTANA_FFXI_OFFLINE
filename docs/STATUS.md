@@ -1691,10 +1691,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Twenty-nine are
+    the one drawn for the run is accused. Thirty are
     carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
-    Atoll's and seven of Periqia's:
+    Atoll's and eight of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2212,7 +2212,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Nothing is drawn or read from the install, so every install lays it
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
-    Siegemaster Assassination and The Double Agent.
+    Siegemaster Assassination, The Double Agent and Operation: Snake
+    Eyes.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros
     Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
     LandSandBoat's spawn rows for the eight Old Trolls' levels and look):
@@ -2245,7 +2246,23 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     start to every spy and Puk; the authority tests play it through the
     commander, with two false accusations, to success (the points less
     132) and to failure by the time limit. Not yet played in the viewer.
-  - **Not served, and why.** The other 21 missions: LandSandBoat scripts
+  - **Operation: Snake Eyes** (Periqia, rank 8, level 70, 30 minutes,
+    1,333 points; BG-Wiki's facts, LandSandBoat's rows for levels and
+    looks): Lageegee gives the orders. Its monsters stand by the placement
+    rule over Stop the Bloodshed's tunnels: four Qutrubs, Merrow No.16,
+    Lamia No.14 and Lamia No.17 are its targets, the five Merrow
+    Shadowdancers guards. ENGINE-AUTHORED: the first of LandSandBoat's five
+    Qutrub rows is left out (its owned row is the chapter-five passage's
+    Periqia field Qutrub), so seven defeats meet it; the generals Karazahm
+    and Umarid, whose deaths fail the mission on the wiki, are left out,
+    and Lamia No.17 stands from the start (the wiki: once Umarid is below
+    half his HP); the doors its fights unlock are not modelled; the start
+    by the unscripted missions' rule (instance 5600's), the rune there,
+    naming no square (the wiki's I-5 is not used); no lockbox loot. The
+    reach test walks from the start to every monster; the authority tests
+    play it through the commander to success and to failure by the time
+    limit. Not yet played in the viewer.
+  - **Not served, and why.** The other 20 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

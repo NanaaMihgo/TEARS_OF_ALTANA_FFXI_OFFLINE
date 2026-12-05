@@ -3008,7 +3008,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15
+                50, 11, 33, 35, 6, 25, 15, 38
             ]
         );
         let m = mission(1).unwrap();
@@ -3109,7 +3109,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 58);
+        assert_eq!(arrivals().count(), 60);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3156,7 +3156,8 @@ mod tests {
                 // Shuck's six Infernos, King Goldemar's five weapons; and
                 // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
                 // Supplies Recovery's ten Imps; Siegemaster Assassination's
-                // eight Old Trolls; The Double Agent's nine Puks.
+                // eight Old Trolls; The Double Agent's nine Puks; Operation:
+                // Snake Eyes' 12.
                 + 4
                 + 5
                 + 6
@@ -3166,6 +3167,7 @@ mod tests {
                 + 10
                 + 8
                 + 9
+                + 12
         );
         assert_eq!(
             spawns()
@@ -3173,7 +3175,7 @@ mod tests {
                 .count(),
             5 + 6 + 5 + 3
         );
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 12);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 15);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);
