@@ -99,7 +99,8 @@
 #     0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
 #     sql/mob_pools.sql and sql/npc_list.sql (Defuse the Threat's seven
 #     Qiqirn Miners: levels and look; its 15 Qiqirn Mines; their places are
-#     0,0,0),
+#     0,0,0), sql/mob_spawn_points.sql (Wake the Puppet's six Maymun rows,
+#     at 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -154,7 +155,8 @@
 #   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -220,7 +222,9 @@
 # level 70, 30 minutes, 1,333 points: the Qutrubs, Merrow No.16, Lamia
 # No.14 and Lamia No.17 defeated, the Merrow Shadowdancers hostile;
 # Defuse the Threat's Sergeant Major, 7, level 60, 30 minutes, 1,600
-# points: the 15 Qiqirn Mines cleared, the Qiqirn Miners hostile).
+# points: the 15 Qiqirn Mines cleared, the Qiqirn Miners hostile; Wake
+# the Puppet's Second Lieutenant, 9, level 70, 30 minutes, 1,200 points:
+# four of the six Mark-II automatons retrieved).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -455,6 +459,17 @@
 # (instance 5600's, as Building Bridges'), the
 # rune there, its line naming no square (the wiki's H-9 is not used); the
 # mines' lines are the engine's; no lockbox loot.
+# Wake the Puppet (a find mission, `puppet` finds, progress 4 of 6): the
+# six Maymun automatons (LandSandBoat's monster rows, at 0,0,0; found here
+# as objects) stand by the placement rule over Requiem's halls (server x
+# -600 to -300, z -500 to -200, and x -600 to -500, z -200 to -100), at
+# Requiem's monsters' places; examining one wakes it and sends it back, and four
+# woken meet the objective. The wiki's four dead-end rooms, two puppets in
+# each of three drawn per run, the escort back to Adeeha, the Wights that
+# go for a woken puppet and the points for a fifth and sixth are left out.
+# The start is chosen by the unscripted missions' rule, the rune there,
+# its line naming no square; the puppets' lines are the engine's; no
+# lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -517,7 +532,9 @@
 #        mission's progress is their count; no monster counts); or kind
 #        suspect: every find of the mission is one, the one drawn per run
 #        examined meets the objective (progress 1), any other costs 66
-#        points; or kind mine (a land mine defused, its lines), as captive
+#        points; or kind mine (a land mine defused, its lines), as captive;
+#        or kind puppet (an automaton woken, its lines), as captive, but
+#        the mission's progress may ask fewer than all of them
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1482,3 +1499,12 @@ find	37	01038088	Qiqirn Mine	-	-	-	mine
 find	37	01038089	Qiqirn Mine	-	-	-	mine
 find	37	0103808a	Qiqirn Mine	-	-	-	mine
 find	37	0103808b	Qiqirn Mine	-	-	-	mine
+mission	39	3	Wake the Puppet	56	70	9	30	-470.000	-9.964	-325.000	190	1200	4	010380da	-470.000	-9.964	-325.000	79	-252.715	-7.666	-30.640	128	-	-
+place	39	-600	-500	-300	-200
+place	39	-600	-200	-500	-100
+find	39	010380ac	Maymun 33	-	-	-	puppet
+find	39	010380ad	Maymun 09	-	-	-	puppet
+find	39	010380ae	Maymun 74	-	-	-	puppet
+find	39	010380af	Maymun 53	-	-	-	puppet
+find	39	010380b0	Maymun 21	-	-	-	puppet
+find	39	010380b1	Maymun 27	-	-	-	puppet

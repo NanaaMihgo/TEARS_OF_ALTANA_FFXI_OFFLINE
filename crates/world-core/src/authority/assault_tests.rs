@@ -2781,3 +2781,85 @@ fn defuse_the_threat_is_played() {
 fn defuse_the_threat_fails_in_time() {
     finds_fail_in_time(37);
 }
+
+/// Wake the Puppet (Periqia, rank 9, 30 minutes, 1,200 points): six
+/// Maymun automatons stand, placed by the table's rule; four woken meet
+/// the objective. Lageegee gives the orders to a Second Lieutenant.
+#[test]
+fn wake_the_puppet_is_played() {
+    let id = 39;
+    let m = asl::mission(id).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (9, 70, 30, 1200, 4)
+    );
+    assert_eq!(m.finds.len(), 6);
+    assert!(m.mobs.is_empty());
+    assert!(m.finds.iter().all(|f| f.kind == asl::FindKind::Puppet));
+    let area = asl::area_of(id).unwrap();
+    let mut w = whitegate(70);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    w.state
+        .as_mut()
+        .quest_log
+        .give_key(asl::BADGES[usize::from(m.rank) - 2]);
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    assert_eq!(w.state.assault.mission(), id);
+
+    let mut h = inside_banded(id);
+    for f in &m.finds {
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!(
+            (npc.name.as_str(), npc.pages[0].as_str()),
+            (f.name, asl::text::PUPPET)
+        );
+    }
+    for f in &m.finds[..3] {
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        assert_eq!(lines(&h).last(), Some(&asl::Event::Found(f.id)));
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!(npc.pages[0], asl::text::PUPPET_DONE);
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    // The fourth (the last row's): the objective met.
+    let fourth = m.finds[5].id;
+    assert!(assault_actions::talk(h.state.as_mut(), fourth));
+    let seen = lines(&h);
+    assert_eq!(
+        &seen[seen.len() - 2..],
+        &[asl::Event::Found(fourth), asl::Event::Unlocked(id)]
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
+/// Wake the Puppet failed by its time limit with three woken: 100 points,
+/// and out.
+#[test]
+fn wake_the_puppet_fails_in_time() {
+    let m = asl::mission(39).unwrap();
+    let mut h = inside_banded(39);
+    for f in &m.finds[..3] {
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
+}

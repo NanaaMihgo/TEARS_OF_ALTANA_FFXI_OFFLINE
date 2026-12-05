@@ -56,9 +56,10 @@
 //!   time in two in place of its target, for its hits, and at the gate's
 //!   hits it gives way. A hatch opens once its gate is broken; the one
 //!   drawn per run meets the objective.
-//! - **Finds.** A find mission (Saving Private Ryaaf, Building Bridges) is
-//!   met when every one of its `find` rows (a captive or a switch, examined)
-//!   has been found; nothing counts but them.
+//! - **Finds.** A find mission (Saving Private Ryaaf, Building Bridges,
+//!   Defuse the Threat, Wake the Puppet) is met when its progress of its
+//!   `find` rows (a captive, switch, mine or puppet, examined) has been
+//!   found: all of them, or as many as it asks; nothing counts but them.
 //! - **Races.** A race mission (Supplies Recovery) gives a supply for each
 //!   target felled: the character's, or its NPC allies' when their blow
 //!   felled it. The first side to the `race` row's count wins; once every
@@ -194,6 +195,11 @@ pub mod text {
     pub const SWITCH: &str = "A lever for the backup bridge. It has not been thrown.";
     pub const SWITCH_SET: &str = "You throw the {n}. Machinery groans somewhere ahead.";
     pub const SWITCH_DONE: &str = "This lever has already been thrown.";
+    /// ENGINE: a puppet mission's puppets (Wake the Puppet).
+    pub const PUPPET: &str = "A dormant automaton, its key turned to the stop.";
+    pub const PUPPET_WOKEN: &str =
+        "You wind {n}. It whirs awake and trundles off toward the start.";
+    pub const PUPPET_DONE: &str = "This automaton is already on its way back.";
     /// ENGINE: a mine mission's mines (Defuse the Threat).
     pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
     pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
@@ -369,6 +375,9 @@ pub enum FindKind {
     Suspect,
     /// A land mine to defuse (Defuse the Threat's Qiqirn Mines), its lines.
     Mine,
+    /// A puppet to wake and send back (Wake the Puppet's Mark-II
+    /// automatons), its lines.
+    Puppet,
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1335,6 +1344,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "switch" => FindKind::Switch,
                     "suspect" => FindKind::Suspect,
                     "mine" => FindKind::Mine,
+                    "puppet" => FindKind::Puppet,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -1482,9 +1492,16 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             .iter()
             .filter(|f| f.kind == FindKind::Suspect)
             .count();
-        let needed = if suspects > 0 { 1 } else { m.finds.len() };
+        // Another find mission is met at its progress of finds found (all
+        // of them, or as many as the mission asks: Wake the Puppet's four
+        // of six).
+        let needed = if suspects > 0 {
+            usize::from(m.progress) == 1
+        } else {
+            (1..=m.finds.len()).contains(&usize::from(m.progress))
+        };
         let find = m.finds.is_empty()
-            || (usize::from(m.progress) == needed
+            || (needed
                 && (suspects == 0 || (suspects == m.finds.len() && suspects >= 2))
                 && targets == 0
                 && m.finds.len() <= MAX_FINDS
@@ -2210,6 +2227,7 @@ impl Event {
             Self::Found(id) => match find_kind(id) {
                 Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
                 Some(FindKind::Mine) => text::MINE_DEFUSED.into(),
+                Some(FindKind::Puppet) => text::PUPPET_WOKEN.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -2654,7 +2672,7 @@ impl Run {
             && if m.finds[i].kind == FindKind::Suspect {
                 i == usize::from(self.vein)
             } else {
-                self.finds.count_ones() as usize == m.finds.len()
+                self.finds.count_ones() >= u32::from(m.progress)
             };
         if met {
             self.done = true;
@@ -3016,7 +3034,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39
             ]
         );
         let m = mission(1).unwrap();
@@ -3117,7 +3135,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 62);
+        assert_eq!(arrivals().count(), 64);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));

@@ -778,6 +778,8 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Suspect, true) => asl::text::SUSPECT_DONE,
         (asl::FindKind::Mine, false) => asl::text::MINE,
         (asl::FindKind::Mine, true) => asl::text::MINE_DONE,
+        (asl::FindKind::Puppet, false) => asl::text::PUPPET,
+        (asl::FindKind::Puppet, true) => asl::text::PUPPET_DONE,
     }
 }
 

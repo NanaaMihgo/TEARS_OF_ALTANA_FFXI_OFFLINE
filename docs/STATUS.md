@@ -1691,10 +1691,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-one are
+    the one drawn for the run is accused. Thirty-two are
     carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
-    Atoll's and nine of Periqia's:
+    Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2212,8 +2212,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Nothing is drawn or read from the install, so every install lays it
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
-    Siegemaster Assassination, The Double Agent, Operation: Snake Eyes
-    and Defuse the Threat.
+    Siegemaster Assassination, The Double Agent, Operation: Snake Eyes,
+    Defuse the Threat and Wake the Puppet.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros
     Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
     LandSandBoat's spawn rows for the eight Old Trolls' levels and look):
@@ -2276,7 +2276,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     to every mine and Miner; the authority tests
     play it through the commander to success and to failure by the time
     limit. Not yet played in the viewer.
-  - **Not served, and why.** The other 19 missions: LandSandBoat scripts
+  - **Wake the Puppet** (Periqia, rank 9, level 70, 30 minutes, 1,200
+    points; BG-Wiki's facts, LandSandBoat's six Maymun rows): Lageegee
+    gives the orders. The six automatons stand by the placement rule over
+    Requiem's halls; examining one wakes it and sends it back, and four
+    woken meet the objective. ENGINE-AUTHORED: the wiki's rooms and their
+    draw, the escort back to Adeeha, the Wights that go for a woken puppet
+    and the points for more than four are left out; the start by the
+    unscripted missions' rule with the rune there, naming no square; the
+    puppets' lines; no lockbox loot. The reach test walks from the start
+    to every puppet; the authority tests play it through the commander to
+    success and to failure by the time limit. Not yet played in the viewer.
+  - **Not served, and why.** The other 18 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing
