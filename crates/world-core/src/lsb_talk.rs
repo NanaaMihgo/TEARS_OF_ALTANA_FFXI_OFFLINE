@@ -1120,8 +1120,8 @@ mod tests {
             assert!(crate::lsb_npcs::SOURCE.contains(&id), "{}", r.script);
             assert!(r.choices().next().is_some(), "{}", r.script);
         }
-        // Southern San d'Oria: Ailevia's "I know a thing or two about these
-        // streets" event 615.
+        // Southern San d'Oria: Ailevia's event 615 (the guide who knows the
+        // city's streets).
         let ailevia = rows
             .iter()
             .find(|r| r.zone == 230 && r.script == "Ailevia")

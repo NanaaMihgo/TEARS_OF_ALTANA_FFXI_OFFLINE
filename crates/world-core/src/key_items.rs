@@ -87,20 +87,19 @@ pub enum KeyItem {
     BurntSeal,
     // Gate N5, bits 59-61: ranks 6 and 7. Engine-authored names from the
     // owned dialogue, as N2/N3: the moonpebble the Talekeeper claims to have
-    // found (Bastok 6-1, 172/200 and 234/182 "The moonpebble is a thing of
-    // Altepan legend"), Werei's letter (Bastok 7-2, 237/766 "The letter you
-    // carry", 234/177 "this is a letter from Werei!") and the laboratory key
-    // (Windurst 6-1, 240/456 "This is the key to the laboratory").
+    // found (Bastok 6-1, 172/200 and 234/182, where the moonpebble's legend
+    // is told), Werei's letter (Bastok 7-2, 237/766 and 234/177, where the
+    // letter is named as Werei's) and the laboratory key (Windurst 6-1,
+    // 240/456, where the key is handed over).
     AltepaMoonpebble,
     LetterFromWerei,
     LaboratoryKey,
     // Gate N6, codes 62-72: Windurst ranks 8-10. Engine-authored names from
     // the owned dialogue (the messages print each item through a parameter):
-    // the magic doll "Star Seeker" (8-1, 238/752), the five ministers' rings
-    // (8-2, 241/588 "the rings of the five ministers"), the forbidden glove
-    // Shantotto makes of them (239/397, 239/399 "the glove"), Zonpa-Zippa's
-    // letter (9-1, 153/13 "let me write it in a letter") and the three verses
-    // (9-2, 242/384 "collect those verses"). Codes 64 onward are carried by
+    // the magic doll Star Seeker (8-1, 238/752), the five ministers' rings
+    // (8-2, 241/588), the forbidden glove Shantotto makes of them (239/397,
+    // 239/399), Zonpa-Zippa's letter (9-1, 153/13) and the three verses
+    // (9-2, 242/384). Codes 64 onward are carried by
     // the KEY2 record layout.
     StarSeeker,
     ManusteryRing,

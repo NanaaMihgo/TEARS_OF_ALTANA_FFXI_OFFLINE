@@ -315,7 +315,7 @@ impl Log {
                 )
             }
             Self::NoRoom(item) => format!(
-                "You cannot obtain the {}. Come back after sorting your inventory.",
+                "No room for the {}: make space in your bag and come back.",
                 label(item)
             ),
             Self::LeftOut(1) => "1 item of the loot the engine does not carry is left out.".into(),

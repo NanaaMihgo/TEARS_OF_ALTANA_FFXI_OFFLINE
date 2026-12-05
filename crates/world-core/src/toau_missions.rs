@@ -181,8 +181,8 @@
 //! the `toau-working-r10` shape) adds no zone and stages the finale, so the
 //! line is complete (`AhtUrhganProgress::finished`). BG-Wiki (structure only,
 //! fetched 2026-11-05: "Aht Urhgan Mission 45" to "Aht Urhgan Mission 48"):
-//! - **45 Ragnarok:** Naja Salaheem hears the report ("Return to Al Zahbi
-//!   and report to President Naja"); no key item.
+//! - **45 Ragnarok:** Naja Salaheem hears the report (the order to report
+//!   back to her in Al Zahbi); no key item.
 //! - **46 Imperial Coronation:** Naja's text points to the Imperial
 //!   Whitegate (the 28E session speaker, owned row 54, BG-Wiki "Imperial
 //!   Whitegate door (L-8)"), where the coronation cutscene is the text. The

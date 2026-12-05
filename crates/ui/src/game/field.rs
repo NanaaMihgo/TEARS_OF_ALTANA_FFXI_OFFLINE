@@ -2629,7 +2629,8 @@ pub(super) mod tests {
     #[test]
     fn help_lines_wrap_at_words_into_pages_that_fit() {
         let art = art();
-        let text = "Press the right directional button to change chat modes.   C Disengage: Ready";
+        let text =
+            "Press the right arrow key to switch the chat channel shown.   C Disengage: Ready";
         let chars: Vec<(char, [f32; 4])> = text.chars().map(|c| (c, WHITE)).collect();
         let w = |r: &std::ops::Range<usize>| -> i32 {
             chars[r.clone()]

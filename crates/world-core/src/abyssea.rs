@@ -745,7 +745,7 @@ impl Event {
             // ENGINE: time taken back from the stored minutes has no owned
             // line of its own (the owned one names the stones spent).
             Self::Granted { stones: 0, minutes } => {
-                format!("Your visitant status has been set to {minutes} minutes.")
+                format!("Visitant time is now {minutes} minutes.")
             }
             Self::Granted { stones, minutes } => say(
                 lines::SET_TO,

@@ -138,7 +138,7 @@ pub mod text {
     pub const RUNE: &str = "A Rune of Release. It is sealed until the mission objective is met.";
     pub const ARMBAND_GIVER: &str =
         "Present your Assault Orders here to receive an Assault Armband.";
-    pub const SHOP_POINTS: &str = "You do not have enough Assault points.";
+    pub const SHOP_POINTS: &str = "Not enough Assault points for that.";
     pub const SHOP_ROOM: &str = "You cannot carry that item now.";
     pub const SHOP_NOT_CARRIED: &str = "That item cannot be obtained in this build.";
     /// ENGINE: a helper's lines (Orichalcum Survey's Mulwahah).

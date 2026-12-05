@@ -1473,7 +1473,7 @@ mod tests {
         );
         assert_eq!(
             dice_total(
-                "Teodor forces you to shoot again! / Your shot for turn number 1 is now 2, and your total is now 4."
+                "A rival makes you roll again. / Turn 1 is now a 2, and your total is now 4."
             ),
             Some(4)
         );

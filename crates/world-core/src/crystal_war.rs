@@ -2708,7 +2708,7 @@ fn steps(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
                         text.push_str(&obtained(Key::BronzeRibbonOfService));
                     }
                     log.allegiance = ALLEGIANCE_WINDURST;
-                    text.push_str(" You are now a member of the Cobra Unit!");
+                    text.push_str(" You join the Cobra Unit.");
                     let mut a = event(106, text);
                     a.completed = Some(SNAKE_ON_THE_PLAINS);
                     a
@@ -2886,9 +2886,10 @@ fn valor(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
     let keys = log.valor[2];
     let key = |k: u8| keys & k != 0;
     Some(match (actor, price) {
-        (Rholont, Status::Available) if !log.valor_wait_over(held.day) => {
-            event(49, "The War Council will take place here on the morrow!")
-        }
+        (Rholont, Status::Available) if !log.valor_wait_over(held.day) => event(
+            49,
+            "Rholont: the war council meets tomorrow; come back then.",
+        ),
         (Rholont, Status::Available) => match vp {
             0 => {
                 log.valor[0] = 1;
@@ -3068,10 +3069,7 @@ fn haze(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
                 return None;
             }
             log.story |= HAZE_OPTION;
-            event(
-                37,
-                "The number eight shelter is accessible via a secret entrance at H-9 on your map.",
-            )
+            event(37, "Shelter No. 8 has a hidden way in, at H-9 on the map.")
         }
         (Diordinne, Status::Accepted) if log.haze_day == 0 => {
             // LandSandBoat's `Timer = VanadielUniqueDay() + 1` (0 is unset).
@@ -3254,7 +3252,7 @@ fn san_doria(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
                         12
                     };
                     log.allegiance = ALLEGIANCE_SAN_DORIA;
-                    text.push_str(" You are now a member of the Iron Rams!");
+                    text.push_str(" You join the Iron Rams.");
                     completes(event(id, text), STEAMED_RAMS)
                 } else {
                     event(
@@ -3577,15 +3575,15 @@ fn perils(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
                 log.set_perils_progress(1);
                 event(629, "Rholont tells of the Young Griffons.")
             }
-            0 => event(49, "The War Council will take place here on the morrow!"),
+            0 => event(
+                49,
+                "Rholont: the war council meets tomorrow; come back then.",
+            ),
             1 if !log.perils_must_zone() => {
                 log.set_perils_progress(2);
                 event(630, "Rholont sends you to Daigraffeaux.")
             }
-            1 => event(
-                634,
-                "This is the lowest point in the proud history of the Young Griffons.",
-            ),
+            1 => event(634, "Rholont despairs over the Young Griffons' disgrace."),
             2 => event(635, "Rholont awaits word from Daigraffeaux."),
             _ => {
                 log.begin(PERILS_OF_THE_GRIFFON);
@@ -3611,15 +3609,12 @@ fn perils(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
         }
         (Rholont, Status::Accepted) => event(
             636,
-            "Your mission requires you to travel to Jugner Forest and procure the Orcish warmachine.",
+            "Rholont's orders: bring back the Orcish warmachine from Jugner Forest.",
         ),
         // re842: In a Haze of Glory at Rholont: 637 before it begins; at
         // `Prog` 3, 82 from 18:00 completes it (81 earlier).
         (Rholont, Status::Completed) => match log.status(IN_A_HAZE_OF_GLORY) {
-            Status::Available => event(
-                637,
-                "Rholont sends you to Diordinne in Garlaige Citadel.",
-            ),
+            Status::Available => event(637, "Rholont sends you to Diordinne in Garlaige Citadel."),
             Status::Accepted if log.haze_prog == 3 && held.hour >= 18 => {
                 log.complete(IN_A_HAZE_OF_GLORY);
                 // re847: The Price of Valor waits a day and a zoning.
@@ -3637,7 +3632,7 @@ fn perils(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
             }
             Status::Accepted if log.haze_prog == 3 => event(
                 81,
-                "I bear a message from Captain Rahal. Return after nightfall.",
+                "A messenger from Captain Rahal asks you to come back after dark.",
             ),
             _ => return None,
         },
@@ -3716,7 +3711,7 @@ fn bastok(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
                         text.push_str(&obtained(Key::BronzeRibbonOfService));
                     }
                     log.allegiance = ALLEGIANCE_BASTOK;
-                    text.push_str(" You are now a member of the Fighting Fourth!");
+                    text.push_str(" You join the Fighting Fourth.");
                     completes(event(143, text), THE_FIGHTING_FOURTH)
                 }
             },
@@ -3731,7 +3726,7 @@ fn bastok(actor: Actor, log: &mut Log, held: Held) -> Option<Answer> {
             (Status::Accepted, 1) => event(103, "Gebhardt sends you to Roderich."),
             (Status::Accepted, 2) => event(107, "The communication was intercepted!"),
             (Status::Accepted, _) | (Status::Completed, _) => {
-                event(108, "The Republic is safe for another day.")
+                event(108, "Bastok is safe, for now.")
             }
             _ => return None,
         },
@@ -3949,7 +3944,7 @@ pub fn arrive_in(
         }
         (Some(EAST_RONFAURE_S), JUGNER_FOREST_S) if log.claws_progress() == 1 => {
             log.set_claws_progress(2);
-            Some(event(200, "The plan has gone awry!"))
+            Some(event(200, "Something goes wrong with the plan."))
         }
         (Some(BASTOK_MARKETS_S), NORTH_GUSTABERG_S)
             if log.status(BETTER_PART_OF_VALOR) == Status::Available && log.first_quest_done() =>
