@@ -354,44 +354,44 @@ authored	7f00010a	Tower herald	tarutaru-male	auto	auto	minister	medium	role:fina
 240	012	Kuroido-Moido	tarutaru-male	auto	auto	mage-windurst	high	owned:race-bank-34-49 (240/90);role:Orastery staff
 238	030	Leepe-Hoppe	tarutaru-male	auto	auto	citizen-robe	medium	owned:race-bank-34-49 (238/140);role:Rhinostery researcher;name
 238	02d	Ohbiru-Dohbiru	tarutaru-male	auto	auto	citizen-robe	medium	owned:race-bank-34-49 (238/143);role:Rhinostery researcher;name
-145	1c5	Laa Mozi	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/45 'Quawk!')
-145	1c6	Ghoo Pakya	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/49 'Kyah!')
+145	1c5	Laa Mozi	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/45)
+145	1c6	Ghoo Pakya	generic:Yagudo (no Yagudo NPC rig bound for event actors)	auto	auto	own	high	role:Yagudo at an altar of offerings (145/49)
 # --- Gate N2: owned NPCs of the Bastok/Windurst rank-2/3 missions
 # --- (world_core::nation_events) not already in this table. Sex/race from
 # --- the owned text where it says (quoted), else name/role/lore. Doors the
 # --- missions place (embassies, Cermet doors, the Vestal Chamber) have no
 # --- body of their own and stay generic. ---
-237	02f	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (237/712 'Thank you for the compliment. Mythril Musketeers...');lore
+237	02f	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (237/712);lore
 237	030	Iron Eater	galka	auto	auto	bastok-guard	medium	role:Mythril Musketeer (237/715);name:Bastok Galka naming;lore
 237	01d	Alois	hume-male	auto	auto	noble	low	role:senator (237/372);name
 237	010	Patt-Pott	tarutaru-male	auto	auto	citizen-robe	medium	role:the Windurst consul (237/250);name:Tarutaru naming
 237	011	Topuru-Kuperu	tarutaru-male	auto	auto	citizen-robe	low	role:Windurst consulate (237/251);name:Tarutaru naming
 237	012	Moyoyo	tarutaru-female	auto	auto	citizen-robe	low	role:Windurst consulate (237/252);name:Tarutaru naming
 237	013	Mih Ketto	mithra	auto	auto	citizen-wool	low	role:Windurst consulate (237/253);name:Mithra naming
-234	028	Davyad	galka	auto	auto	miner	high	owned:text (235/1001 msg 6543 'A Galka adventurer named Davyad')
-231	043	Kasaroro	tarutaru-male	auto	auto	mage-windurst	medium	role:the Windurst consul (231/546 'Consul Kasaroro');name:Tarutaru naming
-240	029	Melek	hume-female	auto	auto	noble	medium	owned:text (242/244 msg 545 'Lady Melek in the Consulate of Bastok');role:the consul of Bastok (240/41)
+234	028	Davyad	galka	auto	auto	miner	high	owned:text (235/1001 msg 6543 names him a Galka adventurer)
+231	043	Kasaroro	tarutaru-male	auto	auto	mage-windurst	medium	role:the Windurst consul (231/546 names him consul);name:Tarutaru naming
+240	029	Melek	hume-female	auto	auto	noble	medium	owned:text (242/244 msg 545 places her in the Consulate of Bastok);role:the consul of Bastok (240/41)
 240	02a	Gold Skull	galka	auto	auto	bastok-guard	low	name:Bastok Galka naming;role:Melek's aide (240/61)
 242	013	Kupipi	tarutaru-female	5	a	healer	high	role:the block holding Kupipi's events (same look as 242 012);lore
 242	016	Semih Lafihna	mithra	4	a	mithra-guard	high	role:head of the Sibyl Guards (242/107);same name in 240
 242	026	Zubaba	tarutaru-female	auto	auto	healer	medium	role:head lady-in-waiting (242/121);name:Tarutaru naming
 238	010	Tosuka-Porika	tarutaru-male	auto	auto	minister	medium	role:Minister of the Optistery (238/160 msg 7624);name:Tarutaru naming
 238	035	Moreno-Toeno	tarutaru-male	auto	auto	mage-windurst	medium	role:School of Magic teacher (238/181);name:Tarutaru naming
-238	00c	Mokyokyo	tarutaru-male	auto	auto	mage-windurst	medium	role:north gatehouse leader (238/105 'Mokyokyo is our leader');name:Tarutaru naming
+238	00c	Mokyokyo	tarutaru-male	auto	auto	mage-windurst	medium	role:north gatehouse leader (238/105);name:Tarutaru naming
 239	00b	Zokima-Rokima	tarutaru-male	auto	auto	mage-windurst	medium	role:Windurst Walls gatehouse guard leader (239/94);name:Tarutaru naming
-240	00d	Janshura-Rashura	tarutaru-male	auto	auto	mage-windurst	high	owned:text (240/72 msg 3301 'that Tarutaru standing there with the incrrredibly long name of Janshura-Rashura')
+240	00d	Janshura-Rashura	tarutaru-male	auto	auto	mage-windurst	high	owned:text (240/72 msg 3301 names him a Tarutaru)
 241	072	Nanaa Mihgo	mithra	1	b	thief	high	role:the Cat Burglar (241/165); same look as 241 00f
 147	1d3	Naji	hume-male	auto	auto	bastok-guard	medium	role:Mythril Musketeer (147/120); same name in 237
 147	1d4	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (147/120); same name in 237
 147	1d5	Hani	hume-male	auto	auto	citizen-leather	low	role:adventurer joining the Musketeers (147/120);name
-147	1d6	Dalzakk	galka	auto	auto	miner	medium	role:adventurer (235/8126 'Oh, if it isn't Dalzakk' among the Galka of the Mines District);name:Galka naming
+147	1d6	Dalzakk	galka	auto	auto	miner	medium	role:adventurer (235/8126, among the Galka of the Mines District);name:Galka naming
 109	269	Naji	hume-male	auto	auto	bastok-guard	medium	role:Mythril Musketeer (109/11); same name in 237
 109	26a	Ayame	hume-female	auto	auto	bastok-guard	medium	role:Mythril Musketeer (109/11); same name in 237
 109	26b	Hani	hume-male	auto	auto	citizen-leather	low	role:adventurer (109/11);name
 109	26c	Dalzakk	galka	auto	auto	miner	medium	role:adventurer (109/11); same name in 147
 243	003	Goggehn	galka	auto	auto	bastok-guard	low	role:Bastokan Embassy staff (243/41);name:Galka naming
 243	005	Pakh Jatalfih	mithra	auto	auto	mithra-guard	low	role:Windurstian Embassy staff (243/43);name:Mithra naming
-243	004	Altair	hume-male	auto	auto	noble	medium	role:ambassador from Bastok (184 msg 170 'I am ambassador Altair from Bastok')
+243	004	Altair	hume-male	auto	auto	noble	medium	role:ambassador from Bastok (184 msg 170)
 243	006	Heimji-Keimji	tarutaru-male	auto	auto	minister	medium	role:Windurstian ambassador (184 msg 176);name:Tarutaru naming
 184	119	Jima	elvaan-female	auto	auto	noble	medium	role:Ambassador of San d'Oria (184 msg 164);name;re779:LandSandBoat npc_list race 4 (243/002)
 184	11b	Altair	hume-male	auto	auto	noble	medium	role:ambassador from Bastok (184 msg 170)
@@ -400,28 +400,28 @@ authored	7f00010a	Tower herald	tarutaru-male	auto	auto	minister	medium	role:fina
 # --- Fei'Yin, the Shadow Lord) not already in this table. Race from the owned
 # --- race-bank/motion fit where event_run shows one, else the owned text,
 # --- role or lore. The Shadow Lord and the Shadow of Darkness stay generic. ---
-243	009	Kam'lanaut	elvaan-male	auto	auto	noble	medium	role:Archduke of Jeuno (243/128 msg 10099 'I am Kam'lanaut, Archduke of Jeuno');lore
-243	00a	Eald'narche	elvaan-male	auto	auto	noble	low	role:the archduke's brother (243/128 msg 10102 'This is my brother');lore
+243	009	Kam'lanaut	elvaan-male	auto	auto	noble	medium	role:Archduke of Jeuno (243/128 msg 10099);lore
+243	00a	Eald'narche	elvaan-male	auto	auto	noble	low	role:the archduke's brother (243/128 msg 10102);lore
 243	00b	Mawl'gofaur	hume-male	auto	auto	royal-knight	medium	owned:race-bank (243/60 motion fits Hume male);role:palace guard (243/60)
 243	00c	Kareh'ayollio	hume-male	auto	auto	royal-knight	medium	owned:race-bank (243/60 motion fits Hume male);role:palace attendant (243/60)
-245	008	Verena	hume-female	auto	auto	citizen-wool	medium	role:Aldo's sister (243/60 msg 10145 'I heard she's Aldo's little sister')
+245	008	Verena	hume-female	auto	auto	citizen-wool	medium	role:Aldo's sister (243/60 msg 10145)
 245	01b	Fickblix	generic:Goblin (no humanoid race; kept on its current body)	auto	auto	own	medium	name:Goblin naming (as Muckvix, Ramblix);lore
 237	02a	Karst	hume-male	auto	auto	noble	medium	role:President of Bastok (237/720, 602, 603);lore
 237	029	Galina	hume-female	auto	auto	citizen-wool	low	role:the president's secretary (237/602 msg 7908);name
-237	032	Cornelia	hume-female	auto	auto	noble	medium	role:the president's daughter (237/720 msg 7807 'Father!?');name
+237	032	Cornelia	hume-female	auto	auto	noble	medium	role:the president's daughter (237/720 msg 7807);name
 242	01d	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (242/153, 166, 191, 192, 214, 216);lore
 242	01e	Rukususu	tarutaru-female	auto	auto	minister	high	owned:race-bank (242/166 motion fits Tarutaru);role:Minister of the Rhinostery
-204	17c	Zeid	galka	auto	auto	dark-knight	high	owned:race-bank (204/1 motion fits Galka);owned:text (237/722 msg 7865 'the Galka named "War Cloud"')
+204	17c	Zeid	galka	auto	auto	dark-knight	high	owned:race-bank (204/1 motion fits Galka);owned:text (237/722 msg 7865 names him a Galka)
 204	17b	Lion	hume-female	auto	auto	thief	low	role:Lion (204/1);lore
 206	25a	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (206/32001 motion file 32481 fits Galka); same name in 204
 165	0e3	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (165/7 kna0 fits Galka); same name in 204
-165	0e4	Raogrimm	galka	auto	auto	bastok-guard	high	owned:race-bank (165/7 rgm0 fits Galka);owned:text (204/1 msg 163 'The Galka swordsman Raogrimm')
-165	0e5	Cornelia	hume-female	auto	auto	monk	high	owned:race-bank (165/7 dk00 fits Hume female);owned:text (204/1 msg 163 'the Hume monk Cornelia')
+165	0e4	Raogrimm	galka	auto	auto	bastok-guard	high	owned:race-bank (165/7 rgm0 fits Galka);owned:text (204/1 msg 163 names him a Galka)
+165	0e5	Cornelia	hume-female	auto	auto	monk	high	owned:race-bank (165/7 dk00 fits Hume female);owned:text (204/1 msg 163 names her a Hume monk)
 165	0e6	Lion	hume-female	auto	auto	thief	low	role:Lion (165/7); same name in 204
 148	023	Raogrimm	galka	auto	auto	bastok-guard	high	owned:race-bank (148/0 motion fits Galka);owned:text (204/1 msg 163)
 148	028	Raogrimm	galka	auto	auto	bastok-guard	high	role:the same Raogrimm (148/0 flashback); same name in 148 023
 148	024	Cornelia	hume-female	auto	auto	monk	high	owned:race-bank (148/0 motion fits Hume female);owned:text (204/1 msg 163)
-148	025	Ulrich	hume-male	auto	auto	bastok-guard	high	owned:text (204/1 msg 163 'the Hume warrior Ulrich')
+148	025	Ulrich	hume-male	auto	auto	bastok-guard	high	owned:text (204/1 msg 163 names him a Hume warrior)
 148	02a	Omran	hume-male	auto	auto	miner	medium	owned:race-bank (148/0 motion fits Hume male);role:miner (148/0)
 148	02c	Lion	hume-female	auto	auto	thief	low	role:Lion (148/0); same name in 204
 150	0d6	Lion	hume-female	auto	auto	thief	low	role:Lion (150/1); same name in 204
@@ -438,14 +438,14 @@ authored	7f00010a	Tower herald	tarutaru-male	auto	auto	minister	medium	role:fina
 170	09c	Ajido-Marujido	tarutaru-male	3	a	minister	high	owned:motion-file (170/50 file 32269 fits Tarutaru); same name in 240
 170	09d	Semih Lafihna	mithra	4	a	mithra-guard	high	owned:motion-file (170/50 file 32283 fits Mithra); same name in 240
 170	09b	Star Sibyl	tarutaru-female	auto	auto	minister	medium	role:the Star Sibyl (170/61); same name in 242
-170	096	Foo Beibo	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/220 'when you were firrrst selected');name:Mithra naming
-170	097	Vahn Paineesha	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/322 'missions given out at gatehouses');name:Mithra naming
-170	098	Shaz Norem	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/321 'we Sibyl Guards');name:Mithra naming
+170	096	Foo Beibo	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/220);name:Mithra naming
+170	097	Vahn Paineesha	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/322);name:Mithra naming
+170	098	Shaz Norem	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/321);name:Mithra naming
 170	099	Rhy Epocan	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/218);name:Mithra naming
 170	09a	Ufu Koromoa	mithra	auto	auto	mithra-guard	medium	role:Sibyl Guard (170/50; 242/219);name:Mithra naming
 172	058	Drake Fang	galka	auto	auto	miner	high	owned:motion-file (172/200 fits Galka);role:Zeruhn foreman (172/108)
 172	074	Iron Eater	galka	auto	auto	bastok-guard	high	owned:motion-file (172/200 fits Galka); same name in 237
-174	176	Werei	galka	auto	auto	citizen-leather	high	owned:motion-file (174/13 fits Galka);owned:text (174/13 'To whoever may find this... Werei')
+174	176	Werei	galka	auto	auto	citizen-leather	high	owned:motion-file (174/13 fits Galka);owned:text (174/13, his signed message)
 208	21d	Zeid	galka	auto	auto	dark-knight	high	owned:motion-file (208/10 fits Galka); same name in 204
 234	029	Tall Mountain	galka	auto	auto	bastok-guard	high	owned:motion-file (234/182 fits Galka);role:guard of the off-limits area (172/200 msg 7367)
 234	027	Werei	galka	auto	auto	citizen-leather	high	owned:motion-file (234/177 fits Galka)
@@ -456,7 +456,7 @@ authored	7f00010a	Tower herald	tarutaru-male	auto	auto	minister	medium	role:fina
 234	024	Gawful	galka	auto	auto	miner	high	owned:motion-file (234/176 fits Galka)
 234	02c	Boytz	galka	auto	auto	miner	high	owned:motion-file (234/180 fits Galka)
 234	039	Cornelia	hume-female	auto	auto	noble	medium	role:the president's daughter (234/177); same name in 237
-238	02f	Kerutoto	tarutaru-female	auto	auto	minister	high	owned:motion-file (238/736 fits Tarutaru);owned:text (238/734 'Ask Kerutoto... She's on the first floor')
+238	02f	Kerutoto	tarutaru-female	auto	auto	minister	high	owned:motion-file (238/736 fits Tarutaru);owned:text (238/734 names her)
 238	0cc	Rukususu	tarutaru-female	auto	auto	minister	high	owned:motion-file (238/742 fits Tarutaru); same name in 242
 242	05f	Apururu	tarutaru-female	auto	auto	minister	high	owned:motion-file (242/310 fits Tarutaru);role:Minister of the Manustery
 250	017	Vanono	tarutaru-male	auto	auto	citizen-wool	medium	owned:motion-file (250/264 fits Tarutaru); sex not shown

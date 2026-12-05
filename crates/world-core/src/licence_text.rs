@@ -121,7 +121,10 @@ mod tests {
             (
                 crate::npc_look::SOURCE,
                 crate::npc_look::identity(),
-                0x559d8a6b5531eef6,
+                // Moved once on purpose: the evidence column no longer
+                // quotes the install's lines (no cache or save stores this
+                // identity; the npc_looks report prints it).
+                0x3a70997e8b6a168f,
             ),
             (
                 crate::trust::SOURCE,
