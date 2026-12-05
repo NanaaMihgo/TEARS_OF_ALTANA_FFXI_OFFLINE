@@ -2144,7 +2144,8 @@ mod town_vendor_owned_tests {
                 // with floor there.
                 let gates = m.gates.iter().map(|g| (g.id, g.name, g.at));
                 let hatches = m.hatches.iter().map(|h| (h.id, h.name, h.at));
-                for (id, name, at) in gates.chain(hatches) {
+                let finds = m.finds.iter().map(|f| (f.id, f.name, f.at));
+                for (id, name, at) in gates.chain(hatches).chain(finds) {
                     let owned: Vec<_> = names.candidates(id).collect();
                     assert_eq!(owned.len(), 1, "{id:#010x}");
                     assert_eq!(owned[0].name_bytes, name.as_bytes(), "{id:#010x}");
@@ -2210,15 +2211,33 @@ mod town_vendor_owned_tests {
         // Infernos and The Price is Right's five weapons; and Imperial Agent
         // Rescue's 14 (eleven Warders, three lizards), with its three gates
         // and three hatches, and Sagelord Molaal Ja's three posts and the
-        // Black Baron's four.
+        // Black Baron's four; Saving Private Ryaaf's 23 and its three
+        // captives, and Building Bridges' four switches.
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
-                62 + 8 + 22 + 20 + 4 + 18 + 17 + 18 + 15 + 17 + 20 + 20 + 87 + 4 + 5 + 6 + 5 + 14,
+                62 + 8
+                    + 22
+                    + 20
+                    + 4
+                    + 18
+                    + 17
+                    + 18
+                    + 15
+                    + 17
+                    + 20
+                    + 20
+                    + 87
+                    + 4
+                    + 5
+                    + 6
+                    + 5
+                    + 14
+                    + 23,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9,
-                3 + 3 + 3 + 4
+                3 + 3 + 3 + 4 + 3 + 4
             )
         );
     }
@@ -2332,7 +2351,7 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 9] = [10, 13, 18, 20, 30, 34, 36, 40, 50];
+    const CHOSEN_STARTS: [u8; 11] = [10, 13, 18, 20, 30, 33, 34, 35, 36, 40, 50];
 
     /// The rule that chooses an unscripted mission's start on the owned
     /// collision of `zone` (under the scene's rule), checked against the
@@ -2386,12 +2405,15 @@ mod town_vendor_owned_tests {
             .iter()
             .filter(|m| m.zone == zone && CHOSEN_STARTS.contains(&m.id))
         {
+            // A find mission's targets are its finds.
             let targets: Vec<glam::Vec3> = m
                 .mobs
                 .iter()
                 .filter(|o| o.role.counts())
-                .map(|o| {
-                    let at = glam::Vec3::new(o.at[0], -o.at[1], o.at[2]);
+                .map(|o| o.at)
+                .chain(m.finds.iter().map(|f| f.at))
+                .map(|a| {
+                    let at = glam::Vec3::new(a[0], -a[1], a[2]);
                     feet(at, 3.).unwrap()
                 })
                 .collect();
@@ -2662,6 +2684,7 @@ mod town_vendor_owned_tests {
                 need.push((m.id, format!("{} {:#010x}", g.name, g.id), doorway(g.at)));
             }
             let objects = m.hatches.iter().map(|h| (h.name, h.id, h.at));
+            let objects = objects.chain(m.finds.iter().map(|f| (f.name, f.id, f.at)));
             let objects = objects.chain(m.helper.iter().map(|h| (h.name, h.id, h.at)));
             let objects = objects.chain(m.veins.iter().map(|v| ("Mining Point", v.id, v.at)));
             let objects = objects.chain(m.escort.iter().map(|e| (e.name, e.id, e.at)));
@@ -2769,7 +2792,7 @@ mod town_vendor_owned_tests {
     const LEUJAOAM_CARRIED: [u8; 6] = [1, 4, 8, 10, 2, 9];
     const TRAINING_GROUNDS_CARRIED: [u8; 4] = [13, 18, 20, 11];
     const LEBROS_CARRIED: [u8; 4] = [21, 23, 27, 30];
-    const PERIQIA_CARRIED: [u8; 5] = [32, 31, 34, 36, 40];
+    const PERIQIA_CARRIED: [u8; 7] = [32, 31, 34, 36, 40, 33, 35];
     const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
 
     #[test]

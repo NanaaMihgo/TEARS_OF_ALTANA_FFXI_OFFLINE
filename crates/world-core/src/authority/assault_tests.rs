@@ -1177,6 +1177,7 @@ fn inside_banded(id: u8) -> Authority {
     places.extend(m.posts.iter().map(|p| engine(p.at)));
     places.extend(m.gates.iter().map(|g| engine(g.at)));
     places.extend(m.hatches.iter().map(|g| engine(g.at)));
+    places.extend(m.finds.iter().map(|f| engine(f.at)));
     places.sort_by(|a, b| a.y.total_cmp(&b.y));
     let mut triangles = Vec::new();
     let mut rest = places.as_slice();
@@ -2294,4 +2295,122 @@ fn periqia_is_walked_on_the_owned_collision() {
 #[test]
 fn ilrusi_atoll_is_walked_on_the_owned_collision() {
     walked_on_the_owned_collision(43, 0x0103_7027);
+}
+
+/// Find mission `id` played inside: its finds stand with their pages, its
+/// monsters stand as guards whose defeats count for nothing, the rune stays
+/// sealed until the last find, a find examined again counts once, and the
+/// rune then pays the points (leader, first time) and carries the
+/// character out.
+fn play_finds(id: u8, kind: asl::FindKind, first: &str, found: &str) {
+    let m = asl::mission(id).unwrap();
+    assert_eq!(usize::from(m.progress), m.finds.len());
+    assert!(m.finds.iter().all(|f| f.kind == kind));
+    let mut h = inside_banded(id);
+    for f in &m.finds {
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!((npc.name.as_str(), npc.pages[0].as_str()), (f.name, first));
+    }
+    for o in &m.mobs {
+        assert!(assault_actions::up(&h.state, o.id), "{:#010x}", o.id);
+        assert_eq!(o.role, asl::Role::Guard);
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    let (last, rest) = m.finds.split_last().unwrap();
+    for f in rest {
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        assert_eq!(lines(&h).last(), Some(&asl::Event::Found(f.id)));
+        // Examined again: found already, nothing more.
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        assert_eq!(lines(&h).last(), Some(&asl::Event::Found(f.id)));
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!(npc.pages[0], found);
+        assert!(!h.state.assault_run.unwrap().done);
+    }
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::talk(h.state.as_mut(), last.id));
+    assert!(h.state.assault_run.unwrap().done);
+    let seen = lines(&h);
+    assert_eq!(
+        &seen[seen.len() - 2..],
+        &[asl::Event::Found(last.id), asl::Event::Unlocked(id)]
+    );
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
+/// Find mission `id` failed by its time limit with one find short: 100
+/// points and out, and a find examined after that counts for nothing.
+fn finds_fail_in_time(id: u8) {
+    let m = asl::mission(id).unwrap();
+    let mut h = inside_banded(id);
+    let (last, rest) = m.finds.split_last().unwrap();
+    for f in rest {
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+    }
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(h.state.assault_run.is_none());
+    assert!(lines(&h).contains(&asl::Event::Failed));
+    let mut run = asl::Run::open(id);
+    for f in rest {
+        assert_eq!(run.find(f.id), Some(false));
+    }
+    assert!(run.fail());
+    assert_eq!(run.find(last.id), None);
+    assert!(!run.done);
+}
+
+/// Saving Private Ryaaf (Periqia, rank 3, 30 minutes, 1,210 points):
+/// Ryaaf, Balarahb and Rhagmakah rescued; the Cursed Chigoes and
+/// Experimental Undead stand as guards.
+#[test]
+fn saving_private_ryaaf_is_played() {
+    let m = asl::mission(33).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (3, 70, 30, 1210));
+    let names: Vec<_> = m.finds.iter().map(|f| f.name).collect();
+    assert_eq!(names, ["Ryaaf", "Balarahb", "Rhagmakah"]);
+    play_finds(
+        33,
+        asl::FindKind::Captive,
+        asl::text::CAPTIVE,
+        asl::text::CAPTIVE_FREE,
+    );
+}
+
+#[test]
+fn saving_private_ryaaf_fails_in_time() {
+    finds_fail_in_time(33);
+}
+
+/// Building Bridges (Periqia, rank 5, 15 minutes, 1,200 points): the four
+/// Bridge Switches thrown.
+#[test]
+fn building_bridges_is_played() {
+    let m = asl::mission(35).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (5, 70, 15, 1200));
+    assert_eq!(m.finds.len(), 4);
+    assert!(m.mobs.is_empty());
+    play_finds(
+        35,
+        asl::FindKind::Switch,
+        asl::text::SWITCH,
+        asl::text::SWITCH_DONE,
+    );
+}
+
+#[test]
+fn building_bridges_fails_in_time() {
+    finds_fail_in_time(35);
 }

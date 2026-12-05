@@ -115,12 +115,22 @@ pub(super) fn arrive(state: &mut State) {
             asl::text::HATCH,
         )
     });
+    // A find mission's captives and switches.
+    let finds = m.finds.iter().map(|f| {
+        (
+            f.id,
+            f.name,
+            Vec3::new(f.at[0], -f.at[1], f.at[2]),
+            find_page(run, f),
+        )
+    });
     let stands: Vec<_> = helper
         .into_iter()
         .chain(veins)
         .chain(chests)
         .chain(gates)
         .chain(hatches)
+        .chain(finds)
         .collect();
     for (id, name, at, line) in stands {
         let Some(g) = state
@@ -286,6 +296,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         }
         if m.hatches.iter().any(|h| h.id == actor) {
             hatch(state, actor);
+            return true;
+        }
+        if let Some(f) = m.finds.iter().find(|f| f.id == actor) {
+            find(state, f);
             return true;
         }
     }
@@ -746,6 +760,35 @@ fn hatch(state: &mut State, actor: u32) {
     page(state, actor, Event::Hatch(found).line());
     if found == asl::Hatched::Found {
         log(state, Event::Unlocked(run.mission));
+    }
+}
+
+/// A find's page: what it is, or that it was found.
+fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
+    match (f.kind, run.found_find(f.id)) {
+        (asl::FindKind::Captive, false) => asl::text::CAPTIVE,
+        (asl::FindKind::Captive, true) => asl::text::CAPTIVE_FREE,
+        (asl::FindKind::Switch, false) => asl::text::SWITCH,
+        (asl::FindKind::Switch, true) => asl::text::SWITCH_DONE,
+    }
+}
+
+/// A find mission's captive or switch examined: found (the last of them
+/// meets the objective), or already found.
+fn find(state: &mut State, f: &asl::Find) {
+    let Some(mut run) = state.assault_run else {
+        return;
+    };
+    match run.find(f.id) {
+        Some(met) => {
+            state.assault_run = Some(run);
+            log(state, Event::Found(f.id));
+            page(state, f.id, Event::Found(f.id).line());
+            if met {
+                log(state, Event::Unlocked(run.mission));
+            }
+        }
+        None => page(state, f.id, find_page(run, f)),
     }
 }
 

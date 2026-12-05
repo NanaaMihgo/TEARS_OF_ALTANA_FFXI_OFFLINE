@@ -1687,10 +1687,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     targets defeated, or, for a mission with a helper, when the helper
     takes the temporary item it asks for, or, for a mission with an escort,
     when the escort reaches its goal (below), or, for a mission of chests,
-    when the chest drawn for the run is opened. Twenty-three are carried:
-    six of Leujaoam's (at Leujaoam Sanctum), four of Lebros Cavern's, four
-    of the Mamool Ja Training Grounds', four of Ilrusi Atoll's and five of
-    Periqia's:
+    when the chest drawn for the run is opened, or, for a mission of
+    finds, when every captive or switch has been found. Twenty-five are
+    carried: six of Leujaoam's (at Leujaoam Sanctum), four of Lebros
+    Cavern's, four of the Mamool Ja Training Grounds', four of Ilrusi
+    Atoll's and seven of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2130,6 +2131,32 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     warp are a battle log line; the lizards are called as their Warders
     fight, not 5 seconds after they spawn; no lockbox loot. Not yet played
     in the viewer.
+  - **Finds: Saving Private Ryaaf and Building Bridges** (Periqia;
+    BG-Wiki's facts, LandSandBoat's spawn and NPC rows): a `find` row is
+    an object or NPC found by examining it, and the mission is met when
+    every one of its finds has been found (examined again, a find counts
+    once). **Saving Private Ryaaf** (rank 3, level 70, 30 minutes, 1,210
+    points): the captives Ryaaf, Balarahb and Rhagmakah are rescued by
+    examining them; the 15 Cursed Chigoes and 8 Experimental Undead stand
+    as guards at their rows. **Building Bridges** (rank 5, level 70, 15
+    minutes, 1,200 points): the four Bridge Switches are thrown, in any
+    order. Lageegee gives the orders, Nahshib the armband, the Dvucca Isle
+    seal leads in. ENGINE-AUTHORED: both start by the unscripted missions'
+    rule (above): Saving Private Ryaaf at its own entrance, Building
+    Bridges, which has none, at Periqia's instance 5600 start (the area's
+    entrance nearest its switches whose floor reaches them all, as for
+    Shooting Down the Baron); the rune stands at the start and its line
+    names no square. Rhagmakah's row lies inside a dais whose top the
+    character's reach does not climb; he stands at the nearest floor that
+    reach comes to, 8 m away. The captives stand at LandSandBoat's one
+    row each: the wiki's hooded figures, the Fomors among them and its five
+    placings drawn per run are left out (no source places them). Building
+    Bridges' Lamiae, which send a character they catch back to the start,
+    are left out (LandSandBoat's rows hold no place for them), so it has
+    no monsters. The captives' and switches' lines are the engine's; no
+    lockbox loot. The owned-data reach tests walk from the start to every
+    captive, switch and guard; the authority tests play each to success
+    and to failure by the time limit. Not yet played in the viewer.
   - **Fight rules and pets** (`world_core::fight_rules`, shared with
     Limbus's sectors; `world_core::monster_pets`). An Assault mission's
     `fight` rows time a monster's rule as a Limbus sector's do (as it
@@ -2145,7 +2172,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
     only per job (the Mamool Ja Trainees and Warders) takes the TP moves
     of the first of them by name.
-  - **Not served, and why.** The other 26 missions: LandSandBoat scripts
+  - **Not served, and why.** The other 25 missions (Preemptive Strike's
+    reason above): LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

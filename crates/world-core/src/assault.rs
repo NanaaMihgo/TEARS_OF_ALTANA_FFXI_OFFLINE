@@ -47,6 +47,9 @@
 //!   time in two in place of its target, for its hits, and at the gate's
 //!   hits it gives way. A hatch opens once its gate is broken; the one
 //!   drawn per run meets the objective.
+//! - **Finds.** A find mission (Saving Private Ryaaf, Building Bridges) is
+//!   met when every one of its `find` rows (a captive or a switch, examined)
+//!   has been found; nothing counts but them.
 //! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
 //!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
 //!   past Immortal Sentries who holds none and has no mission (answer 1);
@@ -169,6 +172,14 @@ pub mod text {
     pub const HATCH_EMPTY: &str = "The pot is empty.";
     pub const HATCH_FOUND: &str = "The agent climbs out of the pot and warps to safety.";
     pub const CHEST_EMPTY: &str = "The chest holds nothing more of use.";
+    /// ENGINE: a find mission's captives and switches (Saving Private
+    /// Ryaaf, Building Bridges).
+    pub const CAPTIVE: &str = "A captive soldier of the Imperial Army, bound and waiting.";
+    pub const CAPTIVE_FOUND: &str = "You cut {n} loose. The soldier will make for the rune.";
+    pub const CAPTIVE_FREE: &str = "Already freed, the soldier waits to leave with you.";
+    pub const SWITCH: &str = "A lever for the backup bridge. It has not been thrown.";
+    pub const SWITCH_SET: &str = "You throw the {n}. Machinery groans somewhere ahead.";
+    pub const SWITCH_DONE: &str = "This lever has already been thrown.";
 }
 
 /// One Assault area (`xi.assault.assaultArea` 0-4).
@@ -308,6 +319,29 @@ pub struct Hatch {
     /// The gate before it (owned id).
     pub gate: u32,
 }
+
+/// What a `find` row is (its lines): a captive to rescue or a switch to
+/// set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FindKind {
+    Captive,
+    Switch,
+}
+
+/// An object or NPC the character finds by examining it (`find` rows;
+/// Saving Private Ryaaf's captives, Building Bridges' switches): each found
+/// counts toward the objective, which asks for all of them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Find {
+    pub id: u32,
+    pub name: &'static str,
+    /// Server frame (y is down).
+    pub at: [f32; 3],
+    pub kind: FindKind,
+}
+
+/// The most `find` rows of a mission.
+pub const MAX_FINDS: usize = 8;
 
 /// The reach of a gate-striking move, metres (LandSandBoat's
 /// `Mamool_Ja_Warder.lua`: a gate within 10 of the user).
@@ -595,6 +629,9 @@ pub struct Mission {
     /// The objects examined behind its gates; one drawn holds the
     /// objective.
     pub hatches: Vec<Hatch>,
+    /// The objects and NPCs found by examining them; all of them meet the
+    /// objective.
+    pub finds: Vec<Find>,
     /// Described but not offered (a `held` row): the commanders refuse it
     /// as a mission not carried.
     pub held: bool,
@@ -796,6 +833,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     gates: Vec::new(),
                     strikes: Vec::new(),
                     hatches: Vec::new(),
+                    finds: Vec::new(),
                     held: false,
                 });
             }
@@ -1074,6 +1112,29 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     gate: owned(gate, mission.zone, line)?,
                 });
             }
+            ["find", m, id, name, x, y, z, kind] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault find outside its mission: {line}"))?;
+                let kind = match kind {
+                    "captive" => FindKind::Captive,
+                    "switch" => FindKind::Switch,
+                    _ => return Err(format!("assault find kind: {line}")),
+                };
+                let id = owned(id, mission.zone, line)?;
+                if mission.finds.iter().any(|f| f.id == id) {
+                    return Err(format!("assault find twice: {line}"));
+                }
+                mission.finds.push(Find {
+                    id,
+                    name,
+                    at: [float(x)?, float(y)?, float(z)?],
+                    kind,
+                });
+            }
             ["loot", m, g, item, weight] => {
                 let m = small(m)?;
                 let mission = t
@@ -1173,6 +1234,17 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && m.escort.is_none()
                 && mimics == 0
                 && m.hatches.len() <= 8);
+        // A find mission is met by all its finds: no target counts, and it
+        // has no helper, escort, chest or hatch.
+        let find = m.finds.is_empty()
+            || (usize::from(m.progress) == m.finds.len()
+                && targets == 0
+                && m.finds.len() <= MAX_FINDS
+                && m.helper.is_none()
+                && m.escort.is_none()
+                && mimics == 0
+                && m.hatches.is_empty()
+                && m.finds.iter().all(|f| m.mobs.iter().all(|o| o.id != f.id)));
         // An escort or ally is never one of the mission's monsters.
         let overlap = m
             .allies
@@ -1185,13 +1257,14 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || !escort
             || !mimic
             || !hatch
+            || !find
             || (m.helper.is_none() && !m.veins.is_empty())
-            || m.mobs.is_empty()
+            || (m.mobs.is_empty() && m.finds.is_empty())
             || m.mobs.len() > 64
             || m.allies.len() > 16
             || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
-            || usize::from(m.progress) > targets
+            || usize::from(m.progress) > targets + m.finds.len()
             || (m.progress == 0)
                 != (m.helper.is_some() || m.escort.is_some() || mimics > 0 || !m.hatches.is_empty())
             || !(1..=RANKS).contains(&m.rank)
@@ -1389,6 +1462,7 @@ pub fn helper_marker(zone: u16, id: u32) -> bool {
             || m.mobs.iter().any(|o| o.id == id && o.role == Role::Mimic)
             || m.gates.iter().any(|g| g.id == id)
             || m.hatches.iter().any(|h| h.id == id)
+            || m.finds.iter().any(|f| f.id == id)
     })
 }
 
@@ -1761,9 +1835,21 @@ pub enum Event {
     GateBroken(u32),
     /// A hatch examined: what it held.
     Hatch(Hatched),
+    /// A find (owned id) found: a captive rescued or a switch set.
+    Found(u32),
 }
 
-/// The name of mission monster, gate or hatch `id`.
+/// The kind of mission find `id`.
+fn find_kind(id: u32) -> Option<FindKind> {
+    tables()
+        .missions
+        .iter()
+        .flat_map(|m| &m.finds)
+        .find(|f| f.id == id)
+        .map(|f| f.kind)
+}
+
+/// The name of mission monster, gate, hatch or find `id`.
 fn name_of(id: u32) -> &'static str {
     tables()
         .missions
@@ -1775,6 +1861,7 @@ fn name_of(id: u32) -> &'static str {
                 .map(|o| o.name)
                 .or_else(|| m.gates.iter().find(|g| g.id == id).map(|g| g.name))
                 .or_else(|| m.hatches.iter().find(|h| h.id == id).map(|h| h.name))
+                .or_else(|| m.finds.iter().find(|f| f.id == id).map(|f| f.name))
         })
         .unwrap_or("")
 }
@@ -1842,6 +1929,10 @@ impl Event {
             Self::Hatch(Hatched::Shut) => text::HATCH_SHUT.into(),
             Self::Hatch(Hatched::Empty) => text::HATCH_EMPTY.into(),
             Self::Hatch(Hatched::Found) => text::HATCH_FOUND.into(),
+            Self::Found(id) => match find_kind(id) {
+                Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
+                _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
+            },
             Self::Chest(true) => text::CHEST_FOUND.into(),
             Self::Chest(false) => text::CHEST_WOKE.into(),
             Self::EscortFell(id) => text::FELL.replace(
@@ -1910,6 +2001,8 @@ pub struct Run {
     hits: [u8; MAX_GATES],
     /// The hatches examined (bit `n`: the mission's `n`th).
     hatched: u8,
+    /// The finds found (bit `n`: the mission's `n`th).
+    finds: u8,
     /// The monsters' last joining failed (a spot that bears no body): not
     /// tried again until a monster warps.
     pub stranded: bool,
@@ -1964,6 +2057,7 @@ impl Run {
             broken: 0,
             hits: [0; MAX_GATES],
             hatched: 0,
+            finds: 0,
             stranded: false,
         }
         .seeded(0)
@@ -2211,6 +2305,32 @@ impl Run {
         }
         Some(Hatched::Empty)
     }
+    /// Whether find `id` of the mission was found.
+    pub fn found_find(self, id: u32) -> bool {
+        self.definition().is_some_and(|m| {
+            m.finds
+                .iter()
+                .position(|f| f.id == id)
+                .is_some_and(|i| self.finds & (1 << i) != 0)
+        })
+    }
+    /// Find `id` examined: `Some(true)` when this found it and met the
+    /// objective (the last of them), `Some(false)` when it found it and
+    /// others remain; `None` when it is no find of the mission, was found
+    /// already, or the mission failed.
+    pub fn find(&mut self, id: u32) -> Option<bool> {
+        let m = self.definition()?;
+        let i = m.finds.iter().position(|f| f.id == id)?;
+        if self.failed || self.finds & (1 << i) != 0 {
+            return None;
+        }
+        self.finds |= 1 << i;
+        let met = !self.done && self.finds.count_ones() as usize == m.finds.len();
+        if met {
+            self.done = true;
+        }
+        Some(met)
+    }
     /// Whether chest `id` of a mimic mission still stands closed (an
     /// object to examine).
     pub fn closed(self, id: u32) -> bool {
@@ -2407,7 +2527,8 @@ mod tests {
         // Grounded, Red versus Blue, Troll Fugitives, Wamoura Farm Raid,
         // Extermination and Golden Salvage, then the eight unscripted
         // missions whose start is chosen by the table's rule (after, so the
-        // others keep their ways' indices), then Imperial Agent Rescue.
+        // others keep their ways' indices), then Imperial Agent Rescue,
+        // then the find missions Saving Private Ryaaf and Building Bridges.
         // Preemptive Strike alone is held (not offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -2416,7 +2537,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11
+                50, 11, 33, 35
             ]
         );
         let m = mission(1).unwrap();
@@ -2517,7 +2638,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 48);
+        assert_eq!(arrivals().count(), 52);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -2562,12 +2683,13 @@ mod tests {
                 // The fight rules' forms and the pets: Wamoura Farm Raid's
                 // four Wamoura, Sagelord Elimination's five lizards, Black
                 // Shuck's six Infernos, King Goldemar's five weapons; and
-                // Imperial Agent Rescue's 14.
+                // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23.
                 + 4
                 + 5
                 + 6
                 + 5
                 + 14
+                + 23
         );
         assert_eq!(
             spawns()

@@ -76,6 +76,11 @@
 #     10 of it one time in two, a beastmaster Warder's lizard the next id),
 #     sql/instance_list.sql (its start, instance 6600, and time),
 #     sql/npc_list.sql (the Pot Hatches' places),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (Saving Private Ryaaf's Cursed Chigoes and Experimental Undead:
+#     places, levels, looks) and sql/npc_list.sql (the places of Ryaaf,
+#     Balarahb and Rhagmakah, and of Building Bridges' four Bridge
+#     Switches),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -123,7 +128,9 @@
 #   https://www.bg-wiki.com/ffxi/Stop_the_Bloodshed,
 #   https://www.bg-wiki.com/ffxi/The_Price_is_Right,
 #   https://www.bg-wiki.com/ffxi/Bellerophon%27s_Bliss,
-#   https://www.bg-wiki.com/ffxi/Imperial_Agent_Rescue
+#   https://www.bg-wiki.com/ffxi/Imperial_Agent_Rescue,
+#   https://www.bg-wiki.com/ffxi/Saving_Private_Ryaaf (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -171,7 +178,12 @@
 # flees as he is hurt and warps out at 15 % of his HP, which completes the
 # mission; the Black Baron starts in one of five places and warps a short
 # time after he is engaged; Black Shuck summons Nocuous Infernos; King
-# Goldemar calls his weapons one at a time through his fight).
+# Goldemar calls his weapons one at a time through his fight; Saving
+# Private Ryaaf's Superior Private, 3, level 70, 30 minutes, 1,210 points:
+# the three captives Ryaaf, Balarahb and Rhagmakah rescued, the Cursed
+# Chigoes and Experimental Undead hostile; Building Bridges' Corporal, 5,
+# level 70, 15 minutes, 1,200 points: the four switches of the backup
+# bridge set, in any order).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -314,6 +326,24 @@
 # lines are not drawn); the three beastmaster Warders' lizards are their
 # pets, called as a field beastmaster calls (`0/70`), not 5 seconds after
 # their spawn; no lockbox loot.
+# Saving Private Ryaaf and Building Bridges (find missions): their start
+# is chosen by the unscripted missions' rule above (Saving Private Ryaaf's
+# own entrance; Building Bridges has none, and the area's entrance nearest
+# its switches' middle whose floor reaches them all is instance 5600's, as
+# Shooting Down the Baron's and Stop the Bloodshed's), and their Rune of
+# Release stands there, its unlock line naming no square. Saving Private Ryaaf: the captives stand at LandSandBoat's one
+# row each and are found by examining them (the wiki's hooded figures, the
+# Fomors among them and the five placings drawn per run are left out: no
+# source places them); the Cursed Chigoes and Experimental Undead are
+# guards at their rows; Rhagmakah, whose row (-47, -16.25, 295) lies
+# inside a dais whose top (some 4 m above the room's floor) the
+# character's reach from the start does not climb, stands at the nearest
+# floor cell that reach comes to (-52, -15.25, 301), 8 m away (as Stop the
+# Bloodshed's Augmented Chigoe); the captives' and switches' lines are the
+# engine's. Building Bridges: the switches stand at LandSandBoat's rows;
+# the Lamiae that send a character they catch back to the start are left
+# out (LandSandBoat's rows hold no place for them), so the mission has no
+# monsters. No lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -363,6 +393,10 @@
 #   hatch  mission  owned  name  x  y  z  gate(owned)
 #        an object examined once its gate is broken: the one drawn per run
 #        meets the objective (the mission's progress is 0)
+#   find  mission  owned  name  x  y  z  kind
+#        an object or NPC found by examining it (kind captive or switch, its
+#        lines): every find of the mission found meets the objective (the
+#        mission's progress is their count; no monster counts)
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1177,3 +1211,35 @@ entrance	55	42	155.000	-7.000	-175.000	47
 entrance	55	43	298.099	-3.943	135.234	149
 entrance	55	48	153.250	-7.000	-585.750	224
 entrance	55	50	-464.000	0.300	-540.000	0
+mission	33	3	Saving Private Ryaaf	56	70	3	30	20.000	-15.643	548.000	64	1210	3	010380da	20.000	-15.643	548.000	79	-252.715	-7.666	-30.640	128	-	-
+mob	33	0103802b	Cursed Chigoe	-58.320	-15.850	571.903	77	78	1747	guard
+mob	33	0103802c	Cursed Chigoe	-59.090	-15.930	570.258	77	78	1747	guard
+mob	33	0103802d	Cursed Chigoe	-54.670	-15.770	576.914	77	78	1747	guard
+mob	33	0103802e	Cursed Chigoe	98.276	-15.770	460.539	77	78	1747	guard
+mob	33	0103802f	Cursed Chigoe	90.564	-15.820	455.049	77	78	1747	guard
+mob	33	01038030	Cursed Chigoe	100.780	-15.780	458.940	77	78	1747	guard
+mob	33	01038031	Cursed Chigoe	-62.830	-15.960	310.585	77	78	1747	guard
+mob	33	01038032	Cursed Chigoe	-72.510	-15.950	305.265	77	78	1747	guard
+mob	33	01038033	Cursed Chigoe	-59.000	-15.640	302.886	77	78	1747	guard
+mob	33	01038034	Cursed Chigoe	-223.900	-15.800	460.057	77	78	1747	guard
+mob	33	01038035	Cursed Chigoe	-223.700	-15.820	457.196	77	78	1747	guard
+mob	33	01038036	Cursed Chigoe	-207.800	-16.040	459.062	77	78	1747	guard
+mob	33	01038037	Cursed Chigoe	-60.650	-15.690	416.677	77	78	1747	guard
+mob	33	01038038	Cursed Chigoe	-58.630	-15.730	416.251	77	78	1747	guard
+mob	33	01038039	Cursed Chigoe	-63.050	-15.810	427.493	77	78	1747	guard
+mob	33	0103803a	Experimental Undead	-40.990	-16.070	458.704	77	78	1874	guard
+mob	33	0103803b	Experimental Undead	-20.010	-16.220	456.817	77	78	1872	guard
+mob	33	0103803c	Experimental Undead	-24.360	-16.230	347.897	77	78	1874	guard
+mob	33	0103803d	Experimental Undead	-141.900	-16.210	339.234	77	78	1874	guard
+mob	33	0103803e	Experimental Undead	-94.140	-16.170	502.050	77	78	1872	guard
+mob	33	0103803f	Experimental Undead	-26.400	-15.920	455.917	77	78	1874	guard
+mob	33	01038040	Experimental Undead	-229.000	-19.810	448.000	77	78	1875	guard
+mob	33	01038041	Experimental Undead	-72.000	-19.810	412.000	77	78	1875	guard
+find	33	010380db	Ryaaf	-70.999	-19.250	587.999	captive
+find	33	010380dc	Balarahb	109.000	-19.250	448.999	captive
+find	33	010380dd	Rhagmakah	-52.000	-15.250	301.000	captive
+mission	35	3	Building Bridges	56	70	5	15	127.000	-15.000	-303.000	0	1200	4	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
+find	35	010380de	Bridge Switch	-225.535	-15.286	460.216	switch
+find	35	010380df	Bridge Switch	-60.076	-15.261	582.193	switch
+find	35	010380e0	Bridge Switch	-60.614	-15.250	288.364	switch
+find	35	010380e1	Bridge Switch	110.419	-15.251	459.702	switch
