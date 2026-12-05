@@ -41,7 +41,10 @@ the engine resolves in your install.
   in code, a comment naming LandSandBoat). A test of owned text asserts its
   shape (printable, ends a sentence, distinct lines), not its words. The
   leak check flags a message number followed by a quoted sentence of four
-  or more words.
+  or more words. To find install text in other forms, run the
+  `owned_text_overlap` example over the files you changed (it reads the
+  install at run time and lists word runs the install also has; a run of
+  names, such as a list of zones or missions, is not a quote).
 - **Identities.** Many tables have an identity (a fingerprint of their rules
   or text) that saves and caches store. Changing such a table changes its
   identity, which needs a save upgrade; check the module's `identity()` and
