@@ -1471,6 +1471,27 @@ fn travel_refusal(intent: WorldIntent, recovery: bool, pending: bool, error: &st
     }
 }
 
+/// The walking graph at `roads` with the catalog's Kazham airship services.
+/// When the clerks stand in areas a smaller first build has not built yet,
+/// the graph has no services (the passage opens with those areas).
+fn graph_with_services(
+    roads: &std::path::Path,
+    choices: &[world_menu::Choice],
+) -> Result<world_host::connections::Graph, String> {
+    let populations = choices
+        .iter()
+        .filter_map(|c| c.area.as_ref())
+        .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let graph = world_host::connections::Graph::read(roads)?;
+    if !catalog_check::pending_of(choices).is_empty()
+        && world_core::kazham::validate_acquisition(&populations).is_err()
+    {
+        return Ok(graph);
+    }
+    graph.with_kazham_services(&populations)
+}
+
 /// Equipment help uses HUD glyph-measured pages rather than changing a gear row.
 fn equipment_help_page_input(
     state: &play::PlayState,
@@ -10150,17 +10171,7 @@ fn verify_event(
     })
     .unwrap_or_else(|| panic!("catalog has zone {zone}"));
     let graph = match connections {
-        Some(roads) => {
-            let populations = choices
-                .iter()
-                .filter_map(|c| c.area.as_ref())
-                .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)).unwrap())
-                .collect::<Vec<_>>();
-            world_host::connections::Graph::read(std::path::Path::new(&roads))
-                .unwrap()
-                .with_kazham_services(&populations)
-                .unwrap()
-        }
+        Some(roads) => graph_with_services(std::path::Path::new(&roads), &choices).unwrap(),
         None => world_host::connections::Graph::default(),
     };
     let mut prepared =
@@ -12133,15 +12144,7 @@ fn main() {
         let graph = match &connection_path {
             Some(roads) => {
                 let choices = area_catalog::read(std::path::Path::new(catalog)).unwrap();
-                let populations = choices
-                    .iter()
-                    .filter_map(|c| c.area.as_ref())
-                    .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)).unwrap())
-                    .collect::<Vec<_>>();
-                world_host::connections::Graph::read(roads)
-                    .unwrap()
-                    .with_kazham_services(&populations)
-                    .unwrap()
+                graph_with_services(roads, &choices).unwrap()
             }
             None => world_host::connections::Graph::default(),
         };
@@ -12176,15 +12179,7 @@ fn main() {
         let graph = match &connection_path {
             Some(roads) => {
                 let choices = area_catalog::read(std::path::Path::new(catalog)).unwrap();
-                let populations = choices
-                    .iter()
-                    .filter_map(|c| c.area.as_ref())
-                    .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)).unwrap())
-                    .collect::<Vec<_>>();
-                world_host::connections::Graph::read(roads)
-                    .unwrap()
-                    .with_kazham_services(&populations)
-                    .unwrap()
+                graph_with_services(roads, &choices).unwrap()
             }
             None => world_host::connections::Graph::default(),
         };
