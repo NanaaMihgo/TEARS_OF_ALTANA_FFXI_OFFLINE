@@ -3,6 +3,10 @@
 //! line advances one step at a time; completing a step checks its required
 //! key items, consumes the ones the story spends and grants its rewards,
 //! atomically. Persisted; no zone/NPC path drives it yet (areas are absent).
+//!
+//! The step names are LandSandBoat's mission and quest names
+//! (`scripts/missions/rotz`, `scripts/missions/cop`, `scripts/missions/toau`
+//! and, for the Zilart epilogue, `scripts/quests/jeuno`).
 use crate::key_items::{KeyItem, KeyItems};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

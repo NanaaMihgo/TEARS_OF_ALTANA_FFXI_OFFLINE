@@ -67,8 +67,8 @@ const fn naming(key_item: i32) -> [i32; 8] {
 
 /// 6-1 and 6-2 (`royal::Progress`), on the engine's route:
 /// - 6-1: Halver 233/25 (the late queen's request), the Great Hall 233/87
-///   (King Destin), Halver 233/24 (retail's reminder: "You are to retrieve
-///   the dreamrose from an oasis in the Altepa Desert"), Halver with the
+///   (King Destin), Halver 233/24 (the reminder that names the dreamrose and
+///   where it grows), Halver with the
 ///   rose 233/22, Chalvatot's garden 233/111 (retail: the garden's trigger
 ///   area).
 /// - 6-2: Prince Trion's door 233/81, the tomb's Heavy Stone Door 190/8
@@ -143,8 +143,8 @@ pub fn rank_seven(
 }
 
 /// The gate guard talked to with 7-2 accepted and the garden not yet
-/// visited: 230/1041 ("The fair Claidie I d'Oraguille has invited you to the
-/// chateau").
+/// visited: 230/1041 (the reminder of Claidie's invitation to the
+/// chateau).
 pub fn reminder(rank_seven: rank_seven::Progress) -> Option<Cue> {
     (rank_seven.active() == Some(S::TheSecretWeapon) && rank_seven.stage() == 0)
         .then(|| cue(SOUTHERN, 1041, [0; 8]))
@@ -154,7 +154,7 @@ pub fn reminder(rank_seven: rank_seven::Progress) -> Option<Cue> {
 /// - 8-1: Halver 233/58 (the Fountain of Kings), Halver with the drops of
 ///   Amnio 233/102.
 /// - 8-2: the Great Hall 233/100, Rahal 233/106 (the crystal dowser), the
-///   Nio's room 159/65 ("You could not find Lightbringer here"), the Great
+///   Nio's room 159/65 (the line that the sword is not there), the Great
 ///   Hall's rank 9 233/104.
 /// - 9-1: the Great Hall 233/32, the Valley of Sorrows 128/0 (the figure of
 ///   Titan), Xarcabard 112/12 (Garuda), Batallia Downs 904 (Leviathan, after
