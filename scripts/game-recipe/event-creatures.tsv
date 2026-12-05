@@ -1,5 +1,7 @@
 # Event creature rigs (FFXI_EVENT_CREATURES): one row per rig, in registry order.
-# identity = the rig's identity (hex); file = its name in events/creatures/ and in the registry;
+# identity = the rig's identity (hex) on the reference install (a patched model file gives another:
+# the rig is still exported and the registry holds the identity the player's install gave);
+# file = its name in events/creatures/ and in the registry, and with events/creatures/ its rig key;
 # key = the asset_cache monster_models row key given to `event_creature_export <install> <dir> <key>...`;
 # exported = the file name the exporter writes (<family>-<model>.creature), renamed to `file`.
 # The registry is FFXI_CREATURES_V1 followed by <identity><TAB><file> for every row in this order.

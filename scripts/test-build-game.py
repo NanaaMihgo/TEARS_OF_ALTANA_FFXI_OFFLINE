@@ -416,6 +416,26 @@ class Install(unittest.TestCase):
         log = (self.ctx.logs / f'{bg.slug(me.name)}.log').read_text(encoding='utf-8')
         self.assertEqual(len(bg._compat_lines(log)), len(dropped))
 
+    def test_an_event_rig_a_patch_changed_is_registered_as_this_install_gave_it(self):
+        me = bg.STEPS['events:events/creatures/']
+        rows = me.run.__globals__['table']('event-creatures.tsv')
+        # A fake exporter: the first row's model converts to another identity.
+        self.tool('event_creature_export',
+                  'from pathlib import Path\n'
+                  f'rows = {[(r["key"], r["identity"], r["exported"]) for r in rows]!r}\n'
+                  'for i, (key, identity, exported) in enumerate(rows):\n'
+                  '    Path(sys.argv[2], exported).write_text("rig")\n'
+                  '    print(("f00000000000000e" if i == 0 else identity) + "\\t" + exported)\n',
+                  logged=False)
+        stage = self.root / 'stage'
+        stage.mkdir()
+        me.run(self.ctx, stage)
+        lines = (stage / 'events/creatures/event-creatures.registry').read_text(
+            encoding='utf-8').splitlines()
+        self.assertEqual(lines[0], 'FFXI_CREATURES_V1')
+        self.assertEqual(lines[1], f'f00000000000000e\t{rows[0]["file"]}')
+        self.assertEqual(lines[2:], [f'{r["identity"]}\t{r["file"]}' for r in rows[1:]])
+
 
 
 class Bundles(unittest.TestCase):

@@ -216,13 +216,19 @@ impl Row {
     /// Convert the row's owned model (or read its package cache) and check the
     /// converted fingerprint against the authored one.
     pub fn load(&self, owned: &Path, catalog_dir: &Path) -> Result<Creature, String> {
+        checked(self.load_any(owned, catalog_dir)?, self)
+    }
+
+    /// The row's rig as this install gives it, without the recorded
+    /// identity check: a patched model file converts to another identity,
+    /// which the caller reports (the identity is the reference install's).
+    pub fn load_any(&self, owned: &Path, catalog_dir: &Path) -> Result<Creature, String> {
         let source = Path::new(&self.source);
-        let creature = match self.export {
-            Export::Cache => return checked(Creature::read(&catalog_dir.join(source))?, self),
+        match self.export {
+            Export::Cache => return Creature::read(&catalog_dir.join(source)),
             export => export.load_fitted(owned, source, self.fit),
         }
-        .map_err(|e| format!("{}: {e}", self.name))?;
-        checked(creature, self)
+        .map_err(|e| format!("{}: {e}", self.name))
     }
 }
 

@@ -78,17 +78,21 @@ def creatures(ctx, stage):
     listing = stage / 'exported.txt'
     tool_run(name, 'event_creature_export', ctx, ctx.data, export, *[r['key'] for r in rows],
              stdout=listing)
+    # The table's identity is the reference install's: a patched model file
+    # gives another (the exporter wrote a degraded compat row), and the
+    # registry names the rig by what this install gave.
     printed = [l.split('\t') for l in listing.read_text(encoding='utf-8').splitlines() if l.strip()]
     for row, got in zip(rows, printed):
-        if got != [row['identity'], row['exported']]:
+        if len(got) != 2 or got[1] != row['exported']:
             raise StepFailed(f'event_creature_export gave {got} for {row["key"]}, '
-                             f'expected {row["identity"]} {row["exported"]}')
+                             f'expected {row["exported"]}')
     if len(printed) != len(rows):
         raise StepFailed(f'event_creature_export wrote {len(printed)} rigs, expected {len(rows)}')
     for row in rows:
         os.replace(export / row['exported'], out / row['file'])
     (out / 'event-creatures.registry').write_text(
-        'FFXI_CREATURES_V1\n' + ''.join(f'{r["identity"]}\t{r["file"]}\n' for r in rows), **TEXT)
+        'FFXI_CREATURES_V1\n' + ''.join(f'{got[0]}\t{r["file"]}\n'
+                                       for r, got in zip(rows, printed)), **TEXT)
     shutil.rmtree(export)
 
 
