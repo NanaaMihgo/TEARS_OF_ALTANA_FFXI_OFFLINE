@@ -7,7 +7,9 @@
 //! file) is still exported, with a `compat` row `event-rig <key> degraded` on
 //! stderr. The file is written exclusively and its registry line
 //! (`<identity>\t<file>`, the identity this install gave) is printed for the
-//! manifest.
+//! manifest. A model that does not convert at all on this install is not
+//! exported: its line is `-\t<file>` (the file it would have been) and a
+//! `compat` row `event-rig <key> off` says why; the other rows still are.
 use std::io::Write;
 use std::path::Path;
 
@@ -20,7 +22,23 @@ fn main() -> Result<(), String> {
     for key in keys {
         let row = asset_cache::monster_models::lookup(&rows, key)
             .ok_or_else(|| format!("No monster table row {key}"))?;
-        let creature = row.load_any(Path::new(owned), Path::new(out))?;
+        let name = format!("{}-{}.creature", row.family, row.model.unwrap_or_default());
+        let creature = match row.load_any(Path::new(owned), Path::new(out)) {
+            Ok(creature) => creature,
+            Err(error) => {
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "event-rig",
+                        key,
+                        formats::client_profile::CompatStatus::Off,
+                        &format!("its model does not convert on your install: {error}"),
+                    )
+                );
+                println!("-\t{name}");
+                continue;
+            }
+        };
         let identity = creature.identity()?;
         if identity != row.identity {
             // A patched model file: the rig is still exported, from this
@@ -39,7 +57,6 @@ fn main() -> Result<(), String> {
                 )
             );
         }
-        let name = format!("{}-{}.creature", row.family, row.model.unwrap_or_default());
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

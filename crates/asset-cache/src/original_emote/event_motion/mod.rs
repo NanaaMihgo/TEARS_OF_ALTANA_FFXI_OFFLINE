@@ -8,7 +8,7 @@ mod cache;
 pub mod catalog;
 mod control;
 mod creature;
-pub use creature::{CreatureKey, ProviderKey};
+pub use creature::{event_creature_rig, CreatureKey, ProviderKey};
 mod ordinary;
 mod plans;
 pub use body::{BodyControllers, BodySample};

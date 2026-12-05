@@ -297,7 +297,18 @@ row is also printed:
   changed; rig rebuilt from your install"); a hand-fitted world rig whose
   fit no longer converts takes the plain export instead (said in the
   detail). A world rig that does not convert at all is skipped (`off`);
-  `bake_rigs` fails only when no rig bakes. `registry`: the builder drops a
+  `bake_rigs` fails only when no rig bakes. An event rig that does not
+  convert at all is not exported (`event-rig ... off` from
+  `event_creature_export`, which prints `-` in place of its fingerprint);
+  the events registry leaves it out, `bake_package_events` leaves out the
+  scenes it plays in (`event-rig entity:<id> off`, and "creature rig does
+  not convert" in its census), and without the priest's rig the priest
+  reactions are left out (`reactions priest off`). A scene's provider
+  binding names an event rig by its recorded fingerprint and checks its
+  bind topology against the install's model, so a rebuilt (`degraded`) rig
+  still plays its scenes. `skill-motions`: a species whose model no longer
+  bakes TP-move clips, or no longer has its family's skeleton, is left out
+  of `ui/monster.skill.motions` (`off`). `registry`: the builder drops a
   skipped rig from the area registries (an area whose every registered rig
   was skipped fails its step). `--strict` fails on any `degraded` row, so
   the reference install must give every recorded fingerprint.

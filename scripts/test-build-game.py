@@ -437,6 +437,69 @@ class Install(unittest.TestCase):
         self.assertEqual(lines[1], f'f00000000000000e\t{rows[0]["file"]}\t{rows[0]["identity"]}')
         self.assertEqual(lines[2:], [f'{r["identity"]}\t{r["file"]}' for r in rows[1:]])
 
+    def test_an_event_rig_that_does_not_convert_is_left_out_not_fatal(self):
+        me = bg.STEPS['events:events/creatures/']
+        rows = me.run.__globals__['table']('event-creatures.tsv')
+        # A fake exporter: the second row's model does not convert at all.
+        self.tool('event_creature_export',
+                  'from pathlib import Path\n'
+                  f'rows = {[(r["key"], r["identity"], r["exported"]) for r in rows]!r}\n'
+                  'for i, (key, identity, exported) in enumerate(rows):\n'
+                  '    if i == 1:\n'
+                  '        print("-\\t" + exported)\n'
+                  '        continue\n'
+                  '    Path(sys.argv[2], exported).write_text("rig")\n'
+                  '    print(identity + "\\t" + exported)\n',
+                  logged=False)
+        stage = self.root / 'stage'
+        stage.mkdir()
+        me.run(self.ctx, stage)
+        lines = (stage / 'events/creatures/event-creatures.registry').read_text(
+            encoding='utf-8').splitlines()
+        self.assertEqual(lines[1:], [f'{r["identity"]}\t{r["file"]}'
+                                     for i, r in enumerate(rows) if i != 1])
+        self.assertFalse((stage / 'events/creatures' / rows[1]['file']).exists())
+        self.assertTrue((stage / 'events/creatures' / rows[0]['file']).is_file())
+
+        # The area registries leave the missing event rig out (an off row).
+        rigs = bg.STEPS['world:rigs']
+        g = rigs.run.__globals__
+        registries, keys, events = g['REGISTRIES'], g['RIG_KEYS'], g['EVENT_RIGS']
+        gone = events[0]
+        self.tool('bake_rigs',
+                  'from pathlib import Path\n'
+                  'Path(sys.argv[4], "rigs.keys").write_text("FFXI_RIG_KEYS_V1\\n")\n',
+                  logged=False)
+        for key in events[1:]:
+            (self.ctx.out / key).parent.mkdir(parents=True, exist_ok=True)
+            (self.ctx.out / key).write_text('rig')
+        (self.ctx.out / g['EVENT_REGISTRY']).parent.mkdir(parents=True, exist_ok=True)
+        (self.ctx.out / g['EVENT_REGISTRY']).write_text(
+            'FFXI_CREATURES_V1\n' + ''.join(f'{keys[k]}\t{k[len("events/creatures/"):]}\n'
+                                            for k in events[1:]), encoding='utf-8')
+        world = self.root / 'world-stage'
+        world.mkdir()
+        rigs.run(self.ctx, world)
+        named = [r for r, ks in registries.items() if gone in ks]
+        self.assertTrue(named)
+        for registry in named:
+            self.assertNotIn(gone, (world / registry).read_text(encoding='utf-8'))
+        log = (self.ctx.logs / f'{bg.slug(rigs.name)}.log').read_text(encoding='utf-8')
+        self.assertTrue(any(gone in l and '\toff\t' in l for l in bg._compat_lines(log)))
+
+    def test_the_priest_reactions_are_left_out_without_the_priest_rig(self):
+        me = bg.STEPS['events:events/priest.reactions']
+        self.assertIn('events/priest.reactions', me.optional)
+        self.tool('creature_reactions', 'raise SystemExit("must not run")\n', logged=False)
+        stage = self.root / 'stage'
+        stage.mkdir()
+        me.run(self.ctx, stage)
+        self.assertFalse((stage / 'events/priest.reactions').exists())
+        log = (self.ctx.logs / f'{bg.slug(me.name)}.log').read_text(encoding='utf-8')
+        self.assertEqual(bg._compat_lines(log),
+                         ['reactions\tpriest\toff\tthe priest rig was not exported; '
+                          'its reactions are left out'])
+
 
 
 class Bundles(unittest.TestCase):

@@ -11541,8 +11541,14 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
     let banks: Vec<_> = std::env::split_paths(&reactions).collect();
     // re709: the list may hold re708's battle flinch set files (FFXICRXS)
     // beside single banks, as field play reads it (`npc_body`).
-    let mut set_banks = 0;
+    // A bank the build left out (its rig did not convert on the install:
+    // a compat row) is not read; play skips it too (`npc_body`).
+    let (mut set_banks, mut absent) = (0, 0);
     for bank in &banks {
+        if !bank.exists() {
+            absent += 1;
+            continue;
+        }
         let mut magic = [0u8; 8];
         let is_set = std::fs::File::open(bank)
             .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
@@ -11554,12 +11560,17 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
             asset_cache::creature_reactions::Bank::read(bank)?;
         }
     }
+    let read = banks.len() - absent;
     if set_banks == 0 {
-        out.push(format!("PASS reaction banks: {}", banks.len()));
+        out.push(format!("PASS reaction banks: {read}"));
     } else {
         out.push(format!(
-            "PASS reaction banks: {} files, {set_banks} battle banks in sets",
-            banks.len()
+            "PASS reaction banks: {read} files, {set_banks} battle banks in sets"
+        ));
+    }
+    if absent > 0 {
+        out.push(format!(
+            "PASS reaction banks: {absent} listed file(s) left out of this build"
         ));
     }
     // Optional (SPEC-event-door-status): a package that ships

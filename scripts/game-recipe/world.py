@@ -245,11 +245,11 @@ def bake_rigs(ctx, stage):
     # actors out (world_plan bake).
     baked = read_rig_keys(stage / 'rigs.keys')
     if EVENT_RIGS:
+        # An event rig the events group could not give (an off compat row
+        # there) is left out of the registries like a world rig.
         events = read_event_registry(ctx.out / EVENT_REGISTRY)
-        for key in EVENT_RIGS:
-            if key not in events or not (ctx.out / key).is_file():
-                raise StepFailed(f'a registry names {key}, which the events group did not write')
-        baked.update({k: (events[k], k) for k in EVENT_RIGS})
+        baked.update({k: (events[k], k) for k in EVENT_RIGS
+                      if k in events and (ctx.out / k).is_file()})
     for registry, keys in REGISTRIES.items():
         # A rig this install gave another fingerprint keeps the recorded one
         # in a third column, by which the game's tables still find it.

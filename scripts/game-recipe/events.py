@@ -80,7 +80,10 @@ def creatures(ctx, stage):
              stdout=listing)
     # The table's identity is the reference install's: a patched model file
     # gives another (the exporter wrote a degraded compat row), and the
-    # registry names the rig by what this install gave.
+    # registry names the rig by what this install gave. A model that does not
+    # convert at all is printed as `-` (an off compat row): the registry
+    # leaves it out, and so do the area registries (world:rigs) and the
+    # scenes it plays in (events:events/scenes.providers).
     printed = [l.split('\t') for l in listing.read_text(encoding='utf-8').splitlines() if l.strip()]
     for row, got in zip(rows, printed):
         if len(got) != 2 or got[1] != row['exported']:
@@ -88,7 +91,8 @@ def creatures(ctx, stage):
                              f'expected {row["exported"]}')
     if len(printed) != len(rows):
         raise StepFailed(f'event_creature_export wrote {len(printed)} rigs, expected {len(rows)}')
-    for row in rows:
+    kept = [(r, got) for r, got in zip(rows, printed) if got[0] != '-']
+    for row, _ in kept:
         os.replace(export / row['exported'], out / row['file'])
     # A rig with another identity keeps the recorded one in a third column,
     # by which the game's tables still find it (creature_registry).
@@ -96,7 +100,7 @@ def creatures(ctx, stage):
         'FFXI_CREATURES_V1\n' + ''.join(
             f'{got[0]}\t{r["file"]}\n' if got[0] == r['identity']
             else f'{got[0]}\t{r["file"]}\t{r["identity"]}\n'
-            for r, got in zip(rows, printed)), **TEXT)
+            for r, got in kept), **TEXT)
     shutil.rmtree(export)
 
 
@@ -105,13 +109,20 @@ step('events:events/creatures/', G, ['events/creatures/'], creatures,
 
 
 def priest(ctx, stage):
-    tool_run('events:events/priest.reactions', 'creature_reactions', ctx, ctx.data, 'yagudo',
-             'ROM/6/92.DAT', ctx.out / 'events/creatures/priest.creature',
+    name = 'events:events/priest.reactions'
+    rig = ctx.out / 'events/creatures/priest.creature'
+    if not rig.is_file():
+        # The events group could not give the priest's rig on this install.
+        compat_row(ctx, STEPS[name], 'reactions', 'priest', 'off',
+                   'the priest rig was not exported; its reactions are left out')
+        return
+    tool_run(name, 'creature_reactions', ctx, ctx.data, 'yagudo', 'ROM/6/92.DAT', rig,
              stage / 'events/priest.reactions')
 
 
 step('events:events/priest.reactions', G, ['events/priest.reactions'], priest,
-     deps=['events:events/creatures/'], tools=['creature_reactions'])
+     deps=['events:events/creatures/'], tools=['creature_reactions'],
+     optional=['events/priest.reactions'])
 
 
 def battle(ctx, stage):

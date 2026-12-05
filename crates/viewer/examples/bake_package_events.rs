@@ -18,7 +18,11 @@
 //!
 //! Only candidates that later pass their certification run may enter the
 //! packaged `FFXI_EVENT_STRICT_SCENES` list.
-use asset_cache::original_emote::event_motion::catalog::{Plan, Scene};
+use asset_cache::original_emote::event_motion::{
+    catalog::{Plan, Scene},
+    event_creature_rig,
+};
+use formats::client_profile::{compat_line, CompatStatus};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -141,6 +145,7 @@ fn main() -> Result<(), String> {
     // re777: which served scenes are not candidates, and why (per scene).
     let mut refused = Vec::new();
     let (mut pc, mut creatures) = (BTreeSet::new(), BTreeSet::new());
+    let mut converts = std::collections::BTreeMap::<u32, bool>::new();
     for scene in &scenes {
         if events.zone(scene.zone).is_none() {
             *reasons
@@ -154,6 +159,44 @@ fn main() -> Result<(), String> {
                     && plan.census.incomplete.is_empty()
                     && !plan.player_required =>
             {
+                // A creature rig this install cannot give at all (its model
+                // file no longer converts): the scene is not a candidate.
+                let broken: Vec<u32> = plan
+                    .creature_actors
+                    .iter()
+                    .copied()
+                    .filter(|&actor| {
+                        !*converts.entry(actor).or_insert_with(|| {
+                            match event_creature_rig(Path::new(root), &events, actor) {
+                                Ok(_) => true,
+                                Err(error) => {
+                                    eprintln!(
+                                        "{}",
+                                        compat_line(
+                                            "event-rig",
+                                            &format!("entity:{actor:08x}"),
+                                            CompatStatus::Off,
+                                            &format!(
+                                                "its model does not convert on your install \
+                                                 ({error}); the scenes it plays in are left out"
+                                            ),
+                                        )
+                                    );
+                                    false
+                                }
+                            }
+                        })
+                    })
+                    .collect();
+                if !broken.is_empty() {
+                    let why = "creature rig does not convert".to_string();
+                    refused.push(format!(
+                        "  {}/{}: {why} {broken:08x?}",
+                        scene.zone, scene.event
+                    ));
+                    *reasons.entry(why).or_default() += 1;
+                    continue;
+                }
                 pc.extend(plan.pc_actors.iter().copied());
                 creatures.extend(plan.creature_actors.iter().copied());
                 candidates.push(*scene);

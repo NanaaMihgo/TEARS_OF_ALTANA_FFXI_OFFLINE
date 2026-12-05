@@ -207,18 +207,40 @@ fn main() -> Result<(), String> {
             .iter()
             .map(|s| s.definition().animation)
             .collect();
-        let (motions, report) = msm::bake_model(&root, model, row.identity, &animations)?;
         let fam = table
             .families
             .iter()
             .find(|f| f.name == *family)
             .ok_or("family row")?;
-        if usize::from(motions.bones) != usize::from(fam.bones) {
-            return Err(format!(
-                "{species}: model {model} has {} bones, family {family} {}",
-                motions.bones, fam.bones
-            ));
-        }
+        // A model a patch changed so that it no longer bakes, or no longer
+        // has its family's skeleton, is left out (its moves play without a
+        // body clip), with a compat row; the other species still bake.
+        let baked = msm::bake_model(&root, model, row.identity, &animations).and_then(|b| {
+            if usize::from(b.0.bones) == usize::from(fam.bones) {
+                Ok(b)
+            } else {
+                Err(format!(
+                    "model {model} has {} bones, family {family} {}",
+                    b.0.bones, fam.bones
+                ))
+            }
+        });
+        let (motions, report) = match baked {
+            Ok(baked) => baked,
+            Err(error) => {
+                println!("SKIP {species} model={model}: {error}");
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "skill-motions",
+                        species,
+                        formats::client_profile::CompatStatus::Off,
+                        &format!("{error}; its TP moves play without a body clip on your install"),
+                    )
+                );
+                continue;
+            }
+        };
         for r in report {
             for (want, tag, own) in &r.clips {
                 println!(

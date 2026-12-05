@@ -1,4 +1,4 @@
-//! Explicit non-PC source-model joins. Converted rig identity is checked
+//! Explicit non-PC source-model joins. The bind topology is checked
 //! against the selected source model, never inferred from a track extent.
 use super::*;
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,16 +40,40 @@ impl CreatureKey {
         let model = row
             .model
             .ok_or("Converted-only non-PC model lacks source provider binding")?;
-        let presentation = rig.identity()?;
-        if presentation != row.identity {
-            return Err("Actual non-PC model differs from selected entity mapping".into());
-        }
+        // The key names the rig by the fingerprint the table records (the
+        // reference install's). A model file a patch changed converts to
+        // another (the rig is rebuilt from the install, its registry row
+        // keeps the recorded one); the bind topology below, read from the
+        // same install's source model, is what binds the routines.
+        let _ = rig.identity()?;
         Ok(Self {
             model,
-            presentation,
+            presentation: row.identity,
             rig: rig.event_character().semantic_rig_identity(),
         })
     }
+}
+
+/// The monster table's row of non-PC event actor `actor` (`entity:` row,
+/// else its name's), converted from the install without the recorded
+/// fingerprint check (`monster_models::Row::load_any`): `Err` when the
+/// install cannot give the rig at all.
+pub fn event_creature_rig(
+    root: &std::path::Path,
+    events: &crate::events::Events,
+    actor: u32,
+) -> Result<crate::creature::Creature, String> {
+    let rows = crate::monster_models::table()?;
+    let zone = (actor >> 12) & 0xfff;
+    let name = events
+        .zone(zone)
+        .and_then(|z| z.names.get(&actor))
+        .cloned()
+        .unwrap_or_default();
+    let row = crate::monster_models::lookup(&rows, &format!("entity:{actor:08x}"))
+        .or_else(|| crate::monster_models::lookup(&rows, &name))
+        .ok_or("Non-PC catalog entity has no explicit model row")?;
+    row.load_any(root, std::path::Path::new("."))
 }
 #[derive(Clone, Debug)]
 pub(super) struct CreatureBinding {
@@ -141,7 +165,8 @@ impl ProviderCache {
             if relative != row.source {
                 return Err("Selected non-PC source slot/path differs".into());
             }
-            let rig = row.load(&root, std::path::Path::new("."))?;
+            // A changed model file is rebuilt (`CreatureKey::selected`).
+            let rig = row.load_any(&root, std::path::Path::new("."))?;
             let key = CreatureKey::selected(actor, &name, &rig)?;
             next.add_source(&root, &tables, file)?;
             next.add_source(&root, &tables, 0)?;
