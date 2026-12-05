@@ -30,25 +30,7 @@
 use formats::event::{script, text};
 use std::collections::BTreeMap;
 use std::path::Path;
-use world_core::lsb_talk::{Choice, Facts, Talk};
-
-fn letters(s: &str) -> String {
-    s.chars()
-        .filter(|c| c.is_ascii_alphabetic())
-        .map(|c| c.to_ascii_lowercase())
-        .collect()
-}
-
-/// The retail line's leading words before any placeholder, and whether a
-/// placeholder cut it.
-fn quoted_key(retail: &str) -> (String, bool) {
-    let at = retail.find(['<', '%', '[', '#']);
-    let cut = at.map_or(retail, |i| &retail[..i]);
-    let mut k = letters(cut);
-    let long = k.len() > 40;
-    k.truncate(40);
-    (k, at.is_some() || long)
-}
+use world_core::lsb_talk::{resolve_line, Choice, Facts, Line, Talk};
 
 fn message(messages: &text::MessageFile, n: u32) -> Option<String> {
     let raw = messages.get(n as usize)?;
@@ -61,17 +43,6 @@ fn message(messages: &text::MessageFile, n: u32) -> Option<String> {
             .collect::<Vec<_>>()
             .join(" / "),
     )
-}
-
-fn matches(owned: &str, (key, cut): &(String, bool)) -> bool {
-    let owned = letters(owned);
-    // A whole quoted line must be the whole message; a cut one its start.
-    key.len() >= 5
-        && if *cut {
-            owned.starts_with(key.as_str())
-        } else {
-            owned == *key
-        }
 }
 
 fn owned_script(zone: u32) -> Option<script::ScriptFile> {
@@ -127,32 +98,23 @@ impl Checker<'_> {
                 None => ("text-uncached", String::new()),
                 Some(z) => {
                     // LandSandBoat's number is the quoted line's plus the
-                    // choice's offset; the quoted line is checked and the
-                    // offset kept.
-                    let key = quoted_key(c.retail);
-                    let base = n - c.offset;
-                    let quoted = message(&z.data.messages, base).unwrap_or_default();
+                    // choice's offset; the quoted line is checked (its whole
+                    // text, as the viewer does) and the offset kept.
                     let owned = message(&z.data.messages, *n).unwrap_or_default();
-                    if matches(&quoted, &key) {
-                        ("text-ok", owned)
-                    } else {
-                        let found = (1..200u32)
-                            .flat_map(|d| [base.checked_sub(d), Some(base + d)])
-                            .flatten()
-                            .find(|k| {
-                                message(&z.data.messages, *k).is_some_and(|m| matches(&m, &key))
-                            });
-                        match found {
-                            Some(k) => (
-                                "text-moved",
-                                format!(
-                                    "{}\t{}\t{}",
-                                    k + c.offset,
-                                    message(&z.data.messages, k + c.offset).unwrap_or_default(),
-                                    c.retail
-                                ),
+                    let line = |k: u32| message(&z.data.messages, k);
+                    match resolve_line(*n, Some((c.retail, c.offset)), &line) {
+                        Line::Verified(_) => ("text-ok", owned),
+                        Line::Moved(k) => (
+                            "text-moved",
+                            format!(
+                                "{}\t{}\t{}",
+                                k,
+                                message(&z.data.messages, k).unwrap_or_default(),
+                                c.retail
                             ),
-                            None => ("text-other", format!("{owned}\t| {}", c.retail)),
+                        ),
+                        Line::Unchecked(_) | Line::Missing => {
+                            ("text-other", format!("{owned}\t| {}", c.retail))
                         }
                     }
                 }

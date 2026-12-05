@@ -219,8 +219,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   revision (the Zilart, Promathia and Aht Urhgan zones, Norg, the regional
   areas) keep it on any install, so their identity holds while their own
   rows are unchanged. A resident's line is checked against the line
-  LandSandBoat quotes for it: when this install numbers the zone's messages
-  differently the quoted line is found near its number, and when it is not
+  LandSandBoat quotes for it (the whole quote, its placeholders standing
+  for any text): when this install numbers the zone's messages
+  differently the nearest line that is the quote is taken (two as near on
+  either side keep the number, unchecked), and when it is not
   near the line is not shown (a `message ... off` compat line on the
   viewer's stderr). Only one client version (the one the engine was made
   against) has been built from; the tolerance for later ones is tested with

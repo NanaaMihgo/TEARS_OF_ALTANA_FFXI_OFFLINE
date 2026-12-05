@@ -1025,8 +1025,8 @@ pub enum Line {
     /// The quoted line is another number's (a later client renumbered the
     /// zone's messages): this number, the quote's line plus the offset.
     Moved(u32),
-    /// Nothing to check it against (no quote, or one too short): shown as
-    /// numbered.
+    /// Nothing to check it against (no quote, or one too short), or the
+    /// quoted line stands as near on either side: shown as numbered.
     Unchecked(u32),
     /// The quoted line is not near that number: not shown.
     Missing,
@@ -1044,13 +1044,67 @@ fn letters(s: &str) -> String {
         .collect()
 }
 
+/// A quote's letters split at its placeholders (`<player>`, `[item]`,
+/// `%s`, `#`): the pieces a line must hold in order, any text standing
+/// where a placeholder does.
+fn pieces(quote: &str) -> Vec<String> {
+    let mut out = vec![String::new()];
+    let mut chars = quote.chars().peekable();
+    while let Some(c) = chars.next() {
+        let close = match c {
+            '<' => Some('>'),
+            '[' => Some(']'),
+            '%' | '#' => None,
+            c => {
+                if c.is_ascii_alphabetic() {
+                    out.last_mut().expect("one").push(c.to_ascii_lowercase());
+                }
+                continue;
+            }
+        };
+        match close {
+            Some(close) => {
+                for c in chars.by_ref() {
+                    if c == close {
+                        break;
+                    }
+                }
+            }
+            None => while chars.next_if(|c| c.is_ascii_alphanumeric()).is_some() {},
+        }
+        out.push(String::new());
+    }
+    out
+}
+
+/// Whether a line's letters are a quote's [`pieces`]: the first piece
+/// starts it, the last ends it, the others stand between in order.
+fn whole_match(pieces: &[String], line: &str) -> bool {
+    let (first, last) = (&pieces[0], &pieces[pieces.len() - 1]);
+    if pieces.len() == 1 {
+        return line == first.as_str();
+    }
+    let Some(mut rest) = line.strip_prefix(first.as_str()) else {
+        return false;
+    };
+    for piece in &pieces[1..pieces.len() - 1] {
+        let Some(at) = rest.find(piece.as_str()) else {
+            return false;
+        };
+        rest = &rest[at + piece.len()..];
+    }
+    rest.ends_with(last.as_str())
+}
+
 /// Where owned message `message` (LandSandBoat's quoted line plus `offset`,
 /// [`quote`]) is on this install: `line(n)` gives owned message `n` as
-/// shown (`None` past the zone's last). The quote's words before any
-/// placeholder (at most 40 letters) must be the line's whole text, or its
-/// start when the quote was cut. When the line of that number is not the
-/// quoted one, the nearest line within [`LINE_WINDOW`] that is gives the
-/// number; when none is, the line is [`Line::Missing`].
+/// shown (`None` past the zone's last). The whole quote is compared, by its
+/// letters, any text standing for a placeholder: a zone may hold lines that
+/// differ only late (Northern San d'Oria's two guide lines). The line of
+/// that number is kept when it is the quoted one; else the nearest line
+/// within [`LINE_WINDOW`] that is gives the number. When the nearest two
+/// stand as far on either side the number is kept, unchecked; when none is
+/// near, the line is [`Line::Missing`].
 pub fn resolve_line(
     message: u32,
     quote: Option<(&str, u32)>,
@@ -1059,31 +1113,28 @@ pub fn resolve_line(
     let Some((retail, offset)) = quote else {
         return Line::Unchecked(message);
     };
-    let at = retail.find(['<', '%', '[', '#']);
-    let mut key = letters(at.map_or(retail, |i| &retail[..i]));
-    let cut = at.is_some() || key.len() > 40;
-    key.truncate(40);
-    let Some(base) = message.checked_sub(offset).filter(|_| key.len() >= 5) else {
+    let pieces = pieces(retail);
+    let known = pieces.iter().map(String::len).sum::<usize>();
+    let Some(base) = message.checked_sub(offset).filter(|_| known >= 5) else {
         return Line::Unchecked(message);
     };
-    let matches = |n: u32| {
-        line(n).is_some_and(|text| {
-            let text = letters(&text);
-            if cut {
-                text.starts_with(key.as_str())
-            } else {
-                text == key
-            }
-        })
+    let matches = |n: Option<u32>| {
+        n.and_then(line)
+            .is_some_and(|text| whole_match(&pieces, &letters(&text)))
     };
-    if matches(base) {
+    if matches(Some(base)) {
         return Line::Verified(message);
     }
-    (1..LINE_WINDOW)
-        .flat_map(|d| [base.checked_sub(d), base.checked_add(d)])
-        .flatten()
-        .find(|&n| matches(n))
-        .map_or(Line::Missing, |n| Line::Moved(n + offset))
+    for d in 1..LINE_WINDOW {
+        let (below, above) = (base.checked_sub(d), base.checked_add(d));
+        match (matches(below), matches(above)) {
+            (true, true) => return Line::Unchecked(message),
+            (true, false) => return Line::Moved(below.expect("matched") + offset),
+            (false, true) => return Line::Moved(above.expect("matched") + offset),
+            (false, false) => {}
+        }
+    }
+    Line::Missing
 }
 
 /// The engine's page for a resident while presentation resolves the owned
@@ -1321,6 +1372,101 @@ mod tests {
         assert_eq!(
             resolve_line(1, Some(("Welcome!!", 2)), &file(0)),
             Line::Unchecked(1)
+        );
+    }
+
+    #[test]
+    fn the_whole_quote_picks_between_lines_that_differ_late() {
+        // Synthetic lines (no owned text): two that share their first 40
+        // letters and more, differing only in the last words.
+        let long_a = "Adventurers looking for work should ask the guide by the gate.";
+        let long_b = "Adventurers looking for work should ask the guide by the docks.";
+        let file = |a: u32, b: u32| {
+            move |n: u32| -> Option<String> {
+                if n == a {
+                    Some(long_a.into())
+                } else if n == b {
+                    Some(long_b.into())
+                } else if n < 400 {
+                    Some(format!("Line {n}."))
+                } else {
+                    None
+                }
+            }
+        };
+        // The nearer line shares the start only: the farther one whose
+        // whole text is the quote is taken.
+        assert_eq!(
+            resolve_line(100, Some((long_b, 0)), &file(101, 103)),
+            Line::Moved(103)
+        );
+        // The number names the other line: moved to the quoted one.
+        assert_eq!(
+            resolve_line(101, Some((long_a, 0)), &file(100, 101)),
+            Line::Moved(100)
+        );
+        assert_eq!(
+            resolve_line(101, Some((long_b, 0)), &file(100, 101)),
+            Line::Verified(101)
+        );
+        // A quote longer than the line is not it.
+        assert_eq!(
+            resolve_line(100, Some((long_a, 0)), &|n| {
+                (n < 400).then(|| "Adventurers looking for work should ask.".to_string())
+            }),
+            Line::Missing
+        );
+    }
+
+    #[test]
+    fn placeholders_in_a_quote_stand_for_any_text() {
+        let file = |n: u32| -> Option<String> {
+            match n {
+                100 => Some("Bring me 3 Pebbles, Hero, and I will pay you.".into()),
+                101 => Some("Bring me 3 Pebbles, Hero, and I will pay you well.".into()),
+                _ if n < 400 => Some(format!("Line {n}.")),
+                _ => None,
+            }
+        };
+        let q = "Bring me <number> <item>, <player>, and I will pay you.";
+        assert_eq!(resolve_line(100, Some((q, 0)), &file), Line::Verified(100));
+        assert_eq!(resolve_line(101, Some((q, 0)), &file), Line::Moved(100));
+        let q = "Bring me %d [item], #, and I will pay you well.";
+        assert_eq!(resolve_line(100, Some((q, 0)), &file), Line::Moved(101));
+        // The words after a placeholder must end the line.
+        let q = "Bring me <number> <item>, <player>, and I will pay you twice.";
+        assert_eq!(resolve_line(100, Some((q, 0)), &file), Line::Missing);
+        // A quote ending at a placeholder holds the line's start.
+        let q = "Bring me <number> <item>, <player>, and I will pay you <amount>";
+        assert_eq!(resolve_line(101, Some((q, 0)), &file), Line::Verified(101));
+    }
+
+    #[test]
+    fn the_nearest_whole_match_wins_and_an_even_tie_keeps_the_number() {
+        let file = |hits: &'static [u32]| {
+            move |n: u32| -> Option<String> {
+                if hits.contains(&n) {
+                    Some("The quoted line.".into())
+                } else {
+                    (n < 400).then(|| format!("Line {n}."))
+                }
+            }
+        };
+        let q = Some(("The quoted line.", 0));
+        // The exact number first, then the nearest either side.
+        assert_eq!(resolve_line(100, q, &file(&[100, 99])), Line::Verified(100));
+        assert_eq!(resolve_line(100, q, &file(&[97, 102])), Line::Moved(102));
+        assert_eq!(resolve_line(100, q, &file(&[98, 103])), Line::Moved(98));
+        // As near on either side: which one is meant is not known, so the
+        // number is kept unchecked.
+        assert_eq!(
+            resolve_line(100, q, &file(&[98, 102])),
+            Line::Unchecked(100)
+        );
+        // With an offset the number moves by as far.
+        assert_eq!(
+            resolve_line(102, Some(("The quoted line.", 2)), &file(&[105])),
+            Line::Moved(107)
         );
     }
 
