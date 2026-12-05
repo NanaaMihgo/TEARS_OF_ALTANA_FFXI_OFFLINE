@@ -784,6 +784,9 @@ pub struct Player {
     end_presentation: Option<EndPresentation>,
     /// The NPC participants' event poses at teardown.
     npc_end_poses: Vec<EndPose>,
+    /// End poses a walk in flight set that its steps would have grounded
+    /// (`walk_end`), grounded by the step that ended the event.
+    end_walk_ground: Vec<u32>,
     bgm_volume: Option<BgmVolume>,
     /// Op 0x75 sub 0: the sub-area the scene's model slot holds.
     sub_area: Option<u16>,
@@ -1007,6 +1010,7 @@ impl Player {
             live_mode: mode::SERVER,
             end_presentation: None,
             npc_end_poses: Vec::new(),
+            end_walk_ground: Vec::new(),
             bgm_volume: None,
             sub_area: None,
             named_tasks: if strict_named {
@@ -1304,6 +1308,7 @@ impl Player {
         }
         if self.finished {
             self.ground_end(ground);
+            self.ground_end_walks(warp_ground);
         }
     }
 
@@ -1642,24 +1647,38 @@ impl Player {
         // Every NPC participant's event pose, read before teardown returns
         // the engine's actors to their real (server) poses. Poses on another
         // area's stage (ops 0x34/0x35) are not this zone's (engine policy).
+        // A walk still in flight ends where it stops (ENGINE policy,
+        // `walk_end`), so the end does not depend on how long the pages
+        // stayed open: a watched run and a skipped one end alike.
+        let walk_ends: Vec<_> = (0..self.actors.len()).map(|a| self.walk_end(a)).collect();
+        let mut end_walk_ground = Vec::new();
         self.npc_end_poses = self
             .actors
             .iter()
-            .filter(|a| {
+            .zip(walk_ends)
+            .filter(|(a, _)| {
                 !on_other_stage
                     && a.id != PLAYER_ACTOR
                     && !a.unplaced
                     && a.block
                         .is_some_and(|b| self.data.script.blocks[b].joins(self.event))
             })
-            .map(|a| EndPose {
-                id: a.id,
-                position: to_world(a.pose.position),
-                heading: heading_to_world(a.pose.heading),
-                hidden: a.hidden || a.alpha <= 0.,
-                floating: a.floating,
+            .map(|(a, walk_end)| {
+                let (position, heading, grounded) =
+                    walk_end.unwrap_or((a.pose.position, a.pose.heading, false));
+                if grounded {
+                    end_walk_ground.push(a.id);
+                }
+                EndPose {
+                    id: a.id,
+                    position: to_world(position),
+                    heading: heading_to_world(heading),
+                    hidden: a.hidden || a.alpha <= 0.,
+                    floating: a.floating,
+                }
             })
             .collect();
+        self.end_walk_ground = end_walk_ground;
         self.area = None;
         self.sky = None;
         // Teardown clears the presentation mode and, unless op 0x30 ran,
@@ -1708,6 +1727,18 @@ impl Player {
             if let Some(p) = self.actors.iter_mut().find(|a| a.id == PLAYER_ACTOR) {
                 p.real.position = to_client(position);
                 p.pose = p.real;
+            }
+        }
+    }
+
+    /// Ground the end poses of walks the event ended in flight as their
+    /// own steps (the op 1F/31 tail) ground them.
+    fn ground_end_walks(&mut self, warp_ground: &WarpGround<'_>) {
+        for id in std::mem::take(&mut self.end_walk_ground) {
+            if let Some(end) = self.npc_end_poses.iter_mut().find(|e| e.id == id) {
+                if let Some(y) = warp_ground(end.position, false, None) {
+                    end.position.y = y;
+                }
             }
         }
     }

@@ -1977,6 +1977,74 @@ fn end_records_npc_participants_event_poses_before_teardown() {
     }
 }
 
+#[test]
+fn a_walk_in_flight_at_the_end_ends_where_it_stops_whenever_the_event_ends() {
+    // A floating NPC rises along a long 3D walk (op 5A) while the player's
+    // thread waits `ticks` and ends the event. Ending mid-walk (a page
+    // confirmed at once, as a skip does) and ending after the walk arrived
+    // (a page read slowly) record the same end pose: the walk's target.
+    // Op 0x31 stops where its tick budget runs out, also either way.
+    let end = |walk: &[u8], ticks: i32| {
+        let mut code = vec![0, 0x33, 1];
+        code.extend(walk);
+        code.push(0);
+        let mut p = Player::start(
+            data(vec![
+                block(
+                    PLAYER_ACTOR,
+                    &[(0, 0xffff), (1, 77)],
+                    &[ticks],
+                    &[0, 0x1c, 0, 0x80, 0x21],
+                ),
+                block(
+                    NPC,
+                    &[(0, 0xffff), (1, 77)],
+                    &[20_000, 0, -6_000, 120],
+                    &code,
+                ),
+            ]),
+            77,
+            Setup {
+                actors: vec![Actor {
+                    spawned: false,
+                    ..setup().actors[0].clone()
+                }],
+                ..setup()
+            },
+        )
+        .unwrap();
+        let mut moving = false;
+        while !p.finished() {
+            p.step(1. / 60., &flat);
+            moving |= p.actor(NPC).unwrap().moving;
+        }
+        assert!(moving);
+        let poses = p.npc_end_poses();
+        assert_eq!(poses.len(), 1);
+        assert!(poses[0].floating);
+        (poses[0].position, poses[0].heading)
+    };
+    let mut five_a = vec![0x5a, 0];
+    let mut thirty_one = vec![0x31, 0];
+    for v in [0x8000u16, 0x8001, 0x8002] {
+        five_a.extend(le16(v));
+        thirty_one.extend(le16(v));
+    }
+    five_a.extend([0x5a, 1]);
+    thirty_one.extend(le16(0x8003));
+    thirty_one.extend([0x31, 1]);
+    let target = Vec3::new(20., 6., 0.);
+    // 120 ticks at 5 a second: 10 along the way.
+    let budgeted = target * (10. / target.length());
+    for (walk, at) in [(&five_a, target), (&thirty_one, budgeted)] {
+        let (early, early_heading) = end(walk, 30);
+        let (late, late_heading) = end(walk, 600);
+        assert!((late - at).length() < 0.05, "{late:?} {at:?}");
+        assert!((early - late).length() < 0.05, "{early:?} {late:?}");
+        assert!((early_heading - late_heading).abs() < 1e-3);
+    }
+}
+
 /// re688: a speaker's page queues its mouth movements, the actor's flag
 /// gates them, and blinks run on the event clock seeded by the actor id.
 type FaceTrace = Vec<(f32, Option<f32>, Option<f32>)>;

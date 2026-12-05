@@ -355,6 +355,59 @@ mod tests {
         assert_eq!(shown, cast, "every cast member is shown");
     }
 
+    /// Every NPC participant's end pose of `player` (world frame).
+    fn end_poses(p: &Player) -> Vec<(u32, Vec3, f32, bool, bool)> {
+        p.npc_end_poses()
+            .iter()
+            .map(|e| (e.id, e.position, e.heading, e.hidden, e.floating))
+            .collect()
+    }
+
+    /// Where a watched run and a skipped one of `zone`/`event` disagree on
+    /// an NPC's end pose (beyond 1 cm or 0.01 rad), as lines.
+    fn end_pose_differences(watched: &Player, skipped: &Player) -> Vec<String> {
+        let (w, s) = (end_poses(watched), end_poses(skipped));
+        if w.len() != s.len() {
+            return vec![format!(
+                "{} watched end poses, {} skipped",
+                w.len(),
+                s.len()
+            )];
+        }
+        w.iter()
+            .zip(&s)
+            .filter(|(a, b)| {
+                a.0 != b.0
+                    || (a.1 - b.1).length() > 0.01
+                    || (a.2 - b.2).abs() > 0.01
+                    || (a.3, a.4) != (b.3, b.4)
+            })
+            .map(|(a, b)| format!("{:#010x}: watched {a:?} skipped {b:?}", a.0))
+            .collect()
+    }
+
+    /// The three nations' openings end with every NPC where a watched run
+    /// leaves it. Bastok's (235/0) did not: one floating NPC rises along a
+    /// long walk (op 5A) the event's end does not wait for, so a skip, which
+    /// confirms each page at once, recorded it partway along the walk.
+    #[test]
+    fn the_openings_end_every_npc_alike_watched_or_skipped() {
+        let Some(events) = owned_events(&[230, 235, 241]) else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
+            return;
+        };
+        let params = world_core::opening::params(world_core::jobs::Job::Warrior);
+        let ground = floor();
+        for (zone, event) in [(235, 0), (230, 503), (241, 367)] {
+            let (watched, _) = watched(start(&events, zone, event, params), &ground);
+            let (skipped, _) = skipped(start(&events, zone, event, params), &ground);
+            assert!(watched.completed() && skipped.completed(), "{zone}/{event}");
+            assert!(!end_poses(&watched).is_empty(), "{zone}/{event}");
+            let differences = end_pose_differences(&watched, &skipped);
+            assert!(differences.is_empty(), "{zone}/{event}: {differences:#?}");
+        }
+    }
+
     /// What ending `player`'s run of 230/503 does to a new character's save
     /// root, the way play's teardown does it: the authority's event-end
     /// placement (its own headless run of the owned script), the seen

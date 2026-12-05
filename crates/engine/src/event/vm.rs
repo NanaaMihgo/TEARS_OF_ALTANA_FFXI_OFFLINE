@@ -518,6 +518,52 @@ impl Player {
         }
     }
 
+    /// ENGINE policy: the pose where actor `a`'s walk in flight stops, for
+    /// an event that ends while a thread still waits on it (ops 1F/5A/31
+    /// sub 1). An event's end must not depend on how long its pages stayed
+    /// open, so the end pose is the one the walk reaches when left to run,
+    /// not the frame the event happened to end on: the opcode's target for
+    /// ops 1F/5A, and for op 0x31 where its remaining tick budget takes it.
+    /// `grounded` when the walk's own steps ground the pose (ops 1F/31 of an
+    /// actor that is not floating; 5A never). `None` when no thread waits
+    /// on a walk of `a`.
+    pub(super) fn walk_end(&self, a: usize) -> Option<(Vec3, f32, bool)> {
+        let actor = &self.actors[a];
+        let target = actor.walk?;
+        let here = actor.pose.position;
+        // The waiting op, and op 0x31's remaining budget.
+        let (op, budget) = self.actors.iter().enumerate().find_map(|(r, runner)| {
+            runner.block?;
+            runner.threads.iter().find_map(|t| {
+                if t.priority == FREE || t.act_as.unwrap_or(r) != a {
+                    return None;
+                }
+                let ins = ops::decode(self.code(r), t.ip).ok()?;
+                match (ins.op, ins.sub) {
+                    (0x1F | 0x5A, Some(1)) => Some((ins.op, None)),
+                    (0x31, Some(1)) => Some((ins.op, Some(t.timer.unwrap_or(0.)))),
+                    _ => None,
+                }
+            })
+        })?;
+        let grounded = op != 0x5A && !actor.floating;
+        let delta = target - here;
+        let distance = delta.length();
+        if distance <= 1e-4 {
+            return Some((target, actor.pose.heading, grounded));
+        }
+        let heading = heading_toward(here, target);
+        let (position, heading) = match budget {
+            None => (target, heading),
+            Some(t) if t < 1. => (here, actor.pose.heading),
+            Some(t) => {
+                let reach = (actor.walk_speed * t / 60.).min(distance);
+                (here + delta / distance * reach, heading)
+            }
+        };
+        Some((position, heading, grounded))
+    }
+
     fn face(&mut self, a: usize, target: usize) {
         let to = self.actors[target].pose.position;
         let from = self.actors[a].pose.position;
