@@ -32,32 +32,79 @@ const SHELF_MODELS: usize = 512;
 const SHELF_MANIFEST: usize = 64 * 1024;
 /// The most rig bytes a shelf keeps decoded beyond those actors draw.
 const SHELF_TOTAL: usize = 256 * 1024 * 1024;
+/// A registry's rigs by fingerprint, and the recorded fingerprints of the
+/// rigs a patched install gave another one (recorded -> actual).
 #[derive(Default)]
-pub struct Registry(BTreeMap<u64, Arc<Creature>>);
+pub struct Registry(BTreeMap<u64, Arc<Creature>>, BTreeMap<u64, u64>);
 impl Registry {
+    /// The fingerprints of the rigs it holds (as this install gave them).
     pub fn identities(&self) -> impl Iterator<Item = u64> + '_ {
         self.0.keys().copied()
     }
+    /// The rig of `identity`, or of the rig a row records `identity` for
+    /// ([`aliases`]).
     pub fn get(&self, identity: u64) -> Option<&Arc<Creature>> {
-        self.0.get(&identity)
+        self.0
+            .get(&identity)
+            .or_else(|| self.0.get(self.1.get(&identity)?))
     }
     /// Bounded manifest/path checks only. Cache bodies and fingerprints remain
     /// unverified until `read`; this is for fast catalog reference validation.
+    /// The fingerprints are the rigs' own (a row's recorded one is not
+    /// listed).
     pub fn references(path: &Path) -> Result<Vec<(u64, std::path::PathBuf)>, String> {
-        references_bounded(path, MAX_MANIFEST, MAX_MODELS)
+        Ok(references_bounded(path, MAX_MANIFEST, MAX_MODELS)?
+            .into_iter()
+            .map(|(identity, path, _)| (identity, path))
+            .collect())
     }
 
     pub fn read(path: &Path) -> Result<Self, String> {
         let mut result = Self::default();
         let mut remaining = MAX_TOTAL;
-        for (identity, source) in Self::references(path)? {
+        for (identity, source, recorded) in references_bounded(path, MAX_MANIFEST, MAX_MODELS)? {
             let limit = remaining.min(MAX_CACHE_BYTES);
             let (creature, len) = read_rig_shared(&source, identity, limit)?;
             remaining -= len;
             result.0.insert(identity, creature);
+            if let Some(recorded) = recorded {
+                result.1.insert(recorded, identity);
+            }
         }
         Ok(result)
     }
+}
+
+/// The fingerprints the game's tables record for the rigs a patched install
+/// gave another one, by the fingerprint it gave (actual -> recorded), from
+/// every registry opened so far. A registry row
+/// `<fingerprint>\t<path>\t<recorded>` names such a rig: the builder
+/// writes the third column only when the rig key's fingerprint on the
+/// player's install differs from the reference install's.
+static ALIASES: std::sync::LazyLock<std::sync::Mutex<BTreeMap<u64, u64>>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn remember_aliases<'a>(
+    rows: impl IntoIterator<Item = &'a (u64, std::path::PathBuf, Option<u64>)>,
+) {
+    if let Ok(mut aliases) = ALIASES.lock() {
+        for (identity, _, recorded) in rows {
+            if let Some(recorded) = recorded {
+                aliases.insert(*identity, *recorded);
+            }
+        }
+    }
+}
+
+/// The fingerprint the game's tables record for a rig: `identity` itself, or
+/// for a rig a patched install gave another fingerprint (a registry row's
+/// third column), the recorded one.
+pub fn recorded(identity: u64) -> u64 {
+    ALIASES
+        .lock()
+        .ok()
+        .and_then(|a| a.get(&identity).copied())
+        .unwrap_or(identity)
 }
 
 /// `read_rig` through the opt-in decode memo (re866, `crate::decode_memo`):
@@ -104,11 +151,10 @@ fn read_rig(source: &Path, identity: u64, limit: usize) -> Result<(Creature, usi
     Ok((decode_rig(&bytes, identity)?, bytes.len()))
 }
 
-fn references_bounded(
-    path: &Path,
-    manifest: usize,
-    models: usize,
-) -> Result<Vec<(u64, std::path::PathBuf)>, String> {
+/// A registry's rows: fingerprint, checked path and recorded fingerprint.
+type References = Vec<(u64, std::path::PathBuf, Option<u64>)>;
+
+fn references_bounded(path: &Path, manifest: usize, models: usize) -> Result<References, String> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .map_err(|e| format!("Open creature registry: {e}"))?
@@ -122,8 +168,9 @@ fn references_bounded(
         .unwrap_or(Path::new("."))
         .canonicalize()
         .map_err(|e| format!("Creature registry directory: {e}"))?;
-    rows.into_iter()
-        .map(|(identity, file)| {
+    let rows: References = rows
+        .into_iter()
+        .map(|(identity, file, recorded)| {
             let source = root
                 .join(file)
                 .canonicalize()
@@ -134,9 +181,11 @@ fn references_bounded(
             if !source.is_file() {
                 return Err("Registered creature path must be a file".into());
             }
-            Ok((identity, source))
+            Ok((identity, source, recorded))
         })
-        .collect()
+        .collect::<Result<_, String>>()?;
+    remember_aliases(&rows);
+    Ok(rows)
 }
 
 /// re756: a lazily read creature registry (the town NPC model shelf,
@@ -152,6 +201,8 @@ fn references_bounded(
 /// and hands that same rig out again), and one no actor holds is freed.
 pub struct Shelf {
     references: BTreeMap<u64, std::path::PathBuf>,
+    /// Recorded fingerprint -> the rig's own (a patched install's rig).
+    aliases: BTreeMap<u64, u64>,
     loaded: std::sync::Mutex<Lru<Creature>>,
 }
 impl Shelf {
@@ -171,19 +222,34 @@ impl Shelf {
         models: usize,
         budget: usize,
     ) -> Result<Self, String> {
+        let rows = references_bounded(path, manifest, models)?;
         Ok(Self {
-            references: references_bounded(path, manifest, models)?
+            aliases: rows
+                .iter()
+                .filter_map(|(identity, _, recorded)| Some(((*recorded)?, *identity)))
+                .collect(),
+            references: rows
                 .into_iter()
+                .map(|(identity, path, _)| (identity, path))
                 .collect(),
             loaded: std::sync::Mutex::new(Lru::new(budget)),
         })
     }
+    /// `identity`, or the rig's own fingerprint when a row records
+    /// `identity` for it.
+    fn own(&self, identity: u64) -> u64 {
+        match self.references.contains_key(&identity) {
+            true => identity,
+            false => self.aliases.get(&identity).copied().unwrap_or(identity),
+        }
+    }
     pub fn identities(&self) -> impl Iterator<Item = u64> + '_ {
         self.references.keys().copied()
     }
-    /// Whether the registry names `identity` (nothing is read).
+    /// Whether the registry names `identity`, as its own or its recorded
+    /// fingerprint (nothing is read).
     pub fn contains(&self, identity: u64) -> bool {
-        self.references.contains_key(&identity)
+        self.references.contains_key(&self.own(identity))
     }
     /// How many rigs the shelf keeps decoded, and their encoded bytes.
     pub fn kept(&self) -> (usize, usize) {
@@ -192,8 +258,10 @@ impl Shelf {
             .map(|l| (l.entries.len(), l.total))
             .unwrap_or_default()
     }
-    /// The rig of `identity`, read on first use.
+    /// The rig of `identity` (its own or its recorded fingerprint), read on
+    /// first use.
     pub fn get(&self, identity: u64) -> Result<Option<Arc<Creature>>, String> {
+        let identity = self.own(identity);
         let Some(source) = self.references.get(&identity) else {
             return Ok(None);
         };
@@ -281,9 +349,22 @@ impl<T> Lru<T> {
 
 #[cfg(test)]
 fn parse(bytes: &[u8]) -> Result<Vec<(u64, &str)>, String> {
-    parse_bounded(bytes, MAX_MANIFEST, MAX_MODELS)
+    Ok(parse_bounded(bytes, MAX_MANIFEST, MAX_MODELS)?
+        .into_iter()
+        .map(|(identity, file, _)| (identity, file))
+        .collect())
 }
-fn parse_bounded(bytes: &[u8], manifest: usize, models: usize) -> Result<Vec<(u64, &str)>, String> {
+/// A registry's rows: `<fingerprint>\t<relative path>`, with an optional
+/// third column `<recorded fingerprint>` for a rig a patched install gave
+/// another fingerprint than the game's tables record (never equal to the
+/// first, never another row's fingerprint, each once).
+type ParsedRow<'a> = (u64, &'a str, Option<u64>);
+
+fn parse_bounded(
+    bytes: &[u8],
+    manifest: usize,
+    models: usize,
+) -> Result<Vec<ParsedRow<'_>>, String> {
     if bytes.len() > manifest {
         return Err(format!(
             "Creature registry exceeds {} KiB.",
@@ -299,9 +380,19 @@ fn parse_bounded(bytes: &[u8], manifest: usize, models: usize) -> Result<Vec<(u6
     let mut identities = std::collections::BTreeSet::new();
     let mut files = std::collections::BTreeSet::new();
     for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
-        let (hash, file) = line
+        let (hash, rest) = line
             .split_once('\t')
             .ok_or("Registry row needs fingerprint and relative path, tab-separated.")?;
+        let (file, recorded) = match rest.split_once('\t') {
+            None => (rest, None),
+            Some((file, r)) => {
+                let recorded = u64::from_str_radix(r, 16)
+                    .ok()
+                    .filter(|v| r.len() == 16 && *v != 0)
+                    .ok_or("Invalid recorded creature fingerprint.")?;
+                (file, Some(recorded))
+            }
+        };
         let identity =
             u64::from_str_radix(hash, 16).map_err(|_| "Invalid creature fingerprint.")?;
         if hash.len() != 16
@@ -318,10 +409,16 @@ fn parse_bounded(bytes: &[u8], manifest: usize, models: usize) -> Result<Vec<(u6
         {
             return Err("Invalid/duplicate creature registry entry or too many models.".into());
         }
-        rows.push((identity, file));
+        rows.push((identity, file, recorded));
     }
     if rows.is_empty() {
         return Err("Creature registry needs at least one model.".into());
+    }
+    let mut recorded = std::collections::BTreeSet::new();
+    for r in rows.iter().filter_map(|r| r.2) {
+        if identities.contains(&r) || !recorded.insert(r) {
+            return Err("Invalid recorded creature fingerprint.".into());
+        }
     }
     Ok(rows)
 }
@@ -335,6 +432,7 @@ mod tests {
     fn the_recipe_event_registry_fits_the_bounds() {
         let table = include_str!("../../../scripts/game-recipe/event-creatures.tsv");
         let mut manifest = String::from("FFXI_CREATURES_V1\n");
+        let mut patched = manifest.clone();
         for line in table
             .lines()
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
@@ -344,10 +442,70 @@ mod tests {
                 continue;
             }
             manifest += &format!("{}\t{}\n", f[0], f[1]);
+            // A patched install gives every rig another fingerprint: the
+            // builder writes it and the recorded one.
+            patched += &format!(
+                "{:016x}\t{}\t{}\n",
+                !u64::from_str_radix(f[0], 16).unwrap(),
+                f[1],
+                f[0]
+            );
         }
         if let Err(e) = parse(manifest.as_bytes()) {
             panic!("event-creatures.tsv makes a registry the engine refuses: {e}");
         }
+        if let Err(e) = parse(patched.as_bytes()) {
+            panic!("a patched install's event registry is refused: {e}");
+        }
+    }
+
+    /// A rig a patched install gave another fingerprint is found by the
+    /// recorded one too, and creature lookups by model learn the alias.
+    #[test]
+    fn a_registry_row_names_the_recorded_fingerprint_of_a_changed_rig() {
+        let rows = parse_bounded(
+            b"FFXI_CREATURES_V1\n00000000000000a2\tmodels/a2.creature\t00000000000000a1\n\
+              00000000000000b1\tmodels/b1.creature\n",
+            MAX_MANIFEST,
+            MAX_MODELS,
+        )
+        .unwrap();
+        assert_eq!(rows[0], (0xa2, "models/a2.creature", Some(0xa1)));
+        assert_eq!(rows[1], (0xb1, "models/b1.creature", None));
+        for bad in [
+            // Not 16 digits, zero, its own or another row's fingerprint, twice.
+            "00000000000000a2\tm/a.creature\ta1\n",
+            "00000000000000a2\tm/a.creature\t0000000000000000\n",
+            "00000000000000a2\tm/a.creature\t00000000000000a2\n",
+            "00000000000000a2\tm/a.creature\t00000000000000b1\n00000000000000b1\tm/b.creature\n",
+            "00000000000000a2\tm/a.creature\t00000000000000a1\n00000000000000b2\tm/b.creature\t00000000000000a1\n",
+            "00000000000000a2\tm/a.creature\t00000000000000a1\textra\n",
+        ] {
+            let text = format!("FFXI_CREATURES_V1\n{bad}");
+            assert!(parse(text.as_bytes()).is_err(), "{bad:?}");
+        }
+        let dir = std::env::temp_dir().join(format!("creature-alias-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("models")).unwrap();
+        std::fs::write(dir.join("models/a2.creature"), b"rig").unwrap();
+        std::fs::write(
+            dir.join("x.creatures"),
+            "FFXI_CREATURES_V1\n00000000000000a2\tmodels/a2.creature\t00000000000000a1\n",
+        )
+        .unwrap();
+        let shelf = Shelf::open(&dir.join("x.creatures")).unwrap();
+        assert!(shelf.contains(0xa2) && shelf.contains(0xa1) && !shelf.contains(0xa3));
+        assert_eq!(shelf.identities().collect::<Vec<_>>(), [0xa2]);
+        assert_eq!(
+            Registry::references(&dir.join("x.creatures"))
+                .unwrap()
+                .into_iter()
+                .map(|(i, _)| i)
+                .collect::<Vec<_>>(),
+            [0xa2]
+        );
+        assert_eq!(recorded(0xa2), 0xa1);
+        assert_eq!(recorded(0xa3), 0xa3);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
     /// The shelf's LRU keeps values under its budget, forgets the least
     /// recently asked first, never the one just kept, and hands a forgotten

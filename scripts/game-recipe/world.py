@@ -7,7 +7,9 @@
 #                 (world-rigs.tsv, `bake_rigs bake`) into models/ and rigs.keys (what
 #                 each key gave on this install), and writes every <area>.creatures
 #                 registry the catalog names from world-creatures.tsv: the header, then
-#                 one `<fingerprint>\t<path>` row per rig, sorted by fingerprint. A
+#                 one `<fingerprint>\t<path>` row per rig, sorted by fingerprint (a rig
+#                 this install gave another fingerprint than the recorded one adds
+#                 `\t<recorded>`, by which the game's tables still find it). A
 #                 world-creatures.tsv row names its rig by key: a world rig's
 #                 fingerprint and path come from rigs.keys, an event rig's
 #                 (events/creatures/<file>) from the events group's registry. The
@@ -249,13 +251,16 @@ def bake_rigs(ctx, stage):
                 raise StepFailed(f'a registry names {key}, which the events group did not write')
         baked.update({k: (events[k], k) for k in EVENT_RIGS})
     for registry, keys in REGISTRIES.items():
-        kept = sorted(baked[k] for k in keys if k in baked)
+        # A rig this install gave another fingerprint keeps the recorded one
+        # in a third column, by which the game's tables still find it.
+        kept = sorted(baked[k] + (RIG_KEYS[k],) for k in keys if k in baked)
         for k in keys:
             if k not in baked:
                 compat_row(ctx, me, 'registry', f'{registry} {k}', 'off',
                            f'rig {k} was not baked; the registry leaves it out')
         (stage / registry).write_text(
-            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in kept), **TEXT)
+            'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' if f == r else f'{f}\t{p}\t{r}\n'
+                                           for f, p, r in kept), **TEXT)
 
 
 _event_rig_step = [n for n, s in STEPS.items()

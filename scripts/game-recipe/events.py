@@ -90,9 +90,13 @@ def creatures(ctx, stage):
         raise StepFailed(f'event_creature_export wrote {len(printed)} rigs, expected {len(rows)}')
     for row in rows:
         os.replace(export / row['exported'], out / row['file'])
+    # A rig with another identity keeps the recorded one in a third column,
+    # by which the game's tables still find it (creature_registry).
     (out / 'event-creatures.registry').write_text(
-        'FFXI_CREATURES_V1\n' + ''.join(f'{got[0]}\t{r["file"]}\n'
-                                       for r, got in zip(rows, printed)), **TEXT)
+        'FFXI_CREATURES_V1\n' + ''.join(
+            f'{got[0]}\t{r["file"]}\n' if got[0] == r['identity']
+            else f'{got[0]}\t{r["file"]}\t{r["identity"]}\n'
+            for r, got in zip(rows, printed)), **TEXT)
     shutil.rmtree(export)
 
 

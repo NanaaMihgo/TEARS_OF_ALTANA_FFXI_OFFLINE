@@ -402,8 +402,9 @@ class Install(unittest.TestCase):
             self.assertNotIn(keys[skipped], (stage / registry).read_text(encoding='utf-8'))
         for registry in changed:
             text = (stage / registry).read_text(encoding='utf-8')
-            self.assertIn('f00000000000000d\tmodels/f00000000000000d.creature\n', text)
-            self.assertNotIn(keys[rebuilt], text)
+            self.assertIn(f'f00000000000000d\tmodels/f00000000000000d.creature\t{keys[rebuilt]}\n',
+                          text)
+            self.assertNotIn(f'{keys[rebuilt]}\t', text)
             rows = text.splitlines()[1:]
             self.assertEqual(rows, sorted(rows))
         # A registry naming only reference rigs and event rigs is as before.
@@ -433,7 +434,7 @@ class Install(unittest.TestCase):
         lines = (stage / 'events/creatures/event-creatures.registry').read_text(
             encoding='utf-8').splitlines()
         self.assertEqual(lines[0], 'FFXI_CREATURES_V1')
-        self.assertEqual(lines[1], f'f00000000000000e\t{rows[0]["file"]}')
+        self.assertEqual(lines[1], f'f00000000000000e\t{rows[0]["file"]}\t{rows[0]["identity"]}')
         self.assertEqual(lines[2:], [f'{r["identity"]}\t{r["file"]}' for r in rows[1:]])
 
 

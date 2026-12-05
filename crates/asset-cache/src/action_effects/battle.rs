@@ -137,8 +137,11 @@ pub const LEGACY_CREATURES: [(u64, u16, &str); 2] = [
     (0x23ced24a76e37e29, 320, "ROM/5/9.DAT"),
 ];
 /// The owned model of a converted creature identity: the engine's verified
-/// monster model table first, then the recorded legacy caches.
+/// monster model table first, then the recorded legacy caches. A rig a
+/// patched install gave another fingerprint is looked up by the one the
+/// tables record (`creature_registry::recorded`, from its registry row).
 pub fn creature_model(identity: u64) -> Option<u16> {
+    let identity = crate::creature_registry::recorded(identity);
     crate::monster_models::table()
         .ok()?
         .iter()

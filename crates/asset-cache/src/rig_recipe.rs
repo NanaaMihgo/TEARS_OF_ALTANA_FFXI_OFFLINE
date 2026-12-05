@@ -602,7 +602,9 @@ mod tests {
     }
 
     /// The world rigs' keys and what each gives on `root`, four at a time.
-    fn bake_every_row(root: &Path) -> Vec<(Row, Result<(u64, Outcome), String>)> {
+    type Baked = Vec<(Row, Result<(u64, Outcome), String>)>;
+
+    fn bake_every_row(root: &Path) -> Baked {
         let rows = parse(&recipe_text("world-rigs.tsv")).unwrap();
         let chunk = rows.len().div_ceil(4).max(1);
         std::thread::scope(|s| {
