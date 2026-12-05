@@ -594,6 +594,101 @@ mod tests {
         }
     }
 
+    fn recipe_text(name: &str) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/game-recipe")
+            .join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    }
+
+    /// The world rigs' keys and what each gives on `root`, four at a time.
+    fn bake_every_row(root: &Path) -> Vec<(Row, Result<(u64, Outcome), String>)> {
+        let rows = parse(&recipe_text("world-rigs.tsv")).unwrap();
+        let chunk = rows.len().div_ceil(4).max(1);
+        std::thread::scope(|s| {
+            let parts: Vec<_> = rows
+                .chunks(chunk)
+                .map(|part| {
+                    s.spawn(move || {
+                        part.iter()
+                            .map(|r| (r.clone(), r.bake_any(root).map(|(_, f, o)| (f, o))))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            parts.into_iter().flat_map(|p| p.join().unwrap()).collect()
+        })
+    }
+
+    /// No game data: every world-creatures.tsv row names a rig of the rig
+    /// tables by key, with the fingerprint those tables record.
+    #[test]
+    fn world_creatures_name_rigs_by_key() {
+        let mut keys = std::collections::BTreeMap::new();
+        for row in parse(&recipe_text("world-rigs.tsv")).unwrap() {
+            keys.insert(row.key(), row.identity);
+        }
+        for line in recipe_text("event-creatures.tsv").lines() {
+            let f: Vec<&str> = line.split('\t').collect();
+            if line.starts_with('#') || f[0] == "identity" {
+                continue;
+            }
+            let identity = u64::from_str_radix(f[0], 16).unwrap();
+            keys.entry(format!("events/creatures/{}", f[1]))
+                .or_insert(identity);
+        }
+        let mut rows = 0;
+        for line in recipe_text("world-creatures.tsv").lines() {
+            let f: Vec<&str> = line.split('\t').collect();
+            if line.starts_with('#') || f[0] == "registry" {
+                continue;
+            }
+            let [registry, fingerprint, key] = f[..] else {
+                panic!("{line:?}: expected registry, fingerprint, rig");
+            };
+            let recorded = keys
+                .get(key)
+                .unwrap_or_else(|| panic!("{registry}: no rig table gives {key}"));
+            assert_eq!(format!("{recorded:016x}"), fingerprint, "{registry} {key}");
+            rows += 1;
+        }
+        assert!(rows > 0);
+    }
+
+    /// Contract: on any install at or above the minimum client every world
+    /// rig key gives a rig (a patched model file may give another
+    /// fingerprint; the build still bakes it).
+    #[test]
+    fn every_rig_key_resolves_on_the_install() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let failed: Vec<_> = bake_every_row(Path::new(&root))
+            .into_iter()
+            .filter_map(|(row, got)| got.err().map(|e| format!("{}: {e}", row.key())))
+            .collect();
+        assert!(
+            failed.is_empty(),
+            "{} keys do not resolve: {failed:?}",
+            failed.len()
+        );
+    }
+
+    /// Reference: on the reference install every key gives exactly the
+    /// fingerprint the recipe records.
+    #[test]
+    fn reference_install_gives_every_recorded_fingerprint() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let differ: Vec<_> = bake_every_row(Path::new(&root))
+            .into_iter()
+            .filter(|(row, got)| got.as_ref().ok() != Some(&(row.identity, Outcome::Same)))
+            .map(|(row, got)| format!("{} {:016x}: {got:?}", row.key(), row.identity))
+            .collect();
+        assert!(differ.is_empty(), "{differ:?}");
+    }
+
     #[test]
     fn missing_source_is_an_error() {
         let dir = std::env::temp_dir().join(format!("rig-recipe-{}", std::process::id()));
