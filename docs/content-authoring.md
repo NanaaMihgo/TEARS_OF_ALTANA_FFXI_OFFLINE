@@ -32,6 +32,16 @@ the engine resolves in your install.
   LandSandBoat (copied data), or ENGINE / ENGINE-AUTHORED (the engine's own
   choice where the original is unknown). Do not present an authored value
   as a retail one.
+- **Cite owned text by number, never by quote.** Evidence and notes name
+  the owned line by zone, event and message number (`237/503 msgs
+  7530-7543`) and, when it helps, a short description written fresh. Do
+  not copy the install's words into a column, a comment or a test assert,
+  not even a short phrase. A line LandSandBoat quotes in its `IDs.lua`
+  comments may be copied as LandSandBoat's, with the provenance header (or,
+  in code, a comment naming LandSandBoat). A test of owned text asserts its
+  shape (printable, ends a sentence, distinct lines), not its words. The
+  leak check flags a message number followed by a quoted sentence of four
+  or more words.
 - **Identities.** Many tables have an identity (a fingerprint of their rules
   or text) that saves and caches store. Changing such a table changes its
   identity, which needs a save upgrade; check the module's `identity()` and

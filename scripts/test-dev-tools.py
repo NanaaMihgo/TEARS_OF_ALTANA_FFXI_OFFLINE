@@ -267,5 +267,22 @@ class FieldPets(unittest.TestCase):
                 self.assertEqual(pets.main(args + ['--check']), 1)
 
 
+class PublicTree(unittest.TestCase):
+    def test_a_quoted_message_line_is_flagged_and_a_cited_number_is_not(self):
+        tree = load('public_tree', 'check-public-tree.py')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'quoted.rs').write_text(
+                'evidence: "237/503 msgs 7530-7543 \'take this to the far cave now\'",\n',
+                encoding='utf-8')
+            (root/'cited.rs').write_text(
+                'evidence: "237/503 msgs 7530-7543 (the cave named); quest \'Two Words\'",\n'
+                '// msg 12 \'four words quoted here\' as LandSandBoat quotes it\n',
+                encoding='utf-8')
+            found = tree.check(root)
+            self.assertEqual([w for w, _ in found], ['quoted.rs:1'])
+            self.assertIn('quoted message text', found[0][1])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -17,7 +17,11 @@ and exits 1 listing each finding:
 - e-mail addresses other than no-reply and localhost ones (licence texts
   excepted);
 - binary files other than the bundled fonts in crates/ui/fonts/ and the
-  project logo, docs/logo.png.
+  project logo, docs/logo.png;
+- install text quoted as evidence: a message number ("msg 7540", "msgs
+  10-12") followed by a quoted sentence of four or more words. Cite the
+  number and describe the line instead; a line that names LandSandBoat (a
+  quote of its IDs.lua comments, with provenance) is not flagged.
 
 Generic shapes only, standard library only.
 """
@@ -45,6 +49,11 @@ DOCS_ONLY = [
     ('private build name', r'sandoria-v[0-9]+'),
     ('private package link', r'current-verified'),
 ]
+# A message number, then a quoted run of 4+ words: the install's own line
+# quoted as evidence (rule 1 of CLAUDE.md).
+QUOTED_MESSAGE = re.compile(
+    r'msgs? \d+(?:-\d+)?(?: [^\'"\n]{0,30})?[ (:][\'"][A-Za-z][^\'"\n]*?'
+    r'(?: [^\'"\n ]+){3,}[\'"]')
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}')
 EMAIL_OK = re.compile(r'^(?:[^@]+@localhost|no-?reply@[A-Za-z0-9.-]+|[0-9]+\+[A-Za-z0-9-]+@users\.noreply\.github\.com)$',
                       re.I)
@@ -104,6 +113,8 @@ def check(root):
             for name, regex in rules:
                 if regex.search(line):
                     findings.append((f'{rel}:{number}', f'{name}: {line.strip()[:120]}'))
+            if QUOTED_MESSAGE.search(line) and 'LandSandBoat' not in line:
+                findings.append((f'{rel}:{number}', f'quoted message text: {line.strip()[:120]}'))
             if not LICENCE_TEXT.match(rel):
                 for match in EMAIL.finditer(line):
                     if not EMAIL_OK.match(match.group(0)):

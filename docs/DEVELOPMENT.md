@@ -55,8 +55,9 @@ Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches the
 Linux engine and launcher to a GitHub release.
 
 Before you commit, run the leak check too. It refuses local paths, private
-files, keys, e-mail addresses and unexpected binary files anywhere in the
-tree:
+files, keys, e-mail addresses, unexpected binary files and install text
+(a quoted sentence right after a message number) anywhere in
+the tree:
 
 ```sh
 python3 scripts/check-public-tree.py
