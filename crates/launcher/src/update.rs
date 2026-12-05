@@ -186,6 +186,29 @@ pub fn decide(built: bool, checks: bool, saves: &SavesVerdict) -> Decision {
     }
 }
 
+/// Whether making `chosen` current (the Builds page's Make current) has to
+/// move the saves first: the two builds were made from different installs
+/// (their recorded install digests differ). A build that does not record
+/// its install (made before the builder kept it) is switched as before.
+pub fn chosen_moves_saves(current: Option<&str>, chosen: Option<&str>) -> bool {
+    matches!((current, chosen), (Some(c), Some(n)) if c != n)
+}
+
+/// What the saves check of a copy says about a build the player chose on
+/// the Builds page that was made from another install than the build in use.
+pub fn decide_chosen(name: &str, saves: &SavesVerdict) -> Decision {
+    match saves {
+        SavesVerdict::Accepted(_) => Decision::Switch,
+        SavesVerdict::Refused(fails) => Decision::Keep(format!(
+            "{name} was made from another FINAL FANTASY XI install than the build in use, and {} of your saves would not load in it, so it was not made current. The build in use still plays them.",
+            fails.len()
+        )),
+        SavesVerdict::Unavailable(why) => Decision::Keep(format!(
+            "{name} was made from another FINAL FANTASY XI install than the build in use, and your saves could not be checked against it ({why}), so it was not made current."
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -457,6 +480,27 @@ mod tests {
         );
         assert!(matches!(
             decide(true, true, &SavesVerdict::Unavailable("no check".into())),
+            Decision::Keep(m) if m.contains("could not be checked")
+        ));
+    }
+
+    #[test]
+    fn a_chosen_build_from_another_install_moves_the_saves_first() {
+        assert!(chosen_moves_saves(Some("a"), Some("b")));
+        assert!(!chosen_moves_saves(Some("a"), Some("a")));
+        // A build that does not record its install switches as before.
+        assert!(!chosen_moves_saves(None, Some("b")));
+        assert!(!chosen_moves_saves(Some("a"), None));
+        assert_eq!(
+            decide_chosen("new", &SavesVerdict::Accepted(2)),
+            Decision::Switch
+        );
+        assert!(matches!(
+            decide_chosen("new", &SavesVerdict::Refused(vec!["FAIL save A: x".into()])),
+            Decision::Keep(m) if m.contains("1 of your saves would not load") && m.contains("not made current")
+        ));
+        assert!(matches!(
+            decide_chosen("new", &SavesVerdict::Unavailable("no check".into())),
             Decision::Keep(m) if m.contains("could not be checked")
         ));
     }

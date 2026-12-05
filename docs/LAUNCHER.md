@@ -59,7 +59,16 @@ table, `formats::client_profile`), and shows one line under it:
   README).
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
   the build that Play and Check use. A build that holds only the start towns
-  is not made current over a finished build of the whole world.
+  is not made current over a finished build of the whole world. When the
+  chosen build was made from another FINAL FANTASY XI install than the build
+  in use (their recorded install digests differ), the switch goes the way a
+  client update's does: a copy of the saves is checked against it
+  (`save_check` with `--previous`), the saves are backed up and moved to its
+  areas (`save_rebase`), and only then is it current. If any save would be
+  refused, or the check cannot run (a build without `save_check`), nothing
+  changes and the page says why. A build that does not record its install
+  is switched to without this. The game must be closed and no client update
+  work running.
 - **Saves.** Shows the characters in the saves folder and the backups.
   "Back up now" makes a backup by hand.
 - **Settings.** Every folder, the Python command and the temporary space
@@ -293,7 +302,8 @@ files always agree:
   (`--rebase-saves`). The launcher runs it on the saves folder itself, after
   the backup, when it switches to a build made after a client update. A
   build without it gets the saves unchanged. "Make current" on the Builds
-  page does not run it.
+  page runs it the same way when the chosen build was made from another
+  install than the build in use.
 
 The launcher resolves the build folder without symbolic links before it
 starts the engine, because the engine refuses some files reached through

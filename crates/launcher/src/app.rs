@@ -189,6 +189,9 @@ pub struct App {
     picker: Option<Picker>,
     characters: Option<Characters>,
     update: Update,
+    /// The build the player chose on the Builds page whose switch runs the
+    /// saves check and move first (made from another install).
+    chosen: Option<String>,
     /// Scene certification of the current build, in the background.
     certify: Certify,
     /// The rest of the world over a starter build, in the background.
@@ -251,6 +254,7 @@ impl App {
             picker: None,
             characters: None,
             update: Update::Idle,
+            chosen: None,
             certify: Certify::Idle,
             rest: Rest::Idle,
             rest_wanted,
@@ -537,10 +541,72 @@ impl App {
             }
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&scratch);
-                let decision = update::decide(true, true, &update::SavesVerdict::Unavailable(e));
+                let decision = self.saves_decision(&name, &update::SavesVerdict::Unavailable(e));
                 self.finish_update(ctx, &name, decision, Vec::new());
             }
         }
+    }
+
+    /// Whether `name`'s switch was asked for on the Builds page (a build
+    /// made from another install), not by a client update.
+    fn is_chosen(&self, name: &str) -> bool {
+        self.chosen.as_deref() == Some(name)
+    }
+
+    /// What the saves check of `name` leads to.
+    fn saves_decision(&self, name: &str, verdict: &update::SavesVerdict) -> Decision {
+        if self.is_chosen(name) {
+            update::decide_chosen(name, verdict)
+        } else {
+            update::decide(true, true, verdict)
+        }
+    }
+
+    /// The end of a switch: a chosen build's outcome is a notice on the
+    /// Builds page, a client update's the update panel's.
+    fn switch_done(&mut self, name: &str, tone: Tone, text: String, details: Vec<String>) {
+        if self.is_chosen(name) {
+            self.chosen = None;
+            self.update = Update::Idle;
+            let mut text = text;
+            for d in details.iter().take(3) {
+                text.push_str(&format!("\n{}", elide(d, 160)));
+            }
+            self.notice = Some((tone, text));
+        } else {
+            self.update_done(tone, text, details);
+        }
+    }
+
+    /// Make current on the Builds page. A build made from another install
+    /// than the build in use takes the client update's path: a copy of the
+    /// saves is checked against it (`--check-saves --previous`), the saves
+    /// are backed up and moved to its areas (`--rebase-saves`), and only then
+    /// is it current; if any save would be refused nothing changes.
+    fn choose_build(&mut self, ctx: &egui::Context, name: &str) {
+        let Some(build) = self.builds.iter().find(|b| b.name == name) else {
+            return;
+        };
+        let current = self.current().filter(|c| c.name != name);
+        let moves = update::chosen_moves_saves(
+            current.and_then(Build::recorded_install).as_deref(),
+            build.recorded_install().as_deref(),
+        );
+        if !moves || !rest::may_become_current(build, &self.builds) {
+            // select_build says why a starter build cannot replace a full one.
+            self.select_build(name);
+            return;
+        }
+        if self.update_busy() || self.game_running() {
+            self.notice = Some((
+                Tone::Warn,
+                format!("{name} was made from another FINAL FANTASY XI install, so your saves are checked and moved before it becomes current. Close the game and wait for the client update work to finish first."),
+            ));
+            return;
+        }
+        self.chosen = Some(name.to_string());
+        self.notice = None;
+        self.update_saves(ctx, name.to_string());
     }
 
     fn finish_update(
@@ -551,7 +617,7 @@ impl App {
         details: Vec<String>,
     ) {
         match decision {
-            Decision::Keep(text) => self.update_done(Tone::Warn, text, details),
+            Decision::Keep(text) => self.switch_done(name, Tone::Warn, text, details),
             Decision::Switch => self.switch_after_update(ctx, name),
         }
     }
@@ -568,9 +634,11 @@ impl App {
         {
             Ok(b) => b,
             Err(e) => {
-                self.update_done(
+                let what = self.switch_subject(name);
+                self.switch_done(
+                    name,
                     Tone::Bad,
-                    format!("The build for the updated install is ready, but your saves could not be backed up ({e}); nothing was switched."),
+                    format!("{what} is ready, but your saves could not be backed up ({e}); nothing was switched."),
                     Vec::new(),
                 );
                 return;
@@ -594,11 +662,15 @@ impl App {
                         backup,
                     };
                 }
-                Err(e) => self.update_done(
-                    Tone::Bad,
-                    format!("The build for the updated install is ready, but your saves could not be moved to it ({e}); nothing was switched."),
-                    Vec::new(),
-                ),
+                Err(e) => {
+                    let what = self.switch_subject(name);
+                    self.switch_done(
+                        name,
+                        Tone::Bad,
+                        format!("{what} is ready, but your saves could not be moved to it ({e}); nothing was switched."),
+                        Vec::new(),
+                    )
+                }
             }
             return;
         }
@@ -607,16 +679,31 @@ impl App {
 
     fn switched_after_update(&mut self, name: &str, backup: Option<PathBuf>) {
         self.select_build(name);
-        let mut text = format!(
-            "Your FINAL FANTASY XI install was updated, so the launcher built {name} from it, checked it and checked your saves against it. {name} is now the current build."
-        );
+        let mut text = if self.is_chosen(name) {
+            format!(
+                "{name} is now the current build. It was made from another FINAL FANTASY XI install than the build you used, so your saves were checked against it and moved to its areas first."
+            )
+        } else {
+            format!(
+                "Your FINAL FANTASY XI install was updated, so the launcher built {name} from it, checked it and checked your saves against it. {name} is now the current build."
+            )
+        };
         if let Some(b) = backup {
             text.push_str(&format!(
                 " Your saves were backed up first: {}",
                 b.display()
             ));
         }
-        self.update_done(Tone::Good, text, Vec::new());
+        self.switch_done(name, Tone::Good, text, Vec::new());
+    }
+
+    /// How a switch's messages name the build.
+    fn switch_subject(&self, name: &str) -> String {
+        if self.is_chosen(name) {
+            name.to_string()
+        } else {
+            "The build for the updated install".into()
+        }
     }
 
     fn poll_update(&mut self, ctx: &egui::Context) {
@@ -750,7 +837,7 @@ impl App {
                 };
                 let _ = std::fs::remove_dir_all(&scratch);
                 let verdict = update::saves_verdict(code, &lines);
-                let decision = update::decide(true, true, &verdict);
+                let decision = self.saves_decision(&build, &verdict);
                 if decision == Decision::Switch && self.game_running() {
                     // Played meanwhile: check the saves again once it closes.
                     self.update = Update::WaitingForGame { build };
@@ -796,11 +883,12 @@ impl App {
                         .into_iter()
                         .filter(|l| l.starts_with("FAIL"))
                         .collect();
-                    self.update_done(
-                        Tone::Bad,
-                        format!("{build} (made from the updated install) is ready, but your saves could not be moved to its areas, so it was not made current; the build in use still plays them."),
-                        fails,
-                    );
+                    let text = if self.is_chosen(&build) {
+                        format!("Your saves could not be moved to {build}'s areas, so it was not made current; the build in use still plays them.")
+                    } else {
+                        format!("{build} (made from the updated install) is ready, but your saves could not be moved to its areas, so it was not made current; the build in use still plays them.")
+                    };
+                    self.switch_done(&build, Tone::Bad, text, fails);
                 }
             }
             other => self.update = other,
@@ -1797,7 +1885,9 @@ impl App {
             Update::Idle
                 | Update::Measuring(_)
                 | Update::Known(InstallState::Same | InstallState::Unknown(_))
-        ) {
+        ) || self.chosen.is_some()
+        {
+            // A switch chosen on the Builds page shows there.
             return;
         }
         ui.add_space(12.0);
@@ -2378,6 +2468,22 @@ impl App {
 
     fn screen_builds(&mut self, ui: &mut egui::Ui) {
         self.notice(ui);
+        if let Some(name) = &self.chosen {
+            let doing = match &self.update {
+                Update::MovingSaves { .. } => format!("Moving your saves to {name}…"),
+                Update::WaitingForGame { .. } => {
+                    format!("Your saves are checked against {name} when the game closes.")
+                }
+                _ => format!(
+                    "{name} was made from another FINAL FANTASY XI install: checking a copy of your saves against it…"
+                ),
+            };
+            ui.horizontal(|ui| {
+                ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                ui.label(doing);
+            });
+            ui.add_space(6.0);
+        }
         let current = self.current().map(|b| b.name.clone());
         let idle = self.running.is_none() && !self.game_running() && !self.update_busy();
         let mut choose = None;
@@ -2492,7 +2598,7 @@ impl App {
             }
         });
         if let Some(name) = choose {
-            self.select_build(&name);
+            self.choose_build(ui.ctx(), &name);
         }
     }
 

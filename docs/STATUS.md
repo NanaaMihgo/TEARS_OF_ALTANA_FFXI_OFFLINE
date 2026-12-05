@@ -260,8 +260,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   keeps the current build) an area whose zone file, binding or entry
   changed, one that gained or moved an actor, a save taken in a fight, rest
   or cast there, and one whose quest, loot or shop changed. Those cases need
-  the previous build until a later upgrade. Switching builds by hand on the
-  Builds page does not move the saves: run `viewer --rebase-saves` first. The
+  the previous build until a later upgrade. "Make current" on the Builds
+  page runs the same check and move when the chosen build was made from
+  another install than the build in use, and refuses the switch if any save
+  would be refused; between two builds of which one does not record its
+  install it switches without moving the saves. The
   Puppetmaster trial instance's population is checked against fixed
   revisions of both name tables, so a client that changes either fails its
   check. A client update also rebakes every step (each step keys on the
