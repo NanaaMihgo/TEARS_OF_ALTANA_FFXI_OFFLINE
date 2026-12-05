@@ -455,6 +455,20 @@
 #   shop  area  slot  item  price
 #   entrance  zone  mission  x  y  z  rot   a start a source names (mission
 #        0: not an Assault mission's, Periqia's instance 5600)
+#   place  mission  x0  z0  x1  z1
+#        ENGINE-AUTHORED, the placement rule (world_core::assault::spread)
+#        for a mission whose rows no source places (LandSandBoat leaves
+#        them at 0,0,0; BG-Wiki gives directions, not places): its `mob`
+#        and `find` rows written `-  -  -` for x y z stand at places the
+#        area's LandSandBoat rows hold (its other missions' monsters other
+#        than pets and forms, and its finds; not within 20 m of the
+#        mission's start) inside the region (server x and z, a rectangle the engine chose from the
+#        wiki's directions): the first nearest the region's middle, each
+#        next the farthest from those taken, in table order; places within
+#        2 m of each other count once. Nothing is drawn or measured: the
+#        rows stand where LandSandBoat stands other things of the area, and
+#        the reach tests prove each is reached from the mission's start.
+#        The layouts are the engine's, not retail's.
 rytaal	0103209b	268	270
 area	0	Leujaoam Sanctum	1	10	762	1866	0103209e	273
 area	1	Mamool Ja Training Grounds	11	20	763	1867	0103209f	274

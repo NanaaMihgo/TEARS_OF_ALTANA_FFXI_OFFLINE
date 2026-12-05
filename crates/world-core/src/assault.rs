@@ -29,6 +29,10 @@
 //!   `mimic` monsters (Golden Salvage's Cursed Chests) is met instead when
 //!   the chest drawn per run is examined; another chest examined wakes as a
 //!   hostile guard.
+//! - **Places no source holds.** A mission's rows written without a place
+//!   stand where its `place` row's rule puts them ([`spread`],
+//!   ENGINE-AUTHORED): at places the area's LandSandBoat rows hold, spread
+//!   over a region the engine chose from BG-Wiki's directions.
 //! - **In the fight.** A `pet` row gives a monster a pet (a `pet` monster)
 //!   and a call rule, read by `crate::monster_pets` with its own table's
 //!   rows: the pet joins unseen beside its master and stands when the
@@ -742,7 +746,142 @@ fn owned(s: &str, zone: u16, line: &str) -> Result<u32, String> {
     Ok(id)
 }
 
+/// ENGINE-AUTHORED: the placement rule for a mission's rows no source
+/// places (`place` rows; LandSandBoat leaves them at 0,0,0 and BG-Wiki
+/// gives only directions). `n` spots taken from `anchors` (places the
+/// table's LandSandBoat rows hold in the area, server frame) inside
+/// `region` (server x0, z0, x1, z1, either corner first): the first is the
+/// anchor nearest the region's middle, each next the anchor farthest from
+/// the spots already taken (ties: the earlier anchor), so the rows spread
+/// over the region; spots within [`PLACE_APART`] of each other count once.
+/// `None` when the region holds fewer than `n` such spots. Nothing is
+/// drawn: the same table places the same way on every install.
+pub fn spread(anchors: &[[f32; 3]], region: [f32; 4], n: usize) -> Option<Vec<[f32; 3]>> {
+    let (x0, x1) = (region[0].min(region[2]), region[0].max(region[2]));
+    let (z0, z1) = (region[1].min(region[3]), region[1].max(region[3]));
+    let flat = |a: [f32; 3], b: [f32; 3]| ((a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
+    let mut pool: Vec<[f32; 3]> = Vec::new();
+    for a in anchors {
+        if (x0..=x1).contains(&a[0])
+            && (z0..=z1).contains(&a[2])
+            && pool.iter().all(|p| flat(*p, *a) >= PLACE_APART)
+        {
+            pool.push(*a);
+        }
+    }
+    if pool.len() < n {
+        return None;
+    }
+    let middle = [(x0 + x1) / 2., 0., (z0 + z1) / 2.];
+    let mut taken: Vec<[f32; 3]> = Vec::with_capacity(n);
+    while taken.len() < n {
+        // The anchor whose score is best: nearest the middle first, then
+        // farthest from those taken; strict comparison keeps the earlier.
+        let score = |a: [f32; 3]| {
+            if taken.is_empty() {
+                -flat(a, middle)
+            } else {
+                taken
+                    .iter()
+                    .map(|t| flat(*t, a))
+                    .fold(f32::INFINITY, f32::min)
+            }
+        };
+        let mut best: Option<(usize, f32)> = None;
+        for (i, a) in pool.iter().enumerate() {
+            let s = score(*a);
+            if best.is_none_or(|b| s > b.1) {
+                best = Some((i, s));
+            }
+        }
+        taken.push(pool.swap_remove(best?.0));
+        // `swap_remove` reorders the pool; keep table order for ties.
+        pool.sort_by_key(|p| anchors.iter().position(|a| a == p));
+    }
+    Some(taken)
+}
+
+/// Spots of the placement rule ([`spread`]) closer than this (metres,
+/// across the floor) are one spot.
+pub const PLACE_APART: f32 = 2.;
+/// A place within this (metres, across the floor) of the mission's start
+/// is not taken: nothing stands on the character as it arrives.
+pub const PLACE_CLEAR: f32 = 20.;
+
+/// A row's place: its x, y and z, or `-` three times for a place the
+/// mission's `place` row gives (NaN until then).
+fn spot_of(x: &str, y: &str, z: &str, line: &str) -> Result<[f32; 3], String> {
+    if [x, y, z] == ["-"; 3] {
+        return Ok([f32::NAN; 3]);
+    }
+    let float = |s: &str| {
+        s.parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| format!("assault number: {line}"))
+    };
+    Ok([float(x)?, float(y)?, float(z)?])
+}
+
+/// Each mission's rows written `-` for their place stand at the spots its
+/// `place` row's region gives ([`spread`]), in table order (its monsters,
+/// then its finds), from the places the area's other rows hold (monsters
+/// other than pets and forms, and finds) but those within [`PLACE_CLEAR`]
+/// of the mission's start.
+fn place_rows(t: &mut Tables, regions: &[(u8, [f32; 4])]) -> Result<(), String> {
+    let unplaced = |a: &[f32; 3]| a[0].is_nan();
+    // The anchors of each region's area, taken before any row is placed
+    // (a placed row is no anchor for another mission).
+    let mut pools: Vec<(usize, Vec<[f32; 3]>)> = Vec::new();
+    for (id, _) in regions {
+        let Some(k) = t.missions.iter().position(|m| m.id == *id) else {
+            return Err(format!("assault place outside its mission: {id}"));
+        };
+        let zone = t.missions[k].zone;
+        let start = t.missions[k].start.position;
+        let anchors: Vec<[f32; 3]> = t
+            .missions
+            .iter()
+            .filter(|m| m.zone == zone)
+            .flat_map(|m| {
+                m.mobs
+                    .iter()
+                    .filter(|o| !matches!(o.role, Role::Pet | Role::Form))
+                    .map(|o| o.at)
+                    .chain(m.finds.iter().map(|f| f.at))
+            })
+            .filter(|a| !unplaced(a) && (a[0] - start.x).hypot(a[2] - start.z) >= PLACE_CLEAR)
+            .collect();
+        pools.push((k, anchors));
+    }
+    for ((id, region), (k, anchors)) in regions.iter().zip(pools) {
+        let m = &mut t.missions[k];
+        let n = m.mobs.iter().filter(|o| unplaced(&o.at)).count()
+            + m.finds.iter().filter(|f| unplaced(&f.at)).count();
+        let mut spots = spread(&anchors, *region, n)
+            .ok_or_else(|| format!("assault mission {id}: its region holds too few places"))?
+            .into_iter();
+        for at in m
+            .mobs
+            .iter_mut()
+            .map(|o| &mut o.at)
+            .chain(m.finds.iter_mut().map(|f| &mut f.at))
+            .filter(|a| unplaced(a))
+        {
+            *at = spots.next().unwrap_or(*at);
+        }
+    }
+    let left = t.missions.iter().find(|m| {
+        m.mobs.iter().any(|o| unplaced(&o.at)) || m.finds.iter().any(|f| unplaced(&f.at))
+    });
+    match left {
+        Some(m) => Err(format!("assault mission {}: a row with no place", m.id)),
+        None => Ok(()),
+    }
+}
+
 pub fn parse(text: &'static str) -> Result<Tables, String> {
+    let mut regions: Vec<(u8, [f32; 4])> = Vec::new();
     let mut t = Tables {
         rytaal: (0, 0, 0),
         areas: Vec::new(),
@@ -867,7 +1006,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 mission.mobs.push(Mob {
                     id: owned(id, mission.zone, line)?,
                     name,
-                    at: [float(x)?, float(y)?, float(z)?],
+                    at: spot_of(x, y, z, line)?,
                     levels,
                     model: wide(model)?,
                     role: match role {
@@ -1160,7 +1299,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 mission.finds.push(Find {
                     id,
                     name,
-                    at: [float(x)?, float(y)?, float(z)?],
+                    at: spot_of(x, y, z, line)?,
                     kind,
                 });
             }
@@ -1214,9 +1353,17 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     at: server_point(zone, float(x)?, float(y)?, float(w)?, small(r)?),
                 });
             }
+            ["place", m, x0, z0, x1, z1] => {
+                let m = small(m)?;
+                if !t.missions.iter().any(|o| o.id == m) || regions.iter().any(|r| r.0 == m) {
+                    return Err(format!("assault place: {line}"));
+                }
+                regions.push((m, [float(x0)?, float(z0)?, float(x1)?, float(z1)?]));
+            }
             _ => return Err(format!("assault row: {line}")),
         }
     }
+    place_rows(&mut t, &regions)?;
     if t.rytaal.0 == 0 || t.areas.len() != AREAS {
         return Err("assault table shape".into());
     }
@@ -2585,6 +2732,83 @@ fn mix(mut z: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_placement_rule_spreads_rows_over_a_region() {
+        // A row of anchors along x, one outside the region, one doubled.
+        let anchors = [
+            [0., -1., 0.],
+            [10., -2., 0.],
+            [10.5, -2., 0.5],
+            [20., -3., 0.],
+            [30., -4., 0.],
+            [40., -5., 0.],
+            [90., -6., 0.],
+        ];
+        let region = [40., -5., 0., 5.];
+        // The first nearest the middle (x 20), then the farthest from those
+        // taken (the ends, the earlier first), then between them.
+        assert_eq!(
+            spread(&anchors, region, 3).unwrap(),
+            [[20., -3., 0.], [0., -1., 0.], [40., -5., 0.]]
+        );
+        let four = spread(&anchors, region, 4).unwrap();
+        assert_eq!(four[3], [10., -2., 0.]);
+        // The doubled spot counts once, the outside one not at all.
+        assert_eq!(spread(&anchors, region, 5).unwrap().len(), 5);
+        assert!(spread(&anchors, region, 6).is_none());
+        assert_eq!(spread(&anchors, region, 0).unwrap(), Vec::<[f32; 3]>::new());
+        // Either corner first.
+        assert_eq!(
+            spread(&anchors, [0., 5., 40., -5.], 3),
+            spread(&anchors, region, 3)
+        );
+    }
+
+    #[test]
+    fn rows_written_without_a_place_stand_where_the_rule_puts_them() {
+        let head = SOURCE
+            .lines()
+            .filter(|l| {
+                ["rytaal", "area", "staging"]
+                    .iter()
+                    .any(|k| l.starts_with(&format!("{k}\t")))
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mission = "mission\t1\t0\tLeujaoam Cleansing\t69\t50\t1\t30\t280.000\t-7.500\t35.000\t195\t1000\t3\t010450af\t476.000\t8.479\t40.000\t79\t495.450\t-28.250\t-478.430\t32\t-\t-";
+        let other = "mission\t2\t0\tOrichalcum Survey\t69\t50\t2\t30\t100.000\t-1.000\t0.000\t195\t1000\t2\t010450af\t476.000\t8.479\t40.000\t79\t495.450\t-28.250\t-478.430\t32\t-\t-";
+        let rows = [
+            mission,
+            "mob\t1\t01045001\tLeujaoam Worm\t0.000\t-1.000\t0.000\t76\t78\t426\ttarget",
+            "mob\t1\t01045002\tLeujaoam Worm\t100.000\t-1.000\t0.000\t76\t78\t426\ttarget",
+            "mob\t1\t01045005\tLeujaoam Worm\t50.000\t-2.000\t0.000\t76\t78\t426\ttarget",
+            other,
+            "mob\t2\t01045003\tLeujaoam Worm\t-\t-\t-\t76\t78\t426\ttarget",
+            "mob\t2\t01045004\tLeujaoam Worm\t-\t-\t-\t76\t78\t426\ttarget",
+            "place\t2\t-10\t-10\t110\t10",
+        ];
+        let text: &'static str =
+            Box::leak(format!("{head}\n{}\n", rows.join("\n")).into_boxed_str());
+        let t = parse(text).unwrap();
+        let m = t.missions.iter().find(|m| m.id == 2).unwrap();
+        // The row at x 100 lies by the start (x 100), so is not taken; the
+        // row at x 50 is nearest the middle, then the one at x 0.
+        let at: Vec<[f32; 3]> = m.mobs.iter().map(|o| o.at).collect();
+        assert_eq!(at, [[50., -2., 0.], [0., -1., 0.]]);
+        // No region, or too small a one, refuses the table.
+        let bare: &'static str =
+            Box::leak(format!("{head}\n{}\n", rows[..rows.len() - 1].join("\n")).into_boxed_str());
+        assert!(parse(bare).is_err());
+        let small: &'static str = Box::leak(
+            format!(
+                "{head}\n{}\nplace\t2\t-10\t-10\t10\t10\n",
+                rows[..rows.len() - 1].join("\n")
+            )
+            .into_boxed_str(),
+        );
+        assert!(parse(small).is_err());
+    }
 
     #[test]
     fn the_table_holds_five_areas_and_leujaoam_cleansing() {
