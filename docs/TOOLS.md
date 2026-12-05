@@ -210,7 +210,9 @@ The package checks print what they counted as present because of pending
 areas as `PENDING` lines: one `PENDING area ordinal=N name="<Area>"
 scene=<hex>: not built yet` per area, the `PASS` line a full build prints
 for a check whose areas are not all built with `PENDING` in place of
-`PASS`, and `PENDING <check>: ...` notes. `PASS catalog capabilities`
+`PASS`, and `PENDING <check>: ...` notes. `--check-saves` reports a
+character saved in a pending area as `PENDING save <name>: ...`, not a
+failure. `PASS catalog capabilities`
 lists the catalog-wide rule packs that are on; it is the same line in a
 starter build and in the full build.
 

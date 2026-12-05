@@ -97,7 +97,12 @@ fn check_into(
     let mut all = true;
     for (index, profile) in profiles.iter().enumerate() {
         match check_one(&root, &menu, &graph, &avatars, index, profile) {
-            Ok(note) => out.push(format!("PASS save {}: {note}", profile.name)),
+            Ok(Checked::Continues(note)) => out.push(format!("PASS save {}: {note}", profile.name)),
+            // Saved in an area a smaller first build has not built yet: not
+            // a failure; the character continues once the build is finished.
+            Ok(Checked::Pending(message)) => {
+                out.push(format!("PENDING save {}: {message}", profile.name))
+            }
             Err(why) => {
                 all = false;
                 out.push(format!("FAIL save {}: {why}", profile.name));
@@ -107,6 +112,13 @@ fn check_into(
     all
 }
 
+/// A character that is not refused.
+enum Checked {
+    Continues(String),
+    /// Its saved area is pending (`world.pending`): the message names it.
+    Pending(String),
+}
+
 fn check_one(
     root: &Path,
     menu: &crate::world_menu::Menu,
@@ -114,11 +126,14 @@ fn check_one(
     avatars: &Avatars,
     index: usize,
     profile: &world_host::identity::Profile,
-) -> Result<String, String> {
+) -> Result<Checked, String> {
     let Some(journal) = world_host::journal::Store::new(root, profile)?.load()? else {
-        return Ok("no journey yet (starts fresh)".into());
+        return Ok(Checked::Continues("no journey yet (starts fresh)".into()));
     };
     let selection: WorldSelection = journal.active().world_selection()?;
+    if let Err(crate::world_menu::Unlinked::Pending(message)) = menu.link(selection.scene) {
+        return Ok(Checked::Pending(message));
+    }
     let saved = menu
         .selection(selection)
         .map_err(|e| format!("its saved area is not in this build ({e})"))?;
@@ -171,7 +186,7 @@ fn check_one(
     )?;
     client.select_character(index)?;
     client.continue_saved()?;
-    Ok(format!("continues in {}", choice.name))
+    Ok(Checked::Continues(format!("continues in {}", choice.name)))
 }
 
 #[cfg(test)]
@@ -275,6 +290,67 @@ mod tests {
         let (ok, lines) = check(&saves.0, vec![choice(&build.0, 43)], graph(), avatars());
         assert!(!ok);
         assert!(lines[1].starts_with("FAIL save Lion: "), "{lines:?}");
+    }
+
+    #[test]
+    fn a_journey_in_a_pending_area_is_pending_not_refused() {
+        let saves = Dir::new("pending");
+        let profile = one_character(&saves.0);
+        let mut mesh = engine::mesh::MeshData::new();
+        for tri in [
+            [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],
+            [[-50., 0., -50.], [-50., 0., 50.], [50., 0., 50.]],
+        ] {
+            mesh.push_triangle(tri[0], tri[1], tri[2], [0., 1., 0.], [1.; 3]);
+        }
+        let waiting = world_core::landscapes::VERIFIED[1];
+        let saved = crate::play::PlayState::new(&mesh)
+            .unwrap()
+            .snapshot(waiting.scene);
+        let journal = world_host::journal::Journal::new(&profile, saved).unwrap();
+        world_host::journal::Store::new(&saves.0, &profile)
+            .unwrap()
+            .commit(None, &journal)
+            .unwrap();
+        let build = Dir::new("pending-build");
+        let mut row = choice(&build.0, 42);
+        // Without world.pending: refused, as before.
+        let (ok, lines) = check(&saves.0, vec![row.clone()], graph(), avatars());
+        assert!(!ok);
+        assert!(lines[1].starts_with("FAIL save Lion: "), "{lines:?}");
+        let mut paths = viewer::area_scene::Paths::parse(vec![
+            row.path.clone(),
+            "unread.area".into(),
+            "-".into(),
+            "unread.presentation".into(),
+        ])
+        .unwrap();
+        paths.pending = Arc::new(
+            viewer::pending_areas::Pending::parse(
+                format!(
+                    "{}\nValley\t{}\n",
+                    viewer::pending_areas::HEADER,
+                    waiting.area
+                )
+                .as_bytes(),
+            )
+            .unwrap(),
+        );
+        row.area = Some(paths);
+        let (ok, lines) = check(&saves.0, vec![row], graph(), avatars());
+        assert!(ok, "{lines:?}");
+        assert_eq!(
+            lines[1],
+            "PENDING save Lion: Valley is still being built. It will open after the build finishes and you restart the game."
+        );
+        assert_eq!(
+            world_host::journal::Store::new(&saves.0, &profile)
+                .unwrap()
+                .load()
+                .unwrap()
+                .unwrap(),
+            journal
+        );
     }
 
     #[test]
