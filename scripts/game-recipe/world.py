@@ -19,6 +19,14 @@
 #                 tables, the row's bundle and the rigs its registry names. The plans
 #                 hold only authored fields (asset_cache::world_plan).
 #   world:catalog the step other groups depend on: done when all of the above are.
+#
+# The set (SET, from build-game.py --set): `full` builds every catalog row and
+# bundle. `starter` (EXPERIMENTAL) builds only the rows and bundles
+# starter.areas names; world:areas then writes the catalog filtered to them
+# and world.pending, one `name<TAB>ordinal` row per row left out. Every
+# world:<bundle>, world:<area> and world:rigs step is the same in both sets
+# (same key, same bytes); only world:areas, world:bundles and world:catalog
+# differ, and the steps that read the catalog.
 
 WORLD = RECIPE / 'world'
 
@@ -135,13 +143,56 @@ EVENT_RIGS = sorted({p for rows in REGISTRIES.values() for _, p in rows if p.sta
 RIG_PATHS = [r[1] for r in _table('world-rigs.tsv')]
 
 
+def _starter():
+    """(the catalog rows' .area files, the extra bundles) starter.areas names."""
+    names = [l.strip() for l in recipe_lines('starter.areas')]
+    areas = {r[2] for r in _catalog_rows()}
+    bundles = {r[1] for r in _catalog_rows()}
+    faults = [n for n in names if not (n in areas or n in bundles)]
+    faults += sorted({n for n in names if names.count(n) > 1})
+    if faults:
+        raise SystemExit('starter.areas: not a catalog .area or .bin, or named twice: '
+                         + ', '.join(faults))
+    rows = [n for n in names if n.endswith('.area')]
+    row_bundles = {r[1] for r in _catalog_rows() if r[2] in rows}
+    extra = [n for n in names if n.endswith('.bin')]
+    if set(extra) & row_bundles:
+        raise SystemExit('starter.areas: a bundle its rows already build is named again: '
+                         + ', '.join(sorted(set(extra) & row_bundles)))
+    return rows, extra
+
+
+PENDING_HEADER = 'FFXI_AREAS_PENDING_V1'
+if SET == 'starter':
+    SET_ROWS, EXTRA_BUNDLES = _starter()
+    SET_ROWS = set(SET_ROWS)
+else:
+    SET_ROWS, EXTRA_BUNDLES = {r[2] for r in _catalog_rows()}, []
+# The catalog rows this set leaves out (world.pending): (name, ordinal).
+PENDING = [(r[0], _ordinal(r[2])) for r in _catalog_rows() if r[2] not in SET_ROWS]
+
+
 def copy_world(ctx, stage):
     for name in TEXT_FILES:
         shutil.copyfile(WORLD / name, stage / name)
+    if SET != 'starter':
+        return
+    lines = (WORLD / 'world.areas').read_text(encoding='utf-8').splitlines()
+    kept = [l for l in lines[1:] if not l or l.startswith('#') or l.split('\t')[2] in SET_ROWS]
+    (stage / 'world.areas').write_text('\n'.join([lines[0]] + kept) + '\n', **TEXT)
+    (stage / 'world.pending').write_text(
+        PENDING_HEADER + '\n' + ''.join(f'{n}\t{o}\n' for n, o in PENDING), **TEXT)
 
 
-step('world:areas', 'world', TEXT_FILES, copy_world,
-     inputs=[f'scripts/game-recipe/world/{n}' for n in TEXT_FILES])
+# The full set keeps the key world:areas always had (no params); the starter
+# set's catalog is another file, so its step is another step.
+if SET == 'starter':
+    step('world:areas', 'world', TEXT_FILES + ['world.pending'], copy_world,
+         inputs=[f'scripts/game-recipe/world/{n}' for n in TEXT_FILES]
+         + ['scripts/game-recipe/starter.areas'], params='set starter')
+else:
+    step('world:areas', 'world', TEXT_FILES, copy_world,
+         inputs=[f'scripts/game-recipe/world/{n}' for n in TEXT_FILES])
 
 
 def bake_rigs(ctx, stage):
@@ -253,7 +304,11 @@ def bake_bundle(bundle, dat, steps):
     return run
 
 
+SET_BUNDLES = [b for b, _, _ in BUNDLES
+               if b in EXTRA_BUNDLES or any(r[1] == b and r[2] in SET_ROWS for r in _catalog_rows())]
 for _bundle, _dat, _steps in BUNDLES:
+    if _bundle not in SET_BUNDLES:
+        continue
     # The water step reads the zone's ordinal (it checks the bundle against the
     # zone file the ordinal names); it is part of the step's key.
     _water = any(w[0] == 'water' for w in _steps)
@@ -267,7 +322,7 @@ def world_done(ctx, stage):
     pass
 
 
-step('world:bundles', 'world', [], world_done, deps=[f'world:{b}' for b, _, _ in BUNDLES])
+step('world:bundles', 'world', [], world_done, deps=[f'world:{b}' for b in SET_BUNDLES])
 
 
 # --------------------------------------------------------------------------
@@ -286,6 +341,8 @@ def bake_row(row):
 
 AREA_STEPS = []
 for _row in _catalog_rows():
+    if _row[2] not in SET_ROWS:
+        continue
     _files = [_row[i] for i in ROW_FILES if _row[i] != '-']
     AREA_STEPS.append(f'world:{_row[2]}')
     step(AREA_STEPS[-1], 'world', _files, bake_row(_row),
@@ -295,6 +352,9 @@ for _row in _catalog_rows():
          tools=['world_plan'], memory_gb=2)
 
 
+# The catalog is replaced last: over a starter build, a full run's new
+# world.areas names no row before every row is built.
+STEPS['world:areas'].after = [f'world:{b}' for b in SET_BUNDLES] + AREA_STEPS
 step('world:catalog', 'world', [], world_done,
      deps=['world:areas', 'world:rigs'] + (['world:bundles'] if 'world:bundles' in STEPS else [])
      + AREA_STEPS)

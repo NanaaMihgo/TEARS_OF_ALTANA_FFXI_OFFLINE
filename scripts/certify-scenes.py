@@ -23,6 +23,8 @@ Usage: scripts/certify-scenes.py [options] <bake dir> <package dir>
   --data-dir DIR     owned data install (default $FFXI_DATA_DIR; one of the
                      two, or --no-data, is required)
   --timeout S        per-scene timeout in seconds (default 900)
+  --zones Z,...      certify only the candidates of these zones (area
+                     ordinals); the others are left out of every output
   --resume DIR       keep each scene's verdict in DIR as it ends, and take the
                      verdicts already there instead of running those scenes
                      again (a stopped run resumes). DIR must belong to these
@@ -64,11 +66,11 @@ def parse(argv):
          'no_data': env.get('NO_DATA', ''), 'data_dir': env.get('FFXI_DATA_DIR', ''),
          'timeout': '900', 'order': '', 'catalog': '', 'connections': '',
          'viewer': env.get('VIEWER', ''), 'avatars': env.get('AVATARS', ''),
-         'runs': env.get('RUNS', ''), 'out': env.get('OUT', ''), 'resume': ''}
+         'runs': env.get('RUNS', ''), 'out': env.get('OUT', ''), 'resume': '', 'zones': ''}
     flags = {'--viewer': 'viewer', '--avatars': 'avatars', '--runs': 'runs', '--out': 'out',
              '--mode': 'mode', '--catalog': 'catalog', '--connections': 'connections',
              '--order': 'order', '--data-dir': 'data_dir', '--timeout': 'timeout', '-P': 'P',
-             '--resume': 'resume'}
+             '--resume': 'resume', '--zones': 'zones'}
     args, i = [], 0
     while i < len(argv):
         a = argv[i]
@@ -93,6 +95,9 @@ def parse(argv):
         usage(2)
     if not o['P'].isdigit() or int(o['P']) == 0:
         print('-P needs a positive number', file=sys.stderr)
+        sys.exit(2)
+    if o['zones'] and not all(z.isdigit() for z in o['zones'].split(',')):
+        print('--zones needs area ordinals separated by commas', file=sys.stderr)
         sys.exit(2)
     return o, args
 
@@ -149,6 +154,17 @@ def verdict(out, log):
     last = hits[-1]
     line = lines[last + 1] if last + 1 < len(lines) else lines[last]
     return line[:200].decode('utf-8', 'replace')
+
+
+def select(lines, zones=''):
+    """The candidate lines of runs.tsv, only those of `zones` (comma-separated
+    area ordinals) when given."""
+    candidates = [l for l in lines if not l.startswith('#') and l != '']
+    if zones:
+        wanted = {int(z) for z in zones.split(',')}
+        candidates = [l for l in candidates if l.split('\t')[0].isdigit()
+                      and int(l.split('\t')[0]) in wanted]
+    return candidates
 
 
 def kept(o, line):
@@ -283,7 +299,7 @@ def main(argv):
     text = Path(o['runs']).read_text(encoding='utf-8').split('\n')
     if text and text[-1] == '':
         text.pop()
-    candidates = [l for l in text if not l.startswith('#') and l != '']
+    candidates = select(text, o['zones'])
     key = lambda line: tuple(line.split('\t')[:2] + [''] * 2)[:2]
     # Every candidate runs; a scene with a recorded time runs longest first, new
     # scenes first of all (unknown cost), so the slowest scene never starts last.

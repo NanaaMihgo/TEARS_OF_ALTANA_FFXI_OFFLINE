@@ -68,3 +68,30 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   An actor whose id or rig this install cannot give is left out, with a
   compat row.
 - `world:catalog`: no files of its own; done when the steps above are.
+
+## The starter set (`build-game.py --set starter`, experimental)
+
+The counts above are the full set's. In the starter set the world group
+defines only the rows `starter.areas` names (31 `world:<area>` steps), their
+bundles and the three title-screen bundles no listed row holds
+(`rulude-raw.bin`, `whitegate.bin`, `romaeve.bin`): 34 `world:<bundle>`
+steps. `world:rigs` still bakes every rig and writes every registry.
+
+- `world:areas` writes `world.areas` with only those rows (as they are, in
+  catalog order) and `world.pending`: the header `FFXI_AREAS_PENDING_V1`,
+  then `<area name>\t<area ordinal>` for every row left out (the ordinal from
+  the row's `.area-plan`). The full set's `world:areas` writes no
+  `world.pending`; run over a starter build, it removes it (the builder
+  deletes files an earlier run of a step wrote and this one did not).
+- `world:areas` runs after every `world:<bundle>` and `world:<area>` step of
+  the run (ordering only, not part of its key), so a full run over a starter
+  build replaces the catalog only once every row exists.
+- `world:bundles` and `world:catalog` depend on the set's steps only.
+
+Every `world:<bundle>`, `world:<area>` and `world:rigs` step has the same key
+(and so the same files) in both sets; only `world:areas`, `world:bundles`,
+`world:catalog` and the steps that read the catalog
+(`frontend:ui/zone.lines`, `frontend:ui/title.scenery`,
+`events:events/scenes.providers`, `certify:events/strict-scenes.txt`) differ.
+`scripts/test-build-game.py` checks this. The engine does not read
+`world.pending` yet.

@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location('build_game', Path(__file__).with_name('build-game.py'))
 bg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bg)
+bg.load_recipe('full')
 
 
 class Runner(unittest.TestCase):
@@ -726,6 +727,48 @@ class Phases(unittest.TestCase):
         self.assertEqual(self.record()['certified'], False)
         self.assertEqual(self.text(self.LIST), '# pending\n')
 
+    def test_build_json_names_the_set_and_a_full_run_keeps_the_starter_playable(self):
+        saved_set = bg.SET
+        self.addCleanup(setattr, bg, 'SET', saved_set)
+        seen = []
+
+        def catalog(rows, pending):
+            def run(ctx, stage):
+                # What the launcher would read while the catalog is baked.
+                record = ctx.state / 'build.json'
+                seen.append(json.loads(record.read_text(encoding='utf-8')) if record.exists() else None)
+                (stage / 'world.areas').write_text('FFXI_AREAS_V1\n' + 'r\n' * rows)
+                if pending is not None:
+                    (stage / 'world.pending').write_text('FFXI_AREAS_PENDING_V1\n' + 'p\t1\n' * pending)
+            return run
+        bg.SET = 'starter'
+        bg.STEPS['world:catalog'] = bg.Step('world:catalog', 'world', ['world.areas', 'world.pending'],
+                                            catalog(3, 2))
+        self.assertFalse(self.build(defer_certify=True)[0])
+        record = self.record()
+        self.assertEqual((record['set'], record['areas'], record['playable']),
+                         ('starter', {'built': 3, 'pending': 2}, True))
+        # --certify of another set than the build's is refused.
+        bg.SET = 'full'
+        with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stdout(io.StringIO()):
+            bg.build(self.ctx, bg.select(list(bg.DEFERRED)), types.SimpleNamespace(
+                only='', certify=True, defer_certify=False, jobs=1, force='', reference=None,
+                reference_checks=None))
+        self.assertIn('is a starter build', str(stopped.exception))
+        # The full set over it: the starter's record stays until the full game is playable.
+        bg.STEPS['world:catalog'] = bg.Step('world:catalog', 'world', ['world.areas'], catalog(5, None))
+        self.assertFalse(self.build(defer_certify=True)[0])
+        self.assertEqual(seen[-1]['set'], 'starter')
+        self.assertTrue(seen[-1]['playable'])
+        record = self.record()
+        self.assertEqual((record['set'], record['areas'], record['playable']),
+                         ('full', {'built': 5, 'pending': 0}, True))
+        self.assertFalse((self.ctx.out / 'world.pending').exists())
+        # A full run over a full build drops the record first, as before.
+        bg.STEPS['world:catalog'].params = 'changed'
+        self.assertFalse(self.build(defer_certify=True)[0])
+        self.assertIsNone(seen[-1])
+
     def test_the_real_recipe_defers_only_certification(self):
         later = [s for s in self.saved_steps().values() if s.group in bg.DEFERRED]
         self.assertEqual([s.name for s in later], ['certify:events/strict-scenes.txt'])
@@ -741,7 +784,264 @@ class Phases(unittest.TestCase):
                                                       Path(__file__).with_name('build-game.py'))
         fresh = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(fresh)
-        return fresh.STEPS
+        return fresh.load_recipe('full')
+
+
+def catalog_rows():
+    lines = (bg.RECIPE / 'world' / 'world.areas').read_text(encoding='utf-8').splitlines()[1:]
+    return [l.split('\t') for l in lines if l and not l.startswith('#')]
+
+
+def recipe_keys(set_, root):
+    """{step: key} of a set's whole recipe, each computed from its deps' keys
+    (records written under root as a run would), with one digest per tool name."""
+    steps = dict(bg.load_recipe(set_))
+    ctx = bg.Context(types.SimpleNamespace(data=None, out=str(root / set_)))
+    ctx.state.mkdir(parents=True)
+    saved = bg.tool_digest
+    bg.tool_digest = lambda ctx, s: ','.join(s.tools)
+    keys = {}
+
+    def key(name):
+        if name not in keys:
+            for d in steps[name].deps:
+                key(d)
+            keys[name] = bg.step_key(ctx, steps[name])
+            (ctx.state / f'{bg.slug(name)}.json').write_text(json.dumps({'key': keys[name]}))
+        return keys[name]
+    try:
+        for name in steps:
+            key(name)
+    finally:
+        bg.tool_digest = saved
+    return keys
+
+
+class StarterSet(unittest.TestCase):
+    """--set starter: the areas of starter.areas, the rest in world.pending,
+    every other step shared with the full set."""
+
+    def setUp(self):
+        self.addCleanup(bg.load_recipe, 'full')
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def starter(self):
+        names = bg.recipe_lines('starter.areas')
+        return {n for n in names if n.endswith('.area')}, {n for n in names if n.endswith('.bin')}
+
+    def test_the_starter_builds_its_rows_their_bundles_and_the_title_bundles_only(self):
+        rows, extra = self.starter()
+        title = {Path(l.split('\t')[1]).name for l in bg.recipe_lines('title.scenery')[1:]}
+        self.assertEqual(len(title), 6)
+        self.assertEqual(extra, title - {r[1] for r in catalog_rows() if r[2] in rows})
+        steps = bg.load_recipe('starter')
+        self.assertEqual(bg.SET, 'starter')
+        built_rows = {n[len('world:'):] for n in steps if n.endswith('.area')}
+        bundles = {n[len('world:'):] for n in steps if n.startswith('world:') and n.endswith('.bin')}
+        self.assertEqual(built_rows, rows)
+        self.assertEqual(bundles, {r[1] for r in catalog_rows() if r[2] in rows} | title)
+        self.assertTrue(title <= bundles)
+        self.assertEqual(set(steps['world:bundles'].deps), {f'world:{b}' for b in bundles})
+        self.assertEqual({d for d in steps['world:catalog'].deps if d.endswith('.area')},
+                         {f'world:{r}' for r in rows})
+        # The start towns of the three campaigns are in it.
+        for town in ('southern-san-doria.area', 'bastok-markets.area', 'windurst-woods.area'):
+            self.assertIn(town, rows)
+        # Every other group is the full set's.
+        full = bg.load_recipe('full')
+        self.assertEqual({n for n in full if not n.startswith('world:')},
+                         {n for n in steps if not n.startswith('world:')})
+
+    def test_world_pending_is_the_exact_complement_and_full_writes_none(self):
+        steps = bg.load_recipe('starter')
+        me = steps['world:areas']
+        self.assertEqual(me.outputs, ['world.areas', 'jungle.connections', 'rank-ten.connections',
+                                      'world.pending'])
+        stage = self.root / 'starter'
+        stage.mkdir()
+        me.run(None, stage)
+        areas = (stage / 'world.areas').read_text(encoding='utf-8').splitlines()
+        pending = (stage / 'world.pending').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(areas[0], 'FFXI_AREAS_V1')
+        self.assertEqual(pending[0], 'FFXI_AREAS_PENDING_V1')
+        rows, _ = self.starter()
+        kept = [l.split('\t') for l in areas[1:]]
+        self.assertEqual({r[2] for r in kept}, rows)
+        catalog = catalog_rows()
+        self.assertEqual(kept, [r for r in catalog if r[2] in rows])   # rows as they are, in order
+        ordinal = me.run.__globals__['_ordinal']
+        self.assertEqual([l.split('\t') for l in pending[1:]],
+                         [[r[0], str(ordinal(r[2]))] for r in catalog if r[2] not in rows])
+        self.assertEqual(len(kept) + len(pending) - 1, len(catalog))
+        for name in ('jungle.connections', 'rank-ten.connections'):
+            self.assertEqual((stage / name).read_bytes(), (bg.RECIPE / 'world' / name).read_bytes())
+        # The full set copies the catalog as it is and writes no world.pending.
+        full = bg.load_recipe('full')['world:areas']
+        self.assertEqual(full.outputs, ['world.areas', 'jungle.connections', 'rank-ten.connections'])
+        self.assertIsNone(full.params)
+        stage = self.root / 'full'
+        stage.mkdir()
+        full.run(None, stage)
+        self.assertEqual((stage / 'world.areas').read_bytes(), (bg.RECIPE / 'world/world.areas').read_bytes())
+        self.assertFalse((stage / 'world.pending').exists())
+
+    def test_shared_steps_have_the_same_keys_in_both_sets(self):
+        starter, full = recipe_keys('starter', self.root), recipe_keys('full', self.root)
+        differ = {n for n in starter if starter[n] != full[n]}
+        # Only the catalog's own steps and the steps that read the catalog.
+        self.assertEqual(differ, {'world:areas', 'world:bundles', 'world:catalog',
+                                  'frontend:ui/zone.lines', 'frontend:ui/title.scenery',
+                                  'events:events/scenes.providers', 'certify:events/strict-scenes.txt'})
+        self.assertTrue(all(n in full for n in starter))
+        shared = [n for n in starter if n not in differ]
+        self.assertTrue({'world:rigs', 'world:ronfaure.bin', 'world:west-ronfaure.area',
+                         'world:rulude-raw.bin', 'engine', 'events:events/events.cache'} <= set(shared))
+
+    def test_full_over_starter_keeps_finished_steps_and_removes_world_pending(self):
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
+        ctx.logs.mkdir(parents=True)
+        saved = bg.tool_digest
+        self.addCleanup(setattr, bg, 'tool_digest', saved)
+        bg.tool_digest = lambda ctx, s: ','.join(s.tools)
+        names = ['world:areas', 'events:events/creatures/', 'world:ronfaure.bin', 'world:rigs',
+                 'world:west-ronfaure.area']
+        ran = []
+
+        def fake(steps):
+            for n in names[1:]:
+                outputs = steps[n].outputs[:1]
+                steps[n].optional = set(steps[n].outputs) - set(outputs)
+                steps[n].run = (lambda n, out: lambda ctx, stage: (
+                    ran.append(n), (stage / out).parent.mkdir(parents=True, exist_ok=True),
+                    (stage / out).write_text(n)))(n, outputs[0] + ('x' if outputs[0].endswith('/') else ''))
+            return {n: steps[n] for n in names}
+
+        def run(steps):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return bg.run_all(ctx, steps, 2, [])
+        self.assertEqual(run(fake(bg.load_recipe('starter'))), {})
+        self.assertEqual(sorted(ran), sorted(names[1:]))
+        self.assertTrue((ctx.out / 'world.pending').is_file())
+        ran.clear()
+        self.assertEqual(run(fake(bg.load_recipe('full'))), {})
+        self.assertEqual(ran, [])   # the shared steps are up to date
+        self.assertFalse((ctx.out / 'world.pending').exists())
+        self.assertEqual((ctx.out / 'world.areas').read_bytes(),
+                         (bg.RECIPE / 'world/world.areas').read_bytes())
+
+    def test_the_full_catalog_replaces_the_starters_after_every_row(self):
+        steps = bg.load_recipe('full')
+        after = set(steps['world:areas'].after)
+        self.assertEqual(after, {n for n in steps if n.startswith('world:')
+                                 and n.endswith(('.bin', '.area'))})
+        self.assertNotIn('world:areas', {d for n in after for d in steps[n].deps})
+
+    def test_after_orders_without_a_dependency(self):
+        saved = dict(bg.STEPS)
+        self.addCleanup(lambda: (bg.STEPS.clear(), bg.STEPS.update(saved)))
+        bg.STEPS.clear()
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
+        ctx.logs.mkdir(parents=True)
+        order = []
+
+        def writer(name, fail=False):
+            def run(ctx, stage):
+                order.append(name)
+                if fail:
+                    raise bg.StepFailed('no')
+                (stage / f'{name}.txt').write_text(name)
+            return run
+        bg.step('last', 'g', ['last.txt'], writer('last'), after=['first', 'absent'])
+        bg.step('first', 'g', ['first.txt'], writer('first'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bg.run_all(ctx, dict(bg.STEPS), 4, []), {})
+        self.assertEqual(order, ['first', 'last'])
+        key = bg.step_key(ctx, bg.STEPS['last'])
+        bg.STEPS['last'].after = []
+        self.assertEqual(bg.step_key(ctx, bg.STEPS['last']), key)
+        # Over a failed step, it does not run (a starter catalog stays).
+        bg.STEPS['last'].after = ['first']
+        bg.STEPS['first'].run = writer('first', fail=True)
+        order.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            failed = bg.run_all(ctx, dict(bg.STEPS), 4, ['first', 'last'])
+        self.assertEqual(order, ['first'])
+        self.assertEqual(failed['last'], 'skipped: a step it needs failed')
+
+    def test_starter_certifies_the_start_towns_only(self):
+        for set_, zones in (('starter', '230,235,241'), ('full', None)):
+            steps = bg.load_recipe(set_)
+            ctx = bg.Context(types.SimpleNamespace(data=str(self.root / 'install'),
+                                                   out=str(self.root / set_)))
+            calls = []
+
+            def sh(step, cmd, env=None, **kw):
+                calls.append([str(c) for c in cmd])
+                raise bg.StepFailed('stop here')
+            ctx.sh = sh
+            saved = bg.step_key
+            bg.step_key = lambda ctx, s: 'k' * 64
+            try:
+                with self.assertRaises(bg.StepFailed):
+                    steps['certify:events/strict-scenes.txt'].run(ctx, self.root / 'stage')
+            finally:
+                bg.step_key = saved
+            cmd, = calls
+            self.assertEqual(cmd[cmd.index('--zones') + 1] if '--zones' in cmd else None, zones)
+            self.assertEqual(cmd[-2:], [str(ctx.out / 'events'), str(ctx.out)])
+
+    def test_preflight_sizes_the_disk_warning_by_set(self):
+        self.assertEqual(bg.DISK_GB, {'full': 45, 'starter': 15})
+        self.assertEqual(set(bg.DISK_GB), set(bg.SETS))
+
+    def test_an_unknown_set_is_refused(self):
+        with self.assertRaises(SystemExit):
+            bg.load_recipe('tiny')
+
+
+class Pending(unittest.TestCase):
+    """Engine PENDING lines (areas a build has not built yet) are counted and
+    reported, never a failure."""
+
+    def test_counts_and_reference_comparison(self):
+        text = 'PASS a 1\nPENDING area "Valkurm Dunes" 3\nGAP g\nPENDINGx\nINFO PASS\n'
+        self.assertEqual(bg.verdict_counts(text), {'PASS': 1, 'GAP': 1, 'PENDING': 2, 'FAIL': 0})
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ref = Path(tmp.name) / 'catalog.out'
+        ref.write_text('PASS a 1\nPASS area "Valkurm Dunes" 9\nPASS area "Jugner Forest" 2\n')
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            # A reference PASS whose subject is pending here is not lost.
+            self.assertTrue(bg.compare_check(ref, 'PASS a 1\nPENDING area "Valkurm Dunes" 3\n'
+                                                  'PENDING area "Jugner Forest" 1\n'))
+            self.assertFalse(bg.compare_check(ref, 'PASS a 1\nPENDING area "Valkurm Dunes" 3\n'))
+            self.assertFalse(bg.compare_check(ref, 'PASS a 1\nPENDING area "Valkurm Dunes" 3\n'
+                                                   'PENDING area "Jugner Forest" 1\nFAIL x\n'))
+        self.assertIn('2 pending (not built yet)', said.getvalue())
+
+    @unittest.skipIf(os.name == 'nt', 'the fake play.sh needs a POSIX shell')
+    def test_run_checks_passes_with_pending_lines(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(Path(tmp.name) / 'pkg')))
+        ctx.state.mkdir(parents=True)
+        play = ctx.out / 'play.sh'
+        for lines, ok in (('PASS one\\nPENDING area 103\\nPENDING area 104', True),
+                          ('PASS one\\nPENDING area 103\\nFAIL two', False)):
+            play.write_text(f'#!/bin/sh\nprintf "{lines}\\n"\n')
+            play.chmod(0o755)
+            bg.PROGRESS = True
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    self.assertIs(bg.run_checks(ctx, None, checks=('catalog',)), ok)
+            finally:
+                bg.PROGRESS = False
+            self.assertIn('2 pending' if ok else '1 pending', said.getvalue())
+            event = [json.loads(l[len('@progress '):]) for l in said.getvalue().splitlines()
+                     if l.startswith('@progress ') and '"checked"' in l][0]
+            self.assertEqual(event['pending'], 2 if ok else 1)
 
 
 _cert_spec = importlib.util.spec_from_file_location(
@@ -805,6 +1105,42 @@ else:
         self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(encoding='utf-8'), '4/300\n12/5\n100/3\n100/20\n')
         self.assertEqual(len((root / 'out' / 'timings.tsv').read_text(encoding='utf-8').splitlines()), 5)
         self.assertFalse((root / 'out' / 'runs' / '12-5-saves').exists())
+
+    def test_zones_select_candidates(self):
+        lines = ['# zone\tevent', '230\t503\tsandoria\t-', '100\t3\tsandoria\t-', '',
+                 '235\t0\tbastok\t-', '2300\t1\tsandoria\t-']
+        self.assertEqual(len(cs.select(lines)), 4)
+        self.assertEqual(cs.select(lines, '230,235,241'), ['230\t503\tsandoria\t-', '235\t0\tbastok\t-'])
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            cs.parse(['--zones', '230,x', 'a', 'b'])
+
+    @unittest.skipIf(os.name == 'nt', 'the fake viewer is a script, which Windows cannot run as a program')
+    def test_zones_certify_only_their_scenes(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for d in ('bake', 'pkg', 'data'):
+            (root / d).mkdir()
+        (root / 'data' / 'FTABLE.DAT').write_bytes(b'')
+        viewer = root / 'viewer'
+        viewer.write_text(f"""#!{sys.executable}
+import os, sys
+a = sys.argv[1:]
+out = a[a.index('--check-event') + 1]
+os.mkdir(out)
+open(os.path.join(out, 'report.txt'), 'w').write('PASS scene\\n')
+""")
+        viewer.chmod(0o755)
+        (root / 'bake' / 'runs.tsv').write_text('230\t503\tsandoria\t-\n100\t3\tsandoria\t-\n'
+                                                '241\t367\twindurst\t-\n')
+        with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
+            cs.main(['-P', '1', '--data-dir', str(root / 'data'), '--viewer', str(viewer),
+                     '--zones', '230,235,241', '--out', str(root / 'out'),
+                     str(root / 'bake'), str(root / 'pkg')])
+        self.assertEqual(said.getvalue(), 'certified 2 of 2\n')
+        self.assertEqual((root / 'out' / 'strict-scenes.txt').read_text(), '230/503\n241/367\n')
+        self.assertEqual(len((root / 'out' / 'results.tsv').read_text().splitlines()), 2)
+        self.assertFalse((root / 'out' / 'runs' / '100-3').exists())
 
     @unittest.skipIf(os.name == 'nt', 'the fake viewer is a script, which Windows cannot run as a program')
     def test_resume_takes_kept_verdicts_and_runs_the_rest(self):

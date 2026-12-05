@@ -143,6 +143,35 @@ verdicts kept for other inputs are deleted, and the folder is removed when
 the step finishes. A later change to a step that certification depends on
 makes it pending again, and the stand-in replaces the old list.
 
+`--set starter` (**experimental**; the default is `--set full`) builds a
+smaller game first: only the areas `scripts/game-recipe/starter.areas`
+names (the three nations' start towns and their cities, the areas of San
+d'Oria's rank 1 missions and the Rescue Drill, Gustaberg, Sarutabaruta and
+the dungeons beside them, and the three title-screen bundles that no listed
+area holds). Every global step (rigs, effects, interface, fonts, music,
+avatars, Mog House, event stages, the events cache) is built as in the full
+set. `world.areas` holds only the listed rows, and `world.pending` lists the
+others (`FFXI_AREAS_PENDING_V1`, then one `name<TAB>area ordinal` row each).
+Scene certification plays only the start towns' scenes (`certify-scenes.py
+--zones 230,235,241`); the others play on the non-strict path. It writes
+about 15 GB instead of 45. `build.json` records `"set"` and
+`"areas": {"built": N, "pending": M}`.
+
+The engine does not read `world.pending` yet: it cannot refuse travel to a
+pending area, and the package checks are not aware of pending areas, so the
+checks of a starter build fail. Do not use it for a build you play; the
+launcher does not offer it.
+
+A later `--set full` over the same folder keeps every step the two sets
+share (each area's bundle and rows, the rigs and every global step have the
+same key in both sets, so their files are the same), replaces the catalog
+once every area is built and removes `world.pending`. Until the full game is
+playable, `build.json` stays the starter's. `--certify` refuses a build of
+the other set. A check line that starts with `PENDING` (a part of the world
+the build does not hold yet) is counted and reported, not a failure; with
+`--reference`, a reference `PASS` line whose text matches a `PENDING` line
+here is not counted as lost.
+
 Before baking, the builder runs `check_install` (a `world-core` example),
 which reads the install's structure only (`formats::client_profile`): the
 base and the eight expansion file-table pairs (`ROM2` to `ROM9`), each with

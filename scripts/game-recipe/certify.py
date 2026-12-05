@@ -10,6 +10,9 @@
 # unfinished run are kept in DIR/.build/intermediate/certify-partial/<key>/,
 # so a stopped run resumes with the same inputs and is discarded with others.
 # Loaded by scripts/build-game.py.
+#
+# In the starter set (EXPERIMENTAL) only the start towns' scenes are
+# certified (--zones); the rest play on the non-strict path.
 
 NAME = 'certify:events/strict-scenes.txt'
 UI_FX = ['actions.effects', 'action.motions', 'monster.skill.motions', 'combat.effects',
@@ -20,6 +23,12 @@ DEPS = (['engine', 'world:catalog', 'frontend:ui/zone.lines', 'effects:ui/world.
          'events:events/event.subareas', 'events:events/event.stages', 'events:events/field.doors',
          'actors:npc-models/', 'actors:mog/', 'actors:avatars/', 'actors:avatars/face.clips']
         + [f'effects:ui/{f}' for f in UI_FX])
+
+
+# The start towns of the three campaigns (world_core::campaign::STARTS):
+# Southern San d'Oria, Bastok Markets, Windurst Woods.
+START_ZONES = '230,235,241'
+ZONES = START_ZONES if SET == 'starter' else ''
 
 
 def certify(ctx, stage):
@@ -53,10 +62,12 @@ def certify(ctx, stage):
         sys.executable, ROOT / 'scripts/certify-scenes.py', '-P', jobs, '--data-dir', ctx.data,
         '--viewer', pkg / ENGINE, '--avatars', pkg / 'avatars/avatars.registry',
         '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
-        '--runs', runs, '--out', out, '--resume', keep, pkg / 'events', pkg],
+        '--runs', runs, '--out', out, '--resume', keep]
+        + (['--zones', ZONES] if ZONES else []) + [pkg / 'events', pkg],
         env=ctx.env(PROBE_EXTRA=probe))
     results = out / 'results.tsv'
-    candidates = [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')]
+    candidates = [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')
+                  and (not ZONES or l.split('\t')[0] in ZONES.split(','))]
     if not results.is_file() or len(results.read_text(encoding='utf-8').splitlines()) != len(candidates):
         raise StepFailed(f'certification did not report every one of the {len(candidates)} scenes')
     if not (out / 'strict-scenes.txt').read_text(encoding='utf-8').strip():
@@ -85,5 +96,5 @@ def pending(ctx):
 
 # About 1.1 GB per engine run, CERTIFY_P (default 8) at a time.
 step(NAME, 'certify', ['events/strict-scenes.txt'], certify, deps=DEPS,
-     inputs=['scripts/certify-scenes.py'], memory_gb=10,
+     inputs=['scripts/certify-scenes.py'], memory_gb=10, params=f'zones {ZONES}' if ZONES else None,
      intermediates=['events/certification.tsv'], pending=pending)

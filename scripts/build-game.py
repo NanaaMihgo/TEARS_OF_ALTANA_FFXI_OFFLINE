@@ -49,6 +49,18 @@ Options:
                     pending for a later run (this command again without the
                     option, or --certify)
   --certify         run only the pending certification of a playable build
+  --set full|starter
+                    the areas to build (default full: the whole world).
+                    starter is EXPERIMENTAL: only the areas of
+                    scripts/game-recipe/starter.areas (the three nations'
+                    start towns, their first missions' areas and the title
+                    screen's bundles), about 15 GB; the rest are listed in
+                    DIR/world.pending and only the start towns' scenes are
+                    certified. The engine does not read world.pending yet,
+                    so the package checks of a starter build fail. A later
+                    --set full over the same DIR keeps every step the two
+                    sets share, and the starter game stays playable until
+                    the full one is
   --check-only      skip baking; run the package checks on DIR
   --reference DIR   compare the checks and every file with another package
                     (DIR/manifest.json's sha256 when it has one); writes
@@ -120,11 +132,12 @@ class Step:
     cannot give, with a compat row saying so); the rest must be written.
     `pending` (steps of a DEFERRED group only) is called with a Context when
     the game is playable and the step is not done yet; it writes the stand-in
-    the game runs with meanwhile.
+    the game runs with meanwhile. `after` names steps it waits for when they
+    are part of the run, without depending on them (not part of its key).
     """
 
     def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
-                 intermediates=(), params=None, optional=(), pending=None):
+                 intermediates=(), params=None, optional=(), pending=None, after=()):
         self.name, self.group = name, group
         self.params = params            # recipe text that defines the step (part of its key)
         self.outputs = list(outputs)
@@ -136,6 +149,7 @@ class Step:
         self.tools = list(tools)        # tool names (examples or 'viewer')
         self.memory_gb = memory_gb
         self.pending = pending
+        self.after = list(after)        # steps it runs after when they are selected (order only, not its key)
 
 
 class Context:
@@ -245,22 +259,11 @@ def copy_rules(ctx, stage):
             raise StepFailed(f'rules.tsv: unknown source {source!r} for {name}')
 
 
-step('rules', 'core',
-     [l.split('\t')[0] for l in recipe_lines('rules.tsv')],
-     copy_rules,
-     inputs=['scripts/game-recipe/rules.tsv', 'crates/world-core/content/campaign',
-             'crates/world-core/src/nation_mission/finale'],
-     tools=['pack_marker'])
-
-
 ENGINE = f'engine{EXE}'   # the package's engine executable (engine.exe on Windows)
 
 
 def copy_engine(ctx, stage):
     shutil.copy2(ctx.tool('viewer'), stage / ENGINE)
-
-
-step('engine', 'core', [ENGINE], copy_engine, tools=['viewer'])
 
 
 # The launch description: scripts/game-recipe/launch.json is the one source
@@ -343,21 +346,43 @@ def write_launcher(ctx, stage):
     (stage / 'play.sh').chmod(0o755)
 
 
-step('launcher', 'core', ['play.sh', 'launch.json'], write_launcher,
-     inputs=['scripts/game-recipe/launch.json'], params=f'launch-format-{LAUNCH_FORMAT}:play.sh-v2')
+# The sets of areas a build can hold. `full` is the whole catalog. `starter`
+# (EXPERIMENTAL) is the areas scripts/game-recipe/starter.areas names: the
+# world group writes the others to world.pending and bakes none of their
+# rows or bundles. Every other step is the same in both sets, with the same
+# key, so a later --set full over a starter build keeps them.
+SETS = ('full', 'starter')
+SET = None   # the set load_recipe last loaded
 
 
-# Groups whose recipes live in their own files (scripts/game-recipe/*.py),
-# each defining steps with the helpers above.
-for module in sorted(RECIPE.glob('*.py')):
-    code = compile(module.read_text(encoding='utf-8'), str(module), 'exec')
-    exec(code, {'step': step, 'STEPS': STEPS, 'Step': Step, 'StepFailed': StepFailed,
-                'recipe_lines': recipe_lines, 'ROOT': ROOT, 'RECIPE': RECIPE,
-                'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
-                'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE,
-                'compat_row': lambda *a: compat_row(*a),   # defined below
-                'step_key': lambda *a: step_key(*a),
-                '__name__': f'game_recipe.{module.stem}'})
+def load_recipe(set_='full'):
+    """Fill STEPS with the recipe of one set: the core steps here, then the
+    groups whose recipes live in their own files (scripts/game-recipe/*.py),
+    each defining steps with the helpers above and reading SET."""
+    global SET
+    if set_ not in SETS:
+        raise SystemExit(f'unknown set {set_!r}; the sets are {", ".join(SETS)}')
+    STEPS.clear()
+    SET = set_
+    step('rules', 'core',
+         [l.split('\t')[0] for l in recipe_lines('rules.tsv')],
+         copy_rules,
+         inputs=['scripts/game-recipe/rules.tsv', 'crates/world-core/content/campaign',
+                 'crates/world-core/src/nation_mission/finale'],
+         tools=['pack_marker'])
+    step('engine', 'core', [ENGINE], copy_engine, tools=['viewer'])
+    step('launcher', 'core', ['play.sh', 'launch.json'], write_launcher,
+         inputs=['scripts/game-recipe/launch.json'], params=f'launch-format-{LAUNCH_FORMAT}:play.sh-v2')
+    for module in sorted(RECIPE.glob('*.py')):
+        code = compile(module.read_text(encoding='utf-8'), str(module), 'exec')
+        exec(code, {'step': step, 'STEPS': STEPS, 'Step': Step, 'StepFailed': StepFailed,
+                    'recipe_lines': recipe_lines, 'ROOT': ROOT, 'RECIPE': RECIPE,
+                    'shutil': shutil, 'Path': Path, 'os': os, 'json': json, 'sha256': sha256,
+                    'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE, 'SET': SET,
+                    'compat_row': lambda *a: compat_row(*a),   # defined below
+                    'step_key': lambda *a: step_key(*a),
+                    '__name__': f'game_recipe.{module.stem}'})
+    return STEPS
 
 
 # --------------------------------------------------------------------------
@@ -618,9 +643,9 @@ def run_all(ctx, steps, jobs, force):
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         while pending or running:
             ready = [s for s in pending.values()
-                     if all(d in done or d not in steps for d in s.deps)
-                     and not any(d in failed for d in s.deps)]
-            blocked = [s for s in pending.values() if any(d in failed for d in s.deps)]
+                     if all(d in done or d not in steps for d in s.deps + s.after)
+                     and not any(d in failed for d in s.deps + s.after)]
+            blocked = [s for s in pending.values() if any(d in failed for d in s.deps + s.after)]
             for s in blocked:
                 failed[s.name] = 'skipped: a step it needs failed'
                 progress('failed', step=s.name, error=failed[s.name])
@@ -681,10 +706,11 @@ def run_checks(ctx, reference, reference_checks=None, checks=CHECKS):
             rc = subprocess.run([play, f'--check-{check}'], env=env, stdout=f,
                                 stderr=subprocess.STDOUT).returncode
         text = out.read_text(encoding='utf-8')
-        counts = {w: sum(1 for l in text.splitlines() if l.startswith(w)) for w in ('PASS', 'GAP', 'FAIL')}
-        print(f'         exit {rc}: {counts["PASS"]} pass, {counts["GAP"]} gap, {counts["FAIL"]} fail', flush=True)
+        counts = verdict_counts(text)
+        print(f'         exit {rc}: {counts["PASS"]} pass, {counts["GAP"]} gap, '
+              f'{counts["PENDING"]} pending, {counts["FAIL"]} fail', flush=True)
         progress('checked', check=check, exit=rc, passed=counts['PASS'], gaps=counts['GAP'],
-                 failures=counts['FAIL'], report=str(out))
+                 pending=counts['PENDING'], failures=counts['FAIL'], report=str(out))
         ok &= rc == 0 and counts['FAIL'] == 0
         if reference_checks:
             ok &= compare_check(Path(reference_checks) / f'{check}.out', text)
@@ -693,8 +719,29 @@ def run_checks(ctx, reference, reference_checks=None, checks=CHECKS):
     return ok
 
 
+# A check's verdict lines. PENDING: a part of the world this build has not
+# built yet (a starter build's pending areas); reported, not a failure.
+VERDICTS = ('PASS', 'GAP', 'PENDING', 'FAIL')
+
+
+def _verdict(line):
+    """The verdict a line starts with, or None."""
+    return next((w for w in VERDICTS if line.startswith(w)), None)
+
+
+def verdict_counts(text):
+    """{verdict: number of lines} of a check's output."""
+    lines = text.splitlines()
+    return {w: sum(1 for l in lines if _verdict(l) == w) for w in VERDICTS}
+
+
 def _verdicts(text):
-    return [l for l in text.splitlines() if l.startswith(('PASS', 'GAP', 'FAIL'))]
+    return [l for l in text.splitlines() if _verdict(l)]
+
+
+def _subject(line):
+    """A verdict line without its verdict, its numbers blanked."""
+    return _shape(line[len(_verdict(line)):])
 
 
 def _shape(line):
@@ -704,18 +751,24 @@ def _shape(line):
 
 def compare_check(ref, text):
     """The verdict lines against the reference's. Fails when a reference PASS
-    line has no PASS line of the same shape here (its numbers may differ), or
-    when this run has a FAIL line; lines whose numbers changed are listed."""
+    line has no PASS or PENDING line of the same shape here (its numbers may
+    differ), or when this run has a FAIL line; lines whose numbers changed
+    are listed. A PENDING line (a part not built yet) is no failure."""
     if not ref.exists():
         print(f'         (no {ref.name} in the reference)')
         return True
     ours, theirs = _verdicts(text), _verdicts(ref.read_text(encoding='utf-8'))
-    our_set, our_pass = set(ours), {_shape(l) for l in ours if l.startswith('PASS')}
-    lost = [l for l in theirs if l.startswith('PASS') and _shape(l) not in our_pass]
+    our_set = set(ours)
+    # A reference PASS whose subject is pending here is not lost (same shape
+    # after the verdict word).
+    our_pass = {_subject(l) for l in ours if _verdict(l) in ('PASS', 'PENDING')}
+    lost = [l for l in theirs if _verdict(l) == 'PASS' and _subject(l) not in our_pass]
     changed = [l for l in theirs if l not in our_set and l not in lost]
     new = [l for l in ours if l not in set(theirs)]
+    pending = sum(1 for l in ours if _verdict(l) == 'PENDING')
     print(f'         vs reference: {len(theirs)} lines there, {len(ours)} here; '
-          f'{len(lost)} PASS lost, {len(changed)} changed, {len(new)} new or changed here')
+          f'{len(lost)} PASS lost, {len(changed)} changed, {len(new)} new or changed here'
+          + (f'; {pending} pending (not built yet)' if pending else ''))
     for line in lost[:40]:
         print(f'         lost: {line[:200]}')
     if len(lost) > 40:
@@ -784,8 +837,15 @@ def preflight(ctx, steps):
         raise SystemExit('cannot build:\n  ' + '\n  '.join(problems))
     there = next(p for p in (ctx.out, *ctx.out.parents) if p.exists())
     free = shutil.disk_usage(there).free / 1e9
-    if free < 45 and not (ctx.state / f'{slug("engine")}.json').exists():
-        print(f'warning: only {free:.0f} GB free for {ctx.out}; a full build needs about 45 GB', flush=True)
+    need = DISK_GB[SET]
+    if free < need and not (ctx.state / f'{slug("engine")}.json').exists():
+        print(f'warning: only {free:.0f} GB free for {ctx.out}; a {SET} build needs about {need} GB',
+              flush=True)
+
+
+# About how much a build of each set writes (measured: the zone bundles are
+# 35 of a full build's 45 GB; the starter set's are about 4).
+DISK_GB = {'full': 45, 'starter': 15}
 
 
 INSTALL_TABLES = ['FTABLE.DAT', 'VTABLE.DAT'] + [
@@ -878,6 +938,14 @@ def mark_certification(ctx):
     return pending
 
 
+def _rows(path, header):
+    """The rows of a package catalog file (0 when it is missing)."""
+    if not path.is_file():
+        return 0
+    lines = path.read_text(encoding='utf-8').splitlines()
+    return sum(1 for l in lines[1:] if l and not l.startswith('#')) if lines[:1] == [header] else 0
+
+
 def write_build_record(ctx, steps):
     git = lambda *words: subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True).stdout
     (ctx.state / 'build.json').write_text(json.dumps({
@@ -886,7 +954,21 @@ def write_build_record(ctx, steps):
         'source_clean': git('status', '--porcelain') == '',
         'steps': sorted(steps),
         'install': ctx.install,
+        'set': SET,
+        'areas': {'built': _rows(ctx.out / 'world.areas', 'FFXI_AREAS_V1'),
+                  'pending': _rows(ctx.out / 'world.pending', 'FFXI_AREAS_PENDING_V1')},
     }, indent=1) + '\n', **TEXT)
+
+
+def keeps_record(ctx):
+    """Whether a run keeps the build's record while it bakes: a full run over
+    a playable starter build (the starter game stays playable until the full
+    one is)."""
+    try:
+        build = json.loads((ctx.state / 'build.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+    return SET == 'full' and build.get('set') == 'starter' and build.get('playable') is True
 
 
 def report_compat(ctx):
@@ -920,9 +1002,12 @@ def build(ctx, steps, args):
     progress('plan', steps=list(game if defer else steps), out=str(ctx.out))
     if not certify:
         # A full run that stops part-way must not leave the earlier run's
-        # "finished" record behind (the launcher reads it).
-        if not only:
+        # "finished" record behind (the launcher reads it), except a starter
+        # build's, which stays playable while the full set is baked over it.
+        if not only and not keeps_record(ctx):
             (ctx.state / 'build.json').unlink(missing_ok=True)
+        elif not only:
+            print('the starter build stays playable until the full set is built', flush=True)
         failed = run_all(ctx, game, jobs, force) if game else {}
         soft = report_compat(ctx)
         if soft and ctx.strict and not failed:
@@ -961,6 +1046,9 @@ def build(ctx, steps, args):
         if not (ctx.state / 'build.json').is_file():
             raise SystemExit(f'cannot certify: {ctx.out} is not a playable build (no .build/build.json); '
                              'build it first')
+        built = json.loads((ctx.state / 'build.json').read_text(encoding='utf-8')).get('set', 'full')
+        if built != SET:
+            raise SystemExit(f'cannot certify: {ctx.out} is a {built} build; run --certify with --set {built}')
         pending = certification_pending(ctx)
     failed = run_all(ctx, later, jobs, force)
     report_compat(ctx)
@@ -997,12 +1085,17 @@ def main():
     p.add_argument('--reference-checks')
     p.add_argument('--progress-json', action='store_true')
     p.add_argument('--strict', action='store_true')
+    p.add_argument('--set', default='full', choices=SETS,
+                   help='the areas to build (default full). starter is EXPERIMENTAL: the start '
+                   'towns and their first areas only; the engine cannot check or play it fully '
+                   'yet (see the top of this script)')
     phase = p.add_mutually_exclusive_group()
     phase.add_argument('--defer-certify', action='store_true')
     phase.add_argument('--certify', action='store_true')
     args = p.parse_args()
     global PROGRESS
     PROGRESS = args.progress_json
+    load_recipe(args.set)
 
     if args.list:
         for s in STEPS.values():

@@ -219,6 +219,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
 ## Known gaps
 
+- **Smaller first build (in progress).** `build-game.py --set starter`
+  builds only the start towns and the areas around them, about 15 GB, and
+  lists the other areas in `world.pending` ([TOOLS.md](TOOLS.md)). It is
+  experimental: the engine does not read `world.pending` yet, so it cannot
+  refuse travel to an area that is not built, and the package checks of
+  such a build fail. The launcher does not use it. The builder side is
+  tested without game data; no starter build has been made yet.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or

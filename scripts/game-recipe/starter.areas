@@ -1,0 +1,60 @@
+# The starter set (scripts/build-game.py --set starter, EXPERIMENTAL): the
+# areas a first, smaller build bakes so a new character of any nation can
+# play its first missions; the rest of the world is built later (--set full
+# over the same folder). Read by scripts/game-recipe/world.py.
+#
+# One name per line: an `.area` file of world/world.areas (its catalog row,
+# its row files and its zone bundle are built), or a `.bin` zone bundle built
+# without a catalog row. Every other row is written to world.pending. The
+# global steps (rigs, effects, interface, fonts, music, avatars, Mog House,
+# event stages, the events cache) are built in both sets.
+
+# San d'Oria: the start town (230) and its city, Ronfaure and the areas of
+# rank 1 (Smash the Orcish Scouts: West Ronfaure; Bat Hunt: King Ranperre's
+# Tomb; Save the Children: Ghelsba Outpost), with Fort Ghelsba and Horlais
+# Peak beyond it and La Theine Plateau, where rank 2 begins.
+southern-san-doria.area
+northern-san-doria.area
+port-san-doria.area
+chateau-doraguille.area
+west-ronfaure.area
+east-ronfaure.area
+king-ranperres-tomb.area
+ghelsba-outpost.area
+fort-ghelsba.area
+horlais-peak.area
+la-theine-plateau.area
+# The Rescue Drill (San d'Oria rank 2, the first mission after Save the
+# Children) sends the player from La Theine into Ordelle's Caves to Ruillont.
+ordelles-caves.area
+
+# Bastok: the start town (235), its city (the authored rank chain stays
+# inside it), Gustaberg and the dungeons beside it.
+bastok-markets.area
+bastok-mines.area
+port-bastok.area
+metalworks.area
+north-gustaberg.area
+south-gustaberg.area
+zeruhn-mines.area
+palborough-mines.area
+dangruf-wadi.area
+
+# Windurst: the start town (241), its city (the authored rank chain stays
+# inside it), Sarutabaruta, the Horutoto Ruins and Giddeus.
+windurst-woods.area
+windurst-waters.area
+windurst-walls.area
+port-windurst.area
+heavens-tower.area
+west-sarutabaruta.area
+east-sarutabaruta.area
+inner-horutoto-ruins.area
+outer-horutoto-ruins.area
+giddeus.area
+
+# The title screen (ui/title.scenery) flies over six bundles; three are
+# above, these three are built for it alone, without their areas.
+rulude-raw.bin
+whitegate.bin
+romaeve.bin
