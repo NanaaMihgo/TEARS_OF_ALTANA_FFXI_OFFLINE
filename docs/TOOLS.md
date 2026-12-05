@@ -40,6 +40,18 @@ else from its base model's. The world rig recipe
 (`scripts/game-recipe/world-rigs.tsv`, `bake_rigs`) takes the same
 `assembled-*` exports, with the look's own file as the source.
 
+A world rig is named by its key, `<source>@<export>` (the export column as
+written, fit included, e.g. `ROM/5/27.DAT@owned`), in
+`world-creatures.tsv` and the presentation plans; an event rig by
+`events/creatures/<file>`. The fingerprint a row records is the reference
+install's. `bake_rigs bake` writes each rig as `models/<fingerprint>.creature`
+under the fingerprint your install gives, and `rigs.keys` in the package
+(`FFXI_RIG_KEYS_V1`, then `key, recorded, actual, path` per baked rig);
+the area registries and `world_plan bake` resolve keys through it. A
+registry row for a rig whose fingerprint differs adds the recorded one as a
+third column, by which the game's tables (and the battle effects'
+model lookup) still find it.
+
 When no plain hostile export fits, the probe tries the engine-authored
 fits (`asset_cache::creature::Fit`), written after the export's name in
 both tables and taken by `owned`, `owned-stationary` and
@@ -87,6 +99,14 @@ into DIR, a new folder (an existing one is refused):
   `proposed/<file>.changes`: each committed line holding an old value,
   with the line it would become. Nothing is applied; a rig's file name, a
   table's sort order and an identity's save upgrade path need review.
+
+The rigs the build bakes by key (`rig`, keyed `<source>@<export>`;
+`event-rig`, keyed `events/creatures/<file>`; and `registry`) report
+`degraded` instead of `differ` when the install gives another fingerprint
+(the build still bakes and registers that rig) and `missing` when it gives
+none (not baked; its actors are left out); `summary.txt` counts both. A
+`model` row of `monster_models.tsv` that differs stays `differ`, since the
+bakers that take a model from that table still check its identity.
 
 It never edits the tree and never reads a save. `--tree` names the
 repository whose tables it reads (default: the one it was built from). On
@@ -253,10 +273,18 @@ row is also printed:
   the engine's. Its areas then bake only if their own checks pass (an area
   whose scene differs is refused when it bakes, which still fails that
   area's step).
-- `rig`: a creature rig that no longer converts, or converts to another
-  fingerprint, is skipped (`off`); `bake_rigs` fails only when no rig bakes.
-  `registry`: the builder drops a skipped rig from the area registries (an
-  area whose every registered rig was skipped fails its step).
+- `rig` (keyed by the rig's key, `<source>@<export>`, see below),
+  `event-rig` (keyed by its `event-creatures.tsv` key) and `model` (an NPC
+  or Trust shelf model, keyed by its table name): a rig that converts
+  to another fingerprint than the recorded one (a patched model file) is
+  still baked, from your install, and used (`degraded`, "model file
+  changed; rig rebuilt from your install"); a hand-fitted world rig whose
+  fit no longer converts takes the plain export instead (said in the
+  detail). A world rig that does not convert at all is skipped (`off`);
+  `bake_rigs` fails only when no rig bakes. `registry`: the builder drops a
+  skipped rig from the area registries (an area whose every registered rig
+  was skipped fails its step). `--strict` fails on any `degraded` row, so
+  the reference install must give every recorded fingerprint.
 - `actor-id`: an actor whose id is not one named row of the install's
   entity-name table but whose LandSandBoat name (`lsb_npcs`) is exactly one
   row's is found again there (`resolved`, the install's id and row in the

@@ -1,8 +1,12 @@
 //! re756: bake the town NPC model shelf (`asset_cache::npc_models`).
 //!
 //! `npc_models bake <owned-root> <NEW dir>` converts every row of the NPC
-//! model table from the owned install (each checked against its authored
-//! fingerprint), writes one `<fingerprint>.creature` per distinct rig and
+//! model table from the owned install, writes one `<fingerprint>.creature`
+//! per distinct rig (the fingerprint the install gives: a row whose model
+//! file a patch changed converts to another than the one it records, which
+//! is still written, with a `compat` row `model <name> degraded` on stderr
+//! and the recorded fingerprint as the manifest row's third column, by
+//! which the shelf still finds it) and
 //! the manifest `npc.models` (`FFXI_CREATURES_V1`, read lazily by
 //! `creature_registry::Shelf`), and reads the shelf back. The viewer draws
 //! a town NPC whose LandSandBoat look is such a model with its rig
@@ -29,13 +33,31 @@ fn main() -> Result<(), String> {
         if !seen.insert(row.identity) {
             continue;
         }
-        let rig = row.load(Path::new(owned), Path::new("."))?;
-        let file = format!("{:016x}.creature", row.identity);
+        let rig = row.load_any(Path::new(owned), Path::new("."))?;
+        let actual = rig.identity()?;
+        let file = format!("{actual:016x}.creature");
         rig.write(&out.join(&file))?;
         bytes += std::fs::metadata(out.join(&file))
             .map_err(|e| e.to_string())?
             .len();
-        manifest += &format!("{:016x}\t{file}\n", row.identity);
+        if actual == row.identity {
+            manifest += &format!("{actual:016x}\t{file}\n");
+        } else {
+            manifest += &format!("{actual:016x}\t{file}\t{:016x}\n", row.identity);
+            eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "model",
+                    &row.name,
+                    formats::client_profile::CompatStatus::Degraded,
+                    &format!(
+                        "model file changed; rig rebuilt from your install: recorded {:016x}, \
+                         this install gives {actual:016x}",
+                        row.identity
+                    ),
+                )
+            );
+        }
         println!(
             "RIG\t{}\t{}\t{:?}\t{file}",
             row.model.unwrap_or(0),

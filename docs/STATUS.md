@@ -202,8 +202,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   minimum client (all eight expansion folders, file tables of at least
   102,961 slots, an area-name table of at least 298 rows) and stops only an
   older one. A later client's appended slots and area rows are accepted; a
-  rig that no longer converts is left out; an actor whose id the install
-  numbers differently is found again by its LandSandBoat name (listed in
+  creature rig whose model file a patch changed is rebuilt from that file
+  and still used (committed tables name rigs by key, the owned file and
+  export rule, and the build resolves each key to the fingerprint the
+  install gives); a rig that no longer converts at all is left out; an
+  actor whose id the install numbers differently is found again by its LandSandBoat name (listed in
   `.build/resolved-ids.tsv`) and one that cannot be found is left out; a
   changed zone file is reported, all in `.build/compat.tsv`
   ([TOOLS.md](TOOLS.md)). The areas world-core's rules bind to a name-table
@@ -215,7 +218,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   near the line is not shown (a `message ... off` compat line on the
   viewer's stderr). Only one client version (the one the engine was made
   against) has been built from; the tolerance for later ones is tested with
-  synthetic tables.
+  synthetic tables, and the rig rebuild with recipe rows whose recorded
+  fingerprint was changed. The town NPC and Trust model shelves rebuild a
+  changed model the same way, and engine code and campaign plans that name
+  a rig by its recorded fingerprint find a rebuilt one through the
+  registries' third column. The per-feature bakers that take a rig from
+  `monster_models.tsv` (`monster_models::Row::load`) still stop on a
+  changed model.
 - **Owned-data tests on another install.** The owned tests are split into
   contract tests, which run on any install at or above the minimum, and
   reference tests, which assert the reference install's exact values and
