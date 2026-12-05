@@ -822,6 +822,63 @@ class Phases(unittest.TestCase):
         self.assertFalse(self.build(defer_certify=True)[0])
         self.assertIsNone(seen[-1])
 
+    def test_hold_catalog_bakes_all_but_the_catalog_and_keeps_the_record(self):
+        saved_set = bg.SET
+        self.addCleanup(setattr, bg, 'SET', saved_set)
+        bg.STEPS.clear()
+        ran = []
+
+        def writer(name, rel, text):
+            def run(ctx, stage):
+                ran.append(name)
+                (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                (stage / rel).write_text(text)
+            return run
+
+        def define(set_):
+            bg.SET = set_
+            bg.STEPS.clear()
+            bg.step('world:row', 'world', ['row.area'], writer('world:row', 'row.area', 'row'))
+            bg.step('world:areas', 'world', ['world.areas'],
+                    writer('world:areas', 'world.areas', set_), after=['world:row'],
+                    params=set_)
+            bg.step('world:catalog', 'world', [], lambda ctx, stage: None,
+                    deps=['world:areas', 'world:row'])
+            bg.step('frontend:ui/zone.lines', 'frontend', ['ui/zone.lines'],
+                    writer('frontend:ui/zone.lines', 'ui/zone.lines', set_), deps=['world:catalog'])
+            bg.step('certify:list', 'certify', [self.LIST], lambda ctx, stage: None,
+                    deps=['world:catalog'])
+        define('starter')
+        self.assertFalse(self.build(defer_certify=True)[0])
+        starter = self.record()
+        self.assertEqual(starter['set'], 'starter')
+        # A held full run: the steps that write or read the catalog wait.
+        define('full')
+        bg.STEPS['world:row'].params = 'a new row'
+        ran.clear()
+        self.events.clear()
+        code, progress, said = self.build(defer_certify=True, hold_catalog=True)
+        self.assertFalse(code)
+        self.assertEqual(ran, ['world:row'])
+        self.assertEqual(self.events, [])   # no checks
+        self.assertEqual(self.record(), starter)
+        self.assertEqual(self.text('world.areas'), 'starter')
+        self.assertEqual(self.text('ui/zone.lines'), 'starter')
+        held = ['certify:list', 'frontend:ui/zone.lines', 'world:areas', 'world:catalog']
+        self.assertEqual(progress[0]['held'], held)
+        self.assertEqual(progress[0]['steps'], ['world:row'])
+        self.assertEqual(progress[-1], {'event': 'finished', 'ok': True, 'partial': True,
+                                        'held': held})
+        self.assertIn('without --hold-catalog', said)
+        # The same command without it puts the catalog in place.
+        ran.clear()
+        code, progress, _ = self.build(defer_certify=True)
+        self.assertFalse(code)
+        self.assertEqual(ran, ['world:areas', 'frontend:ui/zone.lines'])
+        self.assertEqual(self.text('world.areas'), 'full')
+        self.assertEqual((self.record()['set'], self.record()['playable']), ('full', True))
+        self.assertIn(('checks', bg.CHECKS), self.events)
+
     def test_the_real_recipe_defers_only_certification(self):
         later = [s for s in self.saved_steps().values() if s.group in bg.DEFERRED]
         self.assertEqual([s.name for s in later], ['certify:events/strict-scenes.txt'])
@@ -951,6 +1008,9 @@ class StarterSet(unittest.TestCase):
         shared = [n for n in starter if n not in differ]
         self.assertTrue({'world:rigs', 'world:ronfaure.bin', 'world:west-ronfaure.area',
                          'world:rulude-raw.bin', 'engine', 'events:events/events.cache'} <= set(shared))
+        # --hold-catalog holds exactly the steps whose files differ (world:bundles
+        # writes none): what a full run over a starter build would replace.
+        self.assertEqual(bg.held_steps(bg.load_recipe('full')), differ - {'world:bundles'})
 
     def test_full_over_starter_keeps_finished_steps_and_removes_world_pending(self):
         ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))

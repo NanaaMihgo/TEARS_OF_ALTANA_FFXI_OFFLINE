@@ -254,6 +254,19 @@ the build does not hold yet) is counted and reported, not a failure; with
 here is not counted as lost, nor is one that names a pending area (its
 `area="<Area>"`, its scene, or an actor of its zone).
 
+`--hold-catalog` bakes every step except `world:areas` and the steps that
+read the catalog (`world:catalog`, `frontend:ui/zone.lines`,
+`frontend:ui/title.scenery`, `events:events/scenes.providers` and
+certification), then stops without checks: `world.areas`, `world.pending`,
+those files and `build.json` stay as they were. The same command without the
+option then runs only the held steps, the checks, and marks the game
+playable. A running game reads `events/scenes.providers` again at each
+certified cutscene (and the other files at start), so a `--set full` run
+over a starter build that a game may be playing holds the catalog until the
+game has closed; the launcher does that. With `--progress-json` the `plan`
+and `finished` events name the held steps (`"held"`). It takes no
+`--certify`, `--only` or `--check-only`.
+
 Before baking, the builder runs `check_install` (a `world-core` example),
 which reads the install's structure only (`formats::client_profile`): the
 base and the eight expansion file-table pairs (`ROM2` to `ROM9`), each with

@@ -49,18 +49,27 @@ Options:
                     pending for a later run (this command again without the
                     option, or --certify)
   --certify         run only the pending certification of a playable build
+  --hold-catalog    bake every step but the catalog (world:areas) and the
+                    steps that read it, and stop: the catalog-wide files a
+                    running game reads (world.areas, world.pending,
+                    ui/zone.lines, ui/title.scenery, events/scenes.providers)
+                    and build.json stay as they are. The same command without
+                    the option then puts them in place, checks the game and
+                    marks it playable. The launcher uses it for a --set full
+                    run over a starter build while the starter game may run
   --set full|starter
                     the areas to build (default full: the whole world).
-                    starter is EXPERIMENTAL: only the areas of
+                    starter (experimental for direct use; the launcher's
+                    first build uses it) builds only the areas of
                     scripts/game-recipe/starter.areas (the three nations'
                     start towns, their first missions' areas and the title
                     screen's bundles), about 15 GB; the rest are listed in
-                    DIR/world.pending and only the start towns' scenes are
-                    certified. The engine does not read world.pending yet,
-                    so the package checks of a starter build fail. A later
-                    --set full over the same DIR keeps every step the two
-                    sets share, and the starter game stays playable until
-                    the full one is
+                    DIR/world.pending, which the engine reads (travel there
+                    is refused until they are built), and only the start
+                    towns' scenes are certified. No starter build has been
+                    made end to end yet. A later --set full over the same
+                    DIR keeps every step the two sets share, and the
+                    starter game stays playable until the full one is
   --check-only      skip baking; run the package checks on DIR
   --reference DIR   compare the checks and every file with another package
                     (DIR/manifest.json's sha256 when it has one); writes
@@ -75,7 +84,9 @@ Options:
   --progress-json   also print one machine-readable line per event, for the
                     launcher app: "@progress " and a JSON object with "event"
                     (plan, start, done, failed, check, checked, playable,
-                    finished) and its fields; the text lines are unchanged
+                    finished; with --hold-catalog, plan and finished also
+                    name the held steps) and its fields; the text lines are
+                    unchanged
 
 Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
 45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
@@ -1018,9 +1029,46 @@ def stop(failed, what):
     sys.exit(1)
 
 
+# The step that writes the catalog. With --hold-catalog it waits, and so does
+# every step that reads the catalog (they depend on it).
+CATALOG_STEP = 'world:areas'
+
+
+def held_steps(steps):
+    """The steps of `steps` --hold-catalog leaves for a later run: the catalog
+    step and every step that depends on it, directly or not."""
+    held = {CATALOG_STEP} & set(steps)
+    grew = True
+    while grew:
+        more = {n for n, s in steps.items() if n not in held and any(d in held for d in s.deps)}
+        held |= more
+        grew = bool(more)
+    return held
+
+
+def build_held(ctx, steps, args):
+    """--hold-catalog: every step but the held ones; build.json, the catalog
+    and the files made from it are left as they are."""
+    held = held_steps(steps)
+    bake = {n: s for n, s in steps.items() if n not in held and s.group not in DEFERRED}
+    jobs, force = max(1, args.jobs), [n for n in args.force.split(',') if n]
+    print(f'baking {len(bake)} steps into {ctx.out} ({jobs} at a time); the catalog and '
+          f'{len(held) - 1} steps that read it wait (--hold-catalog)...', flush=True)
+    progress('plan', steps=list(bake), out=str(ctx.out), held=sorted(held))
+    failed = run_all(ctx, bake, jobs, force)
+    report_compat(ctx)
+    if failed:
+        stop(failed, 'Fix the cause and run the same command again; finished steps are kept.')
+    print('done (catalog held): run the same command without --hold-catalog to put the '
+          'catalog in place, check the game and mark it playable', flush=True)
+    progress('finished', ok=True, partial=True, held=sorted(held))
+
+
 def build(ctx, steps, args):
     """The two phases over `steps` (after the preflight, the tools and the
     install check). Exits non-zero on a failure."""
+    if getattr(args, 'hold_catalog', False):
+        return build_held(ctx, steps, args)
     only, certify, defer = bool(args.only), args.certify, args.defer_certify
     game = {n: s for n, s in steps.items() if s.group not in DEFERRED}
     later = {n: s for n, s in steps.items() if s.group in DEFERRED}
@@ -1113,12 +1161,12 @@ def main():
     p.add_argument('--progress-json', action='store_true')
     p.add_argument('--strict', action='store_true')
     p.add_argument('--set', default='full', choices=SETS,
-                   help='the areas to build (default full). starter is EXPERIMENTAL: the start '
-                   'towns and their first areas only; the engine cannot check or play it fully '
-                   'yet (see the top of this script)')
+                   help='the areas to build (default full). starter (experimental): the start '
+                   'towns and their first areas only (see the top of this script)')
     phase = p.add_mutually_exclusive_group()
     phase.add_argument('--defer-certify', action='store_true')
     phase.add_argument('--certify', action='store_true')
+    p.add_argument('--hold-catalog', action='store_true')
     args = p.parse_args()
     global PROGRESS
     PROGRESS = args.progress_json
@@ -1130,6 +1178,9 @@ def main():
             print(f'{s.group:10} {s.name:32} {len(s.outputs):5} files  '
                   f'needs: {", ".join(s.deps) or "-"}{later}')
         return
+    if args.hold_catalog and (args.certify or args.only or args.check_only):
+        raise SystemExit('--hold-catalog bakes the game but its catalog; it takes no --certify, '
+                         '--only or --check-only')
     ctx = Context(args)
     if args.check_only:
         if not (ctx.out / 'play.sh').is_file() and not WINDOWS:
