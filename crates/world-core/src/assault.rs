@@ -259,6 +259,11 @@ pub enum Role {
     /// joins unseen at its former's place and stands only when its former
     /// becomes it; its defeat counts in its former's stead.
     Form,
+    /// One of a mission's look-alikes (Siegemaster Assassination's Old
+    /// Trolls): the one drawn per run is the target in disguise, whose
+    /// defeat meets the objective (the mission's progress is 1); the
+    /// others are guards.
+    Disguised,
 }
 
 impl Role {
@@ -1017,6 +1022,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                         "mimic" => Role::Mimic,
                         "pet" => Role::Pet,
                         "form" => Role::Form,
+                        "disguised" => Role::Disguised,
                         _ => return Err(format!("assault mob role: {line}")),
                     },
                 });
@@ -1376,6 +1382,20 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             .filter(|o| o.role.counts() && o.role != Role::Form)
             .count();
         check_fights(m)?;
+        // A disguise mission is met by the drawn look-alike's defeat: one
+        // in progress, no other target counts, and nothing else meets it.
+        let disguised = m.mobs.iter().filter(|o| o.role == Role::Disguised).count();
+        let disguise = disguised == 0
+            || (m.progress == 1
+                && targets == 0
+                && disguised >= 2
+                && m.helper.is_none()
+                && m.escort.is_none()
+                && m.hatches.is_empty()
+                && m.finds.is_empty()
+                && m.race.is_none()
+                && m.mobs.iter().all(|o| o.role != Role::Mimic));
+        let targets = targets + usize::from(disguised > 0);
         // A helper's mission is met by the hand-over: no target counts, and
         // its tool and item are temporary items its points work.
         let helper = m.helper.as_ref().is_none_or(|h| {
@@ -1449,6 +1469,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || !hatch
             || !find
             || !race
+            || !disguise
             || (m.helper.is_none() && !m.veins.is_empty())
             || (m.mobs.is_empty() && m.finds.is_empty())
             || m.mobs.len() > 64
@@ -2302,6 +2323,8 @@ impl Run {
                 m.veins.len()
             } else if !m.hatches.is_empty() {
                 m.hatches.len()
+            } else if m.mobs.iter().any(|o| o.role == Role::Disguised) {
+                m.mobs.iter().filter(|o| o.role == Role::Disguised).count()
             } else {
                 m.mobs.iter().filter(|o| o.role == Role::Mimic).count()
             }
@@ -2667,15 +2690,29 @@ impl Run {
     pub fn defeats(self) -> u32 {
         self.defeated.count_ones()
     }
-    /// The defeats that count toward the objective (targets).
+    /// The defeats that count toward the objective (targets, and a
+    /// disguise mission's drawn look-alike).
     pub fn progress(self) -> u32 {
         self.definition().map_or(0, |m| {
             m.mobs
                 .iter()
                 .enumerate()
-                .filter(|(i, o)| o.role.counts() && self.defeated & (1u64 << i) != 0)
+                .filter(|(i, o)| {
+                    (o.role.counts() || self.disguise() == Some(o.id))
+                        && self.defeated & (1u64 << i) != 0
+                })
                 .count() as u32
         })
+    }
+    /// A disguise mission's drawn look-alike (owned id): the target in
+    /// disguise.
+    pub fn disguise(self) -> Option<u32> {
+        self.definition()?
+            .mobs
+            .iter()
+            .filter(|o| o.role == Role::Disguised)
+            .nth(usize::from(self.vein))
+            .map(|o| o.id)
     }
     /// The seconds left.
     pub fn seconds(self) -> u32 {
@@ -2846,7 +2883,8 @@ mod tests {
         // missions whose start is chosen by the table's rule (after, so the
         // others keep their ways' indices), then Imperial Agent Rescue,
         // then the find missions Saving Private Ryaaf and Building Bridges,
-        // then the race Supplies Recovery.
+        // then the race Supplies Recovery, then the disguise mission
+        // Siegemaster Assassination.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -2855,7 +2893,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6
+                50, 11, 33, 35, 6, 25
             ]
         );
         let m = mission(1).unwrap();
@@ -2956,7 +2994,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 54);
+        assert_eq!(arrivals().count(), 56);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3002,7 +3040,8 @@ mod tests {
                 // four Wamoura, Sagelord Elimination's five lizards, Black
                 // Shuck's six Infernos, King Goldemar's five weapons; and
                 // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
-                // Supplies Recovery's ten Imps.
+                // Supplies Recovery's ten Imps; Siegemaster Assassination's
+                // eight Old Trolls.
                 + 4
                 + 5
                 + 6
@@ -3010,6 +3049,7 @@ mod tests {
                 + 14
                 + 23
                 + 10
+                + 8
         );
         assert_eq!(
             spawns()
@@ -3129,6 +3169,43 @@ mod tests {
         assert_eq!(run.open_chest(chests[2]), Some(true));
         assert!(run.done && run.closed(chests[2]) && !run.calls(chests[2]));
         assert_eq!(run.open_chest(chests[1]), None);
+    }
+
+    #[test]
+    fn a_disguise_mission_draws_its_target() {
+        let m = mission(25).unwrap();
+        let trolls: Vec<u32> = m
+            .mobs
+            .iter()
+            .filter(|o| o.role == Role::Disguised)
+            .map(|o| o.id)
+            .collect();
+        assert_eq!((trolls.len(), m.progress), (8, 1));
+        // The placement rule stood them apart, inside their region.
+        for (i, a) in m.mobs.iter().enumerate() {
+            assert!((-520. ..=-240.).contains(&a.at[0]) && (-30. ..=250.).contains(&a.at[2]));
+            for b in &m.mobs[i + 1..] {
+                assert!((a.at[0] - b.at[0]).hypot(a.at[2] - b.at[2]) >= PLACE_APART);
+            }
+        }
+        let mut drawn = Vec::new();
+        for seed in 0..200 {
+            drawn.push(Run::open_seeded(25, seed).disguise().unwrap());
+        }
+        drawn.sort_unstable();
+        drawn.dedup();
+        assert_eq!(drawn, trolls);
+        let mut run = Run::open(25);
+        run.vein = 5;
+        assert_eq!(run.disguise(), Some(trolls[5]));
+        // The look-alikes stand and count for nothing.
+        for t in trolls.iter().filter(|t| **t != trolls[5]) {
+            assert!(run.calls(*t));
+            assert_eq!(run.defeat(*t), Some(false));
+        }
+        assert_eq!(run.progress(), 0);
+        assert_eq!(run.defeat(trolls[5]), Some(true));
+        assert!(run.done && run.progress() == 1);
     }
 
     #[test]

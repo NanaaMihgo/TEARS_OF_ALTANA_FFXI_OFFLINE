@@ -1689,8 +1689,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     when the escort reaches its goal (below), or, for a mission of chests,
     when the chest drawn for the run is opened, or, for a mission of
     finds, when every captive or switch has been found, or, for a race,
-    when the character wins it. Twenty-seven are
-    carried: seven of Leujaoam's (at Leujaoam Sanctum), four of Lebros
+    when the character wins it, or, for a mission of look-alikes, when
+    the one drawn for the run falls. Twenty-eight are
+    carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
     Cavern's, five of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and seven of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2199,7 +2200,33 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
     only per job (the Mamool Ja Trainees and Warders) takes the TP moves
     of the first of them by name.
-  - **Not served, and why.** The other 23 missions: LandSandBoat scripts
+  - **Engine-placed layouts.** A mission whose monsters or objects no
+    source places (LandSandBoat's rows at 0,0,0, BG-Wiki's places only on
+    its map images) is laid out by a placement rule (ENGINE-AUTHORED,
+    `world_core::assault::spread`, the table's `place` rows): its rows
+    stand at places the area's own LandSandBoat rows hold (other
+    missions' monsters and finds, none within 20 m of the start) inside a
+    region the engine chose from the wiki's directions, the first nearest
+    the region's middle and each next the farthest from those taken.
+    Nothing is drawn or read from the install, so every install lays it
+    out alike; the layouts are the engine's, not retail's, and the owned
+    reach tests prove every place is reached from the start. Engine-placed:
+    Siegemaster Assassination.
+  - **A mission of look-alikes: Siegemaster Assassination** (Lebros
+    Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
+    LandSandBoat's spawn rows for the eight Old Trolls' levels and look):
+    Famad gives the orders, Waudeen the armband, the Halvung seal leads in.
+    The eight Old Trolls stand by the placement rule over the Troll
+    Fugitives' quarter of the cavern; one, drawn per run, is Borgerlur in
+    disguise, and his fall meets the objective (the others' count for
+    nothing). ENGINE-AUTHORED: the start by the unscripted missions' rule
+    (Troll Fugitives' entrance), the rune there and its line naming no
+    square (the wiki's G-7 is not used); the trolls' repops (every 3
+    minutes 45 seconds) are left out and the others stay once he falls;
+    no lockbox loot. The reach test walks from the start to every troll;
+    the authority tests play it through the commander to success and to
+    failure by the time limit. Not yet played in the viewer.
+  - **Not served, and why.** The other 22 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

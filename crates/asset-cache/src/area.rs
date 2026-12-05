@@ -2213,7 +2213,8 @@ mod town_vendor_owned_tests {
         // and three hatches, and Sagelord Molaal Ja's three posts and the
         // Black Baron's four; Saving Private Ryaaf's 23 and its three
         // captives, and Building Bridges' four switches; Supplies
-        // Recovery's ten Imps and its two Immortals.
+        // Recovery's ten Imps and its two Immortals; Siegemaster
+        // Assassination's eight Old Trolls (placed by the table's rule).
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2235,7 +2236,8 @@ mod town_vendor_owned_tests {
                     + 5
                     + 14
                     + 23
-                    + 10,
+                    + 10
+                    + 8,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
@@ -2353,7 +2355,7 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 11] = [10, 13, 18, 20, 30, 33, 34, 35, 36, 40, 50];
+    const CHOSEN_STARTS: [u8; 12] = [10, 13, 18, 20, 25, 30, 33, 34, 35, 36, 40, 50];
 
     /// The rule that chooses an unscripted mission's start on the owned
     /// collision of `zone` (under the scene's rule), checked against the
@@ -2407,11 +2409,12 @@ mod town_vendor_owned_tests {
             .iter()
             .filter(|m| m.zone == zone && CHOSEN_STARTS.contains(&m.id))
         {
-            // A find mission's targets are its finds.
+            // A find mission's targets are its finds, a disguise mission's
+            // its look-alikes.
             let targets: Vec<glam::Vec3> = m
                 .mobs
                 .iter()
-                .filter(|o| o.role.counts())
+                .filter(|o| o.role.counts() || o.role == asl::Role::Disguised)
                 .map(|o| o.at)
                 .chain(m.finds.iter().map(|f| f.at))
                 .map(|a| {
@@ -2793,7 +2796,7 @@ mod town_vendor_owned_tests {
     /// Each instance area's carried missions, in table order.
     const LEUJAOAM_CARRIED: [u8; 7] = [1, 4, 8, 10, 2, 9, 6];
     const TRAINING_GROUNDS_CARRIED: [u8; 5] = [12, 13, 18, 20, 11];
-    const LEBROS_CARRIED: [u8; 4] = [21, 23, 27, 30];
+    const LEBROS_CARRIED: [u8; 5] = [21, 23, 27, 30, 25];
     const PERIQIA_CARRIED: [u8; 7] = [32, 31, 34, 36, 40, 33, 35];
     const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
 

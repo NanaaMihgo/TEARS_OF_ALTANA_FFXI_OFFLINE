@@ -88,6 +88,9 @@
 #     (Supplies Recovery's ten Imps: places, levels, look; the Immortals
 #     Gasharyad and Salimuhl: places) and sql/npc_list.sql (Kuihlud's place
 #     and facing),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (Siegemaster Assassination's eight Old Trolls: levels and look; their
+#     rows' places are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -138,7 +141,8 @@
 #   https://www.bg-wiki.com/ffxi/Imperial_Agent_Rescue,
 #   https://www.bg-wiki.com/ffxi/Saving_Private_Ryaaf (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -195,7 +199,9 @@
 # minutes, 1,000 points: supplies recovered from the Imps in a race with an
 # Immortals unit, won by holding more than the Immortals once the Imps are
 # gone, or by six supplies first, lost on as many or fewer; the rune stands
-# next to Kuihlud at the start).
+# next to Kuihlud at the start; Siegemaster Assassination's Corporal, 5,
+# level 70, 30 minutes, 1,100 points: Borgerlur, disguised as one of the
+# eight Old Trolls, assassinated).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -370,6 +376,19 @@
 # Immortals' six fails it, the race being lost); once every Imp is felled
 # the side holding more wins, a tie the Immortals'. The supplies are a count
 # with the engine's battle log lines, not temporary items; no lockbox loot.
+# Siegemaster Assassination (a disguise mission): LandSandBoat's eight Old
+# Troll rows have no place and the wiki shows them only on its map image,
+# so they stand by the placement rule (`place` row) over the Troll
+# Fugitives' part of the cavern (server x -520 to -240, z -30 to 250, the
+# troll quarter), at eight of the Broken Troll Soldiers' places; the one
+# drawn per run is Borgerlur (`disguised` rows), whose fall meets the
+# objective, the others counting for nothing. The start is chosen by the
+# unscripted missions' rule above (the mission has no `entrance`; the
+# area's entrance nearest the trolls whose floor reaches them all is Troll
+# Fugitives'), with the rune there; its unlock line names no square (the
+# wiki's G-7 is not used). The trolls' repops every 3 minutes 45 seconds
+# are left out, and the other trolls stay after Borgerlur falls (the wiki:
+# they leave); no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -391,7 +410,9 @@
 #        master calls it, world_core::monster_pets; does not count) or form
 #        (a `become` rule's: it joins unseen at its former's row and stands
 #        where its former stood when that one becomes it; its defeat counts
-#        in its former's stead)
+#        in its former's stead) or disguised (a look-alike: the one drawn
+#        per run is the target in disguise, whose defeat meets the
+#        objective, progress 1; the others count for nothing)
 #   pet  mission  master(owned)  pet(owned)  fate  call
 #        a master's pet, in content/lsb/mob-pets.tsv's words (fate falls or
 #        stays; call FIRST/AGAIN[xMOST[wSIZE]][@HPP]): world_core::
@@ -1306,3 +1327,13 @@ mob	6	01045068	Imp	-77.821	-4.003	17.203	75	79	1726	target
 mob	6	01045069	Imp	-1.809	-7.983	145.171	75	79	1726	target
 ally	6	0104506a	Gasharyad	178.158	-3.812	142.000	75	soldier
 ally	6	0104506b	Salimuhl	177.095	-3.810	142.505	75	soldier
+mission	25	2	Siegemaster Assassination	63	70	5	30	-459.912	-9.860	342.319	0	1100	1	0103f0d7	-459.912	-9.860	342.319	61	681.950	-24.000	369.936	40	-	-
+place	25	-520	-30	-240	250
+mob	25	0103f040	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f041	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f042	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f043	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f044	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f045	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f046	Old Troll	-	-	-	75	75	1709	disguised
+mob	25	0103f047	Old Troll	-	-	-	75	75	1709	disguised

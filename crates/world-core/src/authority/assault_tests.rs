@@ -459,11 +459,13 @@ fn play_mission(id: u8) {
     let other = asl::tables().missions.iter().find(|o| o.id != id).unwrap();
     assert_ne!(other.mobs[0].id, m.mobs[0].id);
     assert!(!assault_actions::up(&h.state, other.mobs[0].id));
+    // A disguise mission's target is the look-alike drawn for the run.
+    let drawn = h.state.assault_run.unwrap().disguise();
     let (targets, guards): (Vec<_>, Vec<_>) = m
         .mobs
         .iter()
         .filter(|o| !called(o))
-        .partition(|o| o.role.counts());
+        .partition(|o| o.role.counts() || Some(o.id) == drawn);
     for o in &guards {
         assert!(assault_actions::defeated(h.state.as_mut(), o.id));
     }
@@ -746,6 +748,43 @@ fn the_price_is_right_is_played() {
 fn bellerophons_bliss_is_played() {
     assert_eq!(asl::mission(50).unwrap().mobs[0].name, "Khimaira 14X");
     play_mission(50);
+}
+
+/// Siegemaster Assassination (Lebros Cavern, rank 5): eight Old Trolls,
+/// placed by the table's rule; the one drawn for the run is Borgerlur in
+/// disguise, whose fall alone meets the objective (the others' count for
+/// nothing).
+#[test]
+fn siegemaster_assassination_is_played() {
+    let m = asl::mission(25).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (5, 70, 30, 1100, 1)
+    );
+    assert!(m.mobs.iter().all(|o| o.role == asl::Role::Disguised));
+    play_mission(25);
+}
+
+/// Siegemaster Assassination failed by its time limit: every look-alike but
+/// Borgerlur felled, and the clock runs out: 100 points, and out.
+#[test]
+fn siegemaster_assassination_fails_in_time() {
+    let m = asl::mission(25).unwrap();
+    let mut h = inside(25);
+    let drawn = h.state.assault_run.unwrap().disguise().unwrap();
+    for o in m.mobs.iter().filter(|o| o.id != drawn) {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::up(&h.state, drawn));
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
 /// Golden Salvage (Ilrusi Atoll, rank 1): the closed Cursed Chests stand as
