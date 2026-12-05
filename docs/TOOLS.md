@@ -194,10 +194,31 @@ Scene certification plays only the start towns' scenes (`certify-scenes.py
 about 15 GB instead of 45. `build.json` records `"set"` and
 `"areas": {"built": N, "pending": M}`.
 
-The engine does not read `world.pending` yet: it cannot refuse travel to a
-pending area, and the package checks are not aware of pending areas, so the
-checks of a starter build fail. Do not use it for a build you play; the
-launcher does not offer it.
+The engine reads `world.pending` beside the catalog (without it nothing is
+pending). A pending area is part of the game: a rule pack whose areas are
+not all built stays on, so a new character's rules are those of the full
+build. Where the rules name a pack's areas (regional content, Clouds, the
+Kazham passage, the Royal route) an area neither built nor pending is still
+refused; the other checks run and decide when they pass, and with pending
+areas a failure counts as pending (the full build checks it). Travel into a
+pending area (an area exit, a home point, a warp, a service, a trial) is
+refused with "<Area> is still being built. It will open after the build
+finishes and you restart the game.", nothing spent; Continue on a character
+saved in one shows the same message and leaves the save as it is.
+
+The package checks print what they counted as present because of pending
+areas as `PENDING` lines: one `PENDING area ordinal=N name="<Area>"
+scene=<hex>: not built yet` per area, the `PASS` line a full build prints
+for a check whose areas are not all built with `PENDING` in place of
+`PASS`, and `PENDING <check>: ...` notes. `PASS catalog capabilities`
+lists the catalog-wide rule packs that are on; it is the same line in a
+starter build and in the full build.
+
+The launcher does not offer the starter set yet. No starter build has been
+made; the engine side was checked on a copy of a full build cut down to the
+starter areas with a `world.pending` (the three package checks pass, their
+`PASS` lines all kept against the full build's, the same capabilities), but
+playing such a build has not been tried.
 
 A later `--set full` over the same folder keeps every step the two sets
 share (each area's bundle and rows, the rigs and every global step have the
@@ -207,7 +228,8 @@ playable, `build.json` stays the starter's. `--certify` refuses a build of
 the other set. A check line that starts with `PENDING` (a part of the world
 the build does not hold yet) is counted and reported, not a failure; with
 `--reference`, a reference `PASS` line whose text matches a `PENDING` line
-here is not counted as lost.
+here is not counted as lost, nor is one that names a pending area (its
+`area="<Area>"`, its scene, or an actor of its zone).
 
 Before baking, the builder runs `check_install` (a `world-core` example),
 which reads the install's structure only (`formats::client_profile`): the

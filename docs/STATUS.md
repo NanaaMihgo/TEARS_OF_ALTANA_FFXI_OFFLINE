@@ -231,11 +231,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
 - **Smaller first build (in progress).** `build-game.py --set starter`
   builds only the start towns and the areas around them, about 15 GB, and
-  lists the other areas in `world.pending` ([TOOLS.md](TOOLS.md)). It is
-  experimental: the engine does not read `world.pending` yet, so it cannot
-  refuse travel to an area that is not built, and the package checks of
-  such a build fail. The launcher does not use it. The builder side is
-  tested without game data; no starter build has been made yet.
+  lists the other areas in `world.pending` ([TOOLS.md](TOOLS.md)). The
+  engine reads it: the rule packs stay on (a pending area counts as
+  present), the package checks report what is pending as `PENDING` lines,
+  and travel into a pending area, or Continue on a character saved in one,
+  is refused with a message. It is experimental: no starter build has been
+  made and none has been played; a full build cut down to the starter
+  areas passes the three package checks against the full build's output.
+  The launcher does not use it yet.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or

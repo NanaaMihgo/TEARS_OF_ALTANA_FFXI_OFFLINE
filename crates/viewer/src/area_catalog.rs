@@ -5490,3 +5490,77 @@ mod pending_tests {
         }
     }
 }
+
+/// The builder's starter set against the engine: the rows it leaves out are
+/// a `world.pending` the engine reads, and every area a rule pack names is
+/// built or pending, so the starter build's packs are those of the full
+/// build. Reads the recipe (no game data).
+#[cfg(test)]
+mod starter_recipe_tests {
+    use crate::pending_areas::{Pending, HEADER};
+    use std::path::Path;
+
+    #[test]
+    fn the_starter_set_keeps_every_named_requirement_built_or_pending() {
+        let recipe = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/game-recipe");
+        let text = |path: &Path| std::fs::read_to_string(path).unwrap();
+        let starter = text(&recipe.join("starter.areas"))
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.ends_with(".area"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let ordinal = |area: &str| -> u16 {
+            text(&recipe.join("world").join(format!("{area}-plan")))
+                .lines()
+                .find_map(|l| l.strip_prefix("ordinal "))
+                .unwrap()
+                .parse()
+                .unwrap()
+        };
+        let catalog = text(&recipe.join("world/world.areas"));
+        let mut lines = catalog.lines();
+        assert_eq!(lines.next(), Some("FFXI_AREAS_V1"));
+        let (mut built, mut pending) = (Vec::new(), format!("{HEADER}\n"));
+        for row in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            let fields = row.split('\t').collect::<Vec<_>>();
+            let o = ordinal(fields[2]);
+            if starter.iter().any(|s| s == fields[2]) {
+                let scene = world_core::landscapes::VERIFIED
+                    .iter()
+                    .find(|l| l.area == o)
+                    .unwrap()
+                    .scene;
+                built.push((fields[0].to_owned(), o, scene));
+            } else {
+                pending += &format!("{}\t{o}\n", fields[0]);
+            }
+        }
+        assert_eq!(built.len(), starter.len(), "every starter area is a row");
+        // What world:areas writes (one name<TAB>ordinal row per row left out).
+        let pending = Pending::parse(pending.as_bytes()).unwrap();
+        pending.disjoint_from(&built).unwrap();
+        assert!(!pending.is_empty());
+        let built_ordinals = built.iter().map(|b| b.1).collect::<Vec<_>>();
+        let present = |o: &u16| built_ordinals.contains(o) || pending.ordinal(*o).is_some();
+        let clouds = world_core::limit_break::clouds::recipients()
+            .unwrap()
+            .iter()
+            .map(|r| r.ordinal)
+            .collect::<Vec<_>>();
+        for (what, required) in [
+            ("regional", world_core::regional_content::ORDINALS.to_vec()),
+            ("Clouds", clouds),
+            ("Kazham", world_core::kazham::acquisition_areas()),
+            ("Royal", world_core::nation_mission::royal::AREAS.to_vec()),
+        ] {
+            let missing = required.iter().filter(|o| !present(o)).collect::<Vec<_>>();
+            assert!(missing.is_empty(), "{what}: {missing:?}");
+        }
+        // Each nation's start zone is built: a new character starts there.
+        for campaign in world_core::campaign::Campaign::ALL {
+            let start = campaign.start();
+            assert!(built.iter().any(|b| b.2 == start.scene), "{}", start.zone);
+        }
+    }
+}

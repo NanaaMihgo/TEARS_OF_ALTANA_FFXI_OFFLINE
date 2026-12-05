@@ -93,5 +93,6 @@ Every `world:<bundle>`, `world:<area>` and `world:rigs` step has the same key
 `world:catalog` and the steps that read the catalog
 (`frontend:ui/zone.lines`, `frontend:ui/title.scenery`,
 `events:events/scenes.providers`, `certify:events/strict-scenes.txt`) differ.
-`scripts/test-build-game.py` checks this. The engine does not read
-`world.pending` yet.
+`scripts/test-build-game.py` checks this. The engine reads `world.pending`
+beside the catalog (`viewer::pending_areas`): a pending area counts as
+present for the rules and its travel is refused with a message.
