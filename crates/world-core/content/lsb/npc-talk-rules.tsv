@@ -3990,9 +3990,9 @@
 010f4020	244	Paya-Sabya	quest	1	100	(and (and (== (mission 0) 13) (== (mission_status 0) 3)) (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[0][13]Option") 1))	event	23	-	
 010f4020	244	Paya-Sabya	quest	2	100	(and (and (== (mission 2) 13) (== (mission_status 2) 3)) (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[2][13]Option") 1))	event	23	-	
 010f4021	244	Geebeh	default	0	-	-	text	7453	showText	Hah! You're wasting your time!
-010f4021	244	Geebeh	quest	0	50	(and (and (== (mission 1) 13) (== (mission_status 1) 2)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[1][13]Option") 1)))	text	7461	showText	Just you watch them wither and die.
-010f4021	244	Geebeh	quest	1	50	(and (and (== (mission 0) 13) (== (mission_status 0) 3)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[0][13]Option") 1)))	text	7461	showText	Just you watch them wither and die.
-010f4021	244	Geebeh	quest	2	50	(and (and (== (mission 2) 13) (== (mission_status 2) 3)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[2][13]Option") 1)))	text	7461	showText	Just you watch them wither and die.
+010f4021	244	Geebeh	quest	0	50	(and (and (== (mission 1) 13) (== (mission_status 1) 2)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[1][13]Option") 1)))	text	7461	showText	
+010f4021	244	Geebeh	quest	1	50	(and (and (== (mission 0) 13) (== (mission_status 0) 3)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[0][13]Option") 1)))	text	7461	showText	
+010f4021	244	Geebeh	quest	2	50	(and (and (== (mission 2) 13) (== (mission_status 2) 3)) (and (not (ki "YAGUDO_TORCH")) (== (charvar "Mission[2][13]Option") 1)))	text	7461	showText	
 010f4024	244	Zuber	default	0	-	-	event	125	-	
 010f4025	244	Glyke	script	0	-	#t	text	7001	showText	Can I help you?
 010f4026	244	Artush	default	0	-	-	event	42	-	
@@ -5241,6 +5241,6 @@
 0111c01c	284	Door_Back_to_Town	script	0	-	#t	event	26	-	
 0111c01e	284	Yefafa	quest	0	100	(== (mission 12) 23)	event	1	-	
 0111c02b	284	Hestefa	default	0	-	-	event	23	-	
-0111d00c	285	Goblin_Footprint	script	0	-	#t	text	7242	messageText	You can hear a strange, raspy voice...
+0111d00c	285	Goblin_Footprint	script	0	-	#t	text	7242	messageText	
 0111d011	285	Maccus	script	0	-	#t	event	9	-	
 0111d012	285	Maccus	script	0	-	#t	event	9	-	

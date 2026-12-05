@@ -5,8 +5,11 @@
 # (no code): the lsb_number column is LandSandBoat's; see NOTICE and
 # docs/research/provenance.md.
 # Modified: each number is paired with the owned client's own message
-# number and line (owned_number, note), which are ENGINE-AUTHORED
-# checks against the owned data (header below).
+# number (owned_number), an ENGINE-AUTHORED check against the owned data
+# (header below). The note column is the NPC's name and the line
+# LandSandBoat's IDs.lua comment quotes for that number (GPL-3.0-or-later,
+# as above), or "-" where LandSandBoat quotes no line of that number (a
+# number past a quoted one, ID.text.X + k); the owned line is never copied.
 #
 # FFXI New Engine (engine-authored), re757: owned message numbers of resident
 # talk lines this install numbers differently from LandSandBoat IDs.lua.
@@ -20,7 +23,7 @@
 # re783: the lines of the container actions and shared service functions,
 # checked the same way against v106's events cache (67 rows; Baraka's
 # near-match in Port Windurst left out).
-# Columns: zone  lsb_number  owned_number  note (resident: owned line)
+# Columns: zone  lsb_number  owned_number  note (resident: LandSandBoat's quote, or -)
 26	10914	10889	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
 26	10922	10897	Nilerouche: Hello, traveler! Please have a look at these fine Tavnazian-built products!
 26	10923	10898	Mazuro-Oozuro: Hidely-howdy-ho! I'll sell you what I've got if you fork over enough dough!
@@ -28,7 +31,7 @@
 26	10927	10902	Caiphimonride: Welcome! Thanks to the supplies from Jeuno, I've been able to fix some of the weapons I had in storage!
 26	10929	10904	Melleupaux: Hello! With the arrival of supplies from Jeuno, we are now able to sell some of the items we had stored in these warehouses.
 26	10931	10906	Misseulieu: Greetings, adventurer! I've been given authorization to begin the sale of the old Tavnazian armor we had in storage!
-26	10933	10908	Migran: Please, sir. Even with the aid from Jeuno, I still have trouble feeding my six children...
+26	10933	10908	Migran: Please, [sir/ma'am]. Even with the aid from Jeuno, I still have trouble feeding my six children...
 26	10934	10909	Eliot: The safehold warehouses used to store a great amount of equipment and supplies. However, now the rooms are almost completely bare...
 26	10935	10910	Ferocious Artisan: I have been assigned to watch over the supplies in these storage rooms, though there is little to watch over...
 26	10936	10911	Senvaleget: If we could only make contact with the mainland... Then, maybe, the day would come when these warehouses are filled with goods from all over Vana'diel.
@@ -63,11 +66,11 @@
 80	7122	7098	Geltpix: Don't hurt poor Geltpix! Geltpix's just a merchant from Boodlix's Emporium in Jeuno. Kingdom vendors don't like gil, but Boodlix knows true value of new money.
 80	11239	11210	Nembet: If'n ye have goods tae deliver, then Nembet be yer man!
 80	11277	11248	Kilhwch: I advise you distance yourself from Lady Ulla. I know not your intentions, but am inclined to believe they are crooked.
-80	11280	11251	Areuhat: So this is one of these "cities" I've heard so much of, is it? Hmph. Seems to be nothing more than a mass of people crowded into a noisy, confined space.
+80	11280	11251	Areuhat: So this is one of these cities I've heard so much of, is it? Hmph. Seems to be nothing more than a mass of people crowded into a noisy, confined space.
 80	11289	11260	Achtelle: I go by the name Achtelle. I hail from Adoulin Isle. Word has reached there that the dragoons and their wyverns have long since disappeared from these eastern lands. Tell me, is it true?
 80	11773	11744	Adjutant: I am far too busy to speak with you now. Perhaps I'll have a little time later.
 80	11823	11794	Leonoyne: Hah hah hah! The ringing of steel upon steel! The dripping stench of the battlefield! What could be better than war? The nobles can have their balls, I'll do my dance on the front lines!
-80	11824	11795	Ashmea B Greinner: How dare a baseborn peasant raise his voice to a noble knight!? Begone, before I strike you down myself!
+80	11824	11795	Ashmea B Greinner: How dare a baseborn peasant raise [his/her] voice to a noble knight!? Begone, before I strike you down myself!
 80	11825	11796	Feldrautte I Rouhent: The Kingdom's defeat at Jugner still stings. To avenge the souls of those lost on that fateful day, we must join hands and take up arms as one.
 80	11826	11797	Yrvaulair S Cousseraux: Not once in the four hundred years since the dawn of the Royal Knights has the Kingdom found itself in such peril. Let us take up our pikes and stand our ground to ensure another four centuries of prosperity!
 80	11828	11799	Laisavie X Berlends: While our holy doctrines specifically prohibit the taking of another life, you need not hesitate on the battlefield. The Church has branded the beastmen enemies of Altana. The purification must begin! It is the will of the Goddess!!!
@@ -75,16 +78,16 @@
 80	11830	11801	Mieuseloir B Enchelles: You have the look of a fine warrior. It is a pity you are not one of my Crimson Wolves.
 80	11831	11802	Febrenard C Brunnaut: The eyes of the Goddess are ever upon us. We must remain steadfast against the evils from without, as well as those from within.
 230	7250	7207	Ambrotien: Bring me one of those axes, and your mission will be a success. No running away now; we've a proud country to defend!
-230	7274	7231	Ambrotien: Orcs tend to keep their hostages in tents or small huts. Once you're inside the compound, check them first.
-230	7286	7243	Ambrotien: It's all just a drill, so this should be easy compared to your usual fare. Just follow orders and you'll be fine.
-230	7294	7251	Ambrotien: The scout's name is Zantaviat. He's somewhere in Davoi, but where I cannot say.
-230	7300	7257	Ambrotien: Enter Chateau d'Oraguille. Monarlais Halver is there; he'll explain in person.
-230	7301	7258	Ambrotien: What? You haven't been certified in Bastok and Windurst yet? You may dally, but others are not! Get moving!
-230	7305	7262	Ambrotien: Hurry to Chateau d'Oraguille and give that report to Monarlais Halver!
-230	7310	7267	Ambrotien: The situation in Davoi worsens by the day. This won't be easy, but I can't think of a better adventurer for the job!
-230	7318	7275	Ambrotien: There are people about that know a thing or two about fishing, should you need help finding and choosing your gear.
-230	7324	7281	Ambrotien: Go to Chateau d'Oraguille. Monarlais Halver will tell you all you need to know.
-230	7377	7334	Ambrotien: Princess Claidie's coming-of-age ceremony is about to begin at the cathedral. I must remain at my post, but why don't you attend?
+230	7274	7231	Ambrotien: -
+230	7286	7243	Ambrotien: -
+230	7294	7251	Ambrotien: -
+230	7300	7257	Ambrotien: -
+230	7301	7258	Ambrotien: -
+230	7305	7262	Ambrotien: -
+230	7310	7267	Ambrotien: -
+230	7318	7275	Ambrotien: -
+230	7324	7281	Ambrotien: -
+230	7377	7334	Ambrotien: -
 230	7785	7742	Varchet: Ah, nobody wants to play games of chance these days.
 230	7845	7802	Exoroche: You've some business with me? Sorry, but I'm busy.
 230	7848	7805	Exoroche: Please tell my son that I'll join him as soon as I'm done, so he's to stay right there.
@@ -111,7 +114,7 @@
 230	8453	8409	Vaquelage: Parcels delivered to rooms anywhere in Vana'diel!
 230	8457	8413	Ferdoulemiont: Hello!
 230	8463	8419	Aveline: Welcome to Raimbroy's Grocery!
-230	8464	8420	Miogique: Looking for something in particular?
+230	8464	8420	Miogique: -
 230	10355	10311	Capucine: Hello! You seem to be working very hard. I'm really thankful! But you needn't rush around so fast. Take your time! I can wait if it makes the job easier for you!
 231	11180	11136	Guilberdrier: Who does he think he is, running off when we've piles of work to do! I'll give him a good lashing when he gets back!
 231	11181	11137	Aurege: Gambling is the ruin of many, I tell you...
@@ -140,7 +143,7 @@
 231	11507	11463	Guilberdrier: A pickpocket? No, can't say I've seen anyone like that. I'll keep an eye out, though.
 231	11511	11467	Pepigort: A pickpocket? Hey, I wonder if you mean that lady running helter-skelter over there just now...
 231	11512	11468	Gilipese: A pickpocket? I did just see an undignified sort of woman just now. She was running toward Ranperre Gate.
-231	11516	11472	Rodaillece: A pickpocket? Maybe it was that foul-mouthed woman just now. She called me a "spoony bard!" Unthinkable!
+231	11516	11472	Rodaillece: A pickpocket? Maybe it was that foul-mouthed woman just now. She called me a spoony bard! Unthinkable!
 231	11547	11503	Aivedoir: That's funny. I could have sworn she asked me to meet her here...
 231	11548	11504	Capiria: He's late! I do hope he hasn't forgotten.
 231	11549	11505	Bertenont: Stars are more beautiful up close. Don't you agree?
@@ -174,8 +177,8 @@
 232	8165	8112	Gallijaux: What's this? You're helping me brother, are you? Be gone with you, then! Out of my sight!
 232	8177	8124	Joulet: Ah, so you've been helping my brother, have you!? Traitor! Turncoat! Be gone with you!
 232	8550	8497	Eddy: It's my job to look out for suspicious characters coming in on the airships.
-233	6861	6837	Aramaviont: Thanks to your perseverance and commitment to the Kingdom, Lightbringer has been found, and now the Rites of Succession can be carried out.
-233	6863	6839	Milchupain: The Rites of Succession will be carried out soon. At that time, your services will once again be called upon.
+233	6861	6837	Aramaviont: -
+233	6863	6839	Milchupain: -
 234	10478	10435	Sodragamm: Need something sent to a friend's house? Sending items to your own house? You've come to the right place!
 234	10629	10586	Detzo: Can I borrow it for just a few seconds? I'll give it back, promise! I'll even give you a reward!
 234	10828	10785	Tami: My husband's name is Zelman. You'll find him in the Zeruhn Mines. He's a miner. All right, then, off you go!
@@ -229,15 +232,15 @@
 241	6851	6828	Ju Kamja: We can deliver goods to your residence or to the residences of your friends.
 241	7591	7547	Dahjal: Surprising that Bastok, with its mighty Galkan warriors, could end up playing second fiddle to such a happy-go-lucky country as this. I'm looking forward to seeing you guys take the lead again.
 241	7592	7548	Dahjal: Watch it! Keep back from the flames! These ain't magical illusions, you know! Real flames burn people!
-241	7593	7549	Mokop-Sankop: O~h, I left you behind? O~nly to return to you, oh Windurst!? S~o rich, your glory sends me blind,? L~o, praise the Star Sibyl, oh Windurst!?
-241	7594	7550	Mokop-Sankop: Windurst is the besty!? You can forget about the resty!? The air, so fair, has a different smell!? It improves my tone, can't you tell??
+241	7593	7549	Mokop-Sankop: Oh, I left you behind Only to return to you, oh Windurst! So rich, your glory sends me blind, Lo, praise the Star Sibyl, oh Windurst!
+241	7594	7550	Mokop-Sankop: Windurst is the besty! You can forget about the resty! The air, so fair, has a different smell! It improves my tone, can't you tell?
 241	7595	7551	Cheh Raihah: It's so verrrdant here and the food is delicious. I can hardly breathe in those other countries. Keep up the good work so I can stay here longerrr!
 241	7596	7552	Cheh Raihah: Want to see my new knife trrrick? But keep your distance, if you value your ears and moustaches as they arrre!
 241	7597	7553	Nalta: There are...so many...bugs here... This country...is...frightening...
 241	7598	7554	Nalta: ...Please...enjoy...
 241	8002	7958	Retto-Marutto: Allo-allo! If you're after boneworking materials, then make sure you buy them herey in Windurst! We're the cheapest in the whole wide worldy!
 241	8004	7960	Shih Tayuun: Oh, that Retto-Marutto... If he keeps carrying on while speaking to the customers, he'll get in trouble with the guildmaster again!
-241	8013	7969	Kuzah Hpirohpon: Sew...I mean..."So," want to get your paws on the top-quality materials as used in the Weaverrrs' Guild?
+241	8013	7969	Kuzah Hpirohpon: Sew...I mean...So, want to get your paws on the top-quality materials as used in the Weaverrrs' Guild?
 241	8015	7971	Meriri: If you're interested in buying some works of art from our Weavers' Guild, then you've come to the right placey-wacey.
 241	8555	8511	Quesse: Welcome to the Windurst Chocobo Stables.
 241	8557	8513	Manyny: Are you in urgent needy-weedy of anything? I have a variety of thingy-wingies you may be interested in.
@@ -250,7 +253,7 @@
 244	7005	6976	Areebah: Welcome to M & P's Market.
 244	7031	7002	Leillaine: Hello. Are you feeling all right?
 244	7453	7424	Geebeh: Hah! You're wasting your time!
-244	7461	7432	Geebeh: Just you watch them wither and die.
+244	7461	7432	Geebeh: -
 244	8100	8071	Koriso-Manriso: Delivering goods to residences everywhere!
 245	7158	7128	Creepstix: Hey, how ya doin'? We got the best junk in town.
 245	7159	7129	Taza: Welcome to Waag-Deeg's Magic Shop.
@@ -286,7 +289,7 @@
 249	7187	7162	Pikini-Mikini: Hi, I'm Pikini-Mikini, Mhaura's item seller. I've got the wares, so size doesn't matter!
 249	7189	7164	Yabby Tanmikey: Everything you need for your goldsmithing needs!
 249	7190	7165	Kamilah: Welcome to the Blacksmiths' Guild salesroom!
-249	7787	7756	Mauriri: Mauriri is my name, and sending parcels from Mhaura is my game.?
+249	7787	7756	Mauriri: Mauriri is my name, and sending parcels from Mhaura is my game.
 249	7788	7757	Panoru-Kanoru: Looking for a delivery company that isn't lamey-wame? The quality of my service puts Mauriri to shame!
 250	9983	9958	Kobhi Sarhigamya: We can deliver packages to Mog Houses anywhere in Vana'diel.
 250	9999	9974	Bhoyu Halpatacco: You don't have enough gil.
@@ -306,6 +309,9 @@
 252	10375	10350	Paleille: We can deliver parcels to any residence in Vana'diel.
 252	10569	10537	Nomad Moogle: I'm a traveling moogle, kupo. I help adventurers in the Outlands access items they have stored in a Mog House elsewhere, kupo.
 252	10593	10561	Fouvia: Oi 'av naw business wi' de likes av you.
-252	10602	10570	Fouvia: You don't 'av enough gil. Come back whaen ye do.
+252	10602	10570	Fouvia: -
 252	10607	10575	Solby-Maholby: Hiya! My name's Solby-Maholby! I'm new here, so they put me on tooty-fruity shop duty. I'll give you a super-duper deal on unwanted items!
 252	10784	10752	Repat: I'm sorry, but that's it for today's game of Lucky Roll. Come by tomorrow, and maybe Lady Luck will be waiting for you!
+# The line LandSandBoat names without a quote (the retail column is empty), at
+# the owned number this install showed before the quote was removed.
+285	7242	7218	Goblin_Footprint: -
