@@ -1642,7 +1642,7 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
         (Network::Maw, 0) => say(lines::MAW_BREATH),
         (Network::Maw, _) => say(lines::MAW_DRAW),
         (Network::Abyssea, _) => crate::abyssea::maw_draw(site.at.zone),
-        (Network::Waypoint, _) => crate::soa::text::WAYPOINT.into(),
+        (Network::Waypoint, _) => crate::soa::say(crate::soa::lines::WAYPOINT),
         (Network::Dynamis, _) => crate::dynamis::text::THRESHOLD.replace('\n', " "),
         (Network::Limbus, _) => crate::limbus::passages()
             .iter()
@@ -1746,14 +1746,11 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
             &crate::owned_text::Fill::default(),
         ),
         // re816: the authority sets a Waypoint's page when it is examined.
-        Role::Waypoint(_) => crate::soa::text::WAYPOINT.into(),
+        Role::Waypoint(_) => crate::soa::say(crate::soa::lines::WAYPOINT),
         // re839: the authority sets a desk's pages when it is spoken to.
-        Role::Coalition(c) => crate::coalition::text::GREETING.replace(
-            "{c}",
-            crate::coalition::Coalition::ALL
-                .get(usize::from(c))
-                .map_or("", |c| c.name()),
-        ),
+        Role::Coalition(c) => crate::coalition::Coalition::ALL
+            .get(usize::from(c))
+            .map_or_else(String::new, |c| crate::coalition::greeting(*c)),
         // ENGINE-AUTHORED: a book's page (`regimes`).
         Role::Regime => crate::regimes::BOOK_PAGE.into(),
         // ENGINE-AUTHORED: a conquest guard's page (the authority sets it

@@ -26,7 +26,7 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                     id: m.id,
                     name: m.name.into(),
                     position: Vec3::new(m.at.x, g.height, m.at.z),
-                    pages: vec![page(m.kind).into()],
+                    pages: vec![page(m.kind)],
                 })
         })
         .chain(undrawn_actors(collision, zone))
@@ -292,12 +292,12 @@ fn undrawn_actors(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
         .collect()
 }
 
-fn page(kind: soa::Kind) -> &'static str {
+fn page(kind: soa::Kind) -> String {
     match kind {
-        soa::Kind::Fount => soa::text::FOUNT_FAINT,
-        soa::Kind::Locus => soa::text::LOCUS,
-        soa::Kind::Wildflower => soa::text::WILDFLOWER,
-        soa::Kind::JeunoWaypoint => soa::text::WAYPOINT,
+        soa::Kind::Fount => soa::text::FOUNT_FAINT.into(),
+        soa::Kind::Locus => soa::text::LOCUS.into(),
+        soa::Kind::Wildflower => soa::text::WILDFLOWER.into(),
+        soa::Kind::JeunoWaypoint => soa::say(soa::lines::WAYPOINT),
     }
 }
 
@@ -678,7 +678,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                     page = Some(reason.into());
                     None
                 } else {
-                    page = Some(soa::text::WAYPOINT.into());
+                    page = Some(soa::say(soa::lines::WAYPOINT));
                     record.jeuno_waypoint()
                 }
             }
@@ -937,7 +937,7 @@ pub(super) fn examine_waypoint(state: &mut State, actor: u32) -> bool {
     let line = if new {
         events[0].line()
     } else {
-        soa::text::WAYPOINT.into()
+        soa::say(soa::lines::WAYPOINT)
     };
     log(state, events);
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
@@ -1022,11 +1022,15 @@ impl State {
                 wn::area_name(site.at.zone).unwrap_or("Adoulin"),
                 from.label
             ),
-            lines: vec![
-                soa::text::WAYPOINT.into(),
-                soa::text::KINETIC_TRADE.into(),
+            lines: [
+                soa::say(soa::lines::WAYPOINT),
+                soa::say(soa::lines::KINETIC_TRADE),
                 soa::text::STOCK.replace("{n}", &self.soa.kinetic().to_string()),
-            ],
+            ]
+            .into_iter()
+            // A line the install does not give is left out.
+            .filter(|l| !l.is_empty())
+            .collect(),
             entries,
         })
     }
@@ -1044,7 +1048,7 @@ impl State {
                 return Some(soa::text::KINETIC_LIMIT.into());
             }
             if super::field_drop_actions::carried_units(self) == 0 {
-                return Some(soa::text::KINETIC_TRADE.into());
+                return Some(soa::text::NO_CRYSTALS.into());
             }
             return None;
         }

@@ -641,6 +641,24 @@ pub const REGISTRATION_BAYLD: u32 = 1_000;
 /// The kinetic unit ceiling (LandSandBoat's 50,000).
 pub const KINETIC_CAP: u16 = 50_000;
 
+/// The owned Waypoint lines, by number (`crate::owned_text`): the install
+/// gives their text at run time. Every zone with a Waypoint holds them
+/// under its own numbers; Western Adoulin's (zone 256) give them here.
+pub mod lines {
+    use crate::owned_text::Line;
+    pub const ZONE: u16 = 256;
+    /// A Waypoint examined.
+    pub const WAYPOINT: Line = Line::new(ZONE, 7782, 0);
+    /// The etching on a Waypoint about its crystal trade.
+    pub const KINETIC_TRADE: Line = Line::new(ZONE, 7804, 0);
+    pub const ALL: [Line; 2] = [WAYPOINT, KINETIC_TRADE];
+}
+
+/// An owned Waypoint line as shown ("" when hidden).
+pub fn say(line: crate::owned_text::Line) -> String {
+    crate::owned_text::text(line, &crate::owned_text::Fill::default())
+}
+
 /// The owned text the engine shows (Western Adoulin's and King Ranperre's
 /// Tomb's English event messages; LandSandBoat's text ids name them).
 pub mod text {
@@ -649,9 +667,9 @@ pub mod text {
     pub const FOUNT_ALREADY: &str =
         "Your device has already been attuned to a geomagnetic fount in the corresponding locale.";
     pub const FOUNT_FAINT: &str = "A faint energy wafts up from the ground.";
-    pub const WAYPOINT: &str = "A waypoint lies before you in all its mystery.";
     pub const WAYPOINT_ATTUNED: &str = "Your Geomagnetron has been attuned to a geomagnetic fount";
-    pub const KINETIC_TRADE: &str = "Trade various crystals to this waypoint to receive kinetic units that may be used when you wish to warp to another locale.";
+    /// Engine text: the crystal trade refused with no crystals carried.
+    pub const NO_CRYSTALS: &str = "You carry no crystals to trade.";
     pub const INSUFFICIENT_UNITS: &str = "Your stock of kinetic units is insufficient.";
     /// re817: the crystal trade (Western Adoulin's English event messages,
     /// LandSandBoat's 7838-7842).
@@ -2461,20 +2479,30 @@ impl Record {
     /// re839: speaking to a coalition's Task Delegator: its pages (the
     /// first visit gives the stock).
     pub fn desk_pages(&mut self, c: crate::coalition::Coalition) -> Vec<String> {
-        use crate::coalition::text as t;
-        let greet = t::GREETING.replace("{c}", c.name());
+        use crate::coalition::{lines as l, say};
+        use crate::owned_text::Fill;
+        let none = Fill::default();
+        let max = Fill::numbers(&[i32::from(crate::coalition::STOCK_MAX)]);
+        let greet = crate::coalition::greeting(c);
         if !self.has(Key::PioneersBadge) {
-            return vec![greet, t::NOT_REGISTERED.into()];
+            let mut pages = vec![greet, say(c, &l::NOT_REGISTERED, &none)];
+            pages.retain(|p| !p.is_empty());
+            return pages;
         }
         let mut pages = vec![greet];
         if self.coalition.visit() {
-            pages.push(t::FIRST_VISIT.into());
-            pages.push(t::SYSTEM.into());
-            pages.push(t::FIRST_STOCK.replace("{n}", &crate::coalition::STOCK_MAX.to_string()));
+            pages.push(say(c, &[l::FIRST_VISIT], &none));
+            pages.push(say(c, &l::SYSTEM[..1], &none));
+            pages.push(say(c, &l::SYSTEM[1..], &max));
+            pages.push(say(c, &[l::FIRST_STOCK], &max));
         }
         if let Some(a) = self.coalition.held().filter(|a| a.coalition == c) {
             if self.coalition.done() {
-                pages.push(t::WELCOME_BACK.into());
+                pages.push(say(
+                    c,
+                    &[l::WELCOME_BACK],
+                    &Fill::numbers(&[i32::from(c.pick())]),
+                ));
             }
             let count = match a.task {
                 crate::coalition::Task::Defeat { count, .. } => {
@@ -2484,16 +2512,18 @@ impl Record {
             };
             pages.push(format!("{} {} [{}]{count}", a.label, a.objective, a.detail));
         } else {
-            pages.push(t::OFFER.into());
+            pages.push(say(c, &[l::OFFER], &none));
         }
+        // A line the install does not give is left out.
+        pages.retain(|p| !p.is_empty());
         pages
     }
     /// re839: the desk's question with the stock (owned 7329).
     pub fn desk_question(self) -> String {
-        let n = self.coalition.stock;
-        crate::coalition::text::WHAT
-            .replace("{n}", &n.to_string())
-            .replace("{s}", if n == 1 { "" } else { "s" })
+        crate::owned_text::text(
+            crate::coalition::lines::WHAT,
+            &crate::owned_text::Fill::numbers(&[i32::from(self.coalition.stock)]),
+        )
     }
     /// re839: why a desk row (`coalition::REPORT`, `CANCEL` or an
     /// assignment id) cannot be taken at coalition `c`'s desk, carrying
@@ -2506,7 +2536,17 @@ impl Record {
     ) -> Option<String> {
         use crate::coalition::{text as t, Task};
         if !self.has(Key::PioneersBadge) {
-            return Some(t::NOT_REGISTERED.into());
+            let why = crate::coalition::say(
+                c,
+                &crate::coalition::lines::NOT_REGISTERED,
+                &Default::default(),
+            );
+            // ENGINE: the reason when the install gives no line.
+            return Some(if why.is_empty() {
+                "Requires the Pioneer's Badge".into()
+            } else {
+                why
+            });
         }
         let held = self.coalition.held();
         let mine = held.filter(|a| a.coalition == c);
@@ -2548,7 +2588,7 @@ impl Record {
         carried: u16,
         log: &mut Vec<Event>,
     ) -> Result<(Vec<String>, Option<(crate::inventory::Item, u8)>), String> {
-        use crate::coalition::{text as t, Task, STOCK_MAX};
+        use crate::coalition::{lines as l, Task, STOCK_MAX};
         if let Some(reason) = self.desk_blocker(c, code, carried) {
             return Err(reason);
         }
@@ -2570,7 +2610,10 @@ impl Record {
                 log.push(Event::Bayld(crate::coalition::BAYLD));
                 log.push(Event::Fame(c as u8, self.fame - before, self.fame));
                 log.push(Event::Imprimatur(self.coalition.stock));
-                vec![t::REWARD.into(), t::GOODBYE.into()]
+                vec![
+                    crate::coalition::say(c, &[l::REWARD], &Default::default()),
+                    crate::coalition::say(c, &[l::GOODBYE], &Default::default()),
+                ]
             }
             crate::coalition::CANCEL => {
                 let a = self.coalition.held().ok_or("No assignment held")?;
@@ -2578,7 +2621,11 @@ impl Record {
                 self.coalition.progress = 0;
                 self.coalition.stock = (self.coalition.stock + 1).min(STOCK_MAX);
                 log.push(Event::Cancelled(a.id));
-                vec![t::CANCELLED.into()]
+                vec![crate::coalition::say(
+                    c,
+                    &[l::CANCELLED],
+                    &Default::default(),
+                )]
             }
             id => {
                 let a = crate::coalition::assignment(id).ok_or("Unknown coalition assignment")?;
@@ -2588,10 +2635,16 @@ impl Record {
                 log.push(Event::Undertook(a.id));
                 vec![
                     format!("{} {} [{}]", a.label, a.objective, a.detail),
-                    t::USED.replace("{n}", &self.coalition.stock.to_string()),
+                    crate::coalition::say(
+                        c,
+                        &[l::USED],
+                        &crate::owned_text::Fill::numbers(&[1, i32::from(self.coalition.stock)]),
+                    ),
                 ]
             }
         };
+        let mut lines = lines;
+        lines.retain(|p| !p.is_empty());
         Ok((lines, take))
     }
     /// re839: a field spawn named `name` of `zone` defeated: counts for a

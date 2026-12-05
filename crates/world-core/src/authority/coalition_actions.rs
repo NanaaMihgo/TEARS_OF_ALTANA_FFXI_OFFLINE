@@ -69,14 +69,19 @@ impl State {
         let mut entries = Vec::new();
         let held = self.soa.desk().held().filter(|a| a.coalition == c);
         if held.is_some() {
-            for (code, label) in [
-                (co::REPORT, co::text::ROW_REPORT),
-                (co::CANCEL, co::text::ROW_CANCEL),
+            for (code, line, engine) in [
+                (co::REPORT, co::lines::ROW_REPORT, co::text::ROW_REPORT),
+                (co::CANCEL, co::lines::ROW_CANCEL, co::text::ROW_CANCEL),
             ] {
                 let choice = wn::Choice::Coalition(code);
+                let label = co::say(c, &[line], &Default::default());
                 entries.push(wn::Entry {
                     choice,
-                    label: label.into(),
+                    label: if label.is_empty() {
+                        engine.into()
+                    } else {
+                        label
+                    },
                     fee: 0,
                     blocker: self.coalition_blocker(site, choice),
                 });
@@ -101,10 +106,12 @@ impl State {
             .map(|n| n.pages.clone())
             .filter(|p| !p.is_empty())
             .unwrap_or_else(|| {
-                vec![
-                    co::text::GREETING.replace("{c}", c.name()),
-                    co::text::OFFER.into(),
-                ]
+                let mut pages = vec![
+                    co::greeting(c),
+                    co::say(c, &[co::lines::OFFER], &Default::default()),
+                ];
+                pages.retain(|p| !p.is_empty());
+                pages
             });
         let lines = pages[pages.len().saturating_sub(2)..].to_vec();
         Some(wn::Menu {

@@ -222,6 +222,8 @@ mod tests {
                 .take_while(|t| !matches!(t, Token::ChoiceStart))
                 .filter(|t| matches!(t, Token::Number(_)))
                 .count();
+            // A choice option shows none of the question's numbers.
+            let numbers = if l.option.is_some() { 0 } else { numbers };
             assert_eq!(sevens, numbers, "{} {}", l.zone, l.message);
         }
     }
@@ -296,5 +298,31 @@ mod tests {
             Path::new(&root),
             world_core::warp_network::lines::ALL.to_vec(),
         );
+    }
+
+    /// Reference install: the coalition desks' owned lines, in both of
+    /// Adoulin's zones.
+    #[test]
+    fn coalition_desk_lines_resolve_on_the_reference_install() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let all = world_core::coalition::lines::ALL;
+        check(
+            Path::new(&root),
+            all.iter()
+                .chain(all.iter().map(|l| l.at(257)).collect::<Vec<_>>().iter())
+                .copied()
+                .collect(),
+        );
+    }
+
+    /// Reference install: the Waypoints' owned lines.
+    #[test]
+    fn waypoint_lines_resolve_on_the_reference_install() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        check(Path::new(&root), world_core::soa::lines::ALL.to_vec());
     }
 }

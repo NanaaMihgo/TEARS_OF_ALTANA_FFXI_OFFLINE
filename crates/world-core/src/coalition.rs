@@ -18,11 +18,11 @@
 //!   `0x0110003b`; Peacekeepers' `0x01101038`, Scouts' `0x01101039`.
 //! - **The text** a desk shows is the owned assignment-desk dialogue of
 //!   Western/Eastern Adoulin (event messages 7298-7469: the greeting, the
-//!   first-visit explanation, "What would you like to do?", the menu labels
-//!   such as "Patrol: Ceizak Battlegrounds.", the objective lines), with
-//!   the coalition's name and the counts the client fills in from server
-//!   parameters filled in by the engine. The objective details in brackets
-//!   ("[3 Fiery Wasps]") and the reward lines are engine text.
+//!   first-visit explanation, the desk's question and rows, [`lines`], read
+//!   from the install at run time with the coalition's pick and the counts
+//!   filled in; the assignments' menu labels and objective lines). The
+//!   objective details in brackets ("[3 Fiery Wasps]") and the reward
+//!   lines are engine text.
 //! - **Imprimaturs.** A pioneer (the Pioneer's Badge, mission 1-5) receives
 //!   [`STOCK_MAX`] imprimaturs at the first visit to any desk (the owned
 //!   line 7328) and holds at most that many. Undertaking an assignment
@@ -89,6 +89,18 @@ impl Coalition {
             Self::Mummers => 0x0110_003b,
             Self::Peacekeepers => 0x0110_1038,
             Self::Scouts => 0x0110_1039,
+        }
+    }
+    /// The coalition's choice in the owned desk lines' picks (their order
+    /// of the six).
+    pub fn pick(self) -> u8 {
+        match self {
+            Self::Pioneers => 0,
+            Self::Peacekeepers => 1,
+            Self::Couriers => 2,
+            Self::Scouts => 3,
+            Self::Inventors => 4,
+            Self::Mummers => 5,
         }
     }
     pub fn zone(self) -> u16 {
@@ -319,47 +331,89 @@ pub const FAME: u16 = 75;
 pub const REPORT: u8 = 0x40;
 pub const CANCEL: u8 = 0x41;
 
-/// The owned desk text (Western/Eastern Adoulin's English event messages;
-/// `{c}` the coalition, `{n}` a count, filled by the engine).
+/// The owned desk lines, by number (`crate::owned_text`): the install
+/// gives their text at run time. Western and Eastern Adoulin number the
+/// desk's messages alike; a desk reads its own zone's ([`say`]).
+pub mod lines {
+    use crate::owned_text::Line;
+    /// The zone the numbers are given for (Western Adoulin).
+    pub const ZONE: u16 = 256;
+    /// The greeting (slot 0: the coalition's pick, [`super::Coalition::pick`],
+    /// for the greeting and the coalition's name).
+    pub const GREETING: Line = Line::new(ZONE, 7298, 2);
+    /// Not a registered pioneer (two lines).
+    pub const NOT_REGISTERED: [Line; 2] = [Line::new(ZONE, 7306, 0), Line::new(ZONE, 7307, 0)];
+    pub const FIRST_VISIT: Line = Line::new(ZONE, 7309, 0);
+    /// The imprimaturs explained (two lines; slot 0 of the second: the
+    /// most held, [`super::STOCK_MAX`]).
+    pub const SYSTEM: [Line; 2] = [Line::new(ZONE, 7315, 0), Line::new(ZONE, 7316, 1)];
+    /// The first visit's stock (slot 0).
+    pub const FIRST_STOCK: Line = Line::new(ZONE, 7328, 1);
+    /// The desk's question (slot 0: the stock; its rows left out).
+    pub const WHAT: Line = Line::new(ZONE, 7329, 2);
+    /// The question's rows: report, cancel.
+    pub const ROW_REPORT: Line = WHAT.option(1);
+    pub const ROW_CANCEL: Line = WHAT.option(2);
+    /// The report question (slot 0: the coalition's pick).
+    pub const WELCOME_BACK: Line = Line::new(ZONE, 7302, 1);
+    pub const OFFER: Line = Line::new(ZONE, 7338, 0);
+    /// Imprimaturs used (slot 0) and the stock left (slot 1).
+    pub const USED: Line = Line::new(ZONE, 7343, 3);
+    pub const REWARD: Line = Line::new(ZONE, 7351, 0);
+    pub const CANCELLED: Line = Line::new(ZONE, 7333, 0);
+    pub const GOODBYE: Line = Line::new(ZONE, 7337, 0);
+    /// Every line above (the reference test's list).
+    pub const ALL: [Line; 16] = [
+        GREETING,
+        NOT_REGISTERED[0],
+        NOT_REGISTERED[1],
+        FIRST_VISIT,
+        SYSTEM[0],
+        SYSTEM[1],
+        FIRST_STOCK,
+        WHAT,
+        ROW_REPORT,
+        ROW_CANCEL,
+        WELCOME_BACK,
+        OFFER,
+        USED,
+        REWARD,
+        CANCELLED,
+        GOODBYE,
+    ];
+}
+
+/// Owned desk `lines` of coalition `c`'s desk as shown, joined ("" when the
+/// install gives none of them).
+pub fn say(
+    c: Coalition,
+    lines: &[crate::owned_text::Line],
+    fill: &crate::owned_text::Fill,
+) -> String {
+    let at: Vec<_> = lines.iter().map(|l| l.at(c.zone())).collect();
+    crate::owned_text::joined(&at, fill)
+}
+
+/// The greeting of coalition `c`'s desk.
+pub fn greeting(c: Coalition) -> String {
+    say(
+        c,
+        &[lines::GREETING],
+        &crate::owned_text::Fill::numbers(&[i32::from(c.pick())]),
+    )
+}
+
+/// Engine text the desk shows (ENGINE).
 pub mod text {
-    /// 7298.
-    pub const GREETING: &str =
-        "How farrre you? I am here to provide intrepid pioneers with assignments from the {c}.";
-    /// 7306, 7307.
-    pub const NOT_REGISTERED: &str = "You're not a registered pioneer? I am only authorized to give tasks to those with the appropriate credentials. Come back when you have the requisite certification.";
-    /// 7309.
-    pub const FIRST_VISIT: &str = "Our records don't seem to mention you. Is this your first time accepting a coalition assignment? Then let me take a moment to explain a bit more about what we do.";
-    /// 7315, 7316.
-    pub const SYSTEM: &str = "As such, the number of coalition assignments that can be undertaken each day is governed by a system comprised of imprimaturs. You will have to part with one imprimatur per job you undertake.";
-    /// 7328.
-    pub const FIRST_STOCK: &str = "Since this is your first time here, I shall provide you with a total of {n} imprimaturs so that you may get started right away.";
-    /// 7329 (its question).
-    pub const WHAT: &str = "What would you like to do? ({n} imprimatur{s})";
-    /// 7302.
-    pub const WELCOME_BACK: &str = "Welcome back. It is my understanding that you have completed one of our tasks. Do you have anything to report?";
-    /// 7338.
-    pub const OFFER: &str =
-        "We are currently able to offer you the following coalition assignments.";
-    /// 7343, 7344.
-    pub const USED: &str = "You used 1 imprimatur, and currently have a stock of {n}.";
-    pub const RETURN_HERE: &str = "Return here once you have completed your assignment. We appreciate your assistance and hope for your safe return.";
-    /// 7351.
-    pub const REWARD: &str = "I congratulate you on your success and am pleased to hear your report. The coalition has prepared a reward befitting your contributions.";
-    /// 7333.
-    pub const CANCELLED: &str = "I have filled out this form stating your cancellation, and restored your imprimaturs to their original amount.";
-    /// 7330 (its first line).
-    pub const NO_STOCK: &str = "What's this, then? You don't have any imprimaturs? Hmm...";
-    /// 7337.
-    pub const GOODBYE: &str = "We look forward to seeing you again.";
-    /// Menu rows (7329's options).
-    pub const ROW_REPORT: &str = "Report on a completed assignment.";
-    pub const ROW_CANCEL: &str = "Cancel an in-progress assignment.";
-    /// Engine text.
+    pub const NO_STOCK: &str = "You have no imprimaturs.";
     pub const HELD_ELSEWHERE: &str = "You already hold an assignment from the {c}.";
     pub const HELD: &str = "You already hold an assignment.";
     pub const NOT_DONE: &str = "Your assignment is not yet complete.";
     pub const NOTHING_HELD: &str = "You hold no assignment from this coalition.";
     pub const PROGRESS: &str = "Assignment: {a} ({n}/{m})";
+    /// A menu row's label when the install gives none.
+    pub const ROW_REPORT: &str = "Report";
+    pub const ROW_CANCEL: &str = "Cancel";
 }
 
 /// The desk record (kept in `soa::Record`; its `.coalition` sidecar bytes).
@@ -491,6 +545,29 @@ mod tests {
         assert_eq!(crate::soa::waypoint(22).unwrap().label, "Frontier Station");
         assert_eq!(crate::soa::waypoint(19).unwrap().label, "Bivouac #1");
         assert_eq!(crate::soa::waypoint(23).unwrap().label, "Bivouac #1");
+    }
+
+    #[test]
+    fn the_desk_shows_its_owned_lines_by_number_from_its_own_zone() {
+        use crate::soa::Record;
+        crate::owned_text::numbered();
+        let c = Coalition::Peacekeepers;
+        assert_eq!(c.zone(), 257);
+        let mut r = Record::coalition_seed(0).unwrap();
+        assert_eq!(r.desk_pages(c), vec!["[257:7298 1]", "[257:7338]"]);
+        assert_eq!(greeting(Coalition::Mummers), "[256:7298 5]");
+        let mut log = Vec::new();
+        let (pages, _) = r.desk_choose(c, 9, 0, &mut log).unwrap();
+        assert_eq!(pages[1], format!("[257:7343 1,{}]", STOCK_MAX - 1));
+        assert_eq!(r.desk_question(), format!("[256:7329 {}]", STOCK_MAX - 1));
+        let (pages, _) = r.desk_choose(c, CANCEL, 0, &mut log).unwrap();
+        assert_eq!(pages, vec!["[257:7333]"]);
+        // Not yet a pioneer: two lines in one page.
+        let mut fresh = Record::default();
+        assert_eq!(
+            fresh.desk_pages(Coalition::Pioneers),
+            vec!["[256:7298]", "[256:7306] [256:7307]"]
+        );
     }
 
     #[test]

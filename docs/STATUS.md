@@ -295,7 +295,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   authority tests and their events run to their end headless, with the
   answers a player gives (the Crawling Cave's 33, Levil's 159 and Mount
   Kamihr's 2 loop on the default menu answer); they have not been played.
-  Some scenes still have actors without a look or model.
+  Some scenes still have actors without a look or model. The Coalition
+  Assignment desks' greeting, explanation, question, rows and replies are
+  the install's own lines, read by number from the events cache as the
+  warp menus' are (each desk greets in its coalition's own words); the
+  assignments' labels and objective lines are still text in the tree.
   Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan
   play the original cutscene on some steps only, where the engine plays
   the step in the zone the original plays it in; the other steps stay in

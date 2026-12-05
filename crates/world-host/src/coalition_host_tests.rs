@@ -128,6 +128,7 @@ fn keep_fixture(root: &std::path::Path) {
 
 #[test]
 fn a_coalition_assignment_is_taken_reported_kept_beside_the_save_and_opens_mission_one_six() {
+    world_core::owned_text::numbered();
     let root = temp_root("coalition");
     let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
     let mut entry = CharacterEntry::load(&root);
@@ -149,10 +150,7 @@ fn a_coalition_assignment_is_taken_reported_kept_beside_the_save_and_opens_missi
     send(&mut host, Command::Interact);
     assert!(host.state().warp_menu().is_none());
     let pages = &host.state().npcs.iter().find(|n| n.id == id).unwrap().pages;
-    assert!(
-        pages[1].starts_with("You're not a registered pioneer?"),
-        "{pages:?}"
-    );
+    assert_eq!(pages[1], "[256:7306] [256:7307]", "{pages:?}");
     send(&mut host, Command::CloseDialogue);
     // Brenton registers the pioneer (mission 1-5): the badge.
     stand_by(&mut host, soa::BRENTON);
