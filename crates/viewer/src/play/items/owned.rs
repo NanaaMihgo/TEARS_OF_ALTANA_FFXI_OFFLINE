@@ -562,6 +562,57 @@ pub(in crate::play) mod tests {
         play
     }
 
+    /// A field material's help line is the item record's description when
+    /// the item cache is loaded (wrapped lines joined), the engine's own
+    /// line otherwise; the tree holds no install description.
+    #[test]
+    fn material_help_reads_the_owned_description() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::Warrior);
+        let engine = play.material_lines(Item::BatWing, "ENGINE line.", "No use action yet");
+        assert_eq!(
+            engine,
+            [
+                "ENGINE line.",
+                "Material | No use action yet",
+                "Stack limit: 99"
+            ]
+        );
+        let mut entries = std::collections::HashMap::new();
+        entries.insert(
+            Item::BatWing as u32,
+            ui::items::ItemEntry {
+                owned: Item::BatWing as u32,
+                kind: ui::items::ItemKind::General,
+                name: "N".into(),
+                description: "Owned one\nowned two.\n".into(),
+                rare: false,
+                ex: false,
+                stack: 99,
+                level: 0,
+                slots: 0,
+                races: 0,
+                jobs: 0,
+                skill: 0,
+                icon: ui::layout::Image {
+                    width: 32,
+                    height: 32,
+                    rgba: vec![0; 32 * 32 * 4],
+                },
+            },
+        );
+        play.set_item_art(Some(Arc::new(ui::items::ItemArt::new(entries).unwrap())));
+        assert_eq!(
+            play.material_lines(Item::BatWing, "ENGINE line.", "No use action yet")[0],
+            "Owned one owned two."
+        );
+        // An item without a record keeps the engine's line.
+        assert_eq!(
+            play.material_lines(Item::BatFang, "ENGINE line.", "No use action yet")[0],
+            "ENGINE line."
+        );
+    }
+
     #[test]
     fn owned_item_list_walks_opens_use_drop_and_backs_out_with_the_original_sounds() {
         let mut play = owned_play();

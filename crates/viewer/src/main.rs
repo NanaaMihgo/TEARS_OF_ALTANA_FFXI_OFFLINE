@@ -16224,7 +16224,7 @@ mod tests {
                     .collect(),
                 selected: Some(891),
                 label: "Bat Fang".into(),
-                details: vec!["A small bat fang.".into()],
+                details: vec!["Material from a bat.".into()],
                 quantity: 2,
                 owned: 99,
                 use_label: "Use".into(),

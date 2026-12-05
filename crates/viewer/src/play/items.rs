@@ -39,6 +39,29 @@ fn item_label(item: Item) -> &'static str {
     }
 }
 impl PlayState {
+    /// A field material's help: the install's own description of the item
+    /// (the owned item record, `asset_cache::ui_items`; its wrapped lines
+    /// joined into one) when the item cache is loaded, else `engine`
+    /// (ENGINE: a plain line of where it comes from); then the engine's use
+    /// and stack lines.
+    fn material_lines(&self, item: Item, engine: &str, action: &str) -> Vec<String> {
+        let owned = self
+            .item_art
+            .as_ref()
+            .and_then(|a| a.get(item as u32))
+            .map(|e| {
+                e.description
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .filter(|d| !d.is_empty());
+        vec![
+            owned.unwrap_or_else(|| engine.to_owned()),
+            format!("Material | {action}"),
+            "Stack limit: 99".into(),
+        ]
+    }
     fn item_choices(&self) -> Vec<Item> {
         let mut items: Vec<Item> = self
             .inventory
@@ -135,31 +158,26 @@ impl PlayState {
                     "Bring all three keys to Guddal in Port Jeuno for the Kazham pass.".into(),
                     "Use through the passage service; no direct item action.".into(),
                 ],
-                Item::BatWing => vec![
-                    "A thin, black wing.".into(),
-                    "Material | No use action yet".into(),
-                    "Stack limit: 99".into(),
-                ],
-                Item::BirdFeather => vec![
-                    "A large bird's feather.".into(),
-                    "Material | Sell at Field Supplies".into(),
-                    "Stack limit: 99".into(),
-                ],
-                Item::Sleepshroom => vec![
-                    "An edible mushroom that grows on funguar.".into(),
-                    "Material | Sell at Field Supplies".into(),
-                    "Stack limit: 99 (offline inventory policy)".into(),
-                ],
-                Item::RabbitHide => vec![
-                    "The small hide of a wild rabbit.".into(),
-                    "Material | Sell at Field Supplies".into(),
-                    "Stack limit: 99".into(),
-                ],
-                Item::BatFang => vec![
-                    "A small bat fang.".into(),
-                    "Material | No use action yet".into(),
-                    "Stack limit: 99".into(),
-                ],
+                Item::BatWing | Item::BatFang => {
+                    self.material_lines(item, "Material from a bat.", "No use action yet")
+                }
+                Item::BirdFeather => {
+                    self.material_lines(item, "Material from a bird.", "Sell at Field Supplies")
+                }
+                Item::Sleepshroom => {
+                    let mut lines = self.material_lines(
+                        item,
+                        "Material from a funguar.",
+                        "Sell at Field Supplies",
+                    );
+                    if let Some(stack) = lines.last_mut() {
+                        stack.push_str(" (offline inventory policy)");
+                    }
+                    lines
+                }
+                Item::RabbitHide => {
+                    self.material_lines(item, "Material from a rabbit.", "Sell at Field Supplies")
+                }
                 Item::TrainingSalve => {
                     vec!["Recovery item".into(), "Restores up to 30 HP".into()]
                 }
