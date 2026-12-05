@@ -200,7 +200,9 @@ verdicts kept for other inputs are deleted, and the folder is removed when
 the step finishes. A later change to a step that certification depends on
 makes it pending again, and the stand-in replaces the old list.
 
-`--set starter` (**experimental**; the default is `--set full`) builds a
+`--set starter` (**experimental** for direct use; the default is `--set
+full`; the launcher's first build uses it, see [LAUNCHER.md](LAUNCHER.md))
+builds a
 smaller game first: only the areas `scripts/game-recipe/starter.areas`
 names (the three nations' start towns and their cities, the areas of San
 d'Oria's rank 1 missions and the Rescue Drill, Gustaberg, Sarutabaruta and
@@ -236,8 +238,9 @@ failure. `PASS catalog capabilities`
 lists the catalog-wide rule packs that are on; it is the same line in a
 starter build and in the full build.
 
-The launcher does not offer the starter set yet. No starter build has been
-made; the engine side was checked on a copy of a full build cut down to the
+The launcher's first build is the starter set, followed by the full set
+in the background ([LAUNCHER.md](LAUNCHER.md)). No starter build has been
+made end to end yet; the engine side was checked on a copy of a full build cut down to the
 starter areas with a `world.pending` (the three package checks pass, their
 `PASS` lines all kept against the full build's, the same capabilities; a
 new San d'Oria or Windurst character plays its opening there with

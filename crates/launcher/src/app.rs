@@ -1,5 +1,5 @@
 //! The launcher window.
-use crate::builds::{self, Build, CurrentLink};
+use crate::builds::{self, Build, CurrentLink, Set};
 use crate::certify::{self, Certify};
 use crate::compat::Report;
 use crate::config::{self, Config};
@@ -7,6 +7,7 @@ use crate::install::Verdict;
 use crate::paths;
 use crate::picker::{self, Picker};
 use crate::progress::{BuildProgress, Counts};
+use crate::rest::{self, Rest, Stage};
 use crate::saves::{Characters, Saves};
 use crate::tasks::{self, Game, Msg, Task};
 use crate::theme::{self, ButtonStyle};
@@ -190,6 +191,10 @@ pub struct App {
     update: Update,
     /// Scene certification of the current build, in the background.
     certify: Certify,
+    /// The rest of the world over a starter build, in the background.
+    rest: Rest,
+    /// Build the rest of the world (`complete_in_background`, or asked for).
+    rest_wanted: bool,
     /// The chosen FINAL FANTASY XI folder's verdict (only that folder is read).
     install_verdict: Option<(PathBuf, Verdict)>,
     /// The current build's gap report, and whether its rows show.
@@ -226,6 +231,7 @@ impl App {
         let logo = crate::logo::texture(&cc.egui_ctx);
         let first_run = config.is_none() || debug.first_run;
         let config = config.unwrap_or_default();
+        let rest_wanted = config.complete_in_background();
         let mut app = Self {
             config_path,
             draft: config.clone(),
@@ -246,6 +252,8 @@ impl App {
             characters: None,
             update: Update::Idle,
             certify: Certify::Idle,
+            rest: Rest::Idle,
+            rest_wanted,
             install_verdict: None,
             compat: None,
             compat_details: false,
@@ -309,7 +317,8 @@ impl App {
             .unwrap_or_else(|| paths::state_dir(&paths::os_env, cfg!(windows)))
     }
 
-    /// The configured build, else the one the link names, else the newest.
+    /// The configured build, else the one the link names, else the newest
+    /// (the newest full build before a starter build).
     fn current(&self) -> Option<&Build> {
         let by_name = |n: &str| self.builds.iter().find(|b| b.name == n);
         self.config
@@ -317,6 +326,7 @@ impl App {
             .as_deref()
             .and_then(by_name)
             .or_else(|| self.link.as_ref()?.build.as_deref().and_then(by_name))
+            .or_else(|| self.builds.iter().rev().find(|b| b.set == Set::Full))
             .or_else(|| self.builds.last())
     }
 
@@ -328,6 +338,15 @@ impl App {
     }
 
     fn select_build(&mut self, name: &str) {
+        if let Some(build) = self.builds.iter().find(|b| b.name == name) {
+            if !rest::may_become_current(build, &self.builds) {
+                self.notice = Some((
+                    Tone::Warn,
+                    format!("{name} holds only the start towns; it does not replace a build of the whole world. Build / update it to finish it first."),
+                ));
+                return;
+            }
+        }
         self.config.current_build = Some(name.to_string());
         self.draft.current_build = self.config.current_build.clone();
         self.save_config();
@@ -349,6 +368,10 @@ impl App {
             }
         }
         if let Some(last) = self.saves().last_build() {
+            let last = last
+                .strip_suffix(builds::STARTER_SUFFIX)
+                .unwrap_or(&last)
+                .to_string();
             let older = builds::natural_cmp(name, &last) == std::cmp::Ordering::Less;
             if older && last != name {
                 note.push_str(&format!(
@@ -442,7 +465,9 @@ impl App {
             crate::saves::utc_stamp(SystemTime::now())
         ));
         self.stop_certify();
+        self.rest.stop();
         let python = self.config.python();
+        // A client-update rebuild is always of the whole world.
         let req = tasks::BuildRequest {
             python: &python,
             source: &source,
@@ -451,6 +476,8 @@ impl App {
             jobs: self.config.jobs(),
             temp: self.config.temp_dir.as_deref(),
             phase: tasks::Phase::Playable,
+            set: Set::Full,
+            hold_catalog: false,
         };
         self.update = Update::Building {
             task: tasks::start_build(&req, log, Self::wake(ctx)),
@@ -537,7 +564,7 @@ impl App {
         };
         let backup = match self
             .saves()
-            .prepare_for_play(&real_name(&build), SystemTime::now())
+            .prepare_for_play(&build.play_identity(), SystemTime::now())
         {
             Ok(b) => b,
             Err(e) => {
@@ -835,13 +862,16 @@ impl App {
         let Some(build) = self.current().cloned() else {
             return;
         };
+        if self.rest.blocks_play() {
+            return;
+        }
         let saves = self.saves();
-        let real_name = real_name(&build);
+        let identity = build.play_identity();
         let result = (|| {
             // The command first: nothing is backed up or recorded for a
             // build that cannot start.
             let inv = build.play(&saves.dir)?;
-            let backup = saves.prepare_for_play(&real_name, SystemTime::now())?;
+            let backup = saves.prepare_for_play(&identity, SystemTime::now())?;
             let game = tasks::start_game(
                 &inv,
                 build.name.clone(),
@@ -917,9 +947,14 @@ impl App {
             "build-{}.log",
             crate::saves::utc_stamp(SystemTime::now())
         ));
-        // One builder per build folder: background certification stops (it
-        // starts again, and resumes, once nothing else is building).
+        // One builder per build folder: background certification and the
+        // rest of the world stop (they start again, and resume, once nothing
+        // else is building).
         self.stop_certify();
+        self.rest.stop();
+        // The first build is the start towns (`rest.rs`); the rest of the
+        // world follows in the background.
+        let set = rest::first_set(&self.builds, &out);
         let python = self.config.python();
         let req = tasks::BuildRequest {
             python: &python,
@@ -929,6 +964,8 @@ impl App {
             jobs: self.config.jobs(),
             temp: self.config.temp_dir.as_deref(),
             phase: tasks::Phase::Playable,
+            set,
+            hold_catalog: false,
         };
         let task = tasks::start_build(&req, log, Self::wake(ctx));
         self.outcome = None;
@@ -1116,21 +1153,37 @@ impl App {
                 )
             });
         }
-        let busy = self.first_run
+        let busy = self.foreground_busy() || self.rest.active();
+        let configured = self.builder_configured();
+        if certify::due(
+            &self.certify,
+            self.current(),
+            busy,
+            configured,
+            self.rest_wanted,
+        ) {
+            self.start_certify(ctx);
+        }
+    }
+
+    /// The launcher is building or checking in the foreground, or rebuilding
+    /// for a client update.
+    fn foreground_busy(&self) -> bool {
+        self.first_run
             || self.running.is_some()
             || matches!(
                 self.update,
                 Update::Building { .. } | Update::Checking { .. }
-            );
-        let configured = self
-            .config
+            )
+    }
+
+    /// The source tree and the install are known.
+    fn builder_configured(&self) -> bool {
+        self.config
             .source_dir
             .as_ref()
             .is_some_and(|s| s.join("scripts").join("build-game.py").is_file())
-            && self.config.data_dir.is_some();
-        if certify::due(&self.certify, self.current(), busy, configured) {
-            self.start_certify(ctx);
-        }
+            && self.config.data_dir.is_some()
     }
 
     fn start_certify(&mut self, ctx: &egui::Context) {
@@ -1154,6 +1207,8 @@ impl App {
             jobs: self.config.jobs(),
             temp: self.config.temp_dir.as_deref(),
             phase: tasks::Phase::Certify,
+            set: build.set,
+            hold_catalog: false,
         };
         self.certify = Certify::Running {
             build: build.name,
@@ -1207,6 +1262,9 @@ impl App {
                     ui.label(RichText::new("The check did not finish; it is tried again the next time the launcher starts.").color(theme::WARN));
                     path_label(ui, log);
                 }
+                _ if build.set == Set::Starter && self.rest_wanted => {
+                    theme::muted(ui, "They are checked once the rest of the world is built.");
+                }
                 _ if waiting => {
                     theme::muted(ui, "It continues when the launcher has finished what it is doing.");
                 }
@@ -1225,6 +1283,221 @@ impl App {
                 }
             }
             Some(true) => self.certify = Certify::Idle,
+            None => {}
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // The rest of the world over a starter build (`rest.rs`)
+
+    /// Takes in what the rest of the world reported, lowers it while a game
+    /// runs, puts the held catalog in place once no game runs, and starts it
+    /// when the current build is a starter build.
+    fn poll_rest(&mut self, ctx: &egui::Context) {
+        let game_running = self.game_running();
+        self.rest.lower(game_running);
+        match self.rest.poll() {
+            Some(rest::Ended::Baked { .. }) if game_running => {
+                self.notice = Some((Tone::Good, rest::READY_RESTART.into()));
+            }
+            Some(rest::Ended::Baked { .. }) => {}
+            Some(rest::Ended::Finished { build }) => {
+                self.refresh();
+                let still_starter = self
+                    .builds
+                    .iter()
+                    .any(|b| b.name == build && b.set == Set::Starter);
+                if still_starter {
+                    // Ended well but left the starter's record: not started
+                    // again and again; it counts as failed until the next launch.
+                    self.rest = Rest::Failed {
+                        build: build.clone(),
+                        log: self.log_dir(),
+                    };
+                    self.notice = Some((
+                        Tone::Warn,
+                        format!("Building the rest of the world for {build} ended, but the build still holds only the start towns; it is tried again the next time the launcher starts."),
+                    ));
+                } else {
+                    self.notice = Some((
+                        Tone::Good,
+                        format!("The whole world of {build} is built and checked: Play travels everywhere. Your saves are backed up before the first game on it."),
+                    ));
+                }
+            }
+            Some(rest::Ended::Failed { build, error, .. }) => {
+                self.refresh();
+                self.notice = Some((
+                    Tone::Warn,
+                    format!(
+                        "Building the rest of the world for {build} did not finish{}; the start towns stay playable. It is tried again the next time the launcher starts.",
+                        error.map(|e| format!(" ({e})")).unwrap_or_default()
+                    ),
+                ));
+            }
+            None => {}
+        }
+        let busy = self.foreground_busy() || matches!(self.certify, Certify::Running { .. });
+        if busy || !self.builder_configured() {
+            return;
+        }
+        if let Some(name) = rest::finish_due(&self.rest, game_running).map(String::from) {
+            match self.builds.iter().find(|b| b.name == name).cloned() {
+                Some(build) => self.start_rest(ctx, build, Stage::Finish),
+                None => self.rest = Rest::Idle,
+            }
+            return;
+        }
+        if rest::due(&self.rest, self.current(), busy, true, self.rest_wanted) {
+            if let Some(build) = self.current().cloned() {
+                self.start_rest(ctx, build, Stage::Bake);
+            }
+        }
+    }
+
+    fn start_rest(&mut self, ctx: &egui::Context, build: Build, stage: Stage) {
+        let (Some(source), Some(data)) =
+            (self.config.source_dir.clone(), self.config.data_dir.clone())
+        else {
+            return;
+        };
+        if self.certify.build() == Some(build.name.as_str()) {
+            self.stop_certify();
+        }
+        let spec = rest::spec(stage, self.game_running(), self.config.jobs());
+        let log = self.log_dir().join(format!(
+            "rest-of-world-{}.log",
+            crate::saves::utc_stamp(SystemTime::now())
+        ));
+        let python = self.config.python();
+        let req = tasks::BuildRequest {
+            python: &python,
+            source: &source,
+            data: &data,
+            out: &build.real,
+            jobs: spec.jobs,
+            temp: self.config.temp_dir.as_deref(),
+            phase: spec.phase,
+            set: spec.set,
+            hold_catalog: spec.hold_catalog,
+        };
+        let task = tasks::start_build(&req, log, Self::wake(ctx));
+        self.rest = Rest::Running(rest::Run::new(build.name, stage, task, spec.jobs));
+    }
+
+    /// The rest of the world over the current starter build, in plain words.
+    fn rest_view(&mut self, ui: &mut egui::Ui) {
+        let Some(build) = self.current().cloned() else {
+            return;
+        };
+        let mine = self.rest.build() == Some(build.name.as_str());
+        if build.set != Set::Starter && !mine {
+            return;
+        }
+        #[derive(Clone, Copy)]
+        enum Action {
+            Pause,
+            Resume,
+            Want,
+        }
+        let mut action = None;
+        let areas = rest::areas(&self.rest, &build);
+        let areas_line = areas.map(|(n, m)| format!("Rest of the world: {n} of {m} areas"));
+        let waiting = self.foreground_busy() || matches!(self.certify, Certify::Running { .. });
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::subtitle(ui, "Rest of the world");
+            match &self.rest {
+                Rest::Running(run) if mine && run.stage == Stage::Bake => {
+                    let fraction = areas.map(|(n, m)| n as f32 / m.max(1) as f32);
+                    theme::progress(ui, fraction, areas_line.as_deref().unwrap_or("Rest of the world: preparing…"));
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        let e = run.started.elapsed().as_secs();
+                        let mut text = format!("Building in the background · {}:{:02}", e / 60, e % 60);
+                        if run.jobs == 1 {
+                            text.push_str(" · one step at a time while the game runs");
+                        }
+                        ui.label(text);
+                    });
+                    ui.add(egui::Label::new("Play now: the start towns are ready. An area still being built says so when you travel there; it opens after the build finishes and you restart the game.").wrap());
+                    if let Some(l) = &run.last {
+                        theme::muted(ui, elide(l, 140));
+                    }
+                    if theme::button(ui, "Pause")
+                        .on_hover_text("It resumes the next time the launcher starts, or with Resume; areas already built are kept")
+                        .clicked()
+                    {
+                        action = Some(Action::Pause);
+                    }
+                }
+                Rest::Running(run) | Rest::Stopping { run, .. } if mine && run.stage == Stage::Finish => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                        let text = match &run.progress.checking {
+                            Some(check) => format!("Checking the whole world: {check}"),
+                            None => "Putting the new areas in place…".to_string(),
+                        };
+                        ui.label(text);
+                    });
+                    theme::muted(ui, "Play waits until this is done.");
+                }
+                Rest::Stopping { then: rest::Then::Restart, .. } if mine => {
+                    theme::muted(ui, "Starting again with one step at a time while the game runs…");
+                }
+                Rest::Stopping { .. } if mine => {
+                    theme::muted(ui, "Pausing…");
+                }
+                Rest::Held { .. } if mine => {
+                    ui.label(RichText::new(rest::READY_RESTART).color(theme::GOOD));
+                    theme::muted(ui, "When you close the game, the launcher puts the new areas in place and checks them; Play waits until that is done.");
+                }
+                Rest::Paused { .. } if mine => {
+                    if let Some(l) = &areas_line {
+                        ui.label(l);
+                    }
+                    theme::muted(ui, "Paused. It resumes the next time the launcher starts.");
+                    if theme::button(ui, "Resume").clicked() {
+                        action = Some(Action::Resume);
+                    }
+                }
+                Rest::Failed { log, .. } if mine => {
+                    ui.label(RichText::new("Building the rest of the world did not finish; the start towns stay playable. It is tried again the next time the launcher starts.").color(theme::WARN));
+                    path_label(ui, log);
+                }
+                _ if !self.rest_wanted => {
+                    if let Some(l) = &areas_line {
+                        ui.label(l);
+                    }
+                    theme::muted(ui, "This build holds the start towns and the areas around them. The rest of the world is built in the background when you ask for it.");
+                    if theme::button(ui, "Build the rest of the world").clicked() {
+                        action = Some(Action::Want);
+                    }
+                }
+                _ if waiting => {
+                    if let Some(l) = &areas_line {
+                        ui.label(l);
+                    }
+                    theme::muted(ui, "It continues when the launcher has finished what it is doing.");
+                }
+                _ => {
+                    if let Some(l) = &areas_line {
+                        ui.label(l);
+                    }
+                    theme::muted(ui, "To build it, choose the source tree and the FINAL FANTASY XI folder on the Build / update page.");
+                }
+            }
+        });
+        match action {
+            Some(Action::Pause) => self.rest.pause(),
+            Some(Action::Resume) => self.rest.resume(),
+            Some(Action::Want) => {
+                self.rest_wanted = true;
+                if self.certify.build() == Some(build.name.as_str()) {
+                    self.stop_certify();
+                }
+            }
             None => {}
         }
     }
@@ -1434,6 +1707,8 @@ impl App {
                         theme::pill(ui, build.kind_label(), theme::CRYSTAL);
                         if !build.finished {
                             theme::pill(ui, "partial build", theme::WARN);
+                        } else if build.set == Set::Starter {
+                            theme::pill(ui, "start towns", theme::CRYSTAL);
                         } else if build.certification_pending {
                             theme::pill(ui, "cutscenes being checked", theme::CRYSTAL);
                         }
@@ -1450,6 +1725,7 @@ impl App {
             let idle = self.running.is_none();
             let game_running = matches!(self.game, Some(GameState::Running(..)));
             let can_run = build.runnable().is_ok();
+            let rest_blocks = self.rest.blocks_play();
             ui.horizontal(|ui| {
                 let label = if game_running { "Playing…" } else { "Play" };
                 if theme::big_button(
@@ -1458,7 +1734,7 @@ impl App {
                     Some("Start the game"),
                     vec2(240.0, 72.0),
                     ButtonStyle::Primary,
-                    idle && !game_running && can_run,
+                    idle && !game_running && can_run && !rest_blocks,
                 )
                 .clicked()
                 {
@@ -1485,19 +1761,28 @@ impl App {
                 _ => "no characters yet".to_string(),
             };
             theme::muted(ui, format!("Saves: {} ({who})", saves.dir.display()));
-            if saves.needs_backup(&real_name(&build)) && !game_running {
+            if saves.needs_backup(&build.play_identity()) && !game_running {
                 ui.add_space(6.0);
-                theme::muted(
-                    ui,
-                    format!(
+                let last = saves.last_build();
+                let text = match last.as_deref() {
+                    Some(l) if l == format!("{}{}", build.play_identity(), builds::STARTER_SUFFIX) => {
+                        "Your saves were last played with the start towns only; Play backs them up first, before the first game on the whole world.".to_string()
+                    }
+                    _ => format!(
                         "Your saves were last played with {}; Play backs them up first.",
-                        saves.last_build().unwrap_or_else(|| "another build".into())
+                        last.unwrap_or_else(|| "another build".into())
                     ),
-                );
+                };
+                theme::muted(ui, text);
+            }
+            if rest_blocks {
+                ui.add_space(6.0);
+                theme::muted(ui, "Play waits while the rest of the world is put in place (see below).");
             }
             self.game_status(ui);
         });
         self.update_view(ui, ctx);
+        self.rest_view(ui);
         self.certify_view(ui);
         self.compat_view(ui);
         ui.add_space(12.0);
@@ -1918,12 +2203,16 @@ impl App {
             if let Some(out) = self.build_out() {
                 let existing = self.builds.iter().find(|b| b.path == out);
                 let what = match existing {
+                    Some(b) if b.finished && b.set == Set::Starter => "builds the rest of the world into it",
                     Some(b) if b.finished => "updates the existing build",
                     Some(_) => "resumes the unfinished build",
                     None if out.exists() => "continues in the existing folder",
                     None => "makes a new build",
                 };
                 theme::muted(ui, format!("Output: {} ({what})", out.display()));
+                if rest::first_set(&self.builds, &out) == Set::Starter {
+                    theme::muted(ui, "Your first build: the start towns and the areas around them first (about 15 GB), playable when they are done; then the rest of the world in the background, into the same folder.");
+                }
                 if let Some(b) = existing {
                     if let Some((tone, text)) = self.source_status(b) {
                         ui.label(RichText::new(text).color(tone_color(tone)));
@@ -1966,6 +2255,16 @@ impl App {
                         check_update = true;
                     }
                 });
+                let mut rest = self.config.complete_in_background();
+                if ui.checkbox(&mut rest, "After a first build of the start towns, build the rest of the world in the background").on_hover_text("The start towns are playable first; the other areas are built into the same folder while you play, one step at a time while the game runs, and open when you restart the game").changed() {
+                    self.config.complete_in_background = Some(rest);
+                    self.draft.complete_in_background = Some(rest);
+                    self.rest_wanted = rest;
+                    if !rest {
+                        self.rest.pause();
+                    }
+                    self.save_config();
+                }
                 if let Update::Known(InstallState::Unknown(why)) = &self.update {
                     theme::muted(ui, format!("Client updates: {why}."));
                 } else if let Update::Known(InstallState::Same) = &self.update {
@@ -2587,8 +2886,9 @@ impl eframe::App for App {
             Some(Running::Check { task, .. }) | Some(Running::Build { task, .. }) => task.cancel(),
             None => {}
         }
-        // Background certification resumes next time.
+        // Background certification and the rest of the world resume next time.
         self.stop_certify();
+        self.rest.stop();
         // An update's rebuild resumes next time; a saves check is dropped
         // with its copy.
         match &self.update {
@@ -2615,6 +2915,10 @@ impl eframe::App for App {
         }
         self.poll_update(&ctx);
         self.poll_certify(&ctx);
+        self.poll_rest(&ctx);
+        if self.rest.active() || matches!(self.rest, Rest::Held { .. }) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+        }
         if matches!(self.certify, Certify::Running { .. }) {
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
         }
@@ -2738,14 +3042,6 @@ fn push(lines: &mut VecDeque<String>, line: String) {
 
 fn short(commit: &str) -> &str {
     &commit[..commit.len().min(10)]
-}
-
-fn real_name(build: &Build) -> String {
-    build
-        .real
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| build.name.clone())
 }
 
 fn tone_color(t: Tone) -> Color32 {

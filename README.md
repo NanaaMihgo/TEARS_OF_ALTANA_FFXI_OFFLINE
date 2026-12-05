@@ -118,7 +118,17 @@ The launcher (`cargo build --release -p launcher`) does all of this in one
 window: it builds and updates the game, checks it, starts it, switches
 between builds and backs up the saves. Its builds stop at the playable game;
 it then certifies the cutscenes in the background while it is open (you can
-pause it, and it resumes at the next start). You choose your FINAL FANTASY XI
+pause it, and it resumes at the next start). Its first build is smaller: the
+three nations' start towns and the areas around them (`--set starter`,
+about 15 GB), playable when they are done, then the rest of the world into
+the same folder in the background while you play; the new areas open when
+you restart the game. Estimates from the step times of a full build, not a
+timed run, and without compiling the tools: about 13 minutes of baking before
+the start towns are playable at the default `--jobs 2` (about 28 for the
+whole world), then about 18 minutes for the rest of the world with two
+steps at a time, or about 33 with one (the launcher uses one while the game
+runs), then the checks and the certification as above. This flow has not
+been run end to end with a real build yet. You choose your FINAL FANTASY XI
 folder yourself (the launcher never searches your disk); it reads that
 folder's structure only and tells you whether it is supported or too old.
 After a client update the game you have stays playable: the launcher

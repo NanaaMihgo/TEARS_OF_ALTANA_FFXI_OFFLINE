@@ -22,6 +22,32 @@ pub enum Kind {
     },
 }
 
+/// The areas a build holds (`scripts/build-game.py --set`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Set {
+    /// The whole world.
+    Full,
+    /// The start towns and the areas around them; the others are listed in
+    /// `world.pending` until a `--set full` run over the same folder.
+    Starter,
+}
+
+impl Set {
+    pub fn arg(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Starter => "starter",
+        }
+    }
+}
+
+/// The areas `.build/build.json` counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Areas {
+    pub built: usize,
+    pub pending: usize,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Build {
     /// The folder's name in the builds folder.
@@ -42,6 +68,10 @@ pub struct Build {
     /// are certified). Its cutscenes play on the non-strict path until the
     /// builder's `--certify` phase ends and the game starts again.
     pub certification_pending: bool,
+    /// From build.json `set`; a build without one holds the whole world.
+    pub set: Set,
+    /// From build.json `areas`, when the builder wrote it.
+    pub areas: Option<Areas>,
 }
 
 impl Build {
@@ -89,6 +119,17 @@ impl Build {
             (_, None) => false,
         };
         let certification_pending = field("certified") == Some(serde_json::Value::Bool(false));
+        let set = match field("set").as_ref().and_then(|v| v.as_str()) {
+            Some("starter") => Set::Starter,
+            _ => Set::Full,
+        };
+        let areas = field("areas").and_then(|a| {
+            let n = |k: &str| a.get(k)?.as_u64().map(|n| n as usize);
+            Some(Areas {
+                built: n("built")?,
+                pending: n("pending")?,
+            })
+        });
         Ok(Some(Self {
             name,
             path: path.to_path_buf(),
@@ -98,7 +139,25 @@ impl Build {
             kind,
             finished,
             certification_pending,
+            set,
+            areas,
         }))
+    }
+
+    /// The name the saves record as last played with (`saves.last-build`):
+    /// the build's real folder name, with `+starter` while it holds the
+    /// starter set, so the first Play once the whole world is in place backs
+    /// the saves up first, as a new build does.
+    pub fn play_identity(&self) -> String {
+        let name = self
+            .real
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| self.name.clone());
+        match self.set {
+            Set::Full => name,
+            Set::Starter => format!("{name}{STARTER_SUFFIX}"),
+        }
     }
 
     pub fn check_names(&self) -> Vec<String> {
@@ -233,6 +292,9 @@ impl Build {
         }
     }
 }
+
+/// What [`Build::play_identity`] adds for a starter build.
+pub const STARTER_SUFFIX: &str = "+starter";
 
 /// Every build in `dir`, in natural name order (v9 before v10); folders that
 /// fail to read are returned as errors beside them.

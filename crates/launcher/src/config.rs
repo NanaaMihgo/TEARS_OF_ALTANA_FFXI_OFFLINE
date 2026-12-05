@@ -46,6 +46,10 @@ pub struct Config {
     /// (default on); off: the launcher only offers it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_rebuild: Option<bool>,
+    /// After a first build of the start towns (`--set starter`), build the
+    /// rest of the world into the same folder in the background (default on).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub complete_in_background: Option<bool>,
 }
 
 pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";
@@ -110,6 +114,10 @@ impl Config {
         self.auto_rebuild.unwrap_or(false)
     }
 
+    pub fn complete_in_background(&self) -> bool {
+        self.complete_in_background.unwrap_or(true)
+    }
+
     pub fn python(&self) -> String {
         self.python
             .clone()
@@ -162,6 +170,10 @@ mod tests {
         let off = Config::parse("auto_rebuild = false").unwrap();
         assert!(!off.auto_rebuild());
         assert!(off.to_toml().contains("auto_rebuild = false"));
+        assert!(Config::default().complete_in_background());
+        let off = Config::parse("complete_in_background = false").unwrap();
+        assert!(!off.complete_in_background());
+        assert!(off.to_toml().contains("complete_in_background = false"));
     }
 
     #[test]

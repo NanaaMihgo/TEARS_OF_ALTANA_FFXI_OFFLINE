@@ -8,13 +8,32 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
-    Plan { steps: Vec<String> },
-    Start { step: String },
-    Done { step: String, result: String },
-    Failed { step: String, error: String },
-    Check { check: String },
-    Checked { check: String, counts: Counts },
-    Finished { ok: bool },
+    /// The steps to run and, with `--hold-catalog`, those held back.
+    Plan {
+        steps: Vec<String>,
+        held: Vec<String>,
+    },
+    Start {
+        step: String,
+    },
+    Done {
+        step: String,
+        result: String,
+    },
+    Failed {
+        step: String,
+        error: String,
+    },
+    Check {
+        check: String,
+    },
+    Checked {
+        check: String,
+        counts: Counts,
+    },
+    Finished {
+        ok: bool,
+    },
 }
 
 pub const JSON_PREFIX: &str = "@progress ";
@@ -59,14 +78,17 @@ fn parse_json(text: &str) -> Option<Event> {
     let v: Value = serde_json::from_str(text).ok()?;
     let s = |k: &str| v.get(k).and_then(Value::as_str).map(String::from);
     let n = |k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
+    let list = |k: &str| {
+        v.get(k).and_then(Value::as_array).map(|a| {
+            a.iter()
+                .filter_map(|s| s.as_str().map(String::from))
+                .collect::<Vec<_>>()
+        })
+    };
     Some(match v.get("event")?.as_str()? {
         "plan" => Event::Plan {
-            steps: v
-                .get("steps")?
-                .as_array()?
-                .iter()
-                .filter_map(|s| s.as_str().map(String::from))
-                .collect(),
+            steps: list("steps")?,
+            held: list("held").unwrap_or_default(),
         },
         "start" => Event::Start { step: s("step")? },
         "done" => Event::Done {
@@ -104,6 +126,12 @@ pub struct BuildProgress {
     pub checking: Option<String>,
     pub checks: Vec<(String, Counts)>,
     pub finished: Option<bool>,
+    /// The steps a `--hold-catalog` run leaves for a later run.
+    pub held: Vec<String>,
+    /// The area rows (`world:<file>.area` steps) the plan holds, and how
+    /// many of them have finished (up to date counts).
+    pub areas_total: Option<usize>,
+    pub areas_done: usize,
     /// JSON events were seen; the text lines are then ignored.
     json: bool,
 }
@@ -119,10 +147,17 @@ impl BuildProgress {
             return;
         }
         match event {
-            Event::Plan { steps } => self.total = Some(steps.len()),
+            Event::Plan { steps, held } => {
+                self.total = Some(steps.len());
+                self.areas_total = Some(steps.iter().filter(|s| is_area_step(s)).count());
+                self.held = held;
+            }
             Event::Start { step } => self.running.push(step),
             Event::Done { step, result } => {
                 self.running.retain(|s| *s != step);
+                if is_area_step(&step) {
+                    self.areas_done += 1;
+                }
                 self.finished_steps += 1;
                 if result == "up to date" {
                     self.up_to_date += 1;
@@ -151,6 +186,11 @@ impl BuildProgress {
             self.finished_steps as f32 / total as f32
         })
     }
+}
+
+/// A catalog row's step: `world:<file>.area` (scripts/game-recipe/world.py).
+pub fn is_area_step(step: &str) -> bool {
+    step.starts_with("world:") && step.ends_with(".area")
 }
 
 /// PASS / GAP / FAIL verdicts.
@@ -293,6 +333,28 @@ mod tests {
             )]
         );
         assert_eq!(p.finished, Some(false));
+    }
+
+    #[test]
+    fn area_rows_and_held_steps() {
+        let mut p = BuildProgress::default();
+        for l in [
+            r#"@progress {"event": "plan", "steps": ["world:a.bin", "world:a.area", "world:b.area", "world:rigs"], "held": ["world:areas", "world:catalog"]}"#,
+            r#"@progress {"event": "done", "step": "world:a.area", "result": "up to date"}"#,
+            r#"@progress {"event": "done", "step": "world:a.bin", "result": "3 s"}"#,
+            r#"@progress {"event": "finished", "ok": true, "partial": true, "held": ["world:areas", "world:catalog"]}"#,
+        ] {
+            p.line(l);
+        }
+        assert_eq!((p.areas_done, p.areas_total), (1, Some(2)));
+        assert_eq!(p.held, ["world:areas", "world:catalog"]);
+        assert_eq!(p.finished, Some(true));
+        assert!(!is_area_step("world:areas") && is_area_step("world:west-ronfaure.area"));
+        // A plan without held steps holds none.
+        let mut p = BuildProgress::default();
+        p.line(r#"@progress {"event": "plan", "steps": []}"#);
+        assert!(p.held.is_empty());
+        assert_eq!(p.areas_total, Some(0));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Programs the launcher runs: the game (detached, logged to a file), the
 //! checks and the builder (streamed line by line to the window, cancellable).
-use crate::builds::Build;
+use crate::builds::{Build, Set};
 use crate::launch::Invocation;
 use crate::progress::Counts;
 use std::io::{BufRead, BufReader, Write};
@@ -211,6 +211,11 @@ pub struct BuildRequest<'a> {
     /// TMPDIR for the builder, else the inherited one.
     pub temp: Option<&'a Path>,
     pub phase: Phase,
+    /// The areas to build (`--set`); certification must name the build's own.
+    pub set: Set,
+    /// Leave the catalog and the files made from it for a later run
+    /// (`--hold-catalog`): a game may be playing the folder.
+    pub hold_catalog: bool,
 }
 
 /// Which of the builder's phases a run does.
@@ -230,7 +235,8 @@ pub enum Phase {
 pub const BACKGROUND_CERTIFY_RUNS: u32 = 4;
 
 /// The builder: `python scripts/build-game.py --data D --out O --jobs N
-/// --progress-json` and the phase's option, from the source tree.
+/// --set S --progress-json` and the phase's option (and `--hold-catalog`),
+/// from the source tree.
 pub fn builder_command(req: &BuildRequest) -> Command {
     let mut cmd = Command::new(req.python);
     cmd.arg("-u")
@@ -241,6 +247,8 @@ pub fn builder_command(req: &BuildRequest) -> Command {
         .arg(req.out)
         .arg("--jobs")
         .arg(req.jobs.to_string())
+        .arg("--set")
+        .arg(req.set.arg())
         .arg("--progress-json")
         .arg(match req.phase {
             Phase::Playable => "--defer-certify",
@@ -248,6 +256,9 @@ pub fn builder_command(req: &BuildRequest) -> Command {
         })
         .current_dir(req.source)
         .env("PYTHONUNBUFFERED", "1");
+    if req.hold_catalog {
+        cmd.arg("--hold-catalog");
+    }
     if req.phase == Phase::Certify {
         cmd.env("CERTIFY_P", BACKGROUND_CERTIFY_RUNS.to_string());
     }
@@ -431,6 +442,8 @@ mod tests {
             jobs: 3,
             temp: None,
             phase,
+            set: Set::Full,
+            hold_catalog: false,
         };
         let args = |cmd: &Command| {
             cmd.get_args()
@@ -452,6 +465,16 @@ mod tests {
         assert_eq!(a[a.len() - 2..], ["--progress-json", "--certify"]);
         assert!(a.windows(2).any(|w| w == ["--out", "/builds/game"]));
         assert_eq!(env(&certify, "CERTIFY_P").as_deref(), Some("4"));
+        assert!(a.windows(2).any(|w| w == ["--set", "full"]));
+        // A starter build certifies as a starter build; a held run says so.
+        let starter = builder_command(&BuildRequest {
+            set: Set::Starter,
+            hold_catalog: true,
+            ..req(Phase::Playable)
+        });
+        let a = args(&starter);
+        assert!(a.windows(2).any(|w| w == ["--set", "starter"]));
+        assert_eq!(a.last().map(String::as_str), Some("--hold-catalog"));
     }
 
     /// Collect a task's messages until it exits. The cap only bounds a
@@ -564,6 +587,8 @@ mod tests {
             jobs: 1,
             temp: None,
             phase: Phase::Certify,
+            set: Set::Full,
+            hold_catalog: false,
         };
         let task = start_build(&req, dir.path().join("build.log"), || {});
         let first = task.rx.recv_timeout(Duration::from_secs(10)).unwrap();

@@ -248,7 +248,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   made and none has been played in a window; a full build cut down to the
   starter areas passes the three package checks against the full build's
   output, and a new San d'Oria or Windurst character plays its opening
-  there headless (`--check-event`). The launcher does not use it yet.
+  there headless (`--check-event`). The launcher's first build uses it:
+  the start towns first, then the full set into the same folder in the
+  background, its catalog held (`--hold-catalog`) until no game runs
+  ([LAUNCHER.md](LAUNCHER.md)). That flow is tested against a fake builder
+  only; it has not been run with a real build.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or

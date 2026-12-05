@@ -7,7 +7,7 @@
 //! (`--check-saves`), and only when every step passed and every save is
 //! accepted makes it the current build, backing the saves up first. These are
 //! the decisions; `app.rs` runs them.
-use crate::builds::{step_installs, Build};
+use crate::builds::{step_installs, Build, Set};
 use crate::progress::Counts;
 use std::path::{Path, PathBuf};
 
@@ -64,10 +64,15 @@ pub fn plan(
     let others = builds.iter().filter(|b| b.name != current);
     let mut resume = None;
     for b in others {
-        if b.finished && b.recorded_install().as_deref() == Some(now.as_str()) {
+        // A starter build (the start towns only) never replaces the build in use.
+        if b.finished && b.set == Set::Full && b.recorded_install().as_deref() == Some(now.as_str())
+        {
             return Plan::Verify(b.name.clone());
         }
-        if !b.finished && resume.is_none() && step_installs(&b.real).contains(now) {
+        // An unfinished build, or a starter build, for this install: the full
+        // set is built over it (the steps the two share are kept).
+        let partial = !b.finished || b.set == Set::Starter;
+        if partial && resume.is_none() && step_installs(&b.real).contains(now) {
             resume = Some(b.path.clone());
         }
     }
@@ -280,6 +285,22 @@ mod tests {
         assert_eq!(
             plan(&changed("new"), "game", &builds, root, "game"),
             Plan::Verify("game-2".into())
+        );
+        // A starter build for this install never becomes current: the full
+        // set is built over it.
+        fs::write(
+            root.join("game-2/.build/build.json"),
+            r#"{"steps": ["engine"], "install": "new", "set": "starter"}"#,
+        )
+        .unwrap();
+        let (builds, _) = crate::builds::list(root);
+        assert_eq!(builds[1].set, Set::Starter);
+        assert_eq!(
+            plan(&changed("new"), "game", &builds, root, "game"),
+            Plan::Rebuild {
+                out: root.join("game-2"),
+                resume: true
+            }
         );
     }
 

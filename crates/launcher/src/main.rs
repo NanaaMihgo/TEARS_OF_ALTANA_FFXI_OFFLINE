@@ -16,6 +16,7 @@ mod logo;
 mod paths;
 mod picker;
 mod progress;
+mod rest;
 mod saves;
 mod tasks;
 #[cfg(test)]

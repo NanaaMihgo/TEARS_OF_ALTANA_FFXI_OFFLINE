@@ -50,17 +50,90 @@ table, `formats::client_profile`), and shows one line under it:
   started. Running it again resumes or updates the build. The launcher
   runs the builder with `--defer-certify`, so the build ends as soon as the
   game is playable and checked; the cutscenes are certified afterwards
-  (see below). The launcher
+  (see below). The first build is smaller: the start towns first, then the
+  rest of the world in the background (see "A smaller first build"). The
+  launcher
   also says when the source tree has moved on since a build was made: it
   compares the commit in the build's `.build/build.json` with the
   checkout's `HEAD`. The builder needs Rust, Python 3 and ffmpeg (see the
   README).
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
-  the build that Play and Check use.
+  the build that Play and Check use. A build that holds only the start towns
+  is not made current over a finished build of the whole world.
 - **Saves.** Shows the characters in the saves folder and the backups.
   "Back up now" makes a backup by hand.
 - **Settings.** Every folder, the Python command and the temporary space
   for the builder. Each folder has an "Open" button.
+
+## A smaller first build
+
+When the builds folder holds no build yet, Build / update makes the first
+build in two parts, into the same folder:
+
+1. **The start towns.** The builder runs with `--set starter`
+   ([TOOLS.md](TOOLS.md)): the three nations' start towns and cities, the
+   areas around them and the dungeons of the first missions, with every
+   shared part of the game (interface, music, models, events). This is the
+   foreground build, with the usual progress. When it ends the game is
+   playable: the Play page shows a "start towns" tag, and travel into an
+   area not built yet shows "<Area> is still being built. It will open after
+   the build finishes and you restart the game."
+2. **The rest of the world.** Then the launcher builds the full set over it
+   in the background (`--set full`), while you play. The Play page shows a
+   "Rest of the world" panel: "Rest of the world: N of M areas" (the area
+   rows of the builder's plan that have finished, or the `areas` counts of
+   `.build/build.json` before the run reports), **Pause** and **Resume**.
+   Pause stops the builder; the steps it finished are kept, and it resumes
+   with Resume or at the next start of the launcher. While a game runs it
+   bakes one step at a time (`--jobs 1`); a run that started with more steps
+   at once is stopped and started again when a game starts (the steps in
+   progress are redone). Its output goes to `rest-of-world-<time>.log` in
+   the logs folder.
+
+The full set rewrites files that apply to the whole world: `world.areas`,
+`world.pending` (removed), `ui/zone.lines`, `ui/title.scenery` and
+`events/scenes.providers`. A running game reads the first ones when it
+starts, but it reads `events/scenes.providers` again at each certified
+cutscene. So the launcher never replaces them under a running game: the
+background run uses `--hold-catalog`, which bakes every area but leaves
+those files and `build.json` as they are. When it ends while the game runs,
+the launcher says "The whole world is ready; restart the game to travel
+everywhere." Once no game runs, it runs the builder again without
+`--hold-catalog`: that puts the held files in place, runs the package checks
+and records the build as the full set. Play waits while that run lasts. Then
+the build is a build of the whole world, and its cutscenes are certified in
+the background as for any build (next section).
+
+The starter build's own scene certification (the start towns' scenes only)
+is skipped while the rest of the world is wanted, because the full set
+replaces it; only one builder works on a folder at a time. The saves record
+a starter build as played with `<build>+starter`, so the first Play on the
+whole world backs them up first, as before the first Play of any build (see
+"Saves and backups").
+
+"After a first build of the start towns, build the rest of the world in the
+background" on the Build / update page turns the second part on or off
+(`complete_in_background` in the settings file; on by default). Off, the
+start towns stay a game of their own; "Build the rest of the world" on the
+Play page starts the rest when you want it, and Build / update on the
+starter build builds the full set in the foreground. A client-update rebuild
+(below) always builds the whole world, and a finished starter build for the
+updated install is built over to the full set rather than made current.
+
+Estimates, not measured on a starter build (none has been made end to end
+yet): the starter set writes about 15 GB instead of 45 (its area bundles are
+about 4 GB; a full build's are about 35). Replaying the step times recorded
+in a full build with the builder's scheduling, without compiling the tools:
+about 13 minutes of baking before the start towns are playable at the
+default two steps at a time (about 28 for the whole world), then about 18
+minutes for the rest of the world at two steps at a time, or about 33 at
+one, then the package checks and the scene certification. The flow has
+been tested with a fake builder only; it has not been run end to end with
+a real build or played in a window.
+
+The launcher cannot see a game started outside it (from `play.sh` or a game
+left running by an earlier launcher). Do not run the game that way while
+the rest of the world is being put in place.
 
 ## Cutscene certification
 
@@ -143,7 +216,9 @@ between builds. The file `saves.last-build`, beside the saves folder,
 names the build that last played them. Before the first Play of a
 different build, the launcher copies the whole saves folder to
 `saves-backups/<UTC time>Z-before-<build>/`. It compares the copy file by
-file before it starts the game. A newer build may upgrade the saves, and
+file before it starts the game. A build that holds only the start towns
+counts as `<build>+starter`, so the first Play after the rest of the world
+is in place backs the saves up too. A newer build may upgrade the saves, and
 an older build may then refuse them; to go back, restore one of these
 backups.
 
@@ -173,6 +248,7 @@ temp_dir = "..."                               # TMPDIR for the builder
 python = "python3"                             # "python" on Windows
 jobs = 2                                       # builder steps run at once
 auto_rebuild = false                           # true: rebuild on its own after a client update
+complete_in_background = true                  # false: a first build stops at the start towns
 current_link = "/games/tears-of-altana/current"   # optional, see below
 ```
 
