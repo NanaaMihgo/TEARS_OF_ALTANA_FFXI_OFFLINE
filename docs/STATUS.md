@@ -222,9 +222,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   fingerprint was changed. The town NPC and Trust model shelves rebuild a
   changed model the same way, and engine code and campaign plans that name
   a rig by its recorded fingerprint find a rebuilt one through the
-  registries' third column. The per-feature bakers that take a rig from
-  `monster_models.tsv` (`monster_models::Row::load`) still stop on a
-  changed model.
+  registries' third column. The event scenes' provider bake takes a
+  changed event rig the same way, and an event rig that does not convert at
+  all is left out with the scenes it plays in (simulated with changed
+  recipe rows; no real patch yet). No build step takes a rig through the
+  strict fingerprint check (`monster_models::Row::load`) any more; the
+  tools that still do (`monster_models`, `bake_field_spawns` and the
+  historical `bake_cop_*` / `bake_wave_*` stage tools, which read an earlier
+  package) are not run by the builder.
 - **Owned-data tests on another install.** The owned tests are split into
   contract tests, which run on any install at or above the minimum, and
   reference tests, which assert the reference install's exact values and
@@ -2448,12 +2453,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   was made against: an area whose zone file changed is still refused when
   it bakes, which fails the build; and the closing package checks stay
   strict, so a feature left out can still fail them. Only the residents'
-  lines are found again by their quoted text; the message numbers fixed in
-  the Rust rules are not (the fishing messages' offsets in `fishing.rs`,
-  `battle.rs`'s 242, 186 and 206, Port Jeuno's 8385 and 8406 in
-  `abyssea.rs`, and
-  the lines of escorts, assaults and other authored talk, which have no
-  LandSandBoat quote to check against and are shown as numbered).
+  lines are found again by their quoted text. The lines of escorts,
+  assaults and other authored talk have no LandSandBoat quote to check
+  against and are shown as numbered. Some numbers in the Rust rules are
+  not read from the install at all: the fishing messages' offsets
+  (`fishing::Event::dialog`, `fishing-zones.tsv`) and Port Jeuno's 8385
+  and 8406 (`abyssea.rs`) only document where the client keeps those
+  lines, and the game shows its own text there; 242, 186 and 206 (the
+  monster TP move status lines, `battle_log.rs`) are ids of the client's
+  global battle message table, the ids the server sends, not zone dialog
+  numbers. If the fishing or Joachim lines are ever read from the install,
+  the fishing ones can be checked against LandSandBoat's quotes
+  (`FISHING_MESSAGE_OFFSET` in its zone `IDs.lua`, the `FISHMESSAGEOFFSET`
+  comments); LandSandBoat names neither of Joachim's two lines.
 
 Engine-authored stand-ins (marked ENGINE or ENGINE-AUTHORED in the code
 and tables) fill the places where the original server's behaviour is not
