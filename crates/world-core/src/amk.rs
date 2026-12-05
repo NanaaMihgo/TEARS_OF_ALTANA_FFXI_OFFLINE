@@ -1057,10 +1057,10 @@ fn hint(distance: f32) -> Option<&'static str> {
         d if d > 200. => return None,
         d if d > 120. => "This area seems one a moogle would favour.",
         d if d > 80. => "A moogle would enjoy this terrain, you feel.",
-        d if d > 50. => "The scenery around here would be to a moogle's liking.",
+        d if d > 50. => "Moogle-friendly ground: you are getting closer.",
         d if d > 20. => "Your moogle friend has been this way, you feel.",
         d if d > 10. => "Your moogle friend often comes to this spot.",
-        _ => "Your moogle friend has been digging very near here.",
+        _ => "Fresh digging marks: your moogle is very close.",
     })
 }
 

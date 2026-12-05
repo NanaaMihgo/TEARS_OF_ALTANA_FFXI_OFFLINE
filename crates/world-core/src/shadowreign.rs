@@ -280,7 +280,7 @@ pub fn page(examined: Examined, m: &Maw) -> String {
                 .and_then(|x| crate::warp_network::area_name(x.zone))
                 .unwrap_or("the past");
             format!(
-                "The vines covering the cavernous maw shudder violently. You have obtained the Pure White Feather. Mission complete: Cavernous Maws. The maw draws you into {to}."
+                "The vines over the cavernous maw shake and part. You have obtained the Pure White Feather. Mission complete: Cavernous Maws. The maw draws you into {to}."
             )
         }
         Examined::MissionTwo { .. } => {

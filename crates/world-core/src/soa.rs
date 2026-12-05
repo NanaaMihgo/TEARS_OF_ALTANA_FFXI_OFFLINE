@@ -660,7 +660,9 @@ pub fn say(line: crate::owned_text::Line) -> String {
 }
 
 /// The owned text the engine shows (Western Adoulin's and King Ranperre's
-/// Tomb's English event messages; LandSandBoat's text ids name them).
+/// Tomb's English event messages; LandSandBoat's text ids name them). The
+/// lines not marked Engine text are LandSandBoat's quotes of them (the
+/// zones' `IDs.lua` comments, GPL-3.0-or-later, see NOTICE).
 pub mod text {
     pub const FOUNT_ATTUNED: &str =
         "Your Geomagnetron has been attuned to a geomagnetic fount in the corresponding locale.";
@@ -1183,6 +1185,9 @@ impl Event {
             ),
             Self::JobUnlocked(job) => format!("You can now become a {}!", job.label()),
             Self::NoRoom(item) => format!("No room for the {}. Free a bag slot.", item.label()),
+            // LandSandBoat's quotes (`EXPENDED_KINETIC_UNITS` and
+            // `ARTIFACT_HAS_BEEN_CHARGED`, Western Adoulin's `IDs.lua`
+            // comments, GPL-3.0-or-later, see NOTICE).
             Self::Expended(n) => format!(
                 "You have expended {n} kinetic unit{} and will be transported to another locale.",
                 if n == 1 { "" } else { "s" }
