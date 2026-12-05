@@ -253,10 +253,11 @@ pub const DISTORTER_RETURN: ([f32; 3], u8) = ([51.641, -41.230, 98.680], 0);
 /// first pawprint gives it again).
 pub(super) const BUG_SPENT: u8 = 16;
 
-/// Owned text (Southern San d'Oria [S]'s messages 13996-13997, 14268;
-/// LandSandBoat's `MUST_GATHER_SIGNATURES`, `CURRENT_PETITIONS`,
-/// `HAVE_GATHERED_SIGNATURE`, its ids 29 above the owned table's) and the
-/// markers' engine pages.
+/// Southern San d'Oria [S]'s messages 13996-13997, 14268 (LandSandBoat's
+/// `MUST_GATHER_SIGNATURES`, `CURRENT_PETITIONS`, `HAVE_GATHERED_SIGNATURE`,
+/// its ids 29 above the owned table's): `MUST_GATHER` is LandSandBoat's
+/// quote (`IDs.lua` comment, GPL-3.0-or-later, see NOTICE) with its
+/// `<number>` filled in; the markers' pages are the engine's.
 pub mod valor_text {
     pub const MUST_GATHER: &str =
         "You must gather signatures from at least 20 knights of the Kingdom.";

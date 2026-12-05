@@ -67,9 +67,11 @@ pub const NATION_RANK: u8 = 1;
 /// (`tavnazian_archipelago`, 18, and later regions do not).
 pub const LAST_SIGNET_REGION: u8 = 17;
 
-/// Owned text (the cities' English event messages).
+/// The Signet line as LandSandBoat quotes it (`scripts/globals/conquest.lua`,
+/// the comment at the Signet message `mOffset + 1`; GPL-3.0-or-later, see
+/// NOTICE).
 pub mod text {
-    pub const SIGNET: &str = "You've received your nation's Signet.";
+    pub const SIGNET: &str = "You've received your nation's Signet!";
 }
 
 /// One drop roll.

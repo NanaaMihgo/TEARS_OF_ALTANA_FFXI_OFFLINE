@@ -48,8 +48,9 @@ pub const LANCE_FISH: &str = "Lance Fish";
 pub const PALADIN_LOBSTER: &str = "Paladin Lobster";
 pub const SCUTUM_CRAB: &str = "Scutum Crab";
 pub const PRISM_POWDER: &str = "Vial of Military Prism Powder";
-/// Beaucedine Glacier [S]'s owned message 7776 (LandSandBoat's
-/// `NONDESCRIPT_MASS`, 7776 in both tables).
+/// Beaucedine Glacier [S]'s message 7776 as LandSandBoat quotes it
+/// (`NONDESCRIPT_MASS`, 7776 in both tables; its `IDs.lua` comment,
+/// GPL-3.0-or-later, see NOTICE).
 pub const NONDESCRIPT_MASS: &str = "A nondescript mass squirms hypnotically beneath the rock.";
 const HERO_FISH_STAND_IN: &str = "You lure the creatures of the pool with the Goliath Worm. Obtained key items: Lance Fish, Paladin Lobster, Scutum Crab.";
 const PORTAL_PASSAGE: &str = "The powder reveals a way beyond the Forbidding Portal.";

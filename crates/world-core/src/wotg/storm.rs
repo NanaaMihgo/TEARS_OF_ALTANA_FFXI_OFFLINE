@@ -117,8 +117,8 @@ pub const PRELUDE_REWARDS: [Item; 3] = [Item::Elixir, Item::VileElixir, Item::Vi
 pub const MAGELIGHT_FLARE: &str = "Magelight Signal Flare";
 pub const ALCHEMICAL_FLARE: &str = "Alchemical Signal Flare";
 
-/// Xarcabard [S]'s owned messages (LandSandBoat's `IDs.lua` comments) and
-/// the snow's ENGINE pages.
+/// Xarcabard [S]'s messages as LandSandBoat quotes them (its `IDs.lua`
+/// comments, GPL-3.0-or-later, see NOTICE) and the snow's ENGINE pages.
 pub mod storm_text {
     pub const REQUIRED_TO_DELIVER: &str = "You are required to deliver word of Operation Snowstorm's commencement to the Windurstian and Bastokan forces. First, make your way to the Federation encampment.";
     pub const HELP_FEDERATION_PREPARE: &str = "You must help the Federation prepare for the operation. Head to the underground passage without delay!";

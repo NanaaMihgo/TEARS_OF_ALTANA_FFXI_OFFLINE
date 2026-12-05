@@ -153,7 +153,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
     assert!(drops(&h).contains(&fd::Event::Signet(5)));
     assert_eq!(
         fd::Event::Signet(5).line(),
-        "You've received your nation's Signet. (5 hours)"
+        "You've received your nation's Signet! (5 hours)"
     );
     let got = kill(&mut h, hare.id, 1000);
     let n = got.iter().filter(|i| **i == crystal).count();

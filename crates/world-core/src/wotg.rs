@@ -348,13 +348,14 @@ pub const RADFORD_SECOND: u16 = 176;
 pub const RADFORD_WAITING: u16 = 177;
 pub const BULWARK_EVENT: u16 = 5;
 pub const BULWARK_KEY: u16 = 6;
-/// re835: the owned text these steps show (the zones' English messages;
-/// LandSandBoat's text ids name them).
+/// re835: the lines these steps show: LandSandBoat's message texts (the
+/// `IDs.lua` comments of the zones, GPL-3.0-or-later, see NOTICE; its text
+/// ids name the owned messages) and the engine's own pages, marked.
 pub mod text {
-    /// re861: Beaucedine Glacier [S]'s owned messages 8601, 6411 and 8603
+    /// re861: Beaucedine Glacier [S]'s messages 8601, 6411 and 8603
     /// (LandSandBoat's `UNWANTED_ATTENTION`, `NOW_IS_NOT_THE_TIME`,
     /// `UNUSUAL_PRESENCE`) and the pawprints' page off their steps (6409,
-    /// `NOTHING_OUT_OF_ORDINARY`).
+    /// `NOTHING_OUT_OF_ORDINARY`), as LandSandBoat quotes them.
     pub const UNWANTED_ATTENTION: &str = "Your presence has drawn unwanted attention!";
     pub const NOW_IS_NOT_THE_TIME: &str = "Now is not the time for that!";
     pub const UNUSUAL_PRESENCE: &str = "You sense an unusual presence in the area...";
@@ -370,8 +371,9 @@ pub mod text {
     pub const PLANTED_HERE: &str = "{item} has been planted here...";
     pub const DRAWN_UNWANTED_ATTENTION: &str = "Your presence has drawn unwanted attention!";
     pub const SENSE_UNUSUAL_PRESENCE: &str = "You sense an unusual presence in the area...";
+    /// ENGINE text: LandSandBoat quotes no line for this step.
     pub const DELIVER_TO_AMAURA: &str =
-        "You must deliver the Cernunnos Resin to Amaura in Southern San d'Oria.";
+        "Take the Cernunnos Resin to Amaura in Southern San d'Oria.";
     pub const SURRENDER_CEREMONY_HASTE: &str =
         "The surrender ceremony is about to commence underground. Make haste before all is lost!";
     /// Engine text: a marker with nothing for the mission.
