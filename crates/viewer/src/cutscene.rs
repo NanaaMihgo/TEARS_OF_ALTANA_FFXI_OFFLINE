@@ -265,6 +265,32 @@ impl SwitchedScene {
     }
 }
 
+/// Gate F1: the members of an opening's present cast
+/// (`world_core::opening::present_cast`) that one frame draws. `actors` are
+/// the event's actors as (id, name, hidden, alpha); `has_body` says whether
+/// a drawn body stands for the id. A member counts whether the event spawned
+/// its body or the area's population already draws it (Bastok Markets 0:
+/// Mjoll, Cleades, Brygid, Brunhilde, Rabid Wolf and Zhikkom are town NPCs
+/// the area stands, the other nine are spawned for the event); a check
+/// counting only spawned bodies misses the ones the area draws.
+pub fn drawn_cast<'a>(
+    zone: u32,
+    event: u16,
+    actors: impl IntoIterator<Item = (u32, &'a str, bool, f32)>,
+    has_body: impl Fn(u32) -> bool,
+) -> Vec<u32> {
+    actors
+        .into_iter()
+        .filter(|&(id, name, hidden, alpha)| {
+            !hidden
+                && alpha > 0.
+                && world_core::opening::present_cast(zone, event, name)
+                && has_body(id)
+        })
+        .map(|(id, ..)| id)
+        .collect()
+}
+
 /// re915: whether an event-only actor is a bodiless scene marker: its owned
 /// name is blank or the examine point's "???" (an invisible `qm` point in
 /// LandSandBoat) and neither the engine's look table (`engine_look`) nor
@@ -2350,6 +2376,36 @@ impl WorldLit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Bastok opening's cast is partly drawn by the area (town NPCs it
+    /// stands) and partly spawned for the event; both count, while script
+    /// objects, hidden or faded actors and actors without a body do not.
+    /// The event check counted only spawned bodies and failed with nine of
+    /// fifteen ("the present cast is drawn").
+    #[test]
+    fn present_cast_counts_area_drawn_and_spawned_members() {
+        let spawned: Vec<u32> = (1..=9).collect();
+        let area: Vec<u32> = (10..=15).collect();
+        let names: Vec<String> = (1..=15).map(|i| format!("Cast {i}")).collect();
+        let mut actors: Vec<(u32, &str, bool, f32)> = (1..=15u32)
+            .map(|id| (id, names[id as usize - 1].as_str(), false, 1.))
+            .collect();
+        actors.extend([
+            (20, "", false, 1.),        // an unnamed script object
+            (21, "Open1", false, 1.),   // a camera marker
+            (22, "Hidden", true, 1.),   // hidden by the script
+            (23, "Faded", false, 0.),   // faded out
+            (24, "No body", false, 1.), // no drawn body
+        ]);
+        let body = |id: u32| spawned.contains(&id) || area.contains(&id) || id < 24;
+        let drawn = drawn_cast(235, 0, actors.iter().copied(), body);
+        assert_eq!(drawn, (1..=15).collect::<Vec<u32>>());
+        // Counting only the spawned bodies (the old check) finds nine.
+        let only_spawned = drawn_cast(235, 0, actors.iter().copied(), |id| spawned.contains(&id));
+        assert_eq!(only_spawned.len(), 9);
+        // Not an opening with a present cast: nothing counts.
+        assert!(drawn_cast(230, 503, actors.iter().copied(), body).is_empty());
+    }
 
     #[test]
     fn unnamed_lookless_event_actors_are_bodiless_markers() {

@@ -10563,6 +10563,19 @@ fn verify_event(
     let mut switch_frames = 0u32;
     let mut switch_takes = 0u32;
     let mut cast_shown = std::collections::BTreeSet::new();
+    let cast_name = |id: u32| {
+        events
+            .zone(zone)
+            .and_then(|z| z.names.get(&id))
+            .map_or("", String::as_str)
+    };
+    // Every named member of a present cast (`world_core::opening`).
+    let present_cast: std::collections::BTreeSet<u32> = cut
+        .player
+        .actors()
+        .filter(|a| world_core::opening::present_cast(zone, opening.event, cast_name(a.id)))
+        .map(|a| a.id)
+        .collect();
     // Gate N3: an area the catalog lacks is drawn under a fade, as in play.
     let mut switch_failed: Option<u16> = None;
     // FFXI_EVENT_CHECK_EVERY=<n>: also capture every n-th frame (a film strip
@@ -10640,11 +10653,21 @@ fn verify_event(
         }
         let switched = cut.switched_area().is_some();
         switch_frames += u32::from(switched);
-        for a in cut.player.actors() {
-            if !a.hidden && a.alpha > 0. && cut.spawned.iter().any(|n| n.id == a.id) {
-                cast_shown.insert(a.id);
-            }
-        }
+        // Gate F1: the present cast drawn, whether the event spawned the
+        // body or the area already draws it.
+        cast_shown.extend(cutscene::drawn_cast(
+            zone,
+            opening.event,
+            cut.player
+                .actors()
+                .map(|a| (a.id, cast_name(a.id), a.hidden, a.alpha)),
+            |id| {
+                cut.spawned
+                    .iter()
+                    .chain(area_npcs.iter())
+                    .any(|n| n.id == id)
+            },
+        ));
         prepared.state.event_pose = cut
             .player
             .actor(formats::event::PLAYER_ACTOR)
@@ -11183,9 +11206,10 @@ fn verify_event(
         .iter()
         .any(|o| u32::from(o.zone) == zone && o.event == opening.event)
     {
+        let missing: Vec<_> = present_cast.difference(&cast_shown).collect();
         assert!(
-            cast_shown.len() >= 10,
-            "the present cast is drawn: {cast_shown:?}"
+            cast_shown.len() >= 10 && missing.is_empty(),
+            "the present cast is drawn: {cast_shown:?}; never drawn: {missing:?}"
         );
     }
     // Event-end placement: the play authority runs the event itself and
@@ -11296,7 +11320,7 @@ fn verify_event(
          text:\n  {}\n\
          notes: {}\n\
          area switch (F1): scenes loaded [{}], {switch_frames} frames drawn in the switched scene\n\
-         event-only actors drawn (F1): {}\n",
+         present cast drawn (F1): {}\n",
         opening.event,
         custom.map(|c| c.1),
         frames as f32 * dt,

@@ -307,6 +307,54 @@ mod tests {
         }
     }
 
+    /// The Bastok opening (235/0) plays to its end, and every named member of its present cast (`world_core::opening`) is
+    /// shown at some frame of the watched run. The event check failed here
+    /// ("the present cast is drawn") because it counted only the bodies the
+    /// event spawned, not the town NPCs the area already draws.
+    #[test]
+    fn bastok_opening_plays_to_its_end_with_its_present_cast_shown() {
+        let Some(events) = owned_events(&[235]) else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
+            return;
+        };
+        let params = world_core::opening::params(world_core::jobs::Job::Warrior);
+        let names = &events.zone(235).unwrap().names;
+        let name = |id: u32| names.get(&id).map_or("", String::as_str);
+        let ground = floor();
+        let mut player = start(&events, 235, 0, params);
+        let cast: std::collections::BTreeSet<u32> = player
+            .actors()
+            .filter(|a| world_core::opening::present_cast(235, 0, name(a.id)))
+            .map(|a| a.id)
+            .collect();
+        assert!(cast.len() >= 10, "the opening's present cast: {cast:?}");
+        let mut shown = std::collections::BTreeSet::new();
+        let (mut page, mut held, mut frames) = (None, 0u32, 0u32);
+        while !player.finished() && frames < 60 * 1800 {
+            pass(&mut player, &ground);
+            frames += 1;
+            shown.extend(super::super::drawn_cast(
+                235,
+                0,
+                player
+                    .actors()
+                    .map(|a| (a.id, name(a.id), a.hidden, a.alpha)),
+                |_| true,
+            ));
+            let key = player.dialogue().map(|d| (d.page, d.text.to_string()));
+            if key != page {
+                page = key;
+                held = 0;
+            }
+            held += 1;
+            if page.is_some() && held >= 90 {
+                player.confirm();
+            }
+        }
+        assert!(player.completed(), "235/0 plays to its end");
+        assert_eq!(shown, cast, "every cast member is shown");
+    }
+
     /// What ending `player`'s run of 230/503 does to a new character's save
     /// root, the way play's teardown does it: the authority's event-end
     /// placement (its own headless run of the owned script), the seen
