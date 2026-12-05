@@ -219,8 +219,9 @@ starter build and in the full build.
 The launcher does not offer the starter set yet. No starter build has been
 made; the engine side was checked on a copy of a full build cut down to the
 starter areas with a `world.pending` (the three package checks pass, their
-`PASS` lines all kept against the full build's, the same capabilities), but
-playing such a build has not been tried.
+`PASS` lines all kept against the full build's, the same capabilities; a
+new San d'Oria or Windurst character plays its opening there with
+`--check-event`), but playing such a build in a window has not been tried.
 
 A later `--set full` over the same folder keeps every step the two sets
 share (each area's bundle and rows, the rigs and every global step have the

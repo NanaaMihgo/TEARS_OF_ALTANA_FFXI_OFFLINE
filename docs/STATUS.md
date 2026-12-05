@@ -236,9 +236,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   present), the package checks report what is pending as `PENDING` lines,
   and travel into a pending area, or Continue on a character saved in one,
   is refused with a message. It is experimental: no starter build has been
-  made and none has been played; a full build cut down to the starter
-  areas passes the three package checks against the full build's output.
-  The launcher does not use it yet.
+  made and none has been played in a window; a full build cut down to the
+  starter areas passes the three package checks against the full build's
+  output, and a new San d'Oria or Windurst character plays its opening
+  there headless (`--check-event`). The launcher does not use it yet.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or
