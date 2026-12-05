@@ -585,11 +585,21 @@ pub struct Rigs {
     rows: Vec<(String, String, u64)>,
 }
 impl Rigs {
+    /// `world_rigs` is the recipe (`world-rigs.tsv`) or a package's
+    /// `rigs.keys` ([`crate::rig_recipe::Keys`]): what each rig key resolved
+    /// to on the install the package was built from, so a rig whose model
+    /// file a patch changed is found at the path it was baked to.
     pub fn parse(world_rigs: &str, event_rigs: &str) -> Result<Self, String> {
         let mut rows = Vec::new();
+        let keyed = world_rigs.starts_with(crate::rig_recipe::KEYS_HEADER);
+        if keyed {
+            for k in crate::rig_recipe::Keys::parse(world_rigs)?.0 {
+                rows.push((k.key, k.path, k.actual));
+            }
+        }
         for line in world_rigs
             .lines()
-            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .filter(|l| !keyed && !l.starts_with('#') && !l.is_empty())
         {
             let f: Vec<_> = line.split('\t').collect();
             if f.len() != 4 {
@@ -1291,6 +1301,34 @@ mod tests {
             "# comment\nidentity\tfile\tkey\texported\n00000000000000bb\tgoblin.creature\tGoblin\tgoblin-1.creature\n",
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_package_rig_keys_file_names_the_rig_an_install_gave() {
+        // The model file changed: the key now names the rig baked under its
+        // own fingerprint; a key the install could not give has no row.
+        let rigs = Rigs::parse(
+            "FFXI_RIG_KEYS_V1\n\
+             ROM/1/2.DAT@owned\t00000000000000aa\t00000000000000ac\tmodels/00000000000000ac.creature\n",
+            "identity\tfile\tkey\texported\n00000000000000bb\tgoblin.creature\tGoblin\tgoblin-1.creature\n",
+        )
+        .unwrap();
+        assert_eq!(
+            rigs.path("ROM/1/2.DAT@owned"),
+            Some("models/00000000000000ac.creature")
+        );
+        assert_eq!(rigs.reference(0xac), Some("ROM/1/2.DAT@owned"));
+        assert_eq!(
+            rigs.path("events/creatures/goblin.creature"),
+            Some("events/creatures/goblin.creature")
+        );
+        assert_eq!(
+            Rigs::parse("FFXI_RIG_KEYS_V1\n", "")
+                .unwrap()
+                .path("ROM/1/2.DAT@owned"),
+            None
+        );
+        assert!(Rigs::parse("FFXI_RIG_KEYS_V1\nbad\n", "").is_err());
     }
 
     #[test]

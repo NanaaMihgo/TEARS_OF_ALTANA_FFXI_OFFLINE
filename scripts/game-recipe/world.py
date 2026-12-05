@@ -4,11 +4,15 @@
 #   world:areas   copies the catalog text from scripts/game-recipe/world/ into the
 #                 package root: world.areas, rank-ten.connections, jungle.connections.
 #   world:rigs    bakes the catalog's creature rigs from the install by their keys
-#                 (world-rigs.tsv, `bake_rigs bake`) into models/, and writes every
-#                 <area>.creatures registry the catalog names from world-creatures.tsv:
-#                 the header, then one `<fingerprint>\t<path>` row per rig, sorted by
-#                 fingerprint; the path is the rig's world-rigs.tsv path, or for a rig
-#                 the events group bakes (event-creatures.tsv) events/creatures/<file>.
+#                 (world-rigs.tsv, `bake_rigs bake`) into models/ and rigs.keys (what
+#                 each key gave on this install), and writes every <area>.creatures
+#                 registry the catalog names from world-creatures.tsv: the header, then
+#                 one `<fingerprint>\t<path>` row per rig, sorted by fingerprint. A
+#                 world-creatures.tsv row names its rig by key: a world rig's
+#                 fingerprint and path come from rigs.keys, an event rig's
+#                 (events/creatures/<file>) from the events group's registry. The
+#                 committed fingerprints are the reference install's; a patched model
+#                 file gives another, and the rig is still baked and registered.
 #   world:<bundle> one step per zone bundle (world-bundles.tsv: the zone file and
 #                 the bake steps); its intermediates live under
 #                 DIR/.build/intermediate/bundles/<bundle>/ and are removed when it ends.
@@ -58,22 +62,39 @@ def _plan(name):
     return WORLD / f'{name}-plan'
 
 
+def _rig_keys():
+    """{rig key: the reference install's fingerprint}: a world-rigs.tsv row by
+    `<source>@<export>` (asset_cache::rig_recipe::Row::key), an
+    event-creatures.tsv row by `events/creatures/<file>`."""
+    keys = {f'{r[2]}@{r[3]}': r[0] for r in _table('world-rigs.tsv')}
+    for r in _table('event-creatures.tsv'):
+        keys[f'events/creatures/{r[1]}'] = r[0]
+    return keys
+
+
+RIG_KEYS = _rig_keys()
+
+
 def _registries():
-    """{registry file: sorted [(fingerprint, path)]}, checked against the catalog."""
-    rigs = {r[0]: r[1] for r in _table('world-rigs.tsv')}
-    events = {r[0]: f'events/creatures/{r[1]}' for r in _table('event-creatures.tsv')}
+    """{registry file: [rig key]} in the reference install's fingerprint
+    order, checked against the catalog and the rig tables."""
     named = {r[7] for r in _catalog_rows() if len(r) > 7 and r[7] != '-'}
     out = {}
-    for registry, fingerprint in _table('world-creatures.tsv'):
-        path = rigs.get(fingerprint) or events.get(fingerprint)
-        if not path:
-            raise SystemExit(f'world-creatures.tsv: {registry} names rig {fingerprint}, '
+    for row in _table('world-creatures.tsv'):
+        if len(row) != 3:
+            raise SystemExit(f'world-creatures.tsv: expected registry, fingerprint, rig: {row}')
+        registry, fingerprint, key = row
+        if key not in RIG_KEYS:
+            raise SystemExit(f'world-creatures.tsv: {registry} names rig {key}, '
                              'which neither world-rigs.tsv nor event-creatures.tsv provides')
-        out.setdefault(registry, []).append((fingerprint, path))
+        if RIG_KEYS[key] != fingerprint:
+            raise SystemExit(f'world-creatures.tsv: {registry} {key}: fingerprint {fingerprint}, '
+                             f'the rig tables record {RIG_KEYS[key]}')
+        out.setdefault(registry, []).append(key)
     if set(out) != named:
         raise SystemExit('world-creatures.tsv and world/world.areas disagree on the registries: '
                          + ', '.join(sorted(set(out) ^ named)))
-    return {k: sorted(v) for k, v in sorted(out.items())}
+    return {k: sorted(v, key=RIG_KEYS.get) for k, v in sorted(out.items())}
 
 
 def _check_catalog():
@@ -103,21 +124,15 @@ def _ordinal(area):
 
 def _check_presentation_rigs(registries):
     """Every `creature:` / `npc-creature:` reference of a presentation plan
-    names a rig its row's registry lists, by the path `world_plan bake`
-    resolves it to (asset_cache::world_plan::Rigs: a world-rigs.tsv row by
-    `<source>@<rule>`, an event-creatures.tsv row by `events/creatures/<file>`).
-    A rig both tables give is registered by its world-rigs.tsv path, so a plan
-    must name it by `<source>@<rule>`."""
-    paths = {}
-    for r in _table('world-rigs.tsv'):
-        paths.setdefault(f'{r[2]}@{r[3]}', r[1])
-    for r in _table('event-creatures.tsv'):
-        paths.setdefault(f'events/creatures/{r[1]}', f'events/creatures/{r[1]}')
+    names a rig its row's registry lists, by its key (asset_cache::world_plan::Rigs:
+    a world-rigs.tsv row by `<source>@<rule>`, an event-creatures.tsv row by
+    `events/creatures/<file>`). A rig both tables give is registered by its
+    world-rigs.tsv key, so a plan must name it by `<source>@<rule>`."""
     faults = []
     for row in _catalog_rows():
         if row[4] == '-':
             continue
-        listed = {p for _, p in registries.get(row[7], [])}
+        listed = set(registries.get(row[7], []))
         lines = _plan(row[4]).read_text(encoding='utf-8').splitlines()
         for n, line in enumerate(lines, 1):
             words = line.split()
@@ -126,11 +141,10 @@ def _check_presentation_rigs(registries):
             kind, _, reference = words[1].partition(':')
             if kind not in ('creature', 'npc-creature') or not reference:
                 continue
-            path = paths.get(reference)
-            if path is None:
+            if reference not in RIG_KEYS:
                 faults.append(f'{_plan(row[4]).name}: line {n}: no rig row is {reference}')
-            elif path not in listed:
-                faults.append(f'{_plan(row[4]).name}: line {n}: {row[7]} does not list {path}')
+            elif reference not in listed:
+                faults.append(f'{_plan(row[4]).name}: line {n}: {row[7]} does not list {reference}')
     if faults:
         raise SystemExit('world plans: ' + '; '.join(faults[:5])
                          + (f'; and {len(faults) - 5} more' if len(faults) > 5 else ''))
@@ -139,8 +153,9 @@ def _check_presentation_rigs(registries):
 _check_catalog()
 REGISTRIES = _registries()
 _check_presentation_rigs(REGISTRIES)
-EVENT_RIGS = sorted({p for rows in REGISTRIES.values() for _, p in rows if p.startswith('events/')})
-RIG_PATHS = [r[1] for r in _table('world-rigs.tsv')]
+EVENT_RIGS = sorted({k for keys in REGISTRIES.values() for k in keys if k.startswith('events/')})
+# The events group's registry: the fingerprint each event rig has on this install.
+EVENT_REGISTRY = 'events/creatures/event-creatures.registry'
 
 
 def _starter():
@@ -195,22 +210,50 @@ else:
          inputs=[f'scripts/game-recipe/world/{n}' for n in TEXT_FILES])
 
 
+RIG_KEYS_HEADER = 'FFXI_RIG_KEYS_V1'
+
+
+def read_rig_keys(path):
+    """{rig key: (fingerprint, path)} of a package's rigs.keys
+    (asset_cache::rig_recipe::Keys): what each key gave on this install."""
+    lines = path.read_text(encoding='utf-8').splitlines()
+    if not lines or lines[0] != RIG_KEYS_HEADER:
+        raise StepFailed(f'{path.name}: expected {RIG_KEYS_HEADER}')
+    out = {}
+    for line in lines[1:]:
+        key, _recorded, actual, rel = line.split('\t')
+        out[key] = (actual, rel)
+    return out
+
+
+def read_event_registry(path):
+    """{events/creatures/<file>: fingerprint} of the events group's registry."""
+    lines = path.read_text(encoding='utf-8').splitlines()
+    if not lines or lines[0] != 'FFXI_CREATURES_V1':
+        raise StepFailed(f'{path.name}: expected FFXI_CREATURES_V1')
+    return {f'events/creatures/{f}': i for i, f in (l.split('\t') for l in lines[1:] if l)}
+
+
 def bake_rigs(ctx, stage):
     me = STEPS['world:rigs']
     ctx.sh(me, [ctx.tool('bake_rigs'), 'bake', ctx.data, RECIPE / 'world-rigs.tsv', stage])
-    # A rig the install could not give was skipped (bake_rigs wrote its compat
-    # row); the registries leave it out, and the areas that show it leave its
+    # A rig the install gave with another fingerprint was still baked (a
+    # degraded compat row); one it could not give was skipped (an off row):
+    # the registries leave it out, and the areas that show it leave its
     # actors out (world_plan bake).
-    skipped = {p for p in RIG_PATHS if not (stage / p).is_file()}
-    for path in EVENT_RIGS:
-        if not (ctx.out / path).is_file():
-            raise StepFailed(f'a registry names {path}, which the events group did not write')
-    for registry, rows in REGISTRIES.items():
-        kept = [(f, p) for f, p in rows if p not in skipped]
-        for f, p in rows:
-            if p in skipped:
-                compat_row(ctx, me, 'registry', f'{registry} {f}', 'off',
-                           f'{p} was not baked; the registry leaves it out')
+    baked = read_rig_keys(stage / 'rigs.keys')
+    if EVENT_RIGS:
+        events = read_event_registry(ctx.out / EVENT_REGISTRY)
+        for key in EVENT_RIGS:
+            if key not in events or not (ctx.out / key).is_file():
+                raise StepFailed(f'a registry names {key}, which the events group did not write')
+        baked.update({k: (events[k], k) for k in EVENT_RIGS})
+    for registry, keys in REGISTRIES.items():
+        kept = sorted(baked[k] for k in keys if k in baked)
+        for k in keys:
+            if k not in baked:
+                compat_row(ctx, me, 'registry', f'{registry} {k}', 'off',
+                           f'rig {k} was not baked; the registry leaves it out')
         (stage / registry).write_text(
             'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in kept), **TEXT)
 
@@ -218,11 +261,11 @@ def bake_rigs(ctx, stage):
 _event_rig_step = [n for n, s in STEPS.items()
                    if any(p == o or o.endswith('/') and p.startswith(o)
                           for p in EVENT_RIGS for o in s.outputs)]
-step('world:rigs', 'world', RIG_PATHS + list(REGISTRIES), bake_rigs,
+step('world:rigs', 'world', ['models/', 'rigs.keys'] + list(REGISTRIES), bake_rigs,
      deps=sorted(set(_event_rig_step)),
      inputs=['scripts/game-recipe/world-rigs.tsv', 'scripts/game-recipe/world-creatures.tsv',
              'scripts/game-recipe/event-creatures.tsv'],
-     tools=['bake_rigs'], memory_gb=2, optional=RIG_PATHS)
+     tools=['bake_rigs'], memory_gb=2)
 
 
 # --------------------------------------------------------------------------
@@ -334,7 +377,7 @@ def bake_row(row):
     def run(ctx, stage):
         ctx.sh(STEPS[f'world:{files[0]}'], [
             ctx.tool('world_plan'), 'bake', ctx.out / bundle, WORLD, stage,
-            RECIPE / 'world-rigs.tsv', RECIPE / 'event-creatures.tsv',
+            ctx.out / 'rigs.keys', RECIPE / 'event-creatures.tsv',
             ctx.out / registry if registry != '-' else '-', *files])
     return run
 

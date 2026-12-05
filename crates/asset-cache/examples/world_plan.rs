@@ -7,7 +7,9 @@
 //! files only). The install is FFXI_DATA_DIR (its entity-name and area-name
 //! tables); the bundle gives the scene, collision and bundled rigs; the
 //! registry (the row's `.creatures`, rigs beside it) the registered rigs.
-//! An actor this install cannot give (its id is not one named row of the
+//! In place of `<world-rigs.tsv>` the builder gives the package's
+//! `rigs.keys` (`rig_recipe::Keys`), so a plan's rig key names the rig the
+//! player's install baked, under whatever fingerprint it gave. An actor this install cannot give (its id is not one named row of the
 //! install's entity-name table, or its rig is not in the registry because
 //! the rig bake skipped it) is left out with its objective target,
 //! presentation and loot rows (`world_plan::bake_area_leaving_out`): a `SKIP`
@@ -510,7 +512,7 @@ fn export(args: &[String]) -> Result<bool, String> {
 }
 
 fn usage() -> String {
-    "world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv> <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|-> <loot|-> <shop|-> | export <catalog.areas> <package-dir> <world-rigs.tsv> <event-creatures.tsv> <NEW out-dir> [<area file>...]".into()
+    "world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv|rigs.keys> <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|-> <loot|-> <shop|-> | export <catalog.areas> <package-dir> <world-rigs.tsv> <event-creatures.tsv> <NEW out-dir> [<area file>...]".into()
 }
 
 fn main() -> Result<(), String> {

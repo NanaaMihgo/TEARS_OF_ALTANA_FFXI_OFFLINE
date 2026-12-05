@@ -1,10 +1,14 @@
 # The area catalog's creature rigs, baked from the install (bake_rigs bake; asset_cache::rig_recipe).
 # One row per rig a world-creatures.tsv registry names that the events group does not already
 # provide (event-creatures.tsv). Sorted by fingerprint.
-#   fingerprint  the converted rig's identity; the bake fails if the conversion gives another
-#   path         where the build writes it (registries name it by this path)
+#   fingerprint  the converted rig's identity on the reference install (a reference check: an
+#                install that gives another, a patched model file, still bakes the rig, as
+#                models/<its fingerprint>.creature, with a compat row `rig <key> degraded`)
+#   path         where the build writes the reference install's rig
 #   source       the owned file it converts from
 #   export       the conversion rule (asset_cache::rig_recipe::Mode)
+# A rig's key, <source>@<export>, names it in world-creatures.tsv and the presentation plans; the
+# package's rigs.keys gives the fingerprint and path each key baked to.
 # Keys: the monster/NPC model tables (asset_cache::monster_models, world_core::lsb_npcs::MODELS)
 # give 300 rows; the other 33 (the per-feature bakers' rigs, e.g. world_core::toau_chapter_four::RIGS)
 # were found by converting candidate sources with every rule (bake_rigs probe) and matching the

@@ -44,13 +44,17 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   column keeps the `.bin` names (the six above are unchanged).
 - `world:rigs`: bakes the 504 world rigs (`world-rigs.tsv`) into `models/`
   (one folder; there is no `models-field/` any more, each rig is
-  `models/<fingerprint>.creature`) and writes the 182 `<area>.creatures`
-  registries (`world-creatures.tsv`). A rig the events group bakes is named by
-  its `events/creatures/<file>` path from `event-creatures.tsv` (198 registry
-  rows, 39 rigs), so this step depends on `events:events/creatures/`. A rig
-  that does not convert on this install is skipped and left out of the
-  registries, with compat rows (`docs/TOOLS.md`); the step fails only when
-  no rig bakes.
+  `models/<fingerprint>.creature`), writes `rigs.keys` (what each rig key gave
+  on this install) and writes the 182 `<area>.creatures` registries
+  (`world-creatures.tsv`, which names each rig by its key: `<source>@<export>`
+  of a `world-rigs.tsv` row, or `events/creatures/<file>` for a rig the events
+  group bakes, 190 registry rows naming 37 rigs; their fingerprints come from the events
+  group's registry, so this step depends on `events:events/creatures/`). A rig
+  whose model file a patch changed converts to another fingerprint: it is
+  still baked, under that fingerprint, and registered (a `degraded` compat
+  row). A rig that does not convert on this install is skipped and left out
+  of the registries, with compat rows (`docs/TOOLS.md`); the step fails only
+  when no rig bakes. `world:<area>` names rigs through `rigs.keys`.
 - `world:<bundle>` (235 steps, one per `.bin` in column 2 of `world.areas`):
   the bundle baked from its zone file by the steps in `world-bundles.tsv`
   (`viewer --bake-zone`, then `bake_zone_water` and the add-on examples), so a

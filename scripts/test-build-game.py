@@ -358,32 +358,64 @@ class Install(unittest.TestCase):
             bg.check_install(self.ctx)
         self.assertIn('disagree', str(stop.exception))
 
-    def test_a_skipped_rig_leaves_its_registries_and_is_reported(self):
+    def test_rigs_are_registered_by_key_as_this_install_baked_them(self):
         me = bg.STEPS['world:rigs']
-        skipped = bg.STEPS['world:rigs'].outputs[0]
-        self.assertIn(skipped, me.optional)
-        # A fake bake_rigs that writes every rig but the first.
+        self.assertIn('models/', me.outputs)
+        self.assertIn('rigs.keys', me.outputs)
+        g = me.run.__globals__
+        registries, keys = g['REGISTRIES'], g['RIG_KEYS']
+        # The first world rig does not convert (skipped); the second converts
+        # to another fingerprint (a patched model file: still baked, under
+        # its own fingerprint); the rest are the reference install's.
+        world = [k for k in keys if not k.startswith('events/')]
+        skipped, rebuilt = world[0], world[1]
         self.tool('bake_rigs',
-                  'import sys\nfrom pathlib import Path\n'
-                  f'paths = {sorted(me.optional)!r}\n'
-                  'for p in paths:\n'
-                  f'    if p != {skipped!r}:\n'
-                  '        Path(sys.argv[4], p).parent.mkdir(parents=True, exist_ok=True)\n'
-                  '        Path(sys.argv[4], p).write_text("rig")\n', logged=False)
+                  'from pathlib import Path\n'
+                  'rows = [l.split("\\t") for l in Path(sys.argv[3]).read_text().splitlines()\n'
+                  '        if l and not l.startswith("#")]\n'
+                  'out = ["FFXI_RIG_KEYS_V1"]\n'
+                  'for fp, path, source, export in rows:\n'
+                  '    key = source + "@" + export\n'
+                  f'    if key == {skipped!r}:\n'
+                  '        continue\n'
+                  f'    actual = "f00000000000000d" if key == {rebuilt!r} else fp\n'
+                  '    path = "models/" + actual + ".creature"\n'
+                  '    Path(sys.argv[4], path).parent.mkdir(parents=True, exist_ok=True)\n'
+                  '    Path(sys.argv[4], path).write_text("rig")\n'
+                  '    out.append("\\t".join([key, fp, actual, path]))\n'
+                  'Path(sys.argv[4], "rigs.keys").write_text("\\n".join(out) + "\\n")\n',
+                  logged=False)
         stage = self.root / 'stage'
         stage.mkdir()
-        events = me.run.__globals__['EVENT_RIGS']
-        for path in events:
-            (self.ctx.out / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.ctx.out / path).write_text('rig')
+        events = g['EVENT_RIGS']
+        for key in events:
+            (self.ctx.out / key).parent.mkdir(parents=True, exist_ok=True)
+            (self.ctx.out / key).write_text('rig')
+        (self.ctx.out / g['EVENT_REGISTRY']).write_text(
+            'FFXI_CREATURES_V1\n' + ''.join(f'{keys[k]}\t{k[len("events/creatures/"):]}\n'
+                                            for k in events), encoding='utf-8')
         me.run(self.ctx, stage)
-        registries = me.run.__globals__['REGISTRIES']
-        dropped = [(r, f) for r, rows in registries.items() for f, p in rows if p == skipped]
-        self.assertTrue(dropped)
-        for registry, _ in dropped:
-            self.assertNotIn(skipped, (stage / registry).read_text(encoding='utf-8'))
+        dropped = [r for r, ks in registries.items() if skipped in ks]
+        changed = [r for r, ks in registries.items() if rebuilt in ks]
+        self.assertTrue(dropped and changed)
+        for registry in dropped:
+            self.assertNotIn(keys[skipped], (stage / registry).read_text(encoding='utf-8'))
+        for registry in changed:
+            text = (stage / registry).read_text(encoding='utf-8')
+            self.assertIn('f00000000000000d\tmodels/f00000000000000d.creature\n', text)
+            self.assertNotIn(keys[rebuilt], text)
+            rows = text.splitlines()[1:]
+            self.assertEqual(rows, sorted(rows))
+        # A registry naming only reference rigs and event rigs is as before.
+        plain = next(r for r, ks in registries.items() if skipped not in ks and rebuilt not in ks
+                     and any(k.startswith('events/') for k in ks))
+        expected = sorted((keys[k], k if k.startswith('events/') else f'models/{keys[k]}.creature')
+                          for k in registries[plain])
+        self.assertEqual((stage / plain).read_text(encoding='utf-8'),
+                         'FFXI_CREATURES_V1\n' + ''.join(f'{f}\t{p}\n' for f, p in expected))
         log = (self.ctx.logs / f'{bg.slug(me.name)}.log').read_text(encoding='utf-8')
         self.assertEqual(len(bg._compat_lines(log)), len(dropped))
+
 
 
 class Bundles(unittest.TestCase):
