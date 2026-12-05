@@ -1688,8 +1688,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     takes the temporary item it asks for, or, for a mission with an escort,
     when the escort reaches its goal (below), or, for a mission of chests,
     when the chest drawn for the run is opened, or, for a mission of
-    finds, when every captive or switch has been found. Twenty-five are
-    carried: six of Leujaoam's (at Leujaoam Sanctum), four of Lebros
+    finds, when every captive or switch has been found, or, for a race,
+    when the character wins it. Twenty-six are
+    carried: seven of Leujaoam's (at Leujaoam Sanctum), four of Lebros
     Cavern's, four of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and seven of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2157,6 +2158,28 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     lockbox loot. The owned-data reach tests walk from the start to every
     captive, switch and guard; the authority tests play each to success
     and to failure by the time limit. Not yet played in the viewer.
+  - **A race: Supplies Recovery** (Leujaoam Sanctum, rank 6, level 70,
+    30 minutes, 1,000 points; BG-Wiki's facts, LandSandBoat's spawn and NPC
+    rows): Yahsra gives the orders, Nareema the armband, the Azouph Isle
+    seal leads in. LandSandBoat's ten Imps stand, and the Immortals
+    Gasharyad and Salimuhl stand beside the character as NPC allies (as
+    Red versus Blue's red team: they follow it and strike its enemy). Each
+    Imp felled is a supply: the Immortals' when their blow ended its fight,
+    else the character's, with a battle log line giving both counts. Six
+    first wins the race (the character's sixth unlocks the rune; the
+    Immortals' sixth fails the mission: 100 points, and out); once every
+    Imp is felled the side holding more wins, a tie the Immortals'.
+    ENGINE-AUTHORED: the start and the rune are at Kuihlud's row (the wiki
+    puts both by him); Kuihlud is not drawn and the Imps stand from the
+    start (his talk that calls them is left out); every Imp gives a supply
+    (the wiki: not all do; no rate is known) and the felling blow decides
+    whose it is (the wiki says only that the Immortals can take one the
+    party felled); the supplies are a count, not temporary items; the
+    Immortals are allies, not a lead whose fall fails the mission; no
+    lockbox loot. The reach test walks from the start to every Imp and
+    both Immortals; the authority tests play the race won (an Immortal's
+    blow felling one Imp, the character's six) and lost (the Immortals'
+    six; a five-to-five tie). Not yet played in the viewer.
   - **Fight rules and pets** (`world_core::fight_rules`, shared with
     Limbus's sectors; `world_core::monster_pets`). An Assault mission's
     `fight` rows time a monster's rule as a Limbus sector's do (as it
@@ -2172,7 +2195,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     ENGINE-AUTHORED: a mission monster whose LandSandBoat templates exist
     only per job (the Mamool Ja Trainees and Warders) takes the TP moves
     of the first of them by name.
-  - **Not served, and why.** The other 25 missions (Preemptive Strike's
+  - **Not served, and why.** The other 24 missions (Preemptive Strike's
     reason above): LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
@@ -2189,8 +2212,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     reasons: Counting Sheep (its Pickaxe and Sickle trades and the Qiqirn
     Shepherds' escort), Lebros Supplies (the twelve Imperial Stormers to
     feed stand at one LandSandBoat spot, and the wiki names only their
-    directions), Supplies Recovery (the Immortals collecting against the
-    character) and Desperately Seeking Cephalopods (fishing for an Orobon
+    directions) and Desperately Seeking Cephalopods (fishing for an Orobon
     with dropped rods and the fishermen's hints).
     The commanders refuse those missions with a battle log line (the tag
     kept). Nyzul Isle Investigation (mission 51) is its own module, below.

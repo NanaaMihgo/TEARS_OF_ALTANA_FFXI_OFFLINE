@@ -966,6 +966,24 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
     let Some(mut run) = state.assault_run else {
         return false;
     };
+    // A race mission: the supply goes to the side whose blow felled it.
+    if run.definition().is_some_and(|m| m.race.is_some()) {
+        let theirs = state.escort.ally_felled == Some(npc);
+        if theirs {
+            state.escort.ally_felled = None;
+        }
+        let Some((supply, met)) = run.supply(npc, !theirs) else {
+            return false;
+        };
+        state.assault_run = Some(run);
+        log(state, supply);
+        if met {
+            log(state, Event::Unlocked(run.mission));
+        } else if run.failed {
+            log(state, Event::Failed);
+        }
+        return true;
+    }
     let Some(met) = run.defeat(npc) else {
         return false;
     };

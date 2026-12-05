@@ -212,7 +212,13 @@ pub(super) fn tick(state: &mut State, m: &'static asl::Mission, zone: u16) {
     }
     if strikes > 0 {
         if let Some(r) = state.practice.as_mut() {
+            let was = r.active();
             r.support_damage(strikes.min(u32::from(u16::MAX)) as u16);
+            // The allies' blow ended the fight: the felled monster is
+            // theirs (a race mission's supply).
+            if was && !r.active() {
+                state.escort.ally_felled = Some(r.opponent.npc_id());
+            }
         }
     }
 

@@ -560,6 +560,9 @@ pub struct Session {
     pub route: Option<Route>,
     pub allies: Vec<Follower>,
     pub chases: Vec<Chase>,
+    /// The monster (area id) whose fight the allies' blow ended, until its
+    /// defeat is counted (a race mission's supply is theirs).
+    pub ally_felled: Option<u32>,
 }
 
 impl Session {

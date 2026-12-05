@@ -81,6 +81,10 @@
 #     places, levels, looks) and sql/npc_list.sql (the places of Ryaaf,
 #     Balarahb and Rhagmakah, and of Building Bridges' four Bridge
 #     Switches),
+#   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (Supplies Recovery's ten Imps: places, levels, look; the Immortals
+#     Gasharyad and Salimuhl: places) and sql/npc_list.sql (Kuihlud's place
+#     and facing),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -130,7 +134,8 @@
 #   https://www.bg-wiki.com/ffxi/Bellerophon%27s_Bliss,
 #   https://www.bg-wiki.com/ffxi/Imperial_Agent_Rescue,
 #   https://www.bg-wiki.com/ffxi/Saving_Private_Ryaaf (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Building_Bridges (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -183,7 +188,11 @@
 # the three captives Ryaaf, Balarahb and Rhagmakah rescued, the Cursed
 # Chigoes and Experimental Undead hostile; Building Bridges' Corporal, 5,
 # level 70, 15 minutes, 1,200 points: the four switches of the backup
-# bridge set, in any order).
+# bridge set, in any order; Supplies Recovery's Sergeant, 6, level 70, 30
+# minutes, 1,000 points: supplies recovered from the Imps in a race with an
+# Immortals unit, won by holding more than the Immortals once the Imps are
+# gone, or by six supplies first, lost on as many or fewer; the rune stands
+# next to Kuihlud at the start).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -344,6 +353,19 @@
 # the Lamiae that send a character they catch back to the start are left
 # out (LandSandBoat's rows hold no place for them), so the mission has no
 # monsters. No lockbox loot.
+# Supplies Recovery (a race): it starts at Kuihlud's row, where the wiki
+# puts the start and the rune; Kuihlud is not drawn and the Imps stand from
+# the start (his talk that calls them is left out). The Imps are
+# LandSandBoat's ten rows (the wiki's seven spawns); the Immortals
+# Gasharyad and Salimuhl are NPC allies (world_core::escort, as Red versus
+# Blue's red team, neither a lead), at their rows. Every Imp felled gives
+# one supply (the wiki: not every Imp gives one; no rate is known): the
+# Immortals' when their blow ended its fight, else the character's (the
+# wiki says only that the Immortals may take one the party felled). The
+# first to six wins (the character's six meets the objective, the
+# Immortals' six fails it, the race being lost); once every Imp is felled
+# the side holding more wins, a tie the Immortals'. The supplies are a count
+# with the engine's battle log lines, not temporary items; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -393,6 +415,11 @@
 #   hatch  mission  owned  name  x  y  z  gate(owned)
 #        an object examined once its gate is broken: the one drawn per run
 #        meets the objective (the mission's progress is 0)
+#   race  mission  need
+#        a race mission: each target felled gives a supply, the allies'
+#        when their blow ended its fight, else the character's; the first
+#        side to `need` wins, else the side holding more once every target
+#        is felled (a tie is the allies'); progress is 0
 #   find  mission  owned  name  x  y  z  kind
 #        an object or NPC found by examining it (kind captive or switch, its
 #        lines): every find of the mission found meets the objective (the
@@ -1243,3 +1270,17 @@ find	35	010380de	Bridge Switch	-225.535	-15.286	460.216	switch
 find	35	010380df	Bridge Switch	-60.076	-15.261	582.193	switch
 find	35	010380e0	Bridge Switch	-60.614	-15.250	288.364	switch
 find	35	010380e1	Bridge Switch	110.419	-15.251	459.702	switch
+mission	6	0	Supplies Recovery	69	70	6	30	178.530	-3.320	143.345	25	1000	0	010450af	178.530	-3.320	143.345	79	495.450	-28.250	-478.430	32	-	-
+race	6	6
+mob	6	01045060	Imp	-75.574	-4.001	22.788	75	79	1726	target
+mob	6	01045061	Imp	-21.216	-8.171	136.623	75	79	1726	target
+mob	6	01045062	Imp	35.499	-7.967	84.319	75	79	1726	target
+mob	6	01045063	Imp	75.791	-4.118	120.081	75	79	1726	target
+mob	6	01045064	Imp	92.779	-4.472	48.038	75	79	1726	target
+mob	6	01045065	Imp	117.213	-3.852	85.424	75	79	1726	target
+mob	6	01045066	Imp	173.608	-3.835	141.288	75	79	1726	target
+mob	6	01045067	Imp	-5.133	-4.381	9.526	75	79	1726	target
+mob	6	01045068	Imp	-77.821	-4.003	17.203	75	79	1726	target
+mob	6	01045069	Imp	-1.809	-7.983	145.171	75	79	1726	target
+ally	6	0104506a	Gasharyad	178.158	-3.812	142.000	75	soldier
+ally	6	0104506b	Salimuhl	177.095	-3.810	142.505	75	soldier

@@ -2414,3 +2414,132 @@ fn building_bridges_is_played() {
 fn building_bridges_fails_in_time() {
     finds_fail_in_time(35);
 }
+
+/// Supplies Recovery (Leujaoam Sanctum, rank 6, 30 minutes, 1,000
+/// points): the Immortals Gasharyad and Salimuhl stand beside the
+/// character as allies and the ten Imps stand; an Imp the Immortals' blow
+/// fells is their supply, one the character fells its own; the character's
+/// sixth wins the race and unlocks the rune, which pays.
+#[test]
+fn supplies_recovery_is_played() {
+    let id = 6;
+    let m = asl::mission(id).unwrap();
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (6, 70, 30, 1000));
+    assert_eq!(m.race, Some(6));
+    let names: Vec<_> = m.allies.iter().map(|a| a.name).collect();
+    assert_eq!(names, ["Gasharyad", "Salimuhl"]);
+    let imps: Vec<u32> = m.mobs.iter().map(|o| o.id).collect();
+    assert_eq!(imps.len(), 10);
+    let mut h = inside_over(id, 1.5);
+    assert_eq!(h.state.escort.allies.len(), 2);
+    for i in &imps {
+        assert!(assault_actions::up(&h.state, *i), "{i:#010x}");
+    }
+    h.summon_quest_spawns().unwrap();
+    // The character fights an Imp near to death; the Immortals' blow
+    // fells it, and the supply is theirs. (The Imp beside the start.)
+    let target = imps[6];
+    let mut round = crate::practice::Round::for_career(
+        crate::practice::Opponent::Area(target),
+        h.state.health.hp,
+        h.state.career,
+    )
+    .unwrap();
+    round.enemy_hp = 1;
+    h.state.as_mut().practice = Some(round);
+    let start = m.start.position;
+    for _ in 0..30 * 60 {
+        step_at(&mut h, start);
+        if h.state.escort.ally_felled.is_some() {
+            break;
+        }
+    }
+    assert_eq!(h.state.escort.ally_felled, Some(target));
+    h.state.as_mut().practice = None;
+    assert!(assault_actions::defeated(h.state.as_mut(), target));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Supply(false, 0, 1)));
+    assert_eq!(h.state.escort.ally_felled, None);
+    assert!(!assault_actions::up(&h.state, target));
+    // The character's own: five, then the sixth wins.
+    for (n, i) in imps[..5].iter().enumerate() {
+        assert!(assault_actions::defeated(h.state.as_mut(), *i));
+        assert_eq!(
+            lines(&h).last(),
+            Some(&asl::Event::Supply(true, n as u8 + 1, 1))
+        );
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert!(h.state.warp_request.is_none());
+    assert!(assault_actions::defeated(h.state.as_mut(), imps[5]));
+    let seen = lines(&h);
+    assert_eq!(
+        &seen[seen.len() - 2..],
+        &[asl::Event::Supply(true, 6, 1), asl::Event::Unlocked(id)]
+    );
+    // The race won, the Imps left count for nothing.
+    assert!(!assault_actions::defeated(h.state.as_mut(), imps[7]));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(
+        h.state.assault.points(m.area),
+        asl::completion_points(m.points, true, true)
+    );
+    assert!(h.state.assault.complete());
+}
+
+/// Supplies Recovery lost: the Immortals' sixth supply fails it at once
+/// (100 points, and out).
+#[test]
+fn supplies_recovery_fails_when_the_immortals_win() {
+    let m = asl::mission(6).unwrap();
+    let mut h = inside(6);
+    for o in &m.mobs[..6] {
+        h.state.as_mut().escort.ally_felled = Some(o.id);
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(h.state.assault_run.unwrap().failed);
+    let seen = lines(&h);
+    assert_eq!(
+        &seen[seen.len() - 2..],
+        &[asl::Event::Supply(false, 0, 6), asl::Event::Failed]
+    );
+    step_at(&mut h, m.start.position);
+    assert!(h.state.assault_run.is_none());
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(h.state.assault.failed());
+}
+
+/// Supplies Recovery's end: once every Imp is felled a tie (five each) is
+/// the Immortals'; the character's sixth with the last Imp wins.
+#[test]
+fn supplies_recovery_is_decided_when_the_imps_are_gone() {
+    let m = asl::mission(6).unwrap();
+    let ids: Vec<u32> = m.mobs.iter().map(|o| o.id).collect();
+    // Five each: a tie, lost.
+    let mut run = asl::Run::open(6);
+    for (n, i) in ids.iter().enumerate() {
+        let (e, met) = run.supply(*i, n % 2 == 0).unwrap();
+        assert!(!met);
+        if n < 9 {
+            assert!(!run.failed, "{n}");
+        } else {
+            assert_eq!(e, asl::Event::Supply(false, 5, 5));
+        }
+    }
+    assert!(run.failed && !run.done);
+    // After the end, or not one of its Imps: nothing.
+    assert!(run.supply(ids[0], true).is_none());
+    let other = asl::mission(1).unwrap().mobs[0].id;
+    assert!(asl::Run::open(6).supply(other, true).is_none());
+    assert!(asl::Run::open(1).supply(other, true).is_none());
+    // Five, four of theirs, then the sixth with the last Imp: won.
+    let mut run = asl::Run::open(6);
+    for (n, i) in ids.iter().enumerate() {
+        let (_, met) = run.supply(*i, !(5..9).contains(&n)).unwrap();
+        assert_eq!(met, n == 9, "{n}");
+    }
+    assert!(run.done && !run.failed);
+    assert_eq!(run.supplies, (6, 4));
+}

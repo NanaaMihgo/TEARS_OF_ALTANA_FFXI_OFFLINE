@@ -2212,7 +2212,8 @@ mod town_vendor_owned_tests {
         // Rescue's 14 (eleven Warders, three lizards), with its three gates
         // and three hatches, and Sagelord Molaal Ja's three posts and the
         // Black Baron's four; Saving Private Ryaaf's 23 and its three
-        // captives, and Building Bridges' four switches.
+        // captives, and Building Bridges' four switches; Supplies
+        // Recovery's ten Imps and its two Immortals.
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2233,10 +2234,11 @@ mod town_vendor_owned_tests {
                     + 6
                     + 5
                     + 14
-                    + 23,
+                    + 23
+                    + 10,
                 3 + 3 + 3 + 3 + 3,
                 10,
-                1 + 9,
+                1 + 9 + 2,
                 3 + 3 + 3 + 4 + 3 + 4
             )
         );
@@ -2789,7 +2791,7 @@ mod town_vendor_owned_tests {
     }
 
     /// Each instance area's carried missions, in table order.
-    const LEUJAOAM_CARRIED: [u8; 6] = [1, 4, 8, 10, 2, 9];
+    const LEUJAOAM_CARRIED: [u8; 7] = [1, 4, 8, 10, 2, 9, 6];
     const TRAINING_GROUNDS_CARRIED: [u8; 4] = [13, 18, 20, 11];
     const LEBROS_CARRIED: [u8; 4] = [21, 23, 27, 30];
     const PERIQIA_CARRIED: [u8; 7] = [32, 31, 34, 36, 40, 33, 35];

@@ -50,6 +50,11 @@
 //! - **Finds.** A find mission (Saving Private Ryaaf, Building Bridges) is
 //!   met when every one of its `find` rows (a captive or a switch, examined)
 //!   has been found; nothing counts but them.
+//! - **Races.** A race mission (Supplies Recovery) gives a supply for each
+//!   target felled: the character's, or its NPC allies' when their blow
+//!   felled it. The first side to the `race` row's count wins; once every
+//!   target is felled, the side holding more (a tie is the allies'). The
+//!   race lost fails the mission.
 //! - **The tag.** Rytaal in Whitegate (event 268) issues the Imperial Army
 //!   ID tag (key item 787) to a character of main level [`LEVEL`] or more
 //!   past Immortal Sentries who holds none and has no mission (answer 1);
@@ -180,6 +185,11 @@ pub mod text {
     pub const SWITCH: &str = "A lever for the backup bridge. It has not been thrown.";
     pub const SWITCH_SET: &str = "You throw the {n}. Machinery groans somewhere ahead.";
     pub const SWITCH_DONE: &str = "This lever has already been thrown.";
+    /// ENGINE: a race mission's supplies (Supplies Recovery).
+    pub const SUPPLY_OURS: &str =
+        "You recover a crate of supplies. Supplies: yours {a}, the Immortals' {b}.";
+    pub const SUPPLY_THEIRS: &str =
+        "The Immortals claim a crate of supplies. Supplies: yours {a}, the Immortals' {b}.";
 }
 
 /// One Assault area (`xi.assault.assaultArea` 0-4).
@@ -632,6 +642,11 @@ pub struct Mission {
     /// The objects and NPCs found by examining them; all of them meet the
     /// objective.
     pub finds: Vec<Find>,
+    /// A race mission's (`race` row) supplies to win: each target felled
+    /// gives one, to the character or to its allies by the felling blow;
+    /// the first to this many wins, else the side holding more once every
+    /// target is felled (a tie is the allies').
+    pub race: Option<u8>,
     /// Described but not offered (a `held` row): the commanders refuse it
     /// as a mission not carried.
     pub held: bool,
@@ -834,6 +849,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     strikes: Vec::new(),
                     hatches: Vec::new(),
                     finds: Vec::new(),
+                    race: None,
                     held: false,
                 });
             }
@@ -1112,6 +1128,19 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     gate: owned(gate, mission.zone, line)?,
                 });
             }
+            ["race", m, need] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault race outside its mission: {line}"))?;
+                let need = small(need)?;
+                if need == 0 || mission.race.is_some() {
+                    return Err(format!("assault race: {line}"));
+                }
+                mission.race = Some(need);
+            }
             ["find", m, id, name, x, y, z, kind] => {
                 let m = small(m)?;
                 let mission = t
@@ -1245,6 +1274,20 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && mimics == 0
                 && m.hatches.is_empty()
                 && m.finds.iter().all(|f| m.mobs.iter().all(|o| o.id != f.id)));
+        // A race mission is met by its supplies: its targets count none
+        // toward `progress`, it has allies to race (no lead), and nothing
+        // else meets it.
+        let race = m.race.is_none_or(|need| {
+            m.progress == 0
+                && usize::from(need) <= targets
+                && !m.allies.is_empty()
+                && m.allies.iter().all(|a| !a.lead)
+                && m.helper.is_none()
+                && m.escort.is_none()
+                && mimics == 0
+                && m.hatches.is_empty()
+                && m.finds.is_empty()
+        });
         // An escort or ally is never one of the mission's monsters.
         let overlap = m
             .allies
@@ -1258,15 +1301,22 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
             || !mimic
             || !hatch
             || !find
+            || !race
             || (m.helper.is_none() && !m.veins.is_empty())
             || (m.mobs.is_empty() && m.finds.is_empty())
             || m.mobs.len() > 64
             || m.allies.len() > 16
-            || (!m.allies.is_empty() && m.allies.iter().filter(|a| a.lead).count() != 1)
+            || (!m.allies.is_empty()
+                && m.race.is_none()
+                && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
             || usize::from(m.progress) > targets + m.finds.len()
             || (m.progress == 0)
-                != (m.helper.is_some() || m.escort.is_some() || mimics > 0 || !m.hatches.is_empty())
+                != (m.helper.is_some()
+                    || m.escort.is_some()
+                    || mimics > 0
+                    || !m.hatches.is_empty()
+                    || m.race.is_some())
             || !(1..=RANKS).contains(&m.rank)
             || !t.staging.iter().any(|s| s.area == m.area)
             || t.missions.iter().filter(|o| o.id == m.id).count() != 1
@@ -1837,6 +1887,9 @@ pub enum Event {
     Hatch(Hatched),
     /// A find (owned id) found: a captive rescued or a switch set.
     Found(u32),
+    /// A race mission's supply: the character's (`true`) or its allies',
+    /// and the two counts after it (the character's, the allies').
+    Supply(bool, u8, u8),
 }
 
 /// The kind of mission find `id`.
@@ -1933,6 +1986,13 @@ impl Event {
                 Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
+            Self::Supply(ours, mine, theirs) => (if ours {
+                text::SUPPLY_OURS
+            } else {
+                text::SUPPLY_THEIRS
+            })
+            .replace("{a}", &mine.to_string())
+            .replace("{b}", &theirs.to_string()),
             Self::Chest(true) => text::CHEST_FOUND.into(),
             Self::Chest(false) => text::CHEST_WOKE.into(),
             Self::EscortFell(id) => text::FELL.replace(
@@ -2003,6 +2063,8 @@ pub struct Run {
     hatched: u8,
     /// The finds found (bit `n`: the mission's `n`th).
     finds: u8,
+    /// A race mission's supplies: the character's and its allies'.
+    pub supplies: (u8, u8),
     /// The monsters' last joining failed (a spot that bears no body): not
     /// tried again until a monster warps.
     pub stranded: bool,
@@ -2058,6 +2120,7 @@ impl Run {
             hits: [0; MAX_GATES],
             hatched: 0,
             finds: 0,
+            supplies: (0, 0),
             stranded: false,
         }
         .seeded(0)
@@ -2305,6 +2368,36 @@ impl Run {
         }
         Some(Hatched::Empty)
     }
+    /// A race mission's target `id` felled, by the character (`ours`) or
+    /// its allies: its supply counted (`None` when it is no target of a
+    /// race mission, or the mission ended), and the race decided: the
+    /// first to the mission's count wins; once every target is felled the
+    /// side holding more (a tie is the allies'). Returns the supply event
+    /// and whether the objective is now met; the race lost fails the
+    /// mission.
+    pub fn supply(&mut self, id: u32, ours: bool) -> Option<(Event, bool)> {
+        let m = self.definition()?;
+        let need = m.race?;
+        if self.done || self.failed || !m.mobs.iter().any(|o| o.id == id && o.role.counts()) {
+            return None;
+        }
+        self.defeat(id)?;
+        if ours {
+            self.supplies.0 += 1;
+        } else {
+            self.supplies.1 += 1;
+        }
+        let (a, b) = self.supplies;
+        let targets = m.mobs.iter().filter(|o| o.role.counts()).count() as u32;
+        let all = self.progress() >= targets;
+        let met = a >= need || (all && a > b);
+        if met {
+            self.done = true;
+        } else if b >= need || all {
+            self.failed = true;
+        }
+        Some((Event::Supply(ours, a, b), met))
+    }
     /// Whether find `id` of the mission was found.
     pub fn found_find(self, id: u32) -> bool {
         self.definition().is_some_and(|m| {
@@ -2528,7 +2621,8 @@ mod tests {
         // Extermination and Golden Salvage, then the eight unscripted
         // missions whose start is chosen by the table's rule (after, so the
         // others keep their ways' indices), then Imperial Agent Rescue,
-        // then the find missions Saving Private Ryaaf and Building Bridges.
+        // then the find missions Saving Private Ryaaf and Building Bridges,
+        // then the race Supplies Recovery.
         // Preemptive Strike alone is held (not offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -2537,7 +2631,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35
+                50, 11, 33, 35, 6
             ]
         );
         let m = mission(1).unwrap();
@@ -2631,14 +2725,14 @@ mod tests {
         // Dvucca Isle's (Periqia).
         assert_eq!(markers(79).count(), 4);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
-        // The six Leujaoam missions share its one Rune of Release.
+        // The seven Leujaoam missions share its one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 52);
+        assert_eq!(arrivals().count(), 54);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -2683,13 +2777,15 @@ mod tests {
                 // The fight rules' forms and the pets: Wamoura Farm Raid's
                 // four Wamoura, Sagelord Elimination's five lizards, Black
                 // Shuck's six Infernos, King Goldemar's five weapons; and
-                // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23.
+                // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
+                // Supplies Recovery's ten Imps.
                 + 4
                 + 5
                 + 6
                 + 5
                 + 14
                 + 23
+                + 10
         );
         assert_eq!(
             spawns()
