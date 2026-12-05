@@ -216,13 +216,14 @@ pub(crate) const fn table_cue(zone: u16, table: u16, event: u16, params: [i32; 8
 /// A gate guard (Endracion) offers `mission`; `before` is the progress
 /// before the host accepted it.
 ///
-/// - The very first mission: event 1000 (msgs 7191-7207 "A recruit? ...
-///   bring me [Orcish Axe]"), 0x1001 = 0 on "I accept.".
+/// - The very first mission: event 1000 (msgs 7191-7207: the recruit's
+///   briefing, naming the Orcish Axe item), 0x1001 = 0 on the accepting
+///   answer.
 /// - Any other: the mission list, event 1009 (msg 7194), showing only the
 ///   offered mission; 0x1001 = 100 + option on a first acceptance
-///   ("I accept."; 1-2 101, 1-3 102, 2-2 104, 3-1 110, 3-2 111), = option
+///   (the accepting answer; 1-2 101, 1-3 102, 2-2 104, 3-1 110, 3-2 111), = option
 ///   for a mission the list offers as repeatable (2-1: 3) and for 2-3 (5),
-///   3-3 (12), 5-1 (14) and 5-2 (15); 31 ("None.") declines. Either
+///   3-3 (12), 5-1 (14) and 5-2 (15); 31 (the list's last entry) declines. Either
 ///   accepting value confirms ([`confirmed`]).
 /// - 4-1 Magicite is not the guard's: the embassy offers it ([`step`]).
 pub fn offer(before: Progress, mission: Id) -> Option<Cue> {
@@ -260,13 +261,12 @@ pub fn confirmed(cue: Cue, work: i32) -> bool {
 }
 
 /// A gate guard talked to while a served mission is active.
-/// Bat Hunt: 1021 (msgs 9184-9185 "Scour the tomb...") until the tomb is
-/// investigated, then 1022 (msg 9186 "Have you really searched the
-/// tomb?"). The other rank-1 missions answer with the guard's line.
+/// Bat Hunt: 1021 (msgs 9184-9185, sending the player to the tomb) until
+/// the tomb is investigated, then 1022 (msg 9186, asking whether the tomb
+/// was searched). The other rank-1 missions answer with the guard's line.
 ///
-/// re779: 3-1 before Prince Trion's briefing, 1029 ("Prince Trion has
-/// called for you"); 3-2 after the fish, 1031 ("Bandits infiltrating
-/// Chateau d'Oraguille is unprecedented").
+/// re779: 3-1 before Prince Trion's briefing, 1029 (the prince's summons);
+/// 3-2 after the fish, 1031 (the bandits at the chateau).
 pub fn reminder(progress: Progress) -> Option<Cue> {
     let first = |m| !progress.completed(m);
     match progress.active()? {
@@ -283,8 +283,8 @@ pub fn reminder(progress: Progress) -> Option<Cue> {
 }
 
 /// A served mission completed at the gate guard.
-/// 1-1: 1020 (msgs 9155-9172 "Oh, you're back...", the first report).
-/// 1-2: 1023 (msgs 9187-9189 "So, you got this from bats...").
+/// 1-1: 1020 (msgs 9155-9172, the first report).
+/// 1-2: 1023 (msgs 9187-9189, the bats' proof handed in).
 /// 1-3: 1004 (msgs 7232-7238, 8403-8406: the rank 2 promotion and its
 /// emblem).
 pub fn completion(mission: Id) -> Option<Cue> {
@@ -292,17 +292,14 @@ pub fn completion(mission: Id) -> Option<Cue> {
         Id::SmashTheOrcishScouts => 1020,
         Id::BatHunt => 1023,
         Id::SaveTheChildren => 1004,
-        // 2-1: 1005 (msgs 7244-7245 "I hear the drill turned into something
-        // far more perilous").
+        // 2-1: 1005 (msgs 7244-7245, the drill gone wrong).
         Id::RescueDrill => 1005,
-        // 2-2 repeat reports: 1006 (msgs 7253-7255 "you've brought the
-        // scouting report"); the first report is the Cathedral's 231/695.
+        // 2-2 repeat reports: 1006 (msgs 7253-7255, the scouting report); the first report is the Cathedral's 231/695.
         Id::DavoiReport => 1006,
-        // re779: 3-1 repeat reports: 1012 ("Zantaviat told me everything");
+        // re779: 3-1 repeat reports: 1012 (Zantaviat's report);
         // the first report is Prince Trion's 233/554.
         Id::InfiltrateDavoi => 1012,
-        // re779: 3-2 repeat fish deliveries: 1013 ("the great angler
-        // returns"); the first is the gardener's 233/556.
+        // re779: 3-2 repeat fish deliveries: 1013 (a further fish); the first is the gardener's 233/556.
         Id::CrystalSpring => 1013,
         _ => return None,
     };
@@ -310,8 +307,7 @@ pub fn completion(mission: Id) -> Option<Cue> {
 }
 
 /// re779: a fish delivered at the gate guard that does not complete 3-2
-/// (the first one): 1030 ("Chateau d'Oraguille has been visited by
-/// bandits!").
+/// (the first one): 1030 (news of the bandits at the chateau).
 pub fn handed_in(before: Progress, after: Progress) -> Option<Cue> {
     (before.active() == Some(Id::CrystalSpring)
         && !before.completed(Id::CrystalSpring)
@@ -322,8 +318,8 @@ pub fn handed_in(before: Progress, after: Progress) -> Option<Cue> {
 
 /// An investigation step of a served mission was carried out.
 pub enum Investigation {
-    /// 1-2: the tomb's Tombstone (190/4, Rochefogne and Vauderame: "look no
-    /// further than bats for your proof").
+    /// 1-2: the tomb's Tombstone (190/4, Rochefogne and Vauderame name bats
+    /// as the proof).
     Tombstone,
     /// 1-3: Arnau in the Cathedral (231/693, Pieuje and Arnau on the missing
     /// acolyte).
@@ -345,11 +341,10 @@ pub fn investigation(kind: Investigation) -> Cue {
 /// the NPC examined).
 ///
 /// 2-1, on the engine's route (Vicorpasse, Ruillont, the knight keeping the
-/// sword, Ruillont, Vicorpasse): 102/108 (Vicorpasse: "I'm Vicorpasse,
-/// squad captain"), 193/1 (Ruillont: "I came here without my sword"), the
-/// keeper's 102/112 (Equesobillot), 113 (Deaufrain) or 114 (Galaihaurat)
-/// ("Ruillont's sword? Yes, I was keeping it"), the sword trade 193/2 ("My
-/// sword!", [`sword_returned`]) and 102/115 (the Rescue Training
+/// sword, Ruillont, Vicorpasse): 102/108 (Vicorpasse, the squad captain),
+/// 193/1 (Ruillont, without his sword), the keeper's 102/112
+/// (Equesobillot), 113 (Deaufrain) or 114 (Galaihaurat) (the knight who
+/// kept the sword), the sword trade 193/2 ([`sword_returned`]) and 102/115 (the Rescue Training
 /// Certificate).
 /// 2-2: 149/100 (Zantaviat's request), 149/104 (the Temple Knights' Davoi
 /// Report) and the first report at the Cathedral door, 231/695.
