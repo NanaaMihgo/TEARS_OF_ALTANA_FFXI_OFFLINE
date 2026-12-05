@@ -1167,8 +1167,12 @@ mod tests {
                     a.name
                 );
                 // A neighbouring id is unbound unless it is itself a
-                // session actor of the area (re707: a town shopkeeper).
-                if world_core::session_actors::presentation_kind(Some(&host), a.id ^ 0x40).is_none()
+                // session actor of the area (re707: a town shopkeeper) or a
+                // quest monster (an Assault mission's, which streams
+                // unbound by the rule above).
+                let near = a.id ^ 0x40;
+                if world_core::session_actors::presentation_kind(Some(&host), near).is_none()
+                    && world_core::quest_spawns::spawn(near).is_none()
                 {
                     assert!(npc_visual(Some(&sidecar), Some(&host), a.id ^ 0x40).is_err());
                     assert_eq!(
