@@ -26,6 +26,18 @@ pub struct Line {
     /// One line of the message's text (counted from 0; its pages and new
     /// lines split it) in place of the whole message.
     pub part: Option<u8>,
+    /// A line LandSandBoat quotes near this one, by which a client that
+    /// numbers the zone's messages differently still finds it.
+    pub anchor: Option<Anchor>,
+}
+
+/// A line LandSandBoat's `IDs.lua` quotes (its comment) and the number it
+/// has where [`Line::message`] holds: on an install whose quoted line
+/// stands elsewhere, the owned line is moved by as many messages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Anchor {
+    pub message: u32,
+    pub quote: &'static str,
 }
 
 impl Line {
@@ -36,6 +48,15 @@ impl Line {
             values,
             option: None,
             part: None,
+            anchor: None,
+        }
+    }
+    /// The line counted from LandSandBoat's quoted line `quote`, number
+    /// `message` in this numbering ([`Anchor`]).
+    pub const fn anchored(self, message: u32, quote: &'static str) -> Self {
+        Self {
+            anchor: Some(Anchor { message, quote }),
+            ..self
         }
     }
     /// Line `i` of the line's message (its shape is the message's).

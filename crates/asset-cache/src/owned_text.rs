@@ -11,9 +11,9 @@
 use crate::events::Events;
 use formats::client_profile::{compat_line, CompatStatus};
 use formats::event::text::{self, MessageFile, Token};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
-use world_core::owned_text::{Fill, Line, Resolver};
+use world_core::owned_text::{Anchor, Fill, Line, Resolver};
 
 /// The 0x7F pager code of a singular/plural pair (`0x92 n [one/many]`).
 const PLURAL: u8 = 0x92;
@@ -45,6 +45,7 @@ pub fn values(tokens: &[Token]) -> u8 {
 
 /// Owned message `line` of a zone's message file, filled.
 pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, String> {
+    let line = anchored(messages, line)?;
     let raw = messages
         .get(line.message as usize)
         .ok_or("no message of that number on this install")?;
@@ -113,6 +114,79 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
         return Err("the message is empty".into());
     }
     Ok(shown)
+}
+
+/// How far from its number an anchor's quoted line is looked for.
+const ANCHOR_WINDOW: u32 = 200;
+
+/// The letters of a text, lower case (a quote and a line differ in
+/// punctuation, spacing and control codes).
+fn letters(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_ascii_alphabetic())
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+/// Where the quoted line of `anchor` is in `messages`: the nearest message
+/// to its number (within [`ANCHOR_WINDOW`]) whose whole text is the
+/// quote's (its start, when the quote has a placeholder), or `None`. The
+/// whole quote is compared: a zone may hold lines that differ late (one
+/// network's survival guide line and another's).
+fn find_anchor(messages: &MessageFile, anchor: Anchor) -> Option<u32> {
+    let at = anchor.quote.find(['<', '%', '[', '#']);
+    let key = letters(at.map_or(anchor.quote, |i| &anchor.quote[..i]));
+    if key.len() < 5 {
+        return None;
+    }
+    let matches = |n: u32| {
+        let Some(tokens) = messages
+            .get(n as usize)
+            .and_then(|raw| text::tokens(raw).ok())
+        else {
+            return false;
+        };
+        let f = text::format(&tokens, &text::Context::default());
+        let shown = letters(&f.pages.iter().map(|(p, _)| p.as_str()).collect::<String>());
+        if at.is_some() {
+            shown.starts_with(&key)
+        } else {
+            shown == key
+        }
+    };
+    let base = anchor.message;
+    std::iter::once(Some(base))
+        .chain((1..ANCHOR_WINDOW).flat_map(|d| [base.checked_sub(d), base.checked_add(d)]))
+        .flatten()
+        .find(|&n| matches(n))
+}
+
+/// `line` moved by as far as its anchor's quoted line stands from its
+/// number on this install (unchanged without an anchor).
+fn anchored(messages: &MessageFile, line: Line) -> Result<Line, String> {
+    let Some(anchor) = line.anchor else {
+        return Ok(line);
+    };
+    // The search reads up to a few hundred messages: kept per zone (and
+    // its file's length) and anchor.
+    type Key = (u16, usize, u32, usize);
+    static FOUND: Mutex<BTreeMap<Key, Option<u32>>> = Mutex::new(BTreeMap::new());
+    let key = (
+        line.zone,
+        messages.len(),
+        anchor.message,
+        anchor.quote.as_ptr() as usize,
+    );
+    let found = *FOUND
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .entry(key)
+        .or_insert_with(|| find_anchor(messages, anchor));
+    let at = found.ok_or("the line LandSandBoat quotes near it is not on this install")?;
+    let message = (i64::from(line.message) + i64::from(at) - i64::from(anchor.message))
+        .try_into()
+        .map_err(|_| "the line's number moves out of range")?;
+    Ok(Line { message, ..line })
 }
 
 /// Write the compat line of a line not shown, once per line.
@@ -211,6 +285,22 @@ mod tests {
         ]);
         assert_eq!(line(&file, q.part(1), &fill).unwrap(), "Two.");
         assert!(line(&file, q.part(2), &fill).is_err());
+        // An anchored line follows its anchor: here the quoted line and the
+        // owned one after it stand two messages later than numbered.
+        let file = MessageFile::from_strings(
+            [&b"x"[..], b"y", b"Home sweet home.", b"Owned."]
+                .iter()
+                .map(|m| [*m, &[0x7F, 0x31][..]].concat())
+                .collect(),
+        );
+        let l = Line::new(1, 1, 0).anchored(0, "Home sweet home.");
+        assert_eq!(line(&file, l, &fill).unwrap(), "Owned.");
+        assert!(line(
+            &file,
+            Line::new(1, 1, 0).anchored(0, "Not anywhere here."),
+            &fill
+        )
+        .is_err());
         assert!(line(&file, Line::new(1, 1, 4), &fill).is_err());
     }
 
@@ -314,9 +404,33 @@ mod tests {
         let Some(root) = owned_tests::reference() else {
             return;
         };
-        check(
-            Path::new(&root),
-            world_core::warp_network::lines::ALL.to_vec(),
+        let root = Path::new(&root);
+        check(root, world_core::warp_network::lines::ALL.to_vec());
+        // The anchored lines' quoted lines stand at the numbers they name.
+        for l in world_core::warp_network::lines::ALL {
+            if let Some(a) = l.anchor {
+                let messages = zone_messages(root, l.zone);
+                assert_eq!(find_anchor(&messages, a), Some(a.message), "{}", l.message);
+            }
+        }
+        // Numbered as LandSandBoat's later client numbers Northern San
+        // d'Oria (its quoted line 18526, 111 later), a guide line still
+        // finds its own line here.
+        use world_core::warp_network::lines::GUIDE_INFO;
+        let anchor = GUIDE_INFO.anchor.unwrap();
+        let later = Line {
+            message: GUIDE_INFO.message + 111,
+            anchor: Some(Anchor {
+                message: 18526,
+                ..anchor
+            }),
+            ..GUIDE_INFO
+        };
+        let messages = zone_messages(root, GUIDE_INFO.zone);
+        let fill = Fill::default();
+        assert_eq!(
+            line(&messages, later, &fill),
+            line(&messages, GUIDE_INFO, &fill)
         );
     }
 

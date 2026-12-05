@@ -17,7 +17,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   menus' lines (and the Cavernous Maws') are the install's own, read by
   number from the events cache (`FFXI_EVENTS`), and left out when that
   cache lacks them or the line of that number has another shape (one
-  `compat` line each). The
+  `compat` line each). The Home Point and Survival Guide lines are
+  counted from a line LandSandBoat quotes, so a client that numbers those
+  messages differently still finds them; the others are fixed numbers. The
   Shadowreign [S] areas stay locked until Wings of the Goddess mission 1
   at a Cavernous Maw, as in the original.
 - **Population.** Field monsters at LandSandBoat's spawn points with their

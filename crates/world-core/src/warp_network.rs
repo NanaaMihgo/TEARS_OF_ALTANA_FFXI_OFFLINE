@@ -88,20 +88,35 @@ pub mod lines {
     pub const GUIDES: u16 = 231;
     pub const OUTPOSTS: u16 = 231;
     pub const MAWS: u16 = 105;
+    /// A Home Point line, counted from LandSandBoat's `HOMEPOINT_SET`
+    /// (Southern San d'Oria's `IDs.lua`, number 24 there and here) so a
+    /// client that numbers the zone's messages differently still finds it.
+    const fn hp(message: u32) -> Line {
+        Line::new(HOME_POINTS, message, 0).anchored(24, "Home point set!")
+    }
+    /// A Survival Guide line, counted from LandSandBoat's
+    /// `COMMON_SENSE_SURVIVAL` (Northern San d'Oria's `IDs.lua`, which
+    /// numbers it 18526; 18415 here).
+    const fn guide(message: u32) -> Line {
+        Line::new(GUIDES, message, 0).anchored(18415, COMMON_SENSE_SURVIVAL)
+    }
+    /// LandSandBoat's quote (`scripts/zones/Northern_San_dOria/IDs.lua`,
+    /// GPL-3.0-or-later).
+    const COMMON_SENSE_SURVIVAL: &str = "It appears that you have arrived at a new survival guide provided by the Adventurers' Mutual Aid Network. Common sense dictates that you should now be able to teleport here from similar tomes throughout the world.";
     /// Setting a home point (its two lines).
-    pub const SET_INFO: Line = Line::new(HOME_POINTS, 22, 0);
-    pub const SET_DONE: Line = Line::new(HOME_POINTS, 24, 0);
+    pub const SET_INFO: Line = hp(22);
+    pub const SET_DONE: Line = hp(24);
     /// The Home Point's question's rows: travel, set.
-    pub const HP_TRAVEL: Line = Line::new(HOME_POINTS, 26, 0).option(0);
-    pub const HP_SET: Line = Line::new(HOME_POINTS, 26, 0).option(1);
-    pub const HP_REGISTERED: Line = Line::new(HOME_POINTS, 27, 0);
-    pub const HP_INFO: Line = Line::new(HOME_POINTS, 28, 0);
-    pub const HP_NONE: Line = Line::new(HOME_POINTS, 31, 0);
-    pub const GUIDE_REGISTERED: Line = Line::new(GUIDES, 18415, 0);
-    pub const GUIDE_INFO: Line = Line::new(GUIDES, 18416, 0);
-    pub const GUIDE_NONE: Line = Line::new(GUIDES, 18421, 0);
+    pub const HP_TRAVEL: Line = hp(26).option(0);
+    pub const HP_SET: Line = hp(26).option(1);
+    pub const HP_REGISTERED: Line = hp(27);
+    pub const HP_INFO: Line = hp(28);
+    pub const HP_NONE: Line = hp(31);
+    pub const GUIDE_REGISTERED: Line = guide(18415);
+    pub const GUIDE_INFO: Line = guide(18416);
+    pub const GUIDE_NONE: Line = guide(18421);
     /// The guide's question (its list of places left out).
-    pub const GUIDE_WHERE: Line = Line::new(GUIDES, 18422, 0);
+    pub const GUIDE_WHERE: Line = guide(18422);
     pub const OUTPOST_WELCOME: Line = Line::new(OUTPOSTS, 12999, 0);
     pub const OUTPOST_INFO: Line = Line::new(OUTPOSTS, 13002, 0);
     pub const OUTPOST_LEVEL: Line = Line::new(OUTPOSTS, 13004, 0);
