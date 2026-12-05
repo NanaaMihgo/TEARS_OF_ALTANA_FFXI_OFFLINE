@@ -96,6 +96,9 @@
 #   sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
 #     (Operation: Snake Eyes' Qutrubs, Merrow Shadowdancers, Merrow No.16,
 #     Lamia No.14 and Lamia No.17: levels and looks; their places are
+#     0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
+#     sql/mob_pools.sql and sql/npc_list.sql (Defuse the Threat's seven
+#     Qiqirn Miners: levels and look; its 15 Qiqirn Mines; their places are
 #     0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
@@ -150,7 +153,8 @@
 #   https://www.bg-wiki.com/ffxi/Supplies_Recovery (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Siegemaster_Assassination (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -214,7 +218,9 @@
 # Qiqirn captured wrongly taking 66 points, the spies saying how far the
 # spy is, the Puks hostile; Operation: Snake Eyes' Chief Sergeant, 8,
 # level 70, 30 minutes, 1,333 points: the Qutrubs, Merrow No.16, Lamia
-# No.14 and Lamia No.17 defeated, the Merrow Shadowdancers hostile).
+# No.14 and Lamia No.17 defeated, the Merrow Shadowdancers hostile;
+# Defuse the Threat's Sergeant Major, 7, level 60, 30 minutes, 1,600
+# points: the 15 Qiqirn Mines cleared, the Qiqirn Miners hostile).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -437,6 +443,18 @@
 # doors the Qutrubs and Lamia No.14 unlock are not modelled (the engine
 # binds no Periqia door); the Merrow Shadowdancers are guards; no lockbox
 # loot.
+# Defuse the Threat (a find mission, `mine` finds): its Qiqirn Mine NPC
+# rows and Qiqirn Miner rows have no place (the wiki shows none), so they
+# stand by the placement rule over Saving Private Ryaaf's halls (server x
+# -300 to 200, z 280 to 600), at that mission's and Building Bridges'
+# rows' places; each mine examined is defused and all 15 meet the
+# objective. The mines stand visible and are defused by examining them:
+# their hiding, the 30-second timer as one is approached and their
+# detonation (all detonated failing the mission) are left out; the Miners
+# are guards. The start is chosen by the unscripted missions' rule
+# (instance 5600's, as Building Bridges'), the
+# rune there, its line naming no square (the wiki's H-9 is not used); the
+# mines' lines are the engine's; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -499,7 +517,7 @@
 #        mission's progress is their count; no monster counts); or kind
 #        suspect: every find of the mission is one, the one drawn per run
 #        examined meets the objective (progress 1), any other costs 66
-#        points
+#        points; or kind mine (a land mine defused, its lines), as captive
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1440,3 +1458,27 @@ mob	38	01038099	Merrow Shadowdancer	-	-	-	75	75	1669	guard
 mob	38	0103809a	Merrow Shadowdancer	-	-	-	75	75	1669	guard
 mob	38	0103809b	Merrow Shadowdancer	-	-	-	75	75	1669	guard
 mob	38	0103809c	Merrow Shadowdancer	-	-	-	75	75	1669	guard
+mission	37	3	Defuse the Threat	56	60	7	30	127.000	-15.000	-303.000	0	1600	15	010380da	127.000	-15.000	-303.000	79	-252.715	-7.666	-30.640	128	-	-
+place	37	-300	280	200	600
+mob	37	0103808c	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	0103808d	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	0103808e	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	0103808f	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	01038090	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	01038091	Qiqirn Miner	-	-	-	68	68	1735	guard
+mob	37	01038092	Qiqirn Miner	-	-	-	68	68	1735	guard
+find	37	0103807d	Qiqirn Mine	-	-	-	mine
+find	37	0103807e	Qiqirn Mine	-	-	-	mine
+find	37	0103807f	Qiqirn Mine	-	-	-	mine
+find	37	01038080	Qiqirn Mine	-	-	-	mine
+find	37	01038081	Qiqirn Mine	-	-	-	mine
+find	37	01038082	Qiqirn Mine	-	-	-	mine
+find	37	01038083	Qiqirn Mine	-	-	-	mine
+find	37	01038084	Qiqirn Mine	-	-	-	mine
+find	37	01038085	Qiqirn Mine	-	-	-	mine
+find	37	01038086	Qiqirn Mine	-	-	-	mine
+find	37	01038087	Qiqirn Mine	-	-	-	mine
+find	37	01038088	Qiqirn Mine	-	-	-	mine
+find	37	01038089	Qiqirn Mine	-	-	-	mine
+find	37	0103808a	Qiqirn Mine	-	-	-	mine
+find	37	0103808b	Qiqirn Mine	-	-	-	mine

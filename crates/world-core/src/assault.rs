@@ -194,6 +194,10 @@ pub mod text {
     pub const SWITCH: &str = "A lever for the backup bridge. It has not been thrown.";
     pub const SWITCH_SET: &str = "You throw the {n}. Machinery groans somewhere ahead.";
     pub const SWITCH_DONE: &str = "This lever has already been thrown.";
+    /// ENGINE: a mine mission's mines (Defuse the Threat).
+    pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
+    pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
+    pub const MINE_DONE: &str = "This mine has already been defused.";
     /// ENGINE: a suspect mission's suspects (The Double Agent).
     pub const SUSPECT: &str = "A Qiqirn in the Empire's pay, or so it claims.";
     pub const SUSPECT_DONE: &str = "This one has already answered your accusation.";
@@ -363,6 +367,8 @@ pub enum FindKind {
     /// other accused costs [`FALSE_ACCUSATION`] points and says how far the
     /// culprit is.
     Suspect,
+    /// A land mine to defuse (Defuse the Threat's Qiqirn Mines), its lines.
+    Mine,
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1328,6 +1334,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "captive" => FindKind::Captive,
                     "switch" => FindKind::Switch,
                     "suspect" => FindKind::Suspect,
+                    "mine" => FindKind::Mine,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -2202,6 +2209,7 @@ impl Event {
             Self::Accused(_, Some(d)) => text::SPY_WRONG.replace("{d}", &d.to_string()),
             Self::Found(id) => match find_kind(id) {
                 Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
+                Some(FindKind::Mine) => text::MINE_DEFUSED.into(),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -3008,7 +3016,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38
+                50, 11, 33, 35, 6, 25, 15, 38, 37
             ]
         );
         let m = mission(1).unwrap();
@@ -3109,7 +3117,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 60);
+        assert_eq!(arrivals().count(), 62);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3157,7 +3165,7 @@ mod tests {
                 // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
                 // Supplies Recovery's ten Imps; Siegemaster Assassination's
                 // eight Old Trolls; The Double Agent's nine Puks; Operation:
-                // Snake Eyes' 12.
+                // Snake Eyes' 12; Defuse the Threat's seven Qiqirn Miners.
                 + 4
                 + 5
                 + 6
@@ -3168,6 +3176,7 @@ mod tests {
                 + 8
                 + 9
                 + 12
+                + 7
         );
         assert_eq!(
             spawns()

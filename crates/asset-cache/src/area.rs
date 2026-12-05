@@ -2216,7 +2216,8 @@ mod town_vendor_owned_tests {
         // Recovery's ten Imps and its two Immortals; Siegemaster
         // Assassination's eight Old Trolls, The Double Agent's nine Puks and
         // its 26 Qiqirn Spies, Operation: Snake Eyes' 12 (placed by the
-        // table's rule).
+        // table's rule), Defuse the Threat's seven Qiqirn Miners and 15
+        // Qiqirn Mines (placed likewise).
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2241,11 +2242,12 @@ mod town_vendor_owned_tests {
                     + 10
                     + 8
                     + 9
-                    + 12,
+                    + 12
+                    + 7,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
-                3 + 3 + 3 + 4 + 3 + 4 + 26
+                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15
             )
         );
     }
@@ -2359,7 +2361,7 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 14] = [10, 13, 15, 18, 20, 25, 30, 33, 34, 35, 36, 38, 40, 50];
+    const CHOSEN_STARTS: [u8; 15] = [10, 13, 15, 18, 20, 25, 30, 33, 34, 35, 36, 37, 38, 40, 50];
 
     /// The rule that chooses an unscripted mission's start on the owned
     /// collision of `zone` (under the scene's rule), checked against the
@@ -2801,7 +2803,7 @@ mod town_vendor_owned_tests {
     const LEUJAOAM_CARRIED: [u8; 7] = [1, 4, 8, 10, 2, 9, 6];
     const TRAINING_GROUNDS_CARRIED: [u8; 6] = [12, 13, 18, 20, 11, 15];
     const LEBROS_CARRIED: [u8; 5] = [21, 23, 27, 30, 25];
-    const PERIQIA_CARRIED: [u8; 8] = [32, 31, 34, 36, 40, 33, 35, 38];
+    const PERIQIA_CARRIED: [u8; 9] = [32, 31, 34, 36, 40, 33, 35, 38, 37];
     const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
 
     #[test]

@@ -1691,10 +1691,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty are
+    the one drawn for the run is accused. Thirty-one are
     carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
-    Atoll's and eight of Periqia's:
+    Atoll's and nine of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2212,8 +2212,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     Nothing is drawn or read from the install, so every install lays it
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
-    Siegemaster Assassination, The Double Agent and Operation: Snake
-    Eyes.
+    Siegemaster Assassination, The Double Agent, Operation: Snake Eyes
+    and Defuse the Threat.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros
     Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
     LandSandBoat's spawn rows for the eight Old Trolls' levels and look):
@@ -2262,7 +2262,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     reach test walks from the start to every monster; the authority tests
     play it through the commander to success and to failure by the time
     limit. Not yet played in the viewer.
-  - **Not served, and why.** The other 20 missions: LandSandBoat scripts
+  - **Defuse the Threat** (Periqia, rank 7, level 60, 30 minutes, 1,600
+    points; BG-Wiki's facts, LandSandBoat's rows for the 15 Qiqirn Mines
+    and the seven Qiqirn Miners): Lageegee gives the orders. Mines and
+    Miners stand by the placement rule over Saving Private Ryaaf's halls;
+    each mine examined is defused, and all 15 defused meet the objective;
+    the Miners are guards. ENGINE-AUTHORED: the mines stand visible (the
+    wiki's are hidden, with a 30-second timer as one is approached, and
+    detonate; all detonated fails the mission), the start by the
+    unscripted missions' rule (instance 5600's, as Building Bridges'),
+    with the rune there, naming no square (the wiki's H-9 is not used);
+    the mines' lines; no lockbox loot. The reach test walks from the start
+    to every mine and Miner; the authority tests
+    play it through the commander to success and to failure by the time
+    limit. Not yet played in the viewer.
+  - **Not served, and why.** The other 19 missions: LandSandBoat scripts
     none of them and holds
     an instance start and entity list for none but Lebros Supplies; their
     objectives on BG-Wiki need mechanics the engine does not have (competing

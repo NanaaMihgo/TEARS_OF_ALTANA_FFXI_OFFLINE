@@ -776,6 +776,8 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Switch, true) => asl::text::SWITCH_DONE,
         (asl::FindKind::Suspect, false) => asl::text::SUSPECT,
         (asl::FindKind::Suspect, true) => asl::text::SUSPECT_DONE,
+        (asl::FindKind::Mine, false) => asl::text::MINE,
+        (asl::FindKind::Mine, true) => asl::text::MINE_DONE,
     }
 }
 

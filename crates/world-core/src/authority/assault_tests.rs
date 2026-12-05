@@ -2746,3 +2746,38 @@ fn operation_snake_eyes_fails_in_time() {
     assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
+
+/// Defuse the Threat (Periqia, rank 7, 30 minutes, 1,600 points): the 15
+/// Qiqirn Mines, placed by the table's rule, defused; the seven Qiqirn
+/// Miners stand as guards. Lageegee gives the orders to a Sergeant Major.
+#[test]
+fn defuse_the_threat_is_played() {
+    let id = 37;
+    let m = asl::mission(id).unwrap();
+    assert!(!m.held);
+    assert_eq!((m.rank, m.level, m.minutes, m.points), (7, 60, 30, 1600));
+    assert_eq!((m.finds.len(), m.mobs.len()), (15, 7));
+    let area = asl::area_of(id).unwrap();
+    let mut w = whitegate(60);
+    sentries(&mut w);
+    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
+    assert!(answer(&mut w, 268, 1));
+    w.state
+        .as_mut()
+        .quest_log
+        .give_key(asl::BADGES[usize::from(m.rank) - 2]);
+    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
+    assert!(answer(&mut w, area.event, 1 | i32::from(id) << 4));
+    assert_eq!(w.state.assault.mission(), id);
+    play_finds(
+        id,
+        asl::FindKind::Mine,
+        asl::text::MINE,
+        asl::text::MINE_DONE,
+    );
+}
+
+#[test]
+fn defuse_the_threat_fails_in_time() {
+    finds_fail_in_time(37);
+}
