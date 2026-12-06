@@ -46,6 +46,7 @@ mod pet_animation;
 mod pet_animation_native_tests;
 mod play;
 mod play_doors;
+mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
 mod resident_stream;
@@ -609,6 +610,8 @@ fn update_seat_bodies(
 
 struct SceneNpc {
     id: u32,
+    /// How often its body is posed (`pose_rate`).
+    pose: pose_rate::PoseClock,
     renderer: MeshRenderer,
     animation: npc_animation::Playback,
     local: glam::Mat4,
@@ -3720,6 +3723,7 @@ impl App {
                     arm.set_model(play::npc_model(&state, npc) * local);
                 }
                 npcs.push(SceneNpc {
+                    pose: Default::default(),
                     id: npc.id,
                     renderer,
                     animation,
@@ -3801,6 +3805,7 @@ impl App {
                         (item, renderer)
                     });
                     npcs.push(SceneNpc {
+                        pose: Default::default(),
                         id: 0xfff00000 + u32::from(member as u8),
                         renderer,
                         animation,
@@ -5772,6 +5777,7 @@ impl App {
             renderer.upload_dynamic(&ctx.device, &ctx.queue, &mesh);
             renderer.attach_surface(&ctx.device, &ctx.queue, &mesh, &surface)?;
             Ok(SceneNpc {
+                pose: Default::default(),
                 id,
                 renderer,
                 animation: npc_animation::Playback::Hume(playback),
@@ -6645,15 +6651,35 @@ impl App {
                     && !state.paused
                     && !state.conversation.is_open();
                 // re917: the posed body uploads when a frame draws it
-                // (an NPC off screen uploads nothing).
-                let result = npc
-                    .animation
-                    .update(state, npc.id, active, dt)
-                    .map_err(|e| e.to_string())
-                    .and_then(|mesh| match mesh {
-                        Some(mesh) => npc.renderer.defer_dynamic(mesh),
-                        None => Ok(()),
-                    });
+                // (an NPC off screen uploads nothing). Posed every frame
+                // near and on screen, less often farther or off screen
+                // (`pose_rate`).
+                let source_at = state
+                    .npcs
+                    .iter()
+                    .find(|source| source.id == npc.id)
+                    .map(|source| source.position);
+                let seen = if matches!(npc.animation, npc_animation::Playback::Companion { .. }) {
+                    pose_rate::Seen::Always
+                } else if npc.renderer.draw_count() == 0 {
+                    pose_rate::Seen::Hidden
+                } else {
+                    pose_rate::Seen::OnScreen(
+                        source_at.map_or(0., |at| at.distance(state.player.position)),
+                    )
+                };
+                let posed = npc.pose.due(npc.id, dt, seen);
+                let result = match posed {
+                    Some(step) => npc
+                        .animation
+                        .update(state, npc.id, active, step)
+                        .map_err(|e| e.to_string())
+                        .and_then(|mesh| match mesh {
+                            Some(mesh) => npc.renderer.defer_dynamic(mesh),
+                            None => Ok(()),
+                        }),
+                    None => Ok(()),
+                };
                 if let npc_animation::Playback::Companion { member, .. } = &npc.animation {
                     // Companion presentation retains its independent layer policy.
                     // re891: drawn between the host's ticks.
@@ -6689,7 +6715,13 @@ impl App {
                     let model = play::npc_model(state, source) * npc.local;
                     npc.renderer.set_model(model);
                     if !npc.arms.is_empty() {
-                        update_npc_arms(&self.ctx.as_ref().unwrap().queue, npc, model);
+                        if posed.is_some() {
+                            update_npc_arms(&self.ctx.as_ref().unwrap().queue, npc, model);
+                        } else {
+                            for arm in &mut npc.arms {
+                                arm.set_model(model);
+                            }
+                        }
                     }
                 }
                 if let Err(error) = result {
@@ -10275,6 +10307,7 @@ fn verify_event(
             &p.surface().map_err(|e| e.to_string())?,
         )?;
         Ok(SceneNpc {
+            pose: Default::default(),
             id,
             renderer,
             animation: npc_animation::Playback::Hume(p),
@@ -13710,6 +13743,7 @@ mod tests {
                     .unwrap();
                 renderer.set_model(play::npc_model(&state, npc));
                 npcs.push(SceneNpc {
+                    pose: Default::default(),
                     id: npc.id,
                     renderer,
                     animation: npc_animation::Playback::Hume(playback.clone()),

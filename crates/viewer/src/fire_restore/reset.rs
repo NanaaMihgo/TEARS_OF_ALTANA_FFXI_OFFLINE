@@ -299,6 +299,7 @@ pub(crate) fn stage_reset(
             .collect();
         replacement.push(SceneNpc {
             id: old.id,
+            pose: Default::default(),
             renderer,
             animation,
             local: old.local,

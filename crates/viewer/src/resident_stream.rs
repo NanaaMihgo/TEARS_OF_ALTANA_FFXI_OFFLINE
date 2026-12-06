@@ -508,6 +508,7 @@ impl Stream {
             arm.set_model(model);
         }
         Ok(SceneNpc {
+            pose: Default::default(),
             id: npc.id,
             renderer,
             animation,
@@ -547,6 +548,7 @@ fn build_hostile(
         arm.set_model(model);
     }
     Ok(SceneNpc {
+        pose: Default::default(),
         id: npc.id,
         renderer,
         animation,

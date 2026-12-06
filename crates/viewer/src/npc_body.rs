@@ -432,6 +432,7 @@ pub fn upload(
     renderer.upload_dynamic(device, queue, &mesh);
     renderer.attach_surface(device, queue, &mesh, &surface)?;
     Ok(crate::SceneNpc {
+        pose: Default::default(),
         id,
         renderer,
         animation,
