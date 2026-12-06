@@ -3025,7 +3025,8 @@ mod tests {
         // then the find missions Saving Private Ryaaf and Building Bridges,
         // then the race Supplies Recovery, then the disguise mission
         // Siegemaster Assassination, then the suspect mission The Double
-        // Agent.
+        // Agent, then the engine-placed Periqia missions, then Azure
+        // Experiments.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3034,7 +3035,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7
             ]
         );
         let m = mission(1).unwrap();
@@ -3052,6 +3053,7 @@ mod tests {
         assert_eq!(shape(4), (4, 50, 1333, 20, 20, 0));
         assert_eq!(shape(8), (8, 70, 1333, 3, 26, 23));
         assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
+        assert_eq!(shape(7), (7, 70, 1000, 10, 10, 0));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3128,14 +3130,14 @@ mod tests {
         // Dvucca Isle's (Periqia).
         assert_eq!(markers(79).count(), 4);
         assert!(giver(79, 0x0104_f204) && !giver(79, 0x0104_f1d6));
-        // The seven Leujaoam missions share its one Rune of Release.
+        // The eight Leujaoam missions share its one Rune of Release.
         assert_eq!(markers(69).map(|m| m.0).collect::<Vec<_>>(), [0x0104_50af]);
         assert_eq!(way(1, false), Some(0));
         assert_eq!(way(1, true), Some(1));
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 64);
+        assert_eq!(arrivals().count(), 66);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3183,7 +3185,8 @@ mod tests {
                 // Imperial Agent Rescue's 14; Saving Private Ryaaf's 23;
                 // Supplies Recovery's ten Imps; Siegemaster Assassination's
                 // eight Old Trolls; The Double Agent's nine Puks; Operation:
-                // Snake Eyes' 12; Defuse the Threat's seven Qiqirn Miners.
+                // Snake Eyes' 12; Defuse the Threat's seven Qiqirn Miners;
+                // Azure Experiments' ten Lamiae.
                 + 4
                 + 5
                 + 6
@@ -3195,6 +3198,7 @@ mod tests {
                 + 9
                 + 12
                 + 7
+                + 10
         );
         assert_eq!(
             spawns()

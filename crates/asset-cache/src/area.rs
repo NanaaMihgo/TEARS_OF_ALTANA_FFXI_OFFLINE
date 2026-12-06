@@ -2217,7 +2217,8 @@ mod town_vendor_owned_tests {
         // Assassination's eight Old Trolls, The Double Agent's nine Puks and
         // its 26 Qiqirn Spies, Operation: Snake Eyes' 12 (placed by the
         // table's rule), Defuse the Threat's seven Qiqirn Miners and 15
-        // Qiqirn Mines, Wake the Puppet's six Maymun (placed likewise).
+        // Qiqirn Mines, Wake the Puppet's six Maymun, Azure Experiments'
+        // ten Lamiae (placed likewise).
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2243,7 +2244,8 @@ mod town_vendor_owned_tests {
                     + 8
                     + 9
                     + 12
-                    + 7,
+                    + 7
+                    + 10,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
@@ -2797,7 +2799,7 @@ mod town_vendor_owned_tests {
     }
 
     /// Each instance area's carried missions, in table order.
-    const LEUJAOAM_CARRIED: [u8; 7] = [1, 4, 8, 10, 2, 9, 6];
+    const LEUJAOAM_CARRIED: [u8; 8] = [1, 4, 8, 10, 2, 9, 6, 7];
     const TRAINING_GROUNDS_CARRIED: [u8; 6] = [12, 13, 18, 20, 11, 15];
     const LEBROS_CARRIED: [u8; 5] = [21, 23, 27, 30, 25];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];

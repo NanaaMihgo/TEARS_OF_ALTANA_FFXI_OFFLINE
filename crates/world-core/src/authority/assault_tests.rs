@@ -558,6 +558,42 @@ fn bloody_rondo_is_played() {
     play_mission(10);
 }
 
+/// Azure Experiments (rank 7): the ten Lamiae, placed by the table's rule
+/// over the Imps' and the Conies' quarters, all targets; it starts and ends
+/// as the other Leujaoam missions.
+#[test]
+fn azure_experiments_is_played() {
+    let m = asl::mission(7).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (7, 70, 30, 1000, 10)
+    );
+    assert!(m.mobs.iter().all(|o| o.role == asl::Role::Target));
+    assert!(m.mobs.iter().all(|o| o.at.iter().all(|v| v.is_finite())));
+    assert_eq!(m.start.position, asl::mission(1).unwrap().start.position);
+    play_mission(7);
+}
+
+/// Azure Experiments failed by its time limit with one Lamia left: 100
+/// points, and out.
+#[test]
+fn azure_experiments_fails_in_time() {
+    let m = asl::mission(7).unwrap();
+    let mut h = inside(7);
+    for o in &m.mobs[1..] {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
+}
+
 /// Excavation Duty (Lebros Cavern, rank 1): the five Brittle Rocks; the
 /// Qiqirns and Volcanic Bombs do not count. Famad gives the orders, Waudeen
 /// the armband, the Halvung Staging Point's seal leads in.

@@ -1691,8 +1691,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-two are
-    carried: seven of Leujaoam's (at Leujaoam Sanctum), five of Lebros
+    the one drawn for the run is accused. Thirty-three are
+    carried: eight of Leujaoam's (at Leujaoam Sanctum), five of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2213,7 +2213,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
     Siegemaster Assassination, The Double Agent, Operation: Snake Eyes,
-    Defuse the Threat and Wake the Puppet.
+    Defuse the Threat, Wake the Puppet and Azure Experiments.
+  - **Azure Experiments** (Leujaoam Sanctum, rank 7, level 70, 30
+    minutes, 1,000 points; BG-Wiki's facts, LandSandBoat's ten Lamia rows
+    for their levels and look): Yahsra gives the orders, Nareema the
+    armband, the Azouph Isle seal leads in. The four Lamia Prosectors,
+    three Bowyers and three Sharpers stand at once by the placement rule
+    over the Imps' quarter west of the start and the Conies' to the south,
+    and all ten defeated meet the objective. ENGINE-AUTHORED: the wiki's
+    grafts from Nareema, each calling one group of two or three Lamiae,
+    and its four groups' spots are left out; the mission starts and ends
+    as the other Leujaoam missions (Leujaoam Cleansing's start and rune;
+    the wiki's G-7 is not used); no lockbox loot. The reach test walks
+    from the start to every Lamia and back to the rune; the authority tests
+    play it through the commander to success and to failure by the time
+    limit. Not yet played in the viewer.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros
     Cavern, rank 5, level 70, 30 minutes, 1,100 points; BG-Wiki's facts,
     LandSandBoat's spawn rows for the eight Old Trolls' levels and look):

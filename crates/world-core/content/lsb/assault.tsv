@@ -100,7 +100,9 @@
 #     sql/mob_pools.sql and sql/npc_list.sql (Defuse the Threat's seven
 #     Qiqirn Miners: levels and look; its 15 Qiqirn Mines; their places are
 #     0,0,0), sql/mob_spawn_points.sql (Wake the Puppet's six Maymun rows,
-#     at 0,0,0),
+#     at 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql and
+#     sql/mob_pools.sql (Azure Experiments' ten Lamiae: levels and look;
+#     their places are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -156,7 +158,8 @@
 #   https://www.bg-wiki.com/ffxi/The_Double_Agent (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -224,7 +227,9 @@
 # Defuse the Threat's Sergeant Major, 7, level 60, 30 minutes, 1,600
 # points: the 15 Qiqirn Mines cleared, the Qiqirn Miners hostile; Wake
 # the Puppet's Second Lieutenant, 9, level 70, 30 minutes, 1,200 points:
-# four of the six Mark-II automatons retrieved).
+# four of the six Mark-II automatons retrieved; Azure Experiments'
+# Sergeant Major, 7, level 70 (the wiki's recommended level), 30 minutes,
+# 1,000 points: the Lamiae defeated).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -470,6 +475,15 @@
 # The start is chosen by the unscripted missions' rule, the rune there,
 # its line naming no square; the puppets' lines are the engine's; no
 # lockbox loot.
+# Azure Experiments: LandSandBoat's ten Lamia rows (four Prosectors, three
+# Bowyers, three Sharpers, at 0,0,0) stand at once, all targets, by the
+# placement rule over the Imps' quarter west of the start (server x -80
+# to 180, z 0 to 150) and the Conies' to the south (x 70 to 315, z -460
+# to -90); all ten defeated meet the objective. The wiki's grafts from
+# Nareema, each calling one group of two or three, its four groups' spots
+# (two west, one south, one east past a drop) and the Rune of Release at
+# G-7 are left out: the mission starts and ends as the other Leujaoam
+# missions (Leujaoam Cleansing's start and rune); no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1508,3 +1522,16 @@ find	39	010380ae	Maymun 74	-	-	-	puppet
 find	39	010380af	Maymun 53	-	-	-	puppet
 find	39	010380b0	Maymun 21	-	-	-	puppet
 find	39	010380b1	Maymun 27	-	-	-	puppet
+mission	7	0	Azure Experiments	69	70	7	30	280.000	-7.500	35.000	195	1000	10	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+place	7	-80	0	180	150
+place	7	70	-460	315	-90
+mob	7	0104506c	Lamia Prosector	-	-	-	75	75	1654	target
+mob	7	0104506d	Lamia Bowyer	-	-	-	75	75	1646	target
+mob	7	0104506e	Lamia Sharper	-	-	-	75	75	1655	target
+mob	7	0104506f	Lamia Prosector	-	-	-	75	75	1654	target
+mob	7	01045070	Lamia Bowyer	-	-	-	75	75	1646	target
+mob	7	01045071	Lamia Sharper	-	-	-	75	75	1655	target
+mob	7	01045072	Lamia Prosector	-	-	-	75	75	1654	target
+mob	7	01045073	Lamia Bowyer	-	-	-	75	75	1646	target
+mob	7	01045074	Lamia Sharper	-	-	-	75	75	1655	target
+mob	7	01045075	Lamia Prosector	-	-	-	75	75	1654	target
