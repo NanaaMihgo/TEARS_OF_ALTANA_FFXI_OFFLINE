@@ -200,6 +200,10 @@ pub mod text {
     pub const PUPPET_WOKEN: &str =
         "You wind {n}. It whirs awake and trundles off toward the start.";
     pub const PUPPET_DONE: &str = "This automaton is already on its way back.";
+    /// ENGINE: a lever mission's switches (Evade and Escape).
+    pub const LEVER: &str = "A switch set into the rock. It has not been pressed.";
+    pub const LEVER_SET: &str = "You press the {n}. Somewhere, stone grinds against stone.";
+    pub const LEVER_DONE: &str = "This switch has already been pressed.";
     /// ENGINE: a mine mission's mines (Defuse the Threat).
     pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
     pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
@@ -378,6 +382,8 @@ pub enum FindKind {
     /// A puppet to wake and send back (Wake the Puppet's Mark-II
     /// automatons), its lines.
     Puppet,
+    /// A switch that opens a way out (Evade and Escape's three), its lines.
+    Lever,
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1345,6 +1351,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "suspect" => FindKind::Suspect,
                     "mine" => FindKind::Mine,
                     "puppet" => FindKind::Puppet,
+                    "lever" => FindKind::Lever,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -2228,6 +2235,7 @@ impl Event {
                 Some(FindKind::Switch) => text::SWITCH_SET.replace("{n}", name_of(id)),
                 Some(FindKind::Mine) => text::MINE_DEFUSED.into(),
                 Some(FindKind::Puppet) => text::PUPPET_WOKEN.replace("{n}", name_of(id)),
+                Some(FindKind::Lever) => text::LEVER_SET.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -3026,7 +3034,7 @@ mod tests {
         // then the race Supplies Recovery, then the disguise mission
         // Siegemaster Assassination, then the suspect mission The Double
         // Agent, then the engine-placed Periqia missions, then Azure
-        // Experiments.
+        // Experiments and Evade and Escape.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3035,7 +3043,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24
             ]
         );
         let m = mission(1).unwrap();
@@ -3054,6 +3062,7 @@ mod tests {
         assert_eq!(shape(8), (8, 70, 1333, 3, 26, 23));
         assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
         assert_eq!(shape(7), (7, 70, 1000, 10, 10, 0));
+        assert_eq!(shape(24), (4, 70, 1000, 3, 3, 3));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3137,7 +3146,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 66);
+        assert_eq!(arrivals().count(), 68);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3186,7 +3195,8 @@ mod tests {
                 // Supplies Recovery's ten Imps; Siegemaster Assassination's
                 // eight Old Trolls; The Double Agent's nine Puks; Operation:
                 // Snake Eyes' 12; Defuse the Threat's seven Qiqirn Miners;
-                // Azure Experiments' ten Lamiae.
+                // Azure Experiments' ten Lamiae; Evade and Escape's three
+                // Dahaks.
                 + 4
                 + 5
                 + 6
@@ -3199,6 +3209,7 @@ mod tests {
                 + 12
                 + 7
                 + 10
+                + 3
         );
         assert_eq!(
             spawns()

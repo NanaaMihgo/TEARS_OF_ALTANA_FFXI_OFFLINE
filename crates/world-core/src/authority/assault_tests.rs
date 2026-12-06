@@ -2524,6 +2524,32 @@ fn building_bridges_fails_in_time() {
     finds_fail_in_time(35);
 }
 
+/// Evade and Escape (Lebros Cavern, rank 4): three switches, placed by the
+/// table's rule, each pressed once; the three Dahaks are guards.
+#[test]
+fn evade_and_escape_is_played() {
+    let m = asl::mission(24).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (4, 70, 30, 1000, 3)
+    );
+    assert_eq!((m.finds.len(), m.mobs.len()), (3, 3));
+    assert!(m.mobs.iter().all(|o| o.name == "Dahak"));
+    play_finds(
+        24,
+        asl::FindKind::Lever,
+        asl::text::LEVER,
+        asl::text::LEVER_DONE,
+    );
+}
+
+/// Evade and Escape failed by its time limit with one switch left.
+#[test]
+fn evade_and_escape_fails_in_time() {
+    finds_fail_in_time(24);
+}
+
 /// Supplies Recovery (Leujaoam Sanctum, rank 6, 30 minutes, 1,000
 /// points): the Immortals Gasharyad and Salimuhl stand beside the
 /// character as allies and the ten Imps stand; an Imp the Immortals' blow

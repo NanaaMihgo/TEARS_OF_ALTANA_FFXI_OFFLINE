@@ -1691,8 +1691,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-three are
-    carried: eight of Leujaoam's (at Leujaoam Sanctum), five of Lebros
+    the one drawn for the run is accused. Thirty-four are
+    carried: eight of Leujaoam's (at Leujaoam Sanctum), six of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2213,7 +2213,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     out alike; the layouts are the engine's, not retail's, and the owned
     reach tests prove every place is reached from the start. Engine-placed:
     Siegemaster Assassination, The Double Agent, Operation: Snake Eyes,
-    Defuse the Threat, Wake the Puppet and Azure Experiments.
+    Defuse the Threat, Wake the Puppet, Azure Experiments and Evade and
+    Escape.
   - **Azure Experiments** (Leujaoam Sanctum, rank 7, level 70, 30
     minutes, 1,000 points; BG-Wiki's facts, LandSandBoat's ten Lamia rows
     for their levels and look): Yahsra gives the orders, Nareema the
@@ -2226,6 +2227,21 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     as the other Leujaoam missions (Leujaoam Cleansing's start and rune;
     the wiki's G-7 is not used); no lockbox loot. The reach test walks
     from the start to every Lamia and back to the rune; the authority tests
+    play it through the commander to success and to failure by the time
+    limit. Not yet played in the viewer.
+  - **Evade and Escape** (Lebros Cavern, rank 4, level 70, 30 minutes,
+    1,000 points; BG-Wiki's facts, LandSandBoat's rows for the three
+    Dahaks' levels and look and the three Switches): Famad gives the
+    orders, Waudeen the armband, the Halvung seal leads in. The switches
+    and the Dahaks (guards) stand by the placement rule over the cavern,
+    Black Shuck's room aside; each switch examined is pressed and stays
+    so, and the third meets the objective. ENGINE-AUTHORED: the wiki's
+    draw of three switches from seven dead ends, their five minutes and
+    the press of all three together are left out; the start by the
+    unscripted missions' rule (Excavation Duty's entrance), the rune there
+    and its line naming no square (the wiki's H-8 is not used); the
+    switches' lines; no lockbox loot. The reach test walks from the start
+    to every switch and Dahak and back to the rune; the authority tests
     play it through the commander to success and to failure by the time
     limit. Not yet played in the viewer.
   - **A mission of look-alikes: Siegemaster Assassination** (Lebros

@@ -102,7 +102,10 @@
 #     0,0,0), sql/mob_spawn_points.sql (Wake the Puppet's six Maymun rows,
 #     at 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql and
 #     sql/mob_pools.sql (Azure Experiments' ten Lamiae: levels and look;
-#     their places are 0,0,0),
+#     their places are 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
+#     sql/mob_pools.sql and sql/npc_list.sql (Evade and Escape's three
+#     Dahaks: levels and look; its three Switches; their places are
+#     0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -159,7 +162,8 @@
 #   https://www.bg-wiki.com/ffxi/Operation:_Snake_Eyes (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -229,7 +233,9 @@
 # the Puppet's Second Lieutenant, 9, level 70, 30 minutes, 1,200 points:
 # four of the six Mark-II automatons retrieved; Azure Experiments'
 # Sergeant Major, 7, level 70 (the wiki's recommended level), 30 minutes,
-# 1,000 points: the Lamiae defeated).
+# 1,000 points: the Lamiae defeated; Evade and Escape's Lance Corporal,
+# 4, level 70 (the wiki's recommended level), 30 minutes, 1,000 points:
+# the three switches pressed, the Dahaks hostile).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -484,6 +490,16 @@
 # (two west, one south, one east past a drop) and the Rune of Release at
 # G-7 are left out: the mission starts and ends as the other Leujaoam
 # missions (Leujaoam Cleansing's start and rune); no lockbox loot.
+# Evade and Escape (a find mission, `lever` finds, progress 3): its three
+# Switches and three Dahaks (LandSandBoat's rows, at 0,0,0; the Dahaks
+# guards) stand by the placement rule over the cavern (server x -520 to
+# 560, z -330 to 480: not Black Shuck's room, which the start does not
+# reach); pressing all three meets the objective, each staying pressed.
+# The wiki's draw of three switches from seven dead ends, the five
+# minutes each stays pressed and the press of all three together are left
+# out. The start is chosen by the unscripted missions' rule (Excavation
+# Duty's entrance), the rune there (the wiki's H-8 is not used), its line
+# naming no square; the switches' lines are the engine's; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -548,7 +564,8 @@
 #        examined meets the objective (progress 1), any other costs 66
 #        points; or kind mine (a land mine defused, its lines), as captive;
 #        or kind puppet (an automaton woken, its lines), as captive, but
-#        the mission's progress may ask fewer than all of them
+#        the mission's progress may ask fewer than all of them; or kind
+#        lever (a switch that opens a way out, its lines), as captive
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1535,3 +1552,11 @@ mob	7	01045072	Lamia Prosector	-	-	-	75	75	1654	target
 mob	7	01045073	Lamia Bowyer	-	-	-	75	75	1646	target
 mob	7	01045074	Lamia Sharper	-	-	-	75	75	1655	target
 mob	7	01045075	Lamia Prosector	-	-	-	75	75	1654	target
+mission	24	2	Evade and Escape	63	70	4	30	124.999	-39.309	19.999	0	1000	3	0103f0d7	124.999	-39.309	19.999	61	681.950	-24.000	369.936	40	-	-
+place	24	-520	-330	560	480
+mob	24	0103f03d	Dahak	-	-	-	75	75	421	guard
+mob	24	0103f03e	Dahak	-	-	-	75	75	421	guard
+mob	24	0103f03f	Dahak	-	-	-	75	75	421	guard
+find	24	0103f0d9	Switch	-	-	-	lever
+find	24	0103f0da	Switch	-	-	-	lever
+find	24	0103f0db	Switch	-	-	-	lever

@@ -2218,7 +2218,8 @@ mod town_vendor_owned_tests {
         // its 26 Qiqirn Spies, Operation: Snake Eyes' 12 (placed by the
         // table's rule), Defuse the Threat's seven Qiqirn Miners and 15
         // Qiqirn Mines, Wake the Puppet's six Maymun, Azure Experiments'
-        // ten Lamiae (placed likewise).
+        // ten Lamiae, Evade and Escape's three Dahaks and three switches
+        // (placed likewise).
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2245,11 +2246,12 @@ mod town_vendor_owned_tests {
                     + 9
                     + 12
                     + 7
-                    + 10,
+                    + 10
+                    + 3,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
-                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6
+                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3
             )
         );
     }
@@ -2363,8 +2365,8 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 16] = [
-        10, 13, 15, 18, 20, 25, 30, 33, 34, 35, 36, 37, 38, 39, 40, 50,
+    const CHOSEN_STARTS: [u8; 17] = [
+        10, 13, 15, 18, 20, 24, 25, 30, 33, 34, 35, 36, 37, 38, 39, 40, 50,
     ];
 
     /// The rule that chooses an unscripted mission's start on the owned
@@ -2801,7 +2803,7 @@ mod town_vendor_owned_tests {
     /// Each instance area's carried missions, in table order.
     const LEUJAOAM_CARRIED: [u8; 8] = [1, 4, 8, 10, 2, 9, 6, 7];
     const TRAINING_GROUNDS_CARRIED: [u8; 6] = [12, 13, 18, 20, 11, 15];
-    const LEBROS_CARRIED: [u8; 5] = [21, 23, 27, 30, 25];
+    const LEBROS_CARRIED: [u8; 6] = [21, 23, 27, 30, 25, 24];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];
     const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
 
