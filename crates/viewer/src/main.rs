@@ -8433,6 +8433,7 @@ impl ApplicationHandler for App {
                 renderer::frame_profile::mark("update");
                 self.sync_event_scene();
                 self.sync_mog_room();
+                renderer::frame_profile::mark("s.sync");
                 if self.load_failed {
                     event_loop.exit();
                     return;
@@ -8786,6 +8787,7 @@ impl ApplicationHandler for App {
                             renderer.set_zone_alpha(true);
                             // Gate F1: while an event shows another area,
                             // that area's scene is drawn instead.
+                            renderer::frame_profile::mark("s.light");
                             let switched = self
                                 .cutscene
                                 .as_ref()
@@ -8931,6 +8933,7 @@ impl ApplicationHandler for App {
                                     && state.hud_context() == play::HudContext::World
                                     && !state.editing(),
                             );
+                            renderer::frame_profile::mark("s.view");
                             let front_active = self.front.is_some();
                             let canvas = if let (Some(front), Some(front_hud)) =
                                 (&self.front, &mut self.front_hud)
@@ -9146,6 +9149,7 @@ impl ApplicationHandler for App {
                             // the world light (its light colour plus ambient)
                             // and against the zone collision, when a zone is
                             // loaded.
+                            renderer::frame_profile::mark("s.canvas");
                             let zoned = state.collision.triangle_count() > 0;
                             let world_light = renderer::mesh::Lighting::day_night(
                                 state.clock.phase(),
@@ -9287,6 +9291,7 @@ impl ApplicationHandler for App {
                                         .and_then(|p| effects.fire_body_color(p.id, p.generation)),
                                 );
                             }
+                            renderer::frame_profile::mark("s.actors");
                             let weather_context = weather_sample.and_then(|sample| {
                                 let area = self
                                     .cutscene
@@ -9335,6 +9340,7 @@ impl ApplicationHandler for App {
                             // Op 0x92: the event hides these actors' names.
                             // Op 0x38: names of the non-participants its
                             // mode word hides go with their bodies.
+                            renderer::frame_profile::mark("s.surfaces");
                             let event_hidden: Vec<u32> = self
                                 .cutscene
                                 .iter()
@@ -9726,6 +9732,7 @@ impl ApplicationHandler for App {
                                     None => {}
                                 }
                             }
+                            renderer::frame_profile::mark("s.player");
                             let action_renderers = if frozen_presentation {
                                 effects.render_frozen(
                                     &ctx.device,
@@ -9891,6 +9898,7 @@ impl ApplicationHandler for App {
                                     }
                                 }
                             }
+                            renderer::frame_profile::mark("s.fx");
                             nameplates.set_event_hidden(event_hidden);
                             // re693 Settings: plate and number visibility.
                             nameplates.set_presentation(
@@ -9974,6 +9982,7 @@ impl ApplicationHandler for App {
                             // re828: a name plate under an open window or a
                             // HUD panel (the local map and the encounter
                             // panel too) is not drawn (Classic and Modern).
+                            renderer::frame_profile::mark("s.hud");
                             let mut overlays = if front_active {
                                 Vec::new()
                             } else {
