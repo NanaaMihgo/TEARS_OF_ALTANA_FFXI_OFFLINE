@@ -2379,7 +2379,6 @@ mod town_vendor_owned_tests {
     fn unscripted_starts(zone: u16) {
         use glam::Vec3Swizzles;
         use world_core::assault as asl;
-        use world_core::navigation::Reach;
         let Some(root) = owned_tests::reference() else {
             return;
         };
@@ -2406,6 +2405,7 @@ mod town_vendor_owned_tests {
                 .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
         )
         .for_scene(scene);
+        let fills = crate::reach_fills::Fills::new(&world);
         let feet = |at: glam::Vec3, above: f32| {
             world
                 .ground(glam::Vec2::new(at.x, at.z), at.y + above)
@@ -2451,7 +2451,7 @@ mod town_vendor_owned_tests {
                 .collect();
             let need: Vec<glam::Vec3> = targets.iter().chain(&posts).copied().collect();
             let reaches = |from: glam::Vec3| {
-                let r = Reach::until(&world, from, &need, 3000., 400_000);
+                let r = fills.around(from, &[], &need, 3000., 400_000);
                 need.iter().all(|t| r.distance_to(*t).is_some())
             };
             let chosen = entrances
@@ -2459,7 +2459,7 @@ mod town_vendor_owned_tests {
                 .map(|e| e.1)
                 .find(|at| reaches(*at))
                 .unwrap_or_else(|| {
-                    let r = Reach::from(&world, targets[0], 60., 100_000);
+                    let r = fills.around(targets[0], &[], &[], 60., 100_000);
                     r.cells()
                         .min_by(|a, b| {
                             (a.1 - 40.)
@@ -2527,6 +2527,7 @@ mod town_vendor_owned_tests {
         )
         .for_scene(scene);
         assert!(world.sloped_landings());
+        let fills = crate::reach_fills::Fills::new(&world);
         let feet = |at: glam::Vec3| {
             world
                 .ground(glam::Vec2::new(at.x, at.z), at.y + 2.5)
@@ -2564,7 +2565,7 @@ mod town_vendor_owned_tests {
         let start = feet(m.start.position);
         let standing = bodies(None);
         for from in [start, feet(m.rune_at)] {
-            let r = Reach::around(&world, from, &standing, &[], 1500., 400_000);
+            let r = fills.around(from, &standing, &[], 1500., 400_000);
             for g in &gates {
                 assert!(near(&r, *g, asl::GATE_REACH - 3.), "from {from}: gate {g}");
             }
@@ -2573,7 +2574,7 @@ mod town_vendor_owned_tests {
             }
         }
         for gate in &m.gates {
-            let r = Reach::around(&world, start, &bodies(Some(gate.id)), &[], 1500., 400_000);
+            let r = fills.around(start, &bodies(Some(gate.id)), &[], 1500., 400_000);
             for (h, at) in m.hatches.iter().zip(&hatches) {
                 assert_eq!(
                     near(&r, *at, 3.5),
@@ -2674,8 +2675,9 @@ mod town_vendor_owned_tests {
                 .filter(|g| (g.height - at.y).abs() <= 3.)
                 .map_or(at, |g| glam::Vec3::new(at.x, g.height, at.z))
         };
+        let fills = crate::reach_fills::Fills::new(&world);
         let fill = |from: glam::Vec3, goals: &[glam::Vec3]| {
-            Reach::by_player(&world, from, &[], goals, 1., (4000., 1_500_000))
+            fills.by_player(from, &[], goals, 1., (4000., 1_500_000))
         };
         // Each start's missions and what they need.
         // A mission, a place it needs (named) and where it stands.
@@ -2737,16 +2739,10 @@ mod town_vendor_owned_tests {
                             Some(w) => w.2,
                             None => {
                                 let walks = r.walks_back(&world, l, &[])
-                                    || Reach::by_player_toward(
-                                        &world,
-                                        l,
-                                        *start,
-                                        &[],
-                                        1.,
-                                        (400., 60_000),
-                                    )
-                                    .distance_to(*start)
-                                    .is_some();
+                                    || fills
+                                        .by_player_toward(l, *start, &[], 1., (400., 60_000))
+                                        .distance_to(*start)
+                                        .is_some();
                                 walked_back.push((*start, l, walks));
                                 walks
                             }
@@ -2770,24 +2766,23 @@ mod town_vendor_owned_tests {
         // filled from the landing toward the rune.
         for (rune, landings) in &back {
             let goals: Vec<glam::Vec3> = landings.iter().map(|l| l.1).collect();
-            let walked = Reach::around(&world, *rune, &[], &goals, 4000., 400_000);
+            let walked = fills.around(*rune, &[], &goals, 4000., 400_000);
             // The fills from landings already shown to reach the rune.
             let mut filled: Vec<Reach> = Vec::new();
             for (id, l) in landings {
                 if walked.walks_back(&world, *l, &[]) {
                     continue;
                 }
-                if Reach::around(&world, *l, &[], &[*rune], 4000., 400_000).walks_to(
-                    &world,
-                    *rune,
-                    &[],
-                ) {
+                if fills
+                    .around(*l, &[], &[*rune], 4000., 400_000)
+                    .walks_to(&world, *rune, &[])
+                {
                     continue;
                 }
                 if filled.iter().any(|f| f.walks_back(&world, *l, &[])) {
                     continue;
                 }
-                let f = Reach::by_player_toward(&world, *l, *rune, &[], 1., (4000., 1_500_000));
+                let f = fills.by_player_toward(*l, *rune, &[], 1., (4000., 1_500_000));
                 if f.distance_to(*rune).is_some() {
                     filled.push(f);
                     continue;

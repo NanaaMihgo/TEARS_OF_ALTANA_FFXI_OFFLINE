@@ -120,6 +120,23 @@ file whose real path leaves the install, so in such a view no rig converts
 (`rekey` reports the rigs `missing` there); a contract test that converts
 rigs needs a copied view instead.
 
+### Kept reach fills
+
+The Assault reach tests in `asset-cache` (`assault_*_reach_*` and
+`assault_imperial_agent_rescue_gates_open_the_way_to_the_hatches`) fill
+the character's reach over an area's owned floor, which takes from a
+second to a minute a fill. Each fill is kept in `target/reach-fills`
+(under `CARGO_TARGET_DIR` when the build sets it) under a key of all it
+is made from: the reach code's source (`navigation::REACH_CODE`), the
+collision world's fingerprint, the kind of fill and its arguments. A
+later run reads a fill back only when every one of them is the same, so
+the first run after a change to the reach or collision code, the install
+or a mission's places fills again, and a run with nothing changed takes
+seconds (the Assault tests: about 3 minutes, then about 8 seconds, in
+release). The fills hold floor read from the install and stay out of the
+tree; old fills are not removed, so delete the folder (or `cargo clean`)
+to reclaim the space (about 90 MB for one set).
+
 ### After updating the reference install
 
 When the reference install itself is updated to a later client, the

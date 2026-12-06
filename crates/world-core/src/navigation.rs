@@ -789,6 +789,89 @@ impl Reach {
     }
 }
 
+/// The source of the code a [`Reach`] fill runs (this module, the
+/// collision queries and the player's fall), for a cache of fills to key
+/// on: a fill kept from other code is not this code's fill.
+pub const REACH_CODE: [&str; 3] = [
+    include_str!("navigation.rs"),
+    include_str!("collision.rs"),
+    include_str!("falling.rs"),
+];
+
+impl Reach {
+    /// The fill as bytes ([`Reach::from_bytes`] reads them back): each
+    /// cell's feet, distance, predecessor and whether it was a drop, then
+    /// the grid's origin and cell size, little-endian.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(8 + self.nodes.len() * 21 + 12);
+        out.extend_from_slice(&(self.nodes.len() as u64).to_le_bytes());
+        for (i, (at, d)) in self.nodes.iter().enumerate() {
+            for v in [at.x, at.y, at.z, *d] {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+            out.extend_from_slice(&(self.back[i] as u32).to_le_bytes());
+            out.push(u8::from(self.ran[i]));
+        }
+        for v in [self.origin.x, self.origin.y, self.size] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out
+    }
+
+    /// A fill [`Reach::to_bytes`] wrote, its grid rebuilt; `None` for
+    /// bytes it did not write (short, long, or a predecessor out of range).
+    pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
+        let (count, mut rest) = bytes.split_first_chunk::<8>()?;
+        let count = usize::try_from(u64::from_le_bytes(*count)).ok()?;
+        if count == 0 || rest.len() != count.checked_mul(21)?.checked_add(12)? {
+            return None;
+        }
+        // The length was checked above, so every read is in range.
+        fn f32s(n: usize, rest: &mut &[u8]) -> Vec<f32> {
+            (0..n)
+                .map(|_| {
+                    let (v, r) = rest.split_first_chunk::<4>().unwrap();
+                    *rest = r;
+                    f32::from_le_bytes(*v)
+                })
+                .collect()
+        }
+        let (mut nodes, mut back, mut ran) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..count {
+            let v = f32s(4, &mut rest);
+            nodes.push((Vec3::new(v[0], v[1], v[2]), v[3]));
+            let (b, r) = rest.split_first_chunk::<4>()?;
+            let b = u32::from_le_bytes(*b) as usize;
+            if b >= count {
+                return None;
+            }
+            back.push(b);
+            ran.push(r[0] != 0);
+            rest = &r[1..];
+        }
+        let v = f32s(3, &mut rest);
+        let (origin, size) = (Vec2::new(v[0], v[1]), v[2]);
+        if size.is_nan() || size <= 0. {
+            return None;
+        }
+        let mut cells: std::collections::HashMap<(i32, i32), Vec<usize>> =
+            std::collections::HashMap::new();
+        for (i, (at, _)) in nodes.iter().enumerate() {
+            let d = (at.xz() - origin) / size;
+            let k = (d.x.round() as i32, d.y.round() as i32);
+            cells.entry(k).or_default().push(i);
+        }
+        Some(Self {
+            nodes,
+            back,
+            ran,
+            cells,
+            origin,
+            size,
+        })
+    }
+}
+
 /// [`Reach::by_player`]: the least the floor beyond a refused straight step
 /// lies below the cell before the player's body is run toward it (a drop);
 /// nearer floor is a step or a slope that the straight step judges.
@@ -963,6 +1046,52 @@ mod tests {
         assert!(early.distance_to(goal).is_some());
         assert!(early.len() < reach.len());
         assert!(early.cells().all(|(p, d)| d >= 0. && p.y == 0.));
+    }
+
+    /// A fill read back from its bytes answers as the fill did: its
+    /// cells, distances, ways and drops; bytes it did not write are refused.
+    #[test]
+    fn a_reach_read_back_from_its_bytes_answers_alike() {
+        let quad = |x0: f32, z0: f32, x1: f32, z1: f32, y: f32| {
+            [
+                [[x0, y, z0], [x0, y, z1], [x1, y, z1]],
+                [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
+            ]
+        };
+        // An upper floor, a ledge 2 m high (its face both ways), a lower one.
+        let mut triangles: Vec<[[f32; 3]; 3]> = Vec::new();
+        triangles.extend(quad(0., 0., 10., 10., 2.));
+        triangles.extend(quad(10., 0., 30., 10., 0.));
+        for t in [
+            [[10., 0., 0.], [10., 2., 0.], [10., 2., 10.]],
+            [[10., 0., 0.], [10., 2., 10.], [10., 0., 10.]],
+        ] {
+            triangles.push(t);
+            triangles.push([t[0], t[2], t[1]]);
+        }
+        let world = CollisionWorld::new(triangles);
+        let (upper, lower) = (Vec3::new(2., 2., 5.), Vec3::new(25., 0., 5.));
+        let reach = Reach::by_player(&world, upper, &[], &[], 1., (500., 50_000));
+        assert!(!reach.drops_to(lower).is_empty());
+        let bytes = reach.to_bytes();
+        let back = Reach::from_bytes(&bytes).unwrap();
+        assert_eq!(back.to_bytes(), bytes);
+        assert_eq!(
+            back.cells().collect::<Vec<_>>(),
+            reach.cells().collect::<Vec<_>>()
+        );
+        for to in [upper, lower, Vec3::new(9., 2., 9.), Vec3::new(60., 0., 5.)] {
+            assert_eq!(back.distance_to(to), reach.distance_to(to));
+            assert_eq!(back.way_to(to), reach.way_to(to));
+            assert_eq!(back.drops_to(to), reach.drops_to(to));
+            assert_eq!(
+                back.walks_back(&world, to, &[]),
+                reach.walks_back(&world, to, &[])
+            );
+        }
+        assert!(Reach::from_bytes(&bytes[..bytes.len() - 1]).is_none());
+        assert!(Reach::from_bytes(&[bytes.as_slice(), &[0]].concat()).is_none());
+        assert!(Reach::from_bytes(&[]).is_none());
     }
 
     #[test]

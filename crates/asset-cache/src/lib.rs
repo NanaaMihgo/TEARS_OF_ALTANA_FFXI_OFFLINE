@@ -166,3 +166,6 @@ mod tests {
 pub mod area_shop;
 
 pub mod puppetmaster_trial_instance;
+
+#[cfg(test)]
+mod reach_fills;

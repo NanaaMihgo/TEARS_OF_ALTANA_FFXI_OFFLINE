@@ -330,6 +330,29 @@ impl CollisionWorld {
     pub fn sloped_landings(&self) -> bool {
         self.sloped_landings
     }
+    /// A fingerprint of what the queries read: every triangle's corners
+    /// and its walkable and riser marks (so the scene's landing rule is
+    /// in it), in order. Two worlds alike in it answer alike; a cache of
+    /// results over a world keys on it. Not a proof of the data's source.
+    pub fn fingerprint(&self) -> u64 {
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut eat = |bytes: &[u8]| {
+            for b in bytes {
+                h = (h ^ u64::from(*b)).wrapping_mul(0x100000001b3);
+            }
+        };
+        eat(&(self.triangles.len() as u64).to_le_bytes());
+        eat(&[u8::from(self.sloped_landings)]);
+        for t in &self.triangles {
+            for v in t.vertices {
+                for c in v.to_array() {
+                    eat(&c.to_bits().to_le_bytes());
+                }
+            }
+            eat(&[u8::from(t.walkable), u8::from(t.step_riser)]);
+        }
+        h
+    }
     /// This world with `extra` triangles added (re747: a zone's closed floor
     /// slabs), rebuilt under the production rule for `scene` so every riser
     /// and landing is classified against the joined floors.
@@ -1433,6 +1456,30 @@ mod tests {
     }
 
     use super::*;
+
+    /// Worlds alike in their triangles and rule share a fingerprint; a
+    /// moved corner or the sloped-landing rule tells them apart.
+    #[test]
+    fn a_worlds_fingerprint_follows_its_floor_and_rule() {
+        let floor = || {
+            sloped_tread_stair()
+                .into_iter()
+                .chain([[[0., 0., 0.], [0., 0., 9.], [9., 0., 9.]]])
+        };
+        let print = CollisionWorld::new(floor()).fingerprint();
+        assert_eq!(CollisionWorld::new(floor()).fingerprint(), print);
+        let moved = floor().map(|mut t| {
+            if t[0] == [0., 0., 0.] {
+                t[2][1] = 0.001;
+            }
+            t
+        });
+        assert_ne!(CollisionWorld::new(moved).fingerprint(), print);
+        assert_ne!(
+            CollisionWorld::new_sloped_landings(floor()).fingerprint(),
+            print
+        );
+    }
     fn riser_mesh(width: f32, rise: f32, upper: bool) -> Vec<[[f32; 3]; 3]> {
         let quad = |x0, y0, x1, y1| {
             [
