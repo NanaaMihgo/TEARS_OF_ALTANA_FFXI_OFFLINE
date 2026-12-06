@@ -108,7 +108,9 @@
 #     0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql and
 #     sql/mob_pools.sql (Deserter's twelve Lamiae and Merrows and ten
 #     Draugars: places, levels and look; its entrance, the comment above
-#     them),
+#     them), sql/mob_spawn_points.sql, sql/mob_groups.sql and
+#     sql/mob_pools.sql (Egg Conservation's six Qiqirn Egglers: levels and
+#     look; their places are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -167,7 +169,8 @@
 #   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Deserter (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Deserter (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Egg_Conservation (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -241,7 +244,9 @@
 # 4, level 70 (the wiki's recommended level), 30 minutes, 1,000 points:
 # the three switches pressed, the Dahaks hostile; Deserter's Chief
 # Sergeant, 8, level 70 (the wiki's recommended level), 30 minutes: the
-# Lamiae and Merrows subdued, the Draugars hostile).
+# Lamiae and Merrows subdued, the Draugars hostile; Egg Conservation's
+# Chief Sergeant, 8, level 70, 30 minutes, 1,333 points: the Qiqirn
+# Egglers defeated).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -518,6 +523,15 @@
 # entrance LandSandBoat's comment names, and the Rune of Release stands
 # there (the wiki: at the commander), its line naming no square; no
 # lockbox loot.
+# Egg Conservation: LandSandBoat's six Qiqirn Egglers (at 0,0,0) stand at
+# once by the placement rule over the cavern (Evade and Escape's region),
+# all targets; all six defeated meet the objective. The wiki's 15 falls
+# (Egglers coming in pairs until then), the Lebros Apkallu flock (its
+# females to keep alive, its males that fight the Qiqirn) and the failure
+# when every female falls are left out. The start is chosen by the
+# unscripted missions' rule (Excavation Duty's entrance), the rune there
+# (the wiki's I-8 is not used), its line naming no square; no lockbox
+# loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1600,3 +1614,11 @@ mob	48	01037073	Draugar	-50.494	-6.427	-423.711	75	77	1751	guard
 mob	48	01037074	Draugar	303.893	-3.846	-577.556	75	77	1766	guard
 mob	48	01037075	Draugar	294.432	-6.929	-570.479	75	77	1751	guard
 mob	48	01037076	Draugar	304.786	-3.861	-574.184	75	77	1751	guard
+mission	28	2	Egg Conservation	63	70	8	30	124.999	-39.309	19.999	0	1333	6	0103f0d7	124.999	-39.309	19.999	61	681.950	-24.000	369.936	40	-	-
+place	28	-520	-330	560	480
+mob	28	0103f084	Qiqirn Eggler	-	-	-	77	78	1735	target
+mob	28	0103f085	Qiqirn Eggler	-	-	-	77	78	1735	target
+mob	28	0103f086	Qiqirn Eggler	-	-	-	77	78	1735	target
+mob	28	0103f087	Qiqirn Eggler	-	-	-	77	78	1735	target
+mob	28	0103f088	Qiqirn Eggler	-	-	-	77	78	1735	target
+mob	28	0103f089	Qiqirn Eggler	-	-	-	77	78	1735	target

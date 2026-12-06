@@ -2524,6 +2524,20 @@ fn building_bridges_fails_in_time() {
     finds_fail_in_time(35);
 }
 
+/// Egg Conservation (Lebros Cavern, rank 8): the six Qiqirn Egglers,
+/// placed by the table's rule, all targets.
+#[test]
+fn egg_conservation_is_played() {
+    let m = asl::mission(28).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (8, 70, 30, 1333, 6)
+    );
+    assert!(m.mobs.iter().all(|o| o.role == asl::Role::Target));
+    play_mission(28);
+}
+
 /// Deserter (Ilrusi Atoll, rank 8): the eleven Lamiae and Merrows at
 /// LandSandBoat's rows, all targets; the ten Draugars are guards.
 #[test]

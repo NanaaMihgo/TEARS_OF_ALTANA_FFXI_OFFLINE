@@ -1691,8 +1691,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-five are
-    carried: eight of Leujaoam's (at Leujaoam Sanctum), six of Lebros
+    the one drawn for the run is accused. Thirty-six are
+    carried: eight of Leujaoam's (at Leujaoam Sanctum), seven of Lebros
     Cavern's, six of the Mamool Ja Training Grounds', five of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2229,6 +2229,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     from the start to every Lamia and back to the rune; the authority tests
     play it through the commander to success and to failure by the time
     limit. Not yet played in the viewer.
+  - **Egg Conservation** (Lebros Cavern, rank 8, level 70, 30 minutes,
+    1,333 points; BG-Wiki's facts, LandSandBoat's rows for the six Qiqirn
+    Egglers' levels and look): Famad gives the orders, Waudeen the
+    armband, the Halvung seal leads in. The Egglers stand by the placement
+    rule over the cavern, all targets; all six defeated meet the
+    objective. ENGINE-AUTHORED: the wiki's 15 falls, the Apkallu flock to
+    keep alive and its failure are left out; the start by the unscripted
+    missions' rule (Excavation Duty's entrance), the rune there, its line
+    naming no square; no lockbox loot. Reach and start-rule tests on the
+    owned collision; authority test played through. Not yet played in the
+    viewer.
   - **Deserter** (Ilrusi Atoll, rank 8, level 70, 30 minutes; BG-Wiki's
     facts, LandSandBoat's rows for the Lamiae, Merrows and Draugars and
     the entrance): Bhoy Yhupplo gives the orders, Meyaada the armband, the
