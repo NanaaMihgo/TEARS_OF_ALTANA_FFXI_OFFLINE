@@ -3034,7 +3034,7 @@ mod tests {
         // then the race Supplies Recovery, then the disguise mission
         // Siegemaster Assassination, then the suspect mission The Double
         // Agent, then the engine-placed Periqia missions, then Azure
-        // Experiments and Evade and Escape.
+        // Experiments and Evade and Escape, then Deserter.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3043,7 +3043,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48
             ]
         );
         let m = mission(1).unwrap();
@@ -3063,6 +3063,7 @@ mod tests {
         assert_eq!(shape(10), (10, 70, 1500, 1, 1, 0));
         assert_eq!(shape(7), (7, 70, 1000, 10, 10, 0));
         assert_eq!(shape(24), (4, 70, 1000, 3, 3, 3));
+        assert_eq!(shape(48), (8, 70, 1333, 11, 21, 10));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3146,7 +3147,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 68);
+        assert_eq!(arrivals().count(), 70);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3196,7 +3197,8 @@ mod tests {
                 // eight Old Trolls; The Double Agent's nine Puks; Operation:
                 // Snake Eyes' 12; Defuse the Threat's seven Qiqirn Miners;
                 // Azure Experiments' ten Lamiae; Evade and Escape's three
-                // Dahaks.
+                // Dahaks; Deserter's eleven Lamiae and Merrows and ten
+                // Draugars.
                 + 4
                 + 5
                 + 6
@@ -3210,6 +3212,7 @@ mod tests {
                 + 7
                 + 10
                 + 3
+                + 21
         );
         assert_eq!(
             spawns()

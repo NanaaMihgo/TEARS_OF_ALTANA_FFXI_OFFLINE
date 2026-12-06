@@ -1691,9 +1691,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-four are
+    the one drawn for the run is accused. Thirty-five are
     carried: eight of Leujaoam's (at Leujaoam Sanctum), six of Lebros
-    Cavern's, six of the Mamool Ja Training Grounds', four of Ilrusi
+    Cavern's, six of the Mamool Ja Training Grounds', five of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
@@ -2228,6 +2228,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     the wiki's G-7 is not used); no lockbox loot. The reach test walks
     from the start to every Lamia and back to the rune; the authority tests
     play it through the commander to success and to failure by the time
+    limit. Not yet played in the viewer.
+  - **Deserter** (Ilrusi Atoll, rank 8, level 70, 30 minutes; BG-Wiki's
+    facts, LandSandBoat's rows for the Lamiae, Merrows and Draugars and
+    the entrance): Bhoy Yhupplo gives the orders, Meyaada the armband, the
+    Ilrusi seal leads in. The eleven Lamiae and Merrows stand at their
+    rows, all targets, and the ten Draugars as guards; all eleven defeated
+    meet the objective. ENGINE-AUTHORED: a defeat stands for the wiki's
+    subdual by a broken weapon (left out, as are the subdued turning to
+    NPCs and finishing early); one Merrow row the character's reach from
+    the entrance does not come to is left out; 1,333 points (the wiki
+    gives none; the other rank-8 missions'); the rune at the start, its
+    line naming no square; no lockbox loot. Reach test on the owned
+    collision; authority tests to success and to failure by the time
     limit. Not yet played in the viewer.
   - **Evade and Escape** (Lebros Cavern, rank 4, level 70, 30 minutes,
     1,000 points; BG-Wiki's facts, LandSandBoat's rows for the three

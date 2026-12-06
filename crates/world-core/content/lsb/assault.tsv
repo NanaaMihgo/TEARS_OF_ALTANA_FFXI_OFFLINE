@@ -105,7 +105,10 @@
 #     their places are 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql,
 #     sql/mob_pools.sql and sql/npc_list.sql (Evade and Escape's three
 #     Dahaks: levels and look; its three Switches; their places are
-#     0,0,0),
+#     0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql and
+#     sql/mob_pools.sql (Deserter's twelve Lamiae and Merrows and ten
+#     Draugars: places, levels and look; its entrance, the comment above
+#     them),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -163,7 +166,8 @@
 #   https://www.bg-wiki.com/ffxi/Defuse_the_Threat (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Wake_the_Puppet (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Deserter (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -235,7 +239,9 @@
 # Sergeant Major, 7, level 70 (the wiki's recommended level), 30 minutes,
 # 1,000 points: the Lamiae defeated; Evade and Escape's Lance Corporal,
 # 4, level 70 (the wiki's recommended level), 30 minutes, 1,000 points:
-# the three switches pressed, the Dahaks hostile).
+# the three switches pressed, the Dahaks hostile; Deserter's Chief
+# Sergeant, 8, level 70 (the wiki's recommended level), 30 minutes: the
+# Lamiae and Merrows subdued, the Draugars hostile).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -500,6 +506,18 @@
 # out. The start is chosen by the unscripted missions' rule (Excavation
 # Duty's entrance), the rune there (the wiki's H-8 is not used), its line
 # naming no square; the switches' lines are the engine's; no lockbox loot.
+# Deserter: the Lamiae and Merrows stand at LandSandBoat's rows, targets,
+# and the Draugars as guards; all eleven defeated meet the objective (a
+# defeat stands for the wiki's subdual by a broken weapon, which is left
+# out, as are the subdued turning to NPCs and finishing early with the
+# commander). One D5J2-MERROW row (17002601, at 107.952, -11.006,
+# -419.657) stands where the character's reach from the entrance does not
+# come, and is left out. The D5S1-MERROWs, level 0 in LandSandBoat's rows,
+# are levels 75-77 as the others. The wiki gives no points: 1,333, as the
+# other rank-8 missions (Imperial Code). The mission starts at the
+# entrance LandSandBoat's comment names, and the Rune of Release stands
+# there (the wiki: at the commander), its line naming no square; no
+# lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1560,3 +1578,25 @@ mob	24	0103f03f	Dahak	-	-	-	75	75	421	guard
 find	24	0103f0d9	Switch	-	-	-	lever
 find	24	0103f0da	Switch	-	-	-	lever
 find	24	0103f0db	Switch	-	-	-	lever
+mission	48	4	Deserter	55	70	8	30	153.250	-7.000	-585.750	224	1333	11	0103709f	153.250	-7.000	-585.750	54	26.000	-7.000	606.000	222	-	-
+mob	48	01037061	K22B6-LAMIA	-67.894	-3.068	-421.135	75	77	1654	target
+mob	48	01037062	K22B6-LAMIA	26.578	-4.965	-536.243	75	77	1654	target
+mob	48	01037063	K22H3-LAMIA	58.868	-3.977	-530.415	75	77	1647	target
+mob	48	01037064	K22H3-LAMIA	-18.415	-4.772	-456.658	75	77	1647	target
+mob	48	01037065	K22P2-LAMIA	59.432	-6.211	-542.238	75	77	1655	target
+mob	48	01037066	K22P2-LAMIA	25.722	-3.931	-426.920	75	77	1655	target
+mob	48	01037067	D5R3-MERROW	262.330	-6.568	-558.040	75	77	1669	target
+mob	48	01037068	D5R3-MERROW	297.230	-6.101	-545.355	75	77	1669	target
+mob	48	0103706a	D5J2-MERROW	378.897	-2.314	-489.378	75	77	1669	target
+mob	48	0103706b	D5S1-MERROW	252.487	-3.140	-539.785	75	77	1672	target
+mob	48	0103706c	D5S1-MERROW	179.846	-1.418	-528.573	75	77	1672	target
+mob	48	0103706d	Draugar	32.493	-8.578	-548.719	75	77	1766	guard
+mob	48	0103706e	Draugar	15.726	-4.929	-563.487	75	77	1766	guard
+mob	48	0103706f	Draugar	72.861	-4.702	-581.688	75	77	1751	guard
+mob	48	01037070	Draugar	9.426	-2.859	-561.371	75	77	1751	guard
+mob	48	01037071	Draugar	-59.400	-6.157	-450.011	75	77	1766	guard
+mob	48	01037072	Draugar	-64.101	-3.532	-415.833	75	77	1766	guard
+mob	48	01037073	Draugar	-50.494	-6.427	-423.711	75	77	1751	guard
+mob	48	01037074	Draugar	303.893	-3.846	-577.556	75	77	1766	guard
+mob	48	01037075	Draugar	294.432	-6.929	-570.479	75	77	1751	guard
+mob	48	01037076	Draugar	304.786	-3.861	-574.184	75	77	1751	guard

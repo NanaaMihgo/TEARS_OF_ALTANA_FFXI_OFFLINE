@@ -2219,7 +2219,7 @@ mod town_vendor_owned_tests {
         // table's rule), Defuse the Threat's seven Qiqirn Miners and 15
         // Qiqirn Mines, Wake the Puppet's six Maymun, Azure Experiments'
         // ten Lamiae, Evade and Escape's three Dahaks and three switches
-        // (placed likewise).
+        // (placed likewise); Deserter's 21 (LandSandBoat's rows).
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2247,7 +2247,8 @@ mod town_vendor_owned_tests {
                     + 12
                     + 7
                     + 10
-                    + 3,
+                    + 3
+                    + 21,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
@@ -2805,7 +2806,7 @@ mod town_vendor_owned_tests {
     const TRAINING_GROUNDS_CARRIED: [u8; 6] = [12, 13, 18, 20, 11, 15];
     const LEBROS_CARRIED: [u8; 6] = [21, 23, 27, 30, 25, 24];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];
-    const ILRUSI_CARRIED: [u8; 4] = [42, 43, 41, 50];
+    const ILRUSI_CARRIED: [u8; 5] = [42, 43, 41, 50, 48];
 
     #[test]
     fn assault_leujaoam_sanctum_missions_reach_what_they_need() {

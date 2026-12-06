@@ -2524,6 +2524,48 @@ fn building_bridges_fails_in_time() {
     finds_fail_in_time(35);
 }
 
+/// Deserter (Ilrusi Atoll, rank 8): the eleven Lamiae and Merrows at
+/// LandSandBoat's rows, all targets; the ten Draugars are guards.
+#[test]
+fn deserter_is_played() {
+    let m = asl::mission(48).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (8, 70, 30, 1333, 11)
+    );
+    assert!(m
+        .mobs
+        .iter()
+        .all(|o| (o.role == asl::Role::Guard) == (o.name == "Draugar")));
+    assert_eq!(m.rune_at, m.start.position);
+    play_mission(48);
+}
+
+/// Deserter failed by its time limit with one deserter left.
+#[test]
+fn deserter_fails_in_time() {
+    let m = asl::mission(48).unwrap();
+    let mut h = inside(48);
+    let targets: Vec<u32> = m
+        .mobs
+        .iter()
+        .filter(|o| o.role.counts())
+        .map(|o| o.id)
+        .collect();
+    for id in &targets[1..] {
+        assert!(assault_actions::defeated(h.state.as_mut(), *id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+    assert!(lines(&h).contains(&asl::Event::Failed));
+}
+
 /// Evade and Escape (Lebros Cavern, rank 4): three switches, placed by the
 /// table's rule, each pressed once; the three Dahaks are guards.
 #[test]
