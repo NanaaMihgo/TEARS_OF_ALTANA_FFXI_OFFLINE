@@ -500,6 +500,28 @@ impl LayoutArt {
         }
     }
 
+    /// The pixels (x0, y0, x1, y1) that [`Self::paint_quads`] can touch on
+    /// `canvas`, or `None` when it touches none.
+    pub(crate) fn quads_extent(
+        &self,
+        canvas: &Canvas,
+        t: Transform,
+        quads: &[Quad],
+        anchor: (i32, i32),
+    ) -> Option<Area> {
+        let mut out: Option<Area> = None;
+        for q in quads {
+            if self.images.get(q.image).is_none() {
+                continue;
+            }
+            let Some(r) = quad_pixels(canvas, q, t, anchor) else {
+                continue;
+            };
+            out = union_area(out, Some(r));
+        }
+        out.filter(|r| r.0 < r.2 && r.1 < r.3)
+    }
+
     /// Paint `menu` in element order. `look(i)` picks each element's state;
     /// a focused element without a slot-4 sprite falls back to slot 0.
     /// Returns each painted element's window-space hit rect.
@@ -691,6 +713,124 @@ fn sample(img: &Image, src: (i16, i16, i16, i16), s: f32, t: f32) -> [f32; 4] {
     out
 }
 
+/// A box of pixels (x0, y0, x1, y1), x1 and y1 excluded.
+pub type Area = (u32, u32, u32, u32);
+
+/// The smallest box holding both.
+pub fn union_area(a: Option<Area>, b: Option<Area>) -> Option<Area> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some((a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The last few paints of a window, keyed by everything they depend on.
+/// [`PaintCache::paint`] copies a kept paint back when the window's area
+/// is still blank (a window painted on a fresh frame), instead of
+/// sampling its sprites again; the bytes are the same either way.
+/// Presentation only: it spares repainting a wide window each time
+/// another window's gauge moves.
+pub struct PaintCache<K> {
+    entries: Vec<(K, Area, Vec<u8>)>,
+}
+
+impl<K> Default for PaintCache<K> {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+        }
+    }
+}
+
+impl<K: PartialEq> PaintCache<K> {
+    /// Paints kept (a log opening row by row is one each).
+    const ENTRIES: usize = 12;
+
+    /// Run `paint` on `canvas`, or copy its kept result back. `area` must
+    /// hold every pixel `paint` can change, and `key` everything else its
+    /// result depends on; a blank area then always ends with the same
+    /// bytes. Over anything already drawn it paints.
+    pub fn paint(
+        &mut self,
+        canvas: &mut Canvas,
+        key: K,
+        area: Option<Area>,
+        paint: impl FnOnce(&mut Canvas),
+    ) {
+        let area = area.map(|(x0, y0, x1, y1)| {
+            (
+                x0.min(canvas.width),
+                y0.min(canvas.height),
+                x1.min(canvas.width),
+                y1.min(canvas.height),
+            )
+        });
+        let Some(area) = area.filter(|a| a.0 < a.2 && a.1 < a.3) else {
+            paint(canvas);
+            return;
+        };
+        if !blank(canvas, area) {
+            paint(canvas);
+            return;
+        }
+        if let Some(i) = self.entries.iter().position(|e| e.0 == key && e.1 == area) {
+            let entry = self.entries.remove(i);
+            copy_area(&entry.2, canvas, area);
+            self.entries.push(entry);
+            return;
+        }
+        paint(canvas);
+        let (x0, y0, x1, y1) = area;
+        let row = ((x1 - x0) * 4) as usize;
+        let mut pixels = Vec::with_capacity(row * (y1 - y0) as usize);
+        for y in y0..y1 {
+            let o = ((y * canvas.width + x0) * 4) as usize;
+            pixels.extend_from_slice(&canvas.pixels[o..o + row]);
+        }
+        if self.entries.len() >= Self::ENTRIES {
+            self.entries.remove(0);
+        }
+        self.entries.push((key, area, pixels));
+    }
+}
+
+fn blank(canvas: &Canvas, (x0, y0, x1, y1): Area) -> bool {
+    (y0..y1).all(|y| {
+        let o = ((y * canvas.width + x0) * 4) as usize;
+        canvas.pixels[o..o + ((x1 - x0) * 4) as usize]
+            .iter()
+            .all(|b| *b == 0)
+    })
+}
+
+fn copy_area(pixels: &[u8], canvas: &mut Canvas, (x0, y0, x1, y1): Area) {
+    let row = ((x1 - x0) * 4) as usize;
+    for (y, src) in (y0..y1).zip(pixels.chunks_exact(row)) {
+        let o = ((y * canvas.width + x0) * 4) as usize;
+        canvas.pixels[o..o + row].copy_from_slice(src);
+    }
+}
+
+/// The pixel box [`paint_quad`] walks for `q`, or `None` when it paints
+/// nothing.
+fn quad_pixels(canvas: &Canvas, q: &Quad, t: Transform, anchor: (i32, i32)) -> Option<Area> {
+    if q.src.0 == 0 || q.src.1 == 0 || canvas.width == 0 {
+        return None;
+    }
+    let p = q
+        .verts
+        .map(|(x, y)| t.point((anchor.0 + x as i32) as f32, (anchor.1 + y as i32) as f32));
+    let (x_l, x_r, y_t, y_b) = (p[0].0, p[1].0, p[0].1, p[2].1);
+    if (x_r - x_l).abs() < 0.01 || (y_b - y_t).abs() < 0.01 {
+        return None;
+    }
+    let x0 = x_l.min(x_r).floor().max(0.) as u32;
+    let y0 = y_t.min(y_b).floor().max(0.) as u32;
+    let x1 = (x_l.max(x_r).ceil().max(0.) as u32).min(canvas.width);
+    let y1 = (y_t.max(y_b).ceil().max(0.) as u32).min(canvas.height);
+    (x0 < x1 && y0 < y1).then_some((x0, y0, x1, y1))
+}
+
 fn paint_quad(
     canvas: &mut Canvas,
     img: &Image,
@@ -715,12 +855,10 @@ fn paint_quad(
     }
     let uniform = q.colors.iter().all(|c| *c == q.colors[0]);
     let flat: [f32; 4] = std::array::from_fn(|k| q.colors[0][k] as f32 / 128. * tint[k]);
-    let (min_x, max_x) = (x_l.min(x_r), x_l.max(x_r));
-    let (min_y, max_y) = (y_t.min(y_b), y_t.max(y_b));
-    let x0 = min_x.floor().max(0.) as u32;
-    let y0 = min_y.floor().max(0.) as u32;
-    let x1 = (max_x.ceil().max(0.) as u32).min(canvas.width);
-    let y1 = (max_y.ceil().max(0.) as u32).min(canvas.height);
+    // The same box the cache checks (`quad_pixels`).
+    let Some((x0, y0, x1, y1)) = quad_pixels(canvas, q, t, anchor) else {
+        return;
+    };
     for py in y0..y1 {
         let ty = (py as f32 + 0.5 - y_t) / dy;
         if !(0. ..=1.).contains(&ty) {
@@ -905,6 +1043,54 @@ mod tests {
         let before = px(&c, 1, 5);
         a.paint_cursor(&mut c, m, t, 1, 7);
         assert!(px(&c, 1, 5)[0] > before[0]);
+    }
+
+    /// A kept paint gives the same bytes as painting: on a blank area
+    /// from its copy, over a painted area by painting; and another key or
+    /// place paints anew.
+    #[test]
+    fn cached_paints_give_the_same_bytes() {
+        let a = art();
+        let clear = |w: u32, h: u32| Canvas {
+            width: w,
+            height: h,
+            pixels: vec![0; (w * h * 4) as usize],
+        };
+        // Stretched, offset by a fraction and tinted, so sampling matters.
+        let t = Transform {
+            sx: 2.5,
+            sy: 1.75,
+            ox: 1.3,
+            oy: 0.6,
+        };
+        let quads = vec![
+            quad([(0, 0), (4, 0), (0, 2), (4, 2)], (4, 2, 0, 0), false),
+            quad([(1, 0), (3, 0), (1, 2), (3, 2)], (2, 2, 2, 0), true),
+        ];
+        let tint = [0.9, 0.8, 1., 0.7];
+        let mut cache = PaintCache::default();
+        let mut cached = |c: &mut Canvas, anchor: (i32, i32)| {
+            let area = a.quads_extent(c, t, &quads, anchor);
+            cache.paint(c, anchor, area, |c| {
+                a.paint_quads(c, t, &quads, anchor, tint)
+            });
+        };
+        for anchor in [(1, 1), (1, 1), (2, 1), (1, 1)] {
+            let mut want = clear(32, 16);
+            a.paint_quads(&mut want, t, &quads, anchor, tint);
+            let mut got = clear(32, 16);
+            cached(&mut got, anchor);
+            assert!(want.pixels.iter().any(|b| *b != 0));
+            assert_eq!(got.pixels, want.pixels, "{anchor:?}");
+        }
+        // Over something already drawn it blends, as painting does.
+        let mut want = clear(32, 16);
+        want.pixels[(3 * 32 + 4) * 4..][..4].copy_from_slice(&[10, 200, 30, 128]);
+        let mut got = want.clone();
+        a.paint_quads(&mut want, t, &quads, (1, 1), tint);
+        cached(&mut got, (1, 1));
+        assert_eq!(got.pixels, want.pixels);
+        assert_eq!(cache.entries.len(), 2, "one entry per place");
     }
 
     #[test]

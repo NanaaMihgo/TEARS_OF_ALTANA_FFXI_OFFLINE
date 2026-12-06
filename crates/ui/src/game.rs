@@ -814,6 +814,8 @@ pub struct GameHud {
     heights: (u32, u32),
     hp_colours: [[u8; 3]; 4],
     field_art: Option<std::sync::Arc<crate::field::FieldArt>>,
+    /// The log window's theme and frame as last painted.
+    log_frame: crate::layout::PaintCache<field::LogFrame>,
     field: crate::field::FieldState,
     /// re837: the retail field presentation (Classic's default).
     retail: Option<crate::field::RetailField>,
@@ -855,6 +857,7 @@ impl GameHud {
             heights: (0, 0),
             hp_colours: HP_COLOURS,
             field_art: None,
+            log_frame: Default::default(),
             field: crate::field::FieldState::default(),
             retail: None,
             map_reserve: None,
@@ -890,6 +893,7 @@ impl GameHud {
     }
     pub fn set_window_skin(&mut self, skin: Option<std::sync::Arc<crate::skin::WindowSkin>>) {
         self.skin = skin;
+        self.log_frame = Default::default();
         self.key = None;
     }
     /// Let the HP/MP/TP and target gauges ease toward new values over

@@ -76,10 +76,22 @@ fn gauge_image(art: &FieldArt) -> Option<(usize, (i16, i16, i16, i16))> {
     Some((q.image, q.src))
 }
 
+/// Everything the log window's theme and frame depend on besides the
+/// canvas (`GameHud::log_frame`).
+#[derive(PartialEq)]
+pub(super) struct LogFrame {
+    art: usize,
+    skin: Option<(usize, (u32, u32, u32, u32))>,
+    t: [u32; 4],
+    anchor: (i32, i32),
+    quads: Vec<Quad>,
+}
+
 impl GameHud {
     /// Owned HUD records (`FFXI_UI_HUD`); `None` keeps the authored HUD.
     pub fn set_field_art(&mut self, art: Option<Arc<FieldArt>>) {
         self.field_art = art;
+        self.log_frame = Default::default();
         self.key = None;
     }
     pub fn field_art_active(&self) -> bool {
@@ -907,19 +919,21 @@ impl GameHud {
             };
             std::mem::replace(&mut self.canvas, blank)
         });
-        self.theme_under(t, (rx, ry + drop, width, rh - drop));
-        if let Some(r) = root
+        // The theme under the window, then its frame stretched to the
+        // log's width; kept between frames (`PaintCache`), since it only
+        // changes with the log's place and size.
+        let quads: Vec<Quad> = root
             .refs
             .iter()
             .find(|r| r.slot == crate::layout::SLOT_NORMAL)
-        {
-            if let Some(quads) = art
-                .layout
-                .sheets
-                .get(&r.sheet)
-                .and_then(|s| s.get(r.sprite as usize))
-            {
-                let quads: Vec<_> = quads
+            .and_then(|r| {
+                art.layout
+                    .sheets
+                    .get(&r.sheet)
+                    .and_then(|s| s.get(r.sprite as usize))
+            })
+            .map(|quads| {
+                quads
                     .iter()
                     .cloned()
                     .map(|mut q| {
@@ -938,11 +952,38 @@ impl GameHud {
                         }
                         q
                     })
-                    .collect();
-                art.layout
-                    .paint_quads(&mut self.canvas, t, &quads, (x, y + drop), WHITE);
+                    .collect()
+            })
+            .unwrap_or_default();
+        let anchor = (x, y + drop);
+        let theme = self.skin.clone().map(|skin| {
+            let px = self.rect_px(t, (rx, ry + drop, width, rh - drop));
+            (skin, px)
+        });
+        let area = crate::layout::union_area(
+            theme
+                .as_ref()
+                .map(|(_, r)| (r.x, r.y, r.x + r.w, r.y + r.h)),
+            art.layout.quads_extent(&self.canvas, t, &quads, anchor),
+        );
+        let frame = quads.clone();
+        let key = LogFrame {
+            art: art as *const FieldArt as usize,
+            skin: theme
+                .as_ref()
+                .map(|(skin, px)| (Arc::as_ptr(skin) as usize, (px.x, px.y, px.w, px.h))),
+            t: [t.sx, t.sy, t.ox, t.oy].map(f32::to_bits),
+            anchor,
+            quads,
+        };
+        let mut cache = std::mem::take(&mut self.log_frame);
+        cache.paint(&mut self.canvas, key, area, |canvas| {
+            if let Some((skin, px)) = &theme {
+                skin.paint_theme(canvas, *px, t.sx);
             }
-        }
+            art.layout.paint_quads(canvas, t, &frame, anchor, WHITE);
+        });
+        self.log_frame = cache;
         if let (Some(opacity), Some(under)) = (faded, under) {
             let layer = std::mem::replace(&mut self.canvas, under);
             let px = self.rect_px(t, (x, y + drop, width, root.h as i32 - drop));

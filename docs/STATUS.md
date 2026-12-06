@@ -180,8 +180,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   NPC bodies on screen within 40 yalms are posed every frame; farther
   ones at most 30 times a second and ones off screen about four times a
   second, their clips keeping their timing (`viewer::pose_rate`), which
-  cuts the CPU time of a busy town frame. `FFXI_FRAME_PROFILE=<file>`
-  records each frame's CPU time by phase for measuring.
+  cuts the CPU time of a busy town frame. The Classic field's log window
+  keeps its painted theme and frame between redraws, so a moving gauge
+  (targeting, a hit) repaints the interface in about 2 ms instead of
+  about 17 ms at 1920x1080. `FFXI_FRAME_PROFILE=<file>` records each
+  frame's CPU time by phase for measuring.
 - **Tuning.** Experience, drop, gil and skill-up rates, enemy damage and
   health, movement speed, respawn time, monster aggression and the craft
   skill limit in Settings > Gameplay.
