@@ -110,7 +110,10 @@
 #     Draugars: places, levels and look; its entrance, the comment above
 #     them), sql/mob_spawn_points.sql, sql/mob_groups.sql and
 #     sql/mob_pools.sql (Egg Conservation's six Qiqirn Egglers: levels and
-#     look; their places are 0,0,0),
+#     look; their places are 0,0,0), sql/mob_spawn_points.sql,
+#     sql/mob_groups.sql and sql/mob_pools.sql (Blitzkrieg's 25 Molted
+#     monsters and the Festive Firedrake: levels and look; their places
+#     are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -170,7 +173,8 @@
 #   https://www.bg-wiki.com/ffxi/Azure_Experiments (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Deserter (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Egg_Conservation (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Egg_Conservation (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Blitzkrieg (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -246,7 +250,8 @@
 # Sergeant, 8, level 70 (the wiki's recommended level), 30 minutes: the
 # Lamiae and Merrows subdued, the Draugars hostile; Egg Conservation's
 # Chief Sergeant, 8, level 70, 30 minutes, 1,333 points: the Qiqirn
-# Egglers defeated).
+# Egglers defeated; Blitzkrieg's Sergeant Major, 7, level 70, 30
+# minutes: the waves defeated).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -532,6 +537,17 @@
 # unscripted missions' rule (Excavation Duty's entrance), the rune there
 # (the wiki's I-8 is not used), its line naming no square; no lockbox
 # loot.
+# Blitzkrieg: LandSandBoat's 25 Molted monsters (five each of Puk,
+# Lindwurm, Bugard, Ziz and Mamool Ja) and the Festive Firedrake (a
+# notorious monster; all at 0,0,0) stand at once by the placement rule
+# over The Double Agent's regions, all targets; all 26 defeated meet the
+# objective. The wiki's 200 falls in waves, the Firedrake's coming in the
+# last, Bluethunder Kaqool Ja (left out with his Blackscale Key, the caged
+# Lumaayu and her hundred more) are left out. The wiki gives no points:
+# 1,000, as the other rank-7 missions Azure Experiments and Lost and
+# Found. The start is chosen by the unscripted missions' rule (Preemptive
+# Strike's entrance), the rune there (the wiki: where the character
+# enters), its line naming no square; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1622,3 +1638,32 @@ mob	28	0103f086	Qiqirn Eggler	-	-	-	77	78	1735	target
 mob	28	0103f087	Qiqirn Eggler	-	-	-	77	78	1735	target
 mob	28	0103f088	Qiqirn Eggler	-	-	-	77	78	1735	target
 mob	28	0103f089	Qiqirn Eggler	-	-	-	77	78	1735	target
+mission	17	1	Blitzkrieg	66	70	7	30	-60.350	-5.000	27.670	46	1000	26	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+place	17	130	170	400	400
+place	17	-500	80	-340	370
+mob	17	0104208a	Molted Puk	-	-	-	75	75	1744	target
+mob	17	0104208b	Molted Puk	-	-	-	75	75	1744	target
+mob	17	0104208c	Molted Puk	-	-	-	75	75	1744	target
+mob	17	0104208d	Molted Puk	-	-	-	75	75	1744	target
+mob	17	0104208e	Molted Puk	-	-	-	75	75	1744	target
+mob	17	0104208f	Molted Lindwurm	-	-	-	75	75	317	target
+mob	17	01042090	Molted Lindwurm	-	-	-	75	75	317	target
+mob	17	01042091	Molted Lindwurm	-	-	-	75	75	317	target
+mob	17	01042092	Molted Lindwurm	-	-	-	75	75	317	target
+mob	17	01042093	Molted Lindwurm	-	-	-	75	75	317	target
+mob	17	01042094	Molted Bugard	-	-	-	75	75	1351	target
+mob	17	01042095	Molted Bugard	-	-	-	75	75	1351	target
+mob	17	01042096	Molted Bugard	-	-	-	75	75	1351	target
+mob	17	01042097	Molted Bugard	-	-	-	75	75	1351	target
+mob	17	01042098	Molted Bugard	-	-	-	75	75	1351	target
+mob	17	01042099	Molted Ziz	-	-	-	75	75	289	target
+mob	17	0104209a	Molted Ziz	-	-	-	75	75	289	target
+mob	17	0104209b	Molted Ziz	-	-	-	75	75	289	target
+mob	17	0104209c	Molted Ziz	-	-	-	75	75	289	target
+mob	17	0104209d	Molted Ziz	-	-	-	75	75	289	target
+mob	17	0104209e	Molted Mamool Ja	-	-	-	75	75	1619	target
+mob	17	0104209f	Molted Mamool Ja	-	-	-	75	75	1619	target
+mob	17	010420a0	Molted Mamool Ja	-	-	-	75	75	1619	target
+mob	17	010420a1	Molted Mamool Ja	-	-	-	75	75	1619	target
+mob	17	010420a2	Molted Mamool Ja	-	-	-	75	75	1619	target
+mob	17	010420a4	Festive Firedrake	-	-	-	75	75	398	boss

@@ -2538,6 +2538,21 @@ fn egg_conservation_is_played() {
     play_mission(28);
 }
 
+/// Blitzkrieg (the Training Grounds, rank 7): the 25 Molted monsters and
+/// the Festive Firedrake, placed by the table's rule, all targets.
+#[test]
+fn blitzkrieg_is_played() {
+    let m = asl::mission(17).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (7, 70, 30, 1000, 26)
+    );
+    assert!(m.mobs.iter().all(|o| o.role.counts()));
+    assert_eq!(m.mobs.last().unwrap().role, asl::Role::Boss);
+    play_mission(17);
+}
+
 /// Deserter (Ilrusi Atoll, rank 8): the eleven Lamiae and Merrows at
 /// LandSandBoat's rows, all targets; the ten Draugars are guards.
 #[test]
