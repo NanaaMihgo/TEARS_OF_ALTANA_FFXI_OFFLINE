@@ -639,6 +639,70 @@ fn preemptive_strike_fails_in_time() {
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
+/// Promotion: Captain (BG-Wiki; LandSandBoat has no script): a First
+/// Lieutenant who has completed every Assault mission and the story's
+/// mission 48 is promoted by Abquhbah's scene (Whitegate's second table,
+/// 5086); the promotion count is not asked. It gives the Captain Wildcat
+/// Badge and takes the First Lieutenant's.
+#[test]
+fn the_captain_promotion_takes_every_mission_and_the_story() {
+    use crate::quest_log as ql;
+    let chain = ql::chain(6, 99).unwrap();
+    assert!(chain.promotion);
+    assert_eq!(chain.key_item, Some(asl::CAPTAIN_BADGE));
+    assert_eq!(chain.steps.len(), 1);
+    let step = &chain.steps[0];
+    assert_eq!((step.event, step.table), (Some(5086), Some(1000)));
+    let (actor, at) = target(step);
+    let mut w = whitegate(75);
+    sentries(&mut w);
+    let badge = asl::BADGES[asl::BADGES.len() - 2];
+    w.state.as_mut().quest_log.give_key(badge);
+    earn_promotion(&mut w);
+    let mut h = host(step.zone, at, 75);
+    let st = h.state.as_mut();
+    st.quest_log = w.state.quest_log;
+    st.assault = w.state.assault;
+    st.key_items = w.state.key_items;
+    st.aht = w.state.aht;
+    assert_eq!(asl::rank(&st.key_items, &st.quest_log), 10);
+    // A First Lieutenant with the count, but not every mission: nothing.
+    assert!(!quest_log_actions::talk(h.state.as_mut(), actor));
+    // Every mission completed, the story short of mission 48: nothing.
+    let mut r = h.state.assault;
+    for m in &asl::tables().missions {
+        r.take(m.id);
+        r.enter();
+        r.finish(m.area, 0);
+        assert!(r.settle());
+    }
+    h.state.as_mut().assault = r;
+    assert!(!quest_log_actions::talk(h.state.as_mut(), actor));
+    assert_eq!(h.state.quest_log.status(6, 99), ql::Status::Available);
+    // The story finished (its record read as a save holds it): Abquhbah's
+    // scene promotes.
+    let mut bytes = h.state.aht.encode().unwrap();
+    bytes[8] = crate::mission_line::AHT_URHGAN.len() as u8;
+    let aht = crate::mission_line::AhtUrhganProgress::decode(&bytes).unwrap();
+    assert!(aht.finished());
+    h.state.as_mut().aht = aht;
+    assert!(quest_log_actions::talk(h.state.as_mut(), actor));
+    assert_eq!(
+        h.state.resident_talk.unwrap().show,
+        crate::lsb_talk::Show::TableEvent {
+            table: 1000,
+            event: 5086,
+            params: step.params
+        }
+    );
+    let st = &h.state;
+    assert_eq!(st.quest_log.status(6, 99), ql::Status::Completed);
+    assert_eq!(asl::rank(&st.key_items, &st.quest_log), asl::RANKS);
+    assert!(st.quest_log.has_key(asl::CAPTAIN_BADGE));
+    assert!(!st.quest_log.has_key(badge));
+    assert!(lines(&h).contains(&asl::Event::Promoted(asl::RANKS)));
+}
+
 /// Every one of the 50 missions is described and offered (the commanders'
 /// refusal of a mission not carried is left for a `held` row).
 #[test]

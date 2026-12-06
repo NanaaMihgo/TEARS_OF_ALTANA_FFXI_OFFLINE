@@ -2146,7 +2146,7 @@ mod tests {
             let c = chains().iter().find(|c| c.name == name);
             assert!(c.is_some_and(|c| c.log == 8), "{name}");
         }
-        assert_eq!(chains().iter().filter(|c| c.promotion).count(), 8);
+        assert_eq!(chains().iter().filter(|c| c.promotion).count(), 9);
         // Donate to Recycling: Romeo's talk, then five Onion Daggers to him.
         assert!(chain(4, 16).unwrap().minimal());
         // Making the Grade: three steps at two residents.

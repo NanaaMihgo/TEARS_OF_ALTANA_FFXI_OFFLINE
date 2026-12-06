@@ -686,7 +686,8 @@ mod town_vendor_owned_tests {
                 checked += 1;
             }
         }
-        assert_eq!(checked, 41);
+        // Superior Private to First Lieutenant's 41, and Captain's one.
+        assert_eq!(checked, 42);
     }
 
     /// The quests that exist only in the client (`quest-chains.tsv`'s

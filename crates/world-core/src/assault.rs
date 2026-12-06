@@ -1992,7 +1992,22 @@ pub fn badge_before(badge: u16) -> Option<u16> {
 /// below the badge's, and the count [`PROMOTION`] or more (each
 /// `Promotion_*.lua`'s `AssaultPromotion >= 25` and earlier promotion).
 pub fn promotion_open(rank: u8, count: u16, badge: u16) -> bool {
-    badge_rank(badge).is_some_and(|r| rank + 1 == r) && count >= PROMOTION
+    badge != CAPTAIN_BADGE && badge_rank(badge).is_some_and(|r| rank + 1 == r) && count >= PROMOTION
+}
+
+/// The Captain Wildcat Badge, the last of [`BADGES`].
+pub const CAPTAIN_BADGE: u16 = 909;
+
+/// Whether the Captain promotion (Promotion: Captain, BG-Wiki) may begin:
+/// a First Lieutenant who has completed every Assault mission and the
+/// Treasures of Aht Urhgan missions through mission 48 (`toau_done`); it
+/// asks no promotion count.
+pub fn captain_open(rank: u8, record: Record, toau_done: bool) -> bool {
+    let missions = &tables().missions;
+    rank + 1 == RANKS
+        && toau_done
+        && missions.len() == 50
+        && missions.iter().all(|m| record.completed(m.id))
 }
 
 /// The ranks' names, by rank (0: none).
@@ -3457,6 +3472,20 @@ mod tests {
         assert_eq!(badge_rank(784), Some(3));
         assert!(promotion_open(2, 25, 784) && !promotion_open(2, 24, 784));
         assert!(!promotion_open(3, 30, 784) && !promotion_open(1, 30, 784));
+        // Captain asks no count: every mission completed and the story.
+        assert!(!promotion_open(10, 30, CAPTAIN_BADGE));
+        assert_eq!(BADGES.last(), Some(&CAPTAIN_BADGE));
+        let mut r = Record::default();
+        for m in &tables().missions {
+            assert!(!captain_open(10, r, true));
+            r.take(m.id);
+            r.enter();
+            r.finish(m.area, 0);
+            assert!(r.settle());
+        }
+        assert!(captain_open(10, r, true));
+        assert!(!captain_open(10, r, false) && !captain_open(9, r, true));
+        assert!(!captain_open(11, r, true));
         assert_eq!(badge_before(784), Some(783));
         assert_eq!(badge_before(783), None);
         assert_eq!(badge_before(780), None);

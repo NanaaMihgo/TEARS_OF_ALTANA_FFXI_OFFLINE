@@ -1679,9 +1679,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     gold) with one gold piece changed; a test adds up the route
     (`coin_exchange`'s `the_carried_quests_pay_the_coins_the_promotions_take`).
     Imperial Standing, and Ugrihd's coins bought with it, are not modelled.
-    Captain is not carried: LandSandBoat has no script, and BG-Wiki asks
-    for all 50 missions (all are now carried, but completing them does
-    not yet promote).
+  - **Captain.** Promotion: Captain (quest 6:99; LandSandBoat has no
+    script; BG-Wiki's facts): a First Lieutenant who has completed all 50
+    missions and Treasures of Aht Urhgan mission 48 (Eternal Mercenary)
+    is promoted by Abquhbah, without a promotion count. His owned scene
+    (Whitegate's second table, 5086, the massage) plays and gives the
+    Captain Wildcat Badge (rank 11) and the title Captain, and takes the
+    First Lieutenant's badge. ENGINE-AUTHORED: the one event is the
+    quest, whatever is answered (the wiki's 30 kneads are not counted);
+    Aht Urhgan fame is not checked; Captain's free Runic Portal and
+    Alzadaal passes and the fourth I.D. tag reserve are not carried.
+    Authority test from First Lieutenant to Captain. Not yet played in
+    the viewer.
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of

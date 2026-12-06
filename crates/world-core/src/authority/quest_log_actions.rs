@@ -457,12 +457,18 @@ fn myth_short(state: &State, myth: ql::Myth) -> Option<u16> {
 }
 
 /// Whether `chain`, an Assault promotion test, may begin: the rank below
-/// its badge (`crate::assault::promotion_open`).
+/// its badge (`crate::assault::promotion_open`); Captain's, every mission
+/// and the story's mission 48 instead of the count
+/// (`crate::assault::captain_open`).
 fn promotion_open(state: &State, chain: &ql::Chain) -> bool {
     let rank = crate::assault::rank(&state.key_items, &state.quest_log);
-    chain
-        .key_item
-        .is_some_and(|badge| crate::assault::promotion_open(rank, state.assault.promotion(), badge))
+    chain.key_item.is_some_and(|badge| {
+        if badge == crate::assault::CAPTAIN_BADGE {
+            crate::assault::captain_open(rank, state.assault, state.aht.finished())
+        } else {
+            crate::assault::promotion_open(rank, state.assault.promotion(), badge)
+        }
+    })
 }
 
 /// A completed Assault promotion test (its badge already given): the badge
@@ -1746,7 +1752,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 436);
+        assert_eq!(ql::chains().len(), 437);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

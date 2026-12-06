@@ -4304,6 +4304,18 @@ step	245	Vola	213	1012x1 1013x1 1014x1	any
 # (Sergeant's 5056 at region 10; Nashmau's 303 at its region 1). Totoroon is an
 # undrawn point (Nashmau's residents are not placed). Lance Corporal's coin
 # reward (by the mixture's quality) is not paid.
+# Promotion: Captain (6:99; LandSandBoat's quests.lua names it,
+# PROMOTION_CAPTAIN, and title.lua its title, CAPTAIN 520, but has no script):
+# BG-Wiki's facts (https://www.bg-wiki.com/ffxi/Promotion:_Captain and
+# https://www.bg-wiki.com/ffxi/Assault, read 2026-12-06): a First Lieutenant
+# who has completed all 50 Assault missions and Treasures of Aht Urhgan
+# mission 48 (Eternal Mercenary), asked no promotion count, is promoted by
+# Abquhbah; the Captain Wildcat Badge and the title. The scene is the owned
+# client's Whitegate second-table event 5086 at Abquhbah (his massage, its
+# <Knead> choices). ENGINE-AUTHORED: the one event is the quest (the wiki's
+# 30 kneads are not counted); the fame asked (Aht Urhgan fame 1) is not
+# checked; the Runic Portal and Alzadaal passes and the fourth I.D. tag
+# reserve are not carried.
 quest	6	91	Promotion Superior Private	0	-	-	0	-	0	-	-	784
 promotion
 step	50	Naja_Salaheem	5020	-	any
@@ -4376,6 +4388,10 @@ table	1000
 step	50	Abquhbah	5084	-	any
 table	1000
 step	50	Abquhbah	5085	-	any
+table	1000
+quest	6	99	Promotion Captain	0	-	-	0	-	0	520	-	909
+promotion
+step	50	Abquhbah	5086	-	any
 table	1000
 # Quests that exist only in the client (BG-WIKI facts, the owned client's
 # events; see the BG-WIKI header above). ENGINE-AUTHORED, besides the rules of
