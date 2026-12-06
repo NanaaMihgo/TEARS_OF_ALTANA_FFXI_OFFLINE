@@ -784,6 +784,8 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Lever, true) => asl::text::LEVER_DONE,
         (asl::FindKind::Wreck, false) => asl::text::WRECK,
         (asl::FindKind::Wreck, true) => asl::text::WRECK_DONE,
+        (asl::FindKind::Diver, false) => asl::text::DIVER,
+        (asl::FindKind::Diver, true) => asl::text::DIVER_DONE,
     }
 }
 

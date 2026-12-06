@@ -119,7 +119,8 @@
 #     levels and look; their places are 0,0,0), sql/mob_spawn_points.sql,
 #     sql/mob_groups.sql, sql/mob_pools.sql and sql/npc_list.sql
 #     (Demolition Duty's eight Imps: levels and look; its five Wreckage;
-#     their places are 0,0,0),
+#     their places are 0,0,0), sql/npc_list.sql (Searat Salvation's five
+#     Qiqirn Divers, at 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -182,7 +183,8 @@
 #   https://www.bg-wiki.com/ffxi/Egg_Conservation (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Blitzkrieg (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Operation:_Black_Pearl (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Demolition_Duty (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Demolition_Duty (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Searat_Salvation (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -263,7 +265,9 @@
 # Lieutenant, 9, level 70, 30 minutes: Jorporbor the Hellraker
 # defeated; Demolition Duty's Lance Corporal, 4, level 50 (the wiki's
 # recommended level), 30 minutes, 1,000 points: the five wrecks
-# demolished, the Imps hostile).
+# demolished, the Imps hostile; Searat Salvation's Corporal, 5, level
+# 60 (the wiki's recommended level), 15 minutes, 1,166 points (the
+# wiki's for all five divers): the Qiqirn Divers led to their chief).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -583,6 +587,16 @@
 # by the unscripted missions' rule (Golden Salvage's entrance), the rune
 # there, its line naming no square; the wrecks' lines are the engine's;
 # no lockbox loot.
+# Searat Salvation (a find mission, `diver` finds, progress 5): its five
+# Qiqirn Divers (LandSandBoat's NPC rows, at 0,0,0) stand by the
+# placement rule over Golden Salvage's quarter (as Demolition Duty);
+# examining one sends it back to its chief, and all five meet the
+# objective. The wiki's leading each diver on foot to the Qiqirn Chief
+# Diver (J-6), the Giant Orobons that chase them (LandSandBoat's seven
+# NPC rows), the rune after the first diver and the points for fewer
+# divers are left out. The start is chosen by the unscripted missions'
+# rule (Golden Salvage's entrance), the rune there, its line naming no
+# square; the divers' lines are the engine's; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -649,7 +663,8 @@
 #        or kind puppet (an automaton woken, its lines), as captive, but
 #        the mission's progress may ask fewer than all of them; or kind
 #        lever (a switch that opens a way out, its lines), as captive; or
-#        kind wreck (a wreck brought down, its lines), as captive
+#        kind wreck (a wreck brought down, its lines), as captive; or
+#        kind diver (a diver sent back to its chief, its lines), as captive
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1740,3 +1755,10 @@ find	44	01037033	Wreckage	-	-	-	wreck
 find	44	01037034	Wreckage	-	-	-	wreck
 find	44	01037035	Wreckage	-	-	-	wreck
 find	44	01037036	Wreckage	-	-	-	wreck
+mission	45	4	Searat Salvation	55	60	5	15	386.000	-12.000	17.000	46	1166	5	0103709f	386.000	-12.000	17.000	54	26.000	-7.000	606.000	222	-	-
+place	45	280	-130	600	150
+find	45	01037045	Qiqirn Diver	-	-	-	diver
+find	45	01037046	Qiqirn Diver	-	-	-	diver
+find	45	01037047	Qiqirn Diver	-	-	-	diver
+find	45	01037048	Qiqirn Diver	-	-	-	diver
+find	45	01037049	Qiqirn Diver	-	-	-	diver

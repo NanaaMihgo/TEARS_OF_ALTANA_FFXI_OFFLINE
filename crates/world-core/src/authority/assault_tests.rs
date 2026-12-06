@@ -2654,6 +2654,31 @@ fn demolition_duty_fails_in_time() {
     finds_fail_in_time(44);
 }
 
+/// Searat Salvation (Ilrusi Atoll, rank 5): five Qiqirn Divers, placed by
+/// the table's rule, each sent back to its chief once.
+#[test]
+fn searat_salvation_is_played() {
+    let m = asl::mission(45).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (5, 60, 15, 1166, 5)
+    );
+    assert!(m.mobs.is_empty());
+    play_finds(
+        45,
+        asl::FindKind::Diver,
+        asl::text::DIVER,
+        asl::text::DIVER_DONE,
+    );
+}
+
+/// Searat Salvation failed by its time limit with one diver left.
+#[test]
+fn searat_salvation_fails_in_time() {
+    finds_fail_in_time(45);
+}
+
 /// Evade and Escape (Lebros Cavern, rank 4): three switches, placed by the
 /// table's rule, each pressed once; the three Dahaks are guards.
 #[test]

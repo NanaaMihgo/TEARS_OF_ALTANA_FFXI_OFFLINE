@@ -1691,9 +1691,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-nine are
+    the one drawn for the run is accused. Forty are
     carried: eight of Leujaoam's (at Leujaoam Sanctum), eight of Lebros
-    Cavern's, seven of the Mamool Ja Training Grounds', six of Ilrusi
+    Cavern's, seven of the Mamool Ja Training Grounds', seven of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
@@ -2266,6 +2266,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     missions' rule (Excavation Duty's entrance), the rune there, its line
     naming no square; no lockbox loot. Reach and start-rule tests on the
     owned collision; authority test played through. Not yet played in the
+    viewer.
+  - **Searat Salvation** (Ilrusi Atoll, rank 5, level 60, 15 minutes,
+    1,166 points; BG-Wiki's facts, LandSandBoat's rows for the five
+    Qiqirn Divers): Bhoy Yhupplo gives the orders, Meyaada the armband,
+    the Ilrusi seal leads in. The divers stand by the placement rule over
+    Golden Salvage's quarter; each examined is sent back to its chief,
+    and the fifth meets the objective. ENGINE-AUTHORED: leading each
+    diver on foot to the Qiqirn Chief Diver, the Giant Orobons that chase
+    them, the rune after the first diver and the points for fewer are
+    left out; the start by the unscripted missions' rule (Golden Salvage's
+    entrance), the rune there; the divers' lines; no lockbox loot. Reach
+    and start-rule tests on the owned collision; authority tests to
+    success and to failure by the time limit. Not yet played in the
     viewer.
   - **Demolition Duty** (Ilrusi Atoll, rank 4, level 50, 30 minutes,
     1,000 points; BG-Wiki's facts, LandSandBoat's rows for the five

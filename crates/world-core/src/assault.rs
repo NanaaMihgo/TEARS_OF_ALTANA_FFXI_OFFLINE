@@ -208,6 +208,10 @@ pub mod text {
     pub const WRECK: &str = "The hulk of a wrecked ship, fouling the channel.";
     pub const WRECK_DOWN: &str = "You set a charge to the {n}. Its timbers give way with a groan.";
     pub const WRECK_DONE: &str = "Nothing of this wreck is left to bring down.";
+    /// ENGINE: a diver mission's divers (Searat Salvation).
+    pub const DIVER: &str = "A Qiqirn diver, watching for a way back to its chief.";
+    pub const DIVER_LED: &str = "You beckon the {n}. It scurries off toward its chief.";
+    pub const DIVER_DONE: &str = "This diver is already on its way to its chief.";
     /// ENGINE: a mine mission's mines (Defuse the Threat).
     pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
     pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
@@ -390,6 +394,9 @@ pub enum FindKind {
     Lever,
     /// A wreck to bring down (Demolition Duty's five), its lines.
     Wreck,
+    /// A diver to lead back to its chief (Searat Salvation's five), its
+    /// lines.
+    Diver,
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1359,6 +1366,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "puppet" => FindKind::Puppet,
                     "lever" => FindKind::Lever,
                     "wreck" => FindKind::Wreck,
+                    "diver" => FindKind::Diver,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -2244,6 +2252,7 @@ impl Event {
                 Some(FindKind::Puppet) => text::PUPPET_WOKEN.replace("{n}", name_of(id)),
                 Some(FindKind::Lever) => text::LEVER_SET.replace("{n}", name_of(id)),
                 Some(FindKind::Wreck) => text::WRECK_DOWN.replace("{n}", name_of(id)),
+                Some(FindKind::Diver) => text::DIVER_LED.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -3044,7 +3053,7 @@ mod tests {
         // Agent, then the engine-placed Periqia missions, then Azure
         // Experiments and Evade and Escape, then Deserter, then Egg
         // Conservation, then Blitzkrieg, then Operation: Black Pearl, then
-        // Demolition Duty.
+        // Demolition Duty, then Searat Salvation.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3053,7 +3062,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44, 45
             ]
         );
         let m = mission(1).unwrap();
@@ -3078,6 +3087,7 @@ mod tests {
         assert_eq!(shape(17), (7, 70, 1000, 26, 26, 0));
         assert_eq!(shape(29), (9, 70, 1200, 1, 20, 19));
         assert_eq!(shape(44), (4, 50, 1000, 5, 8, 8));
+        assert_eq!(shape(45), (5, 60, 1166, 5, 0, 0));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3161,7 +3171,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 78);
+        assert_eq!(arrivals().count(), 80);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
