@@ -222,6 +222,24 @@ pub(super) fn tick(state: &mut State, m: &'static asl::Mission, zone: u16) {
         }
     }
 
+    // The lead ally brought to the mission's goal meets the objective.
+    if let Some(goal) = m.goal {
+        let goal = Vec3::new(goal[0], -goal[1], goal[2]);
+        let there = state
+            .escort
+            .allies
+            .iter()
+            .any(|a| a.vital && a.position.distance(goal) <= asl::GOAL_REACH);
+        if there {
+            if let Some(mut r) = state.assault_run {
+                if r.meet() {
+                    state.assault_run = Some(r);
+                    log(state, Event::Unlocked(m.id));
+                }
+            }
+        }
+    }
+
     // The monsters not fighting the character go for the nearest escort
     // or ally within reach of their aggro, and hit it.
     let prey = state.escort.prey();

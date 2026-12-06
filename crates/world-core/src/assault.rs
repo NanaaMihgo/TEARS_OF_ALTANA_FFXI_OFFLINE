@@ -664,6 +664,9 @@ pub struct Ally {
     pub lead: bool,
 }
 
+/// ENGINE: how near the lead ally must come to a mission's goal.
+pub const GOAL_REACH: f32 = 8.;
+
 impl Ally {
     /// Its spot, engine frame (before grounding).
     pub fn spot(&self) -> Vec3 {
@@ -739,6 +742,10 @@ pub struct Mission {
     pub vein_item: u16,
     /// The escort whose arrival meets the objective, if any.
     pub escort: Option<Escort>,
+    /// ENGINE-AUTHORED: the place (server frame: y is down) the lead ally
+    /// is taken to; its coming within [`GOAL_REACH`] meets the objective
+    /// (Escort Professor Chanoix).
+    pub goal: Option<[f32; 3]>,
     /// The NPC allies fighting beside the character.
     pub allies: Vec<Ally>,
     /// Its monsters' pets and their masters' calls.
@@ -1100,6 +1107,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     veins: Vec::new(),
                     vein_item: 0,
                     escort: None,
+                    goal: None,
                     allies: Vec::new(),
                     pets: Vec::new(),
                     fights: Vec::new(),
@@ -1260,6 +1268,18 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     return Err(format!("assault say twice: {line}"));
                 }
                 e.says.push((cue, n(message)?));
+            }
+            ["goal", m, x, y, z] => {
+                let m = small(m)?;
+                let mission = t
+                    .missions
+                    .iter_mut()
+                    .find(|o| o.id == m)
+                    .ok_or_else(|| format!("assault goal outside its mission: {line}"))?;
+                if mission.goal.is_some() {
+                    return Err(format!("assault goal twice: {line}"));
+                }
+                mission.goal = Some([float(x)?, float(y)?, float(z)?]);
             }
             ["ally", m, id, name, x, y, z, level, role] => {
                 let m = small(m)?;
@@ -1623,9 +1643,16 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
             || usize::from(m.progress) > targets + m.finds.len()
+            || (m.goal.is_some()
+                && (targets != 0
+                    || m.helper.is_some()
+                    || m.escort.is_some()
+                    || m.race.is_some()
+                    || m.allies.iter().filter(|a| a.lead).count() != 1))
             || (m.progress == 0)
                 != (m.helper.is_some()
                     || m.escort.is_some()
+                    || m.goal.is_some()
                     || mimics > 0
                     || !m.hatches.is_empty()
                     || m.race.is_some())
@@ -3119,7 +3146,8 @@ mod tests {
         // Experiments and Evade and Escape, then Deserter, then Egg
         // Conservation, then Blitzkrieg, then Operation: Black Pearl, then
         // Demolition Duty, then Searat Salvation, then the find missions
-        // Counting Sheep to Desperately Seeking Cephalopods.
+        // Counting Sheep to Desperately Seeking Cephalopods, then Escort
+        // Professor Chanoix.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3129,7 +3157,7 @@ mod tests {
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
                 50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44, 45, 5, 14, 16,
-                22, 26, 46, 47, 49
+                22, 26, 46, 47, 49, 3
             ]
         );
         let m = mission(1).unwrap();
@@ -3163,6 +3191,8 @@ mod tests {
         assert_eq!(shape(46), (6, 70, 1166, 1, 8, 8));
         assert_eq!(shape(47), (7, 60, 1000, 1, 0, 0));
         assert_eq!(shape(49), (9, 70, 1650, 1, 31, 30));
+        assert_eq!(shape(3), (3, 60, 1100, 0, 16, 16));
+        assert!(mission(3).unwrap().goal.is_some());
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3246,7 +3276,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 96);
+        assert_eq!(arrivals().count(), 98);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3304,7 +3334,8 @@ mod tests {
                 // Ja, Lebros Supplies' six Crimson Erucas, Apkallu
                 // Breeding's seven Vulcanian Bombs, Apkallu Seizure's eight
                 // Kelp Pugils and Desperately Seeking Cephalopods' Orobon
-                // and 30 Qiqirn Pecheurs.
+                // and 30 Qiqirn Pecheurs; Escort Professor Chanoix's nine
+                // Frozen Bones and seven Gelid Bhoots.
                 + 4
                 + 5
                 + 6
@@ -3328,6 +3359,7 @@ mod tests {
                 + 7
                 + 8
                 + 31
+                + 16
         );
         assert_eq!(
             spawns()

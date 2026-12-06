@@ -121,6 +121,9 @@
 #     (Demolition Duty's eight Imps: levels and look; its five Wreckage;
 #     their places are 0,0,0), sql/npc_list.sql (Searat Salvation's five
 #     Qiqirn Divers, at 0,0,0),
+#   sql/mob_spawn_points.sql (Escort Professor Chanoix's Clavauert B
+#     Chanoix, Frozen Bones and Gelid Bhoots, at 0,0,0; their levels and
+#     look through sql/mob_groups.sql and sql/mob_pools.sql),
 #   sql/npc_list.sql (Counting Sheep's five Karakul, at 0,0,0; Breaking
 #     Morale's Supplies Crates and Quhaaja: places; Imperial Treasure
 #     Retrieval's nine Coffers: places; Lebros Supplies' twelve Imperial
@@ -205,7 +208,8 @@
 #   https://www.bg-wiki.com/ffxi/Apkallu_Seizure,
 #   https://www.bg-wiki.com/ffxi/Lost_and_Found,
 #   https://www.bg-wiki.com/ffxi/Desperately_Seeking_Cephalopods (each read
-#   2026-12-05)
+#   2026-12-05), https://www.bg-wiki.com/ffxi/Escort_Professor_Chanoix
+#   (read 2026-12-06)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -300,7 +304,9 @@
 # points, a Fairy Apkallu herded; Lost and Found's Sergeant Major, 7,
 # level 60, 30 minutes, 1,000 points, the ring found; Desperately Seeking
 # Cephalopods' Second Lieutenant, 9, level 70, 30 minutes, 1,650 points,
-# the Orobon caught).
+# the Orobon caught; Escort Professor Chanoix's Superior Private, 3,
+# level 60, 30 minutes, 1,100 points, the professor brought to the
+# frozen marid's site).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -688,6 +694,17 @@
 # other fished monsters, the four fishermen's directions and handing the
 # ahtapot to the commander are left out. The start is chosen by the
 # unscripted missions' rule, the rune there.
+# Escort Professor Chanoix: the professor is the lead ally (his fall fails
+# the mission), standing beside the start (LandSandBoat leaves him at
+# 0,0,0) at level 60, and follows the character as Red versus Blue's
+# allies do; brought within 8 m of the goal he meets the objective. The
+# goal is the engine's: the wiki gives the site's rooms (J-5 or G-9) on a
+# map the engine does not read, so it is Supplies Recovery's start room
+# (LandSandBoat's Kuihlud place). His setting off when passed, his
+# pauses, the Gelid Bhoots' Blizzaga III and his own HP at the level cap
+# are left out; the nine Frozen Bones and seven Gelid Bhoots (guards)
+# stand by the placement rule over the start's quarter and the Imps'. It
+# starts and ends as the other Leujaoam missions; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -783,6 +800,9 @@
 #   ally  mission  owned  name  x  y  z  level  role
 #        an NPC ally that follows the character and strikes its enemy;
 #        role: lead (its fall fails the mission; one per mission) or soldier
+#   goal  mission  x  y  z    ENGINE-AUTHORED: where the lead ally is taken;
+#        its coming within 8 m meets the objective (the mission's
+#        progress is 0; no target counts)
 #   loot  mission  group  item  weight     (item 0: nothing)
 #   shop  area  slot  item  price
 #   entrance  zone  mission  x  y  z  rot   a start a source names (mission
@@ -2010,3 +2030,24 @@ mob	49	01037097	Qiqirn Pecheur	63.057	-5.008	217.542	76	77	1735	guard
 mob	49	01037098	Qiqirn Pecheur	67.317	-4.616	209.830	76	77	1735	guard
 mob	49	01037099	Qiqirn Pecheur	51.743	-6.742	255.294	76	77	1735	guard
 mob	49	0103709a	Qiqirn Pecheur	57.609	-5.689	255.759	76	77	1735	guard
+mission	3	0	Escort Professor Chanoix	69	60	3	30	280.000	-7.500	35.000	195	1100	0	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+goal	3	178.530	-3.320	143.345
+ally	3	01045022	Clavauert B Chanoix	283.000	-7.500	38.000	60	lead
+place	3	180	0	400	220
+place	3	-80	0	180	150
+mob	3	01045023	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045024	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045025	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045026	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045027	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045028	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	01045029	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	0104502a	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	0104502b	Frozen Bones	-	-	-	73	75	564	guard
+mob	3	0104502c	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	0104502d	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	0104502e	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	0104502f	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	01045030	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	01045031	Gelid Bhoot	-	-	-	76	77	369	guard
+mob	3	01045032	Gelid Bhoot	-	-	-	76	77	369	guard

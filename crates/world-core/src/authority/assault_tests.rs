@@ -162,11 +162,11 @@ fn rytaal_issues_the_tag_and_yahsra_the_orders() {
     // Yahsra: rank 1, the tag held, no points, no mission.
     assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
     assert_eq!(shown(&h), Some((273, [1, 1, 0, 0, 0, 0, 0, 0])));
-    // Escort Professor Chanoix (3) is not carried: the tag is kept.
+    // Escort Professor Chanoix (3) asks rank 3: the tag is kept.
     assert!(answer(&mut h, 273, 1 | 3 << 4));
     assert!(h.state.quest_log.has_key(asl::ID_TAG));
     assert_eq!(h.state.assault.mission(), 0);
-    assert_eq!(lines(&h).last(), Some(&asl::Event::NotCarried));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Rank));
     // A mission of another area is refused outright.
     assert!(assault_actions::talk(h.state.as_mut(), YAHSRA));
     assert!(answer(&mut h, 273, 1 | 11 << 4));
@@ -644,7 +644,7 @@ fn preemptive_strike_fails_in_time() {
 /// left for a `held` row).
 #[test]
 fn every_mission_is_carried() {
-    const NOT_YET: [u8; 2] = [3, 19];
+    const NOT_YET: [u8; 1] = [19];
     for id in NOT_YET {
         assert!(asl::mission(id).is_none(), "mission {id}");
     }
@@ -2789,6 +2789,52 @@ fn desperately_seeking_cephalopods_is_played() {
     assert_eq!(m.mobs[0].name, "Orobon");
     assert_eq!(m.mobs[0].role, asl::Role::Boss);
     play_mission(49);
+}
+
+/// Escort Professor Chanoix (Leujaoam Sanctum, rank 3): the professor
+/// stands beside the start as the lead ally; walking him to the goal meets
+/// the objective, and the rune pays.
+#[test]
+fn escort_professor_chanoix_is_played() {
+    let m = asl::mission(3).unwrap();
+    assert_eq!(m.progress, 0);
+    assert!(m.mobs.iter().all(|o| o.role == asl::Role::Guard));
+    let goal = m.goal.unwrap();
+    let goal = Vec3::new(goal[0], -goal[1], goal[2]);
+    let mut h = inside_banded(3);
+    let lead = m.allies.iter().find(|a| a.lead).unwrap();
+    assert_eq!(lead.name, "Clavauert B Chanoix");
+    assert!(h.state.npcs.iter().any(|n| n.id == lead.id));
+    for _ in 0..60 {
+        step_at(&mut h, m.start.position);
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    // The professor brought within reach of the goal.
+    let f = h
+        .state
+        .escort
+        .allies
+        .iter_mut()
+        .find(|a| a.id == lead.id)
+        .unwrap();
+    f.position = goal;
+    step_at(&mut h, goal);
+    assert!(h.state.assault_run.unwrap().done);
+    assert!(lines(&h).contains(&asl::Event::Unlocked(3)));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.complete());
+}
+
+/// The professor's fall fails Escort Professor Chanoix.
+#[test]
+fn escort_professor_chanoix_fails_when_the_professor_falls() {
+    let m = asl::mission(3).unwrap();
+    let mut h = inside_banded(3);
+    let lead = m.allies.iter().find(|a| a.lead).unwrap();
+    escort_actions::hit(h.state.as_mut(), m, lead.id, u16::MAX);
+    assert!(h.state.assault_run.unwrap().failed);
+    assert!(lines(&h).contains(&asl::Event::AllyFell(lead.id)));
 }
 
 /// Searat Salvation (Ilrusi Atoll, rank 5): five Qiqirn Divers, placed by

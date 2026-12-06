@@ -2225,7 +2225,8 @@ mod town_vendor_owned_tests {
         // Searat Salvation's five Qiqirn Divers (placed by the rule); the
         // find missions Counting Sheep to Desperately Seeking Cephalopods:
         // 70 monsters (Lebros Supplies' Erucas and the Qiqirn Pecheurs at
-        // LandSandBoat's rows, the rest placed) and 67 finds.
+        // LandSandBoat's rows, the rest placed) and 67 finds; Escort
+        // Professor Chanoix's 16 (placed) and the professor.
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2259,10 +2260,11 @@ mod town_vendor_owned_tests {
                     + 26
                     + 20
                     + 8
-                    + 70,
+                    + 70
+                    + 16,
                 3 + 3 + 3 + 3 + 3,
                 10,
-                1 + 9 + 2,
+                1 + 9 + 2 + 1,
                 3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3 + 5 + 5 + 67
             )
         );
@@ -2722,6 +2724,7 @@ mod town_vendor_owned_tests {
             let objects = objects.chain(m.escort.iter().map(|e| (e.name, e.id, e.at)));
             let objects = objects.chain(m.allies.iter().map(|a| (a.name, a.id, a.at)));
             let objects = objects.chain(m.posts.iter().map(|p| ("post", p.mob, p.at)));
+            let objects = objects.chain(m.goal.iter().map(|g| ("goal", 0, *g)));
             for (name, id, at) in objects {
                 need.push((m.id, format!("{name} {id:#010x}"), engine(at)));
             }
@@ -2814,7 +2817,7 @@ mod town_vendor_owned_tests {
     }
 
     /// Each instance area's carried missions, in table order.
-    const LEUJAOAM_CARRIED: [u8; 9] = [1, 4, 8, 10, 2, 9, 6, 7, 5];
+    const LEUJAOAM_CARRIED: [u8; 10] = [1, 4, 8, 10, 2, 9, 6, 7, 5, 3];
     const TRAINING_GROUNDS_CARRIED: [u8; 9] = [12, 13, 18, 20, 11, 15, 17, 14, 16];
     const LEBROS_CARRIED: [u8; 10] = [21, 23, 27, 30, 25, 24, 28, 29, 22, 26];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];

@@ -1693,11 +1693,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     drawn for the run is searched, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Forty-eight are
-    carried: nine of Leujaoam's (at Leujaoam Sanctum), all ten of Lebros
-    Cavern's, nine of the Mamool Ja Training Grounds', all ten of Ilrusi
-    Atoll's and all ten of Periqia's; Escort Professor Chanoix and Azure
-    Ailments are not yet carried:
+    the one drawn for the run is accused, or, for an escorted lead ally,
+    when it is brought to its goal. Forty-nine are carried: all ten of
+    Leujaoam's (at Leujaoam Sanctum), all ten of Lebros Cavern's, nine of
+    the Mamool Ja Training Grounds', all ten of Ilrusi Atoll's and all ten
+    of Periqia's; Azure Ailments is not yet carried:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2283,6 +2283,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     and start-rule tests on the owned collision; authority tests to
     success and to failure by the time limit. Not yet played in the
     viewer.
+  - **Escort Professor Chanoix** (Leujaoam Sanctum, rank 3, level 60, 30
+    minutes, 1,100 points; BG-Wiki's facts, LandSandBoat's rows for
+    Clavauert B Chanoix and the nine Frozen Bones' and seven Gelid Bhoots'
+    levels and look): the professor stands beside the start as the lead
+    ally, follows the character and fights beside it; his fall fails the
+    mission, and bringing him within 8 m of the goal meets the objective.
+    ENGINE-AUTHORED: the goal (the wiki gives the site's rooms only on a
+    map; the engine uses Supplies Recovery's start room), his place and
+    level, the monsters (guards) placed by the placement rule; his setting
+    off when passed, his pauses and the Bhoots' Blizzaga III are left out;
+    no lockbox loot. Reach and start-rule tests on the owned collision;
+    authority tests to success and to failure when the professor falls.
+    Not yet played in the viewer.
   - **Counting Sheep** (Leujaoam Sanctum, rank 5, level 60, 15 minutes,
     1,166 points; BG-Wiki's facts, LandSandBoat's rows for the five
     Karakul): the Karakul stand by the placement rule over the Conies'
