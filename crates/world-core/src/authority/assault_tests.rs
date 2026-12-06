@@ -639,16 +639,11 @@ fn preemptive_strike_fails_in_time() {
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
-/// Every one of the 50 missions is described and offered but those not
-/// yet carried (the commanders' refusal of a mission not carried is also
-/// left for a `held` row).
+/// Every one of the 50 missions is described and offered (the commanders'
+/// refusal of a mission not carried is left for a `held` row).
 #[test]
 fn every_mission_is_carried() {
-    const NOT_YET: [u8; 1] = [19];
-    for id in NOT_YET {
-        assert!(asl::mission(id).is_none(), "mission {id}");
-    }
-    for id in (1..=50u8).filter(|id| !NOT_YET.contains(id)) {
+    for id in 1..=50u8 {
         let m = asl::mission(id).unwrap_or_else(|| panic!("mission {id}"));
         assert!(!m.held, "mission {id}");
         assert_eq!(asl::area_of(id).unwrap().index, m.area);
@@ -2835,6 +2830,59 @@ fn escort_professor_chanoix_fails_when_the_professor_falls() {
     escort_actions::hit(h.state.as_mut(), m, lead.id, u16::MAX);
     assert!(h.state.assault_run.unwrap().failed);
     assert!(lines(&h).contains(&asl::Event::AllyFell(lead.id)));
+}
+
+/// Azure Ailments (Mamool Ja Training Grounds, rank 9): Garjham records
+/// the character's negative statuses; with none new he says so, and the
+/// third distinct one meets the objective.
+#[test]
+fn azure_ailments_is_played() {
+    use crate::monster_skills::{Effect as E, Status as S};
+    let m = asl::mission(19).unwrap();
+    assert_eq!(m.progress, 3);
+    assert_eq!(m.finds.len(), 1);
+    assert_eq!(m.finds[0].kind, asl::FindKind::Physician);
+    let garjham = m.finds[0].id;
+    let mut h = inside_banded(19);
+    let npc = h.state.npcs.iter().find(|n| n.id == garjham).unwrap();
+    assert_eq!(npc.pages[0], asl::text::PHYSICIAN);
+    // Nothing on the character: nothing recorded.
+    assert!(assault_actions::talk(h.state.as_mut(), garjham));
+    assert_eq!(
+        lines(&h).last(),
+        Some(&asl::Event::NothingToRecord(garjham))
+    );
+    // STR Down and Disease: two recorded.
+    let now = h.state.clock.ticks();
+    h.state
+        .monster_statuses
+        .afflict(0, E::Status(S::StrDown), now, 600, 10);
+    h.state
+        .monster_statuses
+        .afflict(0, E::Status(S::Disease), now, 600, 0);
+    assert!(assault_actions::talk(h.state.as_mut(), garjham));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Recorded(garjham, 2, 3)));
+    assert!(!h.state.assault_run.unwrap().done);
+    // The same again: nothing new.
+    assert!(assault_actions::talk(h.state.as_mut(), garjham));
+    assert_eq!(
+        lines(&h).last(),
+        Some(&asl::Event::NothingToRecord(garjham))
+    );
+    // Attack Down: the third meets the objective.
+    h.state
+        .monster_statuses
+        .afflict(0, E::Status(S::AttackDown), now, 600, 10);
+    assert!(assault_actions::talk(h.state.as_mut(), garjham));
+    assert_eq!(lines(&h).last(), Some(&asl::Event::Unlocked(19)));
+    assert!(lines(&h).contains(&asl::Event::Recorded(garjham, 3, 3)));
+    assert!(h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), garjham));
+    let npc = h.state.npcs.iter().find(|n| n.id == garjham).unwrap();
+    assert_eq!(npc.pages[0], asl::text::PHYSICIAN_DONE);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.complete());
 }
 
 /// Searat Salvation (Ilrusi Atoll, rank 5): five Qiqirn Divers, placed by

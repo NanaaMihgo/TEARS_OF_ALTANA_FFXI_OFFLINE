@@ -233,6 +233,12 @@ pub mod text {
     pub const HERD: &str = "A Fairy Apkallu, wary of strangers.";
     pub const HERD_LED: &str = "The {n} lets down its guard and waddles off toward the professor.";
     pub const HERD_DONE: &str = "This apkallu is already on its way to the professor.";
+    /// ENGINE: Azure Ailments' physician.
+    pub const PHYSICIAN: &str = "A physician of the Empire, gathering data on ailments.";
+    pub const PHYSICIAN_RECORDED: &str =
+        "{n} records your ailments: {k} of the {m} the study needs.";
+    pub const PHYSICIAN_NOTHING: &str = "{n} finds no ailment on you not yet recorded.";
+    pub const PHYSICIAN_DONE: &str = "The physician has all the data the study needs.";
     pub const CLUE: &str = "A spot where something might have been dropped.";
     pub const CLUE_FOUND: &str = "You search the spot and find the lost ring.";
     pub const CLUE_FAR: &str = "Nothing here. Tian Tian divines the ring some {d} yalms away.";
@@ -439,6 +445,10 @@ pub enum FindKind {
     /// is 1); another says how far the ring is, as a suspect does, at no
     /// cost.
     Clue,
+    /// A physician who records the character's negative statuses (Azure
+    /// Ailments' Soulflayer Garjham): the mission's progress is the
+    /// distinct statuses to record; the one find of its mission.
+    Physician,
 }
 
 impl FindKind {
@@ -1444,6 +1454,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "apkallu" => FindKind::Apkallu,
                     "herd" => FindKind::Herd,
                     "clue" => FindKind::Clue,
+                    "physician" => FindKind::Physician,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -1587,10 +1598,20 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         // A suspect mission's finds are all suspects, one of which is
         // drawn: progress 1.
         let suspects = m.finds.iter().filter(|f| f.kind.drawn()).count();
+        // A physician's mission is met by the statuses it records: it has
+        // one find, the physician, and asks at most every negative status.
+        let physicians = m
+            .finds
+            .iter()
+            .filter(|f| f.kind == FindKind::Physician)
+            .count();
         // Another find mission is met at its progress of finds found (all
         // of them, or as many as the mission asks: Wake the Puppet's four
         // of six).
-        let needed = if suspects > 0 {
+        let needed = if physicians > 0 {
+            m.finds.len() == 1
+                && (1..=crate::monster_skills::Status::ALL.len()).contains(&usize::from(m.progress))
+        } else if suspects > 0 {
             usize::from(m.progress) == 1
         } else {
             (1..=m.finds.len()).contains(&usize::from(m.progress))
@@ -1642,7 +1663,8 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 && m.race.is_none()
                 && m.allies.iter().filter(|a| a.lead).count() != 1)
             || overlap
-            || usize::from(m.progress) > targets + m.finds.len()
+            || (usize::from(m.progress) > targets + m.finds.len()
+                && !m.finds.iter().any(|f| f.kind == FindKind::Physician))
             || (m.goal.is_some()
                 && (targets != 0
                     || m.helper.is_some()
@@ -2229,6 +2251,11 @@ pub enum Event {
     /// A suspect (owned id) accused: the culprit caught (`None`), or not
     /// it, the culprit some yalms away (`Some`).
     Accused(u32, Option<u16>),
+    /// A physician (owned id) recorded new ailments: the distinct ones
+    /// recorded, of those the mission needs.
+    Recorded(u32, u8, u8),
+    /// A physician (owned id) found nothing new to record.
+    NothingToRecord(u32),
     /// A race mission's supply: the character's (`true`) or its allies',
     /// and the two counts after it (the character's, the allies').
     Supply(bool, u8, u8),
@@ -2347,6 +2374,11 @@ impl Event {
                 Some(FindKind::Herd) => text::HERD_LED.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
+            Self::Recorded(id, k, m) => text::PHYSICIAN_RECORDED
+                .replace("{n}", name_of(id))
+                .replace("{k}", &k.to_string())
+                .replace("{m}", &m.to_string()),
+            Self::NothingToRecord(id) => text::PHYSICIAN_NOTHING.replace("{n}", name_of(id)),
             Self::Supply(ours, mine, theirs) => (if ours {
                 text::SUPPLY_OURS
             } else {
@@ -2429,6 +2461,9 @@ pub struct Run {
     /// The monsters' last joining failed (a spot that bears no body): not
     /// tried again until a monster warps.
     pub stranded: bool,
+    /// A physician's mission: the statuses recorded (bit `n`: the `n`th of
+    /// [`crate::monster_skills::Status::ALL`]).
+    ailments: u32,
 }
 
 /// What a fight rule did this tick (`Run::fight`), for the authority to
@@ -2483,6 +2518,7 @@ impl Run {
             finds: 0,
             supplies: (0, 0),
             stranded: false,
+            ailments: 0,
         }
         .seeded(0)
     }
@@ -2762,6 +2798,30 @@ impl Run {
             self.failed = true;
         }
         Some((Event::Supply(ours, a, b), met))
+    }
+    /// Physician `id` shown the character's negative statuses `held`
+    /// (bits as [`Run::ailments`]): the distinct ones recorded after it,
+    /// and whether this met the objective (`progress` of them); `None` when
+    /// it is no physician of the mission, or the mission is over.
+    pub fn record(&mut self, id: u32, held: u32) -> Option<(u8, bool)> {
+        let m = self.definition()?;
+        m.finds
+            .iter()
+            .find(|f| f.id == id && f.kind == FindKind::Physician)?;
+        if self.failed || self.done {
+            return None;
+        }
+        self.ailments |= held;
+        let k = self.ailments.count_ones() as u8;
+        let met = k >= m.progress;
+        if met {
+            self.done = true;
+        }
+        Some((k, met))
+    }
+    /// The distinct statuses a physician recorded.
+    pub fn ailments(self) -> u32 {
+        self.ailments
     }
     /// Whether find `id` of the mission was found.
     pub fn found_find(self, id: u32) -> bool {
@@ -3147,7 +3207,7 @@ mod tests {
         // Conservation, then Blitzkrieg, then Operation: Black Pearl, then
         // Demolition Duty, then Searat Salvation, then the find missions
         // Counting Sheep to Desperately Seeking Cephalopods, then Escort
-        // Professor Chanoix.
+        // Professor Chanoix, then Azure Ailments.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3157,7 +3217,7 @@ mod tests {
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
                 50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44, 45, 5, 14, 16,
-                22, 26, 46, 47, 49, 3
+                22, 26, 46, 47, 49, 3, 19
             ]
         );
         let m = mission(1).unwrap();
@@ -3193,6 +3253,7 @@ mod tests {
         assert_eq!(shape(49), (9, 70, 1650, 1, 31, 30));
         assert_eq!(shape(3), (3, 60, 1100, 0, 16, 16));
         assert!(mission(3).unwrap().goal.is_some());
+        assert_eq!(shape(19), (9, 70, 1000, 3, 62, 62));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3276,7 +3337,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 98);
+        assert_eq!(arrivals().count(), 100);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3335,7 +3396,7 @@ mod tests {
                 // Breeding's seven Vulcanian Bombs, Apkallu Seizure's eight
                 // Kelp Pugils and Desperately Seeking Cephalopods' Orobon
                 // and 30 Qiqirn Pecheurs; Escort Professor Chanoix's nine
-                // Frozen Bones and seven Gelid Bhoots.
+                // Frozen Bones and seven Gelid Bhoots; Azure Ailments' 62.
                 + 4
                 + 5
                 + 6
@@ -3360,6 +3421,7 @@ mod tests {
                 + 8
                 + 31
                 + 16
+                + 62
         );
         assert_eq!(
             spawns()

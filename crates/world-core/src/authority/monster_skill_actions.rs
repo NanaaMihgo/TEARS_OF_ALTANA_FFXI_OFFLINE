@@ -397,7 +397,7 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
 
 /// re768: whether friendly `actor` still holds `status` (a watched status
 /// is held by its own system).
-fn holds(state: &State, actor: u8, status: ms::Status) -> bool {
+pub(super) fn holds(state: &State, actor: u8, status: ms::Status) -> bool {
     use crate::friendly_afflictions::Effect as A;
     let now = state.clock.ticks();
     let affliction = |e: A| state.afflictions.remaining(actor, e) > 0;

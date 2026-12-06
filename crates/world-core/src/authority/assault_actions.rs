@@ -800,6 +800,8 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Herd, true) => asl::text::HERD_DONE,
         (asl::FindKind::Clue, false) => asl::text::CLUE,
         (asl::FindKind::Clue, true) => asl::text::CLUE_DONE,
+        (asl::FindKind::Physician, _) if run.done => asl::text::PHYSICIAN_DONE,
+        (asl::FindKind::Physician, _) => asl::text::PHYSICIAN,
     }
 }
 
@@ -809,6 +811,10 @@ fn find(state: &mut State, f: &asl::Find) {
     let Some(mut run) = state.assault_run else {
         return;
     };
+    if f.kind == asl::FindKind::Physician {
+        record(state, run, f);
+        return;
+    }
     match run.find(f.id) {
         Some(met) => {
             state.assault_run = Some(run);
@@ -825,6 +831,36 @@ fn find(state: &mut State, f: &asl::Find) {
             }
         }
         None => page(state, f.id, find_page(run, f)),
+    }
+}
+
+/// The character shows physician `f` its negative statuses: the new ones
+/// are recorded (ENGINE: every negative status the engine gives the
+/// character counts, as the wiki's seven do), and the progress-th meets
+/// the objective.
+fn record(state: &mut State, mut run: asl::Run, f: &asl::Find) {
+    let held = crate::monster_skills::Status::ALL
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.on_user())
+        .filter(|(_, s)| super::monster_skill_actions::holds(state, 0, **s))
+        .fold(0u32, |bits, (i, _)| bits | 1 << i);
+    let before = run.ailments();
+    let Some((k, met)) = run.record(f.id, held) else {
+        page(state, f.id, find_page(run, f));
+        return;
+    };
+    state.assault_run = Some(run);
+    let need = run.definition().map_or(0, |m| m.progress);
+    let event = if run.ailments() == before {
+        Event::NothingToRecord(f.id)
+    } else {
+        Event::Recorded(f.id, k, need)
+    };
+    log(state, event);
+    page(state, f.id, event.line());
+    if met {
+        log(state, Event::Unlocked(run.mission));
     }
 }
 

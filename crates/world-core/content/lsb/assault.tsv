@@ -121,6 +121,10 @@
 #     (Demolition Duty's eight Imps: levels and look; its five Wreckage;
 #     their places are 0,0,0), sql/npc_list.sql (Searat Salvation's five
 #     Qiqirn Divers, at 0,0,0),
+#   sql/npc_list.sql (Azure Ailments' Garjham: place) and
+#     sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (its 62 monsters, 17047744-17047805 without the Orochi row: levels
+#     and look, at 0,0,0),
 #   sql/mob_spawn_points.sql (Escort Professor Chanoix's Clavauert B
 #     Chanoix, Frozen Bones and Gelid Bhoots, at 0,0,0; their levels and
 #     look through sql/mob_groups.sql and sql/mob_pools.sql),
@@ -209,7 +213,8 @@
 #   https://www.bg-wiki.com/ffxi/Lost_and_Found,
 #   https://www.bg-wiki.com/ffxi/Desperately_Seeking_Cephalopods (each read
 #   2026-12-05), https://www.bg-wiki.com/ffxi/Escort_Professor_Chanoix
-#   (read 2026-12-06)
+#   (read 2026-12-06), https://www.bg-wiki.com/ffxi/Azure_Ailments (read
+#   2026-12-06)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -306,7 +311,8 @@
 # Cephalopods' Second Lieutenant, 9, level 70, 30 minutes, 1,650 points,
 # the Orobon caught; Escort Professor Chanoix's Superior Private, 3,
 # level 60, 30 minutes, 1,100 points, the professor brought to the
-# frozen marid's site).
+# frozen marid's site; Azure Ailments' Second Lieutenant, 9, level 70, 30
+# minutes, 1,000 points, three distinct ailments recorded).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -694,6 +700,19 @@
 # other fished monsters, the four fishermen's directions and handing the
 # ahtapot to the commander are left out. The start is chosen by the
 # unscripted missions' rule, the rune there.
+# Azure Ailments: Garjham (the wiki's Soulflayer Garjham) stands at his
+# row, the mission starting beside him (the rune there); speaking to him
+# records every negative status the character has (the wiki's seven:
+# Amnesia, Bio, Disease, Slow, STR Down, Attack Down and Evasion Down; the
+# engine counts each negative status its monster moves give the
+# character, of which Disease, STR Down, Attack Down and Evasion Down are
+# among the wiki's), and the third distinct one meets the objective
+# (the wiki: a second word with him unlocks the rune). The 62 monsters
+# (eight each of Bugard, Huge Spider, Leech, Pit Lindwurm, Poroggo,
+# Slavering Lizard and Qiqirn Huckster, six Mamool Ja Warders; guards)
+# stand by the placement rule over the grounds, leaving out the pocket
+# west of the middle past a drop with no way back. Garjham's lines are
+# the engine's; no lockbox loot.
 # Escort Professor Chanoix: the professor is the lead ally (his fall fails
 # the mission), standing beside the start (LandSandBoat leaves him at
 # 0,0,0) at level 60, and follows the character as Red versus Blue's
@@ -776,7 +795,10 @@
 #        or kind sheep, crate, coffer, soldier, apkallu or herd (each with
 #        its lines), as captive, but the mission's progress may ask fewer;
 #        or kind clue: one drawn per run meets the objective (progress 1),
-#        another says how far it is, as a suspect, at no cost
+#        another says how far it is, as a suspect, at no cost; or kind
+#        physician (the mission's one find): it records the character's
+#        negative statuses, and the progress-th distinct one meets the
+#        objective
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -2051,3 +2073,70 @@ mob	3	0104502f	Gelid Bhoot	-	-	-	76	77	369	guard
 mob	3	01045030	Gelid Bhoot	-	-	-	76	77	369	guard
 mob	3	01045031	Gelid Bhoot	-	-	-	76	77	369	guard
 mob	3	01045032	Gelid Bhoot	-	-	-	76	77	369	guard
+mission	19	1	Azure Ailments	66	70	9	30	-177.307	0.033	195.331	0	1000	3	01042101	-177.307	0.033	195.331	52	-186.000	-10.000	-802.000	80	-	-
+place	19	-90	-600	450	450
+place	19	-500	50	-90	450
+place	19	-500	-600	-90	-200
+mob	19	010420c0	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c1	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c2	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c3	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c4	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c5	Mamool Ja Warder	-	-	-	77	78	1634	guard
+mob	19	010420c6	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420c7	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420c8	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420c9	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420ca	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420cb	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420cc	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420cd	Bugard	-	-	-	75	75	1351	guard
+mob	19	010420ce	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420cf	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d0	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d1	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d2	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d3	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d4	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d5	Pit Lindwurm	-	-	-	75	75	317	guard
+mob	19	010420d6	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420d7	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420d8	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420d9	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420da	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420db	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420dc	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420dd	Poroggo	-	-	-	75	75	1811	guard
+mob	19	010420de	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420df	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e0	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e1	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e2	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e3	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e4	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e5	Huge Spider	-	-	-	75	75	310	guard
+mob	19	010420e6	Leech	-	-	-	75	75	276	guard
+mob	19	010420e7	Leech	-	-	-	75	75	276	guard
+mob	19	010420e8	Leech	-	-	-	75	75	276	guard
+mob	19	010420e9	Leech	-	-	-	75	75	276	guard
+mob	19	010420ea	Leech	-	-	-	75	75	276	guard
+mob	19	010420eb	Leech	-	-	-	75	75	276	guard
+mob	19	010420ec	Leech	-	-	-	75	75	276	guard
+mob	19	010420ed	Leech	-	-	-	75	75	276	guard
+mob	19	010420ee	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420ef	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f0	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f1	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f2	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f3	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f4	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f5	Slavering Lizard	-	-	-	75	75	328	guard
+mob	19	010420f6	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420f7	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420f8	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420f9	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420fa	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420fb	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420fc	Qiqirn Huckster	-	-	-	75	75	1735	guard
+mob	19	010420fd	Qiqirn Huckster	-	-	-	75	75	1735	guard
+find	19	01042121	Garjham	-177.307	0.033	195.331	physician

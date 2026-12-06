@@ -1679,8 +1679,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     gold) with one gold piece changed; a test adds up the route
     (`coin_exchange`'s `the_carried_quests_pay_the_coins_the_promotions_take`).
     Imperial Standing, and Ugrihd's coins bought with it, are not modelled.
-    Captain is not carried:
-    LandSandBoat has no script, and BG-Wiki asks for all 50 missions.
+    Captain is not carried: LandSandBoat has no script, and BG-Wiki asks
+    for all 50 missions (all are now carried, but completing them does
+    not yet promote).
   - **Missions as data.** A mission is a table row and its monsters' rows
     (place, levels, look, and role: a target whose defeat counts, a boss,
     or a guard that does not); its objective is met at its count of
@@ -1694,10 +1695,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
     the one drawn for the run is accused, or, for an escorted lead ally,
-    when it is brought to its goal. Forty-nine are carried: all ten of
-    Leujaoam's (at Leujaoam Sanctum), all ten of Lebros Cavern's, nine of
-    the Mamool Ja Training Grounds', all ten of Ilrusi Atoll's and all ten
-    of Periqia's; Azure Ailments is not yet carried:
+    when it is brought to its goal, or, for a physician, when it has
+    recorded its count of the character's negative statuses. All 50 are
+    carried: ten each of Leujaoam's (at Leujaoam Sanctum), Lebros
+    Cavern's, the Mamool Ja Training Grounds', Ilrusi Atoll's and
+    Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2283,6 +2285,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     and start-rule tests on the owned collision; authority tests to
     success and to failure by the time limit. Not yet played in the
     viewer.
+  - **Azure Ailments** (Mamool Ja Training Grounds, rank 9, level 70, 30
+    minutes, 1,000 points; BG-Wiki's facts, LandSandBoat's rows for
+    Garjham and the 62 monsters' levels and look): the mission starts
+    beside Garjham, the rune there. Speaking to him records every negative
+    status the character has; the third distinct one meets the objective.
+    ENGINE-AUTHORED: any negative status the engine's monster moves give
+    counts (the wiki names seven, of which Amnesia, Bio and Slow are not
+    modelled on the character); the eight kinds of monsters (guards)
+    placed by the placement rule; the second word to unlock the rune is
+    left out; Garjham's lines; no lockbox loot. Reach and start-rule tests
+    on the owned collision; authority test played through. Not yet played
+    in the viewer.
   - **Escort Professor Chanoix** (Leujaoam Sanctum, rank 3, level 60, 30
     minutes, 1,100 points; BG-Wiki's facts, LandSandBoat's rows for
     Clavauert B Chanoix and the nine Frozen Bones' and seven Gelid Bhoots'

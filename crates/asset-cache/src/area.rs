@@ -2226,7 +2226,8 @@ mod town_vendor_owned_tests {
         // find missions Counting Sheep to Desperately Seeking Cephalopods:
         // 70 monsters (Lebros Supplies' Erucas and the Qiqirn Pecheurs at
         // LandSandBoat's rows, the rest placed) and 67 finds; Escort
-        // Professor Chanoix's 16 (placed) and the professor.
+        // Professor Chanoix's 16 (placed) and the professor; Azure
+        // Ailments' 62 (placed) and Garjham.
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2261,11 +2262,12 @@ mod town_vendor_owned_tests {
                     + 20
                     + 8
                     + 70
-                    + 16,
+                    + 16
+                    + 62,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2 + 1,
-                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3 + 5 + 5 + 67
+                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3 + 5 + 5 + 67 + 1
             )
         );
     }
@@ -2818,7 +2820,7 @@ mod town_vendor_owned_tests {
 
     /// Each instance area's carried missions, in table order.
     const LEUJAOAM_CARRIED: [u8; 10] = [1, 4, 8, 10, 2, 9, 6, 7, 5, 3];
-    const TRAINING_GROUNDS_CARRIED: [u8; 9] = [12, 13, 18, 20, 11, 15, 17, 14, 16];
+    const TRAINING_GROUNDS_CARRIED: [u8; 10] = [12, 13, 18, 20, 11, 15, 17, 14, 16, 19];
     const LEBROS_CARRIED: [u8; 10] = [21, 23, 27, 30, 25, 24, 28, 29, 22, 26];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];
     const ILRUSI_CARRIED: [u8; 10] = [42, 43, 41, 50, 48, 44, 45, 46, 47, 49];
