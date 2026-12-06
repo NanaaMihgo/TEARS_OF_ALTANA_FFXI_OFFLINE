@@ -204,6 +204,10 @@ pub mod text {
     pub const LEVER: &str = "A switch set into the rock. It has not been pressed.";
     pub const LEVER_SET: &str = "You press the {n}. Somewhere, stone grinds against stone.";
     pub const LEVER_DONE: &str = "This switch has already been pressed.";
+    /// ENGINE: a wreck mission's wrecks (Demolition Duty).
+    pub const WRECK: &str = "The hulk of a wrecked ship, fouling the channel.";
+    pub const WRECK_DOWN: &str = "You set a charge to the {n}. Its timbers give way with a groan.";
+    pub const WRECK_DONE: &str = "Nothing of this wreck is left to bring down.";
     /// ENGINE: a mine mission's mines (Defuse the Threat).
     pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
     pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
@@ -384,6 +388,8 @@ pub enum FindKind {
     Puppet,
     /// A switch that opens a way out (Evade and Escape's three), its lines.
     Lever,
+    /// A wreck to bring down (Demolition Duty's five), its lines.
+    Wreck,
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1352,6 +1358,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "mine" => FindKind::Mine,
                     "puppet" => FindKind::Puppet,
                     "lever" => FindKind::Lever,
+                    "wreck" => FindKind::Wreck,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -2236,6 +2243,7 @@ impl Event {
                 Some(FindKind::Mine) => text::MINE_DEFUSED.into(),
                 Some(FindKind::Puppet) => text::PUPPET_WOKEN.replace("{n}", name_of(id)),
                 Some(FindKind::Lever) => text::LEVER_SET.replace("{n}", name_of(id)),
+                Some(FindKind::Wreck) => text::WRECK_DOWN.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -3035,7 +3043,8 @@ mod tests {
         // Siegemaster Assassination, then the suspect mission The Double
         // Agent, then the engine-placed Periqia missions, then Azure
         // Experiments and Evade and Escape, then Deserter, then Egg
-        // Conservation, then Blitzkrieg, then Operation: Black Pearl.
+        // Conservation, then Blitzkrieg, then Operation: Black Pearl, then
+        // Demolition Duty.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3044,7 +3053,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44
             ]
         );
         let m = mission(1).unwrap();
@@ -3068,6 +3077,7 @@ mod tests {
         assert_eq!(shape(28), (8, 70, 1333, 6, 6, 0));
         assert_eq!(shape(17), (7, 70, 1000, 26, 26, 0));
         assert_eq!(shape(29), (9, 70, 1200, 1, 20, 19));
+        assert_eq!(shape(44), (4, 50, 1000, 5, 8, 8));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3151,7 +3161,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 76);
+        assert_eq!(arrivals().count(), 78);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3204,7 +3214,8 @@ mod tests {
                 // Dahaks; Deserter's eleven Lamiae and Merrows and ten
                 // Draugars; Egg Conservation's six Qiqirn Egglers;
                 // Blitzkrieg's 25 Molted and the Festive Firedrake;
-                // Operation: Black Pearl's Jorporbor and his first wave.
+                // Operation: Black Pearl's Jorporbor and his first wave;
+                // Demolition Duty's eight Imps.
                 + 4
                 + 5
                 + 6
@@ -3222,6 +3233,7 @@ mod tests {
                 + 6
                 + 26
                 + 20
+                + 8
         );
         assert_eq!(
             spawns()

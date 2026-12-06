@@ -1691,9 +1691,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-eight are
+    the one drawn for the run is accused. Thirty-nine are
     carried: eight of Leujaoam's (at Leujaoam Sanctum), eight of Lebros
-    Cavern's, seven of the Mamool Ja Training Grounds', five of Ilrusi
+    Cavern's, seven of the Mamool Ja Training Grounds', six of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
@@ -2267,6 +2267,19 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     naming no square; no lockbox loot. Reach and start-rule tests on the
     owned collision; authority test played through. Not yet played in the
     viewer.
+  - **Demolition Duty** (Ilrusi Atoll, rank 4, level 50, 30 minutes,
+    1,000 points; BG-Wiki's facts, LandSandBoat's rows for the five
+    Wreckage and the eight Imps' levels and look): Bhoy Yhupplo gives the
+    orders, Meyaada the armband, the Ilrusi seal leads in. The wrecks and
+    the Imps (guards) stand by the placement rule over Golden Salvage's
+    quarter; each wreck examined is brought down, and the fifth meets the
+    objective. ENGINE-AUTHORED: the automaton that alone harms a wreck,
+    the Carrion Crabs its strikes call and the word with the commander
+    before the rune are left out; the start by the unscripted missions'
+    rule (Golden Salvage's entrance), the rune there; the wrecks' lines;
+    no lockbox loot. Reach and start-rule tests on the owned collision;
+    authority tests to success and to failure by the time limit. Not yet
+    played in the viewer.
   - **Deserter** (Ilrusi Atoll, rank 8, level 70, 30 minutes; BG-Wiki's
     facts, LandSandBoat's rows for the Lamiae, Merrows and Draugars and
     the entrance): Bhoy Yhupplo gives the orders, Meyaada the armband, the

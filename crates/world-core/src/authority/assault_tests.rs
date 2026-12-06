@@ -2629,6 +2629,31 @@ fn deserter_fails_in_time() {
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
+/// Demolition Duty (Ilrusi Atoll, rank 4): five wrecks, placed by the
+/// table's rule, each brought down once; the eight Imps are guards.
+#[test]
+fn demolition_duty_is_played() {
+    let m = asl::mission(44).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (4, 50, 30, 1000, 5)
+    );
+    assert!(m.mobs.iter().all(|o| o.name == "Imp"));
+    play_finds(
+        44,
+        asl::FindKind::Wreck,
+        asl::text::WRECK,
+        asl::text::WRECK_DONE,
+    );
+}
+
+/// Demolition Duty failed by its time limit with one wreck standing.
+#[test]
+fn demolition_duty_fails_in_time() {
+    finds_fail_in_time(44);
+}
+
 /// Evade and Escape (Lebros Cavern, rank 4): three switches, placed by the
 /// table's rule, each pressed once; the three Dahaks are guards.
 #[test]
