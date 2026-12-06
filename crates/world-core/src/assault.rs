@@ -3035,7 +3035,7 @@ mod tests {
         // Siegemaster Assassination, then the suspect mission The Double
         // Agent, then the engine-placed Periqia missions, then Azure
         // Experiments and Evade and Escape, then Deserter, then Egg
-        // Conservation, then Blitzkrieg.
+        // Conservation, then Blitzkrieg, then Operation: Black Pearl.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3044,7 +3044,7 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29
             ]
         );
         let m = mission(1).unwrap();
@@ -3067,6 +3067,7 @@ mod tests {
         assert_eq!(shape(48), (8, 70, 1333, 11, 21, 10));
         assert_eq!(shape(28), (8, 70, 1333, 6, 6, 0));
         assert_eq!(shape(17), (7, 70, 1000, 26, 26, 0));
+        assert_eq!(shape(29), (9, 70, 1200, 1, 20, 19));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3150,7 +3151,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 74);
+        assert_eq!(arrivals().count(), 76);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3202,7 +3203,8 @@ mod tests {
                 // Azure Experiments' ten Lamiae; Evade and Escape's three
                 // Dahaks; Deserter's eleven Lamiae and Merrows and ten
                 // Draugars; Egg Conservation's six Qiqirn Egglers;
-                // Blitzkrieg's 25 Molted and the Festive Firedrake.
+                // Blitzkrieg's 25 Molted and the Festive Firedrake;
+                // Operation: Black Pearl's Jorporbor and his first wave.
                 + 4
                 + 5
                 + 6
@@ -3219,6 +3221,7 @@ mod tests {
                 + 21
                 + 6
                 + 26
+                + 20
         );
         assert_eq!(
             spawns()
@@ -3226,7 +3229,7 @@ mod tests {
                 .count(),
             5 + 6 + 5 + 3
         );
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 16);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 17);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);

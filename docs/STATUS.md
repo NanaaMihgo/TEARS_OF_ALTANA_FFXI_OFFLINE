@@ -1691,8 +1691,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     finds, when every captive or switch has been found, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Thirty-seven are
-    carried: eight of Leujaoam's (at Leujaoam Sanctum), seven of Lebros
+    the one drawn for the run is accused. Thirty-eight are
+    carried: eight of Leujaoam's (at Leujaoam Sanctum), eight of Lebros
     Cavern's, seven of the Mamool Ja Training Grounds', five of Ilrusi
     Atoll's and ten of Periqia's:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
@@ -2229,6 +2229,20 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     from the start to every Lamia and back to the rune; the authority tests
     play it through the commander to success and to failure by the time
     limit. Not yet played in the viewer.
+  - **Operation: Black Pearl** (Lebros Cavern, rank 9, level 70, 30
+    minutes; BG-Wiki's facts, LandSandBoat's rows for the monsters' levels
+    and look): Famad gives the orders, Waudeen the armband, the Halvung
+    seal leads in. Jorporbor the Hellraker and his first wave (four Troll
+    Combatants and five each of Wamouracampa, Crimson Erucas and
+    Vulcanian Bombs, guards) stand by the placement rule over the
+    cavern's north and east; his fall meets the objective.
+    ENGINE-AUTHORED: the later waves, Princess Kadjaya and Whyjham to
+    protect, the three lookouts and Jorporbor's hiding are left out;
+    1,200 points (the wiki gives none); the start by the unscripted
+    missions' rule (Wamoura Farm Raid's entrance), the rune there; no
+    lockbox loot. Reach and start-rule tests on the owned collision;
+    authority tests to success and to failure by the time limit. Not yet
+    played in the viewer.
   - **Blitzkrieg** (the Training Grounds, rank 7, level 70, 30 minutes;
     BG-Wiki's facts, LandSandBoat's rows for the Molted monsters' and the
     Festive Firedrake's levels and look): Isdebaaq gives the orders,

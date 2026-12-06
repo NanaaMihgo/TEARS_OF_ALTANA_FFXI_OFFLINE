@@ -113,7 +113,10 @@
 #     look; their places are 0,0,0), sql/mob_spawn_points.sql,
 #     sql/mob_groups.sql and sql/mob_pools.sql (Blitzkrieg's 25 Molted
 #     monsters and the Festive Firedrake: levels and look; their places
-#     are 0,0,0),
+#     are 0,0,0), sql/mob_spawn_points.sql, sql/mob_groups.sql and
+#     sql/mob_pools.sql (Operation: Black Pearl's Jorporbor the Hellraker,
+#     Troll Combatants, Wamouracampa, Crimson Erucas and Vulcanian Bombs:
+#     levels and look; their places are 0,0,0),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -174,7 +177,8 @@
 #   https://www.bg-wiki.com/ffxi/Evade_and_Escape (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Deserter (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Egg_Conservation (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Blitzkrieg (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Blitzkrieg (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Operation:_Black_Pearl (read 2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -251,7 +255,9 @@
 # Lamiae and Merrows subdued, the Draugars hostile; Egg Conservation's
 # Chief Sergeant, 8, level 70, 30 minutes, 1,333 points: the Qiqirn
 # Egglers defeated; Blitzkrieg's Sergeant Major, 7, level 70, 30
-# minutes: the waves defeated).
+# minutes: the waves defeated; Operation: Black Pearl's Second
+# Lieutenant, 9, level 70, 30 minutes: Jorporbor the Hellraker
+# defeated).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -548,6 +554,18 @@
 # Found. The start is chosen by the unscripted missions' rule (Preemptive
 # Strike's entrance), the rune there (the wiki: where the character
 # enters), its line naming no square; no lockbox loot.
+# Operation: Black Pearl: Jorporbor the Hellraker (a notorious monster)
+# and his first wave, LandSandBoat's first four Troll Combatants and
+# first five each of its Wamouracampa, Crimson Erucas and Vulcanian Bombs
+# (all at 0,0,0; guards), stand at once by the placement rule over the
+# cavern's north and east (server x -50 to 560, z 100 to 480); his fall
+# meets the objective. The later waves' rows, Princess Kadjaya and
+# Whyjham to keep from harm (and the failure when she is struck), the
+# three lookouts Yanshaal, Djahama and Kudjreel and Jorporbor's hiding
+# until waves are cleared are left out. The wiki gives no points: 1,200,
+# as Wake the Puppet. The start is chosen by the unscripted missions'
+# rule (Wamoura Farm Raid's entrance), the rune there (the wiki: at the
+# princess), its line naming no square; no lockbox loot.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -1667,3 +1685,25 @@ mob	17	010420a0	Molted Mamool Ja	-	-	-	75	75	1619	target
 mob	17	010420a1	Molted Mamool Ja	-	-	-	75	75	1619	target
 mob	17	010420a2	Molted Mamool Ja	-	-	-	75	75	1619	target
 mob	17	010420a4	Festive Firedrake	-	-	-	75	75	398	boss
+mission	29	2	Operation: Black Pearl	63	70	9	30	540.977	-39.976	220.919	128	1200	1	0103f0d7	540.977	-39.976	220.919	61	681.950	-24.000	369.936	40	-	-
+place	29	-50	100	560	480
+mob	29	0103f08a	Jorporbor the Hellraker	-	-	-	78	78	1685	boss
+mob	29	0103f08b	Troll Combatant	-	-	-	75	75	1712	guard
+mob	29	0103f08c	Troll Combatant	-	-	-	75	75	1712	guard
+mob	29	0103f08d	Troll Combatant	-	-	-	75	75	1712	guard
+mob	29	0103f08e	Troll Combatant	-	-	-	75	75	1712	guard
+mob	29	0103f08f	Wamouracampa	-	-	-	75	75	1802	guard
+mob	29	0103f090	Wamouracampa	-	-	-	75	75	1802	guard
+mob	29	0103f091	Wamouracampa	-	-	-	75	75	1802	guard
+mob	29	0103f092	Wamouracampa	-	-	-	75	75	1802	guard
+mob	29	0103f093	Wamouracampa	-	-	-	75	75	1802	guard
+mob	29	0103f0a3	Crimson Eruca	-	-	-	77	78	406	guard
+mob	29	0103f0a4	Crimson Eruca	-	-	-	77	78	406	guard
+mob	29	0103f0a5	Crimson Eruca	-	-	-	77	78	406	guard
+mob	29	0103f0a6	Crimson Eruca	-	-	-	77	78	406	guard
+mob	29	0103f0a7	Crimson Eruca	-	-	-	77	78	406	guard
+mob	29	0103f0b7	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	29	0103f0b8	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	29	0103f0b9	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	29	0103f0ba	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	29	0103f0bb	Vulcanian Bomb	-	-	-	72	74	280	guard

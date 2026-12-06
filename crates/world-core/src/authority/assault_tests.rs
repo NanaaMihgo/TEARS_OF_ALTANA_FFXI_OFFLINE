@@ -2538,6 +2538,40 @@ fn egg_conservation_is_played() {
     play_mission(28);
 }
 
+/// Operation: Black Pearl (Lebros Cavern, rank 9): Jorporbor the
+/// Hellraker, placed by the table's rule with his first wave as guards;
+/// his fall meets the objective.
+#[test]
+fn operation_black_pearl_is_played() {
+    let m = asl::mission(29).unwrap();
+    assert!(!m.held);
+    assert_eq!(
+        (m.rank, m.level, m.minutes, m.points, m.progress),
+        (9, 70, 30, 1200, 1)
+    );
+    assert_eq!(m.mobs[0].name, "Jorporbor the Hellraker");
+    assert_eq!(m.mobs[0].role, asl::Role::Boss);
+    assert!(m.mobs[1..].iter().all(|o| o.role == asl::Role::Guard));
+    play_mission(29);
+}
+
+/// Operation: Black Pearl failed by its time limit, Jorporbor standing.
+#[test]
+fn operation_black_pearl_fails_in_time() {
+    let m = asl::mission(29).unwrap();
+    let mut h = inside(29);
+    for o in &m.mobs[1..] {
+        assert!(assault_actions::defeated(h.state.as_mut(), o.id));
+    }
+    assert!(!h.state.assault_run.unwrap().done);
+    for _ in 0..m.limit() {
+        assault_actions::tick(h.state.as_mut());
+    }
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.failed() && !h.state.assault.complete());
+    assert_eq!(h.state.assault.points(m.area), asl::FAILURE_POINTS);
+}
+
 /// Blitzkrieg (the Training Grounds, rank 7): the 25 Molted monsters and
 /// the Festive Firedrake, placed by the table's rule, all targets.
 #[test]
