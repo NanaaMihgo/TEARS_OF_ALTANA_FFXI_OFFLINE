@@ -121,6 +121,18 @@
 #     (Demolition Duty's eight Imps: levels and look; its five Wreckage;
 #     their places are 0,0,0), sql/npc_list.sql (Searat Salvation's five
 #     Qiqirn Divers, at 0,0,0),
+#   sql/npc_list.sql (Counting Sheep's five Karakul, at 0,0,0; Breaking
+#     Morale's Supplies Crates and Quhaaja: places; Imperial Treasure
+#     Retrieval's nine Coffers: places; Lebros Supplies' twelve Imperial
+#     Stormers, all at one place; Apkallu Breeding's sixteen Lebros
+#     Apkallu, Apkallu Seizure's five Fairy Apkallu and Lost and Found's
+#     fifteen ??? (qm1 to qm15), at 0,0,0; Tian Tian: place),
+#     sql/mob_spawn_points.sql, sql/mob_groups.sql and sql/mob_pools.sql
+#     (Breaking Morale's Mamool Ja Recruits and Trainers, Apkallu
+#     Breeding's Vulcanian Bombs, Apkallu Seizure's Kelp Pugils and
+#     Desperately Seeking Cephalopods' Orobon: levels and look, at 0,0,0
+#     or 1,1,1; Lebros Supplies' six Crimson Erucas and the 30 Qiqirn
+#     Pecheurs: places, levels and look),
 #   scripts/zones/Lebros_Cavern/mobs/Ranch_Wamouracampa.lua,
 #     scripts/mixins/families/wamouracampa.lua and
 #     scripts/actions/mobskills/eclosion.lua (a Wamouracampa whose next id
@@ -184,7 +196,16 @@
 #   https://www.bg-wiki.com/ffxi/Blitzkrieg (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Operation:_Black_Pearl (read 2026-12-05),
 #   https://www.bg-wiki.com/ffxi/Demolition_Duty (read 2026-12-05),
-#   https://www.bg-wiki.com/ffxi/Searat_Salvation (read 2026-12-05)
+#   https://www.bg-wiki.com/ffxi/Searat_Salvation (read 2026-12-05),
+#   https://www.bg-wiki.com/ffxi/Counting_Sheep,
+#   https://www.bg-wiki.com/ffxi/Breaking_Morale,
+#   https://www.bg-wiki.com/ffxi/Imperial_Treasure_Retrieval,
+#   https://www.bg-wiki.com/ffxi/Lebros_Supplies,
+#   https://www.bg-wiki.com/ffxi/Apkallu_Breeding,
+#   https://www.bg-wiki.com/ffxi/Apkallu_Seizure,
+#   https://www.bg-wiki.com/ffxi/Lost_and_Found,
+#   https://www.bg-wiki.com/ffxi/Desperately_Seeking_Cephalopods (each read
+#   2026-12-05)
 # Modified: taken from the wiki: each mission's required rank (Leujaoam
 # Cleansing Private Second Class, 1; Shanarha Grass Conservation Lance
 # Corporal, 4; Imperial Code Chief Sergeant, 8; Bloody Rondo First
@@ -267,7 +288,19 @@
 # recommended level), 30 minutes, 1,000 points: the five wrecks
 # demolished, the Imps hostile; Searat Salvation's Corporal, 5, level
 # 60 (the wiki's recommended level), 15 minutes, 1,166 points (the
-# wiki's for all five divers): the Qiqirn Divers led to their chief).
+# wiki's for all five divers): the Qiqirn Divers led to their chief;
+# and, each at the wiki's recommended level: Counting Sheep's Corporal,
+# 5, level 60, 15 minutes, 1,166 points, a sheep rescued; Breaking
+# Morale's Lance Corporal, 4, level 60, 15 minutes, 1,333 points, a
+# supply stolen; Imperial Treasure Retrieval's Sergeant, 6, level 50, 15
+# minutes, a gem returned; Lebros Supplies' Private First Class, 2, level
+# 60, 30 minutes, 1,200 points, the twelve soldiers fed; Apkallu
+# Breeding's Sergeant, 6, level 60, 15 minutes, 1,300 points, a pair
+# made; Apkallu Seizure's Sergeant, 6, level 70, 30 minutes, 1,166
+# points, a Fairy Apkallu herded; Lost and Found's Sergeant Major, 7,
+# level 60, 30 minutes, 1,000 points, the ring found; Desperately Seeking
+# Cephalopods' Second Lieutenant, 9, level 70, 30 minutes, 1,650 points,
+# the Orobon caught).
 # ENGINE-AUTHORED
 # where the sources hold nothing: the missions LandSandBoat does not start
 # begin at Leujaoam Cleansing's start (instance 6900) and end at its one
@@ -597,6 +630,64 @@
 # divers are left out. The start is chosen by the unscripted missions'
 # rule (Golden Salvage's entrance), the rune there, its line naming no
 # square; the divers' lines are the engine's; no lockbox loot.
+# The find missions that follow have the engine's own find kinds and
+# lines (sheep, crate, coffer, soldier, apkallu, herd, clue); none pays
+# lockbox loot, and each unlock line names no square.
+# Counting Sheep: the five Karakul stand by the placement rule over the
+# Conies' quarter; examining one leads it out, and the first meets the
+# objective (the wiki: one sheep is enough). The Qiqirn Shepherds, their
+# fees, the ice walls and mines, the Mine Baron, Greengrocer and Dealer,
+# and the points for more sheep are left out; it starts and ends as the
+# other Leujaoam missions.
+# Breaking Morale: five of LandSandBoat's eight Supplies Crates (the three
+# at 17047818-17047820 stand on a floor the character's reach does not
+# come to, and are left out), at their rows; the eighteen Mamool Ja
+# Recruits and Trainers (guards) stand by the placement rule over the
+# crates' quarter and the Marids'. Taking supplies from one crate meets
+# the objective (the wiki: one is enough). Carrying them back to Quhaaja,
+# being caught and sent to I-8, and the points for more supplies are left
+# out. The mission starts beside Quhaaja (LandSandBoat's row), the rune
+# there.
+# Imperial Treasure Retrieval: the nine Coffers at LandSandBoat's rows;
+# taking a gem from one meets the objective. The Mamool Ja Savage's tag
+# game (the six badge Mamool Ja and their Governor), Zahakahm and the
+# points for more gems are left out. The wiki gives no points: 1,000, as
+# the other rank-6 missions Supplies Recovery and Stop the Bloodshed. The
+# start is chosen by the unscripted missions' rule, the rune there.
+# Lebros Supplies: the twelve Imperial Stormers (LandSandBoat stands them
+# all at one place) stand by the placement rule over the cavern; feeding
+# each (examining it) counts, and the twelfth meets the objective. The
+# six Crimson Erucas stand at their rows (guards). Yazuhma's dishes and
+# the seven points each soldier needs are left out. The start is chosen
+# by the unscripted missions' rule (Excavation Duty's entrance; the
+# mission's own entrance at Yazuhma does not reach every soldier), the
+# rune there (the wiki: at Yazuhma).
+# Apkallu Breeding: the sixteen Lebros Apkallu and seven Vulcanian Bombs
+# (guards) stand by the placement rule over the cavern; two sent off meet
+# the objective (the wiki: one pair). Their sexes, the pairing by call
+# words, their following and slowing, Rhap Nelhah and the points for
+# more pairs are left out. The start is chosen by the unscripted
+# missions' rule, the rune there (the wiki: at Rhap Nelhah).
+# Apkallu Seizure: the five Fairy Apkallu and eight Kelp Pugils (guards)
+# stand by the placement rule over Golden Salvage's quarter; one herded
+# (examined) meets the objective. The Hamsi and its ???, the bow and
+# welcome, the herding itself and the professor are left out. The start
+# is chosen by the unscripted missions' rule, the rune there (the wiki:
+# at the professor).
+# Lost and Found: the fifteen ??? stand by the placement rule over the
+# atoll's south (server x -100 to 400, z -600 to -150); one, drawn per
+# run, holds the ring and meets the objective; another searched says how
+# far the ring is (as The Double Agent's suspects, at no cost). Tian
+# Tian's following and her divination's three grades, the Kelp Crabs a
+# ??? calls, the Kelp Kulshedra and Seaweed (LandSandBoat's eight
+# monster rows, left out) are left out. The mission starts at Tian Tian's
+# place (LandSandBoat's row), the rune there (the wiki: at the start).
+# Desperately Seeking Cephalopods: the Orobon (a notorious monster) stands
+# by the placement rule among the Qiqirn Pecheurs (guards, at their
+# rows); its fall meets the objective. Fishing it up at the one spot, the
+# other fished monsters, the four fishermen's directions and handing the
+# ahtapot to the commander are left out. The start is chosen by the
+# unscripted missions' rule, the rune there.
 # Rows (tab-separated):
 #   rytaal  owned  event  closed-event
 #   area  index  name  first-mission  last-mission  orders-ki  map-ki
@@ -664,7 +755,11 @@
 #        the mission's progress may ask fewer than all of them; or kind
 #        lever (a switch that opens a way out, its lines), as captive; or
 #        kind wreck (a wreck brought down, its lines), as captive; or
-#        kind diver (a diver sent back to its chief, its lines), as captive
+#        kind diver (a diver sent back to its chief, its lines), as captive;
+#        or kind sheep, crate, coffer, soldier, apkallu or herd (each with
+#        its lines), as captive, but the mission's progress may ask fewer;
+#        or kind clue: one drawn per run meets the objective (progress 1),
+#        another says how far it is, as a suspect, at no cost
 #   helper  mission  owned  name  x  y  z  tool  item
 #        hands over the temporary tool and takes the temporary item; the
 #        hand-over meets the objective (the mission's progress is 0)
@@ -1762,3 +1857,156 @@ find	45	01037046	Qiqirn Diver	-	-	-	diver
 find	45	01037047	Qiqirn Diver	-	-	-	diver
 find	45	01037048	Qiqirn Diver	-	-	-	diver
 find	45	01037049	Qiqirn Diver	-	-	-	diver
+mission	5	0	Counting Sheep	69	60	5	15	280.000	-7.500	35.000	195	1166	1	010450af	476.000	8.479	40.000	79	495.450	-28.250	-478.430	32	8	8
+place	5	70	-460	315	-90
+find	5	0104505b	Karakul	-	-	-	sheep
+find	5	0104505c	Karakul	-	-	-	sheep
+find	5	0104505d	Karakul	-	-	-	sheep
+find	5	0104505e	Karakul	-	-	-	sheep
+find	5	0104505f	Karakul	-	-	-	sheep
+mission	14	1	Breaking Morale	66	60	4	15	19.000	2.121	-142.000	192	1333	1	01042101	19.000	2.121	-142.000	52	-186.000	-10.000	-802.000	80	-	-
+place	14	-100	-470	100	-140
+place	14	130	170	400	400
+mob	14	0104203a	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	0104203b	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	0104203c	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	0104203d	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	0104203e	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	0104203f	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042040	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042041	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042042	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	01042043	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	01042044	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042045	Mamool Ja Recruit	-	-	-	77	78	1607	guard
+mob	14	01042046	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042047	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042048	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	01042049	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	0104204a	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+mob	14	0104204b	Mamool Ja Trainer	-	-	-	77	78	1630	guard
+find	14	01042105	Supplies Crate	-10.500	2.952	-229.000	crate
+find	14	01042106	Supplies Crate	65.000	-4.996	-208.000	crate
+find	14	01042107	Supplies Crate	-18.000	2.140	-379.999	crate
+find	14	01042108	Supplies Crate	50.000	-1.981	-266.000	crate
+find	14	01042109	Supplies Crate	12.000	-4.945	-226.000	crate
+mission	16	1	Imperial Treasure Retrieval	66	50	6	15	-60.350	-5.000	27.670	46	1000	1	01042101	-60.350	-5.000	27.670	52	-186.000	-10.000	-802.000	80	-	-
+find	16	0104210f	Coffer	297.601	8.932	-228.836	coffer
+find	16	01042110	Coffer	291.146	8.933	-177.663	coffer
+find	16	01042111	Coffer	339.253	10.174	-167.706	coffer
+find	16	01042112	Coffer	268.692	8.941	-217.661	coffer
+find	16	01042113	Coffer	270.124	9.589	-249.859	coffer
+find	16	01042114	Coffer	217.783	8.931	-210.985	coffer
+find	16	01042115	Coffer	268.875	8.930	-182.370	coffer
+find	16	01042116	Coffer	269.845	9.625	-150.111	coffer
+find	16	01042117	Coffer	308.963	8.925	-142.367	coffer
+mission	22	2	Lebros Supplies	63	60	2	30	124.999	-39.309	19.999	0	1200	12	0103f0d7	124.999	-39.309	19.999	61	681.950	-24.000	369.936	40	-	-
+place	22	-520	-330	560	480
+mob	22	0103f028	Crimson Eruca	-400.341	-9.500	-383.901	77	78	406	guard
+mob	22	0103f029	Crimson Eruca	-311.642	-8.924	-219.153	77	78	406	guard
+mob	22	0103f02a	Crimson Eruca	-319.234	-8.581	-177.190	77	78	406	guard
+mob	22	0103f02b	Crimson Eruca	-512.092	-10.054	-162.526	77	78	406	guard
+mob	22	0103f02c	Crimson Eruca	-555.575	-10.872	-149.561	77	78	406	guard
+mob	22	0103f02d	Crimson Eruca	-154.116	-10.063	-279.954	77	78	406	guard
+find	22	0103f01c	Imperial Stormer	-	-	-	soldier
+find	22	0103f01d	Imperial Stormer	-	-	-	soldier
+find	22	0103f01e	Imperial Stormer	-	-	-	soldier
+find	22	0103f01f	Imperial Stormer	-	-	-	soldier
+find	22	0103f020	Imperial Stormer	-	-	-	soldier
+find	22	0103f021	Imperial Stormer	-	-	-	soldier
+find	22	0103f022	Imperial Stormer	-	-	-	soldier
+find	22	0103f023	Imperial Stormer	-	-	-	soldier
+find	22	0103f024	Imperial Stormer	-	-	-	soldier
+find	22	0103f025	Imperial Stormer	-	-	-	soldier
+find	22	0103f026	Imperial Stormer	-	-	-	soldier
+find	22	0103f027	Imperial Stormer	-	-	-	soldier
+mission	26	2	Apkallu Breeding	63	60	6	15	124.999	-39.309	19.999	0	1300	2	0103f0d7	124.999	-39.309	19.999	61	681.950	-24.000	369.936	40	-	-
+place	26	-520	-330	560	480
+mob	26	0103f058	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f059	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f05a	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f05b	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f05c	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f05d	Vulcanian Bomb	-	-	-	72	74	280	guard
+mob	26	0103f05e	Vulcanian Bomb	-	-	-	72	74	280	guard
+find	26	0103f048	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f049	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04a	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04b	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04c	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04d	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04e	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f04f	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f050	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f051	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f052	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f053	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f054	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f055	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f056	Lebros Apkallu	-	-	-	apkallu
+find	26	0103f057	Lebros Apkallu	-	-	-	apkallu
+mission	46	4	Apkallu Seizure	55	70	6	30	386.000	-12.000	17.000	46	1166	1	0103709f	386.000	-12.000	17.000	54	26.000	-7.000	606.000	222	-	-
+place	46	280	-130	600	150
+mob	46	01037051	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037052	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037053	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037054	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037055	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037056	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037057	Kelp Pugil	-	-	-	55	55	348	guard
+mob	46	01037058	Kelp Pugil	-	-	-	55	55	348	guard
+find	46	010370a4	Fairy Apkallu	-	-	-	herd
+find	46	010370a5	Fairy Apkallu	-	-	-	herd
+find	46	010370a6	Fairy Apkallu	-	-	-	herd
+find	46	010370a7	Fairy Apkallu	-	-	-	herd
+find	46	010370a8	Fairy Apkallu	-	-	-	herd
+mission	47	4	Lost and Found	55	60	7	30	-195.690	-7.000	-369.722	0	1000	1	0103709f	-195.690	-7.000	-369.722	54	26.000	-7.000	606.000	222	-	-
+place	47	-100	-600	400	-150
+find	47	010370a9	???	-	-	-	clue
+find	47	010370aa	???	-	-	-	clue
+find	47	010370ab	???	-	-	-	clue
+find	47	010370ac	???	-	-	-	clue
+find	47	010370ad	???	-	-	-	clue
+find	47	010370b0	???	-	-	-	clue
+find	47	010370b1	???	-	-	-	clue
+find	47	010370b2	???	-	-	-	clue
+find	47	010370b3	???	-	-	-	clue
+find	47	010370b4	???	-	-	-	clue
+find	47	010370b5	???	-	-	-	clue
+find	47	010370b6	???	-	-	-	clue
+find	47	010370b7	???	-	-	-	clue
+find	47	010370b8	???	-	-	-	clue
+find	47	010370b9	???	-	-	-	clue
+mission	49	4	Desperately Seeking Cephalopods	55	70	9	30	50.862	-7.654	329.945	46	1650	1	0103709f	50.862	-7.654	329.945	54	26.000	-7.000	606.000	222	-	-
+place	49	-70	200	70	470
+mob	49	0103707c	Orobon	-	-	-	77	78	1729	boss
+mob	49	0103707d	Qiqirn Pecheur	-4.089	-4.885	457.010	76	77	1735	guard
+mob	49	0103707e	Qiqirn Pecheur	44.164	-5.821	341.236	76	77	1735	guard
+mob	49	0103707f	Qiqirn Pecheur	37.992	-5.882	341.829	76	77	1735	guard
+mob	49	01037080	Qiqirn Pecheur	6.341	-7.822	219.600	76	77	1735	guard
+mob	49	01037081	Qiqirn Pecheur	-55.573	-5.319	305.331	76	77	1735	guard
+mob	49	01037082	Qiqirn Pecheur	-54.519	-7.012	297.528	76	77	1735	guard
+mob	49	01037083	Qiqirn Pecheur	28.034	-8.105	324.039	76	77	1735	guard
+mob	49	01037084	Qiqirn Pecheur	24.862	-7.195	319.945	76	77	1735	guard
+mob	49	01037085	Qiqirn Pecheur	45.141	-4.004	295.775	76	77	1735	guard
+mob	49	01037086	Qiqirn Pecheur	36.963	-4.483	297.237	76	77	1735	guard
+mob	49	01037087	Qiqirn Pecheur	59.791	-5.873	321.320	76	77	1735	guard
+mob	49	01037088	Qiqirn Pecheur	57.576	-6.567	315.325	76	77	1735	guard
+mob	49	01037089	Qiqirn Pecheur	56.772	-5.464	340.044	76	77	1735	guard
+mob	49	0103708a	Qiqirn Pecheur	56.962	-5.081	341.797	76	77	1735	guard
+mob	49	0103708b	Qiqirn Pecheur	-23.345	-7.720	378.660	76	77	1735	guard
+mob	49	0103708c	Qiqirn Pecheur	-21.898	-6.756	381.403	76	77	1735	guard
+mob	49	0103708d	Qiqirn Pecheur	7.309	-4.569	418.990	76	77	1735	guard
+mob	49	0103708e	Qiqirn Pecheur	6.190	-4.406	417.409	76	77	1735	guard
+mob	49	0103708f	Qiqirn Pecheur	105.038	-5.609	340.554	76	77	1735	guard
+mob	49	01037090	Qiqirn Pecheur	96.504	-4.795	348.006	76	77	1735	guard
+mob	49	01037091	Qiqirn Pecheur	135.102	-5.179	296.760	76	77	1735	guard
+mob	49	01037092	Qiqirn Pecheur	127.780	-3.749	295.301	76	77	1735	guard
+mob	49	01037093	Qiqirn Pecheur	126.230	-4.263	261.522	76	77	1735	guard
+mob	49	01037094	Qiqirn Pecheur	134.878	-4.783	260.564	76	77	1735	guard
+mob	49	01037095	Qiqirn Pecheur	95.372	-4.574	207.973	76	77	1735	guard
+mob	49	01037096	Qiqirn Pecheur	99.409	-4.886	216.710	76	77	1735	guard
+mob	49	01037097	Qiqirn Pecheur	63.057	-5.008	217.542	76	77	1735	guard
+mob	49	01037098	Qiqirn Pecheur	67.317	-4.616	209.830	76	77	1735	guard
+mob	49	01037099	Qiqirn Pecheur	51.743	-6.742	255.294	76	77	1735	guard
+mob	49	0103709a	Qiqirn Pecheur	57.609	-5.689	255.759	76	77	1735	guard

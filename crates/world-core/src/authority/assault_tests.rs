@@ -639,25 +639,21 @@ fn preemptive_strike_fails_in_time() {
     assert!(lines(&h).contains(&asl::Event::Failed));
 }
 
-/// A mission the engine does not describe (Imperial Treasure Retrieval, the
-/// Training Grounds' 16): Isdebaaq refuses it as a mission not carried, even to a
-/// mercenary of its rank, and the tag is kept.
+/// Every one of the 50 missions is described and offered but those not
+/// yet carried (the commanders' refusal of a mission not carried is also
+/// left for a `held` row).
 #[test]
-fn a_mission_not_carried_is_refused() {
-    assert!(asl::mission(16).is_none());
-    let area = asl::area_of(16).unwrap();
-    let mut w = whitegate(70);
-    sentries(&mut w);
-    assert!(assault_actions::talk(w.state.as_mut(), RYTAAL));
-    assert!(answer(&mut w, 268, 1));
-    let st = w.state.as_mut();
-    st.quest_log.give_key(asl::BADGES[asl::BADGES.len() - 1]);
-    assert!(assault_actions::talk(w.state.as_mut(), area.commander));
-    assert!(answer(&mut w, area.event, 1 | 16 << 4));
-    assert_eq!(lines(&w).last(), Some(&asl::Event::NotCarried));
-    assert_eq!(w.state.assault.mission(), 0);
-    assert!(w.state.quest_log.has_key(asl::ID_TAG));
-    assert!(!w.state.quest_log.has_key(area.orders));
+fn every_mission_is_carried() {
+    const NOT_YET: [u8; 2] = [3, 19];
+    for id in NOT_YET {
+        assert!(asl::mission(id).is_none(), "mission {id}");
+    }
+    for id in (1..=50u8).filter(|id| !NOT_YET.contains(id)) {
+        let m = asl::mission(id).unwrap_or_else(|| panic!("mission {id}"));
+        assert!(!m.held, "mission {id}");
+        assert_eq!(asl::area_of(id).unwrap().index, m.area);
+    }
+    assert!(asl::mission(51).is_none());
 }
 
 /// Lamia No.13 (Ilrusi Atoll, rank 2): Lamia No.13; her three Fallen do
@@ -2652,6 +2648,147 @@ fn demolition_duty_is_played() {
 #[test]
 fn demolition_duty_fails_in_time() {
     finds_fail_in_time(44);
+}
+
+/// The find missions of the last ten, each played through: its finds
+/// stand with their pages, its monsters as guards, and the rune pays.
+#[test]
+fn counting_sheep_is_played() {
+    play_some_finds(
+        5,
+        asl::FindKind::Sheep,
+        asl::text::SHEEP,
+        asl::text::SHEEP_DONE,
+    );
+}
+
+#[test]
+fn breaking_morale_is_played() {
+    play_some_finds(
+        14,
+        asl::FindKind::Crate,
+        asl::text::CRATE,
+        asl::text::CRATE_DONE,
+    );
+}
+
+#[test]
+fn imperial_treasure_retrieval_is_played() {
+    play_some_finds(
+        16,
+        asl::FindKind::Coffer,
+        asl::text::COFFER,
+        asl::text::COFFER_DONE,
+    );
+}
+
+#[test]
+fn lebros_supplies_is_played() {
+    play_finds(
+        22,
+        asl::FindKind::Soldier,
+        asl::text::SOLDIER,
+        asl::text::SOLDIER_DONE,
+    );
+}
+
+#[test]
+fn apkallu_breeding_is_played() {
+    play_some_finds(
+        26,
+        asl::FindKind::Apkallu,
+        asl::text::APKALLU,
+        asl::text::APKALLU_DONE,
+    );
+}
+
+#[test]
+fn apkallu_seizure_is_played() {
+    play_some_finds(
+        46,
+        asl::FindKind::Herd,
+        asl::text::HERD,
+        asl::text::HERD_DONE,
+    );
+}
+
+#[test]
+fn lebros_supplies_fails_in_time() {
+    finds_fail_in_time(22);
+}
+
+/// A find mission that asks fewer finds than it holds (`progress` of
+/// them): the finds stand with their pages, the guards stand, the rune
+/// stays sealed until the progress-th find, and then pays.
+fn play_some_finds(id: u8, kind: asl::FindKind, first: &str, found: &str) {
+    let m = asl::mission(id).unwrap();
+    assert!(!m.held);
+    assert!(m.finds.iter().all(|f| f.kind == kind));
+    assert!(m.mobs.iter().all(|o| o.role == asl::Role::Guard));
+    let mut h = inside_banded(id);
+    for f in &m.finds {
+        let npc = h.state.npcs.iter().find(|n| n.id == f.id).unwrap();
+        assert_eq!((npc.name.as_str(), npc.pages[0].as_str()), (f.name, first));
+    }
+    let need = usize::from(m.progress);
+    for (i, f) in m.finds.iter().take(need).enumerate() {
+        if i + 1 < need {
+            assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+            assert!(h.state.warp_request.is_none());
+        }
+        assert!(assault_actions::talk(h.state.as_mut(), f.id));
+        assert_eq!(
+            h.state.assault_run.unwrap().done,
+            i + 1 == need,
+            "find {i} of {need}"
+        );
+    }
+    // Examined again: found already, nothing more.
+    assert!(assault_actions::talk(h.state.as_mut(), m.finds[0].id));
+    let npc = h.state.npcs.iter().find(|n| n.id == m.finds[0].id).unwrap();
+    assert_eq!(npc.pages[0], found);
+    assert!(lines(&h).contains(&asl::Event::Unlocked(id)));
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+    assert!(h.state.assault.complete());
+}
+
+/// Lost and Found (Ilrusi Atoll, rank 7): 15 spots, one holding the ring,
+/// drawn per run; another searched says how far the ring is and costs
+/// nothing; the ring found meets the objective and the full points are
+/// paid.
+#[test]
+fn lost_and_found_is_played() {
+    let id = 47;
+    let m = asl::mission(id).unwrap();
+    assert_eq!(m.finds.len(), 15);
+    assert!(m.finds.iter().all(|f| f.kind == asl::FindKind::Clue));
+    let mut h = inside_banded(id);
+    let ring = h.state.assault_run.unwrap().culprit().unwrap();
+    let other = m.finds.iter().find(|f| f.id != ring).unwrap();
+    assert!(assault_actions::talk(h.state.as_mut(), other.id));
+    let Some(asl::Event::Accused(who, Some(_))) = lines(&h).last().copied() else {
+        panic!("{:?}", lines(&h).last());
+    };
+    assert_eq!(who, other.id);
+    assert!(lines(&h).last().unwrap().line().contains("Tian Tian"));
+    assert!(!h.state.assault_run.unwrap().done);
+    assert!(assault_actions::talk(h.state.as_mut(), ring));
+    assert!(h.state.assault_run.unwrap().done);
+    assert_eq!(h.state.assault_run.unwrap().base_points(), m.points);
+    assert!(assault_actions::talk(h.state.as_mut(), m.rune));
+    assert_eq!(arrival(&h), Some(m.exit));
+}
+
+/// Desperately Seeking Cephalopods (Ilrusi Atoll, rank 9): the Orobon,
+/// placed by the table's rule among the Qiqirn Pecheurs (guards), is the
+/// boss whose fall meets the objective.
+#[test]
+fn desperately_seeking_cephalopods_is_played() {
+    let m = asl::mission(49).unwrap();
+    assert_eq!(m.mobs[0].name, "Orobon");
+    assert_eq!(m.mobs[0].role, asl::Role::Boss);
+    play_mission(49);
 }
 
 /// Searat Salvation (Ilrusi Atoll, rank 5): five Qiqirn Divers, placed by

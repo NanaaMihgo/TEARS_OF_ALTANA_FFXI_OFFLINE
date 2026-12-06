@@ -212,6 +212,31 @@ pub mod text {
     pub const DIVER: &str = "A Qiqirn diver, watching for a way back to its chief.";
     pub const DIVER_LED: &str = "You beckon the {n}. It scurries off toward its chief.";
     pub const DIVER_DONE: &str = "This diver is already on its way to its chief.";
+    /// ENGINE: the finds of Counting Sheep, Breaking Morale, Imperial
+    /// Treasure Retrieval, Lebros Supplies, Apkallu Breeding, Apkallu
+    /// Seizure and Lost and Found.
+    pub const SHEEP: &str = "A Karakul, penned and bleating.";
+    pub const SHEEP_LED: &str = "You lead the {n} out. It trots off toward the start.";
+    pub const SHEEP_DONE: &str = "This sheep is already on its way.";
+    pub const CRATE: &str = "A crate of the Mamool Ja's supplies.";
+    pub const CRATE_TAKEN: &str = "You make off with supplies from the {n}.";
+    pub const CRATE_DONE: &str = "You have already taken what you can carry from here.";
+    pub const COFFER: &str = "A coffer. Something glints inside.";
+    pub const COFFER_TAKEN: &str = "You take a gem from the {n} for the Empire.";
+    pub const COFFER_DONE: &str = "This coffer's gem is already taken.";
+    pub const SOLDIER: &str = "A hungry soldier of the Imperial Army.";
+    pub const SOLDIER_FED: &str = "You hand the {n} a meal. The soldier eats gratefully.";
+    pub const SOLDIER_DONE: &str = "This soldier has eaten already.";
+    pub const APKALLU: &str = "An apkallu, calling softly for its mate.";
+    pub const APKALLU_LED: &str = "You coax the {n} along. It waddles off to find its mate.";
+    pub const APKALLU_DONE: &str = "This apkallu is already on its way.";
+    pub const HERD: &str = "A Fairy Apkallu, wary of strangers.";
+    pub const HERD_LED: &str = "The {n} lets down its guard and waddles off toward the professor.";
+    pub const HERD_DONE: &str = "This apkallu is already on its way to the professor.";
+    pub const CLUE: &str = "A spot where something might have been dropped.";
+    pub const CLUE_FOUND: &str = "You search the spot and find the lost ring.";
+    pub const CLUE_FAR: &str = "Nothing here. Tian Tian divines the ring some {d} yalms away.";
+    pub const CLUE_DONE: &str = "You have already searched here.";
     /// ENGINE: a mine mission's mines (Defuse the Threat).
     pub const MINE: &str = "A land mine, half buried. Its fuse could be drawn.";
     pub const MINE_DEFUSED: &str = "You draw the mine's fuse. It is harmless now.";
@@ -397,6 +422,31 @@ pub enum FindKind {
     /// A diver to lead back to its chief (Searat Salvation's five), its
     /// lines.
     Diver,
+    /// A sheep to lead out (Counting Sheep's Karakul), its lines.
+    Sheep,
+    /// A crate to take supplies from (Breaking Morale's Supplies Crates), its lines.
+    Crate,
+    /// A coffer to take a gem from (Imperial Treasure Retrieval's), its lines.
+    Coffer,
+    /// A soldier to feed (Lebros Supplies' Imperial Stormers), its lines.
+    Soldier,
+    /// An apkallu to send to its mate (Apkallu Breeding's), its lines.
+    Apkallu,
+    /// A Fairy Apkallu to herd to the professor (Apkallu Seizure's), its lines.
+    Herd,
+    /// A spot to search (Lost and Found's ???): the one drawn per run holds
+    /// the ring, whose finding meets the objective (the mission's progress
+    /// is 1); another says how far the ring is, as a suspect does, at no
+    /// cost.
+    Clue,
+}
+
+impl FindKind {
+    /// A kind of which one find is drawn per run and meets the objective
+    /// (suspects and clues).
+    pub fn drawn(self) -> bool {
+        matches!(self, Self::Suspect | Self::Clue)
+    }
 }
 
 /// BG-Wiki (The Double Agent): the points each false accusation takes
@@ -1367,6 +1417,13 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                     "lever" => FindKind::Lever,
                     "wreck" => FindKind::Wreck,
                     "diver" => FindKind::Diver,
+                    "sheep" => FindKind::Sheep,
+                    "crate" => FindKind::Crate,
+                    "coffer" => FindKind::Coffer,
+                    "soldier" => FindKind::Soldier,
+                    "apkallu" => FindKind::Apkallu,
+                    "herd" => FindKind::Herd,
+                    "clue" => FindKind::Clue,
                     _ => return Err(format!("assault find kind: {line}")),
                 };
                 let id = owned(id, mission.zone, line)?;
@@ -1509,11 +1566,7 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
         // has no helper, escort, chest or hatch.
         // A suspect mission's finds are all suspects, one of which is
         // drawn: progress 1.
-        let suspects = m
-            .finds
-            .iter()
-            .filter(|f| f.kind == FindKind::Suspect)
-            .count();
+        let suspects = m.finds.iter().filter(|f| f.kind.drawn()).count();
         // Another find mission is met at its progress of finds found (all
         // of them, or as many as the mission asks: Wake the Puppet's four
         // of six).
@@ -2244,6 +2297,12 @@ impl Event {
             Self::Hatch(Hatched::Shut) => text::HATCH_SHUT.into(),
             Self::Hatch(Hatched::Empty) => text::HATCH_EMPTY.into(),
             Self::Hatch(Hatched::Found) => text::HATCH_FOUND.into(),
+            Self::Accused(id, None) if find_kind(id) == Some(FindKind::Clue) => {
+                text::CLUE_FOUND.into()
+            }
+            Self::Accused(id, Some(d)) if find_kind(id) == Some(FindKind::Clue) => {
+                text::CLUE_FAR.replace("{d}", &d.to_string())
+            }
             Self::Accused(_, None) => text::SPY_CAUGHT.into(),
             Self::Accused(_, Some(d)) => text::SPY_WRONG.replace("{d}", &d.to_string()),
             Self::Found(id) => match find_kind(id) {
@@ -2253,6 +2312,12 @@ impl Event {
                 Some(FindKind::Lever) => text::LEVER_SET.replace("{n}", name_of(id)),
                 Some(FindKind::Wreck) => text::WRECK_DOWN.replace("{n}", name_of(id)),
                 Some(FindKind::Diver) => text::DIVER_LED.replace("{n}", name_of(id)),
+                Some(FindKind::Sheep) => text::SHEEP_LED.replace("{n}", name_of(id)),
+                Some(FindKind::Crate) => text::CRATE_TAKEN.replace("{n}", name_of(id)),
+                Some(FindKind::Coffer) => text::COFFER_TAKEN.replace("{n}", name_of(id)),
+                Some(FindKind::Soldier) => text::SOLDIER_FED.replace("{n}", name_of(id)),
+                Some(FindKind::Apkallu) => text::APKALLU_LED.replace("{n}", name_of(id)),
+                Some(FindKind::Herd) => text::HERD_LED.replace("{n}", name_of(id)),
                 _ => text::CAPTIVE_FOUND.replace("{n}", name_of(id)),
             },
             Self::Supply(ours, mine, theirs) => (if ours {
@@ -2424,7 +2489,7 @@ impl Run {
                 m.veins.len()
             } else if !m.hatches.is_empty() {
                 m.hatches.len()
-            } else if m.finds.iter().any(|f| f.kind == FindKind::Suspect) {
+            } else if m.finds.iter().any(|f| f.kind.drawn()) {
                 m.finds.len()
             } else if m.mobs.iter().any(|o| o.role == Role::Disguised) {
                 m.mobs.iter().filter(|o| o.role == Role::Disguised).count()
@@ -2688,13 +2753,13 @@ impl Run {
         let m = self.definition()?;
         let i = m.finds.iter().position(|f| f.id == id)?;
         // Once the culprit is caught, no suspect is accused.
-        let caught = self.done && m.finds[i].kind == FindKind::Suspect;
+        let caught = self.done && m.finds[i].kind.drawn();
         if self.failed || caught || self.finds & (1 << i) != 0 {
             return None;
         }
         self.finds |= 1 << i;
         let met = !self.done
-            && if m.finds[i].kind == FindKind::Suspect {
+            && if m.finds[i].kind.drawn() {
                 i == usize::from(self.vein)
             } else {
                 self.finds.count_ones() >= u32::from(m.progress)
@@ -2710,7 +2775,7 @@ impl Run {
         let m = self.definition()?;
         m.finds
             .iter()
-            .filter(|f| f.kind == FindKind::Suspect)
+            .filter(|f| f.kind.drawn())
             .nth(usize::from(self.vein))
             .map(|f| f.id)
     }
@@ -3053,7 +3118,8 @@ mod tests {
         // Agent, then the engine-placed Periqia missions, then Azure
         // Experiments and Evade and Escape, then Deserter, then Egg
         // Conservation, then Blitzkrieg, then Operation: Black Pearl, then
-        // Demolition Duty, then Searat Salvation.
+        // Demolition Duty, then Searat Salvation, then the find missions
+        // Counting Sheep to Desperately Seeking Cephalopods.
         // None is held (every described mission is offered).
         let ids: Vec<u8> = t.missions.iter().map(|m| m.id).collect();
         let held: Vec<u8> = t.missions.iter().filter(|m| m.held).map(|m| m.id).collect();
@@ -3062,7 +3128,8 @@ mod tests {
             ids,
             [
                 1, 4, 8, 10, 21, 12, 42, 32, 2, 31, 9, 23, 27, 43, 41, 13, 18, 20, 30, 34, 36, 40,
-                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44, 45
+                50, 11, 33, 35, 6, 25, 15, 38, 37, 39, 7, 24, 48, 28, 17, 29, 44, 45, 5, 14, 16,
+                22, 26, 46, 47, 49
             ]
         );
         let m = mission(1).unwrap();
@@ -3088,6 +3155,14 @@ mod tests {
         assert_eq!(shape(29), (9, 70, 1200, 1, 20, 19));
         assert_eq!(shape(44), (4, 50, 1000, 5, 8, 8));
         assert_eq!(shape(45), (5, 60, 1166, 5, 0, 0));
+        assert_eq!(shape(5), (5, 60, 1166, 1, 0, 0));
+        assert_eq!(shape(14), (4, 60, 1333, 1, 18, 18));
+        assert_eq!(shape(16), (6, 50, 1000, 1, 0, 0));
+        assert_eq!(shape(22), (2, 60, 1200, 12, 6, 6));
+        assert_eq!(shape(26), (6, 60, 1300, 2, 7, 7));
+        assert_eq!(shape(46), (6, 70, 1166, 1, 8, 8));
+        assert_eq!(shape(47), (7, 60, 1000, 1, 0, 0));
+        assert_eq!(shape(49), (9, 70, 1650, 1, 31, 30));
         assert_eq!(shape(21), (1, 50, 1100, 5, 22, 17));
         assert_eq!(shape(12), (2, 60, 1000, 13, 20, 7));
         assert_eq!(shape(42), (2, 70, 1200, 1, 4, 3));
@@ -3171,7 +3246,7 @@ mod tests {
         assert_eq!(way(10, true), Some(7));
         assert_eq!(way(21, false), Some(8));
         assert_eq!(way(12, true), Some(11));
-        assert_eq!(arrivals().count(), 80);
+        assert_eq!(arrivals().count(), 96);
         assert_eq!(way(41, true), Some(29));
         assert_eq!(way(31, false), Some(18));
         assert_eq!(way(9, true), Some(21));
@@ -3225,7 +3300,11 @@ mod tests {
                 // Draugars; Egg Conservation's six Qiqirn Egglers;
                 // Blitzkrieg's 25 Molted and the Festive Firedrake;
                 // Operation: Black Pearl's Jorporbor and his first wave;
-                // Demolition Duty's eight Imps.
+                // Demolition Duty's eight Imps; Breaking Morale's 18 Mamool
+                // Ja, Lebros Supplies' six Crimson Erucas, Apkallu
+                // Breeding's seven Vulcanian Bombs, Apkallu Seizure's eight
+                // Kelp Pugils and Desperately Seeking Cephalopods' Orobon
+                // and 30 Qiqirn Pecheurs.
                 + 4
                 + 5
                 + 6
@@ -3244,6 +3323,11 @@ mod tests {
                 + 26
                 + 20
                 + 8
+                + 18
+                + 6
+                + 7
+                + 8
+                + 31
         );
         assert_eq!(
             spawns()
@@ -3251,7 +3335,7 @@ mod tests {
                 .count(),
             5 + 6 + 5 + 3
         );
-        assert_eq!(spawns().filter(|s| !s.troop).count(), 17);
+        assert_eq!(spawns().filter(|s| !s.troop).count(), 18);
         // The Halvung Staging Point (Mount Zhayolm): its seal and Waudeen.
         assert_eq!(markers(61).count(), 2);
         assert_eq!(markers(63).count(), 1);

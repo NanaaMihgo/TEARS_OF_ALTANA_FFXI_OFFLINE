@@ -2222,7 +2222,10 @@ mod town_vendor_owned_tests {
         // (placed likewise); Deserter's 21 (LandSandBoat's rows); Egg
         // Conservation's six Qiqirn Egglers, Blitzkrieg's 26 and Operation:
         // Black Pearl's 20, Demolition Duty's eight Imps and five wrecks,
-        // Searat Salvation's five Qiqirn Divers (placed by the rule).
+        // Searat Salvation's five Qiqirn Divers (placed by the rule); the
+        // find missions Counting Sheep to Desperately Seeking Cephalopods:
+        // 70 monsters (Lebros Supplies' Erucas and the Qiqirn Pecheurs at
+        // LandSandBoat's rows, the rest placed) and 67 finds.
         assert_eq!(
             (mobs, markers, helpers, companions, objects),
             (
@@ -2255,11 +2258,12 @@ mod town_vendor_owned_tests {
                     + 6
                     + 26
                     + 20
-                    + 8,
+                    + 8
+                    + 70,
                 3 + 3 + 3 + 3 + 3,
                 10,
                 1 + 9 + 2,
-                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3 + 5 + 5
+                3 + 3 + 3 + 4 + 3 + 4 + 26 + 15 + 6 + 3 + 5 + 5 + 67
             )
         );
     }
@@ -2373,8 +2377,9 @@ mod town_vendor_owned_tests {
 
     /// The Assault missions whose start no source holds, by the rule of
     /// `content/lsb/assault.tsv`'s header (ENGINE-AUTHORED).
-    const CHOSEN_STARTS: [u8; 22] = [
-        10, 13, 15, 17, 18, 20, 24, 25, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 40, 44, 45, 50,
+    const CHOSEN_STARTS: [u8; 27] = [
+        10, 13, 15, 16, 17, 18, 20, 22, 24, 25, 26, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 40, 44,
+        45, 46, 49, 50,
     ];
 
     /// The rule that chooses an unscripted mission's start on the owned
@@ -2809,11 +2814,11 @@ mod town_vendor_owned_tests {
     }
 
     /// Each instance area's carried missions, in table order.
-    const LEUJAOAM_CARRIED: [u8; 8] = [1, 4, 8, 10, 2, 9, 6, 7];
-    const TRAINING_GROUNDS_CARRIED: [u8; 7] = [12, 13, 18, 20, 11, 15, 17];
-    const LEBROS_CARRIED: [u8; 8] = [21, 23, 27, 30, 25, 24, 28, 29];
+    const LEUJAOAM_CARRIED: [u8; 9] = [1, 4, 8, 10, 2, 9, 6, 7, 5];
+    const TRAINING_GROUNDS_CARRIED: [u8; 9] = [12, 13, 18, 20, 11, 15, 17, 14, 16];
+    const LEBROS_CARRIED: [u8; 10] = [21, 23, 27, 30, 25, 24, 28, 29, 22, 26];
     const PERIQIA_CARRIED: [u8; 10] = [32, 31, 34, 36, 40, 33, 35, 38, 37, 39];
-    const ILRUSI_CARRIED: [u8; 7] = [42, 43, 41, 50, 48, 44, 45];
+    const ILRUSI_CARRIED: [u8; 10] = [42, 43, 41, 50, 48, 44, 45, 46, 47, 49];
 
     #[test]
     fn assault_leujaoam_sanctum_missions_reach_what_they_need() {

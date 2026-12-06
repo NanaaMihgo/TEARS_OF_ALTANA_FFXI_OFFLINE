@@ -1688,13 +1688,16 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     takes the temporary item it asks for, or, for a mission with an escort,
     when the escort reaches its goal (below), or, for a mission of chests,
     when the chest drawn for the run is opened, or, for a mission of
-    finds, when every captive or switch has been found, or, for a race,
+    finds, when every captive or switch (or as many finds as the mission
+    asks) has been found, or, for a mission of clues, when the spot
+    drawn for the run is searched, or, for a race,
     when the character wins it, or, for a mission of look-alikes, when
     the one drawn for the run falls, or, for a mission of suspects, when
-    the one drawn for the run is accused. Forty are
-    carried: eight of Leujaoam's (at Leujaoam Sanctum), eight of Lebros
-    Cavern's, seven of the Mamool Ja Training Grounds', seven of Ilrusi
-    Atoll's and ten of Periqia's:
+    the one drawn for the run is accused. Forty-eight are
+    carried: nine of Leujaoam's (at Leujaoam Sanctum), all ten of Lebros
+    Cavern's, nine of the Mamool Ja Training Grounds', all ten of Ilrusi
+    Atoll's and all ten of Periqia's; Escort Professor Chanoix and Azure
+    Ailments are not yet carried:
   - **Leujaoam Cleansing** (rank 1), the one mission LandSandBoat scripts:
     Leujaoam Sanctum (69) is in the catalog. At the Azouph Isle
     staging point (Caedarva Mire), Nareema hands over the Assault Armband
@@ -2279,6 +2282,89 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
     entrance), the rune there; the divers' lines; no lockbox loot. Reach
     and start-rule tests on the owned collision; authority tests to
     success and to failure by the time limit. Not yet played in the
+    viewer.
+  - **Counting Sheep** (Leujaoam Sanctum, rank 5, level 60, 15 minutes,
+    1,166 points; BG-Wiki's facts, LandSandBoat's rows for the five
+    Karakul): the Karakul stand by the placement rule over the Conies'
+    quarter; examining one leads it out, and the first meets the
+    objective. ENGINE-AUTHORED: the Qiqirn Shepherds and their fees, the
+    ice walls, mines and the Mine Baron, Greengrocer and Dealer, and the
+    points for more sheep are left out; the sheep's lines; no lockbox
+    loot. Reach and start-rule tests on the owned collision; authority
+    test played through. Not yet played in the viewer.
+  - **Breaking Morale** (Mamool Ja Training Grounds, rank 4, level 60, 15
+    minutes, 1,333 points; BG-Wiki's facts, LandSandBoat's rows for the
+    Supplies Crates, Quhaaja, and the eighteen Mamool Ja Recruits' and
+    Trainers' levels and look): five of the eight crates stand at their
+    rows (three stand where the character's reach does not come, and are
+    left out); the Recruits and Trainers stand as guards by the placement
+    rule over the crates' quarter and the Marids'. Taking supplies from
+    one crate meets the objective. ENGINE-AUTHORED: carrying them back to
+    Quhaaja, being caught and sent away, and the points for more are left
+    out; the mission starts beside Quhaaja, the rune there; the crates'
+    lines; no lockbox loot. Reach and start-rule tests on the owned
+    collision; authority test played through. Not yet played in the
+    viewer.
+  - **Imperial Treasure Retrieval** (Mamool Ja Training Grounds, rank 6,
+    level 50, 15 minutes; BG-Wiki's facts, LandSandBoat's rows for the
+    nine Coffers): taking a gem from one coffer meets the objective.
+    ENGINE-AUTHORED: 1,000 points (the wiki gives none; as the other
+    rank-6 missions), the Mamool Ja Savage's tag game, Zahakahm and the
+    points for more gems are left out; the start by the unscripted
+    missions' rule, the rune there; the coffers' lines; no lockbox loot.
+    Reach and start-rule tests on the owned collision; authority test
+    played through. Not yet played in the viewer.
+  - **Lebros Supplies** (Lebros Cavern, rank 2, level 60, 30 minutes,
+    1,200 points; BG-Wiki's facts, LandSandBoat's rows for the twelve
+    Imperial Stormers and the six Crimson Erucas): the soldiers stand by
+    the placement rule over the cavern (LandSandBoat stands them all at
+    one place), the Erucas at their rows as guards; feeding each
+    (examining it) counts, and the twelfth meets the objective. ENGINE-
+    AUTHORED: Yazuhma's dishes and the points each soldier needs are left
+    out; the start by the unscripted missions' rule (Excavation Duty's
+    entrance), the rune there; the soldiers' lines; no lockbox loot.
+    Authority tests to success and to failure by the time limit. Reach and
+    start-rule tests on the owned collision; authority test played
+    through. Not yet played in the viewer.
+  - **Apkallu Breeding** (Lebros Cavern, rank 6, level 60, 15 minutes,
+    1,300 points; BG-Wiki's facts, LandSandBoat's rows for the sixteen
+    Lebros Apkallu and the seven Vulcanian Bombs): the apkallu and the
+    Bombs (guards) stand by the placement rule over the cavern; two sent
+    off to their mates (examined) meet the objective. ENGINE-AUTHORED:
+    their sexes, the pairing by call words, their following, Rhap Nelhah
+    and the points for more pairs are left out; the start by the
+    unscripted missions' rule, the rune there; the apkallu's lines; no
+    lockbox loot. Reach and start-rule tests on the owned collision;
+    authority test played through. Not yet played in the viewer.
+  - **Apkallu Seizure** (Ilrusi Atoll, rank 6, level 70, 30 minutes, 1,166
+    points; BG-Wiki's facts, LandSandBoat's rows for the five Fairy
+    Apkallu and the eight Kelp Pugils): the apkallu and the Pugils
+    (guards) stand by the placement rule over Golden Salvage's quarter;
+    one herded (examined) meets the objective. ENGINE-AUTHORED: the Hamsi,
+    the bow and welcome, the herding itself and the professor are left
+    out; the start by the unscripted missions' rule (Golden Salvage's
+    entrance), the rune there; the apkallu's lines; no lockbox loot. Reach
+    and start-rule tests on the owned collision; authority test played
+    through. Not yet played in the viewer.
+  - **Lost and Found** (Ilrusi Atoll, rank 7, level 60, 30 minutes, 1,000
+    points; BG-Wiki's facts, LandSandBoat's rows for the fifteen ??? and
+    Tian Tian's place): the ??? stand by the placement rule over the
+    atoll's south; one, drawn per run, holds the ring and meets the
+    objective; another searched says how far the ring is, at no cost.
+    ENGINE-AUTHORED: Tian Tian's following and her divination's grades,
+    the Kelp Crabs and Kulshedras and the Seaweed are left out; the
+    mission starts at Tian Tian's place, the rune there; the spots' lines;
+    no lockbox loot. Reach and start-rule tests on the owned collision;
+    authority test played through. Not yet played in the viewer.
+  - **Desperately Seeking Cephalopods** (Ilrusi Atoll, rank 9, level 70,
+    30 minutes, 1,650 points; BG-Wiki's facts, LandSandBoat's rows for the
+    Orobon and the 30 Qiqirn Pecheurs): the Orobon (a boss) stands by the
+    placement rule among the Pecheurs (guards, at their rows); its fall
+    meets the objective. ENGINE-AUTHORED: fishing it up, the other fished
+    monsters, the fishermen's directions and handing the ahtapot to the
+    commander are left out; the start by the unscripted missions' rule,
+    the rune there; no lockbox loot. Reach and start-rule tests on the
+    owned collision; authority test played through. Not yet played in the
     viewer.
   - **Demolition Duty** (Ilrusi Atoll, rank 4, level 50, 30 minutes,
     1,000 points; BG-Wiki's facts, LandSandBoat's rows for the five

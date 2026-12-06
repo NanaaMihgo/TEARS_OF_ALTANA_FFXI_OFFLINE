@@ -786,6 +786,20 @@ fn find_page(run: asl::Run, f: &asl::Find) -> &'static str {
         (asl::FindKind::Wreck, true) => asl::text::WRECK_DONE,
         (asl::FindKind::Diver, false) => asl::text::DIVER,
         (asl::FindKind::Diver, true) => asl::text::DIVER_DONE,
+        (asl::FindKind::Sheep, false) => asl::text::SHEEP,
+        (asl::FindKind::Sheep, true) => asl::text::SHEEP_DONE,
+        (asl::FindKind::Crate, false) => asl::text::CRATE,
+        (asl::FindKind::Crate, true) => asl::text::CRATE_DONE,
+        (asl::FindKind::Coffer, false) => asl::text::COFFER,
+        (asl::FindKind::Coffer, true) => asl::text::COFFER_DONE,
+        (asl::FindKind::Soldier, false) => asl::text::SOLDIER,
+        (asl::FindKind::Soldier, true) => asl::text::SOLDIER_DONE,
+        (asl::FindKind::Apkallu, false) => asl::text::APKALLU,
+        (asl::FindKind::Apkallu, true) => asl::text::APKALLU_DONE,
+        (asl::FindKind::Herd, false) => asl::text::HERD,
+        (asl::FindKind::Herd, true) => asl::text::HERD_DONE,
+        (asl::FindKind::Clue, false) => asl::text::CLUE,
+        (asl::FindKind::Clue, true) => asl::text::CLUE_DONE,
     }
 }
 
@@ -799,7 +813,9 @@ fn find(state: &mut State, f: &asl::Find) {
         Some(met) => {
             state.assault_run = Some(run);
             let event = match f.kind {
-                asl::FindKind::Suspect => run.accused(f.id).unwrap_or(Event::Found(f.id)),
+                asl::FindKind::Suspect | asl::FindKind::Clue => {
+                    run.accused(f.id).unwrap_or(Event::Found(f.id))
+                }
                 _ => Event::Found(f.id),
             };
             log(state, event);
