@@ -170,6 +170,40 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// NPC talk: a short line, or a long one with offers (one blocked).
+fn talk_modal(offers: bool) -> Modal {
+    let offer = |label: &str, blocker: Option<&str>| ui::game::EquipmentReward {
+        item: world_core::inventory::Item::BronzeSword as u32,
+        label: label.into(),
+        blocker: blocker.map(str::to_string),
+    };
+    Modal::Dialogue {
+        actor: 7,
+        speaker: "Gate Guard".into(),
+        body: if offers {
+            "The roads east of the city are not safe this season. Orcs have been \
+             seen near the river crossing, and the patrols have not come back. \
+             If you mean to go, take what supplies you can carry and keep to the \
+             road. Speak to me again when you return, and I will see you are \
+             rewarded for your trouble."
+                .into()
+        } else {
+            "Halt! State your business in the city.".into()
+        },
+        reward: offers.then(|| offer("Bronze Sword", None)),
+        supplies: offers.then(|| offer("Field Supplies", None)),
+        trade: offers.then(|| {
+            offer(
+                "Bat Wing x2 for 200 gil",
+                Some("Bring the items in your bag"),
+            )
+        }),
+        battlefield: None,
+        trial: None,
+        transport: None,
+    }
+}
+
 /// Home storage with the bag (deposit) or the stored items (withdraw).
 fn storage_modal(deposit: bool) -> Modal {
     use world_core::inventory::Item;
@@ -658,6 +692,8 @@ fn main() -> Result<(), String> {
         ("shop-cancel", shop_modal(false, Some(false))),
         ("storage-deposit", storage_modal(true)),
         ("storage-withdraw", storage_modal(false)),
+        ("talk", talk_modal(false)),
+        ("talk-offers", talk_modal(true)),
         (
             "journal",
             Modal::Journal {

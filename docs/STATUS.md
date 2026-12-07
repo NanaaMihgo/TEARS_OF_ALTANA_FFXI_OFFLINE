@@ -185,7 +185,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   counterpart for (status, party, config, settings, travel, the Auction
   House and the rest) keep the engine's layouts but draw with the
   client's parts: its glyphs, its hand, its window theme, choices as plain
-  rows without boxes. NPC talk is still the engine's own window.
+  rows without boxes. NPC talk is shown on the client's event message
+  window ("Name : text", the engine's offers as choice rows at its foot),
+  and the return-to-title and Holla retreat questions on its Yes/No
+  window (`comyn`).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn

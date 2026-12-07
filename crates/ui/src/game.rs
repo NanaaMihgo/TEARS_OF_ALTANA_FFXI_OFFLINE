@@ -24,6 +24,7 @@ mod owned_items;
 mod panels;
 mod parts;
 mod passage;
+mod prompt;
 mod retail;
 mod settings;
 pub use settings::panel_model;
@@ -1528,6 +1529,15 @@ impl GameHud {
             self.modal_window(m, screen, d, |h| h.inventory(m, screen, d));
             return;
         }
+        // NPC talk on the client's event message window.
+        if self.retail_dialogue_ready(m) {
+            let shown = key.3;
+            let (heights, k) =
+                self.owned_scaled(screen, d, |hud, ui| hud.retail_dialogue(m, ui, shown));
+            self.heights = heights;
+            self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
+            return;
+        }
         if self.field_art.is_some() {
             let shown = key.3;
             let (heights, k) =
@@ -1780,6 +1790,7 @@ impl GameHud {
 }
 
 mod storage;
+mod talk;
 
 #[cfg(test)]
 mod gauge_tests {

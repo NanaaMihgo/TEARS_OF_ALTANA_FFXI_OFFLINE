@@ -54,6 +54,7 @@ impl GameHud {
             || self.retail_storage_ready(m)
             || self.retail_equipment_help_ready(m)
             || self.retail_journal_ready(m)
+            || self.retail_prompt_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -66,6 +67,8 @@ impl GameHud {
             self.retail_equipment_help(m, screen);
         } else if self.retail_journal_ready(m) {
             self.retail_journal(m, screen);
+        } else if self.retail_prompt_ready(m) {
+            self.retail_prompt(m, screen);
         }
     }
 
@@ -433,6 +436,12 @@ pub(super) mod tests {
             (0..10).map(|k| el(4, 6 + 18 * k, 132, 16)).collect(),
         );
         add("mogpost", 2, el(16, 256, 112, 40), two());
+        add(
+            "comyn",
+            2,
+            el(130, 208, 252, 88),
+            vec![el(58, 66, 88, 16), el(154, 66, 88, 16)],
+        );
         add("iteminfo", 0, el(16, 240, 366, 56), vec![]);
         add("item12in", 0, el(16, 96, 366, 200), vec![]);
         add(
@@ -770,5 +779,109 @@ pub(super) mod tests {
         assert!(a.contains(&Hit::ConfigClose));
         assert!(parts.visible.iter().any(|l| l.contains("Row 2 - toggle")));
         assert!(parts.parts.is_none());
+    }
+
+    fn talk(body: &str, blocked_trade: bool) -> Model {
+        let offer = |blocker: Option<&str>| EquipmentReward {
+            item: 5,
+            label: "Thing".into(),
+            blocker: blocker.map(str::to_string),
+        };
+        Model {
+            modal: Some(Modal::Dialogue {
+                actor: 3,
+                speaker: "Guard".into(),
+                body: body.into(),
+                reward: Some(offer(None)),
+                supplies: Some(offer(None)),
+                trade: Some(offer(blocked_trade.then_some("Bring it"))),
+                battlefield: None,
+                trial: None,
+                transport: None,
+            }),
+            ..shop(0, None, false)
+        }
+    }
+
+    /// NPC talk on the event window: the text pages, then continues; the
+    /// offers answer (a claim on the last page only, a blocked one never);
+    /// Close on the help line.
+    #[test]
+    fn retail_talk_pages_continues_and_offers() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let long = vec!["word"; 400].join(" ");
+        let m = talk(&long, true);
+        assert!(hud.retail_dialogue_ready(&m));
+        hud.update(m.clone(), (1280, 720), 1.).unwrap();
+        assert!(hud.pages > 1, "a long text pages");
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::DialoguePage(true)));
+        assert!(!h.contains(&Hit::DialogueContinue));
+        assert!(h.contains(&Hit::OpenSupplies(5)), "supplies on any page");
+        assert!(
+            !h.contains(&Hit::ClaimAreaEquipment(5)),
+            "claim on the last"
+        );
+        assert!(!h.contains(&Hit::DialogueTrade), "blocked");
+        assert!(h.contains(&Hit::DialogueClose));
+        for _ in 1..hud.pages {
+            hud.page(true);
+            hud.update(m.clone(), (1280, 720), 1.).unwrap();
+        }
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::DialogueContinue));
+        assert!(h.contains(&Hit::ClaimAreaEquipment(5)));
+        assert!(h.contains(&Hit::DialoguePage(false)));
+        hud.update(talk("Halt!", false), (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert_eq!(hud.pages, 1);
+        assert!(h.contains(&Hit::DialogueContinue) && h.contains(&Hit::DialogueTrade));
+        assert!(hud.visible.iter().any(|l| l.contains("Guard : Halt!")));
+    }
+
+    /// Return to title and the Holla retreat on `comyn`: a refused Yes
+    /// answers nothing and its notice shows; a ready one confirms.
+    #[test]
+    fn retail_prompts_use_comyn() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let title = |blocker: Option<&str>| Model {
+            modal: Some(Modal::ReturnTitle {
+                blocker: blocker.map(str::to_string),
+                busy: false,
+                message: None,
+            }),
+            ..shop(0, None, false)
+        };
+        let m = title(Some("Finish first."));
+        assert!(hud.retail_prompt_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(!h.contains(&Hit::ReturnTitleConfirm));
+        assert!(h.contains(&Hit::ReturnTitleCancel));
+        assert!(hud.visible.iter().any(|l| l.contains("Finish first.")));
+        hud.update(title(None), (1280, 720), 1.).unwrap();
+        assert!(hits(&hud).contains(&Hit::ReturnTitleConfirm));
+        let holla = Model {
+            modal: Some(Modal::HollaRetreat {
+                offer: HollaRetreatChoice {
+                    epoch: 1,
+                    blocker: None,
+                },
+                busy: false,
+                yes: true,
+            }),
+            ..shop(0, None, false)
+        };
+        hud.update(holla, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::HollaRetreatConfirm) && h.contains(&Hit::HollaRetreatCancel));
+        assert!(hud
+            .visible
+            .iter()
+            .any(|l| l.contains("Withdraw from Holla?")));
     }
 }
