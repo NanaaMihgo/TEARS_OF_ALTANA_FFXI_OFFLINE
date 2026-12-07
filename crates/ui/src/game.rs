@@ -18,9 +18,11 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
 mod field;
 mod gear;
 mod items;
+mod journal;
 mod menus;
 mod owned_items;
 mod panels;
+mod parts;
 mod passage;
 mod retail;
 mod settings;
@@ -817,6 +819,10 @@ pub struct GameHud {
     field_art: Option<std::sync::Arc<crate::field::FieldArt>>,
     /// The log window's theme and frame as last painted.
     log_frame: crate::layout::PaintCache<field::LogFrame>,
+    /// While an engine window paints over the owned field art: that art
+    /// and the window's scale, so its text, buttons, insets and hand are
+    /// the client's parts (`game::parts`).
+    parts: Option<(std::sync::Arc<crate::field::FieldArt>, f32)>,
     field: crate::field::FieldState,
     /// re837: the retail field presentation (Classic's default).
     retail: Option<crate::field::RetailField>,
@@ -859,6 +865,7 @@ impl GameHud {
             hp_colours: HP_COLOURS,
             field_art: None,
             log_frame: Default::default(),
+            parts: None,
             field: crate::field::FieldState::default(),
             retail: None,
             map_reserve: None,
@@ -1018,7 +1025,7 @@ impl GameHud {
             .as_ref()
             .and_then(Window::of_modal)
             .map(Element::ClassicWindow);
-        self.window_at(element, screen, d, false, f);
+        self.with_parts(d, |hud| hud.window_at(element, screen, d, false, f));
     }
     /// re844: paint a window through `f`: in place when the layout leaves
     /// it there (the same pixels as before), else on a layer composited
@@ -1203,6 +1210,10 @@ impl GameHud {
         }
     }
     fn frame(&mut self, r: Rect, dpi: f32) {
+        // A retail window has no inset panels: its rows sit on the frame.
+        if self.parts.is_some() && self.windows.iter().any(|w| w.encloses(r)) {
+            return;
+        }
         if let Some(skin) = self.skin.clone() {
             // re821: a frame inside a window already painted is one of its
             // rows or panels: an inset, not a second window.
@@ -1273,6 +1284,10 @@ impl GameHud {
         rows: usize,
         step: f32,
     ) {
+        if let Some((art, unit)) = self.parts.clone() {
+            self.parts_text(&art, unit, text, r, color, rows, step);
+            return;
+        }
         let face = self.font.clone();
         let font = face.scaled(size);
         let art = self.art.clone();
@@ -1412,23 +1427,37 @@ impl GameHud {
     fn paint_frame(&mut self, key: &WindowKey, screen: (u32, u32), d: f32) {
         let m = &key.0;
         if matches!(m.modal, Some(Modal::Passage { .. })) {
-            self.passage(m, screen, d);
+            self.with_parts(d, |hud| hud.passage(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::Warp { .. })) {
-            self.warp(m, screen, d);
+            self.with_parts(d, |hud| hud.warp(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::Fishing { .. })) {
-            self.fishing(m, screen, d);
+            self.with_parts(d, |hud| hud.fishing(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::AreaLoading { .. })) {
-            self.area_loading(m, screen, d);
+            self.with_parts(d, |hud| hud.area_loading(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::Travel { .. })) {
-            self.travel(m, screen, d);
+            self.with_parts(d, |hud| hud.travel(m, screen, d));
+            return;
+        }
+        // The retail windows over the owned HUD: shop, storage, equipment
+        // help, journal (the Auction House keeps the engine window: retail
+        // draws it on its own `auc*` records).
+        if self.retail_modal(m) {
+            let shown = key.3;
+            let (heights, k) = self.owned_scaled(screen, d, |hud, ui| {
+                let heights = hud.owned_field(m, ui, shown);
+                hud.retail_window_for(m, ui);
+                heights
+            });
+            self.heights = heights;
+            self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
             return;
         }
         if self.field.actions.is_none()
@@ -1454,20 +1483,6 @@ impl GameHud {
             )
         {
             self.modal_window(m, screen, d, |h| h.menu_panel(m, screen, d));
-            return;
-        }
-        // The retail shop and storage windows over the owned HUD (the
-        // Auction House keeps the engine window: retail draws it on its own
-        // `auc*` records).
-        if self.retail_modal(m) {
-            let shown = key.3;
-            let (heights, k) = self.owned_scaled(screen, d, |hud, ui| {
-                let heights = hud.owned_field(m, ui, shown);
-                hud.retail_window_for(m, ui);
-                heights
-            });
-            self.heights = heights;
-            self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
             return;
         }
         if matches!(m.modal, Some(Modal::Shop { .. })) {

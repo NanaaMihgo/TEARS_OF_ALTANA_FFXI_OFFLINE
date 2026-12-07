@@ -1591,6 +1591,9 @@ impl GameHud {
         }
     }
     pub(super) fn selection_hand(&mut self, r: Rect) {
+        if self.parts_hand(r) {
+            return;
+        }
         if let Some(art) = &self.art {
             art.paint_pointer(&mut self.canvas, r);
         }

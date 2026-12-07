@@ -53,6 +53,7 @@ impl GameHud {
         self.retail_shop_ready(m)
             || self.retail_storage_ready(m)
             || self.retail_equipment_help_ready(m)
+            || self.retail_journal_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -63,6 +64,8 @@ impl GameHud {
             self.retail_storage(m, screen);
         } else if self.retail_equipment_help_ready(m) {
             self.retail_equipment_help(m, screen);
+        } else if self.retail_journal_ready(m) {
+            self.retail_journal(m, screen);
         }
     }
 
@@ -432,6 +435,12 @@ pub(super) mod tests {
         add("mogpost", 2, el(16, 256, 112, 40), two());
         add("iteminfo", 0, el(16, 240, 366, 56), vec![]);
         add("item12in", 0, el(16, 96, 366, 200), vec![]);
+        add(
+            "quset",
+            0,
+            el(16, 48, 366, 248),
+            (0..15).map(|k| el(0, 4 + 16 * k, 356, 16)).collect(),
+        );
         let mut hud = GameHud::new(font()?).ok()?;
         hud.set_field_art(Some(Arc::new(a)));
         Some(hud)
@@ -672,5 +681,94 @@ pub(super) mod tests {
         let h = hits(&hud);
         assert!(h.contains(&Hit::DialoguePage(false)) && !h.contains(&Hit::DialoguePage(true)));
         assert!(hud.visible.iter().any(|l| l.contains("Line 13")));
+    }
+
+    fn journal(page: usize, body: String) -> Model {
+        Model {
+            modal: Some(Modal::Journal {
+                page,
+                pages: 3,
+                title: "Mission 2-1".into(),
+                body,
+            }),
+            ..shop(0, None, false)
+        }
+    }
+
+    /// The journal on `quset`: title and body on its rows, entries turned
+    /// on the help line, a long body paged inside the window.
+    #[test]
+    fn retail_journal_uses_the_quest_page() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let body = (0..20)
+            .map(|i| format!("Step {i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let m = journal(1, body);
+        assert!(hud.retail_journal_ready(&m));
+        hud.update(m.clone(), (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for want in [
+            Hit::JournalPage(false),
+            Hit::JournalPage(true),
+            Hit::JournalClose,
+            Hit::DialoguePage(true),
+        ] {
+            assert!(h.contains(&want), "{want:?}");
+        }
+        assert!(!h.contains(&Hit::DialoguePage(false)));
+        assert!(hud.visible.iter().any(|l| l.contains("Mission 2-1")));
+        assert!(hud.visible.iter().any(|l| l.contains("2/3")));
+        assert!(hud.visible.iter().any(|l| l.contains("Step 13")));
+        assert!(!hud.visible.iter().any(|l| l.contains("Step 14")));
+        hud.page(true);
+        hud.update(m, (1280, 720), 1.).unwrap();
+        assert!(hud.visible.iter().any(|l| l.contains("Step 19")));
+        assert!(hits(&hud).contains(&Hit::DialoguePage(false)));
+        // The first entry has no Previous; a short body no page marks.
+        hud.update(journal(0, "Short.".into()), (1280, 720), 1.)
+            .unwrap();
+        let h = hits(&hud);
+        assert!(!h.contains(&Hit::JournalPage(false)));
+        assert!(!h.iter().any(|h| matches!(h, Hit::DialoguePage(_))));
+        assert_eq!(hud.page, 0, "a new entry starts at its top");
+    }
+
+    /// An engine window (Config) drawn with the retail parts keeps every
+    /// target and line of the engine-drawn one; its parts are released.
+    #[test]
+    fn engine_windows_keep_their_targets_in_retail_parts() {
+        let Some(mut parts) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let Some(mut plain) = GameHud::new(font().unwrap()).ok() else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::Config {
+                selected: 1,
+                status: "Audio 50%".into(),
+                rows: (0..4)
+                    .map(|id| ServiceChoice {
+                        id,
+                        label: format!("Row {id} \u{2014} toggle"),
+                        blocker: (id == 3).then(|| "Unavailable".into()),
+                    })
+                    .collect(),
+            }),
+            ..shop(0, None, false)
+        };
+        parts.update(m.clone(), (1280, 720), 1.).unwrap();
+        plain.update(m, (1280, 720), 1.).unwrap();
+        let mut a = hits(&parts);
+        let mut b = hits(&plain);
+        a.sort_by_key(|h| format!("{h:?}"));
+        b.sort_by_key(|h| format!("{h:?}"));
+        assert_eq!(a, b);
+        assert!(a.contains(&Hit::ConfigClose));
+        assert!(parts.visible.iter().any(|l| l.contains("Row 2 - toggle")));
+        assert!(parts.parts.is_none());
     }
 }

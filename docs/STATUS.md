@@ -180,9 +180,12 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   together, side by side, where retail shows one at a time), and storage
   lists on `bank` with the count on `itemctrl` and Deposit/Withdraw on the
   `mogpost` frame (engine labels: retail has no such window); equipment
-  help pages through the item-info windows. The
-  journal, status, NPC talk, the config menus and the Auction House are
-  still engine windows in the client's frame.
+  help pages through the item-info windows, and the journal is shown on
+  the client's quest page (`quset`). The windows retail has no
+  counterpart for (status, party, config, settings, travel, the Auction
+  House and the rest) keep the engine's layouts but draw with the
+  client's parts: its glyphs, its hand, its window theme, choices as plain
+  rows without boxes. NPC talk is still the engine's own window.
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn

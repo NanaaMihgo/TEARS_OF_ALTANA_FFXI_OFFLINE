@@ -659,6 +659,26 @@ fn main() -> Result<(), String> {
         ("storage-deposit", storage_modal(true)),
         ("storage-withdraw", storage_modal(false)),
         (
+            "journal",
+            Modal::Journal {
+                page: 1,
+                pages: 3,
+                title: "Mission 2-1: The Rescue Drill".into(),
+                body: [
+                    "Status: Active",
+                    "",
+                    "The consul has asked you to look into the movements in the \
+                     forests east of the city. Scouts report a camp beyond the river.",
+                    "",
+                    "Report to the gate guard, then travel through the forest and \
+                     find the camp. Defeat the leader and recover the plans he carries.",
+                    "",
+                    "Reward: 1000 gil and a rank point toward the next mission.",
+                ]
+                .join("\n"),
+            },
+        ),
+        (
             "equipment-help",
             Modal::EquipmentHelp {
                 title: "Bronze Sword".into(),
@@ -774,6 +794,9 @@ fn main() -> Result<(), String> {
                 path.display(),
                 g.visible_lines().len()
             );
+            for text in g.clipped_texts() {
+                println!("  clipped: {text:?}");
+            }
         }
     }
     Ok(())

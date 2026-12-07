@@ -163,7 +163,7 @@ const HELP_ROWS: usize = 16;
 const HELP_TEXT_SIZE: f32 = 14.;
 const HELP_ROW_HEIGHT: f32 = 20.;
 
-fn help_identity(title: &str, details: &[String]) -> (u32, String, String) {
+pub(super) fn help_identity(title: &str, details: &[String]) -> (u32, String, String) {
     // A private full-value identity, including row boundaries and embedded
     // newlines. The sentinel cannot alias an owned world actor. Reuse the HUD's
     // existing pagination owner, without adding any gameplay/modal state.

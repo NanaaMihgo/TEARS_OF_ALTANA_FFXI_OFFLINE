@@ -771,6 +771,14 @@ impl SceneHud {
             self.status.visible_lines()
         }
     }
+    /// The Classic interface's texts that did not fit their boxes in its
+    /// last paint (empty for the Modern one).
+    pub fn clipped_texts(&self) -> &[String] {
+        if self.modern_shown().is_some() || !self.game_active {
+            return &[];
+        }
+        self.game.clipped_texts()
+    }
     pub fn set_chat(&mut self, lines: Vec<String>) {
         if lines.is_empty() && !self.chat_lines.is_empty() {
             self.status.key = None;

@@ -41,15 +41,18 @@ impl GameHud {
         }
     }
     pub(super) fn button(&mut self, label: &str, r: Rect, hit: Hit, enabled: bool, d: f32) {
+        // Retail parts: a choice is its label on the window, as the client's
+        // command rows (no button box).
+        let parts = self.parts.is_some();
         self.frame(r, d);
         self.text(
             label,
             self.label_box(r, 13. * d, 8. * d, 8. * d),
             13. * d,
-            if enabled {
-                [239, 230, 183]
-            } else {
-                [151, 158, 176]
+            match (enabled, parts) {
+                (true, false) => [239, 230, 183],
+                (true, true) => [235, 239, 251],
+                (false, _) => [151, 158, 176],
             },
             1,
         );
