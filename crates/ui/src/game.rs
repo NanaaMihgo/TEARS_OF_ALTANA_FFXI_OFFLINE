@@ -1456,14 +1456,14 @@ impl GameHud {
             self.modal_window(m, screen, d, |h| h.menu_panel(m, screen, d));
             return;
         }
-        // The retail shop windows over the owned HUD (the Auction House
-        // keeps the engine window: retail draws it on its own `auc*`
-        // records).
-        if self.retail_shop_ready(m) {
+        // The retail shop and storage windows over the owned HUD (the
+        // Auction House keeps the engine window: retail draws it on its own
+        // `auc*` records).
+        if self.retail_modal(m) {
             let shown = key.3;
             let (heights, k) = self.owned_scaled(screen, d, |hud, ui| {
                 let heights = hud.owned_field(m, ui, shown);
-                hud.retail_shop(m, ui);
+                hud.retail_window_for(m, ui);
                 heights
             });
             self.heights = heights;

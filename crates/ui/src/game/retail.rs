@@ -50,7 +50,16 @@ impl GameHud {
     /// A retail window is drawn for `m`'s modal (it covers the left
     /// column of the field).
     pub(super) fn retail_modal(&self, m: &Model) -> bool {
-        self.retail_shop_ready(m)
+        self.retail_shop_ready(m) || self.retail_storage_ready(m)
+    }
+
+    /// Draws `m`'s retail window (after the field).
+    pub(super) fn retail_window_for(&mut self, m: &Model, screen: (u32, u32)) {
+        if self.retail_shop_ready(m) {
+            self.retail_shop(m, screen);
+        } else if self.retail_storage_ready(m) {
+            self.retail_storage(m, screen);
+        }
     }
 
     /// Whether the field art has every named record.
@@ -119,8 +128,48 @@ impl GameHud {
         }
     }
 
+    /// A choice record's frame, rows and cursor with the engine's `labels`
+    /// in the owned font in place of the record's label sprites (where the
+    /// client has no window with these choices; authored).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn retail_labelled_choices(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        offset: (i32, i32),
+        focus: usize,
+        labels: &[(&str, Hit)],
+        frame: usize,
+    ) {
+        let Some(menu) = art.menu(name) else {
+            return;
+        };
+        let Some(t) = self.retail_window(art, name, screen, offset, |i| Look {
+            hidden: i > 0,
+            ..Look::default()
+        }) else {
+            return;
+        };
+        if focus > 0 {
+            art.layout
+                .paint_cursor(&mut self.canvas, menu, t, focus, frame);
+        }
+        for (k, (label, hit)) in labels.iter().enumerate() {
+            if k + 1 >= menu.elements.len() {
+                break;
+            }
+            let (x, y, w, h) = menu.rect(k + 1);
+            let tint = if k + 1 == focus { GOLD } else { WHITE };
+            self.owned_text(art, t, label, (x + 4, y + 1), tint, w - 6);
+            let r = self.rect_px(t, (x, y, w, h));
+            self.hits.push((r, *hit));
+        }
+    }
+
     /// A spinner record (`itemctrl`, `moneyctr`): `value` right-aligned in
-    /// its box and `down`/`up` on its arrows.
+    /// its box and `down`/`up` on its arrows (as the item window's); `all`,
+    /// when given, on the left arrow beside the record's "All" label.
     pub(super) fn retail_spinner(
         &mut self,
         art: &FieldArt,
@@ -128,7 +177,7 @@ impl GameHud {
         screen: (u32, u32),
         offset: (i32, i32),
         value: &str,
-        (down, up): (Option<Hit>, Option<Hit>),
+        (down, up, all): (Option<Hit>, Option<Hit>, Option<Hit>),
     ) {
         let Some(menu) = art.menu(name) else {
             return;
@@ -140,7 +189,7 @@ impl GameHud {
         let w = art.text_width(value);
         self.owned_text(art, t, value, (bx + bw - 3 - w, by + 1), WHITE, w);
         // The arrows: left/right then down/up (the record's order).
-        for (el, hit) in [(2, down), (3, up), (4, down), (5, up)] {
+        for (el, hit) in [(2, all.or(down)), (3, up), (4, down), (5, up)] {
             if let Some(hit) = hit.filter(|_| el < menu.elements.len()) {
                 let r = self.rect_px(t, menu.rect(el));
                 self.hits.push((r, hit));
@@ -370,6 +419,13 @@ pub(super) mod tests {
         add("shopbuy", 2, el(16, 256, 112, 40), two());
         add("shopsell", 2, el(16, 256, 112, 40), two());
         add("helpwind", 0, el(130, 16, 252, 30), vec![]);
+        add(
+            "bank",
+            0,
+            el(16, 48, 182, 190),
+            (0..10).map(|k| el(4, 6 + 18 * k, 132, 16)).collect(),
+        );
+        add("mogpost", 2, el(16, 256, 112, 40), two());
         let mut hud = GameHud::new(font()?).ok()?;
         hud.set_field_art(Some(Arc::new(a)));
         Some(hud)
@@ -496,5 +552,90 @@ pub(super) mod tests {
             hud.update(m, (1280, 720), 1.).unwrap();
             assert!(hits(&hud).contains(&Hit::ShopClose));
         }
+    }
+
+    pub(crate) fn storage(deposit: bool, items: usize, blocker: Option<&str>) -> Model {
+        let choices: Vec<ItemChoice> = (0..items as u32)
+            .map(|i| ItemChoice {
+                id: 200 + i,
+                label: format!("Thing {i}"),
+                count: 3,
+                equipped: false,
+            })
+            .collect();
+        Model {
+            modal: Some(Modal::Storage {
+                title: "Home Storage".into(),
+                deposit,
+                selected: choices.first().map(|c| c.id),
+                choices,
+                quantity: 1,
+                owned: 3,
+                bag_used: 4,
+                bag_capacity: 30,
+                stored_used: 7,
+                blocker: blocker.map(str::to_string),
+            }),
+            ..shop(0, None, false)
+        }
+    }
+
+    /// Storage on `bank`: the chosen row moves it, the others choose;
+    /// Deposit/Withdraw on `mogpost`, the count's arrows and All, Close.
+    #[test]
+    fn the_retail_storage_uses_its_records() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        for (screen, deposit) in [((1280, 720), true), ((1920, 1080), false)] {
+            let m = storage(deposit, 12, None);
+            assert!(hud.retail_storage_ready(&m));
+            hud.update(m, screen, 1.).unwrap();
+            let h = hits(&hud);
+            let rows = h
+                .iter()
+                .filter(|h| matches!(h, Hit::StorageChoose(_)))
+                .count();
+            assert_eq!(rows, 9, "ten rows, the chosen one moves");
+            for want in [
+                Hit::StorageTransfer,
+                Hit::StorageTab(true),
+                Hit::StorageTab(false),
+                Hit::StorageQuantity(true),
+                Hit::StorageAll,
+                Hit::StorageClose,
+            ] {
+                assert!(h.contains(&want), "{want:?}");
+            }
+            assert!(!h.contains(&Hit::StorageQuantity(false)), "at one");
+            let count = if deposit { "Bag 4/30" } else { "Stored 7/50" };
+            assert!(hud.visible.iter().any(|l| l.contains(count)));
+            assert!(hud.visible.iter().any(|l| l.contains("Home Storage")));
+            let bank = hud.field_art.as_ref().unwrap().place("bank", screen);
+            assert!(hud
+                .bounds
+                .iter()
+                .any(|b| b.x == bank.ox as u32 + 16 && b.w == 182));
+        }
+    }
+
+    /// A blocked move keeps the row a choice and shows the notice; without
+    /// its records storage keeps the engine window.
+    #[test]
+    fn retail_storage_blocks_and_falls_back() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        hud.update(storage(true, 2, Some("Unequip it first.")), (1280, 720), 1.)
+            .unwrap();
+        assert!(!hits(&hud).contains(&Hit::StorageTransfer));
+        assert!(hud.visible.iter().any(|l| l.contains("Unequip it first.")));
+        let Some(mut hud) = hud_with_window_records(&["mogpost"]) else {
+            return;
+        };
+        let m = storage(true, 2, None);
+        assert!(!hud.retail_storage_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        assert!(hits(&hud).contains(&Hit::StorageTransfer));
     }
 }

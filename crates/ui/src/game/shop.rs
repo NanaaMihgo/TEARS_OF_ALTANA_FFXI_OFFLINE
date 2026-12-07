@@ -123,6 +123,7 @@ impl GameHud {
                     (
                         (*quantity > 1).then_some(Hit::ShopQuantity(false)),
                         (*quantity < 99).then_some(Hit::ShopQuantity(true)),
+                        None,
                     ),
                 );
                 self.retail_choices(

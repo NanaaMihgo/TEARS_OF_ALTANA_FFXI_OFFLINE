@@ -1,6 +1,120 @@
-//! Home storage using caller-supplied owned frames, font and pointer.
+//! Home storage. With the owned field art and the retail records it is
+//! drawn on the client's own windows (`retail_storage`); otherwise as an
+//! engine window in the owned frame, font and hand (`storage`).
+//!
+//! Retail records: `bank` (the ten-row storage list with its `anc_item`
+//! cursor), `itemctrl` (the count), `mogpost` (its frame and cursor for the
+//! mode), `helpwind`. Engine-authored: one window for both directions
+//! (retail opens the storage from `mogcont` and lists one side at a time),
+//! so the `mogpost` frame holds the engine's Deposit/Withdraw labels in the
+//! owned font in place of its Receive/Send sprites; the bag or storage
+//! count over the list; a row's count at its end; the help line with the storage name, the engine's notice and
+//! a Close mark; clicking the selected row again moves it (Enter on the
+//! keyboard).
+use super::retail::{RetailRow, GREY, WHITE};
 use super::*;
+
 impl GameHud {
+    pub(super) fn retail_storage_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Storage { .. }))
+            && self.has_records(&["bank", "itemctrl", "mogpost", "helpwind"])
+    }
+
+    pub(super) fn retail_storage(&mut self, m: &Model, screen: (u32, u32)) {
+        let (
+            Some(Modal::Storage {
+                title,
+                deposit,
+                choices,
+                selected,
+                quantity,
+                owned,
+                bag_used,
+                bag_capacity,
+                stored_used,
+                blocker,
+            }),
+            Some(art),
+        ) = (&m.modal, self.field_art.clone())
+        else {
+            return;
+        };
+        self.dialogue = None;
+        self.page = 0;
+        self.pages = 1;
+        let current = choices.iter().position(|o| Some(o.id) == *selected);
+        let rows: Vec<RetailRow> = choices
+            .iter()
+            .map(|o| RetailRow {
+                item: Some(o.id),
+                label: o.label.clone(),
+                value: (o.count > 1).then(|| o.count.to_string()),
+                tint: if o.equipped { GREY } else { WHITE },
+                hit: if Some(o.id) == *selected && blocker.is_none() {
+                    Hit::StorageTransfer
+                } else {
+                    Hit::StorageChoose(o.id)
+                },
+            })
+            .collect();
+        let count = if *deposit {
+            format!("Bag {bag_used}/{bag_capacity}")
+        } else {
+            format!("Stored {stored_used}/50")
+        };
+        self.retail_list(
+            &art,
+            "bank",
+            screen,
+            &rows,
+            current.or((!choices.is_empty()).then_some(0)),
+            0,
+            Some(&count),
+        );
+        if choices.is_empty() {
+            if let Some(menu) = art.menu("bank") {
+                let t = art.place("bank", screen);
+                let (x, y) = menu.anchor(0);
+                self.owned_text(&art, t, "No items.", (x + 8, y + 8), GREY, 160);
+            }
+        }
+        self.retail_labelled_choices(
+            &art,
+            "mogpost",
+            screen,
+            (0, 0),
+            if *deposit { 1 } else { 2 },
+            &[
+                ("Deposit", Hit::StorageTab(true)),
+                ("Withdraw", Hit::StorageTab(false)),
+            ],
+            0,
+        );
+        self.retail_spinner(
+            &art,
+            "itemctrl",
+            screen,
+            (0, 0),
+            &quantity.to_string(),
+            (
+                (*quantity > 1).then_some(Hit::StorageQuantity(false)),
+                (*quantity < *owned).then_some(Hit::StorageQuantity(true)),
+                (*owned > 0).then_some(Hit::StorageAll),
+            ),
+        );
+        let line = match choices.iter().find(|o| Some(o.id) == *selected) {
+            Some(o) => format!("{}: {} x{}", title, o.label, o.count),
+            None => title.clone(),
+        };
+        self.retail_help(
+            &art,
+            screen,
+            &line,
+            blocker.as_deref(),
+            Some(Hit::StorageClose),
+        );
+    }
+
     pub(super) fn storage(&mut self, m: &Model, screen: (u32, u32), d: f32) {
         let Some(Modal::Storage {
             title,

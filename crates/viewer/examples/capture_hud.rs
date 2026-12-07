@@ -170,6 +170,39 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// Home storage with the bag (deposit) or the stored items (withdraw).
+fn storage_modal(deposit: bool) -> Modal {
+    use world_core::inventory::Item;
+    let items = [
+        (Item::TrainingSalve as u32, "Training Salve", 12, false),
+        (Item::BronzeSword as u32, "Bronze Sword", 1, true),
+        (Item::PoisonPotion as u32, "Poison Potion", 3, false),
+        (Item::VenomPotion as u32, "Venom Potion", 1, false),
+    ];
+    let choices: Vec<ui::game::ItemChoice> = items
+        .iter()
+        .take(if deposit { 4 } else { 2 })
+        .map(|&(id, label, count, equipped)| ui::game::ItemChoice {
+            id,
+            label: label.into(),
+            count,
+            equipped: equipped && deposit,
+        })
+        .collect();
+    Modal::Storage {
+        title: "Home Storage".into(),
+        deposit,
+        selected: Some(choices[0].id),
+        quantity: 4,
+        owned: 12,
+        bag_used: 11,
+        bag_capacity: 30,
+        stored_used: 2,
+        blocker: None,
+        choices,
+    }
+}
+
 /// A shop with twelve wares (two pages), browsing or confirming.
 fn shop_modal(sell: bool, confirm: Option<bool>) -> Modal {
     use world_core::inventory::Item;
@@ -623,6 +656,8 @@ fn main() -> Result<(), String> {
         ("shop-sell", shop_modal(true, None)),
         ("shop-confirm", shop_modal(false, Some(true))),
         ("shop-cancel", shop_modal(false, Some(false))),
+        ("storage-deposit", storage_modal(true)),
+        ("storage-withdraw", storage_modal(false)),
     ];
     // `FFXI_CAPTURE_ONLY=a,b`: only the captures whose names start so.
     let only: Vec<String> = std::env::var("FFXI_CAPTURE_ONLY")

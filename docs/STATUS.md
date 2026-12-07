@@ -173,13 +173,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   movable with a HUD layout editor. Two text fonts: the client's own font
   rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse and
   gamepad. In Classic, the field, command menus, magic and ability lists,
-  items, equipment and shops are drawn on the client's own window records
-  (place, size, frame, rows, cursor); the shop shows its wares, gil,
-  quantity and Buy/Sell on the retail `shop`, `money`, `itemctrl` and
-  `shopmain` windows (the engine keeps the three open together, side by
-  side, where retail shows one at a time). Storage, the journal, status,
-  NPC talk, the config menus and the Auction House are still engine
-  windows in the client's frame.
+  items, equipment, shops and home storage are drawn on the client's own
+  window records (place, size, frame, rows, cursor); the shop shows its
+  wares, gil, quantity and Buy/Sell on the retail `shop`, `money`,
+  `itemctrl` and `shopmain` windows (the engine keeps the three open
+  together, side by side, where retail shows one at a time), and storage
+  lists on `bank` with the count on `itemctrl` and Deposit/Withdraw on the
+  `mogpost` frame (engine labels: retail has no such window). The
+  journal, status, NPC talk, the config menus and the Auction House are
+  still engine windows in the client's frame.
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn
