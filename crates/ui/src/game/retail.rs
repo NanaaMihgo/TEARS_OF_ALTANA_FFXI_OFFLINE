@@ -1129,4 +1129,39 @@ pub(super) mod tests {
         assert!(h.contains(&Hit::TravelClose));
         assert!(hud.visible.iter().any(|l| l == "Cancel"));
     }
+
+    /// An engine window in retail parts (Party): a one-row line too wide
+    /// for the larger owned glyphs narrows instead of clipping.
+    #[test]
+    fn retail_parts_fit_long_single_rows() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::Party {
+                selected: 0,
+                rows: vec![PartyRow {
+                    id: 0,
+                    label: "Adventurer".into(),
+                    status: "WAR 12".into(),
+                    hp: 1,
+                    hp_max: 2,
+                    mp: 1,
+                    mp_max: 2,
+                }],
+                order: 1,
+                order_enabled: true,
+                toggle_label: "Release".into(),
+                toggle_blocker: None,
+                recruit_blocker: None,
+                medicine: None,
+                cleanse: None,
+                equipment: None,
+            }),
+            ..shop(0, None, false)
+        };
+        hud.update(m, (1280, 720), 1.).unwrap();
+        assert!(hud.clipped_texts().is_empty(), "{:?}", hud.clipped_texts());
+        assert!(hud.visible.iter().any(|l| l.ends_with("R Recruit")));
+    }
 }

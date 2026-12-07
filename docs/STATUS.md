@@ -182,10 +182,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   `mogpost` frame (engine labels: retail has no such window); equipment
   help pages through the item-info windows, and the journal is shown on
   the client's quest page (`quset`). The windows retail has no
-  counterpart for (status, party, config, settings, travel, the Auction
-  House and the rest) keep the engine's layouts but draw with the
-  client's parts: its glyphs, its hand, its window theme, choices as plain
-  rows without boxes. NPC talk is shown on the client's event message
+  counterpart for (status, party, skills, settings, the Auction House and
+  the rest) keep the engine's layouts but draw with the client's parts:
+  its glyphs, its hand (also in place of the engine's selected-row band),
+  its page arrows, its window theme, choices as plain rows without boxes,
+  and a one-line text too wide for its box narrowed to fit. NPC talk is shown on the client's event message
   window ("Name : text", the engine's offers as choice rows at its foot),
   and the return-to-title and Holla retreat questions on its Yes/No
   window (`comyn`). Config, the game menu, warp lists, passages and travel are on

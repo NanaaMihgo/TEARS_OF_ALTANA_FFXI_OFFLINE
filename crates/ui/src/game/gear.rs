@@ -61,7 +61,7 @@ impl GameHud {
         for (i, s) in slots.iter().skip(start).take(8).enumerate() {
             let row = rect(x + 20., y + 114. + i as f32 * 24., 270., 23., d, screen);
             if s.id == *slot {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_fill(row);
             }
             self.text(
                 &format!("{}: {}", s.label, s.item),
@@ -98,7 +98,7 @@ impl GameHud {
         for (i, c) in choices.iter().skip(begin).take(5).enumerate() {
             let row = rect(x + 316., y + 114. + i as f32 * 24., 280., 23., d, screen);
             if c.id == *selected {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_fill(row);
             }
             self.text(
                 &format!("{}{}", c.label, if c.equipped { " *" } else { "" }),

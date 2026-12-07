@@ -170,6 +170,115 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// A party of the player and two companions.
+fn party_modal() -> Modal {
+    Modal::Party {
+        selected: 1,
+        rows: [
+            ("Adventurer", "WAR 12"),
+            ("Companion One", "WHM 11"),
+            ("Companion Two", "THF 12"),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (label, status))| ui::game::PartyRow {
+            id: i as u8,
+            label: label.into(),
+            status: status.into(),
+            hp: 180 - 30 * i as u16,
+            hp_max: 200,
+            mp: 40,
+            mp_max: 60,
+        })
+        .collect(),
+        order: 1,
+        order_enabled: true,
+        toggle_label: "Release".into(),
+        toggle_blocker: None,
+        recruit_blocker: Some("The party is full.".into()),
+        medicine: Some(ui::game::MedicineSupply {
+            label: "Potion".into(),
+            cycle_enabled: true,
+            held: 2,
+            carried: 6,
+            give_blocker: None,
+            take_blocker: None,
+        }),
+        cleanse: None,
+        equipment: Some(ui::game::PartyEquipment {
+            enabled: false,
+            note: "Trust equipment is fixed.".into(),
+        }),
+    }
+}
+
+/// The skills page.
+fn skills_modal() -> Modal {
+    Modal::Skills {
+        page: 0,
+        family_blocker: None,
+        blade_blocker: None,
+        defense_blocker: None,
+        ranged_blocker: Some("No ranged weapon".into()),
+        fire_blocker: None,
+        attributes: [
+            "STR 14", "DEX 12", "VIT 13", "AGI 10", "INT 8", "MND 9", "CHR 9",
+        ]
+        .map(String::from)
+        .to_vec(),
+        combat: "ATK 52 | DEF 48 | ACC 40 | EVA 38".into(),
+        attribute_blocker: None,
+        physical_blocker: None,
+        trait_blocker: None,
+        traits_enabled: true,
+        rows: [
+            "Sword 34 / 40",
+            "Great Axe 30 / 40",
+            "Evasion 28 / 37",
+            "Parrying 26 / 37",
+        ]
+        .map(String::from)
+        .to_vec(),
+        summary: "Skills rise as you fight with them.".into(),
+    }
+}
+
+/// The career page with a few spells.
+fn career_modal() -> Modal {
+    Modal::Career {
+        targets: ["Self", "Party"]
+            .into_iter()
+            .enumerate()
+            .map(|(id, label)| ui::game::MagicTargetChoice {
+                id: id as u8,
+                label: label.into(),
+            })
+            .collect(),
+        selected_target: 0,
+        selected: 1,
+        spells: ["Cure", "Dia", "Protect", "Stone"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, label)| ui::game::SpellChoice {
+                cancel_blocker: None,
+                cast_blocker: (i == 3).then(|| "Not learned".into()),
+                id: i as u16 + 1,
+                label: label.into(),
+                learned: i != 3,
+                scrolls: 0,
+                blocker: None,
+                details: vec!["MP 8 | Cast 2.0s".into()],
+            })
+            .collect(),
+        progress: vec![
+            "Level 12 | EXP 1200 / 2400".into(),
+            "Area: First Town".into(),
+        ],
+        jobs: None,
+        title: Some("Pathfinder".into()),
+    }
+}
+
 /// Travel in a journey, idle or under way.
 fn travel_modal(progress: Option<&str>) -> Modal {
     Modal::Travel {
@@ -750,6 +859,9 @@ fn main() -> Result<(), String> {
         ("talk", talk_modal(false)),
         ("pause", pause_modal(false, false)),
         ("warp-long", warp_modal(12)),
+        ("party", party_modal()),
+        ("skills", skills_modal()),
+        ("career", career_modal()),
         (
             "settings",
             Modal::Settings {

@@ -183,7 +183,7 @@ impl GameHud {
         for (i, item) in choices.iter().skip(start).take(8).enumerate() {
             let row = rect(x + 22., y + 122. + i as f32 * 24., 266., 24., d, screen);
             if Some(item.id) == *selected {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_fill(row);
             }
             self.text(
                 &format!(

@@ -10,7 +10,9 @@
 //! text size for titles and body, the glyphs drawn at [`GLYPH_SCALE`] of
 //! the window's scale so they stand as tall as the text face these
 //! layouts were made for (the windows are in screen units, not retail's
-//! 512x448 space); dashes the sheet lacks drawn as '-', and the more
+//! 512x448 space), a one-row text too wide for its box narrowed to fit;
+//! the client's hand in place of the selected-row band;
+//! dashes the sheet lacks drawn as '-', and the more
 //! above/below triangles as the client's page arrows (`numctrl`).
 use super::*;
 use crate::field::FieldArt;
@@ -78,7 +80,18 @@ impl GameHud {
             }
         }
         let text = text.replace(['\u{2014}', '\u{2013}'], "-");
-        let unit = unit * GLYPH_SCALE;
+        let mut unit = unit * GLYPH_SCALE;
+        // One row that does not fit narrows to fit, down to a little under
+        // the window's own scale (the engine face's size); with a margin,
+        // as the outline face's pens run a little past the whole-pixel
+        // measure.
+        if rows == 1 {
+            let room = r.w as f32 * 0.94;
+            let wide = art.text_width(&text) as f32 * unit;
+            if wide > room {
+                unit = (unit * room / wide).max(unit / GLYPH_SCALE * 0.75);
+            }
+        }
         let advance = |c: char| art.text_width(&c.to_string()) as f32 * unit;
         let lines = wrap_text(&text, r.w as f32, advance);
         if lines.len() > rows {
@@ -102,6 +115,31 @@ impl GameHud {
                 oy: top,
             };
             art.paint_text(&mut self.canvas, t, line, (0, 0), tint, max);
+        }
+    }
+
+    /// The engine's selected-row band; with the retail parts the client's
+    /// hand at the row's left edge instead.
+    pub(super) fn selection_fill(&mut self, r: Rect) {
+        if self.parts.is_none() {
+            self.fill(r, [45, 58, 106, 240]);
+            return;
+        }
+        let side = r.h.min(24);
+        let square = Rect {
+            x: (r.x + 6).saturating_sub(side),
+            y: r.y + (r.h - side) / 2,
+            w: side,
+            h: side,
+        };
+        self.parts_hand(square);
+    }
+
+    /// The band alone, for a row that draws its own hand: none with the
+    /// retail parts.
+    pub(super) fn selection_band(&mut self, r: Rect) {
+        if self.parts.is_none() {
+            self.fill(r, [45, 58, 106, 240]);
         }
     }
 

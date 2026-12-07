@@ -188,7 +188,7 @@ impl GameHud {
                 for (i, row) in rows.iter().take(4).enumerate() {
                     let r = rect(x + 16., y + 58. + i as f32 * 32., 220., 30., d, screen);
                     if row.id == *selected {
-                        self.fill(r, [45, 58, 106, 240]);
+                        self.selection_fill(r);
                     }
                     self.text(
                         &row.label,
@@ -235,7 +235,7 @@ impl GameHud {
                     for (i, friend) in friends.iter().take(6).enumerate() {
                         let r = rect(x + 16., y + 220. + i as f32 * 23., 220., 22., d, screen);
                         if Some(friend.id) == *member {
-                            self.fill(r, [45, 58, 106, 240]);
+                            self.selection_fill(r);
                         }
                         self.text(
                             &friend.label,
@@ -312,7 +312,7 @@ impl GameHud {
                 for (i, row) in rows.iter().skip(first).take(6).enumerate() {
                     let r = rect(x + 16., y + 64. + i as f32 * 32., 220., 30., d, screen);
                     if row.id == *selected {
-                        self.fill(r, [45, 58, 106, 240]);
+                        self.selection_fill(r);
                     }
                     self.text(
                         &row.label,
@@ -557,7 +557,7 @@ impl GameHud {
                 for (i, row) in rows.iter().skip(first).take(6).enumerate() {
                     let r = rect(x + 16., y + 64. + i as f32 * 32., 220., 30., d, screen);
                     if row.id == *selected {
-                        self.fill(r, [45, 58, 106, 240]);
+                        self.selection_fill(r);
                     }
                     self.text(
                         &row.label,
@@ -843,7 +843,7 @@ impl GameHud {
                     let top = y + 76. + i as f32 * 35.;
                     let bounds = rect(x + 16., top, 584., 33., d, screen);
                     if row.id == *selected {
-                        self.fill(bounds, [45, 58, 106, 240]);
+                        self.selection_fill(bounds);
                     }
                     self.hits.push((bounds, Hit::PartyChoose(row.id)));
                     self.text(
@@ -912,9 +912,12 @@ impl GameHud {
                     let r = rect(x + 16. + i as f32 * 148., y + 334., 140., 32., d, screen);
                     self.button(label, r, Hit::PartyOrder(i as u8 + 1), *order_enabled, d);
                     if *order == i as u8 + 1 {
+                        // Retail parts draw the label from the box's edge: the
+                        // mark goes before it.
+                        let mx = if self.parts.is_some() { 4. } else { 20. };
                         self.text(
                             "*",
-                            rect(x + 20. + i as f32 * 148., y + 338., 12., 24., d, screen),
+                            rect(x + mx + i as f32 * 148., y + 338., 12., 24., d, screen),
                             15. * d,
                             gold,
                             1,
@@ -1203,7 +1206,7 @@ impl GameHud {
                     let bounds = rect(x + bx, y + by, bw, bh, d, screen);
                     if let Some(service) = service {
                         if service.selected == Some(row as u8) {
-                            self.fill(bounds, [45, 58, 106, 240]);
+                            self.selection_fill(bounds);
                         }
                         self.hits.push((bounds, Hit::ChooseJob(row as u8)));
                     }
@@ -1229,7 +1232,7 @@ impl GameHud {
                     let top = y + 120. + i as f32 * 28.;
                     let row = rect(x + 288., top, 300., 26., d, screen);
                     if spell.id == *selected {
-                        self.fill(row, [45, 58, 106, 240]);
+                        self.selection_band(row);
                         self.selection_hand(rect(x + 288., top + 2., 18., 18., d, screen));
                     }
                     self.text(

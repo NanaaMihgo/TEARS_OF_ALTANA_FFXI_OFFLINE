@@ -106,7 +106,7 @@ impl GameHud {
         for (i, choice) in choices.iter().skip(start).take(8).enumerate() {
             let row = rect(x + 20., y + 114. + i as f32 * 25., 260., 24., d, screen);
             if *selected == Some(choice.id) {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_fill(row);
                 if let Some(art) = &self.art {
                     art.paint_pointer(
                         &mut self.canvas,

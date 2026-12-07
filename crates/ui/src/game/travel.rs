@@ -213,7 +213,7 @@ impl GameHud {
             let top = y + 92. + index as f32 * 26.;
             let row = rect(x + 24., top, 568., 25., d, screen);
             if index == *selected {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_band(row);
                 self.selection_hand(rect(x + 26., top + 2., 20., 20., d, screen));
             }
             let extent = name.chars().map(|c| self.advance(c, 14.)).sum::<f32>();

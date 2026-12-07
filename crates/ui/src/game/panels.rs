@@ -174,7 +174,7 @@ impl GameHud {
         for (i, choice) in choices.iter().skip(start).take(9).enumerate() {
             let row = rect(x + 20., y + 114. + i as f32 * 22., 260., 22., d, screen);
             if choice.id == *selected {
-                self.fill(row, [45, 58, 106, 240]);
+                self.selection_fill(row);
             }
             if let Some(art) = &self.art {
                 if choice.id == *selected {
