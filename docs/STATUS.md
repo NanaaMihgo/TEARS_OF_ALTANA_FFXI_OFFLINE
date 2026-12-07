@@ -171,37 +171,38 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 - **Interface.** A Classic interface drawn from the client's own window
   art, and a Modern one (translucent windows, a hotbar, a round map); both
   movable with a HUD layout editor. Two text fonts: the client's own font
-  rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse and
-  gamepad. In Classic, the field, command menus, magic and ability lists,
-  items, equipment, shops and home storage are drawn on the client's own
-  window records (place, size, frame, rows, cursor); the shop shows its
-  wares, gil, quantity and Buy/Sell on the retail `shop`, `money`,
-  `itemctrl` and `shopmain` windows (the engine keeps the three open
-  together, side by side, where retail shows one at a time), and storage
-  lists on `bank` with the count on `itemctrl` and Deposit/Withdraw on the
-  `mogpost` frame (engine labels: retail has no such window); equipment
-  help pages through the item-info windows, and the journal is shown on
-  the client's quest page (`quset`). Skills, Career (character and
-  magic), Party and the ability pages (job abilities, weapon skills,
-  party abilities, skillchains, Maat trials) use the client's character
-  screen: its status window on the left (the engine's values beside the
-  client's HP/MP/TP and attribute labels), the page in its content
-  window, the engine's commands on its command window and the help line
-  (engine-authored contents). The windows retail has no counterpart for
-  (settings, the Auction House and the rest) keep the engine's layouts
-  but draw with the client's parts:
-  its glyphs, its hand (also in place of the engine's selected-row band),
-  its page arrows, its window theme, choices as plain rows without boxes,
-  and a one-line text too wide for its box narrowed to fit. NPC talk is shown on the client's event message
-  window ("Name : text", the engine's offers as choice rows at its foot),
-  and the return-to-title and Holla retreat questions on its Yes/No
-  window (`comyn`). Config, the game menu, warp lists, passages and travel are on
-  the client's event choice window (`evitem`; exit without saving asks on
-  `comyn`), emotes on its emote list, and the magic, ability and emote
-  lists show the chosen action's details in the item-info window (clicking
-  the chosen row again uses it). Settings > Interface > Classic windows = Engine keeps
-  the engine's own layouts for every one of these windows instead (saved
-  in `interface.toml`); verification routes always use them).
+  rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
+  and gamepad. In Classic, the field, command menus, magic and ability
+  lists, items, equipment, shops and home storage are drawn on the
+  client's own window records (place, size, frame, rows, cursor); the shop
+  shows its wares, gil, quantity and Buy/Sell on the retail `shop`,
+  `money`, `itemctrl` and `shopmain` windows (the engine keeps the three
+  open together, side by side, where retail shows one at a time), and
+  storage lists on `bank` with the count on `itemctrl` and
+  Deposit/Withdraw on the `mogpost` frame (engine labels: retail has no
+  such window); equipment help pages through the item-info windows, and
+  the journal is shown on the client's quest page (`quset`). Skills,
+  Career (character and magic), Party and the ability pages (job
+  abilities, weapon skills, party abilities, skillchains, Maat trials) and
+  Settings in play use the client's character screen: its status window on
+  the left (the engine's values beside the client's HP/MP/TP and attribute
+  labels), the page in its content window, the engine's commands on its
+  command window and the help line (engine-authored contents). The windows
+  retail has no counterpart for (Settings before play, the Auction House
+  and the rest) keep the engine's layouts but draw with the client's
+  parts: its glyphs, its hand (also in place of the engine's selected-row
+  band), its page arrows, its window theme, choices as plain rows without
+  boxes, and a one-line text too wide for its box narrowed to fit. NPC
+  talk is shown on the client's event message window ("Name : text", the
+  engine's offers as choice rows at its foot), and the return-to-title and
+  Holla retreat questions on its Yes/No window (`comyn`). Config, the game
+  menu, warp lists, passages and travel are on the client's event choice
+  window (`evitem`; exit without saving asks on `comyn`), emotes on its
+  emote list, and the magic, ability and emote lists show the chosen
+  action's details in the item-info window (clicking the chosen row again
+  uses it). Settings > Interface > Classic windows = Engine keeps the
+  engine's own layouts for every one of these windows instead (saved in
+  `interface.toml`); verification routes always use them).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn

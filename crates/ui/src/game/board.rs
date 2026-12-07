@@ -67,6 +67,8 @@ pub(super) struct Board {
     pub rows: Vec<BoardRow>,
     /// The row under the hand (pages by the window's rows).
     pub selected: Option<usize>,
+    /// More rows above and below than the engine sent (its own paging).
+    pub more: (bool, bool),
     /// The commands: label, target, answers.
     pub commands: Vec<(String, Hit, bool)>,
     pub close: Hit,
@@ -318,7 +320,10 @@ impl GameHud {
             art,
             t,
             (x, first - 4, w, y + h - first + 4),
-            (top > 0, top + n < board.rows.len()),
+            (
+                top > 0 || board.more.0,
+                top + n < board.rows.len() || board.more.1,
+            ),
         );
     }
 

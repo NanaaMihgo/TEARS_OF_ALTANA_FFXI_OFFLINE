@@ -67,6 +67,7 @@ impl GameHud {
             || self.retail_career_ready(m)
             || self.retail_party_ready(m)
             || self.retail_abilities_ready(m)
+            || self.retail_settings_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -97,6 +98,8 @@ impl GameHud {
             self.retail_party(m, screen);
         } else if self.retail_abilities_ready(m) {
             self.retail_abilities(m, screen);
+        } else if self.retail_settings_ready(m) {
+            self.retail_settings(m, screen);
         }
     }
 
@@ -1392,5 +1395,52 @@ pub(super) mod tests {
         assert!(h.contains(&Hit::UseAbility(8)) && h.contains(&Hit::AbilitiesPage(false)));
         assert!(!h.contains(&Hit::AbilitiesPage(true)) && !h.contains(&Hit::CancelAbility(8)));
         assert!(h.contains(&Hit::AbilitiesClose));
+    }
+
+    /// Settings in play on the board: the pages, the rows (a disabled one
+    /// without a target), the chosen row's adjustments, Close.
+    #[test]
+    fn retail_settings_use_the_board() {
+        use crate::game::SettingsRow;
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::Settings {
+                tabs: vec!["Graphics".into(), "Audio".into()],
+                page: 0,
+                selected: 1,
+                rows: (0..3)
+                    .map(|id| SettingsRow {
+                        id,
+                        label: format!("Row {id}"),
+                        value: "On".into(),
+                        enabled: id != 2,
+                        adjustable: true,
+                    })
+                    .collect(),
+                more_above: false,
+                more_below: true,
+                note: "Note".into(),
+                status: String::new(),
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_settings_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::SettingsTab(0),
+            Hit::SettingsTab(1),
+            Hit::SettingsRow(0),
+            Hit::SettingsRow(1),
+            Hit::SettingsAdjust(1, false),
+            Hit::SettingsAdjust(1, true),
+            Hit::SettingsClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        assert!(!h.contains(&Hit::SettingsRow(2)));
+        assert!(hud.visible.iter().any(|l| l == "Settings - Graphics"));
     }
 }

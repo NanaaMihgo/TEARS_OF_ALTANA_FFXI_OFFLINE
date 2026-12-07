@@ -174,6 +174,7 @@ impl GameHud {
                     )
                     .collect(),
                 selected: None,
+                more: (false, false),
                 commands,
                 close: Hit::SkillsClose,
                 status: summary.clone(),
@@ -360,6 +361,7 @@ impl GameHud {
                 title: "Character & Magic".into(),
                 rows,
                 selected: hand,
+                more: (false, false),
                 commands,
                 close: Hit::CareerClose,
                 status,
@@ -510,6 +512,7 @@ impl GameHud {
                 title: "Party".into(),
                 rows,
                 selected: hand,
+                more: (false, false),
                 commands,
                 close: Hit::PartyClose,
                 status: reason,
@@ -566,6 +569,7 @@ impl GameHud {
                 title: title.into(),
                 rows,
                 selected,
+                more: (false, false),
                 commands,
                 close,
                 status,
@@ -804,6 +808,88 @@ impl GameHud {
             }
             _ => {}
         }
+    }
+}
+
+impl GameHud {
+    /// Settings in play on the board: the pages as commands (the current
+    /// one marked), the page's rows with their values in the middle (the
+    /// hand on the chosen one, the engine's own paging shown by the page
+    /// marks), the chosen row's Decrease and Increase as commands, the
+    /// row's note and the engine's status on the help line.
+    pub(super) fn retail_settings_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Settings { .. }))
+            && self.field.actions.is_none()
+            && self.board_ready()
+    }
+
+    pub(super) fn retail_settings(&mut self, m: &Model, screen: (u32, u32)) {
+        let Some(Modal::Settings {
+            tabs,
+            page,
+            selected,
+            rows,
+            more_above,
+            more_below,
+            note,
+            status,
+        }) = &m.modal
+        else {
+            return;
+        };
+        let list: Vec<BoardRow> = rows
+            .iter()
+            .map(|r| BoardRow {
+                label: r.label.clone(),
+                value: r.value.clone(),
+                tint: if r.enabled { WHITE } else { GREY },
+                hit: r.enabled.then_some(Hit::SettingsRow(r.id)),
+            })
+            .collect();
+        let hand = rows.iter().position(|r| r.id == *selected);
+        let mut commands: Vec<(String, Hit, bool)> = tabs
+            .iter()
+            .enumerate()
+            .map(|(i, tab)| {
+                let label = if i == usize::from(*page) {
+                    format!("> {tab}")
+                } else {
+                    tab.clone()
+                };
+                (label, Hit::SettingsTab(i as u8), true)
+            })
+            .collect();
+        if let Some(row) = hand.map(|i| &rows[i]).filter(|r| r.adjustable) {
+            commands.push((
+                "Decrease".into(),
+                Hit::SettingsAdjust(row.id, false),
+                row.enabled,
+            ));
+            commands.push((
+                "Increase".into(),
+                Hit::SettingsAdjust(row.id, true),
+                row.enabled,
+            ));
+        }
+        let title = tabs
+            .get(usize::from(*page))
+            .map_or("Settings".to_string(), |t| format!("Settings - {t}"));
+        self.retail_board(
+            screen,
+            Board {
+                info: vec![(m.name.clone(), WHITE), (m.job.clone(), WHITE)],
+                vitals: vitals(m),
+                attributes: None,
+                title,
+                rows: list,
+                selected: hand,
+                more: (*more_above, *more_below),
+                commands,
+                close: Hit::SettingsClose,
+                status: note.clone(),
+                notice: (!status.is_empty()).then(|| status.clone()),
+            },
+        );
     }
 }
 
