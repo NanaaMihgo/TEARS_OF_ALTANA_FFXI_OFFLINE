@@ -20,6 +20,9 @@ use super::*;
 /// places (16,240 and 16,256): right of the gil window (authored).
 const SPINNER_DX: i32 = 114;
 const MODE_DX: i32 = 228;
+/// The Auction House category's room in the title strip, left of
+/// `helpwind` (authored).
+const CATEGORY_W: i32 = 84;
 
 impl GameHud {
     /// The retail shop is drawn: owned field art with the shop records,
@@ -138,6 +141,159 @@ impl GameHud {
                 );
                 let line = if details.is_empty() {
                     title.clone()
+                } else {
+                    details.clone()
+                };
+                self.retail_help(
+                    &art,
+                    screen,
+                    &line,
+                    blocker.as_deref(),
+                    Some(Hit::ShopClose),
+                );
+            }
+        }
+    }
+
+    /// The Auction House on its own records (owned field art).
+    pub(super) fn retail_auction_ready(&self, m: &Model) -> bool {
+        matches!(
+            &m.modal,
+            Some(Modal::Shop {
+                category: Some(_),
+                ..
+            })
+        ) && self.has_records(&["auclist", "auc1", "aucyn", "money", "itemctrl", "helpwind"])
+    }
+
+    /// Retail records: `auclist` (the listing, its `anc_auct` cursor),
+    /// `auc1` (Bid, Sell and Sales Status, the last refused: the engine has none),
+    /// `aucyn` (a bid's or a sale's Yes/No), all three at their own places;
+    /// `money`, `itemctrl` (the quantity), `helpwind` and the `numctrl`
+    /// arrows. Engine-authored: the category, with the arrows that step it,
+    /// in the listing's title strip; the quantity beside the gil, as the
+    /// shop's.
+    pub(super) fn retail_auction(&mut self, m: &Model, screen: (u32, u32)) {
+        let (
+            Some(Modal::Shop {
+                sell,
+                choices,
+                details,
+                selected,
+                quantity,
+                gil,
+                blocker,
+                confirmation,
+                category: Some(category),
+                ..
+            }),
+            Some(art),
+        ) = (&m.modal, self.field_art.clone())
+        else {
+            return;
+        };
+        self.dialogue = None;
+        self.page = 0;
+        self.pages = 1;
+        let active = confirmation.is_none();
+        let current = choices.iter().position(|o| Some(o.id) == *selected);
+        let rows: Vec<RetailRow> = choices
+            .iter()
+            .map(|o| {
+                let chosen = Some(o.id) == *selected;
+                RetailRow {
+                    item: Some(o.id),
+                    label: o.label.clone(),
+                    value: Some(o.unit.to_string()),
+                    tint: if active { WHITE } else { GREY },
+                    hit: if chosen && active && blocker.is_none() {
+                        Hit::ShopTrade
+                    } else {
+                        Hit::ShopChoose(o.id)
+                    },
+                }
+            })
+            .collect();
+        self.retail_list(
+            &art,
+            "auclist",
+            screen,
+            &rows,
+            current.or((!choices.is_empty()).then_some(0)),
+            0,
+            None,
+        );
+        if let Some(menu) = art.menu("auclist") {
+            let t = art.place("auclist", screen);
+            let (x, y) = menu.anchor(0);
+            if choices.is_empty() {
+                self.owned_text(&art, t, "No items available.", (x + 8, y + 8), GREY, 200);
+            }
+            // The category between the client's left and right arrows.
+            let category = art.fit_ellipsis(category, CATEGORY_W);
+            let w = art.text_width(&category);
+            let ty = y - 15;
+            art.layout
+                .paint_sprite(&mut self.canvas, t, "numctrl", 2, (x + 2, ty + 2));
+            self.owned_text(&art, t, &category, (x + 16, ty), WHITE, CATEGORY_W);
+            art.layout
+                .paint_sprite(&mut self.canvas, t, "numctrl", 1, (x + 20 + w, ty + 2));
+            if active {
+                let left = self.rect_px(t, (x, ty, 14, 16));
+                let right = self.rect_px(t, (x + 18 + w, ty, 14, 16));
+                self.hits.push((left, Hit::ShopCategory(false)));
+                self.hits.push((right, Hit::ShopCategory(true)));
+            }
+        }
+        self.retail_money(&art, screen, (0, 0), *gil);
+        match confirmation {
+            Some(c) => {
+                let focus = if c.yes { 1 } else { 2 };
+                let disabled: &[usize] = if c.blocker.is_some() { &[1] } else { &[] };
+                self.retail_choices(
+                    &art,
+                    "aucyn",
+                    screen,
+                    (0, 0),
+                    focus,
+                    disabled,
+                    &[Hit::ShopConfirm, Hit::ShopCancel],
+                    0,
+                );
+                let question = format!(
+                    "{} {} x{} for {} gil?",
+                    if *sell { "Sell" } else { "Bid on" },
+                    c.label,
+                    c.count,
+                    c.total
+                );
+                self.retail_help(&art, screen, &question, c.blocker.as_deref(), None);
+            }
+            None => {
+                self.retail_spinner(
+                    &art,
+                    "itemctrl",
+                    screen,
+                    (SPINNER_DX, 0),
+                    &quantity.to_string(),
+                    (
+                        (*quantity > 1).then_some(Hit::ShopQuantity(false)),
+                        (*quantity < 99).then_some(Hit::ShopQuantity(true)),
+                        None,
+                    ),
+                );
+                self.retail_choices(
+                    &art,
+                    "auc1",
+                    screen,
+                    (0, 0),
+                    if *sell { 2 } else { 1 },
+                    &[3],
+                    &[Hit::ShopTab(false), Hit::ShopTab(true)],
+                    0,
+                );
+                let line = if details.is_empty() {
+                    category.clone()
                 } else {
                     details.clone()
                 };

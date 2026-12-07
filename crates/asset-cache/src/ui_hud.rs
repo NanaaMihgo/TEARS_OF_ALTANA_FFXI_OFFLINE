@@ -75,9 +75,10 @@ pub const MENUS: [&str; 39] = [
 ///   `mgcskill`, `jbpcat`, `partywin`;
 /// - config and other menus: `configwi`, the `conf*` windows, `conftxtc`,
 ///   `emote`, `emosortw`, `maplist`, `region`, `arealist`;
-/// - and last `levelsyn` (Level Sync) and `evitem01` (an event's item
-///   list).
-pub const WINDOW_MENUS: [&str; 75] = [
+/// - `levelsyn` (Level Sync) and `evitem01` (an event's item list);
+/// - and last the Auction House: `auc1` (Bid, Sell, Sales Status), `auclist`
+///   (the listing) and `aucyn` (its confirmation).
+pub const WINDOW_MENUS: [&str; 78] = [
     "shopmain", "shopbuy", "shopsell", "shop", "guildsho", "money", "moneyctr", "mogcont", "bank",
     "bankmenu", "mnstorag", "delivery", "post", "post1", "post2", "mogpost", "sortyn", "comyn",
     "confyn", "query", "trade", "handover", "eventlog", "evitem", "centerwi", "subwindo",
@@ -87,7 +88,7 @@ pub const WINDOW_MENUS: [&str; 75] = [
     "partywin", "configwi", "conf1us", "conf2win", "conf3win", "conf4", "conf5win", "conf5m",
     "conf5w1", "conf5w2", "conf6win", "conf7", "conf11l", "conf11m", "conf11s", "conf12wi",
     "conf13wi", "conftxtc", "emote", "emosortw", "maplist", "region", "arealist", "levelsyn",
-    "evitem01",
+    "evitem01", "auc1", "auclist", "aucyn",
 ];
 /// The text sheet: glyph sprite = character - 0x20 (HUD study §4.3).
 pub const TEXT_SHEET: &str = "fontshp";

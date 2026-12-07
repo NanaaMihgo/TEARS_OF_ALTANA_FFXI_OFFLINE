@@ -158,9 +158,10 @@ again), or when the pet would take its area past the actor bound.
 | `--rebase-saves PREVIOUS_CATALOG CATALOG` | Move the saves in `FFXI_SAVE_DIR` (or the default saves folder) from the areas of the build that made `PREVIOUS_CATALOG` to the matching areas of `CATALOG` (`world_host::source_rebase`): an area rebuilt from a patched install with actors left out or renumbered, or other name-table revisions, keeps its character, and a left-out actor's state is dropped. Each changed journal is backed up beside it (`*.before-migration-*.bak`). All or nothing: when any character's area cannot move (zone file, binding or entry changed, an actor added or moved, a save taken in a fight, rest or cast there, a changed quest, loot or shop), no save is changed. `REBASED`, `PASS` or `FAIL` lines; exit 1 on a refusal. The launcher runs it when it switches to a build made after a client update, or by "Make current" to a build made from another install |
 
 The `viewer` example `capture_hud` draws the Classic field HUD and its
-windows (menus, items, equipment, shops, storage, the journal, NPC talk,
-config, the game menu, warp lists, passages, travel, settings, party,
-skills, career, return to title) over a flat backdrop into a new output
+windows (menus, items, equipment, shops, the Auction House, storage, the
+journal, NPC talk, config, the game menu, warp lists, passages, travel,
+settings, party, skills, career, the ability pages, the weapons inventory,
+fishing, return to title) over a flat backdrop into a new output
 folder, for review: `capture_hud HUD_CACHE OUT_DIR [WxH ...]`, with
 `FFXI_UI_ART`, `FFXI_UI_SKIN`, `FFXI_UI_ITEMS` and `FFXI_UI_GAME_FONT`
 naming a build's caches, `FFXI_CAPTURE_ONLY=shop,items` keeping only

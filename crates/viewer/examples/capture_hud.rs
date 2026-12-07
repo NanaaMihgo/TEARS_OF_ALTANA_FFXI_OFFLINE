@@ -540,6 +540,39 @@ fn shop_modal(sell: bool, confirm: Option<bool>) -> Modal {
     }
 }
 
+/// The Auction House: the shop with a category.
+fn auction_modal(sell: bool, confirm: Option<bool>) -> Modal {
+    match shop_modal(sell, confirm) {
+        Modal::Shop {
+            actor,
+            sell,
+            choices,
+            details,
+            selected,
+            quantity,
+            gil,
+            total,
+            blocker,
+            confirmation,
+            ..
+        } => Modal::Shop {
+            actor,
+            title: "Auction House".into(),
+            sell,
+            choices,
+            details,
+            selected,
+            quantity,
+            gil,
+            total,
+            blocker,
+            confirmation,
+            category: Some("Weapons (37)".into()),
+        },
+        other => other,
+    }
+}
+
 fn item_modal(equipment: bool) -> Modal {
     if equipment {
         Modal::Equipment {
@@ -955,6 +988,9 @@ fn main() -> Result<(), String> {
         ("shop-sell", shop_modal(true, None)),
         ("shop-confirm", shop_modal(false, Some(true))),
         ("shop-cancel", shop_modal(false, Some(false))),
+        ("auction", auction_modal(false, None)),
+        ("auction-sell", auction_modal(true, None)),
+        ("auction-confirm", auction_modal(false, Some(true))),
         ("storage-deposit", storage_modal(true)),
         ("storage-withdraw", storage_modal(false)),
         ("talk", talk_modal(false)),

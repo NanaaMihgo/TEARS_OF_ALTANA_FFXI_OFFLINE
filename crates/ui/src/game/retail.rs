@@ -55,6 +55,7 @@ impl GameHud {
 
     fn retail_any(&self, m: &Model) -> bool {
         self.retail_shop_ready(m)
+            || self.retail_auction_ready(m)
             || self.retail_storage_ready(m)
             || self.retail_equipment_help_ready(m)
             || self.retail_journal_ready(m)
@@ -75,6 +76,8 @@ impl GameHud {
     pub(super) fn retail_window_for(&mut self, m: &Model, screen: (u32, u32)) {
         if self.retail_shop_ready(m) {
             self.retail_shop(m, screen);
+        } else if self.retail_auction_ready(m) {
+            self.retail_auction(m, screen);
         } else if self.retail_storage_ready(m) {
             self.retail_storage(m, screen);
         } else if self.retail_equipment_help_ready(m) {
@@ -536,6 +539,19 @@ pub(super) mod tests {
             el(16, 48, 366, 248),
             (0..8).map(|k| el(40, 13 + 29 * k, 256, 18)).collect(),
         );
+        add(
+            "auclist",
+            0,
+            el(16, 48, 366, 190),
+            (0..10).map(|k| el(4, 6 + 18 * k, 356, 16)).collect(),
+        );
+        add(
+            "auc1",
+            1,
+            el(384, 48, 112, 58),
+            (0..3).map(|k| el(16, 6 + 16 * k, 88, 16)).collect(),
+        );
+        add("aucyn", 1, el(384, 48, 112, 42), two());
         add("statuswi", 0, el(16, 16, 112, 190), vec![]);
         add("btlskill", 0, el(130, 48, 252, 248), vec![]);
         add(
@@ -677,8 +693,8 @@ pub(super) mod tests {
         assert!(hud.visible.iter().any(|l| l.contains("for 40 gil?")));
     }
 
-    /// The Auction House, and a menu set without a shop record, keep the
-    /// engine window.
+    /// The Auction House (drawn on its own records) and a menu set without
+    /// a shop record do not use the shop's records.
     #[test]
     fn without_its_records_the_shop_keeps_the_engine_window() {
         for (skip, category) in [(&["shopmain"][..], false), (&[][..], true)] {
@@ -690,6 +706,48 @@ pub(super) mod tests {
             hud.update(m, (1280, 720), 1.).unwrap();
             assert!(hits(&hud).contains(&Hit::ShopClose));
         }
+    }
+
+    /// The Auction House on its records: the listing, the category arrows,
+    /// Bid and Sell (Sales Status refused), Close; a bid's Yes/No; without
+    /// `auc1` the engine window.
+    #[test]
+    fn the_auction_house_uses_its_records() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = shop(3, None, true);
+        assert!(hud.retail_auction_ready(&m) && !hud.retail_shop_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::ShopChoose(100),
+            Hit::ShopTrade,
+            Hit::ShopCategory(false),
+            Hit::ShopCategory(true),
+            Hit::ShopTab(false),
+            Hit::ShopTab(true),
+            Hit::ShopQuantity(true),
+            Hit::ShopClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        let a = hud.field_art.clone().unwrap();
+        let list = hud.rect_px(
+            a.place("auclist", (1280, 720)),
+            a.menu("auclist").unwrap().rect(0),
+        );
+        assert!(hud.bounds.contains(&list));
+        hud.update(shop(3, Some(true), true), (1280, 720), 1.)
+            .unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::ShopConfirm) && h.contains(&Hit::ShopCancel));
+        assert!(!h.contains(&Hit::ShopCategory(true)));
+        assert!(hud.visible.iter().any(|l| l.starts_with("Bid on")));
+        let Some(hud) = hud_with_window_records(&["auc1"]) else {
+            return;
+        };
+        assert!(!hud.retail_auction_ready(&shop(3, None, true)));
     }
 
     pub(crate) fn storage(deposit: bool, items: usize, blocker: Option<&str>) -> Model {

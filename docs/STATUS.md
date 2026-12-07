@@ -180,30 +180,33 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   open together, side by side, where retail shows one at a time), and
   storage lists on `bank` with the count on `itemctrl` and
   Deposit/Withdraw on the `mogpost` frame (engine labels: retail has no
-  such window); equipment help pages through the item-info windows, and
-  the journal is shown on the client's quest page (`quset`). Skills,
-  Career (character and magic), Party and the ability pages (job
-  abilities, weapon skills, party abilities, skillchains, Maat trials),
-  the weapons inventory and Settings in play use the client's character
-  screen: its status window on the left (the engine's values beside the
-  client's HP/MP/TP and attribute labels), the page in its content window,
-  the engine's commands on its command window and the help line
-  (engine-authored contents). The windows retail has no counterpart for
-  (Settings before play, the Auction House and the rest) keep the engine's
-  layouts but draw with the client's parts: its glyphs, its hand (also in
-  place of the engine's selected-row band), its page arrows, its window
-  theme, choices as plain rows without boxes, and a one-line text too wide
-  for its box narrowed to fit. NPC talk is shown on the client's event
-  message window ("Name : text", the engine's offers as choice rows at its
-  foot), and the return-to-title and Holla retreat questions on its Yes/No
-  window (`comyn`). Config, the game menu, warp lists, passages and travel
-  are on the client's event choice window (`evitem`; exit without saving
-  asks on `comyn`), emotes on its emote list, and the magic, ability and
-  emote lists show the chosen action's details in the item-info window
-  (clicking the chosen row again uses it). Settings > Interface > Classic
-  windows = Engine keeps the engine's own layouts for every one of these
-  windows instead (saved in `interface.toml`); verification routes always
-  use them).
+  such window); the Auction House lists on its own `auclist` window, with
+  Bid and Sell on `auc1` (Sales Status greyed: the engine keeps none), a
+  bid or sale confirmed on `aucyn`, and the engine's category with the
+  client's arrows in the listing's title strip; equipment help pages
+  through the item-info windows, and the journal is shown on the client's
+  quest page (`quset`). Skills, Career (character and magic), Party and
+  the ability pages (job abilities, weapon skills, party abilities,
+  skillchains, Maat trials), the weapons inventory and Settings in play
+  use the client's character screen: its status window on the left (the
+  engine's values beside the client's HP/MP/TP and attribute labels), the
+  page in its content window, the engine's commands on its command window
+  and the help line (engine-authored contents). The windows retail has no
+  counterpart for (Settings before play, area loading, fishing and the
+  rest) keep the engine's layouts but draw with the client's parts: its
+  glyphs, its hand (also in place of the engine's selected-row band), its
+  page arrows, its window theme, choices as plain rows without boxes, and
+  a one-line text too wide for its box narrowed to fit. NPC talk is shown
+  on the client's event message window ("Name : text", the engine's offers
+  as choice rows at its foot), and the return-to-title and Holla retreat
+  questions on its Yes/No window (`comyn`). Config, the game menu, warp
+  lists, passages and travel are on the client's event choice window
+  (`evitem`; exit without saving asks on `comyn`), emotes on its emote
+  list, and the magic, ability and emote lists show the chosen action's
+  details in the item-info window (clicking the chosen row again uses it).
+  Settings > Interface > Classic windows = Engine keeps the engine's own
+  layouts for every one of these windows instead (saved in
+  `interface.toml`); verification routes always use them).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn
