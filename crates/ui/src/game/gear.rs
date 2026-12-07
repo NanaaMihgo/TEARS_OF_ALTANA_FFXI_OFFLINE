@@ -185,6 +185,103 @@ fn help_lines(
 }
 
 impl GameHud {
+    /// Equipment help on the client's item-info windows (`iteminfo`,
+    /// `item4inf`..`item12in`, the one whose height fits the page's
+    /// lines), at `iteminfo`'s place as the item window shows them.
+    /// Engine-authored: the name and details as text (the engine's gear
+    /// has no owned record here), pages of eleven detail lines turned with
+    /// the owned `numctrl` marks, the page count and a Close mark on the
+    /// help line.
+    pub(super) fn retail_equipment_help_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::EquipmentHelp { .. }))
+            && self.has_records(&["iteminfo", "helpwind"])
+    }
+
+    pub(super) fn retail_equipment_help(&mut self, m: &Model, screen: (u32, u32)) {
+        use super::retail::WHITE;
+        let (Some(Modal::EquipmentHelp { title, details }), Some(art)) =
+            (&m.modal, self.field_art.clone())
+        else {
+            return;
+        };
+        let identity = help_identity(title, details);
+        if self.dialogue.as_ref() != Some(&identity) {
+            self.page = 0;
+            self.dialogue = Some(identity);
+        }
+        // Right of the record's icon box, as the item window's text.
+        const TEXT_X: i32 = 44;
+        const TEXT_W: i32 = 366 - TEXT_X - 8 - 18;
+        let per_page = crate::items::INFO_LINES - 1;
+        let wrapped = crate::items::wrap_lines(details, TEXT_W, |c| art.text_width(&c.to_string()));
+        self.pages = wrapped.len().div_ceil(per_page).max(1);
+        self.page = self.page.min(self.pages - 1);
+        let page: Vec<&String> = wrapped
+            .iter()
+            .skip(self.page * per_page)
+            .take(per_page)
+            .collect();
+        let record = crate::items::info_record(1 + page.len());
+        let Some(menu) = art.menu(record).or_else(|| art.menu("iteminfo")) else {
+            return;
+        };
+        let t = art.place("iteminfo", screen);
+        self.theme_under(t, menu.rect(0));
+        art.layout.paint_menu(&mut self.canvas, menu, t, |_| {
+            crate::layout::Look::default()
+        });
+        let (x, y, w, h) = menu.rect(0);
+        let bounds = self.rect_px(t, (x, y, w, h));
+        self.bounds.push(bounds);
+        let name = art.fit_ellipsis(title, TEXT_W);
+        self.owned_text(&art, t, &name, (x + TEXT_X, y + 4), WHITE, TEXT_W);
+        for (k, line) in page.iter().enumerate() {
+            self.owned_text(
+                &art,
+                t,
+                line,
+                (x + TEXT_X, y + 20 + 16 * k as i32),
+                WHITE,
+                TEXT_W,
+            );
+        }
+        let marks = art
+            .layout
+            .sheets
+            .get("numctrl")
+            .is_some_and(|s| s.len() > 4);
+        for (more, sprite, at, hit) in [
+            (
+                self.page > 0,
+                4,
+                (x + w - 18, y + 3),
+                Hit::DialoguePage(false),
+            ),
+            (
+                self.page + 1 < self.pages,
+                3,
+                (x + w - 18, y + h - 13),
+                Hit::DialoguePage(true),
+            ),
+        ] {
+            if !more {
+                continue;
+            }
+            if marks {
+                art.layout
+                    .paint_turned_sprite(&mut self.canvas, t, "numctrl", sprite, at);
+            }
+            let r = self.rect_px(t, (at.0 - 4, at.1 - 4, 18, 18));
+            self.hits.push((r, hit));
+        }
+        let count = if self.pages > 1 {
+            format!("Page {}/{}", self.page + 1, self.pages)
+        } else {
+            String::new()
+        };
+        self.retail_help(&art, screen, &count, None, Some(Hit::EquipmentHelpClose));
+    }
+
     pub(super) fn equipment_help(&mut self, m: &Model, screen: (u32, u32), d: f32) {
         let Some(Modal::EquipmentHelp { title, details }) = &m.modal else {
             return;

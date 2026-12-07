@@ -179,7 +179,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   `itemctrl` and `shopmain` windows (the engine keeps the three open
   together, side by side, where retail shows one at a time), and storage
   lists on `bank` with the count on `itemctrl` and Deposit/Withdraw on the
-  `mogpost` frame (engine labels: retail has no such window). The
+  `mogpost` frame (engine labels: retail has no such window); equipment
+  help pages through the item-info windows. The
   journal, status, NPC talk, the config menus and the Auction House are
   still engine windows in the client's frame.
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient

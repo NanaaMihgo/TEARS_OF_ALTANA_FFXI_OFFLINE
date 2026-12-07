@@ -50,7 +50,9 @@ impl GameHud {
     /// A retail window is drawn for `m`'s modal (it covers the left
     /// column of the field).
     pub(super) fn retail_modal(&self, m: &Model) -> bool {
-        self.retail_shop_ready(m) || self.retail_storage_ready(m)
+        self.retail_shop_ready(m)
+            || self.retail_storage_ready(m)
+            || self.retail_equipment_help_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -59,6 +61,8 @@ impl GameHud {
             self.retail_shop(m, screen);
         } else if self.retail_storage_ready(m) {
             self.retail_storage(m, screen);
+        } else if self.retail_equipment_help_ready(m) {
+            self.retail_equipment_help(m, screen);
         }
     }
 
@@ -426,6 +430,8 @@ pub(super) mod tests {
             (0..10).map(|k| el(4, 6 + 18 * k, 132, 16)).collect(),
         );
         add("mogpost", 2, el(16, 256, 112, 40), two());
+        add("iteminfo", 0, el(16, 240, 366, 56), vec![]);
+        add("item12in", 0, el(16, 96, 366, 200), vec![]);
         let mut hud = GameHud::new(font()?).ok()?;
         hud.set_field_art(Some(Arc::new(a)));
         Some(hud)
@@ -637,5 +643,34 @@ pub(super) mod tests {
         assert!(!hud.retail_storage_ready(&m));
         hud.update(m, (1280, 720), 1.).unwrap();
         assert!(hits(&hud).contains(&Hit::StorageTransfer));
+    }
+
+    /// Equipment help pages on the item-info records: the first page turns
+    /// forward only, the last back only, Close on the help line.
+    #[test]
+    fn retail_equipment_help_pages_on_item_info() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::EquipmentHelp {
+                title: "Bronze Sword".into(),
+                details: (0..14).map(|i| format!("Line {i}")).collect(),
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_equipment_help_ready(&m));
+        hud.update(m.clone(), (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::DialoguePage(true)) && !h.contains(&Hit::DialoguePage(false)));
+        assert!(h.contains(&Hit::EquipmentHelpClose));
+        assert!(hud.visible.iter().any(|l| l.contains("Page 1/2")));
+        assert!(hud.visible.iter().any(|l| l.contains("Line 10")));
+        assert!(!hud.visible.iter().any(|l| l.contains("Line 11")));
+        hud.page(true);
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::DialoguePage(false)) && !h.contains(&Hit::DialoguePage(true)));
+        assert!(hud.visible.iter().any(|l| l.contains("Line 13")));
     }
 }

@@ -658,6 +658,15 @@ fn main() -> Result<(), String> {
         ("shop-cancel", shop_modal(false, Some(false))),
         ("storage-deposit", storage_modal(true)),
         ("storage-withdraw", storage_modal(false)),
+        (
+            "equipment-help",
+            Modal::EquipmentHelp {
+                title: "Bronze Sword".into(),
+                details: (1..=14)
+                    .map(|i| format!("Detail line {i}: DMG 9 | Delay 231"))
+                    .collect(),
+            },
+        ),
     ];
     // `FFXI_CAPTURE_ONLY=a,b`: only the captures whose names start so.
     let only: Vec<String> = std::env::var("FFXI_CAPTURE_ONLY")
