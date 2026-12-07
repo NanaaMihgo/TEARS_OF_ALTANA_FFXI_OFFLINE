@@ -180,7 +180,8 @@ impl GameHud {
             &list,
             current,
             (status, notice),
-            Some(Hit::ConfigClose),
+            Some(("Close", Hit::ConfigClose)),
+            &[],
         );
     }
 
@@ -241,12 +242,15 @@ impl GameHud {
             Some(usize::from(*selected)),
             (status, error_detail.as_deref()),
             None,
+            &[],
         );
     }
 
     /// An engine menu on `evitem`: `title` over it, its rows (a row that
-    /// does not answer is grey and has no target), `close` in its lower
-    /// right, `status` and `notice` on the help line.
+    /// does not answer is grey and has no target), `lines` of explanation
+    /// in the rows left free below them (a row's gap first), `close` in its
+    /// lower right, `status` and `notice` on the help line.
+    #[allow(clippy::too_many_arguments)]
     fn retail_menu(
         &mut self,
         screen: (u32, u32),
@@ -254,7 +258,8 @@ impl GameHud {
         rows: &[MenuRow],
         selected: Option<usize>,
         (status, notice): (&str, Option<&str>),
-        close: Option<Hit>,
+        close: Option<(&str, Hit)>,
+        lines: &[String],
     ) {
         let Some(art) = self.field_art.clone() else {
             return;
@@ -276,11 +281,31 @@ impl GameHud {
         ) {
             let (x, y) = menu.anchor(0);
             let (_, _, w, h) = menu.rect(0);
-            self.owned_text(&art, t, title, (x + 4, y - 18), WHITE, 110);
-            if let Some(hit) = close {
-                let cw = art.text_width("Close");
+            let name = art.fit_ellipsis(title, 110);
+            self.owned_text(&art, t, &name, (x + 4, y - 18), WHITE, 110);
+            // The explanation in the free rows below the choices.
+            let n = menu.elements.len().saturating_sub(1);
+            let used = rows.len().min(n);
+            if !lines.is_empty() && used + 1 < n {
+                let (_, _, rw, _) = menu.rect(1);
+                let wrapped: Vec<String> =
+                    lines.iter().flat_map(|l| art.wrap(l, rw - 12)).collect();
+                let room = n - used - 1;
+                for (k, line) in wrapped.iter().take(room).enumerate() {
+                    let (rx, ry, _, rh) = menu.rect(used + 2 + k);
+                    let line = if k + 1 == room && wrapped.len() > room {
+                        art.fit_ellipsis(&format!("{line} {}", wrapped[room]), rw - 12)
+                    } else {
+                        line.clone()
+                    };
+                    self.owned_text(&art, t, &line, (rx + 6, ry + (rh - 16) / 2), WHITE, rw - 12);
+                }
+            }
+            if let Some((label, hit)) = close {
+                let label = art.fit_ellipsis(label, 120);
+                let cw = art.text_width(&label);
                 let cy = y + h - 22;
-                self.owned_text(&art, t, "Close", (x + w - 10 - cw, cy), GOLD, cw);
+                self.owned_text(&art, t, &label, (x + w - 10 - cw, cy), GOLD, cw);
                 let r = self.rect_px(t, (x + w - cw - 14, cy - 2, cw + 8, 18));
                 self.hits.push((r, hit));
             }
@@ -300,5 +325,62 @@ impl GameHud {
             }
         }
         self.retail_help(&art, screen, status, notice, None);
+    }
+}
+
+impl GameHud {
+    /// Warp lists (home points, outposts...) and passages (boats, gates)
+    /// on `evitem`: the engine's lines in the free rows, a blocked row's
+    /// reason after its label, Close in the window.
+    pub(super) fn retail_service_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Warp { .. } | Modal::Passage { .. }))
+            && self.has_records(&["evitem", "helpwind"])
+    }
+
+    pub(super) fn retail_service(&mut self, m: &Model, screen: (u32, u32)) {
+        let label = |c: &ServiceChoice| match &c.blocker {
+            Some(b) => format!("{} - {b}", c.label),
+            None => c.label.clone(),
+        };
+        let (title, lines, rows, selected, close) = match &m.modal {
+            Some(Modal::Warp {
+                title,
+                lines,
+                rows,
+                selected,
+            }) => (
+                title,
+                lines,
+                rows,
+                Some(usize::from(*selected).min(rows.len().saturating_sub(1))),
+                "Close",
+            ),
+            Some(Modal::Passage {
+                title,
+                status,
+                choices,
+                close,
+            }) => (title, status, choices, None, close.as_str()),
+            _ => return,
+        };
+        let list: Vec<MenuRow> = rows
+            .iter()
+            .map(|c| (label(c), Hit::PassageAction(c.id), c.blocker.is_none()))
+            .collect();
+        let count = match selected {
+            Some(i) if rows.len() > 8 => format!("{} of {}", i + 1, rows.len()),
+            _ => String::new(),
+        };
+        // A long list pages by the window's rows: no room for the lines.
+        let lines: &[String] = if rows.len() > 6 { &[] } else { lines };
+        self.retail_menu(
+            screen,
+            title,
+            &list,
+            selected,
+            (&count, None),
+            Some((close, Hit::PassageClose)),
+            lines,
+        );
     }
 }

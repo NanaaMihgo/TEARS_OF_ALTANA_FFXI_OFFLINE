@@ -1427,11 +1427,11 @@ impl GameHud {
     /// gauges shown).
     fn paint_frame(&mut self, key: &WindowKey, screen: (u32, u32), d: f32) {
         let m = &key.0;
-        if matches!(m.modal, Some(Modal::Passage { .. })) {
+        if matches!(m.modal, Some(Modal::Passage { .. })) && !self.retail_modal(m) {
             self.with_parts(d, |hud| hud.passage(m, screen, d));
             return;
         }
-        if matches!(m.modal, Some(Modal::Warp { .. })) {
+        if matches!(m.modal, Some(Modal::Warp { .. })) && !self.retail_modal(m) {
             self.with_parts(d, |hud| hud.warp(m, screen, d));
             return;
         }

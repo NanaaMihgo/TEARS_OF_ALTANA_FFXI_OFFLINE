@@ -57,6 +57,7 @@ impl GameHud {
             || self.retail_prompt_ready(m)
             || self.retail_config_ready(m)
             || self.retail_pause_ready(m)
+            || self.retail_service_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -75,6 +76,8 @@ impl GameHud {
             self.retail_config(m, screen);
         } else if self.retail_pause_ready(m) {
             self.retail_pause(m, screen);
+        } else if self.retail_service_ready(m) {
+            self.retail_service(m, screen);
         }
     }
 
@@ -219,6 +222,15 @@ impl GameHud {
             let r = self.rect_px(t, (rx, ry, rw, rh));
             self.hits.push((r, row.hit));
         }
+        // The marks beside the row bars (the window's corner holds Close).
+        let (fx, fy, fw, _) = menu.rect(1);
+        let (_, ly, _, lh) = menu.rect(n);
+        self.retail_page_marks(
+            art,
+            t,
+            (fx, fy, fw + 24, ly + lh - fy + 2),
+            (top > 0, top + n < rows.len()),
+        );
         Some(t)
     }
 
@@ -277,7 +289,7 @@ impl GameHud {
         }) else {
             return;
         };
-        let (x, y, w, h) = menu.rect(0);
+        let (x, y, w, _) = menu.rect(0);
         if let Some(text) = title {
             // The title strip over the window, left of `helpwind` (which
             // starts at x 130); authored, as the item list's bag counter.
@@ -308,31 +320,43 @@ impl GameHud {
             let hit = self.rect_px(t, (rx - 1, ry - 1, x + w - rx - 4, 18));
             self.hits.push((hit, row.hit));
         }
-        // Page marks: the owned spinner arrows (authored placement).
-        if art
+        self.retail_page_marks(
+            art,
+            t,
+            menu.rect(0),
+            (top > 0, top + LIST_ROWS < rows.len()),
+        );
+    }
+
+    /// Page marks: the owned spinner arrows at a window's right edge, up
+    /// at its top, down at its bottom (authored placement).
+    pub(super) fn retail_page_marks(
+        &mut self,
+        art: &FieldArt,
+        t: Transform,
+        (x, y, w, h): (i32, i32, i32, i32),
+        (up, down): (bool, bool),
+    ) {
+        if !art
             .layout
             .sheets
             .get("numctrl")
             .is_some_and(|s| s.len() > 4)
         {
-            if top > 0 {
-                art.layout.paint_turned_sprite(
-                    &mut self.canvas,
-                    t,
-                    "numctrl",
-                    4,
-                    (x + w - 18, y + 3),
-                );
-            }
-            if top + LIST_ROWS < rows.len() {
-                art.layout.paint_turned_sprite(
-                    &mut self.canvas,
-                    t,
-                    "numctrl",
-                    3,
-                    (x + w - 18, y + h - 13),
-                );
-            }
+            return;
+        }
+        if up {
+            art.layout
+                .paint_turned_sprite(&mut self.canvas, t, "numctrl", 4, (x + w - 18, y + 3));
+        }
+        if down {
+            art.layout.paint_turned_sprite(
+                &mut self.canvas,
+                t,
+                "numctrl",
+                3,
+                (x + w - 18, y + h - 13),
+            );
         }
     }
 
@@ -796,11 +820,12 @@ pub(super) mod tests {
         assert_eq!(hud.page, 0, "a new entry starts at its top");
     }
 
-    /// An engine window (Passage) drawn with the retail parts keeps every
-    /// target and line of the engine-drawn one; its parts are released.
+    /// An engine window (Passage without `evitem`) drawn with the retail
+    /// parts keeps every target and line of the engine-drawn one; its parts
+    /// are released.
     #[test]
     fn engine_windows_keep_their_targets_in_retail_parts() {
-        let Some(mut parts) = hud_with_window_records(&[]) else {
+        let Some(mut parts) = hud_with_window_records(&["evitem"]) else {
             return;
         };
         let Some(mut plain) = GameHud::new(font().unwrap()).ok() else {
@@ -1013,5 +1038,58 @@ pub(super) mod tests {
             .visible
             .iter()
             .any(|l| l.contains("Exit without saving?")));
+    }
+
+    /// Warp lists and passages on `evitem`: each row's action, a blocked
+    /// row without a target, the passage's own close label.
+    #[test]
+    fn retail_warp_and_passage_use_the_choice_window() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let choices: Vec<ServiceChoice> = (0..3)
+            .map(|id| ServiceChoice {
+                id,
+                label: format!("Place {id}"),
+                blocker: (id == 1).then(|| "Closed".into()),
+            })
+            .collect();
+        let m = Model {
+            modal: Some(Modal::Passage {
+                title: "Ferry".into(),
+                status: vec!["The ferry leaves soon.".into()],
+                choices: choices.clone(),
+                close: "Leave".into(),
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_service_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::PassageAction(0)) && h.contains(&Hit::PassageAction(2)));
+        assert!(!h.contains(&Hit::PassageAction(1)));
+        assert!(h.contains(&Hit::PassageClose));
+        assert!(hud.visible.iter().any(|l| l == "Leave"));
+        assert!(hud.visible.iter().any(|l| l.contains("Place 1 - Closed")));
+        let m = Model {
+            modal: Some(Modal::Warp {
+                title: "Home Points".into(),
+                lines: vec![],
+                rows: (0..12)
+                    .map(|id| ServiceChoice {
+                        id,
+                        label: format!("Place {id}"),
+                        blocker: None,
+                    })
+                    .collect(),
+                selected: 9,
+            }),
+            ..shop(0, None, false)
+        };
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        // The second page of eight rows.
+        assert!(h.contains(&Hit::PassageAction(9)) && !h.contains(&Hit::PassageAction(0)));
+        assert!(hud.visible.iter().any(|l| l.contains("10 of 12")));
     }
 }

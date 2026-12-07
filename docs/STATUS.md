@@ -188,8 +188,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   rows without boxes. NPC talk is shown on the client's event message
   window ("Name : text", the engine's offers as choice rows at its foot),
   and the return-to-title and Holla retreat questions on its Yes/No
-  window (`comyn`). Config and the game menu are on the client's event
-  choice window (`evitem`; exit without saving asks on `comyn`), emotes on its emote list, and the magic, ability and emote
+  window (`comyn`). Config, the game menu, warp lists and passages are on
+  the client's event choice window (`evitem`; exit without saving asks on
+  `comyn`), emotes on its emote list, and the magic, ability and emote
   lists show the chosen action's details in the item-info window (clicking
   the chosen row again uses it).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient

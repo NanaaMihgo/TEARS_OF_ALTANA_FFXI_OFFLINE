@@ -170,6 +170,25 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// A warp list of `n` destinations, the second one blocked.
+fn warp_modal(n: u8) -> Modal {
+    Modal::Warp {
+        title: "Home Points".into(),
+        lines: vec![
+            "Choose a home point to travel to.".into(),
+            "Travel costs no gil.".into(),
+        ],
+        rows: (0..n)
+            .map(|id| ui::game::ServiceChoice {
+                id,
+                label: format!("Destination {}", id + 1),
+                blocker: (id == 1).then(|| "Not yet registered".into()),
+            })
+            .collect(),
+        selected: 0,
+    }
+}
+
 /// The game menu, with the Holla retreat row, or asking to exit.
 fn pause_modal(confirm_exit: bool, holla: bool) -> Modal {
     Modal::Pause {
@@ -715,6 +734,31 @@ fn main() -> Result<(), String> {
         ("storage-withdraw", storage_modal(false)),
         ("talk", talk_modal(false)),
         ("pause", pause_modal(false, false)),
+        ("warp-long", warp_modal(12)),
+        ("warp-short", warp_modal(3)),
+        (
+            "passage",
+            Modal::Passage {
+                title: "Ferry".into(),
+                status: vec![
+                    "The ferry leaves when the bell rings.".into(),
+                    "Fare: 100 gil.".into(),
+                ],
+                choices: vec![
+                    ui::game::ServiceChoice {
+                        id: 0,
+                        label: "Board the ferry".into(),
+                        blocker: None,
+                    },
+                    ui::game::ServiceChoice {
+                        id: 1,
+                        label: "Buy a ticket".into(),
+                        blocker: Some("Not enough gil".into()),
+                    },
+                ],
+                close: "Leave".into(),
+            },
+        ),
         ("pause-holla", pause_modal(false, true)),
         ("pause-exit", pause_modal(true, false)),
         ("talk-offers", talk_modal(true)),
