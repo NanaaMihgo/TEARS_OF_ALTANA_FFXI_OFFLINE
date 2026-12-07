@@ -1,71 +1,112 @@
-//! Yes/No prompts on the client's `comyn` window (Classic, owned field
-//! art): return to title and the Holla retreat.
+//! Questions and engine menus on the client's own windows (Classic, owned
+//! field art).
 //!
-//! Retail: `comyn`'s place, frame, its own Yes and No labels and the hand
+//! Yes/No questions (return to title, the Holla retreat, exit without
+//! saving) on `comyn`: its place, frame, own Yes and No labels and the hand
 //! on the focused one. Engine-authored: the question on the window's text
 //! rows above the choices, then the engine's notice in gold when there is
 //! one, else a short explanation (the window holds three rows; the Holla
 //! explanation is a shorter wording of the engine window's); a Yes the
 //! engine refuses dimmed, the hand on a choice that answers.
-use super::retail::{GOLD, WHITE};
+//!
+//! Engine menus (Config, the game menu) on the client's event choice window
+//! (`evitem`: eight rows on their bars, the hand). Retail's own config and
+//! system windows carry pre-drawn labels for settings and commands the
+//! engine does not have, so the rows are the engine's labels in the owned
+//! font. Engine-authored: the menu's name over the window, Close in its
+//! lower right (the help window covers the strip's right end), the status
+//! and the chosen row's notice on the help line.
+use super::retail::{RetailRow, GOLD, GREY, WHITE};
 use super::*;
 
 /// The question's rows above the choices, and their inset.
 const QUESTION_ROWS: usize = 3;
 const TEXT_X: i32 = 8;
 
+/// A Yes/No question.
+struct Question<'a> {
+    text: &'a str,
+    more: &'a str,
+    notice: Option<&'a str>,
+    /// 1 Yes, 2 No.
+    focus: usize,
+    yes: (Hit, bool),
+    no: (Hit, bool),
+}
+
+/// A row of an engine menu: label, hit, answers.
+type MenuRow = (String, Hit, bool);
+
 impl GameHud {
     pub(super) fn retail_prompt_ready(&self, m: &Model) -> bool {
-        matches!(
+        let question = matches!(
             &m.modal,
             Some(Modal::ReturnTitle { .. } | Modal::HollaRetreat { .. })
-        ) && self.has_records(&["comyn", "helpwind"])
+        ) || matches!(
+            &m.modal,
+            Some(Modal::Pause {
+                confirm_exit: true,
+                ..
+            })
+        );
+        question && self.has_records(&["comyn", "helpwind"])
     }
 
     pub(super) fn retail_prompt(&mut self, m: &Model, screen: (u32, u32)) {
-        let Some(art) = self.field_art.clone() else {
-            return;
-        };
-        // (question, help, notice, focus, yes, no)
-        let (question, help, notice, focus, yes, no) = match &m.modal {
+        let q = match &m.modal {
             Some(Modal::ReturnTitle {
                 blocker,
                 busy,
                 message,
-            }) => (
-                "Save and return to title?",
-                message
+            }) => Question {
+                text: "Save and return to title?",
+                more: message
                     .as_deref()
                     .unwrap_or("Your journey stays open until saving succeeds."),
-                blocker.as_deref(),
-                1,
-                (Hit::ReturnTitleConfirm, !busy && blocker.is_none()),
-                (Hit::ReturnTitleCancel, !busy),
-            ),
-            Some(Modal::HollaRetreat { offer, busy, yes }) => (
-                "Withdraw from Holla?",
-                "You return beside the Memory Flux: no victory, healing or refunds.",
-                offer.blocker.as_deref(),
-                if *yes { 1 } else { 2 },
-                (Hit::HollaRetreatConfirm, !busy && offer.blocker.is_none()),
-                (Hit::HollaRetreatCancel, !busy),
-            ),
+                notice: blocker.as_deref(),
+                focus: 1,
+                yes: (Hit::ReturnTitleConfirm, !busy && blocker.is_none()),
+                no: (Hit::ReturnTitleCancel, !busy),
+            },
+            Some(Modal::HollaRetreat { offer, busy, yes }) => Question {
+                text: "Withdraw from Holla?",
+                more: "You return beside the Memory Flux: no victory, healing or refunds.",
+                notice: offer.blocker.as_deref(),
+                focus: if *yes { 1 } else { 2 },
+                yes: (Hit::HollaRetreatConfirm, !busy && offer.blocker.is_none()),
+                no: (Hit::HollaRetreatCancel, !busy),
+            },
+            Some(Modal::Pause { busy, .. }) => Question {
+                text: "Exit without saving?",
+                more: "Unsaved progress will be discarded.",
+                notice: busy.then_some("Saving journey... please wait."),
+                focus: 2,
+                yes: (Hit::PauseConfirmExit, !busy),
+                no: (Hit::PauseCancelExit, !busy),
+            },
             _ => return,
+        };
+        self.retail_yes_no(screen, q);
+    }
+
+    fn retail_yes_no(&mut self, screen: (u32, u32), q: Question<'_>) {
+        let Some(art) = self.field_art.clone() else {
+            return;
         };
         let Some(menu) = art.menu("comyn") else {
             return;
         };
         // The hand rests on a choice that answers.
-        let focus = match (focus, yes.1, no.1) {
+        let focus = match (q.focus, q.yes.1, q.no.1) {
             (1, false, true) => 2,
             (2, true, false) => 1,
             (f, ..) => f,
         };
         let mut disabled = Vec::new();
-        if !yes.1 {
+        if !q.yes.1 {
             disabled.push(1);
         }
-        if !no.1 {
+        if !q.no.1 {
             disabled.push(2);
         }
         self.retail_choices(
@@ -75,18 +116,18 @@ impl GameHud {
             (0, 0),
             focus,
             &disabled,
-            &[yes.0, no.0],
+            &[q.yes.0, q.no.0],
             0,
         );
         let t = art.place("comyn", screen);
         let (x, y, w, _) = menu.rect(0);
         let width = w - 2 * TEXT_X;
-        let (more, tint) = match notice {
+        let (more, tint) = match q.notice {
             Some(n) => (n, GOLD),
-            None => (help, WHITE),
+            None => (q.more, WHITE),
         };
         let rows: Vec<(String, [f32; 4])> = art
-            .wrap(question, width)
+            .wrap(q.text, width)
             .into_iter()
             .map(|l| (l, WHITE))
             .chain(art.wrap(more, width).into_iter().map(|l| (l, tint)))
@@ -102,15 +143,8 @@ impl GameHud {
             self.owned_text(&art, t, &line, (x + TEXT_X, ty), *tint, width);
         }
     }
-}
 
-impl GameHud {
-    /// The engine's Config (session commands; retail's `configwi` options
-    /// are pre-drawn labels for settings the engine does not have) on the
-    /// client's event choice window (`evitem`: eight rows on their bars,
-    /// the hand). Engine-authored: the rows' labels, "Config" over the
-    /// window, Close in its lower right, the status and the chosen row's
-    /// notice on the help line.
+    /// The engine's Config (session commands) on `evitem`.
     pub(super) fn retail_config_ready(&self, m: &Model) -> bool {
         matches!(&m.modal, Some(Modal::Config { .. }))
             && self.field.actions.is_none()
@@ -118,62 +152,153 @@ impl GameHud {
     }
 
     pub(super) fn retail_config(&mut self, m: &Model, screen: (u32, u32)) {
-        use super::retail::{RetailRow, GREY};
-        let (
-            Some(Modal::Config {
-                selected,
-                status,
-                rows,
-            }),
-            Some(art),
-        ) = (&m.modal, self.field_art.clone())
+        let Some(Modal::Config {
+            selected,
+            status,
+            rows,
+        }) = &m.modal
         else {
+            return;
+        };
+        let list: Vec<MenuRow> = rows
+            .iter()
+            .map(|r| {
+                (
+                    r.label.clone(),
+                    Hit::ConfigChoice(r.id),
+                    r.blocker.is_none(),
+                )
+            })
+            .collect();
+        let current = rows.iter().position(|r| r.id == *selected);
+        let notice = current
+            .and_then(|i| rows[i].blocker.as_deref())
+            .filter(|n| n != status);
+        self.retail_menu(
+            screen,
+            "Config",
+            &list,
+            current,
+            (status, notice),
+            Some(Hit::ConfigClose),
+        );
+    }
+
+    /// The game menu (Pause, not its exit question) on `evitem`.
+    pub(super) fn retail_pause_ready(&self, m: &Model) -> bool {
+        matches!(
+            &m.modal,
+            Some(Modal::Pause {
+                confirm_exit: false,
+                ..
+            })
+        ) && self.field.actions.is_none()
+            && self.has_records(&["evitem", "helpwind"])
+    }
+
+    pub(super) fn retail_pause(&mut self, m: &Model, screen: (u32, u32)) {
+        let Some(Modal::Pause {
+            selected,
+            busy,
+            online,
+            message,
+            error_detail,
+            retreat,
+            ..
+        }) = &m.modal
+        else {
+            return;
+        };
+        // The engine window's rows and readiness (menus.rs).
+        let title_row = 4 + usize::from(retreat.is_some());
+        let list: Vec<MenuRow> = ["Resume", "Save", "Save & Exit", "Exit without saving"]
+            .into_iter()
+            .chain(retreat.iter().map(|_| "Withdraw from Holla"))
+            .chain(["Return to Title"])
+            .enumerate()
+            .map(|(i, label)| {
+                let ready = !busy
+                    && (*online || i == 0 || i == 3)
+                    && (i != 4
+                        || i == title_row
+                        || retreat.as_ref().is_some_and(|o| o.blocker.is_none()));
+                (label.to_string(), Hit::PauseChoice(i as u8), ready)
+            })
+            .collect();
+        let status = if *busy {
+            "Saving journey... please wait."
+        } else if *selected == 4 && retreat.as_ref().is_some_and(|o| o.blocker.is_some()) {
+            retreat.as_ref().and_then(|o| o.blocker.as_deref()).unwrap()
+        } else {
+            message
+                .as_deref()
+                .unwrap_or("World time is paused until this menu closes.")
+        };
+        self.retail_menu(
+            screen,
+            "Game Menu",
+            &list,
+            Some(usize::from(*selected)),
+            (status, error_detail.as_deref()),
+            None,
+        );
+    }
+
+    /// An engine menu on `evitem`: `title` over it, its rows (a row that
+    /// does not answer is grey and has no target), `close` in its lower
+    /// right, `status` and `notice` on the help line.
+    fn retail_menu(
+        &mut self,
+        screen: (u32, u32),
+        title: &str,
+        rows: &[MenuRow],
+        selected: Option<usize>,
+        (status, notice): (&str, Option<&str>),
+        close: Option<Hit>,
+    ) {
+        let Some(art) = self.field_art.clone() else {
             return;
         };
         let list: Vec<RetailRow> = rows
             .iter()
-            .map(|r| RetailRow {
+            .map(|(label, hit, ready)| RetailRow {
                 item: None,
-                label: r.label.clone(),
+                label: label.clone(),
                 value: None,
-                tint: if r.blocker.is_some() { GREY } else { WHITE },
-                hit: Hit::ConfigChoice(r.id),
+                tint: if *ready { WHITE } else { GREY },
+                hit: *hit,
             })
             .collect();
-        let current = rows.iter().position(|r| r.id == *selected);
-        // Blocked rows answer nothing (as the engine window's).
         let b = self.hits.len();
         if let (Some(t), Some(menu)) = (
-            self.retail_rows(&art, "evitem", screen, &list, current),
+            self.retail_rows(&art, "evitem", screen, &list, selected),
             art.menu("evitem"),
         ) {
             let (x, y) = menu.anchor(0);
             let (_, _, w, h) = menu.rect(0);
-            self.owned_text(&art, t, "Config", (x + 4, y - 18), WHITE, 200);
-            // Close in the window's lower right (the help window covers
-            // the strip's right end).
-            let cw = art.text_width("Close");
-            let cy = y + h - 22;
-            self.owned_text(&art, t, "Close", (x + w - 10 - cw, cy), GOLD, cw);
-            let r = self.rect_px(t, (x + w - cw - 14, cy - 2, cw + 8, 18));
-            self.hits.push((r, Hit::ConfigClose));
+            self.owned_text(&art, t, title, (x + 4, y - 18), WHITE, 110);
+            if let Some(hit) = close {
+                let cw = art.text_width("Close");
+                let cy = y + h - 22;
+                self.owned_text(&art, t, "Close", (x + w - 10 - cw, cy), GOLD, cw);
+                let r = self.rect_px(t, (x + w - cw - 14, cy - 2, cw + 8, 18));
+                self.hits.push((r, hit));
+            }
         }
-        let blocked: Vec<Hit> = rows
+        // Rows that do not answer have no target (as the engine window's).
+        let refused: Vec<Hit> = rows
             .iter()
-            .filter(|r| r.blocker.is_some())
-            .map(|r| Hit::ConfigChoice(r.id))
+            .filter(|(_, _, ready)| !ready)
+            .map(|(_, hit, _)| *hit)
             .collect();
         let mut k = b;
         while k < self.hits.len() {
-            if blocked.contains(&self.hits[k].1) {
+            if refused.contains(&self.hits[k].1) {
                 self.hits.remove(k);
             } else {
                 k += 1;
             }
         }
-        let notice = current
-            .and_then(|i| rows[i].blocker.as_deref())
-            .filter(|n| n != status);
         self.retail_help(&art, screen, status, notice, None);
     }
 }

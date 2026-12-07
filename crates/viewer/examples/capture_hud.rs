@@ -170,6 +170,22 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// The game menu, with the Holla retreat row, or asking to exit.
+fn pause_modal(confirm_exit: bool, holla: bool) -> Modal {
+    Modal::Pause {
+        selected: if holla { 4 } else { 1 },
+        confirm_exit,
+        busy: false,
+        online: true,
+        message: None,
+        error_detail: None,
+        retreat: holla.then(|| ui::game::HollaRetreatChoice {
+            epoch: 1,
+            blocker: Some("Leave the fight first.".into()),
+        }),
+    }
+}
+
 /// NPC talk: a short line, or a long one with offers (one blocked).
 fn talk_modal(offers: bool) -> Modal {
     let offer = |label: &str, blocker: Option<&str>| ui::game::EquipmentReward {
@@ -698,6 +714,9 @@ fn main() -> Result<(), String> {
         ("storage-deposit", storage_modal(true)),
         ("storage-withdraw", storage_modal(false)),
         ("talk", talk_modal(false)),
+        ("pause", pause_modal(false, false)),
+        ("pause-holla", pause_modal(false, true)),
+        ("pause-exit", pause_modal(true, false)),
         ("talk-offers", talk_modal(true)),
         (
             "journal",

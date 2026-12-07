@@ -56,6 +56,7 @@ impl GameHud {
             || self.retail_journal_ready(m)
             || self.retail_prompt_ready(m)
             || self.retail_config_ready(m)
+            || self.retail_pause_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -72,6 +73,8 @@ impl GameHud {
             self.retail_prompt(m, screen);
         } else if self.retail_config_ready(m) {
             self.retail_config(m, screen);
+        } else if self.retail_pause_ready(m) {
+            self.retail_pause(m, screen);
         }
     }
 
@@ -969,5 +972,46 @@ pub(super) mod tests {
             .bounds
             .iter()
             .any(|b| b.x == window.ox as u32 + 16 && b.w == 366));
+    }
+
+    fn pause(confirm_exit: bool, online: bool) -> Model {
+        Model {
+            modal: Some(Modal::Pause {
+                selected: 0,
+                confirm_exit,
+                busy: false,
+                online,
+                message: None,
+                error_detail: None,
+                retreat: None,
+            }),
+            ..shop(0, None, false)
+        }
+    }
+
+    /// The game menu on `evitem` (offline, only Resume and Exit answer),
+    /// its exit question on `comyn`.
+    #[test]
+    fn retail_pause_menu_and_exit_question() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = pause(false, false);
+        assert!(hud.retail_pause_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for (i, ready) in [true, false, false, true, false].into_iter().enumerate() {
+            assert_eq!(h.contains(&Hit::PauseChoice(i as u8)), ready, "{i}");
+        }
+        assert!(hud.visible.iter().any(|l| l.contains("Return to Title")));
+        let m = pause(true, true);
+        assert!(hud.retail_prompt_ready(&m) && !hud.retail_pause_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::PauseConfirmExit) && h.contains(&Hit::PauseCancelExit));
+        assert!(hud
+            .visible
+            .iter()
+            .any(|l| l.contains("Exit without saving?")));
     }
 }
