@@ -55,6 +55,7 @@ impl GameHud {
             || self.retail_equipment_help_ready(m)
             || self.retail_journal_ready(m)
             || self.retail_prompt_ready(m)
+            || self.retail_config_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -69,6 +70,8 @@ impl GameHud {
             self.retail_journal(m, screen);
         } else if self.retail_prompt_ready(m) {
             self.retail_prompt(m, screen);
+        } else if self.retail_config_ready(m) {
+            self.retail_config(m, screen);
         }
     }
 
@@ -175,6 +178,45 @@ impl GameHud {
             let r = self.rect_px(t, (x, y, w, h));
             self.hits.push((r, *hit));
         }
+    }
+
+    /// The rows of any list record (`evitem`, `quset`...): one label per
+    /// row element from `top`, the row sprites of used rows only, the hand
+    /// on `selected`, each row's hit. Returns the window's transform.
+    pub(super) fn retail_rows(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        rows: &[RetailRow],
+        selected: Option<usize>,
+    ) -> Option<Transform> {
+        let menu = art.menu(name)?;
+        let n = menu.elements.len().saturating_sub(1);
+        if n == 0 {
+            return None;
+        }
+        let top = selected.map_or(0, |s| s / n * n);
+        let visible = rows.len().saturating_sub(top).min(n);
+        let t = self.retail_window(art, name, screen, (0, 0), |i| Look {
+            hidden: i > visible,
+            ..Look::default()
+        })?;
+        if let Some(f) = selected
+            .and_then(|s| s.checked_sub(top))
+            .filter(|f| *f < visible)
+        {
+            art.layout.paint_cursor(&mut self.canvas, menu, t, f + 1, 0);
+        }
+        for (k, row) in rows.iter().skip(top).take(visible).enumerate() {
+            let (rx, ry, rw, rh) = menu.rect(k + 1);
+            let label = art.fit_ellipsis(&row.label, rw - 12);
+            let ty = ry + (rh - 16) / 2;
+            self.owned_text(art, t, &label, (rx + 6, ty), row.tint, rw - 12);
+            let r = self.rect_px(t, (rx, ry, rw, rh));
+            self.hits.push((r, row.hit));
+        }
+        Some(t)
     }
 
     /// A spinner record (`itemctrl`, `moneyctr`): `value` right-aligned in
@@ -436,6 +478,12 @@ pub(super) mod tests {
             (0..10).map(|k| el(4, 6 + 18 * k, 132, 16)).collect(),
         );
         add("mogpost", 2, el(16, 256, 112, 40), two());
+        add(
+            "evitem",
+            0,
+            el(16, 48, 366, 248),
+            (0..8).map(|k| el(40, 13 + 29 * k, 256, 18)).collect(),
+        );
         add(
             "comyn",
             2,
@@ -745,7 +793,7 @@ pub(super) mod tests {
         assert_eq!(hud.page, 0, "a new entry starts at its top");
     }
 
-    /// An engine window (Config) drawn with the retail parts keeps every
+    /// An engine window (Passage) drawn with the retail parts keeps every
     /// target and line of the engine-drawn one; its parts are released.
     #[test]
     fn engine_windows_keep_their_targets_in_retail_parts() {
@@ -756,16 +804,17 @@ pub(super) mod tests {
             return;
         };
         let m = Model {
-            modal: Some(Modal::Config {
-                selected: 1,
-                status: "Audio 50%".into(),
-                rows: (0..4)
+            modal: Some(Modal::Passage {
+                title: "Passage".into(),
+                status: vec!["Choose a crossing.".into()],
+                choices: (0..4)
                     .map(|id| ServiceChoice {
                         id,
                         label: format!("Row {id} \u{2014} toggle"),
                         blocker: (id == 3).then(|| "Unavailable".into()),
                     })
                     .collect(),
+                close: "Leave".into(),
             }),
             ..shop(0, None, false)
         };
@@ -776,7 +825,7 @@ pub(super) mod tests {
         a.sort_by_key(|h| format!("{h:?}"));
         b.sort_by_key(|h| format!("{h:?}"));
         assert_eq!(a, b);
-        assert!(a.contains(&Hit::ConfigClose));
+        assert!(!a.is_empty());
         assert!(parts.visible.iter().any(|l| l.contains("Row 2 - toggle")));
         assert!(parts.parts.is_none());
     }
@@ -883,5 +932,42 @@ pub(super) mod tests {
             .visible
             .iter()
             .any(|l| l.contains("Withdraw from Holla?")));
+    }
+
+    /// Config on `evitem`: a row per choice (a blocked one answers
+    /// nothing), Close in the window, the status on the help line.
+    #[test]
+    fn retail_config_uses_the_choice_window() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::Config {
+                selected: 1,
+                status: "Audio 50%".into(),
+                rows: (0..4)
+                    .map(|id| ServiceChoice {
+                        id,
+                        label: format!("Row {id}"),
+                        blocker: (id == 3).then(|| "Unavailable".into()),
+                    })
+                    .collect(),
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_config_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for id in 0..3 {
+            assert!(h.contains(&Hit::ConfigChoice(id)), "{id}");
+        }
+        assert!(!h.contains(&Hit::ConfigChoice(3)));
+        assert!(h.contains(&Hit::ConfigClose));
+        assert!(hud.visible.iter().any(|l| l.contains("Audio 50%")));
+        let window = hud.field_art.as_ref().unwrap().place("evitem", (1280, 720));
+        assert!(hud
+            .bounds
+            .iter()
+            .any(|b| b.x == window.ox as u32 + 16 && b.w == 366));
     }
 }

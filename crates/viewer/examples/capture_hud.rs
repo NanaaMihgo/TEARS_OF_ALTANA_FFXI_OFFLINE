@@ -601,7 +601,12 @@ fn main() -> Result<(), String> {
         false,
         Some(ActionList {
             title: "Emotes".into(),
-            record: "ability",
+            // The viewer's choice: the client's emote list when present.
+            record: if art.menu("emote").is_some() {
+                "emote"
+            } else {
+                "ability"
+            },
             selected: 0,
             rows: emotes,
             target: None,

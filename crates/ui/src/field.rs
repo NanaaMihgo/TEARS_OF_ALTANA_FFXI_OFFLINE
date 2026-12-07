@@ -153,6 +153,12 @@ impl FieldArt {
         place(corner, screen)
     }
     fn glyph(&self, c: char) -> usize {
+        // The sheet has no long dashes: they draw as its '-'.
+        let c = if matches!(c, '\u{2013}' | '\u{2014}') {
+            '-'
+        } else {
+            c
+        };
         let n = self.advances.len();
         let i = (c as u32).wrapping_sub(0x20) as usize;
         if i < n {

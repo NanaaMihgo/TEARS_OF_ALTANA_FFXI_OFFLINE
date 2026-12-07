@@ -1479,6 +1479,13 @@ impl GameHud {
         );
     }
 
+    /// The owned action list (magic, abilities, emotes...): the record's
+    /// frame, twelve rows and hand. Engine-authored (retail parts): the
+    /// list's name over it with a Back mark at its right; clicking the
+    /// chosen row again uses it (Enter on the keyboard); the owned
+    /// `numctrl` page marks on its edge; the chosen row's details, notice
+    /// and target in the client's item-info window (the one whose height
+    /// fits them) at its place, as the item window's.
     fn owned_action_list(&mut self, art: &FieldArt, list: &field::ActionList, screen: (u32, u32)) {
         let Some(menu) = art.menu(list.record) else {
             return;
@@ -1490,8 +1497,13 @@ impl GameHud {
             ..Look::default()
         });
         let (x, y) = menu.anchor(0);
+        let (_, _, w, h) = menu.rect(0);
         let page = list.selected / 12 * 12;
-        self.owned_text(art, t, &list.title, (x + 4, y - 18), WHITE, 250);
+        let back_w = art.text_width("Back");
+        self.owned_text(art, t, &list.title, (x + 4, y - 18), WHITE, w - back_w - 16);
+        self.owned_text(art, t, "Back", (x + w - 4 - back_w, y - 18), NOTICE, back_w);
+        let back = self.rect_px(t, (x + w - back_w - 8, y - 19, back_w + 8, 17));
+        self.hits.push((back, Hit::FieldMenuBack));
         for (i, row) in list.rows.iter().skip(page).take(12).enumerate() {
             let selected = page + i == list.selected;
             let at = (x + 20, y + 4 + i as i32 * 16);
@@ -1510,73 +1522,45 @@ impl GameHud {
                 art.layout.paint_cursor(&mut self.canvas, menu, t, i + 1, 0);
             }
             let hit = self.rect_px(t, (x + 4, at.1, 174, 16));
-            self.hits.push((hit, row.choose));
+            let target = if selected {
+                Hit::FieldMenuConfirm(row.id)
+            } else {
+                row.choose
+            };
+            self.hits.push((hit, target));
         }
         if list.rows.is_empty() {
             self.owned_text(art, t, "No learned actions", (x + 8, y + 8), GREY, 170);
         }
         let bounds = self.rect_px(t, menu.rect(0));
         self.bounds.push(bounds);
-        let detail = Rect {
-            x: (bounds.x + bounds.w + 10).min(screen.0.saturating_sub(200)),
-            y: bounds.y,
-            w: 300.min(screen.0.saturating_sub(bounds.x + bounds.w + 10)),
-            h: 230.min(screen.1.saturating_sub(bounds.y)),
-        };
-        self.frame(detail, 1.);
-        self.bounds.push(detail);
-        let text = |dy: u32, h: u32| Rect {
-            x: detail.x + 8,
-            y: detail.y + dy,
-            w: detail.w.saturating_sub(16),
-            h,
-        };
-        if let Some(row) = list.rows.get(list.selected) {
-            self.text(&row.label, text(8, 22), 15., [236, 216, 149], 1);
-            let mut lines = row.details.clone();
-            if let Some(blocker) = &row.blocker {
-                lines.push(blocker.clone());
+        let marks = art
+            .layout
+            .sheets
+            .get("numctrl")
+            .is_some_and(|s| s.len() > 4);
+        for (more, sprite, at, hit) in [
+            (page > 0, 4, (x + w - 18, y + 3), Hit::FieldMenuPage(false)),
+            (
+                page + 12 < list.rows.len(),
+                3,
+                (x + w - 18, y + h - 13),
+                Hit::FieldMenuPage(true),
+            ),
+        ] {
+            if !more {
+                continue;
             }
-            if let Some(target) = &list.target {
-                lines.push(format!("Target: {target} | Left/Right"));
+            if marks {
+                art.layout
+                    .paint_turned_sprite(&mut self.canvas, t, "numctrl", sprite, at);
             }
-            for (i, line) in lines.iter().take(7).enumerate() {
-                self.text(line, text(36 + i as u32 * 20, 20), 11., [235, 239, 251], 1);
-            }
-            self.button(
-                "Select target / Use",
-                text(184, 22),
-                Hit::FieldMenuConfirm(row.id),
-                true,
-                1.,
-            );
+            let r = self.rect_px(t, (at.0 - 4, at.1 - 4, 18, 18));
+            self.hits.push((r, hit));
         }
-        self.button("Back", text(208, 20), Hit::FieldMenuBack, true, 1.);
-        let page_y = bounds.y + bounds.h + 2;
-        self.button(
-            "Previous",
-            Rect {
-                x: bounds.x,
-                y: page_y,
-                w: 84,
-                h: 22,
-            },
-            Hit::FieldMenuPage(false),
-            page > 0,
-            1.,
-        );
-        self.button(
-            "Next",
-            Rect {
-                x: bounds.x + 94,
-                y: page_y,
-                w: 84,
-                h: 22,
-            },
-            Hit::FieldMenuPage(true),
-            page + 12 < list.rows.len(),
-            1.,
-        );
+        if let Some(row) = list.rows.get(list.selected) {
+            self.action_info(art, list, row, screen);
+        }
         self.visible.push(format!(
             "{} | {}/{} | Enter confirm | Esc back",
             list.title,
@@ -1584,6 +1568,56 @@ impl GameHud {
                 .saturating_add(usize::from(!list.rows.is_empty())),
             list.rows.len()
         ));
+    }
+
+    /// The chosen action's name, details, notice and target in the client's
+    /// item-info window (`iteminfo`..`item12in`) at `iteminfo`'s place.
+    fn action_info(
+        &mut self,
+        art: &FieldArt,
+        list: &field::ActionList,
+        row: &field::ActionRow,
+        screen: (u32, u32),
+    ) {
+        // Right of the record's icon box, as the item window's text.
+        const TEXT_X: i32 = 44;
+        const TEXT_W: i32 = 366 - TEXT_X - 8;
+        let mut lines: Vec<(String, [f32; 4])> = row
+            .details
+            .iter()
+            .flat_map(|d| art.wrap(d, TEXT_W))
+            .map(|l| (l, WHITE))
+            .collect();
+        if let Some(blocker) = &row.blocker {
+            lines.extend(art.wrap(blocker, TEXT_W).into_iter().map(|l| (l, NOTICE)));
+        }
+        if let Some(target) = &list.target {
+            lines.push((format!("Target: {target}"), WHITE));
+        }
+        lines.truncate(crate::items::INFO_LINES - 1);
+        let record = crate::items::info_record(1 + lines.len());
+        let Some(menu) = art.menu(record).or_else(|| art.menu("iteminfo")) else {
+            return;
+        };
+        let t = art.place("iteminfo", screen);
+        self.theme_under(t, menu.rect(0));
+        art.layout
+            .paint_menu(&mut self.canvas, menu, t, |_| Look::default());
+        let (x, y, _, _) = menu.rect(0);
+        let bounds = self.rect_px(t, menu.rect(0));
+        self.bounds.push(bounds);
+        let name = art.fit_ellipsis(&row.label, TEXT_W);
+        self.owned_text(art, t, &name, (x + TEXT_X, y + 4), WHITE, TEXT_W);
+        for (k, (line, tint)) in lines.iter().enumerate() {
+            self.owned_text(
+                art,
+                t,
+                line,
+                (x + TEXT_X, y + 20 + 16 * k as i32),
+                *tint,
+                TEXT_W,
+            );
+        }
     }
 
     /// `helpwind`: the focused element's help string, then the engine
@@ -2581,14 +2615,16 @@ pub(super) mod tests {
         menu.elements[0].h = 200;
         art.layout.menus.push(menu);
         art.corners.insert("ability".into(), 0);
-        let rows = vec![field::ActionRow {
-            id: 31,
-            label: "Berserk".into(),
-            details: vec!["Recast 300s".into()],
-            blocker: None,
-            choose: Hit::ChooseAbility(31),
-            confirm: Hit::UseAbility(31),
-        }];
+        let rows = [(31, "Berserk"), (32, "Warcry")]
+            .map(|(id, label)| field::ActionRow {
+                id,
+                label: label.into(),
+                details: vec!["Recast 300s".into()],
+                blocker: None,
+                choose: Hit::ChooseAbility(id),
+                confirm: Hit::UseAbility(id),
+            })
+            .to_vec();
         let mut hud = GameHud::new(font).unwrap();
         hud.set_field_art(Some(Arc::new(art)));
         hud.set_field(FieldState {
@@ -2616,8 +2652,10 @@ pub(super) mod tests {
         assert!(hud
             .visible_lines()
             .iter()
-            .any(|line| line.contains("Job Abilities | 1/1")));
-        assert!(hud.hit_center(Hit::ChooseAbility(31)).is_some());
+            .any(|line| line.contains("Job Abilities | 1/2")));
+        // The chosen row uses it; another row chooses.
+        assert!(hud.hit_center(Hit::ChooseAbility(32)).is_some());
+        assert!(hud.hit_center(Hit::ChooseAbility(31)).is_none());
         assert!(hud.hit_center(Hit::FieldMenuConfirm(31)).is_some());
         assert!(hud.hit_center(Hit::FieldMenuBack).is_some());
         assert!(

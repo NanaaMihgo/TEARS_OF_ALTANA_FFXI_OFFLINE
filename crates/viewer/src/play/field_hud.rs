@@ -341,7 +341,7 @@ impl PlayState {
                 .hud_nav
                 .art
                 .as_ref()
-                .is_some_and(|a| a.menu("ability").is_some()),
+                .is_some_and(|a| a.menu("emote").is_some() || a.menu("ability").is_some()),
             Entry::Menu(_) | Entry::List(_) => true,
             Entry::Keys(keys) if keys == PARTY => self.career.campaign().is_some(),
             Entry::Keys(_) => true,
@@ -847,7 +847,18 @@ impl PlayState {
                         confirm: Hit::UseEmote(r.id),
                     })
                     .collect();
-                ("Emotes", "ability", selected, rows)
+                // The client's own emote list where the menu set has it.
+                let record = if self
+                    .hud_nav
+                    .art
+                    .as_ref()
+                    .is_some_and(|a| a.menu("emote").is_some())
+                {
+                    "emote"
+                } else {
+                    "ability"
+                };
+                ("Emotes", record, selected, rows)
             }
             Modal::Abilities { selected, rows } => {
                 let rows = rows
