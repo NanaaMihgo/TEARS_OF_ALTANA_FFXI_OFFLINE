@@ -68,6 +68,7 @@ impl GameHud {
             || self.retail_party_ready(m)
             || self.retail_abilities_ready(m)
             || self.retail_settings_ready(m)
+            || self.retail_inventory_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -100,6 +101,8 @@ impl GameHud {
             self.retail_abilities(m, screen);
         } else if self.retail_settings_ready(m) {
             self.retail_settings(m, screen);
+        } else if self.retail_inventory_ready(m) {
+            self.retail_inventory(m, screen);
         }
     }
 
@@ -1442,5 +1445,56 @@ pub(super) mod tests {
         }
         assert!(!h.contains(&Hit::SettingsRow(2)));
         assert!(hud.visible.iter().any(|l| l == "Settings - Graphics"));
+    }
+
+    /// The weapons inventory on the board: each weapon, Equip refused
+    /// without a target, Items, Close.
+    #[test]
+    fn retail_inventory_uses_the_board() {
+        use crate::game::WeaponChoice;
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = Model {
+            modal: Some(Modal::Inventory {
+                storage_available: false,
+                choices: vec![
+                    WeaponChoice {
+                        id: None,
+                        label: "Unarmed".into(),
+                        equipped: true,
+                    },
+                    WeaponChoice {
+                        id: Some(7),
+                        label: "Sword".into(),
+                        equipped: false,
+                    },
+                ],
+                selected: Some(7),
+                selected_name: "Sword".into(),
+                status: "Too low".into(),
+                details: vec![],
+                contents: vec!["Potion".into()],
+                equip_enabled: false,
+                collect_enabled: true,
+                pending: 2,
+                pending_details: None,
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_inventory_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::ChooseWeapon(None),
+            Hit::ChooseWeapon(Some(7)),
+            Hit::Collect,
+            Hit::InventoryItems,
+            Hit::InventoryClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        assert!(!h.contains(&Hit::Equip(Some(7))) && !h.contains(&Hit::InventoryStorage));
+        assert!(hud.visible.iter().any(|l| l == "Collect (2)"));
     }
 }

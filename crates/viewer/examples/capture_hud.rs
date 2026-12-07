@@ -962,6 +962,30 @@ fn main() -> Result<(), String> {
         ("warp-long", warp_modal(12)),
         ("party", party_modal()),
         (
+            "weapons",
+            Modal::Inventory {
+                storage_available: true,
+                choices: [None, Some(1), Some(2)]
+                    .into_iter()
+                    .zip(["Unarmed", "Bronze Sword", "Bronze Axe"])
+                    .map(|(id, label)| ui::game::WeaponChoice {
+                        id,
+                        label: label.into(),
+                        equipped: id == Some(1),
+                    })
+                    .collect(),
+                selected: Some(2),
+                selected_name: "Bronze Axe".into(),
+                status: "Ready to equip".into(),
+                details: vec!["DMG 9 | Delay 276".into(), "Required level 1".into()],
+                contents: vec!["Potion x3".into(), "Bronze Sword".into()],
+                equip_enabled: true,
+                collect_enabled: false,
+                pending: 0,
+                pending_details: None,
+            },
+        ),
+        (
             "fishing",
             Modal::Fishing {
                 title: "Something caught the hook!".into(),

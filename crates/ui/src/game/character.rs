@@ -910,6 +910,113 @@ impl GameHud {
     }
 }
 
+impl GameHud {
+    /// The inventory (weapons) on the board: the name and job above the
+    /// status fields and the owned items in its free rows; the weapons on
+    /// the engine's pages of nine (the equipped one marked, the hand on the
+    /// chosen one), then the chosen weapon's name and details in the
+    /// middle; Equip, Collect, Items, Storage and the page turns on the
+    /// right; the engine's status and message on the help line.
+    pub(super) fn retail_inventory_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Inventory { .. }))
+            && self.field.actions.is_none()
+            && self.board_ready()
+    }
+
+    pub(super) fn retail_inventory(&mut self, m: &Model, screen: (u32, u32)) {
+        const WEAPONS: usize = 9;
+        let Some(Modal::Inventory {
+            storage_available,
+            choices,
+            selected,
+            selected_name,
+            status,
+            details,
+            contents,
+            equip_enabled,
+            collect_enabled,
+            pending,
+            pending_details,
+        }) = &m.modal
+        else {
+            return;
+        };
+        let at = choices.iter().position(|c| c.id == *selected);
+        let first = at.map_or(0, |i| i / WEAPONS * WEAPONS);
+        let mut rows: Vec<BoardRow> = choices
+            .iter()
+            .skip(first)
+            .take(WEAPONS)
+            .map(|c| BoardRow {
+                label: c.label.clone(),
+                value: if c.equipped {
+                    "Equipped".into()
+                } else {
+                    String::new()
+                },
+                tint: WHITE,
+                hit: Some(Hit::ChooseWeapon(c.id)),
+            })
+            .collect();
+        rows.push(BoardRow::text(""));
+        rows.push(BoardRow {
+            tint: GOLD,
+            ..BoardRow::text(selected_name.clone())
+        });
+        rows.extend(details.iter().take(3).map(|d| BoardRow {
+            tint: GREY,
+            ..BoardRow::text(d.clone())
+        }));
+        let mut info = vec![
+            (m.name.clone(), WHITE),
+            (m.job.clone(), WHITE),
+            (format!("Items {}", contents.len()), GOLD),
+        ];
+        info.extend(contents.iter().map(|c| (c.clone(), WHITE)));
+        let mut commands = vec![
+            ("Equip".to_string(), Hit::Equip(*selected), *equip_enabled),
+            (
+                format!("Collect ({pending})"),
+                Hit::Collect,
+                *collect_enabled,
+            ),
+            ("Items".to_string(), Hit::InventoryItems, true),
+        ];
+        if *storage_available {
+            commands.push(("Storage".into(), Hit::InventoryStorage, true));
+        }
+        if choices.len() > WEAPONS {
+            commands.push((
+                "Previous".into(),
+                Hit::ChooseWeapon(choices[first.saturating_sub(WEAPONS)].id),
+                first > 0,
+            ));
+            commands.push((
+                "Next".into(),
+                Hit::ChooseWeapon(choices[(first + WEAPONS).min(choices.len() - 1)].id),
+                first + WEAPONS < choices.len(),
+            ));
+        }
+        let message = pending_details.clone().or(m.message.clone());
+        self.retail_board(
+            screen,
+            Board {
+                info,
+                vitals: vitals(m),
+                attributes: None,
+                title: "Inventory".into(),
+                rows,
+                selected: at.map(|i| i - first),
+                more: (false, false),
+                commands,
+                close: Hit::InventoryClose,
+                status: status.clone(),
+                notice: message,
+            },
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
