@@ -58,6 +58,7 @@ impl GameHud {
             || self.retail_config_ready(m)
             || self.retail_pause_ready(m)
             || self.retail_service_ready(m)
+            || self.retail_travel_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -78,6 +79,8 @@ impl GameHud {
             self.retail_pause(m, screen);
         } else if self.retail_service_ready(m) {
             self.retail_service(m, screen);
+        } else if self.retail_travel_ready(m) {
+            self.retail_travel(m, screen);
         }
     }
 
@@ -1091,5 +1094,39 @@ pub(super) mod tests {
         // The second page of eight rows.
         assert!(h.contains(&Hit::PassageAction(9)) && !h.contains(&Hit::PassageAction(0)));
         assert!(hud.visible.iter().any(|l| l.contains("10 of 12")));
+    }
+
+    /// Travel in a journey on `evitem`: other rows choose, the chosen one
+    /// travels; under way the rows answer nothing and Back is Cancel.
+    #[test]
+    fn retail_travel_uses_the_choice_window() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let travel = |progress: Option<&str>, journey| Model {
+            modal: Some(Modal::Travel {
+                destinations: vec!["A".into(), "B".into(), "C".into()],
+                current: 0,
+                selected: 1,
+                journey,
+                progress: progress.map(String::from),
+                cancellable: true,
+                error: None,
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(!hud.retail_travel_ready(&travel(None, false)));
+        hud.update(travel(None, true), (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::TravelChoose(0)) && h.contains(&Hit::TravelChoose(2)));
+        assert!(h.contains(&Hit::TravelOpen) && !h.contains(&Hit::TravelChoose(1)));
+        assert!(h.contains(&Hit::TravelClose));
+        assert!(hud.visible.iter().any(|l| l == "A - Current"));
+        hud.update(travel(Some("Travelling"), true), (1280, 720), 1.)
+            .unwrap();
+        let h = hits(&hud);
+        assert!(!h.contains(&Hit::TravelOpen) && !h.contains(&Hit::TravelChoose(0)));
+        assert!(h.contains(&Hit::TravelClose));
+        assert!(hud.visible.iter().any(|l| l == "Cancel"));
     }
 }

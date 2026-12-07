@@ -170,6 +170,21 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// Travel in a journey, idle or under way.
+fn travel_modal(progress: Option<&str>) -> Modal {
+    Modal::Travel {
+        destinations: ["Area One", "Area Two", "Area Three", "Area Four"]
+            .map(String::from)
+            .to_vec(),
+        current: 0,
+        selected: 2,
+        journey: true,
+        progress: progress.map(String::from),
+        cancellable: true,
+        error: None,
+    }
+}
+
 /// A warp list of `n` destinations, the second one blocked.
 fn warp_modal(n: u8) -> Modal {
     Modal::Warp {
@@ -735,6 +750,8 @@ fn main() -> Result<(), String> {
         ("talk", talk_modal(false)),
         ("pause", pause_modal(false, false)),
         ("warp-long", warp_modal(12)),
+        ("travel", travel_modal(None)),
+        ("travel-moving", travel_modal(Some("Travelling... 40%"))),
         ("warp-short", warp_modal(3)),
         (
             "passage",

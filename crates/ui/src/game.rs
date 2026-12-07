@@ -1443,7 +1443,7 @@ impl GameHud {
             self.with_parts(d, |hud| hud.area_loading(m, screen, d));
             return;
         }
-        if matches!(m.modal, Some(Modal::Travel { .. })) {
+        if matches!(m.modal, Some(Modal::Travel { .. })) && !self.retail_modal(m) {
             self.with_parts(d, |hud| hud.travel(m, screen, d));
             return;
         }

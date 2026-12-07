@@ -384,3 +384,66 @@ impl GameHud {
         );
     }
 }
+
+impl GameHud {
+    /// Travel during a journey on `evitem`: a row per destination (the
+    /// current one marked), the chosen row travels on a second click,
+    /// Back (Cancel while travelling) in the window, the engine's message
+    /// and error on the help line. Before play (no field) it keeps the
+    /// engine window.
+    pub(super) fn retail_travel_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Travel { journey: true, .. }))
+            && self.has_records(&["evitem", "helpwind"])
+    }
+
+    pub(super) fn retail_travel(&mut self, m: &Model, screen: (u32, u32)) {
+        let Some(Modal::Travel {
+            destinations,
+            current,
+            selected,
+            progress,
+            cancellable,
+            error,
+            ..
+        }) = &m.modal
+        else {
+            return;
+        };
+        self.dialogue = None;
+        self.page = 0;
+        self.pages = 1;
+        let idle = progress.is_none();
+        let list: Vec<MenuRow> = destinations
+            .iter()
+            .take(8)
+            .enumerate()
+            .map(|(i, name)| {
+                let label = if i == *current {
+                    format!("{name} - Current")
+                } else {
+                    name.clone()
+                };
+                let hit = if i == *selected {
+                    Hit::TravelOpen
+                } else {
+                    Hit::TravelChoose(i)
+                };
+                (label, hit, idle)
+            })
+            .collect();
+        let status = progress
+            .as_deref()
+            .unwrap_or("Finish combat and close dialogue before travelling.");
+        let notice = error.as_deref().filter(|_| idle);
+        let close = if idle { "Back" } else { "Cancel" };
+        self.retail_menu(
+            screen,
+            "Travel",
+            &list,
+            Some(*selected),
+            (status, notice),
+            (idle || *cancellable).then_some((close, Hit::TravelClose)),
+            &[],
+        );
+    }
+}
