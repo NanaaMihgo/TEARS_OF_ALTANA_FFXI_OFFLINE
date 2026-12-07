@@ -513,7 +513,9 @@ impl GameHud {
         if let Some(t) = party_t {
             self.party_list(&art, &party, t, shown);
         }
-        if let Some(target) = &m.target {
+        // A retail window (a shop...) covers the target window's corner; the
+        // target is the NPC it belongs to (authored: no blend through).
+        if let Some(target) = m.target.as_ref().filter(|_| !windows) {
             self.target_window(&art, target, screen, shown[3]);
         } else if editing {
             let sample = Target {

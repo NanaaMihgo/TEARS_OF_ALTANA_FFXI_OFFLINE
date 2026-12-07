@@ -414,7 +414,12 @@ pub(super) mod tests {
             exp: None,
             status: String::new(),
             message: None,
-            target: None,
+            target: Some(Target {
+                name: "Keeper".into(),
+                detail: String::new(),
+                hp: None,
+                hostile: false,
+            }),
             objective: String::new(),
             objective_detail: String::new(),
             chat: vec![],
@@ -448,6 +453,8 @@ pub(super) mod tests {
                 assert!(h.contains(&want), "{want:?}");
             }
             assert!(!h.contains(&Hit::ShopConfirm));
+            // The shopkeeper's target window is not drawn under the list.
+            assert!(!hud.visible.iter().any(|l| l.contains("Keeper")));
             assert!(hud.visible.iter().any(|l| l.contains("Field Supplies")));
             assert!(hud.visible.iter().any(|l| l.contains("500")));
             // The list is the record's: its bounds start at its place.
