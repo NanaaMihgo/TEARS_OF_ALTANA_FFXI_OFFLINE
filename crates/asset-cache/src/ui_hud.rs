@@ -58,6 +58,37 @@ pub const MENUS: [&str; 39] = [
     "item5inf", "item6inf", "item7inf", "item8inf", "item9inf", "item10in", "item11in", "item12in",
     "equip", "iuse", "itmsortw", "itemctrl", "yesno",
 ];
+/// Version 6: the retail windows the Classic interface draws besides the
+/// field, each kept when the menu set has it (an older client may lack a
+/// newer one, and its window then keeps the engine's drawing). In cache
+/// order after [`MENUS`]:
+/// - shops: `shopmain` (Buy/Sell), `shopbuy`/`shopsell` (confirm),
+///   `shop` (the ten-row list), `guildsho`, `money` (gil), `moneyctr`;
+/// - storage and delivery: `mogcont`, `bank`, `bankmenu`, `mnstorag`,
+///   `delivery`, `post`, `post1`, `post2`, `mogpost`, `sortyn`;
+/// - talk and prompts: `comyn`, `confyn`, `query`, `trade`, `handover`,
+///   `eventlog`, `evitem`, `centerwi`, `subwindo`;
+/// - status, logs and jobs: `statuswi`, `statcom`, `statcom2`, `quest00`,
+///   `quest01`, `quset`, `missionm`, `miss00`, `missiton`, `merit1`..
+///   `merit3`, `meritcat`, `meritinf`, `merityn`, `merithel`, `merit2ca`,
+///   `merit2in`, `jobchang`, `joblevel`, `jobskill`, `btlskill`,
+///   `mgcskill`, `jbpcat`, `partywin`;
+/// - config and other menus: `configwi`, the `conf*` windows, `conftxtc`,
+///   `emote`, `emosortw`, `maplist`, `region`, `arealist`;
+/// - and last `levelsyn` (Level Sync) and `evitem01` (an event's item
+///   list).
+pub const WINDOW_MENUS: [&str; 75] = [
+    "shopmain", "shopbuy", "shopsell", "shop", "guildsho", "money", "moneyctr", "mogcont", "bank",
+    "bankmenu", "mnstorag", "delivery", "post", "post1", "post2", "mogpost", "sortyn", "comyn",
+    "confyn", "query", "trade", "handover", "eventlog", "evitem", "centerwi", "subwindo",
+    "statuswi", "statcom", "statcom2", "quest00", "quest01", "quset", "missionm", "miss00",
+    "missiton", "merit1", "merit2", "merit3", "meritcat", "meritinf", "merityn", "merithel",
+    "merit2ca", "merit2in", "jobchang", "joblevel", "jobskill", "btlskill", "mgcskill", "jbpcat",
+    "partywin", "configwi", "conf1us", "conf2win", "conf3win", "conf4", "conf5win", "conf5m",
+    "conf5w1", "conf5w2", "conf6win", "conf7", "conf11l", "conf11m", "conf11s", "conf12wi",
+    "conf13wi", "conftxtc", "emote", "emosortw", "maplist", "region", "arealist", "levelsyn",
+    "evitem01",
+];
 /// The text sheet: glyph sprite = character - 0x20 (HUD study §4.3).
 pub const TEXT_SHEET: &str = "fontshp";
 /// The party list's job/level label sheet (UI resource slot 3).
@@ -102,7 +133,7 @@ pub const MOVE_STATUS_IDS: [u16; 12] = [10, 11, 136, 137, 138, 139, 140, 141, 14
 pub fn status_ids_v5() -> Vec<u16> {
     STATUS_IDS.iter().chain(&MOVE_STATUS_IDS).copied().collect()
 }
-const VERSION: u32 = 5;
+const VERSION: u32 = 6;
 
 fn legacy_rules() -> u64 {
     fingerprint(b"owned-hud-v2:menus-119-51:frames-as-framesus:text-fontshp:pname-0-22-30-39:sheets-menu:textures-own-then-menu-theme-nocase:raw-0x30-0x31:rgba:status-icons-0x1800-records:help-165-75-first-string-ids")
@@ -116,8 +147,21 @@ fn v4_rules() -> u64 {
     fingerprint(b"owned-hud-v4:owned-hud-v3-plus-item-equipment-windows-re732")
 }
 
-fn rules() -> u64 {
+fn v5_rules() -> u64 {
     fingerprint(b"owned-hud-v5:owned-hud-v4-plus-move-status-icons-10-11-136-142-147-149-re768")
+}
+
+fn rules() -> u64 {
+    fingerprint(b"owned-hud-v6:owned-hud-v5-plus-present-window-menus-in-order")
+}
+
+/// Whether `names` is [`MENUS`] then some of [`WINDOW_MENUS`], in order.
+fn v6_names(names: &[&str]) -> bool {
+    let Some(rest) = names.strip_prefix(&MENUS[..]) else {
+        return false;
+    };
+    let mut want = WINDOW_MENUS.iter();
+    !rest.is_empty() && rest.iter().all(|n| want.any(|w| w == n))
 }
 
 /// The help id an element names: its first string as a non-negative
@@ -218,7 +262,7 @@ impl Hud {
             return Err("Invalid HUD source fingerprints.".into());
         }
         let names: Vec<_> = self.menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        if names != MENUS && names != V3_MENUS && names != LEGACY_MENUS {
+        if names != MENUS && names != V3_MENUS && names != LEGACY_MENUS && !v6_names(&names) {
             return Err("HUD menus are not exactly the selected set in order.".into());
         }
         for (raw, m) in &self.menus {
@@ -270,7 +314,7 @@ impl Hud {
         if !matches!(self.icon_side, 16 | 32)
             || !self.legacy_icons() && !self.v5_icons()
             // re768: the move status icons ride only with the re732 windows.
-            || self.v5_icons() && self.menus.len() != MENUS.len()
+            || self.v5_icons() && self.menus.len() < MENUS.len()
             || self
                 .icons
                 .iter()
@@ -293,8 +337,10 @@ impl Hud {
         self.validate()?;
         // A cache without the re732 windows keeps its v3 form byte for byte,
         // one without the re768 move status icons its v4 form.
-        let (version, rules) = if self.v5_icons() {
+        let (version, rules) = if self.menus.len() > MENUS.len() {
             (VERSION, rules())
+        } else if self.v5_icons() {
+            (5, v5_rules())
         } else if self.menus.len() == MENUS.len() {
             (4, v4_rules())
         } else {
@@ -373,13 +419,14 @@ impl Hud {
                 2 => legacy_rules(),
                 3 => v3_rules(),
                 4 => v4_rules(),
+                5 => v5_rules(),
                 _ => rules(),
             }
         {
             return Err(bad());
         }
         let mut menus = Vec::new();
-        for _ in 0..r.count(MENUS.len())? {
+        for _ in 0..r.count(MENUS.len() + WINDOW_MENUS.len())? {
             let n = r.u32()? as usize;
             let raw = r.take(n)?.to_vec();
             let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
@@ -534,6 +581,20 @@ pub fn convert(sources: [&[u8]; 4]) -> Result<Hud, String> {
             .next()
             .ok_or_else(|| format!("The menu source has no menu {want:?}."))?
             .clone();
+        if hits.next().is_some() {
+            return Err(format!("The menu source has two menus named {want:?}."));
+        }
+        let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
+        menus.push((raw, m));
+    }
+    // Version 6: the retail windows this menu set has, in order.
+    for want in WINDOW_MENUS {
+        let mut hits = menu_records
+            .iter()
+            .filter(|p| p.get(8..16) == Some(&menu_layout::name(want)[..]));
+        let Some(raw) = hits.next().cloned() else {
+            continue;
+        };
         if hits.next().is_some() {
             return Err(format!("The menu source has two menus named {want:?}."));
         }
@@ -736,6 +797,46 @@ mod tests {
         for (name, h) in [("iteminfo", 56), ("item4inf", 72), ("item12in", 200)] {
             assert_eq!(hud.menu(name).unwrap().elements[0].h, h, "{name}");
         }
+        // Version 6: every retail window of this menu set, in order. The
+        // shop list is ten 132x16 rows at (0, 5 + 18k); a Yes/No prompt is
+        // the root and two choices.
+        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 6);
+        assert_eq!(hud.menus.len(), MENUS.len() + WINDOW_MENUS.len());
+        let shop = hud.menu("shop").unwrap();
+        assert_eq!(shop.elements.len(), 11);
+        assert_eq!(
+            (
+                shop.elements[10].x,
+                shop.elements[10].y,
+                shop.elements[10].w
+            ),
+            (0, 167, 132)
+        );
+        assert_eq!(hud.menu("comyn").unwrap().elements.len(), 3);
+        // Without them the cache keeps its version 5 bytes and reads back.
+        let mut v5 = hud.clone();
+        v5.menus.truncate(MENUS.len());
+        v5.help.retain(|(id, _)| help_ids(&v5.menus).contains(id));
+        let (sheets, textures) = closure(&v5.menus, |n| hud.sheet(n)).unwrap();
+        v5.sheets.retain(|s| sheets.contains(&s.sheet.name));
+        v5.textures.retain(|t| textures.contains(&t.name));
+        let v5_bytes = v5.encode().unwrap();
+        assert_eq!(u32::from_le_bytes(v5_bytes[8..12].try_into().unwrap()), 5);
+        assert_eq!(Hud::decode(&v5_bytes).unwrap(), v5);
+        // A client without some window keeps the others; order is fixed.
+        let mut fewer = hud.clone();
+        fewer.menus.remove(MENUS.len() + 1);
+        fewer
+            .help
+            .retain(|(id, _)| help_ids(&fewer.menus).contains(id));
+        let (sheets, textures) = closure(&fewer.menus, |n| hud.sheet(n)).unwrap();
+        fewer.sheets.retain(|s| sheets.contains(&s.sheet.name));
+        fewer.textures.retain(|t| textures.contains(&t.name));
+        assert_eq!(Hud::decode(&fewer.encode().unwrap()).unwrap(), fewer);
+        let mut swapped = hud.clone();
+        swapped.menus.swap(MENUS.len(), MENUS.len() + 1);
+        assert!(swapped.encode().is_err(), "window order");
+
         let mut no_help = hud.clone();
         no_help.help.pop();
         assert!(no_help.encode().is_err(), "missing help string");
