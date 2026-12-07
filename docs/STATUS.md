@@ -181,9 +181,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   lists on `bank` with the count on `itemctrl` and Deposit/Withdraw on the
   `mogpost` frame (engine labels: retail has no such window); equipment
   help pages through the item-info windows, and the journal is shown on
-  the client's quest page (`quset`). The windows retail has no
-  counterpart for (status, party, skills, settings, the Auction House and
-  the rest) keep the engine's layouts but draw with the client's parts:
+  the client's quest page (`quset`). Skills, Career (character and
+  magic), Party and the ability pages (job abilities, weapon skills,
+  party abilities, skillchains, Maat trials) use the client's character
+  screen: its status window on the left (the engine's values beside the
+  client's HP/MP/TP and attribute labels), the page in its content
+  window, the engine's commands on its command window and the help line
+  (engine-authored contents). The windows retail has no counterpart for
+  (settings, the Auction House and the rest) keep the engine's layouts
+  but draw with the client's parts:
   its glyphs, its hand (also in place of the engine's selected-row band),
   its page arrows, its window theme, choices as plain rows without boxes,
   and a one-line text too wide for its box narrowed to fit. NPC talk is shown on the client's event message
@@ -195,7 +201,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   lists show the chosen action's details in the item-info window (clicking
   the chosen row again uses it). Settings > Interface > Classic windows = Engine keeps
   the engine's own layouts for every one of these windows instead (saved
-  in `interface.toml`).
+  in `interface.toml`); verification routes always use them).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn

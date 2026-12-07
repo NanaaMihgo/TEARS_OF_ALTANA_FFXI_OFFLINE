@@ -63,6 +63,10 @@ impl GameHud {
             || self.retail_pause_ready(m)
             || self.retail_service_ready(m)
             || self.retail_travel_ready(m)
+            || self.retail_skills_ready(m)
+            || self.retail_career_ready(m)
+            || self.retail_party_ready(m)
+            || self.retail_abilities_ready(m)
     }
 
     /// Draws `m`'s retail window (after the field).
@@ -85,6 +89,14 @@ impl GameHud {
             self.retail_service(m, screen);
         } else if self.retail_travel_ready(m) {
             self.retail_travel(m, screen);
+        } else if self.retail_skills_ready(m) {
+            self.retail_skills(m, screen);
+        } else if self.retail_career_ready(m) {
+            self.retail_career(m, screen);
+        } else if self.retail_party_ready(m) {
+            self.retail_party(m, screen);
+        } else if self.retail_abilities_ready(m) {
+            self.retail_abilities(m, screen);
         }
     }
 
@@ -517,6 +529,20 @@ pub(super) mod tests {
             0,
             el(16, 48, 366, 248),
             (0..8).map(|k| el(40, 13 + 29 * k, 256, 18)).collect(),
+        );
+        add("statuswi", 0, el(16, 16, 112, 190), vec![]);
+        add("btlskill", 0, el(130, 48, 252, 248), vec![]);
+        add(
+            "statcom",
+            1,
+            el(384, 48, 112, 106),
+            (0..6).map(|k| el(16, 6 + 16 * k, 88, 16)).collect(),
+        );
+        add(
+            "statcom2",
+            1,
+            el(384, 48, 112, 186),
+            (0..11).map(|k| el(16, 6 + 16 * k, 88, 16)).collect(),
         );
         add(
             "comyn",
@@ -1134,11 +1160,12 @@ pub(super) mod tests {
         assert!(hud.visible.iter().any(|l| l == "Cancel"));
     }
 
-    /// An engine window in retail parts (Party): a one-row line too wide
+    /// An engine window in retail parts (Party without the board's
+    /// records): a one-row line too wide
     /// for the larger owned glyphs narrows instead of clipping.
     #[test]
     fn retail_parts_fit_long_single_rows() {
-        let Some(mut hud) = hud_with_window_records(&[]) else {
+        let Some(mut hud) = hud_with_window_records(&["btlskill"]) else {
             return;
         };
         let m = Model {
@@ -1195,5 +1222,175 @@ pub(super) mod tests {
         assert!(hud.update(m, (1280, 720), 1.).is_some(), "repainted");
         assert!(hits(&hud).contains(&Hit::PauseChoice(0)));
         assert!(on_evitem(&hud));
+    }
+
+    fn skills(page: u8) -> Model {
+        Model {
+            modal: Some(Modal::Skills {
+                page,
+                family_blocker: None,
+                blade_blocker: None,
+                defense_blocker: None,
+                ranged_blocker: None,
+                fire_blocker: None,
+                attributes: vec!["STR 9".into()],
+                combat: "ATK 1 | DEF 2".into(),
+                attribute_blocker: Some("Not now".into()),
+                physical_blocker: None,
+                trait_blocker: None,
+                traits_enabled: false,
+                rows: vec!["Sword 1 / 5".into()],
+                summary: "Summary".into(),
+            }),
+            ..shop(0, None, false)
+        }
+    }
+
+    /// Skills on the board: the content window, the commands (a refused
+    /// one without a target), Close; the six-row command window.
+    #[test]
+    fn retail_skills_use_the_board() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = skills(0);
+        assert!(hud.retail_skills_ready(&m));
+        hud.update(m, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::WeaponSkillsOpen,
+            Hit::SkillsPage(1),
+            Hit::AdoptPhysical,
+            Hit::SkillsClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        assert!(!h.contains(&Hit::AdoptAttributes));
+        assert!(hud.visible.iter().any(|l| l == "Combat Skills"));
+        assert!(hud.visible.iter().any(|l| l == "Sword"));
+        let art = hud.field_art.clone().unwrap();
+        for name in ["statuswi", "btlskill", "statcom"] {
+            let window = art.place(name, (1280, 720));
+            let (x, _, w, _) = art.menu(name).unwrap().rect(0);
+            let at = (window.ox + x as f32 * window.sx) as u32;
+            assert!(
+                hud.bounds.iter().any(|b| b.x == at && b.w == w as u32),
+                "{name}"
+            );
+        }
+        // Without the board's records: the engine window.
+        let Some(mut hud) = hud_with_window_records(&["btlskill"]) else {
+            return;
+        };
+        assert!(!hud.retail_skills_ready(&skills(0)));
+        hud.update(skills(0), (1280, 720), 1.).unwrap();
+        assert!(hits(&hud).contains(&Hit::AdoptPhysical));
+    }
+
+    /// Career, Party and the ability pages on the board keep the engine
+    /// window's targets (refused commands without one).
+    #[test]
+    fn retail_character_pages_keep_their_targets() {
+        use crate::game::{AbilityChoice, MagicTargetChoice, SpellChoice};
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let career = Model {
+            modal: Some(Modal::Career {
+                targets: vec![MagicTargetChoice {
+                    id: 0,
+                    label: "Self".into(),
+                }],
+                selected_target: 0,
+                selected: 2,
+                spells: (1..=3)
+                    .map(|id| SpellChoice {
+                        cancel_blocker: None,
+                        cast_blocker: (id == 2).then(|| "No MP".into()),
+                        id,
+                        label: format!("Spell {id}"),
+                        learned: true,
+                        scrolls: 0,
+                        blocker: Some("Learned".into()),
+                        details: vec!["MP 8".into()],
+                    })
+                    .collect(),
+                progress: vec!["Level 1".into()],
+                jobs: None,
+                title: None,
+            }),
+            ..shop(0, None, false)
+        };
+        assert!(hud.retail_career_ready(&career));
+        hud.update(career, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::ChooseSpell(1),
+            Hit::ChooseSpell(3),
+            Hit::MagicTarget(true),
+            Hit::CareerSkills,
+            Hit::CareerClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        assert!(!h.contains(&Hit::CastSpell(2)) && !h.contains(&Hit::LearnSpell(2)));
+        assert!(hud.visible.iter().any(|l| l.contains("No MP")));
+        let party = Model {
+            modal: Some(Modal::Party {
+                selected: 0,
+                rows: vec![PartyRow {
+                    id: 0,
+                    label: "A".into(),
+                    status: "WAR 1".into(),
+                    hp: 1,
+                    hp_max: 2,
+                    mp: 1,
+                    mp_max: 2,
+                }],
+                order: 2,
+                order_enabled: true,
+                toggle_label: "Release".into(),
+                toggle_blocker: None,
+                recruit_blocker: Some("Full".into()),
+                medicine: None,
+                cleanse: None,
+                equipment: None,
+            }),
+            ..shop(0, None, false)
+        };
+        hud.update(party, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        for hit in [
+            Hit::PartyChoose(0),
+            Hit::PartyOrder(1),
+            Hit::PartyOrder(4),
+            Hit::PartyToggle,
+            Hit::PartyClose,
+        ] {
+            assert!(h.contains(&hit), "{hit:?}");
+        }
+        assert!(!h.contains(&Hit::PartyRecruit) && !h.contains(&Hit::PartyEquipment));
+        let abilities = Model {
+            modal: Some(Modal::Abilities {
+                selected: 8,
+                rows: (1..=9)
+                    .map(|id| AbilityChoice {
+                        id,
+                        label: format!("Ability {id}"),
+                        details: vec![],
+                        blocker: None,
+                        cancel_blocker: Some("Not active".into()),
+                    })
+                    .collect(),
+            }),
+            ..shop(0, None, false)
+        };
+        hud.update(abilities, (1280, 720), 1.).unwrap();
+        let h = hits(&hud);
+        // The engine's second page of six.
+        assert!(h.contains(&Hit::ChooseAbility(7)) && !h.contains(&Hit::ChooseAbility(1)));
+        assert!(h.contains(&Hit::UseAbility(8)) && h.contains(&Hit::AbilitiesPage(false)));
+        assert!(!h.contains(&Hit::AbilitiesPage(true)) && !h.contains(&Hit::CancelAbility(8)));
+        assert!(h.contains(&Hit::AbilitiesClose));
     }
 }

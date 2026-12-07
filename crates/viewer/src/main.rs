@@ -8452,7 +8452,10 @@ impl ApplicationHandler for App {
                     self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
                 // re837: the retail Classic field and its map.
                 let retail_field = self.retail_field();
-                let engine_windows = self.settings.gameplay.engine_windows;
+                // Verification routes keep the engine windows their clicks
+                // were written for (as they keep the development field).
+                let engine_windows =
+                    self.settings.gameplay.engine_windows || self.verification.is_some();
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);

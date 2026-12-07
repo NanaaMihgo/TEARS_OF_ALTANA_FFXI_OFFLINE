@@ -170,6 +170,107 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// The ability pages: job abilities, weapon skills, party abilities,
+/// skillchains, Maat trials.
+fn page_modal(which: u8) -> Modal {
+    use ui::game::{
+        AbilityChoice, MaatTrialChoice, ServiceChoice, SkillchainChoice, WeaponSkillChoice,
+    };
+    let names = [
+        "Provoke",
+        "Berserk",
+        "Defender",
+        "Warcry",
+        "Aggressor",
+        "Mighty Strikes",
+        "Steal",
+    ];
+    match which {
+        0 => Modal::Abilities {
+            selected: 2,
+            rows: names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| AbilityChoice {
+                    id: i as u16 + 1,
+                    label: (*n).into(),
+                    details: vec![
+                        "Raises defense, lowers attack.".into(),
+                        "Recast 3:00".into(),
+                    ],
+                    blocker: (i == 1).then(|| "Recast is not ready".into()),
+                    cancel_blocker: Some("Not active".into()),
+                })
+                .collect(),
+        },
+        1 | 2 => {
+            let rows: Vec<WeaponSkillChoice> = ["Fast Blade", "Burning Blade", "Red Lotus Blade"]
+                .iter()
+                .enumerate()
+                .map(|(i, n)| WeaponSkillChoice {
+                    id: i as u16 + 1,
+                    label: (*n).into(),
+                    details: vec!["Two hits; damage varies with TP.".into()],
+                    blocker: (i == 2).then(|| "Needs 1000 TP".into()),
+                })
+                .collect();
+            if which == 1 {
+                Modal::WeaponSkills {
+                    selected: 1,
+                    rows,
+                    summary: "Weapon skills use TP.".into(),
+                    adoption_blocker: None,
+                }
+            } else {
+                Modal::PartyAbilities {
+                    selected: 1,
+                    member: Some(1),
+                    enemy: None,
+                    rows,
+                    friends: vec![ServiceChoice {
+                        id: 1,
+                        label: "Companion One".into(),
+                        blocker: None,
+                    }],
+                    summary: "Abilities aimed at an ally.".into(),
+                    adoption_blocker: Some("Already adopted".into()),
+                }
+            }
+        }
+        3 => Modal::Skillchains {
+            rows: ["Liquefaction", "Scission", "Detonation", "Fusion"]
+                .iter()
+                .enumerate()
+                .map(|(i, n)| SkillchainChoice {
+                    id: i as u8,
+                    label: (*n).into(),
+                    summary: "Fire damage after two weapon skills".into(),
+                    discovered: i < 2,
+                })
+                .collect(),
+            summary: "Chains found in play.".into(),
+        },
+        _ => Modal::MaatTrials {
+            rows: ["Warrior", "Monk"]
+                .iter()
+                .enumerate()
+                .map(|(i, n)| MaatTrialChoice {
+                    id: i as u8,
+                    label: (*n).into(),
+                    gate: "Testimony 1/1".into(),
+                    readiness: if i == 0 {
+                        "Ready".into()
+                    } else {
+                        "Level 66 needed".into()
+                    },
+                    ready: i == 0,
+                })
+                .collect(),
+            summary: "Maat's trials for the level cap.".into(),
+        },
+    }
+}
+
 /// A party of the player and two companions.
 fn party_modal() -> Modal {
     Modal::Party {
@@ -860,6 +961,11 @@ fn main() -> Result<(), String> {
         ("pause", pause_modal(false, false)),
         ("warp-long", warp_modal(12)),
         ("party", party_modal()),
+        ("page-abilities", page_modal(0)),
+        ("page-weapon-skills", page_modal(1)),
+        ("page-party-abilities", page_modal(2)),
+        ("page-skillchains", page_modal(3)),
+        ("page-maat", page_modal(4)),
         ("skills", skills_modal()),
         ("career", career_modal()),
         (

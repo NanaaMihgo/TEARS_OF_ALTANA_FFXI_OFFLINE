@@ -15,6 +15,8 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
         })
     })
 }
+mod board;
+mod character;
 mod field;
 mod gear;
 mod items;
