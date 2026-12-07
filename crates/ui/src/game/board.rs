@@ -14,13 +14,14 @@
 //! window without its own title text, the page's name in gold in its
 //! band, rows at the client's 16-unit line pitch with a value
 //! right-aligned; the engine's commands as text on the command rows
-//! (their pre-drawn labels hidden), a command the engine refuses grey and
+//! (their pre-drawn labels hidden, the slot bars of unused rows left
+//! out), a command the engine refuses grey and
 //! without a target, Close as the last command; the engine's status and
 //! notice on the help line.
 use super::retail::{GOLD, GREY, WHITE};
 use super::*;
 use crate::field::FieldArt;
-use crate::layout::{Look, Menu, Quad, Transform, SLOT_NORMAL};
+use crate::layout::{Menu, Quad, Transform, SLOT_NORMAL};
 
 /// The records the board needs.
 pub(super) const BOARD_RECORDS: [&str; 4] = ["statuswi", "btlskill", "statcom2", "helpwind"];
@@ -74,6 +75,13 @@ pub(super) struct Board {
     pub close: Hit,
     pub status: String,
     pub notice: Option<String>,
+}
+
+/// A content row's text width: the content window less its insets, the
+/// hand's room and the page mark's.
+pub(super) fn row_text_width(art: &FieldArt) -> i32 {
+    art.menu("btlskill")
+        .map_or(200, |m| m.rect(0).2 - 2 * INSET - HAND_ROOM - 8)
 }
 
 /// The model's HP, MP and TP as the status window shows them.
@@ -359,10 +367,19 @@ impl GameHud {
             .chain([("Close".to_string(), close, true)])
             .collect();
         // The frame alone (the record's rows carry the client's pre-drawn
-        // labels).
-        let Some(t) = self.retail_window(art, name, screen, (0, 0), |i| Look {
-            hidden: i > 0,
-            ..Look::default()
+        // labels), without the slot bars of the rows left unused.
+        let anchor = menu.anchor(0);
+        let unused: Vec<(i32, i32, i32, i32)> = slots
+            .iter()
+            .skip(rows.len())
+            .map(|&i| menu.rect(i))
+            .collect();
+        let Some(t) = self.board_window(art, name, screen, |q| {
+            let (qx, qy, qw, qh) = quad_box(q);
+            let (qx, qy) = (anchor.0 + qx, anchor.1 + qy);
+            unused.iter().any(|&(x, y, w, h)| {
+                qx >= x - 4 && qy >= y - 2 && qx + qw <= x + w + 4 && qy + qh <= y + h + 2
+            })
         }) else {
             return;
         };

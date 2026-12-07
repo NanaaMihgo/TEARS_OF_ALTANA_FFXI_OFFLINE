@@ -597,6 +597,14 @@ impl GameHud {
 
     pub(super) fn retail_abilities(&mut self, m: &Model, screen: (u32, u32)) {
         let ready = |b: &Option<String>| b.clone().unwrap_or_else(|| "Ready to use".into());
+        // The summary, then "Ready to use" in white or the chosen row's
+        // blocker as the gold notice.
+        let readiness = |summary: &str, blocker: Option<&Option<String>>| match blocker {
+            Some(None) if summary.is_empty() => ("Ready to use".to_string(), None),
+            Some(None) => (format!("{summary}  Ready to use"), None),
+            Some(Some(b)) => (summary.to_string(), Some(b.clone())),
+            None => (summary.to_string(), None),
+        };
         match &m.modal {
             Some(Modal::Abilities { selected, rows }) => {
                 let at = rows.iter().position(|r| r.id == *selected);
@@ -679,7 +687,6 @@ impl GameHud {
                         adoption_blocker.is_none(),
                     ),
                 ]);
-                let notice = row.map(|r| ready(&r.blocker));
                 self.list_board(
                     m,
                     screen,
@@ -687,7 +694,7 @@ impl GameHud {
                     list,
                     commands,
                     Hit::WeaponSkillsClose,
-                    (summary.clone(), notice),
+                    readiness(summary, row.map(|r| &r.blocker)),
                 );
             }
             Some(Modal::PartyAbilities {
@@ -737,7 +744,8 @@ impl GameHud {
                     Hit::AdoptPartyAbilities,
                     adoption_blocker.is_none(),
                 ));
-                let notice = row.map(|r| ready(&r.blocker)).or_else(|| {
+                let (status, notice) = readiness(summary, row.map(|r| &r.blocker));
+                let notice = notice.or_else(|| {
                     (member.is_none() && friends.is_empty() && *selected >= 3)
                         .then(|| "Recruit and invite an ally first".into())
                 });
@@ -748,23 +756,32 @@ impl GameHud {
                     list,
                     commands,
                     Hit::PartyAbilitiesClose,
-                    (summary.clone(), notice),
+                    (status, notice),
                 );
             }
             Some(Modal::Skillchains { rows, summary }) => {
+                // A discovered chain's summary wrapped under it.
+                let wrap = |text: &str| -> Vec<String> {
+                    match &self.field_art {
+                        Some(art) => art.wrap(text, super::board::row_text_width(art) - 8),
+                        None => vec![text.to_string()],
+                    }
+                };
                 let list = rows
                     .iter()
-                    .map(|r| {
+                    .flat_map(|r| {
                         if r.discovered {
-                            BoardRow {
-                                value: r.summary.clone(),
-                                ..BoardRow::text(r.label.clone())
-                            }
+                            std::iter::once(BoardRow::text(r.label.clone()))
+                                .chain(wrap(&r.summary).into_iter().map(|l| BoardRow {
+                                    tint: GREY,
+                                    ..BoardRow::text(format!("  {l}"))
+                                }))
+                                .collect::<Vec<_>>()
                         } else {
-                            BoardRow {
+                            vec![BoardRow {
                                 tint: GREY,
                                 ..BoardRow::text("Undiscovered")
-                            }
+                            }]
                         }
                     })
                     .collect();
