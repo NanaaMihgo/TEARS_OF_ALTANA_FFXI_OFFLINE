@@ -22,6 +22,7 @@ mod menus;
 mod owned_items;
 mod panels;
 mod passage;
+mod retail;
 mod settings;
 pub use settings::panel_model;
 #[cfg(test)]
@@ -1453,6 +1454,20 @@ impl GameHud {
             )
         {
             self.modal_window(m, screen, d, |h| h.menu_panel(m, screen, d));
+            return;
+        }
+        // The retail shop windows over the owned HUD (the Auction House
+        // keeps the engine window: retail draws it on its own `auc*`
+        // records).
+        if self.retail_shop_ready(m) {
+            let shown = key.3;
+            let (heights, k) = self.owned_scaled(screen, d, |hud, ui| {
+                let heights = hud.owned_field(m, ui, shown);
+                hud.retail_shop(m, ui);
+                heights
+            });
+            self.heights = heights;
+            self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
             return;
         }
         if matches!(m.modal, Some(Modal::Shop { .. })) {

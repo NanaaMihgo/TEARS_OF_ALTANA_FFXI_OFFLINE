@@ -112,7 +112,7 @@ impl GameHud {
     }
 
     /// Paint an owned icon with its top-left at pixel `at`, 1:1.
-    fn icon(&mut self, img: &Image, at: (f32, f32), dim: bool) {
+    pub(super) fn icon(&mut self, img: &Image, at: (f32, f32), dim: bool) {
         let (ox, oy) = (at.0.round() as i64, at.1.round() as i64);
         for y in 0..img.height as i64 {
             for x in 0..img.width as i64 {
@@ -139,7 +139,7 @@ impl GameHud {
         }
     }
 
-    fn list_icon(&mut self, item: u32) -> Option<Image> {
+    pub(super) fn list_icon(&mut self, item: u32) -> Option<Image> {
         let art = self.item_art.clone()?;
         let entry = art.get(item)?;
         Some(
@@ -150,7 +150,7 @@ impl GameHud {
         )
     }
 
-    fn item_name(&self, item: Option<u32>, label: &str) -> String {
+    pub(super) fn item_name(&self, item: Option<u32>, label: &str) -> String {
         match (item, &self.item_art) {
             (Some(id), Some(art)) => art.name(id, label).to_string(),
             _ => label.to_string(),

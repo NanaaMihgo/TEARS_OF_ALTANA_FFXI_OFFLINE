@@ -1,6 +1,156 @@
-//! Field supply menu painted with the common owned FFXI frame, font and hand.
+//! The shop. With the owned field art and the retail shop records it is
+//! drawn as retail draws it (`retail_shop`); otherwise as an engine window
+//! in the owned frame, font and hand (`shop`).
+//!
+//! Retail records: `shop` (the ten-row list with its `anc_shop` cursor),
+//! `money` (gil) in the bottom-left slot, `itemctrl` (the quantity),
+//! `shopmain` (Buy/Sell), `shopbuy`/`shopsell` (confirm), `helpwind`.
+//! Engine-authored: the shop name over the list; the Close mark on the
+//! help line; the
+//! quantity spinner and the Buy/Sell menu beside the gil window (the engine
+//! keeps all three open while browsing; retail shows one at a time in the
+//! slot); a row's price at its
+//! end; the help line holding the selected item's details and the
+//! engine's notice; clicking the selected row again starts the
+//! purchase (Enter on the keyboard).
+use super::retail::{RetailRow, GREY, WHITE};
 use super::*;
+
+/// The spinner's and the Buy/Sell menu's offsets from their own record
+/// places (16,240 and 16,256): right of the gil window (authored).
+const SPINNER_DX: i32 = 114;
+const MODE_DX: i32 = 228;
+
 impl GameHud {
+    /// The retail shop is drawn: owned field art with the shop records,
+    /// and an ordinary shop (not the Auction House).
+    pub(super) fn retail_shop_ready(&self, m: &Model) -> bool {
+        matches!(&m.modal, Some(Modal::Shop { category: None, .. }))
+            && self.has_records(&[
+                "shop", "money", "itemctrl", "shopmain", "shopbuy", "shopsell", "helpwind",
+            ])
+    }
+
+    pub(super) fn retail_shop(&mut self, m: &Model, screen: (u32, u32)) {
+        let (
+            Some(Modal::Shop {
+                title,
+                sell,
+                choices,
+                details,
+                selected,
+                quantity,
+                gil,
+                blocker,
+                confirmation,
+                ..
+            }),
+            Some(art),
+        ) = (&m.modal, self.field_art.clone())
+        else {
+            return;
+        };
+        self.dialogue = None;
+        self.page = 0;
+        self.pages = 1;
+        let active = confirmation.is_none();
+        let current = choices.iter().position(|o| Some(o.id) == *selected);
+        let rows: Vec<RetailRow> = choices
+            .iter()
+            .map(|o| {
+                let chosen = Some(o.id) == *selected;
+                RetailRow {
+                    item: Some(o.id),
+                    label: o.label.clone(),
+                    value: Some(o.unit.to_string()),
+                    tint: if active { WHITE } else { GREY },
+                    hit: if chosen && active && blocker.is_none() {
+                        Hit::ShopTrade
+                    } else {
+                        Hit::ShopChoose(o.id)
+                    },
+                }
+            })
+            .collect();
+        self.retail_list(
+            &art,
+            "shop",
+            screen,
+            &rows,
+            current.or((!choices.is_empty()).then_some(0)),
+            0,
+            Some(title),
+        );
+        if choices.is_empty() {
+            if let Some(menu) = art.menu("shop") {
+                let t = art.place("shop", screen);
+                let (x, y) = menu.anchor(0);
+                self.owned_text(&art, t, "No items available.", (x + 8, y + 8), GREY, 200);
+            }
+        }
+        self.retail_money(&art, screen, (0, 0), *gil);
+        match confirmation {
+            Some(c) => {
+                let record = if *sell { "shopsell" } else { "shopbuy" };
+                let focus = if c.yes { 1 } else { 2 };
+                let disabled: &[usize] = if c.blocker.is_some() { &[1] } else { &[] };
+                self.retail_choices(
+                    &art,
+                    record,
+                    screen,
+                    (0, 0),
+                    focus,
+                    disabled,
+                    &[Hit::ShopConfirm, Hit::ShopCancel],
+                    0,
+                );
+                let question = format!(
+                    "{} {} x{} for {} gil?",
+                    if *sell { "Sell" } else { "Buy" },
+                    c.label,
+                    c.count,
+                    c.total
+                );
+                self.retail_help(&art, screen, &question, c.blocker.as_deref(), None);
+            }
+            None => {
+                self.retail_spinner(
+                    &art,
+                    "itemctrl",
+                    screen,
+                    (SPINNER_DX, 0),
+                    &quantity.to_string(),
+                    (
+                        (*quantity > 1).then_some(Hit::ShopQuantity(false)),
+                        (*quantity < 99).then_some(Hit::ShopQuantity(true)),
+                    ),
+                );
+                self.retail_choices(
+                    &art,
+                    "shopmain",
+                    screen,
+                    (MODE_DX, 0),
+                    if *sell { 2 } else { 1 },
+                    &[],
+                    &[Hit::ShopTab(false), Hit::ShopTab(true)],
+                    0,
+                );
+                let line = if details.is_empty() {
+                    title.clone()
+                } else {
+                    details.clone()
+                };
+                self.retail_help(
+                    &art,
+                    screen,
+                    &line,
+                    blocker.as_deref(),
+                    Some(Hit::ShopClose),
+                );
+            }
+        }
+    }
+
     pub(super) fn shop(&mut self, m: &Model, screen: (u32, u32), d: f32) {
         let Some(Modal::Shop {
             title,

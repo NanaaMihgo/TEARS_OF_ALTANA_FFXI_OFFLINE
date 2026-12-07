@@ -459,9 +459,11 @@ impl GameHud {
         }
         let dialogue = matches!(m.modal, Some(Modal::Dialogue { .. }));
         let retail = self.retail;
+        // The retail windows (shop, storage...) cover the left column too.
+        let windows = self.retail_modal(m);
         // re732: the item windows cover the gauge panel's corner. re837: the
         // retail field does not open the self panel.
-        if state.items.is_none() && retail.is_none() {
+        if state.items.is_none() && retail.is_none() && !windows {
             self.gauge_panel(&art, m, screen, shown);
         }
         self.status_strip(&art, &state, screen);
@@ -477,6 +479,7 @@ impl GameHud {
             && state.actions.is_none()
             && state.items.is_none()
             && retail.is_none()
+            && !windows
         {
             self.info_panel(m);
         }

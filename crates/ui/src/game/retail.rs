@@ -1,0 +1,493 @@
+//! Retail windows on the client's own window records, shared by the
+//! Classic windows that have a retail counterpart (shop, storage and the
+//! rest; HUD cache version 6, `asset_cache::ui_hud::WINDOW_MENUS`).
+//!
+//! From the owned records: each window's place, size, frame, element
+//! rects, label sprites, hand cursor and navigation. A list record (`shop`,
+//! `bank`, `inventor`) is the root and ten 132x16 rows, each row's sprite
+//! the 16 px icon box; the bottom-left slot (16,240) holds one small window
+//! at a time (`money`, `itemctrl`, `iteminfo`) and the two-choice menus
+//! (`shopmain`, `shopbuy`, `yesno`...) sit on its lower 40 px (16,256).
+//!
+//! Engine-authored (as in `owned_items`): the text placement in a row (the
+//! name after the icon box, a right-aligned value at the bar's end), the
+//! page marks (the owned `numctrl` arrows), a title strip over a list, a
+//! Close mark at the right end of the help line (the engine's windows are
+//! mouse targets; retail closes with the cancel key), and side-by-side places in the shared slot where the
+//! engine shows two of its windows at once (each noted where it is used).
+//! Every placement is in the owned 512x448 design units, so it follows the
+//! retail UI scale with the rest of the field.
+
+use super::*;
+use crate::field::FieldArt;
+use crate::layout::{Look, Transform};
+
+pub(super) const WHITE: [f32; 4] = [1., 1., 1., 1.];
+pub(super) const GREY: [f32; 4] = [0.6, 0.6, 0.6, 1.];
+/// The engine's notices and values that are not item names (authored).
+pub(super) const GOLD: [f32; 4] = [1.0, 0.95, 0.6, 1.];
+/// Rows a list record shows.
+pub(super) const LIST_ROWS: usize = 10;
+/// Row text: the name's start inside a row; a value ends this far inside
+/// the window's right edge (170 in the 182-wide `inventor`, 244 in the
+/// 256-wide `shop`).
+const ROW_NAME_X: i32 = 20;
+const VALUE_INSET: i32 = 12;
+
+/// One row of a retail list.
+#[derive(Clone, Debug)]
+pub(super) struct RetailRow {
+    /// The engine item whose owned icon and name the row shows.
+    pub item: Option<u32>,
+    pub label: String,
+    /// A right-aligned value (a count or a price).
+    pub value: Option<String>,
+    pub tint: [f32; 4],
+    pub hit: Hit,
+}
+
+impl GameHud {
+    /// A retail window is drawn for `m`'s modal (it covers the left
+    /// column of the field).
+    pub(super) fn retail_modal(&self, m: &Model) -> bool {
+        self.retail_shop_ready(m)
+    }
+
+    /// Whether the field art has every named record.
+    pub(super) fn has_records(&self, names: &[&str]) -> bool {
+        self.field_art
+            .as_ref()
+            .is_some_and(|a| names.iter().all(|n| a.menu(n).is_some()))
+    }
+
+    /// `name` at its record place plus `offset` (design units): the theme,
+    /// the record's sprites with `look`, its bounds. Returns its transform.
+    pub(super) fn retail_window(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        offset: (i32, i32),
+        look: impl Fn(usize) -> Look,
+    ) -> Option<Transform> {
+        let menu = art.menu(name)?;
+        let mut t = art.place(name, screen);
+        t.ox += offset.0 as f32 * t.sx;
+        t.oy += offset.1 as f32 * t.sy;
+        self.theme_under(t, menu.rect(0));
+        art.layout.paint_menu(&mut self.canvas, menu, t, look);
+        let bounds = self.rect_px(t, menu.rect(0));
+        self.bounds.push(bounds);
+        Some(t)
+    }
+
+    /// A two- or three-choice record (`shopmain`, `shopbuy`, `yesno`,
+    /// `iuse`...) with its cursor on `focus` (1-based) and `hits` on its
+    /// choices in order; `disabled` choices are dimmed.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn retail_choices(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        offset: (i32, i32),
+        focus: usize,
+        disabled: &[usize],
+        hits: &[Hit],
+        frame: usize,
+    ) {
+        let Some(menu) = art.menu(name) else {
+            return;
+        };
+        let Some(t) = self.retail_window(art, name, screen, offset, |i| Look {
+            focused: i == focus,
+            dim: disabled.contains(&i),
+            nudge: if i == focus { (-1, -1) } else { (0, 0) },
+            ..Look::default()
+        }) else {
+            return;
+        };
+        if focus > 0 {
+            art.layout
+                .paint_cursor(&mut self.canvas, menu, t, focus, frame);
+        }
+        for (k, hit) in hits.iter().enumerate() {
+            if k + 1 < menu.elements.len() && !disabled.contains(&(k + 1)) {
+                let r = self.rect_px(t, menu.rect(k + 1));
+                self.hits.push((r, *hit));
+            }
+        }
+    }
+
+    /// A spinner record (`itemctrl`, `moneyctr`): `value` right-aligned in
+    /// its box and `down`/`up` on its arrows.
+    pub(super) fn retail_spinner(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        offset: (i32, i32),
+        value: &str,
+        (down, up): (Option<Hit>, Option<Hit>),
+    ) {
+        let Some(menu) = art.menu(name) else {
+            return;
+        };
+        let Some(t) = self.retail_window(art, name, screen, offset, |_| Look::default()) else {
+            return;
+        };
+        let (bx, by, bw, _) = menu.rect(1);
+        let w = art.text_width(value);
+        self.owned_text(art, t, value, (bx + bw - 3 - w, by + 1), WHITE, w);
+        // The arrows: left/right then down/up (the record's order).
+        for (el, hit) in [(2, down), (3, up), (4, down), (5, up)] {
+            if let Some(hit) = hit.filter(|_| el < menu.elements.len()) {
+                let r = self.rect_px(t, menu.rect(el));
+                self.hits.push((r, hit));
+            }
+        }
+    }
+
+    /// A list record (`shop`, `bank`, `inventor`): up to ten rows from
+    /// `top`, the cursor on `selected`, page marks, and an optional title
+    /// strip over the window.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn retail_list(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        screen: (u32, u32),
+        rows: &[RetailRow],
+        selected: Option<usize>,
+        frame: usize,
+        title: Option<&str>,
+    ) {
+        let Some(menu) = art.menu(name) else {
+            return;
+        };
+        let top = selected.map_or(0, |s| s / LIST_ROWS * LIST_ROWS);
+        let visible = rows.len().saturating_sub(top).min(LIST_ROWS);
+        let Some(t) = self.retail_window(art, name, screen, (0, 0), |i| Look {
+            hidden: i > visible,
+            ..Look::default()
+        }) else {
+            return;
+        };
+        let (x, y, w, h) = menu.rect(0);
+        if let Some(text) = title {
+            // The title strip over the window, left of `helpwind` (which
+            // starts at x 130); authored, as the item list's bag counter.
+            self.owned_text(art, t, text, (x + 4, y - 15), WHITE, 108);
+        }
+        let value_right = w - VALUE_INSET;
+        if let Some(f) = selected
+            .and_then(|s| s.checked_sub(top))
+            .filter(|f| *f < visible)
+        {
+            art.layout
+                .paint_cursor(&mut self.canvas, menu, t, f + 1, frame);
+        }
+        for (k, row) in rows.iter().skip(top).take(visible).enumerate() {
+            let (rx, ry, _, _) = menu.rect(k + 1);
+            if let Some(icon) = row.item.and_then(|id| self.list_icon(id)) {
+                let (px, py) = t.point(rx as f32, ry as f32);
+                self.icon(&icon, (px, py), row.tint == GREY);
+            }
+            let value_w = row.value.as_ref().map_or(0, |v| art.text_width(v) + 4);
+            let label = self.item_name(row.item, &row.label);
+            let label = art.fit_ellipsis(&label, value_right - ROW_NAME_X - value_w);
+            self.owned_text(art, t, &label, (rx + ROW_NAME_X, ry + 1), row.tint, 160);
+            if let Some(v) = &row.value {
+                let vw = art.text_width(v);
+                self.owned_text(art, t, v, (x + value_right - vw, ry + 1), row.tint, vw);
+            }
+            let hit = self.rect_px(t, (rx - 1, ry - 1, x + w - rx - 4, 18));
+            self.hits.push((hit, row.hit));
+        }
+        // Page marks: the owned spinner arrows (authored placement).
+        if art
+            .layout
+            .sheets
+            .get("numctrl")
+            .is_some_and(|s| s.len() > 4)
+        {
+            if top > 0 {
+                art.layout.paint_turned_sprite(
+                    &mut self.canvas,
+                    t,
+                    "numctrl",
+                    4,
+                    (x + w - 18, y + 3),
+                );
+            }
+            if top + LIST_ROWS < rows.len() {
+                art.layout.paint_turned_sprite(
+                    &mut self.canvas,
+                    t,
+                    "numctrl",
+                    3,
+                    (x + w - 18, y + h - 13),
+                );
+            }
+        }
+    }
+
+    /// `helpwind` with one line of `text` (wrapped into pages), the
+    /// engine's `extra` notice after it in gold, and a Close mark with
+    /// `close` at its right end (authored).
+    pub(super) fn retail_help(
+        &mut self,
+        art: &FieldArt,
+        screen: (u32, u32),
+        text: &str,
+        extra: Option<&str>,
+        close: Option<Hit>,
+    ) {
+        let mut chars: Vec<(char, [f32; 4])> = text.chars().map(|c| (c, WHITE)).collect();
+        if let Some(e) = extra.filter(|e| !e.is_empty()) {
+            if !chars.is_empty() {
+                chars.extend("   ".chars().map(|c| (c, WHITE)));
+            }
+            chars.extend(e.chars().map(|c| (c, GOLD)));
+        }
+        if chars.is_empty() && close.is_none() {
+            return;
+        }
+        let Some(menu) = art.menu("helpwind") else {
+            return;
+        };
+        let Some(t) = self.retail_window(art, "helpwind", screen, (0, 0), |_| Look::default())
+        else {
+            return;
+        };
+        let (x, y, w, h) = menu.rect(0);
+        let close_w = close.map_or(0, |_| art.text_width("Close") + 10);
+        if !chars.is_empty() {
+            super::field::paint_help_line(
+                &mut self.canvas,
+                art,
+                t,
+                &chars,
+                (x + 6, y + 9),
+                w - 12 - close_w,
+                0,
+            );
+            self.visible.push(chars.iter().map(|(c, _)| *c).collect());
+        }
+        if let Some(hit) = close {
+            let cw = art.text_width("Close");
+            self.owned_text(art, t, "Close", (x + w - 6 - cw, y + 9), GOLD, cw);
+            let r = self.rect_px(t, (x + w - close_w, y, close_w, h));
+            self.hits.push((r, hit));
+        }
+    }
+
+    /// `money`: the player's gil under the record's own "Current Gil" label,
+    /// right-aligned (authored placement).
+    pub(super) fn retail_money(
+        &mut self,
+        art: &FieldArt,
+        screen: (u32, u32),
+        offset: (i32, i32),
+        gil: u32,
+    ) {
+        let Some(menu) = art.menu("money") else {
+            return;
+        };
+        let Some(t) = self.retail_window(art, "money", screen, offset, |_| Look::default()) else {
+            return;
+        };
+        let (x, y, w, _) = menu.rect(0);
+        let s = gil.to_string();
+        let sw = art.text_width(&s);
+        self.owned_text(art, t, &s, (x + w - 8 - sw, y + 28), WHITE, sw);
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+    use crate::layout::{Element, Menu};
+    use std::sync::Arc;
+
+    fn font() -> Option<Vec<u8>> {
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        ]
+        .iter()
+        .find_map(|p| std::fs::read(p).ok())
+    }
+    fn el(x: i16, y: i16, w: i16, h: i16) -> Element {
+        Element {
+            x,
+            y,
+            w,
+            h,
+            c: 0,
+            d: 0,
+            nav: [0, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 0],
+            refs: vec![],
+        }
+    }
+
+    /// The field test art plus the retail window records the Classic
+    /// windows use, at their owned places and sizes (no sprites).
+    pub(crate) fn hud_with_window_records(skip: &[&str]) -> Option<GameHud> {
+        let mut a = super::super::field::tests::art();
+        let mut add = |name: &str, corner: u8, root: Element, children: Vec<Element>| {
+            if skip.contains(&name) {
+                return;
+            }
+            a.corners.insert(name.into(), corner);
+            a.layout.menus.push(Menu {
+                name: name.into(),
+                space: (512, 448),
+                elements: std::iter::once(root).chain(children).collect(),
+            });
+        };
+        let two = || vec![el(21, 5, 88, 16), el(21, 21, 88, 16)];
+        add(
+            "shop",
+            0,
+            el(16, 48, 256, 190),
+            (0..10).map(|k| el(0, 5 + 18 * k, 132, 16)).collect(),
+        );
+        add("money", 0, el(16, 240, 112, 56), vec![]);
+        add(
+            "itemctrl",
+            0,
+            el(16, 240, 112, 56),
+            vec![
+                el(34, 22, 24, 16),
+                el(20, 22, 10, 12),
+                el(137, 22, 10, 12),
+                el(60, 41, 12, 10),
+                el(60, 6, 12, 10),
+            ],
+        );
+        add("shopmain", 0, el(16, 256, 112, 40), two());
+        add("shopbuy", 2, el(16, 256, 112, 40), two());
+        add("shopsell", 2, el(16, 256, 112, 40), two());
+        add("helpwind", 0, el(130, 16, 252, 30), vec![]);
+        let mut hud = GameHud::new(font()?).ok()?;
+        hud.set_field_art(Some(Arc::new(a)));
+        Some(hud)
+    }
+
+    pub(crate) fn shop(choices: usize, confirm: Option<bool>, category: bool) -> Model {
+        let choices: Vec<ShopChoice> = (0..choices as u32)
+            .map(|i| ShopChoice {
+                id: 100 + i,
+                label: format!("Ware {i}"),
+                unit: 10 * (i + 1),
+                owned: 0,
+            })
+            .collect();
+        Model {
+            gil: Some(500),
+            modal: Some(Modal::Shop {
+                actor: 1,
+                title: "Field Supplies".into(),
+                sell: false,
+                selected: choices.get(1).map(|c| c.id),
+                choices,
+                details: "A ware.".into(),
+                quantity: 2,
+                gil: 500,
+                total: 40,
+                blocker: None,
+                confirmation: confirm.map(|yes| ShopConfirmation {
+                    label: "Ware 1".into(),
+                    count: 2,
+                    total: 40,
+                    yes,
+                    blocker: None,
+                }),
+                category: category.then(|| "All (12)".into()),
+            }),
+            name: "Tester".into(),
+            job: "Warrior".into(),
+            hp: (50, 100),
+            mp: (10, 20),
+            tp: 0,
+            exp: None,
+            status: String::new(),
+            message: None,
+            target: None,
+            objective: String::new(),
+            objective_detail: String::new(),
+            chat: vec![],
+        }
+    }
+
+    fn hits(hud: &GameHud) -> Vec<Hit> {
+        hud.hits.iter().map(|(_, h)| *h).collect()
+    }
+
+    /// Browsing: ten rows on the `shop` record (the chosen row buys), the
+    /// quantity arrows, Buy/Sell, Close; no confirm until asked.
+    #[test]
+    fn the_retail_shop_browses_on_its_records() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        for screen in [(1280, 720), (1920, 1080)] {
+            hud.update(shop(12, None, false), screen, 1.).unwrap();
+            let h = hits(&hud);
+            let rows = h.iter().filter(|h| matches!(h, Hit::ShopChoose(_))).count();
+            assert_eq!(rows, 9, "ten rows, the chosen one buys");
+            assert!(h.contains(&Hit::ShopTrade));
+            for want in [
+                Hit::ShopQuantity(false),
+                Hit::ShopQuantity(true),
+                Hit::ShopTab(false),
+                Hit::ShopTab(true),
+                Hit::ShopClose,
+            ] {
+                assert!(h.contains(&want), "{want:?}");
+            }
+            assert!(!h.contains(&Hit::ShopConfirm));
+            assert!(hud.visible.iter().any(|l| l.contains("Field Supplies")));
+            assert!(hud.visible.iter().any(|l| l.contains("500")));
+            // The list is the record's: its bounds start at its place.
+            let shop = hud.field_art.as_ref().unwrap().place("shop", screen);
+            assert!(hud
+                .bounds
+                .iter()
+                .any(|b| b.x == shop.ox as u32 + 16 && b.w == 256));
+        }
+    }
+
+    /// Confirming: the record's two choices hold Confirm and Cancel, and
+    /// nothing else in the shop answers.
+    #[test]
+    fn the_retail_shop_confirms_on_its_records() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        hud.update(shop(3, Some(true), false), (1280, 720), 1.)
+            .unwrap();
+        let h = hits(&hud);
+        assert!(h.contains(&Hit::ShopConfirm) && h.contains(&Hit::ShopCancel));
+        for gone in [Hit::ShopTrade, Hit::ShopTab(true), Hit::ShopClose] {
+            assert!(!h.contains(&gone), "{gone:?}");
+        }
+        assert!(hud.visible.iter().any(|l| l.contains("for 40 gil?")));
+    }
+
+    /// The Auction House, and a menu set without a shop record, keep the
+    /// engine window.
+    #[test]
+    fn without_its_records_the_shop_keeps_the_engine_window() {
+        for (skip, category) in [(&["shopmain"][..], false), (&[][..], true)] {
+            let Some(mut hud) = hud_with_window_records(skip) else {
+                return;
+            };
+            let m = shop(3, None, category);
+            assert!(!hud.retail_shop_ready(&m));
+            hud.update(m, (1280, 720), 1.).unwrap();
+            assert!(hits(&hud).contains(&Hit::ShopClose));
+        }
+    }
+}

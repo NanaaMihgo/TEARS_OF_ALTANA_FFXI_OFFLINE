@@ -5,6 +5,8 @@
 //! Optional `FFXI_UI_ART` and `FFXI_UI_SKIN` use the normal owned menu
 //! glyphs, pointer and window textures for production modal captures;
 //! `FFXI_HUD_DPI` sets the HUD scale (default 1).
+//! `FFXI_UI_ITEMS` adds the owned item names and icons;
+//! `FFXI_CAPTURE_ONLY=a,b` keeps only the captures whose names start so.
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
@@ -168,6 +170,49 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
     }
 }
 
+/// A shop with twelve wares (two pages), browsing or confirming.
+fn shop_modal(sell: bool, confirm: Option<bool>) -> Modal {
+    use world_core::inventory::Item;
+    let wares = [
+        (Item::TrainingSalve as u32, "Training Salve", 24),
+        (Item::BronzeSword as u32, "Bronze Sword", 246),
+        (Item::PoisonPotion as u32, "Poison Potion", 180),
+        (Item::VenomPotion as u32, "Venom Potion", 320),
+    ];
+    let choices: Vec<ui::game::ShopChoice> = (0..12)
+        .map(|i| {
+            let (id, label, unit) = wares[i % wares.len()];
+            ui::game::ShopChoice {
+                id: id + 100_000 * (i / wares.len()) as u32,
+                label: label.into(),
+                unit: unit * (1 + i as u32 / 4),
+                owned: i as u16,
+            }
+        })
+        .collect();
+    let selected = choices[1].id;
+    Modal::Shop {
+        actor: 1,
+        title: "Field Supplies".into(),
+        sell,
+        details: "A sword of bronze. DMG:9 Delay:231".into(),
+        selected: Some(selected),
+        quantity: 3,
+        gil: 1234,
+        total: 738,
+        blocker: None,
+        confirmation: confirm.map(|yes| ui::game::ShopConfirmation {
+            label: "Bronze Sword".into(),
+            count: 3,
+            total: 738,
+            yes,
+            blocker: None,
+        }),
+        category: None,
+        choices,
+    }
+}
+
 fn item_modal(equipment: bool) -> Modal {
     if equipment {
         Modal::Equipment {
@@ -245,6 +290,8 @@ fn main() -> Result<(), String> {
         None
     };
 
+    // The owned item names and icons, when `FFXI_UI_ITEMS` names them.
+    let item_art = viewer::lobby_art::load_items()?;
     let sizes: Vec<(u32, u32)> = if a.len() > 2 {
         a[2..]
             .iter()
@@ -572,7 +619,16 @@ fn main() -> Result<(), String> {
         ),
         ("inventory", item_modal(false)),
         ("equipment", item_modal(true)),
+        ("shop-buy", shop_modal(false, None)),
+        ("shop-sell", shop_modal(true, None)),
+        ("shop-confirm", shop_modal(false, Some(true))),
+        ("shop-cancel", shop_modal(false, Some(false))),
     ];
+    // `FFXI_CAPTURE_ONLY=a,b`: only the captures whose names start so.
+    let only: Vec<String> = std::env::var("FFXI_CAPTURE_ONLY")
+        .map(|v| v.split(',').map(str::to_string).collect())
+        .unwrap_or_default();
+    let wanted = |name: &str| only.is_empty() || only.iter().any(|o| name.starts_with(o.as_str()));
     for (w, h) in sizes {
         let scene_states = scenes
             .clone()
@@ -587,10 +643,14 @@ fn main() -> Result<(), String> {
                     .map(|(name, modal)| (name, false, None, false, None, None, Some(modal))),
             );
         for (name, target, menu, full, actions, event, modal) in scene_states {
+            if !wanted(name) {
+                continue;
+            }
             let mut g = ui::hud::SceneHud::new(font()?)?;
             g.set_field_art(Some(art.clone()));
             g.set_window_skin(window_skin.clone());
             g.set_ui_art(menu_art.clone());
+            g.set_item_art(item_art.clone());
             let mut projected = state(menu, full);
             projected.actions = actions;
             projected.event = event;
