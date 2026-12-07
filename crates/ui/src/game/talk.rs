@@ -25,7 +25,8 @@ const LOG_MARGIN: i32 = 160;
 
 impl GameHud {
     pub(super) fn retail_dialogue_ready(&self, m: &Model) -> bool {
-        matches!(&m.modal, Some(Modal::Dialogue { .. }))
+        !self.engine_windows
+            && matches!(&m.modal, Some(Modal::Dialogue { .. }))
             && self.has_records(&["logwindo", "helpwind"])
     }
 

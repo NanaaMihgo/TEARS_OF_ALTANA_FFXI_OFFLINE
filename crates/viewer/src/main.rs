@@ -8452,6 +8452,7 @@ impl ApplicationHandler for App {
                     self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
                 // re837: the retail Classic field and its map.
                 let retail_field = self.retail_field();
+                let engine_windows = self.settings.gameplay.engine_windows;
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
@@ -9058,12 +9059,14 @@ impl ApplicationHandler for App {
                                     }
                                     hud.set_field(field);
                                     hud.set_retail_field(None);
+                                    hud.set_engine_windows(engine_windows);
                                     // re844: the event window where the
                                     // player moved it (no editor here).
                                     hud.set_layout(shown_layout.0.clone(), None);
                                     hud.update_game(model, size, dpi)
                                 } else {
                                     let field = state.field_hud(name);
+                                    hud.set_engine_windows(engine_windows);
                                     hud.set_retail_field(retail_field.then(|| {
                                         let display = dpi / hud_factor.max(0.01);
                                         state.retail_field(

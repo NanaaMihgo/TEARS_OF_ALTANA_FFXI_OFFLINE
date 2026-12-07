@@ -159,12 +159,14 @@ again), or when the pet would take its area past the actor bound.
 
 The `viewer` example `capture_hud` draws the Classic field HUD and its
 windows (menus, items, equipment, shops, storage, the journal, NPC talk,
-config, return to title)
-over a flat backdrop into a new
-output folder, for review: `capture_hud HUD_CACHE OUT_DIR [WxH ...]`, with
+config, the game menu, warp lists, passages, travel, settings, party,
+skills, career, return to title) over a flat backdrop into a new output
+folder, for review: `capture_hud HUD_CACHE OUT_DIR [WxH ...]`, with
 `FFXI_UI_ART`, `FFXI_UI_SKIN`, `FFXI_UI_ITEMS` and `FFXI_UI_GAME_FONT`
-naming a build's caches and `FFXI_CAPTURE_ONLY=shop,items` keeping only
-the captures whose names start so. Each capture prints any text that did
+naming a build's caches, `FFXI_CAPTURE_ONLY=shop,items` keeping only
+the captures whose names start so, and `FFXI_UI_ENGINE_WINDOWS=1`
+drawing the windows in the engine's own layouts (the Classic windows
+setting's Engine). Each capture prints any text that did
 not fit its box (`clipped:`).
 
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also

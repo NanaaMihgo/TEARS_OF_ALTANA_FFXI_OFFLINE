@@ -827,6 +827,9 @@ pub struct GameHud {
     field: crate::field::FieldState,
     /// re837: the retail field presentation (Classic's default).
     retail: Option<crate::field::RetailField>,
+    /// The Classic windows in the engine's own layouts: no retail windows
+    /// and no retail parts (the player's choice).
+    engine_windows: bool,
     map_reserve: Option<u32>,
     item_art: Option<std::sync::Arc<crate::items::ItemArt>>,
     /// 16 px list icons, made once per item from the owned 32 px icons.
@@ -862,6 +865,7 @@ impl GameHud {
             windows: vec![],
             visible: vec![],
             clipped: vec![],
+            engine_windows: false,
             heights: (0, 0),
             hp_colours: HP_COLOURS,
             field_art: None,

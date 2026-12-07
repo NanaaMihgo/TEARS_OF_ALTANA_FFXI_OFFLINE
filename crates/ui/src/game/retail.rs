@@ -50,6 +50,10 @@ impl GameHud {
     /// A retail window is drawn for `m`'s modal (it covers the left
     /// column of the field).
     pub(super) fn retail_modal(&self, m: &Model) -> bool {
+        !self.engine_windows && self.retail_any(m)
+    }
+
+    fn retail_any(&self, m: &Model) -> bool {
         self.retail_shop_ready(m)
             || self.retail_storage_ready(m)
             || self.retail_equipment_help_ready(m)
@@ -1163,5 +1167,33 @@ pub(super) mod tests {
         hud.update(m, (1280, 720), 1.).unwrap();
         assert!(hud.clipped_texts().is_empty(), "{:?}", hud.clipped_texts());
         assert!(hud.visible.iter().any(|l| l.ends_with("R Recruit")));
+    }
+
+    /// The engine layouts choice: no retail window and no retail parts;
+    /// switching back repaints the retail one.
+    #[test]
+    fn engine_windows_choice_keeps_the_engine_layouts() {
+        let Some(mut hud) = hud_with_window_records(&[]) else {
+            return;
+        };
+        let m = pause(false, true);
+        assert!(hud.retail_modal(&m));
+        hud.set_engine_windows(true);
+        assert!(!hud.retail_modal(&m));
+        hud.update(m.clone(), (1280, 720), 1.).unwrap();
+        // The engine's own window, not the client's choice window.
+        let window = hud.field_art.as_ref().unwrap().place("evitem", (1280, 720));
+        let on_evitem = |hud: &GameHud| {
+            hud.bounds
+                .iter()
+                .any(|b| b.x == window.ox as u32 + 16 && b.w == 366)
+        };
+        assert!(!on_evitem(&hud));
+        assert!(hud.visible.iter().any(|l| l == "Game Menu"));
+        assert!(hud.parts.is_none());
+        hud.set_engine_windows(false);
+        assert!(hud.update(m, (1280, 720), 1.).is_some(), "repainted");
+        assert!(hits(&hud).contains(&Hit::PauseChoice(0)));
+        assert!(on_evitem(&hud));
     }
 }

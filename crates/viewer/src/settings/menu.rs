@@ -159,6 +159,8 @@ enum Row {
     /// re900: the field key that switches the style (Ctrl+Insert or Insert).
     StyleSwitch,
     FieldPanels,
+    /// The Classic windows: the client's own, or the engine's layouts.
+    ClassicWindows,
     /// re868: the text font (game or engine).
     TextFont,
     /// re912: the outline font's HUD figures (Modern gauges, experience,
@@ -314,6 +316,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::InterfaceStyle,
             Row::StyleSwitch,
             Row::FieldPanels,
+            Row::ClassicWindows,
             Row::TextFont,
             Row::FigureStyle,
             Row::LogLines,
@@ -327,6 +330,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::ResetLayout,
             Row::HudScale,
             Row::FieldPanels,
+            Row::ClassicWindows,
             Row::TextFont,
             Row::NamePlates,
             Row::DamageNumbers,
@@ -749,6 +753,7 @@ impl Menu {
             }
             Row::StyleSwitch => s.gameplay.bare_insert = !s.gameplay.bare_insert,
             Row::FieldPanels => s.gameplay.field_panels = s.gameplay.field_panels.toggled(),
+            Row::ClassicWindows => s.gameplay.engine_windows = !s.gameplay.engine_windows,
             Row::TextFont => {
                 s.gameplay.text_font = cycle(&TextFont::ALL, s.gameplay.text_font, forward)
             }
@@ -990,6 +995,7 @@ impl Menu {
             Row::InterfaceStyle => "Interface style".into(),
             Row::StyleSwitch => "Style switch key".into(),
             Row::FieldPanels => "Classic field panels".into(),
+            Row::ClassicWindows => "Classic windows".into(),
             Row::TextFont => "Text font".into(),
             Row::FigureStyle => "Figure style".into(),
             Row::HudScale => "HUD scale".into(),
@@ -1105,6 +1111,12 @@ impl Menu {
             }
             .into(),
             Row::FieldPanels => s.gameplay.field_panels.label().into(),
+            Row::ClassicWindows => if s.gameplay.engine_windows {
+                "Engine"
+            } else {
+                "Retail"
+            }
+            .into(),
             Row::TextFont => s.gameplay.text_font.label().into(),
             Row::FigureStyle => s.gameplay.figure_style.label().into(),
             Row::NamePlates => if s.gameplay.name_plates {
@@ -1286,6 +1298,10 @@ impl Menu {
             }
             Row::FieldPanels => {
                 "Applies now. Retail is the original field (party list, target, status icons, a log that opens with new lines); Developer adds the objective panel, self gauges and the terrain map. F2 or the menu's Map opens the map in either."
+                    .into()
+            }
+            Row::ClassicWindows => {
+                "Applies now. Retail draws menus, shops, storage, talk and the rest on the client's own windows where it has them, and the engine's other windows with its parts; Engine keeps the engine's own layouts."
                     .into()
             }
             Row::TextFont => {
@@ -1820,10 +1836,16 @@ mod tests {
         m.select(9);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().gameplay.field_panels, FieldPanels::Developer);
+        // The Classic windows: Retail by default.
+        m.select(10);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic windows=Retail"));
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(m.settings().gameplay.engine_windows);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic windows=Engine"));
         // re868: the text font; re908: Engine (sharp) by default, Confirm
         // or an arrow steps to Classic (game) (re913: the only other one).
         // (re900: past the ten rows shown, so found once selected.)
-        m.select(10);
+        m.select(11);
         assert!(shown(&m).2.iter().any(|r| r == "Text font=Engine (sharp)"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().gameplay.text_font, TextFont::Game);
@@ -1846,7 +1868,7 @@ mod tests {
             }
             other => panic!("{other:?}"),
         };
-        m.select(11);
+        m.select(12);
         let (value, enabled, note) = figure_row(&m);
         assert_eq!((value.as_str(), enabled), ("Upright", false));
         assert!(
@@ -1856,10 +1878,10 @@ mod tests {
         assert_eq!(m.input(Input::Right), Outcome::None);
         assert_eq!(m.input(Input::Confirm), Outcome::None);
         assert_eq!(m.settings().gameplay.figure_style, FigureStyle::Upright);
-        m.select(10);
+        m.select(11);
         assert_eq!(m.input(Input::Left), Outcome::Changed);
         assert_eq!(m.settings().gameplay.text_font, TextFont::Engine);
-        m.select(11);
+        m.select(12);
         let (_, enabled, note) = figure_row(&m);
         assert!(
             enabled && note.contains("damage and heal numbers"),
@@ -1873,21 +1895,21 @@ mod tests {
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().gameplay.figure_style, FigureStyle::Italic);
         // A Classic font keeps the choice (greyed) for when Engine returns.
-        m.select(10);
+        m.select(11);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.text_font, TextFont::Game);
         let (value, enabled, _) = figure_row(&m);
         assert_eq!((value.as_str(), enabled), ("Italic", false));
         // re843: the Classic log's lines and hold, then the defaults at 15.
-        m.select(12);
+        m.select(13);
         assert_eq!(m.input(Input::Left), Outcome::Changed);
         assert_eq!(m.settings().gameplay.log_lines, 7);
         assert_eq!(m.input(Input::Confirm), Outcome::Refused);
-        m.select(13);
+        m.select(14);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.log_hold, 30);
         // re896: the map range, Style default first; then the defaults at 14.
-        m.select(14);
+        m.select(15);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Style default"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(
@@ -1898,7 +1920,7 @@ mod tests {
         assert_eq!(m.input(Input::Left), Outcome::Changed);
         assert_eq!(m.settings().gameplay.minimap_range, MinimapRange::Area);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Whole area"));
-        m.select(15);
+        m.select(16);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().gameplay.minimap_range, MinimapRange::Default);
         assert!(!m.settings().gameplay.bare_insert);
@@ -1937,7 +1959,7 @@ mod tests {
         assert_eq!(rows[0], "Interface style=Classic");
         assert_eq!(rows[1], "Edit HUD layout=Ctrl+L");
         assert_eq!(rows[2], "Reset HUD layout=Classic style");
-        assert!(below, "16 rows scroll");
+        assert!(below, "17 rows scroll");
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.interface, InterfaceStyle::Modern);
         m.select(1);
@@ -1954,27 +1976,30 @@ mod tests {
         m.select(3);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.hud_scale, 105);
-        // re868: the text font beside the field panels.
+        // The Classic windows beside the field panels, then the text font.
         m.select(5);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert!(m.settings().gameplay.engine_windows);
+        m.select(6);
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.text_font, TextFont::Game);
-        m.select(9);
+        m.select(10);
         assert_eq!(m.input(Input::Left), Outcome::Changed);
         assert_eq!(m.settings().gameplay.log_hold, 10);
         for _ in 0..8 {
             m.input(Input::Right);
         }
         assert_eq!(m.settings().gameplay.log_hold, 0, "Always is the last");
-        m.select(15);
+        m.select(16);
         assert_eq!(
             m.input(Input::Confirm),
             Outcome::Request(Request::ReturnTitle)
         );
         assert_eq!(
-            m.hit(Hit::SettingsRow(15), true),
+            m.hit(Hit::SettingsRow(16), true),
             Outcome::Request(Request::ReturnTitle)
         );
-        m.select(14);
+        m.select(15);
         assert_eq!(m.input(Input::Confirm), Outcome::Moved);
         assert_eq!(m.page(), Page::Interface);
         assert_eq!(m.input(Input::NextPage), Outcome::Moved);

@@ -634,6 +634,10 @@ impl SceneHud {
     pub fn set_retail_field(&mut self, retail: Option<crate::field::RetailField>) {
         self.game.set_retail_field(retail);
     }
+    /// The Classic windows in the engine's own layouts.
+    pub fn set_engine_windows(&mut self, engine: bool) {
+        self.game.set_engine_windows(engine);
+    }
     /// re843: the player's HUD layout for the Classic field and, in edit
     /// mode, its overlay (Modern takes both with its state).
     pub fn set_layout(

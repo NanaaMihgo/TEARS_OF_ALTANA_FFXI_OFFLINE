@@ -981,6 +981,8 @@ fn main() -> Result<(), String> {
             }
             let mut g = ui::hud::SceneHud::new(font()?)?;
             g.set_field_art(Some(art.clone()));
+            // The engine's own window layouts (the Classic windows setting).
+            g.set_engine_windows(std::env::var_os("FFXI_UI_ENGINE_WINDOWS").is_some());
             g.set_window_skin(window_skin.clone());
             g.set_ui_art(menu_art.clone());
             g.set_item_art(item_art.clone());

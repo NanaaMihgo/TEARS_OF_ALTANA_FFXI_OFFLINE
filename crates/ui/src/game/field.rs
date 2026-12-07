@@ -109,6 +109,14 @@ impl GameHud {
     pub fn set_retail_field(&mut self, retail: Option<field::RetailField>) {
         self.retail = retail;
     }
+    /// The Classic windows in the engine's own layouts (`true`) or on the
+    /// client's windows and parts where the owned art has them.
+    pub fn set_engine_windows(&mut self, engine: bool) {
+        if self.engine_windows != engine {
+            self.engine_windows = engine;
+            self.key = None;
+        }
+    }
 
     pub(super) fn rect_px(&mut self, t: Transform, r: (i32, i32, i32, i32)) -> Rect {
         let (x, y) = t.point(r.0 as f32, r.1 as f32);

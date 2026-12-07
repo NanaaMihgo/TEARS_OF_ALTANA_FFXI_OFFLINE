@@ -90,7 +90,25 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             "# re900: the key that switches Classic/Modern in the field (ctrl_insert, the default, or insert); builds before re900 ignore it.\nstyle_switch = \"insert\"\n",
         );
     }
+    // Only when the engine's layouts are chosen (the default is the
+    // client's windows), so a default file is unchanged.
+    if g.engine_windows {
+        text.push_str(
+            "# The Classic windows' layouts (retail, the default: the client's own windows; engine: the engine's layouts); older builds ignore it.\nclassic_windows = \"engine\"\n",
+        );
+    }
     text
+}
+
+/// Whether `interface.toml` text chooses the engine's layouts for the
+/// Classic windows; `None` when it names no valid choice (older files:
+/// the client's windows).
+pub fn parse_engine_windows(text: &str) -> Option<bool> {
+    match interface_value(text, "classic_windows")? {
+        "engine" => Some(true),
+        "retail" => Some(false),
+        _ => None,
+    }
 }
 
 /// re900: whether `interface.toml` text makes bare Insert switch the
@@ -1496,6 +1514,10 @@ pub struct GameplaySettings {
     /// re900: bare Insert switches Classic/Modern in the field, as before
     /// re900 (off: Ctrl+Insert, away from Home; in `interface.toml` only).
     pub bare_insert: bool,
+    /// Classic windows in the engine's own layouts (off: the client's
+    /// windows and parts where the owned art has them; in `interface.toml`
+    /// only).
+    pub engine_windows: bool,
 }
 
 /// re843: the log hold choices in seconds (0 = always open; 15 is re837's).
@@ -1518,6 +1540,7 @@ impl Default for GameplaySettings {
             figure_style: FigureStyle::Upright,
             minimap_range: MinimapRange::Default,
             bare_insert: false,
+            engine_windows: false,
         }
     }
 }
@@ -1799,6 +1822,9 @@ pub fn load(root: &Path) -> Loaded {
         }
         if let Some(bare) = parse_bare_insert(&text) {
             loaded.settings.gameplay.bare_insert = bare;
+        }
+        if let Some(engine) = parse_engine_windows(&text) {
+            loaded.settings.gameplay.engine_windows = engine;
         }
     }
     loaded
@@ -2670,6 +2696,7 @@ mod tests {
             figure_style: FigureStyle::Italic,
             minimap_range: MinimapRange::Metres(192),
             bare_insert: true,
+            engine_windows: true,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -2707,6 +2734,9 @@ mod tests {
         // re900: and the style switch key.
         main.gameplay.bare_insert =
             parse_bare_insert(&serialize_interface_file(&s.gameplay)).unwrap();
+        // And the Classic windows' layouts.
+        main.gameplay.engine_windows =
+            parse_engine_windows(&serialize_interface_file(&s.gameplay)).unwrap();
         // re912: and the figure style.
         main.gameplay.figure_style =
             parse_figure_style(&serialize_interface_file(&s.gameplay)).unwrap();
@@ -4181,5 +4211,45 @@ mod tests {
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+
+    /// The Classic windows' layout choice: off by default and absent from
+    /// a default file, round-trips through `interface.toml`, and older
+    /// readers find the same values with or without it.
+    #[test]
+    fn engine_windows_default_off_round_trip_and_older_readers_ignore_it() {
+        let default = GameplaySettings::default();
+        assert!(!default.engine_windows);
+        let plain = serialize_interface_file(&default);
+        assert!(!plain.contains("classic_windows"));
+        assert_eq!(parse_engine_windows(&plain), None);
+        let on = GameplaySettings {
+            engine_windows: true,
+            ..default
+        };
+        let file = serialize_interface_file(&on);
+        assert_eq!(parse_engine_windows(&file), Some(true));
+        assert_eq!(
+            parse_engine_windows("classic_windows = \"retail\"\n"),
+            Some(false)
+        );
+        assert_eq!(parse_engine_windows("classic_windows = \"both\"\n"), None);
+        let without: String = file
+            .lines()
+            .filter(|l| !l.contains("classic_windows") && !l.contains("Classic windows' layouts"))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        assert_eq!(without, plain);
+        assert!(!serialize(&Settings {
+            gameplay: on,
+            ..Settings::default()
+        })
+        .contains("classic_windows"));
+        let root = temp_root("engine-windows");
+        let mut s = Settings::default();
+        s.gameplay.engine_windows = true;
+        save(&root, &s).unwrap();
+        assert_eq!(load(&root).settings, s);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

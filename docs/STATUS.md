@@ -193,7 +193,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the client's event choice window (`evitem`; exit without saving asks on
   `comyn`), emotes on its emote list, and the magic, ability and emote
   lists show the chosen action's details in the item-info window (clicking
-  the chosen row again uses it).
+  the chosen row again uses it). Settings > Interface > Classic windows = Engine keeps
+  the engine's own layouts for every one of these windows instead (saved
+  in `interface.toml`).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn

@@ -31,7 +31,10 @@ impl GameHud {
     /// loaded; `unit` is the window's scale (pixels per Classic unit).
     pub(super) fn with_parts<T>(&mut self, unit: f32, f: impl FnOnce(&mut Self) -> T) -> T {
         let previous = self.parts.take();
-        self.parts = self.field_art.clone().map(|a| (a, unit.max(0.01)));
+        self.parts = (!self.engine_windows)
+            .then(|| self.field_art.clone())
+            .flatten()
+            .map(|a| (a, unit.max(0.01)));
         let out = f(self);
         self.parts = previous;
         out
