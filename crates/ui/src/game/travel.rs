@@ -98,7 +98,7 @@ impl GameHud {
 
     /// re896: a progress gauge in `r` from the owned cast bar's art (the
     /// sprite the field's cast bar fills); `false` without the owned HUD.
-    fn owned_progress(&mut self, r: Rect, fraction: f32) -> bool {
+    pub(super) fn owned_progress(&mut self, r: Rect, fraction: f32) -> bool {
         let Some(art) = self.field_art.clone() else {
             return false;
         };

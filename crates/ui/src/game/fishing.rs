@@ -77,6 +77,15 @@ impl GameHud {
                 1,
             );
             let back = rect(x + 84., top, w - 100., 12., d, screen);
+            // Retail parts: the client's progress bar (its cast bar).
+            let fraction = if m > 0 {
+                v.min(m) as f32 / m as f32
+            } else {
+                0.
+            };
+            if hud.parts.is_some() && hud.owned_progress(back, fraction) {
+                return;
+            }
             hud.fill(back, [20, 22, 34, 255]);
             if m > 0 {
                 let mut fill = back;
