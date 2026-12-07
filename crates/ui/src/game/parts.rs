@@ -10,7 +10,8 @@
 //! text size for titles and body, the glyphs drawn at [`GLYPH_SCALE`] of
 //! the window's scale so they stand as tall as the text face these
 //! layouts were made for (the windows are in screen units, not retail's
-//! 512x448 space); dashes the sheet lacks drawn as '-'.
+//! 512x448 space); dashes the sheet lacks drawn as '-', and the more
+//! above/below triangles as the client's page arrows (`numctrl`).
 use super::*;
 use crate::field::FieldArt;
 use crate::layout::Transform;
@@ -48,6 +49,34 @@ impl GameHud {
         step: f32,
     ) {
         let ascent = self.font.scaled(13. * unit).ascent();
+        // A lone more-above/below triangle (the sheet has none): the
+        // client's page arrows.
+        if let Some(sprite) = match text.trim() {
+            "\u{25b2}" => Some(4),
+            "\u{25bc}" => Some(3),
+            _ => None,
+        } {
+            if art
+                .layout
+                .sheets
+                .get("numctrl")
+                .is_some_and(|s| s.len() > 4)
+            {
+                let t = Transform {
+                    sx: unit,
+                    sy: unit,
+                    ox: 0.,
+                    oy: 0.,
+                };
+                let at = (
+                    (r.x as f32 / unit).round() as i32,
+                    ((r.y as f32 + ascent) / unit).round() as i32 - 10,
+                );
+                art.layout
+                    .paint_turned_sprite(&mut self.canvas, t, "numctrl", sprite, at);
+                return;
+            }
+        }
         let text = text.replace(['\u{2014}', '\u{2013}'], "-");
         let unit = unit * GLYPH_SCALE;
         let advance = |c: char| art.text_width(&c.to_string()) as f32 * unit;

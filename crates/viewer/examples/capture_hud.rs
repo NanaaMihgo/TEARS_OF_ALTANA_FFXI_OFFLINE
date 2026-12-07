@@ -750,6 +750,42 @@ fn main() -> Result<(), String> {
         ("talk", talk_modal(false)),
         ("pause", pause_modal(false, false)),
         ("warp-long", warp_modal(12)),
+        (
+            "settings",
+            Modal::Settings {
+                tabs: ["Graphics", "Audio", "Controls", "Gameplay & UI"]
+                    .map(String::from)
+                    .to_vec(),
+                page: 0,
+                selected: 1,
+                rows: [
+                    ("Display mode", "Windowed", true),
+                    ("Resolution", "1920 x 1080", true),
+                    ("Frame limit", "60", true),
+                    ("Draw distance", "Far", true),
+                    ("Shadows", "On", true),
+                    ("Interface", "Classic", true),
+                    ("UI scale", "100%", true),
+                    ("Apply", "", false),
+                    ("Restore defaults", "", false),
+                    ("Gamma", "1.0", true),
+                ]
+                .into_iter()
+                .enumerate()
+                .map(|(id, (label, value, adjustable))| ui::game::SettingsRow {
+                    id: id as u8,
+                    label: label.into(),
+                    value: value.into(),
+                    enabled: id != 4,
+                    adjustable,
+                })
+                .collect(),
+                more_above: false,
+                more_below: true,
+                note: "Resolution applies after a restart of the window.".into(),
+                status: "Unsaved changes".into(),
+            },
+        ),
         ("travel", travel_modal(None)),
         ("travel-moving", travel_modal(Some("Travelling... 40%"))),
         ("warp-short", warp_modal(3)),
