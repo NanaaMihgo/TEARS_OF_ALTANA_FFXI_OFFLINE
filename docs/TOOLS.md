@@ -181,7 +181,11 @@ recipe, one row or step per output file, is in `scripts/game-recipe/`.
 `--list` prints the steps, `--only STEP,...` rebuilds some of them,
 `--force STEP,...` redoes them even when they are up to date, `--jobs N`
 sets how many steps run at once (default 2) and `--check-only` runs just
-the closing checks on a finished build.
+the closing checks on a finished build. It builds its tools with cargo,
+unless they are prebuilt: `--tools DIR` names a folder of them (each tool
+by its name, the engine as `viewer`), and a release folder's `tools/` is
+used by default (`scripts/stage-release.py` makes one; see
+[DEVELOPMENT.md](DEVELOPMENT.md)).
 
 The build has two phases. The first bakes every step outside the `certify`
 group and runs the package checks; the game is then playable, and

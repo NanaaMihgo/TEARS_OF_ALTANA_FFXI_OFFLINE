@@ -414,8 +414,16 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
         .map_err(|e| format!("could not run {program}: {e}"))
 }
 
-/// The source tree's current commit (`git rev-parse HEAD`).
+/// The source's current commit: a release folder's (its `RELEASE.json`),
+/// else the source tree's (`git rev-parse HEAD`).
 pub fn source_head(source: &Path) -> Option<String> {
+    if let Ok(text) = std::fs::read_to_string(source.join("RELEASE.json")) {
+        return serde_json::from_str::<serde_json::Value>(&text)
+            .ok()?
+            .get("commit")?
+            .as_str()
+            .map(String::from);
+    }
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(source).args(["rev-parse", "HEAD"]);
     cmd.stdin(Stdio::null()).stderr(Stdio::null());

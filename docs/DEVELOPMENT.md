@@ -51,8 +51,14 @@ CI (`.github/workflows/ci.yml`) runs the data-free checks on every push
 to `main` and on pull requests: one lint job (the leak check, the scripts'
 tests, format, Clippy) and four test jobs (`world-core`'s unit tests in
 three shards, and every other test). The Windows build is separate (above).
-Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches the
-Linux engine and launcher to a GitHub release (Linux only). The tag must be
+Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches a
+self-contained Linux archive to a GitHub release (Linux only):
+`scripts/stage-release.py --out NEW_DIR [--archive]` builds and lays it
+out, with the launcher, every bake tool and the engine prebuilt in
+`tools/` (which `build-game.py` then uses instead of cargo), the build
+scripts and recipe, every source file a build step reads, the documents,
+the licences and `RELEASE.json` (version and commit). It refuses
+uncommitted changes unless `--allow-dirty`. The tag must be
 `v` and the workspace version in `Cargo.toml` (for example `v0.140.0`),
 and `CHANGELOG.md` must have a `## 0.140.0` section: the release notes are
 that section (`scripts/release-notes.py TAG` prints them, and refuses a

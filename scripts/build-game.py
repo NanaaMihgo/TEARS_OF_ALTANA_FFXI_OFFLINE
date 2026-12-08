@@ -87,8 +87,12 @@ Options:
                     finished; with --hold-catalog, plan and finished also
                     name the held steps) and its fields; the text lines are
                     unchanged
+  --tools DIR       use the prebuilt tools in DIR (each bake tool by its
+                    name, the engine as viewer) instead of building them;
+                    a release archive's tools/ folder is used by default
 
-Requirements: Rust (stable), Python 3.10+, ffmpeg (music and voices), about
+Requirements: Python 3.10+, ffmpeg (music and voices), Rust (stable) unless
+the tools are prebuilt (a release archive), about
 45 GB free for DIR plus about 15 GB of temporary space (TMPDIR), and a GPU
 only for playing, not for building.
 
@@ -118,6 +122,9 @@ EXE = '.exe' if WINDOWS else ''   # the suffix of the engine's executables
 # package's text files and its own records), as it reads it.
 TEXT = {'encoding': 'utf-8', 'newline': '\n'}
 RECIPE = ROOT / 'scripts' / 'game-recipe'
+# A release archive's prebuilt tools (scripts/stage-release.py): every bake
+# tool by its name and the engine as `viewer`.
+PREBUILT = ROOT / 'tools'
 FORMAT = 'tears-of-altana-offline-build-v1'
 PROGRESS = False   # --progress-json
 
@@ -172,11 +179,18 @@ class Context:
         self.tmp = Path(os.environ.get('TMPDIR')
                         or (tempfile.gettempdir() if WINDOWS else '/tmp')).resolve()
         self.target = Path(os.environ.get('CARGO_TARGET_DIR') or ROOT / 'target').resolve()
+        # Prebuilt tools (a release archive's tools/ folder, or --tools): the
+        # bake tools and the engine are used as they are, without cargo.
+        tools = getattr(args, 'tools', None)
+        self.prebuilt = (Path(tools).resolve() if tools
+                         else PREBUILT if PREBUILT.is_dir() else None)
         self.lock = threading.Lock()
         self.strict = getattr(args, 'strict', False)
         self.install = None   # the install digest (check_install); None: not part of the records
 
     def tool(self, name):
+        if self.prebuilt:
+            return self.prebuilt / f'{name}{EXE}'
         if name == 'viewer':
             return self.target / 'release' / f'viewer{EXE}'
         return self.target / 'release' / 'examples' / f'{name}{EXE}'
@@ -420,6 +434,11 @@ def cargo_examples():
 
 
 def build_tools(ctx, tools):
+    if ctx.prebuilt:
+        missing = [t for t in tools if not ctx.tool(t).is_file()]
+        if missing:
+            raise SystemExit(f'the prebuilt tools in {ctx.prebuilt} lack: {", ".join(missing)}')
+        return
     cargo_examples()
     crates, targets = set(), []
     for tool in tools:
@@ -862,7 +881,7 @@ def preflight(ctx, steps):
     for inside, what in ((ROOT, 'the source tree'), (ctx.data, 'the install')):
         if inside and (ctx.out == inside or inside in ctx.out.parents):
             problems.append(f'--out must be outside {what} (the bake tools refuse to write there)')
-    for exe in ('cargo', 'ffmpeg'):
+    for exe in ('ffmpeg',) if ctx.prebuilt else ('cargo', 'ffmpeg'):
         if not shutil.which(exe):
             problems.append(f'{exe} is required and was not found on PATH')
     if ' ' in str(ctx.out):
@@ -986,13 +1005,13 @@ def _rows(path, header):
 
 def source_info():
     """The game version and source the builder runs from: a release
-    archive's RELEASE.json (written by stage-release.py from a clean tree),
+    archive's RELEASE.json (written by stage-release.py),
     else the workspace Cargo.toml and git (commit None and not clean when
     there is no git checkout)."""
     release = ROOT / 'RELEASE.json'
     if release.is_file():
         r = json.loads(release.read_text(encoding='utf-8'))
-        return r.get('version'), r.get('commit'), True
+        return r.get('version'), r.get('commit'), r.get('clean') is True
     cargo = ROOT / 'Cargo.toml'
     m = re.search(r'^version = "([^"]+)"', cargo.read_text(encoding='utf-8'), re.M) if cargo.is_file() else None
 
@@ -1191,6 +1210,8 @@ def main():
     phase.add_argument('--defer-certify', action='store_true')
     phase.add_argument('--certify', action='store_true')
     p.add_argument('--hold-catalog', action='store_true')
+    p.add_argument('--tools', help='a folder of prebuilt tools to use instead of building them '
+                   '(a release archive has one, tools/, which is used by default)')
     args = p.parse_args()
     global PROGRESS
     PROGRESS = args.progress_json

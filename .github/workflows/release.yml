@@ -27,22 +27,19 @@ jobs:
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build
-        run: cargo build --release -p viewer -p launcher
-      - name: Package
+      - name: Checks
         run: |
-          name="tears-of-altana-offline-$TAG-$TARGET"
-          mkdir -p "dist/$name/LICENSES"
-          cp target/release/viewer target/release/tears-of-altana-launcher "dist/$name/"
-          cp crates/launcher/linux/tears-of-altana-launcher.desktop "dist/$name/"
-          cp LICENSE NOTICE README.md "dist/$name/"
-          cp LICENSES/GPL-3.0.txt "dist/$name/LICENSES/"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
-          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+          python3 scripts/check-public-tree.py
+          python3 scripts/test-build-game.py
+          python3 scripts/test-dev-tools.py
+      # The self-contained release: the launcher, the engine and every bake
+      # tool prebuilt, the build scripts, the inputs they read, the docs.
+      - name: Build and package
+        run: python3 scripts/stage-release.py --out dist --archive
       - name: Release notes
         run: python3 scripts/release-notes.py "$TAG" > notes.md
       - name: Create the release
         run: |
           gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
-            dist/*.tar.gz dist/*.sha256
+            dist/*.tar.gz dist/*.tar.gz.sha256
 

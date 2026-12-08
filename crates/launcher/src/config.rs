@@ -54,6 +54,20 @@ pub struct Config {
 
 pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";
 
+/// The release folder the launcher runs from, when it is one: the folder of
+/// its executable holding `RELEASE.json` and `scripts/build-game.py`
+/// (scripts/stage-release.py lays it out).
+pub fn release_source() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    release_folder(exe.parent()?)
+}
+
+/// `dir` when it is a release folder (see [`release_source`]).
+pub fn release_folder(dir: &Path) -> Option<PathBuf> {
+    (dir.join("RELEASE.json").is_file() && dir.join("scripts/build-game.py").is_file())
+        .then(|| dir.to_path_buf())
+}
+
 impl Config {
     /// `Ok(None)` when the file does not exist yet (the first run).
     pub fn load(path: &Path) -> Result<Option<Self>, String> {
@@ -145,6 +159,28 @@ pub fn valid_build_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder with RELEASE.json and the builder is a release folder; a
+    /// folder without either is not, and the source head comes from
+    /// RELEASE.json.
+    #[test]
+    fn a_release_folder_is_its_own_source() {
+        let dir = crate::testdir::TestDir::new("release-folder");
+        assert_eq!(release_folder(dir.path()), None);
+        std::fs::create_dir_all(dir.path().join("scripts")).unwrap();
+        std::fs::write(dir.path().join("scripts/build-game.py"), "").unwrap();
+        assert_eq!(release_folder(dir.path()), None);
+        std::fs::write(
+            dir.path().join("RELEASE.json"),
+            r#"{"format": 1, "version": "0.140.0", "commit": "abc123", "clean": true}"#,
+        )
+        .unwrap();
+        assert_eq!(release_folder(dir.path()), Some(dir.path().to_path_buf()));
+        assert_eq!(
+            crate::tasks::source_head(dir.path()).as_deref(),
+            Some("abc123")
+        );
+    }
 
     #[test]
     fn round_trips_and_omits_unset_values() {

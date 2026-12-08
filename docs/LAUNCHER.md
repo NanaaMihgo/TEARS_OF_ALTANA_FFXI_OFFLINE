@@ -1,9 +1,14 @@
 # The launcher
 
 `tears-of-altana-launcher` is one window for playing Tears of Altana
-Offline on Linux and Windows. It starts and checks the game, builds or
-updates it from your FINAL FANTASY XI install, switches between builds,
-and backs up your saves.
+Offline on Linux (Windows is untested; see the end). It starts and checks
+the game, builds or updates it from your FINAL FANTASY XI install, switches
+between builds, and backs up your saves.
+
+From a release: unpack the archive and run `tears-of-altana-launcher` in
+its folder. The release holds the launcher, the engine and every build
+tool prebuilt, so it needs no Rust, only Python 3.10 or newer and ffmpeg.
+From the source tree:
 
 ```sh
 cargo build --release -p launcher
@@ -15,7 +20,9 @@ Settings.
 
 - **Builds folder.** Built games live here, one folder each.
 - **FINAL FANTASY XI folder.** The install the game is built from.
-- **Source tree.** This repository. It holds `scripts/build-game.py`.
+- **Source tree.** This repository, which holds `scripts/build-game.py`.
+  A launcher run from a release folder uses that folder (it holds
+  `RELEASE.json` and the scripts), so there is nothing to choose.
 - **Saves folder.** By default this is the engine's own folder (see below).
 
 You choose the FINAL FANTASY XI folder yourself, by typing it or with
@@ -55,8 +62,9 @@ table, `formats::client_profile`), and shows one line under it:
   launcher
   also says when the source tree has moved on since a build was made: it
   compares the commit in the build's `.build/build.json` with the
-  checkout's `HEAD`. The builder needs Rust, Python 3 and ffmpeg (see the
-  README).
+  checkout's `HEAD` (a release folder's `RELEASE.json` commit). The builder
+  needs Python 3 and ffmpeg, and Rust as well from a source tree (see the
+  README). Each build shows the game version it was built from.
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
   the build that Play and Check use. A build that holds only the start towns
   is not made current over a finished build of the whole world. When the

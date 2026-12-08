@@ -233,7 +233,12 @@ impl App {
         theme::install(&cc.egui_ctx);
         let logo = crate::logo::texture(&cc.egui_ctx);
         let first_run = config.is_none() || debug.first_run;
-        let config = config.unwrap_or_default();
+        let mut config = config.unwrap_or_default();
+        // A release folder builds from itself: its scripts sit beside the
+        // launcher (no source tree to choose).
+        if config.source_dir.is_none() {
+            config.source_dir = crate::config::release_source();
+        }
         let rest_wanted = config.complete_in_background();
         let mut app = Self {
             config_path,

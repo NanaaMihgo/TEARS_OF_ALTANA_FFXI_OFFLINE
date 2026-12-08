@@ -601,6 +601,40 @@ class Portable(unittest.TestCase):
         self.assertEqual(bg.STEPS['engine'].outputs, ['engine' + bg.EXE])
         self.assertTrue(ctx.tmp.is_absolute())
 
+    def test_prebuilt_tools_are_used_without_cargo(self):
+        tools = self.root / 'tools'
+        tools.mkdir()
+        ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg'),
+                                               tools=str(tools)))
+        self.assertEqual(ctx.tool('viewer'), tools / f'viewer{bg.EXE}')
+        self.assertEqual(ctx.tool('ui_art'), tools / f'ui_art{bg.EXE}')
+        # A missing prebuilt tool is named; cargo is never run.
+        saved = bg.cargo_examples
+        self.addCleanup(lambda: setattr(bg, 'cargo_examples', saved))
+        bg.cargo_examples = lambda: self.fail('cargo was asked for')
+        with self.assertRaisesRegex(SystemExit, 'lack: ui_art'):
+            bg.build_tools(ctx, ['ui_art', 'viewer'])
+        for t in ('ui_art', 'viewer'):
+            (tools / f'{t}{bg.EXE}').write_bytes(b'')
+        bg.build_tools(ctx, ['ui_art', 'viewer'])
+        # The preflight asks for ffmpeg only.
+        install = self.root / 'install'
+        install.mkdir()
+        ctx.data = install
+        saved_which = bg.shutil.which
+        self.addCleanup(lambda: setattr(bg.shutil, 'which', saved_which))
+        bg.shutil.which = lambda exe: None if exe == 'cargo' else '/bin/' + exe
+        with contextlib.redirect_stdout(io.StringIO()):
+            bg.preflight(ctx, {})
+
+    def test_a_release_folder_records_its_version_and_commit(self):
+        saved = bg.ROOT
+        self.addCleanup(lambda: setattr(bg, 'ROOT', saved))
+        bg.ROOT = self.root
+        (self.root / 'RELEASE.json').write_text(
+            '{"format": 1, "version": "9.9.0", "commit": "abc", "clean": true}', encoding='utf-8')
+        self.assertEqual(bg.source_info(), ('9.9.0', 'abc', True))
+
     def test_records_use_slashes_and_lf_line_ends(self):
         saved = dict(bg.STEPS)
         self.addCleanup(lambda: (bg.STEPS.clear(), bg.STEPS.update(saved)))
