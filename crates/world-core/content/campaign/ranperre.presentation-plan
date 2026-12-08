@@ -1,5 +1,0 @@
-# Reuse the owned Ding Bats rig. Actor/model association remains authored.
-0x010be001 creature:d94f144da7e8f3d9 1 0
-0x010be002 creature:d94f144da7e8f3d9 1 0
-# Temporary event marker; the grave landscape remains in the owned scene.
-0x010be1d9 authored-book 1 0

@@ -11949,6 +11949,11 @@ fn check_looks(
             names.join(", ")
         );
     }
+    let (bound, stand_ins) = report_stand_ins(&choices)?;
+    println!(
+        "{bound} actors bound to a Hume body: {stand_ins} drawn with the stand-in Hume body \
+         (STAND-IN lines above), the others with their own looks"
+    );
     if failures > 0 {
         return Err(format!("{failures} look builds failed"));
     }
@@ -11958,6 +11963,52 @@ fn check_looks(
         catalog.display()
     );
     Ok(())
+}
+
+/// The actors a presentation binds to a Hume body that have no look of
+/// their own: no event creature (by entity and name), no NPC model, no
+/// engine look with a body (a `Generic` one keeps the stand-in) and no
+/// player-race retail look. Field play draws them with
+/// the generic stand-in Hume. Prints `STAND-IN area id name kind` for each
+/// and returns how many actors are bound to a Hume body and how many of
+/// them are stand-ins.
+fn report_stand_ins(choices: &[viewer::catalog_choice::Choice]) -> Result<(usize, usize), String> {
+    use asset_cache::area_presentation::Kind;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bound = std::collections::BTreeSet::new();
+    for choice in choices {
+        let Some(paths) = choice.area_paths() else {
+            continue;
+        };
+        let area = asset_cache::area::read(std::path::Path::new(&paths.population))?;
+        let presentation =
+            asset_cache::area_presentation::read(std::path::Path::new(&paths.presentation), &area)?;
+        for actor in area.actors() {
+            let Some(b) = presentation.binding(actor.id) else {
+                continue;
+            };
+            if !matches!(
+                b.kind,
+                Kind::BundledHume | Kind::BundledHumeAlternate | Kind::BundledHumeHostile
+            ) {
+                continue;
+            }
+            bound.insert((choice.name.clone(), actor.id));
+            let own = npc_body::has_creature(actor.id, &actor.name)
+                || world_core::lsb_npcs::drawn_model(actor.id).is_some()
+                || world_core::npc_look::look(actor.id).is_some_and(|e| {
+                    !matches!(e.appearance, world_core::npc_look::Appearance::Generic(_))
+                })
+                || world_core::lsb_npcs::appearance(actor.id).is_some();
+            if !own && seen.insert((choice.name.clone(), actor.id)) {
+                println!(
+                    "STAND-IN {} {:#010x} {} {:?}",
+                    choice.name, actor.id, actor.name, b.kind
+                );
+            }
+        }
+    }
+    Ok((bound.len(), seen.len()))
 }
 
 /// Gate E2: NPCs take their authored looks unless `FFXI_NPC_LOOKS=0`.
