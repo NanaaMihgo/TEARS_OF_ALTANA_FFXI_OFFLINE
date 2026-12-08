@@ -839,6 +839,7 @@ impl Wardrobe {
             o.armory = None;
         }
         let mut character = AnimatedCharacter {
+            binding: base.binding.clone(),
             skeleton: base.skeleton.clone(),
             parts,
             clips: base.clips.clone(),

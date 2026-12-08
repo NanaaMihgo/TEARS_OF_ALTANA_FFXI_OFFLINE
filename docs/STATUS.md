@@ -277,8 +277,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   battle-message sources by file-table slot. A zone file a later client
   revised is baked under its area's committed key, so rules and saves still
   find the area. Two optional caches (the fishing motions and sounds) are
-  left out, not fatal, when they do not bake. The player bodies are still
-  checked against the reference client's exact files. An area plan's `current` actor on
+  left out, not fatal, when they do not bake. A player body whose files a
+  later client revised keeps its race's committed key and calibration (the
+  keys saves store), is validated as the install has it, and is reported. An area plan's `current` actor on
   an install whose name table is the plan's own revision is an ordinary
   actor. Two client versions have been built from: the reference install
   (the whole game) and a later Steam install (the starter areas, with every

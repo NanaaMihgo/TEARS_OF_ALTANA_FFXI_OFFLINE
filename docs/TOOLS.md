@@ -340,6 +340,11 @@ row is also printed:
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out
   still fails the area.
+- `body`: a player body (skeleton, motions, mesh) or one of its effect
+  models whose data differs from the reference client's is `resolved`: it is
+  baked as the install has it under its race's committed key and
+  calibration (the keys saves name), after the same validation (required
+  clips, finite poses and hands, every gesture sampled).
 - `battle message` / `status name`: a used battle-message template that
   does not expand on this client, or a status without a noun-and-predicate
   name row, is `degraded`; those lines keep the engine's own text. The

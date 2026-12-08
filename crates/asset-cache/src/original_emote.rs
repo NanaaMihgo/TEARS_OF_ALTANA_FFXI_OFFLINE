@@ -2335,13 +2335,14 @@ impl ParticleBake {
                     let m = system
                         .find(0x1f, reference, &effe)
                         .ok_or("Fire resident hi17 unavailable")?;
-                    if reference != *b"hi17"
-                        || !system.chunk_sha256_matches(
-                            m,
-                            "56a1c608f178042fd972b34eb52c989672b8f209074478fc5cdbbba20d8129b8",
-                        )
-                    {
+                    if reference != *b"hi17" {
                         return Err("Fire resident hi17 source identity mismatch".into());
+                    }
+                    if !system.chunk_sha256_matches(
+                        m,
+                        "56a1c608f178042fd972b34eb52c989672b8f209074478fc5cdbbba20d8129b8",
+                    ) {
+                        report_revised_model("hi17");
                     }
                     Some(self.visual(
                         system,
@@ -2359,13 +2360,17 @@ impl ParticleBake {
                         && (resident
                             || reference != *b"hk  "
                             || create.kind != 0x0b
-                            || create.flags != 0x4000
-                            || !scoped.chunk_sha256_matches(
-                                model,
-                                "6eec64526cf0f52bc56315fa8cfef53acd2da327ec610cd94d7120b2f09ebdda",
-                            ))
+                            || create.flags != 0x4000)
                     {
                         return Err("scene MMB is outside the exact owned hk contract".into());
+                    }
+                    if kind == 0x2e
+                        && !scoped.chunk_sha256_matches(
+                            model,
+                            "6eec64526cf0f52bc56315fa8cfef53acd2da327ec610cd94d7120b2f09ebdda",
+                        )
+                    {
+                        report_revised_model("hk");
                     }
                     let provider = if resident {
                         system.as_ref().unwrap()
@@ -3528,6 +3533,26 @@ impl Playback {
         .map_err(|e| e.to_string())?;
         character::pose_mesh(&self.character.parts, &pose).map_err(|e| e.to_string())
     }
+}
+
+/// One compat line per effect model whose bytes differ from the reference
+/// client's: it is decoded and validated as the install has it.
+fn report_revised_model(name: &str) {
+    static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if seen.iter().any(|n| n == name) {
+        return;
+    }
+    seen.push(name.to_string());
+    eprintln!(
+        "{}",
+        formats::client_profile::compat_line(
+            "effect model",
+            name,
+            formats::client_profile::CompatStatus::Resolved,
+            "differs from the reference client's; decoded as the install has it",
+        )
+    );
 }
 
 #[cfg(test)]
@@ -4982,6 +5007,7 @@ mod event_routine_tests {
         };
         let base = crate::character::sample_creature_locals(&skeleton, &[], 0., false).unwrap();
         let character = crate::character::AnimatedCharacter {
+            binding: Default::default(),
             skeleton,
             parts: Vec::new(),
             clips: Vec::new(),

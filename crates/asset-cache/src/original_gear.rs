@@ -652,6 +652,7 @@ fn assemble(
         }
     }
     let character = AnimatedCharacter {
+        binding: Default::default(),
         skeleton: rig.skeleton.clone(),
         parts,
         images,

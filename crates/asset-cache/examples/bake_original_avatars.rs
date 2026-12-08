@@ -155,13 +155,14 @@ fn kept_parity(
 }
 
 fn exact_parity_scope(
-    (expected, motion): (u64, u64),
+    (_key, motion): (u64, u64),
     source: &AnimatedCharacter,
     cached: &AnimatedCharacter,
     strike: bool,
 ) -> Result<usize> {
-    if source.identity()? != expected
-        || cached.identity()? != expected
+    // The cache carries the committed key (`avatar`); a client that revised
+    // the body gives other content under it, checked here against the source.
+    if source.identity()? != cached.identity()?
         || source.calibration_identity()? != motion
         || cached.calibration_identity()? != motion
         || source.surface()? != cached.surface()?

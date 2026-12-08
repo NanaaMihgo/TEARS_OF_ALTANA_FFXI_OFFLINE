@@ -205,6 +205,7 @@ pub fn load(root: &Path, body: BodyKey, base: &AnimatedCharacter) -> Result<Anim
     let strike: Vec<_> = swing.parts(0)?.into_iter().cloned().collect();
     let armory = original_armory::load(root, race, bones)?;
     AnimatedCharacter {
+        binding: std::sync::OnceLock::from(crate::character::BodyBinding::Presentation(body)),
         skeleton: base.skeleton.clone(),
         parts: base.parts.clone(),
         clips: base.clips.clone(),

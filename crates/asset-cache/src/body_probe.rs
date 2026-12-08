@@ -24,14 +24,16 @@ const REQUIRED: [[u8; 4]; 10] = [
     *b"ded1",
 ];
 
-/// Canonical root and ordinary-file/aggregate bounds are additionally enforced
-/// by load_rig. These extent checks do not replace independent source SHA256.
+/// Canonical root and ordinary-file/aggregate bounds are enforced by
+/// load_rig. The files' sizes are the reference client's in [`FILES`]; a
+/// client that revised them is read as it has them (the bake tool reports
+/// the difference) and validated by [`audit_candidate`].
 pub fn load_candidate(root: &Path) -> Result<AnimatedCharacter, Box<dyn std::error::Error>> {
     let canonical = root.canonicalize()?;
-    for (relative, expected) in FILES {
+    for (relative, _) in FILES {
         let path = canonical.join(relative).canonicalize()?;
         let metadata = std::fs::metadata(&path)?;
-        if !path.starts_with(&canonical) || !metadata.is_file() || metadata.len() != expected {
+        if !path.starts_with(&canonical) || !metadata.is_file() || metadata.len() == 0 {
             return Err(format!("candidate extent/path mismatch: {relative}").into());
         }
     }
@@ -170,11 +172,14 @@ fn seam_candidates(mesh: &MeshData, ranges: &[std::ops::Range<usize>]) -> Vec<Se
 }
 
 pub fn audit_candidate(character: &AnimatedCharacter) -> Result<Report, String> {
+    // The reference client's body has 97 bones, 137 clips and 5 images; a
+    // client that revised it may have others (the required clips, the
+    // parts and every clip's bones are checked below).
     if character.skeleton.tag != *b"huf_"
-        || character.skeleton.bones.len() != 97
+        || character.skeleton.bones.is_empty()
         || character.parts.len() != 6
-        || character.clips.len() != 137
-        || character.images.len() != 5
+        || character.clips.is_empty()
+        || character.images.is_empty()
         || character.alternate_surface.is_some()
     {
         return Err("unknown proof candidate layout".into());

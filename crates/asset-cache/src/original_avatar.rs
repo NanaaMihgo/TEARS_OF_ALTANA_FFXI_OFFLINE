@@ -116,6 +116,7 @@ pub fn with_proof_models(
     models.extend_from_slice(extra);
     let armory = original_armory::load_models(root, race, bones, &models)?;
     AnimatedCharacter {
+        binding: character.binding.clone(),
         skeleton: character.skeleton.clone(),
         parts: character.parts.clone(),
         clips: character.clips.clone(),

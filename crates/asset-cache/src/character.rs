@@ -1571,6 +1571,41 @@ pub struct AnimatedCharacter {
     /// Present only for original-clip bodies; `None` keeps every authored
     /// calibration path, cache and identity exactly as before.
     pub(crate) original: Option<Box<OriginalClips>>,
+    /// The appearance (or presentation) this body is drawn as, once known
+    /// ([`AnimatedCharacter::bind`]). Not cached and not part of any
+    /// identity: it only chooses the committed calibration when the body's
+    /// own data is not the one that calibration was proved against (a
+    /// client that revised the body file).
+    pub(crate) binding: std::sync::OnceLock<BodyBinding>,
+}
+
+/// What a body is drawn as: a player appearance, or the original-clip
+/// presentation of a calibrated body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BodyBinding {
+    Appearance(appearance::Appearance),
+    Presentation(appearance::BodyKey),
+}
+
+/// One compat line per body whose data differs from the reference client's.
+fn report_rebound(binding: BodyBinding, what: &str) {
+    static SEEN: std::sync::Mutex<Vec<(BodyBinding, String)>> = std::sync::Mutex::new(Vec::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if seen.iter().any(|(b, w)| *b == binding && w == what) {
+        return;
+    }
+    seen.push((binding, what.to_string()));
+    eprintln!(
+        "{}",
+        formats::client_profile::compat_line(
+            "body",
+            &format!("{binding:?}"),
+            formats::client_profile::CompatStatus::Resolved,
+            &format!(
+                "{what} differs from the reference client's; its committed calibration is used"
+            ),
+        )
+    );
 }
 
 /// Original-clip presentation data for a body without an authored gesture
@@ -1766,10 +1801,36 @@ pub(crate) fn bone_frame_fingerprint(skeleton: &Skeleton) -> u64 {
     world_core::area::fingerprint(&bytes)
 }
 
-fn authored_joints(skeleton: &Skeleton) -> Result<&'static CalibrationDefinition, CharacterError> {
-    let joints = appearance::calibration_for_bone_frame(bone_frame_fingerprint(skeleton)).ok_or(
-        CharacterError::Invalid("unknown authored bone-frame fingerprint"),
-    )?;
+fn authored_joints(
+    skeleton: &Skeleton,
+    binding: Option<BodyBinding>,
+) -> Result<&'static CalibrationDefinition, CharacterError> {
+    // The skeleton the calibration was proved against, or else (a client
+    // that revised the body) the committed calibration of the appearance the
+    // body is bound to, if it fits this skeleton (checked below).
+    let joints = match appearance::calibration_for_bone_frame(bone_frame_fingerprint(skeleton)) {
+        Some(joints) => joints,
+        None => {
+            let Some(BodyBinding::Appearance(a)) = binding else {
+                return Err(CharacterError::Invalid(
+                    "unknown authored bone-frame fingerprint",
+                ));
+            };
+            let joints = appearance::calibration(a).ok_or(CharacterError::Invalid(
+                "unknown authored bone-frame fingerprint",
+            ))?;
+            if [joints.wrist, joints.torso, joints.shoulder, joints.elbow]
+                .iter()
+                .any(|i| *i >= skeleton.bones.len())
+            {
+                return Err(CharacterError::Invalid(
+                    "authored joints outside the skeleton",
+                ));
+            }
+            report_rebound(BodyBinding::Appearance(a), "skeleton");
+            joints
+        }
+    };
     let chains = joints.chains;
     if chains.iter().any(|(index, parent)| {
         skeleton
@@ -1800,7 +1861,16 @@ impl AnimatedCharacter {
         if let Some(original) = &self.original {
             return Ok(self.original_definition(original)?.identity());
         }
-        Ok(authored_joints(&self.skeleton)?.identity())
+        Ok(authored_joints(&self.skeleton, self.binding())?.identity())
+    }
+
+    /// Bind the body to what it is drawn as (the first binding stays).
+    pub fn bind(&self, binding: BodyBinding) {
+        let _ = self.binding.set(binding);
+    }
+    /// What the body is bound to, if known.
+    pub fn binding(&self) -> Option<BodyBinding> {
+        self.binding.get().copied()
     }
 
     /// The closed definition matching every original-clip value exactly.
@@ -1827,7 +1897,28 @@ impl AnimatedCharacter {
                     && d.strike_animation == original.strike_animation
                     && d.clips == clips
             })
-            .ok_or(CharacterError::Invalid("unknown original-clip definition"))
+            .map_or_else(
+                // A client that revised the body or its motions: the
+                // committed definition of what the body is bound to (its
+                // clips were validated above; they play as the install
+                // has them).
+                || {
+                    let binding = self
+                        .binding()
+                        .ok_or(CharacterError::Invalid("unknown original-clip definition"))?;
+                    let definition = match binding {
+                        BodyBinding::Appearance(a) => appearance::original_motion(a),
+                        BodyBinding::Presentation(b) => appearance::original_presentation(b),
+                    }
+                    .ok_or(CharacterError::Invalid("unknown original-clip definition"))?;
+                    if usize::from(original.weapon_bone) >= self.skeleton.bones.len() {
+                        return Err(CharacterError::Invalid("weapon bone outside the skeleton"));
+                    }
+                    report_rebound(binding, "skeleton or motions");
+                    Ok(definition)
+                },
+                Ok,
+            )
     }
 
     /// Digest of the canonical original gesture clips, for closed definitions.
@@ -2067,6 +2158,7 @@ impl AnimatedCharacter {
             parts.extend(meshes);
         }
         let character = Self {
+            binding: Default::default(),
             skeleton: skeletons.remove(0),
             parts,
             clips,
@@ -2130,7 +2222,7 @@ impl AnimatedCharacter {
         if let Some(original) = &self.original {
             return self.original_hand(original, local, gesture);
         }
-        let joints = authored_joints(&self.skeleton)?;
+        let joints = authored_joints(&self.skeleton, self.binding())?;
         let pose = self.pose_from_local(local, gesture)?;
         let bind = bind_pose(&self.skeleton)?;
         let orientation = glam::Mat3::from_mat4(bind[joints.wrist]);
@@ -2735,7 +2827,7 @@ impl AnimatedCharacter {
             // Same frozen authored transforms, selected by exact rig evidence.
             // Native body/gesture/prop evidence is separate from retail motion
             // claims. Shared definition bits bind these actual authored values.
-            let joints = authored_joints(&self.skeleton)?;
+            let joints = authored_joints(&self.skeleton, self.binding())?;
             let ease = |t: f32| {
                 let t = t.clamp(0., 1.);
                 t * t * (3. - 2. * t)
@@ -3378,9 +3470,9 @@ mod tests {
         skeleton.bones[0].translation[0] = 0.;
         skeleton.bones[0].flags = 1;
         assert_ne!(bone_frame_fingerprint(&skeleton), original);
-        assert!(authored_joints(&skeleton).is_err());
+        assert!(authored_joints(&skeleton, None).is_err());
         skeleton.bones[0].rotation[0] = f32::NAN;
-        assert!(authored_joints(&skeleton).is_err());
+        assert!(authored_joints(&skeleton, None).is_err());
     }
 
     // Frozen predecessor oracle: explicit old indices and multiplication order,
@@ -3508,7 +3600,7 @@ mod tests {
             appearance::calibration_identity(appearance::Appearance::HumeFemale)
         );
         assert_eq!(c.calibration_identity().unwrap(), 0x9f735a55a4aa90d3);
-        let joints = authored_joints(&c.skeleton).unwrap();
+        let joints = authored_joints(&c.skeleton, None).unwrap();
         assert_eq!(
             (joints.wrist, joints.shoulder, joints.elbow, joints.torso),
             (47, 44, 46, 26)
@@ -3631,7 +3723,7 @@ mod tests {
         };
         assert_eq!(c.identity().unwrap(), assembly);
         assert_eq!(c.calibration_identity().unwrap(), calibration);
-        let joints = authored_joints(&c.skeleton).unwrap();
+        let joints = authored_joints(&c.skeleton, None).unwrap();
         assert_eq!(
             (joints.wrist, joints.torso, joints.shoulder, joints.elbow),
             (wrist, torso, shoulder, elbow)
@@ -4319,6 +4411,7 @@ mod face_tests {
             scale: [constant(1.), constant(1.), constant(1.)],
         };
         AnimatedCharacter {
+            binding: Default::default(),
             skeleton: Skeleton {
                 tag: *b"test",
                 record_offset: 0,

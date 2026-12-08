@@ -92,9 +92,10 @@ fn parity(
     source: &AnimatedCharacter,
     cached: &AnimatedCharacter,
 ) -> Result<usize> {
-    let expected = assembly_for(appearance).ok_or("Optional body required")?;
-    if source.identity()? != expected
-        || cached.identity()? != expected
+    // The cache carries the committed key (`avatar`); a client that revised
+    // the body gives other content under it, checked here against the source.
+    assembly_for(appearance).ok_or("Optional body required")?;
+    if source.identity()? != cached.identity()?
         || source.calibration_identity()? != calibration_identity(appearance)
         || cached.calibration_identity()? != calibration_identity(appearance)
         || source.surface()? != cached.surface()?
@@ -183,9 +184,7 @@ fn run(owned: &Path, existing: &Path, output: &Path, root: Option<&Path>) -> Res
     let hf_registry = avatar::Registry::read(existing)?;
     let hf_bytes = hf_registry.cache_bytes(Appearance::HumeFemale)?.to_vec();
     let hf = hf_registry.character(Appearance::HumeFemale)?;
-    if hf.identity()? != assembly_for(Appearance::HumeFemale).unwrap()
-        || hf.calibration_identity()? != calibration_identity(Appearance::HumeFemale)
-    {
+    if hf.calibration_identity()? != calibration_identity(Appearance::HumeFemale) {
         return Err("Existing HF proof does not match its closed body".into());
     }
     let mut caches = vec![hf_bytes];

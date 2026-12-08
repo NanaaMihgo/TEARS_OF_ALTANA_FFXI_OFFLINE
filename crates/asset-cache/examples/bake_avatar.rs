@@ -4,6 +4,7 @@
 //! The new output directory must lie below `$PWD/target`, or, with
 //! `--output-root`, below that existing directory, which must be outside the
 //! repository and the owned installation.
+use asset_cache::character::BodyBinding;
 use asset_cache::{
     avatar, body_probe,
     character::{Gesture, Locomotion},
@@ -167,7 +168,12 @@ fn sha256(bytes: &[u8]) -> Result<String> {
         &asset_cache::external_decode::sha256(bytes),
     ))
 }
-fn prove_source(root: &Path, index: usize) -> Result<()> {
+/// Read one body source as the install has it: bounded, unchanged while read,
+/// inside the owned root. A size or hash other than the reference client's
+/// is a compat line, not an error (a client that revised the body); the
+/// decoders and the source/cache checks below validate what was read.
+/// Returns the bytes' length and hex SHA-256.
+fn prove_source(root: &Path, index: usize) -> Result<(u64, String)> {
     let (relative, expected) = body_probe::FILES[index];
     let path = no_symlinks(&root.join(relative))?;
     if !path.starts_with(root) {
@@ -175,31 +181,44 @@ fn prove_source(root: &Path, index: usize) -> Result<()> {
     }
     let file = fs::File::open(&path)?;
     let metadata = file.metadata()?;
-    if !metadata.is_file() || metadata.len() != expected || expected > 8 * 1024 * 1024 {
-        return Err(format!("Source extent mismatch: {relative}").into());
+    let len = metadata.len();
+    if !metadata.is_file() || len == 0 || len > 8 * 1024 * 1024 {
+        return Err(format!("Source extent out of bounds: {relative}").into());
     }
     verify_handle(&file, &path, &metadata)?;
-    let mut bytes = Vec::with_capacity(expected as usize + 1);
-    (&file).take(expected + 1).read_to_end(&mut bytes)?;
+    let mut bytes = Vec::with_capacity(len as usize + 1);
+    (&file).take(len + 1).read_to_end(&mut bytes)?;
     verify_handle(&file, &path, &metadata)?;
     let after = file.metadata()?;
     if after.len() != metadata.len() || after.modified()? != metadata.modified()? {
         return Err(format!("Source changed during read: {relative}").into());
     }
-    if bytes.len() as u64 != expected || sha256(&bytes)? != HASHES[index] {
-        return Err(format!("Source extent/SHA256 mismatch: {relative}").into());
+    if bytes.len() as u64 != len {
+        return Err(format!("Source changed during read: {relative}").into());
     }
-    Ok(())
+    let hash = sha256(&bytes)?;
+    if len != expected || hash != HASHES[index] {
+        println!(
+            "{}",
+            formats::client_profile::compat_line(
+                "source file",
+                relative,
+                formats::client_profile::CompatStatus::Resolved,
+                "differs from the reference client's; read as the install has it",
+            )
+        );
+    }
+    Ok((len, hash))
 }
-fn preflight(root: &Path) -> Result<PathBuf> {
+fn preflight(root: &Path) -> Result<(PathBuf, Vec<(u64, String)>)> {
     let root = no_symlinks(root)?;
     if !root.is_dir() {
         return Err("Owned root must be a directory".into());
     }
-    for i in 0..body_probe::FILES.len() {
-        prove_source(&root, i)?;
-    }
-    Ok(root)
+    let observed = (0..body_probe::FILES.len())
+        .map(|i| prove_source(&root, i))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((root, observed))
 }
 const USAGE: &str = "bake_avatar [--output-root <root>] <owned-root> <exclusive-output-directory>";
 fn workspace_root() -> Result<PathBuf> {
@@ -251,16 +270,16 @@ fn output_path(output: &Path, owned: &Path, target: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 fn run(root: &Path, output: &Path, output_root: Option<&Path>) -> Result<()> {
-    let root = preflight(root)?;
+    let (root, observed) = preflight(root)?;
     let output = output_path(output, &root, &allowed_root(output_root, &root)?)?;
     if output.exists() || fs::symlink_metadata(&output).is_ok() {
         return Err("Avatar output already exists".into());
     }
     let source = body_probe::load_candidate(&root)?;
     let report = body_probe::audit_candidate(&source)?;
-    if report.identity != HUME_FEMALE_ASSEMBLY {
-        return Err("Closed avatar assembly changed".into());
-    }
+    // Another client's body is kept under the committed key (`avatar`).
+    let _ = report.identity;
+    source.bind(BodyBinding::Appearance(Appearance::HumeFemale));
     let bytes = avatar::encode(&source)?;
     let cached = avatar::decode(&bytes)?;
     if cached.identity()? != source.identity()?
@@ -301,11 +320,13 @@ fn run(root: &Path, output: &Path, output_root: Option<&Path>) -> Result<()> {
     }
     // The loader reads original files separately: re-audit the closed input
     // hashes after decoding before publishing any artifact.
-    preflight(&root)?;
+    if preflight(&root)?.1 != observed {
+        return Err("Source changed during the bake".into());
+    }
     let calibration = calibration_identity(Appearance::HumeFemale);
     let registry = format!("FFXI_AVATARS_V1\nhume-female\thume-female.avatar\t{HUME_FEMALE_ASSEMBLY:016x}\t{calibration:016x}\n");
     let mut notes = format!("Optional Hume female/default avatar artifact v1\nassembly={HUME_FEMALE_ASSEMBLY:016x}\ncalibration={calibration:016x}\nrequired_features=000003ff\nsource_vs_cache_exact_mesh_surface_hand_samples={samples}\nsource_clips=137; canonical_cache_clips=10\nNo terrain/package/profile writes. Stats/collider remain Hume. Authored gestures/mainhand props; no retail gear models, left shield, twohand IK, H2H pair or ranged/casting poses proved by this cache. Native creation/Continue/actor-isolation checks remain separate.\n");
-    for ((path, len), hash) in body_probe::FILES.into_iter().zip(HASHES) {
+    for ((path, _), (len, hash)) in body_probe::FILES.into_iter().zip(&observed) {
         notes.push_str(&format!("source {path} bytes={len} sha256={hash}\n"));
     }
     let manifest = [
@@ -324,7 +345,7 @@ fn run(root: &Path, output: &Path, output_root: Option<&Path>) -> Result<()> {
     writer.write("manifest.sha256", manifest.as_bytes())?;
     avatar::check_metadata(&output.join("avatars.registry"))?;
     let loaded = avatar::Registry::read(&output.join("avatars.registry"))?;
-    if loaded.character(Appearance::HumeFemale)?.identity()? != HUME_FEMALE_ASSEMBLY {
+    if loaded.character(Appearance::HumeFemale)?.identity()? != source.identity()? {
         return Err("Published avatar registry mismatch".into());
     }
     println!("PASS exclusive avatar {} bytes={} assembly={HUME_FEMALE_ASSEMBLY:016x} calibration={calibration:016x}; {samples} exact source/cache mesh/surface/hand samples; registry={:016x}", output.display(), bytes.len(), loaded.identity());
@@ -387,25 +408,29 @@ mod tests {
         }
     }
     #[test]
-    fn avatar_baker_rejects_extent_and_hash_mismatch_without_outputs() {
+    fn avatar_baker_bounds_sources_and_observes_another_clients() {
         let temp = Temp::new();
         let path = temp.0.join(body_probe::FILES[0].0);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, [0; 4]).unwrap();
+        fs::write(&path, []).unwrap();
         assert!(prove_source(&temp.0, 0)
             .unwrap_err()
             .to_string()
             .contains("extent"));
+        // Another client's file (another size and hash) is read as it is;
+        // the decoders and source/cache checks judge it.
+        fs::write(&path, [7; 4]).unwrap();
+        assert_eq!(
+            prove_source(&temp.0, 0).unwrap(),
+            (4, sha256(&[7; 4]).unwrap())
+        );
         fs::OpenOptions::new()
             .write(true)
             .open(&path)
             .unwrap()
-            .set_len(body_probe::FILES[0].1)
+            .set_len(9 * 1024 * 1024)
             .unwrap();
-        assert!(prove_source(&temp.0, 0)
-            .unwrap_err()
-            .to_string()
-            .contains("SHA256"));
+        assert!(prove_source(&temp.0, 0).is_err());
         assert!(!temp.0.join("avatars.registry").exists());
     }
     #[test]

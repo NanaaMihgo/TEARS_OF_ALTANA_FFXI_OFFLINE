@@ -2576,6 +2576,7 @@ fn read_actor_with_clip_bound(
     }
     let images = read_images(r)?;
     Ok(AnimatedCharacter {
+        binding: Default::default(),
         skeleton,
         parts,
         clips,
@@ -5321,6 +5322,7 @@ mod tests {
             })
             .collect();
         let character = AnimatedCharacter {
+            binding: Default::default(),
             alternate_surface: None,
             original: None,
             skeleton: Skeleton {

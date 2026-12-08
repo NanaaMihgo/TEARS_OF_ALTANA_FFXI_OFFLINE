@@ -123,6 +123,7 @@ impl Automaton {
             head,
             frame,
             character: AnimatedCharacter {
+                binding: Default::default(),
                 skeleton: skeletons.remove(0),
                 parts,
                 clips,
@@ -516,6 +517,7 @@ mod tests {
             head,
             frame,
             character: AnimatedCharacter {
+                binding: Default::default(),
                 skeleton,
                 parts: vec![part; if frame == Frame::Sharpshot { 4 } else { 3 }],
                 clips,
