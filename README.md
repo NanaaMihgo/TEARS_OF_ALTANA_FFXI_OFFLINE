@@ -50,7 +50,75 @@ The whole game is built from this source and your install by one command,
 and interface cache from your data and writes a folder with a launcher. The
 individual tools it runs are described in [docs/TOOLS.md](docs/TOOLS.md).
 
-## Build and run
+## Download and play
+
+1. Download `tears-of-altana-offline-v<version>-x86_64-linux.tar.gz` from
+   the [Releases](https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/releases)
+   page and unpack it anywhere. The `.sha256` file beside it lets you check
+   the download (`sha256sum -c`).
+2. Run `tears-of-altana-launcher` in the unpacked folder.
+3. On the first start, choose a builds folder (a path without spaces, on a
+   disk with room; see Requirements) and your FINAL FANTASY XI folder. The
+   launcher tells you whether that install is supported.
+4. Press Build. The first build makes the three nations' start towns and
+   the areas around them; Play is enabled as soon as they are done, and the
+   rest of the world is built in the background while you play.
+
+The release holds the launcher, the engine and every build tool prebuilt:
+no Rust and no source checkout are needed. What changed in each version:
+[CHANGELOG.md](CHANGELOG.md).
+
+### Requirements
+
+- **Linux, x86_64**, with a Vulkan driver (or OpenGL ES 3), X11 or
+  Wayland, and ALSA for sound. Windows is not supported by this release.
+- **Your own FINAL FANTASY XI install** at or above the minimum client
+  (above). It is only read, never changed.
+- **Python 3.10 or newer** and **ffmpeg** on `PATH`, for the game builder.
+- **Disk:** about 45 GB for a whole built game, plus room for temporary
+  files while it builds (the launcher refuses to start with less than it
+  needs and says how much). The first, starter build needs about 15 GB.
+- **Memory:** the largest single bake takes up to about 8 GB, and the
+  builder runs two steps at a time by default. It has been run on a 32 GB
+  machine; with less memory, lower "Steps at once" in the launcher's Settings
+  to 1.
+- **Time:** about 35 minutes for the whole build on a 16-thread desktop;
+  the start towns are playable after about 13 minutes.
+
+### Troubleshooting
+
+- **"No usable GPU" when the game starts.** The engine needs a Vulkan
+  driver, or OpenGL ES 3 as a fallback. Install your graphics card's Vulkan
+  driver (`vulkaninfo` should list it). The launcher shows the engine's
+  message on its Play page.
+- **The builds folder is refused.** Its path must not contain a space
+  (scene certification cannot run from one), and its disk must have the
+  room the launcher names. Choose another folder in Settings.
+- **"ffmpeg is required and was not found on PATH".** Install ffmpeg with your distribution's
+  package manager; music and voices are converted with it.
+- **"Too old" for your install.** Update the client through PlayOnline (or
+  Steam) and choose the folder again.
+- **Logs.** The launcher keeps the game's last output (`last-game.log`),
+  build and check logs in `~/.local/state/tears-of-altana-offline/`
+  (`$XDG_STATE_HOME` if set). Each build also writes `.build/` logs in its
+  own folder.
+- **Saves** are in `~/.local/share/ffxi-new-engine/saves`; the launcher
+  backs them up before a different build first plays them (Saves page).
+- **Reporting a bug.** Open an issue on GitHub with the version (shown on
+  the title screen and in the launcher), what you did, and the log. Do not
+  attach files from the game's data.
+
+### Saves and client updates
+
+Saves are kept across new releases and rebuilds. A save records the areas
+its character stands in; when a FINAL FANTASY XI update changes an area,
+the launcher builds the new game beside the old one, checks a copy of every
+save against it, and switches only when they all load. If one does not,
+you keep playing on the build you have, and the launcher says so. This is
+an early release: back up the saves folder before you try a new version.
+
+## Build from source
+
 
 You need a stable Rust toolchain (`rust-toolchain.toml`; Rust 1.95 or newer)
 and, on Linux, the usual Vulkan or GL driver and X11/Wayland libraries
