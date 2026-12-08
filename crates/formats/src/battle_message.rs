@@ -21,8 +21,11 @@
 //! own text for it.
 use crate::{FormatError, FormatResult};
 
-/// Entries in the owned English table.
+/// Entries in the reference client's English table: the fewest a table may
+/// have (a later client may append more).
 pub const ENTRIES: usize = 1024;
+/// The most entries a table may have.
+pub const MAX_ENTRIES: usize = 8192;
 /// The encoded-body flag in the header word.
 pub const ENCODED: u32 = 0x1000_0000;
 const MAX_BYTES: usize = 1024 * 1024;
@@ -31,7 +34,8 @@ fn bad(why: &'static str) -> FormatError {
     FormatError::InvalidMessage(why)
 }
 
-/// Decode the table into its entries' raw (decoded) bytes.
+/// Decode the table into its entries' raw (decoded) bytes: at least
+/// [`ENTRIES`] of them.
 pub fn decode(bytes: &[u8]) -> FormatResult<Vec<Vec<u8>>> {
     decode_entries(bytes, Some(ENTRIES))
 }
@@ -62,7 +66,8 @@ fn decode_entries(bytes: &[u8], count: Option<usize>) -> FormatResult<Vec<Vec<u8
     let entries_count = first / 4;
     if first % 4 != 0
         || first == 0
-        || count.is_some_and(|c| entries_count != c)
+        || count.is_some_and(|least| entries_count < least)
+        || entries_count > MAX_ENTRIES
         || first > body.len()
     {
         return Err(bad("battle messages: entry count"));

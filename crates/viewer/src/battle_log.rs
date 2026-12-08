@@ -1249,8 +1249,12 @@ mod tests {
             return;
         };
         use world_core::crafting::{Change, Craft};
-        let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
-        let t = asset_cache::ui_combat::convert_messages(&std::fs::read(source).unwrap()).unwrap();
+        let source = asset_cache::ui_combat::read_slot(
+            std::path::Path::new(&root),
+            asset_cache::ui_combat::MESSAGES_SLOT,
+        )
+        .unwrap();
+        let t = asset_cache::ui_combat::convert_messages(&source).unwrap();
         let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
         let names = Names {
             player: "Aldric",
@@ -1295,8 +1299,12 @@ mod tests {
         let Some(root) = owned_tests::reference() else {
             return;
         };
-        let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
-        let t = asset_cache::ui_combat::convert_messages(&std::fs::read(source).unwrap()).unwrap();
+        let source = asset_cache::ui_combat::read_slot(
+            std::path::Path::new(&root),
+            asset_cache::ui_combat::MESSAGES_SLOT,
+        )
+        .unwrap();
+        let t = asset_cache::ui_combat::convert_messages(&source).unwrap();
         let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
         let names = Names {
             player: "Aldric",
@@ -1327,8 +1335,12 @@ mod tests {
         let Some(root) = owned_tests::reference() else {
             return;
         };
-        let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
-        let t = asset_cache::ui_combat::convert_messages(&std::fs::read(source).unwrap()).unwrap();
+        let source = asset_cache::ui_combat::read_slot(
+            std::path::Path::new(&root),
+            asset_cache::ui_combat::MESSAGES_SLOT,
+        )
+        .unwrap();
+        let t = asset_cache::ui_combat::convert_messages(&source).unwrap();
         let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
         let names = Names {
             player: "Aldric",
@@ -1357,8 +1369,12 @@ mod tests {
             return;
         };
         use world_core::melee_skills::Skill;
-        let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
-        let t = asset_cache::ui_combat::convert_messages(&std::fs::read(source).unwrap()).unwrap();
+        let source = asset_cache::ui_combat::read_slot(
+            std::path::Path::new(&root),
+            asset_cache::ui_combat::MESSAGES_SLOT,
+        )
+        .unwrap();
+        let t = asset_cache::ui_combat::convert_messages(&source).unwrap();
         let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
         let names = Names {
             player: "Ayame",
@@ -1474,8 +1490,12 @@ mod tests {
         };
         use world_core::battle::{AddedKind, MonsterSpellEvent as Ev, SpellTarget};
         use world_core::spellbook::Spell;
-        let source = std::path::Path::new(&root).join(asset_cache::ui_combat::MESSAGES_SOURCE);
-        let t = asset_cache::ui_combat::convert_messages(&std::fs::read(source).unwrap()).unwrap();
+        let source = asset_cache::ui_combat::read_slot(
+            std::path::Path::new(&root),
+            asset_cache::ui_combat::MESSAGES_SLOT,
+        )
+        .unwrap();
+        let t = asset_cache::ui_combat::convert_messages(&source).unwrap();
         let foe = |_: Opponent| ("Yagudo Scribe".to_string(), true);
         let names = Names {
             player: "Roland",

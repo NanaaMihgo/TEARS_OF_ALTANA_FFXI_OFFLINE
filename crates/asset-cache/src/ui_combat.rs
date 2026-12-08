@@ -33,8 +33,10 @@ use formats::battle_message;
 use std::{fs::File, io::Read, path::Path};
 use world_core::area::fingerprint;
 
-pub const MESSAGES_SOURCE: &str = "ROM/27/72.DAT";
-pub const COLOURS_SOURCE: &str = "ROM/119/51.DAT";
+/// The file-table slots of the sources ([`read_slot`]): the same on every
+/// client so far, while the folders they resolve to may move.
+pub const MESSAGES_SLOT: usize = 7027;
+pub const COLOURS_SLOT: usize = 39542;
 /// Message ids the engine's chat log uses; each must expand with the
 /// handled codes.
 pub const USED_MESSAGES: [u16; 46] = [
@@ -48,8 +50,8 @@ pub const USED_MESSAGES: [u16; 46] = [
 /// <status> effect wears off.`), LandSandBoat's SKILL_ENFEEB_IS,
 /// SKILL_GAIN_EFFECT and EFFECT_WEARS_OFF ids.
 pub const STATUS_MESSAGES: [u16; 4] = [186, 206, 242, 277];
-/// re768: the owned status name table (slot 55725).
-pub const STATUS_SOURCE: &str = "ROM/180/102.DAT";
+/// re768: the owned status name table.
+pub const STATUS_SLOT: usize = 55725;
 const MAX_STATUS_NAME: usize = 64;
 const MAX_STATUSES: usize = 64;
 pub const NAME_COLOURS: usize = 25;
@@ -135,16 +137,26 @@ pub struct StatusName {
 }
 
 /// re919: the owned skill-name table (128 entries, skill id = entry).
-pub const SKILL_SOURCE: &str = "ROM/27/66.DAT";
+pub const SKILL_SLOT: usize = 7021;
 /// re919: the owned English system message table (`d_msg`, one string
 /// per row; rows 9-16 are the synthesis lines).
-pub const SYSTEM_SOURCE: &str = "ROM/165/72.DAT";
+pub const SYSTEM_SLOT: usize = 55648;
 /// re919: the craft skill ids (48 fishing .. 56 cooking).
 pub const CRAFT_SKILLS: std::ops::RangeInclusive<usize> = 48..=56;
-/// re919: the synthesis rows of [`SYSTEM_SOURCE`].
+/// re919: the synthesis rows of [`SYSTEM_SLOT`].
 pub const SYNTHESIS_ROWS: std::ops::RangeInclusive<usize> = 9..=16;
 /// re919: the client message table (the zone-dialog envelope).
-pub const RESULT_SOURCE: &str = "ROM/27/76.DAT";
+pub const RESULT_SLOT: usize = 7031;
+
+/// The install's file at `slot` (through its file tables).
+pub fn read_slot(root: &Path, slot: usize) -> Result<Vec<u8>, String> {
+    let tables = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
+    let file = tables
+        .resolve(slot)
+        .ok_or_else(|| format!("the install does not resolve slot {slot}"))?;
+    let path = formats::ftable::FileTables::path_for(root, &file);
+    std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
+}
 /// re919: its synthesized (160; 161-163 are the same text for the high
 /// quality grades), lost (164) and obtained (169) rows.
 pub const RESULT_ROWS: [usize; 3] = [160, 164, 169];
@@ -341,34 +353,47 @@ pub fn status_ids_v2() -> Vec<u16> {
 
 impl BattleMessages {
     pub fn validate(&self) -> Result<(), String> {
-        if self.entries.len() != battle_message::ENTRIES
+        // A used template this client words otherwise is not an error: its
+        // lines keep the engine's text (`unsupported`, reported at bake).
+        if !(battle_message::ENTRIES..=battle_message::MAX_ENTRIES).contains(&self.entries.len())
             || self.entries.iter().any(|e| e.len() > MAX_ENTRY)
-            || USED_MESSAGES
-                .iter()
-                .chain(STATUS_MESSAGES.iter())
-                .any(|id| !battle_message::supported(&self.entries[*id as usize]))
         {
-            return Err("Invalid battle messages: count, entry bound or used template.".into());
+            return Err("Invalid battle messages: count or entry bound.".into());
         }
-        let ids: Vec<u16> = self.statuses.iter().map(|s| s.id).collect();
+        // The names of some or all of [`status_ids`], in id order (a
+        // client without a name row leaves that status out).
+        let known = status_ids();
         if !self.statuses.is_empty()
-            && (ids != status_ids() && ids != status_ids_v2()
+            && (self.statuses.windows(2).any(|p| p[0].id >= p[1].id)
+                || self.statuses.iter().any(|s| !known.contains(&s.id))
                 || self.statuses.iter().any(|s| {
                     [&s.noun, &s.predicate]
                         .iter()
                         .any(|t| t.is_empty() || t.len() > MAX_STATUS_NAME || !t.is_ascii())
                 }))
         {
-            return Err("Invalid battle messages: status names are not the selected set.".into());
+            return Err(
+                "Invalid battle messages: status names are not of the selected set.".into(),
+            );
         }
         if self
             .crafting
             .as_ref()
-            .is_some_and(|c| !c.validate() || self.statuses.len() != status_ids().len())
+            .is_some_and(|c| !c.validate() || self.statuses.is_empty())
         {
             return Err("Invalid battle messages: crafting text.".into());
         }
         Ok(())
+    }
+    /// The used message ids whose templates do not expand on this client
+    /// (their lines keep the engine's own text).
+    pub fn unsupported(&self) -> Vec<u16> {
+        USED_MESSAGES
+            .iter()
+            .chain(STATUS_MESSAGES.iter())
+            .copied()
+            .filter(|id| !self.entry(*id).is_some_and(battle_message::supported))
+            .collect()
     }
     pub fn entry(&self, id: u16) -> Option<&[u8]> {
         self.entries.get(id as usize).map(Vec::as_slice)
@@ -448,7 +473,7 @@ impl BattleMessages {
             Ok(v)
         };
         let count = u32::from_le_bytes(take(4)?.try_into().unwrap()) as usize;
-        if count != battle_message::ENTRIES {
+        if !(battle_message::ENTRIES..=battle_message::MAX_ENTRIES).contains(&count) {
             return Err(bad());
         }
         let mut entries = Vec::with_capacity(count);
@@ -504,9 +529,7 @@ impl BattleMessages {
         if at != p.len() {
             return Err(bad());
         }
-        if names.is_some_and(|ids| statuses.iter().map(|s| s.id).collect::<Vec<_>>() != ids) {
-            return Err(bad());
-        }
+        // Some or all of the version's statuses, in id order: `validate`.
         let messages = Self {
             entries,
             statuses,
@@ -528,7 +551,9 @@ pub fn convert_messages(source: &[u8]) -> Result<BattleMessages, String> {
     Ok(messages)
 }
 /// re768: [`convert_messages`] with the owned status names of
-/// [`status_ids`] from [`STATUS_SOURCE`] (re778: version 3).
+/// [`status_ids`] from [`STATUS_SLOT`] (re778: version 3). A status whose
+/// row is not a noun and a predicate on this client is left out, with a
+/// `compat` row; its lines keep the engine's text.
 pub fn convert_messages_with_statuses(
     source: &[u8],
     status_names: &[u8],
@@ -537,11 +562,25 @@ pub fn convert_messages_with_statuses(
     let table = formats::message::MessageTable::decode(status_names)
         .map_err(|e| format!("status names: {e}"))?;
     for id in status_ids() {
-        let [noun, predicate] = table
-            .strings(id as usize)
-            .ok_or_else(|| format!("status name {id}: not a two-string row"))?[..]
+        let Some([noun, predicate]) =
+            table
+                .strings(id as usize)
+                .as_deref()
+                .and_then(|row| match row {
+                    [noun, predicate] => Some([*noun, *predicate]),
+                    _ => None,
+                })
         else {
-            return Err(format!("status name {id}: not a two-string row"));
+            eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "status name",
+                    &id.to_string(),
+                    formats::client_profile::CompatStatus::Degraded,
+                    "not a noun and a predicate on this client; its lines keep the engine's text",
+                )
+            );
+            continue;
         };
         messages.statuses.push(StatusName {
             id,
@@ -924,13 +963,9 @@ mod tests {
             return;
         };
         let root = std::path::PathBuf::from(root);
-        let read = |p: &str| std::fs::read(root.join(p)).unwrap();
-        let c = convert_craft_text(
-            &read(SKILL_SOURCE),
-            &read(SYSTEM_SOURCE),
-            &read(RESULT_SOURCE),
-        )
-        .unwrap();
+        let read = |slot: usize| read_slot(root.as_ref(), slot).unwrap();
+        let c =
+            convert_craft_text(&read(SKILL_SLOT), &read(SYSTEM_SLOT), &read(RESULT_SLOT)).unwrap();
         assert_eq!(
             c.result(160, 3, "Arrowwood Lumber").as_deref(),
             Some("You synthesized 3 Arrowwood Lumber.")
@@ -1008,8 +1043,20 @@ mod tests {
         assert_eq!(back2, v2);
         assert_eq!(back2.status(7), None);
         assert_eq!(BattleMessages::decode(&v1).unwrap().status(2), None);
+        // A client without a status's name row leaves that status out.
+        let mut fewer = m.clone();
+        let last = fewer.statuses.pop().unwrap().id;
+        let back = BattleMessages::decode(&fewer.encode().unwrap()).unwrap();
+        assert_eq!(
+            (back.status(last), back.status(2)),
+            (None, Some(("s2", "is s2")))
+        );
+        // Out of order or not of the set is refused.
         let mut bad = m.clone();
-        bad.statuses.pop();
+        bad.statuses.swap(0, 1);
+        assert!(bad.encode().is_err());
+        let mut bad = m.clone();
+        bad.statuses[0].id = 9999;
         assert!(bad.encode().is_err());
         let mut bad = m;
         bad.statuses[0].noun.clear();
@@ -1025,9 +1072,8 @@ mod tests {
             return;
         };
         let root = std::path::PathBuf::from(root);
-        let read = |p: &str| std::fs::read(root.join(p)).unwrap();
-        let m =
-            convert_messages_with_statuses(&read(MESSAGES_SOURCE), &read(STATUS_SOURCE)).unwrap();
+        let read = |slot: usize| read_slot(root.as_ref(), slot).unwrap();
+        let m = convert_messages_with_statuses(&read(MESSAGES_SLOT), &read(STATUS_SLOT)).unwrap();
         assert_eq!(m.status(2), Some(("sleep", "asleep")));
         assert_eq!(m.status(10), Some(("stun", "stunned")));
         assert_eq!(m.status(93), Some(("Defense Boost", "defense-boosted")));
@@ -1071,9 +1117,21 @@ mod tests {
             bad[at] ^= 1;
             assert!(BattleMessages::decode(&bad).is_err(), "byte {at}");
         }
+        // A used template another client words otherwise is kept and
+        // listed; its lines keep the engine's text.
+        assert!(m.unsupported().is_empty());
         let mut unsupported = m.clone();
         unsupported.entries[6] = b"\x01\x05\x00".to_vec();
-        assert!(unsupported.encode().is_err());
+        assert_eq!(unsupported.unsupported(), [6]);
+        let round = BattleMessages::decode(&unsupported.encode().unwrap()).unwrap();
+        assert_eq!(round, unsupported);
+        // A later client's appended entries are kept; fewer is refused.
+        let mut longer = m.clone();
+        longer.entries.push(b"later".to_vec());
+        assert_eq!(
+            BattleMessages::decode(&longer.encode().unwrap()).unwrap(),
+            longer
+        );
         let mut short = m;
         short.entries.pop();
         assert!(short.encode().is_err());
@@ -1167,9 +1225,9 @@ mod tests {
             return;
         };
         let root = Path::new(&root);
-        let m = convert_messages(&std::fs::read(root.join(MESSAGES_SOURCE)).unwrap()).unwrap();
+        let m = convert_messages(&read_slot(root, MESSAGES_SLOT).unwrap()).unwrap();
         assert_eq!(BattleMessages::decode(&m.encode().unwrap()).unwrap(), m);
-        let c = convert_colours(&std::fs::read(root.join(COLOURS_SOURCE)).unwrap()).unwrap();
+        let c = convert_colours(&read_slot(root, COLOURS_SLOT).unwrap()).unwrap();
         assert_eq!(c.names[4], [0x60, 0x7f, 0x60, 0x7f]);
         assert_eq!(c.names[6], [0x7f, 0x40, 0x40, 0x7f]);
         assert_eq!(c.hp[3], [0x7f, 0x40, 0x40, 0x7f]);

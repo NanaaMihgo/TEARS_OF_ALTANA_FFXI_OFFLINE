@@ -67,19 +67,32 @@ fn main() -> Result<(), String> {
             if !root.join("FTABLE.DAT").is_file() {
                 return Err("The owned root must be the FINAL FANTASY XI install.".into());
             }
-            let read = |p: &str| std::fs::read(root.join(p)).map_err(|e| format!("{p}: {e}"));
+            let read = |slot: usize| ui_combat::read_slot(&root, slot);
             // re768: version 2, with the owned status names.
             let mut messages = ui_combat::convert_messages_with_statuses(
-                &read(ui_combat::MESSAGES_SOURCE)?,
-                &read(ui_combat::STATUS_SOURCE)?,
+                &read(ui_combat::MESSAGES_SLOT)?,
+                &read(ui_combat::STATUS_SLOT)?,
             )?;
+            // A used template this client words otherwise keeps the
+            // engine's text.
+            for id in messages.unsupported() {
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "battle message",
+                        &id.to_string(),
+                        formats::client_profile::CompatStatus::Degraded,
+                        "its template does not expand on this client; the engine's text is shown",
+                    )
+                );
+            }
             // re919: version 4, with the owned crafting text.
             messages.crafting = Some(ui_combat::convert_craft_text(
-                &read(ui_combat::SKILL_SOURCE)?,
-                &read(ui_combat::SYSTEM_SOURCE)?,
-                &read(ui_combat::RESULT_SOURCE)?,
+                &read(ui_combat::SKILL_SLOT)?,
+                &read(ui_combat::SYSTEM_SLOT)?,
+                &read(ui_combat::RESULT_SLOT)?,
             )?);
-            let colours = ui_combat::convert_colours(&read(ui_combat::COLOURS_SOURCE)?)?;
+            let colours = ui_combat::convert_colours(&read(ui_combat::COLOURS_SLOT)?)?;
             let (m, c) = (Path::new(&a[2]), Path::new(&a[3]));
             private(m, &root)?;
             private(c, &root)?;
