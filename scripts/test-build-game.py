@@ -124,6 +124,49 @@ class Runner(unittest.TestCase):
         self.assertEqual(bg._compat_lines('compat\ta\tb\tfine\td\ncompat\ta\tb\toff\td\nother'),
                          ['a\tb\toff\td'])
 
+    def test_a_soft_step_that_fails_is_left_out_and_the_build_goes_on(self):
+        attempts = []
+
+        def flaky(ctx, stage):
+            attempts.append(1)
+            if len(attempts) > 1:
+                raise bg.StepFailed('fishing body routines\nmore detail')
+            (stage / 'ui').mkdir(parents=True, exist_ok=True)
+            (stage / 'ui/fishing.sfx').write_text('s')
+        bg.step('fx:ui/fishing.sfx', 'fx', ['ui/fishing.sfx'], flaky, soft='fx ui/fishing.sfx')
+        bg.step('after', 'fx', ['after.txt'], self.writer({'after.txt': 'a'}),
+                deps=['fx:ui/fishing.sfx'])
+        bg.step('hard', 'fx', ['hard.txt'], lambda ctx, stage: (_ for _ in ()).throw(
+            bg.StepFailed('broken')))
+        self.assertEqual(list(self.run_all(['fx:ui/fishing.sfx', 'after', 'hard'])), ['hard'])
+        self.assertTrue((self.ctx.out / 'ui/fishing.sfx').is_file())
+        # The tool fails on the next run (another install): the file an
+        # earlier run wrote goes, an off row says why, dependents still run.
+        record = self.ctx.state / f'{bg.slug("fx:ui/fishing.sfx")}.json'
+        earlier = json.loads(record.read_text(encoding='utf-8'))
+        record.write_text(json.dumps({**earlier, 'key': 'another install'}), encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            failed = bg.run_all(self.ctx, {n: bg.STEPS[n] for n in ('fx:ui/fishing.sfx', 'after')},
+                                2, [])
+        self.assertEqual(failed, {})
+        self.assertFalse((self.ctx.out / 'ui/fishing.sfx').exists())
+        self.assertIn('off    fx:ui/fishing.sfx: fx ui/fishing.sfx', printed.getvalue())
+        done = json.loads(record.read_text(encoding='utf-8'))
+        self.assertEqual((done['files'], done['left_out']), ({}, 'fishing body routines'))
+        compat = (self.ctx.state / 'compat' / f'{bg.slug("fx:ui/fishing.sfx")}.tsv')
+        self.assertEqual(compat.read_text(encoding='utf-8'),
+                         'fx ui/fishing.sfx\tfx:ui/fishing.sfx\toff\tleft out: fishing body routines\n')
+        # Left out under its key: up to date until the key changes.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bg.run_step(self.ctx, bg.STEPS['fx:ui/fishing.sfx']), 'up to date')
+        self.assertEqual(len(attempts), 2)
+
+    def test_a_question_mark_row_in_a_bakes_table_is_soft(self):
+        self.assertTrue(any(s.soft for s in self.saved.values()))
+        for s in self.saved.values():
+            if s.soft:
+                self.assertTrue(s.soft.startswith(s.group + ' '), s.name)
+
     def test_records_keep_the_install_and_a_patched_install_bakes_again(self):
         bg.step('b', 'world', ['b.bin'], self.writer({'b.bin': 'x'}))
         self.ctx.install = 'reference'

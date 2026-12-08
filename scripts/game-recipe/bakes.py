@@ -3,7 +3,9 @@
 #
 # A .bakes row is: output <TAB> env <TAB> tool <TAB> arguments
 #   output   the file's path in the package; a leading ~ marks an
-#            intermediate that later rows read but the package does not ship
+#            intermediate that later rows read but the package does not ship,
+#            a leading ? a feature the game runs without: if the tool fails
+#            the file is left out with an `off` compat row (Step soft=)
 #   env      FFXI_DATA_DIR when the tool reads the install from that
 #            variable, - when it takes the install as an argument or not at all
 #   tool     a cargo example (or `viewer`)
@@ -24,6 +26,8 @@ def weather_areas():
 
 
 def bake_step(group, output, env_mode, tool, arguments, producers):
+    soft = output.startswith('?')
+    output = output.lstrip('?')
     intermediate = output.startswith('~')
     path = output.lstrip('~')
     name = f'{group}:{path}'
@@ -62,7 +66,8 @@ def bake_step(group, output, env_mode, tool, arguments, producers):
 
     step(name, group, shipped, run, deps=deps, inputs=inputs + [f'scripts/game-recipe/{group}.bakes'],
          tools=[tool], memory_gb=8 if 'actions' in path else 2,
-         intermediates=[path] if intermediate else [])
+         intermediates=[path] if intermediate else [],
+         soft=f'{group} {path}' if soft else None)
     return name
 
 
@@ -74,4 +79,4 @@ for table in sorted(RECIPE.glob('*.bakes')):
         if len(fields) != 4:
             raise SystemExit(f'{table.name}: expected 4 tab-separated columns: {line!r}')
         output, env_mode, tool, arguments = fields
-        producers[output.lstrip('~')] = bake_step(group, output, env_mode, tool, arguments, producers)
+        producers[output.lstrip('?').lstrip('~')] = bake_step(group, output, env_mode, tool, arguments, producers)

@@ -17,8 +17,9 @@
 //! into DIR/.build/compat.tsv), and an `install-digest\t<hex>` line
 //! (`formats::client_profile::install_digest`, the digest the builder's
 //! step records keep and the launcher compares). A zone file whose fingerprint differs from
-//! the engine's is `degraded`: whether its areas still bake is decided when
-//! they bake (`Definition::validate_scene`, `landscapes::validate`). A
+//! the engine's is `resolved`: its bundle bakes under the area's own key
+//! (`landscapes::zone_key`) and its geometry is checked as it bakes
+//! (`Definition::validate_scene`). A
 //! summary line ends the output; the exit status is 0.
 use formats::client_profile::{compat_line, install_digest, ClientProfile, CompatStatus};
 use std::path::Path;
@@ -68,9 +69,9 @@ fn main() {
                 compat_line(
                     "zone",
                     &key,
-                    CompatStatus::Degraded,
+                    CompatStatus::Resolved,
                     &format!(
-                        "{}: identity {:016x}, the engine's {:016x}; its areas bake only if their own checks pass",
+                        "{}: identity {:016x}, the engine's {:016x}; baked under the area's key, its geometry checked as baked",
                         landscape.source,
                         fingerprint(&bytes) ^ reflection,
                         landscape.scene

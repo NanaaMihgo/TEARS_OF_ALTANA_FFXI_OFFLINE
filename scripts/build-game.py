@@ -148,6 +148,10 @@ class Step:
     the staging folder and returns nothing; it raises on failure.
     `optional` lists outputs the step may leave out (a feature this install
     cannot give, with a compat row saying so); the rest must be written.
+    `soft` names the feature a step gives when the game can run without it:
+    if the step fails (a client whose data the tool does not recognise), its
+    outputs are left out, an `off` compat row says why, and the build goes
+    on. A fixed tool or another install runs it again (its key changes).
     `pending` (steps of a DEFERRED group only) is called with a Context when
     the game is playable and the step is not done yet; it writes the stand-in
     the game runs with meanwhile. `after` names steps it waits for when they
@@ -155,7 +159,7 @@ class Step:
     """
 
     def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
-                 intermediates=(), params=None, optional=(), pending=None, after=()):
+                 intermediates=(), params=None, optional=(), pending=None, after=(), soft=None):
         self.name, self.group = name, group
         self.params = params            # recipe text that defines the step (part of its key)
         self.outputs = list(outputs)
@@ -168,6 +172,7 @@ class Step:
         self.memory_gb = memory_gb
         self.pending = pending
         self.after = list(after)        # steps it runs after when they are selected (order only, not its key)
+        self.soft = soft                # the feature's name when the game runs without it
 
 
 class Context:
@@ -529,6 +534,10 @@ def run_step(ctx, s):
     started = time.monotonic()
     try:
         s.run(ctx, stage)
+    except Exception as e:
+        if not s.soft:
+            raise
+        return leave_out(ctx, s, key, stage, e, started)
     finally:
         collect_compat(ctx, s)
     written = []
@@ -567,6 +576,31 @@ def run_step(ctx, s):
     partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
     os.replace(partial, record)
     return f'{time.monotonic() - started:.0f} s'
+
+
+def leave_out(ctx, s, key, stage, error, started):
+    """A soft step that failed: its feature is left out of the build (an
+    `off` compat row), the files an earlier run of it wrote are removed, and
+    it is recorded as done under its key with no files."""
+    reason = (str(error).strip().splitlines() or ['failed'])[0][:200]
+    compat_row(ctx, s, s.soft, s.name, 'off', f'left out: {reason}')
+    shutil.rmtree(stage, ignore_errors=True)
+    record = ctx.state / f'{slug(s.name)}.json'
+    if record.exists():
+        try:
+            earlier = json.loads(record.read_text(encoding='utf-8')).get('files', {})
+        except ValueError:
+            earlier = {}
+        for rel in earlier:
+            (ctx.out / rel).unlink(missing_ok=True)
+    done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': {},
+            'left_out': reason}
+    if ctx.install:
+        done['install'] = ctx.install
+    partial = record.with_name(record.name + '.new')
+    partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
+    os.replace(partial, record)
+    return f'left out: {reason}'
 
 
 # --------------------------------------------------------------------------

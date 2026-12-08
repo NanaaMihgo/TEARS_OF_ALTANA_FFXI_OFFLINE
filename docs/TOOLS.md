@@ -303,10 +303,11 @@ status `ok`, `resolved`, `degraded` or `off`), and each `degraded` or `off`
 row is also printed:
 
 - `install`: one row per file-table pair and one for the area-name table.
-- `zone`: each known zone file; `degraded` when its fingerprint differs from
-  the engine's. Its areas then bake only if their own checks pass (an area
-  whose scene differs is refused when it bakes, which still fails that
-  area's step).
+- `zone`: each known zone file; `resolved` when its fingerprint differs from
+  the engine's (a later client revised it). Its bundle is baked under the
+  area's own key (`landscapes::zone_key`), so the rules and saves that name
+  the area still find it, and the area's geometry is checked as it bakes
+  (spawn, collision).
 - `rig` (keyed by the rig's key, `<source>@<export>`, see below),
   `event-rig` (keyed by its `event-creatures.tsv` key) and `model` (an NPC
   or Trust shelf model, keyed by its table name): a rig that converts
@@ -339,6 +340,18 @@ row is also printed:
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out
   still fails the area.
+- `battle message` / `status name`: a used battle-message template that
+  does not expand on this client, or a status without a noun-and-predicate
+  name row, is `degraded`; those lines keep the engine's own text. The
+  table must have at least the reference client's 1,024 entries.
+- A soft step (a `*.bakes` row whose output starts with `?`, today the two
+  fishing caches) that fails leaves its file out with an `off` row naming
+  the step and its error, and the build goes on; the game then runs without
+  that feature (idle, silent fishing). It is recorded as done under its
+  key, so it runs again when the tool or the install changes. Only a file
+  the engine reads as optional may be marked soft: the launch still names
+  the file, and most readers and `--check-event-inputs` treat a named file
+  that is missing as an error.
 
 The areas world-core's rules bind to a name-table revision (the Zilart,
 Promathia and Aht Urhgan zones, Norg, the regional areas;

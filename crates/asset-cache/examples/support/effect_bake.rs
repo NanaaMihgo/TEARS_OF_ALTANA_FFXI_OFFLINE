@@ -14,6 +14,14 @@ pub fn identity(bytes: &[u8]) -> u64 {
     hash(bytes) ^ hash(b"FFXI engine world: upward Y reflection v1")
 }
 
+/// The key a zone bundle baked from the file at `path` carries: a verified
+/// landscape's committed key on every client, else [`identity`]
+/// (`world_core::landscapes::zone_key`).
+#[allow(dead_code)]
+pub fn zone_key(path: &std::path::Path, bytes: &[u8]) -> u64 {
+    world_core::landscapes::zone_key(path, bytes).0
+}
+
 pub fn vertex_parameters(word: u32, divisor: f32) -> ([f32; 3], f32) {
     let bytes = word.to_le_bytes();
     (

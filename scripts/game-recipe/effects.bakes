@@ -38,6 +38,6 @@ ui/effect.models	-	effect_models	bake {install} {out}
 ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
 ui/cast.motions	-	cast_motions	bake {install} {out}
 ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
-ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
-ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
+?ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
+?ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
 ui/world.weather	-	weather	bake {install} {out} {zone-weather-areas}

@@ -151,7 +151,7 @@ fn main() -> Result<(), String> {
     if !source.starts_with(&root) {
         return Err("water source must be inside owned root".into());
     }
-    let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&source).map_err(|e| e.to_string())?;
     let offsets = args[2]
         .split(',')
         .map(|v| {
@@ -178,7 +178,7 @@ fn main() -> Result<(), String> {
         _ => return Err("select alpha or additive".into()),
     };
     let mut bundle = asset_cache::bundle::ExplorationBundle::read(Path::new(&args[0]))?;
-    if bundle.zone != effect_bake::identity(&bytes) {
+    if bundle.zone != effect_bake::zone_key(&source, &bytes) {
         return Err("water source does not match cached world identity".into());
     }
     if !bundle.water.is_empty() {

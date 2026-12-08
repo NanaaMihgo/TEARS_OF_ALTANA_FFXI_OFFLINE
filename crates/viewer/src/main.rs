@@ -12915,17 +12915,22 @@ fn main() {
     if matches!(&target, Target::Bake(_) | Target::BakeZone { .. }) {
         let result = (|| -> Result<(), String> {
             let root = data_root.as_deref().ok_or("--bake needs FFXI_DATA_DIR")?;
-            let (source, path) = match &target {
-                Target::Bake(output) => (root.join("ROM/0/126.DAT"), output),
+            let (source, path, relative) = match &target {
+                Target::Bake(output) => (
+                    root.join("ROM/0/126.DAT"),
+                    output,
+                    std::path::PathBuf::from("ROM/0/126.DAT"),
+                ),
                 Target::BakeZone { zone, output, .. } => {
                     let source = std::path::Path::new(zone)
                         .canonicalize()
                         .map_err(|e| e.to_string())?;
                     let root = root.canonicalize().map_err(|e| e.to_string())?;
-                    if !source.starts_with(root) {
+                    let Ok(relative) = source.strip_prefix(&root).map(std::path::Path::to_path_buf)
+                    else {
                         return Err("Zone bake source must be inside FFXI_DATA_DIR.".into());
-                    }
-                    (source, output)
+                    };
+                    (source, output, relative)
                 }
                 _ => unreachable!(),
             };
@@ -12950,8 +12955,22 @@ fn main() {
                 );
                 visual = (mesh, surface);
             }
+            // A verified landscape keeps its committed key on a client that
+            // revised its file (`landscapes::zone_key`).
+            let (zone, revised) = world_core::landscapes::zone_key(&relative, &bytes);
+            if revised {
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "zone file",
+                        &relative.to_string_lossy(),
+                        formats::client_profile::CompatStatus::Resolved,
+                        "differs from the verified landscape; baked under its area's key",
+                    )
+                );
+            }
             let bundle = asset_cache::bundle::ExplorationBundle {
-                zone: save::zone_identity(&bytes),
+                zone,
                 terrain: asset_cache::zone::terrain_mesh(&bytes).map_err(|e| e.to_string())?,
                 visual: Some(visual),
                 sky: None,

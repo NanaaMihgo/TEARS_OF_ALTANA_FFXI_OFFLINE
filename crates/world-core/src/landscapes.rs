@@ -1928,9 +1928,67 @@ pub fn validate(area: &Definition) -> Result<(), String> {
     Ok(())
 }
 
+/// The upward-Y content key of a zone file: what an unlisted file's areas
+/// and bundles are keyed by.
+pub fn content_key(bytes: &[u8]) -> u64 {
+    crate::area::fingerprint(bytes)
+        ^ crate::area::fingerprint(b"FFXI engine world: upward Y reflection v1")
+}
+
+/// The verified landscape whose source the install path `path` names (an
+/// install-relative path or one under the install's root).
+pub fn verified_at(path: &std::path::Path) -> Option<&'static Landscape> {
+    let path = path.to_string_lossy().replace('\\', "/");
+    VERIFIED.iter().find(|d| {
+        path == d.source
+            || path
+                .strip_suffix(d.source)
+                .is_some_and(|head| head.ends_with('/'))
+    })
+}
+
+/// The scene key a zone file is baked under, and whether the file differs
+/// from the one its key was verified against. A verified landscape keeps
+/// its key on every client: the rules, the area files and the saves name
+/// it, and a later client may revise the file (its geometry is then
+/// checked as baked, `Definition::validate_scene`). Any other file is
+/// keyed by its contents.
+pub fn zone_key(path: &std::path::Path, bytes: &[u8]) -> (u64, bool) {
+    let content = content_key(bytes);
+    match verified_at(path) {
+        Some(d) => (d.scene, d.scene != content),
+        None => (content, false),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_verified_landscape_keeps_its_key_when_its_file_changes() {
+        let d = &VERIFIED[0];
+        let changed = b"a later client's revision of the zone file";
+        assert_eq!(
+            zone_key(std::path::Path::new(d.source), changed),
+            (d.scene, true)
+        );
+        let under_root = format!("/path/to/FINAL FANTASY XI/{}", d.source);
+        assert_eq!(
+            zone_key(std::path::Path::new(&under_root), changed).0,
+            d.scene
+        );
+        let windows = under_root.replace('/', "\\");
+        assert_eq!(zone_key(std::path::Path::new(&windows), changed).0, d.scene);
+        // Only a whole path component matches.
+        let longer = format!("X{}", d.source);
+        assert_eq!(
+            verified_at(std::path::Path::new(&longer)).map(|d| d.area),
+            None
+        );
+        // An unlisted file is keyed by its contents.
+        let room = std::path::Path::new("ROM/999/1.DAT");
+        assert_eq!(zone_key(room, changed), (content_key(changed), false));
+    }
     #[test]
     fn owned_verified_landscape_sources_match_baked_coordinate_identities() {
         let Some(root) = owned_tests::reference() else {
