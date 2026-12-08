@@ -20,6 +20,7 @@ def load(name, file):
 
 cache = load('cache', 'build-cache.py')
 dev = load('dev', 'dev-check.py')
+release_notes = load('release_notes', 'release-notes.py')
 
 
 class Tools(unittest.TestCase):
@@ -282,6 +283,28 @@ class PublicTree(unittest.TestCase):
             found = tree.check(root)
             self.assertEqual([w for w, _ in found], ['quoted.rs:1'])
             self.assertIn('quoted message text', found[0][1])
+
+
+class ReleaseNotes(unittest.TestCase):
+    def tree(self, version, changelog):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        root = Path(d.name)
+        (root / 'Cargo.toml').write_text(f'[workspace.package]\nversion = "{version}"\n', encoding='utf-8')
+        (root / 'CHANGELOG.md').write_text(changelog, encoding='utf-8')
+        return root
+
+    def test_notes_are_the_versions_section_and_the_tag_must_match(self):
+        root = self.tree('1.2.0', '# Changelog\n\n## 1.2.0\n\nNew.\n\n## 1.1.0\n\nOld.\n')
+        self.assertEqual(release_notes.notes('v1.2.0', root), 'New.\n')
+        with self.assertRaises(SystemExit):
+            release_notes.notes('v1.1.0', root)
+        with self.assertRaises(SystemExit):
+            release_notes.notes('v1.2.0', self.tree('1.2.0', '## 1.1.0\n\nOld.\n'))
+
+    def test_the_repository_changelog_covers_its_version(self):
+        version = release_notes.workspace_version()
+        self.assertTrue(release_notes.notes(f'v{version}').strip())
 
 
 if __name__ == '__main__':

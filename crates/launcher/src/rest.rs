@@ -335,6 +335,7 @@ mod tests {
                 script: "play.sh".into(),
                 checks: vec![],
             },
+            version: None,
             source_commit: None,
             source_clean: None,
             finished,

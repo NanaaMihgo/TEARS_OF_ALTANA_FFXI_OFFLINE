@@ -2553,6 +2553,9 @@ impl App {
                                         }
                                     });
                                     let mut facts = Vec::new();
+                                    if let Some(v) = &build.version {
+                                        facts.push(format!("version {v}"));
+                                    }
                                     if let Some(c) = &build.source_commit {
                                         facts.push(format!("source {}", short(c)));
                                     }

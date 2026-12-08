@@ -52,7 +52,13 @@ to `main` and on pull requests: one lint job (the leak check, the scripts'
 tests, format, Clippy) and four test jobs (`world-core`'s unit tests in
 three shards, and every other test). The Windows build is separate (above).
 Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches the
-Linux engine and launcher to a GitHub release.
+Linux engine and launcher to a GitHub release (Linux only). The tag must be
+`v` and the workspace version in `Cargo.toml` (for example `v0.140.0`),
+and `CHANGELOG.md` must have a `## 0.140.0` section: the release notes are
+that section (`scripts/release-notes.py TAG` prints them, and refuses a
+tag that does not match). Versions follow the game builds (0.140.0 is
+build 140). The version shows in `viewer --version`, the window title, the
+title screen's corner, the launcher, and `.build/build.json` (`version`).
 
 Before you commit, run the leak check too. It refuses local paths, private
 files, keys, e-mail addresses, unexpected binary files and install text

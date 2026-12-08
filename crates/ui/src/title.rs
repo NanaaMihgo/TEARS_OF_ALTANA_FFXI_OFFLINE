@@ -798,6 +798,18 @@ impl TitleHud {
     }
     /// Message, hint and opacity shared by every screen.
     fn finish(&mut self, model: &TitleModel, w: f32, h: f32, s: f32) -> Option<&Canvas> {
+        // The game's version in the title menu's top-right corner (authored).
+        if matches!(model.screen, Screen::Title { .. }) {
+            let version = concat!("Tears of Altana Offline ", env!("CARGO_PKG_VERSION"));
+            let width = self.measure(version, 12. * s);
+            self.text(
+                version,
+                (w - width - 10. * s).max(8. * s),
+                16. * s,
+                12. * s,
+                DETAIL,
+            );
+        }
         if let Some(message) = model.message.as_ref().filter(|_| !self.message_drawn) {
             let width = self.measure(message, 15. * s);
             self.text(

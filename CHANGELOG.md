@@ -1,0 +1,50 @@
+# Changelog
+
+Each release's section is also its release notes. Versions follow the
+game builds: 0.140.0 is the 140th build, and 0.x means the game is early
+and still changing.
+
+## 0.140.0
+
+The first public release.
+
+**What it is.** An offline, single-player reimplementation of the FINAL
+FANTASY XI client and its game world. It contains no game data: the
+launcher builds the game from a FINAL FANTASY XI installation you own,
+on your own computer.
+
+**What you can do in it.**
+- A title screen, lobby and character creation.
+- The three nations and the later expansion areas, with jobs up to level 99.
+- Story missions and quests.
+- Trust alter egos, crafting and fishing.
+- A Classic interface drawn with the client's own windows, or a Modern
+  one. Settings > Interface > Classic windows switches the Classic windows
+  between the client's arrangement (Retail) and the engine's own layouts
+  (Engine).
+- Keyboard, mouse and gamepad.
+
+What works and what does not: [docs/STATUS.md](docs/STATUS.md).
+
+**Requirements.**
+- Linux x86_64 only. Windows is not supported yet.
+- A Vulkan or OpenGL graphics driver.
+- Python 3.10 or newer and ffmpeg.
+- A FINAL FANTASY XI installation with all expansions.
+- About 45 GB of free disk space for the game, plus about 15 GB of
+  temporary space while it builds.
+- See [README.md](README.md).
+
+**Known gaps.** This is an early build:
+- Several later storylines stop partway.
+- Some dungeons have no doors, chests or quests yet.
+- Endgame content is mostly missing.
+- Shops do not sell food or potions.
+- Some systems have not been played through in the game yet.
+- [docs/STATUS.md](docs/STATUS.md) lists them all.
+
+**Licences.**
+- The engine's own source is MIT.
+- The release binaries are GPL-3.0-or-later as a combined work, because
+  they embed data tables derived from LandSandBoat (see NOTICE).
+- The corresponding source is this repository at the release's tag.

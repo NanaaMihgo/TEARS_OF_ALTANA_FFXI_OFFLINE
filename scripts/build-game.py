@@ -984,12 +984,36 @@ def _rows(path, header):
     return sum(1 for l in lines[1:] if l and not l.startswith('#')) if lines[:1] == [header] else 0
 
 
+def source_info():
+    """The game version and source the builder runs from: a release
+    archive's RELEASE.json (written by stage-release.py from a clean tree),
+    else the workspace Cargo.toml and git (commit None and not clean when
+    there is no git checkout)."""
+    release = ROOT / 'RELEASE.json'
+    if release.is_file():
+        r = json.loads(release.read_text(encoding='utf-8'))
+        return r.get('version'), r.get('commit'), True
+    cargo = ROOT / 'Cargo.toml'
+    m = re.search(r'^version = "([^"]+)"', cargo.read_text(encoding='utf-8'), re.M) if cargo.is_file() else None
+
+    def git(*words):
+        try:
+            r = subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True)
+        except OSError:
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    commit, status = git('rev-parse', 'HEAD'), git('status', '--porcelain')
+    return (m.group(1) if m else None), (commit.strip() if commit else None), status == ''
+
+
 def write_build_record(ctx, steps):
-    git = lambda *words: subprocess.run(['git', *words], cwd=ROOT, capture_output=True, text=True).stdout
+    version, commit, clean = source_info()
     (ctx.state / 'build.json').write_text(json.dumps({
         'format': FORMAT,
-        'source_commit': git('rev-parse', 'HEAD').strip() or None,
-        'source_clean': git('status', '--porcelain') == '',
+        'version': version,
+        'source_commit': commit,
+        'source_clean': clean,
         'steps': sorted(steps),
         'install': ctx.install,
         'set': SET,

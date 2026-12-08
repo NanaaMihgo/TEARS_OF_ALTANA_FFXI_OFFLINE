@@ -57,6 +57,9 @@ pub struct Build {
     /// The folder without symlinks; the engine runs from here.
     pub real: PathBuf,
     pub kind: Kind,
+    /// From `.build/build.json`: the game version it was built from
+    /// (builders before 0.140 wrote none).
+    pub version: Option<String>,
     /// From `.build/build.json`, when the builder wrote one.
     pub source_commit: Option<String>,
     pub source_clean: Option<bool>,
@@ -133,6 +136,7 @@ impl Build {
         Ok(Some(Self {
             name,
             path: path.to_path_buf(),
+            version: field("version").and_then(|v| v.as_str().map(String::from)),
             source_commit: field("source_commit").and_then(|v| v.as_str().map(String::from)),
             source_clean: field("source_clean").and_then(|v| v.as_bool()),
             real,
@@ -475,7 +479,7 @@ mod tests {
         .unwrap();
         fs::write(
             dir.join(".build/build.json"),
-            r#"{"source_commit": "abc", "source_clean": true, "steps": ["engine"]}"#,
+            r#"{"version": "0.140.0", "source_commit": "abc", "source_clean": true, "steps": ["engine"]}"#,
         )
         .unwrap();
     }
@@ -508,6 +512,7 @@ mod tests {
         assert_eq!(errors.len(), 1);
         assert!(matches!(builds[0].kind, Kind::Launch(_)));
         assert_eq!(builds[0].source_commit.as_deref(), Some("abc"));
+        assert_eq!(builds[0].version.as_deref(), Some("0.140.0"));
         assert!(builds[0].finished);
         assert!(!builds[0].certification_pending);
         assert!(!builds[2].finished);
