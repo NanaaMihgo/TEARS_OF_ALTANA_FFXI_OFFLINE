@@ -12,11 +12,33 @@ use formats::{
 use glam::{Mat4, Vec3};
 use std::{fmt::Write, path::Path};
 
+/// The reference client binary (the install the engine was made against).
+/// Reference tests compare with it; a bake reads whatever client the install
+/// has through [`read_client`].
 pub const CLIENT: SourceFile = SourceFile {
     path: "FFXiMain.dll",
     bytes: 2_869_840,
     sha256: "3da0a1e0dc897294880c0a4bf9ea0e9c580786b2d05698290e588c761a802835",
 };
+
+/// The install's client binary and its SHA-256: the reference one or any
+/// later client. It is admitted by its own tables ([`admit_client`]), not by
+/// its hash: a later client moves them and adds gear groups, and the readers
+/// find them by their contents.
+pub fn read_client(root: &Path) -> Result<(Vec<u8>, String), String> {
+    let (bytes, hash) = rig_probe::observe_source(root, CLIENT.path)?;
+    admit_client(&bytes)?;
+    Ok((bytes, hash))
+}
+
+/// Whether `bytes` is a client binary whose race gear tables and movement
+/// motion table the readers recognise.
+pub fn admit_client(bytes: &[u8]) -> Result<(), String> {
+    pc_tables::gear_tables(bytes).map_err(|e| format!("{}: {e}", CLIENT.path))?;
+    pc_tables::motion_table(bytes, MotionCategory::Movement)
+        .map_err(|e| format!("{}: {e}", CLIENT.path))?;
+    Ok(())
+}
 pub const CANDIDATES: [(LookRace, Candidate); 4] = [
     (LookRace::TarutaruMale, Candidate::TaruRaw93),
     (LookRace::TarutaruFemale, Candidate::TaruAlternateHeadRaw93),
@@ -55,7 +77,7 @@ pub struct Evidence {
 
 /// Full validation before returning any report. No registry/profile writes.
 pub fn audit(root: &Path) -> Result<Evidence, String> {
-    let dll = rig_probe::read_source(root, CLIENT)?;
+    let (dll, dll_hash) = read_client(root)?;
     let tables = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
     let files = FileTables::open(root).map_err(|e| e.to_string())?;
     let resolve = |fid: u32| {
@@ -75,7 +97,9 @@ pub fn audit(root: &Path) -> Result<Evidence, String> {
     writeln!(
         evidence.sources,
         "{}\t{}\t{}",
-        CLIENT.path, CLIENT.bytes, CLIENT.sha256
+        CLIENT.path,
+        dll.len(),
+        dll_hash
     )
     .unwrap();
     for category in MotionCategory::ALL {

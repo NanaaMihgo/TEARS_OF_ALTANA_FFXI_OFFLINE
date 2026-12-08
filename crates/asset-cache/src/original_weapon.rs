@@ -80,6 +80,14 @@ pub fn proof_models(race: LookRace) -> Result<Vec<(ModelSlot, u16)>> {
     Ok(result)
 }
 
+/// The model files the closed weapon manifest names.
+pub(crate) fn manifest_paths() -> impl Iterator<Item = &'static str> {
+    SOURCES
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split('\t').nth(5))
+}
+
 pub(crate) fn source(race: LookRace, slot: ModelSlot, model: u16) -> Result<rig_probe::SourceFile> {
     let mut found = None;
     for row in SOURCES.lines().filter(|line| !line.starts_with('#')) {
@@ -441,13 +449,13 @@ fn grip(info: Option<&EquipmentInfo>, refs: &References) -> Result<Option<usize>
 /// Records missing files, empty stubs and invalid layouts without admitting
 /// them or silently turning them into invisible equipment.
 pub fn audit(root: &Path) -> Result<Evidence> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let (dll, dll_hash) = original_body::read_client(root)?;
     let tables = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
     let files = FileTables::open(root).map_err(|e| e.to_string())?;
     let mut out = Evidence {
         models: "body\tslot\tmodel\tfile_id\tpath\tinfo_hex\tgrip_reference\tgrip_bone\tused_bones\tvertices\tfaces\tstate\n".into(),
         bindings: "body\tslot\tmodel\tbone\tparent\treferences\tmovement_tracks\n".into(),
-        sources: format!("path\tbytes\tsha256\n{}\t{}\t{}\n", original_body::CLIENT.path, original_body::CLIENT.bytes, original_body::CLIENT.sha256),
+        sources: format!("path\tbytes\tsha256\n{}\t{}\t{}\n", original_body::CLIENT.path, dll.len(), dll_hash),
     };
     let mut observed = BTreeSet::new();
     for (race, candidate) in original_body::CANDIDATES {

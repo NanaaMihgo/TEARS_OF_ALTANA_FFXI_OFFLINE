@@ -100,7 +100,7 @@ pub(crate) const SKELETONS: [(LookRace, SourceFile); 4] = [
 /// each resolved through the client tables, with its extent and SHA256, as
 /// manifest rows. Never a trust grant; the closed manifests pin the result.
 pub fn source_manifest(root: &Path) -> Result<String> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let gear = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
     let movement = pc_tables::motion_table(&dll, MotionCategory::Movement)
         .map_err(|e| e.to_string())?

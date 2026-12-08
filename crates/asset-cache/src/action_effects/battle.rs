@@ -288,7 +288,7 @@ pub struct PcFiles {
 }
 pub fn pc_files(root: &Path, race: LookRace, weapon: u16) -> Result<PcFiles, String> {
     let owned = Owned::open(root)?;
-    let dll = crate::rig_probe::read_source(&owned.root, crate::original_body::CLIENT)?;
+    let dll = crate::original_body::read_client(&owned.root).map(|(dll, _)| dll)?;
     let movement = pc_tables::motion_table(&dll, MotionCategory::Movement)
         .map_err(|e| e.to_string())?
         .bases[race as usize - 1];

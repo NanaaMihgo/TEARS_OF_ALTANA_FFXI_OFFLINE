@@ -200,7 +200,7 @@ fn load_sources(
     sources: [SourceFile; 2],
     bones: usize,
 ) -> Result<[[Motion; 2]; 2], String> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let bank = pc_tables::motion_table(&dll, MotionCategory::Emote).map_err(|e| e.to_string())?;
     let tables = FileTables::open(root).map_err(|e| e.to_string())?;
     let mut clips = Vec::new();
@@ -995,7 +995,7 @@ fn decode_routine(
 /// `em0` + (code & 7) (SPEC-pc-bodies §4.3; Tarutaru female has its own
 /// banks). Part 2 is not loaded: no default outfit has body byte 9 ≠ 0.
 pub(crate) fn load_extra(root: &Path, race: LookRace, bones: usize) -> Result<Emotes, String> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let codes = pc_tables::standing_emote_codes(&dll).map_err(|e| e.to_string())?;
     let bank = pc_tables::motion_bank(&dll, MotionCategory::Emote).map_err(|e| e.to_string())?;
     let tables = FileTables::open(root).map_err(|e| e.to_string())?;
@@ -2690,7 +2690,7 @@ fn resolve_routines(
     ),
     String,
 > {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let codes = pc_tables::standing_emote_codes(&dll).map_err(|e| e.to_string())?;
     let bank = pc_tables::motion_bank(&dll, MotionCategory::Emote).map_err(|e| e.to_string())?;
     let tables = FileTables::open(root).map_err(|e| e.to_string())?;
@@ -3586,7 +3586,9 @@ pub(crate) mod tests {
             return;
         };
         let root = Path::new(&root);
-        let dll = rig_probe::read_source(root, original_body::CLIENT).unwrap();
+        let dll = original_body::read_client(root)
+            .map(|(dll, _)| dll)
+            .unwrap();
         let codes = pc_tables::standing_emote_codes(&dll).unwrap();
         assert_eq!(standing_code(&codes, 1), Ok(0));
         assert_eq!(standing_code(&codes, 8), Ok(10));
@@ -4223,7 +4225,9 @@ pub(crate) mod tests {
             return;
         };
         let root = Path::new(&root);
-        let dll = rig_probe::read_source(root, original_body::CLIENT).unwrap();
+        let dll = original_body::read_client(root)
+            .map(|(dll, _)| dll)
+            .unwrap();
         let codes = pc_tables::standing_emote_codes(&dll).unwrap();
         assert_eq!(
             [2usize, 31, 45, 46, 47, 65, 68, 74, 96].map(|i| codes[i]),

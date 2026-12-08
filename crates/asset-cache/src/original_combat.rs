@@ -292,7 +292,7 @@ impl Set {
         {
             return Err("Unknown original combat identity/variant".into());
         }
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         let bank =
             pc_tables::motion_bank(&dll, MotionCategory::Battle).map_err(|e| e.to_string())?;
         let ids = bank

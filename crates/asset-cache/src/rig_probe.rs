@@ -812,16 +812,45 @@ impl SourceProof {
 }
 /// Reuse the closed, bounded, hash-checked source reader for original-table
 /// diagnostics. This grants no appearance or animation capability.
+///
+/// A gear model file of the outfit and weapon manifests that a later client
+/// changed (other bytes at the same path) is read as the install has it,
+/// with a `compat` line: the player's own client draws its own model. Every
+/// other pinned source (skeletons, motions, effects) must match exactly.
 pub(crate) fn read_source(root: &Path, source: SourceFile) -> Result<Vec<u8>, String> {
-    let root = RootProof::open(root)?;
+    let proof = RootProof::open(root)?;
     if source.bytes > 8 * 1024 * 1024 {
         return Err("Original mapping source exceeds bound".into());
     }
-    SourceProof::open(&root, source)?.read_verified(&root)
+    match SourceProof::open(&proof, source).and_then(|mut s| s.read_verified(&proof)) {
+        Err(e) if e.contains(" mismatch: ") && gear_model(source.path) => {
+            let (bytes, _) = observe_source(root, source.path)?;
+            eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "gear model",
+                    source.path,
+                    formats::client_profile::CompatStatus::Resolved,
+                    "a later client changed this model; the install's own is used",
+                )
+            );
+            Ok(bytes)
+        }
+        read => read,
+    }
+}
+
+/// Whether `path` is a model file of the closed outfit or weapon manifests.
+fn gear_model(path: &str) -> bool {
+    crate::original_outfit::manifest_paths()
+        .chain(crate::original_weapon::manifest_paths())
+        .any(|p| p == path)
 }
 /// Observe a newly resolved original resource for research. Unlike read_source,
 /// this records its hash rather than granting trust in an expected source hash.
-/// It must never be used for gameplay admission or closed asset recipes.
+/// It must never be used for gameplay admission or closed asset recipes, with
+/// one exception: the client binary, which `original_body::read_client`
+/// admits by its own tables because every client version differs.
 pub(crate) fn observe_source(root: &Path, relative: &str) -> Result<(Vec<u8>, String), String> {
     if relative.is_empty()
         || Path::new(relative)

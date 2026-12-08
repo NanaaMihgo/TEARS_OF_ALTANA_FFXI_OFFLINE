@@ -190,7 +190,7 @@ impl ProviderCache {
         actors: &[u32],
     ) -> Result<Self, String> {
         let root = root.canonicalize().map_err(|e| e.to_string())?;
-        let dll = crate::rig_probe::read_source(&root, crate::original_body::CLIENT)?;
+        let dll = crate::original_body::read_client(&root).map(|(dll, _)| dll)?;
         let gear = formats::pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
         let movement = formats::pc_tables::motion_table(&dll, MotionCategory::Movement)
             .map_err(|e| e.to_string())?;
@@ -387,25 +387,17 @@ impl ProviderCache {
         Ok(result)
     }
     pub(super) fn validate(&self) -> Result<(), String> {
-        let calibration = crate::original_body::CLIENT;
-        if self.calibration.len() as u64 != calibration.bytes
-            || sha256(&self.calibration) != super::super::sha256_bytes(calibration.sha256)?
-        {
-            return Err(
-                "Provider calibration differs from the exact owned client table source".into(),
-            );
-        }
+        crate::original_body::admit_client(&self.calibration)
+            .map_err(|e| format!("Provider calibration is not a recognised client: {e}"))?;
         let gear = formats::pc_tables::gear_tables(&self.calibration).map_err(|e| e.to_string())?;
         let movement =
             formats::pc_tables::motion_table(&self.calibration, MotionCategory::Movement)
                 .map_err(|e| e.to_string())?;
-        const SCRIPT_SHA: [u8; 32] = [
-            0x44, 0xe2, 0xe0, 0xff, 0x5a, 0xf4, 0x4a, 0x60, 0x2f, 0xec, 0x00, 0xef, 0x16, 0x44,
-            0x69, 0x38, 0xd1, 0x62, 0xb2, 0x65, 0x98, 0xee, 0x7f, 0xb4, 0xe2, 0xce, 0x60, 0xbd,
-            0x49, 0xd9, 0x88, 0x38,
-        ];
-        if self.inert_script.len() != 639640 || sha256(&self.inert_script) != SCRIPT_SHA {
-            return Err("Inert participant241 source proof differs".into());
+        // The install's own zone-241 event script (a later client's differs
+        // from the reference one); `inert_participant` checks the blocks it
+        // relies on in it.
+        if self.inert_script.is_empty() || self.inert_script.len() > 16 * 1024 * 1024 {
+            return Err("Inert participant241 source is empty or too large".into());
         }
         formats::event::script::ScriptFile::parse(&self.inert_script).map_err(|e| e.to_string())?;
         if self.sources.is_empty()

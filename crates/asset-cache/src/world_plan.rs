@@ -448,6 +448,10 @@ fn bake_area_inner(
         area_source: fingerprint(names.areas),
         ..binding
     };
+    // Whether the plan's sources are a revision of their own, which a
+    // `current` actor is read against.
+    let revised =
+        entity_revision.or(ruled_entities).is_some() || area_revision.or(ruled_areas).is_some();
     let mut actors = Vec::with_capacity(rows.len());
     let mut sources = BTreeMap::new();
     for (n, line) in rows {
@@ -522,12 +526,16 @@ fn bake_area_inner(
             _ => return Err(format!("line {n}: row= and name= go together")),
         };
         if is_current {
-            if current == binding {
+            if !revised {
                 return Err(format!(
                     "line {n}: `current` needs an entity-revision or area-revision"
                 ));
             }
-            sources.insert(id, current);
+            // On an install whose tables are the plan's own revision (an
+            // older or other client), a `current` actor is an ordinary one.
+            if current != binding {
+                sources.insert(id, current);
+            }
         }
         actors.push(Actor {
             id,
@@ -1276,6 +1284,15 @@ mod tests {
             bake_area(&plan, 71, &world(), names).unwrap().encode(),
             bare
         );
+        // On an install whose table is the plan's own revision, a `current`
+        // actor is an ordinary one: the same area as without the mark.
+        let own = marked.replacen(
+            "\nspawn ",
+            &format!("\nentity-revision {:016x}\nspawn ", fingerprint(&e)),
+            1,
+        );
+        assert_ne!(own, marked, "{marked}");
+        assert_eq!(bake_area(&own, 71, &world(), names).unwrap().encode(), bare);
     }
 
     #[test]

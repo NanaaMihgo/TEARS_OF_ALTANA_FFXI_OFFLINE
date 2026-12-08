@@ -217,6 +217,14 @@ fn item_scope(body: BodyKey) -> Vec<(u8, u16)> {
     out
 }
 
+/// The model files the closed manifest names.
+pub(crate) fn manifest_paths() -> impl Iterator<Item = &'static str> {
+    SOURCES
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split('\t').nth(5))
+}
+
 /// The closed manifest row of one source.
 pub(crate) fn source(race: LookRace, slot: u8, model: u16) -> Option<SourceFile> {
     let mut found = None;
@@ -250,7 +258,7 @@ pub(crate) fn source(race: LookRace, slot: u8, model: u16) -> Option<SourceFile>
 /// gear is resolved too; a resident model the client tables do not reach
 /// is listed as a `# skipped` comment, not an error.
 pub fn source_manifest(root: &Path) -> Result<String> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let gear = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
     let battle = pc_tables::motion_bank(&dll, pc_tables::MotionCategory::Battle)
         .map_err(|e| e.to_string())?;
@@ -528,7 +536,7 @@ impl Wardrobe {
     /// body exactly as its registry cache holds it.
     pub fn bake(root: &Path, body: BodyKey, base: &AnimatedCharacter) -> Result<Self> {
         let race = race(body);
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         let gear = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
         let table = &gear[race as usize - 1];
         let files = FileTables::open(root).map_err(|e| e.to_string())?;
@@ -613,7 +621,7 @@ impl Wardrobe {
         borrowed: &Wardrobe,
     ) -> Result<Self> {
         let race = race(body);
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         let gear = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
         let table = &gear[race as usize - 1];
         let files = FileTables::open(root).map_err(|e| e.to_string())?;
@@ -656,7 +664,7 @@ impl Wardrobe {
     /// Every model the client tables reach in `slot` for `body` with an
     /// owned file (research).
     pub fn reachable(root: &Path, body: BodyKey, slot: u8) -> Result<Vec<u16>> {
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         let gear = pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
         let table = &gear[race(body) as usize - 1];
         let kind = model_slot(slot)?;

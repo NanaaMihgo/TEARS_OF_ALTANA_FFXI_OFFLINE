@@ -1,7 +1,12 @@
 //! Read-only PC model and motion tables in the owned client executable.
 //!
-//! The observed install has FIVE groups per equipment slot, not the six in
-//! newer public tooling tables. No external gear table is embedded here.
+//! The reference install has FIVE groups per equipment slot; later clients
+//! append a SIXTH (new model ranges at the appended file slots), keep the
+//! first four unchanged and fill the fifth weapon groups the reference one
+//! reserves. [`gear_tables`] reads either layout and gives callers the five
+//! groups; the client's lookup ([`GearTable::client_resolve`]) reaches only
+//! the first four, so every model resolves to the same file on both. No
+//! external gear table is embedded here.
 //! Table addresses and contents come from the caller's bytes. These identities
 //! describe source look rows; they do not enable gameplay appearances.
 
@@ -69,6 +74,9 @@ pub struct Group {
 pub struct GearTable {
     pub offset: usize,
     groups: [[Group; 5]; 9],
+    /// The sixth group of each slot, on a client that has one (zero on the
+    /// reference layout). Not used for resolution.
+    appended: [Group; 9],
 }
 
 fn invalid(reason: &'static str) -> FormatError {
@@ -79,19 +87,33 @@ fn word(bytes: &[u8]) -> u32 {
 }
 
 impl GearTable {
+    /// A race table of the reference layout (five groups per slot).
     pub const BYTES: usize = 9 * 5 * 8;
+    /// A race table of a later client (six groups per slot).
+    pub const BYTES_APPENDED: usize = 9 * 6 * 8;
 
+    /// A race table of the reference layout at `offset`.
     pub fn decode_at(bytes: &[u8], offset: usize) -> FormatResult<Self> {
+        Self::decode_layout(bytes, offset, 5)
+    }
+
+    /// A race table at `offset` with `width` (5 or 6) groups per slot.
+    pub fn decode_layout(bytes: &[u8], offset: usize, width: usize) -> FormatResult<Self> {
+        if !(5..=6).contains(&width) {
+            return Err(invalid("unknown gear table width"));
+        }
         let end = offset
-            .checked_add(Self::BYTES)
+            .checked_add(9 * width * 8)
             .ok_or(invalid("gear table offset overflow"))?;
         let data = bytes
             .get(offset..end)
             .ok_or(invalid("truncated gear table"))?;
         let mut groups = [[Group::default(); 5]; 9];
-        for (slot, rows) in groups.iter_mut().zip(data.as_chunks::<40>().0) {
+        let mut appended = [Group::default(); 9];
+        for (index, rows) in data.chunks_exact(width * 8).enumerate() {
             let mut total = 0u32;
-            for (group, row) in slot.iter_mut().zip(rows.as_chunks::<8>().0) {
+            let mut read = [Group::default(); 6];
+            for (group, row) in read.iter_mut().zip(rows.as_chunks::<8>().0) {
                 *group = Group {
                     base_file_id: word(row),
                     count: word(&row[4..]),
@@ -107,11 +129,22 @@ impl GearTable {
                     return Err(invalid("invalid gear model range"));
                 }
             }
-            if total == 0 || slot[0].base_file_id == 0 {
+            if total == 0 || read[0].base_file_id == 0 {
                 return Err(invalid("empty gear slot"));
             }
+            groups[index].copy_from_slice(&read[..5]);
+            appended[index] = read[5];
         }
-        Ok(Self { offset, groups })
+        Ok(Self {
+            offset,
+            groups,
+            appended,
+        })
+    }
+
+    /// The sixth group of `slot`, on a client that has one.
+    pub fn appended(&self, slot: ModelSlot) -> Group {
+        self.appended[slot as usize]
     }
 
     pub fn groups(&self, slot: ModelSlot) -> &[Group; 5] {
@@ -145,10 +178,21 @@ impl GearTable {
     }
 }
 
-/// Locate the independently observed eight contiguous 360-byte rows. Reject
-/// newer/unrecognised layouts and ambiguous matches instead of using constants
-/// from a different client. Face anchors are observations of this owned build.
+/// Locate the eight contiguous race tables: 360-byte rows on the reference
+/// client, 432-byte rows (a sixth group per slot) on later ones. The layout
+/// whose eight face rows all match is taken; an ambiguous anchor or an
+/// unrecognised layout is refused. Face anchors are observations of the
+/// reference build, unchanged in later ones.
 pub fn gear_tables(bytes: &[u8]) -> FormatResult<[GearTable; 8]> {
+    let found = [5, 6].map(|width| gear_tables_of(bytes, width));
+    match found {
+        [Ok(tables), Err(_)] | [Err(_), Ok(tables)] => Ok(tables),
+        [Ok(_), Ok(_)] => Err(invalid("ambiguous gear table layout")),
+        [Err(e), Err(_)] => Err(e),
+    }
+}
+
+fn gear_tables_of(bytes: &[u8], width: usize) -> FormatResult<[GearTable; 8]> {
     const FACE_BASES: [u32; 8] = [7080, 10256, 13432, 16608, 19784, 22952, 23184, 26360];
     let signature = [7080u32.to_le_bytes(), 32u32.to_le_bytes()].concat();
     let offsets: Vec<_> = bytes
@@ -162,18 +206,19 @@ pub fn gear_tables(bytes: &[u8]) -> FormatResult<[GearTable; 8]> {
     let start = offsets[0];
     let mut out = Vec::with_capacity(8);
     for (i, face) in FACE_BASES.iter().enumerate() {
-        let table = GearTable::decode_at(bytes, start + i * GearTable::BYTES)?;
-        if table.groups(ModelSlot::Face)
-            != &[
-                Group {
-                    base_file_id: *face,
-                    count: 32,
-                },
-                Group::default(),
-                Group::default(),
-                Group::default(),
-                Group::default(),
-            ]
+        let table = GearTable::decode_layout(bytes, start + i * 9 * width * 8, width)?;
+        if table.appended(ModelSlot::Face) != Group::default()
+            || table.groups(ModelSlot::Face)
+                != &[
+                    Group {
+                        base_file_id: *face,
+                        count: 32,
+                    },
+                    Group::default(),
+                    Group::default(),
+                    Group::default(),
+                    Group::default(),
+                ]
         {
             return Err(invalid("unrecognised owned race table layout"));
         }
@@ -531,6 +576,54 @@ mod tests {
         assert_eq!(t.client_resolve(ModelSlot::Face, 16), Some(1001));
         assert_eq!(t.client_resolve(ModelSlot::Face, 17), Some(100));
     }
+    /// Eight race tables of `width` groups per slot after a 16-byte lead:
+    /// each face slot its anchor row, every other slot five real groups and,
+    /// on the six-wide layout, an appended sixth.
+    fn races(width: usize) -> Vec<u8> {
+        const FACES: [u32; 8] = [7080, 10256, 13432, 16608, 19784, 22952, 23184, 26360];
+        let mut b = vec![0xaa; 16];
+        for face in FACES {
+            for slot in 0..9 {
+                for group in 0..width {
+                    let (base, count): (u32, u32) = match (slot, group) {
+                        (0, 0) => (face, 32),
+                        (0, _) => (0, 0),
+                        (_, 5) => (102_961 + slot as u32 * 64, 64),
+                        _ => (face + 1000 + slot as u32 * 100 + group as u32 * 10, 10),
+                    };
+                    b.extend(base.to_le_bytes());
+                    b.extend(count.to_le_bytes());
+                }
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn both_gear_table_layouts_read_with_the_same_five_groups() {
+        let five = gear_tables(&races(5)).unwrap();
+        let six = gear_tables(&races(6)).unwrap();
+        for (a, b) in five.iter().zip(&six) {
+            for slot in ModelSlot::ALL {
+                assert_eq!(a.groups(slot), b.groups(slot), "{slot:?}");
+                assert_eq!(a.client_resolve(slot, 3), b.client_resolve(slot, 3));
+                assert_eq!(a.appended(slot), Group::default());
+            }
+        }
+        assert_eq!(
+            six[0].appended(ModelSlot::Head),
+            Group {
+                base_file_id: 102_961 + 64,
+                count: 64
+            }
+        );
+        assert_eq!(six[1].offset - six[0].offset, GearTable::BYTES_APPENDED);
+        assert_eq!(five[1].offset - five[0].offset, GearTable::BYTES);
+        // Cut short, neither layout reads.
+        let short = races(6);
+        assert!(gear_tables(&short[..short.len() - 8]).is_err());
+    }
+
     #[test]
     fn rejects_truncation_overflows_unknown_layouts_and_duplicate_anchors() {
         let b = table();

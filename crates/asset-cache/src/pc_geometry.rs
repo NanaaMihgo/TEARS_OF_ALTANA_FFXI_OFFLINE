@@ -6,7 +6,7 @@
 //! semantic point table. It does not admit bodies to gameplay or caches.
 use crate::{
     character::{self, AnimatedCharacter},
-    original_body, rig_probe,
+    original_body,
 };
 use engine::{
     mesh::MeshData,
@@ -172,7 +172,7 @@ pub struct Tables {
 }
 impl Tables {
     pub fn open(root: &Path) -> Result<Self> {
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         Ok(Self {
             gear: pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?,
             movement: pc_tables::motion_table(&dll, MotionCategory::Movement)

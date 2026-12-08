@@ -40,7 +40,7 @@ fn safe(value: impl std::fmt::Display) -> String {
 /// Audits every slot in all four observed body/waist banks. Empty, malformed,
 /// incompatible and unresolved resources remain explicit; none are replaced.
 pub fn audit(root: &Path) -> Result<Evidence, String> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let (dll, dll_hash) = original_body::read_client(root)?;
     let files = FileTables::open(root).map_err(|e| e.to_string())?;
     let mut out = Evidence {
         resources: "body\tcategory\tordinal\tpart\tfile_id\tpath\tstate\n".into(),
@@ -52,8 +52,8 @@ pub fn audit(root: &Path) -> Result<Evidence, String> {
         sources: format!(
             "path\tbytes\tsha256\n{}\t{}\t{}\n",
             original_body::CLIENT.path,
-            original_body::CLIENT.bytes,
-            original_body::CLIENT.sha256
+            dll.len(),
+            dll_hash
         ),
     };
     let mut decoded: BTreeMap<String, Resource> = BTreeMap::new();

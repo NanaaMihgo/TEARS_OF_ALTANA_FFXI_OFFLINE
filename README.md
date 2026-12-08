@@ -17,13 +17,14 @@ its game world, written from scratch in Rust on `wgpu`. Linux-first. One
 native binary, embedded storage, no Wine/Proton, no database server.
 
 **It ships no game content.** The engine reads the data files of a copy of
-FINAL FANTASY XI that you own and installed yourself (the PlayOnline/Windows
-install is the reference; the Steam install's layout differs and is less
-tested). Without that data it can only show a test cube and run its unit
+FINAL FANTASY XI that you own and installed yourself, through PlayOnline or
+Steam. Without that data it can only show a test cube and run its unit
 tests. The minimum client is one with all eight expansion folders (`ROM2` to
 `ROM9`), file tables of at least 102,961 slots and an area-name table of at
 least 298 rows; the build accepts a later client's appended slots and rows,
-but only one client version has been built from so far.
+changed name tables and changed models. Two client versions have been built
+from: the PlayOnline install the engine was made against (the whole game)
+and a later Steam install (the starter areas).
 
 The project was developed under the working name "FFXI New Engine", which
 still appears in some file and folder names (the saves folder among them)

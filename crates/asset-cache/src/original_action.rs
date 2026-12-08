@@ -151,7 +151,7 @@ impl Set {
             .map(|(_, c)| *c)
             .ok_or("Not an original action body")?;
         let source = rig_probe::files(candidate)[0];
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         let bank =
             pc_tables::motion_table(&dll, MotionCategory::Movement).map_err(|e| e.to_string())?;
         let files = FileTables::open(root).map_err(|e| e.to_string())?;

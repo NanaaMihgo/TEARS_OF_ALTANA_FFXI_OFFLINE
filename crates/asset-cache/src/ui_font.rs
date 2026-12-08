@@ -45,10 +45,13 @@ pub const SHEET: &str = "fontshp";
 pub const SHEET_TEXTURE: &[u8; 16] = b"font    font    ";
 /// re841: the gaiji sheet (colour images of the codes from 0xEF1F).
 pub const GAIJI_SHEET: &str = "usgaiji";
-/// The width table's distance from the resource name in the binary, and its
-/// length.
+/// The width table's distance from the resource name in the reference
+/// client, and its length. Later clients move it a little (0x204 in one), so
+/// [`width_table`] takes the first valid table within [`TABLE_WINDOW`].
 pub const TABLE_OFFSET: usize = 0x200;
 pub const TABLE_LEN: usize = 0x440;
+/// How far past the resource name the width table is looked for.
+pub const TABLE_WINDOW: usize = 0x400;
 /// Advance of a cell past the table.
 pub const WIDE: i8 = 14;
 /// The first cell of the Windows-1252 upper half.
@@ -162,17 +165,16 @@ pub fn width_table(dll: &[u8]) -> Result<Vec<i8>, String> {
             hits.len()
         ));
     };
-    let table = dll
-        .get(at + TABLE_OFFSET..at + TABLE_OFFSET + TABLE_LEN)
-        .ok_or("The client binary ends before the text font's width table.")?;
-    let table: Vec<i8> = table.iter().map(|b| *b as i8).collect();
-    // Printable ASCII must advance 1..=16 and the space must be blank-wide.
-    if table[..95].iter().any(|w| !(1..=16).contains(w))
-        || table.iter().any(|w| !(0..=16).contains(w))
-    {
-        return Err("The client binary's text font width table is out of range.".into());
-    }
-    Ok(table)
+    // Printable ASCII must advance 1..=16 and every cell 0..=16. The text
+    // between the name and the table (its cell descriptions) never passes.
+    let valid = |table: &[u8]| {
+        table[..95].iter().all(|w| (1..=16).contains(w)) && table.iter().all(|w| *w <= 16)
+    };
+    (0..=TABLE_WINDOW)
+        .filter_map(|distance| dll.get(at + distance..at + distance + TABLE_LEN))
+        .find(|table| valid(table))
+        .map(|table| table.iter().map(|b| *b as i8).collect())
+        .ok_or_else(|| "The client binary's text font width table was not found.".into())
 }
 
 fn lum_alpha(rgba: &[u8], width: usize, rect: (usize, usize, usize, usize)) -> Vec<u8> {
@@ -462,18 +464,31 @@ mod tests {
 
     #[test]
     fn width_table_is_found_once_beside_the_resource_name() {
-        let mut dll = vec![0u8; 0x900];
-        dll[0x40..0x50].copy_from_slice(MOJI);
-        for (i, b) in dll[0x240..0x240 + TABLE_LEN].iter_mut().enumerate() {
-            *b = if i < 95 { 9 } else { 14 };
+        // The name, its cell descriptions (text), then the table: at the
+        // reference distance and moved a little, as in a later client.
+        let at = |distance: usize| {
+            let mut dll = vec![b'C'; 0x900];
+            dll[0x40..0x50].copy_from_slice(MOJI);
+            let start = 0x40 + distance;
+            for (i, b) in dll[start..start + TABLE_LEN].iter_mut().enumerate() {
+                *b = if i < 95 { 9 } else { 14 };
+            }
+            dll
+        };
+        for distance in [TABLE_OFFSET, TABLE_OFFSET + 4] {
+            let t = width_table(&at(distance)).unwrap();
+            assert_eq!((t[0], t[100], t.len()), (9, 14, TABLE_LEN));
         }
-        let t = width_table(&dll).unwrap();
-        assert_eq!((t[0], t[100], t.len()), (9, 14, TABLE_LEN));
-        let mut twice = dll.clone();
+        let mut twice = at(TABLE_OFFSET);
         twice[0x10..0x20].copy_from_slice(MOJI);
         assert!(width_table(&twice).is_err());
-        dll[0x240] = 0;
-        assert!(width_table(&dll).is_err());
+        // A cell past 16 or a blank printable cell is no table.
+        let mut wide = at(TABLE_OFFSET);
+        wide[0x40 + TABLE_OFFSET + 300] = 17;
+        assert!(width_table(&wide).is_err());
+        let mut text = vec![b'C'; 0x900];
+        text[0x40..0x50].copy_from_slice(MOJI);
+        assert!(width_table(&text).is_err());
     }
 
     /// With FFXI_DATA_DIR, the owned install converts: the cache holds the

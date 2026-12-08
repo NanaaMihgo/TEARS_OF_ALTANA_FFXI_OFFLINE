@@ -30,7 +30,8 @@ What works and what does not: [docs/STATUS.md](docs/STATUS.md).
 - Linux x86_64 only. Windows is not supported yet.
 - A Vulkan or OpenGL graphics driver.
 - Python 3.10 or newer and ffmpeg.
-- A FINAL FANTASY XI installation with all expansions.
+- A FINAL FANTASY XI installation with all expansions, from PlayOnline or
+  Steam (a later client than the minimum builds too).
 - About 45 GB of free disk space for the game, plus about 15 GB of
   temporary space while it builds.
 - See [README.md](README.md).

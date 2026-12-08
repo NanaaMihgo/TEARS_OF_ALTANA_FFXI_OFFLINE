@@ -266,10 +266,18 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   differently the nearest line that is the quote is taken (two as near on
   either side keep the number, unchecked), and when it is not
   near the line is not shown (a `message ... off` compat line on the
-  viewer's stderr). Only one client version (the one the engine was made
-  against) has been built from; the tolerance for later ones is tested with
-  synthetic tables, and the rig rebuild with recipe rows whose recorded
-  fingerprint was changed. The town NPC and Trust model shelves rebuild a
+  viewer's stderr). The client binary is admitted by its own tables, not
+  its hash: a later client's moved tables (the font widths) and its sixth
+  gear group per slot are read, and the game resolves every model as the
+  reference client does. A gear model file a later client changed is read
+  as the install has it (a `gear model ... resolved` compat row); every
+  other pinned source must match exactly. An area plan's `current` actor on
+  an install whose name table is the plan's own revision is an ordinary
+  actor. Two client versions have been built from: the reference install
+  (the whole game) and a later Steam install (the starter areas, with every
+  check passing); the tolerance for others is tested with synthetic tables,
+  and the rig rebuild with recipe rows whose recorded fingerprint was
+  changed. The town NPC and Trust model shelves rebuild a
   changed model the same way, and engine code and campaign plans that name
   a rig by its recorded fingerprint find a rebuilt one through the
   registries' third column. The event scenes' provider bake takes a

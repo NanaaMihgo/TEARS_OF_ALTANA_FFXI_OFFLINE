@@ -223,7 +223,7 @@ fn pick(
 /// files). Returns the motions and a report of every requested family that
 /// does not resolve sheathed (both parts) for a race.
 pub fn bake(root: &Path, cache: &action_effects::Cache) -> Result<(ActionMotions, Vec<String>)> {
-    let dll = crate::rig_probe::read_source(root, crate::original_body::CLIENT)?;
+    let dll = crate::original_body::read_client(root).map(|(dll, _)| dll)?;
     let movement = pc_tables::motion_table(&dll, MotionCategory::Movement)
         .map_err(|e| e.to_string())?
         .bases;

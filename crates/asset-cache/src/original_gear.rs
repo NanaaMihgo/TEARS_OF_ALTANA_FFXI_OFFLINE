@@ -257,7 +257,7 @@ pub struct Cache {
 }
 impl Cache {
     pub fn open(root: &Path) -> Result<Self> {
-        let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+        let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
         Ok(Self {
             root: root.to_path_buf(),
             tables: pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?,

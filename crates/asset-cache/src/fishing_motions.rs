@@ -50,7 +50,6 @@ use crate::{
     character::{self, AnimatedCharacter, CharacterError},
     original_blend, original_body,
     original_states::{self, Routine, Step},
-    rig_probe,
 };
 use engine::{mesh::MeshData, surface::MeshSurface, surface::RgbaImage};
 use formats::{
@@ -582,7 +581,7 @@ struct Plan {
 }
 
 fn plan(root: &Path) -> Result<Plan> {
-    let dll = rig_probe::read_source(root, original_body::CLIENT)?;
+    let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
     let action = pc_tables::motion_bank(&dll, MotionCategory::Action).map_err(|e| e.to_string())?;
     let fishing =
         pc_tables::motion_table(&dll, MotionCategory::Fishing).map_err(|e| e.to_string())?;
