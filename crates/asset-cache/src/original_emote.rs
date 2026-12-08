@@ -913,10 +913,13 @@ fn load_wave(root: &Path, id: u32, tool: Option<&Path>) -> Result<Option<Wave>, 
         if !ATRAC3_WAVES.contains(&id) {
             return Err("Unlisted ATRAC3 original emote wave".into());
         }
+        // The source's own hash: another client's wave may differ from the
+        // pinned reference one.
+        let source_hash = crate::external_decode::sha256(&bytes);
         match crate::external_decode::decode_atrac3(tool, &bytes)? {
             Some(image) => {
                 bytes = image;
-                decoded = Some(sha256_bytes(source.sha256)?);
+                decoded = Some(source_hash);
             }
             None => return Ok(None),
         }

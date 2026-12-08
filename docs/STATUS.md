@@ -269,9 +269,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   viewer's stderr). The client binary is admitted by its own tables, not
   its hash: a later client's moved tables (the font widths) and its sixth
   gear group per slot are read, and the game resolves every model as the
-  reference client does. A gear model file a later client changed is read
-  as the install has it (a `gear model ... resolved` compat row); every
-  other pinned source must match exactly. An area plan's `current` actor on
+  reference client does. The source files the bakes pin (5,562 of them:
+  models, skeletons, motions, effects) are read as the install has them;
+  one that differs from the reference client's is reported once (a
+  `source file ... resolved` compat row) and its decoders validate it. An area plan's `current` actor on
   an install whose name table is the plan's own revision is an ordinary
   actor. Two client versions have been built from: the reference install
   (the whole game) and a later Steam install (the starter areas, with every

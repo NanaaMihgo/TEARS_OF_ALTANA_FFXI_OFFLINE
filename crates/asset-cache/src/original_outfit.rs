@@ -217,14 +217,6 @@ fn item_scope(body: BodyKey) -> Vec<(u8, u16)> {
     out
 }
 
-/// The model files the closed manifest names.
-pub(crate) fn manifest_paths() -> impl Iterator<Item = &'static str> {
-    SOURCES
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| l.split('\t').nth(5))
-}
-
 /// The closed manifest row of one source.
 pub(crate) fn source(race: LookRace, slot: u8, model: u16) -> Option<SourceFile> {
     let mut found = None;

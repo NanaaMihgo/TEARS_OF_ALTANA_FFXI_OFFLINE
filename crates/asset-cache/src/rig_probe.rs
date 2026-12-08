@@ -759,8 +759,11 @@ impl SourceProof {
             return Err("Rig source escaped owned root".into());
         }
         let metadata = fs::metadata(&path).map_err(|e| e.to_string())?;
-        if !metadata.is_file() || metadata.len() != source.bytes {
-            return Err(format!("Rig source extent mismatch: {}", source.path));
+        if !metadata.is_file() || metadata.len() == 0 || metadata.len() > SOURCE_BOUND {
+            return Err(format!(
+                "Rig source missing or out of bounds: {}",
+                source.path
+            ));
         }
         let file = fs::File::open(root.pinned(source.path)).map_err(|e| e.to_string())?;
         let proof = Self {
@@ -789,62 +792,78 @@ impl SourceProof {
     fn hash(&mut self, root: &RootProof) -> Result<(), String> {
         self.read_verified(root).map(|_| ())
     }
+    /// The file's bytes, read while it provably does not change. A file
+    /// whose bytes differ from the reference client's pin is read as the
+    /// install has it (another client version) and reported once
+    /// ([`report_changed`]); the decoders after this validate its contents.
     fn read_verified(&mut self, root: &RootProof) -> Result<Vec<u8>, String> {
         self.verify(root)?;
         self.file
             .seek(SeekFrom::Start(0))
             .map_err(|e| e.to_string())?;
-        let mut bytes = Vec::with_capacity(self.source.bytes as usize + 1);
+        let len = self.identity.len();
+        let mut bytes = Vec::with_capacity(len as usize + 1);
         (&self.file)
-            .take(self.source.bytes + 1)
+            .take(len + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
         self.verify(root)?;
-        if bytes.len() as u64 != self.source.bytes || sha256(&bytes)? != self.source.sha256 {
-            return Err(format!(
-                "Rig source extent/SHA256 mismatch: {}",
-                self.source.path
-            ));
+        if bytes.len() as u64 != len {
+            return Err(format!("Rig source extent changed: {}", self.source.path));
+        }
+        if !self.source.matches(&bytes)? {
+            report_changed(self.source.path);
         }
         self.verify(root)?;
         Ok(bytes)
     }
 }
-/// Reuse the closed, bounded, hash-checked source reader for original-table
-/// diagnostics. This grants no appearance or animation capability.
-///
-/// A gear model file of the outfit and weapon manifests that a later client
-/// changed (other bytes at the same path) is read as the install has it,
-/// with a `compat` line: the player's own client draws its own model. Every
-/// other pinned source (skeletons, motions, effects) must match exactly.
-pub(crate) fn read_source(root: &Path, source: SourceFile) -> Result<Vec<u8>, String> {
-    let proof = RootProof::open(root)?;
-    if source.bytes > 8 * 1024 * 1024 {
-        return Err("Original mapping source exceeds bound".into());
-    }
-    match SourceProof::open(&proof, source).and_then(|mut s| s.read_verified(&proof)) {
-        Err(e) if e.contains(" mismatch: ") && gear_model(source.path) => {
-            let (bytes, _) = observe_source(root, source.path)?;
-            eprintln!(
-                "{}",
-                formats::client_profile::compat_line(
-                    "gear model",
-                    source.path,
-                    formats::client_profile::CompatStatus::Resolved,
-                    "a later client changed this model; the install's own is used",
-                )
-            );
-            Ok(bytes)
-        }
-        read => read,
+
+/// The largest source file a bake reads (the largest pinned one is under
+/// 8 MiB; a later client's may be a little larger).
+const SOURCE_BOUND: u64 = 16 * 1024 * 1024;
+
+impl SourceFile {
+    /// Whether `bytes` are the reference client's file this pin names.
+    pub(crate) fn matches(&self, bytes: &[u8]) -> Result<bool, String> {
+        Ok(bytes.len() as u64 == self.bytes && sha256(bytes)? == self.sha256)
     }
 }
 
-/// Whether `path` is a model file of the closed outfit or weapon manifests.
-fn gear_model(path: &str) -> bool {
-    crate::original_outfit::manifest_paths()
-        .chain(crate::original_weapon::manifest_paths())
-        .any(|p| p == path)
+/// Reports, once per path and process, a source file that differs from the
+/// reference client's: a `compat` row the builder collects.
+fn report_changed(path: &str) {
+    static SEEN: std::sync::Mutex<std::collections::BTreeSet<String>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let first = SEEN
+        .lock()
+        .map(|mut seen| seen.insert(path.to_string()))
+        .unwrap_or(true);
+    if first {
+        eprintln!(
+            "{}",
+            formats::client_profile::compat_line(
+                "source file",
+                path,
+                formats::client_profile::CompatStatus::Resolved,
+                "differs from the reference client's; the install's own is used",
+            )
+        );
+    }
+}
+/// Reuse the closed, bounded, hash-checked source reader for original-table
+/// diagnostics. This grants no appearance or animation capability.
+///
+///
+/// The pin names the reference client's file; another client's (other bytes
+/// at the same path) is read as the install has it, with a `compat` row
+/// (`SourceProof::read_verified`).
+pub(crate) fn read_source(root: &Path, source: SourceFile) -> Result<Vec<u8>, String> {
+    let proof = RootProof::open(root)?;
+    if source.bytes > SOURCE_BOUND {
+        return Err("Original mapping source exceeds bound".into());
+    }
+    SourceProof::open(&proof, source)?.read_verified(&proof)
 }
 /// Observe a newly resolved original resource for research. Unlike read_source,
 /// this records its hash rather than granting trust in an expected source hash.
@@ -906,7 +925,7 @@ fn sha256(bytes: &[u8]) -> Result<String, String> {
 pub fn load_owned(root: &Path, candidate: Candidate) -> Result<AnimatedCharacter, String> {
     let root = RootProof::open(root)?;
     let sources = files(candidate);
-    if sources.iter().map(|s| s.bytes).sum::<u64>() > 32 * 1024 * 1024 {
+    if sources.iter().map(|s| s.bytes).sum::<u64>() > 2 * SOURCE_BOUND {
         return Err("Rig source aggregate exceeds bound".into());
     }
     let mut proven = Vec::new();
@@ -1381,7 +1400,8 @@ mod tests {
         }
         fs::write(dir.0.join("asset"), b"changed").unwrap();
         assert_ne!(observe_source(&dir.0, "asset").unwrap().1, ABC.sha256);
-        assert!(read_source(&dir.0, ABC).is_err());
+        // Another client's file reads as the install has it.
+        assert_eq!(read_source(&dir.0, ABC).unwrap(), b"changed");
         fs::File::create(dir.0.join("oversize"))
             .unwrap()
             .set_len(8 * 1024 * 1024 + 1)
@@ -1394,22 +1414,32 @@ mod tests {
         }
     }
     #[test]
-    fn rig_probe_source_hash_extent_and_substitution_are_enforced() {
+    fn rig_probe_source_reads_another_client_but_not_a_substitution() {
         let dir = Temp::new();
         fs::write(dir.0.join("asset"), b"abc").unwrap();
         let root = RootProof::open(&dir.0).unwrap();
         let mut proof = SourceProof::open(&root, ABC).unwrap();
-        proof.hash(&root).unwrap();
-        let mut wrong = SourceProof::open(
+        assert_eq!(proof.read_verified(&root).unwrap(), b"abc");
+        assert!(ABC.matches(b"abc").unwrap());
+        // Another client's file (other bytes or size than the reference
+        // pin) is read as the install has it; the pin only observes it.
+        let other = SourceFile {
+            sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+            bytes: 4,
+            ..ABC
+        };
+        let mut wrong = SourceProof::open(&root, other).unwrap();
+        assert_eq!(wrong.read_verified(&root).unwrap(), b"abc");
+        assert!(!other.matches(b"abc").unwrap());
+        fs::write(dir.0.join("empty"), b"").unwrap();
+        assert!(SourceProof::open(
             &root,
             SourceFile {
-                sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+                path: "empty",
                 ..ABC
-            },
+            }
         )
-        .unwrap();
-        assert!(wrong.hash(&root).unwrap_err().contains("SHA256"));
-        assert!(SourceProof::open(&root, SourceFile { bytes: 4, ..ABC }).is_err());
+        .is_err());
         assert!(SourceProof::open(
             &root,
             SourceFile {
@@ -1784,8 +1814,11 @@ mod tests {
         }
     }
     #[test]
-    fn mg_a_new_cohort_source_preflight_rejects_truncation_and_same_size_fake_before_decode() {
+    fn mg_a_new_cohort_rejects_truncated_and_fake_sources() {
         // Only synthetic temporary files, never FFXI_DATA_DIR or original assets.
+        // The pins no longer gate (another client's files differ); a file
+        // that is not a rig source is refused all the same, and nothing is
+        // written beside it.
         for candidate in [Candidate::MithraRaw108, Candidate::GalkaRaw107] {
             let directory = Temp::new();
             let source = files(candidate)[0];
@@ -1794,11 +1827,7 @@ mod tests {
             fs::write(&path, b"short").unwrap();
             assert!(load_owned(&directory.0, candidate).is_err());
             fs::write(&path, vec![0; source.bytes as usize]).unwrap();
-            let error = match load_owned(&directory.0, candidate) {
-                Err(error) => error,
-                Ok(_) => panic!("same-size fake candidate passed exact source proof"),
-            };
-            assert!(error.contains("SHA256"), "{error}");
+            assert!(load_owned(&directory.0, candidate).is_err());
             assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
         }
     }

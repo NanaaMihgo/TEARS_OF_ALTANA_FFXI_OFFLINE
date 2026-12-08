@@ -80,14 +80,6 @@ pub fn proof_models(race: LookRace) -> Result<Vec<(ModelSlot, u16)>> {
     Ok(result)
 }
 
-/// The model files the closed weapon manifest names.
-pub(crate) fn manifest_paths() -> impl Iterator<Item = &'static str> {
-    SOURCES
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| l.split('\t').nth(5))
-}
-
 pub(crate) fn source(race: LookRace, slot: ModelSlot, model: u16) -> Result<rig_probe::SourceFile> {
     let mut found = None;
     for row in SOURCES.lines().filter(|line| !line.starts_with('#')) {
