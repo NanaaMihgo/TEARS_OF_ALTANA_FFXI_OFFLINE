@@ -178,7 +178,7 @@ pub fn store_path(root: &Path, name: &str) -> PathBuf {
 /// The file's text for these sets (version 2).
 pub fn serialize(bar: &Bar) -> String {
     let mut out = String::from(
-        "# FFXI New Engine Modern hotbar: presentation preference, never part of a save.\nversion = 2\n",
+        "# Tears of Altana Offline Modern hotbar: presentation preference, never part of a save.\nversion = 2\n",
     );
     out.push_str(&format!("set = {}\n", bar.shown.min(SETS - 1) + 1));
     for (k, set) in bar.sets.iter().enumerate() {
@@ -834,7 +834,7 @@ mod tests {
     #[test]
     fn version_one_files_read_as_set_one() {
         // re820's exact format.
-        let v1 = "# FFXI New Engine Modern hotbar: presentation preference, never part of a save.\nversion = 1\n1 = \"white 1 Cure\"\n0 = \"item 846 Insect Wing\"\n";
+        let v1 = "# Tears of Altana Offline Modern hotbar: presentation preference, never part of a save.\nversion = 1\n1 = \"white 1 Cure\"\n0 = \"item 846 Insect Wing\"\n";
         let bar = parse(v1).unwrap();
         assert_eq!(bar.shown, 0);
         assert_eq!(

@@ -396,6 +396,65 @@ pub fn tail(path: &Path, lines: usize) -> String {
     all[all.len().saturating_sub(lines)..].join("\n")
 }
 
+/// About how much a new build of each set writes (as `build-game.py`'s
+/// `DISK_GB`), in GB.
+pub fn build_size_gb(set: Set) -> u64 {
+    match set {
+        Set::Full => 45,
+        Set::Starter => 15,
+    }
+}
+
+/// The free bytes on the disk of `dir` (or of its nearest existing parent),
+/// asked of Python, which the builder needs anyway.
+pub fn free_bytes(python: &str, dir: &Path) -> Option<u64> {
+    let there = dir.ancestors().find(|p| p.exists())?;
+    let mut cmd = Command::new(python);
+    cmd.args([
+        "-c",
+        "import shutil, sys; print(shutil.disk_usage(sys.argv[1]).free)",
+    ])
+    .arg(there)
+    .stdin(Stdio::null())
+    .stderr(Stdio::null());
+    detach(&mut cmd);
+    let out = cmd.output().ok()?;
+    String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+}
+
+/// Why a build into `out` should not start, in words for the player: a
+/// path with a space (the builder's last phase cannot use one), or too
+/// little free space for a new build (`free`, when known). An earlier build
+/// in `out` is only updated, so its space is not asked for again.
+pub fn build_folder_problem(out: &Path, set: Set, free: Option<u64>) -> Option<String> {
+    if out.to_string_lossy().contains(' ') {
+        return Some(format!(
+            "The build folder {} has a space in its path. Choose a builds folder without spaces: \
+             the build's last phase cannot use such a path yet.",
+            out.display()
+        ));
+    }
+    let need = build_size_gb(set);
+    let free_gb = free? / 1_000_000_000;
+    (!out.join(".build").is_dir() && free_gb < need).then(|| {
+        format!(
+            "Only {free_gb} GB is free for {}; this build needs about {need} GB, plus about 15 GB \
+             of temporary space while it runs. Free some space or choose another builds folder.",
+            out.display()
+        )
+    })
+}
+
+/// The game's own explanation of why it stopped: the last log line it
+/// wrote as `ERROR: <sentence>` (no usable graphics device, for example).
+pub fn game_error(path: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    text.lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("ERROR: "))
+        .map(|l| l.trim().to_string())
+}
+
 /// Opens a folder in the system file manager.
 pub fn open_folder(path: &Path) -> Result<(), String> {
     let _ = std::fs::create_dir_all(path);
@@ -615,11 +674,37 @@ mod tests {
     }
 
     #[test]
+    fn a_build_folder_with_a_space_or_too_little_room_is_refused() {
+        let dir = TestDir::new("folder-check");
+        let gb = 1_000_000_000;
+        let spaced = dir.path().join("my games/build");
+        assert!(build_folder_problem(&spaced, Set::Full, Some(100 * gb))
+            .unwrap()
+            .contains("space in its path"));
+        let out = dir.path().join("build");
+        assert!(build_folder_problem(&out, Set::Full, Some(30 * gb))
+            .unwrap()
+            .contains("Only 30 GB"));
+        assert_eq!(
+            build_folder_problem(&out, Set::Starter, Some(30 * gb)),
+            None
+        );
+        assert_eq!(build_folder_problem(&out, Set::Full, None), None);
+        // An earlier build is updated in place.
+        std::fs::create_dir_all(out.join(".build")).unwrap();
+        assert_eq!(build_folder_problem(&out, Set::Full, Some(30 * gb)), None);
+        assert!(free_bytes("python3", &dir.path().join("not/yet")).is_some_and(|f| f > 0));
+    }
+
+    #[test]
     fn the_game_runs_detached_and_reports_its_exit() {
         let dir = TestDir::new("game");
         let inv = Invocation {
             program: "/bin/sh".into(),
-            args: vec!["-c".into(), "echo hello; echo oops >&2; exit 3".into()],
+            args: vec![
+                "-c".into(),
+                "echo hello; echo 'ERROR: No usable graphics device.' >&2; exit 3".into(),
+            ],
             env: vec![],
             cwd: dir.path().to_path_buf(),
         };
@@ -628,6 +713,13 @@ mod tests {
             game.rx.recv_timeout(Duration::from_secs(10)).unwrap(),
             Some(3)
         );
-        assert_eq!(tail(&game.log, 8), "hello\noops");
+        assert_eq!(
+            tail(&game.log, 8),
+            "hello\nERROR: No usable graphics device."
+        );
+        assert_eq!(
+            game_error(&game.log).as_deref(),
+            Some("No usable graphics device.")
+        );
     }
 }

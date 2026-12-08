@@ -58,7 +58,7 @@ pub fn path_in(root: &Path) -> PathBuf {
 /// The file's text for `layout` (Classic entries first, then Modern).
 pub fn serialize(layout: &Layout) -> String {
     let mut out = String::from(
-        "# FFXI New Engine HUD layout (re843): where the HUD's windows were moved.\n# Presentation only, never part of a save; delete the file (or Reset HUD layout) for the original places.\nversion = 1\n",
+        "# Tears of Altana Offline HUD layout: where the HUD's windows were moved.\n# Presentation only, never part of a save; delete the file (or Reset HUD layout) for the original places.\nversion = 1\n",
     );
     for element in layout.elements() {
         out.push_str(&format!("\n[{}.{}]\n", element.style().id(), element.id()));

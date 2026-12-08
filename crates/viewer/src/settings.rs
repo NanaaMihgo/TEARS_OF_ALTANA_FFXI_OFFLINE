@@ -43,7 +43,7 @@ pub const INTERFACE_FILE_NAME: &str = "interface.toml";
 /// builds before re837 read only `interface_style` and ignore the line).
 pub fn serialize_interface(style: InterfaceStyle, panels: FieldPanels) -> String {
     format!(
-        "# FFXI New Engine interface style (re825); kept apart from settings.toml so older builds can still read that file.\ninterface_style = \"{}\"\n# re837: the Classic field's panels (retail, or developer: the objective panel, self gauges and terrain map).\nfield_panels = \"{}\"\n",
+        "# Tears of Altana Offline interface settings (kept apart from settings.toml).\ninterface_style = \"{}\"\n# The Classic field's panels: retail, or developer (the objective panel, self gauges and terrain map).\nfield_panels = \"{}\"\n",
         style.id(),
         panels.id()
     )
@@ -65,7 +65,7 @@ fn interface_value<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 /// before re843 read only the lines they know.
 pub fn serialize_interface_file(g: &GameplaySettings) -> String {
     let mut text = format!(
-        "{}# re843: the Classic log's most open rows (1-8) and how long it stays open after a new line (seconds; 0 = always open).\nlog_lines = {}\nlog_hold = {}\n# re868: the text font as builds re868-re907 read it (game = the client's own font; engine = that font traced sharp); re908 builds read text_font below and ignore this line.\nui_font = \"{}\"\n# re908: the text font (engine = Engine (sharp), the outline font, the default; game = Classic (game), the original assets; an earlier smoothed reads as game); builds before re908 ignore it.\ntext_font = \"{}\"\n",
+        "{}# The Classic log's most open rows (1-8) and how long it stays open after a new line (seconds; 0 = always open).\nlog_lines = {}\nlog_hold = {}\n# The text font as earlier versions read it (game or engine); text_font below is the one used.\nui_font = \"{}\"\n# The text font: engine = Engine (sharp), the default; game = Classic (game), the client's own font.\ntext_font = \"{}\"\n",
         serialize_interface(g.interface, g.field_panels),
         g.log_lines.clamp(1, 8),
         g.log_hold,
@@ -73,21 +73,21 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
         g.text_font.id()
     );
     text.push_str(&format!(
-        "# re896: the field map's view range (default = the style's own: Classic 64 m, Modern 96 m; else metres across, or area = the whole area); builds before re896 ignore it.\nminimap_range = \"{}\"\n",
+        "# The field map's view range: default (Classic 64 m, Modern 96 m), metres across, or area (the whole area).\nminimap_range = \"{}\"\n",
         g.minimap_range.id()
     ));
     // re912: only when the italic figures are chosen (the default is
     // upright), so a default file is unchanged.
     if g.figure_style == FigureStyle::Italic {
         text.push_str(
-            "# re912: the HUD figures and damage numbers with Text font = Engine (sharp) (upright, the default, or italic); builds before re912 ignore it.\nfigure_style = \"italic\"\n",
+            "# The HUD figures and damage numbers with Text font = Engine (sharp): upright (the default) or italic.\nfigure_style = \"italic\"\n",
         );
     }
     // re900: only when bare Insert switches the style (the default is
     // Ctrl+Insert), so a default file is unchanged.
     if g.bare_insert {
         text.push_str(
-            "# re900: the key that switches Classic/Modern in the field (ctrl_insert, the default, or insert); builds before re900 ignore it.\nstyle_switch = \"insert\"\n",
+            "# The key that switches Classic/Modern in the field: ctrl_insert (the default) or insert.\nstyle_switch = \"insert\"\n",
         );
     }
     // Only when the engine's layouts are chosen (the default is the
@@ -1915,7 +1915,7 @@ fn numbers_name(v: DamageNumbers) -> &'static str {
 pub fn serialize(s: &Settings) -> String {
     let mut out = String::new();
     out.push_str(
-        "# FFXI New Engine settings. Presentation, input and gameplay rates; never part of a save.\n",
+        "# Tears of Altana Offline settings: presentation, input and gameplay rates; never part of a save.\n",
     );
     out.push_str(&format!("version = {VERSION}\n\n[display]\n"));
     out.push_str(&format!(
@@ -1952,7 +1952,7 @@ pub fn serialize(s: &Settings) -> String {
     };
     if re887_part != DynamicLighting::default() {
         out.push_str(&format!(
-            "# re887: dynamic lighting (Settings > Graphics); builds before re887 read the next lines as comments.\n{DYNAMIC_DIRECTIVE}lighting = {}\n{DYNAMIC_DIRECTIVE}local_lights = {}\n{DYNAMIC_DIRECTIVE}effect_lights = {}\n{DYNAMIC_DIRECTIVE}shadows = \"{}\"\n{DYNAMIC_DIRECTIVE}sun_moon = {}\n",
+            "# Dynamic lighting (Settings > Graphics).\n{DYNAMIC_DIRECTIVE}lighting = {}\n{DYNAMIC_DIRECTIVE}local_lights = {}\n{DYNAMIC_DIRECTIVE}effect_lights = {}\n{DYNAMIC_DIRECTIVE}shadows = \"{}\"\n{DYNAMIC_DIRECTIVE}sun_moon = {}\n",
             on_off(d.enabled),
             on_off(d.local_lights),
             on_off(d.effect_lights),
@@ -1963,7 +1963,7 @@ pub fn serialize(s: &Settings) -> String {
     // re890: the lamp lights part, only when off (its default is on).
     if !d.engine_lights {
         out.push_str(&format!(
-            "# re890: lamp lights (Settings > Graphics > Dynamic lighting); builds before re890 skip the next line.\n{DYNAMIC_DIRECTIVE}engine_lights = {}\n",
+            "# Lamp lights (Settings > Graphics > Dynamic lighting).\n{DYNAMIC_DIRECTIVE}engine_lights = {}\n",
             on_off(d.engine_lights),
         ));
     }
@@ -1971,9 +1971,7 @@ pub fn serialize(s: &Settings) -> String {
     let defaults = DynamicLighting::default().strengths();
     let strengths = d.strengths();
     if strengths != defaults {
-        out.push_str(
-            "# re890: dynamic lighting strengths, percent; builds before re890 skip these lines.\n",
-        );
+        out.push_str("# Dynamic lighting strengths, in percent.\n");
         for ((key, value), default) in STRENGTH_KEYS.iter().zip(strengths).zip(defaults) {
             if value != default {
                 out.push_str(&format!("{DYNAMIC_DIRECTIVE}{key} = {value}\n"));
@@ -2060,26 +2058,26 @@ pub fn serialize(s: &Settings) -> String {
     // read as a comment.
     if r.craft_limit != world_core::crafting::CraftLimit::None {
         out.push_str(&format!(
-            "# re877: the craft skill limit (none | retail); builds before re877 read the next line as a comment.\n{CRAFT_LIMIT_DIRECTIVE} = \"{}\"\n",
+            "# The craft skill limit: none or retail.\n{CRAFT_LIMIT_DIRECTIVE} = \"{}\"\n",
             r.craft_limit.id()
         ));
     }
     // Likewise the job quests, when off (on is the default: no line).
     if !r.job_quests {
         out.push_str(&format!(
-            "# advanced jobs need their original quests (true | false, default true); older builds read the next line as a comment.\n{JOB_QUESTS_DIRECTIVE} = false\n"
+            "# Advanced jobs need their original quests: true (the default) or false.\n{JOB_QUESTS_DIRECTIVE} = false\n"
         ));
     }
     // Likewise the owned maps, when on.
     if r.owned_maps {
         out.push_str(&format!(
-            "# an area's own map is needed for its F2 map (true | false); older builds read the next line as a comment.\n{OWNED_MAPS_DIRECTIVE} = true\n"
+            "# An area's own map is needed for its F2 map: true or false.\n{OWNED_MAPS_DIRECTIVE} = true\n"
         ));
     }
     // re916: likewise the fishing daily limit.
     if r.fishing_limit != world_core::fishing::FatigueLimit::None {
         out.push_str(&format!(
-            "# re916: the fishing daily limit (none | retail); older builds read the next line as a comment.\n{FISHING_LIMIT_DIRECTIVE} = \"{}\"\n",
+            "# The fishing daily limit: none or retail.\n{FISHING_LIMIT_DIRECTIVE} = \"{}\"\n",
             r.fishing_limit.id()
         ));
     }
@@ -3600,9 +3598,9 @@ mod tests {
             Some(TextFont::Game)
         );
         // v124's interface.toml exactly as it writes it (re843's format).
-        let v124 = "# FFXI New Engine interface style (re825); kept apart from settings.toml so older builds can still read that file.\ninterface_style = \"modern\"\n# re837: the Classic field's panels (retail, or developer: the objective panel, self gauges and terrain map).\nfield_panels = \"developer\"\n# re843: the Classic log's most open rows (1-8) and how long it stays open after a new line (seconds; 0 = always open).\nlog_lines = 4\nlog_hold = 30\n";
+        let v124 = "# Tears of Altana Offline interface settings (kept apart from settings.toml).\ninterface_style = \"modern\"\n# The Classic field's panels: retail, or developer (the objective panel, self gauges and terrain map).\nfield_panels = \"developer\"\n# The Classic log's most open rows (1-8) and how long it stays open after a new line (seconds; 0 = always open).\nlog_lines = 4\nlog_hold = 30\n";
         // v132's, with the old default `ui_font = "game"` (re896's format).
-        let v132 = format!("{v124}# re868: the text font (game = Classic, the client's own font as drawn from the owned data; engine = Engine (sharp), since re872 that same font rebuilt sharp at any size); builds before re868 ignore it.\nui_font = \"game\"\n# re896: the field map's view range (default = the style's own: Classic 64 m, Modern 96 m; else metres across, or area = the whole area); builds before re896 ignore it.\nminimap_range = \"default\"\n");
+        let v132 = format!("{v124}# re868: the text font (game = Classic, the client's own font as drawn from the owned data; engine = Engine (sharp), since re872 that same font rebuilt sharp at any size); builds before re868 ignore it.\nui_font = \"game\"\n# The field map's view range: default (Classic 64 m, Modern 96 m), metres across, or area (the whole area).\nminimap_range = \"default\"\n");
         assert_eq!(parse_text_font(v124), None);
         assert_eq!(parse_text_font(&v132), None, "old ui_font is not read");
         assert_eq!(parse_text_font("ui_font = \"engine\"\n"), None);
@@ -3673,10 +3671,10 @@ mod tests {
         assert_eq!(default.figure_style, FigureStyle::Upright);
         assert!(!FigureStyle::Upright.italic() && FigureStyle::Italic.italic());
         let plain = serialize_interface_file(&default);
-        assert!(!plain.contains("figure_style") && !plain.contains("re912"));
+        assert!(!plain.contains("figure_style") && !plain.contains("The HUD figures"));
         assert_eq!(parse_figure_style(&plain), None);
         // v124's interface.toml exactly as it writes it (re843's format).
-        let v124 = "# FFXI New Engine interface style (re825); kept apart from settings.toml so older builds can still read that file.\ninterface_style = \"modern\"\nfield_panels = \"developer\"\nlog_lines = 4\nlog_hold = 30\n";
+        let v124 = "# Tears of Altana Offline interface settings (kept apart from settings.toml).\ninterface_style = \"modern\"\nfield_panels = \"developer\"\nlog_lines = 4\nlog_hold = 30\n";
         assert_eq!(parse_figure_style(v124), None);
         assert_eq!(parse_figure_style("figure_style = \"oblique\"\n"), None);
         assert_eq!(parse_figure_style("figure_style = italic\n"), None);
@@ -3707,7 +3705,7 @@ mod tests {
             });
             let without: String = file
                 .lines()
-                .filter(|l| !l.contains("figure_style") && !l.contains("re912"))
+                .filter(|l| !l.contains("figure_style") && !l.contains("The HUD figures"))
                 .map(|l| format!("{l}\n"))
                 .collect();
             assert_eq!(upright, without);
@@ -3794,9 +3792,9 @@ mod tests {
             .lines()
             .filter(|l| {
                 !l.contains("minimap_range")
-                    && !l.contains("re896")
+                    && !l.contains("field map's view range")
                     && !l.contains("text_font")
-                    && !l.contains("re908")
+                    && !l.contains("# The text font:")
             })
             .map(|l| format!("{l}\n"))
             .collect();
@@ -3859,7 +3857,7 @@ mod tests {
         let default = GameplaySettings::default();
         assert!(!default.bare_insert);
         let plain = serialize_interface_file(&default);
-        assert!(!plain.contains("style_switch") && !plain.contains("re900"));
+        assert!(!plain.contains("style_switch") && !plain.contains("switches Classic/Modern"));
         assert_eq!(parse_bare_insert(&plain), None);
         let on = GameplaySettings {
             bare_insert: true,
@@ -3967,7 +3965,7 @@ mod tests {
         on.graphics.dynamic.sun_moon = false;
         let text = serialize(&on);
         assert!(text.contains(
-            "baked_shading = true\n# re887: dynamic lighting (Settings > Graphics); builds before re887 read the next lines as comments.\n#! dynamic_lighting = true\n#! dynamic_local_lights = true\n#! dynamic_effect_lights = false\n#! dynamic_shadows = \"high\"\n#! dynamic_sun_moon = false\n\n[audio]\n"
+            "baked_shading = true\n# Dynamic lighting (Settings > Graphics).\n#! dynamic_lighting = true\n#! dynamic_local_lights = true\n#! dynamic_effect_lights = false\n#! dynamic_shadows = \"high\"\n#! dynamic_sun_moon = false\n\n[audio]\n"
         ));
         let back = parse(&text).unwrap();
         assert_eq!(back.graphics, on.graphics);
@@ -4021,7 +4019,7 @@ mod tests {
         on.graphics.dynamic.enabled = true;
         assert!(on.graphics.dynamic.engine_lights_on());
         let re887 = serialize(&on);
-        assert!(!re887.contains("engine_lights") && !re887.contains("re890"));
+        assert!(!re887.contains("engine_lights") && !re887.contains("Lamp lights"));
         on.graphics.dynamic.local_lights = false;
         assert!(
             !on.graphics.dynamic.engine_lights_on(),
@@ -4031,8 +4029,8 @@ mod tests {
         on.graphics.dynamic.engine_lights = false;
         assert!(!on.graphics.dynamic.engine_lights_on());
         let text = serialize(&on);
-        assert!(text.contains("#! dynamic_sun_moon = true\n# re890: lamp lights (Settings > Graphics > Dynamic lighting); builds before re890 skip the next line.\n#! dynamic_engine_lights = false\n\n[audio]\n"), "{text}");
-        assert_eq!(text.replace("# re890: lamp lights (Settings > Graphics > Dynamic lighting); builds before re890 skip the next line.\n#! dynamic_engine_lights = false\n", ""), re887);
+        assert!(text.contains("#! dynamic_sun_moon = true\n# Lamp lights (Settings > Graphics > Dynamic lighting).\n#! dynamic_engine_lights = false\n\n[audio]\n"), "{text}");
+        assert_eq!(text.replace("# Lamp lights (Settings > Graphics > Dynamic lighting).\n#! dynamic_engine_lights = false\n", ""), re887);
         assert_eq!(parse(&text).unwrap(), on);
         // Off alone (the switch at its default) writes only its own line.
         let mut only = d.clone();
@@ -4069,7 +4067,7 @@ mod tests {
         on.graphics.dynamic.light_strength = 400;
         on.graphics.dynamic.shadow_strength = 50;
         let text = serialize(&on);
-        assert!(text.contains("#! dynamic_sun_moon = true\n# re890: dynamic lighting strengths, percent; builds before re890 skip these lines.\n#! dynamic_light_strength = 400\n#! dynamic_shadow_strength = 50\n\n[audio]\n"), "{text}");
+        assert!(text.contains("#! dynamic_sun_moon = true\n# Dynamic lighting strengths, in percent.\n#! dynamic_light_strength = 400\n#! dynamic_shadow_strength = 50\n\n[audio]\n"), "{text}");
         assert_eq!(parse(&text).unwrap(), on);
         let a = on.graphics.adapter();
         assert_eq!((a.local_scale(), a.shadow_scale()), (4., 0.5));
@@ -4114,7 +4112,7 @@ mod tests {
         retail.rules.craft_limit = CraftLimit::Retail;
         let text = serialize(&retail);
         assert!(text.ends_with(
-            "auction_house = true\n# re877: the craft skill limit (none | retail); builds before re877 read the next line as a comment.\n#! craft_limit = \"retail\"\n"
+            "auction_house = true\n# The craft skill limit: none or retail.\n#! craft_limit = \"retail\"\n"
         ));
         let back = parse(&text).unwrap();
         assert_eq!(back.rules, retail.rules);
@@ -4176,7 +4174,7 @@ mod tests {
         retail.rules.fishing_limit = FatigueLimit::Retail;
         let text = serialize(&retail);
         assert!(text.ends_with(
-            "auction_house = true\n# re916: the fishing daily limit (none | retail); older builds read the next line as a comment.\n#! fishing_limit = \"retail\"\n"
+            "auction_house = true\n# The fishing daily limit: none or retail.\n#! fishing_limit = \"retail\"\n"
         ));
         let back = parse(&text).unwrap();
         assert_eq!(back.rules, retail.rules);

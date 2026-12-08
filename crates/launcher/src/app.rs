@@ -1040,15 +1040,21 @@ impl App {
             "build-{}.log",
             crate::saves::utc_stamp(SystemTime::now())
         ));
+        // The first build is the start towns (`rest.rs`); the rest of the
+        // world follows in the background.
+        let set = rest::first_set(&self.builds, &out);
+        let python = self.config.python();
+        if let Some(problem) =
+            tasks::build_folder_problem(&out, set, tasks::free_bytes(&python, &out))
+        {
+            self.notice = Some((Tone::Warn, problem));
+            return;
+        }
         // One builder per build folder: background certification and the
         // rest of the world stop (they start again, and resume, once nothing
         // else is building).
         self.stop_certify();
         self.rest.stop();
-        // The first build is the start towns (`rest.rs`); the rest of the
-        // world follows in the background.
-        let set = rest::first_set(&self.builds, &out);
-        let python = self.config.python();
         let req = tasks::BuildRequest {
             python: &python,
             source: &source,
@@ -2078,6 +2084,9 @@ impl App {
                         RichText::new(format!("The game stopped with an error ({code})."))
                             .color(theme::BAD),
                     );
+                    if let Some(why) = tasks::game_error(log) {
+                        ui.label(RichText::new(why).strong().color(theme::BAD));
+                    }
                     egui::Frame::new()
                         .fill(ui.visuals().extreme_bg_color)
                         .corner_radius(8)

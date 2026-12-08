@@ -40,7 +40,9 @@ table, `formats::client_profile`), and shows one line under it:
 
 - **Play.** Play starts the current build. The game runs on its own, and
   its output goes to `last-game.log` in the logs folder. If the game ends
-  with an error, the launcher shows the last lines of that log. Check runs
+  with an error, the launcher shows the last lines of that log, and above
+  them the game's own reason when it gave one (for example "No usable
+  graphics device. The game needs a Vulkan or OpenGL ES 3 driver..."). Check runs
   the build's checks (`catalog`, `content`, `event-inputs`) one after
   another, each with an empty saves folder of its own. It shows progress
   and ends with "N passed, M known gaps, F failures". The reports go to
@@ -64,7 +66,11 @@ table, `formats::client_profile`), and shows one line under it:
   compares the commit in the build's `.build/build.json` with the
   checkout's `HEAD` (a release folder's `RELEASE.json` commit). The builder
   needs Python 3 and ffmpeg, and Rust as well from a source tree (see the
-  README). Each build shows the game version it was built from.
+  README). Each build shows the game version it was built from. Before it
+  starts, the launcher refuses a build folder whose path holds a space (the
+  build's last phase cannot use one yet) and a new build with less free
+  space than it needs (about 45 GB for the whole world, 15 GB for the
+  start towns), and says why.
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
   the build that Play and Check use. A build that holds only the start towns
   is not made current over a finished build of the whole world. When the

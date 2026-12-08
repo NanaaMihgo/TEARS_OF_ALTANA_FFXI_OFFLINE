@@ -14,8 +14,22 @@ pub struct GpuContext {
 
 impl GpuContext {
     /// Create everything from a concrete window (winit `Window`) at the
-    /// given pixel size. Blocking (pollster).
+    /// given pixel size. Blocking (pollster). Panics where
+    /// [`GpuContext::try_from_window`] fails.
     pub fn from_window<W>(window: Arc<W>, width: u32, height: u32) -> Self
+    where
+        W: raw_window_handle::HasWindowHandle
+            + raw_window_handle::HasDisplayHandle
+            + Send
+            + Sync
+            + 'static,
+    {
+        Self::try_from_window(window, width, height).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// As [`GpuContext::from_window`], with a sentence a player can act on
+    /// when there is no usable graphics device.
+    pub fn try_from_window<W>(window: Arc<W>, width: u32, height: u32) -> Result<Self, String>
     where
         W: raw_window_handle::HasWindowHandle
             + raw_window_handle::HasDisplayHandle
@@ -26,7 +40,7 @@ impl GpuContext {
         let instance = wgpu::Instance::new(crate::context::instance_descriptor());
         let surface = instance
             .create_surface(window)
-            .expect("failed to create surface");
+            .map_err(|e| format!("The game could not draw to its window ({e})."))?;
 
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
@@ -34,7 +48,12 @@ impl GpuContext {
             force_fallback_adapter: false,
             apply_limit_buckets: false,
         }))
-        .expect("no suitable GPU adapter found (Vulkan/GLES unavailable)");
+        .map_err(|e| {
+            format!(
+                "No usable graphics device. The game needs a Vulkan or OpenGL ES 3 driver: \
+                 install or update your graphics card's Vulkan driver ({e})."
+            )
+        })?;
 
         log::info!("using adapter: {:?}", adapter.get_info().name);
 
@@ -47,25 +66,25 @@ impl GpuContext {
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             ..Default::default()
         }))
-        .expect("failed to create device");
+        .map_err(|e| format!("The graphics device refused the game's requirements ({e})."))?;
 
         let max = device.limits().max_texture_dimension_2d;
         let (width, height) = (width.min(max), height.min(max));
         let mut config = surface
             .get_default_config(&adapter, width.max(1), height.max(1))
-            .expect("surface unsupported on adapter");
+            .ok_or("The graphics device cannot draw to the game's window.")?;
         config.present_mode = wgpu::PresentMode::AutoVsync;
         config.desired_maximum_frame_latency = 2;
         surface.configure(&device, &config);
 
-        Self {
+        Ok(Self {
             adapter,
             surface,
             device,
             queue,
             config,
             size: (width, height),
-        }
+        })
     }
 
     /// Explicit diagnostic readback of the texture actually submitted for presentation.

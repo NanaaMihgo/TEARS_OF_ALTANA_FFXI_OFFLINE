@@ -8070,7 +8070,15 @@ impl ApplicationHandler for App {
             window.set_fullscreen(fullscreen_for(&window, &display));
         }
         let size = window.inner_size();
-        let mut ctx = GpuContext::from_window(window.clone(), size.width, size.height);
+        let mut ctx = match GpuContext::try_from_window(window.clone(), size.width, size.height) {
+            Ok(ctx) => ctx,
+            Err(e) => {
+                // One plain line the launcher shows (it looks for "ERROR: ").
+                log::error!("{e}");
+                eprintln!("ERROR: {e}");
+                std::process::exit(3);
+            }
+        };
         if !display.vsync {
             ctx.config.present_mode = present_mode(false);
             ctx.reconfigure();

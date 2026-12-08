@@ -26,7 +26,8 @@ least 298 rows; the build accepts a later client's appended slots and rows,
 but only one client version has been built from so far.
 
 The project was developed under the working name "FFXI New Engine", which
-still appears in some file names, settings-file headers and code comments.
+still appears in some file and folder names (the saves folder among them)
+and in code comments.
 
 This is a personal project. It is not affiliated with or endorsed by Square
 Enix.
