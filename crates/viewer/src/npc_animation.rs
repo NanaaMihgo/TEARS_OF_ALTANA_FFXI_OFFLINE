@@ -128,6 +128,9 @@ pub struct SeatRig {
     /// clip, `npc_body::trust_skill_motions`), and the host tick.
     action: Option<CreatureAction>,
     action_tick: u64,
+    /// A melee swing's strike clip is playing (through the seat's swing
+    /// clock and on to the clip's end), as a monster's does.
+    swinging: bool,
 }
 impl SeatRig {
     pub fn new(rig: std::sync::Arc<Creature>) -> Self {
@@ -137,6 +140,7 @@ impl SeatRig {
             frame: 0.,
             action: None,
             action_tick: 0,
+            swinging: false,
         }
     }
     /// re830: the playing TP-move clip and its (frame, weight) now.
@@ -1299,16 +1303,35 @@ impl Playback {
                 let cast = state.party_battle.casting_pose(*member);
                 let (next, exact) = if state.party_battle.used() && actor.hp == 0 {
                     (Motion::Downed, None)
-                } else if let Some(t) = (actor.swing != u16::MAX).then_some(actor.swing).or(cast) {
+                } else if actor.swing != u16::MAX {
+                    // A melee swing: the strike clip at its own rate, as a
+                    // monster's ([`attack_frame`]) ...
+                    (
+                        Motion::Strike,
+                        Some(attack_frame(
+                            actor.swing,
+                            r.rig.frames_per_tick(Motion::Strike)?,
+                        )),
+                    )
+                } else if let Some(t) = cast {
+                    // The casting gesture stays fitted to its 30 phases.
                     (
                         Motion::Strike,
                         Some(swing_frame(t, r.rig.period(Motion::Strike)?)),
                     )
+                } else if r.swinging
+                    && r.motion == Motion::Strike
+                    && r.frame < r.rig.period(Motion::Strike)?
+                    && !actor.moving
+                {
+                    // ... and on to its end once the swing clock stops.
+                    (Motion::Strike, None)
                 } else if actor.moving {
                     (Motion::Move, None)
                 } else {
                     (Motion::Idle, None)
                 };
+                r.swinging = next == Motion::Strike && (actor.swing != u16::MAX || exact.is_none());
                 // re830: a TP move's clip ends at a fall or once played;
                 // while it plays the body is redrawn each tick.
                 if actor.hp == 0
