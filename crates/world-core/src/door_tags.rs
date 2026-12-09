@@ -1,0 +1,199 @@
+//! Which door model each door entity is, for the zones whose owned files do
+//! not settle it: a LandSandBoat-derived table (`content/lsb/door-tags.tsv`).
+//!
+//! The entity-to-model binding is server data. The field door bake
+//! (`asset_cache::field_doors`) joins by owned evidence where it can and by
+//! entity order otherwise; in the zones this table covers it takes the
+//! table's binding first. LandSandBoat's entity ids differ between client
+//! versions, so a row names its entity by ordinal among the zone's entities
+//! of the same name, and applies only when the install has as many entities
+//! of that name as LandSandBoat does.
+use std::sync::OnceLock;
+
+/// The LandSandBoat-derived table (data only).
+pub const SOURCE: &str = include_str!("../content/lsb/door-tags.tsv");
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub zone: u16,
+    /// The entity's owned name.
+    pub name: String,
+    /// Its place among the zone's entities of that name, in id order.
+    pub ordinal: u16,
+    /// How many entities of that name the zone has.
+    pub count: u16,
+    pub tag: [u8; 4],
+    /// A lever: the tag of the door it opens.
+    pub opens: Option<[u8; 4]>,
+}
+
+fn tag(s: &str) -> Result<[u8; 4], String> {
+    let b = s.as_bytes();
+    if b.len() != 4
+        || b[0] != b'_'
+        || !b[1..]
+            .iter()
+            .all(|c| c.is_ascii_digit() || c.is_ascii_lowercase())
+    {
+        return Err(format!("door-tags: bad tag {s:?}"));
+    }
+    Ok([b[0], b[1], b[2], b[3]])
+}
+
+/// Parse the table; anything it does not understand is refused.
+pub fn parse(text: &str) -> Result<Vec<Row>, String> {
+    let mut rows: Vec<Row> = Vec::new();
+    for line in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [zone, name, ordinal, count, t, opens] = f[..] else {
+            return Err(format!("door-tags: expected 6 columns: {line:?}"));
+        };
+        let number = |s: &str| {
+            s.parse::<u16>()
+                .map_err(|_| format!("door-tags: bad number {s:?}"))
+        };
+        let row = Row {
+            zone: number(zone)?,
+            name: name.to_string(),
+            ordinal: number(ordinal)?,
+            count: number(count)?,
+            tag: tag(t)?,
+            opens: match opens {
+                "-" => None,
+                o => Some(tag(o)?),
+            },
+        };
+        if row.name.is_empty() || row.name.trim() != row.name || row.ordinal >= row.count {
+            return Err(format!("door-tags: bad row {line:?}"));
+        }
+        if rows.iter().any(|r| {
+            r.zone == row.zone
+                && (r.tag == row.tag
+                    || (r.name == row.name && (r.ordinal == row.ordinal || r.count != row.count)))
+        }) {
+            return Err(format!("door-tags: {line:?} repeats or contradicts a row"));
+        }
+        rows.push(row);
+    }
+    // A lever opens a door the same zone's rows name.
+    for r in rows.iter().filter(|r| r.opens.is_some()) {
+        if !rows
+            .iter()
+            .any(|d| d.zone == r.zone && d.opens.is_none() && Some(d.tag) == r.opens)
+        {
+            return Err(format!(
+                "door-tags: zone {} lever {} opens no listed door",
+                r.zone,
+                String::from_utf8_lossy(&r.tag)
+            ));
+        }
+    }
+    if rows.is_empty() {
+        return Err("door-tags: no rows".into());
+    }
+    Ok(rows)
+}
+
+/// The compiled-in table.
+pub fn table() -> &'static [Row] {
+    static TABLE: OnceLock<Vec<Row>> = OnceLock::new();
+    TABLE.get_or_init(|| parse(SOURCE).expect("content/lsb/door-tags.tsv"))
+}
+
+/// The zone's rows.
+pub fn zone(zone: u16) -> impl Iterator<Item = &'static Row> {
+    table().iter().filter(move |r| r.zone == zone)
+}
+
+/// The tag (and, for a lever, the door tag it opens) of each of the zone's
+/// entities the table names. `names` are the zone's entity rows (id, name)
+/// in id order; a name whose count differs from the table's is left out.
+pub fn bind(zone_id: u16, names: &[(u32, String)]) -> Vec<(u32, &'static Row)> {
+    let mut out = Vec::new();
+    for row in zone(zone_id) {
+        let same: Vec<u32> = names
+            .iter()
+            .filter(|(id, n)| *id != 0 && *n == row.name)
+            .map(|(id, _)| *id)
+            .collect();
+        if same.len() == usize::from(row.count) {
+            out.push((same[usize::from(row.ordinal)], row));
+        }
+    }
+    out.sort_by_key(|(id, _)| *id);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_parses_and_names_the_five_dungeons() {
+        let rows = table();
+        let zones: std::collections::BTreeSet<u16> = rows.iter().map(|r| r.zone).collect();
+        assert_eq!(
+            zones.into_iter().collect::<Vec<_>>(),
+            [191, 192, 194, 196, 198]
+        );
+        // Gusgen Mines: six oak doors, each with its own lever.
+        let levers: Vec<_> = zone(196).filter(|r| r.opens.is_some()).collect();
+        assert_eq!(levers.len(), 6);
+        assert!(levers.iter().all(|r| r.name == "Lever" && r.count == 6));
+        assert_eq!(
+            zone(196)
+                .filter(|r| r.name == "Iron-framed Oak Door")
+                .count(),
+            6
+        );
+        // The Maze of Shakhrami: the two doors by name, not by entity order.
+        let maze: Vec<_> = zone(198).map(|r| (r.name.as_str(), &r.tag)).collect();
+        assert_eq!(maze, [("Cermet Door", b"_5i1"), ("Iron Door", b"_5i0")]);
+    }
+
+    #[test]
+    fn the_parser_refuses_what_it_does_not_understand() {
+        for bad in [
+            "196\tLever\t0\t1\t_5ga",
+            "196\tLever\t1\t1\t_5ga\t-",
+            "196\tLever\t0\t1\t5ga_\t-",
+            "196\tLever\t0\t1\t_5ga\t_5g0",
+            "196\tDoor\t0\t2\t_5g0\t-\n196\tDoor\t0\t2\t_5g1\t-",
+            "196\tDoor\t0\t2\t_5g0\t-\n196\tDoor\t1\t3\t_5g1\t-",
+            "196\tDoor\t0\t1\t_5g0\t-\n196\tGate\t0\t1\t_5g0\t-",
+            "x\tDoor\t0\t1\t_5g0\t-",
+            "",
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
+        assert!(parse("196\tDoor\t0\t1\t_5g0\t-\n196\tLever\t0\t1\t_5ga\t_5g0").is_ok());
+    }
+
+    #[test]
+    fn rows_bind_by_name_and_ordinal_whatever_the_entity_ids() {
+        // An install whose ids are one lower than LandSandBoat's.
+        let names: Vec<(u32, String)> = [
+            (0x010c_61fe, "Cermet Door"),
+            (0x010c_61ff, "Strange Apparatus"),
+            (0x010c_6216, "Iron Door"),
+        ]
+        .into_iter()
+        .map(|(id, n)| (id, n.to_string()))
+        .collect();
+        let bound: Vec<(u32, [u8; 4])> = bind(198, &names)
+            .into_iter()
+            .map(|(id, r)| (id, r.tag))
+            .collect();
+        assert_eq!(bound, [(0x010c_61fe, *b"_5i1"), (0x010c_6216, *b"_5i0")]);
+        // Another count of that name on this client: that name is left out.
+        let mut more = names.clone();
+        more.push((0x010c_6220, "Iron Door".into()));
+        let bound = bind(198, &more);
+        assert_eq!(bound.len(), 1);
+        assert_eq!(bound[0].1.name, "Cermet Door");
+        assert!(bind(100, &names).is_empty());
+    }
+}

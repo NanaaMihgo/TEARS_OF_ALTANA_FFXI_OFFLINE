@@ -1,0 +1,51 @@
+# Tears of Altana Offline: which door model each door entity is (world_core::door_tags).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/npc_list.sql (the
+# name column, which holds a door entity's model tag, and polutils_name) and
+# scripts/zones/Gusgen_Mines/npcs/_5ga.lua to _5gf.lua (which door a lever opens).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
+# 194), Gusgen Mines (196) and the Maze of Shakhrami (198), and only the rows
+# whose name holds "Door" or is "Lever" and that name a tag (the mission
+# gates of the Horutoto Ruins, "Gate: Magical Gizmo", are left to the missions).
+# LandSandBoat's entity ids are not kept (they differ between client versions):
+# a row is the ordinal of its entity among the zone's entities of the same
+# name, in id order, with how many entities of that name the zone has. The
+# bake applies a name's rows only to an install with the same count.
+# ENGINE-AUTHORED: a Gusgen Mines lever only opens its own door here; in
+# LandSandBoat it also closes the other two doors of its floor.
+# Columns (tab-separated): zone  name  ordinal  count  tag  opens
+#   opens  for a lever, the tag of the door it opens ("-": the row is a door).
+191	Cermet Door	0	1	_5b0	-
+192	Mahogany Door	0	1	_5ca	-
+194	Cermet Door	0	1	_5ed	-
+194	Stone Door	0	14	_5ek	-
+194	Stone Door	1	14	_5el	-
+194	Stone Door	2	14	_5em	-
+194	Stone Door	3	14	_5en	-
+194	Stone Door	4	14	_5eo	-
+194	Stone Door	5	14	_5ep	-
+194	Stone Door	6	14	_5eq	-
+194	Stone Door	7	14	_5er	-
+194	Stone Door	8	14	_5es	-
+194	Stone Door	9	14	_5et	-
+194	Stone Door	10	14	_5eu	-
+194	Stone Door	11	14	_5ev	-
+194	Stone Door	12	14	_5ew	-
+194	Stone Door	13	14	_5ex	-
+196	Iron-framed Oak Door	0	6	_5g0	-
+196	Iron-framed Oak Door	1	6	_5g1	-
+196	Iron-framed Oak Door	2	6	_5g2	-
+196	Iron-framed Oak Door	3	6	_5g3	-
+196	Iron-framed Oak Door	4	6	_5g4	-
+196	Iron-framed Oak Door	5	6	_5g5	-
+196	Lever	0	6	_5ga	_5g0
+196	Lever	1	6	_5gb	_5g1
+196	Lever	2	6	_5gc	_5g2
+196	Lever	3	6	_5gd	_5g3
+196	Lever	4	6	_5ge	_5g4
+196	Lever	5	6	_5gf	_5g5
+196	Cermet Door	0	1	_5g6	-
+198	Cermet Door	0	1	_5i1	-
+198	Iron Door	0	1	_5i0	-
