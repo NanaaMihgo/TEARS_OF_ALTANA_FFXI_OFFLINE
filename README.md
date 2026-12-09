@@ -72,7 +72,9 @@ no Rust and no source checkout are needed. What changed in each version:
 ### Requirements
 
 - **Linux, x86_64**, with a Vulkan driver (or OpenGL ES 3), X11 or
-  Wayland, and ALSA for sound. Windows is not supported by this release.
+  Wayland, and ALSA for sound. The prebuilt programs need glibc 2.35 or
+  newer (Ubuntu 22.04, Debian 12 and later). Windows is not supported by
+  this release.
 - **Your own FINAL FANTASY XI install** at or above the minimum client
   (above). It is only read, never changed.
 - **Python 3.10 or newer** and **ffmpeg** on `PATH`, for the game builder.

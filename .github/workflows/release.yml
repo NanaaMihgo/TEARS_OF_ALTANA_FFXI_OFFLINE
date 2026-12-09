@@ -13,7 +13,10 @@ env:
 jobs:
   linux:
     name: Release (Linux)
-    runs-on: ubuntu-latest
+    # The oldest runner image on purpose: the binaries need at least the
+    # C library they were linked against (glibc 2.35 here), so a newer image
+    # would shut out players on older distributions.
+    runs-on: ubuntu-22.04
     env:
       TAG: ${{ github.ref_name }}
       TARGET: x86_64-unknown-linux-gnu

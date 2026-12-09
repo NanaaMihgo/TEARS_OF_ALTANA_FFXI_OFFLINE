@@ -62,7 +62,9 @@ uncommitted changes unless `--allow-dirty`. The tag must be
 `v` and the workspace version in `Cargo.toml` (for example `v0.140.0`),
 and `CHANGELOG.md` must have a `## 0.140.0` section: the release notes are
 that section (`scripts/release-notes.py TAG` prints them, and refuses a
-tag that does not match). Versions follow the game builds (0.140.0 is
+tag that does not match; in the workflow it also turns links to files of
+the repository into links to them at the tag). The workflow builds on the
+Ubuntu 22.04 image so that the programs run from glibc 2.35 on. Versions follow the game builds (0.140.0 is
 build 140). The version shows in `viewer --version`, the window title, the
 title screen's corner, the launcher, and `.build/build.json` (`version`).
 

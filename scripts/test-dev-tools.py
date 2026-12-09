@@ -302,6 +302,14 @@ class ReleaseNotes(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release_notes.notes('v1.2.0', self.tree('1.2.0', '## 1.1.0\n\nOld.\n'))
 
+    def test_repository_links_point_at_the_tag_on_a_release_page(self):
+        root = self.tree('1.2.0', '## 1.2.0\n\nSee [status](docs/STATUS.md), [site](https://example.org/a) and [top](#top).\n')
+        self.assertEqual(
+            release_notes.notes('v1.2.0', root, repo='owner/name'),
+            'See [status](https://github.com/owner/name/blob/v1.2.0/docs/STATUS.md), '
+            '[site](https://example.org/a) and [top](#top).\n')
+        self.assertIn('(docs/STATUS.md)', release_notes.notes('v1.2.0', root))
+
     def test_the_repository_changelog_covers_its_version(self):
         version = release_notes.workspace_version()
         self.assertTrue(release_notes.notes(f'v{version}').strip())
