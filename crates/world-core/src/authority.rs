@@ -16236,16 +16236,8 @@ impl Authority {
                 }
             };
             if state.player.motion != crate::falling::Motion::Recovering {
-                // re754: the session movement rate scales the original's
-                // speed (walk and run together); the stride and the intent
-                // bound are unchanged.
-                let mut movement_rules = state.session_rules.player_movement();
-                // A chocobo rider runs at the mount speed (`crate::chocobo`),
-                // which the session rate scales too.
-                let riding = state.ride.is_some();
-                if riding {
-                    movement_rules.speed *= crate::chocobo::speed_scale();
-                }
+                // The rules and stride of this step (`State::player_step`).
+                let (movement_rules, stride) = state.player_step();
                 state.player.tick_with_rules(
                     &state.collision,
                     if state.player_action_blocked()
@@ -16257,37 +16249,7 @@ impl Authority {
                     } else {
                         self.movement
                     },
-                    (self.yaw, {
-                        // The mount speed is unaffected by the walker's
-                        // modifiers (LandSandBoat's mount speed).
-                        let mut stride = if state.limit_break.crests.cursed() {
-                            0.5
-                        } else {
-                            1.
-                        };
-                        if state.party_battle.traits_extra.slowed(0) {
-                            stride *= 0.5;
-                        }
-                        if state.thf.fleeing() {
-                            stride *= crate::thf_toolkit::FLEE_STRIDE;
-                        }
-                        // Gated Dancer Chocobo Jig.
-                        if state.dancer_state.jig_active() {
-                            stride *= crate::dancer::JIG_STRIDE;
-                        }
-                        // Gated Bolter's Roll: its strength in percent.
-                        stride *= 1.
-                            + f32::from(
-                                state
-                                    .corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::MovementSpeed),
-                            ) / 100.;
-                        if riding {
-                            1.
-                        } else {
-                            stride
-                        }
-                    }),
+                    (self.yaw, stride),
                     1. / 60.,
                     bodies,
                     movement_rules,
@@ -57847,6 +57809,7 @@ mod native_aim_actions;
 #[cfg(test)]
 mod native_recipient_acceptance_tests;
 mod native_recipient_actions;
+mod pace_ops;
 #[cfg(test)]
 mod puppetmaster_attachment_closure_tests;
 #[cfg(test)]

@@ -1369,7 +1369,15 @@ impl PlayState {
             self.player,
             input,
             self.yaw,
-            self.session_rules.player_movement(),
+            // The host's own step: its rules at the stride the statuses
+            // give (Flee, a mount).
+            {
+                let (rules, stride) = self.player_step();
+                world_core::collision::Rules {
+                    speed: rules.speed * stride,
+                    ..rules
+                }
+            },
         )
     }
     pub fn update(&mut self, input: Vec2, dt: f32) {
@@ -6878,12 +6886,10 @@ impl PlayState {
             ..self.camera_prefs
         };
         // The follow keeps pace with a faster player (the Gameplay page's
-        // movement speed); at rest it is the original's.
-        self.camera_rig.pace = if self.moving {
-            f32::from(self.session_rules.movement_percent()) / 100.
-        } else {
-            1.
-        };
+        // movement speed, a mount, Flee, Chocobo Jig, Bolter's Roll: the
+        // host's own step, `State::player_pace`); at rest it is the
+        // original's.
+        self.camera_rig.pace = if self.moving { self.player_pace() } else { 1. };
         let rel = self.camera_rig.step_with(
             dt,
             offset,

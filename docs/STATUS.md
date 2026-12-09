@@ -227,11 +227,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   frame's CPU time by phase for measuring.
 - **Tuning.** Experience, drop, gil and skill-up rates, enemy damage and
   health, movement speed, respawn time, monster aggression and the craft
-  skill limit in Settings > Gameplay. At a raised movement speed the
-  camera follows at the same distance as at the original's speed, and
-  the slide along walls looks ahead by the player's own speed. Speed
-  from abilities (Flee, Chocobo Jig, Bolter's Roll) and a mount does not
-  quicken the camera yet.
+  skill limit in Settings > Gameplay. At a raised movement speed (the
+  setting, a mount, Flee, Chocobo Jig or Bolter's Roll) the camera
+  follows at the same distance as at the original's speed, and the slide
+  along walls looks ahead by the player's own speed.
 - **Saves.** File saves in one folder; each newer build upgrades older
   saves, keeping a backup. When a build adds monsters to an area, the
   records saved in that area are grown at start-up, before a character is
