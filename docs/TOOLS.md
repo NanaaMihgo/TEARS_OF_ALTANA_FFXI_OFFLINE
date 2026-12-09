@@ -257,8 +257,12 @@ lists the catalog-wide rule packs that are on; it is the same line in a
 starter build and in the full build.
 
 The launcher's first build is the starter set, followed by the full set
-in the background ([LAUNCHER.md](LAUNCHER.md)). No starter build has been
-made end to end yet; the engine side was checked on a copy of a full build cut down to the
+in the background ([LAUNCHER.md](LAUNCHER.md)). One starter build has been
+made end to end, from a later client than the minimum with the launcher's
+options (15 GB; the three package checks pass with their `PENDING` lines;
+Windurst rank 1, with 1-2's orb route, and Bastok rank 1 pass the mission
+walk; Windurst rank 2 stops at the Maze of Shakhrami, which the set does
+not hold). Before that, the engine side was checked on a copy of a full build cut down to the
 starter areas with a `world.pending` (the three package checks pass, their
 `PASS` lines all kept against the full build's, the same capabilities; a
 new San d'Oria or Windurst character plays its opening there with

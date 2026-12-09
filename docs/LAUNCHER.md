@@ -143,16 +143,18 @@ starter build builds the full set in the foreground. A client-update rebuild
 (below) always builds the whole world, and a finished starter build for the
 updated install is built over to the full set rather than made current.
 
-Estimates, not measured on a starter build (none has been made end to end
-yet): the starter set writes about 15 GB instead of 45 (its area bundles are
-about 4 GB; a full build's are about 35). Replaying the step times recorded
+The starter set writes about 15 GB instead of 45 (measured once, on a
+starter build from a later client than the minimum; its area bundles are
+about 4 GB; a full build's are about 35). The times are estimates. Replaying the step times recorded
 in a full build with the builder's scheduling, without compiling the tools:
 about 13 minutes of baking before the start towns are playable at the
 default two steps at a time (about 28 for the whole world), then about 18
 minutes for the rest of the world at two steps at a time, or about 33 at
-one, then the package checks and the scene certification. The flow has
-been tested with a fake builder only; it has not been run end to end with
-a real build or played in a window.
+one, then the package checks and the scene certification. The builder
+has been run once with the launcher's first-build options and a real
+install (playable, checks passing); the launcher driving it, the
+background full build after it and playing it in a window have been tested
+with a fake builder only.
 
 The launcher cannot see a game started outside it (from `play.sh` or a game
 left running by an earlier launcher). Do not run the game that way while

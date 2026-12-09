@@ -66,8 +66,10 @@ Options:
                     screen's bundles), about 15 GB; the rest are listed in
                     DIR/world.pending, which the engine reads (travel there
                     is refused until they are built), and only the start
-                    towns' scenes are certified. No starter build has been
-                    made end to end yet. A later --set full over the same
+                    towns' scenes are certified. One starter build has been
+                    made end to end (from a later client than the minimum:
+                    15 GB, playable, its checks pass); none has been played
+                    in a window yet. A later --set full over the same
                     DIR keeps every step the two sets share, and the
                     starter game stays playable until the full one is
   --check-only      skip baking; run the package checks on DIR

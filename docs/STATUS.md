@@ -324,15 +324,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   engine reads it: the rule packs stay on (a pending area counts as
   present), the package checks report what is pending as `PENDING` lines,
   and travel into a pending area, or Continue on a character saved in one,
-  is refused with a message. It is experimental: no starter build has been
-  made and none has been played in a window; a full build cut down to the
+  is refused with a message. It is experimental: one starter build has
+  been made, from a later client than the minimum (15 GB, playable, the
+  package checks pass, Windurst and Bastok rank 1 pass the mission walk);
+  none has been played in a window. A full build cut down to the
   starter areas passes the three package checks against the full build's
   output, and a new San d'Oria or Windurst character plays its opening
   there headless (`--check-event`). The launcher's first build uses it:
   the start towns first, then the full set into the same folder in the
   background, its catalog held (`--hold-catalog`) until no game runs
-  ([LAUNCHER.md](LAUNCHER.md)). That flow is tested against a fake builder
-  only; it has not been run with a real build.
+  ([LAUNCHER.md](LAUNCHER.md)). The launcher driving that flow is tested
+  against a fake builder only.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or
@@ -403,8 +405,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   old rule (one aggregate orb item) keeps the arrival in East Sarutabaruta,
   as does a build without those areas; `FFXI_WINDURST_ORBS=0` turns the
   route off and `=1` makes a build without it an error. Both missions are
-  walked by the mission check (`--verify-mission ... windurst 1`) but not
-  yet played in a window. Windurst 2-1 (the hideout's Mahogany Door), 3-2
+  walked by the mission check (`--verify-mission ... windurst 1`), on a
+  full build and on a starter build from a later client, but not yet
+  played in a window. Windurst 2-1 (the hideout's Mahogany Door), 3-2
   (the central tower's Gate of Light) and 6-1 (the laboratory gate under
   the southwest tower) are examined in the Horutoto Ruins, each standing
   just ahead of where its own scene puts the player; 6-1's four Jacks that

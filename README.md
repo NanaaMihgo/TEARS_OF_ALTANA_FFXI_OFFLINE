@@ -197,8 +197,11 @@ timed run, and without compiling the tools: about 13 minutes of baking before
 the start towns are playable at the default `--jobs 2` (about 28 for the
 whole world), then about 18 minutes for the rest of the world with two
 steps at a time, or about 33 with one (the launcher uses one while the game
-runs), then the checks and the certification as above. This flow has not
-been run end to end with a real build yet. You choose your FINAL FANTASY XI
+runs), then the checks and the certification as above. The starter build
+has been made once with the launcher's options, from a later client than
+the minimum: 15 GB, playable, its checks passing; the launcher's buttons
+driving it, the background full build and playing it in a window have not
+been tried with a real build yet. You choose your FINAL FANTASY XI
 folder yourself (the launcher never searches your disk); it reads that
 folder's structure only and tells you whether it is supported or too old.
 After a client update the game you have stays playable: the launcher
