@@ -385,9 +385,15 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
   mission objectives still use a stand-in place or opponent: a monster the
   player would lure out is not placed (any monster of the Gusgen Mines or
-  Ifrit's Cauldron stands for it), and Windurst's first two missions are
-  carried out on arriving in East Sarutabaruta, not inside the Horutoto
-  Ruins. Abyssea plays the first two quests of its story (A Journey
+  Ifrit's Cauldron stands for it), and Windurst's second mission (The Heart of
+  the Matter) is carried out on arriving in East Sarutabaruta, not
+  inside the Outer Horutoto Ruins. Its first (The Horutoto Ruins
+  Experiment) is carried out inside the Inner Horutoto Ruins: the scene
+  at the magical gate, then the six receptacles until the broken orb is
+  found (which one is the engine's choice), walked by the mission check
+  but not yet played in a window. A character that had already made the
+  arrival under the old rule keeps its progress; one that had only been
+  briefed goes to the gate. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
   maws and Joachim) are the install's own lines, read by number from the

@@ -34,7 +34,7 @@ state and gaps: [STATUS.md](STATUS.md).
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas. The newest dungeons and Rabao: a play
    test, their doors and inner gates, chests, notorious monsters, Rabao's
-   shops, and the two Windurst missions inside the Horutoto Ruins.
+   shops, and Windurst's second mission inside the Outer Horutoto Ruins.
 3. **Town quests.** A play test of every carried quest first. Then more
    of the original town quests as data (the step list covers talks,
    examined spots, hand-overs, hand-outs, defeats, arrivals and weather),
