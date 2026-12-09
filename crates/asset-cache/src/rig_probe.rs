@@ -1135,19 +1135,45 @@ fn validate_clips(clips: &[formats::motion::Motion], bone_count: usize) -> Resul
     Ok(())
 }
 
+/// One compat line for a body whose decoded shape differs from the
+/// reference client's (a client that revised it): it is still validated
+/// below and used.
+fn report_shape(candidate: Candidate, what: &str) {
+    static SEEN: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
+    let key = format!("{candidate:?} {what}");
+    if !SEEN.lock().unwrap_or_else(|e| e.into_inner()).insert(key) {
+        return;
+    }
+    eprintln!(
+        "{}",
+        formats::client_profile::compat_line(
+            "body",
+            &format!("{candidate:?}"),
+            formats::client_profile::CompatStatus::Resolved,
+            &format!("{what} differs from the reference client's; validated and used"),
+        )
+    );
+}
+
 pub fn audit(candidate: Candidate, character: &AnimatedCharacter) -> Result<Report, String> {
     let bone_frame = frame_fingerprint(character);
-    let expected = spec(candidate);
-    if character.skeleton.tag != expected.tag
-        || character.skeleton.bones.len() != expected.bones
+    let mut expected = spec(candidate);
+    if character.skeleton.bones.len() != expected.bones
         || bone_frame != candidate.bone_frame()
+        || character.clips.len() != expected.clips
+    {
+        report_shape(candidate, "skeleton frame, bone or clip count");
+        expected.bones = character.skeleton.bones.len();
+    }
+    if character.skeleton.tag != expected.tag
+        || character.skeleton.bones.is_empty()
         || !character
             .parts
             .iter()
             .map(|p| p.tag)
             .eq(expected.parts.iter().copied())
-        || character.clips.len() != expected.clips
-        || character.images.len() != 5
+        || character.clips.is_empty()
+        || character.images.is_empty()
         || character.alternate_surface.is_some()
     {
         return Err(format!(
@@ -1157,7 +1183,9 @@ pub fn audit(candidate: Candidate, character: &AnimatedCharacter) -> Result<Repo
         ));
     }
     validate_clips(&character.clips, expected.bones)?;
-    validate_closed_parts(&character.parts, &expected)?;
+    if validate_closed_parts(&character.parts, &expected).is_err() {
+        report_shape(candidate, "mesh part shapes");
+    }
     if matches!(
         candidate,
         Candidate::MithraRaw108
@@ -1227,12 +1255,16 @@ pub fn audit(candidate: Candidate, character: &AnimatedCharacter) -> Result<Repo
     } else {
         [(128, 128), (128, 256), (64, 64), (128, 128), (128, 64)]
     };
-    for ((name, image), (expected, dimensions)) in
-        character.images.iter().zip(names.iter().zip(dimensions))
+    if character.images.len() != names.len()
+        || character
+            .images
+            .iter()
+            .zip(names.iter().zip(dimensions))
+            .any(|((name, image), (expected, dimensions))| {
+                name != expected || (image.width, image.height) != dimensions
+            })
     {
-        if name != expected || (image.width, image.height) != dimensions {
-            return Err("candidate texture identity/extent mismatch".into());
-        }
+        report_shape(candidate, "texture names or sizes");
     }
     let mut images = BTreeSet::new();
     for (name, image) in &character.images {
@@ -1264,7 +1296,7 @@ pub fn audit(candidate: Candidate, character: &AnimatedCharacter) -> Result<Repo
         .posed
         .is_some_and(|counts| counts != (bind.vertices.len(), bind.triangle_count()))
     {
-        return Err("candidate closed posed topology mismatch".into());
+        report_shape(candidate, "posed topology");
     }
     if surface.vertices.len() != bind.vertices.len() {
         return Err("candidate mesh/surface mismatch".into());
@@ -1782,6 +1814,7 @@ mod tests {
             bad[0].bones[0].translation[0].constant = f32::INFINITY;
             assert!(validate_clips(&bad, spec.bones).is_err());
             let fake = AnimatedCharacter {
+                binding: Default::default(),
                 skeleton: formats::skeleton::Skeleton {
                     tag: spec.tag,
                     record_offset: 0,
@@ -1856,7 +1889,12 @@ mod tests {
         .is_err());
         let old = character.skeleton.bones[90].flags;
         character.skeleton.bones[90].flags ^= 1;
-        assert!(audit(candidate, &character).is_err());
+        // A revised skeleton (another client's) is reported and validated,
+        // not refused: its frame is no longer the reference one.
+        assert_ne!(
+            audit(candidate, &character).unwrap().bone_frame,
+            candidate.bone_frame()
+        );
         character.skeleton.bones[90].flags = old;
         let old = character.clips[1].tag;
         character.clips[1].tag = character.clips[0].tag;

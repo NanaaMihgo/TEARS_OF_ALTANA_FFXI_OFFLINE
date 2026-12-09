@@ -128,6 +128,9 @@ pub struct SeatRig {
     /// clip, `npc_body::trust_skill_motions`), and the host tick.
     action: Option<CreatureAction>,
     action_tick: u64,
+    /// A melee swing's strike clip is playing (through the seat's swing
+    /// clock and on to the clip's end), as a monster's does.
+    swinging: bool,
 }
 impl SeatRig {
     pub fn new(rig: std::sync::Arc<Creature>) -> Self {
@@ -137,6 +140,7 @@ impl SeatRig {
             frame: 0.,
             action: None,
             action_tick: 0,
+            swinging: false,
         }
     }
     /// re830: the playing TP-move clip and its (frame, weight) now.
@@ -189,6 +193,9 @@ pub enum Playback {
         action_tick: u64,
         /// re765: the drawn ground speed its move clip follows.
         pace: Pace,
+        /// A melee swing's strike clip is playing (through the host's
+        /// swing window and on to the clip's end).
+        swinging: bool,
     },
 }
 /// re765: a creature's measured ground speed. The client plays an actor's
@@ -544,6 +551,7 @@ impl Playback {
             frame: 0.,
             generation,
             holds: 0,
+            swinging: false,
             mammet: None,
             reaction,
             fenrir,
@@ -1273,17 +1281,17 @@ impl Playback {
     ) -> Result<Option<MeshData>, CharacterError> {
         // These rigs expose four owned motions. Use the owned strike clip as
         // an explicit casting/windup gesture until dedicated clips are bound.
-        let swing = state
+        let gesture = state
             .fountain
             .presentation_frame(id)
             .or_else(|| state.field_magic.casting(id).map(|(_, n, _)| n % 30))
-            .or_else(|| state.secret_weapon.presentation_frame(id))
-            .or_else(|| {
-                state
-                    .round_for_actor(id)
-                    .filter(|r| r.active())
-                    .and_then(|r| r.enemy_swing)
-            });
+            .or_else(|| state.secret_weapon.presentation_frame(id));
+        // A melee swing: the host's 30-tick swing clock.
+        let attack = state
+            .round_for_actor(id)
+            .filter(|r| r.active())
+            .and_then(|r| r.enemy_swing);
+        let swing = gesture.or(attack);
         match self {
             Self::AuthoredBook | Self::AuthoredCrystal => Ok(None),
             Self::Companion {
@@ -1295,16 +1303,35 @@ impl Playback {
                 let cast = state.party_battle.casting_pose(*member);
                 let (next, exact) = if state.party_battle.used() && actor.hp == 0 {
                     (Motion::Downed, None)
-                } else if let Some(t) = (actor.swing != u16::MAX).then_some(actor.swing).or(cast) {
+                } else if actor.swing != u16::MAX {
+                    // A melee swing: the strike clip at its own rate, as a
+                    // monster's ([`attack_frame`]) ...
+                    (
+                        Motion::Strike,
+                        Some(attack_frame(
+                            actor.swing,
+                            r.rig.frames_per_tick(Motion::Strike)?,
+                        )),
+                    )
+                } else if let Some(t) = cast {
+                    // The casting gesture stays fitted to its 30 phases.
                     (
                         Motion::Strike,
                         Some(swing_frame(t, r.rig.period(Motion::Strike)?)),
                     )
+                } else if r.swinging
+                    && r.motion == Motion::Strike
+                    && r.frame < r.rig.period(Motion::Strike)?
+                    && !actor.moving
+                {
+                    // ... and on to its end once the swing clock stops.
+                    (Motion::Strike, None)
                 } else if actor.moving {
                     (Motion::Move, None)
                 } else {
                     (Motion::Idle, None)
                 };
+                r.swinging = next == Motion::Strike && (actor.swing != u16::MAX || exact.is_none());
                 // re830: a TP move's clip ends at a fall or once played;
                 // while it plays the body is redrawn each tick.
                 if actor.hp == 0
@@ -1399,6 +1426,7 @@ impl Playback {
                 action,
                 action_tick,
                 pace,
+                swinging,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1518,17 +1546,34 @@ impl Playback {
                         Motion::Downed,
                         Some(f32::from(elapsed) * rig.frames_per_tick(Motion::Downed)?),
                     )
-                } else if let Some(elapsed) = swing {
+                } else if let Some(elapsed) = gesture {
                     // Authored 30-tick windup/impact cycle, independent of retail timing units.
                     (
                         Motion::Strike,
                         Some(swing_frame(elapsed, rig.period(Motion::Strike)?)),
                     )
+                } else if let Some(elapsed) = attack {
+                    // A melee swing plays the strike clip at the clip's own
+                    // rate from the swing's first tick (the host's swing
+                    // clock, so the same at any frame rate) ...
+                    (
+                        Motion::Strike,
+                        Some(attack_frame(elapsed, rig.frames_per_tick(Motion::Strike)?)),
+                    )
+                } else if *swinging
+                    && *motion == Motion::Strike
+                    && *frame < rig.period(Motion::Strike)?
+                    && !state.npc_moving(id)
+                {
+                    // ... and past the host's swing window plays on to its
+                    // end, on wall time, before the idle returns.
+                    (Motion::Strike, None)
                 } else if state.npc_moving(id) {
                     (Motion::Move, None)
                 } else {
                     (Motion::Idle, None)
                 };
+                *swinging = next == Motion::Strike && gesture.is_none();
                 // Explicit accepted action/KO clocks are forced consumers;
                 // only ordinary idle/movement status replacement is deferred.
                 if *holds > 0 && exact_frame.is_none() {
@@ -1582,6 +1627,14 @@ impl Playback {
 /// frame rate; re891: the window, not the clip's stored rate, times it).
 pub(crate) fn swing_frame(ticks: u16, period: f32) -> f32 {
     f32::from(ticks) / 30. * period
+}
+
+/// A monster's melee strike clip frame `ticks` host ticks into its swing:
+/// the clip at its own stored rate (`frames_per_tick`), not fitted to the
+/// host's 30-tick swing window. Fitted, a rarab's 1.2 s swing played in
+/// half a second. ENGINE: the host still lands the hit on swing tick 15.
+pub(crate) fn attack_frame(ticks: u16, frames_per_tick: f32) -> f32 {
+    f32::from(ticks) * frames_per_tick
 }
 
 /// re891: a creature clip's frame after `dt` wall-clock seconds: the clip
@@ -1723,49 +1776,70 @@ mod tests {
     /// re891: an attacking monster: its strike follows the host's swing
     /// clock and its idle between swings wall time, so at N seconds (mid
     /// swing, and between swings) every frame rate draws the same frame.
+    /// The strike plays at its own rate: through the host's 30-tick window
+    /// on the swing clock, then on wall time to the clip's end.
     #[test]
     fn attacking_monster_clip_phase_is_the_same_at_every_frame_rate() {
         use asset_cache::creature::Motion;
-        // A rarab: `at00` 38 frames, its `btl0` stance at timing 0.4.
-        let (strike_period, idle_period, idle_per_tick) = (37., 11., 0.4 * 0.5);
-        // A swing every 180 ticks (3 s), each 30 ticks long.
+        // A rarab: `at00` 38 frames at timing 1, its `btl0` stance at 0.4.
+        let (strike_period, strike_per_tick) = (37., 0.5);
+        let (idle_period, idle_per_tick) = (11., 0.4 * 0.5);
+        // The whole swing takes the clip's own 74 ticks, not the window's 30.
+        assert_eq!(strike_period / strike_per_tick, 74.);
+        assert_eq!(super::attack_frame(15, strike_per_tick), 7.5);
+        // A swing every 180 ticks (3 s), its host window 30 ticks long.
         let swing = |tick: u64| (tick % 180 < 30).then_some((tick % 180) as u16);
         for (seconds, want) in [
+            // In the window: the swing clock.
             (
                 19. / 6.,
-                (Motion::Strike, super::swing_frame(10, strike_period)),
+                (Motion::Strike, super::attack_frame(10, strike_per_tick)),
             ),
-            // 2.5 s: two seconds after the first swing ended (tick 30).
-            (
-                2.5,
-                (Motion::Idle, (2. * 60. * idle_per_tick) % idle_period),
-            ),
+            // One second in, past the window: still the strike, 60 ticks in.
+            (1., (Motion::Strike, 60. * strike_per_tick)),
+            // 2.5 s: 76 ticks after the strike clip ended (tick 74).
+            (2.5, (Motion::Idle, (76. * idle_per_tick) % idle_period)),
         ] {
             for hz in RATES {
-                let (mut motion, mut frame) = (Motion::Idle, 0.);
+                let (mut motion, mut frame, mut swinging) = (Motion::Idle, 0., false);
                 frames(hz, seconds, |dt, _, tick| {
                     let (next, exact) = match swing(tick) {
-                        Some(t) => (Motion::Strike, Some(super::swing_frame(t, strike_period))),
+                        Some(t) => (
+                            Motion::Strike,
+                            Some(super::attack_frame(t, strike_per_tick)),
+                        ),
+                        None if swinging && motion == Motion::Strike && frame < strike_period => {
+                            (Motion::Strike, None)
+                        }
                         None => (Motion::Idle, None),
                     };
+                    swinging = next == Motion::Strike;
                     if motion != next {
                         motion = next;
                         frame = 0.;
                     }
-                    frame = match exact {
-                        Some(f) => f,
-                        None => {
+                    frame = match (exact, motion) {
+                        (Some(f), _) => f.min(strike_period),
+                        (None, Motion::Strike) => super::advance_clip(
+                            frame,
+                            dt,
+                            strike_per_tick,
+                            1.,
+                            strike_period,
+                            false,
+                        ),
+                        (None, _) => {
                             super::advance_clip(frame, dt, idle_per_tick, 1., idle_period, true)
                         }
                     };
                 });
                 assert_eq!(motion, want.0, "{hz} fps at {seconds}");
-                // The idle restarts on the first frame past the swing and
-                // counts that frame: at most one 30 fps frame apart.
-                let tolerance = if motion == Motion::Idle {
-                    60. * idle_per_tick / 30. + 1e-3
-                } else {
-                    1e-4
+                // Past the window the strike (and then the idle) count
+                // whole frames: at most two 30 fps frames apart.
+                let tolerance = match (motion, seconds < 0.5 || seconds > 3.) {
+                    (Motion::Strike, true) => 1e-4,
+                    (Motion::Strike, false) => 60. * strike_per_tick / 30. + 1e-3,
+                    _ => 2. * 60. * idle_per_tick / 30. + 1e-3,
                 };
                 assert!(
                     (frame - want.1).abs() <= tolerance,
@@ -2128,10 +2202,15 @@ mod tests {
             .update(&state, world_core::rival::ID, false, 0.)
             .unwrap();
         let strike = playback.mesh().unwrap();
+        // Fifteen ticks into the swing at the strike clip's own rate.
         assert_eq!(
             strike,
-            rig.mesh(Motion::Strike, rig.period(Motion::Strike).unwrap() * 0.5)
-                .unwrap()
+            rig.mesh(
+                Motion::Strike,
+                attack_frame(15, rig.frames_per_tick(Motion::Strike).unwrap())
+                    .min(rig.period(Motion::Strike).unwrap())
+            )
+            .unwrap()
         );
         assert!(playback
             .update(&state, world_core::rival::ID, false, 100.)

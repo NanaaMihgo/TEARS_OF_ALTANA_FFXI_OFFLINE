@@ -32,7 +32,8 @@ from the launcher. Without `FFXI_SAVE_DIR` the saves go to
 
 The title's Select Character lists up to eight characters of the saves
 folder, with the highlighted one drawn in its race, face and gear. Up/Down
-choose, Enter plays, Esc goes back. Config on the title opens Settings.
+choose, Enter plays, Esc goes back; Left/Right, a drag across the
+character or the gamepad's right stick turn it round. Config on the title opens Settings.
 
 ## Keyboard and mouse
 
@@ -48,7 +49,7 @@ choose, Enter plays, Esc goes back. Config on the title opens Settings.
 | C | Engage / disengage |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
-| Numpad - | Main menu (magic, abilities, items, equipment, Party, Synthesis, Config...) |
+| Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
 | Esc | Close the open window, else the game menu (save, Return to Title, exit) |
 | I | Inventory |
 | N | Party window |
@@ -76,7 +77,7 @@ Y = Triangle):
 | Control | In the field | In a window or menu |
 |---|---|---|
 | Left stick | Move (part push walks, full push runs) | Move the cursor |
-| Right stick | Orbit the camera | - |
+| Right stick | Orbit the camera | Turn the model on Select Character |
 | D-pad | Turn the camera | Move the cursor |
 | A | Talk / examine, else the command menu | Confirm |
 | B | Clear the target | Back |
@@ -95,8 +96,9 @@ Settings > Controls has the stick deadzone and invert Y.
 ## Interface
 
 - **Classic** is the original layout drawn with the client's own window
-  art; **Modern** has large gauges, a ten-slot hotbar, a round map, the
-  clock and the weather. Fill a hotbar slot by highlighting a spell,
+  art; **Modern** has large gauges, a ten-slot hotbar, the clock and the
+  weather. Both show a round field map (F2): the ground around you,
+  foes, residents, your objective and the area's exits. Fill a hotbar slot by highlighting a spell,
   ability or item in its list and pressing the slot's number.
 - **Ctrl+I** opens one page of the settings changed most in play (style,
   HUD scale, name plates, damage numbers, log lines, camera, Return to
@@ -143,6 +145,9 @@ Settings > Controls has the stick deadzone and invert Y.
   LandSandBoat drop list gives; under Signet (from your nation's guards)
   monsters in the original regions also drop crystals. Any Auction Counter
   sells, at set prices, what your job can use at its level.
+- **Trade** (main menu): stand by who you mean to trade with, choose up
+  to four kinds of item (Enter offers one more of an item), then Offer.
+  Talking while holding a quest's items still hands them over.
 - **Synthesis** (main menu): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the

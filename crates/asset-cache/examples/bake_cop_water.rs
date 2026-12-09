@@ -579,7 +579,7 @@ fn main() -> Result<(), String> {
     check_attach(
         bundle.zone,
         bundle.water.len(),
-        effect_bake::identity(&sources.bytes),
+        effect_bake::zone_key(Path::new(zone.dat), &sources.bytes),
     )?;
     bundle.water = bake_layers(&sources, zone, policy)?;
     bundle.write(output)?;

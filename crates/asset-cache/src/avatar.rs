@@ -1,5 +1,5 @@
 //! Optional closed avatar artifact. Registry metadata never grants capabilities.
-use crate::character::{AnimatedCharacter, Gesture, HumeHead, Locomotion};
+use crate::character::{AnimatedCharacter, BodyBinding, Gesture, HumeHead, Locomotion};
 use std::{
     fs,
     io::Read,
@@ -164,6 +164,19 @@ fn accepted_version(appearance: Appearance, version: u32) -> bool {
     }
 }
 
+/// One compat line per body whose content differs from its committed key.
+fn report_revised(what: &str, content: u64, key: u64) {
+    eprintln!(
+        "{}",
+        formats::client_profile::compat_line(
+            "body",
+            what,
+            formats::client_profile::CompatStatus::Resolved,
+            &format!("content {content:016x} differs from the reference client's; kept under key {key:016x}"),
+        )
+    );
+}
+
 fn declared_ids(appearance: Appearance, assembly: u64, calibration: u64) -> Result<()> {
     if assembly_for(appearance) != Some(assembly)
         || calibration == 0
@@ -178,18 +191,30 @@ fn checked_character(
     character: &AnimatedCharacter,
     appearance: Appearance,
 ) -> Result<AvatarDescriptor> {
-    let assembly = character.identity()?;
+    character.bind(BodyBinding::Appearance(appearance));
+    let content = character.identity()?;
     let calibration = character.calibration_identity().map_err(err)?;
     if calibration != motion_identity(appearance)
         || character.is_original() != appearance.requires_original_wardrobe()
     {
         return Err("Avatar semantic calibration mismatch".into());
     }
-    if !appearance.is_legacy()
-        && (assembly_for(appearance) != Some(assembly) || character.alternate_surface.is_some())
-    {
-        return Err("Unknown optional avatar assembly".into());
-    }
+    // An optional body carries its appearance's committed assembly: the key
+    // saves and receipts name. A client that revised the body's files gives
+    // other content under the same key (its integrity is the cache's own
+    // checksum and canonical encoding).
+    let assembly = match assembly_for(appearance) {
+        None => content,
+        Some(_) if character.alternate_surface.is_some() => {
+            return Err("Unknown optional avatar assembly".into())
+        }
+        Some(key) => {
+            if key != content {
+                report_revised(&format!("{appearance:?}"), content, key);
+            }
+            key
+        }
+    };
     let body_states = checked_presentation(character, appearance)?;
     AvatarDescriptor::verified(
         appearance,
@@ -342,7 +367,12 @@ fn presentation_header(bytes: &[u8], extent: usize) -> Result<(BodyKey, u64, u64
 /// presentation definition and an armory; it never yields a descriptor.
 pub fn encode_presentation(body: BodyKey, character: &AnimatedCharacter) -> Result<Vec<u8>> {
     let built = crate::original_presentation::built_on(body)?;
-    let assembly = character.identity()?;
+    character.bind(BodyBinding::Presentation(body));
+    let content = character.identity()?;
+    let assembly = presentation_assembly(body).ok_or("Unknown presentation body")?;
+    if assembly != content {
+        report_revised(&format!("{body:?} presentation"), content, assembly);
+    }
     let calibration = character.calibration_identity().map_err(err)?;
     presentation_ids(body, assembly, calibration)?;
     if !character.is_original()
@@ -376,9 +406,9 @@ pub fn decode_presentation(bytes: &[u8]) -> Result<(BodyKey, AnimatedCharacter)>
         return Err("Avatar presentation checksum mismatch".into());
     }
     let character = crate::bundle::decode_original_avatar_actor(&bytes[HEADER..bytes.len() - 8])?;
-    if character.identity()? != assembly
-        || character.calibration_identity().map_err(err)? != calibration
-    {
+    character.bind(BodyBinding::Presentation(body));
+    let _ = assembly; // the committed key (`presentation_ids`); content is checked by the checksum
+    if character.calibration_identity().map_err(err)? != calibration {
         return Err("Avatar presentation decoded identity mismatch".into());
     }
     if encode_presentation(body, &character)? != bytes {
@@ -463,9 +493,9 @@ pub fn decode(bytes: &[u8]) -> Result<AnimatedCharacter> {
     } else {
         crate::bundle::decode_avatar_actor(payload)?
     };
-    if character.identity()? != assembly
-        || character.calibration_identity().map_err(err)? != calibration
-    {
+    character.bind(BodyBinding::Appearance(appearance));
+    let _ = assembly; // the committed key (`declared_ids`); content is checked by the checksum
+    if character.calibration_identity().map_err(err)? != calibration {
         return Err("Avatar decoded identity mismatch".into());
     }
     if encode_for(appearance, &character)? != bytes {
@@ -1008,7 +1038,7 @@ impl Registry {
                 .iter()
                 .find(|p| p.descriptor.appearance().body() == body)
             {
-                if proven.descriptor.assembly() != character.identity()? {
+                if proven.character.identity()? != character.identity()? {
                     return Err("Avatar presentation differs from its body".into());
                 }
             }
@@ -1640,6 +1670,36 @@ mod tests {
             }
         }
     }
+    /// Contract: a client that revised a body (here one bind value nudged)
+    /// keeps the body's committed key and calibration, so saves and
+    /// receipts still name it, and it still gestures and holds a prop.
+    #[test]
+    fn avatar_owned_revised_bodies_keep_their_keys_and_calibration() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        // An authored calibration (Hume female) and an original-clip body.
+        let hume = crate::body_probe::load_candidate(root).unwrap();
+        let galka = crate::original_avatar::load(root, Appearance::Galka).unwrap();
+        for (a, mut body) in [(Appearance::HumeFemale, hume), (Appearance::Galka, galka)] {
+            let last = body.skeleton.bones.len() - 1;
+            body.skeleton.bones[last].translation[0] += 0.001;
+            assert_ne!(body.identity().unwrap(), assembly_for(a).unwrap());
+            // Unbound, the revised skeleton is not one a calibration knows.
+            assert!(body.calibration_identity().is_err(), "{a:?}");
+            let bytes = encode_for(a, &body).unwrap();
+            assert_eq!(bytes[16..24], assembly_for(a).unwrap().to_le_bytes());
+            let cached = decode(&bytes).unwrap();
+            assert_eq!(cached.identity().unwrap(), body.identity().unwrap());
+            assert_eq!(cached.calibration_identity().unwrap(), motion_identity(a));
+            assert_eq!(encode_for(a, &cached).unwrap(), bytes);
+            cached
+                .mesh_with_gesture(Locomotion::Idle, 0., Some((Gesture::Wave, 0.4)))
+                .unwrap();
+            cached.hand_attachment(Locomotion::Idle, 0., None).unwrap();
+        }
+    }
     #[test]
     fn avatar_owned_original_bodies_roundtrip_exact_and_admit() {
         let Ok(root) = owned_tests::reference_var() else {
@@ -2001,8 +2061,12 @@ mod tests {
             let n = corrupt.len();
             let checksum = world_core::area::fingerprint(&corrupt[..n - 8]);
             corrupt[n - 8..].copy_from_slice(&checksum.to_le_bytes());
+            // A re-checksummed change of content is what a client that
+            // revised the body gives: refused if it no longer decodes or
+            // calibrates, else other content under the same key.
+            let original = decode(&bytes).unwrap().identity().unwrap();
             assert!(
-                decode(&corrupt).is_err(),
+                decode(&corrupt).map_or(true, |c| c.identity().unwrap() != original),
                 "checksummed payload mutation {at}"
             );
         }
@@ -2111,7 +2175,9 @@ mod tests {
             assert!(encode_for(appearance, &duplicate).is_err());
             let mut wrong_frame = decode(&bytes).unwrap();
             wrong_frame.skeleton.bones[0].translation[0] += 0.01;
-            assert!(encode_for(appearance, &wrong_frame).is_err());
+            // A revised skeleton keeps the appearance's committed key.
+            let revised = encode_for(appearance, &wrong_frame).unwrap();
+            assert_eq!(revised[16..24], bytes[16..24]);
             let mut nonfinite = decode(&bytes).unwrap();
             nonfinite.images[0].1.width = 0;
             assert!(encode_for(appearance, &nonfinite).is_err());

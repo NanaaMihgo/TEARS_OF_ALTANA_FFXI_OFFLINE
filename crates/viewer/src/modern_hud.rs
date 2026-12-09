@@ -74,8 +74,8 @@ impl View {
             Self::Around(s) => (player.xz(), s / 2.),
             Self::Area(c, s) => (c, s / 2.),
         };
-        let d = p.xz() - centre;
-        (d.x / half, -d.y / half)
+        let d = crate::geography::map_offset(Vec3::new(p.x - centre.x, 0., p.z - centre.y)) / half;
+        (d.x, d.y)
     }
 }
 use glam::Vec3Swizzles;
@@ -208,12 +208,15 @@ impl MinimapCache {
     }
 
     /// The round map for this frame at `range` (re896), with the area's
-    /// exits.
+    /// exits. `selected` is the Classic map's chosen exit: it is the one
+    /// held on the rim when off the map, and the others are drawn dimmer.
+    /// Without one (Modern) the nearest exit is held on the rim.
     pub fn minimap(
         &mut self,
         state: &PlayState,
         range: MinimapRange,
         exits: &[crate::local_map::Exit],
+        selected: Option<usize>,
     ) -> ui::modern::Minimap {
         let p = state.player.position;
         let view = self.view(state, range);
@@ -257,13 +260,21 @@ impl MinimapCache {
                     .total_cmp(&b.position.xz().distance_squared(p.xz()))
             })
             .map(|e| e.position);
-        for exit in exits {
+        for (index, exit) in exits.iter().enumerate() {
             let (x, y) = view.project(p, exit.position);
-            if let Some((x, y)) = rim(x, y, Some(exit.position) == nearest) {
+            let pin = match selected {
+                Some(chosen) => chosen == index,
+                None => Some(exit.position) == nearest,
+            };
+            if let Some((x, y)) = rim(x, y, pin) {
                 marks.push(ui::modern::MapMark {
                     x,
                     y,
-                    color: [204, 145, 255],
+                    color: if selected.is_some_and(|chosen| chosen != index) {
+                        [153, 105, 190]
+                    } else {
+                        [204, 145, 255]
+                    },
                     target: false,
                     exit: true,
                 });
@@ -324,7 +335,7 @@ pub fn state(
         scale: inputs.scale,
         clock: Some(viewer::modern_ui::clock(play.clock, inputs.weather)),
         area: inputs.area.to_string(),
-        minimap: Some(map.minimap(play, inputs.map_range, inputs.exits)),
+        minimap: Some(map.minimap(play, inputs.map_range, inputs.exits, None)),
         hotbar,
         hotbar_hint,
         hotbar_set: play.hotbar_set(),

@@ -56,6 +56,7 @@ mod storage;
 mod sub_target;
 mod synthesis;
 pub mod target_view;
+mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
 mod warp;
@@ -172,6 +173,8 @@ pub struct PlayState {
     job_point_menu: Option<job_points::JobPointMenu>,
     /// re876: the Synthesis menu.
     synthesis_menu: Option<synthesis::SynthesisMenu>,
+    /// The trade window (the main menu's Trade).
+    trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
     /// zone's drawn water (triangles; empty when it draws none).
     fishing_menu: Option<fishing::FishingMenu>,
@@ -755,6 +758,7 @@ impl PlayState {
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
+            trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
             fishing_said: None,
@@ -1364,7 +1368,21 @@ impl PlayState {
         {
             return input;
         }
-        slide::intent(&self.collision, self.player, input, self.yaw)
+        slide::intent(
+            &self.collision,
+            self.player,
+            input,
+            self.yaw,
+            // The host's own step: its rules at the stride the statuses
+            // give (Flee, a mount).
+            {
+                let (rules, stride) = self.player_step();
+                world_core::collision::Rules {
+                    speed: rules.speed * stride,
+                    ..rules
+                }
+            },
+        )
     }
     pub fn update(&mut self, input: Vec2, dt: f32) {
         self.poll_storage();
@@ -1657,6 +1675,9 @@ impl PlayState {
         }
         if self.synthesis_menu.is_some() {
             return self.synthesis_key(key);
+        }
+        if self.trade_menu.is_some() {
+            return self.trade_key(key);
         }
         if self.warp_menu().is_some() {
             return self.warp_key(key);
@@ -2547,6 +2568,9 @@ impl PlayState {
             return Some(modal);
         }
         if let Some(modal) = self.synthesis_modal() {
+            return Some(modal);
+        }
+        if let Some(modal) = self.trade_modal() {
             return Some(modal);
         }
         if self.party_ability_choice.is_some() {
@@ -3528,6 +3552,9 @@ impl PlayState {
         }
         if matches!(shown, Modal::Warp { .. }) && self.synthesis_menu.is_some() {
             return self.synthesis_hit(shown, hit);
+        }
+        if matches!(shown, Modal::Warp { .. }) && self.trade_menu.is_some() {
+            return self.trade_hit(shown, hit);
         }
         if matches!(shown, Modal::Warp { .. }) {
             return self.warp_hit(shown, hit);
@@ -6871,6 +6898,11 @@ impl PlayState {
             auto_recentre: self.camera_prefs.auto_recentre && self.camera_lock.is_none(),
             ..self.camera_prefs
         };
+        // The follow keeps pace with a faster player (the Gameplay page's
+        // movement speed, a mount, Flee, Chocobo Jig, Bolter's Roll: the
+        // host's own step, `State::player_pace`); at rest it is the
+        // original's.
+        self.camera_rig.pace = if self.moving { self.player_pace() } else { 1. };
         let rel = self.camera_rig.step_with(
             dt,
             offset,
@@ -11199,8 +11231,13 @@ mod tests {
                         animation.mesh().unwrap(),
                         rig.mesh(
                             asset_cache::creature::Motion::Strike,
-                            f32::from(elapsed) / 30.
-                                * rig.period(asset_cache::creature::Motion::Strike).unwrap()
+                            // The swing at the strike clip's own rate.
+                            crate::npc_animation::attack_frame(
+                                elapsed,
+                                rig.frames_per_tick(asset_cache::creature::Motion::Strike)
+                                    .unwrap()
+                            )
+                            .min(rig.period(asset_cache::creature::Motion::Strike).unwrap())
                         )
                         .unwrap()
                     );
@@ -13816,6 +13853,42 @@ mod tests {
         assert_eq!(play.drawn_position(), play.player.position);
         // Presentation only: the host's own record is untouched by drawing.
         assert_ne!(play.snapshot(42).position, before.position);
+    }
+    #[test]
+    fn the_camera_keeps_its_distance_at_the_gameplay_movement_speed() {
+        // At the Gameplay page's 2x movement the follow keeps pace: after
+        // five seconds' run the eye trails about as far as at 1x, well
+        // inside its 18-unit limit, and the body stays as near the look-at
+        // point; without the pace the eye rode that limit.
+        let run = |percent: u16| {
+            let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+            let mut saved = play.snapshot(42);
+            saved.position = [-45., 0., 40.];
+            saved.yaw = -std::f32::consts::FRAC_PI_2;
+            play.restore(saved, 42).unwrap();
+            play.set_session_rules(world_core::session_rules::Rules::new(
+                100, 100, 100, 100, percent, 100, 100,
+            ));
+            let dt = 1. / 60.;
+            for i in 0..300 {
+                play.update(Vec2::new(0., 1.), dt as f32);
+                play.observe_drawn(i as f64 * dt);
+                play.camera_tick(dt as f32, follow_camera::Input::default());
+            }
+            let (look, _) = play.camera_look();
+            let (_, eye) = play.camera(16. / 9.);
+            (
+                eye.xz().distance(look.xz()),
+                look.xz().distance(play.drawn_position().xz()),
+                play.player.distance_walked,
+            )
+        };
+        let (trail, gap, walked) = run(100);
+        let (fast_trail, fast_gap, fast_walked) = run(200);
+        assert!((fast_walked - 2. * walked).abs() < 0.5, "{fast_walked}");
+        assert!(trail > 8. && trail < 14., "{trail}");
+        assert!((fast_trail - trail).abs() < 1.5, "{fast_trail} vs {trail}");
+        assert!(fast_gap < gap * 1.1, "{fast_gap} vs {gap}");
     }
     #[test]
     fn first_person_puts_the_eye_at_the_head_and_turns_like_a_tank() {

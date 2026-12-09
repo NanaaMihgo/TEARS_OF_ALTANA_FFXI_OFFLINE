@@ -441,6 +441,7 @@ impl Body {
 
     fn character(&self, include: impl Fn(&SlotPart) -> bool) -> AnimatedCharacter {
         AnimatedCharacter {
+            binding: Default::default(),
             skeleton: self.skeleton.clone(),
             parts: self
                 .parts

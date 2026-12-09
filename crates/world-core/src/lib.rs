@@ -440,6 +440,7 @@ pub mod samurai_weapon_skills;
 pub mod beastmaster;
 pub mod beastmaster_gear;
 pub mod beastmaster_rewards;
+pub mod door_tags;
 pub mod dragoon;
 pub mod dragoon_gear;
 pub mod dragoon_rewards;

@@ -6,9 +6,15 @@ use crate::battle::Kind;
 use crate::lsb_talk::{Cue, Show};
 use crate::quest_log::{self as ql, Quest};
 
-fn held(state: &State, item: u16) -> u16 {
+pub(super) fn held(state: &State, item: u16) -> u16 {
     if ql::pouch_item(item) {
         state.quest_log.pouch(item)
+    } else if let Some(offer) = state.trade_offer {
+        // A trade: only what was offered counts (never more than is held).
+        offer
+            .iter()
+            .find(|(i, _)| *i == item)
+            .map_or(0, |(_, c)| u16::from(*c).min(state.fish_held(item)))
     } else {
         // The bag, the satchel, or the fishing creel (re878: a fish is
         // kept nowhere else).

@@ -226,6 +226,18 @@ pub(super) fn result(state: &mut State, receipt: u64, played: bool) -> bool {
     };
     state.windurst_charge_pending = None;
     let named = state.mission_pending.take();
+    // Where the scene was begun. Its own end (the host's event-end
+    // placement, which precedes this result) may leave the player at its
+    // kept end pose away from the actor; a player standing exactly there is
+    // judged from the pose the scene began at, as in Windurst 1-1.
+    let stood = state
+        .event_placement
+        .filter(|r| {
+            r.zone == p.cue.zone
+                && r.event == p.cue.event
+                && r.after().0.distance(state.player.position) < 0.05
+        })
+        .map_or(state.player.position, |r| r.before.0);
     let context = played
         && named == Some(p.cue)
         && state.windurst_charge_capability.is_some()
@@ -244,10 +256,10 @@ pub(super) fn result(state: &mut State, receipt: u64, played: bool) -> bool {
         && state.npcs.iter().any(|n| {
             n.id == p.actor
                 && n.position.distance(p.home) < 0.001
-                && n.position.distance(state.player.position) <= 2.5
+                && n.position.distance(stood) <= 2.5
                 && state
                     .collision
-                    .segment_hit(state.player.position + Vec3::Y, n.position + Vec3::Y)
+                    .segment_hit(stood + Vec3::Y, n.position + Vec3::Y)
                     .is_none()
         });
     if !context {
@@ -775,6 +787,49 @@ mod tests {
         assert_eq!(city.state.windurst_charge.phase(), Phase::Reported);
         assert!(!city.state.key_items.used());
         assert!(!reply(&mut city, report, true));
+    }
+    /// A scene whose end placement moves the player away is judged from
+    /// where it began; merely being far away (no placement for this scene)
+    /// is still refused.
+    #[test]
+    fn windurst_charge_result_follows_the_scenes_own_end_placement() {
+        use crate::event_placement::{Outcome, Report};
+        let run = |report: Option<u16>| {
+            let mut a = authority(true);
+            let cp = placing(&a);
+            a.restore(cp).unwrap();
+            let receipt = begin(&mut a, orb::PORE_OHRE).unwrap();
+            let cue = a.state.mission_pending.unwrap();
+            let before = a.state.player.position;
+            let after = before + Vec3::new(6., 0., 0.);
+            a.state.player.position = after;
+            a.state.event_placement = report.map(|event| Report {
+                serial: 1,
+                zone: cue.zone,
+                event,
+                mode: 0x2013,
+                before: (before, 0.),
+                outcome: Outcome::Placed {
+                    position: after,
+                    heading: 0.,
+                    snapped: false,
+                },
+                npcs_committed: 0,
+            });
+            let done = reply(&mut a, receipt, true);
+            (done, cue.event, a.state.windurst_charge.access())
+        };
+        let (done, event, access) = run(None);
+        assert!(!done, "far away without a placement");
+        assert_eq!(access, Access::Unobtained);
+        let (done, _, access) = run(Some(event));
+        assert!(done);
+        assert_eq!(access, Access::Held);
+        let (done, _, _) = run(Some(event + 1));
+        assert!(
+            !done,
+            "another scene's placement does not vouch for this one"
+        );
     }
     #[test]
     fn windurst_charge_pending_restore_cancel_and_actor_change_never_spend_keys() {

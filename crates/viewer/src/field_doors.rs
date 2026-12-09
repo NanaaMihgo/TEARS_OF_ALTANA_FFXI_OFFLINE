@@ -82,7 +82,7 @@ pub fn check(doors: &FieldDoors) -> Result<String, String> {
     }
     let (mut total, mut locked, mut gated, mut sounds, mut silent) = (0, 0, 0, 0, 0);
     let (mut levers, mut lever_doors) = (0, 0);
-    let mut by = [0usize; 6];
+    let mut by = [0usize; 7];
     for z in &doors.zones {
         let data = doors
             .cache
@@ -160,12 +160,13 @@ pub fn check(doors: &FieldDoors) -> Result<String, String> {
                 Evidence::Order => 3,
                 Evidence::Group => 4,
                 Evidence::Lever => 5,
+                Evidence::Reference => 6,
             }] += 1;
         }
     }
     let slabs: usize = doors.floors.iter().map(|z| z.boxes.len()).sum();
     Ok(format!(
-        "{} zones, {} doors and {levers} levers ({} by name, {} by event, {} between proven doors, {} in order, {} by name group, {} by lever group); {lever_doors} doors opened by levers; {locked} lever/event doors locked, {gated} mission-gated; {sounds} door sounds with baked PCM, {silent} silent; {slabs} closed floor slabs in {} zones; ids, tags, boxes, parts and lever links checked",
+        "{} zones, {} doors and {levers} levers ({} by name, {} by event, {} between proven doors, {} in order, {} by name group, {} by lever group, {} by the reference table); {lever_doors} doors opened by levers; {locked} lever/event doors locked, {gated} mission-gated; {sounds} door sounds with baked PCM, {silent} silent; {slabs} closed floor slabs in {} zones; ids, tags, boxes, parts and lever links checked",
         doors.zones.len(),
         total - levers,
         by[0],
@@ -174,6 +175,7 @@ pub fn check(doors: &FieldDoors) -> Result<String, String> {
         by[3],
         by[4],
         by[5],
+        by[6],
         doors.floors.len()
     ))
 }

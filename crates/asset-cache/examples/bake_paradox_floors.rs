@@ -471,7 +471,7 @@ fn main() -> Result<(), String> {
     let literal = std::fs::read(root.join("ROM/0/75.DAT")).map_err(|e| e.to_string())?;
     let encoded = std::fs::read(root.join("ROM/0/126.DAT")).map_err(|e| e.to_string())?;
     let input = asset_cache::bundle::ExplorationBundle::read(Path::new(&args[0]))?;
-    if input.zone != effect_bake::identity(&bytes) {
+    if input.zone != effect_bake::zone_key(Path::new(DAT), &bytes) {
         return Err("Paradox source/cache world identity differs".into());
     }
     if !input.world_effects.is_empty() {

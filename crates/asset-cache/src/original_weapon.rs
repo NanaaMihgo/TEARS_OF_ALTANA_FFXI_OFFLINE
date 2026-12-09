@@ -163,6 +163,7 @@ impl Weapon {
             return Err("Empty weapon geometry is not a visibility proof".into());
         }
         let character = character::AnimatedCharacter {
+            binding: Default::default(),
             skeleton: body.skeleton().clone(),
             parts: piece.parts.clone(),
             images: piece.images.clone(),

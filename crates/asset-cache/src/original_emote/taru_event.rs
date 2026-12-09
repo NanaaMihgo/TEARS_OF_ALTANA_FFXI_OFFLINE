@@ -182,6 +182,7 @@ mod tests {
         let skeleton = skeleton();
         let base = sample_original_locals(&skeleton, &[&motion(2)], 0.).unwrap();
         let character = AnimatedCharacter {
+            binding: Default::default(),
             skeleton: skeleton.clone(),
             parts: vec![],
             clips: vec![],

@@ -191,7 +191,9 @@ used by default (`scripts/stage-release.py` makes one; see
 The build has two phases. The first bakes every step outside the `certify`
 group and runs the package checks; the game is then playable, and
 `.build/build.json` records `"playable": true`, `"certified": false` and
-`"pending"` (the certification steps left). The second runs
+`"pending"` (the certification steps left). When a check fails the record
+is removed, so the build does not count as finished; an `--only` run never
+writes one. The second runs
 `certify:events/strict-scenes.txt` (`scripts/certify-scenes.py`: one engine
 run per scene candidate, `CERTIFY_P` at a time, default 8, lowered to fit the
 free memory). Nothing depends on it. While it is pending,
@@ -257,8 +259,12 @@ lists the catalog-wide rule packs that are on; it is the same line in a
 starter build and in the full build.
 
 The launcher's first build is the starter set, followed by the full set
-in the background ([LAUNCHER.md](LAUNCHER.md)). No starter build has been
-made end to end yet; the engine side was checked on a copy of a full build cut down to the
+in the background ([LAUNCHER.md](LAUNCHER.md)). One starter build has been
+made end to end, from a later client than the minimum with the launcher's
+options (15 GB; the three package checks pass with their `PENDING` lines;
+Windurst rank 1, with 1-2's orb route, and Bastok rank 1 pass the mission
+walk; Windurst rank 2 stops at the Maze of Shakhrami, which the set does
+not hold). Before that, the engine side was checked on a copy of a full build cut down to the
 starter areas with a `world.pending` (the three package checks pass, their
 `PASS` lines all kept against the full build's, the same capabilities; a
 new San d'Oria or Windurst character plays its opening there with
@@ -303,10 +309,11 @@ status `ok`, `resolved`, `degraded` or `off`), and each `degraded` or `off`
 row is also printed:
 
 - `install`: one row per file-table pair and one for the area-name table.
-- `zone`: each known zone file; `degraded` when its fingerprint differs from
-  the engine's. Its areas then bake only if their own checks pass (an area
-  whose scene differs is refused when it bakes, which still fails that
-  area's step).
+- `zone`: each known zone file; `resolved` when its fingerprint differs from
+  the engine's (a later client revised it). Its bundle is baked under the
+  area's own key (`landscapes::zone_key`), so the rules and saves that name
+  the area still find it, and the area's geometry is checked as it bakes
+  (spawn, collision).
 - `rig` (keyed by the rig's key, `<source>@<export>`, see below),
   `event-rig` (keyed by its `event-creatures.tsv` key) and `model` (an NPC
   or Trust shelf model, keyed by its table name): a rig that converts
@@ -339,6 +346,32 @@ row is also printed:
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out
   still fails the area.
+- `body`: a player body (skeleton, motions, mesh) or one of its effect
+  models whose data differs from the reference client's is `resolved`: it is
+  baked as the install has it under its race's committed key and
+  calibration (the keys saves name), after the same validation (required
+  clips, finite poses and hands, every gesture sampled).
+- `battle message` / `status name`: a used battle-message template that
+  does not expand on this client, or a status without a noun-and-predicate
+  name row, is `degraded`; those lines keep the engine's own text. The
+  table must have at least the reference client's 1,024 entries.
+- A soft step (a `*.bakes` row whose output starts with `?`) that fails
+  leaves its file out with an `off` row naming the step and its error, and
+  the build goes on. The build's `launch.json` and `play.sh` then do not
+  name that file, so the game runs without the feature: no effect or
+  motion for those actions, no local lights, idle and silent fishing, and
+  the engine's own font and tables in place of the client's item records,
+  font, merit and job point tables and cutscene music. It is recorded as
+  done under its key, so it runs again when the tool or the install
+  changes. Only the tool's own refusal leaves the file out: a tool that
+  was stopped (interrupted, or killed for memory) or a full disk fails the
+  step, which runs again on the next run. The soft rows are the action, battle and
+  model effect caches, the action and monster skill motions, the luopans,
+  the zone lights and the two fishing caches (`effects.bakes`), and the
+  item, font, merit, job point and event music caches (`frontend.bakes`).
+  Only a file the engine and `--check-event-inputs` read as optional may
+  be soft: the title, lobby, HUD, sound, battle message, name colour,
+  zone music and cast motion caches, and the event caches, stay required.
 
 The areas world-core's rules bind to a name-table revision (the Zilart,
 Promathia and Aht Urhgan zones, Norg, the regional areas;

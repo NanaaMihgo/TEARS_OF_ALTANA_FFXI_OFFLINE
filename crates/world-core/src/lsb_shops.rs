@@ -1392,4 +1392,17 @@ mod tests {
         ));
         assert!(counter_stand(&near, resident.id).is_none());
     }
+    /// Rabao's shops: its five LandSandBoat shopkeepers are residents of
+    /// the area (so each opens its shop there) and each has stock.
+    #[test]
+    fn rabaos_shopkeepers_are_residents_with_stock() {
+        let residents: Vec<u32> = crate::lsb_npcs::area_npcs(247).map(|r| r.id).collect();
+        let rabao: Vec<&Shop> = shops().iter().filter(|s| s.zone == 247).collect();
+        assert_eq!(rabao.len(), 5);
+        for shop in rabao {
+            assert!(residents.contains(&shop.id), "{}", shop.name);
+            assert!(!shop.offers.is_empty(), "{}", shop.name);
+            assert_eq!(shop_for(shop.id).map(|s| s.id), Some(shop.id));
+        }
+    }
 }

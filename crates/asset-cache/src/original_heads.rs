@@ -315,6 +315,7 @@ impl HeadSet {
             }
         }
         let character = AnimatedCharacter {
+            binding: base.binding.clone(),
             skeleton: base.skeleton.clone(),
             parts,
             clips: base.clips.clone(),

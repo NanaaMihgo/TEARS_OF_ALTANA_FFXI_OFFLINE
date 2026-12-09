@@ -481,6 +481,7 @@ mod tests {
     #[test]
     fn mg_a_semantics_refuses_raw_candidates_before_assembly_audit() {
         let invalid = AnimatedCharacter {
+            binding: Default::default(),
             skeleton: formats::skeleton::Skeleton {
                 tag: *b"FAIL",
                 record_offset: 0,
@@ -551,6 +552,7 @@ mod tests {
         for candidate in [Candidate::Em99, Candidate::Ef99] {
             let definition = spec(candidate).unwrap();
             let mut c = AnimatedCharacter {
+                binding: Default::default(),
                 skeleton: formats::skeleton::Skeleton {
                     tag: *b"elv_",
                     record_offset: 0,

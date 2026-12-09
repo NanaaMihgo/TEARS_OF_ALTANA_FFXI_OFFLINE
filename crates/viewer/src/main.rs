@@ -1488,12 +1488,16 @@ fn graph_with_services(
         .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
         .collect::<Result<Vec<_>, _>>()?;
     let graph = world_host::connections::Graph::read(roads)?;
-    if !catalog_check::pending_of(choices).is_empty()
+    let graph = if !catalog_check::pending_of(choices).is_empty()
         && world_core::kazham::validate_acquisition(&populations).is_err()
     {
-        return Ok(graph);
-    }
-    graph.with_kazham_services(&populations)
+        graph
+    } else {
+        graph.with_kazham_services(&populations)?
+    };
+    // The Windurst 1-2 orb route, as play selects it with FFXI_WINDURST_ORBS
+    // unset.
+    graph.with_windurst_charge_if_available(&populations)
 }
 
 /// Equipment help uses HUD glyph-measured pages rather than changing a gear row.
@@ -1566,6 +1570,12 @@ fn run_input(keys: &HashSet<KeyCode>, autorun: &mut bool) -> Vec2 {
 /// re728: autorun turns at the original's 2°/tick (120°/s) per unit of side
 /// input.
 const AUTORUN_TURN: f32 = 2. * 60. * std::f32::consts::PI / 180.;
+/// Degrees the character select's model turns per pixel dragged across its
+/// stage (ENGINE-AUTHORED).
+const LOBBY_DRAG_DEGREES: f32 = 0.5;
+/// Degrees a second the select's model turns with the right stick held fully
+/// over (ENGINE-AUTHORED).
+const LOBBY_STICK_DEGREES: f32 = 180.;
 /// The frame's movement intent. Manual input is camera-relative. Autorun
 /// (the original's) runs in a world direction captured from the player's
 /// facing when it starts, steered by the side keys, so the camera can look
@@ -1659,6 +1669,10 @@ struct App {
     focused: bool,
     pointer: Option<(f32, f32)>,
     orbit_drag: bool,
+    /// The pointer's x while it drags the character select's model.
+    lobby_drag: Option<f32>,
+    /// When the right stick last turned the select's model.
+    lobby_stick: Option<std::time::Instant>,
     /// re896: the wheel's part-notches over the Modern round map.
     map_wheel: f32,
     keys: HashSet<KeyCode>,
@@ -2031,6 +2045,15 @@ impl App {
             // Hover follows real movement only: a window appearing under a
             // resting pointer must not move the keyboard cursor.
             if previous.is_some_and(|p| p != point) {
+                // A drag begun on the select's stage turns its model.
+                if let Some(from) = self.lobby_drag.replace(point.0) {
+                    if let Some(lobby) = self.lobby_model.as_mut() {
+                        lobby.turn((point.0 - from) * LOBBY_DRAG_DEGREES);
+                    }
+                    self.request_front_redraw();
+                    return;
+                }
+                self.lobby_drag = None;
                 self.front_pointer(point, false);
             }
             return;
@@ -2086,6 +2109,18 @@ impl App {
         }
         if self.front.is_some() {
             if let Some(point) = self.pointer.filter(|_| self.focused && self.drawable) {
+                // A press on the select's stage starts a turn of its model.
+                let on_stage = self
+                    .front_hud
+                    .as_ref()
+                    .and_then(|hud| hud.stage())
+                    .is_some_and(|(x, y, w, h)| {
+                        point.0 >= x && point.0 < x + w && point.1 >= y && point.1 < y + h
+                    });
+                if on_stage && self.lobby_model.is_some() {
+                    self.lobby_drag = Some(point.0);
+                    return;
+                }
                 self.front_pointer(point, true);
             }
             return;
@@ -3987,6 +4022,8 @@ impl App {
             focused: true,
             pointer: None,
             orbit_drag: false,
+            lobby_drag: None,
+            lobby_stick: None,
             map_wheel: 0.,
             keys: HashSet::new(),
             target_modifiers: winit::keyboard::ModifiersState::empty(),
@@ -4329,6 +4366,26 @@ impl App {
                 event_loop.exit();
                 return;
             }
+        }
+        // The right stick turns the select's model, as the Left and Right
+        // keys and a drag do.
+        let turn = gamepad::deadzone(self.pads.as_ref().unwrap().right(), zone).x;
+        if turn != 0.
+            && self
+                .front
+                .as_ref()
+                .is_some_and(|f| matches!(f.phase, frontend::Phase::Roster { .. }))
+        {
+            let dt = self
+                .lobby_stick
+                .map_or(0., |t| now.duration_since(t).as_secs_f32().min(0.1));
+            self.lobby_stick = Some(now);
+            if let Some(lobby) = self.lobby_model.as_mut() {
+                lobby.turn(turn * LOBBY_STICK_DEGREES * dt);
+            }
+            self.request_front_redraw();
+        } else {
+            self.lobby_stick = None;
         }
         self.pad_field = matches!(
             self.pad_context(),
@@ -7538,6 +7595,13 @@ impl App {
                 self.request_front_redraw();
             }
             frontend::Action::Quit => return play::KeyAction::Exit,
+            frontend::Action::TurnModel { right } => {
+                if let Some(lobby) = self.lobby_model.as_mut() {
+                    let step = lobby_model::TURN_STEP;
+                    lobby.turn(if right { step } else { -step });
+                }
+                self.request_front_redraw();
+            }
             frontend::Action::Create {
                 appearance,
                 look,
@@ -8298,6 +8362,7 @@ impl ApplicationHandler for App {
             } => {
                 // re843: a dragged HUD element is let go.
                 self.layout_edit_release();
+                self.lobby_drag = None;
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
@@ -12648,10 +12713,12 @@ fn main() {
         target: &Target,
         connection_path: Option<&std::path::Path>,
     ) -> Result<Arc<world_host::connections::Graph>, String> {
-        let charge_selected = match std::env::var_os("FFXI_WINDURST_ORBS") {
-            None => false,
-            Some(value) if value == "0" => false,
-            Some(value) if value == "1" => true,
+        // Unset: the orb route when the catalog can carry it. 0: never.
+        // 1: required (an error when the catalog cannot carry it).
+        let (charge_selected, charge_available) = match std::env::var_os("FFXI_WINDURST_ORBS") {
+            None => (false, true),
+            Some(value) if value == "0" => (false, false),
+            Some(value) if value == "1" => (true, false),
             Some(_) => return Err("FFXI_WINDURST_ORBS must be 0 or 1".into()),
         };
         let Some(path) = connection_path else {
@@ -12730,6 +12797,13 @@ fn main() {
                 .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
                 .collect::<Result<Vec<_>, _>>()?;
             graph.with_windurst_charge_catalog(&areas)?
+        } else if charge_available && graph.windurst_charge_pair()? {
+            let areas = choices
+                .iter()
+                .filter_map(|c| c.area.as_ref())
+                .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
+                .collect::<Result<Vec<_>, _>>()?;
+            graph.with_windurst_charge_if_available(&areas)?
         } else {
             graph
         };
@@ -12915,17 +12989,22 @@ fn main() {
     if matches!(&target, Target::Bake(_) | Target::BakeZone { .. }) {
         let result = (|| -> Result<(), String> {
             let root = data_root.as_deref().ok_or("--bake needs FFXI_DATA_DIR")?;
-            let (source, path) = match &target {
-                Target::Bake(output) => (root.join("ROM/0/126.DAT"), output),
+            let (source, path, relative) = match &target {
+                Target::Bake(output) => (
+                    root.join("ROM/0/126.DAT"),
+                    output,
+                    std::path::PathBuf::from("ROM/0/126.DAT"),
+                ),
                 Target::BakeZone { zone, output, .. } => {
                     let source = std::path::Path::new(zone)
                         .canonicalize()
                         .map_err(|e| e.to_string())?;
                     let root = root.canonicalize().map_err(|e| e.to_string())?;
-                    if !source.starts_with(root) {
+                    let Ok(relative) = source.strip_prefix(&root).map(std::path::Path::to_path_buf)
+                    else {
                         return Err("Zone bake source must be inside FFXI_DATA_DIR.".into());
-                    }
-                    (source, output)
+                    };
+                    (source, output, relative)
                 }
                 _ => unreachable!(),
             };
@@ -12950,8 +13029,22 @@ fn main() {
                 );
                 visual = (mesh, surface);
             }
+            // A verified landscape keeps its committed key on a client that
+            // revised its file (`landscapes::zone_key`).
+            let (zone, revised) = world_core::landscapes::zone_key(&relative, &bytes);
+            if revised {
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "zone file",
+                        &relative.to_string_lossy(),
+                        formats::client_profile::CompatStatus::Resolved,
+                        "differs from the verified landscape; baked under its area's key",
+                    )
+                );
+            }
             let bundle = asset_cache::bundle::ExplorationBundle {
-                zone: save::zone_identity(&bytes),
+                zone,
                 terrain: asset_cache::zone::terrain_mesh(&bytes).map_err(|e| e.to_string())?,
                 visual: Some(visual),
                 sky: None,

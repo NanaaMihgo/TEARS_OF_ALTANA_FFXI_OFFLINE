@@ -73,6 +73,8 @@ enum Entry {
     Storage,
     /// re876: the Synthesis menu.
     Synthesis,
+    /// The trade window.
+    Trade,
     /// re878: the Fishing menu.
     Fish,
     Config,
@@ -123,6 +125,7 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Main, 4) => Keys(ITEMS),
         (MenuKind::Main, 5) => Menu(MenuKind::Abilities),
         (MenuKind::Main, 6) => Keys(PARTY),
+        (MenuKind::Main, 7) => Trade,
         (MenuKind::Main, 10) => Synthesis,
         (MenuKind::Main, 12) => Keys(MAP),
         // normalmo: Chat, Abilities, Magic, Items, Treasure, Fish.
@@ -336,6 +339,7 @@ impl PlayState {
             Entry::ReturnTitle => self.career.campaign().is_some() && self.online(),
             Entry::Storage => self.career.campaign().is_some() && self.online(),
             Entry::Synthesis => self.career.campaign().is_some(),
+            Entry::Trade => self.career.campaign().is_some() && self.online(),
             Entry::Fish => self.career.campaign().is_some(),
             Entry::List(ListKind::Emotes) => self
                 .hud_nav
@@ -510,6 +514,7 @@ impl PlayState {
                             self.open_storage();
                         }
                         Entry::Synthesis => self.open_synthesis(),
+                        Entry::Trade => self.open_trade(),
                         Entry::Fish => self.open_fishing(),
                         Entry::Config => self.open_preferences(),
                         Entry::ReturnTitle => self.open_return_title(),
@@ -1304,7 +1309,7 @@ mod tests {
     #[test]
     fn every_focusable_entry_is_wired_or_dimmed() {
         // Main menu: the engine has Status, Equipment, Magic, Items,
-        // Abilities, Party and Map; the rest have no engine action.
+        // Abilities, Party, Trade and Map; the rest have no engine action.
         for (i, wired) in [
             (1, true),
             (2, true),
@@ -1312,7 +1317,8 @@ mod tests {
             (4, true),
             (5, true),
             (6, true),
-            (7, false),
+            // Trade.
+            (7, true),
             (8, false),
             (9, false),
             // re876: Synthesis.

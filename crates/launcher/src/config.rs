@@ -68,6 +68,22 @@ pub fn release_folder(dir: &Path) -> Option<PathBuf> {
         .then(|| dir.to_path_buf())
 }
 
+/// The source folder a launcher run from the release folder `own` builds
+/// from, given the saved one: itself, unless the saved folder is a source
+/// tree the player chose. A saved release folder (this one before it was
+/// moved, or an earlier release) and a folder without the builder give way:
+/// a release always builds with its own scripts and tools.
+pub fn release_source_over(saved: Option<&Path>, own: &Path) -> PathBuf {
+    match saved {
+        Some(dir)
+            if release_folder(dir).is_none() && dir.join("scripts/build-game.py").is_file() =>
+        {
+            dir.to_path_buf()
+        }
+        _ => own.to_path_buf(),
+    }
+}
+
 impl Config {
     /// `Ok(None)` when the file does not exist yet (the first run).
     pub fn load(path: &Path) -> Result<Option<Self>, String> {
@@ -84,9 +100,20 @@ impl Config {
         toml::from_str(text).map_err(|e| e.to_string())
     }
 
+    #[cfg(test)]
     pub fn to_toml(&self) -> String {
-        let body = toml::to_string(self).expect("the config serializes");
-        format!("# Tears of Altana Offline launcher settings (edited by the launcher).\n{body}")
+        self.toml().expect("the config serializes")
+    }
+
+    /// The file's text; an error for a folder whose name is not UTF-8
+    /// (the file cannot hold it).
+    fn toml(&self) -> Result<String, String> {
+        let body = toml::to_string(self).map_err(|e| {
+            format!("the settings cannot be written ({e}); use folders with UTF-8 names")
+        })?;
+        Ok(format!(
+            "# Tears of Altana Offline launcher settings (edited by the launcher).\n{body}"
+        ))
     }
 
     /// Writes the file whole (a temporary file renamed over it).
@@ -96,7 +123,7 @@ impl Config {
             std::fs::create_dir_all(dir).map_err(fail)?;
         }
         let tmp = path.with_extension("toml.new");
-        std::fs::write(&tmp, self.to_toml()).map_err(fail)?;
+        std::fs::write(&tmp, self.toml()?).map_err(fail)?;
         std::fs::rename(&tmp, path).map_err(fail)
     }
 
@@ -176,6 +203,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(release_folder(dir.path()), Some(dir.path().to_path_buf()));
+        // A launcher run from a release builds from it: over nothing saved,
+        // a folder that is gone and another release; not over a chosen tree.
+        let own = dir.path();
+        let tree = crate::testdir::TestDir::new("release-folder-tree");
+        std::fs::create_dir_all(tree.path().join("scripts")).unwrap();
+        std::fs::write(tree.path().join("scripts/build-game.py"), "").unwrap();
+        assert_eq!(release_source_over(None, own), own);
+        assert_eq!(release_source_over(Some(&own.join("gone")), own), own);
+        assert_eq!(release_source_over(Some(tree.path()), own), tree.path());
+        std::fs::write(tree.path().join("RELEASE.json"), "{}").unwrap();
+        assert_eq!(release_source_over(Some(tree.path()), own), own);
         assert_eq!(
             crate::tasks::source_head(dir.path()).as_deref(),
             Some("abc123")

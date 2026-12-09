@@ -250,6 +250,10 @@ pub enum Evidence {
     /// A lever group (re744): a door entity and the lever entities that
     /// follow it, against a door object and the lever objects nearest it.
     Lever = 6,
+    /// LandSandBoat's own binding of the entity to its door model
+    /// (`world_core::door_tags`: the zones the owned files do not settle),
+    /// by the entity's name and its ordinal among entities of that name.
+    Reference = 7,
 }
 
 impl Evidence {
@@ -261,6 +265,7 @@ impl Evidence {
             4 => Self::Order,
             5 => Self::Group,
             6 => Self::Lever,
+            7 => Self::Reference,
             _ => return None,
         })
     }
@@ -273,6 +278,7 @@ impl Evidence {
             Self::Order => "order",
             Self::Group => "group",
             Self::Lever => "lever",
+            Self::Reference => "reference",
         }
     }
 }
@@ -946,9 +952,18 @@ pub fn join_zone(
     }
     let (proven_event, placements) =
         events.map_or_else(Default::default, |e| door_event_runs(e, &boxes, &doors));
+    // LandSandBoat's binding, in the zones its table covers: the entity's
+    // own model, ahead of what the events and the entity order suggest.
+    let reference = world_core::door_tags::bind(zone, names);
+    let proven_reference: Vec<(u32, [u8; 4])> = reference
+        .iter()
+        .filter(|(id, row)| row.opens.is_none() && doors.iter().any(|d| d.0 == *id))
+        .map(|(id, row)| (*id, row.tag))
+        .collect();
     let mut proven: Vec<(usize, usize, Evidence)> = Vec::new();
     for (list, kind) in [
         (&proven_name, Evidence::Name),
+        (&proven_reference, Evidence::Reference),
         (&proven_event, Evidence::Event),
     ] {
         for (id, tag) in list {
@@ -995,7 +1010,32 @@ pub fn join_zone(
             objects.len()
         ));
     }
-    if pairs.len() + lever_groups.iter().map(|g| g.levers.len()).sum::<usize>() > MAX_DOORS {
+    // The table's levers: each with its own door, where both joined and no
+    // lever group already holds the lever.
+    let mut reference_levers: Vec<(u32, usize, usize)> = Vec::new();
+    for (id, row) in reference.iter().filter(|(_, row)| row.opens.is_some()) {
+        let lever = objects.iter().position(|o| *o == row.tag);
+        let door = objects
+            .iter()
+            .position(|o| Some(*o) == row.opens)
+            .and_then(|t| pairs.iter().find(|p| p.1 == t).map(|p| p.0));
+        let grouped = lever_groups
+            .iter()
+            .any(|g| g.levers.iter().any(|l| l.0 == *id));
+        match (lever, door) {
+            (Some(t), Some(e)) if !grouped => reference_levers.push((*id, t, e)),
+            _ if grouped => {}
+            _ => log.push(format!(
+                "zone {zone} {id:#010x} {}: its lever or door object did not join",
+                row.name
+            )),
+        }
+    }
+    if pairs.len()
+        + lever_groups.iter().map(|g| g.levers.len()).sum::<usize>()
+        + reference_levers.len()
+        > MAX_DOORS
+    {
         return Err(format!("zone {zone}: door limit exceeded"));
     }
     for (e, (id, n)) in doors.iter().enumerate() {
@@ -1008,6 +1048,7 @@ pub fn join_zone(
             && !lever_groups
                 .iter()
                 .any(|g| g.levers.iter().any(|l| l.1 == t))
+            && !reference_levers.iter().any(|l| l.1 == t)
         {
             log.push(format!(
                 "zone {zone} door {}: no entity joined",
@@ -1043,8 +1084,29 @@ pub fn join_zone(
             evidence,
             // A door its lever opens does not open to talk (re744).
             locked: locked_by_policy(name, has_event(*id), lever_zone)
-                || lever_groups.iter().any(|g| g.door_entity == e),
+                || lever_groups.iter().any(|g| g.door_entity == e)
+                || reference_levers.iter().any(|l| l.2 == e),
             opens: Vec::new(),
+        });
+    }
+    for &(id, t, e) in &reference_levers {
+        let tag = objects[t];
+        let b = &object_boxes[t];
+        let name = names
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map_or_else(String::new, |(_, n)| n.clone());
+        actors.push((id, tag));
+        field.push(FieldDoor {
+            id,
+            name,
+            tag,
+            centre: b.centre_engine(),
+            extent: b.scale,
+            yaw: b.yaw,
+            evidence: Evidence::Reference,
+            locked: false,
+            opens: vec![doors[e].0],
         });
     }
     // The levers: each opens its group's door; a lever is never locked.
@@ -1925,6 +1987,50 @@ mod tests {
         assert!((trap.centre[0] - 20.).abs() < 0.1 && (trap.centre[2] + 14.).abs() < 0.1);
         assert_eq!(trap.extent.map(|v| (v * 100.).round()), [400., 25., 400.]);
         assert!(f.floors(240).is_empty());
+        assert_eq!(FieldDoors::decode(&f.encode()).unwrap(), f);
+    }
+
+    /// The dungeons whose doors the owned files do not settle join by
+    /// LandSandBoat's table (`world_core::door_tags`): Gusgen Mines' six oak
+    /// doors, each locked to talk and opened by its own lever; the Outer
+    /// Horutoto Ruins' sixteen Stone Doors; and the Maze of Shakhrami's two
+    /// doors, which entity order alone joined the wrong way round.
+    #[test]
+    fn owned_dungeon_doors_join_by_the_reference_table() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root).canonicalize().unwrap();
+        let mut log = Vec::new();
+        let f = bake(&root, &[191, 194, 196, 198], &mut log).unwrap();
+        let zone = |z: u16| f.zones.iter().find(|f| f.zone == z).unwrap();
+        let door = |z: u16, id: u32| zone(z).doors.iter().find(|d| d.id == id).unwrap();
+        assert_eq!(door(191, 0x010bf16b).tag, *b"_5b0");
+        let stone: Vec<_> = zone(194)
+            .doors
+            .iter()
+            .filter(|d| d.name == "Stone Door")
+            .collect();
+        assert_eq!(stone.len(), 14, "{log:?}");
+        assert!(stone
+            .iter()
+            .all(|d| d.evidence == Evidence::Reference && !d.locked));
+        assert_eq!(door(194, 0x010c21ab).tag, *b"_5ek");
+        // The mission gate keeps the join its own event gives it.
+        assert_eq!(door(194, 0x010c21aa).evidence, Evidence::Event);
+        let mines = zone(196);
+        assert_eq!(mines.doors.len(), 13, "{log:?}");
+        for k in 0..6 {
+            let oak = door(196, 0x010c4153 + k);
+            let lever = door(196, 0x010c4159 + k);
+            assert_eq!(oak.tag, [b'_', b'5', b'g', b'0' + k as u8]);
+            assert!(oak.locked && oak.opens.is_empty());
+            assert_eq!(lever.tag, [b'_', b'5', b'g', b'a' + k as u8]);
+            assert_eq!(lever.opens, vec![oak.id]);
+            assert!(!lever.locked && lever.evidence == Evidence::Reference);
+        }
+        assert_eq!(door(198, 0x010c61fe).tag, *b"_5i1");
+        assert_eq!(door(198, 0x010c6216).tag, *b"_5i0");
         assert_eq!(FieldDoors::decode(&f.encode()).unwrap(), f);
     }
 

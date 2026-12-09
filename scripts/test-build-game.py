@@ -124,6 +124,98 @@ class Runner(unittest.TestCase):
         self.assertEqual(bg._compat_lines('compat\ta\tb\tfine\td\ncompat\ta\tb\toff\td\nother'),
                          ['a\tb\toff\td'])
 
+    def test_a_soft_step_stopped_from_outside_fails_and_runs_again(self):
+        attempts = []
+
+        def stopped(ctx, stage):
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise bg.StepInterrupted('tool was stopped (-9)')
+            if len(attempts) == 2:
+                raise OSError(28, 'No space left on device')
+            (stage / 'soft.txt').write_text('s')
+        bg.step('fx:soft', 'fx', ['soft.txt'], stopped, soft='fx soft.txt')
+        self.assertEqual(list(self.run_all(['fx:soft'])), ['fx:soft'])
+        self.assertEqual(list(self.run_all(['fx:soft'])), ['fx:soft'])
+        self.assertEqual(bg.left_out_paths(self.ctx), set())
+        self.assertEqual(self.run_all(['fx:soft']), {})
+        self.assertTrue((self.ctx.out / 'soft.txt').is_file())
+
+    def test_a_tool_ended_by_a_signal_is_an_interruption(self):
+        s = bg.step('kill', 'fx', ['k.txt'], None)
+        code = 'import os, signal; os.kill(os.getpid(), signal.SIGTERM)'
+        if not bg.WINDOWS:
+            with self.assertRaises(bg.StepInterrupted):
+                self.ctx.sh(s, [sys.executable, '-c', code])
+        with self.assertRaises(bg.StepFailed) as failed:
+            self.ctx.sh(s, [sys.executable, '-c', 'raise SystemExit(3)'])
+        self.assertNotIsInstance(failed.exception, bg.StepInterrupted)
+
+    def test_a_soft_step_that_fails_is_left_out_and_the_build_goes_on(self):
+        attempts = []
+
+        def flaky(ctx, stage):
+            attempts.append(1)
+            if len(attempts) > 1:
+                raise bg.StepFailed('fishing body routines\nmore detail')
+            (stage / 'ui').mkdir(parents=True, exist_ok=True)
+            (stage / 'ui/fishing.sfx').write_text('s')
+        bg.step('fx:ui/fishing.sfx', 'fx', ['ui/fishing.sfx'], flaky, soft='fx ui/fishing.sfx')
+        bg.step('after', 'fx', ['after.txt'], self.writer({'after.txt': 'a'}),
+                deps=['fx:ui/fishing.sfx'])
+        bg.step('hard', 'fx', ['hard.txt'], lambda ctx, stage: (_ for _ in ()).throw(
+            bg.StepFailed('broken')))
+        self.assertEqual(list(self.run_all(['fx:ui/fishing.sfx', 'after', 'hard'])), ['hard'])
+        self.assertTrue((self.ctx.out / 'ui/fishing.sfx').is_file())
+        # The tool fails on the next run (another install): the file an
+        # earlier run wrote goes, an off row says why, dependents still run.
+        record = self.ctx.state / f'{bg.slug("fx:ui/fishing.sfx")}.json'
+        earlier = json.loads(record.read_text(encoding='utf-8'))
+        record.write_text(json.dumps({**earlier, 'key': 'another install'}), encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            failed = bg.run_all(self.ctx, {n: bg.STEPS[n] for n in ('fx:ui/fishing.sfx', 'after')},
+                                2, [])
+        self.assertEqual(failed, {})
+        self.assertFalse((self.ctx.out / 'ui/fishing.sfx').exists())
+        self.assertIn('off    fx:ui/fishing.sfx: fx ui/fishing.sfx', printed.getvalue())
+        done = json.loads(record.read_text(encoding='utf-8'))
+        self.assertEqual((done['files'], done['left_out']), ({}, 'fishing body routines'))
+        compat = (self.ctx.state / 'compat' / f'{bg.slug("fx:ui/fishing.sfx")}.tsv')
+        self.assertEqual(compat.read_text(encoding='utf-8'),
+                         'fx ui/fishing.sfx\tfx:ui/fishing.sfx\toff\tleft out: fishing body routines\n')
+        # Left out under its key: up to date until the key changes.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bg.run_step(self.ctx, bg.STEPS['fx:ui/fishing.sfx']), 'up to date')
+        self.assertEqual(len(attempts), 2)
+        # The launch description does not name the left-out file: play.sh
+        # and launch.json leave its variable unset, and keep every other.
+        self.assertEqual(bg.left_out_paths(self.ctx), {'ui/fishing.sfx'})
+        stage = self.ctx.out.parent / 'launch-stage'
+        stage.mkdir()
+        bg.write_launcher(self.ctx, stage)
+        whole = bg.launch_description()
+        launch = json.loads((stage / 'launch.json').read_text(encoding='utf-8'))
+        self.assertIn('FFXI_FISHING_SOUNDS', whole['env'])
+        self.assertEqual(set(whole['env']) - set(launch['env']), {'FFXI_FISHING_SOUNDS'})
+        self.assertNotIn('FFXI_FISHING_SOUNDS', (stage / 'play.sh').read_text(encoding='utf-8'))
+        self.assertIn('FFXI_FISHING_MOTIONS', (stage / 'play.sh').read_text(encoding='utf-8'))
+        # A path list keeps its other files; one left with none goes.
+        cut = bg.without_left_out({'env': {'A': ['{build}/a', '{build}/b'], 'B': ['{build}/b'],
+                                           'C': 'literal'}}, {'b'})
+        self.assertEqual(cut['env'], {'A': ['{build}/a'], 'C': 'literal'})
+
+    def test_the_launch_description_follows_the_soft_steps(self):
+        launcher = self.saved['launcher']
+        soft = [n for n, s in self.saved.items() if s.soft]
+        self.assertEqual(sorted(launcher.after), sorted(soft))
+        self.assertEqual(launcher.watch(self.ctx), [])
+
+    def test_a_question_mark_row_in_a_bakes_table_is_soft(self):
+        self.assertTrue(any(s.soft for s in self.saved.values()))
+        for s in self.saved.values():
+            if s.soft:
+                self.assertTrue(s.soft.startswith(s.group + ' '), s.name)
+
     def test_records_keep_the_install_and_a_patched_install_bakes_again(self):
         bg.step('b', 'world', ['b.bin'], self.writer({'b.bin': 'x'}))
         self.ctx.install = 'reference'
@@ -876,6 +968,28 @@ class Phases(unittest.TestCase):
         # The catalog was baked from another recipe: the certified list no longer fits it.
         self.assertEqual(self.record()['certified'], False)
         self.assertEqual(self.text(self.LIST), '# pending\n')
+
+    def test_only_into_a_folder_without_a_record_writes_none(self):
+        code, _, said = self.build(only='world')
+        self.assertFalse(code)
+        self.assertIn('partial build', said)
+        self.assertFalse((self.ctx.state / 'build.json').exists())
+
+    def test_a_failed_check_leaves_no_finished_record(self):
+        passing = bg.run_checks
+
+        def failing(ctx, *a, **k):
+            passing(ctx, *a, **k)
+            return False
+        bg.run_checks = failing
+        code, progress, _ = self.build()
+        self.assertIn('a check failed', str(code))
+        self.assertEqual(progress[-1], {'event': 'finished', 'ok': False, 'checks': False})
+        self.assertFalse((self.ctx.state / 'build.json').exists())
+        # The same command again, with the cause fixed, finishes the build.
+        bg.run_checks = passing
+        self.assertFalse(self.build()[0])
+        self.assertIs(self.record()['playable'], True)
 
     def test_build_json_names_the_set_and_a_full_run_keeps_the_starter_playable(self):
         saved_set = bg.SET

@@ -33,8 +33,8 @@ state and gaps: [STATUS.md](STATUS.md).
 2. **Population leftovers.** Models for the last unconverted species, TP
    move motions for the newest ones, Waypoints and weather for the
    remaining frontier areas. The newest dungeons and Rabao: a play
-   test, their doors and inner gates, chests, notorious monsters, Rabao's
-   shops, and the two Windurst missions inside the Horutoto Ruins.
+   test, their inner gates, a few notorious monsters, and a play test of
+   Windurst's first two missions inside the Horutoto Ruins.
 3. **Town quests.** A play test of every carried quest first. Then more
    of the original town quests as data (the step list covers talks,
    examined spots, hand-overs, hand-outs, defeats, arrivals and weather),
@@ -42,13 +42,14 @@ state and gaps: [STATUS.md](STATUS.md).
    client's own events and BG-Wiki facts, as the first eight are);
    the artifact quests still missing (Thief's first, every second and
    third, the advanced jobs'); whether the advanced jobs should be locked
-   behind their quests; a trade window; the weapon-skill quests' weapons
+   behind their quests; the original's eight-slot trade window (the
+   trade list takes four kinds of item); the weapon-skill quests' weapons
    of trials; and maps that matter on the map screen.
 4. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the
    synthesis animation and crystal effect.
-5. **Interface polish.** Name plates at a distance, long names in the
-   target window, rotating the character select model.
+5. **Interface polish.** A play check of name plates at a distance and
+   long names in the target window; long names in the party list.
 6. **Performance.** Lower memory on modest hardware.
 7. **Windows.** A first real build and play test of the engine, the builder
    and the launcher; audio ambience and spatial sound on both systems.

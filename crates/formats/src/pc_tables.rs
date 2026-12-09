@@ -387,100 +387,76 @@ pub fn motion_table(bytes: &[u8], category: MotionCategory) -> FormatResult<Moti
 /// Entries in each emote-code table (command ids 0..=96; observed, followed
 /// by other data in the owned build).
 pub const EMOTE_CODE_ENTRIES: usize = 97;
-/// Location of the standing emote-code table in the owned executable's data
-/// section; the reader validates the confirmed /bow and /wave joins.
-pub const STANDING_EMOTE_CODES_VA: u32 = 0x1035_04a8;
 /// Code values below this are plain animation codes; 0x7A..=0x7F are the
 /// spec's special codes and −2 is "not allowed".
 pub const EMOTE_SPECIAL_CODES: i16 = 0x7a;
 
-/// File offset of a virtual address in a 32-bit PE image (section table).
-pub fn pe_file_offset(bytes: &[u8], va: u32) -> FormatResult<usize> {
-    let half = |at: usize| -> FormatResult<u16> {
-        bytes
-            .get(at..at + 2)
-            .map(|b| u16::from_le_bytes([b[0], b[1]]))
-            .ok_or(invalid("truncated PE header"))
-    };
-    let long = |at: usize| -> FormatResult<u32> {
-        bytes
-            .get(at..at + 4)
-            .map(word)
-            .ok_or(invalid("truncated PE header"))
-    };
-    if bytes.get(..2) != Some(b"MZ") {
-        return Err(invalid("not a PE image"));
-    }
-    let pe = long(0x3c)? as usize;
-    if bytes.get(pe..pe + 4) != Some(b"PE\0\0") || half(pe + 24)? != 0x10b {
-        return Err(invalid("not a 32-bit PE image"));
-    }
-    let sections = usize::from(half(pe + 6)?);
-    let optional = usize::from(half(pe + 20)?);
-    let base = long(pe + 24 + 28)?;
-    let rva = va.checked_sub(base).ok_or(invalid("address below image"))?;
-    for index in 0..sections {
-        let at = pe + 24 + optional + 40 * index;
-        let (size, start, raw_size, raw) = (
-            long(at + 8)?,
-            long(at + 12)?,
-            long(at + 16)?,
-            long(at + 20)?,
-        );
-        if rva >= start && rva - start < raw_size.min(size) {
-            return Ok((raw + (rva - start)) as usize);
-        }
-    }
-    Err(invalid("address outside the PE sections"))
-}
-
 /// The owned standing emote-code table: command id → animation code c
-/// (SPEC-pc-bodies §4.3). Checked against the two confirmed joins (/bow 1 →
-/// c 0, /wave 8 → c 10) and the code range.
+/// (SPEC-pc-bodies §4.3), found by its contents in any client: the two
+/// confirmed joins (/bow 1 → c 0, /wave 8 → c 10), /salute's special code
+/// 0x7F at command 2, /aim's 0x7A at the last, the other special codes
+/// 0x7B..=0x7E present, and every code in range. Exactly one such table.
 pub fn standing_emote_codes(bytes: &[u8]) -> FormatResult<[i16; EMOTE_CODE_ENTRIES]> {
-    let at = pe_file_offset(bytes, STANDING_EMOTE_CODES_VA)?;
-    let data = bytes
-        .get(at..at + EMOTE_CODE_ENTRIES * 2)
-        .ok_or(invalid("truncated emote-code table"))?;
-    let codes: [i16; EMOTE_CODE_ENTRIES] =
-        std::array::from_fn(|i| i16::from_le_bytes([data[i * 2], data[i * 2 + 1]]));
-    if codes[1] != 0 || codes[8] != 10 || codes.iter().any(|c| *c != -2 && !(0..0x200).contains(c))
-    {
-        return Err(invalid("unrecognised emote-code table"));
+    let read = |at: usize| -> Option<[i16; EMOTE_CODE_ENTRIES]> {
+        // The joins first: /bow's 0 and /wave's 10.
+        if bytes.get(at + 2..at + 4)? != [0, 0] || bytes.get(at + 16..at + 18)? != [10, 0] {
+            return None;
+        }
+        let data = bytes.get(at..at + EMOTE_CODE_ENTRIES * 2)?;
+        Some(std::array::from_fn(|i| {
+            i16::from_le_bytes([data[i * 2], data[i * 2 + 1]])
+        }))
+    };
+    let table = |codes: &[i16; EMOTE_CODE_ENTRIES]| {
+        codes[1] == 0
+            && codes[8] == 10
+            && codes[2] == 0x7f
+            && codes[EMOTE_CODE_ENTRIES - 1] == EMOTE_SPECIAL_CODES
+            && (0x7b..=0x7e).all(|special| codes.contains(&special))
+            && codes.iter().all(|c| *c == -2 || (0..0x200).contains(c))
+    };
+    let found: Vec<_> = (0..bytes.len().saturating_sub(EMOTE_CODE_ENTRIES * 2 - 1))
+        .step_by(2)
+        .filter_map(read)
+        .filter(table)
+        .take(2)
+        .collect();
+    match found[..] {
+        [codes] => Ok(codes),
+        [] => Err(invalid("no emote-code table")),
+        _ => Err(invalid("ambiguous emote-code table")),
     }
-    Ok(codes)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn emote_codes_need_a_pe_image_with_the_confirmed_joins() {
-        // A minimal PE32 image: one section mapping RVA 0x1000 at file 0x200.
-        let base = 0x1000_0000u32;
-        let rva = STANDING_EMOTE_CODES_VA - base;
-        let mut b = vec![0u8; 0x200 + EMOTE_CODE_ENTRIES * 2];
-        b[..2].copy_from_slice(b"MZ");
-        b[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
-        b[0x40..0x44].copy_from_slice(b"PE\0\0");
-        b[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
-        b[0x54..0x56].copy_from_slice(&0xe0u16.to_le_bytes());
-        b[0x58..0x5a].copy_from_slice(&0x10bu16.to_le_bytes());
-        b[0x58 + 28..0x58 + 32].copy_from_slice(&base.to_le_bytes());
-        let section = 0x58 + 0xe0;
-        let size = (EMOTE_CODE_ENTRIES * 2) as u32;
-        for (at, v) in [(8, size), (12, rva), (16, size), (20, 0x200)] {
-            b[section + at..section + at + 4].copy_from_slice(&v.to_le_bytes());
+    fn emote_codes_are_found_by_their_contents() {
+        let mut codes = [5i16; EMOTE_CODE_ENTRIES];
+        codes[1] = 0;
+        codes[8] = 10;
+        codes[2] = 0x7f;
+        codes[40] = -2;
+        for (i, special) in (0x7bi16..=0x7e).enumerate() {
+            codes[50 + i] = special;
         }
-        assert_eq!(pe_file_offset(&b, STANDING_EMOTE_CODES_VA).unwrap(), 0x200);
-        assert!(standing_emote_codes(&b).is_err()); // /wave is not 10
-        b[0x200 + 16..0x200 + 18].copy_from_slice(&10i16.to_le_bytes());
-        let codes = standing_emote_codes(&b).unwrap();
-        assert_eq!((codes[1], codes[8]), (0, 10));
-        b[0x200 + 4..0x200 + 6].copy_from_slice(&(-3i16).to_le_bytes());
-        assert!(standing_emote_codes(&b).is_err());
-        assert!(standing_emote_codes(&b[..0x100]).is_err());
-        assert!(pe_file_offset(&b, base).is_err());
+        codes[EMOTE_CODE_ENTRIES - 1] = 0x7a;
+        let table: Vec<u8> = codes.iter().flat_map(|c| c.to_le_bytes()).collect();
+        // Anywhere in the binary (a later client moves it), on an even offset.
+        let mut b = vec![0xffu8; 0x300];
+        b[0x126..0x126 + table.len()].copy_from_slice(&table);
+        assert_eq!(standing_emote_codes(&b).unwrap(), codes);
+        // Twice is ambiguous; a wrong join or an out-of-range code is none.
+        let mut twice = b.clone();
+        twice.extend(&table);
+        assert!(standing_emote_codes(&twice).is_err());
+        for (at, v) in [(8, 11i16), (4, -3), (2, 0x7e)] {
+            let mut bad = b.clone();
+            bad[0x126 + at * 2..0x126 + at * 2 + 2].copy_from_slice(&v.to_le_bytes());
+            assert!(standing_emote_codes(&bad).is_err(), "{at}");
+        }
+        assert!(standing_emote_codes(&b[..0x180]).is_err());
     }
     fn bank_fixture(category: MotionCategory, slots: u16) -> Vec<u8> {
         let base = category.anchor();

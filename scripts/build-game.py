@@ -66,8 +66,10 @@ Options:
                     screen's bundles), about 15 GB; the rest are listed in
                     DIR/world.pending, which the engine reads (travel there
                     is refused until they are built), and only the start
-                    towns' scenes are certified. No starter build has been
-                    made end to end yet. A later --set full over the same
+                    towns' scenes are certified. One starter build has been
+                    made end to end (from a later client than the minimum:
+                    15 GB, playable, its checks pass); none has been played
+                    in a window yet. A later --set full over the same
                     DIR keeps every step the two sets share, and the
                     starter game stays playable until the full one is
   --check-only      skip baking; run the package checks on DIR
@@ -148,6 +150,10 @@ class Step:
     the staging folder and returns nothing; it raises on failure.
     `optional` lists outputs the step may leave out (a feature this install
     cannot give, with a compat row saying so); the rest must be written.
+    `soft` names the feature a step gives when the game can run without it:
+    if the step fails (a client whose data the tool does not recognise), its
+    outputs are left out, an `off` compat row says why, and the build goes
+    on. A fixed tool or another install runs it again (its key changes).
     `pending` (steps of a DEFERRED group only) is called with a Context when
     the game is playable and the step is not done yet; it writes the stand-in
     the game runs with meanwhile. `after` names steps it waits for when they
@@ -155,7 +161,7 @@ class Step:
     """
 
     def __init__(self, name, group, outputs, run, deps=(), inputs=(), tools=(), memory_gb=1,
-                 intermediates=(), params=None, optional=(), pending=None, after=()):
+                 intermediates=(), params=None, optional=(), pending=None, after=(), soft=None):
         self.name, self.group = name, group
         self.params = params            # recipe text that defines the step (part of its key)
         self.outputs = list(outputs)
@@ -168,6 +174,8 @@ class Step:
         self.memory_gb = memory_gb
         self.pending = pending
         self.after = list(after)        # steps it runs after when they are selected (order only, not its key)
+        self.watch = None               # a function of the build whose result is part of the key
+        self.soft = soft                # the feature's name when the game runs without it
 
 
 class Context:
@@ -230,12 +238,21 @@ class Context:
                 if stdout:
                     out.close()
             f.write(f'# exit {rc} after {time.monotonic() - started:.1f} s\n')
+        # Ended from outside (a signal on POSIX, a status such as Ctrl-C's
+        # on Windows): the tool gave no verdict on the data.
+        if rc < 0 or rc > 255:
+            raise StepInterrupted(f'{Path(cmd[0]).name} was stopped ({rc}); see {log}')
         if rc != 0:
             raise StepFailed(f'{Path(cmd[0]).name} exited {rc}; see {log}')
 
 
 class StepFailed(Exception):
     pass
+
+
+class StepInterrupted(StepFailed):
+    """A tool was stopped from outside (interrupted, killed for memory). A
+    soft step is not left out for it: the step fails and runs again."""
 
 
 def slug(name):
@@ -364,8 +381,43 @@ def play_sh(launch):
     return ''.join(lines)
 
 
+def left_out_paths(ctx):
+    """The build paths of the soft steps recorded as left out (their
+    feature is off in this build)."""
+    paths = set()
+    if ctx is None:
+        return paths
+    for s in STEPS.values():
+        if not s.soft:
+            continue
+        try:
+            done = json.loads((ctx.state / f'{slug(s.name)}.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if 'left_out' in done:
+            paths.update(s.outputs)
+    return paths
+
+
+def without_left_out(launch, paths):
+    """`launch` without the variables that name a left-out file: the engine
+    reads an unset variable as the feature being off. A path list keeps its
+    other files."""
+    named = {BUILD_PATH + p for p in paths}
+    env = {}
+    for name, value in launch['env'].items():
+        if isinstance(value, list):
+            value = [v for v in value if v not in named]
+            if not value:
+                continue
+        elif value in named:
+            continue
+        env[name] = value
+    return {**launch, 'env': env}
+
+
 def write_launcher(ctx, stage):
-    launch = launch_description()
+    launch = without_left_out(launch_description(), left_out_paths(ctx))
     (stage / 'launch.json').write_text(json.dumps(launch, indent=1) + '\n', **TEXT)
     (stage / 'play.sh').write_text(play_sh(launch), **TEXT)
     (stage / 'play.sh').chmod(0o755)
@@ -407,6 +459,10 @@ def load_recipe(set_='full'):
                     'compat_row': lambda *a: compat_row(*a),   # defined below
                     'step_key': lambda *a: step_key(*a),
                     '__name__': f'game_recipe.{module.stem}'})
+    # The launch description leaves out what the soft steps left out: it is
+    # written after them and again when that set changes.
+    STEPS['launcher'].after = [n for n, s in STEPS.items() if s.soft]
+    STEPS['launcher'].watch = lambda ctx: sorted(left_out_paths(ctx))
     return STEPS
 
 
@@ -485,6 +541,8 @@ def step_key(ctx, s):
            'tools': tool_digest(ctx, s), 'inputs': inputs_digest(s)}
     if s.params is not None:
         key['params'] = s.params
+    if s.watch is not None:
+        key['watch'] = s.watch(ctx)
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 
@@ -529,6 +587,13 @@ def run_step(ctx, s):
     started = time.monotonic()
     try:
         s.run(ctx, stage)
+    except StepFailed as e:
+        # Only a tool's own refusal leaves a soft step out. A stopped tool,
+        # or an error of this script (a full disk), fails the step so that
+        # the next run tries it again.
+        if not s.soft or isinstance(e, StepInterrupted):
+            raise
+        return leave_out(ctx, s, key, stage, e, started)
     finally:
         collect_compat(ctx, s)
     written = []
@@ -567,6 +632,31 @@ def run_step(ctx, s):
     partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
     os.replace(partial, record)
     return f'{time.monotonic() - started:.0f} s'
+
+
+def leave_out(ctx, s, key, stage, error, started):
+    """A soft step that failed: its feature is left out of the build (an
+    `off` compat row), the files an earlier run of it wrote are removed, and
+    it is recorded as done under its key with no files."""
+    reason = (str(error).strip().splitlines() or ['failed'])[0][:200]
+    compat_row(ctx, s, s.soft, s.name, 'off', f'left out: {reason}')
+    shutil.rmtree(stage, ignore_errors=True)
+    record = ctx.state / f'{slug(s.name)}.json'
+    if record.exists():
+        try:
+            earlier = json.loads(record.read_text(encoding='utf-8')).get('files', {})
+        except ValueError:
+            earlier = {}
+        for rel in earlier:
+            (ctx.out / rel).unlink(missing_ok=True)
+    done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': {},
+            'left_out': reason}
+    if ctx.install:
+        done['install'] = ctx.install
+    partial = record.with_name(record.name + '.new')
+    partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
+    os.replace(partial, record)
+    return f'left out: {reason}'
 
 
 # --------------------------------------------------------------------------
@@ -1132,8 +1222,9 @@ def build(ctx, steps, args):
             failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
         if failed:
             stop(failed, 'Fix the cause and run the same command again; finished steps are kept.')
-        # An --only run over a finished build keeps that build's record.
-        if not (only and (ctx.state / 'build.json').exists()):
+        # An --only run keeps a finished build's record and writes none of
+        # its own: a few steps are not a game.
+        if not only:
             write_build_record(ctx, steps)
         pending = mark_certification(ctx)
         if only and not later:
@@ -1144,6 +1235,8 @@ def build(ctx, steps, args):
             print('checking the playable game...', flush=True)
             ok = run_checks(ctx, args.reference, args.reference_checks)
             if ok is False:
+                # Not a finished game: the launcher reads the record.
+                (ctx.state / 'build.json').unlink(missing_ok=True)
                 progress('finished', ok=False, checks=False)
                 sys.exit('the game was built but a check failed; see .build/checks/')
             progress('playable', certified=not pending, pending=pending, checks=ok)

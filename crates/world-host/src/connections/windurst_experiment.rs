@@ -46,12 +46,20 @@ impl Graph {
                     || (b.source == INNER_SCENE && b.destination == EAST_SCENE)
             })
             .collect::<Vec<_>>();
-        // The owned East Sarutabaruta <-> Inner Horutoto Ruins zone lines are
-        // ordinary walking edges: a catalog that holds neither calibrated
-        // doorway does not opt in. One doorway, or one with a changed twin,
-        // is still a partial opt-in and is refused.
+        // A catalog that holds neither calibrated doorway opts in by its
+        // owned East Sarutabaruta <-> Inner Horutoto Ruins zone lines, when
+        // it links the two areas both ways (the tower the experiment is
+        // in); linked one way only, or not at all, it does not. One
+        // calibrated doorway, or one with a changed twin, is still a
+        // partial opt-in and is refused.
         if !related.iter().any(|e| expected().contains(e)) {
-            return Ok(false);
+            let way = |from, to| {
+                related.iter().any(|e| {
+                    let b = e.boundary();
+                    b.source == from && b.destination == to
+                })
+            };
+            return Ok(way(EAST_SCENE, INNER_SCENE) && way(INNER_SCENE, EAST_SCENE));
         }
         if related.len() != 2 || expected().iter().any(|e| !related.contains(&e)) {
             return Err("Horutoto experiment requires its exact complete bidirectional authored doorway pair".into());
@@ -60,6 +68,15 @@ impl Graph {
     }
     pub fn windurst_experiment_capability(&self) -> Result<Option<Capability>, String> {
         if !self.windurst_experiment_pair()? {
+            return Ok(None);
+        }
+        // The owned zone lines opt in only with both areas' populations: a
+        // smaller first build's graph can carry none (its airship services
+        // wait for areas not built yet), and that is not an error. The
+        // calibrated doorway pair stays a strict opt-in.
+        let calibrated = self.edges.iter().any(|e| expected().contains(e));
+        let holds = |scene| self.populations.iter().any(|a| a.binding().scene == scene);
+        if !calibrated && !(holds(EAST_SCENE) && holds(INNER_SCENE)) {
             return Ok(None);
         }
         Capability::from_populations(&self.populations).map(Some)
@@ -117,12 +134,17 @@ mod tests {
         assert!(extra.windurst_experiment_pair().unwrap());
         assert_eq!(extra.edges()[2], ordinary.edges()[0]);
         // The owned zone lines between the two areas (neither calibrated
-        // doorway) are ordinary edges and do not opt in.
+        // doorway) opt in when they link the areas both ways.
         let lines = [
             ROWS[0].replace("\t381\t", "\t390\t"),
             ROWS[1].replace("\t401\t", "\t410\t"),
         ];
         let owned = Graph::parse(text(&[&lines[0], &lines[1]]).as_bytes()).unwrap();
-        assert!(!owned.windurst_experiment_pair().unwrap());
+        assert!(owned.windurst_experiment_pair().unwrap());
+        // Without the two areas' populations the owned lines select
+        // nothing, and the host starts.
+        assert_eq!(owned.windurst_experiment_capability().unwrap(), None);
+        let one_way = Graph::parse(text(&[&lines[0]]).as_bytes()).unwrap();
+        assert!(!one_way.windurst_experiment_pair().unwrap());
     }
 }

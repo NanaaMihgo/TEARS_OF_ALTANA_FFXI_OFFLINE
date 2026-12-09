@@ -11,7 +11,6 @@ mod effect_bake;
 #[allow(dead_code)]
 #[path = "support/sky_material.rs"]
 mod sky_material;
-use effect_bake::identity;
 
 fn bake_layer(
     bytes: &[u8],
@@ -121,7 +120,7 @@ fn main() -> Result<(), String> {
     if !source.starts_with(&root) {
         return Err("sky source must be inside owned root".into());
     }
-    let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&source).map_err(|e| e.to_string())?;
     let offset = usize::from_str_radix(args[2].strip_prefix("0x").unwrap_or(&args[2]), 16)
         .map_err(|e| e.to_string())?;
     let divisor = args[3].parse::<f32>().map_err(|e| e.to_string())?;
@@ -136,7 +135,7 @@ fn main() -> Result<(), String> {
         _ => return Err("select alpha or additive".into()),
     };
     let mut bundle = asset_cache::bundle::ExplorationBundle::read(Path::new(&args[0]))?;
-    if bundle.zone != identity(&bytes) {
+    if bundle.zone != effect_bake::zone_key(&source, &bytes) {
         return Err("sky source does not match cached world identity".into());
     }
     if bundle.sky.is_some() {

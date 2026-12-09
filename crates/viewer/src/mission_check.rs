@@ -293,6 +293,11 @@ impl Areas {
         cp.wallet = carried.wallet;
         // Gate N2: the key items and the career (its level) travel too.
         cp.key_items = carried.key_items;
+        // The Windurst 1-1 experiment's record travels with the mission
+        // record and the cracked orb it explains.
+        cp.windurst_experiment = carried.windurst_experiment;
+        // So does the Windurst 1-2 orb record, with the orbs it explains.
+        cp.windurst_charge = carried.windurst_charge;
         cp.career = carried.career;
         // Gate N4: the earned-cap record travels with the career it explains.
         cp.limit_break = carried.limit_break;
@@ -327,6 +332,184 @@ impl Areas {
         // The entry keeps the session's gate open.
         Ok((host, entry))
     }
+}
+
+/// The Windurst 1-1 experiment as the host has it when the catalog links
+/// East Sarutabaruta and the Inner Horutoto Ruins: the scene at the gate,
+/// then the receptacles one by one until the broken orb is found. Each
+/// scene is the owned event the host names, run to its end before its
+/// result. Positions are trusted placements beside each actor, as the
+/// walker's other steps are.
+fn horutoto_experiment(
+    areas: &mut Areas,
+    root: &std::path::Path,
+    carried: &world_core::authority::Checkpoint,
+    events: &asset_cache::events::Events,
+) -> Result<(String, world_core::authority::Checkpoint), String> {
+    use world_core::windurst_experiment::{self as experiment, Phase};
+    let actor_at = |s: &world_core::authority::State, id: u32| {
+        s.npcs.iter().find(|n| n.id == id).map(|n| n.position)
+    };
+    let (mut host, _entry) = areas.host(root, 192, carried, |s| {
+        actor_at(s, experiment::GATE).map_or_else(Vec::new, |p| beside(s, p, 0.8))
+    })?;
+    let mut scenes = Vec::new();
+    let mut actors = vec![experiment::GATE];
+    actors.extend((0..u32::from(experiment::GIZMOS)).map(|i| experiment::ANCIENT_BASE + i));
+    for actor in actors {
+        if host.state().windurst_experiment.phase() == Phase::OrbHeld {
+            break;
+        }
+        let home = actor_at(host.state(), actor)
+            .ok_or(format!("experiment actor {actor:#x} is not in zone 192"))?;
+        if actor != experiment::GATE {
+            // Stand beside the next receptacle.
+            let cp = host.checkpoint();
+            let placed = beside(host.state(), home, 0.8).into_iter().any(|p| {
+                let mut c = cp.clone();
+                c.position = p;
+                host.restore_checkpoint(c).is_ok()
+            });
+            if !placed {
+                return Err(format!("no standing point beside {actor:#x}"));
+            }
+        }
+        for _ in 0..30 {
+            host.advance(1. / 60.)?;
+        }
+        let from = host
+            .state()
+            .battle
+            .entries()
+            .back()
+            .map_or(0, |e| e.sequence + 1);
+        send(&mut host, Command::Interact)?;
+        let cue = host
+            .state()
+            .battle
+            .entries()
+            .iter()
+            .filter(|e| e.sequence >= from)
+            .find_map(|e| match e.kind {
+                world_core::battle::Kind::MissionCue { npc, advances, .. } if npc == actor => {
+                    experiment::cue(npc, advances)
+                }
+                _ => None,
+            })
+            .ok_or(format!("examining {actor:#x} named no experiment scene"))?;
+        let (work, seconds, _, _) = run_event(events, &cue, host.state())?;
+        // As the viewer does: the event-end placement, then the result.
+        end_event(&mut host, &cue)?;
+        if !send(
+            &mut host,
+            Command::MissionEventResult { played: true, work },
+        )? {
+            return Err(format!("the host refused the scene of {actor:#x}"));
+        }
+        send(&mut host, Command::CloseDialogue)?;
+        scenes.push(format!("{}/{} {seconds:.1} s", cue.zone, cue.event));
+    }
+    let done = host.checkpoint();
+    if done.windurst_experiment.phase() != Phase::OrbHeld
+        || !done
+            .key_items
+            .has(world_core::key_items::KeyItem::CrackedManaOrb)
+    {
+        return Err("the experiment did not yield the cracked Mana Orb".into());
+    }
+    Ok((
+        format!(
+            "the Horutoto experiment (zone 192): gate, then {} receptacle(s) to the broken orb; events {}",
+            scenes.len() - 1,
+            scenes.join(", ")
+        ),
+        done,
+    ))
+}
+
+/// Windurst 1-2 with the orb route in the world (the catalog links East
+/// Sarutabaruta and the Outer Horutoto Ruins): Pore-Ohre's laboratory access
+/// in East Sarutabaruta, the six dark orbs into their receptacles, the
+/// gate's charge, then each energized orb taken back. Each scene is the owned
+/// event the host names, run to its end, then answered with its receipt.
+fn horutoto_charge(
+    areas: &mut Areas,
+    root: &std::path::Path,
+    carried: &world_core::authority::Checkpoint,
+    events: &asset_cache::events::Events,
+) -> Result<(String, world_core::authority::Checkpoint), String> {
+    use world_core::windurst_charge::{self as orb, Phase};
+    let actor_at = |s: &world_core::authority::State, id: u32| {
+        s.npcs.iter().find(|n| n.id == id).map(|n| n.position)
+    };
+    let mut scenes = Vec::new();
+    let mut scene = |host: &mut Host, actor: u32| -> Result<(), String> {
+        let home = actor_at(host.state(), actor)
+            .ok_or(format!("orb actor {actor:#x} is not in this area"))?;
+        let cp = host.checkpoint();
+        let placed = beside(host.state(), home, 0.8).into_iter().any(|p| {
+            let mut c = cp.clone();
+            c.position = p;
+            host.restore_checkpoint(c).is_ok()
+        });
+        if !placed {
+            return Err(format!("no standing point beside {actor:#x}"));
+        }
+        for _ in 0..30 {
+            host.advance(1. / 60.)?;
+        }
+        send(host, Command::Interact)?;
+        let cue = host
+            .state()
+            .mission_pending
+            .ok_or(format!("examining {actor:#x} named no orb scene"))?;
+        let receipt = host
+            .state()
+            .windurst_charge_receipt(cue)
+            .ok_or(format!("the scene of {actor:#x} has no receipt"))?;
+        let (_, seconds, _, _) = run_event(events, &cue, host.state())?;
+        end_event(host, &cue)?;
+        if !send(
+            host,
+            Command::MissionSceneResult {
+                receipt,
+                played: true,
+            },
+        )? {
+            return Err(format!("the host refused the scene of {actor:#x}"));
+        }
+        send(host, Command::CloseDialogue)?;
+        scenes.push(format!("{}/{} {seconds:.1} s", cue.zone, cue.event));
+        Ok(())
+    };
+    let (mut host, _entry) = areas.host(root, 116, carried, |s| {
+        actor_at(s, orb::PORE_OHRE).map_or_else(Vec::new, |p| beside(s, p, 0.8))
+    })?;
+    scene(&mut host, orb::PORE_OHRE)?;
+    let east = host.checkpoint();
+    drop(host);
+    let (mut host, _entry) = areas.host(root, 194, &east, |_| Vec::new())?;
+    let gizmos = || (0..6).map(|i| orb::GIZMO_BASE + i);
+    for actor in gizmos() {
+        scene(&mut host, actor)?;
+    }
+    scene(&mut host, orb::GATE)?;
+    for actor in gizmos() {
+        scene(&mut host, actor)?;
+    }
+    let done = host.checkpoint();
+    if done.windurst_charge.phase() != Phase::Collected
+        || orb::GLOW_ITEMS.iter().any(|k| !done.key_items.has(*k))
+    {
+        return Err("the orb route did not leave six energized orbs".into());
+    }
+    Ok((
+        format!(
+            "the orb route: Pore-Ohre (zone 116), six receptacles, the gate and six retrievals (zone 194); events {}",
+            scenes.join(", ")
+        ),
+        done,
+    ))
 }
 
 /// Grounded standing points near `at` (floor within 1 unit of its height),
@@ -843,8 +1026,24 @@ pub fn verify_mission(
                         }
                     };
                     let (work, seconds, pages, speakers) = run_event(&events, &cue, host.state())?;
+                    // The Windurst 1-2 orb scenes are answered by their
+                    // receipt, read while the scene is the pending one.
+                    let receipt = host.state().windurst_charge_receipt(cue);
                     let placement = end_event(&mut host, &cue)?;
-                    if cue.outcome != Outcome::Always {
+                    // A scene the host waits on (a conditional outcome, or
+                    // the Windurst 1-1 experiment's briefing and report)
+                    // advances on its result.
+                    if let Some(receipt) = receipt {
+                        send(
+                            &mut host,
+                            Command::MissionSceneResult {
+                                receipt,
+                                played: true,
+                            },
+                        )?;
+                    } else if cue.outcome != Outcome::Always
+                        || host.state().mission_pending.is_some()
+                    {
                         send(
                             &mut host,
                             Command::MissionEventResult { played: true, work },
@@ -878,8 +1077,31 @@ pub fn verify_mission(
                 }
                 Trigger::Arrive(zone) => {
                     let (host, _entry) = areas.host(&root, zone, &carried, |_| Vec::new())?;
-                    carried = host.checkpoint();
-                    format!("arrive in zone {zone}")
+                    let arrived = host.checkpoint();
+                    let stood_in = arrived.other_nations.progress(nation).stage() != before.stage();
+                    if !stood_in
+                        && !carried.windurst_charge.used()
+                        && host.state().windurst_experiment_capability.is_some()
+                    {
+                        // Windurst 1-1 with the experiment in the world: the
+                        // arrival carries nothing out; the gate and the six
+                        // receptacles in the Inner Horutoto Ruins do.
+                        drop(host);
+                        let (text, cp) = horutoto_experiment(&mut areas, &root, &carried, &events)?;
+                        carried = cp;
+                        text
+                    } else if !stood_in && carried.windurst_charge.used() {
+                        // Windurst 1-2 with the orb route in the world: the
+                        // arrival carries nothing out; Pore-Ohre's access and
+                        // the receptacles in the Outer Horutoto Ruins do.
+                        drop(host);
+                        let (text, cp) = horutoto_charge(&mut areas, &root, &carried, &events)?;
+                        carried = cp;
+                        text
+                    } else {
+                        carried = arrived;
+                        format!("arrive in zone {zone}")
+                    }
                 }
                 Trigger::Battlefield {
                     zone,
@@ -1252,6 +1474,45 @@ pub fn verify_mission(
                 }
                 for k in completed.grant {
                     expected.grant(*k);
+                }
+            }
+            // The Windurst 1-1 experiment hands over its own cracked orb at
+            // the broken receptacle and takes it back at the report (the
+            // host's policy, not a step's grant).
+            {
+                use world_core::{key_items::KeyItem, windurst_experiment::Phase};
+                let orb = KeyItem::CrackedManaOrb;
+                match (keys_before.has(orb), carried.windurst_experiment.phase()) {
+                    (false, Phase::OrbHeld) => {
+                        expected.grant(orb);
+                    }
+                    (true, Phase::Reported) => {
+                        expected.take(orb);
+                    }
+                    _ => {}
+                }
+            }
+            // The Windurst 1-2 orb route holds six orbs of each kind where
+            // the steps name one aggregate item.
+            if carried.windurst_charge.used() {
+                use world_core::{key_items::KeyItem, windurst_charge as orb};
+                for completed in line.steps.iter().skip(i).take(consumed) {
+                    for (aggregate, six) in [
+                        (KeyItem::DarkManaOrbs, orb::DARK_ITEMS),
+                        (KeyItem::GlowingManaOrbs, orb::GLOW_ITEMS),
+                    ] {
+                        if completed.take.contains(&aggregate) {
+                            six.iter().for_each(|k| {
+                                expected.take(*k);
+                            });
+                        }
+                        if completed.grant.contains(&aggregate) {
+                            expected.take(aggregate);
+                            six.iter().for_each(|k| {
+                                expected.grant(*k);
+                            });
+                        }
+                    }
                 }
             }
             let keys_ok = carried.key_items == expected;

@@ -116,8 +116,8 @@ fn main() -> Result<(), String> {
         let r = tables
             .resolve(100 + usize::from(ordinal))
             .ok_or("zone file")?;
-        let bytes = std::fs::read(formats::ftable::FileTables::path_for(&root, &r))
-            .map_err(|e| e.to_string())?;
+        let dat = formats::ftable::FileTables::path_for(&root, &r);
+        let bytes = std::fs::read(&dat).map_err(|e| e.to_string())?;
         let row = |level: &str, c: Option<&asset_cache::zone::Recolour>, result: &str| {
             match c {
                 Some(c) => format!(
@@ -141,7 +141,7 @@ fn main() -> Result<(), String> {
                 ),
             }
         };
-        if effect_bake::identity(&bytes) != bundle.zone {
+        if effect_bake::zone_key(&dat, &bytes) != bundle.zone {
             eprintln!("{name}: zone file identity differs from the bundle; skipped");
             report.push_str(&row("-", None, "identity differs"));
             continue;

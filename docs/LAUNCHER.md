@@ -22,7 +22,10 @@ Settings.
 - **FINAL FANTASY XI folder.** The install the game is built from.
 - **Source tree.** This repository, which holds `scripts/build-game.py`.
   A launcher run from a release folder uses that folder (it holds
-  `RELEASE.json` and the scripts), so there is nothing to choose.
+  `RELEASE.json` and the scripts), so there is nothing to choose: a
+  release you moved, or a newer one unpacked elsewhere, builds from where
+  it is now, not from the folder saved in the settings. Only a saved source
+  tree (a folder with the builder and no `RELEASE.json`) is kept.
 - **Saves folder.** By default this is the engine's own folder (see below).
 
 You choose the FINAL FANTASY XI folder yourself, by typing it or with
@@ -56,7 +59,9 @@ table, `formats::client_profile`), and shows one line under it:
 - **Build / update.** Runs `scripts/build-game.py` from the source tree
   into `<builds folder>/<build name>`. It streams the output and shows
   progress step by step. Cancel stops the builder and everything it
-  started. Running it again resumes or updates the build. The launcher
+  started. Running it again resumes or updates the build. When the builder
+  stops before any step (it refuses the folders, or ffmpeg is missing), the
+  page shows its last line. The launcher
   runs the builder with `--defer-certify`, so the build ends as soon as the
   game is playable and checked; the cutscenes are certified afterwards
   (see below). The first build is smaller: the start towns first, then the
@@ -78,7 +83,9 @@ table, `formats::client_profile`), and shows one line under it:
   in use (their recorded install digests differ), the switch goes the way a
   client update's does: a copy of the saves is checked against it
   (`save_check` with `--previous`), the saves are backed up and moved to its
-  areas (`save_rebase`), and only then is it current. If any save would be
+  areas (`save_rebase`), and only then is it current. Play and Check wait
+  while the saves move; closing the launcher then waits for the move to end
+  and makes the build current. If any save would be
   refused, or the check cannot run (a build without `save_check`), nothing
   changes and the page says why. A build that does not record its install
   is switched to without this. The game must be closed and no client update
@@ -123,7 +130,8 @@ those files and `build.json` as they are. When it ends while the game runs,
 the launcher says "The whole world is ready; restart the game to travel
 everywhere." Once no game runs, it runs the builder again without
 `--hold-catalog`: that puts the held files in place, runs the package checks
-and records the build as the full set. Play waits while that run lasts. Then
+and records the build as the full set. Play and Check wait while that run
+lasts. Then
 the build is a build of the whole world, and its cutscenes are certified in
 the background as for any build (next section).
 
@@ -143,16 +151,18 @@ starter build builds the full set in the foreground. A client-update rebuild
 (below) always builds the whole world, and a finished starter build for the
 updated install is built over to the full set rather than made current.
 
-Estimates, not measured on a starter build (none has been made end to end
-yet): the starter set writes about 15 GB instead of 45 (its area bundles are
-about 4 GB; a full build's are about 35). Replaying the step times recorded
+The starter set writes about 15 GB instead of 45 (measured once, on a
+starter build from a later client than the minimum; its area bundles are
+about 4 GB; a full build's are about 35). The times are estimates. Replaying the step times recorded
 in a full build with the builder's scheduling, without compiling the tools:
 about 13 minutes of baking before the start towns are playable at the
 default two steps at a time (about 28 for the whole world), then about 18
 minutes for the rest of the world at two steps at a time, or about 33 at
-one, then the package checks and the scene certification. The flow has
-been tested with a fake builder only; it has not been run end to end with
-a real build or played in a window.
+one, then the package checks and the scene certification. The builder
+has been run once with the launcher's first-build options and a real
+install (playable, checks passing); the launcher driving it, the
+background full build after it and playing it in a window have been tested
+with a fake builder only.
 
 The launcher cannot see a game started outside it (from `play.sh` or a game
 left running by an earlier launcher). Do not run the game that way while

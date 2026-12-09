@@ -615,15 +615,15 @@ const BASTOK_2: [Step; 20] = [
         mission: "2-3",
         title: "The Emissary",
         trigger: Trigger::Defeat {
-            zone: 141,
-            name: "Orcish",
+            zone: 140,
+            name: "Warchief Vatgit",
         },
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Defeat the Orc camp head at the highland encampment beyond Ghelsba Outpost.",
+        journal: "Defeat Warchief Vatgit, the Orc camp head in Ghelsba Outpost.",
         log: "The highland encampment's Orcs fall back.",
         reminders: &[talk(HELAKU, 542)],
-        evidence: "stand-in: Warchief Vatgit is not in this world; 233/501 msg 7056 (Fort Ghelsba, 141); the engine's Orcish Grunt (lv 16) stands for him",
+        evidence: "233/501 msg 7056; Warchief Vatgit is LandSandBoat's notorious monster of Ghelsba Outpost (140, content/npc/field-spawns.tsv), whom its mission script counts",
         grant: K,
         take: K,
     },
@@ -1053,7 +1053,7 @@ const WINDURST_1: [Step; 13] = [
         journal: "Go to the Horutoto Ruins' east tower (East Sarutabaruta).",
         log: "At the tower the minister gives you a spent Mana Orb.",
         reminders: &[talk(HAKKURU_RINKURU, 93)],
-        evidence: "stand-in: carried out on arriving in East Sarutabaruta (116), where 240/90 msg 3367 places the towers; the Inner Horutoto Ruins (zone 192) are in the world, but the saved experiment capability (`windurst_experiment`) binds this arrival; 240/94 msg 3375",
+        evidence: "with the experiment capability (`windurst_experiment`, a catalog linking East Sarutabaruta and the Inner Horutoto Ruins both ways) carried out at the gate and receptacles of the Inner Horutoto Ruins (192/42, 192/48-59); without it, and for a save that made the arrival before it, a stand-in arrival in East Sarutabaruta (116), where 240/90 msg 3367 places the towers; 240/94 msg 3375",
         grant: K,
         take: K,
     },
@@ -1111,7 +1111,7 @@ const WINDURST_1: [Step; 13] = [
             talk(ZOKIMA_ROKIMA, 107),
             talk(JANSHURA_RASHURA, 105),
         ],
-        evidence: "stand-in: carried out on arriving in East Sarutabaruta (116), where 241/137 msg 7706 places the tower; the Outer Horutoto Ruins (zone 194) are in the world, but the saved orb capability (`windurst_charge`) binds this arrival",
+        evidence: "with the orb capability (`windurst_charge`, a catalog holding zones 116, 194 and 241 and linking 116 and 194 both ways) carried out by Pore-Ohre (116/46), the receptacles (194/46-51, 194/58-63) and the gate (194/44); without it, and for a save briefed before it, a stand-in arrival in East Sarutabaruta (116), where 241/137 msg 7706 places the tower",
         grant: &[KeyItem::GlowingManaOrbs],
         take: &[KeyItem::DarkManaOrbs],
     },
@@ -1295,13 +1295,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-1",
             title: "Lost for Words",
-            trigger: Trigger::Arrive(192),
+            trigger: Trigger::Talk(&[talk(MAHOGANY_DOOR, 46)]),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Go to the Cat Burglar's hideout deep in the Horutoto Ruins.",
             log: "At the hideout you find the restricted book, the Book of the Gods, its pages empty.",
             reminders: &[talk(NANAA_MIHGO, 170)],
-            evidence: "241/169 msg 7802 (engine-authored: arriving in the Inner Horutoto Ruins, zone 192); 238/168 msg 7657",
+            evidence: "192/46 (the Mahogany Door of the hideout, Inner Horutoto Ruins); 241/169 msg 7802; 238/168 msg 7657",
             grant: K,
             take: &[KeyItem::HideoutKey],
         },
@@ -1419,15 +1419,15 @@ const WINDURST_2: [Step; 27] = {
             mission: "2-3",
             title: "The Three Kingdoms",
             trigger: Trigger::Defeat {
-                zone: 141,
-                name: "Orcish",
+                zone: 140,
+                name: "Warchief Vatgit",
             },
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Defeat the Orc camp head at the highland encampment beyond Ghelsba Outpost.",
+            journal: "Defeat Warchief Vatgit, the Orc camp head in Ghelsba Outpost.",
             log: "The highland encampment's Orcs fall back.",
             reminders: &[talk(KASARORO, 549)],
-            evidence: "stand-in as for Bastok's 2-3: Warchief Vatgit is not in this world; the engine's Orcish Grunt (lv 16) of Fort Ghelsba (141) stands for him",
+            evidence: "as for Bastok's 2-3: Warchief Vatgit, LandSandBoat's notorious monster of Ghelsba Outpost (140)",
             grant: K,
             take: K,
         },
@@ -1626,13 +1626,13 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-2",
         title: "Written in the Stars",
-        trigger: Trigger::Arrive(192),
+        trigger: Trigger::Talk(&[talk_with(GATE_OF_LIGHT, 41, [0, 66, 0, 0, 0, 0, 0, 0])]),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Enter the sealed room of the Horutoto Ruins' central tower with the charm.",
         log: "The central tower's talisman is unharmed.",
         reminders: &[],
-        evidence: "the Horutoto Ruins' central tower (Inner Horutoto Ruins, zone 192; engine-authored: arriving there); 242/135 msg 270",
+        evidence: "192/41 (the central tower's Gate of Light, Inner Horutoto Ruins; its second parameter is the charm's key item number, 66, as LandSandBoat's mission script passes it); 242/135 msg 270",
         grant: K,
         take: K,
     },
@@ -2823,13 +2823,13 @@ const WINDURST_6: [Step; 17] = [
     st(
         "6-1",
         "Full Moon Fountain",
-        Trigger::Arrive(194),
+        Trigger::Talk(&[talk(LABORATORY_GATE, 68)]),
         NONE,
         Outcome::Always,
         "Find the laboratory below West Sarutabaruta's southwest tower and work its switch.",
         "You work the laboratory switch, and the magic towers come to life.",
         &[talk(HAKKURU_RINKURU, 457)],
-        "240/456 msgs 12243-12244; the laboratory is under the tower (Outer Horutoto Ruins, zone 194; engine-authored: arriving there presses the switch)",
+        "194/68 (the laboratory gate, Outer Horutoto Ruins); 240/456 msgs 12243-12244; stand-in: the four Jacks that guard the gate are not fought (the gate opens at once)",
         K,
         LAB_KEY,
     ),
@@ -3507,6 +3507,16 @@ pub const RUKUSUSU_FEIYIN: Npc = npc(204, 0x1b8, "Rukususu").at([-194.2, 0.0, 18
 pub const CRACKED_WALL: Npc = npc(194, 0x1a4, "Cracked Wall").at([-422.8, 0.0, 617.0]);
 pub const GATE_OF_DARKNESS: Npc = npc(192, 0x0f8, "Gate of Darkness").at([-231.0, 0.0, 98.0]);
 pub const MANDRAGORA_WARDEN: Npc = npc(153, 0x1dc, "Mandragora Warden").at([89.7, -8.6, 139.8]);
+/// Inner Horutoto Ruins (192): the Mahogany Door of the Cat Burglar's
+/// hideout (Windurst 2-1) and the central tower's Gate of Light (3-2);
+/// Outer Horutoto Ruins (194): the gate of the laboratory under the
+/// southwest tower (6-1). Each the entity that owns its event, placed 1 unit
+/// ahead of that event's first player pose (192/46 (-16.1, 0.05, 19.8)
+/// heading -1.54; 192/41 (-332.0, 0, 145.2) heading 0.06; 194/68 (-291.9,
+/// 0, -660.2) heading 1.43).
+pub const MAHOGANY_DOOR: Npc = npc(192, 0x0e4, "Mahogany Door").at([-16.07, 0.05, 18.81]);
+pub const GATE_OF_LIGHT: Npc = npc(192, 0x0eb, "Gate of Light").at([-331.03, 0.0, 145.25]);
+pub const LABORATORY_GATE: Npc = npc(194, 0x1aa, "Gate: Magical Gizmo").at([-291.78, 0.0, -659.16]);
 /// The three verses of 9-2: Ro'Maeve's Qu'Hau Spring (event 4's player pose
 /// (0.3, 29.3, 64.4)), the Chamber of Oracles' event entity (its DIRECTOR
 /// row; the staged chamber is not at the event's pose, so it stands on the
@@ -4808,7 +4818,8 @@ mod tests {
         // The Emissary: San d'Oria first, then Windurst.
         assert_eq!(talk_cue(n, 2, true, 9, HELAKU.id).unwrap().event, 536);
         assert_eq!(talk_cue(n, 2, true, 10, HALVER.id).unwrap().event, 501);
-        assert!(defeat(n, 2, true, 11, 141, "Orcish Grunt").is_some());
+        assert!(defeat(n, 2, true, 11, 140, "Warchief Vatgit").is_some());
+        assert!(defeat(n, 2, true, 11, 141, "Orcish Grunt").is_none());
         assert_eq!(talk_cue(n, 2, true, 13, MELEK.id).unwrap().event, 61);
         assert_eq!(talk_cue(n, 2, true, 14, KUPIPI.id).unwrap().event, 242);
         assert_eq!(
@@ -5086,8 +5097,32 @@ mod tests {
             talk_cue(n, 7, true, 8, PRESIDENTS_OFFICE.id).unwrap().event,
             766
         );
-        // Windurst 6-1/6-2.
+        // Windurst 2-1 and 3-2: the hideout's door and the central tower's
+        // gate, not an arrival in the Inner Horutoto Ruins.
         let w = Nation::Windurst;
+        let find = |id: u32| {
+            (1..=9u8)
+                .find_map(|rank| {
+                    line(w, rank)?
+                        .steps
+                        .iter()
+                        .position(|s| matches!(s.trigger, Trigger::Talk(t) if t[0].npc.id == id))
+                        .map(|i| (i as u8 - 1, rank))
+                })
+                .unwrap()
+        };
+        let (step, rank) = find(MAHOGANY_DOOR.id);
+        assert_eq!(
+            talk_cue(w, rank, true, step, MAHOGANY_DOOR.id)
+                .unwrap()
+                .event,
+            46
+        );
+        assert_eq!(arrival(w, rank, true, step, 192), None);
+        let (step, rank) = find(GATE_OF_LIGHT.id);
+        let c = talk_cue(w, rank, true, step, GATE_OF_LIGHT.id).unwrap();
+        assert_eq!((c.zone, c.event, c.params[1]), (192, 41, 66));
+        // Windurst 6-1/6-2.
         for (npc, event) in [
             (RAKOH_BUUMA, 557),
             (MOKYOKYO, 700),
@@ -5101,7 +5136,11 @@ mod tests {
             talk_cue(w, 6, true, 0, HAKKURU_RINKURU.id).unwrap().event,
             456
         );
-        assert_eq!(arrival(w, 6, true, 1, 194), Some(2));
+        assert_eq!(arrival(w, 6, true, 1, 194), None);
+        assert_eq!(
+            talk_cue(w, 6, true, 1, LABORATORY_GATE.id).unwrap().event,
+            68
+        );
         assert_eq!(
             talk_cue(w, 6, true, 2, HAKKURU_RINKURU.id).unwrap().event,
             459

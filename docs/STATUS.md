@@ -169,8 +169,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   teleporters also warp to a registered outpost for a tenth of its gil
   fee in points.
 - **Interface.** A Classic interface drawn from the client's own window
-  art, and a Modern one (translucent windows, a hotbar, a round map); both
-  movable with a HUD layout editor. Two text fonts: the client's own font
+  art, and a Modern one (translucent windows, a hotbar); both movable
+  with a HUD layout editor. Each has a round field map of the ground
+  around the player (authored from the area's collision, not the
+  client's map images), in its own trim. Two text fonts: the client's own font
   rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
   and gamepad. In Classic, the field, command menus, magic and ability
   lists, items, equipment, shops and home storage are drawn on the
@@ -211,6 +213,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn
   between the host's 60 Hz ticks, so motion is smooth at any frame rate.
+  A monster's melee swing plays its attack clip at the clip's own rate
+  (about 1.2 s for a rarab); the hit still lands a quarter of a second
+  into the swing, so on a long clip the damage shows before the blow
+  visibly connects.
   NPC bodies on screen within 40 yalms are posed every frame; farther
   ones at most 30 times a second and ones off screen about four times a
   second, their clips keeping their timing (`viewer::pose_rate`), which
@@ -221,7 +227,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   frame's CPU time by phase for measuring.
 - **Tuning.** Experience, drop, gil and skill-up rates, enemy damage and
   health, movement speed, respawn time, monster aggression and the craft
-  skill limit in Settings > Gameplay.
+  skill limit in Settings > Gameplay. At a raised movement speed (the
+  setting, a mount, Flee, Chocobo Jig or Bolter's Roll) the camera
+  follows at the same distance as at the original's speed, and the slide
+  along walls looks ahead by the player's own speed.
 - **Saves.** File saves in one folder; each newer build upgrades older
   saves, keeping a backup. When a build adds monsters to an area, the
   records saved in that area are grown at start-up, before a character is
@@ -272,7 +281,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   reference client does. The source files the bakes pin (5,562 of them:
   models, skeletons, motions, effects) are read as the install has them;
   one that differs from the reference client's is reported once (a
-  `source file ... resolved` compat row) and its decoders validate it. An area plan's `current` actor on
+  `source file ... resolved` compat row) and its decoders validate it. The
+  emote-code table is found in the client binary by its contents, and the
+  battle-message sources by file-table slot. A zone file a later client
+  revised is baked under its area's committed key, so rules and saves still
+  find the area. Two optional caches (the fishing motions and sounds) are
+  left out, not fatal, when they do not bake. A player body whose files a
+  later client revised keeps its race's committed key and calibration (the
+  keys saves store), is validated as the install has it, and is reported. An area plan's `current` actor on
   an install whose name table is the plan's own revision is an ordinary
   actor. Two client versions have been built from: the reference install
   (the whole game) and a later Steam install (the starter areas, with every
@@ -308,15 +324,17 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   engine reads it: the rule packs stay on (a pending area counts as
   present), the package checks report what is pending as `PENDING` lines,
   and travel into a pending area, or Continue on a character saved in one,
-  is refused with a message. It is experimental: no starter build has been
-  made and none has been played in a window; a full build cut down to the
+  is refused with a message. It is experimental: one starter build has
+  been made, from a later client than the minimum (15 GB, playable, the
+  package checks pass, Windurst and Bastok rank 1 pass the mission walk);
+  none has been played in a window. A full build cut down to the
   starter areas passes the three package checks against the full build's
   output, and a new San d'Oria or Windurst character plays its opening
   there headless (`--check-event`). The launcher's first build uses it:
   the start towns first, then the full set into the same folder in the
   background, its catalog held (`--hold-catalog`) until no game runs
-  ([LAUNCHER.md](LAUNCHER.md)). That flow is tested against a fake builder
-  only; it has not been run with a real build.
+  ([LAUNCHER.md](LAUNCHER.md)). The launcher driving that flow is tested
+  against a fake builder only.
 - **Saves across a client update.** A build from a patched install can
   give an area another identity than the saves record. The save move
   (`viewer --rebase-saves`) handles an area whose actors were left out or
@@ -369,9 +387,37 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
   mission objectives still use a stand-in place or opponent: a monster the
   player would lure out is not placed (any monster of the Gusgen Mines or
-  Ifrit's Cauldron stands for it), and Windurst's first two missions are
-  carried out on arriving in East Sarutabaruta, not inside the Horutoto
-  Ruins. Abyssea plays the first two quests of its story (A Journey
+  Ifrit's Cauldron stands for it). Windurst's first mission (The
+  Horutoto Ruins Experiment) is carried out inside the Inner Horutoto
+  Ruins: the scene at the magical gate, then the six receptacles until the
+  broken orb is found (which one is the engine's choice). A character that
+  had already made the arrival under the old rule keeps its progress; one
+  that had only been briefed goes to the gate. Its second (The Heart of the
+  Matter) is carried out inside the Outer Horutoto Ruins when the build
+  holds East Sarutabaruta, the Outer Horutoto Ruins and Windurst Woods and
+  links the first two both ways: Apururu's briefing gives six dark orbs,
+  Pore-Ohre in East Sarutabaruta gives the laboratory charm, each
+  receptacle takes its orb, the gate's scene charges them (and spends the
+  charm), and each receptacle then returns a glowing orb for Apururu. The
+  scenes are the install's own; where Pore-Ohre, the gate and the
+  receptacles stand, which scene deposits and which retrieves, and when the
+  charm is spent are the engine's choices. A character briefed under the
+  old rule (one aggregate orb item) keeps the arrival in East Sarutabaruta,
+  as does a build without those areas; `FFXI_WINDURST_ORBS=0` turns the
+  route off and `=1` makes a build without it an error. Both missions are
+  walked by the mission check (`--verify-mission ... windurst 1`), on a
+  full build and on a starter build from a later client, but not yet
+  played in a window. Windurst 2-1 (the hideout's Mahogany Door), 3-2
+  (the central tower's Gate of Light) and 6-1 (the laboratory gate under
+  the southwest tower) are examined in the Horutoto Ruins, each standing
+  just ahead of where its own scene puts the player; 6-1's four Jacks that
+  guard the gate are not fought. Windurst 6-1's and 6-2's opponents (Full
+  Moon Fountain's four Aces on their owned Cardian rig, Balga's Dais' four
+  Yagudo champions, all four on Juu Zeni's owned Yagudo rig) now stand in
+  those areas at engine-chosen spots; the two areas bake with them, but
+  neither battlefield has been walked or played in a build yet. The mission
+  check stops at 5-1's Qu'Bia Arena fight, which its party does not win at
+  level 55. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
   maws and Joachim) are the install's own lines, read by number from the
@@ -575,9 +621,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   of the minimal ones are the quests where talking to a resident begins the
   quest and bringing that resident a fixed set of items completes it
   (`content/lsb/quests.tsv`: seven in San d'Oria, nine in Bastok, one in
-  Windurst, four in Jeuno, one in Aht Urhgan). There is no trade
-  window: talking while holding the items (or the gil a step asks for) hands them over, and a fish is
-  taken from the fishing creel, where the engine keeps every catch.
+  Windurst, four in Jeuno, one in Aht Urhgan). Talking while
+  holding the items (or the gil a step asks for) hands them over, and a
+  fish is taken from the fishing creel, where the engine keeps every
+  catch. The main menu's Trade opens a trade window too (a list, not
+  the original's eight slots, of up to four kinds of item): a quest's
+  hand-over then counts only what was offered. The other hand-overs
+  (pop items, orbs, seals, keys) answer a trade as they answer being
+  examined, whatever is offered. Not played.
   The Auction House also sells the quest items the engine has no other
   source for, at its own price rule (engine policy, not retail). A quest's
   experience reward is not given, a map changes nothing on the map
@@ -685,18 +736,24 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   one again. Opening always succeeds: there are no Thief's Tools, Living
   or Skeleton Keys, failures, traps, mimics or illusions, and no artifact
   armor or other quest items from chests. The zones whose key the engine
-  does not carry yet (among them the dungeons added last, the Castle Zvahl
-  zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
+  does not carry yet (among them the later dungeons added last, the Castle
+  Zvahl zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
   Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
   Aery, Ifrit's Cauldron, Gustav Tunnel, the Labyrinth of Onzozo) and Rabao
-  pass the build's checks but have not been played: their doors, levers
-  and inner gates are not set up, they have no treasure chests, notorious
-  monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
-  empty (The Moonlit Path's Fenrir Prime stands there while wanted, not
-  yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
+  pass the build's checks but have not been played. Dangruf Wadi, the
+  Horutoto Ruins, Gusgen Mines and the Maze of Shakhrami have their doors
+  (Gusgen's six oak doors open from their levers, each lever its own door
+  only; the Outer Ruins' Stone Doors open to the touch), their monsters'
+  drops and their treasure chests, and most of their notorious monsters;
+  the Horutoto mission gates and Cracked Walls, the Strange Apparatuses
+  and their quests are not set up. The other dungeons' doors, levers and
+  inner gates are not set up and they have no treasure chests or quests.
+  Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
+  holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime
+  stands there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
   catalog, linked by their zone lines, with no battlefields (the
   monsters of Summoner's artifact quests and the avatar trials' primes
   stand in them while wanted); they pass
@@ -2823,7 +2880,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is
   an engine mark; zones without baked water data allow a cast anywhere.
-  No synthesis animation or crystal effect.
+  No synthesis animation or crystal effect: the client's files for them
+  are not identified yet (`docs/research/synthesis-presentation.md`), and
+  the engine shows no stand-in.
 - **Gathering points.** No HELM skills or ranks, daily fatigue limits,
   gathering gear, gathering cutscenes or emotes, or quest and mission steps
   that hook a gathering result. Yuhtunga's and Yhoator's harvesting points
@@ -2877,8 +2936,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   default). A save holding one of the newer ciphers, or with a fourth or
   fifth alter ego out, cannot be read by builds from before them. Not
   played.
-- **Interface.** The character select model cannot be rotated by dragging;
-  distant name plates can overlap; the target window cuts long names.
+- **Interface.** Name plates beyond 50 units fade out and overlapping ones
+  are stacked or hidden, and a long name in the target window is drawn
+  smaller before it is cut; neither has been checked in play since. The
+  party list cuts a name over eight characters to seven and an ellipsis.
+  The character select's model turns with Left/Right, a drag or the
+  gamepad's right stick (not tried with a pad). The Classic field map is a round map like
+  the Modern one, in its own trim; not yet seen in a build.
 - **Audio.** Zone music is chosen by the engine (the original server
   sends it); ambience and spatial sound are incomplete.
 - **Platform.** Linux is the only tested platform. The Windows port

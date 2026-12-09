@@ -9,9 +9,11 @@
 //! and turns the asked direction along the obstruction. The host still
 //! decides every step.
 use glam::{Vec2, Vec3};
-use world_core::collision::{stick_factor, CollisionWorld, Player, RUN_SPEED};
+use world_core::collision::{stick_factor, CollisionWorld, Player, Rules};
 
-/// The probe looks this far ahead (two host ticks).
+/// The probe looks this far ahead (two host ticks), by the player's own
+/// movement rules: at the Gameplay page's 2x speed it covers twice the
+/// ground, as the host's next two ticks do.
 pub const PROBE_SECONDS: f32 = 2. / 60.;
 /// An intent making at least this share of its full progress is left alone.
 pub const FREE_SHARE: f32 = 0.75;
@@ -38,9 +40,10 @@ fn progress(
     input: Vec2,
     yaw: f32,
     want: Vec2,
+    rules: Rules,
 ) -> Option<f32> {
     let mut probe = player;
-    probe.tick_with_stride(world, input, (yaw, 1.), PROBE_SECONDS, &[]);
+    probe.tick_with_rules(world, input, (yaw, 1.), PROBE_SECONDS, &[], rules);
     if probe.motion != world_core::falling::Motion::Grounded {
         return None;
     }
@@ -64,14 +67,14 @@ pub(crate) fn within_intent_box(v: Vec2) -> Vec2 {
     }
 }
 
-pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32) -> Vec2 {
+pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32, rules: Rules) -> Vec2 {
     let factor = stick_factor(input.length());
     let want = world_direction(input, yaw);
     if factor <= 0. || want == Vec2::ZERO {
         return input;
     }
-    let full = RUN_SPEED * factor * PROBE_SECONDS;
-    let Some(straight) = progress(world, player, input, yaw, want) else {
+    let full = rules.speed * factor * PROBE_SECONDS;
+    let Some(straight) = progress(world, player, input, yaw, want, rules) else {
         return input;
     };
     if straight >= FREE_SHARE * full {
@@ -82,7 +85,7 @@ pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32) -> 
         for sign in [1., -1.] {
             let turned =
                 within_intent_box(Vec2::from_angle(sign * degrees.to_radians()).rotate(input));
-            let Some(gain) = progress(world, player, turned, yaw, want) else {
+            let Some(gain) = progress(world, player, turned, yaw, want, rules) else {
                 continue;
             };
             if gain > best.0 + 1e-4 {
@@ -148,7 +151,7 @@ mod tests {
         let mut p = grounded(world, start);
         for _ in 0..120 {
             let asked = if slide {
-                intent(world, p, input, yaw)
+                intent(world, p, input, yaw, Rules::ORIGINAL)
             } else {
                 input
             };
@@ -187,17 +190,50 @@ mod tests {
         assert!((slid.position.y).abs() < 1e-4);
     }
 
+    /// At the Gameplay page's 2x speed the probe runs the player's own
+    /// rules: it looks two of the host's (longer) ticks ahead, so the
+    /// slide along the same wall carries twice as far, not less far than
+    /// the probe at the original's speed allows.
+    #[test]
+    fn the_slide_keeps_pace_with_a_faster_player() {
+        let world = diagonal_wall();
+        let yaw = std::f32::consts::PI;
+        let want = Vec2::new(1., -0.3).normalize();
+        let input = Vec2::new(-want.x, want.y);
+        let along = Vec2::new(1., -1.).normalize();
+        let far = |rules: Rules, probe: Rules| {
+            let mut p = grounded(&world, Vec3::ZERO);
+            for _ in 0..40 {
+                let asked = intent(&world, p, input, yaw, probe);
+                p.tick_with_rules(&world, asked, (yaw, 1.), 1. / 60., &[], rules);
+            }
+            assert!(p.position.x + p.position.z < 4.);
+            assert_eq!(p.motion, world_core::falling::Motion::Grounded);
+            p.position.xz().dot(along)
+        };
+        let fast = Rules {
+            speed: 2. * Rules::ORIGINAL.speed,
+            ..Rules::ORIGINAL
+        };
+        let normal = far(Rules::ORIGINAL, Rules::ORIGINAL);
+        let paced = far(fast, fast);
+        assert!(paced > 1.8 * normal, "normal {normal} paced {paced}");
+        // The probe at the original's speed is never better for a fast
+        // player than the probe at the player's own.
+        assert!(paced + 1e-3 >= far(fast, Rules::ORIGINAL));
+    }
+
     #[test]
     fn open_ground_and_straight_into_a_wall_keep_the_intent() {
         let world = diagonal_wall();
         let p = grounded(&world, Vec3::new(-5., 0., -5.));
         // Free running: unchanged.
-        assert_eq!(intent(&world, p, Vec2::Y, 0.), Vec2::Y);
+        assert_eq!(intent(&world, p, Vec2::Y, 0., Rules::ORIGINAL), Vec2::Y);
         // Walking keeps its length when turned.
         let yaw = std::f32::consts::PI;
         let near = grounded(&world, Vec3::new(1.6, 0., 1.6));
         let walk = Vec2::new(-1., 0.6).normalize() * 0.5;
-        let turned = intent(&world, near, walk, yaw);
+        let turned = intent(&world, near, walk, yaw, Rules::ORIGINAL);
         assert!((turned.length() - 0.5).abs() < 1e-5);
         // Square into the wall (along its normal): both sides gain the same
         // little, so nothing beats the threshold by much; whichever is
@@ -205,12 +241,15 @@ mod tests {
         let square = Vec2::new(-1., 1.).normalize();
         let mut q = near;
         for _ in 0..60 {
-            let asked = intent(&world, q, square, yaw);
+            let asked = intent(&world, q, square, yaw, Rules::ORIGINAL);
             q.tick_with_stride(&world, asked, (yaw, 1.), 1. / 60., &[]);
         }
         assert!(q.position.x + q.position.z < 4.);
         // Zero and non-finite intents pass through.
-        assert_eq!(intent(&world, p, Vec2::ZERO, 0.), Vec2::ZERO);
+        assert_eq!(
+            intent(&world, p, Vec2::ZERO, 0., Rules::ORIGINAL),
+            Vec2::ZERO
+        );
     }
 
     #[test]
@@ -239,7 +278,7 @@ mod tests {
         let world = CollisionWorld::new(tris);
         let p = grounded(&world, Vec3::new(-0.05, 0., 0.));
         for (input, yaw) in [(Vec2::new(1., 0.), 0.), (Vec2::new(0.7, 0.7), 0.)] {
-            let asked = intent(&world, p, input, yaw);
+            let asked = intent(&world, p, input, yaw, Rules::ORIGINAL);
             let mut q = p;
             q.tick_with_stride(&world, asked, (yaw, 1.), PROBE_SECONDS, &[]);
             // Either unchanged (the host decides the fall) or a grounded turn.

@@ -565,7 +565,7 @@ fn main() -> Result<(), String> {
             "{name}: source {}",
             source.strip_prefix(&root).unwrap_or(&source).display()
         );
-        if effect_bake::identity(&bytes) != bundle.zone {
+        if effect_bake::zone_key(&source, &bytes) != bundle.zone {
             eprintln!("{name}: zone file identity differs from the bundle; skipped");
             continue;
         }

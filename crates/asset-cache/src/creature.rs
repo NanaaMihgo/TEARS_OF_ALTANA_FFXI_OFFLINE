@@ -940,6 +940,7 @@ impl Creature {
         }
         let creature = Self {
             character: AnimatedCharacter {
+                binding: Default::default(),
                 skeleton,
                 parts,
                 clips,

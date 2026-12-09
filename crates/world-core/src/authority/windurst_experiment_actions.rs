@@ -191,6 +191,19 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Option<bool> {
 pub(super) fn result(state: &mut State, played: bool) -> Option<bool> {
     let pending = state.windurst_experiment_pending.take()?;
     let named = state.mission_pending.take();
+    // Where the examination was made. The scene's own end (the host's
+    // event-end placement, which precedes this result) may leave the player
+    // at its kept end pose, some metres from the actor: the gate's scene
+    // ends ten metres down the hall. A player standing exactly there is
+    // judged from the pose the scene began at.
+    let stood = state
+        .event_placement
+        .filter(|r| {
+            r.zone == pending.cue.zone
+                && r.event == pending.cue.event
+                && r.after().0.distance(state.player.position) < 0.05
+        })
+        .map_or(state.player.position, |r| r.before.0);
     let context = played
         && named == Some(pending.cue)
         && state.windurst_experiment_capability.is_some()
@@ -207,10 +220,10 @@ pub(super) fn result(state: &mut State, played: bool) -> Option<bool> {
         && state.npcs.iter().any(|n| {
             n.id == pending.actor
                 && n.position.distance(pending.home) < 0.001
-                && n.position.distance(state.player.position) <= 2.5
+                && n.position.distance(stood) <= 2.5
                 && state
                     .collision
-                    .segment_hit(state.player.position + Vec3::Y, n.position + Vec3::Y)
+                    .segment_hit(stood + Vec3::Y, n.position + Vec3::Y)
                     .is_none()
         });
     if !context
@@ -516,6 +529,73 @@ mod tests {
             }
         ));
         assert_eq!(h.state.windurst_experiment.phase(), Phase::Searching);
+    }
+    /// The gate's scene ends ten metres down the hall, and the host places
+    /// the player there before the result arrives. The result is judged
+    /// from where the scene began; a player who is merely far away (no
+    /// placement for this scene) is still refused.
+    #[test]
+    fn windurst_experiment_result_follows_the_scenes_own_end_placement() {
+        use crate::event_placement::{Outcome, Report};
+        let placed = |h: &mut Authority, report: bool| {
+            approach(h, experiment::GATE);
+            assert!(send(h, Command::Interact));
+            let before = h.state.player.position;
+            let after = before + Vec3::new(0., 0., -10.8);
+            h.state.player.position = after;
+            h.state.event_placement = report.then_some(Report {
+                serial: 1,
+                zone: 192,
+                event: 42,
+                mode: 0x2013,
+                before: (before, 0.),
+                outcome: Outcome::Placed {
+                    position: after,
+                    heading: 0.,
+                    snapped: false,
+                },
+                npcs_committed: 0,
+            });
+            send(
+                h,
+                Command::MissionEventResult {
+                    played: true,
+                    work: 31,
+                },
+            )
+        };
+        let mut h = required_inner();
+        assert!(!placed(&mut h, false), "far away without a placement");
+        assert_eq!(h.state.windurst_experiment.phase(), Phase::Required);
+        let mut h = required_inner();
+        assert!(placed(&mut h, true));
+        assert_eq!(h.state.windurst_experiment.phase(), Phase::Searching);
+        // Another scene's placement does not vouch for this one.
+        let mut h = required_inner();
+        approach(&mut h, experiment::GATE);
+        assert!(send(&mut h, Command::Interact));
+        let before = h.state.player.position;
+        h.state.player.position = before + Vec3::new(0., 0., -10.8);
+        h.state.event_placement = Some(Report {
+            serial: 1,
+            zone: 192,
+            event: 49,
+            mode: 0x2013,
+            before: (before, 0.),
+            outcome: Outcome::Placed {
+                position: h.state.player.position,
+                heading: 0.,
+                snapped: false,
+            },
+            npcs_committed: 0,
+        });
+        assert!(!send(
+            &mut h,
+            Command::MissionEventResult {
+                played: true,
+                work: 31
+            }
+        ));
     }
     #[test]
     fn windurst_experiment_gate_requires_played_scene_and_cannot_reroll_or_trust_work() {
