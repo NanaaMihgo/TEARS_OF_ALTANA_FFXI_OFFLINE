@@ -16,7 +16,8 @@ on your own computer.
 **What you can do in it.**
 - A title screen, lobby and character creation.
 - The three nations and the later expansion areas, with jobs up to level 99.
-- Story missions and quests.
+- Story missions and quests. Windurst's first two missions are carried
+  out inside the Horutoto Ruins.
 - Trust alter egos, crafting and fishing.
 - Treasure chests in the dungeons, opened with the key their monsters drop.
 - A trade list (main menu > Trade) for handing quest items over.
@@ -42,8 +43,6 @@ What works and what does not: [docs/STATUS.md](docs/STATUS.md).
 - Several later storylines stop partway.
 - Some dungeons have no doors, chests or quests yet (the starting
   nations' dungeons have their doors and chests).
-- Windurst's second mission still completes outside the ruins it sends
-  you to.
 - Synthesis shows no animation or crystal effect.
 - Endgame content is mostly missing.
 - Shops do not sell food or potions.

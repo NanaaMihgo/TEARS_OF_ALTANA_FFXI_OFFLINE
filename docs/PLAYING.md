@@ -32,8 +32,8 @@ from the launcher. Without `FFXI_SAVE_DIR` the saves go to
 
 The title's Select Character lists up to eight characters of the saves
 folder, with the highlighted one drawn in its race, face and gear. Up/Down
-choose, Enter plays, Esc goes back; Left/Right, or a drag across the
-character, turn it round. Config on the title opens Settings.
+choose, Enter plays, Esc goes back; Left/Right, a drag across the
+character or the gamepad's right stick turn it round. Config on the title opens Settings.
 
 ## Keyboard and mouse
 
@@ -77,7 +77,7 @@ Y = Triangle):
 | Control | In the field | In a window or menu |
 |---|---|---|
 | Left stick | Move (part push walks, full push runs) | Move the cursor |
-| Right stick | Orbit the camera | - |
+| Right stick | Orbit the camera | Turn the model on Select Character |
 | D-pad | Turn the camera | Move the cursor |
 | A | Talk / examine, else the command menu | Confirm |
 | B | Clear the target | Back |

@@ -259,7 +259,8 @@ fn graph(catalog: &Path) -> Result<Arc<world_host::connections::Graph>, String> 
                 .ok_or("Catalog parent")?
                 .join("rank-ten.connections"),
         )?
-        .with_kazham_services(&areas)?,
+        .with_kazham_services(&areas)?
+        .with_windurst_charge_if_available(&areas)?,
     ))
 }
 fn rebind(mut cp: Checkpoint, a: &Authority) -> Checkpoint {
@@ -1883,7 +1884,7 @@ enum Tail {
     /// through the production state machines to its Reported phase.
     Horutoto,
     /// save152: + Windurst orb history (the charge record awaiting its
-    /// briefing at 1-1 stage 4), which needs FFXI_WINDURST_ORBS=1.
+    /// briefing at 1-1 stage 4), which needs the orb capability.
     WindurstOrbs,
     /// save153: a begun Fire witness lineage (an ordinary paid Fire's area
     /// population), with the experiment and charge records unused.
@@ -1943,16 +1944,15 @@ enum Tail {
     /// Garden of Ru'Hmet); the TRU1 slot zero.
     WideArea,
 }
-// Every compiled save format after 141 has one fixture. save150-152 cannot be
-// WRITTEN by packaged play (the launcher sets neither FFXI_ACTION_EFFECTS nor
-// FFXI_WINDURST_ORBS), so their fixtures stand for development-build profiles
-// carried into the package and assert what the packaged candidate does with
-// them: save150 Continues (the host restores the opaque capsule beside the
+// Every compiled save format after 141 has one fixture. save150 cannot be
+// WRITTEN by packaged play (the launcher does not set FFXI_ACTION_EFFECTS), so
+// its fixture stands for a development-build profile carried into the
+// package: it Continues (the host restores the opaque capsule beside the
 // unchanged inner gameplay; the packaged presenter ignores it and the next
-// packaged save drops it); save151 Continues only when the candidate's
+// packaged save drops it). save151 Continues only when the candidate's
 // connections carry the complete Horutoto capability, otherwise it is refused
-// unchanged; save152 is always refused unchanged, because without
-// FFXI_WINDURST_ORBS the orb capability is never selected.
+// unchanged; save152 likewise needs the orb capability, which packaged play
+// selects when its catalog can carry it.
 // save161 has two fixtures (re808): re802's Windurst-only bytes and re806's
 // San d'Oria/Bastok bytes in the same record.
 const FORMAT_FIXTURES: [(u32, Tail); 27] = [
@@ -2525,9 +2525,11 @@ fn format_case(
     let mut a = load(&catalog, ordinal, None)?;
     // Exactly what Host::with_connections configures for the packaged launch
     // (lib.rs): the experiment capability of the launcher's own connections,
-    // and NO orb capability, since only FFXI_WINDURST_ORBS=1 selects it
-    // (viewer main.rs; Graph::selected_windurst_charge_capability).
-    let horutoto_ready = graph(&catalog)?.windurst_experiment_capability()?.is_some();
+    // and the orb capability when that catalog can carry it (FFXI_WINDURST_ORBS
+    // unset; viewer main.rs, Graph::with_windurst_charge_if_available).
+    let roads = graph(&catalog)?;
+    let horutoto_ready = roads.windurst_experiment_capability()?.is_some();
+    let orbs_ready = roads.selected_windurst_charge_capability()?.is_some();
     const HORUTOTO_REFUSAL: &str =
         "Saved Horutoto experiment requires its complete capability; preserve save";
     const ORB_REFUSAL: &str =
@@ -2544,7 +2546,7 @@ fn format_case(
         Tail::Promathia => (s.cop_available, "Chains of Promathia"),
         Tail::AhtUrhgan => (s.toau_missions, "Treasures of Aht Urhgan"),
         Tail::Horutoto => (horutoto_ready, "complete Horutoto experiment"),
-        Tail::WindurstOrbs => (false, "selected Windurst orb"),
+        Tail::WindurstOrbs => (horutoto_ready && orbs_ready, "selected Windurst orb"),
         _ => (true, "-"),
     };
     // The production refusal (windurst_experiment::prepare_character checks

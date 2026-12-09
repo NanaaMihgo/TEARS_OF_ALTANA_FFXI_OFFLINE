@@ -1488,12 +1488,16 @@ fn graph_with_services(
         .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
         .collect::<Result<Vec<_>, _>>()?;
     let graph = world_host::connections::Graph::read(roads)?;
-    if !catalog_check::pending_of(choices).is_empty()
+    let graph = if !catalog_check::pending_of(choices).is_empty()
         && world_core::kazham::validate_acquisition(&populations).is_err()
     {
-        return Ok(graph);
-    }
-    graph.with_kazham_services(&populations)
+        graph
+    } else {
+        graph.with_kazham_services(&populations)?
+    };
+    // The Windurst 1-2 orb route, as play selects it with FFXI_WINDURST_ORBS
+    // unset.
+    graph.with_windurst_charge_if_available(&populations)
 }
 
 /// Equipment help uses HUD glyph-measured pages rather than changing a gear row.
@@ -1569,6 +1573,9 @@ const AUTORUN_TURN: f32 = 2. * 60. * std::f32::consts::PI / 180.;
 /// Degrees the character select's model turns per pixel dragged across its
 /// stage (ENGINE-AUTHORED).
 const LOBBY_DRAG_DEGREES: f32 = 0.5;
+/// Degrees a second the select's model turns with the right stick held fully
+/// over (ENGINE-AUTHORED).
+const LOBBY_STICK_DEGREES: f32 = 180.;
 /// The frame's movement intent. Manual input is camera-relative. Autorun
 /// (the original's) runs in a world direction captured from the player's
 /// facing when it starts, steered by the side keys, so the camera can look
@@ -1664,6 +1671,8 @@ struct App {
     orbit_drag: bool,
     /// The pointer's x while it drags the character select's model.
     lobby_drag: Option<f32>,
+    /// When the right stick last turned the select's model.
+    lobby_stick: Option<std::time::Instant>,
     /// re896: the wheel's part-notches over the Modern round map.
     map_wheel: f32,
     keys: HashSet<KeyCode>,
@@ -4014,6 +4023,7 @@ impl App {
             pointer: None,
             orbit_drag: false,
             lobby_drag: None,
+            lobby_stick: None,
             map_wheel: 0.,
             keys: HashSet::new(),
             target_modifiers: winit::keyboard::ModifiersState::empty(),
@@ -4356,6 +4366,26 @@ impl App {
                 event_loop.exit();
                 return;
             }
+        }
+        // The right stick turns the select's model, as the Left and Right
+        // keys and a drag do.
+        let turn = gamepad::deadzone(self.pads.as_ref().unwrap().right(), zone).x;
+        if turn != 0.
+            && self
+                .front
+                .as_ref()
+                .is_some_and(|f| matches!(f.phase, frontend::Phase::Roster { .. }))
+        {
+            let dt = self
+                .lobby_stick
+                .map_or(0., |t| now.duration_since(t).as_secs_f32().min(0.1));
+            self.lobby_stick = Some(now);
+            if let Some(lobby) = self.lobby_model.as_mut() {
+                lobby.turn(turn * LOBBY_STICK_DEGREES * dt);
+            }
+            self.request_front_redraw();
+        } else {
+            self.lobby_stick = None;
         }
         self.pad_field = matches!(
             self.pad_context(),
@@ -12683,10 +12713,12 @@ fn main() {
         target: &Target,
         connection_path: Option<&std::path::Path>,
     ) -> Result<Arc<world_host::connections::Graph>, String> {
-        let charge_selected = match std::env::var_os("FFXI_WINDURST_ORBS") {
-            None => false,
-            Some(value) if value == "0" => false,
-            Some(value) if value == "1" => true,
+        // Unset: the orb route when the catalog can carry it. 0: never.
+        // 1: required (an error when the catalog cannot carry it).
+        let (charge_selected, charge_available) = match std::env::var_os("FFXI_WINDURST_ORBS") {
+            None => (false, true),
+            Some(value) if value == "0" => (false, false),
+            Some(value) if value == "1" => (true, false),
             Some(_) => return Err("FFXI_WINDURST_ORBS must be 0 or 1".into()),
         };
         let Some(path) = connection_path else {
@@ -12765,6 +12797,13 @@ fn main() {
                 .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
                 .collect::<Result<Vec<_>, _>>()?;
             graph.with_windurst_charge_catalog(&areas)?
+        } else if charge_available && graph.windurst_charge_pair()? {
+            let areas = choices
+                .iter()
+                .filter_map(|c| c.area.as_ref())
+                .map(|p| asset_cache::area::read(std::path::Path::new(&p.population)))
+                .collect::<Result<Vec<_>, _>>()?;
+            graph.with_windurst_charge_if_available(&areas)?
         } else {
             graph
         };

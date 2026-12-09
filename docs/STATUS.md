@@ -385,15 +385,26 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
   mission objectives still use a stand-in place or opponent: a monster the
   player would lure out is not placed (any monster of the Gusgen Mines or
-  Ifrit's Cauldron stands for it), and Windurst's second mission (The Heart of
-  the Matter) is carried out on arriving in East Sarutabaruta, not
-  inside the Outer Horutoto Ruins. Its first (The Horutoto Ruins
-  Experiment) is carried out inside the Inner Horutoto Ruins: the scene
-  at the magical gate, then the six receptacles until the broken orb is
-  found (which one is the engine's choice), walked by the mission check
-  but not yet played in a window. A character that had already made the
-  arrival under the old rule keeps its progress; one that had only been
-  briefed goes to the gate. Abyssea plays the first two quests of its story (A Journey
+  Ifrit's Cauldron stands for it). Windurst's first mission (The
+  Horutoto Ruins Experiment) is carried out inside the Inner Horutoto
+  Ruins: the scene at the magical gate, then the six receptacles until the
+  broken orb is found (which one is the engine's choice). A character that
+  had already made the arrival under the old rule keeps its progress; one
+  that had only been briefed goes to the gate. Its second (The Heart of the
+  Matter) is carried out inside the Outer Horutoto Ruins when the build
+  holds East Sarutabaruta, the Outer Horutoto Ruins and Windurst Woods and
+  links the first two both ways: Apururu's briefing gives six dark orbs,
+  Pore-Ohre in East Sarutabaruta gives the laboratory charm, each
+  receptacle takes its orb, the gate's scene charges them (and spends the
+  charm), and each receptacle then returns a glowing orb for Apururu. The
+  scenes are the install's own; where Pore-Ohre, the gate and the
+  receptacles stand, which scene deposits and which retrieves, and when the
+  charm is spent are the engine's choices. A character briefed under the
+  old rule (one aggregate orb item) keeps the arrival in East Sarutabaruta,
+  as does a build without those areas; `FFXI_WINDURST_ORBS=0` turns the
+  route off and `=1` makes a build without it an error. Both missions are
+  walked by the mission check (`--verify-mission ... windurst 1`) but not
+  yet played in a window. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
   maws and Joachim) are the install's own lines, read by number from the
@@ -2916,8 +2927,8 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   are stacked or hidden, and a long name in the target window is drawn
   smaller before it is cut; neither has been checked in play since. The
   party list cuts a name over eight characters to seven and an ellipsis.
-  The character select's model turns with Left/Right or a drag, not with
-  the gamepad's right stick. The Classic field map is a round map like
+  The character select's model turns with Left/Right, a drag or the
+  gamepad's right stick (not tried with a pad). The Classic field map is a round map like
   the Modern one, in its own trim; not yet seen in a build.
 - **Audio.** Zone music is chosen by the engine (the original server
   sends it); ambience and spatial sound are incomplete.
