@@ -5,3 +5,12 @@ FFXI_AREA_PLAN 1
 ordinal 170
 spawn -260.136 -4.136032 -325.702
 # id role x floor z radius height [current] [row=N name=...]
+# Windurst 6-1's battlefield (formation 16, windurst.fountain.aces; their
+# encounters in content/campaign/nation-enemies.txt): the four Aces as area
+# hostiles. ENGINE-AUTHORED placement: a row 2 m apart across the arena floor
+# 10.5 m beyond the player pose of the battlefield's own end scene (170/32001,
+# (340.0, -47.36, -336.51)), where the floor widens.
+0x010aa004 hostile 337 -47.36 -347 0.3 1.8
+0x010aa005 hostile 339 -47.36 -347 0.3 1.8
+0x010aa006 hostile 341 -47.36 -347 0.3 1.8
+0x010aa007 hostile 343 -47.36 -347 0.3 1.8

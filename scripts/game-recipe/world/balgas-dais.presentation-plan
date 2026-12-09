@@ -9,3 +9,10 @@ FFXI_PRESENTATION_PLAN 1
 0x0109201c hume-hostile 1 0
 0x01092241 authored-book 1 0
 0x01092242 landscape 1 0
+# The champions: model 587's owned Yagudo rig (Juu Zeni's look, proven in
+# asset_cache::monster_models); the other three looks (582, 583, 598) have no
+# proven rig, so the same rig stands for them (ENGINE-AUTHORED choice).
+0x01092007 creature:ROM/6/74.DAT@owned 1 0
+0x01092008 creature:ROM/6/74.DAT@owned 1 0
+0x01092009 creature:ROM/6/74.DAT@owned 1 0
+0x0109200a creature:ROM/6/74.DAT@owned 1 0

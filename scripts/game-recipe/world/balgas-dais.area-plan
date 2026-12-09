@@ -11,3 +11,12 @@ spawn 3 -0.357042 10
 0x01092019 hostile 180 63 175 0.3 1.8
 0x0109201c hostile 184 63 175 0.3 1.8
 0x01092242 interactable 176 64 190 0.1 0.8
+# Windurst 6-2's battlefield (formation 17, windurst.saintly.invitation; their
+# encounters in content/campaign/nation-enemies.txt): the four Yagudo
+# champions as area hostiles. ENGINE-AUTHORED placement: a 2 x 2 group 3.5-5.5
+# m beyond the player pose of the arena's own end scene (146/32001,
+# (-139.30, -56.52, -229.43)), clear of formation 3's opponents.
+0x01092007 hostile -140.5 -56.52 -224 0.3 1.8
+0x01092008 hostile -140.5 -56.52 -226 0.3 1.8
+0x01092009 hostile -137.5 -56.52 -224 0.3 1.8
+0x0109200a hostile -137.5 -56.52 -226 0.3 1.8

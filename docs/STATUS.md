@@ -408,12 +408,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   (the central tower's Gate of Light) and 6-1 (the laboratory gate under
   the southwest tower) are examined in the Horutoto Ruins, each standing
   just ahead of where its own scene puts the player; 6-1's four Jacks that
-  guard the gate are not fought. Windurst 6-1's and 6-2's battlefields
-  cannot be entered yet: their opponents (Full Moon Fountain's four Aces,
-  Balga's Dais' four Yagudo champions) are not in those areas'
-  populations, which also need a creature registry with their rigs. The
-  mission check stops there, and at 5-1's Qu'Bia Arena fight, which its party
-  does not win at level 55. Abyssea plays the first two quests of its story (A Journey
+  guard the gate are not fought. Windurst 6-1's and 6-2's opponents (Full
+  Moon Fountain's four Aces on their owned Cardian rig, Balga's Dais' four
+  Yagudo champions, all four on Juu Zeni's owned Yagudo rig) now stand in
+  those areas at engine-chosen spots; the two areas bake with them, but
+  neither battlefield has been walked or played in a build yet. The mission
+  check stops at 5-1's Qu'Bia Arena fight, which its party does not win at
+  level 55. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
   maws and Joachim) are the install's own lines, read by number from the
@@ -747,9 +748,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   the Horutoto mission gates and Cracked Walls, the Strange Apparatuses
   and their quests are not set up. The other dungeons' doors, levers and
   inner gates are not set up and they have no treasure chests or quests.
-  Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain is
-  empty (The Moonlit Path's Fenrir Prime stands there while wanted, not
-  yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
+  Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
+  holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime
+  stands there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
   catalog, linked by their zone lines, with no battlefields (the
   monsters of Summoner's artifact quests and the avatar trials' primes
   stand in them while wanted); they pass
