@@ -404,7 +404,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   as does a build without those areas; `FFXI_WINDURST_ORBS=0` turns the
   route off and `=1` makes a build without it an error. Both missions are
   walked by the mission check (`--verify-mission ... windurst 1`) but not
-  yet played in a window. Abyssea plays the first two quests of its story (A Journey
+  yet played in a window. Windurst 2-1 (the hideout's Mahogany Door), 3-2
+  (the central tower's Gate of Light) and 6-1 (the laboratory gate under
+  the southwest tower) are examined in the Horutoto Ruins, each standing
+  just ahead of where its own scene puts the player; 6-1's four Jacks that
+  guard the gate are not fought. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
   maws and Joachim) are the install's own lines, read by number from the
