@@ -95,8 +95,9 @@ Settings > Controls has the stick deadzone and invert Y.
 ## Interface
 
 - **Classic** is the original layout drawn with the client's own window
-  art; **Modern** has large gauges, a ten-slot hotbar, a round map, the
-  clock and the weather. Fill a hotbar slot by highlighting a spell,
+  art; **Modern** has large gauges, a ten-slot hotbar, the clock and the
+  weather. Both show a round field map (F2): the ground around you,
+  foes, residents, your objective and the area's exits. Fill a hotbar slot by highlighting a spell,
   ability or item in its list and pressing the slot's number.
 - **Ctrl+I** opens one page of the settings changed most in play (style,
   HUD scale, name plates, damage numbers, log lines, camera, Return to

@@ -134,6 +134,10 @@ pub const GROUND_PROBE_MARGIN: f32 = 0.5;
 /// a crest the player runs over, is met before it cuts the ray).
 pub const GROUND_PROBE: f32 = 1.5;
 
+/// ENGINE-AUTHORED: the most a faster actor quickens the follow
+/// ([`Rig::pace`]): the Gameplay page's 2x movement on a mount.
+pub const MAX_PACE: f32 = 4.;
+
 /// re880: one critically damped step of `dt` seconds of a value `x` with
 /// velocity `v` toward `target`, smoothing time `smooth` (exact for a
 /// target held over the step, so any frame rate gives the same path).
@@ -265,6 +269,17 @@ pub struct Rig {
     pub heading: Option<f32>,
     /// re880: the look-at point's vertical velocity ([`VERTICAL_FOLLOW`]).
     pub look_vy: f32,
+    /// ENGINE-AUTHORED: the moving actor's speed over the original's run
+    /// (the Gameplay page's movement speed; 1 at rest and by default).
+    /// The follow rates are the original's, tuned to its one run speed: at
+    /// twice that speed the eye trailed out to its farthest and the height
+    /// spring to its limit, where each rides stiffly and shows every step.
+    /// A faster actor therefore runs the follow's clock faster by the same
+    /// factor (the look lag, the trail, the swing behind, the height
+    /// spring and the push in from a wall), so over a metre run the
+    /// camera does what it does at the original's speed. Set before a
+    /// step; never slower than 1.
+    pub pace: f32,
 }
 impl Default for Rig {
     fn default() -> Self {
@@ -278,6 +293,7 @@ impl Default for Rig {
             clear: None,
             heading: None,
             look_vy: 0.,
+            pace: 1.,
         }
     }
 }
@@ -315,6 +331,14 @@ impl Rig {
             ..Self::default()
         }
     }
+    /// The follow's clock rate ([`Rig::pace`], held to 1..[`MAX_PACE`]).
+    pub fn follow_rate(&self) -> f32 {
+        if self.pace.is_finite() {
+            self.pace.clamp(1., MAX_PACE)
+        } else {
+            1.
+        }
+    }
     /// Wheel zoom: the target moves at once, the drawn value eases.
     pub fn zoom(&mut self, amount: f32) {
         self.focal_target = zoom(self.focal_target, amount, WHEEL_TICKS);
@@ -336,6 +360,9 @@ impl Rig {
         prefs: Prefs,
     ) -> Vec3 {
         let n = ticks(dt);
+        // The follow's own ticks: more of them for a faster actor.
+        let pace = self.follow_rate();
+        let follow = n * pace;
         let look_target = actor.look_target;
         if !look_target.is_finite() {
             return offset;
@@ -363,13 +390,13 @@ impl Rig {
             self.look_vy = 0.;
         }
         let previous = kept.unwrap_or(look_target);
-        let mut look = previous + (look_target - previous) * prefs.ease(LOOK_LAG, n);
+        let mut look = previous + (look_target - previous) * prefs.ease(LOOK_LAG, follow);
         // re880: the height follows on its own spring (stairs, step-ups).
         let (y, vy) = critically_damped(
             previous.y,
             self.look_vy,
             look_target.y,
-            VERTICAL_FOLLOW * prefs.smoothing.max(0.),
+            VERTICAL_FOLLOW * prefs.smoothing.max(0.) / pace,
             dt.clamp(0., MAX_FRAME_TICKS / TICKS_PER_SECOND),
         );
         look.y = y.clamp(
@@ -421,11 +448,11 @@ impl Rig {
                 (left > 1e-4 && wrap(bearing - behind).abs() >= RECENTRE_DONE).then_some(left);
         } else {
             if prefs.auto_recentre {
-                bearing = self.auto_recentre(bearing, d, actor.motion, n);
+                bearing = self.auto_recentre(bearing, d, actor.motion, follow);
             } else {
                 self.latch_ticks = 0.;
             }
-            d = trail(d, n);
+            d = trail(d, follow);
         }
         Vec3::new(bearing.sin() * d, rel.y, bearing.cos() * d)
     }
@@ -471,7 +498,10 @@ impl Rig {
         let target = if soft.is_finite() { soft.min(hit) } else { hit };
         let next = match self.clear.filter(|c| c.is_finite()) {
             Some(c) if target > c => c + (target - c) * prefs.ease(COLLISION_EASE_OUT, ticks(dt)),
-            Some(c) => c + (target - c) * prefs.ease(COLLISION_PUSH_IN, ticks(dt)),
+            // A faster actor meets the wall sooner: the push in keeps pace.
+            Some(c) => {
+                c + (target - c) * prefs.ease(COLLISION_PUSH_IN, ticks(dt) * self.follow_rate())
+            }
             None => target,
         };
         let next = if (target - next).abs() < 1e-3 {
@@ -944,6 +974,90 @@ mod tests {
             rig.step(1. / 60., off, at(Vec3::new(0., y, 0.)), Input::default());
             assert!((rig.look.unwrap().y - y).abs() <= VERTICAL_MAX_GAP + 1e-4);
         }
+    }
+
+    /// A run of `seconds` at `speed` units/s along -z (up 45-degree stairs
+    /// when `stairs`: 0.33 a step) with the follow at `pace`: the eye's
+    /// horizontal distance, the look-at point's lag behind the actor, and
+    /// the spread of its rise per tick over the last second.
+    fn paced_run(speed: f32, pace: f32, stairs: bool, seconds: f32) -> (f32, f32, f32) {
+        let mut rig = Rig {
+            pace,
+            ..Rig::default()
+        };
+        let mut off = Vec3::new(0., 1.2, 6.);
+        rig.step(0., off, at(Vec3::ZERO), Input::default());
+        let n = (seconds * 60.) as usize;
+        let (mut ys, mut lag) = (Vec::new(), 0.);
+        for i in 1..=n {
+            let run = speed * i as f32 / 60.;
+            let y = if stairs {
+                0.33 * (run / 0.33).floor()
+            } else {
+                0.
+            };
+            let actor = Vec3::new(0., y, -run);
+            off = rig.step(
+                1. / 60.,
+                off,
+                mover(actor, Vec2::new(0., -1.)),
+                Input::default(),
+            );
+            let look = rig.look.unwrap();
+            ys.push(look.y);
+            lag = Vec2::new(look.x - actor.x, look.z - actor.z).length();
+        }
+        let rises: Vec<f32> = ys.windows(2).skip(n - 61).map(|w| w[1] - w[0]).collect();
+        let lo = rises.iter().cloned().fold(f32::MAX, f32::min);
+        let hi = rises.iter().cloned().fold(f32::MIN, f32::max);
+        (Vec2::new(off.x, off.z).length(), lag, hi - lo)
+    }
+    /// The follow keeps pace with a faster actor: at twice the original's
+    /// run the eye trails and the look-at point lags as they do at the
+    /// original's speed, and the height still climbs stairs steadily. At
+    /// the original's rates the eye trails far out and the height spring
+    /// rides its limit, passing every stair to the view.
+    #[test]
+    fn a_faster_actor_is_followed_as_the_original_run_is() {
+        let (trail, lag, _) = paced_run(5., 1., false, 20.);
+        let (paced_trail, paced_lag, _) = paced_run(10., 2., false, 20.);
+        let (far_trail, far_lag, _) = paced_run(10., 1., false, 20.);
+        assert!((trail - 12.9).abs() < 0.3, "{trail}");
+        assert!(
+            (paced_trail - trail).abs() < 0.3,
+            "{paced_trail} vs {trail}"
+        );
+        assert!(far_trail > trail + 5., "{far_trail}");
+        assert!((lag - 0.25).abs() < 0.01, "{lag}");
+        assert!(paced_lag <= lag && paced_lag > 0.8 * lag, "{paced_lag}");
+        assert!((far_lag - 2. * lag).abs() < 0.02, "{far_lag}");
+        // Stairs: steady at the original's speed, and at twice it with the
+        // follow keeping pace; stiff at twice it without.
+        let (_, _, steady) = paced_run(5., 1., true, 4.);
+        let (_, _, paced) = paced_run(10., 2., true, 4.);
+        let (_, _, stiff) = paced_run(10., 1., true, 4.);
+        assert!(steady < 0.04, "{steady}");
+        assert!(paced < 0.08, "{paced}");
+        assert!(stiff > 0.3, "{stiff}");
+        // Never slower than the original, and bounded.
+        for (pace, rate) in [(0.5, 1.), (f32::NAN, 1.), (1.5, 1.5), (99., MAX_PACE)] {
+            let rig = Rig {
+                pace,
+                ..Rig::default()
+            };
+            assert_eq!(rig.follow_rate(), rate);
+        }
+        // The push in from a wall keeps pace too.
+        let pushed = |pace: f32| {
+            let mut rig = Rig {
+                pace,
+                ..Rig::default()
+            };
+            rig.ease_clear(10., 10., 1. / 60., Prefs::default());
+            rig.ease_clear(10., 4., 1. / 60., Prefs::default())
+        };
+        assert!((pushed(1.) - (10. - 6. * COLLISION_PUSH_IN)).abs() < 1e-4);
+        assert!(pushed(2.) < pushed(1.) - 1.);
     }
 
     #[test]

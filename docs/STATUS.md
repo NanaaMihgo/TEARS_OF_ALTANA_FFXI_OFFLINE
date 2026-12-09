@@ -169,8 +169,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   teleporters also warp to a registered outpost for a tenth of its gil
   fee in points.
 - **Interface.** A Classic interface drawn from the client's own window
-  art, and a Modern one (translucent windows, a hotbar, a round map); both
-  movable with a HUD layout editor. Two text fonts: the client's own font
+  art, and a Modern one (translucent windows, a hotbar); both movable
+  with a HUD layout editor. Each has a round field map of the ground
+  around the player (authored from the area's collision, not the
+  client's map images), in its own trim. Two text fonts: the client's own font
   rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
   and gamepad. In Classic, the field, command menus, magic and ability
   lists, items, equipment, shops and home storage are drawn on the
@@ -211,6 +213,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
   lights, sun and moon shadows), all off by default. Every actor is drawn
   between the host's 60 Hz ticks, so motion is smooth at any frame rate.
+  A monster's melee swing plays its attack clip at the clip's own rate
+  (about 1.2 s for a rarab); the hit still lands a quarter of a second
+  into the swing, so on a long clip the damage shows before the blow
+  visibly connects.
   NPC bodies on screen within 40 yalms are posed every frame; farther
   ones at most 30 times a second and ones off screen about four times a
   second, their clips keeping their timing (`viewer::pose_rate`), which
@@ -221,7 +227,11 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   frame's CPU time by phase for measuring.
 - **Tuning.** Experience, drop, gil and skill-up rates, enemy damage and
   health, movement speed, respawn time, monster aggression and the craft
-  skill limit in Settings > Gameplay.
+  skill limit in Settings > Gameplay. At a raised movement speed the
+  camera follows at the same distance as at the original's speed, and
+  the slide along walls looks ahead by the player's own speed. Speed
+  from abilities (Flee, Chocobo Jig, Bolter's Roll) and a mount does not
+  quicken the camera yet.
 - **Saves.** File saves in one folder; each newer build upgrades older
   saves, keeping a backup. When a build adds monsters to an area, the
   records saved in that area are grown at start-up, before a character is

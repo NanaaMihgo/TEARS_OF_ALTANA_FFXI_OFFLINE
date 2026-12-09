@@ -1364,7 +1364,13 @@ impl PlayState {
         {
             return input;
         }
-        slide::intent(&self.collision, self.player, input, self.yaw)
+        slide::intent(
+            &self.collision,
+            self.player,
+            input,
+            self.yaw,
+            self.session_rules.player_movement(),
+        )
     }
     pub fn update(&mut self, input: Vec2, dt: f32) {
         self.poll_storage();
@@ -6871,6 +6877,13 @@ impl PlayState {
             auto_recentre: self.camera_prefs.auto_recentre && self.camera_lock.is_none(),
             ..self.camera_prefs
         };
+        // The follow keeps pace with a faster player (the Gameplay page's
+        // movement speed); at rest it is the original's.
+        self.camera_rig.pace = if self.moving {
+            f32::from(self.session_rules.movement_percent()) / 100.
+        } else {
+            1.
+        };
         let rel = self.camera_rig.step_with(
             dt,
             offset,
@@ -11199,8 +11212,13 @@ mod tests {
                         animation.mesh().unwrap(),
                         rig.mesh(
                             asset_cache::creature::Motion::Strike,
-                            f32::from(elapsed) / 30.
-                                * rig.period(asset_cache::creature::Motion::Strike).unwrap()
+                            // The swing at the strike clip's own rate.
+                            crate::npc_animation::attack_frame(
+                                elapsed,
+                                rig.frames_per_tick(asset_cache::creature::Motion::Strike)
+                                    .unwrap()
+                            )
+                            .min(rig.period(asset_cache::creature::Motion::Strike).unwrap())
                         )
                         .unwrap()
                     );
@@ -13816,6 +13834,42 @@ mod tests {
         assert_eq!(play.drawn_position(), play.player.position);
         // Presentation only: the host's own record is untouched by drawing.
         assert_ne!(play.snapshot(42).position, before.position);
+    }
+    #[test]
+    fn the_camera_keeps_its_distance_at_the_gameplay_movement_speed() {
+        // At the Gameplay page's 2x movement the follow keeps pace: after
+        // five seconds' run the eye trails about as far as at 1x, well
+        // inside its 18-unit limit, and the body stays as near the look-at
+        // point; without the pace the eye rode that limit.
+        let run = |percent: u16| {
+            let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+            let mut saved = play.snapshot(42);
+            saved.position = [-45., 0., 40.];
+            saved.yaw = -std::f32::consts::FRAC_PI_2;
+            play.restore(saved, 42).unwrap();
+            play.set_session_rules(world_core::session_rules::Rules::new(
+                100, 100, 100, 100, percent, 100, 100,
+            ));
+            let dt = 1. / 60.;
+            for i in 0..300 {
+                play.update(Vec2::new(0., 1.), dt as f32);
+                play.observe_drawn(i as f64 * dt);
+                play.camera_tick(dt as f32, follow_camera::Input::default());
+            }
+            let (look, _) = play.camera_look();
+            let (_, eye) = play.camera(16. / 9.);
+            (
+                eye.xz().distance(look.xz()),
+                look.xz().distance(play.drawn_position().xz()),
+                play.player.distance_walked,
+            )
+        };
+        let (trail, gap, walked) = run(100);
+        let (fast_trail, fast_gap, fast_walked) = run(200);
+        assert!((fast_walked - 2. * walked).abs() < 0.5, "{fast_walked}");
+        assert!(trail > 8. && trail < 14., "{trail}");
+        assert!((fast_trail - trail).abs() < 1.5, "{fast_trail} vs {trail}");
+        assert!(fast_gap < gap * 1.1, "{fast_gap} vs {gap}");
     }
     #[test]
     fn first_person_puts_the_eye_at_the_head_and_turns_like_a_tank() {
