@@ -191,7 +191,9 @@ used by default (`scripts/stage-release.py` makes one; see
 The build has two phases. The first bakes every step outside the `certify`
 group and runs the package checks; the game is then playable, and
 `.build/build.json` records `"playable": true`, `"certified": false` and
-`"pending"` (the certification steps left). The second runs
+`"pending"` (the certification steps left). When a check fails the record
+is removed, so the build does not count as finished; an `--only` run never
+writes one. The second runs
 `certify:events/strict-scenes.txt` (`scripts/certify-scenes.py`: one engine
 run per scene candidate, `CERTIFY_P` at a time, default 8, lowered to fit the
 free memory). Nothing depends on it. While it is pending,
@@ -359,8 +361,11 @@ row is also printed:
   name that file, so the game runs without the feature: no effect or
   motion for those actions, no local lights, idle and silent fishing, and
   the engine's own font and tables in place of the client's item records,
-  font, merit and job point tables and cutscene music. It is recorded as done under its key, so it runs again when the
-  tool or the install changes. The soft rows are the action, battle and
+  font, merit and job point tables and cutscene music. It is recorded as
+  done under its key, so it runs again when the tool or the install
+  changes. Only the tool's own refusal leaves the file out: a tool that
+  was stopped (interrupted, or killed for memory) or a full disk fails the
+  step, which runs again on the next run. The soft rows are the action, battle and
   model effect caches, the action and monster skill motions, the luopans,
   the zone lights and the two fishing caches (`effects.bakes`), and the
   item, font, merit, job point and event music caches (`frontend.bakes`).

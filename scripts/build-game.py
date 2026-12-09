@@ -238,12 +238,21 @@ class Context:
                 if stdout:
                     out.close()
             f.write(f'# exit {rc} after {time.monotonic() - started:.1f} s\n')
+        # Ended from outside (a signal on POSIX, a status such as Ctrl-C's
+        # on Windows): the tool gave no verdict on the data.
+        if rc < 0 or rc > 255:
+            raise StepInterrupted(f'{Path(cmd[0]).name} was stopped ({rc}); see {log}')
         if rc != 0:
             raise StepFailed(f'{Path(cmd[0]).name} exited {rc}; see {log}')
 
 
 class StepFailed(Exception):
     pass
+
+
+class StepInterrupted(StepFailed):
+    """A tool was stopped from outside (interrupted, killed for memory). A
+    soft step is not left out for it: the step fails and runs again."""
 
 
 def slug(name):
@@ -578,8 +587,11 @@ def run_step(ctx, s):
     started = time.monotonic()
     try:
         s.run(ctx, stage)
-    except Exception as e:
-        if not s.soft:
+    except StepFailed as e:
+        # Only a tool's own refusal leaves a soft step out. A stopped tool,
+        # or an error of this script (a full disk), fails the step so that
+        # the next run tries it again.
+        if not s.soft or isinstance(e, StepInterrupted):
             raise
         return leave_out(ctx, s, key, stage, e, started)
     finally:
@@ -1210,8 +1222,9 @@ def build(ctx, steps, args):
             failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
         if failed:
             stop(failed, 'Fix the cause and run the same command again; finished steps are kept.')
-        # An --only run over a finished build keeps that build's record.
-        if not (only and (ctx.state / 'build.json').exists()):
+        # An --only run keeps a finished build's record and writes none of
+        # its own: a few steps are not a game.
+        if not only:
             write_build_record(ctx, steps)
         pending = mark_certification(ctx)
         if only and not later:
@@ -1222,6 +1235,8 @@ def build(ctx, steps, args):
             print('checking the playable game...', flush=True)
             ok = run_checks(ctx, args.reference, args.reference_checks)
             if ok is False:
+                # Not a finished game: the launcher reads the record.
+                (ctx.state / 'build.json').unlink(missing_ok=True)
                 progress('finished', ok=False, checks=False)
                 sys.exit('the game was built but a check failed; see .build/checks/')
             progress('playable', certified=not pending, pending=pending, checks=ok)
