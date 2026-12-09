@@ -85,13 +85,22 @@ impl Graph {
         Capability::from_populations(&self.populations).map(Some)
     }
     pub fn with_windurst_charge_catalog(
-        mut self,
+        self,
         areas: &[world_core::area::Definition],
     ) -> Result<Self, String> {
         if areas.is_empty() || areas.len() > crate::journal::MAX_WORLDS {
             return Err("Windurst orb catalog exceeds bounded extent".into());
         }
         self.validate_catalog(&areas.iter().map(|a| a.binding().scene).collect::<Vec<_>>())?;
+        self.select_windurst_charge(areas)
+    }
+    /// Binds the orb route to `areas` without checking the rest of the
+    /// graph against them: the automatic path's callers check the catalog
+    /// themselves, counting a smaller first build's pending areas as present.
+    fn select_windurst_charge(
+        mut self,
+        areas: &[world_core::area::Definition],
+    ) -> Result<Self, String> {
         self.populations = areas.to_vec();
         if self.windurst_charge_capability()?.is_none() {
             return Err(
@@ -120,7 +129,12 @@ impl Graph {
         {
             return Ok(self);
         }
-        self.with_windurst_charge_catalog(areas)
+        if areas.len() > crate::journal::MAX_WORLDS {
+            return Err("Windurst orb catalog exceeds bounded extent".into());
+        }
+        // Not the whole-graph check: a starter build's links to its pending
+        // areas stay in the graph.
+        self.select_windurst_charge(areas)
     }
 }
 
@@ -222,5 +236,31 @@ mod tests {
         // A changed calibrated doorway is still refused.
         let changed = Graph::parse(text(&ROWS).replace("\t-438\t", "\t-437\t").as_bytes()).unwrap();
         assert!(changed.with_windurst_charge_if_available(&areas).is_err());
+    }
+    #[test]
+    fn a_link_to_an_area_not_built_yet_does_not_stop_the_orb_route() {
+        // A starter build keeps its links to pending areas (here Woods to an
+        // unbuilt scene); the explicit opt-in refuses them, the automatic
+        // path selects the route.
+        let lines = [
+            ROWS[0].replace("\t-438\t", "\t-479\t"),
+            ROWS[1].replace("\t599\t", "\t709\t"),
+            format!(
+                "{:016x}\t0123456789abcdef\tX\t0\t1\t-1\t1\t-1\t1\t0\t0\t0\t0\t0",
+                world_core::windurst_charge::WOODS_SCENE
+            ),
+        ];
+        let graph = Graph::parse(text(&[&lines[0], &lines[1], &lines[2]]).as_bytes()).unwrap();
+        let areas = [
+            area(EAST_SCENE, 116),
+            area(OUTER_SCENE, 194),
+            area(world_core::windurst_charge::WOODS_SCENE, 241),
+        ];
+        assert!(graph.clone().with_windurst_charge_catalog(&areas).is_err());
+        let chosen = graph.with_windurst_charge_if_available(&areas).unwrap();
+        assert!(chosen
+            .selected_windurst_charge_capability()
+            .unwrap()
+            .is_some());
     }
 }
