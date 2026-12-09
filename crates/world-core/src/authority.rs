@@ -824,6 +824,10 @@ pub struct State {
     /// Gate N1: an owned mission event whose outcome the host awaits
     /// (`Command::MissionEventResult`); transient, never saved.
     pub mission_pending: Option<crate::nation_events::Cue>,
+    /// The items offered by the trade being answered (`Command::Trade`):
+    /// while set, a quest's hand-over counts only these. Transient, never
+    /// saved.
+    pub(crate) trade_offer: Option<TradeOffer>,
     /// re750: the owned event of the last examined Cavernous Maw (zone,
     /// event, serial, parameters: presentation plays it once per serial);
     /// transient, never saved. re797: WotG mission 1's event 500 carries the
@@ -8139,6 +8143,13 @@ pub enum Command {
 
     AcceptKazhamPass,
     TradeKazhamKeys,
+    /// The trade window: offer up to [`TRADE_KINDS`] kinds of held items
+    /// to the actor an Interact would reach. A carried quest's hand-over
+    /// then counts only what was offered; the other hand-overs (pop items,
+    /// orbs, seals) answer as they do to Interact.
+    Trade {
+        offer: TradeOffer,
+    },
     PurchaseKazhamPass,
     BoardKazhamAirship,
     CancelKazhamVoyage,
@@ -8404,6 +8415,10 @@ impl Request {
         bytes[9] = match self.command {
             Command::Input { .. } => 0,
             Command::Interact => 1,
+            Command::Trade { .. } => {
+                bytes[10] = 1;
+                10
+            }
             Command::CloseDialogue => 2,
             Command::TogglePause => 3,
             Command::Respawn => 4,
@@ -8914,6 +8929,12 @@ impl Request {
             bytes[20] = u8::from(played);
             bytes[21..25].copy_from_slice(&work.to_le_bytes());
         }
+        if let Command::Trade { offer } = self.command {
+            for (k, (item, count)) in offer.into_iter().enumerate() {
+                bytes[20 + 3 * k..22 + 3 * k].copy_from_slice(&item.to_le_bytes());
+                bytes[22 + 3 * k] = count;
+            }
+        }
         if let Command::EndEvent { zone, event } = self.command {
             bytes[20..22].copy_from_slice(&zone.to_le_bytes());
             bytes[22..24].copy_from_slice(&event.to_le_bytes());
@@ -9175,6 +9196,14 @@ impl Request {
                         .ok_or("Unknown level 76-99 ability")?,
                 ),
                 9 => Command::UseTemporaryItem(u16::from_le_bytes([bytes[20], bytes[21]])),
+                10 => Command::Trade {
+                    offer: std::array::from_fn(|k| {
+                        (
+                            u16::from_le_bytes([bytes[20 + 3 * k], bytes[21 + 3 * k]]),
+                            bytes[22 + 3 * k],
+                        )
+                    }),
+                },
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -9184,6 +9213,7 @@ impl Request {
                 6 | 7 => 20,
                 8 => 21,
                 9 => 22,
+                10 => 32,
                 _ => 23,
             };
             if bytes[end..].iter().any(|b| *b != 0) {
@@ -10110,7 +10140,24 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
     crate::warp_network::destination(key).ok_or("Unknown warp destination")?;
     Ok(Choice::Go(key))
 }
+/// How many kinds of item one trade offers (the 32-byte intent's room).
+pub const TRADE_KINDS: usize = 4;
+/// A trade's offer: (item, count) rows, the unused ones (0, 0) at the end.
+pub type TradeOffer = [(u16, u8); TRADE_KINDS];
+
+/// An offer is one or more distinct items with counts, then empty rows.
+fn valid_offer(offer: TradeOffer) -> bool {
+    let used = offer.iter().take_while(|(i, _)| *i != 0).count();
+    used > 0
+        && offer[..used].iter().all(|(_, c)| *c > 0)
+        && offer[used..].iter().all(|r| *r == (0, 0))
+        && (0..used).all(|a| (a + 1..used).all(|b| offer[a].0 != offer[b].0))
+}
+
 fn validate_command(command: Command) -> Result<(), String> {
+    if matches!(command, Command::Trade { offer } if !valid_offer(offer)) {
+        return Err("Invalid trade offer".into());
+    }
     if let Command::EquipPuppetmasterAttachment { slot, attachment } = command {
         if slot >= 12 || attachment != 0 && crate::puppetmaster::attachment(attachment).is_none() {
             return Err("Invalid Puppetmaster attachment slot/identity".into());
@@ -11762,6 +11809,7 @@ impl Authority {
                 windurst_experiment_pending: None,
                 windurst_experiment_generation: 0,
                 mission_pending: None,
+                trade_offer: None,
                 maw_event: None,
                 event_answer: None,
                 reentry: None,
@@ -13639,19 +13687,36 @@ impl Authority {
                 self.yaw = yaw.rem_euclid(std::f32::consts::TAU);
                 true
             }
-            Command::Interact => {
-                if self.claim_live_artifact()? {
-                    true
-                } else if self.talk_to_door(true) {
-                    // re735: the targeted door in reach answers first.
-                    true
+            Command::Interact => self.interact_command()?,
+            Command::Trade { offer } => {
+                let used: Vec<(u16, u8)> = offer.into_iter().filter(|(i, _)| *i != 0).collect();
+                let held = |state: &State| -> Vec<u16> {
+                    used.iter().map(|(i, _)| state.fish_held(*i)).collect()
+                };
+                let before = held(&self.state);
+                if used
+                    .iter()
+                    .zip(&before)
+                    .any(|((_, count), held)| *held < u16::from(*count))
+                {
+                    self.state.battle.push(
+                        self.state.clock.ticks(),
+                        crate::battle::Kind::LimitBreakEvent("You do not hold what you offered."),
+                    );
+                    false
                 } else {
-                    // Otherwise the nearest talkable actor, else the nearest
-                    // door in reach.
-                    let talked = self.interact()?;
-                    // re807: a quest monster the event called up appears.
-                    self.summon_quest_spawns()?;
-                    talked || self.talk_to_door(false)
+                    // The offer stands only while this trade is answered.
+                    self.state.trade_offer = Some(offer);
+                    let answered = self.interact_command();
+                    self.state.trade_offer = None;
+                    let answered = answered?;
+                    if held(&self.state) == before {
+                        self.state.battle.push(
+                            self.state.clock.ticks(),
+                            crate::battle::Kind::LimitBreakEvent("Nothing you offered was taken."),
+                        );
+                    }
+                    answered
                 }
             }
             Command::CloseDialogue => {

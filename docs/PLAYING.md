@@ -49,7 +49,7 @@ character, turn it round. Config on the title opens Settings.
 | C | Engage / disengage |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
-| Numpad - | Main menu (magic, abilities, items, equipment, Party, Synthesis, Config...) |
+| Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
 | Esc | Close the open window, else the game menu (save, Return to Title, exit) |
 | I | Inventory |
 | N | Party window |
@@ -145,6 +145,9 @@ Settings > Controls has the stick deadzone and invert Y.
   LandSandBoat drop list gives; under Signet (from your nation's guards)
   monsters in the original regions also drop crystals. Any Auction Counter
   sells, at set prices, what your job can use at its level.
+- **Trade** (main menu): stand by who you mean to trade with, choose up
+  to four kinds of item (Enter offers one more of an item), then Offer.
+  Talking while holding a quest's items still hands them over.
 - **Synthesis** (main menu): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the

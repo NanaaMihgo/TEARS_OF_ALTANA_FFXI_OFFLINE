@@ -597,9 +597,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   of the minimal ones are the quests where talking to a resident begins the
   quest and bringing that resident a fixed set of items completes it
   (`content/lsb/quests.tsv`: seven in San d'Oria, nine in Bastok, one in
-  Windurst, four in Jeuno, one in Aht Urhgan). There is no trade
-  window: talking while holding the items (or the gil a step asks for) hands them over, and a fish is
-  taken from the fishing creel, where the engine keeps every catch.
+  Windurst, four in Jeuno, one in Aht Urhgan). Talking while
+  holding the items (or the gil a step asks for) hands them over, and a
+  fish is taken from the fishing creel, where the engine keeps every
+  catch. The main menu's Trade opens a trade window too (a list, not
+  the original's eight slots, of up to four kinds of item): a quest's
+  hand-over then counts only what was offered. The other hand-overs
+  (pop items, orbs, seals, keys) answer a trade as they answer being
+  examined, whatever is offered. Not played.
   The Auction House also sells the quest items the engine has no other
   source for, at its own price rule (engine policy, not retail). A quest's
   experience reward is not given, a map changes nothing on the map

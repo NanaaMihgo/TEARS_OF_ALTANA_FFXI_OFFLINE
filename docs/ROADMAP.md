@@ -42,7 +42,8 @@ state and gaps: [STATUS.md](STATUS.md).
    client's own events and BG-Wiki facts, as the first eight are);
    the artifact quests still missing (Thief's first, every second and
    third, the advanced jobs'); whether the advanced jobs should be locked
-   behind their quests; a trade window; the weapon-skill quests' weapons
+   behind their quests; the original's eight-slot trade window (the
+   trade list takes four kinds of item); the weapon-skill quests' weapons
    of trials; and maps that matter on the map screen.
 4. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the

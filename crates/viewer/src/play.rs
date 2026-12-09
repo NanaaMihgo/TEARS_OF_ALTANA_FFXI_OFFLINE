@@ -56,6 +56,7 @@ mod storage;
 mod sub_target;
 mod synthesis;
 pub mod target_view;
+mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
 mod warp;
@@ -172,6 +173,8 @@ pub struct PlayState {
     job_point_menu: Option<job_points::JobPointMenu>,
     /// re876: the Synthesis menu.
     synthesis_menu: Option<synthesis::SynthesisMenu>,
+    /// The trade window (the main menu's Trade).
+    trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
     /// zone's drawn water (triangles; empty when it draws none).
     fishing_menu: Option<fishing::FishingMenu>,
@@ -755,6 +758,7 @@ impl PlayState {
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
+            trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
             fishing_said: None,
@@ -1672,6 +1676,9 @@ impl PlayState {
         if self.synthesis_menu.is_some() {
             return self.synthesis_key(key);
         }
+        if self.trade_menu.is_some() {
+            return self.trade_key(key);
+        }
         if self.warp_menu().is_some() {
             return self.warp_key(key);
         }
@@ -2561,6 +2568,9 @@ impl PlayState {
             return Some(modal);
         }
         if let Some(modal) = self.synthesis_modal() {
+            return Some(modal);
+        }
+        if let Some(modal) = self.trade_modal() {
             return Some(modal);
         }
         if self.party_ability_choice.is_some() {
@@ -3542,6 +3552,9 @@ impl PlayState {
         }
         if matches!(shown, Modal::Warp { .. }) && self.synthesis_menu.is_some() {
             return self.synthesis_hit(shown, hit);
+        }
+        if matches!(shown, Modal::Warp { .. }) && self.trade_menu.is_some() {
+            return self.trade_hit(shown, hit);
         }
         if matches!(shown, Modal::Warp { .. }) {
             return self.warp_hit(shown, hit);

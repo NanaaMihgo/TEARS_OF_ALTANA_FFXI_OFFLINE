@@ -49,6 +49,25 @@ impl State {
     }
 }
 
+impl super::Authority {
+    /// What an Interact does (and a trade, with its offer standing).
+    pub(super) fn interact_command(&mut self) -> Result<bool, String> {
+        if self.claim_live_artifact()? {
+            Ok(true)
+        } else if self.talk_to_door(true) {
+            // re735: the targeted door in reach answers first.
+            Ok(true)
+        } else {
+            // Otherwise the nearest talkable actor, else the nearest door
+            // in reach.
+            let talked = self.interact()?;
+            // re807: a quest monster the event called up appears.
+            self.summon_quest_spawns()?;
+            Ok(talked || self.talk_to_door(false))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::*;
@@ -71,5 +90,88 @@ mod tests {
                 h.state.session_rules.player_movement()
             );
         }
+    }
+
+    fn send(h: &mut Authority, command: Command) -> bool {
+        h.request(Request {
+            sequence: h.next_sequence(),
+            command,
+        })
+        .unwrap()
+    }
+    fn last_line(h: &Authority) -> String {
+        h.state
+            .battle
+            .entries()
+            .back()
+            .map_or_else(String::new, |e| match e.kind {
+                crate::battle::Kind::LimitBreakEvent(line) => line.to_string(),
+                _ => String::new(),
+            })
+    }
+
+    /// A trade's offer travels in the 32-byte intent, and only a real
+    /// offer is accepted: distinct items with counts, then empty rows.
+    #[test]
+    fn a_trade_offer_round_trips_and_a_bad_one_is_refused() {
+        let offer: TradeOffer = [(880, 3), (1030, 1), (0, 0), (0, 0)];
+        let request = Request {
+            sequence: 7,
+            command: Command::Trade { offer },
+        };
+        let bytes = request.encode().unwrap();
+        assert_eq!(Request::decode(&bytes).unwrap(), request);
+        for bad in [
+            [(0, 0); TRADE_KINDS],
+            [(880, 0), (0, 0), (0, 0), (0, 0)],
+            [(0, 0), (880, 1), (0, 0), (0, 0)],
+            [(880, 1), (880, 2), (0, 0), (0, 0)],
+            [(880, 1), (0, 3), (0, 0), (0, 0)],
+        ] {
+            assert!(
+                Request {
+                    sequence: 7,
+                    command: Command::Trade { offer: bad }
+                }
+                .encode()
+                .is_err(),
+                "{bad:?}"
+            );
+        }
+    }
+
+    /// While a trade is answered a quest's hand-over counts only what was
+    /// offered, never more than is held; the offer does not outlive it.
+    #[test]
+    fn a_trade_counts_only_what_was_offered() {
+        use crate::inventory::Item;
+        let mut h = bard_actions::tests::hostile_fixture(75, true, true, true);
+        let key = Item::OrdelleChestKey as u32 as u16;
+        let other = Item::GusgenChestKey as u32 as u16;
+        assert!(h.state.inventory.add(Item::OrdelleChestKey, 1));
+        assert_eq!(quest_log_actions::held(&h.state, key), 1);
+        h.state.trade_offer = Some([(other, 1), (0, 0), (0, 0), (0, 0)]);
+        assert_eq!(quest_log_actions::held(&h.state, key), 0);
+        h.state.trade_offer = Some([(key, 9), (0, 0), (0, 0), (0, 0)]);
+        assert_eq!(quest_log_actions::held(&h.state, key), 1);
+        h.state.trade_offer = None;
+        // Offering what is not held is refused with its own line ...
+        assert!(!send(
+            &mut h,
+            Command::Trade {
+                offer: [(other, 1), (0, 0), (0, 0), (0, 0)]
+            }
+        ));
+        assert_eq!(last_line(&h), "You do not hold what you offered.");
+        // ... and an offer nobody takes leaves the bag as it was.
+        send(
+            &mut h,
+            Command::Trade {
+                offer: [(key, 1), (0, 0), (0, 0), (0, 0)],
+            },
+        );
+        assert_eq!(last_line(&h), "Nothing you offered was taken.");
+        assert_eq!(h.state.inventory.count(Item::OrdelleChestKey), 1);
+        assert!(h.state.trade_offer.is_none());
     }
 }
