@@ -412,7 +412,7 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   cannot be entered yet: their opponents (Full Moon Fountain's four Aces,
   Balga's Dais' four Yagudo champions) are not in those areas'
   populations, which also need a creature registry with their rigs. The
-  mission check stops there, and at 5-1's Fei'Yin fight, which its party
+  mission check stops there, and at 5-1's Qu'Bia Arena fight, which its party
   does not win at level 55. Abyssea plays the first two quests of its story (A Journey
   Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
   messages (the visit's time, the surveyor, confluxes, cruor, atma, the
