@@ -1566,6 +1566,9 @@ fn run_input(keys: &HashSet<KeyCode>, autorun: &mut bool) -> Vec2 {
 /// re728: autorun turns at the original's 2°/tick (120°/s) per unit of side
 /// input.
 const AUTORUN_TURN: f32 = 2. * 60. * std::f32::consts::PI / 180.;
+/// Degrees the character select's model turns per pixel dragged across its
+/// stage (ENGINE-AUTHORED).
+const LOBBY_DRAG_DEGREES: f32 = 0.5;
 /// The frame's movement intent. Manual input is camera-relative. Autorun
 /// (the original's) runs in a world direction captured from the player's
 /// facing when it starts, steered by the side keys, so the camera can look
@@ -1659,6 +1662,8 @@ struct App {
     focused: bool,
     pointer: Option<(f32, f32)>,
     orbit_drag: bool,
+    /// The pointer's x while it drags the character select's model.
+    lobby_drag: Option<f32>,
     /// re896: the wheel's part-notches over the Modern round map.
     map_wheel: f32,
     keys: HashSet<KeyCode>,
@@ -2031,6 +2036,15 @@ impl App {
             // Hover follows real movement only: a window appearing under a
             // resting pointer must not move the keyboard cursor.
             if previous.is_some_and(|p| p != point) {
+                // A drag begun on the select's stage turns its model.
+                if let Some(from) = self.lobby_drag.replace(point.0) {
+                    if let Some(lobby) = self.lobby_model.as_mut() {
+                        lobby.turn((point.0 - from) * LOBBY_DRAG_DEGREES);
+                    }
+                    self.request_front_redraw();
+                    return;
+                }
+                self.lobby_drag = None;
                 self.front_pointer(point, false);
             }
             return;
@@ -2086,6 +2100,18 @@ impl App {
         }
         if self.front.is_some() {
             if let Some(point) = self.pointer.filter(|_| self.focused && self.drawable) {
+                // A press on the select's stage starts a turn of its model.
+                let on_stage = self
+                    .front_hud
+                    .as_ref()
+                    .and_then(|hud| hud.stage())
+                    .is_some_and(|(x, y, w, h)| {
+                        point.0 >= x && point.0 < x + w && point.1 >= y && point.1 < y + h
+                    });
+                if on_stage && self.lobby_model.is_some() {
+                    self.lobby_drag = Some(point.0);
+                    return;
+                }
                 self.front_pointer(point, true);
             }
             return;
@@ -3987,6 +4013,7 @@ impl App {
             focused: true,
             pointer: None,
             orbit_drag: false,
+            lobby_drag: None,
             map_wheel: 0.,
             keys: HashSet::new(),
             target_modifiers: winit::keyboard::ModifiersState::empty(),
@@ -7538,6 +7565,13 @@ impl App {
                 self.request_front_redraw();
             }
             frontend::Action::Quit => return play::KeyAction::Exit,
+            frontend::Action::TurnModel { right } => {
+                if let Some(lobby) = self.lobby_model.as_mut() {
+                    let step = lobby_model::TURN_STEP;
+                    lobby.turn(if right { step } else { -step });
+                }
+                self.request_front_redraw();
+            }
             frontend::Action::Create {
                 appearance,
                 look,
@@ -8298,6 +8332,7 @@ impl ApplicationHandler for App {
             } => {
                 // re843: a dragged HUD element is let go.
                 self.layout_edit_release();
+                self.lobby_drag = None;
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,

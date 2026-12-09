@@ -54,6 +54,10 @@ pub enum Phase {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     None,
+    /// Turn the character select's model a step (Left and Right there).
+    TurnModel {
+        right: bool,
+    },
     /// `journey` is false when the character has no saved journey yet; the
     /// caller then makes a fresh start with that character instead.
     Continue {
@@ -661,7 +665,10 @@ impl FrontEnd {
                     self.message = None;
                     Action::None
                 }
-                _ => Action::None,
+                // The highlighted character's model turns on its stage.
+                Key::Left => Action::TurnModel { right: false },
+                Key::Right => Action::TurnModel { right: true },
+                Key::Other => Action::None,
             },
             Phase::Confirm(index) => match key {
                 Key::Up | Key::Down | Key::Left | Key::Right => {
@@ -1727,6 +1734,12 @@ mod tests {
         let mut front = FrontEnd::new(summary(&root, &HashMap::new()));
         front.key(Key::Enter);
         assert_eq!(front.phase, Phase::Roster(Purpose::Continue));
+        assert_eq!(front.roster_cursor(), 2);
+        // Left and Right turn the model and leave the list alone.
+        assert_eq!(front.key(Key::Left), Action::TurnModel { right: false });
+        let (action, sound) = front.key_with_sound(Key::Right);
+        assert_eq!(action, Action::TurnModel { right: true });
+        assert_eq!(sound, Some(UiSound::Cursor));
         assert_eq!(front.roster_cursor(), 2);
         front.key(Key::Down);
         assert_eq!(front.roster_cursor(), 0, "Down from the last row wraps");

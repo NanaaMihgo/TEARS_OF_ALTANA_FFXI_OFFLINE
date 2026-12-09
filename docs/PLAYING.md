@@ -32,7 +32,8 @@ from the launcher. Without `FFXI_SAVE_DIR` the saves go to
 
 The title's Select Character lists up to eight characters of the saves
 folder, with the highlighted one drawn in its race, face and gear. Up/Down
-choose, Enter plays, Esc goes back. Config on the title opens Settings.
+choose, Enter plays, Esc goes back; Left/Right, or a drag across the
+character, turn it round. Config on the title opens Settings.
 
 ## Keyboard and mouse
 

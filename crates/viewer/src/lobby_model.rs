@@ -252,6 +252,47 @@ pub fn sway(t: f32) -> f32 {
 }
 const SWAY_MID: f32 = -18.;
 const SWAY: f32 = 20.;
+/// One Left or Right key press turns the model this far (degrees).
+pub const TURN_STEP: f32 = 30.;
+/// A turned model stays as the player left it this long (seconds) ...
+pub const TURN_HOLD: f32 = 4.;
+/// ... then eases back to the sway, covering this share a second.
+const TURN_RETURN: f32 = 1.5;
+
+/// The player's turn of the model (ENGINE-AUTHORED: the original's select
+/// screen does not turn its character): degrees added to the sway.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Turn {
+    degrees: f32,
+    idle: f32,
+}
+impl Turn {
+    /// Turn by `degrees` (positive: to the right as seen); kept within a
+    /// half turn either way, so the way back is the short one.
+    pub fn by(&mut self, degrees: f32) {
+        if !degrees.is_finite() {
+            return;
+        }
+        self.degrees = (self.degrees + degrees + 180.).rem_euclid(360.) - 180.;
+        self.idle = 0.;
+    }
+    /// Advance `dt` seconds: held for [`TURN_HOLD`], then eased back.
+    pub fn advance(&mut self, dt: f32) {
+        if !dt.is_finite() || dt <= 0. {
+            return;
+        }
+        self.idle += dt;
+        if self.idle > TURN_HOLD {
+            self.degrees *= (-TURN_RETURN * dt).exp();
+            if self.degrees.abs() < 0.05 {
+                self.degrees = 0.;
+            }
+        }
+    }
+    pub fn degrees(self) -> f32 {
+        self.degrees
+    }
+}
 
 struct Shown {
     key: LobbyLook,
@@ -278,6 +319,8 @@ pub struct LobbyModel {
     /// Whether the selected row's model is on the stage this frame.
     visible: bool,
     clock: f32,
+    /// The player's turn of the model (keys, a drag over the stage).
+    turn: Turn,
     /// The stage root (depth, rim) and the root of a frame with no scenery.
     root: MeshRenderer,
     plain: MeshRenderer,
@@ -318,11 +361,16 @@ impl LobbyModel {
             failed: None,
             visible: false,
             clock: 0.,
+            turn: Turn::default(),
             root: MeshRenderer::new(device, format),
             plain,
         })
     }
 
+    /// Turn the model by `degrees` (the Left and Right keys, a drag).
+    pub fn turn(&mut self, degrees: f32) {
+        self.turn.by(degrees);
+    }
     /// Follow the selected row (`None`: nothing on the stage), collect a
     /// finished build and advance the idle by `dt` seconds. True when a
     /// model was replaced (the caller hands the freed memory back).
@@ -393,6 +441,7 @@ impl LobbyModel {
             return swapped;
         }
         self.clock += dt.clamp(0., 0.25);
+        self.turn.advance(dt.clamp(0., 0.25));
         let Some(shown) = self.shown.as_mut() else {
             return swapped;
         };
@@ -432,7 +481,7 @@ impl LobbyModel {
         let shown = self.shown.as_mut()?;
         let (view, view_proj, eye) =
             stage_camera(stage, screen, frame_height(shown.height), shown.reach);
-        let model = Mat4::from_rotation_y(sway(self.clock).to_radians())
+        let model = Mat4::from_rotation_y((sway(self.clock) + self.turn.degrees()).to_radians())
             * Mat4::from_scale(Vec3::splat(shown.scale));
         for renderer in std::iter::once(&mut shown.renderer).chain(&mut shown.arms) {
             renderer.set_model(model);
@@ -659,6 +708,28 @@ mod tests {
             assert!((-38.0..=2.0).contains(&sway(t)));
             assert!((sway(t + 1. / 60.) - sway(t)).abs() < 0.2);
         }
+        // The player's turn: kept, wrapped the short way, then eased back.
+        let mut turn = Turn::default();
+        turn.by(TURN_STEP);
+        turn.by(f32::NAN);
+        assert_eq!(turn.degrees(), 30.);
+        for _ in 0..6 {
+            turn.by(TURN_STEP);
+        }
+        assert_eq!(turn.degrees(), -150., "seven steps right is five left");
+        for _ in 0..(TURN_HOLD * 60.) as usize - 1 {
+            turn.advance(1. / 60.);
+        }
+        assert_eq!(turn.degrees(), -150., "held while the player looks");
+        let mut last = turn.degrees();
+        for _ in 0..600 {
+            turn.advance(1. / 60.);
+            assert!(turn.degrees() >= last && turn.degrees() <= 0.);
+            assert!(turn.degrees() - last < 4., "no jump back");
+            last = turn.degrees();
+        }
+        assert_eq!(turn.degrees(), 0.);
+        {}
     }
 }
 
