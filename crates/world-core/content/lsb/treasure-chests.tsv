@@ -10,8 +10,7 @@
 # (content/lsb/mob-drops.tsv). The id column is ENGINE-AUTHORED from the owned
 # client: the zone's one entity row named "Treasure Chest" or "Treasure Coffer"
 # (LandSandBoat's own id differs in most of these zones).
-# Left out: the zones whose key the engine does not carry (Dangruf Wadi, the
-# Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, the Castle Zvahl zones,
+# Left out: the zones whose key the engine does not carry (the Castle Zvahl zones,
 # the Den of Rancor, the Boyahda Tree, Ifrit's Cauldron, the Sea Serpent Grotto,
 # the Labyrinth of Onzozo, Toraimarai Canal, Ru'Aun Gardens, Ve'Lugannon Palace,
 # the Sacrarium, the Movalpolos zones and Pso'Xja); Thief's Tools, Living Keys
@@ -498,3 +497,104 @@ loot	208	coffer	810	10
 loot	208	coffer	784	10
 loot	208	coffer	797	10
 loot	208	coffer	803	10
+container	191	chest	010bf174	1028	15	-
+spot	191	chest	-499.709	3.262	215.970
+spot	191	chest	-117.128	3.970	134.104
+spot	191	chest	-60.745	3.063	295.362
+spot	191	chest	-62.183	3.215	416.434
+spot	191	chest	-287.324	3.538	328.969
+spot	191	chest	-273.053	4.406	332.914
+spot	191	chest	-100.291	3.277	495.744
+spot	191	chest	-62.243	0.228	564.120
+spot	191	chest	-206.223	3.874	571.662
+spot	191	chest	-247.736	3.743	576.783
+spot	191	chest	-239.459	4.000	505.813
+spot	191	chest	-198.482	4.000	506.684
+spot	191	chest	-264.091	3.255	460.409
+spot	191	chest	-337.859	3.228	384.203
+spot	191	chest	-419.957	3.876	335.875
+loot	191	chest	0	720
+loot	191	chest	12341	220
+loot	191	chest	814	10
+loot	191	chest	800	10
+loot	191	chest	809	10
+loot	191	chest	795	10
+loot	191	chest	807	10
+loot	191	chest	806	10
+container	192	chest	010c010a	1029	15	-
+spot	192	chest	-177.956	0.000	-220.058
+spot	192	chest	-268.194	0.000	-219.581
+spot	192	chest	-58.006	7.963	-47.880
+loot	192	chest	0	725
+loot	192	chest	16719	225
+loot	192	chest	814	10
+loot	192	chest	800	10
+loot	192	chest	809	10
+loot	192	chest	795	10
+loot	192	chest	806	10
+container	194	chest	010c21c2	1029	15	-
+spot	194	chest	-423.066	0.000	672.483
+spot	194	chest	-207.965	-0.021	657.945
+spot	194	chest	-423.066	0.000	567.124
+spot	194	chest	-377.028	0.000	713.264
+spot	194	chest	-487.654	0.000	768.931
+spot	194	chest	-420.015	0.000	-611.508
+spot	194	chest	-460.085	0.000	-611.508
+spot	194	chest	-500.044	0.000	-610.707
+spot	194	chest	-451.273	0.000	-659.895
+loot	194	chest	0	725
+loot	194	chest	16719	225
+loot	194	chest	814	10
+loot	194	chest	800	10
+loot	194	chest	809	10
+loot	194	chest	795	10
+loot	194	chest	806	10
+container	196	chest	010c4173	1031	30	-
+spot	196	chest	-14.130	-39.999	-85.554
+spot	196	chest	157.424	-38.958	205.825
+spot	196	chest	153.971	-39.000	41.872
+spot	196	chest	-74.113	-39.000	240.876
+spot	196	chest	18.671	-40.100	192.986
+spot	196	chest	53.991	-40.100	175.991
+spot	196	chest	-126.126	-38.851	30.980
+spot	196	chest	-5.860	-34.100	113.134
+spot	196	chest	-7.467	-20.000	119.998
+spot	196	chest	56.812	-39.823	-52.376
+spot	196	chest	53.387	-19.751	147.230
+spot	196	chest	47.547	-34.100	112.365
+loot	196	chest	0	715
+loot	196	chest	17426	215
+loot	196	chest	814	10
+loot	196	chest	800	10
+loot	196	chest	809	10
+loot	196	chest	795	10
+loot	196	chest	796	10
+loot	196	chest	799	10
+loot	196	chest	806	10
+container	198	chest	010c6225	1032	30	-
+spot	198	chest	290.287	20.238	-138.060
+spot	198	chest	-36.474	0.063	-70.480
+spot	198	chest	260.698	-1.274	54.472
+spot	198	chest	125.956	19.805	10.593
+spot	198	chest	-54.923	18.781	-19.130
+spot	198	chest	-90.151	15.670	-103.097
+spot	198	chest	-130.046	19.263	-43.970
+spot	198	chest	-58.153	20.000	-62.085
+spot	198	chest	-25.615	19.763	-52.841
+spot	198	chest	0.785	20.000	-165.362
+spot	198	chest	397.238	-0.351	-29.854
+spot	198	chest	219.757	18.799	-63.968
+spot	198	chest	239.982	20.322	-69.393
+spot	198	chest	216.466	20.200	-144.039
+spot	198	chest	231.585	20.000	-193.004
+spot	198	chest	270.951	20.000	-247.144
+loot	198	chest	0	710
+loot	198	chest	17071	210
+loot	198	chest	814	10
+loot	198	chest	800	10
+loot	198	chest	809	10
+loot	198	chest	795	10
+loot	198	chest	796	10
+loot	198	chest	799	10
+loot	198	chest	807	10
+loot	198	chest	806	10

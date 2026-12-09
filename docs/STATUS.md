@@ -707,16 +707,22 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   one again. Opening always succeeds: there are no Thief's Tools, Living
   or Skeleton Keys, failures, traps, mimics or illusions, and no artifact
   armor or other quest items from chests. The zones whose key the engine
-  does not carry yet (among them the dungeons added last, the Castle Zvahl
-  zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
+  does not carry yet (among them the later dungeons added last, the Castle
+  Zvahl zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
   Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 - **Areas.** The original and Zilart dungeons added last (Dangruf Wadi,
   the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
   Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
   Aery, Ifrit's Cauldron, Gustav Tunnel, the Labyrinth of Onzozo) and Rabao
-  pass the build's checks but have not been played: their doors, levers
-  and inner gates are not set up, they have no treasure chests, notorious
-  monsters or quests, Rabao has no shop stock, and Full Moon Fountain is
+  pass the build's checks but have not been played. Dangruf Wadi, the
+  Horutoto Ruins, Gusgen Mines and the Maze of Shakhrami have their doors
+  (Gusgen's six oak doors open from their levers, each lever its own door
+  only; the Outer Ruins' Stone Doors open to the touch), their monsters'
+  drops and their treasure chests, and most of their notorious monsters;
+  the Horutoto mission gates and Cracked Walls, the Strange Apparatuses
+  and their quests are not set up. The other dungeons' doors, levers and
+  inner gates are not set up and they have no treasure chests or quests.
+  Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain is
   empty (The Moonlit Path's Fenrir Prime stands there while wanted, not
   yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
   catalog, linked by their zone lines, with no battlefields (the

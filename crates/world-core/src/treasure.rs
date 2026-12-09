@@ -283,13 +283,13 @@ mod tests {
     #[test]
     fn the_table_parses_and_holds_the_built_zones_only() {
         let t = table();
-        assert_eq!(t.len(), 24);
+        assert_eq!(t.len(), 29);
         assert_eq!(
             t.iter()
                 .map(|c| c.zone)
                 .collect::<std::collections::BTreeSet<_>>()
                 .len(),
-            19
+            24
         );
         for c in t {
             assert!(
