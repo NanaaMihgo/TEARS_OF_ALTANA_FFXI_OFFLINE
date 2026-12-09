@@ -70,6 +70,15 @@ impl Graph {
         if !self.windurst_experiment_pair()? {
             return Ok(None);
         }
+        // The owned zone lines opt in only with both areas' populations: a
+        // smaller first build's graph can carry none (its airship services
+        // wait for areas not built yet), and that is not an error. The
+        // calibrated doorway pair stays a strict opt-in.
+        let calibrated = self.edges.iter().any(|e| expected().contains(e));
+        let holds = |scene| self.populations.iter().any(|a| a.binding().scene == scene);
+        if !calibrated && !(holds(EAST_SCENE) && holds(INNER_SCENE)) {
+            return Ok(None);
+        }
         Capability::from_populations(&self.populations).map(Some)
     }
     /// A narrow trusted catalog binder for custom exploration catalogs. The
@@ -132,6 +141,9 @@ mod tests {
         ];
         let owned = Graph::parse(text(&[&lines[0], &lines[1]]).as_bytes()).unwrap();
         assert!(owned.windurst_experiment_pair().unwrap());
+        // Without the two areas' populations the owned lines select
+        // nothing, and the host starts.
+        assert_eq!(owned.windurst_experiment_capability().unwrap(), None);
         let one_way = Graph::parse(text(&[&lines[0]]).as_bytes()).unwrap();
         assert!(!one_way.windurst_experiment_pair().unwrap());
     }
