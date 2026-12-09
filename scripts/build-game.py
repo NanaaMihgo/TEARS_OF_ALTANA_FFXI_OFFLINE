@@ -172,6 +172,7 @@ class Step:
         self.memory_gb = memory_gb
         self.pending = pending
         self.after = list(after)        # steps it runs after when they are selected (order only, not its key)
+        self.watch = None               # a function of the build whose result is part of the key
         self.soft = soft                # the feature's name when the game runs without it
 
 
@@ -369,8 +370,43 @@ def play_sh(launch):
     return ''.join(lines)
 
 
+def left_out_paths(ctx):
+    """The build paths of the soft steps recorded as left out (their
+    feature is off in this build)."""
+    paths = set()
+    if ctx is None:
+        return paths
+    for s in STEPS.values():
+        if not s.soft:
+            continue
+        try:
+            done = json.loads((ctx.state / f'{slug(s.name)}.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if 'left_out' in done:
+            paths.update(s.outputs)
+    return paths
+
+
+def without_left_out(launch, paths):
+    """`launch` without the variables that name a left-out file: the engine
+    reads an unset variable as the feature being off. A path list keeps its
+    other files."""
+    named = {BUILD_PATH + p for p in paths}
+    env = {}
+    for name, value in launch['env'].items():
+        if isinstance(value, list):
+            value = [v for v in value if v not in named]
+            if not value:
+                continue
+        elif value in named:
+            continue
+        env[name] = value
+    return {**launch, 'env': env}
+
+
 def write_launcher(ctx, stage):
-    launch = launch_description()
+    launch = without_left_out(launch_description(), left_out_paths(ctx))
     (stage / 'launch.json').write_text(json.dumps(launch, indent=1) + '\n', **TEXT)
     (stage / 'play.sh').write_text(play_sh(launch), **TEXT)
     (stage / 'play.sh').chmod(0o755)
@@ -412,6 +448,10 @@ def load_recipe(set_='full'):
                     'compat_row': lambda *a: compat_row(*a),   # defined below
                     'step_key': lambda *a: step_key(*a),
                     '__name__': f'game_recipe.{module.stem}'})
+    # The launch description leaves out what the soft steps left out: it is
+    # written after them and again when that set changes.
+    STEPS['launcher'].after = [n for n, s in STEPS.items() if s.soft]
+    STEPS['launcher'].watch = lambda ctx: sorted(left_out_paths(ctx))
     return STEPS
 
 
@@ -490,6 +530,8 @@ def step_key(ctx, s):
            'tools': tool_digest(ctx, s), 'inputs': inputs_digest(s)}
     if s.params is not None:
         key['params'] = s.params
+    if s.watch is not None:
+        key['watch'] = s.watch(ctx)
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 

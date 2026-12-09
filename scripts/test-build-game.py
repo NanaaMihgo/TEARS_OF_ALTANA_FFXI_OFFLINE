@@ -160,6 +160,28 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(bg.run_step(self.ctx, bg.STEPS['fx:ui/fishing.sfx']), 'up to date')
         self.assertEqual(len(attempts), 2)
+        # The launch description does not name the left-out file: play.sh
+        # and launch.json leave its variable unset, and keep every other.
+        self.assertEqual(bg.left_out_paths(self.ctx), {'ui/fishing.sfx'})
+        stage = self.ctx.out.parent / 'launch-stage'
+        stage.mkdir()
+        bg.write_launcher(self.ctx, stage)
+        whole = bg.launch_description()
+        launch = json.loads((stage / 'launch.json').read_text(encoding='utf-8'))
+        self.assertIn('FFXI_FISHING_SOUNDS', whole['env'])
+        self.assertEqual(set(whole['env']) - set(launch['env']), {'FFXI_FISHING_SOUNDS'})
+        self.assertNotIn('FFXI_FISHING_SOUNDS', (stage / 'play.sh').read_text(encoding='utf-8'))
+        self.assertIn('FFXI_FISHING_MOTIONS', (stage / 'play.sh').read_text(encoding='utf-8'))
+        # A path list keeps its other files; one left with none goes.
+        cut = bg.without_left_out({'env': {'A': ['{build}/a', '{build}/b'], 'B': ['{build}/b'],
+                                           'C': 'literal'}}, {'b'})
+        self.assertEqual(cut['env'], {'A': ['{build}/a'], 'C': 'literal'})
+
+    def test_the_launch_description_follows_the_soft_steps(self):
+        launcher = self.saved['launcher']
+        soft = [n for n, s in self.saved.items() if s.soft]
+        self.assertEqual(sorted(launcher.after), sorted(soft))
+        self.assertEqual(launcher.watch(self.ctx), [])
 
     def test_a_question_mark_row_in_a_bakes_table_is_soft(self):
         self.assertTrue(any(s.soft for s in self.saved.values()))

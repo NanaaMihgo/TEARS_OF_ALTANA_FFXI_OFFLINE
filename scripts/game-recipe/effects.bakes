@@ -21,23 +21,29 @@
 # groups after it.
 # The battle caches are merged by key, first wins, in the launcher's order: combat,
 # defense, battle, ranged, species, readies.
+# A row whose output starts with ? is soft: if its bake fails on a player's
+# install the file is left out, the build goes on and the launch description
+# does not name it, so the game runs without that feature (no effect for those
+# actions, no local lights, idle fishing). Only files the engine and its checks
+# read as optional are soft; ui/cast.motions is not (--check-event-inputs
+# requires it).
 # world.weather takes the area ids of crates/world-core/content/weather/zone-weather.tsv
 # (column 1, in file order): {zone-weather-areas}.
-ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
-ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills
-ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {out}
-ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
-ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
-ui/battle.effects	-	bake_battle_effects	{install} {out} creatures pcs
-ui/ranged.effects	-	bake_battle_effects	{install} {out} ranged
-ui/species.effects	-	bake_battle_effects	{install} {out} species
-ui/readies.effects	-	bake_battle_effects	{install} {out} readies
-~ui/monster.skill.motions.tp	FFXI_DATA_DIR	monster_skill_motions	{out}
-ui/monster.skill.motions	FFXI_DATA_DIR	monster_skill_motions	{out} --reactions {pkg}/ui/monster.skill.motions.tp
-ui/effect.models	-	effect_models	bake {install} {out}
-ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
+?ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
+?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills
+?ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {out}
+?ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
+?ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
+?ui/battle.effects	-	bake_battle_effects	{install} {out} creatures pcs
+?ui/ranged.effects	-	bake_battle_effects	{install} {out} ranged
+?ui/species.effects	-	bake_battle_effects	{install} {out} species
+?ui/readies.effects	-	bake_battle_effects	{install} {out} readies
+?~ui/monster.skill.motions.tp	FFXI_DATA_DIR	monster_skill_motions	{out}
+?ui/monster.skill.motions	FFXI_DATA_DIR	monster_skill_motions	{out} --reactions {pkg}/ui/monster.skill.motions.tp
+?ui/effect.models	-	effect_models	bake {install} {out}
+?ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
 ui/cast.motions	-	cast_motions	bake {install} {out}
-ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
+?ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
 ?ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
 ?ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
 ui/world.weather	-	weather	bake {install} {out} {zone-weather-areas}

@@ -349,14 +349,20 @@ row is also printed:
   does not expand on this client, or a status without a noun-and-predicate
   name row, is `degraded`; those lines keep the engine's own text. The
   table must have at least the reference client's 1,024 entries.
-- A soft step (a `*.bakes` row whose output starts with `?`, today the two
-  fishing caches) that fails leaves its file out with an `off` row naming
-  the step and its error, and the build goes on; the game then runs without
-  that feature (idle, silent fishing). It is recorded as done under its
-  key, so it runs again when the tool or the install changes. Only a file
-  the engine reads as optional may be marked soft: the launch still names
-  the file, and most readers and `--check-event-inputs` treat a named file
-  that is missing as an error.
+- A soft step (a `*.bakes` row whose output starts with `?`) that fails
+  leaves its file out with an `off` row naming the step and its error, and
+  the build goes on. The build's `launch.json` and `play.sh` then do not
+  name that file, so the game runs without the feature: no effect or
+  motion for those actions, no local lights, idle and silent fishing, and
+  the engine's own font and tables in place of the client's item records,
+  font, merit and job point tables and cutscene music. It is recorded as done under its key, so it runs again when the
+  tool or the install changes. The soft rows are the action, battle and
+  model effect caches, the action and monster skill motions, the luopans,
+  the zone lights and the two fishing caches (`effects.bakes`), and the
+  item, font, merit, job point and event music caches (`frontend.bakes`).
+  Only a file the engine and `--check-event-inputs` read as optional may
+  be soft: the title, lobby, HUD, sound, battle message, name colour,
+  zone music and cast motion caches, and the event caches, stay required.
 
 The areas world-core's rules bind to a name-table revision (the Zilart,
 Promathia and Aht Urhgan zones, Norg, the regional areas;
