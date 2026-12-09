@@ -235,9 +235,13 @@ impl App {
         let first_run = config.is_none() || debug.first_run;
         let mut config = config.unwrap_or_default();
         // A release folder builds from itself: its scripts sit beside the
-        // launcher (no source tree to choose).
-        if config.source_dir.is_none() {
-            config.source_dir = crate::config::release_source();
+        // launcher (no source tree to choose). A saved release folder gives
+        // way to this one (the release was moved, or this is a newer one).
+        if let Some(own) = crate::config::release_source() {
+            config.source_dir = Some(crate::config::release_source_over(
+                config.source_dir.as_deref(),
+                &own,
+            ));
         }
         let rest_wanted = config.complete_in_background();
         let mut app = Self {
@@ -402,6 +406,12 @@ impl App {
 
     fn game_running(&self) -> bool {
         matches!(self.game, Some(GameState::Running(..)))
+    }
+
+    /// The saves are being moved to another build's areas: the game must
+    /// not start on them until the move ends and the build is switched.
+    fn moving_saves(&self) -> bool {
+        matches!(self.update, Update::MovingSaves { .. })
     }
 
     /// An update is measuring, building, checking or waiting to check saves.
@@ -955,7 +965,7 @@ impl App {
         let Some(build) = self.current().cloned() else {
             return;
         };
-        if self.rest.blocks_play() {
+        if self.rest.blocks_play() || self.moving_saves() {
             return;
         }
         let saves = self.saves();
@@ -1158,7 +1168,15 @@ impl App {
                                 cancelled: task.cancelled(),
                                 progress: progress.clone(),
                                 log: task.log.clone(),
-                                error: None,
+                                // A build that stopped before any step
+                                // failed (the builder refused the folders,
+                                // or a program is missing) says why in its
+                                // last line.
+                                error: (code != Some(0)
+                                    && !task.cancelled()
+                                    && progress.failed.is_empty())
+                                .then(|| lines.iter().rev().find(|l| !l.trim().is_empty()).cloned())
+                                .flatten(),
                             })
                         }
                         Msg::Error(e) => {
@@ -1824,7 +1842,7 @@ impl App {
             let idle = self.running.is_none();
             let game_running = matches!(self.game, Some(GameState::Running(..)));
             let can_run = build.runnable().is_ok();
-            let rest_blocks = self.rest.blocks_play();
+            let rest_blocks = self.rest.blocks_play() || self.moving_saves();
             ui.horizontal(|ui| {
                 let label = if game_running { "Playing…" } else { "Play" };
                 if theme::big_button(
@@ -1846,7 +1864,10 @@ impl App {
                     Some("Verify this build (a few minutes)"),
                     vec2(240.0, 72.0),
                     ButtonStyle::Secondary,
-                    idle && can_run,
+                    // Not while the catalog is being put in place or the
+                    // saves are being moved: the check would read them
+                    // half done.
+                    idle && can_run && !rest_blocks,
                 )
                 .clicked()
                 {
@@ -3021,6 +3042,23 @@ impl eframe::App for App {
                 let _ = std::fs::remove_dir_all(scratch);
             }
             _ => {}
+        }
+        // A move of the saves is never cut short: it is waited for (it is
+        // brief and all or nothing), and the build it moved them to becomes
+        // current, so the saves and the build in use still match next time.
+        if let Update::MovingSaves { build, task, .. } =
+            std::mem::replace(&mut self.update, Update::Idle)
+        {
+            let moved = loop {
+                match task.rx.recv() {
+                    Ok(Msg::Exit(code)) => break code == Some(0),
+                    Ok(Msg::Error(_)) | Err(_) => break false,
+                    Ok(_) => {}
+                }
+            };
+            if moved {
+                self.select_build(&build);
+            }
         }
         // A debug `--action play --stop-game-after` never leaves the game running.
         if let (Some(_), Some(GameState::Running(game, _))) =
