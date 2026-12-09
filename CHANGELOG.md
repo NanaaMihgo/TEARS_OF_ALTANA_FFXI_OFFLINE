@@ -18,6 +18,8 @@ on your own computer.
 - The three nations and the later expansion areas, with jobs up to level 99.
 - Story missions and quests.
 - Trust alter egos, crafting and fishing.
+- Treasure chests in the dungeons, opened with the key their monsters drop.
+- A trade list (main menu > Trade) for handing quest items over.
 - A Classic interface drawn with the client's own windows, or a Modern
   one. Settings > Interface > Classic windows switches the Classic windows
   between the client's arrangement (Retail) and the engine's own layouts
@@ -38,7 +40,11 @@ What works and what does not: [docs/STATUS.md](docs/STATUS.md).
 
 **Known gaps.** This is an early build:
 - Several later storylines stop partway.
-- Some dungeons have no doors, chests or quests yet.
+- Some dungeons have no doors, chests or quests yet (the starting
+  nations' dungeons have their doors and chests).
+- Windurst's second mission still completes outside the ruins it sends
+  you to.
+- Synthesis shows no animation or crystal effect.
 - Endgame content is mostly missing.
 - Shops do not sell food or potions.
 - Some systems have not been played through in the game yet.

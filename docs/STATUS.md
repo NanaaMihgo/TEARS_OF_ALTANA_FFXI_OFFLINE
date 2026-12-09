@@ -2856,7 +2856,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   them).
 - **Fishing and crafting.** No chests on the line or contests; the float is
   an engine mark; zones without baked water data allow a cast anywhere.
-  No synthesis animation or crystal effect.
+  No synthesis animation or crystal effect: the client's files for them
+  are not identified yet (`docs/research/synthesis-presentation.md`), and
+  the engine shows no stand-in.
 - **Gathering points.** No HELM skills or ranks, daily fatigue limits,
   gathering gear, gathering cutscenes or emotes, or quest and mission steps
   that hook a gathering result. Yuhtunga's and Yhoator's harvesting points
@@ -2910,8 +2912,13 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   default). A save holding one of the newer ciphers, or with a fourth or
   fifth alter ego out, cannot be read by builds from before them. Not
   played.
-- **Interface.** The character select model cannot be rotated by dragging;
-  distant name plates can overlap; the target window cuts long names.
+- **Interface.** Name plates beyond 50 units fade out and overlapping ones
+  are stacked or hidden, and a long name in the target window is drawn
+  smaller before it is cut; neither has been checked in play since. The
+  party list cuts a name over eight characters to seven and an ellipsis.
+  The character select's model turns with Left/Right or a drag, not with
+  the gamepad's right stick. The Classic field map is a round map like
+  the Modern one, in its own trim; not yet seen in a build.
 - **Audio.** Zone music is chosen by the engine (the original server
   sends it); ambience and spatial sound are incomplete.
 - **Platform.** Linux is the only tested platform. The Windows port

@@ -48,8 +48,8 @@ state and gaps: [STATUS.md](STATUS.md).
 4. **Fishing and crafting.** Chests on the line, contests and the original
    float; water data for the zones that still allow a cast anywhere; the
    synthesis animation and crystal effect.
-5. **Interface polish.** Name plates at a distance, long names in the
-   target window, rotating the character select model.
+5. **Interface polish.** A play check of name plates at a distance and
+   long names in the target window; long names in the party list.
 6. **Performance.** Lower memory on modest hardware.
 7. **Windows.** A first real build and play test of the engine, the builder
    and the launcher; audio ambience and spatial sound on both systems.
