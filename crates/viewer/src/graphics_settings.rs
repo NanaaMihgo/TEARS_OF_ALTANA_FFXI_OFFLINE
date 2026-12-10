@@ -20,6 +20,9 @@
 //! | `FFXI_GFX_LOCAL_LIGHTS` | `1`              | zone light sources (re887)   |
 //! | `FFXI_GFX_EFFECT_LIGHTS` | `1`             | effect lights (re887)        |
 //! | `FFXI_GFX_SUN_MOON` | `1`                  | sun and moon direction (re887) |
+//! | `FFXI_GFX_NATURAL_LIGHT` | `1`            | sun and moon colour and path on the world |
+//! | `FFXI_GFX_ATMOSPHERICS` | `1`              | height haze, sun glow, light shafts |
+//! | `FFXI_GFX_MATERIALS` | `1`                 | texture relief and specular highlights |
 //!
 //! Anything else (unset, `0`, unknown words) leaves that feature off; an
 //! unparsable intensity keeps the base (100 % by default) and values over
@@ -127,6 +130,9 @@ fn overrides_from(base: GraphicsOptions, var: impl Fn(&str) -> Option<String>) -
         light_range: percent("FFXI_GFX_LIGHT_RANGE", base.light_range),
         effect_strength: percent("FFXI_GFX_EFFECT_STRENGTH", base.effect_strength),
         shadow_strength: percent("FFXI_GFX_SHADOW_STRENGTH", base.shadow_strength),
+        natural_light: on("FFXI_GFX_NATURAL_LIGHT", base.natural_light),
+        atmospherics: on("FFXI_GFX_ATMOSPHERICS", base.atmospherics),
+        materials: on("FFXI_GFX_MATERIALS", base.materials),
     }
 }
 
@@ -190,6 +196,13 @@ mod tests {
         assert_eq!(tuned.range_scale(), 1.5);
         assert_eq!(tuned.shadow_scale(), 0.);
         assert_eq!(tuned.effect_strength, renderer::DEFAULT_LIGHT_STRENGTH);
+        let looks = graphics_options_from(|name| match name {
+            "FFXI_GFX_NATURAL_LIGHT" | "FFXI_GFX_ATMOSPHERICS" => Some("1".into()),
+            "FFXI_GFX_MATERIALS" => Some("on".into()),
+            _ => None,
+        });
+        assert!(looks.natural_light && looks.atmospherics && looks.materials);
+        assert!(!looks.local_lights && looks.shadows == ShadowQuality::Off);
         assert!(graphics_options_from(none).is_off());
     }
 
@@ -221,6 +234,9 @@ mod tests {
                 ("FFXI_GFX_BLOOM", "1"),
                 ("FFXI_GFX_LOCAL_LIGHTS", "1"),
                 ("FFXI_GFX_EFFECT_LIGHTS", "1"),
+                ("FFXI_GFX_NATURAL_LIGHT", "1"),
+                ("FFXI_GFX_ATMOSPHERICS", "1"),
+                ("FFXI_GFX_MATERIALS", "1"),
             ]),
             GraphicsOptions::ALL
         );

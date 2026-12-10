@@ -57,6 +57,31 @@
 //!   shading inside the ordinary passes: no extra pass, target or pipeline,
 //!   and with both off every draw's light count is zero, so the shaders take
 //!   exactly their original arithmetic.
+//! * `natural_light` (Settings > Graphics > Dynamic lighting > Natural
+//!   light): in the post composite, the sun or moon's share of each pixel's
+//!   light takes the light's colour (golden for a low sun, white at noon,
+//!   cool under the moon, from [`crate::atmosphere::sun_color`]) and the
+//!   rest the sky's; faces toward the light are a little brighter and faces
+//!   away and undersides a little darker, so the sun's path shows on the
+//!   world. Only while a sun or moon is given
+//!   ([`crate::mesh::MeshRenderer::set_celestial`]).
+//! * `atmospherics` (Dynamic lighting > Atmospherics): in the post
+//!   composite, height haze in the zone's fog colour (thicker low down and
+//!   far off), brightened toward the sun or moon, and, with shadows on,
+//!   light shafts: the haze lit only where the shadow map says the light
+//!   reaches.
+//! * `materials` (Dynamic lighting > Surface materials): in the lit
+//!   textured draws, the texture's own light and dark detail tilts the
+//!   surface normal (relief that moves with the light) and a specular
+//!   highlight from the scene's lights, glossier on pale, unsaturated
+//!   texels (stone, metal) than on dark or strongly coloured ones (soil,
+//!   foliage, skin). No extra pass; off, the shaders' arithmetic is the
+//!   original.
+//!
+//! The shadows darken in display values when the scene's light is the
+//! owned (display-referred) weather light, as its lit sum is composed: a
+//! shadow removes the sun's share of what is shown, not of linear light,
+//! which left shadows at about two thirds of their intended depth before.
 
 /// Anti-aliasing mode. MSAA is deliberately not available (see the module
 /// documentation); FXAA is a post-process that fits the single-sampled pipeline.
@@ -126,6 +151,12 @@ pub struct GraphicsOptions {
     pub effect_strength: u16,
     /// re890: how dark the sun and moon shadows get, percent (0..=100).
     pub shadow_strength: u16,
+    /// The sun and moon colour the world, and its path shows on it.
+    pub natural_light: bool,
+    /// Height haze, sun glow through it, and light shafts.
+    pub atmospherics: bool,
+    /// Texture relief and specular highlights on lit surfaces.
+    pub materials: bool,
 }
 
 /// re890: the light strength (local and effect) bounds and default,
@@ -153,6 +184,9 @@ impl Default for GraphicsOptions {
             light_range: DEFAULT_LIGHT_RANGE,
             effect_strength: DEFAULT_LIGHT_STRENGTH,
             shadow_strength: DEFAULT_SHADOW_STRENGTH,
+            natural_light: false,
+            atmospherics: false,
+            materials: false,
         }
     }
 }
@@ -172,6 +206,9 @@ impl GraphicsOptions {
         light_range: DEFAULT_LIGHT_RANGE,
         effect_strength: DEFAULT_LIGHT_STRENGTH,
         shadow_strength: DEFAULT_SHADOW_STRENGTH,
+        natural_light: true,
+        atmospherics: true,
+        materials: true,
     };
 
     /// Whether every feature is off (the original renderer). The bloom
@@ -233,6 +270,8 @@ impl GraphicsOptions {
             || self.shadows != ShadowQuality::Off
             || self.ambient_occlusion
             || self.bloom
+            || self.natural_light
+            || self.atmospherics
     }
 }
 
@@ -288,6 +327,22 @@ mod tests {
         };
         assert!(!lights.is_off() && !lights.needs_post() && lights.point_lights());
         assert!(!options.point_lights());
+        // Natural light and atmospherics are composite work; materials are
+        // forward shading.
+        for (natural_light, atmospherics, materials, post) in [
+            (true, false, false, true),
+            (false, true, false, true),
+            (false, false, true, false),
+        ] {
+            let o = GraphicsOptions {
+                natural_light,
+                atmospherics,
+                materials,
+                ..Default::default()
+            };
+            assert!(!o.is_off());
+            assert_eq!(o.needs_post(), post, "{o:?}");
+        }
     }
 
     #[test]

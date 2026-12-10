@@ -102,8 +102,8 @@ aggression = true               # monster aggression and linking
 `interface.toml` keys: `interface_style` (classic | modern), `field_panels`,
 `log_lines` (1-8), `log_hold` (seconds), `text_font` (engine | game),
 `figure_style` (italic; absent = upright), `minimap_range` (default | 32 |
-64 | 96 | 128 | 192 | 256 | area) and `style_switch` (insert; absent =
-Ctrl+Insert).
+64 | 96 | 128 | 192 | 256 | area), `minimap_rotation` (camera | facing;
+absent = north up) and `style_switch` (insert; absent = Ctrl+Insert).
 
 ## Graphics
 
@@ -121,7 +121,16 @@ occlusion and bloom together ("Original" is all off).
 | Weather | Off, Classic (the original effects and sounds) or Modern |
 | Sky / clouds | Classic or Modern sky; cloud quality |
 | Baked shading | The zones' own vertex colours (on by default) |
-| Dynamic lighting | The zones' own lamps, engine lamp lights where the data leaves lamps dark, light from spells and effects, sun and moon shadows and direction; Light strength (default 2x), Light range (1x), Shadow strength (100 %) and Effect light strength (2x) |
+| Dynamic lighting | The zones' own lamps, engine lamp lights where the data leaves lamps dark, light from spells and effects, sun and moon shadows and direction, and the three parts below; Light strength (default 2x), Light range (1x), Shadow strength (100 %) and Effect light strength (2x) |
+| Natural light | (Dynamic lighting part, outdoors with Sun and moon direction) sunlight takes the sun's colour (golden low in the sky, white at noon, cool under the moon) and shade the sky's; faces toward the sun are brighter, faces away and undersides darker |
+| Atmospherics | (Dynamic lighting part) haze that gathers low down and far off in the zone's fog colour, glowing toward the sun or moon; with shadows on, light shafts where the shadow map lets the light through |
+| Surface materials | (Dynamic lighting part) the texture's light and dark detail catches the light as relief, and pale unsaturated surfaces (stone, metal) take a specular highlight from the sun, moon and lamps |
+
+The three parts are on by default once Dynamic lighting is switched on;
+each is written to `settings.toml` only when off (`#! dynamic_natural_light`,
+`#! dynamic_atmospherics`, `#! dynamic_materials` = false). Shadows darken
+the shown colour as the zones' own light composes it, so they read as deep
+as the Shadow strength says.
 
 The engine rolls each area's weather itself (the original server sends
 it): the weathers an area has come from its own zone file, how often each
@@ -191,4 +200,7 @@ script still runs to its end, so every outcome is the same as watching),
 interface style, Text font (Engine (sharp): the bundled outline font,
 default; Classic (game): the client's own font and HUD sprites, rebuilt
 sharp when drawn larger than 1:1), Figure style (upright or italic HUD
-figures for the Engine font), Map range and the style switch key.
+figures for the Engine font), Map range, Map rotation (North up, Turn with
+camera or Turn with facing: both field maps turn so that where the camera
+looks or the character faces is up, with the N marker on the ring showing
+north) and the style switch key.

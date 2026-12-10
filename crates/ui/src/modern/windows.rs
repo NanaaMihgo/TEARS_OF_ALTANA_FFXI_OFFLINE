@@ -825,8 +825,12 @@ impl Painter<'_> {
                 self.text_centre(&range, cx, cy + radius + 2.5, 11., TEXT, false);
             }
         }
-        // North badge.
-        let b = R::new(px - 8. * s, py - r - 8. * s, 16. * s, 15. * s);
+        // North badge: on the ring's head, or where north lies on a
+        // turned map.
+        let rotation = state.minimap.as_ref().map_or(0., |m| m.rotation);
+        let (nx, ny) = super::turned(rotation, (0., -1.));
+        let (bx, by) = (px + nx * r, py + ny * r - 0.5 * s);
+        let b = R::new(bx - 8. * s, by - 7.5 * s, 16. * s, 15. * s);
         fill_round(
             self.canvas(),
             b,
@@ -835,7 +839,14 @@ impl Painter<'_> {
             [130, 30, 20, 250],
         );
         stroke_round(self.canvas(), b, 2. * s, s.max(1.), [250, 220, 140, 255]);
-        self.text_centre("N", cx, cy - radius + 4., 11., TEXT, false);
+        self.text_centre(
+            "N",
+            cx + nx * radius,
+            cy + ny * radius + 4.,
+            11.,
+            TEXT,
+            false,
+        );
         if !state.area.is_empty() {
             let name = self.fit(&state.area, 17., true, 2. * radius + 60.);
             self.text_centre(&name, cx, cy + radius + 20., 17., [244, 226, 176], true);
@@ -868,6 +879,8 @@ impl Painter<'_> {
                 if cov <= 0. {
                     continue;
                 }
+                // A turned map samples the north-up raster turned back.
+                let (dx, dy) = super::unturned(map.rotation, (dx, dy));
                 let u = ((dx / r + 1.) / 2. * size as f32).clamp(0., size as f32 - 1.) as u32;
                 let v = ((dy / r + 1.) / 2. * size as f32).clamp(0., size as f32 - 1.) as u32;
                 let i = ((v * size + u) * 4) as usize;

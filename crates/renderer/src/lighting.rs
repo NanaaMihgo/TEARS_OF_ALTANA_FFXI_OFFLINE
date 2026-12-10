@@ -278,12 +278,113 @@ pub fn celestial(phase: f32, percent: u8, waxing: bool) -> Celestial {
     }
 }
 
+/// The colours the optional natural light and atmospherics use for one
+/// frame (ENGINE): each tint has a luma of 1, so it moves hue, not
+/// brightness.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NaturalTints {
+    /// The direct light's colour (the sun's, reddened by the air toward the
+    /// horizon, or the moon's cool light).
+    pub light: [f32; 3],
+    /// The sky's fill colour (blue by day, deep blue at night).
+    pub sky: [f32; 3],
+    /// The light's brightness for the haze glow and the shafts, 0..1: the
+    /// sun's by its height, the moon's by its phase.
+    pub power: f32,
+}
+
+/// ENGINE: the moon's light colour before the luma normalisation.
+const MOON_TINT: [f32; 3] = [0.72, 0.86, 1.2];
+/// ENGINE: how far each tint moves from white (0 white, 1 the full hue).
+const LIGHT_TINT_SHARE: f32 = 0.7;
+const SKY_TINT_SHARE: f32 = 0.25;
+
+fn luma(c: Vec3) -> f32 {
+    c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+}
+
+/// `c` at luma 1 and `share` of the way from white to its hue (white when
+/// it has no light).
+fn tint(c: Vec3, share: f32) -> [f32; 3] {
+    let l = luma(c);
+    if l.is_nan() || l <= 1e-6 || !c.is_finite() {
+        return [1.; 3];
+    }
+    Vec3::ONE.lerp(c / l, share.clamp(0., 1.)).to_array()
+}
+
+/// The natural tints when `toward` (the direction of the light the scene's
+/// shadows are cast by) is lit by `sky`'s sun or moon.
+pub fn natural_tints(toward: [f32; 3], sky: &Celestial) -> NaturalTints {
+    let l = Vec3::from(toward).normalize_or(Vec3::Y);
+    let sun = Vec3::from(sky.sun);
+    let moon = Vec3::from(sky.moon);
+    // The scene light is the sun while it is up, else the moon or the
+    // point opposite the sun.
+    let by_sun = sky.sun_up > 0. && l.dot(sun) >= l.dot(moon);
+    let zenith = Vec3::from(crate::atmosphere::ambient_color(sky.sun));
+    let sky_tint = tint(zenith, SKY_TINT_SHARE);
+    if by_sun {
+        let colour = Vec3::from(crate::atmosphere::sun_color(sun.to_array()));
+        // A low sun is reddened and weaker: at the horizon about a tenth
+        // of the noon sun.
+        let noon = luma(Vec3::from(crate::atmosphere::sun_color([0., 1., 0.])));
+        let power = (luma(colour) / noon.max(1e-6)).clamp(0., 1.) * sky.sun_up;
+        NaturalTints {
+            light: tint(colour, LIGHT_TINT_SHARE),
+            sky: sky_tint,
+            power,
+        }
+    } else {
+        NaturalTints {
+            light: tint(Vec3::from(MOON_TINT), LIGHT_TINT_SHARE),
+            sky: tint(zenith + Vec3::new(0.002, 0.004, 0.012), SKY_TINT_SHARE),
+            power: 0.35 * sky.moon_up * sky.moon_light,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn close(a: Vec3, b: Vec3) -> bool {
         (a - b).length() < 1e-4
+    }
+
+    #[test]
+    fn natural_tints_are_golden_low_white_high_and_cool_at_night() {
+        let luma = |c: [f32; 3]| super::luma(Vec3::from(c));
+        let at = |phase: f32| {
+            let sky = celestial(phase, 100, true);
+            let toward = if sky.sun[1] > 0. { sky.sun } else { sky.moon };
+            natural_tints(toward, &sky)
+        };
+        let noon = at(0.5);
+        let morning = at(0.27);
+
+        let night = at(0.);
+        for t in [noon, morning, night] {
+            assert!((luma(t.light) - 1.).abs() < 1e-4, "{t:?}");
+            assert!((luma(t.sky) - 1.).abs() < 1e-4, "{t:?}");
+            assert!((0.0..=1.).contains(&t.power), "{t:?}");
+        }
+        // Low sun: warm (red over blue), and weaker than at noon.
+        assert!(morning.light[0] > morning.light[2] * 1.2, "{morning:?}");
+        assert!(morning.power < noon.power && noon.power > 0.9);
+        // Noon is near white; the sky fill is blue; the moon is cool.
+        assert!(
+            (noon.light[0] - noon.light[2]).abs() < (morning.light[0] - morning.light[2]).abs()
+        );
+        assert!(noon.sky[2] > noon.sky[0]);
+        assert!(night.light[2] > night.light[0] && night.power < 0.4);
+        // A new moon gives less light than a full one.
+        let dark = celestial(0., 0, true);
+        let dim = natural_tints(dark.moon, &dark);
+        assert!(dim.power < night.power);
+        // Degenerate input stays finite.
+        let odd = natural_tints([f32::NAN; 3], &celestial(0.5, 50, true));
+        assert!(odd.light.iter().chain(&odd.sky).all(|v| v.is_finite()));
     }
 
     #[test]

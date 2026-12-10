@@ -131,6 +131,9 @@ enum Row {
     DynamicEffects,
     DynamicShadows,
     DynamicSun,
+    DynamicNatural,
+    DynamicAtmospherics,
+    DynamicMaterials,
     /// re890: Dynamic lighting's strengths (shown while it is on).
     LightStrength,
     LightRange,
@@ -179,6 +182,8 @@ enum Row {
     LogHold,
     /// re896: the field map's view range.
     MinimapRange,
+    /// Which way the field maps turn.
+    MinimapRotation,
     /// re843: the quick page's actions.
     EditLayout,
     ResetLayout,
@@ -253,6 +258,9 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::DynamicEffects,
             Row::DynamicShadows,
             Row::DynamicSun,
+            Row::DynamicNatural,
+            Row::DynamicAtmospherics,
+            Row::DynamicMaterials,
             Row::LightStrength,
             Row::LightRange,
             Row::ShadowStrength,
@@ -322,6 +330,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::LogLines,
             Row::LogHold,
             Row::MinimapRange,
+            Row::MinimapRotation,
             Row::Defaults,
         ],
         Page::Quick => vec![
@@ -660,6 +669,13 @@ impl Menu {
                     cycle(&Shadows::ALL, s.graphics.dynamic.shadows, forward)
             }
             Row::DynamicSun => s.graphics.dynamic.sun_moon = !s.graphics.dynamic.sun_moon,
+            Row::DynamicNatural => {
+                s.graphics.dynamic.natural_light = !s.graphics.dynamic.natural_light
+            }
+            Row::DynamicAtmospherics => {
+                s.graphics.dynamic.atmospherics = !s.graphics.dynamic.atmospherics
+            }
+            Row::DynamicMaterials => s.graphics.dynamic.materials = !s.graphics.dynamic.materials,
             Row::LightStrength => {
                 s.graphics.dynamic.light_strength = step(
                     s.graphics.dynamic.light_strength,
@@ -765,6 +781,10 @@ impl Menu {
             Row::MinimapRange => {
                 s.gameplay.minimap_range =
                     cycle(&MinimapRange::choices(), s.gameplay.minimap_range, forward)
+            }
+            Row::MinimapRotation => {
+                s.gameplay.minimap_rotation =
+                    cycle(&MinimapRotation::ALL, s.gameplay.minimap_rotation, forward)
             }
             Row::HudScale => {
                 s.gameplay.hud_scale = step(s.gameplay.hud_scale, HUD_SCALE_RANGE, forward)
@@ -969,6 +989,9 @@ impl Menu {
             Row::DynamicEffects => "  Effect lights".into(),
             Row::DynamicShadows => "  Sun and moon shadows".into(),
             Row::DynamicSun => "  Sun and moon direction".into(),
+            Row::DynamicNatural => "  Natural light".into(),
+            Row::DynamicAtmospherics => "  Atmospherics".into(),
+            Row::DynamicMaterials => "  Surface materials".into(),
             Row::LightStrength => "  Light strength".into(),
             Row::LightRange => "  Light range".into(),
             Row::ShadowStrength => "  Shadow strength".into(),
@@ -1006,6 +1029,7 @@ impl Menu {
             Row::LogLines => "Classic log lines".into(),
             Row::LogHold => "Classic log stays open".into(),
             Row::MinimapRange => "Map range".into(),
+            Row::MinimapRotation => "Map rotation".into(),
             Row::EditLayout => "Edit HUD layout".into(),
             Row::ResetLayout => "Reset HUD layout".into(),
             Row::AllSettings => "All settings".into(),
@@ -1072,6 +1096,9 @@ impl Menu {
             }
             .into(),
             Row::DynamicSun => on(s.graphics.dynamic.sun_moon),
+            Row::DynamicNatural => on(s.graphics.dynamic.natural_light),
+            Row::DynamicAtmospherics => on(s.graphics.dynamic.atmospherics),
+            Row::DynamicMaterials => on(s.graphics.dynamic.materials),
             Row::LightStrength => times(s.graphics.dynamic.light_strength),
             Row::LightRange => times(s.graphics.dynamic.light_range),
             Row::ShadowStrength => format!("{}%", s.graphics.dynamic.shadow_strength),
@@ -1140,6 +1167,7 @@ impl Menu {
             Row::LogHold if s.gameplay.log_hold == 0 => "Always".into(),
             Row::LogHold => format!("{} seconds", s.gameplay.log_hold),
             Row::MinimapRange => s.gameplay.minimap_range.label(),
+            Row::MinimapRotation => s.gameplay.minimap_rotation.label().into(),
             Row::EditLayout => "Ctrl+L".into(),
             Row::ResetLayout => format!("{} style", s.gameplay.interface.label()),
             Row::AllSettings => "Graphics, audio, controls...".into(),
@@ -1203,7 +1231,7 @@ impl Menu {
                     .into()
             }
             Row::Dynamic => {
-                "Applies now. An engine enhancement (not retail): the four parts below, each switchable. Off is the original look."
+                "Applies now. An engine enhancement (not retail): the parts below, each switchable. Off is the original look."
                     .into()
             }
             Row::DynamicLocal => {
@@ -1224,6 +1252,18 @@ impl Menu {
             }
             Row::DynamicSun => {
                 "Applies now while Dynamic lighting is on. The sun and moon cross the sky with the hour (moon light by its phase), keeping the zone's own light colours. No sun indoors."
+                    .into()
+            }
+            Row::DynamicNatural => {
+                "Applies now outdoors with Sun and moon direction on. Sunlight is golden low in the sky, white at noon, cool by moonlight; faces toward the sun are brighter."
+                    .into()
+            }
+            Row::DynamicAtmospherics => {
+                "Applies now while Dynamic lighting is on. Haze that gathers low down and far off, glowing toward the sun or moon; with shadows, light shafts through trees and arches."
+                    .into()
+            }
+            Row::DynamicMaterials => {
+                "Applies now while Dynamic lighting is on. Texture detail catches the light as relief, and stone and metal take a highlight from the sun, moon and lamps."
                     .into()
             }
             Row::LightStrength => {
@@ -1329,6 +1369,10 @@ impl Menu {
             }
             Row::MinimapRange => {
                 "Applies now to the field map in both styles: metres across, or the whole area. Style default is 64 m (Classic) and 96 m (Modern). The mouse wheel over the map or Ctrl+Page Up/Down zooms in the field too."
+                    .into()
+            }
+            Row::MinimapRotation => {
+                "Applies now to the field map in both styles: north at the top, or turned so where the camera looks or your character faces is at the top. N marks north."
                     .into()
             }
             Row::EditLayout => {
@@ -1530,21 +1574,22 @@ mod tests {
         // Up wraps to the last row; Down wraps back.
         assert_eq!(m.input(Input::Up), Outcome::Moved);
         // re890: 21 with Lamp lights (the strength rows show only while
-        // Dynamic lighting is on).
-        assert_eq!(m.row(), 20);
+        // Dynamic lighting is on); 24 with natural light, atmospherics and
+        // surface materials.
+        assert_eq!(m.row(), 23);
         let (_, _, rows, _, _) = shown(&m);
         assert_eq!(
             &rows[..],
             [
-                "Sky=Classic",
-                "Modern cloud quality=Medium",
-                "Baked shading=On",
                 "Dynamic lighting=Off",
                 "  Local lights=On",
                 "    Lamp lights=On",
                 "  Effect lights=On",
                 "  Sun and moon shadows=Low",
                 "  Sun and moon direction=On",
+                "  Natural light=On",
+                "  Atmospherics=On",
+                "  Surface materials=On",
                 "Restore Graphics defaults="
             ]
         );
@@ -1746,8 +1791,18 @@ mod tests {
         m.select(19);
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.dynamic.sun_moon_on());
+        // The natural light, atmospherics and materials parts.
+        for (row, part) in [(20, 0), (21, 1), (22, 2)] {
+            m.select(row);
+            m.input(Input::Confirm);
+            let d = m.settings().graphics.dynamic;
+            assert!(![d.natural_light, d.atmospherics, d.materials][part]);
+            m.input(Input::Confirm);
+        }
+        let adapter = m.settings().graphics.adapter();
+        assert!(adapter.natural_light && adapter.atmospherics && adapter.materials);
         // re890: the strengths, shown while Dynamic lighting is on.
-        m.select(20);
+        m.select(23);
         assert!(
             shown(&m).2.iter().any(|r| r == "  Light strength=2x"),
             "{:?}",
@@ -1757,13 +1812,13 @@ mod tests {
         assert_eq!(m.settings().graphics.dynamic.light_strength, 225);
         assert!(shown(&m).2.iter().any(|r| r == "  Light strength=2.25x"));
         assert_eq!(m.settings().graphics.adapter().local_scale(), 2.25);
-        m.select(21);
+        m.select(24);
         m.input(Input::Left);
         assert_eq!(m.settings().graphics.dynamic.light_range, 90);
-        m.select(22);
+        m.select(25);
         m.input(Input::Left);
         assert_eq!(m.settings().graphics.adapter().shadow_strength, 90);
-        m.select(23);
+        m.select(26);
         m.input(Input::Right);
         assert_eq!(m.settings().graphics.dynamic.effect_strength, 225);
         match m.modal() {
@@ -1773,13 +1828,13 @@ mod tests {
         m.select(3);
         m.input(Input::Right);
         assert!(m.settings().graphics.dynamic.enabled, "a preset keeps it");
-        m.select(24);
+        m.select(27);
         m.input(Input::Confirm);
         assert_eq!(m.settings().display, DisplaySettings::default());
         assert!(m.settings().graphics.is_original());
         assert!(!m.settings().graphics.dynamic.enabled);
         // re890: switched off, its strength rows are hidden again.
-        assert_eq!(rows(Page::Graphics, m.settings()).len(), 21);
+        assert_eq!(rows(Page::Graphics, m.settings()).len(), 24);
         assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.settings().atmosphere, AtmosphereSettings::default());
         // Interface: damage numbers cycle Environment -> Off -> On.
@@ -1908,7 +1963,8 @@ mod tests {
         m.select(14);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.log_hold, 30);
-        // re896: the map range, Style default first; then the defaults at 14.
+        // re896: the map range, Style default first; then the rotation, and
+        // the defaults at 17.
         m.select(15);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Style default"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
@@ -1920,8 +1976,20 @@ mod tests {
         assert_eq!(m.input(Input::Left), Outcome::Changed);
         assert_eq!(m.settings().gameplay.minimap_range, MinimapRange::Area);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Whole area"));
+        // The map rotation: North up, then turning with the camera.
         m.select(16);
+        assert!(shown(&m).2.iter().any(|r| r == "Map rotation=North up"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(
+            m.settings().gameplay.minimap_rotation,
+            MinimapRotation::Camera
+        );
+        m.select(17);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert_eq!(
+            m.settings().gameplay.minimap_rotation,
+            MinimapRotation::North
+        );
         assert_eq!(m.settings().gameplay.minimap_range, MinimapRange::Default);
         assert!(!m.settings().gameplay.bare_insert);
         assert_eq!(m.settings().gameplay.text_font, TextFont::Engine);

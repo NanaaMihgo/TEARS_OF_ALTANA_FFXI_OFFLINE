@@ -12,6 +12,10 @@ struct Post {
     size: vec4<f32>,      // width, height, 1/width, 1/height
     shadow: vec4<f32>,    // x map texels, y PCF radius, z normal offset, w depth bias
     extra: vec4<f32>,     // x shadow strength (re887; 1 = the original), y the lit sum's full sun-and-ambient luma (re890)
+    tint_light: vec4<f32>, // natural light: the light's tint (luma 1), w on
+    tint_sky: vec4<f32>,   // the sky's fill tint (luma 1), w atmospherics on
+    haze: vec4<f32>,       // the haze (fog) colour, w the scene light is display-referred
+    look: vec4<f32>,       // x shadowed square's half extent, y sun or moon power for glow and shafts
     // re890: the scene draw's point lights (mesh.wgsl's `points` layout), so
     // a shadow removes only the sun or moon's share, never a lamp's.
     points: vec4<f32>,
@@ -252,12 +256,69 @@ fn tone_map(c: vec3<f32>) -> vec3<f32> {
     return c * (mapped / m);
 }
 
+// The owned weather light composes its lit sum in display (gamma-encoded)
+// values; a darkening of that sum is applied there too.
+fn srgb_encode(c: vec3<f32>) -> vec3<f32> {
+    let x = max(c, vec3<f32>(0.0));
+    return select(1.055 * pow(x, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055), x * 12.92, x <= vec3<f32>(0.0031308));
+}
+fn srgb_decode(c: vec3<f32>) -> vec3<f32> {
+    let x = max(c, vec3<f32>(0.0));
+    return select(pow((x + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4)), x / 12.92, x <= vec3<f32>(0.04045));
+}
+// `c` with its light scaled by `factor`, in display values for a
+// display-referred scene, else linearly.
+fn scale_light(c: vec3<f32>, factor: vec3<f32>) -> vec3<f32> {
+    if post.haze.w > 0.5 {
+        return srgb_decode(srgb_encode(c) * factor);
+    }
+    return c * factor;
+}
+
+// Henyey-Greenstein, 1 for isotropic scattering.
+fn phase_hg(mu: f32, g: f32) -> f32 {
+    let g2 = g * g;
+    return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5);
+}
+
+// The shadow map's single-tap light visibility at `p` (1 outside it).
+fn shadow_lit(p: vec3<f32>) -> f32 {
+    let clip = post.light_view_proj * vec4<f32>(p, 1.0);
+    let ndc = clip.xyz / clip.w;
+    let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    if any(uv <= vec2<f32>(0.0)) || any(uv >= vec2<f32>(1.0)) || ndc.z >= 1.0 || ndc.z <= 0.0 {
+        return 1.0;
+    }
+    return textureSampleCompareLevel(shadow_map, shadow_compare, uv, ndc.z - post.shadow.w);
+}
+
+// ENGINE atmospherics: haze density at the camera's feet (per world
+// unit), its height scale, the light shafts' density, the march length
+// beyond the shadowed square and the distance a sky pixel is taken at.
+const HAZE_DENSITY: f32 = 0.0007;
+const HAZE_HEIGHT: f32 = 24.0;
+const HAZE_MAX: f32 = 0.28;
+const SHAFT_DENSITY: f32 = 0.00045;
+const SKY_DISTANCE: f32 = 400.0;
+
+// Optical depth of the height haze from the camera along `dir` for `dist`.
+fn haze_depth(eye_y: f32, dir_y: f32, dist: f32) -> f32 {
+    let base = eye_y - 3.0;
+    let at_eye = HAZE_DENSITY * exp(-(eye_y - base) / HAZE_HEIGHT);
+    let k = dir_y * dist / HAZE_HEIGHT;
+    if abs(k) < 1e-3 {
+        return at_eye * dist;
+    }
+    return at_eye * dist * (1.0 - exp(-k)) / k;
+}
+
 @fragment
 fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
     let px = vec2<i32>(in.pos.xy);
     let base = textureLoad(scene, px, 0);
     var c = base.rgb;
     let d = load_depth(px);
+    let l = normalize(post.light_dir.xyz);
     if d < 1.0 {
         if post.flags.x > 0.5 {
             var sum = 0.0;
@@ -269,26 +330,78 @@ fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
             }
             c *= sum / 16.0;
         }
-        if post.flags.y > 0.5 {
+        let shadows = post.flags.y > 0.5;
+        let natural = post.tint_light.w > 0.5;
+        if shadows || natural {
             let p = world_at(px, d);
             let n = normal_at(px, p);
-            let l = normalize(post.light_dir.xyz);
             let ndl = max(dot(n, l), 0.0);
             let ambient = clamp(post.light_dir.w, 0.05, 1.0);
-            // The scene's sun model is ambient + (1 - ambient) * n.l; a shadow
-            // removes most of the direct share.
-            var shadowed = ambient / (ambient + (1.0 - ambient) * ndl);
-            // re890: with point lights, their share of the lit sum (in the
-            // same units: over the full sun-and-ambient luma) is kept, so
-            // a shadow darkens only the sun or moon's light, never a lamp's.
+            var local = 0.0;
             if post.points.x > 0.5 {
-                let local = luma(point_light(p, n)) / max(post.extra.y, 1e-3);
-                shadowed = (ambient + local) / (ambient + (1.0 - ambient) * ndl + local);
+                local = luma(point_light(p, n)) / max(post.extra.y, 1e-3);
             }
-            let visibility = shadow_visibility(p, n, px);
-            // re887: shadows fade in as the light clears the horizon.
-            let height = smoothstep(0.03, 0.35, l.y);
-            c *= mix(1.0, shadowed, 0.8 * post.extra.x * height * (1.0 - visibility));
+            var visibility = 1.0;
+            if shadows {
+                visibility = shadow_visibility(p, n, px);
+                // The scene's sun model is ambient + (1 - ambient) * n.l; a shadow
+                // removes most of the direct share.
+                // re890: with point lights, their share of the lit sum (in the
+                // same units: over the full sun-and-ambient luma) is kept, so
+                // a shadow darkens only the sun or moon's light, never a lamp's.
+                let shadowed = (ambient + local) / (ambient + (1.0 - ambient) * ndl + local);
+                // re887: shadows fade in as the light clears the horizon.
+                let height = smoothstep(0.03, 0.35, l.y);
+                let amount = saturate(0.9 * post.extra.x * height * (1.0 - visibility));
+                c = scale_light(c, vec3<f32>(mix(1.0, shadowed, amount)));
+            }
+            if natural {
+                // The light's share of what remains lit (after the shadow)
+                // takes its colour, the rest the sky's; faces toward the
+                // light are brighter, faces away and undersides darker.
+                let rise = smoothstep(-0.02, 0.25, l.y);
+                let lit = (1.0 - ambient) * ndl * visibility;
+                let direct = lit / (ambient + lit + local);
+                let k = rise * max(post.extra.x, 0.35);
+                // Even a grazing sun reads as sunlight on what it reaches.
+                let tint = mix(post.tint_sky.rgb, post.tint_light.rgb, smoothstep(0.0, 0.45, direct));
+                // About 1 on average: lit faces up, shaded faces down.
+                let facing = 0.93 + 0.3 * (ndl * visibility - 0.25);
+                let hemi = 0.95 + 0.05 * n.y;
+                c = scale_light(c, mix(vec3<f32>(1.0), tint * (facing * hemi), 0.6 * k));
+            }
+        }
+    }
+    if post.tint_sky.w > 0.5 {
+        // Atmospherics: height haze in the zone's fog colour (thicker low
+        // down and far off), brightened toward the sun or moon, and light
+        // shafts through the shadow map.
+        let eye = post.camera_pos.xyz;
+        let sky = d >= 1.0;
+        let far = world_at(px, select(d, 0.9999, sky));
+        let along = far - eye;
+        let span = max(length(along), 1e-3);
+        let dir = along / span;
+        let dist = select(span, SKY_DISTANCE, sky);
+        let mu = dot(dir, l);
+        let power = post.look.y * smoothstep(-0.05, 0.2, l.y);
+        let glow = post.tint_light.rgb * power * (0.1 * phase_hg(mu, 0.5) + 0.05);
+        if !sky {
+            let haze = min(1.0 - exp(-haze_depth(eye.y, dir.y, dist)), HAZE_MAX);
+            let colour = post.haze.rgb * (vec3<f32>(1.0) + glow);
+            c = mix(c, colour, haze);
+        }
+        if post.flags.y > 0.5 && power > 0.0 {
+            let reach = min(dist, post.look.x * 1.5);
+            let steps = 16u;
+            let jitter = noise4(px);
+            var lit = 0.0;
+            for (var i = 0u; i < steps; i++) {
+                let t = (f32(i) + jitter) / f32(steps) * reach;
+                lit += shadow_lit(eye + dir * t);
+            }
+            let shaft = (lit / f32(steps)) * reach * SHAFT_DENSITY;
+            c += post.tint_light.rgb * power * phase_hg(mu, 0.3) * shaft;
         }
     }
     // re740: the strength is the intensity setting (0 = no bloom, no tone map).

@@ -150,6 +150,24 @@ pub struct Minimap {
     pub player: Option<(f32, f32)>,
     /// re896: the range shown ("96 m", "Area 840 m"), drawn on the ring.
     pub range: String,
+    /// The bearing drawn at the top, radians clockwise from north (0:
+    /// north up). The marks, `player` and `heading` are already in this
+    /// turned frame ([`turned`]); the raster and the north marker are
+    /// turned where they are drawn.
+    pub rotation: f32,
+}
+
+/// A map point (-1..1, north up) in a map turned so that the bearing
+/// `rotation` (radians clockwise from north) is at the top.
+pub fn turned(rotation: f32, (x, y): (f32, f32)) -> (f32, f32) {
+    let (sin, cos) = rotation.sin_cos();
+    (x * cos + y * sin, y * cos - x * sin)
+}
+
+/// The inverse of [`turned`]: where a point drawn on the turned map lies on
+/// the north-up raster.
+pub fn unturned(rotation: f32, (x, y): (f32, f32)) -> (f32, f32) {
+    turned(-rotation, (x, y))
 }
 
 /// The presentation-only extras the Modern interface shows.
@@ -1269,6 +1287,22 @@ mod tests {
             }
         }
     }
+    /// A map turned to a bearing puts that bearing at the top: east up
+    /// moves an east mark to the top and north to the left; unturning
+    /// gives the point back.
+    #[test]
+    fn a_turned_map_puts_its_bearing_at_the_top() {
+        let close =
+            |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 1e-5 && (a.1 - b.1).abs() < 1e-5;
+        let east = std::f32::consts::FRAC_PI_2;
+        assert!(close(turned(east, (1., 0.)), (0., -1.)));
+        assert!(close(turned(east, (0., -1.)), (-1., 0.)));
+        assert!(close(turned(0., (0.3, 0.4)), (0.3, 0.4)));
+        for bearing in [0.4f32, 2.0, -1.3] {
+            let p = (0.25, -0.6);
+            assert!(close(unturned(bearing, turned(bearing, p)), p));
+        }
+    }
     /// re896: the round map shows its range on the ring, an exit square
     /// and (whole-area view) the player's arrow away from the centre.
     #[test]
@@ -1293,6 +1327,7 @@ mod tests {
                     }],
                     player,
                     range: "Area 880 m".into(),
+                    rotation: 0.,
                 }),
                 ..state()
             }));

@@ -9126,6 +9126,7 @@ impl ApplicationHandler for App {
                                             // re896: the saved map range
                                             // and the area's exits.
                                             map_range: self.settings.gameplay.minimap_range,
+                                            map_rotation: self.settings.gameplay.minimap_rotation,
                                             exits: self
                                                 .map_exits
                                                 .get(&save.zone)
@@ -10052,6 +10053,7 @@ impl ApplicationHandler for App {
                                         .get(ui::placement::Element::ClassicMap)
                                         .copied(),
                                     range: self.settings.gameplay.minimap_range,
+                                    rotation: self.settings.gameplay.minimap_rotation,
                                 },
                             ) {
                                 log::error!("Local map: {error}");
@@ -10140,6 +10142,11 @@ impl ApplicationHandler for App {
                                     };
                                 world.set_graphics_options(frame_graphics);
                                 world.set_shadow_strength(shadow_strength);
+                                // Natural light and the atmospherics' glow:
+                                // the sun and moon outdoors (none indoors,
+                                // in the Mog House or without the sun and
+                                // moon direction).
+                                world.set_celestial(if room_drawn { None } else { celestial_sky });
                                 world.set_dynamic_lights(if room_drawn {
                                     Vec::new()
                                 } else {
@@ -10174,6 +10181,11 @@ impl ApplicationHandler for App {
                                     };
                                 world.set_graphics_options(frame_graphics);
                                 world.set_shadow_strength(shadow_strength);
+                                // Natural light and the atmospherics' glow:
+                                // the sun and moon outdoors (none indoors,
+                                // in the Mog House or without the sun and
+                                // moon direction).
+                                world.set_celestial(if room_drawn { None } else { celestial_sky });
                                 world.set_dynamic_lights(if room_drawn {
                                     Vec::new()
                                 } else {

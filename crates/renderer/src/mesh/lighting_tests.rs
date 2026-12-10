@@ -549,3 +549,79 @@ fn the_shadow_camera_covers_the_area_around_the_eye() {
         }
     }
 }
+
+/// Surface materials: off, a textured frame is byte-identical whatever was
+/// on before; on, a striped texture's light and dark bands catch a low
+/// side light as relief and the pale bands take a highlight, while the
+/// untextured character stand-in and the unlit spark are unchanged.
+#[test]
+fn surface_materials_add_relief_and_highlights_only_when_on() {
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    // Pale and dark bands across the ground, lit low from +x by day.
+    let mut mesh = ground([1.; 3]);
+    for v in &mut mesh.vertices {
+        v.color = [1.; 3];
+    }
+    let stripes = RgbaImage {
+        width: 8,
+        height: 1,
+        pixels: [[220, 218, 214, 255], [60, 52, 40, 255]]
+            .iter()
+            .cycle()
+            .take(8)
+            .flatten()
+            .copied()
+            .collect(),
+    };
+    scene
+        .root
+        .upload_dynamic(&scene.gpu.device, &scene.gpu.queue, &mesh);
+    scene
+        .root
+        .attach_surface(
+            &scene.gpu.device,
+            &scene.gpu.queue,
+            &mesh,
+            &surface(
+                &mesh,
+                stripes,
+                |p| [(p[0] + 12.) / 24. * 4., (p[2] + 12.) / 24.],
+                0.,
+            ),
+        )
+        .unwrap();
+    scene
+        .root
+        .set_light_rig(Some(LightRig {
+            lights: [
+                ([0.8, 0.45, -0.4], [0.75, 0.7, 0.6]),
+                ([0., 1., 0.], [0.; 3]),
+                ([0., 1., 0.], [0.; 3]),
+                ([0., 1., 0.], [0.; 3]),
+            ],
+            ambient: [0.3, 0.32, 0.36],
+            display_referred: true,
+        }))
+        .unwrap();
+    let off = scene.render(GraphicsOptions::default());
+    let materials = GraphicsOptions {
+        materials: true,
+        ..GraphicsOptions::default()
+    };
+    let on = scene.render(materials);
+    let differing = (0..SIZE.1)
+        .flat_map(|y| (0..SIZE.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let (p, q) = (off.pixel(x, y), on.pixel(x, y));
+            (0..3).any(|i| p[i].abs_diff(q[i]) > 2)
+        })
+        .count();
+    assert!(differing > 2000, "{differing}");
+    // The character stand-in (untextured) is not touched.
+    let body = scene.pixel(Vec3::new(3., 1.5, 1.));
+    assert_eq!(at(&off, body), at(&on, body));
+    // Off again: the original frame, byte for byte.
+    assert_eq!(scene.render(GraphicsOptions::default()).pixels, off.pixels);
+}
