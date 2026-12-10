@@ -1041,6 +1041,32 @@ impl Creature {
         let mixed = base.mix_original(&clip, weight)?;
         crate::character::original_global_pose(skeleton, &mixed, &[])
     }
+    /// The pose `weight` of the way from `from` (a motion at a frame) to
+    /// `to` (0 = `from` alone, 1 = `to` alone): the cross-fade between two
+    /// of the creature's own clips when it changes motion.
+    pub fn blended_mesh(
+        &self,
+        from: (Motion, f32),
+        to: (Motion, f32),
+        weight: f32,
+    ) -> Result<MeshData, CharacterError> {
+        let skeleton = &self.character.skeleton;
+        let sample = |(motion, frame): (Motion, f32)| {
+            crate::character::sample_creature_locals(
+                skeleton,
+                &[self.clip(motion)?],
+                frame,
+                motion.looping(),
+            )
+        };
+        let mixed = sample(from)?.mix_original(&sample(to)?, weight)?;
+        let pose = crate::character::original_global_pose(skeleton, &mixed, &[])?;
+        let mut mesh = crate::character::pose_mesh(&self.character.parts, &pose)?;
+        for vertex in &mut mesh.vertices {
+            vertex.color = [1.; 3];
+        }
+        Ok(mesh)
+    }
     pub fn action_mesh(
         &self,
         motion: Motion,

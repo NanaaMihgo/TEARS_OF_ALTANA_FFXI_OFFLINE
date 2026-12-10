@@ -216,7 +216,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   A monster's melee swing plays its attack clip at the clip's own rate
   (about 1.2 s for a rarab); the hit still lands a quarter of a second
   into the swing, so on a long clip the damage shows before the blow
-  visibly connects.
+  visibly connects. A monster changing motion (a swing ending in its
+  idle, a stop, a start) cross-fades between the two clips over a quarter
+  of a second (ENGINE) rather than cutting; its death clip is not faded.
+  A Trust alter ego's own body still cuts between its clips.
   NPC bodies on screen within 40 yalms are posed every frame; farther
   ones at most 30 times a second and ones off screen about four times a
   second, their clips keeping their timing (`viewer::pose_rate`), which

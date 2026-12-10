@@ -290,10 +290,19 @@ fn legend_lines(
     span: f32,
     area: bool,
     selection: &ExitSelection,
+    levels: Option<(u8, u8)>,
 ) -> Vec<String> {
     let mut lines = vec!["F2 Map | N up".into(), span_label(span, area)];
     lines.extend(exit_lines(position, exits, selection));
-    lines.extend(["Blue You; Gold Task".into(), "Green NPC; Red Foe".into()]);
+    lines.push("Blue You; Gold Task".into());
+    lines.push(match levels {
+        // The levels of what roams here, beside the foes' colour.
+        Some(levels) => format!(
+            "Green NPC; Red Foe {}",
+            crate::modern_hud::levels_label(levels)
+        ),
+        None => "Green NPC; Red Foe".into(),
+    });
     lines
 }
 pub struct LocalMap {
@@ -391,6 +400,7 @@ impl LocalMap {
             self.view.span(),
             area,
             &self.selection,
+            self.cache.levels(state),
         );
         let available = screen
             .1
@@ -537,7 +547,14 @@ mod tests {
         hud.set_game_theme(true);
         hud.set_ui_art(crate::load_ui_art().unwrap());
         for index in [0, 1] {
-            let lines = legend_lines(Vec3::ZERO, &exits, 64., false, &ExitSelection(Some(index)));
+            let lines = legend_lines(
+                Vec3::ZERO,
+                &exits,
+                64.,
+                false,
+                &ExitSelection(Some(index)),
+                Some((1, 10)),
+            );
             let height = hud.required_height(&lines, 192, 1.);
             hud.update_lines(lines, (192, height), 1.);
             assert_eq!(hud.page_info().1, 1);
@@ -545,7 +562,10 @@ mod tests {
                 .visible_lines()
                 .join(" ")
                 .contains(&exits[index].destination));
+            // The key names the levels of what roams here.
+            assert!(hud.visible_lines().join(" ").contains("Red Foe Lv 1-10"));
         }
+        assert_eq!(crate::modern_hud::levels_label((5, 5)), "Lv 5");
     }
     #[test]
     fn complete_exit_legend_fits_owned_font_without_unreachable_pages() {
@@ -563,6 +583,7 @@ mod tests {
                     64.,
                     false,
                     &ExitSelection::default(),
+                    None,
                 );
                 let width = (192. * dpi).ceil() as u32;
                 let height = hud.required_height(&lines, width, dpi);
