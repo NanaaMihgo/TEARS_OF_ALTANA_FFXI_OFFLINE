@@ -192,6 +192,10 @@ pub struct App {
     /// The build the player chose on the Builds page whose switch runs the
     /// saves check and move first (made from another install).
     chosen: Option<String>,
+    /// The build whose Delete was pressed and waits for the confirmation.
+    delete_ask: Option<String>,
+    /// A build being deleted, and the result when the removal ends.
+    deleting: Option<(String, std::sync::mpsc::Receiver<Result<(), String>>)>,
     /// Scene certification of the current build, in the background.
     certify: Certify,
     /// The rest of the world over a starter build, in the background.
@@ -264,6 +268,8 @@ impl App {
             characters: None,
             update: Update::Idle,
             chosen: None,
+            delete_ask: None,
+            deleting: None,
             certify: Certify::Idle,
             rest: Rest::Idle,
             rest_wanted,
@@ -1211,6 +1217,82 @@ impl App {
             task.cancel();
         }
         self.certify = Certify::Idle;
+    }
+
+    /// Whether `name` may be deleted now: not the current build, nothing
+    /// running in the foreground, no game, no client update, and no
+    /// background work on that build.
+    fn may_delete(&self, name: &str) -> bool {
+        self.current().map(|b| b.name.as_str()) != Some(name)
+            && self.running.is_none()
+            && !self.game_running()
+            && !self.update_busy()
+            && self.deleting.is_none()
+            && self.chosen.as_deref() != Some(name)
+            && self.certify.build() != Some(name)
+            && self.rest.build() != Some(name)
+    }
+
+    /// Deletes the build `name` (confirmed on the Builds page), in the
+    /// background: a whole game is tens of gigabytes.
+    fn delete_build(&mut self, ctx: &egui::Context, name: &str) {
+        if !self.may_delete(name) {
+            return;
+        }
+        let (Some(build), Some(dir)) = (
+            self.builds.iter().find(|b| b.name == name),
+            self.config.builds_dir.as_ref(),
+        ) else {
+            return;
+        };
+        let mut kept = vec![
+            ("your saves folder", self.saves().dir),
+            ("the logs folder", self.log_dir()),
+            ("the settings file", self.config_path.clone()),
+        ];
+        for (what, path) in [
+            ("the source tree", &self.config.source_dir),
+            ("your FINAL FANTASY XI folder", &self.config.data_dir),
+            ("the temporary folder", &self.config.temp_dir),
+        ] {
+            kept.extend(path.clone().map(|p| (what, p)));
+        }
+        match builds::removal(build, dir, &kept) {
+            Ok(removal) => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let wake = ctx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(builds::remove(&removal));
+                    wake.request_repaint();
+                });
+                self.deleting = Some((name.to_string(), rx));
+            }
+            Err(e) => self.notice = Some((Tone::Bad, format!("{name} was not deleted: {e}."))),
+        }
+    }
+
+    fn poll_delete(&mut self) {
+        let Some((name, rx)) = &self.deleting else {
+            return;
+        };
+        let result = match rx.try_recv() {
+            Ok(result) => result,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err("the removal stopped".into()),
+        };
+        let name = name.clone();
+        self.deleting = None;
+        self.refresh();
+        self.notice = Some(match result {
+            Ok(()) => (
+                Tone::Good,
+                format!("{name} was deleted. Your saves were not touched."),
+            ),
+            Err(e) => (
+                Tone::Bad,
+                format!("{name} could not be deleted whole ({e}); what is left of it is still in the builds folder."),
+            ),
+        });
     }
 
     /// Takes in what background certification reported, and starts it when
@@ -2522,6 +2604,10 @@ impl App {
         let current = self.current().map(|b| b.name.clone());
         let idle = self.running.is_none() && !self.game_running() && !self.update_busy();
         let mut choose = None;
+        // Delete: asked on the card, confirmed there, then done.
+        let mut ask = None;
+        let mut delete = None;
+        let mut cancel_delete = false;
         theme::panel().show(ui, |ui| {
             ui.set_width(ui.available_width());
             match &self.config.builds_dir {
@@ -2627,8 +2713,63 @@ impl App {
                                     if theme::button(ui, "Open folder").clicked() {
                                         let _ = tasks::open_folder(&build.real);
                                     }
+                                    let can = self.may_delete(&build.name);
+                                    let why = if is_current {
+                                        "The current build is not deleted: make another build current first"
+                                    } else if can {
+                                        "Remove this build's folder for good; saves are not touched"
+                                    } else {
+                                        "Not while a build, a check, the game or a deletion runs"
+                                    };
+                                    if ui
+                                        .add_enabled(can, egui::Button::new("Delete"))
+                                        .on_hover_text(why)
+                                        .on_disabled_hover_text(why)
+                                        .clicked()
+                                    {
+                                        ask = Some(build.name.clone());
+                                    }
                                 });
                             });
+                            if self.deleting.as_ref().is_some_and(|(n, _)| *n == build.name) {
+                                ui.horizontal(|ui| {
+                                    ui.add(egui::Spinner::new().color(theme::CRYSTAL));
+                                    ui.label(format!("Deleting {}…", build.name));
+                                });
+                            } else if self.delete_ask.as_deref() == Some(build.name.as_str()) {
+                                ui.add_space(4.0);
+                                let what = if build.path != build.real {
+                                    format!(
+                                        "Delete {}? Only the link {} is removed; the folder it names stays.",
+                                        build.name,
+                                        build.path.display()
+                                    )
+                                } else {
+                                    format!(
+                                        "Delete {}? The whole folder {} is removed for good and cannot be brought back. Your saves are not in it and are not touched.",
+                                        build.name,
+                                        build.real.display()
+                                    )
+                                };
+                                ui.add(egui::Label::new(RichText::new(what).color(theme::WARN)).wrap());
+                                ui.horizontal(|ui| {
+                                    if theme::big_button(
+                                        ui,
+                                        "Delete for good",
+                                        None,
+                                        vec2(150.0, 32.0),
+                                        ButtonStyle::Danger,
+                                        self.may_delete(&build.name),
+                                    )
+                                    .clicked()
+                                    {
+                                        delete = Some(build.name.clone());
+                                    }
+                                    if theme::button(ui, "Keep it").clicked() {
+                                        cancel_delete = true;
+                                    }
+                                });
+                            }
                         });
                         ui.add_space(6.0);
                     }
@@ -2637,6 +2778,16 @@ impl App {
         });
         if let Some(name) = choose {
             self.choose_build(ui.ctx(), &name);
+        }
+        if ask.is_some() {
+            self.delete_ask = ask;
+        }
+        if cancel_delete {
+            self.delete_ask = None;
+        }
+        if let Some(name) = delete {
+            self.delete_ask = None;
+            self.delete_build(ui.ctx(), &name);
         }
     }
 
@@ -3076,6 +3227,7 @@ impl eframe::App for App {
         }
         self.poll_update(&ctx);
         self.poll_certify(&ctx);
+        self.poll_delete();
         self.poll_rest(&ctx);
         if self.rest.active() || matches!(self.rest, Rest::Held { .. }) {
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
