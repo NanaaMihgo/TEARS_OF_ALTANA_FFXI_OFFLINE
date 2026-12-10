@@ -54,6 +54,9 @@ pub(super) struct Preferences {
     /// re843: the Settings window was opened as the Interface quick page
     /// (Ctrl+I): Esc closes it rather than returning to Config.
     quick: bool,
+    /// The Settings window was opened from the game menu's Settings row:
+    /// Esc closes it for that menu rather than for Config.
+    from_pause: bool,
     /// re843: layout requests for the window owner.
     layout: Vec<LayoutRequest>,
     /// re843: Return to title was asked from the game menu (cancelling it
@@ -170,7 +173,7 @@ impl PlayState {
                 self.preferences.change = Some(menu.settings().clone());
                 true
             }
-            Outcome::Closed if self.preferences.quick => {
+            Outcome::Closed if self.preferences.quick || self.preferences.from_pause => {
                 self.close_preferences();
                 true
             }
@@ -179,6 +182,11 @@ impl PlayState {
                 true
             }
             Outcome::Request(settings_menu::Request::EditLayout) => {
+                // The editor takes the field: the game menu under the
+                // window closes with it.
+                if self.preferences.from_pause {
+                    self.close_pause_menu();
+                }
                 self.close_preferences();
                 self.preferences.layout.push(LayoutRequest::Edit);
                 true
@@ -253,6 +261,17 @@ impl PlayState {
     }
     pub(super) fn open_preferences(&mut self) {
         self.preferences.selected = Some(0);
+    }
+    /// The game menu's Settings row (the pause menu is open): the whole
+    /// Settings window over it.
+    pub(super) fn open_settings_from_pause(&mut self) {
+        self.preferences.selected = Some(SETTINGS_ROW);
+        self.preferences.from_pause = true;
+        self.preferences.menu = Some(settings_menu::Menu::new(
+            self.preferences.settings.clone(),
+            settings_menu::Where::Game,
+            self.preferences.notice.take(),
+        ));
     }
     pub(super) fn open_return_title(&mut self) {
         self.open_pause_menu();
@@ -379,6 +398,7 @@ impl PlayState {
         self.preferences.menu = None;
         self.preferences.selected = None;
         self.preferences.quick = false;
+        self.preferences.from_pause = false;
         self.preferences.title_save_failed = false;
         if self.preferences.title {
             self.preferences.title = false;
@@ -664,6 +684,36 @@ mod tests {
         play.open_pause_menu();
         assert!(!play.open_interface_quick());
         assert_eq!(play.snapshot(42), before, "interface choices spend nothing");
+    }
+    /// The game menu's Settings row opens the whole Settings window over
+    /// the menu; Esc returns to the menu (still paused), by key or pointer.
+    #[test]
+    fn game_menu_settings_row_opens_settings_and_esc_returns_to_the_menu() {
+        let root = std::env::temp_dir().join(format!("ffxi-menu-settings-{}", std::process::id()));
+        let store = crate::save::SaveStore::new(&root, 42);
+        let mut play = super::super::tests::menu_play(Job::WhiteMage);
+        let before = play.snapshot(42);
+        play.open_pause_menu();
+        let row = ui::game::pause_settings_row(false);
+        assert_eq!(ui::game::pause_labels(false)[row], "Settings");
+        assert_eq!(row + 1, super::super::pause_title_row(false));
+        for _ in 0..row {
+            play.save_key(KeyCode::ArrowDown, false, &store);
+        }
+        play.save_key(KeyCode::Enter, false, &store);
+        assert!(play.config_open());
+        assert!(matches!(play.game_modal(), Some(Modal::Settings { .. })));
+        play.save_key(KeyCode::Escape, false, &store);
+        assert!(!play.config_open(), "Esc does not stop at Config");
+        assert!(matches!(play.game_modal(), Some(Modal::Pause { .. })));
+        let shown = play.game_modal().unwrap();
+        assert!(play.modal_input_with_storage(&shown, Hit::PauseChoice(row as u8), Some(&store)));
+        assert!(matches!(play.game_modal(), Some(Modal::Settings { .. })));
+        play.save_key(KeyCode::Escape, false, &store);
+        play.save_key(KeyCode::Escape, false, &store);
+        assert!(play.game_modal().is_none());
+        assert_eq!(play.snapshot(42), before, "settings spend nothing");
+        let _ = std::fs::remove_dir_all(root);
     }
     /// re843: the game menu's last row, Return to Title, asks for the
     /// confirmation; cancelling returns to the game menu, confirming saves.

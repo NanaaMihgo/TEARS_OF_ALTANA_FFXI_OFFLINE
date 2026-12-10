@@ -40,6 +40,38 @@ mod warp;
 mod fishing;
 pub use warp::WARP_ROWS;
 
+/// The game menu's rows, top to bottom: four fixed rows, Withdraw from
+/// Holla when it is offered, Settings, and Return to Title last.
+pub fn pause_labels(retreat: bool) -> Vec<&'static str> {
+    let mut rows = vec!["Resume", "Save", "Save & Exit", "Exit without saving"];
+    if retreat {
+        rows.push("Withdraw from Holla");
+    }
+    rows.extend(["Settings", "Return to Title"]);
+    rows
+}
+/// The game menu's Settings row (see [`pause_labels`]).
+pub fn pause_settings_row(retreat: bool) -> usize {
+    4 + usize::from(retreat)
+}
+/// The game menu's Return to Title row (see [`pause_labels`]).
+pub fn pause_title_row(retreat: bool) -> usize {
+    5 + usize::from(retreat)
+}
+/// Whether the game menu's row `i` answers: none while a save runs; only
+/// Resume, Exit without saving and Settings once the connection stopped;
+/// Withdraw from Holla only when nothing blocks it.
+pub fn pause_row_ready(
+    i: usize,
+    busy: bool,
+    online: bool,
+    retreat: &Option<HollaRetreatChoice>,
+) -> bool {
+    !busy
+        && (online || i == 0 || i == 3 || i == pause_settings_row(retreat.is_some()))
+        && (i != 4 || retreat.as_ref().is_none_or(|o| o.blocker.is_none()))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeaponChoice {
     pub id: Option<u32>,

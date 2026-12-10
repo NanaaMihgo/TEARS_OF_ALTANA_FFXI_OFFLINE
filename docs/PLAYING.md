@@ -50,7 +50,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
-| Esc | Close the open window, else the game menu (save, Return to Title, exit) |
+| Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
 | H | Rest |
@@ -100,6 +100,10 @@ Settings > Controls has the stick deadzone and invert Y.
   weather. Both show a round field map (F2): the ground around you,
   foes, residents, your objective and the area's exits. Fill a hotbar slot by highlighting a spell,
   ability or item in its list and pressing the slot's number.
+- **Settings** on the game menu (Esc) opens every setting while you play:
+  graphics, audio, controls, gameplay and interface. Esc returns to the
+  game menu; the world stays paused meanwhile. Config in the main menu
+  reaches the same window.
 - **Ctrl+I** opens one page of the settings changed most in play (style,
   HUD scale, name plates, damage numbers, log lines, camera, Return to
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
