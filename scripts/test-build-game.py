@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import types
 import unittest
 
@@ -799,6 +800,31 @@ for m, dat in ((257, 'ROM/1/2.DAT'), (258, 'ROM2/3/4.DAT')):
         self.assertEqual(cmd[cmd.index('--viewer') + 1], str(ctx.out / bg.ENGINE))
         battle = next(w for w in env['PROBE_EXTRA'].split() if w.startswith('FFXI_BATTLE_EFFECTS='))
         self.assertEqual(len(battle.split('=', 1)[1].split(os.pathsep)), 5)
+
+
+    def test_certification_says_how_many_scenes_are_checked(self):
+        keep = self.root / 'kept'
+        keep.mkdir()
+        stop = threading.Event()
+        steps = iter([lambda: None, lambda: (keep / '230-1.tsv').write_text(''),
+                      lambda: None, lambda: (keep / '230-2.tsv').write_text(''), stop.set])
+
+        class Clock:
+            def wait(self, seconds):
+                next(steps)()
+                return stop.is_set()
+        bg.PROGRESS = True
+        self.addCleanup(lambda: setattr(bg, 'PROGRESS', False))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            bg.STEPS['certify:events/strict-scenes.txt'].run.__globals__['report'](keep, 5, Clock())
+        # One line and one event per change, none while nothing changed.
+        self.assertEqual(out.getvalue().splitlines(), [
+            '  scenes 0 of 5 checked',
+            '@progress {"done": 0, "event": "scenes", "step": "certify:events/strict-scenes.txt", "total": 5}',
+            '  scenes 1 of 5 checked',
+            '@progress {"done": 1, "event": "scenes", "step": "certify:events/strict-scenes.txt", "total": 5}',
+            '  scenes 2 of 5 checked',
+            '@progress {"done": 2, "event": "scenes", "step": "certify:events/strict-scenes.txt", "total": 5}'])
 
 
 class Phases(unittest.TestCase):
