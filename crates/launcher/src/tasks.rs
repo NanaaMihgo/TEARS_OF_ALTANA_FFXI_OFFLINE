@@ -228,6 +228,9 @@ pub enum Phase {
     /// (`--certify`), in the background; it resumes where a stopped run left
     /// off.
     Certify,
+    /// Only the engine, compiled from the source tree into a finished build
+    /// (`--only engine`); the game data is kept as it is.
+    Engine,
 }
 
 /// Engine runs at a time for background certification (`CERTIFY_P`; the
@@ -249,13 +252,13 @@ pub fn builder_command(req: &BuildRequest) -> Command {
         .arg(req.jobs.to_string())
         .arg("--set")
         .arg(req.set.arg())
-        .arg("--progress-json")
-        .arg(match req.phase {
-            Phase::Playable => "--defer-certify",
-            Phase::Certify => "--certify",
-        })
-        .current_dir(req.source)
-        .env("PYTHONUNBUFFERED", "1");
+        .arg("--progress-json");
+    match req.phase {
+        Phase::Playable => cmd.arg("--defer-certify"),
+        Phase::Certify => cmd.arg("--certify"),
+        Phase::Engine => cmd.args(["--only", "engine"]),
+    };
+    cmd.current_dir(req.source).env("PYTHONUNBUFFERED", "1");
     if req.hold_catalog {
         cmd.arg("--hold-catalog");
     }
@@ -533,6 +536,13 @@ mod tests {
         assert!(a.windows(2).any(|w| w == ["--out", "/builds/game"]));
         assert_eq!(env(&certify, "CERTIFY_P").as_deref(), Some("4"));
         assert!(a.windows(2).any(|w| w == ["--set", "full"]));
+        // An engine-only rebuild runs the engine step alone, and neither
+        // defers nor runs certification.
+        let engine = builder_command(&req(Phase::Engine));
+        let a = args(&engine);
+        assert_eq!(a[a.len() - 3..], ["--progress-json", "--only", "engine"]);
+        assert!(!a.iter().any(|a| a.contains("certify")));
+        assert_eq!(env(&engine, "CERTIFY_P"), None);
         // A starter build certifies as a starter build; a held run says so.
         let starter = builder_command(&BuildRequest {
             set: Set::Starter,

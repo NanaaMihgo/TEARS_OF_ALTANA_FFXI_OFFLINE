@@ -76,6 +76,12 @@ table, `formats::client_profile`), and shows one line under it:
   build's last phase cannot use one yet) and a new build with less free
   space than it needs (about 45 GB for the whole world, 15 GB for the
   start towns), and says why.
+  "Rebuild engine only", beside it, works on a finished build named there:
+  it runs the builder with `--only engine`, which compiles the engine from
+  the source tree and puts it in the build, keeping the game data (a minute
+  or two, for trying engine changes). The game must be closed. The build's
+  record keeps the commit of its last full run, so the page still says the
+  source has moved on until Build / update runs.
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
   the build that Play and Check use. "Delete" removes a build's folder
   for good after a second, explicit confirmation on its card ("Delete for
