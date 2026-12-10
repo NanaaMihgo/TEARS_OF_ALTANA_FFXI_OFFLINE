@@ -77,7 +77,15 @@ table, `formats::client_profile`), and shows one line under it:
   space than it needs (about 45 GB for the whole world, 15 GB for the
   start towns), and says why.
 - **Builds.** Lists the builds in the builds folder. "Make current" picks
-  the build that Play and Check use. A build that holds only the start towns
+  the build that Play and Check use. "Delete" removes a build's folder
+  for good after a second, explicit confirmation on its card ("Delete for
+  good"); it cannot be undone. The current build is never deleted (make
+  another current first), and nothing is deleted while a build, a check, the
+  game, a client update or background work on that build runs. Only an
+  entry of the builds folder is removed: of a build that is a link, the
+  link alone; and a folder that holds the saves, the source tree, the
+  install, the logs, the temporary folder or the settings file is refused.
+  The saves are not touched. A build that holds only the start towns
   is not made current over a finished build of the whole world. When the
   chosen build was made from another FINAL FANTASY XI install than the build
   in use (their recorded install digests differ), the switch goes the way a

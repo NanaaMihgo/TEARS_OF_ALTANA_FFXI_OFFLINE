@@ -463,11 +463,122 @@ pub fn set_link(link: &Path, _target: &Path) -> Result<(), String> {
     ))
 }
 
+/// What deleting a build removes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Removal {
+    /// The build is a link in the builds folder: only the link goes, and
+    /// the folder it names stays.
+    Link(PathBuf),
+    /// The build's folder and everything in it.
+    Folder(PathBuf),
+}
+
+/// What deleting `build` removes, or why it is refused. Only an entry of
+/// `builds_dir` itself is ever removed, and never a folder that holds one
+/// of the `kept` folders (the saves, the source tree, the install, the
+/// logs, the temporary folder): a build folder must not take them with it.
+pub fn removal(
+    build: &Build,
+    builds_dir: &Path,
+    kept: &[(&str, PathBuf)],
+) -> Result<Removal, String> {
+    let real = |p: &Path| std::fs::canonicalize(p).map_err(|e| format!("{}: {e}", p.display()));
+    let parent = build
+        .path
+        .parent()
+        .ok_or_else(|| format!("{} has no parent folder", build.path.display()))?;
+    if real(parent)? != real(builds_dir)? {
+        return Err(format!(
+            "{} is not in the builds folder",
+            build.path.display()
+        ));
+    }
+    let meta = std::fs::symlink_metadata(&build.path)
+        .map_err(|e| format!("{}: {e}", build.path.display()))?;
+    if meta.file_type().is_symlink() {
+        return Ok(Removal::Link(build.path.clone()));
+    }
+    if !meta.is_dir() {
+        return Err(format!("{} is not a folder", build.path.display()));
+    }
+    let folder = real(&build.path)?;
+    for (what, path) in kept {
+        // A folder that does not exist yet cannot be inside the build.
+        if let Ok(path) = std::fs::canonicalize(path) {
+            if path.starts_with(&folder) {
+                return Err(format!(
+                    "{} holds {what} ({}); move it out first",
+                    build.name,
+                    path.display()
+                ));
+            }
+        }
+    }
+    Ok(Removal::Folder(folder))
+}
+
+/// Removes what [`removal`] named. A link inside the folder is removed as
+/// a link: what it names stays.
+pub fn remove(removal: &Removal) -> Result<(), String> {
+    match removal {
+        Removal::Link(link) => std::fs::remove_file(link)
+            .or_else(|_| std::fs::remove_dir(link))
+            .map_err(|e| format!("{}: {e}", link.display())),
+        Removal::Folder(folder) => {
+            std::fs::remove_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testdir::TestDir;
     use std::fs;
+
+    /// Deleting a build removes its folder only: not a folder outside the
+    /// builds folder, not one that holds the saves, and of a linked build
+    /// only the link.
+    #[test]
+    fn deleting_a_build_removes_its_folder_and_nothing_else() {
+        let dir = TestDir::new("builds-delete");
+        let root = dir.path().join("builds");
+        launch_build(&root.join("game-v1"));
+        launch_build(&root.join("game-v2"));
+        let elsewhere = dir.path().join("elsewhere");
+        launch_build(&elsewhere);
+        let saves = root.join("game-v2/saves");
+        fs::create_dir_all(&saves).unwrap();
+        let build = |p: &Path| Build::inspect(p).unwrap().unwrap();
+        let kept = [
+            ("your saves", saves.clone()),
+            ("x", dir.path().join("absent")),
+        ];
+
+        let outside = removal(&build(&elsewhere), &root, &kept).unwrap_err();
+        assert!(outside.contains("not in the builds folder"), "{outside}");
+        let holds = removal(&build(&root.join("game-v2")), &root, &kept).unwrap_err();
+        assert!(holds.contains("holds your saves"), "{holds}");
+
+        let plan = removal(&build(&root.join("game-v1")), &root, &kept).unwrap();
+        assert_eq!(
+            plan,
+            Removal::Folder(fs::canonicalize(root.join("game-v1")).unwrap())
+        );
+        remove(&plan).unwrap();
+        assert!(!root.join("game-v1").exists());
+        assert!(saves.is_dir() && elsewhere.join("launch.json").is_file());
+
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&elsewhere, root.join("linked")).unwrap();
+            let plan = removal(&build(&root.join("linked")), &root, &kept).unwrap();
+            assert_eq!(plan, Removal::Link(root.join("linked")));
+            remove(&plan).unwrap();
+            assert!(fs::symlink_metadata(root.join("linked")).is_err());
+            assert!(elsewhere.join("launch.json").is_file(), "the target stays");
+        }
+    }
 
     fn launch_build(dir: &Path) {
         fs::create_dir_all(dir.join(".build/checks")).unwrap();
