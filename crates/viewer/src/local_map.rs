@@ -122,6 +122,20 @@ fn round_map(map: &ui::modern::Minimap, edge: u32, s: f32) -> Vec<u8> {
     disc(c, centre, centre, r, [24, 34, 68, 236], [8, 12, 30, 236]);
     ground(c, map, centre, r - 4. * s);
     let reach = r - 8. * s;
+    if let Some(view) = map.cone {
+        let at = map.player.map_or((centre, centre), |(x, y)| {
+            (centre + x * reach, centre + y * reach)
+        });
+        let pale = [214, 236, 255, 96];
+        ui::modern::draw::cone(
+            c,
+            at,
+            view,
+            ui::modern::VIEW_HALF,
+            0.55 * (r - 4. * s),
+            pale,
+        );
+    }
     for m in &map.marks {
         let (x, y) = (centre + m.x * reach, centre + m.y * reach);
         let colour = with_alpha(m.color, 255);
@@ -162,12 +176,14 @@ fn round_map(map: &ui::modern::Minimap, edge: u32, s: f32) -> Vec<u8> {
     triangle(c, [at(0., -9.), at(6., 6.), at(0., 2.5)], pale, 1.);
     triangle(c, [at(0., -9.), at(0., 2.5), at(-6., 6.)], YOU, 1.);
     // The steel ring: a bright outer edge, the band, a dark inner line,
-    // and a stud at east, south and west.
+    // and a stud at east, south and west (turned with the map, so they
+    // stay compass points with the north pointer).
     ring(c, centre, centre, r, 4.6 * s, [124, 142, 180, 255]);
     ring(c, centre, centre, r, 1.3 * s, [228, 236, 248, 255]);
     ring(c, centre, centre, r - 4.6 * s, 1.2 * s, dark);
     let stud = r - 2.3 * s;
-    for (x, y) in [(stud, 0.), (0., stud), (-stud, 0.)] {
+    for point in [(stud, 0.), (0., stud), (-stud, 0.)] {
+        let (x, y) = ui::modern::turned(map.rotation, point);
         disc(
             c,
             centre + x,
@@ -692,6 +708,7 @@ mod tests {
             player: None,
             range: String::new(),
             rotation: 0.,
+            cone: None,
         }
     }
     fn pixel(image: &[u8], edge: u32, x: f32, y: f32) -> [u8; 4] {
@@ -728,6 +745,40 @@ mod tests {
             assert!(north[0] > 200 && north[3] > 200, "{scale}: {north:?}");
             assert_eq!(at(c, c + r + 4. * scale)[3], 0, "{scale}: nothing south");
         }
+    }
+    /// A map turned to face east keeps its compass true: the north pointer
+    /// sits at the left, the east stud at the top, and a camera's view
+    /// cone lightens the map ahead of the arrow only.
+    #[test]
+    fn a_turned_classic_map_keeps_its_compass_and_shows_the_view() {
+        let (edge, scale) = (192, 1.);
+        let (c, r) = (96., radius(edge, scale));
+        let mut turned = map(0., Vec::new());
+        turned.rotation = std::f32::consts::FRAC_PI_2;
+        let image = round_map(&turned, edge, scale);
+        let at = |x: f32, y: f32| pixel(&image, edge, x, y);
+        let pale = |p: [u8; 4]| p[0] > 200 && p[3] > 200;
+        assert!(
+            pale(at(c - r - 2., c)),
+            "north on the left: {:?}",
+            at(c - r - 2., c)
+        );
+        assert_eq!(at(c, c - r - 4.)[3], 0, "no pointer at the top");
+        assert!(pale(at(c, c - r + 2.3)), "the east stud at the top");
+        let still = round_map(&map(0., Vec::new()), edge, scale);
+        let mut viewing = map(0., Vec::new());
+        viewing.cone = Some(0.75 * std::f32::consts::PI);
+        let cone = round_map(&viewing, edge, scale);
+        // The cone looks south-east, over the dark field (no ground): there
+        // it lightens the map; behind the arrow nothing changes.
+        let ahead = (c + 11., c + 11.);
+        let behind = (c - 11., c - 11.);
+        let light = |img: &[u8], (x, y): (f32, f32)| u32::from(pixel(img, edge, x, y)[0]);
+        assert!(light(&cone, ahead) > light(&still, ahead) + 20);
+        assert_eq!(
+            pixel(&cone, edge, behind.0, behind.1),
+            pixel(&still, edge, behind.0, behind.1)
+        );
     }
     /// The arrow points where the player faces (north up, east right) and
     /// the marks keep the key's colours: purple exits, a gold objective,

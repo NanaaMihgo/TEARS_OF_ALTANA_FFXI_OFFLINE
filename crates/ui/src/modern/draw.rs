@@ -193,6 +193,41 @@ pub fn chevron(c: &mut Canvas, x: f32, cy: f32, h: f32, color: Rgba, alpha: f32)
 }
 
 /// An anti-aliased filled triangle (4x4 supersampled).
+/// A view cone: a wedge from `at` toward `bearing` (radians clockwise from
+/// up), `half` radians either side and `length` long, `color` fading out
+/// toward its far edge. Drawn per pixel so its soft sides have no seams.
+pub fn cone(c: &mut Canvas, at: (f32, f32), bearing: f32, half: f32, length: f32, color: Rgba) {
+    if !(at.0.is_finite() && at.1.is_finite() && bearing.is_finite()) || length <= 0. {
+        return;
+    }
+    let (lo_x, hi_x) = (
+        (at.0 - length).floor() as i32,
+        (at.0 + length).ceil() as i32,
+    );
+    let (lo_y, hi_y) = (
+        (at.1 - length).floor() as i32,
+        (at.1 + length).ceil() as i32,
+    );
+    let (sin, cos) = bearing.sin_cos();
+    for y in lo_y.max(0)..hi_y.min(c.height as i32) {
+        for x in lo_x.max(0)..hi_x.min(c.width as i32) {
+            let (dx, dy) = (x as f32 + 0.5 - at.0, y as f32 + 0.5 - at.1);
+            // Along the cone's axis and across it.
+            let (along, across) = (dx * sin - dy * cos, dx * cos + dy * sin);
+            let d = (dx * dx + dy * dy).sqrt();
+            if along <= 0. || d >= length {
+                continue;
+            }
+            let off = across.abs().atan2(along);
+            let side = ((half - off) * d.max(1.) + 0.5).clamp(0., 1.);
+            let fade = 1. - d / length;
+            let a = side * fade * fade.sqrt();
+            if a > 0. {
+                put(c, x, y, color, a);
+            }
+        }
+    }
+}
 pub fn triangle(c: &mut Canvas, p: [(f32, f32); 3], color: Rgba, alpha: f32) {
     let minx = p.iter().map(|q| q.0).fold(f32::MAX, f32::min).floor() as i32;
     let maxx = p.iter().map(|q| q.0).fold(f32::MIN, f32::max).ceil() as i32;

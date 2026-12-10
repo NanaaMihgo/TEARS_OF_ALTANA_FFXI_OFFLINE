@@ -251,9 +251,14 @@ impl MinimapCache {
         exits: &[crate::local_map::Exit],
         selected: Option<usize>,
     ) -> ui::modern::Minimap {
-        let turn = bearing(state, rotation);
         let p = state.player.position;
         let view = self.view(state, range);
+        // The whole-area view is a map of the area, kept north up like a
+        // world map: only the round map around the player turns.
+        let turn = match view {
+            View::Around(_) => bearing(state, rotation),
+            View::Area(..) => 0.,
+        };
         let cell = view.cell();
         let (rgba, player) = match view {
             View::Around(_) => {
@@ -344,6 +349,7 @@ impl MinimapCache {
                 None => view.label(),
             },
             rotation: turn,
+            cone: (rotation == MinimapRotation::Camera).then(|| bearing(state, rotation) - turn),
         }
     }
 }

@@ -129,6 +129,7 @@ fn minimap() -> Minimap {
         player: None,
         range: "96 m".into(),
         rotation: 0.,
+        cone: None,
     }
 }
 

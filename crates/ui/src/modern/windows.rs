@@ -749,6 +749,14 @@ impl Painter<'_> {
         );
         if let Some(map) = &state.minimap {
             self.minimap_raster(map, px, py, r - 3. * s);
+            if let Some(view) = map.cone {
+                let at = map.player.map_or((px, py), |(x, y)| {
+                    (px + x * (r - 8. * s), py + y * (r - 8. * s))
+                });
+                let length = 0.55 * (r - 3. * s);
+                let pale = [255, 252, 240, 190];
+                cone(self.canvas(), at, view, VIEW_HALF, length, pale);
+            }
             for m in &map.marks {
                 let (mx, my) = (px + m.x * (r - 8. * s), py + m.y * (r - 8. * s));
                 if m.exit {

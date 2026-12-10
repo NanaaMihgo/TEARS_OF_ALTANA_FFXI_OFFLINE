@@ -155,7 +155,15 @@ pub struct Minimap {
     /// turned frame ([`turned`]); the raster and the north marker are
     /// turned where they are drawn.
     pub rotation: f32,
+    /// The camera's view as a pale cone from the player's arrow, in the
+    /// map's (turned) frame, radians clockwise from the top: drawn when
+    /// the map turns with the camera, so the cone points up and the arrow
+    /// shows where the character faces inside it.
+    pub cone: Option<f32>,
 }
+
+/// Half the width of the camera's view cone on the round maps, radians.
+pub const VIEW_HALF: f32 = 0.6;
 
 /// A map point (-1..1, north up) in a map turned so that the bearing
 /// `rotation` (radians clockwise from north) is at the top.
@@ -1328,6 +1336,7 @@ mod tests {
                     player,
                     range: "Area 880 m".into(),
                     rotation: 0.,
+                    cone: None,
                 }),
                 ..state()
             }));
