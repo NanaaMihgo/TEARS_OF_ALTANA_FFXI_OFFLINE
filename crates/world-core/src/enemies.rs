@@ -381,6 +381,42 @@ impl Catalog {
         Ok(())
     }
 }
+/// The lowest and highest of `levels` (`None` when there are none).
+pub fn level_range(levels: impl IntoIterator<Item = u8>) -> Option<(u8, u8)> {
+    levels.into_iter().fold(None, |range, level| {
+        Some(range.map_or((level, level), |(lo, hi): (u8, u8)| {
+            (lo.min(level), hi.max(level))
+        }))
+    })
+}
+
+/// The levels of the ordinary monsters of `area`, lowest and highest: what
+/// roams there, as a map's "Lv 1-10" names it. Those are its field spawns
+/// that are always up; notorious monsters, weather and quest spawns, and
+/// the mission and quest foes placed in the area are left out. An area with
+/// no such spawn falls back to its hostile actors' levels. `None` when it
+/// has no hostile actor with a level.
+pub fn area_levels(area: &Area) -> Option<(u8, u8)> {
+    let catalog = builtin().ok();
+    let level = |id: u32| {
+        catalog
+            .and_then(|c| c.actor(id).ok())
+            .map(|d| d.level)
+            .or_else(|| crate::field_spawns::spawn(id).map(|s| s.level))
+            .filter(|level| *level > 0)
+    };
+    let hostile = || area.actors().iter().filter(|a| a.role == Role::Hostile);
+    level_range(
+        hostile()
+            .filter(|a| {
+                crate::field_spawns::spawn(a.id)
+                    .is_some_and(|s| s.condition == crate::field_spawns::Condition::Always)
+            })
+            .filter_map(|a| level(a.id)),
+    )
+    .or_else(|| level_range(hostile().filter_map(|a| level(a.id))))
+}
+
 pub fn builtin() -> Result<&'static Catalog, String> {
     static DATA: OnceLock<Result<Catalog, String>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -413,6 +449,12 @@ pub fn builtin() -> Result<&'static Catalog, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_level_range_is_the_lowest_and_highest() {
+        assert_eq!(level_range([]), None);
+        assert_eq!(level_range([7]), Some((7, 7)));
+        assert_eq!(level_range([5, 1, 10, 3]), Some((1, 10)));
+    }
     #[test]
     fn gil_rewards_bind_only_declared_revisions_and_keep_legacy_references() {
         let source =

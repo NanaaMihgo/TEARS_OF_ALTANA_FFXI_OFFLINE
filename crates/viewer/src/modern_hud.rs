@@ -67,6 +67,19 @@ impl View {
             Self::Area(_, s) => format!("Area {} m", s as u32),
         }
     }
+}
+
+/// The monsters' levels as a map shows them: "Lv 1-10", or "Lv 5" when they
+/// are all one level.
+pub(crate) fn levels_label((lo, hi): (u8, u8)) -> String {
+    if lo == hi {
+        format!("Lv {lo}")
+    } else {
+        format!("Lv {lo}-{hi}")
+    }
+}
+
+impl View {
     /// re896: a world point on the round map, -1..1 from its centre
     /// (north up; `player` is the centre in the metres views).
     pub(crate) fn project(self, player: Vec3, p: Vec3) -> (f32, f32) {
@@ -94,6 +107,9 @@ pub(crate) fn rim(x: f32, y: f32, pin: bool) -> Option<(f32, f32)> {
     Some((x * scale, y * scale))
 }
 
+/// An area as the level cache knows it: its ordinal and actor count.
+type LevelsKey = (u16, usize);
+
 #[derive(Default)]
 pub struct MinimapCache {
     /// The cached sample's centre cell, floor height and (re896) the view
@@ -106,10 +122,27 @@ pub struct MinimapCache {
     /// re896: the walkable ground's extent, found once per world (for the
     /// triangle count it was found for).
     bounds_of: Option<(usize, Option<(Vec2, Vec2)>)>,
+    /// The monsters' level range of the area shown, found once per area
+    /// (its ordinal and actor count).
+    levels_of: Option<(LevelsKey, Option<(u8, u8)>)>,
     pub samples: u64,
 }
 
 impl MinimapCache {
+    /// The level range of the ordinary monsters of the area the player is
+    /// in ([`world_core::enemies::area_levels`]).
+    pub fn levels(&mut self, state: &PlayState) -> Option<(u8, u8)> {
+        let area = state.area.as_ref()?;
+        let key = (area.binding().area_ordinal, area.actors().len());
+        match self.levels_of {
+            Some((k, levels)) if k == key => levels,
+            _ => {
+                let levels = world_core::enemies::area_levels(area);
+                self.levels_of = Some((key, levels));
+                levels
+            }
+        }
+    }
     fn sample(
         &mut self,
         world: &world_core::collision::CollisionWorld,
@@ -304,7 +337,11 @@ impl MinimapCache {
             heading: state.player.heading,
             marks,
             player,
-            range: view.label(),
+            // The range, and the levels of what roams here.
+            range: match self.levels(state) {
+                Some(levels) => format!("{} · {}", view.label(), levels_label(levels)),
+                None => view.label(),
+            },
         }
     }
 }

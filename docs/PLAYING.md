@@ -98,7 +98,10 @@ Settings > Controls has the stick deadzone and invert Y.
 - **Classic** is the original layout drawn with the client's own window
   art; **Modern** has large gauges, a ten-slot hotbar, the clock and the
   weather. Both show a round field map (F2): the ground around you,
-  foes, residents, your objective and the area's exits. Fill a hotbar slot by highlighting a spell,
+  foes, residents, your objective and the area's exits, and the levels of
+  the monsters that roam the area (for example "Lv 1-9"; notorious
+  monsters and mission foes are not counted). Modern shows them on the
+  map's range plate, Classic in the map's key. Fill a hotbar slot by highlighting a spell,
   ability or item in its list and pressing the slot's number.
 - **Settings** on the game menu (Esc) opens every setting while you play:
   graphics, audio, controls, gameplay and interface. Esc returns to the

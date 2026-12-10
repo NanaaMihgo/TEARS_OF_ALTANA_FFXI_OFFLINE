@@ -196,7 +196,40 @@ pub enum Playback {
         /// A melee swing's strike clip is playing (through the host's
         /// swing window and on to the clip's end).
         swinging: bool,
+        /// The pose the body is leaving when its motion changed, faded
+        /// out over [`Fade::SECONDS`].
+        fade: Option<Fade>,
     },
+}
+/// A creature's change of motion (an attack ending in its idle, a stop, a
+/// start) is cross-faded rather than cut: the pose it left, held at the
+/// frame it left it, gives way to the new motion over a few ticks. ENGINE:
+/// the length is the engine's; presentation only, never saved.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fade {
+    motion: Motion,
+    frame: f32,
+    age: f32,
+}
+impl Fade {
+    /// How long the old pose takes to give way (15 ticks).
+    pub const SECONDS: f32 = 0.25;
+    /// The new motion's share of the pose (0 at the change, 1 at the end),
+    /// eased in and out so the body neither jerks off nor snaps onto it.
+    fn weight(&self) -> f32 {
+        let t = (self.age / Self::SECONDS).clamp(0., 1.);
+        t * t * (3. - 2. * t)
+    }
+    /// The fade after `dt` more seconds, or `None` once it has ended.
+    fn advanced(self, dt: f32) -> Option<Self> {
+        let age = self.age
+            + if dt.is_finite() {
+                dt.clamp(0., 0.1)
+            } else {
+                0.
+            };
+        (age < Self::SECONDS).then_some(Self { age, ..self })
+    }
 }
 /// re765: a creature's measured ground speed. The client plays an actor's
 /// movement motion at its speed over the motion's reference speed
@@ -559,6 +592,7 @@ impl Playback {
             action: None,
             action_tick: 0,
             pace: Pace::default(),
+            fade: None,
         }
     }
     /// re704: the drawn creature rig and its playback generation (for the
@@ -1164,6 +1198,7 @@ impl Playback {
                 reaction,
                 action,
                 action_tick,
+                fade,
                 ..
             } => {
                 if let Some((a, (clip_frame, weight))) = action
@@ -1184,9 +1219,12 @@ impl Playback {
                         _ => Err(CharacterError::Invalid("reaction binding changed actor")),
                     }
                 } else {
-                    match mammet {
-                        Some(m) => m.rig.mesh_for(m.policy.state(), m.motion, m.frame),
-                        None => rig.mesh(*motion, *frame),
+                    match (mammet, fade) {
+                        (Some(m), _) => m.rig.mesh_for(m.policy.state(), m.motion, m.frame),
+                        (None, Some(f)) => {
+                            rig.blended_mesh((f.motion, f.frame), (*motion, *frame), f.weight())
+                        }
+                        (None, None) => rig.mesh(*motion, *frame),
                     }
                 }
             }
@@ -1427,6 +1465,7 @@ impl Playback {
                 action_tick,
                 pace,
                 swinging,
+                fade,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1581,10 +1620,24 @@ impl Playback {
                     exact_frame = None;
                 }
                 let old = (*motion, *frame);
+                // A fade under way runs on; a fall ends it (the death clip
+                // is not softened).
+                let faded = fade.take();
+                *fade = faded.and_then(|f| f.advanced(if active { dt } else { 0. }));
                 if *motion != next {
+                    // The old pose gives way to the new motion; a change in
+                    // the middle of a fade starts from the pose being left.
+                    *fade = (next != Motion::Downed).then_some(Fade {
+                        motion: *motion,
+                        frame: *frame,
+                        age: 0.,
+                    });
                     *motion = next;
                     *frame = 0.;
+                } else if next == Motion::Downed {
+                    *fade = None;
                 }
+                let fade_dirty = faded.is_some() || fade.is_some();
                 if let Some(exact) = exact_frame {
                     *frame = exact.min(rig.period(next)?);
                 } else if active && dt.is_finite() && dt > 0. {
@@ -1612,7 +1665,12 @@ impl Playback {
                         matches!(next, Motion::Idle | Motion::Move),
                     );
                 }
-                if action_dirty || defeat_dirty || reaction_dirty || old != (*motion, *frame) {
+                if action_dirty
+                    || defeat_dirty
+                    || reaction_dirty
+                    || fade_dirty
+                    || old != (*motion, *frame)
+                {
                     self.mesh().map(Some)
                 } else {
                     Ok(None)
@@ -1712,6 +1770,34 @@ mod tests {
     /// and 240 fps, and that phase is the clip's own rate times wall time
     /// (a lion's `idl0`, timing 0.25: 0.125 frames per tick), not a fixed
     /// 30 frames per second.
+    #[test]
+    fn a_change_of_motion_fades_in_smoothly_and_ends() {
+        let start = super::Fade {
+            motion: Motion::Strike,
+            frame: 30.,
+            age: 0.,
+        };
+        assert_eq!(start.weight(), 0.);
+        // Eased: slow at both ends, half way at half time, never back.
+        let mut fade = Some(start);
+        let mut last = 0.;
+        let mut steps = 0;
+        while let Some(f) = fade {
+            assert!(f.weight() >= last);
+            last = f.weight();
+            fade = f.advanced(1. / 60.);
+            steps += 1;
+        }
+        assert_eq!(steps, 15, "a quarter second at 60 Hz");
+        let half = super::Fade {
+            age: super::Fade::SECONDS / 2.,
+            ..start
+        };
+        assert!((half.weight() - 0.5).abs() < 1e-6);
+        // A hitch advances at most 0.1 s; a bad step does not advance it.
+        assert!(start.advanced(5.).is_some());
+        assert_eq!(start.advanced(f32::NAN), Some(start));
+    }
     #[test]
     fn idle_monster_clip_phase_is_the_same_at_every_frame_rate() {
         let (per_tick, period) = (0.25 * 0.5, 14.);
