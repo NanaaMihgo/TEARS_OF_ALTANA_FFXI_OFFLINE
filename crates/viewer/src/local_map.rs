@@ -254,30 +254,34 @@ impl ExitSelection {
         }
     }
 }
+/// The chosen exit, in two short lines: where it leads, then which way
+/// and how far (and which of the area's exits it is, `[` and `]` cycling).
 fn exit_lines(position: Vec3, exits: &[Exit], selection: &ExitSelection) -> Vec<String> {
     let Some(index) = selection.selected(position, exits) else {
         return Vec::new();
     };
     let exit = &exits[index];
     let delta = exit.position - position;
-    let mut lines = vec!["Purple Area exits".into()];
+    let mut way = format!(
+        "{} {}m",
+        capitalised(crate::geography::compass(delta)),
+        delta.xz().length().round() as u32
+    );
     let valid = exits.iter().filter(|e| e.position.is_finite()).count();
     if valid > 1 {
         let number = exits[..=index]
             .iter()
             .filter(|e| e.position.is_finite())
             .count();
-        lines.push(format!("[ ] Exit {number}/{valid}"));
+        way.push_str(&format!(", exit {number}/{valid}"));
     }
-    lines.extend([
-        format!("To {}", exit.destination),
-        format!(
-            "{} | {}m bearing",
-            crate::geography::compass(delta),
-            delta.xz().length().round() as u32
-        ),
-    ]);
-    lines
+    vec![format!("To {}", exit.destination), way]
+}
+fn capitalised(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 use glam::Vec3Swizzles;
 pub struct View<'a> {
@@ -301,14 +305,21 @@ fn scale(dpi: f32) -> f32 {
         1.
     }
 }
-/// re896: the legend's range line ("64m across", or the whole area's).
-fn span_label(span: f32, area: bool) -> String {
-    if area {
-        format!("Area {}m across", span as u32)
+/// re896: the legend's range line ("Map 64m", or the whole area's), with
+/// the levels of the foes that roam here.
+fn span_label(span: f32, area: bool, levels: Option<(u8, u8)>) -> String {
+    let span = if area {
+        format!("Area map {}m", span as u32)
     } else {
-        format!("{}m across | Wheel", span as u32)
+        format!("Map {}m", span as u32)
+    };
+    match levels {
+        Some(levels) => format!("{span}, foes {}", crate::modern_hud::levels_label(levels)),
+        None => span,
     }
 }
+/// The map's short legend: the chosen exit and the range. The keys and the
+/// marks' colours are in the Controls help (F1), not under the map.
 fn legend_lines(
     position: Vec3,
     exits: &[Exit],
@@ -317,17 +328,8 @@ fn legend_lines(
     selection: &ExitSelection,
     levels: Option<(u8, u8)>,
 ) -> Vec<String> {
-    let mut lines = vec!["F2 Map | N up".into(), span_label(span, area)];
-    lines.extend(exit_lines(position, exits, selection));
-    lines.push("Blue You; Gold Task".into());
-    lines.push(match levels {
-        // The levels of what roams here, beside the foes' colour.
-        Some(levels) => format!(
-            "Green NPC; Red Foe {}",
-            crate::modern_hud::levels_label(levels)
-        ),
-        None => "Green NPC; Red Foe".into(),
-    });
+    let mut lines = exit_lines(position, exits, selection);
+    lines.push(span_label(span, area, levels));
     lines
 }
 pub struct LocalMap {
@@ -559,9 +561,8 @@ mod tests {
         assert_eq!(selection.selected(Vec3::new(0., 0., 800.), &exits), Some(1));
         let text = exit_lines(Vec3::ZERO, &exits, &selection).join(" ");
         assert!(
-            text.contains("South field")
-                && text.contains("[ ] Exit 2/2")
-                && text.contains("south | 1000m bearing")
+            text.contains("To South field") && text.contains("South 1000m, exit 2/2"),
+            "{text}"
         );
         selection.cycle(Vec3::ZERO, &exits, true);
         assert_eq!(selection.selected(Vec3::ZERO, &exits), Some(0));
@@ -591,7 +592,7 @@ mod tests {
                 .join(" ")
                 .contains(&exits[index].destination));
             // The key names the levels of what roams here.
-            assert!(hud.visible_lines().join(" ").contains("Red Foe Lv 1-10"));
+            assert!(hud.visible_lines().join(" ").contains("foes Lv 1-10"));
         }
         assert_eq!(crate::modern_hud::levels_label((5, 5)), "Lv 5");
     }
@@ -619,7 +620,7 @@ mod tests {
                 assert_eq!(hud.page_info().1, 1);
                 let shown = hud.visible_lines().join(" ");
                 assert!(
-                    shown.contains("south | 900m bearing") && shown.contains("Green NPC; Red Foe"),
+                    shown.contains("South 900m") && shown.contains("Map 64m"),
                     "{name} dpi{dpi}: {shown}"
                 );
             }
@@ -638,7 +639,7 @@ mod tests {
             },
         ];
         let text = exit_lines(Vec3::ZERO, &exits, &ExitSelection::default()).join(" ");
-        assert!(text.contains("Pashhow Marshlands") && text.contains("south | 900m bearing"));
+        assert!(text.contains("To Pashhow Marshlands") && text.contains("South 900m"));
         assert!(exit_lines(Vec3::ZERO, &[], &ExitSelection::default()).is_empty());
     }
     #[test]
@@ -680,9 +681,10 @@ mod tests {
             if let Some(metres) = range.metres(false) {
                 assert_eq!(view.span(), metres);
             }
-            let line = span_label(view.span(), area);
+            let line = span_label(view.span(), area, None);
             assert!(
-                line.contains(&format!("{}m across", view.span() as u32)),
+                line.contains(&format!("map {}m", view.span() as u32))
+                    || line == format!("Map {}m", view.span() as u32),
                 "{line}"
             );
         }

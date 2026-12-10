@@ -16047,7 +16047,7 @@ mod tests {
             mp: (0, 0),
             tp: 500,
             exp: Some((30, 100)),
-            status: "F1 Controls | I Inventory".into(),
+            status: "F1 Controls   I Inventory".into(),
             message: None,
             target: Some(ui::game::Target {
                 name: "Moon Bat".into(),

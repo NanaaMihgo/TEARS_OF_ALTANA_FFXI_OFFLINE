@@ -2451,9 +2451,9 @@ impl PlayState {
                 } else if self.health.resting.is_some() {
                     "Resting"
                 } else if self.auto_attack.is_some() {
-                    "Auto-attack | C Stop"
+                    "Auto-attack   C Stop"
                 } else {
-                    "F1 Controls | F4 Quests | I Inventory"
+                    "F1 Controls   F4 Quests   I Inventory"
                 })
                 .into()
             },
@@ -5216,7 +5216,6 @@ impl PlayState {
                     "I Inventory | O Items | Z Home storage | Enter Equip | X Quick equip",
                     "K Character & Magic | A Abilities | ; Party abilities | F8 Skills | F12 Weapon skills",
                     "F4 Missions & Quests | Left/Right Pages | Esc Close",
-                    "N Party | Earn recruit from first field objective | Invite at home",
                     "N Party | Recruit through your first field objective; invite at home",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
@@ -5225,7 +5224,9 @@ impl PlayState {
                     } else {
                         "H Rest | Movement cancels | R Return after defeat"
                     },
-                    "F4 Local map | F3 Battle/Chat | T Type | V Wave | B Bow",
+                    "F2 Map | [ ] Exits | Wheel over map Zoom",
+                    "F3 Battle/Chat | T Type | V Wave | B Bow",
+                    "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
                     "P Pause | F5 Save | F9 Load | Esc Game menu",
                     "M Mute audio | F6/F7 Volume | Time stops during dialogue/pause",
                 ]
@@ -5237,7 +5238,8 @@ impl PlayState {
                 "Controls | F1/Esc Close | PgUp/PgDn More",
                 "Time continues unless paused or in dialogue. P Pause/Resume",
                 "WASD Move | / or Num/ Walk/Run | Q/Num7 Auto-run (manual movement stops) | Arrows/Right-drag Camera | Wheel Zoom | Tab Cycle target | Shift+Tab Previous | Backspace Clear",
-                "F4 Local map: north up, terrain/objectives | Wheel over map zooms 32–256m",
+                "F2 Map: terrain/objectives | [ ] Exits | Wheel over map zooms 32–256m",
+                "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
                 "Click a visible nameplate or Tab to select target/camera lock; C Attack within 10m",
                 "E/Enter Talk/Continue | Esc Close dialogue",
                 "Training only: 4 Spark: Medic ranged spell (15 MP, 1s cast, 10m); shares Restore cooldown",

@@ -34,7 +34,7 @@ fn model(target: bool) -> Model {
         mp: (31, 40),
         tp: 1450,
         exp: Some((300, 2200)),
-        status: "Auto-attack | C Stop".into(),
+        status: "Auto-attack   C Stop".into(),
         message: Some("The Mad Sheep takes 12 points of damage.".into()),
         target: target.then(|| Target {
             name: "Mad Sheep".into(),
