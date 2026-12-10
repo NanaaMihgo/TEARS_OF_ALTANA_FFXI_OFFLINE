@@ -1585,6 +1585,10 @@ impl PlayState {
             KeyCode::Enter if menu.selected == pause_title_row(retreat.is_some()) => {
                 self.open_return_title_from_pause();
             }
+            // The whole Settings window, over this menu; Esc comes back.
+            KeyCode::Enter if menu.selected == ui::game::pause_settings_row(retreat.is_some()) => {
+                self.open_settings_from_pause();
+            }
             KeyCode::Enter if menu.selected == 3 => menu.confirm_exit = true,
             KeyCode::Enter if menu.selected == 4 => {
                 if let Some(offer) = retreat.filter(|o| o.blocker.is_none()) {
@@ -3616,11 +3620,13 @@ impl PlayState {
             let key = match hit {
                 Hit::PauseChoice(choice)
                     if !confirm_exit
-                        && (choice < 4
-                            || usize::from(choice) == pause_title_row(retreat.is_some())
-                            || choice == 4
-                                && retreat.as_ref().is_some_and(|o| o.blocker.is_none()))
-                        && (*online || choice == 0 || choice == 3) =>
+                        && usize::from(choice) <= pause_title_row(retreat.is_some())
+                        && ui::game::pause_row_ready(
+                            usize::from(choice),
+                            false,
+                            *online,
+                            retreat,
+                        ) =>
                 {
                     self.pause_menu.as_mut().unwrap().selected = usize::from(choice);
                     KeyCode::Enter
@@ -7182,9 +7188,9 @@ pub const RESIDENT_RANGE: f32 = 50.;
 /// drawn, animated or named. re763: or whose body presentation does not
 /// hold (`PlayState::streamed_residents`).
 /// re843: the game menu's Return to Title row (last, after Withdraw from
-/// Holla when that is offered).
+/// Holla when that is offered, and Settings).
 pub fn pause_title_row(retreat: bool) -> usize {
-    4 + usize::from(retreat)
+    ui::game::pause_title_row(retreat)
 }
 pub fn resident_far(state: &PlayState, id: u32) -> bool {
     // re772: a streamed field spawn without a body.
@@ -10681,8 +10687,8 @@ mod tests {
                 ..
             }
         ));
-        // re843: row 4 is Return to Title now (no Holla offer); 5 is none.
-        assert!(!play.modal_input_with_storage(&shown, Hit::PauseChoice(5), Some(&store)));
+        // Rows 4 and 5 are Settings and Return to Title (no Holla offer); 6 is none.
+        assert!(!play.modal_input_with_storage(&shown, Hit::PauseChoice(6), Some(&store)));
         assert!(!play.modal_input_with_storage(&shown, Hit::PauseConfirmExit, Some(&store)));
         assert!(!play.modal_input_with_storage(&shown, Hit::LearnSpell(1), Some(&store)));
         play.update(Vec2::X, 1.);

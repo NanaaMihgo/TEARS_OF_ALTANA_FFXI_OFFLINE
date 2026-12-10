@@ -1304,9 +1304,8 @@ impl Painter<'_> {
         else {
             return;
         };
-        // re843: Return to Title is the last row.
-        let rows_n = if retreat.is_some() { 6 } else { 5 };
-        let title_row = rows_n - 1;
+        // Settings and Return to Title are the last rows.
+        let rows_n = crate::game::pause_labels(retreat.is_some()).len();
         let h = 100. + rows_n as f32 * 34. + 70.;
         let (x, y, w) = self.place(440., h);
         let title = if *confirm_exit {
@@ -1351,24 +1350,17 @@ impl Painter<'_> {
                 true,
             );
         } else {
-            let rows: Vec<(String, Option<Hit>)> =
-                ["Resume", "Save", "Save & Exit", "Exit without saving"]
-                    .into_iter()
-                    .chain(retreat.iter().map(|_| "Withdraw from Holla"))
-                    .chain(["Return to Title"])
-                    .enumerate()
-                    .map(|(i, label)| {
-                        let enabled = !busy
-                            && (*online || i == 0 || i == 3)
-                            && (i != 4
-                                || i == title_row
-                                || retreat.as_ref().is_some_and(|o| o.blocker.is_none()));
-                        (
-                            label.to_string(),
-                            enabled.then_some(Hit::PauseChoice(i as u8)),
-                        )
-                    })
-                    .collect();
+            let rows: Vec<(String, Option<Hit>)> = crate::game::pause_labels(retreat.is_some())
+                .into_iter()
+                .enumerate()
+                .map(|(i, label)| {
+                    let enabled = crate::game::pause_row_ready(i, *busy, *online, retreat);
+                    (
+                        label.to_string(),
+                        enabled.then_some(Hit::PauseChoice(i as u8)),
+                    )
+                })
+                .collect();
             self.choice_rows(
                 &rows,
                 usize::from(*selected),

@@ -1111,7 +1111,8 @@ pub(super) mod tests {
         }
     }
 
-    /// The game menu on `evitem` (offline, only Resume and Exit answer),
+    /// The game menu on `evitem` (offline, only Resume, Exit and Settings
+    /// answer),
     /// its exit question on `comyn`.
     #[test]
     fn retail_pause_menu_and_exit_question() {
@@ -1122,9 +1123,13 @@ pub(super) mod tests {
         assert!(hud.retail_pause_ready(&m));
         hud.update(m, (1280, 720), 1.).unwrap();
         let h = hits(&hud);
-        for (i, ready) in [true, false, false, true, false].into_iter().enumerate() {
+        for (i, ready) in [true, false, false, true, true, false]
+            .into_iter()
+            .enumerate()
+        {
             assert_eq!(h.contains(&Hit::PauseChoice(i as u8)), ready, "{i}");
         }
+        assert!(hud.visible.iter().any(|l| l.contains("Settings")));
         assert!(hud.visible.iter().any(|l| l.contains("Return to Title")));
         let m = pause(true, true);
         assert!(hud.retail_prompt_ready(&m) && !hud.retail_pause_ready(&m));

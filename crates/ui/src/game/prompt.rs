@@ -211,18 +211,11 @@ impl GameHud {
             return;
         };
         // The engine window's rows and readiness (menus.rs).
-        let title_row = 4 + usize::from(retreat.is_some());
-        let list: Vec<MenuRow> = ["Resume", "Save", "Save & Exit", "Exit without saving"]
+        let list: Vec<MenuRow> = pause_labels(retreat.is_some())
             .into_iter()
-            .chain(retreat.iter().map(|_| "Withdraw from Holla"))
-            .chain(["Return to Title"])
             .enumerate()
             .map(|(i, label)| {
-                let ready = !busy
-                    && (*online || i == 0 || i == 3)
-                    && (i != 4
-                        || i == title_row
-                        || retreat.as_ref().is_some_and(|o| o.blocker.is_none()));
+                let ready = pause_row_ready(i, *busy, *online, retreat);
                 (label.to_string(), Hit::PauseChoice(i as u8), ready)
             })
             .collect();

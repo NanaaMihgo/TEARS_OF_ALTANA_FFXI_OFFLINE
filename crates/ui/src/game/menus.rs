@@ -1463,10 +1463,9 @@ impl GameHud {
                 retreat,
             }) => {
                 let x = (screen.0 as f32 / d - 520.) / 2.;
-                // re843: Return to Title is the last row.
-                let extra = if retreat.is_some() { 88. } else { 44. };
+                // Settings and Return to Title are the last rows.
+                let extra = if retreat.is_some() { 132. } else { 88. };
                 let height = 414. + extra;
-                let title_row = 4 + usize::from(retreat.is_some());
                 let y = (screen.1 as f32 / d - height) / 2.;
                 let window = rect(x, y, 520., height, d, screen);
                 self.bounds.push(window);
@@ -1515,12 +1514,7 @@ impl GameHud {
                     self.visible
                         .extend([title.into(), "Unsaved progress will be discarded.".into()]);
                 } else {
-                    for (i, label) in ["Resume", "Save", "Save & Exit", "Exit without saving"]
-                        .into_iter()
-                        .chain(retreat.iter().map(|_| "Withdraw from Holla"))
-                        .chain(["Return to Title"])
-                        .enumerate()
-                    {
+                    for (i, label) in pause_labels(retreat.is_some()).into_iter().enumerate() {
                         let top = y + 80. + i as f32 * 44.;
                         if i == usize::from(*selected) {
                             self.selection_hand(rect(x + 14., top + 9., 18., 18., d, screen));
@@ -1534,17 +1528,13 @@ impl GameHud {
                             &text,
                             rect(x + 40., top, 464., 36., d, screen),
                             Hit::PauseChoice(i as u8),
-                            !busy
-                                && (*online || i == 0 || i == 3)
-                                && (i != 4
-                                    || i == title_row
-                                    || retreat.as_ref().is_some_and(|o| o.blocker.is_none())),
+                            pause_row_ready(i, *busy, *online, retreat),
                             d,
                         );
                     }
                     self.visible.extend([
                         title.into(),
-                        "Resume | Save | Save & Exit | Exit without saving | Return to Title"
+                        "Resume | Save | Save & Exit | Exit without saving | Settings | Return to Title"
                             .into(),
                     ]);
                 }
@@ -1554,6 +1544,8 @@ impl GameHud {
                     "Cancel returns to the game menu."
                 } else if *selected == 4 && retreat.as_ref().is_some_and(|o| o.blocker.is_some()) {
                     retreat.as_ref().and_then(|o| o.blocker.as_deref()).unwrap()
+                } else if usize::from(*selected) == pause_settings_row(retreat.is_some()) {
+                    "Graphics, audio, controls, gameplay and interface."
                 } else {
                     message
                         .as_deref()
