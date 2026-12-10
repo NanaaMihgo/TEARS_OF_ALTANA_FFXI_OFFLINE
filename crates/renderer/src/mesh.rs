@@ -663,6 +663,9 @@ pub struct MeshRenderer {
     /// re887: how strongly the optional shadows darken (1 = the original;
     /// the viewer lowers it for moonlight).
     shadow_strength: f32,
+    /// The sun and moon lighting the scene (outdoors with the sun and moon
+    /// direction on), for the optional natural light and atmospherics.
+    celestial: Option<crate::lighting::Celestial>,
     /// re887: the mean colour (premultiplied by alpha) of the attached
     /// images, the emitter's own colour.
     emission: [f32; 3],
@@ -901,6 +904,7 @@ impl MeshRenderer {
             cluster_key: 0,
             light_emitter: None,
             shadow_strength: 1.,
+            celestial: None,
             emission: [1.; 3],
         }
     }
@@ -1469,6 +1473,19 @@ impl MeshRenderer {
         };
     }
 
+    /// The sun and moon over the scene (`None` indoors or without the sun
+    /// and moon direction): what the optional natural light and the
+    /// atmospherics' glow are lit by. Only a scene (root) renderer's
+    /// applies; it changes no resources.
+    pub fn set_celestial(&mut self, sky: Option<crate::lighting::Celestial>) {
+        self.celestial = sky.filter(|s| {
+            s.sun.iter().chain(&s.moon).all(|v| v.is_finite())
+                && s.sun_up.is_finite()
+                && s.moon_up.is_finite()
+                && s.moon_light.is_finite()
+        });
+    }
+
     /// re887: this frame's lights (after a frame is prepared; empty while
     /// dynamic lighting is off).
     pub fn frame_lights(&self) -> &[crate::lighting::DynamicLight] {
@@ -1855,6 +1872,11 @@ impl MeshRenderer {
             // shadow keeps their light (none while dynamic lighting is off:
             // the original shadow arithmetic).
             let scene = self.scene_globals(view_proj, camera_pos);
+            let tints = self
+                .celestial
+                .as_ref()
+                .map(|sky| crate::lighting::natural_tints(light.to_array(), sky));
+            let fog = self.lighting.fog_color.unwrap_or(self.lighting.sky);
             let post_light = enhance::PostLight {
                 direction: light,
                 ambient,
@@ -1864,6 +1886,11 @@ impl MeshRenderer {
                 points: scene.points,
                 point_positions: scene.point_positions,
                 point_colors: scene.point_colors,
+                display: self.light_rig.as_ref().is_some_and(|r| r.display_referred),
+                natural: tints.filter(|_| self.graphics.natural_light),
+                atmospherics: self.graphics.atmospherics,
+                glow: tints,
+                haze: fog,
             };
             post.encode(queue, encoder, color_view, camera, &post_light, shadow);
         }
@@ -2274,6 +2301,7 @@ impl MeshRenderer {
         write_depth_remap(actor.depth_remap, &mut globals);
         globals.shading[0] = if actor.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(actor.zone_alpha);
+        globals.shading[2] = self.material_strength(actor);
         if !self.frame_lights.is_empty() {
             let (center, radius) = actor.local_sphere();
             let scale = actor.model.to_scale_rotation_translation().0.max_element();
@@ -2323,7 +2351,27 @@ impl MeshRenderer {
         write_depth_remap(self.depth_remap, &mut globals);
         globals.shading[0] = if self.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(self.zone_alpha);
+        globals.shading[2] = self.material_strength(self);
         globals
+    }
+
+    /// The optional surface materials' strength for `draw` in this scene:
+    /// 1 for a lit world draw while the option is on, else 0 (the shaders'
+    /// original arithmetic). Effects, particles, overlays and the sky take
+    /// none.
+    fn material_strength(&self, draw: &Self) -> f32 {
+        let lit = !draw.unlit
+            && draw.backdrop.is_none()
+            && draw.screen_projection.is_none()
+            && draw.depth_remap.is_none()
+            && draw.particle_group_order.is_none()
+            && draw.mmb_combiner.is_none()
+            && draw.fire_distortion.is_none();
+        if self.graphics.materials && lit {
+            1.
+        } else {
+            0.
+        }
     }
 
     fn write_globals(&self, queue: &wgpu::Queue, globals: &Globals) {

@@ -211,7 +211,14 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   `interface.toml`); verification routes always use them).
 - **Graphics.** Optional rim light, anti-aliasing, shadows, ambient
   occlusion, bloom and dynamic lighting (the zones' own lamps, effect
-  lights, sun and moon shadows), all off by default. Every actor is drawn
+  lights, sun and moon shadows, and the ENGINE natural light, atmospherics
+  and surface materials), all off by default. Natural light colours the
+  sunlit share of each pixel by the sun's height (from the engine sky
+  model) and the shade by the sky; atmospherics add height haze, a glow
+  toward the sun or moon and shadow-map light shafts; surface materials
+  read each texture's brightness as relief and gloss (no material data is
+  decoded: it is a heuristic). These have been checked on captures, not
+  yet tuned across every area and weather. Every actor is drawn
   between the host's 60 Hz ticks, so motion is smooth at any frame rate.
   A monster's melee swing plays its attack clip at the clip's own rate
   (about 1.2 s for a rarab); the hit still lands a quarter of a second

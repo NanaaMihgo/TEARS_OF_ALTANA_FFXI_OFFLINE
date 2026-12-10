@@ -76,6 +76,14 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
         "# The field map's view range: default (Classic 64 m, Modern 96 m), metres across, or area (the whole area).\nminimap_range = \"{}\"\n",
         g.minimap_range.id()
     ));
+    // Only when the maps turn (the default is north up), so a default
+    // file is unchanged.
+    if g.minimap_rotation != MinimapRotation::North {
+        text.push_str(&format!(
+            "# Which way the field maps turn: north (north up, the default), camera or facing.\nminimap_rotation = \"{}\"\n",
+            g.minimap_rotation.id()
+        ));
+    }
     // re912: only when the italic figures are chosen (the default is
     // upright), so a default file is unchanged.
     if g.figure_style == FigureStyle::Italic {
@@ -126,6 +134,13 @@ pub fn parse_bare_insert(text: &str) -> Option<bool> {
 /// file names none validly (files before re896: Default).
 pub fn parse_minimap_range(text: &str) -> Option<MinimapRange> {
     MinimapRange::from_id(interface_value(text, "minimap_range")?)
+}
+
+/// The map rotation named by `interface.toml` text; `None` when the file
+/// names none validly (older files: north up).
+pub fn parse_minimap_rotation(text: &str) -> Option<MinimapRotation> {
+    let value = interface_value(text, "minimap_rotation")?;
+    MinimapRotation::ALL.into_iter().find(|r| r.id() == value)
 }
 
 /// re908: the text font named by `interface.toml` text's `text_font`;
@@ -265,6 +280,16 @@ pub struct DynamicLighting {
     pub shadow_strength: u16,
     /// re890: effect light strength, percent of re887's look.
     pub effect_strength: u16,
+    /// The sun and moon colour the world (golden low sun, cool moon) and
+    /// their path shows on it. Written as `#! dynamic_natural_light`, only
+    /// when off.
+    pub natural_light: bool,
+    /// Height haze, glow toward the sun or moon and light shafts. Written
+    /// as `#! dynamic_atmospherics`, only when off.
+    pub atmospherics: bool,
+    /// Texture relief and specular highlights. Written as
+    /// `#! dynamic_materials`, only when off.
+    pub materials: bool,
 }
 /// re890: the strength rows' (low, high, step), percent.
 pub const LIGHT_STRENGTH_STEPS: (u16, u16, u16) = (
@@ -298,6 +323,9 @@ impl Default for DynamicLighting {
             light_range: renderer::DEFAULT_LIGHT_RANGE,
             shadow_strength: renderer::DEFAULT_SHADOW_STRENGTH,
             effect_strength: renderer::DEFAULT_LIGHT_STRENGTH,
+            natural_light: true,
+            atmospherics: true,
+            materials: true,
         }
     }
 }
@@ -426,6 +454,9 @@ impl GraphicsSettings {
             bloom_intensity: self.bloom_intensity,
             local_lights: self.dynamic.enabled && self.dynamic.local_lights,
             effect_lights: self.dynamic.enabled && self.dynamic.effect_lights,
+            natural_light: self.dynamic.enabled && self.dynamic.natural_light,
+            atmospherics: self.dynamic.enabled && self.dynamic.atmospherics,
+            materials: self.dynamic.enabled && self.dynamic.materials,
             // re890: the strengths apply only while dynamic lighting is on
             // (else the renderer's defaults: the plain Shadows row keeps its
             // full darkness).
@@ -1396,6 +1427,36 @@ impl FigureStyle {
     }
 }
 
+/// Which way the field maps (the Modern round map and the Classic map)
+/// turn: north up (the default, as before), or turned so that where the
+/// camera looks, or where the character faces, is up. Stored in
+/// `interface.toml` only, as `minimap_rotation`, and only when not north up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum MinimapRotation {
+    #[default]
+    North,
+    Camera,
+    Facing,
+}
+impl MinimapRotation {
+    /// The menu's order.
+    pub const ALL: [MinimapRotation; 3] = [Self::North, Self::Camera, Self::Facing];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::North => "North up",
+            Self::Camera => "Turn with camera",
+            Self::Facing => "Turn with facing",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::North => "north",
+            Self::Camera => "camera",
+            Self::Facing => "facing",
+        }
+    }
+}
+
 /// re896: the field map's view range (the Modern round map and the
 /// Classic terrain map share it). Default is each style's own (Classic
 /// 64 m, Modern 96 m, as before re896); the wheel over the map or
@@ -1511,6 +1572,8 @@ pub struct GameplaySettings {
     pub figure_style: FigureStyle,
     /// re896: the field map's view range (in `interface.toml` only).
     pub minimap_range: MinimapRange,
+    /// Which way the field maps turn (in `interface.toml` only).
+    pub minimap_rotation: MinimapRotation,
     /// re900: bare Insert switches Classic/Modern in the field, as before
     /// re900 (off: Ctrl+Insert, away from Home; in `interface.toml` only).
     pub bare_insert: bool,
@@ -1539,6 +1602,7 @@ impl Default for GameplaySettings {
             text_font: TextFont::Engine,
             figure_style: FigureStyle::Upright,
             minimap_range: MinimapRange::Default,
+            minimap_rotation: MinimapRotation::North,
             bare_insert: false,
             engine_windows: false,
         }
@@ -1820,6 +1884,9 @@ pub fn load(root: &Path) -> Loaded {
         if let Some(range) = parse_minimap_range(&text) {
             loaded.settings.gameplay.minimap_range = range;
         }
+        if let Some(rotation) = parse_minimap_rotation(&text) {
+            loaded.settings.gameplay.minimap_rotation = rotation;
+        }
         if let Some(bare) = parse_bare_insert(&text) {
             loaded.settings.gameplay.bare_insert = bare;
         }
@@ -1966,6 +2033,24 @@ pub fn serialize(s: &Settings) -> String {
             "# Lamp lights (Settings > Graphics > Dynamic lighting).\n{DYNAMIC_DIRECTIVE}engine_lights = {}\n",
             on_off(d.engine_lights),
         ));
+    }
+    // The natural light, atmospherics and materials parts, each only when
+    // off (their default is on); older builds skip the unknown keys.
+    for (key, on) in [
+        ("natural_light", d.natural_light),
+        ("atmospherics", d.atmospherics),
+        ("materials", d.materials),
+    ] {
+        if !on {
+            out.push_str(&format!(
+                "# {} (Settings > Graphics > Dynamic lighting).\n{DYNAMIC_DIRECTIVE}{key} = false\n",
+                match key {
+                    "natural_light" => "Natural light",
+                    "atmospherics" => "Atmospherics",
+                    _ => "Surface materials",
+                }
+            ));
+        }
     }
     // re890: each strength, only when not its default.
     let defaults = DynamicLighting::default().strengths();
@@ -2145,6 +2230,9 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 ("effect_lights", Some(Value::Bool(b))) => d.effect_lights = b,
                 ("sun_moon", Some(Value::Bool(b))) => d.sun_moon = b,
                 ("engine_lights", Some(Value::Bool(b))) => d.engine_lights = b,
+                ("natural_light", Some(Value::Bool(b))) => d.natural_light = b,
+                ("atmospherics", Some(Value::Bool(b))) => d.atmospherics = b,
+                ("materials", Some(Value::Bool(b))) => d.materials = b,
                 (key, Some(Value::Int(n))) if STRENGTH_KEYS.contains(&key) => {
                     let (lo, hi, _) = DynamicLighting::strength_steps(key);
                     let n = u16::try_from(n)
@@ -2162,7 +2250,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 }
                 (
                     "lighting" | "local_lights" | "effect_lights" | "sun_moon" | "shadows"
-                    | "engine_lights",
+                    | "engine_lights" | "natural_light" | "atmospherics" | "materials",
                     _,
                 ) => return Err(bad()),
                 _ => {}
@@ -2693,6 +2781,7 @@ mod tests {
             text_font: TextFont::Engine,
             figure_style: FigureStyle::Italic,
             minimap_range: MinimapRange::Metres(192),
+            minimap_rotation: MinimapRotation::Camera,
             bare_insert: true,
             engine_windows: true,
         };
@@ -2738,6 +2827,9 @@ mod tests {
         // re912: and the figure style.
         main.gameplay.figure_style =
             parse_figure_style(&serialize_interface_file(&s.gameplay)).unwrap();
+        // And the map rotation.
+        main.gameplay.minimap_rotation =
+            parse_minimap_rotation(&serialize_interface_file(&s.gameplay)).unwrap();
         assert_eq!(main, s);
         assert_eq!(Preset::of(&s.graphics), Preset::Custom);
         assert_eq!(
@@ -3416,6 +3508,9 @@ mod tests {
             GraphicsOptions {
                 local_lights: false,
                 effect_lights: false,
+                natural_light: false,
+                atmospherics: false,
+                materials: false,
                 ..GraphicsOptions::ALL
             }
         );
@@ -3743,6 +3838,32 @@ mod tests {
         assert_eq!(loaded.interface, InterfaceStyle::Modern);
         assert_eq!(loaded.log_lines, 4);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// The map rotation lives in interface.toml, is written only when the
+    /// maps turn, and a missing or unknown value reads north up.
+    #[test]
+    fn minimap_rotation_round_trips_and_defaults_to_north_up() {
+        let default = GameplaySettings::default();
+        assert_eq!(default.minimap_rotation, MinimapRotation::North);
+        let file = serialize_interface_file(&default);
+        assert!(!file.contains("minimap_rotation"), "{file}");
+        assert_eq!(parse_minimap_rotation(&file), None);
+        for rotation in MinimapRotation::ALL {
+            let g = GameplaySettings {
+                minimap_rotation: rotation,
+                ..default
+            };
+            let file = serialize_interface_file(&g);
+            let read = parse_minimap_rotation(&file).unwrap_or_default();
+            assert_eq!(read, rotation, "{file}");
+            // Older readers still find their own lines.
+            assert_eq!(parse_minimap_range(&file), Some(MinimapRange::Default));
+        }
+        assert_eq!(
+            parse_minimap_rotation("minimap_rotation = \"spin\"\n"),
+            None
+        );
     }
 
     /// re896: the map range lives in interface.toml (never settings.toml);

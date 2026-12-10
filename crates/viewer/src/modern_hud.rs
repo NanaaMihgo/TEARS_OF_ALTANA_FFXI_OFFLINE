@@ -12,7 +12,7 @@
 use crate::play::PlayState;
 use glam::{Vec2, Vec3};
 use std::sync::Arc;
-use viewer::settings::MinimapRange;
+use viewer::settings::{MinimapRange, MinimapRotation};
 
 /// Raster cells across the round map (re896: at every range; one per
 /// metre at the Modern default of 96 m).
@@ -247,10 +247,11 @@ impl MinimapCache {
     pub fn minimap(
         &mut self,
         state: &PlayState,
-        range: MinimapRange,
+        (range, rotation): (MinimapRange, MinimapRotation),
         exits: &[crate::local_map::Exit],
         selected: Option<usize>,
     ) -> ui::modern::Minimap {
+        let turn = bearing(state, rotation);
         let p = state.player.position;
         let view = self.view(state, range);
         let cell = view.cell();
@@ -273,7 +274,7 @@ impl MinimapCache {
                 if self.view != Some(view) {
                     self.sample(&state.collision, (at.0, at.1, 0), view);
                 }
-                let (x, y) = view.project(p, p);
+                let (x, y) = ui::modern::turned(turn, view.project(p, p));
                 (
                     self.raster(at, p.y),
                     Some((x.clamp(-1., 1.), y.clamp(-1., 1.))),
@@ -294,7 +295,7 @@ impl MinimapCache {
             })
             .map(|e| e.position);
         for (index, exit) in exits.iter().enumerate() {
-            let (x, y) = view.project(p, exit.position);
+            let (x, y) = ui::modern::turned(turn, view.project(p, exit.position));
             let pin = match selected {
                 Some(chosen) => chosen == index,
                 None => Some(exit.position) == nearest,
@@ -317,7 +318,7 @@ impl MinimapCache {
             if !state.npc_visible(npc.id) || !npc.position.is_finite() {
                 continue;
             }
-            let (x, y) = view.project(p, npc.position);
+            let (x, y) = ui::modern::turned(turn, view.project(p, npc.position));
             let (colour, target) = crate::local_map::npc_marker(state, npc.id);
             // An objective beyond the edge stays pinned to the rim.
             let Some((x, y)) = rim(x, y, target) else {
@@ -334,7 +335,7 @@ impl MinimapCache {
         ui::modern::Minimap {
             size: CELLS as u32,
             rgba,
-            heading: state.player.heading,
+            heading: state.player.heading - turn,
             marks,
             player,
             // The range, and the levels of what roams here.
@@ -342,7 +343,27 @@ impl MinimapCache {
                 Some(levels) => format!("{} · {}", view.label(), levels_label(levels)),
                 None => view.label(),
             },
+            rotation: turn,
         }
+    }
+}
+
+/// The bearing a turned map puts at the top, radians clockwise from north:
+/// 0 (north up), where the camera looks (the eye stands at `yaw` from the
+/// player, so it looks the other way) or where the character faces.
+pub(crate) fn bearing(state: &PlayState, rotation: MinimapRotation) -> f32 {
+    let bearing = match rotation {
+        MinimapRotation::North => 0.,
+        MinimapRotation::Camera => state.yaw + std::f32::consts::PI,
+        MinimapRotation::Facing => state.player.heading,
+    };
+    if bearing.is_finite() {
+        // Whole half degrees, so a map redrawn on change (the Classic one)
+        // is not redrawn for a turn too small to see.
+        let step = std::f32::consts::PI / 360.;
+        ((bearing / step).round() * step).rem_euclid(std::f32::consts::TAU)
+    } else {
+        0.
     }
 }
 
@@ -358,8 +379,9 @@ pub struct Inputs<'a> {
     pub edit: Option<ui::placement::EditOverlay>,
     /// re844: the Modern log's most rows and the rows open now.
     pub log_rows: Option<(usize, usize)>,
-    /// re896: the map range and the area's exits.
+    /// re896: the map range and the area's exits; the map's rotation.
     pub map_range: MinimapRange,
+    pub map_rotation: MinimapRotation,
     pub exits: &'a [crate::local_map::Exit],
 }
 pub fn state(
@@ -372,7 +394,12 @@ pub fn state(
         scale: inputs.scale,
         clock: Some(viewer::modern_ui::clock(play.clock, inputs.weather)),
         area: inputs.area.to_string(),
-        minimap: Some(map.minimap(play, inputs.map_range, inputs.exits, None)),
+        minimap: Some(map.minimap(
+            play,
+            (inputs.map_range, inputs.map_rotation),
+            inputs.exits,
+            None,
+        )),
         hotbar,
         hotbar_hint,
         hotbar_set: play.hotbar_set(),

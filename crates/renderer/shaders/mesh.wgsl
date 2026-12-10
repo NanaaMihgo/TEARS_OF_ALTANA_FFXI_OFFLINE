@@ -26,7 +26,7 @@ struct Globals {
     terrain_positions: array<vec4<f32>,4>, // local position, hard range
     terrain_colors: array<vec4<f32>,4>, // raw RGB/128, strength (no alpha)
     depth_remap: vec4<f32>, // z > 0.5: clip.z = x * clip.z + y * clip.w
-    shading: vec4<f32>, // x > 0.5: lit surfaces take unit vertex colours (re786); y > 0: zone texel-alpha gain (re864)
+    shading: vec4<f32>, // x > 0.5: lit surfaces take unit vertex colours (re786); y > 0: zone texel-alpha gain (re864); z > 0: surface materials' strength
     // re887: dynamic point lights. x = count (0: the original shading),
     // y = gain, z = wrap, w = d^2 floor; positions xyz + range w; colours
     // rgb = colour * strength.
@@ -388,12 +388,91 @@ fn surface_alpha(texel_a: f32, opacity: f32) -> f32 {
     }
     return saturate(texel_a * opacity);
 }
+// Surface materials (engine enhancement, off by default; shading.z is its
+// strength). The texture's brightness is read as height: its screen-space
+// slope tilts the normal (a bump from the texel's own light and dark
+// detail), and pale unsaturated texels (stone, metal) are glossier than
+// dark or strongly coloured ones (soil, foliage, skin).
+const MATERIAL_RELIEF: f32 = 0.06;
+struct Material {
+    lum_dx: f32,
+    lum_dy: f32,
+    pos_dx: vec3<f32>,
+    pos_dy: vec3<f32>,
+};
+fn has_materials() -> bool {
+    return globals.shading.z > 0.0;
+}
+fn material_normal(n: vec3<f32>, m: Material) -> vec3<f32> {
+    let h = MATERIAL_RELIEF * globals.shading.z;
+    let r1 = cross(m.pos_dy, n);
+    let r2 = cross(n, m.pos_dx);
+    let det = dot(m.pos_dx, r1);
+    let grad = sign(det) * (m.lum_dx * h * r1 + m.lum_dy * h * r2);
+    let bumped = abs(det) * n - grad;
+    let len = length(bumped);
+    if !(len > 1e-12) || !(abs(det) > 1e-12) {
+        return n;
+    }
+    // At most about 40 degrees of tilt, so a hard texel edge never turns
+    // a face away from its light.
+    let b = bumped / len;
+    if dot(b, n) < 0.75 {
+        return normalize(mix(n, b, 0.5));
+    }
+    return b;
+}
+fn material_gloss(texel: vec3<f32>) -> f32 {
+    let hi = max(texel.r, max(texel.g, texel.b));
+    let lo = min(texel.r, min(texel.g, texel.b));
+    let saturation = (hi - lo) / max(hi, 1e-3);
+    let l = dot(texel, vec3<f32>(0.2126, 0.7152, 0.0722));
+    return (1.0 - smoothstep(0.12, 0.55, saturation)) * smoothstep(0.1, 0.6, l);
+}
+fn blinn(n: vec3<f32>, l: vec3<f32>, v: vec3<f32>, shininess: f32) -> f32 {
+    if dot(l, l) < 1e-6 {
+        return 0.0;
+    }
+    let ln = normalize(l);
+    let ndl = dot(n, ln);
+    if ndl <= 0.0 {
+        return 0.0;
+    }
+    let h = normalize(ln + v);
+    return pow(max(dot(n, h), 0.0), shininess) * smoothstep(0.0, 0.25, ndl);
+}
+// The highlight the scene's lights put on a surface of `texel` (linear).
+fn material_specular(n: vec3<f32>, world: vec3<f32>, texel: vec3<f32>) -> vec3<f32> {
+    let v = normalize(globals.camera_pos.xyz - world);
+    let gloss = material_gloss(texel);
+    let shininess = mix(12.0, 64.0, gloss);
+    // Normalised so a tighter highlight is brighter, not just smaller.
+    let amount = globals.shading.z * (0.03 + 0.2 * gloss) * (shininess + 8.0) / 32.0;
+    var sum = vec3<f32>(0.0);
+    if globals.rig_ambient.w > 0.5 {
+        for (var i = 0u; i < 4u; i++) {
+            let colour = globals.rig_colors[i].rgb;
+            if display_rig() {
+                sum += srgb_decode(min(colour, vec3<f32>(1.0))) * blinn(n, globals.rig_dirs[i].xyz, v, shininess);
+            } else {
+                sum += colour * blinn(n, globals.rig_dirs[i].xyz, v, shininess);
+            }
+        }
+    } else {
+        sum = globals.light_color.rgb * blinn(n, globals.light_dir.xyz, v, shininess);
+    }
+    return sum * amount;
+}
 fn shade_surface(in: SurfaceOut) -> vec4<f32> {
     if globals.terrain_config.x>0.5 {return shade_terrain(in);}
     let transform=uv_transforms.layers[in.layer>>16u];
     let native_uv=select(in.uv,fract(in.uv),transform.z>0.0);
     let uv=native_uv*transform.xy+transform.zw;
     let texel=sample_image((in.layer>>8u)&255u,uv,i32(in.layer&255u),dpdx(in.uv)*transform.xy,dpdy(in.uv)*transform.xy);
+    // The materials' derivatives, taken here in uniform control flow (used
+    // only while materials are on).
+    let texel_lum = dot(texel.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let material = Material(dpdx(texel_lum), dpdy(texel_lum), dpdx(in.world_pos), dpdy(in.world_pos));
     // The native particle-to-MMB adapter uses distinct staged gains/clamps;
     // a white texture is not its genuinely untextured branch. This opt-in
     // path is certified for specific unlit source fixtures; bit28 is
@@ -439,20 +518,31 @@ fn shade_surface(in: SurfaceOut) -> vec4<f32> {
     }
     // Explicit development cutout policy; retail blend/material flags are pending.
     if texel.a < in.alpha_cutoff { discard; }
-    let ndl = max(dot(normalize(in.normal), normalize(globals.light_dir.xyz)), 0.0);
+    var normal = normalize(in.normal);
+    if has_materials() {
+        normal = material_normal(normal, material);
+    }
+    let ndl = max(dot(normal, normalize(globals.light_dir.xyz)), 0.0);
     let colour = surface_colour(in.color);
     var lit = texel.rgb * colour * globals.surface_tint.rgb * (globals.light_dir.w + (1.0 - globals.light_dir.w) * ndl);
     let dist = distance(globals.camera_pos.xyz, in.world_pos);
     let fog_t = saturate((dist - globals.fog_range.x) / max(globals.fog_range.y - globals.fog_range.x, 0.001));
     lit *= globals.light_color.rgb;
     if globals.rig_ambient.w > 0.5 {
-        let shaded = rig_shade(texel.rgb * globals.surface_tint.rgb, colour, normalize(in.normal), dist, in.world_pos);
+        var shaded = rig_shade(texel.rgb * globals.surface_tint.rgb, colour, normal, dist, in.world_pos);
+        if has_materials() {
+            shaded += material_specular(normal, in.world_pos, texel.rgb) * (1.0 - fog_t);
+        }
         return vec4<f32>(shaded, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a);
     }
     if has_points() {
-        lit = soft_add(lit, lit + texel.rgb * colour * globals.surface_tint.rgb * point_light(in.world_pos, normalize(in.normal)));
+        lit = soft_add(lit, lit + texel.rgb * colour * globals.surface_tint.rgb * point_light(in.world_pos, normal));
     }
-    return vec4<f32>(mix(lit * globals.actor_color.rgb, globals.fog_color.rgb, fog_t), surface_alpha(texel.a, in.opacity) * globals.surface_tint.a);
+    var out = mix(lit * globals.actor_color.rgb, globals.fog_color.rgb, fog_t);
+    if has_materials() {
+        out += material_specular(normal, in.world_pos, texel.rgb) * (1.0 - fog_t);
+    }
+    return vec4<f32>(out, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a);
 }
 @fragment
 fn fs_terrain(in:SurfaceOut)->@location(0) vec4<f32> {

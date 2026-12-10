@@ -418,3 +418,93 @@ fn bloom_intensity_scales_the_glow_live_and_zero_matches_bloom_off() {
     assert_eq!(off.pixels, baseline.pixels);
     assert_eq!(scene.root.graphics_resident_bytes(), 0);
 }
+
+/// Natural light needs a sun or moon: without one it changes nothing; with
+/// a low morning sun the lit ground warms (red over blue) against shadows
+/// alone. Atmospherics haze and glow change the frame, with or without the
+/// sun, and the display-referred shadows of a weather light are deeper than
+/// the same shadows composed linearly.
+#[test]
+fn natural_light_and_atmospherics_follow_the_sun() {
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    let shadows = single("shadows-high");
+    let plain = scene.render(shadows);
+    let natural = GraphicsOptions {
+        natural_light: true,
+        ..shadows
+    };
+    assert_eq!(
+        scene.render(natural).pixels,
+        plain.pixels,
+        "no sun, no change"
+    );
+    let sky = crate::lighting::celestial(0.29, 100, true);
+    scene.root.set_celestial(Some(sky));
+    let warm = scene.render(natural);
+    assert!(changed(&plain, &warm, 3) > 1000);
+    let balance = |f: &OffscreenFrame| {
+        let mut sum = [0u64; 3];
+        for y in 0..f.height {
+            for x in 0..f.width {
+                let p = f.pixel(x, y);
+                for i in 0..3 {
+                    sum[i] += u64::from(p[i]);
+                }
+            }
+        }
+        sum[0] as f64 / sum[2].max(1) as f64
+    };
+    assert!(
+        balance(&warm) > balance(&plain) * 1.015,
+        "{} {}",
+        balance(&warm),
+        balance(&plain)
+    );
+    let atmospherics = GraphicsOptions {
+        atmospherics: true,
+        ..shadows
+    };
+    let hazy = scene.render(atmospherics);
+    assert!(changed(&plain, &hazy, 1) > 1000);
+    scene.root.set_celestial(None);
+    assert!(changed(&plain, &scene.render(atmospherics), 1) > 1000);
+    // Display-referred shadows (the owned weather light) are deeper.
+    let linear = scene.render(shadows);
+    scene
+        .root
+        .set_light_rig(Some(LightRig {
+            lights: [
+                ([0.6, 0.75, 0.35], [0.6; 3]),
+                ([0., 1., 0.], [0.; 3]),
+                ([0., 1., 0.], [0.; 3]),
+                ([0., 1., 0.], [0.; 3]),
+            ],
+            ambient: [0.35; 3],
+            display_referred: true,
+        }))
+        .unwrap();
+    let lit_display = scene.render(GraphicsOptions::default());
+    let shaded_display = scene.render(shadows);
+    scene.root.set_light_rig(None).unwrap();
+    let lit_linear = scene.render(GraphicsOptions::default());
+    // The share of brightness the shadows remove, summed over the frame.
+    let removed = |lit: &OffscreenFrame, shaded: &OffscreenFrame| {
+        let (mut a, mut b) = (0u64, 0u64);
+        for y in 0..lit.height {
+            for x in 0..lit.width {
+                let (p, q) = (lit.pixel(x, y), shaded.pixel(x, y));
+                a += u64::from(p[1]);
+                b += u64::from(p[1].saturating_sub(q[1]));
+            }
+        }
+        b as f64 / a.max(1) as f64
+    };
+    assert!(
+        removed(&lit_display, &shaded_display) > removed(&lit_linear, &linear),
+        "{} {}",
+        removed(&lit_display, &shaded_display),
+        removed(&lit_linear, &linear)
+    );
+}

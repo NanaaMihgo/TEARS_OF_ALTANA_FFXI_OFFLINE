@@ -578,6 +578,16 @@ struct PostUniform {
     /// x: re887's shadow strength (1 = the original); y: re890's full
     /// sun-and-ambient luma of the lit sum (the point lights' unit).
     extra: [f32; 4],
+    /// Natural light: the light's tint (luma 1), w = on (1) or off (0).
+    tint_light: [f32; 4],
+    /// The sky's fill tint (luma 1), w = atmospherics on (1) or off (0).
+    tint_sky: [f32; 4],
+    /// The haze colour (the zone's fog), w = the scene light is the owned
+    /// display-referred weather light (1): shadows darken display values.
+    haze: [f32; 4],
+    /// x: the shadowed square's half extent (world units); y: the sun or
+    /// moon's power for the haze glow and shafts (0 without one).
+    look: [f32; 4],
     /// re890: the scene draw's point lights (`Globals::points` layout).
     points: [f32; 4],
     point_positions: [[f32; 4]; crate::lighting::MAX_POINT_LIGHTS],
@@ -596,6 +606,15 @@ pub(crate) struct PostLight {
     pub points: [f32; 4],
     pub point_positions: [[f32; 4]; crate::lighting::MAX_POINT_LIGHTS],
     pub point_colors: [[f32; 4]; crate::lighting::MAX_POINT_LIGHTS],
+    /// The scene light is the owned display-referred weather light.
+    pub display: bool,
+    /// Natural light's tints, when it is on and a sun or moon is given.
+    pub natural: Option<crate::lighting::NaturalTints>,
+    pub atmospherics: bool,
+    /// The sun or moon for the atmospherics' glow (`None`: no glow).
+    pub glow: Option<crate::lighting::NaturalTints>,
+    /// The haze colour (linear; the zone's fog colour).
+    pub haze: [f32; 3],
 }
 
 /// Full-screen post chain: SSAO, screen-space shadows, bloom with tone
@@ -802,6 +821,36 @@ impl Post {
                 ]
             }),
             extra: [light.strength, light.scale, 0., 0.],
+            tint_light: {
+                let tint = light.natural.or(light.glow).map_or([1.; 3], |n| n.light);
+                [
+                    tint[0],
+                    tint[1],
+                    tint[2],
+                    f32::from(u8::from(light.natural.is_some())),
+                ]
+            },
+            tint_sky: {
+                let sky = light.natural.or(light.glow).map_or([1.; 3], |n| n.sky);
+                [
+                    sky[0],
+                    sky[1],
+                    sky[2],
+                    f32::from(u8::from(light.atmospherics)),
+                ]
+            },
+            haze: [
+                light.haze[0],
+                light.haze[1],
+                light.haze[2],
+                f32::from(u8::from(light.display)),
+            ],
+            look: [
+                shadow.map_or(0., |(s, _)| s.parameters.1),
+                light.glow.map_or(0., |g| g.power),
+                0.,
+                0.,
+            ],
             points: light.points,
             point_positions: light.point_positions,
             point_colors: light.point_colors,

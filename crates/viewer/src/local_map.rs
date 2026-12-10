@@ -82,6 +82,8 @@ fn ground(c: &mut ui::hud::Canvas, map: &ui::modern::Minimap, centre: f32, r: f3
             if cover <= 0. {
                 continue;
             }
+            // A turned map samples the north-up raster turned back.
+            let (dx, dy) = ui::modern::unturned(map.rotation, (dx, dy));
             let cell = |d: f32| ((d / r + 1.) / 2. * size as f32).clamp(0., size as f32 - 1.);
             let i = ((cell(dy) as u32 * size + cell(dx) as u32) * 4) as usize;
             let p = &map.rgba[i..i + 4];
@@ -175,13 +177,18 @@ fn round_map(map: &ui::modern::Minimap, edge: u32, s: f32) -> Vec<u8> {
             [120, 136, 170, 255],
         );
     }
-    // North: a pointer over the ring's head.
+    // North: a pointer over the ring's head, or where north lies on a
+    // turned map.
     let top = centre - r;
+    let turn = |(x, y): (f32, f32)| {
+        let (x, y) = ui::modern::turned(map.rotation, (x - centre, y - centre));
+        (centre + x, centre + y)
+    };
     let tip = |grow: f32| {
         [
-            (centre, top - (6. + grow) * s),
-            (centre + (5. + grow) * s, top + (4. + grow * 0.6) * s),
-            (centre - (5. + grow) * s, top + (4. + grow * 0.6) * s),
+            turn((centre, top - (6. + grow) * s)),
+            turn((centre + (5. + grow) * s, top + (4. + grow * 0.6) * s)),
+            turn((centre - (5. + grow) * s, top + (4. + grow * 0.6) * s)),
         ]
     };
     triangle(c, tip(1.4), dark, 1.);
@@ -268,6 +275,8 @@ pub struct View<'a> {
     /// re896: the chosen range (Settings > Interface > Map range, the
     /// wheel over the map, Ctrl+Page Up/Down).
     pub range: MinimapRange,
+    /// Which way the map turns (Settings > Interface > Map rotation).
+    pub rotation: viewer::settings::MinimapRotation,
 }
 fn scale(dpi: f32) -> f32 {
     if dpi.is_finite() {
@@ -373,6 +382,7 @@ impl LocalMap {
             exits,
             place,
             range,
+            rotation,
         } = view;
         // Classic's own default range; the whole area needs walkable
         // ground (without it, the widest range).
@@ -429,7 +439,9 @@ impl LocalMap {
         self.terrain.set_origin(origin)?;
         self.legend.set_origin((origin.0, origin.1 + edge as f32))?;
         let selected = self.selection.selected(state.player.position, exits);
-        let map = self.cache.minimap(state, range, exits, selected);
+        let map = self
+            .cache
+            .minimap(state, (range, rotation), exits, selected);
         // The ground is sampled again only for a new range or after half
         // a span's walk; the texture is drawn again only when it changes.
         self.samples = self.cache.samples;
@@ -679,6 +691,7 @@ mod tests {
             marks,
             player: None,
             range: String::new(),
+            rotation: 0.,
         }
     }
     fn pixel(image: &[u8], edge: u32, x: f32, y: f32) -> [u8; 4] {
