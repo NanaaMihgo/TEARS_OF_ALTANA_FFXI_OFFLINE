@@ -134,7 +134,14 @@ PROGRESS = False   # --progress-json
 def progress(event, **fields):
     """One --progress-json event line (nothing without the option)."""
     if PROGRESS:
-        print('@progress ' + json.dumps({'event': event, **fields}, sort_keys=True), flush=True)
+        say('@progress ' + json.dumps({'event': event, **fields}, sort_keys=True))
+
+
+def say(line):
+    """One whole output line in one write, so that a line a step's own
+    thread prints (a long step's progress) never lands inside another."""
+    sys.stdout.write(line + '\n')
+    sys.stdout.flush()
 
 
 # --------------------------------------------------------------------------
@@ -458,6 +465,8 @@ def load_recipe(set_='full'):
                     'sys': sys, 'TEXT': TEXT, 'WINDOWS': WINDOWS, 'ENGINE': ENGINE, 'SET': SET,
                     'compat_row': lambda *a: compat_row(*a),   # defined below
                     'step_key': lambda *a: step_key(*a),
+                    'threading': threading, 'say': say,
+                    'progress': lambda *a, **k: progress(*a, **k),   # reads PROGRESS when called
                     '__name__': f'game_recipe.{module.stem}'})
     # The launch description leaves out what the soft steps left out: it is
     # written after them and again when that set changes.

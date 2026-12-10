@@ -196,7 +196,9 @@ is removed, so the build does not count as finished; an `--only` run never
 writes one. The second runs
 `certify:events/strict-scenes.txt` (`scripts/certify-scenes.py`: one engine
 run per scene candidate, `CERTIFY_P` at a time, default 8, lowered to fit the
-free memory). Nothing depends on it. While it is pending,
+free memory). It takes many minutes; every 15 seconds the builder prints
+`scenes N of M checked` when the count has changed (and a `scenes` event
+with `--progress-json`), which the launcher shows. Nothing depends on it. While it is pending,
 `events/strict-scenes.txt` is a stand-in holding only comments, which
 certifies no scene: every cutscene plays on the non-strict path. The engine
 also reads a missing list as certifying no scene, never as "every scene

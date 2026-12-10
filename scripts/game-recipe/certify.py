@@ -9,6 +9,8 @@
 # DIR/.build/intermediate/events/ as evidence and not shipped. Verdicts of an
 # unfinished run are kept in DIR/.build/intermediate/certify-partial/<key>/,
 # so a stopped run resumes with the same inputs and is discarded with others.
+# The step takes many minutes and its tool prints nothing meanwhile, so the
+# step says how many scenes are checked as it goes (`report`).
 # Loaded by scripts/build-game.py.
 #
 # In the starter set (EXPERIMENTAL) only the start towns' scenes are
@@ -29,6 +31,28 @@ DEPS = (['engine', 'world:catalog', 'frontend:ui/zone.lines', 'effects:ui/world.
 # Southern San d'Oria, Bastok Markets, Windurst Woods.
 START_ZONES = '230,235,241'
 ZONES = START_ZONES if SET == 'starter' else ''
+
+
+REPORT_EVERY = 15   # seconds between the step's progress lines
+
+
+def scene_candidates(runs):
+    """The runs.tsv rows this build certifies."""
+    return [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')
+            and (not ZONES or l.split('\t')[0] in ZONES.split(','))]
+
+
+def report(keep, total, stop, every=REPORT_EVERY):
+    """Until `stop` is set, print the number of scenes checked so far (the
+    verdicts kept in `keep`) each time it has changed: a line for a reader
+    and the launcher's status line, and a `scenes` --progress-json event."""
+    seen = None
+    while not stop.wait(every):
+        done = sum(1 for _ in keep.glob('*.tsv')) if keep.is_dir() else 0
+        if done != seen:
+            seen = done
+            say(f'  scenes {done} of {total} checked')
+            progress('scenes', step=NAME, done=done, total=total)
 
 
 def certify(ctx, stage):
@@ -58,16 +82,22 @@ def certify(ctx, stage):
         for old in partials.iterdir():
             if old != keep:
                 shutil.rmtree(old, ignore_errors=True)
-    ctx.sh(STEPS[NAME], [
-        sys.executable, ROOT / 'scripts/certify-scenes.py', '-P', jobs, '--data-dir', ctx.data,
-        '--viewer', pkg / ENGINE, '--avatars', pkg / 'avatars/avatars.registry',
-        '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
-        '--runs', runs, '--out', out, '--resume', keep]
-        + (['--zones', ZONES] if ZONES else []) + [pkg / 'events', pkg],
-        env=ctx.env(PROBE_EXTRA=probe))
+    stop = threading.Event()
+    if runs.is_file():
+        threading.Thread(target=report, args=(keep, len(scene_candidates(runs)), stop),
+                         daemon=True).start()
+    try:
+        ctx.sh(STEPS[NAME], [
+            sys.executable, ROOT / 'scripts/certify-scenes.py', '-P', jobs, '--data-dir', ctx.data,
+            '--viewer', pkg / ENGINE, '--avatars', pkg / 'avatars/avatars.registry',
+            '--catalog', pkg / 'world.areas', '--connections', pkg / 'rank-ten.connections',
+            '--runs', runs, '--out', out, '--resume', keep]
+            + (['--zones', ZONES] if ZONES else []) + [pkg / 'events', pkg],
+            env=ctx.env(PROBE_EXTRA=probe))
+    finally:
+        stop.set()
     results = out / 'results.tsv'
-    candidates = [l for l in runs.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')
-                  and (not ZONES or l.split('\t')[0] in ZONES.split(','))]
+    candidates = scene_candidates(runs)
     if not results.is_file() or len(results.read_text(encoding='utf-8').splitlines()) != len(candidates):
         raise StepFailed(f'certification did not report every one of the {len(candidates)} scenes')
     if not (out / 'strict-scenes.txt').read_text(encoding='utf-8').strip():
