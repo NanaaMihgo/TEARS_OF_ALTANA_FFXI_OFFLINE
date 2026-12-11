@@ -1243,7 +1243,8 @@ impl Playback {
         }
     }
     pub fn visible(&self, state: &PlayState, id: u32) -> bool {
-        if crate::play::resident_far(state, id) {
+        // Out of range and faded out (a streamed actor fades at the edge).
+        if !crate::play::actor_drawn(state, id) {
             return false;
         }
         if let Self::Creature {
