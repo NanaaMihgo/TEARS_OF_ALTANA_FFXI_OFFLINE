@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/rust-1.95%2B-orange?logo=rust" alt="Rust 1.95+">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
@@ -43,7 +43,7 @@ What works and the known gaps: [docs/STATUS.md](docs/STATUS.md).
 ## Install
 
 1. Download `tears-of-altana-offline-v<version>-x86_64-linux.tar.gz` from
-   [Releases](https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE/releases) and
+   [Releases](https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/releases) and
    unpack it anywhere (`sha256sum -c` checks it against the `.sha256`).
 2. Run `tears-of-altana-launcher` in the unpacked folder.
 3. Choose a builds folder (no spaces in its path) and your FINAL FANTASY XI
@@ -130,8 +130,8 @@ build from source. Please report what happens.
 3. Get the source and start the launcher:
 
    ```powershell
-   git clone https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE.git
-   cd TOAO_FFXI_OFFLINE
+   git clone https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE.git
+   cd TEARS_OF_ALTANA_FFXI_OFFLINE
    cargo build --release -p launcher
    target\release\tears-of-altana-launcher.exe
    ```
