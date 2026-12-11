@@ -1711,6 +1711,8 @@ struct App {
     front_hud: Option<ui::title::TitleHud>,
     /// Owned creation music (S2j) and the stream playing it.
     creation_music: Option<Arc<asset_cache::ui_music::CreationMusic>>,
+    /// The title, lobby and character-select music (decoded on a thread).
+    title_music: Option<viewer::lobby_art::TitleMusic>,
     front_music: Option<(u16, music::Bgm)>,
     /// Stage S4b: the engine zone music (`FFXI_ZONE_MUSIC`), catalog worlds only.
     zone_music: Option<music::ZoneTracks>,
@@ -1993,6 +1995,17 @@ impl App {
         let free = matches!(&self.mode, Some(Mode::Play { state, session, .. })
             if session.playing && !state.editing() && !state.conversation.is_open());
         // re896: the wheel over the Modern round map steps the map range.
+        // An open action list takes the wheel: it steps the selection.
+        if free {
+            if let Some(Mode::Play { state, .. }) = &mut self.mode {
+                if state.list_wheel(amount) {
+                    if let Some(window) = &self.window {
+                        window.request_redraw();
+                    }
+                    return;
+                }
+            }
+        }
         let modern = self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
         let modern_steps = (free && modern)
             .then(|| self.modern_map_wheel(amount))
@@ -4049,6 +4062,7 @@ impl App {
             front: None,
             front_hud: None,
             creation_music: None,
+            title_music: None,
             zone_music: None,
             cast_motions: None,
             cast_motions_loaded: false,
@@ -5108,13 +5122,26 @@ impl App {
         }
     }
     /// Owned creation (S2j): the original plays the highlighted race's
-    /// track, then the nation track; leaving creation stops it.
+    /// track, then the nation track; leaving creation stops it. The title,
+    /// lobby and character select play the original's title track.
     fn sync_creation_music(&mut self) {
-        let wanted = self.creation_music.as_ref().and_then(|_| {
-            self.front_hud.as_ref().filter(|h| h.has_layout_art())?;
-            let create = self.front.as_ref()?.create.as_ref()?;
-            Some(create.music_track())
-        });
+        let title = self.title_music.as_mut().and_then(|t| t.poll());
+        let creating = self
+            .front
+            .as_ref()
+            .is_some_and(|f| matches!(f.phase, frontend::Phase::Creating) || f.create.is_some());
+        let wanted = if creating {
+            self.creation_music.as_ref().and_then(|_| {
+                self.front_hud.as_ref().filter(|h| h.has_layout_art())?;
+                let create = self.front.as_ref()?.create.as_ref()?;
+                Some(create.music_track())
+            })
+        } else {
+            self.front
+                .as_ref()
+                .and(title.as_ref())
+                .map(|_| viewer::lobby_art::TITLE_TRACK)
+        };
         if self.front_music.as_ref().map(|(t, _)| *t) == wanted {
             if let Some((_, bgm)) = &self.front_music {
                 bgm.active(self.focused);
@@ -5122,14 +5149,22 @@ impl App {
             return;
         }
         drop(self.front_music.take()); // close the old stream first
-        let (Some(track), Some(music)) = (wanted, &self.creation_music) else {
+        let Some(track) = wanted else {
             return;
         };
-        let started = music
-            .stream(track)
-            .ok_or_else(|| "track missing from cache".to_string())
-            .and_then(|bytes| formats::bgw::decode(bytes).map_err(|e| e.to_string()))
-            .and_then(music::Bgm::from_pcm);
+        let started = if track == viewer::lobby_art::TITLE_TRACK && !creating {
+            title
+                .map(|m| (*m).clone())
+                .ok_or_else(|| "title track not decoded".to_string())
+                .and_then(music::Bgm::from_pcm)
+        } else {
+            self.creation_music
+                .as_ref()
+                .and_then(|music| music.stream(track))
+                .ok_or_else(|| "track missing from cache".to_string())
+                .and_then(|bytes| formats::bgw::decode(bytes).map_err(|e| e.to_string()))
+                .and_then(music::Bgm::from_pcm)
+        };
         match started {
             Ok(mut bgm) => {
                 if let Some(world) = &self.bgm {
@@ -5139,9 +5174,13 @@ impl App {
                 bgm.set_levels(self.settings.audio);
                 self.front_music = Some((track, bgm));
             }
-            Err(error) => {
+            Err(error) if creating => {
                 log::warn!("creation music {track} unavailable ({error}); silent creation");
                 self.creation_music = None;
+            }
+            Err(error) => {
+                log::warn!("title music {track} unavailable ({error}); silent title");
+                self.title_music = None;
             }
         }
     }
@@ -7213,6 +7252,10 @@ impl App {
             log::warn!("owned creation music unavailable ({error}); silent creation");
             None
         });
+        // Without the event music cache the title stays silent.
+        if self.title_music.is_none() {
+            self.title_music = viewer::lobby_art::TitleMusic::start();
+        }
         self.front_overlay = Some(OverlayRenderer::new(&ctx.device, ctx.config.format));
         // re713: live zone scenery behind the lobby title, when listed.
         self.scenery_shots = match title_scenery::from_environment() {
@@ -7951,6 +7994,7 @@ impl App {
         self.front_hud = None;
         self.front_overlay = None;
         self.creation_music = None;
+        self.title_music = None;
         self.front_music = None;
         self.creation_sounds = None;
         self.creation_backdrop = None;
@@ -8503,6 +8547,9 @@ impl ApplicationHandler for App {
                     return;
                 }
                 if self.mode.is_none() && self.front.is_some() {
+                    // The title and lobby music (no update runs before an
+                    // area is loaded).
+                    self.sync_creation_music();
                     self.draw_front();
                     if let Some(launch) = self.front_launch.take() {
                         // The busy frame above is presented before this blocking load.
@@ -15730,6 +15777,7 @@ mod tests {
             assert!(app.front.is_none(), "cycle {cycle}");
             assert!(app.front_hud.is_none() && app.front_overlay.is_none());
             assert!(app.creation_music.is_none() && app.front_music.is_none());
+            assert!(app.title_music.is_none());
             assert!(app.creation_sounds.is_none() && app.creation_backdrop.is_none());
             assert!(app.dancer.is_none() && app.scenery_shots.is_none());
             assert!(app.title_scenery.is_none() && app.scenery_fade.is_none());

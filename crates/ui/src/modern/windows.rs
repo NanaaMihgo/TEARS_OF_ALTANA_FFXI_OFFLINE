@@ -1059,6 +1059,20 @@ impl Painter<'_> {
                 self.text_right(&b, x + w - 18., ry + 17., 12., TEXT_DIM, true);
             }
         }
+        // A longer list than the window shows a thin scroll bar: where the
+        // shown rows sit in the whole list.
+        if list.rows.len() > rows_shown {
+            let s = self.s;
+            let (track_y, track_h) = (y + 38., rows_shown as f32 * row_h - 2.);
+            let n = list.rows.len() as f32;
+            let thumb_h = (track_h * rows_shown as f32 / n).max(12.);
+            let thumb_y = track_y + (track_h - thumb_h) * top as f32 / (n - rows_shown as f32);
+            let track = self.r(x + w - 9., track_y, 3., track_h);
+            fill_round(self.canvas(), track, 1.5 * s, [0, 0, 0, 90], [0, 0, 0, 90]);
+            let thumb = self.r(x + w - 9., thumb_y, 3., thumb_h);
+            let gold = with_alpha([196, 160, 92], 220);
+            fill_round(self.canvas(), thumb, 1.5 * s, gold, gold);
+        }
         if list.rows.is_empty() {
             self.text(
                 "Nothing to use here yet.",

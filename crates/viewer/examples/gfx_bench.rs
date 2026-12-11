@@ -10,7 +10,9 @@
 //! scene from the sun or moon at that hour through a display-referred rig
 //! like the zones' weather light, with the sun and moon given to the
 //! renderer (natural light, atmospherics); `FFXI_BENCH_ONLY=a,b` runs only
-//! the named sets; `FFXI_BENCH_FRAMES` sets the timed frames (120).
+//! the named sets; `FFXI_BENCH_FRAMES` sets the timed frames (120);
+//! `FFXI_BENCH_RIG=plain` lights the phase with the engine's day and night
+//! light alone, as the game does without the Classic weather.
 #[path = "../src/sky.rs"]
 mod sky;
 use glam::{Mat4, Vec3};
@@ -108,18 +110,23 @@ fn main() -> Result<(), String> {
             // warm direct light, dimmer by night.
             let day = Vec3::new(0.62, 0.58, 0.5);
             let night = Vec3::new(0.16, 0.18, 0.26);
-            world.set_light_rig(Some(renderer::mesh::LightRig {
-                display_referred: true,
-                ambient: Vec3::new(0.36, 0.38, 0.44)
-                    .lerp(Vec3::new(0.2, 0.22, 0.3), 1. - daylight)
-                    .to_array(),
-                lights: [
-                    (toward, night.lerp(day, daylight).to_array()),
-                    ([0., 1., 0.], [0.; 3]),
-                    ([0., 1., 0.], [0.; 3]),
-                    ([0., 1., 0.], [0.; 3]),
-                ],
-            }))?;
+            // FFXI_BENCH_RIG=plain: no rig, the engine's own day and night
+            // light (what the game uses without the Classic weather).
+            let plain = env("FFXI_BENCH_RIG").as_deref() == Some("plain");
+            world.set_light_rig(
+                (!plain).then_some(renderer::mesh::LightRig {
+                    display_referred: true,
+                    ambient: Vec3::new(0.36, 0.38, 0.44)
+                        .lerp(Vec3::new(0.2, 0.22, 0.3), 1. - daylight)
+                        .to_array(),
+                    lights: [
+                        (toward, night.lerp(day, daylight).to_array()),
+                        ([0., 1., 0.], [0.; 3]),
+                        ([0., 1., 0.], [0.; 3]),
+                        ([0., 1., 0.], [0.; 3]),
+                    ],
+                }),
+            )?;
             world.set_celestial(Some(sky));
             world.set_shadow_strength(if sky.sun_up > 0. { 1. } else { 0.5 });
             println!("phase={phase} sun={:?} moon={:?}", sky.sun, sky.moon);

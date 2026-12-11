@@ -469,7 +469,9 @@ fn natural_light_and_atmospherics_follow_the_sun() {
     let hazy = scene.render(atmospherics);
     assert!(changed(&plain, &hazy, 1) > 1000);
     scene.root.set_celestial(None);
-    assert!(changed(&plain, &scene.render(atmospherics), 1) > 1000);
+    // Without the sun only the (thin, near) haze remains: any change.
+    let n = changed(&plain, &scene.render(atmospherics), 0);
+    assert!(n > 1000, "{n}");
     // Display-referred shadows (the owned weather light) are deeper.
     let linear = scene.render(shadows);
     scene

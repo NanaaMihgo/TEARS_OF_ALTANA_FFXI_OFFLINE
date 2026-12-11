@@ -111,4 +111,31 @@ mod tests {
         play.key(KeyCode::Escape, false);
         assert_eq!(play.hud_menu(), Some((MenuKind::Social, 9)));
     }
+
+    #[test]
+    fn the_wheel_reaches_every_row_of_a_long_list() {
+        let mut play = super::super::tests::menu_play(Job::Warrior);
+        play.set_field_art(Some(super::super::tests::field_art()));
+        assert!(
+            !play.list_wheel(-1.),
+            "no list open: the camera keeps the wheel"
+        );
+        play.key(KeyCode::NumpadSubtract, false);
+        play.key(KeyCode::ArrowRight, false);
+        for _ in 0..8 {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::Enter, false);
+        let rows = play.field_hud("Tester").actions.unwrap().rows.len();
+        assert!(rows > 12, "the list is longer than one window ({rows})");
+        // Half notches add up; a whole notch steps one row.
+        assert!(play.list_wheel(-0.5));
+        assert_eq!(play.field_hud("Tester").actions.unwrap().selected, 0);
+        assert!(play.list_wheel(-0.5));
+        assert_eq!(play.field_hud("Tester").actions.unwrap().selected, 1);
+        assert!(play.list_wheel(-(rows as f32) * 2.));
+        assert_eq!(play.field_hud("Tester").actions.unwrap().selected, rows - 1);
+        assert!(play.list_wheel(3.));
+        assert_eq!(play.field_hud("Tester").actions.unwrap().selected, rows - 4);
+    }
 }

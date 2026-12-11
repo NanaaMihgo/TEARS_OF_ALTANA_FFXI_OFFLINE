@@ -57,6 +57,8 @@ pub(super) struct HudNav {
     pressed: Option<(MenuKind, usize, u64)>,
     /// re837: the retail log window's open rows.
     log_collapse: ui::field::LogCollapse,
+    /// Wheel notches over an open action list not yet turned into a row step.
+    list_wheel: f32,
 }
 
 /// What a menu entry does.
@@ -322,6 +324,27 @@ impl PlayState {
         std::mem::take(&mut self.hud_nav.sounds)
     }
     /// A HUD menu or the full log is open.
+    /// The wheel while an action list (spells, abilities, weapon skills,
+    /// emotes, Trust) is open: each notch steps the selection one row, as
+    /// the arrow keys do, so every row can be reached with the mouse. True
+    /// when a list took the wheel (the camera does not zoom then).
+    pub fn list_wheel(&mut self, amount: f32) -> bool {
+        if self.hud_nav.list.is_none() || !amount.is_finite() {
+            self.hud_nav.list_wheel = 0.;
+            return false;
+        }
+        self.hud_nav.list_wheel += amount;
+        while self.hud_nav.list_wheel.abs() >= 1. && self.hud_nav.list.is_some() {
+            let up = self.hud_nav.list_wheel > 0.;
+            self.hud_nav.list_wheel -= self.hud_nav.list_wheel.signum();
+            self.field_list_key(if up {
+                KeyCode::ArrowUp
+            } else {
+                KeyCode::ArrowDown
+            });
+        }
+        true
+    }
     pub fn hud_menu_open(&self) -> bool {
         self.owned_hud()
             && (self.hud_nav.menu.is_some() || self.hud_nav.list.is_some() || self.hud_nav.full_log)

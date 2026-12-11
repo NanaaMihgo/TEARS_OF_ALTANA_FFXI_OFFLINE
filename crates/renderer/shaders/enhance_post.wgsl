@@ -295,9 +295,9 @@ fn shadow_lit(p: vec3<f32>) -> f32 {
 // ENGINE atmospherics: haze density at the camera's feet (per world
 // unit), its height scale, the light shafts' density, the march length
 // beyond the shadowed square and the distance a sky pixel is taken at.
-const HAZE_DENSITY: f32 = 0.0007;
+const HAZE_DENSITY: f32 = 0.0004;
 const HAZE_HEIGHT: f32 = 24.0;
-const HAZE_MAX: f32 = 0.28;
+const HAZE_MAX: f32 = 0.12;
 const SHAFT_DENSITY: f32 = 0.00045;
 const SKY_DISTANCE: f32 = 400.0;
 
@@ -365,10 +365,11 @@ fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
                 let k = rise * max(post.extra.x, 0.35);
                 // Even a grazing sun reads as sunlight on what it reaches.
                 let tint = mix(post.tint_sky.rgb, post.tint_light.rgb, smoothstep(0.0, 0.45, direct));
-                // About 1 on average: lit faces up, shaded faces down.
-                let facing = 0.93 + 0.3 * (ndl * visibility - 0.25);
-                let hemi = 0.95 + 0.05 * n.y;
-                c = scale_light(c, mix(vec3<f32>(1.0), tint * (facing * hemi), 0.6 * k));
+                // Sunlit faces brighter, faces away and shade darker (about
+                // 1 for a face half lit).
+                let facing = 0.78 + 0.8 * (ndl * visibility - 0.3);
+                let hemi = 0.92 + 0.08 * n.y;
+                c = scale_light(c, mix(vec3<f32>(1.0), tint * (facing * hemi), k));
             }
         }
     }

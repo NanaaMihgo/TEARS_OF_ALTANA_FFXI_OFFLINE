@@ -8,8 +8,10 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
 
 - **Front end.** Title screen over live zone scenery, lobby, character
   creation for all eight races, a character select (Classic or Modern
-  style) with the highlighted character drawn in its own gear, music,
-  interface sounds and loading screens.
+  style) with the highlighted character drawn in its own gear, music
+  (the original title track on the title, lobby and character select,
+  read from the event music cache; the race and nation tracks in
+  creation), interface sounds and loading screens.
 - **World.** 235 areas from the original data with their zone lines,
   interiors, doors and levers, collision, water and seas, Classic weather
   (rain, snow, lightning, night lighting) and the sky. Home Points,

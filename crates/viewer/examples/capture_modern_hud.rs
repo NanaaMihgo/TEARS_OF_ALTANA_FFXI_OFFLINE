@@ -1088,22 +1088,26 @@ fn main() -> Result<(), String> {
     let abilities = ActionList {
         title: "White Magic".into(),
         record: "magic",
-        selected: 1,
-        rows: ["Cure", "Dia", "Protect", "Banish", "Barstone", "Paralyze"]
-            .into_iter()
-            .enumerate()
-            .map(|(i, l)| ActionRow {
-                id: i as u16 + 1,
-                label: l.into(),
-                details: vec![
-                    format!("{l}: MP 8 | Cast 2.0s | Recast 6s"),
-                    "Target: Mad Sheep".into(),
-                ],
-                blocker: (i == 4).then(|| "Not enough MP".into()),
-                choose: Hit::ChooseSpell(i as u16 + 1),
-                confirm: Hit::CastSpell(i as u16 + 1),
-            })
-            .collect(),
+        // Longer than one window: the list scrolls and shows its bar.
+        selected: 14,
+        rows: [
+            "Cure", "Dia", "Protect", "Banish", "Barstone", "Paralyze", "Poisona", "Shell",
+            "Blink", "Aquaveil", "Slow", "Cure II", "Raise", "Barfire", "Silence", "Erase",
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, l)| ActionRow {
+            id: i as u16 + 1,
+            label: l.into(),
+            details: vec![
+                format!("{l}: MP 8 | Cast 2.0s | Recast 6s"),
+                "Target: Mad Sheep".into(),
+            ],
+            blocker: (i == 4).then(|| "Not enough MP".into()),
+            choose: Hit::ChooseSpell(i as u16 + 1),
+            confirm: Hit::CastSpell(i as u16 + 1),
+        })
+        .collect(),
         target: Some("Mad Sheep".into()),
     };
     for &(w, h) in &sizes {
