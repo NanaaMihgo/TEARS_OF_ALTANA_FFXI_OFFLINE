@@ -6231,6 +6231,8 @@ impl App {
             // Settings: which of the two orders applies, and how far it reaches.
             state.target_system = self.settings.controls.target_system;
             state.target_range = self.settings.controls.target_range.units();
+            // Settings > Graphics: how far streamed actors are drawn.
+            state.draw_range = self.settings.draw_distance.units();
             // re693 Settings: camera speed and inversion (1, 1 by default).
             let (yaw_scale, height_scale) = self.settings.controls.camera_axes();
             // re743: the right stick adds to the arrows, within their range.
@@ -6731,9 +6733,12 @@ impl App {
                 );
             }
             renderer::frame_profile::mark("u.residents");
+            residents.settle(state, npcs);
             for npc in npcs.iter_mut() {
-                // re750: a far town resident is neither drawn nor animated.
-                if play::resident_far(state, npc.id) {
+                // re750: a far town resident is neither drawn nor animated,
+                // once it has faded out.
+                let presence = play::step_presence(state, npc.id, dt);
+                if play::resident_far(state, npc.id) && presence <= 0. {
                     continue;
                 }
                 // A running event poses and places its own cast. Animating
@@ -6787,7 +6792,19 @@ impl App {
                             state.companion_drawn_position(*member),
                         ));
                 }
-                if let Some(alpha) = npc.animation.defeat_alpha(state, npc.id) {
+                if play::is_streamed(state, npc.id) {
+                    // Fading in or out at the draw distance, with its
+                    // weapon and arms (one layer per opacity).
+                    let alpha = play::fade_opacity(presence)
+                        * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.);
+                    npc.renderer.set_layer_opacity(alpha);
+                    if let Some((_, weapon)) = &mut npc.weapon {
+                        weapon.set_layer_opacity(alpha);
+                    }
+                    for arm in &mut npc.arms {
+                        arm.set_layer_opacity(alpha);
+                    }
+                } else if let Some(alpha) = npc.animation.defeat_alpha(state, npc.id) {
                     npc.renderer.set_layer_opacity(alpha);
                 }
                 if let (

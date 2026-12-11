@@ -287,6 +287,13 @@ pub struct PlayState {
     /// streamed field spawn without one is neither drawn nor named.
     pub field_streaming: std::collections::HashSet<u32>,
     pub streamed_field: std::collections::HashSet<u32>,
+    /// Settings > Graphics > Draw distance: how far from the player
+    /// streamed residents and field spawns are drawn, in units.
+    pub draw_range: f32,
+    /// How far each streamed actor has faded in, 0 (not drawn) to 1 (drawn
+    /// whole); see [`step_presence`]. An actor that does not stream is
+    /// always whole.
+    pub presence: std::collections::HashMap<u32, f32>,
     /// re757: the town resident whose own owned event plays because the
     /// player talked to it: it stays in the field and is the event's actor
     /// at its field spot. Presentation only.
@@ -749,6 +756,8 @@ impl PlayState {
             streamed_residents: Default::default(),
             field_streaming: Default::default(),
             streamed_field: Default::default(),
+            draw_range: viewer::settings::DrawDistance::default().units(),
+            presence: Default::default(),
             talking_resident: None,
             resident_line: None,
             ability_uses: Vec::new(),
@@ -7195,16 +7204,109 @@ pub fn pause_title_row(retreat: bool) -> usize {
     ui::game::pause_title_row(retreat)
 }
 pub fn resident_far(state: &PlayState, id: u32) -> bool {
-    // re772: a streamed field spawn without a body.
+    // re772: a streamed field spawn without a body, or beyond the draw
+    // distance unless it is the target or fighting.
     if state.field_streaming.contains(&id) {
-        return !state.streamed_field.contains(&id);
+        return !state.streamed_field.contains(&id)
+            || (!field_kept(state, id) && beyond(state, id, state.draw_range));
     }
     state.town_residents.contains(&id)
         && (!state.streamed_residents.contains(&id)
             || (state.residents_parked && state.talking_resident != Some(id))
-            || state.npcs.iter().find(|n| n.id == id).is_some_and(|n| {
-                n.position.distance_squared(state.player.position) > RESIDENT_RANGE * RESIDENT_RANGE
-            }))
+            || beyond(state, id, state.draw_range))
+}
+
+/// Whether actor `id` stands farther than `range` from the player.
+fn beyond(state: &PlayState, id: u32, range: f32) -> bool {
+    state
+        .npcs
+        .iter()
+        .find(|n| n.id == id)
+        .is_some_and(|n| n.position.distance_squared(state.player.position) > range * range)
+}
+
+/// re772: a field spawn that keeps its body (and is drawn) wherever it is:
+/// the selected target, and one engaged or returning to its post.
+pub fn field_kept(state: &PlayState, id: u32) -> bool {
+    state.selected_target == Some(id)
+        || state.area_motion.pose(id).is_some_and(|p| {
+            matches!(
+                p.phase,
+                world_core::area_motion::Phase::Engaged | world_core::area_motion::Phase::Returning
+            )
+        })
+}
+
+/// ENGINE-AUTHORED: the seconds a streamed actor takes to fade in when it
+/// comes within the draw distance, and to fade out when it leaves it.
+pub const FADE_SECS: f32 = 0.5;
+
+/// Whether actor `id` streams by distance (a town resident or a streamed
+/// field spawn), and so fades in and out.
+pub fn is_streamed(state: &PlayState, id: u32) -> bool {
+    state.town_residents.contains(&id) || state.field_streaming.contains(&id)
+}
+
+/// How far actor `id` has faded in (0..=1); 1 for an actor that does not
+/// stream.
+pub fn presence(state: &PlayState, id: u32) -> f32 {
+    if is_streamed(state, id) {
+        state.presence.get(&id).copied().unwrap_or(0.)
+    } else {
+        1.
+    }
+}
+
+/// Whether actor `id`'s body is drawn: in range, or still fading out.
+pub fn actor_drawn(state: &PlayState, id: u32) -> bool {
+    !resident_far(state, id) || presence(state, id) > 0.
+}
+
+/// Advance actor `id`'s fade by `dt` seconds toward whole (in range) or
+/// gone (out of range), and return it. A resident set aside for an event
+/// goes at once, as before. The first frame an actor shows is logged
+/// (target `stream`, with its distance), to find where actors pop in.
+pub fn step_presence(state: &mut PlayState, id: u32, dt: f32) -> f32 {
+    if !is_streamed(state, id) {
+        return 1.;
+    }
+    let near = !resident_far(state, id);
+    let parked = state.residents_parked
+        && state.town_residents.contains(&id)
+        && state.talking_resident != Some(id);
+    let step = if dt.is_finite() && dt > 0. {
+        dt / FADE_SECS
+    } else {
+        0.
+    };
+    let before = presence(state, id);
+    let after = if parked {
+        0.
+    } else if near {
+        (before + step).min(1.)
+    } else {
+        (before - step).max(0.)
+    };
+    state.presence.insert(id, after);
+    if before <= 0. && after > 0. && log::log_enabled!(target: "stream", log::Level::Debug) {
+        let distance = state
+            .npcs
+            .iter()
+            .find(|n| n.id == id)
+            .map_or(f32::NAN, |n| n.position.distance(state.player.position));
+        log::debug!(target: "stream", "fade in {id:#010x} at {distance:.1} (draw distance {})", state.draw_range);
+    }
+    after
+}
+
+/// The layer opacity for a fade: a few steps, so actors fading together
+/// share one off-screen layer (`MeshRenderer::set_layer_opacity`).
+pub fn fade_opacity(presence: f32) -> f32 {
+    if presence >= 1. {
+        1.
+    } else {
+        (presence.max(0.) * 8.).ceil() / 8.
+    }
 }
 
 /// re891: where the host places `npc` this tick (an area monster at its
@@ -14093,6 +14195,61 @@ mod tests {
             );
         }
     }
+    /// A streamed actor fades in over `FADE_SECS` inside the draw distance,
+    /// stays drawn while it fades out beyond it, and then is not drawn; an
+    /// actor that does not stream is always whole.
+    #[test]
+    fn streamed_actors_fade_in_and_out_at_the_draw_distance() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let guide = play.npcs.iter().find(|n| n.id == GUIDE).unwrap().position;
+        let distance = guide.distance(play.player.position);
+        assert!(distance > 2.);
+        assert_eq!(step_presence(&mut play, GUIDE, 0.1), 1.);
+        assert!(actor_drawn(&play, GUIDE));
+
+        play.field_streaming.insert(GUIDE);
+        play.streamed_field.insert(GUIDE);
+        play.draw_range = distance + 1.;
+        assert_eq!(presence(&play, GUIDE), 0.);
+        assert!(!resident_far(&play, GUIDE));
+        let first = step_presence(&mut play, GUIDE, 0.1);
+        assert!((first - 0.1 / FADE_SECS).abs() < 1e-6, "{first}");
+        for _ in 0..10 {
+            step_presence(&mut play, GUIDE, 0.1);
+        }
+        assert_eq!(presence(&play, GUIDE), 1.);
+
+        // Beyond the draw distance: drawn while it fades out, then not.
+        play.draw_range = distance - 1.;
+        assert!(resident_far(&play, GUIDE));
+        assert!(actor_drawn(&play, GUIDE));
+        let mut frames = 0;
+        while presence(&play, GUIDE) > 0. {
+            step_presence(&mut play, GUIDE, 0.1);
+            frames += 1;
+            assert!(frames <= 6, "fades out within FADE_SECS");
+        }
+        assert!(!actor_drawn(&play, GUIDE));
+        // A bad frame time changes nothing.
+        assert_eq!(step_presence(&mut play, GUIDE, f32::NAN), 0.);
+
+        // Without a body it is never drawn, in range or not.
+        play.streamed_field.remove(&GUIDE);
+        play.draw_range = distance + 1.;
+        assert!(resident_far(&play, GUIDE));
+    }
+
+    #[test]
+    fn fade_opacity_takes_a_few_shared_steps() {
+        assert_eq!(fade_opacity(0.), 0.);
+        assert_eq!(fade_opacity(-1.), 0.);
+        assert_eq!(fade_opacity(0.01), 0.125);
+        assert_eq!(fade_opacity(0.5), 0.5);
+        assert_eq!(fade_opacity(0.51), 0.625);
+        assert_eq!(fade_opacity(1.), 1.);
+        assert_eq!(fade_opacity(2.), 1.);
+    }
+
     #[test]
     fn camera_lock_rejects_wall_and_range_and_respects_dialogue() {
         let mut play = PlayState::new(&lock_test_floor(true)).unwrap();

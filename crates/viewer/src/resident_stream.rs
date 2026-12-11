@@ -55,6 +55,9 @@ pub struct Stream {
     /// (by entity id; the rig and its scale), for a monster fished up.
     fished_rigs:
         std::collections::HashMap<u32, (std::sync::Arc<asset_cache::creature::Creature>, f32)>,
+    /// Whether the bodies the scene started with were set whole
+    /// ([`Stream::settle`]).
+    settled: bool,
 }
 
 /// re772: field spawns get a body within this distance of the player.
@@ -63,6 +66,46 @@ pub const HOSTILE_IN: f32 = world_core::authority::TARGET_RANGE + 10.;
 pub const HOSTILE_OUT: f32 = HOSTILE_IN + 15.;
 /// re772: the most field spawn bodies held at once.
 pub const HOSTILE_ROOM: usize = 96;
+
+/// The residents' (inner, outer) streaming ranges for a draw distance
+/// (`PlayState::draw_range`): [`STREAM_IN`] and [`STREAM_OUT`] at the
+/// original's 50 units, and as far beyond any other.
+pub fn resident_ranges(draw: f32) -> (f32, f32) {
+    (
+        draw + (STREAM_IN - RESIDENT_RANGE),
+        draw + (STREAM_OUT - RESIDENT_RANGE),
+    )
+}
+
+/// The field spawns' streaming ranges for a draw distance: never inside the
+/// target range's [`HOSTILE_IN`], so every targetable spawn has its body.
+pub fn hostile_ranges(draw: f32) -> (f32, f32) {
+    let reach = draw.max(world_core::authority::TARGET_RANGE);
+    (
+        reach + (HOSTILE_IN - world_core::authority::TARGET_RANGE),
+        reach + (HOSTILE_OUT - world_core::authority::TARGET_RANGE),
+    )
+}
+
+/// A frame that spends longer than this building bodies is logged at info
+/// (target `stream`): a likely stutter.
+const SLOW_FRAME_MS: f64 = 12.;
+
+/// Log what one streaming step built (target `stream`): each body at debug,
+/// the step at info when it took longer than [`SLOW_FRAME_MS`].
+fn log_builds(kind: &str, builds: &[(u32, f32, f64)]) {
+    let total: f64 = builds.iter().map(|b| b.2).sum();
+    for (id, distance, ms) in builds {
+        log::debug!(target: "stream", "{kind} {id:#010x} body built at {distance:.1} in {ms:.1} ms");
+    }
+    if total > SLOW_FRAME_MS {
+        log::info!(
+            target: "stream",
+            "{kind}: {} bodies built in one frame, {total:.1} ms",
+            builds.len()
+        );
+    }
+}
 
 /// re772: the rig and scene transform of each streamed field spawn, as the
 /// scene's start would have built its body (its presentation binding's
@@ -104,7 +147,9 @@ pub struct Change {
 
 /// The plan of one step over resident distances `(id, distance)` and the
 /// held set: which held residents to drop and which to add (nearest first),
-/// at most `budget` additions. Pure, for the tests.
+/// at most `budget` additions, at the original's 50-unit draw distance.
+/// Pure, for the tests.
+#[cfg(test)]
 pub fn plan(
     residents: &[(u32, f32)],
     held: &std::collections::HashSet<u32>,
@@ -181,6 +226,24 @@ impl Stream {
             room: room(state),
             hostiles: Hostiles::default(),
             fished_rigs: Default::default(),
+            settled: false,
+        }
+    }
+
+    /// Once per scene, before its first frame is posed: the actors in range
+    /// whose bodies the scene was built with are drawn whole at once (the
+    /// area's entry already hides their arrival), so only actors that come
+    /// into range later fade in.
+    pub fn settle(&mut self, state: &mut PlayState, npcs: &[SceneNpc]) {
+        if std::mem::replace(&mut self.settled, true) {
+            return;
+        }
+        state.presence.clear();
+        for npc in npcs {
+            if crate::play::is_streamed(state, npc.id) && !crate::play::resident_far(state, npc.id)
+            {
+                state.presence.insert(npc.id, 1.);
+            }
         }
     }
     /// re916: a fishing monster's rig from the area's own registry: its
@@ -292,7 +355,6 @@ impl Stream {
             return change;
         }
         let player = state.player.position;
-        let selected = state.selected_target;
         let distances: Vec<(u32, f32)> = state
             .npcs
             .iter()
@@ -300,14 +362,7 @@ impl Stream {
                 self.hostiles.rigs.contains_key(&n.id) || self.hostiles.dressed.contains(&n.id)
             })
             .map(|n| {
-                let held = selected == Some(n.id)
-                    || state.area_motion.pose(n.id).is_some_and(|p| {
-                        matches!(
-                            p.phase,
-                            world_core::area_motion::Phase::Engaged
-                                | world_core::area_motion::Phase::Returning
-                        )
-                    });
+                let held = crate::play::field_kept(state, n.id);
                 (
                     n.id,
                     if held {
@@ -324,21 +379,24 @@ impl Stream {
             HOSTILE_ROOM,
             budget,
             None,
-            (HOSTILE_IN, HOSTILE_OUT),
+            hostile_ranges(state.draw_range),
         );
         let mut plates = nameplates;
         for id in drop {
             npcs.retain(|n| n.id != id);
             state.streamed_field.remove(&id);
+            state.presence.remove(&id);
             if let Some(p) = plates.as_deref_mut() {
                 p.forget_actor(id);
             }
             change.dropped.push(id);
         }
+        let mut builds = Vec::new();
         for id in add {
             let Some(npc) = state.npcs.iter().find(|n| n.id == id).cloned() else {
                 continue;
             };
+            let started = std::time::Instant::now();
             let built = if let Some((rig, local)) = self.hostiles.rigs.get(&id).cloned() {
                 build_hostile((device, queue, format), state, &npc, rig, local)
             } else if self.hostiles.dressed.contains(&id) {
@@ -347,6 +405,11 @@ impl Stream {
             } else {
                 continue;
             };
+            builds.push((
+                id,
+                npc.position.distance(player),
+                started.elapsed().as_secs_f64() * 1e3,
+            ));
             match built {
                 Ok(scene) => {
                     if let Some(p) = plates.as_deref_mut() {
@@ -366,6 +429,7 @@ impl Stream {
             state.streamed_field.insert(id);
             change.added.push(id);
         }
+        log_builds("field spawn", &builds);
         if change != Change::default() {
             log::debug!(
                 "field spawns: +{} -{}, {} with a body",
@@ -406,17 +470,19 @@ impl Stream {
             return change;
         }
         let residents = Self::distances(state);
-        let (drop, add) = plan(
+        let (drop, add) = plan_within(
             &residents,
             &state.streamed_residents,
             self.room,
             budget,
             state.talking_resident,
+            resident_ranges(state.draw_range),
         );
         let mut plates = nameplates;
         for id in drop {
             npcs.retain(|n| n.id != id);
             state.streamed_residents.remove(&id);
+            state.presence.remove(&id);
             if let Some(p) = plates.as_deref_mut() {
                 p.forget_actor(id);
             }
@@ -427,11 +493,20 @@ impl Stream {
                 looks.retain(&state.streamed_residents);
             }
         }
+        let mut builds = Vec::new();
+        let player = state.player.position;
         for id in add {
             let Some(npc) = state.npcs.iter().find(|n| n.id == id).cloned() else {
                 continue;
             };
-            match self.build(gpu, state, &npc, base) {
+            let started = std::time::Instant::now();
+            let built = self.build(gpu, state, &npc, base);
+            builds.push((
+                id,
+                npc.position.distance(player),
+                started.elapsed().as_secs_f64() * 1e3,
+            ));
+            match built {
                 Ok(scene) => {
                     if let Some(p) = plates.as_deref_mut() {
                         if let Err(error) = label_height(p, &scene) {
@@ -448,6 +523,7 @@ impl Stream {
             state.streamed_residents.insert(id);
             change.added.push(id);
         }
+        log_builds("resident", &builds);
         if change != Change::default() {
             log::debug!(
                 "town residents: +{} -{}, {} with a body",
@@ -612,6 +688,25 @@ mod tests {
     /// re772: field spawns stream with their own ranges and room; a held
     /// (selected or fighting) one is planned at distance 0, so it is never
     /// let go and comes first.
+    /// The streaming ranges follow the draw distance: the old constants at
+    /// the original's 50 units, as far beyond any other, and field spawns
+    /// never stream in later than the target range allows.
+    #[test]
+    fn streaming_ranges_follow_the_draw_distance() {
+        assert_eq!(resident_ranges(RESIDENT_RANGE), (STREAM_IN, STREAM_OUT));
+        assert_eq!(
+            hostile_ranges(world_core::authority::TARGET_RANGE),
+            (HOSTILE_IN, HOSTILE_OUT)
+        );
+        assert_eq!(hostile_ranges(20.), (HOSTILE_IN, HOSTILE_OUT));
+        for draw in [80., 120.] {
+            let (inner, outer) = resident_ranges(draw);
+            assert!(inner > draw && outer > inner);
+            let (inner, outer) = hostile_ranges(draw);
+            assert!(inner > draw && outer > inner);
+        }
+    }
+
     #[test]
     fn field_spawns_stream_within_the_target_range_and_keep_fighters() {
         let ranges = (HOSTILE_IN, HOSTILE_OUT);
