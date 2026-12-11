@@ -27,6 +27,8 @@ const ROW_MP_GAUGE: i32 = 44;
 const ROW_GAUGE_H: i32 = 3;
 const TARGET_GAUGE: i32 = 76;
 const PANEL_GAUGE: i32 = 64;
+/// How far right of the cast bar's end its percentage figure ends.
+const CAST_FIGURE_GAP: i32 = 22;
 /// The band the local map keeps clear at the bottom: from the target
 /// window's top (448 - 252) plus a 12 px margin, less the one action-bar row
 /// (84) the map always reserves on its own; the owned HUD has no action bar.
@@ -581,6 +583,7 @@ impl GameHud {
         ];
         for (row, (value, fraction, tint)) in rows.into_iter().enumerate() {
             let ry = y + 8 + 10 * row as i32;
+            self.gauge_label(art, t, ["HP", "MP"][row], (x, ry), outline);
             self.owned_gauge(art, t, (x + 25, ry), PANEL_GAUGE, 8, fraction, tint);
             let text = format!("{value:4}");
             let w = art.text_width(&text);
@@ -605,6 +608,7 @@ impl GameHud {
         // TP: one bar per thousand, the higher tiers drawn over a full bar.
         let tp = u32::from(m.tp).min(3000);
         let ry = y + 28;
+        self.gauge_label(art, t, "TP", (x, ry), outline);
         let (base, over, tint) = match tp {
             ..1000 => (tp as f32 / 1000., 0., TP_TINT),
             1000..2000 => (1., (tp % 1001) as f32 / 1000., TP_TINT_2),
@@ -637,6 +641,32 @@ impl GameHud {
         self.visible.push(format!("TP {}/3000", m.tp));
     }
 
+    /// ENGINE: "HP", "MP" and "TP" left of the gauge window's bars, in the
+    /// space the window leaves there (its bars alone read as unlabelled).
+    fn gauge_label(
+        &mut self,
+        art: &FieldArt,
+        t: Transform,
+        label: &str,
+        (x, ry): (i32, i32),
+        outline: bool,
+    ) {
+        let tint = [0.78, 0.82, 0.92, 1.];
+        if outline {
+            self.number_on(
+                art,
+                t,
+                label,
+                (x + 21, (ry + 8) as f32),
+                ROW_NUMBER_SCALE,
+                tint,
+            );
+        } else {
+            let w = art.text_width(label);
+            self.owned_text(art, t, label, (x + 21 - w, ry - 1), tint, w);
+        }
+    }
+
     fn status_strip(&mut self, art: &FieldArt, state: &FieldState, screen: (u32, u32)) {
         let Some(menu) = art.menu("buff") else {
             return;
@@ -653,9 +683,11 @@ impl GameHud {
         if state.statuses.is_empty() {
             return;
         }
-        self.theme_under(t, menu.rect(0));
+        // The icons stand on their own: the strip's frame (element 0, a
+        // thin bar 240 wide) and a theme under it read as a stray line
+        // running past the last icon.
         art.layout.paint_menu(&mut self.canvas, menu, t, |i| Look {
-            hidden: i > count,
+            hidden: i == 0 || i > count,
             ..Look::default()
         });
         let side = art.icon_side as i16;
@@ -737,6 +769,12 @@ impl GameHud {
             art.layout
                 .paint_quads(&mut self.canvas, t, &[fill], menu.anchor(1), WHITE);
         }
+        // ENGINE: the figure before the window's own "%" (it stood alone).
+        let text = format!("{}", permille.min(1000) / 10);
+        let w = art.text_width(&text);
+        let (ax, ay) = menu.anchor(1);
+        let right = ax + i32::from(x1) + CAST_FIGURE_GAP;
+        self.owned_text(art, t, &text, (right - w, ay + i32::from(y0) - 3), WHITE, w);
     }
 
     fn info_panel(&mut self, m: &Model) {
@@ -812,9 +850,10 @@ impl GameHud {
         t: Transform,
         member: &field::Member,
         row: (i32, i32),
+        shift: i32,
     ) {
         let side = art.icon_side as i16;
-        let right = row.0 - field::JOB_BLOCK - 1;
+        let right = row.0 - field::JOB_BLOCK + shift - 1;
         for (k, id) in member.statuses.iter().take(field::ROW_ICONS).enumerate() {
             let Some(&image) = art.icons.get(id) else {
                 continue;
@@ -1118,6 +1157,8 @@ impl GameHud {
 
     /// The `pname` job/level block left of a row: bracket, main job label
     /// and two digits, then the support job and its digits.
+    /// Returns how far right of [`field::JOB_BLOCK`] the block starts
+    /// (a block without a support job is closed up toward the window).
     fn job_block(
         &mut self,
         art: &FieldArt,
@@ -1125,12 +1166,12 @@ impl GameHud {
         member: &field::Member,
         row: (i32, i32),
         frame_left: i32,
-    ) {
+    ) -> i32 {
         let Some(sheet) = art.job_sheet.clone() else {
-            return;
+            return 0;
         };
         let Some(main) = member.job else {
-            return;
+            return 0;
         };
         let at = (row.0 - field::JOB_BLOCK, row.1);
         let p = field::JOB_PARTS;
@@ -1138,24 +1179,45 @@ impl GameHud {
         // in that font (sharp at any size), not the `pname` sprites.
         if crate::font::engine_text_face().is_some() {
             self.job_block_text(art, t, member, main, at, &sheet, (row, frame_left));
-            return;
+            return 0;
         }
         // The frame: '[', '/', ']'; the '/' only with a support job.
-        if let Some(frame) = art
+        // Without one the '[' and the main job close up to the ']' (where
+        // the '/' would be), so a short "[PLD20]" sits against the party
+        // window instead of leaving a gap where the support job goes.
+        let frame: Vec<Quad> = art
             .layout
             .sheets
             .get(&sheet)
             .and_then(|s| s.get(field::JOB_FRAME))
-        {
-            let quads: Vec<_> = frame
-                .iter()
-                .filter(|q| member.sub.is_some() || !(30..60).contains(&q.verts[0].0))
-                .cloned()
-                .collect();
-            // re894: in a stretched viewport the labels are noted and
-            // drawn sharp at the screen's size (their own pixel look).
-            crate::field::paint_or_defer_quads(&mut self.canvas, &art.layout, t, &quads, at, WHITE);
-        }
+            .cloned()
+            .unwrap_or_default();
+        let x0 = |q: &Quad| q.verts.iter().map(|v| v.0).min().unwrap_or(0);
+        let slash = |q: &Quad| (30..60).contains(&q.verts[0].0);
+        let close = |q: &Quad| q.verts[0].0 >= 60;
+        let shift = match (
+            member.sub,
+            frame.iter().filter(|q| slash(q)).map(x0).min(),
+            frame.iter().filter(|q| close(q)).map(x0).min(),
+        ) {
+            (None, Some(s), Some(c)) if c > s => i32::from(c - s),
+            _ => 0,
+        };
+        let open: Vec<Quad> = frame
+            .iter()
+            .filter(|q| !slash(q) && !close(q))
+            .cloned()
+            .collect();
+        let closing: Vec<Quad> = frame
+            .iter()
+            .filter(|q| close(q) || (member.sub.is_some() && slash(q)))
+            .cloned()
+            .collect();
+        // re894: in a stretched viewport the labels are noted and
+        // drawn sharp at the screen's size (their own pixel look).
+        let main_at = (at.0 + shift, at.1);
+        crate::field::paint_or_defer_quads(&mut self.canvas, &art.layout, t, &open, main_at, WHITE);
+        crate::field::paint_or_defer_quads(&mut self.canvas, &art.layout, t, &closing, at, WHITE);
         let sprite = |hud: &mut Self, i: usize, at: (i32, i32)| {
             if let Some(quads) = art.layout.sheets.get(&sheet).and_then(|s| s.get(i)) {
                 crate::field::paint_or_defer_quads(
@@ -1168,28 +1230,30 @@ impl GameHud {
                 );
             }
         };
-        let piece = |hud: &mut Self, jl: field::JobLevel, label: i32, digits: [i32; 2]| {
-            if (1..=22).contains(&jl.job) {
-                sprite(hud, jl.job as usize, (at.0 + label, at.1));
-            }
-            let level = jl.level.min(99);
-            for (k, d) in [level / 10, level % 10].into_iter().enumerate() {
-                if k == 0 && d == 0 {
-                    continue;
+        let piece =
+            |hud: &mut Self, jl: field::JobLevel, from: i32, label: i32, digits: [i32; 2]| {
+                if (1..=22).contains(&jl.job) {
+                    sprite(hud, jl.job as usize, (from + label, at.1));
                 }
-                sprite(
-                    hud,
-                    field::JOB_DIGIT0 + d as usize,
-                    (at.0 + digits[k], at.1),
-                );
-            }
-        };
-        piece(self, main, p[0], [p[1], p[2]]);
+                let level = jl.level.min(99);
+                for (k, d) in [level / 10, level % 10].into_iter().enumerate() {
+                    if k == 0 && d == 0 {
+                        continue;
+                    }
+                    sprite(
+                        hud,
+                        field::JOB_DIGIT0 + d as usize,
+                        (from + digits[k], at.1),
+                    );
+                }
+            };
+        piece(self, main, main_at.0, p[0], [p[1], p[2]]);
         if let Some(sub) = member.sub {
-            piece(self, sub, p[3], [p[4], p[5]]);
+            piece(self, sub, at.0, p[3], [p[4], p[5]]);
         }
         self.visible
             .push(format!("Job {} Lv{}", main.job, main.level));
+        shift
     }
 
     /// re892: the job/level block in the engine font, vertically centred on
@@ -1290,9 +1354,9 @@ impl GameHud {
         let outline = crate::font::text_mode() == crate::font::TextMode::Outline;
         for (i, member) in party.iter().enumerate() {
             let (ax, ay) = menu.anchor(i + 1);
-            self.job_block(art, t, member, (ax, ay), frame_left);
+            let shift = self.job_block(art, t, member, (ax, ay), frame_left);
             if i > 0 {
-                self.row_statuses(art, t, member, (ax, ay));
+                self.row_statuses(art, t, member, (ax, ay), shift);
             }
             let percent = |v: u32, max: u32| percent(v, max) as f32 / 100.;
             let (hp_f, mp_f) = if i == 0 {

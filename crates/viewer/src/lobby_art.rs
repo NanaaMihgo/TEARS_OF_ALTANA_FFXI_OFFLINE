@@ -304,6 +304,57 @@ fn help_text(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// The original's title screen track ("Vana'diel March", the title screen
+/// of the original release and Rise of the Zilart).
+pub const TITLE_TRACK: u16 = 108;
+
+/// The title, lobby and character-select music: [`TITLE_TRACK`] from the
+/// event music cache (`FFXI_EVENT_MUSIC`, the owned tracks no area plays),
+/// decoded on its own thread so the title draws at once.
+pub struct TitleMusic {
+    pending: Option<std::sync::mpsc::Receiver<Result<formats::bgw::Music, String>>>,
+    music: Option<Arc<formats::bgw::Music>>,
+}
+impl TitleMusic {
+    /// Starts decoding; `None` without the event music cache.
+    pub fn start() -> Option<Self> {
+        let path = std::env::var_os("FFXI_EVENT_MUSIC")?;
+        let (send, receive) = std::sync::mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .name("title-music-decode".into())
+            .spawn(move || {
+                let music = asset_cache::zone_music::ZoneMusic::open(std::path::Path::new(&path))
+                    .and_then(|cache| cache.decode(TITLE_TRACK));
+                let _ = send.send(music);
+            })
+            .map_err(|error| log::warn!("title music thread unavailable: {error}"))
+            .ok()?;
+        Some(Self {
+            pending: Some(receive),
+            music: None,
+        })
+    }
+    /// The decoded track once it is ready.
+    pub fn poll(&mut self) -> Option<Arc<formats::bgw::Music>> {
+        if let Some(receive) = &self.pending {
+            match receive.try_recv() {
+                Ok(Ok(music)) => {
+                    log::info!("title music: owned track {TITLE_TRACK} decoded");
+                    self.music = Some(Arc::new(music));
+                    self.pending = None;
+                }
+                Ok(Err(error)) => {
+                    log::warn!("title music {TITLE_TRACK} unavailable ({error}); silent title");
+                    self.pending = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.pending = None,
+            }
+        }
+        self.music.clone()
+    }
+}
+
 /// The owned creation music from `FFXI_UI_MUSIC`, when set.
 pub fn load_music() -> Result<Option<Arc<asset_cache::ui_music::CreationMusic>>, String> {
     let Some(path) = std::env::var_os("FFXI_UI_MUSIC") else {

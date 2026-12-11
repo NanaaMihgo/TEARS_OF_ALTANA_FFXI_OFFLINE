@@ -6,7 +6,12 @@ use std::io::Read;
 use std::path::Path;
 
 pub const WIDTH: usize = 1024;
-pub const HEIGHT: usize = 612;
+const HEIGHT: usize = 612;
+/// The rows the launcher shows: the picture above the game's logo, whose
+/// lettering fills the rest. The last [`FADE`] of them fade out, so the
+/// picture ends softly on the launcher's own background.
+pub const SHOWN: usize = 352;
+const FADE: usize = 112;
 const HEADER: usize = 48;
 const RECORD: usize = 32;
 const KEY_BYTES: usize = WIDTH * HEIGHT * 4;
@@ -17,7 +22,8 @@ const GAIN_TENTHS: u32 = 19;
 /// ui::title::BACKGROUND, behind transparent pixels.
 const BACKDROP: [u8; 3] = [10, 11, 18];
 
-/// `WIDTH` x `HEIGHT` straight RGBA, brightened like the engine's title.
+/// `WIDTH` x `SHOWN` straight RGBA, brightened like the engine's title,
+/// without the logo, fading out at the foot.
 pub fn read(path: &Path) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::with_capacity(BYTES);
     std::fs::File::open(path)
@@ -43,15 +49,17 @@ pub fn decode(b: &[u8]) -> Result<Vec<u8>, String> {
         return Err("the title art cache is damaged".into());
     }
     let at = HEADER + 2 * RECORD;
-    let mut rgba = b[at..at + KEY_BYTES].to_vec();
-    // Brightened, then over the engine's front-end backdrop colour, opaque.
-    for px in rgba.as_chunks_mut::<4>().0 {
+    let mut rgba = b[at..at + WIDTH * SHOWN * 4].to_vec();
+    // Brightened, then over the engine's front-end backdrop colour; opaque
+    // but for the fading foot.
+    for (i, px) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let a = u32::from(px[3]);
         for (c, bg) in px[..3].iter_mut().zip(BACKDROP) {
             let lit = (u32::from(*c) * GAIN_TENTHS / 10).min(255);
             *c = ((lit * a + u32::from(bg) * (255 - a) + 127) / 255) as u8;
         }
-        px[3] = 255;
+        let below = (i / WIDTH + FADE).saturating_sub(SHOWN - 1);
+        px[3] = (255 - 255 * below / FADE) as u8;
     }
     Ok(rgba)
 }
@@ -74,9 +82,15 @@ mod tests {
         };
         let bytes = title.encode().unwrap();
         let rgba = decode(&bytes).unwrap();
-        assert_eq!(rgba.len(), KEY_BYTES);
+        // Only the picture above the logo, its foot fading out.
+        assert!(KEY_BYTES > rgba.len());
+        assert_eq!(rgba.len(), WIDTH * SHOWN * 4);
         assert_eq!(&rgba[..4], &[0, 1, 3, 255]);
         assert_eq!(rgba[150], 255); // 150 * 1.9 clamps
+        let alpha = |row: usize| rgba[row * WIDTH * 4 + 3];
+        assert_eq!(alpha(SHOWN - FADE - 1), 255);
+        assert!(alpha(SHOWN - FADE / 2) < 160 && alpha(SHOWN - FADE / 2) > 96);
+        assert_eq!(alpha(SHOWN - 1), 0);
         let mut bad = bytes.clone();
         bad[200] ^= 1;
         assert!(decode(&bad).is_err());

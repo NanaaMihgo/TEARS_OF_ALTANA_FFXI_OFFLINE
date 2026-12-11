@@ -42,7 +42,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | W A S D, or numpad 8 2 4 6 | Move relative to the camera |
 | / or numpad / | Walk / run |
 | Q or numpad 7 | Autorun (A/D steer, S cancels) |
-| Arrows, right-drag | Turn the camera; wheel zooms |
+| Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest); Backspace clears it |

@@ -201,6 +201,10 @@ interface style, Text font (Engine (sharp): the bundled outline font,
 default; Classic (game): the client's own font and HUD sprites, rebuilt
 sharp when drawn larger than 1:1), Figure style (upright or italic HUD
 figures for the Engine font), Map range, Map rotation (North up, Turn with
-camera or Turn with facing: both field maps turn so that where the camera
-looks or the character faces is up, with the N marker on the ring showing
-north) and the style switch key.
+camera or Turn with facing: the round map around the player turns so that
+where the camera looks or the character faces is up, and the compass marks
+on the ring (the N, and the Classic ring's studs) turn with it so they keep
+showing the real directions. Turn with camera also draws the camera's view
+as a pale cone pointing up, and the player's arrow shows the character's
+facing inside it. The whole-area view always stays north up) and the style
+switch key.

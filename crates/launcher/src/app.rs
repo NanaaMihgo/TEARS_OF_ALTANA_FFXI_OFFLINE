@@ -1039,6 +1039,58 @@ impl App {
         )
     }
 
+    /// The finished build the Build page names, which an engine-only
+    /// rebuild may update.
+    fn engine_target(&self) -> Option<&Build> {
+        let out = self.build_out()?;
+        self.builds.iter().find(|b| b.path == out && b.finished)
+    }
+
+    /// Compiles the engine from the source tree into the finished build the
+    /// page names (`--only engine`): a minute or two instead of a whole
+    /// build, for trying engine changes. The game data stays as it is.
+    fn rebuild_engine(&mut self, ctx: &egui::Context) {
+        let (Some(source), Some(data), Some(build)) = (
+            self.config.source_dir.clone(),
+            self.config.data_dir.clone(),
+            self.engine_target().cloned(),
+        ) else {
+            self.notice = Some((
+                Tone::Warn,
+                "An engine-only rebuild updates a finished build: name one under Build name."
+                    .into(),
+            ));
+            return;
+        };
+        let log = self.log_dir().join(format!(
+            "engine-{}.log",
+            crate::saves::utc_stamp(SystemTime::now())
+        ));
+        let python = self.config.python();
+        self.stop_certify();
+        self.rest.stop();
+        let req = tasks::BuildRequest {
+            python: &python,
+            source: &source,
+            data: &data,
+            out: &build.real,
+            jobs: self.config.jobs(),
+            temp: self.config.temp_dir.as_deref(),
+            phase: tasks::Phase::Engine,
+            set: build.set,
+            hold_catalog: false,
+        };
+        let task = tasks::start_build(&req, log, Self::wake(ctx));
+        self.outcome = None;
+        self.running = Some(Running::Build {
+            task,
+            out: build.path,
+            progress: BuildProgress::default(),
+            lines: VecDeque::new(),
+            started: Instant::now(),
+        });
+    }
+
     fn build(&mut self, ctx: &egui::Context) {
         let (Some(source), Some(data), Some(out)) = (
             self.config.source_dir.clone(),
@@ -1715,7 +1767,7 @@ impl App {
                     ui.ctx().load_texture(
                         "title-art",
                         egui::ColorImage::from_rgba_unmultiplied(
-                            [crate::title_art::WIDTH, crate::title_art::HEIGHT],
+                            [crate::title_art::WIDTH, crate::title_art::SHOWN],
                             &rgba,
                         ),
                         egui::TextureOptions::LINEAR,
@@ -1732,14 +1784,17 @@ impl App {
             Color32::from_rgb(4, 6, 14),
         );
         if let Some(tex) = art {
-            // Cover the window, keeping the picture's shape.
+            // Across the window's top, keeping the picture's shape (it is
+            // the title art above the game's logo, fading at its foot into
+            // the gradient).
             let img = vec2(
                 crate::title_art::WIDTH as f32,
-                crate::title_art::HEIGHT as f32,
+                crate::title_art::SHOWN as f32,
             );
-            let scale = (rect.width() / img.x).max(rect.height() / img.y);
+            let scale = (rect.width() / img.x).max(rect.height() * 0.62 / img.y);
             let size = img * scale;
-            let r = Rect::from_center_size(rect.center(), size);
+            let r =
+                Rect::from_min_size(Pos2::new(rect.center().x - size.x / 2.0, rect.top()), size);
             painter.image(
                 tex.id(),
                 r,
@@ -2442,6 +2497,13 @@ impl App {
                 };
                 if theme::big_button(ui, label, None, vec2(220.0, 48.0), ButtonStyle::Primary, idle && ready).clicked() {
                     self.build(ctx);
+                }
+                let engine = ready && self.engine_target().is_some();
+                if theme::big_button(ui, "Rebuild engine only", None, vec2(200.0, 48.0), ButtonStyle::Secondary, idle && engine)
+                    .on_hover_text("Compile the engine from the source tree into this finished build, keeping its game data: a minute or two, for trying engine changes. The game must be closed.")
+                    .clicked()
+                {
+                    self.rebuild_engine(ctx);
                 }
                 if !ready && idle {
                     theme::muted(ui, "Choose the three folders above (the source tree must hold scripts/build-game.py).");
