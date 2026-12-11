@@ -19,8 +19,8 @@ struct Post {
     // re890: the scene draw's point lights (mesh.wgsl's `points` layout), so
     // a shadow removes only the sun or moon's share, never a lamp's.
     points: vec4<f32>,
-    point_positions: array<vec4<f32>, 24>,
-    point_colors: array<vec4<f32>, 24>,
+    point_positions: array<vec4<f32>, 32>,
+    point_colors: array<vec4<f32>, 32>,
 };
 
 @group(0) @binding(0) var<uniform> post: Post;

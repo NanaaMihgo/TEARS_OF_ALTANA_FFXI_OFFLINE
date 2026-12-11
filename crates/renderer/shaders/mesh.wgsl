@@ -31,8 +31,8 @@ struct Globals {
     // y = gain, z = wrap, w = d^2 floor; positions xyz + range w; colours
     // rgb = colour * strength.
     points: vec4<f32>,
-    point_positions: array<vec4<f32>, 24>,
-    point_colors: array<vec4<f32>, 24>,
+    point_positions: array<vec4<f32>, 32>,
+    point_colors: array<vec4<f32>, 32>,
     // re917: x = the light cluster table's key this draw's lights were
     // binned under (0: no table, every light is evaluated).
     cluster: vec4<f32>,

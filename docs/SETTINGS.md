@@ -128,6 +128,11 @@ occlusion and bloom together ("Original" is all off).
 | Atmospherics | (Dynamic lighting part) haze that gathers low down and far off in the zone's fog colour, glowing toward the sun or moon; with shadows on, light shafts where the shadow map lets the light through |
 | Surface materials | (Dynamic lighting part) the texture's light and dark detail catches the light as relief, and pale unsaturated surfaces (stone, metal) take a specular highlight from the sun, moon and lamps |
 
+Each surface takes the 32 lights nearest the camera (a character the 8
+nearest itself). Where more lamps and fires reach than that, as in the
+towns, the farthest ones taken fade out toward the first one left out, so
+lights change without popping as you move.
+
 The three parts are on by default once Dynamic lighting is switched on;
 each is written to `settings.toml` only when off (`#! dynamic_natural_light`,
 `#! dynamic_atmospherics`, `#! dynamic_materials` = false). Shadows darken
