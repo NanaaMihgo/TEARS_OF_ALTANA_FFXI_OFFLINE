@@ -1510,7 +1510,7 @@ impl MeshRenderer {
     /// emitters among `actors` (local emitters each a light, effect
     /// emitters clustered). Empty while dynamic lighting is off.
     fn prepare_lights(&mut self, actors: &[&mut Self]) {
-        use crate::lighting::{cluster_effects, LightKind};
+        use crate::lighting::{cluster_effects, cluster_local_emitters, LightKind};
         self.frame_lights.clear();
         let options = self.graphics;
         if !options.point_lights() {
@@ -1552,7 +1552,7 @@ impl MeshRenderer {
         }
         self.frame_lights.extend(cluster_effects(&effects));
         self.frame_lights
-            .extend(cluster_effects(&locals).into_iter().map(|mut l| {
+            .extend(cluster_local_emitters(&locals).into_iter().map(|mut l| {
                 l.kind = LightKind::Local;
                 l
             }));

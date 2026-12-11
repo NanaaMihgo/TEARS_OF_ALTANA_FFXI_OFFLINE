@@ -25,8 +25,10 @@
 use glam::Vec3;
 
 /// Point lights one draw can take (the zone; actors take
-/// [`ACTOR_POINT_LIGHTS`]).
-pub const MAX_POINT_LIGHTS: usize = 24;
+/// [`ACTOR_POINT_LIGHTS`]). At most 32: a light cluster's mask is one
+/// `u32` (`light_clusters`).
+pub const MAX_POINT_LIGHTS: usize = 32;
+const _: () = assert!(MAX_POINT_LIGHTS <= 32);
 /// Point lights one actor (character, NPC, creature, held model) takes.
 pub const ACTOR_POINT_LIGHTS: usize = 8;
 /// Clustered effect lights per frame.
@@ -54,6 +56,15 @@ pub fn soft_cap(sum: Vec3) -> Vec3 {
 /// starts to fade, and where it is gone.
 pub const FADE_START: f32 = 45.;
 pub const FADE_END: f32 = 70.;
+/// ENGINE: when more lights reach a draw than it can take, the distance
+/// (beyond each light's range) over which the farthest ones taken fade to
+/// nothing at the first one left out ([`select`]), so a light swapped in
+/// or out as the camera moves comes and goes at zero strength.
+pub const RANK_FADE: f32 = 15.;
+/// ENGINE: [`RANK_FADE`] for an actor's own lights (no distance fade): only
+/// a light whose reach ends within this of the actor is dimmed, and its
+/// window has already all but faded it there.
+pub const ACTOR_RANK_FADE: f32 = 8.;
 /// ENGINE: effect particles closer than this merge into one light.
 pub const EFFECT_MERGE: f32 = 4.;
 /// ENGINE: an effect light's range and peak strength.
@@ -115,7 +126,12 @@ impl DynamicLight {
 /// Pick at most `max` lights for a draw centred at `center` with bounding
 /// radius `radius`, nearest first (by distance to the light's sphere). With
 /// `fade`, a light's strength fades out between [`FADE_START`] and
-/// [`FADE_END`] beyond its range, so lights do not pop at the edge.
+/// [`FADE_END`] beyond its range, so lights do not pop at the edge. When
+/// more than `max` lights qualify, the lights taken also fade out over
+/// [`RANK_FADE`] ([`ACTOR_RANK_FADE`] without `fade`) toward the first
+/// light left out (or the edge where one is), so the choice changes
+/// only between lights at zero strength (a light never pops in or out as
+/// the camera moves among more lamps than a draw can take).
 pub fn select(
     lights: &[DynamicLight],
     center: Vec3,
@@ -125,23 +141,32 @@ pub fn select(
     out: &mut Vec<DynamicLight>,
 ) {
     out.clear();
+    let limit = if fade { FADE_END } else { 0. };
     let mut near: Vec<(f32, usize)> = lights
         .iter()
         .enumerate()
         .filter_map(|(i, l)| {
             let gap = (Vec3::from(l.position) - center).length() - l.range - radius;
-            let limit = if fade { FADE_END } else { 0. };
             (gap < limit).then_some((gap, i))
         })
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let smooth = |t: f32| t * t * (3. - 2. * t);
+    // The first light left out, else the edge a light is left out at: the
+    // weight is the same either side of the moment the count drops to
+    // `max`.
+    let cutoff = near.get(max).map_or(limit, |(gap, _)| *gap);
+    let width = if fade { RANK_FADE } else { ACTOR_RANK_FADE };
     for (gap, i) in near.into_iter().take(max) {
         let mut light = lights[i];
         if fade && gap > FADE_START {
             let t = ((gap - FADE_START) / (FADE_END - FADE_START)).clamp(0., 1.);
-            light.strength *= 1. - t * t * (3. - 2. * t);
+            light.strength *= 1. - smooth(t);
         }
-        out.push(light);
+        light.strength *= smooth(((cutoff - gap) / width).clamp(0., 1.));
+        if light.strength > 0. {
+            out.push(light);
+        }
     }
 }
 
@@ -164,6 +189,28 @@ pub fn flicker_seed(position: [f32; 3]) -> u32 {
 /// Cluster effect emitters (`(world position, colour × weight)`) into at
 /// most [`MAX_EFFECT_LIGHTS`] lights, brightest first.
 pub fn cluster_effects(emitters: &[([f32; 3], [f32; 3])]) -> Vec<DynamicLight> {
+    cluster_emitters(emitters, 4 * MAX_EFFECT_LIGHTS, MAX_EFFECT_LIGHTS)
+}
+
+/// ENGINE: the most lights a zone's own glowing effects (fires, glows) make
+/// in one frame. Each draw then takes the nearest of them with the zone's
+/// other lights ([`select`]), so a far brazier never takes a near one's
+/// place.
+pub const MAX_LOCAL_EMITTER_LIGHTS: usize = 128;
+
+/// Cluster a zone's own glowing effects (local emitters) into at most
+/// [`MAX_LOCAL_EMITTER_LIGHTS`] lights. Unlike [`cluster_effects`], it keeps
+/// every fire of a town rather than the few brightest, so which ones light
+/// a draw follows the camera, not their flicker.
+pub fn cluster_local_emitters(emitters: &[([f32; 3], [f32; 3])]) -> Vec<DynamicLight> {
+    cluster_emitters(emitters, MAX_LOCAL_EMITTER_LIGHTS, MAX_LOCAL_EMITTER_LIGHTS)
+}
+
+fn cluster_emitters(
+    emitters: &[([f32; 3], [f32; 3])],
+    max_clusters: usize,
+    max_lights: usize,
+) -> Vec<DynamicLight> {
     let mut order: Vec<usize> = (0..emitters.len())
         .filter(|i| {
             let (p, c) = emitters[*i];
@@ -182,7 +229,7 @@ pub fn cluster_effects(emitters: &[([f32; 3], [f32; 3])]) -> Vec<DynamicLight> {
         let (p, c) = emitters[i];
         let (p, c) = (Vec3::from(p), Vec3::from(c));
         let w = c.max_element();
-        let full = clusters.len() >= 4 * MAX_EFFECT_LIGHTS;
+        let full = clusters.len() >= max_clusters;
         match clusters
             .iter_mut()
             .find(|(sum, total, _)| (*sum / *total - p).length() < EFFECT_MERGE)
@@ -210,7 +257,7 @@ pub fn cluster_effects(emitters: &[([f32; 3], [f32; 3])]) -> Vec<DynamicLight> {
         })
         .collect();
     lights.sort_by(|a, b| b.strength.total_cmp(&a.strength));
-    lights.truncate(MAX_EFFECT_LIGHTS);
+    lights.truncate(max_lights);
     lights
 }
 
@@ -482,6 +529,79 @@ mod tests {
         let far = out.iter().find(|l| l.position[0] == 60.).unwrap();
         assert!(far.strength > 0. && far.strength < 8.);
         assert!(out.iter().all(|l| l.position[0] < 76.));
+    }
+
+    /// More lamps than a draw takes: as the camera moves along a street of
+    /// them, no light's strength jumps between two nearby positions (the
+    /// one swapped in or out is at zero strength).
+    #[test]
+    fn lights_beyond_the_limit_swap_without_popping() {
+        let lights: Vec<DynamicLight> = (0..120)
+            .map(|i| DynamicLight {
+                position: [i as f32 * 3., 2., if i % 2 == 0 { 4. } else { -4. }],
+                range: 12.,
+                color: [1., 0.8, 0.5],
+                strength: 8.,
+                kind: LightKind::Local,
+            })
+            .collect();
+        let strength_at = |x: f32, max: usize, fade: bool| {
+            let mut out = Vec::new();
+            select(&lights, Vec3::new(x, 1., 0.), 0., max, fade, &mut out);
+            assert!(out.len() <= max);
+            let mut by_light = vec![0f32; lights.len()];
+            for l in &out {
+                let i = lights
+                    .iter()
+                    .position(|k| k.position == l.position)
+                    .unwrap();
+                by_light[i] = l.strength;
+            }
+            by_light
+        };
+        for (max, fade) in [(MAX_POINT_LIGHTS, true), (ACTOR_POINT_LIGHTS, false)] {
+            let mut before = strength_at(0., max, fade);
+            let mut x = 0.;
+            while x < 330. {
+                x += 0.05;
+                let now = strength_at(x, max, fade);
+                let jump = before
+                    .iter()
+                    .zip(&now)
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0., f32::max);
+                assert!(jump < 0.1, "a light jumped by {jump} at x {x} (max {max})");
+                before = now;
+            }
+        }
+        // Near the camera, lights still shine at full strength.
+        let near = strength_at(150., MAX_POINT_LIGHTS, true);
+        assert_eq!(near[50], 8.);
+    }
+
+    /// A town's fires: every one is kept (not only the brightest few), so
+    /// the nearest light the camera, however a far one flickers.
+    #[test]
+    fn local_emitters_keep_every_fire_of_a_town() {
+        let fires: Vec<([f32; 3], [f32; 3])> = (0..40)
+            .map(|i| {
+                (
+                    [i as f32 * 20., 2., 0.],
+                    [0.5 + (i % 3) as f32 * 0.1, 0.3, 0.05],
+                )
+            })
+            .collect();
+        let lights = cluster_local_emitters(&fires);
+        assert_eq!(lights.len(), 40);
+        assert!(lights.iter().all(|l| l.kind == LightKind::Effect));
+        assert_eq!(cluster_effects(&fires).len(), MAX_EFFECT_LIGHTS);
+        let many: Vec<([f32; 3], [f32; 3])> = (0..400)
+            .map(|i| ([i as f32 * 20., 2., 0.], [0.5, 0.3, 0.05]))
+            .collect();
+        assert_eq!(
+            cluster_local_emitters(&many).len(),
+            MAX_LOCAL_EMITTER_LIGHTS
+        );
     }
 
     #[test]
