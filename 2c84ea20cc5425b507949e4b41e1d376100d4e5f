@@ -1,0 +1,1 @@
+This commit's message describes only the leak-check change (scripts/check-public-tree.py). It also carries a batch of quest content committed with it: quest chains, names, points and spawns (content/lsb/quest-*.tsv), quest_log and quest_log_actions changes, regional_content counts, event creature rows, monster look rows and STATUS updates.
