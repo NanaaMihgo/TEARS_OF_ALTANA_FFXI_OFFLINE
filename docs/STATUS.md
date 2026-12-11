@@ -30,7 +30,9 @@ game content. Plans: [ROADMAP.md](ROADMAP.md).
   drops (bag items to the bag, crafting materials the bag does not hold to
   the satchel) and crystals. Town residents placed with their own models and gear,
   most of them talking with the original lines; shops, guilds, the Mog
-  House and a single-player Auction House.
+  House and a single-player Auction House. Town residents and field
+  monsters are drawn within the Draw distance setting (50, 80 or 120
+  units) and fade in and out at its edge.
 - **Treasure.** The treasure chests and coffers of nineteen dungeons and
   strongholds (24 in all: Fort Ghelsba and Yughott Grotto, Palborough
   Mines, Giddeus, Beadeaux, Davoi, the Monastic Cavern, Castle Oztroja,

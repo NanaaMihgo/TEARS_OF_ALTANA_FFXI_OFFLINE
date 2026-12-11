@@ -399,6 +399,56 @@ pub const TARGET_SYSTEM_DIRECTIVE: &str = "#! target_system";
 /// The `[controls]` line that carries [`TargetRange`], written like
 /// [`TARGET_SYSTEM_DIRECTIVE`]: always, and as a comment for older builds.
 pub const TARGET_RANGE_DIRECTIVE: &str = "#! target_range";
+/// The `[graphics]` line that carries [`DrawDistance`]
+/// (`#! draw_distance = "far"`), written always, and as a comment for
+/// builds before it.
+pub const DRAW_DISTANCE_DIRECTIVE: &str = "#! draw_distance";
+
+/// ENGINE-AUTHORED: how far away town residents and field monsters are
+/// drawn (Settings > Graphics).
+///
+/// The original client draws other actors within about 50 units, and the
+/// engine did the same before this setting existed (`Standard`). Beyond
+/// that, an actor appeared or vanished in one frame while the scenery behind
+/// it was drawn much farther. `Far` and `Very far` are the engine's own
+/// choice. Targeting is unchanged: Tab and the game's actions still reach
+/// only `world_core::authority::TARGET_RANGE`. Presentation only: no save,
+/// rule or event outcome reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum DrawDistance {
+    /// 50 units, the original's reach.
+    Standard,
+    /// 80 units, the default.
+    #[default]
+    Far,
+    /// 120 units.
+    VeryFar,
+}
+impl DrawDistance {
+    pub const ALL: [DrawDistance; 3] = [Self::Standard, Self::Far, Self::VeryFar];
+    /// The reach in world units.
+    pub fn units(self) -> f32 {
+        match self {
+            Self::Standard => 50.,
+            Self::Far => 80.,
+            Self::VeryFar => 120.,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Standard => "Standard (50)",
+            Self::Far => "Far (80)",
+            Self::VeryFar => "Very far (120)",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Far => "far",
+            Self::VeryFar => "very_far",
+        }
+    }
+}
 
 /// The renderer's optional enhancements, field for field
 /// `renderer::GraphicsOptions { rim_lighting, anti_aliasing, shadows,
@@ -1825,6 +1875,9 @@ pub struct Settings {
     pub graphics: GraphicsSettings,
     /// Weather and sky (re725), serialized in `[graphics]`.
     pub atmosphere: AtmosphereSettings,
+    /// How far other actors are drawn, serialized in `[graphics]` as
+    /// [`DRAW_DISTANCE_DIRECTIVE`].
+    pub draw_distance: DrawDistance,
     pub audio: AudioSettings,
     pub controls: ControlSettings,
     pub gameplay: GameplaySettings,
@@ -1991,6 +2044,11 @@ pub fn serialize(s: &Settings) -> String {
         s.display.resolution.1,
         mode_name(s.display.mode),
         on_off(s.display.vsync)
+    ));
+    // Draw distance rides a directive line older builds read as a comment.
+    out.push_str(&format!(
+        "{DRAW_DISTANCE_DIRECTIVE} = \"{}\"\n",
+        s.draw_distance.id()
     ));
     let g = &s.graphics;
     out.push_str(&format!(
@@ -2281,6 +2339,30 @@ pub fn parse(text: &str) -> Result<Settings, String> {
             }
             .ok_or_else(bad)?;
             target_system_seen = true;
+            continue;
+        }
+        // How far actors are drawn (Settings > Graphics), the same way.
+        if let Some(rest) = raw.trim().strip_prefix(DRAW_DISTANCE_DIRECTIVE) {
+            let bad = || {
+                format!("line {line_no}: {DRAW_DISTANCE_DIRECTIVE} = {rest} is not a valid value")
+            };
+            if section != "graphics" {
+                return Err(format!("line {line_no}: draw_distance outside [graphics]"));
+            }
+            let Some((key, raw_value)) = rest.split_once('=') else {
+                return Err(format!("line {line_no}: expected key = value"));
+            };
+            if !key.trim().is_empty() {
+                return Err(format!(
+                    "line {line_no}: unknown key {} in [graphics]",
+                    key.trim()
+                ));
+            }
+            s.draw_distance = match value(raw_value.trim()) {
+                Some(Value::Text(t)) => DrawDistance::ALL.into_iter().find(|a| a.id() == t),
+                _ => None,
+            }
+            .ok_or_else(bad)?;
             continue;
         }
         // The targeting reach (Settings > Controls), the same way.
@@ -3324,6 +3406,51 @@ mod tests {
             "version = 1\n[controls]\n#! target_range = \"far\"\n",
             "version = 1\n[controls]\n#! target_range = true\n",
             "version = 1\n[audio]\n#! target_range = \"close\"\n",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    /// ENGINE-AUTHORED draw distance: Far by default (also for a file
+    /// written before it exists), Standard is the original's 50 units, and
+    /// the line is a directive older builds read as a comment.
+    #[test]
+    fn draw_distance_defaults_to_far_round_trips_and_refuses_the_rest() {
+        assert_eq!(Settings::default().draw_distance, DrawDistance::Far);
+        assert_eq!(
+            DrawDistance::Standard.units(),
+            world_core::authority::TARGET_RANGE,
+            "Standard is exactly the engine's old reach"
+        );
+        assert!(DrawDistance::ALL
+            .windows(2)
+            .all(|w| w[0].units() < w[1].units()));
+        let text = serialize(&Settings::default());
+        assert!(text.contains("\n#! draw_distance = \"far\"\n"), "{text}");
+        let graphics = text.find("[graphics]").unwrap();
+        let audio = text.find("[audio]").unwrap();
+        let line = text.find("#! draw_distance").unwrap();
+        assert!(graphics < line && line < audio, "{text}");
+        let old = parse("version = 1\n[graphics]\nbloom = true\n").unwrap();
+        assert_eq!(old.draw_distance, DrawDistance::Far);
+        assert!(old.graphics.bloom);
+        for (id, distance) in [
+            ("standard", DrawDistance::Standard),
+            ("far", DrawDistance::Far),
+            ("very_far", DrawDistance::VeryFar),
+        ] {
+            let s = parse(&format!(
+                "version = 1\n[graphics]\n#! draw_distance = \"{id}\"\n"
+            ))
+            .unwrap();
+            assert_eq!(s.draw_distance, distance);
+            assert_eq!(parse(&serialize(&s)).unwrap(), s);
+        }
+        for bad in [
+            "version = 1\n[graphics]\n#! draw_distance = \"near\"\n",
+            "version = 1\n[graphics]\n#! draw_distance = 80\n",
+            "version = 1\n[graphics]\n#! draw_distance_x = \"far\"\n",
+            "version = 1\n[audio]\n#! draw_distance = \"far\"\n",
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }

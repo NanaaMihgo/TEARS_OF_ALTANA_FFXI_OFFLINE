@@ -64,7 +64,8 @@ No Rust or source checkout is needed. Changes per version:
 | Disk | About 15 GB for the first build, 45 GB for the whole game, plus temporary space |
 | Memory | Up to 8 GB per bake step; with under 32 GB, set "Steps at once" to 1 in the launcher's Settings |
 
-Windows is not supported yet.
+The release is Linux only. Windows can be built from source, but it has
+not been tested: [Build on Windows](#build-on-windows-experimental).
 
 ### If something goes wrong
 
@@ -99,8 +100,69 @@ cargo test --workspace                             # install tests skip without 
 The whole build takes about 35 minutes and 45 GB, and resumes where it
 stopped. The game is playable before its last phase, which checks every
 cutscene. Details: [docs/TOOLS.md](docs/TOOLS.md) and
-[docs/LAUNCHER.md](docs/LAUNCHER.md). Windows builds are experimental and
-untested: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+[docs/LAUNCHER.md](docs/LAUNCHER.md).
+
+### Build on Windows (experimental)
+
+The engine, the launcher and the game builder compile for Windows
+(x86_64, MSVC), but nobody has played the game on a real Windows machine
+yet, and some tests fail there. There is no Windows release archive, so
+build from source. Please report what happens.
+
+1. Install the tools. With `winget`, in a PowerShell window:
+
+   ```powershell
+   winget install Git.Git Python.Python.3.12 Gyan.FFmpeg Rustlang.Rustup
+   winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+
+   Without `winget`, use the installers from each project's site:
+   - Git;
+   - Python 3.10 or newer (tick "Add python.exe to PATH");
+   - ffmpeg (put `ffmpeg.exe` on `PATH`);
+   - rustup (choose the MSVC toolchain);
+   - Visual Studio Build Tools (with "Desktop development with C++").
+
+   Open a new terminal afterwards so that `PATH` is updated.
+2. Check them: `python --version` (3.10 or newer), `ffmpeg -version`,
+   `cargo --version` (1.95 or newer; `rustup update` if not), and
+   `rustup show`, which should name `stable-x86_64-pc-windows-msvc`.
+3. Get the source and start the launcher:
+
+   ```powershell
+   git clone https://github.com/NanaaMihgo/TOAO_FFXI_OFFLINE.git
+   cd TOAO_FFXI_OFFLINE
+   cargo build --release -p launcher
+   target\release\tears-of-altana-launcher.exe
+   ```
+
+4. In the launcher, choose:
+   - a builds folder with no spaces in its path, for example
+     `C:\Games\tears-of-altana`;
+   - your FINAL FANTASY XI folder, for example
+     `C:\Program Files (x86)\PlayOnline\SquareEnix\FINAL FANTASY XI`;
+   - this source folder.
+
+   Then press **Build**. The engine and the bake tools are compiled during
+   the first build, which adds time to it. The launcher runs the builder
+   with `python`; if you have only `py`, set Python to `py` in its
+   Settings.
+
+To build without the launcher:
+
+```powershell
+python scripts\build-game.py --data "C:\path\to\FINAL FANTASY XI" --out C:\Games\tears-of-altana
+```
+
+Start the built game from the launcher: a Windows build has no `play.sh`,
+and its engine is `engine.exe`. The package checks at the end of a build
+need `play.sh`, so they are skipped on Windows. Saves are in
+`%LOCALAPPDATA%\ffxi-new-engine\saves`, the launcher's settings in
+`%APPDATA%\tears-of-altana-offline\`. If the game shows no picture, run
+`cargo run --release -p viewer -- --cube`: it checks the GPU without game
+data, and needs a Vulkan or DirectX 12 driver. More:
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and the Windows section of
+[docs/LAUNCHER.md](docs/LAUNCHER.md).
 
 ## Documentation
 

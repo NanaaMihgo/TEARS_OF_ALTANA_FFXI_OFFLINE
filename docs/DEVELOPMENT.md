@@ -273,6 +273,13 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
 
+The engine logs at info by default; `RUST_LOG` adds more by target. For
+the actors that stream by distance (town residents and field monsters),
+`RUST_LOG=stream=debug` logs each body built (its distance and build time)
+and each actor that starts to fade in (its distance and the draw distance).
+A frame that spends more than 12 ms building bodies is logged at info
+(`stream`) without it.
+
 Most other `FFXI_*` variables point the viewer at one baked cache (`FFXI_UI_SKIN`,
 `FFXI_ZONE_MUSIC`, `FFXI_NPC_MODELS`, ...); the bake example that writes a
 cache names the variable that reads it.

@@ -22,8 +22,8 @@ default saves folder; see [PLAYING.md](PLAYING.md)):
 
 Rules for compatibility with older builds: a new `settings.toml` key is
 written only when it is not at its default, as a `#! key = value` line that
-older builds read as a comment. `target_system` and `target_range` are always
-written in that form: a file that names the target system is the only one that
+older builds read as a comment. `target_system`, `target_range` and
+`draw_distance` are always written in that form: a file that names the target system is the only one that
 takes the modern order, so a new file has to name it. A missing or unreadable
 file means the defaults.
 
@@ -36,6 +36,7 @@ mode = "windowed"        # windowed | borderless | fullscreen
 vsync = true
 
 [graphics]
+#! draw_distance = "far"  # standard | far | very_far
 rim_lighting = false
 anti_aliasing = "off"    # off | fxaa
 shadows = "off"          # off | low | high
@@ -118,6 +119,7 @@ occlusion and bloom together ("Original" is all off).
 | Shadows | A directional shadow map from the sun or moon (Low 1024², High 2048²) |
 | Ambient occlusion | Screen-space ambient occlusion |
 | Bloom | Half-resolution bloom with a soft tone map; adjustable intensity |
+| Draw distance | How far away town people and field monsters are drawn: Standard 50 units (the original's reach), Far 80 (the default) or Very far 120. They fade in over half a second as they come into range and fade out as they leave it. Far and Very far are engine choices and hold more bodies in memory. Targeting is unchanged. Presets leave it alone. |
 | Weather | Off, Classic (the original effects and sounds) or Modern |
 | Sky / clouds | Classic or Modern sky; cloud quality |
 | Baked shading | The zones' own vertex colours (on by default) |
