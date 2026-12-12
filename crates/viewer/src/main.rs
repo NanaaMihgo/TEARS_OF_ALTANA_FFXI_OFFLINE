@@ -1739,6 +1739,9 @@ struct App {
     /// The main and support job the moogle's job-change motion last
     /// observed (`None` until the first observation, which never plays).
     job_visual_seen: Option<(Option<world_core::jobs::Job>, Option<world_core::jobs::Job>)>,
+    /// The Mog House moogle's menu was open on the last frame (its talk
+    /// starts as the menu opens).
+    moogle_talking: bool,
     /// The original creation performer (S2m) and its race cache directory.
     dancer_dir: Option<std::path::PathBuf>,
     dancer: Option<dancer::Dancer>,
@@ -4078,6 +4081,7 @@ impl App {
             presentation: presentation_runtime::Runtime::default(),
             level_visual_seen: None,
             job_visual_seen: None,
+            moogle_talking: false,
             front_music: None,
             dancer_dir: None,
             dancer: None,
@@ -6363,29 +6367,43 @@ impl App {
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
             }
-            // A change of main or support job in the Mog House: the room's
-            // moogle plays its own job-change motion (its model's `job0`
-            // routine clip, `asset_cache::mog_moogle`).
+            // The Mog House moogle's own routines (its model's clips,
+            // `asset_cache::mog_moogle`): its job-change dance when the main
+            // or support job changes, and its talk for as long as its menu
+            // is open. ENGINE: the client's Mog House menu decides when it
+            // calls each routine; these two moments are the engine's.
             let jobs = (state.career.main(), state.career.support().selected());
-            if self
+            let job_changed = self
                 .job_visual_seen
                 .replace(jobs)
-                .is_some_and(|before| before != jobs)
-            {
-                let moogle = self
-                    .mog_room
-                    .as_ref()
-                    .and_then(|room| room.moogle)
-                    .and_then(|id| npcs.iter_mut().find(|n| n.id == id));
-                if let Some(body) = moogle {
-                    let motion = world_core::lsb_npcs::drawn_model(body.id)
-                        .and_then(|model| viewer::mog_houses::moogle_motions()?.model(model));
-                    if let Some(m) = motion {
-                        body.animation
-                            .play_own_clip(&m.clip, m.step, state.clock.ticks());
+                .is_some_and(|before| before != jobs);
+            let talking = state.moogle_menu_open();
+            let moogle = self
+                .mog_room
+                .as_ref()
+                .and_then(|room| room.moogle)
+                .and_then(|id| npcs.iter_mut().find(|n| n.id == id));
+            if let Some(body) = moogle {
+                let routines = world_core::lsb_npcs::drawn_model(body.id)
+                    .and_then(|model| viewer::mog_houses::moogle_motions()?.model(model));
+                let now = state.clock.ticks();
+                if let Some(routines) = routines {
+                    if job_changed {
+                        if let Some(r) = routines.routine(asset_cache::mog_moogle::JOB) {
+                            body.animation.play_own_clip(&r.clip, r.step, now);
+                        }
+                    } else if talking && !self.moogle_talking && !body.animation.own_clip_playing()
+                    {
+                        if let Some(r) = routines.routine(asset_cache::mog_moogle::TALK) {
+                            body.animation.play_own_clip(&r.clip, r.step, now);
+                        }
                     }
                 }
+                if !talking {
+                    body.animation.end_own_loop(now);
+                }
             }
+            self.moogle_talking = talking;
             // re708: field reactions face the other actor by the host's
             // own headings and positions.
             let field_front = |recipient: effects::ActorId, other: effects::ActorId| {

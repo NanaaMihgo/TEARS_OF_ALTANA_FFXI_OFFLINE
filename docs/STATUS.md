@@ -129,12 +129,15 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
-When the main or support job changes in the Mog House, the room's moogle
-plays its own job-change motion: the clip its model's `job0` routine
-names, read from the install at bake time (`mog/moogle.motions`). A build
-made before that file was baked keeps the moogle idle. The motion has not
-been seen in play yet; it has no sound, and the moogle's other routines
-(its greeting, joy and the rest) are not played.
+The Mog House moogle plays two of its own routines, read from its model
+at bake time (`mog/moogle.motions`): its job-change dance (`job0`) when
+the main or support job changes, and its talk (`tlk0`, a loop) for as
+long as its menu is open. ENGINE: the client's Mog House menu decides
+when it calls each routine, and that code has not been read, so these two
+moments are the engine's choice. Its other four routines (`gak0`, `hap0`,
+`new0`, `exp0`) are baked but not played, because nothing shows when the
+client plays them. None has a sound. A build made before the file was
+baked keeps the moogle idle. Not seen in play yet.
 
 ### Party
 
