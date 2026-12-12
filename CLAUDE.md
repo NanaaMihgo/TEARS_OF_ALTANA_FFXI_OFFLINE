@@ -141,7 +141,8 @@ Things to know about the tests:
   `os.pathsep` and read with `std::env::split_paths`.
 - Commit messages: a short area prefix and a plain summary, for example
   `fix(launcher): long pages scroll`, `build-game: run on Windows without a
-  shell`, `docs: ...`, `ci: ...`. Work is committed on `main`.
+  shell`, `docs: ...`, `ci: ...`. Work is committed on a branch and reaches
+  `main` through a pull request.
 - Keep the documentation true. When a change adds a mode, a setting, a
   script, a step or a gap, update the matching file in `docs/` in the same
   commit. Do not write claims you have not checked.
