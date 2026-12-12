@@ -272,6 +272,25 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device) |
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
+| `FFXI_DEBUG_GAMEPLAY` | `1` turns the development controls and the debug grants on (below) |
+
+### Debug grants
+
+For testing what a character must otherwise earn first. They are off in
+a normal game: the host refuses them unless the game was started with
+`FFXI_DEBUG_GAMEPLAY=1` (for a build: `FFXI_DEBUG_GAMEPLAY=1 ./play.sh`).
+With it on, type in chat (T):
+
+| Command | Gives |
+|---|---|
+| `/debug` | The list |
+| `/debug licence` | The Chocobo License, so a stable rents to the character (the stable's level still applies) |
+| `/debug trust` | The first Trust spell, learned; call it from the Trust menu in a field |
+| `/debug gil` | 10,000 gil |
+| `/debug ride` | A chocobo ride, started where the character stands |
+
+A grant changes the character as play does, and a save made afterwards
+keeps it, so use a save folder kept for testing (`FFXI_SAVE_DIR`).
 
 The engine logs at info by default; `RUST_LOG` adds more by target. For
 the actors that stream by distance (town residents and field monsters),

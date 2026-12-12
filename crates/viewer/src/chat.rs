@@ -16,6 +16,11 @@ fn temporary_command(text: &str) -> Option<&str> {
     let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
     head.eq_ignore_ascii_case("/temp").then(|| rest.trim())
 }
+/// `/debug <word>`: the word after the command (empty for the list).
+fn debug_command(text: &str) -> Option<&str> {
+    let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
+    head.eq_ignore_ascii_case("/debug").then(|| rest.trim())
+}
 impl Editor {
     pub fn open(&self) -> bool {
         self.draft.is_some()
@@ -112,6 +117,35 @@ impl Editor {
                         }
                         Ok(false) => self.error = Some("You are not riding a chocobo.".into()),
                         Err(e) => self.error = Some(e),
+                    }
+                } else if let Some(word) = debug_command(&text) {
+                    // Developer-only grants (`world_core::debug_grants`),
+                    // for testing: off unless the game was started with
+                    // `FFXI_DEBUG_GAMEPLAY=1`.
+                    use world_core::debug_grants::{self, Grant};
+                    if !debug_grants::enabled() {
+                        self.error = Some(
+                            "Debug grants are off (start the game with FFXI_DEBUG_GAMEPLAY=1)."
+                                .into(),
+                        );
+                    } else {
+                        match Grant::from_word(word) {
+                            None => self.error = Some(debug_grants::list()),
+                            Some(grant) => match client
+                                .command(world_core::authority::Command::DebugGrant(grant))
+                            {
+                                Ok(true) => {
+                                    self.draft = None;
+                                    self.error = None;
+                                    self.scroll = 0;
+                                }
+                                Ok(false) => {
+                                    self.error =
+                                        Some(format!("Nothing to grant: {}.", grant.about()))
+                                }
+                                Err(e) => self.error = Some(e),
+                            },
+                        }
                     }
                 } else if let Some(request) = world_core::emote::Request::from_chat(&text) {
                     // Stage S3p: `/wave`, `/cheer`, … run the emote; the host

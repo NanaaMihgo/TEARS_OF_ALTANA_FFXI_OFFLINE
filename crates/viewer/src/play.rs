@@ -684,7 +684,14 @@ impl PlayState {
         });
         Self {
             authority,
-            debug_tools: std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1"),
+            debug_tools: {
+                let on = std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1");
+                // The host's developer-only grants (`/debug` in chat).
+                if on {
+                    world_core::debug_grants::enable();
+                }
+                on
+            },
             yaw,
             pitch: 0.35,
             distance: 6.,

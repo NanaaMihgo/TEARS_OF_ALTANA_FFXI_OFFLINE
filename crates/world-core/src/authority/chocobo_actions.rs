@@ -132,6 +132,40 @@ pub(super) fn dismount(state: &mut State, line: &'static str) -> bool {
     true
 }
 
+/// A developer-only grant (`crate::debug_grants`): refused unless the
+/// process turned the grants on, and when it would change nothing.
+pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) -> bool {
+    use crate::debug_grants::{self, Grant};
+    if !debug_grants::enabled() || state.health.hp == 0 {
+        return false;
+    }
+    let now = state.clock.ticks();
+    let given = match grant {
+        Grant::Licence => state.quest_log.give_key(chocobo::LICENCE),
+        Grant::Trust => state.trust.learn(crate::trust::FIRST_SPELL),
+        Grant::Gil => state.wallet.credit(debug_grants::GIL),
+        Grant::Ride => {
+            let free = state.ride.is_none()
+                && !state.mog_house.inside()
+                && !state.conversation.is_open()
+                && !state.practice.is_some_and(|r| r.active());
+            if free {
+                state.ride = Some(Ride {
+                    until: now + chocobo::duration(level(state)),
+                });
+                state.moving = false;
+            }
+            free
+        }
+    };
+    if given {
+        state
+            .battle
+            .push(now, crate::battle::Kind::LimitBreakEvent(grant.line()));
+    }
+    given
+}
+
 /// What a rider may not do: talk (LandSandBoat refuses a mounted
 /// character's talk), cast, use abilities or weapon skills, shoot or fish
 /// (its mounted checks); ENGINE-AUTHORED: use items, rest, spar, craft, call
@@ -381,6 +415,53 @@ mod tests {
         assert!((riding / on_foot - 1.6).abs() < 0.05, "{riding} {on_foot}");
         let fast = walk(true, 200);
         assert!((fast / riding - 2.).abs() < 0.05, "{fast} {riding}");
+    }
+
+    /// The developer-only grants do nothing until the process turns them
+    /// on; then each is given once, through the same request the viewer
+    /// sends, and a licence granted this way rents like an earned one.
+    #[test]
+    fn debug_grants_are_refused_until_enabled_and_then_given_once() {
+        use crate::debug_grants::{self, Grant};
+        // Level 20 in a field (100), no licence, no gil.
+        let mut h = rider(100, 20, 0, false);
+        for grant in Grant::ALL {
+            let request = Request {
+                sequence: 7,
+                command: Command::DebugGrant(grant),
+            };
+            assert_eq!(
+                Request::decode(&request.encode().unwrap()).unwrap(),
+                request
+            );
+            assert!(!send(&mut h, Command::DebugGrant(grant)), "{grant:?} off");
+        }
+        assert!(h.state.ride.is_none() && h.state.wallet.gil() == 0);
+        assert!(!h.state.quest_log.has_key(chocobo::LICENCE));
+        debug_grants::enable();
+        assert!(send(&mut h, Command::DebugGrant(Grant::Licence)));
+        assert!(h.state.quest_log.has_key(chocobo::LICENCE));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Licence)), "held");
+        assert!(send(&mut h, Command::DebugGrant(Grant::Gil)));
+        assert_eq!(h.state.wallet.gil(), debug_grants::GIL);
+        assert!(send(&mut h, Command::DebugGrant(Grant::Trust)));
+        assert!(h.state.trust.learned(crate::trust::FIRST_SPELL));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Trust)), "learned");
+        assert!(send(&mut h, Command::DebugGrant(Grant::Ride)));
+        let now = h.state.clock.ticks();
+        assert_eq!(h.state.ride.unwrap().remaining(now), chocobo::duration(20));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Ride)), "riding");
+        assert!(send(&mut h, Command::Dismount));
+        assert_eq!(
+            lines(&h),
+            vec![
+                Grant::Licence.line(),
+                Grant::Gil.line(),
+                Grant::Trust.line(),
+                Grant::Ride.line(),
+                text::DISMOUNTED
+            ]
+        );
     }
 
     /// A rider cannot talk, attack without dismounting, cast or use items;

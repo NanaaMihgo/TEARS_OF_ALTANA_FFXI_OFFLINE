@@ -8351,6 +8351,9 @@ pub enum Command {
     /// Use a temporary item (`crate::temporary_items`; 0 lists the bag in
     /// the log); request extension page 1, code 9.
     UseTemporaryItem(u16),
+    /// A developer-only grant (`crate::debug_grants`), refused unless the
+    /// process turned the grants on; request extension page 1, code 11.
+    DebugGrant(crate::debug_grants::Grant),
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8626,6 +8629,10 @@ impl Request {
                 bytes[10] = 1;
                 9
             }
+            Command::DebugGrant(_) => {
+                bytes[10] = 1;
+                11
+            }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
             Command::QuickDraw(_) => 237,
@@ -8805,6 +8812,9 @@ impl Request {
         }
         if let Command::UseTemporaryItem(id) = self.command {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
+        }
+        if let Command::DebugGrant(grant) = self.command {
+            bytes[20] = grant.code();
         }
         if let Command::EventAnswer {
             zone,
@@ -9208,6 +9218,9 @@ impl Request {
                         )
                     }),
                 },
+                11 => Command::DebugGrant(
+                    crate::debug_grants::Grant::decode(bytes[20]).ok_or("Unknown debug grant")?,
+                ),
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -9215,7 +9228,7 @@ impl Request {
                 3 => 32,
                 4 | 5 => 28,
                 6 | 7 => 20,
-                8 => 21,
+                8 | 11 => 21,
                 9 => 22,
                 10 => 32,
                 _ => 23,
@@ -13340,6 +13353,7 @@ impl Authority {
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
+            Command::DebugGrant(grant) => chocobo_actions::debug_grant(self.state.as_mut(), grant),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
