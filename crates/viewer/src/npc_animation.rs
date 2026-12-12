@@ -312,6 +312,10 @@ pub struct CreatureAction {
     clip: std::sync::Arc<formats::motion::Motion>,
     step: asset_cache::original_states::Step,
     started: u64,
+    /// The body's own routine clip (the Mog House moogle's job-change
+    /// motion), not part of a battle action scene: it plays to its end
+    /// whether or not an action scene is open.
+    own: bool,
 }
 impl CreatureAction {
     /// (clip frame, weight) at host tick `now`; None once it has ended.
@@ -863,7 +867,7 @@ impl Playback {
             Self::Creature {
                 reaction, action, ..
             } => {
-                if scene.is_none() {
+                if scene.is_none() && !action.as_ref().is_some_and(|a| a.own) {
                     *action = None;
                 }
                 if let Some(r) = reaction {
@@ -1099,6 +1103,7 @@ impl Playback {
                     clip: std::sync::Arc::new(clip.clone()),
                     step,
                     started,
+                    own: false,
                 });
                 Ok(true)
             }
@@ -1139,11 +1144,36 @@ impl Playback {
                     clip: std::sync::Arc::new(clip.clone()),
                     step,
                     started,
+                    own: false,
                 });
                 Ok(true)
             }
             _ => Err("action body clips for this non-PC actor are not joined".into()),
         }
+    }
+    /// Play one of the body's own routine clips over its ordinary pose (the
+    /// Mog House moogle's job-change motion, `asset_cache::mog_moogle`),
+    /// from host tick `started`. Only an ordinary creature body plays one;
+    /// returns whether it started.
+    pub fn play_own_clip(
+        &mut self,
+        clip: &formats::motion::Motion,
+        step: asset_cache::original_states::Step,
+        started: u64,
+    ) -> bool {
+        let Self::Creature { action, .. } = self else {
+            return false;
+        };
+        if step.loops() == 0 || step.duration() == 0 {
+            return false;
+        }
+        *action = Some(CreatureAction {
+            clip: std::sync::Arc::new(clip.clone()),
+            step,
+            started,
+            own: true,
+        });
+        true
     }
     pub fn set_action_holds(&mut self, count: u32, forced: bool) {
         match self {

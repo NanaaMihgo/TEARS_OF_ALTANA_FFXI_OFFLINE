@@ -6,7 +6,8 @@
 //! and a line of `bake-rooms.sh` that bakes that bundle with
 //! `viewer --bake-zone <owned DAT> <bundle>`. A room whose owned file is not
 //! installed is left out (its town's entrance then leads nowhere and is
-//! dropped too). Requires FFXI_DATA_DIR.
+//! dropped too). Also writes `moogle.motions`: each room moogle's own
+//! job-change motion (`asset_cache::mog_moogle`). Requires FFXI_DATA_DIR.
 use std::path::PathBuf;
 
 fn main() {
@@ -109,6 +110,27 @@ fn main() {
         }
     }
     std::fs::write(out.join("bake-rooms.sh"), script).unwrap();
+    // The room moogles' job-change motions (`asset_cache::mog_moogle`): a
+    // model without the routine is left out and its moogle keeps its idle.
+    let moogles: Vec<u16> = world_core::mog_house::exits()
+        .iter()
+        .filter(|e| zones.is_empty() || zones.contains(&e.zone))
+        .filter_map(|e| world_core::mog_house::moogle(e.zone))
+        .filter_map(world_core::lsb_npcs::drawn_model)
+        .collect();
+    let (motions, left_out) =
+        asset_cache::mog_moogle::bake(&root, &moogles).expect("moogle job motions");
+    for line in &left_out {
+        println!("left out: {line}");
+    }
+    if !motions.models.is_empty() {
+        std::fs::write(
+            out.join(asset_cache::mog_moogle::FILE_NAME),
+            motions.encode().expect("moogle job motions encode"),
+        )
+        .unwrap();
+    }
+    println!("moogle job motions: {} model(s)", motions.models.len());
     println!(
         "wrote {} entrances, {} rooms to {}",
         entrances.len(),

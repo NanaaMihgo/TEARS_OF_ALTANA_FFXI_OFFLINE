@@ -41,6 +41,7 @@ pub mod local_path;
 pub mod luopan;
 pub mod mammet;
 pub mod mog_house;
+pub mod mog_moogle;
 pub mod monster_models;
 pub mod monster_skill_motions;
 pub mod music;

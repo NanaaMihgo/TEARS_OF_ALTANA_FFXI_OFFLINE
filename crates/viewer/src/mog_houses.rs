@@ -22,6 +22,30 @@ pub fn environment() -> Option<&'static asset_cache::mog_house::List> {
     .as_ref()
 }
 
+/// The room moogles' job-change motions (`moogle.motions` beside the list,
+/// `asset_cache::mog_moogle`), read once. Absent in a build made before
+/// the bake wrote them; the moogle then keeps its idle.
+pub fn moogle_motions() -> Option<&'static asset_cache::mog_moogle::MoogleMotions> {
+    static MOTIONS: std::sync::OnceLock<Option<asset_cache::mog_moogle::MoogleMotions>> =
+        std::sync::OnceLock::new();
+    MOTIONS
+        .get_or_init(|| {
+            let list = std::path::PathBuf::from(std::env::var_os("FFXI_MOG_HOUSES")?);
+            let path = list.parent()?.join(asset_cache::mog_moogle::FILE_NAME);
+            if !path.is_file() {
+                return None;
+            }
+            match asset_cache::mog_moogle::read(&path) {
+                Ok(motions) => Some(motions),
+                Err(error) => {
+                    log::warn!("{}: {error}", path.display());
+                    None
+                }
+            }
+        })
+        .as_ref()
+}
+
 /// Hand the owned entrances to an authority (session configuration).
 pub fn configure(authority: world_core::authority::Authority) -> world_core::authority::Authority {
     type Shared = Option<std::sync::Arc<world_core::mog_house::Catalog>>;

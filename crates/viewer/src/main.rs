@@ -1736,8 +1736,8 @@ struct App {
     /// Stage S4b: the battle feed sequence the level visual last observed
     /// (`None` until the first observation, which never replays).
     level_visual_seen: Option<Option<u64>>,
-    /// The main and support job the job-change visual last observed
-    /// (`None` until the first observation, which never plays).
+    /// The main and support job the moogle's job-change motion last
+    /// observed (`None` until the first observation, which never plays).
     job_visual_seen: Option<(Option<world_core::jobs::Job>, Option<world_core::jobs::Job>)>,
     /// The original creation performer (S2m) and its race cache directory.
     dancer_dir: Option<std::path::PathBuf>,
@@ -6363,6 +6363,29 @@ impl App {
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
             }
+            // A change of main or support job in the Mog House: the room's
+            // moogle plays its own job-change motion (its model's `job0`
+            // routine clip, `asset_cache::mog_moogle`).
+            let jobs = (state.career.main(), state.career.support().selected());
+            if self
+                .job_visual_seen
+                .replace(jobs)
+                .is_some_and(|before| before != jobs)
+            {
+                let moogle = self
+                    .mog_room
+                    .as_ref()
+                    .and_then(|room| room.moogle)
+                    .and_then(|id| npcs.iter_mut().find(|n| n.id == id));
+                if let Some(body) = moogle {
+                    let motion = world_core::lsb_npcs::drawn_model(body.id)
+                        .and_then(|model| viewer::mog_houses::moogle_motions()?.model(model));
+                    if let Some(m) = motion {
+                        body.animation
+                            .play_own_clip(&m.clip, m.step, state.clock.ticks());
+                    }
+                }
+            }
             // re708: field reactions face the other actor by the host's
             // own headings and positions.
             let field_front = |recipient: effects::ActorId, other: effects::ActorId| {
@@ -6637,21 +6660,6 @@ impl App {
                                 sound == asset_cache::ui_sounds::UiSound::LevelUp,
                             );
                         }
-                    }
-                }
-                // ENGINE-AUTHORED: a change of main or support job plays the
-                // new job's emote particles (`Playback::play_job_effect`).
-                let jobs = (state.career.main(), state.career.support().selected());
-                if let Some(before) = self.job_visual_seen.replace(jobs) {
-                    let changed = if before.0 != jobs.0 {
-                        jobs.0
-                    } else if before.1 != jobs.1 {
-                        jobs.1
-                    } else {
-                        None
-                    };
-                    if let Some(job) = changed {
-                        animation.play_job_effect(job);
                     }
                 }
                 let hurt = self.last_hp.is_some_and(|hp| state.health.hp < hp);
