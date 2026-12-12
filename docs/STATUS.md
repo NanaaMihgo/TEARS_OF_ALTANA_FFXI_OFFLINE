@@ -3113,7 +3113,8 @@ on the chocobo, and seen in runs of the game on the default Hume male
 mount, with the ride started by a test hook, not rented at a stable. A
 developer-only `/debug` chat command (off unless the game is started
 with `FFXI_DEBUG_GAMEPLAY=1`; `docs/DEVELOPMENT.md`) grants the licence,
-a Trust spell, gil or a ride for testing. A build without
+a Trust spell, gil, a ride, a level or an item, or travels to an area,
+for testing. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The chocobo drawn is the model the install keeps for riders

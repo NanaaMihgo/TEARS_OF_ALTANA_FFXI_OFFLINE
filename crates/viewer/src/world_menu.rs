@@ -28,6 +28,24 @@ pub fn parse(args: Vec<String>) -> Result<Vec<Choice>, String> {
     }
     Ok(choices)
 }
+/// The choice named `wanted` (letters and digits compared, case ignored),
+/// else the first whose name holds it.
+pub fn find(choices: &[Choice], wanted: &str) -> Option<usize> {
+    let key = |s: &str| -> String {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    let wanted = key(wanted);
+    if wanted.is_empty() {
+        return None;
+    }
+    choices
+        .iter()
+        .position(|c| key(&c.name) == wanted)
+        .or_else(|| choices.iter().position(|c| key(&c.name).contains(&wanted)))
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SavedWorld {
     pub index: usize,
@@ -230,6 +248,26 @@ impl Menu {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_area_is_found_by_its_name_or_a_part_of_it() {
+        let choices: Vec<Choice> = ["North Fields", "North Fields [S]", "Old Town", "Port Town"]
+            .into_iter()
+            .map(|name| Choice {
+                name: name.into(),
+                path: format!("{name}.bin"),
+                area: None,
+            })
+            .collect();
+        // An exact name wins over an earlier partial one; case, spaces and
+        // punctuation do not matter.
+        assert_eq!(find(&choices, "north fields"), Some(0));
+        assert_eq!(find(&choices, "NorthFields[S]"), Some(1));
+        assert_eq!(find(&choices, "old"), Some(2));
+        assert_eq!(find(&choices, "town"), Some(2), "the first that holds it");
+        assert_eq!(find(&choices, "port"), Some(3));
+        assert_eq!(find(&choices, "south"), None);
+        assert_eq!(find(&choices, "  "), None);
+    }
     #[test]
     fn saved_world_lookup_uses_committed_active_record_and_rejects_missing_aliases() {
         let root = std::env::temp_dir().join(format!(

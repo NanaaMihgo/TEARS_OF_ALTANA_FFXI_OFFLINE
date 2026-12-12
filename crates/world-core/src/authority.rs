@@ -8814,7 +8814,7 @@ impl Request {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
         }
         if let Command::DebugGrant(grant) = self.command {
-            bytes[20] = grant.code();
+            bytes[20..24].copy_from_slice(&grant.encode());
         }
         if let Command::EventAnswer {
             zone,
@@ -9219,7 +9219,8 @@ impl Request {
                     }),
                 },
                 11 => Command::DebugGrant(
-                    crate::debug_grants::Grant::decode(bytes[20]).ok_or("Unknown debug grant")?,
+                    crate::debug_grants::Grant::decode(bytes[20..24].try_into().unwrap())
+                        .ok_or("Unknown debug grant")?,
                 ),
                 _ => return Err("Unknown extension page intent".into()),
             };
@@ -9228,8 +9229,9 @@ impl Request {
                 3 => 32,
                 4 | 5 => 28,
                 6 | 7 => 20,
-                8 | 11 => 21,
+                8 => 21,
                 9 => 22,
+                11 => 24,
                 10 => 32,
                 _ => 23,
             };

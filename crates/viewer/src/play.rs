@@ -136,6 +136,8 @@ struct Saving {
 pub struct PlayState {
     authority: Client,
     debug_tools: bool,
+    /// The area `/debug warp` asked for, until the app takes it.
+    debug_warp: Option<String>,
     #[cfg(test)]
     storage: Option<crate::save::SaveStore>,
     pub yaw: f32,
@@ -692,6 +694,7 @@ impl PlayState {
                 }
                 on
             },
+            debug_warp: None,
             yaw,
             pitch: 0.35,
             distance: 6.,
@@ -1189,6 +1192,10 @@ impl PlayState {
         // re878: `/fish` casts.
         if self.chat.take_fish() {
             self.fish_cast();
+        }
+        // `/debug warp AREA`: the app travels (`take_debug_warp`).
+        if let Some(area) = self.chat.take_warp() {
+            self.debug_warp = Some(area);
         }
         if self.chat.open() {
             self.stop_auto_attack();
@@ -2347,6 +2354,10 @@ impl PlayState {
         changed
     }
 
+    /// The area `/debug warp` asked for since the last call.
+    pub fn take_debug_warp(&mut self) -> Option<String> {
+        self.debug_warp.take()
+    }
     fn development_controls(&self) -> bool {
         self.area.is_none() || self.debug_tools
     }

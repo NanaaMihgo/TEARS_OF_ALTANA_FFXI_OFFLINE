@@ -157,6 +157,27 @@ pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) 
             }
             free
         }
+        // The main job's experience raised to the level's threshold.
+        Grant::Level(level) => (|| {
+            let job = state.career.main()?;
+            let rules = crate::job_content::rules_for(state.career).ok()?;
+            let need = crate::campaign::progression()
+                .ok()?
+                .threshold(level)?
+                .checked_sub(state.career.xp_of(job))
+                .filter(|xp| *xp > 0)?;
+            state.career.award(need, rules).ok()?;
+            state.inventory.reconcile_loadout(state.career);
+            Some(())
+        })()
+        .is_some(),
+        // An item the engine knows: a catalog item to the bag, a crafting
+        // item to its satchel.
+        Grant::Item { id, count } => {
+            (crate::inventory::Item::decode(u32::from(id)).is_ok()
+                || crate::crafting::item(id).is_some())
+                && state.craft_give(id, u16::from(count))
+        }
     };
     if given {
         state
@@ -425,7 +446,19 @@ mod tests {
         use crate::debug_grants::{self, Grant};
         // Level 20 in a field (100), no licence, no gil.
         let mut h = rider(100, 20, 0, false);
-        for grant in Grant::ALL {
+        let crystal = Grant::Item {
+            id: 4096,
+            count: 12,
+        };
+        let all = [
+            Grant::Licence,
+            Grant::Gil,
+            Grant::Trust,
+            Grant::Level(30),
+            crystal,
+            Grant::Ride,
+        ];
+        for grant in all {
             let request = Request {
                 sequence: 7,
                 command: Command::DebugGrant(grant),
@@ -438,6 +471,7 @@ mod tests {
         }
         assert!(h.state.ride.is_none() && h.state.wallet.gil() == 0);
         assert!(!h.state.quest_log.has_key(chocobo::LICENCE));
+        assert_eq!(level(&h.state), 20);
         debug_grants::enable();
         assert!(send(&mut h, Command::DebugGrant(Grant::Licence)));
         assert!(h.state.quest_log.has_key(chocobo::LICENCE));
@@ -447,9 +481,26 @@ mod tests {
         assert!(send(&mut h, Command::DebugGrant(Grant::Trust)));
         assert!(h.state.trust.learned(crate::trust::FIRST_SPELL));
         assert!(!send(&mut h, Command::DebugGrant(Grant::Trust)), "learned");
+        // The level only rises.
+        assert!(send(&mut h, Command::DebugGrant(Grant::Level(30))));
+        assert_eq!(level(&h.state), 30);
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Level(30))));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Level(12))));
+        assert_eq!(level(&h.state), 30);
+        // A crystal goes where crafting finds it; an unknown id is refused.
+        let before = h.state.craft_held(4096);
+        assert!(send(&mut h, Command::DebugGrant(crystal)));
+        assert_eq!(h.state.craft_held(4096), before + 12);
+        assert!(!send(
+            &mut h,
+            Command::DebugGrant(Grant::Item {
+                id: 65_000,
+                count: 1
+            })
+        ));
         assert!(send(&mut h, Command::DebugGrant(Grant::Ride)));
         let now = h.state.clock.ticks();
-        assert_eq!(h.state.ride.unwrap().remaining(now), chocobo::duration(20));
+        assert_eq!(h.state.ride.unwrap().remaining(now), chocobo::duration(30));
         assert!(!send(&mut h, Command::DebugGrant(Grant::Ride)), "riding");
         assert!(send(&mut h, Command::Dismount));
         assert_eq!(
@@ -458,6 +509,8 @@ mod tests {
                 Grant::Licence.line(),
                 Grant::Gil.line(),
                 Grant::Trust.line(),
+                Grant::Level(30).line(),
+                crystal.line(),
                 Grant::Ride.line(),
                 text::DISMOUNTED
             ]

@@ -9,12 +9,19 @@ pub struct Editor {
     scroll: usize,
     /// re878: `/fish` was entered (the play state casts).
     fish: bool,
+    /// The area `/debug warp` asked for, until the app takes it.
+    warp: Option<String>,
 }
 /// The text after `/temp` (empty for the list), or `None` for another
 /// command.
 fn temporary_command(text: &str) -> Option<&str> {
     let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
     head.eq_ignore_ascii_case("/temp").then(|| rest.trim())
+}
+/// `warp <area>` after `/debug`: the area's name (may be empty).
+fn warp_command(words: &str) -> Option<&str> {
+    let (head, rest) = words.split_once(' ').unwrap_or((words, ""));
+    head.eq_ignore_ascii_case("warp").then(|| rest.trim())
 }
 /// `/debug <word>`: the word after the command (empty for the list).
 fn debug_command(text: &str) -> Option<&str> {
@@ -28,6 +35,10 @@ impl Editor {
     /// re878: whether `/fish` was entered since the last call.
     pub fn take_fish(&mut self) -> bool {
         std::mem::take(&mut self.fish)
+    }
+    /// The area `/debug warp` asked for since the last call.
+    pub fn take_warp(&mut self) -> Option<String> {
+        self.warp.take()
     }
     pub fn key(
         &mut self,
@@ -128,9 +139,19 @@ impl Editor {
                             "Debug grants are off (start the game with FFXI_DEBUG_GAMEPLAY=1)."
                                 .into(),
                         );
+                    } else if let Some(area) = warp_command(word) {
+                        // Travel is the app's (it loads the area).
+                        if area.is_empty() {
+                            self.error = Some("/debug warp AREA (a part of its name)".into());
+                        } else {
+                            self.warp = Some(area.to_string());
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
                     } else {
-                        match Grant::from_word(word) {
-                            None => self.error = Some(debug_grants::list()),
+                        match Grant::parse(word) {
+                            None => self.error = Some(debug_grants::LIST.into()),
                             Some(grant) => match client
                                 .command(world_core::authority::Command::DebugGrant(grant))
                             {

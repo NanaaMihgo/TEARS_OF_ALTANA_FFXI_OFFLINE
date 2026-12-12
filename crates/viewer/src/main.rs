@@ -2452,8 +2452,19 @@ impl App {
             _ => None,
         }
     }
+    /// `/debug warp AREA` (`world_core::debug_grants`): travel to the area
+    /// whose name holds `wanted`, an exact name first.
+    fn debug_warp(&mut self, wanted: &str) -> Result<(), String> {
+        if !world_core::debug_grants::enabled() {
+            return Err("Debug grants are off.".into());
+        }
+        let menu = self.worlds.as_ref().ok_or("No area list to travel in.")?;
+        let index = world_menu::find(&menu.choices, wanted)
+            .ok_or_else(|| format!("No area named like \"{wanted}\"."))?;
+        self.choose_world(index)
+    }
     fn choose_world(&mut self, index: usize) -> Result<(), String> {
-        if !self.debug_world_travel {
+        if !self.debug_world_travel && !world_core::debug_grants::enabled() {
             return Err("Unrestricted travel is available only in development mode.".into());
         }
         if self.world_busy() {
@@ -2577,7 +2588,10 @@ impl App {
         intent: WorldIntent,
     ) -> Result<(), String> {
         selection.validate()?;
-        if matches!(intent, WorldIntent::Travel) && !self.debug_world_travel {
+        if matches!(intent, WorldIntent::Travel)
+            && !self.debug_world_travel
+            && !world_core::debug_grants::enabled()
+        {
             return Err("Unrestricted travel is available only in development mode.".into());
         }
         if self.world_busy() {
@@ -6021,6 +6035,18 @@ impl App {
             self.orbit_drag = false;
             self.autorun = false;
             return;
+        }
+        // `/debug warp AREA` from chat.
+        let warp = match &mut self.mode {
+            Some(Mode::Play { state, .. }) => state.take_debug_warp(),
+            _ => None,
+        };
+        if let Some(area) = warp {
+            if let Err(error) = self.debug_warp(&area) {
+                if let Some(Mode::Play { state, .. }) = &mut self.mode {
+                    state.set_notice(Some(format!("Debug warp: {error}")));
+                }
+            }
         }
         self.prepare_crossing();
         self.sync_dancer(dt);
