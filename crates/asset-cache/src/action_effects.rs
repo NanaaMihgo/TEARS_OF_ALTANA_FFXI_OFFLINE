@@ -18,6 +18,7 @@ pub mod proxy;
 pub mod reactions;
 pub mod scheduler;
 pub mod semantic;
+pub mod synthesis;
 pub mod weapon_visibility;
 
 const MAGIC: &[u8; 8] = b"FFXIAEFX";
@@ -58,6 +59,10 @@ pub const EVENT_BANK_CATEGORY: u8 = 130;
 /// `battle`): `action` packs the owner and routine, `race` the PC body (Hume
 /// male for creatures). Never a host category.
 pub const BATTLE_CATEGORY: u8 = 131;
+/// Presentation-only namespace for a synthesis's crystal effect
+/// (`synthesis`): `action` packs the crystal effect and the scheduler,
+/// `race` the PC body. Never a host category.
+pub const SYNTHESIS_CATEGORY: u8 = 132;
 /// The refusal `bake_event_bank` gives a routine whose program set presents
 /// nothing (`ProgramSet::presents_effects`); a cache never holds such an
 /// event-bank entry.
@@ -287,6 +292,9 @@ pub fn resource_slot(
         },
         13 => 49391 + id,
         ACTOR_CATEGORY => 1300 + id,
+        SYNTHESIS_CATEGORY => {
+            synthesis::file(animation).ok_or("Unknown synthesis effect action")?
+        }
         3 if skeleton => {
             let index = match race {
                 LookRace::HumeMale => 0,

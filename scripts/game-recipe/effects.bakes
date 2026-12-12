@@ -47,4 +47,5 @@ ui/cast.motions	-	cast_motions	bake {install} {out}
 ?ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
 ?ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
 ?ui/body.shows	FFXI_DATA_DIR	bake_body_shows	bake {out}
+?ui/synthesis.effects	FFXI_DATA_DIR	bake_synthesis_effects	bake {out}
 ui/world.weather	-	weather	bake {install} {out} {zone-weather-areas}

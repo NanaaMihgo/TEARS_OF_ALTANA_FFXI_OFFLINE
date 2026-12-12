@@ -49,8 +49,10 @@ The repository holds material under three licences:
     crates/world-core/content/campaign/roster-ranks.txt, roster-magic.txt,
     ability-effects.tsv and monster-skills.tsv, the places of the
     hostiles that are LandSandBoat spawns in
-    scripts/game-recipe/world/*.area-plan, and the LandSandBoat zone
-    music rows of crates/asset-cache/src/zone_music.tsv.
+    scripts/game-recipe/world/*.area-plan, the LandSandBoat zone
+    music rows of crates/asset-cache/src/zone_music.tsv, and the crystal
+    effect numbers in
+    crates/asset-cache/src/action_effects/synthesis.rs.
 
   They are modified from the originals: selected rows and columns of
   LandSandBoat's YAML, SQL and Lua data were converted to TSV/text, trimmed

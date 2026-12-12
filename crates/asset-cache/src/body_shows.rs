@@ -14,10 +14,18 @@
 //!   clips lift the hip to saddle height themselves, so the rider stands
 //!   at the mount's place.
 //!
+//! - **Synthesis.** The original has no synthesis routine: the body kneels
+//!   with the rest-start routine `res0` and stands with the rest-end
+//!   routine `res2`, and the crystal effect's work scheduler asks the body
+//!   for the crafting clip `ri0` (blended over 30 ticks) 20 ticks after it
+//!   starts. [`Show::Craft`] is the engine's joining of the two (ENGINE):
+//!   `res0`'s first step, then `ri0` as a held loop; [`Show::Rise`] is
+//!   `res2`.
+//!
 //! The cache keeps, per race, those routines' clip steps (start, stretch,
 //! blends, loops) and parts 0 (legs) and 1 (upper body) of every clip they
 //! name. Private: it holds only owned clip records.
-use crate::{original_cast, original_states};
+use crate::{original_blend, original_cast, original_states};
 use formats::{
     ftable::FileTables,
     motion::Motion,
@@ -32,7 +40,7 @@ pub const FILE_NAME: &str = "body.shows";
 /// The riding file's ordinal in the action bank.
 pub const RIDING_ORDINAL: u16 = 0;
 const MAGIC: &[u8; 8] = b"FFXIBSHW";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 const MAX_STEPS: usize = 8;
@@ -40,7 +48,7 @@ const MAX_CLIPS: usize = 32;
 
 fn rules() -> u64 {
     fingerprint(
-        b"engine-body-shows-v1:movement-sit0-sit2:action-ordinal0-chi-wlk-run-coff:parts-0-1:first-match",
+        b"engine-body-shows-v2:movement-sit0-sit2:action-ordinal0-chi-wlk-run-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
     )
 }
 
@@ -53,19 +61,38 @@ pub enum Show {
     SitUp = 1,
     /// `coff`: get off the mount.
     GetOff = 2,
+    /// Kneel (`res0`'s first step), then the crafting clip as a loop.
+    Craft = 3,
+    /// `res2`: stand up from the kneel.
+    Rise = 4,
 }
+/// The crafting clip the crystal effects ask the body for.
+pub const CRAFT_CLIP: [u8; 3] = *b"ri0";
+/// Its blend, from the crystal effects' own request.
+pub const CRAFT_BLEND: u16 = 30;
+/// How long after the crystal effect's work scheduler starts it asks for
+/// the crafting clip.
+pub const CRAFT_CLIP_DELAY: u16 = 20;
 impl Show {
-    pub const ALL: [Self; 3] = [Self::SitDown, Self::SitUp, Self::GetOff];
+    pub const ALL: [Self; 5] = [
+        Self::SitDown,
+        Self::SitUp,
+        Self::GetOff,
+        Self::Craft,
+        Self::Rise,
+    ];
     pub fn routine(self) -> [u8; 4] {
         match self {
             Self::SitDown => *b"sit0",
             Self::SitUp => *b"sit2",
             Self::GetOff => *b"coff",
+            Self::Craft => *b"res0",
+            Self::Rise => *b"res2",
         }
     }
     /// A routine that plays once and returns the body to its stance.
     pub fn ends(self) -> bool {
-        !matches!(self, Self::SitDown)
+        !matches!(self, Self::SitDown | Self::Craft)
     }
 }
 
@@ -105,7 +132,7 @@ impl RaceShows {
     }
     fn clips(&self, show: Show) -> &[Motion] {
         match show {
-            Show::SitDown | Show::SitUp => &self.sit_clips,
+            Show::SitDown | Show::SitUp | Show::Craft | Show::Rise => &self.sit_clips,
             Show::GetOff => &self.ride_clips,
         }
     }
@@ -365,6 +392,37 @@ fn clips_of(bytes: &[u8], families: &[[u8; 3]]) -> Result<Vec<Motion>> {
     Ok(out)
 }
 
+/// The crafting routine of a movement file: the kneel of `res0` (its first
+/// step, once), then the crafting clip as a held loop at its own rate.
+fn craft(moves: &[u8]) -> Result<original_states::Routine> {
+    let kneel = routine(moves, Show::Craft.routine())?;
+    let first = *kneel.steps().first().ok_or("res0 has no clip step")?;
+    if first.start() != 0 || first.loops() != 1 {
+        return Err("res0 does not start with a clip played once".into());
+    }
+    let clip = clips_of(moves, &[CRAFT_CLIP])?;
+    let cycle = original_blend::cycle_ticks(&clip[0]).round();
+    if !(1. ..=f32::from(u16::MAX)).contains(&cycle) {
+        return Err("the crafting clip has no usable length".into());
+    }
+    let at = first.duration();
+    let cycle = cycle as u16;
+    Ok(original_states::Routine {
+        steps: vec![
+            first,
+            original_states::Step {
+                family: CRAFT_CLIP,
+                start: at,
+                duration: cycle,
+                blend_in: CRAFT_BLEND,
+                blend_out: CRAFT_BLEND,
+                loops: 0,
+            },
+        ],
+        length: at.saturating_add(cycle),
+    })
+}
+
 /// Bake every race's ground sit and riding motions. A race whose files
 /// lack them is reported and left out.
 pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
@@ -416,12 +474,16 @@ pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
                 held(&moves, routine(&moves, Show::SitDown.routine())?)?,
                 held(&moves, routine(&moves, Show::SitUp.routine())?)?,
                 held(&riding, routine(&riding, Show::GetOff.routine())?)?,
+                craft(&moves)?,
+                held(&moves, routine(&moves, Show::Rise.routine())?)?,
             ];
             let families = |r: &original_states::Routine| -> Vec<[u8; 3]> {
                 r.steps().iter().map(|s| s.family()).collect()
             };
             let mut sit = families(&routines[0]);
             sit.extend(families(&routines[1]));
+            sit.extend(families(&routines[3]));
+            sit.extend(families(&routines[4]));
             let mut ride: Vec<[u8; 3]> = Ride::ALL.iter().map(|r| r.family()).collect();
             ride.extend(families(&routines[2]));
             let shows = RaceShows {
@@ -482,6 +544,12 @@ mod tests {
             let down = r.routine(Show::SitDown).steps();
             assert!(down.len() == 2 && down[0].loops() == 1 && down[1].loops() == 0);
             assert!(r.ride(Ride::Still).is_some());
+            // Craft: the kneel once, then the crafting loop; then a stand.
+            let craft = r.routine(Show::Craft).steps();
+            assert!(craft.len() == 2 && craft[0].loops() == 1 && craft[1].loops() == 0);
+            assert_eq!(craft[1].family(), CRAFT_CLIP);
+            assert_eq!(craft[1].start(), craft[0].duration());
+            assert!(r.routine(Show::Rise).steps().iter().all(|s| s.loops() == 1));
         }
         let bytes = shows.encode().unwrap();
         assert_eq!(BodyShows::decode(&bytes).unwrap(), shows);

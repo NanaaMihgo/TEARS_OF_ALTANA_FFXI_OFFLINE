@@ -173,6 +173,8 @@ pub struct PlayState {
     job_point_menu: Option<job_points::JobPointMenu>,
     /// re876: the Synthesis menu.
     synthesis_menu: Option<synthesis::SynthesisMenu>,
+    /// A synthesis the host resolved that the show has not taken yet.
+    synthesis_shown: Option<crate::synth_show::Request>,
     /// The trade window (the main menu's Trade).
     trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
@@ -767,6 +769,7 @@ impl PlayState {
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
+            synthesis_shown: None,
             trade_menu: None,
             fishing_menu: None,
             fishing_view: None,

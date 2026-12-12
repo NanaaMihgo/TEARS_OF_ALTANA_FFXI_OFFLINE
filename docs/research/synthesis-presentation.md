@@ -1,28 +1,30 @@
-# Synthesis: the motion and the crystal effect (identified, not built)
+# Synthesis: the motion and the crystal effect
 
-The engine resolves a synthesis at once and shows no motion or effect.
-This note records how the original client presents one, read from the
-client as a behavioural reference (no client code is reproduced here), so
-the presentation can be built from it.
+The engine shows a synthesis with the original's own parts
+(`asset_cache::action_effects::synthesis`, `asset_cache::body_shows`,
+the viewer's `synth_show`). This note records how the original client
+presents one, read from the client as a behavioural reference (no client
+code is reproduced here) and from an owned install, and how the engine
+differs.
 
 ## What the client does
 
 - **The server's message.** LandSandBoat sends an effect message (its
-  packet 0x030) naming the character, an effect number, a result and a
-  time, and sets the character's animation to 44 while the synthesis
-  runs. The effect numbers are 0x10 to 0x17, one per crystal element
-  (water, wind, fire, earth, lightning, ice, light, dark).
+  packet 0x030) naming the character, an effect number and a result, and
+  sets the character's animation to 44 while the synthesis runs. The
+  effect numbers are 0x10 to 0x17, one per crystal element (water, wind,
+  fire, earth, lightning, ice, light, dark). LandSandBoat leaves the
+  message's time field unset.
 - **The effect file.** The client treats the effect number as an item
   effect: the file is the item effect file of that number (file-table
-  slot 4912 + the number below 100, as `formats::event::action_visual_file`
-  kind 0 already computes). So the eight crystal effects are slots 4928 to
+  slot 4912 + the number). So the eight crystal effects are slots 4928 to
   4935. Each of those files holds the schedulers `main`, `strt`, `loop`,
-  `frst`, `stcr`, `ednn`, `edmm` and `edxx` (and one of `s000` / `t000`)
-  with their particle generators, keyframes, textures, models and sounds.
+  `frst`, `stcr`, `ednn`, `edmm` and `edxx` with their particle
+  generators, keyframes, textures, models and sounds.
 - **The body.** There is no synthesis body routine. The character kneels
   with the rest-start routine `res0` and stands with the rest-end routine
-  `res2`, the ones `asset_cache::original_states` already reads. That is
-  why the animation table holds no routine for animation 44.
+  `res2`. That is why the animation table holds no routine for animation
+  44.
 - **The sequence.**
   1. The body plays `res0`; the client waits for it to end.
   2. It starts the file's scheduler `frst` on the character.
@@ -39,21 +41,42 @@ the presentation can be built from it.
     interrupted synthesis), the client stops `frst`, starts `stcr`, plays
     `res2` and reports the interruption.
 
-## What is not known
+## What the schedulers hold
 
-- What `main`, `strt`, `loop` and `s000` / `t000` are for: the sequence
-  above never names them, so `frst` (or the result schedulers) presumably
-  starts them itself. Reading the schedulers' own commands will tell.
-- The time the server sends (LandSandBoat's value) and how long each
-  scheduler runs in practice.
+Read from the files with the engine's scheduler reader:
 
-## To build it
+- `frst` asks the body for the crafting clip `ri0` 20 ticks in (blended
+  over 30 ticks), starts `strt` 160 ticks later and then `loop` five
+  times, 90 ticks apart. It runs 630 ticks in every one of the eight
+  files.
+- `strt` and `loop` start the crystal's particle generators and sounds.
+- `ednn`, `edmm` and `edxx` start the result's generators and sound. On
+  the reference install they run 99 to 220, 76 to 99 and 134 to 174
+  ticks.
+- `stcr` stops `frst`, `strt` and `loop` and ends their generators.
+- `main` starts `strt`, `loop` and a result scheduler by a name built at
+  run time; the sequence above never starts it.
+- `ri0` is in each body's movement file, beside the rest clips.
 
-- Bake the eight files as action effect entries with their named
-  schedulers (the item effect bake already reads this file range).
-- Give the host a synthesis in progress (today it resolves at once) or
-  present the sequence after the result, as the engine chooses; say which.
-- Play `res0`, `frst`, the result scheduler and `res2` on the player's
-  body in that order.
+## How the engine differs
 
-No stand-in is shown meanwhile; `docs/STATUS.md` keeps the gap.
+- The host resolves a synthesis at once (ENGINE), so the show follows the
+  result line and the items instead of leading to them.
+- The body kneels with `res0`'s first clip and then holds the crafting
+  clip as a loop; the work scheduler starts 20 ticks before the kneel
+  ends, so its own request for the clip falls where the kneel ends. The
+  client's wait for `res0` is not reproduced.
+- A new synthesis replaces a show still running, and moving ends it; the
+  effects then stop at once and `stcr` is not played.
+- The scheduler commands the engine's effect reader does not play are
+  left out (reported by the bake tool).
+
+## Not known
+
+- How long the client waits on `res0` before `frst`.
+- Whether retail sends a time with the message; LandSandBoat does not, so
+  `frst` running through is what a LandSandBoat player sees.
+
+## Not seen
+
+The show has not been seen or heard in play.

@@ -57,6 +57,7 @@ mod scene_surfaces;
 mod session;
 mod site_models;
 mod sound;
+mod synth_show;
 mod title_names;
 mod ui_sfx;
 mod weapon;
@@ -1736,6 +1737,8 @@ struct App {
     /// The player's body can show the rider's clips, so it is drawn on the
     /// mount; and the ticks since a ride ended while it gets off.
     rider_drawn: bool,
+    /// The synthesis shown on the player (`synth_show`).
+    synth_show: Option<synth_show::SynthShow>,
     was_riding: bool,
     getting_off: Option<f32>,
     weather: Option<weather::Weather>,
@@ -4082,6 +4085,7 @@ impl App {
             fishing_motions: None,
             body_shows: None,
             rider_drawn: false,
+            synth_show: None,
             was_riding: false,
             getting_off: None,
             fishing_sounds: None,
@@ -6351,6 +6355,29 @@ impl App {
             } else {
                 Vec::new()
             };
+            // A synthesis the host has just resolved is shown on the player:
+            // the crystal's effect and the result's (`synth_show`).
+            let now = state.clock.ticks();
+            if let Some(request) = state.take_synthesis_shown() {
+                effects.stop_synthesis();
+                let times = synth_show::Times {
+                    body: animation.as_deref().and_then(|a| a.craft_times()),
+                    effects: effects.synthesis_lengths(request, &hold_poses),
+                };
+                self.synth_show = synth_show::SynthShow::new(request, now, times);
+            }
+            if let Some(show) = &mut self.synth_show {
+                if show.done(now) {
+                    self.synth_show = None;
+                } else if state.moving || !state.online() || self.cutscene.is_some() {
+                    effects.stop_synthesis();
+                    self.synth_show = None;
+                } else {
+                    for action in show.cues(now) {
+                        effects.present_synthesis(action, now);
+                    }
+                }
+            }
             effects.present_abilities(state.take_ability_uses());
             effects.prepare_actor_holds(state, session.playing && state.online(), &hold_poses);
             let forced = self.cutscene.is_some();
@@ -6722,7 +6749,12 @@ impl App {
                     dt * 60.,
                 );
                 if !riding {
-                    animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off));
+                    let craft = self
+                        .synth_show
+                        .as_ref()
+                        .and_then(|s| s.body(state.clock.ticks()))
+                        .map(|(show, ticks)| avatar::shows::ShowPose { show, ticks });
+                    animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off).or(craft));
                 }
                 // Stage S4b: the level visual with the level jingle.
                 let entries = state.battle.entries();

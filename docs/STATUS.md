@@ -21,7 +21,7 @@ original look as the default and modern options beside it.
 | [Story](#story) | 🟡 | The three nations to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan | Wings of the Goddess from 38, Seekers of Adoulin from 4-3, Rhapsodies from 2-20, the add-on scenarios ([Story gaps](#story-1)) |
 | [Quests](#quests) | 🟡 | 454 quests carried, with fame and a quest log | A play test of every carried quest; more of the town quests |
 | [Endgame](#endgame) | ⬜ | Parts only, Dynamis, Limbus, Assault and Nyzul Isle among them | The level-75 and level-99 endgame are mostly missing |
-| [Crafts and fishing](#crafts-and-fishing) | 🟡 | Every craft and Fishing to skill 110 | No synthesis animation, chests on the line or contests ([Fishing and crafting](#fishing-and-crafting)) |
+| [Crafts and fishing](#crafts-and-fishing) | 🟡 | Every craft and Fishing to skill 110 | No chests on the line or contests; the synthesis show is not play-tested ([Fishing and crafting](#fishing-and-crafting)) |
 | Side systems | 🟡 | [Treasure](#treasure), [orb battlefields](#orb-battlefields), [gathering points](#gathering-points), [chocobos](#chocobos), [Fields and Grounds of Valor](#fields-and-grounds-of-valor), [conquest](#conquest-single-player-core) | Each has its own gap entry below |
 | [Interface](#interface) | ✅ | Classic and Modern styles, HUD layout editor, keyboard, mouse and gamepad | A few play checks ([Interface gaps](#interface-1)) |
 | [Graphics](#graphics) | ✅ | Optional shadows, bloom, dynamic lighting, natural light and more, all off by default | Not tuned across every area and weather |
@@ -3061,11 +3061,16 @@ them).
 
 No chests on the line or contests; the float is
 an engine mark; zones without baked water data allow a cast anywhere.
-No synthesis animation or crystal effect yet. How the client presents
-one is now identified (`docs/research/synthesis-presentation.md`: the
-body kneels with the rest routines and the crystal is the item effect
-file of the message's effect number, whose named schedulers run in a
-fixed order), but it is not built, and the engine shows no stand-in.
+A synthesis is shown on the player with the original's own parts
+(`docs/research/synthesis-presentation.md`): the body kneels and crafts,
+the crystal's effect runs (about ten seconds), the result's effect
+follows (success, break or high quality) and the body stands. Not seen
+or heard in play yet. The engine differs in order: the host resolves the
+synthesis at once, so the result line and the items come first and the
+show follows; a new synthesis replaces a show still running and moving
+ends it. Some of the effect schedulers' commands are not played (912
+across the 256 baked entries on the reference install). A build without
+`ui/synthesis.effects` or `ui/body.shows` shows the part it has.
 
 ### Gathering points
 

@@ -3,6 +3,8 @@
 //! reconstructed only where the persisted recast proves an unambiguous age.
 mod fire;
 #[cfg(test)]
+mod synthesis_tests;
+#[cfg(test)]
 mod transfer_tests;
 use asset_cache::{
     action_effects::{holds, scheduler as vm, Cache, CastFamily, Key, CAST_CATEGORY},
@@ -913,6 +915,33 @@ impl Owned {
                 tick,
             });
         }
+    }
+    /// The lengths of a synthesis's work and result schedulers for the
+    /// player's body, when the cache holds both.
+    pub fn synthesis_lengths(
+        &self,
+        request: crate::synth_show::Request,
+        poses: &[ActorPose],
+    ) -> Option<(u16, u16)> {
+        use asset_cache::action_effects::{synthesis, SYNTHESIS_CATEGORY};
+        let player = poses.iter().find(|p| p.id == ActorId::Player)?;
+        let race = if player.race == 0 { 1 } else { player.race };
+        let effect = synthesis::effect(request.element)?;
+        let length = |stage| {
+            synthesis::length(self.cache.entry(Key {
+                category: SYNTHESIS_CATEGORY,
+                action: synthesis::action(effect, stage)?,
+                race,
+            })?)
+        };
+        Some((length(synthesis::Stage::Work)?, length(request.result)?))
+    }
+    /// Ends a synthesis's effects still running or waiting to start.
+    pub fn stop_synthesis(&mut self) {
+        let synthesis =
+            |a: &Accepted| a.category == asset_cache::action_effects::SYNTHESIS_CATEGORY;
+        self.abilities.retain(|a| !synthesis(a));
+        self.running.retain(|r| !synthesis(&r.accepted));
     }
     pub fn prepare(&mut self, state: &State, playing: bool, poses: &[ActorPose]) -> bool {
         self.synchronize(state, playing, poses);
@@ -2640,7 +2669,14 @@ fn shared_cache(path: &std::ffi::OsStr) -> Result<std::sync::Arc<Cache>, String>
     use std::sync::{Arc, Mutex, Weak};
     type Held = Option<(std::ffi::OsString, Option<std::ffi::OsString>, Weak<Cache>)>;
     static SHARED: Mutex<Held> = Mutex::new(None);
-    let extra = std::env::var_os("FFXI_ACTION_EFFECTS_EXTRA");
+    // Every cache joined to the main one names the shared copy.
+    let extra = Some(
+        EXTRA_CACHES
+            .iter()
+            .map(|name| std::env::var_os(name).unwrap_or_default())
+            .collect::<Vec<_>>()
+            .join(std::ffi::OsStr::new("\n")),
+    );
     // Holding the lock through a read keeps two worlds from reading at once.
     let mut held = SHARED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((p, x, weak)) = held.as_ref() {
@@ -2661,16 +2697,22 @@ fn shared_cache(path: &std::ffi::OsStr) -> Result<std::sync::Arc<Cache>, String>
 /// holds keeping the main cache's entry. A package keeps the main cache
 /// unchanged and ships the small extra file beside it. An unreadable extra
 /// cache is reported and left out.
+///
+/// `FFXI_SYNTHESIS_EFFECTS` names the crystal effects of a synthesis
+/// (`asset_cache::action_effects::synthesis`), joined the same way.
+const EXTRA_CACHES: [&str; 2] = ["FFXI_ACTION_EFFECTS_EXTRA", "FFXI_SYNTHESIS_EFFECTS"];
 fn merge_extra(mut cache: Cache) -> Cache {
-    let Some(path) = std::env::var_os("FFXI_ACTION_EFFECTS_EXTRA") else {
-        return cache;
-    };
-    match Cache::read(std::path::Path::new(&path)) {
-        Ok(extra) => {
-            let joined = join_extra(&mut cache, extra);
-            log::info!("owned action effects: {joined} extra entries");
+    for name in EXTRA_CACHES {
+        let Some(path) = std::env::var_os(name) else {
+            continue;
+        };
+        match Cache::read(std::path::Path::new(&path)) {
+            Ok(extra) => {
+                let joined = join_extra(&mut cache, extra);
+                log::info!("owned action effects: {joined} entries from {name}");
+            }
+            Err(error) => log::warn!("{name}: {error}"),
         }
-        Err(error) => log::warn!("extra action effects cache: {error}"),
     }
     cache
 }

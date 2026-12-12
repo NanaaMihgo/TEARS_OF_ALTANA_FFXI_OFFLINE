@@ -11,6 +11,9 @@
 //!   lift the hips to the saddle themselves, so the body is drawn at the
 //!   mount's place. Getting off plays the `coff` routine.
 //!
+//! - **Synthesis.** The kneel with the crafting clip, then the stand
+//!   (`crate::synth_show`), as two more routines.
+//!
 //! A body without the cache, or one whose skeleton the clips do not fit,
 //! keeps its stance.
 use super::*;
@@ -66,6 +69,15 @@ impl Playback {
     /// race and the clips fit its skeleton).
     pub fn can_ride(&self) -> bool {
         self.race_shows().is_some()
+    }
+    /// The crafting kneel's length before the crafting clip and the
+    /// stand's length, when this body can show them.
+    pub fn craft_times(&self) -> Option<(u16, u16)> {
+        let race = self.race_shows()?;
+        Some((
+            race.routine(Show::Craft).steps().get(1)?.start(),
+            race.routine(Show::Rise).length(),
+        ))
     }
     fn end_show(&mut self) {
         if let Some((_, serial, _)) = self.shows.playing.take() {
