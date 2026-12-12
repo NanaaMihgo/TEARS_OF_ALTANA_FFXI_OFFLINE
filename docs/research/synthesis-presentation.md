@@ -61,8 +61,10 @@ Read from the files with the engine's scheduler reader:
 
 ## How the engine differs
 
-- The host resolves a synthesis at once (ENGINE), so the show follows the
-  result line and the items instead of leading to them.
+- The host resolves a synthesis at once (ENGINE, a design decision: a
+  synthesis that took the show's time would slow crafting to the
+  original's pace), so the show follows the result line and the items
+  instead of leading to them.
 - The body kneels with `res0`'s first clip and then holds the crafting
   clip as a loop; the work scheduler starts 20 ticks before the kneel
   ends, so its own request for the clip falls where the kneel ends. The
