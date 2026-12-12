@@ -81,5 +81,7 @@ Read from the files with the engine's scheduler reader:
 ## Not seen
 
 The show has not been seen or heard in play. The kneel and the crafting
-pose were checked on every body in off-screen renders; the effects were
-checked to start and stop on the player in tests, not looked at.
+pose were checked on every body in off-screen renders, and the fire
+crystal's work and high-quality effects were looked at in an off-screen
+capture through the game's own presenter, with their sounds submitted.
+The other seven crystals were not looked at.

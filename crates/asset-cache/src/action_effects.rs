@@ -532,7 +532,14 @@ pub fn bake_event_bank(
                 .programs
                 .iter()
                 .flat_map(|p| p.commands.iter())
-                .filter(|i| matches!(i.opcode, 0x0a | 0x0b | 0x53 | 0x60))
+                // Op 2 with a numeric name starts a sound, as in `bake`.
+                .filter(|i| {
+                    matches!(i.opcode, 0x0a | 0x0b | 0x53 | 0x60)
+                        || i.opcode == 2
+                            && i.args
+                                .first()
+                                .is_some_and(|v| v.to_le_bytes().iter().all(u8::is_ascii_digit))
+                })
                 .filter_map(|i| i.link),
         )
         .collect();

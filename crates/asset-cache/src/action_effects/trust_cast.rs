@@ -74,12 +74,12 @@ mod tests {
                 let (entry, _) =
                     bake(root, race, stage).unwrap_or_else(|e| panic!("{race:?} {stage:?}: {e}"));
                 assert_eq!(entry.key, key(stage, race));
-                // The finish holds a generator and a sound the engine
-                // plays; the start's are of kinds it leaves out.
-                if stage == Stage::Finish {
-                    assert!(!entry.sounds.is_empty(), "{race:?}");
-                    assert!(!entry.particles.generators().is_empty(), "{race:?}");
-                }
+                // Each routine has generators and a sound of its own.
+                assert!(!entry.sounds.is_empty(), "{race:?} {stage:?}");
+                assert!(
+                    !entry.particles.generators().is_empty(),
+                    "{race:?} {stage:?}"
+                );
             }
         }
     }

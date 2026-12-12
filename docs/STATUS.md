@@ -131,11 +131,12 @@ Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
-those routines' own effects from `ui/show.effects`: the finish plays its
-sound and one of its generators as the call completes. The rest (the
-start's sound and generators, four of the finish's generators) are of
-kinds the engine's effect reader leaves out. Not seen or heard in play
-yet. The scheduler commands the engine's sources never mention are
+those routines' own effects from `ui/show.effects`: the motes and the
+sound while the call is cast, and the rings, the burst of light and the
+sound as it completes. The effects were looked at in an off-screen
+capture through the game's own presenter, with their sounds submitted;
+not seen or heard in play yet. A call cut short stops the start's
+effects at once (the routine's own stop is not played). The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
 The Mog House moogle plays two of its own routines, read from its model
@@ -3071,10 +3072,13 @@ follows (success, break or high quality) and the body stands. Not seen
 or heard in play yet. The engine differs in order: the host resolves the
 synthesis at once, so the result line and the items come first and the
 show follows; a new synthesis replaces a show still running and moving
-ends it. Some of the effect schedulers' commands are not played (912
-across the 256 baked entries on the reference install). A build without
+ends it. Some of the effect schedulers' commands are not played (the
+bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
-and crafting pose were checked on every body in off-screen renders.
+and crafting pose were checked on every body in off-screen renders, and
+the fire crystal's work and high-quality effects were looked at in an
+off-screen capture through the game's own presenter, with their sounds
+submitted.
 
 ### Gathering points
 

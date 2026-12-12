@@ -38,10 +38,13 @@ being called.
 
 The Trust type's own effects are baked from `cafa` and `shfa`
 (`asset_cache::action_effects::trust_cast`) and played as a Trust call
-starts and completes. On the reference install the engine's effect
-reader plays the finish's sound and one of its generators; the start's
-sound and generators and four of the finish's generators are of kinds it
-leaves out.
+starts and completes: two generators and a sound at the start, eight
+generators and two sounds at the finish on the reference install.
+Building them needed two things of the effect reader: the particle
+update command that changes a particle's colour rates over time (its
+four signed constants a second are added to the rates the colour step
+uses, each step truncated toward zero), and the sounds an event-bank
+routine starts with the generator-start command and a numeric name.
 
 ## Not known
 
@@ -53,5 +56,6 @@ summoning clip.
 
 ## Still open
 
-The generator kinds the effect reader leaves out, which hold most of
-what a Trust call shows.
+The routines' control commands the reader leaves out (the weapon
+handling of `hwmg`, the frozen-source command of `eifa`, the `wash` of
+the finish), and the stop routine `stfa` on an interrupted call.
