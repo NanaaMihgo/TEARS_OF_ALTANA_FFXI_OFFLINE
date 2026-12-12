@@ -64,6 +64,10 @@ model with its still and running clips into `ui/mount.creature`, and the
 viewer draws it under the rider with its clip at the rider's own phase.
 Its walk clip, its getting-off clip and its routines are not used.
 
+Not built: the client asks for the second of the two models (the one in
+separate body parts) in the Wings of the Goddess past areas and for the
+first everywhere else; the engine draws the first in every area.
+
 ## How the engine differs
 
 The engine plays `chi` when still and `run` when moving (never `wlk`),
