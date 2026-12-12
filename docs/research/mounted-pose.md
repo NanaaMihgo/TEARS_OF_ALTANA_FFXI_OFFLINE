@@ -49,6 +49,12 @@ table of sizes was found in the client.
 ENGINE-AUTHORED: the engine sizes the mount so that its saddle meets the
 rider's hips (`chocobo_ride::fit`).
 
+One outside fact fits the rule in one direction: the game's own lore
+has a chocobo breed reduced in size to carry Tarutaru (a fact from a
+community wiki's chocobo page, not its text). Nothing found says the
+same of a larger mount for an Elvaan or a Galka; that half rests on the
+riding clips alone.
+
 ## The rider's own mount model
 
 The install holds a chocobo model made for riders, apart from the
