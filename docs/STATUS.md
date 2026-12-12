@@ -310,7 +310,8 @@ A monster's melee swing plays its attack clip at the clip's own rate
 into the swing, so on a long clip the damage shows before the blow
 visibly connects. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
-of a second (ENGINE) rather than cutting; its death clip is not faded.
+of a second (ENGINE) rather than cutting; its death clip is not faded,
+and a body just drawn for the first time, or a paused game, cuts.
 A Trust alter ego's own body still cuts between its clips.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a

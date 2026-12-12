@@ -199,6 +199,9 @@ pub enum Playback {
         /// The pose the body is leaving when its motion changed, faded
         /// out over [`Fade::SECONDS`].
         fade: Option<Fade>,
+        /// The body has shown a pose: a change of motion fades only from a
+        /// pose it has shown, not from a new body's default idle.
+        posed: bool,
     },
 }
 /// A creature's change of motion (an attack ending in its idle, a stop, a
@@ -593,6 +596,7 @@ impl Playback {
             action_tick: 0,
             pace: Pace::default(),
             fade: None,
+            posed: false,
         }
     }
     /// re704: the drawn creature rig and its playback generation (for the
@@ -1467,6 +1471,7 @@ impl Playback {
                 pace,
                 swinging,
                 fade,
+                posed,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1628,7 +1633,9 @@ impl Playback {
                 if *motion != next {
                     // The old pose gives way to the new motion; a change in
                     // the middle of a fade starts from the pose being left.
-                    *fade = (next != Motion::Downed).then_some(Fade {
+                    // A paused presentation (a fade could not advance) and a
+                    // body that has not shown a pose yet cut to it instead.
+                    *fade = (next != Motion::Downed && active && *posed).then_some(Fade {
                         motion: *motion,
                         frame: *frame,
                         age: 0.,
@@ -1638,6 +1645,7 @@ impl Playback {
                 } else if next == Motion::Downed {
                     *fade = None;
                 }
+                *posed = true;
                 let fade_dirty = faded.is_some() || fade.is_some();
                 if let Some(exact) = exact_frame {
                     *frame = exact.min(rig.period(next)?);
