@@ -38,6 +38,9 @@ jobs:
         run: python scripts/test-build-game.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Saved after a failing run too: compiling is most of this job.
+          cache-on-failure: true
       - name: Build the release viewer
         run: cargo build --release -p viewer
       - name: Upload the viewer
