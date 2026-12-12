@@ -29,6 +29,9 @@ pub struct Room {
     pub collision: Arc<CollisionWorld>,
     pub position: Vec3,
     pub heading: f32,
+    /// The room walk took input this step: the body's walk or run clip
+    /// follows it (the host stands still at the street arrival meanwhile).
+    pub moving: bool,
     arrival: Vec3,
 }
 
@@ -74,6 +77,7 @@ impl Room {
             collision,
             position: arrival,
             heading: to.x.atan2(to.z),
+            moving: false,
             arrival,
         })
     }
@@ -166,6 +170,7 @@ impl PlayState {
             return;
         }
         let out = room.walk(input, yaw, dt);
+        room.moving = input.is_finite() && input.length_squared() >= 1e-6;
         self.event_pose = Some((room.position, room.heading));
         if out {
             self.leave_mog_house();

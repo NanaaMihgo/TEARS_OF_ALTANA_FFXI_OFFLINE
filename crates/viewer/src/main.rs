@@ -6562,13 +6562,14 @@ impl App {
                     .cutscene
                     .as_ref()
                     .and_then(|c| c.player.actor(formats::event::PLAYER_ACTOR));
-                let moving = match &event_view {
-                    Some(v) => v.moving,
-                    None => state.moving && !state.player.motion.airborne(),
-                };
-                let position = event_view
-                    .as_ref()
-                    .map_or(state.drawn_position(), |v| v.position);
+                let (position, moving) = play::body_motion(
+                    event_view.as_ref().map(|v| (v.position, v.moving)),
+                    state.room().map(|r| (r.position, r.moving)),
+                    (
+                        state.drawn_position(),
+                        state.moving && !state.player.motion.airborne(),
+                    ),
+                );
                 if let Some(v) = &event_view {
                     // A body the event walks is not frozen in the talk pose.
                     animation.set_dialogue(v.talking && !v.moving);

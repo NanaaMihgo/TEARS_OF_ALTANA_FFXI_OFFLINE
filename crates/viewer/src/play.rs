@@ -1395,6 +1395,10 @@ impl PlayState {
     }
     pub fn update(&mut self, input: Vec2, dt: f32) {
         self.poll_storage();
+        // Only a room step that walks sets it again.
+        if let Some(room) = self.room.as_mut() {
+            room.moving = false;
+        }
         if self.storage_pending()
             || self.pending_presentation_restore().is_some()
             || self.saved_exit
@@ -7235,6 +7239,18 @@ pub fn field_kept(state: &PlayState, id: u32) -> bool {
                 world_core::area_motion::Phase::Engaged | world_core::area_motion::Phase::Returning
             )
         })
+}
+
+/// Where the player's body is and whether it walks, for its walk and run
+/// clips: a cutscene's own actor first, then the Mog House room walk (the
+/// host stands still at the street arrival while the room is open), then
+/// the host's player.
+pub fn body_motion(
+    event: Option<(Vec3, bool)>,
+    room: Option<(Vec3, bool)>,
+    host: (Vec3, bool),
+) -> (Vec3, bool) {
+    event.or(room).unwrap_or(host)
 }
 
 /// ENGINE-AUTHORED: the seconds a streamed actor takes to fade in when it
@@ -14237,6 +14253,15 @@ mod tests {
         play.streamed_field.remove(&GUIDE);
         play.draw_range = distance + 1.;
         assert!(resident_far(&play, GUIDE));
+    }
+
+    #[test]
+    fn the_body_walks_where_the_room_or_a_cutscene_walks_it() {
+        let (host, room, event) = ((Vec3::X, false), (Vec3::Y, true), (Vec3::Z, false));
+        assert_eq!(body_motion(None, None, host), host);
+        // In the Mog House the host stands still; the room walk moves.
+        assert_eq!(body_motion(None, Some(room), host), room);
+        assert_eq!(body_motion(Some(event), Some(room), host), event);
     }
 
     #[test]
