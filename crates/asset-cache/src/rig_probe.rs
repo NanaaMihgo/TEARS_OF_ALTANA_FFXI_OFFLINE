@@ -1503,6 +1503,11 @@ mod tests {
             proof.hash(&root).is_err(),
             "same bytes at replacement inode must reject"
         );
+        // A folder with open handles inside it cannot be renamed on
+        // Windows, so a moved root cannot arise there.
+        if cfg!(windows) {
+            return;
+        }
         let root_parent = dir.0.parent().unwrap();
         let moved = root_parent.join(format!(
             "ffxi-rig-probe-moved-{}-{}",
