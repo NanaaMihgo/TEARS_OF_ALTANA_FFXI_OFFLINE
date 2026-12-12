@@ -799,6 +799,20 @@ fn names(t: &Tables, l: &SpawnPoint) -> Vec<String> {
     out
 }
 
+/// A standing spot for LandSandBoat spawn `l` clear of the zone's entry,
+/// lines and taken spots, by the same rule its field spawns are placed
+/// with (the `relocate` mode).
+pub fn relocated(
+    l: &SpawnPoint,
+    regions: &Regions,
+    z: &Zone,
+    radius: f32,
+    height: f32,
+    rng: &mut Rng,
+) -> Option<Vec3> {
+    spot(l, regions, z, radius, height, rng)
+}
+
 fn clear(z: &Zone, feet: Vec3, radius: f32) -> bool {
     feet.xz().distance(z.entry.xz()) >= 10.
         && z.lines.iter().all(|l| l.xz().distance(feet.xz()) >= 8.)

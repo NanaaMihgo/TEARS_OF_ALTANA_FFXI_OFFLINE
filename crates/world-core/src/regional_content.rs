@@ -195,7 +195,7 @@ pub fn parse(source: &str, key: &str, ids: Range<u32>) -> Result<Packet, String>
                     || a.name.is_empty()
                     || a.name.len() > 27
                     || !a.name.is_ascii()
-                    || a.offset.iter().any(|v| !v.is_finite() || v.abs() > 500.)
+                    || a.offset.iter().any(|v| !v.is_finite() || v.abs() > 4000.)
                     || !matches!(
                         a.visual.as_str(),
                         "bat"

@@ -7307,9 +7307,14 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
-        // Saved area records that predate an area's field spawns are grown
-        // before any character is listed (`viewer::field_growth`).
+        // Saved area records that predate the move of an area's authored
+        // camps are moved first (`viewer::camp_relocation`); then records
+        // that predate an area's field spawns are grown, before any
+        // character is listed (`viewer::field_growth`).
         if let Some(menu) = &self.worlds {
+            for line in viewer::camp_relocation::upgrade(&self.save_root(), &menu.choices) {
+                log::info!("{line}");
+            }
             for line in viewer::field_growth::upgrade(&self.save_root(), &menu.choices) {
                 log::info!("{line}");
             }

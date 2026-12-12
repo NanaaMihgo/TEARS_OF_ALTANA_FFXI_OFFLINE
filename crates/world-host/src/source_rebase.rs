@@ -17,9 +17,12 @@
 //!   their id or rig no longer resolves). A left-out actor's own per-actor
 //!   state (its respawn timer, pose and steal claim) is dropped; nothing of
 //!   the character (levels, items, gil, missions, rewards, position) changes.
+//!   Also an actor whose home the new build moved (the same role and body,
+//!   [`Change::relocated`]): its saved pose is dropped and it stands at its
+//!   new home; its respawn timer and everything else of it is kept.
 //! * refused, the save untouched: another scene (a changed zone file), another
 //!   area ordinal, name-table slot or entry point; an actor of `after` that
-//!   `before` does not hold or holds with another role or body (home, radius,
+//!   `before` does not hold or holds with another role or body (radius,
 //!   height); an objective, loot or shop service the save uses that changed
 //!   (a left-out actor was its target, giver or drop); a record saved during
 //!   a fight, rest or cast (finish it in the previous build first).
@@ -68,6 +71,16 @@ impl Change<'_> {
             .collect()
     }
 
+    /// The actors both builds hold whose home the new build moved.
+    pub fn relocated(&self) -> Vec<u32> {
+        self.after
+            .actors()
+            .iter()
+            .filter(|a| self.before.actor(a.id).is_some_and(|b| b.home != a.home))
+            .map(|a| a.id)
+            .collect()
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         let (before, after) = (self.before.binding(), self.after.binding());
         if self.before.identity() == self.after.identity() {
@@ -86,9 +99,10 @@ impl Change<'_> {
             return Err("The rebuilt area is another area or entry point.".into());
         }
         for a in self.after.actors() {
-            let same = self.before.actor(a.id).is_some_and(|b| {
-                a.role == b.role && a.home == b.home && a.radius == b.radius && a.height == b.height
-            });
+            let same = self
+                .before
+                .actor(a.id)
+                .is_some_and(|b| a.role == b.role && a.radius == b.radius && a.height == b.height);
             if !same {
                 return Err(format!(
                     "Actor {:#010x} is new or has another role or body in the rebuilt area.",
@@ -163,10 +177,12 @@ impl Change<'_> {
                     .area_combat
                     .rebase(self.before, self.after, record.practice)?;
         }
-        next.area_motion =
-            record
-                .area_motion
-                .rebase(self.after, &next.area_combat, record.practice)?;
+        next.area_motion = record.area_motion.rebase(
+            self.after,
+            &next.area_combat,
+            record.practice,
+            &self.relocated(),
+        )?;
         if record.steal.enabled() {
             next.steal_claims = record.steal_claims.rebase(self.before, self.after)?;
         }

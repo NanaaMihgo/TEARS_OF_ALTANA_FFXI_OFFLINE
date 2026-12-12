@@ -579,8 +579,113 @@ fn catalog(path: &Path) -> Result<Vec<Row>, String> {
         .collect())
 }
 
+/// `relocate <catalog.areas> <mob-regions.tsv> <out.tsv>`: a new home for
+/// every authored hostile (a plan row, not a field spawn) that is one of
+/// LandSandBoat's spawns: its fixed point, or a point of its roam region on
+/// the owned collision, clear of the entry, the zone lines and every other
+/// actor. Writes `area-file-stem id x y z` rows (the floor exact) for the
+/// plans; an actor with no standing spot keeps its place and is reported.
+fn relocate(args: &[String]) -> Result<(), String> {
+    let [catalog_path, regions, out_path] = args else {
+        return Err(
+            "field_spawn_survey relocate <catalog.areas> <mob-regions.tsv> <out.tsv> (FFXI_DATA_DIR)"
+                .into(),
+        );
+    };
+    let lsb_tables = world_core::lsb_mobs::tables()?;
+    let regions = lsb::read_regions(Path::new(regions))?;
+    let root = PathBuf::from(std::env::var_os("FFXI_DATA_DIR").ok_or("FFXI_DATA_DIR required")?)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let files = asset_cache::zone_lines::read_landscapes(&root, &world_core::landscapes::VERIFIED)?;
+    let (pairs, _) = asset_cache::zone_lines::pair(&files)?;
+    let mut out = String::new();
+    let (mut moved, mut kept) = (0, 0);
+    for row in catalog(Path::new(catalog_path))? {
+        let full = asset_cache::area::read(&row.area)?;
+        let base = world_core::field_spawns::base(&full)?;
+        let ordinal = full.binding().area_ordinal;
+        let camp: Vec<&world_core::area::Actor> = base
+            .actors()
+            .iter()
+            .filter(|a| a.role == world_core::area::Role::Hostile)
+            .filter(|a| lsb_tables.spawn(a.id).is_some_and(|l| l.zone == ordinal))
+            .collect();
+        if camp.is_empty() {
+            continue;
+        }
+        let bundle = ExplorationBundle::read(&row.bundle)?;
+        let world = CollisionWorld::new(
+            bundle
+                .terrain
+                .indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| bundle.terrain.vertices[i as usize].position)),
+        )
+        .for_scene(bundle.zone);
+        let entry = full
+            .spawn()
+            .or_else(|| full.actors().first().map(|a| a.home))
+            .ok_or("Area without entry")?;
+        let mut zone = lsb::Zone {
+            ordinal,
+            world: &world,
+            entry,
+            lines: pairs
+                .iter()
+                .filter(|p| p.source == bundle.zone)
+                .map(|p| Vec3::from(p.trigger.centre_engine()))
+                .collect(),
+            taken: full
+                .actors()
+                .iter()
+                .filter(|a| camp.iter().all(|c| c.id != a.id))
+                .map(|a| a.home)
+                .collect(),
+            owned: Vec::new(),
+            room: 0,
+            kept: Vec::new(),
+            rigs: BTreeSet::new(),
+        };
+        let mut rng = Rng(0x51ab_c0de_0c4a_3b17 ^ (u64::from(ordinal) << 32 | u64::from(ordinal)));
+        let stem = row
+            .area
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .ok_or("area file name")?;
+        for a in camp {
+            let l = lsb_tables.spawn(a.id).expect("filtered");
+            match lsb::relocated(l, &regions, &zone, a.radius, a.height, &mut rng) {
+                Some(feet) => {
+                    out += &format!(
+                        "{stem}\t{:#010x}\t{}\t{}\t{}\n",
+                        a.id, feet.x, feet.y, feet.z
+                    );
+                    zone.taken.push(feet);
+                    moved += 1;
+                }
+                None => {
+                    eprintln!("KEPT\t{stem}\t{:#010x}\tno standing spot", a.id);
+                    zone.taken.push(a.home);
+                    kept += 1;
+                }
+            }
+        }
+    }
+    std::fs::File::create_new(out_path)
+        .and_then(|mut f| f.write_all(out.as_bytes()))
+        .map_err(|e| format!("{out_path}: {e}"))?;
+    println!("relocated {moved}, kept in place {kept}");
+    Ok(())
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("relocate") {
+        return relocate(&args[1..]);
+    }
     if !(4..=5).contains(&args.len()) {
         return Err(
             "field_spawn_survey <catalog.areas> <out.tsv> <mob-regions.tsv> <base field-spawns.tsv> [<out field-roam.tsv>] (FFXI_DATA_DIR)".into(),

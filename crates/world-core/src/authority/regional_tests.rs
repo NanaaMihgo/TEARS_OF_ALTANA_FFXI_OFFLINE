@@ -58,8 +58,16 @@ fn fixture(ordinal: u16) -> Authority {
     );
     crate::regional_content::validate_area(&area).unwrap();
     let collision = CollisionWorld::new([
-        [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
-        [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+        [
+            [-4096., 0., -4096.],
+            [4096., 0., 4096.],
+            [4096., 0., -4096.],
+        ],
+        [
+            [-4096., 0., -4096.],
+            [-4096., 0., 4096.],
+            [4096., 0., 4096.],
+        ],
     ]);
     let objective = crate::regional_content::objective(&area).unwrap();
     let loot = crate::regional_content::loot(&area).unwrap();

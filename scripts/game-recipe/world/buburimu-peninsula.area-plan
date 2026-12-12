@@ -4,13 +4,21 @@ FFXI_AREA_PLAN 1
 # within 0.6 m of the hint), the scene and the source fingerprints.
 ordinal 118
 spawn 70 7.8125 -25
+# The hostiles below that are LandSandBoat spawns stand at its spawn points.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/*/mobs.yaml
+# and regions.yaml (the spawn's fixed point or its roam region).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). Those rows' places are derived
+# from that data.
+# Modified: a region spawn stands at a point the engine chose inside its
+# region, on the install's collision (field_spawn_survey relocate).
 # id role x floor z radius height [current] [row=N name=...]
-0x0107600e hostile 40 8 -40 0.6 1.5
-0x0107600f hostile 50 8 -30 0.6 1.5
-0x01076010 hostile 70 8 -10 0.6 1.5
-0x0107601e hostile 90 8 -40 0.6 1.5
-0x0107601f hostile 100 8 -20 0.6 1.5
-0x01076020 hostile 90 8 10 0.6 1.5
+0x0107600e hostile -460.2 30.1 47.41 0.6 1.5
+0x0107600f hostile -432.6 32.1 6.68 0.6 1.5
+0x01076010 hostile -479.31 29.8 60.18 0.6 1.5
+0x0107601e hostile -368.98 24.8 8.57 0.6 1.5
+0x0107601f hostile -291.26 24 47.72 0.6 1.5
+0x01076020 hostile -295.73 23.2 1.06 0.6 1.5
 0x01076267 interactable 80 8 -40 0.3 1.8
 0x0107625f interactable 80 8 0 0.3 1.4
 field-spawns

@@ -64,7 +64,11 @@ at a Cavernous Maw, as in the original.
 
 Field monsters at LandSandBoat's spawn points with their
 levels, respawn times, hours, roaming, aggression by sight and sound and
-linking; Notorious Monsters (lottery, timed, weather and quest-spawned);
+linking; the field monsters the area plans list by hand stand at their
+LandSandBoat spawn points too (a fixed point, or a point the engine chose
+inside the spawn's roam region), except the opponents a mission or quest
+module places itself; Notorious Monsters (lottery, timed,
+weather and quest-spawned);
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
@@ -331,7 +335,16 @@ along walls looks ahead by the player's own speed.
 File saves in one folder; each newer build upgrades older
 saves, keeping a backup. When a build adds monsters to an area, the
 records saved in that area are grown at start-up, before a character is
-chosen.
+chosen. The monsters the area plans first placed by hand beside each
+area's entry (213, in 48 areas) now stand at LandSandBoat's spawn points;
+84 more that a mission or quest module places itself stay where they
+were;
+a record saved before that has them moved to their new places at
+start-up, each keeping its respawn timer. Tested with synthetic areas and
+saves and on a copy of one real saves folder (three characters, two with
+records in moved areas, all continue); a character whose record was saved in a fight, rest or cast there,
+or who stands where a monster now stands, is refused with a logged reason
+and its save is left as it was.
 
 ### Building and launching
 

@@ -2,6 +2,7 @@
 //! package verifiers. It performs no implicit profile discovery or migration.
 pub mod area_catalog;
 pub mod area_scene;
+pub mod camp_relocation;
 pub mod catalog_choice;
 pub mod dynamic_lighting;
 pub mod event_placement;

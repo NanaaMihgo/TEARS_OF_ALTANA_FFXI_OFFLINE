@@ -47,6 +47,15 @@ pub fn run(
         rebased = ok;
     }
     let choices = crate::area_catalog::read(catalog)?;
+    // What the title does before a character is listed: saved records that
+    // predate the move of an area's camps are moved, then those that predate
+    // an area's field spawns are grown.
+    for line in viewer::camp_relocation::upgrade(&root, &choices)
+        .into_iter()
+        .chain(viewer::field_growth::upgrade(&root, &choices))
+    {
+        println!("{line}");
+    }
     let (ok, lines) = check(&root, choices, graph, avatars);
     lines.iter().for_each(|l| println!("{l}"));
     Ok(ok && rebased)

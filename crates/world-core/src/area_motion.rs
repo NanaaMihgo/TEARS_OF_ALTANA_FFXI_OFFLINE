@@ -170,18 +170,27 @@ impl Motion {
     }
     /// [`Population::rebase`] for the poses: every kept actor keeps its pose
     /// exactly, a left-out one's is dropped (`population` is `after`'s,
-    /// already rebased). The caller validates the scene afterwards.
+    /// already rebased). An actor of `relocated` (its home moved in the
+    /// rebuilt area) starts at its new home instead, in the phase its
+    /// population state gives it. The caller validates the scene afterwards.
     pub fn rebase(
         self,
         after: &Definition,
         population: &Population,
         round: Option<Round>,
+        relocated: &[u32],
     ) -> Result<Self, String> {
         if !self.enabled {
             return Ok(self);
         }
         let mut next = Self::from_population(after, population, round);
         for pose in &mut next.poses[..next.count] {
+            if relocated.contains(&pose.id) {
+                if self.pose(pose.id).is_none() {
+                    return Err("A rebuilt population cannot add an actor pose.".into());
+                }
+                continue;
+            }
             *pose = *self.poses[..self.count]
                 .iter()
                 .find(|p| p.id == pose.id)

@@ -149,7 +149,7 @@ pub fn ruled_sources(ordinal: u16, slot: u32) -> (Option<u64>, Option<u64>) {
 
 /// The floor `area::convert` grounds a placement on: the highest collision
 /// within 0.6 m of the hint.
-fn floor(world: &CollisionWorld, home: Vec3, hint: f32) -> Option<f32> {
+pub fn floor(world: &CollisionWorld, home: Vec3, hint: f32) -> Option<f32> {
     world
         .ground(home.xz(), hint + 0.6)
         .filter(|g| (g.height - hint).abs() <= 0.6)
