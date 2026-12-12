@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/ci.yml"><img src="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/release.yml"><img src="https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/actions/workflows/release.yml/badge.svg" alt="release"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--3.0--or--later-blue" alt="Licence: MIT + GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/rust-1.95%2B-orange?logo=rust" alt="Rust 1.95+">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform: Linux">
