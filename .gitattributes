@@ -1,0 +1,7 @@
+# Every text file is checked out with LF line endings on every platform.
+# The engine compiles many of its data files in (include_str!) and checks
+# their exact text, so a CRLF checkout on Windows fails those checks.
+* text=auto eol=lf
+
+*.otf binary
+*.png binary
