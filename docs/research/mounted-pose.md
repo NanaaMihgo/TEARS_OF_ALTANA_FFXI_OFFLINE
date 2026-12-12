@@ -66,7 +66,10 @@ Its walk clip, its getting-off clip and its routines are not used.
 
 Not built: the client asks for the second of the two models (the one in
 separate body parts) in the Wings of the Goddess past areas and for the
-first everywhere else; the engine draws the first in every area.
+first everywhere else; the engine draws the first in every area. The
+second model does not convert as one body: it is put together from
+separate parts (head, body, feet, saddle and more), and which parts the
+client picks for it is not known.
 
 ## How the engine differs
 
