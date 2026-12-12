@@ -1,6 +1,7 @@
 # Contributing
 
-Issues and pull requests are welcome. Work happens on `main`.
+Issues and pull requests are welcome. Changes reach `main` through pull
+requests, each from its own branch.
 
 ## AI tools are fine; untested changes are not
 
