@@ -687,12 +687,14 @@ impl PlayState {
         Self {
             authority,
             debug_tools: {
-                let on = std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1");
-                // The host's developer-only grants (`/debug` in chat).
-                if on {
+                // The host's developer-only grants (`/debug` in chat) have
+                // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the
+                // game's interface for the development one, which a
+                // tester of the game does not want.
+                if std::env::var_os("FFXI_DEBUG_GRANTS").is_some_and(|v| v == "1") {
                     world_core::debug_grants::enable();
                 }
-                on
+                std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1")
             },
             debug_warp: None,
             yaw,

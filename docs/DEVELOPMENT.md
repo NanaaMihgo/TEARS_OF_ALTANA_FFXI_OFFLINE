@@ -222,7 +222,7 @@ commands give a test character those things directly, so a change can be
 tried in minutes. They are ENGINE-AUTHORED and not part of the game.
 
 They are off in a normal game. The host refuses every one of them unless
-the game was started with `FFXI_DEBUG_GAMEPLAY=1`, and `/debug` then only
+the game was started with `FFXI_DEBUG_GRANTS=1`, and `/debug` then only
 says they are off.
 
 ### Steps
@@ -240,14 +240,14 @@ says they are off.
    game's folder:
 
    ```sh
-   FFXI_DEBUG_GAMEPLAY=1 FFXI_SAVE_DIR=/path/to/test-saves ./play.sh
+   FFXI_DEBUG_GRANTS=1 FFXI_SAVE_DIR=/path/to/test-saves ./play.sh
    ```
 
    To test an engine you just compiled, put it in a trial build first
    ([Trying a change without building the whole game](#trying-a-change-without-building-the-whole-game))
    and start that build the same way. A game started from the launcher
    has the commands only if the launcher itself was started with
-   `FFXI_DEBUG_GAMEPLAY=1` in its environment.
+   `FFXI_DEBUG_GRANTS=1` in its environment.
 
 3. **Load the character and open chat** with T. `/debug` on its own lists
    the commands; a command that changes nothing says why.
@@ -358,7 +358,8 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device) |
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
-| `FFXI_DEBUG_GAMEPLAY` | `1` turns the development controls and the `/debug` chat commands on ([Testing in play with debug commands](#testing-in-play-with-debug-commands)) |
+| `FFXI_DEBUG_GRANTS` | `1` turns the `/debug` chat commands on, in the normal game ([Testing in play with debug commands](#testing-in-play-with-debug-commands)) |
+| `FFXI_DEBUG_GAMEPLAY` | `1` swaps the game's interface for the development controls (no game menus); not needed for `/debug` |
 
 The engine logs at info by default; `RUST_LOG` adds more by target. For
 the actors that stream by distance (town residents and field monsters),

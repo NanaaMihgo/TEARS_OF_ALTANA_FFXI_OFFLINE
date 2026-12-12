@@ -132,11 +132,11 @@ impl Editor {
                 } else if let Some(word) = debug_command(&text) {
                     // Developer-only grants (`world_core::debug_grants`),
                     // for testing: off unless the game was started with
-                    // `FFXI_DEBUG_GAMEPLAY=1`.
+                    // `FFXI_DEBUG_GRANTS=1`.
                     use world_core::debug_grants::{self, Grant};
                     if !debug_grants::enabled() {
                         self.error = Some(
-                            "Debug grants are off (start the game with FFXI_DEBUG_GAMEPLAY=1)."
+                            "Debug grants are off (start the game with FFXI_DEBUG_GRANTS=1)."
                                 .into(),
                         );
                     } else if let Some(area) = warp_command(word) {

@@ -2,7 +2,7 @@
 //! earn first (ENGINE-AUTHORED; not part of the game).
 //!
 //! They are off unless the running process turns them on ([`enable`]: the
-//! viewer does when it is started with `FFXI_DEBUG_GAMEPLAY=1`). The host
+//! viewer does when it is started with `FFXI_DEBUG_GRANTS=1`). The host
 //! refuses [`crate::authority::Command::DebugGrant`] otherwise, so a
 //! normal game cannot reach them. A grant changes the character like any
 //! other play does, and a save made afterwards keeps it.

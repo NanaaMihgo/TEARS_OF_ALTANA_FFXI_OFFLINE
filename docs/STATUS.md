@@ -136,9 +136,9 @@ sound while the call is cast, and the rings, the burst of light and the
 sound as it completes. The effects were looked at in an off-screen
 capture through the game's own presenter, with their sounds submitted,
 and seen in a run of the game (the cast bar, the casting pose with the
-motes, the rings and the burst), with the cast started by a test hook,
-not from a learned spell (a learned spell's call is the same cast, as
-the host's tests show). Its sound was measured at the game's audio
+motes, the rings and the burst), first with the cast started by a test
+hook and then as a real call from the Trust menu of a spell learned
+with `/debug trust`, the alter ego arriving at its end. Its sound was measured at the game's audio
 output during the cast and the finish, not listened to. A call cut short ends the start's
 effects at once, as every interrupted cast's effects end in the engine
 (the routine's own stop lets its particles die out). The scheduler commands the engine's sources never mention are
@@ -3112,7 +3112,7 @@ on the chocobo, and seen in runs of the game on the default Hume male
 (mounted, running and getting off) and on a Mithra on the rider's own
 mount, with the ride started by a test hook, not rented at a stable. A
 developer-only `/debug` chat command (off unless the game is started
-with `FFXI_DEBUG_GAMEPLAY=1`; `docs/DEVELOPMENT.md`) grants the licence,
+with `FFXI_DEBUG_GRANTS=1`; `docs/DEVELOPMENT.md`) grants the licence,
 a Trust spell, gil, a ride, a level or an item, or travels to an area,
 for testing. A build without
 that cache, or a body the clips do not fit, hides the rider as before
