@@ -129,6 +129,10 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
+Changing the main or support job plays the new job's own emote particles
+around the character (ENGINE: the client's job-change effect is not
+identified, so this is a stand-in; it has no sound), and the level-up
+particles for a body that has none for that job.
 
 ### Party
 

@@ -109,10 +109,11 @@ pub struct Playback {
     /// Stage S3v: the shown routine's particle simulation (advanced as its
     /// effects are shown) and the waves its sound particles fired.
     emote_particles: std::cell::RefCell<Option<EmoteParticles>>,
-    /// Stage S4b: the level-change visual playing (up, ticks since it
-    /// started): the particles of an owned job-emote routine
-    /// ([`LEVEL_UP_EFFECT`] / [`LEVEL_DOWN_EFFECT`]) without its motion.
-    level_fx: Option<(bool, f32)>,
+    /// Stage S4b: the level-change or job-change visual playing (its
+    /// routine, ticks since it started): the particles of an owned
+    /// job-emote routine ([`LEVEL_UP_EFFECT`] / [`LEVEL_DOWN_EFFECT`], or
+    /// the new job's own) without its motion.
+    level_fx: Option<(world_core::emote::Kind, f32)>,
     /// Gate S4a: the items the drawn character is dressed in through the
     /// registry's wardrobe, with the undressed character (`None`: the
     /// character is drawn as its registry presents it).
@@ -2650,17 +2651,33 @@ impl Playback {
     }
     /// Stage S4b: start the level-change visual (up or down).
     pub fn play_level_effect(&mut self, up: bool) {
-        self.level_fx = Some((up, 0.));
-    }
-    /// Stage S4b: the level visual as an emote time, while its routine has
-    /// particle effects on this body.
-    fn level_show(&self) -> Option<world_core::emote::Active> {
-        let (up, ticks) = self.level_fx?;
         let kind = if up {
             LEVEL_UP_EFFECT
         } else {
             LEVEL_DOWN_EFFECT
         };
+        self.level_fx = Some((kind, 0.));
+    }
+    /// ENGINE-AUTHORED: the job-change visual: the particles of the new
+    /// job's own job emote around the player, without the emote's motion,
+    /// props or sounds; the level-up visual where this body has no routine
+    /// with particles for that job. The engine has no owned job-change
+    /// effect (none is identified in the client's files); this is its
+    /// stand-in.
+    pub fn play_job_effect(&mut self, job: world_core::jobs::Job) {
+        let kind = world_core::emote::Kind::job_emote(job)
+            .filter(|k| {
+                self.character
+                    .original_emote_routine(*k)
+                    .is_some_and(|r| !r.effects().schedule().is_empty())
+            })
+            .unwrap_or(LEVEL_UP_EFFECT);
+        self.level_fx = Some((kind, 0.));
+    }
+    /// Stage S4b: the level visual as an emote time, while its routine has
+    /// particle effects on this body.
+    fn level_show(&self) -> Option<world_core::emote::Active> {
+        let (kind, ticks) = self.level_fx?;
         let routine = self.character.original_emote_routine(kind)?;
         (!routine.effects().schedule().is_empty()).then_some(world_core::emote::Active {
             kind,
@@ -2670,17 +2687,13 @@ impl Playback {
     /// Stage S4b: advance the level visual; it ends after its routine's
     /// length (or [`LEVEL_FX_TICKS`]).
     fn advance_level_effect(&mut self, dt: f32) {
-        let Some((up, ticks)) = &mut self.level_fx else {
+        let Some((kind, ticks)) = &mut self.level_fx else {
             return;
         };
         if dt.is_finite() && dt > 0. {
             *ticks += (dt * 60.).min(20.);
         }
-        let kind = if *up {
-            LEVEL_UP_EFFECT
-        } else {
-            LEVEL_DOWN_EFFECT
-        };
+        let kind = *kind;
         let span = self
             .character
             .original_emote_routine(kind)
@@ -5535,6 +5548,55 @@ mod tests {
             }
         }
         assert!(checked >= 2, "{checked}");
+    }
+
+    /// ENGINE-AUTHORED job-change visual: the new job's own emote particles
+    /// (the level-up ones where the body has none for that job), without
+    /// motion, props or sounds, then it ends.
+    #[test]
+    fn a_job_change_shows_the_new_jobs_particles_then_ends() {
+        let Some(path) = std::env::var_os("FFXI_ARMORY_TEST_REGISTRY") else {
+            return;
+        };
+        let registry = asset_cache::avatar::Registry::read(std::path::Path::new(&path)).unwrap();
+        let tick = 1. / 60.;
+        let (mut own, mut fallback) = (0, 0);
+        for appearance in asset_cache::original_avatar::BODIES {
+            let character = registry.character(appearance).unwrap();
+            if character.original_emote_routine(LEVEL_UP_EFFECT).is_none() {
+                continue;
+            }
+            for job in [
+                world_core::jobs::Job::Warrior,
+                world_core::jobs::Job::WhiteMage,
+                world_core::jobs::Job::Paladin,
+            ] {
+                let mut p = Playback::from_shared(character.clone());
+                p.update_action(false, true, tick, None, None).unwrap();
+                p.play_job_effect(job);
+                let kind = p.level_fx.unwrap().0;
+                if Some(kind) == world_core::emote::Kind::job_emote(job) {
+                    own += 1;
+                } else {
+                    assert_eq!(kind, LEVEL_UP_EFFECT);
+                    fallback += 1;
+                }
+                let (mut most, mut ticks) = (0, 0);
+                while p.level_fx.is_some() {
+                    p.update_action(false, true, tick, None, None).unwrap();
+                    if let Some(show) = p.emote_show().unwrap() {
+                        assert!(show.props.is_empty() && show.alpha == 1.);
+                        most = most.max(show.particles.len());
+                    }
+                    ticks += 1;
+                    assert!(ticks < 2000);
+                }
+                assert!(most > 0, "{appearance:?} {job:?}: particles drawn");
+                assert!(p.drain_emote_sounds().is_empty(), "silent");
+                assert!(p.emote_show().unwrap().is_none(), "ended");
+            }
+        }
+        assert!(own >= 2, "own {own}, fallback {fallback}");
     }
     /// Stage S4b: a spell's engine-authored family replaces the generic
     /// cast: white casts loop `mw0?` (D 93) and release `sswh`; a new cast

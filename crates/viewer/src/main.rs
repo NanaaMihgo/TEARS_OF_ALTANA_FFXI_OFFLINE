@@ -1736,6 +1736,9 @@ struct App {
     /// Stage S4b: the battle feed sequence the level visual last observed
     /// (`None` until the first observation, which never replays).
     level_visual_seen: Option<Option<u64>>,
+    /// The main and support job the job-change visual last observed
+    /// (`None` until the first observation, which never plays).
+    job_visual_seen: Option<(Option<world_core::jobs::Job>, Option<world_core::jobs::Job>)>,
     /// The original creation performer (S2m) and its race cache directory.
     dancer_dir: Option<std::path::PathBuf>,
     dancer: Option<dancer::Dancer>,
@@ -4074,6 +4077,7 @@ impl App {
             weather: weather::Weather::from_environment(),
             presentation: presentation_runtime::Runtime::default(),
             level_visual_seen: None,
+            job_visual_seen: None,
             front_music: None,
             dancer_dir: None,
             dancer: None,
@@ -6635,6 +6639,21 @@ impl App {
                         }
                     }
                 }
+                // ENGINE-AUTHORED: a change of main or support job plays the
+                // new job's emote particles (`Playback::play_job_effect`).
+                let jobs = (state.career.main(), state.career.support().selected());
+                if let Some(before) = self.job_visual_seen.replace(jobs) {
+                    let changed = if before.0 != jobs.0 {
+                        jobs.0
+                    } else if before.1 != jobs.1 {
+                        jobs.1
+                    } else {
+                        None
+                    };
+                    if let Some(job) = changed {
+                        animation.play_job_effect(job);
+                    }
+                }
                 let hurt = self.last_hp.is_some_and(|hp| state.health.hp < hp);
                 self.last_hp = Some(state.health.hp);
                 let (reactions, seen) = state.player_reactions(self.last_reaction, hurt);
@@ -8115,6 +8134,7 @@ impl App {
         self.last_reaction = None;
         self.last_hp = None;
         self.level_visual_seen = None;
+        self.job_visual_seen = None;
         // re843: an open layout editor ends with the session (unsaved
         // changes undone; the saved layout stays).
         self.layout_edit = None;
