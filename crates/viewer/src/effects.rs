@@ -375,7 +375,30 @@ impl Effects {
     /// Ends a synthesis's effects still running (a show cut short).
     pub fn stop_synthesis(&mut self) {
         if let Some(owned) = self.owned_actions.as_mut() {
-            owned.stop_synthesis();
+            owned.stop_show(asset_cache::action_effects::SYNTHESIS_CATEGORY);
+        }
+    }
+    /// A Trust call's own cast effects on the player
+    /// (`asset_cache::action_effects::trust_cast`): the start as the call
+    /// begins; as it ends the start's effects stop and, when the call was
+    /// completed, the finish plays.
+    pub fn present_trust_cast(
+        &mut self,
+        stage: Option<asset_cache::action_effects::trust_cast::Stage>,
+        tick: u64,
+        poses: &[ActorPose],
+    ) {
+        use asset_cache::action_effects::{trust_cast::Stage, TRUST_CAST_CATEGORY};
+        let Some(owned) = self.owned_actions.as_mut() else {
+            return;
+        };
+        if stage != Some(Stage::Start) {
+            owned.stop_show(TRUST_CAST_CATEGORY);
+        }
+        if let Some(stage) = stage {
+            if owned.has_show(TRUST_CAST_CATEGORY, stage as u16, poses) {
+                owned.present_ability(TRUST_CAST_CATEGORY, stage as u16, tick, None);
+            }
         }
     }
     /// re711: accepted job-ability uses present their owned effects.

@@ -40,6 +40,18 @@ pub(super) struct ShowBody {
     /// What plays on the action clip slot, its serial and (for a riding
     /// loop) the ticks into it.
     playing: Option<(Playing, u64, f32)>,
+    /// A routine or a riding clip is asked for this frame.
+    wanted: bool,
+    /// Ticks the riding clip now playing has played.
+    ride_age: f32,
+}
+
+impl ShowBody {
+    /// The body was rebuilt: nothing of this module plays on it.
+    pub(super) fn forget_playing(&mut self) {
+        self.playing = None;
+        self.ride_age = 0.;
+    }
 }
 
 /// Loops a held step is given on the clip slot; it is re-timed every
@@ -65,19 +77,57 @@ impl Playback {
             .race(self.look_race())
             .filter(|r| self.character.is_original() && r.fits(self.bone_count()))
     }
-    /// Whether this body can show the rider's clips (the cache holds its
-    /// race and the clips fit its skeleton).
+    /// Whether this body can show the cache's routines: on its own
+    /// original clips, or (the default Hume male, whose authored clips
+    /// cannot take them) on its original-clip presentation, which
+    /// [`Self::fishing_body_switch`] asks for while one is wanted.
+    fn show_capable(&self) -> Option<&RaceShows> {
+        let race = self.shows.shows.as_ref()?.race(self.look_race())?;
+        if self.character.is_original() {
+            race.fits(self.bone_count()).then_some(race)
+        } else {
+            self.presentation(self.appearance)
+                .is_some_and(|p| p.is_original())
+                .then_some(race)
+        }
+    }
+    /// Whether the body must be on its original-clip presentation for a
+    /// routine wanted now.
+    pub(super) fn shows_want_presentation(&self) -> bool {
+        self.shows.wanted && self.shows.shows.is_some()
+    }
+    /// Whether this body can show the rider's clips.
     pub fn can_ride(&self) -> bool {
-        self.race_shows().is_some()
+        self.show_capable().is_some()
     }
     /// The crafting kneel's length before the crafting clip and the
     /// stand's length, when this body can show them.
     pub fn craft_times(&self) -> Option<(u16, u16)> {
-        let race = self.race_shows()?;
+        let race = self.show_capable()?;
         Some((
             race.routine(Show::Craft).steps().get(1)?.start(),
             race.routine(Show::Rise).length(),
         ))
+    }
+    /// The hips' height above the body's origin in the riding clip now
+    /// playing, once the clip has blended in, and whether that clip is
+    /// the still one (which does not bob). The mount is sized by it
+    /// (`crate::chocobo_ride::fit`).
+    pub fn ride_seat(&self) -> Option<(bool, f32)> {
+        /// Past the clip's blend-in.
+        const SETTLED: f32 = 30.;
+        /// The hips of a PC skeleton.
+        const HIPS: usize = 2;
+        let (Playing::Ride(ride), serial, _) = self.shows.playing? else {
+            return None;
+        };
+        if self.shows.ride_age < SETTLED || self.motion.is_none_or(|m| m.serial != serial) {
+            return None;
+        }
+        let (_, bones, _) = self.action_effect_pose().ok()?;
+        // Source space: Y down.
+        let hips = -bones.get(HIPS)?.w_axis.y;
+        (hips.is_finite() && hips > 0.).then_some((ride == Ride::Still, hips))
     }
     fn end_show(&mut self) {
         if let Some((_, serial, _)) = self.shows.playing.take() {
@@ -116,6 +166,7 @@ impl Playback {
     /// body's action update.
     pub fn set_body_show(&mut self, pose: Option<ShowPose>) {
         let pose = pose.filter(|p| p.ticks.is_finite() && p.ticks >= 0.);
+        self.shows.wanted = pose.is_some();
         let Some(pose) = pose else {
             if matches!(self.shows.playing, Some((Playing::Step(..), ..))) {
                 self.end_show();
@@ -156,6 +207,7 @@ impl Playback {
     /// The rider's clip (`None`: not riding). Call once a frame with the
     /// frame's ticks, before the body's action update.
     pub fn set_ride(&mut self, ride: Option<Ride>, ticks: f32) {
+        self.shows.wanted = ride.is_some();
         let Some(ride) = ride else {
             if matches!(self.shows.playing, Some((Playing::Ride(_), ..))) {
                 self.end_show();
@@ -188,6 +240,7 @@ impl Playback {
             Some((k, serial, at))
                 if k == key && self.motion.is_some_and(|m| m.serial == serial) =>
             {
+                self.shows.ride_age += advance;
                 let at = (at + advance) % f32::from(duration);
                 if let Some(m) = &mut self.motion {
                     m.ticks = at;
@@ -197,6 +250,7 @@ impl Playback {
             _ => {
                 let clips = [legs.clone(), upper.clone()];
                 self.start_show(key, step, 0., clips);
+                self.shows.ride_age = 0.;
             }
         }
     }
@@ -224,6 +278,365 @@ pub fn sit_pose(emote: Option<world_core::emote::Active>) -> Option<ShowPose> {
 mod tests {
     use super::*;
     use world_core::emote::{Active, Kind};
+
+    fn joints(p: &Playback) -> Vec<([f32; 3], [f32; 4], [f32; 3])> {
+        p.pose.clone().unwrap().checkpoint_joints()
+    }
+
+    /// The owned routines on every original body of a registry
+    /// (`FFXI_ARMORY_TEST_REGISTRY` and `FFXI_DATA_DIR`): the body sits,
+    /// holds, stands and returns; rides still and running; gets off;
+    /// kneels, crafts and rises.
+    #[test]
+    fn owned_sit_ride_and_craft_on_every_registry_body() {
+        let (Some(path), Some(root)) = (
+            std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
+            owned_tests::reference(),
+        ) else {
+            return;
+        };
+        let registry = asset_cache::avatar::Registry::read(std::path::Path::new(&path)).unwrap();
+        let (shows, left_out) = asset_cache::body_shows::bake(std::path::Path::new(&root)).unwrap();
+        assert!(left_out.is_empty(), "{left_out:?}");
+        let shows = std::sync::Arc::new(shows);
+        let tick = 1. / 60.;
+        let mut checked = 0;
+        for appearance in Appearance::ALL {
+            let Some(character) = registry
+                .presentation(appearance.body())
+                .or_else(|| registry.character(appearance).ok())
+            else {
+                continue;
+            };
+            if !character.is_original() || character.states().is_none() {
+                continue;
+            }
+            let mut p = Playback::from_shared(character.clone());
+            p.appearance = appearance;
+            for _ in 0..20 {
+                p.update(false, true, tick).unwrap();
+            }
+            let idle = joints(&p);
+            // Without the cache nothing plays.
+            p.set_body_show(Some(ShowPose {
+                show: Show::SitDown,
+                ticks: 0.,
+            }));
+            assert!(p.action_motion().is_none() && !p.can_ride());
+            p.install_body_shows(Some(&shows));
+            assert!(p.can_ride(), "{appearance:?}");
+            let run = |p: &mut Playback, show, from: u32, until: u32| {
+                for t in from..until {
+                    p.set_ride(None, 1.);
+                    p.set_body_show(Some(ShowPose {
+                        show,
+                        ticks: t as f32,
+                    }));
+                    p.update(false, true, tick).unwrap();
+                }
+            };
+            let rest = |p: &mut Playback, frames: u32| {
+                for _ in 0..frames {
+                    p.set_ride(None, 1.);
+                    p.set_body_show(None);
+                    p.update(false, true, tick).unwrap();
+                }
+            };
+            // Sit: down, the seated loop held well past its cycle, up.
+            run(&mut p, Show::SitDown, 0, 60);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"si0"),
+                "{appearance:?}"
+            );
+            run(&mut p, Show::SitDown, 60, 700);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"si1"),
+                "{appearance:?}"
+            );
+            let seated = joints(&p);
+            assert_ne!(seated, idle, "{appearance:?}: the body sits");
+            run(&mut p, Show::SitUp, 0, 60);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"si2"),
+                "{appearance:?}"
+            );
+            run(&mut p, Show::SitUp, 60, 200);
+            rest(&mut p, 60);
+            assert!(p.action_motion().is_none(), "{appearance:?}: stood up");
+            // Ride: still, then running, held; then getting off.
+            for _ in 0..300 {
+                p.set_ride(Some(Ride::Still), 1.);
+                p.update(false, true, tick).unwrap();
+            }
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"chi"),
+                "{appearance:?}"
+            );
+            let mounted = joints(&p);
+            assert_ne!(mounted, idle, "{appearance:?}: the body rides");
+            assert_ne!(mounted, seated, "{appearance:?}");
+            for _ in 0..300 {
+                p.set_ride(Some(Ride::Run), 1.);
+                p.update(false, true, tick).unwrap();
+            }
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"run"),
+                "{appearance:?}"
+            );
+            assert_ne!(joints(&p), mounted, "{appearance:?}: the rider runs");
+            run(&mut p, Show::GetOff, 0, 60);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"ch1"),
+                "{appearance:?}"
+            );
+            run(&mut p, Show::GetOff, 60, 260);
+            rest(&mut p, 60);
+            assert!(p.action_motion().is_none(), "{appearance:?}: got off");
+            // Craft: the kneel, the crafting clip held, the stand.
+            let (kneel, rise) = p.craft_times().unwrap();
+            assert_eq!((kneel, rise), (52, 56));
+            run(&mut p, Show::Craft, 0, 40);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"rx0"),
+                "{appearance:?}"
+            );
+            run(&mut p, Show::Craft, 40, 900);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"ri0"),
+                "{appearance:?}"
+            );
+            let crafting = joints(&p);
+            assert_ne!(crafting, idle, "{appearance:?}: the body crafts");
+            run(&mut p, Show::Rise, 0, 30);
+            assert_eq!(
+                p.action_motion().map(|m| m.0),
+                Some(*b"rx2"),
+                "{appearance:?}"
+            );
+            run(&mut p, Show::Rise, 30, 56);
+            rest(&mut p, 90);
+            assert!(p.action_motion().is_none(), "{appearance:?}: rose");
+            p.mesh().unwrap();
+            checked += 1;
+        }
+        assert!(checked >= 7, "only {checked} registry bodies checked");
+    }
+
+    /// Opt-in offscreen proof (`FFXI_BODY_SHOWS_PROOF_DIR`, a NEW absolute
+    /// directory, with `FFXI_ARMORY_TEST_REGISTRY` and `FFXI_DATA_DIR`):
+    /// every original body of the registry seated, riding still and
+    /// running, and crafting, one PNG each. With `FFXI_NPC_MODELS` the
+    /// stables' chocobo is drawn under the rider at the same place, as
+    /// the game draws it.
+    #[test]
+    fn body_shows_offscreen_proof() {
+        let (Some(dir), Some(path), Some(root)) = (
+            std::env::var_os("FFXI_BODY_SHOWS_PROOF_DIR"),
+            std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
+            owned_tests::reference(),
+        ) else {
+            return;
+        };
+        let dir = std::path::PathBuf::from(dir);
+        assert!(dir.is_absolute(), "absolute proof directory");
+        std::fs::create_dir(&dir).unwrap();
+        let registry = asset_cache::avatar::Registry::read(std::path::Path::new(&path)).unwrap();
+        let (shows, _) = asset_cache::body_shows::bake(std::path::Path::new(&root)).unwrap();
+        let shows = std::sync::Arc::new(shows);
+        let gpu = renderer::Headless::new().expect("body shows proof requires a GPU");
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let chocobo = crate::npc_body::npc_look(crate::chocobo_ride::LOOK);
+        // The mount is sized by the seat of the still clip, as in play.
+        let seat = std::cell::Cell::new(None::<f32>);
+        let render = |p: &Playback, mount: Option<asset_cache::creature::Motion>, file: &str| {
+            let body = p.mesh().unwrap();
+            let mut scene = renderer::mesh::MeshRenderer::new(&gpu.device, format);
+            let mut actor = renderer::mesh::MeshRenderer::new(&gpu.device, format);
+            actor.upload_dynamic(&gpu.device, &gpu.queue, &body);
+            actor
+                .attach_surface(&gpu.device, &gpu.queue, &body, &p.surface().unwrap())
+                .unwrap();
+            let mut bird = renderer::mesh::MeshRenderer::new(&gpu.device, format);
+            let drawn = mount.zip(chocobo.as_ref()).map(|(motion, (rig, scale))| {
+                let mesh = rig.mesh(motion, 0.).unwrap();
+                bird.upload_dynamic(&gpu.device, &gpu.queue, &mesh);
+                bird.attach_surface(&gpu.device, &gpu.queue, &mesh, &rig.surface().unwrap())
+                    .unwrap();
+                let height = rig
+                    .mesh(asset_cache::creature::Motion::Idle, 0.)
+                    .unwrap()
+                    .bounds()
+                    .unwrap()
+                    .size()[1]
+                    * scale;
+                let fitted = seat
+                    .get()
+                    .map_or(1., |hips| crate::chocobo_ride::fit(hips, height));
+                bird.set_model(glam::Mat4::from_scale(glam::Vec3::splat(scale * fitted)));
+            });
+            let center = glam::Vec3::new(0., 0.9, 0.);
+            let radius = 2.6;
+            let fov = std::f32::consts::FRAC_PI_4;
+            let eye =
+                center + glam::Vec3::new(1., 0.25, 0.45).normalize() * (radius / (fov * 0.5).sin());
+            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+                * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
+            let mut refs = vec![&mut actor];
+            if drawn.is_some() {
+                refs.push(&mut bird);
+            }
+            let frame = scene.render_offscreen_with_actors(
+                &gpu.device,
+                &gpu.queue,
+                (vp, eye),
+                (480, 480),
+                &mut refs,
+                None,
+            );
+            std::fs::write(dir.join(file), frame.png_bytes()).unwrap();
+        };
+        let mut frames = 0;
+        for appearance in Appearance::ALL {
+            let Some(character) = registry
+                .presentation(appearance.body())
+                .or_else(|| registry.character(appearance).ok())
+            else {
+                continue;
+            };
+            if !character.is_original() {
+                continue;
+            }
+            let mut p = Playback::from_shared(character.clone());
+            p.appearance = appearance;
+            p.install_body_shows(Some(&shows));
+            let tick = 1. / 60.;
+            for _ in 0..10 {
+                p.update(false, true, tick).unwrap();
+            }
+            let key = format!("{:?}", p.look_race()).to_lowercase();
+            render(&p, None, &format!("{key}-0-standing.png"));
+            for t in 0..300 {
+                p.set_ride(None, 1.);
+                p.set_body_show(Some(ShowPose {
+                    show: Show::SitDown,
+                    ticks: t as f32,
+                }));
+                p.update(false, true, tick).unwrap();
+            }
+            render(&p, None, &format!("{key}-1-seated.png"));
+            for _ in 0..60 {
+                p.set_ride(None, 1.);
+                p.set_body_show(None);
+                p.update(false, true, tick).unwrap();
+            }
+            for _ in 0..200 {
+                p.set_ride(Some(Ride::Still), 1.);
+                p.update(false, true, tick).unwrap();
+            }
+            let (still, hips) = p.ride_seat().expect("a settled riding clip");
+            assert!(still && hips > 1., "{key}: hips {hips}");
+            seat.set(Some(hips));
+            render(
+                &p,
+                Some(asset_cache::creature::Motion::Idle),
+                &format!("{key}-2-riding-still.png"),
+            );
+            for _ in 0..200 {
+                p.set_ride(Some(Ride::Run), 1.);
+                p.update(false, true, tick).unwrap();
+            }
+            render(
+                &p,
+                Some(asset_cache::creature::Motion::Move),
+                &format!("{key}-3-riding-run.png"),
+            );
+            // The same clip a third and two thirds of a stride on.
+            for label in ["3b", "3c"] {
+                for _ in 0..7 {
+                    p.set_ride(Some(Ride::Run), 1.);
+                    p.update(false, true, tick).unwrap();
+                }
+                render(
+                    &p,
+                    Some(asset_cache::creature::Motion::Move),
+                    &format!("{key}-{label}-riding-run.png"),
+                );
+            }
+            for _ in 0..60 {
+                p.set_ride(None, 1.);
+                p.set_body_show(None);
+                p.update(false, true, tick).unwrap();
+            }
+            for t in 0..300 {
+                p.set_ride(None, 1.);
+                p.set_body_show(Some(ShowPose {
+                    show: Show::Craft,
+                    ticks: t as f32,
+                }));
+                p.update(false, true, tick).unwrap();
+            }
+            render(&p, None, &format!("{key}-4-crafting.png"));
+            frames += 5;
+        }
+        assert!(frames >= 35, "{frames} frames");
+    }
+
+    /// The default Hume male's authored clips cannot take the routines:
+    /// it asks for its original-clip presentation while one is wanted and
+    /// returns to its own body after.
+    #[test]
+    fn the_authored_hume_male_sits_on_its_presentation_and_returns() {
+        let (Some(path), Some(root)) = (
+            std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
+            owned_tests::reference(),
+        ) else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let registry = std::sync::Arc::new(
+            asset_cache::avatar::Registry::read(std::path::Path::new(&path)).unwrap(),
+        );
+        let canonical = AnimatedCharacter::load_hume_appearances(root).unwrap();
+        let mut p = Playback::with_registry(canonical, registry).unwrap();
+        assert!(!p.character.is_original(), "the authored Hume male");
+        let (shows, _) = asset_cache::body_shows::bake(root).unwrap();
+        p.install_body_shows(Some(&std::sync::Arc::new(shows)));
+        assert_eq!(p.fishing_body_switch(), None);
+        // It can ride and craft before the switch is made.
+        assert!(p.can_ride());
+        assert_eq!(p.craft_times(), Some((52, 56)));
+        let pose = |ticks| {
+            Some(ShowPose {
+                show: Show::SitDown,
+                ticks,
+            })
+        };
+        p.set_body_show(pose(0.));
+        assert_eq!(p.fishing_body_switch(), Some(true));
+        p.switch_fishing_body(true).unwrap();
+        assert!(p.character.is_original());
+        assert_eq!(p.fishing_body_switch(), None);
+        for t in 0..300 {
+            p.set_body_show(pose(t as f32));
+            p.update(false, true, 1. / 60.).unwrap();
+        }
+        assert_eq!(p.action_motion().map(|m| m.0), Some(*b"si1"));
+        p.mesh().unwrap();
+        p.set_body_show(None);
+        assert_eq!(p.fishing_body_switch(), Some(false));
+        p.switch_fishing_body(false).unwrap();
+        assert!(!p.character.is_original() && p.fishing_body_switch().is_none());
+        p.update(false, true, 1. / 60.).unwrap();
+        p.mesh().unwrap();
+    }
 
     #[test]
     fn the_sit_emotes_map_onto_the_bodys_two_routines() {

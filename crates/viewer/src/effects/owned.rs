@@ -936,12 +936,27 @@ impl Owned {
         };
         Some((length(synthesis::Stage::Work)?, length(request.result)?))
     }
-    /// Ends a synthesis's effects still running or waiting to start.
-    pub fn stop_synthesis(&mut self) {
-        let synthesis =
-            |a: &Accepted| a.category == asset_cache::action_effects::SYNTHESIS_CATEGORY;
-        self.abilities.retain(|a| !synthesis(a));
-        self.running.retain(|r| !synthesis(&r.accepted));
+    /// Ends a show category's effects still running or waiting to start
+    /// (a synthesis's, a Trust call's).
+    pub fn stop_show(&mut self, category: u8) {
+        self.abilities.retain(|a| a.category != category);
+        self.running.retain(|r| r.accepted.category != category);
+    }
+    /// Whether the cache holds a show category's entry for the player's
+    /// body.
+    pub fn has_show(&self, category: u8, action: u16, poses: &[ActorPose]) -> bool {
+        poses
+            .iter()
+            .find(|p| p.id == ActorId::Player)
+            .is_some_and(|p| {
+                self.cache
+                    .entry(Key {
+                        category,
+                        action,
+                        race: if p.race == 0 { 1 } else { p.race },
+                    })
+                    .is_some()
+            })
     }
     pub fn prepare(&mut self, state: &State, playing: bool, poses: &[ActorPose]) -> bool {
         self.synchronize(state, playing, poses);
@@ -2698,9 +2713,11 @@ fn shared_cache(path: &std::ffi::OsStr) -> Result<std::sync::Arc<Cache>, String>
 /// unchanged and ships the small extra file beside it. An unreadable extra
 /// cache is reported and left out.
 ///
-/// `FFXI_SYNTHESIS_EFFECTS` names the crystal effects of a synthesis
-/// (`asset_cache::action_effects::synthesis`), joined the same way.
-const EXTRA_CACHES: [&str; 2] = ["FFXI_ACTION_EFFECTS_EXTRA", "FFXI_SYNTHESIS_EFFECTS"];
+/// `FFXI_SHOW_EFFECTS` names the effects of the shows played on a PC body
+/// outside the host's action categories (a synthesis's crystal effects,
+/// a Trust call's cast effects; `asset_cache::action_effects::synthesis`
+/// and `trust_cast`), joined the same way.
+const EXTRA_CACHES: [&str; 2] = ["FFXI_ACTION_EFFECTS_EXTRA", "FFXI_SHOW_EFFECTS"];
 fn merge_extra(mut cache: Cache) -> Cache {
     for name in EXTRA_CACHES {
         let Some(path) = std::env::var_os(name) else {

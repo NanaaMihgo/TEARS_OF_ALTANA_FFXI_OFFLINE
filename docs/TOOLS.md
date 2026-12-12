@@ -23,7 +23,7 @@ The main groups:
 | Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_music`, `ui_sounds`, `ui_titles` |
 | Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`; a zone may also be a zone's second event table, such as `1000` for Aht Urhgan Whitegate), `event_run` (one event to its end), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
 | World | `bake_zone_lines`, `bake_field_doors`, `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses` |
-| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows`, `bake_synthesis_effects` |
+| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows`, `bake_show_effects` |
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
 | Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `owned_text_overlap` (word runs of the tree that repeat the install's text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree) |
 
@@ -371,7 +371,8 @@ ground sit, a hidden rider and no synthesis show, and
   step, which runs again on the next run. The soft rows are the action, battle and
   model effect caches, the action and monster skill motions, the luopans,
   the zone lights, the two fishing caches, the ground sit, riding and
-crafting motions and the synthesis effects (`effects.bakes`), and the
+crafting motions and the synthesis and Trust cast effects
+(`effects.bakes`), and the
   item, font, merit, job point and event music caches (`frontend.bakes`).
   Only a file the engine and `--check-event-inputs` read as optional may
   be soft: the title, lobby, HUD, sound, battle message, name colour,

@@ -130,9 +130,12 @@ beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
 A Trust is called with the summoning cast clips, which the original's
-Trust cast routines play (`docs/research/cast-families.md`); not seen in
-play yet. The Trust routines' own effects are not played, so the call
-shows the motion alone. The scheduler commands the engine's sources never mention are
+Trust cast routines play (`docs/research/cast-families.md`), and with
+those routines' own effects from `ui/show.effects`: the finish plays its
+sound and one of its generators as the call completes. The rest (the
+start's sound and generators, four of the finish's generators) are of
+kinds the engine's effect reader leaves out. Not seen or heard in play
+yet. The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
 The Mog House moogle plays two of its own routines, read from its model
@@ -3070,7 +3073,8 @@ synthesis at once, so the result line and the items come first and the
 show follows; a new synthesis replaces a show still running and moving
 ends it. Some of the effect schedulers' commands are not played (912
 across the 256 baked entries on the reference install). A build without
-`ui/synthesis.effects` or `ui/body.shows` shows the part it has.
+`ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
+and crafting pose were checked on every body in off-screen renders.
 
 ### Gathering points
 
@@ -3088,7 +3092,11 @@ The rider is drawn in the saddle with the body's own riding clips (still
 and running; the walk clip is baked but not chosen), read from the
 install into `ui/body.shows`, and gets off with its own routine as the
 ride ends; rider and mount stand at one place, as the clips are made for
-(`docs/research/mounted-pose.md`). Not seen in play yet. A build without
+(`docs/research/mounted-pose.md`). The clips seat each body at its own
+height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
+mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
+is not known). Checked on every body in off-screen renders of the rider
+on the chocobo; not seen in play yet. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The ride is
@@ -3156,8 +3164,10 @@ gamepad's right stick (not tried with a pad). The Classic field map is a round m
 the Modern one, in its own trim; not yet seen in a build.
 `/sit` sits on the ground with the body's own routines (sit down, the
 seated loop, stand up; `docs/research/ground-sit.md`), from
-`ui/body.shows`; moving or `/sit` again stands up first. Not seen in
-play yet. It gives no recovery, and a build without the cache keeps the
+`ui/body.shows`; moving or `/sit` again stands up first. Checked on
+every body in off-screen renders; not seen in play yet. The default Hume
+male, whose clips are the engine's own, changes to its original-clip
+body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
 body standing while the host counts it as seated.
 
 ### Audio

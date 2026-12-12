@@ -58,6 +58,6 @@ fn owned_crystal_effects_run_on_the_player_and_stop() {
     );
     // Cutting the show short ends what runs and what waits.
     owned.present_ability(SYNTHESIS_CATEGORY, action, 200, None);
-    owned.stop_synthesis();
+    owned.stop_show(SYNTHESIS_CATEGORY);
     assert!(owned.running.is_empty() && owned.abilities.is_empty());
 }

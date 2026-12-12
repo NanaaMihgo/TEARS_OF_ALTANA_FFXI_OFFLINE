@@ -37,6 +37,16 @@ motions, read from an owned install.
 Tarutaru riding files hold no `ch2` clip, so their getting off is `ch1`
 alone.
 
+## The mount's size
+
+The riding clips seat the bodies at different heights: measured at the
+hips in the still clip, an Elvaan and a Galka ride about a quarter higher
+than a Hume, a Mithra a little lower and a Tarutaru about a sixth lower.
+The install's chocobo models are all one size, so one mount cannot fit
+every rider at one place. How the original sizes the mount is not known.
+ENGINE-AUTHORED: the engine sizes the mount so that its saddle meets the
+rider's hips (`chocobo_ride::fit`).
+
 ## How the engine differs
 
 The engine plays `chi` when still and `run` when moving (never `wlk`),

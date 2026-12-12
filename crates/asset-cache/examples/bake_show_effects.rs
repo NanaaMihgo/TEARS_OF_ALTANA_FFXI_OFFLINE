@@ -1,13 +1,16 @@
-//! Bake the crystal effects of a synthesis
-//! (`asset_cache::action_effects::synthesis`) into a new private action
-//! effects cache: for each of the eight crystal effects and each PC body,
-//! the work scheduler and the three result schedulers.
-//! `bake_synthesis_effects bake <NEW synthesis.effects>` (needs
-//! `FFXI_DATA_DIR`) | `check <synthesis.effects>`. The viewer joins it to
-//! its action effects from `FFXI_SYNTHESIS_EFFECTS`.
+//! Bake the effects of the shows the viewer plays on a PC body outside
+//! the host's action categories, into a new private action effects cache:
+//! - a synthesis's crystal effects
+//!   (`asset_cache::action_effects::synthesis`): for each of the eight
+//!   crystal effects, the work scheduler and the three result schedulers;
+//! - a Trust call's own cast effects
+//!   (`asset_cache::action_effects::trust_cast`): its start and finish.
+//!
+//! Each for every PC body. `bake_show_effects bake <NEW show.effects>`
+//! (needs `FFXI_DATA_DIR`) | `check <show.effects>`. The viewer joins it
+//! to its action effects from `FFXI_SHOW_EFFECTS`.
 use asset_cache::action_effects::{
-    synthesis::{self, Stage},
-    Cache, SYNTHESIS_CATEGORY,
+    synthesis, trust_cast, Cache, SYNTHESIS_CATEGORY, TRUST_CAST_CATEGORY,
 };
 use formats::pc_tables::LookRace;
 use std::path::Path;
@@ -16,7 +19,7 @@ fn check(cache: &Cache) -> Result<(), String> {
     cache.validate()?;
     for race in LookRace::ALL {
         for effect in 0..synthesis::EFFECTS {
-            for stage in Stage::ALL {
+            for stage in synthesis::Stage::ALL {
                 let key = synthesis::key(effect, stage, race).ok_or("key")?;
                 let entry = cache
                     .entry(key)
@@ -25,13 +28,18 @@ fn check(cache: &Cache) -> Result<(), String> {
                     .ok_or_else(|| format!("effect {effect} {stage:?} has no length"))?;
             }
         }
+        for stage in trust_cast::Stage::ALL {
+            cache
+                .entry(trust_cast::key(stage, race))
+                .ok_or_else(|| format!("no Trust cast entry {stage:?} {race:?}"))?;
+        }
     }
     if cache
         .entries
         .iter()
-        .any(|e| e.key.category != SYNTHESIS_CATEGORY)
+        .any(|e| !matches!(e.key.category, SYNTHESIS_CATEGORY | TRUST_CAST_CATEGORY))
     {
-        return Err("The cache holds an entry that is no crystal effect".into());
+        return Err("The cache holds an entry of another kind".into());
     }
     Ok(())
 }
@@ -42,7 +50,7 @@ fn main() -> Result<(), String> {
         [mode, output] if mode == "bake" => {
             let output = Path::new(output);
             if output.exists() {
-                return Err("Synthesis effects output already exists".into());
+                return Err("Show effects output already exists".into());
             }
             let root = std::path::PathBuf::from(
                 std::env::var_os("FFXI_DATA_DIR").ok_or("FFXI_DATA_DIR required")?,
@@ -55,18 +63,24 @@ fn main() -> Result<(), String> {
                 .canonicalize()
                 .map_err(|e| e.to_string())?;
             if parent.starts_with(&root) {
-                return Err("Synthesis effects cache must be outside owned install".into());
+                return Err("Show effects cache must be outside owned install".into());
             }
             let mut entries = Vec::new();
             let mut skipped = 0;
             for race in LookRace::ALL {
                 for effect in 0..synthesis::EFFECTS {
-                    for stage in Stage::ALL {
+                    for stage in synthesis::Stage::ALL {
                         let (entry, left) = synthesis::bake(&root, race, effect, stage)
                             .map_err(|e| format!("effect {effect} {stage:?} {race:?}: {e}"))?;
                         skipped += left.len();
                         entries.push(entry);
                     }
+                }
+                for stage in trust_cast::Stage::ALL {
+                    let (entry, left) = trust_cast::bake(&root, race, stage)
+                        .map_err(|e| format!("Trust cast {stage:?} {race:?}: {e}"))?;
+                    skipped += left.len();
+                    entries.push(entry);
                 }
             }
             entries.sort_by_key(|e| e.key);
@@ -83,7 +97,7 @@ fn main() -> Result<(), String> {
         [mode, cache] if mode == "check" => {
             let cache = Cache::read(Path::new(cache))?;
             check(&cache)?;
-            for stage in Stage::ALL {
+            for stage in synthesis::Stage::ALL {
                 let lengths: Vec<_> = (0..synthesis::EFFECTS)
                     .filter_map(|e| {
                         synthesis::length(cache.entry(synthesis::key(
@@ -93,14 +107,21 @@ fn main() -> Result<(), String> {
                         )?)?)
                     })
                     .collect();
-                println!("{stage:?}: ticks per crystal effect {lengths:?}");
+                println!("synthesis {stage:?}: ticks per crystal effect {lengths:?}");
             }
-            println!("PASS synthesis effects: {} entries", cache.entries.len());
+            for stage in trust_cast::Stage::ALL {
+                let e = cache
+                    .entry(trust_cast::key(stage, LookRace::HumeMale))
+                    .ok_or("entry")?;
+                println!(
+                    "Trust cast {stage:?}: {} generators, {} sounds",
+                    e.particles.generators().len(),
+                    e.sounds.len()
+                );
+            }
+            println!("PASS show effects: {} entries", cache.entries.len());
             Ok(())
         }
-        _ => Err(
-            "bake_synthesis_effects bake <NEW synthesis.effects> | check <synthesis.effects>"
-                .into(),
-        ),
+        _ => Err("bake_show_effects bake <NEW show.effects> | check <show.effects>".into()),
     }
 }

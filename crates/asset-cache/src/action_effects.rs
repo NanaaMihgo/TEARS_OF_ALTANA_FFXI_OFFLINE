@@ -19,6 +19,7 @@ pub mod reactions;
 pub mod scheduler;
 pub mod semantic;
 pub mod synthesis;
+pub mod trust_cast;
 pub mod weapon_visibility;
 
 const MAGIC: &[u8; 8] = b"FFXIAEFX";
@@ -63,6 +64,10 @@ pub const BATTLE_CATEGORY: u8 = 131;
 /// (`synthesis`): `action` packs the crystal effect and the scheduler,
 /// `race` the PC body. Never a host category.
 pub const SYNTHESIS_CATEGORY: u8 = 132;
+/// Presentation-only namespace for a Trust call's own cast effects
+/// (`trust_cast`): `action` is the routine, `race` the PC body. Never a
+/// host category.
+pub const TRUST_CAST_CATEGORY: u8 = 133;
 /// The refusal `bake_event_bank` gives a routine whose program set presents
 /// nothing (`ProgramSet::presents_effects`); a cache never holds such an
 /// event-bank entry.
@@ -266,15 +271,20 @@ pub fn resource_slot(
         return Err("Action animation exceeds12bits".into());
     }
     let value = match category {
-        CAST_CATEGORY if CastFamily::decode(animation).is_some() => match race {
-            LookRace::HumeMale => 7072,
-            LookRace::HumeFemale => 10248,
-            LookRace::ElvaanMale => 13424,
-            LookRace::ElvaanFemale => 16600,
-            LookRace::TarutaruMale | LookRace::TarutaruFemale => 19776,
-            LookRace::Mithra => 23176,
-            LookRace::Galka => 26352,
-        },
+        CAST_CATEGORY | TRUST_CAST_CATEGORY
+            if (category == CAST_CATEGORY && CastFamily::decode(animation).is_some())
+                || (category == TRUST_CAST_CATEGORY && trust_cast::known(animation)) =>
+        {
+            match race {
+                LookRace::HumeMale => 7072,
+                LookRace::HumeFemale => 10248,
+                LookRace::ElvaanMale => 13424,
+                LookRace::ElvaanFemale => 16600,
+                LookRace::TarutaruMale | LookRace::TarutaruFemale => 19776,
+                LookRace::Mithra => 23176,
+                LookRace::Galka => 26352,
+            }
+        }
         4 | 8 => 2800 + id,
         5 | 9 => {
             if id < 100 {

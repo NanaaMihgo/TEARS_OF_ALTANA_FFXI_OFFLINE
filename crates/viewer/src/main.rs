@@ -1737,6 +1737,13 @@ struct App {
     /// The player's body can show the rider's clips, so it is drawn on the
     /// mount; and the ticks since a ride ended while it gets off.
     rider_drawn: bool,
+    /// The rider's hips above the ground in its riding clip, by which the
+    /// mount is sized (`chocobo_ride::fit`): the body's race, whether the
+    /// still clip gave it, and the height. Kept between rides.
+    mount_fit: Option<(u8, bool, f32)>,
+    /// The Trust call's cast bar on the last frame (elapsed, total), for
+    /// the call's own cast effects.
+    trust_cast_seen: Option<(u16, u16)>,
     /// The synthesis shown on the player (`synth_show`).
     synth_show: Option<synth_show::SynthShow>,
     was_riding: bool,
@@ -4085,6 +4092,8 @@ impl App {
             fishing_motions: None,
             body_shows: None,
             rider_drawn: false,
+            mount_fit: None,
+            trust_cast_seen: None,
             synth_show: None,
             was_riding: false,
             getting_off: None,
@@ -6378,6 +6387,27 @@ impl App {
                     }
                 }
             }
+            // A Trust call's own cast effects: the start as the call begins,
+            // the finish when it ends completed. ENGINE: a call that ended
+            // within a few ticks of its full time counts as completed.
+            {
+                use asset_cache::action_effects::trust_cast::Stage;
+                let casting = state
+                    .trust_casting()
+                    .map(|(_, elapsed, total)| (elapsed, total));
+                match (self.trust_cast_seen, casting) {
+                    (None, Some(_)) => {
+                        effects.present_trust_cast(Some(Stage::Start), now, &hold_poses)
+                    }
+                    (Some((elapsed, total)), None) => effects.present_trust_cast(
+                        (elapsed.saturating_add(10) >= total).then_some(Stage::Finish),
+                        now,
+                        &hold_poses,
+                    ),
+                    _ => {}
+                }
+                self.trust_cast_seen = casting;
+            }
             effects.present_abilities(state.take_ability_uses());
             effects.prepare_actor_holds(state, session.playing && state.online(), &hold_poses);
             let forced = self.cutscene.is_some();
@@ -6748,6 +6778,21 @@ impl App {
                     }),
                     dt * 60.,
                 );
+                // The mount is sized by the rider's seat: the still clip's
+                // when it has been seen, else the running clip's.
+                if riding {
+                    let race = animation.look_race() as u8;
+                    if self.mount_fit.is_some_and(|(r, _, _)| r != race) {
+                        self.mount_fit = None;
+                    }
+                    if let Some((still, hips)) = animation.ride_seat() {
+                        if still || self.mount_fit.is_none() {
+                            self.mount_fit = Some((race, still, hips));
+                        }
+                    }
+                }
+                // A ride asks for the body each frame; off a ride the sit,
+                // the getting off or the crafting does.
                 if !riding {
                     let craft = self
                         .synth_show
@@ -9748,6 +9793,9 @@ impl ApplicationHandler for App {
                                         &ctx.queue,
                                         ctx.config.format,
                                         state,
+                                        self.mount_fit
+                                            .filter(|_| self.rider_drawn)
+                                            .map(|(_, _, hips)| hips),
                                     ) {
                                         Ok(Some(r)) => {
                                             actors.push(weather::light_actor(r, player_light))

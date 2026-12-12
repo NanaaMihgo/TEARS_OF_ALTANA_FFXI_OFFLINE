@@ -1,7 +1,8 @@
 # Synthesis: the motion and the crystal effect
 
 The engine shows a synthesis with the original's own parts
-(`asset_cache::action_effects::synthesis`, `asset_cache::body_shows`,
+(`asset_cache::action_effects::synthesis` in `ui/show.effects`,
+`asset_cache::body_shows`,
 the viewer's `synth_show`). This note records how the original client
 presents one, read from the client as a behavioural reference (no client
 code is reproduced here) and from an owned install, and how the engine
@@ -79,4 +80,6 @@ Read from the files with the engine's scheduler reader:
 
 ## Not seen
 
-The show has not been seen or heard in play.
+The show has not been seen or heard in play. The kneel and the crafting
+pose were checked on every body in off-screen renders; the effects were
+checked to start and stop on the player in tests, not looked at.

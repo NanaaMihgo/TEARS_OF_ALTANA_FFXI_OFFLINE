@@ -36,7 +36,12 @@ that gives the body the summoning clips without the summoning effects
 (`original_cast::Kind::Motion`), and the viewer uses it while a Trust is
 being called.
 
-Not built: the Trust type's own effects at the start and the finish.
+The Trust type's own effects are baked from `cafa` and `shfa`
+(`asset_cache::action_effects::trust_cast`) and played as a Trust call
+starts and completes. On the reference install the engine's effect
+reader plays the finish's sound and one of its generators; the start's
+sound and generators and four of the finish's generators are of kinds it
+leaves out.
 
 ## Not known
 
@@ -46,9 +51,7 @@ server's cast message. For Trust the pairing rests on the name (`fa`,
 Faith, the original name of Trust) and on the routine reusing the
 summoning clip.
 
-## To build the effects
+## Still open
 
-Add a Trust family beside the others in `asset_cache::action_effects`
-(start `cafa`, stop `stfa`, finish `shfa`) and have the viewer present it
-for a Trust call, which is not a spell cast in the host today. A build
-then needs its action effect cache baked again.
+The generator kinds the effect reader leaves out, which hold most of
+what a Trust call shows.

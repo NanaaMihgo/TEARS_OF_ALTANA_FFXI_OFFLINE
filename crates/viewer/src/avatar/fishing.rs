@@ -81,7 +81,10 @@ impl Playback {
     /// routines) while it fishes, `Some(false)` to return to it after. The
     /// caller rebuilds the renderers ([`Self::switch_fishing_body`]).
     pub fn fishing_body_switch(&self) -> Option<bool> {
-        let fishing = self.fishing.pose.is_some() && self.fishing.motions.is_some();
+        // The ground sit, the rider's clips and the crafting kneel need
+        // the same body (`shows`).
+        let fishing = (self.fishing.pose.is_some() && self.fishing.motions.is_some())
+            || self.shows_want_presentation();
         match (fishing, &self.fishing.legacy) {
             (true, None)
                 if !self.character.is_original()
@@ -122,6 +125,7 @@ impl Playback {
         self.weapon_visibility = None;
         self.dressed = None;
         self.fishing.playing = None;
+        self.shows.forget_playing();
         // The weapons are posed by the body they were armed for; the
         // equipment update arms the new body again when it can.
         self.armed = None;
