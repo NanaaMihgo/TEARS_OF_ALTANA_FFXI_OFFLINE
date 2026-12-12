@@ -64,6 +64,23 @@ pub struct Invocation {
     pub cwd: PathBuf,
 }
 
+/// The variable the game reads at its start to take the tester's `/debug`
+/// chat commands (docs/DEVELOPMENT.md).
+pub const DEBUG_COMMANDS: &str = "FFXI_DEBUG_GRANTS";
+
+impl Invocation {
+    /// The same start with the `/debug` chat commands on, when asked. Off
+    /// leaves the environment as it is, so a tester who set the variable
+    /// themselves still gets them.
+    pub fn with_debug_commands(mut self, on: bool) -> Self {
+        if on {
+            self.env.retain(|(name, _)| name != DEBUG_COMMANDS);
+            self.env.push((DEBUG_COMMANDS.into(), "1".into()));
+        }
+        self
+    }
+}
+
 impl LaunchFile {
     pub fn parse(text: &str) -> Result<Self, String> {
         let file: Self =
@@ -287,6 +304,30 @@ mod tests {
       "checks": {"content": ["--check-content", "{build}/world.areas"],
                  "event-inputs": ["--check-event-inputs"]}
     }"#;
+
+    #[test]
+    fn debug_commands_are_added_only_when_asked() {
+        let launch = LaunchFile::parse(SAMPLE).unwrap();
+        let play = || {
+            launch
+                .play(Path::new("/games/g"), Path::new("/saves"))
+                .unwrap()
+        };
+        let named = |inv: &Invocation| {
+            inv.env
+                .iter()
+                .filter(|(name, _)| name == DEBUG_COMMANDS)
+                .map(|(_, value)| value.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(play().with_debug_commands(false).env, play().env);
+        assert!(named(&play()).is_empty());
+        let on = play().with_debug_commands(true);
+        assert_eq!(named(&on), vec![OsString::from("1")]);
+        assert_eq!(on.env.len(), play().env.len() + 1);
+        // Asked twice, it is still there once.
+        assert_eq!(named(&on.with_debug_commands(true)).len(), 1);
+    }
 
     #[test]
     fn resolves_paths_against_the_build() {

@@ -245,9 +245,10 @@ says they are off.
 
    To test an engine you just compiled, put it in a trial build first
    ([Trying a change without building the whole game](#trying-a-change-without-building-the-whole-game))
-   and start that build the same way. A game started from the launcher
-   has the commands only if the launcher itself was started with
-   `FFXI_DEBUG_GRANTS=1` in its environment.
+   and start that build the same way. From the launcher, tick
+   **Debug commands for testers** on its Settings page instead: Play then
+   starts the game with the switch on (the launcher plays its own saves
+   folder, so point that at a copy first).
 
 3. **Load the character and open chat** with T. `/debug` on its own lists
    the commands; a command that changes nothing says why.

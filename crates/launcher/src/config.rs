@@ -50,6 +50,10 @@ pub struct Config {
     /// rest of the world into the same folder in the background (default on).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub complete_in_background: Option<bool>,
+    /// Start the game with the tester's `/debug` chat commands on
+    /// (`FFXI_DEBUG_GRANTS=1`; default off).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub debug_commands: Option<bool>,
 }
 
 pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";
@@ -159,6 +163,10 @@ impl Config {
         self.complete_in_background.unwrap_or(true)
     }
 
+    pub fn debug_commands(&self) -> bool {
+        self.debug_commands.unwrap_or(false)
+    }
+
     pub fn python(&self) -> String {
         self.python
             .clone()
@@ -248,6 +256,11 @@ mod tests {
         let off = Config::parse("complete_in_background = false").unwrap();
         assert!(!off.complete_in_background());
         assert!(off.to_toml().contains("complete_in_background = false"));
+        assert!(!Config::default().debug_commands());
+        assert!(!Config::default().to_toml().contains("debug_commands"));
+        let on = Config::parse("debug_commands = true").unwrap();
+        assert!(on.debug_commands());
+        assert!(on.to_toml().contains("debug_commands = true"));
     }
 
     #[test]

@@ -108,6 +108,11 @@ table, `formats::client_profile`), and shows one line under it:
   "Back up now" makes a backup by hand.
 - **Settings.** Every folder, the Python command and the temporary space
   for the builder. Each folder has an "Open" button.
+  "Debug commands for testers" (off by default) makes Play start the game
+  with the `/debug` chat commands on
+  ([DEVELOPMENT.md](DEVELOPMENT.md#testing-in-play-with-debug-commands));
+  they change the character being played for good, so test on a copy of
+  your saves.
 
 ## A smaller first build
 
@@ -296,6 +301,7 @@ python = "python3"                             # "python" on Windows
 jobs = 2                                       # builder steps run at once
 auto_rebuild = false                           # true: rebuild on its own after a client update
 complete_in_background = true                  # false: a first build stops at the start towns
+debug_commands = false                         # true: Play starts the game with /debug in chat
 current_link = "/games/tears-of-altana/current"   # optional, see below
 ```
 
