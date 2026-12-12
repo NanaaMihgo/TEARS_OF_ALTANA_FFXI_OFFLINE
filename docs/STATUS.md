@@ -3144,7 +3144,6 @@ No `/sit` on the ground (the chair sit is in): the body's routines for
 it and when the client plays them are identified in
 `docs/research/ground-sit.md`, not built.
 
-
 ### Audio
 
 Each area's field and battle music is LandSandBoat's (its `zone_settings`
