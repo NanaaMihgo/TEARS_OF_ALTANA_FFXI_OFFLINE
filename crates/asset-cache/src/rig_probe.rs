@@ -700,6 +700,23 @@ fn verify_handle(file: &fs::File, path: &Path, identity: &fs::Metadata) -> Resul
     }
     Ok(())
 }
+/// A handle on a folder, to pin its identity. Windows opens a folder only
+/// when asked for one (FILE_FLAG_BACKUP_SEMANTICS); a plain open is refused.
+fn open_dir(path: &Path) -> std::io::Result<fs::File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(path)
+    }
+    #[cfg(not(windows))]
+    {
+        fs::File::open(path)
+    }
+}
 struct RootProof {
     path: PathBuf,
     file: fs::File,
@@ -713,7 +730,7 @@ impl RootProof {
         if !identity.is_dir() {
             return Err("Owned rig root must be a directory".into());
         }
-        let file = fs::File::open(&path).map_err(|e| e.to_string())?;
+        let file = open_dir(&path).map_err(|e| e.to_string())?;
         let root = Self {
             path,
             file,

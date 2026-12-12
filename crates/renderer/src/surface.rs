@@ -1724,13 +1724,16 @@ mod tests {
             .unwrap();
         assert!(renderer.surface_stats().unwrap().padded_fallback);
         let padded = renderer.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 200, 200);
+        let worst = clamped
+            .pixels
+            .iter()
+            .zip(&padded.pixels)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max()
+            .unwrap();
         assert!(
-            clamped
-                .pixels
-                .iter()
-                .zip(&padded.pixels)
-                .all(|(a, b)| a.abs_diff(*b) <= 1),
-            "edge-extruded padding must preserve clamped edges and interior interpolation"
+            worst <= 1,
+            "edge-extruded padding must preserve clamped edges and interior interpolation (worst channel difference {worst})"
         );
         extended.vertices[0].uv[0] = f32::NAN;
         assert!(renderer

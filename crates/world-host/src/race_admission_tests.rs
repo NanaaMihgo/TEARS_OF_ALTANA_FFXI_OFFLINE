@@ -32,7 +32,7 @@ impl Temporary {
             .map(|entry| {
                 let entry = entry.unwrap();
                 assert!(entry.file_type().unwrap().is_file());
-                (entry.file_name(), fs::read(entry.path()).unwrap())
+                (entry.file_name(), crate::snapshot_read(entry.path()))
             })
             .collect();
         files.sort_by(|a, b| a.0.cmp(&b.0));

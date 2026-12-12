@@ -3000,6 +3000,11 @@ mod tests {
         );
         assert!(puppetmaster_trial_runtime_capability(&[], &[make(1), make(2)], true).is_err());
     }
+    /// A resolved path as the catalogs write it, whatever separator the
+    /// platform joined it with.
+    fn unix(path: &str) -> String {
+        path.replace('\\', "/")
+    }
     fn catalog() -> String {
         "FFXI_AREAS_V1\nFirst area\tone.bin\tone.area\tone.objective\tone.presentation\tone.loot\tone.shop\nSecond area\t/two.bin\ttwo.area\ttwo.objective\ttwo.presentation\n".into()
     }
@@ -3007,10 +3012,13 @@ mod tests {
     fn complete_explicit_rows_resolve_relative_paths_and_keep_optional_definitions() {
         let choices = parse(catalog().as_bytes(), Path::new("/private/catalog")).unwrap();
         assert_eq!(choices.len(), 2);
-        assert_eq!(choices[0].path, "/private/catalog/one.bin");
+        assert_eq!(unix(&choices[0].path), "/private/catalog/one.bin");
         let area = choices[0].area_paths().unwrap();
-        assert_eq!(area.population, "/private/catalog/one.area");
-        assert_eq!(area.shop.as_deref(), Some("/private/catalog/one.shop"));
+        assert_eq!(unix(&area.population), "/private/catalog/one.area");
+        assert_eq!(
+            area.shop.as_deref().map(unix).as_deref(),
+            Some("/private/catalog/one.shop")
+        );
         let area = choices[1].area_paths().unwrap();
         assert_eq!(area.bundle, "/two.bin");
         assert!(area.loot.is_none() && area.shop.is_none());
@@ -3032,8 +3040,8 @@ mod tests {
         .unwrap();
         let paths = choices[0].area_paths().unwrap();
         assert!(paths.objective.is_none());
-        assert_eq!(paths.population, "/private/field.area");
-        assert_eq!(paths.presentation, "/private/field.presentation");
+        assert_eq!(unix(&paths.population), "/private/field.area");
+        assert_eq!(unix(&paths.presentation), "/private/field.presentation");
         // An actual filename remains required; absence is never inferred from
         // a missing/unreadable file or from an actor's label.
         let choices = parse(
@@ -3042,7 +3050,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            choices[0].area_paths().unwrap().objective.as_deref(),
+            choices[0]
+                .area_paths()
+                .unwrap()
+                .objective
+                .as_deref()
+                .map(unix)
+                .as_deref(),
             Some("/private/missing.objective")
         );
     }
@@ -3055,7 +3069,7 @@ mod tests {
             let row = format!("FFXI_AREAS_V1\nField\tfield.bin\tfield.area\t-\tfield.presentation\t-\t-\t{column}\n");
             let choices = parse(row.as_bytes(), Path::new("/private")).unwrap();
             let paths = choices[0].area_paths().unwrap();
-            assert_eq!(paths.creatures.as_deref(), expected);
+            assert_eq!(paths.creatures.as_deref().map(unix).as_deref(), expected);
             assert!(paths.objective.is_none() && paths.loot.is_none() && paths.shop.is_none());
             assert!(parse(
                 format!("{}\textra", row.trim_end()).as_bytes(),
@@ -3073,7 +3087,10 @@ mod tests {
         .unwrap();
         let paths = choices[0].area_paths().unwrap();
         assert!(paths.objective.is_none() && paths.loot.is_none());
-        assert_eq!(paths.shop.as_deref(), Some("/private/town.shop"));
+        assert_eq!(
+            paths.shop.as_deref().map(unix).as_deref(),
+            Some("/private/town.shop")
+        );
     }
     #[test]
     fn normal_registry_is_not_limited_by_the_debug_picker() {

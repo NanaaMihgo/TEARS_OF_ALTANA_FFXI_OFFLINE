@@ -6362,6 +6362,18 @@ pub(crate) fn test_dir_serial() -> u64 {
     SERIAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
+/// A file's bytes for a test's snapshot of a save folder. A lock file a
+/// live host holds cannot be read on Windows, where file locks are
+/// enforced on every reader; it holds no bytes, and is taken as empty.
+#[cfg(test)]
+pub(crate) fn snapshot_read(path: impl AsRef<std::path::Path>) -> Vec<u8> {
+    let path = path.as_ref();
+    match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(_) if cfg!(windows) && path.extension().is_some_and(|e| e == "lock") => Vec::new(),
+        Err(e) => panic!("{}: {e}", path.display()),
+    }
+}
 #[cfg(test)]
 mod area_equipment_tests;
 

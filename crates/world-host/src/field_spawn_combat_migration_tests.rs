@@ -45,7 +45,7 @@ impl Temporary {
             .unwrap()
             .map(|e| {
                 let p = e.unwrap().path();
-                (p.clone(), fs::read(p).unwrap())
+                (p.clone(), crate::snapshot_read(p))
             })
             .collect::<Vec<_>>();
         files.sort();
