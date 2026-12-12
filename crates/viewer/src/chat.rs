@@ -23,6 +23,11 @@ fn warp_command(words: &str) -> Option<&str> {
     let (head, rest) = words.split_once(' ').unwrap_or((words, ""));
     head.eq_ignore_ascii_case("warp").then(|| rest.trim())
 }
+/// `npc <name>` after `/debug`: the name (may be empty).
+fn npc_command(words: &str) -> Option<&str> {
+    let (head, rest) = words.split_once(' ').unwrap_or((words, ""));
+    head.eq_ignore_ascii_case("npc").then(|| rest.trim())
+}
 /// `/debug <word>`: the word after the command (empty for the list).
 fn debug_command(text: &str) -> Option<&str> {
     let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
@@ -148,6 +153,45 @@ impl Editor {
                             self.draft = None;
                             self.error = None;
                             self.scroll = 0;
+                        }
+                    } else if let Some(name) = npc_command(word) {
+                        // The actor of this area whose name holds the
+                        // words (an exact name first).
+                        let key = |s: &str| -> String {
+                            s.chars()
+                                .filter(|c| c.is_alphanumeric())
+                                .flat_map(char::to_lowercase)
+                                .collect()
+                        };
+                        let wanted = key(name);
+                        let actor = client.state().and_then(|s| {
+                            s.npcs
+                                .iter()
+                                .find(|n| key(&n.name) == wanted)
+                                .or_else(|| {
+                                    s.npcs.iter().find(|n| {
+                                        !wanted.is_empty() && key(&n.name).contains(&wanted)
+                                    })
+                                })
+                                .map(|n| n.id)
+                        });
+                        match actor.map(|id| {
+                            client.command(world_core::authority::Command::DebugGrant(Grant::Near(
+                                id,
+                            )))
+                        }) {
+                            Some(Ok(true)) => {
+                                self.draft = None;
+                                self.error = None;
+                                self.scroll = 0;
+                            }
+                            Some(Ok(false)) => {
+                                self.error = Some("You cannot be moved beside them now.".into())
+                            }
+                            Some(Err(e)) => self.error = Some(e),
+                            None => {
+                                self.error = Some("No one of that name is in this area.".into())
+                            }
                         }
                     } else {
                         match Grant::parse(word) {

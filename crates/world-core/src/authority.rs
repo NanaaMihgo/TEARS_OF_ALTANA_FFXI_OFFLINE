@@ -8814,7 +8814,7 @@ impl Request {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
         }
         if let Command::DebugGrant(grant) = self.command {
-            bytes[20..24].copy_from_slice(&grant.encode());
+            bytes[20..28].copy_from_slice(&grant.encode());
         }
         if let Command::EventAnswer {
             zone,
@@ -9219,7 +9219,7 @@ impl Request {
                     }),
                 },
                 11 => Command::DebugGrant(
-                    crate::debug_grants::Grant::decode(bytes[20..24].try_into().unwrap())
+                    crate::debug_grants::Grant::decode(bytes[20..28].try_into().unwrap())
                         .ok_or("Unknown debug grant")?,
                 ),
                 _ => return Err("Unknown extension page intent".into()),
@@ -9231,7 +9231,7 @@ impl Request {
                 6 | 7 => 20,
                 8 => 21,
                 9 => 22,
-                11 => 24,
+                11 => 28,
                 10 => 32,
                 _ => 23,
             };
@@ -13355,6 +13355,7 @@ impl Authority {
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
+            Command::DebugGrant(crate::debug_grants::Grant::Near(actor)) => self.debug_near(actor),
             Command::DebugGrant(grant) => chocobo_actions::debug_grant(self.state.as_mut(), grant),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
@@ -21094,6 +21095,44 @@ impl Authority {
     }
     /// Trusted same-area portal configuration only; no client position packet.
     /// Character progress/resources and existing enemy states remain intact.
+    /// `crate::debug_grants::Grant::Near`: the player placed a step from
+    /// actor `actor` of this area, facing it, on the first footing found
+    /// around it. Refused unless the grants are on.
+    fn debug_near(&mut self, actor: u32) -> bool {
+        use crate::debug_grants::{self, Grant};
+        /// ENGINE: how far from the actor the player is put.
+        const STEP: f32 = 1.5;
+        let free = debug_grants::enabled()
+            && self.state.health.hp > 0
+            && self.state.ride.is_none()
+            && !self.state.mog_house.inside()
+            && !self.state.conversation.is_open()
+            && !self.state.practice.is_some_and(|r| r.active());
+        let Some(at) = self
+            .state
+            .npcs
+            .iter()
+            .find(|n| n.id == actor)
+            .map(|n| n.position)
+            .filter(|_| free)
+        else {
+            return false;
+        };
+        let placed = (0..8).any(|k| {
+            let angle = k as f32 * std::f32::consts::FRAC_PI_4;
+            let from = at + Vec3::new(angle.sin(), 0., angle.cos()) * STEP;
+            let toward = at - from;
+            let heading = toward.x.atan2(toward.z);
+            self.relocate_to(from, heading, false).is_ok()
+        });
+        if placed {
+            self.state.battle.push(
+                self.state.clock.ticks(),
+                crate::battle::Kind::LimitBreakEvent(Grant::Near(actor).line()),
+            );
+        }
+        placed
+    }
     pub fn relocate_within_area(&mut self, position: Vec3, heading: f32) -> Result<(), String> {
         self.relocate_to(position, heading, false)
     }

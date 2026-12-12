@@ -178,6 +178,8 @@ pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) 
                 || crate::crafting::item(id).is_some())
                 && state.craft_give(id, u16::from(count))
         }
+        // The authority places the player itself (`debug_near`).
+        Grant::Near(_) => false,
     };
     if given {
         state
@@ -498,23 +500,34 @@ mod tests {
                 count: 1
             })
         ));
+        // Beside an actor of the area: a step from it; no such actor, no
+        // move.
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Near(0x7fff_ffff))));
+        let mut near_line = Vec::new();
+        if let Some((actor, at)) = h.state.npcs.first().map(|n| (n.id, n.position)) {
+            if send(&mut h, Command::DebugGrant(Grant::Near(actor))) {
+                let flat = (h.state.player.position - at) * Vec3::new(1., 0., 1.);
+                assert!((flat.length() - 1.5).abs() < 0.05, "{flat:?}");
+                near_line.push(Grant::Near(actor).line());
+            }
+        }
         assert!(send(&mut h, Command::DebugGrant(Grant::Ride)));
+        // Not while riding.
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Near(0x7fff_ffff))));
         let now = h.state.clock.ticks();
         assert_eq!(h.state.ride.unwrap().remaining(now), chocobo::duration(30));
         assert!(!send(&mut h, Command::DebugGrant(Grant::Ride)), "riding");
         assert!(send(&mut h, Command::Dismount));
-        assert_eq!(
-            lines(&h),
-            vec![
-                Grant::Licence.line(),
-                Grant::Gil.line(),
-                Grant::Trust.line(),
-                Grant::Level(30).line(),
-                crystal.line(),
-                Grant::Ride.line(),
-                text::DISMOUNTED
-            ]
-        );
+        let mut expected = vec![
+            Grant::Licence.line(),
+            Grant::Gil.line(),
+            Grant::Trust.line(),
+            Grant::Level(30).line(),
+            crystal.line(),
+        ];
+        expected.extend(near_line);
+        expected.extend([Grant::Ride.line(), text::DISMOUNTED]);
+        assert_eq!(lines(&h), expected);
     }
 
     /// A rider cannot talk, attack without dismounting, cast or use items;

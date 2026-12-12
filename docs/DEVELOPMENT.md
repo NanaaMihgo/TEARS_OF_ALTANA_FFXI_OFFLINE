@@ -270,13 +270,15 @@ says they are off.
 | `/debug level N` | The main job raised to level N (1 to 99; never lowered) |
 | `/debug item ID [COUNT]` | An item by its number, up to 99 of it: a catalog item to the bag, a crafting item (crystals, materials) to its satchel |
 | `/debug warp AREA` | Travel to the area whose name holds AREA (an exact name first), as the area list names it |
+| `/debug npc NAME` | Move the character a step from the actor of this area whose name holds NAME (an exact name first), facing it |
 
 ### Examples
 
 | To test | Type |
 |---|---|
 | The rider and the mount, anywhere | `/debug ride`, then ride; `/dismount` gets off |
-| A real rental at a stable | `/debug level 20`, `/debug licence`, `/debug gil`, then talk to the stable's renter |
+| A real rental at a stable | `/debug level 20`, `/debug licence`, `/debug gil`, `/debug npc` with the stable renter's name, then talk to the renter |
+| A shop, a quest giver or a mission NPC | `/debug warp` to its area, `/debug npc` with its name, then talk |
 | A Trust call | `/debug trust`, `/debug warp west ronfaure` (a call needs a field), then call it from the Trust menu |
 | The past areas' chocobo | `/debug warp` to an area whose name ends in `[S]`, then `/debug ride` |
 | A synthesis and its three results | `/debug item 4096 12` (fire crystals) and the recipe's materials, or `/debug gil` and let the Synthesis menu's Recipes page buy them |
@@ -291,8 +293,9 @@ request bytes (`encode`, `decode`), its chat words (`parse`), a refusal
 grants are off. Add it to `LIST`, to the host test
 `debug_grants_are_refused_until_enabled_and_then_given_once`, and to the
 tables above. A command that needs the viewer rather than the host (as
-`warp` does, since the viewer loads areas) is caught in
-`viewer/src/chat.rs` before the grants are parsed.
+`warp` does, since the viewer loads areas, and `npc`, which finds the
+actor by name before asking the host to move the character) is caught
+in `viewer/src/chat.rs` before the grants are parsed.
 
 Keep a grant to what play could reach: it should leave the character in
 a state the game can produce, so a save made after it still loads.

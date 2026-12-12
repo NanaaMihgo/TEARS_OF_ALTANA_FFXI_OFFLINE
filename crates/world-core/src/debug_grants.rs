@@ -37,34 +37,46 @@ pub enum Grant {
     Level(u8),
     /// An item by its id, this many (1 to [`ITEM_COUNT`]).
     Item { id: u16, count: u8 },
+    /// The character moved beside this actor of the current area (the
+    /// chat finds it by name: `/debug npc NAME`).
+    Near(u32),
 }
 impl Grant {
-    /// The four request bytes: the kind, then its operands.
-    pub fn encode(self) -> [u8; 4] {
+    /// The eight request bytes: the kind, its operands, zeros.
+    pub fn encode(self) -> [u8; 8] {
+        let mut bytes = [0; 8];
         match self {
-            Self::Licence => [0, 0, 0, 0],
-            Self::Trust => [1, 0, 0, 0],
-            Self::Gil => [2, 0, 0, 0],
-            Self::Ride => [3, 0, 0, 0],
-            Self::Level(level) => [4, level, 0, 0],
+            Self::Licence => bytes[0] = 0,
+            Self::Trust => bytes[0] = 1,
+            Self::Gil => bytes[0] = 2,
+            Self::Ride => bytes[0] = 3,
+            Self::Level(level) => bytes[..2].copy_from_slice(&[4, level]),
             Self::Item { id, count } => {
                 let id = id.to_le_bytes();
-                [5, id[0], id[1], count]
+                bytes[..4].copy_from_slice(&[5, id[0], id[1], count]);
+            }
+            Self::Near(actor) => {
+                bytes[0] = 6;
+                bytes[4..].copy_from_slice(&actor.to_le_bytes());
             }
         }
+        bytes
     }
-    /// The grant of four request bytes, canonical ones only.
-    pub fn decode(bytes: [u8; 4]) -> Option<Self> {
+    /// The grant of eight request bytes, canonical ones only.
+    pub fn decode(bytes: [u8; 8]) -> Option<Self> {
         let grant = match bytes {
-            [0, 0, 0, 0] => Self::Licence,
-            [1, 0, 0, 0] => Self::Trust,
-            [2, 0, 0, 0] => Self::Gil,
-            [3, 0, 0, 0] => Self::Ride,
-            [4, level @ 1..=99, 0, 0] => Self::Level(level),
-            [5, a, b, count @ 1..=ITEM_COUNT] if (a, b) != (0, 0) => Self::Item {
+            [0, 0, 0, 0, 0, 0, 0, 0] => Self::Licence,
+            [1, 0, 0, 0, 0, 0, 0, 0] => Self::Trust,
+            [2, 0, 0, 0, 0, 0, 0, 0] => Self::Gil,
+            [3, 0, 0, 0, 0, 0, 0, 0] => Self::Ride,
+            [4, level @ 1..=99, 0, 0, 0, 0, 0, 0] => Self::Level(level),
+            [5, a, b, count @ 1..=ITEM_COUNT, 0, 0, 0, 0] if (a, b) != (0, 0) => Self::Item {
                 id: u16::from_le_bytes([a, b]),
                 count,
             },
+            [6, 0, 0, 0, a, b, c, d] if (a, b, c, d) != (0, 0, 0, 0) => {
+                Self::Near(u32::from_le_bytes([a, b, c, d]))
+            }
             _ => return None,
         };
         Some(grant)
@@ -101,6 +113,7 @@ impl Grant {
             Self::Ride => "a ride cannot start now",
             Self::Level(_) => "the main job is already at that level or above, or cannot rise",
             Self::Item { .. } => "no such item, or no room for it",
+            Self::Near(_) => "no such actor here, or no footing beside it",
         }
     }
     /// The log line of a grant given.
@@ -112,13 +125,14 @@ impl Grant {
             Self::Ride => "Debug: you mount a chocobo.",
             Self::Level(_) => "Debug: your main job's level is raised.",
             Self::Item { .. } => "Debug: you receive the item.",
+            Self::Near(_) => "Debug: you are moved beside them.",
         }
     }
 }
 
 /// The chat line listing the commands (`warp` is the viewer's own).
 pub const LIST: &str =
-    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA";
+    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA | npc NAME";
 
 #[cfg(test)]
 mod tests {
@@ -167,14 +181,23 @@ mod tests {
         ] {
             assert_eq!(Grant::parse(words), None, "{words}");
         }
-        for bytes in [
+        // The chat finds an actor by name; the grant carries its id.
+        let near = Grant::Near(0x010e_6001);
+        assert_eq!(Grant::decode(near.encode()), Some(near));
+        assert_eq!(Grant::parse("npc someone"), None);
+        for head in [
             [0, 1, 0, 0],
             [4, 0, 0, 0],
             [4, 30, 1, 0],
             [5, 0, 0, 1],
-            [6, 0, 0, 0],
+            [6, 1, 0, 0],
+            [7, 0, 0, 0],
         ] {
+            let mut bytes = [0; 8];
+            bytes[..4].copy_from_slice(&head);
             assert_eq!(Grant::decode(bytes), None, "{bytes:?}");
         }
+        assert_eq!(Grant::decode([6, 0, 0, 0, 0, 0, 0, 0]), None);
+        assert_eq!(Grant::decode([0, 0, 0, 0, 1, 0, 0, 0]), None);
     }
 }
