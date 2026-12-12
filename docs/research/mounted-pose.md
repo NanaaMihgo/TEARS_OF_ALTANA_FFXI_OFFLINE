@@ -43,9 +43,24 @@ The riding clips seat the bodies at different heights: measured at the
 hips in the still clip, an Elvaan and a Galka ride about a quarter higher
 than a Hume, a Mithra a little lower and a Tarutaru about a sixth lower.
 The install's chocobo models are all one size, so one mount cannot fit
-every rider at one place. How the original sizes the mount is not known.
+every rider at one place. How the original sizes the mount is not known:
+every chocobo skeleton in the install is the same size, and no per-race
+table of sizes was found in the client.
 ENGINE-AUTHORED: the engine sizes the mount so that its saddle meets the
 rider's hips (`chocobo_ride::fit`).
+
+## The rider's own mount model (identified, not built)
+
+The install holds a chocobo model made for riders, apart from the
+stables' NPC chocobos: a file with the chocobo's skeleton and meshes,
+its own clips under the same names as the rider's (`chi`, `wlk`, `run`,
+`mvb`, `ch1`, `chh`, and a hit clip) and its own `coff`, `chor` and
+`cdam` routines. The file beside it is the same chocobo in separate body
+parts. The client picks the mount by a model kind and a number added to
+that file's place in the file table. The engine draws the stables' NPC
+chocobo with its idle and move clips instead, so mount and rider are not
+in step; drawing the rider's mount with its matching clips would fix
+that.
 
 ## How the engine differs
 
