@@ -14,9 +14,9 @@
 //! optional track (`FFXI_BGM_FILE` or the bundle's) in every slot and the
 //! director never switches.
 //!
-//! Stage S4b: the engine is its own server and dictates the zone slots from
-//! its engine-authored table (`asset_cache::zone_music`, not
-//! retail-verified). With the private zone music cache (`FFXI_ZONE_MUSIC`)
+//! Stage S4b: the engine is its own server and sends the zone slots from
+//! its table (`asset_cache::zone_music`: LandSandBoat's zone music, with
+//! the engine's own mount slot). With the private zone music cache (`FFXI_ZONE_MUSIC`)
 //! a catalog world's Bgm streams the slot tracks through one switching
 //! stream: each change fades out, then the new track starts (decoded off
 //! the render thread, fitted to 48 kHz stereo); leaving a field track keeps
@@ -113,12 +113,18 @@ pub(crate) fn choose(s: Situation, ids: &[u16; 8]) -> Option<Slot> {
             return None;
         }
         Slot::Fishing
-    } else if s.engaged || s.claimed_nearby {
-        if s.party <= 1 {
+    } else if let Some(battle) = (s.engaged || s.claimed_nearby)
+        .then_some(if s.party <= 1 {
             Slot::SoloBattle
         } else {
             Slot::PartyBattle
-        }
+        })
+        // ENGINE: an area whose battle slot names no track (LandSandBoat
+        // gives the Cloisters and a few others 0) keeps its field music in
+        // a fight rather than falling silent.
+        .filter(|b| ids[*b as usize] != 0)
+    {
+        battle
     } else if (6..18).contains(&s.hour) {
         Slot::FieldDay
     } else {
@@ -311,7 +317,7 @@ impl ZoneTracks {
         match opened {
             Ok(zone) => {
                 log::info!(
-                    "engine zone music: {} areas, {} cached tracks (engine-authored table)",
+                    "engine zone music: {} areas, {} cached tracks",
                     zone.rows.len(),
                     zone.cache.tracks().count()
                 );
@@ -1135,6 +1141,10 @@ mod tests {
             ..field(12)
         };
         assert_eq!(choose(engaged, &ids), Some(Slot::SoloBattle));
+        // ENGINE: no battle track keeps the field music.
+        let mut quiet = ids;
+        quiet[Slot::SoloBattle as usize] = 0;
+        assert_eq!(choose(engaged, &quiet), Some(Slot::FieldDay));
         let party = Situation {
             party: 3,
             ..engaged

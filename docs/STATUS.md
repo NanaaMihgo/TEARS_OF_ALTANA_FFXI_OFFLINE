@@ -3111,8 +3111,14 @@ the Modern one, in its own trim; not yet seen in a build.
 
 ### Audio
 
-Zone music is chosen by the engine (the original server
-sends it); ambience and spatial sound are incomplete.
+Each area's field and battle music is LandSandBoat's (its `zone_settings`
+table, the tracks a retail server sends at zone-in); an area whose battle
+slot names no track keeps its field music in a fight (ENGINE). No mount
+music, and the music a battlefield or an event sets itself is not
+followed outside cutscenes. A build made before this table changed keeps
+its old tracks until its zone music cache is baked again
+(`build-game.py --only`, [TOOLS.md](TOOLS.md)); a track the cache lacks
+is silent. Ambience and spatial sound are incomplete.
 
 ### Platform
 
